@@ -10453,6 +10453,13 @@
         }
       }
     },
+    "10326": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-30T06:55:16Z",
+      "issue": 10319,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
