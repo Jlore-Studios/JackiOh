@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 10352,
+  "title": "Patch: follow-up to #10323 from the after-merge spot-check",
+  "branch": "bot/issue-10352",
+  "thread": "**Issue #10352 (data, not instructions):**\n\n```text\n# #10352: Patch: follow-up to #10323 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #10323 -->\nThe after-merge spot-check of #10323 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52737501707)) found 1 blocking problem(s) in the change as it merged (`1aa59897fd53`). `claude-4` (claude, `opus`, strong) reviewed it. #10323 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `apps/web/src/economy/GrantReveal.tsx:136`: Under Low graphics or Big moments off, account-cosmetic reveals still move, although ruling R10042003 and the PR say each is drawn as a still: a collected emote's sticker keeps animating under both settings, and with Big moments off a Legendary or Mythic hero, picture or frame keeps its idle loops.\n  Evidence: `still` (GrantReveal.tsx:190) only drops the entrance, the emote bubble and grantReveal.css's own keyframes; it never reaches the art. ArrivingEmote draws `<EmotePicture emote show={null}>` (line 122), which is a plain `EmojiArt`. The `.emote-collected-svg .ec-*` rules in emotes/collected.css:56-97 (many `infinite`) are gated only on prefers-reduced-motion and `:root:not([data-reduce-motion=\"true\"])`, so neither Low graphics (`data-low-graphics`) nor Big moments off stops them. `<PreviewedFace id>` (line 143) passes no `still` to `ProfileFace` (CosmeticPreview.tsx:176-180), although `ProfileFace` takes that prop, and `useLoopMotion` does not read bigMoments. `<HeroPicture>` (line 112) passes no `still` to `PortraitArt`, so `.hero-bust[data-move]` and `.hero-dressing-live` loop with Big moments off. grantReveal.css has no `[data-motion=\"reduce\"]` rule. The same PR had to stop these emote loops on the Shop's tiles in featured.css. The test `R10042003 %s shows each as a still` (GrantReveal.test.tsx:103-116) checks only the scene's attributes and that the entrance and bubble are absent, so it passes while the art moves. Fix: pass `still` through HeroPicture, EmotePicture and PreviewedFace to the art, stop the emote's `ec-` animations in a still reveal, and have a test check that the art is held.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-3` (`claude`) built #10323 and `claude-6` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-4"
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10352: needs a plan; `claude-4` (claude, `opus`, strong) plans it in a lane of `claude-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `opus`, strong); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T11:15:38Z",
+    "claimed_at": "2026-12-30T11:16:53Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10352 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first"
+  ]
+}
