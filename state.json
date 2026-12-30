@@ -12104,9 +12104,11 @@
     "10402": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T14:09:46Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T14:56:12Z",
         "family": "muse",
@@ -12116,6 +12118,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one spend helper for the run's coins and tickets\"} -->\n- Replaced the duplicated `spend_coins`/`spend_tickets` in [crates/run/src/lib.rs](/home/runner/work/_temp/work/item-10393/crates/run/src/lib.rs) with a single `spend(state, Currency, price)` helper, and updated all seven call sites (`Buy`, `RemoveCard`, `MakeRadiant`, `Buff`, `LevelArtifact`, both `\u2026\n- How I tested it and what it showed:\n- - `cargo test -p jackioh-run` \u2014 860 passed, 0 failed, 9 ignored, with no test edits.\n- - `cargo test -p jackioh-run a_shop_refuses_what_the_run_cannot_pay` \u2014 ok, so both refusal strings (`\"{price} Coins needed, {} held\"`, `\"{price} Tickets needed, {} held\"`) are unchanged.\n- - `cargo fmt --check -p jackioh-run` \u2014 clean.\n- Decisions the issue left open, and what I rejected:\n- - I branched on a private `Currency` enum inside the helper rather than passing field references from callers, since both balances and stats live behind `&mut state`. One small departure from the plan: it expected disjoint `&mut` borrows to fight the borrow checker, but they compile fine, so the he\u2026\n- - I kept the two event spends as two sequential calls rather than one atomic call, because merging them would change partial-spend behaviour when coins succeed and tickets fail.\n- - No spec section or ruling, since the refactor is behaviour-neutral.\n- One thing for the reviewer to look at twice: `cargo clippy -p jackioh-run --all-targets -- -D warnings` fails on `function chooser_options is never used` at `crates/engine/src/view_for.rs:2294`. That file is untouched by this change (`git status` shows only `crates/run/src/lib.rs` modified) and `ja\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10393 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10393/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10393,
       "kind": "review",
       "live": "reviewing",
