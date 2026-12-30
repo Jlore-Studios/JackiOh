@@ -8818,9 +8818,11 @@
         "by": "`claude` (strong)",
         "sha": "1e734dabd1ff071da87ef4e45587b90add4e0be1"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-29T21:12:41Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T00:02:39Z",
         "family": "claude",
@@ -8830,6 +8832,7 @@
         "reason": "`claude-7` stops mid-call: 5-hour usage is 100%, at or over its 100% cap outside its hours; it resets at 2026-12-30T00:20:00Z",
         "trail": ""
       },
+      "interruptions": 0,
       "issue": 10244,
       "kind": "review",
       "live": "reviewing",
