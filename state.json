@@ -36327,14 +36327,6 @@
         "reason": "`claude-6` stops mid-call: 5-hour usage is 101%, at or over its 100% cap; it resets at 2026-12-30T14:00:00Z",
         "trail": "- Bash: {\"command\": \"cat /tmp/ko/REVIEW.md; ls -la /tmp/ko; wc /tmp/ko/r2.txt\"}\n- Bash: {\"command\": \"cat /tmp/ko/REVIEW.md; ls -la /tmp/ko; wc /tmp/ko/r7.txt\"}\n- Bash: {\"command\": \"cat /tmp/ko/REVIEW.md; ls -la /tmp/ko; wc /tmp/ko/r4.txt\"}\n- Bash: {\"command\": \"cat /tmp/ko/REVIEW.md; ls -la /tmp/ko; wc /tmp/ko/r6.txt\"}\n- Bash: {\"command\": \"cat /tmp/ko/REVIEW.md; ls -la /tmp/ko; wc /tmp/ko/r5.txt\"}\n- Bash: {\"command\": \"cat /tmp/ko/REVIEW.md; ls -la /tmp/ko; wc /tmp/ko/r1.txt\"}\n- Bash: {\"command\": \"cat /tmp/ko/REVIEW.md; ls -la /tmp/ko; wc /tmp/ko/r8.txt\"}\n- Bash: {\"command\": \"cat /tmp/ko/REVIEW.md; ls -la /tmp/ko; wc /tmp/ko/r3.txt\"}\n- Read: {\"file_path\": \"/tmp/ko/r2.txt\", \"limit\": 280}\n- Read: {\"file_path\": \"/tmp/ko/r7.txt\", \"limit\": 290}\n- Read: {\"file_path\": \"/tmp/ko/r4.txt\", \"limit\": 350, \"allow_large\": true}\n- Read: {\"file_path\": \"/tmp/ko/r2.txt\", \"offset\": 281, \"limit\": 270}\n- Read: {\"file_path\": \"/tmp/ko/r7.txt\", \"offset\": 291, \"limit\": 290}\n- Read: {\"file_path\": \"/tmp/ko/r4.txt\", \"offset\": 351, \"limit\": 350, \"allow_large\": true}\n- Read: {\"file_path\": \"/tmp/ko/r5.txt\", \"limit\": 370}\n- Bash: {\"command\": \"cat .bot-notes.md | tail -2 | cut -c1-200; grep '^ko ' /tmp/ko/export.log | sed -E 's/^ko [^:]+: (.*) is not marked.*/\\\\1/' | sort | uniq -c; grep '^ko ' /tmp/ko/export.log | tail -n +72\u2026\n- Read: {\"file_path\": \"/tmp/ko/r2.txt\", \"offset\": 551, \"limit\": 270}\n- Read: {\"file_path\": \"/tmp/ko/r7.txt\", \"offset\": 581, \"limit\": 290}\n- Read: {\"file_path\": \"/tmp/ko/r6.txt\", \"limit\": 350, \"allow_large\": true}\n- Read: {\"file_path\": \"/tmp/ko/r1.txt\", \"limit\": 290}\n- Read: {\"file_path\": \"/tmp/ko/r8.txt\", \"limit\": 500}\n- Read: {\"file_path\": \"/tmp/ko/r3.txt\", \"limit\": 360, \"allow_large\": true}\n- Read: {\"file_path\": \"/tmp/ko/r4.txt\", \"offset\": 701, \"limit\": 350, \"allow_large\": true}\n- Read: {\"file_path\": \"/tmp/ko/r5.txt\", \"offset\": 371, \"limit\": 370}\n- Read: {\"file_path\": \"/tmp/ko/r2.txt\", \"offset\": 821, \"limit\": 270}\n- Read: {\"file_path\": \"/tmp/ko/r8.txt\", \"offset\": 501, \"limit\": 500}\n- Read: {\"file_path\": \"/tmp/ko/r7.txt\", \"offset\": 871, \"limit\": 290}\n- Read: {\"file_path\": \"/tmp/ko/r5.txt\", \"offset\": 741}\n- Read: {\"file_path\": \"/tmp/ko/r1.txt\", \"offset\": 291, \"limit\": 290}\n- Read: {\"file_path\": \"/tmp/ko/r3.txt\", \"offset\": 361, \"limit\": 350, \"allow_large\": true}\n- Read: {\"file_path\": \"/tmp/ko/r6.txt\", \"offset\": 351, \"limit\": 350, \"allow_large\": true}\n- Read: {\"file_path\": \"/tmp/ko/r8.txt\", \"offset\": 1001, \"limit\": 500}\n- Read: {\"file_path\": \"/tmp/ko/r1.txt\", \"offset\": 581, \"limit\": 290}\n- Read: {\"file_path\": \"/tmp/ko/r3.txt\", \"offset\": 711, \"allow_large\": true}\n- Read: {\"file_path\": \"/tmp/ko/r6.txt\", \"offset\": 701, \"limit\": 345, \"allow_large\": true}\n- Read: {\"file_path\": \"/tmp/ko/r1.txt\", \"offset\": 871, \"limit\": 290}\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,yaml\\nc=json.load(open('crates/cards/catalog.json'));k=yaml.load(open('crates/cards/languages/ko.yaml'),Loader=yaml.CSafeLoader)['cards']\\nfor i in \\\"meditat\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,yaml\\nc=json.load(open('crates/cards/catalog.json'));k=yaml.load(open('crates/cards/languages/ko.yaml'),Loader=yaml.CSafeLoader)['cards']\\nfor i in \\\"stinkys\u2026\n- tool error: Exit code 2 ## stinkyscapeplus-080 {\"you've launched\": '\ub0b4\uac00 \uc6b0\uc8fc\uc120\uc744 \ubc1c\uc0ac'} ['\ub0b4 \uc190\ud328, \ub371, \ubb18\uc9c0, \ubcf4\ub4dc\ub97c \ud734\uba74 \uce74\ub4dc\uae4c\uc9c0 \ubaa8\ub450 \ucd94\ubc29\ud569\ub2c8\ub2e4. \ubb34\uc791\uc704 \uc885\ucc29\uc810 \uc6b0\uc8fc\uc120 {starships}\uae30\ub97c \uc18c\ud658\ud569\ub2c8\ub2e4. \uc9c0\uae08, \uadf8\ub9ac\uace0 \ub0b4 \ud134\uc774 \uc2dc\uc791\ub420 \ub54c\ub9c8\ub2e4 \ub0b4 \uac00\uc7a5 \uc57d\ud55c \uc6b0\uc8fc\uc120\uc744 \ubc1c\uc0ac\ud569\ub2c8\ub2e4.', '\uc774 \uce74\ub4dc\uac00 \uc0dd\uc131\ub41c \uac83\uc774 \uc544\ub2c8\uace0\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 2pm (UTC)"
       },
-      "hold": {
-        "ends": "2026-12-30T14:00:18Z",
-        "lifted": "2026-12-30T14:00:36Z",
-        "owner": "claude-6",
-        "since": "2026-12-30T13:40:18Z",
-        "until": "2026-12-30T14:00:00Z",
-        "why": "5-hour usage is 101%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -36357,9 +36349,9 @@
       "queued_at": "2026-12-27T10:44:59Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "52755233314",
+      "run_id": "pending:e9a4eddf-1798639209",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-30T13:00:45Z",
+      "started_at": "2026-12-30T14:00:49Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -45718,9 +45710,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T13:59:53Z",
+    "at": "2026-12-30T14:00:49Z",
     "url": "",
-    "what": "spot-check #10359 on claude-4"
+    "what": "build #9610 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-30T13:46:40Z",
