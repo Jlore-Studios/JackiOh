@@ -386,6 +386,67 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("R9596000 an ability's refusal with a count in it is never half translated", () => {
+    // The refusals the engine builds with `plural()` in crates/engine/src/subsystems/activate.rs,
+    // filled as Rust's `plural` does: "a card" for 1, "2 cards" for 2.
+    const activate = readFileSync(
+      join(HERE, "..", "..", "..", "..", "crates", "engine", "src", "subsystems", "activate.rs"),
+      "utf8",
+    );
+    const templates = [...activate.matchAll(/"([^"]*\{\}[^"]*)",[ \t]*\n[ \t]*plural\(\w+, "(\w+)"\)/g)].map((match) => ({
+      template: match[1] ?? "",
+      one: match[2] ?? "",
+    }));
+    expect(templates.map(({ template }) => template).sort()).toEqual(
+      ["that ability needs {} in your hand to discard", "that ability needs {} to Tribute", "that ability tributes {}"].sort(),
+    );
+    const refusals = [1, 2].flatMap((n) =>
+      templates.map(({ template, one }) => template.replace("{}", n === 1 ? `a ${one}` : `${n} ${one}s`)),
+    );
+    expect(refusals.length).toBe(6);
+    // An unfinished language may lack a sentence, so only a mixed line fails: English beside its own words.
+    // Digits with the English plural only: a singular ("a card", "a Unit") never leaks mixed, since `keepsWhole`
+    // leaves a two-word capture with no entry in English whole; and the broader `cards?|Units?` also flags French
+    // "Unités" (`é` is no word char without `/u`) and Indonesian "2 Unit" (the bare loanword noun).
+    const mixed = /\b\d+ (?:cards|Units)\b/;
+    const files = readdirSync(HERE).filter((name) => name.endsWith(".json"));
+    expect(files.length).toBeGreaterThan(9);
+    for (const name of files) {
+      const tag = name.slice(0, -".json".length) as Locale;
+      const dictionary = JSON.parse(readFileSync(join(HERE, name), "utf8")) as Dictionary;
+      inLanguage(tag, dictionary, () => {
+        for (const refusal of refusals) {
+          const shown = t(refusal);
+          expect(shown === refusal || !mixed.test(shown), `${tag}: ${refusal} -> ${shown}`).toBe(true);
+        }
+      });
+    }
+    const pinned = (name: string): Dictionary => JSON.parse(readFileSync(join(HERE, name), "utf8")) as Dictionary;
+    inLanguage("ko", pinned("ko.json"), () => {
+      expect(t("that ability needs a card in your hand to discard")).toBe("그 능력을 쓰려면 손패에 버릴 카드 한 장이 있어야 해요");
+      expect(t("that ability needs 2 cards in your hand to discard")).toBe("그 능력을 쓰려면 손패에 버릴 카드 2장이 있어야 해요");
+      expect(t("that ability needs a Unit to Tribute")).toBe("그 능력을 쓰려면 릴리스할 유닛 한 기가 필요해요");
+      expect(t("that ability needs 2 Units to Tribute")).toBe("그 능력을 쓰려면 릴리스할 유닛 2기가 필요해요");
+      expect(t("that ability tributes a Unit")).toBe("그 능력은 유닛 한 기를 릴리스해요");
+      expect(t("that ability tributes 2 Units")).toBe("그 능력은 유닛 2기를 릴리스해요");
+    });
+    inLanguage("zh-CN", pinned("zh-CN.json"), () => {
+      expect(t("that ability needs a card in your hand to discard")).toBe("该能力需要你手牌中有一张牌可以弃掉");
+      expect(t("that ability needs 2 cards in your hand to discard")).toBe("该能力需要你手牌中有2张牌可以弃掉");
+      expect(t("that ability needs a Unit to Tribute")).toBe("该能力需要一个单位来献祭");
+      expect(t("that ability needs 2 Units to Tribute")).toBe("该能力需要2个单位来献祭");
+      expect(t("that ability tributes a Unit")).toBe("该能力献祭一个单位");
+      expect(t("that ability tributes 2 Units")).toBe("该能力献祭2个单位");
+    });
+    // The old Korean template, which left the English noun inside `{n}`, is caught.
+    const oldKo = {
+      "that ability needs {n} in your hand to discard": "그 능력을 쓰려면 손패에 버릴 카드가 {n}장 있어야 해요",
+    };
+    inLanguage("ko", oldKo, () => {
+      expect(t("that ability needs 2 cards in your hand to discard")).toMatch(mixed);
+    });
+  });
+
   it("R9596000 each check catches a bad entry", () => {
     const only = (entry: unknown, tag = "es"): string[] => faults(tag, { "{count} cards": entry } as Dictionary);
     expect(only("cartas")).toEqual(['{count} cards: "other" has other {key}s']);

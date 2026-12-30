@@ -14,6 +14,7 @@ import zhInterface from "./zh-CN.json";
 
 const KO = koInterface as Dictionary;
 const KO_SENTENCES = koCards.sentences as Readonly<Record<string, string>>;
+const KO_GLOSSARY = koCards.terms.glossary as Readonly<Record<string, string>>;
 
 const words = (entry: Entry): string => (typeof entry === "string" ? entry : Object.values(entry).join(" "));
 
@@ -36,11 +37,14 @@ interface Line {
   readonly korean: string;
 }
 
-const LINES: readonly Line[] = [...Object.entries(KO_SENTENCES), ...Object.entries(KO)].map(([english, korean]) => ({
-  english,
-  chinese: chinese(english),
-  korean: words(korean),
-}));
+const LINES: readonly Line[] = [...Object.entries(KO_SENTENCES), ...Object.entries(KO), ...Object.entries(KO_GLOSSARY)].map(
+  ([english, korean]) => ({
+    english,
+    chinese:
+      chinese(english) || (chineseTerms.glossary as Readonly<Record<string, { label?: string }>>)[english]?.label || "",
+    korean: words(korean),
+  }),
+);
 
 interface Row {
   /** The English word, read outside placeholders. */
@@ -111,6 +115,8 @@ const SENSES: readonly Row[] = [
     never: /통계/,
     except: { "player stats exceeds maximum payload size of {n} bytes": "a player's record, which a program sends" },
   },
+  // The defender is attacked; the attacker does the attacking.
+  { english: /can attack (?:it|this)\b(?! turn)|may attack that\b|\ban attack on it\b/i, says: /공격받/ },
 ];
 
 /** The words that have one sense, each with the one Korean word of the glossary. */
@@ -271,7 +277,12 @@ describe("R9596000 Korean", () => {
 
   it("R9596000 the senses check catches the lines the reviews sent back", () => {
     const caught = (english: string, korean: string): boolean => {
-      const line = { english, chinese: chinese(english), korean };
+      const line = {
+        english,
+        chinese:
+          chinese(english) || (chineseTerms.glossary as Readonly<Record<string, { label?: string }>>)[english]?.label || "",
+        korean,
+      };
       expect(line.chinese, english).not.toBe("");
       return SENSES.some((row) => reads(row, line) === false);
     };
@@ -294,9 +305,28 @@ describe("R9596000 Korean", () => {
         "Add a Radiant Roll Lock: Top to your hand, then exile every card in your hand and deck of another Roll Lock.",
         "광휘 롤 고정: 탑을 내 손패에 넣고, 내 손패와 덱에서 다른 롤 고정 카드를 모두 추방합니다.",
       ],
+      ["only a unit in its lane may attack that unit", "그 유닛은 같은 라인의 유닛만 공격할 수 있어요"],
+      ["only a Flying or Ranged unit may attack that unit", "그 유닛은 비행이나 원거리 유닛만 공격할 수 있어요"],
+      [
+        "Only Units with Flying or Ranged can attack it, until nothing else is left to attack. It can also stand in your backrow",
+        "다른 공격 대상이 남지 않을 때까지, 비행이나 원거리를 가진 유닛만 공격할 수 있습니다. 내 후열에 설 수도 있습니다",
+      ],
+      [
+        "Only Units with Flying or Ranged can attack it, until nothing else is left to attack",
+        "다른 공격 대상이 남지 않을 때까지, 비행이나 원거리를 가진 유닛만 공격할 수 있습니다",
+      ],
+      ["Only Units in this lane can attack this", "이 라인의 유닛만 공격 가능"],
+      [
+        "Only Units with Flying or Ranged can attack it, unless it is in Defense Position. It may be played into your backrow as well as into a unit zone",
+        "수비 표시가 아니라면 비행이나 원거리를 가진 유닛만 공격할 수 있습니다. 유닛 구역뿐 아니라 내 후열에도 낼 수 있습니다",
+      ],
+      [
+        "An attack on it is legal only from the enemy unit zone of its own lane",
+        "같은 라인에 있는 적 유닛 구역에서만 공격할 수 있습니다",
+      ],
     ] as const) {
       expect(caught(english, korean), korean).toBe(true);
-      expect(caught(english, words(KO[english] ?? KO_SENTENCES[english] ?? "")), english).toBe(false);
+      expect(caught(english, words(KO[english] ?? KO_SENTENCES[english] ?? KO_GLOSSARY[english] ?? "")), english).toBe(false);
     }
   });
 
