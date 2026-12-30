@@ -56,7 +56,14 @@ const FELINORS_VS_HUMANS_R280: [&str; 1] = [KYS_FFT];
 
 /// R9249053: the Battlegrounds rewrites of S #133 and S+ #101, on their originals' scripts, and of S+ #3, which
 /// acts once a stay.
-const BATTLEGROUNDS_PREVIEWED: [&str; 3] = ["battlegrounds-029", "battlegrounds-032", "battlegrounds-037"];
+const BATTLEGROUNDS_PREVIEWED: [&str; 6] = [
+    "battlegrounds-029",
+    "battlegrounds-032",
+    "battlegrounds-037",
+    "battlegrounds-071",
+    "battlegrounds-076",
+    "battlegrounds-083",
+];
 
 /// Meditative previewing cards: #8 and #40 Feng Shui (R280, R982).
 const MEDITATIVE_PREVIEWED: [&str; 2] = ["meditative-008", "meditative-040"];
