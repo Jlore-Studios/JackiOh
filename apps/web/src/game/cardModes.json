@@ -568,6 +568,10 @@
         "overwhelm",
         "ironMandate",
         "mighty"
+      ],
+      [
+        "left",
+        "right"
       ]
     ],
     "radiant": [
@@ -577,6 +581,10 @@
         "overwhelm",
         "ironMandate",
         "mighty"
+      ],
+      [
+        "left",
+        "right"
       ]
     ]
   },
