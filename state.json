@@ -9174,16 +9174,25 @@
         ],
         "builder": "claude",
         "built_by": "claude-1",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/packs/PackOpening.test.tsx",
+            "spec/14-economy.md"
+          ],
+          "from": "ca7a9413a19e59b3d7b2e2109f73a9618c05b277",
+          "main": "95825c3b23e1179a19fa6fecfa945fcf9700e200"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-1",
-            "run": "52675037193",
+            "run": "52682300367",
             "tier": "strong"
           }
         ],
-        "sha": "ca7a9413a19e59b3d7b2e2109f73a9618c05b277",
+        "sha": "0ff64f044da5c3b621078859733999f1bd0ad5b0",
         "tiers": {
           "claude": "strong"
         }
