@@ -9580,6 +9580,7 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "muse-4",
       "owner_since": "2026-12-30T08:29:35Z",
@@ -9590,15 +9591,19 @@
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
+      "pr": 10351,
       "provider": "muse-4",
+      "question": "",
       "queued_at": "2026-12-30T04:07:20Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "medium",
       "run_id": "52712127866",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T08:29:35Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "10303": {
       "action": "review",
