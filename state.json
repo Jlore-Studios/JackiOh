@@ -75201,7 +75201,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10476": {
+        "at": "2026-12-30T22:29:57Z",
+        "why": "Confirmed on main: Jlards is excluded from FUZZ_POOL (fuzz.rs:931), play_changed_cards has duel/Radiant/Duos/handicap/BG rotations but none for Jlards (fuzz.rs:313-373), play_jlards_wave forces nothing (fuzz.rs:4364), and CorpusRecord has no Jlards replay path (fuzz.rs:4691-4755)."
+      }
+    },
     "auto_approved": [
       "2026-12-30T00:21:55Z",
       "2026-12-30T03:45:12Z",
