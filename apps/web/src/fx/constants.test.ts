@@ -126,12 +126,13 @@ const S2 = {
   FX_ROLL_TUMBLE_FACES: 8,
   FX_ROLL_TUMBLE_STRIDE: 3,
   // Issue #124: the sweep's fog, the whole-pile wave and the multicast flare.
-  FX_FOG_HIT_FROM: 0.2,
-  FX_FOG_HIT_TO: 0.75,
+  FX_FOG_HIT_AT: 0.45,
   FX_FOG_TAIL_MS: 500,
   FX_FOG_PUFFS: 7,
   FX_FOG_ICONS: 6,
   FX_FOG_PAD: 0.15,
+  // R10184000: the share of a Spell's `cardPlayed` motion at which its card bursts.
+  FX_SPELL_BURST_AT: 0.7,
   FX_ZONE_COUNT_AT: 0.35,
   FX_ZONE_TAIL_MS: 400,
   FX_CAST_SCALE_STEP: 0.06,

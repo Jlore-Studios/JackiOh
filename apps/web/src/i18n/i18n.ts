@@ -480,6 +480,15 @@ export function isZhCn(): boolean {
   return state.locale === "zh-CN";
 }
 
+/**
+ * R711000: a reader of Chinese in either script (#9607): a Traditional reader gets the easter egg line in
+ * Traditional. Nothing else follows it: a Meditative-flagged card still prints Simplified for every reader
+ * (R1301), and every other `isZhCn` gate keeps its behavior while the language is hidden.
+ */
+export function readsChinese(): boolean {
+  return state.locale === "zh-CN" || state.locale === "zh-TW";
+}
+
 function notify(): void {
   for (const listener of [...listeners]) {
     try {

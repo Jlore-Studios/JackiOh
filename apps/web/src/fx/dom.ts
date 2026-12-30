@@ -544,6 +544,21 @@ export function mountDomEffect(root: HTMLElement, cue: FxDomCue, boxes: DomEffec
       fogParts(doc, el, cue.icon);
       break;
     }
+    case "spellExit": {
+      // R10184000: the Spell's outline and its fill of light, over its card (`card`, `drop`) or card-sized at a hand of backs.
+      const at = boxes.at ?? null;
+      if (at === null) return null;
+      el.setAttribute("data-form", cue.form);
+      if (cue.form === "hand") placeAtCenter(el, at);
+      else cover(el, at);
+      tintVars(el, cue.tint);
+      for (const part of ["outline", "fill"]) {
+        const child = doc.createElement("div");
+        child.className = `fx-spell-exit-${part}`;
+        el.appendChild(child);
+      }
+      break;
+    }
     case "zone": {
       const at = boxes.at ?? null;
       if (at === null) return null;

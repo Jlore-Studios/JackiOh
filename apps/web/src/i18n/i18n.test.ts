@@ -64,6 +64,7 @@ import {
   retryLocalePersist,
   seenTranslationCountForTests,
   setLocale,
+  setLocaleForTests,
   subscribeLocale,
   t,
   words,
@@ -517,6 +518,28 @@ describe("R711000 internationalisation and reader language", () => {
 
     render(createElement(CardDetail, { def: sampleDef, onClose: () => {}, easter: true }));
     expect(document.body).toHaveTextContent("本来要把它翻译成中文的——可它已经是中文了！");
+  });
+
+  it("R711000 a Traditional Chinese reader gets the easter egg line in Traditional (#9607)", async () => {
+    const sampleDefId = Object.keys(CATALOG)[0] ?? "c-01";
+    const sampleDef = CATALOG[sampleDefId]!;
+
+    // Hidden, so the switcher never offers it: the test puts it in force with its dictionary.
+    setLocaleForTests("zh-TW", JSON.parse(readFileSync(join(SRC, "i18n", "zh-TW.json"), "utf8")) as Dictionary);
+    expect(getLocale()).toBe("zh-TW");
+
+    const normal = faceModel({ defId: sampleDefId, def: sampleDef, radiant: false });
+    expect(showsEasterEgg(normal)).toBe(false);
+
+    const flagged = faceModel({ defId: sampleDefId, def: sampleDef, radiant: false, chinese: true });
+    expect(flagged.flagged).toBe(true);
+    expect(showsEasterEgg(flagged)).toBe(true);
+
+    const { container } = render(createElement(Flavour, { defId: sampleDefId, easter: true }));
+    expect(container).toHaveTextContent("本來要把它翻譯成中文的——但它已經是中文了！");
+
+    render(createElement(CardDetail, { def: sampleDef, onClose: () => {}, easter: true }));
+    expect(document.body).toHaveTextContent("本來要把它翻譯成中文的——但它已經是中文了！");
   });
 
   it("R711000 language button switches live without reload, sets <html lang> and persists in localStorage", async () => {
