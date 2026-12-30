@@ -72110,20 +72110,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10391": {
-        "at": "2026-12-30T13:50:49Z",
-        "why": "Confirmed: sealed_lane_play_findings (invariants.rs:3996) judges only the anchor lane while the standing check is span-aware (occupant_at:4027); Wide tripled the anchors that can touch a sealed lane."
-      },
-      "10392": {
-        "at": "2026-12-30T13:50:56Z",
-        "why": "Confirmed: dungeon walks assert only ten phases (walk_tests.rs:340) and assault walks use synthetic content for win/loss/abandon only; plan keeps the per-PR part sharded with the exhaustive sweep daily."
-      },
-      "10393": {
-        "at": "2026-12-30T13:51:03Z",
-        "why": "Confirmed: spend_coins and spend_tickets (lib.rs:1606) are identical except balance/stat fields; behavior-neutral dedup keeps both refusal strings byte-identical."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-29T19:59:22Z",
       "2026-12-29T19:59:22Z",
@@ -72142,7 +72129,10 @@
       "2026-12-30T09:09:40Z",
       "2026-12-30T12:18:31Z",
       "2026-12-30T13:12:50Z",
-      "2026-12-30T13:12:50Z"
+      "2026-12-30T13:12:50Z",
+      "2026-12-30T13:51:06Z",
+      "2026-12-30T13:51:06Z",
+      "2026-12-30T13:51:06Z"
     ],
     "decided": [
       {
