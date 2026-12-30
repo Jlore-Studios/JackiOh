@@ -193,6 +193,7 @@ terms:
     "Can't Defend": "No puede defender"
     "Flexible": "Flexible"
     "GIGA": "Colosal"
+    "Wide": "Ancho"
     "Evasive": "Evasión"
     "Frenzy": "Desenfreno"
     "Evolve": "Evolucionar"
@@ -236,6 +237,7 @@ terms:
     "Flying": "Volar"
     "Flexible": "Flexible"
     "GIGA": "Colosal"
+    "Wide": "Ancho"
     "Cloaked": "Encubrimiento"
     "Crater": "Cráter"
     "Flashback": "Retrospectiva"
@@ -3553,10 +3555,10 @@ cards:
     base: "No puede atacar\nActivar: Potencia cada uno de tus otros permanentes {times|vez|veces}."
     radiant: "No puede atacar\nActivar: Potencia cada uno de tus otros permanentes {times|vez|veces}."
   meditative-097-7:
-    from: "e6ab617f-252e75ce"
+    from: "e6ab617f-398fbb22"
     name: "La Gran Muralla"
-    base: "Sacrificio 3, Inmutable, No puede atacar\nOcupa 3 zonas de unidades."
-    radiant: "Sacrificio 3, Inmutable, No puede atacar, Armadura 2\nOcupa 3 zonas de unidades."
+    base: "Sacrificio 3, Ancho, Inmutable, No puede atacar"
+    radiant: "Sacrificio 3, Ancho, Inmutable, No puede atacar, Armadura 2"
   meditative-097-8:
     from: "db881336-4c04c46e"
     name: "Prisión"
@@ -8273,10 +8275,10 @@ cards:
     base: "Durabilidad 3\nSe puede sacrificar como una Unidad.\nActivar: Añade a tu mano una carta con Sacrificio al azar.\nActivar: Invoca una Ficha de Oveja."
     radiant: "Durabilidad 4\nSe puede sacrificar como una Unidad.\nActivar: Añade a tu mano una carta Radiante con Sacrificio al azar.\nActivar: Invoca una Ficha de Oveja Radiante."
   vainglorious-071:
-    from: "f212561f-faa6cf1d"
+    from: "f212561f-5e426359"
     name: "Sr. Ancho"
-    base: "No puede defender\nOcupa 3 zonas de unidades."
-    radiant: "No puede defender\nOcupa 3 zonas de unidades."
+    base: "Ancho"
+    radiant: "Ancho"
   vainglorious-072:
     from: "0df62bec-0d3e1ce1"
     name: "Ringo"

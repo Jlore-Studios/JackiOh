@@ -2,7 +2,7 @@
 // the anchor's view with `giga: true` and leaves the three covered zones empty, so the board
 // stamps each zone `data-giga` (`game/giga.ts`) and the stylesheet spans the anchor's card.
 // R5053000 (#5053): in Defense Position it lies on its side across the same four zones. R9762003: a wide
-// Unit and a wide GIGA are drawn as it is, across three zones and their whole side. jsdom lays nothing
+// Unit and a wide GIGA are drawn as it is, across three zones and their whole side, R10308004: their picture stretched. jsdom lays nothing
 // out, so those tests resolve the sheets' cascade on a rendered card and work the boxes out for a few zone sizes.
 
 import { cleanup } from "@testing-library/react";
@@ -349,6 +349,48 @@ describe("R8389009 a wide Unit drawn across its three unit zones", () => {
     expect(wideOf(board, "opponent", "units", 2)).toBe("covered");
     expect(wideOf(board, "opponent", "units", 3)).toBe("covered");
     expect(wideOf(board, "you", "units", 1)).toBeNull();
+  });
+});
+
+describe("R10308004 a wide Unit's picture is stretched over its zones", () => {
+  /** What the sheet declares on the portrait and the art of the card a zone holds, on a unit row of `side`. */
+  function pictureOf(mark: { giga?: true; wide?: true }, side: "you" | "opponent", media: string | null): { portrait: Map<string, string>; art: Map<string, string> } {
+    const owner = side === "you" ? "p1" : "p2";
+    const board = renderBoard(baseView({ [side]: { ...emptySide(owner), units: [unit(owner, mark), null, null, null, null] } }));
+    const art = board.querySelector(`[data-testid="${testid.zone(side, "units", 1)}"] > .card .cf-portrait > .cf-art`);
+    if (art?.parentElement == null) throw new Error(`no art in ${side} units 1`);
+    const decls = { portrait: cascade(art.parentElement, boardCss, media), art: cascade(art, boardCss, media) };
+    cleanup();
+    return decls;
+  }
+
+  it("R10308004 a square of the portrait's height, pulled sideways alone, covers a wide portrait and a wide GIGA's exactly, in every layout", () => {
+    for (const { mark, lanes, rows } of SIZES.filter((size) => "wide" in size.mark)) {
+      for (const side of UNIT_SIDES) {
+        for (const media of LAYOUTS) {
+          const { portrait, art } = pictureOf(mark, side, media);
+          expect(portrait.get("container-type")).toBe("size");
+          for (const zone of ZONES) {
+            // The art's percent units read the portrait, its container: the card's box.
+            const box: ZoneSize = { w: lanes * zone.w + (lanes - 1) * zone.gap, h: rows * zone.h + (rows - 1) * zone.gap, gap: zone.gap };
+            const read = (name: string, axis: "x" | "y"): number => px(declared(art, name), art, box, axis);
+            const square: Box = { x: read("left", "x"), y: read("top", "y"), w: read("width", "x"), h: read("height", "y") };
+            expect(square.w).toBeCloseTo(square.h, 6);
+            const pull = /^(tan\(.*\)) 1$/.exec(declared(art, "scale"))?.[1];
+            if (pull === undefined) throw new Error("the scale pulls the picture both ways");
+            expectSameBox(shown(square, false, px(pull, art, box, "x")), { x: 0, y: 0, w: box.w, h: box.h });
+          }
+        }
+      }
+    }
+  });
+
+  it("R10308004 a GIGA that is not wide and a Unit of one zone keep their picture's shape", () => {
+    for (const mark of [{ giga: true } as const, {}]) {
+      const { portrait, art } = pictureOf(mark, "you", null);
+      expect(portrait.has("container-type")).toBe(false);
+      expect(art.has("scale")).toBe(false);
+    }
   });
 });
 

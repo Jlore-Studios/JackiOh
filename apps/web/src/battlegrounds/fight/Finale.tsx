@@ -135,6 +135,7 @@ export function Finale({ fight, last, whole, ends, onHit, onTold }: FinaleProps)
     if (whole || !canMove() || over === null || root === null || middle === undefined || target === undefined) return undefined;
     const board = root.parentElement;
     const timers: number[] = [];
+    if (ending === "ghost") return undefined;
     if (ending === "tie") {
       const away = spots.get("winner");
       timers.push(window.setTimeout(() => {
@@ -146,7 +147,6 @@ export function Finale({ fight, last, whole, ends, onHit, onTold }: FinaleProps)
       flyStars(over, stars.map(({ mark, spent }) => ({ from: spots.get(String(mark)) ?? middle, spent })), middle, beats);
       if (number !== null) dash(number, sizeOf(damage), middle, target, beats);
       timers.push(window.setTimeout(() => {
-        if (ending === "ghost") return;
         const out = ending === "out";
         blast(over, target, { stars: Math.min(28, 6 + damage) + (out ? 12 : 0), reach: 90 + Math.min(20, damage) * 8 + (out ? 90 : 0) });
         shake(board?.querySelector(portraitOf(loser ?? "you")), 5 + Math.min(20, damage), out ? 900 : 420 + damage * 12);
@@ -179,7 +179,7 @@ export function Finale({ fight, last, whole, ends, onHit, onTold }: FinaleProps)
       style={{ "--hit-ms": `${String(Math.round(beats.done - beats.hit))}ms`, "--size": sizeOf(counted) } as CSSProperties}
     >
       {ending === "out" && hit && !whole && <span className="bg-finale__flash" style={at(target)} />}
-      {parts !== undefined && (
+      {parts !== undefined && ending !== "ghost" && (
         <div data-testid={bgTestid.sum}>
           {marks.map(({ tier, zone }, index) => (
             <span key={index} className="bg-tally" data-part={tier} data-of={zone === undefined ? "tavern" : "unit"} data-shown={index < shown ? "true" : undefined} style={at(spots.get(String(index)))}>
@@ -216,7 +216,7 @@ export function Finale({ fight, last, whole, ends, onHit, onTold }: FinaleProps)
             </p>
           )}
           <p>{damageLine(fight, outcome, watched)}</p>
-          {parts?.cap !== undefined && <p className="bg-told__cap">{capLine(parts.cap)}</p>}
+          {parts?.cap !== undefined && ending !== "ghost" && <p className="bg-told__cap">{capLine(parts.cap)}</p>}
         </div>
       )}
     </div>

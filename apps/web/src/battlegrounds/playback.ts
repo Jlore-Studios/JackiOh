@@ -70,22 +70,45 @@ function joined(view: PlayerView, before: PlayerView, steps: readonly PlayerView
   const cut = Math.min(known, before.events.length - shared);
   const kept = before.events.slice(cut);
   const events = [...kept, ...view.events.slice(shared)];
-  if (view.causes === undefined || before.causes === undefined) return { ...view, events, causes: undefined };
+  // The engine leaves the causes off a view that has none to name, as a fight's first is.
+  if (view.causes === undefined && before.causes === undefined) return { ...view, events };
+  const causesOf = ({ causes, events: of }: PlayerView): readonly Cause[] => causes ?? of.map(() => ({}));
   const moved = ({ parent, ...cause }: Cause, by: number): Cause => {
     if (parent === undefined) return cause;
     return parent + by < 0 ? { ...cause, depth: 0 } : { ...cause, parent: parent + by };
   };
-  const causes = [...before.causes.slice(cut).map((cause) => moved(cause, -cut)), ...view.causes.slice(shared).map((cause) => moved(cause, kept.length - shared))];
+  const causes = [...causesOf(before).slice(cut).map((cause) => moved(cause, -cut)), ...causesOf(view).slice(shared).map((cause) => moved(cause, kept.length - shared))];
   return { ...view, events, causes };
 }
 
-/** The boards to show in order, one for each step in which something happens. */
+/** What a fight's board and log say nothing of: the engine's bookkeeping, and the piles and prices of the card game. */
+const UNSEEN: ReadonlySet<GameEvent["type"]> = new Set([
+  "hookResolving",
+  "critRolled",
+  "manaChanged",
+  "jadeChanged",
+  "resourceGained",
+  "drawn",
+  "addedToHand",
+  "shuffledIn",
+  "costChanged",
+  "libraryOverflow",
+  "burned",
+]);
+
+/** Whether nothing is seen to happen from `before` to `view`, whose newest events are `fresh`. */
+function still(before: PlayerView, view: PlayerView, fresh: readonly GameEvent[]): boolean {
+  const lanes = ({ you, opponent }: PlayerView): string => JSON.stringify([you.units, you.backrow, opponent.units, opponent.backrow]);
+  return fresh.every(({ type }) => UNSEEN.has(type)) && (fresh.length === 0 || lanes(before) === lanes(view));
+}
+
+/** The boards to show in order, one for each step in which something is seen to happen (R10317002). */
 export function stepsOf({ steps: played, fresh }: Pick<CombatReplay, "steps" | "fresh">): PlayerView[] {
   const steps: PlayerView[] = [];
   for (const view of played.map((step, at) => withoutTurns(marked(step.view, at, fresh[at] ?? 0)))) {
     const last = steps.at(-1);
     if (last === undefined) steps.push(view);
-    else if (newEventsSince(last.events, view.events).length > 0) steps.push(joined(view, last, steps));
+    else if (!still(last, view, newEventsSince(last.events, view.events))) steps.push(joined(view, last, steps));
     // Nothing to play: the newer board, with the older one's events, which are the ones the next step is told apart from.
     else steps[steps.length - 1] = { ...view, events: last.events, causes: last.causes };
   }

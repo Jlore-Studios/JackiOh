@@ -45,6 +45,16 @@ export function ShopScreen(): ReactElement {
   const [find] = own.finds;
   const findKey = find?.options[0]?.uid ?? null;
   const steppedAway = find !== undefined && waiting === findKey;
+  /** The round whose augments the viewer stepped away from. */
+  const [offerWaits, setOfferWaits] = useState<number | null>(null);
+  const offerAway = own.offer !== null && offerWaits === view.round;
+  const reopen = (open: () => void) => () => {
+    hush();
+    open();
+  };
+  const openOffer = reopen(() => {
+    setOfferWaits(null);
+  });
 
   return (
     <ShopContext.Provider value={table}>
@@ -62,15 +72,16 @@ export function ShopScreen(): ReactElement {
         />
         <HandRow />
         <ShopBar
+          onAugment={offerAway ? openOffer : null}
           onFind={
-            steppedAway
-              ? () => {
+            steppedAway && own.offer === null
+              ? reopen(() => {
                   setWaiting(null);
-                }
+                })
               : null
           }
         />
-        <ReadyButton />
+        <ReadyButton onOwed={offerAway ? openOffer : null} />
         <Purse />
       </ShopMotion>
 
@@ -85,7 +96,15 @@ export function ShopScreen(): ReactElement {
         />
       )}
       {own.offer !== null ? (
-        <AugmentPick offer={own.offer} />
+        !offerAway && (
+          <AugmentPick
+            offer={own.offer}
+            onClose={() => {
+              setOfferWaits(view.round);
+              hush();
+            }}
+          />
+        )
       ) : (
         find !== undefined &&
         !steppedAway && (

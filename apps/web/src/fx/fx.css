@@ -12554,6 +12554,60 @@
   }
 }
 
+/* R8519001: the line from a cause to what it reached, with a pulse travelling along it (motifs/causeLink.ts). */
+
+.fx-link {
+  position: absolute;
+  left: var(--fx-x);
+  top: var(--fx-y);
+  width: var(--fx-len);
+  height: 4px;
+  margin-top: calc(-1 * var(--space-1));
+  background: var(--pal-amethyst-300);
+  rotate: var(--fx-turn);
+  transform-origin: 0 50%;
+  animation: fx-link-in var(--fx-ms) linear both;
+}
+
+/* A wipe's plates (`.fx-causeTag`) stand over the board: a line that went under one would seem to end at its card. */
+.fx-causeTag ~ .fx-link {
+  z-index: var(--z-popover);
+}
+
+.fx-link::after {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-round);
+  background: var(--pal-white);
+  animation: fx-link-pulse var(--fx-ms) var(--ease-in-out) both;
+}
+
+@keyframes fx-link-in {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fx-link-pulse {
+  70%,
+  100% {
+    transform: translateX(var(--fx-len));
+  }
+}
+
 /* R3334000: a docked module's weld: a clamp either side closing on it and the weld's flash between them,
    growing with the hum (`--fx-hum`, its ship's pieces toward full). */
 

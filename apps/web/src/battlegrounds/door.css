@@ -115,6 +115,11 @@
 
 /* ---- how to play ---- */
 
+/* A panel as wide as its lines, so the text never lies on the room's picture. */
+.bg-rules > .panel {
+  max-width: 46rem;
+}
+
 .bg-rules h2 {
   margin: 0 0 var(--space-3);
   color: var(--tavern-gold-pale);

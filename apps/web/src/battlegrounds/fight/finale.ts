@@ -18,7 +18,8 @@ export const sideOfPlayer = ({ you }: PlayerView, player: PlayerView["viewer"]):
 
 /** The winner's tavern, then each survivor in the result's order. */
 export function marksOf({ result, parts }: BgFightView, last: PlayerView): Mark[] {
-  if (parts === undefined || result.winner === "draw") return [];
+  // R10317003: nothing adds up against a ghost, which takes nothing.
+  if (parts === undefined || endingOf({ result }, parts.left) === "ghost" || result.winner === "draw") return [];
   const side = last[sideOfPlayer(last, result.winner)];
   const lanes = result.survivors[result.winner].map(({ lane }) => lane);
   const marks = parts.survivors.map((tier, index): Mark => {
@@ -72,7 +73,7 @@ type Told = { ending: Ending; marks: number; stars: readonly Star[] };
 /** Before the effects speed and with time to spare. */
 function planned({ ending, marks, stars }: Told): Beats {
   const { hold, mark, stay, fly, star, stars: stream, cap, draw, throw: thrown, hit, out, tie } = FINALE_MS;
-  if (ending === "tie") return { marks: hold, mark, gather: hold, star: 0, fly, cap: null, draw: hold, throw: hold, hit: hold, done: hold + tie };
+  if (ending === "tie" || ending === "ghost") return { marks: hold, mark, gather: hold, star: 0, fly, cap: null, draw: hold, throw: hold, hit: hold, done: hold + tie };
   const gather = hold + marks * mark + stay;
   const step = Math.min(star, stream / Math.max(1, stars.length - 1));
   const arrives = (index: number): number => gather + fly + index * step;

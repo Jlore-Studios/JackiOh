@@ -242,7 +242,7 @@ with its tooltip (R2783001); a `summoned` by Reborn reads "came back"; the view 
 
 | Call | Takes | Answers |
 | --- | --- | --- |
-| `view` | a `PlayerView`, `locale` | `lines`: one entry for each event of `view.events`, in order, a `LogLine` or `null` where the log leaves the event out |
+| `view` | a `PlayerView`, `locale`, and `battlegrounds` where the board is a Battlegrounds fight's, whose lines are in that mode's words (R10317001, `fights.rs`) | `lines`: one entry for each event of `view.events`, in order, a `LogLine` or `null` where the log leaves the event out |
 | `gap` | `locale` | `line`: what a history says where a window shares no event with the one before (R745) |
 
 ```json

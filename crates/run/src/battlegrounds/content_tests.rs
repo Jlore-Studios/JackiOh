@@ -216,12 +216,12 @@ fn bg4_every_unit_is_a_unit_of_the_catalog_with_a_tier_and_sound_text() {
 }
 
 #[test]
-fn r9251002_no_unit_of_the_mode_is_giga() {
+fn r9251002_no_unit_of_the_mode_is_giga_or_wide() {
     for unit in content().units.values() {
         for keywords in [&unit.keywords, &unit.radiant_keywords] {
             assert!(
-                !has_keyword(keywords, KeywordKind::Giga),
-                "{} takes two lanes",
+                !has_keyword(keywords, KeywordKind::Giga) && !has_keyword(keywords, KeywordKind::Wide),
+                "{} takes more than one lane",
                 unit.id
             );
         }
