@@ -3399,6 +3399,33 @@ mod tests {
             );
         }
 
+        /// A reducer that drops the last cause each duel of an I14 branch recorded (I34, R8517000).
+        fn drops_a_branch_cause(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
+            let mut result = duos_reduce(state, action);
+            if action.nonce == I14_NONCE {
+                for duel in &mut result.state.duels {
+                    if let Some(entry) = duel.applied.last_mut() {
+                        entry.causes.pop();
+                    }
+                }
+            }
+            result
+        }
+
+        #[test]
+        fn a_duos_seed_whose_branch_drops_a_cause_fails_naming_seed_step_and_duel() {
+            let outcome = fuzz_duos_seed_with(7, drops_a_branch_cause, |_, _, _, _| {});
+            let error = outcome.error.clone().expect("seed 7 fails");
+            assert!(duos_signature(&error).starts_with("[invariant] "), "{error}");
+            let lines = failure_lines(&[outcome], &Forcing::default());
+            assert_eq!(lines.len(), 1, "{lines:?}");
+            let line = &lines[0];
+            assert!(line.starts_with("seed 7: at step "), "{line}");
+            assert!(line.contains(": duel "), "{line}");
+            assert!(line.contains("I14 branch: "), "{line}");
+            assert!(line.contains("I34 cause count"), "{line}");
+        }
+
         #[test]
         fn r7358000_a_duos_seed_played_through_duos_reduce_passes_the_listed_check() {
             let outcome = honest_game(7).outcome;
