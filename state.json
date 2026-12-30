@@ -14037,6 +14037,8 @@
       "taken_asks": []
     },
     "10469": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T19:54:33Z",
@@ -14050,8 +14052,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: compare-ai lists each decided deal with its results and reasons\"} -->\n- The `compare-ai` report now lists each decided deal before the verdict, so a decline issue carries replayable seeds with no workflow change.\n- What changed:\n- - [compare_ai.rs](/home/runner/work/_temp/work/item-10462/crates/tools/src/compare_ai.rs): `Outcome::text`'s `Compared` arm prints one `[compare-ai] deal <n>: <seat> <mark> | <seat> <mark>` line per decided deal (edge not 0, in deal order) after the tally and before the `verdict` line. Each game's \u2026\n- - [README.md](/home/runner/work/_temp/work/item-10462/crates/tools/README.md): the `compare-ai` row and `The AI against an older AI` section describe the table, its cap, and the arena replay command.\n- How I tested it (all green): `cargo test -p jackioh-tools compare_ai` (12 passed, 2 daily ignored, including the 2 new tests), `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings`, `cargo jackioh spec check`, `cargo jackioh comments check`, `cargo test -p jackioh-tools \u2026\n- Decisions the issue left open: no header line for the table (deal lines alone, to protect the 10000-char tail budget), and the README replay command adds `--games 2<d>` because the arena refuses `--seed` without `--games` \u2014 a departure from the plan, whose command omits it; the last two games of th\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10462 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10462/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10462,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T20:57:57Z",
         "from_run": "52828042601",
         "gates": [
           {
@@ -14170,7 +14175,14 @@
         "source": "build",
         "until": "2026-12-30T21:26:20Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-30T20:56:20Z",
+      "run_id": "pending:7e760456-1798664224",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T20:57:57Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48096,9 +48108,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T20:50:13Z",
+    "at": "2026-12-30T20:57:57Z",
     "url": "",
-    "what": "plan #10468 on claude-3"
+    "what": "review #10469 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-30T20:29:53Z",
