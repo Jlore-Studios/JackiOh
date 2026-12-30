@@ -12780,6 +12780,13 @@
       "requested_by": "MaxGoetzmann",
       "stop_requested": false
     },
+    "10433": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-30T16:03:17Z",
+      "issue": 10415,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
