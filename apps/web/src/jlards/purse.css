@@ -139,7 +139,7 @@
 
 /* A tablet: the hero's plate gives the purse its room beside the enemy's hand. */
 @media (min-width: 761px) and (max-width: 1024px) {
-  .board[data-shop="sheet"] .hero {
+  .board[data-shop] .hero {
     --hero-w: calc(44px + 12ch + 50px);
   }
 }

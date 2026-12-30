@@ -135,7 +135,7 @@
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-rows: 1fr auto;
+  align-content: center;
   align-items: center;
   column-gap: var(--space-2);
   width: 100%;
@@ -268,8 +268,13 @@
 }
 
 /* The Prophet Shop takes Prophet, not mana. */
-.board .jl-group[data-kind="prophet"] .jl-pile-buy {
+.board .jl-group[data-kind="prophet"] .jl-pile-buy:not([data-legal="true"], [data-radiant="true"]) {
   border-color: var(--pal-amethyst-500);
+}
+
+/* `aria-disabled` alone (the enemy's turn) greys nothing: the shop is read then to plan by (index.css dims a button). */
+.board .jl-pile-buy[aria-disabled="true"] {
+  opacity: 1;
 }
 
 /* Refused now: the tile stays readable and its price goes grey. */
@@ -287,7 +292,7 @@
   background: var(--pal-slate-700);
 }
 
-.jl-pile-buy[data-empty="true"] {
+.board .jl-pile-buy[data-empty="true"] {
   opacity: 0.5;
 }
 
@@ -474,6 +479,21 @@
     white-space: nowrap;
   }
 
+  /* The status line stands on the plate while it has something to say, rather than keep a row of its own. */
+  .board[data-shop="docked"] .control-bar > .board-status {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    left: 0;
+    padding-block: var(--space-1);
+    text-align: center;
+  }
+
+  .board[data-shop="docked"] .control-bar > .board-status[data-empty="true"] {
+    display: none;
+  }
+
   .board[data-shop="docked"] .control-bar .control-end-turn {
     min-height: 46px;
   }
@@ -494,6 +514,10 @@
   /* The log opens over the shop, from the button a phone has. */
   .board[data-shop="docked"] > .log {
     display: none;
+  }
+
+  .board[data-shop="docked"][data-log="open"] > .jl-dock {
+    visibility: hidden;
   }
 
   .board[data-shop="docked"][data-log="open"] > .log {
@@ -527,6 +551,22 @@
   }
 }
 
+/* The narrowest sidebar: four Resources across leave a tile 66px for its price, its mana and its copies. */
+@container (max-width: 320px) {
+  .jl-dock .jl-group[data-kind="resource"] .jl-pile-buy {
+    column-gap: 2px;
+    padding-inline: 2px;
+  }
+
+  .jl-dock .jl-group[data-kind="resource"] .jl-pile-price {
+    width: 16px;
+  }
+
+  .jl-dock .jl-group[data-kind="resource"] .jl-pile-left {
+    padding: 0;
+  }
+}
+
 /* A short sidebar keeps every pile in sight by dropping the captions, which the groups are still named by. */
 @container (max-height: 470px) {
   .jl-dock .jl-group-caption {
@@ -542,6 +582,20 @@
 
   .jl-dock .jl-shop {
     --jl-gap: var(--space-3);
+  }
+}
+
+@container (min-height: 700px) {
+  .jl-dock .jl-pile-buy {
+    height: 58px;
+  }
+
+  .jl-dock :is(.jl-pile-name, .jl-pile-price) {
+    font-size: var(--type-sm);
+  }
+
+  .jl-dock .jl-shop {
+    --jl-gap: var(--space-4);
   }
 }
 

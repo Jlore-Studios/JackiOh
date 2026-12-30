@@ -1769,3 +1769,36 @@ fn every_chinese_entry_keeps_the_tokens_of_its_english_key() {
         assert_eq!(tokens(english), tokens(chinese), "{english:?} -> {chinese:?}");
     }
 }
+
+#[test]
+fn a_game_of_jlore_jlards_says_its_mana_with_no_maximum_and_names_its_own_counts() {
+    let side = json!({
+        "valor": 0, "prophet": 0, "buys": 1, "glory": 0, "gloryPaid": 0, "bought": [],
+        "nextBuy": { "discount": 0, "toHand": false },
+    });
+    let mut game = bare(json!([
+        { "type": "manaChanged", "player": "p1", "current": 7, "max": 7 },
+        { "type": "manaChanged", "player": "p2", "current": 2, "max": 7 },
+        { "type": "valorChanged", "player": "p1", "amount": 3, "total": 12 },
+        { "type": "prophetChanged", "player": "p2", "amount": 1, "total": 4 },
+        { "type": "gloryReached", "player": "p1", "threshold": 10 },
+    ]));
+    assert_eq!(english(&game)[0], "You have 7/7 mana", "a duel's line keeps its maximum");
+    game.jlards = Some(
+        serde_json::from_value(json!({
+            "piles": [], "you": side, "opponent": side, "goal": 100, "thresholds": [10, 30, 60],
+        }))
+        .expect("a JlardsView"),
+    );
+    assert_eq!(
+        english(&game),
+        [
+            "You have 7 mana",
+            "Opponent has 2 mana",
+            "Your Valor is 12",
+            "The opponent's Prophet is 4",
+            "Your Glory at 10 Valor is won",
+        ]
+    );
+    assert!(said(&game, Locale::ZhCn).iter().all(|line| !line.contains("mana") && !line.contains("Valor")));
+}

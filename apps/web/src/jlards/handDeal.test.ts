@@ -21,7 +21,7 @@ function castOnDraw(instanceId: string, defId: string, given: readonly GameEvent
     { type: "drawn", player: "p1", instanceId, defId },
     { type: "cardAnnounced", player: "p1", instanceId, defId, cardType: "Spell", costPaid: 0, targets: [] },
     { type: "cardPlayed", player: "p1", instanceId, defId, costPaid: 0, onDraw: true },
-    { type: "hookResolving", sourceId: instanceId, defId, controller: "p1", hook: "cast" },
+    { type: "hookResolving", sourceId: instanceId, defId, controller: "p1", hook: "onPlayHook" },
     ...given,
     { type: "enteredGraveyard", instanceId, defId, owner: "p1" },
     { type: "cardResolved", player: "p1", instanceId, defId, permanent: false, costPaid: 0 },

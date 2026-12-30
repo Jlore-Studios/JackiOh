@@ -80,18 +80,7 @@ export function sessionAt(port: EnginePort, params: JlardsDevParams): HotseatSes
 }
 
 function Table({ session, defs }: { session: HotseatSession; defs: CardDefs }): ReactElement {
-  const store = useMemo(() => {
-    let version = 0;
-    return {
-      subscribe: (onChange: () => void) =>
-        session.subscribe(() => {
-          version += 1;
-          onChange();
-        }),
-      snapshot: () => version,
-    };
-  }, [session]);
-  useSyncExternalStore(store.subscribe, store.snapshot);
+  const view = useSyncExternalStore(session.subscribe, session.view);
   const [error, setError] = useState<string | null>(null);
   const lookup = useMemo(() => lookupFromDefs(defs), [defs]);
   const act = useCallback(
@@ -100,7 +89,6 @@ function Table({ session, defs }: { session: HotseatSession; defs: CardDefs }): 
     },
     [session],
   );
-  const view = session.view();
   const next = otherSeat(session.seat);
   return (
     <div className="app-shell app-shell--wide">
