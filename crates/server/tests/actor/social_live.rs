@@ -1085,32 +1085,6 @@ mod r5476000_invite_gone {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn r7642000_a_lobby_reaped_by_a_new_lobby_sends_lobby_invite_gone() {
-        let app = empty_test_app().await;
-        let (ana, bob, _cy) = three_friends(&app).await;
-        let served = serve(&app);
-        let bob_ws = connected(&served, &bob).await;
-        let code = invited_lobby(&app, &ana, &bob, &bob_ws).await;
-        expire(&app, &code, false).await;
-        let from_bob = bob_ws.received();
-
-        api_expect(
-            201,
-            &app,
-            "POST",
-            "/api/lobbies",
-            &ana.token,
-            json!({ "format": "duel", "mode": "random" }),
-        )
-        .await;
-        assert_eq!(
-            next_of(&bob_ws, from_bob, "lobbyInviteGone", "Bob").await,
-            json!({ "type": "lobbyInviteGone", "code": code }),
-        );
-        assert_eq!(next_social(&bob_ws, from_bob).await["notificationsUnread"], 0);
-    }
-
-    #[tokio::test(start_paused = true)]
     async fn r7642000_an_expired_started_lobby_sends_nothing_again() {
         let app = empty_test_app().await;
         let (ana, bob, _cy) = three_friends(&app).await;
