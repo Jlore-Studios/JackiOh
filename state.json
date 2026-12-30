@@ -14059,7 +14059,8 @@
     "10462": {
       "owner": "muse-2",
       "owner_since": "2026-12-30T19:32:13Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7962": {
       "action": "build",
@@ -74424,13 +74425,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T00:17:00Z",
-        "number": 7129,
-        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T23:26:59Z",
         "number": 7120,
         "title": "Patch: player statistics the device refused to keep say so, with Try again",
@@ -75821,6 +75815,13 @@
         "at": "2026-12-30T19:20:43Z",
         "number": 10461,
         "title": "Patch: the bot's size-ignoring trick valuation reaches past round 16",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-30T19:32:21Z",
+        "number": 10462,
+        "title": "Patch: compare-ai lists each decided deal with its results and reasons",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
