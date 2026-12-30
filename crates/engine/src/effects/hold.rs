@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::effects::summon::{SummonPlacement, summon_existing_card, summon_fresh};
 use crate::effects::targets::{PlayerSpec, TargetSpec, instance_by_id_or_spec, player_of, self_on_its_stay};
 use crate::effects::tune::{TuneDirection, tune_once};
-use crate::script::Effect;
+use crate::script::{Effect, EngineSink};
 use crate::state::{CardInstance, Exertion, HeldCard, find_instance, find_instance_mut};
 use crate::wire::{GameEvent, ZoneName};
 
@@ -51,7 +51,7 @@ pub struct HoldArgs {
     /// R5347000: only the holder's Death returns it; else it stays exiled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at_death: Option<bool>,
-    /// R9966002: it waits as it stood, without R78's reset, and comes back so.
+    /// R9966002: it waits and comes back with what it had, healed. What does not come back is reset (R78).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub as_it_was: Option<bool>,
 }
@@ -97,12 +97,7 @@ pub fn hold_beneath(args: HoldArgs) -> Effect {
         let mut taken: CardInstance = card.clone();
         crate::zones::cease_to_exist(ctx.state, &mut taken);
         if args.as_it_was == Some(true) {
-            // R171: what it spent was that stay's.
-            taken.exertion = Exertion {
-                attacked: false,
-                switched: false,
-                attacks: None,
-            };
+            forget_the_fight(&mut taken);
         } else {
             crate::zones::reset_instance(&mut taken);
         }
@@ -140,6 +135,27 @@ pub fn hold_beneath(args: HoldArgs) -> Effect {
     })
 }
 
+/// R9966002: what a stay did to a card and what it spent (R171) end with it; its gains, keywords and memory stay.
+fn forget_the_fight(card: &mut CardInstance) {
+    card.damage = 0;
+    card.damaged_on_turn = None;
+    card.last_damaged_by = None;
+    card.marked_destroyed = None;
+    card.marked_exiled = None;
+    card.unpreventable_destroy = None;
+    card.exertion = Exertion {
+        attacked: false,
+        switched: false,
+        attacks: None,
+    };
+}
+
+/// A held card that does not come back: exiled as its printed card (R78), even one held `as_it_was`.
+pub fn exile_held(sink: &mut EngineSink<'_>, mut card: CardInstance) {
+    crate::zones::reset_instance(&mut card);
+    crate::zones::exile_to_pile(sink, card);
+}
+
 /// R5347000: S #135.1 Sack's Death: every card held `at_death` beneath the running card, in the order taken,
 /// summoned for its returner at R64's placement, sick, no Cry (R1), or exiled with no zone, as
 /// `card_on_card::release_held` does. The holder is off the field by its Death, so this reads no stay.
@@ -157,7 +173,7 @@ pub fn summon_held_beneath() -> Effect {
         ctx.state.held = if kept.is_empty() { None } else { Some(kept) };
         for entry in mine {
             if summon_existing_card(ctx, &entry.card, entry.to).is_none() {
-                crate::zones::exile_to_pile(&mut ctx.sink, entry.card);
+                exile_held(&mut ctx.sink, entry.card);
             }
         }
     })

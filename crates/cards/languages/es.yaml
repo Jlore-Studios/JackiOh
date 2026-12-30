@@ -11248,10 +11248,10 @@ cards:
     base: "Se revela cuando ataca una Unidad enemiga: Métela en un Saco que controlas tú, y vuelve cuando este muere. El ataque termina."
     radiant: "Se revela cuando ataca una Unidad enemiga: Métela en un Saco que controlas tú, y es tuya cuando este muere. El ataque termina."
   battlegrounds-091-1:
-    from: "2b476b5f-c0b8e679"
+    from: "2b476b5f-9b28692f"
     name: "Saco"
-    base: "Estertor: Invoca la Unidad metida en esta carta, tal como estaba."
-    radiant: "Estertor: Invoca la Unidad metida en esta carta, tal como estaba."
+    base: "Estertor: Invoca la Unidad metida en esta carta, tal como estaba, pero con toda su salud."
+    radiant: "Estertor: Invoca la Unidad metida en esta carta, tal como estaba, pero con toda su salud."
   battlegrounds-092:
     from: "0a6e0bc8-4a494fc7"
     name: "Felinor de la mala suerte"

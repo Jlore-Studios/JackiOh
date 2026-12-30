@@ -9,6 +9,7 @@
 //! Each answers true only when it changed something.
 
 use crate::config::{BACKROW_ZONES, UNIT_ZONES};
+use crate::effects::hold::exile_held;
 use crate::effects::move_::matches_cost;
 use crate::effects::summon::summon_existing_card;
 use crate::effects::targets::cards_in_scope_aimed;
@@ -50,9 +51,7 @@ pub fn release_held(sink: &mut EngineSink<'_>) -> bool {
     for entry in released {
         // R1865000: exiled as the printed card (R215). R5347000: so is one only its holder's Death returns.
         if entry.exile_on_release == Some(true) || entry.at_death == Some(true) {
-            let mut card = entry.card;
-            crate::zones::reset_instance(&mut card);
-            crate::zones::exile_to_pile(sink, card);
+            exile_held(sink, entry.card);
             continue;
         }
         let summoned = {
@@ -67,7 +66,7 @@ pub fn release_held(sink: &mut EngineSink<'_>) -> bool {
             summon_existing_card(&mut ctx, &entry.card, entry.to)
         };
         if summoned.is_none() {
-            crate::zones::exile_to_pile(sink, entry.card);
+            exile_held(sink, entry.card);
         }
     }
     true

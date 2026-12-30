@@ -19538,8 +19538,8 @@ battlegrounds-091: # Sacked
 battlegrounds-091-1: # Sack
   zh:
     name: "麻袋"
-    base: "亡语：召唤装在其中的单位，保持其原样。"
-    radiant: "亡语：召唤装在其中的单位，保持其原样。"
+    base: "亡语：召唤装在其中的单位，保持其原样并恢复所有生命值。"
+    radiant: "亡语：召唤装在其中的单位，保持其原样并恢复所有生命值。"
 battlegrounds-092: # Bad Luck Felinor
   zh:
     name: "霉运猫族"
