@@ -42994,9 +42994,9 @@
     "what": "revise #10268 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-30T01:30:14Z",
+    "at": "2026-12-30T01:42:09Z",
     "notes": [
-      "#10288: `claude-8` can start again, so its hold is lifted"
+      "delivered revise #10205 on claude-7 (run 52636737815): interrupted"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43714,7 +43714,7 @@
     "52655484186": "2026-12-30T01:33:29Z",
     "52655646360": "2026-12-30T01:34:40Z"
   },
-  "loop_tick": "2026-12-30T01:30:14Z",
+  "loop_tick": "2026-12-30T01:42:09Z",
   "machine_disk": {
     "issue": null,
     "reading": {
