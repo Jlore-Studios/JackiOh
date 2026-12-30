@@ -74,6 +74,13 @@ const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
 type Allowed = { file: string; text: string; why: string };
 
 const ALLOW: readonly Allowed[] = [
+  { file: "jlards/Door.tsx", text: "You both start with the same small deck and buy the rest from a shared shop as you play. First to {goal} Valor wins, or bring the enemy hero down.", why: "the mode's rules, said whole on its door and never picked on the board" },
+  { file: "jlards/HowToPlay.tsx", text: "Reach {goal} Valor, or bring the enemy hero down to 0 Health.", why: "How to play's rule, said whole once and never picked on the board" },
+  { file: "jlards/HowToPlay.tsx", text: "When your deck runs out, your graveyard is shuffled into a new one. A card you buy or play comes back that way, again and again.", why: "How to play's rule, said whole once and never picked on the board" },
+  { file: "jlards/HowToPlay.tsx", text: "Units, Spells, Traps and attacks work as in a normal game. In your turn you can also buy from the shop.", why: "How to play's rule, said whole once and never picked on the board" },
+  { file: "jlards/HowToPlay.tsx", text: "When you end your turn, the rest of your hand goes to your graveyard and you draw {hand} new cards. Mana you didn't spend is lost.", why: "How to play's rule, said whole once and never picked on the board" },
+  { file: "jlards/HowToPlay.tsx", text: "A card costs its mana cost and a Buy. You can buy {buys} card each turn, and some cards give you more Buys. What you buy goes to your graveyard, so you draw it later.", why: "How to play's rule, said whole once and never picked on the board" },
+  { file: "jlards/HowToPlay.tsx", text: "The shop's {piles} Prophet piles are paid with Prophet alone: no mana, no Buy. The card goes straight to your hand.", why: "How to play's rule, said whole once and never picked on the board" },
   { file: "jlards/JlardsSetup.tsx", text: "You both start with the same small deck and buy the rest from a shared shop as you play. First to {goal} Valor wins, or bring the enemy hero down.", why: "the mode's rules, said whole before a game and never picked on the board" },
   { file: "puzzles/GoalPlacard.tsx", text: "Enemy Units left", why: "a count under a puzzle's goal, never picked on the board" },
   { file: "puzzles/words.ts", text: "Defeat the enemy hero", why: "a puzzle's goal, said whole once and never picked on the board" },
