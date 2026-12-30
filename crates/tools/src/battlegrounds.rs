@@ -134,9 +134,11 @@ struct SimArgs {
     /// Fights one fight in N again with each of its Units and backrow cards taken out.
     #[arg(long)]
     weigh: Option<u32>,
-    /// Leaves out the check that each game's log folds back to its state, which takes as long as the game.
+    /// Skips the check that each game's log folds back to its state, which takes as long as the game,
+    /// except for the invocation's first game, which still folds as a sample. Saved with the run,
+    /// so that added runs still report the sample; older headers without it read as a full run.
     #[arg(long)]
-    #[serde(skip)]
+    #[serde(default)]
     quick: bool,
     /// Plays the content with this JSON file merged onto it, so a number is tried without a build:
     /// `{"units": {"bg-krul": {"health": 9}}}`; a null takes a field or an entry away.
@@ -267,6 +269,10 @@ struct Game {
     /// The content entry ids a seat bought out of a shop this game.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     bought: BTreeSet<String>,
+    /// Whether this game ran the log-fold check and matched. Skipped when false, so saves
+    /// of unfolded games read exactly as before and the probe hash does not move.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    folded: bool,
 }
 
 pub fn run(args: Args) -> anyhow::Result<()> {
@@ -665,8 +671,12 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         setup: setup.clone(),
         steps,
     };
-    // A gift is no step of the log.
-    if args.gift.is_none() && !args.quick && bg_fold(&file, content).map_err(named)? != state {
+    // A gift is no step of the log. Quick mode skips the per-game fold except for the
+    // invocation's first game, so one sampled lobby still proves its log folds back.
+    // The flag below is the only proof the fold ran: `report()` reports the sample
+    // only when its game carries it, so removing the sampling fails the sample tests.
+    let folds = args.gift.is_none() && (!args.quick || index == args.from);
+    if folds && bg_fold(&file, content).map_err(named)? != state {
         return Err(named("its log folds to another state".into()));
     }
     for ((seat, own), dealt) in seats.iter_mut().zip(&state.seats).zip(&setup.seats) {
@@ -691,6 +701,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         springs,
         shown,
         bought,
+        folded: folds,
     })
 }
 
@@ -1546,6 +1557,55 @@ mod tests {
         }
         let cut = first.trim_end().rsplit_once('\n').expect("two games").0;
         assert!(refused(cut).expect("it is refused").contains("1 of its 2 games"));
+    }
+
+    #[test]
+    fn quick_own_sample_folds_first_game() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let given = SimArgs {
+            games: 4,
+            from: 5,
+            quick: true,
+            ..args(8)
+        };
+        let report = told(&given, &content);
+        assert_eq!(report.faults, Vec::<String>::new());
+        assert_eq!(report.folded, vec![5]);
+        let json = serde_json::to_value(&report).expect("a report serializes");
+        assert_eq!(json["folded"], serde_json::json!([5]));
+    }
+
+    #[test]
+    fn quick_dealt_sample_folds_first_game() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let given = SimArgs {
+            games: 4,
+            from: 5,
+            deal: true,
+            lean: Some(LEAN),
+            quick: true,
+            ..args(8)
+        };
+        let report = told(&given, &content);
+        assert_eq!(report.faults, Vec::<String>::new());
+        assert_eq!(report.folded, vec![5]);
+    }
+
+    #[test]
+    fn quick_gift_sample_folds_nothing() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let given = SimArgs {
+            games: 2,
+            gift: Some(Gift::Unit),
+            quick: true,
+            ..args(2)
+        };
+        let report = told(&given, &content);
+        assert_eq!(report.faults, Vec::<String>::new());
+        assert_eq!(report.folded, Vec::<u32>::new());
     }
 
     /// In 50 lobbies the card stood six of its errors better than its like, over a bar of under four.
