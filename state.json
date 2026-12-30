@@ -94,12 +94,14 @@
         "by": "`claude` (strong)",
         "sha": "c6dec2ad7fa4ea51f5d3e164f884a06f1b9aa88c"
       },
+      "closed_at": "2026-12-30T03:30:16Z",
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-30T02:59:56Z",
       "issue": 10294,
       "kind": "revise",
       "merge_owner": "claude-squishy",
+      "merged": true,
       "votes": {
         "approvals": [
           "claude"
