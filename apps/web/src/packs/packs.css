@@ -234,14 +234,20 @@
   }
 }
 
-/* R5569000: a sealed Epic or better back lifts under the pointer or focus; Rare and Common stay put. */
+/* R10191000: every face-down back grows under the pointer or focus; an Epic or better one keeps its
+   lift too (R5569000), in the same transform, on the back only — never on the charge layer (R5573000). */
+.pack-slot__back:hover,
+.pack-slot__back:focus-visible {
+  transform: scale(var(--pack-slot-hover-scale));
+}
+
 .pack-slot__back[data-glow="Epic"]:hover,
 .pack-slot__back[data-glow="Epic"]:focus-visible,
 .pack-slot__back[data-glow="Legendary"]:hover,
 .pack-slot__back[data-glow="Legendary"]:focus-visible,
 .pack-slot__back[data-glow="Mythic"]:hover,
 .pack-slot__back[data-glow="Mythic"]:focus-visible {
-  transform: translateY(calc(var(--pack-slot-lift-px) * -1px));
+  transform: translateY(calc(var(--pack-slot-lift-px) * -1px)) scale(var(--pack-slot-hover-scale));
 }
 
 .pack-slot__face .cf {
@@ -558,6 +564,54 @@
   }
 }
 
+/* R10191000: while the heap holds, the haul waits whole underneath it: held transparent, its faces
+   undealt. Dropping the hold restarts their deal-in. */
+.pack-haul[data-heaped="true"] {
+  opacity: 0;
+}
+
+.pack-haul[data-heaped="true"] .pack-haul__face {
+  animation: none;
+  opacity: 0;
+}
+
+/* R10191000: the heap an Open all lands as first. One button over the scene, so a press, Enter or Space
+   skips it: up to PACK_HEAP_CARDS decorative backs fanned at fixed offsets from their index, with the
+   total in front. Cheap transform and opacity only, so Low graphics keeps it; reduced motion never shows it. */
+.pack-heap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: var(--cursor-glove-point, pointer);
+  touch-action: manipulation;
+}
+
+.pack-heap:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.pack-heap__card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(4rem, 12vw, 6rem);
+  aspect-ratio: 5 / 7;
+  transform: translate(-50%, -50%) rotate(calc((var(--heap-index, 0) - 7) * 4deg)) translateY(calc((var(--heap-index, 0) - 7) * -2px));
+}
+
+.pack-heap__total {
+  position: relative;
+  font-size: var(--type-2xl);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ------------------------------------------------------------------------------- the panel --- */
 
 /* #5820: the held-packs tray. A collapsed entry names the total held; opened, a full-width shelf
@@ -755,6 +809,120 @@
 
   to {
     transform: rotateY(0);
+    opacity: 1;
+  }
+}
+
+/* R10191000: a Rare turned by hand charges, turns to its edge, turns its face in under white and cools,
+   over PACK_RARE_TURN_MS. The face mounts with the state (the reveal is still at the press) and the turn
+   is only CSS over it: the old back is a decorative layer charging, turning edge-on and ending transparent,
+   the face turns in from the edge, and the white fades. Every length comes from packs.ts through the
+   `--pack-rare-*-ms` properties the scene feeds; keyframes move only transform and opacity. */
+.pack-slot[data-rare-turn="true"] .pack-slot__past {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 5 / 7;
+  border-radius: var(--radius-card);
+  pointer-events: none;
+  /* Clear at rest, so the old back never covers the face without its animation. */
+  opacity: 0;
+  animation: pack-rare-past var(--pack-rare-turn-ms) var(--ease-in) both;
+}
+
+.pack-slot[data-rare-turn="true"] .pack-slot__white {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 5 / 7;
+  border-radius: var(--radius-card);
+  background: var(--pal-white);
+  pointer-events: none;
+  /* Clear while the back charges and turns away, then white and turning with the face, then cooling: only
+     the turn fills backwards, so the resting opacity holds until the face starts in. */
+  opacity: 0;
+  animation:
+    pack-rare-face var(--pack-rare-face-ms) var(--ease-out) calc(var(--pack-rare-charge-ms) + var(--pack-rare-edge-ms)) both,
+    pack-rare-hot var(--pack-rare-face-ms) var(--ease-out) calc(var(--pack-rare-charge-ms) + var(--pack-rare-edge-ms)) forwards,
+    pack-rare-cool var(--pack-rare-cool-ms) var(--ease-out) calc(var(--pack-rare-charge-ms) + var(--pack-rare-edge-ms) + var(--pack-rare-face-ms)) forwards;
+}
+
+.pack-slot[data-rare-turn="true"] .pack-slot__face {
+  animation: pack-rare-face var(--pack-rare-face-ms) var(--ease-out) calc(var(--pack-rare-charge-ms) + var(--pack-rare-edge-ms)) both;
+}
+
+/* The stops below are the fed lengths over the 700 ms turn: the charge ends at 150/700, the edge at 300/700. */
+@keyframes pack-rare-past {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+
+  21.4% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+
+  42.9% {
+    transform: scale(1.06) rotateY(90deg);
+    opacity: 1;
+  }
+
+  to {
+    transform: scale(1.06) rotateY(90deg);
+    opacity: 0;
+  }
+}
+
+@keyframes pack-rare-face {
+  from {
+    transform: rotateY(90deg);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes pack-rare-hot {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pack-rare-cool {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* R10191000: a new card's lasting outline on its face, fading in after the stamp lands (the slot feeds
+   `--pack-new-delay-ms`) and then staying, so the new ones are still findable once every card is up.
+   Jade, since gold would read as Legendary and the other rarity colors are taken. */
+.pack-slot__new {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  outline: 2px solid var(--pal-jade-400);
+  outline-offset: 2px;
+  pointer-events: none;
+  animation: pack-new var(--motion-fast) var(--ease-out) both;
+  animation-delay: var(--pack-new-delay-ms, 0ms);
+}
+
+@keyframes pack-new {
+  from {
+    opacity: 0;
+  }
+
+  to {
     opacity: 1;
   }
 }
