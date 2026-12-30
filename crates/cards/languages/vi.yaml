@@ -272,7 +272,7 @@ terms:
     "Nerf": "Nerf"
     "Once Per Game": "Một lần mỗi trận"
     "Once per turn": "Một lần mỗi lượt"
-    "Only Units in this lane can attack this": "Chỉ Đơn Vị ở làn này mới tấn công được"
+    "Only Units in this lane can attack this": "Chỉ Đơn Vị ở làn này mới tấn công được lá này"
     "Overload": "Quá Tải"
     "Pierce": "Xuyên Giáp"
     "Plague Counter": "Dấu Dịch Bệnh"
@@ -1058,7 +1058,7 @@ sentences:
   "Aura: Your Units have the stance you choose: Immune to Spells, Armor {stanceArmor}, Indestructible or Evasive.\nStart of turn: Choose another.": "Hào Quang: Đơn Vị của bạn có thế trận bạn chọn: Miễn Phép, Giáp {stanceArmor}, Bất Hoại hoặc Né Tránh.\nĐầu lượt: Chọn thế trận khác."
   "Overload ({mana}), then Overload ({nextMana}) the turn after.\nYour next five turns: Coin, {fruits|Fruit|Fruits}, Mana Well, Radiant fusion, CN C35 Fighter.": "Quá Tải ({mana}), rồi Quá Tải ({nextMana}) ở lượt sau đó.\n5 lượt tới: Đồng Xu, {fruits} Trái Cây, Giếng Mana, bản Dung Hợp Rạng Rỡ, Tiêm Kích C35 Trung Quốc."
   "Overload ({mana}), then Overload ({nextMana}) the turn after.\nYour next five turns: Radiant Coin, {fruits|Fruit|Fruits}, Mana Well, fusion and CN C35 Fighter.": "Quá Tải ({mana}), rồi Quá Tải ({nextMana}) ở lượt sau đó.\n5 lượt tới, đều Rạng Rỡ: Đồng Xu, {fruits} Trái Cây, Giếng Mana, bản Dung Hợp và Tiêm Kích C35 Trung Quốc."
-  "Tradable, Overload ({overload})\nAdd a Core, Secure, Unsecure or Wild System to your hand, your choice. It costs ({setCost}).": "Có Thể Đổi, Quá Tải ({overload})\nThêm Hệ Thống Lõi, An Toàn, Kém An Toàn hoặc Hoang vào tay, tùy chọn. Chi phí là ({setCost})."
+  "Tradable, Overload ({overload})\nAdd a Core, Secure, Unsecure or Wild System to your hand, your choice. It costs ({setCost}).": "Có Thể Đổi, Quá Tải ({overload})\nThêm Hệ Thống Lõi, An Toàn, Kém An Toàn hoặc Hoang vào tay, tùy chọn. Chi phí của nó là ({setCost})."
   "First Strike\nCry: If you have a Dormant Starship, launch it, then Discover one of the four Doctrines and cast it.": "Đánh Phủ Đầu\nKhai Trận: Nếu có Phi Thuyền Ngủ Yên, Phóng nó, rồi Khám Phá một trong bốn Học Thuyết và thi triển nó."
   "First Strike\nCry: If you have a Dormant Starship, launch it, then Discover a Radiant one of the four Doctrines and cast it.": "Đánh Phủ Đầu\nKhai Trận: Nếu có Phi Thuyền Ngủ Yên, Phóng nó, rồi Khám Phá một trong bốn Học Thuyết, bản Rạng Rỡ, và thi triển nó."
   "Cry: For the rest of your turn, an AI helps you make the Pareto Optimal plays.\nDeath: Shuffle in a Radiant IN33DH3 Prime.": "Khai Trận: Trong phần còn lại của lượt, một AI giúp bạn chơi Tối Ưu Pareto.\nTrăng Trối: Xáo vào một IN33DH3 Tối Thượng Rạng Rỡ."
@@ -1114,8 +1114,8 @@ sentences:
   "Exile your hand and board. Fill it with Weakened Shrinking Felinors. Lose when the last dies.\n({surcharge}) more per Felinor in hand or deck unless created.": "Trục Xuất tay và bàn đấu của bạn. Lấp đầy bàn bằng Miêu Tộc Teo Nhỏ Suy Yếu. Thua khi con cuối cùng chết.\nTăng ({surcharge}) với mỗi Miêu Tộc ở tay hoặc bộ bài, trừ khi được tạo ra."
   "Exile your hand and board. Fill it with Radiant Weakened Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in deck unless created.": "Trục Xuất tay và bàn đấu của bạn. Lấp đầy bàn bằng Miêu Tộc Teo Nhỏ Suy Yếu Rạng Rỡ. Thua khi con cuối cùng chết.\nTăng ({surcharge}) với mỗi Miêu Tộc trong bộ bài, trừ khi được tạo ra."
   "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost ({discount}) less.": "Rút mọi lá chi phí (1) từ bộ bài. Trục Xuất mọi lá chi phí chẵn, trừ X, trong bộ bài, tay và mộ địa của bạn. Lá chi phí lẻ trên tay và trong bộ bài giảm ({discount})."
-  "End of turn: Heal your unhurt hero and Units {percent}% of their missing Health.\nActivate: Heal all of them {percent}% of it. Extra cooldown.": "Cuối lượt: Anh Hùng và Đơn Vị không vừa chịu sát thương hồi {percent}% Máu đã mất.\nKích Hoạt: Tất cả hồi {percent}% như thế. Thêm hồi chiêu."
-  "End of turn: Heal your unhurt hero and Units {percent}% of their max Health.\nActivate: Heal all of them {percent}% of it. Extra cooldown.": "Cuối lượt: Anh Hùng và Đơn Vị không vừa chịu sát thương hồi {percent}% Máu tối đa.\nKích Hoạt: Tất cả hồi {percent}% như thế. Thêm hồi chiêu."
+  "End of turn: Heal your unhurt hero and Units {percent}% of their missing Health.\nActivate: Heal all of them {percent}% of it. Extra cooldown.": "Cuối lượt: Anh Hùng và Đơn Vị của bạn không chịu sát thương từ lượt trước hồi {percent}% Máu đã mất.\nKích Hoạt: Tất cả hồi {percent}% như thế. Thêm hồi chiêu."
+  "End of turn: Heal your unhurt hero and Units {percent}% of their max Health.\nActivate: Heal all of them {percent}% of it. Extra cooldown.": "Cuối lượt: Anh Hùng và Đơn Vị của bạn không chịu sát thương từ lượt trước hồi {percent}% Máu tối đa.\nKích Hoạt: Tất cả hồi {percent}% như thế. Thêm hồi chiêu."
   "Animated on your turn, Pierce\nAttacks give +{gain} Attack; the third, Ignores Taunt.\nChoose one: First Strike and Rush; or Equip.": "Sống Dậy trong lượt của bạn, Xuyên Giáp\nMỗi đòn +{gain} Công; đòn thứ ba, Bỏ Qua Khiêu Khích.\nChọn một: Đánh Phủ Đầu và Đột Kích; hoặc Trang Bị."
   "Animated on your turn, Pierce\nAttacks give +{gain} Attack; the third, Ignores Taunt.\nChoose one: First Strike, Rush and Frenzy; or Equip.": "Sống Dậy trong lượt của bạn, Xuyên Giáp\nMỗi đòn +{gain} Công; đòn thứ ba, Bỏ Qua Khiêu Khích.\nChọn một: Đánh Phủ Đầu, Đột Kích và Cuồng Sát; hoặc Trang Bị."
   "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Add {notes} random Notes.": "Anh Dũng: Giai Điệu Du Dương, Hòa Âm, Lạc Âm hoặc Khúc Mạnh.\nHùng Mạnh: Bỏ cả bộ bài.\nKhai Trận: Thêm {notes} Nốt ngẫu nhiên."
@@ -1138,7 +1138,7 @@ sentences:
   "Tradable\nEnd the turn: {ban}% you lose, {nothing}% nothing, {immune}% your hero is immune for {turns|turn|turns}.\nEmbiggened (+3): Lucky 3.": "Có Thể Đổi\nKết thúc lượt: {ban}% bạn thua, {nothing}% không có gì, {immune}% Anh Hùng miễn nhiễm {turns} lượt.\nPhóng Đại (+3): May Mắn 3."
   "Tradable\nAbuse the glitch: {ban}% you lose, {nothing}% nothing, {immune}% your hero is immune for {turns|turn|turns}.\nEmbiggened (+3): Lucky 3.": "Có Thể Đổi\nLạm dụng lỗi: {ban}% bạn thua, {nothing}% không có gì, {immune}% Anh Hùng miễn nhiễm {turns} lượt.\nPhóng Đại (+3): May Mắn 3."
   "Indestructible\nCry: Add an Epic Disciple.\nQuest: Play its Heroic card.\nReward: Add an Epic, then a Legendary Disciple, then The Last Hero.": "Bất Hoại\nKhai Trận: Thêm một Môn Đồ Sử Thi.\nNhiệm Vụ: Đánh ra lá Anh Dũng của nó.\nPhần thưởng: Thêm Môn Đồ Sử Thi, rồi Huyền Thoại, rồi Người Hùng Cuối Cùng."
-  "Indestructible\nCry: Add a Radiant Epic Disciple.\nQuest: Play its Heroic card.\nReward: Radiant Epic, Legendary, The Last Hero.": "Bất Hoại\nKhai Trận: Thêm một Môn Đồ Sử Thi Rạng Rỡ.\nNhiệm Vụ: Đánh lá Anh Dũng của nó.\nPhần thưởng: Sử Thi, Huyền Thoại, Người Hùng Cuối Cùng Rạng Rỡ."
+  "Indestructible\nCry: Add a Radiant Epic Disciple.\nQuest: Play its Heroic card.\nReward: Radiant Epic, Legendary, The Last Hero.": "Bất Hoại\nKhai Trận: Thêm một Môn Đồ Sử Thi Rạng Rỡ.\nNhiệm Vụ: Đánh lá Anh Dũng của nó.\nPhần thưởng: Sử Thi, Huyền Thoại, Người Hùng Cuối Cùng, đều Rạng Rỡ."
   "Indestructible\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nMighty at an empty deck.\nCry: Exile all your cards.": "Bất Hoại\nAnh Dũng: Khúc Xanh, Khúc Sao, Khúc Cầu Hồn Sắt hoặc Khúc Ru Tĩnh Điện.\nHùng Mạnh khi bộ bài trống.\nKhai Trận: Trục Xuất mọi lá của bạn."
   "Indestructible\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nAlways Mighty.\nCry: Exile all your cards.": "Bất Hoại\nAnh Dũng: Khúc Xanh, Khúc Sao, Khúc Cầu Hồn Sắt hoặc Khúc Ru Tĩnh Điện.\nLuôn Hùng Mạnh.\nKhai Trận: Trục Xuất mọi lá của bạn."
   "Indestructible\nCry: {damage} Pierce damage to all enemy Units.\nActivate: Discover and fuse two ({humanCost}) or less Humans. Costs (0), Temporary {temporary}.": "Bất Hoại\nKhai Trận: {damage} sát thương Xuyên Giáp lên mọi Đơn Vị địch.\nKích Hoạt: Khám Phá và Dung Hợp hai Nhân Tộc ({humanCost}) trở xuống. Chi phí (0), Tạm Thời {temporary}."
@@ -1163,7 +1163,7 @@ sentences:
   "Choose: Health {health}, {armor} Armor; first play a turn Radiant, permanents Fragile, Brittle {brittle}; an odd Wardrum Blob; or {mana} mana, max -1 a turn.": "Chọn: {health} Máu, {armor} Giáp; lá đầu mỗi lượt Rạng Rỡ, bài trên sân Mỏng Manh, Mục Nát {brittle}; một Blob Trống Trận kỳ lạ; hoặc {mana} mana, tối đa -1 mỗi lượt."
   "Choose: Health {health}, {armor} Armor; first 2 plays a turn Radiant, permanents Fragile, Brittle {brittle}; an odd Wardrum Blob; or {mana} mana, max -1 a turn.": "Chọn: {health} Máu, {armor} Giáp; 2 lá đầu mỗi lượt Rạng Rỡ, bài trên sân Mỏng Manh, Mục Nát {brittle}; một Blob Trống Trận kỳ lạ; hoặc {mana} mana, tối đa -1 mỗi lượt."
   "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 7/18, Immune to Spells.\nActivate: Rupture Cascade, Halcyon Missiles or both.": "Không Thể Tấn Công\nKhai Trận: Truyền 0-100% Máu, mất khi Trăng Trối: tối đa 7/18, Miễn Phép.\nKích Hoạt: Thác Vỡ, Tên Lửa Halcyon hoặc cả hai."
-  "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 14/36, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles.": "Không Thể Tấn Công\nKhai Trận: Truyền 0-100% Máu, mất khi Trăng Trối: tối đa 14/36, Miễn Phép.\nKích Hoạt: Thác Vỡ hoặc Tên Lửa Halcyon Rạng Rỡ."
+  "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 14/36, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles.": "Không Thể Tấn Công\nKhai Trận: Truyền 0-100% Máu, mất khi Trăng Trối: tối đa 14/36, Miễn Phép.\nKích Hoạt: Bản Rạng Rỡ của Thác Vỡ hoặc Tên Lửa Halcyon."
   "At random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos.": "Ngẫu nhiên: Pha Lê Hư Vinh; Tay Sai; Thụ Nhân Rạng Rỡ; Rồng; Chí Mạng và May Mắn; Kraken hoặc Vuốt Đen; Dấu Vết (0); Golem; Phân Giải Hỗn Mang; hoặc Tiếng Gọi Hỗn Mang."
   "3 at random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos.": "3 ngẫu nhiên: Pha Lê Hư Vinh; Tay Sai; Thụ Nhân Rạng Rỡ; Rồng; Chí Mạng và May Mắn; Kraken hoặc Vuốt Đen; Dấu Vết (0); Golem; Phân Giải Hỗn Mang; hoặc Tiếng Gọi Hỗn Mang."
   "Rush, Frenzy\nAfter this attacks, its Death summons a Minion more and it gains Lucky +{lucky}.\nDeath: Summon {units|random Minion|random Minions}.": "Đột Kích, Cuồng Sát\nSau khi tấn công: Trăng Trối thêm một Tay Sai, May Mắn +{lucky}.\nTrăng Trối: Triệu hồi {units} Tay Sai ngẫu nhiên."
@@ -1194,7 +1194,7 @@ sentences:
   "Summon Radiant River Loser and River Mobile Loser, triggering their Cries. Add Radiant Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner.": "Triệu hồi Kẻ Thua Ven Sông và Kẻ Thua Mobile Ven Sông Rạng Rỡ, phát động Khai Trận của chúng. Thêm Skye, Ngài Vamos, Clove, Jafka, Ozo và Brim Stoner, đều Rạng Rỡ."
   "Lucky 1\nCry: Flip {coins|coin|coins}. Summon a Radiant Minion on 0 heads, Crystal Miner on 1, Gold Miner on 2 or Minion Miner on 3.": "May Mắn 1\nKhai Trận: Tung {coins} đồng xu. Theo số mặt ngửa, triệu hồi bản Rạng Rỡ: 0 Tay Sai, 1 Thợ Mỏ Pha Lê, 2 Thợ Mỏ Vàng, 3 Thợ Mỏ Tay Sai."
   "Reveals when your Unit would die on their turn: Bounce it and make it Radiant. With Ranged, it can attack once from hand; then it's resummoned.": "Lật khi Đơn Vị của bạn sắp chết trong lượt của họ: Trả Về nó và biến nó thành Rạng Rỡ. Với Tầm Xa, nó có thể tấn công một lần từ trên tay; rồi được triệu hồi lại."
-  "Cry: Place {smokes|Smoke|Smokes} on either side.\nAura: Yours give your Units Frenzy.\nEnd of turn: Each of theirs Burns {burn} its lane, else hero.": "Khai Trận: Đặt {smokes} Khói ở bên nào cũng được.\nHào Quang: Khói bên bạn cho Đơn Vị Cuồng Sát.\nCuối lượt: Mỗi Khói bên địch gây Bỏng {burn} lên làn đó, trống thì Anh Hùng."
+  "Cry: Place {smokes|Smoke|Smokes} on either side.\nAura: Yours give your Units Frenzy.\nEnd of turn: Each of theirs Burns {burn} its lane, else hero.": "Khai Trận: Đặt {smokes} Khói ở bên nào cũng được.\nHào Quang: Khói bên bạn cho Đơn Vị của bạn Cuồng Sát.\nCuối lượt: Mỗi Khói bên địch gây Bỏng {burn} lên làn đó, trống thì Anh Hùng."
   "Ranged; hits apply Toxic.\nHeroic: Mercy Is Not Forgiveness, Caressing Moonlight, Twilight Trill or Gentle but Cruel.\nMighty at {instances} hits dealt.": "Tầm Xa; đòn đánh gây Nhiễm Độc.\nAnh Dũng: Nhân Từ Không Phải Tha Thứ, Ánh Trăng Vuốt Ve, Tiếng Chiều Tà hoặc Dịu Dàng Nhưng Tàn Nhẫn.\nHùng Mạnh khi đã gây sát thương {instances} lần."
   "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Spend 0 to {most} mana: 1, 3, 6 or 10 damage, split among enemy Units.": "Xuyên Giáp\nMôn Đồ của Jafka.\nSát thương gây Bỏng.\nKhai Trận: Tiêu 0-{most} mana: 1, 3, 6 hoặc 10 sát thương, chia lên Đơn Vị địch."
   "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Spend 0 to {most} mana: 2, 6, 12 or 20 damage, split among enemy Units.": "Xuyên Giáp\nMôn Đồ của Jafka.\nSát thương gây Bỏng.\nKhai Trận: Tiêu 0-{most} mana: 2, 6, 12 hoặc 20 sát thương, chia lên Đơn Vị địch."
@@ -1403,7 +1403,7 @@ cards:
     from: "31cd3f4d-74bd7872"
     name: "Sáng Kiến Tái Chế"
     base: "Trục Xuất lá này.\nCuối lượt: Thêm vào tay bạn một bản sao của mỗi lá khác bạn đã đánh trong lượt này."
-    radiant: "Trục Xuất lá này.\nCuối lượt: Thêm vào tay bạn một bản sao Rạng Rỡ của mỗi lá khác bạn đã đánh trong lượt này. Chi phí giảm ({discount})."
+    radiant: "Trục Xuất lá này.\nCuối lượt: Thêm vào tay bạn một bản sao Rạng Rỡ của mỗi lá khác bạn đã đánh trong lượt này. Chi phí của chúng giảm ({discount})."
     previews:
       "each other card you played this turn": "mỗi lá khác bạn đã đánh trong lượt này"
   core-040:
@@ -1940,7 +1940,7 @@ cards:
     from: "0e8e658e-b176b825"
     name: "Tái Chế"
     base: "Xáo mộ địa của bạn vào bộ bài của bạn. Rút {draw} lá."
-    radiant: "Xáo mộ địa của bạn vào bộ bài của bạn. Chi phí giảm ({discount}). Rút {draw} lá."
+    radiant: "Xáo mộ địa của bạn vào bộ bài của bạn. Chi phí của chúng giảm ({discount}). Rút {draw} lá."
   classic-031:
     from: "54b0bb58-29153f49"
     name: "Hội Bánh Quy"
@@ -2125,7 +2125,7 @@ cards:
     from: "022ccfa6-749fa1fa"
     name: "Át Chủ Bài Giấu Kín"
     base: "Cuối lượt: Tung đồng xu. Nếu mặt ngửa, lá này lật: Chiêu Mộ {recruits} lá và Buff mỗi lá một lần. Sau đó Hiến Tế lá này."
-    radiant: "Đã lật.\nCuối lượt: Tung đồng xu. Nếu mặt sấp, Chiêu Mộ một lá. Nếu mặt ngửa, lá này lật: Chiêu Mộ {recruits} lá. Buff mỗi lá được triệu hồi theo cách này một lần."
+    radiant: "Đã lật.\nCuối lượt: Tung đồng xu. Nếu mặt sấp, Chiêu Mộ một lá. Nếu mặt ngửa, lá này lật: Chiêu Mộ {recruits} lá. Buff một lần cho mỗi lá được triệu hồi theo cách này."
   classic-066:
     from: "5cb2d46f-825aeb83"
     name: "Tiền Đạo EU"
@@ -2194,8 +2194,8 @@ cards:
   classic-079:
     from: "8f75d5bb-897e8e5f"
     name: "Xúc Xắc Mạo Hiểm"
-    base: "Rút {draw} lá. Chi phí giảm ({discount}). Sau đó Trục Xuất mỗi lá trong số đó có chi phí lớn hơn ({threshold})."
-    radiant: "Rút {draw} lá. Chi phí giảm ({discount}). Sau đó Trục Xuất mỗi lá trong số đó có chi phí lớn hơn ({threshold})."
+    base: "Rút {draw} lá. Chi phí của chúng giảm ({discount}). Sau đó Trục Xuất mỗi lá trong số đó có chi phí lớn hơn ({threshold})."
+    radiant: "Rút {draw} lá. Chi phí của chúng giảm ({discount}). Sau đó Trục Xuất mỗi lá trong số đó có chi phí lớn hơn ({threshold})."
   classic-080:
     from: "24955bf5-94fbc20b"
     name: "BÙM! Max Bự"
@@ -2356,10 +2356,10 @@ cards:
   classicplus-012-8:
     from: "8abbe749-a4fb56db"
     name: "Xẻng Lật Sương Giá"
-    base: "Sống Dậy trong lượt của bạn, Đột Kích\nTrăng Trối: Triệu hồi một bản sao của mọi Đơn Vị lá này đã tiêu diệt."
-    radiant: "Sống Dậy trong lượt của bạn, Đột Kích\nTrăng Trối: Triệu hồi một bản sao của mọi Đơn Vị lá này đã tiêu diệt và biến chúng thành Rạng Rỡ."
+    base: "Sống Dậy trong lượt của bạn, Đột Kích\nTrăng Trối: Triệu hồi một bản sao của mỗi Đơn Vị mà lá này đã tiêu diệt."
+    radiant: "Sống Dậy trong lượt của bạn, Đột Kích\nTrăng Trối: Triệu hồi một bản sao của mỗi Đơn Vị mà lá này đã tiêu diệt và biến chúng thành Rạng Rỡ."
     previews:
-      "every Unit this destroyed": "mọi Đơn Vị lá này đã tiêu diệt"
+      "every Unit this destroyed": "mỗi Đơn Vị mà lá này đã tiêu diệt"
   classicplus-013:
     from: "744e6d7b-322dc0b1"
     name: "Má Barker"
@@ -2398,8 +2398,8 @@ cards:
   classicplus-019-1:
     from: "bf04deb5-aedf686c"
     name: "Kẻ Thua Đường Trên"
-    base: "Không Thể Thủ\nChỉ Đơn Vị ở làn này mới tấn công được."
-    radiant: "Miễn Phép, Không Thể Thủ\nChỉ Đơn Vị ở làn này mới tấn công được."
+    base: "Không Thể Thủ\nChỉ Đơn Vị ở làn này mới tấn công được lá này."
+    radiant: "Miễn Phép, Không Thể Thủ\nChỉ Đơn Vị ở làn này mới tấn công được lá này."
   classicplus-019-2:
     from: "90f5bf7d-99527e60"
     name: "Kẻ Thua Đi Rừng"
@@ -2713,7 +2713,7 @@ cards:
     from: "39db7505-d5aa89f9"
     name: "Nho Thường"
     base: "Gây {amount} sát thương lên một kẻ địch hoặc hồi {amount} máu cho một đồng minh.\nRút {draw} lá. Chi phí của nó giảm ({discount})."
-    radiant: "Gây {amount} sát thương lên một kẻ địch hoặc hồi {amount} máu cho một đồng minh.\nRút {draw} lá. Chi phí giảm ({discount})."
+    radiant: "Gây {amount} sát thương lên một kẻ địch hoặc hồi {amount} máu cho một đồng minh.\nRút {draw} lá. Chi phí của chúng giảm ({discount})."
   classicplus-065-3:
     from: "72182e47-ec933491"
     name: "Nho Lớn"
@@ -3251,8 +3251,8 @@ cards:
   meditative-060:
     from: "92b3e4ff-72dc5349"
     name: "Eschews"
-    base: "Cuối lượt: Thi triển {casts} lá Nhân Tộc, Sách, Trung Quốc hoặc do AI tạo ngẫu nhiên.\nKhi đã có {deaths} Đơn Vị của bạn chết, Hiến Tế lá này."
-    radiant: "Cuối lượt: Thi triển {casts} lá Rạng Rỡ Nhân Tộc, Sách, Trung Quốc hoặc do AI tạo ngẫu nhiên.\nKhi đã có {deaths} Đơn Vị của bạn chết, Hiến Tế lá này."
+    base: "Cuối lượt: Thi triển ngẫu nhiên {casts} lá Nhân Tộc, Sách, Trung Quốc hoặc do AI tạo.\nKhi đã có {deaths} Đơn Vị của bạn chết, Hiến Tế lá này."
+    radiant: "Cuối lượt: Thi triển ngẫu nhiên {casts} lá Rạng Rỡ thuộc Nhân Tộc, Sách, Trung Quốc hoặc do AI tạo.\nKhi đã có {deaths} Đơn Vị của bạn chết, Hiến Tế lá này."
     previews:
       "of your Units have died": "Đơn Vị của bạn chết"
   meditative-061:
@@ -3627,8 +3627,8 @@ cards:
   meditativeplus-009:
     from: "9118c10b-0526596e"
     name: "Bộ Khuếch Đại Ma Thuật"
-    base: "Hào Quang: Cả hai người chơi có Sát Thương Phép +{spellDamage}.\nPhóng Đại (+2): Có thêm \"Khai Trận: Thêm một Phép gây sát thương và một Phép Môi Trường ngẫu nhiên vào tay bạn.\""
-    radiant: "Hào Quang: Cả hai người chơi có Sát Thương Phép +{spellDamage}.\nPhóng Đại (+2): Có thêm \"Khai Trận: Thêm một Phép gây sát thương Rạng Rỡ và một Phép Môi Trường Rạng Rỡ ngẫu nhiên vào tay bạn.\""
+    base: "Hào Quang: Cả hai người chơi có Sát Thương Phép +{spellDamage}.\nPhóng Đại (+2): Có thêm \"Khai Trận: Thêm một Phép gây sát thương ngẫu nhiên và một Phép Môi Trường ngẫu nhiên vào tay bạn.\""
+    radiant: "Hào Quang: Cả hai người chơi có Sát Thương Phép +{spellDamage}.\nPhóng Đại (+2): Có thêm \"Khai Trận: Thêm một Phép Rạng Rỡ gây sát thương ngẫu nhiên và một Phép Môi Trường Rạng Rỡ ngẫu nhiên vào tay bạn.\""
   meditativeplus-010:
     from: "4bfc8338-db85940a"
     name: "Kẻ Lừa Đảo Medina"
@@ -3867,7 +3867,7 @@ cards:
     from: "ad4c1d1d-03379b59"
     name: "Tiếng Thét Tâm Linh"
     base: "Xáo mọi bài trên sân vào bộ bài của đối thủ của bạn."
-    radiant: "Xáo mọi bài trên sân vào bộ bài của đối thủ của bạn. Chi phí tăng ({surcharge}), tối đa ({costLimit})."
+    radiant: "Xáo mọi bài trên sân vào bộ bài của đối thủ của bạn. Chi phí của chúng tăng ({surcharge}), tối đa ({costLimit})."
   stinkyscape-013:
     from: "351a7fa8-b144bf0f"
     name: "Mây Ngạt Thở"
@@ -4356,8 +4356,8 @@ cards:
   stinkyscape-104:
     from: "c2919df7-a5e74aa8"
     name: "Lớp Mạ Phản Xạ"
-    base: "Linh Kiện Phi Thuyền\nMọi sát thương lá này chịu được gây lên Anh Hùng địch."
-    radiant: "Linh Kiện Phi Thuyền\nMọi sát thương lá này chịu được gây lên Anh Hùng địch và kẻ tấn công."
+    base: "Linh Kiện Phi Thuyền\nMọi sát thương lá này phải chịu sẽ được gây lên Anh Hùng địch."
+    radiant: "Linh Kiện Phi Thuyền\nMọi sát thương lá này phải chịu sẽ được gây lên Anh Hùng địch và kẻ tấn công."
   stinkyscape-105:
     from: "94a5e193-779f82db"
     name: "Disintegrex"
@@ -5217,7 +5217,7 @@ cards:
     from: "861be138-74bd7872"
     name: "Di Sản: Sáng Kiến Tái Chế"
     base: "Trục Xuất lá này.\nCuối lượt: Thêm vào tay bạn một bản sao của mỗi lá khác bạn đã đánh trong lượt này."
-    radiant: "Trục Xuất lá này.\nCuối lượt: Thêm vào tay bạn một bản sao Rạng Rỡ của mỗi lá khác bạn đã đánh trong lượt này. Chi phí giảm ({discount})."
+    radiant: "Trục Xuất lá này.\nCuối lượt: Thêm vào tay bạn một bản sao Rạng Rỡ của mỗi lá khác bạn đã đánh trong lượt này. Chi phí của chúng giảm ({discount})."
     previews:
       "each other card you played this turn": "mỗi lá khác bạn đã đánh trong lượt này"
   traininggrounds-058:
@@ -5782,13 +5782,13 @@ cards:
   stinkyscapeplus-096:
     from: "3fa6e873-3ad7588d"
     name: "Tuyển Sinh Mở"
-    base: "Lấp đầy tay bạn bằng các lá bậc F ngẫu nhiên (hoặc bậc D nếu không có).\nPhóng Đại (+2): Chi phí giảm ({discount})."
+    base: "Lấp đầy tay bạn bằng các lá bậc F ngẫu nhiên (hoặc bậc D nếu không có).\nPhóng Đại (+2): Chi phí của chúng giảm ({discount})."
     radiant: "Lấp đầy tay bạn bằng các lá bậc F Rạng Rỡ ngẫu nhiên (hoặc bậc D nếu không có).\nPhóng Đại (+2): Chi phí của chúng là ({setCost})."
   stinkyscapeplus-097:
     from: "8eca104b-cc99db07"
     name: "Tuyển Sinh Chọn Lọc"
     base: "Thêm {cards} lá bậc S Rạng Rỡ ngẫu nhiên vào tay bạn (hoặc bậc A nếu không có)."
-    radiant: "Thêm {cards} lá bậc S Rạng Rỡ ngẫu nhiên vào tay bạn (hoặc bậc A nếu không có). Chi phí giảm ({discount})."
+    radiant: "Thêm {cards} lá bậc S Rạng Rỡ ngẫu nhiên vào tay bạn (hoặc bậc A nếu không có). Chi phí của chúng giảm ({discount})."
   stinkyscapeplus-098:
     from: "e7367275-dc233705"
     name: "Cặp Đôi Đoản Mệnh"
@@ -5819,18 +5819,18 @@ cards:
   stinkyscapeplus-103:
     from: "41fc4f93-fa0bbf19"
     name: "Siêu Việt"
-    base: "Biến hình bài trên sân của bạn thành những lá có chi phí cao hơn ({step})."
-    radiant: "Biến hình bài trên sân của bạn thành những lá có chi phí cao hơn ({step})."
+    base: "Biến hình bài trên sân của bạn thành những lá có chi phí cao hơn chúng ({step})."
+    radiant: "Biến hình bài trên sân của bạn thành những lá có chi phí cao hơn chúng ({step})."
   stinkyscapeplus-104:
     from: "9b142796-25bf8f47"
     name: "Tu Luyện Không Ngừng"
-    base: "Tạm Thời\nBiến hình một bài trên sân thành một lá có chi phí cao hơn ({step}).\nCuối lượt: Trả lá này về tay."
-    radiant: "Tạm Thời\nBiến hình một bài trên sân thành một lá có chi phí cao hơn ({step}).\nCuối lượt: Trả lá này về tay."
+    base: "Tạm Thời\nBiến hình một bài trên sân thành một lá có chi phí cao hơn nó ({step}).\nCuối lượt: Trả lá này về tay."
+    radiant: "Tạm Thời\nBiến hình một bài trên sân thành một lá có chi phí cao hơn nó ({step}).\nCuối lượt: Trả lá này về tay."
   stinkyscapeplus-105:
     from: "6dc3f801-3598a1a5"
     name: "Spacersi"
-    base: "Khai Trận: Biến hình các Đơn Vị khác của bạn thành những lá có chi phí cao hơn ({step})."
-    radiant: "Khai Trận: Biến hình các Đơn Vị khác của bạn thành những lá có chi phí cao hơn ({step})."
+    base: "Khai Trận: Biến hình các Đơn Vị khác của bạn thành những lá có chi phí cao hơn chúng ({step})."
+    radiant: "Khai Trận: Biến hình các Đơn Vị khác của bạn thành những lá có chi phí cao hơn chúng ({step})."
   stinkyscapeplus-106:
     from: "310b5333-2eb3ffa5"
     name: "Bóng Ma"
@@ -6146,8 +6146,8 @@ cards:
   stinkyscapeplus-160:
     from: "2ae2c66a-eb658231"
     name: "Icarus"
-    base: "Hiến Tế 2, Miễn Phép\nKích Hoạt: Triệu hồi một Radi. Phát động Khai Trận của nó.\nKhai Trận: Khám Phá một Vũ Khí Sử Thi. Trang Bị vào lá này."
-    radiant: "Hiến Tế 2, Miễn Phép\nKích Hoạt: Triệu hồi một Radi Rạng Rỡ. Phát động Khai Trận của nó.\nKhai Trận: Khám Phá một Vũ Khí Huyền Thoại. Trang Bị vào lá này."
+    base: "Hiến Tế 2, Miễn Phép\nKích Hoạt: Triệu hồi một Radi. Phát động Khai Trận của nó.\nKhai Trận: Khám Phá một Vũ Khí Sử Thi. Trang Bị nó vào lá này."
+    radiant: "Hiến Tế 2, Miễn Phép\nKích Hoạt: Triệu hồi một Radi Rạng Rỡ. Phát động Khai Trận của nó.\nKhai Trận: Khám Phá một Vũ Khí Huyền Thoại. Trang Bị nó vào lá này."
   stinkyscapeplus-161:
     from: "823adf40-13ee217d"
     name: "Kẻ Xâm Lược Vũ Trụ"
@@ -6182,7 +6182,7 @@ cards:
     from: "e42d33e2-9270544e"
     name: "Cách Mạng Mindustrial"
     base: "Thêm một lá Mindustrial ngẫu nhiên vào tay bạn ngay bây giờ và vào đầu mỗi lượt của bạn, trong phần còn lại của trận."
-    radiant: "Thêm một lá Mindustrial Rạng Rỡ ngẫu nhiên vào tay bạn ngay bây giờ và vào đầu mỗi lượt của bạn, trong phần còn lại của trận. Chi phí giảm (1)."
+    radiant: "Thêm một lá Mindustrial Rạng Rỡ ngẫu nhiên vào tay bạn ngay bây giờ và vào đầu mỗi lượt của bạn, trong phần còn lại của trận. Chi phí của chúng giảm (1)."
   stinkyscapeplus-t-tears-of-the-kwzki-tree:
     from: "c23a3e70-41fa827e"
     name: "Nước Mắt Cây Kwzki"
@@ -6731,8 +6731,8 @@ cards:
   felinorsvshumans-061:
     from: "8727a78a-075a9af1"
     name: "Thoái Hóa"
-    base: "Biến hình mọi Đơn Vị địch thành các Đơn Vị có chi phí thấp hơn ({step})."
-    radiant: "Biến hình mọi Đơn Vị địch thành các Đơn Vị có chi phí thấp hơn ({step})."
+    base: "Biến hình mọi Đơn Vị địch thành các Đơn Vị có chi phí thấp hơn chúng ({step})."
+    radiant: "Biến hình mọi Đơn Vị địch thành các Đơn Vị có chi phí thấp hơn chúng ({step})."
   felinorsvshumans-062:
     from: "79e0a08f-36b9e591"
     name: "Tubbs"
@@ -7120,7 +7120,7 @@ cards:
     from: "53c47d30-6992e963"
     name: "Âm Mưu Keth"
     base: "Cho mọi lá Nhân Tộc và Miêu Tộc đơn giản trên sân, trên tay và trong bộ bài của bạn Linh Kiện Phi Thuyền."
-    radiant: "Cho mọi lá Nhân Tộc và Miêu Tộc đơn giản trên sân, trên tay và trong bộ bài của bạn Linh Kiện Phi Thuyền. Chi phí giảm ({discount})."
+    radiant: "Cho mọi lá Nhân Tộc và Miêu Tộc đơn giản trên sân, trên tay và trong bộ bài của bạn Linh Kiện Phi Thuyền. Chi phí của chúng giảm ({discount})."
   felinorsvshumans-115:
     from: "a77a0b47-4f100956"
     name: "Máy Bán Hỗn Mang Tự Động"
@@ -7398,7 +7398,7 @@ cards:
     from: "d567afd2-09513c95"
     name: "Đạo Nhái: Dữ Liệu Tổng Hợp"
     base: "Lấp đầy tay bạn bằng các lá Đạo Nhái ngẫu nhiên. Cho chúng Tạm Thời {temporary}."
-    radiant: "Lấp đầy tay bạn bằng các lá Đạo Nhái ngẫu nhiên. Chi phí giảm ({discount}). Cho chúng Tạm Thời {temporary}."
+    radiant: "Lấp đầy tay bạn bằng các lá Đạo Nhái ngẫu nhiên. Chi phí của chúng giảm ({discount}). Cho chúng Tạm Thời {temporary}."
   felinorsvshumans-166:
     from: "e133570b-6cbcf093"
     name: "Đạo Nhái: Máy Gia Tốc Tư Duy"
@@ -7520,8 +7520,8 @@ cards:
   felinorsvshumans-188:
     from: "8b31146a-5799456d"
     name: "Đạo Nhái: Vĩnh Cửu Luân Hồi"
-    base: "Xáo mọi lá bạn đã đánh ra trong trận này vào bộ bài của bạn. Chi phí giảm ({discount}). Rút {draw} lá."
-    radiant: "Xáo mọi lá bạn đã đánh ra trong trận này vào bộ bài của bạn. Chi phí giảm ({discount}). Rút {draw} lá."
+    base: "Xáo mọi lá bạn đã đánh ra trong trận này vào bộ bài của bạn. Chi phí của chúng giảm ({discount}). Rút {draw} lá."
+    radiant: "Xáo mọi lá bạn đã đánh ra trong trận này vào bộ bài của bạn. Chi phí của chúng giảm ({discount}). Rút {draw} lá."
     previews:
       "every card you've played this game": "mọi lá bạn đã đánh ra trong trận này"
   felinorsvshumans-189:
@@ -7614,7 +7614,7 @@ cards:
     from: "35e1aa27-2d51a8e3"
     name: "Dưa Mặt Trăng"
     base: "Thêm {cards} lá Ngoại Lai ngẫu nhiên vào tay bạn."
-    radiant: "Thêm {cards} lá Ngoại Lai Rạng Rỡ ngẫu nhiên vào tay bạn. Chi phí giảm ({discount})."
+    radiant: "Thêm {cards} lá Ngoại Lai Rạng Rỡ ngẫu nhiên vào tay bạn. Chi phí của chúng giảm ({discount})."
   stinkyscapeplusplus-008:
     from: "7fec1c4c-27beb063"
     name: "Hội Nghị Xúc Tác"
@@ -7812,7 +7812,7 @@ cards:
     from: "3d0b0a2f-be452d0d"
     name: "Nước Nặng"
     base: "Trả Về một bài trên sân. Chi phí của nó tăng ({surcharge}), tối đa ({costLimit})."
-    radiant: "Trả Về một bài trên sân và các bài trên sân kề bên nó. Chi phí tăng ({surcharge})."
+    radiant: "Trả Về một bài trên sân và các bài trên sân kề bên nó. Chi phí của chúng tăng ({surcharge})."
   vainglorious-001:
     from: "e0b56b73-9546eca9"
     name: "Đại Hồng Thủy Đen"
@@ -7822,7 +7822,7 @@ cards:
     from: "256579db-4e65cc2f"
     name: "Động Cơ Tà Ác"
     base: "Thi triển khi bị bỏ: Rút {draw} lá."
-    radiant: "Thi triển khi bị bỏ: Rút {draw} lá. Chi phí giảm ({discount})."
+    radiant: "Thi triển khi bị bỏ: Rút {draw} lá. Chi phí của chúng giảm ({discount})."
   vainglorious-003:
     from: "59a399ae-f4e0a27b"
     name: "Tín Đồ 3v3"
@@ -7871,8 +7871,8 @@ cards:
   vainglorious-007:
     from: "cda9b3a6-eb142d89"
     name: "Áo Giáp Kim Loại"
-    base: "Hào Quang: Anh Hùng và Đơn Vị của bạn có +{armor} Giáp. Anh Hùng của bạn chịu ít hơn {damageCut}% sát thương."
-    radiant: "Hào Quang: Anh Hùng và Đơn Vị của bạn có +{armor} Giáp. Anh Hùng của bạn chịu ít hơn {damageCut}% sát thương."
+    base: "Hào Quang: Anh Hùng và Đơn Vị của bạn có +{armor} Giáp. Sát thương Anh Hùng của bạn phải chịu giảm {damageCut}%."
+    radiant: "Hào Quang: Anh Hùng và Đơn Vị của bạn có +{armor} Giáp. Sát thương Anh Hùng của bạn phải chịu giảm {damageCut}%."
   vainglorious-008:
     from: "e4f995ec-00139b3a"
     name: "Khiên Aegis"
@@ -8042,8 +8042,8 @@ cards:
   vainglorious-038:
     from: "eb65111a-3342449f"
     name: "Miho"
-    base: "Anh Dũng: Reizan, Shingetsu, Tsukuyomi hoặc Không Canh Gác.\nHùng Mạnh một khi bạn đã Xui Xẻo {unlucky} lần khi lá này ở trên tay bạn.\nReizan: Nhận Xung Phong và Khiên Thánh.\nShingetsu: Đánh dấu {steal} lá ngẫu nhiên trên tay đối thủ của bạn; cướp chúng vào đầu lượt tiếp theo của bạn.\nTsukuyomi: Mê Hoặc một Đơn Vị địch và các Đơn Vị kề bên nó.\nKhông Canh Gác: Mọi thứ hẹn xảy ra ở lượt sau sẽ xảy ra sớm hơn một lượt."
-    radiant: "Anh Dũng: Reizan, Shingetsu, Tsukuyomi hoặc Không Canh Gác.\nHùng Mạnh một khi bạn đã Xui Xẻo {unlucky} lần khi lá này ở trên tay bạn.\nReizan: Nhận Xung Phong và Khiên Thánh.\nShingetsu: Đánh dấu {steal} lá ngẫu nhiên trên tay đối thủ của bạn; cướp chúng vào đầu lượt tiếp theo của bạn.\nTsukuyomi: Mê Hoặc một Đơn Vị địch và các Đơn Vị kề bên nó.\nKhông Canh Gác: Mọi thứ hẹn xảy ra ở lượt sau sẽ xảy ra sớm hơn một lượt."
+    base: "Anh Dũng: Reizan, Shingetsu, Tsukuyomi hoặc Không Canh Gác.\nHùng Mạnh một khi bạn đã Xui Xẻo {unlucky} lần khi lá này ở trên tay bạn.\nReizan: Nhận Xung Phong và Khiên Thánh.\nShingetsu: Đánh dấu {steal} lá ngẫu nhiên trên tay đối thủ của bạn; cướp chúng vào đầu lượt tiếp theo của bạn.\nTsukuyomi: Mê Hoặc một Đơn Vị địch và các Đơn Vị kề bên nó.\nKhông Canh Gác: Mọi thứ hẹn xảy ra ở bất kỳ lượt nào sau này sẽ xảy ra sớm hơn một lượt."
+    radiant: "Anh Dũng: Reizan, Shingetsu, Tsukuyomi hoặc Không Canh Gác.\nHùng Mạnh một khi bạn đã Xui Xẻo {unlucky} lần khi lá này ở trên tay bạn.\nReizan: Nhận Xung Phong và Khiên Thánh.\nShingetsu: Đánh dấu {steal} lá ngẫu nhiên trên tay đối thủ của bạn; cướp chúng vào đầu lượt tiếp theo của bạn.\nTsukuyomi: Mê Hoặc một Đơn Vị địch và các Đơn Vị kề bên nó.\nKhông Canh Gác: Mọi thứ hẹn xảy ra ở bất kỳ lượt nào sau này sẽ xảy ra sớm hơn một lượt."
     previews:
       "while this is in your hand": "khi lá này ở trên tay bạn"
   vainglorious-039:
@@ -8205,7 +8205,7 @@ cards:
     from: "f360ac16-3ead7b78"
     name: "Pin Hư Không"
     base: "Độ Bền 3\nKích Hoạt: Khám Phá một Phép gây sát thương mà bạn có thể đánh ra."
-    radiant: "Độ Bền 3\nKích Hoạt: Khám Phá một Phép gây sát thương Rạng Rỡ mà bạn có thể đánh ra."
+    radiant: "Độ Bền 3\nKích Hoạt: Khám Phá một Phép Rạng Rỡ gây sát thương mà bạn có thể đánh ra."
   vainglorious-065:
     from: "cee0d798-a2c484f6"
     name: "Bộ Máy Đồng Hồ"
@@ -8299,8 +8299,8 @@ cards:
   vainglorious-079-1:
     from: "7a887193-b4f24e46"
     name: "Đại Chiêm Tinh Gia Tối Thượng"
-    base: "Khai Trận: Bỏ cả tay bài của bạn và lấp đầy tay bằng các lá Ngoại Lai ngẫu nhiên.\nPhóng Đại (+3): Chi phí giảm ({discount})."
-    radiant: "Khai Trận: Bỏ cả tay bài của bạn và lấp đầy tay bằng các lá Ngoại Lai Rạng Rỡ ngẫu nhiên.\nPhóng Đại (+3): Chi phí giảm ({discount})."
+    base: "Khai Trận: Bỏ cả tay bài của bạn và lấp đầy tay bằng các lá Ngoại Lai ngẫu nhiên.\nPhóng Đại (+3): Chi phí của chúng giảm ({discount})."
+    radiant: "Khai Trận: Bỏ cả tay bài của bạn và lấp đầy tay bằng các lá Ngoại Lai Rạng Rỡ ngẫu nhiên.\nPhóng Đại (+3): Chi phí của chúng giảm ({discount})."
   vainglorious-080:
     from: "0cb6f7f2-3b5fbe96"
     name: "Yile, Dị Thường Cơ Khí"
@@ -8385,7 +8385,7 @@ cards:
     from: "19f6ab8a-8f33dcce"
     name: "SAW"
     base: "Cuồng Phong, Tầm Xa\nKích Hoạt: Mất Tầm Xa và Cuồng Phong và nhận Đột Kích và Xuyên Giáp."
-    radiant: "Cuồng Phong, Tầm Xa\nKích Hoạt: Mất Tầm Xa và Cuồng Phong và nhận Đột Kích và Xuyên Giáp. Cuối lượt: Lấy lại chúng."
+    radiant: "Cuồng Phong, Tầm Xa\nKích Hoạt: Mất Tầm Xa và Cuồng Phong và nhận Đột Kích và Xuyên Giáp. Cuối lượt, lấy lại Tầm Xa và Cuồng Phong."
   vainglorious-085:
     from: "e8250ed0-e9b06d05"
     name: "TmackTrogg"
@@ -8504,7 +8504,7 @@ cards:
     from: "249feda0-152d806d"
     name: "Jamazon Jrime"
     base: "Trong phần còn lại của trận.\nĐầu lượt: Thêm một Vật Phẩm Hiếm hoặc Sử Thi ngẫu nhiên vào tay bạn. Chi phí của nó là (0)."
-    radiant: "Ngay bây giờ và trong phần còn lại của trận.\nĐầu lượt: Thêm một Vật Phẩm Hiếm hoặc Sử Thi Rạng Rỡ ngẫu nhiên vào tay bạn. Chi phí của nó là (0)."
+    radiant: "Ngay bây giờ và trong phần còn lại của trận.\nĐầu lượt: Thêm một Vật Phẩm Rạng Rỡ ngẫu nhiên, Hiếm hoặc Sử Thi, vào tay bạn. Chi phí của nó là (0)."
   vainglorious-103:
     from: "21ada7c4-cfdad5a8"
     name: "Kẻ Tích Trữ Pha Lê"
@@ -9076,7 +9076,7 @@ cards:
     from: "40a7955a-86b8c0fc"
     name: "Học Niệm Phép"
     base: "Mỗi khi Phép của bạn đã tiêu diệt thêm {kills} Đơn Vị, nhận Sát Thương Phép +{spellDamage}.\nKích Hoạt: Thêm một Phép gây sát thương ngẫu nhiên vào tay bạn."
-    radiant: "Mỗi khi Phép của bạn đã tiêu diệt thêm {kills} Đơn Vị, nhận Sát Thương Phép +{spellDamage}.\nKích Hoạt: Thêm một Phép gây sát thương Rạng Rỡ ngẫu nhiên vào tay bạn."
+    radiant: "Mỗi khi Phép của bạn đã tiêu diệt thêm {kills} Đơn Vị, nhận Sát Thương Phép +{spellDamage}.\nKích Hoạt: Thêm một Phép Rạng Rỡ gây sát thương ngẫu nhiên vào tay bạn."
     previews:
       "Each time your Spells have destroyed {kills} more Units": "Mỗi khi Phép của bạn đã tiêu diệt thêm {kills} Đơn Vị"
   vainglorious-202:
@@ -9284,8 +9284,8 @@ cards:
   infiniteassault-012:
     from: "bfedbdf5-e82ef315"
     name: "Biên Dịch Lại"
-    base: "Biến hình một Đơn Vị đồng minh thành một Đơn Vị Đột Kích Vô Tận ngẫu nhiên có chi phí cao hơn ({step})."
-    radiant: "Biến hình một Đơn Vị đồng minh thành một Đơn Vị Đột Kích Vô Tận ngẫu nhiên có chi phí cao hơn ({step})."
+    base: "Biến hình một Đơn Vị đồng minh thành một Đơn Vị Đột Kích Vô Tận ngẫu nhiên có chi phí cao hơn nó ({step})."
+    radiant: "Biến hình một Đơn Vị đồng minh thành một Đơn Vị Đột Kích Vô Tận ngẫu nhiên có chi phí cao hơn nó ({step})."
   infiniteassault-013:
     from: "4479659a-2ef2084c"
     name: "Lượt Huấn Luyện"
@@ -9332,7 +9332,7 @@ cards:
     from: "aa290d90-10ceed93"
     name: "Dữ Liệu Tổng Hợp"
     base: "Lấp đầy tay bạn bằng các lá Đột Kích Vô Tận ngẫu nhiên. Cho chúng Tạm Thời {temporary}."
-    radiant: "Lấp đầy tay bạn bằng các lá Đột Kích Vô Tận ngẫu nhiên. Chi phí giảm ({discount}). Cho chúng Tạm Thời {temporary}."
+    radiant: "Lấp đầy tay bạn bằng các lá Đột Kích Vô Tận ngẫu nhiên. Chi phí của chúng giảm ({discount}). Cho chúng Tạm Thời {temporary}."
   infiniteassault-021:
     from: "46f6be38-b354670a"
     name: "Dây Chuyền Sản Xuất Bất Tận"
@@ -9471,8 +9471,8 @@ cards:
   infiniteassault-043:
     from: "7dc83c7a-901d0b35"
     name: "Bất Hòa Nhận Thức"
-    base: "Lật khi đối thủ của bạn đánh ra một Đơn Vị: Sau khi nó hoàn tất, biến hình nó thành một Đơn Vị ngẫu nhiên có chi phí thấp hơn ({step})."
-    radiant: "Lật khi đối thủ của bạn đánh ra một Đơn Vị: Sau khi nó hoàn tất, biến hình nó thành một Đơn Vị ngẫu nhiên có chi phí thấp hơn ({step})."
+    base: "Lật khi đối thủ của bạn đánh ra một Đơn Vị: Sau khi nó hoàn tất, biến hình nó thành một Đơn Vị ngẫu nhiên có chi phí thấp hơn nó ({step})."
+    radiant: "Lật khi đối thủ của bạn đánh ra một Đơn Vị: Sau khi nó hoàn tất, biến hình nó thành một Đơn Vị ngẫu nhiên có chi phí thấp hơn nó ({step})."
   infiniteassault-044:
     from: "3a4c9ee8-a5c362e5"
     name: "Máy Phát Hiện Nói Dối"
@@ -9902,8 +9902,8 @@ cards:
   infiniteassault-120:
     from: "169582d0-5799456d"
     name: "Vĩnh Cửu Luân Hồi"
-    base: "Xáo mọi lá bạn đã đánh ra trong trận này vào bộ bài của bạn. Chi phí giảm ({discount}). Rút {draw} lá."
-    radiant: "Xáo mọi lá bạn đã đánh ra trong trận này vào bộ bài của bạn. Chi phí giảm ({discount}). Rút {draw} lá."
+    base: "Xáo mọi lá bạn đã đánh ra trong trận này vào bộ bài của bạn. Chi phí của chúng giảm ({discount}). Rút {draw} lá."
+    radiant: "Xáo mọi lá bạn đã đánh ra trong trận này vào bộ bài của bạn. Chi phí của chúng giảm ({discount}). Rút {draw} lá."
     previews:
       "every card you've played this game": "mọi lá bạn đã đánh ra trong trận này"
   infiniteassault-121:
@@ -10281,7 +10281,7 @@ cards:
     from: "7cfffe42-fe88061f"
     name: "Ký Ức Toàn Phần"
     base: "Khai Trận: Thêm vào tay bạn bản sao của {cards} lá gần nhất đối thủ của bạn đã đánh ra."
-    radiant: "Khai Trận: Thêm vào tay bạn bản sao của {cards} lá gần nhất đối thủ của bạn đã đánh ra. Chi phí giảm ({discount})."
+    radiant: "Khai Trận: Thêm vào tay bạn bản sao của {cards} lá gần nhất đối thủ của bạn đã đánh ra. Chi phí của chúng giảm ({discount})."
     previews:
       "your opponent played": "đối thủ của bạn đã đánh ra"
   infiniteassault-191:
@@ -10422,8 +10422,8 @@ cards:
   infiniteassault-215:
     from: "a2220313-1ffd908f"
     name: "Bộ Tối Ưu"
-    base: "Cuối lượt: Biến hình một lá ngẫu nhiên trên tay bạn thành một lá Đột Kích Vô Tận ngẫu nhiên có chi phí cao hơn ({step})."
-    radiant: "Cuối lượt: Biến hình {transforms} lá ngẫu nhiên trên tay bạn thành các lá Đột Kích Vô Tận ngẫu nhiên có chi phí cao hơn ({step})."
+    base: "Cuối lượt: Biến hình một lá ngẫu nhiên trên tay bạn thành một lá Đột Kích Vô Tận ngẫu nhiên có chi phí cao hơn nó ({step})."
+    radiant: "Cuối lượt: Biến hình {transforms} lá ngẫu nhiên trên tay bạn thành các lá Đột Kích Vô Tận ngẫu nhiên có chi phí cao hơn chúng ({step})."
   infiniteassault-216:
     from: "3e6e2107-5c95a2bb"
     name: "Kỷ Nguyên Kỳ Dị"
@@ -10530,8 +10530,8 @@ cards:
   infiniteassault-234:
     from: "ac048cf2-0702a54b"
     name: "Đầu Ra Suy Biến"
-    base: "Biến hình mọi Đơn Vị địch thành các Đơn Vị ngẫu nhiên có chi phí thấp hơn ({step})."
-    radiant: "Biến hình mọi Đơn Vị địch thành các Đơn Vị ngẫu nhiên có chi phí thấp hơn ({step})."
+    base: "Biến hình mọi Đơn Vị địch thành các Đơn Vị ngẫu nhiên có chi phí thấp hơn chúng ({step})."
+    radiant: "Biến hình mọi Đơn Vị địch thành các Đơn Vị ngẫu nhiên có chi phí thấp hơn chúng ({step})."
   infiniteassault-235:
     from: "f21d13c6-882f7f73"
     name: "Máy Phát Tối Thượng"

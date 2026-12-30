@@ -2095,4 +2095,20 @@ describe("R9596000 a language that is not finished", () => {
     const borrowed = Object.entries(sentences).filter(([key, value]) => /(Start|End) of shop/.test(key) && /ターン(開始|終了)時/.test(JSON.stringify(value)));
     expect(borrowed).toEqual([]);
   });
+
+  it("#9614 Vietnamese says whose cost changes, and never words a change as a limit", () => {
+    // A review found "They cost (1) less" read as this card's own cost, "costs (1) less" as "costs less than (1)",
+    // and "can attack this" with no "this".
+    const slips = [/Chi phí (giảm|tăng) \(/, /chi phí (thấp|cao) hơn \(/, /tốn (ít|nhiều) hơn \(/, /(ít|nhiều) hơn \{\w+\}%/, /mới tấn công được(?! \p{L})/u];
+    for (const [index, bad] of [
+      "Phóng Đại (+2): Chi phí giảm ({discount}).",
+      "thành các Đơn Vị có chi phí thấp hơn ({step}).",
+      "Nó tốn ít hơn (1).",
+      "chịu ít hơn {damageCut}% sát thương",
+      "Chỉ Đơn Vị ở làn này mới tấn công được.",
+    ].entries()) expect(bad).toMatch(slips[index]!);
+    const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
+    const wrong = files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slips.some((slip) => slip.test(line))));
+    expect(wrong).toEqual([]);
+  });
 });
