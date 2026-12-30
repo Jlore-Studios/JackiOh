@@ -195,7 +195,7 @@ until it runs, so it reveals nothing. It works in ranked, friend and practice ga
 - the score of a position counts Valor, Prophet, and what each deck will give over the turns left;
 - a **buy policy**: what a card is worth to this deck now (economy early, Valor and finishers late, answers to the enemy's
   board), weighed against what the same mana does on the board;
-- the practice strengths scale both the search and the buying mistakes;
+- the practice strengths scale both the search and the buying mistakes, with no handicap, since the mode deals both decks;
 - the bots of the queue and the ladder are the same AI, with the duel bots' pacing.
 
 `cargo jackioh jlards-sim` plays it against itself and prints lengths, win reasons, seat shares and what was bought.
@@ -283,6 +283,17 @@ Read from `cargo jackioh jlards-sim`, the strongest AI on both sides:
 - of the games won, 30% to 70% are won on Valor and the rest on Health;
 - a plan that only buys Resources and Valor loses to the AI at least 60% of the time, and so does one that never buys Valor;
 - no draft card is in over 75% of the winners' decks of the games that offered it.
+
+What the first AI measured (#10374), before the pool grew and before any balance pass, in 200 games of Hard against itself:
+
+- games last 12.2 turns each on average, four in five of them 7 to 18, and none was decided by the turn limit;
+- 98.5% are won on Health. Valor is worth too little: Hard buys almost none (0.2 at the end), and a plan that buys only Resources and
+  Valor wins 28% of its games against Hard at Hard's own budget;
+- Player 1 wins 62.5% (within 7 points);
+- a turn has 3.5 mana at the start, 5 by the seventh turn and 7 by the seventeenth. No deck fell under eight cards, so the hand that comes
+  round within itself was never seen;
+- Mr. Vanilla is in all of the winners' decks that could hold it, Genn in 89% and State of the Game in 75%, while 17 of the 34 draft
+  cards were bought twice or less.
 
 ## JJ16. The parts
 

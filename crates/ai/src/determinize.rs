@@ -283,12 +283,18 @@ pub struct DetGround {
     card_pool: PerPlayer<Vec<String>>,
     /// Where in `card_pool` each card that side has not shown stands.
     unseen: PerPlayer<Vec<usize>>,
+    /// R10374001: in Jlore Jlards, the cards of the opponent's deck the seat cannot see, by definition and face;
+    /// None in any other game.
+    unseen_deck: Option<Vec<crate::jlards::Owned>>,
 }
 
 /// The `DetGround` of a public state: step 2's `seen` and library sides, step 3's pools and aura baseline,
 /// steps 4/5's card pool, all read before any sampling.
 pub fn det_ground(public_state: &GameState, seat: PlayerId) -> DetGround {
     let opp = seat.opponent();
+    if let Some(unseen) = crate::jlards::unseen_deck(public_state, opp) {
+        return jlards_ground(public_state, seat, unseen);
+    }
     let mut seen: PerPlayer<IndexSet<String>> = PerPlayer::default();
     // R446: a carrier's Unit counts too.
     for card in every_instance(public_state) {
@@ -395,6 +401,42 @@ pub fn det_ground(public_state: &GameState, seat: PlayerId) -> DetGround {
         cloakable,
         slot_pool,
         card_pool,
+        unseen_deck: None,
+    }
+}
+
+/// R10374001: `det_ground` in Jlore Jlards: the opponent's hidden cards are those of the deck its purchases show,
+/// and one that count cannot explain is of the draft pool, as is a hidden card of the seat's own library.
+fn jlards_ground(public_state: &GameState, seat: PlayerId, unseen: Vec<crate::jlards::Owned>) -> DetGround {
+    let draft = crate::jlards::draft_ids();
+    let traps = crate::jlards::trap_ids(public_state, &unseen);
+    let aura_traps: Vec<String> = traps
+        .iter()
+        .filter(|id| has_aura(public_state, id))
+        .cloned()
+        .collect();
+    let shown = if aura_traps.is_empty() {
+        String::new()
+    } else {
+        shown_units(public_state)
+    };
+    // R783009: one of these is set by its Cloaked.
+    let is_trap = |id: &&String| {
+        jackioh_engine::find_def(Some(public_state), id)
+            .is_some_and(|def| jackioh_engine::catalog::TRAP_TYPES.contains(&def.type_))
+    };
+    let cloaked: Vec<String> = traps.iter().filter(|id| !is_trap(id)).cloned().collect();
+    let open: Vec<usize> = (0..draft.len()).collect();
+    DetGround {
+        seen: PerPlayer::default(),
+        own_library_sides: vec![seat; public_state.players[seat].library.len()],
+        aura_traps,
+        shown,
+        cloakable: PerPlayer::new(cloaked.clone(), cloaked),
+        slot_pool: PerPlayer::new(traps.clone(), traps),
+        card_pool: PerPlayer::new(draft.clone(), draft),
+        unseen: PerPlayer::new(open.clone(), open),
+        unseen_deck: Some(unseen),
     }
 }
 
@@ -470,6 +512,17 @@ pub fn determinize_on(
             set_slot_def(&mut next, side, slot, &def_id);
             stamp_sampled_set_as(&mut next, side, slot, cloakable, set_turn);
         }
+    }
+
+    // R10374001: in Jlore Jlards the opponent's hand and library are the rest of the deck its purchases show.
+    if let Some(unseen) = &ground.unseen_deck {
+        let mut unseen = unseen.clone();
+        for def_id in &sampled[opp] {
+            if let Some(at) = unseen.iter().position(|(unseen, _)| unseen == def_id) {
+                unseen.remove(at);
+            }
+        }
+        crate::jlards::deal_hidden(&mut next, opp, &unseen, rng);
     }
 
     // Step 4: the opponent's hand, then its library, in sorted order, from `card_pool` (R4595000).

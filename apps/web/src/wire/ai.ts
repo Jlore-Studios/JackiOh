@@ -30,6 +30,7 @@ import {
 import { advanceTo, type Rng } from "./rng.ts";
 
 import type { AiDeckConstants } from "../wasm/index.ts";
+import type { Difficulty } from "./generated/Difficulty.ts";
 import type { Format } from "./generated/Format.ts";
 import type { GameState } from "./generated/GameState.ts";
 import type { ActionBody, PlayerId, SetName } from "./index.ts";
@@ -63,6 +64,8 @@ export type AiOptions = {
   rng: Rng;
   /** Default AI_BUDGET. */
   budget?: SearchBudget;
+  /** R10374003: in Jlore Jlards, the strength to play at, whose budget it is. */
+  difficulty?: Difficulty;
   /** A `Date.now()` time: past it, the search stops and answers with the best so far. Absent, no clock. */
   deadlineMs?: number;
 };
@@ -211,6 +214,7 @@ export function decide(state: GameState, seat: PlayerId, options: AiOptions): De
       rngSeed: rng.seed,
       rngCursor: rng.cursor,
       ...(options.budget === undefined ? {} : { budget: options.budget }),
+      ...(options.difficulty === undefined ? {} : { difficulty: options.difficulty }),
     },
     options.deadlineMs ?? 0,
   );
