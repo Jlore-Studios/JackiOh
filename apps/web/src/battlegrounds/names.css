@@ -8,6 +8,5 @@
   padding: 0.6cqh 1cqw;
   line-height: max(1.08, var(--line-floor, 0));
   overflow-wrap: anywhere;
-  text-wrap: balance;
   white-space: normal;
 }
