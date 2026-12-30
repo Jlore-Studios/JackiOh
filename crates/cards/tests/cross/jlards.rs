@@ -32,6 +32,9 @@ const COIN: &str = "core-t-coin";
 /// Cards of the card game, by the duty they have here.
 const MIND_CONTROL: &str = "core-049";
 const JADE_BEAUTY: &str = "meditative-039-5";
+/// Targets one backrow card of either side.
+const JAMMED: &str = "core-036";
+const TRAP: &str = "core-096";
 const DRONE_CORE_X: &str = "stinkyscape-036";
 const UNIT: &str = "stand-in (1) 2/2";
 const SPELL: &str = "stand-in (1) Spell";
@@ -534,6 +537,88 @@ fn s19_6_the_premoves_are_what_the_waiting_player_could_do_next_turn() {
     s.end_turn();
     let now = s.offered("p1");
     assert!(premoves.iter().all(|action| now.contains(action)));
+}
+
+/// Player 1 waits with #36 Magic Jammed in hand; player 2 set `TRAP` in backrow lane 2.
+fn waiting_on_a_trap() -> (Scenario, CardInstance) {
+    let mut s = game(json!({
+        "p1": { "library": [JAMMED, SILVER, SILVER, SILVER, SILVER, UNIT] },
+        "p2": { "hand": [SPELL], "library": [SPELL], "backrow": [{ "def": TRAP, "lane": 2 }] },
+    }));
+    s.end_turn();
+    assert_eq!(s.state().active, P2);
+    let trap = s.state().players[P2].backrow[1].clone().expect("the trap");
+    (s, trap)
+}
+
+/// The ids `view`'s premoves declare as targets.
+fn premove_targets(view: &mut PlayerView) -> Vec<&mut String> {
+    let premoves = view.jlards.as_mut().and_then(|jlards| jlards.premoves.as_mut()).expect("the premoves");
+    premoves
+        .iter_mut()
+        .filter_map(|action| match action {
+            ActionBody::Play { targets, .. } => targets.as_mut(),
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|target| match target {
+            Selection::Instance { instance_id } => Some(instance_id),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn r10370006_the_waiting_player_s_view_names_the_zone_of_a_face_down_card_a_premove_targets() {
+    let (mut s, trap) = waiting_on_a_trap();
+    let mut view = s.view("p1");
+    assert!(premove_targets(&mut view).iter().any(|id| **id == trap.id), "a premove targets the trap");
+    let zone = ZoneRef { player: P2, row: Row::Backrow, lane: 2 };
+    let named = vec![HiddenTargetView { instance_id: trap.id.clone(), zone }];
+    assert_eq!(view.hidden_targets, Some(named.clone()));
+    let seen = serde_json::to_string(&view).expect("the view");
+    assert!(!seen.contains(&format!("\"{TRAP}\"")), "and nothing else of it");
+    let found = hidden_information_violations(s.state(), P1, &view, &s.offered("p1"));
+    assert_eq!(found, Vec::<String>::new());
+    // The trap is its owner's to read, and no premove is theirs now.
+    assert_eq!(s.view("p2").hidden_targets, None);
+    // The turn that comes offers it by the same id and zone.
+    s.end_turn();
+    assert_eq!(s.view("p1").hidden_targets, Some(named));
+}
+
+#[test]
+fn r10370006_i6_still_fires_on_any_other_hidden_card_a_premove_names() {
+    let (s, trap) = waiting_on_a_trap();
+    let honest = s.view("p1");
+    let fires_on = |id: &str, change: &dyn Fn(&mut PlayerView)| {
+        let mut view = honest.clone();
+        change(&mut view);
+        let found = hidden_information_violations(s.state(), P1, &view, &s.offered("p1"));
+        assert!(
+            found.iter().any(|line| line.contains("in the view") && line.contains(&format!("\"{id}\""))),
+            "{id}: {found:?}"
+        );
+    };
+    let rival = &s.state().players[P2];
+    for hidden in [&rival.hand[0].id, &rival.library[0].id, &s.state().players[P1].library[0].id] {
+        // Named by a premove alone, then by `hiddenTargets` as well.
+        fires_on(hidden, &|view| *premove_targets(view)[0] = hidden.clone());
+        fires_on(hidden, &|view| {
+            *premove_targets(view)[0] = hidden.clone();
+            let named = view.hidden_targets.as_mut().expect("the trap");
+            let zone = named[0].zone;
+            named.push(HiddenTargetView { instance_id: hidden.clone(), zone });
+        });
+    }
+    // The trap itself: with no entry, with another zone, in an entry no premove needs, and elsewhere in a move.
+    fires_on(&trap.id, &|view| view.hidden_targets = None);
+    fires_on(&trap.id, &|view| view.hidden_targets.as_mut().expect("the trap")[0].zone.lane = 1);
+    fires_on(&trap.id, &|view| view.jlards.as_mut().expect("the mode").premoves = None);
+    fires_on(&trap.id, &|view| {
+        let attack = ActionBody::Attack { attacker_id: trap.id.clone(), target_id: "hero".to_string() };
+        view.jlards.as_mut().and_then(|jlards| jlards.premoves.as_mut()).expect("premoves").push(attack);
+    });
 }
 
 #[test]
