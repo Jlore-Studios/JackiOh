@@ -102,7 +102,11 @@ one run must come from one build of the tools.
 `.github/workflows/ai-decline.yml` (#10154) runs it once a day, against the last release at least a day old: a dozen
 versions ship a day, so the newest one holds nearly every change the AI had.
 
-- **The report** is the run's summary: better, worse, no difference shown or `NOT COMPARED`, with the command's own words. Before the verdict it lists each decided deal in deal order (`[compare-ai] deal <n>:` with today's seat in each game and each game's won/lost/drawn result with its reason, unfinished when a game has no result), capped at 60 lines with a `+N more decided` note; replay the deals with `cargo jackioh arena --a self --b <agent> --seed compare-ai --paired --games 2<d>` (deal d's two games are the last two, on seeds `compare-ai:<d>` as in the run).
+- **The report** is the run's summary: better, worse, no difference shown or `NOT COMPARED`, with the command's own words. Before the verdict it lists each decided deal in deal order (`[compare-ai] deal <n>:` with today's seat in each game and each game's won/lost/drawn result with its reason, unfinished when a game has no result), capped at 60 lines with a `+N more decided` note.
+  To replay deal d alone, check out the commit the report's first line names and run `cargo jackioh compare-ai --against <the older
+  version> --deals <N> --shard <d>/<N>`, with N the run's deals: it plays both games on seed `compare-ai:<d>` with the run's
+  decks and budget, and writes their results to `--out`. `--deals <d>` with no shard plays deals 1 to d and prints the lines.
+  `arena --seed compare-ai` may deal other decks, since it gives the older AI's seat that AI's own shadow ban (R976000).
 - **The issue** `Patch: the AI plays worse than its last release, or broke a game` is opened by a scheduled run that finds
   either, commented on while it is open, and handed to the night bot (`.github/ci/ai_decline.py`). No deploy waits for it.
   No later run closes it, since the next day's opponent already has the decline in it: its fix does.
