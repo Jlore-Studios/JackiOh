@@ -9743,8 +9743,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-1",
-      "owner_since": "2026-12-30T05:49:41Z",
-      "owner_why": "its final audit of `e9697325b988` asked for changes, and the auditor fixes its own findings",
+      "owner_since": "2026-12-30T06:50:05Z",
+      "owner_why": "its turn came (#10150, which it waited behind, closed), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-30T04:56:28Z",
       "planned_by": "`muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
@@ -10038,23 +10038,30 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10299,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
-      "queued_at": "2026-12-30T06:16:16Z",
+      "queued_at": "2026-12-30T06:50:05Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "52693470525",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-30T06:17:51Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-1",
+        "since": "2026-12-30T06:50:05Z",
+        "until": "2026-12-30T07:20:05Z",
+        "why": "#10150, which it waited behind, closed"
+      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -10075,17 +10082,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          10150
-        ],
-        "ends": "2026-12-30T08:27:23Z",
-        "from_run": "52693470525",
-        "head": "5f2f2c8677ffa8af8e56ca7f9caea719a7170acf",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-30T06:27:23Z"
       }
     },
     "10306": {
