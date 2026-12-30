@@ -116,7 +116,8 @@ fn numbered_names() -> Vec<&'static str> {
 
 /// What one face prints as a literal, as docs/tune-audit.md's "How the numbers are read" says.
 fn literals_of(text: &str, names: &[&str]) -> Vec<String> {
-    let mut plain = without_params(text);
+    // Two-Man (R10343020) is a keyword's name, not a count.
+    let mut plain = without_params(text).replace("Two-Man", "Pair");
     for name in names {
         plain = plain.replace(name, "");
     }

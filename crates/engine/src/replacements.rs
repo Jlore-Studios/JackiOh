@@ -126,7 +126,7 @@ fn candidates(state: &GameState, about: Option<&CardInstance>, moment: Replaceme
     let mut out: Vec<Candidate> = Vec::new();
     let mut seen: IndexSet<&str, IdHash> = IndexSet::default();
     for player in active_first(state) {
-        for card in crate::zones::active_units_of(state, player) {
+        for card in crate::zones::acting_units_of(state, player) {
             add_candidate(
                 &mut out,
                 &mut seen,
@@ -136,7 +136,10 @@ fn candidates(state: &GameState, about: Option<&CardInstance>, moment: Replaceme
                 CandidateZone::Field,
             );
         }
-        for card in crate::zones::backrow_and_lying_of(state, player) {
+        for card in crate::zones::backrow_and_lying_of(state, player)
+            .into_iter()
+            .chain(crate::zones::rear_cards_of(state, player))
+        {
             // R1839000: a Dormant Unit replaces nothing until it awakens.
             if !crate::slumber::is_slumbering(card) {
                 add_candidate(

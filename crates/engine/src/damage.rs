@@ -433,7 +433,7 @@ fn spell_damage_reading(
     unit_keywords: impl Fn(&CardInstance) -> Vec<Keyword>,
 ) -> i32 {
     let mut total = 0;
-    let units = crate::zones::active_units_of(state, player);
+    let units = crate::zones::acting_units_of(state, player);
     for card in &units {
         for keyword in unit_keywords(card) {
             if let Keyword::SpellDamage { n } = keyword {

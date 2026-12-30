@@ -8,7 +8,7 @@ use crate::effects::targets::TargetSpec;
 use crate::script::{Effect, EffectContext};
 use crate::starship::is_launched_starship;
 use crate::wire::{AttackHealth, PlayerId};
-use crate::zones::active_units_of;
+use crate::zones::acting_units_of;
 
 /// Whose a gain is.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
@@ -76,7 +76,7 @@ pub fn grow_starship(gained: AttackHealth) -> Effect {
         if let Some(skirmish) = ctx.sink.state.skirmish.as_mut() {
             add(&mut skirmish.starships[player].gained, gained);
         }
-        let flying: Vec<String> = active_units_of(ctx.sink.state, player)
+        let flying: Vec<String> = acting_units_of(ctx.sink.state, player)
             .into_iter()
             .filter(|unit| is_launched_starship(unit))
             .map(|unit| unit.id.clone())

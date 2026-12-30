@@ -6,7 +6,9 @@ use jackioh_engine::query::combat_forecast;
 use jackioh_engine::state_check::state_check;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
-use jackioh_engine::zones::{PairSide, PlaceOnFieldOptions, acting_units_of, is_rear, place_on_field};
+use jackioh_engine::zones::{
+    PairSide, PlaceOnFieldOptions, acting_units_of, is_rear, place_standing_on_field,
+};
 
 use super::fixtures::harness::{live, live_mut, run_on_sink, slot};
 use super::fixtures::two_man::*;
@@ -33,15 +35,15 @@ fn board(p1: Value, p2: Value) -> Scenario {
 
 /// A new `def_id` set down on `player`'s unit zone, over what is there.
 fn land(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> String {
+    land_at(s, def_id, slot(player, Row::Units, lane))
+}
+
+fn land_at(s: &mut Scenario, def_id: &str, at: ZoneSlot) -> String {
+    let player = at.player;
     let state = s.state_mut();
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
     let options = PlaceOnFieldOptions { stack: Some(true) };
-    assert!(place_on_field(
-        state,
-        &mut card,
-        slot(player, Row::Units, lane),
-        options
-    ));
+    assert!(place_standing_on_field(state, &mut card, at, options));
     run_on_sink(state, |sink| state_check(sink));
     card.id
 }
@@ -91,6 +93,49 @@ fn r10343020_a_two_man_card_stands_at_its_side_of_the_unit_and_both_act() {
             "the Unit that stood there still attacks"
         );
     }
+}
+
+#[test]
+fn r10343020_a_card_behind_keeps_its_triggers_turn_effects_and_spell_damage() {
+    const BLANK: &str = "stand-in (0) Spell";
+    const SPARKER: &str = "stand-in (0) 4/4 Spell Damage 1";
+    let mut s = board(json!({ "field": [DRUMMER, SPARKER], "hand": [BLANK] }), json!({}));
+    let drummer = fighter(&s, P1);
+    for lane in [1, 2] {
+        land(&mut s, SHIELD_MATE, P1, lane);
+    }
+    assert!(is_rear(s.state(), &live(s.state(), &drummer)));
+    assert_eq!(spell_damage_of(s.state(), P1), 1);
+    let health = |s: &Scenario| s.state().players[P2].hero.health;
+    let full = health(&s);
+    s.play(BLANK, json!({}));
+    assert_eq!(full - health(&s), 1, "a card played");
+    s.end_turn();
+    assert_eq!(full - health(&s), 2, "its end of turn");
+    s.end_turn();
+    assert_eq!(full - health(&s), 3, "its start of turn");
+}
+
+#[test]
+fn r10343023_a_unit_behind_a_field_spell_in_the_backrow_acts_every_turn() {
+    const BIRD: &str = "stand-in (0) 2/3 Flying, Charge";
+    let mut s = board(json!({}), json!({ "field": [WALL] }));
+    let bird = land_at(&mut s, BIRD, slot(P1, Row::Backrow, 1));
+    land_at(&mut s, HAZE, slot(P1, Row::Backrow, 1));
+    assert!(is_rear(s.state(), &live(s.state(), &bird)));
+    let wall = s.unit_at(P2, 1).id;
+    for hits in 1..=2 {
+        assert!(aims(&s, P1, &bird).contains(&wall), "turn {hits}");
+        s.attack(bird.as_str(), wall.as_str());
+        assert_eq!(damage_on(&s, &wall), 2 * hits);
+        s.end_turn().end_turn();
+    }
+    let switch = ActionBody::SwitchPosition {
+        instance_id: bird.clone(),
+    };
+    assert!(legal_actions(s.state(), P1).contains(&switch));
+    s.switch_position(bird.as_str());
+    assert_eq!(live(s.state(), &bird).position, Some(Position::Def));
 }
 
 #[test]

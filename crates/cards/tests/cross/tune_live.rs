@@ -42,7 +42,9 @@ fn keyword_acts(kind: KeywordKind) -> Acts {
         | KeywordKind::Stack
         | KeywordKind::Giga
         | KeywordKind::Woozy
-        | KeywordKind::Flexible => Acts::AtPlay,
+        | KeywordKind::Flexible
+        | KeywordKind::TwoManL
+        | KeywordKind::TwoManR => Acts::AtPlay,
         KeywordKind::Rush | KeywordKind::Charge => Acts::EntryTurn,
         KeywordKind::Flashback => Acts::FromGraveyard,
         _ => Acts::Lasting,

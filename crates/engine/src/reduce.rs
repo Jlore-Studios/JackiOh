@@ -120,9 +120,10 @@ fn attacker_of(state: &GameState, player: PlayerId, instance_id: &str) -> Option
     if carried.is_some() {
         return carried;
     }
-    // R1081000: and a Unit standing in a backrow zone.
+    // R1081000: and a Unit standing in a backrow zone, behind its front too (R10343020).
     let standing = standing_units_of(state, player)
         .into_iter()
+        .chain(crate::zones::rear_units_of(state, player))
         .find(|card| card.id == instance_id)
         .cloned();
     if standing.is_some() {

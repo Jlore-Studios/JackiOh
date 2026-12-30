@@ -255,7 +255,6 @@ const ACTIVATE_CARDS: [&str; 192] = [
     "vainglorious-216",
     "vaingloriousplus-001",
     "vaingloriousplus-003",
-    "vaingloriousplus-t-smoke",
 ];
 
 const SPELL: &str = "stand-in (1) Spell"; // a spare that keeps R82's auto-end away

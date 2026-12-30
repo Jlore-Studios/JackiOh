@@ -73,6 +73,8 @@ const AURA_FLAGS: &[&str] = &[
     "marketShape",
     // R9983001: PB #27 Weighted Coin's coins.
     "weighsCoins",
+    // R10343024: VG+ #8's Burn on an enemy Unit in a pair with a Smoke.
+    "burnsDuosOf",
 ];
 
 const KEYWORD: &str = "a keyword or play-time rule, printed as one (§6)";
