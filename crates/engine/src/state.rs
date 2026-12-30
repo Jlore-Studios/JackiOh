@@ -1634,9 +1634,7 @@ pub struct MarketOffer {
 )]
 #[serde(rename_all = "camelCase")]
 pub enum MarketShop {
-    /// Contracts of Stinkyscape's three sets.
     Stinkyscape,
-    /// Covenants of Vainglorious's two.
     Vainglorious,
 }
 

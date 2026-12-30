@@ -1778,11 +1778,11 @@ pub const MARKETPLACE_SHELVES: [MarketShelf; 2] = [
 ];
 /// R10343018: how many times as likely as another card a Stinkyscape contract offers a Starship Piece.
 pub const MARKETPLACE_PIECE_WEIGHT: i32 = 3;
-/// R10343018: and a Warp Disruptor (S #23, #24).
+/// R10343018: and a Warp Disruptor.
 pub const MARKETPLACE_DISRUPTOR_WEIGHT: i32 = 15;
-/// R10343018: the Warp Disruptors.
+/// S #23, #24.
 pub const MARKETPLACE_DISRUPTORS: &[&str] = &["stinkyscape-023", "stinkyscape-024"];
-/// R10343018: the Scanning Probes, which a cheap contract offers in one slot at most.
+/// R10343018: a cheap contract offers one at most.
 pub const MARKETPLACE_PROBES: &[&str] = &["stinkyscape-166", "stinkyscape-167"];
 /// R10343018: the percent chance a cheap contract offers one of them.
 pub const MARKETPLACE_PROBE_PERCENT: i32 = 50;

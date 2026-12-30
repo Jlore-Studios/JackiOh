@@ -1163,7 +1163,6 @@ pub struct DiscoverOdds {
     pub guest: Option<DiscoverGuest>,
 }
 
-/// R10343018: `cards` of a Discover's pool, each `weight` times as likely as another.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
