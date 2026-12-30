@@ -15,6 +15,15 @@ struct Frame {
     parent: Option<usize>,
     combat: bool,
     first_parent: Option<usize>,
+    /// R8519005: the card that forced a Combat frame's attack.
+    forced_by: Option<String>,
+}
+
+/// What a `destroyed` answers and, for a Destroy's mark, whose it was (R8519005).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Doom {
+    source: Option<String>,
+    parent: Option<usize>,
 }
 
 /// An action's causes so far; dies with the sink.
@@ -25,7 +34,7 @@ pub struct Causes {
     /// A queue entry's `seq` to the event that queued it.
     trigger_parents: IndexMap<u32, usize>,
     played_at: IndexMap<String, usize>,
-    doomed_by: IndexMap<String, usize>,
+    doomed_by: IndexMap<String, Doom>,
 }
 
 /// `view_for::recent_events`' markers, never an anchor.
@@ -128,6 +137,7 @@ pub fn open_card(sink: &mut EngineSink<'_>, source: Option<String>, anchor: Opti
             parent,
             combat: false,
             first_parent: None,
+            forced_by: None,
         },
     )
 }
@@ -137,9 +147,9 @@ pub fn open_card(sink: &mut EngineSink<'_>, source: Option<String>, anchor: Opti
 pub enum Step {
     /// Its events are roots.
     Root,
-    /// Hangs where its forcer hangs, then under its `attackDeclared`.
+    /// Hangs where its forcer hangs, then under its `attackDeclared`, which names that forcer (R8519005).
     Combat,
-    /// Hangs where the draw hangs.
+    /// Hangs where the draw hangs, the drawing card's doing (R8519005).
     Fatigue,
 }
 
@@ -152,13 +162,23 @@ pub fn open_game(sink: &mut EngineSink<'_>, step: Step) -> Option<usize> {
         Step::Root => None,
         Step::Combat | Step::Fatigue => causes(sink).frames.last().and_then(|top| top.parent),
     };
+    // Combat frames nest.
+    let by = match step {
+        Step::Root => None,
+        Step::Combat | Step::Fatigue => causes(sink)
+            .frames
+            .last()
+            .and_then(|top| top.source.clone().or_else(|| top.forced_by.clone())),
+    };
+    let (source, forced_by) = if combat { (None, by) } else { (by, None) };
     push_frame(
         sink,
         Frame {
-            source: None,
+            source,
             parent,
             combat,
             first_parent: parent,
+            forced_by,
         },
     )
 }
@@ -191,6 +211,11 @@ pub fn source_named(sink: &mut EngineSink<'_>, frame: Option<usize>) -> Option<S
 
 /// The event just pushed answers `anchor`, else its frame's parent.
 pub fn anchor_last(sink: &mut EngineSink<'_>, anchor: Option<usize>) {
+    anchor_as(sink, anchor, None);
+}
+
+/// `by`: the source in a game step's frame.
+fn anchor_as(sink: &mut EngineSink<'_>, anchor: Option<usize>, by: Option<String>) {
     if !keeps(sink) || sink.events.is_empty() {
         return;
     }
@@ -202,7 +227,7 @@ pub fn anchor_last(sink: &mut EngineSink<'_>, anchor: Option<usize>) {
     let top = causes(sink).frames.last().cloned();
     let (source, parent) = top.map_or((None, None), |frame| (frame.source, frame.parent));
     let parent = within(sink, anchor, at).or(parent);
-    stamp_one(sink, at, source, parent);
+    stamp_one(sink, at, source.or(by), parent);
 }
 
 /// Inside a Combat frame, the attack's later events answer its `attackDeclared` at `at`.
@@ -216,7 +241,7 @@ pub fn declared(sink: &mut EngineSink<'_>, at: usize) {
     stamp_to(sink, at);
     if causes(sink).stamped.len() == at {
         let top = causes(sink).frames.last().cloned();
-        let (source, parent) = top.map_or((None, None), |frame| (frame.source, frame.first_parent));
+        let (source, parent) = top.map_or((None, None), |frame| (frame.forced_by, frame.first_parent));
         stamp_one(sink, at, source, parent);
     }
     if let Some(top) = causes(sink).frames.last_mut() {
@@ -252,32 +277,56 @@ pub fn trigger_parent(sink: &EngineSink<'_>, seq: u32) -> Option<usize> {
 }
 
 pub fn note_doomed(sink: &mut EngineSink<'_>, unit_id: &str, at: usize) {
+    note_doom(
+        sink,
+        unit_id,
+        Doom {
+            source: None,
+            parent: Some(at),
+        },
+    );
+}
+
+fn note_doom(sink: &mut EngineSink<'_>, unit_id: &str, doom: Doom) {
     if keeps(sink) {
-        causes(sink).doomed_by.entry(unit_id.to_string()).or_insert(at);
+        causes(sink).doomed_by.entry(unit_id.to_string()).or_insert(doom);
     }
 }
 
-/// A Destroy mark's death answers what the marking list answers.
+/// A Destroy mark's death answers what the marking list answers, by that list's card (R8519005).
 pub fn note_marked(sink: &mut EngineSink<'_>, unit_id: &str) {
     if !keeps(sink) {
         return;
     }
-    let parent = causes(sink).frames.last().and_then(|top| top.parent);
-    if let Some(parent) = parent {
-        note_doomed(sink, unit_id, parent);
+    let doom = causes(sink).frames.last().map(|top| Doom {
+        source: top.source.clone(),
+        parent: top.parent,
+    });
+    if let Some(doom) = doom.filter(|doom| doom.source.is_some() || doom.parent.is_some()) {
+        note_doom(sink, unit_id, doom);
     }
 }
 
-pub fn doomed_by(sink: &EngineSink<'_>, unit_id: &str) -> Option<usize> {
-    sink.frontier.get().causes.doomed_by.get(unit_id).copied()
+/// The unit's `destroyed`, just pushed, answers what doomed it.
+pub fn anchor_death(sink: &mut EngineSink<'_>, unit_id: &str) {
+    let doom = causes(sink).doomed_by.shift_remove(unit_id).unwrap_or_default();
+    anchor_as(sink, doom.parent, doom.source);
 }
 
 pub fn forget_doomed(sink: &mut EngineSink<'_>, unit_id: &str) {
     causes(sink).doomed_by.shift_remove(unit_id);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::forget_dooming_hits(sink, Some(unit_id));
 }
 
+/// A card still marked (buried under a pile that fell with it) keeps its doom for its own death.
 pub fn forget_all_doomed(sink: &mut EngineSink<'_>) {
-    causes(sink).doomed_by.clear();
+    let state = &*sink.state;
+    sink.frontier.get_mut().causes.doomed_by.retain(|id, _| {
+        crate::state::find_instance(state, id).is_some_and(|card| card.marked_destroyed == Some(true))
+    });
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::forget_dooming_hits(sink, None);
 }
 
 pub fn truncate(sink: &mut EngineSink<'_>, at: usize) {
@@ -285,7 +334,9 @@ pub fn truncate(sink: &mut EngineSink<'_>, at: usize) {
     causes.stamped.truncate(at);
     causes.trigger_parents.retain(|_, event| *event < at);
     causes.played_at.retain(|_, event| *event < at);
-    causes.doomed_by.retain(|_, event| *event < at);
+    causes
+        .doomed_by
+        .retain(|_, doom| doom.parent.is_none_or(|parent| parent < at));
     for frame in &mut causes.frames {
         frame.parent = frame.parent.filter(|parent| *parent < at);
         frame.first_parent = frame.first_parent.filter(|parent| *parent < at);
@@ -342,7 +393,9 @@ pub fn retain_since(sink: &mut EngineSink<'_>, from: usize, kept: &[bool]) {
     };
     causes.trigger_parents.retain(|_, event| remap(event));
     causes.played_at.retain(|_, event| remap(event));
-    causes.doomed_by.retain(|_, event| remap(event));
+    causes
+        .doomed_by
+        .retain(|_, doom| doom.parent.as_mut().is_none_or(remap));
     for frame in &mut causes.frames {
         frame.parent = frame
             .parent

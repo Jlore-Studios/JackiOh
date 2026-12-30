@@ -243,6 +243,7 @@ export const FX_CUE_LAYER_SCREENS: Readonly<Record<Exclude<FxDomCue["kind"], "ta
   wreck: 0.06,
   scorch: 0.03,
   figure: 0.37,
+  link: 0.01,
   spellExit: 0.1,
 };
 
