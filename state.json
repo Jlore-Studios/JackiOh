@@ -9002,6 +9002,8 @@
       "taken_asks": []
     },
     "10284": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T23:38:11Z",
@@ -9015,8 +9017,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: lobby create and join stop reaping expired lobbies on the hot path\"} -->\n- `assert_in_none` no longer reaps on every call. It reads the caller's lobbies once with a single `now`, refuses when any is still open, reaps only when the caller holds an expired lobby, and writes nothing otherwise. An expired lobby owned by someone else lingers for the sweep, which no read can ob\u2026\n- How I checked it: `cargo test -p jackioh-server --test server battlegrounds_lobbies` passed all 16 tests, including the unchanged `r9258000_one_lobby_a_person_and_an_expired_one_frees_them` and the new `r9258000_only_a_caller_whose_own_lobby_ran_out_reaps_on_a_create_or_join`. The full `cargo test \u2026\n- Decisions the plan left open: I followed the plan as written, with exact store-call counts (`bgLobbies.reap` zero for a clean create plus join, exactly one for an expired owner's create) instead of any load-test figure, because the count is deterministic and cheaper. I reused `bg_lobbies_reap` rath\u2026\n- A reviewer should look twice at the conditional inside the single transaction: the open-lobby refusal returns before any write, and the reap runs only when the caller holds rows that are all expired.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10266 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10266/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10266,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T00:41:16Z",
         "from_run": "52638451890",
         "gates": [
           {
@@ -9135,7 +9140,14 @@
         "source": "build",
         "until": "2026-12-30T01:08:16Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-30T00:38:16Z",
+      "run_id": "pending:c82eb820-1798591215",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T00:41:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -42692,9 +42704,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T00:36:07Z",
+    "at": "2026-12-30T00:41:16Z",
     "url": "",
-    "what": "revise #10276 on claude-8"
+    "what": "review #10284 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-30T00:21:58Z",
