@@ -21,7 +21,8 @@ import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import Prompt, { PROMPT_CELL_MARK } from "./Prompt.tsx";
 import { closeSequence } from "./sequenceClock.ts";
 import { formatClock } from "./Clock.tsx";
-import { formatSeconds, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { minuteSecondText } from "./countWords.ts";
 import type { SeriesView } from "../net/api.ts";
 import SeriesPicker, { seriesPickerTestid } from "../routes/SeriesPicker.tsx";
 import { baseView, card, emptySide, faceDownBackrow, pendingFor, unit } from "../test/fixtures.ts";
@@ -285,11 +286,11 @@ describe("a question sequence (Meditative+ #20 KY's Competition)", () => {
           await setLocale(locale);
         });
         closeSequence();
-        const shown = formatSeconds(SECONDS);
+        const shown = minuteSecondText(SECONDS);
         renderPrompt(sequenceView(0));
         const countdown = screen.getByTestId("prompt-sequence-clock");
         expect(countdown).toHaveAttribute("data-seconds", String(SECONDS));
-        // The words stay; the number and its unit are the shared formatter's, with no separate " s" or "秒" after it.
+        // The words stay; the number is the shared m:ss formatter's, with no separate " s" or "秒" after it.
         expect(countdown.textContent).toBe(locale === "en" ? `Time left: ${shown}` : `剩余时间：${shown}`);
         cleanup();
         expect(formatClock(SECONDS * 1000)).toBe(shown);
