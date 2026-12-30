@@ -313,6 +313,12 @@ terms:
     "Burn": "燃燒"
     "Toxic": "毒素"
     "Radiant": "光輝"
+    "Buy": "購買"
+    "Glory": "榮耀"
+    "Invoke": "祈求"
+    "Locked pile": "鎖定的供應堆"
+    "Prophet": "先知"
+    "Valor": "勇武"
   spellings:
     "Awaken": ["甦醒"]
     "Buff": ["屬性加成"]
@@ -337,6 +343,14 @@ terms:
     stop: "。"
     split: ["、", "或"]
 sentences:
+  "{seat} has {current} mana": "{seat}有{current}點法力"
+  "{seat} have {current} mana": "{seat}有{current}點法力"
+  "Gain that much Prophet, which buys from the Prophet Shop": "獲得等量的先知，可用於在先知商店購買"
+  "A public count beside your hero. It buys the piles of the Prophet Shop and nothing else": "你的英雄旁的公開數值。只能用於購買先知商店的供應堆"
+  "A public count beside your hero. The first player with 100 wins, and 10, 30 and 60 give a Glory reward": "你的英雄旁的公開數值。先達到100的玩家獲勝，達到10、30和60時各給予一份榮耀獎勵"
+  "The first time your Valor reaches 10, 30 or 60, your next turn starts with a prize": "你的勇武首次達到10、30或60時，你的下個回合開始時會獲得一份獎勵"
+  "How many cards you can still buy from the shop this turn. Prophet purchases take none": "你本回合還能從商店購買幾張牌。用先知購買不佔次數"
+  "Nobody can buy from a Locked pile until its turn has ended": "在鎖定的那個回合結束之前，任何人都不能從鎖定的供應堆購買"
   "({min})+ Cost cards cost ({amount}) less": "消耗({min})及以上的牌消耗減少({amount})點"
   ", ": "、"
   "3 at random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos.": "隨機3個：一個虛榮水晶；手下；光輝樹人；幼龍；爆擊與幸運；克拉肯或黑爪；免費的痕跡；一個魔像；分解混沌；或混沌召喚。"
@@ -474,7 +488,7 @@ sentences:
   "Choose a zone. Its Jacobian stretches a unit square: summon a random Starship Piece in each zone it covers, for that zone's player.": "選擇一個區域。其雅可比矩陣將一個單位正方形拉伸：在其覆蓋的每個區域為該區域的玩家召喚一個隨機星艦組件。"
   "Choose one of this card's Heroic options as you play it, or play it Mighty at its dearer price for every option, in the order printed": "打出時選擇這張牌的一個英勇選項，或以較高的價格將其強力打出，按印刷順序獲得每個選項"
   "Choose one, in {turns|turn|turns}: {damage} Pierce Lifesteal damage to all enemies; or {cards} Radiant Jlockeed at ({suppliesCost}).\nEmbiggened (+1): Bigger, later.": "抉擇，{turns}回合後生效：對所有敵人造成{damage}點穿透生命竊取傷害；或獲得{cards}張消耗為({suppliesCost})的光輝Jlockeed牌。\n加碼(+1)：更大、更晚。"
-  "Choose one: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "抉擇：版本現狀和巨石強森；API金鑰釣魚、末日骰子和無限的運氣；一台融合機3000及其戰吼；或最強的單位。"
+  "Choose one: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "抉擇：版本現狀和巨石強森；API金鑰釣魚、末日骰子和無限幸運；一台融合機3000及其戰吼；或最強的單位。"
   "Choose one: a Unit Ignores Taunt; Discover from exile, Radiant; +{armor} lasting Armor; or a rare card to your hand.": "抉擇：一個單位無視嘲諷；從放逐中發現一張光輝牌；+{armor}點持久護甲；或將一張罕見的牌置入你的手牌。"
   "Choose one: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits.": "抉擇：一個單位變為活化場地法術；一個單位每回合翻倍；一個單位獲得法術免疫、不可摧毀和閃避；或{credits}信用點。"
   "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to all enemies; or add {cards} Radiant Jlockeed cards at ({suppliesCost}) and Buff them {times|time|times}.\nEmbiggened (+1): Bigger.": "抉擇，{turns}回合後生效：對所有敵人造成{damage}點穿透生命竊取傷害；或將{cards}張消耗為({suppliesCost})的光輝Jlockeed牌置入你的手牌，並強化它們{times}次。\n加碼(+1)：更大。"
@@ -719,7 +733,7 @@ sentences:
   "On the field and filling its zone, but out of play until it awakens: it can't attack, be attacked or be targeted, no effect reaches it, and its auras and triggers are off. An awakened card is never Dormant again": "在場上並佔據其區域，但在甦醒前不參與對局：無法攻擊、被攻擊或被選為目標，任何效果都無法影響它，其光環和觸發效果均失效。甦醒的牌永不再休眠"
   "Once per turn on your turn, click the card to do an effect; \"Activate X\" up to X times per turn, \"Activate ♾️\" any number of times": "在你的回合中每回合一次，點擊這張牌以執行一個效果；「啟動X」每回合最多X次，「啟動♾️」次數不限"
   "One at random: free Heroic; 2 free Disciples; Items; Breaking Point, Krul; free Radiant Consumables; (5)+ cast; a quest; Crit chaos; or Call to Chaos.": "隨機1個：免費的英勇；2個免費的門徒；道具；臨界點、克魯爾；免費的光輝消耗品；施放(5)+；一個任務；爆擊混沌；或混沌召喚。"
-  "One fixed at random: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "固定隨機1個：版本現狀和巨石強森；API金鑰釣魚、末日骰子和無限的運氣；一台融合機3000及其戰吼；或最強的單位。"
+  "One fixed at random: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "固定隨機1個：版本現狀和巨石強森；API金鑰釣魚、末日骰子和無限幸運；一台融合機3000及其戰吼；或最強的單位。"
   "One fixed at random: a Unit Ignores Taunt; Discover from exile, Radiant; +{armor} lasting Armor; or a rare card to your hand.": "固定隨機1個：一個單位無視嘲諷；從放逐中發現一張光輝牌；+{armor}點持久護甲；或將一張罕見的牌置入你的手牌。"
   "One fixed at random: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits.": "固定隨機1個：一個單位變為活化場地法術；一個單位每回合翻倍；一個單位獲得法術免疫、不可摧毀和閃避；或{credits}信用點。"
   "One of the keywords Units fight with: Taunt, Rush, First Strike, Flying, Ranged, Poisonous, Reborn, Divine Shield, Windfury, Cleave, Deft, Lifesteal, Pierce, Trample, Frenzy": "單位用於戰鬥的關鍵字之一：嘲諷、突襲、先攻、飛行、遠程、劇毒、重生、聖盾術、風怒、順劈、靈巧、生命竊取、穿透、踐踏、暴怒"
@@ -8362,8 +8376,8 @@ cards:
   vainglorious-080-5:
     from: "dd7384b5-1665339e"
     name: "機械故障mk3"
-    base: "以下其中一項（製作時隨機固定）：以守備表示召喚版本現狀和巨石強森，其嘲諷生效；將API金鑰釣魚和末日骰子置入你的手牌，並在本局剩餘時間擁有無限的運氣；召喚一個融合機3000並觸發其戰吼；或以最強的單位填滿你的場面。"
-    radiant: "抉擇：以守備表示召喚版本現狀和巨石強森，其嘲諷生效；將API金鑰釣魚和末日骰子置入你的手牌，並在本局剩餘時間擁有無限的運氣；召喚一個融合機3000並觸發其戰吼；或以最強的單位填滿你的場面。"
+    base: "以下其中一項（製作時隨機固定）：以守備表示召喚版本現狀和巨石強森，其嘲諷生效；將API金鑰釣魚和末日骰子置入你的手牌，並在本局剩餘時間擁有無限幸運；召喚一個融合機3000並觸發其戰吼；或以最強的單位填滿你的場面。"
+    radiant: "抉擇：以守備表示召喚版本現狀和巨石強森，其嘲諷生效；將API金鑰釣魚和末日骰子置入你的手牌，並在本局剩餘時間擁有無限幸運；召喚一個融合機3000並觸發其戰吼；或以最強的單位填滿你的場面。"
   vainglorious-080-6:
     from: "7889277d-6d643a57"
     name: "融合機3000"
