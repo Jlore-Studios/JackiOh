@@ -82,14 +82,14 @@ pub(crate) const RUN_START_HASH: &str = "1a73769f";
 /// The `args` keys a dungeon-fight record holds, each an object: the run start's marks and handicaps.
 const RUN_START_KEYS: [&str; 2] = ["deckMarks", "handicaps"];
 
-/// The golden seed `HANDICAP_FIXTURE` records: 226 since #9280, the shorter of the two of 201..=400 whose
-/// record replays identically with every pool rotated (#7130). Read by the tests.
+/// The golden seed `HANDICAP_FIXTURE` records: 224 since #10343, the one of 201..=400 whose record replays
+/// identically with every pool rotated (#7130). Read by the tests.
 #[cfg(test)]
-const HANDICAP_FIXTURE_SEED: u32 = 226;
+const HANDICAP_FIXTURE_SEED: u32 = 224;
 
 /// The state hash `HANDICAP_FIXTURE` ends on. Refresh it on a deliberate change to the fold, with the ruling
 /// that moved it, as `DUOS_HASH` is, or with the record of a new `HANDICAP_FIXTURE_SEED`.
-pub(crate) const HANDICAP_HASH: &str = "016b6315";
+pub(crate) const HANDICAP_HASH: &str = "636750ca";
 
 /// The pinned dealt-seats record: `START_FIXTURE_SEED` played by `golden record --start dealt --core`, one line
 /// (#7646). Like the handicap and run-start ones, a seed whose record replays identically with every pool
@@ -129,10 +129,10 @@ const VAINGLORIOUS_FIXTURE: &str = include_str!("../tests/fixtures/vainglorious-
 #[cfg(test)]
 const START_FIXTURE_SEED: u32 = 58;
 
-/// The golden seed `STINKYSCAPE_FIXTURE` records: 57 (48 steps) since #10232, found by #7130's method: one of the
-/// eight of seeds 1..=240 that replay identically with every pool rotated, the Marketplace's lots included (#9450).
+/// The golden seed `STINKYSCAPE_FIXTURE` records: 92 (58 steps) since #10343, found by #7130's method: one of the
+/// six of seeds 1..=240 that replay identically with every pool rotated, the Marketplace's lots included (#9450).
 #[cfg(test)]
-const STINKYSCAPE_FIXTURE_SEED: u32 = 57;
+const STINKYSCAPE_FIXTURE_SEED: u32 = 92;
 
 /// The golden seed `VAINGLORIOUS_FIXTURE` records: 114 (64 steps), found by #7130's method: one of the two of seeds
 /// 1..=240 that replay identically with every pool rotated (R10232000).
@@ -140,25 +140,25 @@ const STINKYSCAPE_FIXTURE_SEED: u32 = 57;
 const VAINGLORIOUS_FIXTURE_SEED: u32 = 114;
 
 /// The state hash `DEALT_FIXTURE` ends on. Refresh it with the record, on a deliberate change to the fold.
-pub(crate) const DEALT_HASH: &str = "e027d5f4";
+pub(crate) const DEALT_HASH: &str = "928fe3bd";
 
 /// The state hash `LAST_BOARDS_FIXTURE` ends on.
-pub(crate) const LAST_BOARDS_HASH: &str = "35aac35a";
+pub(crate) const LAST_BOARDS_HASH: &str = "11eb4b16";
 
 /// The state hash `GLITCH_BOARDS_FIXTURE` ends on.
-pub(crate) const GLITCH_BOARDS_HASH: &str = "173592f1";
+pub(crate) const GLITCH_BOARDS_HASH: &str = "66c0d833";
 
 /// The state hash `CORE_FIXTURE` ends on. Refresh it with the record, on a deliberate change to the fold.
-pub(crate) const CORE_HASH: &str = "26594ddd";
+pub(crate) const CORE_HASH: &str = "9ab4db79";
 
 /// The state hash `CLASSIC_FIXTURE` ends on.
-pub(crate) const CLASSIC_HASH: &str = "ce3c4f4b";
+pub(crate) const CLASSIC_HASH: &str = "78106798";
 
 /// The state hash `MEDITATIVE_FIXTURE` ends on.
-pub(crate) const MEDITATIVE_HASH: &str = "562fdfb3";
+pub(crate) const MEDITATIVE_HASH: &str = "48ae00fe";
 
-/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #10232.
-pub(crate) const STINKYSCAPE_HASH: &str = "f21bd3dc";
+/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #10343.
+pub(crate) const STINKYSCAPE_HASH: &str = "eace4e05";
 
 /// The state hash `VAINGLORIOUS_FIXTURE` ends on.
 pub(crate) const VAINGLORIOUS_HASH: &str = "9e7da2c1";
