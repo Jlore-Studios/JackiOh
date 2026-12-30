@@ -72060,7 +72060,8 @@
     ],
     "runs": [
       "2026-12-30T04:38:47Z,52680269804,claude-7,opus,revise,10150,hard,interrupted,5-hour cap,0,0,0,0,,62,62,,,24.9,claude-8,none,,0,,,",
-      "2026-12-30T04:37:52Z,52680031639,claude-3,opus,review,10268,medium,reviewed,,1.4,14,9429,663997,1.202,1,3,,,53.7,muse-3,none,,1,,,"
+      "2026-12-30T04:37:52Z,52680031639,claude-3,opus,review,10268,medium,reviewed,,1.4,14,9429,663997,1.202,1,3,,,53.7,muse-3,none,,1,,,",
+      "2026-12-30T04:30:36Z,52666642144,claude-4,opus,revise,10259,hard,approved,,60.4,52,19790,2370547,2.6948,34,11,,,1.6,claude-4,none,,2,,,"
     ]
   },
   "version": 1
