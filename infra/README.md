@@ -167,6 +167,7 @@ other variable or loose though the job can write, and on an exempt workflow that
 | `hygiene.yml` | `RELEASE_LINE_OWNER` | the weekly hygiene issues and report |
 | `hygiene-delete.yml` | `RELEASE_LINE_OWNER` | deletes ticked branches |
 | `code-audit.yml` | `RELEASE_LINE_OWNER` | the code audit's issue |
+| `translations.yml` | `RELEASE_LINE_OWNER` | the weekly issue per language with words to translate |
 | `mutants.yml` | `RELEASE_LINE_OWNER` | the weekly survivors' issue; its test jobs are loose, a pull request's too |
 | `ci-duration.yml` | `RELEASE_LINE_OWNER` | CI's budget alert |
 | `lock-conversations.yml` | `RELEASE_LINE_OWNER` | locks threads |

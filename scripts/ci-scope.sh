@@ -333,8 +333,8 @@ for file in $files; do
     # The cards' tests read these, spec/08-catalog/ a note a subsection (radiant_stats.rs).
     docs/radiant-audit.md | docs/tune-audit.md | spec/07-tokens.md | spec/01-overview.md | spec/08-catalog/*) on rust_cards ;;
     e2e/support/config.ts | e2e/support/tasks/index.ts | e2e/support/tasks/rateLimits.ts) on rust_server ;;
-    # The tools' legibility tests read each recorded scenario (#8518).
-    e2e/fixtures/legibility/*) on rust_tools_wasm ;;
+    # The tools' legibility tests read each recorded scenario (#8518), and so do the web's of the cause beats (#8519).
+    e2e/fixtures/legibility/*) on rust_tools_wasm web ;;
     # The catalog version's sites, which the tools' patches tests read, and shadow_ban.rs's reports of record.
     apps/web/.env.production | training/history/sweep-*.md) on rust_tools_wasm ;;
     training/history/hand.jsonl) on rust_ai ;;
