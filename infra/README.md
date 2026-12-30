@@ -173,6 +173,7 @@ other variable or loose though the job can write, and on an exempt workflow that
 | `dependency-audit.yml` | `RELEASE_LINE_OWNER` | the weekly vulnerable-dependency issue; its scans are loose |
 | `codeql.yml` | `RELEASE_LINE_OWNER` | CodeQL's daily scan of `main`, and an issue for the night bot for each new critical or high alert |
 | `battlegrounds.yml` | `RELEASE_LINE_OWNER` | the issue of what is broken in Battlegrounds; its games and their report are loose |
+| `ai-decline.yml` | `RELEASE_LINE_OWNER` | the issue of an AI that got worse than its last release; its games are loose |
 | `dequeued.yml` | `RELEASE_LINE_OWNER` | labels pull requests the merge queue dropped |
 
 **Set only here.** `github.json` has both `true` here (Settings -> Secrets and variables
