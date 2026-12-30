@@ -1,0 +1,161 @@
+{
+  "seed": 1849,
+  "catalogVersion": "v0.10.3c",
+  "decks": [
+    [
+      "stinkyscape-168",
+      "stinkyscapeplusplus-032",
+      "stinkyscapeplus-123",
+      "infiniteassault-106",
+      "meditative-093",
+      "stinkyscapeplus-009",
+      "traininggrounds-054",
+      "felinorsvshumans-119",
+      "vaingloriousplus-007",
+      "battlegrounds-055",
+      "core-074",
+      "vainglorious-135",
+      "classicplus-029",
+      "stinkyscapeplus-127",
+      "battlegrounds-092",
+      "felinorsvshumans-074",
+      "stinkyscapeplusplus-006",
+      "classicplus-078",
+      "classicplus-033",
+      "classicplus-016",
+      "vainglorious-142",
+      "stinkyscapeplus-152",
+      "stinkyscape-062",
+      "infiniteassault-115",
+      "stinkyscapeplus-124"
+    ],
+    [
+      "stinkyscapeplus-013",
+      "infiniteassault-065",
+      "vainglorious-128",
+      "infiniteassault-030",
+      "infiniteassault-168",
+      "traininggrounds-001",
+      "infiniteassault-020",
+      "stinkyscape-049",
+      "felinorsvshumans-090",
+      "vaingloriousplus-008",
+      "stinkyscape-111",
+      "felinorsvshumans-167",
+      "battlegrounds-067",
+      "felinorsvshumans-010",
+      "classic-046",
+      "meditative-027",
+      "meditative-096",
+      "stinkyscape-141",
+      "infiniteassault-155",
+      "felinorsvshumans-195",
+      "core-098",
+      "vaingloriousplus-022",
+      "classic-017",
+      "stinkyscape-006",
+      "traininggrounds-010"
+    ]
+  ],
+  "start": "last-boards",
+  "lastBoards": [
+    [
+      {
+        "defId": "infiniteassault-194",
+        "radiant": false
+      },
+      {
+        "defId": "traininggrounds-048",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-166",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-129",
+        "radiant": true
+      },
+      {
+        "defId": "classicplus-069",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-053",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplusplus-014",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-133",
+        "radiant": false
+      },
+      {
+        "defId": "puzzlebox-035",
+        "radiant": true
+      },
+      {
+        "defId": "puzzlebox-008",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-147",
+        "radiant": true
+      },
+      {
+        "defId": "classic-049",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-082-1",
+        "radiant": true
+      },
+      {
+        "defId": "puzzlebox-015",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscape-007",
+        "radiant": false
+      },
+      {
+        "defId": "core-067",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-002",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-034-1",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-032",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-142",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:classic-027+meditative-012",
+        "radiant": true
+      }
+    ],
+    [
+      {
+        "defId": "infiniteassault-064",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:infiniteassault-033+vainglorious-148",
+        "radiant": true
+      }
+    ]
+  ],
+  "endings": false,
+  "found": "A local run of the fuzz gate on #10343's Two-Man branch: I4 entry mismatch, a card behind a Smoke in a backrow zone, uncovered with it on turn 28, which the monitor did not note. Fixed in the same change: the monitor's field holds a backrow pair's rear."
+}

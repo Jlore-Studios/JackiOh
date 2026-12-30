@@ -158,6 +158,42 @@ fn r10343020_a_card_stacked_on_a_pair_covers_both_and_the_pair_comes_back() {
 }
 
 #[test]
+fn r10343020_the_monitor_notes_a_covered_pair_that_comes_back_in_either_row() {
+    const FLYER: &str = "stand-in (0) 2/3 Flying, Charge";
+    const FLYING_COVER: &str = "stand-in (0) 1/1 Flying, Stack";
+    for row in [Row::Units, Row::Backrow] {
+        let mut s = board(json!({}), json!({}));
+        let at = slot(P1, row, 1);
+        let rear = land_at(&mut s, FLYER, at);
+        let mut monitor = create_invariant_monitor(s.state());
+        let entered: GameEvent = json_as(json!({
+            "type": "summoned", "player": "p1", "instanceId": rear, "defId": FLYER, "row": row, "lane": 1,
+        }));
+        monitor.after(&[entered], s.state());
+        s.state_mut().turn += 2;
+        let front = land_at(&mut s, HAZE, at);
+        let cover = land_at(&mut s, FLYING_COVER, at);
+        let turn = s.state().turn;
+        let started: GameEvent = json_as(json!({ "type": "turnStarted", "player": "p1", "turn": turn }));
+        monitor.after(&[started], s.state());
+        for leaving in [&cover, &front] {
+            live_mut(s.state_mut(), leaving).marked_destroyed = Some(true);
+            let ((), events) = run_on_sink(s.state_mut(), state_check);
+            let found = monitor.after(&events, s.state());
+            assert!(
+                !found.iter().any(|finding| finding.starts_with("I4")),
+                "{row:?}: {found:?}"
+            );
+        }
+        assert_eq!(
+            live(s.state(), &rear).summoned_turn,
+            Some(turn),
+            "{row:?}: {rear} came back with its front"
+        );
+    }
+}
+
+#[test]
 fn r10343021_the_front_is_aimed_at_and_takes_the_hits_and_strike_backs_of_both() {
     let mut s = board(
         json!({ "field": [FIGHTER] }),
