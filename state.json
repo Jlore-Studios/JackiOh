@@ -44858,13 +44858,9 @@
     "what": "plan #10333 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-30T09:29:00Z",
+    "at": "2026-12-30T09:42:09Z",
     "notes": [
-      "#10323 is held for `claude-3` until 03:30 (it refused a call)",
-      "#8520 is held for `claude-3` until 03:30 (it refused a call)",
-      "#9608 is held for `claude-3` until 03:30 (it refused a call)",
-      "#9610 is held for `claude-3` until 03:30 (it refused a call)",
-      "#10100 is held for `claude-3` until 03:30 (it refused a call)"
+      "#10339: typed it Bug"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -45588,7 +45584,7 @@
     "52722027749": "2026-12-30T09:32:58Z",
     "52722192979": "2026-12-30T09:34:00Z"
   },
-  "loop_tick": "2026-12-30T09:29:00Z",
+  "loop_tick": "2026-12-30T09:42:09Z",
   "machine_disk": {
     "issue": null,
     "reading": {
