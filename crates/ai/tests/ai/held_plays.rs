@@ -171,7 +171,6 @@ fn r5691021_the_ai_may_play_old_grum_holding_a_card_that_gives_a_unit_taunt_or_s
             json!([]),
         ));
         assert!(offered(&state, GRUM), "{support}");
-        // Its Trade beside it takes no play away.
         let tradable = scene(
             "ai-grum-support",
             3,

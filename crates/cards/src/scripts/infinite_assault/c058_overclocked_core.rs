@@ -73,7 +73,6 @@ mod tests {
                 "p1": { "hand": [SPELL], "field": [ID] },
             }));
             s.play(SPELL, json!({}));
-            // The (2) Spell paid (1).
             s.expect_mana(P1, 4);
         }
 

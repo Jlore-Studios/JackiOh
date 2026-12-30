@@ -3,6 +3,7 @@ import type { CardDef } from "./CardDef";
 import type { DeckMark } from "./DeckMark";
 import type { Format } from "./Format";
 import type { Handicap } from "./Handicap";
+import type { JlardsSetup } from "./JlardsSetup";
 import type { LastBoardEntry } from "./LastBoardEntry";
 import type { PerPlayerOpt } from "./PerPlayerOpt";
 import type { PlayerId } from "./PlayerId";
@@ -62,4 +63,9 @@ deckSets?: PerPlayerOpt<Array<SetName>>,
  * R6369000: the format the game plays in, whose sets its random pools prefer, kept as `GameState.format`
  * (`replay::ReplayInput.format`); omitted, none.
  */
-format?: Format, };
+format?: Format, 
+/**
+ * Makes the game Jlore Jlards (§19), whose decks the mode deals: `decks` are empty, and no option of a built
+ * deck goes with it (`replay::ReplayInput.jlards`).
+ */
+jlards?: JlardsSetup, };

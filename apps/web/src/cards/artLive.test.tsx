@@ -215,7 +215,6 @@ describe("R3340000 which board faces move", () => {
     expect(motionOf(signed as HTMLElement), "a signed level").toBe("animated");
     expect(motionOf(mythic as HTMLElement), "a Mythic in its normal look").toBe("animated");
     for (const cf of [animated, signed, mythic]) expect(cf?.querySelector('.cf-art[data-art-moving="true"]'), cf?.getAttribute("data-version") ?? "").not.toBeNull();
-    // A Legendary, and an Epic with no look, draw their still picture.
     for (const cf of [legendary, epic]) {
       expect(cf?.hasAttribute("data-art-motion")).toBe(false);
       expect(cf?.querySelector("[data-art-moving], [data-art-live]")).toBeNull();
@@ -298,7 +297,6 @@ describe("R3340000 the slots go by rank, in one budget the hand shares", () => {
     const state = (): string[] => motions(container).map((motion) => motion ?? "none");
     // Mythics 8, 4 and 2, the Legendary 1, then the newest rest, 7 and 6.
     expect(state()).toEqual(["static", "animated", "animated", "static", "animated", "static", "animated", "animated", "animated"]);
-    // The rest that hold still draw no moving art.
     const faces = minions(container);
     for (const index of [0, 3, 5]) expect(faces[index]?.querySelector("[data-art-moving], [data-art-live]"), `face ${index}`).toBeNull();
     for (const index of [1, 2, 4, 6, 7, 8]) expect(faces[index]?.querySelector('[data-art-moving="true"]'), `face ${index}`).not.toBeNull();
@@ -610,7 +608,6 @@ describe("R3340000 cards that answer", () => {
     expect(aimWrites("--art-aim-y")).toEqual(["-0.500"]);
     expect(cf.style.getPropertyValue("--art-aim-x")).toBe("0.500");
     expect(cf.style.getPropertyValue("--art-aim-y")).toBe("-0.500");
-    // The next frame handles the next move, again once.
     hold(host(cf), 25, 150);
     hold(host(cf), 100, 200);
     frames.flush();
@@ -633,7 +630,6 @@ describe("R3340000 cards that answer", () => {
     frames.flush();
     expect(cf.style.getPropertyValue("--art-aim-x")).toBe("");
     expect(cf.style.getPropertyValue("--art-aim-y")).toBe("");
-    // A pointer that comes back is followed again.
     fire(host(cf), "pointerenter");
     fire(host(cf), "pointermove", { clientX: 75, clientY: 50 });
     expect(cf.style.getPropertyValue("--art-aim-x")).toBe("0.500");
@@ -667,7 +663,6 @@ describe("R3340000 cards that answer", () => {
     expect(cf.style.getPropertyValue("--art-aim-x")).toBe("");
     expect(cf.style.getPropertyValue("--art-aim-y")).toBe("");
     expect(cf.querySelector("[data-art-live]")).toBeNull();
-    // Keyboard focus, with no press, still takes the keyboard pose.
     fire(host(cf), "focusout");
     fire(host(cf), "focusin");
     expect(cf.getAttribute("data-art-hover")).toBe("true");

@@ -772,7 +772,6 @@ mod r768_the_list {
             Some(vec![json!(page_match_id(REPLAY_LIST_PAGE as u64))])
         );
         assert!(second["nextBefore"].is_null());
-        // The same cursor rereads the same rows while nothing changes.
         let (status, again) = get(&app, &format!("/api/replays?before={next_before}"), &tokens.a).await;
         assert_eq!(status, 200, "{again}");
         assert_eq!(again, second);
@@ -855,11 +854,9 @@ mod r768_the_list {
         let mut seen = std::collections::BTreeSet::new();
         assert!(concatenated.iter().all(|id| seen.insert(id)), "{concatenated:?}");
         assert_eq!(concatenated, shown);
-        // The same cursor rereads the same rows.
         let (status, again) = get(&app, &format!("/api/replays?before={next_before}"), &tokens.a).await;
         assert_eq!(status, 200, "{again}");
         assert_eq!(again, second);
-        // The newer game is listed still, on a fresh first page.
         let (status, fresh) = get(&app, "/api/replays", &tokens.a).await;
         assert_eq!(status, 200, "{fresh}");
         assert_eq!(fresh["replays"][0]["matchId"], new_id);
@@ -1476,6 +1473,35 @@ mod r1834003_a_replays_pages_carry_the_loadouts {
         assert_eq!(status, 200, "{body}");
         assert_eq!(body["loadouts"], json!({ "p1": default_seat_loadout(), "p2": default_seat_loadout() }));
         assert_eq!(body["cardLoadouts"], json!([]));
+    }
+
+    /// Whatever its players mark later, a replay reads what the match's row froze.
+    #[tokio::test]
+    async fn r10043000_a_replay_page_shows_the_drawn_look() {
+        let (app, tokens) = app_with_players().await;
+        let played = played_game("replay-drawn", PLAYED_ACTIONS);
+        let mut drawn = default_seat_loadout();
+        drawn["cardBack"] = json!("card-back-starfield");
+        let mut finish = Finish::new("replay-drawn", &played, now_ms());
+        finish.row = json!({
+            "portraits": ["gary", "vanilla"],
+            "loadouts": [
+                { "seat": drawn, "cards": [] },
+                { "seat": default_seat_loadout(), "cards": [] },
+            ],
+        });
+        seed_finished(&app, finish, &played).await;
+        let marked = json!({ "kind": "cardBack", "ids": ["card-back-lacquer", "card-back-standard"] });
+        let (status, _, body) = call(&app, "PUT", "/api/cosmetics/favorites", Some(&tokens.a), marked).await;
+        assert_eq!(status, 200, "{body}");
+        for token in [&tokens.a, &tokens.b] {
+            for _ in 0..2 {
+                let (status, body) = get(&app, "/api/replays/replay-drawn?from=0", token).await;
+                assert_eq!(status, 200, "{body}");
+                assert_eq!(body["loadouts"], json!({ "p1": drawn, "p2": default_seat_loadout() }));
+                assert_eq!(body["portraits"], json!({ "p1": "gary", "p2": "vanilla" }));
+            }
+        }
     }
 }
 

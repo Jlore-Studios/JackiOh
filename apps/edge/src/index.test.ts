@@ -501,7 +501,6 @@ describe("the image check on the first request", () => {
       const second = server.fetch(request());
       await new Promise((resolve) => setTimeout(resolve, 0));
 
-      // Neither reaches the server mid-check, and the second starts no check.
       expect(library.containerFetch).toHaveBeenCalledOnce();
       expect(library.fetch).not.toHaveBeenCalled();
       answer(new Response(null, { headers: { "x-deployed-commit": COMMIT } }));
@@ -688,7 +687,6 @@ describe("#4118 the settings check on the first request", () => {
       expect(logged(warn)).not.toContain("hunter2");
       expect(logged(warn)).not.toContain(await settingsFingerprint(env));
 
-      // The storage reads again, and the settings are not the ones the server started with.
       vi.advanceTimersByTime(IMAGE_CHECK_RETRY_MS);
       expect(await server.fetch(request())).toBe(LISTENING);
       expect(library.stop).toHaveBeenCalledWith("SIGTERM");
@@ -1009,7 +1007,6 @@ describe("the Worker's routes", () => {
       library.startAndWaitForPorts.mockClear();
       library.fetch.mockClear();
 
-      // The whole visit answered at the edge.
       expect(await visit()).toEqual({
         loading: false,
         step: 0,
@@ -1255,7 +1252,6 @@ describe("#6003 R6003000 a path the server does not route starts no container", 
       expect(answer.headers.get("X-Content-Type-Options"), url).toBe("nosniff");
       expect(answer.headers.get("Strict-Transport-Security"), url).toBe("max-age=31536000; includeSubDomains");
     }
-    // A probe path stays a probe with the header.
     const probe = await worker.fetch(
       new Request("https://jackioh.com/api/.env", {
         method: "OPTIONS",
@@ -2077,7 +2073,6 @@ describe("#9892 the stale-stats refresh is no person's visit", () => {
       expect((await server.awake()).lastRequestAt).not.toBeNull();
       expect(personOf(server).personSince(since)).toBe(true);
 
-      // An open /api request renews under `api`.
       const api = watched("figures");
       library.containerFetch.mockResolvedValue(api.answer);
       const pendingApi = await server.containerFetch("http://container/api/catalog", {}, SERVER_PORT);
@@ -2085,7 +2080,6 @@ describe("#9892 the stale-stats refresh is no person's visit", () => {
       expect(renewedCauses(log).at(-1)).toBe("api");
       await pendingApi.body?.cancel();
 
-      // A socket's traffic renews under its `ws/…` cause.
       const socket = watched("view");
       library.containerFetch.mockResolvedValue(socket.answer);
       const pendingSocket = await server.containerFetch("http://container/ws/match/abc", {}, SERVER_PORT);

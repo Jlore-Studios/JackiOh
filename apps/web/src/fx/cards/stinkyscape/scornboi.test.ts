@@ -64,7 +64,6 @@ describe("R3407000 Scornboi's signature", () => {
     const [, again] = beatsOf([...exiles, { type: "exiled", instanceId: second?.instanceId ?? "", defId: second?.defId ?? "", owner: "p2" }], view, D, [played("p1"), landing("p1")]);
     expect(kinds(again?.cues)).toEqual(["shot", "ring", "burst"]);
     expect(beatsOf([{ type: "exiled", instanceId: "not-shown", defId: "core-002", owner: "p2" }], view, D, [played("p1")])).toEqual([null]);
-    // Another card's exile is not his sweep.
     expect(beatsOf(exiles, view, D, [{ type: "cardPlayed", player: "p1", instanceId: "x", defId: "core-002", costPaid: 1 }])).toEqual([null]);
   });
 
@@ -159,7 +158,6 @@ describe("R3407000 Scornboi's signature, beat by beat", () => {
     const foe = view.opponent.units[2];
     if (foe === null || foe === undefined) throw new Error("no foe");
     expect(scornSweepFixture(view, "scorn", "p1")).toEqual([exile(foe)]);
-    // Played by the other seat, his aura reads the viewer's side.
     const mine = view.you.units[0];
     if (mine === null || mine === undefined) throw new Error("no unit");
     expect(scornSweepFixture(view, "scorn", "p2")).toEqual([exile(mine)]);

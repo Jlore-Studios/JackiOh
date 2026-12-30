@@ -2,6 +2,8 @@
 //! R2725000, R2949000, R3013002): every id `freeze_loadout` gives is in the registry, of its slot's kind and
 //! owned where worn, else the kind's default. A registry of the tests' own holds the rule, not the data.
 
+use std::collections::BTreeSet;
+
 use jackioh_engine::EMOTE_HAND_SIZE;
 use jackioh_engine::wire::emotes::PortraitId;
 use jackioh_shared::cosmetics::{
@@ -741,4 +743,93 @@ fn r10041000_a_loadout_from_before_reads_none() {
     assert_eq!(read.emotes, cards(&["greetings"]));
     // R1342: the half both seats are sent has no hand.
     assert!(old["seat"].get("emotes").is_none());
+}
+
+/// The favorites of an account that owns `owned`: each kind's pick, and the ids marked beside it.
+fn favorites(
+    picks: &[(CosmeticKind, &str)],
+    marked: &[(CosmeticKind, &[&str])],
+    owned: &[&str],
+) -> SeatPicks {
+    SeatPicks {
+        owned: OwnedCosmetics { cards: Vec::new(), account: cards(owned) },
+        account: AccountPicks::of_settings(Some(&AccountSettings {
+            cosmetics: account(picks, true).picks,
+            favorites: marked.iter().map(|(kind, ids)| (setting_key(*kind).to_owned(), cards(ids))).collect(),
+            ..AccountSettings::default()
+        })),
+        ..SeatPicks::default()
+    }
+}
+
+#[test]
+fn r10043000_draws_one_owned_favorite_per_kind_from_the_seed() {
+    let heroes = ["portrait-ky", "portrait-gary", "portrait-yile"];
+    let tables = ["table-tavern", "table-felt", "table-wood"];
+    let picks = favorites(
+        &[(CosmeticKind::Portrait, heroes[0]), (CosmeticKind::Table, tables[1])],
+        &[(CosmeticKind::Portrait, &heroes), (CosmeticKind::Table, &tables)],
+        &heroes,
+    );
+    let drawn = |seed: &str, seat: &str| {
+        let game = picks.clone().draw(seed, seat);
+        (game.hero(None, false).to_string(), game.freeze(None, &[]).seat.table)
+    };
+    let (mut seen, mut seats_differ, mut kinds_differ) = (BTreeSet::new(), false, false);
+    for n in 0..200 {
+        let seed = format!("seed-{n}");
+        let (hero, table) = drawn(&seed, "p1");
+        assert_eq!(drawn(&seed, "p1"), (hero.clone(), table.clone()), "one seed, one pick");
+        seats_differ |= drawn(&seed, "p2") != (hero.clone(), table.clone());
+        let at = |list: &[&str], id: &str| list.iter().position(|one| *one == id);
+        kinds_differ |= at(&heroes, &format!("portrait-{hero}")) != at(&tables, &table);
+        seen.insert(hero);
+        seen.insert(table);
+    }
+    assert_eq!(seen, ["ky", "gary", "yile"].into_iter().chain(tables).map(str::to_owned).collect());
+    assert!(seats_differ && kinds_differ, "a stream of its own for each seat and kind");
+
+    // The order they were marked in changes nothing, and a deck's own pick still wins.
+    let mut turned = picks.clone();
+    turned.account.favorites.values_mut().for_each(|ids| ids.reverse());
+    assert_eq!(turned.draw("seed-1", "p1").account.picks, picks.clone().draw("seed-1", "p1").account.picks);
+    let deck = DeckSlots { table: Some("table-marble".to_owned()), ..DeckSlots::default() };
+    let game = picks.draw("seed-1", "p1");
+    assert_eq!(game.hero(Some("vanilla"), false), PortraitId::Vanilla);
+    assert_eq!(game.freeze(Some(&deck), &[]).seat.table, SeatLoadout::defaults_of(registry()).table);
+}
+
+#[test]
+fn r10043000_a_list_without_the_pick_does_not_count() {
+    let marked: &[&str] = &["table-felt", "table-wood"];
+    let kind = CosmeticKind::Table;
+    // An older tab, or a pack's Equip, picked something else: that is worn every game.
+    let other = favorites(&[(kind, "table-tavern")], &[(kind, marked)], &[]);
+    let none = favorites(&[], &[(kind, marked)], &[]);
+    for n in 0..50 {
+        let seed = format!("seed-{n}");
+        assert_eq!(other.clone().draw(&seed, "p1"), other);
+        assert_eq!(none.clone().draw(&seed, "p1"), none);
+    }
+    // With no pick at all the default is worn, so a list with it on counts; a hero has none to stand in.
+    let unpicked = favorites(&[], &[(kind, &["table-tavern", "table-felt"])], &[]);
+    let worn = |n: i32| unpicked.clone().draw(&format!("seed-{n}"), "p1").freeze(None, &[]).seat.table;
+    assert_eq!((0..50).map(worn).collect::<BTreeSet<_>>().len(), 2);
+    let hero = CosmeticKind::Portrait;
+    let heroless = favorites(&[], &[(hero, &["portrait-vanilla", "portrait-ky"])], &["portrait-ky"]);
+    assert_eq!(heroless.clone().draw("seed-1", "p1"), heroless);
+}
+
+#[test]
+fn r10043000_an_unowned_favorite_is_never_drawn() {
+    let kind = CosmeticKind::Portrait;
+    let marked: &[&str] = &["portrait-ky", "portrait-gary", "table-felt", "portrait-nobody"];
+    let one = favorites(&[(kind, "portrait-ky")], &[(kind, marked)], &["portrait-gary"]);
+    let none = favorites(&[(kind, "portrait-ky")], &[(kind, marked)], &[]);
+    for n in 0..50 {
+        let seed = format!("seed-{n}");
+        // The one left is worn, though the pick itself is gone.
+        assert_eq!(one.clone().draw(&seed, "p1").hero(None, false), PortraitId::Gary);
+        assert_eq!(none.clone().draw(&seed, "p1").hero(None, false), PortraitId::Vanilla);
+    }
 }

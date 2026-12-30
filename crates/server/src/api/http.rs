@@ -1827,7 +1827,6 @@ mod tests {
                 .expect_err("a bad value is refused");
             assert_eq!(refused.message, message, "for `?limit={raw}`");
         }
-        // The audit's `?before_id=`: unquoted, no range.
         let req = req_with(&[("before_id", "x")]);
         let refused = query_number::<i64>(
             &req,

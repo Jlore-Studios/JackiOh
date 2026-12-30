@@ -1228,7 +1228,6 @@ describe("layer states 7207", () => {
     expect(onAction).not.toHaveBeenCalled();
     expectNoDrag();
 
-    // With u1's attack picked by a click, a drag pressed on its greyed Switch lifts nothing either.
     fireEvent.click(el("card-u1"));
     expect(el("card-u1")).toHaveAttribute("data-selected", "true");
     over(greyed);

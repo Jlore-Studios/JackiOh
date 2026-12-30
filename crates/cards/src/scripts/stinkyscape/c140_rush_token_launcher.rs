@@ -275,7 +275,6 @@ mod tests {
 
         #[test]
         fn r1862003_r688_a_full_row_but_one_locked_zone_still_offers_it_and_the_token_enters_the_lock() {
-            // Four Units in lanes 1 to 4, lane 5 Locked and empty: no unit zone is open, one is free.
             let mut s = weapon_board(
                 "s140-locked",
                 json!({ "field": [ID, VANILLA, VANILLA, VANILLA] }),

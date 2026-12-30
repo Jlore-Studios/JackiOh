@@ -89,7 +89,6 @@ mod tests {
         #[test]
         fn locks_an_empty_enemy_unit_zone_and_draws_a_card() {
             let mut s = board(false);
-            // Lane 1 holds a Unit; the backrow is never offered.
             assert!(!offered(&s).contains(&(Row::Units, 1)));
             assert!(offered(&s).iter().all(|(row, _)| *row == Row::Units));
             s.play(ID, json!({ "targets": [{ "pick": "zone", "player": "p2", "row": "units", "lane": 2 }] }));

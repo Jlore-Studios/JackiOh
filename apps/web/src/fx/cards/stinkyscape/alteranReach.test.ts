@@ -84,10 +84,8 @@ describe("R3407000 Alteran Reach's and Edge of the Universe's signatures", () =>
     expect(edge?.cues[0]).toMatchObject({ from: tid(zone, { x: 0.2, y: 0.5 }), to: tid(zone, { x: 0.8, y: 0.5 }) });
     expect(edge?.cues[2]).toMatchObject({ at: tid(zone) });
     expect(back).toEqual({ cues: [{ kind: "ghost", from: tid(zone), to: tid(animTestid.hand("you")), delayMs: 0, durationMs: frac(0.8, D) }], row: "replace" });
-    // A node short of the edge draws no rays.
     const [step] = beatsOf([{ type: "starscapeTravelled", player: "p1", node: 3, reward: "heal" }], view, D, [marker("p1")]);
     expect(kinds(step?.cues)).toEqual(["shot", "burst"]);
-    // Another card's travel, or one outside its Activate, is not its beat.
     expect(beatsOf([{ type: "starscapeTravelled", player: "p1", node: 3, reward: "heal" }], view, D, [marker("p1", "core-004")])).toEqual([null]);
     expect(beatsOf([{ type: "starscapeTravelled", player: "p1", node: 3, reward: "heal" }], view, D)).toEqual([null]);
   });
@@ -103,7 +101,6 @@ describe("R3407000 Alteran Reach's and Edge of the Universe's signatures", () =>
     expect(kinds(flight?.cues)).toEqual(["walls", "sheen", "ring"]);
     expect(flight?.cues[0]).toMatchObject({ at: tid(testid.board) });
     expect(flight?.cues[1]).toMatchObject({ at: tid(testid.hero("you")) });
-    // The other player's fleeing is not its beat.
     expect(beatsOf([{ type: "fled", player: "p2", opponent: "draw" }], view, D, [played("p1")])).toEqual([null]);
   });
 

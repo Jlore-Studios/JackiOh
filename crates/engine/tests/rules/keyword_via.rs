@@ -168,7 +168,6 @@ fn r2783001_a_poisonous_kill_carries_poisonous_and_a_plain_death_none() {
             (defender.id.clone(), Some(KeywordKind::Poisonous)),
         ]
     );
-    // The hits have no route.
     assert!(hits(&events).iter().all(|hit| hit.2.is_none()));
 }
 
@@ -210,7 +209,6 @@ fn r2783001_a_first_strike_kill_marks_the_hit_and_the_death_and_nothing_strikes_
         vec![(defender.id.clone(), Some(KeywordKind::FirstStrike))]
     );
 
-    // The mirror: a First Strike defender kills the attacker first.
     let mut state = board("first-strike-defender");
     let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
     let defender = put_at(&mut state, &first_striker.id, slot(P2, Row::Units, 1));
@@ -284,7 +282,6 @@ fn r2783001_the_rules_never_read_via_and_it_leaves_no_state_behind() {
         routed.as_rules_read(),
         GameEvent::Damage { via: None, .. }
     ));
-    // The loop's state names no route.
     assert!(!json_of_state(&state).contains("\"via\""));
 }
 

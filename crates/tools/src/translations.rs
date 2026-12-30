@@ -801,7 +801,6 @@ mod tests {
         );
         assert_eq!(drawn(&yaml, &catalog), ("D grande".into(), "One four.".into()));
 
-        // New words, the old `from` deleted.
         let words = translated(&ENTRY.replace("Uno.", "Tres."), &catalog);
         assert!(found(&catalog, &has(&words)).outdated.is_empty());
         assert_eq!(drawn(&words, &catalog), ("D grande".into(), "Tres.".into()));

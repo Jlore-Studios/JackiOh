@@ -115,7 +115,6 @@ impl Runner {
                 }]
             })
             .unwrap_or_default();
-        // The card as it stands now.
         let self_ = options.self_.map(|card| {
             find_instance(&self.state, &card.id)
                 .cloned()
@@ -407,7 +406,6 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
 
         run.check();
 
-        // The top card left; the one beneath resumes acting.
         assert_eq!(run.graveyard(P2), vec![top.id.clone()]);
         assert_eq!(run.id_at(P2, Row::Units, 1), Some(dormant.id.clone()));
     }

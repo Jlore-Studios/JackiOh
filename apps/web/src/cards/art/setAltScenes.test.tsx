@@ -169,7 +169,6 @@ describe("R3397000 Meditative+ and Training Grounds Alt art restaged", () => {
       // Each keeps its set's family, and so its ink line.
       expect(scene.family, id).toBe(def(id).set === "Meditative+" ? "meditative" : "training-grounds");
       expect(scene.family, id).toBe(normal(id).family);
-      // No recipe, normal or alt, is another's.
       const key = JSON.stringify(scene);
       expect(seen.get(key), `${id} draws ${seen.get(key) ?? ""}'s recipe`).toBeUndefined();
       seen.set(key, `${id}#alt`);
@@ -190,12 +189,10 @@ describe("R3397000 Meditative+ and Training Grounds Alt art restaged", () => {
       if (was.figure !== undefined && scene.figure !== undefined) {
         expect([scene.figure.look.head, scene.figure.look.outfit], id).toEqual([was.figure.look.head, was.figure.look.outfit]);
       }
-      // A subject that is a part stays that part.
       for (const part of KEPT_SUBJECT[id] ?? []) {
         expect(partsOf(was).has(part), `${id}: ${part} in the normal picture`).toBe(true);
         expect(subject.has(part), `${id}: ${part} in the Alt picture's subject layer`).toBe(true);
       }
-      // A kept extra figure is the normal picture's person at the same index.
       for (const k of KEPT_EXTRAS[id] ?? []) {
         const before = was.extras?.[k];
         const after = scene.extras?.[k];

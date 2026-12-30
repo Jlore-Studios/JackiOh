@@ -903,7 +903,6 @@ mod tests {
             data.seed_profile(json!({ "id": "viewer", "username": "Viewer" }));
             data.seed_profile(json!({ "id": "opp-a", "username": "OppA" }));
         }
-        // The same opponent on both seats across three rows, and a deleted seat.
         let rows = [
             list_row("m-1", ("viewer", "opp-a")),
             list_row("m-2", ("opp-a", "viewer")),

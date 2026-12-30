@@ -6,7 +6,7 @@
     "category": "economy",
     "text": "Gain {n} gold now and {n} more next shop. Grows with your tavern's tier.",
     "rounds": [3, 6, 9],
-    "scale": {"with": "tier", "n": [2, 3, 4, 5, 6, 7]},
+    "scale": {"with": "tier", "n": [2, 3, 3, 4, 5, 6]},
     "rules": [{"on": "picked", "effects": [{"type": "gold", "n": 1}, {"type": "goldNext", "n": 1}]}],
     "icon": "coins"
   },
@@ -140,9 +140,9 @@
     "name": "Recycling Initiative",
     "tier": "gold",
     "category": "onDeath",
-    "text": "Each time 5 of your Units have died, get a random tavern spell.",
+    "text": "Each time 6 of your Units have died, get a random tavern spell.",
     "rounds": [3, 6],
-    "rules": [{"on": "friendDied", "every": 5, "effects": [{"type": "addRandom", "pick": {"kind": "spell", "tiers": "tavern"}}]}],
+    "rules": [{"on": "friendDied", "every": 6, "effects": [{"type": "addRandom", "pick": {"kind": "spell", "tiers": "tavern"}}]}],
     "icon": "recycle"
   },
   {
@@ -328,9 +328,9 @@
     "tier": "prismatic",
     "category": "tribe",
     "text": "Your Units count as every tribe and have +{n} Health in combat. Grows with your tavern's tier.",
-    "rounds": [3, 6, 9],
-    "weight": 26,
-    "scale": {"with": "tier", "n": [1, 1, 1, 2, 2, 3]},
+    "rounds": [9],
+    "weight": 40,
+    "scale": {"with": "tier", "n": [1, 1, 1, 1, 1, 2]},
     "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board"}, "health": 1}]}],
     "passives": [{"type": "everyTribe"}],
     "icon": "globe"

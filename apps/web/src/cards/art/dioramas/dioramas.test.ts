@@ -121,7 +121,6 @@ describe("R3350000 the Mythics' dioramas", () => {
       expect(holding[0]?.dir, diorama.id).toBe(SET_DIRS[set]);
       expect(holding[0]?.text, diorama.id).toContain(`// R3350000: ${set} `);
     }
-    // No file holds a diorama the registry does not list.
     expect(files.length).toBe(ALL.length);
   });
 

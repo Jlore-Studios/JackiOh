@@ -126,7 +126,6 @@ describe("useCardWinRates (R377, R5449000)", () => {
     expect(failing.asked()).toBe(2);
     view.unmount();
 
-    // A failure that states no wait exposes none.
     clearReadCache();
     const refused = stubRoutes(AT_REST, [SERVER_ERROR]);
     const plain = mountHook();

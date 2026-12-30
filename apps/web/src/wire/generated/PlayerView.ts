@@ -6,6 +6,7 @@ import type { EventCause } from "./EventCause";
 import type { GameEvent } from "./GameEvent";
 import type { GameResult } from "./GameResult";
 import type { HiddenTargetView } from "./HiddenTargetView";
+import type { JlardsView } from "./JlardsView";
 import type { MarketplaceView } from "./MarketplaceView";
 import type { MulliganView } from "./MulliganView";
 import type { PendingView } from "./PendingView";
@@ -71,6 +72,10 @@ trades?: TradesView,
  * their own stock and sales (CLAUDE.md rule 7); absent while closed.
  */
 marketplace?: MarketplaceView, 
+/**
+ * Jlore Jlards (§19.6): the shop, both sides' counts and the viewer's own deck; absent in every other game.
+ */
+jlards?: JlardsView, 
 /**
  * R3554000: the open Black Hole, on both seats. Absent while none is open (D14).
  */

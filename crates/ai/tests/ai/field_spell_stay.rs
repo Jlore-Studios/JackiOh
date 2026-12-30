@@ -474,7 +474,6 @@ fn r9458000_a_field_spell_without_a_cooldown_counts_every_turn() {
 fn r9458000_durability_caps_the_uses_and_brittle_the_turns() {
     let mut boots = board(json!([SPRINT_BOOTS]), json!([]), json!([]));
     with_costs(SPRINT_BOOTS, &[extra_turn()]);
-    // Durability 3: three uses, over five turns.
     close(
         activate_gain(&boots, SPRINT_BOOTS, AI, Some(15)),
         used_on(&[0, 2, 4]),

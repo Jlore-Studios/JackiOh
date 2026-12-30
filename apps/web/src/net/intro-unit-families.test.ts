@@ -321,7 +321,6 @@ function expectFamily(seen: World, id: string): void {
   const legendary = scores.filter((score) => score.rarity !== "Mythic");
   const mythic = scores.filter((score) => score.rarity === "Mythic");
   for (const long of mythic) for (const short of legendary) expect(fileSeconds(long.song), `${id} ${long.card.card}`).toBeGreaterThan(fileSeconds(short.song));
-  // A Mythic adds a voice or two, not an orchestra.
   for (const { card, song } of mythic) expect(Object.keys(song.channels).length, `${id} ${card.card}`).toBeLessThanOrEqual(MYTHIC_CHANNELS_MAX);
 }
 

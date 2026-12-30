@@ -91,7 +91,6 @@ mod tests {
         assert_eq!(hand_cost(&s, PlayerId::P1), 7);
         let s = scenario(json!({ "p1": { "hand": [GIANT, FILLER, FILLER, FILLER] }, "p2": { "hand": [FILLER] } }));
         assert_eq!(hand_cost(&s, PlayerId::P1), 4);
-        // With ten: floored at 0.
         let mut hand = vec![json!(GIANT)];
         hand.extend((0..9).map(|_| json!(FILLER)));
         let s = scenario(json!({ "p1": { "hand": hand }, "p2": { "hand": [FILLER] } }));

@@ -226,7 +226,6 @@ async fn solution(app: &Arc<App>, who: &Account, puzzle: &str) -> (u16, Value) {
 #[tokio::test]
 async fn r8359001_no_solution_is_shown_during_a_battle() {
     let (app, ada, bea) = arena(4).await;
-    // One outside the battle's list too: its solution was seen, so the draw leaves it out.
     let all = ["puzzle-00", "puzzle-01", "puzzle-02", "puzzle-03"];
     for puzzle in all {
         miss(&app, &ada, puzzle).await;
@@ -241,7 +240,6 @@ async fn r8359001_no_solution_is_shown_during_a_battle() {
             assert_eq!(status, 409, "{puzzle}: {body}");
             answers.push(body.to_string());
         }
-        // The refusal tells nothing of the list.
         answers.dedup();
         assert_eq!(answers.len(), 1, "{answers:?}");
         for puzzle in &all[..3] {
@@ -303,7 +301,6 @@ async fn r8359001_a_solution_read_as_the_battle_is_made_is_refused_or_left_out()
             other => panic!("a solution answered {other}"),
         }
         assert_eq!(listed, status == 409, "after {steps} steps: {status}");
-        // `arena` pauses it again.
         tokio::time::resume();
     }
     assert!(shown > 0 && refused > 0, "{shown} shown, {refused} refused");
@@ -335,7 +332,6 @@ async fn r8359001_a_retired_puzzle_is_skipped_for_both() {
     begin(&app, &id).await;
     let list = stored(&app, &id).await.puzzles;
     assert_eq!(puzzle_of(&run(&app, &ada, &id).await), list[0]);
-    // Ada holds the first; the third is not dealt to either yet.
     q!(app, puzzles_retire(&list[0], now_ms(), "rules_changed"));
     q!(app, puzzles_retire(&list[2], now_ms(), "rules_changed"));
     for who in [&ada, &bea] {
@@ -343,7 +339,6 @@ async fn r8359001_a_retired_puzzle_is_skipped_for_both() {
         assert_eq!(puzzle_of(&answer(&app, who, &id, true).await), list[3]);
     }
     assert!(runs(&app, &id).await.iter().all(|run| (run.score, run.strikes) == (1, 0)));
-    // The list runs out: no puzzle, and the battle goes on to its deadline.
     for _ in 3..6 {
         answer(&app, &ada, &id, true).await;
     }
@@ -507,7 +502,6 @@ async fn r8359001_the_players_own_read_does_not_cut_off_an_answer_being_judged()
     drop(busy);
     let (status, body) = late.await;
     assert_eq!((status, &body["score"]), (200, &json!(1)), "{body}");
-    // With nothing at the judge, the same read ends the run at its deadline.
     let over = api_expect(200, &app, "GET", &own, &ada.token, Value::Null).await;
     assert_eq!((&over["finishedAt"], &over["score"]), (&over["deadline"], &json!(1)), "{over}");
     let battle = read(&app, &bea, &id).await;
@@ -606,7 +600,6 @@ async fn r8359002_a_challenge_is_accepted_declined_canceled_and_lapses() {
     let (status, body) = challenge(&app, &ada, &bea).await;
     assert!(status == 409 && code_is(&body, "already_challenged"), "{body}");
 
-    // Only its friend answers it, and only its challenger cancels it.
     let path = format!("{CHALLENGES}/{first}");
     assert_eq!(accept(&app, &ada, &first).await.0, 404);
     assert_eq!(post(&app, &ada, &format!("{path}/decline"), Value::Null).await.0, 404);
@@ -655,7 +648,6 @@ async fn r8359002_an_offline_a_busy_and_a_non_friend_are_refused() {
     beat(&app, &bea).await;
     refused(challenge(&app, &ada, &dee).await, "offline");
 
-    // In a battle: neither challenged nor able to accept.
     let waiting = challenged(&app, &ada, &bea).await;
     befriend(&app, &bea, &cy).await;
     beat(&app, &cy).await;
@@ -667,7 +659,6 @@ async fn r8359002_an_offline_a_busy_and_a_non_friend_are_refused() {
     strike_out(&app, &bea, &id).await;
     assert_eq!(accept(&app, &bea, &waiting).await.0, 200, "free once her own run is over");
 
-    // The challenger is checked again as the friend accepts.
     beat(&app, &dee).await;
     beat(&app, &cy).await;
     befriend(&app, &cy, &dee).await;
@@ -812,7 +803,6 @@ async fn r8359003_leaving_or_going_quiet_ends_the_wait() {
     assert_eq!(queue(&app, &bea).await["state"], "waiting", "Ada left");
     advance(RUSH_BATTLE_STALE_MS + 1).await;
     assert_eq!(queue(&app, &ada).await["state"], "waiting", "Bea went quiet");
-    // Quiet past the wait, Bea comes back as a new arrival, with no ghost waiting.
     advance(RUSH_BATTLE_WAIT_MS).await;
     assert_eq!(queue(&app, &bea).await["state"], "waiting");
     assert!(fake_lock(&app).await.tables.puzzles.battles.is_empty());

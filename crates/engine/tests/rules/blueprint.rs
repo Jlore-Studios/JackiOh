@@ -221,7 +221,6 @@ mod r1282_wide_tribute {
         let b_cheap = put_at(&mut state, "bp-cheap-field", back_slot(P1, 1));
         let eb_cheap = put_at(&mut state, "bp-cheap-field", back_slot(P2, 1));
 
-        // Dormant card under a stack: plot beneath the top
         let top = put_at(&mut state, "bp-cheap-unit", unit_slot(P1, 3));
         let plot = give_hand(&mut state, "bp-plot", P1);
         let mut plot_card = find_instance(&state, &plot.id).unwrap().clone();
@@ -441,7 +440,6 @@ mod r1283_lane_strike {
         let attacker = put_at(&mut state, "bp-big-unit", unit_slot(P1, 2)); // 4/10 in lane 2
         let bunker = put_at(&mut state, "bp-bunker", unit_slot(P2, 1)); // Bunker in lane 1
 
-        // Attacker in lane 2, Bunker in lane 1
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, &bunker.id));
         assert_eq!(refused, None);
 
@@ -567,7 +565,6 @@ mod r1284_capture {
         assert_eq!(res.error, None);
         let state = res.state;
 
-        // Captured unit beneath its captor at P1 lane 1
         let pile = pile_at(&state, unit_slot(P1, 1)).expect("captor pile");
         assert_eq!(pile.len(), 2);
         assert_eq!(pile[0].id, captor.id);
@@ -601,12 +598,10 @@ mod r1284_capture {
         state.players.p2.auto_end_turn = Some(false);
         let _captor = put_at(&mut state, "bp-captor", unit_slot(P1, 1));
 
-        // Summon on P2's side is not a play
         let mut summon_card = new_instance(&mut state, "bp-cheap-unit", P2, Zone::Hand { player: P2 });
         place_on_field(&mut state, &mut summon_card, unit_slot(P2, 1), Default::default());
         assert_eq!(pile_at(&state, unit_slot(P1, 1)).unwrap().len(), 1);
 
-        // P1's own play is no opponent's play
         let own_unit = give_hand(&mut state, "bp-cheap-unit", P1);
         let _spare = give_hand(&mut state, "bp-cheap-unit", P1);
         state.players.p1.mana.current = 5;
@@ -709,7 +704,6 @@ mod r1284_capture {
         let captor_instance = find_instance(&state, &captor.id).unwrap().clone();
         remove_from_field(&mut state, &captor_instance, Default::default());
 
-        // The newest capture (u_b) resumes at P1 lane 1 under P1
         let top = card_at(&state, unit_slot(P1, 1)).expect("resumed unit");
         assert_eq!(top.id, u_b.id);
         assert_eq!(top.controller, P1);
@@ -727,7 +721,6 @@ mod r1284_capture {
         let mut plot_card = find_instance(&state, &plot.id).unwrap().clone();
         place_beneath_top(&mut state, &mut plot_card, unit_slot(P2, 1));
 
-        // Capturing the buried plot
         let mut sink = sink_for(&mut state);
         let mut ctx = make_context(&mut sink, Some(&captor), as_p1());
         (effects::capture(CaptureArgs {

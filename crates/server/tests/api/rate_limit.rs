@@ -196,7 +196,6 @@ mod the_per_account_api_rate_limit_r109 {
         let noisy = burst(&app, LIMIT + 1, OPEN, None, Some("203.0.113.9")).await;
         assert_eq!(noisy.last(), Some(&429));
 
-        // A different address has its own budget: the open routes are not one shared bucket either.
         let quiet = send(&app, "GET", OPEN, None, Some("198.51.100.4")).await;
         assert_eq!(quiet.status, 200);
     }
@@ -403,7 +402,6 @@ mod the_unusual_rejections_alert_r1717000 {
         assert_eq!(count(&statuses, 429), THRESHOLD);
         assert!(logs.named(UNUSUAL).is_empty(), "{:?}", logs.entries());
 
-        // One more is past it.
         assert_eq!(send(&app, "GET", MINE, Some(&token), None).await.status, 429);
         let alerts = logs.named(UNUSUAL);
         assert_eq!(alerts.len(), 1, "{:?}", logs.entries());
@@ -413,11 +411,9 @@ mod the_unusual_rejections_alert_r1717000 {
             json!({ "key": account_key("hammer"), "rejected": THRESHOLD + 1, "windowMs": WINDOW })
         );
 
-        // The flood goes on inside the window: still the one alert.
         burst(&app, THRESHOLD * 2, MINE, Some(&token), None).await;
         assert_eq!(logs.named(UNUSUAL).len(), 1);
 
-        // A window on, the same flood raises its own.
         tokio::time::advance(next_window()).await;
         burst(&app, LIMIT + THRESHOLD + 1, MINE, Some(&token), None).await;
         assert_eq!(logs.named(UNUSUAL).len(), 2, "{:?}", logs.entries());
@@ -563,7 +559,6 @@ mod a_flood_of_bad_tokens_costs_the_auth_provider_nothing_past_the_address_budge
         let token = hs256_token("user-someone", b"a-secret-this-server-was-never-given");
         let statuses = burst(&app, FLOOD, MINE, Some(&token), Some("203.0.113.22")).await;
         assert_eq!(count(&statuses, 429), FLOOD - LIMIT);
-        // One upstream call per request the budget admitted, and none for the ones it refused.
         let calls = upstream_calls.load(Ordering::SeqCst);
         assert!(calls <= LIMIT, "{calls} upstream calls");
         assert!(calls > 0, "tier 3 was never asked");

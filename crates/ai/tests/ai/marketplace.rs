@@ -396,7 +396,6 @@ fn r7580003_the_seat_reads_its_own_lots_buffs_and_buys_exactly_them_and_none_of_
         seen.offers[0],
         state.marketplace.as_ref().expect("open").offers[1]
     );
-    // Their Buff never moves the decision.
     let mut plain = clone(&state);
     let theirs = &mut plain.marketplace.as_mut().expect("open").offers[0];
     (theirs.buffs, theirs.upgrades, theirs.tuning) = (None, None, None);

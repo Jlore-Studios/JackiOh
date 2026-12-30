@@ -252,16 +252,13 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
     expect(confirm).toHaveAttribute("aria-disabled", "true");
     expect(confirm.getAttribute("title")).toBe(words);
     expect(confirm.getAttribute("aria-describedby")).toBe(count?.id);
-    // No visible line before the tap.
     expect(screen.queryByTestId("prompt-count-tap")).toBeNull();
     fireEvent.click(confirm);
     expect(onAction).not.toHaveBeenCalled();
-    // The tap draws the count words in a live line by the bar.
     const tap = screen.getByTestId("prompt-count-tap");
     expect(tap).toHaveAttribute("role", "status");
     expect(tap).toHaveTextContent(words);
 
-    // A pick change drops the line.
     fireEvent.click(screen.getByTestId("prompt-option-u1"));
     expect(screen.queryByTestId("prompt-count-tap")).toBeNull();
 

@@ -1,4 +1,4 @@
-//! What we hold of the players who came from the Jlore Studios login (R10222001, migration 0145): one row
+//! What we hold of the players who came from the Jlore Studios login (R10222001, migration 0146): one row
 //! each in `public.jlore_accounts`, next to the account it belongs to (`db::amplify`).
 
 use sqlx::Row as _;

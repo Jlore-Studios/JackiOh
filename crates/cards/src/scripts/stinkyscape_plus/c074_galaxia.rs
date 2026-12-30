@@ -191,7 +191,6 @@ mod tests {
         s.expect_stats(FIRST, json!({ "attack": 2 + bonus(false) }));
         s.expect_stats(SECOND, json!({ "attack": 3 }));
         s.end_turn().end_turn();
-        // A new turn of p1's: the first Unit takes it again, the next does not.
         s.play(THIRD, json!({})).play(FOURTH, json!({}));
         s.expect_stats(THIRD, json!({ "attack": 4 + bonus(false) }));
         s.expect_stats(FOURTH, json!({ "attack": 5 }));
@@ -203,7 +202,6 @@ mod tests {
         crate::register_all();
         let mut s = board(false, json!([FILLER]));
         s.end_turn();
-        // p2's turn: their first Unit is not her controller's play.
         s.play(ENEMY, json!({}));
         s.expect_stats(ENEMY, json!({ "attack": 6 }));
     }

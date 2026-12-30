@@ -234,7 +234,6 @@ describe("#1658 an opening's bars and rewards", () => {
     expect(stingOf(item({ rarity: "Mythic" }))).toBe("Mythic");
     expect(stingOf(item({ kind: "cosmeticPack" }))).toBe("Epic");
     expect(stingOf(item({ kind: "jlore" }))).toBe("Common");
-    // A word that is no printed rarity changes nothing.
     expect(stingOf(item({ kind: "cardToken", rarity: "Shiny" }))).toBe("Rare");
   });
 

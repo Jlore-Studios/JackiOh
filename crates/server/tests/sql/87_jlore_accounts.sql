@@ -1,4 +1,4 @@
--- §9.4, migration 0145 (R10222001, R10222002, #10222): what the Jlore Studios login says of a player is the
+-- §9.4, migration 0146 (R10222001, R10222002, #10222): what the Jlore Studios login says of a player is the
 -- server's alone, and goes with the account.
 \set ON_ERROR_STOP on
 

@@ -3553,7 +3553,6 @@ describe("R10189000 the pack is placed on the altar", () => {
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "sealed");
     expect(tells()).toEqual([false, false, false, false, false, false]);
 
-    // A crimp torn short of its commit is no tear either.
     dragTear(PACK_TEAR_COMMIT_FRACTION - PACK_TEAR_FEEDBACK_STEP, false);
     expect(screen.getByTestId(T.pack)).toHaveAttribute("data-state", "tracking");
     advance(PACK_ALTAR_REST_MS);
@@ -3760,7 +3759,6 @@ describe("R10189000 the room keeps the held packs", () => {
     expect(server.to("GET", "/api/packs")).toHaveLength(1);
     expect(server.to("GET", "/api/collection"), "the next pack's progress starts from a fresh read").toHaveLength(collections + 1);
 
-    // Another kind in the tray comes forward at a press.
     fireEvent.click(screen.getByTestId(T.roomStack(GLOBAL_PACK_NAME)));
     expect(screen.getByTestId(T.object)).toHaveAttribute("data-pack", GLOBAL_PACK_NAME);
     expect(screen.getByTestId(T.roomStack("Core"))).toBeInTheDocument();
@@ -3948,7 +3946,6 @@ describe("R10191000 a Rare turns white-hot, new cards keep an outline, and an Op
     expect(screen.queryByTestId(grantTestid.scene), "the roll waits for the turn").toBeNull();
     fireEvent.click(screen.getByTestId(T.flip(1)));
     advance(PACK_RARE_TURN_MS);
-    // Both rolls play, rarest last with ties in slot order.
     expect(screen.getByTestId(grantTestid.scene)).toBeInTheDocument();
     expect(screen.getByTestId(grantTestid.item(0))).toBeInTheDocument();
     fireEvent.click(screen.getByTestId(grantTestid.scene));
@@ -3999,7 +3996,6 @@ describe("R10191000 a Rare turns white-hot, new cards keep an outline, and an Op
       advance(elapsed);
       const slot = screen.getByTestId(T.slot(0));
       expect(slot.querySelector(".pack-slot__past")).not.toBeNull();
-      // Motion turned back on turns nothing again.
       for (const reduceMotion of [true, false]) {
         act(() => {
           writeSettings({ reduceMotion });
@@ -4057,7 +4053,6 @@ describe("R10191000 a Rare turns white-hot, new cards keep an outline, and an Op
     for (const index of [2, 3]) {
       expect(screen.getByTestId(T.slot(index)).querySelector(".pack-slot__new"), `slot ${String(index)}`).toBeNull();
     }
-    // The outline fades in after the stamp lands.
     expect(screen.getByTestId(T.slot(4)).querySelector(".pack-slot__new")?.getAttribute("style")).toContain(
       `${String(PACK_STAMP_MS)}ms`,
     );
@@ -4128,7 +4123,6 @@ describe("R10191000 a Rare turns white-hot, new cards keep an outline, and an Op
     expect(screen.getByTestId(T.heap)).toBeInTheDocument();
     cleanup();
 
-    // A single pack shows no heap.
     render(<PackScene {...props({ opened: openedPack(), batch: [], left: 0 })} />);
     fireEvent.click(screen.getByTestId(T.skipAll));
     expect(screen.queryByTestId(T.heap)).toBeNull();
@@ -4254,7 +4248,6 @@ describe("R10191000 a Rare turns white-hot, new cards keep an outline, and an Op
     fireEvent.click(screen.getByTestId(T.skipHaul));
     expect(screen.getByTestId(T.haul)).toBeInTheDocument();
     expect(screen.queryByTestId(T.heap), "reduced motion never shows it").toBeNull();
-    // Restoring motion with the haul up starts none.
     writeSettings({ reduceMotion: false });
     rerender(<PackScene {...scene} />);
     expect(screen.queryByTestId(T.heap)).toBeNull();

@@ -230,7 +230,6 @@ mod tests {
             jackioh_engine::afflictions::burn_on(s.card(enemy.id.as_str())),
             amount
         );
-        // One for its stay: its Durability is spent.
         s.end_turn().end_turn();
         assert!(s.activations_of(ringo.as_str()).is_empty());
     }

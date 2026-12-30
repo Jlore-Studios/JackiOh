@@ -145,10 +145,8 @@ describe("R2801000 a fuse run", () => {
     expect(runs.map((entry) => entry.events.length)).toEqual([2, 2, 2]);
     expect(runs[0]?.fuse?.anchor).toBe(testid.zone("you", "backrow", 3));
     expect(runs[0]?.fuse?.count).toBe(1);
-    // The other seat's piece the board does not show flies from its owner's graveyard.
     expect(runs[1]?.fuse).toMatchObject({ shipId: "their-ship", player: "p2", anchor: null, pieces: [{ pieceId: "hidden", from: null }] });
     expect(runs[2]?.fuse?.anchor).toBe(testid.zone("you", "backrow", 3));
-    // The Equip's fuse is no Starship's.
     const plain = planEntries([equip], view, false, createPlayTracker());
     expect(plain.map((entry) => [entry.type, entry.fuse])).toEqual([["fused", undefined]]);
   });
