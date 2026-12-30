@@ -39,7 +39,6 @@ mod tests {
             s.end_turn();
             let hitter = s.unit_at(P2, 1);
             s.attack(&hitter, &node);
-            // 4 attack past 2 Armor: 2 lands.
             s.expect_stats(&node, json!({ "attack": 2, "health": 5 }));
         }
     }
@@ -56,7 +55,6 @@ mod tests {
             s.end_turn();
             let hitter = s.unit_at(P2, 1);
             s.attack(&hitter, &node);
-            // 4 attack past 4 Armor: nothing lands.
             s.expect_stats(&node, json!({ "attack": 4, "health": 14 }));
         }
     }

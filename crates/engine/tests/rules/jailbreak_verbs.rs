@@ -230,7 +230,6 @@ fn r4590001_a_unit_play_and_a_face_down_set_keep_their_targets() {
                 .all(|play| matches!(play, ActionBody::Play { targets: Some(_), .. })),
         "the Unit still lists each target: {sniper_plays:?}"
     );
-    // The Unit's chosen target is honored; the modifier waits for a Spell.
     let state = act(
         &state,
         json!({
@@ -247,7 +246,6 @@ fn r4590001_a_unit_play_and_a_face_down_set_keep_their_targets() {
         "the chosen Unit took the 2"
     );
     assert_eq!(random_targets_live(&state, P1), 1, "a Unit play spends nothing");
-    // A face-down set draws nothing and spends nothing.
     let state = act(
         &state,
         json!({
@@ -311,7 +309,6 @@ fn r4590002_one_crystal_from_turn_six_leaves_four_and_returns_next_turn() {
         1,
         "the thief holds it"
     );
-    // The victim's crystals come back one a turn.
     state.players[P2].turns_started = 7;
     assert_eq!(mana::mana_crystal_count(&state.players[P2]), 5);
 }

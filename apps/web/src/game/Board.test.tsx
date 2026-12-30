@@ -786,7 +786,6 @@ describe("Board", () => {
       opponent: { ...plain.opponent, marketCredits: 2 },
     };
     render(<Board view={stocked} />);
-    // Credits are public on both seats.
     expect(screen.getByTestId("market-credits-you").getAttribute("data-credits")).toBe("7");
     expect(screen.getByTestId("market-credits-opponent").getAttribute("data-credits")).toBe("2");
     expect(screen.getByTestId("market-credits-you").getAttribute("title")).toBe("Credits");

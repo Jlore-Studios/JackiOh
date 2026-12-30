@@ -1198,7 +1198,6 @@ mod the_mulligans_curve {
             decided_keep(&state, PlayerId::P1, seed),
             hand_at(&state, PlayerId::P1, [0, 1])
         );
-        // The supporter is past the bound.
         let state = p1_opening(seed, &[GRUM, WEAPONS, SIX]);
         assert_eq!(decided_keep(&state, PlayerId::P1, seed), Vec::<String>::new());
         let state = p1_opening(seed, &[GRUM, GRUM, TWO]);
@@ -1220,7 +1219,6 @@ mod the_mulligans_curve {
                 hand_at(&state, PlayerId::P2, 0..4),
                 "{supporter}"
             );
-            // Two better one-drops fill the curve's slots.
             let state = opening(seed, PlayerId::P2, &[GRUM, supporter, ONE, BETTER_ONE]);
             assert_eq!(
                 decided_keep(&state, PlayerId::P2, seed),

@@ -73,7 +73,6 @@ mod r1845002_the_ai_answers_a_trade_offer {
     fn r1845002_the_ai_answers_both_trade_prompts() {
         jackioh_cards::register_all();
         let mut s = scenario(json!({ "seed": "hidden-nerfs-trade", "p1": p1_side(), "p2": p2_side() }));
-        // The offer, made for p1 by its field card as a Cry would make it.
         let maker = s.unit(AI, 1).expect("p1's unit");
         let mut rng = create_rng(&s.state().seed, s.state().rng_cursor);
         let mut events: Vec<GameEvent> = Vec::new();

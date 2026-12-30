@@ -267,7 +267,6 @@ fn view_offers_and_charges(prices: &Prices) {
             (prices.embiggened, prices.embiggened),
             "{what}: an embiggen: true play charges embiggenCost"
         );
-        // The normal play charges the view's cost.
         let small = charged(&state, &play(&state, &id, false));
         assert_eq!(
             small,
@@ -314,14 +313,12 @@ fn r81_one_mana_short_of_the_views_embiggen_cost_the_embiggened_play_is_neither_
 fn r81_embiggen_cost_rides_only_the_viewers_own_hand_cards_with_an_embiggen_price() {
     let prices = &cases()[0];
     let (mut state, id) = holding(prices, false, EMBIGGEN);
-    // A card with one price has none.
     let plain = only(&in_hand(&mut state, "pb-three-spell", P1, 1));
     assert_eq!(
         shown(&state, P1, &plain.id).map(|card| card.embiggen_cost),
         Some(None),
         "a one-price card carries no embiggenCost"
     );
-    // p2 sees p1's hand as a count: no card or price.
     assert!(matches!(
         view_for(&state, P2).opponent.hand,
         HandView::Count { .. }
@@ -336,7 +333,6 @@ fn r81_embiggen_cost_rides_only_the_viewers_own_hand_cards_with_an_embiggen_pric
         revealed.embiggen_cost, None,
         "the opponent's revealed card carries no embiggenCost"
     );
-    // Played embiggened, its field view carries none either.
     let after = act(
         &state,
         json!({ "type": "play", "instanceId": id, "zone": { "row": "backrow", "lane": 1 }, "embiggen": true, "playerId": "p1" }),

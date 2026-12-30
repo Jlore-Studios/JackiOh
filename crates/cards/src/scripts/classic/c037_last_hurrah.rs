@@ -472,7 +472,6 @@ mod tests {
                 assert!(playable_from_graveyard(s.state(), s.card(&other.id)), "its Flashback offers it (R783012)");
             }
 
-            /// R5226000.
             #[test]
             fn r5226000_with_a_larger_hand_no_seed_puts_a_pick_on_the_immutable_card() {
                 for n in 0..24 {

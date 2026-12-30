@@ -574,7 +574,6 @@ function carry(from: string, end: { clientX: number; clientY: number }, kind: "m
   const source = at(from);
   fireEvent.pointerDown(source, { ...shared, clientX: 45, clientY: 800 });
   fireEvent.pointerMove(source, { ...shared, clientX: 45, clientY: 800 - DRAG_THRESHOLD_PX - 1 });
-  // The field's marks are drawn once the card is up.
   layField();
   fireEvent.pointerMove(source, { ...shared, ...end });
   return () => {
@@ -666,7 +665,6 @@ describe("a card dragged onto the field", () => {
     expect(overNow()).toEqual(["backrow-2"]);
     release();
     carry(bgTestid.card(held.uid), gapIn("units", 2), kind)();
-    // On that card itself it takes its place.
     carry(bgTestid.card(held.uid), middleOf("backrow", 3), kind)();
     expect(store.acted).toEqual([7, 7, 3, 8].map((lane) => ({ type: "play", uid: held.uid, lane })));
   });
@@ -954,7 +952,6 @@ describe("the picks over the shop", () => {
       expect(screen.queryByTestId(bgTestid.find)).toBeNull();
       expect(screen.queryByTestId(bgTestid.findOpen)).toBeNull();
       tap(back);
-      // What was refused before is not said again of the pick.
       expect(at(bgTestid.augments).textContent).not.toContain("Not enough gold");
       expect(screen.queryByTestId(bgTestid.augmentsOpen)).toBeNull();
     }
@@ -1112,7 +1109,7 @@ describe("augment and hero power icons", () => {
     show(withHero("bg-hero-gary"));
     expect(power().dataset["state"]).toBe("usable");
     expect(power().querySelector(".bg-power__coin")?.textContent).toBe("1");
-    expect(heard()).toBe("Six Flips, 1 gold");
+    expect(heard()).toBe("Four Flips, 1 gold");
     cleanup();
 
     // The crate computes the refusal; the view carries its sentence.
@@ -1168,13 +1165,13 @@ describe("augment and hero power icons", () => {
       seats: base.seats.map((seat) => (seat.seat === 2 ? { ...seat, hero: "bg-hero-gary" } : seat)),
     });
     const tile = within(at(bgTestid.standing(2))).getByRole("button");
-    expect(tile.textContent).toContain("Six Flips, 1 gold");
+    expect(tile.textContent).toContain("Four Flips, 1 gold");
     expect(tile.textContent).toContain("Flip 4 coins");
     fireEvent.click(tile);
     const note = at(bgTestid.note);
     expect(note.contains(screen.getByTestId(bgTestid.powerIcon("bg-hero-gary")))).toBe(true);
     expect(note.querySelector(".bg-power__svg")).not.toBeNull();
-    expect(note.textContent).toContain("Six Flips");
+    expect(note.textContent).toContain("Four Flips");
     expect(note.textContent).toContain("Flip 4 coins");
   });
 

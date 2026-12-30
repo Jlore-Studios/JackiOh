@@ -594,7 +594,6 @@ fn r6372000_resume_and_replay_keep_the_format() {
             "{other:?}"
         );
     }
-    // A kept game replays in its format, and to its hash.
     let replay = kept_game(&mut session);
     let setup = replay.setup.as_ref().expect("a setup");
     assert_eq!(setup.format, Some(Format::Meditative));
@@ -1809,7 +1808,6 @@ fn b38_the_ais_deck_is_dealt_under_its_handicaps_mana_cap_and_its_ban_list() {
     );
 }
 
-/// R2706000: a run fight's Radiant and buffed run cards are created on the human's seat.
 #[test]
 fn r2706000_a_run_fights_marked_cards_are_created_at_the_humans_seat() {
     let mut setup = run_config("practice-marks");
@@ -1850,7 +1848,6 @@ fn r768_a_game_kept_with_no_setup_on_this_builds_catalog_folds() {
     assert!(foldable(&replay, &session.catalog));
 }
 
-/// R768: a page's run of one seat stops at the count asked for.
 #[test]
 fn r768_a_seat_run_stops_at_the_count_asked_for() {
     use jackioh_shared::host::practice::replays::replay_seat_run;

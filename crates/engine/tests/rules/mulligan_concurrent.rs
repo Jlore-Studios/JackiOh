@@ -195,7 +195,6 @@ mod r265_a_game_that_ends_while_the_mulligans_are_open {
                 assert_eq!(legal_actions(&over, seat), Vec::<ActionBody>::new());
             }
         }
-        // A disconnect or the ceiling ends it the same way.
         let dropped = act(
             &begun,
             input(json!({ "type": "disconnectExpired", "player": "p2", "playerId": "p2" })),
@@ -247,7 +246,6 @@ mod r266_an_answer_is_sealed_until_both_are_in {
                 .contains("\"kept\"")
         );
 
-        // p1 sees its own answer, never p2's options.
         let own = view_for(&kept_none, P1);
         assert_eq!(
             own.mulligan,
@@ -434,7 +432,6 @@ mod r268_a_mulligan_whose_clock_runs_out {
         assert_eq!(timed.state.rng_cursor, begun.rng_cursor);
         assert_eq!(timed.state.turn, 0);
 
-        // A second expiry for an answered seat does nothing.
         let again = reduce(
             &timed.state,
             &Action::new(ActionBody::Timeout, P2, "r268-p2-again"),
@@ -443,7 +440,6 @@ mod r268_a_mulligan_whose_clock_runs_out {
         assert_eq!(again.state.mulligan, timed.state.mulligan);
         assert_eq!(again.state.rng_cursor, timed.state.rng_cursor);
 
-        // The other seat's expiry answers its own alike; the game begins.
         let p1_hand: Vec<String> = ids(&begun.players.p1.hand);
         let started = reduce(&again.state, &Action::new(ActionBody::Timeout, P1, "r268-p1"));
         assert_eq!(started.error, None);
@@ -494,7 +490,6 @@ mod r269_a_draw_offer_s_lifetime {
                 .any(|action| action.action_type() == ActionType::OfferDraw)
         );
 
-        // p1 ends the turn without an answer: the offer lapses.
         state = act(&state, input(json!({ "type": "endTurn", "playerId": "p1" })));
         for seat in SEATS {
             assert!(view_for(&state, seat).draw_offer.is_none());
@@ -517,7 +512,6 @@ mod r269_a_draw_offer_s_lifetime {
         assert_eq!(state.active, P1);
         assert!(legal_actions(&state, P1).contains(&ActionBody::OfferDraw));
 
-        // An answered offer leaves both views at once.
         state = act(&state, input(json!({ "type": "offerDraw", "playerId": "p1" })));
         state = act(
             &state,

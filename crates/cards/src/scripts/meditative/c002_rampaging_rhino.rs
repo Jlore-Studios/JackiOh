@@ -293,7 +293,6 @@ mod tests {
             };
             s.attack(ID, &vanilla);
             s.attack(ID, &gary);
-            // First Strike kills each before it strikes back: no hit lands on it, so nothing is discarded.
             s.expect_in_zone(&vanilla, "graveyard");
             s.expect_in_zone(&gary, "graveyard");
             s.expect_stats(ID, json!({ "health": 18 }));

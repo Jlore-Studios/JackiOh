@@ -129,8 +129,6 @@ mod r633_the_routes_an_active_account_and_only_about_itself {
         // R2615000: the answer is the groups alone; `allowSpectators` went with the setting.
         assert_eq!(settings_of(get(&f.app, TOKEN).await), json!({ "groups": {} }));
 
-        // A body naming another profile changes nothing about whose row is written: the profile is the
-        // verified token's.
         settings_of(
             put(
                 &f.app,
@@ -497,7 +495,6 @@ mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
         assert!(values.get("foil").is_none(), "{values}");
         assert!(values.get("table").is_none(), "{values}");
 
-        // Once the account holds the table, the same write keeps it; the foil it does not own is not stored.
         own(&f.app, &f.profile, None, "table-marble").await;
         let answer = settings_of(
             put(
@@ -549,7 +546,6 @@ mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
             )
             .await,
         );
-        // A later write naming a table the account does not own keeps the stored one, at the new time.
         let answer = settings_of(
             put(
                 &f.app,
@@ -576,7 +572,6 @@ mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
             let held = settings_of(get(&f.app, TOKEN).await);
             assert_eq!(held["groups"]["cosmetics"]["values"], json!({ "portrait": id }));
         }
-        // A later write that names none clears it.
         let cleared = json!({ "groups": { "cosmetics": { "at": t + 10, "values": {} } } });
         let answer = settings_of(put(&f.app, cleared, TOKEN).await);
         assert_eq!(answer["groups"]["cosmetics"]["values"], json!({}));
@@ -699,7 +694,6 @@ mod r10041001_the_emotes_group_holds_a_whole_hand_of_owned_emotes {
     async fn r10041001_an_unowned_emote_keeps_the_stored_hand_and_the_rest_merges() {
         let f = setup().await;
         let t = wall_ms() - 60_000;
-        // Another account's emote is not this one's.
         own(&f.app, &f.other, None, "emote-popcorn").await;
         let answer = settings_of(put(&f.app, write(t, hand("popcorn")), TOKEN).await);
         assert_eq!(answer["groups"]["emotes"]["values"], json!({}));

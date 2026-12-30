@@ -365,7 +365,6 @@ mod r1854001_complete_quests {
         let events = s.last_events().to_vec();
         assert_eq!(completed(&events, &staged), strings(&["radiant"]));
         assert_eq!(completed(&events, &tree), strings(&["draws"]));
-        // The heist's reward ran; its next stage opened, awaiting its goal.
         let memory = line(&s, &staged);
         assert_eq!(
             (memory.stage, memory.active.clone()),

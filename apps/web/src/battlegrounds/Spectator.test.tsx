@@ -66,7 +66,6 @@ describe("a watched shop", () => {
     const fielded = [...watched.view.own.board, ...watched.view.own.backrow].filter((card) => card !== null);
     expect(fielded.length).toBeGreaterThan(1);
     for (const card of fielded) expect(within(shop).getByTestId(bgTestid.card(card.uid))).toBeInTheDocument();
-    // The viewer is themselves in the standings, and the watched player is not.
     expect(at(bgTestid.standing(0))).toHaveTextContent("You");
     expect(at(bgTestid.standing(2))).not.toHaveTextContent("You");
     // Nothing to press but the pop-up's and the standings, whose tiles only say more, and not one of it is an action.
@@ -174,7 +173,6 @@ describe("a watched fight", () => {
     const name = ready.view.seats[ready.view.seat]?.name ?? "";
     expect(at(bgTestid.battle)).toBeInTheDocument();
     expect([...at(bgTestid.battle).querySelectorAll(".hero-seat")].map((seat) => seat.textContent)).toContain(name);
-    // The standings beside the board name the viewer, who is in no part of the fight.
     expect(at(bgTestid.battle).querySelector(".game")).not.toHaveTextContent(/\bYou\b/);
     expect(at(bgTestid.standing(ready.view.seat))).not.toHaveTextContent(/\bYou\b/);
     expect(at(bgTestid.standing(bystander(ready)))).toHaveTextContent(/\bYou\b/);

@@ -183,7 +183,6 @@ mod tests {
         #[test]
         fn r4594005_the_two_most_expensive_come_back_most_expensive_first() {
             let s = wipe_and_point(false, "rollback-base");
-            // The discarded hand card and the enemy's dead Unit are ignored.
             assert_eq!(field_ids(&s), vec![DEAR.to_string(), MID.to_string()]);
             for lane in [1, 2] {
                 let view = unit_view(s.state(), &s.unit_at(P1, lane));

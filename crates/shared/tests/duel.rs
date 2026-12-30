@@ -770,7 +770,6 @@ mod being_here {
         assert_eq!(table.host.clocks().grace_deadline, PerPlayer::new(None, None));
         table.connect(P1);
         assert_eq!(table.host.clocks().grace_deadline, PerPlayer::new(None, Some(table.now + grace_ms())));
-        // The grace is stored, and p2 coming back ends it.
         assert_eq!(table.persisted.last().expect("stored").grace_deadline.p2, Some(table.now + grace_ms()));
         table.connect(P2);
         assert_eq!(table.clocks_p2_grace(), None);
@@ -1876,7 +1875,6 @@ mod reads_and_stops {
         assert_eq!(table.timer(TimerKey::Aim { player: me }), None);
     }
 
-    /// R738: an aim inside the relay interval waits for the interval to end after the last one relayed.
     #[test]
     fn r738_a_held_aim_is_due_an_interval_after_the_last_relayed() {
         let mut table = playing("aim-held-1");
@@ -2199,7 +2197,6 @@ mod scripted {
         assert_eq!(grace[away], None, "{grace:?}");
     }
 
-    /// R679: a Glitch that voids the game ends the match voided, recording nothing.
     #[test]
     fn r679_a_voided_game_is_voided_and_records_nothing() {
         let mut table = holding("duel-void", VOID);

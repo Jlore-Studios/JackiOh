@@ -141,7 +141,6 @@ mod tests {
         });
     }
 
-    /// R5382001: `cards` is read on the Cry.
     #[test]
     fn r5382001_cards_reads_through_param() {
         let exiled = json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA]);

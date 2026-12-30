@@ -257,7 +257,6 @@ describe("R7681000 the language switch answers while its dictionary loads", () =
     expect(screen.getByTestId("language-switch-failed-nav")).toHaveTextContent(
       "Couldn't switch to 简体中文, so the screens stay in English. Try again.",
     );
-    // No storage notice after a switch that did not happen.
     expect(screen.queryByTestId("storage-notice-language-nav")).toBeNull();
 
     pick("zh-CN");

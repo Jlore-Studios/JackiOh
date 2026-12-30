@@ -66,7 +66,6 @@ mod tests {
     fn windfury_ranged_pierce() {
         for radiant in [false, true] {
             let mut s = standing(radiant, &format!("s106-hits-{radiant}"), json!([ARMORED]));
-            // A setup unit attacks once its sickness wears off.
             s.end_turn();
             s.end_turn();
             let target = s.unit_at(P2, 1).id;
@@ -79,7 +78,6 @@ mod tests {
             assert_eq!(s.stats(target.as_str()).health, 30 - 2 * hit, "radiant {radiant}");
             let full = if radiant { 24 } else { 12 };
             s.expect_stats(ID, json!({ "health": full }));
-            // ... but no third.
             let target = s.unit_at(P2, 1).id;
             s.expect_refused(|s| s.attack(ID, target.as_str()));
         }

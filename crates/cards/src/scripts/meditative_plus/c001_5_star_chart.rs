@@ -151,7 +151,6 @@ mod tests {
             assert_eq!(at(&s), STARSCAPE_EDGE_TRAVELS);
             assert_eq!(edges_in_hand(&s), 1);
 
-            // Standing on the edge already, it travels nowhere and adds nothing.
             let mut s = charting("star-chart-past", false, Some(STARSCAPE_EDGE_TRAVELS));
             s.play(ID, json!({}));
             assert!(traveled(&s).is_empty());

@@ -587,6 +587,7 @@ const OTHER_SENSES: readonly { readonly english: RegExp; readonly why: string }[
   { english: /^Duos?\b/gu, why: "a pair of players, 雙人組 and 雙人合作; the card is a gun, 雙管砲" },
   { english: /^Swipe\b/gu, why: "a finger on the screen, 滑動; the card is 橫掃" },
   { english: /\bWeb Crawler\b/gu, why: "a program that reads websites, 網路爬蟲; the card is an insect, 爬行者" },
+  { english: /^(?:Copper|Silver|Gold)$/gu, why: "a border and two ranks, the metals 古銅, 白銀 and 黃金; the cards are coins, 銅幣, 銀幣 and 金幣" },
 ];
 
 /** The same for a term alone: a second sense docs/i18n.md gives, or plain English. */
@@ -851,6 +852,21 @@ describe("#9608 the cards in Traditional Chinese", () => {
       MAINLAND.test(line) || (line.match(/\p{Script=Han}/gu) ?? []).some((letter) => !BIG5.has(letter) && !ALSO_TRADITIONAL.has(letter));
     expect(texts.filter(([, line]) => foreign(line))).toEqual([]);
     expect(["将其洗入你的牌堆", "激活：抽1張牌", "將其洗入你的牌堆"].map(foreign), "the check itself").toEqual([true, true, false]);
+  });
+
+  it("#9608 half is not below half, and a lucky roll gives no card Lucky", () => {
+    const faults = (lines: readonly FaceLine[]): FaceLine[] =>
+      lines.filter(({ english, line }) =>
+        // 一半以下 holds the half itself. "random … with Lucky 1" is the roll's luck, where 擁有 and 獲得 say the card's.
+        (/\bbelow half\b/iu.test(english) && !(line.includes("低於") && line.includes("一半") && !line.includes("以下"))) ||
+        (/(?:擁有|獲得)幸運(?!幣)/u.test(line) && !/\b(?:has|have|gains?|gives?)\b/iu.test(english)),
+      );
+    expect(faults([...FACE_LINES, ...LINES.map(([key, line]) => ({ at: key, english: key, line }))])).toEqual([]);
+    const caught = (english: string, line: string): number => faults([{ at: "", english, line }]).length;
+    expect(caught("Heal it below half its Health.", "其生命值一半以下時，為其恢復。")).toBe(1);
+    expect(caught("Heal it below half its Health.", "低於其生命值的一半時，為其恢復。")).toBe(0);
+    expect(caught("Summon a random one with Lucky 1.", "隨機召喚一個，其擁有幸運1。")).toBe(1);
+    expect(caught("Summon a random one with Lucky 1.", "以幸運1隨機召喚一個。")).toBe(0);
   });
 
   it("#9608 a Heroic option is called on its button what its card calls it", () => {

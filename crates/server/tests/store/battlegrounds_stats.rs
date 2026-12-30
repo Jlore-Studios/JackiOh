@@ -380,7 +380,6 @@ async fn r10009000_a_table_is_paid_as_each_of_it_would_be_alone(harness: &StoreH
         for summary in table(&alone, n) {
             pay_game_rewards(&mut t, &summary).await.expect("one's pay");
         }
-        // The order they come in is no matter.
         let mut seated = table(&together, n);
         seated.reverse();
         pay_table_rewards(&mut t, &seated).await.expect("a table's pay");
@@ -572,7 +571,6 @@ async fn r9259003_the_public_statistics_never_tell_one_game_or_one_seat(harness:
             assert!(shown.iter().all(kept), "a row that was shown stays");
             shown = answer;
         }
-        // Nothing that has enough is held back for longer than to the next time.
         for row in q!(harness, battlegrounds_totals(PATCH)) {
             let old = shown.iter().find(|old| (old.kind, &old.id) == (row.kind, &row.id));
             assert!(old.is_some() || row.tally.games < BG_STATS_PUBLISH_SEATS + 5 * 8, "{row:?}");
@@ -733,7 +731,6 @@ async fn r9259005_the_purge_and_a_deletion_never_wait_for_each_other_both() {
     let purge = t.battlegrounds_games_purge(before);
     let purged = tokio::time::timeout(std::time::Duration::from_secs(5), purge).await;
     assert_eq!(purged.expect("it waits for nobody").expect("a purge"), 1);
-    // It goes on to the other, which the purge has, and is through once that is.
     let rest = clear(&two);
     let rest = tokio::spawn(async move {
         rest.execute(&mut half).await?;
@@ -744,7 +741,6 @@ async fn r9259005_the_purge_and_a_deletion_never_wait_for_each_other_both() {
     rest.await.expect("no panic").expect("no deadlock");
     assert_eq!((there(&one).await, there(&two).await), (true, false));
 
-    // A whole one that is not through: the purge leaves its games for the next hour's.
     let mut t = harness.db.begin(None).await.expect("begin");
     assert!(t.profiles_remove(&other).await.expect("a deletion"));
     assert_eq!(q!(harness, battlegrounds_games_purge(before)), 0);

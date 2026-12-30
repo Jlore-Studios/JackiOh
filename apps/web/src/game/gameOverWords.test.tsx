@@ -78,6 +78,11 @@ const CASES: Record<GameOverReason, readonly Case[]> = {
       practice: "The AI escaped the universe and left you behind.",
     },
   ],
+  valor: [
+    same("win", "p1", "You have the most Valor."),
+    { outcome: "loss", winner: "p2", match: "Your opponent has the most Valor.", practice: "The AI has the most Valor." },
+    same("draw", "draw", "Both players have the same Valor."),
+  ],
   "puzzle-submitted": [same("draw", "draw", "The puzzle was submitted.")],
 };
 

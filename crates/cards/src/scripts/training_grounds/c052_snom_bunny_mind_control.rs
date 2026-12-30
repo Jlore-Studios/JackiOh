@@ -168,11 +168,9 @@ mod tests {
             assert_eq!(g.card(&prey).controller, PlayerId::P1);
             assert_eq!(g.card(&prey).owner, PlayerId::P2);
             g.expect_events(json!(["cardPlayed", "controlChanged", "enteredGraveyard"]));
-            // Costs (3) out of the harness's 4.
             g.expect_mana(PlayerId::P1, 2);
         }
 
-        /// The stolen Unit keeps its stats, damage included, on both faces.
         #[test]
         fn the_stolen_unit_keeps_its_stats_on_both_faces() {
             for radiant in [false, true] {
@@ -230,7 +228,6 @@ mod tests {
             assert!(g.unit(PlayerId::P2, 3).is_none());
         }
 
-        /// R3996101, R4205000: a full row destroys the card, and the mana is lost all the same.
         #[test]
         fn r15_r3996101_r4205000_a_full_row_destroys_the_card_and_the_mana_is_still_lost() {
             let mut g = scenario(json!({
@@ -260,7 +257,6 @@ mod tests {
             assert_eq!(next_refresh(&g), -3);
         }
 
-        /// Both faces offer an enemy Unit only.
         #[test]
         fn units_only_neither_face_offers_an_enemy_field_spell_or_trap() {
             for radiant in [false, true] {
@@ -399,7 +395,6 @@ mod tests {
         });
     }
 
-    /// R767000: v0.5.12 through v0.6.4c set 4/4.
     #[test]
     fn r767000_the_script_kept_for_v0_6_4c_sets_the_stolen_unit_to_4_4() {
         crate::under_kept(super::ID, script_v0_6_4c(), || {

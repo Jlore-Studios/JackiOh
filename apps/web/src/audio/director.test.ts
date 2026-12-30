@@ -1183,7 +1183,6 @@ describe("R5188000 a recurring hook's effect every time, its line the first time
     const before = sink.sent.length;
     animate([played(HIDDEN_DEF_ID, "s1", "p2"), hit("s1", "hero-p1", 3)], 2);
     expect(sink.sent.slice(before).filter((c) => c.kind === "effect" && c.hook === "hit")).toEqual([]);
-    // A new turn forgets what this one's events named.
     animate([played("core-005", "s2"), turn("p2", 4), hit("s2", "hero-p1", 3)], 3);
     expect(sink.sent.slice(before).filter((c) => c.kind === "effect" && c.hook === "hit")).toEqual([]);
   });

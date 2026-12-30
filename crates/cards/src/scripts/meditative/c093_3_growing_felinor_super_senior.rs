@@ -84,7 +84,6 @@ mod tests {
                 assert_eq!(keywords_of(s.state(), &card), vec![Keyword::CantDefend]);
                 s.expect_refused_with(|s| s.switch_position(&card), "Defense Position");
                 assert_eq!(s.card(&card).position.unwrap_or(Position::Atk), Position::Atk);
-                // The flag is the card's alone: the Vanilla beside it still switches.
                 let vanilla = s.unit_at(P1, 2);
                 s.switch_position(&vanilla);
                 assert_eq!(s.card(&vanilla).position, Some(Position::Def));

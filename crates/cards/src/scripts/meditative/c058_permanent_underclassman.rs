@@ -247,13 +247,11 @@ mod tests {
                 .iter()
                 .filter(|event| event.event_type() == GameEventType::Summoned)
                 .count();
-            // One for the played card's arrival, one for the summon: the Cry summoned nothing more.
             assert_eq!(summons, 2, "the summoned Unit's Cry summoned nothing more");
         }
 
         #[test]
         fn a_cast_underclassman_runs_its_cry_too() {
-            // The first seed whose summoned (1) is `plain`.
             let cast = |n: usize| {
                 let mut s = scenario(json!({
                     "seed": format!("underclassman-cast:{n}"),

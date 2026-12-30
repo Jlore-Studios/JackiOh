@@ -109,12 +109,10 @@ describe("#1664 a track that gains a level", () => {
     expect(level()).toHaveClass("xp-reveal__level--pop");
     expect(rewards()).toEqual([]);
 
-    // One at a time, in the collection's words and sting.
     advance(REVEAL_STAGGER_MS);
     expect(rewards()).toEqual(["25 Jlore"]);
     expect(engine.playSfx).toHaveBeenLastCalledWith("sting");
 
-    // The next level's bar starts empty, of the answer's size.
     advance(BURST_MS - REVEAL_STAGGER_MS + 25);
     expect(track()).toHaveAttribute("data-state", "filling");
     expect(bar()).toHaveAttribute("data-state", "filling");

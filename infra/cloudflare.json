@@ -18,8 +18,9 @@
   },
   "rulesets": {
     "http_request_dynamic_redirect": {
+      "id": "1c70d09d9c204d09bcc9fe6514b95bd8",
       "name": "jackioh.com redirects",
-      "why": "#9233: www.jackioh.com answers a 301 to the same path and query on jackioh.com, so there is one address to visit, link and index. A zone rule, not a Worker's custom domain: the Worker serves the site's files before its code runs, so on www it would answer a second copy of the site. Not applied yet: the session that wrote it had no Cloudflare access, so a person makes it from #9233 and adds its id here.",
+      "why": "#9233: www.jackioh.com answers a 301 to the same path and query on jackioh.com, so there is one address to visit, link and index. A zone rule, not a Worker's custom domain: the Worker serves the site's files before its code runs, so on www it would answer a second copy of the site.",
       "rules": [
         {
           "description": "www.jackioh.com to jackioh.com",
@@ -71,7 +72,7 @@
     }
   },
   "dns_records": {
-    "why": "Every record of the zone but the custom domains' own, which Cloudflare makes, keeps read-only and removes with the domain. The CAA records name the authorities Cloudflare's Universal and Advanced certificates use (#2629). Resend sent the sign-in mail until 2026-12-29, and its records stay until Amazon SES has held: its setup made the return path (send., rsend.) and the DKIM key on 2026-11-02; rotating the key in Resend changes resend._domainkey's content. The three CNAMEs to dkim.amazonses.com and mail.jackioh.com's MX and TXT are Amazon SES's, made 2026-12-29 for the move off Resend: both sites' sign-in mail goes through it, from no-reply@jackioh.com (#9324). The DMARC policy only reports (p=none). The google-site-verification records are Search Console's, made 2026-11-05. The MX records, cf2024-1._domainkey and the SPF record are Email Routing's (email_routing, below), made 2026-12-27; Cloudflare keeps the first two read-only while it is on. Resend's mail passes on its own return path and key, so they change nothing for it. The www record only puts the name behind Cloudflare's proxy, where the redirect above answers it (#9233): 100:: is a discard address, so no server stands behind it. Not applied yet, as the redirect, so it has no id.",
+    "why": "Every record of the zone but the custom domains' own, which Cloudflare makes, keeps read-only and removes with the domain. The CAA records name the authorities Cloudflare's Universal and Advanced certificates use (#2629). Resend sent the sign-in mail until 2026-12-29, and its records stay until Amazon SES has held: its setup made the return path (send., rsend.) and the DKIM key on 2026-11-02; rotating the key in Resend changes resend._domainkey's content. The three CNAMEs to dkim.amazonses.com and mail.jackioh.com's MX and TXT are Amazon SES's, made 2026-12-29 for the move off Resend: both sites' sign-in mail goes through it, from no-reply@jackioh.com (#9324). The DMARC policy only reports (p=none). The google-site-verification records are Search Console's, made 2026-11-05. The MX records, cf2024-1._domainkey and the SPF record are Email Routing's (email_routing, below), made 2026-12-27; Cloudflare keeps the first two read-only while it is on. Resend's mail passes on its own return path and key, so they change nothing for it. The www record only puts the name behind Cloudflare's proxy, where the redirect above answers it (#9233): 100:: is a discard address, so no server stands behind it.",
     "records": [
       { "id": "e3305eb2fe37b5c5d28218aa59be2731", "name": "jackioh.com", "type": "CAA", "data": { "flags": 0, "tag": "issue", "value": "letsencrypt.org" }, "ttl": 3600, "proxied": false },
       { "id": "96eb2ad757a72c1bcb1f39900eb3ec3e", "name": "jackioh.com", "type": "CAA", "data": { "flags": 0, "tag": "issue", "value": "pki.goog" }, "ttl": 3600, "proxied": false },
@@ -102,7 +103,7 @@
       { "id": "a5ede8a0b11e2075dbc4d80a7f58ee06", "name": "jackioh.com", "type": "MX", "content": "route3.mx.cloudflare.net", "priority": 93, "ttl": 1, "proxied": false },
       { "id": "707edbfc26f2dd5b1a2294feb00b81b5", "name": "cf2024-1._domainkey.jackioh.com", "type": "TXT", "content": "\"v=DKIM1; h=sha256; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiweykoi+o48IOGuP7GR3X0MOExCUDY/BCRHoWBnh3rChl7WhdyCxW3jgq1daEjPPqoi7sJvdg5hEQVsgVRQP4DcnQDVjGMbASQtrY4WmB1VebF+RPJB2ECPsEDTpeiI5ZyUAwJaVX7r6bznU67g7LvFq35yIo4sdlmtZGV+i0H4cpYH9+3JJ78k\" \"m4KXwaf9xUJCWF6nxeD+qG6Fyruw1Qlbds2r85U9dkNDVAS3gioCvELryh1TxKGiVTkg4wqHTyHfWsp7KD3WQHYJn0RyfJJu6YEmL77zonn7p2SRMvTMP3ZEXibnC9gz3nnhR6wcYL8Q7zXypKTMD58bTixDSJwIDAQAB\"", "ttl": 1, "proxied": false },
       { "id": "4b3b312a23ad7e3bc170e5905a1dc5de", "name": "jackioh.com", "type": "TXT", "content": "\"v=spf1 include:_spf.mx.cloudflare.net ~all\"", "ttl": 1, "proxied": false },
-      { "name": "www.jackioh.com", "type": "AAAA", "content": "100::", "ttl": 1, "proxied": true }
+      { "id": "842735dc4cd727ee6681892b59ba3e86", "name": "www.jackioh.com", "type": "AAAA", "content": "100::", "ttl": 1, "proxied": true }
     ]
   },
   "email_routing": {

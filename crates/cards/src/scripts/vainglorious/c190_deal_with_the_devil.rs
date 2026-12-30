@@ -884,7 +884,6 @@ mod tests {
             (script_before_9305, true),
         ] {
             crate::under_kept(ID, before(), || {
-                // Midas's Touch alone turns the Wall Radiant.
                 let seed = seed_where("devil-backrow-kept", |seed| kept_midas(seed, declares).unit_at(P1, 1).radiant);
                 let s = kept_midas(&seed, declares);
                 for lane in [1, 2] {

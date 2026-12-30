@@ -183,7 +183,6 @@ mod r2179001_temporary_x {
             vec![Keyword::Temporary { n: Some(1) }]
         );
 
-        // The opponent's end of turn counts nothing.
         let after_theirs = act(&after_mine, json!({ "type": "endTurn", "playerId": "p2" }));
         assert!(ids(&after_theirs.players.p1.hand).contains(&card.id));
         assert_eq!(live(&after_theirs, &card.id).temporary, Some(1));

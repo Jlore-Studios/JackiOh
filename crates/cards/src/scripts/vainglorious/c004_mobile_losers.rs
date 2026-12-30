@@ -138,7 +138,6 @@ mod tests {
         );
         let mid = order.iter().position(|each| each == MID).expect("Mid Mobile Loser summoned");
         assert_eq!(order.get(mid + 1).map(String::as_str), Some("coin"));
-        // Heads or tails, one of ICE or Glory joined the hand.
         let added: Vec<String> = s
             .hand(P1)
             .into_iter()

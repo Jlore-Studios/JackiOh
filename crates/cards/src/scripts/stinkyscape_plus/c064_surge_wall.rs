@@ -98,7 +98,6 @@ mod tests {
             assert_eq!(s.stats(&own).health, 30, "its controller's own Unit is spared");
             let wall = s.stats(ID);
             assert_eq!(wall.health, wall.max_health, "the Wall spares itself");
-            // The premise: the enemy side was hit.
             assert_eq!(s.stats(&s.unit_at(P2, 1).id).health, 30 - hit);
             s.expect_health(P2, HERO_HEALTH - hit);
         }

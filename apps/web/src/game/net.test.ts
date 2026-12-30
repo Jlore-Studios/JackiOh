@@ -309,7 +309,6 @@ describe("server frames", () => {
     // The server leaves a false flag off the frame, so a view without it reads false.
     h.socket().deliver({ type: "view", view: baseView({ turn: 3 }) });
     expect(h.client.snapshot().jloreCapped).toBe(false);
-    // A flag that is no boolean makes the frame one this client does not know, and it changes nothing.
     h.socket().deliver({ type: "view", view: baseView({ turn: 3 }), jloreCapped: true });
     h.socket().deliver({ type: "view", view: baseView({ turn: 4 }), jloreCapped: "yes" });
     expect(h.client.snapshot().jloreCapped).toBe(true);
@@ -860,7 +859,6 @@ describe("loadouts", () => {
     h.socket().deliver({ type: "loadouts", p1: seat(), p2: THEIRS });
     expect(h.client.snapshot().loadouts).toEqual(merged);
 
-    // A malformed frame is no frame, and costs the board nothing it held.
     for (const frame of [
       { type: "loadouts", p1: seat() },
       { type: "loadouts", p1: seat(), p2: { ...THEIRS, table: 4 } },
@@ -1012,7 +1010,6 @@ describe("reconnect", () => {
     expect(h.client.snapshot().view?.turn).toBe(4);
     expect(h.pending()).toBe(0);
 
-    // A wake long after opens nothing either.
     h.now(SILENCE_MS + 1);
     h.wake();
     h.runTimers();
@@ -1744,7 +1741,6 @@ describe("a socket refused for its sign-in", () => {
     ] as const) {
       const h = connected();
       h.socket().drop(4401, "sign in first");
-      // The page's Reconnect opens a socket on the same token, and the server takes it this time.
       h.client.connect();
       h.socket().open();
       h.socket().drop(code, "gone");
@@ -2180,7 +2176,6 @@ describe("R6914000 1v1 action sent as the socket drops", () => {
     expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
     expect(h.socket().frames().filter((frame) => frame["type"] === "action")).toEqual([]);
 
-    // A send on the live socket clears it.
     h.client.send({ type: "endTurn" });
     expect(h.client.snapshot().error).toBeNull();
   });
@@ -2308,7 +2303,6 @@ describe("R9561000 a move nothing answers", () => {
 
   it("R9561000 a page wake past the silence probes at once while a move waits", () => {
     const h = moved();
-    // A wake within the silence leaves the wait running.
     h.wake();
     expect(hellos(h.socket())).toBe(1);
     expect(h.pending()).toBe(1);

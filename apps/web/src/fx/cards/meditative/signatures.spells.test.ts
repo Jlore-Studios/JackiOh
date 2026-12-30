@@ -82,7 +82,6 @@ describe("R3405001 Meditative's Spell signatures", () => {
     expect(fade).toMatchObject({ cues: [{ kind: "burst", preset: "smoke", at: tid(testid.card(foe)) }], row: "keep" });
     expect(radiant).toEqual({ cues: [{ kind: "ghost", from: hero, to: hand, delayMs: 0, durationMs: D }, { kind: "sheen", at: hand, delayMs: 0, durationMs: D }], row: "replace" });
     expect(summit).toMatchObject({ cues: [{ kind: "figure", figure: "peakStar", at: hero, side: "you", delayMs: 0 }, { kind: "burst", preset: "star", spread: "ring", at: hero }], row: "replace" });
-    // A win by any other way, or the caster's own discard, is no Ascent of its.
     expect([otherWin, ownDiscard]).toEqual([UNCLAIMED, UNCLAIMED]);
     // The other seat's climb: card backs to its piles, its glint unseen here.
     const theirs = run(SUMMIT, [drawn("p2", "hidden", "hidden"), added("p2", "hidden", "hidden")], D, "p2", view);
@@ -114,7 +113,6 @@ describe("R3405001 Meditative's Spell signatures", () => {
     expect(minted).toEqual({ cues: [{ kind: "ghost", from: CENTRE, to: hand, delayMs: leave, durationMs: D - leave }, { kind: "sheen", at: hand, delayMs: leave, durationMs: D - leave }], row: "replace" });
     expect(crumble).toMatchObject({ cues: [{ kind: "figure", figure: "pixelCrumble", at: CENTRE, delayMs: 0, durationMs: frac(0.8, D) }], row: "replace" });
     expect(crumble?.cues).toHaveLength(1);
-    // Another card's exile is no crumble of its.
     expect(otherExile).toEqual(UNCLAIMED);
     // The other seat's craft: the blank card hums at each prompt, and its card back flies to its hand pile, no sheen here.
     const [hum, back] = run(CRAFT, [{ type: "promptOpened", player: "p2" }, added("p2", "hidden", "hidden")], D, "p2", view);
@@ -146,7 +144,6 @@ describe("R3405001 Meditative's Spell signatures", () => {
     expect(win).toMatchObject({ cues: [{ kind: "figure", figure: "brushSeal", at: hero, tint: seal, delayMs: 0 }, { kind: "burst", preset: "sparkle", spread: "ring", at: hero, colors: lookOf("Dark/blood").colors }], row: "replace" });
     // Its prompt, its Radiant draw, a condition lifted and the other player's win keep their own rows.
     expect([prompt, draw, lifted, theirWin]).toEqual([UNCLAIMED, UNCLAIMED, UNCLAIMED, UNCLAIMED]);
-    // The other seat's seal dries onto its own hero.
     const [theirs] = run(AESTHETICIZE, [installed("p2")], D, "p2", view);
     expect(theirs?.cues[0]).toMatchObject({ figure: "brushSeal", at: tid(testid.hero("opponent")) });
     expect(castOf(AESTHETICIZE, MYTHIC_D, HOLD, "p2", view).cues[0]).toMatchObject({ side: "opponent" });
@@ -175,9 +172,7 @@ describe("R3405001 Meditative's Spell signatures", () => {
     // Jade Beauty's own entrance, never this recipe's.
     expect(landing?.row).toBe("replace");
     expect(landing?.cues[0]).toMatchObject({ kind: "figure", figure: "jadeBoulder", at: tid(testid.zone("you", "units", 3)) });
-    // The other player's counter is no drop of its.
     expect(theirs).toEqual(UNCLAIMED);
-    // The other seat's shard drops by its own hero.
     const [other] = run(RED_JADE, [rose("p2", 5)], D, "p2", view);
     expect(other?.cues[0]).toMatchObject({ figure: "jadeShard", at: tid(testid.hero("opponent")), side: "opponent" });
   });
@@ -205,12 +200,10 @@ describe("R3405001 Meditative's Spell signatures", () => {
       "p1",
       view,
     );
-    // The stall and its yuan are the caster's prompt alone.
     expect(stallOpen).toEqual(UNCLAIMED);
     expect(lot).toEqual({ cues: [{ kind: "ghost", from: stall, to: hand, delayMs: 0, durationMs: D }, { kind: "sheen", at: hand, delayMs: 0, durationMs: D }], row: "replace" });
     expect(lot2).toEqual(lot);
     expect(barter).toEqual({ cues: [{ kind: "ghost", from: hand, to: stall, delayMs: 0, durationMs: D }], row: "replace" });
-    // Its own card and the other player's are no barter.
     expect([itself, theirExile]).toEqual([UNCLAIMED, UNCLAIMED]);
     // The other seat's market: its lots fly as bare card backs from its stall to its hand pile.
     const [theirs] = run(MARKET, [added("p2", "hidden", "hidden")], D, "p2", view);

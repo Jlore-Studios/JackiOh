@@ -2131,7 +2131,6 @@ mod tests {
 
     #[test]
     fn r4607000_extend_counts_saved_and_new_live_forks_together() {
-        // The fork screen's deal is one trunk game.
         assert_eq!(next_save_batch(0, 0, false, 200, 1), Some((1, 200)));
         assert_eq!(next_save_batch(200, 19, true, 200, 1), Some((201, 100)));
         assert_eq!(next_save_batch(200, 20, true, 200, 1), None);

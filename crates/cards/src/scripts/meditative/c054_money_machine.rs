@@ -372,7 +372,6 @@ mod tests {
             s.end_turn();
             let (mine, theirs) = (s.pile(P1, "library").len(), s.pile(P2, "library").len());
             s.end_turn();
-            // p2's end of turn adds nothing; p1's start of turn drew one.
             assert_eq!(s.pile(P1, "library").len(), mine - 1);
             assert_eq!(s.pile(P2, "library").len(), theirs);
         }
@@ -521,7 +520,6 @@ mod tests {
                 assert_eq!(s.view(P1).you.own_library.map(|list| list.unknown), Some(0));
                 assert_eq!(s.view(P1).you.mana.current, mana);
                 s.expect_in_zone(&machine_id, "field");
-                // R384: "Activate" is once a turn.
                 assert!(!listed_for(&s, P1));
                 let refused =
                     why_cannot_activate_ability(s.state(), P1, &machine_id, None).err().map(|error| error.message);

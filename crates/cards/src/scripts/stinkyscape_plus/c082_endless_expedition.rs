@@ -190,7 +190,6 @@ mod tests {
             "p1": { "hand": [card_spec(ID, radiant), FILLER, FILLER], "library": filler(10), "mana": MAX_MANA },
             "p2": { "library": filler(10) },
         }));
-        // Five mana crystals, the cap's, full and open.
         let side = &mut s.state_mut().players[P1];
         side.turns_started = MAX_MANA;
         side.mana.max = MAX_MANA;
@@ -269,7 +268,6 @@ mod tests {
                 kept(script_before_8846(), || {
                     let mut s = game("expedition-kept-8846", radiant);
                     s.play(ID, json!({}));
-                    // Cast for (2) from 5: 3 left of a max that fell from 5 to 4.
                     assert_eq!(s.state().players[P1].mana.max, MAX_MANA - 1);
                     assert_eq!(s.state().players[P1].mana.current, MAX_MANA - COST);
                     assert!(s.hand(P1).is_empty());
@@ -381,7 +379,6 @@ mod tests {
                 expect_terminus(&s, &made, false, TERMINUS_COST_V0_6_6H);
                 s.end_turn().end_turn();
                 assert_eq!(s.state().active, P1);
-                // A turn on, the max stays lower and no card comes.
                 assert_eq!(s.state().players[P1].mana.max, MAX_MANA - 1);
                 assert_eq!(added(&s).len(), 1);
             });

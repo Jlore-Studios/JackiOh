@@ -174,7 +174,6 @@ mod tests {
             assert!(cards.iter().all(|card| card.cost_mod == 0));
         }
 
-        /// The Cry and the Death are one printed line, "Cry & Death: Add …", on both faces.
         #[test]
         fn the_cry_and_the_death_are_one_printed_line_on_both_faces() {
             crate::register_all();

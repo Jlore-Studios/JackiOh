@@ -362,7 +362,6 @@ describe("R1655000 a full art is a pick of its card, worn behind ownership", () 
     expect(OWNED_ART).toBeDefined();
     const none = canEquipUnder(NO_FULL_ART);
     expect(none(OWNED, OWNED_ART)).toBe(false);
-    // A default and a starter are owned on every card, with no row.
     expect(none(OWNED, "foil-none")).toBe(true);
     expect(none(OWNED, "border-standard")).toBe(true);
     expect(none(OWNED, "foil-rainbow")).toBe(true);
@@ -405,7 +404,6 @@ describe("R1655000 a full art is a pick of its card, worn behind ownership", () 
   });
 
   it("R1655000 a card's pick beats the Full-art cards setting on its own copy and leaves every other copy to it", () => {
-    // Setting on, the card's pick off.
     writeCardFullArt(OWNED, false);
     expect(printsFullArt(OWNED, true)).toBe(false);
     expect(printsFullArt(OWNED, false)).toBe(true);

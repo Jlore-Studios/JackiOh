@@ -93,7 +93,6 @@ mod tests {
             s.attack(first.as_str(), "hero");
             assert!(trap_fired_then_cancelled(&s), "trapFired, then attackCancelled");
             s.expect_health(P1, HERO_HEALTH);
-            // The budget spent, the second attack lands.
             s.attack(second.as_str(), "hero");
             s.expect_health(P1, HERO_HEALTH - 3);
         }
@@ -106,7 +105,6 @@ mod tests {
             let zapper = s.unit(P2, 1).expect("a zapper there").id;
             let body = s.unit(P1, 1).expect("a body there").id;
             activate_zapper(&mut s, zapper.as_str(), body.as_str());
-            // The Activate did nothing: the body never Burns.
             assert_eq!(jackioh_engine::query::burn_on(s.card(body.as_str())), 0);
             assert!(
                 s.last_events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. })),

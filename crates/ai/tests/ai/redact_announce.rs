@@ -38,7 +38,6 @@ fn setting(face_down: bool) -> (GameState, String) {
 mod r448_the_ai_never_reads_a_card_being_set_face_down {
     use super::*;
 
-    /// R448 redact hides the opponent's card waiting to be set face-down, and determinize makes it a trap
     #[test]
     fn r448_redact_hides_the_opponents_card_waiting_to_be_set_face_down_and_determinize_makes_it_a_trap() {
         let (state, id) = setting(true);
@@ -55,7 +54,6 @@ mod r448_the_ai_never_reads_a_card_being_set_face_down {
         assert!(trap_pool().contains(&sampled), "{sampled}");
     }
 
-    /// R448 the player setting it reads it, and a face-up play waiting in the window is public
     #[test]
     fn r448_the_player_setting_it_reads_it_and_a_face_up_play_waiting_in_the_window_is_public() {
         let (own_state, own_id) = setting(true);

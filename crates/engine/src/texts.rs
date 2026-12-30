@@ -409,7 +409,6 @@ mod step_tests {
             "tx-caller",
             json!({ "type": "Spell", "base": face, "radiant": face }),
         );
-        // The scenario fills its decks from the catalog.
         let fillers = (0..25).map(|n| unit(&format!("tx-filler-{n}")));
         register_catalog(CardDefs::from_iter(
             [caller, unit("tx-late"), unit("tx-idle")]

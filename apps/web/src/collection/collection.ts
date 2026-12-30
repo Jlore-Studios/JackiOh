@@ -11,6 +11,8 @@ import { SHIPPED_SETS, newestShippedSet, setShips, type CardDef, type SetName } 
 import { readerName } from "../cards/chinese.ts";
 import {
   CARD_SLOT_KINDS,
+  DECK_SLOT_KINDS,
+  STARSHIP_SLOT_KINDS,
   cosmeticsOf,
   type CardPicks,
   type Cosmetic,
@@ -18,7 +20,7 @@ import {
   type DeckSlotKind,
   type StarshipSlotKind,
 } from "../cards/cosmetics.ts";
-import type { FaceSlotKind } from "../profile/face.ts";
+import { FACE_SLOT_KINDS } from "../profile/face.ts";
 import {
   DEFAULT_VARIANT,
   FIRST_RANK,
@@ -105,6 +107,27 @@ export const collectionTestid = {
   emotePlay: "collection-emote-play",
   emoteEarn: "collection-emote-earn",
   tileEarn: (id: string) => `collection-tile-earn-${id}`,
+  // R10043002: the wardrobe: a tile's star, how a locked one is got, the hero worn alone, the decks that override a kind, the
+  // refused save, the counts and the preview of the player as an opponent sees them.
+  tileStar: (id: string) => `collection-tile-star-${id}`,
+  howToGet: "collection-how-to-get",
+  shopLink: "collection-shop-link",
+  heroOnly: "collection-hero-only",
+  wardrobeLoading: "collection-wardrobe-loading",
+  wardrobeFailed: "collection-wardrobe-failed",
+  wardrobeRetry: "collection-wardrobe-retry",
+  wardrobeError: "collection-wardrobe-error",
+  wardrobeCount: (kind: string) => `collection-wardrobe-count-${kind}`,
+  wardrobeNew: (kind: string) => `collection-wardrobe-new-${kind}`,
+  wardrobeDecks: "collection-wardrobe-decks",
+  wardrobePreview: "collection-wardrobe-preview",
+  previewHero: "collection-wardrobe-preview-hero",
+  previewBoard: "collection-wardrobe-preview-board",
+  previewBack: "collection-wardrobe-preview-back",
+  previewName: "collection-wardrobe-preview-name",
+  previewRandom: "collection-wardrobe-preview-random",
+  previewNext: "collection-wardrobe-preview-next",
+  previewEmote: (emote: string) => `collection-wardrobe-preview-emote-${emote}`,
   body: "collection-body",
   // R3734000: the tabs, the Cards tab's grid, its owned count, its filters (a sidebar, or the button that opens the sheet),
   // and the Decks tab's tiles.
@@ -366,14 +389,36 @@ export function earnWords(cosmetic: {
   return null;
 }
 
-/** R1579000, R1655000: `kind`'s entries in the registry's order, owned as `owns` says (R1833000: a default and a starter are every account's, §14.2). R3335000: a Starship kind's too. */
-export function accountTiles(kind: DeckSlotKind | StarshipSlotKind | FaceSlotKind, owns: (id: string) => boolean): AccountTile[] {
-  return cosmeticsOf(kind).map((cosmetic) => ({ cosmetic, owned: owns(cosmetic.id) }));
+/** How a locked cosmetic is got, in a sentence (§14.2, §14.5): an earned-only one its own way; no token buys a Mythic (R2728000), and the Chase Shard a chase alone. Null for one every account has. */
+export function howToGet(cosmetic: Cosmetic): string | null {
+  if (cosmetic.default || cosmetic.starter) return null;
+  const earned = earnWords(cosmetic);
+  if (earned !== null) return t("How to get it: {way}.", { way: earned });
+  if (!cosmetic.chase) return t("From cosmetic packs, duplicate cards, or an Epic or Legendary cosmetic token.");
+  return cosmetic.rarity === "Mythic"
+    ? t("From cosmetic packs, duplicate cards or a full Chase Shard bar. No token buys one.")
+    : t("From cosmetic packs, duplicate cards, a Legendary cosmetic token or a full Chase Shard bar.");
 }
 
-/** R10040001: every hero in the registry's order, owned or locked. */
-export function heroTiles(owns: (id: string) => boolean): AccountTile[] {
-  return COSMETICS.filter((cosmetic) => cosmetic.kind === "portrait").map((cosmetic) => ({ cosmetic, owned: owns(cosmetic.id) }));
+/** R10043002: the wardrobe's tabs, each a registry kind and `?kind=`'s name for it; the four Starship kinds share one. */
+export const WARDROBE_KINDS = [...FACE_SLOT_KINDS, "portrait", "emote", ...DECK_SLOT_KINDS, "starship"] as const;
+export type WardrobeKind = (typeof WARDROBE_KINDS)[number];
+
+/** The tab `?kind=` names, or null. */
+export function wardrobeKindOf(search: string): WardrobeKind | null {
+  const named = new URLSearchParams(search).get("kind");
+  return WARDROBE_KINDS.find((kind) => kind === named) ?? null;
+}
+
+/** What `kind`'s tab lists, in the registry's order. A hero's portrait is a profile picture too (R10039001), and is counted with the heroes. */
+export function wardrobeTiles(kind: WardrobeKind, owns: (id: string) => boolean): AccountTile[] {
+  const kinds: readonly Cosmetic["kind"][] = kind === "starship" ? STARSHIP_SLOT_KINDS : [kind];
+  return kinds.flatMap((one) => cosmeticsOf(one).map((cosmetic) => ({ cosmetic, owned: owns(cosmetic.id) })));
+}
+
+/** R1579000, R1655000: `kind`'s entries in the registry's order, owned as `owns` says (R1833000: a default and a starter are every account's, §14.2). R3335000: a Starship kind's too. */
+export function accountTiles(kind: DeckSlotKind | StarshipSlotKind, owns: (id: string) => boolean): AccountTile[] {
+  return cosmeticsOf(kind).map((cosmetic) => ({ cosmetic, owned: owns(cosmetic.id) }));
 }
 
 /** R3734000: the ids of the cards `collection` holds a copy of, which the Cards tab's owned and missing views read. */

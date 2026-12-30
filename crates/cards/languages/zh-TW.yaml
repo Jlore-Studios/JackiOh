@@ -74,6 +74,8 @@ terms:
     "Roll-Lock": "定位鎖"
     "Beast": "野獸"
     "Fleet": "艦隊"
+    "Currency": "貨幣"
+    "Valor": "勇武"
     "Token": "衍生物"
   tagsShort:
     "Human": "人類"
@@ -142,6 +144,8 @@ terms:
     "Roll-Lock": "定位"
     "Beast": "野獸"
     "Fleet": "艦隊"
+    "Currency": "貨幣"
+    "Valor": "勇武"
   rarities:
     "Common": "普通"
     "Rare": "精良"
@@ -506,7 +510,6 @@ sentences:
   "Cry: In order: Freeze enemy Units; take an enemy Unit, they get {coins|Coin|Coins}; Discover a Radiant Unit; fill your hand with copies of a draw.": "戰吼：依序：凍結敵方單位；拿走一個敵方單位，對方獲得{coins}枚幸運幣；發現一張光輝單位牌；將你的手牌填滿抽到的牌的複製品。"
   "Cry: Place {smokes|Smoke|Smokes} on either side.\nAura: Yours give your Units Frenzy.\nEnd of turn: Each of theirs Burns {burn} its lane, else hero.": "戰吼：在任意一方放置{smokes}團煙霧。\n光環：你的煙霧使你的單位獲得暴怒。\n回合結束時：對方的每團煙霧對其縱列造成{burn}點燃燒傷害，否則對英雄造成。"
   "Cry: Place {tokens|Plague Counter|Plague Counters} on this.\nActivate: Spend one to summon a Radiant Right-house defender or Wrong-House Attacker.": "戰吼：在此牌上放置{tokens}個瘟疫指示物。\n啟動：花費一個，召喚一個光輝對門守衛者或錯門攻擊者。"
-  "Cry: Print The Coin or Warhero Tokens.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand.": "戰吼：印製幸運幣或戰爭英雄衍生物。\n回合結束時：將其洗入雙方牌堆；若為正面，你的那張回到手牌。"
   "Cry: Rotate every card on the field one step left or right. Cards crossing to your opponent's side are Bounced and cost (0). Overload ({mana}).": "戰吼：將場上的每張牌向左或向右旋轉一步。跨越到對手一側的牌被彈回且消耗為(0)。超載({mana})。"
   "Cry: Summon a random ({cost}) Cost Unit left and right of this. Secretly give one of them Fragile. Your opponent sees Fragile on both.": "戰吼：在此單位左右兩側各召喚一個消耗為({cost})的隨機單位。祕密使其中一個獲得脆弱。你的對手看到兩者都具有脆弱。"
   "Cry: Summon a random Radiant ({cost}) Cost Unit left and right of this. Secretly give one of them Fragile. Your opponent sees Fragile on both.": "戰吼：在此單位左右兩側各召喚一個消耗為({cost})的隨機光輝單位。祕密使其中一個獲得脆弱。你的對手看到兩者都具有脆弱。"
@@ -683,7 +686,6 @@ sentences:
   "Lost {keyword}": "失去{keyword}"
   "Lucky 1\n5% chance: a Radiant Anomaly Found!\n20% chance: an Anomaly Found!\nElse +1% and +4% next time.": "幸運1\n5%機率：一個光輝發現異常！\n20%機率：一個發現異常！\n否則下次+1%和+4%。"
   "Lucky 1\nCry: Flip {coins|coin|coins}. Summon a Radiant Minion on 0 heads, Crystal Miner on 1, Gold Miner on 2 or Minion Miner on 3.": "幸運1\n戰吼：拋{coins}枚硬幣：0次正面召喚一個光輝手下，1次召喚水晶礦工，2次召喚金礦工，3次召喚手下礦工。"
-  "Lucky 1\nCry: Print a Radiant The Coin or Warhero Token.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand.": "幸運1\n戰吼：印製一張光輝幸運幣或戰爭英雄衍生物。\n回合結束時：將其洗入雙方牌堆；若為正面，你的那張回到手牌。"
   "Lucky 1\nFlip a coin. Heads: Cash out, or flip for a better prize. Tails: Lose it all.\n6+ heads: Exile this. Else, end of turn: Return to hand.": "幸運1\n拋一枚硬幣。正面：兌現，或再拋一次以換取更好的獎品。反面：失去一切。\n6次以上正面：放逐此牌。否則，回合結束時：回到手牌。"
   "Lucky 1\nGain {mana} mana. Inflation: your hand and deck each {chance}% chance to cost (1) more.\nEnd of turn: Radiant return, +5%.": "幸運1\n獲得{mana}點法力。通貨膨脹：你手牌和牌堆中的每張牌都有{chance}%的機率消耗增加(1)。\n回合結束時：以光輝形式收回，通貨膨脹+5%。"
   "Lucky 1\nStart of turn: Gain {mana} mana, draw {card|card|cards}.\nEnd of turn: {chance}% to blow up, {damage} to your hero. Activate: Discard a Thorium: skip it.": "幸運1\n回合開始時：獲得{mana}點法力，抽{card}張牌。\n回合結束時：{chance}%爆炸，對你的英雄造成{damage}點傷害。啟動：丟棄一張釷以避免。"
@@ -1199,6 +1201,38 @@ sentences:
   "{seat} played {card}": "{seat}打出了{card}"
   "{target} was Frozen": "{target}被凍結了"
   "Fills three unit zones side by side, and can't be in Defense Position. With GIGA it fills your whole side": "占滿並排的三個單位區，且不能處於守備表示。與巨型並存時，占滿你的整個半場"
+  "Both players have the same Valor.": "雙方的勇武相同。"
+  "The {card} pile is locked through turn {turn}": "{card}供應堆被鎖定至第{turn}回合結束"
+  "You have the most Valor.": "你的勇武最多。"
+  "Your opponent has the most Valor.": "你的對手的勇武最多。"
+  "{card} is in {holder} now": "{card}現在在{holder}之中"
+  "{seat} bought {card}": "{seat}購買了{card}"
+  "{target} gained {attack} Attack": "{target}獲得了{attack}點攻擊力"
+  "{target} gained {attack} Attack and lost {health} Health": "{target}獲得了{attack}點攻擊力，並失去了{health}點生命值"
+  "{target} gained {health} Health": "{target}獲得了{health}點生命值"
+  "{target} lost {attack} Attack": "{target}失去了{attack}點攻擊力"
+  "{target} lost {attack} Attack and gained {health} Health": "{target}失去了{attack}點攻擊力，並獲得了{health}點生命值"
+  "{target} lost {attack} Attack and {health} Health": "{target}失去了{attack}點攻擊力和{health}點生命值"
+  "{target} lost {health} Health": "{target}失去了{health}點生命值"
+  "{target} takes {value} more damage after its side's next attack": "{target}在其一方的下一次攻擊後，會額外受到{value}點傷害"
+  "{whose} Field Trap {card} fired": "{whose}場地陷阱{card}發動了"
+  "{whose} Glory at {value} Valor is won": "{whose}{value}點勇武的榮耀已達成"
+  "{whose} Prophet is {value}": "{whose}先知為{value}"
+  "{whose} Valor is {value}": "{whose}勇武為{value}"
+  "{whose} backrow slot {lane} is closed for the rest of the fight": "{whose}第{lane}個後場位置在這場戰鬥的剩餘時間內關閉"
+  "{whose} graveyard is shuffled into a new deck": "{whose}墓地被洗成了新的牌堆"
+  "{whose} lane {lane} is closed for the rest of the fight": "{whose}第{lane}縱列在這場戰鬥的剩餘時間內關閉"
+  "Durability 3\nActivate: Deal {damage} damage, your opponent discards {discards|random card|random cards}, or a Unit is destroyed at the start of your next turn.": "耐久度3\n啟動：造成{damage}點傷害，你的對手丟棄{discards}張隨機的牌，或在你的下回合開始時摧毀一個單位。"
+  "Durability 4\nActivate: Deal {damage} damage, your opponent discards {discards|random card|random cards}, or all enemy Units are destroyed at the start of your next turn.": "耐久度4\n啟動：造成{damage}點傷害，你的對手丟棄{discards}張隨機的牌，或在你的下回合開始時摧毀所有敵方單位。"
+  "Brittle 3\nAura: Your Start and End of turn effects trigger {extra|additional time|additional times}.\nActivate: Discover a Start or End of turn card.": "易碎3\n光環：你的回合開始時和回合結束時效果額外觸發{extra}次。\n啟動：發現一張回合開始時或回合結束時牌。"
+  "Brittle 5\nAura: Your Start and End of turn effects trigger {extra|additional time|additional times}.\nActivate: Discover a Start or End of turn card.": "易碎5\n光環：你的回合開始時和回合結束時效果額外觸發{extra}次。\n啟動：發現一張回合開始時或回合結束時牌。"
+  "Brittle 3\nCry: Print The Coin or Warhero Tokens.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand.": "易碎3\n戰吼：印製幸運幣或戰爭英雄衍生物。\n回合結束時：將其洗入雙方牌堆；若為正面，你的那張改為置入手牌。"
+  "Lucky 1, Brittle 5\nCry: Print a Radiant The Coin or Warhero Token.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand.": "幸運1，易碎5\n戰吼：印製光輝幸運幣或光輝戰爭英雄衍生物。\n回合結束時：將其洗入雙方牌堆；若為正面，你的那張改為置入手牌。"
+  "Brittle 5\nStart of turn: A random Starship Piece in your hand costs ({discount}) less. If you have none, add a random Radiant one.": "易碎5\n回合開始時：你手牌中的一張隨機的星艦組件消耗減少({discount})點。若你沒有，將一張隨機的光輝星艦組件置入你的手牌。"
+  "Durability 4\nEvery {kills} Units your Spells destroy: Spell Damage +{spellDamage}.\nActivate: Add a random Radiant damaging Spell to your hand.": "耐久度4\n你的法術每摧毀{kills}個單位：法術傷害+{spellDamage}。\n啟動：將一張隨機的光輝傷害法術置入你的手牌。"
+  "Durability 3\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random luck-based card to your hand.": "耐久度3\n你每摧毀{kills}個單位：你的一方獲得幸運+{lucky}。\n啟動：將一張隨機的運氣牌置入你的手牌。"
+  "Durability 4\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random Radiant luck-based card to your hand.": "耐久度4\n你每摧毀{kills}個單位：你的一方獲得幸運+{lucky}。\n啟動：將一張隨機的光輝運氣牌置入你的手牌。"
+
 cards:
   core-001:
     from: "7f8c1af4-e93097b5"
@@ -1354,10 +1388,10 @@ cards:
     base: "戰吼：抉擇：抽你牌堆中消耗最高的牌；或消耗最低的牌。"
     radiant: "戰吼：抽你牌堆中消耗最高的牌和消耗最低的牌。"
   core-031:
-    from: "9498cb07-2cc728c7"
+    from: "9498cb07-bf0e53eb"
     name: "KY的數學方程式"
-    base: "造成費氏數列第(打出次數+1)項的傷害。\n回合結束時：將這張牌移回手牌。其消耗增加(1)點，最高為(4)。"
-    radiant: "造成費氏數列第(打出次數+3)項的傷害。\n回合結束時：將這張牌移回手牌。其消耗增加(1)點，最高為(4)。"
+    base: "造成費氏數列第(打出次數+1)項的傷害。\n回合結束時：將這張牌移回手牌。其消耗增加(1)點，最高為(5)。"
+    radiant: "造成費氏數列第(打出次數+3)項的傷害。\n回合結束時：將這張牌移回手牌。其消耗增加(1)點，最高為(5)。"
     previews:
       "Fib(times played + 1)": "費氏數列第(打出次數+1)項"
       "Fib(times played + 3)": "費氏數列第(打出次數+3)項"
@@ -1367,10 +1401,10 @@ cards:
     base: "突襲\n每當這張牌攻擊，該次攻擊每摧毀一個單位，抽{draw}張牌。"
     radiant: "突襲，順劈\n每當這張牌攻擊，該次攻擊每摧毀一個單位，抽{draw}張牌。"
   core-033:
-    from: "d222b971-0ca74487"
+    from: "d222b971-2a180751"
     name: "不穩定的複製機"
-    base: "在你打出一張牌後，將它的{copies}張複製品洗入你的牌堆。\n啟動：抽{draw}張牌。"
-    radiant: "在你打出一張牌後，將它的{copies}張光輝複製品洗入你的牌堆。\n啟動：抽{draw}張牌。"
+    base: "易碎3\n在你打出一張牌後，將它的{copies}張複製品洗入你的牌堆。\n啟動：抽{draw}張牌。"
+    radiant: "易碎5\n在你打出一張牌後，將它的{copies}張光輝複製品洗入你的牌堆。\n啟動：抽{draw}張牌。"
   core-034:
     from: "3b82e191-d9650373"
     name: "連帶損害"
@@ -1399,10 +1433,10 @@ cards:
     previews:
       "X = cards you played earlier this turn": "X=你本回合先前打出的牌數"
   core-039:
-    from: "31cd3f4d-74bd7872"
+    from: "31cd3f4d-8de1d0d8"
     name: "回收計畫"
-    base: "放逐這張牌。\n回合結束時：將你本回合打出的其他每張牌的一張複製品置入你的手牌。"
-    radiant: "放逐這張牌。\n回合結束時：將你本回合打出的其他每張牌的一張光輝複製品置入你的手牌。它們的消耗減少({discount})點。"
+    base: "超載({overload})。放逐這張牌。\n回合結束時：將你本回合打出的其他每張牌的一張複製品置入你的手牌。"
+    radiant: "超載({overload})。放逐這張牌。\n回合結束時：將你本回合打出的其他每張牌的一張光輝複製品置入你的手牌。它們的消耗減少({discount})點。"
     previews:
       "each other card you played this turn": "你本回合打出的其他每張牌"
   core-040:
@@ -1509,10 +1543,10 @@ cards:
     base: "回合開始時：召喚一個突襲衍生物。"
     radiant: "回合開始時：召喚一個突襲衍生物。\n光環：你的突襲衍生物擁有+{buff}/+{buff}。"
   core-059:
-    from: "b54ff410-9a04ac52"
+    from: "b54ff410-5654f6b7"
     name: "無偏見移民"
-    base: "啟動：將一張隨機的牌置入你的手牌。\n加碼(+2)：其消耗為({setCost})。"
-    radiant: "啟動：將一張隨機的光輝牌置入你的手牌。\n加碼(+2)：其消耗為({setCost})。"
+    base: "耐久度3\n啟動：將一張隨機的牌置入你的手牌。\n加碼(+2)：其消耗為({setCost})。"
+    radiant: "耐久度4\n啟動：將一張隨機的光輝牌置入你的手牌。\n加碼(+2)：其消耗為({setCost})。"
   core-060:
     from: "925779d3-a72a7854"
     name: "誘熊蜜罐"
@@ -1886,10 +1920,10 @@ cards:
       "Your largest pile": "你最大的一堆牌"
       "Your two largest piles": "你最大的兩堆牌"
   classic-020:
-    from: "c820542b-cb0b0d30"
+    from: "c820542b-d089ce8b"
     name: "懲戒之力"
-    base: "啟動：抉擇：造成{damage}點傷害；你的對手丟棄{discards}張隨機的牌；或選擇一個單位，在你的下回合開始時摧毀它。"
-    radiant: "啟動：抉擇：造成{damage}點傷害；你的對手丟棄{discards}張隨機的牌；或在你的下回合開始時摧毀所有敵方單位。"
+    base: "耐久度3\n啟動：抉擇：造成{damage}點傷害；你的對手丟棄{discards}張隨機的牌；或選擇一個單位，在你的下回合開始時摧毀它。"
+    radiant: "耐久度4\n啟動：抉擇：造成{damage}點傷害；你的對手丟棄{discards}張隨機的牌；或在你的下回合開始時摧毀所有敵方單位。"
   classic-021:
     from: "ab03cbab-8a3746f1"
     name: "龜結者"
@@ -1931,10 +1965,10 @@ cards:
     base: "不可摧毀\n戰吼：丟棄你的手牌並放逐你的牌堆。\n光環：你牌堆和墓地中的每張牌擁有返照。你每回合擁有+{mana}點法力。"
     radiant: "不可摧毀\n戰吼：丟棄你的手牌和牌堆。\n光環：你牌堆和墓地中的每張牌擁有返照。你每回合擁有+{mana}點法力。"
   classic-029:
-    from: "74424659-66d3c6ae"
+    from: "74424659-7cd110ce"
     name: "致命之書"
-    base: "將一個英雄的生命值設為13。\n結束本回合。"
-    radiant: "將一個英雄的生命值設為13。"
+    base: "將一個英雄的生命值設為17。\n結束本回合。"
+    radiant: "將一個英雄的生命值設為17。"
   classic-030:
     from: "0e8e658e-b176b825"
     name: "回收"
@@ -2084,10 +2118,10 @@ cards:
     base: "這張牌擁有任一玩家打出的上一張法術的文字；若尚未有法術被打出，則擁有幸運幣的文字。"
     radiant: "回音1\n這張牌擁有任一玩家打出的上一張法術的文字；若尚未有法術被打出，則擁有幸運幣的文字。"
   classic-058:
-    from: "7f242b29-bb8120ab"
+    from: "7f242b29-8a170983"
     name: "公共資源"
-    base: "回合開始時：從你對手的牌堆底部抽{cards}張牌。以此方式抽到的每張牌消耗減少({discount})點。"
-    radiant: "回合開始時和回合結束時：從你對手的牌堆底部抽{cards}張牌。以此方式抽到的每張牌消耗減少({discount})點。"
+    base: "易碎3\n回合開始時：從你對手的牌堆底部抽{cards}張牌。以此方式抽到的每張牌消耗減少({discount})點。"
+    radiant: "易碎5\n回合開始時和回合結束時：從你對手的牌堆底部抽{cards}張牌。以此方式抽到的每張牌消耗減少({discount})點。"
   classic-059:
     from: "d56fb772-24746f45"
     name: "瘟疫醫生"
@@ -2186,10 +2220,10 @@ cards:
     base: "堆疊\n光環：法術消耗增加({surcharge})點。"
     radiant: "堆疊\n光環：你對手的法術消耗增加({surcharge})點。"
   classic-078:
-    from: "9c55071d-30d906b6"
+    from: "9c55071d-ad538d27"
     name: "突變法術"
-    base: "啟動：從一個永久物上移除一個瘟疫指示物。若它是敵方的，放逐它；若是你後場的牌，抽{draw}張牌；若是你的單位，它攻擊一個隨機敵人{attacks}次。\n啟動：支付({placeCost})，在一個永久物上放置一個瘟疫指示物。"
-    radiant: "啟動♾️：從一個永久物上移除一個瘟疫指示物。若它是敵方的，放逐它；若是你後場的牌，抽{draw}張牌；若是你的單位，它攻擊一個隨機敵人{attacks}次。\n啟動：支付({placeCost})，在一個永久物上放置一個瘟疫指示物。"
+    base: "耐久度3\n啟動：從一個永久物上移除一個瘟疫指示物。若它是敵方的，放逐它；若是你後場的牌，抽{draw}張牌；若是你的單位，它攻擊一個隨機敵人{attacks}次。\n啟動：支付({placeCost})，在一個永久物上放置一個瘟疫指示物。"
+    radiant: "耐久度4\n啟動♾️：從一個永久物上移除一個瘟疫指示物。若它是敵方的，放逐它；若是你後場的牌，抽{draw}張牌；若是你的單位，它攻擊一個隨機敵人{attacks}次。\n啟動：支付({placeCost})，在一個永久物上放置一個瘟疫指示物。"
   classic-079:
     from: "8f75d5bb-897e8e5f"
     name: "風險骰子"
@@ -2201,10 +2235,10 @@ cards:
     base: "獻祭3，不可摧毀，隕石坑，突襲，踐踏"
     radiant: "獻祭3，不可摧毀，隕石坑，衝鋒，踐踏"
   classic-081:
-    from: "6383de2e-1ee6c66f"
+    from: "6383de2e-e31a1880"
     name: "興盛之力"
-    base: "啟動：抉擇：為你的英雄恢復{heal}點生命值；抽{draw}張牌；或使你手牌中的一張牌消耗減少({discount})點。"
-    radiant: "啟動：抉擇：為你的英雄恢復{heal}點生命值；抽{draw}張牌；或使你手牌中的一張牌消耗減少({discount})點。"
+    base: "耐久度3\n啟動：抉擇：為你的英雄恢復{heal}點生命值；抽{draw}張牌；或使你手牌中的一張牌消耗減少({discount})點。"
+    radiant: "耐久度4\n啟動：抉擇：為你的英雄恢復{heal}點生命值；抽{draw}張牌；或使你手牌中的一張牌消耗減少({discount})點。"
   classic-082:
     from: "f01771a0-3090abcb"
     name: "羊民"
@@ -2674,10 +2708,10 @@ cards:
     base: "召喚一個突襲衍生物。為你的英雄恢復{heal}點生命值。造成{damage}點傷害。"
     radiant: "召喚一個光輝突襲衍生物。為你的英雄恢復{heal}點生命值。造成{damage}點傷害。"
   classicplus-060:
-    from: "555ad878-76ba962e"
+    from: "555ad878-cbc32853"
     name: "遵照醫囑"
-    base: "啟動：將{apples}張萬用蘋果置入你的手牌。"
-    radiant: "啟動：將{apples}張光輝萬用蘋果置入你的手牌。"
+    base: "耐久度3\n啟動：將{apples}張萬用蘋果置入你的手牌。"
+    radiant: "耐久度4\n啟動：將{apples}張光輝萬用蘋果置入你的手牌。"
   classicplus-061:
     from: "1468787e-0d1a0f98"
     name: "飾品泡泡"
@@ -2699,8 +2733,8 @@ cards:
     base: "突襲，踐踏\n你本局每打出過一張水果牌，消耗減少({discount})點。"
     radiant: "突襲，踐踏，聖盾術\n你本局每打出過一張水果牌，消耗減少({discount})點。"
   classicplus-065:
-    from: "edfce99d-92d1e10e"
-    name: "三顆葡萄"
+    from: "398573bb-92d1e10e"
+    name: "兩顆葡萄"
     base: "將{grapes}張葡萄置入你的手牌。"
     radiant: "幸運1\n將{grapes}張光輝葡萄置入你的手牌。"
   classicplus-065-1:
@@ -2806,10 +2840,10 @@ cards:
     base: "抽{draw}張牌。場上、手牌中和牌堆中的每張牌獲得堆疊和穿透。解鎖每個區域。"
     radiant: "抽{draw}張牌。選擇所有牌或僅你的牌：其中場上、手牌中和牌堆中的每張牌獲得堆疊和穿透。解鎖每個區域。"
   classicplus-078:
-    from: "8a59e646-4f4c0536"
+    from: "8a59e646-76d34ee3"
     name: "Claude的資料中心"
-    base: "啟動：將一張隨機的AI生成牌置入你的手牌。其消耗為({setCost})。"
-    radiant: "啟動：將一張隨機的光輝AI生成牌置入你的手牌。其消耗為({setCost})。"
+    base: "耐久度3\n啟動：將一張隨機的AI生成牌置入你的手牌。其消耗為({setCost})。"
+    radiant: "耐久度4\n啟動：將一張隨機的光輝AI生成牌置入你的手牌。其消耗為({setCost})。"
   classicplus-t-ai-01:
     from: "2b3f1db5-b8c39993"
     name: "得力助手"
@@ -2914,20 +2948,20 @@ cards:
     previews:
       "Ascent level": "攀登等級"
   meditative-009:
-    from: "b64ab754-220cdc85"
+    from: "b64ab754-fb986fcf"
     name: "聯合報稅"
-    base: "光環：你的回合開始時和回合結束時效果額外觸發{extra}次。\n啟動：發現一張具有回合開始時或回合結束時效果的牌。"
-    radiant: "光環：你的回合開始時和回合結束時效果額外觸發{extra}次。\n啟動：發現一張具有回合開始時或回合結束時效果的牌。"
+    base: "易碎3\n光環：你的回合開始時和回合結束時效果額外觸發{extra}次。\n啟動：發現一張具有回合開始時或回合結束時效果的牌。"
+    radiant: "易碎5\n光環：你的回合開始時和回合結束時效果額外觸發{extra}次。\n啟動：發現一張具有回合開始時或回合結束時效果的牌。"
   meditative-010:
-    from: "117d33e1-015467d5"
+    from: "117d33e1-aa0a4fb3"
     name: "重複計算"
-    base: "光環：你的戰吼和死亡之聲效果額外觸發{extra}次。\n啟動：發現一張戰吼或死亡之聲牌。"
-    radiant: "光環：你的戰吼和死亡之聲效果額外觸發{extra}次。\n啟動：發現一張戰吼或死亡之聲牌。"
+    base: "易碎3\n光環：你的戰吼和死亡之聲效果額外觸發{extra}次。\n啟動：發現一張戰吼或死亡之聲牌。"
+    radiant: "易碎5\n光環：你的戰吼和死亡之聲效果額外觸發{extra}次。\n啟動：發現一張戰吼或死亡之聲牌。"
   meditative-011:
-    from: "ded82f9d-b1ab4216"
+    from: "ded82f9d-40d5b846"
     name: "一日雙賽"
-    base: "可交易，不可摧毀\n光環：你每回合打出的第一張牌會將它的一張複製品置入你的手牌。該複製品不是光輝，且其消耗為({setCost})。"
-    radiant: "可交易，不可摧毀\n光環：你每回合打出的第一張牌會將它的一張光輝複製品置入你的手牌。其消耗為({setCost})。"
+    base: "可交易，易碎3\n光環：你每回合打出的第一張牌會將它的一張複製品置入你的手牌。該複製品不是光輝，且其消耗為({setCost})。"
+    radiant: "可交易，易碎5\n光環：你每回合打出的第一張牌會將它的一張光輝複製品置入你的手牌。其消耗為({setCost})。"
     previews:
       "The first card you play each turn": "你每回合打出的第一張牌"
   meditative-012:
@@ -3081,10 +3115,10 @@ cards:
     base: "抽到時施放：將一張隨機的光輝牌置入你的手牌。其消耗增加({surcharge})點。"
     radiant: "抽到時施放：將一張隨機的光輝牌置入你的手牌。其消耗為({setCost})。"
   meditative-038:
-    from: "854167cc-3e66b1b4"
+    from: "854167cc-35917728"
     name: "H1B印表機"
-    base: "回合開始時：將一張隨機的光輝KY或中國牌置入你的手牌。"
-    radiant: "回合開始時：將一張隨機的光輝KY或中國牌置入你的手牌。其消耗為({setCost})。"
+    base: "易碎3\n回合開始時：將一張隨機的光輝KY或中國牌置入你的手牌。"
+    radiant: "易碎5\n回合開始時：將一張隨機的光輝KY或中國牌置入你的手牌。其消耗為({setCost})。"
   meditative-039:
     from: "57ed7d51-a895235d"
     name: "賭石成癮者"
@@ -3144,10 +3178,10 @@ cards:
     base: "將X張鴻運石置入你的手牌。抽{draw}張牌。"
     radiant: "將X張光輝鴻運石置入你的手牌。抽{draw}張牌。"
   meditative-044:
-    from: "c8d4525e-6ea23fd3"
+    from: "c8d4525e-34a111c2"
     name: "中國玉井"
-    base: "啟動：將一張鴻運石置入你的手牌。"
-    radiant: "啟動：將一張光輝鴻運石置入你的手牌。"
+    base: "耐久度3\n啟動：將一張鴻運石置入你的手牌。"
+    radiant: "耐久度4\n啟動：將一張光輝鴻運石置入你的手牌。"
   meditative-045:
     from: "7b92ad63-991b3a7b"
     name: "知識破壞者"
@@ -3214,10 +3248,10 @@ cards:
     base: "可交易\n移除場上或你手牌中一張光輝牌的光輝。你本回合打出的下一張牌變為光輝。"
     radiant: "可交易\n移除場上每張敵方牌的光輝。你本回合打出的下一張牌變為光輝。"
   meditative-054:
-    from: "b79f7216-8acbed7e"
+    from: "b79f7216-4c219850"
     name: "印鈔機"
-    base: "戰吼：抉擇：印製幸運幣或印製戰爭英雄衍生物。\n回合結束時：將印製的牌洗入雙方的牌堆。為你的那張拋一枚硬幣：若為正面，改為將其置入你的手牌。"
-    radiant: "幸運1\n戰吼：抉擇：印製光輝幸運幣或印製光輝戰爭英雄衍生物。\n回合結束時：將印製的牌洗入雙方的牌堆。為你的那張拋一枚硬幣：若為正面，改為將其置入你的手牌。"
+    base: "易碎3\n戰吼：抉擇：印製幸運幣或印製戰爭英雄衍生物。\n回合結束時：將印製的牌洗入雙方的牌堆。為你的那張拋一枚硬幣：若為正面，改為將其置入你的手牌。"
+    radiant: "幸運1，易碎5\n戰吼：抉擇：印製光輝幸運幣或印製光輝戰爭英雄衍生物。\n回合結束時：將印製的牌洗入雙方的牌堆。為你的那張拋一枚硬幣：若為正面，改為將其置入你的手牌。"
     previews:
       "the printed card": "印製的牌"
   meditative-055:
@@ -4467,10 +4501,10 @@ cards:
     base: "將{cards}張隨機的星艦組件置入你的手牌。"
     radiant: "將{cards}張隨機的光輝星艦組件置入你的手牌。"
   stinkyscape-125:
-    from: "81380472-8bb408ec"
+    from: "81380472-2e277cd4"
     name: "Jlockeed的太空競賽宣傳"
-    base: "回合開始時：你手牌中的一張隨機的星艦組件消耗減少({discount})點。若你沒有，將一張隨機的星艦組件置入你的手牌。"
-    radiant: "回合開始時：你手牌中的一張隨機的星艦組件消耗減少({discount})點。若你沒有，將一張隨機的光輝星艦組件置入你的手牌。"
+    base: "易碎3\n回合開始時：你手牌中的一張隨機的星艦組件消耗減少({discount})點。若你沒有，將一張隨機的星艦組件置入你的手牌。"
+    radiant: "易碎5\n回合開始時：你手牌中的一張隨機的星艦組件消耗減少({discount})點。若你沒有，將一張隨機的光輝星艦組件置入你的手牌。"
   stinkyscape-126:
     from: "153ba9ae-00f84e4d"
     name: "Jlockeed的永久採購遊說"
@@ -4958,10 +4992,10 @@ cards:
     base: "聖盾術"
     radiant: "聖盾術"
   traininggrounds-007:
-    from: "e182bbe4-a9a1e42a"
+    from: "e182bbe4-0d3f2a8f"
     name: "月亮之選"
-    base: "嘲諷，護甲3"
-    radiant: "嘲諷，護甲6"
+    base: "嘲諷，護甲2"
+    radiant: "嘲諷，護甲4"
   traininggrounds-008:
     from: "7ed9a273-6a00f6a5"
     name: "重錘手"
@@ -5016,15 +5050,15 @@ cards:
     base: "穿透\n在你召喚一個單位後，對一個隨機敵人造成{damage}點傷害。"
     radiant: "穿透\n在你召喚一個單位後，對一個隨機敵人造成{damage}點傷害。"
   traininggrounds-019:
-    from: "6c2ae479-df095afb"
+    from: "6c2ae479-8781ba57"
     name: "額外口糧"
-    base: "回合開始時：抽{draw}張牌。"
-    radiant: "回合開始時：抽{draw}張牌。其消耗減少({discount})點。"
+    base: "易碎3\n回合開始時：抽{draw}張牌。"
+    radiant: "易碎5\n回合開始時：抽{draw}張牌。其消耗減少({discount})點。"
   traininggrounds-020:
-    from: "a7614467-0710170a"
+    from: "a7614467-e1b31ab2"
     name: "徵兵海報"
-    base: "回合開始時：將一張隨機的訓練場牌置入你的手牌。"
-    radiant: "回合開始時：將一張隨機的光輝訓練場牌置入你的手牌。"
+    base: "易碎3\n回合開始時：將一張隨機的訓練場牌置入你的手牌。"
+    radiant: "易碎5\n回合開始時：將一張隨機的光輝訓練場牌置入你的手牌。"
   traininggrounds-021:
     from: "795fa44d-5716b163"
     name: "火舌圖騰"
@@ -5548,10 +5582,10 @@ cards:
     base: "巨型\n戰吼：超載({mana})。\n休眠{dormant}回合。\n甦醒時，獲得無限法力並抽{draw}張牌。"
     radiant: "巨型\n戰吼：超載({mana})。\n休眠{dormant}回合。\n甦醒時，獲得無限法力並抽{draw}張牌。"
   stinkyscapeplus-057:
-    from: "edfa7a2c-a3bc302b"
+    from: "edfa7a2c-51ab57ec"
     name: "相位編織機"
-    base: "啟動：將一張光輝相位織物置入你的手牌。"
-    radiant: "啟動：將一張光輝相位織物置入你的手牌。其消耗為({setCost})。"
+    base: "耐久度3\n啟動：將一張光輝相位織物置入你的手牌。"
+    radiant: "耐久度4\n啟動：將一張光輝相位織物置入你的手牌。其消耗為({setCost})。"
   stinkyscapeplus-058:
     from: "47a3cf5f-33bca859"
     name: "相位輸送帶"
@@ -5871,10 +5905,10 @@ cards:
     base: "獻祭1，風怒，遠程，護甲3\n傷害會造成燃燒。"
     radiant: "獻祭1，突襲，風怒，遠程，護甲6\n傷害會造成燃燒。"
   stinkyscapeplus-114:
-    from: "7ff842ee-e144b497"
+    from: "7ff842ee-998d4f8f"
     name: "君臨"
-    base: "獻祭1，風怒，遠程，順劈，護甲5\n傷害會造成燃燒。"
-    radiant: "獻祭1，突襲，風怒，遠程，順劈，護甲10\n傷害會造成燃燒。"
+    base: "獻祭1，風怒，遠程，順劈，護甲4\n傷害會造成燃燒。"
+    radiant: "獻祭1，突襲，風怒，遠程，順劈，護甲8\n傷害會造成燃燒。"
   stinkyscapeplus-115:
     from: "3c3eb8d7-f80f08b5"
     name: "耀斑"
@@ -5948,25 +5982,25 @@ cards:
     base: "獻祭1，無法攻擊，無法守備\n啟動：選擇一個敵方格子。對這張牌與該格子連線上的所有單位造成{damage}點穿透傷害。"
     radiant: "獻祭1，無法攻擊，無法守備\n啟動：選擇一個敵方格子。對這張牌與該格子連線上的所有單位造成{damage}點順劈穿透傷害。"
   stinkyscapeplus-128:
-    from: "f31a9116-7fae9e3b"
+    from: "f31a9116-b4b0b107"
     name: "加法重構器"
-    base: "回合開始時：將匕首、戰錘、耀斑、地平線或爬行者中隨機的一張置入你的手牌。"
-    radiant: "回合開始時：將光輝匕首、光輝戰錘、光輝耀斑、光輝地平線或光輝爬行者中隨機的一張置入你的手牌。"
+    base: "易碎3\n回合開始時：將匕首、戰錘、耀斑、地平線或爬行者中隨機的一張置入你的手牌。"
+    radiant: "易碎5\n回合開始時：將光輝匕首、光輝戰錘、光輝耀斑、光輝地平線或光輝爬行者中隨機的一張置入你的手牌。"
   stinkyscapeplus-129:
-    from: "f0abc388-03102478"
+    from: "f0abc388-c402ea92"
     name: "乘法重構器"
-    base: "回合開始時：將堡壘或天頂中隨機的一張置入你的手牌。它沒有超載。"
-    radiant: "回合開始時：將光輝堡壘或光輝天頂中隨機的一張置入你的手牌。它沒有超載。"
+    base: "易碎3\n回合開始時：將堡壘或天頂中隨機的一張置入你的手牌。它沒有超載。"
+    radiant: "易碎5\n回合開始時：將光輝堡壘或光輝天頂中隨機的一張置入你的手牌。它沒有超載。"
   stinkyscapeplus-130:
-    from: "2bf51043-02bf386a"
+    from: "2bf51043-6c591490"
     name: "指數重構器"
-    base: "回合開始時：將權杖、本影、四翼機、賽伊或船帆中隨機的一張置入你的手牌。它沒有獻祭消耗。"
-    radiant: "回合開始時：將光輝權杖、光輝本影、光輝四翼機、光輝賽伊或光輝船帆中隨機的一張置入你的手牌。它沒有獻祭消耗。"
+    base: "易碎3\n回合開始時：將權杖、本影、四翼機、賽伊或船帆中隨機的一張置入你的手牌。它沒有獻祭消耗。"
+    radiant: "易碎5\n回合開始時：將光輝權杖、光輝本影、光輝四翼機、光輝賽伊或光輝船帆中隨機的一張置入你的手牌。它沒有獻祭消耗。"
   stinkyscapeplus-131:
-    from: "75d32cc2-c45eff83"
+    from: "75d32cc2-28c21229"
     name: "迭冪重構器"
-    base: "回合開始時：從君臨、日蝕、八翼機、大村和烏鴉中，將一張隨機的牌置入你的手牌。它沒有獻祭消耗。"
-    radiant: "回合開始時：從君臨、日蝕、八翼機、大村和烏鴉中，將一張隨機的光輝牌置入你的手牌。它沒有獻祭消耗。"
+    base: "易碎3\n回合開始時：從君臨、日蝕、八翼機、大村和烏鴉中，將一張隨機的牌置入你的手牌。它沒有獻祭消耗。"
+    radiant: "易碎5\n回合開始時：從君臨、日蝕、八翼機、大村和烏鴉中，將一張隨機的光輝牌置入你的手牌。它沒有獻祭消耗。"
   stinkyscapeplus-132:
     from: "1ece6637-a1e8a89b"
     name: "大迴紋針理論II"
@@ -5998,10 +6032,10 @@ cards:
     base: "獻祭1，突襲，風怒，飛行，遠程，護甲3\n傷害會造成燃燒。"
     radiant: "獻祭1，突襲，風怒，飛行，遠程，穿透，護甲6\n傷害會造成燃燒。"
   stinkyscapeplus-133-5:
-    from: "262b433c-d9e4026d"
+    from: "262b433c-b335b339"
     name: "君蝕"
-    base: "獻祭1，突襲，風怒，飛行，遠程，順劈，護甲5\n傷害會造成燃燒。"
-    radiant: "獻祭1，突襲，風怒，飛行，遠程，穿透，順劈，護甲10\n傷害會造成燃燒。"
+    base: "獻祭1，突襲，風怒，飛行，遠程，順劈，護甲4\n傷害會造成燃燒。"
+    radiant: "獻祭1，突襲，風怒，飛行，遠程，穿透，順劈，護甲8\n傷害會造成燃燒。"
   stinkyscapeplus-134:
     from: "c07fe66d-c1f09f71"
     name: "爬行者籃"
@@ -7387,10 +7421,10 @@ cards:
     base: "將你的對手墓地中{cards}張隨機牌的複製品置入你的手牌。"
     radiant: "將你的對手墓地中{cards}張隨機牌的光輝複製品置入你的手牌。"
   felinorsvshumans-164:
-    from: "5afa2bfc-e552c452"
+    from: "5afa2bfc-7c6effca"
     name: "抄襲：影子圖書館"
-    base: "回合開始時：將你的對手上回合打出的一張隨機牌的一張複製品置入你的手牌。"
-    radiant: "回合開始時：將你的對手上回合打出的一張隨機牌的{copies}張複製品置入你的手牌。"
+    base: "易碎3\n回合開始時：將你的對手上回合打出的一張隨機牌的一張複製品置入你的手牌。"
+    radiant: "易碎5\n回合開始時：將你的對手上回合打出的一張隨機牌的{copies}張複製品置入你的手牌。"
     previews:
       "a random card your opponent played last turn": "你的對手上回合打出的一張隨機牌"
   felinorsvshumans-165:
@@ -8538,10 +8572,10 @@ cards:
     base: "耐久度3\n啟動：你的單位本回合獲得突襲並免疫。"
     radiant: "耐久度3\n啟動：你的單位本回合獲得衝鋒並免疫。"
   vainglorious-109:
-    from: "f71f400a-5a8245f7"
+    from: "f71f400a-558e358f"
     name: "超級邪惡巨型企業"
-    base: "巨型\n當這張牌在你手中時，當你獲得法力以外的資源時，其消耗減少({discount})點。\n啟動：召喚{units}個隨機的Vainglorious單位。"
-    radiant: "巨型\n當這張牌在你手中時，當你獲得法力以外的資源時，其消耗減少({discount})點。\n啟動：召喚{units}個隨機的光輝Vainglorious單位。"
+    base: "可交易，巨型\n當這張牌在你手中時，當你獲得法力以外的資源時，其消耗減少({discount})點。\n啟動：召喚{units}個隨機的Vainglorious單位。"
+    radiant: "可交易，巨型\n當這張牌在你手中時，當你獲得法力以外的資源時，其消耗減少({discount})點。\n啟動：召喚{units}個隨機的光輝Vainglorious單位。"
   vainglorious-110:
     from: "c4b58d0a-009cf23d"
     name: "男爵的強力一擊"
@@ -8866,10 +8900,10 @@ cards:
     base: "召喚定位鎖：中路的一個隨機單位和定位鎖：輔助的一個隨機單位，並觸發其戰吼。當其中一個死亡時，另一個也會死亡。"
     radiant: "召喚定位鎖：中路的一個隨機光輝單位和定位鎖：輔助的一個隨機光輝單位，並觸發其戰吼。當其中一個死亡時，另一個也會死亡。"
   vainglorious-170:
-    from: "d05869a0-cb96da71"
+    from: "d05869a0-2574c0ec"
     name: "抽卡狂匿名互助會"
-    base: "啟動：將一張隨機的運氣牌置入你的手牌。使其獲得分解，並拋一枚硬幣決定是否獲得幸運+{lucky}。"
-    radiant: "啟動：將一張隨機的運氣牌置入你的手牌。使其獲得分解，並拋一枚硬幣決定是否獲得幸運+1至+{mostLucky}。"
+    base: "耐久度3\n啟動：將一張隨機的運氣牌置入你的手牌。使其獲得分解，並拋一枚硬幣決定是否獲得幸運+{lucky}。"
+    radiant: "耐久度4\n啟動：將一張隨機的運氣牌置入你的手牌。使其獲得分解，並拋一枚硬幣決定是否獲得幸運+1至+{mostLucky}。"
   vainglorious-171:
     from: "e39aee48-831ca0fe"
     name: "定位宣誓"
@@ -8916,7 +8950,7 @@ cards:
     from: "3e36ae40-859e5961"
     name: "手下礦工"
     base: "靈活，無法攻擊\n光環：你的近戰手下、遠程手下、重型手下和手下隊長擁有+{buff}/+{buff}。\n啟動：從這四種中隨機召喚一個。"
-    radiant: "靈活，無法攻擊\n光環：你的近戰手下、遠程手下、重型手下和手下隊長擁有+{buff}/+{buff}。\n啟動2：從這四種中隨機召喚一個，其擁有幸運{lucky}。"
+    radiant: "靈活，無法攻擊\n光環：你的近戰手下、遠程手下、重型手下和手下隊長擁有+{buff}/+{buff}。\n啟動2：以幸運{lucky}從這四種中隨機召喚一個。"
   vainglorious-180-1:
     from: "eea75dca-e973b145"
     name: "近戰手下"
@@ -9031,8 +9065,8 @@ cards:
   vainglorious-194:
     from: "0598a5e9-d8f0ab69"
     name: "鑽石手"
-    base: "你的每個單位首次將降至其生命值一半以下時，取消該次傷害的剩餘部分，並獲得{credits}信用點。"
-    radiant: "你的每個單位首次將降至其生命值一半以下時，取消該次傷害的剩餘部分，並獲得{credits}信用點。\n戰吼：抽{draw}張牌。"
+    base: "你的每個單位首次將低於其生命值的一半時，取消該次傷害的剩餘部分，並獲得{credits}信用點。"
+    radiant: "你的每個單位首次將低於其生命值的一半時，取消該次傷害的剩餘部分，並獲得{credits}信用點。\n戰吼：抽{draw}張牌。"
   vainglorious-195:
     from: "1802733a-e71e1b63"
     name: "黑手"
@@ -9072,17 +9106,17 @@ cards:
     previews:
       "Up to 5 times a turn": "每回合最多5次"
   vainglorious-201:
-    from: "40a7955a-86b8c0fc"
+    from: "40a7955a-d71a43d9"
     name: "學習施法"
-    base: "你的法術每再摧毀{kills}個單位，獲得法術傷害+{spellDamage}。\n啟動：將一張隨機的傷害法術置入你的手牌。"
-    radiant: "你的法術每再摧毀{kills}個單位，獲得法術傷害+{spellDamage}。\n啟動：將一張隨機的光輝傷害法術置入你的手牌。"
+    base: "耐久度3\n你的法術每再摧毀{kills}個單位，獲得法術傷害+{spellDamage}。\n啟動：將一張隨機的傷害法術置入你的手牌。"
+    radiant: "耐久度4\n你的法術每再摧毀{kills}個單位，獲得法術傷害+{spellDamage}。\n啟動：將一張隨機的光輝傷害法術置入你的手牌。"
     previews:
       "Each time your Spells have destroyed {kills} more Units": "你的法術每再摧毀{kills}個單位"
   vainglorious-202:
-    from: "37362ecc-ec31795e"
+    from: "37362ecc-1943255b"
     name: "紙鎮"
-    base: "你每再摧毀{kills}個單位，你的一方獲得幸運+{lucky}。\n啟動：將一張隨機的運氣牌置入你的手牌。"
-    radiant: "你每再摧毀{kills}個單位，你的一方獲得幸運+{lucky}。\n啟動：將一張隨機的光輝運氣牌置入你的手牌。"
+    base: "耐久度3\n你每再摧毀{kills}個單位，你的一方獲得幸運+{lucky}。\n啟動：將一張隨機的運氣牌置入你的手牌。"
+    radiant: "耐久度4\n你每再摧毀{kills}個單位，你的一方獲得幸運+{lucky}。\n啟動：將一張隨機的光輝運氣牌置入你的手牌。"
     previews:
       "Each time you have destroyed {kills} more Units": "你每再摧毀{kills}個單位"
   vainglorious-203:
@@ -9191,10 +9225,10 @@ cards:
     base: "不可摧毀\n啟動：召喚一個霜灼和{giants}個霜巨人。\n啟動：抉擇：將你對手手牌中的{cards}張牌變形為永凍；或為你的對手施放驟寒。"
     radiant: "不可摧毀\n啟動：召喚一個光輝霜灼和{giants}個霜巨人。\n啟動：將你對手手牌中的{cards}張牌變形為永凍，並為你的對手施放光輝驟寒。"
   vainglorious-216:
-    from: "a2f58070-aebd244e"
+    from: "a2f58070-abcbd84a"
     name: "超級偵察2000"
-    base: "耐久度4\n啟動：選擇召喚一個偵察地雷或一個偵察陷阱。"
-    radiant: "耐久度4\n啟動：選擇召喚一個光輝偵察地雷或一個光輝偵察陷阱。"
+    base: "耐久度4\n啟動2：選擇召喚一個偵察地雷或一個偵察陷阱。"
+    radiant: "耐久度4\n啟動2：選擇召喚一個光輝偵察地雷或一個光輝偵察陷阱。"
   vainglorious-217:
     from: "489b0e89-8d837742"
     name: "KY的檔案庫"
@@ -10885,10 +10919,10 @@ cards:
     base: "戰鬥開始時：觸發每個友方單位的死亡之聲。"
     radiant: "戰鬥開始時：觸發每個友方單位的死亡之聲{times}次。"
   battlegrounds-025:
-    from: "e38bc407-5437dc33"
+    from: "e38bc407-10174e38"
     name: "抄襲：小組報告"
-    base: "回合結束時：使你的其他抄襲單位獲得+2/+2。"
-    radiant: "回合結束時：使你的其他抄襲單位獲得+4/+4。"
+    base: "回合結束時：使你的其他抄襲單位獲得+2/+1。"
+    radiant: "回合結束時：使你的其他抄襲單位獲得+4/+2。"
   battlegrounds-026:
     from: "ab417391-9b47270d"
     name: "抄襲：版本紀錄"
@@ -10969,10 +11003,10 @@ cards:
     from: "9f5f413a-6a00f6a5"
     name: "小不點"
   battlegrounds-040:
-    from: "56917c74-8e6efbcc"
+    from: "56917c74-00cc2c07"
     name: "阿爾法的替補"
-    base: "在你打出另一個野獸後，使它和這張牌獲得+2/+1。"
-    radiant: "在你打出另一個野獸後，使它和這張牌獲得+4/+2。"
+    base: "在你打出另一個野獸後，使它和這張牌獲得+2/+2。"
+    radiant: "在你打出另一個野獸後，使它和這張牌獲得+4/+4。"
   battlegrounds-041:
     from: "048cccd8-c5a72765"
     name: "頂級委員會"
@@ -11093,10 +11127,10 @@ cards:
     base: "當一個敵方單位攻擊時揭示，每場戰鬥一次：在它命中前，對其造成X點傷害，X={multiplier}×你的酒館等階。"
     radiant: "當一個敵方單位攻擊時揭示，每場戰鬥一次：在它命中前，對其造成X點傷害，X={multiplier}×你的酒館等階。"
   battlegrounds-064:
-    from: "635310e2-9182ae23"
+    from: "635310e2-c3f8e11d"
     name: "常客集點卡"
     base: "你每購買5個單位後，將一張不高於你的酒館等階的隨機單位牌置入你的手牌。"
-    radiant: "你每購買5個單位後，將2張不高於你的酒館等階的隨機單位牌置入你的手牌。"
+    radiant: "你每購買3個單位後，將一張不高於你的酒館等階的隨機單位牌置入你的手牌。"
   battlegrounds-065:
     from: "d4097a9b-59fae65a"
     name: "改天再約"
@@ -11404,3 +11438,68 @@ cards:
     name: "假真空"
     base: "施放發現異常！，然後將它的另外{copies}張複製品置入你的手牌。"
     radiant: "施放光輝發現異常！，然後將它的另外{copies}張光輝複製品置入你的手牌。"
+  jlorejlards-001:
+    from: "e3c64274-b4241733"
+    name: "銅幣"
+    base: "抽到時施放：獲得{mana}點法力。"
+    radiant: "抽到時施放：獲得{mana}點法力。"
+  jlorejlards-002:
+    from: "27a78440-b4241733"
+    name: "銀幣"
+    base: "抽到時施放：獲得{mana}點法力。"
+    radiant: "抽到時施放：獲得{mana}點法力。"
+  jlorejlards-003:
+    from: "6c94b6b3-b4241733"
+    name: "金幣"
+    base: "抽到時施放：獲得{mana}點法力。"
+    radiant: "抽到時施放：獲得{mana}點法力。"
+  jlorejlards-004:
+    from: "cd7832dc-b4241733"
+    name: "鑽石"
+    base: "抽到時施放：獲得{mana}點法力。"
+    radiant: "抽到時施放：獲得{mana}點法力。"
+  jlorejlards-005:
+    from: "15970992-6dcd72cf"
+    name: "Tix"
+    base: "抽到時施放：獲得{valor}點勇武。"
+    radiant: "抽到時施放：獲得{valor}點勇武。"
+  jlorejlards-006:
+    from: "7be04ca1-6dcd72cf"
+    name: "Robux"
+    base: "抽到時施放：獲得{valor}點勇武。"
+    radiant: "抽到時施放：獲得{valor}點勇武。"
+  jlorejlards-007:
+    from: "a9245e45-6dcd72cf"
+    name: "Jlore"
+    base: "抽到時施放：獲得{valor}點勇武。"
+    radiant: "抽到時施放：獲得{valor}點勇武。"
+  jlorejlards-008:
+    from: "e6804826-ed0dea35"
+    name: "見習侍僧"
+    base: "戰吼：祈求{prophet}。"
+    radiant: "戰吼：祈求{prophet}。"
+  jlorejlards-009:
+    from: "b0dd6a63-76f862e0"
+    name: "殞命牧師"
+    base: "戰吼：每有一個相鄰的單位，便祈求{prophet}。"
+    radiant: "戰吼：每有一個友方單位，便祈求{prophet}。"
+  jlorejlards-010:
+    from: "04c65db8-907b5b15"
+    name: "先知注入"
+    base: "祈求{prophet}。復原{refresh}點法力。"
+    radiant: "祈求{prophet}。復原{refresh}點法力。"
+  jlorejlards-011:
+    from: "552a6095-a3a913dd"
+    name: "造神者"
+    base: "死亡之聲：祈求{prophet}。"
+    radiant: "死亡之聲：祈求{prophet}。"
+  jlorejlards-012:
+    from: "24a4b988-84a678c5"
+    name: "石榴"
+    base: "祈求{prophet}。"
+    radiant: "祈求{prophet}。"
+  jlorejlards-013:
+    from: "666f7e73-91673027"
+    name: "詛咒之豬"
+    base: "抽到時施放：失去{valor}點勇武。"
+    radiant: "抽到時施放：失去{valor}點勇武。"

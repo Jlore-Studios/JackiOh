@@ -61,7 +61,6 @@ describe("R2722001 a readable Mythic's entrance holds its entry for the takeover
     const [spell] = plan([play("spell-mythic")]);
     expect(spell?.entrance).toMatchObject({ tier: "mythic" });
     expect(spell?.setPiece?.holdMs ?? 0).toBe(TAKEOVER_HOLD_MS);
-    // A token printed Mythic summoned without a play makes its entrance on its summoned.
     expect(plan([summon("token-mythic", "t1")])[0]?.setPiece?.holdMs).toBe(TAKEOVER_HOLD_MS);
 
     const [legend] = plan([play("unit-legend"), summon("unit-legend")]);
@@ -73,7 +72,6 @@ describe("R2722001 a readable Mythic's entrance holds its entry for the takeover
     expect(plan([play("hidden", "hidden")], p2)[0]?.entrance).toBeUndefined();
     const set: GameEvent = { type: "cardPlayed", player: "p1", instanceId: "c60", defId: "unit-mythic", costPaid: 1, formerId: "c56" };
     expect(plan([set])[0]?.entrance).toBeUndefined();
-    // A Trap's play is its set, and makes no entrance either.
     expect(plan([play("trap-mythic")])[0]?.entrance).toBeUndefined();
     expect(plan([play("trap-legend")])[0]?.entrance).toBeUndefined();
   });
@@ -217,7 +215,6 @@ describe("R3405000 a Mythic Field Spell's landing, and one takeover per Mythic p
     expect(plan([landed("field-mythic", "c2", { formerId: "c1" })])[0]?.entrance).toBeUndefined();
     expect(plan([landed("hidden", "hidden")], p2)[0]?.entrance).toBeUndefined();
     expect(plan([landed("field-legend", "l1")])[0]?.entrance).toBeUndefined();
-    // A Trap's card in the backrow is no Field Spell either.
     expect(plan([landed("trap-mythic", "t1")])[0]?.entrance).toBeUndefined();
   });
 
@@ -230,7 +227,6 @@ describe("R3405000 a Mythic Field Spell's landing, and one takeover per Mythic p
     const mixed = plan([summon("token-mythic", "v1"), summon("token-mythic-2", "g1")]);
     expect(mixed.map((entry) => entry.entrance?.yielded === true)).toEqual([false, false]);
     expect(holds(mixed)).toEqual([TAKEOVER_HOLD_MS, 0]);
-    // The next action's copy takes over again.
     expect(plan([summon("token-mythic", "v4")])[0]?.entrance?.yielded).toBeUndefined();
     // Under reduced motion the copies yield too, so one still shows.
     expect(plan([summon("token-mythic", "v1"), summon("token-mythic", "v2")], p1, { reduced: true }).map((entry) => entry.entrance?.yielded === true)).toEqual([false, true]);

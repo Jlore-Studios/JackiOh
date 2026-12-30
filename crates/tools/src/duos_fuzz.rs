@@ -2941,7 +2941,6 @@ mod tests {
             assert!(step <= run.log.len(), "step {step}");
             assert_eq!(paused, !run.paused.is_empty());
             assert!(ms <= CHECKPOINT_TIME_BOUND_MS);
-            // The wave records the same checkpoint.
             let outcome = honest_game(1).outcome;
             assert_eq!(outcome.error, None);
             assert_eq!(outcome.checkpoint_paused, paused);

@@ -100,7 +100,6 @@ describe("R3405001 Meditative's Unit signatures, first batch", () => {
       // It solidifies after the beam lands.
       expect(bounce?.delayMs).toBeGreaterThan(beam.flightMs);
     });
-    // The other seat's Devin fills its own side.
     expect(run(DEVIN, [summon("p2", 4)], D, "p2")[0]?.cues[1]).toMatchObject({ to: tid(testid.zone("opponent", "units", 4)) });
     // The opponent's summon is none of his: its row plays.
     expect(run(DEVIN, [summon("p2", 4)], D, "p1", view)).toEqual([{ cues: [], row: undefined }]);
@@ -175,7 +174,6 @@ describe("R3405001 Meditative's Unit signatures, first batch", () => {
     ]);
     expect(cues[2]).toMatchObject({ preset: "sparkle", spread: "point", at: tid(tgt, { x: 0.5, y: 0.3 }) });
     expect(cues[4]).toMatchObject({ spread: "area", at: tid(tgt, { x: 0.5, y: 0.05 }) });
-    // The other seat's Mayor strides onto its own side.
     const theirs = entrance("coinFlip", MAYOR, D, 0, "p2");
     expect(theirs.cues[0]).toMatchObject({ at: tid(theirs.tgt), side: "opponent" });
     // No recipe: the hit of a target his aura picked plays its own row.
@@ -198,7 +196,6 @@ describe("R3405001 Meditative's Unit signatures, first batch", () => {
     const buff = (card: { instanceId: string; defId: string }): GameEvent => ({ type: "upgraded", instanceId: card.instanceId, defId: card.defId, change: { kind: "stats", attack: 1, health: 1 } });
     const hidden = { instanceId: "hidden", defId: "hidden" };
     const [hand, deck, adjacent, unclaimed] = run(TATCHES, [buff(own), buff(hidden), buff(beside), { type: "healed", targetId: beside.instanceId, amount: 1 }], D, "p1", view, "endOfTurn");
-    // The light climbs its five tiers bottom first, then arcs off its crown.
     const climb = hand?.cues.slice(0, 5) ?? [];
     expect(climb.map((cue) => cue.delayMs)).toEqual([0, 1, 2, 3, 4].map((k) => frac(k * 0.07, D)));
     expect(climb[0]).toMatchObject({ kind: "burst", at: tid(testid.card("ex"), { x: 0.5, y: 0.85 }) });
@@ -296,7 +293,6 @@ describe("R3405001 Meditative's Unit signatures, first batch", () => {
       { cues: [], row: undefined },
       { cues: [], row: undefined },
     ]);
-    // The other seat's Prison drags this seat's Unit into its own cell.
     const mine = unitAt(view, "you", 0);
     expect(run(PRISON, [capture(mine.instanceId, "p2")], D, "p2", fullBoardView(), "whenever")[0]?.cues[2]).toMatchObject({ from: tid(testid.card(mine.instanceId)), to: tid(testid.zone("opponent", "units", LANE)) });
   });

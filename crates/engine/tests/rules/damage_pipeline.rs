@@ -182,7 +182,6 @@ mod e6_trample_on_a_spell {
             },
         );
         assert_eq!(sink.state.players[P2].hero.health, 23);
-        // Without it, nothing tramples.
         let third = put_at(sink.state, &grunt.id, slot(P2, Row::Units, 3));
         deal_damage(
             &mut sink,

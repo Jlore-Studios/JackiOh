@@ -195,7 +195,6 @@ mod tests {
 
             #[test]
             fn r1204_lose_health_is_not_caught() {
-                // At 5 health Rotten Grape's loss is lethal, and no damage for Unan to catch.
                 let mut s = scenario(json!({
                     "p1": { "health": 5, "hand": [GRAPE, FILLER], "field": [UNAN] },
                     "p2": { "hand": [FILLER] },
