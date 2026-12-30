@@ -13218,7 +13218,7 @@
       }
     },
     "10438": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -13238,16 +13238,16 @@
           "where": "crates/shared/src/cosmetics.rs:1290"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-30T19:13:58Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52819951928",
+      "run_id": "pending:645f4a9c-1798658186",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-30T19:07:15Z",
+      "started_at": "2026-12-30T19:17:03Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47821,9 +47821,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T19:16:10Z",
+    "at": "2026-12-30T19:17:03Z",
     "url": "",
-    "what": "revise #10455 on claude-6"
+    "what": "revise #10438 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-30T19:03:30Z",
