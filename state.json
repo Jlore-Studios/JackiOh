@@ -44341,23 +44341,15 @@
     "what": "revise #10205 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-30T07:59:28Z",
+    "at": "2026-12-30T08:37:13Z",
     "notes": [
-      "CI on #10267: #10267: queued a CI fix",
-      "#9604: `claude-1` can start again, so its hold is lifted",
-      "delivered review #10229 on claude-8 (run 52707091327): reviewed",
-      "delivered review #10325 on muse-2 (run 52705367253): approved",
-      "delivered build #10319 on muse-3 (run 52698574721): built",
-      "delivered build #9612 on claude-1 (run 52697072473): built",
-      "delivered build #9614 on claude-8 (run 52696906808): built",
-      "started review #10327 on claude-1 (run 52710498719)",
-      "started review #10328 on claude-8 (run 52710662157)",
-      "started review #10326 on muse-3 (run 52710844969)",
-      "started plan #10100 on claude-3 (run 52710968563)",
-      "started review #10311 on claude-8 (run 52711125126)",
-      "started revise #10267 on muse-2 (run 52711310551)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 75%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-30T10:30:00Z; it can start a build or a plan again in 2h 04m; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 53%, too close to its 50% cap outside its hours to start a long run (it starts under 40%); it resets at 2026-12-30T08:50:00Z; it can start a build or a plan again in 24m; `claude-6` 5-hour usage is 57%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T09:00:00Z; it can start a build or a plan again in 34m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8520 behind #9604 (being built now), #10205, #10268, #10286, #10311, #10314, #10323, #10327 and #10328 (`apps/web/README.md`, `e2e/README.md`, `crates/tools/README.md`), until 03:17 at most; #9608 behind #9604 (being built now), #10205, #10267, #10286, #10304 (being built now), #10311, #10314, #10323, #10327 and #10328 (`apps/web/src/i18n/i18n.ts`, `apps/web/public/old-browser.js`, `apps/web/index.html` and 13 more), until 02:42 at most; #9610 behind #9604 (being built now), #10205, #10267, #10286, #10304 (being built now), #10311, #10314, #10323, #10327 and #10328 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `apps/web/src/settings/controls.test.tsx` and 10 more), until 02:42 at most; #9673 behind #9604 (being built now), #10205, #10267, #10286, #10304 (being built now), #10311, #10314, #10323, #10327 and #10328 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `apps/web/public/old-browser.js` and 12 more), until 03:51 at most; #10301 behind #10267 and #10268 (`crates/tools/src/battlegrounds.rs`, `crates/tools/README.md`), until 02:26 at most",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (59 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#10259: its own review goes to its final audit: `claude-8` 5-hour usage is 92%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T11:30:00Z; it can start again only in 2h 52m, more than the 20 minutes an item waits for its owner",
+      "#10205: its own review goes to its final audit: `claude-3` it refused a call; its limit resets at 2026-12-30T09:30:00Z; it can start again only in 52m, more than the 20 minutes an item waits for its owner",
+      "#10320 is held for `claude-4` until 02:50 (5-hour usage is 53%, too close to its 50% cap outside its hours to start a long run (it starts under 40%))",
+      "delivered review #10259 on claude-8 (run 52708788610): interrupted",
+      "started revise #10205 on muse-2 (run 52713805020)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-30T09:30:00Z; `claude-7` 5-hour usage is 75%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-30T10:30:00Z; it can start a build or a plan again in 1h 48m; `claude-8` 5-hour usage is 92%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-30T11:30:00Z; it can start a build or a plan again in 2h 48m; `claude-1` is busy; `claude-4` 5-hour usage is 53%, too close to its 50% cap outside its hours to start a long run (it starts under 40%); it resets at 2026-12-30T08:50:00Z; it can start a build or a plan again in 8m; `claude-6` 5-hour usage is 57%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T09:00:00Z; it can start a build or a plan again in 18m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #10320 held for `claude-4` until 02:50 (5-hour usage is 53%, too close to its 50% cap outside its hours to start a long run (it starts under 40%)); not built yet, as work ahead of them edits the same files: #8520 behind #9604 (being built now), #10205, #10268, #10301 (being built now), #10311, #10314, #10323, #10327 and #10328 (`apps/web/README.md`, `e2e/README.md`, `crates/tools/README.md`), until 03:17 at most; #9608 behind #9604 (being built now), #10205, #10267, #10304 (being built now), #10311, #10314, #10323, #10327 and #10328 (`apps/web/src/i18n/i18n.ts`, `apps/web/public/old-browser.js`, `apps/web/index.html` and 13 more), until 02:42 at most; #9610 behind #9604 (being built now), #10205, #10267, #10304 (being built now), #10311, #10314, #10323, #10327 and #10328 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `apps/web/src/settings/controls.test.tsx` and 10 more), until 02:42 at most; #9673 behind #9604 (being built now), #10205, #10267, #10304 (being built now), #10311, #10314, #10323, #10327 and #10328 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`, `apps/web/public/old-browser.js` and 12 more), until 03:51 at most",
+      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (79 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -45070,7 +45062,7 @@
     "52712127866": "2026-12-30T08:29:49Z",
     "52713805020": "2026-12-30T08:40:31Z"
   },
-  "loop_tick": "2026-12-30T07:59:28Z",
+  "loop_tick": "2026-12-30T08:37:13Z",
   "machine_disk": {
     "issue": null,
     "reading": {
