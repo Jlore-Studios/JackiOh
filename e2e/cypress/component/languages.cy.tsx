@@ -10,7 +10,7 @@ import { CATALOG } from "@jackioh/cards";
 import type { CardDef } from "@jackioh/shared";
 import type { ReactElement } from "react";
 import { CardFace, faceModel, faceText } from "../../../apps/web/src/cards/index.ts";
-import { loadCardTables } from "../../../apps/web/src/cards/chinese.ts";
+import { loadCardTables, readerDef } from "../../../apps/web/src/cards/chinese.ts";
 import { FIT_FLOOR_PX } from "../../../apps/web/src/cards/constants.ts";
 import { showsFullArt } from "../../../apps/web/src/cards/fullArt.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
@@ -35,7 +35,8 @@ import { speakStretched, stretch } from "../../../apps/web/src/test/stretched.ts
 import { heightFor } from "../../support/artPages.tsx";
 import { evidenceShot } from "../../support/evidence.ts";
 import { FIT_BOXES, FIT_SETTLE_TIMEOUT_MS, expectNoHorizontalOverflow, must } from "../../support/layout.ts";
-import { expectRoomInStretched, roomProblems } from "../../support/room.ts";
+import { expectRoomIn, expectRoomInStretched, roomProblems } from "../../support/room.ts";
+import { speakTurkish } from "../../support/turkish.ts";
 
 const BOARD = ".game-board, [data-testid=board]";
 
@@ -327,6 +328,63 @@ describe("R9598000 the screens hold the stretched language", () => {
       cy.mount(<TopBar />);
       expectRoomInStretched(".screen-nav", speakStretched);
       expectNoHorizontalOverflow(viewport);
+    });
+  }
+});
+
+describe("R9596000 Turkish as it ships", () => {
+  /** For each type, the cards with the longest Turkish names and, of those a face prints whole, the longest Turkish texts. */
+  function longestTurkish(perType: number): CardDef[] {
+    const own = DEFS.map((def) => ({ def, words: readerDef(def), whole: !faceText(faceModel({ defId: def.id, def, radiant: false })).less }));
+    const top = (type: string, size: (entry: (typeof own)[number]) => number): CardDef[] =>
+      own
+        .filter(({ def }) => def.type === type)
+        .sort((a, b) => size(b) - size(a))
+        .slice(0, perType)
+        .map(({ def }) => def);
+    return [
+      ...new Set(TYPES.flatMap((type) => [...top(type, ({ words, whole }) => (whole ? words.base.text.length : 0)), ...top(type, ({ words }) => words.name.length)])),
+    ];
+  }
+
+  for (const { width, clampAllowed } of FIT_BOXES) {
+    it(`R9596000 the longest Turkish cards fit at ${String(width)} px`, () => {
+      cy.viewport(1280, 1200);
+      cy.wrap(null).then(() => speakTurkish());
+      cy.then(() => {
+        const defs = longestTurkish(3);
+        const first = must(defs[0], "a card");
+        expect(readerDef(first).base.text, "PREMISE: the cards are Turkish").not.to.eq(first.base.text);
+        cy.mount(<Faces defs={defs} width={width} />);
+        cy.get(`[data-fit-box="${first.id}"] .card-name`).should("have.text", readerDef(first).name);
+        expectFacesFit(defs, width, clampAllowed);
+        evidenceShot(`languages/tr-cards-${String(width)}`);
+      });
+    });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    it(`R9596000 the board and the settings have room for Turkish on a ${viewport.label}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      cy.mount(
+        <CatalogContext.Provider value={lookupFromDefs(CATALOG)}>
+          <div className="app-shell app-shell--wide">
+            <Game view={fullBoardView()} legal={[]} onAction={() => undefined} />
+          </div>
+        </CatalogContext.Provider>,
+      );
+      expectRoomIn(BOARD, speakTurkish);
+      expectNoHorizontalOverflow(viewport);
+      evidenceShot(`languages/tr-board-${viewport.label}`, { capture: "viewport" });
+      for (const tab of ["gameplay", "visuals", "audio"] as const satisfies readonly SettingsSectionId[]) {
+        cy.wrap(null).then(() => {
+          resetLocaleForTests();
+        });
+        cy.mount(<SettingsPanel key={tab} onClose={() => undefined} initialTab={tab} />);
+        expectRoomIn('[role="dialog"]', speakTurkish);
+        expectNoHorizontalOverflow(viewport);
+        evidenceShot(`languages/tr-settings-${tab}-${viewport.label}`, { capture: "viewport" });
+      }
     });
   }
 });

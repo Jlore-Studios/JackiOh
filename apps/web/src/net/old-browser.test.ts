@@ -22,6 +22,7 @@ const ENTRY_URL = `${ORIGIN}/assets/index-test.js`;
 const ENGLISH = "Your browser is too old for JackiOh. Update it, or try another one.";
 const CHINESE = "你的浏览器版本太旧，无法运行 JackiOh。请更新浏览器，或换一个试试。";
 const SPANISH = "Tu navegador es demasiado antiguo para JackiOh. Actualízalo o prueba con otro.";
+const TURKISH = "Tarayıcın JackiOh için çok eski. Onu güncelle veya başka bir tarayıcı dene.";
 
 /** What the browser under the script has: all of it, or one thing missing. */
 type Browser = { lookbehind?: boolean; findLast?: boolean; modules?: boolean; language?: string; languages?: string[] };
@@ -190,6 +191,28 @@ describe("public/old-browser.js (#9591)", () => {
       ["a saved choice of English in a Spanish browser", "en", "en", "es-MX", undefined, ENGLISH, "en"],
       ["an English browser first", "en", null, "en-US", ["en-US", "es"], ENGLISH, "en"],
       ["est is not Spanish", "en", null, "est", undefined, ENGLISH, "en"],
+    ];
+    for (const [name, page, saved, language, languages, expected, lang] of cases) {
+      document.documentElement.setAttribute("lang", page);
+      window.localStorage.clear();
+      if (saved !== null) window.localStorage.setItem(LOCALE_STORAGE_KEY, saved);
+      load({ modules: false, language, languages });
+      await vi.advanceTimersByTimeAsync(WAIT_MS);
+      expect(lines().map((line) => line.textContent), name).toEqual([expected]);
+      expect(lines().map((line) => line.getAttribute("lang")), name).toEqual([lang]);
+      lines()[0]?.remove();
+    }
+  });
+
+  it("R9591000 says it in Turkish for a Turkish browser, a saved choice of Turkish and a Turkish page", async () => {
+    const cases: [name: string, page: string, saved: string | null, language: string, languages: string[] | undefined, expected: string, lang: string][] = [
+      ["a Turkish page", "tr", null, "en-US", undefined, TURKISH, "tr"],
+      ["a saved choice of Turkish", "en", "tr", "en-US", undefined, TURKISH, "tr"],
+      ["a Turkish browser with nothing saved", "en", null, "tr-TR", undefined, TURKISH, "tr"],
+      ["a Turkish browser behind French", "en", null, "en-US", ["fr-FR", "tr-TR"], TURKISH, "tr"],
+      ["a saved choice of English in a Turkish browser", "en", "en", "tr-TR", undefined, ENGLISH, "en"],
+      ["a Spanish browser before Turkish", "en", null, "en-US", ["es-MX", "tr"], SPANISH, "es"],
+      ["trv is not Turkish", "en", null, "trv", undefined, ENGLISH, "en"],
     ];
     for (const [name, page, saved, language, languages, expected, lang] of cases) {
       document.documentElement.setAttribute("lang", page);
