@@ -8,7 +8,8 @@
 //! -> outcome` over plain records, and this module reads the records from the store and writes the outcome.
 //!
 //! Each module's doc says what it holds: the quests (§14.9), the store (§14.11, §14.8), grants, rewards
-//! (§14.8), practice, packs, tokens (§14.5), cosmetic packs (§14.6), idempotency (R2124000), spend slots
+//! (§14.8), practice, packs, tokens (§14.5), cosmetic packs (§14.6), the Shop's
+//! featured section and bundles (§14.6, R10042001), idempotency (R2124000), spend slots
 //! (R2378000), news (R2875000) and proficiency (§14.14, R3013000).
 
 pub mod cosmetic_packs;
@@ -21,6 +22,7 @@ pub mod practice;
 pub mod proficiency;
 pub mod quests;
 pub mod rewards;
+pub mod shop;
 pub mod spend_slots;
 pub mod store;
 pub mod tokens;

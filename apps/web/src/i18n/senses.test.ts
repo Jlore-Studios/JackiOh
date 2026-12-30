@@ -8,6 +8,7 @@ import chineseTerms from "../../../../crates/cards/chinese-terms.json";
 import koCards from "../../../../crates/cards/languages/ko.json";
 import glossary from "../../../../crates/shared/data/glossary.json";
 import sharedChinese from "../../../../crates/shared/data/zh-CN.json";
+import esInterface from "./es.json";
 import type { Dictionary, Entry } from "./i18n.ts";
 import koInterface from "./ko.json";
 import zhInterface from "./zh-CN.json";
@@ -331,5 +332,40 @@ describe("R9596000 Korean", () => {
     const both = Object.keys(KO_SENTENCES).filter((english) => english in KO && english !== "Animated");
     expect(both.length).toBeGreaterThan(0);
     for (const english of both) expect(KO[english], english).toBe(KO_SENTENCES[english]);
+  });
+});
+
+/** What a Spanish line must not say: `chinese` narrows a row to one sense of its English. */
+const SPANISH_FAULTS: readonly { readonly english: RegExp; readonly chinese?: RegExp; readonly never: RegExp }[] = [
+  // "con bloqueo" is Locked mana's; a cosmetic not unlocked yet is another sense.
+  { english: /\blocked\b/i, chinese: /未解锁/, never: /con bloqueo/ },
+  // A button is in the infinitive (docs/i18n.md).
+  { english: /^Look at \{name\}$/, never: /^Mira\b/ },
+  // A title takes its article: "del Sr. Vainilla".
+  { english: /'s? /, never: /\bde (?:Sr\.|Rey|Gran|Trituradora|Felinores)(?=[\s-])/ },
+];
+
+describe("R9596000 Spanish", () => {
+  const spanishFault = (english: string, spanish: string): boolean =>
+    SPANISH_FAULTS.some(
+      (row) => row.english.test(english) && row.chinese?.test(chinese(english)) !== false && row.never.test(spanish),
+    );
+
+  it("R9596000 a Spanish line has none of the faults the reviews sent back", () => {
+    for (const [english, spanish] of [
+      ["{name}, locked", "{name} con bloqueo"],
+      ["Look at {name}", "Mira {name}"],
+      ["Mr. Vanilla's nod", "El asentimiento de Sr. Vainilla"],
+      ["D-fender's block", "El bloqueo de Gran D-fensor"],
+      ["Shredder's beep", "El bip de Trituradora-10 de Jlockeed"],
+      ["Felinors' purr", "El ronroneo de Felinores duplicadores"],
+      ["Wagtoggle's roar", "El rugido de Rey Vaivén"],
+      ["Big Max's boom", "El bum de Gran Max"],
+    ] as const) {
+      expect(spanishFault(english, spanish), spanish).toBe(true);
+      expect(esInterface, english).toHaveProperty([english]);
+    }
+    const wrong = Object.entries(esInterface as Dictionary).filter(([english, spanish]) => spanishFault(english, words(spanish)));
+    expect(wrong).toEqual([]);
   });
 });
