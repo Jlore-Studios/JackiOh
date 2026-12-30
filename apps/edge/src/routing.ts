@@ -546,6 +546,8 @@ export const SERVER_VARS = [
   // addresses.
   "JLORE_LOGIN_URL",
   "JLORE_ID_DOMAIN",
+  // R10222007: `yes` moves every player to that login at the server's boot; empty moves nobody.
+  "JLORE_MOVE_PLAYERS",
   // R9324007: names the copy of Supabase's data the server makes at its boot; empty makes none.
   "COPY_SUPABASE_DATA",
 ] as const;

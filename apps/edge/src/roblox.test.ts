@@ -84,8 +84,8 @@ describe("R9324004 a Roblox player's profile, for Amplify", () => {
 
   it("R9324004 gives a player one address every time, which their id alone does not tell", async () => {
     const address = await placeholderAddress("12345", "a key");
-    expect(address).toMatch(/^12345\.[0-9a-f]{32}@/u);
-    expect(address.endsWith(`@${AUTH_PLACEHOLDER_EMAIL_DOMAIN}`)).toBe(true);
+    // The server reads the id back out of this one (`auth::amplify::roblox_id_of`).
+    expect(address).toBe(`12345.918ae45de9effd0bd82bb6ab33f19bf9@${AUTH_PLACEHOLDER_EMAIL_DOMAIN}`);
     expect(AUTH_PLACEHOLDER_EMAIL_DOMAIN).toMatch(/\.invalid$/u);
     expect(await placeholderAddress("12345", "a key")).toBe(address);
     expect(await placeholderAddress("12345", "another key")).not.toBe(address);

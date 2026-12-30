@@ -9,6 +9,7 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
+use hmac::{Hmac, KeyInit as _, Mac as _};
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
@@ -45,6 +46,11 @@ const SESSION_PATH: &str = "/auth/get-session?disableCookieCache=true&disableRef
 const PASSWORD_PATH: &str = "/auth/sign-in/email";
 const REMOVE_USER_PATH: &str = "/auth/admin/remove-user";
 const CREATE_USER_PATH: &str = "/auth/admin/create-user";
+const UPDATE_USER_PATH: &str = "/auth/admin/update-user";
+/// `apps/edge/src/roblox.ts`, `placeholderAddress`: keeps that use of `ENGINE_SECRET_KEY` apart from the seals.
+const PLACEHOLDER_LABEL: &str = "jackioh:roblox-placeholder:";
+/// Of its hash, in bytes.
+const PLACEHOLDER_HASH_BYTES: usize = 16;
 /// Amplify requires a name and nothing shows it: the client's, `ACCOUNT_NAME` in `net/amplifyAuth.ts`.
 const ACCOUNT_NAME: &str = "Player";
 const SIGNING_SERVICE: &str = "amplifygen3";
@@ -638,6 +644,32 @@ impl AmplifyAuth {
     }
 }
 
+/// Whose made-up address `email` is (R9324004): a player's id at Roblox. `keys` are the `ENGINE_SECRET_KEY`s as
+/// written. One typed by somebody else, who has no key, is nobody's.
+pub fn roblox_id_of<'a>(email: &'a str, keys: &[&str]) -> Option<&'a str> {
+    let (local, domain) = email.rsplit_once('@')?;
+    let (id, hash) = local.split_once('.')?;
+    let hash = hex_bytes(hash)?;
+    let ours = domain.eq_ignore_ascii_case(AUTH_PLACEHOLDER_EMAIL_DOMAIN)
+        && hash.len() == PLACEHOLDER_HASH_BYTES
+        && keys.iter().any(|key| {
+            let mut mac = <Hmac<Sha256>>::new_from_slice(key.as_bytes()).expect("HMAC takes any key");
+            mac.update(format!("{PLACEHOLDER_LABEL}{id}").as_bytes());
+            mac.verify_truncated_left(&hash).is_ok()
+        });
+    ours.then_some(id)
+}
+
+fn hex_bytes(text: &str) -> Option<Vec<u8>> {
+    if text.len() % 2 != 0 || !text.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    (0..text.len())
+        .step_by(2)
+        .map(|at| u8::from_str_radix(&text[at..at + 2], 16).ok())
+        .collect()
+}
+
 /// The calls Amplify takes only with the server's AWS signature.
 pub struct Admin {
     http: reqwest::Client,
@@ -695,22 +727,49 @@ impl Admin {
             None => Err("Amplify did not answer".to_string()),
             Some((status, body)) => match body["user"]["id"].as_str() {
                 Some(made) if status.is_success() => Ok(made.to_string()),
-                _ => {
-                    let said = body["code"].as_str().or(body.as_str()).unwrap_or("no reason");
-                    Err(format!(
-                        "Amplify answered {}: {}",
-                        status.as_u16(),
-                        said.chars().take(REFUSAL_SHOWN).collect::<String>()
-                    ))
-                }
+                _ => Err(refusal(status, &body)),
             },
         }
     }
+
+    /// Gives an account the login's stand-in address (R10222007). Its sessions stay, and it is mailed nothing.
+    pub async fn set_address(&self, id: &str, email: &str) -> Result<(), String> {
+        let body = json!({ "userId": id, "data": { "email": email, "emailVerified": true } });
+        match self.post(UPDATE_USER_PATH, &body).await {
+            None => Err("Amplify did not answer".to_string()),
+            Some((status, _)) if status.is_success() => Ok(()),
+            Some((status, body)) => Err(refusal(status, &body)),
+        }
+    }
+}
+
+fn refusal(status: reqwest::StatusCode, body: &Value) -> String {
+    let said = body["code"].as_str().or(body.as_str()).unwrap_or("no reason");
+    let said: String = said.chars().take(REFUSAL_SHOWN).collect();
+    format!("Amplify answered {}: {said}", status.as_u16())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The address `apps/edge/src/roblox.test.ts` holds the Worker to.
+    #[test]
+    fn r10222007_a_made_up_address_names_its_roblox_player_and_a_typed_one_nobody() {
+        let made = format!("12345.918ae45de9effd0bd82bb6ab33f19bf9@{AUTH_PLACEHOLDER_EMAIL_DOMAIN}");
+        assert_eq!(roblox_id_of(&made, &["new key", "a key"]), Some("12345"));
+        assert_eq!(roblox_id_of(&made, &["new key"]), None, "another key");
+        for typed in [
+            made.replace("12345.", "12346."),
+            made.replace("33f19bf9", "33f19bf8"),
+            made.replace("918ae45de9effd0bd82bb6ab33f19bf9", "91"),
+            made.replace("918ae45d", "é18ae45"),
+            made.replace(AUTH_PLACEHOLDER_EMAIL_DOMAIN, "example.test"),
+            "12345@example.test".to_string(),
+        ] {
+            assert_eq!(roblox_id_of(&typed, &["a key"]), None, "{typed}");
+        }
+    }
 
     #[test]
     fn a_token_that_could_carry_a_second_cookie_or_header_is_no_token() {

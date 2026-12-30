@@ -19,6 +19,7 @@ use crate::config::{
 };
 use crate::db::copy::{COPY_KEEP_ACCOUNTS, COPY_SUPABASE_DATA};
 use crate::db::kind::{self, AMPLIFY_DATABASE_URL, DATABASE_KIND, DatabaseKind};
+use crate::jlore::moving::JLORE_MOVE_PLAYERS;
 use crate::jlore::{JLORE_ID_DOMAIN, JLORE_LOGIN_URL, JLORE_MESSAGE_KEY, Login};
 use crate::seal::{EngineKey, EngineKeys};
 
@@ -260,6 +261,7 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
     JLORE_LOGIN_URL,
     JLORE_ID_DOMAIN,
     JLORE_MESSAGE_KEY,
+    JLORE_MOVE_PLAYERS,
     "DATABASE_POOL_MAX",
     "SUPABASE_JWKS_URL",
     "SUPABASE_JWT_SECRET",

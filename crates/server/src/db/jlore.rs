@@ -58,6 +58,38 @@ fn is_newer(link: &HeldLink, person: &Person) -> bool {
         .is_none_or(|held| held.version < person.version)
 }
 
+/// A player as the move to the login reads them (R10222007).
+#[derive(sqlx::FromRow)]
+pub struct Player {
+    pub user_id: String,
+    pub auth_id: String,
+    pub email: String,
+    pub verified: bool,
+    /// What Amplify calls them: a Roblox player's name there.
+    pub provider_name: String,
+    pub username_base: String,
+    pub username_key: String,
+    pub username_tag: Option<i32>,
+    pub age_passed: bool,
+}
+
+const PLAYERS_SQL: &str = r#"select a.id::text as user_id, a.auth_id, u.email, u."emailVerified" as verified,
+         u.name as provider_name, p.username_base, p.username_key, p.username_tag,
+         exists (select 1 from public.age_checks c where c.profile_id = p.id) as age_passed
+    from app.auth_users a
+    join auth."user" u on u.id = a.auth_id
+    join public.profiles p on p.id = a.id
+   order by p.created_at, p.id"#;
+
+impl Player {
+    pub async fn all(pool: &sqlx::PgPool) -> Result<Vec<Player>, StoreError> {
+        sqlx::query_as(PLAYERS_SQL)
+            .fetch_all(pool)
+            .await
+            .map_err(StoreError::Db)
+    }
+}
+
 impl Accounts {
     /// `None` when we have never seen this person, or the login has not yet said who they are.
     pub async fn linked(&self, jlore_id: &str) -> Result<Option<Linked>, StoreError> {

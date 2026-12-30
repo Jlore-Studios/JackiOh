@@ -6,7 +6,7 @@
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use jackioh_server::{app, cli, db};
+use jackioh_server::{app, cli, db, jlore};
 
 #[derive(Parser)]
 #[command(
@@ -115,10 +115,11 @@ async fn serve() -> anyhow::Result<()> {
 }
 
 /// The image's release, on every container boot: migrations, the copy from Supabase if one is due
-/// (R9324007), the catalog, then the server (SURFACE §11.3).
+/// (R9324007), the move to the Jlore Studios login if one is due (R10222007), the catalog, then the server (SURFACE §11.3).
 async fn release() -> anyhow::Result<()> {
     db::migrate::run(Vec::new()).await?;
     db::copy::run().await?;
+    jlore::moving::run().await?;
     cli::seed_catalog::run(Vec::new()).await?;
     serve().await
 }

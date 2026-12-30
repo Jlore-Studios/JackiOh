@@ -80,6 +80,8 @@
     // first (JLORE_MESSAGE_KEY, a secret), or the server does not start.
     "JLORE_LOGIN_URL": "",
     "JLORE_ID_DOMAIN": "id.jlorestudios.com",
+    // R10222007: `yes` moves the players to it at the server's next boot, on the day the address is set.
+    "JLORE_MOVE_PLAYERS": "",
     // R9324007: staging's comment on it holds here too.
     "COPY_SUPABASE_DATA": "production-1"
   },
@@ -134,6 +136,8 @@
         // first (JLORE_MESSAGE_KEY, a secret), or the server does not start.
         "JLORE_LOGIN_URL": "",
         "JLORE_ID_DOMAIN": "id-staging.jlorestudios.com",
+        // R10222007: `yes` moves the players to it at the server's next boot, on the day the address is set.
+        "JLORE_MOVE_PLAYERS": "",
         // R9324007: a label here copies Supabase's data into Amplify's database at the server's next boot, once
         // for each label. It is set with DATABASE_KIND, and emptied once the site has moved.
         "COPY_SUPABASE_DATA": "staging-1"

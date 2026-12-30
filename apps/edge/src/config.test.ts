@@ -212,6 +212,10 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     expect(claims).toContain("publishable");
   });
 
+  it("R10222007 moves nobody to the Jlore Studios login yet", () => {
+    expect(worker.vars.JLORE_MOVE_PLAYERS).toBe("");
+  });
+
   // R10222000: no player has moved to the Jlore Studios login yet, and its key is not in place.
   it("R10222000 signs nobody in through the Jlore Studios login yet, the server and the pages alike", () => {
     const { JLORE_LOGIN_URL, JLORE_ID_DOMAIN } = worker.vars;

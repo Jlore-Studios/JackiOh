@@ -5,6 +5,7 @@
 //!
 //! Every message either way is signed with one key as <https://www.standardwebhooks.com> says.
 
+pub mod moving;
 pub mod notice;
 
 use std::time::Duration;
@@ -35,6 +36,8 @@ const SIGNATURE_PREFIX: &str = "v1,";
 /// The login's messages and ours start differently, so neither can be sent back to who wrote it.
 const THEIRS: &str = "msg_";
 const OURS: &str = "req_";
+/// The login's word for a player whose ways to sign in belong to two people there.
+const TWO_ACCOUNTS: &str = "two_accounts";
 const ID_LENGTH: usize = 26;
 const SECONDS_DIGITS: usize = 10;
 
@@ -117,6 +120,18 @@ fn is_id(id: &str) -> bool {
         && id
             .bytes()
             .all(|byte| byte.is_ascii_lowercase() || (b'2'..=b'7').contains(&byte))
+}
+
+/// A player to bring over, with the ways to sign in we vouch for.
+pub struct Import<'a> {
+    pub email: Option<&'a str>,
+    /// Their id at Roblox, and their name there.
+    pub roblox: Option<&'a str>,
+    pub roblox_name: Option<&'a str>,
+    /// Wishes: the login gives another where it cannot take one.
+    pub handle: Option<&'a str>,
+    pub display_name: &'a str,
+    pub age_passed: bool,
 }
 
 /// The login did not answer, or not with what was asked.
@@ -202,6 +217,11 @@ impl Login {
             .is_some_and(|(_, domain)| domain.eq_ignore_ascii_case(&self.domain))
     }
 
+    /// The address the login signs this person in with.
+    pub fn stand_in(&self, jlore_id: &str) -> String {
+        format!("{jlore_id}@{}", self.domain)
+    }
+
     fn mac(&self, id: &str, time: &str, body: &str) -> Hmac<Sha256> {
         let mut mac = <Hmac<Sha256>>::new_from_slice(&self.key).expect("HMAC takes a key of any length");
         mac.update(format!("{id}.{time}.{body}").as_bytes());
@@ -243,7 +263,12 @@ impl Login {
     }
 
     async fn ask(&self, action: &str, jlore_id: &str) -> Result<Value, Silent> {
-        let body = json!({ "action": action, "sub": jlore_id }).to_string();
+        self.send(action, json!({ "action": action, "sub": jlore_id }))
+            .await
+    }
+
+    async fn send(&self, action: &str, body: Value) -> Result<Value, Silent> {
+        let body = body.to_string();
         let id = format!("{OURS}{}", uuid::Uuid::new_v4().simple());
         let mut request = self
             .http
@@ -262,8 +287,9 @@ impl Login {
         };
         let status = answer.status().as_u16();
         let body = answer.json::<Value>().await.unwrap_or(Value::Null);
-        // A question about somebody the login does not know is answered too.
-        if status == 200 || (status == 404 && body["error"] == "unknown_person") {
+        // A question about somebody the login does not know is answered too, and so is a player it cannot take.
+        let refusal = body["error"].as_str().unwrap_or_default();
+        if status == 200 || matches!((status, refusal), (404, "unknown_person") | (409, TWO_ACCOUNTS)) {
             return Ok(body);
         }
         tracing::error!(event = "jlore.refused", alert = status == 401, action, status);
@@ -281,6 +307,26 @@ impl Login {
     pub async fn address(&self, jlore_id: &str) -> Result<Option<String>, Silent> {
         let answer = self.ask("person.mail", jlore_id).await?;
         Ok(answer["address"].as_str().map(str::to_string))
+    }
+
+    /// Brings a player over and answers their Jlore ID, the same one every time. `None` when the ways they sign
+    /// in with belong to two people there.
+    pub async fn import(&self, player: &Import<'_>) -> Result<Option<String>, Silent> {
+        let asked = json!({
+            "action": "person.import",
+            "email": player.email,
+            "roblox": player.roblox,
+            "roblox_name": player.roblox_name,
+            "handle": player.handle,
+            "display_name": player.display_name,
+            "age_passed": player.age_passed,
+        });
+        let answer = self.send("person.import", asked).await?;
+        if answer["error"] == TWO_ACCOUNTS {
+            return Ok(None);
+        }
+        let id = answer["sub"].as_str().filter(|id| is_id(id)).ok_or(Silent)?;
+        Ok(Some(id.to_string()))
     }
 
     /// Tells the login that this person deleted their JackiOh account.
