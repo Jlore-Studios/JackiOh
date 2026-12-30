@@ -9923,6 +9923,12 @@
         "reviews": [],
         "sha": "e1b1a737653cb59c39a57a02eaf797bd54a87180",
         "tiers": {}
+      },
+      "wip": {
+        "at": "2026-12-30T10:56:29Z",
+        "provider": "claude-7",
+        "sha": "062b287b9c97512f733627b16c095d628d3c6aef",
+        "start": "96150140f032fac41642af2097bf411308eda80a"
       }
     },
     "10314": {
