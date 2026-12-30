@@ -125,9 +125,10 @@ function Offer(props: {
   // A language change rebuilds the face, as CardFace's labels redraw (R711000).
   const locale = useLocale();
   const { view, offer } = props;
-  const radiantBuy = props.radiantMode && offer.radiantPrice !== undefined;
+  const radiantPrice = props.radiantMode ? offer.radiantPrice : undefined;
+  const radiantBuy = radiantPrice !== undefined;
   const listed = listedBuy(props.legal, offer.offer, radiantBuy);
-  const price = radiantBuy ? offer.radiantPrice : offer.price;
+  const price = radiantPrice ?? offer.price;
   const reason = radiantBuy ? offer.radiantReason : offer.reason;
   // R3768000: the view a greyed "Buy" was pressed on. Only the press is kept, never the words: the reason
   // is read off the offer of the same view as the line draws, so the next view (a new object) drops the
