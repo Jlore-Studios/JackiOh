@@ -77160,7 +77160,8 @@
       "2026-12-30T20:38:59Z,claude-8,ping,before,52835053352,89,2026-12-30T21:30:00Z,,,allowed,85,,"
     ],
     "runs": [
-      "2026-12-30T20:38:59Z,52835053352,claude-8,opus,revise,10327,hard,interrupted,5-hour cap,0,0,0,0,,89,89,,,109.7,claude-8,none,,0,,,"
+      "2026-12-30T20:38:59Z,52835053352,claude-8,opus,revise,10327,hard,interrupted,5-hour cap,0,0,0,0,,89,89,,,109.7,claude-8,none,,0,,,",
+      "2026-12-30T20:55:01Z,52828042601,muse-2,muse-spark-1.3-contributor,build,10462,medium,built,,22.3,0,0,0,,,,,,22.1,,none,,2,,,"
     ]
   },
   "version": 1
