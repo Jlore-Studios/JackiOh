@@ -12870,7 +12870,8 @@
       "started_at": "2026-12-30T15:19:00Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 8231033858
     },
     "10407": {
       "action": "revise",
