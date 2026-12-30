@@ -13209,6 +13209,8 @@
         ],
         "building": [],
         "ends": "2026-12-30T18:32:14Z",
+        "lifted": true,
+        "lifted_at": "2026-12-30T17:35:55Z",
         "paths": [
           "crates/server/src/db/migrate.rs",
           "crates/server/src/app.rs",
@@ -13223,7 +13225,8 @@
           "apps/edge/src/serverRoutes.ts",
           "spec/09-architecture/9.4-accounts-collection-loadouts.md"
         ],
-        "since": "2026-12-30T16:32:14Z"
+        "since": "2026-12-30T16:32:14Z",
+        "why": "#10314, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
