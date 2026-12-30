@@ -6818,11 +6818,6 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "muse-3",
-      "paused": {
-        "at": "2026-12-30T01:43:40Z",
-        "interrupt": "usage",
-        "provider": "claude-7"
-      },
       "pending_request": false,
       "provider": "muse-2",
       "question": "",
