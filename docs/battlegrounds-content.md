@@ -351,7 +351,7 @@ The first six are the existing hero portraits; the rest are recurring characters
 | Hero | Power | Supports |
 |---|---|---|
 | Mr. Vanilla | No Notes | stats / tempo |
-| Gary the Gambler | Six Flips | stats / single carry |
+| Gary the Gambler | Four Flips | stats / single carry |
 | Tempo Timmy | First! | aggression / streaks |
 | Big D-fender | Hold the Line | Taunt |
 | Duplicating Felinors | Copy Cats | triples / Radiant |

@@ -4,7 +4,7 @@
     "name": "Gary the Gambler",
     "def": "core-004",
     "armor": 4,
-    "power": {"name": "Six Flips", "text": "Flip 4 coins for one of your Units: +1 Attack for each heads, +1 Health for each tails.", "price": 1, "rules": [{"on": "power", "target": {}, "effects": [{"type": "flips", "to": {"who": "target"}, "n": 4}]}], "icon": "flip"}
+    "power": {"name": "Four Flips", "text": "Flip 4 coins for one of your Units: +1 Attack for each heads, +1 Health for each tails.", "price": 1, "rules": [{"on": "power", "target": {}, "effects": [{"type": "flips", "to": {"who": "target"}, "n": 4}]}], "icon": "flip"}
   },
   {
     "id": "bg-hero-big-d-fender",
