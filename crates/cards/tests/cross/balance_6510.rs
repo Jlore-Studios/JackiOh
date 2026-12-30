@@ -42,8 +42,8 @@ fn r6510000_the_new_costs() {
     ] {
         assert_eq!(card_def(id).cost, CardCost::Fixed(cost), "{id}");
     }
-    // Forced Propagation: (0), Embiggened (+1), from this patch's (1) since issue #9131.
-    assert_eq!(card_def("stinkyscapeplus-024").cost, CardCost::Embiggen { base: 0, embiggen: 1 });
+    // Forced Propagation: this patch's (1), Embiggened from issue #9131 until #10343.
+    assert_eq!(card_def("stinkyscapeplus-024").cost, CardCost::Fixed(0));
 }
 
 #[test]
@@ -93,8 +93,8 @@ fn r6510000_the_new_keywords() {
 #[test]
 fn r6510000_the_new_numbers() {
     jackioh_cards::register_all();
-    // Forced Propagation shuffles 20 copies when Embiggened (25 until issue #9131).
-    assert_eq!(param_of("stinkyscapeplus-024", "copy2"), Some((20, 20)));
+    // Forced Propagation shuffles 15 copies, Radiant 30, since issue #10343 (25 when Embiggened until issue #9131).
+    assert_eq!(param_of("stinkyscapeplus-024", "copy"), Some((15, 30)));
     // Legacy: Glowy Jelly Bean declares no surcharge (R6510010).
     assert_eq!(param_of("traininggrounds-050", "surcharge"), None);
     // The numbers R6510001, R6510003, R6510006 and R6510007 read.
