@@ -87,7 +87,6 @@ mod tests {
         each_seed_burned_grows_the_seeds_kept_once_more(true, 6);
     }
 
-    /// One Seed fits and two burn.
     #[test]
     fn r8906000_a_seed_burned_grows_a_buffed_seed_by_its_own_number() {
         let mut hand = vec![json!(ID), json!(MUNION_SEED)];

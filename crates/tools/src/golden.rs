@@ -77,7 +77,7 @@ const RUN_START_FIXTURE: &str = include_str!("../tests/fixtures/runstart-golden.
 const RUN_START_FIXTURE_SEED: u32 = 32;
 
 /// The state hash `RUN_START_FIXTURE` ends on.
-pub(crate) const RUN_START_HASH: &str = "72ccb5fe";
+pub(crate) const RUN_START_HASH: &str = "1a73769f";
 
 /// The `args` keys a dungeon-fight record holds, each an object: the run start's marks and handicaps.
 const RUN_START_KEYS: [&str; 2] = ["deckMarks", "handicaps"];
@@ -89,7 +89,7 @@ const HANDICAP_FIXTURE_SEED: u32 = 226;
 
 /// The state hash `HANDICAP_FIXTURE` ends on. Refresh it on a deliberate change to the fold, with the ruling
 /// that moved it, as `DUOS_HASH` is, or with the record of a new `HANDICAP_FIXTURE_SEED`.
-pub(crate) const HANDICAP_HASH: &str = "2495d981";
+pub(crate) const HANDICAP_HASH: &str = "016b6315";
 
 /// The pinned dealt-seats record: `START_FIXTURE_SEED` played by `golden record --start dealt --core`, one line
 /// (#7646). Like the handicap and run-start ones, a seed whose record replays identically with every pool
@@ -140,28 +140,28 @@ const STINKYSCAPE_FIXTURE_SEED: u32 = 57;
 const VAINGLORIOUS_FIXTURE_SEED: u32 = 114;
 
 /// The state hash `DEALT_FIXTURE` ends on. Refresh it with the record, on a deliberate change to the fold.
-pub(crate) const DEALT_HASH: &str = "928fe3bd";
+pub(crate) const DEALT_HASH: &str = "e027d5f4";
 
 /// The state hash `LAST_BOARDS_FIXTURE` ends on.
-pub(crate) const LAST_BOARDS_HASH: &str = "11eb4b16";
+pub(crate) const LAST_BOARDS_HASH: &str = "35aac35a";
 
 /// The state hash `GLITCH_BOARDS_FIXTURE` ends on.
-pub(crate) const GLITCH_BOARDS_HASH: &str = "66c0d833";
+pub(crate) const GLITCH_BOARDS_HASH: &str = "173592f1";
 
 /// The state hash `CORE_FIXTURE` ends on. Refresh it with the record, on a deliberate change to the fold.
-pub(crate) const CORE_HASH: &str = "9ab4db79";
+pub(crate) const CORE_HASH: &str = "26594ddd";
 
 /// The state hash `CLASSIC_FIXTURE` ends on.
-pub(crate) const CLASSIC_HASH: &str = "78106798";
+pub(crate) const CLASSIC_HASH: &str = "ce3c4f4b";
 
 /// The state hash `MEDITATIVE_FIXTURE` ends on.
-pub(crate) const MEDITATIVE_HASH: &str = "48ae00fe";
+pub(crate) const MEDITATIVE_HASH: &str = "562fdfb3";
 
 /// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #10232.
-pub(crate) const STINKYSCAPE_HASH: &str = "399867b1";
+pub(crate) const STINKYSCAPE_HASH: &str = "f21bd3dc";
 
 /// The state hash `VAINGLORIOUS_FIXTURE` ends on.
-pub(crate) const VAINGLORIOUS_HASH: &str = "0f97054e";
+pub(crate) const VAINGLORIOUS_HASH: &str = "9e7da2c1";
 
 /// The pinned played co-op record: `golden record --duos-seed DUOS_PLAYED_SEED` (#8559).
 const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");

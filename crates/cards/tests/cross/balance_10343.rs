@@ -6,7 +6,6 @@ use jackioh_engine::testkit::*;
 
 const P1: PlayerId = PlayerId::P1;
 
-/// The Field Spells whose only work is an Activate.
 const DURABLE: [&str; 11] = [
     "core-059",
     "classic-020",
@@ -21,7 +20,6 @@ const DURABLE: [&str; 11] = [
     "vainglorious-202",
 ];
 
-/// The Field Spells that work without one.
 const BRITTLE: [&str; 15] = [
     "core-033",
     "classic-058",
@@ -40,7 +38,6 @@ const BRITTLE: [&str; 15] = [
     "felinorsvshumans-164",
 ];
 
-/// The numbers of `kind` the two faces print.
 fn printed(id: &str, kind: KeywordKind) -> [Option<i32>; 2] {
     let def = card_def(id);
     [&def.base, &def.radiant].map(|face| {

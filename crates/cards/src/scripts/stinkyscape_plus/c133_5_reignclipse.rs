@@ -277,7 +277,6 @@ mod tests {
     #[test]
     fn flying_only_ranged_or_flying_attackers() {
         for radiant in [false, true] {
-            // 12 gets past either face's Armor (4, Radiant 8).
             let mut s = on_field(radiant, json!(["stand-in (0) 3/9", "stand-in (0) 12/9 Ranged"]));
             s.end_turn();
             let (grounded, ranged) = (s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);

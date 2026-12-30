@@ -181,7 +181,6 @@ mod tests {
     }
 
     fn board(options: BoardOptions) -> Scenario {
-        // A card a turn for the five climbs to the cap.
         let library: Vec<&str> = vec!["15"; 6];
         let mut p2 = json!({ "field": ["15"], "library": library });
         if let Some(health) = options.health {
@@ -639,7 +638,6 @@ mod tests {
 
             assert_eq!(climb, vec![(1, 2), (2, 3), (3, 4), (4, 5), (5, 5)]);
             assert!(s.card(&equation).radiant);
-            // Fib(4) to Fib(8): 3 + 5 + 8 + 13 + 21.
             s.expect_health(P2, 200 - 50);
         }
 

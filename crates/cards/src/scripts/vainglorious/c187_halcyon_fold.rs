@@ -90,7 +90,6 @@ mod tests {
         });
     }
 
-    /// It costs (10) here, the mana dealt.
     const TURN: i32 = 15;
 
     /// R8974000: the Flexible Turret last.

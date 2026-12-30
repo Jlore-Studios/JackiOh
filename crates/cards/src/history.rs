@@ -5192,9 +5192,7 @@ fn offers_any_price_at(version: &str) -> bool {
     ran_before(VGP_BALANCE_II_KEY, version)
 }
 
-/// R767000: issue #10343's first fragment, for the cards whose scripts it changes. The most a Nerf, a fusion or a
-/// craft makes a card cost (R10343000) is the engine's, so an older version folds with
-/// `ShippedCatalog::with_card_cost_cap`.
+/// R767000, R10343000: issue #10343's first fragment.
 const VGP_BALANCE_III_KEY: &str = "fragment:vainglorious-plus-balance-changes-iii";
 
 fn costs_stop_at_4_at(version: &str) -> bool {

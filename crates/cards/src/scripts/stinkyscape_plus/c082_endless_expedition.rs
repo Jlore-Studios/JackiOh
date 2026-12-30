@@ -356,7 +356,6 @@ mod tests {
             crate::under_kept(ID, script_v0_6_6h(), || {
                 let mut s = game("expedition-kept-v0-6-6e", false);
                 s.play(ID, json!({}));
-                // Cast for (2) from 5: 3 left of a max that stays 5.
                 assert_eq!(s.state().players[P1].mana.max, MAX_MANA);
                 assert_eq!(s.state().players[P1].mana.current, MAX_MANA - COST);
                 let made = added(&s);

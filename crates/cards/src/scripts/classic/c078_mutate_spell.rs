@@ -253,7 +253,6 @@ mod tests {
                 })
                 .map(|event| event.event_type().as_str())
                 .collect();
-            // The first change is the Durability its Activate spends.
             assert_eq!(kinds, ["activated", "counterChanged", "counterChanged", "exiled"]);
             s.expect_in_zone(MUTATE, "field");
         }

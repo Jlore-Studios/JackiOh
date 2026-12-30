@@ -72,7 +72,6 @@ mod tests {
         check(true, 80);
     }
 
-    /// Two Radiant ones make Crit 160, a sure crit (R5865000).
     #[test]
     fn r8972000_a_fireball_never_crits_by_tyrants_monocle() {
         const FIREBALL: &str = "vainglorious-204";

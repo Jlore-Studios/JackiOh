@@ -535,7 +535,6 @@ mod tests {
             s.end_turn();
 
             s.play(&copy, json!({ "zone": 2 }));
-            // #11 Tempo Timmy's Radiant face is a 6/6 (§8.1 row 11), for 0 of the 2 mana the Overload left.
             s.expect_stats(&copy, json!({ "attack": 6, "health": 6, "maxHealth": 6 }));
             s.expect_mana("p1", 2);
         }

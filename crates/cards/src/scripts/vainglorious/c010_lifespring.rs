@@ -119,7 +119,6 @@ mod tests {
     fn radiant_heals_sixty_percent_of_max_health() {
         let (mut s, rested, struck) = spring(true);
         s.end_turn();
-        // 60% of 30 is 18, more than the 10 missing: a hero heals uncapped (§3).
         s.expect_health(P1, HERO_HEALTH - HURT + HERO_HEALTH * 60 / 100);
         s.expect_stats(&rested, json!({ "health": 20 }));
         s.expect_stats(&struck, json!({ "health": 20 - HURT }));
