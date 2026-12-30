@@ -431,6 +431,11 @@ export function getMe(token: string): Promise<MeResponse> {
   return apiRequest<MeResponse>("/api/auth/me", { token });
 }
 
+/** R10222003: has the server ask the Jlore Studios login whether this player has an address there by now. */
+export function checkJloreAddress(token: string): Promise<{ emailVerified: boolean }> {
+  return apiRequest<{ emailVerified: boolean }>("/api/jlore/address", { method: "POST", token, body: {} });
+}
+
 // Usernames (R1435, R1436). The server validates, normalizes and tags a name; the client saves exactly
 // the username the server's preview named, so a player never gets a tag they were not shown.
 

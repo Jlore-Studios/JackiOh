@@ -9,6 +9,7 @@ import { AUTH_SIGN_OUT_WAIT_SECONDS } from "@jackioh/server-config";
 import { forgetPushOnSignOut } from "../daily/push.ts";
 import { t } from "../i18n/i18n.ts";
 import { revokeSignedOutSession, sessionNearExpiry } from "../net/auth.ts";
+import { jlorePage } from "../net/jlore.ts";
 import { paths } from "../net/navigate.ts";
 import { clearSession, forgetLinkAfterSignIn, forgetPendingAddresses, readSession } from "../net/session.ts";
 
@@ -36,7 +37,8 @@ export function signOut(): void {
   const leave = (): void => {
     if (left || typeof window === "undefined") return;
     left = true;
-    window.location.assign(paths.landing);
+    // R10222005: the login may still know this browser, so it asks about signing out there too.
+    window.location.assign(jlorePage("sign-out") ?? paths.landing);
   };
   if (session === null) {
     leave();

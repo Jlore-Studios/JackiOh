@@ -6350,5 +6350,19 @@
   "You start each combat with a Starship of 1/1 per tavern tier. It launches when your last Unit dies.": "每场战斗开始时，你有一艘星舰，你的酒馆每有一阶，它便有1/1。你的最后一个单位死亡时，它便发射。",
   "In combat, the Unit in your middle lane has Cleave and +{n}/+{n}. Grows with your tavern's tier.": "在战斗中，你中间战线上的单位拥有顺劈和+{n}/+{n}。随你的酒馆等阶提升。",
   "In combat, when the Unit in your leftmost lane dies, the leftmost Unit in your hand takes its place.": "战斗中，当你最左侧战线上的单位死亡时，你手牌中最左侧的单位取代它的位置。",
-  "Choose a Unit on your board. Discover a Unit of its tribe.": "选择你战场上的一个单位。发现一个与其同族的单位。"
+  "Choose a Unit on your board. Discover a Unit of its tribe.": "选择你战场上的一个单位。发现一个与其同族的单位。",
+  "Signing in didn't finish. Try again.": "登录未完成。请重试。",
+  "You sign in with your Jlore Studios account. That's us, and one account works on all our sites.": "请使用你的Jlore Studios账户登录。Jlore Studios就是我们，一个账户可用于我们的所有网站。",
+  "Opening the sign-in page…": "正在打开登录页面…",
+  "Create an account": "创建账户",
+  "Your email, password, and other ways to sign in are in your Jlore Studios account.": "你的邮箱、密码和其他登录方式都在你的Jlore Studios账户中。",
+  "Open your Jlore Studios account": "打开你的Jlore Studios账户",
+  "This deletes everything you have in JackiOh for good and signs this device out. You can't undo it.": "这会永久删除你在JackiOh中的一切，并在此设备上退出登录。此操作无法撤销。",
+  "Your Jlore Studios account stays, with what you have on our other sites. You can delete it on its own page.": "你的Jlore Studios账户以及你在我们其他网站上的内容会保留。你可以在该账户自己的页面上删除它。",
+  "JackiOh doesn't ask for a code anymore.": "JackiOh不再要求输入验证码。",
+  "On. JackiOh still asks for a code from your authenticator app after you sign in. You can turn this off and use the two-step sign-in of your Jlore Studios account instead.": "已开启。登录后，JackiOh仍会要求输入验证器应用中的验证码。你可以关闭它，改用Jlore Studios账户的两步登录。",
+  "Turn it off? JackiOh will stop asking for this code.": "要关闭吗？JackiOh将不再要求输入此验证码。",
+  "Your Jlore Studios account has no email address yet, and an invite code needs one. Add it there, then check again here.": "你的Jlore Studios账户还没有邮箱地址，而邀请码需要邮箱。请在那里添加，然后回到这里重新检查。",
+  "Still no email address there.": "那里仍然没有邮箱地址。",
+  "your Jlore Studios account": "你的Jlore Studios账户"
 }

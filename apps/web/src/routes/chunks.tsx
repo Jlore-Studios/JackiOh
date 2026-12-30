@@ -13,6 +13,7 @@ import {
   stripTrailingSlashes,
   watchIdOf,
 } from "../net/navigate.ts";
+import { jloreLogin } from "../net/jlore.ts";
 import type { DecksRouteProps } from "./decks.tsx";
 import type { InviteRouteProps } from "./invite.tsx";
 import { loadSoundTables } from "../audio/soundTablesLoader.ts";
@@ -44,7 +45,8 @@ export const routeChunks = {
   lobby: routeChunk(() => import("../lobby/LobbyScreen.tsx")),
   // R768000: the recent games and their replays.
   replays: routeChunk(() => import("./replays.tsx")),
-  login: routeChunk(() => import("./login.tsx")),
+  // R10222005: a site has its own sign-in, or the Jlore Studios login's.
+  login: routeChunk(() => (jloreLogin() === null ? import("./login.tsx") : import("./shared-login.tsx"))),
   resetPassword: routeChunk(() => import("./reset-password.tsx")),
   // The defaulted props infer no `P`, so it is named (its `account` is optional).
   invite: routeChunk<InviteRouteProps>(() => import("./invite.tsx")),

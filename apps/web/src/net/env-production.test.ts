@@ -24,6 +24,9 @@ const PUBLIC = [
   // R9324005: empty until the site moves; the key is made for browsers.
   "VITE_AMPLIFY_BACKEND_URL",
   "VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY",
+  // R10222005: public addresses.
+  "VITE_JLORE_LOGIN_URL",
+  "VITE_JLORE_ID_DOMAIN",
   "VITE_SERVER_HTTP_URL",
   "VITE_SERVER_WS_URL",
   "VITE_SITE_ORIGIN",
