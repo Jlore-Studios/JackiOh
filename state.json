@@ -42908,13 +42908,15 @@
     "what": "plan #9673 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-30T00:54:06Z",
+    "at": "2026-12-30T01:07:16Z",
     "notes": [
-      "delivered review #10284 on muse-1 (run 52647937596): approved",
-      "delivered build #9606 on claude-3 (run 52637857314): built",
-      "started review #10286 on claude-3 (run 52650498088)",
-      "started revise #10243 on muse-1 (run 52650657659)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 41%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-30T03:00:00Z; it can start a build or a plan again in 59m; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T04:00:00Z; it can start a build or a plan again in 1h 59m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9614 behind #9607 (being built now), #9609 (being built now), #10150, #10191 (being built now), #10200, #10205, #10229, #10267 and #10286 (`apps/web/src/i18n/i18n.ts`, `apps/web/index.html`, `apps/web/src/i18n/i18n.test.ts` and 5 more), until 19:46 at most; #10042 behind #9607 (being built now), #10150, #10191 (being built now), #10200, #10205, #10229, #10254, #10267, #10281 and #10286 (`apps/web/src/i18n/i18n.test.ts`, `apps/web/README.md`, `apps/web/src/packs/packs.ts` and 2 more), until 19:32 at most; #10043 behind #10150, #10191 (being built now), #10200, #10205, #10229, #10243, #10254, #10259, #10281 and #10286 (`apps/web/README.md`, `e2e/scripts/spec-map.json`, `spec/14-economy.md` and 4 more), until 19:32 at most"
+      "delivered review #10279 on claude-7 (run 52646271309): approved",
+      "delivered review #10268 on muse-4 (run 52641133014): approved",
+      "started build #9616 on claude-7 (run 52652439744)",
+      "started revise #10267 on muse-4 (run 52652633461)",
+      "started plan #9673 on claude-3 (run 52652791814)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 41%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-30T03:00:00Z; it can start a build or a plan again in 44m; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T04:00:00Z; it can start a build or a plan again in 1h 44m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9614 behind #9607 (being built now), #9616 (being built now), #10150, #10191 (being built now), #10205, #10229, #10267, #10286 and #10288 (`docs/i18n.md`, `apps/web/src/i18n/i18n.ts`, `apps/web/index.html` and 8 more), until 19:46 at most; #10042 behind #9607 (being built now), #9616 (being built now), #10150, #10191 (being built now), #10205, #10229, #10254, #10267, #10281 and #10286 (`apps/web/src/i18n/i18n.test.ts`, `apps/web/README.md`, `apps/web/src/packs/packs.ts` and 2 more), until 19:32 at most; #10043 behind #9616 (being built now), #10150, #10191 (being built now), #10205, #10229, #10243, #10254, #10259, #10281 and #10286 (`apps/web/README.md`, `e2e/scripts/spec-map.json`, `spec/14-economy.md` and 4 more), until 19:32 at most",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43634,7 +43636,7 @@
     "52652633461": "2026-12-30T01:13:28Z",
     "52652791814": "2026-12-30T01:14:33Z"
   },
-  "loop_tick": "2026-12-30T00:54:06Z",
+  "loop_tick": "2026-12-30T01:07:16Z",
   "machine_disk": {
     "issue": null,
     "reading": {
