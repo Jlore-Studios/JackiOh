@@ -13662,6 +13662,13 @@
     "10442": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T18:43:06Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard-rule line holds: tool-label fix in crates/tools plus scripts/failures.py, not engine rules, AI, cross-crate design, a migration, or a big change."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
