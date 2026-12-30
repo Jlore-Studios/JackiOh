@@ -31,6 +31,8 @@ use serde::Serialize;
 const DEFAULT_SEED: &str = "jlards";
 /// The faults a run prints before it only counts them.
 const FAULTS_SHOWN: usize = 10;
+/// The deck sizes each row of the table by deck size covers.
+const DECK_STEP: usize = 4;
 /// The own turns the table by turn shows.
 const TURNS_SHOWN: i32 = 20;
 /// Normal quantile of a 95% interval.
@@ -129,6 +131,17 @@ struct TurnRow {
     board: f64,
 }
 
+/// The turns begun with a deck of `from` cards and up to `DECK_STEP` more: a thin deck of `Currency` cards comes round
+/// within one hand, so its mana shows here.
+#[derive(Clone, Copy, Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DeckRow {
+    from: usize,
+    turns: usize,
+    mana: f64,
+    most_mana: i32,
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Report {
@@ -149,6 +162,7 @@ struct Report {
     final_valor: f64,
     cards: Vec<CardRow>,
     turns: Vec<TurnRow>,
+    decks: Vec<DeckRow>,
     /// The nodes a decision of either policy took, and the most one did.
     nodes: f64,
     most_nodes: usize,
@@ -291,6 +305,24 @@ fn turn_rows(records: &[(usize, JlardsRecord)]) -> Vec<TurnRow> {
         .collect()
 }
 
+fn deck_rows(records: &[(usize, JlardsRecord)]) -> Vec<DeckRow> {
+    let mut rows: BTreeMap<usize, DeckRow> = BTreeMap::new();
+    for row in records.iter().flat_map(|(_, record)| &record.rows) {
+        let from = row.deck / DECK_STEP * DECK_STEP;
+        let sum = rows.entry(from).or_default();
+        sum.from = from;
+        sum.turns += 1;
+        sum.mana += f64::from(row.mana);
+        sum.most_mana = sum.most_mana.max(row.mana);
+    }
+    rows.into_values()
+        .map(|row| DeckRow {
+            mana: row.mana / row.turns as f64,
+            ..row
+        })
+        .collect()
+}
+
 fn report_of(records: &[(usize, JlardsRecord)], seconds: f64) -> Report {
     let mut a = Share::default();
     let mut player_one = Share::default();
@@ -349,6 +381,7 @@ fn report_of(records: &[(usize, JlardsRecord)], seconds: f64) -> Report {
         final_valor: mean(&valor),
         cards: card_rows(records),
         turns: turn_rows(records),
+        decks: deck_rows(records),
         nodes: nodes as f64 / decisions.max(1) as f64,
         most_nodes,
         decisions,
@@ -401,6 +434,17 @@ fn print_report(report: &Report) {
         println!(
             "{:5} {:6} {:6.1} {:6.1} {:6.1} {:6.1}",
             row.turn, row.sides, row.mana, row.valor, row.health, row.board
+        );
+    }
+    println!("\ndeck size   turns   mana  most");
+    for row in &report.decks {
+        println!(
+            "{:4}-{:<4} {:7} {:6.1} {:5}",
+            row.from,
+            row.from + DECK_STEP - 1,
+            row.turns,
+            row.mana,
+            row.most_mana
         );
     }
     println!(
@@ -497,6 +541,8 @@ mod tests {
         for row in resources {
             assert_eq!(row.offered, games, "{}", row.id);
         }
+        let begun: usize = report.turns.iter().map(|row| row.sides).sum();
+        assert_eq!(report.decks.iter().map(|row| row.turns).sum::<usize>(), begun);
         let first = report.turns.first().unwrap();
         assert_eq!(
             (first.turn, first.sides),

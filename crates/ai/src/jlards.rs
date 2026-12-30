@@ -738,15 +738,16 @@ pub(crate) fn buys_for_later(state: &GameState, action: &ActionBody) -> bool {
     jackioh_engine::jlards::shop::pile_by_id(state, pile).is_some_and(|pile| pile.kind != PileKind::Prophet)
 }
 
-/// A simulated End turn deals the next hand from a sampled library, so the Valor that hand happened to give says
-/// nothing about the line: it is taken back off `next`, and the deck's coming turns count it at its mean
-/// (`deck_worth`). A deal that wins the game stands.
+/// R10374002: a simulated turn's end, `ender`'s own or R82's after its last purchase, deals the next hand from a
+/// sampled library, so the Valor that hand happened to give says nothing about the line: it is taken back off
+/// `next`, and the deck's coming turns count it at its mean (`deck_worth`). A deal that wins the game stands.
 pub(crate) fn settle_deal(next: &mut GameState, events: &[GameEvent], ender: PlayerId) {
     if next.jlards.is_none() || next.result.is_some() {
         return;
     }
     let dealt = events
         .iter()
+        .skip_while(|event| !matches!(event, GameEvent::TurnEnded { player, .. } if *player == ender))
         .skip_while(|event| !matches!(event, GameEvent::BuysChanged { player, .. } if *player == ender));
     let (mut gained, mut reached) = (0, 0);
     for event in dealt {

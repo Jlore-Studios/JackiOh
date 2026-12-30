@@ -273,26 +273,31 @@ fn r10374001_two_states_that_differ_in_hidden_cards_alone_get_one_decision() {
 #[test]
 fn r10374002_the_next_hands_valor_does_not_move_the_score_of_an_end_turn() {
     // Two libraries of one deck, the Tix on top of one and at the bottom of the other.
-    let scored = |top: bool| {
+    let scored = |top: bool, action: &ActionBody| {
         let mut library = vec![COPPER; 9];
         library.insert(if top { 0 } else { 9 }, TIX);
-        let s = game(json!({ "seed": "jlards-deal", "turn": 5, "p1": { "library": library } }));
+        let s = game(json!({ "seed": "jlards-deal", "turn": 5, "p1": { "mana": 2, "library": library } }));
         let root = held_still(s.state().clone());
         let prices = Prices {
             jlards: JlardsPrices::root(&root, P1, 0.0, &JLARDS_MIND),
             ..Prices::NONE.clone()
         };
-        let ended = simulate(
-            &root,
-            P1,
-            &ActionBody::EndTurn,
-            &create_node_counter(100, None),
-            &prices,
+        let ended = simulate(&root, P1, action, &create_node_counter(100, None), &prices);
+        let ended = ended.expect("a node to spend").expect("a legal action");
+        assert_eq!(
+            ended.active, P2,
+            "the turn ends, R82's way after the last purchase"
         );
-        let ended = ended.expect("a node to spend").expect("the turn ends");
         evaluate_priced(&ended, P1, NextSwing::Enemy, &AI_EVAL, &prices)
     };
-    assert!((scored(true) - scored(false)).abs() < 1e-6);
+    let gold = ActionBody::Buy {
+        pile: GOLD.to_string(),
+        radiant: None,
+    };
+    for action in [ActionBody::EndTurn, gold] {
+        let apart = scored(true, &action) - scored(false, &action);
+        assert!(apart.abs() < 1e-6, "{apart} by the deal after {action:?}");
+    }
 }
 
 #[test]

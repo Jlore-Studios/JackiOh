@@ -1447,9 +1447,7 @@ fn simulate_answering(
         }
         charge_announced(counter, state, action, &first);
         let mut current = first.state;
-        if matches!(action, ActionBody::EndTurn) {
-            crate::jlards::settle_deal(&mut current, &first.events, seat);
-        }
+        crate::jlards::settle_deal(&mut current, &first.events, seat);
         let mut answered: usize = 0;
         let mut worked: usize = 0;
         while let (None, Some(pending)) = (&current.result, &current.pending) {

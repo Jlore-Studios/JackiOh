@@ -744,9 +744,7 @@ fn reduce_for(
         Ok(next) if next.error.is_none() => {
             charge_announced(counter, state, &action.body, &next);
             let mut after = next.state;
-            if matches!(action.body, ActionBody::EndTurn) {
-                crate::jlards::settle_deal(&mut after, &next.events, actor);
-            }
+            crate::jlards::settle_deal(&mut after, &next.events, actor);
             Some(Ok(after))
         }
         Ok(next) => Some(Err(next.error.unwrap_or_default())),
