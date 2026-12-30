@@ -10123,12 +10123,13 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-4",
       "queued_at": "2026-12-30T07:05:38Z",
-      "run_id": "52700616555",
+      "run_id": "pending:c42e616e-1798621356",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1850,
-      "started_at": "2026-12-30T07:09:58Z",
+      "started_at": "2026-12-30T09:03:21Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -44414,9 +44415,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T09:02:21Z",
+    "at": "2026-12-30T09:03:21Z",
     "url": "",
-    "what": "review #10326 on claude-6"
+    "what": "spot-check #10322 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-30T08:48:06Z",
@@ -70819,7 +70820,15 @@
         "n": 1850,
         "pr": 10322,
         "queued_at": "2026-12-30T08:03:41Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:c42e616e-1798621356",
         "sha": "6873110601da8dcf2b94ce3e52fa7ef9878663c6",
+        "started_at": "2026-12-30T09:03:21Z",
         "status": "queued",
         "title": "Patch: weekly hygiene, dead files and archives, 2026-12-30",
         "tries": 0
