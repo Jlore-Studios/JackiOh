@@ -491,7 +491,7 @@ mod pg {
     ) -> Result<Vec<PeopleStanding>, StoreError> {
         // A row still placing holds a null ladder, which no minimum admits.
         let rows = sqlx::query(
-            "select r.rank, r.profile_id::text, bt.name, g.rating, (p.status = 'banned') as banned
+            "select r.rank, r.profile_id::text, bt.name, g.rating, (p.status = 'banned' or p.away) as banned
                from public.bot_people_ranks r
                join public.bot_tokens bt on bt.id = r.token_id
                join public.profiles p on p.id = r.profile_id

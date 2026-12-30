@@ -332,6 +332,7 @@ export function createSoundDirector(
       // R3338000's Terminus run after its hold.
       if (
         entry.sweep !== undefined ||
+        entry.deal !== undefined ||
         entry.merged !== undefined ||
         entry.wave !== undefined ||
         entry.zone !== undefined ||

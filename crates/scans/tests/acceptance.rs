@@ -10954,6 +10954,13 @@ const AI_CATCHES: &[(&str, &str, usize, &str, &str)] = &[
         "a settle that panics reads as no state, counted on the counter",
     ),
     (
+        "jlards_play.rs",
+        "play_jlards",
+        1,
+        "panic_message(",
+        "the seat's move is replaced, its message kept in the game's `faults`, which fail the simulation (R10374003)",
+    ),
+    (
         "lethal.rs",
         "lethal_hint_counted",
         1,

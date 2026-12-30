@@ -23,6 +23,7 @@ use crate::simulate::{
     AnswersTried, LineStatus, SignatureParts, UNPAID_SURCHARGE, added_below_printed, added_play_score,
     best_auto_answer, close_line, create_sub_counter, idle_cast, lane_free_since, line_status,
     own_prompt_answered, own_prompt_score, simulate, simulate_walked, static_score, unit_lanes,
+    unspent_price,
 };
 use crate::types::{NodeCounter, SearchBudget};
 
@@ -619,7 +620,7 @@ fn closed_score(end: &GameState, seat: PlayerId, root_turn: i32, prices: &Prices
     if AI_SEARCH.close_cut_lines && open_in_main(end, seat, root_turn) {
         let unspent = end.players[seat].mana.current;
         return evaluate_priced(end, seat, NextSwing::Enemy, &AI_EVAL, prices)
-            - AI_EVAL.unspent_mana * f64::from(unspent);
+            - unspent_price(end) * f64::from(unspent);
     }
     static_score(end, seat, root_turn, prices)
 }

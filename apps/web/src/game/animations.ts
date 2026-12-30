@@ -28,6 +28,8 @@ import {
 import { RIFFLE_MS } from "./config.ts";
 import { castOnDrawAt } from "./castOnDraw.ts";
 import { SLAM_BURST, UNIT_CHARGE_MS, UNIT_SLAM, type SlamTier } from "./damageFeel.ts";
+import { handDealAt, handDealMs, type HandDeal } from "../jlards/handDeal.ts";
+import { jlardsTestid } from "../jlards/testids.ts";
 import { drawRevealEntries, revealsDraws } from "./drawReveal.ts";
 import { firstReveal, isFaceDownSet } from "./entrance.ts";
 import {
@@ -1044,7 +1046,7 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
   // A purchase goes to its buyer's graveyard, or hand.
   bought: {
     animation: "jk-hand-edge",
-    durationMs: 250,
+    durationMs: 400,
     testid: "graveyard-<side>",
     target: (e, view) => animTestid.graveyard(sideOf(view, e.player)),
   },
@@ -1052,36 +1054,36 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
   valorChanged: {
     animation: "jk-badge-tick",
     durationMs: 200,
-    testid: "hero-<side>",
-    target: (e, view) => testid.hero(sideOf(view, e.player)),
+    testid: "jlards-valor-<side>",
+    target: (e, view) => jlardsTestid.valor(sideOf(view, e.player)),
   },
   // So does Prophet's.
   prophetChanged: {
     animation: "jk-badge-tick",
     durationMs: 200,
-    testid: "hero-<side>",
-    target: (e, view) => testid.hero(sideOf(view, e.player)),
+    testid: "jlards-prophet-<side>",
+    target: (e, view) => jlardsTestid.prophet(sideOf(view, e.player)),
   },
   // A marker: the view's own count shows it.
   buysChanged: {
     animation: "jk-badge-tick",
     durationMs: 0,
-    testid: "hero-<side>",
-    target: (e, view) => testid.hero(sideOf(view, e.player)),
+    testid: "jlards-buys-<side>",
+    target: (e, view) => jlardsTestid.buys(sideOf(view, e.player)),
   },
   // A threshold passed.
   gloryReached: {
     animation: "jk-badge-tick",
     durationMs: 300,
-    testid: "hero-<side>",
-    target: (e, view) => testid.hero(sideOf(view, e.player)),
+    testid: "jlards-valor-<side>",
+    target: (e, view) => jlardsTestid.valor(sideOf(view, e.player)),
   },
   // A pile shut.
   pileLocked: {
     animation: "jk-badge-tick",
     durationMs: 200,
-    testid: "hero-<side>",
-    target: (_e, view) => testid.hero(sideOf(view, view.active)),
+    testid: "jlards-pile-<pile>",
+    target: (e) => jlardsTestid.pile(e.pile),
   },
   // The graveyard comes back as a new deck.
   libraryRecycled: {
@@ -1219,6 +1221,8 @@ export type AnimationEntry = {
    * any other.
    */
   drawReveal?: readonly string[];
+  /** Jlore Jlards' end-of-turn draw, one run of its events, which `jlards/HandDeal.tsx` draws in place of a cast each. */
+  deal?: HandDeal;
   /** R3338000: a Terminus card's signature moment, one run of its hook's events (or its first cast), which its set piece claims. */
   signature?: EntrySignature;
   /**
@@ -1890,6 +1894,28 @@ export function planEntries(
     const event = events[i];
     if (event === undefined) {
       i += 1;
+      continue;
+    }
+
+    const dealt = handDealAt(events, i, overlay);
+    if (dealt !== null) {
+      const { side, chips } = dealt.deal;
+      const run = take(i, dealt.length);
+      out.push({
+        events: run,
+        type: chips.length === 0 ? "handCleared" : "drawn",
+        durationMs: timed(handDealMs(dealt.deal)),
+        frames: frameMap([
+          [animTestid.library(side), "drawn"],
+          ...(run.some((e) => e.type === "handCleared") ? [[animTestid.hand(side), "handCleared"] as const] : []),
+          ...(chips.some((chip) => chip.kind === "mana") ? [[animTestid.mana(side), "manaChanged"] as const] : []),
+          ...(chips.some((chip) => chip.kind === "valor") ? [[jlardsTestid.valor(side), dealt.glory.length > 0 ? "gloryReached" : "valorChanged"] as const] : []),
+        ]),
+        view: overlay,
+        ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
+        deal: dealt.deal,
+      });
+      i += dealt.length;
       continue;
     }
 
