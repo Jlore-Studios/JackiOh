@@ -1846,6 +1846,7 @@ const CUE_KEYS: Record<FxCue["kind"], readonly string[]> = {
   doctrine: ["kind", "doctrine", "text", "tint", "at", "delayMs", "durationMs"],
   wreck: ["kind", "art", "at", "breakMs", "turn", "delayMs", "durationMs"],
   scorch: ["kind", "at", "delayMs", "durationMs"],
+  spellExit: ["kind", "at", "form", "tint", "delayMs", "durationMs"],
 };
 
 const ANCHOR_KEYS: Record<FxAnchor["kind"], { required: readonly string[]; optional: readonly string[] }> = {

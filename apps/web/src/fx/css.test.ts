@@ -206,6 +206,7 @@ const DOM_KINDS = {
   ship: "fx-ship-in",
   figure: "fx-figure-in",
   link: "fx-link-in",
+  spellExit: "fx-spell-exit-rise",
 } as const;
 
 const POP_GATE = normSelector('.game[data-fx-layer][data-fx-layer="on"]');

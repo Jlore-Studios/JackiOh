@@ -704,7 +704,8 @@ describe("scripts/ci-scope.sh", () => {
   });
 
   // #6013: the web's tests the shards leave out (the audio layer's, the fx layer's and the art convention
-  // test), each per pull request for its own folder and what every web test runs on.
+  // test), each per pull request for its own folder and what every web test runs on; the fx layer's for the
+  // catalog too, whose costs its notes' scales come from (#10291).
   const LEFT_OUT = {
     web_audio: {
       on: [
@@ -718,8 +719,8 @@ describe("scripts/ci-scope.sh", () => {
       off: ["apps/web/src/fx/director.ts", "apps/web/src/game/Board.tsx", "crates/cards/catalog.json", "apps/web/public/fonts/a.woff2"],
     },
     web_fx: {
-      on: ["apps/web/src/fx/director.ts", "apps/web/src/fx/cards/classicplus.test.ts", "apps/web/src/cards/art/manifest.ts", "apps/web/src/cards/art/convention.test.ts", "apps/web/json5-tables.ts"],
-      off: ["apps/web/src/audio/sfx.ts", "apps/web/src/cards/CardFace.tsx", "crates/cards/catalog.json", "apps/web/public/audio/voice/core-001.ogg"],
+      on: ["apps/web/src/fx/director.ts", "apps/web/src/fx/cards/classicplus.test.ts", "apps/web/src/cards/art/manifest.ts", "apps/web/src/cards/art/convention.test.ts", "apps/web/json5-tables.ts", "crates/cards/catalog.json"],
+      off: ["apps/web/src/audio/sfx.ts", "apps/web/src/cards/CardFace.tsx", "crates/cards/src/lib.rs", "apps/web/public/audio/voice/core-001.ogg"],
     },
   } as const;
   for (const [line, { on, off }] of Object.entries(LEFT_OUT) as [keyof typeof LEFT_OUT, (typeof LEFT_OUT)[keyof typeof LEFT_OUT]][]) {

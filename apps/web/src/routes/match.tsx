@@ -639,7 +639,18 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
       }
       matchStatus={
         <>
-          {t("Online match")} · <ConnectionLine state={match.connection} full={match.full} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
+          {t("Online match")} ·{" "}
+          {view.result !== null && match.connection === "closed" ? (
+            // #10283: a finished match closed for good (R3694000, R679) names the finished state,
+            // never the closed socket, which would otherwise read Disconnected. Other states keep
+            // the live line: an open or retrying socket and R7243000's elsewhere seat still offer
+            // what the live line offers.
+            <span data-testid={matchTestid.status} data-connection={match.connection}>
+              {voided ? t("This match is no longer available.") : t("Game over")}
+            </span>
+          ) : (
+            <ConnectionLine state={match.connection} full={match.full} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
+          )}
           {DEV_ONLY ? (
             <>
               {" "}· {t("match")} <code>{matchId}</code> · {t("seat")} <code>{view.viewer}</code>

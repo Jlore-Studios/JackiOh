@@ -404,6 +404,8 @@ for file in $files; do
   case "$file" in
     apps/web/src/audio/* | apps/web/public/audio/*) on web web_audio ;;
     apps/web/src/fx/* | apps/web/src/cards/art/*) on web web_fx ;;
+    # A card's cost and rarity set its animation's scale, which the fx layer's notes print (#10291).
+    crates/cards/catalog.json) on web web_fx ;;
     # The plugin that parses both folders' `.json5` tables (#9418).
     apps/web/json5-tables.ts) on web web_audio web_fx ;;
   esac
