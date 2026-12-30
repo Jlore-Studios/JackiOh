@@ -2,6 +2,7 @@
 import type { ActivationView } from "./ActivationView";
 import type { AnimatedView } from "./AnimatedView";
 import type { AttacksView } from "./AttacksView";
+import type { BackrowView } from "./BackrowView";
 import type { CardElement } from "./CardElement";
 import type { CardMark } from "./CardMark";
 import type { CardType } from "./CardType";
@@ -38,9 +39,14 @@ tags?: Array<Tag>, brittle?: number, element?: CardElement, params?: { [key in s
  */
 modeCards?: { [key in string]: ModeCardView }, quest?: QuestView, copies?: CopiedTextView, owner: PlayerId, controller: PlayerId, attack: number, maxHealth: number, health: number, keywords: Array<Keyword>, armor: number, position: Position, counters: Counters, 
 /**
- * Cards under this one in a Stack pile are face-down and dormant (§3.2).
+ * How many dormant cards lie under this one in its Stack pile (§3.2, R13).
  */
-buried: number, canAct: boolean, 
+buried: number, 
+/**
+ * R10178000: those `buried` cards, top first, each a card the viewer may read or a bare back; absent when
+ * none, and on an entry of this list.
+ */
+beneath?: Array<BackrowView>, canAct: boolean, 
 /**
  * R243, §6.3 Vanilla, R115: the unit's text, printed keywords and scripts are gone; never `false`.
  */

@@ -3,7 +3,8 @@
 //! file names it. The rules:
 //!   - §9.1: library order, the opponent's library and hand (counts) and face-down traps are hidden.
 //!     R310–R312: the viewer's own library travels unordered and id-less, so R97 reads no library card.
-//!   - R33: a face-down trap reads to its controller. R13, §3.2: a Stack pile shows its top and a count.
+//!   - R33: a face-down trap reads to its controller. R13, §3.2: a Stack pile acts by its top alone.
+//!     R10178000: each card beneath is listed, judged by itself: readable, or a bare back.
 //!   - R81: the other player's prompt shows only that it is open and whose.
 //!   - R97: an unreadable card in an event is `HIDDEN_ID`, animation fields kept. R227: an old id follows
 //!     its card (`formerId`). R764 (R676, R678) and R1074000 (B20, R11): cards gone unseen.
@@ -988,15 +989,71 @@ fn shown_keywords(keywords: &[Keyword]) -> Vec<Keyword> {
         .collect()
 }
 
-/// The pile's top acts (§3.2); `buried` counts the dormant cards under it (R13), naming none.
+/// Where a viewed field card lies in its pile (§3.2).
+#[derive(Clone, Copy)]
+enum PilePlace<'a> {
+    /// It acts, over these dormant cards (R13), top first.
+    Top(&'a [CardInstance]),
+    /// R10178000: dormant under another: its state is shown, and nothing it could do.
+    Beneath,
+}
+
+impl<'a> PilePlace<'a> {
+    fn acts(self) -> bool {
+        matches!(self, PilePlace::Top(_))
+    }
+
+    fn under(self) -> &'a [CardInstance] {
+        match self {
+            PilePlace::Top(under) => under,
+            PilePlace::Beneath => &[],
+        }
+    }
+}
+
+/// R10178000: the cards beneath a pile's top, top first, or no key. Each is judged by itself, as a top is, never
+/// by the card over it; one the viewer may not read is a bare back, without the cost, Plague Counters or marks
+/// a top's back wears.
+fn beneath_views(
+    state: &GameState,
+    auras: &AuraTable<'_>,
+    judging: Judging,
+    under: &[CardInstance],
+    viewer: PlayerId,
+) -> Option<Vec<BackrowView>> {
+    let views: Vec<BackrowView> = under
+        .iter()
+        .map(|card| {
+            if is_face_down_to(state, card, viewer) {
+                BackrowView::FaceDown(FaceDownBackrowView {
+                    face_down: true,
+                    cost: None,
+                    plague: None,
+                    buried: None,
+                    beneath: None,
+                    marks: None,
+                    giga: None,
+                    wide: None,
+                })
+            } else {
+                let view = public_backrow_view(state, auras, judging, card, PilePlace::Beneath, viewer);
+                BackrowView::Public(view)
+            }
+        })
+        .collect();
+    (!views.is_empty()).then_some(views)
+}
+
+/// A Unit on the field, or any card in a unit zone (R4665000).
 fn unit_view_of(
     state: &GameState,
     auras: &AuraTable<'_>,
     judging: Judging,
-    pile: &[CardInstance],
+    top: &CardInstance,
+    place: PilePlace<'_>,
     viewer: PlayerId,
-) -> Option<UnitView> {
-    let top = pile.first()?;
+) -> UnitView {
+    let acts = place.acts();
     let layers = auras.unit_view(top);
     // B3.1, R383: the backrow lane an animated card returns to, `reserved` meanwhile.
     let lies = crate::zones::lies_on_unit_zone(state, top);
@@ -1011,10 +1068,14 @@ fn unit_view_of(
     } else {
         None
     };
-    let card = field_card_view(state, judging, top, viewer);
+    let card = if acts {
+        field_card_view(state, judging, top, viewer)
+    } else {
+        card_view(state, judging, top, viewer)
+    };
     // R5236031: Durability shows what is left.
     let keywords = crate::subsystems::activate::with_durability_left(&layers.keywords, top);
-    Some(UnitView {
+    UnitView {
         instance_id: card.instance_id,
         def_id: card.def_id,
         radiant: card.radiant,
@@ -1035,7 +1096,9 @@ fn unit_view_of(
         mode_cards: card.mode_cards,
         quest: card.quest,
         copies: card.copies,
-        condition_targets: condition_targets_of(state, auras, top, viewer),
+        condition_targets: acts
+            .then(|| condition_targets_of(state, auras, top, viewer))
+            .flatten(),
         owner: top.owner,
         controller: top.controller,
         attack: layers.attack,
@@ -1050,8 +1113,9 @@ fn unit_view_of(
         armor: layers.armor,
         position: layers.position,
         counters: top.counters,
-        buried: pile.len() as i32 - 1,
-        can_act: can_act(state, auras, top),
+        buried: crate::capped_i32(place.under().len()),
+        beneath: beneath_views(state, auras, judging, place.under(), viewer),
+        can_act: acts && can_act(state, auras, top),
         // R243, §6.3 Vanilla: text gone, which the client's definition cannot say.
         vanilla: if top.vanilla { Some(true) } else { None },
         animated,
@@ -1083,7 +1147,9 @@ fn unit_view_of(
         // R3554007: its damage chains, likewise.
         shared_chain: top.shared_chain,
         split_chain: top.split_chain,
-        aura_chain: crate::items::aura_chain_of(state, top.controller),
+        aura_chain: acts
+            .then(|| crate::items::aura_chain_of(state, top.controller))
+            .flatten(),
         // R5865314: public plays it tracks.
         tracked_plays: top.tracked_plays.clone(),
         // ME-GRANT (MD-D13): granted Death abilities, as its lines read them.
@@ -1095,22 +1161,30 @@ fn unit_view_of(
             None
         },
         // R849000: sick with neither Rush nor Charge, from public facts.
-        attacks: crate::combat::several_attacks_in(auras, top),
-        sick: if !lies && is_asleep(state, top, &layers.keywords) {
+        attacks: acts
+            .then(|| crate::combat::several_attacks_in(auras, top))
+            .flatten(),
+        sick: if acts && !lies && is_asleep(state, top, &layers.keywords) {
             Some(true)
         } else {
             None
         },
         // R3548001: the blur, if for this viewer.
         woozy_blur: card.woozy_blur,
-        attack_reason: attack_reason_of(state, auras, top, viewer),
-        switch_reason: switch_reason_of(state, auras, top, viewer),
+        attack_reason: acts
+            .then(|| attack_reason_of(state, auras, top, viewer))
+            .flatten(),
+        switch_reason: acts
+            .then(|| switch_reason_of(state, auras, top, viewer))
+            .flatten(),
         // R2321000: counts readable field cards keep.
-        tallies: crate::preview::tallies_on(state, top, viewer),
+        tallies: acts
+            .then(|| crate::preview::tallies_on(state, top, viewer))
+            .flatten(),
         heroic: card.heroic,
         // R7771000: its rank, public as the unit.
         rank: card.rank,
-    })
+    }
 }
 
 /// R849000: why an own unit that may act, or is Frozen (R1174000), cannot attack; gated as
@@ -1198,31 +1272,64 @@ fn backrow_view(
     viewer: PlayerId,
 ) -> Option<BackrowView> {
     let card = card?;
-    // B5 E19, R471: Plague Counters are public even face-down; B5 E21: so is a pile's count (R13, R447).
-    let plague = plague_on(card);
-    let under: i32 = match slot_of(state, card) {
-        None => 0,
-        Some(slot) => beneath_at(state, slot).len() as i32,
-    };
-    let buried = if under == 0 { None } else { Some(under) };
-    let plague_shown = if plague == 0 { None } else { Some(plague) };
+    let under: &[CardInstance] = slot_of(state, card).map_or(&[], |slot| beneath_at(state, slot));
     // R437: a face-down card's mark rides its back, all the other player sees (R33); R8352003: none in a
     // puzzle.
-    if !sees_all(state) && !backrow_is_public(state, card, viewer) {
+    if is_face_down_to(state, card, viewer) {
         return Some(BackrowView::FaceDown(FaceDownBackrowView {
             face_down: true,
             cost: Some(effective_cost(state, card, Default::default())),
-            plague: plague_shown,
-            buried,
+            // B5 E19, R471: Plague Counters are public even face-down; B5 E21: so is a pile's count (R13, R447).
+            plague: plague_shown_on(card),
+            buried: buried_shown(under),
+            beneath: beneath_views(state, auras, judging, under, viewer),
             marks: with_backrow_marks(state, card),
             // R3546004: public face-down too.
             giga: card.giga,
             wide: card.wide,
         }));
     }
+    let view = public_backrow_view(state, auras, judging, card, PilePlace::Top(under), viewer);
+    Some(BackrowView::Public(view))
+}
+
+/// A card's Plague Counters, or no key at none.
+fn plague_shown_on(card: &CardInstance) -> Option<i32> {
+    Some(plague_on(card)).filter(|plague| *plague != 0)
+}
+
+/// How many cards lie beneath a backrow card, or no key at none.
+fn buried_shown(under: &[CardInstance]) -> Option<i32> {
+    (!under.is_empty()).then(|| crate::capped_i32(under.len()))
+}
+
+/// A backrow card the viewer reads, or (R10178000) any readable card beneath a pile's top, whose row says
+/// whether it wears a `unit` block.
+fn public_backrow_view(
+    state: &GameState,
+    auras: &AuraTable<'_>,
+    judging: Judging,
+    card: &CardInstance,
+    place: PilePlace<'_>,
+    viewer: PlayerId,
+) -> PublicBackrowView {
     let grade = card.counters.grade;
-    let view = field_card_view(state, judging, card, viewer);
-    Some(BackrowView::Public(PublicBackrowView {
+    let view = if place.acts() {
+        field_card_view(state, judging, card, viewer)
+    } else {
+        // A Heroic Power's rolled power is its text (R43), which `HeroView.powers` names for a top alone.
+        CardView {
+            power: power_of(card).map(|power| power.name.to_string()),
+            ..card_view(state, judging, card, viewer)
+        }
+    };
+    let in_unit_zone = matches!(card.zone, Zone::Field { row: Row::Units, .. });
+    // The pile rides the backrow card, never its `unit` block.
+    let unit_place = match place {
+        PilePlace::Top(_) => PilePlace::Top(&[]),
+        PilePlace::Beneath => PilePlace::Beneath,
+    };
+    PublicBackrowView {
         instance_id: view.instance_id,
         def_id: view.def_id,
         radiant: view.radiant,
@@ -1245,7 +1352,10 @@ fn backrow_view(
         brittle: view.brittle,
         element: view.element,
         params: view.params,
-        spell_damage: crate::preview::spell_damage_on_field(state, card, viewer),
+        spell_damage: place
+            .acts()
+            .then(|| crate::preview::spell_damage_on_field(state, card, viewer))
+            .flatten(),
         tuning: view.tuning,
         enchantments: view.enchantments,
         // R5236031: Durability shows what is left.
@@ -1264,7 +1374,7 @@ fn backrow_view(
         counters: BackrowCounters {
             grade,
             grade_letter: grade.map(|grade| grade_name(grade).to_string()),
-            plague: plague_shown,
+            plague: plague_shown_on(card),
             // R3540000: a standing Unit's Burn and Toxic, public like its keywords.
             burn: card.counters.burn,
             toxic: card.counters.toxic,
@@ -1285,18 +1395,17 @@ fn backrow_view(
         },
         // R243, §6.3 Vanilla: as on a unit view.
         vanilla: if card.vanilla { Some(true) } else { None },
-        buried,
-        // R1081000: a standing backrow Unit, as `active_units_of` counts it.
-        unit: if is_standing_unit(state, card) {
-            unit_view_of(state, auras, judging, std::slice::from_ref(card), viewer)
-        } else {
-            None
-        },
+        buried: buried_shown(place.under()),
+        beneath: beneath_views(state, auras, judging, place.under(), viewer),
+        // R1081000: a standing backrow Unit, as `active_units_of` counts it. R10178000: every card of a unit
+        // pile wears one, as its top does.
+        unit: (in_unit_zone || is_standing_unit(state, card))
+            .then(|| unit_view_of(state, auras, judging, card, unit_place, viewer)),
         // R3556000: a Dormant Field Spell in the backrow wears its countdown (R1839000).
         slumber: card.slumber,
         // R3548001: the blur, if for this viewer.
         woozy_blur: view.woozy_blur,
-    }))
+    }
 }
 
 /// R446: the Units this side's carriers hold, by backrow lane, or nothing.
@@ -1314,8 +1423,8 @@ fn carried_view(
         slots_of(player, Row::Backrow)
             .into_iter()
             .map(|zone_ref| {
-                let unit: Option<CardInstance> = carried_at(state, zone_ref).cloned();
-                unit.and_then(|unit| unit_view_of(state, auras, judging, &[unit], viewer))
+                carried_at(state, zone_ref)
+                    .map(|unit| unit_view_of(state, auras, judging, unit, PilePlace::Top(&[]), viewer))
             })
             .collect(),
     )
@@ -1885,8 +1994,9 @@ fn side_view(
             .units
             .iter()
             .map(|pile| {
-                pile.as_ref()
-                    .and_then(|pile| unit_view_of(state, auras, judging, pile, viewer))
+                let (top, under) = pile.as_ref()?.split_first()?;
+                let place = PilePlace::Top(under);
+                Some(unit_view_of(state, auras, judging, top, place, viewer))
             })
             .collect(),
         backrow: side

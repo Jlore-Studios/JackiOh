@@ -1876,6 +1876,7 @@
       "e2e/support/pixels.ts"
     ],
     "stack-wheel-and-sweeps.cy.tsx": [
+      "apps/web/src/cards/wheel/",
       "apps/web/src/game/",
       "apps/web/src/test/"
     ],

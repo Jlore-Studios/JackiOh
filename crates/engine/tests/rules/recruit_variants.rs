@@ -69,6 +69,7 @@ fn face_down_marker() -> BackrowView {
         cost: Some(1),
         plague: None,
         buried: None,
+        beneath: None,
         marks: None,
         giga: None,
         wide: None,

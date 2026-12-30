@@ -1,5 +1,5 @@
 /* A Stack pile opened as a wheel (issue #124): the dialog around CardWheel. The pile's top card
-   stands forward with its face, the cards beneath it as backs, so what is above and below
+   stands forward with its face, the cards beneath it follow (a back where it may not be read), so what is above and below
    what is obvious. transform and opacity carry every move; reduced motion holds them still. */
 
 .card-wheel {
@@ -124,6 +124,12 @@ button.card-wheel-card {
   flex: 1 1 auto;
   color: #f0e6c8;
   font-size: var(--type-lg);
+}
+
+/* R10178000: a card inspected in the wheel shows its preview over the wheel's own dialog: at its layer, and
+   after it in <body>, since the preview mounts later. */
+body:has(.inspect-layer:not([data-under]) > .stack-sheet) > .inspect-hover {
+  z-index: var(--z-dialog);
 }
 
 @media (max-width: 600px) {

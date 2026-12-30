@@ -1,10 +1,10 @@
 // Issue #124: a Stack pile opens as a Marvel Snap-style wheel (the top card forward, the buried cards
-// as backs beneath, shuffled by tap, buttons and keyboard); a sweep rolls one fog over the swept side;
+// beneath, faces where the view lists them (R10178000) and backs where not, shuffled by tap, buttons and keyboard); a sweep rolls one fog over the swept side;
 // a whole-pile impact washes one wave over the pile.
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/stack-wheel-and-sweeps.cy.tsx
 
 import Game from "../../../apps/web/src/game/Game.tsx";
-import { fullBoardView, withEvents } from "../../../apps/web/src/test/fixtures.ts";
+import { faceUpBackrow, fullBoardView, unit, withEvents } from "../../../apps/web/src/test/fixtures.ts";
 
 type PlayerView = ReturnType<typeof fullBoardView>;
 type GameEvent = Parameters<typeof withEvents>[1][number];
@@ -21,6 +21,9 @@ const POSITION = '[data-testid="wheel-position"]';
 const NOTE = '[data-testid="wheel-note"]';
 const NEXT = '[data-testid="wheel-next"]';
 const CLOSE = '[data-testid="inspect-close"]';
+const FORWARD = '[data-testid="wheel-card"][data-offset="0"]';
+const PREVIEW = '[data-testid="inspect-hover"]';
+const INSPECT_SHEET = '[data-testid="inspect-sheet"]';
 const WHEEL = '[data-testid="wheel"]';
 
 function enemyUnitIds(view: PlayerView): string[] {
@@ -81,6 +84,44 @@ describe("Issue #124: the stack wheel, the sweep fog and the whole-pile wave", (
         });
       cy.document().should((doc) => expectFits(doc, where));
       cy.get(CLOSE).click();
+      cy.get(SHEET).should("not.exist");
+    });
+
+    it(`R10178000 a readable card beneath shows its face and opens its inspect view over the wheel at ${where}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      const view = fullBoardView();
+      const under = unit("p1", { defId: "core-008", canAct: false });
+      const beneath = [
+        faceUpBackrow("p1", { instanceId: under.instanceId, defId: under.defId, type: "Unit", unit: under }),
+        { faceDown: true } as const,
+      ].filter((entry) => entry !== null);
+      const units = view.you.units.map((each) => (each !== null && each.buried > 0 ? { ...each, buried: beneath.length, beneath } : each));
+      const noop = (): void => undefined;
+      cy.mount(
+        <div className="app-shell app-shell--wide">
+          <Game view={{ ...view, you: { ...view.you, units } }} legal={[]} onAction={noop} />
+        </div>,
+      );
+      cy.get("[data-buried]").first().click();
+      cy.get(NEXT).click();
+      cy.get(FORWARD).should("have.attr", "data-face", "face").and("have.attr", "aria-label").and("not.eq", "Unknown card");
+      // The preview draws over the wheel's dialog, which stands above every other preview.
+      cy.get(FORWARD).trigger("pointerover", { pointerType: "mouse" });
+      cy.get(PREVIEW).should(($preview) => {
+        const layer = Cypress.$(SHEET).closest(".inspect-layer");
+        expect(Number($preview.css("z-index")), "the preview's layer").to.be.at.least(Number(layer.css("z-index")));
+        const after = layer[0]?.compareDocumentPosition($preview[0] as Node) ?? 0;
+        expect(after & Node.DOCUMENT_POSITION_FOLLOWING, "the preview paints after the dialog").to.be.greaterThan(0);
+      });
+      cy.get(WHEEL).trigger("keydown", { key: "i", bubbles: true });
+      cy.get(INSPECT_SHEET).should("be.visible");
+      cy.document().should((doc) => expectFits(doc, where));
+      cy.get(INSPECT_SHEET).find(CLOSE).click();
+      cy.get(INSPECT_SHEET).should("not.exist");
+      // The hidden one after it is a back.
+      cy.get(NEXT).click();
+      cy.get(FORWARD).should("have.attr", "data-face", "back").and("have.attr", "aria-label", "Unknown card");
+      cy.get(SHEET).find(CLOSE).click();
       cy.get(SHEET).should("not.exist");
     });
 

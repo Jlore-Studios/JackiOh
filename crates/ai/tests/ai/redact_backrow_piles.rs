@@ -1,5 +1,6 @@
-//! R185, B5 E21 (R447): a card dormant under a backrow pile is hidden from the other seat; `redact` makes
-//! it a placeholder, `determinize` fills it from the pool, and the carrier's Unit (R446) stays public.
+//! R185, B5 E21 (R447): a face-down card dormant under a backrow pile is hidden from the other seat; `redact`
+//! makes it a placeholder and `determinize` fills it from the pool. The carrier's Unit (R446) and a face-up
+//! card beneath (R10178000) stay public.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -99,5 +100,56 @@ mod r447_the_ais_seat_and_a_backrow_pile {
             buried_def(&redact(&state, PlayerId::P2), PlayerId::P2),
             trap_pool().first().cloned()
         );
+    }
+}
+
+mod r10178000_the_ais_seat_and_the_cards_beneath {
+    use super::*;
+
+    /// `under` on p2's side at lane 1 of `row`, `over` stacked on it.
+    fn covered(state: &mut GameState, row: Row, under: &str, over: &str) -> String {
+        let player = PlayerId::P2;
+        let slot = ZoneSlot { player, row, lane: 1 };
+        let mut low = new_instance(state, under, player, Zone::Hand { player });
+        assert!(place_on_field(
+            state,
+            &mut low,
+            slot,
+            PlaceOnFieldOptions::default()
+        ));
+        let mut top = new_instance(state, over, player, Zone::Hand { player });
+        assert!(place_on_field(
+            state,
+            &mut top,
+            slot,
+            PlaceOnFieldOptions { stack: Some(true) }
+        ));
+        low.id
+    }
+
+    #[test]
+    fn r10178000_a_face_up_card_beneath_stays_readable_to_the_ai_and_a_face_down_one_does_not() {
+        let trap = trap_pool().first().cloned().unwrap_or_default();
+        // The AI reads beneath an enemy pile what its seat's view names, no more and no less (R185).
+        for (row, under, over, readable) in [
+            (Row::Units, "core-008".to_string(), "core-008".to_string(), true),
+            (Row::Backrow, field_spell(), field_spell(), true),
+            (Row::Backrow, field_spell(), trap.clone(), true),
+            (Row::Backrow, trap.clone(), field_spell(), false),
+        ] {
+            let mut state = dealt_game("ai-beneath");
+            let id = covered(&mut state, row, &under, &over);
+            let hidden = hidden_instance_ids(&state, PlayerId::P1);
+            assert_eq!(!hidden.contains(&id), readable, "{under} under {over}");
+            let seen = redact(&state, PlayerId::P1);
+            let kept = find_instance(&seen, &id).map(|card| card.def_id.clone());
+            assert_eq!(kept == Some(under.clone()), readable, "{under} under {over}");
+            let view = serde_json::to_string(&view_for(&state, PlayerId::P1)).expect("a view serializes");
+            assert_eq!(
+                view.contains(&format!("\"{id}\"")),
+                readable,
+                "{under} under {over}"
+            );
+        }
     }
 }

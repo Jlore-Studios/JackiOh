@@ -258,7 +258,8 @@ mod r447_b5_e21_backrow_piles {
     }
 
     #[test]
-    fn r447_hidden_information_a_face_down_card_beneath_is_a_count_to_both_seats_never_an_identity() {
+    fn r447_a_backrow_pile_counts_a_face_down_card_beneath_for_both_seats_and_names_it_to_its_controller_alone()
+     {
         let mut state = playing("piles-hidden");
         let trap = put_at(&mut state, &watcher.id, slot(P2, Row::Backrow, 1));
         stack_onto(&mut state, &cover.id, &trap);
@@ -268,7 +269,10 @@ mod r447_b5_e21_backrow_piles {
             &theirs.opponent.backrow[0],
             json!({ "faceDown": false, "defId": cover.id, "buried": 1 }),
         );
-        expect_match(&mine.you.backrow[0], json!({ "defId": cover.id, "buried": 1 }));
+        expect_match(
+            &mine.you.backrow[0],
+            json!({ "defId": cover.id, "buried": 1, "beneath": [{ "defId": watcher.id }] }),
+        );
         let text = serde_json::to_string(&theirs).expect("serializes");
         assert!(!text.contains(&trap.id));
         assert!(!text.contains(&watcher.id));
@@ -277,7 +281,7 @@ mod r447_b5_e21_backrow_piles {
         let upper = stack_onto(&mut state, &watcher.id, &deep);
         assert_eq!(
             json_of(&view_for(&state, P1).opponent.backrow[3]),
-            json!({ "faceDown": true, "cost": 1, "buried": 1 })
+            json!({ "faceDown": true, "cost": 1, "buried": 1, "beneath": [{ "faceDown": true }] })
         );
         assert_ne!(upper.id, deep.id);
     }
@@ -361,6 +365,185 @@ mod r447_b5_e21_backrow_piles {
         let round = json_round_trip(&state);
         assert_eq!(hash_state(&round), hash_state(&state));
         assert!(is_buried(&round, &live(&round, &flag.id)));
+    }
+}
+
+mod r10178000_the_cards_beneath_a_pile {
+    use super::*;
+
+    /// `viewer`'s view of p2's backrow lane 1.
+    fn pile_seen_by(state: &GameState, viewer: PlayerId) -> Value {
+        let view = view_for(state, viewer);
+        let side = if viewer == P2 { view.you } else { view.opponent };
+        json_of(&side.backrow[0])
+    }
+
+    /// I6: neither seat is sent a card it may not read.
+    fn assert_no_leak(state: &GameState) {
+        for viewer in [P1, P2] {
+            let found = hidden_information_violations(
+                state,
+                viewer,
+                &view_for(state, viewer),
+                &legal_actions(state, viewer),
+            );
+            assert_eq!(found, Vec::<String>::new(), "{viewer}");
+        }
+    }
+
+    fn destroy_backrow_tops(state: &mut GameState) {
+        let mut sink = sink_for(state);
+        (destroy_all(json_as(json!({ "side": "enemy", "rows": ["backrow"] }))).apply)(&mut make_context(
+            &mut sink,
+            None,
+            by(P1),
+        ));
+        settle(&mut sink, SettleOptions::default());
+    }
+
+    #[test]
+    fn r10178000_a_face_up_field_spell_beneath_reads_to_both_seats() {
+        let mut state = playing("beneath-field-spell");
+        let flag = put_at(&mut state, &banner.id, slot(P2, Row::Backrow, 1));
+        stack_onto(&mut state, &cover.id, &flag);
+        for viewer in [P1, P2] {
+            let seen = pile_seen_by(&state, viewer);
+            expect_match(
+                &seen,
+                json!({
+                    "defId": cover.id, "buried": 1,
+                    "beneath": [{ "faceDown": false, "type": "Field Spell", "instanceId": flag.id, "defId": banner.id }],
+                }),
+            );
+            // Only a standing Unit wears a `unit` block in the backrow (R1081000).
+            assert!(seen["beneath"][0].get("unit").is_none());
+        }
+        assert_no_leak(&state);
+    }
+
+    #[test]
+    fn r10178000_a_heroic_power_beneath_names_the_power_it_rolled() {
+        let mut state = playing("beneath-power");
+        let power = put_at(&mut state, &heroic_power().id, slot(P2, Row::Backrow, 1));
+        live_mut(&mut state, &power.id)
+            .memory
+            .insert("power".to_string(), json!("ping"));
+        stack_onto(&mut state, &cover.id, &power);
+        for viewer in [P1, P2] {
+            let entry = pile_seen_by(&state, viewer)["beneath"][0].clone();
+            assert_eq!(entry["power"], json!("ping"), "{viewer}");
+            assert!(entry.get("activations").is_none());
+        }
+    }
+
+    #[test]
+    fn r10178000_a_face_down_trap_beneath_reads_to_its_controller_alone() {
+        // A Trap, and a Field Spell its Cloaked set face-down as a Trap (R783004).
+        for (seed, def_id, cloaked) in [
+            ("beneath-trap", &watcher.id, false),
+            ("beneath-cloaked", &banner.id, true),
+        ] {
+            let mut state = playing(seed);
+            let hidden = put_at(&mut state, def_id, slot(P2, Row::Backrow, 1));
+            let card = live_mut(&mut state, &hidden.id);
+            // What a top's back would wear stays off a back beneath.
+            card.counters.plague = Some(2);
+            if cloaked {
+                card.set_as = Some(json_as(json!({ "reveal": "cloaked", "setTurn": 1 })));
+            }
+            stack_onto(&mut state, &cover.id, &hidden);
+
+            expect_match(
+                pile_seen_by(&state, P2),
+                json!({ "beneath": [{
+                    "faceDown": false, "unrevealed": true, "instanceId": hidden.id, "defId": def_id,
+                }] }),
+            );
+            assert_eq!(
+                pile_seen_by(&state, P1)["beneath"],
+                json!([{ "faceDown": true }]),
+                "{seed}"
+            );
+            let text = serde_json::to_string(&view_for(&state, P1)).expect("serializes");
+            assert!(!text.contains(&format!("\"{}\"", hidden.id)), "{seed}");
+            assert!(!text.contains(&format!("\"{def_id}\"")), "{seed}");
+            assert_no_leak(&state);
+        }
+    }
+
+    #[test]
+    fn r10178000_a_face_up_card_under_a_face_down_top_reads_to_the_opponent_and_the_top_does_not() {
+        let mut state = playing("beneath-face-down-top");
+        let flag = put_at(&mut state, &banner.id, slot(P2, Row::Backrow, 1));
+        let top = stack_onto(&mut state, &watcher.id, &flag);
+        let seen = pile_seen_by(&state, P1);
+        expect_match(
+            &seen,
+            json!({
+                "faceDown": true, "buried": 1,
+                "beneath": [{ "faceDown": false, "instanceId": flag.id, "defId": banner.id }],
+            }),
+        );
+        assert!(seen.get("defId").is_none() && seen.get("instanceId").is_none());
+        let text = serde_json::to_string(&view_for(&state, P1)).expect("serializes");
+        assert!(!text.contains(&format!("\"{}\"", top.id)));
+        assert!(!text.contains(&format!("\"{}\"", watcher.id)));
+        expect_match(
+            pile_seen_by(&state, P2),
+            json!({ "defId": watcher.id, "unrevealed": true, "beneath": [{ "defId": banner.id }] }),
+        );
+        assert_no_leak(&state);
+    }
+
+    #[test]
+    fn r10178000_the_pile_shows_what_is_left_once_the_top_leaves() {
+        let mut state = playing("beneath-top-leaves");
+        let trap = put_at(&mut state, &watcher.id, slot(P2, Row::Backrow, 1));
+        let flag = stack_onto(&mut state, &banner.id, &trap);
+        stack_onto(&mut state, &cover.id, &flag);
+        assert_eq!(
+            pile_seen_by(&state, P1)["beneath"].as_array().map(Vec::len),
+            Some(2)
+        );
+        destroy_backrow_tops(&mut state);
+        for (viewer, left) in [
+            (P1, json!([{ "faceDown": true }])),
+            (P2, json!([{ "faceDown": false, "defId": watcher.id }])),
+        ] {
+            expect_match(
+                pile_seen_by(&state, viewer),
+                json!({ "defId": banner.id, "buried": 1, "beneath": left }),
+            );
+        }
+        destroy_backrow_tops(&mut state);
+        assert!(pile_seen_by(&state, P1).get("beneath").is_none());
+
+        // The unit row alike.
+        let at = slot(P2, Row::Units, 2);
+        let under = put_at(&mut state, &plain.id, at);
+        let mut top = new_instance(&mut state, &taunter.id, P2, Zone::Hand { player: P2 });
+        assert!(place_on_field(
+            &mut state,
+            &mut top,
+            at,
+            json_as(json!({ "stack": true }))
+        ));
+        let unit = |state: &GameState| json_of(&view_for(state, P1).opponent.units[1]);
+        expect_match(
+            unit(&state),
+            json!({ "defId": taunter.id, "beneath": [{ "defId": plain.id }] }),
+        );
+        let mut sink = sink_for(&mut state);
+        (destroy_all(json_as(json!({ "side": "enemy", "rows": ["units"] }))).apply)(&mut make_context(
+            &mut sink,
+            None,
+            by(P1),
+        ));
+        settle(&mut sink, SettleOptions::default());
+        let left = unit(&state);
+        expect_match(&left, json!({ "instanceId": under.id, "buried": 0 }));
+        assert!(left.get("beneath").is_none());
+        assert_no_leak(&state);
     }
 }
 

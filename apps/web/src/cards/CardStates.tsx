@@ -4,7 +4,7 @@
 
 import { useMemo, useState, type CSSProperties, type ReactElement } from "react";
 
-import type { CardType } from "@jackioh/shared";
+import type { BackrowView, CardType } from "@jackioh/shared";
 
 import { useCardInfo } from "../game/catalog.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
@@ -14,7 +14,8 @@ import { Icon } from "./icons.tsx";
 import { MARK_PALETTES, TEMPORARY_LAST_COLOR } from "./marks.ts";
 import { faceModel } from "./model.ts";
 import type { FaceModel, StateBadge, StateBadgeKind } from "./model.ts";
-import { STACK_TITLE, STACK_UNKNOWN_NAME, default as StackSheet } from "./wheel/StackSheet.tsx";
+import PileWheel from "./wheel/PileWheel.tsx";
+import { STACK_TITLE, STACK_UNKNOWN_NAME } from "./wheel/StackSheet.tsx";
 
 import "./cardstate.css";
 
@@ -91,11 +92,14 @@ export type PileTopSource = {
 /** B5 E21: a backrow pile's buried depth, never naming a face-down top card; a press opens the pile wheel. */
 export function PileDepth({
   buried,
+  beneath,
   top,
   pile,
   className = "buried-badge backrow-pile",
 }: {
   buried: number;
+  /** R10178000: what the view lists of those cards, top first; absent on a view that only counts them. */
+  beneath?: readonly BackrowView[];
   top?: FaceModel | null;
   pile?: PileTopSource;
   className?: string;
@@ -118,7 +122,11 @@ export function PileDepth({
       type: pileType,
     };
   }, [open, pileDefId, pileRadiant, pileChinese, pileType, info.def, info.name, locale]);
-  if (buried <= 0) return null;
+  if (buried <= 0) {
+    // The pile came down to one card while its wheel was open: a pile stacked here later starts closed.
+    if (open) setOpen(false);
+    return null;
+  }
   // An explicit face still wins: a unit pile passes its card's already-built live face (#3478).
   const face = top !== undefined ? top : built;
   return (
@@ -137,7 +145,7 @@ export function PileDepth({
         {formatNumber(buried)}
       </button>
       {open ? (
-        <StackSheet title={t(STACK_TITLE)} top={face} topName={face?.name ?? t(STACK_UNKNOWN_NAME)} buried={buried} onClose={() => setOpen(false)} />
+        <PileWheel title={t(STACK_TITLE)} top={face} topName={face?.name ?? t(STACK_UNKNOWN_NAME)} buried={buried} beneath={beneath} onClose={() => setOpen(false)} />
       ) : null}
     </>
   );

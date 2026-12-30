@@ -1566,7 +1566,7 @@ fn layers_read_the_board(state: &GameState) -> bool {
         })
 }
 
-/// R4379000: `unit` off the scratch board with its pile, as only the count is shown (R13, R4221002).
+/// R4379000: `unit` off the scratch board with its pile: what it uncovers is not foretold (R13, R4221002).
 fn take_off(after: &mut GameState, unit: &CardInstance) {
     if let Some(slot) = slot_of(after, unit)
         && card_at(after, slot).is_some_and(|top| top.id == unit.id)

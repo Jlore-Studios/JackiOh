@@ -694,8 +694,13 @@ pub struct UnitView {
     pub armor: i32,
     pub position: Position,
     pub counters: Counters,
-    /// Cards under this one in a Stack pile are face-down and dormant (§3.2).
+    /// How many dormant cards lie under this one in its Stack pile (§3.2, R13).
     pub buried: i32,
+    /// R10178000: those `buried` cards, top first, each a card the viewer may read or a bare back; absent when
+    /// none, and on an entry of this list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub beneath: Option<Vec<BackrowView>>,
     pub can_act: bool,
     /// R243, §6.3 Vanilla, R115: the unit's text, printed keywords and scripts are gone; never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -981,10 +986,14 @@ pub struct PublicBackrowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub vanilla: Option<bool>,
-    /// B5 E21: face-down, dormant cards beneath this one in a backrow pile (§3.2).
+    /// B5 E21: how many dormant cards lie beneath this one in a backrow pile (§3.2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub buried: Option<i32>,
+    /// R10178000: `UnitView.beneath`, for a backrow pile.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub beneath: Option<Vec<BackrowView>>,
     /// R1081000: the Unit in this backrow zone when the public top card is one; Units are public in any zone,
     /// so this hides nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1017,7 +1026,7 @@ pub struct FaceDownBackrowView {
     #[cfg_attr(feature = "ts", ts(type = "true"))]
     pub face_down: bool,
     /// R351, R370: a face-down Trap's cost, shown to both players as its controller sees it (§6.3 Cost, R65).
-    /// Always set; optional so a client draws a back without it.
+    /// Set on every top card, never on one beneath a pile (R10178000), whose back is drawn without it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cost: Option<i32>,
@@ -1026,10 +1035,14 @@ pub struct FaceDownBackrowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub plague: Option<i32>,
-    /// B5 E21: how many dormant cards lie beneath it, never which.
+    /// B5 E21: how many dormant cards lie beneath it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub buried: Option<i32>,
+    /// R10178000: `UnitView.beneath`: a face-up card under a face-down one is shown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub beneath: Option<Vec<BackrowView>>,
     /// R437: the face-down card's marks, which a player who may not read it sees on its back (R33).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]

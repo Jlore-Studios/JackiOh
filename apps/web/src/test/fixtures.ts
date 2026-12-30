@@ -76,7 +76,7 @@ export function dormantStarship(owner: PlayerId, pieces: readonly string[], over
 export function faceUpBackrow(
   owner: PlayerId = "p1",
   over: Partial<Extract<BackrowView, { faceDown: false }>> = {},
-): BackrowView {
+): Extract<BackrowView, { faceDown: false }> {
   return {
     instanceId: nextId("b"),
     defId: "core-020",
@@ -258,7 +258,7 @@ export function fullBoardView(over: Partial<PlayerView> = {}): PlayerView {
       counters: { plague: 2, grade: 3 },
     }),
     unit("p1", { defId: "core-017", position: "DEF", attack: 1, maxHealth: 6, health: 6 }),
-      // Three cards buried face-down under the top one (§3.2).
+      // Three cards buried under the top one (§3.2), on a view that lists none of them (R10178000).
     unit("p1", { defId: "core-034", keywords: [{ kind: "Stack" }], buried: 3, attack: 5, maxHealth: 5, health: 4 }),
     unit("p1", { defId: "core-051", attack: 0, maxHealth: 1, health: 1, canAct: false, cost: 0 }),
   ];
