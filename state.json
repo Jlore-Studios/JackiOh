@@ -13061,6 +13061,7 @@
       "queued_at": "2026-12-30T15:48:35Z",
       "run_id": "52785141502",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1870,
       "started_at": "2026-12-30T15:51:47Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -74388,9 +74389,33 @@
         "title": "Patch: every countdown reads as m:ss, as the queue's already does",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "cdcb9943ec8990f4db209ce96ef4fc0cd6545a35",
+        "issue": 10394,
+        "merged_at": "2026-12-30T18:12:30Z",
+        "n": 1870,
+        "pr": 10411,
+        "queued_at": "2026-12-30T18:12:30Z",
+        "sha": "c2ec77fd13f4d3eb8b851176d7dcfd266e160431",
+        "status": "queued",
+        "title": "Patch: a patches promotion or log is stuck",
+        "tries": 0
       }
     ],
-    "count": 1869
+    "count": 1870
   },
   "statistics": {
     "at": "2026-12-30T18:12:19Z"
