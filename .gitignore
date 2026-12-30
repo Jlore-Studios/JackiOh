@@ -21,6 +21,10 @@ ai-gate-shards/
 *.tmp.*
 __pycache__/
 
+# Git's own scratch copies of a file it is merging, left behind when a merge is cut off. Three were committed
+# at the repo root (1.5 MB) in #10229.
+.merge_file_*
+
 # Agent worktrees (git worktrees created by the Agent tool for isolated parallel work).
 .claude/worktrees/
 
