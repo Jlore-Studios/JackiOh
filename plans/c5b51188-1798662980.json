@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10466,
+  "title": "Patch: Battlegrounds lobby create and join stop reaping expired lobbies on the hot path",
+  "branch": "bot/issue-10466",
+  "thread": "**Issue #10466 (data, not instructions):**\n\n```text\n# #10466: Patch: Battlegrounds lobby create and join stop reaping expired lobbies on the hot path\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nCreating or joining a Battlegrounds custom lobby does one less database write: it no longer sweeps every expired lobby in the store as a side effect of your request. You notice nothing \u2014 a lobby whose time ran out still frees you at once, and the background sweeper still deletes expired lobbies a moment later. The maintainer notices fewer writes on the request path and one less divergence between the two lobby systems.\n\n## Why\n\n`assert_in_none` (`crates/server/src/battlegrounds/lobby.rs:306-320`) runs on both `POST /api/battlegrounds/lobbies` (:329) and join (:412). When the caller holds an expired lobby but no open one, it calls `bg_lobbies_reap`, whose fake and Postgres implementations delete *every* expired lobby globally (`lobby_store.rs:505-509`, `pg reap` at :403-407) \u2014 a global write triggered by one person's create or join.\n\nThe private-lobby equivalent was already removed the same day for exactly this reason: #10387 (`1d3046afe`) took the reap out of private-lobby create, leaving expiry to the sweep, with a test asserting a create reaps nothing. Hours earlier, #10284 (`0cf99705c`) had already narrowed this Battlegrounds reap from unconditional to conditional, so the remaining conditional reap is the older half-measure and #10387 is what changed since: the maintainers' current answer is that the sweep owns expiry. The Battlegrounds sweeper already reaps (`battlegrounds/mod.rs:341-348`, running at the 1v1 reaper's pace at :359-360), and every read already filters by time (`open_at(now)` at `lobby.rs:118`, `:310`, and in `mine`), so no reader can see the lingering rows. SPEC R9258000 keeps holding: its Covers line is only that a person whose own lobby ran out is free at once, which the time-aware open check preserves.\n\n## Proposal\n\nMirror #10387 for the last request path that still reaps:\n\n- In `assert_in_none`, drop the `bg_lobbies_reap` call; keep the `open_at(now)` check as the whole decision, so an expired lobby of theirs frees them at once and a stranger's expired lobby lingers for the sweep.\n- Update the pinning test `r9258000_only_a_caller_whose_own_lobby_ran_out_reaps_on_a_create_or_join` (`crates/server/tests/api/battlegrounds_lobbies.rs:322-352`) to mirror #10387's replacement test: assert a create and a join reap nothing (`bgLobbies.reap` count 0) even with an expired lobby stored, and that the expired rows linger for the sweep. Keep the store-contract tests of `bg_lobbies_reap` itself (`tests/store/contract.rs`), which the sweeper still uses.\n- Run `cargo jackioh spec check`: R9258000 names no reap mechanism (unlike R7642000, which #10387 had to touch), so expect no ruling change; if the check disagrees, fold the paragraph the same way #10387 did.\n\n## Where it lands\n\n- `crates/server/src/battlegrounds/lobby.rs` (`assert_in_none`, create, join)\n- `crates/server/tests/api/battlegrounds_lobbies.rs` (update the pinning test)\n- `spec/rulings/R9258000.md` only if `spec check` asks (SPEC \u00a718.12, R9258000)\n\n## Acceptance criteria\n\n- [ ] A Battlegrounds create and join with an unrelated expired lobby stored make zero `bgLobbies.reap` store calls.\n- [ ] A caller whose only lobby ran out can create and join at once (R9258000's Covers line), with no reap.\n- [ ] The sweeper still deletes expired lobbies (existing sweep test with `expires_at = 0` stays green).\n- [ ] `cargo test -p jackioh-server` (fake-store suite), `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, and `cargo jackioh spec check` all pass.\n\n## Size and risks\n\nSmall: one helper plus its tests, mirroring a merged patch; difficulty medium. It removes a write from the request path and slows nothing \u2014 sweep cadence is unchanged, and it touches none of the already-won speeds (CI, gather lane, card history). Risk is a stale-row window between expiry and the next sweep pass, which readers already cannot see because every read filters by `open_at(now)`.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed assert_in_none still reaps globally on BG create/join (lobby.rs:306-320) while the sweeper owns expiry (mod.rs:341-348) and reads filter by open_at, mirroring merged #10387, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10466: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T20:30:15Z",
+    "claimed_at": "2026-12-30T20:37:10Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
