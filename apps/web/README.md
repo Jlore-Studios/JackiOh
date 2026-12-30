@@ -1779,7 +1779,11 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
 - `handDeal.ts` reads the draw that ends a turn as one run of events, so `game/animations.ts` plays it as one entry of at most
   `CHIP_BUDGET_MS`, and `HandDeal.tsx` flies its chips, and a purchase's, on the queue's signals.
 - Everything a player does on the board goes through `dispatch` in `game/Game.tsx`: a click, a drag, a prompt's answer, a button and a
-  purchase. What is to stand between an intent and its sending (premoves, #10377) goes there.
+  purchase, and the queue of premoves stands there: on the other player's turn a move is queued instead of sent.
+- Premoves (JJ9 of that document): `premoves.ts` is the queue, pure (queue, narrow, take back, run, stop with a reason);
+  `usePremoves.ts` holds one a seat over the board and sends its moves as the turn starts; `Premoves.tsx` draws the strip
+  and the numbered marks, which `Zone`, `Hand`, `ShopPile` and End turn place by their own testid. Nothing of it is in a
+  view, a log or the socket.
 
 ## The tutorial
 

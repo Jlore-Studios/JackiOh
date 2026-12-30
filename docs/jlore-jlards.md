@@ -187,6 +187,24 @@ The engine lists what may be queued (`JlardsView.premoves`, from the player's ow
 begun). The client narrows that list as moves are queued, and enforces nothing. A premove says nothing to the opponent or the server
 until it runs, so it reveals nothing. It works in ranked, friend and practice games alike.
 
+What the client does with that list (`apps/web/src/jlards/premoves.ts`, one queue a seat, in the page alone):
+
+- **What a queued move uses up leaves the list**: the card it plays, trades or Tributes, the lane it takes, the unit's attack or
+  switch, the ability's use, a pile's last copy, and after End turn everything.
+- **Mana and Buys**: past what is left, nothing more can be queued, unless a queued play, attack or activation might give the rest
+  (The Coin, a card with a Buy). Then it may, unlit, and the count goes below zero; the engine refuses it if nothing did.
+- **Only what the board shows now can be queued.** An attack by a unit queued to be played, or on a hero whose Taunt a queued attack
+  would remove, is not on the engine's list, so it waits for the turn itself.
+- **The next move is sent once the last one is answered** and the board has shown it. While the queue runs, the player's other moves
+  wait; taking the queue back stops it at once.
+- **A question already open as the turn starts** (a Trap's, a Start of turn's) holds the queue until it is answered. One that opens
+  after a queued move ran drops the rest.
+- **A turn that ends by itself** with only End turn left to run has done what was queued, so nothing is said. With more left, the
+  notice says the turn ended.
+- **A dropped connection** refuses the move it was on, as it does any move. A reload, a new game and the game's end drop the queue.
+- The opponent sees no aim (the arrow R738 shows) while a player picks a queued move's target.
+- A spectator and a replay see no queue: the server never had it.
+
 ## JJ10. The AI
 
 `crates/ai` plays the mode's board with its own search (`decide`), on the redacted state, as in every game. What it adds:
