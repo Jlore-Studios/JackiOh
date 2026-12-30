@@ -125,7 +125,7 @@ export default function HowToPlay(): ReactElement {
           </Part>
           <Part id="premoves" title={t("Premoves")}>
             <p>{t("You can plan your turn while your opponent plays. Plays, attacks, buys and End turn line up with a number on each.")}</p>
-            <p>{t("Press one to take it and everything after it back, or clear them all. Your opponent sees none of it.")}</p>
+            <p>{t("Press one to take back that move and all after it, or clear them all. Your opponent sees none of it.")}</p>
             <p>{t("They happen in order as your turn starts. If one can't happen, or a card asks you something, the rest are dropped and you're told why.")}</p>
           </Part>
         </div>
