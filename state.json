@@ -10561,6 +10561,8 @@
     "10327": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-30T06:44:18Z",
@@ -10574,15 +10576,30 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; git status --short | grep -E '^(UU|AA|U|.U|DU|UD)'; git diff\"}\n- Bash: {\"command\": \"git log -5 --format='%h %s' MERGE_HEAD; git rev-parse MERGE_HEAD; cat apps/web/src/i18n/i18n.ts | grep -n -B2 -A3 'hidden\\\\|tag:' | head -120; git diff --name-only HEAD -- crates/cards d\u2026\n- said: Both languages stay on. I'll resolve each conflict with that meaning.\n- Bash: {\"command\": \"cat > /tmp/res.py <<'E'\\nimport re\\nP=re.compile(r'<<<<<<< [^\\\\n]*\\\\n(.*?)(?:\\\\|\\\\|\\\\|\\\\|\\\\|\\\\|\\\\| [^\\\\n]*\\\\n.*?)?=======\\\\n(.*?)>>>>>>> [^\\\\n]*\\\\n',re.S)\\ndef go(f,fn,post=None):\\n s=op\u2026\n- Bash: {\"command\": \"cargo jackioh translations --lang th 2>&1 | tail -150; git diff c3e657500 --stat\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat > /tmp/show.py <<'E'\\nimport json,yaml,re\\nc=json.load(open('crates/cards/catalog.json')); cs=c if isinstance(c,list) else c.get('cards',c)\\ncs={x['id']:x for x in cs} if isinstance(\u2026\n- Bash: {\"command\": \"cd apps/web && ls src/wasm/pkg | head -3; time pnpm exec vitest run src/i18n src/net/old-browser.test.ts src/net/languageOffer.test.ts src/settings/controls.test.tsx src/static-pages.tes\u2026\n- Bash: {\"command\": \"git diff 18395cc9b c3e657500 -- crates/cards/languages/vi.yaml | head -230; grep -n -A12 'battlegrounds-089\\\\|meditative-097-7:\\\\|vainglorious-071:' crates/cards/languages/th.yaml; tail \u2026\n- tool error: Exit code 1 grep: crates/cards/languages/th.yaml: No such file or directory tail: cannot open 'crates/cards/languages/th.yaml' for reading: No such file or directory\n- said: You've hit your 5-hour limit \u00b7 resets 1:10pm (UTC)"
       },
       "issue": 9612,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The committed th.json is not what the export generates: it still ships the Thai faces of The Great Wall and Mr. Wide in the wording #10324 replaced, so r9596000_every_languages_card_words_are_exported should fail on this head and a Thai reader sees outdated rules.",
+          "evidence": "The last commit (898c70059) merged main with #10324, which changed Mr. Wide's text from \"Can't Defend / Takes up 3 unit zones.\" to \"Wide\", and The Great Wall's to \"Tribute 3, Wide, Immutable, Can't attack\". In th.yaml both entries keep the old `from` and old faces: I recomputed fnv1a32_utf16 fingerprints for all 1,947 entries and only these two mismatch. `render` in crates/tools/src/languages.rs:167-197 drops base/radiant when age is not Current, so the export would write only their names, yet th.json has e.g. vainglorious-071 base \"\u0e1b\u0e49\u0e2d\u0e07\u0e01\u0e31\u0e19\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49\\n\u0e01\u0e34\u0e19\u0e1e\u0e37\u0e49\u0e19\u0e17\u0e35\u0e48 3 \u0e42\u0e0b\u0e19\u0e22\u0e39\u0e19\u0e34\u0e15\". es.json and id.json were updated by #10324 (\"Ancho\", \"Lebar\"). Fix: retranslate both cards on both faces with the Thai keyword \u0e01\u0e27\u0e49\u0e32\u0e07\u0e1e\u0e34\u0e40\u0e28\u0e29 (Wide), delete their `from` lines, run `cargo test -p jackioh-tools --test export_card_text` twice and commit th.yaml and th.json.",
+          "severity": "blocking",
+          "where": "crates/cards/languages/th.json (meditative-097-7, vainglorious-071)"
+        },
+        {
+          "claim": "At this head Thai is not complete: `cargo jackioh translations --lang th` cannot report nothing missing or outdated, which is the issue's first Done-when item and what the pull request and the new release line claim.",
+          "evidence": "Comparing catalog.json with th.yaml, 10 of 1,957 cards have no Thai entry: battlegrounds-090, -091, -091-1, -092, -093, -094, -095, -096, -097, -098 (from #10274, merged in the last commit). Two more are outdated (finding 1). Comparing zh-CN.json with apps/web/src/i18n/th.json, 25 interface sentences are missing, among them \"Effect of {name}\", \"A card's effect\", \"\u00d7{count}, {amount} damage each\", \"\u00d7{count}, {amount} healing each\", \"Sacked\", \"Charge, Poisonous\", \"Poisonous, Reborn\", \"Death: The Unit in this gets out.\" and \"Start of combat: Swap sides with the enemy Unit across from this.\". apps/web/src/patches/releases.ts:170 tells players \"The whole game reads in Thai: every card and every screen.\" Fix: translate the 10 cards and the missing interface sentences in the same revision, then run `cargo jackioh translations --lang th` after the last merge of main and quote its output.",
+          "severity": "blocking",
+          "where": "task"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-30T10:38:19Z",
+      "queued_at": "2026-12-30T11:03:25Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52734862540",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-30T10:52:56Z",
       "stop_requested": false,
       "taken_asks": [],
