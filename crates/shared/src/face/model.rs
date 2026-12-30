@@ -1507,7 +1507,6 @@ mod tests {
                 assert_eq!(face.name, format!("{name} [{version}]"));
                 assert_eq!(face.past.as_deref(), Some(version.as_str()));
             }
-            // What the log and "Created by" call it.
             let def = jackioh_engine::catalog::find_def(None, &id);
             assert_eq!(shown_name(&id, def, tongue), format!("{name} [{version}]"));
         }

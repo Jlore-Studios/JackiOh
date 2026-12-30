@@ -44,9 +44,9 @@
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
 //!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24) and to I19,
 //!      I21, I22, I23 and the I29 step, plus the branch result's own listing (I13, I15, I25, I27 and the I29
-//!      and I32 listing halves) on every `I14_LISTING_STRIDE`-th sampled branch. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
-//!      `duos_legal_actions` through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4,
-//!      R7358000).
+//!      and I32 listing halves) and I34 on every `I14_LISTING_STRIDE`-th sampled branch. At setup and every
+//!      `I14_GATE_STRIDE`-th state; in Duos on every seat's `duos_legal_actions` through `duos_reduce`, each
+//!      duel a branch changes held so, and the pools (§13.4, R7358000).
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
 //!      R384, R3061000).
 //!   I16 every card's record agrees with its pile (§3.2, R78, R766): `zone`, `owner` and `controller` (R747,
@@ -110,7 +110,10 @@
 //!   I34 every event of a recorded step has a cause (R8517000, `cause_findings`): one per event, each parent
 //!      before its child, each depth its parent's plus one (0 at a root), each source the card whose span the
 //!      run record puts it in (R5432000), none in a game step's but (R8519005) a Destroy's `destroyed`, the
-//!      marking card's, and a forced attack's `attackDeclared`, the forcing card's; a span with no instance is not judged. Played path; not I14's branches.
+//!      marking card's, and a forced attack's `attackDeclared`, the forcing card's; a span with no
+//!      instance is not judged. Played path, each Duos duel and I14's sampled branches
+//!      (`I14_LISTING_STRIDE`); a duel whose step is not one `applied` entry (a pass, a round's end) goes
+//!      unjudged.
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -159,11 +162,12 @@ pub const I14_GATE_STRIDE: usize = 20;
 /// `MAX_CHOICE_COMBINATIONS`).
 pub const I14_ACTION_CAP: usize = 32;
 
-/// `branch_listing_findings` runs on the sampled branches at index 0, this many, twice this many and so on in
-/// the order `sampled` returns them (a listing of `I14_ACTION_CAP` actions or fewer comes back as
-/// `legal_actions` lists it: plays card by card, then attacks, switches, activations), per seat and state.
-/// The others get the step checks only, so a hole, void, lying card or shut Mighty that only the result of a
-/// skipped branch holds goes unjudged on that state, though the next sampled state's branches cover other
+/// `branch_listing_findings` and `cause_findings` (I34) run on the sampled branches at index 0, this many,
+/// twice this many and so on in the order `sampled` returns them (a listing of `I14_ACTION_CAP` actions or
+/// fewer comes back as `legal_actions` lists it: plays card by card, then attacks, switches, activations),
+/// per seat and state.
+/// The others get the other step checks only, so a hole, void, lying card, shut Mighty or lost cause that only
+/// a skipped branch holds goes unjudged on that state, though the next sampled state's branches cover other
 /// positions. On every branch the listing took `fuzz` 21-28% longer, past the daily
 /// job's limit in `super.yml`.
 pub const I14_LISTING_STRIDE: usize = 4;
@@ -4970,8 +4974,8 @@ fn sampled<T>(legal: &[T], rotate: u32) -> Vec<&T> {
 }
 
 /// I14 for one seat (§10.2): each `sampled` action reduced on a copy; a refusal, panic, stateless violation,
-/// I19, I21, I22, I23 or I29 step finding, or a branch-result listing finding (I13, I15, I25, I27, I29,
-/// I32) is a finding. Empty when clean.
+/// I19, I21, I22, I23 or I29 step finding, or on sampled branches an I34 or listing finding (I13, I15, I25,
+/// I27, I29, I32) is a finding. Empty when clean.
 pub fn listed_refused(
     state: &GameState,
     player: PlayerId,
@@ -5074,7 +5078,11 @@ pub fn listed_findings(
                         .chain(offered_target_findings(&result.state))
                         .chain(
                             (index % I14_LISTING_STRIDE == 0)
-                                .then(|| branch_listing_findings(&result.state))
+                                .then(|| {
+                                    let mut found = branch_listing_findings(&result.state);
+                                    found.extend(cause_findings(&result.events, &result.state, &log));
+                                    found
+                                })
                                 .into_iter()
                                 .flatten(),
                         );
@@ -5120,9 +5128,9 @@ pub fn listed_findings(
 
 /// I14 for one Duos seat (§10.2, R7358000): each `sampled` action of `legal` (its `duos_legal_actions`)
 /// reduced on a copy under `I14_NONCE`; a refusal or panic is a finding in the sender's duel, and each duel
-/// the branch changed is held to the stateless invariants and I19, I21, I22, I23 and the I29 step plus that
-/// duel's own listing (I13, I15, I25, I27, I29) in its own name, the pools to §13.4. Never fed to a duel
-/// monitor, whose shadows (I2, I4, I12) follow the played game. Empty when clean.
+/// the branch changed is held to the stateless invariants and I19, I21, I22, I23 and the I29 step plus, on
+/// sampled branches, I34 and its own listing (I13, I15, I25, I27, I29) in its own name, the pools to §13.4.
+/// Never fed to a duel monitor, whose shadows (I2, I4, I12) follow the played game. Empty when clean.
 pub fn duos_listed_refused(
     state: &DuosState,
     seat: DuosSeat,
@@ -5216,7 +5224,11 @@ pub fn duos_listed_refused(
                 .chain(offered_target_findings(after))
                 .chain(
                     (index % I14_LISTING_STRIDE == 0)
-                        .then(|| branch_listing_findings(after))
+                        .then(|| {
+                            let mut found = branch_listing_findings(after);
+                            found.extend(cause_findings(events, after, &log));
+                            found
+                        })
                         .into_iter()
                         .flatten(),
                 );
@@ -5911,9 +5923,9 @@ fn struck_since_declared(events: &[GameEvent], attack: &ShadowAttack) -> bool {
 /// The monitor (`create_invariant_monitor`): the header's shadow and its checks. `before` is I1, I3 and the
 /// snapshots (I12's chosen action, I18's forecast and hook record, I2's, I19's, I21's and I22's records);
 /// `after` feeds an action's events to the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18,
-/// I19, I20, I21, I32 and I22's draws; `hidden` is I6, I13, I15, I22, I25, I27, I29 and I32's listed targets and open prompt;
+/// I19, I20, I21, I32, I34 and I22's draws; `hidden` is I6, I13, I15, I22, I25, I27, I29 and I32's listed targets and open prompt;
 /// `unlisted` is I8; `listed` is I14 (I19, I21, I22, I23 and I29 on each branch,
-/// I32's listing on sampled ones).
+/// I32's listing and I34 on sampled ones).
 #[derive(Clone, Debug)]
 pub struct InvariantMonitor {
     turn: i32,
@@ -8746,7 +8758,6 @@ mod tests {
         );
     }
 
-    /// I18: each Duos duel monitor judges attacks by its duel's forecast, as a 1v1 monitor does.
     #[test]
     fn i18_a_duos_duel_monitor_judges_the_forecast() {
         let state = crate::testkit::duos_scenario::duos_scenario("i18-duos", test_decks(), None);
@@ -8902,7 +8913,6 @@ mod tests {
         ];
         assert_eq!(monitor.hidden(&state), threw);
 
-        // Another seat's leak is still found beside it.
         monitor.view_tamper = Some(std::sync::Arc::new(|view| {
             if view.seat == DuosSeat::B1 {
                 view.enemy.ended = vec![true, false];
@@ -9399,7 +9409,6 @@ mod tests {
         .expect("a damage event");
         let events = [DuosEvent::Duel { duel: 1, event: hit }];
 
-        // A bump with no event is reported by the duel that holds the card.
         let bump = |state: &mut DuosState| {
             let card = state.duels[1].players[PlayerId::P1].units[0]
                 .as_mut()
@@ -9415,7 +9424,6 @@ mod tests {
             "{}",
             found[0]
         );
-        // The same bump with its `damage` event is clean.
         assert_eq!(i20(monitor.clone().after(&events, &state)), Vec::<String>::new());
     }
 
@@ -10135,7 +10143,6 @@ mod tests {
                 spelled(&s, speller.as_str()),
                 "the Radiant Speller counts the opponent's play"
             );
-            // Un-spelling it is a drift.
             s.card_mut(speller.as_str()).heroic = None;
             let found = i32_only(monitor.after(&[], s.state()));
             assert_eq!(found.len(), 1, "{found:?}");
@@ -11165,7 +11172,6 @@ mod tests {
             ..RunLog::default()
         };
         let causes = vec![
-            // Wrong card, right card, a card under a game step, a card under no span.
             i34_cause(Some("c8"), None, 0),
             i34_cause(Some("c9"), None, 0),
             i34_cause(Some("c9"), None, 0),

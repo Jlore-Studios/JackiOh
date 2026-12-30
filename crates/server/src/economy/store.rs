@@ -140,6 +140,8 @@ pub enum PracticeDeck {
         #[serde(default, skip_serializing_if = "FormatPick::is_all")]
         format: FormatPick,
     },
+    /// R10376000: none: the game is Jlore Jlards (§19), which deals its own.
+    Jlards,
 }
 
 /// A practice game's setup as its seed was issued: what a claim's log is folded from, with the seed.

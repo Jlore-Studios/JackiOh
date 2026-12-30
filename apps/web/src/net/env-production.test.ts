@@ -24,6 +24,9 @@ const PUBLIC = [
   // R9324005: empty until the site moves; the key is made for browsers.
   "VITE_AMPLIFY_BACKEND_URL",
   "VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY",
+  // R10222005: public addresses.
+  "VITE_JLORE_LOGIN_URL",
+  "VITE_JLORE_ID_DOMAIN",
   "VITE_SERVER_HTTP_URL",
   "VITE_SERVER_WS_URL",
   "VITE_SITE_ORIGIN",
@@ -64,7 +67,6 @@ for (const { file, site, supabase } of BUILDS) {
         expect(PUBLIC, key).toContain(key);
         expect(value, key).not.toMatch(SECRET);
       }
-      // PUBLIC_ENV_VARS agrees.
       const server = readFileSync(join(ROOT, "crates/server/src/env.rs"), "utf8");
       for (const [key] of entries(file)) expect(server, key).toContain(`"${key}"`);
     });
@@ -72,7 +74,6 @@ for (const { file, site, supabase } of BUILDS) {
     it("names its own site, its server on the site's own origin, and the Supabase project", () => {
       const values = Object.fromEntries(entries(file));
       expect(values["VITE_SITE_ORIGIN"]).toBe(site);
-      // wrangler.jsonc routes /api/* and /ws/* on the site's own address.
       expect(values["VITE_SERVER_HTTP_URL"]).toBe(site);
       expect(values["VITE_SERVER_WS_URL"]).toBe(`wss://${new URL(site).host}/ws/match`);
       expect(values["VITE_SUPABASE_URL"]).toBe(supabase);
@@ -206,7 +207,6 @@ describe("R1933001 the development lanes' games reach both projects' card statis
   it("R5363000 the filing takes each finished gather day once, into staging's and production's, a batch to a version", () => {
     const daily = workflowText("gather-production.yml");
     expect(databaseSecrets(daily)).toEqual(new Set(["STATS_IMPORT_DATABASE_URL", "PRODUCTION_STATS_IMPORT_DATABASE_URL"]));
-    // Once a day, on a schedule of its own.
     expect([...daily.matchAll(/^ {4}- cron: "(\d+) (\d+) \* \* \*"$/gmu)]).toHaveLength(1);
     // Only a day that is over, with no gather run of it still going, is filed, whole.
     expect(daily).toContain(`{ echo "$today"; awk '$4 != "completed" { print $5 }'`);
@@ -434,7 +434,6 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     // The filing waits for the run that started it, and keeps its schedule as a fallback.
     expect(daily).toContain("if: ${{ inputs.staging_run == '' && inputs.after != '' }}");
     expect([...daily.matchAll(/^ {4}- cron: /gmu)]).toHaveLength(1);
-    // A failed part, a late day and a failed filing each reach the alert.
     expect(gather).toContain('sh training/gather-alert.sh "$GATHER_FAILED_TITLE"');
     expect(gather).toContain('sh training/gather-alert.sh "$GATHER_UNFILED_TITLE"');
     expect(daily).toContain('sh training/gather-alert.sh "$GATHER_UNFILED_TITLE"');

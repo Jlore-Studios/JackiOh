@@ -171,7 +171,6 @@ mod tests {
             "p1": merged(busy(), json!({ "hand": ["core-059", "core-005"] })),
             "p2": merged(busy(), json!({ "hand": ["core-005"] })),
         }));
-        // The setup builder takes `radiant` on the field and backrow only: flag the hand instance.
         g.card_mut("core-059").radiant = radiant;
         g
     }

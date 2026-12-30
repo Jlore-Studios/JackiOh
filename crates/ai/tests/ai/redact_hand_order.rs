@@ -37,7 +37,6 @@ fn with_meets_and_lends() -> GameState {
     state
 }
 
-/// R3558001, R3558002 redact keeps the seat's own lends and meets and drops the opponent's.
 #[test]
 fn r3558001_r3558002_redact_drops_the_opponents_lends_and_meets() {
     let redacted = redact(&with_meets_and_lends(), AI);
@@ -69,7 +68,6 @@ fn r3558001_r3558002_redact_drops_the_opponents_lends_and_meets() {
     );
 }
 
-/// R3558001, R3558002 redact empties to `None`: a seat with no entry of its own reads no list.
 #[test]
 fn r3558001_r3558002_redact_with_no_entry_of_the_seats_own_reads_no_list() {
     let mut state = dealt_game("ai-hand-order-none");

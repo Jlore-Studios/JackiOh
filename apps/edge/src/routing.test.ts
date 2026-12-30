@@ -904,7 +904,6 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       );
       await Promise.all(pending);
       expect(answer.status).toBe(200);
-      // Each failure is logged under its own name, with what failed.
       expect(warn.mock.calls).toEqual([
         ["edge.cache_unreadable", unreadable],
         ["edge.cache_unwritten", unwritten],

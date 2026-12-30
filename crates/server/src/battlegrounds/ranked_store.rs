@@ -371,7 +371,7 @@ mod pg {
 
     /// `$1` the fewest games and `$2` whether the server is strict.
     const LISTED: &str = "from public.battlegrounds_ratings r join public.profiles u on u.id = r.profile_id
-          where r.games >= $1::integer and not (r.hand_set and $2::boolean) and u.status <> 'banned'";
+          where r.games >= $1::integer and not (r.hand_set and $2::boolean) and u.status <> 'banned' and not u.away";
 
     pub async fn board(
         t: &mut PgTx<'_>,

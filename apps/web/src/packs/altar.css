@@ -30,7 +30,7 @@
 }
 
 .pack-room__stone {
-  fill: var(--pack-tint, var(--pal-wood-900));
+  fill: var(--pal-wood-900);
 }
 
 .pack-room__floor {
@@ -261,7 +261,7 @@
   position: absolute;
   inset: 0;
   z-index: var(--z-overlay);
-  background: var(--pack-tint, var(--pal-wood-950));
+  background: var(--pal-wood-950);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--motion-slow) var(--ease-standard);

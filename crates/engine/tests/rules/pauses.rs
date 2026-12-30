@@ -678,7 +678,6 @@ mod the_work_queue_9_3_r68 {
         assert!(!drain_work(&mut sink));
         assert_eq!(sink.state.work.len(), 1);
 
-        // Nor after the game ended: owed stays owed, nothing resolves.
         close_prompt(&mut sink);
         sink.state.result = Some(json_as(json!({ "winner": "p1", "reason": "concede" })));
         assert!(paused(&sink));

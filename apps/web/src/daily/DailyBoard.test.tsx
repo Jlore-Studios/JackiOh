@@ -336,7 +336,6 @@ describe("#3727 a daily game's board", () => {
       expect(server.to("POST", "/api/daily/games/g-1/actions")).toHaveLength(2);
     }, SLOW);
     const actions = server.to("POST", "/api/daily/games/g-1/actions").map((call) => call.body as { after: number; action: ActionBody });
-    // Each follows the seq the one before it made.
     expect(actions[0]).toMatchObject({ after: 7, action: { type: "setAutoEndTurn", enabled: false } });
     expect(actions[1]).toMatchObject({ after: 8, action: { type: "mulligan", keep: ["h1", "h2"] } });
   });
@@ -522,7 +521,6 @@ describe("#3727 a daily game's board", () => {
       expect(server.to("POST", "/api/daily/challenges")).toHaveLength(sent);
     };
     await refused(1);
-    // Resending unchanged shows the fresh refusal.
     await refused(2);
     fireEvent.change(await within(dialog).findByTestId(dailyTestid.lean, undefined, SLOW), { target: { value: "newest" } });
     expect(within(dialog).queryByTestId(dailyTestid.dialogError)).toBeNull();

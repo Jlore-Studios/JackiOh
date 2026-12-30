@@ -18,6 +18,7 @@ from jackioh_records import (
     AI_SWEEP_FIELDS,
     SWEEP_SOURCE_PATH,
     BREAKDOWNS,
+    ai_held_cards,
     ai_sweep,
     card_stats,
     load,
@@ -1142,6 +1143,44 @@ def test_ai_sweep_reads_the_numbers_off_the_rust(tmp_path):
     empty.write_text("pub const OTHER: u32 = 1;\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no AI_SWEEP"):
         ai_sweep(empty)
+
+
+def test_a_card_the_ai_holds_on_purpose_is_never_flagged_never_played(tmp_path):
+    """R10405000: a card on one of the AI's hold lists is never flagged `neverPlayed`, at ban or half strength, on
+    either face; the same numbers on any other card still are. A list missing from `config.rs` raises."""
+    held = ai_held_cards()
+    assert held
+    turns = 10 * int(ai_sweep()["ban_affordable_turns"])
+
+    def rows(plays):
+        lines = [
+            pass2_line(card, "hard", pass2_entry(card, face=face, affordableTurns=turns, playableTurns=turns,
+                                                 plays=plays, evalDeltaSum=0.0, evalDeltaCount=plays))
+            for card in [*sorted(held), "unheld"]
+            for face in ("base", "radiant")
+        ]  # fmt: skip
+        return load_sweep_pass2(write_records(tmp_path / f"held-{plays}.jsonl", lines))
+
+    for plays, unheld in ((0, (["neverPlayed"], ["neverPlayed"], "banned")), (1, ([], ["neverPlayed"], "watched"))):
+        table = rows(plays)
+        assert len(table) == 2 * (len(held) + 1)
+        for row in table.itertuples():
+            expected = ([], [], "cleared") if row.card in held else unheld
+            assert (row.flags, row.half_flags, row.status) == expected, (row.card, row.face, plays)
+
+    lists = {
+        "AI_LAST_RESORT": 'pub const AI_LAST_RESORT: &[&str] = &["a-1", "a-2"];\n',
+        "AI_HELD_WHILE_DOOMED": 'pub const AI_HELD_WHILE_DOOMED: &[&str] = &[\n    "b-1",\n];\n',
+        "AI_HELD_UNSUPPORTED": 'pub const AI_HELD_UNSUPPORTED: &[&str] = &["c-1"];\n',
+    }
+    whole = tmp_path / "config.rs"
+    whole.write_text("".join(lists.values()), encoding="utf-8")
+    assert ai_held_cards(whole) == {"a-1", "a-2", "b-1", "c-1"}
+    for missing in lists:
+        part = tmp_path / f"without-{missing}.rs"
+        part.write_text("".join(text for name, text in lists.items() if name != missing), encoding="utf-8")
+        with pytest.raises(ValueError, match=f"no {missing}$"):
+            ai_held_cards(part)
 
 
 def _row_key(row: dict) -> tuple[str, str, str]:

@@ -499,7 +499,6 @@ fn r9966001_a_trap_that_is_a_trick_is_for_the_seat_behind() {
     }
 }
 
-/// R9966001.
 #[test]
 fn r9966001_a_seat_that_is_ahead_sends_its_smallest_unit_first() {
     let first = |ours: i32, theirs: i32, strength: usize| {

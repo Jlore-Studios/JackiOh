@@ -81,7 +81,6 @@ describe("R3395000 The Greatest Heist's signature, cue by cue", () => {
   it("R3395000 its rope drops onto the vault's crash at the slam, its lock rings outlasting the entry, all in its cash green", () => {
     const cues = heistDrop({ D, tgt: ZONE, intensity: NORMAL });
     expect(cues).toEqual(drop(ZONE));
-    // The rope drops from above its zone.
     const rope = cues[0];
     expect(rope?.kind === "shot" && rope.from.kind === "testid" ? rope.from.at?.y : undefined).toBeLessThan(0);
     expect(CASH.colors).not.toEqual(FLAVOR_LOOKS.Tech.colors);
@@ -109,7 +108,6 @@ describe("R3395000 The Greatest Heist's signature, cue by cue", () => {
         moment: "replace",
       },
     ]);
-    // Another quest's steps are not its own.
     expect(beatsOf([{ ...step, instanceId: "other" }, { ...done, instanceId: "other" }], view, D, [marker()])).toEqual([null, null]);
   });
 

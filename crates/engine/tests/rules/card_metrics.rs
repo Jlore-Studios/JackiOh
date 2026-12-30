@@ -118,7 +118,6 @@ fn r1846000_the_query_draws_the_busted_and_complicated_pools_from_the_sets_that_
         pool(json!({ "complicated": false })),
         vec!["core-004", "core-005"]
     );
-    // Unasked, they filter nothing.
     assert_eq!(pool(json!({})).len(), 5);
     // A pool naming a set keeps to it, shipped or not.
     assert_eq!(pool(json!({ "busted": true, "set": "Boss" })), vec!["boss-001"]);
@@ -157,7 +156,6 @@ fn r1846001_every_set_adds_the_single_player_sets() {
         pool(json!({ "busted": true, "everySet": false })),
         pool(json!({ "busted": true }))
     );
-    // A pool naming its set or cards keeps to them.
     assert_eq!(
         pool(json!({ "busted": true, "everySet": true, "set": "Core" })),
         vec!["core-001"]
@@ -326,7 +324,6 @@ mod r5558000_complexity_levels {
             "a card with no level is in no level's pool"
         );
         assert_eq!(pool(json!({})).len(), BOUNDS.len() + 1);
-        // An empty list asks for nothing, as `tier`'s does.
         assert_eq!(pool(json!({ "complexity": [] })).len(), BOUNDS.len() + 1);
         clear_overrides();
     }
@@ -474,7 +471,6 @@ mod r5558000_complexity_levels {
             assert_eq!(complexity_of("core-001"), Some(Complexity::Busted));
             assert_eq!(pool(json!({ "complexity": "Standard" })), vec!["core-005"]);
         });
-        // Outside the fold, the build's count: core-004 has 60 lines, core-005 three.
         assert!(!is_simple("core-004") && is_simple("core-005"));
         assert_eq!(complexity_of("core-004"), Some(Complexity::Involved));
         assert_eq!(complexity_of("core-005"), Some(Complexity::Simple));

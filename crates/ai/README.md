@@ -933,6 +933,9 @@ when no play was unlikely at the rate its other face was played at that tier, `(
 `AI_SWEEP.never_played_odds` (0.05), and is watched otherwise, its reason giving the odds; with no such
 rate (the other face never played, or on fewer than 6 turns) it is banned as before (R8416000). Pass 2's
 filler deals only base faces, so a Radiant face has only its own 24 games to speak for it.
+A card on a hold list (`AI_LAST_RESORT`, `AI_HELD_WHILE_DOOMED`, `AI_HELD_UNSUPPORTED`) is never flagged
+`neverPlayed`, at any strength, face or tier (R10405000): listing a card there also exempts it, so a hold that
+never releases shows only in the hold's own scene tests and in the report's counts. Its other flags stand.
 A player's random deck is `AiDeckOptions::player()`: nothing banned, no gate, and `primed` (R9288000). Its
 first `AI_DECK.primers` cards (`primers_leaning` beside a `lean_set`) are each of another set family, and
 each pick after them draws a set evenly, a primed family weighing `primed_boost` sets until the deck holds

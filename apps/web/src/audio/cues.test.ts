@@ -1571,7 +1571,6 @@ describe("R5188000 the recurring hooks: a turn hook's, a Whenever's and an Activ
     // A marked kind this build does not know (a tab left open on an older bundle, #769) sounds nothing.
     const unknown = { ...marker("whenever"), hook: "notAHook" } as unknown as GameEvent;
     expect(cuesFor(unknown, hooked())).toEqual([]);
-    // A card with no such hook plays nothing.
     expect(cuesFor(marker("whenever", "c2", SPELL), hooked())).toEqual([]);
   });
 
@@ -1651,7 +1650,6 @@ describe("R5188000 the recurring hooks: a turn hook's, a Whenever's and an Activ
       expect(card(marker(hook, "ub", HOOKED, "p2"), closed), hook).toEqual([effect(HOOKED, hook, 0)]);
     }
     expect(card(damage("ub", "ua"), closed)).toEqual([effect(HOOKED, "hurt", 0), effect(HOOKED, "hit", 0)]);
-    // The gate is asked of the card's instance, each recurring hook by its name.
     expect(asked).toEqual(["ub|startOfTurn", "ub|endOfTurn", "ub|whenever", "ub|activate", "ua|hurt", "ub|hit"]);
     // A marker naming no instance asks of its definition; an open gate lets the line speak.
     asked.length = 0;

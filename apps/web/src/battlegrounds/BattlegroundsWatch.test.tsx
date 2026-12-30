@@ -70,7 +70,6 @@ describe("R9939001 a friend's Battlegrounds game", () => {
     expect(screen.getByTestId(bgTestid.watchName)).toHaveTextContent("Watching Player 3");
     const panel = screen.getByTestId(bgTestid.watchPanel);
     expect(panel).toHaveTextContent("5 s behind");
-    // No place of the viewer's own, and nobody in it is them.
     expect(panel).not.toHaveTextContent(/Place/);
     expect(screen.getByTestId(bgTestid.standings)).not.toHaveTextContent("You");
 

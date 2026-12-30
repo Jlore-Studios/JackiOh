@@ -232,7 +232,6 @@ describe("R1301 a Chinese card in a match", () => {
   });
 
   it("R1301 the same card outside a match is English", () => {
-    // The collection's face, and the card in play without the flag.
     for (const face of [faceModel({ defId: "core-002", def: def("core-002"), radiant: false }), inPlay(card({ defId: "core-002", cost: 3 }))]) {
       const root = draw(face);
       expect(face.chinese).toBeUndefined();

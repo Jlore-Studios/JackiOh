@@ -287,6 +287,7 @@ export function apiRequest<T>(path: string, options: RequestOptions = {}): Promi
 export const keptPaths = {
   collection: "/api/collection",
   cosmetics: "/api/cosmetics",
+  favorites: "/api/cosmetics/favorites",
   quests: "/api/quests",
   packs: "/api/packs",
   wallet: "/api/wallet",
@@ -387,6 +388,11 @@ export type MeResponse = {
    * page asks `GET /api/battlegrounds/constants`, a 404 while closed.
    */
   battlegroundsOpen?: boolean;
+  /**
+   * #10375: whether this server has Jlore Jlards open. Missing (an older server) means closed. A signed-out
+   * page asks `GET /api/jlards/constants`, a 404 while closed.
+   */
+  jlardsOpen?: boolean;
   /** R9256005: the live Battlegrounds game this profile still plays in, or null. */
   currentBattlegroundsGameId?: string | null;
   /** R9257000: whether this profile waits in Battlegrounds' ranked queue. Missing never ends a wait. */
@@ -429,6 +435,11 @@ export async function putProfileFace(token: string, change: { picture?: string; 
 
 export function getMe(token: string): Promise<MeResponse> {
   return apiRequest<MeResponse>("/api/auth/me", { token });
+}
+
+/** R10222003: has the server ask the Jlore Studios login whether this player has an address there by now. */
+export function checkJloreAddress(token: string): Promise<{ emailVerified: boolean }> {
+  return apiRequest<{ emailVerified: boolean }>("/api/jlore/address", { method: "POST", token, body: {} });
 }
 
 // Usernames (R1435, R1436). The server validates, normalizes and tags a name; the client saves exactly
@@ -626,6 +637,19 @@ export type OwnedCosmeticsResponse = { cards: { cardId: string; cosmeticId: stri
 
 export function getOwnedCosmetics(token: string): Promise<OwnedCosmeticsResponse> {
   return keptGet<OwnedCosmeticsResponse>(keptPaths.cosmetics, token);
+}
+
+/** R10043000: the ids marked as favorites, by kind (`portrait`, `table`, `field`, `cardBack`); a kind with none is left out. */
+export type FavoritesResponse = { favorites: Readonly<Record<string, readonly string[]>> };
+
+export function getFavorites(token: string): Promise<FavoritesResponse> {
+  return keptGet<FavoritesResponse>(keptPaths.favorites, token);
+}
+
+/** `PUT /api/cosmetics/favorites` (R10043000): replaces one kind's list, `[]` clearing it; 400 for an id of another kind or one not owned. */
+export async function putFavorites(token: string, kind: string, ids: readonly string[]): Promise<void> {
+  await apiRequest("/api/cosmetics/favorites", { method: "PUT", token, body: { kind, ids } });
+  updateCachedRead<FavoritesResponse>(token, keptPaths.favorites, (before) => ({ favorites: { ...before.favorites, [kind]: ids } }));
 }
 
 // R1834000, R1834001: each card's picks on the account (R1655000). The device's copy is the one the

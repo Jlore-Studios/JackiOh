@@ -578,7 +578,6 @@ describe("the lobby screen", () => {
       await settle({ advance: 0 });
       expect(reads, "the Ready's push sends a read of its own").toBe(4);
       expect(guestSeat()).toHaveAttribute("data-state", "ready");
-      // The read from before the Ready lands late, and changes nothing.
       answerPickRead({ status: 200, body: guest("chosen") });
       await settle({ advance: 0 });
       expect(guestSeat()).toHaveAttribute("data-state", "ready");
@@ -825,7 +824,6 @@ describe("the lobby screen", () => {
     expect(window.localStorage.getItem(COOP_DECK_KEY)).toBe("d-pyre");
     cleanup();
 
-    // A remembered deck the account no longer has falls back to the first saved deck.
     window.localStorage.setItem(COOP_DECK_KEY, "d-gone");
     serve([lobby({ settings: { format: "coop", difficulty: "easy" } })]);
     show();
@@ -984,7 +982,6 @@ describe("the lobby screen", () => {
       dropEffect: "none",
     };
     fireEvent.dragStart(seatOf("guest3"), { dataTransfer: transfer });
-    // The host's own seat takes no drop, and a seat dropped on itself moves nobody.
     fireEvent.dragOver(seatOf("host"), { dataTransfer: transfer });
     fireEvent.drop(seatOf("host"), { dataTransfer: transfer });
     fireEvent.drop(seatOf("guest3"), { dataTransfer: transfer });
@@ -1249,7 +1246,6 @@ describe("R3874000 an invite refused on Play together", () => {
     }, SLOW);
     cleanup();
 
-    // A reload of the lobby says nothing again.
     serve([lobby()]);
     show();
     await screen.findByTestId(lobbyTestid.code, undefined, SLOW);
@@ -1953,7 +1949,6 @@ describe("R9176000 a 1v1 lobby opens on the deck used last", () => {
   });
 
   it("R9176000 a pick the server takes, from the picker or from Ready, is remembered without its mode", async () => {
-    // The picker, deck and trio.
     remembered("d-one", "t-one");
     const deckServer = serveThree([duel("bo1")]);
     show();
@@ -1972,7 +1967,6 @@ describe("R9176000 a 1v1 lobby opens on the deck used last", () => {
     }, SLOW);
     cleanup();
 
-    // Ready, sending the default it shows.
     remembered("d-gone");
     const sending = serveThree([duel("bo1")]);
     show();
@@ -2024,7 +2018,6 @@ describe("R9176000 a 1v1 lobby opens on the deck used last", () => {
     await picker(lobbyTestid.deckSelect, "d-two");
     expect(readChallengeChoice().deckId).toBe("d-two");
 
-    // Ready's own pick, refused, is not kept either.
     remembered("d-gone");
     fireEvent.click(screen.getByTestId(lobbyTestid.ready));
     await waitFor(() => {

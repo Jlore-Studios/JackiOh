@@ -460,7 +460,6 @@ describe("R2715000 the Animated art", () => {
       expect(cf.classList.contains("cf-full-art--animated"), id).toBe(full);
       expect(cf.querySelector(".cf-signature"), id).toBeNull();
       expect(cf.querySelector(".cf-full-art-sweep") !== null, id).toBe(full);
-      // Its art moving in its window.
       expect(cf.getAttribute("data-art-motion"), id).toBe("animated");
       expect(cf.querySelector('.cf-art[data-art-moving="true"]'), id).not.toBeNull();
       expect(pictureOf(cf), id).toContain("art-m-particle");
@@ -506,7 +505,6 @@ describe("R2715000 the Animated art", () => {
     expect(fullArtPickOf(VANILLA, epic)).toBe(true);
     expect(fullArtIdOf(VANILLA, true)).toBe(epic);
     writeCardFullArt(VANILLA, animated);
-    // Read back after the page reloads, from what the device stored.
     resetCosmeticsForTests();
     expect(readCardPicks(VANILLA).fullArt).toBe(animated);
     expect(tierOf(drawn(VANILLA))).toBe("Animated");
@@ -546,7 +544,6 @@ describe("R2715001 the moving art", () => {
         expect(cf.getAttribute("data-art-motion"), where).toBe("static");
         expect(cf.querySelector('.cf-art[data-art-moving="true"]'), where).toBeNull();
         expect(cf.querySelector<HTMLElement>(".cf-art")?.style.backgroundImage, where).not.toContain("%3Cstyle");
-        // The Mythic's signature stands whole.
         if (tier === "Mythic") expect(cf.querySelector(".cf-signature text")?.textContent, where).toBe(CATALOG[VANILLA]?.name);
         cleanup();
       }
@@ -856,7 +853,6 @@ describe("R2725000 R3015000 a card's level on its face", () => {
         for (const radiant of [false, true]) {
           const cf = faceIn(id, radiant);
           const where = `${id} ${radiant ? "Radiant" : "base"} ${String(level)}`;
-          // The gold-foil frame, and the art's Radiant paint.
           expect(cf.getAttribute("data-radiant-face"), where).toBe(radiant ? "true" : null);
           expect(cf.querySelector(".cf-art")?.getAttribute("data-art-variant"), where).toBe(radiant ? "radiant" : "base");
           // R277's marks wherever the words show: never on a base face, on a Radiant normal face that differs, at

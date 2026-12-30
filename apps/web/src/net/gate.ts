@@ -22,6 +22,7 @@ import {
 } from "./api.ts";
 import { AuthError, authConfig, refreshSession, revokeSession, sessionNearExpiry } from "./auth.ts";
 import { noteBattlegroundsOpen } from "./battlegroundsOpen.ts";
+import { noteJlardsOpen } from "./jlardsOpen.ts";
 import { cachedRead, forgetRead, freshRead, keepRead } from "./readCache.ts";
 import { clearSession, isSessionStorageKey, readSession, writeSession, type Session } from "./session.ts";
 import { messageOf } from "./errors.ts";
@@ -430,6 +431,7 @@ export function useAccount(): Account {
     if (account.kind !== "ready") return;
     // R9249051: a server that does not say has it closed.
     noteBattlegroundsOpen(account.me.battlegroundsOpen === true);
+    noteJlardsOpen(account.me.jlardsOpen === true);
     if (cachedRead(account.token, ME_PATH) !== account.me) keepRead(account.token, ME_PATH, account.me);
   }, [account]);
 

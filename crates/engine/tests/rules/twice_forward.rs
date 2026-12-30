@@ -261,7 +261,6 @@ mod c_plus_c74s_field_trap_r425 {
             Some(vec![self_exiler().id, forward().id])
         );
         assert_eq!(active_brittle_count(kept), Some(3));
-        // Revealed: the opponent reads it now.
         let theirs = serde_json::to_string(&view_for(&second.state, P2)).expect("serializes");
         assert!(theirs.contains(&trap_id));
         assert!(theirs.contains(&forward().id));
@@ -474,7 +473,6 @@ mod c_plus_c74s_field_trap_r425 {
         let twin_trap = put_at(&mut state, &twin().id, slot(P1, Row::Backrow, 3));
         live_mut(&mut state, &twin_trap.id).face_up = Some(false);
         let second = play(play(state, P2, &spell().id, None).state, P2, &spell().id, None);
-        // Its first trigger exiled it.
         let gone = &live(&second.state, &twin_trap.id);
         assert_eq!(gone.zone.z(), ZoneName::Exile);
         // R78: the exiled card drops the face-up state its later trigger wrote.

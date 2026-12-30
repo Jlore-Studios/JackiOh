@@ -144,7 +144,6 @@ mod tests {
             assert_eq!(draws_by(s.last_events(), P1), 1);
         }
 
-        /// R831009 reduce: the card is chosen from your hand as it resolves, and costs (1) less
         #[test]
         fn r831009_reduce_asks_for_a_card_of_your_hand_as_it_resolves_and_it_costs_1_less() {
             let mut s = standing(false, json!({ "hand": [ANCHOR, FILLER] }));
@@ -162,7 +161,6 @@ mod tests {
             s.expect_mana(P1, 5);
         }
 
-        /// R831009 reduce with an empty hand does nothing and asks nothing
         #[test]
         fn r831009_reduce_with_an_empty_hand_does_nothing() {
             let mut s = standing(false, json!({ "hand": [] }));

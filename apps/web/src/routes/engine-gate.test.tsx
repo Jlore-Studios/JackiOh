@@ -583,7 +583,6 @@ describe("#778 a screen that calls the engine", () => {
     render(<App />);
 
     expect(await screen.findByTestId(shellTestid.engineLoading)).toBeTruthy();
-    // The module is not in, and the screen is not drawn, yet its chunk is on its way.
     expect(arrived).toBe(false);
     expect(load).toHaveBeenCalledTimes(1);
   });

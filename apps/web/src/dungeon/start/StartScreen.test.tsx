@@ -404,7 +404,6 @@ describe("B16 the starting deck", () => {
     );
     show(dungeonOf({ progress: { unlocks: unlocks({ cards: [EXTRACTABLE, STARTERS[0] ?? ""] }), embers: 0 } }));
 
-    // An extracted card is offered beside the starters, and a card that is both is offered once.
     expect(screen.getByTestId(poolCardId(EXTRACTABLE))).toBeInTheDocument();
     expect(screen.queryByTestId(poolCardId(LOCKED))).toBeNull();
     expect(screen.getAllByTestId(poolCardId(STARTERS[0] ?? ""))).toHaveLength(1);
@@ -475,7 +474,6 @@ describe("B17 the curses", () => {
 
     fireEvent.click(byId(dungeonTestid.curse("heavy-hands")));
     expect(byId(dungeonTestid.cursePoints)).toHaveTextContent("Curse points: 2");
-    // A second curse stacks on the first, and both stay taken.
     fireEvent.click(byId(dungeonTestid.curse("frail")));
     expect(byId(dungeonTestid.cursePoints)).toHaveTextContent("Curse points: 5");
     expect(byId(dungeonTestid.curse("heavy-hands"))).toHaveAttribute("aria-pressed", "true");

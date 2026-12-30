@@ -84,7 +84,6 @@ describe("R3015002 one picture per variant", () => {
       }
     }
     expect(levels).toBeGreaterThan(collectible.length * 2);
-    // The Sketch's full art draws the sketch, Alt art's full arts Alt art's picture, and Full art's levels the normal one.
     for (const id of ladderOf("sketch")) expect(artPictureOf(id), id).toBe("sketch");
     for (const id of ladderOf("alt-art")) expect(artPictureOf(id), id).toBe("alt");
     for (const id of ladderOf("full-art")) expect(artPictureOf(id), id).toBe("normal");
@@ -99,7 +98,6 @@ describe("R3015002 one picture per variant", () => {
         for (const variant of variants) {
           const first = firstOf(variant);
           const picture = artPictureOf(first, set);
-          // Every still level of the variant draws one picture, and every moving one one moving picture.
           const drawn = { still: new Set<string>(), moving: new Set<string>() };
           for (const level of levelsOf(id, variant)) {
             writeCardLevel(id, level);
@@ -108,7 +106,6 @@ describe("R3015002 one picture per variant", () => {
             const look = lookOfLevel(level);
             const art = cf.querySelector(".cf-art");
             expect(cf.getAttribute("data-level"), where).toBe(level);
-            // The variant's picture and part, at every level.
             expect(art?.getAttribute("data-art-picture") ?? "normal", where).toBe(picture);
             if (artPartOf(first) === "subject") expect(cf.querySelector(".cf-art--cutout")?.getAttribute("data-art-part"), where).toBe("subject");
             // What a level adds: the full-art frame, its picture's motion, a signature. R3343001: a Default level draws the

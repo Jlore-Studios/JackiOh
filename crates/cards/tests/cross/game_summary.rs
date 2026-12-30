@@ -2672,7 +2672,6 @@ mod r9123000_sides_and_activates {
             uses(&reader, P1),
             [Some(vec![used("punish", &[DAMAGE]), used("punish", &[DISCARD]), used("punish", &[DAMAGE])])]
         );
-        // No part of the play's own choice.
         let variant = reader.seat(P1, Vec::new()).played_variants.unwrap()[0].clone().unwrap();
         assert_eq!(variant.label(), "");
         assert_eq!(reader.seat(P2, Vec::new()).played_variants, None);
@@ -2703,7 +2702,6 @@ mod r9123000_sides_and_activates {
 
     #[test]
     fn r9123000_only_the_seat_that_played_the_card_is_credited_and_a_card_with_no_activate_keeps_none() {
-        // Dealt onto the field, no play of the seat's holds it.
         register_all();
         let mut s = scenario(json!({
             "p1": { "mana": 10, "hand": [PLAIN_UNIT, FILLER], "backrow": [PUNISH], "library": [FILLER, FILLER] },

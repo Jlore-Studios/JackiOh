@@ -111,7 +111,6 @@ fn r7760000_the_marked_effect_happens_once_and_the_card_still_plays() {
     assert_eq!(s.state().players[P1].turn_log.cards_played, 2, "both are plays");
 }
 
-/// R7760000: both faces share the mark.
 #[test]
 fn r7760000_both_faces_share_the_mark() {
     let mut s = board(json!([WISH, { "def": WISH, "radiant": true }]), json!([]));

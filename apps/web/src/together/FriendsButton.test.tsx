@@ -1470,7 +1470,6 @@ describe("R9097000 a link inside the friends panel, its chat or its challenge di
       expect(screen.getByTestId(friendsTestid.panel)).toContainElement(all);
       expect(window.location.pathname).toBe("/replays");
 
-      // A plain click closes the panel and moves.
       fireEvent.click(all);
       expect(window.location.pathname).toBe(paths.together);
       await waitFor(() => {

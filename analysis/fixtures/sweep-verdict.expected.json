@@ -37,5 +37,15 @@
 {"card":"odds-no-play-either","tier":"hard","face":"base","flags":["neverPlayed"],"halfFlags":["neverPlayed"],"status":"banned"},
 {"card":"odds-no-play-either","tier":"hard","face":"radiant","flags":["neverPlayed"],"halfFlags":["neverPlayed"],"status":"banned"},
 {"card":"odds-other-face-short","tier":"hard","face":"base","flags":[],"halfFlags":[],"status":"cleared"},
-{"card":"odds-other-face-short","tier":"hard","face":"radiant","flags":["neverPlayed"],"halfFlags":["neverPlayed"],"status":"banned"}
+{"card":"odds-other-face-short","tier":"hard","face":"radiant","flags":["neverPlayed"],"halfFlags":["neverPlayed"],"status":"banned"},
+{"card":"classic-037","tier":"hard","face":"base","flags":[],"halfFlags":[],"status":"cleared"},
+{"card":"classic-037","tier":"hard","face":"radiant","flags":[],"halfFlags":[],"status":"cleared"},
+{"card":"classic-037","tier":"easy","face":"base","flags":["error"],"halfFlags":[],"status":"banned"},
+{"card":"stinkyscapeplus-079","tier":"hard","face":"base","flags":[],"halfFlags":["selfHarm"],"status":"watched"},
+{"card":"stinkyscapeplus-079","tier":"easy","face":"base","flags":["selfHarm"],"halfFlags":["selfHarm"],"status":"banned"},
+{"card":"classicplus-018","tier":"hard","face":"base","flags":[],"halfFlags":[],"status":"cleared"},
+{"card":"classicplus-018","tier":"easy","face":"base","flags":["timeout"],"halfFlags":[],"status":"banned"},
+{"card":"felinorsvshumans-037","tier":"hard","face":"base","flags":[],"halfFlags":[],"status":"cleared"},
+{"card":"felinorsvshumans-037","tier":"hard","face":"radiant","flags":[],"halfFlags":["selfKill"],"status":"watched"},
+{"card":"felinorsvshumans-037","tier":"easy","face":"base","flags":["selfKill"],"halfFlags":["selfKill"],"status":"banned"}
 ]

@@ -73,7 +73,6 @@ describe("R4742000 the practice result offers Main menu", () => {
     const menu = screen.getByTestId(practiceTestid.mainMenu);
     expect(menu).toHaveClass("button-secondary");
     expect(menu).toHaveTextContent("Main menu");
-    // Play again still takes the focus and the primary look.
     expect(screen.getByTestId(practiceTestid.playAgain)).toHaveFocus();
     expect(screen.getByTestId(practiceTestid.playAgain)).toHaveClass("button-primary");
 

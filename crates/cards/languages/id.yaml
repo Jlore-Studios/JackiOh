@@ -718,6 +718,8 @@ sentences:
   "{attacker}'s attack was canceled": "Serangan {attacker} dibatalkan"
   "{seat} have {current}/{max} mana": "{seat}: {current}/{max} mana"
   "{seat} has {current}/{max} mana": "{seat}: {current}/{max} mana"
+  "{seat} have {current} mana": "{seat}: {current} mana"
+  "{seat} has {current} mana": "{seat}: {current} mana"
   "Turn {turn}: {seat} (extra turn)": "Giliran {turn}: {seat} (giliran ekstra)"
   "Turn {turn}: {seat}": "Giliran {turn}: {seat}"
   "{seat} ended turn {turn} with {mana} mana unspent": "{seat}: mengakhiri giliran {turn} dengan {mana} mana tersisa"

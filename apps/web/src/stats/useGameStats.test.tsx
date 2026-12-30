@@ -100,7 +100,6 @@ describe("R639 useGameStats", () => {
     expect(readPlayerStats().games).toBe(1);
     expect(syncModule.syncPlayerStats).toHaveBeenCalledTimes(1);
 
-    // The replay unmounts Game and Back mounts it again on the finished view.
     first.unmount();
     renderHook(({ view }) => useGameStats(view, true), { initialProps: { view: over } });
     expect(readPlayerStats().games).toBe(1);
@@ -161,7 +160,6 @@ describe("R8940000 a game with an id counts however it ends", () => {
   it("R8940000 opening the counted game again records nothing more and syncs nothing", () => {
     sitting([viewWith([])]);
     board(viewWith([], lost)).unmount();
-    // Back from the replay, or opened from the list again.
     board(viewWith([], lost));
     expect(readPlayerStats().games).toBe(1);
     expect(syncModule.syncPlayerStats).toHaveBeenCalledTimes(1);

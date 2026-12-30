@@ -25,7 +25,6 @@ function held(): string[] {
 describe("R8940000 gameLogs", () => {
   it("R8940000 the map never holds more than its bound, the least recently written dropped first", () => {
     for (let game = 0; game < GAME_LOGS_MAX; game += 1) keepGameLog(`g-${String(game)}`, log, true);
-    // Writing the oldest again makes it the newest.
     keepGameLog("g-0", log, false);
     keepGameLog("late", log, true);
     expect(held()).toHaveLength(GAME_LOGS_MAX);

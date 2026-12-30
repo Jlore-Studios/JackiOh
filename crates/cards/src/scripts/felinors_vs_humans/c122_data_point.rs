@@ -125,7 +125,6 @@ mod tests {
             assert!(s.state().pending.is_some());
             let pick1 = first_option(&s);
             s.answer(json!(pick1));
-            // Second prompt opens
             assert!(s.state().pending.is_some());
             let pick2 = first_option(&s);
             s.answer(json!(pick2));

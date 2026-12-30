@@ -180,7 +180,6 @@ mod r382_the_fruit_pool_holds_the_grapes_and_only_a_pool_that_takes_every_token_
         assert!(!pool(json!({})).contains(&"classicplus-065-1".to_string()));
         assert!(!pool(json!({ "type": "Spell" })).contains(&"classicplus-065-1".to_string()));
         assert!(!pool(json!({ "set": "Classic+" })).contains(&"classicplus-065-2".to_string()));
-        // A non-Fruit token stays out of the Fruit pool.
         assert!(!pool(json!({ "tags": ["Fruit"] })).contains(&"core-065-1".to_string()));
     }
 
@@ -234,7 +233,6 @@ mod r387_a_card_never_generates_itself_named_by_its_id {
             )),
             json!({ "excludeDefId": ["core-043", "classic-010"] })
         );
-        // Already excluded: the query is unchanged.
         let asked = q(json!({ "excludeDefId": ["classic-010"] }));
         assert_eq!(
             as_json(&excluding_def_id(None, &asked, Some("classic-010"))),
@@ -355,7 +353,6 @@ mod r1444_the_luck_based_pool_is_read_off_the_definitions {
                 "boss-208"
             ]
         );
-        // Unasked, the field filters nothing.
         assert_eq!(pool(json!({})).len(), 7);
     }
 }
@@ -419,12 +416,10 @@ mod r1080_stats_matches_the_printed_base_face_only {
             pool(json!({ "type": "Unit", "stats": { "attack": 1, "health": 1 } })),
             vec!["core-1-1a", "core-1-1b"]
         );
-        // Tokens join when the query takes them.
         assert_eq!(
             pool(json!({ "type": "Unit", "stats": { "attack": 1, "health": 1 }, "withTokens": true })),
             vec!["core-1-1a", "core-1-1b", "core-t-1-1"]
         );
-        // Radiant stats are never read: no base face prints 2/2.
         assert!(pool(json!({ "type": "Unit", "stats": { "attack": 2, "health": 2 } })).is_empty());
     }
 }
@@ -495,9 +490,7 @@ mod r1178001_the_embiggen_pool_is_the_cards_that_print_two_prices {
         );
         // R65's out-of-play cost is the normal price, so `cost` reads the cheaper.
         assert_eq!(pool(json!({ "embiggen": true, "cost": 0 })), vec!["classic-304"]);
-        // Unasked, the field filters nothing.
         assert_eq!(pool(json!({})).len(), 6);
-        // It serializes under its own name.
         assert_eq!(
             as_json(&q(json!({ "embiggen": true }))),
             json!({ "embiggen": true })
@@ -585,7 +578,6 @@ mod r1878000_the_keywords_filter_reads_the_printed_base_face {
             pool(json!({ "keywords": ["Starship Piece"], "set": "Boss" })),
             vec!["boss-406"]
         );
-        // Unasked, it filters nothing; it serializes by its own name.
         assert_eq!(pool(json!({})).len(), 4);
         assert_eq!(
             as_json(&q(json!({ "keywords": ["Starship Piece"] }))),

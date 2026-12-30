@@ -249,7 +249,6 @@ mod r82_the_automatic_turn_end_looks_no_further_than_the_first_action_that_holds
         assert_eq!(result.state.active, P1);
         assert_eq!(PRICED.load(Ordering::SeqCst), 0);
 
-        // Still offered: the full list prices and lists its play.
         let plays: Vec<ActionBody> = plays_in(&result.state, P1, &later.id);
         assert!(!plays.is_empty());
         assert!(PRICED.load(Ordering::SeqCst) > 0);

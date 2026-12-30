@@ -220,7 +220,6 @@ describe("R3334000 docking", () => {
       (e) => e.fuse !== undefined,
     );
     expect(hidden === undefined ? null : planStarship(hidden, view, env())).toBeNull();
-    // The broadside and the wreck of a ship the view does not show plan nothing either.
     const nothing = launchedBoard([BEAM]);
     expect(planStarship(entryOf([{ ...attack(), attackerId: "hidden" } as GameEvent], nothing, () => true), nothing, env())).toBeNull();
   });
@@ -386,7 +385,6 @@ describe("R3334001 the launch", () => {
       // The cast's own row plays on.
       expect(planFx(entry, view, env()).some((c) => c.kind === "doctrine")).toBe(true);
     }
-    // With no launched ship it is announced over the board's middle.
     const bare = baseView({ you: emptySide("p1"), opponent: emptySide("p2") });
     const alone = entryOf([{ type: "cardPlayed", player: "p1", instanceId: "cast", defId: "stinkyscape-137-4", costPaid: 0 }], bare, () => true);
     expect(planStarship(alone, bare, env())?.cues.find((c) => c.kind === "doctrine")).toMatchObject({ at: { kind: "viewport" } });
@@ -467,7 +465,6 @@ describe("R3334002 the broadside", () => {
         expect(shot.flightMs, "a visible flight").toBeGreaterThan(50);
         expect(shot.delayMs).toBeGreaterThanOrEqual(broadsideFireMs(0, 1, D));
       }
-      // It draws the attack in place of its row.
       expect(plan?.replaces.has(entry.events[0] as GameEvent)).toBe(true);
       expectBounded(cues, D, defId);
     }

@@ -571,7 +571,6 @@ fn r9946000_fifth_tribe_makes_all() {
     assert_eq!(lobby.seat(0).tribe, Some(BgTribe::All));
 }
 
-/// R9946000: an All Unit meets a tribe card of each of the five.
 #[test]
 fn r9946000_all_unit_meets_each_tribe_card() {
     let mut lobby = Lobby::new("exchange", 2);

@@ -6970,6 +6970,39 @@ pub(crate) mod tests {
             assert!(text.contains("[invariant]"), "{text}");
         }
 
+        /// A reducer that drops the last cause of every I14 branch with events (I34, R8517000).
+        fn drops_a_branch_cause(state: &GameState, action: &Action) -> ReduceResult {
+            let mut result = reduce(state, action);
+            if action.nonce == I14_NONCE
+                && let Some(entry) = result.state.applied.last_mut()
+            {
+                entry.causes.pop();
+            }
+            result
+        }
+
+        #[test]
+        fn a_reducer_that_drops_a_cause_on_a_branch_fails_the_seed_in_the_invariant_stage() {
+            register_all();
+            let Some(failure) = fuzz_deal_probed(1, decks_for_seed(1), drops_a_branch_cause).err() else {
+                panic!("a reducer that drops a branch's cause must fail seed 1 (I34, #10333)");
+            };
+            assert_eq!(failure.stage, FailureStage::Invariant, "{}", failure.message);
+            assert!(
+                failure.message.starts_with("I14 branch: after "),
+                "{}",
+                failure.message
+            );
+            assert!(failure.message.contains("I34 cause count"), "{}", failure.message);
+            assert!(
+                failure.message.contains("seed jackioh-fuzz-1"),
+                "{}",
+                failure.message
+            );
+            let text = report(std::slice::from_ref(&failure), 1, 0.0);
+            assert!(text.contains("  trace: I14 branch after step "), "{text}");
+        }
+
         /// A reducer that accepts the prompt-open probe's forged actions, which the engine refuses (§9.3,
         /// R79).
         fn takes_prompt_open_plays(state: &GameState, action: &Action) -> ReduceResult {
@@ -10458,7 +10491,6 @@ pub(crate) mod tests {
             assert_eq!(forcing.dealt_none_line(seeds), None);
         }
 
-        /// The changed-handicap rotation stays capped and announces its Medium/Hard games.
         #[test]
         fn changed_handicap_rotation_stays_capped_and_announces_medium_hard() {
             const {

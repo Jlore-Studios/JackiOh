@@ -16,4 +16,8 @@ describe("which practice games the player's statistics count", () => {
     expect(talliesPractice({ difficulty: "easy", sandbox: true })).toBe(false);
     expect(talliesPractice({ difficulty: "easy", sandbox: false })).toBe(true);
   });
+
+  it("R10376000 counts no game of Jlore Jlards", () => {
+    expect(talliesPractice({ difficulty: "easy", deck: { kind: "jlards" } })).toBe(false);
+  });
 });

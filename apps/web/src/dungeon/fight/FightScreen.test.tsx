@@ -613,7 +613,6 @@ describe("R2972000 leaving a fight in progress asks first", () => {
     const host = fightHost([], false, "failed", 1);
     renderFight(host, fakeDungeon(vi.fn(() => null)));
 
-    // The kept fight misses and the first deal fails.
     expect(await screen.findByTestId(fightTestid.failed)).toBeInTheDocument();
     expect(host.resumes()).toHaveLength(1);
     expect(host.starts()).toHaveLength(1);
@@ -967,7 +966,6 @@ describe("R9589000 a fight whose worker never loaded", () => {
     stubDeployedBuild("current");
     const workers = renderOnWorkers();
     const first = must(workers()[0], "worker 0");
-    // No save folds, and the deal that follows fails.
     for (const message of ["no practice game is saved on this device", "the fight could not be dealt"]) {
       await act(async () => {
         first.answer({ id: requestsOf(first).at(-1)?.id, type: "failed", message });

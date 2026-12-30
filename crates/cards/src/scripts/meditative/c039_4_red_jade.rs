@@ -60,7 +60,6 @@ mod tests {
         s.play(ID, json!({}));
 
         assert_eq!(s.view(P1).you.jade, Some(10));
-        // One Beauty: summoned at 5, then made Radiant at 10, in that order.
         let summoned = beauties(&s);
         assert_eq!(summoned.len(), 1);
         assert!(summoned[0].radiant);
