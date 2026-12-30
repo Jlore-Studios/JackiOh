@@ -9858,9 +9858,11 @@
           10229,
           10205,
           10150,
+          9604,
           10042
         ],
         "building": [
+          9604,
           10042
         ],
         "ends": "2026-12-30T07:11:16Z",
@@ -9870,7 +9872,8 @@
           "docs/i18n.md",
           "apps/web/src/i18n/language-data.test.ts",
           "apps/web/src/i18n/id.json",
-          "apps/web/src/i18n/es.json"
+          "apps/web/src/i18n/es.json",
+          "apps/web/src/i18n/pt-BR.json"
         ],
         "since": "2026-12-30T05:11:16Z"
       },
