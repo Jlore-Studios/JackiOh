@@ -33644,33 +33644,31 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10286,
           10267,
           10229,
           10205,
           10200,
           10150,
-          9606,
           9607,
           9609,
           10191
         ],
         "building": [
-          9606,
           9607,
           9609,
           10191
         ],
         "ends": "2026-12-30T01:46:01Z",
         "paths": [
-          "apps/web/src/i18n/i18n.test.ts",
           "apps/web/src/i18n/i18n.ts",
-          "apps/web/README.md",
-          "docs/i18n.md",
-          "apps/web/src/net/languageOffer.test.ts",
-          "crates/tools/tests/language_data/mod.rs",
           "apps/web/index.html",
+          "apps/web/src/i18n/i18n.test.ts",
+          "apps/web/src/net/languageOffer.test.ts",
           "apps/web/src/settings/controls.test.tsx",
-          "apps/web/src/static-pages.test.ts"
+          "apps/web/src/static-pages.test.ts",
+          "apps/web/README.md",
+          "docs/i18n.md"
         ],
         "since": "2026-12-29T23:46:01Z"
       },
