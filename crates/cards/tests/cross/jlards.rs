@@ -33,6 +33,7 @@ const COIN: &str = "core-t-coin";
 const MIND_CONTROL: &str = "core-049";
 const JADE_BEAUTY: &str = "meditative-039-5";
 const DRONE_CORE_X: &str = "stinkyscape-036";
+const LONG_GAME: &str = "felinorsvshumans-197";
 const UNIT: &str = "stand-in (1) 2/2";
 const SPELL: &str = "stand-in (1) Spell";
 
@@ -45,7 +46,7 @@ fn begun(seed: &str) -> GameState {
     begin_game(&create_game(&options(seed))).state
 }
 
-fn piles(state: &GameState) -> &[Pile] {
+pub(super) fn piles(state: &GameState) -> &[Pile] {
     &state.jlards.as_ref().expect("a game of the mode").piles
 }
 
@@ -59,7 +60,7 @@ fn deck_size(state: &GameState, seat: PlayerId) -> usize {
 }
 
 /// A game of the mode around `setup`, `Scenario::jlards`.
-fn game(setup: Value) -> Scenario {
+pub(super) fn game(setup: Value) -> Scenario {
     let mut s = scenario(setup);
     s.jlards();
     s
@@ -477,6 +478,26 @@ fn r10370004_rewards_owed_together_are_paid_lowest_first() {
 }
 
 #[test]
+fn r10370004_a_reward_that_is_dormant_keeps_its_price_until_a_turn_it_ends_awake() {
+    let mut s = game(json!({ "p1": { "hand": [LONG_GAME] } }));
+    let id = s.hand("p1")[0].id.clone();
+    s.state_mut().players[P1].hand[0].cost_override = Some(0);
+    s.state_mut().jlards.as_mut().expect("the mode").sides[P1].free.push(id.clone());
+    s.play(LONG_GAME, json!({ "lane": 1 }));
+    let slumbering = |s: &Scenario| jackioh_engine::slumber::is_slumbering(s.card(id.as_str()));
+    let mut ends = 0;
+    while slumbering(&s) {
+        s.end_turn();
+        ends += 1;
+        assert!(ends < 10, "it never woke");
+        assert_eq!(s.card(id.as_str()).cost_override, Some(0), "after {ends} turns");
+    }
+    assert!(ends > 1, "it slept through the end of the turn it was played");
+    s.end_turn();
+    assert_eq!(s.card(id.as_str()).cost_override, None);
+}
+
+#[test]
 fn s19_4_valor_is_never_below_zero() {
     let mut s = game(json!({ "p1": { "library": [PIG, SPELL, SPELL, SPELL, SPELL] } }));
     s.end_turn();
@@ -668,16 +689,16 @@ const ACTION_LIMIT: usize = 6_000;
 const BUYS_IN_TEN: usize = 6;
 
 /// The test's own draws, apart from the game's.
-struct Dice(u64);
+pub(super) struct Dice(pub(super) u64);
 
 impl Dice {
-    fn below(&mut self, count: usize) -> usize {
+    pub(super) fn below(&mut self, count: usize) -> usize {
         self.0 = self.0.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
         ((self.0 >> 33) as usize) % count
     }
 }
 
-fn options(seed: &str) -> CreateGameOptions {
+pub(super) fn options(seed: &str) -> CreateGameOptions {
     CreateGameOptions {
         seed: seed.to_string(),
         jlards: Some(JlardsSetup::default()),
@@ -685,7 +706,7 @@ fn options(seed: &str) -> CreateGameOptions {
     }
 }
 
-fn picked(state: &GameState, seat: PlayerId, dice: &mut Dice) -> ActionBody {
+pub(super) fn picked(state: &GameState, seat: PlayerId, dice: &mut Dice) -> ActionBody {
     let offered: Vec<ActionBody> = legal_actions(state, seat)
         .into_iter()
         .filter(|action| {

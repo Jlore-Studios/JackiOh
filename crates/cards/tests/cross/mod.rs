@@ -163,6 +163,7 @@ pub mod hand_returns;
 pub mod hidden_information;
 pub mod invariants;
 pub mod jlards;
+pub mod jlards_pool;
 pub mod judge;
 pub mod lasting_effects;
 pub mod lesson_pools;

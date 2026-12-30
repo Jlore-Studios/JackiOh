@@ -116,8 +116,8 @@ One shop, shared and public, dealt from the game's seed at setup:
 
 - the four Resource piles and the three Valor piles, always;
 - **10 draft piles**, drawn from the draft pool (JJ8) so that every game has cheap, middling and dear ones, Units,
-  Spells, and at least one Trap or Field Spell;
-- **2 Prophet piles** (JJ6).
+  Spells, at least one Trap or Field Spell and at least two of the mode's own cards;
+- **2 Prophet piles** (JJ6), one at a low price and one dear.
 
 A pile holds a number of copies and is gone when they are bought. A card's price is its printed cost.
 
@@ -170,7 +170,8 @@ no deck list, no crystals and a deck that comes around, plus the mode's own card
 maximum mana, about fatigue or an empty library, start-of-game cards, cards that end or restart the game, and anything the
 simulations show looping or winning alone.
 
-**The Prophet pool.** About 16 Legendary and Mythic cards, existing and new, each with a Prophet price.
+**The Prophet pool.** About 19 strong cards, most of them Legendary or Mythic, each with a Prophet price. Both pools are listed in
+spec §19.3.
 
 ## JJ9. Premoves
 
