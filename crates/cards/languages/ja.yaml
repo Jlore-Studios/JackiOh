@@ -336,7 +336,7 @@ sentences:
   "Echo": "残響"
   "Keywords": "キーワード"
   ", ": "、"
-  "Stats": "統計"
+  "Stats": "ステータス"
   "Cards": "カード"
   "Cost": "コスト"
   "Discard": "捨てる"
@@ -1141,6 +1141,9 @@ cards:
   stinkyscape-120:
     from: "a95d2aae-a376b749"
     name: "ワイルドシステム"
+  stinkyscape-125:
+    from: "81380472-8bb408ec"
+    name: "Jlockeedの宇宙開発競争プロパガンダ"
   stinkyscape-138:
     from: "f831e15f-36c0b4bc"
     name: "ポケットペプチド"
@@ -1471,3 +1474,9 @@ cards:
   battlegrounds-068:
     from: "c0cd7366-63944db9"
     name: "盗作：コアダンプ"
+  battlegrounds-069:
+    from: "f831e15f-57695439"
+    name: "ポケットペプチド"
+  battlegrounds-078:
+    from: "81380472-899f2297"
+    name: "Jlockeedの宇宙開発競争プロパガンダ"

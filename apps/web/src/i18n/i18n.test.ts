@@ -1966,8 +1966,9 @@ describe("R9596000 a language that is not finished", () => {
   // docs/i18n.md: one card has one name, everywhere it appears. The cards run ships the name in the language's card file, so a
   // screen that says another one names a card there is none of.
   it("#9670 a card has one name on the screens and in its language's card file", () => {
-    // Spanish names the card Burn apart from the counter, and the interface's "Burn" is the counter.
-    const counters = new Set(["es Burn"]);
+    // The interface's "Burn" is the counter, its "Exile" the zone and its "Duo" a mark, so a language may name the
+    // card of the same English word apart (language-data.test.ts says why Traditional Chinese does).
+    const homonyms = new Set(["es Burn", "zh-TW Exile", "zh-TW Duo"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;
@@ -1978,7 +1979,7 @@ describe("R9596000 a language that is not finished", () => {
       for (const [id, { name }] of Object.entries(cards)) {
         const english = CATALOG[id]?.name;
         const said = english === undefined ? undefined : sentences[english];
-        if (english === undefined || said === undefined || name === undefined || counters.has(`${tag} ${english}`)) continue;
+        if (english === undefined || said === undefined || name === undefined || homonyms.has(`${tag} ${english}`)) continue;
         compared += 1;
         if (said !== name) wrong.push(`${tag} ${id} ${english}: ${name} on the card, ${JSON.stringify(said)} on the screens`);
       }
@@ -1996,6 +1997,10 @@ describe("R9596000 a language that is not finished", () => {
       レア度: "レアリティ",
       機器: "端末",
       チームメイト: "仲間",
+      コントラプション: "カラクリ装置",
+      スカウト罠: "スカウトトラップ",
+      デイリー対戦: "デイリー試合",
+      各自分の: "自分の各",
     };
     const files = [join(SRC, "i18n/ja.json"), join(SRC, "../../../crates/cards/languages/ja.json")];
     const wrong = files.flatMap((file) => {
@@ -2003,5 +2008,23 @@ describe("R9596000 a language that is not finished", () => {
       return Object.entries(settled).flatMap(([other, word]) => (text.includes(other) ? [`${file}: ${other}, say ${word}`] : []));
     });
     expect(wrong).toEqual([]);
+  });
+
+  it("#9670 Japanese keeps apart two English sentences that mean different things", () => {
+    const sentences = JSON.parse(readFileSync(join(SRC, "i18n/ja.json"), "utf8")) as Dictionary;
+    const apart = [
+      ["Start of turn", "Start of shop"],
+      ["End of turn", "End of shop"],
+      ["Statistics", "Stats"],
+      ["You're playing a game right now.", "They're playing a game right now."],
+    ] as const;
+    for (const [one, other] of apart) {
+      expect(sentences[one], one).toBeTruthy();
+      expect(sentences[other], other).toBeTruthy();
+      expect(sentences[other], `${one} / ${other}`).not.toBe(sentences[one]);
+    }
+    // A shop is not a turn: a Battlegrounds trigger that says "of shop" never borrows the duel's words.
+    const borrowed = Object.entries(sentences).filter(([key, value]) => /(Start|End) of shop/.test(key) && /ターン(開始|終了)時/.test(JSON.stringify(value)));
+    expect(borrowed).toEqual([]);
   });
 });
