@@ -10643,7 +10643,7 @@
         "provider": "claude-8",
         "round_tier": "strong",
         "rounds_on": 10327,
-        "rounds_used": 0,
+        "rounds_used": 2,
         "since": "2026-12-30T17:15:42Z",
         "source": "conflict",
         "until": "2026-12-30T18:44:46Z"
