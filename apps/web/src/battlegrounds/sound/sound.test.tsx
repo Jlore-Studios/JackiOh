@@ -208,7 +208,7 @@ describe("R9967000 a card played in the shop", () => {
   it("R9967001 two played at once: the second waits or stays quiet, and is never spoken over the first", () => {
     const store = mount(shopView());
     // Three lines fit in the time the twelve take, whichever cards the pool holds.
-    const quick = cheapUnits().filter((id) => (lineMs[voiceKey(lookIdOf(bgEntry(id)?.def ?? ""), "play")]?.ms ?? Infinity) <= 1300);
+    const quick = cheapUnits().filter((id) => (lineMs[voiceKey(lookIdOf(bgEntry(id)?.entry.def ?? ""), "play")]?.ms ?? Infinity) <= 1300);
     for (const id of quick.slice(0, 12)) play(store, card(id, { radiant: true }), 250);
     wait(5000);
     expect(talking.heard.length).toBeGreaterThan(2);
