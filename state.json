@@ -70929,6 +70929,10 @@
       "10334": {
         "at": "2026-12-30T09:09:30Z",
         "why": "Confirmed: assert_whole (testing.rs:245) runs after every walk step (walk_tests.rs:109) but the sim's play loop (battlegrounds.rs:547) never calls it; the plan must skip --gift games whose cards bypass the pool."
+      },
+      "10335": {
+        "at": "2026-12-30T09:09:36Z",
+        "why": "Confirmed: walks force only backrow and spells (walk_tests.rs:66-71) while bots pick heroes and augments by worth plus noise plus taste (bot.rs:177-203), so the 16 heroes and 36 augments can go unpicked."
       }
     },
     "auto_approved": [
