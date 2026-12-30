@@ -10219,9 +10219,11 @@
     "10326": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T06:55:16Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T08:06:29Z",
         "family": "muse",
@@ -10231,6 +10233,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: bots order the backrow as well as the front\"} -->\n- Bots now order their backrow fighters as well as their front lane, with the same `lead`/`beside` scoring and the existing strength gate. No spec or ruling change: backrow slots are lanes under SPEC \u00a718.8/\u00a718.11 already.\n- **What changed** (2 files):\n- - [bot.rs](crates/run/src/battlegrounds/bot.rs): `order` falls through to a new `order_behind` when the front row needs no move. It scores the backrow Units (filtered by `is_unit`, so Traps and Field Spells stay fixed) over the open slots holding nothing or a Unit, with blockers fixed in place and \u2026\n- - [bot_tests.rs](crates/run/src/battlegrounds/bot_tests.rs): `backrow_wrong_order_moves_toward_best` (weak `bg-litter-runt` ahead of strong `bg-a-wee-whelp` \u2192 bot moves the whelp to lane 6) and `backrow_best_order_stays_ready` (best front-plus-back order \u2192 just `Ready`).\n- **How I tested it:**\n- - `cargo test -p jackioh-run --features jackioh-engine/testkit battlegrounds`: 426 passed, 0 failed (the issue's `--features testkit` needs the `jackioh-engine/` prefix to build).\n- - `cargo fmt --check`, `cargo clippy -p jackioh-run --all-targets -- -D warnings`, `cargo jackioh spec|catalog|patches|comments check`: all clean.\n- - `cargo jackioh battlegrounds sim --games 100 --time` on identical seeds before (base worktree, since removed) and after: 0 targets missed both ways, both report `nothing that chance does not explain`, and every per-strength place/top/win share sits inside its \u00b10.14\u20130.18 error bar with the strengt\u2026\n- **Decisions the issue left open:** the joint front-times-back search runs as two independent best-row searches (identical optimum since the scores have no cross-row terms, at less than a nested loop's cost); test units are `bg-a-wee-whelp` + `bg-litter-runt` (both Flexible, no rules text, so `besid\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10319 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10319/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10319,
       "kind": "review",
       "live": "reviewing",
