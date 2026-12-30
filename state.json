@@ -9549,6 +9549,8 @@
       }
     },
     "10290": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T00:46:18Z",
@@ -9562,8 +9564,11 @@
         "trail": "me/runner/work/_temp/work/item-9607; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\nsed -i '74a\\\\ \\\"Beast\\\": \\\"\\u91ce\\u7378\\\"\\\\n \\\"Fleet\\\": \\\"\\u8266\\u968a\\\"' crates/ca\u2026\n- said: Both gaps are closed: `zh-TW` now has 0 missing terms, card sentences or interface sentences, and no leftovers. I'm waiting on the Rust test build, then the WebAssembly one.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; echo \\\"- $(date -u +%H:%M) translations: 0 terms/sentences/interface missing, pruned, Beast+Fleet added; origin/main 40d2210d5 adds no i18n key\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; python3 - <<'E'\\n# lines kept wholly or partly in English: list whole-English ones, and Latin words by class\\nexec(open('/tmp/names.py').read()\u2026\n- said: The export test passes (22 tests). I'm running it a second time alongside the WebAssembly build, and checking that it leaves the files unchanged.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; sha256sum crates/cards/languages/* apps/web/src/i18n/*.json > /tmp/h1; git status --short; B=$(grep -o 'Running.*(\\\\(.*\\\\))' /tmp/exp1.log | se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; grep -n '\\\"diff\\\"\\\\|\\\"HEAD\\\"\\\\|\\\"--name\\\\|visual\\\\|Flavour\\\\|untracked\\\\|ls-files' crates/tools/src/classify.rs crates/tools/src/claims.rs | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; export GIT_INDEX_FILE=/tmp/idx.tmp; rm -f /tmp/idx.tmp; git read-tree HEAD && git add -A && T=$(git write-tree); unset GIT_INDEX_FILE; C=$(git \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; T=$(GIT_INDEX_FILE=/tmp/idx.tmp git write-tree); C=$(GIT_AUTHOR_NAME=snap GIT_AUTHOR_EMAIL=snap@localhost GIT_COMMITTER_NAME=snap GIT_COMMITTER\u2026\n- said: Classified correctly as a claimed card-look micro. While the WebAssembly build finishes, I'm pulling the glossary words Hearthstone doesn't settle for the PR's table of reasons.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; python3 - <<'E'\\nimport re\\nsec=None; \\nfor l in open('docs/i18n.md'):\\n if l.startswith('### '): sec=l.strip()\\n if l.startswith('|') and l.co\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; python3 - <<'E'\\nexec(open('/tmp/names.py').read())\\nT={}\\nfor g in ('types','tags','rarities','keywords','glossary'):\\n T.update(Y['terms'][g]\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; python3 - <<'E'\\nexec(open('/tmp/names.py').read())\\nprint('both differ',[k for k in S if k in B and S[k]!=B[k]]); print('missing',[k for k in \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; grep -rl '\\u300c\\u2026\\u2026\\u7cfb\\u7d71\\u300d' apps/web/src/i18n/zh-TW.json crates/cards/languages/zh-TW.* ; sed -i 's/\\u300c\\u2026\\u2026\\u7cf\u2026\n- said: The WebAssembly build is in its last crates. Meanwhile I'm running the repository's text scans, which don't need it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; timeout 115 cargo test -p jackioh-scans > /tmp/scans.log 2>&1; echo rc $?; grep \\\"test result\\\\|FAILED\\\\|panicked\\\" /tmp/scans.log | head; tail\u2026\n- said: All 208 scans pass. The WebAssembly package is almost ready, so the web tests and typecheck are next, run in parallel.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; timeout 60 sh -c 'until grep -q ^rc /tmp/wasm.log; do sleep 1; done'; tail -2 /tmp/wasm.log; ls apps/web/src/wasm/pkg | head -4; cd apps/web\\n(\u2026\n- said: The web tests caught one real fault, a lost space in the joining phrase `\", and \"`. The typecheck ran out of memory, so I need to find out whether that comes from this change or from this machine.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; grep -n '\\\", and \\\"\\\\|\\\"\\u3001\\u548c\\\\|\\\", and ' apps/web/src/i18n/{zh-TW,zh-CN,vi,th,id}.json | grep '\\\": \\\"' | grep '\\\", and \\\"'; grep -rn 't\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; sed -n 55,82p apps/web/src/auth/codeInput.ts; grep -rn \\\"t(\\\\\\\", and\\\\|', and \\\\|\\\\\\\", and \\\\\\\"\\\" apps/web/src --include=*.ts --include=*.tsx |\u2026\n- Bash: {\"command\": \"M=/home/runner/work/_temp/work/item-9607; W=/home/runner/work/_temp/work/jackioh-wt-tsc; cd $M\\nln -s $M/node_modules $W/node_modules; for d in apps/web apps/edge e2e; do [ -d $M/$d/node\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607/apps/web; time (timeout 110 pnpm exec vitest run src/i18n > /tmp/v2.log 2>&1; echo rc $? >> /tmp/v2.log); grep -E \\\"FAIL|Tests|Test Files|^rc\\\" \u2026\n- said: All 161 i18n tests pass, and the typecheck passes given a 4.5 GB heap; it uses 3.2 GB. To see whether that memory use is mine, I'm measuring unmodified `main` alongside the card tests.\n- Bash: {\"command\": \"M=/home/runner/work/_temp/work/item-9607; W=/home/runner/work/_temp/work/jackioh-wt-tsc; ls -la $W/apps/web/node_modules | head -2; ls $M/apps/web/node_modules/.bin | grep -c tsc\\n(cd $W\u2026\n- Bash: {\"command\": \"M=/home/runner/work/_temp/work/item-9607; W=/home/runner/work/_temp/work/jackioh-wt-tsc; TSC=$(ls -d $M/node_modules/.pnpm/typescript@*/node_modules/typescript/bin/tsc $M/node_modules/ty\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; W=/home/runner/work/_temp/work/jackioh-wt-tsc; find $W -maxdepth 5 -type l -not -path \\\"*/node_modules/*\\\" | grep \\\"node_modules$\\\\|pkg$\\\" | xa\u2026\n- said: One leftover from the plan: `i18n.test.ts` still imports the Traditional JSON, and the plan says to read it from disk. I'm fixing that and rerunning.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9607; sed -i '/^import zhTW from \\\".\\\\/zh-TW.json\\\";$/d' apps/web/src/i18n/i18n.test.ts\\npython3 - <<'E'\\np='apps/web/src/i18n/i18n.test.ts'; t=open(\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Traditional Chinese, the game's words and every screen\"} --> `zh-TW` now has its glossary, all 6,342 interface sentences and every shared card and log sentence. No card face is translated yet, and the language stays `hidden`. It is synced to `main` at `\u2026"
       },
       "issue": 9607,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-30T01:54:44Z",
         "from_run": "52648695825",
         "gates": [
           {
@@ -9697,7 +9702,14 @@
         "source": "build",
         "until": "2026-12-30T02:23:26Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-30T01:53:26Z",
+      "run_id": "pending:d5ac3cea-1798595647",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-30T01:54:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43267,9 +43279,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T01:51:26Z",
+    "at": "2026-12-30T01:54:44Z",
     "url": "",
-    "what": "review #10243 on muse-1"
+    "what": "review #10290 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-30T01:42:09Z",
