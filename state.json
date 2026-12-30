@@ -9126,13 +9126,24 @@
       "taken_asks": [],
       "verdict_rounds": 4,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [],
-        "sha": "c2007ca23d09ee7f0dc1347987e23af7d3d5d384",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-3",
+            "run": "52689484839",
+            "tier": "strong"
+          }
+        ],
+        "sha": "2407573c89cba5b750873f8be42e456b13a9925c",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 8209518078
     },
