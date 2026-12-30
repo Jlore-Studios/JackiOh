@@ -9691,7 +9691,8 @@
     "10300": {
       "owner": "muse-3",
       "owner_since": "2026-12-30T04:06:53Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10301": {
       "owner": "muse-3",
@@ -69686,13 +69687,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -71082,6 +71076,13 @@
         "at": "2026-12-30T03:45:21Z",
         "number": 10299,
         "title": "Patch: the replay scrubber's label follows the thumb while it is held",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-30T04:07:07Z",
+        "number": 10300,
+        "title": "Patch: the Battlegrounds sim folds a sampled lobby even in quick mode",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
