@@ -470,4 +470,9 @@
   .bg-bar > button:last-child:nth-of-type(odd) {
     grid-column: 1 / -1;
   }
+
+  /* So small a portrait has its keywords beside the first line of a long name. */
+  .bg-row[data-area="backrow"] .cf[data-layout="minion"][data-card-type] .card-name.card-name-compact-translucent {
+    text-align: end;
+  }
 }

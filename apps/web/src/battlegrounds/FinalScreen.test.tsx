@@ -2,7 +2,8 @@
 // played out on the real module.
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { StrictMode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BgView } from "@jackioh/run";
 
@@ -33,21 +34,71 @@ afterEach(() => {
 });
 
 describe("R9261002 the last screen", () => {
-  it.each([
-    [1, 0],
-    [4, 0],
-    [8, 1700],
-  ])("#10318 opens as far down as the viewer's own row reaches, for place %i", (place, down) => {
-    // Each row 300 px high, in a list 700 px high whose top is at 100.
-    const box = (top: number, height: number): DOMRect => new DOMRect(0, top, 300, height);
-    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(place === 4 ? 1200 : 700);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      const rows = [...document.querySelectorAll(".bg-placed")];
-      return this.className === "bg-placed" ? box(100 + 300 * rows.indexOf(this), 300) : box(100, 700);
+  describe("#10318 the viewer's own row on opening", () => {
+    const ROW = 300;
+    let height = 700;
+    let resized: () => void = () => undefined;
+
+    /** Rows of 300 px in a list 700 px high, which scrolls as one does. */
+    beforeEach(() => {
+      height = 700;
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(callback: () => void) {
+            resized = callback;
+          }
+          observe(): void {}
+          disconnect(): void {
+            resized = () => undefined;
+          }
+        },
+      );
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        const list = this.closest(".bg-places");
+        const row = [...document.querySelectorAll(".bg-placed")].indexOf(this);
+        return row < 0 ? new DOMRect(0, 100, 300, height) : new DOMRect(0, 100 + ROW * row - (list?.scrollTop ?? 0), 300, ROW);
+      });
     });
-    show(seenBy(over, over.seats.findIndex((seat) => seat.place === place)));
-    expect(at(bgTestid.places).scrollTop).toBe(down);
-    vi.restoreAllMocks();
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    const open = (place: number): HTMLElement => {
+      const view = seenBy(over, over.seats.findIndex((seat) => seat.place === place));
+      // Strict: an effect that runs twice leaves the list where it was.
+      render(
+        <StrictMode>
+          <BattlegroundsContext.Provider value={testStore(view)}>
+            <BattlegroundsScreen />
+          </BattlegroundsContext.Provider>
+        </StrictMode>,
+      );
+      return at(bgTestid.places);
+    };
+
+    it.each([
+      [1, 0],
+      [2, 0],
+      [4, 500],
+      [8, 1700],
+    ])("opens as far down as place %i reaches", (place, down) => {
+      expect(open(place).scrollTop).toBe(down);
+    });
+
+    it("stays in view as the header grows, until the list is taken in hand", () => {
+      const list = open(8);
+      height = 650;
+      resized();
+      expect(list.scrollTop).toBe(1750);
+      fireEvent.wheel(list);
+      list.scrollTop = 0;
+      height = 600;
+      resized();
+      expect(list.scrollTop).toBe(0);
+    });
   });
 
   it.each([1, 5, 8])("lists every place, for the one who took place %i", (place) => {

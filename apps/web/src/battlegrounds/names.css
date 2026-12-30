@@ -4,7 +4,7 @@
 :is(.bg-card, .bg-battle) .cf[data-layout="minion"][data-card-type] .card-name:is(.card-name-compact-translucent, .card-name-hover) {
   inset-inline: 1cqw;
   height: auto;
-  max-height: 40cqh;
+  max-height: 50cqh;
   padding: 0.6cqh 1cqw;
   line-height: max(1.08, var(--line-floor, 0));
   overflow-wrap: anywhere;
