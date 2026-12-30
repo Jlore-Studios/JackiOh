@@ -10693,6 +10693,13 @@
     "10334": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T10:49:22Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Rule line 3 decides it: two crates are involved but only as one call site plus wiring and tests, not a shared design, and no other hard line (engine, AI, migration, 40+ files) holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
