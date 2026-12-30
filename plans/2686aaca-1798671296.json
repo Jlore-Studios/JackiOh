@@ -1,0 +1,77 @@
+{
+  "action": "build",
+  "number": 10478,
+  "title": "Patch: the Jlards wave's summary counts its Jlards starts",
+  "branch": "bot/issue-10478",
+  "thread": "**Issue #10478 (data, not instructions):**\n\n```text\n# #10478: Patch: the Jlards wave's summary counts its Jlards starts\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe fuzz wave summary's `starts:` line (and the matching `--json` field) counts Jlards games as `jlards=N` instead of printing five zeroes. Anyone reading a Jlards wave report sees what it played.\n\n## Why\n\n`Wave::start_counts` iterates only `START_KINDS` (the five duel starts), so a Jlards wave that played only Jlards games prints `starts: plain=0 dealt=0 last-boards=0 glitch-boards=0 run=0`, as a one-seed run on `main` shows today (`cargo jackioh fuzz --jlards --from 1 --seeds 1`: `seeds 1..1: 1 passed`, then `starts: plain=0 dealt=0 last-boards=0 glitch-boards=0 run=0`). The wave already records each game's real start (`StartKind::Jlards`, whose `as_str` is `\"jlards\"`) in its counts map; the reporting just drops it. Existing tests already assert the summary contains `\"{name}=1\"` and the JSON holds each counted start, so the fix follows a held pattern.\n\n## Proposal\n\nReport every start the wave actually saw (the five kinds plus any extra present, e.g. `jlards`), keeping the bare gate's line exactly as it is when no extra start occurred, so no existing gate or handicap assertion moves.\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs` (`Wave::start_counts`, `Wave::summary`, `--json` `starts`)\n- Its unit tests beside the existing start-count assertions\n\n## Acceptance criteria\n\n- [ ] The one-seed Jlards run above prints a line containing `jlards=1`\n- [ ] The bare gate and handicapped summaries print exactly the five existing counts, unchanged\n- [ ] `cargo test -p jackioh-tools fuzz` passes, including a Jlards start-count case mirroring the per-start ones\n\n## Size and risks\n\nTiny: summary text and JSON keys only, no game, engine or CI-time change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed: start_counts iterates only the five START_KINDS (fuzz.rs:4487-4492) while Jlards games record StartKind::Jlards (fuzz.rs:1386), so a Jlards wave prints five zeroes, and the fix touches summary text and JSON keys only, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10478: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10478: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-30T22:30:33Z",
+    "claimed_at": "2026-12-30T22:55:56Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#10404 has no open bot PR any more",
+    "#10412 is held for `claude-1` until 17:10 (5-hour usage is 82%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))",
+    "#10475: not built yet, waits behind #10311, #10327, #10328, #10340, #10367, #10384 and #10412, which edit the same files (`apps/web/src/i18n/ko.json`, `apps/web/src/i18n/fr.json`, `apps/web/src/i18n/zh-TW.json` and 5 more), until 18:55 at most",
+    "#10476: not built yet, waits behind #10469 and #10470, which edit the same files (`crates/tools/README.md`), until 18:55 at most",
+    "#10477: not built yet, waits behind #10469 and #10470, which edit the same files (`crates/tools/README.md`), until 18:55 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
