@@ -10389,18 +10389,19 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-30T10:04:59Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52728686390",
+      "run_id": "pending:71f7c521-1798628921",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1855,
-      "started_at": "2026-12-30T10:14:16Z",
+      "started_at": "2026-12-30T11:09:23Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -45422,9 +45423,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-30T11:08:26Z",
+    "at": "2026-12-30T11:09:23Z",
     "url": "",
-    "what": "revise #10327 on claude-6"
+    "what": "spot-check #10323 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-30T10:46:50Z",
@@ -71835,7 +71836,15 @@
         "n": 1855,
         "pr": 10323,
         "queued_at": "2026-12-30T10:41:18Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:71f7c521-1798628921",
         "sha": "1aa59897fd5356b92fbf1f5b4583c39389985fe1",
+        "started_at": "2026-12-30T11:09:23Z",
         "status": "queued",
         "title": "Patch: the Shop sells cosmetic packs, featured cosmetics and hero bundles for Jlore",
         "tries": 0
