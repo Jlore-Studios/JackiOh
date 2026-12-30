@@ -9520,6 +9520,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T04:11:18Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-1` (claude, opus) rejected it: `apps/web/src/replay/ReplayPlayer.tsx:299`: In a 1v1 replay, holding the scrubber over any step whose page is not loaded shows the target step beside the applied"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
