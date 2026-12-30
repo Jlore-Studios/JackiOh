@@ -9705,7 +9705,8 @@
     "10301": {
       "owner": "muse-3",
       "owner_since": "2026-12-30T04:06:59Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7962": {
       "action": "build",
@@ -69695,13 +69696,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -71091,6 +71085,13 @@
         "at": "2026-12-30T04:07:07Z",
         "number": 10300,
         "title": "Patch: the Battlegrounds sim folds a sampled lobby even in quick mode",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-30T04:07:16Z",
+        "number": 10301,
+        "title": "Patch: the perf suite holds a Battlegrounds lobby sim step to a time budget",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
