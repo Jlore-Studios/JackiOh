@@ -46,6 +46,7 @@
 #   Dagger -> 단검
 #   Dataset Thief -> 데이터셋 도둑
 #   Deal with the Devil -> 악마와의 거래
+#   Decoy Server -> 미끼 서버
 #   Dice of Doom -> 파멸의 주사위
 #   Die Insect -> 죽어라, 벌레!
 #   Discord Note -> 불협화음 음표
@@ -77,6 +78,8 @@
 #   Felinor Companion -> 고양이족 친구
 #   Felinor Fiender -> 고양이족 악당
 #   Felinor Flagbearer -> 고양이족 기수
+#   Felinor Flagbearer Prime -> 고양이족 기수 프라임
+#   Felinor Reanimator -> 고양이족 소생술사
 #   Felinor Token -> 고양이족 토큰
 #   Fimbulwinter -> 핌불베트르
 #   Final Gambit -> 최후의 도박
@@ -102,6 +105,8 @@
 #   Harmony Note -> 화음 음표
 #   Hivemaster Batch-01 -> 군집 지배자 배치-01
 #   Horizon -> 지평선
+#   Human Harbinger -> 인간 선구자
+#   Human Harbinger Prime -> 인간 선구자 프라임
 #   Human Vanguard (AI deck) -> 인간 선봉대
 #   Icarus -> 이카로스
 #   In Too Deep -> 돌이킬 수 없는 깊이
@@ -159,6 +164,7 @@
 #   Normal Grape -> 보통 포도
 #   Packet Filter -> 패킷 필터
 #   Palantir -> 팔란티르
+#   Paragon mk1 -> 파라곤 mk1
 #   Pattern Recognition -> 패턴 인식
 #   Permafrost -> 영구동토
 #   Phantom Lancer -> 환영 창기병
@@ -182,6 +188,7 @@
 #   Quarantine Wall -> 격리벽
 #   Ranching -> 목장 운영
 #   Rapid Draw -> 신속한 뽑기
+#   Ready… I'm -> 준비… 난
 #   Recycling Initiative -> 재활용 계획
 #   Redline Racer -> 레드라인 레이서
 #   Redline, the Overclocked -> 레드라인, 오버클럭된 자
@@ -268,6 +275,7 @@
 #   Warhero Token Tag -> 전쟁영웅 토큰 인식표
 #   Wild System -> 야생 시스템
 #   Witness Value -> 가치를 보아라
+#   Worker -> 작업자
 #   Wormhole -> 웜홀
 #   Wrong-House Attacker -> 틀린집 공격수
 #   Yates -> 예이츠
@@ -614,7 +622,7 @@ sentences:
   "Echo": "잔상"
   "Keywords": "키워드"
   ", ": ", "
-  "Stats": "통계"
+  "Stats": "능력치"
   "Cards": "카드"
   "Cost": "비용"
   "Discard": "버리기"
@@ -946,7 +954,7 @@ sentences:
   "The board rotated right": "보드가 오른쪽으로 회전함"
   "{whose} {zone} was locked": "{whose} {zone}: 잠김"
   "{whose} face-down Trap fired": "{whose} 뒷면 함정이 작동함"
-  "{whose} {card} triggered": "{whose} {card}: 실행됨"
+  "{whose} {card} triggered": "{whose} {card}: 작동함"
   "{whose} Trap {card} fired": "{whose} 함정 {card}: 작동함"
   "{attacker} attacked {target} (forced)": "{attacker}: {target} 공격 (강제)"
   "{attacker} attacked {target}": "{attacker}: {target} 공격"
@@ -984,7 +992,7 @@ sentences:
   "{card} changed": "{card}: 바뀜"
   "{card} now costs ({value})": "{card}: 이제 비용 ({value})"
   "{card}'s {key} became {value}": "{card}: {key} {value}(으)로 바뀜"
-  "{what} was redirected to {target}": "{what}의 대상이 {target}(으)로 전환됨"
+  "{what} was redirected to {target}": "{what}: {target}(으)로 전환됨"
   "{whose} hero's Health was set to {health}": "{whose} 영웅: 생명력이 {health}(으)로 설정됨"
   "{whose} {card} quest: {progress}/{goal}": "{whose} {card} 퀘스트: {progress}/{goal}"
   "{whose} {card} quest: {text}, {progress}/{goal}": "{whose} {card} 퀘스트: {text}, {progress}/{goal}"

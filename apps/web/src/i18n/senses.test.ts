@@ -95,6 +95,22 @@ const SENSES: readonly Row[] = [
   { english: /\bRush\b/, chinese: /冲刺/, says: /러시/, never: /속공/ },
   { english: /\bcredits?\b/i, chinese: /信用点/, says: /크레딧/, never: /외상/ },
   { english: /\bconced/i, says: /항복/ },
+  // The one just before, not the final one.
+  { english: /\blast\b/i, chinese: /上一|最近/, says: /지난|이전|방금|최근/, never: /마지막|최후/ },
+  { english: /\btiers? (?:above|higher)\b/, says: /한 단계 높은|한 단계 높습/ },
+  // A Roll Lock's six Units are of it too (R7779003).
+  { english: /\bof another Roll Lock\b/, says: /다른 롤 고정에 속한/ },
+  { english: /^Ate\b/, says: /^먹은 유닛: / },
+  { english: /\bclaim\b/i, chinese: /未领取/, says: /받지 않은/, never: /끝내지/ },
+  { english: /^How to play\b/, says: /플레이 방법/ },
+  // These two say how many matches and a card's Attack and Health; their Chinese does not settle it.
+  { english: /^Played$/, says: /대전/, never: /시간/ },
+  {
+    english: /\bstats\b/i,
+    says: /능력치/,
+    never: /통계/,
+    except: { "player stats exceeds maximum payload size of {n} bytes": "a player's record, which a program sends" },
+  },
 ];
 
 /** The words that have one sense, each with the one Korean word of the glossary. */
@@ -199,6 +215,9 @@ function reads(row: Row, line: Line): boolean | undefined {
   return row.says.test(korean) && row.never?.test(korean) !== true;
 }
 
+/** A placeholder with one form of a particle after it, which is wrong for half of what fills it: 을(를) gives both. */
+const ONE_PARTICLE = /\{\w+\}[”"]?(?:이에요|예요|은|는|이|가|을|를|과|와|으로|로)(?![가-힣(])/;
+
 const wrongIn = (row: Row, lines: readonly Line[]): string[] =>
   lines.filter((line) => reads(row, line) === false).map(({ english, korean }) => `${english} => ${korean}`);
 
@@ -260,6 +279,21 @@ describe("R9596000 Korean", () => {
       ["Draw", "뽑기"],
       ["Switch position", "위치 변경"],
       ["New offers at the start of each of your turns", "매 턴이 시작될 때 새 제안"],
+      ["Last one solved.", "마지막 퍼즐을 풀었어요."],
+      ["Gain “Activate: Spend your last 3 Notes on the song their mix plays.”", "“발동: 내 마지막 음표 3개를 소모합니다.”를 얻습니다."],
+      ["Stats", "통계"],
+      ["Played", "플레이한 시간"],
+      ["How to play", "어떻게 할까요?"],
+      ["Ate {name}.", "{name}: 먹었습니다."],
+      ["Claim one of your open practice games before starting another.", "끝내지 않은 연습 게임의 보상을 받으세요."],
+      [
+        "Play the Radiant copy to pick 1 of {options} Units from the tier above yours.",
+        "광휘 복사본을 내면 내 단계보다 높은 단계의 유닛 {options}개 중 1개를 골라요.",
+      ],
+      [
+        "Add a Radiant Roll Lock: Top to your hand, then exile every card in your hand and deck of another Roll Lock.",
+        "광휘 롤 고정: 탑을 내 손패에 넣고, 내 손패와 덱에서 다른 롤 고정 카드를 모두 추방합니다.",
+      ],
     ] as const) {
       expect(caught(english, korean), korean).toBe(true);
       expect(caught(english, words(KO[english] ?? KO_SENTENCES[english] ?? "")), english).toBe(false);
@@ -285,6 +319,12 @@ describe("R9596000 Korean", () => {
     );
     expect(wrong).toEqual([]);
     for (const key of Object.keys(OTHER_NUMBERS)) expect(digits(counted(key)), key).not.toEqual(digits(words(KO[key] ?? "")));
+  });
+
+  it("R9596000 a Korean particle after a filled-in word gives both forms", () => {
+    expect(ONE_PARTICLE.test("비용은 {price}예요.")).toBe(true);
+    expect(ONE_PARTICLE.test("{name}을(를) 얻습니다.")).toBe(false);
+    expect(LINES.filter(({ korean }) => ONE_PARTICLE.test(korean))).toEqual([]);
   });
 
   it("R9596000 a sentence in both Korean files reads the same", () => {
