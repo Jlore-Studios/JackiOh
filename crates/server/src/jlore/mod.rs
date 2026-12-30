@@ -384,7 +384,10 @@ mod tests {
             })
         };
         assert!(matches!(read("", "", ""), Ok(None)));
-        assert!(matches!(read("", "", &key), Ok(None)), "the key is put in place first");
+        assert!(
+            matches!(read("", "", &key), Ok(None)),
+            "the key is put in place first"
+        );
         let (url, domain) = ("https://login.example.test", "id.example.test");
         assert!(matches!(read(url, domain, &key), Ok(Some(_))));
         for (problems, url, domain, held) in [
