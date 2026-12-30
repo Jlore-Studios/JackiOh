@@ -196,6 +196,15 @@ pub fn mana_purchase<'a>(state: &GameState, event: &'a crate::wire::GameEvent) -
     })
 }
 
+/// In the shop's order, those that still hold a copy.
+pub fn draft_piles_of(state: &GameState) -> Vec<String> {
+    let piles = state.jlards.iter().flat_map(|jlards| &jlards.piles);
+    piles
+        .filter(|pile| pile.kind == PileKind::Draft && pile.left > 0)
+        .map(|pile| pile.id.clone())
+        .collect()
+}
+
 /// Wherever each is but exile, a stolen Unit included.
 pub fn owned_cards_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let own = &state.players[player];

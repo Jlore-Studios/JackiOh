@@ -45,6 +45,13 @@ pub const VALOR_PILES: &[FixedPile] = &[
 pub const DRAFT_POOL: &[&str] = &[
     // Up to (2).
     "jlorejlards-008", // Novice Acolyte
+    "jlorejlards-016",
+    "jlorejlards-017",
+    "jlorejlards-018",
+    "jlorejlards-019",
+    "jlorejlards-020",
+    "jlorejlards-021",
+    "jlorejlards-027",
     "jlorejlards-030", // Cult Recruiter
     "jlorejlards-032", // Kwzki Cultist
     "jlorejlards-033", // Harbinger
@@ -70,6 +77,12 @@ pub const DRAFT_POOL: &[&str] = &[
     "jlorejlards-010", // Prophet Injection
     "jlorejlards-011", // Mythmaker
     "jlorejlards-012", // Pomegranate
+    "jlorejlards-014",
+    "jlorejlards-022",
+    "jlorejlards-023",
+    "jlorejlards-024",
+    "jlorejlards-025",
+    "jlorejlards-026",
     "jlorejlards-028", // Baby Witch
     "jlorejlards-034", // Tilted Towers
     "jlorejlards-035", // Midnight Raid
@@ -84,6 +97,7 @@ pub const DRAFT_POOL: &[&str] = &[
     "classic-083",     // Flame Lance
     "classic-086",     // Genn
     // (5) and more.
+    "jlorejlards-015",
     "jlorejlards-029",      // Mother Witch
     "jlorejlards-031",      // Cult Leader
     "jlorejlards-038",      // Temple Marketplace
