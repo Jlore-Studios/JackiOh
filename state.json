@@ -12265,6 +12265,13 @@
     "10405": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-30T15:39:50Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 2, the AI: the change is in crates/ai/src/ (the sweep's flag functions and the shadow-ban tables that decide which cards the AI deals itself)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
