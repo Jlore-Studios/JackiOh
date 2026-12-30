@@ -1707,8 +1707,7 @@ pub const MARKETPLACE_TABLE: &[MarketLot] = &[
 ];
 /// R2250002, R3047000: offers rolled to a player each turn start.
 pub const MARKETPLACE_OFFERS_PER_TURN: i32 = 4;
-/// R10343017: what a Marketplace contract is: a (0) token Spell that Discovers a card of its shop's sets
-/// costing `least_cost` to `most_cost` (`None`: or more), which costs (0).
+/// R10343017: a Marketplace contract, which Discovers a card costing `least_cost` to `most_cost` (`None`: or more).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MarketContract {
     pub def_id: &'static str,
@@ -1720,8 +1719,7 @@ pub struct MarketContract {
     pub most_cost: Option<i32>,
 }
 
-/// R10343017: one shop of the Marketplace: its page, the sets its contracts read, and the contracts it offers
-/// every turn.
+/// R10343017: one shop of the Marketplace: its page, its contracts' sets and those it offers every turn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MarketShelf {
     pub shop: MarketShop,
@@ -1729,8 +1727,7 @@ pub struct MarketShelf {
     pub contracts: [MarketContract; 4],
 }
 
-/// R10343017: a cheap (0 to 1 cost, 18 Credits, two a turn), a professional (2 to 3, 36), an elite (4 to 5, 60)
-/// and a supreme one (6 or more, 100).
+/// R10343017: a cheap, a professional, an elite and a supreme one.
 const fn market_contracts(def_ids: [&'static str; 4]) -> [MarketContract; 4] {
     const fn contract(
         def_id: &'static str,

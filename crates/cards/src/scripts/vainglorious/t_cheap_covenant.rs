@@ -1,6 +1,4 @@
-//! VG T-cheap-covenant Cheap Covenant (SPEC §7 row T-cheap-covenant; §6.3 Marketplace; R10343017, R10343018, R10343019, R3047001).
-//! One of the Marketplace's contracts: what it Discovers is its row of `MARKETPLACE_SHELVES`, and `market_contracts.rs`
-//! holds the script they share.
+//! VG T-cheap-covenant Cheap Covenant (SPEC §7; R10343017, R10343018, R10343019, R3047001), one script with the others in `market_contracts.rs`.
 
 use jackioh_engine::prelude::CardScripts;
 

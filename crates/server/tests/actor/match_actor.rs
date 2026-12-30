@@ -1591,10 +1591,7 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
             // R1838000: a Trade; R7760020: a Disenchant; R1853003: a Marketplace buy.
             ActionBody::Trade { instance_id: "c7".to_string() },
             ActionBody::Disenchant { instance_id: "c7".to_string() },
-            ActionBody::MarketBuy {
-                offer: 2,
-                radiant: None,
-            },
+            ActionBody::MarketBuy { offer: 2, radiant: None },
             ActionBody::MarketSell { instance_id: "c9".to_string() },
             ActionBody::Buy { pile: "jlorejlards-002".to_string(), radiant: Some(true) },
             ActionBody::SetAutoEndTurn { enabled: false },
