@@ -75270,12 +75270,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10481": {
-        "at": "2026-12-30T23:28:38Z",
-        "why": "Confirmed the list at crates/run/src/config.rs:443 holds Lucky but not Unlucky/Crit, while Crit draws rng (crates/engine/src/crit.rs:96) and Monocle's Crit aura misses the lane checks (crates/run/src/puzzle/solve.rs:1027-1037); land after #10458's Wide row."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-30T00:21:55Z",
       "2026-12-30T03:45:12Z",
@@ -75310,7 +75305,8 @@
       "2026-12-30T22:02:31Z",
       "2026-12-30T22:30:11Z",
       "2026-12-30T22:30:11Z",
-      "2026-12-30T22:30:11Z"
+      "2026-12-30T22:30:11Z",
+      "2026-12-30T23:28:40Z"
     ],
     "decided": [
       {
