@@ -8599,13 +8599,32 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-3",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/tools/README.md"
+          ],
+          "from": "8adc8cbc831efa12992ef82c93e9abd5e2642bed",
+          "main": "25513af7ee9e5892ecade8cf9c9958a8d1a862f0"
+        },
         "rejections": [],
-        "reviews": [],
-        "sha": "8adc8cbc831efa12992ef82c93e9abd5e2642bed",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-3",
+            "run": "52685625748",
+            "tier": "medium"
+          }
+        ],
+        "sha": "7f2a71472e7841d924e79720ef89aa698269f54b",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "10272": {
