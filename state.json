@@ -43490,15 +43490,15 @@
     "what": "review #10284 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-30T02:49:13Z",
+    "at": "2026-12-30T03:03:39Z",
     "notes": [
-      "#9604 is held for `claude-6` until 21:00 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "#9612 is held for `claude-6` until 21:00 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "started plan #10293 on claude-3 (run 52666915368)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T05:30:00Z; it can start a build or a plan again in 1h 32m; `claude-8` is busy; `claude-1` 5-hour usage is 68%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-30T03:00:00Z; it can start a build or a plan again in 2m; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T04:00:00Z; it can start a build or a plan again in 2m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9604 held for `claude-6` until 21:00 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); #9612 held for `claude-6` until 21:00 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "#10295: typed it Task",
-      "#10294: typed it Task",
-      "#10293: typed it Task"
+      "#10150: `web (left out)`, `rust (test server)`, `web` red in CI run 52666007389; its other early jobs have until 2026-12-30T03:04:10Z to report",
+      "delivered build #9612 on claude-6 (run 52667599036): interrupted",
+      "delivered build #9604 on claude-6 (run 52667475649): interrupted",
+      "delivered plan #10293 on claude-3 (run 52666915368): planned",
+      "started review #10284 on claude-1 (run 52668371122)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T05:30:00Z; it can start a build or a plan again in 1h 21m; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 54%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-30T04:00:00Z; it can start a build or a plan again in 51m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44218,7 +44218,7 @@
     "52667736851": "2026-12-30T03:03:10Z",
     "52668371122": "2026-12-30T03:07:44Z"
   },
-  "loop_tick": "2026-12-30T02:49:13Z",
+  "loop_tick": "2026-12-30T03:03:39Z",
   "machine_disk": {
     "issue": null,
     "reading": {
