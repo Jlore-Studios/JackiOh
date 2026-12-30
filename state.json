@@ -12026,15 +12026,6 @@
       "failures": 0,
       "feedback_since": "2026-12-30T20:45:48Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-30T22:13:56Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- DONE, only the harness commit is left. zh-TW.json regenerated from the yaml (the audit's 2 blockers); 50 strings that main's merge brought are translated; \"infinite luck\" back to \u7121\u9650\u5e78\u904b.\n- Green: export_card_text x2, translations, spec/patches/comments, clippy, scans, shared, vitest src/i18n + touched files, languages.cy.tsx (31).\n- Dead end: running vitest beside cargo times out three i18n.test.ts scans at 5 s; alone they pass. After any yaml edit, run export_card_text twice.\n## Log\n- running export_card_text twice; then build-wasm + vitest\n- export x2 done: JSON rewritten, 22 pass. Next: wasm, vitest, cargo jackioh checks\n- main's merge brought 50 newer strings (Jlards, Jlore login): added to zh-TW by /tmp/add.py; next export x2, vitest, checks again\n- wasm built, scans 208 pass; running vitest x2 lanes, shared tests, clippy; then cypress languages.cy.tsx\n- fixed: labels Glory \u69ae\u8000/Buy \u8cfc\u8cb7 and infinite luck \u7121\u9650\u5e78\u904b (tests want one word); export again, then vitest src/i18n alone (3 timeouts were load)\n- language-data 106 pass, export green, translations clean; next i18n.test.ts alone, cypress languages.cy.tsx\n",
-        "provider": "claude-6",
-        "reason": "`claude-6` stops mid-call: 5-hour usage is 52%, at or over its 50% cap outside its hours; it resets at 2026-12-31T00:00:00Z",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 9608,
       "kind": "review",
