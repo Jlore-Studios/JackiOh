@@ -807,6 +807,29 @@ mod tests {
         assert_eq!(drawn(&words, &catalog), ("D grande".into(), "Tres.".into()));
     }
 
+    /// `.github/hygiene/translations.py` reads this text (#9617); `bot/tests/test_translations.py` holds the same.
+    #[test]
+    fn r9599000_the_listing_is_as_the_weekly_job_reads_it() {
+        let item = |kind, key: &str, words| Item {
+            kind,
+            key: key.to_string(),
+            words,
+        };
+        let report = Report {
+            missing: vec![
+                item(Kind::Card, "core-002", 28),
+                item(Kind::Interface, "Go back", 2),
+            ],
+            outdated: vec![item(Kind::Card, "core-001", 12)],
+            leftover: vec![item(Kind::Card, "core-000", 0)],
+        };
+        let catalog = catalog(&[("core-001", "Big D", "", ""), ("core-002", "Speciesist", "", "")]);
+        assert_eq!(
+            listing(&catalog, "es", &report, true, true),
+            "es: 2 missing (1 cards, 0 terms, 0 card sentences, 1 interface sentences; 30 words), 1 outdated (12 words), 1 leftover\n  outdated card core-001 \"Big D\"\n  leftover card core-000\n  missing card core-002 \"Speciesist\"\n  missing interface sentence \"Go back\"\n"
+        );
+    }
+
     #[test]
     fn r9599000_a_renamed_card_leaves_the_table_whole() {
         let mut catalog = one_card();
