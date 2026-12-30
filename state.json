@@ -54827,10 +54827,6 @@
       "refused_until": "2026-12-30T19:30:00Z",
       "spent": [
         {
-          "at": "2026-12-28T03:04:17Z",
-          "minutes": 15.2
-        },
-        {
           "at": "2026-12-28T03:17:59Z",
           "minutes": 41.0
         },
@@ -55625,16 +55621,13 @@
         {
           "at": "2026-12-30T21:00:12Z",
           "minutes": 6.2
+        },
+        {
+          "at": "2026-12-30T21:27:53Z",
+          "minutes": 63.8
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-28T02:58:49Z",
-          "cache": 833013,
-          "cost": 1.0825,
-          "input": 22,
-          "output": 11568
-        },
         {
           "at": "2026-12-28T03:03:11Z",
           "cache": 257424,
@@ -57027,14 +57020,21 @@
           "cost": 1.0968,
           "input": 14,
           "output": 10523
+        },
+        {
+          "at": "2026-12-30T21:27:53Z",
+          "cache": 7269187,
+          "cost": 3.735,
+          "input": 96,
+          "output": 39777
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-31T00:30:00Z",
-          "utilization": 0.27
+          "utilization": 0.22
         },
-        "observed_at": "2026-12-30T21:00:12Z",
+        "observed_at": "2026-12-30T21:27:53Z",
         "status": "allowed"
       }
     },
@@ -77442,7 +77442,19 @@
     "pinned": true
   },
   "usage_spool": {
-    "readings": [],
+    "readings": [
+      "2026-12-30T19:38:31Z,claude-3,stream,call,52824947153,2,2026-12-31T00:30:00Z,,,allowed,,,",
+      "2026-12-30T19:38:46Z,claude-3,stream,call,52824947153,3,2026-12-31T00:30:00Z,,,allowed,,,",
+      "2026-12-30T19:39:31Z,claude-3,stream,call,52824947153,4,2026-12-31T00:30:00Z,,,allowed,,,",
+      "2026-12-30T19:50:31Z,claude-3,stream,call,52824947153,13,2026-12-31T00:30:00Z,,,allowed,,,",
+      "2026-12-30T19:52:46Z,claude-3,stream,call,52824947153,14,2026-12-31T00:30:00Z,,,allowed,,,",
+      "2026-12-30T19:57:46Z,claude-3,stream,call,52824947153,15,2026-12-31T00:30:00Z,,,allowed,,,",
+      "2026-12-30T20:00:01Z,claude-3,stream,call,52824947153,16,2026-12-31T00:30:00Z,,,allowed,,,",
+      "2026-12-30T20:06:16Z,claude-3,stream,call,52824947153,17,2026-12-31T00:30:00Z,,,allowed,,,",
+      "2026-12-30T20:17:16Z,claude-3,stream,call,52824947153,18,2026-12-31T00:30:00Z,,,allowed,,,",
+      "2026-12-30T20:27:46Z,claude-3,stream,call,52824947153,19,2026-12-31T00:30:00Z,,,allowed,,,",
+      "2026-12-30T20:41:46Z,claude-3,stream,call,52824947153,22,2026-12-31T00:30:00Z,,,allowed,,,"
+    ],
     "runs": [
       "2026-12-30T21:23:31Z,52835230254,muse-3,muse-spark-1.3-contributor,build,10466,medium,built,,20.6,0,0,0,,,,,,6.9,,none,,2,,,"
     ]
