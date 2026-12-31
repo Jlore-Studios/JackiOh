@@ -9573,7 +9573,7 @@
       "started_at": "2026-12-31T17:19:06Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 5,
+      "verdict_rounds": 6,
       "votes": {
         "approvals": [],
         "builder": "claude",
