@@ -13339,9 +13339,11 @@
     "10490": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T00:21:10Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T01:23:37Z",
         "family": "muse",
@@ -13351,6 +13353,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: deal every shipped Commander in the catalog coverage test\"} -->\n- The coverage gap is closed with a new deal-only test on the real catalog content.\n- **Changed:** [crates/run/src/assault/walk_tests.rs](/home/runner/work/_temp/work/item-10486/crates/run/src/assault/walk_tests.rs) (+19 lines, existing tests untouched) \u2014 new `assault_days_deal_every_shipped_doctrine_commander_and_escalation` test plus a `registered_catalog` import (`assault_catalog\u2026\n- **Tested:**\n- - New test green on the current file (8 doctrines, 12 Commanders): `cargo test -p jackioh-run assault_days_deal_every_shipped_doctrine_commander_and_escalation` \u2192 ok (0.14s).\n- - Fault injection: temporarily moved `infiniteassault-239` to rank 5 in `assault.json`, re-ran \u2192 fails with `never dealt: AssaultUnused { doctrines: {}, commanders: {\"infiniteassault-239\"}, escalations: {} }`, naming the shipped id; then reverted, and `git diff` confirms only `walk_tests.rs` change\u2026\n- - `cargo test -p jackioh-run assault::` \u2192 54 passed, 0 failed, 1 ignored (the pre-existing daily sweep). `cargo fmt --check -p jackioh-run` \u2192 clean.\n- **Decisions the issue left open (all per the plan, no departures):** deal-only test instead of extending the three synthetic tests; lives in `walk_tests.rs` reusing `AssaultUnused`/`mark_dealt`/`year()`; full 365-day sweep per PR (0.14s, cheaper than `r4597001`'s per-PR full-year sweep) rather than\u2026\n- **For the reviewer:** `cargo clippy -p jackioh-run --all-targets -- -D warnings` does not pass because of a pre-existing `jackioh-engine` error (`chooser_options` is never used, `crates/engine/src/view_for.rs:2294`) in a file this change does not touch; left as-is per the no-workaround rule.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10486 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10486/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10486,
       "kind": "review",
       "live": "reviewing",
