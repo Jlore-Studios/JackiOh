@@ -14375,6 +14375,13 @@
     "10510": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T07:39:11Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "UI-only React.lazy split inside apps/web with no engine, AI, cross-crate, migration, or 40-file scope, so no hard rule holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
