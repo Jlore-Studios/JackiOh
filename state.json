@@ -69304,6 +69304,10 @@
       "10511": {
         "at": "2026-12-31T04:15:46Z",
         "why": "All three Hand empty sites share identical words (Hand.tsx:68, TheirHand.tsx:109, HandRow.tsx:40) with the place-words scan carving out exactly those rows; one shared constant in the leaf both chunks share stops future drift with no behavior change."
+      },
+      "10512": {
+        "at": "2026-12-31T04:15:51Z",
+        "why": "Board.tsx:101-106 records the assumption outright and the counter templates live only at the named sites (Board :104,:200,:259; Hand :238-274; DrawReveal :165,218,222); centralizing them byte-identical in contract.ts removes the duplication with no behavior change."
       }
     },
     "auto_approved": [
