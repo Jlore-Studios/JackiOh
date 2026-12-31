@@ -61,7 +61,6 @@ fn setup(game: GameState) -> DuelSetup {
         seed: "seed-host".to_string(),
         created_at: EPOCH,
         game,
-        ranked: false,
         series_game: false,
         finished: false,
         next_seq: 1,
@@ -1034,10 +1033,9 @@ mod bots {
         BotSeat { strength: 2, speed: 1.0, persona: PersonaName::Balanced, hidden }
     }
 
-    fn match_on(seed: &str, hidden: bool, ranked: bool) -> Table {
+    fn match_on(seed: &str, hidden: bool) -> Table {
         let mut setup = setup(opening("bot-3"));
         setup.seed = seed.to_string();
-        setup.ranked = ranked;
         setup.bots = PerPlayer::new(None, Some(bot_seat(hidden)));
         let mut table = Table::new(setup);
         table.connect(P1);
@@ -1046,7 +1044,7 @@ mod bots {
     }
 
     fn with_bot_at_p2(hidden: bool) -> Table {
-        match_on("seed-host", hidden, true)
+        match_on("seed-host", hidden)
     }
 
     fn chose(body: Option<ActionBody>) -> BotChoice {
@@ -1225,7 +1223,6 @@ mod bots {
         let bot = if bot_first { first } else { first.opponent() };
         let mut setup = setup(game);
         setup.seed = seed.to_string();
-        setup.ranked = true;
         setup.bots = match bot {
             P1 => PerPlayer::new(Some(bot_seat(hidden)), None),
             P2 => PerPlayer::new(None, Some(bot_seat(hidden))),
@@ -1412,10 +1409,10 @@ mod bots {
     }
 
     #[test]
-    fn r639000_a_bot_lingers_after_a_ranked_game_offers_a_rematch_and_meets_a_persons_offer() {
+    fn r639000_a_bot_lingers_after_a_game_offers_a_rematch_and_meets_a_persons_offer() {
         let seed = seed_where(|plan| plan.offers && plan.accepts);
         let plan = rematch_plan(&seed, P2, &BOT_REMATCH_FIT);
-        let mut table = match_on(&seed, true, true);
+        let mut table = match_on(&seed, true);
         assert_eq!(table.host.presence(table.now), PerPlayer::new(true, true));
         let keep = table.keep_hand(P1);
         table.act(P1, "p1", keep);
@@ -1443,7 +1440,7 @@ mod bots {
     }
 
     fn conceded_to_the_bot(seed: &str) -> Table {
-        let mut table = match_on(seed, true, true);
+        let mut table = match_on(seed, true);
         let keep = table.keep_hand(P1);
         table.act(P1, "p1", keep);
         let request = table.decides[0].clone();
@@ -1509,7 +1506,7 @@ mod bots {
     #[test]
     fn r3103000_r639000_a_bot_that_does_not_pass_for_a_person_stays_for_no_rematch() {
         let seed = seed_where(|plan| plan.offers && plan.accepts);
-        let mut table = match_on(&seed, false, true);
+        let mut table = match_on(&seed, false);
         table.act(P1, "gg", ActionBody::Concede);
         assert_eq!(table.records.len(), 1);
         assert!(table.timer(TimerKey::BotOffer { player: P2 }).is_none());
@@ -1521,7 +1518,6 @@ mod bots {
     #[test]
     fn r641000_a_series_game_and_a_game_between_two_bots_offer_no_rematch() {
         let mut series = setup(opening("bot-2"));
-        series.ranked = true;
         series.series_game = true;
         series.bots = PerPlayer::new(None, Some(bot_seat(true)));
         let mut table = Table::new(series);
@@ -1536,7 +1532,7 @@ mod bots {
     #[test]
     fn r3103000_r639000_a_bot_that_passes_for_a_person_may_let_its_turn_clock_run_out_and_one_that_does_not_never_does()
      {
-        let mut probe = match_on("seed-probe", false, true);
+        let mut probe = match_on("seed-probe", false);
         probe.through_the_mulligans();
         let first = probe.host.game().turn + i32::from(probe.active() != P2);
         let seed = (0..10_000)
@@ -1544,7 +1540,7 @@ mod bots {
             .find(|seed| idles_turn(seed, P2, first, &BOT_TIMEOUT_FIT))
             .expect("a seed whose bot idles on that turn");
         let owes_a_move_on_its_own_turn = |hidden: bool| {
-            let mut table = match_on(&seed, hidden, true);
+            let mut table = match_on(&seed, hidden);
             let mulligan = table.decides[0].clone();
             table.through_the_mulligans();
             decided(&mut table, &mulligan, BotChoice::nothing(0));
@@ -1559,7 +1555,7 @@ mod bots {
     }
 
     fn emotes_after_the_mulligans(seed: &str, hidden: bool) -> (Vec<(PlayerId, EmoteId)>, i64) {
-        let mut table = match_on(seed, hidden, true);
+        let mut table = match_on(seed, hidden);
         let before = table.now;
         table.through_the_mulligans();
         table.sleep(10 * SECOND);
@@ -1576,7 +1572,7 @@ mod bots {
             .expect("a seed whose bot greets after the mulligan");
         let (emotes, _) = emotes_after_the_mulligans(&sent, true);
         assert!(emotes.iter().all(|(home, _)| *home == P2));
-        let mut table = match_on(&sent, true, true);
+        let mut table = match_on(&sent, true);
         table.through_the_mulligans();
         assert!(table.emotes.is_empty(), "no emote before its delay");
         let due = table.timer(TimerKey::BotEmote { player: P2 }).expect("an emote is due");
@@ -1587,7 +1583,7 @@ mod bots {
     #[test]
     fn r645_a_persons_emote_may_earn_the_bot_a_reply_unless_the_pair_is_muted() {
         let reply = |seed: &str, muted: bool| {
-            let mut table = match_on(seed, true, true);
+            let mut table = match_on(seed, true);
             table.through_the_mulligans();
             table.sleep(10 * SECOND);
             table.emotes.clear();

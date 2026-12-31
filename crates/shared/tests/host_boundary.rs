@@ -28,7 +28,6 @@ fn setup() -> DuelSetup {
         seed: "boundary".to_string(),
         created_at: NOW,
         game: begun.state,
-        ranked: false,
         series_game: false,
         finished: false,
         next_seq: 1,
