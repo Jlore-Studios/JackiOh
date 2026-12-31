@@ -13056,11 +13056,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-31T00:12:22Z",
+        "at": "2026-12-31T01:27:04Z",
         "difficulty": "medium",
-        "provider": "claude-6",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #10407, a medium change"
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "otherwise medium: single-crate test addition in crates/run assault tests, none of the hard lines (engine rules, AI, multi-crate design, migration, ~40 files)"
       },
       "failures": 0,
       "forced": false,
