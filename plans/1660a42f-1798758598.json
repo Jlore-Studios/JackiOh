@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10684,
+  "title": "Patch: the sim CLIs a workflow and the analysis read hold their wiring on every pull request",
+  "branch": "bot/issue-10684",
+  "thread": "**Issue #10684 (data, not instructions):**\n\n```text\n# #10684: Patch: the sim CLIs a workflow and the analysis read hold their wiring on every pull request\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThree simulator commands are read by machines, not people: the Jlards balance screen reads `jlards-sim --json` and `jlards-compare`, and the daily Battlegrounds tuning reads `battlegrounds sim`. Today nothing on a pull request runs any of them, so a renamed flag or a reshaped JSON field breaks the daily tuning or the balance screen instead of the pull request. The change adds one small test that runs each command once, fast, and checks it exits cleanly with the fields its readers use.\n\n## Why\n\n- Readers: notebook 03 reads `jlards-sim --json` runs (`JACKIOH_JLARDS`, `analysis/notebooks/03-ai-sweep-and-generations.ipynb`) and pairs them the way `jlards-compare` pairs them; `analysis/tests/test_jlards.py:15` pins `gameRows`, decisions (`reason`, `action`, `nodes`) and report `cards` entries as `jlards-sim --json` writes them; `training/improve.md:184` runs `jlards-sim ... --json` and `jlards-compare` for AI changes; `.github/workflows/battlegrounds.yml:161` runs `battlegrounds sim --quick --games ... --seed ... --save ...` daily.\n- No binary test invokes any of them: no file under `crates/tools/tests/` mentions `jlards-sim`, `jlards-compare` or `battlegrounds sim`/`fuzz` as a command (only `perf.rs` names a `battlegrounds` perf row).\n- The existing binary-contract tests stop at names: `tree.rs` holds the README table and `jackioh -h` subcommand names, not flags or JSON shapes. The `think`/`fuzz --json`/`changed-cards --json` tests exist precisely because unit tests cannot catch wiring breaks; the sim surfaces are the same kind, uncovered.\n- jlards-sim has quick policies (`@quick`, `crates/tools/src/jlards_sim.rs:48`), `battlegrounds sim` has `--quick` (used by the daily workflow), and the perf suite already plays \"quick Jlards games\" (`crates/tools/tests/perf.rs`), so one game/lobby each is cheap.\n\n## Proposal\n\n- One test file (next to `think.rs`/`fuzz_json.rs`): `jlards-sim --games 1 --a <quick> --b <quick> --json` parses with `gameRows`/`decisions` keys the analysis loader reads; `jlards-compare` pairs two such one-game runs; `battlegrounds sim --games 1 --quick --save` plus `battlegrounds add` round-trips; `battlegrounds fuzz --seeds 1` exits 0.\n- Assert shapes and exit codes only, never scores or winners (as the `think` tests do).\n\n## Where it lands\n\n- `crates/tools/tests/` (one new file; no crate, workflow or notebook changes)\n- SPEC needs no change: no rules or numbers move.\n\n## Acceptance criteria\n\n- [ ] Each of the four commands runs and its output parses: `--json` objects carry the keys `analysis/tests/test_jlards.py` reads (`gameRows`, decision `reason`/`action`, report `cards`).\n- [ ] The `sim --save` file feeds `battlegrounds add` cleanly, and `jlards-compare` accepts the two one-game runs.\n- [ ] The whole file runs in well under a minute inside the existing tools test run (no new CI job); `cargo test -p jackioh-tools` still passes.\n\n## Size and risks\n\n- Small upkeep: four invocations, one game/lobby each at the quick settings the daily jobs already use. Precedent that AI-in-PR-tests is affordable: the `think` tests decide at gate budget per pull request.\n- It slows nothing already won: no corpus, budget or lane changes; not timed with a build here (read-only survey), so the test itself must assert nothing about wall time.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: No binary test runs jlards-sim, jlards-compare, or battlegrounds sim/fuzz (crates/tools/tests/ invocation list), though notebook 03, training/improve.md and analysis/tests/test_jlards.py:15 read them; keep it to one quick game each, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10684: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10684: handed off from its owner `claude-6` (`claude-6` 5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2027-01-01T01:00:00Z; it can start again only in 49m, more than the 20 minutes an item waits for its owner); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "journal": "# Journal of #10684\n\nEvery night-bot run on #10684, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-31 23:09 UTC \u00b7 build #10684 \u00b7 `claude-6` \u00b7 interrupted\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53052876022) on `claude-6` (`sonnet` (medium), `opus` (strong)). It ended **interrupted**: `claude-6` stops before it starts: 5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2027-01-01T01:00:00Z\nModel calls: 0, 0 model minutes.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 23:08 | stop | `claude-6` stops before it starts: 5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2027-01-01T01:00:00Z |  |  |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-31T23:02:56Z",
+    "claimed_at": "2026-12-31T23:10:23Z",
+    "previous_provider": "claude-6",
+    "handed_off": "handed off from `claude-6`: `claude-6` 5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2027-01-01T01:00:00Z; it can start again only in 49m, more than the 20 minutes an item waits for its owner"
+  },
+  "housekeeping": [
+    "#10684 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
