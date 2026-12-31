@@ -73842,6 +73842,10 @@
       "10598": {
         "at": "2026-12-31T15:31:12Z",
         "why": "Confirmed on main: assert_in_none (lobby.rs:307) never drops a blocked member while load_pass (:115-165) does, so create (:335) answers a stale 409 in_lobby that R9258000 already orders dropped."
+      },
+      "10599": {
+        "at": "2026-12-31T15:31:18Z",
+        "why": "Confirmed two store transactions per lobby read (load one_tx at :117 plus view one_tx at :264) with the roster able to move between them; the plan measures per-read transactions before and after with identical answers."
       }
     },
     "auto_approved": [
