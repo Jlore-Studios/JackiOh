@@ -17326,11 +17326,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-31T12:01:39Z",
+        "at": "2026-12-31T13:37:20Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Rule 1 Engine rules (crates/engine/src/): change adds pair-shape judge in crates/engine/src/testkit/invariants.rs over Two-Man zone/damage/trigger paths"
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "Rule 1, engine rules: the change is in crates/engine/src/ (testkit/invariants.rs) and judges Two-Man pair shape across the zone, damage and restore paths"
       },
       "failures": 0,
       "forced": false,
