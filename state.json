@@ -16489,7 +16489,8 @@
     "10545": {
       "owner": "muse-3",
       "owner_since": "2026-12-31T09:42:37Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10546": {
       "owner": "muse-3",
@@ -71424,13 +71425,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T00:17:00Z",
-        "number": 7129,
-        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T23:26:59Z",
         "number": 7120,
         "title": "Patch: player statistics the device refused to keep say so, with Try again",
@@ -72820,6 +72814,13 @@
         "at": "2026-12-31T09:42:48Z",
         "number": 10544,
         "title": "Patch: the 1v1 match socket shares the duos and Battlegrounds connection lifecycle",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T09:42:56Z",
+        "number": 10545,
+        "title": "Patch: the queue-mode words read from one table, walked by the translation guard",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
