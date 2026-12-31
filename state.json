@@ -41115,10 +41115,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T06:43:04Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-7` (claude, opus) rejected it: `crates/cards/languages/vi.json:28`: vi.json does not match its own generator: it still ships both faces of battlegrounds-025, battlegrounds-040 and battleground"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 0,
       "waiting_comment": 8202969846
