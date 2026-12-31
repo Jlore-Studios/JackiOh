@@ -12680,17 +12680,26 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-1",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/i18n/ko.json",
+            "crates/cards/languages/ko.json"
+          ],
+          "from": "ff1f405bbf29216a7b3aeb2ce3acd85bc3fcffa1",
+          "main": "bdedfeed3669e9f9aca91f9038907ef769899d87"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-4",
-            "run": "52796523304",
+            "provider": "claude-1",
+            "run": "52859776505",
             "tier": "strong"
           }
         ],
-        "sha": "ff1f405bbf29216a7b3aeb2ce3acd85bc3fcffa1",
+        "sha": "c77e0b7999cfd02141ebcdc11303d0eb520f6b84",
         "tiers": {
           "claude": "strong"
         }
