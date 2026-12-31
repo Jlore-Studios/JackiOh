@@ -33,7 +33,9 @@ import { useHandSpring } from "./handSpring.ts";
 import { revealTestid } from "./reveal.ts";
 import { useSetting } from "../settings/index.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
-import { handPlace } from "./placeWords.ts";
+import { HAND_EMPTY_TEXT, handPlace } from "./placeWords.ts";
+
+export { HAND_EMPTY_TEXT };
 
 export type HandProps = {
   side: Side;
@@ -64,8 +66,6 @@ export type HandProps = {
 export function handCount(hand: CardView[] | { count: number }): number {
   return Array.isArray(hand) ? hand.length : hand.count;
 }
-
-export const HAND_EMPTY_TEXT = "Hand empty";
 
 export function handEmptyTestid(side: Side): string {
   return `hand-empty-${side}`;

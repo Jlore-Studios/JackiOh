@@ -135,8 +135,9 @@ pub(crate) fn face_down_form(state: &GameState, card: &CardInstance, reveal: Rev
     form
 }
 
-/// The backrow zones a face-down play may name: the open ones, and for a replacement given Stack (R10232002) any that
-/// takes a Stack card and carries no Unit.
+/// The backrow zones a face-down play of `card`, in the form and at the embiggen it is priced (`face_down_form`),
+/// may name: the open ones, for a GIGA set by its Cloaked only the anchors it fits (R3546000), and for a
+/// replacement given Stack (R10232002) any that takes a Stack card and carries no Unit.
 pub(crate) fn face_down_zones(
     state: &GameState,
     player: PlayerId,
@@ -147,7 +148,20 @@ pub(crate) fn face_down_zones(
         && crate::play_rules::offered_replacement(state, player, card)
             .is_some_and(|replacement| crate::wire::has_keyword(&replacement.keywords, KeywordKind::Stack));
     if !stacks {
-        return open_backrow_zones(state, player);
+        let mut open = open_backrow_zones(state, player);
+        // R10232002: what lands is the replacement, not this card.
+        if reveal != RevealAt::Replaced {
+            let size = crate::giga::entry_size(state, card, Row::Backrow);
+            open.retain(|zone| {
+                let anchor = crate::zones::ZoneSlot {
+                    player,
+                    row: zone.row,
+                    lane: zone.lane,
+                };
+                size.fits(anchor, |slot| crate::zones::is_open(state, slot))
+            });
+        }
+        return open;
     }
     crate::zones::slots_of(player, Row::Backrow)
         .into_iter()
