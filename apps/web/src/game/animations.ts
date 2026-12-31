@@ -2376,6 +2376,7 @@ export type RunnerSignal =
    */
   | { kind: "drain"; entries: readonly AnimationEntry[] }
   | { kind: "skip"; entry: AnimationEntry } // R2785000: skip() ended this set piece, which was in flight
+  | { kind: "show" } // R10440001: `onShow` has the next board; the page draws it after the next entry's start
   | { kind: "reset" }; // reset() ran
 
 export type AnimationQueueOptions = {
@@ -2594,7 +2595,9 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
   }
 
   function show(entry: AnimationEntry): void {
-    if (entry.show !== undefined) live.onShow?.(entry.show);
+    if (entry.show === undefined || live.onShow === undefined) return;
+    live.onShow(entry.show);
+    signal({ kind: "show" });
   }
 
   /** Squeezes `queue[from..to)` to fit `budgetMs`; a pinned entry keeps its time, out of the budget first. */
