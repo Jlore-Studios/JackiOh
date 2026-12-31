@@ -151,6 +151,16 @@ export const testid = {
    * action layer can light the pile (B5 E11) without importing the animation table.
    */
   graveyard: (side: Side): string => `graveyard-${side}`,
+  /** The hand region, and its count, cap and marked-count pills (Hand.tsx). */
+  hand: (side: Side): string => `hand-${side}`,
+  handCount: (side: Side): string => `hand-count-${side}`,
+  handCap: (side: Side): string => `hand-cap-${side}`,
+  handMarked: (side: Side): string => `hand-marked-${side}`,
+  /** A pile's count badge (Board.tsx): `library`, `graveyard` or `exile`, per side. */
+  pileCount: (pile: "library" | "graveyard" | "exile", side: Side): string => `${pile}-count-${side}`,
+  /** The mana tray, and the credit line inside it (Board.tsx). */
+  mana: (side: Side): string => `mana-${side}`,
+  credit: (side: Side): string => `credit-${side}`,
   /**
    * R1838000: the Trade control on the viewer's own Tradable hand card (TradeControl.tsx), in its bar
    * over the card on a 1v1 board (`tradeBar`) or in the Duos card bar.
