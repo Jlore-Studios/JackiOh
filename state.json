@@ -20214,6 +20214,13 @@
     "10635": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T19:05:38Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: the change stays in crates/tools (fuzz.rs, jlards_sim.rs, README), with no engine rule, no crates/ai/src edit, no migration and 3 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
