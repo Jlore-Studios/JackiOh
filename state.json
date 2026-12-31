@@ -75502,20 +75502,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10633": {
-        "at": "2026-12-31T17:37:37Z",
-        "why": "Confirmed on main: jlards-sim takes only --seed/--from/--games (jlards_sim.rs:44-65) while the fuzz already picks holding seeds (fuzz.rs:581-614), so a forced --cards screen fills a real gap with no overlap."
-      },
-      "10634": {
-        "at": "2026-12-31T17:37:42Z",
-        "why": "Confirmed on main: JlardsRecord keeps only counts (jlards_play.rs:133-155) while Duos keeps per-decision rows (duos.rs:862-873), and the screen plus open #10581 and notebook 03 will read the new rows."
-      },
-      "10635": {
-        "at": "2026-12-31T17:37:47Z",
-        "why": "Confirmed on main: the changed-Jlards rotation plays random-only games (fuzz.rs:215,633-634) and the gate fixed seeds may miss the card (jlards_gate.rs:23), so a capped quick-vs-quick replay closes a real exercise gap in seconds."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-30T19:19:25Z",
       "2026-12-30T19:20:32Z",
@@ -75570,7 +75557,10 @@
       "2026-12-31T16:28:41Z",
       "2026-12-31T17:29:29Z",
       "2026-12-31T17:29:29Z",
-      "2026-12-31T17:30:39Z"
+      "2026-12-31T17:30:39Z",
+      "2026-12-31T17:37:50Z",
+      "2026-12-31T17:37:50Z",
+      "2026-12-31T17:37:50Z"
     ],
     "decided": [
       {
