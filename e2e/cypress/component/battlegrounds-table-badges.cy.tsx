@@ -1,6 +1,6 @@
 // #10444: on a phone held upright a table portrait's keyword chips and marks stand beside its face
 // (battlegrounds/TableBadges.tsx), and every one of them stays inside its own card: none lies over the card
-// beside it, so a "+n" takes no tap of a neighbour, and
+// beside it, so a "+n" takes no tap of a neighbour or of its own card's middle (R2122000), and
 // none over its own tier, stats or name where the card has the room. The shop, the lanes and a
 // Unit in the backrow, the viewer's own and a watched player's, on the narrowest phones up. jsdom lays nothing out,
 // so it is measured here.
@@ -96,6 +96,17 @@ function expectMarksInside(doc: Document): void {
   }
 }
 
+/** R2122000: the middle of a tile is the card's own tap, so no "+n" takes it, whatever the card's size. */
+function expectCentersFree(doc: Document): void {
+  const covered = [...doc.querySelectorAll<HTMLElement>(CARDS)].flatMap((portrait, at) => {
+    const box = rectOf(portrait);
+    const hit = doc.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    if (hit !== null && portrait.contains(hit) && hit.closest(".cf-kw-more") === null) return [];
+    return [`card ${String(at)} (${box.width.toFixed(0)}x${box.height.toFixed(0)}): ${hit?.className ?? "nothing"} ${hit?.textContent ?? ""}`];
+  });
+  expect(covered, "portraits whose middle is not the card's own").to.deep.equal([]);
+}
+
 function mount(screen: ReactElement): void {
   cy.mount(<BattlegroundsContext.Provider value={testStore(crowded())}>{screen}</BattlegroundsContext.Provider>);
 }
@@ -119,6 +130,7 @@ describe("#10444 a phone's table portraits keep their marks inside their own car
         cy.viewport(width, height);
         mount(screen);
         cy.document().should(expectMarksInside);
+        cy.document().should(expectCentersFree);
         // The "+n" is a control inside a card: neither the card nor its name hides it from a screen reader. In the
         // viewer's own shop it lies over the card's press, chip-sized as on a face (R2122000 exempts a card), so
         // axe's target size is not asked there.

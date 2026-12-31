@@ -8,9 +8,10 @@
 // `WatchedShop`'s card, the drag ghost) renders it only on the phone portrait layout, as a sibling of
 // the `aria-hidden` face span inside the card's own box; everywhere else the chips stay on the face.
 // The drag ghost passes `foldOpens={false}` so its "+n" is a plain mark like the face's: the ghost
-// draws inside an `aria-hidden` subtree that must hold no button (axe `aria-hidden-focus`).
+// draws inside an `aria-hidden` subtree that must hold no button (axe `aria-hidden-focus`). So is the "+n" of a card so
+// small that it lies over the card's middle, which is the card's own tap (R2122000): a hold reads that card whole.
 
-import type { ReactElement } from "react";
+import { useLayoutEffect, useState, type ReactElement } from "react";
 
 import { keywordKey, type Keyword } from "@jackioh/shared";
 
@@ -31,6 +32,16 @@ function overflows(badge: HTMLElement): boolean {
     const box = mark.getBoundingClientRect();
     return box.bottom > room.bottom + SLACK_PX || box.right > room.right + SLACK_PX;
   });
+}
+
+/** Whether the "+n" lies over the middle of the card, the box the badge stands in. */
+function coversMiddle(badge: HTMLElement): boolean {
+  const more = badge.querySelector(".cf-kw-more")?.getBoundingClientRect();
+  const card = badge.parentElement?.getBoundingClientRect();
+  if (more === undefined || card === undefined) return false;
+  const x = card.left + card.width / 2;
+  const y = card.top + card.height / 2;
+  return more.left <= x && x < more.right && more.top <= y && y < more.bottom;
 }
 
 type TableBadgesProps = { face: FaceModel; foldOpens?: boolean };
@@ -59,7 +70,13 @@ function Badge({
   drawn: number;
   marks: ReturnType<typeof boardMarksOf>;
 }): ReactElement {
-  const [badge, room] = useMarkRoom(drawn, overflows);
+  const [badge, room, fit] = useMarkRoom(drawn, overflows);
+  // The measure whose "+n" lies over the card's middle: a new one draws the button again and asks again.
+  const [covering, setCovering] = useState<object | null>(null);
+  useLayoutEffect(() => {
+    if (badge.current !== null && coversMiddle(badge.current)) setCovering(fit);
+  }, [badge, fit]);
+  const opens = foldOpens && covering !== fit;
   // R1301, R4747000: a keyword is named in the face's words, which follow the face's order.
   const wordsOf = (keyword: Keyword): string => face.keywordWords[face.keywords.indexOf(keyword)] ?? keywordKey(keyword);
   const folded = chips.slice(room);
@@ -83,7 +100,7 @@ function Badge({
             </span>
           ))}
           {folded.length > 0 &&
-            (foldOpens ? (
+            (opens ? (
               <FoldedKeywords words={foldedWords} join={face.keywordJoin} />
             ) : (
               <span className="cf-kw-more" role="img" aria-label={foldedWords.join(face.keywordJoin)} title={foldedWords.join(face.keywordJoin)}>

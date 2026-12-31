@@ -9,9 +9,9 @@ export const SLACK_PX = 0.5;
 /**
  * The ref the stack takes, and how many marks it draws: from `drawn` (the face's own cap) down to 0, where the "+n"
  * alone stands for every mark. The "+n" is never dropped while there is a mark to draw, so the measure stops at 0 even
- * if the stack still `overflows`.
+ * if the stack still `overflows`. The third is the measure these marks were drawn for, a new object for each.
  */
-export function useMarkRoom(drawn: number, overflows: (stack: HTMLElement) => boolean): [RefObject<HTMLSpanElement | null>, number] {
+export function useMarkRoom(drawn: number, overflows: (stack: HTMLElement) => boolean): [RefObject<HTMLSpanElement | null>, number, object] {
   const stack = useRef<HTMLSpanElement>(null);
   // A new object forces a measure.
   const [fit, setFit] = useState({ room: drawn });
@@ -33,5 +33,5 @@ export function useMarkRoom(drawn: number, overflows: (stack: HTMLElement) => bo
     observer.observe(box);
     return () => observer.disconnect();
   }, [drawn]);
-  return [stack, fit.room];
+  return [stack, fit.room, fit];
 }

@@ -184,6 +184,29 @@ describe("#10444 a phone's table portrait stands its keyword chips and marks bes
     expect(drawn()).toEqual(["+3"]);
   });
 
+  it("a +n over the card's middle is a plain mark, so the middle picks the card (R2122000)", () => {
+    restore = stubPhonePortrait(true);
+    // jsdom draws no boxes: a 28x32 card, whose one chip has no room beside its gem, and the "+1" at `left`.
+    let left = 0;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      if (this.matches(".table-badges")) return new DOMRect(0, 8, 24, 8);
+      if (this.matches(".cf-kw-more, .keyword")) return new DOMRect(left, 8, 19, 11);
+      return new DOMRect(0, 0, 28, 32);
+    });
+    const onPick = vi.fn();
+    const more = (): Element | null => portrait().querySelector(".table-badges .cf-kw-more");
+    showLane(made(TRAINER, { keywords: [{ kind: "Rush" }] }), onPick);
+    expect(more()?.textContent).toBe("+1");
+    expect(more()?.tagName, "no button, and so no tab stop").toBe("SPAN");
+    expect(more()?.getAttribute("aria-label")).toBe("Rush");
+    fireEvent.click(more() as Element);
+    expect(onPick).toHaveBeenCalledTimes(1);
+    cleanup();
+    left = 15;
+    showLane(made(TRAINER, { keywords: [{ kind: "Rush" }] }));
+    expect(more()?.tagName, "clear of the middle, it opens").toBe("BUTTON");
+  });
+
   it("no focusable element sits under aria-hidden; the +n stays a tab stop beside the face", () => {
     restore = stubPhonePortrait(true);
     const focusable = 'button:not([disabled]), a[href], [role="button"], [tabindex]:not([tabindex="-1"])';
