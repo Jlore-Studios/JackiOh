@@ -18983,7 +18983,8 @@
     "10599": {
       "owner": "muse-3",
       "owner_since": "2026-12-31T15:31:15Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8286": {
       "action": "build",
@@ -73928,13 +73929,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -75324,6 +75318,13 @@
         "at": "2026-12-31T15:31:31Z",
         "number": 10598,
         "title": "Patch: a Battlegrounds lobby create drops a member a block removed, as opening it does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T15:31:43Z",
+        "number": 10599,
+        "title": "Patch: a Battlegrounds lobby read takes one store transaction, not two",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
