@@ -158,6 +158,14 @@ fn r9972000_no_answer_is_told_from_none_within_the_budget() {
     };
     let report = within(whole);
     assert_eq!(report.end, BgSolveEnd::NoAnswer, "{report:?}");
+    // As many moves as the turn has layers walk it whole, and one fewer do not.
+    let deep = report.walked;
+    assert_eq!(within(BgSolveBudget { moves: deep, ..whole }), report);
+    let short = BgSolveBudget {
+        moves: deep - 1,
+        ..whole
+    };
+    assert_eq!(within(short).end, BgSolveEnd::Moves);
     let report = within(BgSolveBudget { moves: 1, ..whole });
     assert_eq!((report.end, report.walked), (BgSolveEnd::Moves, 1), "{report:?}");
     let report = within(BgSolveBudget { steps: 3, ..whole });

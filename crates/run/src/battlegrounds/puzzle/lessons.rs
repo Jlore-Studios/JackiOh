@@ -188,7 +188,7 @@ impl<'c> Trial<'_, 'c> {
                 if cards(&turn.state.seats[SOLVER]) == stands && self.misses(&turn.fielded().p1) {
                     let told = told(self.start, self.content, log);
                     return Some(format!(
-                        "Order: \"{}\" comes before \"{}\". With those two swapped the same cards miss.",
+                        "Order: the same cards miss with \"{}\" and \"{}\" swapped.",
                         told[first], told[then]
                     ));
                 }
@@ -237,10 +237,10 @@ impl<'c> Trial<'_, 'c> {
             let ways = if tried == 1 {
                 String::new()
             } else {
-                format!(" So do {} of the {tried} such swaps.", missed.len())
+                format!(", as do {} of the {tried} swaps", missed.len())
             };
             format!(
-                "Lanes: with {} and {} swapped the same warband misses.{ways}",
+                "Lanes: it misses with {} and {} swapped{ways}.",
                 self.named(own, *one),
                 self.named(own, *other)
             )
@@ -356,7 +356,7 @@ impl<'c> Trial<'_, 'c> {
             ours.backrow.retain(|set| set.lane as usize != at + 1);
             if self.misses(&ours) {
                 return Some(format!(
-                    "Backrow: without {} the same warband misses.",
+                    "Backrow: it misses without {}.",
                     title(self.content, card)
                 ));
             }
@@ -374,19 +374,13 @@ impl<'c> Trial<'_, 'c> {
                 names.push(name);
             }
         }
-        let gold = own.gold;
-        let mut told = match names.as_slice() {
-            [] => vec![format!("The {gold} gold buys no Unit as the shop opens.")],
-            [one] => vec![format!(
-                "The strongest Unit {gold} gold buys is {one}, and buying it alone misses."
-            )],
-            _ => vec![format!(
-                "The strongest Units {gold} gold buys are {}, and buying any one of them alone misses.",
-                names.join(" and ")
-            )],
-        };
+        let mut told = vec![if names.is_empty() {
+            "No Unit can be bought as the shop opens.".to_string()
+        } else {
+            format!("Buying only the strongest Unit, {}, misses.", names.join(" or "))
+        }];
         if bot {
-            told.push("The strongest bot's turn misses too.".into());
+            told.push("The strongest bot's turn misses.".into());
         }
         told.extend(lessons.iter().map(|lesson| lesson.why.clone()));
         told.join(" ")

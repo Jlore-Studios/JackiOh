@@ -49,7 +49,7 @@ pub enum BgSolveEnd {
     Solved,
     /// It walked the whole turn: there is no answer.
     NoAnswer,
-    /// Every line of `BgSolveBudget::moves` was tried, and there are longer ones.
+    /// Every line of `BgSolveBudget::moves` was tried, and the turn was not all walked.
     Moves,
     Steps,
     Fights,
@@ -537,11 +537,11 @@ pub fn bg_puzzle_solve(
             fights: 0,
         };
         for depth in 0.. {
-            if depth > budget.moves {
-                report.end = BgSolveEnd::Moves;
+            if depth > 0 && walk.is_over() {
                 break;
             }
-            if depth > 0 && walk.is_over() {
+            if depth > budget.moves {
+                report.end = BgSolveEnd::Moves;
                 break;
             }
             let endings = walk.deepen(budget.steps);

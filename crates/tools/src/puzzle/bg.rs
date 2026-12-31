@@ -120,9 +120,11 @@ fn told(seed: &str, made: &Made, content: &BgContent) -> String {
     };
     let position = &made.puzzle.position;
     let mut out = format!(
-        "**{seed}** (rating {}): {}\n\n",
+        "**{seed}** ({}): {}. Round {}, {} gold\n",
         made.rating,
-        goal(made.puzzle.goal)
+        goal(made.puzzle.goal),
+        position.round,
+        position.gold
     );
     let mut row = |name: &str, words: String| {
         if !words.is_empty() {
@@ -130,16 +132,14 @@ fn told(seed: &str, made: &Made, content: &BgContent) -> String {
         }
     };
     row("Enemy", side(&position.enemy, content));
-    row("You", side(&position.solver, content));
-    row(
-        "Round and gold",
-        format!("round {}, {} gold", position.round, position.gold),
-    );
-    row("Hand", cards(position.hand.iter(), content));
-    row("Shop", shop(&position.shop, content));
-    for refresh in &position.refreshes {
-        row("After a Refresh", shop(refresh, content));
+    let mut own = side(&position.solver, content);
+    if !position.hand.is_empty() {
+        let _ = write!(own, "; hand {}", cards(position.hand.iter(), content));
     }
+    row("You", own);
+    let shops = std::iter::once(&position.shop).chain(&position.refreshes);
+    let shops: Vec<String> = shops.map(|shown| shop(shown, content)).collect();
+    row("Shop", shops.join("; refreshed "));
     for find in &position.finds {
         let options: Vec<&str> = find.options.iter().map(|id| name(id, content)).collect();
         row("A fused copy finds", options.join(", "));
