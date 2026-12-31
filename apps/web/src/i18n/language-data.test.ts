@@ -606,6 +606,15 @@ const TURKISH_WORDS: readonly { readonly english: RegExp; readonly says: RegExp;
   { english: /\bPareto Optimal\b/, says: /Pareto Optimal/ },
   { english: /\bAyy tokens?\b/, says: /Ayy Jetonu/, never: /\} Jeton/ }, // the Tiny Asteroids beside it are no Tokens
   { english: /\bthen its hero\b/, says: /tarafındaki kahraman/ }, // a bare "kahramanına" is the reader's own
+  // A bare "its" goes to the nearest noun, so what is this card's own says so (#10311's review).
+  { english: /\b(?:Death|End of turn|Start of turn): (?:Deal damage equal to|Double) (?:\{[^}]*\} )?its Attack\b/, says: /[Bb]u(?:nun| kartın) saldırısı/ },
+  { english: /\bSet its Attack to\b/, says: /[Bb]u kartın saldırısını/ },
+  { english: /(?:^|\n|\. )Costs \(\{discount\}\) less (?:for each|if)\b/, says: /[Bb]u kartın bedeli/ },
+  { english: /\bWhen you gain a non-mana resource, it costs\b/, says: /bu kartın bedeli/ },
+  { english: /\bcosts? \(\{\w+\}\) and (?:is|becomes) Radiant\b/, says: /Işıltılı hâle gelir/ }, // the card, not its cost
+  { english: /\bFreeze this\b/, says: /\bbu kartı dondur/i },
+  { english: /\bFuse\b[^.]* into this\b/, says: /(?:bu kartla|bununla) birleş/, never: /[Bb]u karta/ },
+  { english: /\bPlace \{smokes\b[^.]* on either side\b/, says: /her birini istediğin tarafa/ }, // each picks its own side, R9663034
 ];
 
 /** Names whose last vowel is said another way than it is written, so their endings follow the sound. */
