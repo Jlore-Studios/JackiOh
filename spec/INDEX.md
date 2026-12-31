@@ -478,7 +478,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R610 | Each AI bot keeps its own rating (amended by R1452, R640000, R1555000, R1560000) | [R0610](rulings/R0610.md) | §9.12, R1454, R1452, R640000, R1555000, R1560000 |
 | R611 | Every rated game is recorded | [R0611](rulings/R0611.md) | §9.5, §9.12, R640000 |
 | R612 | Reads never show the hidden rating (amended by R2101000, R2388000, R3074002, R9581000) | [R0612](rulings/R0612.md) | §9.1, §9.12, R1436, R2101000, R2388000 |
-| R630 | The Card Almanac (amended by R9600000) | [R0630](rulings/R0630.md) | §2.6, §5.1, §9.4, §10.10, R251, R388, R503, R9600000 |
+| R630 | The Card Almanac (amended by R9600000) | [R0630](rulings/R0630.md) | §2.6, §5.1, §9.4, §10.10, R251, R388, R503, R9600000, R10561001 |
 | R631 | Music (amended by R822000) | [R0631](rulings/R0631.md) | the station switches #4 (Tavern), #50 and C #5 (EDM), C+ #39 and #23 (Lo-fi), C+ #37 and C+ #8 (Epic Orchestral); every Legendary and Mythic, tokens printed so included, opens its play with an intro of its own (R1350–R1352) and plays no theme (R822000) |
 | R632 | A session belongs to its tab | [R0632](rulings/R0632.md) | §9.2, R193, R194 |
 | R633 | Game settings kept on the account | [R0633](rulings/R0633.md) | §9.1, §9.4, §10.11, R320 |
@@ -797,11 +797,11 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R1449 | A click on a hero portrait opens its emote menu, a hold its inspect view | [R1449](rulings/R1449.md) | §10.10; R643, R1330, R1331, R1343 |
 | R1450 | The reaper deletes an open row nothing will start (issue #666) | [R1450](rulings/R1450.md) | §9.5, R108, R110, R263 |
 | R1451 | The statistics of a game against a ladder bot (issue #638; amended by R807000, R8803000) | [R1451](rulings/R1451.md) | §9.11, §9.12, R376, R377, R378, R611, R654, R661, R677, R1442, R1452, R807000, R8803000 |
-| R1452 | A ranked match may seat a ladder bot (issue #638; amended by R639000, R640000, R641000, R747000, R807000, R1555000, R1834005, R2000000, R2214000, R2614000, R2660001, R3074002, R3103000) | [R1452](rulings/R1452.md) | §9.5, §9.9, §9.11, §9.12, R79, R112, R180, R185, R188, R270, R378, R606, R608, R610, R643, R645, R672, R738, R744, R1127, R1344, R1436, R1442, R1443, R1451, R639000, R640000, R641000, R747000, R807000, R1555000, R2000000, R2214000, R2614000, R2660000, R2660001 |
-| R1453 | The empty-queue fallback seats a ladder bot (issue #638; amended by R639000, R641000, R1555000, R1989000, R3103000) | [R1453](rulings/R1453.md) | §9.5, §9.12, R257, R258, R604, R642, R1372, R1390, R1454, R1452, R639000, R641000, R1555000 |
+| R1452 | A queue match may seat a ladder bot (issue #638; amended by R639000, R640000, R641000, R747000, R807000, R1555000, R1834005, R2000000, R2214000, R2614000, R2660001, R3074002, R3103000, R10418001) | [R1452](rulings/R1452.md) | §9.5, §9.9, §9.11, §9.12, R79, R112, R180, R185, R188, R270, R378, R606, R608, R610, R643, R645, R672, R738, R744, R1127, R1344, R1436, R1442, R1443, R1451, R639000, R640000, R641000, R747000, R807000, R1555000, R2000000, R2214000, R2614000, R2660000, R2660001, R10418001 |
+| R1453 | The empty-queue fallback seats a ladder bot (issue #638; amended by R639000, R641000, R1555000, R1989000, R3103000, R10418001) | [R1453](rulings/R1453.md) | §9.5, §9.12, R257, R258, R604, R642, R1372, R1390, R1454, R1452, R639000, R641000, R1555000, R10418001 |
 | R1454 | The ladder bots' pool: its size, retirement, identities and decks (issue #638; amended by R641000, R747000, R748000, R750000, R1555000, R1834005, R2214000 and R2778001) | [R1454](rulings/R1454.md) | §9.4, §9.9, §9.12, R186, R258, R481, R610, R642, R645, R1390, R1434, R1435, R1453, R1450, R1452, R641000, R747000, R748000, R750000, R1310001, R1555000, R2214000, R2778001 |
 | R513000 | What a shared GIF holds (issue #513) | [R513000](rulings/R513000.md) | §9.3, R641, R768 |
-| R639000 | Ladder bots concede, answer draw offers, time out, aim, emote and rematch at a person's pace (issue #639; amended by R641000, R1555000, R2660000, R2660001, R3103000) | [R639000](rulings/R639000.md) | §9.5, §9.9, §9.11, §9.12, R36, R79, R185, R188, R266, R268, R270, R643, R645, R672, R677, R738, R1344, R1442, R1452, R1453, R1454, R641000, R1555000, R2660000, R2660001 |
+| R639000 | Ladder bots concede, answer draw offers, time out, aim, emote and rematch at a person's pace (issue #639; amended by R641000, R1555000, R2660000, R2660001, R3103000, R10418001) | [R639000](rulings/R639000.md) | §9.5, §9.9, §9.11, §9.12, R36, R79, R185, R188, R266, R268, R270, R643, R645, R672, R677, R738, R1344, R1442, R1452, R1453, R1454, R641000, R1555000, R2660000, R2660001, R10418001 |
 | R640000 | Ladder bots hold season ranks and stand on the leaderboard, never in Jlorious (issue #640; amended by R1555000) | [R640000](rulings/R640000.md) | §9.12, R605, R606, R607, R608, R610, R611, R612, R1452, R1454, R1555000 |
 | R640001 | The rating window stops at MAX_FAIR_GAP (issue #640; amended by R641000, R1555000, R2614000) | [R640001](rulings/R640001.md) | §9.5, R166, R1453, R1452, R641000, R1555000, R2614000 |
 | R640002 | The queue readout: expected wait and the last hour's games (issue #640; amended by R1996000) | [R640002](rulings/R640002.md) | §9.5, R257, R505, R1452 |
@@ -2132,7 +2132,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R3731001 | Which of a 2v2's lobby teams plays as team A, and which of each team's seats plays duel 0 (issue #3731) | [R3731001](rulings/R3731001.md) | §13.1, §13.9, R1989000, R3731000 |
 | R3731002 | Team B played by two people in a 2v2: their rules, the clocks, the AI's part, their views, pings, concede and watching (issue #3731) | [R3731002](rulings/R3731002.md) | §13.2, §13.3, §13.4, §13.6, §13.7, §13.8, §13.10, R2881000, R433, R744, R3731000 |
 | R3731003 | What a finished 2v2 records, pays and offers: each person's pay and replay, and no Play again (issue #3731) | [R3731003](rulings/R3731003.md) | §13.9, §14.8, R1502000, R2092000, R1497000, R3731002 |
-| R3732000 | Recently played lists the opponents of unranked games between people and never one the ranked queue paired (issue #3732) | [R3732000](rulings/R3732000.md) | §9.5, R604, R1452, R1689000, R3730000, R7862003, R8805000, issue #3732 |
+| R3732000 | Recently played lists the opponents of unranked games and never one the ranked queue paired (issue #3732) | [R3732000](rulings/R3732000.md) | §9.5, R604, R1452, R1689000, R3730000, R7862003, R8805000, R10418001, issue #3732, issue #10418 |
 | R3732001 | A friend's row says when an offline friend was last seen, the turn of their 1v1 game and the lobby they may join (issue #3732) | [R3732001](rulings/R3732001.md) | §9.5, R2615000, R3210000, R3728001, R3730000, R3730005, issue #3732 |
 | R3732002 | The friends list is grouped by status with one primary action per row and the rest in a menu, and /together is Friends with five tabs (issue #3732; amends R3728001 and R3730005) | [R3732002](rulings/R3732002.md) | §9.5, §10.10, R2119000, R2615000, R3221000, R3728001, R3730005, R3732000, R3732001, R3874000, issue #3728, issue #3732 |
 | R3733000 | The account screen is a profile header over a settings list of six sections, each at its own ?section= URL; the header's portrait is the last game's, and the profile carries createdAt (issue #3733; amends R1646000, R2255000 and R2778000; amended by R10039001) | [R3733000](rulings/R3733000.md) | §9.4, §9.12, R641, R1646000, R1827000, R2255000, R2615000, R2778000, R3728000, issue #3726, issue #3733 |
@@ -3000,7 +3000,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R5569000 | Face-down pack slots glow their rolled rarity; Legendary and Mythic backs lift and hum on hover | [R5569000](rulings/R5569000.md) | §14.3; R1306000, R1333000, R1665000, R2785000, R3212000, R3349000, R5568000, R5572000, issue #5569 |
 | R5570000 | An Open all ends on a haul screen: every pull rarest first, a tally, the best pull enlarged | [R5570000](rulings/R5570000.md) | §14.3, §14.5; R1665000, R2785000, R3212000, R3349000, R7052000, issue #5570, issue #8995 |
 | R5571000 | A new card from a pack stamps NEW and moves its set's progress line | [R5571000](rulings/R5571000.md) | §14.3; R1665000, R2785000, R3212000, R3349000, issue #5571 |
-| R5572000 | The torn pack's seam and backdrop show its best rarity, with rays for Legendary and Mythic | [R5572000](rulings/R5572000.md) | §14.3, §14.5; R1665000, R2785000, R3212000, R3349000, R5568000, issue #5572 |
+| R5572000 | The torn pack's seam shows its best rarity over a neutral backdrop, with rays for Legendary and Mythic | [R5572000](rulings/R5572000.md) | §14.3, §14.5; R1665000, R2785000, R3212000, R3349000, R5568000, issue #5572 |
 | R5573000 | Holding an Epic-or-better pack card builds a charge that ramps 0 to 1 over a rarity-scaled hold | [R5573000](rulings/R5573000.md) | §14.3; R1665000, R2785000, R3212000, R3349000, R5568000, R5569000, R5572000, issue #5573 |
 | R5575000 | A carried version holds beside its snapshot every entry its cards' refs name that the snapshot lacks, at the build's definition (issue #5575) | [R5575000](rulings/R5575000.md) | §9.3, R388, R767000, R1420, R4382000, R5268000; FvH #124, FvH #136, FvH #148, FvH #178 |
 | R5575001 | The fuzz's growth bound leaves out the prices a Quest notes of the cards played this turn (issue #5575) | [R5575001](rulings/R5575001.md) | §6.3, R884000, R1854002, R3548004, R5344002; S #112, FvH #16.1 |
@@ -3293,7 +3293,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R5865906 | Bonesaw's attacks: +N Attack each, Ignores Taunt from the third (issue #5865) | [R5865906](rulings/R5865906.md) | §4.2; Vainglorious #23; R5865905; R5865963; R78 |
 | R5865907 | Ishtar destroyed as it attacks: the attack is called off and no Living Blade follows (issue #5865) | [R5865907](rulings/R5865907.md) | §4.2; Vainglorious #13; R2396000; R5865705 |
 | R5865908 | An Immutable Unit is no weapon's Equip host, and is never made a Field Spell (issue #5865) | [R5865908](rulings/R5865908.md) | §6.1 Immutable; Vainglorious #22, #23, #80.4; R23; R1086; R4353000; R5865216 |
-| R5865909 | Aegis buried under a Stack pile gives no Immune to Spells, and the fuzz gate releases what it gave (issue #5865) | [R5865909](rulings/R5865909.md) | §3.2, §6.1 Immune to Spells; Vainglorious #8; R13; R5865204; R4453000 |
+| R5865909 | Aegis buried under a Stack pile, or on the other side, gives no Immune to Spells, and the fuzz gate releases what it gave (issue #5865) | [R5865909](rulings/R5865909.md) | §3.2, §6.1 Immune to Spells; Vainglorious #8; R13; R5865204; R4453000 |
 | R5865930 | Reforger keeps the reforged card's face and place, and passes by a card gone from the hand (issue #5865) | [R5865930](rulings/R5865930.md) | §6.3, R81, R5865307 |
 | R5865931 | VG Flare's "all face-down cards" is both sides', its caster's own included (issue #5865) | [R5865931](rulings/R5865931.md) | §6.3, R68, R4586004, R5865300 |
 | R5865932 | Windmill's "random Tribute card" is R1221's pool of cards printing a Tribute cost (issue #5865) | [R5865932](rulings/R5865932.md) | §5.1, R380, R1221 |
@@ -3809,7 +3809,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R7862000 | A token meets people only past an entry bar of standing, arena games and arena rating (issue #7862) | [R7862000](rulings/R7862000.md) | §9.14, R7860017, R7861007, issue #7862 |
 | R7862001 | Pairing never meets a token with its own account or its address cluster (issue #7862) | [R7862001](rulings/R7862001.md) | §9.14, §9.5, R7861004, issue #7862 |
 | R7862002 | An account holds one human-facing ticket or game, its person's and its tokens' together (issue #7862) | [R7862002](rulings/R7862002.md) | §9.14, §9.5, R264, R7861010, issue #7862 |
-| R7862003 | The unranked queue pairs a person with a bot only when they turned matchPlayerBots on (issue #7862) | [R7862003](rulings/R7862003.md) | §9.5, §9.14, R633, R1453, issue #7862 |
+| R7862003 | The unranked queue pairs a person with a bot only when they turned matchPlayerBots on (issue #7862) | [R7862003](rulings/R7862003.md) | §9.5, §9.14, R633, R1453, R10418000, R10418001, issue #7862, issue #10418 |
 | R7862004 | A token keeps its own ranked rating, rank and peaks; its owner's never move (issue #7862) | [R7862004](rulings/R7862004.md) | §9.12, §9.14, R610, R611, R609, issue #7862 |
 | R7862005 | The leaderboard marks a token's row automated, with its name and its owner's username (issue #7862) | [R7862005](rulings/R7862005.md) | §9.12, §9.14, R1436, issue #7862 |
 | R7862006 | A finish reward pays the account once, for its best finish (issue #7862) | [R7862006](rulings/R7862006.md) | §9.12, §9.14, R2755000, R3335003, issue #7862 |
@@ -4138,7 +4138,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R8786000 | The AI's search tells apart positions that differ in a containment, a granted ability or tag, a Heroic option, an attack ramp, a waiting attack's rider, a tripwire, a lane sigil, a bulwark, the slashed lane or which card off the unit zones is Vanilla or how Brittle it is (issue #8786) | [R8786000](rulings/R8786000.md) | §9.9, IA #157, FvH #79, VG #28, VG #54, VG #69, VG #106, VG #127, S+ #78, C #54, C+ #9, C+ #72, R78, R113, R185, R385, R1224, R4132000, R4793000, R4806000, R4808000, R4591001, R5865209, R5865217 |
 | R8803000 | A seat a bot token drives is filed `ai`, not as a person's, in the card statistics, the play telemetry and the cosmetics samples (issue #8803) | [R8803000](rulings/R8803000.md) | §9.11, §9.12, §9.14, R376, R677, R1367000, R1442, R1451, R1452, R1834006, R6023000, R6026000, R7859002, issue #8803 |
 | R8804000 | A match with a player's bot in either seat offers no rematch (issue #8804) | [R8804000](rulings/R8804000.md) | §9.5, §9.14, R672, R1452, R3213000, R7859002, R7862004, R7862009, issue #8804 |
-| R8805000 | Recently played counts only games between people: a game a bot token drove a seat of lists neither side (issue #8805) | [R8805000](rulings/R8805000.md) | §9.5, §9.14, R3732000, R1452, R7859002, R7862003, issue #8805 |
+| R8805000 | Recently played counts only games between people: a game a bot token drove a seat of lists neither side (issue #8805) | [R8805000](rulings/R8805000.md) | §9.5, §9.14, R3732000, R1452, R7859002, R7862003, R10418001, issue #8805 |
 | R8807000 | A practice pickup that fails without refusing the game keeps it | [R8807000](rulings/R8807000.md) | §9.9, R668, R765, R3476000, R4582001, R6915000 |
 | R8808000 | Finished games kept from two tabs are both kept (issue #8808) | [R8808000](rulings/R8808000.md) | §9.9, R668, R768, R768000, R5125000, issue #8808 |
 | R8817000 | A copy of a dead unit token is the X/X it was summoned as (issue #8817) | [R8817000](rulings/R8817000.md) | §6.3, §7, C+ #12.8, M #64, S+ #93, FvH #133, FvH #142, FvH #180, VG #81.5, VG #203, IA #99, IA #110, IA #111, IA #116, IA #117, IA #224, R57, R89, R97, R175, R349, R444, R767000, R1185002, R4577002, R7053001 |
@@ -4304,7 +4304,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R9249021 | The order of attack in a Battlegrounds combat (issue #9249) | [R9249021](rulings/R9249021.md) | §18.8 |
 | R9249022 | Flying and Evasive are attacked last in a Battlegrounds combat (issue #9249) | [R9249022](rulings/R9249022.md) | §18.8, §4.2, R3543002 |
 | R9249023 | How a Battlegrounds combat ends (issue #9249) | [R9249023](rulings/R9249023.md) | §18.8 |
-| R9249050 | The switch that opens Battlegrounds (issue #9249) | [R9249050](rulings/R9249050.md) | §18.12, R1452 |
+| R9249050 | The switch that opens Battlegrounds (issue #9249; amended by R10449000) | [R9249050](rulings/R9249050.md) | §18.12, R1452 |
 | R9249051 | How a client learns that Battlegrounds is open (issue #9249) | [R9249051](rulings/R9249051.md) | §18.12, R9249050 |
 | R9249052 | The Battlegrounds set is held for good (issue #9249) | [R9249052](rulings/R9249052.md) | §8.18, §18.3, R4577000, R8363000 |
 | R9249053 | A Battlegrounds rewrite wears its original's look (issue #9249) | [R9249053](rulings/R9249053.md) | §8.18, R9249052 |
@@ -4662,6 +4662,10 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R9968000 | Battlegrounds draws random combat keywords from six and has five keywords fewer (issue #9968) | [R9968000](rulings/R9968000.md) | §18.3, §18.8, R21, R9944000, R9249022 |
 | R9968001 | Keymaster Keenus gives two keywords in Battlegrounds, three when Radiant (issue #9968) | [R9968001](rulings/R9968001.md) | Battlegrounds #22, §8.18, R9252000, R9968000 |
 | R9969000 | Battlegrounds counts its ties from round 2 (issue #9969) | [R9969000](rulings/R9969000.md) | §18, R9264004 |
+| R9971000 | What a Battlegrounds puzzle's position holds, and which are refused (issue #9971) | [R9971000](rulings/R9971000.md) | §18.15, §18.2, §18.3, §18.4, §18.7, R9249001, R9249002, R9948000 |
+| R9971001 | A Battlegrounds puzzle's turn is the mode's own, with nothing drawn (issue #9971) | [R9971001](rulings/R9971001.md) | §18.15, §18.1, §18.2, §18.3, R9249000, R9249010, R9254004 |
+| R9971002 | A Battlegrounds puzzle is solved when every one of its fights meets the goal (issue #9971) | [R9971002](rulings/R9971002.md) | §18.15, §18.8, §18.9, §17.2, R9249023 |
+| R9971003 | A Battlegrounds puzzle is judged only under the version it was made under (issue #9971) | [R9971003](rulings/R9971003.md) | §18.15, R767000, R9256003 |
 | R9981000 | Doomsayer's Terminus card costs (0), Laser Drill costs (3) and The Otherworld's Champions costs (4) (issue #9981) | [R9981000](rulings/R9981000.md) | §6.3 Add to hand, R767000, R1748003, R3549001, R3569007, R9663000; S+ #53 Laser Drill, S+ #81 Doomsayer, VG+ #22 The Otherworld's Champions |
 | R9983000 | A puzzle position can start with zones Locked (issue #9983) | [R9983000](rulings/R9983000.md) | §3.2, §17.1, R8352000 |
 | R9983001 | A Weighted Coin decides coins before they are flipped (issue #9983) | [R9983001](rulings/R9983001.md) | §8.17, R1440; PB #27 |
@@ -4723,6 +4727,9 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R10042001 | The featured section: five cosmetics sold by name, the same for everyone, and what may never be sold | [R10042001](rulings/R10042001.md) | §14.2, §14.6, §14.11, R1661000, R2124000, R2755000, R3335002, R8366003 |
 | R10042002 | Hero bundles: a hero with a matching picture, frame and emotes, each piece at a lower price, an owned one free | [R10042002](rulings/R10042002.md) | §14.6, §14.11, R2124000, R10042001 |
 | R10042003 | Trying a cosmetic before buying it, and how a hero, an emote, a picture and a frame arrive | [R10042003](rulings/R10042003.md) | §14.6, R2683000, R3349000, R10039002, R10040002, R10041003 |
+| R10043000 | Several favorites of a kind, one of which the server draws for each match (issue #10043) | [R10043000](rulings/R10043000.md) | §9.4, §14.2; R633, R1834001, R1834002, R4403000, R9962000, R10040000, issue #10043 |
+| R10043001 | A player's own side wears its frozen loadout, as the opponent sees it (issue #10043; amends R1834004) | [R10043001](rulings/R10043001.md) | §14.2; R1655000, R1834002, R1834004, R10043000, issue #10043 |
+| R10043002 | The wardrobe: one screen for everything an account wears (issue #10043) | [R10043002](rulings/R10043002.md) | §9.4, §14.2; R1579000, R1833000, R1953001, R2730000, R3734000, R10039001, R10040002, R10041001, R10043000, issue #10043 |
 | R10049000 | Every way to play has a rendered scene and a few words of its own (issue #10049; amends R9987000) | [R10049000](rulings/R10049000.md) | §9.5, §9.13, R9987000, R1581000, issue #10049 |
 | R10049001 | The wait for an opponent keeps the player company, and says how it ends once (issue #10049) | [R10049001](rulings/R10049001.md) | §9.5, R505, R3729001, R3205000, issue #10049 |
 | R10098000 | Frenzy has a weight of its own among the AI's keywords, and it is 0 until a screen shows a higher one wins (issue #10098; amends R4799002) | [R10098000](rulings/R10098000.md) | §6.1, §9.9, R3543003, R4319000, R4402000, R4799002, S #94, VG #67 |
@@ -4747,6 +4754,15 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R10190000 | Each set's pack swells, strains and bursts in its own way | [R10190000](rulings/R10190000.md) | §14.3, R200, R2803000, R3351000, R5128000, R5568000, R5572000, R5573000, R5627000, R10189000, issue #10190 |
 | R10191000 | A Rare turns white-hot, new cards keep an outline, and an Open all lands as a heap | [R10191000](rulings/R10191000.md) | §14.3; R1301002, R1333000, R1665000, R2785000, R3212000, R3349000, R5128000, R5569000, R5570000, R5571000, R5626000, R5627000, issue #10191 |
 | R10197000 | The 1v1 turn clock climbs 45, 60, 75, then 90 seconds with the turn number (issue #10197) | [R10197000](rulings/R10197000.md) | §2.5, §9.5; R79, R389, R439, R645, R1184001, R1563006, issue #10197 |
+| R10222000 | The Jlore Studios login is off until a site names its address (issue #10222) | [R10222000](rulings/R10222000.md) | §9.4, R9324000 |
+| R10222001 | The login is asked about a player once, and those already here play on without it (issue #10222) | [R10222001](rulings/R10222001.md) | §9.4, R757000, R9324000, R9324001 |
+| R10222002 | A notice from the login shuts, opens, signs out or erases a player at once (issue #10222) | [R10222002](rulings/R10222002.md) | §9.4, R3727008, R10222001 |
+| R10222003 | A player's address stays at the login, which is asked for it when it matters (issue #10222) | [R10222003](rulings/R10222003.md) | §9.4, §9.13, R159, R3147001 |
+| R10222004 | Deleting a JackiOh account leaves the Jlore Studios account (issue #10222) | [R10222004](rulings/R10222004.md) | §9.4, R10222002 |
+| R10222005 | The site leaves signing in to the Jlore Studios login (issue #10222) | [R10222005](rulings/R10222005.md) | §9.4, R194, R9324001, R9324005, R10222000 |
+| R10222006 | A player of the login goes by their display name and handle (issue #10222) | [R10222006](rulings/R10222006.md) | §9.4, R1432, R1434, R1435, R1436, R4008001, R6080000, R10222001, R10222002 |
+| R10222007 | Everybody already here moves to the login on one day, at the server's start (issue #10222) | [R10222007](rulings/R10222007.md) | §9.4, R757000, R9324001, R9324004, R9324007, R10222000, R10222001, R10222003, R10222006 |
+| R10222008 | Nothing but the Jlore Studios login opens the account of a player who came from it (issue #10222) | [R10222008](rulings/R10222008.md) | §9.4, R9324000, R10222000, R10222001, R10222007 |
 | R10225000 | A card dragged onto the Battlegrounds field goes where it was let go, or to the nearest empty lane (issue #10225) | [R10225000](rulings/R10225000.md) | §18.3, §18.4, §18.10 |
 | R10226000 | Beast and Fleet are tags of the card game, and neither is a tribal tag (issue #10226) | [R10226000](rulings/R10226000.md) | §5.1, §8, §18.3, R940, R1420, R1424, R3538002, R5375000, R7619000, R9251001, R9253003, M #52, M #87, S+ #161, VG #87.1; issue #10226 |
 | R10226001 | Beast and Fleet are never a random deck's theme (issue #10226) | [R10226001](rulings/R10226001.md) | §9.9, R258, R817000, R2511001, R5235002, R10226000; issue #10226 |
@@ -4777,6 +4793,30 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R10337000 | A Battlegrounds fight's log tells the whole fight, a skipped one too (issue #10337) | [R10337000](rulings/R10337000.md) | §18.8, §10.10, R745, R9261000 |
 | R10343000 | A Nerf, cards fused together and a crafted card stop at (5) (issue #10343) | [R10343000](rulings/R10343000.md) | §6.3 Craft, §6.3 Fuse, §6.3 Nerf; Core #31, M #17, M+ #26, S #12.3, S++ T-heavy-water, VG #59; R77, R386, R429, R880, R1160, R3043000, R7768004, R9157001, R9280000 |
 | R10343001 | Field Spells that work every turn wear out: Durability for the ones that only activate, Brittle for the rest (issue #10343) | [R10343001](rulings/R10343001.md) | §6.1 Brittle, §6.1 Durability; Core #33, Core #59, C #20, C #58, C #78, C #81, C+ #60, C+ #78, M #9, M #10, M #11, M #38, M #44, M #54, S #125, TG #19, TG #20, S+ #57, S+ #128 to #131, FvH #164, VG #170, VG #201, VG #202; R46, R638, R2434001, R5236002 |
+| R10343002 | Terminus Starships hold (6) to (8) mana of pieces, and No Turning Back launches a random one (issue #10343) | [R10343002](rulings/R10343002.md) | §6.3 Summon Starships; S+ #80, S+ #155; R9994000, R6216004, R3539001, R767000 |
+| R10343003 | Reforger Buffs the card it makes three times (issue #10343) | [R10343003](rulings/R10343003.md) | §6.3 Buff, §6.3 Transform; VG #87.1; R9994003, R386, R767000 |
+| R10343004 | "Random F or D tier" and "random S or A tier" draw from both tiers at once (issue #10343) | [R10343004](rulings/R10343004.md) | §6.3; S+ #96, S+ #97; R3538001, R9994001, R60, R767000 |
+| R10343005 | Zephrys Zealotism's base face replenishes 3 mana, its Radiant face all of it (issue #10343) | [R10343005](rulings/R10343005.md) | §6.3 Replenish; C+ #27; R364, R7407000, R767000 |
+| R10343006 | Forced Propagation has no Embiggened version (issue #10343) | [R10343006](rulings/R10343006.md) | §6.1 Embiggened; S+ #24; R3557001, R10232007, R767000 |
+| R10343007 | Animosity is cast from the hand as well as from the deck (issue #10343) | [R10343007](rulings/R10343007.md) | §6.2, §10.3; S+ #89; R3558007, R5482008, R3920001, R767000 |
+| R10343008 | Eve of Harvest stays, and every 12 its Spells heal turns a card Radiant (issue #10343) | [R10343008](rulings/R10343008.md) | §6.1 Lifesteal; VG #118; R7774005, R60, R8686001, R767000 |
+| R10343009 | Buff Billy's X/X is on top of printed stats (issue #10343) | [R10343009](rulings/R10343009.md) | §7 X stats; C+ #69; R348, R386, R7372001 |
+| R10343010 | A Roll Lock adds 3 different ones of its six Units (issue #10343) | [R10343010](rulings/R10343010.md) | §6.3 Add; VG #163 to #167, VG+ #4; R7779000, R7779003, R9663013, R767000 |
+| R10343011 | A Faction Discovers 2 of its cards, no card twice (issue #10343) | [R10343011](rulings/R10343011.md) | §6.3 Discover; S #95, S #159 to #162; R1880000, R129, R4, R767000 |
+| R10343012 | A Miner is used once a turn and gains its Resources together (issue #10343) | [R10343012](rulings/R10343012.md) | §6.1 Activate; S #65, S #66, S++ #14; R384, R1872000, R5382003, R5678000, R767000 |
+| R10343013 | Conjure Drakes adds 2 different random Drakes for (0) (issue #10343) | [R10343013](rulings/R10343013.md) | §6.3 Add; VG #50; R60, R5865750, R767000 |
+| R10343014 | Mythic Grape Discovers a Mythic that costs (0) (issue #10343) | [R10343014](rulings/R10343014.md) | §6.3 Discover; C+ #65.5; R380, R387, R3563000, R8846003, R4, R78, R767000 |
+| R10343015 | Deal with the Devil's Midas's Touch gives no Brittle, and its Wardrum Blob hurts and helps in turns (issue #10343) | [R10343015](rulings/R10343015.md) | §6.3; VG #190, S #147.2; R9994005, R7784009, R767000 |
+| R10343016 | KPIs shows what it would destroy (issue #10343) | [R10343016](rulings/R10343016.md) | §9.3 preview; S+ #164; R280, R3538007, R177 |
+| R10343017 | The Marketplace offers the same contracts every turn, and Vainglorious covenants once a card adds them (issue #10343) | [R10343017](rulings/R10343017.md) | §6.3 Marketplace, §7, R1853001, R1853005, R2250002, R3047000, R7580000, R7769003, R7769004, R10232001, R767000, Vainglorious #120, Vainglorious #172 |
+| R10343018 | A Marketplace contract offers Starship Pieces 3 times and Warp Disruptors 15 times as often, and a Scanning Probe in one slot half the time (issue #10343) | [R10343018](rulings/R10343018.md) | §6.3 Discover, §6.3 Marketplace, §10.7, R380, R2201001, R3563000, R6369000, R10343017, Stinkyscape #23, Stinkyscape #24, Stinkyscape #166, Stinkyscape #167 |
+| R10343019 | In Radiant mode a Marketplace contract costs twice its price and is Radiant (issue #10343) | [R10343019](rulings/R10343019.md) | §6.3 Marketplace, §10.2, R1853003, R8190004, R10343017 |
+| R10343020 | Two-Man: two cards share a zone side by side and both act (issue #10343) | [R10343020](rulings/R10343020.md) | §3.2, §6.1, §6.3, R13, R68, R638, R1829000, R3546002, R10014001, Vainglorious #69, Vainglorious+ T-smoke |
+| R10343021 | The left card of a Two-Man pair is attacked and damaged for both (issue #10343) | [R10343021](rulings/R10343021.md) | §4.3, §4.5, §6.1, R7, R10343020, R3540000 |
+| R10343022 | Two-Man with a Unit: the card moves to that Unit's zone, on the side its player picks (issue #10343) | [R10343022](rulings/R10343022.md) | §6.3, R638, R5865991, R10343020, Vainglorious #69 |
+| R10343023 | A Unit behind a Smoke attacks, and nothing can attack or damage it (issue #10343) | [R10343023](rulings/R10343023.md) | §4.2, §6.1, R10014000, R10343020, R10343021, Vainglorious+ T-smoke |
+| R10343024 | Brim Stoner's Aura holds Burn on an enemy that shares a zone with a Smoke (issue #10343) | [R10343024](rulings/R10343024.md) | §4.4, §6.1, R3540000, R9663036, R10343020, R10343023, Vainglorious+ #8 |
+| R10343025 | A Two-Man pair is shown side by side, and each card of it is clicked as its own (issue #10343) | [R10343025](rulings/R10343025.md) | §3.2, §10.8, R13, R10178000, R10343020; Vainglorious #69, Vainglorious+ #8, Vainglorious+ T-smoke |
 | R10344000 | One bartender for every Battlegrounds lobby (issue #10344; amends R9954000) | [R10344000](rulings/R10344000.md) | §18.12, R9954000, R9954001 |
 | R10344001 | The bartender speaks in one recorded voice (issue #10344; amends R9954003) | [R10344001](rulings/R10344001.md) | §10.11, R5526000, R9954003, R10344000 |
 | R10353000 | A Battlegrounds fight whose time is over still ends on its result (issue #10353) | [R10353000](rulings/R10353000.md) | §18.8, R9952001, R9261000 |
@@ -4793,3 +4833,42 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R10370003 | The next hand is drawn as the turn ends (issue #10370) | [R10370003](rulings/R10370003.md) | §19.1, §2.2, §2.4, R58, R637 |
 | R10370004 | How a Glory reward is paid (issue #10370) | [R10370004](rulings/R10370004.md) | §19.4, §2.2, M #39.5, S #36 |
 | R10370005 | Valor decides a Jlore Jlards game that nobody's hero loses (issue #10370) | [R10370005](rulings/R10370005.md) | §19.5, §2.5, §4.5 |
+| R10370006 | On the other player's turn `hiddenTargets` names the face-down cards the viewer's premoves target (issue #10370; extends R3777001) | [R10370006](rulings/R10370006.md) | §19.6, §10.8, R3777001, R177, R97, #36 |
+| R10371000 | The Jlore Jlards cards' sounds: a raise of the sound tables' gzip cap (issue #10371; amends R9663170) | [R10371000](rulings/R10371000.md) | §8.20, §10.11, R5188001, R5526000, R9663170; issue #10371 |
+| R10372000 | Traps that answer a purchase in Jlore Jlards (issue #10372) | [R10372000](rulings/R10372000.md) | §19.3, JJ #36, JJ #37 |
+| R10372001 | Taking a card from a pile in Jlore Jlards (issue #10372) | [R10372001](rulings/R10372001.md) | §19.3, JJ #31 |
+| R10373000 | Which cards the shop of Jlore Jlards may sell (issue #10373) | [R10373000](rulings/R10373000.md) | §19.3, R464, R766 |
+| R10373001 | How a shop of Jlore Jlards is dealt (issue #10373) | [R10373001](rulings/R10373001.md) | §19.3 |
+| R10374000 | What a position of Jlore Jlards is worth to the AI (issue #10374) | [R10374000](rulings/R10374000.md) | §19.7, §9.9, R185 |
+| R10374001 | Whose cards the AI takes the opponent's hidden cards for in Jlore Jlards (issue #10374) | [R10374001](rulings/R10374001.md) | §19.7, §9.9, R4595000 |
+| R10374002 | What the AI's own next hand counts for in Jlore Jlards (issue #10374) | [R10374002](rulings/R10374002.md) | §19.7, §19.1, R10370003 |
+| R10374003 | The strengths of the AI in Jlore Jlards (issue #10374) | [R10374003](rulings/R10374003.md) | §19.7, §9.9, R180, R747000 |
+| R10375000 | Jlore Jlards is a fourth queue and room mode with a ranked ladder of its own (issue #10375) | [R10375000](rulings/R10375000.md) | §9.5, §9.12; R257, R264, R603, R610, R1453, R2778000 |
+| R10375001 | A Jlore Jlards match freezes empty decks and the edition of its rules (issue #10375) | [R10375001](rulings/R10375001.md) | §9.3, §9.5; R417, R642, R672, R1834002, R10375000 |
+| R10375002 | No card statistic counts a Jlore Jlards game (issue #10375) | [R10375002](rulings/R10375002.md) | §9.11; R1300000, R1596000, R1834006, R3049000, R10375000 |
+| R10375003 | The switch that opens Jlore Jlards (issue #10375) | [R10375003](rulings/R10375003.md) | §9.5; R1452, R9249050, R9257005, R10375000 |
+| R10375004 | Twenty actions a second in Jlore Jlards (issue #10375) | [R10375004](rulings/R10375004.md) | §9.8; R109, R137, R9265002, R10375000 |
+| R10376000 | A practice game of Jlore Jlards is a free practice game whose deck the mode deals (issue #10376) | [R10376000](rulings/R10376000.md) | §9.9, §14, §19, R508, R668, R768, R1303003, R2560000 |
+| R10378000 | Jlore Jlards shows only where the server says that it is on, and stands before Conquest in the hub (issue #10378; adds to R9959000) | [R10378000](rulings/R10378000.md) | §9.12, §19, R9262000, R9959000, R10375003 |
+| R10378001 | A listed online game says when Valor decided it (issue #10378) | [R10378001](rulings/R10378001.md) | §9.5, §19, R1834003, R10375000 |
+| R10405000 | The shadow-ban sweep never flags `neverPlayed` on a card the AI holds back on purpose (issue #10405) | [R10405000](rulings/R10405000.md) | §9.9, R186, R390, R600, R2425000, R4783040, R5691020, R5691021, R8416000, C #37, C+ #18, S+ #79, FvH #37 |
+| R10417000 | What a device account is, and how a visitor gets one (issue #10417) | [R10417000](rulings/R10417000.md) | §9.4, §9.8, R757000, R757001, R1434 |
+| R10417001 | A device account reaches one named list of routes, and a pending account reaches the same ones (issue #10417) | [R10417001](rulings/R10417001.md) | §9.4, §9.8, R7858002, R10417000 |
+| R10417002 | The server checks a visitor's Turnstile token with Cloudflare, and makes no device account without a yes (issue #10417) | [R10417002](rulings/R10417002.md) | §9.4, §9.8, R10417000 |
+| R10417003 | How many device accounts an address makes in an hour, and how many are in games at once (issue #10417) | [R10417003](rulings/R10417003.md) | §9.4, §9.8, R157, R10417000 |
+| R10417004 | A device account unused for 30 days is deleted (issue #10417) | [R10417004](rulings/R10417004.md) | §9.4, R10417000 |
+| R10418000 | Casual, the unranked queue, is open while guest play is on, and takes visitors for All Random and Best of 1 (issue #10418) | [R10418000](rulings/R10418000.md) | §9.4, §9.5, R7862003, R10417001, issue #10418 |
+| R10418001 | Casual pairs the longest wait first whatever the rating, then an AI opponent (issue #10418) | [R10418001](rulings/R10418001.md) | §9.5, R1452, R1453, R7862003, R10417003, R10418000, issue #10418 |
+| R10418002 | A Casual game moves no rating, rank, streak or season record, and pays a visitor nothing (issue #10418) | [R10418002](rulings/R10418002.md) | §9.4, §9.12, R604, R10417004, R10418000, issue #10418 |
+| R10418003 | The match socket takes a device key as a subprotocol, and no other socket does (issue #10418) | [R10418003](rulings/R10418003.md) | §9.4, §9.8, R7859004, R10417000, R10417001, issue #10418 |
+| R10434000 | A public page whose engine does not load keeps its own title and its static page's text, with the notice beside them (issue #10434) | [R10434000](rulings/R10434000.md) | §10.10, R9229000, R9231000, R9232000, R9367000, R6058000, issue #10434 |
+| R10440000 | A view carries the boards its newest action passed through (issue #10440) | [R10440000](rulings/R10440000.md) | §10.3, §10.8, R97, R168, R2652000, R8517001 |
+| R10440001 | The board keeps up with a chain as it plays (issue #10440) | [R10440001](rulings/R10440001.md) | §10.8, §10.10, R200, R3497000, R8519000, R9261000, R10182000, R10440000 |
+| R10443000 | An empty Battlegrounds shop hand keeps its place | [R10443000](rulings/R10443000.md) | §18.2, §18.10 |
+| R10449000 | Battlegrounds is open in production (issue #10449; amends R9249050) | [R10449000](rulings/R10449000.md) | §18.12, R9249050, R9257005, R9265001 |
+| R10481000 | Crit and Unlucky block the solver's lane merge (issue #10481) | [R10481000](rulings/R10481000.md) | §17.4, §6.1, R8353001, R5865000, R5865003, R5236020 |
+| R10483000 | A Battlegrounds find is never worth less than nothing to the bots | [R10483000](rulings/R10483000.md) | §18.11 |
+| R10542000 | A Battlegrounds lobby invite to a busy or offline friend is refused (issue #10542) | [R10542000](rulings/R10542000.md) | §18.12, §9.4, B48, issue #10542 |
+| R10561000 | Every game's statistics are on /stats, one tab for each (issue #10561) | [R10561000](rulings/R10561000.md) | §9.11, §18.14, R9262000, R9263002; issue #10561 |
+| R10561001 | The Almanac has a tab for each game with cards of its own (issue #10561) | [R10561001](rulings/R10561001.md) | §8.13, §10.10, §18.14, §19.1, R630, R5131000, R8851002, R9231000, R9262000, R10378000; issue #10561 |
+| R10561002 | What the Almanac's Battlegrounds tab shows (issue #10561) | [R10561002](rulings/R10561002.md) | §18.14, R630, R10561001; issue #10561 |

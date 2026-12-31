@@ -41,7 +41,7 @@ export function turnEndsWord(side: "you" | "opponent", seconds: number): string 
   if (side === "you") {
     return seconds === 1 ? t("Your turn ends in {count} second", n) : t("Your turn ends in {count} seconds", n);
   }
-  return seconds === 1 ? t("Their turn ends in {count} second", n) : t("Their turn ends in {count} seconds", n);
+  return seconds === 1 ? t("Opponent's turn ends in {count} second", n) : t("Opponent's turn ends in {count} seconds", n);
 }
 
 export function reconnectGraceWord(side: "you" | "opponent", seconds: number): string {

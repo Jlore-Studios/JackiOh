@@ -58,7 +58,7 @@ export type Premoves = {
   legal: readonly ActionBody[];
   /** `view` with what the queue leaves to spend. */
   counted: (view: PlayerView) => PlayerView;
-  /** Queues `body` if it is a move to queue now; false leaves it to be sent. */
+  /** Queues `body` if it is a move to queue now, or drops it on a board that offers none; false leaves it to be sent. */
   take: (body: ActionBody) => boolean;
   /** `highlight` without the green of a card the queue leaves too little to pay for. */
   unlit: (highlight: Highlight) => Highlight;
@@ -95,8 +95,11 @@ export function usePremoves({
     if (next.send !== undefined) onAction(next.send);
   }, [store, queue, off, view, ready, error, onAction]);
 
-  const offered = off || shown.result !== null || shown.pending?.forYou === true ? undefined : shown.jlards?.premoves;
-  const queuing = offered !== undefined;
+  const waits = !off && shown.result === null && shown.pending?.forYou !== true;
+  const offered = waits ? shown.jlards?.premoves : undefined;
+  // R10440001: a board on the way to the newest view offers nothing, but on the other player's turn the queue stands.
+  const passing = waits && !ready && shown.jlards !== undefined && shown.active !== shown.viewer && shown.phase !== "setup" && shown.phase !== "mulligan";
+  const queuing = offered !== undefined || passing;
   const running = !queuing && queue.moves.length > 0 && !off;
 
   const moves = useMemo(() => {
@@ -105,15 +108,17 @@ export function usePremoves({
   }, [offered, running, legal, shown, queue.moves]);
 
   // One function for the board's life: every click handler of every mode is built on it (Game.tsx `dispatch`).
-  const reads = useRef({ queuing, shown, lookup });
+  const reads = useRef({ queuing, offers: offered !== undefined, shown, lookup });
   useLayoutEffect(() => {
-    reads.current = { queuing, shown, lookup };
+    reads.current = { queuing, offers: offered !== undefined, shown, lookup };
   });
   const take = useCallback(
     (body: ActionBody): boolean => {
       const now = reads.current;
       const seat = now.shown.viewer;
       if (now.queuing && isPremove(body)) {
+        // Taken all the same: sent, it would be a move out of turn.
+        if (!now.offers) return true;
         store.set(seat, queueMove(store.of(seat), { body, label: premoveLabel(now.lookup, now.shown, body) }, now.shown.turn));
         return true;
       }

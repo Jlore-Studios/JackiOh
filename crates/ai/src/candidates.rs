@@ -1785,7 +1785,8 @@ fn could_attack_next_turn(state: &GameState, enemy: &CardInstance, target: &Atta
 #[cfg(test)]
 mod tests {
     use jackioh_engine::config::DECK_SIZE;
-    use jackioh_engine::testkit::{Keyword, Scenario, Value, json, scenario};
+    use jackioh_engine::testkit::{Keyword, Scenario, Value, Zone, json, new_instance, scenario};
+    use jackioh_engine::zones::{PlaceOnFieldOptions, front_of, place_on_field};
     use jackioh_engine::{PerPlayer, Rng};
     use jackioh_engine::{active_units_of, attack_deaths, attack_target_of, combat_forecast};
 
@@ -2293,6 +2294,40 @@ mod tests {
             VANILLA,
             &[]
         ));
+    }
+
+    /// R10343021: a 4/4 behind `front` kills the 2/2 it attacks. Whether its front falls or not, the 4/4 lives, and
+    /// a front that falls is still the trade's loss.
+    #[test]
+    fn r10343021_a_rear_whose_front_falls_to_the_strike_back_survives_its_attack() {
+        let trade = |front: &str| {
+            let (mut state, rear, target) = duel("stand-in (1) 4/4", &[], "stand-in (1) 2/2", &[]);
+            let player = PlayerId::P1;
+            let mut card = new_instance(&mut state, front, player, Zone::Hand { player });
+            let slot = slot_of(&state, find_instance(&state, &rear).expect("the 4/4")).expect("its zone");
+            let options = PlaceOnFieldOptions { stack: Some(true) };
+            assert!(place_on_field(&mut state, &mut card, slot, options));
+
+            let attacker = find_instance(&state, &rear).expect("the 4/4");
+            let front = front_of(&state, attacker).expect("it stands behind the front");
+            let entry = combat_forecast(&state, player)
+                .attacks
+                .into_iter()
+                .find(|entry| entry.attacker_id == rear && entry.target_id == target)
+                .expect("the attack is forecast");
+            assert!(entry.kills && entry.survives, "{entry:?}");
+            reads_as_forecast(&state, attacker, &entry, front.def_id.as_str());
+            assert_eq!(attack_tier(&state, player, &rear, &target), 1);
+            let value = trade_value(&state, attacker, &target, Prices::NONE).value;
+            (value, kill_worth(&state, front, &AI_EVAL, Prices::NONE))
+        };
+        let (lost, front) = trade("stand-in (1) 1/1 Stack, Two-Man-L");
+        let (kept, _) = trade("stand-in (1) 1/9 Stack, Two-Man-L");
+        assert!(front > 0.0);
+        assert!(
+            (kept - lost - front).abs() < 1e-9,
+            "{kept} less {lost} is not {front}"
+        );
     }
 
     /// The bodies `r2179005_the_trade_reads_agree_with_the_combat_forecast` pits: name, card, keywords given.

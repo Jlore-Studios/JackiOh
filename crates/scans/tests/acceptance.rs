@@ -111,6 +111,9 @@
 //!    which spec 50 folds with, before the client, and builds nothing on a busy port.
 //!  - Drone lights (#10194): no brief in `docs/art-direction/groups/drones.json` says red, crimson or
 //!    scarlet, as that swarm's lights are cyan and the red eyes are the war machines' (CLAUDE.md rule 15).
+//!  - Sentences (R10100000): every sentence literal of the engine, a card's script and the face and log code has
+//!    words in `crates/shared/data/zh-CN.json`, and every other language that is on has all of that file's
+//!    keys (`src/sentences.rs`; CLAUDE.md rule 15).
 //!  - Spec tables (#10473): every run of table rows under `spec/` opens with its header and dash rows, so no
 //!    row sits outside its table (CLAUDE.md rule 15).
 
@@ -123,6 +126,8 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use jackioh_scans::code_lines::script_code;
+use jackioh_scans::sentence_rules::RULES;
+use jackioh_scans::sentences::{Input, Report, Rules, WHOLE, languages_on, scan};
 use jackioh_scans::{
     TempRepo, is_identifier, item_end, rust_sources, without_line_comments, without_test_items,
 };
@@ -382,6 +387,8 @@ const STRUCTURAL_READERS: &[&str] = &[
     "crates/cards/tests/cross/radiant_stats.rs",
     // SPEC §17.4's `SOLVER_LANE_KEYWORDS` row, its keyword cell split on commas (R8353001).
     "crates/run/src/puzzle/solve_tests.rs",
+    // SPEC §17.4's plain-keyword rows, their keyword cells split on commas (R8445000).
+    "crates/run/src/puzzle/plain_tests.rs",
     // Names the patterns it looks for, and reads `crates/tools/README.md`'s command table (#1720)
     // and `crates/wasm/README.md`'s binding table with `crates/wasm/src/lib.rs`'s exports (#6728),
     // the tables of `spec/15-dungeon-run.md` and `spec/16-infinite-assault.md` (B33), the first ten
@@ -13718,6 +13725,202 @@ fn the_red_light_scan_finds_a_planted_red_eye() {
     let mut found = red_briefs(&group);
     found.sort();
     assert_eq!(found, ["eye", "glow", "hot", "nebula"]);
+}
+
+/// The keys of the JSON object at `path` under the root, or of the object `under` in it.
+fn json_keys(path: &str, under: Option<&str>) -> BTreeSet<String> {
+    let text = fs::read_to_string(repo().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let json: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let table = under.map_or(&json, |key| &json[key]);
+    let table = table
+        .as_object()
+        .unwrap_or_else(|| panic!("{path}: a table of sentences"));
+    table.keys().cloned().collect()
+}
+
+/// R10100000: a merge can leave a key twice, and JSON keeps the last one unsaid. A key is a line of the file.
+#[test]
+fn r10100000_the_chinese_table_writes_no_key_twice() {
+    let path = "crates/shared/data/zh-CN.json";
+    let text = fs::read_to_string(repo().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let lines: Vec<&str> = text
+        .lines()
+        .filter_map(|line| line.trim_start().split_once("\": \"").map(|(key, _)| key))
+        .collect();
+    assert!(
+        lines.len() >= json_keys(path, None).len(),
+        "{path}: a line holds two keys"
+    );
+    let mut seen = BTreeSet::new();
+    let twice: Vec<&&str> = lines.iter().filter(|key| !seen.insert(**key)).collect();
+    assert!(twice.is_empty(), "{path} writes a key twice: {twice:?}");
+}
+
+/// R10100000, the scan's own proof: each way a script hides a sentence, and each row that excuses one.
+#[test]
+fn r10100000_the_scan_names_a_literal_with_no_words() {
+    const CARD: &str = r##"
+const LABEL: &str = "Pay some mana";
+fn script(radiant: bool) -> Script {
+    let label = if radiant { "Draw two cards" } else { "Draw one card" };
+    let reward = format!("Summon {n|one Rat|many Rats}");
+    let id = "core-001";
+    let known = "Heal your hero {amount}";
+    let head = "Fuse them";
+    let faults = "a fault its host reads";
+    assert!(radiant, "a developer reads this");
+}
+string_union! { pub enum Kind { Field = "Field Spell" } }
+fn report() -> &'static str { "Printed by a command" }
+#[cfg(test)]
+mod tests { const SAID: &str = "Only a test says so"; }
+"##;
+    const LOCALES: &str = "export const LOCALES = {\n  en: { name: \"English\" },\n  \"zh-CN\": { name: \"中文\" },\n  \
+        es: { name: \"Español\" },\n  de: { name: \"Deutsch\", hidden: true },\n};";
+    let on = languages_on(LOCALES);
+    assert_eq!(on, ["zh-CN", "es"], "a hidden language owes nothing");
+    let keys = |list: &[&str]| list.iter().map(ToString::to_string).collect::<BTreeSet<String>>();
+    let card = |rules: Rules<'static>, chinese: &[&str], spanish: &[&str]| -> Report {
+        scan(&Input {
+            sources: vec![("crates/cards/src/card.rs".to_string(), CARD.to_string())],
+            chinese: keys(chinese),
+            others: on
+                .iter()
+                .filter(|tag| *tag != "zh-CN")
+                .map(|tag| (tag.clone(), keys(spanish)))
+                .collect(),
+            previews: Vec::new(),
+            rules,
+        })
+    };
+    const EXEMPT: Rules<'static> = Rules {
+        items: &[(
+            "crates/cards/src/card.rs",
+            &["report", "string_union!"],
+            "a command and terms",
+        )],
+        literals: &[("crates/cards/src/card.rs", &["a fault its host reads"], "a fault")],
+        composed: &[("crates/cards/src/card.rs", &["Fuse them"], &["Name: Fuse them"])],
+    };
+    let report = card(EXEMPT, &["Heal your hero {n}"], &[]);
+    assert_eq!(
+        report.missing,
+        [
+            r#"crates/cards/src/card.rs:2: "Pay some mana" has no words"#,
+            r#"crates/cards/src/card.rs:4: "Draw two cards" has no words"#,
+            r#"crates/cards/src/card.rs:4: "Draw one card" has no words"#,
+            r#"crates/cards/src/card.rs:5: "Summon {n} one Rat" has no words"#,
+            r#"crates/cards/src/card.rs:5: "Summon {n} many Rats" has no words"#,
+            r#"crates/cards/src/card.rs:8: "Name: Fuse them" has no words"#,
+            r#""Heal your hero {n}" has no es words"#,
+        ]
+    );
+    assert!(report.stale.is_empty(), "{:?}", report.stale);
+    let all = [
+        "Heal your hero {n}",
+        "Pay some mana",
+        "Draw two cards",
+        "Draw one card",
+        "Summon {n} one Rat",
+        "Summon {n} many Rats",
+        "Name: Fuse them",
+    ];
+    assert_eq!(card(EXEMPT, &all, &all).missing, [""; 0]);
+    // A row that excuses nothing is told, and so is one for the whole of a file that is not read.
+    let stale = card(
+        Rules {
+            items: &[
+                (
+                    "crates/cards/src/card.rs",
+                    &["report", "string_union!", "gone"],
+                    "a command and terms",
+                ),
+                ("crates/cards/src/tests/", &[WHOLE], "tests"),
+            ],
+            literals: &[(
+                "crates/cards/src/card.rs",
+                &["a fault its host reads", "A fault no more"],
+                "a fault",
+            )],
+            ..EXEMPT
+        },
+        &all,
+        &all,
+    );
+    assert_eq!(
+        stale.stale,
+        [
+            "crates/cards/src/card.rs: gone writes no sentence",
+            "crates/cards/src/tests/: * writes no sentence",
+            r#"crates/cards/src/card.rs: "A fault no more" is not written there"#,
+        ]
+    );
+}
+
+/// R10100000: `cargo jackioh translations --lang <tag>` lists the same sentences for a language still hidden.
+#[test]
+fn r10100000_every_engine_and_script_literal_has_words_in_each_language_that_is_on() {
+    let root = repo();
+    let mut sources = Vec::new();
+    for dir in [
+        "crates/engine/src",
+        "crates/cards/src",
+        "crates/shared/src/face",
+        "crates/shared/src/log",
+    ] {
+        let mut files = Vec::new();
+        rust_sources(&root.join(dir), &mut files);
+        files.sort();
+        for path in files {
+            let name = path.strip_prefix(&root).expect("under the root");
+            let text = fs::read_to_string(&path).expect("a source");
+            sources.push((name.to_string_lossy().replace('\\', "/"), text));
+        }
+    }
+    let i18n = fs::read_to_string(root.join("apps/web/src/i18n/i18n.ts")).expect("i18n.ts");
+    let on = languages_on(&i18n);
+    assert!(on.iter().any(|tag| tag == "zh-CN"), "LOCALES reads as {on:?}");
+    let chinese = fs::read_to_string(root.join("crates/cards/chinese.json")).expect("chinese.json");
+    let chinese: Value = serde_json::from_str(&chinese).expect("chinese.json is JSON");
+    let previews = chinese
+        .as_object()
+        .expect("cards")
+        .values()
+        .filter_map(|card| card["previews"].as_object())
+        .flat_map(|labels| labels.keys().cloned())
+        .collect();
+    let report = scan(&Input {
+        sources,
+        chinese: json_keys("crates/shared/data/zh-CN.json", None),
+        others: on
+            .into_iter()
+            .filter(|tag| tag != "zh-CN")
+            .map(|tag| {
+                let keys = json_keys(&format!("crates/cards/languages/{tag}.json"), Some("sentences"));
+                (tag, keys)
+            })
+            .collect(),
+        previews,
+        rules: RULES,
+    });
+    assert!(
+        report.stale.is_empty(),
+        "crates/scans/src/sentence_rules.rs names what is no longer written:\n{}",
+        report.stale.join("\n")
+    );
+    assert!(
+        report.missing.is_empty(),
+        "{} sentences a player can read have no words in a language that is on (docs/ADDING_CARDS.md, row 11). Add \
+         each to crates/shared/data/zh-CN.json and to `sentences` in every crates/cards/languages/<tag>.yaml that is on, \
+         or, when no player reads it, to crates/scans/src/sentence_rules.rs with the reason:\n{}",
+        report.missing.len(),
+        report.missing.join("\n")
+    );
+    assert!(
+        report.sentences >= 600,
+        "only {} sentences found",
+        report.sentences
+    );
 }
 
 /// The first line of each run of `|` rows in `text`, outside code fences, whose second line is not the

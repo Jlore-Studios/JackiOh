@@ -45,6 +45,9 @@ fn without_offers(mut board: Value) -> Value {
             }
         }
     }
+    if let Some(jlards) = board.get_mut("jlards").and_then(Value::as_object_mut) {
+        jlards.remove("premoves");
+    }
     board
 }
 
@@ -352,6 +355,27 @@ fn r10440000_no_step_shows_a_seat_a_card_it_could_not_read() {
                     assert!(board.get(never).is_none(), "a step holds no {never}");
                 }
             }
+        }
+    }
+}
+
+/// §19.6: `premoves` is an offer too, and names face-down targets only `hiddenTargets` places (R10370006).
+#[test]
+fn r10440000_a_step_of_a_jlards_game_holds_no_premoves() {
+    let s = super::jlards::game(json!({
+        "seed": "trail-jlards",
+        "p1": { "field": [VANILLA], "library": vec![VANILLA; 10] },
+        "p2": { "hand": [VANILLA], "library": vec![VANILLA; 10], "backrow": [{ "def": TRAP, "faceUp": false }] },
+    }));
+    let ended = watch(s.state(), ActionBody::EndTurn, P1, "end");
+    let newest = ended.views[P1].jlards.as_ref().expect("the mode");
+    assert!(newest.premoves.is_some(), "the waiting player's newest view offers them");
+    for viewer in PLAYER_IDS {
+        let boards = ended.boards(viewer);
+        assert!(boards.iter().any(|(_, board)| board["active"] == "p2"), "{viewer} has a step of p2's turn");
+        for (at, board) in boards {
+            assert!(board["jlards"]["piles"].is_array(), "{viewer}'s step at {at} holds the shop");
+            assert!(board["jlards"].get("premoves").is_none(), "{viewer}'s step at {at} offers a premove");
         }
     }
 }

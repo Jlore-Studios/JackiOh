@@ -553,10 +553,9 @@ are green, and the pull request merges into `main` with every required check gre
 3. **Fullsend 2** starts by itself once fullsend 1's issue closes (its pull request merged). It reaches
    staging the same way.
 4. **Fullsend 3** starts once fullsend 2's issue closes, and reaches staging the same way.
-5. **Production**: `promote-production.yml` promotes the commit of `staging` that the daily super run
-   passed, once a day, or sooner on `/promote` on the open `production merge` issue
+5. **Production**: a person promotes the commit of `_staging` that the super run passed on
    (`docs/deploy-cloudflare.md` §2.1). A fullsend that reaches staging reaches production with the next
-   daily promotion that passes. The tracker closes once fullsend 3's merge commit is live on
+   promotion. The tracker closes once fullsend 3's merge commit is live on
    jackioh.com (`/api/catalog` there) with every required check and the super run green.
 
 A red check is fixed, never skipped (CLAUDE.md rule 12). A promotion that fails opens its own issue

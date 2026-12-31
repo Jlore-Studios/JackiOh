@@ -29,7 +29,7 @@ const KEEPS_RUNNING: Readonly<Record<string, { count: number; why: string }>> = 
   "lobby/shared.tsx": { count: 1, why: "the lobbies' socket-down read sends each member to the board, hidden or not (R3730002, R3205000)" },
   "game/Clock.tsx": { count: 1, why: "the turn clock feeds the alarms, which plan ahead while the tab is hidden (R506)" },
   "game/DeadlineAlarm.tsx": { count: 1, why: "the shop's and a Rush's alarm, which plans ahead while the tab is hidden (R506)" },
-  "duos/DuosRoute.tsx": { count: 2, why: "the Duos clocks feed the alarms, which plan ahead while the tab is hidden (R506, R439)" },
+  "duos/DuosRoute.tsx": { count: 1, why: "the Duos clocks feed the alarms, which plan ahead while the tab is hidden (R506, R439)" },
   "auth/cooldown.ts": { count: 1, why: "stops at its deadline and reads again on show (R3205000)" },
   "packs/PackOpening.tsx": { count: 1, why: "runs only while a finger holds a pack (R6516000)" },
   "notfound/NotFoundPlay.tsx": { count: 1, why: "a short settle animation that ends by itself (R6516000)" },

@@ -1,7 +1,7 @@
 """Which pull requests into production scripts/promote-production.sh merges, and which runs wake it.
 
 The script opens each promotion pull request itself, on a promote/ branch of this repository, as one of
-two identities: github-actions[bot] (GH_TOKEN, the daily promotion's) or the account of
+two identities: github-actions[bot] (GH_TOKEN, a commit's that super passed on staging) or the account of
 BOT_GITHUB_TOKEN (PROMOTE_TOKEN, every other one). So `pending` takes only an open pull request into
 production whose head is a promote/ branch of this repository (`isCrossRepository` false) and whose
 author is one of PROMOTERS; a pull request from a fork, or by anyone else, is left alone, whatever its
