@@ -21103,6 +21103,13 @@
     "10659": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T20:45:40Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: one test-file addition outside crates/engine and crates/ai, no cross-crate design, migration, or 40-file scope."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
