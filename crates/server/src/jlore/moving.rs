@@ -29,6 +29,8 @@ pub struct Moved {
     pub no_way_in: Vec<String>,
     /// Players whose ways to sign in belong to two people at the login, or whose person has another player here.
     pub two_accounts: Vec<String>,
+    /// Players who moved, and whose old sessions Amplify did not end.
+    pub still_signed_in: Vec<String>,
 }
 
 /// R10222008: refuses to go on while Amplify has another way in, or is up and takes no question. One that does not
@@ -116,8 +118,8 @@ pub async fn run() -> anyhow::Result<Option<Moved>> {
     pool.close().await;
     let moved = moved?;
     println!(
-        "jlore: {} players moved; these stay: no way in at the login {:?}, two accounts there {:?}",
-        moved.moved, moved.no_way_in, moved.two_accounts
+        "jlore: {} players moved, these still signed in from before: {:?}; these stay: no way in at the login {:?}, two accounts there {:?}",
+        moved.moved, moved.still_signed_in, moved.no_way_in, moved.two_accounts
     );
     Ok(Some(moved))
 }
@@ -281,6 +283,8 @@ pub async fn move_players(
             .scrap_password(&player.auth_id)
             .await
             .map_err(|problem| stopped(&problem))?;
+        // No reason to stop: the login shuts out an old session as it does any other (R10222008).
+        let kept = admin.end_sessions(&player.auth_id).await.is_err();
         // Last, so that a player this stops at is found again.
         // Twice, for somebody who signs in just before the first.
         let mut given = Err(String::new());
@@ -304,6 +308,9 @@ pub async fn move_players(
             })
             .await?;
         done.moved += 1;
+        if kept {
+            done.still_signed_in.push(user_id.clone());
+        }
     }
     Ok(done)
 }

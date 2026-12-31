@@ -1,15 +1,15 @@
-# Moves production by itself at most once every 24 hours, and sooner on request, never past a red super run (#2750;
-# daily since 2026-11-03, the owners' call), taking its commits from the `_staging` branch (#3275, the
-# owners' call of 2026-11-05). promote-staging.yml moves `_staging` every six hours to main's newest
-# green commit, and each move starts super.yml's gating half there (#6016). The daily promotion: when a
-# run on `_staging` passes every gating job, without waiting on the report-only half, and production
-# has not moved in PROMOTE_EVERY_MINUTES, the script merges the commit it tested into production (through a pull request super does not run on
-# again) and deploys it to jackioh.com, the site and its game server together. A red run on
-# `_staging` is the night bot's to fix, before everything else it has queued (super.yml's `report`),
-# and production waits for the next run that passes. Sooner: someone comments `/promote` on the open
-# issue labeled `production merge` (or runs this from the Actions tab); the script opens a pull
-# request of staging's commit into production, super runs on it, and it merges once every gating job of
-# that run passed. A promotion or a deploy that fails is the night bot's (`report` below).
+# Moves production when a person asks, never by itself and never past a red super run (the owner's call
+# of 2026-12-31: "replace the automatic every 24 hour prod merge to a manual one"; #2750), taking its
+# commits from the `_staging` branch (#3275, the owners' call of 2026-11-05). promote-staging.yml moves
+# `_staging` every six hours to main's newest green commit, and each move starts super.yml's gating half
+# there (#6016). A person promotes with the Promote button on the studio's dashboard (which starts this
+# workflow), from the Actions tab, or by commenting `/promote` on the open issue labeled `production
+# merge`. When a run on `_staging` already passed every gating job on the commit, without waiting on the
+# report-only half, the script merges it into production at once (through a pull request super does not
+# run on again), and the `deploy` job puts it on jackioh.com, the site and its game server together. When
+# none has, the script opens a pull request of it into production, super runs on it, and it merges once
+# every gating job passed. A red run on `_staging` is the night bot's to fix, before everything else it
+# has queued (super.yml's `report`), and so is a promotion or a deploy that fails (`report` below).
 # docs/deploy-cloudflare.md is the plan; scripts/promote-production.sh is the logic (read its header
 # first) and apps/web/src/net/promote-production.test.ts holds it. Staging's site is
 # deploy-staging.yml's, which deploys each move of `_staging`.
@@ -28,16 +28,17 @@
 #                      `/hold`, `/resume` and `/delay` are answered that there is nothing to hold.
 #                      comments.yml (#6031) listens for the comment and calls this (`workflow_call`),
 #                      which keeps the comment's event, payload and actor.
-#   workflow_run       a super run on staging that passed: the daily promotion. A finished super run on a
-#                      promotion pull request (`promote/*`): it merges when the run passed, and says so
-#                      on the issue when it did not. A green push-to-main CI run wakes it too, to bring
-#                      the issue's queue up to date (and to make up a dropped wake-up). Only a run of
+#   workflow_run       starts no promotion. A finished super run on a promotion pull request
+#                      (`promote/*`): it merges when the run passed, and the issue says so when it did
+#                      not. A super run on staging that passed: an open promotion of its commit merges,
+#                      and the issue names the commit as ready. A green push-to-main CI run wakes it too,
+#                      to bring the issue's queue up to date (and to make up a dropped wake-up). Only a run of
 #                      this repository's own branches counts (`head_repository`): a fork's pull request
 #                      into production, whatever its branch is called, wakes no job here
 #                      (bot/tests/test_promotion_pull_requests.py).
-#   workflow_dispatch  by hand (Actions -> promote production -> Run workflow): `/promote` for the
-#                      `sha` given or staging's commit, or `/skip-super` when
-#                      `skip_super_reason` is filled; `redeploy` deploys production as it is.
+#   workflow_dispatch  by hand (the dashboard's Promote button, or Actions -> promote production -> Run
+#                      workflow): `/promote` for the `sha` given or staging's commit, or `/skip-super`
+#                      when `skip_super_reason` is filled; `redeploy` deploys production as it is.
 #
 # The promote branch, its pull request and the merge go out with the bot's token (BOT_GITHUB_TOKEN),
 # because GitHub refuses the Actions token any update to production that carries a change to
@@ -87,9 +88,8 @@
 # check" instead, and the promotion's pull request names the migrations it carries.
 name: promote production
 
-# No `schedule` of its own: the daily promotion runs off the super runs on staging, whose completion
-# wakes this (`workflow_run`), and a run the rate cap held is promoted on a later wake-up (a green CI
-# run on main, the next super run).
+# No `schedule`, and no event here starts a promotion but a person's: the button, the Actions tab or a
+# comment (promote-production.test.ts holds the script to it).
 on:
   # A comment reaches this through comments.yml, the one workflow a comment starts (#6031), which
   # calls this with the comment's event, payload and actor, under its copy of the filter below.
@@ -210,9 +210,6 @@ jobs:
           # The issue a command is on: a production issue that a fresh one has since taken over from
           # (the script's ROTATE_DAYS) is still read, so a command left there is carried out.
           COMMENT_ISSUE: ${{ github.event.issue.number }}
-          # A day: production moves by itself at most once every 24 hours (the owner's call of
-          # 2026-12-29; the script's header). `/promote`, `/skip-super` and a manual run do not wait.
-          PROMOTE_EVERY_MINUTES: "1440"
         run: bash scripts/promote-production.sh
 
   # What went live, onto the technical log (R1369000). Production's tip is the promotion's merge
@@ -663,7 +660,7 @@ jobs:
           STATS_AFTER_RESULT: ${{ steps.stats_after.outputs.result }}
         run: bash "$RUNNER_TEMP/deploy-rollback.sh" report
 
-  # A promotion that failed after a super run (the daily promotion, or a merge once a promotion's run
+  # A promotion that failed after a super run (a merge once a promotion's run
   # passed) or a deploy that failed: production waits on it, so it is handed to the night bot as
   # `priority:high`, as super.yml hands it a red run, and the bot takes it before every other queued
   # item (bot/go/internal/queue `GateTitles`). Squishy takes only what a person hands it (#3676).
@@ -712,7 +709,7 @@ jobs:
           body=$(printf '%s\n' \
             "[promote-production run]($RUN_URL): $what failed (promote: $PROMOTE, deploy: $DEPLOY), so production did not move to what the super run passed." \
             "" \
-            "Night bot: production waits on this, so it is yours and it comes first (\`priority:high\`). Read the failed job's log, find the cause and fix it in a pull request on \`main\`. A failure outside your reach (\`.github/\`, a secret, Cloudflare's or GitHub's settings) is a person's: say exactly what they must do. Once it is fixed, the next daily promotion, a \`/promote\` on the production issue, or *promote production* run with \`redeploy\` moves production; a deploy that passes closes this." \
+            "Night bot: production waits on this, so it is yours and it comes first (\`priority:high\`). Read the failed job's log, find the cause and fix it in a pull request on \`main\`. A failure outside your reach (\`.github/\`, a secret, Cloudflare's or GitHub's settings) is a person's: say exactly what they must do. Once it is fixed, a person promotes again (a \`/promote\` on the production issue, or *promote production* from the Actions tab, with \`redeploy\` when \`_production\` already holds the commit); a deploy that passes closes this." \
             "" \
             "---" \
             "_Posted by \`.github/workflows/promote-production.yml\`._")
