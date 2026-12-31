@@ -21425,9 +21425,11 @@
     "10664": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T20:05:45Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T20:44:13Z",
         "family": "muse",
@@ -21437,6 +21439,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz JSON contract test plays the Jlards wave too\"} -->\n- Added the Jlards JSON contract test to [fuzz_json.rs](/home/runner/work/_temp/work/item-10659/crates/tools/tests/fuzz_json.rs): `fuzz_json_jlards_wave_is_one_object_with_the_queues_fields` runs the built binary as `fuzz --jlards --from 1 --seeds 1 --json` and pins the queue's contract through the e\u2026\n- How I tested it:\n- - `cargo test -p jackioh-tools --test fuzz_json` \u2014 all 6 tests pass, including the new one.\n- - Mutation check: I temporarily dropped `\"signature\"` from `Wave::json` in `fuzz.rs` and ran the new test with stall env vars forcing a Jlards failure entry. It failed as required (`failure without a 'signature'`, entry showing `\"start\":\"jlards\"`), then I reverted \u2014 `git diff` confirms only the tes\u2026\n- - `cargo fmt --check` passes and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` is clean.\n- Decisions the issue left open, all following the plan since the code confirmed it:\n- - One seed, not four, because `GameSetup::jlards` carries no rotation dimension like the handicap and Duos waves do \u2014 extra seeds would buy runtime with no new coverage.\n- - Reused the shared helpers instead of a Duos-style custom loop because Jlards failures serialize through the same `Wave::json` as the plain wave (confirmed in the mutation output).\n- - No spec or SURFACE edit and no ruling, because the test pins existing JSON fields without changing any specified behavior.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10659 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10659/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10659,
       "kind": "review",
       "live": "reviewing",
