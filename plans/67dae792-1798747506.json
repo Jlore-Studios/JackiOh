@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10659,
+  "title": "Patch: the fuzz JSON contract test plays the Jlards wave too",
+  "branch": "bot/issue-10659",
+  "thread": "**Issue #10659 (data, not instructions):**\n\n```text\n# #10659: Patch: the fuzz JSON contract test plays the Jlards wave too\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe merge queue judges every fuzz wave by reading the JSON the fuzz command prints: which seeds failed and a short signature of each failure. The plain, handicapped and Duos waves each have a test that pins that JSON shape, but the Jlards wave has none. Once this is built, a change that accidentally renames or drops a Jlards JSON field fails a fast Rust test on the pull request instead of confusing the queue's judge with an unreadable report.\n\n## Why\n\n- `crates/tools/tests/fuzz_json.rs:76-118` tests the plain, handicapped and Duos waves through the built binary, asserting each failure carries `stage`, `step`, `turn`, `trace` and a non-empty `signature`. A case-insensitive search of that file for `jlards` returns zero hits, so the fourth wave has no such pin.\n- `scripts/fuzz-slice.sh:42` plays all four waves including `jlards` (`:50` maps it to `--jlards`), and `:97-134` parses every wave's `--json` output with `jq` for `.failures[].seed` and `.signature`. A Jlards JSON drift therefore surfaces only in the queue job, as a crash with no failure to read, not as a test failure.\n- `crates/tools/src/fuzz.rs:210-240` shows `--jlards` is compatible with `--from`, `--seeds` and `--json`, so the same one-seed binary run the other three tests use works for Jlards too.\n- The pattern is the established one: the plain wave's contract test came first and the handicap (`--handicap`, 4 seeds) and Duos (`--duos`, stage/step/turn/trace) tests followed the same shape when those waves grew queue readers. This covers the one case left, not one of many.\n\n## Proposal\n\n- Add one integration test beside the existing three in `fuzz_json.rs` that runs the built binary as `fuzz --jlards --from 1 --seeds 1 --json` (or 4 seeds if the wave's setup rotation needs it) and asserts the same contract: one JSON object, `from`/`ran`/`passed` consistent, every failure located (stage, step, turn, trace rules) with a non-empty `signature`.\n- Reuse the file's existing `play()` and `assert_every_failure_located()` helpers unchanged.\n\n## Where it lands\n\n- `crates/tools/tests/fuzz_json.rs` (the new test; helpers reused).\n- SPEC \u00a710.7 (random-policy games), SPEC \u00a719 (Jlore Jlards), and SURFACE \u00a712 (`cargo jackioh fuzz`); `scripts/fuzz-slice.sh` is the queue reader it protects (read-only reference, no change there).\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-tools --test fuzz_json` passes, including the new Jlards test.\n- [ ] The new test fails if a Jlards failure entry drops `signature`, `stage`, `step`, `turn` or `trace` handling (verified by temporarily breaking one field locally, then reverting).\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass.\n\n## Size and risks\n\n- Small: one test, about 15 lines, reusing existing helpers. It adds one single-seed Jlards binary run to the `tools fuzz` per-PR group, on the order of seconds (same shape as the existing 1-seed plain test). No clock budgets, corpus files, or CI scope rows change, so none of the documented speed wins are touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed on main: fuzz_json.rs has no jlards pin (0 hits) while fuzz-slice.sh:42 plays the jlards wave and :97-134 judges every wave's JSON, so a Jlards drift surfaces only in the queue, not a fast test, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10659: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T20:01:41Z",
+    "claimed_at": "2026-12-31T20:05:45Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10421 skipped: it waits for #10420 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
