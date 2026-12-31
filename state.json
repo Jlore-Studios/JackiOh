@@ -15932,9 +15932,11 @@
     "10540": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T07:51:59Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T09:03:34Z",
         "family": "muse",
@@ -15944,6 +15946,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the solver's lane-aware keyword list is held to its spec row\"} -->\n- The \u00a717.4 `SOLVER_LANE_KEYWORDS` row now names Two-Man-L and Two-Man-R, and a holding test fails the build whenever the constant, the restated list, or the row drift apart.\n- **What changed**\n- - [spec/17-puzzles.md](/home/runner/work/_temp/work/item-10532/spec/17-puzzles.md): \u00a717.4 row gains `Two-Man-L, Two-Man-R` after `Wide` and cites `[[R10343020]]` beside `[[R8353001]]` and `[[R10481000]]`. No new ruling: the Two-Man rule already exists, so this only records its lane-merge consequenc\u2026\n- - [config.rs](/home/runner/work/_temp/work/item-10532/crates/run/src/config.rs): the `SOLVER_LANE_KEYWORDS` doc comment cites `R8353001, R10343020, R10481000`; the constant itself is untouched.\n- - [solve_tests.rs](/home/runner/work/_temp/work/item-10532/crates/run/src/puzzle/solve_tests.rs): new `solver_lane_keywords_match_the_spec_row` test. It restates all 18 kinds (one per line, in the constant's order, `tune_live`-style), asserts the restated set equals the constant as a set (length pl\u2026\n- - [ci-scope.sh](/home/runner/work/_temp/work/item-10532/scripts/ci-scope.sh): `spec/17-puzzles.md` maps to `rust_server rust_tools_wasm rust_sims`, so a row-only edit still runs the run crate's groups.\n- **How I tested it**\n- - `cargo test -p jackioh-run solver_lane_keywords` passes; I also removed `Two-Man-R` from the row temporarily and watched the test fail, then restored the row (the final diff shows only the intended line).\n- - `cargo test -p jackioh-run puzzle` passes (115 passed, 0 failed).\n- - `cargo jackioh spec check` passes (4855 rulings, 10852 proofs); `cargo jackioh comments check` passes; `cargo fmt --check` passes.\n- - The scans test holding the scope map to outside-crate includes (`ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it`) passes with the new row.\n- - `cargo clippy -p jackioh-run --all-targets --features jackioh-engine/testkit -- -D warnings` is clean. Note: the plain form without that feature flag fails on `chooser_options` dead code in `crates/engine/src/view_for.rs`, which is used only from testkit-gated code. That file is untouched by this\u2026\n- **Decisions the issue left open**\n- - Followed the planner's no-new-ruling call: no pending note, no ruling file touched.\n- - Put the test in the existing `solve_tests.rs` beside the other lane-merge tests instead of a new module, and skipped a Two-Man end-to-end behavior test since the merge logic reads the constant generically and Crit/Unlucky behavior is already pinned.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10532 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10532/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10532,
       "kind": "review",
       "live": "reviewing",
