@@ -13517,6 +13517,7 @@
       "review_notes": "",
       "run_id": "52884601773",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1890,
       "started_at": "2026-12-31T02:13:24Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -68525,9 +68526,33 @@
         "title": "Patch: the queue banner says when the wait cannot reach the server, on every screen",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "4a14a57e01268b28e20da391740127563aa02df1",
+        "issue": 10482,
+        "merged_at": "2026-12-31T02:46:18Z",
+        "n": 1890,
+        "pr": 10492,
+        "queued_at": "2026-12-31T02:46:18Z",
+        "sha": "688dd5dc67672965960475b343fed364149bf3f9",
+        "status": "queued",
+        "title": "Patch: the bot's keyword table is held to the keywords Battlegrounds can show",
+        "tries": 0
       }
     ],
-    "count": 1889
+    "count": 1890
   },
   "statistics": {
     "at": "2026-12-31T02:39:50Z"
