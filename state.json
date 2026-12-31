@@ -11816,8 +11816,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-4",
-      "owner_since": "2026-12-31T06:56:46Z",
-      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-3` it refused a call; its limit resets at 2026-12-31T05:30:00Z; it can start again only in 1h 23m, more than the 20 minutes an item waits for its owner",
+      "owner_since": "2026-12-31T13:37:08Z",
+      "owner_why": "its turn came (#10537, which it waited behind, closed), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-30T17:13:21Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -14499,21 +14499,28 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10440,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
-      "queued_at": "2026-12-31T08:03:00Z",
+      "queued_at": "2026-12-31T13:37:08Z",
       "round_tier": "strong",
       "run_id": "52928270410",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-31T08:04:35Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-4",
+        "since": "2026-12-31T13:37:08Z",
+        "until": "2026-12-31T14:07:08Z",
+        "why": "#10537, which it waited behind, closed"
+      },
       "verdict_rounds": 4,
       "votes": {
         "approvals": [
@@ -14534,17 +14541,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          10537
-        ],
-        "ends": "2026-12-31T15:24:39Z",
-        "from_run": "52928270410",
-        "head": "2073cddae0669cb83c244b0e545a33c61c9b979f",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-31T13:24:39Z"
       }
     },
     "10508": {
