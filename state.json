@@ -15848,54 +15848,32 @@
     "10531": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-31T05:47:25Z",
+      "feedback_since": "2026-12-31T08:23:45Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10510,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The docked shop's board layout moved into the lazy Shop chunk. On desktop, a Jlards game whose Shop chunk is not yet loaded paints the duel's grid, then moves every row when the shop arrives. This breaks the acceptance criterion 'Opening them moves no other row (sized fallback, phone and desktop)'. Fix: put the `.board[data-shop=\"docked\"]` rules and the bare `.jl-dock` rule in a stylesheet that Board.tsx imports statically, and correct the comment.",
-          "evidence": "The comment says 'the dock's column is sized by board.css's grid either way', which is false. A grep of every stylesheet for `data-shop` finds only jlards/shop.css, jlards/purse.css and one sideline.css rule; board.css has none. shop.css:435-552 alone sets `--jl-dock-w`, `grid-template-columns: minmax(0,1fr) var(--jl-dock-w)` (300-400px), five grid rows, the grid-row of hand-opponent, field, control-bar, seat-you, hand-you and the dock, the hidden log, and a different `--card-h`. It is imported only by jlards/Shop.tsx:19, which is now reached only through `import()`. Until it loads, board.css:3289-3302 applies: a 250px sidebar, four rows, the log visible, and `.jl-dock` auto-placed with no grid position. Game.tsx starts the prefetch in a mount effect, after the board has rendered, so the first Jlards game of a page load hits this.",
-          "severity": "blocking",
-          "where": "apps/web/src/game/Board.tsx:740"
-        },
-        {
-          "claim": "The purse, toggle and strip fallbacks are not layout-sized, because the CSS that gives them size or takes them out of flow is in the same lazy chunks. The seat, control bar and field can shift when each chunk arrives. Fix: load those slot rules statically, and give the purse and toggle fallbacks the real entry's reserved size at each breakpoint.",
-          "evidence": "PurseFallback is an empty `<span class=\"mana jl-purse\">`. `.mana` (board.css:520) sets no width or height, and the two-line grid is in the lazy purse.css:4-10, whose own phone comment says 'the seats grow by a line'. purse.css:127-131 also changes the hero's width for `.board[data-shop]` on tablets, so that arrives late too. The toggle fallback inlines only minHeight 44; its content (word, mana, Buys) and its padding, `inline-flex` and `flex: 0 0 auto` (shop.css:324-337) are absent, so it widens in the flex control bar when it loads. StripFallback's comment says 'absolute over the field, so it holds no grid row', but `position: absolute` is in the lazy premoves.css:4-5. Before that loads, the div is an in-flow item of the `.field` grid (board.css:1040-1048) and adds an implicit row and its gap.",
-          "severity": "blocking",
-          "where": "apps/web/src/game/Board.tsx:733"
-        },
-        {
-          "claim": "When a chunk fails to load, its retry UI is drawn with classes whose CSS was in the failed chunk, so it is unstyled and in flow, and the wrong layout stays until a retry succeeds. The static stylesheet needs to cover these slots too.",
-          "evidence": "SlotRetry uses `jl-dock`, `jl-premoves` and `mana jl-purse`, and the three MarksRetry copies (Board.tsx, Hand.tsx:70, Zone.tsx:48) use `jl-marks` and `jl-mark`. `.jl-marks { position: absolute }` and the 28px `.jl-mark` size are only in premoves.css:93-113, imported only by Premoves.tsx. After a failure, each marked hand slot and zone, and End turn, gets an in-flow button with no visible text instead of an overlay. With a failed Shop chunk, a desktop board keeps the duel grid described in the first finding.",
-          "severity": "blocking",
-          "where": "apps/web/src/game/Board.tsx:755"
-        },
-        {
-          "claim": "The test that claims to prove the entries load 'moving no other row' cannot detect a shift, so the unmet criterion passes green. Add a check that fails when the slot layout CSS is reachable only through a lazy chunk.",
-          "evidence": "The assertions cover only class names, `aria-hidden`, emptiness and an inline `minHeight: 44px`, in jsdom, which does no layout. No test reads the stylesheets or checks that the `.board[data-shop=\"docked\"]`, `.jl-dock`, `.jl-purse`, `.jl-shop-toggle`, `.jl-premoves` and `.jl-marks` rules are in Board.tsx's static import graph. The repository already has stylesheet-reading tests to copy (`readSheet` in game/Board.test.tsx) and the static-graph helper in net/first-load.test.ts.",
-          "severity": "blocking",
-          "where": "apps/web/src/game/Board.jlardsLazy.test.tsx:66"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
+      "question": "",
       "queued_at": "2026-12-31T08:22:34Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52930867302",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-31T08:23:45Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
