@@ -1324,7 +1324,7 @@
   "A friend is watching": "친구 한 명이 관전하고 있어요",
   "{count} friends are watching": "친구 {count}명이 관전하고 있어요",
   "Watching": "관전 중",
-  "Your friends can always watch your online games, a few seconds behind. To stop someone watching, remove them as a friend or block them.": "친구는 언제든 몇 초 늦게 내 온라인 게임을 볼 수 있어요. 보지 못하게 하려면 친구에서 삭제하거나 차단하세요.",
+  "Your friends can always watch your online games, {seconds} seconds behind. To stop someone watching, remove them as a friend or block them.": "친구는 언제든 {seconds}초 늦게 내 온라인 게임을 볼 수 있어요. 보지 못하게 하려면 친구에서 삭제하거나 차단하세요.",
   "Add a friend by their username": "사용자 이름으로 친구 추가",
   "name#tag": "이름#태그",
   "Add": "추가",

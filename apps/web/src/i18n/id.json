@@ -1324,7 +1324,7 @@
   "A friend is watching": "Seorang teman menonton",
   "{count} friends are watching": "{count} teman menonton",
   "Watching": "Menonton",
-  "Your friends can always watch your online games, a few seconds behind. To stop someone watching, remove them as a friend or block them.": "Temanmu selalu bisa menonton game daringmu, beberapa detik di belakang. Untuk menghentikan penonton, hapus dia dari daftar teman atau blokir dia.",
+  "Your friends can always watch your online games, {seconds} seconds behind. To stop someone watching, remove them as a friend or block them.": "Temanmu selalu bisa menonton game daringmu, {seconds} detik di belakang. Untuk menghentikan penonton, hapus dia dari daftar teman atau blokir dia.",
   "Add a friend by their username": "Tambah teman berdasar nama pengguna",
   "name#tag": "nama#tag",
   "Add": "Tambah",
