@@ -70359,41 +70359,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-23T09:37:43Z",
-        "every": 5,
-        "findings": 0,
-        "head": "1ec63f522aad97a70638c671747bd825f31eecd5",
-        "issue": 8814,
-        "merged_at": "2026-12-23T09:23:00Z",
-        "n": 1425,
-        "pr": 8901,
-        "queued_at": "2026-12-23T09:23:00Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51298840251",
-        "sha": "3b22ff0ed704a826a50853445d04900082f061cb",
-        "started_at": "2026-12-23T09:32:31Z",
-        "status": "done",
-        "title": "Patch: Copy buttons say Copied each time, and a bot token that failed to copy says so before it is gone",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -73876,7 +73841,9 @@
           "provider": "muse-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-31T15:20:23Z",
         "every": 5,
+        "findings": 0,
         "head": "a1bad1f448370c503f3b443777f44640c5c93b4e",
         "issue": 10567,
         "merged_at": "2026-12-31T15:10:33Z",
@@ -73889,12 +73856,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:03370d3a-1798729990",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52988517730",
         "sha": "99da5b7c45256f26dae5127e9f7b1f081c4c8606",
         "started_at": "2026-12-31T15:13:40Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: notebook 03 triages the Jlards screen's runs",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1925
