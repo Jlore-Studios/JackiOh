@@ -18502,6 +18502,8 @@
       }
     },
     "10589": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T13:28:45Z",
@@ -18515,8 +18517,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the co-op and Battlegrounds socket's own words read in the reader's language\"} -->\n- What changed: the co-op and Battlegrounds sockets' own words now read translated. I added the three missing entries to each of [zh-CN.json](/home/runner/work/_temp/work/item-10546/apps/web/src/i18n/zh-CN.json) and [es.json](/home/runner/work/_temp/work/item-10546/apps/web/src/i18n/es.json), placed \u2026\n- How I tested it:\n- - `pnpm --dir apps/web test src/i18n/i18n.test.ts src/duos/socket.test.ts src/battlegrounds/online.test.ts` \u2014 174 passed, including the two new #10546 tests and the untouched #7012 test.\n- - Negative checks: removed the co-op refusal from zh-CN and the signed-out line from es in turn; each time the guard failed naming the exact source (`duos/socket.ts:199: \"the server refused this co-op socket\"`, `battlegrounds/online.ts:98: \"Sign in again to play.\"`). Both entries restored, and a fi\u2026\n- - `pnpm --dir apps/web test src/i18n/language-data.test.ts src/i18n/senses.test.ts src/writing.test.ts src/wording.test.ts src/fonts.test.ts` \u2014 163 passed.\n- - `pnpm --dir apps/web typecheck` passes, though only with `NODE_OPTIONS=--max-old-space-size=8192`; the default 2 GB heap OOMs `tsc` in this environment even with no changes, so that's environmental, not this diff. `pnpm exec eslint apps/web/src/i18n/i18n.test.ts` is clean.\n- Decisions the task left open:\n- - Chinese \"Sign in again to play.\" became \u8bf7\u91cd\u65b0\u767b\u5f55\u540e\u518d\u73a9\u3002 rather than a literal \u4ee5\u73a9, which reads stiff; the \u518d\u2026 form matches how the file words neighboring sign-in lines.\n- - Spanish refusals keep the duel's \"conexi\u00f3n con la partida\" frame with each mode's own name (\"partida cooperativa\", \"partida de Campos de batalla\", matching existing entries) instead of a shorter \"conexi\u00f3n cooperativa\".\n- - Only zh-CN and es got entries, per the plan; the guard pins exactly `signedOut` plus `refused` per file so a moved or reworded literal fails, and asserts the Spanish switch resolved so a stuck Chinese load can't pass.\n- Reviewers should look twice at the translation choices above; a native speaker's wording fix is the main residual risk, and it's contained to two dictionary lines each.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10546 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10546/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10546,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T14:20:05Z",
         "from_run": "52973201309",
         "gates": [
           {
@@ -18635,7 +18640,14 @@
         "source": "build",
         "until": "2026-12-31T14:48:46Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-31T14:18:46Z",
+      "run_id": "pending:2078337b-1798726765",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T14:20:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47110,9 +47122,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T14:13:44Z",
+    "at": "2026-12-31T14:20:05Z",
     "url": "",
-    "what": "review #10584 on claude-1"
+    "what": "review #10589 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-31T13:51:59Z",
