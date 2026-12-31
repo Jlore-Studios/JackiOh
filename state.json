@@ -20866,22 +20866,30 @@
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
-          "claude"
+          "muse"
         ],
-        "builder": "claude",
-        "built_by": "claude-3",
+        "builder": "muse",
+        "built_by": "muse-1",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/tools/README.md"
+          ],
+          "from": "c6a4345215a6ad1ba8294ff091425af6c22fcc11",
+          "main": "f52d9050fae03a47faadd0caa1273d691790f4a7"
+        },
         "rejections": [],
         "reviews": [
           {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "53022550740",
-            "tier": "strong"
+            "family": "muse",
+            "provider": "muse-1",
+            "run": "53040486026",
+            "tier": "medium"
           }
         ],
-        "sha": "c6a4345215a6ad1ba8294ff091425af6c22fcc11",
+        "sha": "b342310a4d10687c046282e19fb578ed65ad7de0",
         "tiers": {
-          "claude": "strong"
+          "muse": "medium"
         }
       }
     },
