@@ -3629,7 +3629,7 @@ pub fn board_of(state: &GameState, view: &PlayerView) -> Value {
 pub(crate) type PileFaces = IndexMap<String, (CardView, Value)>;
 
 /// R10440000: the board `view_for` would give `viewer` now, for a step: without what its hand's and graveyard's
-/// cards could do, since a step offers no play, and with the JSON of a pile's unchanged cards out of `faces`.
+/// cards could do and any premoves, since a step offers no move, and with the JSON of a pile's unchanged cards out of `faces`.
 pub(crate) fn board_at(state: &GameState, viewer: PlayerId, faces: &mut PileFaces) -> Value {
     #[cfg(feature = "testkit")]
     crate::testkit::seams::probe_view(state, viewer);
@@ -3645,7 +3645,7 @@ pub(crate) fn board_at(state: &GameState, viewer: PlayerId, faces: &mut PileFace
             you: &side(viewer),
             opponent: &side(opponent_of(viewer)),
             marketplace: crate::marketplace::marketplace_view(state, viewer).as_ref(),
-            jlards: crate::jlards::view::jlards_view(state, viewer).as_ref(),
+            jlards: crate::jlards::view::jlards_view(state, viewer, false).as_ref(),
             black_hole: black_hole_view(state).as_ref(),
             slashed_lane: state.slashed_lane,
         },
@@ -3705,7 +3705,7 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
     let auras = AuraTable::lazy(state);
     let judging = crate::subsystems::feng_shui::judging(state);
     let (events, causes, seen_before) = recent_events(state, player_id);
-    let jlards = crate::jlards::view::jlards_view(state, player_id);
+    let jlards = crate::jlards::view::jlards_view(state, player_id, true);
     let premoves = jlards.as_ref().and_then(|jlards| jlards.premoves.as_deref());
     let hidden_targets = hidden_targets_of(state, player_id, premoves.unwrap_or_default());
     let mut view = PlayerView {

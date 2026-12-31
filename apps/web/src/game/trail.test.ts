@@ -3,8 +3,8 @@
 import type { GameEvent, PlayerView, ViewStep } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
-import { baseView, emptySide, unit, withEvents } from "../test/fixtures.ts";
-import { applyPatch, stepBy, trailOf } from "./trail.ts";
+import { baseView, emptySide, jlardsView, unit, withEvents } from "../test/fixtures.ts";
+import { applyPatch, passingView, stepBy, trailOf } from "./trail.ts";
 
 const healed = (amount: number): GameEvent => ({ type: "healed", targetId: "hero-p1", amount });
 
@@ -39,6 +39,22 @@ describe("R10440000 a view's trail", () => {
       expect(view.pending, "a board on the way asks nothing").toBeNull();
       expect("trail" in view).toBe(false);
     }
+  });
+
+  it("R10440000 a step without premoves rebuilds from a view that has them", () => {
+    const jlards = jlardsView();
+    const view: PlayerView = { ...AFTER, jlards: { ...jlards, premoves: [{ type: "endTurn" }] }, trail: [{ at: 2, undo: { within: { jlards: { gone: ["premoves"] } } } }] };
+    expect(trailOf(view, EVENTS, BEFORE).map((step) => step.view.jlards)).toEqual([jlards]);
+  });
+
+  it("R10440001 a passing board offers no premoves", () => {
+    const jlards = jlardsView();
+    const view: PlayerView = { ...AFTER, jlards: { ...jlards, premoves: [{ type: "endTurn" }] } };
+    const passing = passingView(view);
+    expect(passing.jlards).toEqual(jlards);
+    expect("premoves" in (passing.jlards ?? {})).toBe(false);
+    expect(view.jlards?.premoves, "the view it came from keeps them").toHaveLength(1);
+    expect("jlards" in passingView(AFTER), "and a duel gains nothing").toBe(false);
   });
 
   it("R10440000 a view with no trail has no steps", () => {
