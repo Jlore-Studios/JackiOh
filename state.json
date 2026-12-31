@@ -11091,6 +11091,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T19:36:11Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 2,
       "waiting_comment": 8231015070
