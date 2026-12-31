@@ -15076,6 +15076,13 @@
     "10521": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T06:51:09Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: the change is tools-side test tooling plus a text scan and docs, with no engine rule, AI, migration or cross-crate design, in about 8 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
