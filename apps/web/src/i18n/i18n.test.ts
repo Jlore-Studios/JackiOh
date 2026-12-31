@@ -1159,6 +1159,13 @@ describe("R711000 internationalisation and reader language", () => {
         "Sihir berikutnya mendapatkan Gema +1",
         "Jumlah kali (2)",
       ],
+      ja: [
+        "すべての敵に2ダメージを与える。自分のヒーローは装甲を2得る",
+        "断末魔：ランダムな本2冊を手札に加える。",
+        "手札とデッキのすべてのカードを2回強化する",
+        "次の呪文は残響+1を得る",
+        "回数 (2)",
+      ],
       ko: [
         "모든 적에게 피해 2 주기. 내 영웅이 방어도 2 얻기",
         "죽음의 메아리: 무작위 책 2장을 내 손패에 넣습니다.",
@@ -2319,6 +2326,10 @@ describe("R9596000 a language that is not finished", () => {
       右の家: "正しい家",
       虚栄カード: "Vaingloriousカード",
       立っている間: "カウンターが残っている間",
+      スモーク: "煙",
+      偉大なるクリップ理論: "大クリップ理論",
+      BUSTEDカード: "壊れカード",
+      市場は空: "マーケットプレイスは空",
     };
     const files = [join(SRC, "i18n/ja.json"), join(SRC, "../../../crates/cards/languages/ja.json")];
     const wrong = files.flatMap((file) => {
