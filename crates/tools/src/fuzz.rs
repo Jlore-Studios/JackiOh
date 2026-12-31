@@ -130,11 +130,12 @@
 //! `changed battlegrounds passed over:` line, so the duel line never changes. A change with no `bg-*` id
 //! plays nothing new.
 //!
-//! Then the changed-Jlards rotation (#10476): when the change touches Jlards cards, one bounded run of
-//! Jlards games over seeds `1..=n`, where `n` is the fewest seeds holding every holdable changed Jlards
-//! id in `CHANGED_JLARDS_DEALS_PER_CARD` games, at most `CHANGED_JLARDS_MAX_SEEDS`. A failure prints a
-//! `reproduce:` line with `--jlards`, and ids no played seed held print in a `changed jlards passed over:`
-//! line. A change with no Jlards id plays nothing new.
+//! Then the changed-Jlards rotation (#10476): when the change touches Jlards cards, at most
+//! `CHANGED_JLARDS_MAX_GAMES` Jlards games on seeds picked from `1..=CHANGED_JLARDS_SEARCH_SEEDS`, since a
+//! shop cannot be forced: every changed id is held once before any is held
+//! `CHANGED_JLARDS_DEALS_PER_CARD` times. A failure prints a `reproduce:` line with `--jlards`, and ids no
+//! played seed held print in a `changed jlards passed over:` line. A change with no Jlards id plays
+//! nothing new.
 //!
 //! # The daily run's size (#3113, R6079000)
 //!
@@ -163,6 +164,7 @@ use indexmap::{IndexMap, IndexSet};
 use jackioh_cards::{CATALOG, register_all, shipped_versions};
 use jackioh_engine::config::JLARDS_EDITION;
 use jackioh_engine::jlards::JlardsSetup;
+use jackioh_engine::jlards::pool::{DRAFT_POOL, PROPHET_POOL, RESOURCE_PILES, VALOR_PILES};
 use jackioh_engine::testkit::{
     I6_GATE_STRIDE, I8_GATE_STRIDE, I14_GATE_STRIDE, ListedFinding, create_invariant_monitor,
     malformed_actions, malformed_answers, preview_every_set, prompt_blocked_action, set_ships,
@@ -378,7 +380,7 @@ fn play_changed_cards(root: &Path) -> Vec<String> {
         }
     }
     if !jlards_ids.is_empty() {
-        failed.extend(play_changed_jlards_rotation(&jlards_ids));
+        failed.extend(play_changed_jlards_rotation(&jlards_ids).failed);
     }
     if !changed.bg_ids.is_empty() {
         failed.extend(play_changed_bg_rotation(&changed.bg_ids));
@@ -532,120 +534,168 @@ fn play_changed_handicap_rotation(forcing: &Forcing) -> Vec<String> {
     failed
 }
 
-/// The shop and starting deck of one Jlards seed: its piles' ids and what it deals. Creating a game is
-/// cheap, so the rotation counts from `create_game` rather than copying the shop's dealing rules.
+/// What one Jlards seed's game can hold: its piles, the starting deck, and any card no pile sells that one of
+/// those names in its `refs` (Cursed Pig, which the witches make). Creating a game is cheap, so this asks
+/// `create_game` rather than copying the shop's dealing rules.
 fn jlards_held_ids(seed: u32) -> IndexSet<String> {
-    let _preview = preview_every_set();
-    register_all();
     let setup = GameSetup::jlards(seed);
     let state = create_game(&setup.create_options((Vec::new(), Vec::new())));
-    let mut held = IndexSet::new();
+    let mut held: IndexSet<String> = jackioh_engine::jlards::deal::starting_deck()
+        .into_iter()
+        .collect();
     if let Some(jlards) = &state.jlards {
         held.extend(jlards.piles.iter().map(|pile| pile.def_id.clone()));
     }
-    held.extend(jackioh_engine::jlards::deal::starting_deck());
+    let sold = jlards_sold_ids();
+    let made: Vec<String> = held
+        .iter()
+        .filter_map(|id| CATALOG.get(id.as_str()))
+        .flat_map(|def| def.refs.iter().flatten())
+        .filter(|id| !sold.contains(id.as_str()))
+        .cloned()
+        .collect();
+    held.extend(made);
     held
 }
 
-/// The fewest seeds from seed 1 after which every changed Jlards id a shop can hold was held in
-/// `CHANGED_JLARDS_DEALS_PER_CARD` games, at most `CHANGED_JLARDS_MAX_SEEDS`. Ids no seed of the cap
-/// holds are left out (Cursed Pig among them); 0 when none can be held.
-fn jlards_rotation_seeds(ids: &[String]) -> u32 {
-    if ids.is_empty() {
-        return 0;
-    }
-    let held_per_seed: Vec<IndexSet<String>> = (1..=CHANGED_JLARDS_MAX_SEEDS).map(jlards_held_ids).collect();
-    let mut ever: IndexSet<String> = IndexSet::new();
-    for held in &held_per_seed {
-        for id in ids {
-            if held.contains(id) {
-                ever.insert(id.clone());
-            }
-        }
-    }
-    if ever.is_empty() {
-        return 0;
-    }
-    let mut counts: IndexMap<String, u32> = IndexMap::new();
-    for (index, held) in held_per_seed.iter().enumerate() {
-        for id in &ever {
-            if held.contains(id) {
-                *counts.entry(id.clone()).or_insert(0) += 1;
-            }
-        }
-        if ever
+/// Every id a Jlards shop can sell, whatever its set.
+fn jlards_sold_ids() -> IndexSet<&'static str> {
+    RESOURCE_PILES
+        .iter()
+        .chain(VALOR_PILES)
+        .map(|pile| pile.def_id)
+        .chain(DRAFT_POOL.iter().copied())
+        .chain(PROPHET_POOL.iter().map(|card| card.def_id))
+        .collect()
+}
+
+/// What each seed the rotation may play can hold.
+fn jlards_shops() -> Vec<(u32, IndexSet<String>)> {
+    let _preview = preview_every_set();
+    register_all();
+    (1..=CHANGED_JLARDS_SEARCH_SEEDS)
+        .map(|seed| (seed, jlards_held_ids(seed)))
+        .collect()
+}
+
+/// The seeds of `shops` to play for `ids`, ascending, at most `CHANGED_JLARDS_MAX_GAMES`. Each pick is the
+/// seed holding the most ids not held yet, then the most still short of `CHANGED_JLARDS_DEALS_PER_CARD`
+/// games, then the lowest.
+fn jlards_rotation_seeds(shops: &[(u32, IndexSet<String>)], ids: &[String]) -> Vec<u32> {
+    let mut games: IndexMap<&str, u32> = ids.iter().map(|id| (id.as_str(), 0)).collect();
+    let mut chosen: Vec<u32> = Vec::new();
+    while chosen.len() < CHANGED_JLARDS_MAX_GAMES {
+        let holding = |held: &IndexSet<String>, below: u32| {
+            games
+                .iter()
+                .filter(|(id, count)| **count < below && held.contains(**id))
+                .count()
+        };
+        let best = shops
             .iter()
-            .all(|id| counts.get(id).copied().unwrap_or(0) >= CHANGED_JLARDS_DEALS_PER_CARD)
-        {
-            return u32::try_from(index + 1).unwrap_or(CHANGED_JLARDS_MAX_SEEDS);
+            .filter(|(seed, _)| !chosen.contains(seed))
+            .map(|(seed, held)| {
+                let short = holding(held, CHANGED_JLARDS_DEALS_PER_CARD);
+                ((holding(held, 1), short, std::cmp::Reverse(*seed)), held)
+            })
+            .filter(|((_, short, _), _)| *short > 0)
+            .max_by_key(|(rank, _)| *rank);
+        let Some(((_, _, std::cmp::Reverse(seed)), held)) = best else {
+            break;
+        };
+        chosen.push(seed);
+        for (id, count) in &mut games {
+            *count += u32::from(held.contains(*id));
         }
     }
-    CHANGED_JLARDS_MAX_SEEDS
+    chosen.sort_unstable();
+    chosen
 }
 
 /// The summary's passed-over line for the Jlards rotation, if any.
-fn jlards_passed_over_line(passed_over: &[PassedOver]) -> Option<String> {
-    if passed_over.is_empty() {
-        return None;
-    }
+fn jlards_passed_over_line(passed_over: &[String]) -> Option<String> {
     let entries: Vec<String> = passed_over
         .iter()
-        .map(|passed| format!("{} ({})", passed.id, passed.reason))
+        .map(|id| format!("{id} ({PASSED_OVER_JLARDS_UNHELD})"))
         .collect();
-    Some(format!("changed jlards passed over: {}", shown_ids(&entries)))
+    (!entries.is_empty()).then(|| format!("changed jlards passed over: {}", shown_ids(&entries)))
 }
 
-/// Why the Jlards rotation passes over `id`: Cursed Pig is never made, anything else was simply never held.
-fn jlards_passed_over(id: &str) -> PassedOver {
-    PassedOver {
-        id: id.to_string(),
-        reason: if id == JLARDS_UNMADE_ID {
-            PASSED_OVER_JLARDS_UNMADE
-        } else {
-            PASSED_OVER_JLARDS_UNHELD
-        },
-    }
+/// What the changed-Jlards rotation played.
+#[derive(Default)]
+struct JlardsRotation {
+    seeds: Vec<u32>,
+    passed: usize,
+    passed_over: Vec<String>,
+    failed: Vec<String>,
 }
 
-/// The changed-Jlards rotation (#10476): one bounded run of Jlards games holding the changed Jlards ids.
-/// Returns the messages of what failed; prints the run, its `reproduce:` and passed-over lines, and which
+/// The changed-Jlards rotation (#10476). Prints the run, its `reproduce:` and passed-over lines, and which
 /// changed ids the games played and which they never did (information only: the policy may not buy one).
-/// Nothing when no seed can hold an id.
-fn play_changed_jlards_rotation(jlards_ids: &[String]) -> Vec<String> {
+fn play_changed_jlards_rotation(jlards_ids: &[String]) -> JlardsRotation {
     if jlards_ids.is_empty() {
-        return Vec::new();
+        return JlardsRotation::default();
     }
-    let seeds = jlards_rotation_seeds(jlards_ids);
-    if seeds == 0 {
-        let passed_over: Vec<PassedOver> = jlards_ids
+    let shops = jlards_shops();
+    let seeds = jlards_rotation_seeds(&shops, jlards_ids);
+    let (held, passed_over): (Vec<String>, Vec<String>) = jlards_ids.iter().cloned().partition(|id| {
+        shops
             .iter()
-            .map(String::as_str)
-            .map(jlards_passed_over)
-            .collect();
-        if let Some(line) = jlards_passed_over_line(&passed_over) {
-            println!("{line}");
-        }
-        return Vec::new();
+            .any(|(seed, held)| seeds.contains(seed) && held.contains(id))
+    });
+    let mut rotation = JlardsRotation {
+        seeds,
+        passed_over,
+        ..JlardsRotation::default()
+    };
+    if !rotation.seeds.is_empty() {
+        play_jlards_rotation_seeds(&held, &mut rotation);
+    }
+    if let Some(line) = jlards_passed_over_line(&rotation.passed_over) {
+        println!("{line}");
+    }
+    rotation
+}
+
+/// Plays `rotation.seeds` for the `held` ids, each as a wave of its own so its `--from` is its seed.
+fn play_jlards_rotation_seeds(held: &[String], rotation: &mut JlardsRotation) {
+    let ran = rotation.seeds.len();
+    let seeds: Vec<String> = rotation.seeds.iter().map(u32::to_string).collect();
+    println!(
+        "changed jlards: {} held over {ran} seeds ({}): {}",
+        held.len(),
+        seeds.join(", "),
+        shown_ids(held)
+    );
+    let mut failures = Vec::new();
+    let mut coverage = Coverage::default();
+    let (mut actions_max, mut turn_max, mut elapsed_ms) = (0, 0, 0.0);
+    for seed in &rotation.seeds {
+        let wave = play_jlards_wave(*seed, 1);
+        rotation.passed += wave.passed();
+        actions_max = actions_max.max(wave.actions_max);
+        turn_max = turn_max.max(wave.turn_max);
+        elapsed_ms += wave.elapsed_ms;
+        coverage.merge(wave.coverage);
+        failures.extend(wave.failures);
     }
     println!(
-        "changed jlards: {} held over seeds 1..{seeds}: {}",
-        jlards_ids.len(),
-        shown_ids(jlards_ids)
+        "  {} of {ran} passed; {actions_max} actions at most, longest game ended on turn {turn_max}; {}s",
+        rotation.passed,
+        round(elapsed_ms / MS_PER_SECOND)
     );
-    let wave = play_jlards_wave(1, seeds);
-    print!("{}", wave.summary());
-    let mut failed = Vec::new();
-    if !wave.failures.is_empty() {
-        println!("{}", report(&wave.failures, seeds, wave.elapsed_ms));
-        failed.push(format!(
-            "the changed Jlards rotation: {} of {seeds} seeds failed",
-            wave.failures.len()
+    if !failures.is_empty() {
+        println!(
+            "{}",
+            report(&failures, u32::try_from(ran).unwrap_or(u32::MAX), elapsed_ms)
+        );
+        rotation.failed.push(format!(
+            "the changed Jlards rotation: {} of {ran} seeds failed",
+            failures.len()
         ));
     }
-    let (played, never): (Vec<String>, Vec<String>) = jlards_ids
-        .iter()
-        .cloned()
-        .partition(|id| wave.coverage.played.contains(id));
+    let (played, never): (Vec<String>, Vec<String>) =
+        held.iter().cloned().partition(|id| coverage.played.contains(id));
     let listed = |ids: &[String]| {
         if ids.is_empty() {
             "none".to_string()
@@ -658,22 +708,6 @@ fn play_changed_jlards_rotation(jlards_ids: &[String]) -> Vec<String> {
         listed(&played),
         listed(&never)
     );
-    let mut held: IndexSet<String> = IndexSet::new();
-    for seed in 1..=seeds {
-        held.extend(jlards_held_ids(seed));
-    }
-    let mut passed_over: Vec<PassedOver> = jlards_ids
-        .iter()
-        .filter(|id| !held.contains(*id))
-        .map(String::as_str)
-        .map(jlards_passed_over)
-        .collect();
-    passed_over.sort();
-    passed_over.dedup();
-    if let Some(line) = jlards_passed_over_line(&passed_over) {
-        println!("{line}");
-    }
-    failed
 }
 
 /// The sorted `bg_ids` the Battlegrounds rotation can force, and the ones no lobby can hold, with why.
@@ -1224,24 +1258,21 @@ pub const CHANGED_BG_DEALS_PER_ID: u32 = 4;
 /// The most lobbies the changed-Battlegrounds rotation plays, in the same budget as the other rotations.
 pub const CHANGED_BG_MAX_SEEDS: u32 = 16;
 
-/// Jlards games holding each changed Jlards card, or `CHANGED_JLARDS_MAX_SEEDS` seeds if fewer: a shop
-/// cannot be forced, so the rotation plays the fewest seeds holding each holdable id often enough.
+/// Jlards games holding each changed Jlards card, or fewer where `CHANGED_JLARDS_MAX_GAMES` runs out.
 pub const CHANGED_JLARDS_DEALS_PER_CARD: u32 = 4;
 
-/// The most seeds the changed-Jlards rotation plays, in the same budget as the other rotations.
-pub const CHANGED_JLARDS_MAX_SEEDS: u32 = 16;
+/// The most games the changed-Jlards rotation plays, in the same budget as the other rotations.
+pub const CHANGED_JLARDS_MAX_GAMES: usize = 16;
+
+/// The seeds whose shops the changed-Jlards rotation looks through for the changed ids: enough that every
+/// card of the set is held in `CHANGED_JLARDS_DEALS_PER_CARD` of them.
+pub const CHANGED_JLARDS_SEARCH_SEEDS: u32 = 400;
 
 /// One lobby of the capped Battlegrounds rotation forces at most this many pieces: a hand holds no more.
 pub const CHANGED_BG_WINDOW_CEILING: usize = BG_HAND_MAX;
 
 /// What the Jlards rotation says of an id no played seed held.
 const PASSED_OVER_JLARDS_UNHELD: &str = "no played seed held it";
-
-/// What it says of Cursed Pig (`jlorejlards-013`): no pile sells it and no card makes it yet.
-const PASSED_OVER_JLARDS_UNMADE: &str = "no pile sells it and no card makes it yet";
-
-/// The one Jlards id no pile sells and no card makes.
-const JLARDS_UNMADE_ID: &str = "jlorejlards-013";
 
 /// What the Battlegrounds rotation passes over of an id unknown to the content.
 const PASSED_OVER_UNKNOWN_BG: &str = "unknown to Battlegrounds content";
@@ -11096,44 +11127,50 @@ pub(crate) mod tests {
 
         #[test]
         fn changed_jlards_rotation_holds_each_card_within_its_cap() {
-            register_all();
-            const {
-                assert!(CHANGED_JLARDS_DEALS_PER_CARD <= CHANGED_DEALS_PER_CARD);
-                assert!(CHANGED_JLARDS_MAX_SEEDS <= CHANGED_WAVE_MAX_SEEDS);
+            let shops = jlards_shops();
+            let holders = |id: &str| -> Vec<u32> {
+                let holding = shops.iter().filter(|(_, held)| held.contains(id));
+                holding.map(|(seed, _)| *seed).collect()
+            };
+            let mut set: Vec<String> = jlards_sold_ids().into_iter().map(str::to_string).collect();
+            set.retain(|id| CATALOG[id.as_str()].set == SetName::JloreJlards);
+            assert!(!set.is_empty());
+            // Sold by no pile: the cards that make it stand for it.
+            assert!(!set.contains(&"jlorejlards-013".to_string()));
+            set.push("jlorejlards-013".to_string());
+
+            let deals = CHANGED_JLARDS_DEALS_PER_CARD as usize;
+            for id in &set {
+                let seeds = jlards_rotation_seeds(&shops, std::slice::from_ref(id));
+                assert_eq!(seeds.len(), deals, "{id}: {seeds:?}");
+                assert_eq!(seeds, holders(id)[..deals], "{id}: the first seeds holding it");
             }
-            assert_eq!(jlards_rotation_seeds(&ids(&["jlorejlards-001"])), 4);
-            let all: Vec<String> = (1..=13).map(|n| format!("jlorejlards-{n:03}")).collect();
-            // #10400 grew the draft pool past the plan's measure: -009 and -010 reach no
-            // seed of the cap, and -011/-012 never reach the deals there, so the set sits
-            // at the cap while the fixed piles and the starting Acolyte still reach it.
-            let seeds = jlards_rotation_seeds(&all);
-            assert_eq!(seeds, CHANGED_JLARDS_MAX_SEEDS, "{seeds}");
-            let mut held: IndexMap<String, u32> = IndexMap::new();
-            for seed in 1..=seeds {
-                for id in jlards_held_ids(seed) {
-                    *held.entry(id).or_insert(0) += 1;
-                }
-            }
-            for id in [
-                "jlorejlards-001",
-                "jlorejlards-002",
-                "jlorejlards-003",
-                "jlorejlards-004",
-                "jlorejlards-005",
-                "jlorejlards-006",
-                "jlorejlards-007",
-                "jlorejlards-008",
-            ] {
+            let seeds = jlards_rotation_seeds(&shops, &set);
+            assert!(seeds.len() <= CHANGED_JLARDS_MAX_GAMES, "{seeds:?}");
+            for id in &set {
                 assert!(
-                    held.get(id).copied().unwrap_or(0) >= CHANGED_JLARDS_DEALS_PER_CARD,
-                    "{id}: {held:?}"
+                    holders(id).iter().any(|seed| seeds.contains(seed)),
+                    "{id}: no game of {seeds:?} holds it"
                 );
             }
-            for id in ["jlorejlards-009", "jlorejlards-010", "jlorejlards-013"] {
-                assert_eq!(held.get(id).copied().unwrap_or(0), 0, "{id}: {held:?}");
-                assert_eq!(jlards_rotation_seeds(&ids(&[id])), 0);
+            assert_eq!(
+                jlards_rotation_seeds(&shops, &ids(&["jlorejlards-001"])),
+                [1, 2, 3, 4]
+            );
+            assert!(jlards_rotation_seeds(&shops, &ids(&["core-001-unsold"])).is_empty());
+            assert!(jlards_rotation_seeds(&shops, &[]).is_empty());
+        }
+
+        #[test]
+        fn cursed_pig_is_held_where_a_card_that_makes_it_is() {
+            let makers = ["jlorejlards-028", "jlorejlards-029", "jlorejlards-037"];
+            for (seed, held) in jlards_shops() {
+                assert_eq!(
+                    held.contains("jlorejlards-013"),
+                    makers.iter().any(|id| held.contains(*id)),
+                    "seed {seed}"
+                );
             }
-            assert_eq!(jlards_rotation_seeds(&[]), 0);
         }
 
         #[test]
@@ -11171,9 +11208,20 @@ pub(crate) mod tests {
 
         #[test]
         fn changed_jlards_rotation_plays_and_passes() {
-            register_all();
-            assert!(play_changed_jlards_rotation(&ids(&["jlorejlards-009"])).is_empty());
-            assert!(play_changed_jlards_rotation(&[]).is_empty());
+            let rotation = play_changed_jlards_rotation(&ids(&["jlorejlards-009", "no-such-card"]));
+            assert!(rotation.failed.is_empty(), "{:?}", rotation.failed);
+            assert_eq!(rotation.seeds.len(), CHANGED_JLARDS_DEALS_PER_CARD as usize);
+            assert_eq!(rotation.passed, rotation.seeds.len());
+            assert_eq!(rotation.passed_over, ["no-such-card"]);
+            assert_eq!(
+                jlards_passed_over_line(&rotation.passed_over).as_deref(),
+                Some("changed jlards passed over: no-such-card (no played seed held it)")
+            );
+            let _preview = preview_every_set();
+            for seed in &rotation.seeds {
+                assert!(jlards_held_ids(*seed).contains("jlorejlards-009"), "seed {seed}");
+            }
+            assert!(play_changed_jlards_rotation(&[]).seeds.is_empty());
         }
 
         #[test]
