@@ -200,7 +200,11 @@ const QUALIFIERS: readonly Row[] = [
   { english: /(?<!one after )\banother\b/i, says: /다른|다시|더|또/ },
   { english: /\bor (?:less|lower)\b/i, says: /이하/ },
   { english: /\bor (?:more|higher|better)\b/i, says: /이상/ },
-  { english: /(?<!signing )\bup to\b/i, says: /최대|까지|이하/ },
+  {
+    english: /(?<!signing )\bup to\b/i,
+    says: /최대|까지|이하/,
+    except: { "The number of abelian groups of order 72, up to isomorphism, is?": "isomorphic groups count as one, and nothing is a limit" },
+  },
   { english: /\bat most\b/i, says: /최대|까지/ },
 ];
 

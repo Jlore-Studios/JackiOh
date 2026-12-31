@@ -15,6 +15,7 @@ import {
   TURN_CLOCK_LAST_MS,
   TURN_CLOCK_LEAD_MS,
 } from "./clockConstants.ts";
+import { t } from "../i18n/i18n.ts";
 import { turnEndsWord } from "./countWords.ts";
 
 /** R439: none, the final 30 seconds, or the last 10 of them. */
@@ -115,9 +116,9 @@ export function fuseGeometry(fraction: number): FuseGeometry {
   return { edges, spark };
 }
 
-/** R439's readout says whose turn is running out in words, never by color alone. */
+/** R439's readout says whose turn is running out in words, never by color alone. Call at render: `t()` looks the language up per call. */
 export function urgencyLabel(side: ClockSide): string {
-  return side === "you" ? "Your turn" : "Their turn";
+  return side === "you" ? t("Your turn") : t("Opponent's turn");
 }
 
 export function urgencyAccessibleName(side: ClockSide, seconds: number): string {

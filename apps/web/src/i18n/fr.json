@@ -247,7 +247,6 @@
   "The draw offer expired": "L'offre de nul a expiré",
   "Accept": "Accepter",
   "Decline": "Refuser",
-  "Their turn": "Tour adverse",
   "Hotseat": "Partie locale",
   "Find a match": "Trouver une partie",
   "Leave the queue": "Quitter la file",
@@ -350,10 +349,10 @@
     "one": "Ton tour se termine dans {count} seconde",
     "other": "Ton tour se termine dans {count} secondes"
   },
-  "Their turn ends in {count} second": "Le tour adverse se termine dans {count} seconde",
-  "Their turn ends in {count} seconds": {
-    "one": "Le tour adverse se termine dans {count} seconde",
-    "other": "Le tour adverse se termine dans {count} secondes"
+  "Opponent's turn ends in {count} second": "Le tour de ton adversaire se termine dans {count} seconde",
+  "Opponent's turn ends in {count} seconds": {
+    "one": "Le tour de ton adversaire se termine dans {count} seconde",
+    "other": "Le tour de ton adversaire se termine dans {count} secondes"
   },
   "You're reconnecting": "Tu te reconnectes",
   "Opponent reconnecting": "Adversaire en reconnexion",
@@ -4969,7 +4968,7 @@
   "Discover a Radiant Automa Unit": "Découvre une Unité Automate Radieuse",
   "Discover an Automa Unit": "Découvre une Unité Automate",
   "Slash the board: choose the lane": "Balafre le plateau : choisis la voie",
-  "Discover an enemy tile": "Découvre une tuile ennemie",
+  "Discover an enemy tile": "Découvre une case ennemie",
   "Look at your opponent's hand and choose a card secretly": "Regarde la main adverse et choisis une carte en secret",
   "Trade offer: give your opponent a card from your hand": "Offre d'échange : donne une carte de ta main à ton adversaire",
   "Trade offer: Discover a card in your hand to give your opponent": "Offre d'échange : découvre une carte dans ta main à donner à ton adversaire",
