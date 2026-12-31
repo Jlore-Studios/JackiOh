@@ -99,9 +99,9 @@ mod tests {
         "stinkyscapeplusplus-018",
     ];
 
-    /// `MINERS[..ONE_RESOURCE_MINERS]`, S #62 to #66, are the Miners whose Activate gains one Resource
-    /// (R1872000): S++ #15 and #16 gain several and S++ #13 and #14 Discover one.
-    const ONE_RESOURCE_MINERS: usize = 5;
+    /// `MINERS[..ONE_RESOURCE_MINERS]`, S #62 to #64, are the Miners whose Activate gains one Resource
+    /// (R1872000): the rest gain several (R10343012).
+    const ONE_RESOURCE_MINERS: usize = 3;
 
     fn played(radiant: bool) -> (Scenario, String) {
         played_on("s080", radiant)

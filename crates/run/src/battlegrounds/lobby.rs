@@ -129,7 +129,7 @@ impl Table<'_> {
             .collect()
     }
 
-    fn act(&mut self, seat: usize, action: &BgAction) -> Result<(), String> {
+    pub(super) fn act(&mut self, seat: usize, action: &BgAction) -> Result<(), String> {
         let own = self.state.seats.get(seat).ok_or(NO_SEAT)?;
         if !own.alive() {
             return Err("You are out of this game.".into());
@@ -259,30 +259,35 @@ impl Table<'_> {
         }
     }
 
+    /// `seat`'s shop closes and its warband stands as it will fight, in `BgSeat.fielded`.
+    pub(super) fn close_shop(&mut self, seat: usize) {
+        self.settle_picks(seat);
+        self.fire(seat, BgTrigger::ShopEnd, None);
+        self.fuse_sets(seat);
+        self.settle_picks(seat);
+        let kept: i32 = passives(self.content, self.seat(seat))
+            .iter()
+            .map(|passive| match passive {
+                BgPassive::KeepGold { max } => *max,
+                _ => 0,
+            })
+            .sum();
+        let own = self.seat_mut(seat);
+        own.next_gold += own.gold.min(kept);
+        own.gold = 0;
+        own.ready = false;
+        let fielded = self.field(seat);
+        let tribe = fielded_tribe(self.content, self.seat(seat));
+        let own = self.seat_mut(seat);
+        own.fielded = Some(fielded);
+        own.next_combat.clear();
+        own.tribe = tribe;
+        own.rounds += i32::from(own.counts.by_person);
+    }
+
     fn end_shop(&mut self) {
         for seat in self.living() {
-            self.settle_picks(seat);
-            self.fire(seat, BgTrigger::ShopEnd, None);
-            self.fuse_sets(seat);
-            self.settle_picks(seat);
-            let kept: i32 = passives(self.content, self.seat(seat))
-                .iter()
-                .map(|passive| match passive {
-                    BgPassive::KeepGold { max } => *max,
-                    _ => 0,
-                })
-                .sum();
-            let own = self.seat_mut(seat);
-            own.next_gold += own.gold.min(kept);
-            own.gold = 0;
-            own.ready = false;
-            let fielded = self.field(seat);
-            let tribe = fielded_tribe(self.content, self.seat(seat));
-            let own = self.seat_mut(seat);
-            own.fielded = Some(fielded);
-            own.next_combat.clear();
-            own.tribe = tribe;
-            own.rounds += i32::from(own.counts.by_person);
+            self.close_shop(seat);
         }
         self.state.fights = self.fight();
         self.state.phase = BgPhase::Combat;

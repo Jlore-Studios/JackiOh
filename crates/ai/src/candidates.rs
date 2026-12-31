@@ -13,7 +13,7 @@ use jackioh_engine::items::next_ramp_bonus;
 use jackioh_engine::{
     ActionBody, ActionType, AttackTarget, AuraTable, CardInstance, CardType, ConditionZone, CostOptions,
     FengShuiOutcome, GameState, Keyword, KeywordKind, PlayerId, Position, Row, Selection, SetAs, TurnLog,
-    UnitView, ZoneChoice, ZoneName, ZoneSlot, acting_with_flag, active_units_of, adjacent, attack_mod_for,
+    UnitView, ZoneChoice, ZoneName, ZoneSlot, acting_units_of, acting_with_flag, adjacent, attack_mod_for,
     attack_restriction, beneath_at, canonical, card_at, card_keywords, card_type_of_face, carried_at,
     cleave_struck_in, condition_active, converts_to, damage_pool_of, effective_cost, effective_life,
     find_def, find_instance, find_instance_mut, half_of_lane, has_keyword, identity_of, is_locked,
@@ -1704,7 +1704,7 @@ pub fn stands_down(state: &GameState, action: &ActionBody) -> bool {
     };
     let enemy = unit.controller.opponent();
     let animating = animating_attackers(&AuraTable::lazy(state), enemy, &AI_EVAL);
-    active_units_of(state, enemy)
+    acting_units_of(state, enemy)
         .into_iter()
         .chain(&animating)
         .any(|enemy| could_attack_next_turn(state, enemy, &target) && kills_and_survives(state, enemy, unit))
@@ -1787,7 +1787,7 @@ mod tests {
     use jackioh_engine::config::DECK_SIZE;
     use jackioh_engine::testkit::{Keyword, Scenario, Value, json, scenario};
     use jackioh_engine::{PerPlayer, Rng};
-    use jackioh_engine::{attack_deaths, attack_target_of, combat_forecast};
+    use jackioh_engine::{active_units_of, attack_deaths, attack_target_of, combat_forecast};
 
     use super::*;
     use crate::config::AI_REPLY;
@@ -2135,7 +2135,7 @@ mod tests {
         assert_eq!((combat.hit, combat.strike_back), (4, 2));
     }
 
-    /// R8286000: VG #69 Yates's Flail, each attack 15% of his 7 Attack more than the last.
+    /// R8286000: VG #69 Yates's Flail as an older game's, each attack 15% of his 6 Attack more than the last.
     #[test]
     fn r8286000_the_trade_read_counts_an_attack_ramps_rise() {
         jackioh_cards::register_all();
@@ -2147,13 +2147,16 @@ mod tests {
             "vainglorious-069",
             json!({ "modes": ["devastationFlail"], "zone": 1 }),
         );
+        let flail = s.unit_at(PlayerId::P1, 1).id;
+        let ramp = s.card_mut(flail.as_str()).attack_ramp.as_mut();
+        ramp.expect("the Flail's attacks").percent = 15;
         s.end_turn();
         s.end_turn();
         let hit = |s: &Scenario| {
             let (yates, bag) = (s.unit_at(PlayerId::P1, 1), s.unit_at(PlayerId::P2, 1));
             fight(s.state(), &yates, &bag).out.dealt
         };
-        for expected in [7, 8, 9] {
+        for expected in [6, 7, 8] {
             let (yates, bag) = (s.unit_at(PlayerId::P1, 1), s.unit_at(PlayerId::P2, 1));
             let forecast = combat_forecast(s.state(), PlayerId::P1)
                 .attacks
@@ -2164,9 +2167,9 @@ mod tests {
             s.attack(yates.id.as_str(), bag.id.as_str());
         }
         s.end_turn();
-        assert_eq!(hit(&s), 7, "off his turn");
+        assert_eq!(hit(&s), 6, "off his turn");
         s.end_turn();
-        assert_eq!(hit(&s), 7, "his next turn's first attack");
+        assert_eq!(hit(&s), 6, "his next turn's first attack");
     }
 
     /// R8286000, R7771002: two 3/6s under VG #209; an Indestructible loser fights on.

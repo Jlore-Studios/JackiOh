@@ -698,12 +698,8 @@ pub fn watch_combat(input: &CombatInput, watch: &mut dyn FnMut(&GameState)) -> R
     fight_out(input, &mut |state| watch(state)).map(|(result, _)| result)
 }
 
-/// `watch_combat` whose watcher may change the board, as only a test does. The second return names each fired
-/// perk's step and side, so the client can light the granting augment or hero power.
-pub(super) fn fight_out(
-    input: &CombatInput,
-    watch: &mut dyn FnMut(&mut GameState),
-) -> Result<(CombatResult, Vec<PerkFiring>), String> {
+/// The board `input` starts on, or why the engine will not take it.
+pub(super) fn board_of(input: &CombatInput) -> Result<GameState, String> {
     for spell in input.p1.opening.iter().chain(&input.p2.opening) {
         let known = registered_catalog().get(&spell.card);
         if known.is_none_or(|card| card.type_ != CardType::Spell) {
@@ -718,7 +714,16 @@ pub(super) fn fight_out(
         p1: setup_of(&input.p1),
         p2: setup_of(&input.p2),
     };
-    let mut state = build_skirmish(&position, input.numbers.clone())?;
+    build_skirmish(&position, input.numbers.clone())
+}
+
+/// `watch_combat` whose watcher may change the board, as only a test does. The second return names each fired
+/// perk's step and side, so the client can light the granting augment or hero power.
+pub(super) fn fight_out(
+    input: &CombatInput,
+    watch: &mut dyn FnMut(&mut GameState),
+) -> Result<(CombatResult, Vec<PerkFiring>), String> {
+    let mut state = board_of(input)?;
     if let Some(skirmish) = state.skirmish.as_mut() {
         for player in PLAYER_IDS {
             // After those of a piece that died as the board was made.

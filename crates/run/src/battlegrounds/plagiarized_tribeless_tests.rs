@@ -42,7 +42,7 @@ fn opening_damage(fought: &Fought) -> i32 {
 fn r9252002_copycat_drone_copies_the_strongest_enemy_at_the_modes_stats() {
     let drone = "bg-plagiarized-copycat-drone";
     let radiant = "*bg-plagiarized-copycat-drone";
-    // Steven is 4/2 here and Ravager 4/4: the leftmost of equals.
+    // Steven is 4/3 here and Ravager 4/6: the leftmost of equal attacks.
     for (me, foes, copy) in [
         (drone, [STEVEN, "bg-ravager"], (STEVENS, false, 4, 3)),
         (radiant, [STEVEN, "bg-ravager"], (STEVENS, true, 8, 6)),

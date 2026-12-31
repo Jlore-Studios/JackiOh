@@ -66,14 +66,14 @@ pub(crate) fn worn_summon_stats(def: &CardDef, radiant: bool, stats: AttackHealt
     }
 }
 
-/// B2.7: "[3X/3X]" stats (Classic+ #69) are multiples of the tuned X, 0/0 without one, an X-cost X at most
-/// `X_CEILING` (R7372001). A `statsOverride` wins.
+/// B2.7: "+3X/+3X" stats (Classic+ #69) are multiples of the tuned X on top of the printed ones (R10343009), an
+/// X-cost X at most `X_CEILING` (R7372001). A `statsOverride` wins.
 fn x_stats_of(state: &GameState, face: &CardFace, instance: &CardInstance) -> Option<AttackHealth> {
     let multiples = face.x_stats?;
     let x = crate::mana::counted_x(state, instance);
     Some(AttackHealth {
-        attack: multiples.attack * x,
-        health: multiples.health * x,
+        attack: face.attack.unwrap_or(0) + multiples.attack * x,
+        health: face.health.unwrap_or(0) + multiples.health * x,
     })
 }
 
@@ -216,7 +216,7 @@ fn unit_top(state: &GameState, player: PlayerId, lane: i32) -> Option<&CardInsta
     state.players[player].units.get(lane)?.as_ref()?.first()
 }
 
-/// §3.2, R13: a card in a unit zone that is not the top of its pile.
+/// §3.2, R13: a card in a unit zone that is not the top of its pile, nor a Two-Man rear (R10343020).
 fn is_dormant(state: &GameState, instance: &CardInstance) -> bool {
     let Zone::Field {
         player,
@@ -227,6 +227,7 @@ fn is_dormant(state: &GameState, instance: &CardInstance) -> bool {
         return false;
     };
     unit_top(state, player, lane).map(|top| top.id.as_str()) != Some(instance.id.as_str())
+        && !crate::zones::is_rear(state, instance)
 }
 
 /// R1859007: whether "your Units have X" reaches a card: its controller's Unit, unit row or backrow
@@ -396,6 +397,8 @@ pub(crate) enum SourceAt {
     Unit(PlayerId, usize),
     Carried(PlayerId, usize),
     Backrow(PlayerId, usize),
+    /// R10343020: a Two-Man rear: its row, zone and place beneath the top.
+    Rear(PlayerId, Row, usize, usize),
 }
 
 impl SourceAt {
@@ -404,6 +407,12 @@ impl SourceAt {
             SourceAt::Unit(player, at) => state.players[player].units.get(at)?.as_ref()?.first(),
             SourceAt::Carried(player, at) => state.players[player].carried.as_ref()?.get(at)?.as_ref(),
             SourceAt::Backrow(player, at) => state.players[player].backrow.get(at)?.as_ref(),
+            SourceAt::Rear(player, Row::Units, at, depth) => {
+                state.players[player].units.get(at)?.as_ref()?.get(depth + 1)
+            }
+            SourceAt::Rear(player, Row::Backrow, at, depth) => {
+                state.players[player].backrow_piles.as_ref()?.get(at)?.get(depth)
+            }
         }
     }
 }
@@ -425,6 +434,12 @@ fn each_aura_source<'a>(
             {
                 found(SourceAt::Unit(player, at), top);
             }
+            let acting = pile.as_deref().map_or(&[][..], crate::zones::acting_in);
+            for (depth, rear) in acting.iter().skip(1).enumerate() {
+                if rear.slumber.is_none() && keep(rear) {
+                    found(SourceAt::Rear(player, Row::Units, at, depth), rear);
+                }
+            }
         }
         for (at, carried) in side.carried.iter().flatten().enumerate() {
             if let Some(carried) = carried
@@ -441,6 +456,16 @@ fn each_aura_source<'a>(
                 && !crate::preview::lasting_text_dormant(state, card)
             {
                 found(SourceAt::Backrow(player, at), card);
+            }
+            let slot = crate::zones::ZoneSlot {
+                player,
+                row: Row::Backrow,
+                lane: crate::capped_i32(at + 1),
+            };
+            for (depth, rear) in crate::zones::rears_at(state, slot).iter().enumerate() {
+                if rear.slumber.is_none() && keep(rear) {
+                    found(SourceAt::Rear(player, Row::Backrow, at, depth), rear);
+                }
             }
         }
     }

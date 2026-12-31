@@ -44,6 +44,8 @@ export type { BgHero } from "./generated/BgHero.ts";
 export type { BgOfferView } from "./generated/BgOfferView.ts";
 export type { BgPace } from "./generated/BgPace.ts";
 export type { BgPhase } from "./generated/BgPhase.ts";
+export type { BgPuzzle } from "./generated/BgPuzzle.ts";
+export type { BgPuzzleVerdict } from "./generated/BgPuzzleVerdict.ts";
 export type { BgResult } from "./generated/BgResult.ts";
 export type { BgRivalView } from "./generated/BgRivalView.ts";
 export type { BgSetup } from "./generated/BgSetup.ts";

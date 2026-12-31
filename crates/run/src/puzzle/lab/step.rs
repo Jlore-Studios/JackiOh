@@ -60,24 +60,34 @@ pub(in crate::puzzle) struct Bench<'a> {
 impl Bench<'_> {
     /// Weapons' Attack for `side`'s Units, and whether one stands.
     pub(super) fn arms(&self, side: usize) -> Option<i32> {
+        self.gift(side, Text::Arm)
+    }
+
+    /// Level Up!'s Attack and Health for `side`'s Units, 0 under the versions before it gave any.
+    fn levels(&self, side: usize) -> i32 {
+        self.gift(side, Text::LevelUp).unwrap_or(0)
+    }
+
+    /// The numbers of `side`'s cards of `text` in all, and whether one stands.
+    fn gift(&self, side: usize, text: Text) -> Option<i32> {
         self.board.fields[side]
             .iter()
-            .filter(|slot| slot.piece != NONE && self.text(slot) == Text::Arm)
+            .filter(|slot| slot.piece != NONE && self.text(slot) == text)
             .map(|slot| self.kit.piece(slot.piece).face(slot.radiant()).amount)
             .reduce(|sum, more| sum + more)
     }
 
     pub(super) fn attack_of(&self, side: usize, slot: &Slot) -> i32 {
         let face = self.kit.piece(slot.piece).face(slot.radiant());
-        (face.attack + i32::from(slot.attack) + self.arms(side).unwrap_or(0)).max(0)
+        (face.attack + i32::from(slot.attack) + self.arms(side).unwrap_or(0) + self.levels(side)).max(0)
     }
 
-    fn health_of(&self, slot: &Slot) -> i32 {
-        self.face(slot).health + i32::from(slot.health) - i32::from(slot.damage)
+    fn health_of(&self, side: usize, slot: &Slot) -> i32 {
+        self.face(slot).health + i32::from(slot.health) + self.levels(side) - i32::from(slot.damage)
     }
 
-    fn fallen(&self, slot: &Slot) -> bool {
-        slot.has(DOOMED) || self.health_of(slot) <= 0
+    fn fallen(&self, side: usize, slot: &Slot) -> bool {
+        slot.has(DOOMED) || self.health_of(side, slot) <= 0
     }
 
     /// Makes `played`, a move `moves` listed, and settles the board.
@@ -228,7 +238,7 @@ impl Bench<'_> {
     fn bet(&mut self, side: usize, lane: usize) {
         if self.flip_coin() {
             let slot = self.board.units[side][lane];
-            let (attack, health) = (self.attack_of(side, &slot), self.health_of(&slot));
+            let (attack, health) = (self.attack_of(side, &slot), self.health_of(side, &slot));
             self.board.units[side][lane].grow(attack, health.max(0));
         } else {
             self.doom_unit(side, lane);
@@ -573,19 +583,19 @@ impl Bench<'_> {
             strike(self);
         } else if answers_first && !first {
             self.hit(OWN, lane, back, struck_face.pierce);
-            if !self.fallen(&self.board.units[OWN][lane]) {
+            if !self.fallen(OWN, &self.board.units[OWN][lane]) {
                 strike(self);
             }
         } else {
             strike(self);
-            if !first || answers_first || !self.fallen(&self.board.units[ENEMY][foe]) {
+            if !first || answers_first || !self.fallen(ENEMY, &self.board.units[ENEMY][foe]) {
                 self.hit(OWN, lane, back, struck_face.pierce);
             }
         }
         // A settled board holds no fallen Unit, so one there now fell to this attack.
         let killed = self.board.units[ENEMY]
             .iter()
-            .any(|unit| unit.piece != NONE && self.fallen(unit));
+            .any(|unit| unit.piece != NONE && self.fallen(ENEMY, unit));
         self.check();
         self.fought(striker.stay, killed);
     }
@@ -648,17 +658,19 @@ impl Bench<'_> {
             }
             let mut dead = std::mem::take(&mut self.scratch.dead);
             dead.clear();
+            // A field that leaves takes the Health it gave, so the Units are looked over again.
+            let mut left = false;
             for side in [OWN, ENEMY] {
                 for lane in 0..LANES {
                     let slot = self.board.units[side][lane];
-                    if slot.piece != NONE && self.fallen(&slot) {
+                    if slot.piece != NONE && self.fallen(side, &slot) {
                         dead.push((side, lane, slot));
                     }
                 }
                 for field in &mut self.board.fields[side] {
                     if field.piece != NONE && field.has(DOOMED) {
                         *field = EMPTY;
-                        died = true;
+                        left = true;
                     }
                 }
             }
@@ -671,8 +683,8 @@ impl Bench<'_> {
                     token: self.kit.piece(slot.piece).token,
                 });
             }
-            died |= !dead.is_empty();
-            let settled = dead.is_empty();
+            let settled = dead.is_empty() && !left;
+            died |= !settled;
             for (side, lane, slot) in &dead {
                 self.death(*side, *lane, Some(*slot));
             }
@@ -681,7 +693,7 @@ impl Bench<'_> {
                 if face.reborn && !slot.has(RETURNED) {
                     let mut back = self.arrival(*side, slot.piece, slot.radiant());
                     back.mark(RETURNED);
-                    back.wound(face.health - 1);
+                    back.wound(face.health + self.levels(*side) - 1);
                     self.board.units[*side][*lane] = back;
                 }
             }

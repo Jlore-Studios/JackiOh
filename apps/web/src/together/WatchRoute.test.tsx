@@ -23,6 +23,7 @@ import { modifierListTestid } from "../game/ModifierList.tsx";
 import { SILENT_SOCKET_MS, UNAUTHORIZED_CLOSE_CODE, WAKE_PROBE_MS } from "../game/net.ts";
 import { socketProtocols, tokenFromProtocols } from "../net/socketProtocols.ts";
 import type { Friend } from "../net/social.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { sidelineTestid } from "../sideline/testids.ts";
 import { baseView, card, duosView, emptySide, opponentModifiers, unit, yourModifiers } from "../test/fixtures.ts";
 import { resetVisibility } from "../test/setup.ts";
@@ -189,6 +190,24 @@ describe("B50 the watch screen", () => {
     }, SLOW);
     // The screen sends nothing after its hello (rule 7).
     expect(socket.sent).toHaveLength(1);
+  });
+
+  it("#10475 the loading line and the badge read the shared delay, in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      watch();
+      const socket = latest();
+      socket.emit("open");
+      const seconds = arabicDigits(Math.round(SPECTATE_DELAY_MS / MS_PER_SECOND));
+      expect(screen.getByTestId("watch-waiting")).toHaveTextContent(
+        `What you watch runs ${seconds} seconds behind the game.`,
+      );
+      socket.frame({ type: "view", view: baseView({ viewer: "p1" }), legal: [] });
+      expect(screen.queryByTestId("watch-waiting")).toBeNull();
+      expect(screen.getByTestId("watch-status")).toHaveTextContent(`${seconds} s behind`);
+    } finally {
+      restore();
+    }
   });
 
   it("R10040000 a watcher's board draws both heroes", () => {
