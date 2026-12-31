@@ -11259,6 +11259,24 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10367,
+          10340,
+          10328,
+          10327,
+          10311,
+          9671
+        ],
+        "building": [
+          9671
+        ],
+        "ends": "2026-12-31T09:06:02Z",
+        "paths": [
+          "apps/web/index.html"
+        ],
+        "since": "2026-12-31T07:06:02Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-31T05:50:50Z",
