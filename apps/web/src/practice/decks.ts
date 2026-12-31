@@ -4,6 +4,7 @@ import { DECK_SIZE } from "@jackioh/engine/config";
 
 import type { DeckCosmetics } from "../cards/cosmetics.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { READY_DECKS } from "../wire/serverConfig.ts";
 import { practiceDeckIssues } from "../wire/validator.ts";
 import type { PracticeDeckChoice } from "./protocol.ts";
 
@@ -15,102 +16,31 @@ export type PracticePreset = {
   cards: readonly string[];
 };
 
+/** R10418000: the server deals the same lists in Casual, so its export holds them. */
+function readyCards(id: string): readonly string[] {
+  const deck = READY_DECKS.find((ready) => ready.id === id);
+  if (deck === undefined) throw new Error(`no ready-made deck "${id}"`);
+  return deck.cards;
+}
+
 export const PRACTICE_PRESETS: readonly PracticePreset[] = [
   {
     id: "humans",
     name: "Human Vanguard",
     identity: "Humans hold the line: cheap bodies, Taunt and armor, then The Rock and friends.",
-    cards: [
-      "core-004", // Gary the Gambler
-      "core-005", // Stockpile
-      "core-008", // Mr. Vanilla
-      "core-011", // Tempo Timmy
-      "core-015", // Me and Mr Token
-      "core-081", // Radiant Saintess
-      "core-003", // Right-house defender
-      "core-001", // Big D-fender
-      "core-016", // Hit Job
-      "core-020", // Pointmaster
-      "core-045", // Deft Duelist
-      "core-061", // Prejudiced Postdoc
-      "core-069", // Call to Arms
-      "core-077", // Professor Curvature
-      "core-030", // Archivist
-      "core-002", // Speciesist
-      "core-091", // Fed Fauci
-      "core-073", // Anti-oneshot Armor
-      "core-013", // Jlockeed Shredder-10
-      "core-019", // Midrange Menace
-      "core-053", // Reno
-      "core-047", // Fig of Life
-      "core-025", // 4-mana 7/7
-      "core-054", // Straaza
-      "core-066", // The Rock
-    ],
+    cards: readyCards("humans"),
   },
   {
     id: "blitz",
     name: "Blitz",
     identity: "Rush, Charge and burn: hit hard early and finish the job with Spells.",
-    cards: [
-      "core-010", // Rapid Replenish
-      "core-004", // Gary the Gambler
-      "core-008", // Mr. Vanilla
-      "core-011", // Tempo Timmy
-      "core-015", // Me and Mr Token
-      "core-035", // Lunar Eclipse
-      "core-044", // True Strike
-      "core-063", // Plastic Surgery
-      "core-031", // KY's Math Equation
-      "core-074", // Adaptive UI
-      "core-012", // Duplicating Felinors
-      "core-020", // Pointmaster
-      "core-032", // Prem Panther
-      "core-045", // Deft Duelist
-      "core-056", // Jilliax
-      "core-058", // Rush Token Farm
-      "core-068", // Twisted Sorcerer
-      "core-080", // Zao Gao
-      "core-002", // Speciesist
-      "core-013", // Jlockeed Shredder-10
-      "core-070", // Spiteful Stab
-      "core-089", // Corpse Eater
-      "core-014", // Jlockeed's Weapons
-      "core-025", // 4-mana 7/7
-      "core-054", // Straaza
-    ],
+    cards: readyCards("blitz"),
   },
   {
     id: "fortress",
     name: "Fortress",
     identity: "Removal, Taunts and card draw: weather the storm, then win with giants.",
-    cards: [
-      "core-005", // Stockpile
-      "core-035", // Lunar Eclipse
-      "core-036", // Magic Jammed
-      "core-041", // Sheepish
-      "core-044", // True Strike
-      "core-067", // Zoomerbin Oomen
-      "core-003", // Right-house defender
-      "core-072", // Reminisce
-      "core-009", // Moths to the Flame
-      "core-016", // Hit Job
-      "core-030", // Archivist
-      "core-037", // Gravedigger
-      "core-056", // Jilliax
-      "core-073", // Anti-oneshot Armor
-      "core-013", // Jlockeed Shredder-10
-      "core-019", // Midrange Menace
-      "core-047", // Fig of Life
-      "core-049", // Snom Bunny Mind Control
-      "core-053", // Reno
-      "core-088", // Twisting Nether
-      "core-034", // Collateral Damage
-      "core-043", // Big Felinor
-      "core-025", // 4-mana 7/7
-      "core-054", // Straaza
-      "core-066", // The Rock
-    ],
+    cards: readyCards("fortress"),
   },
 ];
 

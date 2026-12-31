@@ -121,6 +121,7 @@ export const QUEUE_ENDED_AFTER_READS = 2;
 export const QUEUE_POPULATION_POLL_SECONDS = 30;
 export const RANK_STREAK_FLAME_LENGTH = 3;
 export const RATING_WINDOW_FULL_AFTER_SECONDS = 60;
+export const READY_DECKS = [{"cards":["core-004","core-005","core-008","core-011","core-015","core-081","core-003","core-001","core-016","core-020","core-045","core-061","core-069","core-077","core-030","core-002","core-091","core-073","core-013","core-019","core-053","core-047","core-025","core-054","core-066"],"id":"humans"},{"cards":["core-010","core-004","core-008","core-011","core-015","core-035","core-044","core-063","core-031","core-074","core-012","core-020","core-032","core-045","core-056","core-058","core-068","core-080","core-002","core-013","core-070","core-089","core-014","core-025","core-054"],"id":"blitz"},{"cards":["core-005","core-035","core-036","core-041","core-044","core-067","core-003","core-072","core-009","core-016","core-030","core-037","core-056","core-073","core-013","core-019","core-047","core-049","core-053","core-088","core-034","core-043","core-025","core-054","core-066"],"id":"fortress"}];
 export const REDEMPTION_IDENTICAL_ERROR = "This invite code is invalid.";
 export const REDEMPTION_RESPONSE_FLOOR_MS = 250;
 export const ROOM_CODE_FORMAT = {"alphabet":"23456789ABCDEFGHJKLMNPQRSTUVWXYZ","groupSize":6,"length":6,"maxInputLength":64,"separator":"-"};

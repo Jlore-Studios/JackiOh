@@ -17,6 +17,7 @@ pub mod bot_people;
 pub mod bot_tokens;
 pub mod bots;
 pub mod card_picks;
+pub mod casual;
 pub mod catalog;
 pub mod challenges;
 pub mod chat;

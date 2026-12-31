@@ -25,8 +25,8 @@ use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
 use crate::api::crypto::SystemIds;
 use crate::api::decks::{
-    FrozenChoice, ModeChoiceInput, already_in_match, assert_free_to_play, format_played, freeze_choice,
-    pair_refusal, read_mode_choice,
+    FrozenChoice, TicketChoice, already_in_match, assert_free_to_play, format_played, freeze_ticket,
+    pair_refusal, read_ticket_choice,
 };
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json, lock};
 use crate::api::series::start_series;
@@ -42,12 +42,13 @@ use crate::db::store::{
     BotRow, FrozenTrio, MatchSeat, PerMode, Profile, QueueMode, SeriesRow, StartMatchInput, StoreError,
     Ticket, TicketStatus, ladder_of_mode,
 };
+use crate::device_accounts::{assert_visitor_agreed, is_visitor, visitor_refused};
 use crate::loops::FailingStreak;
 use crate::seats::{Lease, Seat};
 use jackioh_shared::bot_people::PeopleTicket;
 use jackioh_shared::bots::fallback::{
-    bot_match_gap_passed, bot_match_gap_since, bot_matches, choose_bot, choose_bot_pair, fallback_due_keyed,
-    fallback_seconds_keyed, hour_of,
+    bot_match_gap_passed, bot_match_gap_since, bot_matches, choose_bot, choose_bot_pair, choose_easiest_bot,
+    fallback_due_keyed, fallback_seconds_keyed, hour_of,
 };
 use jackioh_shared::series::{NewSeriesInput, NewSeriesSide};
 
@@ -422,7 +423,7 @@ pub(crate) fn already_queued(ticket_id: &str) -> ApiError {
 pub(crate) async fn enqueue_ticket(
     app: &App,
     profile: &Profile,
-    choice: &ModeChoiceInput,
+    choice: &TicketChoice,
     seed: Option<String>,
     seat: Option<jackioh_engine::PlayerId>,
     terms: &TicketTerms,
@@ -441,7 +442,7 @@ pub(crate) async fn enqueue_ticket(
 
     // §9.4: "checked by one validator module shared by client and server, at save and again at queue".
     // R253: a Best-of-1 deck on L2, L3, L5, L6 and a trio on L1–L6; All Random needs no deck (R258).
-    let frozen = freeze_choice(app, &profile.id, choice).await?;
+    let frozen = freeze_ticket(app, &profile.id, choice).await?;
 
     let (mode, deck, portrait, deck_slots, trio, lean, format) = match frozen {
         // §9.4, §9.5: frozen; the saved deck is never read again. R642: the portrait freezes with it, and
@@ -569,8 +570,8 @@ fn window_for(ticket: &Ticket, now: i64) -> f64 {
 
 /// §9.5: the gap has to sit inside *both* windows, so the longer waiter cannot drag a fresh opponent into
 /// a match their own window would refuse. R257: and the two are of one mode. R6370000: and their format
-/// picks pair (`formats_pair`).
-fn qualifies(a: &Ticket, b: &Ticket, now: i64) -> bool {
+/// picks pair (`formats_pair`). R10418001: Casual asks no rating, so its `casual` tickets have no window.
+fn qualifies(a: &Ticket, b: &Ticket, now: i64, casual: bool) -> bool {
     if a.profile_id == b.profile_id {
         return false;
     }
@@ -579,6 +580,9 @@ fn qualifies(a: &Ticket, b: &Ticket, now: i64) -> bool {
     }
     if !formats_pair(a.format, b.format) {
         return false;
+    }
+    if casual {
+        return true;
     }
     let gap = (a.rating - b.rating).abs();
     gap <= window_for(a, now) && gap <= window_for(b, now)
@@ -1049,15 +1053,18 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     let mut win_rates: Option<WinRateTable> = None;
     // R7862001, R7862003: each ticket's queue, token, linked addresses and opt-in.
     let people = crate::bot_api::people::people_tickets(app, &open, &terms).await?;
-    // R8774000: a ticket `people_tickets` left out is a token's whose seat would refuse it. It is out of this
-    // sweep whether or not its cancel lands, so a fenced server tries no claim for it (R1523000).
+    // R8774000, R10418001: a ticket `people_tickets` left out is a token's or a visitor's whose seat would
+    // refuse it. It is out of this sweep whether or not its cancel lands, so a fenced server tries no claim for it (R1523000).
     for ticket in open.iter().filter(|ticket| !people.contains_key(&ticket.id)) {
         taken.insert(ticket.id.clone());
         if cancel_fenced(app, ticket, now).await? {
             forget_e2e_holds(&ticket.id);
             app.queue_presence.forget(presence_key(ticket, &terms));
+            let token = terms
+                .iter()
+                .any(|terms| terms.ticket_id == ticket.id && terms.token_id.is_some());
             tracing::info!(
-                event = "queue.token_refused",
+                event = if token { "queue.token_refused" } else { "queue.visitor_refused" },
                 profileId = %ticket.profile_id,
                 ticketId = %ticket.id,
             );
@@ -1072,11 +1079,17 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         if taken.contains(&a.id) {
             continue;
         }
+        let casual = people.get(&a.id).is_some_and(|side| !side.ranked);
         for b in &open {
             if b.id == a.id || taken.contains(&b.id) {
                 continue;
             }
-            if !qualifies(a, b, now) || !meet(a, b) {
+            if !qualifies(a, b, now, casual) || !meet(a, b) {
+                continue;
+            }
+            // R10418001: past the cap on device accounts in games the start would fail after the claim, and
+            // cost the other side their ticket. Both wait instead.
+            if !app.seats.have_room_for(&[&a.profile_id, &b.profile_id]) {
                 continue;
             }
 
@@ -1168,32 +1181,58 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     }
 
     // R1453: only after every pair of people this sweep could make, so a person always precedes a bot.
-    // R7862003, R7862004: a ladder bot fills only a person's ranked ticket; a token's ticket and the unranked
-    // queue wait for a ticket of their own queue.
+    // R7862004: never a token's ticket, which waits for one of its own queue. R7862003, R10418001: a Casual
+    // ticket gets one only while `GUEST_PLAY` is on.
     if app.env.ladder_bots {
         let open: Vec<Ticket> = open
             .into_iter()
             .filter(|ticket| {
                 people
                     .get(&ticket.id)
-                    .is_some_and(|people| people.ranked && !people.automated())
+                    .is_some_and(|people| (people.ranked || app.env.guest_play) && !people.automated())
             })
             .collect();
-        let bot_made =
-            pair_with_bots(app, &open, &mut taken, now, &mut report.failed, &mut win_rates).await?;
+        let bot_made = pair_with_bots(
+            app,
+            &open,
+            &people,
+            &mut taken,
+            now,
+            &mut report.failed,
+            &mut win_rates,
+        )
+        .await?;
         report.made += bot_made;
     }
 
     Ok(report)
 }
 
+/// R1453, R10418001: the bot a ticket plays: near a person's own rating, the easiest for a visitor.
+fn opponent_for<'a>(
+    ticket: &Ticket,
+    visitor: bool,
+    bots: &'a [BotRow],
+    recent: &[String],
+    busy: &IndexSet<String>,
+    hour: i32,
+    catalog_version: &str,
+) -> Option<&'a BotRow> {
+    if visitor {
+        choose_easiest_bot(ticket, bots, recent, busy, hour, catalog_version)
+    } else {
+        choose_bot(ticket, bots, recent, busy, hour, catalog_version)
+    }
+}
+
 /// R1453: pairs each ticket still open and past its fallback time, oldest first, with the bot
-/// `choose_bot` names, claimed in one statement (`tickets_claim_for_bot`; a Conquest ticket's in
+/// [`opponent_for`] names, in a game of the ticket's own queue, claimed in one statement (`tickets_claim_for_bot`; a Conquest ticket's in
 /// `start_bot_series`, R641000). A lost claim waits for the next sweep; failures go in `failed`; only the
 /// opening roster read can make it `Err`.
 async fn pair_with_bots(
     app: &Arc<App>,
     open: &[Ticket],
+    people: &IndexMap<String, PeopleTicket>,
     taken: &mut IndexSet<String>,
     now: i64,
     failed: &mut Vec<FailedStart>,
@@ -1216,12 +1255,16 @@ async fn pair_with_bots(
         (bots, busy)
     })?;
     let hour = hour_of(now);
+    let visits = |ticket: &Ticket| people.get(&ticket.id).is_some_and(|side| side.visitor);
     let mut busy: IndexSet<String> = bot_busy.into_iter().collect();
     // R9573000: the recent opponents only narrow the choice, so with no bot free for this ticket they are
     // not read. Only the pre-check survivors enter the one batched read below.
     let candidates: Vec<&Ticket> = due
         .into_iter()
-        .filter(|ticket| choose_bot(*ticket, &bots, &[], &busy, hour, &app.catalog.version).is_some())
+        .filter(|ticket| {
+            let version = &app.catalog.version;
+            opponent_for(ticket, visits(ticket), &bots, &[], &busy, hour, version).is_some()
+        })
         .collect();
     if candidates.is_empty() {
         return Ok(0);
@@ -1236,12 +1279,15 @@ async fn pair_with_bots(
     })?;
     let mut made = 0;
     for (ticket, recent) in candidates.into_iter().zip(recents) {
-        let Some(bot) = choose_bot(ticket, &bots, &recent, &busy, hour, &app.catalog.version) else {
+        let visitor = visits(ticket);
+        let Some(bot) = opponent_for(ticket, visitor, &bots, &recent, &busy, hour, &app.catalog.version)
+        else {
             continue;
         };
+        let ranked = people.get(&ticket.id).is_none_or(|side| side.ranked);
         let match_id = new_uuid();
         if ticket.mode == QueueMode::Bo3 {
-            match start_bot_series(app, ticket, bot, &match_id, now).await {
+            match start_bot_series(app, ticket, bot, &match_id, now, ranked).await {
                 Ok(true) => {
                     app.queue_presence.forget(&ticket.profile_id);
                 }
@@ -1303,7 +1349,7 @@ async fn pair_with_bots(
         taken.insert(ticket.id.clone());
         busy.insert(bot.profile_id.clone());
         app.queue_presence.forget(&ticket.profile_id);
-        if let Err(error) = start_bot_match(app, ticket, bot, &match_id, lease, table).await {
+        if let Err(error) = start_bot_match(app, ticket, bot, &match_id, lease, table, ranked).await {
             tracing::warn!(event = "queue.start_failed", matchId = %match_id, tickets = %json_list(std::slice::from_ref(&ticket.id)), message = %error.message);
             failed.push(FailedStart {
                 ticket_ids: vec![ticket.id.clone()],
@@ -1316,7 +1362,7 @@ async fn pair_with_bots(
     Ok(made)
 }
 
-/// R641000: the ranked (R604) series a Conquest ticket and its bot play, the claim and the series row in
+/// R641000: the series, `ranked` as the ticket is (R604, R10418001), a Conquest ticket and its bot play, the claim and the series row in
 /// one transaction; between games the series alone holds the bot. Series p1 is R1989000's coin winner
 /// (R335). False when the bot has no trio or the claim lost.
 async fn start_bot_series(
@@ -1325,6 +1371,7 @@ async fn start_bot_series(
     bot: &BotRow,
     match_id: &str,
     now: i64,
+    ranked: bool,
 ) -> Result<bool, ApiError> {
     let person_trio = trio_of(ticket)?;
     let Some(bot_trio) = bot.trio.clone() else {
@@ -1383,7 +1430,7 @@ async fn start_bot_series(
         sides: (first, second),
         seed_base,
         catalog_version: app.catalog.version.clone(),
-        ranked: true,
+        ranked,
     };
     let series = start_series(app, input, &mut tx).await?;
     tx.commit().await?;
@@ -1400,7 +1447,7 @@ async fn start_bot_series(
     Ok(true)
 }
 
-/// R1453: the ranked (R604) match a ticket and its claimed bot play, seated by the seed's coin (R1989000).
+/// R1453: the match, `ranked` as the ticket is (R604, R10418001), a ticket and its claimed bot play, seated by the seed's coin (R1989000).
 /// Best of 1 plays the frozen deck against a bot deck from the seed (`{seed}:bot-deck`); All Random deals
 /// both seats (R258, R642), the bot's with no lean. `lease` holds both seats in the ledger (R1523000)
 /// until the record holds them too.
@@ -1411,6 +1458,7 @@ async fn start_bot_match(
     match_id: &str,
     lease: Lease<'_>,
     win_rates: WinRateTable,
+    ranked: bool,
 ) -> Result<(), ApiError> {
     let seed = seeds().shift_remove(&ticket.id).unwrap_or_else(new_seed);
     let pin = seat_pins().shift_remove(&ticket.id);
@@ -1511,7 +1559,7 @@ async fn start_bot_match(
                     match_id: match_id.to_string(),
                     seed: seed.clone(),
                     catalog_version: app.catalog.version.clone(),
-                    ranked: true,
+                    ranked,
                     seats,
                     mode: None,
                     stake: None,
@@ -1838,7 +1886,7 @@ pub async fn run_matchmaker(app: Arc<App>) {
 
 // ---- Routes ----
 
-/// `POST /api/queue` (active, §9.4's gate: a pending account gets 403 before this runs): §9.5's enqueue,
+/// `POST /api/queue` (active, §9.4's gate, which lets a visitor by while `GUEST_PLAY` is on): §9.5's enqueue,
 /// pairing in the request so a player who pairs at once learns it from the response; the sweep is shared and
 /// waited for at most `QUEUE_JOIN_WAIT_MS` (R5418000, R9573000). Takes `&Arc<App>` where SURFACE §11.2 writes `&App`, as
 /// `Registry::start` does.
@@ -1846,18 +1894,38 @@ pub async fn enqueue(app: &Arc<App>, req: Req) -> ApiResult {
     enqueue_route(app, req).await
 }
 
+/// R7862003, R10418000: Casual is open while the Bot API is live or `GUEST_PLAY` is on.
+fn casual_open(app: &App) -> bool {
+    app.bot_api_live || app.env.guest_play
+}
+
+/// R10418000: whether a visitor may queue for what a Casual body asks: not Conquest or Jlore Jlards, nor with a
+/// saved deck.
+fn open_to_visitors(body: &Value) -> bool {
+    let mode = body.get("mode").and_then(Value::as_str);
+    let saved = body.get("deckId").is_some_and(|id| !id.is_null());
+    !matches!(mode, Some("bo3" | "jlards")) && !(mode == Some("bo1") && saved)
+}
+
 async fn enqueue_route(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
-    let choice = read_mode_choice(app, &req.body)?;
-    let seed = seed_override_of(app, &req.body)?;
-    let seat = seat_override_of(app, &req.body)?;
-    // R7862003: `ranked: false` is the unranked queue, open only while the Bot API is live.
+    // R7862003: `ranked: false` is Casual, the unranked queue.
     let ranked = match req.body.get("ranked") {
         None | Some(Value::Null) => true,
         Some(Value::Bool(ranked)) => *ranked,
         Some(_) => return Err(bad_request("\"ranked\" must be true or false")),
     };
-    if !ranked && !app.bot_api_live {
+    // R10418000: before anything about the deck.
+    if is_visitor(&profile) {
+        if ranked || !open_to_visitors(&req.body) {
+            return Err(visitor_refused(&profile));
+        }
+        assert_visitor_agreed(app, &profile).await?;
+    }
+    let choice = read_ticket_choice(app, &req.body, ranked)?;
+    let seed = seed_override_of(app, &req.body)?;
+    let seat = seat_override_of(app, &req.body)?;
+    if !ranked && !casual_open(app) {
         return Err(ApiError::new(
             ApiErrorCode::Unavailable,
             "the unranked queue is not open",

@@ -406,7 +406,6 @@ pub fn create_match_actor(deps: ActorDeps, input: MatchActorInput) -> MatchActor
         seed: match_row.seed.clone(),
         created_at: match_row.created_at,
         game: state,
-        ranked: match_row.ranked == Some(true),
         series_game,
         finished: matches!(match_row.status, MatchStatus::Finished),
         next_seq,

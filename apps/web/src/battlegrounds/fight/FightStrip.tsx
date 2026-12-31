@@ -5,8 +5,8 @@ import type { ReactElement } from "react";
 import type { BgFightView, PerkFiring } from "@jackioh/run";
 import type { PlayerView } from "@jackioh/shared";
 
-import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
-import { AugmentIcon, HeroPowerIcon, augmentForPerk, ownPowerShowing } from "../bgIcons.tsx";
+import { useLocale } from "../../i18n/i18n.ts";
+import { AugmentIcon, HeroPowerIcon, PowerLeft, augmentForPerk, ownPowerShowing } from "../bgIcons.tsx";
 import { useBattlegrounds } from "../store.ts";
 import { bgTestid } from "../testids.ts";
 
@@ -23,21 +23,11 @@ export function FightStrip({ fight, firings, shown }: { fight: BgFightView; firi
   if (view.own.augments.length === 0 && hero === undefined) return null;
   const lit = (id: string): boolean => firings.some(({ side, step, perk }) => side === fight.side && step === shown && augmentForPerk(perk) === id);
   const showing = ownPowerShowing(view);
-  const left = showing?.usesLeft ?? null;
-  const rounds = showing?.roundsLeft ?? 0;
   return (
     <div className="bg-fight-augments" data-testid={bgTestid.fightAugments}>
       {hero !== undefined && (
         <HeroPowerIcon hero={hero} showing={showing ?? undefined}>
-          {(rounds > 0 || left !== null) && (
-            <span className="bg-power__left" aria-hidden="true">
-              {rounds === 0
-                ? t("{count} left", { count: formatNumber(left ?? 0) })
-                : rounds === 1
-                  ? t("Next round")
-                  : t("Round {round}", { round: formatNumber(view.own.powerRound) })}
-            </span>
-          )}
+          <PowerLeft usesLeft={showing?.usesLeft ?? null} roundsLeft={showing?.roundsLeft ?? 0} />
         </HeroPowerIcon>
       )}
       {view.own.augments.map((id, index) => (

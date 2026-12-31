@@ -392,18 +392,25 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     ))
 }
 
-/// `GET /api/battlegrounds/lobbies`: `{lobby}`, the code of the caller's own or null.
+/// `GET /api/battlegrounds/lobbies`: `{lobby}`, the code of the caller's own or null, read as opening it is:
+/// a caller a block removed is dropped here and answered null (R9258000). No code is guessed, so none is claimed.
 pub async fn mine(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_profile(&req)?;
     let held = one_tx!(app.db, |t| t
         .bg_lobbies_of(std::slice::from_ref(&profile.id))
         .await?)?;
-    let code = held
-        .iter()
-        .find(|lobby| lobby.open_at(now_ms()))
-        .map(|lobby| lobby.code.as_str());
-    Ok(ok(json!({ "lobby": code })))
+    let found = held.iter().find(|lobby| lobby.open_at(now_ms()));
+    let lobby = match found {
+        None => None,
+        Some(found) => match load(app, &found.code, &profile.id).await {
+            // The host may have removed them since `held` was read.
+            Ok(lobby) => Some(lobby).filter(|lobby| lobby.seat_of(&profile.id).is_some()),
+            Err(error) if error.code == ApiErrorCode::NotFound => None,
+            Err(error) => return Err(error),
+        },
+    };
+    Ok(ok(json!({ "lobby": lobby.map(|lobby| lobby.code) })))
 }
 
 /// `GET /api/battlegrounds/lobbies/:code`, for whoever holds the code.

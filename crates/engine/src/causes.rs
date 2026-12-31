@@ -332,6 +332,7 @@ pub fn forget_all_doomed(sink: &mut EngineSink<'_>) {
 }
 
 pub fn truncate(sink: &mut EngineSink<'_>, at: usize) {
+    crate::trail::truncate(sink, at);
     let causes = causes(sink);
     causes.stamped.truncate(at);
     causes.trigger_parents.retain(|_, event| *event < at);
@@ -347,6 +348,7 @@ pub fn truncate(sink: &mut EngineSink<'_>, at: usize) {
 
 /// The events from `from` on were filtered by `kept`; a dropped parent hands its children to its own.
 pub fn retain_since(sink: &mut EngineSink<'_>, from: usize, kept: &[bool]) {
+    crate::trail::retain_since(sink, from, kept);
     if !keeps(sink) {
         return;
     }

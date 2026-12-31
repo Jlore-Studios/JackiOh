@@ -6,10 +6,8 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { ActionBody, Aim, CombatForecast, EmojiEmoteId, EmoteId, FormatPick, PlayerId, PlayerView, PortraitId, PromptKind } from "@jackioh/shared";
 import { FORMAT_ALL, isEmoteId, isFormat, isPortraitId, parseAim } from "@jackioh/shared";
 import {
-  MATCH_OVER_CLOSE_CODE,
   MATCH_VOIDED_CLOSE_CODE,
   POST_GAME_FRAME_VERSION,
-  SEAT_TAKEN_CLOSE_CODE,
   WS_CLOSE_ACCOUNT_FULL,
   WS_CLOSE_ADDRESS_FULL,
   WS_CLOSE_FORBIDDEN,
@@ -24,13 +22,12 @@ import { createLoadoutsHolder, parseCardLoadouts, parseSeatPicks, type CardLoado
 import { economyField, type GameEconomy } from "../economy/xp.ts";
 import { isEmoteHand } from "../emotes/hand.ts";
 import { getMe, matchSocketUrl, type RematchStakes, type RematchStatusResponse, type SeriesView } from "../net/api.ts";
-import { socketProtocols } from "../net/socketProtocols.ts";
 import { isSpectatorHand, spectatorEmoteOf } from "../sideline/wire.ts";
 import type { PostGameFrame } from "../wire/generated/PostGameFrame.ts";
 import { isRecord } from "../wire/json.ts";
-import { messageOf } from "../net/errors.ts";
 import { MATCH_JOIN_RETRIES } from "./config.ts";
 import { forecastField } from "./forecastField.ts";
+import { createGameSocket, type JoinRetry } from "./gameSocket.ts";
 import { tabIdle, watchIdle } from "./idle.ts";
 
 /** BUILD M5-T3: the dev handle exists only outside a production build. */
@@ -956,7 +953,6 @@ export function socketUrlFor(baseUrl: string, matchId: string): string {
 }
 
 export function createMatchClient(options: MatchClientOptions): MatchClient {
-  const factory = options.socketFactory ?? browserSocket;
   const timers = options.timers ?? defaultTimers;
   const monotonic = options.monotonic ?? defaultMonotonic;
   const wake = options.wake ?? pageWake;
@@ -966,39 +962,17 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
 
   const listeners = new Set<() => void>();
   let snapshot: MatchSnapshot = INITIAL;
-  let socket: SocketLike | null = null;
-  /** A deliberate close must not reconnect. */
-  let stopped = false;
-  const backoff = createBackoff(open, () => stopped, timers, random);
   /** R643: repeated emotes still notify. */
   let emoteSeq = 0;
   /** R2990000: and so do a watcher's. */
   let spectatorSeq = 0;
-  /** Set when a socket is created; its first `view` proves the server answered (§9.5), so an error from before it is stale. */
-  let awaitingFirstView = false;
-  /** R6914000: the nonce of the last action sent that no ack or error frame has answered; null when none. */
-  const pending = createPendingSend();
-  /** R1115000: the token a 4401 refused while the client stays refused for it; null otherwise. */
-  let refusedToken: string | null = null;
   /** R9575000: the sockets still to open for a match refused before its first view. */
   let joinRetries = MATCH_JOIN_RETRIES;
   /** R9575000: the account read a refusal waits on; a socket opened or a close meanwhile drops it. */
   let asking: object | null = null;
   /** R1834003: the frames' loadouts, kept apart so card picks sent before the first `loadouts` are not lost. */
   const loadouts = createLoadoutsHolder();
-
-  const wakeProbe = createWakeProbe({
-    socket: () => socket,
-    sendProbe: (live) => live.send(JSON.stringify({ type: "hello", token, matchId: options.matchId })),
-    replace: (live) => replace(live),
-    disabled: () => stopped,
-    timers,
-    monotonic,
-    wake,
-    // R8942000: no settled state leaves a step waiting, so this opens nothing once refused, voided,
-    // over, elsewhere or closed.
-    networkBack: backoff.retryNow,
-  });
+  const url = socketUrlFor(base, options.matchId);
 
   function emit(): void {
     for (const listener of [...listeners]) listener();
@@ -1012,35 +986,26 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
   function handleFrame(frame: ServerFrame): void {
     switch (frame.type) {
       case "view": {
-        const fresh = awaitingFirstView;
-        awaitingFirstView = false;
-        // R4250000: only a delivered view proves the server answered, so only it starts the
-        // backoff over; a socket refused after the upgrade climbs the steps, as one that never
-        // opened does. The device's `online` alone also starts it over (R8942000).
-        if (fresh) backoff.reset();
         patch({
+          // One notification: the socket's first-view bookkeeping joins the view's patch.
+          ...socket.viewed(),
           view: frame.view,
-          full: null,
           jloreCapped: frame.jloreCapped,
           economy: frame.economy ?? null,
           forecast: frame.forecast ?? null,
           // A view without `legal` does not blank an earlier legal-action array.
           ...(frame.legal === null ? {} : { legal: frame.legal, legalSource: "view" as const }),
-          // R6914000: but not the may-not-have-gone-through error while it is still the line, which only an answer or a send clears.
-          ...(fresh && snapshot.error !== ACTION_UNCONFIRMED_ERROR ? { error: null, errorCode: null } : {}),
         });
         return;
       }
       case "ack":
-        // The patch stays unconditional: an ack clears the refusal on screen even with nothing pending.
-        clearPendingSendOnAck(pending, frame.nonce);
+        // An ack may notify twice (`socket.acked`, then `ack`): nothing on the board reads `ack`.
+        socket.acked(frame.nonce);
         patch({ ack: { nonce: frame.nonce, seq: frame.seq }, error: null, errorCode: null });
         return;
       case "error":
-        // The message shows either way.
-        clearPendingSendOnError(pending, frame.nonce);
         // §9.3: relay the reducer's reason verbatim.
-        patch({ error: frame.message, errorCode: frame.code });
+        socket.refused(frame);
         return;
       case "prompt":
         patch({ prompt: frame.prompt });
@@ -1090,117 +1055,12 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
     }
   }
 
-  function open(): void {
-    if (stopped || socket !== null) return;
-
-    const handshake = token;
-    let created: SocketLike;
-    try {
-      created = factory(socketUrlFor(base, options.matchId), socketProtocols(handshake));
-    } catch (cause) {
-      patch({
-        connection: "reconnecting",
-        error: messageOf(cause),
-        errorCode: "transport",
-      });
-      backoff.schedule();
-      return;
-    }
-    socket = created;
-    asking = null;
-    // R1115000: a refusal is its handshake's; a socket opened since (Reconnect) is answered afresh.
-    refusedToken = null;
-    awaitingFirstView = true;
-    wakeProbe.hear();
-    if (snapshot.connection !== "reconnecting") patch({ connection: "connecting" });
-
-    created.onopen = () => {
-      if (socket !== created) return;
-      wakeProbe.hear();
-      patch({ connection: "open" });
-      // §9.5: `hello` requests a fresh full view.
-      try {
-        created.send(JSON.stringify({ type: "hello", token, matchId: options.matchId }));
-      } catch {
-        // The peer went away between `onopen` and here; `onclose` is about to run.
-      }
-    };
-
-    created.onmessage = (event) => {
-      if (socket !== created) return;
-      wakeProbe.hear();
-      wakeProbe.cancel();
-      if (typeof event.data !== "string") return; // Text frames only (`socketFromWs`).
-      const frame = parseServerFrame(event.data);
-      if (frame !== null) handleFrame(frame);
-    };
-
-    created.onerror = () => {
-    };
-
-    created.onclose = (event) => {
-      if (socket !== created) return;
-      socket = null;
-      wakeProbe.cancel();
-      const full = socketsFull(event.code);
-      if (full !== snapshot.full) patch({ full });
-      // R738, R2739001: clear an aim and a hovered option from before the drop. R3213000: and the
-      // post-game frames, which only an open socket keeps up to date.
-      if (snapshot.aim !== null || snapshot.choiceHover !== null || snapshot.rematch !== null || snapshot.series !== null) {
-        patch({ aim: null, choiceHover: null, rematch: null, series: null });
-      }
-      // R6914000: a close that ends the connection for good leaves no action pending to report.
-      if (stopped) {
-        pending.unanswered = null;
-        patch({ connection: "closed" });
-        return;
-      }
-      // R679: a voided match is gone. R3694000: so is a finished one past its rematch window, whose
-      // last view stays up; neither is reconnected to.
-      if (event.code === VOIDED_CLOSE_CODE || event.code === MATCH_OVER_CLOSE_CODE) {
-        pending.unanswered = null;
-        patch({ connection: "closed" });
-        return;
-      }
-      // R3767000: another tab or device holds the seat now; reconnecting would take it back, and the two
-      // would take it from each other for as long as both stayed open.
-      if (event.code === SEAT_TAKEN_CLOSE_CODE) {
-        pending.unanswered = null;
-        patch({ connection: "elsewhere" });
-        return;
-      }
-      if (REFUSAL_CLOSE_CODES.includes(event.code)) {
-        // R1115000: a 4401 refuses this handshake's token, not the match. A token renewed before
-        // the close arrived opens one more socket now; one `setToken` brings later opens it then.
-        // R6914000: a refused handshake forgets the pending action, whichever token opens next.
-        pending.unanswered = null;
-        if (event.code === UNAUTHORIZED_CLOSE_CODE && token !== handshake) {
-          open();
-          return;
-        }
-        refusedToken = event.code === UNAUTHORIZED_CLOSE_CODE ? handshake : null;
-        const refused = (): void => {
-          patch({
-            connection: "refused",
-            error: event.reason.length > 0 ? event.reason : SOCKET_REFUSED_ERROR,
-            errorCode: "forbidden",
-          });
-        };
-        if (event.code === UNAUTHORIZED_CLOSE_CODE || !retryJoin(refused)) refused();
-        return;
-      }
-      // R6914000: a drop with an action unanswered says it may not have gone through.
-      patch({ connection: "reconnecting", ...unconfirmedPatch(pending) });
-      backoff.schedule();
-    };
-  }
-
   /**
    * R9575000: a match refused before its first view may still be starting, so while the account names it the
-   * socket is opened again after the backoff; `refused` runs once it does not. A read that fails says nothing
+   * socket is opened again after the backoff; `showRefused` runs once it does not. A read that fails says nothing
    * either way, so it costs a retry. Answers false when there is nothing to ask or no retry left.
    */
-  function retryJoin(refused: () => void): boolean {
+  function retryJoin(join: JoinRetry): boolean {
     if (options.accountNames === undefined || snapshot.view !== null || joinRetries <= 0) return false;
     joinRetries -= 1;
     const ask = {};
@@ -1209,8 +1069,8 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
     const settle = (named: boolean): void => {
       if (asking !== ask) return;
       asking = null;
-      if (named) backoff.schedule();
-      else refused();
+      if (named) join.retry();
+      else join.showRefused();
     };
     options.accountNames(token).then(settle, () => {
       settle(true);
@@ -1218,22 +1078,35 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
     return true;
   }
 
-  /** R1441: lets go of `live` and opens its successor, which sends `hello` as any new socket does. */
-  function replace(live: SocketLike): void {
-    socket = null;
-    letGo(live, "replaced", () => {
-      wakeProbe.cancel();
-      patch({
-        connection: "reconnecting",
-        ...unconfirmedPatch(pending),
-        ...(snapshot.aim === null ? {} : { aim: null }),
-        ...(snapshot.choiceHover === null ? {} : { choiceHover: null }),
-        ...(snapshot.rematch === null ? {} : { rematch: null }),
-        ...(snapshot.series === null ? {} : { series: null }),
-      });
-      open();
-    });
-  }
+  const socket = createGameSocket({
+    ...(options.socketFactory === undefined ? {} : { socketFactory: options.socketFactory }),
+    timers,
+    monotonic,
+    wake,
+    random,
+    token: () => token,
+    url,
+    // §9.5: `hello` requests a fresh full view; the token is the newest at each send.
+    hello: () => ({ token, matchId: options.matchId }),
+    // SURFACE §11.3: the nonce rides inside `action`.
+    frameAction: (nonce, body) => JSON.stringify({ type: "action", action: { ...body, nonce } }),
+    onJoinRefused: retryJoin,
+    onText: (text) => {
+      const frame = parseServerFrame(text);
+      if (frame !== null) handleFrame(frame);
+    },
+    state: () => snapshot,
+    patch: (next) => {
+      // R738, R2739001, R3213000: a socket that is not open keeps no aim, hover or post-game frame,
+      // as `battlegrounds/online.ts` clears `watching`. One patch, one notification.
+      if (next.connection !== undefined && next.connection !== "open") {
+        patch({ ...next, aim: null, choiceHover: null, rematch: null, series: null });
+      } else {
+        patch(next);
+      }
+    },
+    words: { signedOut: SOCKET_REFUSED_ERROR, refused: SOCKET_REFUSED_ERROR },
+  });
 
   return {
     subscribe: (listener) => {
@@ -1244,41 +1117,18 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
     },
     snapshot: () => snapshot,
     connect: () => {
-      stopped = false;
-      // A backoff still waiting is cut short: the socket opens now (the match bar's Reconnect now).
-      backoff.cancel();
-      wakeProbe.listen();
-      open();
+      // While an ask is out there is no socket, step or refused token, so only `connect()` and
+      // `close()` can end it: a late "not named" must not paint a refusal over a live socket.
+      asking = null;
+      socket.connect();
     },
     send: (body) => {
-      const live = socket;
-      if (live === null || live.readyState !== OPEN) {
-        // R6914000: a move still unanswered, or the warning a drop made of one, outlives a tap made while
-        // down: the first move may have landed, and the warning stays until an answer or a live send.
-        if (pending.unanswered !== null || snapshot.error === ACTION_UNCONFIRMED_ERROR) return;
-        // R9862000: a settled refusal or a taken seat keeps its own wording; a tap there writes nothing.
-        if (shouldKeepSettledError(snapshot.connection, snapshot.errorCode)) return;
-        // Do not replay an intent formed against an older view.
-        patch({ error: NOT_CONNECTED_ERROR, errorCode: "offline" });
-        return;
-      }
-      const nonce = nextNonce();
-      const frame = JSON.stringify({ type: "action", action: { ...body, nonce } });
-      pending.unanswered = null;
-      patch({ error: null, errorCode: null });
-      try {
-        live.send(frame);
-        // R6914000: remembered until an ack or an error frame answers it.
-        pending.unanswered = nonce;
-        wakeProbe.expectAnswer();
-      } catch {
-        patch({ error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" });
-      }
+      socket.sendAction(body as unknown as Readonly<Record<string, unknown>>);
     },
     sendEmote: (emote) => {
-      const live = socket;
       // R643: a dead socket drops cosmetic emotes.
-      if (live === null || live.readyState !== OPEN) return;
+      const live = socket.live();
+      if (live === null) return;
       try {
         live.send(JSON.stringify({ type: "emote", emote }));
       } catch {
@@ -1286,9 +1136,9 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
       }
     },
     sendAim: (aim) => {
-      const live = socket;
       // R738: a dead socket drops cosmetic aim updates.
-      if (live === null || live.readyState !== OPEN) return;
+      const live = socket.live();
+      if (live === null) return;
       try {
         live.send(JSON.stringify({ type: "aim", aim }));
       } catch {
@@ -1296,9 +1146,9 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
       }
     },
     sendChoiceHover: (index) => {
-      const live = socket;
       // R2739001: cosmetic, as an aim is: a dead socket drops it.
-      if (live === null || live.readyState !== OPEN) return;
+      const live = socket.live();
+      if (live === null) return;
       try {
         live.send(JSON.stringify({ type: "choiceHover", index }));
       } catch {
@@ -1306,23 +1156,13 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
       }
     },
     close: () => {
-      stopped = true;
-      // R6914000: a deliberate close leaves no action pending to report on a later connection.
-      pending.unanswered = null;
       asking = null;
-      backoff.cancel();
-      wakeProbe.dispose();
-      const live = socket;
-      socket = null;
-      if (live !== null) letGo(live, "leaving the match");
-      patch({ connection: "closed", rematch: null, series: null });
+      socket.close();
     },
-    url: () => socketUrlFor(base, options.matchId),
+    url: () => url,
     setToken: (next) => {
       token = next;
-      if (refusedToken === null || next === refusedToken) return;
-      refusedToken = null;
-      open();
+      socket.setToken(next);
     },
   };
 }

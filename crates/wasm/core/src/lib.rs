@@ -461,7 +461,8 @@ pub fn begin_game(state_json: &str) -> Result<String, String> {
 pub fn reduce(state_json: &str, action_json: &str) -> Result<String, String> {
     let state = state_of("reduce", state_json)?;
     let action: Action = parse("reduce: the action", action_json)?;
-    reduce_result_json(engine::reduce(&state, &action))
+    // R10440000: a hotseat screen shows either seat.
+    reduce_result_json(engine::reduce_watched(&state, &action, &engine::PLAYER_IDS))
 }
 
 pub fn legal_actions(state_json: &str, player_id: &str) -> Result<String, String> {
@@ -2549,14 +2550,13 @@ mod host_body_tests {
 
     const NOW: i64 = 1_800_000_000_000;
 
-    /// A ranked match whose p2 is a ladder bot, at its mulligan.
+    /// A match whose p2 is a ladder bot, at its mulligan.
     fn duel_setup() -> DuelSetup {
         DuelSetup {
             match_id: "match".to_owned(),
             seed: "seed-boundary".to_owned(),
             created_at: NOW,
             game: begun("host"),
-            ranked: true,
             series_game: false,
             finished: false,
             next_seq: 1,

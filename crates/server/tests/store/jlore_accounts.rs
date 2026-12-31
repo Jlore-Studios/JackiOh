@@ -5,12 +5,13 @@ use std::sync::{Arc, Mutex};
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use jackioh_server::auth::amplify::Admin;
+use jackioh_server::auth::AuthError;
+use jackioh_server::auth::amplify::{Admin, AmplifyAuth, AmplifyAuthInput, Backend};
 use jackioh_server::aws::{AwsKey, Signer};
 use jackioh_server::db::Db;
 use jackioh_server::db::amplify::{Accounts, SeenAccount};
 use jackioh_server::db::store::PlayerStatsListOptions;
-use jackioh_server::jlore::moving::{Moved, move_players, no_way_in};
+use jackioh_server::jlore::moving::{Moved, ask_login, move_players, no_way_in};
 use jackioh_server::jlore::{Login, Person, Standing};
 use serde_json::{Value, json};
 
@@ -187,6 +188,10 @@ struct Elsewhere {
     /// What the login was asked to bring over, in order.
     asked: Arc<Mutex<Vec<Value>>>,
     amplify_answers: Arc<Mutex<bool>>,
+    /// The stand-in addresses that accounts made during the move hold.
+    stand_ins: Arc<Mutex<Vec<String>>>,
+    /// Whether `LATE` has signed in.
+    late: Arc<Mutex<bool>>,
     /// Whose password was replaced, and with what.
     passwords: Arc<Mutex<Vec<(String, String)>>>,
 }
@@ -194,6 +199,23 @@ struct Elsewhere {
 /// The last letter of a Jlore ID here says whose it is.
 fn jlore_id(whose: char) -> String {
     format!("{}{whose}", "a".repeat(25))
+}
+
+fn stand_in(whose: char) -> String {
+    format!("{}@{DOMAIN}", jlore_id(whose))
+}
+
+/// Amplify's account of somebody who signed in through the login before they were moved, and has no player.
+const EARLY: &str = "zMoveEarly";
+/// The same, of somebody who does so just before their address is set.
+const LATE: &str = "zMoveLate";
+
+async fn signs_in_early(there: &Elsewhere, auth_id: &str, whose: char) {
+    in_amplify(&there.database, auth_id).await;
+    let address = stand_in(whose);
+    let holds = format!(r#"update auth."user" set email = '{address}' where id = '{auth_id}'"#);
+    super::as_superuser(&there.database, holds).await;
+    there.stand_ins.lock().expect("the holders").push(address);
 }
 
 async fn login(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> (StatusCode, Json<Value>) {
@@ -207,19 +229,44 @@ async fn login(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> (Sta
             } })),
         );
     }
-    assert_eq!(asked["action"], "person.import");
+    let finding = asked["action"] == "person.find";
+    assert!(finding || asked["action"] == "person.import");
+    if finding && asked["roblox"] == "12345" {
+        return (StatusCode::OK, Json(json!({ "sub": null })));
+    }
     let whose = match (asked["email"].as_str(), asked["roblox"].as_str()) {
         (Some("alice@example.test"), None) => 'b',
         (None, Some("12345")) => 'c',
         // Somebody at the login holds both this address and Alice's.
         (Some("alice2@example.test"), None) => 'b',
+        (Some("dan@example.test"), None) => 'd',
         (Some("two@example.test"), None) => {
             return (StatusCode::CONFLICT, Json(json!({ "error": "two_accounts" })));
         }
+        (Some("žofie@example.test"), None) => {
+            return (StatusCode::BAD_REQUEST, Json(json!({ "error": "no_way_to_sign_in" })));
+        }
         other => panic!("{other:?}"),
     };
-    there.asked.lock().expect("the questions").push(asked);
+    if !finding {
+        there.asked.lock().expect("the questions").push(asked);
+    }
     (StatusCode::OK, Json(json!({ "sub": jlore_id(whose) })))
+}
+
+/// The session cookie names the account it is of.
+async fn session(headers: axum::http::HeaderMap) -> Json<Value> {
+    let cookie = headers["x-amplifygen3-session"].to_str().expect("a cookie");
+    let (_, id) = cookie.split_once('=').expect("a token");
+    let whose = match id.strip_prefix("zMove").expect("one of these").trim_start_matches('0') {
+        "2" => 'c',
+        "9" => 'd',
+        _ => 'b',
+    };
+    Json(json!({
+        "session": { "id": "s", "userId": id },
+        "user": { "id": id, "email": stand_in(whose), "emailVerified": true },
+    }))
 }
 
 async fn update_user(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> (StatusCode, Json<Value>) {
@@ -229,12 +276,33 @@ async fn update_user(State(there): State<Elsewhere>, Json(asked): Json<Value>) -
     assert_eq!(asked["data"]["emailVerified"], true);
     let (id, email) = (asked["userId"].as_str().expect("an id"), asked["data"]["email"].as_str());
     let email = email.expect("an address");
+    if email == stand_in('c') && !std::mem::replace(&mut *there.late.lock().expect("the switch"), true) {
+        signs_in_early(&there, LATE, 'c').await;
+    }
+    if there.stand_ins.lock().expect("the holders").iter().any(|held| held == email) {
+        let code = "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL";
+        return (StatusCode::BAD_REQUEST, Json(json!({ "code": code })));
+    }
     super::as_superuser(
         &there.database,
         format!(r#"update auth."user" set email = '{email}', "emailVerified" = true where id = '{id}'"#),
     )
     .await;
     (StatusCode::OK, Json(json!({ "user": { "id": id } })))
+}
+
+async fn remove_user(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> (StatusCode, Json<Value>) {
+    if !*there.amplify_answers.lock().expect("the switch") {
+        return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "code": "DOWN" })));
+    }
+    let whose = match asked["userId"].as_str() {
+        Some(EARLY) => 'b',
+        Some(LATE) => 'c',
+        other => panic!("nobody else's account goes: {other:?}"),
+    };
+    not_in_amplify(&there.database, asked["userId"].as_str().expect("an id")).await;
+    there.stand_ins.lock().expect("the holders").retain(|held| *held != stand_in(whose));
+    (StatusCode::OK, Json(json!({ "success": true })))
 }
 
 async fn set_password(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> Json<Value> {
@@ -260,7 +328,11 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
         (3, "typed@example.test", false),
         (4, forged, false),
         (5, "two@example.test", true),
-        (6, "alice2@example.test", true),
+        (6, "žofie@example.test", true),
+        (7, "alice2@example.test", true),
+        (8, "dan@example.test", true),
+        // Dan signed in through the login before he was moved, and was let in here.
+        (9, &stand_in('d'), true),
     ] {
         let auth_id = format!("zMove{n:027}");
         in_amplify(&url, &auth_id).await;
@@ -287,34 +359,70 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
 
     let there = Elsewhere {
         database: url.clone(),
+        stand_ins: Arc::default(),
+        late: Arc::default(),
         asked: Arc::default(),
         amplify_answers: Arc::new(Mutex::new(false)),
         passwords: Arc::default(),
     };
+    signs_in_early(&there, EARLY, 'b').await;
     let routes = axum::Router::new()
         .route("/api/site/jackioh", axum::routing::post(login))
+        .route("/auth/get-session", axum::routing::get(session))
         .route("/auth/admin/update-user", axum::routing::post(update_user))
+        .route("/auth/admin/remove-user", axum::routing::post(remove_user))
         .route("/auth/admin/set-user-password", axum::routing::post(set_password))
         .with_state(there.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a port");
     let address = format!("http://{}", listener.local_addr().expect("the address"));
     tokio::spawn(async move { axum::serve(listener, routes).await });
     let key = AwsKey { id: "AKID".to_string(), secret: "secret".to_string(), session: None };
-    let admin = Admin::new(&address, Signer::new("us-east-2", key));
+    let signer = Signer::new("us-east-2", key);
+    let admin = Admin::new(&address, signer.clone());
     let login = Login::new(&address, DOMAIN, vec![7; 32]);
     let go = async || move_players(&pool, &login, &admin, &["a key"]).await;
 
+    // The server on the day before, which does not use the login yet.
+    let without_login = || {
+        AmplifyAuth::new(AmplifyAuthInput {
+            backend: Backend { url: address.clone(), publishable_key: "hpk".to_string() },
+            signer: signer.clone(),
+            accounts: Accounts::Pg(pool.clone()),
+            keys: super::test_only_engine_keys().as_ref().clone(),
+            login: None,
+            login_domain: DOMAIN.to_string(),
+            now: None,
+        })
+    };
+    let before = without_login();
+    assert!(
+        matches!(before.verify(EARLY).await, Err(AuthError::Invalid)),
+        "no player for an account of the login's"
+    );
+    let let_in = before.verify(&format!("zMove{:027}", 9)).await.expect("let in before");
+    assert_eq!(let_in.user_id, players[8]);
+
     let nowhere = [players[2].clone(), players[3].clone()];
     assert_eq!(no_way_in(&pool, None, &["a key"]).await.expect("the list"), nowhere, "before anybody moves");
-    assert_eq!(there.asked.lock().expect("the questions").len(), 0);
+    let listed = async || {
+        let mut stay = Vec::new();
+        let say = |player: &str, why: &str| stay.push((player.to_string(), why.to_string()));
+        let asked = ask_login(&pool, &login, &["a key"], say).await.expect("the list");
+        (asked, stay)
+    };
+    let two = "two accounts at the login";
+    let staying = [(4, two), (5, "no way in at the login"), (6, two), (7, two)];
+    let staying = staying.map(|(player, why)| (players[player].clone(), why.to_string())).to_vec();
+    assert_eq!(listed().await, (6, staying.clone()), "as the move finds them");
+    assert_eq!(there.asked.lock().expect("the questions").len(), 0, "and nobody was brought over");
     let stopped = go().await.expect_err("Amplify is down").to_string();
     assert!(stopped.contains(&players[0]) && !stopped.contains("alice"), "names no address: {stopped}");
     *there.amplify_answers.lock().expect("the switch") = true;
     let first = go().await.expect("the move");
     let stay = |moved| Moved {
         moved,
-        no_way_in: nowhere.to_vec(),
-        two_accounts: vec![players[4].clone(), players[5].clone()],
+        no_way_in: [2, 3, 5].map(|player| players[player].clone()).to_vec(),
+        two_accounts: [4, 6, 7].map(|player| players[player].clone()).to_vec(),
     };
     assert_eq!(first, stay(2));
     // R10222008. Alice's twice, since the first try stopped at her address.
@@ -361,8 +469,32 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
             .expect("the names");
     assert_eq!(names, ["Named @h_b", "Named @h_c"]);
 
+    // A site put back to the server from before the switch.
+    for (n, player, has_address) in [(1, 0, true), (2, 1, false)] {
+        let user = before.verify(&format!("zMove{n:027}")).await.expect("a moved player plays on");
+        assert_eq!((user.user_id.as_str(), user.email), (players[player].as_str(), None));
+        assert_eq!(user.email_verified, has_address, "a stand-in is nobody's confirmed address");
+    }
+
     assert_eq!(go().await.expect("again"), stay(0));
     assert_eq!(no_way_in(&pool, Some(&login), &["a key"]).await.expect("the list"), nowhere);
+    assert_eq!(listed().await, (4, staying), "still, now that Alice has moved");
+
+    // What the login said of them holds there too. Amplify gives this session no time, so it began at 0.
+    let moved = format!("zMove{:027}", 1);
+    for (version, (standing, signed_out_at, plays)) in (2..).zip([
+        (Standing::Locked, 0, false),
+        (Standing::Closed, 0, false),
+        (Standing::Banned, 0, false),
+        (Standing::Active, 0, true),
+        (Standing::Active, 1, false),
+    ]) {
+        let said = Person { jlore_id: jlore_id('b'), signed_out_at, ..person(standing, version) };
+        accounts.heard(&said).await.expect("the write").expect("a player");
+        let let_in = without_login().verify(&moved).await;
+        let as_said = if plays { let_in.is_ok() } else { matches!(let_in, Err(AuthError::Invalid)) };
+        assert!(as_said, "{standing:?}, signed out everywhere at {signed_out_at}");
+    }
     not_in_amplify(&url, "zMove%").await;
     pool.close().await;
 }

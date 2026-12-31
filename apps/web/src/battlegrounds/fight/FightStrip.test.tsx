@@ -47,4 +47,20 @@ describe("the fight strip's hero power", () => {
     fireEvent.click(icon);
     expect(store.acted).toEqual([]);
   });
+
+  it("#10556 a recharging power counts down on the fight's badge as in the shop", () => {
+    const round = shopView().round;
+    const withPower = (powerRound: number): BgView => {
+      const base = shopView({ powerRound });
+      return { ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-drake-breeder" } : seat)) };
+    };
+    strip(withPower(round + 2));
+    const icon = screen.getByTestId(bgTestid.powerIcon("bg-hero-drake-breeder"));
+    expect(icon.querySelector(".bg-power__left")?.textContent).toBe("In 2 rounds");
+    fireEvent.focus(icon);
+    expect(screen.getByTestId(bgTestid.iconPreview).textContent).toContain("Usable again in 2 rounds");
+    cleanup();
+    strip(withPower(round + 1));
+    expect(screen.getByTestId(bgTestid.powerIcon("bg-hero-drake-breeder")).querySelector(".bg-power__left")?.textContent).toBe("Next round");
+  });
 });

@@ -5667,6 +5667,7 @@
   "Power icons": "능력 아이콘",
   "{count} left": "{count}번 남음",
   "Next round": "다음 라운드",
+  "In {count} rounds": "{count}라운드 후",
   "{count} use left": "{count}번 더 사용 가능",
   "{count} uses left": "{count}번 더 사용 가능",
   "Usable again next round": "다음 라운드에 다시 사용 가능",

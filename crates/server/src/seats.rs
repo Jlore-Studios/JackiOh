@@ -182,6 +182,11 @@ impl Seats {
         })
     }
 
+    /// R10418001: whether the cap (R10417003) leaves every device account of `profiles` a seat.
+    pub fn have_room_for(&self, profiles: &[&str]) -> bool {
+        self.lock().over_the_cap(profiles).is_none()
+    }
+
     /// R10417003: these are device accounts, which the cap counts from now on.
     pub fn note_devices<'p>(&self, profiles: impl IntoIterator<Item = &'p str>) {
         let mut inner = self.lock();

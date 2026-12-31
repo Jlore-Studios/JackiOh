@@ -2,6 +2,7 @@
 //! Ready, invites and Start. Whole games of them are `actor/battlegrounds.rs`'s.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::{Value, json};
 
@@ -11,6 +12,7 @@ use jackioh_server::battlegrounds::lobby_store::BgLobby;
 use jackioh_server::battlegrounds::store::{BgGameRow, BgSave};
 use jackioh_server::battlegrounds::sweep;
 use jackioh_server::config::{BG_LIVE_GAMES_MAX, BG_LOBBY_TTL_MS, CHALLENGES_PER_HOUR, PRESENCE_TTL_MS};
+use jackioh_server::db::fake::{CallOutcome, FakeTables};
 use jackioh_server::seats::Seat;
 
 use crate::actor::duos::{PROMPTLY, serve};
@@ -104,6 +106,11 @@ fn readies(view: &Value) -> Vec<bool> {
 
 async fn lobby(app: &App, code: &str) -> BgLobby {
     q!(app, bg_lobbies_get(code)).expect("the lobby")
+}
+
+/// The code `GET /api/battlegrounds/lobbies` names for `who`, or null.
+async fn my_lobby(app: &Arc<App>, who: &Account) -> Value {
+    api_expect(200, app, "GET", LOBBIES, &who.token, Value::Null).await["lobby"].clone()
 }
 
 #[tokio::test(start_paused = true)]
@@ -289,6 +296,60 @@ async fn r9258000_a_later_block_drops_the_later_member() {
     assert_eq!(read(&app, &third, &code).await.0, 404);
     let shown = view(&app, &host, &code).await;
     assert_eq!(seats(&shown), [json!(host.name), json!(second.name), Value::Null]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_my_lobby_drops_the_later_member_a_block_separates() {
+    let (app, [host, guest, stranger]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
+    let code = make(&app, &host, json!({})).await;
+    ok_act(&app, &guest, &code, "join", Value::Null).await;
+    block(&app, &guest, &host).await;
+    // The first read since the block, so nothing else has dropped them.
+    assert_eq!(my_lobby(&app, &guest).await, Value::Null);
+    assert_eq!(lobby(&app, &code).await.seat_of(&guest.id), None);
+    assert_eq!(my_lobby(&app, &host).await, json!(code));
+    assert_eq!(my_lobby(&app, &stranger).await, Value::Null);
+
+    // The host's read drops the later member too, and still names the lobby.
+    let unblock = format!("/api/blocks/{}", host.id);
+    api_expect(204, &app, "DELETE", &unblock, &guest.token, Value::Null).await;
+    ok_act(&app, &guest, &code, "join", Value::Null).await;
+    block(&app, &guest, &host).await;
+    assert_eq!(my_lobby(&app, &host).await, json!(code));
+    assert_eq!(lobby(&app, &code).await.seat_of(&guest.id), None);
+    assert_eq!(my_lobby(&app, &guest).await, Value::Null);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_my_lobby_keeps_both_while_their_game_runs() {
+    let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
+    let people = [host.clone(), guest.clone()];
+    let code = filled(&app, &people, 2, "normal").await;
+    started(&app, &people, &code).await;
+    block(&app, &guest, &host).await;
+    let rev = lobby(&app, &code).await.rev;
+    assert_eq!(my_lobby(&app, &guest).await, json!(code));
+    assert_eq!(my_lobby(&app, &host).await, json!(code));
+    assert_eq!(lobby(&app, &code).await.rev, rev);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_my_lobby_is_null_for_one_removed_between_its_reads() {
+    let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
+    let code = make(&app, &host, json!({})).await;
+    ok_act(&app, &guest, &code, "join", Value::Null).await;
+    let fires = Arc::new(AtomicUsize::new(0));
+    let (fired, gone) = (Arc::clone(&fires), guest.id.clone());
+    fake_lock(&app).await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+        if method == "bgLobbies.get" && fired.fetch_add(1, Ordering::SeqCst) == 0 {
+            tables.battlegrounds.lobbies[0].free(&gone);
+        }
+        CallOutcome::Proceed
+    }));
+    let seen = my_lobby(&app, &guest).await;
+    fake_lock(&app).await.before_call = None;
+    assert_eq!(fires.load(Ordering::SeqCst), 1, "the removal ran");
+    assert_eq!(seen, Value::Null);
 }
 
 #[tokio::test(start_paused = true)]

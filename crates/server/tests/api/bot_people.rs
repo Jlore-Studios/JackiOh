@@ -58,13 +58,13 @@ use crate::support::store::{
 const PEOPLE: &[&str] = &["play:ranked", "play:casual", "account:read"];
 
 /// A token of `owner`'s account, its id beside it.
-struct Bot {
-    owner: Account,
+pub(super) struct Bot {
+    pub(super) owner: Account,
     token: String,
     token_id: String,
 }
 
-async fn bot_of(app: &Arc<App>, owner: Account) -> Bot {
+pub(super) async fn bot_of(app: &Arc<App>, owner: Account) -> Bot {
     grant_entire_catalog(app, &owner.id, None).await.expect("the launch grant");
     let before: Vec<String> = q!(app, bot_tokens_list(&owner.id)).into_iter().map(|token| token.id).collect();
     let token = mint_bot(app, &owner, PEOPLE).await;
@@ -112,12 +112,12 @@ async fn set_arena(app: &App, bot: &Bot, games: u32, rating: f64) {
 }
 
 /// R7862000: past the entry bar, just.
-async fn admit(app: &App, bot: &Bot) {
+pub(super) async fn admit(app: &App, bot: &Bot) {
     set_standing(app, &bot.token_id, BotStanding::Good).await;
     set_arena(app, bot, BOT_HUMAN_QUEUE_MIN_ARENA_GAMES, BOT_HUMAN_QUEUE_MIN_RATING).await;
 }
 
-async fn bot_queue(app: &Arc<App>, bot: &Bot, queue: &str) -> (u16, Value) {
+pub(super) async fn bot_queue(app: &Arc<App>, bot: &Bot, queue: &str) -> (u16, Value) {
     let (status, _, body) = bot_call(
         app,
         "POST",
@@ -141,7 +141,7 @@ async fn person_queue(app: &Arc<App>, who: &Account, ranked: bool) -> (u16, Valu
 }
 
 /// R7862003: `who`'s `matchPlayerBots` setting.
-async fn opt_in(app: &Arc<App>, who: &Account, on: bool) {
+pub(super) async fn opt_in(app: &Arc<App>, who: &Account, on: bool) {
     let body = json!({ "groups": { "gameplay": { "at": now_ms(), "values": { "matchPlayerBots": on } } } });
     let (status, answer) = api(app, "PUT", "/api/settings", &who.token, body).await;
     assert_eq!(status, 200, "{answer}");
@@ -149,7 +149,7 @@ async fn opt_in(app: &Arc<App>, who: &Account, on: bool) {
 
 /// Gives `owner_id`'s tokens and their tickets' requests an address of their own: no longer one cluster with
 /// the test's one address.
-async fn relink(app: &App, owner_id: &str, ip_hash: &str) {
+pub(super) async fn relink(app: &App, owner_id: &str, ip_hash: &str) {
     let mut data = fake_lock(app).await;
     let tokens: Vec<String> = data
         .tables
@@ -393,6 +393,7 @@ async fn people_tickets_read_every_owners_tokens_once_and_in_full() {
                 ip_hashes,
                 ranked: held.is_none_or(|terms| terms.ranked),
                 match_player_bots: ticket.profile_id == dee.id,
+                visitor: false,
             },
         );
     }
@@ -1098,7 +1099,7 @@ async fn the_social_list_reads_challenge_owners_tokens_once_and_badges_each() {
 }
 
 /// A saved Conquest trio of `profile_id`: three legal decks sharing no card.
-async fn save_trio(app: &App, profile_id: &str, n: u32) -> String {
+pub(super) async fn save_trio(app: &App, profile_id: &str, n: u32) -> String {
     jackioh_cards::register_all();
     let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
     let pool: Vec<String> = jackioh_cards::CATALOG
@@ -1513,7 +1514,8 @@ async fn r8774000_a_sweep_whose_tokens_may_all_play_makes_no_new_store_call() {
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
     let made = calls.lock().expect("the log").clone();
 
-    // The list a sweep made before R8774000, with R9256005's read since: the token rows it judges by are the ones already read.
+    // The list a sweep made before R8774000, with R9256005's read since and, for the rival's Casual
+    // ticket, R10418000's of its owner: the token rows it judges by are the ones already read.
     let before = [
         "tickets.listOpen",
         "botPeople.termsOf",
@@ -1522,6 +1524,7 @@ async fn r8774000_a_sweep_whose_tokens_may_all_play_makes_no_new_store_call() {
         "presence.inDuos",
         "battlegrounds.playing",
         "botTokens.listOf",
+        "profiles.getMany",
         "playerSettings.get",
     ];
     assert_eq!(made, before);

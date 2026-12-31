@@ -9,6 +9,10 @@
 //! conceded seat, a buy the seat has no gold or no room for, a burst of `Freeze` toggles that runs one shop into
 //! `BG_ACTIONS_MAX`, and a hoarder that buys until its gold or its hand refuses. Legal bot steps must apply; a refused one is a fault, since the bots read the same view a person would (R9250000).
 //!
+//! The forged target carriers are owed a refusal in their own check's words, and one that applies is a fault
+//! (`Owed`): a find that was never offered, an unknown target of an aimed card or hero power, an aimed power
+//! at nobody, a stale round with a target, and a tier at or below the seat's.
+//!
 //! The stream comes from `Rng::new` over the lobby's seed alone, never from the lobby's own `Stream` rngs,
 //! so a `reproduce:` line replays it without moving the game's draws. Nonce replay lives in the server actor
 //! above `bg_step`, so the driver replays `BgEntry`s at the `Table` level and never touches it.
@@ -45,15 +49,56 @@ pub(crate) struct FuzzArgs {
     pub(crate) seed: String,
 }
 
-/// One played lobby: its step stream, and each refused step with its words.
+/// One played lobby: its step stream, and each refused step with what it was owed and its words.
 struct FuzzLobby {
     steps: Vec<BgStep>,
-    refusals: Vec<(BgStep, String)>,
+    refusals: Vec<Refused>,
 }
+
+type Refused = (BgStep, Option<Owed>, String);
 
 impl FuzzLobby {
     fn applied(&self) -> usize {
         self.steps.len() - self.refusals.len()
+    }
+}
+
+/// A forged step the lobby must refuse, by what is wrong with it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Owed {
+    UnknownFind,
+    UnknownPlayTarget,
+    UnknownPowerTarget,
+    PowerAtNobody,
+    StalePowerTarget,
+    TierNow,
+    TierBelow,
+}
+
+impl Owed {
+    /// Whether `refusal` is its own check's: an earlier one would hide that the check is there. `capped` is
+    /// whether the seat has used its actions up, which the lobby answers first to all but a stale round.
+    fn answered_by(self, refusal: &str, capped: bool) -> bool {
+        let own = match self {
+            Self::UnknownFind => matches!(
+                refusal,
+                "You have nothing to pick." | "That is not one of the options."
+            ),
+            Self::UnknownPlayTarget | Self::UnknownPowerTarget | Self::PowerAtNobody => {
+                matches!(
+                    refusal,
+                    "That Unit cannot be chosen for this."
+                        | "Choose a Unit first."
+                        | "The shop has no Unit to use this on."
+                ) || refusal.starts_with("Pick one of your ")
+                    || (refusal.starts_with("You have no ") && refusal.contains("Unit"))
+            }
+            Self::StalePowerTarget => return refusal == "That came too late: the game has moved on.",
+            Self::TierNow | Self::TierBelow => {
+                refusal == "Your tavern is at the top tier." || refusal.starts_with("Your next tier is ")
+            }
+        };
+        own || (capped && refusal == CAP)
     }
 }
 
@@ -127,6 +172,21 @@ fn play_lobby(content: &BgContent, seed: &str, index: u32, stepper: Stepper) -> 
     .map(|refusals| FuzzLobby { steps, refusals })
 }
 
+/// Lobby `index`'s bots: 2 to 8 seats.
+fn lobby_setup(lobby_seed: &str, index: u32) -> BgSetup {
+    BgSetup {
+        seed: lobby_seed.to_string(),
+        seats: (0..2 + index as usize % 7)
+            .map(|seat| BgSeatSetup {
+                name: format!("Seat {}", seat + 1),
+                bot: Some((seat + index as usize) % BG_BOT_NOISE.len() + 1),
+                ..BgSeatSetup::default()
+            })
+            .collect(),
+        ..BgSetup::default()
+    }
+}
+
 /// The lobby from its first step to its end, checking every step and leaving each in `steps` before it is
 /// taken. The `Err` names the seed, the step and what broke, as the sim's faults name their game.
 fn play_steps(
@@ -135,20 +195,9 @@ fn play_steps(
     index: u32,
     stepper: Stepper,
     steps: &mut Vec<BgStep>,
-) -> Result<Vec<(BgStep, String)>, String> {
+) -> Result<Vec<Refused>, String> {
     let lobby_seed = format!("{seed}-{index}");
-    let seats = 2 + index as usize % 7;
-    let setup = BgSetup {
-        seed: lobby_seed.clone(),
-        seats: (0..seats)
-            .map(|seat| BgSeatSetup {
-                name: format!("Seat {}", seat + 1),
-                bot: Some((seat + index as usize) % BG_BOT_NOISE.len() + 1),
-                ..BgSeatSetup::default()
-            })
-            .collect(),
-        ..BgSetup::default()
-    };
+    let setup = lobby_setup(&lobby_seed, index);
     let fault = |detail: String| format!("{lobby_seed}: {detail}");
     let mut state = bg_create(&setup, content).map_err(fault)?;
     let mut driver = Driver {
@@ -161,9 +210,9 @@ fn play_steps(
     };
     let mut entries: Vec<BgEntry> = Vec::new();
     let mut folded = state.clone();
-    let mut refusals: Vec<(BgStep, String)> = Vec::new();
+    let mut refusals: Vec<Refused> = Vec::new();
     while state.phase != BgPhase::Over && steps.len() < STEPS_MAX {
-        let step = next_step(&mut driver, &state, content);
+        let (step, owed) = next_step(&mut driver, &state, content);
         let at = steps.len();
         steps.push(step.clone());
         let entry = BgEntry {
@@ -172,6 +221,11 @@ fn play_steps(
         };
         match stepper(&state, content, &entry) {
             Ok(after) => {
+                if let Some(owed) = owed {
+                    return Err(fault(format!(
+                        "step {at}, {step:?}: a forged {owed:?} was not refused"
+                    )));
+                }
                 check_after(&after, content, at).map_err(fault)?;
                 folded = stepper(&folded, content, &entry)
                     .map_err(|error| fault(format!("step {at}: the log folds elsewhere: {error}")))?;
@@ -191,7 +245,14 @@ fn play_steps(
                 }
                 driver.refused(state.round);
                 check_refusal(&refusal).map_err(|detail| fault(format!("step {at}, {step:?}: {detail}")))?;
-                refusals.push((step, refusal));
+                if let Some(owed) = owed
+                    && !owed.answered_by(&refusal, seat_capped(&state, &step))
+                {
+                    return Err(fault(format!(
+                        "step {at}, {step:?}: a forged {owed:?} refused for another reason: {refusal}"
+                    )));
+                }
+                refusals.push((step, owed, refusal));
             }
         }
     }
@@ -289,8 +350,9 @@ fn on_sale(own: &BgOwnView) -> impl Iterator<Item = &BgCardView> {
     shop.units.iter().chain(&shop.spell).chain(&shop.backrow)
 }
 
-/// The lobby's next step: mostly the bots', sometimes a forgery, the host's phase end when no bot acts.
-fn next_step(driver: &mut Driver, state: &BgState, content: &BgContent) -> BgStep {
+/// The lobby's next step: mostly the bots', sometimes a forgery, the host's phase end when no bot acts. With it,
+/// the refusal it is owed, if a forgery that must not apply.
+fn next_step(driver: &mut Driver, state: &BgState, content: &BgContent) -> (BgStep, Option<Owed>) {
     if let Some(seat) = driver.drain_seat {
         let open = state
             .seats
@@ -298,10 +360,7 @@ fn next_step(driver: &mut Driver, state: &BgState, content: &BgContent) -> BgSte
             .is_some_and(|own| own.alive() && state.phase == BgPhase::Shop);
         if open {
             let on = !state.seats[seat].shop.frozen;
-            return BgStep::Act {
-                seat,
-                action: BgAction::Freeze { on },
-            };
+            return (act(seat, BgAction::Freeze { on }), None);
         }
         driver.drain_seat = None;
         driver.drained = true;
@@ -314,13 +373,10 @@ fn next_step(driver: &mut Driver, state: &BgState, content: &BgContent) -> BgSte
     {
         driver.drain_seat = Some(seat);
         let on = !state.seats[seat].shop.frozen;
-        return BgStep::Act {
-            seat,
-            action: BgAction::Freeze { on },
-        };
+        return (act(seat, BgAction::Freeze { on }), None);
     }
     if let Some(step) = driver.hoard(state, content) {
-        return step;
+        return (step, None);
     }
     if driver.hoarder.is_none() && state.phase == BgPhase::Shop && driver.rng.int(30) == 0 {
         let bots: Vec<usize> = (0..state.seats.len())
@@ -328,25 +384,29 @@ fn next_step(driver: &mut Driver, state: &BgState, content: &BgContent) -> BgSte
             .collect();
         driver.hoarder = driver.rng.pick(&bots).copied();
         if let Some(seat) = driver.hoarder {
-            return BgStep::Seat { seat, bot: None };
+            return (BgStep::Seat { seat, bot: None }, None);
         }
     }
-    if driver.rng.int(100) < LEGAL_SHARE {
-        if let Some(step) = bg_bot_leaning_step(state, content, BG_BOT_TASTE_TRIBE) {
-            return step;
-        }
-        return BgStep::EndPhase;
+    if driver.rng.int(100) >= LEGAL_SHARE
+        && let Some(forged) = forge(&mut driver.rng, state, content, &driver.last_ok)
+    {
+        return forged;
     }
-    forge(&mut driver.rng, state, content, &driver.last_ok)
-        .or_else(|| bg_bot_leaning_step(state, content, BG_BOT_TASTE_TRIBE))
-        .unwrap_or(BgStep::EndPhase)
+    let step = bg_bot_leaning_step(state, content, BG_BOT_TASTE_TRIBE);
+    (step.unwrap_or(BgStep::EndPhase), None)
 }
 
-/// One forged step, or nothing when what the draw wants needs what the lobby has not got.
-fn forge(rng: &mut Rng, state: &BgState, content: &BgContent, last_ok: &Option<BgStep>) -> Option<BgStep> {
+/// One forged step, with the refusal it is owed, or nothing when what the draw wants needs what the lobby has
+/// not got.
+fn forge(
+    rng: &mut Rng,
+    state: &BgState,
+    content: &BgContent,
+    last_ok: &Option<BgStep>,
+) -> Option<(BgStep, Option<Owed>)> {
     let seats = state.seats.len();
     let living: Vec<usize> = (0..seats).filter(|seat| state.seats[*seat].alive()).collect();
-    match rng.int(12) {
+    let step = match rng.int(16) {
         // A Ready for another round: too late, or too early, either way refused.
         0 => {
             let delta = *rng.pick(&[-2, -1, 1, 2])?;
@@ -518,12 +578,99 @@ fn forge(rng: &mut Rng, state: &BgState, content: &BgContent, last_ok: &Option<B
             let (seat, uid) = *rng.pick(if owed.is_empty() { &sold } else { &owed })?;
             Some(act(seat, BgAction::Buy { uid }))
         }
+        draw @ 11..=14 => {
+            return forge_target(rng, state, content, &living, draw).map(|(step, owed)| (step, Some(owed)));
+        }
         // Seldom a concede, else a freeze toggle: refused past the shop's end or its cap.
         _ if rng.int(6) == 0 => Some(act(rng.pick(&living).copied()?, BgAction::Concede)),
         _ => {
             let at = rng.pick(&living).copied()?;
             let on = !state.seats[at].shop.frozen;
             Some(act(at, BgAction::Freeze { on }))
+        }
+    };
+    step.map(|step| (step, None))
+}
+
+/// A target carrier's refused form, `draw` naming which. Only in a shop: outside one the phase refuses first.
+fn forge_target(
+    rng: &mut Rng,
+    state: &BgState,
+    content: &BgContent,
+    living: &[usize],
+    draw: i32,
+) -> Option<(BgStep, Owed)> {
+    if state.phase != BgPhase::Shop {
+        return None;
+    }
+    let unknown = UNKNOWN_UID + rng.int(9_000) as u32;
+    let own = |seat: usize| bg_view(state, content, seat).own;
+    match draw {
+        // A find never offered, to a seat with one open if any has, so the options are what refuses it.
+        11 => {
+            let open: Vec<usize> = living
+                .iter()
+                .copied()
+                .filter(|seat| !state.seats[*seat].finds.is_empty())
+                .collect();
+            let seat = *rng.pick(if open.is_empty() { living } else { &open })?;
+            Some((act(seat, BgAction::PickFind { uid: unknown }), Owed::UnknownFind))
+        }
+        // An aimed card at no Unit there is. A Unit takes a free lane, since the lane is checked first.
+        12 => {
+            let mut plays = Vec::new();
+            for &seat in living {
+                let free = state.seats[seat].board.iter().position(Option::is_none);
+                for card in own(seat).hand.iter().filter(|card| card.targets.is_some()) {
+                    if card.id.as_ref().is_some_and(|id| content.spells.contains_key(id)) {
+                        plays.push((seat, card.uid, None));
+                    } else if let Some(lane) = free {
+                        plays.push((seat, card.uid, Some(lane as i32 + 1)));
+                    }
+                }
+            }
+            let (seat, uid, lane) = *rng.pick(&plays)?;
+            let target = Some(unknown);
+            Some((
+                act(seat, BgAction::Play { uid, lane, target }),
+                Owed::UnknownPlayTarget,
+            ))
+        }
+        // An aimed hero power that could be used now, at no Unit there is or at nobody.
+        13 => {
+            let ready: Vec<usize> = living
+                .iter()
+                .copied()
+                .filter(|&seat| {
+                    let own = own(seat);
+                    own.power_targets.is_some() && own.power_refusal.is_none()
+                })
+                .collect();
+            let seat = *rng.pick(&ready)?;
+            let (target, owed) = if rng.coin() {
+                (Some(unknown), Owed::UnknownPowerTarget)
+            } else {
+                (None, Owed::PowerAtNobody)
+            };
+            let round = state.round;
+            Some((act(seat, BgAction::HeroPower { round, target }), owed))
+        }
+        // A target under a stale round, or a tier the seat is at or past.
+        _ => {
+            let seat = *rng.pick(living)?;
+            let tier = state.seats[seat].tier;
+            let (action, owed) = match rng.int(3) {
+                0 => (
+                    BgAction::HeroPower {
+                        round: state.round + *rng.pick(&[-3, -1, 1, 5])?,
+                        target: Some(unknown),
+                    },
+                    Owed::StalePowerTarget,
+                ),
+                1 => (BgAction::TierUp { tier }, Owed::TierNow),
+                _ => (BgAction::TierUp { tier: rng.int(tier) }, Owed::TierBelow),
+            };
+            Some((act(seat, action), owed))
         }
     }
 }
@@ -706,15 +853,25 @@ mod tests {
         )
     }
 
+    const OWED: [Owed; 7] = [
+        Owed::UnknownFind,
+        Owed::UnknownPlayTarget,
+        Owed::UnknownPowerTarget,
+        Owed::PowerAtNobody,
+        Owed::StalePowerTarget,
+        Owed::TierNow,
+        Owed::TierBelow,
+    ];
+
     fn lobbies(seeds: u32) {
         let (played, faults) = wave("fuzz", 0, seeds, bg_step);
         assert!(faults.is_empty(), "{}", faults.join("\n"));
         let applied: usize = played.iter().map(FuzzLobby::applied).sum();
-        let refusals: Vec<&(BgStep, String)> = played.iter().flat_map(|lobby| &lobby.refusals).collect();
+        let refusals: Vec<&Refused> = played.iter().flat_map(|lobby| &lobby.refusals).collect();
         let refused = refusals.len();
         assert!(applied > refused, "{applied} applied and {refused} refused");
         let met = |what: fn(&BgAction) -> bool, words: &str| {
-            let any = refusals.iter().any(|(step, refusal)| {
+            let any = refusals.iter().any(|(step, _, refusal)| {
                 matches!(step, BgStep::Act { action, .. } if what(action)) && refusal.starts_with(words)
             });
             assert!(any, "nothing was refused with '{words}' in {seeds} lobbies");
@@ -727,11 +884,150 @@ mod tests {
             |action| matches!(action, BgAction::PickFind { .. }),
             "Your hand is full: play or sell a card first.",
         );
+        for owed in OWED {
+            let any = refusals.iter().any(|(_, forged, _)| *forged == Some(owed));
+            assert!(any, "no {owed:?} was forged in {seeds} lobbies");
+        }
     }
 
     #[test]
     fn fuzz_random_shops_hold_fold_pool_places_and_views() {
         lobbies(PR_SEEDS);
+    }
+
+    #[test]
+    fn fuzz_forges_every_target_refusal() {
+        let content = content();
+        let mut missing = OWED.to_vec();
+        for index in 0..PR_SEEDS {
+            let seed = format!("forged-{index}");
+            let mut state = bg_create(&lobby_setup(&seed, index), &content).expect("a lobby");
+            let mut rng = Rng::new(&seed, 0);
+            for at in 0..STEPS_MAX {
+                if missing.is_empty() {
+                    return;
+                }
+                if state.phase == BgPhase::Over {
+                    break;
+                }
+                if let Some((step, Some(owed))) = forge(&mut rng, &state, &content, &None) {
+                    let before = state.clone();
+                    let capped = seat_capped(&state, &step);
+                    let entry = BgEntry {
+                        salt: format!("forged-{at}"),
+                        step,
+                    };
+                    let refusal = bg_step(&state, &content, &entry).expect_err("a forgery applied");
+                    assert_eq!(
+                        bg_step(&state, &content, &entry),
+                        Err(refusal.clone()),
+                        "{owed:?}"
+                    );
+                    assert!(owed.answered_by(&refusal, capped), "{owed:?}: {refusal}");
+                    assert!(state == before, "{owed:?} changed the state");
+                    missing.retain(|left| *left != owed);
+                }
+                let step = bg_bot_leaning_step(&state, &content, BG_BOT_TASTE_TRIBE);
+                let entry = BgEntry {
+                    salt: format!("walk-{at}"),
+                    step: step.unwrap_or(BgStep::EndPhase),
+                };
+                state = bg_step(&state, &content, &entry).expect("a bot's step");
+            }
+        }
+        panic!("never forged: {missing:?}");
+    }
+
+    /// What `entry` has a seat do.
+    fn acted(entry: &BgEntry) -> Option<(usize, &BgAction)> {
+        match &entry.step {
+            BgStep::Act { seat, action } => Some((*seat, action)),
+            _ => None,
+        }
+    }
+
+    /// A lobby that applies the steps `wrong` picks, changing nothing.
+    macro_rules! accepting {
+        ($wrong:expr) => {
+            |state, content, entry| {
+                let wrong: fn(&BgState, &BgContent, usize, &BgAction) -> bool = $wrong;
+                if acted(entry).is_some_and(|(seat, action)| wrong(state, content, seat, action)) {
+                    return Ok(state.clone());
+                }
+                bg_step(state, content, entry)
+            }
+        };
+    }
+
+    #[test]
+    fn fuzz_a_wrongly_applied_forgery_prints_its_reproduce_line() {
+        let planted: [(Owed, Stepper); 7] = [
+            (
+                Owed::UnknownFind,
+                accepting!(|_, _, _, action| matches!(
+                    action,
+                    BgAction::PickFind { uid } if *uid >= UNKNOWN_UID
+                )),
+            ),
+            (
+                Owed::UnknownPlayTarget,
+                accepting!(|_, _, _, action| matches!(
+                    action,
+                    BgAction::Play { target: Some(target), .. } if *target >= UNKNOWN_UID
+                )),
+            ),
+            (
+                Owed::UnknownPowerTarget,
+                accepting!(|state, _, _, action| matches!(
+                    action,
+                    BgAction::HeroPower { round, target: Some(target) }
+                        if *round == state.round && *target >= UNKNOWN_UID
+                )),
+            ),
+            (
+                Owed::PowerAtNobody,
+                accepting!(|state, content, seat, action| {
+                    let BgAction::HeroPower { round, target: None } = action else {
+                        return false;
+                    };
+                    let own = bg_view(state, content, seat).own;
+                    *round == state.round && own.power_targets.is_some() && own.power_refusal.is_none()
+                }),
+            ),
+            (
+                Owed::StalePowerTarget,
+                accepting!(|state, _, _, action| matches!(
+                    action,
+                    BgAction::HeroPower { round, target: Some(_) } if *round != state.round
+                )),
+            ),
+            (
+                Owed::TierNow,
+                accepting!(|state, _, seat, action| matches!(
+                    action,
+                    BgAction::TierUp { tier } if *tier == state.seats[seat].tier
+                )),
+            ),
+            (
+                Owed::TierBelow,
+                accepting!(|state, _, seat, action| matches!(
+                    action,
+                    BgAction::TierUp { tier } if *tier < state.seats[seat].tier
+                )),
+            ),
+        ];
+        for (owed, stepper) in planted {
+            let says = format!("a forged {owed:?} was not refused");
+            let (_, faults) = wave("planted", 0, PR_SEEDS, stepper);
+            let fault = faults.iter().find(|fault| fault.contains(&says));
+            let fault = fault.unwrap_or_else(|| panic!("no '{says}' in {faults:?}"));
+            let (seed, from) = reproduced(fault);
+            assert_eq!(
+                wave(&seed, from, 1, stepper).1,
+                std::slice::from_ref(fault),
+                "the line replays the fault"
+            );
+        }
     }
 
     #[test]

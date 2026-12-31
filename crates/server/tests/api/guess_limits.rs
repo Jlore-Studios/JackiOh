@@ -160,6 +160,9 @@ async fn r4008000_battlegrounds_lobby_codes_share_the_allowance() {
     let own = path(made["code"].as_str().expect("a code"));
     let (status, body) = from_ip(&app, "GET", &own, &who.token, IP, Value::Null).await;
     assert_eq!(status, 200, "a lobby of one's own opens with the allowance spent: {body}");
+    let (status, body) =
+        from_ip(&app, "GET", "/api/battlegrounds/lobbies", &who.token, IP, Value::Null).await;
+    assert_eq!((status, &body["lobby"]), (200, &made["code"]), "naming one's own guesses no code: {body}");
 }
 
 /// Every future started before any is awaited; the answers in order. `release` runs once each has been

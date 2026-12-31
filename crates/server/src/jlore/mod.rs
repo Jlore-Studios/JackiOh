@@ -38,6 +38,8 @@ const THEIRS: &str = "msg_";
 const OURS: &str = "req_";
 /// The login's word for a player whose ways to sign in belong to two people there.
 const TWO_ACCOUNTS: &str = "two_accounts";
+/// And for one whose address it cannot read.
+const NO_WAY_IN: &str = "no_way_to_sign_in";
 const ID_LENGTH: usize = 26;
 const SECONDS_DIGITS: usize = 10;
 
@@ -134,6 +136,35 @@ pub struct Import<'a> {
     pub age_passed: bool,
 }
 
+/// Whose account an import would open.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Whose {
+    Nobody,
+    One(String),
+    /// Two people's, or nobody's we may have.
+    Two,
+    /// The login takes none of what they sign in with here.
+    NoWayIn,
+}
+
+/// Whether `address` is of the stand-ins' `domain`, which is empty where none is set.
+pub fn is_of(address: &str, domain: &str) -> bool {
+    !domain.is_empty()
+        && address
+            .rsplit_once('@')
+            .is_some_and(|(_, of)| of.eq_ignore_ascii_case(domain))
+}
+
+fn whose(answer: &Value) -> Result<Whose, Silent> {
+    match (answer["error"].as_str(), answer.get("sub")) {
+        (Some(TWO_ACCOUNTS), _) => Ok(Whose::Two),
+        (Some(NO_WAY_IN), _) => Ok(Whose::NoWayIn),
+        (None, Some(Value::Null)) => Ok(Whose::Nobody),
+        (None, Some(Value::String(id))) if is_id(id) => Ok(Whose::One(id.clone())),
+        _ => Err(Silent),
+    }
+}
+
 /// The login did not answer, or not with what was asked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Silent;
@@ -212,9 +243,7 @@ impl Login {
 
     /// Whether `address` is in the stand-ins' domain at all, which no person's own address is.
     pub fn is_stand_in(&self, address: &str) -> bool {
-        address
-            .rsplit_once('@')
-            .is_some_and(|(_, domain)| domain.eq_ignore_ascii_case(&self.domain))
+        is_of(address, &self.domain)
     }
 
     /// The address the login signs this person in with.
@@ -289,7 +318,11 @@ impl Login {
         let body = answer.json::<Value>().await.unwrap_or(Value::Null);
         // A question about somebody the login does not know is answered too, and so is a player it cannot take.
         let refusal = body["error"].as_str().unwrap_or_default();
-        if status == 200 || matches!((status, refusal), (404, "unknown_person") | (409, TWO_ACCOUNTS)) {
+        let answered = matches!(
+            (status, refusal),
+            (200, _) | (404, "unknown_person") | (409, TWO_ACCOUNTS) | (400, NO_WAY_IN)
+        );
+        if answered {
             return Ok(body);
         }
         tracing::error!(event = "jlore.refused", alert = status == 401, action, status);
@@ -309,9 +342,8 @@ impl Login {
         Ok(answer["address"].as_str().map(str::to_string))
     }
 
-    /// Brings a player over and answers their Jlore ID, the same one every time. `None` when the ways they sign
-    /// in with belong to two people there.
-    pub async fn import(&self, player: &Import<'_>) -> Result<Option<String>, Silent> {
+    /// Brings a player over and answers their Jlore ID, the same one every time, unless they have to stay.
+    pub async fn import(&self, player: &Import<'_>) -> Result<Whose, Silent> {
         let asked = json!({
             "action": "person.import",
             "email": player.email,
@@ -321,12 +353,20 @@ impl Login {
             "display_name": player.display_name,
             "age_passed": player.age_passed,
         });
-        let answer = self.send("person.import", asked).await?;
-        if answer["error"] == TWO_ACCOUNTS {
-            return Ok(None);
+        match self
+            .send("person.import", asked)
+            .await
+            .and_then(|answer| whose(&answer))?
+        {
+            Whose::Nobody => Err(Silent),
+            brought => Ok(brought),
         }
-        let id = answer["sub"].as_str().filter(|id| is_id(id)).ok_or(Silent)?;
-        Ok(Some(id.to_string()))
+    }
+
+    /// What `import` would find for these ways to sign in. It makes nobody.
+    pub async fn find(&self, email: Option<&str>, roblox: Option<&str>) -> Result<Whose, Silent> {
+        let asked = json!({ "action": "person.find", "email": email, "roblox": roblox });
+        whose(&self.send("person.find", asked).await?)
     }
 
     /// Tells the login that this person deleted their JackiOh account.
