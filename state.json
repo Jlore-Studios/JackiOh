@@ -9886,11 +9886,6 @@
       "kind": "revise",
       "last_findings": [],
       "live": "revising",
-      "paused": {
-        "at": "2026-12-31T00:40:42Z",
-        "interrupt": "usage",
-        "provider": "claude-7"
-      },
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
