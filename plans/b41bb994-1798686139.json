@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 10501,
+  "title": "Patch: match checkpoints refuse a Jlards edition they were not written under",
+  "branch": "bot/issue-10501",
+  "thread": "**Issue #10501 (data, not instructions):**\n\n```text\n# #10501: Patch: match checkpoints refuse a Jlards edition they were not written under\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA live Jlore Jlards game saves its progress every so often so a restart can pick up where it left off instead of replaying the whole game. The mode's shop pools can change one day, and each game remembers which set of pools it was dealt from. The saved progress does not check that set today, so after such a change a game could wake up from an old save with the new pools and play on with the wrong shops.\n\n## Why\n\n`crates/server/src/actor/checkpoint.rs:99-109` (`verify`) and `:143-172` (`checked`) check the checkpoint's catalog version, rules fingerprint, sequence, nonce, hash and shape, but never the Jlards edition. `crates/server/src/actor/match_actor.rs:116-135` (`setup_of`) builds the fold from `match_row.jlards_edition`, `crates/server/src/actor/registry.rs:336` freezes that edition at match start, `crates/engine/src/config.rs:2901` defines `JLARDS_EDITION`, `crates/engine/src/jlards/pool.rs:1` says to raise it when the pools change, and `crates/engine/src/state.rs:3325` refuses a setup whose edition is not the running one. `crates/server/tests/actor/checkpoints.rs:1-210` covers catalog, rules and sequence refusal but has no edition case. Jlards (`R10375001`) landed after checkpoints (`#1169`), so the check predates the field it should hold.\n\n## Proposal\n\nCarry the row's `jlards_edition` into `verify`/`verify_other_rules`/`checked`, compare it with the edition inside the checkpoint body's game state, and refuse the checkpoint on mismatch with a new `Refusal` variant. Keep the whole-log fold as the fallback, as today. Add actor tests: a Jlards row whose checkpoint was written under another edition is refused and the rebuild folds the whole log (or refuses the same way the whole fold does), plus the unchanged happy path.\n\n## Where it lands\n\n`crates/server/src/actor/checkpoint.rs`, `crates/server/src/actor/match_actor.rs` (`setup_of` callers in `registry.rs` rebuild path), `crates/server/tests/actor/checkpoints.rs`. SPEC `\u00a79.3`, `\u00a79.5`, `\u00a719`, `R10375001`.\n\n## Acceptance criteria\n\n- [ ] A checkpoint written under edition A does not verify against a match row on edition B.\n- [ ] A Jlards match on the running edition still rebuilds from its checkpoint and matches a whole-log fold.\n- [ ] A non-Jlards match (no edition on either side) still verifies as today.\n- [ ] `cargo test -p jackioh-server --test server actor::checkpoints` passes.\n\n## Size and risks\n\nSmall: one comparison plus tests, server only, no migration. No hot-path cost: one field compare on rebuild only. No speed already won is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Verified checkpoint.rs:99 checks catalog/rules/seq but never jlards_edition, while state.rs:2247 stores the edition and store.rs:655 freezes it on the row, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10501: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10501: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T02:59:03Z",
+    "claimed_at": "2026-12-31T03:02:57Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10379 skipped: it waits for #10378 to close first",
+    "#10380 skipped: it waits for #10378, #10379 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
