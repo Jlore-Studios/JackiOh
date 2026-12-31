@@ -16349,6 +16349,8 @@
       }
     },
     "10539": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T08:11:21Z",
@@ -16362,8 +16364,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one helper names every hand and pile counter element\"} -->\n- ## What changed\n- The per-side hand, pile-count and mana-counter element ids now come from one helper each in the `testid` object (`apps/web/src/game/contract.ts`), so they can only be renamed in one place. Ids are byte-identical; nothing a player or a test sees changes.\n- - `contract.ts`: added `hand`, `handCount`, `handCap`, `handMarked`, `pileCount` (`\"library\" | \"graveyard\" | \"exile\"`), `mana` and `credit`, each a `(side: Side): string` function (functions, not literals, so `net/e2e-support.test.ts` #5269 keeps passing).\n- - `Board.tsx`: deleted `countId` and the ASSUMPTION comment; pile counts, mana and credit ids use `testid`. The mana `testId` local stays as the shared key for `data-testid` and `animating`.\n- - `Hand.tsx`: the four `data-testid` templates use `testid`. The `` `hand hand-${side}` `` `className` is untouched (CSS hook, not an id).\n- - `DrawReveal.tsx`: the two `hand-you` and one `library-you` selectors use `testid.hand(\"you\")` / `animTestid.library(\"you\")`; the type-only `animations.ts` import gained a value import (no cycle: `animations.ts` imports `drawReveal.ts`, not `DrawReveal.tsx`).\n- - `animations.ts`: `animTestid.hand` and `animTestid.mana` delegate to `testid`; keys kept, so many callers are unchanged.\n- - `Purse.tsx`: `manaId` comes from `testid.mana(side)` (still the shared key for `data-testid` and `animating`).\n- ## How I tested it\n- No test added or edited; the existing literal id assertions are the proof the strings are unchanged.\n- - `pnpm --dir apps/web test` batch 1 (Hand, Board, PileBrowser, DrawReveal, overflow, woozy): 6 files, 162 tests passed.\n- - Batch 2 (animations, Purse, e2e-support): 3 files, 106 tests passed.\n- - `pnpm --dir apps/web typecheck`: clean. `eslint` on the six files: clean.\n- - Acceptance grep prints only `Hand.tsx:237` (the `className` hook). `cargo jackioh comments check`: clean (11 units under ceilings).\n- - First `typecheck` attempt OOM-crashed node at the default heap, then failed on the missing wasm `pkg`; both were environmental (fixed with a bigger heap and the `pretest` wasm build), not the change.\n- ## Decisions the issue left open\n- None beyond the plan, which I followed without departure. Deliberately left out, as the plan says: the selector-reader sites (`opening.ts`, `aim.ts`, `targets.ts`, `CardShowcase.tsx`, `anchors.ts`, `manaMarks.ts`, `targets.ts`) and the existing `graveyard` pair in `testid`/`animTestid` \u2014 they read \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10512 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10512/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10512,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T09:10:10Z",
         "from_run": "52929176862",
         "gates": [
           {
@@ -16482,7 +16487,14 @@
         "source": "build",
         "until": "2026-12-31T09:37:01Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-31T09:07:01Z",
+      "run_id": "pending:ea403809-1798708151",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T09:10:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45109,9 +45121,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T09:02:59Z",
+    "at": "2026-12-31T09:10:10Z",
     "url": "",
-    "what": "build #10521 on claude-3"
+    "what": "review #10539 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-31T08:59:45Z",
