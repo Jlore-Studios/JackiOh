@@ -14996,6 +14996,22 @@
         "why": "No hard line holds: the change is tools-side test tooling plus a text scan and docs, with no engine rule, AI, migration or cross-crate design, in about 8 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10508,
+          10494,
+          10448
+        ],
+        "building": [],
+        "ends": "2026-12-31T08:57:39Z",
+        "paths": [
+          "crates/tools/README.md",
+          "crates/tools/src/fuzz.rs",
+          "crates/scans/tests/acceptance.rs",
+          "docs/ADDING_CARDS.md"
+        ],
+        "since": "2026-12-31T06:57:39Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-31T06:45:02Z",
