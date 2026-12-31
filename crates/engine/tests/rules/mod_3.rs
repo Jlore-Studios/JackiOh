@@ -51,6 +51,7 @@ pub mod temporary;
 pub mod terminus;
 pub mod tg_spells;
 pub mod tradable;
+pub mod trail;
 pub mod transform_riders;
 pub mod transform_variants;
 pub mod trap_cardresolved;

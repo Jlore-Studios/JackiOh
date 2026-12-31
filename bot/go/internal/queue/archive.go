@@ -15,6 +15,10 @@ import (
 
 var ArchivedKey = "archived"
 
+// AlertVerdictKey is an alert's issue's record of the two reads that found it a false positive
+// (`alerts.VerdictKey`, #10608), which a run that takes the item up again drops with its archive.
+var AlertVerdictKey = "alert_verdict"
+
 // WhyChars is how much of why a person must do it an `archived` entry keeps.
 var WhyChars = 4000
 
@@ -67,11 +71,15 @@ func Unarchive(s *pyjson.Object, number int) bool {
 	if entry == nil {
 		return false
 	}
-	stateItem(s, number).Pop(ArchivedKey)
+	drop := func(n int) {
+		stateItem(s, n).Pop(ArchivedKey)
+		stateItem(s, n).Pop(AlertVerdictKey)
+	}
+	drop(number)
 	for _, key := range []string{"pr", "issue", "item"} {
 		if other := py.MustInt(py.Or(entry.Get(key), 0)); other != 0 && other != number {
 			if ArchivedOf(recordOf(s, other)) != nil {
-				stateItem(s, other).Pop(ArchivedKey)
+				drop(other)
 			}
 		}
 	}

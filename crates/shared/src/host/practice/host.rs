@@ -449,15 +449,18 @@ impl PracticeHost {
     /// R677: in the seat the player plays now; `Ok` when accepted, else the engine's reason. Nonces count
     /// by player, not seat, so a swap leaves both streams unbroken.
     fn apply(&mut self, body: ActionBody, human: bool) -> Result<(), String> {
-        self.apply_judged(body, human, Vec::new())
+        let watched = [self.human_seat()];
+        self.apply_judged(body, human, Vec::new(), &watched)
     }
 
-    /// `apply`, of an action whose log row gives what the judge decided (R9991001).
+    /// `apply`, of an action whose log row gives what the judge decided (R9991001). `watched` seats' views carry
+    /// its steps (R10440000).
     fn apply_judged(
         &mut self,
         body: ActionBody,
         human: bool,
         judged: Vec<JudgeVerdict>,
+        watched: &[PlayerId],
     ) -> Result<(), String> {
         let seat = if human { self.human_seat() } else { self.ai_seat() };
         let nonce = if human {
@@ -469,8 +472,10 @@ impl PracticeHost {
             judged,
             ..Action::new(body, seat, nonce)
         };
-        let result = catch_unwind(AssertUnwindSafe(|| jackioh_engine::reduce(&self.game, &action)))
-            .map_err(|payload| panic_text(&action.body, &*payload))?;
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            jackioh_engine::reduce_watched(&self.game, &action, watched)
+        }))
+        .map_err(|payload| panic_text(&action.body, &*payload))?;
         if let Some(error) = result.error {
             return Err(error);
         }
@@ -502,7 +507,7 @@ impl PracticeHost {
         if action.player_id != seat {
             return Err(format!("{} is not the seat its player plays now", action.nonce));
         }
-        self.apply_judged(action.body.clone(), human, action.judged.clone())
+        self.apply_judged(action.body.clone(), human, action.judged.clone(), &[])
     }
 
     /// The answer to a human action or AI move: the save, the game's end if it came, the snapshot.

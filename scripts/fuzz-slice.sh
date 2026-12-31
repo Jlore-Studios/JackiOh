@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The merge queue's slice of the daily fuzz (ci.yml's `rust (fuzz slice k/K)`, the owner's call of
-# 2026-11-25). Seeds 1-SEEDS of the plain and the handicapped wave, and 1-DUOS_SEEDS of the Duos wave,
-# split over the job's shards, on the build of the commit the queue would land; on a pull request that changes
+# 2026-11-25). Seeds 1-SEEDS of the plain and the handicapped wave, and 1-DUOS_SEEDS of the Duos and
+# Jlards waves, split over the job's shards, on the build of the commit the queue would land; on a pull request that changes
 # an invariant, a seam or a fuzz driver, twice as many on its own build (#9544). The daily super run
 # plays the seeds the pool needs (`jackioh fuzz --daily`, R6079000) a day after a change lands; this plays the first of
 # them before it lands, so a change that breaks a fuzz invariant leaves the queue instead of turning
@@ -25,7 +25,7 @@
 # SEEDS and DUOS_SEEDS come from ci.yml (the job's env); K is scripts/ci-shards.toml's [fuzz] slice.
 # Shard k plays seeds (k-1)*N/K+1 .. k*N/K of each wave, so together the shards play 1..N once,
 # whatever K is, and no count can skip a seed. A seed number deals the same game here as in the daily
-# run, so a failure here replays with `cargo jackioh fuzz [--handicap|--duos] --from <seed> --seeds 1`.
+# run, so a failure here replays with `cargo jackioh fuzz [--handicap|--duos|--jlards] --from <seed> --seeds 1`.
 # A seed that fails on both builds with the same signature counts as main's; one that fails
 # on both with a different signature fails the job, since the change broke the seed in a new way.
 # When the base's report is missing, unparseable, or holds no entry for the failed seed, the
@@ -39,7 +39,7 @@ set -euo pipefail
 : "${OUT:=${RUNNER_TEMP:-/tmp}/fuzz-slice}"
 : "${GITHUB_OUTPUT:=/dev/null}"
 
-WAVES="plain handicap duos"
+WAVES="plain handicap duos jlards"
 
 # The flags that play wave $1, into the array `args`.
 wave_args() {
@@ -47,6 +47,7 @@ wave_args() {
     plain) args=() ;;
     handicap) args=(--handicap) ;;
     duos) args=(--duos) ;;
+    jlards) args=(--jlards) ;;
     *)
       echo "::error::fuzz-slice: no wave named $1" >&2
       exit 2
@@ -56,7 +57,7 @@ wave_args() {
 
 play() {
   : "${SEEDS:?SEEDS, the seeds of the plain and handicapped waves (ci.yml)}"
-  : "${DUOS_SEEDS:?DUOS_SEEDS, the seeds of the Duos wave (ci.yml)}"
+  : "${DUOS_SEEDS:?DUOS_SEEDS, the seeds of the Duos and Jlards waves (ci.yml)}"
   case $SEEDS in
     ''|*[!0-9]*|0*)
       echo "::error::fuzz-slice: SEEDS must be a positive integer, got '$SEEDS'" >&2
@@ -78,7 +79,7 @@ play() {
   : > "$OUT/failed.txt"
   for wave in $WAVES; do
     n=$SEEDS
-    [ "$wave" != duos ] || n=$DUOS_SEEDS
+    { [ "$wave" != duos ] && [ "$wave" != jlards ]; } || n=$DUOS_SEEDS
     from=$(((k - 1) * n / total + 1))
     to=$((k * n / total))
     if [ "$to" -lt "$from" ]; then

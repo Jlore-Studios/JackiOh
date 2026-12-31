@@ -2175,6 +2175,24 @@ describe("R502 — the layer's marks on the board's mana trays", () => {
     }
   });
 
+  it("R10440001 a rider reached as the board steps on keeps its marks once the step is drawn", () => {
+    const untray = trays();
+    try {
+      const sched = fakeSchedule();
+      const queue = queueWith(sched);
+      const latest = baseView({ you: emptySide("p1", rider(2)) });
+      const m = mountRider(queue, plain(), latest);
+      queue.configure({ onShow: (board) => m.show(board, latest) });
+      const mana: GameEvent = { type: "manaChanged", player: "p1", current: 2, max: 3 };
+      act(() => queue.enqueue([mana, LAYS], plain(), { steps: [{ at: 1, view: plain() }] }));
+      act(() => sched.tick());
+      expect(queue.inFlight()?.events[0]).toBe(LAYS);
+      expect(marked("you")).toBe(2);
+    } finally {
+      untray();
+    }
+  });
+
   it("R502 unmounting takes the marks off both trays", () => {
     const untray = trays();
     try {

@@ -1089,6 +1089,10 @@ func (x *Worker) planning() {
 	before := x.draftFile()
 	result := x.Call("plan", prompt, x.Wt.Cwd, true, why, true)
 	x.resetTo(head)
+	if x.AlertOpen && result.OK && (verdicts.FalseAlert(result.Text, "bot") || verdicts.FalseAlert(x.draftFile(), "bot")) {
+		x.falseAlert = true // it plans nothing: a second read decides (`falsePositive`)
+		return
+	}
 	rated, said := verdicts.Rating(redact.Redact(strings.TrimSpace(result.Text), nil))
 	inDraft, draft := verdicts.Rating(redact.Redact(x.draftFile(), nil))
 	if len(rated) == 0 {
@@ -1254,6 +1258,10 @@ func (x *Worker) planRun() {
 // A plan that leaves the bot nothing it may build (#793, `human.plan_needs`): the run ends `blocked`, flagged
 // `human_required`, before any builder is spent, and the plan goes into the description.
 func (x *Worker) needsAPerson() bool {
+	if x.falseAlert {
+		x.falsePositive("plan")
+		return true
+	}
 	why := human.PlanNeeds(x.PlanText, x.Cfg.ForbiddenPaths)
 	if why == "" {
 		return false
@@ -1270,6 +1278,12 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 	before := x.Wt.Head()
 	built := x.Call(role, prompt, x.Wt.Cwd, false, or(why, fmt.Sprintf("round %d: %s", cycle, role)), false)
 	report := verdicts.BuildReport_(built.Text)
+	if x.AlertOpen && built.OK && verdicts.FalseAlert(built.Text, "bot") {
+		x.falsePositive(role)
+		x.finish()
+		return nil, pyjson.New("n", cycle, "builder", pyjson.New("role", role, "ok", true,
+			"status", report.Status, "model", x.BuildSeat.Model, "tier", x.BuildSeat.Tier))
+	}
 	if built.OK && asks(report) {
 		built, report = x.decideNow(role, prompt, built, report)
 	}
@@ -1312,7 +1326,7 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 	if report.Status == "close" && x.planItem("action") == "build" &&
 		len(x.Wt.ChangedPaths(x.BaseRef, "HEAD")) == 0 {
 		if x.AlertOpen {
-			x.dismissAlert()
+			x.falsePositive(role)
 			x.finish()
 			return nil, entry
 		}
@@ -1617,6 +1631,11 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 			x.Result.Set("reason", review.WhyUnreadable())
 			break
 		}
+		if review.FalseAlert && x.AlertOpen {
+			x.falsePositive("review")
+			x.finish()
+			return
+		}
 		laneVerdicts++
 		x.Result.Set("verdict_rounds", used+laneVerdicts)
 		if review.Approved() && gates.Green(results) && len(guard) == 0 && len(redCI) == 0 {
@@ -1812,6 +1831,10 @@ func (x *Worker) SecondReview() {
 	if !review.Readable {
 		x.Result.Set("status", "failed")
 		x.Result.Set("reason", review.WhyUnreadable())
+		return
+	}
+	if review.FalseAlert && x.AlertOpen && !spot {
+		x.falsePositive("review")
 		return
 	}
 	verdict := "changes"

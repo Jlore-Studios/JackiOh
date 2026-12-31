@@ -193,6 +193,7 @@ pub mod spell_damage_face;
 pub mod stacks_and_reborn;
 pub mod stats_audit;
 pub mod stats_traits;
+pub mod trail;
 pub mod tributes;
 pub mod trigger_multipliers;
 pub mod trigger_stays;
