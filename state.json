@@ -20226,6 +20226,8 @@
       }
     },
     "10628": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T16:14:35Z",
@@ -20239,8 +20241,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; cat .bot-journal.md | head -100; echo; wc -l crates/server/src/battlegrounds/lobby.rs crates/server/src/battlegrounds/lobby_store.rs crates/server/tests/api\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10599/crates/server/src/battlegrounds/lobby.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10599/crates/server/src/battlegrounds/lobby_store.rs\"}\n- Grep: {\"pattern\": \"fn username\\\\b|fn username\\\\(|username_base|username_tag|fn render_username|fn display_name\", \"path\": \"crates/server/src\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"bg_lobbies_|hold_after|take_counts|bgLobbies\\\\.|profiles_remove|fn view\\\\(\", \"path\": \"crates/server\", \"output_mode\": \"content\", \"head_limit\": 100}\n- Bash: {\"command\": \"sed -n 1,140p crates/server/tests/api/battlegrounds_lobbies.rs; grep -n \\\"^async fn\\\\|^fn\\\\|^pub\\\\|^#\\\\[tokio::test\\\\]\\\" crates/server/tests/api/battlegrounds_lobbies.rs | head -60\"}\n- Bash: {\"command\": \"sed -n 270,365p crates/server/tests/api/battlegrounds_lobbies.rs; sed -n 690,720p crates/server/tests/api/battlegrounds_lobbies.rs; grep -n \\\"fn hold_after\\\" -B12 -A50 crates/server/test\u2026\n- Bash: {\"command\": \"grep -n \\\"r9258000_a_lobby\\\\|mod lobbies\\\\|fn account\\\\|fn new_profile\\\\|async fn profile\\\\|fn harness\\\\|macro_rules\\\\|^mod \\\\|fn run_both\\\\|contract!\\\" crates/server/tests/store/contrac\u2026\n- Bash: {\"command\": \"sed -n 51,140p crates/server/tests/store/contract.rs; sed -n 10127,10180p crates/server/tests/store/contract.rs; sed -n 10300,10580p crates/server/tests/store/contract.rs\"}\n- Bash: {\"command\": \"grep -n \\\"profile_from\\\\b\\\\|macro_rules! profile_from\\\" -A6 crates/server/src/db/pg.rs | head -30; grep -n \\\"fn fake_lock\\\\|fn fake_ref\\\\|fn fake\\\\b\\\\|fn fake(\\\\|struct HeldBegin\\\" -A14 \u2026\n- Bash: {\"command\": \"sed -n 917,1010p crates/server/tests/store/contract.rs; grep -n \\\"async fn active_profiles\\\\|async fn active_profile\\\\b\\\\|fn active_profile\\\" -A25 crates/server/tests/store/contract.rs; \u2026\n- said: Read the code and the plan, and they match. I'm writing the two API tests first and running them on the unchanged code, to get the \"before\" transaction count and to see the race test fail.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/api/battlegrounds_lobbies.rs'\\ns=open(p).read()\\ns=s.replace('''use crate::support::store::{Account, account, advance, befriend, fake, fake_lock\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new, n=1):\\n s=open(p).read()\\n assert s.count(old)==n, (p, old, s.count(old))\\n open(p,'w').write(s.replace(old,new))\\n\\nt='crates/server/tests/api/ba\u2026\n- said: The change is in. Running the lobby suites, the store contract and clippy.\n- Bash: {\"command\": \"echo \\\"- implemented named read + tests; running lobby/contract suites and clippy\\\" >> .bot-notes.md\\ngrep -n -i \\\"lobby\\\" crates/server/README.md | head -20\\ncargo test -p jackioh-serve\u2026\n- Bash: {\"command\": \"docker ps 2>&1 | head -5; which pg_ctl psql postgres; ls /usr/lib/postgresql 2>/dev/null; cat crates/server/tests/db/run.sh\"}\n- Bash: {\"command\": \"echo \\\"- bringing up throwaway postgres:16 to run contract::battlegrounds against real SQL\\\" >> .bot-notes.md\\nset -e\\nH=crates/server/tests/db\\nC=jackioh-pg-10599\\ndocker run -d --name \u2026\n- said: The migrate step didn't run because the target directory is elsewhere (`CARGO_TARGET_DIR`). Running it again from the right path.\n- Bash: {\"command\": \"set -e\\nH=crates/server/tests/db; C=jackioh-pg-10599\\nexport DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55499/jackioh DATABASE_KIND=supabase\\n\\\"${CARGO_TARGET_DIR:-target}/debug\u2026\n- said: On `postgres:16` all 12 battlegrounds store cases pass, including the new named read. Now clippy (workspace), fmt and the repo checks.\n- Bash: {\"command\": \"docker rm -f jackioh-pg-10599 >/dev/null; echo \\\"- pg contract 12/12 green; running fmt/clippy/checks\\\" >> .bot-notes.md\\ncargo fmt --check && echo FMT OK\\ncargo clippy -p jackioh-server\u2026\n- Bash: {\"command\": \"ls patches* docs/patches* 2>/dev/null | head; grep -n -i \\\"fragment\\\" docs/issues-and-patches.md | head -20; git log --oneline -30 | grep -i \\\"patch:\\\" | head; git status --porcelain\"}\n- said: fmt and clippy for `jackioh-server` pass. Now the repo gates: comments ceiling, ruling check, patches, catalog and the text scans.\n- Bash: {\"command\": \"for c in \\\"comments check\\\" \\\"spec check\\\" \\\"patches check\\\" \\\"catalog check\\\"; do echo \\\"== $c\\\"; cargo run -q --release -p jackioh-tools -- $c 2>&1 | tail -6; echo \\\"exit ${PIPESTATUS[\u2026\n- said: All gates pass: comments, rulings, patches, catalog and the 214 scans. One last full run of the server's HTTP and store suites, then a read of the diff.\n- Bash: {\"command\": \"echo \\\"- gates green; final full server + server_store run\\\" >> .bot-notes.md\\ncargo test -p jackioh-server --test server --test server_store 2>&1 | grep -E \\\"test result|FAILED|panicked\u2026\n- said: While that runs, I'm reading over the diff.\n- Bash: {\"command\": \"git diff crates/server/src\"}\n- said: The diff matches the plan. Waiting for the full server suite to finish.\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-10599/393683b9-fe4e-403b-b117-1cbfeef5b9db/tasks/bkv4007zw.output; until grep -q \\\"git status\\\\|test result.*\\\\n\\\" $f 2>/dev/null || \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('\\\\n## State\\\\n')\\nlog=s[s.index('\\\\n## Log\\\\n'):]\\ns=s[:i]+'''\\n## State\\nDONE; nothing left. Plan followed as written.\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Battlegrounds lobby read takes one store transaction, not two\"} --> `GET /api/battlegrounds/lobbies/:code` now reads seats and members' names together, so the second transaction for names is gone. A seat can no longer show up without a name when an ac\u2026"
       },
       "issue": 10599,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T17:27:31Z",
         "from_run": "52997590976",
         "gates": [
           {
@@ -20359,7 +20364,14 @@
         "source": "build",
         "until": "2026-12-31T17:54:13Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-31T17:24:13Z",
+      "run_id": "pending:cc23779b-1798738020",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T17:27:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -48834,9 +48846,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T17:26:45Z",
+    "at": "2026-12-31T17:27:31Z",
     "url": "",
-    "what": "review #10627 on muse-1"
+    "what": "review #10628 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-31T17:02:50Z",
