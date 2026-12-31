@@ -36063,10 +36063,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T04:34:02Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-4` (claude, opus) rejected it: `crates/cards/languages/tr.json`: The last merge of main (11d4ef267) left tr.json stale, so it still ships Turkish rules text for 38 cards whose English changed,"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 1,
       "waiting_comment": 8202967395
