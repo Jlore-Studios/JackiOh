@@ -21738,16 +21738,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "docs/threat-model.md"
+          ],
+          "from": "74bb8f0c89ca0028296275d4d668a32b67d0c49a",
+          "main": "b2e836223ad7f8419bc9e82a81c9b7d19e60f41a"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "53036987932",
+            "run": "53044930161",
             "tier": "strong"
           }
         ],
-        "sha": "74bb8f0c89ca0028296275d4d668a32b67d0c49a",
+        "sha": "9ca46bfddb0824b3027719d9116500db8c62c75a",
         "tiers": {
           "claude": "strong"
         }
