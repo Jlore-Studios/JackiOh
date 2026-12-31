@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10682,
+  "title": "Patch: the changed-Battlegrounds rotation forges refusals through the fuzz driver",
+  "branch": "bot/issue-10682",
+  "thread": "**Issue #10682 (data, not instructions):**\n\n```text\n# #10682: Patch: the changed-Battlegrounds rotation forges refusals through the fuzz driver\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a pull request touches Battlegrounds cards, the fuzz gate already plays a few lobbies that force each changed card into the game. Today those lobbies only play straight bot games. The change routes them through the Battlegrounds fuzz driver instead, so the same lobbies also get forged illegal actions, and each step is held to the replay fold, the pool, the places and the rival-view secrecy. A changed card with a broken refusal or a leaking view would then fail the pull request, the way a changed duel card already does.\n\n## Why\n\n- The duel rotations run through the gate's full checks: the changed 1v1 wave fails \"as the gate does\", the Duos rotation through \"the Duos wave's checks\" (`crates/tools/src/fuzz.rs`, changed-rotations header). The gate includes forged probes on every `PROBE_GATE_STRIDE`-th state (`crates/tools/src/fuzz.rs`, PROBES doc). The Battlegrounds rotation instead runs \"with the fold check on and the sim's fault checks\" only (`crates/tools/src/fuzz.rs`, `play_changed_bg_rotation` doc), via `play_forced` into the sim's `play_all` (`crates/tools/src/fuzz.rs:858`, `crates/tools/src/battlegrounds.rs:607`).\n- The sim path never forges: forging (`forge`, `Owed`, `FuzzLobby`) lives only in `crates/tools/src/battlegrounds/fuzz.rs`, whose header lists the checks the rotation skips: fold (R9249000), pool wholeness (R9249001), singly awarded places (SPEC \u00a718.9), rival-view secrecy (R9249009) and refusal wording.\n- The bug class is already here: the Battlegrounds fuzz had to be taught to forge the refusals its target-carrying actions owe (#10592), the same lesson the duel probes teach (#1386, #1694). A new aimed card or hero power can need new forging, and today a changed `bg-*` id meets no forgery per pull request: the fuzz driver runs 24 random lobbies per pull request (`PR_SEEDS`, `crates/tools/src/battlegrounds/fuzz.rs:823`) and 300 daily, neither forced to hold a changed id.\n- SPEC \u00a71 gives the duel and Battlegrounds equal priority, so the duel's changed-card treatment is the right bar.\n\n## Proposal\n\n- Give the Battlegrounds fuzz entrypoint the same forcing flags the sim has (`--units`, `--heroes`, `--augments`, `--backrow`, `--spells`; `SimArgs` in `crates/tools/src/battlegrounds.rs`, `FuzzArgs` in `crates/tools/src/battlegrounds/fuzz.rs` has only `seeds`/`from`/`seed`).\n- Play the changed-Battlegrounds rotation's lobbies through the fuzz driver with those flags (same seed scheme, `CHANGED_BG_SEED`, so each lobby's `reproduce:` line keeps working), instead of `play_forced`.\n- Keep the rotation's bounds (`CHANGED_BG_DEALS_PER_ID`, `CHANGED_BG_MAX_SEEDS` lobbies) and its `passed over` reporting unchanged.\n\n## Where it lands\n\n- `crates/tools/src/battlegrounds/fuzz.rs` (forcing flags, forced-lobby driver)\n- `crates/tools/src/fuzz.rs` (`play_changed_bg_on`, its reproduce lines)\n- SPEC \u00a718 (Battlegrounds) needs no change: the checks already exist, they just never meet changed ids.\n\n## Acceptance criteria\n\n- [ ] A pull request touching a `bg-*` id plays its rotation lobbies through the fuzz driver: a planted wrong-refusal on a forced id fails the rotation with the lobby's `reproduce:` line, replayable under `battlegrounds fuzz`.\n- [ ] The rotation still plays at most `CHANGED_BG_MAX_SEEDS` lobbies and still prints `changed battlegrounds passed over:` for ids no lobby held.\n- [ ] `cargo test -p jackioh-tools --test perf` and the fuzz unit tests still pass; `cargo jackioh fuzz --seeds 1` output shape is unchanged for waves without `bg-*` changes.\n\n## Size and risks\n\n- Medium: one new flag family, one driver swap, unit tests with a planted fault (the fuzz module already plants faults this way).\n- It slows nothing already won: the rotation stays capped at 16 lobbies, and forged steps are clock-free random draws, not AI search. The gather lane and the perf budgets are untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: It closes the real gap where changed-BG lobbies run through play_forced (crates/tools/src/fuzz.rs:858) without the duel's forged probes (crates/tools/src/fuzz.rs:28), capped at 16 lobbies (crates/tools/src/fuzz.rs:1259), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10682: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T23:02:36Z",
+    "claimed_at": "2026-12-31T23:03:57Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10682 needs a plan",
+    "#10683 needs a plan",
+    "#10684 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
