@@ -17149,6 +17149,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10583,
           10581,
           10575,
           10530,
@@ -17160,14 +17161,18 @@
         "building": [],
         "ends": "2026-12-31T13:53:15Z",
         "paths": [
-          "apps/web/src/i18n/tr.json",
-          "apps/web/src/i18n/zh-CN.json",
-          "apps/web/src/battlegrounds/screens.test.tsx",
-          "apps/web/src/i18n/ja.json",
+          "apps/web/src/i18n/es.json",
           "apps/web/src/i18n/fr.json",
-          "apps/web/src/i18n/zh-TW.json",
+          "apps/web/src/i18n/id.json",
+          "apps/web/src/i18n/ja.json",
+          "apps/web/src/i18n/ko.json",
+          "apps/web/src/i18n/pt-BR.json",
+          "apps/web/src/i18n/th.json",
+          "apps/web/src/i18n/tr.json",
           "apps/web/src/i18n/vi.json",
-          "apps/web/src/i18n/th.json"
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/src/i18n/zh-TW.json",
+          "apps/web/src/battlegrounds/screens.test.tsx"
         ],
         "since": "2026-12-31T11:53:15Z"
       },
