@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10631,
+  "title": "Patch: Battlegrounds bots cast their shop-aimed keeps before refreshing the shop",
+  "branch": "bot/issue-10631",
+  "thread": "**Issue #10631 (data, not instructions):**\n\n```text\n# #10631: Patch: Battlegrounds bots cast their shop-aimed keeps before refreshing the shop\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA Battlegrounds bot holding Rain Check (\"Choose a Unit in the shop. Your next shop has it too, for 1 less gold\") currently refreshes the shop first when it has spare gold, and only then casts its aimed spells. The refresh wipes out the very shop the keep was priced for, so the keep lands on a fresh shop instead of the unit the bot actually wanted and could not afford. After the fix the bot keeps from the shop it priced before it ever refreshes it away. Players notice nothing directly (bots fill lobbies and take over dropped seats); the mode's simulated balance and takeover quality get slightly more sensible.\n\n## Why\n\n- `Bot::wants` in `crates/run/src/battlegrounds/bot.rs` (lines 238-251) tries actions in this order: `play`, `tier_up`, bargain buys over `BG_BOT_LOOK`, `sell_to_afford`, `sell_to_use`, `refresh(BG_UNIT_PRICE)` (line 246), bargain buys over 1, and only then `cast(true)` for aimed spells (line 248), then `order`, `last_look`.\n- `refresh(gold)` (`bot.rs` lines 635-641) fires whenever the shop is open and gold covers the refresh price plus the kept-over amount, so a bot holding a 1-gold aimed spell with 4+ gold refreshes before it ever considers casting it.\n- The keep's own valuation says this is the worst order: `BgEffect::Keep` in `crates/run/src/battlegrounds/bot/worth.rs` (lines 901-905) is commented \"Worth most for a Unit it wants and cannot pay for now\" and prices exactly the unaffordable wanted shop unit (`missed`, halved, plus `less * BG_BOT_GOLD`). The refresh destroys that target before the cast is considered.\n- Rain Check (`crates/run/src/battlegrounds/content/spells.json`, id `bg-rain-check`) targets the shop (`\"target\": {}`, `\"inShop\": true`). It is the only one of the file's 35 tavern spells with a shop-aimed rule, so the fix is narrow: only shop-aimed casts need to move.\n- Bots do eventually play Rain Check today (`a_bot_uses_what_the_rest_of_the_backrow_brought` in `crates/run/src/battlegrounds/bot_tests.rs` covers `bg-rain-check`), so the bug is not \"never casts\" but \"keeps from the wrong (post-refresh) shop\", which is exactly the value the Keep formula computes.\n- No open issue or pull request covers this: #10560 is about selling to afford tier-ups, #10548 (closed) about selling to afford spells, neither about cast-before-refresh ordering. Nothing in the rejected list touches bot action ordering or Rain Check.\n\n## Proposal\n\n- In `Bot::wants` (`crates/run/src/battlegrounds/bot.rs`), try shop-aimed casts (aimed spells whose rule has `inShop: true`) before `refresh(BG_UNIT_PRICE)`; leave board-aimed casts where they are, since buying first gives them more (and better) targets. If the split proves fiddly, move the whole `cast(true)` step above `refresh` instead; the sim below decides between the two shapes.\n- Add a bot test in `crates/run/src/battlegrounds/bot_tests.rs`: a bot holding Rain Check with refresh gold and an unaffordable wanted shop unit plays the keep on that unit with no `Refresh` before it in the action log.\n- Measure with the mode's own evaluation: `cargo jackioh battlegrounds sim --games N --strengths ...` (see `crates/tools/src/battlegrounds.rs` header) before and after, comparing placement/top-4 rates per strength, plus the `daily` tables if a longer run fits. Adopt the reorder only on no regression (improvement hoped, parity accepted).\n- No spec change: action ordering is policy detail under SPEC \u00a718.11's constants, not a ruled behavior, so no ruling note is needed.\n\n## Where it lands\n\n- `crates/run/src/battlegrounds/bot.rs` (`wants`, `cast`/`cast_of`, possibly `refresh` call site only)\n- `crates/run/src/battlegrounds/bot_tests.rs` (new ordering test)\n- SPEC \u00a718.11 (context only; unchanged), content file `crates/run/src/battlegrounds/content/spells.json` (read-only reference, unchanged)\n\n## Acceptance criteria\n\n- [ ] New test: Rain Check in hand plus refresh gold keeps the named pre-refresh shop unit, and no `BgAction::Refresh` precedes the `BgAction::Play` for it in that shop.\n- [ ] Existing battlegrounds bot tests pass (`cargo test -p jackioh-run battlegrounds` including the `bg-rain-check` arm of `a_bot_uses_what_the_rest_of_the_backrow_brought`).\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-run --all-targets -- -D warnings` pass.\n- [ ] A sim A/B (same seeds/strengths, stated game count) is reported with per-strength placements, showing no regression.\n\n## Size and risks\n\nSmall: one ordering step plus one test, no new constants, no server/client/wire changes. The only behavioral risk is the bot policy itself shifting game outcomes, which is why the sim A/B gates it; the change adds no per-step work (same actions considered, different order), so none of the documented speed wins (gather lane, card history, CI scope) are touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed bot.rs:246 refreshes before cast(true) at :248 while worth.rs:901 prices Keep for the unaffordable wanted unit and spells.json:208 shows Rain Check is the only shop-aimed spell; the sim A/B gates the reorder, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10631: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10631: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T17:30:44Z",
+    "claimed_at": "2026-12-31T17:35:16Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10420 skipped: it waits for #10419 to close first",
+    "#10421 skipped: it waits for #10419, #10420 to close first"
+  ]
+}
