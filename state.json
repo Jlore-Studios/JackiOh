@@ -16033,6 +16033,13 @@
     "10542": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T10:48:03Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard-line holds: single-crate server check mirroring challenges plus a ruling note, not engine rules, AI, multi-crate design, a migration, or ~40 files, so medium by elimination."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
