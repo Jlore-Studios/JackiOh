@@ -80885,16 +80885,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-31T22:48:12Z,claude-1,ping,before,53050711398,9,2027-01-01T00:10:00Z,,,allowed,40,,",
-      "2026-12-31T22:49:17Z,claude-1,stream,call,53050711398,10,2027-01-01T00:10:00Z,,,allowed,40,,",
-      "2026-12-31T23:07:03Z,claude-1,stream,call,53050711398,11,2027-01-01T00:10:00Z,,,allowed,40,,"
-    ],
-    "runs": [
-      "2026-12-31T23:13:56Z,53050558938,muse-4,muse-spark-1.3-contributor,build,10676,medium,built,,10.7,0,0,0,,,,,,4.8,,none,,2,,,",
-      "2026-12-31T23:20:08Z,53050711398,claude-1,sonnet+opus,build,10678,medium,built,,18.5,32,11100,679579,0.8798,9,11,,,5.5,,none,other,2,,,"
-    ]
-  },
   "version": 1
 }
