@@ -15899,6 +15899,8 @@
       }
     },
     "10537": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T06:31:06Z",
@@ -15912,8 +15914,11 @@
         "trail": "\"tail -c +28001 /tmp/conf.txt | head -c 28000\"}\n- Bash: {\"command\": \"cd crates/engine/src; sed -n 60,85p layers.rs; echo ----; sed -n 258,264p marketplace.rs; echo; grep -n \\\"MARKETPLACE_OFFERS_PER_TURN\\\\|MARKETPLACE_RADIANT_CHANCE\\\\|MARKETPLACE_BUFF_CHAN\u2026\n- Bash: {\"command\": \"git show MERGE_HEAD:crates/engine/src/wire/actions.rs | grep -n -B6 -A3 \\\"R10343019\\\"\\ncat > /tmp/res.py <<'E'\\nimport re\\nR={\\n\\\"brittle\\\":[\\\"/// R13, bar a Two-Man rear, R10343020), re\u2026\n- Bash: {\"command\": \"echo \\\"- run 5: conflicts resolved, jackioh rebuilt (6.5 min); next: comments-only check in clone, wire regen, tests, lower-ceilings\\\" >> .bot-notes.md\\ngrep -n -A12 'engine' .github/ci/\u2026\n- said: The 17 merge conflicts are resolved and `crates/engine` is at 12.19%. My comments-only check failed only because the temporary commit had no author, so I'm redoing it with one.\n- Bash: {\"command\": \"J=$CARGO_TARGET_DIR/release/jackioh; W=$PWD\\nfor f in /tmp/build1.log /tmp/t1.log /tmp/spec.txt /tmp/cc.txt; do echo \\\"== $f\\\"; tail -n 6 $f; done\\ngit status --short apps/web/src/wire |\u2026\n- said: The stat is big because my temporary index held only `crates` and `apps`. The \"code changed\" lines may be real though, so I'm looking at one.\n- Bash: {\"command\": \"cd /tmp/clone; git merge-base origin/main HEAD; git diff origin/main HEAD -- crates/engine/src/afflictions.rs crates/engine/src/deck_cast.rs | head -60; git diff --stat origin/main HEAD \u2026\n- said: The real diff is comments only, and `deck_cast.rs` has no diff at all, so the tool must be reading a different tree or base.\n- Bash: {\"command\": \"grep -rn \\\"merge-base\\\\|merge_base\\\\|CARGO_MANIFEST_DIR\\\\|fn repo_root\\\\|fn root\\\" crates/tools/src/*.rs crates/tools/src/comments* | head -20; J=$CARGO_TARGET_DIR/release/jackioh; $J co\u2026\n- Bash: {\"command\": \"grep -n \\\"comments\\\" crates/tools/README.md | cut -c1-500 | head\"}\n- Bash: {\"command\": \"J=$CARGO_TARGET_DIR/release/jackioh; W=$PWD\\nfor p in crates/engine apps/web/src/wire/generated; do GIT_DIR=/tmp/clone/.git GIT_WORK_TREE=$W GIT_INDEX_FILE=/tmp/idx $J comments diff --ba\u2026\n- Bash: {\"command\": \"(CARGO_TARGET_DIR=/tmp/tgt2 cargo test -p jackioh-scans > /tmp/scans.log 2>&1; echo \\\"exit $?\\\" >> /tmp/scans.log) &\\ncargo test -p jackioh-engine --features testkit,ts --test 'rules*' -\u2026\n- said: Both paths come back comments-only: 532 engine files and 269 wire files. Three citations look gone, so I'm checking those while the tests run.\n- Bash: {\"command\": \"echo \\\"- run 5: comments-only ok both paths; checking 3 gone cites (draw B5 E14, layers E38, papaya E32), rules+scans tests in bg (/tmp/rules.log,/tmp/scans.log), then clippy -j2\\\" >> .b\u2026\n- said: Nothing is lost: all three citations are still there, just wrapped differently. `// R2179001.` was cut to a bare citation, though, so I'm counting how many more there are.\n- Bash: {\"command\": \"git diff -U0 MERGE_HEAD -- crates/engine > /tmp/d.txt\\npython3 - <<'E'\\nimport re\\nf=None;rem=[];n=0\\nbare=re.compile(r\\\"^\\\\+\\\\s*//[/!]?\\\\s*(?:[(]?(?:R\\\\d+|\\u00a7[\\\\d.]+|B\\\\d+(\\\\.\\\\d+)?|\u2026\n- Bash: {\"command\": \"pkill -f 'cargo test' ; pkill rustc; sleep 1\\ncat > /tmp/restore.py <<'E'\\nimport re,collections\\nbare=re.compile(r\\\"^\\\\+\\\\s*//[/!]?\\\\s*(?:[(]?(?:R\\\\d+|\\u00a7[\\\\d.]+|B\\\\d+(\\\\.\\\\d+)?|E\\\\d\u2026\n- Bash: {\"command\": \"echo \\\"- run 5: restored 121 bare-citation comments; ceiling reset to main's and re-lowered; tests: one opt1 build lib+export+rules (/tmp/rules.log), scans in /tmp/tgt2, then engine clip\u2026\n- Bash: {\"command\": \"C1='--config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=0'\\n(CARGO_BUILD_JOBS=1 CARGO_TARGET_DIR=/tmp/tgt2 cargo test -p jackio\u2026\n- said: `--lower-ceilings` also moved `crates/wasm`'s ceiling by 0.01 points. This PR doesn't trim wasm, so I'm keeping only the engine's line.\n- Bash: {\"command\": \"sed -i 's|\\\"crates/wasm\\\": 180502|\\\"crates/wasm\\\": 180608|' crates/tools/comment-density.json; git diff MERGE_HEAD -- crates/tools/comment-density.json; J=$CARGO_TARGET_DIR/release/jacki\u2026\n- tool error: Exit code 2 diff --git a/crates/tools/comment-density.json b/crates/tools/comment-density.json index 83affdf9c..d4149ac42 100644 --- a/crates/tools/comment-density.json +++ b/crates/tools/comment-den\u2026\n- Bash: {\"command\": \"J=$CARGO_TARGET_DIR/release/jackioh; cp $J /tmp/jk; W=$PWD\\n(cd /tmp/clone && git checkout -q -f --detach 6902a0244)\\nsudo -n unshare -m sh -c \\\"mount --bind /tmp/clone $W && cd $W && gi\u2026\n- said: That command also wrote a `safe.directory` line to root's global git config on this runner, which wasn't needed. I'm removing exactly that line.\n- Bash: {\"command\": \"for h in /root $HOME; do echo \\\"$h:\\\"; sudo -n cat $h/.gitconfig 2>&1; done; sudo -n git config --global --show-origin --get-all safe.directory\"}\n- Bash: {\"command\": \"sudo -n git config --global --unset-all safe.directory '^\\\\*$'; sudo -n cat /root/.gitconfig; sudo -n find /root/.gitconfig -size 0 -delete; ls -la /tmp/h 2>/dev/null; git status --short\u2026\n- said: The root config is back as it was. The test binaries are still building, and they report on their own when they finish.\n- Bash: {\"command\": \"grep -hE '^test result|FAILED|^exit' /tmp/run*.log /tmp/scans.log | cut -c1-200; tail -n 1 /tmp/rb.log; wc -l /tmp/bins\\ngit status --short apps/web/src/wire | grep -E '^.M'\\nC0='--confi\u2026\n- said: Everything passes: all test binaries, scans, doctests and clippy. The export refreshed four wire files to match the restored docs. Last, the comments-only check on the final tree.\n- Bash: {\"command\": \"W=$PWD\\nfor p in crates/engine apps/web/src/wire/generated; do GIT_DIR=/tmp/clone/.git GIT_WORK_TREE=$W GIT_INDEX_FILE=/tmp/idx /tmp/jk comments diff --base origin/main --paths \\\"$p\\\" > \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: cut the comments of every crate and app by about 20%\"} --> This pull request trims the comments of `crates/engine`, the first unit in the issue's order. Density goes from 13.35% to **12.23%**: 208,594 fewer comment bytes, or 9.6% of them. No code change\u2026"
       },
       "issue": 10429,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T07:58:58Z",
         "from_run": "52916366129",
         "gates": [
           {
@@ -16040,7 +16045,14 @@
         "source": "build",
         "until": "2026-12-31T08:27:24Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-31T07:57:24Z",
+      "run_id": "pending:4a568ab1-1798703888",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T07:58:58Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44499,9 +44511,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T07:53:56Z",
+    "at": "2026-12-31T07:58:58Z",
     "url": "",
-    "what": "plan #10534 on claude-3"
+    "what": "review #10537 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-31T07:38:35Z",
