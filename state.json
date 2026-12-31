@@ -65254,41 +65254,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-22T18:18:22Z",
-        "every": 5,
-        "findings": 0,
-        "head": "4c95dc259a641df659b4317b38e17fb437272d4d",
-        "issue": 8771,
-        "merged_at": "2026-12-22T17:59:51Z",
-        "n": 1390,
-        "pr": 8797,
-        "queued_at": "2026-12-22T17:59:51Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51133365879",
-        "sha": "8ebd769b9fedf4afc2ed538e79e2d2c8f9ca4c49",
-        "started_at": "2026-12-22T18:14:53Z",
-        "status": "done",
-        "title": "Patch: a toggle, tab or choice you just picked shows as picked at once, not as hovered",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -68772,7 +68737,9 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-31T03:08:18Z",
         "every": 5,
+        "findings": 0,
         "head": "4a14a57e01268b28e20da391740127563aa02df1",
         "issue": 10482,
         "merged_at": "2026-12-31T02:46:18Z",
@@ -68785,12 +68752,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:b10dbdf1-1798686094",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52890744564",
         "sha": "688dd5dc67672965960475b343fed364149bf3f9",
         "started_at": "2026-12-31T03:02:05Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the bot's keyword table is held to the keywords Battlegrounds can show",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1891
