@@ -43,7 +43,7 @@
 //!   I13 a card a seat may play with no listed play carries `playReason`, and only then (§10.8, R979000,
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
-//!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24) and to I19,
+//!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24, I35) and to I19,
 //!      I21, I22, I23 and the I29 step, plus, on every `I14_LISTING_STRIDE`-th sampled branch, the result's
 //!      own listing (I13, I15, I25, I27 and the I29 and I32 listing halves) and I34. At setup and every
 //!      `I14_GATE_STRIDE`-th state; in Duos on every seat's `duos_legal_actions` through `duos_reduce`, each
@@ -112,6 +112,9 @@
 //!      marking card's, and a forced attack's `attackDeclared`, the forcing card's; a span with no instance
 //!      is not judged. Played path, each Duos duel and I14's sampled branches (`I14_LISTING_STRIDE`); a duel
 //!      whose step is not one `applied` entry (a pass, a round's end) goes unjudged.
+//!   I35 a Two-Man pair keeps its shape (R10343020, R10343021, R10343023, `pair_shape_findings`): no rear
+//!      without a front, atop its pile or of several zones, and its hits go to its front, or to no one behind a
+//!      Field Spell. A covered pair is lawful.
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -911,6 +914,64 @@ fn card_record_findings(state: &GameState) -> Vec<String> {
     found
 }
 
+/// I35 (R10343020, R10343021, R10343023): each `two_man` card that breaks its pair's shape. One below an unflagged
+/// card is lawful wherever it lies, a covered pair's included. Off the field, I16 names the flag (R78).
+pub fn pair_shape_findings(state: &GameState) -> Vec<String> {
+    let mut found = Vec::new();
+    let flagged = |card: &CardInstance| card.two_man == Some(true);
+    for player in PLAYER_IDS {
+        for row in BOTH_ROWS {
+            for lane in 1..=crate::zones::row_size(row) {
+                let at = ZoneSlot { player, row, lane };
+                let top = crate::zones::card_at(state, at);
+                let beneath = crate::zones::beneath_at(state, at);
+                let carried = crate::zones::carried_at(state, at);
+                let mut report = |label: &str, card: &CardInstance, why: &str| {
+                    found.push(format!(
+                        "I35 {label}: {} in {player}'s {row} lane {lane} on turn {} {why}",
+                        name_of(card),
+                        state.turn
+                    ));
+                };
+                let unfronted = beneath.iter().filter(|_| top.is_none());
+                for rear in unfronted.chain(carried).filter(|card| flagged(card)) {
+                    report("rear without a front", rear, "stands behind no card (R10343020)");
+                }
+                for card in top.into_iter().chain(beneath).chain(carried) {
+                    if flagged(card) && crate::giga::size_of(card) != crate::giga::Size::One {
+                        report(
+                            "rear of several zones",
+                            card,
+                            "fills more than the zone it shares (R10343020, R10343022)",
+                        );
+                    }
+                }
+                let Some(top) = top else {
+                    continue;
+                };
+                if flagged(top) {
+                    report("flag on a pile top", top, "tops its pile as a rear (R10343020)");
+                    continue;
+                }
+                for rear in crate::zones::rears_among(beneath) {
+                    let lawful = match crate::zones::taker_of(state, rear) {
+                        Some(taker) => taker.id == top.id,
+                        None => crate::faces::card_type_of(state, top) == CardType::FieldSpell,
+                    };
+                    if !lawful {
+                        report(
+                            "wrong taker",
+                            rear,
+                            "passes its hits neither to its front nor, behind a Field Spell, to no one (R10343021, R10343023)",
+                        );
+                    }
+                }
+            }
+        }
+    }
+    found
+}
+
 /// I17: why §4.5 step 1 (`state_check::leave_defense`) would switch this unit out of Defense.
 fn forbidden_defense(auras: &AuraTable<'_>, unit: &CardInstance, barred: bool) -> Option<&'static str> {
     if auras.unit_has(unit, KeywordKind::Indestructible) && !crate::layers::taunt_works(unit) {
@@ -1162,7 +1223,7 @@ pub fn card_option_findings(state: &GameState) -> Vec<String> {
         .collect()
 }
 
-/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17, I24, I33), for the played path and I14's
+/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17, I24, I33, I35), for the played path and I14's
 /// branches.
 pub fn branch_state_findings(events: &[GameEvent], state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
@@ -1173,6 +1234,7 @@ pub fn branch_state_findings(events: &[GameEvent], state: &GameState) -> Vec<Str
     found.extend(opponent_prompt_findings(state));
     found.extend(unit_token_pile_findings(state));
     found.extend(card_record_findings(state));
+    found.extend(pair_shape_findings(state));
     found.extend(state_check_findings(events, state));
     found
 }
@@ -7640,7 +7702,7 @@ impl InvariantMonitor {
         found
     }
 
-    /// Feeds an action's events to the shadow; runs I2, I4, I5, I7, I9–I12, I16–I21, I23, I24, I29, I31 and I22 per random
+    /// Feeds an action's events to the shadow; runs I2, I4, I5, I7, I9–I12, I16–I21, I23, I24, I29, I31, I35 and I22 per random
     /// `target` draw (I19, I21: `before`'s run record, R5432000, R5500000).
     pub fn after(&mut self, events: &[GameEvent], state: &GameState) -> Vec<String> {
         let record = crate::testkit::seams::take_run_record();
@@ -8488,7 +8550,7 @@ impl DuosInvariantMonitor {
             .collect()
     }
 
-    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23, I24, I29, I32), I22
+    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23, I24, I29, I32, I35), I22
     /// per draw by duel, and pool bounds (§13.4).
     pub fn after(&mut self, events: &[DuosEvent], state: &DuosState) -> Vec<String> {
         // I22: the draws, taken before the duels' `after`s would file all under the first; seeds name duels.
