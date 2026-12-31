@@ -76359,6 +76359,10 @@
       "10659": {
         "at": "2026-12-31T20:01:30Z",
         "why": "Confirmed on main: fuzz_json.rs has no jlards pin (0 hits) while fuzz-slice.sh:42 plays the jlards wave and :97-134 judges every wave's JSON, so a Jlards drift surfaces only in the queue, not a fast test."
+      },
+      "10660": {
+        "at": "2026-12-31T20:01:34Z",
+        "why": "Confirmed: replay.ts:16-17 declares dealt and :48 forwards it through the practice spec, but replay_check.rs builds only plain/handicap inputs, while dealt-golden.json with DEALT_HASH is ready to pin."
       }
     },
     "auto_approved": [
