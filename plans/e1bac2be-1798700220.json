@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10526,
+  "title": "Patch: the bot's trigger table is held to the mode's triggers",
+  "branch": "bot/issue-10526",
+  "thread": "**Issue #10526 (data, not instructions):**\n\n```text\n# #10526: Patch: the bot's trigger table is held to the mode's triggers\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nBattlegrounds bots price cards off tables, never off a card's name. When content adds a shop rule on a new trigger, the bot should price that trigger or name why it does not. Today a trigger missing from its table is silently worth nothing, so a new card can ship with every bot blind to what it does.\n\n## Why\n\n`Bot::over` in `crates/run/src/battlegrounds/bot/worth.rs` looks each rule's trigger up in `BG_BOT_TRIGGERS` and returns 0 when it is absent (around lines 639-647), and `Bot::gift` only counts rules whose trigger is in that table (around line 972). `BgTrigger` in `crates/run/src/battlegrounds/content.rs` (lines 123-161) has 21 variants while `BG_BOT_TRIGGERS` in `crates/run/src/config.rs` (lines 1117-1133) prices 15; the other six (Cry, Cast, Sold, Picked, Power, Death) are priced through direct paths today, but nothing says so and nothing fails when a 22nd arrives. `crates/run/src/battlegrounds/content_tests.rs` (lines 802-850) already holds `BG_BOT_KEYWORDS` to the keywords content uses, with exempt-with-reason, after #10492; no test holds `BG_BOT_TRIGGERS` the same way. The bug class is here: bot mispricing fixed by reading code (#10492, #10484 which extended the giant table past round 16).\n\n## Proposal\n\nAdd a test beside the keywords one that collects every `BgTrigger` variant, asserts each is either priced in `BG_BOT_TRIGGERS` or in a small checked-in directly-handled set (Cry, Cast, Sold, Picked, Power, Death) with a one-line reason each, and fails naming the new variant otherwise. Mirror the keywords test's exempt-with-reason shape so a future trigger prices itself or explains itself in the same patch.\n\n## Where it lands\n\n`crates/run/src/battlegrounds/content_tests.rs`, `crates/run/src/config.rs` (table only if a reason changes), SPEC \u00a718.11 (`spec/18-battlegrounds.md`).\n\n## Acceptance criteria\n\n- [ ] A test fails when a new `BgTrigger` variant is added and neither priced nor listed as directly handled.\n- [ ] Every current variant is covered, with the six direct ones reasoned.\n- [ ] `cargo test -p jackioh-run --lib battlegrounds` passes.\n\n## Size and risks\n\nTest-only; small. No runtime, bundle, or CI-job change; it runs inside the crate's existing tests.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed on main: Bot::over prices unlisted triggers at 0 (worth.rs:641-646) and gift filters to the table (worth.rs:972), while 21 BgTrigger variants (content.rs:123-161) face 15 priced entries (config.rs:1117-1133) with no test like the keywords one (content_tests.rs:807-852), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10526: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T06:52:20Z",
+    "claimed_at": "2026-12-31T06:57:53Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10521: not built yet, waits behind #10448, #10494 and #10508, which edit the same files (`crates/tools/README.md`, `crates/tools/src/fuzz.rs`, `crates/scans/tests/acceptance.rs` and 1 more), until 02:57 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
