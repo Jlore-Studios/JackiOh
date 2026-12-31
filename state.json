@@ -55983,10 +55983,6 @@
       "refused_until": "2026-11-24T04:20:00Z",
       "spent": [
         {
-          "at": "2026-12-27T05:15:40Z",
-          "minutes": 7.8
-        },
-        {
           "at": "2026-12-27T05:40:38Z",
           "minutes": 13.3
         },
@@ -56781,16 +56777,13 @@
         {
           "at": "2026-12-31T07:08:59Z",
           "minutes": 24.3
+        },
+        {
+          "at": "2026-12-31T08:32:11Z",
+          "minutes": 29.3
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-26T17:40:08Z",
-          "cache": 543528,
-          "cost": 0.8499,
-          "input": 16,
-          "output": 7694
-        },
         {
           "at": "2026-12-26T17:45:20Z",
           "cache": 383012,
@@ -58183,14 +58176,21 @@
           "cost": 1.4628,
           "input": 20,
           "output": 8503
+        },
+        {
+          "at": "2026-12-31T08:32:11Z",
+          "cache": 2138139,
+          "cost": 2.2807,
+          "input": 32,
+          "output": 21604
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-31T10:00:00Z",
-          "utilization": 0.16
+          "utilization": 0.2
         },
-        "observed_at": "2026-12-31T07:08:59Z",
+        "observed_at": "2026-12-31T08:32:11Z",
         "status": "allowed"
       }
     },
@@ -73724,6 +73724,16 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-31T07:05:28Z,claude-6,ping,before,52920481376,15,2026-12-31T10:00:00Z,,,allowed,50,,",
+      "2026-12-31T07:13:51Z,claude-6,stream,call,52920481376,16,2026-12-31T10:00:00Z,,,allowed,50,,",
+      "2026-12-31T07:14:21Z,claude-6,stream,call,52920481376,17,2026-12-31T10:00:00Z,,,allowed,50,,",
+      "2026-12-31T07:14:51Z,claude-6,stream,call,52920481376,18,2026-12-31T10:00:00Z,,,allowed,50,,",
+      "2026-12-31T07:15:51Z,claude-6,stream,call,52920481376,19,2026-12-31T10:00:00Z,,,allowed,50,,",
+      "2026-12-31T07:26:51Z,claude-6,stream,call,52920481376,20,2026-12-31T10:00:00Z,,,allowed,50,,"
+    ]
   },
   "version": 1
 }
