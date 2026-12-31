@@ -75474,6 +75474,10 @@
       "10633": {
         "at": "2026-12-31T17:37:37Z",
         "why": "Confirmed on main: jlards-sim takes only --seed/--from/--games (jlards_sim.rs:44-65) while the fuzz already picks holding seeds (fuzz.rs:581-614), so a forced --cards screen fills a real gap with no overlap."
+      },
+      "10634": {
+        "at": "2026-12-31T17:37:42Z",
+        "why": "Confirmed on main: JlardsRecord keeps only counts (jlards_play.rs:133-155) while Duos keeps per-decision rows (duos.rs:862-873), and the screen plus open #10581 and notebook 03 will read the new rows."
       }
     },
     "auto_approved": [
