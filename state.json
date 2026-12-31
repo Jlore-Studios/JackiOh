@@ -20572,6 +20572,24 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10632": {
+      "difficulty_by": {
+        "at": "2026-12-31T17:36:45Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "the after-merge spot-check's follow-up of #10507, a hard change"
+      },
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-31T17:36:45Z",
+      "requested_by": "jgoetzmann-bot",
+      "spot_check_of": 10507,
+      "stop_requested": false
+    },
     "8286": {
       "action": "build",
       "died": 1,
