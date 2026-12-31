@@ -17912,36 +17912,32 @@
     "10580": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-31T11:55:42Z",
+      "feedback_since": "2026-12-31T14:34:10Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10560,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The change fails the issue's measured acceptance criterion: strength 4's average place got worse in the paired sim, and the helper was kept although the issue and the plan both say to remove it in that case.",
-          "evidence": "The issue says 'shows no strength's average place or win share worse' and 'Keep it only if no strength regresses'. The plan says 'If any strength regresses on either metric, remove the sell_to_tier call and its positive test'. The builder's `--games 400 --seed tier10560` tables show strength 4 going from 3.78 to 3.80 (lower is better), with top and 1st unchanged at 63% and 18%. The builder calls this noise inside the report's \u00b10.09. By that same reading the gains of 0.01 at strengths 1 and 5 are noise too, so the run is inconclusive, and the bots' rule in bot/prompts/system.md is 'Inconclusive keeps the value on `main`'. Fix, one of: (a) fix a larger paired run in advance (one game count and seed, same command on base and branch, not re-rolled until it passes) and keep the helper only if no strength is worse on place or win share, quoting both tables; (b) narrow the helper, for example with the missed-worth limit in the next finding, and measure that the same way; (c) remove the `sell_to_tier` call, the helper and its positive test, restore `a_bot_does_not_sell_into_its_next_tier`, and report that the measurement did not support the change.",
-          "severity": "blocking",
-          "where": "crates/run/src/battlegrounds/bot.rs:245"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2026-12-31T14:30:50Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52982686475",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-31T14:34:10Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
