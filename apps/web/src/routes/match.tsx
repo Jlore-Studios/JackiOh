@@ -514,9 +514,11 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   // so both sides show it, the seat that has already answered included.
   const inMulligan = view.mulligan !== undefined;
   const mulliganMs = clock === null ? view.clockMs : remainingMs(clock.clocks.promptDeadline, clock);
-  // An open engine prompt's own countdown (R79, R439): the prompt frame's deadline, read off the same
-  // clock frame the match clock owns. Suppressed while in the mulligan (R268 keeps its own countdown).
-  const promptDeadline = inMulligan ? null : (clock?.clocks.promptDeadline ?? null);
+  // An open engine prompt's own countdown (R79, R439): the frame's deadline moved from the server's clock
+  // to this tab's monotonic one. None in the mulligan (R268 keeps its own countdown).
+  const promptDeadline = clock?.clocks.promptDeadline ?? null;
+  const promptEndsAt =
+    inMulligan || clock === null || promptDeadline === null ? null : clock.receivedAt + (promptDeadline - clock.now);
   const opponent: PlayerId = view.opponent.player;
   const graceMs = {
     you: clock === null ? null : remainingMs(clock.clocks.graceDeadline[view.viewer], clock),
@@ -640,7 +642,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
           false
         )
       }
-      promptDeadline={promptDeadline}
+      promptEndsAt={promptEndsAt}
       matchStatus={
         <>
           {t("Online match")} ·{" "}

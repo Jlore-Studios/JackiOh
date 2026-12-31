@@ -98,7 +98,7 @@ import {
   type CardLookup,
 } from "./catalog.ts";
 import { CraftEditor } from "./craft/CraftEditor.tsx";
-import { formatClock } from "./Clock.tsx";
+import { defaultMonotonic, formatClock } from "./Clock.tsx";
 import { closeSequence, useSequenceSecondsLeft } from "./sequenceClock.ts";
 import { useVisibleNow } from "./visibleNow.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
@@ -135,8 +135,8 @@ export type PromptProps = {
   interaction?: Interaction;
   legal?: readonly ActionBody[];
   onAction: (body: ActionBody) => void;
-  /** The open prompt's own deadline (R79, `clock.clocks.promptDeadline`): its countdown, while one runs. */
-  promptDeadline?: number | null;
+  /** When the open prompt's clock (R79) runs out, on this tab's monotonic clock: its countdown, while one runs. */
+  promptEndsAt?: number | null;
   onInteraction?: (next: Interaction) => void;
   /**
    * R4781000: where the open several-pick `target` prompt's picker registers its toggle, so a
@@ -1069,14 +1069,15 @@ function SequenceCountdown(props: { choiceId: string; streak: number }) {
 }
 
 /**
- * An open engine prompt's own countdown (R79, R439): the prompt frame's deadline, read off the same
- * clock frame the match clock owns. Shown while a prompt deadline runs, except on the mulligan (R268)
- * and beside the sequence's own countdown (R1563006). Presentation only (CLAUDE.md rule 7).
+ * An open engine prompt's own countdown (R79, R439), on the monotonic clock as the match clock is, never
+ * the wall clock. Shown while a prompt deadline runs, except on the mulligan (R268) and beside the
+ * sequence's own countdown (R1563006). Presentation only (CLAUDE.md rule 7).
  */
-function PromptCountdown(props: { deadline: number }) {
+function PromptCountdown(props: { endsAt: number }) {
   useLocale();
-  const now = useVisibleNow(1000, true);
-  const left = Math.max(0, props.deadline - now);
+  // For its repaint alone: the wall-clock time it returns is not the server's.
+  useVisibleNow(1000);
+  const left = Math.max(0, props.endsAt - defaultMonotonic());
   return (
     <p className="prompt-clock" data-testid="prompt-countdown" role="timer" aria-label={t("Time left")}>
       <span className="prompt-clock__label" aria-hidden="true">
@@ -1514,8 +1515,8 @@ export function PromptModal(props: {
   view: PlayerView;
   /** Which route opened it: an engine prompt (`view.pending`) or a play still being built (R81). */
   source: "engine" | "play";
-  /** The open prompt's own deadline (R79, `clock.clocks.promptDeadline`): its countdown, while one runs. */
-  promptDeadline?: number | null;
+  /** When the open prompt's clock (R79) runs out, on this tab's monotonic clock: its countdown, while one runs. */
+  promptEndsAt?: number | null;
   /** A line under the count: the mulligan's word on whether the opponent has answered (R265). */
   status?: ReactNode;
   boardTestids: readonly string[];
@@ -1590,11 +1591,11 @@ export function PromptModal(props: {
   const promptCountdown =
     props.source === "engine" &&
     !readOnly &&
-    props.promptDeadline !== undefined &&
-    props.promptDeadline !== null &&
+    props.promptEndsAt !== undefined &&
+    props.promptEndsAt !== null &&
     picker.chrome !== "mulligan" &&
     !(sequenceClock && picker.streak !== undefined && picker.sequenceChoice !== undefined) ? (
-      <PromptCountdown deadline={props.promptDeadline} />
+      <PromptCountdown endsAt={props.promptEndsAt} />
     ) : null;
   const askLabel = useAskLabel(picker);
   /** The count line's id, so the shared submit's `aria-describedby` names the words it surfaces. */
@@ -2378,7 +2379,7 @@ export default function Prompt(props: PromptProps) {
           {...(props.onCancel === undefined ? {} : { onCancel: props.onCancel })}
           readOnly={readOnly}
           sequenceClock={props.sequenceClock !== false}
-          {...(props.promptDeadline === undefined ? {} : { promptDeadline: props.promptDeadline })}
+          {...(props.promptEndsAt === undefined ? {} : { promptEndsAt: props.promptEndsAt })}
           // R2739001: an engine prompt only (a play's own picker opens none of the sender's); never the
           // mulligan, whose cards the other seat is never shown a count of (R265), nor a replay's.
           onHover={pending.kind === "mulligan" || readOnly ? undefined : props.choiceHover?.emit}

@@ -231,8 +231,8 @@ export type GameProps = {
   endTurnLabel?: string;
   /** R3727003: false on a daily game's board: its question sequence shows no 60-second countdown; absent, shown (R1563006). */
   sequenceClock?: boolean;
-  /** The open prompt's own deadline (R79, `clock.clocks.promptDeadline`): its dialog countdown, while one runs. */
-  promptDeadline?: number | null;
+  /** When the open prompt's clock (R79) runs out, on this tab's monotonic clock: its dialog countdown, while one runs. */
+  promptEndsAt?: number | null;
   /** #3727: why the game ended in the route's words, already translated, over the engine reason's (a daily game's "Lost on time"). */
   resultReason?: string;
   /** Route connection status, rendered on the board rail rather than above it. */
@@ -380,7 +380,7 @@ export default function Game({
   turnClock,
   endTurnLabel,
   sequenceClock = true,
-  promptDeadline,
+  promptEndsAt,
   resultReason,
   matchStatus,
   matchStatusStays,
@@ -1366,7 +1366,7 @@ export default function Game({
           // R2211000: a replay's prompt is drawn as offered and sends nothing.
           readOnly={replay}
           sequenceClock={sequenceClock}
-          {...(promptDeadline === undefined ? {} : { promptDeadline })}
+          {...(promptEndsAt === undefined ? {} : { promptEndsAt })}
           // R2739001: hovers go both ways until the game ends, as aims do.
           choiceHover={shown.result === null ? choiceHover : undefined}
           // Cancel backs out of a play still being built (R81). An engine prompt has paused the game

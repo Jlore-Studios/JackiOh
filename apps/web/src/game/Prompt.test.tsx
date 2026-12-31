@@ -2000,7 +2000,7 @@ describe("R9598000 the language a prompt's option names", () => {
 });
 
 describe("the engine prompt's countdown", () => {
-  const T = 1_700_000_000_000;
+  const LEFT_MS = 23_000;
   const DISCOVER: PendingOption[] = [
     { key: "mode:core-043", label: "Flood", defId: "core-043" },
     { key: "mode:core-055", label: "Archivist", defId: "core-055" },
@@ -2022,34 +2022,38 @@ describe("the engine prompt's countdown", () => {
 
   it("prompt countdown shows the live prompt deadline", () => {
     try {
-      vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
-      vi.setSystemTime(T);
-      const deadline = T + 23_000;
+      vi.useFakeTimers({ toFake: ["Date", "performance", "setInterval", "clearInterval"] });
+      const endsAt = performance.now() + LEFT_MS;
       render(
-        <Prompt view={viewWith({ pending: pendingFor("discover", DISCOVER) })} promptDeadline={deadline} onAction={vi.fn()} />,
+        <Prompt view={viewWith({ pending: pendingFor("discover", DISCOVER) })} promptEndsAt={endsAt} onAction={vi.fn()} />,
       );
       const countdown = screen.getByTestId("prompt-countdown");
       expect(countdown).toHaveAttribute("role", "timer");
       expect(countdown).toHaveAttribute("aria-label", "Time left");
-      expect(countdown).toHaveTextContent(formatClock(deadline - T));
+      expect(countdown).toHaveTextContent(formatClock(LEFT_MS));
       act(() => {
         vi.advanceTimersByTime(1_000);
       });
-      expect(screen.getByTestId("prompt-countdown")).toHaveTextContent(formatClock(deadline - T - 1_000));
+      expect(screen.getByTestId("prompt-countdown")).toHaveTextContent(formatClock(LEFT_MS - 1_000));
+      // The device's wall clock moving is not time passing.
+      vi.setSystemTime(Date.now() + 600_000);
+      act(() => {
+        vi.advanceTimersByTime(1_000);
+      });
+      expect(screen.getByTestId("prompt-countdown")).toHaveTextContent(formatClock(LEFT_MS - 2_000));
       cleanup();
       // A board pick's hint branch carries the same countdown.
-      vi.setSystemTime(T);
       render(
         <Prompt
           view={viewWith({
             pending: pendingFor("zone", [{ key: "zone:p1:units:1", label: "Unit lane 1", player: "p1", row: "units", lane: 1 }]),
           })}
-          promptDeadline={deadline}
+          promptEndsAt={endsAt}
           onAction={vi.fn()}
         />,
       );
       expect(screen.getByTestId("prompt-modal")).toHaveAttribute("data-board-pick", "true");
-      expect(screen.getByTestId("prompt-countdown")).toHaveTextContent(formatClock(deadline - T));
+      expect(screen.getByTestId("prompt-countdown")).toHaveTextContent(formatClock(LEFT_MS - 2_000));
     } finally {
       vi.useRealTimers();
     }
@@ -2057,9 +2061,8 @@ describe("the engine prompt's countdown", () => {
 
   it("prompt countdown hides without a deadline, on mulligan, and beside the sequence clock", () => {
     try {
-      vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
-      vi.setSystemTime(T);
-      const deadline = T + 23_000;
+      vi.useFakeTimers({ toFake: ["Date", "performance", "setInterval", "clearInterval"] });
+      const endsAt = performance.now() + LEFT_MS;
       // No deadline: no countdown.
       render(<Prompt view={viewWith({ pending: pendingFor("discover", DISCOVER) })} onAction={vi.fn()} />);
       expect(screen.queryByTestId("prompt-countdown")).toBeNull();
@@ -2077,7 +2080,7 @@ describe("the engine prompt's countdown", () => {
               { min: 2, max: 2 },
             ),
           })}
-          promptDeadline={deadline}
+          promptEndsAt={endsAt}
           onAction={vi.fn()}
         />,
       );
@@ -2086,7 +2089,7 @@ describe("the engine prompt's countdown", () => {
       cleanup();
       // A sequence question keeps its own countdown.
       closeSequence();
-      render(<Prompt view={sequenceView()} promptDeadline={deadline} onAction={vi.fn()} />);
+      render(<Prompt view={sequenceView()} promptEndsAt={endsAt} onAction={vi.fn()} />);
       expect(screen.getByTestId("prompt-sequence-clock")).toBeInTheDocument();
       expect(screen.queryByTestId("prompt-countdown")).toBeNull();
       cleanup();
@@ -2107,14 +2110,14 @@ describe("the engine prompt's countdown", () => {
           }}
           boardTestids={[]}
           onAction={vi.fn()}
-          promptDeadline={deadline}
+          promptEndsAt={endsAt}
         />,
       );
       expect(screen.queryByTestId("prompt-countdown")).toBeNull();
       cleanup();
       // A replay draws the prompt as offered: no countdown.
       render(
-        <Prompt view={viewWith({ pending: pendingFor("discover", DISCOVER) })} promptDeadline={deadline} onAction={vi.fn()} readOnly />,
+        <Prompt view={viewWith({ pending: pendingFor("discover", DISCOVER) })} promptEndsAt={endsAt} onAction={vi.fn()} readOnly />,
       );
       expect(screen.queryByTestId("prompt-countdown")).toBeNull();
     } finally {
