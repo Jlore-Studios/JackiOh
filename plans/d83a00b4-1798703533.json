@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10533,
+  "title": "Patch: an attack that names a Two-Man rear is refused",
+  "branch": "bot/issue-10533",
+  "thread": "**Issue #10533 (data, not instructions):**\n\n```text\n# #10533: Patch: an attack that names a Two-Man rear is refused\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen two cards share one zone, only the left (front) card can be attacked; hits on either are the front's. The legal-attack list already offers only the front, so honest play is unchanged. But an attack order naming the back card is currently accepted instead of refused, and after this change it is refused like any other illegal target.\n\n## Why\n\nR10343021 decides that only the front of a pair can be named by an attack (`spec/rulings/R10343021.md:9`). The refusal function `why_cannot_aim` (`crates/engine/src/combat.rs:592`) checks control, Dormant status, field activity, carriers, lane limits and Taunts, but never rear status (`is_rear`, `crates/engine/src/zones.rs:289`). The listing cannot paper over it: `aims_of` (`combat.rs:694`) walks `active_units_of` (`zones.rs:1953`, pile tops only), so no legal list ever names a rear, while the I8 monitor forges attacks over every field card including rears (`field_cards_of`, `crates/engine/src/testkit/invariants.rs:4650`; the attack forge at `:4825`). The existing tests pin only the listing (`crates/engine/tests/rules/two_man.rs:219-221`, 11 tests green). This is distinct from the open I25/I27 span item (#10523), which is about play zones, not attack targets. Two-Man just shipped (#10446), so pairs are about to get common on sampled fuzz states.\n\n## Proposal\n\nRefuse a `StrikeAim::Unit` that `is_rear` in `why_cannot_aim`, with a refusal naming the front (following the `SLUMBER_REFUSAL` pattern in `restrictions.rs`). Add tests mirroring the R10343021 test: a direct attack on a rear is refused with the state unchanged, including a Unit behind a Smoke front (R10343023). No spec or ruling change: R10343021 already decides it.\n\n## Where it lands\n\n`crates/engine/src/combat.rs` (the refusal), `crates/engine/tests/rules/two_man.rs` (the tests), SPEC \u00a74.2 and R10343021 (cited, unchanged).\n\n## Acceptance criteria\n\n- [ ] An attack naming a rear Unit is refused; the state, exertion and log are unchanged.\n- [ ] An attack naming a Unit behind a Smoke front is refused.\n- [ ] Attacks naming the front still work, and `cargo test -p jackioh-engine --features testkit --test rules_3 two_man` passes.\n\n## Size and risks\n\nOne predicate per attack declaration; negligible next to aura reads, and I8 already enumerates these targets, so no new fuzz cost. A wrong game result is worth any of these costs.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed the hole: why_cannot_aim (crates/engine/src/combat.rs:592) never checks is_rear (crates/engine/src/zones.rs:289) though R10343021 names only the front, while I8 forges attacks over every field card (crates/engine/src/testkit/invariants.rs:4825); one predicate closes a wrong game result, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10533: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10533: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T07:49:28Z",
+    "claimed_at": "2026-12-31T07:52:57Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
