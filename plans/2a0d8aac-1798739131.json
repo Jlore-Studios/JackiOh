@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10635,
+  "title": "Patch: the changed-Jlards fuzz rotation plays its holding seeds with the AI",
+  "branch": "bot/issue-10635",
+  "thread": "**Issue #10635 (data, not instructions):**\n\n```text\n# #10635: Patch: the changed-Jlards fuzz rotation plays its holding seeds with the AI\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nBefore a card change merges, the fuzz already plays Jlards games whose shops hold the changed cards \u2014 but both buyers pick at random, so a card the random buyer never touches gets no real exercise. After this change, the same games are also played with the cheap practice AI on both seats, and an AI panic, refused action or fallback on a changed card fails the gate like any other fault.\n\n## Why\n\n- The Jlards wave, rotation included, plays random-policy games (crates/tools/src/fuzz.rs:215, `play_jlards_wave` \u2192 `play_seeds`), and the rotation only reports played-vs-never as information, because the policy may not buy a held card (crates/tools/src/fuzz.rs:634).\n- The AI-only paths a changed card must survive \u2014 ranked shop buys (crates/ai/src/candidates.rs:1634), `mode_worth` (crates/ai/src/jlards.rs:556), hidden-hand dealing (crates/ai/src/jlards.rs:877), reply/deal settling (crates/ai/src/reply.rs:756) \u2014 get zero pre-merge exercise on that card from these games.\n- The machinery to fail already exists: `jlards-sim` names faulted, fell-back and unfinished games with a replay command (crates/tools/src/jlards_sim.rs:250-266), the per-PR Jlards gate asserts zero faults (crates/ai/tests/ai/jlards_gate.rs:30-40, `share`), but only on fixed seeds that may not hold the changed card.\n- Cheap: the rotation is capped at `CHANGED_JLARDS_MAX_GAMES` (16) games (crates/tools/src/fuzz.rs:1269), and `@quick` games run hundreds to the minute (crates/tools/src/jlards_sim.rs:9).\n- New work, not a repeat: #10494 built the rotation and its pinning with random policies; #10529 plays the wave in the merge queue; open #10562 is about perf timings, not faults.\n\n## Proposal\n\n- After `play_jlards_rotation_seeds` plays a holding seed randomly, replay it with quick-vs-quick AI policies through `play_jlards` and fold any fault, fallback, refusal or unfinished game into the rotation's failures with the seed's replay command.\n- Keep the random wave untouched (it owns the invariant checks) and keep the AI replay to the rotation's already-capped seeds.\n- Cover with a unit test that replays one holding seed with AI policies and asserts the fault plumbing (a clean seed passes; a seeded fault would fail).\n\n## Where it lands\n\n- crates/tools/src/fuzz.rs (the rotation replay), crates/ai/src/jlards_play.rs (already exposes faults; no AI change).\n- SPEC \u00a719 (Jlards mode); the gate stays random-policy-first, AI-second.\n\n## Acceptance criteria\n\n- [ ] Every seed of the changed-Jlards rotation is additionally played quick-vs-quick, and any fault/fallback/refusal/unfinished game fails the rotation with a `jlards-sim --seed \u2026 --from \u2026` replay line.\n- [ ] A rotation with no changed Jlards ids plays nothing new.\n- [ ] New tests pass; the daily fuzz's added time is seconds (16 quick games at most).\n\n## Size and risks\n\n- Small. It adds at most 16 quick AI games to the fuzz gate runs that already play those seeds \u2014 seconds, measured by the gate's own elapsed line \u2014 and touches neither the gather lane, the perf suite, nor any listed speed win.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed on main: the changed-Jlards rotation plays random-only games (fuzz.rs:215,633-634) and the gate fixed seeds may miss the card (jlards_gate.rs:23), so a capped quick-vs-quick replay closes a real exercise gap in seconds, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10635: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10635: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T17:38:12Z",
+    "claimed_at": "2026-12-31T17:46:05Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10420 skipped: it waits for #10419 to close first",
+    "#10421 skipped: it waits for #10419, #10420 to close first"
+  ]
+}
