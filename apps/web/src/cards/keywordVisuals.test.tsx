@@ -616,7 +616,7 @@ describe("#2437 temporaryLeft: the count a card's Temporary keywords give it", (
 });
 
 describe("R2577000 a unit on the field draws only the keywords that can still act there", () => {
-  it("R2577000 R5357000 R7760020 Equip, Tradable, Disenchant, Cloaked, Crater, Flashback, Stack, Temporary, GIGA, Flexible, Woozy, Evolve, Burn and Toxic are the kinds off the field", () => {
+  it("R2577000 R5357000 R7760020 Equip, Tradable, Disenchant, Cloaked, Crater, Flashback, Stack, Temporary, GIGA, Flexible, Woozy, Evolve, Burn, Toxic, Two-Man-L and Two-Man-R are the kinds off the field", () => {
     expect([...OFF_FIELD_KINDS].sort()).toEqual([
       "Burn",
       "Cloaked",
@@ -631,6 +631,8 @@ describe("R2577000 a unit on the field draws only the keywords that can still ac
       "Temporary",
       "Toxic",
       "Tradable",
+      "Two-Man-L",
+      "Two-Man-R",
       "Woozy",
     ]);
     for (const kind of ["Starship Piece", "Starship", "Can't Defend", "Charge", "Rush", "Brittle", "Frenzy", "Evasive"] as const) expect(KEYWORD_VISUALS[kind].onField, kind).toBe(true);

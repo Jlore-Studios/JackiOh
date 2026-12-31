@@ -18,6 +18,9 @@ fn unit_in_mode(unit: &mut UnitView, ships: &mut ShipNames) {
     unit.can_act = true;
     unit.attack_reason = None;
     unit.switch_reason = None;
+    for rear in unit.rears.iter_mut().flatten() {
+        unit_in_mode(rear, ships);
+    }
     if let Some(name) = unit.starship.as_ref().and_then(|ship| ship.name.clone()) {
         ships.insert(unit.def_id.clone(), name);
     }
@@ -35,7 +38,7 @@ pub(super) fn in_mode(view: &mut PlayerView, ships: &mut ShipNames) {
                 BackrowView::Public(card) => {
                     card.brittle = None;
                     card.activations = None;
-                    if let Some(unit) = card.unit.as_mut() {
+                    for unit in card.unit.iter_mut().chain(card.rears.iter_mut().flatten()) {
                         unit_in_mode(unit, ships);
                     }
                 }

@@ -2,6 +2,7 @@
 //! joined, set, readied and started over HTTP, each change told to its people over `/ws/social`. Every write is a
 //! compare-and-set on the revision it read, and a member's own refusal is `409 conflict` with `details.reason`.
 
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -12,17 +13,15 @@ use jackioh_run::config::{BG_BOT_NOISE, BG_SEATS_MAX, BG_SEATS_MIN};
 use jackioh_shared::host::battlegrounds::{BgLobbySeatView, BgLobbyView};
 
 use crate::actor::contracts::one_tx;
+use crate::actor::rooms::{CodeScript, ScriptedRoomCodes, mint_room, script_codes_in};
 use crate::api::collection::caller_profile;
-use crate::api::crypto::random_code;
-use crate::api::decks::assert_free_to_play;
+use crate::api::decks::{assert_free_to_play, seat_refusal};
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as json_response, ok, str};
 use crate::app::{App, now_ms};
 use crate::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
 use crate::battlegrounds::store::BgSeatRow;
 use crate::battlegrounds::{Player, bot_names, ensure_open, start_lobby};
-use crate::config::{
-    BG_LOBBY_PATH, BG_LOBBY_TTL_MS, LOBBY_READ_ATTEMPTS, ROOM_CODE_LENGTH, ROOM_CODE_MINT_ATTEMPTS,
-};
+use crate::config::{BG_LOBBY_PATH, BG_LOBBY_TTL_MS, LOBBY_READ_ATTEMPTS, ROOM_CODE_MINT_ATTEMPTS};
 use crate::db::store::{StoreResult, Tx};
 use crate::duos::rooms::code_of;
 use crate::lobby::{changed, conflict};
@@ -320,6 +319,16 @@ async fn assert_in_none(app: &App, profile_id: &str) -> Result<(), ApiError> {
     if open { Err(in_lobby()) } else { Ok(()) }
 }
 
+thread_local! {
+    static SCRIPTED_CODES: CodeScript = const { RefCell::new(None) };
+}
+
+/// The codes the next Battlegrounds lobbies mint, in tests: `actor/rooms.rs`'s script for 1v1 rooms,
+/// as `duos/rooms.rs` keeps one for co-op rooms and `lobby` one for private lobbies.
+pub fn script_lobby_codes(codes: &[&str]) -> ScriptedRoomCodes {
+    script_codes_in(&SCRIPTED_CODES, codes)
+}
+
 /// `POST /api/battlegrounds/lobbies` `{seats?, pace?}`, `201 {code, link}`: `BG_SEATS_MAX` seats and the normal
 /// pace unless it says.
 pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
@@ -343,27 +352,42 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
         ready: false,
         joined: 0,
     });
-    for _attempt in 0..ROOM_CODE_MINT_ATTEMPTS {
-        lobby.code = random_code(ROOM_CODE_LENGTH);
+    // Each attempt builds its lobby from the base with the new code, so a taken code leaves the
+    // caller's lobby untouched; the block moves only shared references, so the closure stays callable.
+    let base = &lobby;
+    let minted = mint_room(&SCRIPTED_CODES, |code| async move {
+        let mut lobby = base.clone();
+        lobby.code = code;
         let mut tx = app.db.begin(None).await?;
         match tx.bg_lobbies_create(&lobby).await? {
-            BgLobbyWrite::Changed => continue,
-            outcome => written(outcome)?,
+            // Taken: the transaction drops, uncommitted.
+            BgLobbyWrite::Changed => Ok(None),
+            BgLobbyWrite::Done => {
+                tx.commit().await?;
+                Ok(Some(lobby))
+            }
+            // A refusal, not a taken code: `written` ends the request, with no retry.
+            outcome => {
+                written(outcome)?;
+                Ok(None)
+            }
         }
-        tx.commit().await?;
-        tracing::info!(event = "battlegrounds.lobby.created", code = %lobby.code, hostProfileId = %profile.id);
-        return Ok(json_response(
-            201,
-            json!({ "code": lobby.code, "link": link_of(&lobby.code) }),
+    })
+    .await?;
+    let Some(lobby) = minted else {
+        tracing::error!(
+            event = "battlegrounds.lobby.code.exhausted",
+            attempts = ROOM_CODE_MINT_ATTEMPTS
+        );
+        return Err(ApiError::new(
+            ApiErrorCode::Unavailable,
+            "we couldn't make a lobby code; try again",
         ));
-    }
-    tracing::error!(
-        event = "battlegrounds.lobby.code.exhausted",
-        attempts = ROOM_CODE_MINT_ATTEMPTS
-    );
-    Err(ApiError::new(
-        ApiErrorCode::Unavailable,
-        "we couldn't make a lobby code; try again",
+    };
+    tracing::info!(event = "battlegrounds.lobby.created", code = %lobby.code, hostProfileId = %profile.id);
+    Ok(json_response(
+        201,
+        json!({ "code": lobby.code, "link": link_of(&lobby.code) }),
     ))
 }
 
@@ -664,6 +688,9 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
     let players = players.ok_or_else(lost_race)?;
     let host = profile.id.clone();
     let busy = move |taken: Taken| {
+        if taken.seat.is_none() {
+            return seat_refusal(&taken);
+        }
         let message = match names.iter().find(|(id, _)| *id == taken.profile) {
             Some((id, name)) if *id != host => format!("{name} is playing another game right now."),
             _ => "Finish your current game first.".to_string(),

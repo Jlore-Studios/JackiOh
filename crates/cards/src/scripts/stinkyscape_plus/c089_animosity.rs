@@ -1,21 +1,21 @@
 //! SPEC §8.12 S+ #89 Animosity (R1420, R3535000, R3569007, R1, R5888009, R5482008).
-//! Its Cry: one card from the Terminus pool, every shipped Terminus card, tokens included (R3552001, R380),
-//! through the generator, so never this card (R387) and R673's Glitch odds apply; Radiant adds it Radiant.
-//! The rest is E8's: `StaticFlags.starts_at_bottom` sinks it below every other card of its owner's deck
-//! after the opening shuffle, several such cards shuffled among themselves (R3558006); `cast_from_deck_when`
-//! casts it from the deck, wherever it lies, at the first settled check where its owner's exile holds at
-//! least `card` cards (R3558007), its Cry resolving as a cast's and the card ending in the graveyard; a cast
-//! and no play (R3920001). Since #5888 it is a Quickdraw card (`StaticFlags.quickdraw` beside the catalog's
-//! tag, R640) and no longer starts at the bottom: `script_before_5888` keeps `startsAtBottom` (R767000).
+//! Its Cry: one random Terminus card, tokens included (R3552001, R380), through the generator, so never this card
+//! (R387) and R673's Glitch odds apply; Radiant on the Radiant face. `cast_from_deck_when` casts it from the deck, or
+//! from the hand (`StaticFlags.deck_cast_from_hand`, R10343007), at the first settled check where its owner's exile
+//! holds at least `card` cards (R3558007): a cast and no play (R3920001), the card ending in the graveyard. A
+//! Quickdraw card (R640).
+//! Kept (R767000): `script_before_5888` sinks it to the bottom of the deck instead (`starts_at_bottom`, R3558006).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-089";
 
-fn animosity(radiant: bool, at_bottom: bool) -> Script {
+fn animosity(radiant: bool, at_bottom: bool, from_hand: bool) -> Script {
     Script {
         static_flags: Some(if at_bottom {
             json_as(json!({ "startsAtBottom": true }))
+        } else if from_hand {
+            json_as(json!({ "quickdraw": true, "deckCastFromHand": true }))
         } else {
             json_as(json!({ "quickdraw": true }))
         }),
@@ -35,16 +35,24 @@ fn animosity(radiant: bool, at_bottom: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: animosity(false, false),
-        radiant: animosity(true, false),
+        base: animosity(false, false, true),
+        radiant: animosity(true, false, true),
+    }
+}
+
+/// R767000: before #10343 it was cast from the deck alone.
+pub fn script_before_10343() -> CardScripts {
+    CardScripts {
+        base: animosity(false, false, false),
+        radiant: animosity(true, false, false),
     }
 }
 
 /// R767000: before #5888 it always started at the bottom of its owner's deck (R3558006).
 pub fn script_before_5888() -> CardScripts {
     CardScripts {
-        base: animosity(false, true),
-        radiant: animosity(true, true),
+        base: animosity(false, true, false),
+        radiant: animosity(true, true, false),
     }
 }
 
@@ -142,6 +150,34 @@ mod tests {
         }));
         s.end_turn();
         s
+    }
+
+    /// p1's hand holds it, with `exiled` cards in their exile as their turn begins.
+    fn hand_board(radiant: bool, exiled: usize) -> Scenario {
+        let mut s = scenario(json!({
+            "seed": "animosity-hand",
+            "p1": { "hand": [card_spec(ID, radiant)], "library": filler(4), "exile": filler(exiled), "mana": 0 },
+            "p2": { "library": filler(4) },
+        }));
+        s.end_turn();
+        s
+    }
+
+    #[test]
+    fn r10343007_the_seventh_exiled_card_casts_it_from_the_hand_for_free() {
+        let holds = |s: &Scenario| s.hand(P1).iter().any(|card| card.def_id == ID);
+        let pool = pool();
+        for radiant in [false, true] {
+            assert!(holds(&hand_board(radiant, 6)), "radiant {radiant}: six exiled cast nothing");
+            let s = hand_board(radiant, 7);
+            assert!(!holds(&s) && s.pile(P1, "graveyard").iter().any(|card| card.def_id == ID));
+            let made = added(&s);
+            assert_eq!(made.len(), 1, "{made:?}");
+            assert!(pool.contains(&made[0].def_id) && made[0].radiant == radiant);
+            crate::under_kept(ID, script_before_10343(), || {
+                assert!(holds(&hand_board(radiant, 7)), "R767000: from the deck alone");
+            });
+        }
     }
 
     fn in_library(s: &Scenario) -> bool {

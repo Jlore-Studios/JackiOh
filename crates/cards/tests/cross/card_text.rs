@@ -358,6 +358,8 @@ const EXPECTED_ORDER: &[&str] = &[
     "Flexible",
     "GIGA",
     "Wide",
+    "Two-Man-L",
+    "Two-Man-R",
     "Woozy",
     "Spell Damage",
     "Lucky",
@@ -1664,7 +1666,7 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
         }
         assert_eq!(wrong, Vec::<String>::new());
         // The embiggen cards: Meditative+ #3, #4, #5, #19, #23, #9, Core #83, Classic #35, plus the shipped
-        // sets' (R1857000): S #79, #127–#129, #154; S+ #24, #64–#67, #96 (R4353023), #138, #139; FvH #16; S++ #12
+        // sets' (R1857000): S #79, #127–#129, #154; S+ #64–#67, #96 (R4353023), #138, #139; FvH #16; S++ #12
         // (R5677000); VG #72, #79.1 and #82 (R8144000); VG+ #10 (R9663141). Every face above is held to the label, a held set's too.
         let shipped: Vec<String> = cards
             .into_iter()
@@ -1698,7 +1700,6 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
                 "stinkyscape-128",
                 "stinkyscape-129",
                 "stinkyscape-154",
-                "stinkyscapeplus-024",
                 "stinkyscapeplus-064",
                 "stinkyscapeplus-065",
                 "stinkyscapeplus-066",
@@ -2260,7 +2261,8 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
         let mut zones = Vec::new();
         let from_hand =
             script.replacements.iter().any(|replacement| replacement.where_ == Some(ReplacementWhere::Hand));
-        if !script.hand_triggers.is_empty() || from_hand {
+        let cast_from_hand = script.flags().deck_cast_from_hand == Some(true);
+        if !script.hand_triggers.is_empty() || from_hand || cast_from_hand {
             zones.push("hand");
         }
         if !script.deck_triggers.is_empty() || script.cast_from_deck_when.is_some() {

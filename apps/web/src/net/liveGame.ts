@@ -189,8 +189,15 @@ const QUEUE_CHANGED = "jackioh:queue-changed";
 /** What this tab may wait in: one of the card game's queues, or Battlegrounds' ranked one. One ticket spans them (R9257000). */
 export type WaitingIn = QueueMode | "battlegrounds";
 
-/** R9262002: the wait of a tab whose storage is blocked. Battlegrounds' alone: its door leaves the reads to `useQueueFollow`. */
-let unstored: "battlegrounds" | null = null;
+/** The queues whose doors (`/battlegrounds`, `/jlards`) leave the wait's reads to `useQueueFollow`. */
+type DoorQueue = "battlegrounds" | "jlards";
+
+function isDoorQueue(mode: WaitingIn): mode is DoorQueue {
+  return mode === "battlegrounds" || mode === "jlards";
+}
+
+/** R9262002: the wait of a tab whose storage is blocked, in a door's queue alone. */
+let unstored: DoorQueue | null = null;
 
 export function readWaiting(): WaitingIn | null {
   const raw = getStored(QUEUE_STORAGE_KEY, sessionStorageOrNull());
@@ -256,7 +263,7 @@ export function rememberQueued(mode: WaitingIn, now: number = Date.now(), format
   // Blocked storage: only `/play` follows the queue (R765).
   const store = sessionStorageOrNull();
   setStored(QUEUE_STORAGE_KEY, mode, store);
-  unstored = mode === "battlegrounds" && getStored(QUEUE_STORAGE_KEY, store) !== mode ? mode : null;
+  unstored = isDoorQueue(mode) && getStored(QUEUE_STORAGE_KEY, store) !== mode ? mode : null;
   ended = false;
   setStored(QUEUE_FORMAT_KEY, format, store);
   setStored(QUEUE_SINCE_KEY, String(Math.trunc(now)), store);

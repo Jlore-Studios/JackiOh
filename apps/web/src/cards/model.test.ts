@@ -285,7 +285,6 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
       "stinkyscape-009",
       "stinkyscape-023",
       "stinkyscape-024",
-      "traininggrounds-031",
       "stinkyscapeplus-031",
       "stinkyscapeplus-072",
       "stinkyscapeplus-073",

@@ -363,6 +363,23 @@ export const KEYWORD_VISUALS: Readonly<Record<KeywordKind, KeywordVisual>> = {
     numbered: false,
     onField: true,
   },
+  // R10343020: a pair is drawn as two cards on the field, so these are drawn in hand alone.
+  "Two-Man-L": {
+    layer: "glyph",
+    priority: 51,
+    shape: "two cards in one zone, the left one this card",
+    motion: { keyframes: "kw-duo-left", when: "always" },
+    numbered: false,
+    onField: false,
+  },
+  "Two-Man-R": {
+    layer: "glyph",
+    priority: 52,
+    shape: "two cards in one zone, the right one this card",
+    motion: { keyframes: "kw-duo-right", when: "always" },
+    numbered: false,
+    onField: false,
+  },
   Flexible: {
     layer: "glyph",
     priority: 38,

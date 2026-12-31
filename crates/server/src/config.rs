@@ -1369,6 +1369,10 @@ pub const BG_LOBBY_TTL_MS: i64 = ROOM_CODE_TTL_SECONDS * MS_PER_SECOND;
 pub const BG_LOBBY_PATH: &str = "/battlegrounds/lobby/";
 /// R9258005: the live Battlegrounds games there may be at once, of every kind.
 pub const BG_LIVE_GAMES_MAX: i64 = 50;
+/// R10417003: the device accounts that may be in games at once, of every kind: a class, and few enough that
+/// they never fill Battlegrounds alone.
+pub const DEVICE_ACCOUNTS_IN_GAMES_MAX: usize = 40;
+const _: () = assert!((DEVICE_ACCOUNTS_IN_GAMES_MAX as i64) < BG_LIVE_GAMES_MAX);
 /// R9265002: a seat's actions a second on `/ws/battlegrounds`, in place of `MATCH_ACTIONS_PER_SECOND`.
 pub const BG_ACTIONS_PER_SECOND: usize = 10;
 /// R10375004: a seat's actions a second in a match of Jlore Jlards, in place of `MATCH_ACTIONS_PER_SECOND`: a turn
@@ -1853,3 +1857,22 @@ pub const PUZZLE_BOARD_CACHE_TTL_SECONDS: i64 = 60;
 /// R8362002: the most pages kept, the oldest dropped first: every board's first pages, and no more however many
 /// cursors are asked for.
 pub const PUZZLE_BOARD_CACHE_PAGES: usize = 256;
+
+// ---- Device accounts (SPEC §9.4, §9.8, #10417) ----
+
+/// R10417000: a device key's prefix and how many random bytes follow it, hex-encoded.
+pub const DEVICE_KEY_PREFIX: &str = "jkd_";
+pub const DEVICE_KEY_RANDOM_BYTES: usize = 32;
+/// R10417000: the base of a device account's name, `Guest#n`; migration 0148's trigger spells it too.
+pub const DEVICE_USERNAME_BASE: &str = "Guest";
+/// R10417003: the device accounts one address may make in an hour: three classes on one school network.
+pub const DEVICE_ACCOUNTS_PER_ADDRESS_PER_HOUR: usize = 100;
+/// R10417004: the days without a request after which a device account is deleted.
+pub const DEVICE_ACCOUNT_UNUSED_DAYS: i64 = 30;
+/// R10417004: how often, at most, a device account's `last_used_at` is written, in ms.
+pub const DEVICE_ACCOUNT_TOUCH_EVERY_MS: i64 = MS_PER_HOUR;
+/// R10417002: where a Turnstile token is checked, how long the answer may take, in ms, and the longest token
+/// Cloudflare issues, in bytes.
+pub const TURNSTILE_VERIFY_URL: &str = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+pub const TURNSTILE_TIMEOUT_MS: u64 = 5_000;
+pub const TURNSTILE_TOKEN_MAX_BYTES: usize = 2_048;

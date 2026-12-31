@@ -7,14 +7,15 @@
 // R3733000 (#3733): the screen is a profile header over a settings list, laid out like iPadOS Settings: six
 // sections, each at its own `/account?section=` URL, the list beside the open one on a wide window and,
 // on a phone, the list first and then one section (so Back returns to the list).
-// R2778000: the rank, season record and badges show for Constructed, then All random, each its own
-// `GET /api/ranked` read.
+// R2778000: the rank, season record and badges show for Constructed, then All random, then Jlore Jlards where the
+// server has it open (R10378000), each its own `GET /api/ranked` read.
 
 import {
   useEffect,
   useId,
   useRef,
   useState,
+  type ComponentProps,
   type FormEvent,
   type ReactElement,
 } from "react";
@@ -33,6 +34,7 @@ import {
   type ProfileResponse,
 } from "../net/api.ts";
 import { announceAccountChange, readFailureOf, type ReadFailure } from "../net/gate.ts";
+import { useJlardsOpen } from "../net/jlardsOpen.ts";
 import { portraitCosmeticId } from "../emotes/portraitCosmetic.ts";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
 import { EmptyState } from "../empty/EmptyState.tsx";
@@ -41,8 +43,7 @@ import { formatDateTime, formatNumber, t } from "../i18n/i18n.ts";
 import { NotificationSettings } from "../daily/NotificationSettings.tsx";
 import { DEFAULT_FRAME_ID, type FacePicks, type ProfileFace as ProfileFaceIds } from "../profile/face.ts";
 import { ProfileFace } from "../profile/ProfileFace.tsx";
-import { rankCaption } from "../rank/rank.ts";
-import RankCrest from "../rank/RankCrest.tsx";
+import { LadderBadges, LadderLine } from "../rank/LadderLine.tsx";
 import StreakFlame from "../rank/StreakFlame.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { jlorePage } from "../net/jlore.ts";
@@ -74,7 +75,7 @@ import {
   accountSectionPath,
   type AccountSection,
 } from "./accountSections.ts";
-import { MODE_WORDS, RESULT_WORDS, automatedSides, opponentName, unavailableText } from "./replayWords.ts";
+import { MODE_WORDS, automatedSides, opponentName, resultText, unavailableText } from "./replayWords.ts";
 import { botApiLive } from "../bots/api.ts";
 import { AutomatedBadge } from "../bots/AutomatedBadge.tsx";
 
@@ -101,6 +102,10 @@ export const accountTestid = {
   randomRank: "account-random-rank",
   randomSeasonRecord: "account-random-season-record",
   randomBadges: "account-random-badges",
+  /** R10378000: the same three for Jlore Jlards' ladder, where the server has the mode open. */
+  jlardsRank: "account-jlards-rank",
+  jlardsSeasonRecord: "account-jlards-season-record",
+  jlardsBadges: "account-jlards-badges",
   leaderboard: "account-leaderboard",
   /** R3733000: the list of sections, one item per section, and the open one's panel. */
   list: "account-list",
@@ -116,6 +121,7 @@ export const accountTestid = {
   /** R3733000: the Overview's own copies of the season record, the header having the first. */
   overviewSeasonRecord: "account-overview-season-record",
   overviewRandomSeasonRecord: "account-overview-random-season-record",
+  overviewJlardsSeasonRecord: "account-overview-jlards-season-record",
   historyRow: (matchId: string): string => `account-history-${matchId}`,
   historyEmpty: "account-history-empty",
   historyError: "account-history-error",
@@ -176,54 +182,12 @@ export type AccountRouteProps = {
   botApi?: boolean;
 };
 
-/** R2778000: one ladder's rank line and, at 1 game or more, its season record (R2255000), with the test ids it is drawn under. */
-function LadderLine({
-  rank,
-  testids,
-}: {
-  rank: OwnRankResponse;
-  testids: { rank: string; seasonRecord: string };
-}): ReactElement {
+/** One ladder's lines in the header, with the win streak's flame (R2101000). */
+function OwnLadder({ rank, testids }: Pick<ComponentProps<typeof LadderLine>, "rank" | "testids">): ReactElement {
   return (
-    <>
-      <p data-testid={testids.rank}>
-        <Username name={rank.username} /> · <RankCrest rank={rank.rank} size="large" />{" "}
-        {t("{rank} · Season {season}", { rank: rankCaption(rank.rank), season: rank.season })}
-        <StreakFlame streak={rank.streak} size="large" />
-      </p>
-      {/* R2255000: the season's ranked record, labeled apart from the all-time Record; none at 0 games. */}
-      {rank.record.games > 0 ? (
-        <p data-testid={testids.seasonRecord}>
-          {t("This season (ranked): {wins}–{losses}–{draws}", {
-            wins: formatNumber(rank.record.wins),
-            losses: formatNumber(rank.record.losses),
-            draws: formatNumber(rank.record.draws),
-          })}
-        </p>
-      ) : null}
-    </>
-  );
-}
-
-/** R607: one ladder's season best badges, under the test id it is drawn with. */
-function LadderBadges({ rank, testid }: { rank: OwnRankResponse; testid: string }): ReactElement {
-  return (
-    <p data-testid={testid}>
-      {rank.badges.length === 0 ? (
-        t("No season best yet — finish placements to earn one.")
-      ) : (
-        <>
-          {t("Season best:")}
-          {rank.badges.map((badge, index) => (
-            <span key={badge.seasonId}>
-              {index === 0 ? " " : t(", ")}
-              <RankCrest badge={badge} size="large" />{" "}
-              {t("{rank} · Season {season}", { rank: rankCaption(badge), season: badge.seasonId })}
-            </span>
-          ))}
-        </>
-      )}
-    </p>
+    <LadderLine rank={rank} testids={testids} name={rank.username}>
+      <StreakFlame streak={rank.streak} size="large" />
+    </LadderLine>
   );
 }
 
@@ -257,8 +221,11 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
   const leaving = useSigningOut();
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [rank, setRank] = useState<OwnRankResponse | null>(null);
-  // R2778000: the All random ladder's, read beside it.
+  // R2778000: the All random ladder's, read beside it. R10378000: and Jlore Jlards' where the server has the mode open.
   const [randomRank, setRandomRank] = useState<OwnRankResponse | null>(null);
+  const [jlardsRead, setJlardsRank] = useState<OwnRankResponse | null>(null);
+  const jlardsOpen = useJlardsOpen() === true;
+  const jlardsRank = jlardsOpen ? jlardsRead : null;
   const [history, setHistory] = useState<History | null>(null);
   const [error, setError] = useState<ReadFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -304,6 +271,13 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
         if (!canceled) setRandomRank(next);
       })
       .catch(() => undefined);
+    if (jlardsOpen) {
+      getOwnRank(token, "jlards")
+        .then((next) => {
+          if (!canceled) setJlardsRank(next);
+        })
+        .catch(() => undefined);
+    }
     // R3733000: the match history, the listing `/replays` shows (no log, no seed: rule 7).
     getReplays(token)
       .then((next) => {
@@ -316,7 +290,7 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
       canceled = true;
     };
     // The name too: a rename read back by the gate shows on the rank line at once (R1436).
-  }, [token, pending, username?.name, attempt]);
+  }, [token, pending, username?.name, attempt, jlardsOpen]);
 
   const visible: readonly AccountSection[] = pending ? PENDING_ACCOUNT_SECTIONS : ACCOUNT_SECTIONS;
   const shown: AccountSection = section !== null && visible.includes(section) ? section : "overview";
@@ -358,6 +332,7 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
               name={username?.name ?? rank?.username}
               rank={rank}
               randomRank={randomRank}
+              jlardsRank={jlardsRank}
               portrait={portrait}
               picked={picks.picture !== null || picks.frame !== null}
               shown={face}
@@ -414,7 +389,7 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
                   pending && me !== undefined ? (
                     <PendingOverview me={me} />
                   ) : (
-                    <Overview profile={profile} rank={rank} randomRank={randomRank} />
+                    <Overview profile={profile} rank={rank} randomRank={randomRank} jlardsRank={jlardsRank} />
                   )
                 ) : null}
                 {shown === "history" ? (
@@ -486,6 +461,7 @@ function AccountProfileHeader({
   name,
   rank,
   randomRank,
+  jlardsRank,
   portrait,
   picked,
   shown,
@@ -494,6 +470,7 @@ function AccountProfileHeader({
   name: string | undefined;
   rank: OwnRankResponse | null;
   randomRank: OwnRankResponse | null;
+  jlardsRank: OwnRankResponse | null;
   /** The last game's. */
   portrait: PortraitId;
   /** Whether a picture or a frame is picked, and `shown` then drawn. */
@@ -539,14 +516,23 @@ function AccountProfileHeader({
         <div className="account-profile__ladders">
           <div>
             <p className="account-label">{t("Constructed")}</p>
-            <LadderLine rank={rank} testids={{ rank: accountTestid.rank, seasonRecord: accountTestid.seasonRecord }} />
+            <OwnLadder rank={rank} testids={{ rank: accountTestid.rank, seasonRecord: accountTestid.seasonRecord }} />
           </div>
           {randomRank === null ? null : (
             <div>
               <p className="account-label">{t("All random")}</p>
-              <LadderLine
+              <OwnLadder
                 rank={randomRank}
                 testids={{ rank: accountTestid.randomRank, seasonRecord: accountTestid.randomSeasonRecord }}
+              />
+            </div>
+          )}
+          {jlardsRank === null ? null : (
+            <div>
+              <p className="account-label">{t("Jlore Jlards")}</p>
+              <OwnLadder
+                rank={jlardsRank}
+                testids={{ rank: accountTestid.jlardsRank, seasonRecord: accountTestid.jlardsSeasonRecord }}
               />
             </div>
           )}
@@ -561,10 +547,12 @@ function Overview({
   profile,
   rank,
   randomRank,
+  jlardsRank,
 }: {
   profile: ProfileResponse | null;
   rank: OwnRankResponse | null;
   randomRank: OwnRankResponse | null;
+  jlardsRank: OwnRankResponse | null;
 }): ReactElement | null {
   if (profile === null) return null;
   const played = profile.record.wins + profile.record.losses + profile.record.draws;
@@ -583,6 +571,7 @@ function Overview({
   const seasonLines = [
     rank === null ? null : season(rank, t("Constructed"), accountTestid.overviewSeasonRecord),
     randomRank === null ? null : season(randomRank, t("All random"), accountTestid.overviewRandomSeasonRecord),
+    jlardsRank === null ? null : season(jlardsRank, t("Jlore Jlards"), accountTestid.overviewJlardsSeasonRecord),
   ].filter((line): line is ReactElement => line !== null);
   return (
     <div className="account-section__stack">
@@ -624,6 +613,12 @@ function Overview({
             <>
               <h3 className="account-heading">{t("All random")}</h3>
               <LadderBadges rank={randomRank} testid={accountTestid.randomBadges} />
+            </>
+          ) : null}
+          {jlardsRank !== null ? (
+            <>
+              <h3 className="account-heading">{t("Jlore Jlards")}</h3>
+              <LadderBadges rank={jlardsRank} testid={accountTestid.jlardsBadges} />
             </>
           ) : null}
           <div className="account-actions">
@@ -707,7 +702,7 @@ function MatchHistory({
           return (
             <li key={row.matchId} className="account-history__row" data-testid={accountTestid.historyRow(row.matchId)}>
               <span className="account-history__what">
-                <strong>{t(RESULT_WORDS[row.result])}</strong>
+                <strong>{resultText(row)}</strong>
                 <AutomatedBadge automated={sides.own} owner={owner} live={botApi} /> ·{" "}
                 <ProfileFace face={row.opponent.face} size="list" />{" "}
                 {t("vs {opponent}", { opponent: opponentName(row) })}
