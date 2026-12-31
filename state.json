@@ -76952,25 +76952,12 @@
   "suggest": {
     "asks": [],
     "auto": {
-      "10676": {
-        "at": "2026-12-31T22:40:15Z",
-        "why": "Confirmed on main: SeriesPicker.tsx:106 and :52 show both wordings in one wait, and Prompt.tsx:2172,2193,2254 plus OpponentChoice.tsx:44 split the same way; one leaf helper covers all six with no behavior change."
-      },
-      "10677": {
-        "at": "2026-12-31T22:40:21Z",
-        "why": "Confirmed on main: match.tsx:383-394 and DuosRoute.tsx:280-290 run the same title effect line for line, differing only in inputs; one hook in net/head.ts removes the copy with no visible change."
-      },
       "10678": {
         "at": "2026-12-31T22:40:28Z",
         "why": "Confirmed on main: Card.tsx:542,687,694,707,713 share one badge shape and the excluded lookalikes differ as claimed; one helper covers every case left with byte-identical DOM."
       }
     },
     "auto_approved": [
-      "2026-12-30T22:02:11Z",
-      "2026-12-30T22:02:31Z",
-      "2026-12-30T22:30:11Z",
-      "2026-12-30T22:30:11Z",
-      "2026-12-30T22:30:11Z",
       "2026-12-30T23:28:40Z",
       "2026-12-30T23:29:41Z",
       "2026-12-30T23:29:41Z",
@@ -77024,7 +77011,9 @@
       "2026-12-31T20:01:37Z",
       "2026-12-31T21:01:50Z",
       "2026-12-31T21:02:55Z",
-      "2026-12-31T21:52:17Z"
+      "2026-12-31T21:52:17Z",
+      "2026-12-31T22:40:30Z",
+      "2026-12-31T22:40:30Z"
     ],
     "decided": [
       {
