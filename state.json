@@ -21837,6 +21837,22 @@
         "tiers": {}
       }
     },
+    "10673": {
+      "action": "build",
+      "asks": [],
+      "kind": "build",
+      "live": "building",
+      "owner": "claude-3",
+      "owner_since": "2026-12-31T22:03:42Z",
+      "owner_why": "it took it up",
+      "pending_request": false,
+      "provider": "claude-3",
+      "run_id": "pending:129b0fd3-1798754597",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T22:03:42Z",
+      "stop_requested": false,
+      "taken_asks": []
+    },
     "8286": {
       "action": "build",
       "died": 1,
@@ -50351,9 +50367,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T21:59:44Z",
+    "at": "2026-12-31T22:03:42Z",
     "url": "",
-    "what": "revise #10327 on claude-7"
+    "what": "build #10673 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-31T21:52:49Z",
