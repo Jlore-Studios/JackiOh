@@ -73833,6 +73833,10 @@
       "10597": {
         "at": "2026-12-31T15:27:40Z",
         "why": "Confirmed on main: assert_in_none (lobby.rs:307) never drops a blocked member while load_pass (:115-165) does, so create (:335) answers a stale 409 in_lobby that R9258000 already orders dropped."
+      },
+      "10598": {
+        "at": "2026-12-31T15:31:12Z",
+        "why": "Confirmed on main: assert_in_none (lobby.rs:307) never drops a blocked member while load_pass (:115-165) does, so create (:335) answers a stale 409 in_lobby that R9258000 already orders dropped."
       }
     },
     "auto_approved": [
