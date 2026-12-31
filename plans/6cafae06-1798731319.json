@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 10599,
+  "title": "Patch: a Battlegrounds lobby read takes one store transaction, not two",
+  "branch": "bot/issue-10599",
+  "thread": "**Issue #10599 (data, not instructions):**\n\n```text\n# #10599: Patch: a Battlegrounds lobby read takes one store transaction, not two\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOpening or watching a custom Battlegrounds lobby currently costs the server two back-to-back database transactions per read: one to load the lobby, another to look up its members\u2019 names. After this change it costs one. Players notice nothing except a slightly snappier lobby \u2014 except in one rare flicker (a member who just left still shown, or a newcomer shown nameless), which goes away because seats and names are read at the same instant.\n## Why\n- `get_lobby` (`crates/server/src/battlegrounds/lobby.rs`:417-426) awaits `load` \u2014 one transaction (`one_tx!` at :103-117: `bg_lobbies_get` plus the block-drop write) \u2014 then `view`, which opens a second transaction (`one_tx!` at :262-264: `profiles_get_many`).\n- Every lobby change nudges every member (`write` at :198-206, `tell` at :209-213), and each member\u2019s screen re-reads on the push (`apps/web/src/battlegrounds/CustomLobby.tsx` read/onPush source; `useLobbyRead` in `apps/web/src/lobby/shared.tsx`:45-77). One ready-toggle or bot change fans out to N members \u00d7 2 transactions.\n- Between the two transactions the roster can move: `view` maps seats onto profiles fetched earlier (`profiles.iter().find(...)` at :278-282), so it can render a just-removed member with a stale name, or a just-joined one with no name yet. The next push heals it, but a single transaction removes the skew at its root.\n## Proposal\nFold the profiles read into `load`\u2019s transaction: return the lobby together with its member profiles (or pass the open transaction through), and make `view` pure rendering over both. Keep the `LOBBY_READ_ATTEMPTS` retry loop around the whole thing, unchanged.\n## Where it lands\n- `crates/server/src/battlegrounds/lobby.rs`: `load` (:103-112), `load_pass` (:115-165), `view` (:262-302), `get_lobby` (:417-426)\n- SPEC \u00a718.12 (`spec/18-battlegrounds.md`); no spec change, the answers are byte-identical\n## Acceptance criteria\n- [ ] `get_lobby`, `mine`, `join`, `remove`, `ready`, `start` and `invite` return views identical to today (existing server lobby suite passes unchanged)\n- [ ] A new test pins the skew shut: with a join racing the read, the answered seats and usernames come from one instant (no named ex-member, no nameless member)\n- [ ] Proven fewer round-trips: count store transactions per `GET /api/battlegrounds/lobbies/:code` before and after (fake-store call count or Postgres log) \u2014 after is one\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` pass\n## Size and risks\nSmall. It halves per-read store round-trips on a push-driven path and fixes a transient skew; answers are otherwise identical. The only trade is holding one transaction across the profiles read too, bounded at eight seats\u2019 rows. It touches no speed already won (the lobby reap already runs off the hot path per #10471) and no other door\u2019s transaction shape.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed two store transactions per lobby read (load one_tx at :117 plus view one_tx at :264) with the roster able to move between them; the plan measures per-read transactions before and after with identical answers, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10599: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10599: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T15:31:46Z",
+    "claimed_at": "2026-12-31T15:35:49Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10420 skipped: it waits for #10419 to close first",
+    "#10421 skipped: it waits for #10419, #10420 to close first"
+  ]
+}
