@@ -71955,42 +71955,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-22T03:06:02Z",
-        "every": 5,
-        "findings": 3,
-        "follow_up": 8728,
-        "head": "a0e6302e53c769f9a9deef219c86ef23c47af9e8",
-        "issue": 8356,
-        "merged_at": "2026-12-22T03:00:04Z",
-        "n": 1375,
-        "pr": 8542,
-        "queued_at": "2026-12-22T03:00:04Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50959301685",
-        "sha": "34f1635a58f2a57ea6ed4fe90f5b565c407d19ed",
-        "started_at": "2026-12-22T03:01:36Z",
-        "status": "done",
-        "title": "Patch (part 5 of 16): the server's puzzle pool, verified attempts, the puzzle rating and Infinite",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-6",
           "tier": "strong"
         },
@@ -75473,7 +75437,10 @@
           "provider": "claude-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-31T00:12:21Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 10486,
         "head": "8602d161dbb9b2fdc3e2ccb10dd372f5e5b3f063",
         "issue": 10392,
         "merged_at": "2026-12-30T21:54:26Z",
@@ -75486,12 +75453,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:2352d534-1798675446",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52867323087",
         "sha": "394d990751b646984d8f876ab18cb18fbfc8c826",
         "started_at": "2026-12-31T00:04:50Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: dungeon-run and assault walks name every content id and kind no walk reached",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1879
