@@ -49535,6 +49535,20 @@
     "9973": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          10652,
+          10643,
+          10628
+        ],
+        "building": [],
+        "ends": "2026-12-31T21:35:44Z",
+        "paths": [
+          "spec/17-puzzles.md",
+          "crates/server/tests/store/contract.rs"
+        ],
+        "since": "2026-12-31T19:35:44Z"
+      },
       "handoff": {
         "at": "2026-12-31T19:31:32Z",
         "family": "claude",
