@@ -1928,7 +1928,6 @@
   "Numbers": "Số",
   "Answers": "Câu trả lời",
   "Right answers in a row: {count}": "Trả lời đúng liên tiếp: {count}",
-  "Time left: {seconds}": "Thời gian còn lại: {seconds}",
   "Stop": "Dừng",
   "Choose {range}: {count} chosen": "Chọn {range}: đã chọn {count}",
   "The board this leaves: {board}": "Bàn đấu sau lựa chọn này: {board}",
@@ -6583,5 +6582,17 @@
   "They happen in order as your turn starts. If one can't happen, or a card asks you something, the rest are dropped and you're told why.": "Chúng diễn ra theo thứ tự khi lượt của bạn bắt đầu. Nếu một nước không thực hiện được, hoặc một lá cần bạn lựa chọn, các nước còn lại bị bỏ và bạn được cho biết lý do.",
   "Won on Valor": "Thắng nhờ Dũng Khí",
   "Lost on Valor": "Thua vì Dũng Khí",
-  "Draw on Valor": "Hòa vì Dũng Khí bằng nhau"
+  "Draw on Valor": "Hòa vì Dũng Khí bằng nhau",
+  "Before you play": "Trước khi chơi",
+  "You don't need an account. This device is asked once.": "Bạn không cần tài khoản. Thiết bị này chỉ được hỏi một lần.",
+  "Cloudflare checks that you're not a program.": "Cloudflare kiểm tra rằng bạn không phải là một chương trình.",
+  "Playing as a guest isn't available right now. Try again later.": "Hiện chưa thể chơi với tư cách khách. Hãy thử lại sau.",
+  "Too many people on this network are starting to play. Try again in {wait}.": "Có quá nhiều người trong mạng này đang bắt đầu chơi. Thử lại sau {wait}.",
+  "Practice against the AI": "Luyện tập với AI",
+  "Send a friend the link or the code to play them here.": "Gửi liên kết hoặc mã cho bạn bè để đấu với họ tại đây.",
+  "The match didn't load.": "Trận đấu không tải được.",
+  "This lobby needs an account.": "Sảnh này cần có tài khoản.",
+  "This mode needs an account. Ask the host for Best of 1 or All random.": "Chế độ này cần có tài khoản. Hãy nhờ chủ sảnh chọn Một ván duy nhất hoặc Toàn ngẫu nhiên.",
+  "The check didn't finish. Try again.": "Bước kiểm tra chưa hoàn tất. Hãy thử lại.",
+  "The check didn't pass. Try it again.": "Không qua được bước kiểm tra. Hãy làm lại."
 }

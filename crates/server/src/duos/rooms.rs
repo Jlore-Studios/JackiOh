@@ -371,6 +371,7 @@ async fn run_coop_start(
     if let Some(team_b) = &start.team_b {
         people.extend([team_b.b1.as_str(), team_b.b2.as_str()]);
     }
+    crate::seats::admit_visitors(app, &people).await?;
     let lease = app
         .seats
         .reserve(&people, Seat::Duos(start.match_id.clone()))

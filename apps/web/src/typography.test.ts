@@ -201,7 +201,7 @@ const TABULAR: Readonly<Record<string, readonly string[]>> = {
   "game/showcase/showcase.css": [".showcase-ordinal"],
   "game/craft/craft.css": [".craft-placed", ".craft-chosen", ".craft-stepper"],
   "game/deckbuilder/deckbuilder.css": [".deckbuilder.app-shell .db-filter-toggle"],
-  "game/prompt.css": [".prompt-count", ".prompt > .prompt-streak", ".prompt > .prompt-sequence-clock", ".prompt > .prompt-budget"],
+  "game/prompt.css": [".prompt-count", ".prompt > .prompt-streak", ".prompt .prompt-clock", ".prompt > .prompt-budget"],
   "game/cardBarButton.css": [".card-bar-button__meta"],
   "game/market.css": [".market-purse", ".market-price", ".marketplace-left"],
   "game/overflow.css": [".pile-notice-tag", ".pile > .pile-fatigue"],

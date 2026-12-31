@@ -291,7 +291,11 @@ describe("a question sequence (Meditative+ #20 KY's Competition)", () => {
         const countdown = screen.getByTestId("prompt-sequence-clock");
         expect(countdown).toHaveAttribute("data-seconds", String(SECONDS));
         // The words stay; the number is the shared m:ss formatter's, with no separate " s" or "秒" after it.
-        expect(countdown.textContent).toBe(locale === "en" ? `Time left: ${shown}` : `剩余时间：${shown}`);
+        // The sequence clock reads through the prompt clock's shape: its label, a space, then the value.
+        expect(countdown.getAttribute("class")).toBe("prompt-clock");
+        expect(countdown).toHaveAttribute("role", "timer");
+        expect(countdown.querySelector(".prompt-clock__label")?.textContent).toBe(locale === "en" ? "Time left" : "剩余时间");
+        expect(countdown.textContent).toBe(locale === "en" ? `Time left ${shown}` : `剩余时间 ${shown}`);
         cleanup();
         expect(formatClock(SECONDS * 1000)).toBe(shown);
         render(<SeriesPicker view={pickView} secondsLeft={SECONDS} busy={false} onLockIn={vi.fn()} onSelect={vi.fn()} />);

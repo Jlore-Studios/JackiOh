@@ -142,22 +142,43 @@ function untranslated(sentences: readonly { at: string; key: string }[]): string
   return sentences.filter(({ key }) => !Object.hasOwn(zhCN, key)).map(({ at, key }) => `${at}: ${JSON.stringify(key)}`);
 }
 
-/** Each string literal of the object literal a socket client is given as `words`, read from its source with its `file:line`. */
-function socketWordsIn(path: string, text: string): { at: string; name: string; key: string }[] {
+type SocketSentence = { at: string; name: string; key: string };
+
+function parsed(path: string, text: string): ts.SourceFile {
   // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
   // handed the file): the same calls, parsed in less time.
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
-  const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-  const out: { at: string; name: string; key: string }[] = [];
+  return ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+}
+
+/** What the file's own top-level `const NAME = …` holds; an import has no line here, so it is not followed. */
+function constantIn(file: ts.SourceFile, name: string): ts.Expression | undefined {
+  return file.statements
+    .flatMap((statement) =>
+      ts.isVariableStatement(statement) && (statement.declarationList.flags & ts.NodeFlags.Const) !== 0 ? [...statement.declarationList.declarations] : [],
+    )
+    .find((declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === name)?.initializer;
+}
+
+/** The literals an expression writes, or those of the constant it names, each at the line a reword would edit. */
+function socketSentences(file: ts.SourceFile, name: string, value: ts.Expression): SocketSentence[] {
+  const written = ts.isIdentifier(value) ? constantIn(file, value.text) : value;
+  return (written === undefined ? [] : literals(written)).map((literal) => {
+    const line = file.getLineAndCharacterOfPosition(literal.getStart(file)).line + 1;
+    return { at: `${relative(SRC, file.fileName)}:${String(line)}`, name, key: literal.text };
+  });
+}
+
+/** Each sentence of the object literal a socket client is given as `words`, read from its source with its `file:line`. */
+function socketWordsIn(path: string, text: string): SocketSentence[] {
+  const file = parsed(path, text);
+  const out: SocketSentence[] = [];
   const visit = (node: ts.Node): void => {
-    // `words: { signedOut: "…", refused: "…" }`: the socket's own sentences, which reach `t()` through a variable.
+    // `words: { signedOut: "…", refused: SOME_CONSTANT }`: the socket's own sentences, which reach `t()` through a variable.
     if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === "words" && ts.isObjectLiteralExpression(node.initializer)) {
       for (const prop of node.initializer.properties) {
         if (!ts.isPropertyAssignment(prop) || (!ts.isIdentifier(prop.name) && !ts.isStringLiteral(prop.name))) continue;
-        for (const literal of literals(prop.initializer)) {
-          const line = file.getLineAndCharacterOfPosition(literal.getStart(file)).line + 1;
-          out.push({ at: `${relative(SRC, path)}:${String(line)}`, name: prop.name.text, key: literal.text });
-        }
+        out.push(...socketSentences(file, prop.name.text, prop.initializer));
       }
     }
     ts.forEachChild(node, visit);
@@ -864,12 +885,14 @@ describe("R711000 internationalisation and reader language", () => {
     }
   });
 
-  it("#10546 the words the co-op and Battlegrounds sockets are given read in Chinese and Spanish", async () => {
+  it("#10546 #10641 every sentence a match socket owns reads in Chinese and Spanish", async () => {
     // Each socket's own sentences reach `t()` through a variable (the duos error into `<Game error={match.error}>`,
     // the Battlegrounds refusal mirroring the socket's error), which the literal scan below cannot see: read them from
-    // the `words` each client is given, so a reworded one fails here rather than falling back to English.
-    const clients = [join(SRC, "duos", "socket.ts"), join(SRC, "battlegrounds", "online.ts")];
-    const held = clients.flatMap((path) => {
+    // the `words` each client is given, and the two constants `game/gameSocket.ts` shows for all three, so a reworded
+    // one fails here rather than falling back to English.
+    const net = join(SRC, "game", "net.ts");
+    const clients = [net, join(SRC, "duos", "socket.ts"), join(SRC, "battlegrounds", "online.ts")];
+    const given = clients.flatMap((path) => {
       const found = socketWordsIn(path, readFileSync(path, "utf8"));
       expect(
         found.map(({ name }) => name).sort(),
@@ -877,7 +900,15 @@ describe("R711000 internationalisation and reader language", () => {
       ).toEqual(["refused", "signedOut"]);
       return found;
     });
-    expect(held).toHaveLength(4);
+    const netFile = parsed(net, readFileSync(net, "utf8"));
+    const SHARED = ["ACTION_UNCONFIRMED_ERROR", "NOT_CONNECTED_ERROR"];
+    const shared = SHARED.flatMap((name) => socketSentences(netFile, name, ts.factory.createIdentifier(name)));
+    expect(
+      shared.map(({ name }) => name),
+      "game/net.ts no longer declares each shared socket sentence as a string constant",
+    ).toEqual(SHARED);
+    const held = [...given, ...shared];
+    expect(held).toHaveLength(8);
     for (const { key } of held) expect(t(key)).toBe(key);
     await setLocale("zh-CN");
     const unread = held.flatMap(({ at, key }) => {
@@ -896,16 +927,21 @@ describe("R711000 internationalisation and reader language", () => {
     const text = [
       'createGameSocket({ words: { signedOut: "Your turn", refused: "Some new sentence" } });',
       'createGameSocket({ words: { signedOut: "Victory", refused: "Another new sentence" } });',
+      "createGameSocket({ words: { signedOut: DECLARED, refused: IMPORTED } });",
+      "export const DECLARED =",
+      '  "A third new sentence";',
     ].join("\n");
     expect(socketWordsIn(probe, text)).toEqual([
       { at: "probe-words.ts:1", name: "signedOut", key: "Your turn" },
       { at: "probe-words.ts:1", name: "refused", key: "Some new sentence" },
       { at: "probe-words.ts:2", name: "signedOut", key: "Victory" },
       { at: "probe-words.ts:2", name: "refused", key: "Another new sentence" },
+      { at: "probe-words.ts:5", name: "signedOut", key: "A third new sentence" },
     ]);
     expect(untranslated(socketWordsIn(probe, text))).toEqual([
       'probe-words.ts:1: "Some new sentence"',
       'probe-words.ts:2: "Another new sentence"',
+      'probe-words.ts:5: "A third new sentence"',
     ]);
   });
 
