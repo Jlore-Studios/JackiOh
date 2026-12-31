@@ -19491,6 +19491,8 @@
       "taken_asks": []
     },
     "10616": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T15:34:20Z",
@@ -19504,8 +19506,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Battlegrounds lobby create drops a member a block removed, as opening it does\"} -->\n- Creating a Battlegrounds lobby now drops a block-separated stale membership the same way opening the lobby does, so `POST /api/battlegrounds/lobbies` succeeds right away instead of answering a stale 409 `in_lobby`.\n- What changed:\n- - [lobby.rs](/home/runner/work/_temp/work/item-10597/crates/server/src/battlegrounds/lobby.rs): extracted the blocked-drop from `load_pass` into two shared pure helpers (`block_pairs` for the earlier-to-later pairs, `blocked_drops` for the kept/dropped loop with the game guard), and `assert_in_none\u2026\n- - [battlegrounds_lobbies.rs](/home/runner/work/_temp/work/item-10597/crates/server/tests/api/battlegrounds_lobbies.rs): new proving test `r9258000_create_drops_a_blocked_stale_membership` covering both block directions, plus assertions that the dropped caller is unseated and the remaining host is s\u2026\n- How I tested it: `cargo test -p jackioh-server --test server api::battlegrounds_lobbies` (26/26 pass), the wider `battlegrounds` suite (144/144 pass), and `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `cargo jackioh spec check`, and `cargo jackioh comments chec\u2026\n- Decisions worth noting: on a lost compare-and-set during the gate's write I answer `in_lobby` rather than `changed`, because the gate can't retry like `load` does and the next call heals; I rejected duplicating the drop loop or evicting the caller regardless of join order, since that would drift fr\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10597 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10597/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10597,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T16:37:09Z",
         "from_run": "52991621107",
         "gates": [
           {
@@ -19624,7 +19629,14 @@
         "source": "build",
         "until": "2026-12-31T17:03:40Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-31T16:33:40Z",
+      "run_id": "pending:5434e62e-1798735001",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T16:37:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48256,9 +48268,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T16:36:28Z",
+    "at": "2026-12-31T16:37:09Z",
     "url": "",
-    "what": "review #10618 on claude-4"
+    "what": "review #10616 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-31T16:26:06Z",
