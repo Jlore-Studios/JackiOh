@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10543,
+  "title": "Patch: my Battlegrounds lobby answer drops a member a block removed, as opening it does",
+  "branch": "bot/issue-10543",
+  "thread": "**Issue #10543 (data, not instructions):**\n\n```text\n# #10543: Patch: my Battlegrounds lobby answer drops a member a block removed, as opening it does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIf you are in a Battlegrounds custom lobby and someone blocks someone (or is blocked) so the two can no longer share it, the server drops the later joiner the next time the lobby is opened. But the \\u201cwhich lobby am I in\\u201d answer keeps naming that lobby, so the dropped player sees a lobby card that opens to \\u201cthat lobby isn\\u2019t open\\u201d until something else reaps it. After this change both answers agree at once.\n\n## Why\n\nR9258000 drops the later of two block-separated members on read: `load_pass` (`crates/server/src/battlegrounds/lobby.rs:114-160`) computes blocks, drops the separated, writes, and answers `not_open` to a dropped caller. But `GET /api/battlegrounds/lobbies` (`mine`, `lobby.rs:394-406`) never calls `load`: it reads `bg_lobbies_of` and returns the first `open_at` lobby as-is, with no block check and no drop. So between the block and the next `get_lobby`/sweep read, `mine` reports membership the lobby itself would refuse. The client finds this answer on its door screen, while every lobby-opening route agrees on `not_open` (the file's own contract, `lobby.rs:33`).\n\n## Proposal\n\nRoute `mine` through the same `load` + drop path as every per-lobby route (or equivalently, drop-then-report in one step), so a caller a block removed is dropped once and `mine` answers null from then on. No new refusal and no new allowance: a member reading their own code is not guessing (R7618000, as `get_lobby` already treats `own`). Tests: two members, one blocks the other, `mine` for the later joiner goes null while the host's still names the lobby; `mine` for a stranger stays null.\n\n## Where it lands\n\n- `crates/server/src/battlegrounds/lobby.rs` (`mine`, reusing `load`/`load_pass`)\n- server tests beside the existing lobby block tests (R9258000)\n- No SPEC text change: R9258000 already specifies the drop; the change makes `mine` obey it.\n\n## Acceptance criteria\n\n- [ ] After a block separates two members, the dropped member's `mine` answers null and the host's still names the lobby.\n- [ ] `mine` for unknown/expired codes and strangers still answers null, unchanged.\n- [ ] No code-guess allowance is spent by `mine` for the caller's own lobby.\n- [ ] `cargo test -p jackioh-server battlegrounds` passes.\n\n## Size and risks\n\nSmall: one route reuses an existing read path, plus two tests. `mine` gains the block-check query `load` already pays on every other lobby read (one transaction, member lists only), so lobby polling costs do not change shape. No speed-won path is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed mine at lobby.rs:395-405 returns the lobby as-is while load_pass at lobby.rs:114-160 drops a block-separated later joiner, so routing mine through load makes both answers agree, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10543: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10543: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T09:35:30Z",
+    "claimed_at": "2026-12-31T09:40:05Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
