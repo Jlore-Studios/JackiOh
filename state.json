@@ -19014,6 +19014,13 @@
     "10597": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T16:33:06Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: a single-crate server gate fix (one shared helper plus tests), not engine rules, AI, cross-crate design, a migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
