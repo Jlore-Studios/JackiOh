@@ -14349,42 +14349,32 @@
     "10508": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-31T02:29:18Z",
+      "feedback_since": "2026-12-31T04:48:07Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10497,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The prescribed matchup `--a hard --b random` is saturated: Hard already wins essentially every game against random play, so the screen can almost never reach 20 decided games in a candidate's favour. A real Jlards AI improvement reads `inconclusive`, which is the problem issue #10497 was opened to fix. Fix: prescribe an opponent with headroom and rewrite the rationale paragraph. For a weight change, one build can play both arms through the existing policy syntax, e.g. `--a hard:valor=60 --b hard`, keeping only when the interval of a's share clears 0.5 (the issue's own wording). For a code change, run both builds against an opponent Hard beats about 75% of the time (`medium`, `money` or `no-valor`), with that opponent's weights pinned by `:name=value` when they are what changed. State what still moves with the build. Show a control run's win rate that leaves room for at least 20 decided games.",
-          "evidence": "The PR's own live run of `--a random --b hard` vs `--a hard --b random` over 20 games gave edge +1.000 with 20 decided, so Hard won all 20 games against random in both seatings. crates/ai/tests/ai/jlards_gate.rs asserts a floor of 1.0 for hard vs random over 2 games and 0.9 over 20, but records hard vs medium 47/60, vs money 46/60 and vs no-valor 44/60. In jlards_compare.rs a game is decided only when the two builds score differently. If the control wins more than 95% of 400 games, fewer than 20 games are left for even a perfect candidate to flip, so `verdict_of` returns Inconclusive. The section's example record (edge +0.062, 41 decided, 24-17) could not come from such a matchup. The text's claim that no other baseline is usable also overlooks `JlardsPolicy::parse`, which accepts per-policy weights (`ai@quick:deck=0.8`); crates/ai/README.md says of it `so tuning needs no build`.",
-          "severity": "blocking",
-          "where": "training/improve.md:175"
-        },
-        {
-          "claim": "`JLARDS_BUY_ERROR` is documented as taking the Jlards screen, but the prescribed command never exercises it, so both builds play identical games and the screen always reads 0 decided, 0 diverged. The same holds for the Easy and Medium arms of `jlards_tier`, which training/improve.md:170 also lists as taking this screen. Fix: have the screen name the strength that reads the changed value (e.g. `--a medium` or `--a easy` for `JLARDS_BUY_ERROR` and those tiers), and make this constant's comment say so.",
-          "evidence": "`buy_error(style)` returns `JLARDS_BUY_ERROR * style.temperature.max(0.0)`. `jlards_tier(Difficulty::Hard)` uses `AI_STYLE_EXACT`, whose temperature is 0.0 (crates/ai/src/config.rs:17), so the product is 0 for any value of the constant, and `random` never calls it. Only Easy (temperature 3.0) and Medium (1.0) read it, and neither is seated by `--a hard --b random`.",
-          "severity": "blocking",
-          "where": "crates/ai/src/jlards.rs:932"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-31T04:46:07Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52903896863",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-31T04:48:07Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
