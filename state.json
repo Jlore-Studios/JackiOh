@@ -10181,7 +10181,7 @@
       "issue": 9608,
       "kind": "revise",
       "last_findings": [],
-      "live": "resolving",
+      "live": "fixing-ci",
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
@@ -10191,10 +10191,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52887447711",
+      "run_id": "pending:04e54e3a-1798700571",
       "runs_on": "ubuntu-latest",
       "source": "ci",
-      "started_at": "2026-12-31T02:35:33Z",
+      "started_at": "2026-12-31T07:03:56Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 5,
@@ -43736,9 +43736,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T06:57:53Z",
+    "at": "2026-12-31T07:03:56Z",
     "url": "",
-    "what": "build #10526 on muse-3"
+    "what": "revise #10367 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-31T06:49:03Z",
