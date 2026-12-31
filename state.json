@@ -19695,6 +19695,7 @@
       "queued_at": "2026-12-31T16:43:00Z",
       "run_id": "53002008537",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1935,
       "started_at": "2026-12-31T16:44:07Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -75324,9 +75325,33 @@
         "title": "Patch: life totals, decks, graveyards and the board keep up with each cast of a long chain, such as The Enigmata's Jogg's Boxes",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "b0b0e369a46b763e2f10644b9f11f0571aa24267",
+        "issue": 10562,
+        "merged_at": "2026-12-31T18:42:01Z",
+        "n": 1935,
+        "pr": 10621,
+        "queued_at": "2026-12-31T18:42:01Z",
+        "sha": "9201c8d2eeab90b383cd2112e8732e9472d7cd93",
+        "status": "queued",
+        "title": "Patch: the perf suite pins its Battlegrounds lobbies and Jlards games",
+        "tries": 0
       }
     ],
-    "count": 1934
+    "count": 1935
   },
   "statistics": {
     "at": "2026-12-31T18:41:30Z"
