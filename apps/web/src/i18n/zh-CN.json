@@ -6528,6 +6528,7 @@
   "a card": "一张牌",
   "you can't queue this": "无法预先安排此操作",
   "Queued moves": "预先安排的操作",
+  "Queued moves didn't load. Try again": "预先安排的操作未能加载。请重试。",
   "Queued for your turn": "将在你的回合执行",
   "Opponent's turn: moves you make now are queued": "对手的回合：你现在的操作会留到你的回合执行",
   "Your queue is running": "正在执行预先安排的操作",

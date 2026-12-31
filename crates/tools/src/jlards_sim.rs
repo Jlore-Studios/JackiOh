@@ -146,12 +146,28 @@ struct DeckRow {
     most_mana: i32,
 }
 
+/// One game for `jlards-compare` to pair on (training/improve.md, the Jlards screen): the
+/// game index, its seed, policy `a`'s seat, who won, how, and the actions played.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct GameRow {
+    game: usize,
+    seed: String,
+    a_seat: PlayerId,
+    winner: String,
+    reason: String,
+    actions: usize,
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Report {
     games: usize,
     seconds: f64,
     games_a_minute: f64,
+    /// The per-game rows, sorted by game; the text report ignores them and wall-clock
+    /// fields stay out of the comparison.
+    game_rows: Vec<GameRow>,
     /// The first policy's wins, and the first player's.
     a: Share,
     player_one: Share,
@@ -404,10 +420,29 @@ fn report_of(records: &[(usize, JlardsRecord)], seconds: f64) -> Report {
         let at = (lengths.len() * tenths / 10).min(lengths.len().saturating_sub(1));
         lengths.get(at).copied().unwrap_or(0)
     };
+    let mut game_rows: Vec<GameRow> = records
+        .iter()
+        .map(|(game, record)| {
+            let (winner, reason) = match record.result {
+                Some(result) => (result.winner.to_string(), result.reason.to_string()),
+                None => ("unfinished".to_string(), "unfinished".to_string()),
+            };
+            GameRow {
+                game: *game,
+                seed: record.seed.clone(),
+                a_seat: seat_of_a(*game),
+                winner,
+                reason,
+                actions: record.log.len(),
+            }
+        })
+        .collect();
+    game_rows.sort_by_key(|row| row.game);
     Report {
         games: records.len(),
         seconds,
         games_a_minute: records.len() as f64 * SECONDS_PER_MINUTE / seconds.max(f64::EPSILON),
+        game_rows,
         a,
         player_one,
         draws,
@@ -630,6 +665,34 @@ mod tests {
             (first.turn, first.sides),
             (1, games * 2),
             "each side's first turn"
+        );
+    }
+
+    #[test]
+    fn jlards_sim_json_lists_each_game_row() {
+        let played = args(6);
+        let records = play_all(&played);
+        let report = report_of(&records, 1.0);
+        assert_eq!(report.game_rows.len(), 6);
+        let mut games: Vec<usize> = report.game_rows.iter().map(|row| row.game).collect();
+        games.sort_unstable();
+        assert_eq!(games, vec![0, 1, 2, 3, 4, 5]);
+        for row in &report.game_rows {
+            assert_eq!(row.seed, format!("jlards-sim-test:{}", row.game));
+            assert_eq!(row.a_seat, seat_of_a(row.game));
+            assert!(["p1", "p2", "draw", "unfinished"].contains(&row.winner.as_str()));
+            assert!(!row.reason.is_empty());
+            assert!(row.actions > 0);
+        }
+        let json = serde_json::to_value(&report).expect("report serializes");
+        let rows = json.get("gameRows").expect("gameRows in --json");
+        assert_eq!(rows.as_array().expect("rows array").len(), 6);
+        let again = report_of(&play_all(&played), 2.0);
+        let again_json = serde_json::to_value(&again).expect("report serializes");
+        assert_eq!(
+            json.get("gameRows"),
+            again_json.get("gameRows"),
+            "repeat runs agree"
         );
     }
 }
