@@ -14172,14 +14172,15 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-7",
       "queued_at": "2026-12-31T03:46:00Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52902664000",
+      "run_id": "pending:68c631a8-1798700104",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1895,
-      "started_at": "2026-12-31T04:37:48Z",
+      "started_at": "2026-12-31T06:55:53Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -43816,9 +43817,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T06:47:45Z",
+    "at": "2026-12-31T06:55:53Z",
     "url": "",
-    "what": "review #10519 on claude-7"
+    "what": "spot-check #10504 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-31T06:27:08Z",
@@ -70231,7 +70232,15 @@
         "n": 1895,
         "pr": 10504,
         "queued_at": "2026-12-31T04:59:10Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:68c631a8-1798700104",
         "sha": "f5a7de152b1d07c0aa1cdd4427831d25075bd919",
+        "started_at": "2026-12-31T06:55:53Z",
         "status": "queued",
         "title": "Patch: the perf suite holds a Jlards game to a time budget",
         "tries": 0
