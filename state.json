@@ -71548,6 +71548,10 @@
       "10541": {
         "at": "2026-12-31T09:34:56Z",
         "why": "Confirmed careers.rs:89 reads every ticket row for an emptiness test while ranked_store.rs:244 defines that full select, so an exists query keeps behavior with before/after timing measured."
+      },
+      "10542": {
+        "at": "2026-12-31T09:35:01Z",
+        "why": "Confirmed lobby.rs:610-639 invites with no standing check while challenges.rs:86-94 refuses busy/offline friends, so mirroring it fixes dead invites players hit in normal use."
       }
     },
     "auto_approved": [
