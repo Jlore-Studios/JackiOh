@@ -1,7 +1,8 @@
-// One player's socket to one live game, which Duos (`duos/socket.ts`) and Battlegrounds (`battlegrounds/online.ts`)
-// share: the token as a subprotocol (R1379000), never in the address, `hello` on every open, backoff with jitter, the
-// wake probe (R1441), what each close code means, and the one action still unanswered. The view, the other frames and
-// what a game sends are each client's own. Rule 7: it carries intent and decides nothing.
+// One player's socket to one live game, which the 1v1 board (`game/net.ts`), Duos (`duos/socket.ts`) and
+// Battlegrounds (`battlegrounds/online.ts`) share: the token as a subprotocol (R1379000), never in the
+// address, `hello` on every open, backoff with jitter, the wake probe (R1441), what each close code means,
+// and the one action still unanswered. The view, the other frames and what a game sends are each client's
+// own. Rule 7: it carries intent and decides nothing.
 //
 // A 4401 is final only for the token it refused (R1115000). A refusal, a voided game or one past its window (R3694000)
 // never reconnects. `online` cuts a waiting retry short (R8942000).
@@ -68,10 +69,35 @@ export type SocketSeams = {
   random?: () => number;
 };
 
+/** R9575000: the 1v1 client's answer to a 4403 or 4404 before its first view. */
+export type JoinRetry = {
+  code: number;
+  reason: string;
+  /** Show the refusal as the connection's final state. */
+  showRefused: () => void;
+  /** Schedule the next open on the backoff. */
+  retry: () => void;
+};
+
 export type GameSocketOptions = SocketSeams & {
   url: string;
-  /** The game's id under the name its server reads it by. */
-  hello: Readonly<Record<string, string>>;
+  /**
+   * The game's id under the name its server reads it by. A function is read fresh on every open
+   * and probe, so a `hello` carrying the newest token (the 1v1 board's) never sends a stale one.
+   */
+  hello: Readonly<Record<string, string>> | (() => Readonly<Record<string, string>>);
+  /**
+   * How one action goes out. The default is today's shape, which Duos and Battlegrounds share:
+   * `{type:"action", nonce, ...action}`. The 1v1 board frames `{type:"action", action:{...body, nonce}}`
+   * instead (SURFACE §11.3), so it passes its own.
+   */
+  frameAction?: (nonce: string, action: Readonly<Record<string, unknown>>) => string;
+  /**
+   * Asked on a 4403 or 4404 only, after the pending action is forgotten, with the two ways to
+   * settle it: show the refusal, or schedule a backoff step. Answers whether it took the close over;
+   * when it does, the socket patches nothing itself. The 1v1 board asks the account here (R9575000).
+   */
+  onJoinRefused?: (join: JoinRetry) => boolean;
   /** A text frame of the socket in use. */
   onText: (text: string) => void;
   state: () => SocketState;
@@ -102,13 +128,16 @@ function sessionToken(): string | null {
 export function createGameSocket(options: GameSocketOptions): GameSocket {
   const factory = options.socketFactory ?? browserSocket;
   const monotonic = options.monotonic ?? defaultMonotonic;
-  const now = options.now ?? Date.now;
+  const now = options.now ?? (() => Date.now());
   const timers = options.timers ?? defaultTimers;
   const wake = options.wake ?? pageWake;
   const random = options.random ?? Math.random;
   const tokenOf = options.token ?? sessionToken;
   const { patch, state } = options;
-  const hello = JSON.stringify({ type: "hello", ...options.hello });
+  const helloOf = typeof options.hello === "function" ? options.hello : () => options.hello;
+  const helloText = (): string => JSON.stringify({ type: "hello", ...helloOf() });
+  const frameAction =
+    options.frameAction ?? ((nonce, action) => JSON.stringify({ type: "action", nonce, ...action }));
 
   let socket: SocketLike | null = null;
   let stopped = false;
@@ -121,7 +150,7 @@ export function createGameSocket(options: GameSocketOptions): GameSocket {
    */
   const wakeProbe = createWakeProbe({
     socket: () => socket,
-    sendProbe: (current) => current.send(hello),
+    sendProbe: (current) => current.send(helloText()),
     replace: (current) => replace(current),
     disabled: () => stopped,
     timers,
@@ -167,7 +196,7 @@ export function createGameSocket(options: GameSocketOptions): GameSocket {
       wakeProbe.hear();
       patch({ connection: "open" });
       try {
-        created.send(hello);
+        created.send(helloText());
       } catch {
         // Gone between `onopen` and here; `onclose` is about to run.
       }
@@ -204,6 +233,20 @@ export function createGameSocket(options: GameSocketOptions): GameSocket {
         if (event.code === UNAUTHORIZED_CLOSE_CODE && given !== null && given !== token) {
           open();
           return;
+        }
+        if (event.code !== UNAUTHORIZED_CLOSE_CODE && options.onJoinRefused !== undefined) {
+          const showRefused = (): void => {
+            refusedToken = null;
+            patch({
+              connection: "refused",
+              error: event.reason.length > 0 ? event.reason : options.words.refused,
+              errorCode: "forbidden",
+            });
+          };
+          const retry = (): void => {
+            backoff.schedule();
+          };
+          if (options.onJoinRefused({ code: event.code, reason: event.reason, showRefused, retry })) return;
         }
         refusedToken = event.code === UNAUTHORIZED_CLOSE_CODE ? token : null;
         patch({
@@ -259,7 +302,7 @@ export function createGameSocket(options: GameSocketOptions): GameSocket {
       pending.unanswered = null;
       patch({ error: null, errorCode: null });
       try {
-        current.send(JSON.stringify({ type: "action", nonce, ...action }));
+        current.send(frameAction(nonce, action));
         // R6914000: remembered until an ack or an error frame answers it.
         pending.unanswered = nonce;
         wakeProbe.expectAnswer();
@@ -303,7 +346,7 @@ export function createGameSocket(options: GameSocketOptions): GameSocket {
       given = next;
       if (refusedToken === null || next === refusedToken) return;
       refusedToken = null;
-      // A view does not clear an error here, so the refusal's reason goes now.
+      // The renewal opens now, so the refusal's line goes now; the next view would clear it too.
       patch({ error: null, errorCode: null });
       open();
     },
