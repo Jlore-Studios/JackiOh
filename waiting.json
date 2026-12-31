@@ -1,14 +1,14 @@
 {
- "at": "2026-12-30T17:25:02Z",
+ "at": "2026-12-31T17:38:09Z",
  "waiting": [
   {
    "assignees": [
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 2,
+   "days": 3,
    "number": 9810,
-   "title": "Production: commits on main are not live yet",
+   "title": "Production: the super run is testing 10b7b41 (#10626)",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/9810"
   },
   {
@@ -16,7 +16,7 @@
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 0,
+   "days": 1,
    "number": 10269,
    "title": "Cloudflare: this billing period's usage spend is on course for over $13.50",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/10269"
@@ -26,7 +26,7 @@
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 0,
+   "days": 1,
    "number": 10428,
    "title": "Cloudflare: production's container was awake over 4 hours a day",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/10428"
@@ -36,7 +36,7 @@
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 0,
+   "days": 1,
    "number": 10430,
    "title": "Cloudflare: staging's container was awake over 4 hours a day",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/10430"
