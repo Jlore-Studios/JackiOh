@@ -19941,11 +19941,6 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-6",
-      "paused": {
-        "at": "2026-12-31T18:10:33Z",
-        "interrupt": "usage",
-        "provider": "claude-6"
-      },
       "pending_request": false,
       "provider": "muse-1",
       "queued_at": "2026-12-31T18:04:33Z",
