@@ -71557,6 +71557,10 @@
       "10542": {
         "at": "2026-12-31T09:35:01Z",
         "why": "Confirmed lobby.rs:610-639 invites with no standing check while challenges.rs:86-94 refuses busy/offline friends, so mirroring it fixes dead invites players hit in normal use."
+      },
+      "10543": {
+        "at": "2026-12-31T09:35:06Z",
+        "why": "Confirmed mine at lobby.rs:395-405 returns the lobby as-is while load_pass at lobby.rs:114-160 drops a block-separated later joiner, so routing mine through load makes both answers agree."
       }
     },
     "auto_approved": [
