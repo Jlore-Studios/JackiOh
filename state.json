@@ -41491,14 +41491,28 @@
     "what": "build #10482 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-31T00:03:16Z",
+    "at": "2026-12-31T00:18:11Z",
     "notes": [
-      "#10469: approved and green, so its strikes are cleared",
-      "delivered review #10484 on muse-3 (run 52864281615): approved",
-      "delivered build #9671 on claude-3 (run 52863621599): interrupted",
-      "delivered build #10440 on claude-3 (run 52859605053): interrupted",
-      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-31T00:30:00Z; `claude-7` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-31T01:30:00Z; it can start a build or a plan again in 18m; `claude-8` 5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T02:30:00Z; it can start a build or a plan again in 1h 18m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9671 held for `claude-3` until 18:30 (it refused a call); #9971 held for `claude-3` until 18:30 (it refused a call); #10252 held for `claude-3` until 18:30 (it refused a call); #10391 held for `claude-3` until 18:30 (it refused a call); #10406 held for `claude-3` until 18:30 (it refused a call); #10440 held for `claude-3` until 18:30 (it refused a call); #10475 held for `claude-3` until 18:30 (it refused a call); #10476 held for `claude-3` until 18:30 (it refused a call); #10477 held for `claude-3` until 18:30 (it refused a call); #10482 held for `claude-3` until 18:30 (it refused a call); #10483 held for `claude-3` until 18:30 (it refused a call); not built yet, as work ahead of them edits the same files: #10475 behind #10311, #10327, #10328, #10340, #10367 and #10412 (`apps/web/src/i18n/ko.json`, `apps/web/src/i18n/zh-TW.json`, `apps/web/src/i18n/es.json` and 4 more), until 18:55 at most; #10476 behind #10469, #10470 and #10485 (`crates/tools/src/fuzz.rs`, `crates/tools/README.md`), until 18:55 at most; #10477 behind #10469 and #10470 (`crates/tools/README.md`), until 18:55 at most",
-      "runner gate: started 1 of 10 waiting run(s) (run 52860221484 on bot/issue-9614, 39 job(s)); 9 wait for room (101 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#10252 is held for `claude-3` until 18:30 (it refused a call)",
+      "#10391 is held for `claude-3` until 18:30 (it refused a call)",
+      "#10406 is held for `claude-3` until 18:30 (it refused a call)",
+      "#10475 is held for `claude-3` until 18:30 (it refused a call)",
+      "#10476 is held for `claude-3` until 18:30 (it refused a call)",
+      "#10477 is held for `claude-3` until 18:30 (it refused a call)",
+      "#10482 is held for `claude-3` until 18:30 (it refused a call)",
+      "#10483 is held for `claude-3` until 18:30 (it refused a call)",
+      "delivered review #10484 on claude-6 (run 52869371634): reviewed",
+      "delivered review #10485 on muse-1 (run 52866753564): approved",
+      "started build #9971 on claude-3 (run 52871266058)",
+      "started build #10440 on claude-3 (run 52871402929)",
+      "started review #10485 on claude-6 (run 52871536759)",
+      "started build #10429 on claude-7 (run 52871670003)",
+      "started revise #10473 on claude-7 (run 52871804258)",
+      "started revise #10340 on claude-7 (run 52871953576)",
+      "started build #10482 on muse-1 (run 52872109090)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T02:30:00Z; it can start a build or a plan again in 50m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10475 behind #10311, #10327, #10328, #10340, #10367 and #10412 (`apps/web/src/i18n/ko.json`, `apps/web/src/i18n/zh-TW.json`, `apps/web/src/i18n/es.json` and 4 more), until 18:55 at most; #10476 behind #10470 and #10485 (`crates/tools/src/fuzz.rs`, `crates/tools/README.md`), until 18:55 at most; #10477 behind #10470 (`crates/tools/README.md`), until 18:55 at most",
+      "pruned 3 plan file(s) older than 7 days",
+      "runner gate: started 1 of 7 waiting run(s) (run 52864031276 on bot/issue-10461, 31 job(s)); 6 wait for room (56 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42219,7 +42233,7 @@
     "52871953576": "2026-12-31T00:37:46Z",
     "52872109090": "2026-12-31T00:38:52Z"
   },
-  "loop_tick": "2026-12-31T00:03:16Z",
+  "loop_tick": "2026-12-31T00:18:11Z",
   "machine_disk": {
     "issue": null,
     "reading": {
