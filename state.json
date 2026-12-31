@@ -11170,6 +11170,11 @@
       "owner": "claude-7",
       "owner_since": "2026-12-31T00:35:35Z",
       "owner_why": "it took it up",
+      "paused": {
+        "at": "2026-12-31T01:47:54Z",
+        "interrupt": "usage",
+        "provider": "claude-7"
+      },
       "pending_request": false,
       "planned_at": "2026-12-31T00:52:59Z",
       "planned_by": "`claude-7` (claude, `opus`, strong)",
