@@ -200,8 +200,9 @@ export const VOICE_NEW_LINE_MAX_WORDS = 4;
  * R7758001: 23 × 8,192 for the Vainglorious complete list's entries and lines, which take them to 183,151.
  * R8144001: 24 × 8,192 for the manifest entries of the lines its release renders, which take them to 192,843.
  * R9663170: 25 × 8,192 for the Vainglorious+ set's entries, and the manifest entries its lines take once rendered.
+ * R10371000: 26 × 8,192 for the Jlore Jlards cards from the document, which take them to 205,525.
  */
-export const SOUND_TABLES_GZIP_BUDGET_BYTES = 25 * 8192;
+export const SOUND_TABLES_GZIP_BUDGET_BYTES = 26 * 8192;
 /**
  * R5188001: the census (sound-space.test.ts): a card in a listed range has at least this many sounds
  * added since census-baseline.json (lines and effects, each line of a pool and, R5192000, each effect of

@@ -39,6 +39,8 @@
 //!    "plan of record" in its first ten lines, and every brief there is in `SET_BRIEFS`.
 //!  - Dungeon (DR14 B33, #2709): the tables of constants of spec §15 to §18 together have one row per
 //!    `pub const` of `crates/run/src/config.rs`, and `spec/README.md` maps the four notes (#4584);
+//!  - Jlore Jlards' pools (#10373): spec §19.3 lists `crates/engine/src/jlards/pool.rs`'s draft and Prophet
+//!    pools, and a row's comment there starts with its card's name;
 //!  - Discards (#3914): no test under the card scripts or `crates/engine/tests` drops a noted value
 //!    with a bare `let _ = <identifier>;`;
 //!  - Shared tests (#4610): every Rust file directly under `crates/shared/tests` is declared by its
@@ -739,6 +741,96 @@ fn the_row_cost_scan_finds_a_stale_cost() {
     let (read, gaps) = row_cost_gaps("Core", notes, &catalog);
     assert_eq!(read, 2);
     assert_eq!(gaps, ["Core #1 One: its row says 4, its card costs 5"]);
+}
+
+/// §19.3's table as `pool` (jlards/pool.rs) and the catalog give it: the draft pool by set, then the Prophet pool.
+/// No cost is listed, so a balance patch leaves the table alone. Second, the rows whose comment does not start with their card's name.
+fn jlards_pool_lines(pool: &str, catalog: &Value) -> (Vec<String>, Vec<String>) {
+    let mut sets: Vec<(String, Vec<String>)> = Vec::new();
+    let mut prophets = Vec::new();
+    let mut unnamed = Vec::new();
+    let (_, tables) = pool.split_once("pub const DRAFT_POOL").expect("the draft pool");
+    let mut in_draft = true;
+    for line in tables.lines() {
+        in_draft &= !line.starts_with("];");
+        let (row, comment) = line.split_once("//").unwrap_or((line, ""));
+        let (row, comment) = (row.trim(), comment.trim());
+        let Some(id) = row.split('"').nth(1) else {
+            continue;
+        };
+        let card = &catalog[id];
+        let (name, set) = (
+            card["name"].as_str().unwrap_or_default(),
+            card["set"].as_str().unwrap_or_default(),
+        );
+        if name.is_empty() || !(comment.is_empty() || comment.starts_with(name)) {
+            unnamed.push(format!("{id}: \"{comment}\", for {name}"));
+        }
+        if in_draft && row.starts_with('"') {
+            match sets.iter_mut().find(|(known, _)| known == set) {
+                Some((_, cards)) => cards.push(name.to_string()),
+                None => sets.push((set.to_string(), vec![name.to_string()])),
+            }
+        } else if let Some(args) = row.strip_prefix("prophet(") {
+            let price = args
+                .trim_end_matches([')', ','])
+                .rsplit(' ')
+                .next()
+                .unwrap_or_default();
+            prophets.push(format!("{name} [{price}]"));
+        }
+    }
+    let mut lines = vec!["| Pool | Cards |".to_string(), "| --- | --- |".to_string()];
+    for (set, cards) in sets {
+        lines.push(format!("| {set} ({}) | {} |", cards.len(), cards.join(", ")));
+    }
+    lines.push(format!(
+        "| Prophet ({}) | {} |",
+        prophets.len(),
+        prophets.join(", ")
+    ));
+    (lines, unnamed)
+}
+
+#[test]
+fn jlards_pools_are_listed_in_the_spec() {
+    let root = repo();
+    let read = |path: &str| fs::read_to_string(root.join(path)).unwrap_or_else(|_| panic!("{path}"));
+    let catalog: Value = serde_json::from_str(&read("crates/cards/catalog.json")).expect("catalog.json");
+    let (lines, unnamed) = jlards_pool_lines(&read("crates/engine/src/jlards/pool.rs"), &catalog);
+    assert!(
+        unnamed.is_empty(),
+        "pool.rs rows whose comment is not their card's name:\n{}",
+        unnamed.join("\n")
+    );
+    assert!(lines.len() > 12, "the pools were not read: {lines:?}");
+    let spec = read("spec/19-jlore-jlards.md");
+    let (_, section) = spec.split_once("\n**The pools**").expect("§19.3's pools");
+    let (section, _) = section.split_once("\n### ").expect("§19.4");
+    let listed: Vec<&str> = section.lines().filter(|line| line.starts_with('|')).collect();
+    assert!(
+        listed == lines,
+        "spec §19.3 does not list the pools of jlards/pool.rs; its table is:\n{}",
+        lines.join("\n")
+    );
+}
+
+#[test]
+fn the_jlards_pool_scan_reads_both_pools_and_finds_a_misnamed_row() {
+    let catalog = serde_json::json!({
+        "core-001": { "set": "Core", "name": "One", "cost": 5 },
+        "core-002": { "set": "Core", "name": "Two", "cost": { "base": 2, "embiggen": 4 } },
+        "classic-001": { "set": "Classic", "name": "Three", "cost": 1 },
+    });
+    let pool = "pub const DRAFT_POOL: &[&str] = &[\n    // Core.\n    \"core-001\", // One: why\n    \
+                \"core-002\", // Too\n];\npub const PROPHET_POOL: &[ProphetCard] = &[\n    \
+                prophet(\"classic-001\", 7), // Three\n];";
+    let (lines, unnamed) = jlards_pool_lines(pool, &catalog);
+    assert_eq!(
+        lines[2..],
+        ["| Core (2) | One, Two |", "| Prophet (1) | Three [7] |"]
+    );
+    assert_eq!(unnamed, ["core-002: \"Too\", for Two"]);
 }
 
 /// Every token's index in `catalog.json`, §7's keys: R1177001 pairs each with a §7 row. A test reading
@@ -8079,26 +8171,35 @@ fn r8359003_the_terms_name_rush_battles_before_puzzles_open() {
     ));
 }
 
-/// R9257005: production's `BATTLEGROUNDS` in `wrangler.jsonc`; from `"env"` on the file is staging's.
-fn production_battlegrounds(wrangler: &str) -> Option<&str> {
+/// R9257005, R10375003: production's `switch` in `wrangler.jsonc`; from `"env"` on the file is staging's.
+fn production_switch<'a>(wrangler: &'a str, switch: &str) -> Option<&'a str> {
     let (production, _) = wrangler.split_once("\n  \"env\": {")?;
     production
         .lines()
         .map(str::trim)
         .filter(|line| !line.starts_with("//"))
-        .find_map(|line| line.strip_prefix("\"BATTLEGROUNDS\": \""))
+        .find_map(|line| line.strip_prefix(&format!("\"{switch}\": \"")))
         .and_then(|value| value.split_once('"'))
         .map(|(value, _)| value)
 }
 
-/// R9257005: whether production opens Battlegrounds while the Terms' "AI opponents" section does not name it.
-fn battlegrounds_undisclosed(wrangler: &str, terms: &str) -> bool {
-    let open = production_battlegrounds(wrangler) != Some("off");
+fn production_battlegrounds(wrangler: &str) -> Option<&str> {
+    production_switch(wrangler, "BATTLEGROUNDS")
+}
+
+/// R9257005, R10375003: whether production's `switch` opens `mode` while the Terms' "AI opponents" section
+/// does not name it.
+fn mode_undisclosed(wrangler: &str, terms: &str, switch: &str, mode: &str) -> bool {
+    let open = production_switch(wrangler, switch) != Some("off");
     let disclosed = terms
         .split_once("id=\"terms-ai\"")
         .and_then(|(_, rest)| rest.split_once("</section>"))
-        .is_some_and(|(section, _)| section.contains("Battlegrounds"));
+        .is_some_and(|(section, _)| section.contains(mode));
     open && !disclosed
+}
+
+fn battlegrounds_undisclosed(wrangler: &str, terms: &str) -> bool {
+    mode_undisclosed(wrangler, terms, "BATTLEGROUNDS", "Battlegrounds")
 }
 
 #[test]
@@ -8130,6 +8231,30 @@ fn r9257005_the_terms_name_battlegrounds_before_it_opens() {
     let staging = "{\n  \"vars\": {\n    \"BATTLEGROUNDS\": \"off\"\n  },\n  \"env\": {\n    \"BATTLEGROUNDS\": \"on\"\n";
     assert!(!battlegrounds_undisclosed(staging, silent));
     assert!(battlegrounds_undisclosed("", silent));
+}
+
+#[test]
+fn r10375003_the_terms_name_jlore_jlards_before_it_opens() {
+    let root = repo();
+    let wrangler = fs::read_to_string(root.join("wrangler.jsonc")).expect("wrangler.jsonc");
+    let terms = fs::read_to_string(root.join("apps/web/src/routes/terms.tsx")).expect("terms.tsx");
+    let undisclosed =
+        |wrangler: &str, terms: &str| mode_undisclosed(wrangler, terms, "JLARDS", "Jlore Jlards");
+    assert!(
+        matches!(production_switch(&wrangler, "JLARDS"), Some("on" | "off")),
+        "the scan reads production's JLARDS"
+    );
+    assert!(
+        !undisclosed(&wrangler, &terms),
+        "production's JLARDS is on in wrangler.jsonc and apps/web/src/routes/terms.tsx's AI opponents section does not name Jlore Jlards: say that an opponent in its ranked queue may be an AI, and move the Terms' version (docs/jlore-jlards.md JJ14, R10375003)"
+    );
+
+    let opened = wrangler.replacen("\"JLARDS\": \"off\"", "\"JLARDS\": \"on\"", 1);
+    let silent = "<h2 id=\"terms-ai\">AI opponents</h2><p>Battlegrounds.</p></section><p>Jlore Jlards</p>";
+    let told = "<h2 id=\"terms-ai\">AI opponents</h2><p>Ranked or Jlore Jlards.</p></section>";
+    assert_eq!(production_switch(&opened, "JLARDS"), Some("on"));
+    assert!(undisclosed(&opened, silent));
+    assert!(!undisclosed(&opened, told));
 }
 
 /// R9265001: whether the mode's patch note stands in the wrong place: it waits in `held` while production is

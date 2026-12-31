@@ -166,6 +166,45 @@ pub fn buys_of(state: &GameState, player: PlayerId) -> i32 {
     side_of(state, player).map_or(0, |side| side.buys)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ManaPurchase<'a> {
+    pub player: PlayerId,
+    pub def_id: &'a str,
+    pub radiant: bool,
+    pub price: i32,
+}
+
+/// R10372000: `event` as a purchase with mana; `None` for any other event, a Prophet pile's purchase among them.
+pub fn mana_purchase<'a>(state: &GameState, event: &'a crate::wire::GameEvent) -> Option<ManaPurchase<'a>> {
+    let crate::wire::GameEvent::Bought {
+        player,
+        pile,
+        def_id,
+        radiant,
+        price,
+        ..
+    } = event
+    else {
+        return None;
+    };
+    let with_mana = shop::pile_by_id(state, pile).is_some_and(|pile| pile.kind != PileKind::Prophet);
+    with_mana.then_some(ManaPurchase {
+        player: *player,
+        def_id,
+        radiant: *radiant,
+        price: *price,
+    })
+}
+
+/// In the shop's order, those that still hold a copy.
+pub fn draft_piles_of(state: &GameState) -> Vec<String> {
+    let piles = state.jlards.iter().flat_map(|jlards| &jlards.piles);
+    piles
+        .filter(|pile| pile.kind == PileKind::Draft && pile.left > 0)
+        .map(|pile| pile.id.clone())
+        .collect()
+}
+
 /// Wherever each is but exile, a stolen Unit included.
 pub fn owned_cards_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let own = &state.players[player];

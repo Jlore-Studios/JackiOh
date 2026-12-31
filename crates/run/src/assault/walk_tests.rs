@@ -20,6 +20,7 @@ use crate::config::{
 };
 use crate::fight::VOIDED_FIGHT;
 use crate::fight_tests::voided_game;
+use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::config::PERCENT;
 use jackioh_engine::replay::ReplayInput;
 use jackioh_engine::rng::Rng;
@@ -563,6 +564,24 @@ fn many_assault_days_deal_everything() {
     let mut unused = AssaultUnused::new(&content);
     for date in year() {
         mark_dealt(&day_for(&content, &date), &mut unused);
+    }
+    assert!(unused.is_empty(), "never dealt: {unused:?}");
+}
+
+/// Every shipped doctrine, Commander and escalation kind shows up across a year dealt from the
+/// catalog content: the deal-only counterpart to the synthetic walk coverage, so a file Commander
+/// no rank draws (a rank skew like `infiniteassault-239` retagged past rank 4) stays reported by
+/// shipped id. Deal-only: `assault_day` plus `mark_dealt`, no walk, no `assault_create`, since
+/// `r4597001` already proves every catalog-dealt level is engine-playable per pull request.
+#[test]
+fn assault_days_deal_every_shipped_doctrine_commander_and_escalation() {
+    jackioh_cards::register_all();
+    let content = assault_catalog_content(registered_catalog());
+    let mut unused = AssaultUnused::new(&content);
+    for date in year() {
+        let day = assault_day(&date, &content)
+            .unwrap_or_else(|error| panic!("the catalog content deals {date}: {error}"));
+        mark_dealt(&day, &mut unused);
     }
     assert!(unused.is_empty(), "never dealt: {unused:?}");
 }

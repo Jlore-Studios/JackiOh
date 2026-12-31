@@ -9,7 +9,9 @@ use super::testing::{Lobby, STRONG, botted};
 use super::{
     BgAction, BgAugmentTier, BgCard, BgPhase, BgState, bg_bot_action, bg_bot_lean, bg_bot_step, bg_view,
 };
-use crate::config::{BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_LANES};
+use crate::config::{
+    BG_BOT_GIANT, BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_LANES, BG_ROUNDS_MAX,
+};
 
 const BEST: usize = BG_BOT_NOISE.len();
 
@@ -497,6 +499,38 @@ fn r9966001_a_trap_that_is_a_trick_is_for_the_seat_behind() {
         let (bought, done) = buys(ours, theirs);
         assert_eq!(bought, wanted, "tier {ours} against {theirs}: {done:?}");
     }
+}
+
+/// R9966001: the giant table runs to the last round, and never falls.
+#[test]
+fn r9966001_the_giant_table_runs_to_the_last_round() {
+    assert_eq!(BG_BOT_GIANT.len(), BG_ROUNDS_MAX as usize);
+    assert!(
+        BG_BOT_GIANT.windows(2).all(|pair| pair[0] <= pair[1]),
+        "{BG_BOT_GIANT:?}"
+    );
+}
+
+/// R9966001: past round 16 a Poisonous Unit is worth more than a much bigger body.
+#[test]
+fn r9966001_poisonous_is_worth_more_past_round_16() {
+    let bought = |round| {
+        let mut lobby = bare("poison", 6, 3);
+        lobby.state.round = round;
+        let body = lobby.show(0, "bg-4-mana-7-7");
+        let poison = lobby.show(0, "bg-gargantuar");
+        for card in &mut lobby.seat_mut(0).shop.units {
+            if card.uid == body {
+                (card.attack, card.health) = (50, 50);
+            } else if card.uid == poison {
+                card.keywords = vec![Keyword::Poisonous];
+            }
+        }
+        let first = plays(&mut lobby, BEST).into_iter().next();
+        [body, poison].map(|uid| first == Some(BgAction::Buy { uid }))
+    };
+    assert_eq!(bought(16), [true, false]);
+    assert_eq!(bought(BG_ROUNDS_MAX), [false, true]);
 }
 
 #[test]

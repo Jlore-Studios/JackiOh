@@ -227,7 +227,7 @@ beforeEach(() => {
     catalogVersion: "v1",
     entries: ALL_IDS.map((id) => ({ cardId: id, quantity: 1 })),
   });
-  vi.mocked(getPopulation).mockResolvedValue({ gamesLastHour: 12, expectedWaitSeconds: { bo1: 30, bo3: null, random: 90 } });
+  vi.mocked(getPopulation).mockResolvedValue({ gamesLastHour: 12, expectedWaitSeconds: { bo1: 30, bo3: null, random: 90, jlards: null } });
   vi.mocked(getOwnRank).mockResolvedValue(rankBody());
   vi.mocked(getMyLobbies).mockResolvedValue({ lobbies: [] });
   // R3732002: the co-op lobby panel under the duel's asks whether a co-op game is live.
@@ -983,7 +983,7 @@ describe("the lobby's modes", () => {
   });
 
   it("R640002 shows no wait and no games line when the server counted none", async () => {
-    vi.mocked(getPopulation).mockResolvedValue({ gamesLastHour: 0, expectedWaitSeconds: { bo1: null, bo3: null, random: null } });
+    vi.mocked(getPopulation).mockResolvedValue({ gamesLastHour: 0, expectedWaitSeconds: { bo1: null, bo3: null, random: null, jlards: null } });
     await renderLobby();
     await waitFor(() => {
       expect(vi.mocked(getPopulation)).toHaveBeenCalled();
@@ -2017,6 +2017,23 @@ describe("R3792000 the wait says when the server cannot be reached", () => {
     await settle({ advance: 0 });
     await settle({ advance: 2 * LOBBY_UNREACHABLE_AFTER_READS * ACCOUNT_MS });
     expect(screen.queryByTestId(playTestid.unreachable)).toBeNull();
+  });
+
+  it("R3792000 on /play the page's notice is the only one", async () => {
+    down();
+    rememberQueued("bo1");
+    render(
+      <MenuShellContext.Provider value={{ status: null }}>
+        <QueueBanner mode="bo1" token={TOKEN} />
+        <PlayRoute token={TOKEN} />
+      </MenuShellContext.Provider>,
+    );
+    await settle({ advance: 0 });
+    for (let i = 1; i < LOBBY_UNREACHABLE_AFTER_READS; i += 1) await settle({ advance: ACCOUNT_MS });
+    expect(screen.getByTestId(playTestid.unreachable)).toBeInTheDocument();
+    // The follow watches no card-game queue on /play, so the shell banner stays quiet.
+    expect(screen.getByTestId(menuShellTestid.queue)).toBeInTheDocument();
+    expect(screen.queryByTestId(menuShellTestid.queueUnreachable)).toBeNull();
   });
 });
 
