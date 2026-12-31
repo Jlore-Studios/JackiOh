@@ -17105,6 +17105,8 @@
         ],
         "building": [],
         "ends": "2026-12-31T15:05:23Z",
+        "lifted": true,
+        "lifted_at": "2026-12-31T15:05:50Z",
         "paths": [
           "crates/tools/README.md",
           "crates/tools/src/jlards_sim.rs",
@@ -17114,7 +17116,8 @@
           "crates/scans/tests/acceptance.rs",
           "docs/ADDING_CARDS.md"
         ],
-        "since": "2026-12-31T13:05:23Z"
+        "since": "2026-12-31T13:05:23Z",
+        "why": "it waited 120 minutes behind #10448, #10552, #10581, #10585 and #10592, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
