@@ -71379,20 +71379,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10544": {
-        "at": "2026-12-31T09:42:34Z",
-        "why": "Both clients wire the same lifecycle today (apps/web/src/game/net.ts:972 and apps/web/src/game/gameSocket.ts:115), and commit 28f3523c4 changed both files for one behaviour, so move transport only and keep all timing constants and 1v1 frames."
-      },
-      "10545": {
-        "at": "2026-12-31T09:42:39Z",
-        "why": "Three identical four-word tables exist today (apps/web/src/net/liveGame.ts:43 with matches in together/words.tsx:10 and routes/replayWords.ts:27) and Jlards touched all three, so keep one table and add its values to the table-fed walk with no dictionary edits."
-      },
-      "10546": {
-        "at": "2026-12-31T09:42:44Z",
-        "why": "Three socket lines have no zh-CN or es entries while the duel trio is held (apps/web/src/duos/socket.ts:199 and apps/web/src/battlegrounds/online.ts:98 against apps/web/src/i18n/i18n.test.ts:825), so translate those three lines and extend the guard while keeping per-mode wordings."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-30T12:18:31Z",
       "2026-12-30T13:12:50Z",
@@ -71438,7 +71425,10 @@
       "2026-12-31T07:49:16Z",
       "2026-12-31T09:35:09Z",
       "2026-12-31T09:35:09Z",
-      "2026-12-31T09:35:09Z"
+      "2026-12-31T09:35:09Z",
+      "2026-12-31T09:42:46Z",
+      "2026-12-31T09:42:46Z",
+      "2026-12-31T09:42:46Z"
     ],
     "decided": [
       {
