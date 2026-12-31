@@ -15729,6 +15729,13 @@
     "10534": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T08:01:48Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 1 (engine rules): it edits TUNE_HARMFUL_KEYWORDS in crates/engine/src/config.rs, which changes what a Nerf may remove"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
