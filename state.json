@@ -75288,7 +75288,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10629": {
+        "at": "2026-12-31T17:29:22Z",
+        "why": "Confirmed: SOLVER_LANE_WORDS (crates/run/src/config.rs:438) is unpinned \u2014 spec/17-puzzles.md:23 names no words and no test references the constant \u2014 while its keyword half already drifted twice (#10446, #10488), so this completes #10540's guard on the same check."
+      }
+    },
     "auto_approved": [
       "2026-12-30T17:21:58Z",
       "2026-12-30T17:23:01Z",
