@@ -311,8 +311,8 @@ mod r267_a_sealed_answer_is_read_against_the_hand_at_resolution {
     fn r267_returns_only_the_offered_cards_it_did_not_keep_that_are_still_in_the_hand_a_card_that_arrived_since_stays()
      {
         setup_catalog();
-        // A cast-on-draw card that discards a random card from the other hand and gives a new one; p1's
-        // replacement draw casts it before p2's answer resolves.
+        // A cast-on-draw card swapping a random card of the other hand for a new one; p1's replacement draw
+        // casts it before p2's answer resolves.
         let meddler: CardDef = json_as(json!({
             "id": "fx-r267-meddler",
             "index": "R267",
@@ -403,7 +403,7 @@ mod r267_a_sealed_answer_is_read_against_the_hand_at_resolution {
             assert!(!side.hand.iter().any(|card| &card.id == id));
             assert!(side.library.iter().any(|card| &card.id == id));
         }
-        // The kept card, the new one, a replacement per returned card, The Coin if dealt.
+        // The kept card, the new one, one per returned card, The Coin if dealt.
         let coins = side.hand.iter().filter(|card| card.def_id == "t-coin").count();
         assert_eq!(side.hand.len(), 2 + returned.len() + coins);
     }
@@ -604,7 +604,7 @@ mod r269_a_draw_offer_s_lifetime {
                 blocked,
                 "checkpoint {at}"
             );
-            // CLAUDE.md rule 7, BUILD M3-T6's stringify check: p2's view names nothing of the block.
+            // CLAUDE.md rule 7, BUILD M3-T6: p2's view names nothing of the block.
             let theirs = serde_json::to_string(&view_for(&state, P2)).expect("a PlayerView serializes");
             assert!(
                 !theirs.contains("drawOfferBlockedTurns"),

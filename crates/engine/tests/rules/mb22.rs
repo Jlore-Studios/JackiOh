@@ -223,7 +223,7 @@ fn r1200_a_named_target_is_refused_and_the_view_flags_it() {
     assert_eq!(view_for(&state, P1).random_targets, Some(true));
     assert_eq!(view_for(&state, P2).random_targets, Some(true));
 
-    // The sentinel with no Mayor is refused the other way round.
+    // With no Mayor the sentinel is refused.
     let mut bare = playing("mb22-bare");
     let skirmisher = put_at(&mut bare, &fx::skirmisher.id, unit_slot(P1, 1));
     let result = act_result(&bare, attack_action(P1, &skirmisher.id, RANDOM_ATTACK_TARGET));
@@ -253,7 +253,7 @@ fn r1200_choices_return_once_the_mayor_leaves() {
 
 #[test]
 fn r1200_r1044_a_face_down_play_under_a_mayor_draws_no_target() {
-    // An aura Cloaks p1's Spells (R1044): a face-down play declares nothing for the Mayor to draw.
+    // Cloaked by an aura (R1044), a face-down play declares nothing to draw.
     use super::fixtures::keywords_783::{cloak_spells, register_keywords_783};
     let mut state = playing("mb22-face-down");
     register_keywords_783();
@@ -293,8 +293,8 @@ fn r1200_r1044_a_face_down_play_under_a_mayor_draws_no_target() {
     }
 }
 
-// R1200, R348: an X above spendable mana is refused before the Mayor's draw, so no script reads it unbounded
-// (S #99's check multiplies by it).
+// R1200, R348: refused before the Mayor's draw, so no script reads X unbounded (S #99's check multiplies by
+// it).
 #[test]
 fn r1200_r348_huge_x_is_refused_before_the_draw() {
     let mut state = playing("mb22-huge-x");
@@ -307,7 +307,7 @@ fn r1200_r348_huge_x_is_refused_before_the_draw() {
     state.players.p1.mana.current = 4;
     let before = state.clone();
 
-    // Without R348's pre-check in `validate_play`, the draw's `belowFourX` check panics on `4 * i32::MAX`.
+    // Without R348's pre-check, the draw's `belowFourX` check panics on `4 * i32::MAX`.
     let result = act_result(
         &state,
         json!({ "type": "play", "instanceId": hunter.id, "playerId": "p1", "x": i32::MAX }),
@@ -325,7 +325,7 @@ fn r1200_r348_huge_x_is_refused_before_the_draw() {
 // R1200, R348: a legal X still draws its target under a Mayor.
 #[test]
 fn r1200_r348_a_legal_x_still_draws_under_a_mayor() {
-    // Both Units are legal (limit 4 × 2 = 8 > each Attack): over seeds the draw reaches each.
+    // Both Units are legal (limit 4 × 2 = 8 > each Attack).
     let (mut drew_ally, mut drew_mayor) = (false, false);
     for n in 0..12 {
         let mut state = playing(&format!("mb22-legal-x-{n}"));
@@ -359,19 +359,19 @@ fn r1200_r348_a_legal_x_still_draws_under_a_mayor() {
 
 // R1201: Lucky rolls its controller's draws again
 
-/// One Bolt under a Mayor: the rng draws taken, and whether it hit the caster's enemy side.
+/// The rng draws taken, and whether the Bolt hit the caster's enemy side.
 fn bolt_under_mayor(seed: &str, radiant: bool, caster: PlayerId) -> (u32, bool) {
     bolt_under_mayor_with(seed, radiant, caster, 0)
 }
 
-/// R5414000: the Unlucky a Nerf's X row leaves on a card (R5236021), `unlucky` tuning steps of it.
+/// R5414000: a Nerf's X row leaves `unlucky` steps of Unlucky (R5236021).
 fn nerf_unlucky(state: &mut GameState, card: &str, unlucky: i32) {
     if unlucky > 0 {
         live_mut(state, card).tuning = Some(json_as(json!({ "x": { "Unlucky": unlucky } })));
     }
 }
 
-/// `bolt_under_mayor` with the Mayor carrying a Nerf's `unlucky` (R5414000).
+/// With the Mayor carrying a Nerf's `unlucky` (R5414000).
 fn bolt_under_mayor_with(seed: &str, radiant: bool, caster: PlayerId, unlucky: i32) -> (u32, bool) {
     let mut state = playing(seed);
     let mayor = put(
@@ -401,8 +401,7 @@ fn bolt_under_mayor_with(seed: &str, radiant: bool, caster: PlayerId, unlucky: i
 
 #[test]
 fn r1201_lucky_keeps_the_aimed_side_the_opponent_rolls_once() {
-    // Four targets, two a side: Lucky 1's second roll is kept only when it lands on the enemy side and the
-    // first did not.
+    // Four targets, two a side: Lucky 1 keeps its second roll only when that alone hits the enemy side.
     let (mut plain_hits, mut lucky_hits) = (0, 0);
     for n in 0..40 {
         let seed = format!("mb22-lucky-{n}");
@@ -413,7 +412,7 @@ fn r1201_lucky_keeps_the_aimed_side_the_opponent_rolls_once() {
         plain_hits += i32::from(plain_enemy);
         lucky_hits += i32::from(lucky_enemy);
 
-        // The opponent's draw rolls once: Lucky is its controller's alone.
+        // Lucky is its controller's alone.
         let (theirs_plain, _) = bolt_under_mayor(&seed, false, P2);
         let (theirs_lucky, _) = bolt_under_mayor(&seed, true, P2);
         assert_eq!(theirs_lucky, theirs_plain, "{seed}: the opponent rolls once");
@@ -424,9 +423,9 @@ fn r1201_lucky_keeps_the_aimed_side_the_opponent_rolls_once() {
     );
 }
 
-// R5414000: a Nerf's Unlucky counts against each acting Mayor's Lucky
+// R5414000: a Nerf's Unlucky counts against each Mayor's Lucky
 
-/// P1's Mayors on `seed` from lane 1, each `(radiant, unlucky)`, with their ids.
+/// P1's Mayors from lane 1, each `(radiant, unlucky)`, with their ids.
 fn nerfed_mayors(seed: &str, mayors: &[(bool, i32)]) -> (GameState, Vec<String>) {
     let mut state = playing(seed);
     let mut ids = Vec::new();
@@ -451,7 +450,7 @@ fn r5414000_a_mayors_net_luck_is_its_lucky_less_its_unlucky_with_no_floor() {
         (&[(true, 0)], 1),
         (&[(true, 1)], 0),
         (&[(true, 2)], -1),
-        // Radiant Lucky 1 and the Nerfed base Mayor's Unlucky 1 cancel (a floor at 0 would make it 1).
+        // Lucky 1 and Unlucky 1 cancel (a floor at 0 would make it 1).
         (&[(true, 0), (false, 1)], 0),
     ];
     for (mayors, net) in cases {
@@ -481,8 +480,8 @@ fn r5414000_a_mayors_net_luck_is_its_lucky_less_its_unlucky_with_no_floor() {
 
 #[test]
 fn r5414000_an_unlucky_mayor_draws_worst_of_and_the_opponent_rolls_once() {
-    // R1201's Bolt under a Nerf's Unlucky 1 keeps the later roll unless the first has more enemy-side
-    // picks. Radiant Lucky 1 and Unlucky 1 net one roll; the opponent's rolls once (R1201).
+    // R1201: Unlucky 1 keeps the later roll unless the first has more enemy-side picks; with Radiant Lucky 1
+    // it nets one roll, as the opponent's.
     let (mut plain_hits, mut unlucky_hits) = (0, 0);
     for n in 0..40 {
         let seed = format!("mb22-unlucky-{n}");
@@ -515,7 +514,7 @@ fn r5414000_an_unlucky_mayor_draws_worst_of_and_the_opponent_rolls_once() {
 
 // R1202: a Unit from hand makes the attack
 
-/// Hands set to exactly these Units (vanilla hands hold Units of their own).
+/// Vanilla hands hold Units of their own.
 fn clear_hands(state: &mut GameState) {
     state.players[P1].hand.clear();
     state.players[P2].hand.clear();
@@ -556,7 +555,7 @@ fn r1202_a_unit_from_hand_makes_the_attack_and_is_bounced() {
     );
 }
 
-/// A face-up Field Spell of p1's: its first attack each turn deals `RIDER_DAMAGE` more.
+/// p1's Field Spell: its first attack each turn deals `RIDER_DAMAGE` more.
 fn put_rider(state: &mut GameState) {
     let id = "mb22-rider";
     let mut def = fx::ally.clone();
@@ -715,7 +714,7 @@ fn r1202_windfury_summons_twice_and_the_invariant_monitor_is_clean() {
             attacker_id: windfast.id.clone(),
             target_id: "hero-p2".to_string(),
         };
-        // I3 names `put` cards placed with no entry event; nothing else may be found.
+        // I3 names `put` cards, placed with no entry event; nothing else.
         let found: Vec<String> = monitor
             .before(&state, P1, &action)
             .into_iter()
@@ -737,7 +736,7 @@ fn r1202_windfury_summons_twice_and_the_invariant_monitor_is_clean() {
     assert!(state.players[P1].hand.iter().any(|card| card.id == offered.id));
 }
 
-/// R5646000, R1202: the run record holds Windfast's allowance, judged before its substitute arrives.
+/// R5646000, R1202: judged before its substitute arrives.
 #[test]
 fn r5646000_r1202_a_windfast_substitute_s_attack_records_windfast_s_allowance() {
     let mut state = playing("mb22-fury");
@@ -826,7 +825,7 @@ fn r1202_a_substitute_barred_from_its_lane_spends_with_no_declaration_and_the_mo
     assert_eq!(monitor.after(&result.events, &result.state), Vec::<String>::new());
 }
 
-/// `id`'s `summoned` lane and `bounced` count: where a substitute landed, and whether it went home.
+/// Where a substitute landed (`summoned`), and its `bounced` count.
 fn summoned_and_bounced(events: &[GameEvent], id: &str) -> (Option<i32>, usize) {
     let lane = events.iter().find_map(|event| match event {
         GameEvent::Summoned {
@@ -843,7 +842,7 @@ fn summoned_and_bounced(events: &[GameEvent], id: &str) -> (Option<i32>, usize) 
 
 #[test]
 fn r1202_a_forced_substitute_barred_from_its_lane_declares_nothing_and_goes_home() {
-    // R1849005, E35: Windfast in the lure's lane may be forced at it, but its substitute lands in lane 1, out
+    // R1849005, E35: Windfast may be forced at the lure in its lane, but its substitute lands in lane 1, out
     // of reach: no attack, home it goes.
     let mut state = playing("mb22-forced-lane");
     state = act(&state, end_turn(P1));
@@ -889,7 +888,7 @@ fn r1202_a_forced_substitute_barred_from_its_lane_declares_nothing_and_goes_home
 
 #[test]
 fn r1202_a_declared_substitute_barred_from_its_lane_goes_home_on_the_base_face() {
-    // The base face bounces its substitute "whether or not it fought", barred from the target's lane too.
+    // The base face bounces its substitute "whether or not it fought".
     let mut state = playing("mb22-declared-lane");
     clear_hands(&mut state);
     let windfast = put_at(&mut state, &fx::windfast.id, unit_slot(P1, 2));
@@ -1122,7 +1121,7 @@ fn r1204_a_lethal_hit_reaches_the_guard_through_its_armor() {
         }),
     );
     assert!(result.error.is_none(), "{:?}", result.error);
-    // 10 aimed at the 4-health ally reached the guard as 7, through Armor 3.
+    // The 10 aimed at the ally reached the guard as 7, through Armor 3.
     assert_eq!(
         find_instance(&result.state, &ally.id).expect("the ally").damage,
         0,
@@ -1235,7 +1234,7 @@ fn r1204_a_second_guard_catches_what_kills_the_first() {
         }),
     );
     assert!(result.error.is_none(), "{:?}", result.error);
-    // The 10 kills the first guard through its armor too; the second catches it, the ally takes none.
+    // The 10 kills the first guard through its armor too; the second catches it.
     assert_eq!(
         redirected(&result.events),
         vec![
@@ -1248,8 +1247,8 @@ fn r1204_a_second_guard_catches_what_kills_the_first() {
         0
     );
     assert!(on_field(&result.state, &guard.id), "the first guard stands");
-    // The second guard takes 7 through Armor 3 on 5 health, no one to catch it: it dies (damage reset as it
-    // leaves, R78).
+    // The second guard takes 7 through Armor 3 on 5 health, uncaught: it dies (damage reset as it leaves,
+    // R78).
     assert!(damaged(&result.events).contains(&(guard2.id.clone(), 7)));
     assert!(
         !on_field(&result.state, &guard2.id),
@@ -1259,7 +1258,7 @@ fn r1204_a_second_guard_catches_what_kills_the_first() {
 
 #[test]
 fn r1204_the_hero_is_guarded_enemy_units_are_not() {
-    // 30 on the hero is lethal: the guard takes it through Armor 3.
+    // 30 is lethal: the guard takes it through Armor 3.
     let mut state = playing("mb22-hero");
     let guard = put_at(&mut state, &fx::guard.id, unit_slot(P1, 1));
     let smite = in_hand(&mut state, &fx::smite.id, P2, 1).remove(0);
@@ -1316,8 +1315,8 @@ fn r1204_trample_into_the_guard_tramples_into_its_hero() {
 
     let result = act_result(&state, attack_action(P2, &ram.id, &ally.id));
     assert!(result.error.is_none(), "{:?}", result.error);
-    // The guard caught the 10: Armor 3 takes 3, its 5 health caps the hit at 5 (R63), and 2 trample to its
-    // controller's hero as the guard's hit (§4.4 step 9).
+    // The guard caught the 10: Armor 3 takes 3, its 5 health caps the hit (R63), and 2 trample to its
+    // controller's hero (§4.4 step 9).
     assert_eq!(
         find_instance(&result.state, &ally.id).expect("the ally").damage,
         0
@@ -1338,7 +1337,7 @@ fn r4599005_a_guard_immune_to_spells_never_takes_a_spell_s_hit_and_still_catches
             .granted_keywords
             .push(Keyword::ImmuneToSpells);
     };
-    // A Spell's lethal hit on the ally stays there: the guard takes nothing (§6.1, R4453000).
+    // A guard Immune to Spells takes no Spell's lethal hit: it stays on the ally (§6.1, R4453000).
     let mut state = playing("r4599005-spell");
     let guard = put_at(&mut state, &fx::guard.id, unit_slot(P1, 1));
     immune(&mut state, &guard.id);
@@ -1393,7 +1392,7 @@ fn r4599005_a_guard_immune_to_spells_never_takes_a_spell_s_hit_and_still_catches
     );
 }
 
-// R113 (ME-ATTACKSUMMON): a question mid-attack owes the rest of the replacement or rider until answered.
+// R113 (ME-ATTACKSUMMON): the rest of the replacement or rider waits for the answer.
 mod r113_a_question_mid_attack_summon_owes_the_rest {
     use super::*;
     use crate::rules::fixtures::damage_combat::{self as dc, ally_noter, death_asker};
@@ -1435,7 +1434,7 @@ mod r113_a_question_mid_attack_summon_owes_the_rest {
         assert!(resumed.work.is_empty());
     }
 
-    /// R1203, R113: a joiner's Death asks mid-run; the Prime's own combat waits for the answer.
+    /// R1203, R113: the Prime's combat waits for the answer.
     #[test]
     fn r1203_r113_a_joiners_death_question_owes_the_primes_combat() {
         let mut state = noting("mb22-combat-owed");
@@ -1481,7 +1480,7 @@ mod r113_a_question_mid_attack_summon_owes_the_rest {
         assert_eq!(rider_of(&resumed), None);
     }
 
-    /// R1202: a Field Spell would land in the backrow, so Windfast attacks itself.
+    /// R1202: it would land in the backrow, so Windfast attacks itself.
     #[test]
     fn r1202_a_field_spell_in_hand_is_no_substitute() {
         let mut state = noting("mb22-field-spell");
@@ -1502,7 +1501,7 @@ mod r113_a_question_mid_attack_summon_owes_the_rest {
     }
 }
 
-/// R1200: a Mayor's rebuilt play draws its last `target` within that declaration's bounds.
+/// R1200: a Mayor's rebuilt play draws within that declaration's bounds.
 #[test]
 fn r1200_the_last_target_declaration_draws_from_its_min_up_to_its_max() {
     let mut state = playing("mb22-tricky");

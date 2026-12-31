@@ -26,6 +26,7 @@ use crate::skill::{plays_best, skill_miss_action_counted};
 use crate::types::{AiOptions, AiStyle, Decision, DecisionReason, SearchBudget, SearchStats};
 
 /// The numbers of the mode's score, in the evaluation's points (a point of a hero's Health is about one).
+/// A screen is training/improve.md's Jlards screen (SPEC §19.7).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct JlardsWeights {
     /// The goal's whole Valor: `valor` of it counts evenly, and `valor_late` with the fourth power of the share
@@ -66,6 +67,7 @@ pub struct JlardsWeights {
     pub prophet: f64,
 }
 
+/// A screen is training/improve.md's Jlards screen (SPEC §19.7), `--a hard:name=value --b hard` on one build.
 pub const JLARDS_WEIGHTS: JlardsWeights = JlardsWeights {
     valor: 50.0,
     valor_late: 100.0,
@@ -121,7 +123,9 @@ impl JlardsWeights {
 }
 
 /// The purchases a decision's root tries, and each step after it.
+/// A screen is training/improve.md's Jlards screen (SPEC §19.7).
 pub const JLARDS_ROOT_BUYS: usize = 4;
+/// A screen is training/improve.md's Jlards screen (SPEC §19.7).
 pub const JLARDS_STEP_BUYS: usize = 2;
 /// The splits of a turn's mana between plays and the shop that `turn_worth` tries.
 const MANA_SPLITS: i32 = 4;
@@ -363,6 +367,7 @@ pub struct JlardsMind {
     pub weights: JlardsWeights,
 }
 
+/// A screen is training/improve.md's Jlards screen (SPEC §19.7).
 pub const JLARDS_MIND: JlardsMind = JlardsMind {
     plan: JlardsPlan::All,
     weights: JLARDS_WEIGHTS,
@@ -924,6 +929,7 @@ pub const JLARDS_QUICK: JlardsTier = JlardsTier {
 };
 
 /// How far a purchase's worth strays, as a share of it, for each point of `AiStyle.temperature`.
+/// Its screen is the Jlards screen at `--a medium`: Hard's temperature is 0, so a `--a hard` run never reads it.
 pub const JLARDS_BUY_ERROR: f64 = 0.4;
 
 /// How far a decision under `style` strays in its buying: a seat that plays loosely buys loosely.

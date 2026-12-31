@@ -77,10 +77,10 @@ pub const MOON: &str = "sp-moon";
 pub const BLOOM: &str = "sp-bloom";
 /// The same; the priced Spell has Echo 1 (its Radiant).
 pub const BLOOM_ECHO: &str = "sp-bloom-echo";
-/// 2 damage to a declared enemy Unit or hero; from hand or deck it answers its owner's Spells aimed at an
-/// enemy, cast at it (Meditative+ #17).
+/// 2 damage to a declared enemy Unit or hero; from hand or deck it casts itself at the enemy its owner's
+/// Spell aims at (Meditative+ #17).
 pub const PILER: &str = "sp-piler";
-/// Its script asks for an enemy Unit or hero in a `target` prompt, then deals 1.
+/// Asks for an enemy Unit or hero in a `target` prompt, then deals 1.
 pub const ASKER: &str = "sp-asker";
 /// Echo 1, and 1 damage to a declared enemy Unit or hero.
 pub const ECHO_BOLT: &str = "sp-echo-bolt";

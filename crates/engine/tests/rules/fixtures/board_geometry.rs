@@ -1,5 +1,5 @@
 //! Test-only cards for board geometry and damage routing (#3554, R3554000–R3554009), so the engine never
-//! imports `crates/cards`. Ids `geo-` from 35540, clear of other fixture files'.
+//! imports `crates/cards`. Ids `geo-` from 35540.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
@@ -46,11 +46,17 @@ pub const BULWARK: &str = "geo-bulwark";
 pub const PINGER: &str = "geo-pinger";
 /// A (0) Field Spell: "Activate: Deal 1 damage to a Unit", its target required (R703).
 pub const PING_FIELD: &str = "geo-ping-field";
+/// A (0) 1/3 Unit that can't be exiled (R9131021).
+pub const RELIC: &str = "geo-relic";
+/// A (0) 3/3 Unit with Tribute 1 (R391).
+pub const OFFERING: &str = "geo-offering";
+/// A (0) 3/3 Unit with Wide and Tribute 1.
+pub const WIDE_OFFERING: &str = "geo-wide-offering";
 
 /// The resume step the slash lane answer re-enters.
 pub const SLASH_STEP: &str = "slashLane";
 
-/// Lancer's line: 3 damage, Discovered from three tiles, no Cleave, no laser.
+/// Lancer's line, Discovered from three tiles.
 pub const LANCER_RULES: effects::LineRules = effects::LineRules {
     amount: 3,
     offers: Some(DISCOVER_OPTIONS),
@@ -172,7 +178,6 @@ fn mother_script() -> Script {
     }
 }
 
-/// The arc: 2 to the chosen Unit, chaining at random to adjacent ones.
 fn arc_script() -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "of": ["unit"] }))],
@@ -207,7 +212,7 @@ fn pinging(of: Value, required: bool) -> Script {
     }
 }
 
-/// A line Unit's script: the Cry opens the tile Discover, the resume draws the line.
+/// The Cry opens the tile Discover, the resume draws the line.
 fn line_script(rules: effects::LineRules) -> Script {
     Script {
         cry: Some(hook(move |_ctx| effects::line_damage_begin(rules))),
@@ -242,6 +247,20 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
             ..StaticFlags::default()
         })),
     );
+    all.insert(
+        RELIC.to_string(),
+        both(flagged(StaticFlags {
+            cant_be_exiled: Some(true),
+            ..StaticFlags::default()
+        })),
+    );
+    for id in [OFFERING, WIDE_OFFERING] {
+        let tribute = StaticFlags {
+            tribute: Some(1),
+            ..StaticFlags::default()
+        };
+        all.insert(id.to_string(), both(flagged(tribute)));
+    }
     all.insert(
         HOLE.to_string(),
         CardScripts {
@@ -320,10 +339,19 @@ pub fn defs() -> Vec<CardDef> {
         card(35557, BULWARK, "Unit", Some((1, 20)), json!([])),
         card(35558, PINGER, "Unit", Some((1, 3)), json!([])),
         card(35559, PING_FIELD, "Field Spell", None, json!([])),
+        card(35680, RELIC, "Unit", Some((1, 3)), json!([])),
+        card(35681, OFFERING, "Unit", Some((3, 3)), json!([])),
+        card(
+            35682,
+            WIDE_OFFERING,
+            "Unit",
+            Some((3, 3)),
+            json!([{ "kind": "Wide" }]),
+        ),
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) plus these cards and scripts.
+/// The harness's fixture catalog plus these cards and scripts.
 pub fn register_geometry_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

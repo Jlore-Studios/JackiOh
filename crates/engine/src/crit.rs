@@ -54,7 +54,7 @@ fn keeps_count(card: &CardInstance) -> bool {
     matches!(card.zone.z(), ZoneName::Field | ZoneName::Resolving)
 }
 
-/// Whether a hit's crit is still to settle: a sure crit (R5865002) or a source with Crit above 0.
+/// Whether a crit is still to settle: a sure one (R5865002) or a source with Crit above 0.
 pub(crate) fn settles_crit(
     state: &GameState,
     source: Option<&CardInstance>,
@@ -69,7 +69,7 @@ pub(crate) fn settles_crit(
     may_crit(flags) && source.is_some_and(|source| crit_on(state, source) > 0)
 }
 
-/// Whether the hit crits, drawing only for a chance strictly between 0 and 1 (R5865001, R5865003).
+/// Draws only for a chance strictly between 0 and 1 (R5865001, R5865003).
 pub(crate) fn rolls_crit(
     sink: &mut EngineSink<'_>,
     source: Option<&CardInstance>,

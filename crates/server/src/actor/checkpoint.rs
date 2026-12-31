@@ -79,6 +79,7 @@ pub enum Refusal {
     Hash,
     Body,
     Shape,
+    Edition,
 }
 
 impl Refusal {
@@ -92,6 +93,7 @@ impl Refusal {
             Refusal::Hash => "hash",
             Refusal::Body => "body",
             Refusal::Shape => "shape",
+            Refusal::Edition => "edition",
         }
     }
 }
@@ -101,11 +103,15 @@ pub fn verify(
     match_row: &MatchRow,
     log: &[MatchActionRow],
 ) -> Result<CheckpointBody, Refusal> {
-    verify_body(
+    let body: CheckpointBody = verify_body(
         checkpoint,
         &match_row.catalog_version,
         row_at(log, checkpoint.seq).map(|row| (row.seq, row.action.nonce.as_str())),
-    )
+    )?;
+    // R10375001: a checkpoint of another edition than its own row's is refused. The setup check
+    // already refuses an edition this build does not play; this only compares the row with the body.
+    check_edition(&body, match_row)?;
+    Ok(body)
 }
 
 /// R8433000: every check `verify` makes but the rules build's, for a checkpoint `verify` refused and a
@@ -115,12 +121,26 @@ pub fn verify_other_rules(
     match_row: &MatchRow,
     log: &[MatchActionRow],
 ) -> Result<CheckpointBody, Refusal> {
-    checked(
+    let body: CheckpointBody = checked(
         checkpoint,
         &match_row.catalog_version,
         row_at(log, checkpoint.seq).map(|row| (row.seq, row.action.nonce.as_str())),
         false,
-    )
+    )?;
+    check_edition(&body, match_row)?;
+    Ok(body)
+}
+
+/// R10375001: the row's `jlards_edition` against the edition inside the body's game state, whole
+/// `Option<u32>` to `Option<u32>`. `None` on both sides passes; `Some` against `None`, either way
+/// round, is refused.
+fn check_edition(body: &CheckpointBody, match_row: &MatchRow) -> Result<(), Refusal> {
+    let edition = body.state.jlards.as_ref().map(|jlards| jlards.edition);
+    if edition == match_row.jlards_edition {
+        Ok(())
+    } else {
+        Err(Refusal::Edition)
+    }
 }
 
 pub(crate) fn row_at<R>(log: &[R], seq: i64) -> Option<&R> {

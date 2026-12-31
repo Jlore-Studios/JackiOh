@@ -51,13 +51,13 @@ pub fn unit_hit_cap(state: &GameState, unit: &CardInstance) -> Option<i32> {
     Some(percent_of(max, percent).max(0))
 }
 
-/// §4.4 step 3: the most one hit may deal `player`'s hero under their hit caps.
+/// §4.4 step 3: `unit_hit_cap` for `player`'s hero.
 pub fn hero_hit_cap(state: &GameState, player: PlayerId) -> Option<i32> {
     let percent = hit_cap_percent_of(state, player)?;
     Some(percent_of(hero_max_health(state, player), percent).max(0))
 }
 
-/// R5865201: the percent `player`'s hero takes less from each hit, summed.
+/// R5865201: the summed percent `player`'s hero takes less from each hit.
 pub fn hero_damage_cut_of(state: &GameState, player: PlayerId) -> i32 {
     declared_flags(
         state,
@@ -71,7 +71,7 @@ pub fn hero_damage_cut_of(state: &GameState, player: PlayerId) -> i32 {
     .clamp(0, PERCENT)
 }
 
-/// A hero hit after Armor and the divisors, less `cut` percent (`hero_damage_cut_of`) rounded down.
+/// After Armor and the divisors; the cut rounds down.
 pub fn cut_hero_hit(amount: i32, cut: i32) -> i32 {
     if cut == 0 || amount <= 0 {
         return amount;
@@ -79,7 +79,6 @@ pub fn cut_hero_hit(amount: i32, cut: i32) -> i32 {
     amount - percent_of(amount, cut)
 }
 
-/// Whether the game keeps each hit's turn.
 pub fn keeps_damage_turns(state: &GameState) -> bool {
     state.damage_turns == Some(true)
 }
@@ -127,7 +126,6 @@ pub fn undamaged_since_last_turn(state: &GameState, target: &DamageTarget) -> bo
     last_damaged_turn(state, target).is_none_or(|turn| turn < state.turn - SINCE_LAST_TURN)
 }
 
-/// The health `player`'s acting health auras lend their hero, summed.
 pub fn hero_health_aura_of(state: &GameState, player: PlayerId) -> i32 {
     declared_flags(
         state,
@@ -141,7 +139,7 @@ pub fn hero_health_aura_of(state: &GameState, player: PlayerId) -> i32 {
     .max(0)
 }
 
-/// The hero's max health for a percent: its starting health and what its auras lend now.
+/// For a percent: starting health plus what auras lend now.
 pub fn hero_max_health(state: &GameState, player: PlayerId) -> i32 {
     crate::query::starting_health_of(state, player) + state.players[player].hero_health_lent.unwrap_or(0)
 }
@@ -173,7 +171,6 @@ pub(crate) fn sync_hero_health_auras(sink: &mut EngineSink<'_>) {
     }
 }
 
-/// Whether an acting card of `player` makes their hero Immune to Spells.
 pub fn hero_immune_to_spells(state: &GameState, player: PlayerId) -> bool {
     crate::query::acting_with_flag(
         state,
@@ -236,14 +233,14 @@ pub fn counter_first_enemy_spell() -> TriggerDef {
     })
 }
 
-/// A Spell whose catalog marks it as dealing damage (R1748001's `dealsDamage`).
+/// A Spell the catalog marks as dealing damage (R1748001's `dealsDamage`).
 pub fn is_damaging_spell(state: &GameState, card: &CardInstance) -> bool {
     crate::faces::card_type_of(state, card) == CardType::Spell
         && crate::catalog::find_def(Some(state), &card.def_id)
             .is_some_and(|def| def.deals_damage == Some(true))
 }
 
-/// The percent heals on `player`'s side are larger, every source summed.
+/// The summed percent heals on `player`'s side are larger by.
 pub fn heal_bonus_percent_of(state: &GameState, player: PlayerId) -> i32 {
     declared_flags(
         state,
@@ -339,7 +336,7 @@ fn ramp_after(state: &GameState, attacker: &CardInstance, before: i32) -> i32 {
     (base * ramp.percent * before + PERCENT / 2) / PERCENT
 }
 
-/// `rampAttacks`: the target Unit attacks `attacks` times a turn, each `percent`% of its base more.
+/// The target Unit attacks `attacks` times a turn, each `percent`% of its base more.
 pub fn ramp_attacks(target: crate::effects::TargetSpec, attacks: i32, percent: i32) -> crate::script::Effect {
     crate::script::Effect::new("rampAttacks", move |ctx| {
         let Some(DamageTarget::Unit { instance }) = crate::effects::resolve_target(ctx, &target) else {
@@ -421,7 +418,7 @@ fn chained_with(state: &GameState, source: Option<&CardInstance>, hit: &CardInst
         .collect()
 }
 
-/// The echo an enemy chain acting against `player` deals: the most declared `chainEcho`, if any.
+/// The most `chainEcho` declared by an enemy chain acting against `player`.
 pub fn enemy_echo_against(state: &GameState, player: PlayerId) -> Option<i32> {
     declared_flags(
         state,
@@ -434,7 +431,7 @@ pub fn enemy_echo_against(state: &GameState, player: PlayerId) -> Option<i32> {
     .max()
 }
 
-/// R5865211: each other Unit an enemy chain holds with `hit`, and what it is dealt for `dealt`.
+/// R5865211: each other Unit an enemy chain holds with `hit`, and its damage for `dealt`.
 pub fn enemy_echoes(
     state: &GameState,
     source: Option<&CardInstance>,
@@ -501,7 +498,7 @@ pub fn aura_chain_of(state: &GameState, player: PlayerId) -> Option<crate::geome
     }
 }
 
-/// R5865212: the split an ally chain of `player`'s side makes, if one acts.
+/// R5865212: the split an acting ally chain of `player`'s side makes.
 pub fn ally_split_of(state: &GameState, player: PlayerId) -> Option<crate::script::AllySplit> {
     acting_texts_with(state, player, crate::texts::Feature::chains_allies)
         .iter()
@@ -540,7 +537,7 @@ pub fn ally_shares(
     )
 }
 
-/// Whether `args` is an attack's hit from a delaying source, set aside now (`GameState.delayed_hits`).
+/// Whether an attack's hit from a delaying source is set aside now (`GameState.delayed_hits`).
 pub(crate) fn sets_aside(sink: &mut EngineSink<'_>, args: &crate::damage::DamageArgs) -> bool {
     let Some(source) = args.source.as_ref() else {
         return false;
@@ -564,7 +561,7 @@ pub(crate) fn sets_aside(sink: &mut EngineSink<'_>, args: &crate::damage::Damage
     true
 }
 
-/// At `player`'s turn start: deal their set-aside hits now due.
+/// At `player`'s turn start: those now due.
 pub(crate) fn deal_delayed_hits(sink: &mut EngineSink<'_>, player: PlayerId) {
     let Some(held) = sink.state.delayed_hits.take() else {
         return;
@@ -596,7 +593,7 @@ pub(crate) fn deal_delayed_hits(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
 }
 
-/// After a strike that dealt `amount` to a Unit, a source whose attack damage chains jumps on from it.
+/// After a strike dealt a Unit `amount`, a source whose attack damage chains jumps on from it.
 pub(crate) fn chain_attack_damage(
     sink: &mut EngineSink<'_>,
     attacker: &CardInstance,
@@ -626,7 +623,7 @@ pub(crate) fn chain_attack_damage(
 
 pub const FIRST_ATTACK_RIDDEN_KEY: &str = "firstAttackRidden";
 
-/// R5865217: as `attacker` declares an attack, each first-attack rider not yet given this turn gives it.
+/// R5865217: as `attacker` declares, each first-attack rider not yet given this turn gives it.
 pub(crate) fn ride_first_attack(sink: &mut EngineSink<'_>, attacker: &CardInstance) {
     ride_first_attack_on(sink.state, attacker);
 }
@@ -716,7 +713,7 @@ pub(crate) fn drop_attack_rider(state: &mut GameState, attacker_id: &str) {
     }
 }
 
-/// R5865216, R5865908: the target Unit, unless Immutable, becomes a Field Spell with Animated on your turn.
+/// R5865216, R5865908: the target Unit, unless Immutable, becomes a Field Spell, Animated on your turn.
 pub fn become_animated_field_spell(target: crate::effects::TargetSpec) -> crate::script::Effect {
     crate::script::Effect::new("becomeAnimatedFieldSpell", move |ctx| {
         let Some(DamageTarget::Unit { instance }) = crate::effects::resolve_target(ctx, &target) else {

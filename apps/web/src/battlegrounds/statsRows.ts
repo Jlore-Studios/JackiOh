@@ -1,4 +1,4 @@
-// The rows of `/battlegrounds/stats` (#9263): the server's figures beside what this build's content says of each id, and
+// The rows of the Battlegrounds statistics (#9263): the server's figures beside what this build's content says of each id, and
 // how a table filters and sorts them. An id it does not know, a newer patch's, has a row by that id alone.
 
 import type { BgAugmentTier, BgTribe } from "@jackioh/run";
@@ -8,6 +8,27 @@ import type { BgStatsRow } from "../net/battlegrounds.ts";
 import type { BgStatKind } from "../wire/generated/BgStatKind.ts";
 import { bgContent, bgEntry } from "./content.ts";
 import { entryName, tribeWord } from "./face.ts";
+
+/** Each table's kind, by the word that names it in an address: the statistics' tabs, and the Almanac's (R10561002). */
+export const TABLES = { heroes: "hero", units: "unit", backrow: "backrow", spells: "spell", augments: "augment", tribes: "tribe" } as const satisfies Record<string, BgStatKind>;
+export type TableTab = keyof typeof TABLES;
+
+export function tableName(tab: TableTab): string {
+  switch (tab) {
+    case "heroes":
+      return t("Heroes");
+    case "units":
+      return t("Units");
+    case "backrow":
+      return t("Backrow");
+    case "spells":
+      return t("Tavern Spells");
+    case "augments":
+      return t("Augments");
+    case "tribes":
+      return t("Tribes");
+  }
+}
 
 export type StatTier = number | BgAugmentTier;
 
@@ -24,7 +45,10 @@ export type StatLine = {
 
 const NOTHING = { shown: null, tier: null, tribes: [] } as const;
 
-function said(kind: BgStatKind, id: string): Omit<StatLine, "row" | "rated"> {
+/** What this build says of an id, with no figures. */
+export type SaidLine = Omit<StatLine, "row" | "rated">;
+
+export function said(kind: BgStatKind, id: string): SaidLine {
   if (kind === "tribe") return { ...NOTHING, name: tribeWord(id as BgTribe) };
   if (kind === "hero") {
     const hero = bgContent().heroes[id];
@@ -84,7 +108,7 @@ export const NO_TRIBE = "none";
 export type StatFilter = { tier: string; tribe: string };
 export const NO_FILTER: StatFilter = { tier: "", tribe: "" };
 
-export function filtered(lines: readonly StatLine[], { tier, tribe }: StatFilter): StatLine[] {
+export function filtered<T extends SaidLine>(lines: readonly T[], { tier, tribe }: StatFilter): T[] {
   return lines.filter(
     (line) =>
       (tier === "" || String(line.tier) === tier) &&
@@ -95,12 +119,12 @@ export function filtered(lines: readonly StatLine[], { tier, tribe }: StatFilter
 const AUGMENT_TIERS: readonly StatTier[] = ["silver", "gold", "prismatic"];
 
 /** The tiers a table can be narrowed to, lowest first: those its lines have. */
-export function tiersIn(lines: readonly StatLine[]): StatTier[] {
+export function tiersIn(lines: readonly SaidLine[]): StatTier[] {
   const order = (tier: StatTier): number => (typeof tier === "number" ? tier : AUGMENT_TIERS.indexOf(tier));
   const held = new Set(lines.flatMap(({ tier }) => (tier === null ? [] : [tier])));
   return [...held].sort((a, b) => order(a) - order(b));
 }
 
-export function tribesIn(lines: readonly StatLine[]): BgTribe[] {
+export function tribesIn(lines: readonly SaidLine[]): BgTribe[] {
   return [...new Set(lines.flatMap(({ tribes }) => tribes))].sort((a, b) => tribeWord(a).localeCompare(tribeWord(b), getLocale()));
 }

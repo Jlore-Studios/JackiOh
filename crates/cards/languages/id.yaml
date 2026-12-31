@@ -194,6 +194,8 @@ terms:
     "Flexible": "Luwes"
     "GIGA": "Raksasa"
     "Wide": "Lebar"
+    "Two-Man-L": "Duet-Ki"
+    "Two-Man-R": "Duet-Ka"
     "Evasive": "Elak"
     "Frenzy": "Amukan"
     "Evolve": "Evolusi"
@@ -238,6 +240,8 @@ terms:
     "Flexible": "Luwes"
     "GIGA": "Raksasa"
     "Wide": "Lebar"
+    "Two-Man-L": "Duet-Ki"
+    "Two-Man-R": "Duet-Ka"
     "Cloaked": "Samaran"
     "Crater": "Kawah"
     "Flashback": "Kilas Balik"
@@ -281,6 +285,7 @@ terms:
     "Embiggened": "Jumbo"
     "Heroic": "Heroik"
     "Recruit": "Rekrut"
+    "Two-Man": "Duet"
     "Fuse": "Fusi"
     "Transform": "Ubah Wujud"
     "Vanilla": "Bungkam"
@@ -3010,8 +3015,8 @@ cards:
   meditative-022:
     from: "31f1388e-243563ce"
     name: "Permainan Pikiran"
-    base: "Pilih Serakah, Serang, atau Bertahan secara rahasia. Dapatkan hadiahnya di awal giliranmu berikutnya. Tambahkan satu Perkuat Pikiran ke tangan lawanmu.\nSerakah: Dapatkan {mana} mana dan tarik {draw}.\nSerang: Berikan {damage} kerusakan ke semua musuh.\nBertahan: Pulihkan semua sekutu {heal}. Mereka mendapatkan +{armor} Zirah."
-    radiant: "Pilih Serakah, Serang, atau Bertahan secara rahasia. Dapatkan hadiahnya di awal giliranmu berikutnya. Tambahkan satu Perkuat Pikiran ke tangan lawanmu. Biayanya ({fortifyCost}).\nSerakah: Dapatkan {mana} mana dan tarik {draw}.\nSerang: Berikan {damage} kerusakan ke semua musuh.\nBertahan: Pulihkan semua sekutu {heal}. Mereka mendapatkan +{armor} Zirah."
+    base: "Pilih Tamak, Serangan, atau Bertahan secara rahasia. Dapatkan hadiahnya di awal giliranmu berikutnya. Tambahkan satu Perkuat Pikiran ke tangan lawanmu.\nTamak: Dapatkan {mana} mana dan tarik {draw}.\nSerangan: Berikan {damage} kerusakan ke semua musuh.\nBertahan: Pulihkan semua sekutu {heal}. Mereka mendapatkan +{armor} Zirah."
+    radiant: "Pilih Tamak, Serangan, atau Bertahan secara rahasia. Dapatkan hadiahnya di awal giliranmu berikutnya. Tambahkan satu Perkuat Pikiran ke tangan lawanmu. Biayanya ({fortifyCost}).\nTamak: Dapatkan {mana} mana dan tarik {draw}.\nSerangan: Berikan {damage} kerusakan ke semua musuh.\nBertahan: Pulihkan semua sekutu {heal}. Mereka mendapatkan +{armor} Zirah."
   meditative-022-1:
     from: "cf554a26-71ffb40c"
     name: "Perkuat Pikiran"
@@ -9016,8 +9021,8 @@ cards:
   vainglorious-191:
     from: "ce144cf9-f205c46a"
     name: "Kristal Sia-sia"
-    base: "Tak Bisa Menyerang\nPekik Tempur: Infuskan 0%, 40%, atau semua Nyawa pahlawanmu ke kartu ini.\nNapas Terakhir: Pahlawanmu kehilangan Nyawa sebanyak itu.\n0%: 3/8. Aktifkannya melontarkan Riam Rekah atau Rudal Halcyon.\n40%: 5/16, Kebal Sihir. Aktifkannya melontarkan keduanya.\nSemua: 7/18, Kebal Sihir. Aktifkannya melontarkan keduanya, dua kali segiliran.\nAktifkan: Lontarkan Sihir dari infusnya."
-    radiant: "Tak Bisa Menyerang\nPekik Tempur: Infuskan 0%, 40%, atau semua Nyawa pahlawanmu ke kartu ini.\nNapas Terakhir: Pahlawanmu kehilangan Nyawa sebanyak itu.\n0%: 6/16. Aktifkannya melontarkan satu Riam Rekah Bercahaya atau satu Rudal Halcyon Bercahaya.\n40%: 10/32, Kebal Sihir. Aktifkannya melontarkan keduanya, Bercahaya.\nSemua: 14/36, Kebal Sihir. Aktifkannya melontarkan keduanya, Bercahaya, dua kali segiliran.\nAktifkan: Lontarkan Sihir dari infusnya."
+    base: "Tak Bisa Menyerang\nPekik Tempur: Infuskan 0%, 40%, atau semua Nyawa pahlawanmu ke kartu ini.\nNapas Terakhir: Pahlawanmu kehilangan Nyawa sebanyak itu.\nTak ada: 3/8. Aktifkannya melontarkan Riam Rekah atau Rudal Halcyon.\n40%: 5/16, Kebal Sihir. Aktifkannya melontarkan keduanya.\nSemua: 7/18, Kebal Sihir. Aktifkannya melontarkan keduanya, dua kali segiliran.\nAktifkan: Lontarkan Sihir dari infusnya."
+    radiant: "Tak Bisa Menyerang\nPekik Tempur: Infuskan 0%, 40%, atau semua Nyawa pahlawanmu ke kartu ini.\nNapas Terakhir: Pahlawanmu kehilangan Nyawa sebanyak itu.\nTak ada: 6/16. Aktifkannya melontarkan satu Riam Rekah Bercahaya atau satu Rudal Halcyon Bercahaya.\n40%: 10/32, Kebal Sihir. Aktifkannya melontarkan keduanya, Bercahaya.\nSemua: 14/36, Kebal Sihir. Aktifkannya melontarkan keduanya, Bercahaya, dua kali segiliran.\nAktifkan: Lontarkan Sihir dari infusnya."
     previews:
       "that much Health": "Nyawa sebanyak itu"
   vainglorious-191-1:

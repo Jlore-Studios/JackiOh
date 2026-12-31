@@ -6,9 +6,8 @@
 //!   1. the judge (B16), unless this pass closes the round (4);
 //!   2. round 1 opens once all mulligans resolved and both first turns began (B2, B7);
 //!   3. a round seat with only End turn left and no pass is ended (B9, R82's rule);
-//!   4. once both round seats ended, however the last one did (End turn, an effect, R456, or 3), End turn
-//!      reaches each duel it has not reached, duel 0 then duel 1 (B5, `round_end_nonce`), then one judge
-//!      (B16, §13.4);
+//!   4. once both round seats ended (by End turn, an effect, R456, or 3), End turn reaches each duel it has
+//!      not reached, duel 0 then duel 1 (B5, `round_end_nonce`), then one judge (B16, §13.4);
 //!   5. once both duels' turns moved on, the next round opens (B5, B8).
 //!
 //! Every duel change re-equalizes the pools (B15, `duel_changed`).
@@ -31,7 +30,7 @@ use crate::wire::{
 use super::legal::{auto_end_due, why_duel_refused, why_pass_refused};
 use super::state::{DuosBegunTurn, DuosReduceResult, DuosState, duos_seat};
 
-/// The wrapper's nonce prefix, refused on seats' actions so none pre-empts a round close (R270's stall).
+/// Refused on seats' actions, so none pre-empts a round close (R270's stall).
 pub const DUOS_NONCE_PREFIX: &str = "duos:";
 
 /// The settle's nonce after `duos_begin`.
@@ -215,11 +214,11 @@ fn carry_match_defs(state: &mut DuosState, from: usize, to: usize, def_id: &str)
 /// After every step, until nothing moves, in the header's order.
 fn settle(state: &mut DuosState, nonce: &str, events: &mut Vec<DuosEvent>) {
     for _pass in 0..DUOS_SETTLE_CAP {
-        // R82's auto-ends due this pass: `auto_end_due` reads only its own duel's `ended`, so both are known
-        // before either is applied.
+        // R82's auto-ends due this pass: each reads only its own duel's `ended`, so both are known before
+        // either applies.
         let idle: [bool; DUOS_DUELS] = std::array::from_fn(|duel| auto_end_due(state, duel));
-        // §13.4: a pass that closes the round, however its last seat ended (End turn, an effect, R82), is judged
-        // only once both End turns are applied, below.
+        // §13.4: a pass that closes the round, however it does (End turn, an effect, R82), is judged only
+        // once both End turns are applied, below.
         let closing = state.result.is_none()
             && state.round > 0
             && state.ended.iter().zip(idle).all(|(ended, due)| *ended || due);
@@ -357,7 +356,7 @@ fn end_round_turn(state: &mut DuosState, duel: usize, nonce: &str, events: &mut 
     true
 }
 
-/// The wrapper's End-turn nonce: namespaced and unique, so a fold replays it.
+/// Namespaced and unique, so a fold replays it.
 fn round_end_nonce(nonce: &str, round: i32, duel: usize) -> String {
     format!("{DUOS_NONCE_PREFIX}end:r{round}:d{duel}:{nonce}")
 }

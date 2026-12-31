@@ -4,7 +4,7 @@
 //! Tributes, hand and zone picks target nothing). There a targeting cost is owed (Classic #89 Paul Allen's
 //! Ghost: random discards at pay time, R682, else no legal target) and an interceptor answers (Classic #33
 //! Joro, from hand: summoned, no Cry, sick, takes the pick). A Spell never offers a card Immune to Spells;
-//! filter fields (graveyard, cost range, damaged, Plague Counters, a predicate) narrow the offer.
+//! filter fields narrow the offer.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -125,7 +125,7 @@ mod r450_the_v0_2_0_filter_fields_10_6 {
         let mut state = game("r450-graveyard");
         let mut mine = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
         let mut theirs = put_at(&mut state, "fx-2", slot(P2, Row::Units, 1));
-        // Into the graveyards, beside a Spell the type filter refuses.
+        // In the graveyards, beside a Spell the type filter refuses.
         state.players.p1.units[0] = None;
         state.players.p2.units[0] = None;
         mine.zone = Zone::Graveyard { player: P1 };
@@ -306,7 +306,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
         let ghost = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 1));
         let bolt = one(&mut state, P1, &PA.bolt.id);
         hand(&mut state, P1, "fx-5", 1);
-        // Bolt plus one other: one card besides Bolt, short of the two owed: no legal target.
+        // One card besides Bolt, short of the two owed: no legal target.
         assert!(
             attempt(
                 &state,
@@ -466,7 +466,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
         let own_ghost = put_at(&mut rich, &PA.ghost.id, slot(P1, Row::Units, 1));
         let rich_bolt = one(&mut rich, P1, &PA.bolt.id);
         hand(&mut rich, P1, "fx-5", 2);
-        // Payable, and the two random discards still hit its controller.
+        // Payable; the two random discards still hit its controller.
         let (_, events) = reduce_ok(
             &rich,
             P1,
@@ -631,7 +631,7 @@ mod r450_an_interception_classic_33_joro {
             &event,
             &json!({ "player": "p2", "row": "units", "lane": 2 })
         )));
-        // Its Cry would hit p1's hero for 5; a summon fires none (R1).
+        // A summon fires no Cry, which would hit p1's hero for 5 (R1).
         assert_eq!(after.players.p1.hero.health, HERO_HEALTH);
         assert_eq!(
             events_json(&events, GameEventType::CardAnnounced)

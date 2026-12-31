@@ -6,7 +6,7 @@ import type { PlayerId } from "./PlayerId";
  * 5's damage. `combat.rs` opens it, a trap closes it with `effects::combat::cancel_attack` (§6.3 "Cancel an
  * attack"), step 5 reads it back.
  *
- * Ids and flags only (§10.1): My Pawn's window lets the AI policy drive `reduce`, which clones, so by step 5
+ * Ids and flags only (§10.1): in My Pawn's window the AI policy drives `reduce`, which clones, so by step 5
  * only ids still name the cards.
  */
 export type DeclaredAttack = { 
@@ -19,23 +19,23 @@ id: string,
  */
 attackerId: string, 
 /**
- * §4.2 step 2's two possibilities: an enemy unit's instance id, or `hero-<player>`.
+ * §4.2 step 2: an enemy unit's instance id, or `hero-<player>`.
  */
 targetId: string, 
 /**
- * Set by `cancel_attack` inside the window, so step 5 resolves no combat (§6.3, R44).
+ * Set by `cancel_attack`, so step 5 resolves no combat (§6.3, R44).
  */
 cancelled: boolean, 
 /**
- * R220: the player who declared it, whose unit the attacker must still be at step 5.
+ * R220: who declared it and must still control the attacker at step 5.
  */
 by?: PlayerId, 
 /**
- * R220, R174: the field's departures when it was declared (`stays::exit_mark`).
+ * R220, R174: the field's departures at declaration (`stays::exit_mark`).
  */
 exitsFrom?: number, 
 /**
- * ME-ATTACKSUMMON (R1202): bounce the summoned substitute after combat if still on the field.
+ * ME-ATTACKSUMMON (R1202): bounce the summoned substitute after combat if on the field.
  */
 bounceAfter?: boolean, 
 /**
@@ -43,10 +43,10 @@ bounceAfter?: boolean,
  */
 redirected?: true, 
 /**
- * MD-D20, R1123: after that combat's state check, a fresh copy of each Unit it destroyed.
+ * MD-D20, R1123: after its state check, a fresh copy of each Unit it destroyed.
  */
 copiesFor?: PlayerId, 
 /**
- * R9254007: the card its attacker becomes once the attack is over.
+ * R9254007: the card its attacker becomes afterwards.
  */
 becomes?: string, };

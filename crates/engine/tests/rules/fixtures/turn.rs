@@ -1,6 +1,5 @@
-//! Cards for the turn systems (docs/classic-sets.md B5) by E code below, and Brittle's and Animated's
-//! start-of-turn and cleanup stages (B3.3, B3.1). The engine never imports `crates/cards`; ids are `tn-`
-//! from 4300.
+//! Cards for the turn systems (docs/classic-sets.md B5) by E code, and Brittle's and Animated's start-of-turn
+//! and cleanup stages (B3.3, B3.1). The engine never imports `crates/cards`; ids are `tn-` from 4300.
 use std::sync::LazyLock;
 
 use jackioh_engine::effects;
@@ -46,7 +45,7 @@ fn def(index: u32, name: &str, type_: &str, extra: Value) -> CardDef {
     json_as(card)
 }
 
-// The note log: a p2 backrow Field Spell recording what ran, in order.
+// The note log: a p2 backrow Field Spell recording the order.
 
 pub fn log_card() -> CardDef {
     def(4301, "log", "Field Spell", json!({}))
@@ -242,7 +241,7 @@ pub fn later() -> CardDef {
     def(4320, "later", "Spell", json!({}))
 }
 
-/// Classic+ #52: a note at your start of turn for the rest of the game.
+/// Classic+ #52: a note at each of your turn starts, all game.
 pub fn contract() -> CardDef {
     def(4321, "contract", "Spell", json!({}))
 }
@@ -258,17 +257,17 @@ pub fn contract_end() -> CardDef {
 
 // Start-of-turn stages: a delayed effect and a hook to order it against.
 
-/// A Spell delaying a note to its controller's next turn (R62's delayed stage).
+/// Delays a note to its controller's next turn (R62's delayed stage).
 pub fn reminder() -> CardDef {
     def(4323, "reminder", "Spell", json!({}))
 }
 
-/// A Field Spell with start-of-turn (R62's triggers stage) and end-of-turn hooks.
+/// Start-of-turn (R62's triggers stage) and end-of-turn hooks.
 pub fn clock() -> CardDef {
     def(4324, "clock", "Field Spell", json!({}))
 }
 
-/// A Field Spell whose `crumbled` trigger asks: start-of-turn events can pause it.
+/// Its `crumbled` trigger asks, so start-of-turn events can pause.
 pub fn crumble_watcher() -> CardDef {
     def(4325, "crumble-watcher", "Field Spell", json!({}))
 }

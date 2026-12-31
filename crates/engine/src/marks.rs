@@ -1,5 +1,5 @@
-//! R437: a card something pending is aimed at carries a mark in both views (#50 K-Pop Fanatic's steal target,
-//! a sparkle in the mark's color; SPEC §10.8).
+//! R437: a card something pending is aimed at carries a mark in both views (#50's steal target, a sparkle in
+//! the mark's color; SPEC §10.8).
 //!
 //! The waiting effect makes it: `effects::delay`'s `delay({ …, watch, mark })` marks the watched card (R174);
 //! a scope's delayed destroy (Classic #20's Radiant face, R750) marks its cards, kept in step by

@@ -8,7 +8,7 @@ use crate::layers::unit_view;
 use crate::state::{CardInstance, GameState};
 use crate::wire::{KeywordKind, PlayerId, has_keyword, opponent_of};
 
-/// The hero a hit reaches: itself, or through Trample its controller's (§4.4 step 9).
+/// The target itself, or through Trample its controller (§4.4 step 9).
 pub fn defending_hero(target: &AttackTarget) -> PlayerId {
     match target {
         DamageTarget::Hero { player } => *player,
@@ -16,15 +16,15 @@ pub fn defending_hero(target: &AttackTarget) -> PlayerId {
     }
 }
 
-/// §4.4 on a hero: Armor (step 2, backrow grants too, #84, R124) unless `pierce` (R346), the cap (step 3),
-/// the zero rule (R63). Sourceless and pool-blind, for the AI's Burn or Toxic ticks (R3822000); attacks use
-/// `damage::project_hit` (R4032000).
+/// §4.4 steps 2 (Armor, grants too, #84, R124; not if `pierce`, R346) and 3, and the zero rule (R63).
+/// Sourceless and pool-blind, for the AI's Burn or Toxic ticks (R3822000); attacks use `damage::project_hit`
+/// (R4032000).
 pub fn projected_hero_damage(state: &GameState, player: PlayerId, amount: i32, pierce: bool) -> i32 {
-    // B5 E6: the pipeline's own steps 2 and 3, divisors included.
+    // B5 E6: divisors included.
     crate::damage::hero_hit_amount(state, player, amount, pierce)
 }
 
-/// R5228000: the next of several hits, through the Armor earlier ones `worn` (R5183000); the AI's Taunt walk.
+/// R5228000: the next of several hits, past the Armor `worn` (R5183000); the AI's Taunt walk.
 pub fn projected_hero_damage_worn(
     state: &GameState,
     player: PlayerId,
@@ -35,8 +35,8 @@ pub fn projected_hero_damage_worn(
     crate::damage::hero_hit_wearing(state, player, amount, pierce, worn)
 }
 
-/// §4.4 steps 5 and 9: what a hit deals `unit` and Tramples to its hero, past steps 1 to 4
-/// (`damage::project_hit`, R4032000). R176: Cleave's (step 10) count, per R63 and R44.
+/// §4.4 steps 5 and 9: what a hit deals `unit` and Tramples to its hero, past steps 1 to 4 (R4032000). R176:
+/// Cleave's (step 10) count, per R63 and R44.
 fn hit_and_excess(
     state: &GameState,
     source: &CardInstance,
@@ -47,9 +47,9 @@ fn hit_and_excess(
     let target = DamageTarget::Unit {
         instance: unit.clone(),
     };
-    // R7772002: an attacker's hit and Cleave, as combat deals them.
+    // R7772002: as combat deals an attacker's hit and Cleave.
     let after = crate::damage::project_strike_uncovered(state, source, &target, amount, pools);
-    // R9663010: a friendly taker prevents the Unit's part alone.
+    // R9663010: a friendly taker prevents only the Unit's part.
     let landing = |dealt: i32| crate::damage::covered(state, &target, dealt);
     if after <= 0 || !has_keyword(&unit_view(state, source).keywords, KeywordKind::Trample) {
         return (landing(after), 0);
@@ -62,15 +62,15 @@ fn hit_and_excess(
     (landing(health), after - health)
 }
 
-/// One struck unit: its hit and Trample excess (§4.4 step 9).
+/// `onto_hero`: Trample excess (§4.4 step 9).
 pub(crate) struct StruckUnit {
     pub unit: CardInstance,
     pub dealt: i32,
     pub onto_hero: i32,
 }
 
-/// R4290000: the units struck, in `combat::strike`'s order: the blow at the lane's multiplier, then Cleave's
-/// bare (§4.4 step 10), spending pools so (R4032000).
+/// R4290000: in `combat::strike`'s order: the blow at the lane's multiplier, then Cleave's bare (§4.4 step
+/// 10), spending pools so (R4032000).
 pub(crate) fn struck_units(
     state: &GameState,
     attacker: &CardInstance,
@@ -78,7 +78,7 @@ pub(crate) fn struck_units(
     attack: i32,
     pools: &mut ProjectedPools,
 ) -> Vec<StruckUnit> {
-    // R5865217: a first-attack rider raises the main hit alone, as in `combat::strike`.
+    // R5865217: a first-attack rider raises the main hit alone.
     let rider = attacker.attack_rider.as_ref().and_then(|rider| rider.damage);
     let hit = attack * crate::combat::lane_multiplier_for(state, attacker, defender) + rider.unwrap_or(0);
     let on_hero = DamageTarget::Hero {
@@ -99,19 +99,19 @@ pub(crate) fn struck_units(
         .collect()
 }
 
-/// The damage a declared, legal attack would deal the defending hero (R44; §4.2 steps 1 to 3).
+/// What a declared, legal attack would deal the defending hero (R44; §4.2 steps 1 to 3).
 pub fn projected_damage(state: &GameState, attacker: &CardInstance, target: &AttackTarget) -> i32 {
     projected_damage_with(state, attacker, target, &mut ProjectedPools::default())
 }
 
-/// Past what `pools` soaked (R4032000), for the forecast's lethal sum.
+/// Past what `pools` soaked (R4032000), for the lethal sum.
 pub(crate) fn projected_damage_with(
     state: &GameState,
     attacker: &CardInstance,
     target: &AttackTarget,
     pools: &mut ProjectedPools,
 ) -> i32 {
-    // MD-D4, R1120: a combat-only bonus at a Unit target, read as the combat does.
+    // MD-D4, R1120: combat-only bonuses at a Unit target.
     let ramp = crate::items::next_ramp_bonus(state, attacker);
     let attack = match target {
         DamageTarget::Hero { .. } => unit_view(state, attacker).attack + ramp,
@@ -125,7 +125,7 @@ pub(crate) fn projected_damage_with(
     let hero = defending_hero(target);
     let on_hero = DamageTarget::Hero { player: hero };
     let defender = match target {
-        // R3554008, R4221003: the blow, then the sweep's hits, each with its excess.
+        // R3554008, R4221003: the blow, then the sweep, each with its excess.
         DamageTarget::Hero { .. } => {
             let blow = project_hit(state, Some(attacker), target, attack, pools);
             let swept = swept_units(state, attacker, None, attack, &[], &on_hero, pools);
@@ -145,16 +145,16 @@ pub(crate) fn projected_damage_with(
     {
         return 0;
     }
-    // One instance per hit (§4.4), in `combat::strike`'s order, the sweep's last (R3554008, R4221003), pools
-    // soaking the first (R4032000).
+    // One instance per hit (§4.4), in `combat::strike`'s order, the sweep last (R3554008, R4221003), so pools
+    // soak the first (R4032000).
     let struck = struck_units(state, attacker, defender, attack, pools);
     let swept = swept_units(state, attacker, Some(defender), attack, &struck, &on_hero, pools);
     struck.iter().chain(&swept).map(|unit| unit.onto_hero).sum()
 }
 
 /// R3554008, R4221003: the sweep's hits (`combat::sweep`) after `before`: each weighed enemy Unit but
-/// `struck` takes `attack` times its weight, Trample excess to the hero (§4.4 step 9, R176). R4290001: read
-/// as earlier hits left it.
+/// `struck` takes `attack` times its weight, Trample excess to the hero (§4.4 step 9, R176), as earlier hits
+/// left it (R4290001).
 pub(crate) fn swept_units(
     state: &GameState,
     attacker: &CardInstance,
@@ -194,17 +194,20 @@ pub(crate) fn swept_units(
     swept
 }
 
-/// §4.3 step 1 and R93, projected: whether a First Strike defender fells an attacker without it before its
-/// hit, through §4.4's `damage::project_hit` with the attacker's cap (R2179005) and pool (R4032000);
-/// Poisonous (step 7) or exiling damage needs any (R1124, R4823000). `multiplier`:
-/// `combat::strike_back_multiplier_for` (R4156000), or `combat::lane_multiplier_for` with sides swapped
-/// (`strike_back_heal`).
+/// §4.3 step 1 and R93, projected: a First Strike defender fells an attacker without it before its hit,
+/// through `damage::project_hit` with the attacker's cap (R2179005) and pool (R4032000); Poisonous (§4.4 step
+/// 7) or exiling damage needs any (R1124, R4823000). `multiplier`: `combat::strike_back_multiplier_for`
+/// (R4156000), or `combat::lane_multiplier_for` with sides swapped (`strike_back_heal`).
 pub(crate) fn falls_to_first_strike(
     state: &GameState,
     attacker: &CardInstance,
     defender: &CardInstance,
     multiplier: i32,
 ) -> bool {
+    // R10343021: its front takes the blow.
+    if crate::zones::is_rear(state, attacker) {
+        return false;
+    }
     let mine = unit_view(state, attacker);
     let theirs = unit_view(state, defender);
     if !has_keyword(&theirs.keywords, KeywordKind::FirstStrike)
@@ -230,8 +233,7 @@ pub(crate) fn falls_to_first_strike(
     if dealt <= 0 {
         return false;
     }
-    // Step 7: Poisonous or exiling damage fells it first (R1124, R4823000); R5236010: so does any Health loss
-    // when Fragile.
+    // Step 7: any Poisonous or exiling damage fells it (R1124, R4823000); R5236010: or any on a Fragile.
     if has_keyword(&theirs.keywords, KeywordKind::Poisonous)
         || has_keyword(&mine.keywords, KeywordKind::Fragile)
         || crate::query::exiles_on_damage(state, defender)
@@ -241,9 +243,9 @@ pub(crate) fn falls_to_first_strike(
     dealt >= mine.health
 }
 
-/// §4.3, §4.4 step 8: the defender's Lifesteal strike back heal to the Trample hero; none for a hero target,
-/// a defender removed first (§4.3 step 1, R4823000), Ranged (R783000) or a stopped hit (R4032000). It never
-/// tramples (R1750000 over R176).
+/// §4.3, §4.4 step 8: the defender's Lifesteal strike-back heal; none for a hero target, a defender removed
+/// first (§4.3 step 1, R4823000), Ranged (R783000) or a stopped hit (R4032000). It never tramples (R1750000
+/// over R176).
 fn strike_back_heal(state: &GameState, attacker: &CardInstance, target: &AttackTarget) -> i32 {
     let defender = match target {
         DamageTarget::Unit { instance } => instance,

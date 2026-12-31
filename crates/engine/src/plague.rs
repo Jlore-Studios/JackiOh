@@ -1,8 +1,8 @@
 //! Plague Counters (§6.3 Plague Counter; docs/classic-sets.md B5 E19; R471): `instance.counters.plague`
 //! (§10.1; R78 clears it off the field). Every write and read lives here, so no caller can disagree:
-//! - `place_plague_on`: tokens times the multiplier (Classic #27 Pestilent Slime), one `counterChanged` with
-//!   `placed`, answered once (R471); every gain, Core #91 Fed Fauci's included;
-//! - `remove_plague`, no `placed` (Classic #78 Mutate Spell, Classic #74 Corpse Plantation);
+//! - `place_plague_on`: tokens times the multiplier (Classic #27), one `counterChanged` with `placed`,
+//!   answered once (R471); every gain, Core #91's included;
+//! - `remove_plague`, no `placed` (Classic #78, Classic #74);
 //! - the reads, re-exported by `query.rs`.
 //!
 //! Only a permanent on the field carries tokens (R471, R446, R1824000), never a card dormant under a Stack
@@ -38,8 +38,8 @@ pub fn permanents_on_field(state: &GameState, first: impl Into<Option<PlayerId>>
     out
 }
 
-/// R4322000: `permanents_on_field` less Dormant cards, which no effect reaches (§6.1 Dormant, R1839000), so
-/// random picks skip them.
+/// R4322000: `permanents_on_field` less Dormant cards, which no effect reaches (R1839000, §6.1), so random
+/// picks skip them.
 pub fn reachable_permanents_on_field(
     state: &GameState,
     first: impl Into<Option<PlayerId>>,
@@ -50,7 +50,7 @@ pub fn reachable_permanents_on_field(
         .collect()
 }
 
-/// Classic #59 Plague Doctor: every token on the field, face-down cards included; one side's with `player`.
+/// Classic #59: every token on the field, face-down cards' too; one side's with `player`.
 pub fn plague_on_field(state: &GameState, player: impl Into<Option<PlayerId>>) -> i32 {
     let player: Option<PlayerId> = player.into();
     permanents_on_field(state, None)

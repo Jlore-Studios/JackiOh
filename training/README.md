@@ -88,6 +88,12 @@ src/practice/claim.test.ts`, after `sh scripts/build-wasm.sh`) and commits it wi
   candidate AI team's edge over the control deal by deal with its 95% interval, the decided split
   and the diverged count, then `verdict: keep`, `drop` or `inconclusive` on the deal screen's keep
   rule. A change confined to the Duos co-op team takes it as its one screen.
+- `cargo jackioh jlards-compare --before <file> --after <file>` is the Jlards screen of a code change
+  (`improve.md`, SPEC §19.7, which names the matchup and the one-build run a weight's new value takes
+  instead): each file one `jlards-sim --a hard --b money --json` run's report over the same seeds, the
+  candidate build's edge over the control game by game with its 95% interval, the decided split and the
+  diverged count, then `verdict: keep`, `drop` or `inconclusive` on the deal screen's keep rule. A
+  change confined to the Jlards mode takes the Jlards screen as its one screen.
 - `cargo jackioh agent` is this build's AI speaking JSON lines on stdin and stdout (`info`,
   `decide`, `miss`, `quit`; SURFACE §14.1). `bin:<path>` spawns `<path> agent`. The referee holds the true
   state and sends each agent only `redact(state, seat)` (R185). Below full skill a `bin:` seat's missed

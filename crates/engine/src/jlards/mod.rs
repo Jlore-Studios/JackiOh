@@ -36,7 +36,7 @@ impl Default for JlardsSetup {
     }
 }
 
-/// `GameState.jlards`. All of it is public but where a player's own cards are, which the state's piles hold.
+/// All of it is public but where a player's own cards are, which the state's piles hold.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -88,7 +88,6 @@ pub enum PileKind {
     Prophet,
 }
 
-/// One player's side of the mode.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -105,7 +104,6 @@ pub struct JlardsSide {
     pub glory: i32,
     /// How many of those rewards are paid.
     pub glory_paid: i32,
-    /// Every purchase, in order.
     pub bought: Vec<BoughtCard>,
     /// What the turn's next purchase with mana gets.
     pub next_buy: NextBuy,
@@ -136,9 +134,7 @@ pub struct BoughtCard {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct NextBuy {
-    /// Mana off its price.
     pub discount: i32,
-    /// It goes to the buyer's hand.
     pub to_hand: bool,
 }
 
@@ -174,7 +170,7 @@ pub struct ManaPurchase<'a> {
     pub price: i32,
 }
 
-/// R10372000: `event` as a purchase with mana; `None` for any other event, a Prophet pile's purchase among them.
+/// R10372000: `event` as a purchase with mana; `None` for any other, a Prophet pile's included.
 pub fn mana_purchase<'a>(state: &GameState, event: &'a crate::wire::GameEvent) -> Option<ManaPurchase<'a>> {
     let crate::wire::GameEvent::Bought {
         player,

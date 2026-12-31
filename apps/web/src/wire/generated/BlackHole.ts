@@ -6,7 +6,7 @@ import type { PlayerId } from "./PlayerId";
  */
 export type BlackHole = { lane: number, swallowed?: number, pulls?: PlayerId, 
 /**
- * R3561000: capacity fixed as its card resolved; `None`: `BLACK_HOLE_CAPACITY`.
+ * R3561000: fixed as its card resolved; `None`: `BLACK_HOLE_CAPACITY`.
  */
 capacity?: number, 
 /**

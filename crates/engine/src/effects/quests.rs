@@ -10,7 +10,7 @@ use crate::subsystems::quests::{
 };
 use crate::zones::{OffFieldZone, move_to_zone, report_graveyard_landing};
 
-/// R7867000 (Stinkyscape #6 Tylannt): whether `player` is on a Quest, holding a card `complete_quests` reaches.
+/// R7867000 (Stinkyscape #6): whether `player` holds a Quest card `complete_quests` reaches.
 pub fn on_a_quest(state: &crate::state::GameState, player: crate::wire::PlayerId) -> bool {
     !crate::subsystems::quests::quests_of(state, player).is_empty()
 }
@@ -65,7 +65,7 @@ pub fn end_quest_line() -> Effect {
     })
 }
 
-/// `hear_back`'s arguments: turns to wait, and the stage heard back with (default the next).
+/// Turns to wait, and the stage heard back with (default the next).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -75,8 +75,8 @@ pub struct HearBackArgs {
     pub stage: Option<u32>,
 }
 
-/// R1854004 (Stinkyscape #112 Job Application): the next stage opens at the start of its controller's Nth
-/// turn from now, before that turn's triggers and draw (at once for N ≤ 0).
+/// R1854004 (Stinkyscape #112): the next stage opens at the start of its controller's Nth turn from now,
+/// before that turn's triggers and draw (at once for N ≤ 0).
 pub fn hear_back(args: HearBackArgs) -> Effect {
     Effect::new("hearBack", move |ctx| {
         let Some(card) = quest_card_of(ctx) else {

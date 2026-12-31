@@ -1,5 +1,5 @@
 //! B5 E30, last boards: a match setup input from outside the match (SPEC §8.7 C+ #29, §9.3, §10.1, R417,
-//! R564), through a Portal, the smallest script with C+ #29's two faces; the real card's test repeats it.
+//! R564), through a Portal with C+ #29's two faces.
 
 use jackioh_engine::subsystems::last_boards::{
     freeze_last_boards, last_board_candidates, last_board_for, rebuildable_from_id,
@@ -73,7 +73,7 @@ mod b5_e30_last_boards_as_a_create_game_input_r417 {
 
     #[test]
     fn r417_each_seats_board_is_frozen_into_the_match_as_card_and_face_only() {
-        // The third entry has no face in the input, which a `LastBoardEntry` needs: it gets the freeze's.
+        // The third entry has no face in the input, so it gets the freeze's.
         let state = created(Some(json_as(json!([
             [{ "defId": "fx-3", "radiant": true, "damage": 4 }, { "defId": "fx-4", "radiant": false }],
             [{ "defId": "fx-5", "radiant": false }],
@@ -137,7 +137,7 @@ mod b5_e30_last_boards_as_a_create_game_input_r417 {
 
     #[test]
     fn r417_view_for_never_sends_a_last_board_to_either_seat() {
-        // Two cards no deck holds, so nothing else in a view names them.
+        // No deck holds these, so nothing else in a view names them.
         let state = created(Some((vec![entry(TRAP, true)], vec![entry(FIELD_TRAP, true)])));
         for viewer in [P1, P2] {
             let text = serde_json::to_string(&view_for(&state, viewer)).expect("a view serializes");
@@ -160,7 +160,7 @@ mod b5_e30_the_reader_the_server_calls_as_a_game_ends_r417 {
             json!({ "radiant": true }),
         );
         put_at(&mut state, "fx-2", slot(P1, Row::Units, 2));
-        // A Stack pile: the dormant card beneath is off the field (R13).
+        // The dormant card beneath a Stack is off the field (R13).
         let mut top = new_instance(&mut state, "fx-3", P1, Zone::Hand { player: P1 });
         assert!(
             place_on_field(
@@ -194,7 +194,7 @@ mod b5_e30_the_reader_the_server_calls_as_a_game_ends_r417 {
         find_instance_mut(&mut state, &fired.id)
             .expect("the fired Field Trap")
             .face_up = Some(true);
-        // p2's trap that p1 now controls (a steal, R33): p1 reads it, p2 no longer.
+        // p2's trap that p1 stole (R33): p1 reads it, p2 no longer.
         let mut stolen = new_instance(&mut state, FIELD_TRAP, P2, Zone::Hand { player: P2 });
         assert!(
             place_on_field(
@@ -292,7 +292,7 @@ mod b5_e30_the_reader_the_server_calls_as_a_game_ends_r417 {
 mod b5_e30_c_29s_verbs_over_the_frozen_board_r417_r564 {
     use super::*;
 
-    // p2's deck holds fx-21 to fx-40, so none of these reach p1's hand otherwise.
+    // p2's deck holds fx-21 to fx-40: none reach p1's hand otherwise.
     fn p1_board() -> Vec<LastBoardEntry> {
         vec![
             entry("fx-25", false),
@@ -363,7 +363,7 @@ mod b5_e30_c_29s_verbs_over_the_frozen_board_r417_r564 {
         for def_id in &offered {
             assert!(P1_CARDS.contains(&def_id.as_str()));
         }
-        // The other seat learns a prompt is open and whose, not its options (R81, R177).
+        // The other seat learns whose prompt is open, not its options (R81, R177).
         assert_eq!(
             json_of(view_for(&state, P2).pending),
             json!({ "forYou": false, "pendingFor": "p1" })
@@ -448,7 +448,7 @@ mod b5_e30_c_29s_verbs_over_the_frozen_board_r417_r564 {
             &json_of(state.transient_defs.get(FUSED)),
             &json!({ "base": { "attack": 4, "health": 4 } })
         ));
-        // No fused script is registered: it is composed on lookup (docs/v0.3.0/SURFACE.md §6.6).
+        // A fused script is composed on lookup (docs/v0.3.0/SURFACE.md §6.6).
         let _composed = script_of(&state, NESTED);
     }
 

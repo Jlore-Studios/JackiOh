@@ -7,7 +7,7 @@
 // are ⋯'s menu rows (`MatchMenu.tsx`). A hovered or selected hand card rings the cards its preview names (#991, SPEC §10.10).
 // R1297000: the viewer's half wears the wearer's playmat and backdrop. R1834004: an online board's other half wears its seat's frozen loadout (`loadouts`, game/wearer.ts).
 
-import { memo, useCallback, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import { Suspense, memo, useCallback, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 
 import type { ActionBody, CardView, CreditView, GameEvent, GameEventType, LibraryView, PlayerId, PlayerView, Row } from "@jackioh/shared";
 
@@ -45,9 +45,10 @@ import SandSurface from "./SandSurface.tsx";
 import StarscapeMap from "./StarscapeMap.tsx";
 import { BurnNotice, PileNotice, noticesFrom, noticeTestid, type OverflowNotices } from "./OverflowNotices.tsx";
 import Zone from "./Zone.tsx";
-import { PremoveMarks, PremoveStrip } from "../jlards/Premoves.tsx";
-import { Purse } from "../jlards/Purse.tsx";
-import { DockedShop, ShopSheet } from "../jlards/Shop.tsx";
+import { PanelErrorBoundary } from "../failed/PanelErrorBoundary.tsx";
+import { dockedShopChunk, premoveMarksChunk, premoveStripChunk, purseChunk, shopSheetChunk } from "../jlards/jlardsChunks.ts";
+import { MarksRetry, PurseSlot, SlotRetry, ToggleSlot } from "../jlards/slots.tsx";
+import { jlardsTestid } from "../jlards/testids.ts";
 import { usePremoveBoard } from "../jlards/usePremoves.ts";
 import { useShopDocked } from "../jlards/useShopDocked.ts";
 import { hasFace, listedFace, namedFace } from "./faces.ts";
@@ -81,6 +82,7 @@ import { useCardSettings } from "../cards/settings.ts";
 // Order matters: highlights.css paints the glow over board.css's borders (S7); table.css restyles
 // both halves of board.css's field and so comes after it (R1297000, R1834004).
 import "./board.css";
+import "./twoMan.css";
 import "./table.css";
 import "./highlights.css";
 import "./inspectable.css";
@@ -96,14 +98,6 @@ const FIELD_ROWS: readonly { side: Side; row: Row }[] = [
   { side: "you", row: "units" },
   { side: "you", row: "backrow" },
 ];
-
-/**
- * ASSUMPTION, recorded because `contract.ts` has no entry for them: the per-side pile, hand and
- * mana counters use the ids `e2e/support/testids.ts` already assumes, so the specs and the board agree.
- */
-function countId(pile: "library" | "graveyard" | "exile", side: Side): string {
-  return `${pile}-count-${side}`;
-}
 
 /** R1639000: the fatigue an empty deck has dealt so far, which it shows at rest; null while it holds cards or has dealt none. */
 function restingFatigue(count: number, fatigue: number | undefined): number | null {
@@ -197,7 +191,7 @@ function ManaTray({
   /** R5389000: the crystals the view says the next refresh will not fill, each a glint (fx/manaMarks.ts). */
   hindered: number;
 }): ReactElement {
-  const testId = `mana-${side}`;
+  const testId = testid.mana(side);
   const crystals = Math.max(mana.max, mana.current);
   // R1224: the instalment the last refresh took locks that many of the tray's top crystals.
   const locked = credit?.locked ?? 0;
@@ -256,7 +250,7 @@ function ManaTray({
       {credit !== undefined && (
         <span
           className="mana-credit"
-          data-testid={`credit-${side}`}
+          data-testid={testid.credit(side)}
           data-available={credit.available === undefined ? "none" : String(credit.available)}
           data-used={credit.used === undefined ? "none" : String(credit.used)}
         >
@@ -585,6 +579,7 @@ function SeatPlate({
   // A seat keeps what it drew over another region's change (`sameSeatProps`), so it listens for the language itself (R711000).
   useLocale();
   const seat = sideView(view, side);
+  const { jlards } = view;
   // R1297000: the viewer's deck wears their card back; R1834004: the other seat's its loadout's, else
   // the default. A default back adds no attribute, so a board wearing nothing is the board it was before.
   const { cardBack } = useSeatDeckCosmetics(seat.player);
@@ -612,10 +607,14 @@ function SeatPlate({
           {aside}
         </div>
       )}
-      {view.jlards === undefined ? (
+      {jlards === undefined ? (
         <ManaTray side={side} mana={seat.mana} credit={seat.credit} animating={animating} infinite={seat.infiniteMana === true} hindered={hinderedCrystals(seat)} />
       ) : (
-        <Purse view={view} jlards={view.jlards} side={side} animating={animating} />
+        <PanelErrorBoundary load={purseChunk.load} fallback={(failure) => <PurseSlot view={view} jlards={jlards} side={side} failure={failure} />}>
+          <Suspense fallback={<PurseSlot view={view} jlards={jlards} side={side} />}>
+            <purseChunk.Screen view={view} jlards={jlards} side={side} animating={animating} />
+          </Suspense>
+        </PanelErrorBoundary>
       )}
       {/* R1847000: the seat's starscape map, both seats' once its player has first traveled. */}
       {seat.starscape !== undefined && <StarscapeMap side={side} starscape={seat.starscape} />}
@@ -624,7 +623,7 @@ function SeatPlate({
         <Pile
           label={t("Deck")}
           regionId={animTestid.library(side)}
-          testId={countId("library", side)}
+          testId={testid.pileCount("library", side)}
           // R5705000: lit while a hand card with a listed Trade is dragged (only ever the viewer's own).
           glow={glowAttr(highlight, animTestid.library(side))}
           drop={highlight.dropPiles?.has(animTestid.library(side)) === true ? t("Trade") : undefined}
@@ -645,7 +644,7 @@ function SeatPlate({
         <Pile
           label={t("Graveyard")}
           regionId={animTestid.graveyard(side)}
-          testId={countId("graveyard", side)}
+          testId={testid.pileCount("graveyard", side)}
           count={seat.graveyard.length}
           drop={highlight.dropPiles?.has(animTestid.graveyard(side)) === true ? t("Disenchant") : undefined}
           animating={animating}
@@ -655,7 +654,7 @@ function SeatPlate({
         <Pile
           label={t("Exile")}
           regionId={animTestid.exile(side)}
-          testId={countId("exile", side)}
+          testId={testid.pileCount("exile", side)}
           count={seat.exile.length}
           animating={animating}
           browse={{ kind: "pile", title: exilePlace(side), cards: seat.exile, view }}
@@ -1032,7 +1031,13 @@ export default function Board({
               pressed={pressed}
               onPress={pressEndTurn}
             />
-            <PremoveMarks at={testid.endTurn} />
+            {view.jlards === undefined || premoves === null ? null : (
+              <PanelErrorBoundary load={premoveMarksChunk.load} fallback={(failure) => <MarksRetry failure={failure} />}>
+                <Suspense fallback={null}>
+                  <premoveMarksChunk.Screen at={testid.endTurn} />
+                </Suspense>
+              </PanelErrorBoundary>
+            )}
             {/* `false` leaves the slot empty; null or undefined draws the view's snapshot. */}
             {turnClock ?? (view.clockMs !== null && <span className="clock turn-mechanism-clock">{formatClock(view.clockMs)}</span>)}
             {/* #7906: a phone's result chip's place (Result.tsx): out of flow, over End turn. */}
@@ -1043,7 +1048,13 @@ export default function Board({
           )}
         </>
       )}
-      {shop === null || shopDocked ? null : <ShopSheet {...shop} open={shopOpen} onOpenChange={openShop} />}
+      {shop === null || shopDocked ? null : (
+        <PanelErrorBoundary load={shopSheetChunk.load} fallback={(failure) => <ToggleSlot view={view} jlards={shop.jlards} failure={failure} />}>
+          <Suspense fallback={<ToggleSlot view={view} jlards={shop.jlards} />}>
+            <shopSheetChunk.Screen {...shop} open={shopOpen} onOpenChange={openShop} />
+          </Suspense>
+        </PanelErrorBoundary>
+      )}
       {/* Phones only (board.css): the log's own place on the board is hidden there. */}
       <button
         type="button"
@@ -1163,7 +1174,13 @@ export default function Board({
             ))}
             {/* #4995: a selected GIGA hand card's offered placements, over the zones they would take. */}
             <GigaPlacement view={view} highlight={highlight} onClick={onClick} />
-            <PremoveStrip />
+            {view.jlards === undefined || premoves === null ? null : (
+              <PanelErrorBoundary load={premoveStripChunk.load} fallback={(failure) => <SlotRetry failure={failure} className="jl-premoves" testId={jlardsTestid.premoves} />}>
+                <Suspense fallback={<div className="jl-premoves" data-testid={jlardsTestid.premoves} aria-hidden="true" />}>
+                  <premoveStripChunk.Screen />
+                </Suspense>
+              </PanelErrorBoundary>
+            )}
             {/* A group, so its name is allowed on a div that may hold no notice (axe aria-prohibited-attr, spec 38). */}
             <div className="board-notices" role="group" aria-label={t("Notices")}>
               {boardNotices}
@@ -1185,7 +1202,13 @@ export default function Board({
         ) : null}
 
         {transportBelow ? null : controlBar}
-        {shop !== null && shopDocked ? <DockedShop {...shop} /> : null}
+        {shop !== null && shopDocked ? (
+          <PanelErrorBoundary load={dockedShopChunk.load} fallback={(failure) => <SlotRetry failure={failure} className="jl-dock" />}>
+            <Suspense fallback={<div className="jl-dock" aria-hidden="true" />}>
+              <dockedShopChunk.Screen {...shop} />
+            </Suspense>
+          </PanelErrorBoundary>
+        ) : null}
 
         <Log view={view} revealed={logOpen} />
       </div>

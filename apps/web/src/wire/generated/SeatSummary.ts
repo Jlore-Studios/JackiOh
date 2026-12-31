@@ -5,7 +5,7 @@ import type { MadeBy } from "./MadeBy";
 import type { PlayVariant } from "./PlayVariant";
 
 /**
- * R376: what one seat's cards did in one game, as catalog ids.
+ * R376: one seat's cards in one game, as catalog ids.
  */
 export type SeatSummary = { 
 /**
@@ -17,11 +17,11 @@ deck: Array<string>,
  */
 opening: Array<string>, 
 /**
- * Later draws into hand, in order (not one burned or cast on its draw).
+ * Later draws into hand, in order (none burned or cast on its draw).
  */
 drawn: Array<string>, 
 /**
- * Cards played from hand, in order (not a cast, §2.4, R70).
+ * Hand plays, in order (not a cast, §2.4, R70).
  */
 played: Array<string>, 
 /**
@@ -29,15 +29,15 @@ played: Array<string>,
  */
 playedTurns?: Array<number>, 
 /**
- * R1147000: whether each of `played` was Radiant as played.
+ * R1147000: whether each play was Radiant.
  */
 playedRadiant?: Array<boolean>, 
 /**
- * R5054000: dealt cards ever held Radiant, once each in first-held order; absent if older.
+ * R5054000: dealt cards ever held Radiant, once each, first held first; absent if older.
  */
 heldRadiant?: Array<string>, 
 /**
- * R4672000: each play's choice (`None` if not offered); absent if none had one, or older.
+ * R4672000: each play's choice (`None` if not offered); absent if none, or older.
  */
 playedVariants?: Array<PlayVariant | null>, 
 /**
@@ -45,7 +45,7 @@ playedVariants?: Array<PlayVariant | null>,
  */
 fatigueDraws?: number, 
 /**
- * R1256000: those draws' nominal pre-Armor hits (their `amount`s added).
+ * R1256000: those draws' nominal pre-Armor damage.
  */
 fatigueDamage?: number, 
 /**
@@ -65,27 +65,27 @@ positionSwitches?: number,
  */
 radiantUpgrades?: number, 
 /**
- * R2089000: its Created copies used (played, cast or put onto a field) by either seat, at first use.
+ * R2089000: its Created copies either seat used (played, cast or put onto a field), at first use.
  */
 createdUsed?: Array<CreatedUse>, 
 /**
- * R2089000: its Created copies never used: `created_used`'s baseline.
+ * R2089000: its Created copies never used: the baseline.
  */
 createdUnused?: Array<string>, 
 /**
- * R4672001: each of `created_unused`'s maker, `None` for a rule's (The Coin); absent if all are `None`.
+ * R4672001: each one's maker, `None` for a rule's (The Coin); absent if all are `None`.
  */
 createdUnusedSources?: Array<MadeBy | null>, 
 /**
- * R2089000: hand plays of Created cards, whoever made them; the quests count these and `played` (§14.9).
+ * R2089000: hand plays of Created cards, whoever made them; quests count these and `played` (§14.9).
  */
 createdPlayed?: Array<CreatedUse>, 
 /**
- * R4279000: dealt cards an effect cast (§2.4, §6.3) or summoned (M #87) from deck or hand, as played.
+ * R4279000: dealt cards an effect cast (§2.4, §6.3) or summoned (M #87) from deck or hand.
  */
 castOrSummoned?: Array<CreatedUse>, 
 /**
- * R3335001: Starship Pieces fused into its Starships (§6.1), each fusion once.
+ * R3335001: Pieces fused into its Starships (§6.1), each fusion once.
  */
 starshipPiecesFused?: number, 
 /**
@@ -93,6 +93,6 @@ starshipPiecesFused?: number,
  */
 starshipsLaunched?: number, 
 /**
- * R4672002: each Discover-like choice its cards asked, in order: offered and picked.
+ * R4672002: each Discover-like choice its cards asked, in order.
  */
 picks?: Array<CardPick>, };

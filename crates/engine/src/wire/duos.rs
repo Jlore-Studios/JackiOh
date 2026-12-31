@@ -1,6 +1,6 @@
-//! Duos co-op's wire types (fullsend SPEC S2): duels A1 vs B1 and A2 vs B2, whose teams share a life pool,
-//! pass cards and end turns together. Team A is `p1` in both and team B `p2` (R2368000), so every card sees a
-//! 1v1 game. State and reducer: `crate::duos`; life rules: `crate::duos_life`.
+//! Duos co-op's wire types (fullsend SPEC S2): duels A1 vs B1 and A2 vs B2; a team shares a life pool, passes
+//! cards and ends turns together. Team A is `p1` in both and team B `p2` (R2368000), so every card sees a 1v1
+//! game. Reducer: `crate::duos`; life rules: `crate::duos_life`.
 
 use serde::{Deserialize, Serialize};
 
@@ -279,7 +279,7 @@ pub struct DuosCreateOptions {
     pub dealt: Option<Vec<DuosSeat>>,
 }
 
-/// A seat's action in its own duel, a pass to its teammate, or a concede (B11).
+/// A seat's action in its duel, a pass to its teammate, or a concede (B11).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -305,7 +305,7 @@ pub struct DuosAction {
     pub seat: DuosSeat,
     pub nonce: String,
     pub body: DuosActionBody,
-    /// R9991001: what the judge decided in either duel as this was applied, as `Action.judged`.
+    /// R9991001: what the judge decided in either duel, as `Action.judged`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(optional, as = "Option<Vec<JudgeVerdict>>"))]
     pub judged: Vec<JudgeVerdict>,
@@ -349,7 +349,7 @@ pub struct DuosSideLife {
     pub spent: bool,
 }
 
-/// One team as a seat sees it (B22, B23): `ended` and `passes_left` are its own team's alone.
+/// One team as a seat sees it (B22, B23).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -388,7 +388,7 @@ pub struct DuosView {
     pub enemy: DuosTeamView,
     /// 1-based team round, 0 during mulligans (B2).
     pub round: i32,
-    /// Each duel's round seat (B4, R1168001), public; whether it ended is in `team.ended`.
+    /// Each duel's round seat (B4, R1168001), public.
     pub round_seats: Vec<DuosSeat>,
     /// Its team's open concede offer (B11).
     pub concede_offered_by: Option<DuosSeat>,
@@ -404,7 +404,7 @@ pub struct DuosView {
 )]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum DuosEvent {
-    /// One duel's own event (or a pass's mana payment), unredacted: a server sends a seat views, never these.
+    /// One duel's own event (or a pass's mana payment), unredacted: a server never sends these to a seat.
     Duel { duel: u8, event: GameEvent },
     /// B20: a card left `from`'s hand for the right end of `to`'s, under a new instance id.
     Passed {

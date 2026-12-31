@@ -6,7 +6,7 @@
 // The Card Almanac (R630) browses with the same filter and sort over `almanacPool` (every catalog card, tokens
 // included: L3's reason is a deck's) and its `ALMANAC_TAGS`.
 // Chips follow what ships (R1380, R1381): `SHIPPED_SETS`, and a tag chip shows only while a shipped card carries it
-// (`shippedTags`). The almanac's also follow the Infinite Assault's set while its switch shows it (R5131000, R8851002).
+// (`shippedTags`). The almanac's are its open tab's (R10561001).
 // R8851000: the tags the great tag removal took off every card have no chip, and `keepOffered` drops one a filter names.
 
 import { CATALOG } from "@jackioh/cards";
@@ -30,7 +30,7 @@ import { getLocale, nameCollator, type Locale } from "../../i18n/i18n.ts";
 import { foldForSearch } from "../../i18n/searchFold.ts";
 import { PATCH_LOG } from "../../patches/ribbon.ts";
 import { poolFrom } from "./loadout.ts";
-import { ALMANAC_SETS, almanacSets, almanacShelf, almanacShows } from "./shelf.ts";
+import { ALMANAC_SETS, almanacSets, almanacShelf, type CardTab } from "./shelf.ts";
 
 /** Cost filter chips and mana-curve buckets: every price from 6 up (Classic+ #64's 10, Ceaseless
  *  Void's 100) shares "6+". */
@@ -122,7 +122,7 @@ export const ASSAULT_TAGS: readonly Tag[] = ["Hallucination", "Overclock", "Batc
 export const ALMANAC_TAGS: readonly Tag[] = [...FILTER_TAGS, "Prime", "AI", "Other-Origins", "Starship", ...ASSAULT_TAGS, "Golem", "Currency", "Valor", "Token"];
 
 /** R1381: the tags of `order` a card of a shipped set carries (R1420), in order; Glitch lends none (R674). `shows`
- *  picks the sets that lend theirs: the almanac's are every set it shows (R5131000). */
+ *  picks the sets that lend theirs: the almanac's are its tab's (R10561001). */
 export function shippedTags(order: readonly Tag[], cards: readonly CardDef[], shows: (set: SetName) => boolean = setShips): readonly Tag[] {
   const carried = new Set<Tag>();
   for (const def of cards) {
@@ -137,17 +137,17 @@ const BUNDLED: readonly CardDef[] = Object.values(CATALOG);
 /** R1381: the deck builder's tag chips, read off the bundled catalog. */
 export const DECK_CHIP_TAGS: readonly Tag[] = shippedTags(FILTER_TAGS, BUNDLED);
 
-/** R1381, R5131000: the almanac's tag chips, the tags of the cards it shows, the Infinite Assault's among them. */
-export const ALMANAC_CHIP_TAGS: readonly Tag[] = shippedTags(ALMANAC_TAGS, BUNDLED, almanacShows);
+const almanacChipTags = (tab: CardTab): readonly Tag[] => shippedTags(ALMANAC_TAGS, BUNDLED, (set) => almanacSets(tab).includes(set));
 
-/** R8851002: the almanac's tag chips with its Infinite Assault switch off: the tags of the cards of the sets that ship. */
-export const ALMANAC_SHIPPED_CHIP_TAGS: readonly Tag[] = shippedTags(ALMANAC_TAGS, BUNDLED);
+/** R1381, R10561001: the almanac's tag chips on each tab, the tags of the cards the tab shows. */
+export const ALMANAC_CHIP_TAGS: Readonly<Record<CardTab, readonly Tag[]>> = {
+  cards: almanacChipTags("cards"),
+  jlards: almanacChipTags("jlards"),
+  "infinite-assault": almanacChipTags("infinite-assault"),
+};
 
 /** The sets a deck may draw on (R380: one format, every set that ships, R1380), in catalog order. */
 export const FILTER_SETS: readonly SetName[] = SHIPPED_SETS;
-
-/** R5131000: the almanac's set chips, the sets it shows: `FILTER_SETS`, then the Infinite Assault's. */
-export { ALMANAC_SETS, almanacSets };
 
 export const FILTER_RARITIES: readonly Rarity[] = ["Common", "Rare", "Epic", "Legendary", "Mythic"];
 
@@ -202,7 +202,7 @@ export const DEFAULT_FILTER: PoolFilter = {
 };
 
 /** Issue #3734: "set" files a card under its set, in the order the sets ship (`SHIPPED_SETS`), the almanac's
- *  Infinite Assault after them (`ALMANAC_SETS`, R5131000), and "newest" the card the latest patch added first. */
+ *  other tabs' after them (`ALMANAC_SETS`), and "newest" the card the latest patch added first. */
 export type SortKey = "cost" | "name" | "rarity" | "attack" | "health" | "type" | "winRate" | "set" | "newest";
 
 export const SORT_KEYS: readonly SortKey[] = ["cost", "name", "rarity", "attack", "health", "type", "winRate", "set", "newest"];
@@ -508,8 +508,8 @@ export function visiblePool(
   return filteredAndSorted(poolFrom(catalog, filter.ownedOnly ? collection : null), catalog, filter, sort, winRates, locale);
 }
 
-/** R8851002: `filter` with the set and tag chips `sets` and `tags` no longer offer turned off, so none it cannot show
- *  empties the grid. */
+/** R10561001: `filter` with the set and tag chips a tab does not offer turned off, so none it cannot show empties the
+ *  grid. */
 export function keepOffered(filter: PoolFilter, sets: readonly SetName[], tags: readonly Tag[]): PoolFilter {
   const kept = <T>(chosen: ReadonlySet<T>, offered: readonly T[]): ReadonlySet<T> => new Set(offered.filter((item) => chosen.has(item)));
   return {
@@ -522,9 +522,8 @@ export function keepOffered(filter: PoolFilter, sets: readonly SetName[], tags: 
 }
 
 /**
- * What the almanac's grid shows (R630): every catalog card, tokens included, but Glitch (R674) and a set
- * not shipped (R1420) other than the Infinite Assault's (R5131000), which `assault` false leaves out too
- * (R8851002), filtered, then sorted. There is no collection, so `filter.ownedOnly` is not read.
+ * What the almanac's grid shows on a tab (R630, R10561001): every card of the tab's sets, tokens included, but Glitch
+ * (R674), filtered, then sorted. There is no collection, so `filter.ownedOnly` is not read.
  */
 export function almanacPool(
   catalog: CatalogSnapshot,
@@ -532,9 +531,9 @@ export function almanacPool(
   sort: PoolSort,
   winRates?: ReadonlyMap<string, CardWinRateInfo>,
   locale: Locale = getLocale(),
-  assault = false,
+  tab: CardTab = "cards",
 ): readonly string[] {
-  return filteredAndSorted(almanacShelf(catalog.cards, assault), catalog, filter, sort, winRates, locale);
+  return filteredAndSorted(almanacShelf(catalog.cards, tab), catalog, filter, sort, winRates, locale);
 }
 
 /**

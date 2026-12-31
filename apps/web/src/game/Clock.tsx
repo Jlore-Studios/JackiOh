@@ -534,7 +534,7 @@ export default function Clock(props: ClockProps) {
   );
 }
 
-function defaultMonotonic(): number {
+export function defaultMonotonic(): number {
   if (typeof performance !== "undefined" && typeof performance.now === "function") {
     return performance.now();
   }

@@ -1,10 +1,9 @@
-//! Declared numbers (docs/classic-sets.md B3.4 rule 5, R386): numbers beyond cost, stats and numbered
-//! keywords that tunes may move.
+//! Declared numbers (docs/classic-sets.md B3.4 rule 5, R386): those beyond cost, stats and numbered keywords
+//! that tunes may move.
 //!
 //! A card declares them (`CardDef.params`), its texts write `{key}`, and `param(ctx, key)` reads the printed
-//! value moved by tuning, within bounds; `view_for` (`params_view`) and `preview` (R280) read the same, so
-//! they agree. `param_in_reach`: what a tune may reach (`tunedOn`, R749, R1431; a power's, #98 Heroic
-//! Power's, R1430).
+//! value moved by tuning, within bounds, as `view_for` (`params_view`) and `preview` (R280) do.
+//! `param_in_reach`: what a tune may reach (`tunedOn`, R749, R1431; a power's, #98 Heroic Power's, R1430).
 //!
 //! A fused card (R77, R102) runs each ingredient's text on its own declaration (`work::PART_KEY`); its own
 //! numbers are its ingredients' (first of each key, on its face: R469, R4334000) under one tuning record. An
@@ -34,8 +33,8 @@ pub fn params_of(state: &GameState, def_id: &str) -> Vec<Param> {
         .collect()
 }
 
-/// R102, R469, R4334000: with faces: a fused ingredient's Radiant when R469's mark is on it or a fused
-/// ingredient above (as `fuse::fused_script`), else `radiant`.
+/// R102, R469, R4334000: a fused ingredient's face is Radiant when R469's mark is on it or a fused ingredient
+/// above (as `fuse::fused_script`), else `radiant`.
 fn params_on_face(state: &GameState, def_id: &str, radiant: bool) -> Vec<(Param, bool)> {
     let def = def_of(Some(state), def_id);
     if let Some(params) = def.params.as_ref() {
@@ -56,8 +55,7 @@ fn params_on_face(state: &GameState, def_id: &str, radiant: bool) -> Vec<(Param,
     out
 }
 
-/// R4334000: a fused definition's first declaring part's face (`params_on_face`), else `radiant`; only fused
-/// ids walk parts.
+/// R4334000: a fused definition's first declaring part's face, else `radiant`; only fused ids walk parts.
 fn face_of(state: &GameState, def_id: &str, key: &str, radiant: bool) -> bool {
     if crate::catalog::fused_head_len(def_id).is_none() {
         return radiant;
@@ -69,7 +67,7 @@ fn face_of(state: &GameState, def_id: &str, key: &str, radiant: bool) -> bool {
 }
 
 pub fn param_decl_of(state: &GameState, def_id: &str, key: &str) -> Option<Param> {
-    // A catalog card's own list first, no copy of it made (`params_on_face`).
+    // A catalog card's own list first, uncopied.
     let own = match def_of(Some(state), def_id).params.as_ref() {
         Some(params) => params.iter().find(|param| param.key == key).cloned(),
         None => params_of(state, def_id)
@@ -79,8 +77,7 @@ pub fn param_decl_of(state: &GameState, def_id: &str, key: &str) -> Option<Param
     if own.is_some() {
         return own;
     }
-    // R3574001: a past version (R3538002) may run a newer script; an undeclared number reads off today's
-    // catalog.
+    // R3574001: a past version (R3538002) may run a newer script, whose number reads off today's catalog.
     let card = crate::catalog::past_card_of(def_id);
     if card == def_id {
         return None;
@@ -88,8 +85,8 @@ pub fn param_decl_of(state: &GameState, def_id: &str, key: &str) -> Option<Param
     params_of(state, card).into_iter().find(|param| param.key == key)
 }
 
-/// R4382000: under a carried catalog (R767000), the build's declaration, as R3574001. Only `param_value` uses
-/// it: `param_or` keeps its printed number (R2657006), `declared_or` its flag.
+/// R4382000: under a carried catalog (R767000), the build's declaration, as R3574001. Only for `param_value`:
+/// `param_or` keeps its printed number (R2657006), `declared_or` its flag.
 fn carried_decl_of(state: &GameState, def_id: &str, key: &str) -> Option<Param> {
     crate::catalog::folding()?;
     crate::catalog::with_shipped(None, || {
@@ -98,7 +95,7 @@ fn carried_decl_of(state: &GameState, def_id: &str, key: &str) -> Option<Param> 
     })
 }
 
-/// B3.4 rule 5: the declared `step`, else `PARAM_DEFAULT_STEP` of the printed value.
+/// B3.4 rule 5: the declared `step`, else the default.
 pub fn param_step(param: &Param, printed: i32) -> i32 {
     if let Some(step) = param.step {
         return step.max(1);
@@ -106,7 +103,7 @@ pub fn param_step(param: &Param, printed: i32) -> i32 {
     default_param_step(printed)
 }
 
-/// B3.4 rule 5: `PARAM_DEFAULT_STEP` for a number printed `printed`.
+/// B3.4 rule 5: `PARAM_DEFAULT_STEP` by printed size.
 pub fn default_param_step(printed: i32) -> i32 {
     let size = printed.abs();
     if size <= PARAM_DEFAULT_STEP.small.up_to {
@@ -120,7 +117,7 @@ pub fn default_param_step(printed: i32) -> i32 {
     quarter.max(1)
 }
 
-/// B3.4 rule 5, R386: the floor: `min`, else 1, or the printed value if lower.
+/// B3.4 rule 5, R386: `min`, else 1, or the printed value if lower.
 fn param_min(param: &Param, printed: i32) -> i32 {
     param.min.unwrap_or_else(|| TUNE_MIN_AMOUNT.min(printed))
 }
@@ -129,7 +126,7 @@ fn param_max(param: &Param) -> Option<i32> {
     param.max
 }
 
-/// R749, R1431: either face, unless `tunedOn` names its one printing face.
+/// R749, R1431: either, unless `tunedOn` names its one printing face.
 fn tuned_on_face(param: &Param, radiant: bool) -> bool {
     match param.tuned_on {
         None => true,
@@ -138,15 +135,15 @@ fn tuned_on_face(param: &Param, radiant: bool) -> bool {
     }
 }
 
-/// R1430: an Activate ability with `power`'s id (`abilities_of`), or `<name>#n` on a fused card (R102).
+/// R1430: an Activate ability of that id (`abilities_of`), or `<name>#n` on a fused card (R102).
 fn has_power(state: &GameState, card: &CardInstance, power: &str) -> bool {
     crate::subsystems::activate::abilities_of(state, card)
         .iter()
         .any(|decl| decl.id.split('#').next() == Some(power))
 }
 
-/// B3.4 rule 3's Number row, KY's Constant: not off its `tunedOn` face (R749, R1431); a power's
-/// (`Param.power`) only while the card has it (R1430), its tuning kept.
+/// B3.4 rule 3's Number row, KY's Constant: not off its `tunedOn` face (R749, R1431); a power's only while
+/// the card has it (R1430), its tuning kept.
 pub fn param_in_reach(state: &GameState, card: &CardInstance, param: &Param) -> bool {
     if !tuned_on_face(param, card.radiant) {
         return false;
@@ -157,7 +154,7 @@ pub fn param_in_reach(state: &GameState, card: &CardInstance, param: &Param) -> 
     }
 }
 
-/// The one formula. R749, R1431: printed on the other face; an absent power's still tuned (R1430).
+/// R749, R1431: printed on the other face; an absent power's still tuned (R1430).
 fn value_with(param: &Param, radiant: bool, tuning: Option<&Tuning>, steps: Option<i32>) -> i32 {
     let printed = if radiant { param.radiant } else { param.base };
     if !tuned_on_face(param, radiant) {
@@ -186,7 +183,7 @@ fn value_with(param: &Param, radiant: bool, tuning: Option<&Tuning>, steps: Opti
     }
 }
 
-/// `param_value`'s options: another definition (a fused ingredient, `param`) and the face.
+/// Another definition (a fused ingredient, `param`) and the face.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ParamValueOptions {
     pub def_id: Option<String>,
@@ -226,8 +223,7 @@ pub fn param_value(
 }
 
 /// R386: a number a static flag stands for (#73's `cap`, #64's `giftLimit`, #79's `echoGain`, #84's `armor`
-/// and `paidArmor`): `flag` moved as tunes moved `key`, so a fused card's (R102) summed flag moves too. No
-/// `key`: `flag`.
+/// and `paidArmor`): `flag` moved as tunes moved `key`, so a fused card's (R102) sum moves too.
 pub fn declared_or(state: &GameState, card: &CardInstance, key: &str, flag: i32) -> i32 {
     let Some(param) = param_decl_of(state, &card.def_id, key) else {
         return flag;
@@ -242,7 +238,7 @@ pub fn declared_or(state: &GameState, card: &CardInstance, key: &str, flag: i32)
     flag + param_value(state, Some(card), key, ParamValueOptions::default()) - printed
 }
 
-/// What `param` reads: an `EffectContext` or a hook's argument.
+/// An `EffectContext` or a hook's argument.
 pub trait ParamContext {
     fn param_state(&self) -> &GameState;
     /// The running card, `None` once ceased.
@@ -252,7 +248,7 @@ pub trait ParamContext {
     fn param_data(&self) -> Option<&IndexMap<String, Value>> {
         None
     }
-    /// The running text's definition, absent on a hook's arguments.
+    /// Absent on a hook's arguments.
     fn param_def_id(&self) -> Option<&str> {
         None
     }
@@ -368,7 +364,7 @@ pub fn param<C: ParamContext + ?Sized>(ctx: &C, key: &str) -> i32 {
     param_read(ctx, key, None)
 }
 
-/// R2657006: `printed` when the folding definition lacks `key` (an older version's replay, R767000).
+/// R2657006: `printed` when the folding definition lacks `key` (an older replay, R767000).
 pub fn param_or<C: ParamContext + ?Sized>(ctx: &C, key: &str, printed: i32) -> i32 {
     param_read(ctx, key, Some(printed))
 }
@@ -376,7 +372,7 @@ pub fn param_or<C: ParamContext + ?Sized>(ctx: &C, key: &str, printed: i32) -> i
 fn param_read<C: ParamContext + ?Sized>(ctx: &C, key: &str, printed: Option<i32>) -> i32 {
     let state = ctx.param_state();
     let self_ = ctx.param_self();
-    // R1850000: a copier reads its copied text's numbers on the copied face.
+    // R1850000: a copier reads the copied text's numbers, on its face.
     let copied = if ctx.param_def_id().is_none() {
         self_.and_then(crate::subsystems::unit_text::unit_text_of)
     } else {
@@ -418,7 +414,7 @@ fn param_read<C: ParamContext + ?Sized>(ctx: &C, key: &str, printed: Option<i32>
     {
         return printed;
     }
-    // R4334000: a fused number read with no place named (an aura's) is the first declaring part's.
+    // R4334000: with no place named (an aura's), the first declaring part's.
     let radiant = face_of(state, &def_id, key, radiant);
     param_value(
         state,
@@ -431,14 +427,12 @@ fn param_read<C: ParamContext + ?Sized>(ctx: &C, key: &str, printed: Option<i32>
     )
 }
 
-/// R5049000: for the face model, which fills each fused part with its own number (R102), by `params_view`'s
-/// formula.
+/// R5049000: for the face model, which fills each fused part with its own number (R102).
 pub fn tuned_value(param: &Param, radiant: bool, tuning: Option<&Tuning>) -> i32 {
     value_with(param, radiant, tuning, None)
 }
 
-/// B3.4 rule 5, R386: `CardView.params`, a fused card's each on its ingredient's face (R4334000); `None` if
-/// none.
+/// B3.4 rule 5, R386: a fused card's each on its ingredient's face (R4334000).
 pub fn params_view(state: &GameState, instance: &CardInstance) -> Option<IndexMap<String, i32>> {
     let params = params_on_face(state, &instance.def_id, instance.radiant);
     if params.is_empty() {
@@ -454,7 +448,7 @@ pub fn params_view(state: &GameState, instance: &CardInstance) -> Option<IndexMa
     Some(out)
 }
 
-/// A number one step would change: declaration, steps, move.
+/// Declaration, steps, move.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SteppableParam {
     pub param: Param,
@@ -462,8 +456,8 @@ pub struct SteppableParam {
     pub delta: i32,
 }
 
-/// B3.4 rule 3's "Number" row: numbers in reach (`param_in_reach`) and live where the card is (`Param.read`,
-/// R3888000, R3888001) that a step in `direction` would change, in declaration order.
+/// B3.4 rule 3's "Number" row: numbers in reach and live where the card is (`Param.read`, R3888000, R3888001)
+/// that a step in `direction` would change, in declaration order.
 pub fn steppable_params(
     state: &GameState,
     instance: &CardInstance,
@@ -486,7 +480,7 @@ pub fn steppable_params_times(
     steppable_params_in(state, instance, change, times, zone)
 }
 
-/// R3888000: as though the card were in `zone` (a hidden Nerf reads the being-played column, R1845001).
+/// R3888000: as though in `zone` (a hidden Nerf reads the being-played column, R1845001).
 pub fn steppable_params_in(
     state: &GameState,
     instance: &CardInstance,
@@ -497,7 +491,7 @@ pub fn steppable_params_in(
     params_of(state, &instance.def_id)
         .into_iter()
         .filter(|param| param_in_reach(state, instance, param))
-        // R3888000: drawn only where its reader still can (R1748000's Cry, on the shown face, R2261001).
+        // R3888000: only where its reader still can (R1748000's Cry, on the shown face, R2261001).
         .filter(|param| is_live(state, instance, zone, param_acts(state, instance, param)))
         .filter_map(|param| {
             let toward_better = if change == TuneDirection::Upgrade { 1 } else { -1 };

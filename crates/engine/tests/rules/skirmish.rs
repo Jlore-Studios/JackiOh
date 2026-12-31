@@ -289,7 +289,7 @@ fn r9253000_a_piece_outside_a_skirmish_still_builds_its_ship_on_the_board() {
     let ship = moored(&state).expect("a Dormant Starship");
     assert_eq!(stats(&state, &ship.id), (3, 3));
     assert!(state.skirmish.is_none());
-    // In a skirmish the same death takes no zone, and the ship is made as it launches.
+    // In a skirmish the death takes no zone, and the ship is made as it launches.
     let mut state = fleet_board("r9253000-skirmish");
     state.skirmish = Some(Skirmish {
         numbers: [(grunt().id, GRUNT)].into(),
@@ -319,7 +319,7 @@ fn pieces_waiting(state: &GameState) -> &[StarshipPieceRecord] {
     &state.skirmish.as_ref().expect("one").starships.p1.pieces
 }
 
-/// p1's own Starship, launched as its Unit `last` falls: its Attack and Health.
+/// p1's own Starship, launched as its Unit `last` falls: its stats.
 fn launched_with_nobody_left(state: &mut GameState, last: &str) -> (i32, i32) {
     kill(state, last);
     assert!(launch_waiting(state, P1));
@@ -452,7 +452,7 @@ fn r9253001_burn_ticks_for_the_side_named_and_no_other() {
 #[test]
 fn r9254000_a_skirmish_casts_a_spell_for_a_side() {
     let mut state = board("r9254000");
-    // In place of the keywords' cards: the state is made first, the cards of the Spell after it.
+    // The state is made first, the Spell's cards after it.
     register_spell_verb_fixtures();
     let unit = put_at(&mut state, &riser.id, unit_slot(P1, 3));
     let before = hash_state(&state);
@@ -490,7 +490,7 @@ fn r9254000_a_skirmish_casts_a_spell_for_a_side() {
     );
 }
 
-/// `board` as a skirmish, whose steps the driver's perks are made of.
+/// `board` as a skirmish.
 fn perk_board(seed: &str) -> GameState {
     let mut state = board(seed);
     state.skirmish = Some(Skirmish::default());

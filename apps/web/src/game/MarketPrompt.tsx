@@ -9,6 +9,7 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { answerAction } from "./actions.ts";
 import { useCardInfo } from "./catalog.ts";
 import { useFaceModel } from "./faces.ts";
+import { PromptCountdown } from "./PromptCountdown.tsx";
 import "./market.css";
 
 /** ME-MARKET (Meditative #42 CN Flea Market, R1000–R1002): the night market's stall. The engine
@@ -23,6 +24,8 @@ type MarketProps = {
   onAction: (action: ActionBody) => void;
   /** The event type animating the open modal, for `data-animating` (as `PromptModal`'s). */
   animating?: string;
+  /** As `Prompt`'s. */
+  promptEndsAt?: number | null | undefined;
 };
 
 const LEAVE = "none";
@@ -161,6 +164,7 @@ export default function MarketPrompt(props: MarketProps) {
             ))}
           </div>
           <h2 className="market-title">{title}</h2>
+          <PromptCountdown endsAt={props.promptEndsAt} />
           <p className="market-purse" data-testid="market-purse" data-money={money} role="status">
             {priced(props.pending.budget ?? 0, money)}
           </p>

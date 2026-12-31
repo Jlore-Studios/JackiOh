@@ -463,6 +463,20 @@ const DRAW: Readonly<Record<Exclude<KeywordKind, "Divine Shield" | "Armor">, () 
     </Part>
   ),
 
+  // R10343020: Two-Man, two cards in one zone, the one in front (left or right of it) drawn whole.
+  "Two-Man-L": () => (
+    <Part className="kw-glyph-art kw-duo" anim fit="contain">
+      <rect x="46" y="20" width="36" height="52" rx="4" fill="#8f7bd8" stroke="#0b0d12" strokeWidth="3" />
+      <rect x="18" y="28" width="36" height="52" rx="4" fill="#ffd98a" stroke="#0b0d12" strokeWidth="3" />
+    </Part>
+  ),
+  "Two-Man-R": () => (
+    <Part className="kw-glyph-art kw-duo" anim fit="contain">
+      <rect x="46" y="20" width="36" height="52" rx="4" fill="#ffd98a" stroke="#0b0d12" strokeWidth="3" />
+      <rect x="18" y="28" width="36" height="52" rx="4" fill="#8f7bd8" stroke="#0b0d12" strokeWidth="3" />
+    </Part>
+  ),
+
   Flexible: () => (
     <Part className="kw-glyph-art kw-flexible" anim fit="contain">
       <path d="M12 26 H88 M12 74 H88" stroke="#0b0d12" strokeWidth="9" strokeLinecap="round" />

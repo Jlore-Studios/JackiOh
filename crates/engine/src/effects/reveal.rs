@@ -1,8 +1,8 @@
 //! Reveal (Classic #88 Siphon Squad, #65 Ace in the Hole's Radiant; R686): a backrow Trap made public while
 //! armed.
 //!
-//! Revealed is not face-down (`preview::is_face_down`) but NOT face-up: an unfired Trap still fires
-//! (`traps::is_spent` keys on `faceUp`). R78's reset clears it. No event: the next view is the reveal.
+//! Revealed is not face-down but NOT face-up: an unfired Trap still fires (`traps::is_spent` keys on
+//! `faceUp`). R78's reset clears it. No event: the next view is the reveal.
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -69,8 +69,8 @@ pub struct RevealHandArgs {
     pub player: Option<crate::effects::targets::PlayerSpec>,
 }
 
-/// R5865300 (VG #31 VG Flare): the cards in that hand now show their faces to the other player, each until
-/// it leaves the hand; a card arriving later stays hidden. No event: the next view is the reveal.
+/// R5865300 (VG #31 VG Flare): the cards now in that hand show their faces to the other player, each until it
+/// leaves the hand; later arrivals stay hidden. No event: the next view is the reveal.
 pub fn reveal_hand(args: RevealHandArgs) -> Effect {
     Effect::new("revealHand", move |ctx| {
         let spec = args.player.unwrap_or(crate::effects::targets::PlayerSpec::Enemy);

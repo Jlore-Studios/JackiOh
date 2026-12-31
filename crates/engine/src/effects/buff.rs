@@ -1,8 +1,8 @@
-//! Permanent stat buffs and keyword grants: §10.4's layer 4, stored on the instance (§10.4 sums them),
-//! dropped by R78 off the field.
+//! Permanent stat buffs and keyword grants: §10.4's layer 4, stored on the instance, dropped by R78 off the
+//! field.
 //!
 //! B5 E38: one on a card in hand or deck rides it onto the field (skipping R78's reset; R243 shows the
-//! owner), gone in a graveyard or exile (R215). Writes go by id, as resolvers hand back copies.
+//! owner), gone in a graveyard or exile (R215). Writes go by id, as resolvers return copies.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -19,7 +19,7 @@ use crate::state::{CardInstance, GameState, Grant, find_instance, find_instance_
 use crate::wire::{GameEvent, Keyword, KeywordKind, PlayerId, ZoneName, has_keyword};
 use crate::zones::active_units_of;
 
-/// A stat change in attack, max health, or both (#4, #43, #63).
+/// Attack, max health, or both (#4, #43, #63).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -60,12 +60,12 @@ fn pool_of(entries: &[&str]) -> Vec<Keyword> {
         .collect()
 }
 
-/// R21's pool in order, which random keywords draw from (B3.4 too).
+/// R21's pool in order, for random keywords (B3.4 too).
 pub fn random_pool_keywords() -> Vec<Keyword> {
     pool_of(RANDOM_KEYWORD_POOL)
 }
 
-/// R9968000: the pool of a skirmish and of the shops around it.
+/// R9968000: the pool of a skirmish and its shops.
 pub fn skirmish_pool_keywords() -> Vec<Keyword> {
     pool_of(SKIRMISH_KEYWORD_POOL)
 }
@@ -83,8 +83,8 @@ fn amount_of(attack: Option<i32>, health: Option<i32>) -> BuffAmount {
     BuffAmount { attack, health }
 }
 
-/// R7619002: how many times a stat gain lands on `unit`: once, or on a card in a hand one more time for
-/// each extra run of the strongest hand-buff multiplier acting on that hand's side (R820).
+/// R7619002: how many times a stat gain lands on `unit`: once, or on a card in a hand once more per extra run
+/// of the strongest hand-buff multiplier acting on that hand's side (R820).
 fn hand_buff_times(state: &GameState, unit: &CardInstance) -> i32 {
     let zone = find_instance(state, &unit.id).map_or(&unit.zone, |live| &live.zone);
     match zone {
@@ -96,8 +96,8 @@ fn hand_buff_times(state: &GameState, unit: &CardInstance) -> i32 {
     }
 }
 
-/// A layer-4 buff; `report` false is R440's silent change. R5113000: Immutable refuses others' buffs.
-/// R7619002: a gain (never a loss) on a card in a hand is multiplied by `hand_buff_times`.
+/// `report` false is R440's silent change. R5113000: Immutable refuses others' buffs. R7619002: a gain (never
+/// a loss) in a hand is multiplied.
 fn apply_buff(ctx: &mut EffectContext<'_>, unit: &CardInstance, amount: &BuffAmount, report: bool) {
     let times = hand_buff_times(ctx.sink.state, unit);
     let gained = |n: i32| if n > 0 { n.saturating_mul(times) } else { n };
@@ -120,12 +120,11 @@ fn apply_buff(ctx: &mut EffectContext<'_>, unit: &CardInstance, amount: &BuffAmo
     }
 }
 
-/// R7767009: `apply_buff` unreported (R440), for a growth in a hand (`hand_growth.rs`).
+/// R7767009: `apply_buff` unreported (R440), for `hand_growth.rs`.
 pub(crate) fn buff_silently(ctx: &mut EffectContext<'_>, unit: &CardInstance, attack: i32, health: i32) {
     apply_buff(ctx, unit, &amount_of(Some(attack), Some(health)), false);
 }
 
-/// `buff`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -147,7 +146,6 @@ pub fn buff(args: BuffArgs) -> Effect {
     })
 }
 
-/// `buffAllUnits`' side.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
@@ -156,7 +154,6 @@ pub enum BuffAllSide {
     Both(BuffAllBoth),
 }
 
-/// The literal "both".
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum BuffAllBoth {
@@ -164,7 +161,6 @@ pub enum BuffAllBoth {
     Both,
 }
 
-/// `buffAllUnits`' argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -177,7 +173,7 @@ pub struct BuffAllUnitsArgs {
     pub health: Option<i32>,
 }
 
-/// #43's "+X/+Y to every unit you control", in lane order; a Spell's skips Spell-immune Units (R4453000).
+/// #43, in lane order; a Spell's skips Spell-immune Units (R4453000).
 pub fn buff_all_units(args: BuffAllUnitsArgs) -> Effect {
     Effect::new("buffAllUnits", move |ctx| {
         let players: Vec<PlayerId> = match args.side {
@@ -207,7 +203,7 @@ pub fn buff_all_units(args: BuffAllUnitsArgs) -> Effect {
     })
 }
 
-/// R21, §10.4: the grant itself, on one instance.
+/// R21, §10.4: the grant itself.
 pub(crate) fn grant_onto(unit: &mut CardInstance, keyword: &Keyword) {
     if keyword.kind() == KeywordKind::DivineShield {
         unit.divine_shield_spent = None;
@@ -216,7 +212,7 @@ pub(crate) fn grant_onto(unit: &mut CardInstance, keyword: &Keyword) {
         unit.reborn_spent = None;
     }
 
-    // R5236020, R5359004: Unlucky and Durability sum like Lucky.
+    // R5236020, R5359004: these sum like Lucky.
     let stacks = crate::tuning::sums_across_sources(keyword.kind());
     let already = unit.granted_keywords.iter().any(|k| k.kind() == keyword.kind());
     if stacks || !already {
@@ -224,16 +220,16 @@ pub(crate) fn grant_onto(unit: &mut CardInstance, keyword: &Keyword) {
     }
 }
 
-/// Add a keyword to `grantedKeywords` (§10.4), a set but for Armor, Lucky, Unlucky and Durability, which sum
-/// (§6.1, R5236020, R5359004); a spent Divine Shield or Reborn returns. R2280001: Animated on a backrow card
-/// with stats animates at the next check. R5113000: Immutable refuses others' grants.
+/// Grants are a set (§10.4) but for Armor, Lucky, Unlucky and Durability, which sum (§6.1, R5236020,
+/// R5359004); a spent Divine Shield or Reborn returns. R2280001: Animated on a backrow card with stats
+/// animates at the next check. R5113000: Immutable refuses others' grants.
 fn grant_to(ctx: &mut EffectContext<'_>, unit: &mut CardInstance, keyword: &Keyword, report: bool) {
     if !crate::restrictions::immutable_keeps_off(ctx, unit) {
         land_grant(ctx, unit, keyword, report);
     }
 }
 
-/// After Immutable lets it through (R5113000). R9944000: one the game has no card with lands nowhere.
+/// After Immutable's check (R5113000). R9944000: a keyword the game has no card with lands nowhere.
 fn land_grant(ctx: &mut EffectContext<'_>, unit: &mut CardInstance, keyword: &Keyword, report: bool) {
     if crate::skirmish::lacks(ctx.sink.state, keyword.kind()) {
         return;
@@ -267,7 +263,6 @@ fn land_grant(ctx: &mut EffectContext<'_>, unit: &mut CardInstance, keyword: &Ke
     }
 }
 
-/// `grantKeyword`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -285,7 +280,7 @@ pub(crate) fn grant_arriving_keyword(args: GrantKeywordArgs) -> Effect {
     Effect::new("grantKeyword", move |ctx| grant_keyword_on(ctx, &args, false))
 }
 
-/// `grantKeyword`'s body; no Immutable refusal on arrival (R5113000).
+/// No Immutable refusal on arrival (R5113000).
 fn grant_keyword_on(ctx: &mut EffectContext<'_>, args: &GrantKeywordArgs, refused_by_immutable: bool) {
     let Some(DamageTarget::Unit { mut instance }) = resolve_target(ctx, &args.target) else {
         return;
@@ -296,14 +291,13 @@ fn grant_keyword_on(ctx: &mut EffectContext<'_>, args: &GrantKeywordArgs, refuse
     land_grant(ctx, &mut instance, &args.keyword, true);
 }
 
-/// A keyword given to a card already returned to a hand by the same effect list.
+/// For a card already returned to a hand by the same effect list.
 pub(crate) fn grant_in_hand(ctx: &mut EffectContext<'_>, id: &str, keyword: &Keyword) {
     if let Some(mut held) = find_instance(ctx.sink.state, id).cloned() {
         land_grant(ctx, &mut held, keyword, true);
     }
 }
 
-/// `grantKeywords`' argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -312,8 +306,8 @@ pub struct GrantKeywordsArgs {
     pub keywords: Vec<Keyword>,
 }
 
-/// R5113001 (S+ #46): `keywords` to one card in order, target and Immutable read once first, so giving
-/// Immutable or Immune to Spells still gives the rest (R3547002).
+/// R5113001 (S+ #46): target and Immutable are read once first, so giving Immutable or Immune to Spells still
+/// gives the rest (R3547002).
 pub fn grant_keywords(args: GrantKeywordsArgs) -> Effect {
     Effect::new("grantKeywords", move |ctx| {
         let Some(DamageTarget::Unit { mut instance }) = resolve_target(ctx, &args.target) else {
@@ -328,20 +322,19 @@ pub fn grant_keywords(args: GrantKeywordsArgs) -> Effect {
     })
 }
 
-/// R1870002: Echo repeats a resolving card gave itself (`gain_echo`); R215's reset clears them.
+/// R1870002: Echo repeats a resolving card gave itself; R215's reset clears them.
 pub const ECHO_GAINED_KEY: &str = "echoGained";
 
-/// `gainEcho`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct GainEchoArgs {
-    /// Repeats gained (1 for Stinkyscape #4.2).
+    /// Repeats (1 for Stinkyscape #4.2).
     pub amount: i32,
 }
 
-/// R1870002 (Stinkyscape #4.2): `amount` more Echo repeats for the resolving card (§6.2, via
-/// `state.echoQueue`), at most `SELF_ECHO_GAIN_CAP` a play.
+/// R1870002 (Stinkyscape #4.2): more Echo repeats for the resolving card (§6.2, via `state.echoQueue`), at
+/// most `SELF_ECHO_GAIN_CAP` a play.
 pub fn gain_echo(args: GainEchoArgs) -> Effect {
     Effect::new("gainEcho", move |ctx| {
         let Some(card) = ctx.live_self().cloned() else {
@@ -370,7 +363,6 @@ pub fn gain_echo(args: GainEchoArgs) -> Effect {
     })
 }
 
-/// `grantAbility`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -387,10 +379,9 @@ pub struct GrantAbilityArgs {
     pub on: Option<crate::state::GrantOn>,
 }
 
-/// ME-GRANT (MD-D13): grant a field card a Death ability, data on the instance, the hook registered by the
-/// granter's `Script.grants`, run after its own Death. R5237006: `on: EndOfTurn` makes it End of turn (FvH
-/// #79). R5653000: another card's grant passes an Immutable card by, as a granted keyword does; its own
-/// lands (R23).
+/// ME-GRANT (MD-D13): grant a field card a Death ability, data on the instance, its hook registered by the
+/// granter's `Script.grants`, run after the card's own Death. R5237006: `on: EndOfTurn` makes it End of turn
+/// (FvH #79). R5653000: an Immutable card refuses another card's grant, not its own (R23).
 pub fn grant_ability(args: GrantAbilityArgs) -> Effect {
     Effect::new("grantAbility", move |ctx| {
         // R174: by id at its stay, else the first chosen (as `setRadiant`).
@@ -426,13 +417,13 @@ pub fn grant_ability(args: GrantAbilityArgs) -> Effect {
     })
 }
 
-/// Pool keywords this unit holds from no source (§10.4, R21).
+/// Pool keywords this unit has from no source (§10.4, R21).
 fn pool_candidates(ctx: &EffectContext<'_>, unit: &CardInstance) -> Vec<Keyword> {
     let held = unit_view(ctx.sink.state, unit).keywords;
     candidates_beside(random_pool_in(ctx.sink.state), &held)
 }
 
-/// R21, R781004: the combat keywords of `pool` that `held` leaves open: none held, no Taunt beside Indestructible (R347).
+/// R21, R781004: the keywords of `pool` not in `held`, and no Taunt beside Indestructible (R347).
 pub fn candidates_beside(pool: Vec<Keyword>, held: &[Keyword]) -> Vec<Keyword> {
     let indestructible = has_keyword(held, KeywordKind::Indestructible);
     pool.into_iter()
@@ -441,10 +432,9 @@ pub fn candidates_beside(pool: Vec<Keyword>, held: &[Keyword]) -> Vec<Keyword> {
         .collect()
 }
 
-/// R781004: `draw_combat_keywords`' default memory key (§10.1).
+/// R781004: the default memory key (§10.1).
 pub const COMBAT_KEYWORDS_KEY: &str = "combatKeywords";
 
-/// `drawCombatKeywords`' argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -454,8 +444,8 @@ pub struct DrawCombatKeywordsArgs {
     pub key: Option<String>,
 }
 
-/// R781004 (Meditative #65): §10.4 takes no rng, so `count` different pool keywords (R21,
-/// `candidates_beside`) are drawn once at an event into `memory` for `conditionalKeywords` (R78 clears them).
+/// R781004 (Meditative #65): §10.4 takes no rng, so `count` different pool keywords (R21) are drawn once at
+/// an event into `memory` for `conditionalKeywords` (R78 clears them).
 pub fn draw_combat_keywords(args: DrawCombatKeywordsArgs) -> Effect {
     Effect::new("drawCombatKeywords", move |ctx| {
         let key = args
@@ -487,7 +477,7 @@ pub fn draw_combat_keywords(args: DrawCombatKeywordsArgs) -> Effect {
     })
 }
 
-/// R781004: the kept keywords, read back defensively (JSON).
+/// R781004: read back defensively (JSON).
 pub fn drawn_combat_keywords(card: &CardInstance, key: Option<&str>) -> Vec<Keyword> {
     card.memory
         .get(key.unwrap_or(COMBAT_KEYWORDS_KEY))
@@ -495,7 +485,7 @@ pub fn drawn_combat_keywords(card: &CardInstance, key: Option<&str>) -> Vec<Keyw
         .unwrap_or_default()
 }
 
-/// R3778000: what blocks a new draw: the card's keywords and all of `kept`.
+/// R3778000: what blocks a new draw.
 fn held_beside(state: &GameState, card: &CardInstance, kept: &[Keyword]) -> Vec<Keyword> {
     let mut held = unit_view(state, card).keywords;
     held.extend(kept.iter().cloned());
@@ -503,8 +493,8 @@ fn held_beside(state: &GameState, card: &CardInstance, kept: &[Keyword]) -> Vec<
 }
 
 /// R3778000: top `card`'s field list `key` up to `count`: the list is never shortened in a stay, so only the
-/// excess is drawn, appended, by R781004's rules (R21's pool via `candidates_beside`, every one left when
-/// fewer remain). With no list yet, the arrival draw.
+/// excess is drawn, appended, by R781004's rules (R21's pool, all that is left when fewer remain). With no
+/// list yet, the arrival draw.
 fn top_up_onto(ctx: &mut EffectContext<'_>, card: &CardInstance, count: i32, key: &str) {
     let mut kept = drawn_combat_keywords(card, Some(key));
     let want = usize::try_from(count).unwrap_or(0);
@@ -528,8 +518,7 @@ fn top_up_onto(ctx: &mut EffectContext<'_>, card: &CardInstance, count: i32, key
     }
 }
 
-/// R3778000: for an Aura following its number, the running card's list topped up to `count` (arrival and
-/// fusion draw).
+/// R3778000: `top_up_onto` for the running card, whose Aura follows its number (arrival and fusion draw).
 pub fn top_up_combat_keywords(args: DrawCombatKeywordsArgs) -> Effect {
     Effect::new("topUpCombatKeywords", move |ctx| {
         let key = args.key.as_deref().unwrap_or(COMBAT_KEYWORDS_KEY);
@@ -542,8 +531,8 @@ pub fn top_up_combat_keywords(args: DrawCombatKeywordsArgs) -> Effect {
     })
 }
 
-/// R3778000: "Has {number} random combat keywords": the list's first as many as the number reads (R386), so a
-/// lower number hides the newest. Draws nothing (§10.4).
+/// R3778000: "Has {number} random combat keywords": the list's first `number` (R386), so a lower number hides
+/// the newest. Draws nothing (§10.4).
 pub fn aura_combat_keywords(args: &HookArgs<'_>, number: &str, key: Option<&str>) -> Vec<Keyword> {
     let shown = usize::try_from(param(args, number)).unwrap_or(0);
     drawn_combat_keywords(args.self_, key)
@@ -553,8 +542,8 @@ pub fn aura_combat_keywords(args: &HookArgs<'_>, number: &str, key: Option<&str>
 }
 
 /// R3778000: after a verb raises a field card's declared number, a card following it
-/// (`Script::combat_keywords_follow`) draws the excess over its list; with no list yet its arrival (or fusion
-/// or copy, R4839000) draw is still to come.
+/// (`Script::combat_keywords_follow`) draws the excess; with no list yet, its arrival (or fusion or copy,
+/// R4839000) draw is still to come.
 pub(crate) fn follow_combat_keywords(ctx: &mut EffectContext<'_>, card_id: &str) {
     if find_instance(ctx.sink.state, card_id)
         .is_some_and(|card| card.memory.contains_key(COMBAT_KEYWORDS_KEY))
@@ -563,8 +552,8 @@ pub(crate) fn follow_combat_keywords(ctx: &mut EffectContext<'_>, card_id: &str)
     }
 }
 
-/// R3778000, R4839000: top `card_id`'s list up to the number its text follows (`top_up_onto`); off the field
-/// or following none, nothing. Also for `copy_unit_text`'s copier.
+/// R3778000, R4839000: top `card_id`'s list up to the number its text follows; off the field or following
+/// none, nothing. Also for `copy_unit_text`'s copier.
 pub(crate) fn top_up_to_number(ctx: &mut EffectContext<'_>, card_id: &str) {
     let Some(card) = find_instance(ctx.sink.state, card_id).cloned() else {
         return;
@@ -586,7 +575,6 @@ pub(crate) fn top_up_to_number(ctx: &mut EffectContext<'_>, card_id: &str) {
     top_up_onto(ctx, &card, count, COMBAT_KEYWORDS_KEY);
 }
 
-/// `grantRandomKeywords`' argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -596,7 +584,7 @@ pub struct GrantRandomKeywordsArgs {
     pub count: Option<i32>,
 }
 
-/// R21: #63's and #80's random keywords, none held. R5113000: none, and no draw, for Immutable (R129).
+/// R21: #63's and #80's, none already held. R5113000: none, and no draw, for Immutable (R129).
 pub fn grant_random_keywords(args: GrantRandomKeywordsArgs) -> Effect {
     Effect::new("grantRandomKeywords", move |ctx| {
         grant_random_on(ctx, &args, true)
@@ -610,7 +598,7 @@ pub(crate) fn grant_arriving_random_keywords(args: GrantRandomKeywordsArgs) -> E
     })
 }
 
-/// `grantRandomKeywords`' body; no Immutable refusal on arrival (R5113000).
+/// No Immutable refusal on arrival (R5113000).
 fn grant_random_on(ctx: &mut EffectContext<'_>, args: &GrantRandomKeywordsArgs, refused_by_immutable: bool) {
     let Some(DamageTarget::Unit { instance }) = resolve_target(ctx, &args.target) else {
         return;
@@ -636,7 +624,6 @@ fn grant_random_on(ctx: &mut EffectContext<'_>, args: &GrantRandomKeywordsArgs, 
     }
 }
 
-/// `buffCards`' argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -648,8 +635,8 @@ pub struct BuffCardsArgs {
     pub health: Option<i32>,
 }
 
-/// B5 E38: "+X/+Y" to every card a card scope reaches (Classic+ #40); silent in a pile someone may not read,
-/// lest `buffed` count the filters' passes (R440, R243).
+/// B5 E38: "+X/+Y" to every card in a scope (Classic+ #40); silent in a pile someone may not read, lest
+/// `buffed` count the filters' passes (R440, R243).
 pub fn buff_cards(args: BuffCardsArgs) -> Effect {
     Effect::new("buffCards", move |ctx| {
         let amount = amount_of(args.attack, args.health);
@@ -660,7 +647,6 @@ pub fn buff_cards(args: BuffCardsArgs) -> Effect {
     })
 }
 
-/// `grantKeywordCards`' argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -669,7 +655,7 @@ pub struct GrantKeywordCardsArgs {
     pub keyword: Keyword,
 }
 
-/// B5 E38: grant `keyword` as `buffCards` gives stats (Classic+ #77, R440).
+/// B5 E38: a keyword, as `buffCards` gives stats (Classic+ #77, R440).
 pub fn grant_keyword_cards(args: GrantKeywordCardsArgs) -> Effect {
     Effect::new("grantKeywordCards", move |ctx| {
         let scoped = cards_in_card_scope(ctx, &args.scope, None);

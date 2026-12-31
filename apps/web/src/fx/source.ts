@@ -12,6 +12,7 @@ import { CATALOG } from "../wire/cards.ts";
 import { tid } from "./build.ts";
 import { FX_CAUSE_TAG_TAIL_MS } from "./constants.ts";
 import type { FxAnchor, FxCauseTagCue, FxMemory, FxSplatLink } from "./types.ts";
+import { unitsShown } from "../game/twoMan.ts";
 
 const SIDES: readonly Side[] = ["you", "opponent"];
 
@@ -21,7 +22,7 @@ type FxSourceKind = "unit" | "backrow" | "hand" | "trap" | "hero";
 function renderedSource(view: PlayerView, id: string): { anchor: FxAnchor; kind: FxSourceKind } | null {
   for (const side of SIDES) {
     const sv = side === "you" ? view.you : view.opponent;
-    for (const unit of sv.units) {
+    for (const unit of unitsShown(sv)) {
       if (unit !== null && unit.instanceId === id) return { anchor: tid(testid.card(id)), kind: "unit" };
     }
     for (const slot of sv.backrow) {

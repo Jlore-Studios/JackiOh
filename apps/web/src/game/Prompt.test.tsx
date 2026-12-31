@@ -7,12 +7,13 @@
 import { CATALOG } from "@jackioh/cards";
 import { KY_COMPETITION_SECONDS, MAX_MANA } from "@jackioh/engine/config";
 import type { ActionBody, CraftRecipe, PendingOption, PendingView, PlayerView } from "@jackioh/shared";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CHINESE } from "../cards/chinese.ts";
 import { resetLocaleForTests, setLocaleForTests } from "../i18n/i18n.ts";
 import { minuteSecondText } from "./countWords.ts";
+import { formatClock } from "./Clock.tsx";
 import Prompt, { PromptModal } from "./Prompt.tsx";
 import { IDLE, type Interaction } from "./actions.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, testid } from "./contract.ts";
@@ -1995,5 +1996,160 @@ describe("R9598000 the language a prompt's option names", () => {
     const option = screen.getByTestId("prompt-option-instance:c1");
     expect(option).toHaveAttribute("data-flagged-name", chinese);
     expect(option.getAttribute("aria-label")).toContain(chinese);
+  });
+});
+
+describe("the engine prompt's countdown", () => {
+  const LEFT_MS = 23_000;
+  const DISCOVER: PendingOption[] = [
+    { key: "mode:core-043", label: "Flood", defId: "core-043" },
+    { key: "mode:core-055", label: "Archivist", defId: "core-055" },
+    { key: "mode:core-066", label: "Lava Golem", defId: "core-066" },
+  ];
+
+  function sequenceView(): PlayerView {
+    return viewWith({
+      pending: pendingFor(
+        "answer",
+        [
+          { key: "mode:A", label: "First" },
+          { key: "mode:B", label: "Second" },
+        ],
+        { prompt: "Question?", streak: 0 },
+      ),
+    });
+  }
+
+  it("prompt countdown shows the live prompt deadline", () => {
+    try {
+      vi.useFakeTimers({ toFake: ["Date", "performance", "setInterval", "clearInterval"] });
+      const endsAt = performance.now() + LEFT_MS;
+      render(
+        <Prompt view={viewWith({ pending: pendingFor("discover", DISCOVER) })} promptEndsAt={endsAt} onAction={vi.fn()} />,
+      );
+      const countdown = screen.getByTestId("prompt-countdown");
+      expect(countdown).toHaveAttribute("role", "timer");
+      expect(countdown).toHaveAttribute("aria-label", "Time left");
+      expect(countdown).toHaveTextContent(formatClock(LEFT_MS));
+      act(() => {
+        vi.advanceTimersByTime(1_000);
+      });
+      expect(screen.getByTestId("prompt-countdown")).toHaveTextContent(formatClock(LEFT_MS - 1_000));
+      // The device's wall clock moving is not time passing.
+      vi.setSystemTime(Date.now() + 600_000);
+      act(() => {
+        vi.advanceTimersByTime(1_000);
+      });
+      expect(screen.getByTestId("prompt-countdown")).toHaveTextContent(formatClock(LEFT_MS - 2_000));
+      cleanup();
+      // A board pick's hint branch carries the same countdown.
+      render(
+        <Prompt
+          view={viewWith({
+            pending: pendingFor("zone", [{ key: "zone:p1:units:1", label: "Unit lane 1", player: "p1", row: "units", lane: 1 }]),
+          })}
+          promptEndsAt={endsAt}
+          onAction={vi.fn()}
+        />,
+      );
+      expect(screen.getByTestId("prompt-modal")).toHaveAttribute("data-board-pick", "true");
+      expect(screen.getByTestId("prompt-countdown")).toHaveTextContent(formatClock(LEFT_MS - 2_000));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ["craft", pendingFor("craft", [], { budget: 2 })],
+    ["market", pendingFor("market", [{ key: "none", label: "Leave" }], { budget: 5 })],
+    [
+      "target",
+      pendingFor("target", [{ key: "instance:e1", label: "Enemy unit", instanceId: "e1" }], { prompt: "Place a Plague Counter on a permanent" }),
+    ],
+  ])("prompt countdown shows in the %s prompt that draws its own dialog", (kind, pending) => {
+    try {
+      vi.useFakeTimers({ toFake: ["Date", "performance", "setInterval", "clearInterval"] });
+      const view = viewWith({ pending });
+      const { rerender } = render(<Prompt view={view} promptEndsAt={performance.now() + LEFT_MS} onAction={vi.fn()} />);
+      const modal = screen.getByTestId("prompt-modal");
+      expect(modal).toHaveAttribute("data-prompt-kind", kind);
+      expect(modal.getAttribute("data-board-only")).toBe(kind === "target" ? "true" : null);
+      expect(within(modal).getByTestId("prompt-countdown")).toHaveTextContent(formatClock(LEFT_MS));
+      act(() => {
+        vi.advanceTimersByTime(1_000);
+      });
+      expect(within(modal).getByTestId("prompt-countdown")).toHaveTextContent(formatClock(LEFT_MS - 1_000));
+      rerender(<Prompt view={view} promptEndsAt={null} onAction={vi.fn()} />);
+      expect(screen.queryByTestId("prompt-countdown")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("prompt countdown hides without a deadline, on mulligan, and beside the sequence clock", () => {
+    try {
+      vi.useFakeTimers({ toFake: ["Date", "performance", "setInterval", "clearInterval"] });
+      const endsAt = performance.now() + LEFT_MS;
+      // No deadline: no countdown.
+      render(<Prompt view={viewWith({ pending: pendingFor("discover", DISCOVER) })} onAction={vi.fn()} />);
+      expect(screen.queryByTestId("prompt-countdown")).toBeNull();
+      cleanup();
+      // Mulligan keeps its shared countdown: no dialog countdown.
+      render(
+        <Prompt
+          view={viewWith({
+            pending: pendingFor(
+              "mulligan",
+              [
+                { key: "h1", label: "One", instanceId: "h1" },
+                { key: "h2", label: "Two", instanceId: "h2" },
+              ],
+              { min: 2, max: 2 },
+            ),
+          })}
+          promptEndsAt={endsAt}
+          onAction={vi.fn()}
+        />,
+      );
+      expect(screen.getByTestId("prompt-modal")).toHaveAttribute("data-prompt-kind", "mulligan");
+      expect(screen.queryByTestId("prompt-countdown")).toBeNull();
+      cleanup();
+      // A sequence question keeps its own countdown.
+      closeSequence();
+      render(<Prompt view={sequenceView()} promptEndsAt={endsAt} onAction={vi.fn()} />);
+      expect(screen.getByTestId("prompt-sequence-clock")).toBeInTheDocument();
+      expect(screen.queryByTestId("prompt-countdown")).toBeNull();
+      cleanup();
+      // A play's own picker is never on a deadline.
+      render(
+        <PromptModal
+          source="play"
+          view={baseView()}
+          picker={{
+            chrome: "target",
+            title: "Choose a target",
+            items: [{ key: "instance:e1", label: "Enemy unit" }],
+            min: 1,
+            max: 1,
+            immediate: true,
+            initial: ["instance:e1"],
+            submit: () => ({}),
+          }}
+          boardTestids={[]}
+          onAction={vi.fn()}
+          promptEndsAt={endsAt}
+        />,
+      );
+      expect(screen.queryByTestId("prompt-countdown")).toBeNull();
+      cleanup();
+      // A replay draws the prompt as offered: no countdown.
+      render(
+        <Prompt view={viewWith({ pending: pendingFor("discover", DISCOVER) })} promptEndsAt={endsAt} onAction={vi.fn()} readOnly />,
+      );
+      expect(screen.queryByTestId("prompt-countdown")).toBeNull();
+    } finally {
+      closeSequence();
+      vi.useRealTimers();
+    }
   });
 });

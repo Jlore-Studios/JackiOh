@@ -40,12 +40,12 @@ fn noisy() -> CardDef {
     unit_def_of("noisy", 801)
 }
 
-/// A permanent carrying #64 Gifted Program's static flag (threshold 1), for R213's count.
+/// A permanent with #64 Gifted Program's flag (threshold 1), for R213's count.
 fn gifted() -> CardDef {
     unit_def_of("gifted", 802)
 }
 
-/// A unit-token card that can sit in a hand (#75), for R11's "leaves that zone".
+/// A unit-token card that can sit in a hand (#75): R11's "leaves that zone".
 fn hand_token() -> CardDef {
     CardDef {
         id: "mv-hand-token".to_string(),
@@ -178,7 +178,7 @@ fn at(state: &GameState, player: PlayerId, row: Row, lane: i32) -> Option<String
     card_at(state, slot(player, row, lane)).map(|card| card.id.clone())
 }
 
-/// A unit p1 controls and `player` owns: made in `player`'s hand, put in p1's unit lane 1.
+/// A unit `player` owns and p1 controls, moved from `player`'s hand to p1's unit lane 1.
 fn placed_from_hand_of(state: &mut GameState, def_id: &str, player: PlayerId) -> CardInstance {
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
     assert!(place_on_field(
@@ -327,7 +327,7 @@ mod exile_s6_3_m3_t1 {
         assert_eq!(now.damage, 0);
         assert_eq!(now.buffs, AttackHealth { attack: 0, health: 0 });
         assert!(now.radiant);
-        // R766: an exile pile takes the price too: its printed cost there.
+        // R766: an exile pile resets the price too, to its printed cost.
         assert_eq!(now.cost_mod, 0);
     }
 }
@@ -759,7 +759,7 @@ mod r16_discard_s6_3_m3_t1 {
 
 // counter
 
-/// B5 E1, R448: §10.5's announce for a Counter: the card in the resolving zone, announce open.
+/// B5 E1, R448: §10.5's announce for a Counter: the card in the resolving zone, still open.
 fn announced(state: &mut GameState, card: Option<CardInstance>) -> CardInstance {
     let Some(mut card) = card else {
         panic!("no card to announce");

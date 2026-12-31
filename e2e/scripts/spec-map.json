@@ -1284,13 +1284,16 @@
       "apps/web/src/net/",
       "apps/web/src/test/",
       "apps/web/src/wasm/",
+      "crates/cards/languages/",
       "e2e/support/evidence.ts",
       "e2e/support/focusZoom.ts",
       "e2e/support/french.ts",
       "e2e/support/layout.ts",
       "e2e/support/pool.ts",
+      "e2e/support/portuguese.ts",
       "e2e/support/room.ts",
       "e2e/support/testids.ts",
+      "e2e/support/turkish.ts",
       "e2e/support/types.ts"
     ],
     "deckbuilder-touch-drag.cy.tsx": [
@@ -1611,6 +1614,11 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
+    "jlards-slots.cy.tsx": [
+      "apps/web/src/game/",
+      "apps/web/src/jlards/",
+      "apps/web/src/test/"
+    ],
     "keyword-beats.cy.tsx": [
       "apps/web/src/fx/",
       "apps/web/src/game/",
@@ -1677,14 +1685,17 @@
       "apps/web/src/settings/",
       "apps/web/src/test/",
       "apps/web/src/wasm/",
+      "crates/cards/languages/",
       "e2e/support/artPages.tsx",
       "e2e/support/evidence.ts",
       "e2e/support/french.ts",
       "e2e/support/layout.ts",
       "e2e/support/pixels.ts",
       "e2e/support/pool.ts",
+      "e2e/support/portuguese.ts",
       "e2e/support/room.ts",
       "e2e/support/testids.ts",
+      "e2e/support/turkish.ts",
       "e2e/support/types.ts"
     ],
     "layer-budgets.cy.tsx": [

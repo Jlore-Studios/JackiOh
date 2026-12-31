@@ -261,7 +261,7 @@ Where a word means something else here, the mode says so in its own (`apps/web/s
 
 ## BG14. Statistics
 
-- A page of its own, `/battlegrounds/stats`, public: heroes, Units, backrow, tavern spells, augments and tribes, each with its average
+- A tab of `/stats` (`?game=battlegrounds`, where `/battlegrounds/stats` leads), public: heroes, Units, backrow, tavern spells, augments and tribes, each with its average
   place, top 4 rate, 1st rate, pick rate when offered and games counted, by patch. A row with too few games says so and shows no rate.
   Filtered by patch, tier and tribe.
 - And yours: your average place, top 4 rate, 1sts, best heroes and last games, each with its place, hero, last warband, augments and rating

@@ -2,6 +2,6 @@
 import type { Keyword } from "./Keyword";
 
 /**
- * R5865217: "your first attack each turn": `damage` more, a sure crit, and `keywords` for that combat.
+ * R5865217: `damage` more, a sure crit, and `keywords` for that combat.
  */
 export type FirstAttackRider = { damage?: number, crit?: boolean, keywords: Array<Keyword>, };

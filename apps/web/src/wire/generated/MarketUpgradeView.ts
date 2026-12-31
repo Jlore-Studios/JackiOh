@@ -2,7 +2,7 @@
 import type { TuningChange } from "./TuningChange";
 
 /**
- * R7580003: one Buff of a lot offered to the viewer: the change its buy lands, as `upgraded` reports it, and,
- * for a declared number, its value before and after.
+ * R7580003: one Buff of a lot: the change its buy lands, as `upgraded` reports it, and a declared number's
+ * value before and after.
  */
 export type MarketUpgradeView = { change: TuningChange, from?: number, to?: number, };

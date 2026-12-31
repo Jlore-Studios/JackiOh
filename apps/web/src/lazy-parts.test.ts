@@ -23,13 +23,18 @@ const COVERED_ELSEWHERE: readonly { file: string; draws: readonly string[]; why:
   },
   {
     file: "battlegrounds/BattlegroundsRoutes.tsx",
-    draws: ["game.Screen", "leaderboard.Screen", "statistics.Screen"],
+    draws: ["game.Screen", "leaderboard.Screen"],
     why: "drawn by the app's `/battlegrounds` routes alone, inside the route's boundary",
   },
   {
     file: "jlards/JlardsRoutes.tsx",
     draws: ["practice.Screen"],
     why: "drawn by the app's `/jlards` routes alone, inside the route's boundary",
+  },
+  {
+    file: "routes/statsRoute.tsx",
+    draws: ["battlegrounds.Screen", "dungeon.Screen"],
+    why: "each is the whole of `/stats` while its tab is shown, a route",
   },
   {
     file: "routes/DevButton.tsx",

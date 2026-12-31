@@ -12,7 +12,6 @@ use crate::script::{CostAura, CostAuraWhose, HookArgs};
 use crate::state::{CardInstance, CostRule, GameState, ModifierExpiry, ModifierKind, PlayerModifier};
 use crate::wire::{CardType, Enchantment, PLAYER_IDS, PlayerId, opponent_of};
 
-/// A `costRule` modifier: id, expiry, rule.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CostRuleModifier {
     pub id: String,
@@ -21,7 +20,6 @@ pub struct CostRuleModifier {
 }
 
 impl CostRuleModifier {
-    /// The modifier as a `costRule` one, if it is.
     pub fn of(modifier: &PlayerModifier) -> Option<CostRuleModifier> {
         match &modifier.kind {
             ModifierKind::CostRule { rule } => Some(CostRuleModifier {
@@ -34,14 +32,13 @@ impl CostRuleModifier {
     }
 }
 
-/// `price_rules_for`'s answer: the live modifiers and aura rules reaching a card.
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct PriceRules {
     pub mods: Vec<CostRuleModifier>,
     pub auras: Vec<CostAura>,
 }
 
-/// `climb_price_rules`'s answer: the price and the modifiers that changed it.
+/// The price and the modifiers that changed it.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct ClimbedPrice {
     pub price: i32,
@@ -129,7 +126,7 @@ pub fn cost_auras_for(state: &GameState, player: PlayerId, card: &CardInstance) 
         .collect()
 }
 
-/// R455: a card's price rules, `player`'s live `costRule` modifiers and the field's auras; bans aside.
+/// R455: `player`'s live `costRule` modifiers and the field's auras; bans aside.
 pub fn price_rules_for(
     state: &GameState,
     player: PlayerId,
@@ -152,8 +149,8 @@ pub fn price_rules_for(
     PriceRules { mods, auras }
 }
 
-/// R455: climb the rungs past R65's discounts; return the price and the modifiers that changed it (a
-/// threshold only when met). The caller applies R363's Curvature, being R65's.
+/// R455: climb the rungs past R65's discounts; a threshold counts as used only when met. The caller applies
+/// R363's Curvature, being R65's.
 pub fn climb_price_rules(price: i32, rules: &PriceRules, curvature: impl Fn(i32) -> i32) -> ClimbedPrice {
     let mut used: IndexSet<String> = IndexSet::new();
     let mut all: Vec<(&CostRule, Option<&str>)> = Vec::new();

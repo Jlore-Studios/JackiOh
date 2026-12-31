@@ -74,8 +74,10 @@ pub(crate) struct Fight {
     /// The target's strike back; nothing when none reaches the attacker (R783000).
     pub(crate) back: Blow,
     pub(crate) kills: bool,
-    /// Whether the strike back destroys the attacker (or exiles it, R4065001).
+    /// Whether the strike back destroys who takes it (or exiles it, R4065001).
     pub(crate) dies: bool,
+    /// R10343021: the front that takes the strike back for a Two-Man rear.
+    pub(crate) front: Option<CardInstance>,
     pub(crate) lands: bool,
 }
 
@@ -116,6 +118,7 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
             a.view.keywords.push(keyword);
         }
     }
+    let front = jackioh_engine::zones::front_of(state, attacker).cloned();
     // R1120, R1283: the bonus and the lane multiplier included.
     let combat = exchange(state, attacker, &a.view, target, &t.view, critted);
     a.pierce |= combat.strike.main_crits();
@@ -131,6 +134,7 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
                 combat,
                 kills: !dies,
                 dies,
+                front: None,
                 out: Blow::default(),
                 back: Blow::default(),
                 lands: false,
@@ -142,17 +146,20 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
     } else {
         blow(&a, combat.hit, combat.poisonous, &t)
     };
-    let mut back = if takes_strike_back(state, attacker, target) && !unreached(state, target, attacker) {
-        blow(&t, combat.strike_back, t.poisonous, &a)
-    } else {
-        Blow::default()
+    // R10343021: a front that is no Unit takes nothing.
+    let mut back = match jackioh_engine::zones::taker_of(state, attacker) {
+        Some(taker) if takes_strike_back(state, attacker, target) && !unreached(state, target, taker) => {
+            let shield = front.as_ref().map(|front| side_of(state, front));
+            blow(&t, combat.strike_back, t.poisonous, shield.as_ref().unwrap_or(&a))
+        }
+        _ => Blow::default(),
     };
     // §4.3 step 1: a First Strike attacker that destroys its target first takes no strike back.
     if a.first_strike && !t.first_strike && out.kills {
         back = Blow::default();
     }
     // §4.3 step 1, R4171000: an attacker a First Strike defender destroys first strikes nothing at all.
-    let lands = !(t.first_strike && !a.first_strike && back.kills);
+    let lands = !(t.first_strike && !a.first_strike && back.kills && front.is_none());
     if !lands {
         out = Blow::default();
     }
@@ -162,6 +169,7 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
         combat,
         kills: out.kills,
         dies: back.kills,
+        front,
         out,
         back,
         lands,
@@ -306,9 +314,10 @@ fn trade_value_as(
         back,
         kills,
         dies,
+        front,
         lands,
-        ..
     } = fought;
+    let struck = front.as_ref().unwrap_or(attacker);
     // §4.4 step 5: a Trample hit counts on a unit only up to its health; the rest is step 9's on the hero.
     let trample = has_keyword(&a.view.keywords, KeywordKind::Trample);
     let on_unit = |dealt: i32, to: &Side| {
@@ -374,16 +383,16 @@ fn trade_value_as(
     // R5229000, §4.4 step 7 (`fight` empties a blow that never lands).
     value += riders_price(state, target, out.dealt, out.rider_burn, out.rider_toxic, prices);
     if dies {
-        value -= removed(&t, attacker);
+        value -= removed(&t, struck);
     }
     if let Some(kind) = t.converts
         && !(a.first_strike && !t.first_strike && kills)
     {
-        value -= counter_price(state, attacker, kind, back.converted, prices);
+        value -= counter_price(state, struck, kind, back.converted, prices);
     }
     value -= riders_price(
         state,
-        attacker,
+        struck,
         back.dealt,
         back.rider_burn,
         back.rider_toxic,

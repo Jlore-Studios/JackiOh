@@ -35,7 +35,6 @@ fn index_of(order: &[&str], wanted: &str) -> i64 {
         .map_or(-1, |at| at as i64)
 }
 
-/// Past the mulligans, in the main phase of turn 1.
 fn playing(seed: &str, decks: Option<(Vec<String>, Vec<String>)>) -> GameState {
     let mut state = begin_game(&new_game(seed, decks)).state;
     let keep = ids(&state.players.p1.hand);
@@ -369,7 +368,7 @@ mod turn_loop_and_mana_m1_t6 {
 }
 
 // The end of a turn as a resumable sequence, and a delayed continuation's two shapes (§2.2, §9.3, §10.6; R62,
-// R113, R117, R122, R126, R127). Fixtures: `tn-` defs from 2400 (BUILD §0).
+// R113, R117, R122, R126, R127). Fixtures: `tn-` from 2400 (BUILD §0).
 
 fn fixture_def(name: &str, type_: &str, index: i32) -> CardDef {
     json_as(json!({
@@ -387,7 +386,7 @@ fn fixture_def(name: &str, type_: &str, index: i32) -> CardDef {
     }))
 }
 
-/// The note sink: a Field Spell in p1's backrow lane 5, its memory recording the order.
+/// The note sink: a Field Spell in p1's backrow lane 5, its memory logging the order.
 fn log_card() -> CardDef {
     fixture_def("log", "Field Spell", 2401)
 }
@@ -395,11 +394,11 @@ fn log_card() -> CardDef {
 fn table_card() -> CardDef {
     fixture_def("table", "Field Spell", 2402)
 }
-/// R127: its continuation is a `delayed` hook; it records whether it got a `ctx.self`.
+/// R127: its continuation is a `delayed` hook that notes whether it got a `ctx.self`.
 fn self_card() -> CardDef {
     fixture_def("self", "Field Spell", 2403)
 }
-/// A delayed effect that asks its controller: the end of turn pauses inside it.
+/// A delayed effect that asks its controller, pausing the end of turn.
 fn ask_card() -> CardDef {
     fixture_def("ask", "Field Spell", 2404)
 }
@@ -407,7 +406,7 @@ fn ask_card() -> CardDef {
 fn ask_hook_card() -> CardDef {
     fixture_def("askhook", "Field Spell", 2405)
 }
-/// The next end-of-turn trigger in R68's backrow order, which the pause must not skip.
+/// The next end-of-turn trigger in R68's order, which the pause must not skip.
 fn second_hook_card() -> CardDef {
     fixture_def("secondhook", "Field Spell", 2406)
 }
@@ -424,7 +423,7 @@ fn turn_defs() -> Vec<CardDef> {
 }
 
 const NOTE_LANE: i32 = 5;
-/// The step both table-shaped continuations below name (§10.6: script id + step + data).
+/// The step both table-shaped continuations name (§10.6: script id + step + data).
 const STEP: &str = "bolt";
 
 fn log_of(state: &GameState) -> Option<&CardInstance> {
@@ -461,7 +460,7 @@ fn notes(state: &GameState) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// §10.6: a one-answer prompt for the delayed effect's own controller.
+/// §10.6: a one-answer prompt for the delayed effect's controller.
 fn ask_controller() -> Effect {
     Effect::new("tn:ask", |ctx| {
         let player = ctx.controller;
@@ -544,7 +543,6 @@ fn turn_scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// Past the mulligans in p1's main phase, the note log in p1's backrow lane 5.
 fn turn_game(seed: &str) -> GameState {
     let fresh = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -641,7 +639,7 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
         assert_eq!(notes(&ended), vec!["table:4"]);
         // R62/§10.1: a resolved entry is dropped, never firing twice.
         assert!(ended.delayed.is_empty());
-        // R117: nothing paused, nothing owed; the remainder parks only at a pause.
+        // R117: nothing paused, nothing owed: only a pause parks the remainder.
         assert!(ended.work.is_empty());
     }
 
@@ -667,7 +665,7 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
 
         let ended = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
 
-        // Both resolved with no `ctx.self`: R113's "never dropped in silence" holds.
+        // Both resolved with no `ctx.self`: R113's "never dropped in silence".
         assert_eq!(notes(&ended), vec!["noSelf", "noSelf"]);
         assert!(ended.delayed.is_empty());
     }
@@ -682,7 +680,7 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
             &mut state,
             resume(&ask_card().id, "delayed", "", Some(&asking.id), json!({})),
         );
-        // R68's creation order: due at the same point, this one waits for the first.
+        // R68's creation order: due at the same point, it waits for the first.
         let second = delay_at_end_of_p1(
             &mut state,
             resume(
@@ -716,12 +714,12 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
         assert_eq!(round_trip(&parked), parked);
         assert!(can_resume(&paused, &parked.resume));
 
-        // §10.1: the paused game survives a round trip and resumes from the copy.
+        // §10.1: the paused game round-trips and resumes from the copy.
         let round = round_trip(&paused);
         let answered = answer_open_prompt(&round);
 
-        // R122: the answering action finishes what the prompt cut off: the answered step, the delayed entry
-        // behind it, cleanup, the next turn.
+        // R122: the answer finishes what the prompt cut off: the answered step, the delayed entry behind it,
+        // cleanup, the next turn.
         assert_eq!(notes(&answered), vec!["ask1", "answered", "table:2"]);
         assert!(answered.delayed.is_empty());
         assert!(answered.players.p1.turn_log.unspent_at_end.is_some());
@@ -762,8 +760,8 @@ mod r62_r113_r117_r126_r127_delayed_continuations_and_the_end_of_turn_2_2_10_6 {
         let resumed = answer_result(&paused);
         assert_eq!(resumed.error, None);
 
-        // R62's whole order across the pause: queued triggers, the window's event (emitted once), delayed
-        // effects, cleanup, the next turn.
+        // R62's whole order across the pause: queued triggers, the window's event (once), delayed effects,
+        // cleanup, the next turn.
         assert_eq!(
             notes(&resumed.state),
             vec!["trigger1", "answered", "trigger2", "table:2"]

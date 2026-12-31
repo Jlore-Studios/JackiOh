@@ -1,13 +1,15 @@
-//! SPEC §8.19 VG+ #8 Brim Stoner (R9663034, R9663036, R62, R3540000).
-//! Cry: `smokes` Smokes placed as #7 Clove's are, never Radiant on either face. Aura (§10.4 layer 5): Frenzy to
-//! its controller's Units while a Smoke lies on their side, anywhere in a pile (R9663036). End of its controller's
-//! turn (R62): each Smoke on the enemy side Burns the enemy Unit in its lane, a GIGA in each lane it covers, or
-//! with none there the enemy hero.
+//! SPEC §8.19 VG+ #8 Brim Stoner (R9663034, R10343024, R3540000).
+//! Cry: `smokes` Smokes placed as #7 Clove's are, never Radiant on either face. Aura: a Unit in a Two-Man pair
+//! with a Smoke has Frenzy if it is its controller's (§10.4 layer 5), and holds `burn` Burn if it is an enemy
+//! (`burns_duos_of`, R10343024), given again after each trigger.
+//! `script_before_10343` keeps the Aura and the End of turn that read every Smoke on a side (R9663036, R62) for
+//! replays (R767000).
 
 use jackioh_engine::effects::burn;
 use jackioh_engine::prelude::*;
+use jackioh_engine::zones::paired_with;
 
-use super::t_smoke::{PLACE_STEP, place_smokes, place_step, smoke_lanes};
+use super::t_smoke::{self, PLACE_STEP, place_smokes, place_step, smoke_lanes};
 
 pub const ID: &str = "vaingloriousplus-008";
 
@@ -43,6 +45,27 @@ fn brim_stoner() -> Script {
     Script {
         cry: Some(hook(|ctx| place_smokes(param(&*ctx, "smokes")))),
         resume: IndexMap::from([(PLACE_STEP, place_step(false))]),
+        static_flags: Some(StaticFlags {
+            burns_duos_of: Some(t_smoke::ID.to_string()),
+            ..StaticFlags::default()
+        }),
+        aura: Some(aura_hook(|a| {
+            let (state, yours) = (a.state, your_units(&a));
+            vec![AuraEntry {
+                applies: Box::new(move |card: &CardInstance| yours(card) && paired_with(state, card, t_smoke::ID)),
+                mod_: StatMod {
+                    keywords: Some(vec![Keyword::Frenzy]),
+                    ..StatMod::default()
+                },
+            }]
+        })),
+        ..Script::default()
+    }
+}
+
+fn earlier_brim_stoner() -> Script {
+    Script {
+        static_flags: None,
         aura: Some(aura_hook(|a| {
             if smoke_lanes(a.state, a.self_.controller).is_empty() {
                 return vec![];
@@ -56,24 +79,35 @@ fn brim_stoner() -> Script {
             }]
         })),
         end_of_turn: Some(hook(|ctx| burns(&*ctx))),
-        ..Script::default()
+        ..brim_stoner()
+    }
+}
+
+/// The faces differ in the declared `smokes` alone.
+fn both(face: Script) -> CardScripts {
+    CardScripts {
+        base: face.clone(),
+        radiant: face,
     }
 }
 
 pub fn script() -> CardScripts {
-    // The faces differ in the declared `smokes` alone.
-    CardScripts {
-        base: brim_stoner(),
-        radiant: brim_stoner(),
-    }
+    both(brim_stoner())
+}
+
+/// R767000: before #10343.
+pub fn script_before_10343() -> CardScripts {
+    both(earlier_brim_stoner())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_10343};
     use crate::scripts::vainglorious_plus::t_smoke;
     use crate::testing::*;
+    use crate::under_kept;
     use jackioh_engine::afflictions::{burn_on, hero_burn_of};
+    use jackioh_engine::zones::rears_at;
 
     const WALL: &str = "stand-in (1) 0/20";
     const BURN: i32 = 3;
@@ -120,43 +154,68 @@ mod tests {
         assert_eq!(place_all(true), RADIANT_SMOKES);
     }
 
+    /// p1's Brim Stoner played into lane 1, a Smoke on p1's lane 2 and p2's lane 1, any others on backrow zones.
+    fn smoked(radiant: bool) -> Scenario {
+        let mut s = board(
+            json!({
+                "hand": [card_spec(ID, radiant), FILLER],
+                "mana": 10,
+                "field": [{ "def": VANILLA, "lane": 2 }, { "def": VANILLA, "lane": 3 }],
+            }),
+            json!({ "field": [{ "def": WALL, "lane": 1 }, { "def": WALL, "lane": 2 }] }),
+        );
+        s.play(ID, json!({ "zone": 1 }));
+        s.answer(json!([{ "pick": "zone", "player": "p1", "row": "units", "lane": 2 }]));
+        s.answer(json!([{ "pick": "zone", "player": "p2", "row": "units", "lane": 1 }]));
+        let mut lane = 1;
+        while s.state().pending.is_some() {
+            s.answer(json!([{ "pick": "zone", "player": "p2", "row": "backrow", "lane": lane }]));
+            lane += 1;
+        }
+        s
+    }
+
+    /// The Unit behind the Smoke in `lane`.
+    fn behind(s: &Scenario, player: PlayerId, lane: i32) -> CardInstance {
+        let slot = ZoneSlot { player, row: Row::Units, lane };
+        assert_eq!(s.unit(player, lane).map(|front| front.def_id), Some(t_smoke::ID.to_string()));
+        rears_at(s.state(), slot).first().expect("a Unit behind the Smoke").clone()
+    }
+
     #[test]
-    fn r9663036_a_smoke_anywhere_in_a_pile_of_its_side_lends_frenzy() {
+    fn r10343024_a_smoke_gives_its_partner_frenzy_if_yours_and_burn_if_the_enemys() {
         for radiant in [false, true] {
-            let mut s = board(
-                json!({
-                    "field": [{ "def": ID, "lane": 1, "radiant": radiant }, { "def": VANILLA, "lane": 2 }],
-                    "backrow": [{ "def": MANA_WELL, "lane": 1 }, smoke_over(1)],
-                }),
-                json!({ "field": [{ "def": VANILLA, "lane": 1 }] }),
-            );
-            assert!(has_frenzy(&s, P1, 1) && has_frenzy(&s, P1, 2));
-            assert!(!has_frenzy(&s, P2, 1), "its controller's Units alone");
-            s.activate(t_smoke::ID, json!({}));
-            assert_eq!(s.backrow(P1, 1).map(|card| card.def_id), Some(MANA_WELL.to_string()));
-            assert!(has_frenzy(&s, P1, 2), "from the bottom too");
+            let s = smoked(radiant);
+            let (ours, theirs) = (behind(&s, P1, 2), behind(&s, P2, 1));
+            let frenzy = |card: &CardInstance| has_keyword(&s.stats(card).keywords, KeywordKind::Frenzy);
+            assert!(frenzy(&ours) && !frenzy(&theirs), "radiant {radiant}");
+            assert!(!has_frenzy(&s, P1, 3), "radiant {radiant}: no Smoke, no Frenzy");
+            assert_eq!((burn_on(&ours), burn_on(&theirs)), (0, BURN), "radiant {radiant}");
+            assert_eq!(burn_on(&s.unit_at(P2, 2)), 0, "radiant {radiant}: no Smoke, no Burn");
         }
     }
 
     #[test]
-    fn a_smoke_on_the_enemy_side_alone_lends_none() {
-        let s = board(
-            json!({ "field": [{ "def": ID, "lane": 1 }] }),
-            json!({ "backrow": [smoke(1)] }),
-        );
-        assert!(!has_frenzy(&s, P1, 1));
+    fn r10343024_the_burn_comes_back_after_it_triggers() {
+        let mut s = smoked(false);
+        s.end_turn();
+        s.end_turn();
+        let wall = behind(&s, P2, 1);
+        assert_eq!((wall.damage, burn_on(&wall)), (BURN, BURN));
     }
 
     #[test]
-    fn r9663036_each_enemy_smoke_burns_its_lanes_unit_or_the_hero_at_end_of_turn() {
-        for radiant in [false, true] {
+    fn r9663036_the_kept_script_lends_its_side_frenzy_and_burns_each_smokes_lane() {
+        under_kept(ID, script_before_10343(), || {
             let mut s = board(
-                json!({ "field": [{ "def": ID, "lane": 1, "radiant": radiant }], "backrow": [smoke(5)] }),
+                json!({ "field": [{ "def": ID, "lane": 1 }, { "def": VANILLA, "lane": 2 }], "backrow": [{ "def": MANA_WELL, "lane": 1 }, smoke_over(1)] }),
                 json!({
                     "field": [{ "def": WALL, "lane": 1 }, { "def": WALL, "lane": 3 }],
                     "backrow": [{ "def": MANA_WELL, "lane": 1 }, smoke_over(1), smoke_over(1), smoke(2)],
                 }),
             );
+            assert!(has_frenzy(&s, P1, 1) && has_frenzy(&s, P1, 2));
+            assert!(!has_frenzy(&s, P2, 1), "its controller's Units alone");
             let burned = s.unit_at(P2, 1).id;
             let spared = s.unit_at(P2, 3).id;
             s.end_turn();
@@ -164,18 +223,6 @@ mod tests {
             assert_eq!(burn_on(s.card(spared.as_str())), 0, "no Smoke in lane 3");
             assert_eq!(hero_burn_of(s.state(), P2), BURN, "lane 2 has no Unit");
             assert_eq!(hero_burn_of(s.state(), P1), 0, "its own side's Smoke burns nothing");
-        }
-    }
-
-    #[test]
-    fn its_opponents_end_of_turn_burns_nothing() {
-        let mut s = board(
-            json!({ "field": [{ "def": ID, "lane": 1 }] }),
-            json!({ "field": [{ "def": WALL, "lane": 1 }] }),
-        );
-        s.end_turn();
-        let wall = s.unit_at(P2, 1).id;
-        s.end_turn();
-        assert_eq!(burn_on(s.card(wall.as_str())), 0);
+        });
     }
 }

@@ -1,9 +1,9 @@
 //! What every play leaves to be counted (docs/classic-sets.md B5 E4, R451); `query.rs` reads it.
 //!
 //! §10.5 step 4 counts a play as it places the card (`turnLog.playedIds`, `cardsPlayed`, R213's `costsPaid`,
-//! R55's `played`) and here: per turn, plays by type played as (B2.7, Classic+ #37 Wardrum); per game, plays
-//! by tag in `gameLog`, never reset (Classic+ #64 Mulch Muncher's Fruit); the last Spell (Classic #57 Echo,
-//! `state.lastSpell`) and each player's last face-up play (`gameLog.lastFaceUpPlay`), never cleared.
+//! R55's `played`) and here: per turn, plays by type played as (B2.7, Classic+ #37); per game, plays by tag
+//! in `gameLog`, never reset (Classic+ #64); the last Spell (Classic #57, `state.lastSpell`) and each
+//! player's last face-up play (`gameLog.lastFaceUpPlay`), never cleared.
 //!
 //! A cast counts (R70); a countered play never reaches step 4 (R448); an Echo repeat is no play (§6.2).
 
@@ -52,7 +52,7 @@ pub fn record_play(state: &mut GameState, player: PlayerId, card: &CardInstance)
     // MD-B15, R923: tags as played, granted ones included.
     let tags: Vec<Tag> = crate::query::tags_of(state, card);
     // R4593000: the single-player set (held ones included), logged only in a game holding an Infinite Assault
-    // card (`recursion_log::kept`, R4589000), so no other game's state moves.
+    // card (R4589000), so no other game's state moves.
     let set = crate::recursion_log::kept(state)
         .then(|| crate::catalog::find_def(Some(&*state), &card.def_id).map(|def| def.set))
         .flatten()
@@ -143,8 +143,8 @@ pub fn record_play(state: &mut GameState, player: PlayerId, card: &CardInstance)
     }
 }
 
-/// R4593000, B5 E4: this game's plays from single-player set `set` (Infinite Assault #195 Power Law), never
-/// reset; 0 where none is logged.
+/// R4593000, B5 E4: this game's plays from single-player set `set` (IA #195), never reset; 0 where none is
+/// logged.
 pub fn played_this_game_from_set(state: &GameState, player: PlayerId, set: SetName) -> i32 {
     state.players[player]
         .game_log
@@ -155,8 +155,8 @@ pub fn played_this_game_from_set(state: &GameState, player: PlayerId, set: SetNa
         .unwrap_or(0)
 }
 
-/// R7619003: whether this game logs play discounts: once logged, or while a `reads_play_discounts` card is
-/// anywhere, so no other game's state moves (R767000).
+/// R7619003: true once one is logged, or while a `reads_play_discounts` card is anywhere, so no other game's
+/// state moves (R767000).
 fn discounts_kept(state: &GameState) -> bool {
     let logged = |player: PlayerId| {
         state.players[player]
@@ -170,8 +170,7 @@ fn discounts_kept(state: &GameState) -> bool {
             .any(|card| crate::scripts::flags_of(state, card).reads_play_discounts == Some(true))
 }
 
-/// R7619003: log a play from a hand's discount, its printed cost (`mana::printed_cost`, R65) less
-/// `cost_paid`; nothing for a discount of 0 or less.
+/// R7619003: log a hand play's discount, its printed cost (R65) less `cost_paid`, if above 0.
 pub fn record_discount(state: &mut GameState, player: PlayerId, card: &CardInstance, cost_paid: i32) {
     let discount = crate::mana::printed_cost(state, card).saturating_sub(cost_paid);
     if discount <= 0 || !discounts_kept(state) {

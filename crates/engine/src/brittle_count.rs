@@ -1,6 +1,6 @@
 //! Brittle X's count on a card instance (docs/classic-sets.md B3.3, R385, R441, R638): readers and sink-free
-//! writes. Kept in every zone (R78), ticking only on the field, never copied (R57). Imports nothing heavier
-//! than the catalog, so `zones.rs` and `layers.rs` avoid the destroy machinery.
+//! writes. Kept in every zone (R78), ticking only on the field, never copied (R57). Imports nothing
+//! heavier than the catalog, so `zones.rs` and `layers.rs` avoid the destroy machinery.
 
 use crate::faces::{card_type_of, running_face};
 use crate::state::{BrittleCounter, CardInstance, GameState, find_instance, find_instance_mut};

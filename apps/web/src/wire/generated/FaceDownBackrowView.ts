@@ -3,8 +3,7 @@ import type { BackrowView } from "./BackrowView";
 import type { CardMark } from "./CardMark";
 
 /**
- * The face-down member of `BackrowView`, a marker: §10.8 grants the non-controller only that something is
- * there and its cost (R351).
+ * The face-down member of `BackrowView`: §10.8 grants the non-controller only its presence and cost (R351).
  */
 export type FaceDownBackrowView = { 
 /**
@@ -12,17 +11,16 @@ export type FaceDownBackrowView = {
  */
 faceDown: true, 
 /**
- * R351, R370: a face-down Trap's cost, shown to both players as its controller sees it (§6.3 Cost, R65).
- * Set on every top card, never on one beneath a pile (R10178000), whose back is drawn without it.
+ * R351, R370: a face-down Trap's cost, shown to both players as its controller sees it (§6.3 Cost, R65),
+ * on every top card but never on one beneath a pile (R10178000).
  */
 cost?: number, 
 /**
- * B5 E19, R471: the face-down card's Plague Counters; tokens are public, so both see the count on its
- * back. Absent at none.
+ * B5 E19, R471: its Plague Counters, public as tokens are.
  */
 plague?: number, 
 /**
- * B5 E21: how many dormant cards lie beneath it.
+ * B5 E21: the dormant cards beneath it.
  */
 buried?: number, 
 /**
@@ -30,15 +28,14 @@ buried?: number,
  */
 beneath?: Array<BackrowView>, 
 /**
- * R437: the face-down card's marks, which a player who may not read it sees on its back (R33).
+ * R437: its marks, seen on its back by who may not read it (R33).
  */
 marks?: Array<CardMark>, 
 /**
- * R3546004: fills four zones from here, the other three shown empty; public even face-down, never
- * `false`.
+ * R3546004: `UnitView.giga`, public even face-down.
  */
 giga?: true, 
 /**
- * R9762003: with `giga`, fills its whole side from here; public as `giga` is.
+ * R9762003: with `giga`, fills its whole side from here; public too.
  */
 wide?: true, };

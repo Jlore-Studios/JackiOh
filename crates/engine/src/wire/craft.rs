@@ -1,12 +1,11 @@
 //! ME-CRAFT's wire types (`docs/meditative-set.md` M6 #17, R880–R883): a `craft` answer's recipe, the block
-//! price tables and the editor's preview.
+//! prices and the editor's preview.
 //!
 //! A recipe is plain data like every `Selection`, serialized as the client writes it (camelCase, absent
 //! `Option`s skipped), so it survives a paused state's JSON round trip (§10.6, R113) and names the definition
-//! it compiles to (R882). Meditative+ adds the potion frame (M+ #16, #16.1), which the recipe carries
-//! (`frame`), and Scratch Pad's canvas (M+ #26), which only the prompt carries (`CraftMode::Scratch`):
-//! R1182000 to R1182002. Vainglorious #95 Craft an Item crafts an Item of a kind (`item`), R7768004; Vainglorious+
-//! #14 a Field Spell of two chosen effects (`field`), R9663071.
+//! it compiles to (R882). Meditative+ adds the recipe's potion frame (M+ #16, #16.1) and, on the prompt only,
+//! Scratch Pad's canvas (M+ #26, `CraftMode::Scratch`): R1182000 to R1182002. Vainglorious #95 crafts an Item
+//! (`item`, R7768004); Vainglorious+ #14 a Field Spell of two chosen effects (`field`, R9663071).
 
 use serde::{Deserialize, Serialize};
 
@@ -15,8 +14,8 @@ use crate::wire::catalog_types::{CardDef, CardType, KeywordKind, Tag};
 use crate::wire::string_union;
 
 string_union! {
-    /// R7768004 (VG E18, #95 Craft an Item): the Item kind a crafted Item is, each one of the set's Item tags
-    /// ("weapon" is Power).
+    /// R7768004 (VG E18, #95 Craft an Item): a crafted Item's kind, one of the set's Item tags ("weapon" is
+    /// Power).
     pub enum CraftItemKind {
         Consumable = "consumable",
         Utility = "utility",
@@ -38,7 +37,6 @@ impl CraftItemKind {
         }
     }
 
-    /// Its name on a prompt's option.
     pub fn label(self) -> &'static str {
         match self {
             CraftItemKind::Consumable => "Consumable",
@@ -52,7 +50,7 @@ impl CraftItemKind {
 
 string_union! {
     /// R9663071 (VG+ #14 J-lease V-Vain EX-plorer): an effect a crafted Field Spell's Activate may do, sized
-    /// by the card's Cost (`subsystems::field_craft`); the last four are the Radiant face's.
+    /// by its Cost (`subsystems::field_craft`); the last four are the Radiant face's.
     pub enum CraftFieldOption {
         BurstingGeyser = "Bursting Geyser",
         LavaStream = "Lava Stream",
@@ -69,7 +67,7 @@ string_union! {
 }
 
 impl CraftFieldOption {
-    /// R9663071: one of the "secret extra options" only the Radiant face offers.
+    /// R9663071: one of the "secret extra options" only the Radiant face has.
     pub fn is_secret(self) -> bool {
         matches!(
             self,
@@ -81,8 +79,7 @@ impl CraftFieldOption {
     }
 }
 
-/// R7768004: a crafted Item kind's frame: the card type it is, the hats it may put effects under and the verbs
-/// it may use. The table is in `config.rs`.
+/// R7768004: a crafted Item kind's card type, and the hats and verbs it may use. The table is in `config.rs`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CraftItemRow {
     pub kind: CraftItemKind,
@@ -93,8 +90,8 @@ pub struct CraftItemRow {
 
 string_union! {
     /// A hat a recipe may put effects under: a Unit takes `cry`, `death`, `startOfTurn`, `endOfTurn`; a Field
-    /// Spell `cry`, `startOfTurn`, `endOfTurn`; a Spell `whenCast`; a Trap exactly one reveal hat (R883); a
-    /// Potion `whenCast` alone (R1563008). `activate` stays so an old recipe still reads.
+    /// Spell the same except `death`; a Spell `whenCast`; a Trap one reveal hat (R883); a Potion `whenCast`
+    /// alone (R1563008). `activate` stays so an old recipe still reads.
     pub enum CraftHatKind {
         Cry = "cry",
         Death = "death",
@@ -109,8 +106,8 @@ string_union! {
 }
 
 string_union! {
-    /// R1182000, R1182001, R1563008: the fixed frame, a Potion (M+ #16, cost (1)) or a HUGE Potion (#16.1,
-    /// cost (3), five times the points): a statless Spell tagged Potion whose one hat is When cast.
+    /// R1182000, R1182001, R1563008: a fixed frame: a Potion (M+ #16, cost (1)) or a HUGE Potion (#16.1, cost
+    /// (3), five times the points), a statless Spell tagged Potion whose one hat is When cast.
     pub enum CraftFrame {
         Potion = "potion",
         HugePotion = "hugePotion",
@@ -119,8 +116,8 @@ string_union! {
 
 string_union! {
     /// A `craft` prompt's mode beyond #17's crafter (none): `scratch` is Scratch Pad's canvas (R1182002), the
-    /// full budget where #17's has about 20% fewer points (R3043000), without presets, tooltips or hints;
-    /// `potion` and `hugePotion` the potion frame (R1182000, R1182001).
+    /// full budget where #17's has about 20% fewer points (R3043000), without presets, tooltips or hints; the
+    /// others are the potion frames (R1182000, R1182001).
     pub enum CraftMode {
         Scratch = "scratch",
         Potion = "potion",
@@ -129,7 +126,6 @@ string_union! {
 }
 
 impl CraftMode {
-    /// The answer's recipe's frame: the potion modes' own, none from scratch.
     pub fn frame(self) -> Option<CraftFrame> {
         match self {
             CraftMode::Scratch => None,
@@ -140,7 +136,7 @@ impl CraftMode {
 }
 
 string_union! {
-    /// One effect verb a recipe may use: the effects-library call the block becomes (R883).
+    /// An effect verb a recipe may use: the effects-library call it becomes (R883).
     pub enum CraftVerb {
         DamageTarget = "damageTarget",
         DamageEnemyHero = "damageEnemyHero",
@@ -169,7 +165,7 @@ string_union! {
     }
 }
 
-/// One keyword block: the keyword and, for Armor, its N. Every other keyword takes no N (R883).
+/// A keyword block; only Armor takes an N (R883).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -184,7 +180,7 @@ pub struct CraftKeyword {
     pub n: Option<i32>,
 }
 
-/// One effect block: the verb and, where it takes one, its N, keyword (`grantKeyword`) or card type.
+/// An effect block: the verb and, where it takes one, its N, keyword (`grantKeyword`) or card type.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -218,8 +214,7 @@ pub struct CraftHat {
     pub effects: Vec<CraftEffect>,
 }
 
-/// A `craft` answer (`Selection::Craft`): the card, within the prompt's point and lines-of-code budgets
-/// (R880).
+/// A `craft` answer (`Selection::Craft`): the card, within the prompt's point and line budgets (R880).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -238,18 +233,18 @@ pub struct CraftRecipe {
     pub keywords: Vec<CraftKeyword>,
     pub echo: i32,
     pub hats: Vec<CraftHat>,
-    /// R1182000: the recipe's potion frame; absent on #17's and Scratch Pad's, so their JSON, digest and id
-    /// are unchanged (R882, D9).
+    /// R1182000: the potion frame; absent on #17's and Scratch Pad's, so their JSON, digest and id are
+    /// unchanged (R882, D9).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub frame: Option<CraftFrame>,
-    /// R7768004: the Item kind of #95's crafted Item; absent on every other recipe, so their JSON, digest and
-    /// id are unchanged (R882).
+    /// R7768004: #95's Item kind; absent on every other recipe, so their JSON, digest and id are unchanged
+    /// (R882).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub item: Option<CraftItemKind>,
-    /// R9663071: the two effects of VG+ #14's crafted Field Spell, in the order picked; absent on every other
-    /// recipe, so their JSON, digest and id are unchanged (R882).
+    /// R9663071: VG+ #14's two effects, in the order picked; absent on every other recipe, so their JSON,
+    /// digest and id are unchanged (R882).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub field: Option<[CraftFieldOption; FIELD_CRAFT_EFFECTS]>,
@@ -273,7 +268,7 @@ impl CraftRecipe {
 
 /// R1563007: the blocks a `craft` prompt offers, Kazakus style (`CRAFT_OFFER_KEYWORDS`, `CRAFT_OFFER_HATS`,
 /// `CRAFT_OFFER_VERBS` of them), drawn from the match rng as it opens; its answer may use no other. Scratch
-/// Pad's is empty, coding from the whole palette (R1182002).
+/// Pad's is empty: it has the whole palette (R1182002).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -287,7 +282,7 @@ pub struct CraftOffer {
     pub verbs: Vec<CraftVerb>,
 }
 
-/// A verb price row: `points + per_n × N`, halved (rounded up) when `halve`; `lines` counts a targeted verb's
+/// A verb's price: `points + per_n × N`, halved (rounded up) when `halve`; `lines` counts a targeted verb's
 /// `TargetDecl` line (R883). Serialize only: the table is in `config.rs`.
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
@@ -306,7 +301,7 @@ pub struct CraftVerbPrice {
     pub takes_n: bool,
 }
 
-/// A keyword price row: `points`, or `per_n × N` for Armor; `spell` marks those a Spell may take (R883).
+/// A keyword's price: `points`, or `per_n × N` for Armor; `spell` marks those a Spell may take (R883).
 /// Serialize only: the table is in `config.rs`.
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
@@ -322,7 +317,7 @@ pub struct CraftKeywordPrice {
     pub spell: bool,
 }
 
-/// A hat price row: the hook's `lines`, the `multiplier` on its effects' points, and the card types that may
+/// A hat's price: the hook's `lines`, the `multiplier` on its effects' points, and the card types that may
 /// take it (R883). Serialize only: the table is in `config.rs`.
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
@@ -339,8 +334,8 @@ pub struct CraftHatPrice {
     pub types: &'static [CardType],
 }
 
-/// The editor's preview (`craft_preview`): the engine's verdict, problems, points and lines against budgets,
-/// and the card it would make (R880). The client decides nothing (CLAUDE.md rule 7).
+/// The editor's preview (`craft_preview`): the engine's verdict, problems, costs against budgets, and the
+/// card it would make (R880). The client decides nothing (CLAUDE.md rule 7).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",

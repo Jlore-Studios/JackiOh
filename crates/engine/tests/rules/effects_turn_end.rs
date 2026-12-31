@@ -27,7 +27,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// p1's main phase, turn 1, mulligans done, the note log in p2's backrow.
+/// p1's main phase, turn 1, the note log in p2's backrow.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
     for player in [P1, P2] {
@@ -211,7 +211,7 @@ mod b5_e10_end_your_turn_r456 {
 
     #[test]
     fn r456_a_prompt_the_action_opened_is_answered_first_the_paused_game_survives_json_and_replays() {
-        // Quickdraw opens p1's hand with it: an all-actions game a replay folds.
+        // Quickdraw opens p1's hand with it, so a replay folds the whole game.
         let seed = "turn-end-replay";
         let decks: (Vec<String>, Vec<String>) = (
             std::iter::once(turn_fx::cut_asker().id)
@@ -510,7 +510,7 @@ mod b5_e10_the_opponents_trap_ends_the_turn_r456_the_ai_card_rate_limit {
         assert!(
             index_of(&types, GameEventType::CardResolved) < index_of(&types, GameEventType::TurnCutShort)
         );
-        // Fired face-up to its graveyard: both read what cut the turn.
+        // Fired face-up: both read what cut the turn.
         for viewer in [P1, P2] {
             assert!(matches_object(
                 &first_cut_in(&view_for(&after, viewer).events),

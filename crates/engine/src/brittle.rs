@@ -1,5 +1,5 @@
-//! Brittle X (docs/classic-sets.md B3.3, R385): the count, its tick and its crumbling. `turn.rs` runs
-//! `brittle_tick` after the mana refresh (§2.2, R62) and settles after it.
+//! Brittle X (docs/classic-sets.md B3.3, R385). `turn.rs` runs `brittle_tick` after the mana refresh (§2.2,
+//! R62) and settles after it.
 //!
 //! Counts tick on the field only (R638). Hidden information (R440): a count the other player may not read
 //! ticks silently; a crumble never does.
@@ -11,26 +11,21 @@ use crate::prelude::json_as;
 use crate::preview::is_face_down;
 use crate::script::EngineSink;
 use crate::state::{BrittleCounter, CardInstance, GameState, find_instance, find_instance_mut};
-use crate::wire::{CounterKind, GameEvent, PlayerId, ZoneName};
+use crate::wire::{CounterKind, GameEvent, PlayerId, Row, ZoneName};
 
 pub use crate::brittle_count::{
     active_brittle_count, gain_brittle_count, give_brittle_count, printed_brittle_of, start_brittle_on_field,
 };
 
 /// B3.3 rule 2, R638: the cards whose counts tick, in R68's order (a card under a Stack is off the field,
-/// R13), read once as copies. A Dormant card's waits (§6.1 Dormant, R1839000, R4454004).
+/// R13, bar a Two-Man rear, R10343020), read once as copies. A Dormant card's waits (§6.1 Dormant, R1839000, R4454004).
 fn ticked_cards(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     let side = &state.players[player];
     let mut cards: Vec<CardInstance> = Vec::new();
     // As `zones::active_units_of`: tops by lane, then carried Units (R446).
     for lane in 0..UNIT_ZONES.max(0) as usize {
-        if let Some(top) = side
-            .units
-            .get(lane)
-            .and_then(|pile| pile.as_ref())
-            .and_then(|pile| pile.first())
-        {
-            cards.push(top.clone());
+        if let Some(pile) = side.units.get(lane).and_then(|pile| pile.as_ref()) {
+            cards.extend_from_slice(crate::zones::acting_in(pile));
         }
     }
     for held in side.carried.iter().flatten().flatten() {
@@ -40,6 +35,12 @@ fn ticked_cards(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
         if let Some(card) = side.backrow.get(lane).and_then(|card| card.as_ref()) {
             cards.push(card.clone());
         }
+        let slot = crate::zones::ZoneSlot {
+            player,
+            row: Row::Backrow,
+            lane: crate::capped_i32(lane + 1),
+        };
+        cards.extend_from_slice(crate::zones::rears_at(state, slot));
     }
     cards.retain(|card| !crate::slumber::is_slumbering(card));
     cards

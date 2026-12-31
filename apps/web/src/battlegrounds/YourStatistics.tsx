@@ -1,4 +1,4 @@
-// The Yours tab of `/battlegrounds/stats` (#9263, R9259004): the player's average place, rates, best heroes and last
+// The Yours tab of the Battlegrounds statistics (#9263, R9259004): the player's average place, rates, best heroes and last
 // ranked games, each with its place, hero, last warband, augments and rating change.
 
 import { useEffect, useRef, useState, type ReactElement } from "react";

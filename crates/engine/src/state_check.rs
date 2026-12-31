@@ -2,9 +2,9 @@
 //! cast and combat, never between one effect's hits (R59).
 //!
 //! A Death hook (§4.5 step 3) can open a prompt (§9.3), so the pass resumes through `state.work` alone
-//! (R113): the hook parks its tail and the pass's rest (R68's order, reserved zones, report) rides in the
-//! same item as plain JSON. It carries whole instances (R78, R89): the pre-move snapshot stays `ctx.self`. R117: the pass is owed the moment it pauses, never in
-//! advance, so a loop in its hooks cannot re-run its step.
+//! (R113): the hook's tail and the pass's rest (R68's order, reserved zones, report) park in one item of
+//! plain JSON, with whole instances (R78, R89) as the pre-move snapshot stays `ctx.self`. R117: the pass is
+//! owed the moment it pauses, never in advance, so a loop in its hooks cannot re-run its step.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -26,32 +26,36 @@ use crate::wire::{
 use crate::work::{PAUSE_KEY, PausedStep, WorkPlan, engine_resume, paused_of};
 use crate::zones::{BOTH_ROWS, MoveResult, OffFieldZone, PlaceOnFieldOptions, ZoneSlot, live_or};
 
-/// Every unit on the field: unit zone tops by lane, the Units carriers hold (R446), then Units in backrow
-/// zones (R1081000), collected from here, not `backrow_of`. A card dormant under a Stack is off the field
-/// (§3.2, R13, R174) and §4.5 step 1 skips it: it keeps its damage, cannot be marked (R90) and, buried, does
-/// not return Reborn (R175).
+/// Unit zone tops by lane, carried Units (R446), then Units in backrow zones (R1081000). A card dormant under
+/// a Stack is off the field (§3.2, R13, R174), bar a Two-Man rear (R10343020), so §4.5 step 1 skips it: it
+/// keeps its damage, cannot be marked (R90) and, buried, does not return Reborn (R175).
 pub(crate) fn units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
     let mut units: Vec<&CardInstance> = Vec::new();
     for lane in 1..=UNIT_ZONES {
         // R4665000: a card lying on a unit zone is no Unit.
-        if let Some(top) = side
-            .units
-            .get((lane - 1) as usize)
-            .and_then(|pile| pile.as_ref())
-            .and_then(|pile| pile.first())
-            && !crate::zones::lies_on_unit_zone(state, top)
-        {
-            units.push(top);
+        if let Some(pile) = side.units.get((lane - 1) as usize).and_then(|pile| pile.as_ref()) {
+            units.extend(
+                crate::zones::acting_in(pile)
+                    .iter()
+                    .filter(|card| !crate::zones::lies_on_unit_zone(state, card)),
+            );
         }
     }
     units.extend(side.carried.iter().flatten().flatten());
     units.extend(crate::zones::standing_units_of(state, player));
+    units.extend(backrow_rears_of(state, player).filter(|rear| crate::zones::is_standing_unit(state, rear)));
     units
 }
 
-/// §4.5 step 1: health 0 or less, or a destroy mark; Indestructible only at max health 0 or less (R69) or
-/// after a no-room steal (R4205000).
+/// R10343020: the Two-Man rears in `player`'s backrow, by lane.
+fn backrow_rears_of(state: &GameState, player: PlayerId) -> impl Iterator<Item = &CardInstance> {
+    crate::zones::slots_of(player, Row::Backrow)
+        .into_iter()
+        .flat_map(|slot| crate::zones::rears_at(state, slot))
+}
+
+/// §4.5 step 1: Indestructible dies only at max health 0 or less (R69) or after a no-room steal (R4205000).
 pub(crate) fn is_dying(auras: &AuraTable<'_>, unit: &CardInstance) -> bool {
     if unit.unpreventable_destroy == Some(true) {
         return true;
@@ -94,7 +98,7 @@ fn hero_check(sink: &mut EngineSink<'_>) -> bool {
     true
 }
 
-/// The backrow cards by lane (§3), then the cards lying on unit zones (R4665000).
+/// The backrow by lane (§3), then the cards lying on unit zones (R4665000).
 fn backrow_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
     let mut cards: Vec<&CardInstance> = (1..=BACKROW_ZONES)
@@ -104,22 +108,23 @@ fn backrow_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
         side.units
             .iter()
             .flatten()
-            .filter_map(|pile| pile.first())
-            .filter(|top| crate::zones::lies_on_unit_zone(state, top)),
+            .flat_map(|pile| crate::zones::acting_in(pile))
+            .filter(|card| crate::zones::lies_on_unit_zone(state, card)),
     );
+    // R10343020: a Unit behind a front is in `units_of`.
+    cards.extend(backrow_rears_of(state, player).filter(|rear| !crate::zones::is_standing_unit(state, rear)));
     cards
 }
 
 /// R46: a marked Indestructible unit switches to Attack Position and loses Taunt for the turn; a Field Spell
-/// only drops its mark. §10.3 reports both: `positionSwitched` on a real switch (R91), the Taunt as
-/// `keywordGranted` with `lost`, since it decides targets (§4.2 step 3). R4205000: a no-room steal's mark
-/// stays.
+/// only drops its mark. §10.3: `positionSwitched` on a real switch (R91), and `keywordGranted` with `lost` as
+/// Taunt decides targets (§4.2 step 3). R4205000: a no-room steal's mark stays.
 fn resolve_indestructible_marks(sink: &mut EngineSink<'_>) {
     for player in PLAYER_IDS {
         let awaiting = |card: &&CardInstance| {
             card.marked_destroyed == Some(true) && card.unpreventable_destroy != Some(true)
         };
-        // Only a card this will change is copied, here and below: each check walks both sides.
+        // Copies only cards this will change: each check walks both sides.
         let marked: Vec<CardInstance> = units_of(sink.state, player)
             .into_iter()
             .filter(awaiting)
@@ -133,7 +138,7 @@ fn resolve_indestructible_marks(sink: &mut EngineSink<'_>) {
             if let Some(card) = find_instance_mut(sink.state, &unit.id) {
                 card.marked_destroyed = Some(false);
             }
-            // R5432000: later deaths are not the mark's, in the fuzz monitor's record.
+            // R5432000: later deaths are not the mark's.
             crate::causes::forget_doomed(sink, &unit.id);
             #[cfg(feature = "testkit")]
             crate::testkit::seams::forget_destroy_mark(sink, &unit.id);
@@ -147,7 +152,7 @@ fn resolve_indestructible_marks(sink: &mut EngineSink<'_>) {
                     position: Position::Atk,
                 });
             }
-            // R347: Indestructible has no Taunt; the stamp counts if it loses that this turn (a Vanilla).
+            // R347: Indestructible has no Taunt; the stamp counts if a Vanilla ends that.
             let now = live_or(sink.state, &unit);
             let had_taunt = has_keyword(
                 &crate::layers::unit_view(sink.state, &now).keywords,
@@ -171,7 +176,7 @@ fn resolve_indestructible_marks(sink: &mut EngineSink<'_>) {
             .cloned()
             .collect();
         for card in marked {
-            // R4594001: a guarded face-down card keeps its mark off too.
+            // R4594001: guarded face-down cards too.
             if !has_keyword(
                 &crate::layers::unit_view(sink.state, &card).keywords,
                 KeywordKind::Indestructible,
@@ -190,9 +195,9 @@ fn resolve_indestructible_marks(sink: &mut EngineSink<'_>) {
 }
 
 /// R1849006: while an aura bars Defense Position (Stinkyscape #23), every Unit in it switches to Attack
-/// Position, active player's first (R68): an effect's switch (R20), no exertion, reported as
-/// `positionSwitched`. So do, aura or not, Indestructible (R2179000), Can't Defend (R2657000) and Evasive
-/// (R3543002) and Wide (R10308001) Units. A Dormant card waits (R4454005).
+/// Position, active player's first (R68), without exertion (R20). So do, aura or not, Indestructible
+/// (R2179000), Can't Defend (R2657000), Evasive (R3543002) and Wide (R10308001) Units; a Dormant card waits
+/// (R4454005).
 fn leave_defense(sink: &mut EngineSink<'_>) {
     let barred = crate::restrictions::defense_barred(sink.state);
     for player in active_first(sink.state) {
@@ -226,8 +231,8 @@ fn leave_defense(sink: &mut EngineSink<'_>) {
 
 // One pass of §4.5 steps 3 to 5, and the remainder it owes (R113, R117)
 
-/// R113: the `resume.hook` of a parked state-check pass, an engine name no `Script` can hold; `work.rs`
-/// resumes it with `run_owed_deaths`, else R113's order is lost.
+/// R113: a parked state-check pass's `resume.hook`, a name no `Script` can hold; `work.rs` resumes it with
+/// `run_owed_deaths`, else R113's order is lost.
 pub const DEATHS_WORK: &str = "@deaths";
 
 const DEATHS_STEP: &str = "hooks";
@@ -237,8 +242,7 @@ const PASS_KEY: &str = "pass";
 
 /// What a pass owes once its collected cards have moved (§4.5 steps 3 to 5):
 ///
-/// - `owed`: step 3's Death hooks in R68's order, pre-move snapshots (`ctx.self` after R78's reset, R89,
-///   R127).
+/// - `owed`: step 3's Death hooks in R68's order, as pre-move snapshots (R78, R89, R127).
 /// - `reborn`: step 4's returns by id with reserved zones (R64), lest a removed body return.
 /// - `collected`: step 5's `enteredGraveyard` report, less what Reborn took (R47).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
@@ -247,12 +251,11 @@ pub struct DeathPass {
     pub owed: Vec<CardInstance>,
     pub reborn: Vec<RebornEntry>,
     pub collected: Vec<CollectedEntry>,
-    /// A Sacrifice's pass (§6.3), one effect of its list: finishing it runs no check (owed after the list,
-    /// §4.5, R59); only the check's own pass repeats (§4.5 step 5). Only ever `Some(true)`.
+    /// A Sacrifice's pass (§6.3): it ends with no check, owed after its effect list (§4.5, R59), as only the
+    /// check's own pass repeats. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sacrificed: Option<bool>,
-    /// R1852000: dead Starship Pieces as they died (R89), in R68's order, fused at the end; absent when none
-    /// (D14).
+    /// R1852000: dead Starship Pieces as they died (R89), in R68's order; absent when none (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pieces: Option<Vec<CardInstance>>,
 }
@@ -260,8 +263,8 @@ pub struct DeathPass {
 /// R4589003 (IA #118): a doubled Reborn keeps Reborn once, returning twice. Only ever `Some(true)`.
 pub const REBORN_KEPT_KEY: &str = "@rebornKept";
 
-/// One of step 4's returns. `token`: a unit token as it left, unfindable by id once gone (R11); `face`: its
-/// summoned X/X (§7), the printed face (§10.4 layer 1) it returns with (R175).
+/// `token`: a unit token as it left, unfindable by id (R11); `face`: its summoned X/X (§7), the printed face
+/// (§10.4 layer 1) it returns with (R175).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct RebornEntry {
@@ -271,19 +274,19 @@ pub struct RebornEntry {
     pub token: Option<CardInstance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub face: Option<RebornFace>,
-    /// R1081000: it stood in a backrow zone and returns there. Only ever `Some(true)`.
+    /// R1081000: it returns to a backrow zone. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub standing: Option<bool>,
-    /// R3546003: the other three zones a returning GIGA holds, released at its return.
+    /// R3546003: a returning GIGA's other three zones, released at its return.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub giga_zones: Option<Vec<ZoneRef>>,
-    /// R3996100: the Brittle a card summoned with Brittle returns with.
+    /// R3996100: the count a card summoned with Brittle returns with.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brittle: Option<i32>,
-    /// R4207000: it died into its exile pile and returns from there. Only ever `Some(true)`.
+    /// R4207000: it died into, and returns from, its exile pile. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exiled: Option<bool>,
-    /// R4589003: it returns Reborn and comes back again. Only ever `Some(true)`.
+    /// R4589003: it returns still Reborn. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keeps: Option<bool>,
 }
@@ -297,7 +300,7 @@ pub struct CollectedEntry {
     pub owner: PlayerId,
 }
 
-/// R175: a Reborn body's summoned X/X face; §10.4 layer 1 reads it off `statsOverride`, which outlasts R78's
+/// R175: a Reborn body's summoned X/X; §10.4 layer 1 reads it off `statsOverride`, which outlasts R78's
 /// reset, lest a 0/0 token die again.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[serde(rename_all = "camelCase")]
@@ -315,7 +318,7 @@ fn reborn_face_of(state: &GameState, unit: &CardInstance) -> Option<RebornFace> 
     })
 }
 
-/// Plain JSON: what is parked must survive a round trip (§9.3, §10.1).
+/// Parked data must survive a JSON round trip (§9.3, §10.1).
 fn pass_json(pass: &DeathPass) -> Value {
     serde_json::to_value(pass).expect("a death pass is plain JSON (§9.3)")
 }
@@ -344,7 +347,7 @@ fn entries_of<T: serde::de::DeserializeOwned>(raw: Option<&Value>) -> Vec<T> {
         .collect()
 }
 
-/// What a `DEATHS_WORK` item owes (`None` for another), read defensively off JSON (§10.1).
+/// Reads defensively off JSON (§10.1).
 pub fn owed_deaths_of(resume: &Resume) -> Option<DeathPass> {
     if resume.hook != DEATHS_WORK {
         return None;
@@ -366,16 +369,15 @@ pub fn owed_deaths_of(resume: &Resume) -> Option<DeathPass> {
     })
 }
 
-/// The pass's continuation as `run_resumable_list`'s plan: a Death hook that asks parks its rest and the
-/// pass's as one item (R113's order).
+/// A Death hook that asks parks its rest and the pass's as one item (R113's order).
 fn plan_for(pass: &DeathPass, owner: PlayerId) -> ResumePlan {
     let mut data: IndexMap<String, Value> = IndexMap::new();
     data.insert(PASS_KEY.to_string(), pass_json(pass));
     WorkPlan::new(engine_resume(DEATHS_WORK, DEATHS_STEP, data), owner)
 }
 
-/// Parks the pass's rest (R113), owned by the active player, at the work cursor: behind what the pausing hook
-/// parked, ahead of the rest. R117: called the moment it pauses.
+/// Parks the pass's rest (R113) at the work cursor: behind what the pausing hook parked, ahead of the rest.
+/// R117: called the moment it pauses.
 fn owe_deaths(sink: &mut EngineSink<'_>, pass: &DeathPass, step: Option<&PausedStep>) {
     let mut data: IndexMap<String, Value> = IndexMap::new();
     data.insert(PASS_KEY.to_string(), pass_json(pass));
@@ -413,7 +415,7 @@ fn reborn_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
     // All return before any is set to 1 health, so layers reading others (R116) leave each at 1 (R89).
     let mut back: Vec<(String, ZoneRef)> = Vec::new();
     for entry in &pass.reborn {
-        // R563: a C+ #35 that let the zone go gave it away; no return.
+        // R563: a C+ #35 let the zone go: no return.
         if !crate::zones::is_reserved(sink.state, entry.at) {
             continue;
         }
@@ -424,7 +426,7 @@ fn reborn_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
                 crate::zones::release_zone(sink.state, *slot);
             }
         }
-        // R127: by id, lest a removed body return; a token rides in the pass (R11, R175), reset (R78).
+        // R127: by id, lest a removed body return; a token rides in the pass (R11, R175, R78).
         let mut copy = match &entry.token {
             None => match find_instance(sink.state, &entry.id) {
                 Some(card) => card.clone(),
@@ -432,8 +434,7 @@ fn reborn_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
             },
             Some(token) => reborn_token(crate::recursion_log::kept(sink.state), token),
         };
-        // §4.5 step 4: only from the pile it died into (R4207000), lest a body a Death hook moved be in two
-        // zones (§10.1).
+        // §4.5 step 4: only from the pile it died into (R4207000), lest a moved body be in two zones (§10.1).
         let pile = if entry.exiled == Some(true) {
             ZoneName::Exile
         } else {
@@ -443,7 +444,7 @@ fn reborn_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
             continue;
         }
         prepare_body(&mut copy, entry.keeps == Some(true), entry.face);
-        // R3996100: full Brittle N (the move reset it, R441), its cycle started by the return (R638).
+        // R3996100: full Brittle N (the move reset it, R441), its cycle starting now (R638).
         if let Some(count) = entry.brittle {
             crate::brittle_count::give_brittle_count(&*sink.state, &mut copy, count);
         }
@@ -452,15 +453,15 @@ fn reborn_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
         {
             prepare_body(card, entry.keeps == Some(true), entry.face);
         }
-        // R175: a unit that died atop a Stack returns on top, the card beneath (in the zone R64 reserved,
-        // §3.2, R1829000) dormant again.
+        // R175: atop a Stack it returns on top, the card beneath (in the zone R64 reserved, §3.2, R1829000)
+        // dormant again.
         let slot = ZoneSlot {
             player: entry.at.player,
             row: entry.at.row,
             lane: entry.at.lane,
         };
-        // R7619008: a token's body is its snapshot, still naming the unit zone it died in, which placing it
-        // would read as lying there (R4665000); it returns in Attack Position, as a body from its pile does.
+        // R7619008: a token's snapshot still names the unit zone it died in, which would read as lying there
+        // (R4665000); it returns in Attack Position.
         if entry.token.is_some() && slot.row == Row::Units && copy.position.is_none() {
             copy.position = Some(Position::Atk);
         }
@@ -479,7 +480,7 @@ fn reborn_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
         side.graveyard.retain(|card| card.id != id);
         side.exile.retain(|card| card.id != id);
         let turn = sink.state.turn;
-        // R4589003: a kept return is marked and regranted Reborn (R78 cleared grants), not spent.
+        // R4589003: a kept return is marked and regranted Reborn (R78 cleared grants).
         let keeps = entry.keeps == Some(true);
         if let Some(body) = find_instance_mut(sink.state, &id) {
             if keeps {
@@ -526,9 +527,9 @@ fn reborn_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
     }
 }
 
-/// R4798000: the card `unit` (Reborn unspent) as `reborn_step` would return it if destroyed now (R78, R175,
-/// R2618000), for the AI's kill prices. Placement is not modelled (zone, position, sickness, 1 health, a
-/// doubled Reborn's keep R4589003, a Reborn Brittle R3996100).
+/// R4798000: `unit` (Reborn unspent) as `reborn_step` would return it if destroyed now (R78, R175, R2618000),
+/// for the AI's kill prices. Not modelled: zone, position, sickness, 1 health, a doubled Reborn's keep
+/// (R4589003), a Reborn Brittle (R3996100).
 pub fn reborn_body_of(state: &GameState, unit: &CardInstance) -> CardInstance {
     let face = reborn_face_of(state, unit);
     let kept = crate::recursion_log::kept(state);
@@ -545,8 +546,8 @@ pub fn reborn_body_of(state: &GameState, unit: &CardInstance) -> CardInstance {
     body
 }
 
-/// R175: the body a Reborn unit token returns as: its snapshot with R78's reset applied here, as it reached
-/// no pile, the card of the player it died under (R2618000).
+/// R175: its snapshot, given R78's reset here as it reached no pile, owned by the player it died under
+/// (R2618000).
 fn reborn_token(kept: bool, snapshot: &CardInstance) -> CardInstance {
     let mut body = snapshot.clone();
     crate::origin::note_origin(kept, &mut body);
@@ -555,7 +556,7 @@ fn reborn_token(kept: bool, snapshot: &CardInstance) -> CardInstance {
     body
 }
 
-/// Reports only the cards still in a graveyard (R688: a Reborn return never stayed).
+/// Only cards still in a graveyard (R688: a Reborn return never stayed).
 fn graveyard_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
     for entry in &pass.collected {
         let stayed = sink.state.players[entry.owner]
@@ -573,8 +574,8 @@ fn graveyard_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
     }
 }
 
-/// §4.5 steps 3 to 5 for one pass: false when a prompt or the game's end stopped it, the rest on
-/// `state.work`. `at` resumes the first `owed` card mid-list, with the pause's selections.
+/// §4.5 steps 3 to 5 for one pass: false when a prompt or the game's end stopped it. `at` resumes the first
+/// `owed` card mid-list with the pause's selections.
 fn run_death_pass(sink: &mut EngineSink<'_>, pass: &mut DeathPass, at: Option<PausedStep>) -> bool {
     let mut resume_at = at;
 
@@ -582,7 +583,7 @@ fn run_death_pass(sink: &mut EngineSink<'_>, pass: &mut DeathPass, at: Option<Pa
         if sink.state.result.is_some() {
             return false;
         }
-        // R3925000: at the loop cap card text is off, so the Deaths still owed never run.
+        // R3925000: at the loop cap card text is off, so Deaths still owed never run.
         if crate::loop_cap::capped(sink) {
             pass.owed.clear();
             break;
@@ -592,13 +593,13 @@ fn run_death_pass(sink: &mut EngineSink<'_>, pass: &mut DeathPass, at: Option<Pa
             break;
         };
 
-        // §9.3: the cards left wait for an open prompt (R113), all of step 3 if it opened first.
+        // §9.3, R113: the cards left wait for an open prompt.
         if sink.state.pending.is_some() {
             owe_deaths(sink, pass, resume_at.as_ref());
             return false;
         }
 
-        // §5.2: the snapshot's face; ME-GRANT (MD-D13): own Death, then each grant.
+        // §5.2: the snapshot's face; ME-GRANT (MD-D13): own Death, then grants.
         let Some(hook) = crate::grants::death_hook_of(sink.state, &snapshot) else {
             pass.owed.remove(0);
             resume_at = None;
@@ -611,7 +612,7 @@ fn run_death_pass(sink: &mut EngineSink<'_>, pass: &mut DeathPass, at: Option<Pa
             sink,
             |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == snapshot.id),
         );
-        // R2783000: a Death's first run is marked before its effects.
+        // R2783000: marked before its effects.
         if paused.is_none() {
             crate::hook_marks::mark_hook(sink, &snapshot, snapshot.controller, HookKind::Death);
             crate::causes::anchor_last(sink, destroyed);
@@ -640,7 +641,7 @@ fn run_death_pass(sink: &mut EngineSink<'_>, pass: &mut DeathPass, at: Option<Pa
                             .unwrap_or_default(),
                     ),
                     modes: Some(paused.as_ref().map(|step| step.modes.clone()).unwrap_or_default()),
-                    // R89: after R78's reset, the step it re-enters reads this snapshot.
+                    // R89, R78: the step it re-enters reads this snapshot.
                     data: Some(data),
                     parent: destroyed,
                 },
@@ -656,7 +657,7 @@ fn run_death_pass(sink: &mut EngineSink<'_>, pass: &mut DeathPass, at: Option<Pa
             let effects = hook(&mut ctx);
             run_resumable_list(&mut ctx, &plan, effects, paused)
         };
-        // R4265001: the copies still owed read this run's fresh ids.
+        // R4265001: copies still owed read this run's fresh ids.
         if let Some(events) = sink.events.get(first_event..) {
             crate::state::follow_fresh_ids(&mut pass.owed, events);
         }
@@ -686,7 +687,7 @@ fn run_death_pass(sink: &mut EngineSink<'_>, pass: &mut DeathPass, at: Option<Pa
     true
 }
 
-/// R3925000: frees the zones `collect` held for Reborn returns (R64), with no body back.
+/// R3925000: frees the zones `collect` held for Reborn returns (R64), no body back.
 fn release_reborn_zones(sink: &mut EngineSink<'_>, pass: &DeathPass) {
     for entry in &pass.reborn {
         if !crate::zones::is_reserved(sink.state, entry.at) {
@@ -699,8 +700,8 @@ fn release_reborn_zones(sink: &mut EngineSink<'_>, pass: &DeathPass) {
     }
 }
 
-/// R1852000: the pass's last step: each dead Starship Piece fuses a copy into its owner's Dormant Starship in
-/// R68's order, after the Reborn bodies took their zones. Asks nothing.
+/// R1852000: each dead Starship Piece fuses a copy into its owner's Dormant Starship in R68's order, last, as
+/// the Reborn bodies take their zones first. Asks nothing.
 fn starship_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
     for snapshot in pass.pieces.iter().flatten() {
         if sink.state.result.is_some() {
@@ -710,9 +711,9 @@ fn starship_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
     }
 }
 
-/// `work.rs`'s handler for `DEATHS_WORK` (SURFACE §6.6): the parked pass (R113, R122), then the check (§4.5
-/// step 5), except after a Sacrifice's pass, whose list's rest comes first (§4.5, R59): a later heal in its
-/// Cry lands first, and a Tribute paid at §10.5 step 2 leaves the check to step 4's loop (R118).
+/// `work.rs`'s `DEATHS_WORK` handler (SURFACE §6.6): the parked pass (R113, R122), then the check (§4.5 step
+/// 5), but not after a Sacrifice's pass, whose list's rest comes first (§4.5, R59): a later heal in its Cry
+/// lands first, and a Tribute paid at §10.5 step 2 leaves the check to step 4's loop (R118).
 pub fn run_owed_deaths(sink: &mut EngineSink<'_>, item: &WorkItem) {
     let Some(mut pass) = owed_deaths_of(&item.resume) else {
         return;
@@ -727,7 +728,7 @@ pub fn run_owed_deaths(sink: &mut EngineSink<'_>, item: &WorkItem) {
 
 // The check itself (§4.5)
 
-// §4.5 loops until nothing changes; `STATE_CHECK_PASS_CAP` (rule 9) bounds a runaway loop loudly (R69, R89).
+// §4.5: `STATE_CHECK_PASS_CAP` (rule 9) stops a runaway loop loudly (R69, R89).
 
 /// How a collected card left (§6.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -747,7 +748,7 @@ struct ReadCard {
     at: Option<ZoneRef>,
     token: bool,
     standing: bool,
-    /// R4395001: a Field Spell, Trap or Field Trap dying in a unit zone (Animated, R383).
+    /// R4395001: a Field Spell, Trap or Field Trap dying in a unit zone (R383).
     animated: bool,
     /// R4423000: when not its face's printed type.
     died_as: Option<CardType>,
@@ -756,7 +757,7 @@ struct ReadCard {
     snapshot: CardInstance,
 }
 
-/// R9234000: the `death_name` of the card it is (R9157000, R3538002), whatever text runs on it.
+/// R9234000: the `death_name` of the card it is (R9157000, R3538002), whatever its text.
 fn death_name_of(state: &GameState, card: &CardInstance) -> Option<String> {
     let id = crate::catalog::past_card_of(crate::catalog::identity_of(&card.def_id));
     crate::scripts::script_of(state, id)
@@ -766,7 +767,7 @@ fn death_name_of(state: &GameState, card: &CardInstance) -> Option<String> {
         .clone()
 }
 
-/// R9234000: counted before any Death runs; those with a Death first, else in R68's order.
+/// R9234000: counted before any Death runs; those with a Death first, then R68's order.
 fn note_named_deaths(sink: &mut EngineSink<'_>, read: &[ReadCard]) {
     let mut named: Vec<(bool, String, String)> = read
         .iter()
@@ -812,10 +813,10 @@ fn death_place(at: ZoneRef, card: &CardInstance) -> DeathPlace {
     }
 }
 
-/// §4.5 step 1: moves the collected cards at once in R68's order, returning what steps 3 to 5 owe. All are
-/// read before any moves, as layers read the others, so what each "was as it died" (R89) is not up to lane
-/// order. A Sacrifice (§6.3) names no killer (R42) and bypasses Indestructible. A card a destroy-to-exile
-/// aura (R1849002) or a "would go to a graveyard" replacement (B5 E5) sends elsewhere still died (R4207000).
+/// §4.5 step 1: moves the collected cards at once in R68's order. All are read before any moves, as layers
+/// read the others, so "as it died" (R89) is not up to lane order. A Sacrifice (§6.3) names no killer (R42)
+/// and bypasses Indestructible. A card a destroy-to-exile aura (R1849002) or a replacement (B5 E5) sends
+/// elsewhere still died (R4207000).
 fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause) -> DeathPass {
     let mut pass = DeathPass::default();
 
@@ -841,14 +842,14 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
                 exiled: cause == DeathCause::Collected
                     && crate::replacements::destroy_exiles(sink.state, &unit),
                 died_as: died_as(sink.state, &unit),
-                // R78 resets it as it leaves; step 3's Death reads this (R89).
+                // R78 resets it as it leaves; its Death reads this (R89).
                 snapshot: unit.clone(),
                 unit,
             }
         })
         .collect();
 
-    // R2396000: killers whose "Whenever this destroys a Unit" answers once gone, as they stand.
+    // R2396000: killers whose "Whenever this destroys a Unit" answers once gone.
     let gone_killers: IndexMap<String, CardInstance> = if cause == DeathCause::Sacrificed {
         IndexMap::new()
     } else {
@@ -869,8 +870,8 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
             .collect()
     };
 
-    // R8974001: who controlled a killer that will not tell once moved: a token is gone (R11), a stolen card
-    // exiled is its owner's again (R78; not in a graveyard, R2618000).
+    // R8974001: a moved killer cannot tell its controller: a token is gone (R11), a stolen card exiled is its
+    // owner's again (R78; not in a graveyard, R2618000).
     let lost_controllers: IndexMap<String, PlayerId> = read
         .iter()
         .filter(|killer| {
@@ -879,20 +880,20 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
         .map(|killer| (killer.unit.id.clone(), killer.snapshot.controller))
         .collect();
 
-    // R9983002: read before any leaves, so a teller dying with them tells too.
+    // R9983002: before any leaves, so a dying teller tells too.
     let told = PLAYER_IDS.into_iter().any(|player| {
         crate::damage::acting_texts_with(sink.state, player, Feature::tells_death_places)
             .into_iter()
             .any(|card| crate::scripts::flags_of(sink.state, card).tells_death_places == Some(true))
     });
 
-    // R463: all collected cards leave the field before any lands, so a "would go to a graveyard" replacement
-    // (B5 E5) reads them all gone, a dying Voidwalker's aura too.
+    // R463: all leave before any lands, so a "would go to a graveyard" replacement (B5 E5) reads them all
+    // gone, a dying Voidwalker's aura too.
     for card in &read {
         crate::zones::remove_from_field(sink.state, &card.unit, Default::default());
     }
-    // R823 (Meditative #10): a Death reruns per extra run of its controller's multiplier, on the same
-    // snapshot (R89), read once all are gone (R463); R4589003 reads the Death-only one too.
+    // R823 (Meditative #10): a Death reruns per extra run of its controller's multiplier (R89), read once all
+    // are gone (R463); R4589003 reads the Death-only one too.
     let mut extra: IndexMap<PlayerId, usize> = IndexMap::new();
     for player in PLAYER_IDS {
         let runs = crate::multipliers::death_runs(sink.state, player);
@@ -907,7 +908,7 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
     note_named_deaths(sink, &read);
 
     for mut card in read {
-        // R2783001: the keyword its death came by; a Sacrifice has none.
+        // R2783001: the keyword behind its death; none for a Sacrifice.
         let via = sink
             .frontier
             .get_mut()
@@ -920,14 +921,14 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
             OffFieldZone::Graveyard
         };
         let landed = crate::zones::move_to_zone(sink.state, &mut card.unit, to, Default::default());
-        // R55, R11: counted as `zones::exile_to_pile` counts; a redirect counts its own.
+        // R55, R11: as `zones::exile_to_pile` counts; a redirect counts its own.
         if card.exiled && landed == MoveResult::Moved {
             sink.state.counters.exiled += 1;
         }
-        // R4207000 (superseding R461): it died; step 5's `enteredGraveyard` is not its own.
+        // R4207000 (superseding R461): it died, but step 5 does not report it.
         let elsewhere = card.exiled || landed == MoveResult::Replaced;
         pass.owed.push(card.snapshot.clone());
-        // R7770007: its linked partner is destroyed, dying at the next pass.
+        // R7770007: its linked partner dies at the next pass.
         crate::effects::lanes::destroy_linked_partner(sink.state, &card.snapshot);
         // R1852000: fused by the pass's last step.
         if card.piece {
@@ -936,7 +937,7 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
                 .push(card.snapshot.clone());
         }
         let runs = extra.get(&card.snapshot.controller).copied().unwrap_or(0);
-        // R823, R1107: a granted Death reruns too (own first, then each grant).
+        // R823, R1107: a granted Death reruns too (own first, then grants).
         if runs > 0 && crate::grants::death_hook_of(sink.state, &card.snapshot).is_some() {
             for _ in 0..runs {
                 pass.owed.push(card.snapshot.clone());
@@ -953,7 +954,7 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
             && let Some(at) = card.at
         {
             crate::zones::reserve_zone(sink.state, at);
-            // R3546003, R9762001: a GIGA or a wide Unit holds every other zone it fills.
+            // R3546003, R9762001: a GIGA or wide Unit holds every other zone it fills.
             let rest: Vec<ZoneRef> = crate::giga::size_of(&card.snapshot)
                 .slots(at)
                 .unwrap_or_default()
@@ -964,7 +965,7 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
                 crate::zones::reserve_zone(sink.state, *slot);
             }
             let giga_zones = (!rest.is_empty()).then_some(rest);
-            // R175: a token in no pile, its summoned X/X off the snapshot (R78).
+            // R175, R78: its summoned X/X, off the snapshot.
             let face = reborn_face_of(sink.state, &card.snapshot);
             pass.reborn.push(RebornEntry {
                 id: card.unit.id.clone(),
@@ -987,28 +988,28 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
                     .and_then(|count| i32::try_from(count).ok()),
                 // R4207000: died into its exile pile.
                 exiled: (card.unit.zone.z() == ZoneName::Exile).then_some(true),
-                // R4589003: a doubled Reborn with no marker keeps Reborn once.
+                // R4589003: a doubled Reborn keeps Reborn once.
                 keeps: (doubled[&card.snapshot.controller]
                     && !card.snapshot.memory.contains_key(REBORN_KEPT_KEY))
                 .then_some(true),
             });
         }
         sink.state.counters.destroyed += 1;
-        // R42, R89: the unit whose hit took it from above 0 health to 0 or less (or Poisonous marked it); a
-        // destroy mark clears it, so a spell's, an aura's or a sacrifice's kill has no killer.
+        // R42, R89: the unit whose hit took it to 0 health or less (or Poisonous marked it); a destroy mark
+        // clears it, so a spell's, aura's or sacrifice's kill has no killer.
         let killer_id = if cause == DeathCause::Sacrificed {
             None
         } else {
             card.snapshot.last_damaged_by.clone()
         };
-        // R2396000: a gone killer that answers this kill waits for its dispatch.
+        // R2396000: a gone killer that answers waits for its dispatch.
         if let Some(killer) = killer_id.as_ref().and_then(|id| gone_killers.get(id)) {
             sink.state
                 .kill_snapshots
                 .get_or_insert_with(IndexMap::new)
                 .insert(card.unit.id.clone(), killer.clone());
         }
-        // R3550006: a credited kill meets the killer's kill deadlines before the event.
+        // R3550006: a credited kill meets the killer's deadlines before the event.
         if let Some(killer) = killer_id.as_ref() {
             crate::effects::delay::meet_kill_deadlines(sink.state, killer);
         }
@@ -1026,7 +1027,7 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
             attack: card.attack,
             max_health: card.max_health,
             killer_id,
-            // R89: its face at death, which a gone token cannot tell (C+ #12.8, R409).
+            // R89: its face at death; a gone token cannot tell (C+ #12.8, R409).
             radiant: if card.snapshot.radiant { Some(true) } else { None },
             // R4395001: an Animated card died as a Unit (R383).
             animated: card.animated.then_some(true),
@@ -1038,7 +1039,7 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
             fell: card.at.filter(|_| told).map(|at| death_place(at, &card.snapshot)),
             via,
         });
-        // R8517000: a death answers what doomed it (a lethal hit, a Destroy mark's list).
+        // R8517000: a death answers what doomed it (a lethal hit, a mark's list).
         crate::causes::anchor_death(sink, &card.unit.id);
         // R4589000: the Unit deaths the Recursion cards read back.
         if let Some(died) = sink.events.last().cloned()
@@ -1046,7 +1047,7 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
         {
             crate::recursion_log::note_death(sink.state, &died);
         }
-        // R4207000: where it went, as `zones::exile_to_pile` and B5 E5 report.
+        // R4207000: reported as `zones::exile_to_pile` and B5 E5 do.
         if card.exiled {
             sink.events.push(GameEvent::Exiled {
                 instance_id: card.unit.id.clone(),
@@ -1061,10 +1062,10 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
     pass
 }
 
-/// §6.3 Sacrifice: the card goes to its controller's graveyard at once (R2618000), bypassing Indestructible,
-/// and "counts as a death": §4.5's in full, with the destroyed counter (R55), `destroyed` (R89), its Death
-/// off the snapshot (R78) and §6.1's Reborn at 1 health (R64, R83). A Death hook that asks parks the rest
-/// (R113). The hero check waits for the check after the effect (R59).
+/// §6.3 Sacrifice: to its controller's graveyard at once (R2618000), bypassing Indestructible; it "counts as
+/// a death": all of §4.5's, with the destroyed counter (R55), `destroyed` (R89), its Death off the snapshot
+/// (R78) and §6.1's Reborn (R64, R83). A Death hook that asks parks the rest (R113). The hero check waits for
+/// the one after the effect (R59).
 pub fn sacrifice_now(sink: &mut EngineSink<'_>, card: &CardInstance) {
     // R1220: an Untributable card is not sacrificed.
     if crate::query::is_untributable(sink.state, card) {
@@ -1075,8 +1076,8 @@ pub fn sacrifice_now(sink: &mut EngineSink<'_>, card: &CardInstance) {
     run_death_pass(sink, &mut pass, None);
 }
 
-/// §6.3 Tribute: "sacrifice X of your units" is one payment (R101), dying together as in §4.5 step 1, Deaths
-/// in R68's order, not the client's listing.
+/// §6.3 Tribute: one payment (R101), dying together as in §4.5 step 1, Deaths in R68's order, not the
+/// client's.
 pub fn sacrifice_together(sink: &mut EngineSink<'_>, cards: &[CardInstance]) {
     // R1220: Untributable cards drop out first.
     let cards: Vec<CardInstance> = cards
@@ -1110,9 +1111,9 @@ pub fn sacrifice_together(sink: &mut EngineSink<'_>, cards: &[CardInstance]) {
     run_death_pass(sink, &mut pass, None);
 }
 
-/// R4154205 (Stinkyscape #70): runs `cards`' Death hooks now, in order, as §4.5 step 3 does, off each as it
-/// stands (R89). None dies: no Reborn, `destroyed`, graveyard step or state check (the list's follows, R59).
-/// The multiplier (R823) reruns each; a hook that asks parks the rest (R113).
+/// R4154205 (Stinkyscape #70): runs `cards`' Death hooks in order, as §4.5 step 3 does, off each as it stands
+/// (R89). None dies: no Reborn, `destroyed`, graveyard step or state check (the list's follows, R59). The
+/// multiplier (R823) reruns each; a hook that asks parks the rest (R113).
 pub fn run_death_hooks(sink: &mut EngineSink<'_>, cards: &[CardInstance]) {
     let mut owed: Vec<CardInstance> = Vec::new();
     for card in cards {
@@ -1136,7 +1137,7 @@ pub fn run_death_hooks(sink: &mut EngineSink<'_>, cards: &[CardInstance]) {
 }
 
 /// MD-D31, R1124: §4.5 step 1 exiles damage-marked units before deaths, in R68's order, by §6.3 Exile's move
-/// (R11, R55): no Death, Reborn or `destroyed` (R1124), even after a lethal hit.
+/// (R11, R55): no Death, Reborn or `destroyed`, even after a lethal hit.
 fn exile_marked(sink: &mut EngineSink<'_>) {
     let order = active_first(sink.state);
     let mut marked: Vec<CardInstance> = Vec::new();
@@ -1159,7 +1160,7 @@ fn exile_marked(sink: &mut EngineSink<'_>) {
     }
 }
 
-/// R42: a survivor above 0 health drops `last_damaged_by`, so a later death by layers has no killer.
+/// R42: a survivor drops `last_damaged_by`, so a later death by layers has no killer.
 fn forget_spent_killers(sink: &mut EngineSink<'_>, survivors: &[CardInstance]) {
     for unit in survivors {
         if crate::layers::unit_view(sink.state, unit).health > 0
@@ -1170,30 +1171,35 @@ fn forget_spent_killers(sink: &mut EngineSink<'_>, survivors: &[CardInstance]) {
     }
 }
 
-/// The cards acting on the field, active side first (units, backrow, lane 1 up).
+/// Active side first: units, backrow, lane 1 up.
 pub(crate) fn permanents_in_play(state: &GameState) -> Vec<&CardInstance> {
     let first = state.active;
     let mut out: Vec<&CardInstance> = Vec::new();
     for player in [first, first.opponent()] {
         for lane in 1..=UNIT_ZONES {
             // R4665000: with the backrow cards.
-            if let Some(top) = state.players[player]
+            if let Some(pile) = state.players[player]
                 .units
                 .get((lane - 1) as usize)
                 .and_then(|pile| pile.as_ref())
-                .and_then(|pile| pile.first())
-                && !crate::zones::lies_on_unit_zone(state, top)
             {
-                out.push(top);
+                out.extend(
+                    crate::zones::acting_in(pile)
+                        .iter()
+                        .filter(|card| !crate::zones::lies_on_unit_zone(state, card)),
+                );
             }
         }
+        out.extend(
+            backrow_rears_of(state, player).filter(|rear| crate::zones::is_standing_unit(state, rear)),
+        );
         out.extend(backrow_of(state, player));
     }
     out
 }
 
 pub fn state_check(sink: &mut EngineSink<'_>) {
-    // R5432000: the check's events are the game's, in the fuzz monitor's record; R8517000: and its causes.
+    // R5432000, R8517000: the check's events and causes are the game's.
     let frame = crate::causes::open_game(sink, crate::causes::Step::Root);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
@@ -1206,15 +1212,14 @@ pub fn state_check(sink: &mut EngineSink<'_>) {
 fn state_check_now(sink: &mut EngineSink<'_>) {
     // R6554000: no card holds both Lucky and Unlucky, whatever changed its face since it was last settled.
     crate::luck::settle_all(sink.state);
-    // R7771000: natural ranks for the cards that need one, while a ranked Field Spell stands; R7771003: Always
-    // Radiant.
+    // R7771000: natural ranks, while a ranked Field Spell stands; R7771003: Always Radiant.
     crate::ranks::settle_ranks(sink);
-    // R3925000: at the loop cap the dead go with their text off.
+    // R3925000: at the cap the dead go with their text off.
     if crate::loop_cap::capped(sink) {
         capped_check(sink);
         return;
     }
-    // R460, R1875006: cards whose would-die replacement fired this check, once each.
+    // R460, R1875006: would-die replacements fire once each per check.
     let mut resolved_first: Vec<String> = Vec::new();
     for pass in 0..STATE_CHECK_PASS_CAP {
         if sink.state.result.is_some() {
@@ -1225,14 +1230,15 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             capped_check(sink);
             return;
         }
-        // R446: a carrierless Unit steps down, or is marked destroyed with no zone.
+        // R446: a carrierless Unit steps down, or dies with no zone.
         crate::carriers::settle_carried(sink);
         resolve_indestructible_marks(sink);
         leave_defense(sink);
+        crate::afflictions::hold_duo_burns(sink);
         crate::modifiers::end_orphaned_modifiers(sink);
         crate::modifiers::install_lasting_modifiers(sink);
-        // R403: a permanent (face-down too, not Vanilla) whose `tribute_when` holds is sacrificed first; R1839000:
-        // never a Dormant one, whose text is off.
+        // R403: a permanent (face-down too, not Vanilla) whose `tribute_when` holds goes first; R1839000:
+        // never a Dormant one, its text off.
         let tributes: Vec<CardInstance> = {
             let state = &*sink.state;
             // #892: one aura table for all.
@@ -1282,16 +1288,16 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             continue;
         }
 
-        // R5865311: an exile aura's low-cost permanents go first, restarting the check.
+        // R5865311: an exile aura's low-cost permanents go first.
         if crate::exile_aura::exile_cheap_permanents(sink) {
             continue;
         }
-        // MD-D31, R1124: it asks nothing, so an open prompt (R156) is no bar.
+        // MD-D31, R1124: asks nothing, so an open prompt (R156) is no bar.
         exile_marked(sink);
         if sink.state.result.is_some() {
             return;
         }
-        // R1850003, R1850002, R1850005: card-on-card rules, restarting on change; then R2280001's animations.
+        // R1850003, R1850002, R1850005: card-on-card rules, then R2280001's animations.
         if crate::card_on_card::release_held(sink)
             || crate::card_on_card::standing_text(sink)
             || crate::animated::animate_owed(sink)
@@ -1315,11 +1321,11 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             if crate::effects::radiant::radiate_world(sink) {
                 continue;
             }
-            // R7770011: a bulwark's Vanilla follows the zones it covers, which can change what dies.
+            // R7770011: a bulwark's Vanilla follows its zones, which can change what dies.
             if crate::effects::lanes::sync_bulwarks(sink.state) {
                 continue;
             }
-            // R5236002: a spent non-Unit goes to its owner's graveyard by a plain move after its activation
+            // R5236002: a spent non-Unit goes to its owner's graveyard by a plain move once its activation
             // resolved.
             if crate::subsystems::activate::send_spent_out_to_graveyard(sink) {
                 if sink.state.result.is_some() || sink.state.pending.is_some() {
@@ -1327,7 +1333,7 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
                 }
                 continue;
             }
-            // R3536001, R3536002: standing "Evolves when" and marked cards evolve.
+            // R3536001, R3536002: standing "Evolves when" and marked cards.
             crate::evolution::evolve_standing(sink);
             // R3558001, R3558002, R3558007: lends sync, pairs meet, deck casts queue.
             crate::hand_order::sync_hand_auras(sink);
@@ -1335,14 +1341,13 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             crate::items::sync_hero_health_auras(sink);
             crate::hand_order::meet_pairs(sink);
             crate::deck_cast::queue_deck_casts(sink);
-            // B5 E33, R404: a quest completed by what happened is noticed now.
+            // B5 E33, R404: a quest just completed is noticed now.
             crate::subsystems::quests::notice_quests(sink);
             return;
         }
 
-        // B5 E5: before any moves, the dying meet "would die" replacements (Classic #14), which may pull them
-        // out (R462); R4205000: not a no-room steal's card, kept out as R462 keeps a Sacrifice, lest a
-        // flicker keep it. It dies in R68's order.
+        // B5 E5: before any moves, "would die" replacements (Classic #14) may pull the dying out (R462);
+        // R4205000: not a no-room steal's card, lest a flicker keep it. It dies in R68's order.
         let preventable: Vec<CardInstance> = dying
             .iter()
             .filter(|card| card.unpreventable_destroy != Some(true))
@@ -1365,8 +1370,8 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
                 }
             };
         let mut collected = collect(sink, &remaining, DeathCause::Collected);
-        // R2783001: every keyword, before the death pass: one for a unit a "would die" replacement spared
-        // says nothing of a later death; one a Death hook's hit records is the next pass's.
+        // R2783001: before the death pass: a keyword for a unit a "would die" replacement spared says nothing
+        // of a later death; one a Death hook's hit records is the next pass's.
         sink.frontier.get_mut().death_via.clear();
         crate::causes::forget_all_doomed(sink);
 
@@ -1375,19 +1380,18 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             return;
         }
 
-        // Steps 3 to 5; a Death hook's prompt pauses them and `run_owed_deaths` resumes the check.
+        // Steps 3 to 5; `run_owed_deaths` resumes the check after a Death hook's prompt.
         if !run_death_pass(sink, &mut collected, None) {
             return;
         }
     }
 
-    // §4.5 repeats "until nothing changes"; the loop cap (R3925000) halts first, so play never gets here.
+    // The loop cap (R3925000) halts first, so play never gets here (§4.5).
     panic!("the board did not settle in {STATE_CHECK_PASS_CAP} passes");
 }
 
-/// §4.5 step 1's collection in R68's order, kept by §4.5 step 3's Deaths: active side first, units then
-/// backrow by lane, so a backrow Death (Classic+ #61, #12.8) fires in its side's place. A survivor forgets a
-/// spent killer (R42).
+/// §4.5 step 1's collection in R68's order: active side first, units then backrow by lane, so a backrow Death
+/// (Classic+ #61, #12.8) fires in its side's place (§4.5 step 3). A survivor forgets a spent killer (R42).
 fn dying_now(sink: &mut EngineSink<'_>) -> Vec<CardInstance> {
     let order = active_first(sink.state);
     let (dying_ids, survivors) = {
@@ -1431,9 +1435,9 @@ fn dying_now(sink: &mut EngineSink<'_>) -> Vec<CardInstance> {
     dying
 }
 
-/// R3925000: the check at the loop cap, text off: the dead are collected (§4.5 step 1) with no replacement,
-/// Death, Reborn or fusion; the hero check, then a held win (R850), still end the game. It adds no card, so
-/// it settles.
+/// R3925000: the check at the loop cap, text off: the dead go (§4.5 step 1) with no replacement, Death,
+/// Reborn or fusion; the hero check, then a held win (R850), still end the game. It adds no card, so it
+/// settles.
 fn capped_check(sink: &mut EngineSink<'_>) {
     for _pass in 0..STATE_CHECK_PASS_CAP {
         if sink.state.result.is_some() {
@@ -1452,7 +1456,7 @@ fn capped_check(sink: &mut EngineSink<'_>) {
         if hero_check(sink) {
             return;
         }
-        // Step 3 runs no Death while capped; Reborn's zones go free.
+        // Runs no Death while capped; Reborn's zones go free.
         run_death_pass(sink, &mut collected, None);
     }
     panic!("the capped board did not settle in {STATE_CHECK_PASS_CAP} passes (R3925000)");

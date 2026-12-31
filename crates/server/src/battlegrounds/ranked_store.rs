@@ -92,6 +92,11 @@ impl Tx<'_> {
         ranked_dispatch!(self, tickets())
     }
 
+    /// Whether anyone waits in the queue: an `exists` so the beat reads one bit, not every row.
+    pub async fn battlegrounds_tickets_any(&mut self) -> StoreResult<bool> {
+        ranked_dispatch!(self, tickets_any())
+    }
+
     /// Takes these tickets out of the queue; answers how many were still in it.
     pub async fn battlegrounds_tickets_take(&mut self, ids: &[String]) -> StoreResult<u64> {
         ranked_dispatch!(self, tickets_take(ids))
@@ -250,6 +255,14 @@ mod pg {
         .fetch_all(&mut **t)
         .await?;
         rows.iter().map(to_ticket).collect()
+    }
+
+    pub async fn tickets_any(t: &mut PgTx<'_>) -> Result<bool, StoreError> {
+        run_as(t, None).await?;
+        let any: bool = sqlx::query_scalar("select exists (select 1 from public.battlegrounds_tickets)")
+            .fetch_one(&mut **t)
+            .await?;
+        Ok(any)
     }
 
     pub async fn tickets_take(t: &mut PgTx<'_>, ids: &[String]) -> Result<u64, StoreError> {
@@ -473,6 +486,10 @@ mod fake {
         let mut rows = call(f, "battlegrounds.tickets")?.tickets.clone();
         rows.sort_by(|a, b| (a.enqueued_at, &a.id).cmp(&(b.enqueued_at, &b.id)));
         Ok(rows)
+    }
+
+    pub fn tickets_any(f: &mut FakeTx<'_>) -> Result<bool, StoreError> {
+        Ok(!call(f, "battlegrounds.ticketsAny")?.tickets.is_empty())
     }
 
     fn remove(tables: &mut BgTables, gone: impl Fn(&BgTicketRow) -> bool) -> u64 {

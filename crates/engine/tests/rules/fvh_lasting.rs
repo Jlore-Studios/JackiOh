@@ -1,11 +1,10 @@
 //! Felinors vs Humans E2 (#5237; docs/felinors-vs-humans-set.md FV2, FV3) via fixture scripts: summon watcher
 //! (R5237000), grants for turns (R5237001), last turn's Float (R5237002), raised mana cap (R5237003), staying
 //! sick (R5237004), a play's hand place (R5237005), end of turn grant (R5237006), tagged Units' stats
-//! (R5237007), a keyword lent to all cards (R5237008), harm passing a tag by (R5237009), tag immunity
-//! (R5237010), bit-length aura (R5237011, R5237012), a Plagiarized card's recursion log (R5237013), a chaos
-//! table casting them keeps it too (R7087000), a Felinors card arriving mid-game reads the Float before it
-//! (R7186000). `install` registers each test's catalog: (0) fillers, then its
-//! cards; ids `fvhl-…`.
+//! (R5237007), a keyword lent to all cards (R5237008), harm skipping a tag (R5237009), tag immunity
+//! (R5237010), bit-length aura (R5237011, R5237012), a Plagiarized card's recursion log (R5237013), kept too
+//! by a chaos table casting them (R7087000), a Felinors card arriving mid-game reading the Float before it
+//! (R7186000). `install` registers each test's catalog; ids `fvhl-…`.
 
 use jackioh_engine::effects;
 use jackioh_engine::prelude::*;
@@ -27,18 +26,13 @@ const BIG_ON_FIELD: &str = "stand-in (1) 5/8";
 const WATCH_BUFF: i32 = 1;
 /// The Attack a grant for turns gives.
 const TIMED_ATTACK: i32 = 2;
-/// The mana cap raise.
 const CAP_RAISE: i32 = 2;
 /// The end-of-turn grant's damage to the enemy hero per run.
 const GRANT_DAMAGE: i32 = 2;
-/// The tagged Units' stats.
 const TAG_STATS: i32 = 2;
-/// The tag-immunity tests' sweep.
 const BLAST_DAMAGE: i32 = 2;
 
-/// The step the summon watcher re-enters.
 const SUMMONED_STEP: &str = "summoned";
-/// The key of a granted end-of-turn ability on its granter's script.
 const GRANT_KEY: &str = "endTurn";
 
 /// A Core Common fixture, its Radiant face its base.
@@ -68,8 +62,8 @@ fn spell(id: &str, index: u32) -> CardDef {
     def(id, index, "Spell", None, Vec::new())
 }
 
-/// A script-less (0) set Spell for a library: last turn's Float (R5237002) and a play's hand place (R5237005)
-/// are kept only in a game holding a set card (FV3 E2, `fvh_kept`).
+/// A script-less (0) set Spell for a library: the Float (R5237002) and a play's hand place (R5237005) are
+/// kept only in a game with a set card (FV3 E2, `fvh_kept`).
 const FVH_KEEPER: &str = "fvhl-fvh-keeper";
 
 fn fvh_keeper() -> CardDef {
@@ -94,7 +88,7 @@ fn kept_library() -> Value {
     json!([FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FVH_KEEPER])
 }
 
-/// This thread's catalog: `DECK_SIZE` script-less (0) Spells, then `cards` on both faces.
+/// This thread's catalog: `DECK_SIZE` (0) fillers, then `cards` on both faces.
 fn install(cards: Vec<(CardDef, Script)>) {
     let mut catalog: CardDefs = IndexMap::new();
     for n in 0..DECK_SIZE {
@@ -1001,7 +995,6 @@ mod r5237010_immune_to_tag {
         ]
     }
 
-    /// The seat's forecast of `attacker` attacking `target`.
     fn forecast(s: &Scenario, attacker: &str, target: &str) -> AttackForecast {
         must(
             combat_forecast(s.state(), P1)
@@ -1044,8 +1037,8 @@ mod r5237010_immune_to_tag {
         s.expect_stats(brute.as_str(), json!({ "health": 2 }));
     }
 
-    /// R5344003 (fuzz seed 1798, FvH #100.2): a Human's blow on it is no damage instance, so its Divine
-    /// Shield stays up, forecast and hit alike; an untagged blow pops it.
+    /// R5344003 (FvH #100.2): a Human's blow on it is no damage instance, so its Divine Shield stays up,
+    /// forecast and hit alike; an untagged blow pops it.
     #[test]
     fn r5344003_a_blow_that_cannot_reach_it_pops_no_divine_shield_in_the_forecast_either() {
         install(cards());

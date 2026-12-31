@@ -12,7 +12,6 @@ use crate::wire::{GameEvent, KeywordKind, PlayerId, Row, has_keyword};
 /// A counter trap's note of this turn's counters, `{ turn, count }`.
 const COUNTERED_KEY: &str = "@countered";
 
-/// How much `card` countered this turn.
 pub fn countered_this_turn(state: &crate::state::GameState, card: &CardInstance) -> i64 {
     card.memory
         .get(COUNTERED_KEY)

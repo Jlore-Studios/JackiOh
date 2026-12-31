@@ -1,5 +1,5 @@
-//! Cost changes on one card instance, R65's two inputs before discounts (§6.3 Cost). Both survive hand,
-//! library and leaving the field (R78), not a graveyard or exile (R766). R1848006: Inflation (`inflate`).
+//! Cost changes on one card, R65's two inputs before discounts (§6.3 Cost). Both survive hand, library and
+//! leaving the field (R78), not a graveyard or exile (R766). R1848006: Inflation.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -21,14 +21,14 @@ fn card_of(ctx: &EffectContext<'_>, spec: &TargetSpec) -> Option<CardInstance> {
     }
 }
 
-/// R4: a price given as a card returns to hand (#31, …) is its hand price; with a full hand (§2.4) R78 would
+/// R4: a price given as a card returns to hand (#31, …) is its hand price; past a full hand (§2.4) R78 would
 /// carry it on, hence `inHandOnly`.
 fn priced(card: &CardInstance, in_hand_only: Option<bool>) -> bool {
     in_hand_only != Some(true) || card.zone.z() == ZoneName::Hand
 }
 
 /// R65: reports `effectiveCost`. R177: a library change is `hiddenFrom` both (§3), or #95's ordered events
-/// would give away card places.
+/// would give away places.
 fn emit_cost(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     let cost = effective_cost(ctx.sink.state, card, Default::default());
     let hidden_from = if card.zone.z() == ZoneName::Library {
@@ -43,7 +43,7 @@ fn emit_cost(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     });
 }
 
-/// R4, R4589008: add `amount` to `id`'s `costMod` while in a hand, reporting its price.
+/// R4, R4589008: add `amount` to `id`'s `costMod` while in a hand.
 pub(crate) fn price_in_hand(ctx: &mut EffectContext<'_>, id: &str, amount: i32) {
     if amount == 0 {
         return;
@@ -59,7 +59,7 @@ pub(crate) fn price_in_hand(ctx: &mut EffectContext<'_>, id: &str, amount: i32) 
     emit_cost(ctx, &card);
 }
 
-/// R4, R9994007: set `id`'s `costOverride` while in a hand, reporting its price.
+/// R4, R9994007: set `id`'s `costOverride` while in a hand.
 pub(crate) fn override_in_hand(ctx: &mut EffectContext<'_>, id: &str, cost: i32) {
     let Some(live) = find_instance_mut(ctx.sink.state, id).filter(|live| live.zone.z() == ZoneName::Hand)
     else {
@@ -85,8 +85,8 @@ pub struct SetCostModArgs {
     pub amount: i32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub in_hand_only: Option<bool>,
-    /// R429, R766: the price the card's own end-of-turn return gives (#31), noted as
-    /// `resolve::RETURN_PRICE_KEY` so its next return gives back just this.
+    /// R429, R766: the price of the card's own end-of-turn return (#31), noted as `resolve::RETURN_PRICE_KEY`
+    /// so its next return gives back just this.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub return_price: Option<bool>,
 }
@@ -142,8 +142,7 @@ pub struct SetCostOverrideRandomArgs {
     pub high: i32,
 }
 
-/// R4586000: set this instance's `costOverride` to a match-rng draw in `low..=high` (clamped, floor 0) as the
-/// effect applies.
+/// R4586000: set `costOverride` to a match-rng draw in `low..=high` (floor 0) as the effect applies.
 pub fn set_cost_override_random(args: SetCostOverrideRandomArgs) -> Effect {
     Effect::new("setCostOverrideRandom", move |ctx| {
         let spec = args.target.clone().unwrap_or(TargetSpec::SelfCard);
@@ -169,7 +168,7 @@ pub fn set_cost_override_random(args: SetCostOverrideRandomArgs) -> Effect {
     })
 }
 
-/// Set this instance's `costOverride` (#54, R77), where R65 starts before `costMod` and discounts.
+/// Set `costOverride` (#54, R77), where R65 starts before `costMod` and discounts.
 pub fn set_cost_override(args: SetCostOverrideArgs) -> Effect {
     Effect::new("setCostOverride", move |ctx| {
         let spec = args.target.clone().unwrap_or(TargetSpec::SelfCard);
@@ -189,7 +188,7 @@ pub fn set_cost_override(args: SetCostOverrideArgs) -> Effect {
     })
 }
 
-/// R1848006: the `memory` key of a card's own Inflation chance, in percent.
+/// R1848006: `memory` key of a card's own Inflation chance, in percent.
 pub const INFLATION_CHANCE_KEY: &str = "inflationChance";
 
 /// R1848006: the chance a card carries, else `printed`.
@@ -215,7 +214,7 @@ pub fn next_inflation_chance_by(chance: i32, step: i32) -> i32 {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct InflateArgs {
-    /// Printed chance in percent (default `INFLATION_CHANCE`), unless the card carries its own.
+    /// Printed percent (default `INFLATION_CHANCE`), unless the card carries its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chance: Option<i32>,
     /// Whose hand and deck; default "self".

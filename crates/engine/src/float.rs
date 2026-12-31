@@ -1,7 +1,7 @@
 //! Float (§6.2, R1563000): mana left when a turn ends (`turnEnded`'s `unspentMana`, §2.2). "Reveals when any
 //! player Floats" is a trap trigger (#18); "Float reduces cost" and "Float reduces Tribute requirement by 1"
 //! (R1841003) are here, as hand and deck triggers (R464) under their own ids (#29, M #49.1).
-//! `float_cuts_in_hand` is the AI's read (R3695000).
+//! `float_cuts_in_hand` is for the AI (R3695000).
 
 use serde_json::{Value, json};
 
@@ -15,7 +15,7 @@ use crate::wire::{GameEvent, GameEventType, PlayerId};
 /// R1841003: the `memory` key of what Floats took off its Tribute X.
 pub const TRIBUTE_LOWERED_KEY: &str = "tributeLowered";
 
-/// An event's Float: who ended the turn and the unspent mana; `None` otherwise or at 0.
+/// An event's Float: who ended the turn and the unspent mana; `None` if 0.
 pub fn float_of(event: &GameEvent) -> Option<(PlayerId, i32)> {
     match event {
         GameEvent::TurnEnded {
@@ -25,8 +25,8 @@ pub fn float_of(event: &GameEvent) -> Option<(PlayerId, i32)> {
     }
 }
 
-/// "Float reduces cost" (R1563000): the owner's Float takes itself off the card's `costMod`, kept in hand and
-/// deck until a graveyard or exile resets it (R766); the price floors at 0. The opponent's does nothing.
+/// "Float reduces cost" (R1563000): the owner's Float comes off the card's `costMod`, kept in hand and deck
+/// until a graveyard or exile resets it (R766); the price floors at 0. The opponent's does nothing.
 pub fn float_reduces_cost(id: &str) -> TriggerDef {
     TriggerDef::new(id, &[GameEventType::TurnEnded], discount)
         .with_when(|ctx, event| float_of(event).is_some_and(|(player, _)| player == ctx.controller))
@@ -43,8 +43,8 @@ fn discount(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect> {
     }
 }
 
-/// R3695000: the `costMod` change a Float of `float` makes to each of `player`'s hand cards with a "Float
-/// reduces cost" trigger (R1563000; unfloored); none for 0 or less.
+/// R3695000: the `costMod` change a Float of `float` makes to each of `player`'s hand cards with "Float
+/// reduces cost" (R1563000; unfloored); none for 0 or less.
 pub fn float_cuts_in_hand(state: &GameState, player: PlayerId, float: i32) -> Vec<(&CardInstance, i32)> {
     if float <= 0 {
         return Vec::new();
@@ -64,8 +64,7 @@ pub fn float_cuts_in_hand(state: &GameState, player: PlayerId, float: i32) -> Ve
         .collect()
 }
 
-/// R1841003: what Floats took off the Tribute X so far, which `play_choices::tribute_cost_of` subtracts,
-/// floor 0.
+/// R1841003: what Floats took off the Tribute X, which `play_choices::tribute_cost_of` subtracts, floor 0.
 pub fn tribute_lowered(card: &CardInstance) -> i32 {
     card.memory
         .get(TRIBUTE_LOWERED_KEY)

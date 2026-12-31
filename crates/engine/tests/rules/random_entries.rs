@@ -1,6 +1,6 @@
-//! Pick N different entries of a list (`do_random_entries`, R60), drawn from the match rng on resolving,
-//! done in list order and named to both players first (R436); N >= the list's length does every entry
-//! with no draw. User: Meditative #49.1 YileGPT Prime (MD-C23, R1023).
+//! Pick N different entries of a list (`do_random_entries`, R60), drawn from the match rng on resolving, done
+//! in list order and named to both players first (R436); N >= the list's length does every entry with no
+//! draw. User: Meditative #49.1 YileGPT Prime (MD-C23, R1023).
 
 use jackioh_engine::effects::{DoRandomEntriesArgs, RandomEntry, do_random_entries};
 use jackioh_engine::testkit::PlayerId::P1;
@@ -18,7 +18,6 @@ fn five() -> Vec<RandomEntry> {
         .collect()
 }
 
-/// The roll's announced labels, in order.
 fn announced(events: &[GameEvent]) -> Vec<String> {
     events
         .iter()
@@ -118,8 +117,8 @@ mod pick_n {
         }
     }
 
-    /// A test's sequence, resumed by the seams handler below (R113): the roll is rebuilt and re-entered
-    /// where it paused, the memo picking, never the rng.
+    /// A test's sequence, resumed by the seams handler below (R113): the roll is rebuilt and re-entered where
+    /// it paused, from the memo, never the rng.
     const ROLL_HOOK: &str = "testRoll";
 
     fn roll_entries() -> Vec<RandomEntry> {
@@ -181,7 +180,7 @@ mod pick_n {
         assert_eq!(notes(&state), vec!["entry-0", "entry-1"]);
         assert!(state.pending.is_some());
         let resumed = answer(&round_trip(&state)).state;
-        // Same picks after the JSON round trip: entry-2 resolves, nothing re-rolled.
+        // Same picks after the JSON round trip: nothing re-rolled.
         assert_eq!(notes(&resumed), vec!["entry-0", "entry-1", "entry-2"]);
         assert!(resumed.work.is_empty());
         unregister_work_handler(ROLL_HOOK);

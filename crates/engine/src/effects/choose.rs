@@ -1,5 +1,4 @@
-//! Prompting effects: Choose one, a target, a card in hand, Discover (SPEC §6.3, §10.6), each resuming at a
-//! named step.
+//! Prompting effects (SPEC §6.3, §10.6), each resuming at a named step.
 
 use std::sync::Arc;
 
@@ -51,7 +50,7 @@ fn ask(
     }
 }
 
-/// A slice's kept length; a negative end counts back.
+/// A negative end counts back.
 fn slice_end(len: usize, end: i32) -> usize {
     if end < 0 {
         len.saturating_sub(end.unsigned_abs() as usize)
@@ -60,14 +59,12 @@ fn slice_end(len: usize, end: i32) -> usize {
     }
 }
 
-/// Which cards a `target` prompt may offer.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct TargetScope {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub side: Option<FilterSide>,
-    /// Any of unit, hero, backrow.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub of: Option<Vec<FilterOf>>,
     #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
@@ -84,8 +81,7 @@ fn sides_of(ctx: &EffectContext<'_>, side: Option<FilterSide>) -> Vec<PlayerId> 
     }
 }
 
-/// Every card and hero a scope allows: active side first, lane order; a card across the slash from `self_`
-/// never (R3554003).
+/// Active side first, lane order; a card across the slash from `self_` never (R3554003).
 pub fn targets_in_scope(ctx: &EffectContext<'_>, scope: Option<&TargetScope>) -> Vec<Selection> {
     let none = TargetScope::default();
     let scope = scope.unwrap_or(&none);
@@ -114,7 +110,7 @@ pub fn targets_in_scope(ctx: &EffectContext<'_>, scope: Option<&TargetScope>) ->
                 if (excludes_self && Some(card.id.as_str()) == self_id) || far(card) {
                     continue;
                 }
-                // R1081000 (§6.1 Animated): a backrow Unit counts.
+                // R1081000 (§6.1 Animated): it counts as a Unit.
                 if crate::zones::is_standing_unit(ctx.state, card) {
                     continue;
                 }
@@ -122,7 +118,7 @@ pub fn targets_in_scope(ctx: &EffectContext<'_>, scope: Option<&TargetScope>) ->
                     instance_id: card.id.clone(),
                 });
             }
-            // R4665000: a card on a unit zone is a backrow card, no Unit.
+            // R4665000: a card lying on a unit zone is a backrow card.
             for slot in slots_of(player, Row::Units) {
                 let Some(card) = card_at(ctx.state, slot) else {
                     continue;
@@ -146,8 +142,7 @@ pub fn targets_in_scope(ctx: &EffectContext<'_>, scope: Option<&TargetScope>) ->
     out
 }
 
-/// §10.6: prompt `mode` picks (`ctx.targets`), then play-time modes (R81, `ctx.modes`); a resume step may
-/// come by either.
+/// §10.6: prompt `mode` picks, then play-time modes (R81); a resume step may come by either.
 pub fn chosen_options(ctx: &EffectContext<'_>) -> Vec<String> {
     let mut picked: Vec<String> = ctx
         .targets
@@ -184,7 +179,7 @@ fn find_on_board<'c>(ctx: &'c EffectContext<'_>, instance_id: &str) -> Option<&'
             .chain(side.graveyard.iter())
             .chain(side.units.iter().flatten().flatten())
             .chain(side.backrow.iter().flatten())
-            // R446: a carried Unit stands in the backrow row.
+            // R446: carried Units stand in the backrow row.
             .chain(side.carried.iter().flatten().flatten())
             .find(|card| card.id == instance_id);
         if found.is_some() {
@@ -194,7 +189,6 @@ fn find_on_board<'c>(ctx: &'c EffectContext<'_>, instance_id: &str) -> Option<&'
     None
 }
 
-/// `choose_mode`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -208,13 +202,13 @@ pub struct ChooseModeArgs {
     /// B5 E18: who answers; default the controller.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub by: Option<PlayerSpec>,
-    /// B5 E18: option captions; absent, the option itself.
+    /// B5 E18: captions; absent, the option itself.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub labels: Option<IndexMap<String, String>>,
 }
 
-/// §6.3 Choose one, resuming at `step`. B5 E18: `by` may hand it to the other player; the step runs as this
-/// card's controller (`prompts::PROMPT_OWNER_KEY`).
+/// §6.3 Choose one. B5 E18: `by` may hand it to the other player; the step runs as this card's controller
+/// (`prompts::PROMPT_OWNER_KEY`).
 pub fn choose_mode(args: ChooseModeArgs) -> Effect {
     Effect::new("chooseMode", move |ctx| {
         let player = player_of(ctx, args.by.unwrap_or(PlayerSpec::SelfSide));
@@ -245,7 +239,7 @@ pub fn choose_mode(args: ChooseModeArgs) -> Effect {
     })
 }
 
-/// One fixed option; its string is the answer.
+/// Its string is the answer.
 fn mode_option(option: &str, label: &str) -> PromptOption {
     PromptOption {
         key: format!("mode:{option}"),
@@ -258,7 +252,6 @@ fn mode_option(option: &str, label: &str) -> PromptOption {
     }
 }
 
-/// `choose_target`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -272,7 +265,7 @@ pub struct ChooseTargetArgs {
     pub data: StepData,
 }
 
-/// A target prompt (§10.6); none legal fizzles it, the card still resolving.
+/// §10.6; none legal fizzles it, the card still resolving.
 pub fn choose_target(args: ChooseTargetArgs) -> Effect {
     Effect::new("chooseTarget", move |ctx| {
         let selections = targets_in_scope(ctx, args.scope.as_ref());
@@ -307,10 +300,8 @@ pub fn choose_target(args: ChooseTargetArgs) -> Effect {
     })
 }
 
-/// `choose_from_hand`'s `where_`.
 pub type HandFilter = Arc<dyn Fn(&EffectContext<'_>, &CardInstance) -> bool + Send + Sync>;
 
-/// `choose_from_hand`'s arguments; serde skips the callback `where_`.
 #[derive(Serialize, Deserialize, Clone, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -353,7 +344,7 @@ impl std::fmt::Debug for ChooseFromHandArgs {
     }
 }
 
-/// A hand pick (B5 E16, E17, E18) resumed as this card's controller, seen by the chooser alone (§10.8, R81).
+/// A hand pick (B5 E16, E17, E18), resumed as the card's controller, seen by the chooser alone (§10.8, R81).
 pub fn choose_from_hand(args: ChooseFromHandArgs) -> Effect {
     Effect::new("chooseFromHand", move |ctx| {
         let whose = player_of(ctx, args.of.unwrap_or(PlayerSpec::SelfSide));
@@ -400,9 +391,8 @@ pub fn choose_from_hand(args: ChooseFromHandArgs) -> Effect {
     })
 }
 
-// B5 E17, E18 prompt kinds (docs/classic-sets.md B5)
+// B5 E17, E18 prompt kinds (docs/classic-sets.md)
 
-/// `choose_cost_in_hand`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -418,8 +408,7 @@ pub struct ChooseCostInHandArgs {
     pub data: StepData,
 }
 
-/// B5 E17: a `mode` prompt of a hand's costs, read now (R65) as `exile_matching` reads them, so the group
-/// chosen is the group exiled.
+/// B5 E17: costs read now (R65) as `exile_matching` reads them, so the group chosen is the group exiled.
 pub fn choose_cost_in_hand(args: ChooseCostInHandArgs) -> Effect {
     Effect::new("chooseCostInHand", move |ctx| {
         let whose = player_of(ctx, args.of.unwrap_or(PlayerSpec::Enemy));
@@ -452,14 +441,13 @@ pub fn choose_cost_in_hand(args: ChooseCostInHandArgs) -> Effect {
             resume,
         );
         asked.owner = Some(owner);
-        // R7599000: its groups name every card of that hand.
+        // R7599000: its groups name that whole hand.
         if open_prompt(ctx, asked).is_some() {
             crate::revealed_hand::mark_hand_shown(ctx.state, whose);
         }
     })
 }
 
-/// `choose_number`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -475,8 +463,7 @@ pub struct ChooseNumberArgs {
     pub data: StepData,
 }
 
-/// B5 E18: a number from `from` to `to`, read by `chosen_number` (R81: or a `number` `ModeDecl` with the
-/// play).
+/// B5 E18: read by `chosen_number` (R81: or a `number` `ModeDecl` with the play).
 pub fn choose_number(args: ChooseNumberArgs) -> Effect {
     Effect::new("chooseNumber", move |ctx| {
         let low = args.from.min(args.to);
@@ -504,7 +491,7 @@ pub fn choose_number(args: ChooseNumberArgs) -> Effect {
     })
 }
 
-/// B5 E18: the first chosen option that, trimmed, parses as an integer.
+/// B5 E18: the first chosen option that is an integer.
 pub fn chosen_number(ctx: &EffectContext<'_>) -> Option<i32> {
     for option in chosen_options(ctx) {
         let trimmed = option.trim();
@@ -521,7 +508,6 @@ pub fn chosen_number(ctx: &EffectContext<'_>) -> Option<i32> {
     None
 }
 
-/// `choose_craft`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -543,7 +529,7 @@ pub struct ChooseCraftArgs {
 }
 
 /// ME-CRAFT (Meditative #17, R880): the block editor's prompt over seeded presets within budget, answered by
-/// one `Selection::Craft` (R90; presets in `legal_actions`, R881, R79). Potion `mode`: R1182000, R1182001;
+/// one `Selection::Craft` (R90; presets in `legal_actions`, R881, R79). Potions: R1182000, R1182001;
 /// `scratch` (R1182002, R3043000) rolls on whole points, #17 on `TRUE_CRAFT_POINTS_PERCENT`. R1563007: all
 /// but Scratch Pad's first prompt draw an offer.
 pub fn choose_craft(args: ChooseCraftArgs) -> Effect {
@@ -578,7 +564,7 @@ pub fn choose_craft(args: ChooseCraftArgs) -> Effect {
         );
         asked.owner = Some(owner);
         asked.budget = Some(cost);
-        // A random cast answers from the presets, opening no prompt.
+        // A random cast answers from the presets, unprompted.
         if open_prompt(ctx, asked).is_some()
             && let Some(pending) = ctx.sink.state.pending.as_mut()
         {
@@ -588,7 +574,7 @@ pub fn choose_craft(args: ChooseCraftArgs) -> Effect {
     })
 }
 
-/// ME-CRAFT: an answered `craft` prompt's recipe.
+/// ME-CRAFT: the answered recipe.
 pub fn chosen_recipe(ctx: &EffectContext<'_>) -> Option<crate::wire::CraftRecipe> {
     ctx.targets.iter().find_map(|selection| match selection {
         Selection::Craft { recipe } => Some(recipe.clone()),
@@ -596,10 +582,10 @@ pub fn chosen_recipe(ctx: &EffectContext<'_>) -> Option<crate::wire::CraftRecipe
     })
 }
 
-/// R465: `answer` option ids, in shown order.
+/// R465: in shown order.
 pub const ANSWER_OPTION_IDS: &[&str] = &["A", "B", "C", "D", "E", "F", "G", "H"];
 
-/// `choose_answer`'s arguments; `correct` indexes `options`.
+/// `correct` indexes `options`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -612,16 +598,15 @@ pub struct ChooseAnswerArgs {
     pub shuffle: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub by: Option<PlayerSpec>,
-    /// R1184000: right answers so far in a question sequence, shown with Stop offered last.
+    /// R1184000: right answers so far in a sequence, shown with Stop offered last.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub streak: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub data: StepData,
 }
 
-/// B5 E18, R465: a multiple-choice problem, shuffled under letters. The right letter rides the resume data
-/// (`prompts::ANSWER_KEY`), unsent and redacted from the AI (R185). R1184000: `streak` adds Stop
-/// (`prompts::ANSWER_STOP_KEY`).
+/// B5 E18, R465: a multiple-choice problem, shuffled under letters. The right letter rides the resume data,
+/// unsent and redacted from the AI (R185). R1184000: `streak` adds Stop.
 pub fn choose_answer(args: ChooseAnswerArgs) -> Effect {
     Effect::new("chooseAnswer", move |ctx| {
         let given: Vec<(String, usize)> = args
@@ -687,8 +672,7 @@ pub fn choose_answer(args: ChooseAnswerArgs) -> Effect {
     })
 }
 
-/// R465: whether the `answer` prompt was answered right; false with no key, so the AI's redacted copy learns
-/// nothing.
+/// R465: false with no key, so the AI's redacted copy learns nothing.
 pub fn answered_correctly(ctx: &EffectContext<'_>) -> bool {
     let Some(key) = answer_key_of(&ctx.data) else {
         return false;
@@ -700,7 +684,7 @@ pub fn answered_correctly(ctx: &EffectContext<'_>) -> bool {
     matches!(picked, Some(Selection::Mode { option }) if *option == key)
 }
 
-/// Sides relative to the card's controller.
+/// Relative to the card's controller.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -711,7 +695,7 @@ pub enum CellSide {
     Enemy,
 }
 
-/// Which board cells a `cell` prompt offers (B5 E18).
+/// The cells a `cell` prompt offers (B5 E18).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -722,12 +706,10 @@ pub struct CellScope {
     /// Default both.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rows: Option<Vec<Row>>,
-    /// Lanes left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub except_lanes: Option<Vec<i32>>,
 }
 
-/// `choose_cell`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -745,8 +727,7 @@ pub struct ChooseCellArgs {
     pub data: StepData,
 }
 
-/// B5 E18: any board cell as a `zone` selection, rows from the chooser's hero outward; `done` adds a no-cell
-/// pick.
+/// B5 E18: any board cell, rows from the chooser's hero outward; `done` adds a no-cell pick.
 pub fn choose_cell(args: ChooseCellArgs) -> Effect {
     Effect::new("chooseCell", move |ctx| {
         let chooser = player_of(ctx, args.by.unwrap_or(PlayerSpec::SelfSide));
@@ -813,7 +794,7 @@ pub fn choose_cell(args: ChooseCellArgs) -> Effect {
     })
 }
 
-/// B5 E18: an answered `cell` prompt's cells, in offered order; empty for "done".
+/// B5 E18: in offered order; empty for "done".
 pub fn chosen_cells(ctx: &EffectContext<'_>) -> Vec<ZoneRef> {
     ctx.targets
         .iter()
@@ -828,7 +809,7 @@ pub fn chosen_cells(ctx: &EffectContext<'_>) -> Vec<ZoneRef> {
         .collect()
 }
 
-/// One `choose_reward` option: the id answered, and its caption.
+/// The id answered, and its caption.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -837,7 +818,6 @@ pub struct RewardOption {
     pub label: String,
 }
 
-/// `choose_reward`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -850,7 +830,7 @@ pub struct ChooseRewardArgs {
     pub data: StepData,
 }
 
-/// B5 E18: a completed quest's reward, read with `chosen_options`, asked of the controller on any turn (R79).
+/// B5 E18: a completed quest's reward, read with `chosen_options`, asked on any turn (R79).
 pub fn choose_reward(args: ChooseRewardArgs) -> Effect {
     Effect::new("chooseReward", move |ctx| {
         let options: Vec<PromptOption> = args
@@ -875,7 +855,6 @@ pub fn choose_reward(args: ChooseRewardArgs) -> Effect {
     })
 }
 
-/// `PileSpec.zone`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -895,14 +874,14 @@ pub struct PileSpec {
     pub zone: PileZone,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// R4586005: a library's top N only, `library[0]` first; otherwise the whole pile.
+    /// R4586005: a library's top N only; absent, the whole pile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub top: Option<i32>,
 }
 
 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
-/// `c17` → 17, the creation order `state::new_instance` numbers from `nextId`.
+/// `c17` → 17, the creation order (`state::new_instance` numbers it).
 fn creation_number(id: &str) -> f64 {
     match id.strip_prefix('c') {
         Some(digits) if !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()) => {
@@ -912,8 +891,8 @@ fn creation_number(id: &str) -> f64 {
     }
 }
 
-/// A pile in `pick` order: a library by creation, hiding its order (§9.1), or its top N as they lie; the
-/// field's unit tops, then backrow (R13: no dormant card).
+/// In `pick` order: a library by creation, hiding its order (§9.1), or its top N as they lie; the field's
+/// unit tops, then backrow (R13: no dormant card).
 fn pile_cards(state: &GameState, player: PlayerId, zone: PileZone, top: Option<i32>) -> Vec<&CardInstance> {
     let side = &state.players[player];
     if zone == PileZone::Library
@@ -926,7 +905,7 @@ fn pile_cards(state: &GameState, player: PlayerId, zone: PileZone, top: Option<i
         PileZone::Field => {
             let mut out: Vec<&CardInstance> = active_units_of(state, player);
             for card in crate::zones::backrow_and_lying_of(state, player) {
-                // R1081000: a standing Unit is among the units already.
+                // R1081000: already among the units.
                 if !crate::zones::is_standing_unit(state, card) {
                     out.push(card);
                 }
@@ -945,7 +924,6 @@ fn pile_cards(state: &GameState, player: PlayerId, zone: PileZone, top: Option<i
     cards
 }
 
-/// Which cards of those piles a `pick` prompt offers.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -986,7 +964,6 @@ fn pickable(state: &GameState, card: &CardInstance, filter: &PickFilter) -> bool
     true
 }
 
-/// `choose_pick`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1063,8 +1040,8 @@ pub fn choose_pick(args: ChoosePickArgs) -> Effect {
 }
 
 /// A Discover's options (R247): `card` (default) catalog ids (§10.8); `index` §5 indices, unique only within
-/// the pool's set (`def_by_index`); `code` (R1183005) code blocks alone (`code_block_of`), keyed by place
-/// with the cards in the resume data, so nothing names a card before the pick.
+/// the pool's set; `code` (R1183005) code blocks alone, keyed by place with the cards in the resume data, so
+/// nothing names a card before the pick.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1074,13 +1051,13 @@ pub enum DiscoverOffer {
     Code,
 }
 
-/// R1183005: a code option's prefix, before its place (`code-0`).
+/// R1183005: before a code option's place (`code-0`).
 pub const CODE_OPTION_PREFIX: &str = "code-";
 
-/// R1183005: resume data key of the cards behind a code Discover's places.
+/// R1183005: resume data key of the cards behind the places.
 pub const CODE_OFFERS_KEY: &str = "codeOffers";
 
-/// R1183005: the catalog id behind a code Discover's pick, if it named an offered place.
+/// R1183005: the catalog id picked, if an offered place was named.
 pub fn discovered_code_card(ctx: &EffectContext<'_>) -> Option<String> {
     let picked = chosen_options(ctx).into_iter().next()?;
     let at: usize = picked.strip_prefix(CODE_OPTION_PREFIX)?.parse().ok()?;
@@ -1092,10 +1069,9 @@ pub fn discovered_code_card(ctx: &EffectContext<'_>) -> Option<String> {
         .map(str::to_string)
 }
 
-/// `discover_from_catalog`'s pool, built from the context.
 pub type CatalogQueryFn = Arc<dyn Fn(&mut EffectContext<'_>) -> CatalogQueryArgs + Send + Sync>;
 
-/// `discover_from_catalog`'s arguments; `query_fn`, a callback serde skips, wins over `query`.
+/// `query_fn`, a callback serde skips, wins over `query`.
 #[derive(Serialize, Deserialize, Clone, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1111,22 +1087,22 @@ pub struct DiscoverFromCatalogArgs {
     pub prompt: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub data: StepData,
-    /// R247: what an option is. Default `card`.
+    /// R247: default `card`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offer: Option<DiscoverOffer>,
-    /// R5239005 (FvH #112): which pool cards are offered. Default `random`.
+    /// R5239005 (FvH #112): default `random`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order: Option<DiscoverOrder>,
     /// R10343018 (S #T contracts): cards likelier than the rest, over `order`. Absent, every card is as likely.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub odds: Option<DiscoverOdds>,
-    /// R5239008 (FvH #113): how many options are past versions, keyed by place (`OFFER_OPTION_PREFIX`).
+    /// R5239008 (FvH #113): how many options are past versions, keyed by place.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub past_options: Option<i32>,
-    /// R9722000: the pick is given Radiant, so each option that is a card shows its Radiant face.
+    /// R9722000: the pick is given Radiant, so each option that is a card shows that face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// R10232004 (FvH #112): a Choose, not a Discover: the same cards as a `mode` prompt's options.
+    /// R10232004 (FvH #112): a Choose, not a Discover: the same cards in a `mode` prompt.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub choose: Option<bool>,
 }
@@ -1180,8 +1156,8 @@ pub struct DiscoverGuest {
     pub percent: i32,
 }
 
-/// R5239005: `random` (default) draws uniformly; `dearest` by printed cost (`query_cost`, R65), a tie at the
-/// cut drawn by the rng.
+/// R5239005: `random` draws uniformly; `dearest` by printed cost (`query_cost`, R65), a tie at the cut drawn
+/// by the rng.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1191,14 +1167,14 @@ pub enum DiscoverOrder {
     Dearest,
 }
 
-/// R5239008: a place-keyed option's prefix, before its place (`offer-0`).
+/// R5239008: before a place-keyed option's place (`offer-0`).
 pub const OFFER_OPTION_PREFIX: &str = "offer-";
 
-/// R5239008: resume data key of the cards behind a place-keyed Discover's places.
+/// R5239008: resume data key of the cards behind the places.
 pub const DISCOVER_OFFERS_KEY: &str = "discoverOffers";
 
-/// R5239008: the catalog id (past included) behind a pick, via place, code (R1183005) or option; `None` for a
-/// §5 number (R247).
+/// R5239008: the catalog id (past included) picked, via place, code (R1183005) or option; `None` for a §5
+/// number (R247).
 pub fn discovered_card(ctx: &EffectContext<'_>) -> Option<String> {
     let picked = chosen_options(ctx).into_iter().next()?;
     if let Some(place) = picked.strip_prefix(OFFER_OPTION_PREFIX) {
@@ -1217,8 +1193,8 @@ pub fn discovered_card(ctx: &EffectContext<'_>) -> Option<String> {
     crate::catalog::find_def(Some(&*ctx.state), &picked).map(|def| def.id.clone())
 }
 
-/// R5239008: `count` options, `past` of them past versions, drawn in `apply` and shuffled together; neither
-/// pool holds the generating card (R387).
+/// R5239008: `count` options, `past` of them past versions, shuffled together; neither pool holds the
+/// generating card (R387).
 fn past_mixed_offer(
     ctx: &mut EffectContext<'_>,
     asked: &CatalogQueryArgs,
@@ -1234,7 +1210,7 @@ fn past_mixed_offer(
         past: None,
         ..asked.clone()
     };
-    // R6369000: every set's, each shuffled with the format's fits first, so an offer tops up past them.
+    // R6369000: every set's, the format's fits shuffled first, so an offer tops up past them.
     let past_pool = query_whole(&excluding_def_id(Some(&*ctx.state), &past_query, generating));
     let current_pool = query_whole(&excluding_def_id(Some(&*ctx.state), &current_query, generating));
     let mut offer: Vec<&'static crate::wire::CardDef> = shuffle_preferring(ctx.rng, &past_pool, |_| {})
@@ -1250,8 +1226,8 @@ fn past_mixed_offer(
     ctx.rng.shuffle(&offer)
 }
 
-/// R5239005: the pool shuffled, then for `dearest` stably sorted, so the shuffle breaks ties. R6369000: in a
-/// format game, the format's fits first, each part shuffled and sorted on its own (`shuffle_preferring`).
+/// R5239005: shuffled, then for `dearest` stably sorted, so the shuffle breaks ties. R6369000: in a format
+/// game, the format's fits first, each part shuffled and sorted on its own.
 fn in_offer_order(
     ctx: &mut EffectContext<'_>,
     pool: &[&'static crate::wire::CardDef],
@@ -1326,7 +1302,7 @@ fn by_odds(
 }
 
 /// §6.3 Discover: 1 of 3 definitions (or numbers, R247) without replacement, never both of a Core-or-snapshot
-/// pair (R2204001). `query_fn` is read at apply, a hook being rebuilt on every resume
+/// pair (R2204001). `query_fn` is read at apply, as a hook is rebuilt on every resume
 /// (`prompts::run_resume`): a costly pool (§10.7) builds once.
 pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
     Effect::new("discoverFromCatalog", move |ctx| {
@@ -1334,7 +1310,7 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
             Some(of_context) => of_context(ctx),
             None => args.query.clone().unwrap_or_default(),
         };
-        // §5.1: a random pool never offers the card that generated it.
+        // §5.1: never the card that generated the pool.
         let generating = ctx
             .self_
             .as_ref()
@@ -1342,7 +1318,7 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
             .or_else(|| ctx.def_id.clone());
         // R9722000: set or absent, never `Some(false)`.
         let radiant = args.radiant.filter(|radiant| *radiant);
-        // R5239008: past versions make a place-keyed offer.
+        // R5239008: with past versions, the whole offer is keyed by place.
         if let Some(past) = args.past_options.filter(|past| *past > 0) {
             let count = args.count.unwrap_or(DISCOVER_OPTIONS).max(0) as usize;
             let offered = past_mixed_offer(ctx, &asked, generating.as_deref(), count, past as usize);
@@ -1364,7 +1340,7 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
                         label: def.name.clone(),
                         selection: Selection::Mode { option },
                         cost: None,
-                        // R9722000: every place alike, so the mark tells no past version apart.
+                        // R9722000: every place alike, so none is told apart as past.
                         radiant,
                     }
                 })
@@ -1385,7 +1361,7 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
             );
             return;
         }
-        // R6369000: every set's; the offer takes the format's fits first (`in_offer_order`).
+        // R6369000: every set's; `in_offer_order` puts the format's fits first.
         let mut pool = query_whole(&excluding_def_id(
             Some(&*ctx.state),
             &asked,
@@ -1400,7 +1376,7 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
         }
 
         // R2204001, R2511001: skip a card whose pair key an earlier option holds, the shuffle unchanged so
-        // replays of v0.5.5 to v0.5.7 hold (`pair_key`); the build pairs none.
+        // replays of v0.5.5 to v0.5.7 hold; the build pairs none.
         let mut shown_pairs: Vec<&'static str> = Vec::new();
         // R5239005: `dearest` reorders the same shuffle.
         let count = args.count.unwrap_or(DISCOVER_OPTIONS);
@@ -1461,7 +1437,7 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
                     },
                     selection: Selection::Mode { option },
                     cost: None,
-                    // R9722000: a number names no card, so it has no face to show.
+                    // R9722000: a number has no face to show.
                     radiant: radiant.filter(|_| !by_index),
                 }
             })
@@ -1478,7 +1454,6 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
     })
 }
 
-/// `discover_resource`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1490,13 +1465,13 @@ pub struct DiscoverResourceArgs {
     pub prompt: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub data: StepData,
-    /// R9722000: the pick is gained Radiant, so each option shows its Radiant face.
+    /// R9722000: the pick is gained Radiant, so each option shows that face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
 }
 
-/// R5681001: Discover `count` (`DISCOVER_OPTIONS`) different Resources, each rolled as R1840002's on the
-/// offer's own tally (R3563000); the pick is `discovered_card`.
+/// R5681001: Discover `count` different Resources, each rolled as R1840002's on the offer's own tally
+/// (R3563000); read by `discovered_card`.
 pub fn discover_resource(args: DiscoverResourceArgs) -> Effect {
     Effect::new("discoverResource", move |ctx| {
         let count = args.count.unwrap_or(DISCOVER_OPTIONS).max(0);
@@ -1539,11 +1514,10 @@ pub fn discover_resource(args: DiscoverResourceArgs) -> Effect {
     })
 }
 
-/// R5239004: resume data key of a keyword Discover's offer, in order.
+/// R5239004: resume data key of the offer, in order.
 pub const DISCOVERED_KEYWORDS_KEY: &str = "discoveredKeywords";
 
-/// R5239004: `discover_keyword`'s arguments; `pool` defaults to R21's combat keywords, `count` to
-/// `DISCOVER_OPTIONS`.
+/// R5239004: `pool` defaults to R21's combat keywords, `count` to `DISCOVER_OPTIONS`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1561,7 +1535,7 @@ pub struct DiscoverKeywordArgs {
 
 /// R5239004 (FvH #111): Discover `count` distinct pool keywords the `lacking_on` card lacks now (§10.4), no
 /// Taunt for an Indestructible one (R347), drawn in `apply` as a hook is rebuilt on resume
-/// (`prompts::run_resume`). The offer rides the resume data; `discovered_keyword` reads the pick.
+/// (`prompts::run_resume`). `discovered_keyword` reads the pick.
 pub fn discover_keyword(args: DiscoverKeywordArgs) -> Effect {
     Effect::new("discoverKeyword", move |ctx| {
         let held: Vec<crate::wire::Keyword> = match &args.lacking_on {
@@ -1621,7 +1595,7 @@ pub fn discover_keyword(args: DiscoverKeywordArgs) -> Effect {
     })
 }
 
-/// R5239004: the offered keyword a keyword Discover's pick names, if any.
+/// R5239004: the offered keyword picked, if any.
 pub fn discovered_keyword(ctx: &EffectContext<'_>) -> Option<crate::wire::Keyword> {
     let picked = chosen_options(ctx).into_iter().next()?;
     let offered: Vec<crate::wire::Keyword> =
@@ -1631,8 +1605,8 @@ pub fn discovered_keyword(ctx: &EffectContext<'_>) -> Option<crate::wire::Keywor
         .find(|keyword| keyword.kind().as_str() == picked)
 }
 
-/// Library cards `discover_from_library` may reveal (#51's filters); not `catalog::query`, which offers cards
-/// the library lacks.
+/// What `discover_from_library` may reveal (#51's filters); not `catalog::query`, which offers cards the
+/// library lacks.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1643,7 +1617,7 @@ pub struct LibraryFilter {
     pub cost_range: Option<CostRange>,
 }
 
-/// #51: "Trap" asks for both trap types (`catalog::TRAP_TYPES`); "Field Trap" asks for those alone.
+/// #51: "Trap" asks for both trap types; "Field Trap" for those alone.
 fn filter_types(filter: &LibraryFilter) -> Option<Vec<CardType>> {
     let asked: &[CardType] = match &filter.type_ {
         None => &[],
@@ -1666,8 +1640,8 @@ fn filter_types(filter: &LibraryFilter) -> Option<Vec<CardType>> {
     )
 }
 
-/// R65: a library card costs its `effective_cost` (R24, R66): no X (0), no embiggen price, its `costMod` and
-/// `costOverride` kept (R78, R766).
+/// R65: at its `effective_cost` (R24, R66): no X (0), no embiggen price, its `costMod` and `costOverride`
+/// kept (R78, R766).
 pub fn matches_library_filter(state: &GameState, card: &CardInstance, filter: &LibraryFilter) -> bool {
     // R218: a unit-token card leaves a library only drawn or played (R11).
     if is_unit_token(state, card) {
@@ -1694,7 +1668,7 @@ pub fn matches_library_filter(state: &GameState, card: &CardInstance, filter: &L
     true
 }
 
-/// Discover over instances, without replacement, for `ctx.controller` (R50, R60, §10.8).
+/// Discover over instances for `ctx.controller` (R50, R60, §10.8).
 fn offer_instances(
     ctx: &mut EffectContext<'_>,
     pool: &[CardInstance],
@@ -1732,7 +1706,6 @@ fn offer_instances(
     );
 }
 
-/// `discover_from_library`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1750,8 +1723,8 @@ pub struct DiscoverFromLibraryArgs {
     pub data: StepData,
 }
 
-/// §6.3: "Reveal N matching cards, then choose one", Discover from the library (R60) whose real instances the
-/// resume step moves. §10.8: offered to `ctx.controller` alone, from either library.
+/// §6.3: "Reveal N matching cards, then choose one" (R60): the resume step moves the real instance. §10.8:
+/// offered to `ctx.controller` alone, from either library.
 pub fn discover_from_library(args: DiscoverFromLibraryArgs) -> Effect {
     Effect::new("discoverFromLibrary", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -1779,7 +1752,6 @@ pub fn discover_from_library(args: DiscoverFromLibraryArgs) -> Effect {
     })
 }
 
-/// `discover_from_graveyard`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1793,7 +1765,7 @@ pub struct DiscoverFromGraveyardArgs {
     pub data: StepData,
 }
 
-/// R50: from the actual graveyard, so spell tokens there count.
+/// R50: the actual graveyard, so spell tokens there count.
 pub fn discover_from_graveyard(args: DiscoverFromGraveyardArgs) -> Effect {
     Effect::new("discoverFromGraveyard", move |ctx| {
         let controller = ctx.controller;
@@ -1814,8 +1786,8 @@ pub fn discover_from_graveyard(args: DiscoverFromGraveyardArgs) -> Effect {
     })
 }
 
-/// R5865312 (VG #80.3 Mechanic Break mk1): Discover among the cards in both exiles (R50);
-/// both empty: nothing (R129). The step reads the pick (`discovered_card`) and moves it.
+/// R5865312 (VG #80.3 Mechanic Break mk1): from both exiles (R50); both empty: nothing (R129). The step moves
+/// the pick.
 pub fn discover_from_exiles(args: DiscoverFromGraveyardArgs) -> Effect {
     Effect::new("discoverFromExiles", move |ctx| {
         let controller = ctx.controller;

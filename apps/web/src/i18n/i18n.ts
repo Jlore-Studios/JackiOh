@@ -60,7 +60,7 @@ export const LOCALES = {
     matches: ["zh"],
   },
   es: { name: "Español", short: "ES", load: fromData("es"), day: { dateStyle: "medium" }, matches: ["es"] },
-  "pt-BR": { name: "Português (Brasil)", short: "PT", load: fromData("pt-BR"), day: { dateStyle: "medium" }, matches: ["pt"], hidden: true },
+  "pt-BR": { name: "Português (Brasil)", short: "PT", load: fromData("pt-BR"), day: { dateStyle: "medium" }, matches: ["pt"] },
   id: { name: "Bahasa Indonesia", short: "ID", load: fromData("id"), day: { dateStyle: "medium" }, matches: ["id", "in"] },
   "zh-TW": {
     name: "繁體中文",
@@ -74,7 +74,7 @@ export const LOCALES = {
   ko: { name: "한국어", short: "한국어", load: fromData("ko"), day: { dateStyle: "medium" }, matches: ["ko"] },
   th: { name: "ไทย", short: "ไทย", load: fromData("th"), day: { dateStyle: "medium" }, matches: ["th"], hidden: true },
   vi: { name: "Tiếng Việt", short: "VI", load: fromData("vi"), day: { dateStyle: "medium" }, matches: ["vi"], hidden: true },
-  tr: { name: "Türkçe", short: "TR", load: fromData("tr"), day: { dateStyle: "medium" }, matches: ["tr"], hidden: true },
+  tr: { name: "Türkçe", short: "TR", load: fromData("tr"), day: { dateStyle: "medium" }, matches: ["tr"] },
   fr: { name: "Français", short: "FR", load: fromData("fr"), day: { dateStyle: "medium" }, matches: ["fr"] },
 } as const satisfies Record<Locale, LocaleSpec>;
 

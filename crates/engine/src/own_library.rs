@@ -8,9 +8,8 @@
 //! - R312: an unrecorded card is unknown until it leaves (#87; #83, R177; #51): less than the owner knows,
 //!   never more.
 //!
-//! Recorded where a card goes in openly (`state::create_game`, `setup::finish_mulligan`,
-//! `draw::shuffle_into_library`); a missed path shows a card back. R433: a DEALT deck (All Random's, R258;
-//! practice's) gets none from `create_game` (`CreateGameOptions.dealt`).
+//! Recorded where a card goes in openly; a missed path shows a card back. R433: a DEALT deck (All Random's,
+//! R258; practice's) gets none from `create_game` (`CreateGameOptions.dealt`).
 
 use std::cmp::Ordering;
 
@@ -33,7 +32,7 @@ pub fn hide_from_owner(card: &mut CardInstance) {
     card.known_as = None;
 }
 
-/// UTF-16 code-unit order, the same in every runtime (not `localeCompare` or UTF-8 bytes).
+/// UTF-16 code-unit order, the same in every runtime.
 fn compare_text(a: &str, b: &str) -> Ordering {
     if a == b {
         return Ordering::Equal;

@@ -1,6 +1,6 @@
-//! M3's second half (BUILD.md): a test per SPEC §11 row, R43 to R84, on this file's `rb-` defs (BUILD §0).
-//! A row whose card waits for M4 tests the engine half. SURFACE §4.1, §8. Helpers return copies: write via
-//! `edit`, re-read via `live`.
+//! M3's second half (BUILD.md): a test per SPEC §11 row, R43 to R84, on `rb-` defs (BUILD §0); a row whose
+//! card waits for M4 tests the engine half. SURFACE §4.1, §8. Helpers return copies: write via `edit`,
+//! re-read via `live`.
 
 use std::borrow::Borrow;
 use std::collections::BTreeSet;
@@ -242,7 +242,7 @@ fn def(id: &str) -> CardDef {
 
 // Verbs no card ships until M4.
 
-/// R51 "all enemies": each enemy unit and hero, a damage instance each.
+/// R51 "all enemies": a damage instance for each enemy unit and hero.
 fn rb_damage_all_enemies(amount: i32) -> Effect {
     Effect::new("rb:damageAllEnemies", move |ctx| {
         let enemy = if ctx.controller == P1 { P2 } else { P1 };
@@ -255,7 +255,7 @@ fn rb_damage_all_enemies(amount: i32) -> Effect {
     })
 }
 
-/// One effect, many hits: R59's "never between the hits of one effect".
+/// R59: never a state check between one effect's hits.
 fn rb_damage_enemy_units(amount: i32) -> Effect {
     Effect::new("rb:damageEnemyUnits", move |ctx| {
         let enemy = if ctx.controller == P1 { P2 } else { P1 };
@@ -792,7 +792,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         sink.state.phase = Phase::Main;
         sink.state.players.p1.mana.current = 3;
 
-        // The power lives on the instance; one arriving without one rolls.
+        // A card arriving without a power rolls one.
         assert!(live(sink.state, &card.id).memory.get("power").is_none());
         let mut held = live(sink.state, &card.id);
         let rolled = ensure_power(&mut sink, &mut held);
@@ -880,7 +880,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         expected.sort();
         assert_eq!(seats, expected);
 
-        // The opening draw is a seat table (§2.1), not two constants.
+        // The opening draw is a seat table (§2.1).
         assert_eq!(
             PLAYER_IDS
                 .iter()
@@ -980,7 +980,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
             Some(SMALL.to_string())
         );
 
-        // A zone reserved for a dying Reborn unit is otherwise occupied (R64).
+        // A dying Reborn unit's reserved zone counts as occupied (R64).
         reserve_zone(ctx.sink.state, slot(P1, UNITS, 1));
         assert!(!is_open(ctx.sink.state, slot(P1, UNITS, 1)));
         apply_effects(&[summon_in(1)], &mut ctx);
@@ -1361,7 +1361,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert_eq!(events_json(many_sink.events, GameEventType::Drawn).len(), 3);
     }
 
-    /// §2.4, R58 (#3514): past `CAST_ON_DRAW_CHAIN_CAP` the next goes to hand uncast (burned if full).
+    /// §2.4, R58 (#3514): past `CAST_ON_DRAW_CHAIN_CAP` the next is not cast.
     #[test]
     fn r58_the_card_past_the_chain_cap_into_a_full_hand_is_burned() {
         let mut state = game("r58-past-full");
@@ -1526,7 +1526,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
             .is_none()
         );
 
-        // No legal target: the trap fires and is consumed; the permanent stays.
+        // No legal target: the trap still fires.
         let mut live = playing("r61-trap");
         put_at(&mut live, EMPTY_TRAP, slot(P2, BACKROW, 1));
         live.players.p1.hand = vec![];
@@ -1648,7 +1648,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
             .collect();
         assert_eq!(cleaves, vec![json!(3), json!(3)]);
 
-        // A zero-attack unit striking back is no damage instance either.
+        // A zero-attack unit's strike back is no damage instance.
         let mut zero_game = game("r63-zero");
         let mut zero_sink = sink_for(&mut zero_game);
         let striker = put_at(zero_sink.state, SHIELDED, slot(P1, UNITS, 1));
@@ -2034,7 +2034,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         let set_radiant =
             |card: &CardInstance| effects::set_radiant(json_as(json!({ "instanceId": card.id })));
 
-        // In hand the flag is the whole model; setting it twice only repeats the cue, the card hidden (R177).
+        // In hand, setting the flag twice only repeats the cue, the card hidden (R177).
         let held = hand_card(ctx.sink.state, PLAIN, P1);
         apply_effects(&[set_radiant(&held)], &mut ctx);
         assert!(live(ctx.sink.state, &held.id).radiant);
@@ -2079,7 +2079,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
             .cloned();
         assert_eq!(generated.map(|card| card.radiant), Some(true));
 
-        // A def whose radiant face is its base is unchanged but flagged. No Core card is one (R276).
+        // A def whose radiant face is its base only gains the flag. No Core card is one (R276).
         let formless = put_at(ctx.sink.state, SAME_FACE, slot(P1, UNITS, 2));
         apply_effects(&[set_radiant(&formless)], &mut ctx);
         let formless_now = live(ctx.sink.state, &formless.id);
@@ -2405,7 +2405,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
             Some(75_000)
         );
         assert_eq!(view_for(&clean, P1).clock_ms, None);
-        // R79: clock, grace, ceiling, room-code and ladder numbers (R603–R612) are the server's, in
+        // R79: clock, grace, ceiling, room-code and ladder numbers (R603–R612) are in
         // `crates/server/src/config.rs` (BUILD §2, M6/M7).
     }
 
@@ -2437,7 +2437,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         }
     }
 
-    /// R79 (#3514): below the cap the clock answers each prompt opened (three), then ends the turn.
+    /// R79 (#3514): three prompts, below the cap.
     #[test]
     fn r79_a_timeout_answers_each_prompt_of_the_active_player_then_ends_the_turn() {
         let mut state = playing("r79-thrice");
@@ -2458,7 +2458,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert_eq!(timed_out.state.turn, turn + 1);
     }
 
-    /// R79, §2.1 (#3514): setup is no one's turn: no pre-game timeout does anything.
+    /// R79, §2.1 (#3514): setup is no one's turn.
     #[test]
     fn r79_a_timeout_before_the_game_begins_answers_nothing_and_ends_no_turn() {
         let created = game("r79-setup");

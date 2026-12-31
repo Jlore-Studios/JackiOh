@@ -1,8 +1,8 @@
 //! Trigger a Cry (docs/classic-sets.md B5 E13, R467): rerun a Unit's Cry, on the field or from a graveyard,
-//! for the triggering player, who chooses (R70). A dormant card under a Stack is not on the field (R13). No
-//! play: declared choices (R81) are prompts, unsatisfiable ones skipped (§8); no `cardPlayed`, counters (R55,
-//! E4), Echo or Combo. From a graveyard "this" finds nothing, pools still exclude the definition (§5.1), and
-//! X is 0.
+//! for the triggering player, who chooses (R70); never a card dormant under a Stack (R13). It is no play:
+//! declared choices (R81) are prompts, unsatisfiable ones skipped (§8); no `cardPlayed`, counters (R55, E4),
+//! Echo or Combo. From a graveyard "this" finds nothing, pools still exclude the definition (§5.1), and X is
+//! 0.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -36,7 +36,7 @@ pub const TRIGGER_CRY_HOOK: &str = "@triggerCry";
 /// The run record's key in `resume.data`.
 const RUN_KEY: &str = "cry";
 
-/// Where the Unit is; ME-ALTPLAY, R1044: a resolving set Spell is `Backrow`.
+/// ME-ALTPLAY, R1044: a resolving set Spell is `Backrow`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub enum CryPlace {
@@ -45,7 +45,6 @@ pub enum CryPlace {
     Backrow,
 }
 
-/// The open prompt's kind.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 enum CryAwaiting {
@@ -85,8 +84,8 @@ fn name_of(state: &GameState, def_id: &str) -> String {
     crate::catalog::def_of(Some(state), def_id).name.clone()
 }
 
-/// Where a card's Cry could be triggered from: a Unit (B2.7) with a Cry atop its pile, in a backrow zone
-/// (R1081000) or graveyard, or a face-up Field Spell with one (R1873003). Vanilla has no text (§6.3).
+/// Where a card's Cry could trigger: a Unit (B2.7) with one atop its pile, in a backrow zone (R1081000) or
+/// graveyard, or a face-up Field Spell with one (R1873003). Vanilla has no text (§6.3).
 pub fn cry_place_of(state: &GameState, card: &CardInstance) -> Option<CryPlace> {
     // ME-ALTPLAY, R1044: a resolving set Spell runs from the backrow.
     if matches!(
@@ -129,13 +128,12 @@ pub fn cry_place_of(state: &GameState, card: &CardInstance) -> Option<CryPlace> 
     }
 }
 
-/// B5 E13: trigger `card`'s Cry for `controller`: choices as prompts, then the Cry.
+/// B5 E13: ask `controller` the Cry's choices as prompts, then run it.
 pub fn trigger_cry_of(sink: &mut EngineSink, card: &CardInstance, controller: PlayerId) {
     trigger(sink, card, controller, None);
 }
 
-/// R1855001: `trigger_cry_of` with every controller choice random, as R452's cast
-/// (`random_cast::RANDOM_CHOICES_KEY`).
+/// R1855001: `trigger_cry_of` with every controller choice random, as R452's cast.
 pub fn trigger_random_cry_of(sink: &mut EngineSink, card: &CardInstance, controller: PlayerId) {
     trigger(sink, card, controller, Some(true));
 }
@@ -167,8 +165,8 @@ fn trigger(sink: &mut EngineSink, card: &CardInstance, controller: PlayerId, ran
 }
 
 /// ME-ALTPLAY, R1044, R1045: resolve a set Spell from the backrow with `repeats` Echo repeats, at reveal or
-/// (R3806000) at set. R703: an unsatisfiable required declaration fizzles it, as a failed play gate does
-/// (R1851001).
+/// (R3806000) at set. An unsatisfiable required declaration (R703) or a failed play gate (R1851001) fizzles
+/// it.
 pub fn reveal_set_spell(sink: &mut EngineSink, card: &CardInstance, controller: PlayerId, repeats: u32) {
     if !crate::alt_play::spell_text_can_resolve(sink.state, controller, card) {
         return;
@@ -199,11 +197,9 @@ pub fn run_owed_repeat(sink: &mut EngineSink, item: &WorkItem) {
     }
 }
 
-/// R3806000: the hook a paused set resolution waits behind (R113), so it goes dormant only once its text has
-/// run.
+/// R3806000: the hook a paused set resolution waits behind (R113), so it goes dormant only after its text.
 pub const SET_RESOLVED_HOOK: &str = "@setResolved";
 
-/// `SET_RESOLVED_HOOK`'s id key.
 const SET_RESOLVED_KEY: &str = "instanceId";
 
 /// R3806000: end an owed set resolution.
@@ -225,8 +221,7 @@ fn standing(state: &GameState, run: &CryRun) -> Option<CardInstance> {
     Some(card.clone())
 }
 
-/// R8688001: the card a Cry or set-Spell run's prompt asks for (its run record's `instanceId`); `None` for
-/// any other prompt.
+/// R8688001: the card a Cry or set-Spell run's prompt asks for; `None` for any other prompt.
 pub(crate) fn running_card(resume: &Resume) -> Option<&str> {
     if resume.hook != TRIGGER_CRY_HOOK {
         return None;
@@ -425,7 +420,6 @@ fn ask_targets(sink: &mut EngineSink, run: &mut CryRun, card: &CardInstance) -> 
     true
 }
 
-/// `ask_modes` or `ask_targets`.
 type Asker = fn(&mut EngineSink, &mut CryRun, &CardInstance) -> bool;
 
 /// Ask what remains, then run the Cry; a prompt's answer returns here.
@@ -460,8 +454,8 @@ fn ask_and_run(sink: &mut EngineSink, mut run: CryRun) {
     run_cry(sink, &run, &card);
 }
 
-/// The Cry: the card's resumable hook (R113), then the extra runs its multiplier owes (R823), read at the
-/// first run. A revealing set Spell (R1044) is no Cry, so runs once (R822), plus its Echo (R1045).
+/// The Cry's resumable hook (R113), then its multiplier's extra runs (R823), read at the first run. A
+/// revealing set Spell (R1044) is no Cry, so runs once (R822), plus its Echo (R1045).
 fn run_cry(sink: &mut EngineSink, run: &CryRun, card: &CardInstance) {
     // R174: aimed at the board the choices saw.
     let exits_from = exit_mark(sink.state);
@@ -634,7 +628,7 @@ fn run_cry_once(sink: &mut EngineSink, run: &CryRun, card: &CardInstance, exits_
     );
 }
 
-/// The run record from a prompt's data, read defensively after JSON (§10.1, SURFACE §4.4.10).
+/// The run record in a prompt's data, read defensively (§10.1, SURFACE §4.4.10).
 fn run_of(data: &IndexMap<String, Value>) -> Option<CryRun> {
     let raw = data.get(RUN_KEY)?.as_object()?;
     let instance_id = raw.get("instanceId")?.as_str()?.to_string();
@@ -684,8 +678,8 @@ fn run_of(data: &IndexMap<String, Value>) -> Option<CryRun> {
     })
 }
 
-/// R122: answer a `TRIGGER_CRY_HOOK` prompt (SURFACE §6.6) via `prompts::take_answer` (R221's order, R450),
-/// then ask on or run the Cry, draining in R113's order.
+/// R122: answer a `TRIGGER_CRY_HOOK` prompt (SURFACE §6.6) in R221's order (R450), then ask on or run the
+/// Cry, draining in R113's order.
 pub fn answer_cry_prompt(sink: &mut EngineSink, answer: &AnswerInput) -> Result<(), EngineError> {
     let Some(pending) = sink.state.pending.clone() else {
         return Err(EngineError::new("no prompt is open"));

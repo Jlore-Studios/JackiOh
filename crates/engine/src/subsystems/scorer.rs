@@ -1,11 +1,11 @@
 //! The Zephrys scorer (SPEC §10.7, R29, §8 #97): ranks every shipped non-token definition but Zephrys (R1446)
-//! for the Discover's top `DISCOVER_OPTIONS`.
+//! for its Discover.
 //!
-//! §10.7's order (R9991000): a win or a lethal board this turn, then the judge's value of the best position the
-//! card gives, held or played.
+//! §10.7's order (R9991000): a win or lethal board this turn, then the judge's value of the best position,
+//! held or played.
 //!
-//! Pure in (state, viewer) for R29 and §9.3's replay: the dry run uses its own seed, on a copy where cards
-//! §9.1 hides are inert stand-ins and unreadable records are dropped (R222, R1714000).
+//! Pure in (state, viewer) for R29 and §9.3's replay: the dry run has its own seed, on a copy with inert
+//! stand-ins for what §9.1 hides, unreadable records dropped (R222, R1714000).
 
 use std::cmp::Ordering;
 
@@ -28,18 +28,18 @@ use crate::wire::{
     SetName, Winner, Zone, ZoneChoice, has_keyword, opponent_of,
 };
 
-/// #97's Core §5 index, to find the id the perfect pool omits (R29, R387, R1446).
+/// #97's Core §5 index, for the id the perfect pool omits (R29, R387, R1446).
 pub const ZEPHYRS_INDEX: &str = "97";
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ScorerOptions {
-    /// #97 radiant: scores the radiant face (§5.2).
+    /// #97 radiant: scores that face (§5.2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
 }
 
-/// The highest §10.7 priority that applied; the later variant is the better.
+/// The highest §10.7 priority that applied; the later the better.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "camelCase")]
 pub enum ScorePriority {
@@ -64,15 +64,15 @@ impl Scored {
     }
 }
 
-/// R1446: the perfect pool of #97 and C+ #27: every shipped non-token card (R380, R1420, §5.1,
-/// `SHIPPED_SETS`) less the asker's def ids, fusion ingredients included (R387, `catalog::self_def_ids`).
+/// R1446: the pool of #97 and C+ #27: every shipped non-token card (R380, R1420, §5.1, `SHIPPED_SETS`) less
+/// the asker's def ids, fusion ingredients included (R387).
 pub fn perfect_pool(state: Option<&GameState>, self_def_id: Option<&str>) -> Vec<&'static CardDef> {
     let args =
         crate::catalog::excluding_def_id(state, &crate::catalog::CatalogQueryArgs::default(), self_def_id);
     crate::catalog::query(&args)
 }
 
-/// R29, R1446: the perfect pool less #97, by its id (R387).
+/// R29, R1446: less #97, by its id (R387).
 pub fn candidate_defs() -> Vec<&'static CardDef> {
     let zephyrs = crate::catalog::def_id_by_index(SetName::Core, ZEPHYRS_INDEX);
     perfect_pool(None, zephyrs.as_deref())
@@ -82,8 +82,8 @@ fn face_for(def: &CardDef, radiant: bool) -> &CardFace {
     if radiant { &def.radiant } else { &def.base }
 }
 
-/// The viewer's hits at the enemy hero this turn, `(attack, pierces)` (R44, R346): one per attack each Unit
-/// that may attack the hero has left this turn, Windfury's second included (R636, each a full attack).
+/// The viewer's hits at the enemy hero this turn, `(attack, pierces)` (R44, R346): one per attack left to
+/// each Unit that may attack it, Windfury's second included (R636).
 fn board_hits(auras: &AuraTable<'_>, viewer: PlayerId) -> Vec<(i32, bool)> {
     let state = auras.state();
     let at_hero = DamageTarget::Hero {
@@ -103,9 +103,8 @@ fn board_hits(auras: &AuraTable<'_>, viewer: PlayerId) -> Vec<(i32, bool)> {
         .collect()
 }
 
-/// The viewer's board damage to the enemy hero this turn after Armor and the cap (R44): hits smallest first,
-/// each wearing the hero's Armor (R5183000; `damage::hero_hits_wearing`), backrow grants (#84, R124), Pierce
-/// (R346) and divisors (B5 E6).
+/// The viewer's board damage to the enemy hero this turn after the cap (R44): hits smallest first, each
+/// wearing the hero's Armor (R5183000), with backrow grants (#84, R124), Pierce (R346) and divisors (B5 E6).
 pub fn projected_board_damage(state: &GameState, viewer: PlayerId) -> i32 {
     projected_board_damage_in(&AuraTable::lazy(state), viewer)
 }
@@ -115,9 +114,9 @@ pub fn projected_board_damage_in(auras: &AuraTable<'_>, viewer: PlayerId) -> i32
     crate::damage::hero_hits_wearing(auras.state(), opponent_of(viewer), &board_hits(auras, viewer))
 }
 
-/// §10.7 priority 1: an affordable Charge Unit (§6.1; Rush may not) with a zone and clear path: its hero hits
-/// `(attack, pierces)`, one series with the board's (R5183000), two when its face prints Windfury (R636) and
-/// none when it may not swing. Only the face is read: no Windfury an aura would grant it on entry.
+/// §10.7 priority 1: the hero hits `(attack, pierces)` of an affordable Charge Unit (§6.1; Rush may not) with
+/// a zone and clear path, to join the board's series (R5183000): two when its face prints Windfury (R636).
+/// Only the face is read: no Windfury an aura would grant on entry.
 fn charge_hit(
     auras: &AuraTable<'_>,
     viewer: PlayerId,
@@ -131,7 +130,7 @@ fn charge_hit(
     if !has_keyword(&face.keywords, KeywordKind::Charge) {
         return None;
     }
-    // R1223, R3548004: borrowed or infinite mana may buy lethal.
+    // R1223, R3548004: borrowed or infinite mana counts.
     if !crate::credit::can_pay(state, viewer, crate::catalog::query_cost(def)) {
         return None;
     }
@@ -151,7 +150,7 @@ fn charge_hit(
     {
         return None;
     }
-    // R783002, R783003: an all-aloft wall binds only a body that reaches it.
+    // R783002, R783003: an all-aloft wall binds only a body reaching it.
     if !wall.is_empty() && charge_body_reaches_aloft(auras, viewer, face) {
         return None;
     }
@@ -160,7 +159,7 @@ fn charge_hit(
         face.attack.unwrap_or(0),
         has_keyword(&face.keywords, KeywordKind::Pierce),
     );
-    // R636: each Windfury attack is a full attack, and a hero strikes nothing back.
+    // R636: each is a full attack, and a hero strikes nothing back.
     let attacks = if has_keyword(&face.keywords, KeywordKind::Windfury) {
         WINDFURY_ATTACKS
     } else {
@@ -169,14 +168,14 @@ fn charge_hit(
     Some(vec![hit; usize::try_from(attacks).unwrap_or(0)])
 }
 
-/// R783002, R783003: whether a Charge body not yet on the field may attack a Flying Unit in Attack Position.
+/// R783002, R783003: for a body not yet on the field.
 fn charge_body_reaches_aloft(auras: &AuraTable<'_>, viewer: PlayerId, face: &CardFace) -> bool {
     [KeywordKind::Flying, KeywordKind::Ranged]
         .into_iter()
         .any(|kind| has_keyword(&face.keywords, kind) || crate::layers::player_may_grant(auras, viewer, kind))
 }
 
-/// §3.2: whether this Unit face fits the viewer's unit row now.
+/// §3.2: whether the face fits the unit row now.
 fn has_room_to_play(state: &GameState, viewer: PlayerId, face: &CardFace) -> bool {
     if crate::zones::first_free_zone(state, viewer, Row::Units).is_some() {
         return true;
@@ -197,11 +196,10 @@ pub struct DryRun {
     pub best: Option<f64>,
 }
 
-/// Its own seed, leaving the match's rng alone (§9.3); the autopilot's trials share it (R1183003).
+/// Leaves the match's rng alone (§9.3); the autopilot's trials share it (R1183003).
 pub(crate) const DRY_RUN_SEED: &str = "zephyrs-dry-run";
 
-/// A dry run's copy (only those carry `conceal_from`'s stand-ins): dry runs never nest
-/// (`EngineSink::dry_running`, SURFACE §3, §6.5).
+/// Only a dry run's copy carries `conceal_from`'s stand-ins: dry runs never nest (SURFACE §3, §6.5).
 pub(crate) fn dry_running(state: &GameState) -> bool {
     state.transient_defs.contains_key(HIDDEN_CARD_DEF_ID)
 }
@@ -226,10 +224,10 @@ pub(crate) fn play_fields(action: &PlayAction) -> PlayFields<'_> {
     }
 }
 
-/// The plays a dry run tries: `play_actions_for`'s strongest price (largest X, embiggened), one zone per
-/// paying set; plays at a hero or enemy card, or tributing enemy units (#55, R101), first.
+/// The plays a dry run tries: only the strongest price (largest X, embiggened), one zone per paying set;
+/// plays at a hero or enemy card, or tributing enemy units (#55, R101), first.
 pub(crate) fn dry_run_plays(state: &GameState, viewer: PlayerId, card: &CardInstance) -> Vec<PlayAction> {
-    // MD-D28, R1125: a graveyard card its player may play is tried from there.
+    // MD-D28, R1125: a playable graveyard card is tried from there.
     let in_graveyard = state.players[viewer]
         .graveyard
         .iter()
@@ -244,7 +242,7 @@ pub(crate) fn dry_run_plays(state: &GameState, viewer: PlayerId, card: &CardInst
     }
     let x = all.iter().map(|action| play_fields(action).x).max().unwrap_or(0);
     let embiggen = all.iter().any(|action| play_fields(action).embiggen);
-    // R391: each Tribute set gets a zone it leaves open; a set taking enemy units (#55) never gets one the
+    // R391: each Tribute set gets a zone it leaves open; one taking enemy units (#55) never gets one the
     // viewer's own set empties.
     let mut zone_for: IndexMap<String, String> = IndexMap::new();
     let priced: Vec<PlayAction> = all
@@ -315,8 +313,8 @@ fn enemy_tributes(state: &GameState, viewer: PlayerId, action: &PlayAction) -> i
         .count() as i32
 }
 
-/// §10.7's dry run of one candidate's plays, each on a copy of `base`: whether one wins or leaves lethal, and
-/// the best position. A play that asks is read at the question.
+/// §10.7's dry run of one candidate's plays: whether one wins or leaves lethal, and the best position. A play
+/// that asks is read at the question.
 fn trial_plays(base: &GameState, viewer: PlayerId, card: &CardInstance) -> DryRun {
     let enemy = opponent_of(viewer);
     let mut outcome = DryRun::default();
@@ -334,7 +332,7 @@ fn trial_plays(base: &GameState, viewer: PlayerId, card: &CardInstance) -> DryRu
             crate::triggers::settle(&mut sink, crate::triggers::SettleOptions::default());
         }
 
-        // R1168003: Duos lethal counts the enemy's HP and team pool (§13.4).
+        // R1168003: Duos counts HP and team pool (§13.4).
         let enemy_health = crate::duos_life::effective_life(&trial, enemy);
         let won = trial
             .result
@@ -374,8 +372,8 @@ fn read_def(
     (played, held)
 }
 
-/// The copy one ranking's dry runs share; `None` unless the viewer is active in main, nothing open. History
-/// is dropped (§9.3's nonce dedupe, §10.8's event window).
+/// The copy one ranking's dry runs share; `None` unless the viewer may play now. No history (§9.3's nonce
+/// dedupe, §10.8's event window).
 pub fn dry_run_base(state: &GameState, viewer: PlayerId) -> Option<GameState> {
     if state.result.is_some()
         || state.pending.is_some()
@@ -387,13 +385,12 @@ pub fn dry_run_base(state: &GameState, viewer: PlayerId) -> Option<GameState> {
     Some(concealed_copy(state, viewer))
 }
 
-/// R222, R1714000: the state as `viewer` may read it, minus history, for dry runs and the autopilot
-/// (R1183003).
+/// R222, R1714000: `state` as `viewer` may read it, minus history, for dry runs and the autopilot (R1183003).
 pub fn concealed_copy(state: &GameState, viewer: PlayerId) -> GameState {
     let mut base = state.clone();
     base.applied = Vec::new();
     base.judged = Default::default();
-    // R222: nor may a try foresee what the game would draw.
+    // R222: a try may not foresee the game's draws either.
     base.seed = DRY_RUN_SEED.to_string();
     base.rng_cursor = 0;
     conceal_from(&mut base, viewer);
@@ -401,7 +398,7 @@ pub fn concealed_copy(state: &GameState, viewer: PlayerId) -> GameState {
     base
 }
 
-/// R222: the inert stand-in for a hidden card; it keeps every count the viewer sees.
+/// R222: the inert stand-in for a hidden card; every count the viewer sees is kept.
 pub const HIDDEN_CARD_DEF_ID: &str = "zephyrs:hidden-card";
 pub const HIDDEN_TRAP_DEF_ID: &str = "zephyrs:hidden-trap";
 
@@ -444,7 +441,7 @@ fn stand_in(id: &str, type_: CardType) -> CardDef {
     }
 }
 
-/// R471: Plague Counters are public, so the stand-in keeps them.
+/// R471: Plague Counters are public, so they stay.
 fn hide_shown_trap(card: &mut CardInstance) {
     let plague = card.counters.plague;
     hide(card, HIDDEN_TRAP_DEF_ID);
@@ -460,11 +457,11 @@ fn hide(card: &mut CardInstance, def_id: &str) {
     card.cost_override = None;
     card.memory = IndexMap::new();
     card.granted_keywords = vec![];
-    // R6554000: what a given Lucky or Unlucky cancelled, which would tell that it had one.
+    // R6554000: a cancelled Lucky or Unlucky would tell that it had one.
     card.given_luck_cancelled = None;
     card.buffs.attack = 0;
     card.buffs.health = 0;
-    // R311: the library's shown-card record names it too.
+    // R311: the shown-card record names it too.
     card.known_as = None;
     // R1714000: as `jackioh_ai::observe::to_placeholder` keeps nothing.
     card.counters = Counters::default();
@@ -490,7 +487,7 @@ fn hide(card: &mut CardInstance, def_id: &str) {
 /// (R33, R686) become stand-ins. R5865300, R7599000: cards revealed one at a time keep their faces.
 fn conceal_from(base: &mut GameState, viewer: PlayerId) {
     let opponent = opponent_of(viewer);
-    // R4592003, R5865300: read before anything is blanked, as `view_for` does.
+    // R4592003, R5865300: read before anything is blanked.
     let hand_shown = crate::revealed_hand::hand_revealed_to(base, opponent, viewer);
     let revealed: Vec<String> = crate::revealed_hand::revealed_hand_of(base, opponent)
         .iter()
@@ -517,7 +514,7 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
         for card in base.players[player].library.iter_mut() {
             hide(card, HIDDEN_CARD_DEF_ID);
         }
-        // B5 E21, R447: buried face-down cards hide too. Traps first: `card_type_of` reads the state.
+        // B5 E21, R447: buried face-down cards too. Traps first: `card_type_of` reads the state.
         let traps: Vec<String> = {
             let state: &GameState = base;
             let side = &state.players[player];
@@ -544,7 +541,7 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
             }
         }
     }
-    // R419, R686, R1714000: a snapshot's face-down trap becomes the stand-in.
+    // R419, R686, R1714000: a snapshot's face-down traps too.
     let mut history = base.board_history.take();
     for snapshot in history.iter_mut().flatten() {
         for player in [viewer, opponent] {
@@ -562,18 +559,18 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
         }
     }
     base.board_history = history;
-    // R1845000: no seat reads a hidden Nerf, its own hand's included.
+    // R1845000: no seat reads a hidden Nerf, even in its own hand.
     crate::state::forget_hidden_nerfs(base);
     // R5238001: a secret grant shows its disguise.
     crate::effects::secret_grant::believe_secret_grants(base, viewer);
 }
 
-/// R1714000: unreadable records go, as `redact` drops them (R185): opening decks (R676), Glitch boards
-/// (R678), the other's last board (R417), secret choices (R865), a problem's key (R465), the other's
-/// `secret_modes`. Continuations keep their shape.
+/// R1714000: drops what `redact` does (R185): opening decks (R676), Glitch boards (R678), the other's last
+/// board (R417), secret choices (R865), a problem's key (R465), the other's `secret_modes`. Continuations
+/// keep their shape.
 fn forget_hidden_records(state: &GameState, base: &mut GameState, viewer: PlayerId) {
     let opponent = opponent_of(viewer);
-    // R7599000: which of the viewer's own cards the opponent saw.
+    // R7599000: which cards the opponent saw.
     base.players[viewer].revealed_hand_cards = None;
     base.opening = None;
     base.glitch_boards = None;
@@ -610,8 +607,7 @@ pub fn score_def(
     score_pool(state, viewer, options, &[def]).into_iter().next()
 }
 
-/// Through a sweep's `AuraTable` (#892), on its one copy; `tries`: a play is tried, `base` being its viewer's
-/// main phase.
+/// Through a sweep's `AuraTable` (#892), on its one copy; `tries` needs `base` in its viewer's main phase.
 fn score_def_in(
     auras: &AuraTable<'_>,
     viewer: PlayerId,
@@ -628,8 +624,8 @@ fn score_def_in(
     scored(def, lethal, played.best.map_or(held, |best| best.max(held)))
 }
 
-/// MD-D28, R1125: the judge's score of the viewer's own card where it stands, hand or graveyard, dry-run on
-/// `base`; `None` if not theirs to play, or no play of it went through.
+/// MD-D28, R1125: the judge's score of the viewer's own card where it stands, hand or graveyard; `None` if
+/// not theirs to play, or no play of it went through.
 pub fn score_instance(
     state: &GameState,
     viewer: PlayerId,
@@ -672,7 +668,7 @@ fn charge_lethal(auras: &AuraTable<'_>, viewer: PlayerId, def: &CardDef, face: &
         })
 }
 
-/// The better, then §5 index, then catalog id: ids are unique, so the order is total.
+/// The better, then §5 index, then catalog id: unique, so the order is total.
 pub fn compare_scored(a: &Scored, b: &Scored) -> Ordering {
     let better = a.against(b);
     if better != Ordering::Equal {
@@ -709,9 +705,9 @@ pub fn rank(state: &GameState, viewer: PlayerId, options: &ScorerOptions) -> Vec
     rank_of(state, viewer, options, &candidate_defs())
 }
 
-/// R9665000: whether a ranking of `pool` cards reads its card number `at`: every one in a game, else one in
-/// so many: about `SCORER_SEARCH_SAMPLE` in a search's world, `SCORER_NESTED_SAMPLE` in a dry run or the
-/// autopilot's search (R9991000).
+/// R9665000: whether a ranking of `pool` cards reads card number `at`: every one in a game, else about
+/// `SCORER_SEARCH_SAMPLE` of them in a search's world, `SCORER_NESTED_SAMPLE` in a dry run or the autopilot's
+/// search (R9991000).
 pub fn dry_runs_in(state: &GameState, pool: usize, at: usize) -> bool {
     let sample = if dry_running(state) || state.searched.1 {
         SCORER_NESTED_SAMPLE
@@ -723,7 +719,7 @@ pub fn dry_runs_in(state: &GameState, pool: usize, at: usize) -> bool {
     at.is_multiple_of(pool.div_ceil(sample).max(1))
 }
 
-/// The cards of `pool` read, scored in order on one copy and one aura table (#892). Off the viewer's main phase
+/// `pool`'s sampled cards, scored in order on one copy and one aura table (#892). Off the viewer's main phase
 /// each is only valued held.
 pub(crate) fn score_pool(
     state: &GameState,
@@ -748,13 +744,13 @@ fn rank_of(state: &GameState, viewer: PlayerId, options: &ScorerOptions, pool: &
     scored
 }
 
-/// R29, §8 #97: the top `DISCOVER_OPTIONS`. R2204001, R2511001: a card whose `catalog::pair_key` a better
-/// card holds is skipped (only carried v0.5.5–v0.5.7 catalogs pair cards).
+/// R29, §8 #97. R2204001, R2511001: a card whose `catalog::pair_key` a better card holds is skipped (only
+/// carried v0.5.5–v0.5.7 catalogs pair cards).
 pub fn top_three(state: &GameState, viewer: PlayerId, options: &ScorerOptions) -> Vec<Scored> {
     first_three(rank(state, viewer, options))
 }
 
-/// R9663090 (VG+ #2): `top_three` of the cards of `set` alone.
+/// R9663090 (VG+ #2): `top_three` within `set`.
 pub fn top_three_of(
     state: &GameState,
     viewer: PlayerId,
@@ -768,7 +764,7 @@ pub fn top_three_of(
     first_three(rank_of(state, viewer, options, &pool))
 }
 
-/// R9991001: `top_three`, of `set` alone with one, by id, as the action's log keeps them.
+/// R9991001: the top three as ids, as the action's log keeps them.
 pub fn offered_three(
     state: &mut GameState,
     viewer: PlayerId,

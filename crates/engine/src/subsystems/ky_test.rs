@@ -107,7 +107,6 @@ impl KyTestEasy {
     }
 }
 
-/// The difficulty a string names.
 fn is_difficulty(value: &str) -> Option<KyTestDifficulty> {
     let difficulty = value.parse::<KyTestDifficulty>().ok()?;
     KY_TEST_DIFFICULTIES.contains(&difficulty).then_some(difficulty)
@@ -120,7 +119,6 @@ pub struct KyTestScript {
     pub resume: IndexMap<&'static str, Hook>,
 }
 
-/// A reward pool as a catalog query.
 fn pool_query(pool: Option<crate::config::KyTestRewardPool>) -> Value {
     let mut query = Map::new();
     if let Some(pool) = pool {

@@ -5,7 +5,7 @@
 
 import type { ReactElement } from "react";
 
-import { handPlace } from "../../game/placeWords.ts";
+import { HAND_EMPTY_TEXT, handPlace } from "../../game/placeWords.ts";
 import { t, useLocale } from "../../i18n/i18n.ts";
 import { BgCard } from "../BgCard.tsx";
 import { bgTestid } from "../testids.ts";
@@ -37,7 +37,7 @@ export function HandRow(): ReactElement {
       {own.hand.length === 0 && (
         <>
           <li className="bg-hand-empty" data-testid={bgTestid.handEmpty} aria-hidden="true">
-            {t("Hand empty")}
+            {t(HAND_EMPTY_TEXT)}
           </li>
           <li className="bg-heard">{t("Your hand is empty.")}</li>
         </>

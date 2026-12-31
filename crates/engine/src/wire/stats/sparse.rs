@@ -8,10 +8,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// A default-empty value that adds into another of its kind.
 pub trait SparsePart: Default + PartialEq {
-    /// Whether it holds nothing.
     fn is_empty_part(&self) -> bool;
 
-    /// Adds `other` into this one.
     fn add_part(&mut self, other: &Self);
 }
 
@@ -36,12 +34,10 @@ impl<T: SparsePart> From<T> for Sparse<T> {
 }
 
 impl<T: SparsePart> Sparse<T> {
-    /// The part, `None` while empty.
     pub fn get(&self) -> Option<&T> {
         self.0.as_deref().filter(|part| !part.is_empty_part())
     }
 
-    /// The part, or `empty`.
     pub fn or<'a>(&'a self, empty: &'a T) -> &'a T {
         self.0.as_deref().unwrap_or(empty)
     }
@@ -51,7 +47,6 @@ impl<T: SparsePart> Sparse<T> {
         self.0.get_or_insert_with(Box::default)
     }
 
-    /// Whether it holds nothing.
     pub fn is_empty(&self) -> bool {
         self.0.as_deref().is_none_or(T::is_empty_part)
     }
@@ -113,7 +108,7 @@ mod tests {
 
     use std::mem::size_of;
 
-    /// Inline bytes per card total: 312 before R4552001, 1,600 with five parts inline.
+    /// Inline bytes per card total: 312 before R4552001 (see the header).
     const CARD_TOTAL_BUDGET_BYTES: usize = 400;
 
     #[test]

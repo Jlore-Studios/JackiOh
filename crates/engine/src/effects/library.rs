@@ -1,5 +1,5 @@
 //! Library exiles by position, random or bottom (§6.3 Exile; #34, #40, #42, #65), and a whole library to the
-//! graveyard (R3951001). `library[0]` is the TOP; the BOTTOM is last (a test counting cards misses it
+//! graveyard (R3951001). `library[0]` is the TOP, the BOTTOM is last (a test counting cards misses it
 //! reversed).
 
 use serde::{Deserialize, Serialize};
@@ -12,7 +12,7 @@ use crate::state::{CardInstance, find_instance};
 use crate::wire::{PLAYER_IDS, Selection};
 use crate::zones::{OffFieldZone, exile_to_pile, move_to_zone, report_graveyard_landing};
 
-/// `exileRandomFromLibrary`'s arguments: `count` defaults to 1, `player` to "self".
+/// `count` defaults to 1, `player` to "self".
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -23,8 +23,7 @@ pub struct ExileRandomFromLibraryArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// §6.3 Exile: `count` distinct random library cards (R60), or all; the loop walks `shuffle`'s copy. No
-/// fatigue.
+/// §6.3 Exile: `count` distinct random library cards (R60), or all. No fatigue.
 pub fn exile_random_from_library(args: ExileRandomFromLibraryArgs) -> Effect {
     Effect::new("exileRandomFromLibrary", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -40,7 +39,7 @@ pub fn exile_random_from_library(args: ExileRandomFromLibraryArgs) -> Effect {
     })
 }
 
-/// `exileBottomOfLibrary`'s arguments: `player` defaults to "self", `count` to 1.
+/// `player` defaults to "self", `count` to 1.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -51,7 +50,7 @@ pub struct ExileBottomOfLibraryArgs {
     pub count: Option<i32>,
 }
 
-/// §6.3 Exile: a library's bottom `count` cards; no draw, no fatigue (§2.4).
+/// §6.3 Exile: the bottom `count` cards; no draw, no fatigue (§2.4).
 pub fn exile_bottom_of_library(args: ExileBottomOfLibraryArgs) -> Effect {
     Effect::new("exileBottomOfLibrary", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -153,7 +152,7 @@ pub fn discard_library(args: DiscardLibraryArgs) -> Effect {
     })
 }
 
-/// R3951001: `pile`'s cards from their library to the graveyard, in order, each reported as it lands.
+/// R3951001: `pile`'s cards from library to graveyard, each reported as it lands.
 pub(crate) fn discard_from_library(ctx: &mut EngineSink<'_>, pile: Vec<CardInstance>) {
     for mut card in pile {
         let moved = move_to_zone(ctx.state, &mut card, OffFieldZone::Graveyard, Default::default());

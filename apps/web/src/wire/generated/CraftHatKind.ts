@@ -2,7 +2,7 @@
 
 /**
  * A hat a recipe may put effects under: a Unit takes `cry`, `death`, `startOfTurn`, `endOfTurn`; a Field
- * Spell `cry`, `startOfTurn`, `endOfTurn`; a Spell `whenCast`; a Trap exactly one reveal hat (R883); a
- * Potion `whenCast` alone (R1563008). `activate` stays so an old recipe still reads.
+ * Spell the same except `death`; a Spell `whenCast`; a Trap one reveal hat (R883); a Potion `whenCast`
+ * alone (R1563008). `activate` stays so an old recipe still reads.
  */
 export type CraftHatKind = "cry" | "death" | "startOfTurn" | "endOfTurn" | "whenCast" | "opponentPlaysUnit" | "opponentPlaysSpell" | "opponentAttacks" | "activate";

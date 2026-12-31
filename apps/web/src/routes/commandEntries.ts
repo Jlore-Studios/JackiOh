@@ -7,7 +7,7 @@ import type { CardDefs } from "@jackioh/shared";
 import { ASSAULT_OPEN } from "../assault/config.ts";
 import { readerName } from "../cards/chinese.ts";
 import { currentCatalog } from "../game/currentCatalog.ts";
-import { almanacCardPath, almanacShelf } from "../game/deckbuilder/shelf.ts";
+import { almanacCardPath, almanacShelf, type CardTab } from "../game/deckbuilder/shelf.ts";
 import { t } from "../i18n/i18n.ts";
 import { PUZZLES_OPEN } from "../puzzles/config.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
@@ -95,12 +95,13 @@ export function commandPages(): CommandEntry[] {
 }
 
 /**
- * The Almanac shelf's cards (R1420: no unshipped card), each opening its inspect detail (R630), named
+ * The Almanac's cards (R1420: no unshipped card), each opening its inspect detail (R630), named
  * in the reader's language (R711000).
  */
 export function commandCards(cards: CardDefs = currentCatalog().cards): CommandEntry[] {
-  // R8851002: the Infinite Assault's too, whatever the Almanac's switch says, as a link to one opens it.
-  return almanacShelf(cards, true).flatMap((id): CommandEntry[] => {
+  // R10561001: every tab's, a closed mode's left out.
+  const tabs: readonly CardTab[] = ["cards", "infinite-assault", ...(jlardsOpenNow() === true ? (["jlards"] as const) : [])];
+  return tabs.flatMap((tab) => almanacShelf(cards, tab)).flatMap((id): CommandEntry[] => {
     const def = cards[id];
     if (def === undefined) return [];
     return [{ id: `card-${id}`, kind: "card", label: readerName(def), path: almanacCardPath(def) }];

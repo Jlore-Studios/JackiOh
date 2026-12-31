@@ -42,10 +42,10 @@ pub const VALOR_PILES: &[FixedPile] = &[
     },
 ];
 
-/// The draft pool: the mode's own cards, then cards of the card game chosen by hand (R10373000). §19.3 names them
-/// in this order, and `jlards_pools_are_listed_in_the_spec` (crates/scans) prints the lines a change needs.
+/// The draft pool: the mode's own cards, then card-game cards chosen by hand (R10373000). §19.3 names them in
+/// this order, and `jlards_pools_are_listed_in_the_spec` (crates/scans) prints the lines a change needs.
 pub const DRAFT_POOL: &[&str] = &[
-    // Jlore Jlards: a new card of the mode's own adds its line here, in the order of its number.
+    // Jlore Jlards: a new card of the mode's own goes here, in the order of its number.
     "jlorejlards-008",
     "jlorejlards-009",
     "jlorejlards-010",

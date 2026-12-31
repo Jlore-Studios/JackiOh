@@ -3,7 +3,7 @@ import type { OpenedSlot } from "./OpenedSlot";
 import type { SetName } from "./SetName";
 
 /**
- * R7769024: a pack its player opened in game, its slots in order, kept on their side
+ * R7769024: a pack opened in game, its slots in order, kept on its player's side
  * (`PlayerState.opened_packs`) for the server's grant after a ranked win (R7769025).
  */
 export type OpenedPack = { set: SetName, slots: Array<OpenedSlot>, };

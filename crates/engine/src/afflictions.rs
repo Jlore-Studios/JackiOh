@@ -107,8 +107,7 @@ pub(crate) fn set_counter(sink: &mut EngineSink<'_>, target: &DamageTarget, kind
     });
 }
 
-/// R3540000: add `amount` to `target`'s count, reported with `placed`; returns what went on (0 if nothing
-/// could).
+/// R3540000: add `amount` to `target`'s count, reported with `placed`; returns what went on.
 pub fn afflict(sink: &mut EngineSink<'_>, target: &DamageTarget, kind: Affliction, amount: i32) -> i32 {
     if amount <= 0 || sink.state.result.is_some() {
         return 0;
@@ -134,6 +133,44 @@ pub fn afflict(sink: &mut EngineSink<'_>, target: &DamageTarget, kind: Afflictio
         placed: Some(amount),
     });
     amount
+}
+
+/// R10343024: each enemy Unit paired with a card `burns_duos_of` names holds at least the Burn those texts give.
+pub(crate) fn hold_duo_burns(sink: &mut EngineSink<'_>) {
+    if !sink.state.may_have(crate::texts::Feature::burns_duos_of) {
+        return;
+    }
+    let state = &*sink.state;
+    let mut owed: Vec<(CardInstance, i32)> = Vec::new();
+    for player in crate::state::active_first(state) {
+        let givers: Vec<(String, i32)> =
+            crate::damage::acting_texts_with(state, player.opponent(), crate::texts::Feature::burns_duos_of)
+                .into_iter()
+                .filter_map(|giver| {
+                    let of = crate::scripts::flags_of(state, giver).burns_duos_of.clone()?;
+                    let burn = crate::params::param_value(state, Some(giver), "burn", Default::default());
+                    Some((of, burn))
+                })
+                .collect();
+        for unit in crate::zones::acting_units_of(state, player) {
+            let held: i32 = givers
+                .iter()
+                .filter(|(of, _)| crate::zones::paired_with(state, unit, of))
+                .map(|(_, burn)| burn)
+                .sum();
+            if held > burn_on(unit) {
+                owed.push((unit.clone(), held - burn_on(unit)));
+            }
+        }
+    }
+    for (unit, burn) in owed {
+        afflict(
+            sink,
+            &DamageTarget::Unit { instance: unit },
+            Affliction::Burn,
+            burn,
+        );
+    }
 }
 
 /// R3540004: a Vanilla clears Burn then Toxic, as it clears Frozen.
@@ -284,8 +321,8 @@ pub fn tick_burn_at_turn_end(sink: &mut EngineSink<'_>, active: PlayerId) {
     }
 }
 
-/// `player`'s hero and acting Units (R68's order) carrying `kind`, read before a tick; a Dormant card's waits
-/// (§6.1 Dormant, R1839000, R4454004).
+/// `player`'s hero and acting Units (R68's order) carrying `kind`; a Dormant card's waits (§6.1 Dormant,
+/// R1839000, R4454004).
 fn carrying(state: &GameState, player: PlayerId, kind: Affliction) -> Vec<DamageTarget> {
     let mut targets = vec![DamageTarget::Hero { player }];
     targets.extend(

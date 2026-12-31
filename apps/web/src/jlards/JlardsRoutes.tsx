@@ -3,15 +3,15 @@
 // (R10378000); a dev or e2e build, which may have no server, always has the game against the AI. The gates and the 404
 // are the app's, handed in: its module is no other's import.
 
-import { useEffect, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
+import { useState, type ComponentType, type ReactElement, type ReactNode } from "react";
 
 import { shellTestid } from "../auth/testids.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t } from "../i18n/i18n.ts";
 import type { GatedProps } from "../main.tsx";
-import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { askJlardsOpen } from "../net/jlards.ts";
 import { useJlardsOpen } from "../net/jlardsOpen.ts";
+import { useModeOpen } from "../net/modeOpen.ts";
 import { paths } from "../net/navigate.ts";
 import { routeChunk } from "../routes/routeChunk.tsx";
 import { HomeLink, Loading, ShellPanel } from "../shell/Loading.tsx";
@@ -32,22 +32,10 @@ export default function JlardsRoutes({ path, signedIn, Gated, EngineGate, NotFou
   // Read as it renders, so a test can stub MODE.
   const always = path === paths.jlardsPractice && import.meta.env.MODE !== "production";
   const said = useJlardsOpen();
-  const open = always ? true : said;
+  const { open, failure, retry } = useModeOpen(always ? true : said, askJlardsOpen);
   // A screen once shown stays: closing the mode ends no game.
   const [shown, setShown] = useState(open === true);
   if (open === true && !shown) setShown(true);
-  const [failure, setFailure] = useState<ReadFailure | null>(null);
-  const asking = open === null && failure === null;
-  useEffect(() => {
-    if (!asking) return undefined;
-    const request = new AbortController();
-    askJlardsOpen(request.signal).catch((cause: unknown) => {
-      if (!request.signal.aborted) setFailure(readFailureOf(cause));
-    });
-    return () => {
-      request.abort();
-    };
-  }, [asking]);
 
   if (shown) {
     switch (path) {
@@ -84,9 +72,7 @@ export default function JlardsRoutes({ path, signedIn, Gated, EngineGate, NotFou
       <LoadFailed
         what={t("This page didn't load.")}
         failure={failure}
-        onRetry={() => {
-          setFailure(null);
-        }}
+        onRetry={retry}
       >
         <HomeLink testId={shellTestid.home} />
       </LoadFailed>

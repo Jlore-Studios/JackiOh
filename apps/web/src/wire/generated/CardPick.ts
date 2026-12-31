@@ -2,6 +2,6 @@
 import type { MadeBy } from "./MadeBy";
 
 /**
- * R4672002: one Discover-like choice: the asking card, the ids offered in order, those picked.
+ * R4672002: ids in offered order.
  */
 export type CardPick = { source: MadeBy, offered: Array<string>, picked: Array<string>, };

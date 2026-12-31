@@ -2,7 +2,7 @@
 import type { AttackHealth } from "./AttackHealth";
 
 /**
- * R1852005: one piece a Starship holds: the definition it fused in on, and whether Radiant.
+ * R1852005: one piece: the definition it fused in on, and whether Radiant.
  */
 export type StarshipPieceRecord = { defId: string, 
 /**
@@ -10,6 +10,6 @@ export type StarshipPieceRecord = { defId: string,
  */
 radiant?: boolean, 
 /**
- * R9253000: its Attack and Health where they are not its card's, in a skirmish alone.
+ * R9253000: its Attack and Health where not its card's, in a skirmish alone.
  */
 stats?: AttackHealth, };

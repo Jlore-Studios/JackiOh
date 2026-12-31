@@ -372,7 +372,7 @@ pub(super) fn wanted_of(filter: &BgFilter) -> Option<Wanted> {
     Some(Wanted { pick, none })
 }
 
-fn poor(price: i32) -> String {
+pub(super) fn poor(price: i32) -> String {
     format!("Not enough gold: this costs {price}.")
 }
 

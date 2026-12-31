@@ -1,8 +1,8 @@
 //! A prompt inside the end-of-turn trap window (SPEC §2.2, §9.3, §10.3, §10.6; R62, R100, R113).
 //!
-//! The window gives one `turnEnded` to every armed trap in R68's order, so it can span a prompt and resumes
-//! from `state.work`: the event and the unseen traps' ids, plain JSON (§9.3, R113). `tw-` fixtures from
-//! index 2200 (BUILD §0).
+//! The window gives one `turnEnded` to every armed trap in R68's order, so it can span a prompt, resuming
+//! from `state.work`: the event and the unseen traps' ids, plain JSON (§9.3, R113). `tw-` fixtures from 2200
+//! (BUILD §0).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -206,7 +206,6 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Past the mulligans, p1's main phase, the note log in p1's backrow lane 5.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
     state = act(
@@ -280,12 +279,12 @@ mod a_prompt_inside_the_end_of_turn_trap_window_s2_2_r62_r100_r113 {
         assert_eq!(ended.error, None);
         let paused = &ended.state;
 
-        // The window's first trap fired and waits on its controller (§10.6, R52).
+        // The first trap fired and waits on its controller (§10.6, R52).
         assert_eq!(paused.pending.as_ref().map(|p| p.player_id), Some(P1));
         assert_eq!(notes(paused), strings(&["window1"]));
         assert_eq!(trap_fired_ids(&ended.events), vec![asking.id.clone()]);
 
-        // R113: the window parked what it owes: the event and the unseen traps, in order.
+        // R113: the window parked what it owes: the event and unseen traps, in order.
         let parked = only(owed_work(paused, Some(TRAP_WINDOW_WORK)));
         let owed = owed_window_of(&parked.resume);
         assert_eq!(
@@ -322,7 +321,7 @@ mod a_prompt_inside_the_end_of_turn_trap_window_s2_2_r62_r100_r113 {
         assert!(answered.pending.is_none());
         assert!(owed_work(answered, Some(TRAP_WINDOW_WORK)).is_empty());
         assert!(answered.work.is_empty());
-        // R100, R33: the prompting Field Trap is still on the field, face up, fired once.
+        // R100, R33: the prompting Field Trap is still fielded, face up, fired once.
         assert_eq!(
             card_at(answered, slot(P1, Row::Backrow, 1)).map(|c| c.id.clone()),
             Some(asking.id.clone())
@@ -366,7 +365,7 @@ mod a_prompt_inside_the_end_of_turn_trap_window_s2_2_r62_r100_r113 {
         let first = put_at(&mut state, &second_trap().id, slot(P1, Row::Backrow, 1));
         let second = put_at(&mut state, &third_trap().id, slot(P2, Row::Backrow, 1));
 
-        // An end-of-turn trigger's prompt is open: the window has reached nobody.
+        // An end-of-turn trigger's prompt is open: the window reached nobody.
         let mut sink = Bench::new(&state);
         open_prompt(
             &mut sink.sink(&mut state),
@@ -400,8 +399,8 @@ mod a_prompt_inside_the_end_of_turn_trap_window_s2_2_r62_r100_r113 {
         assert!(state.work.is_empty());
     }
 
-    // §2.2's end of turn: when the window pauses, the later steps (delayed effects, cleanup) wait behind its
-    // owed remainder, so R62's order survives.
+    // §2.2: when the window pauses, the later steps (delayed effects, cleanup) wait behind its owed
+    // remainder, keeping R62's order.
     #[test]
     fn r62_finishes_the_window_before_the_end_of_turn_delayed_effects_and_before_cleanup() {
         let mut state = playing("window-before-delayed");

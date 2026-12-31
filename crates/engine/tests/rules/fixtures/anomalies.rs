@@ -1,7 +1,6 @@
-//! Test-only cards for Anomalies, the board swap and the Scanning Probes (#1855): a Spell exiling its
-//! caster's board to lay a preset (`replace_board`, R1855000–R1855002) and one scanning for an Anomaly
-//! (`scan_for_anomaly`, R1855003), on the engine's own verbs so it never imports `crates/cards`. Ids `an-`,
-//! from 18580.
+//! Test-only cards for Anomalies (#1855), on the engine's own verbs so it never imports `crates/cards`: a
+//! Spell exiling its caster's board to lay a preset (`replace_board`, R1855000–R1855002) and one scanning for
+//! an Anomaly (`scan_for_anomaly`, R1855003). Ids `an-`, from 18580.
 
 #![expect(
     non_upper_case_globals,
@@ -18,18 +17,13 @@ use jackioh_engine::testkit::*;
 use super::harness::{both, spread};
 use super::resources::{ASTEROID, MYTHIC, RESOURCE_SCRIPTS, resources_catalog};
 
-/// What the aimer's Cry deals its chosen target.
 pub const AIM_DAMAGE: i32 = 1;
-/// What the asker's Cry deals the enemy hero once answered.
 pub const ASK_DAMAGE: i32 = 4;
-/// What the ward's Cry deals the enemy hero.
 pub const WARD_DAMAGE: i32 = 5;
 /// What the modal's Cry deals the enemy hero, by mode.
 pub const MODE_TWO: i32 = 2;
 pub const MODE_THREE: i32 = 3;
-/// The lucky probe's printed Lucky.
 pub const PROBE_LUCKY: i32 = 30;
-/// What the flier's Cry deals the enemy hero.
 pub const FLIER_DAMAGE: i32 = 6;
 
 fn card(index: u32, name: &str, type_: &str, stats: Option<(i32, i32)>, keywords: Value) -> CardDef {

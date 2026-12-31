@@ -1,6 +1,6 @@
 //! R1846000, R1846001 (Stinkyscape's card metrics): the BUSTED and complicated pools `crates/cards/build.rs`
-//! compiles from script code lines, and Stinkyscape #109's `everySet`. R5558000: the complexity levels, the
-//! `complexity` filter and its two aliases. Fixtures only (the engine takes no crates/cards); the real lists:
+//! compiles from script code lines, and Stinkyscape #109's `everySet`. R5558000: the complexity levels,
+//! filter and its two aliases. Fixtures only (the engine takes no crates/cards); the real lists:
 //! `crates/cards/tests/cross/card_metrics.rs`.
 
 use jackioh_engine::testkit::*;
@@ -72,7 +72,7 @@ fn pool(args: Value) -> Vec<String> {
 
 #[test]
 fn r1846000_the_thresholds_are_the_designers_numbers() {
-    // "Over 100 lines" is BUSTED, "over 60" complicated; a card on the number, neither.
+    // "Over 100 lines" is BUSTED, "over 60" complicated; on the number, neither.
     assert_eq!(BUSTED_CODE_LINES, 100);
     assert_eq!(COMPLICATED_CODE_LINES, 60);
 }
@@ -175,7 +175,7 @@ fn r1846001_every_set_adds_the_single_player_sets() {
             "infiniteassault-001"
         ]
     );
-    // A thread's previewed set is open: joins without `everySet` (R1420).
+    // A thread's previewed set joins without `everySet` (R1420).
     let _preview = preview_sets(&[SetName::Boss]);
     assert_eq!(pool(json!({ "busted": true })), vec!["core-001", "boss-001"]);
     clear_overrides();
@@ -186,7 +186,7 @@ fn r1846001_every_set_adds_the_single_player_sets() {
 #[test]
 fn r4577000_r8363000_a_released_single_player_set_joins_every_set_pool_and_the_puzzle_box_none() {
     setup();
-    // R8363000, R9249052, R10370000: the Puzzle Box, Battlegrounds and Jlore Jlards stay held, for good.
+    // R8363000, R9249052, R10370000: the Puzzle Box, Battlegrounds and Jlore Jlards stay held for good.
     assert_eq!(
         HELD_SINGLE_PLAYER_SETS,
         [SetName::PuzzleBox, SetName::Battlegrounds, SetName::JloreJlards]
@@ -244,12 +244,11 @@ mod r2173000_a_fold_reads_its_versions_own_lists {
     }
 }
 
-/// R5558000: the levels (bounds 20, 40, 60, 100), the `complexity` filter and its two aliases, a past
-/// id's level and a fold's lists.
+/// R5558000: the levels, the `complexity` filter and its aliases, a past id's level and a fold's lists.
 mod r5558000_complexity_levels {
     use super::*;
 
-    /// Core cards on each side of every bound, named by their code lines, and one the metrics do not list.
+    /// One on each side of every bound, named by code lines, and one the metrics do not list.
     const BOUNDS: [usize; 8] = [20, 21, 40, 41, 60, 61, 100, 101];
 
     fn id(lines: usize) -> String {
@@ -382,7 +381,6 @@ mod r5558000_complexity_levels {
         clear_overrides();
     }
 
-    /// A past version of the card `lines` names, at `version`.
     fn past(lines: usize, version: &str) -> CardDef {
         let mut def = card(&id(lines), "Core", &lines.to_string(), false);
         def.id = format!("{}{PAST_ID_MARK}{version}", id(lines));
@@ -399,8 +397,8 @@ mod r5558000_complexity_levels {
             past(101, "v-old"),
             past(41, "v-none"),
         ]);
-        // v-levels kept every level's list: core-021 was BUSTED there and core-101 Standard. v-old kept
-        // the two lists alone, holding neither card, so its cards were at most Involved. v-none kept none.
+        // v-levels kept every level's list: core-021 was BUSTED there, core-101 Standard. v-old kept the two
+        // lists alone, holding neither card, so its cards were at most Involved. v-none kept none.
         register_shipped(vec![
             ShippedCatalog::new("v-levels", level_defs(), IndexMap::new()).with_card_lists(CardLists {
                 busted: vec!["core-021"],
@@ -443,7 +441,7 @@ mod r5558000_complexity_levels {
     #[test]
     fn r5558000_a_fold_reads_its_versions_simple_and_level_lists() {
         setup();
-        // The version kept core-004 simple and core-005 Standard: the build counts 60 and 3 lines.
+        // The version kept core-004 simple, core-005 Standard: the build counts 60 and 3 lines.
         register_shipped(vec![
             ShippedCatalog::new("v-simple", defs(), IndexMap::new()).with_card_lists(CardLists {
                 busted: vec!["core-001"],
@@ -474,8 +472,8 @@ mod r5558000_complexity_levels {
         assert!(!is_simple("core-004") && is_simple("core-005"));
         assert_eq!(complexity_of("core-004"), Some(Complexity::Involved));
         assert_eq!(complexity_of("core-005"), Some(Complexity::Simple));
-        // A fold under lists that kept no simple list reads the build's count, and its levels below
-        // Complicated are the build's, at most Involved.
+        // Under lists that kept no simple list a fold reads the build's count; its levels below Complicated
+        // are the build's, at most Involved.
         with_shipped(Some(with_two), || {
             assert!(is_simple("core-005") && !is_simple("core-004"));
             assert_eq!(complexity_of("core-004"), Some(Complexity::Involved));

@@ -1,4 +1,4 @@
-//! R8856000: a script's own roll of named outcomes, told to the game record alone.
+//! R8856000: a script's roll of named outcomes, told to the game record alone.
 
 use crate::config::{PERCENT, ROLL_EXPECTED_SCALE, ROLL_SPLIT_MAX_SIDES};
 use crate::script::{Effect, EffectContext, EngineSink};
@@ -19,7 +19,7 @@ pub struct ChanceRoll {
     outcomes: Vec<ChanceOutcome>,
 }
 
-/// The chance each of `weights`, worst first, is the one kept of 1 + |`lucky`| draws (§6.1, R5236020).
+/// The chance each of `weights`, worst first, is kept of 1 + |`lucky`| draws (§6.1, R5236020).
 fn kept_chances(weights: &[f64], lucky: i32) -> Vec<f64> {
     let whole: f64 = weights.iter().sum();
     if whole <= 0.0 {
@@ -42,7 +42,7 @@ fn kept_chances(weights: &[f64], lucky: i32) -> Vec<f64> {
 }
 
 impl ChanceRoll {
-    /// `outcomes`: `(key, words, weight)`, worst first when luck rolls it again.
+    /// `outcomes`: `(key, words, weight)`, worst first when luck rerolls.
     pub fn new(landed: impl ToString, lucky: i32, outcomes: Vec<(String, String, f64)>) -> ChanceRoll {
         let weights: Vec<f64> = outcomes.iter().map(|(_, _, weight)| *weight).collect();
         let odds = kept_chances(&weights, lucky);
@@ -77,7 +77,7 @@ impl ChanceRoll {
         ChanceRoll::of(heads, COIN_CHANCE, lucky, on, off)
     }
 
-    /// A number drawn, `(number, weight)`, fewest first when the most is best.
+    /// `(number, weight)`, fewest first when the most is best.
     pub fn number(
         landed: i32,
         lucky: i32,
@@ -96,7 +96,7 @@ impl ChanceRoll {
         ChanceRoll::number(landed, lucky, (from..=to).map(|number| (number, 1.0)), words)
     }
 
-    /// `number` of a count that starts at the least and flips a coin for each one more up to the most.
+    /// `number` of a count from the least, a coin flipped for each one more up to the most.
     pub fn flips(landed: i32, lucky: i32, ends: (i32, i32), words: impl Fn(i32) -> String) -> ChanceRoll {
         let (from, to) = (ends.0.min(ends.1), ends.0.max(ends.1));
         let mut weights = vec![1.0];
@@ -111,7 +111,7 @@ impl ChanceRoll {
         ChanceRoll::number(landed, lucky, (from..=to).zip(weights), words)
     }
 
-    /// A percentage `roll` against `parts` in turn, `rest` past them all.
+    /// A percentage `roll` against `parts` in turn, else `rest`.
     pub fn percents<const N: usize>(roll: i32, parts: [(&str, i32); N], rest: &str) -> ChanceRoll {
         let mut landed = None;
         let mut past = 0;
@@ -134,8 +134,8 @@ impl ChanceRoll {
     }
 }
 
-/// Tells the game record of `card`'s roll, landed or missed. A roll of one outcome, or of more than
-/// `ROLL_SPLIT_MAX_SIDES`, is told to nothing (R8850002).
+/// Tells the game record of `card`'s roll. One of a single outcome, or of more than `ROLL_SPLIT_MAX_SIDES`,
+/// is told to nothing (R8850002).
 pub(crate) fn tell_chance(
     sink: &mut EngineSink<'_>,
     player: PlayerId,
@@ -163,12 +163,12 @@ pub(crate) fn tell_own_chance(ctx: &mut EffectContext<'_>, rolled: ChanceRoll) {
     }
 }
 
-/// `tell_chance` of a roll a hook made, first in its list, so a paused list rebuilds alike (R113).
+/// `tell_chance` of a hook's roll, first in its list, so a paused list rebuilds alike (R113).
 pub fn report_chance(rolled: ChanceRoll) -> Effect {
     Effect::new("reportChance", move |ctx| tell_own_chance(ctx, rolled.clone()))
 }
 
-/// `effects` after the report of the roll that chose them, if one was made.
+/// `effects` after the report of the roll that chose them, if any.
 pub fn report_then(rolled: impl Into<Option<ChanceRoll>>, effects: Vec<Effect>) -> Vec<Effect> {
     rolled
         .into()
@@ -178,13 +178,13 @@ pub fn report_then(rolled: impl Into<Option<ChanceRoll>>, effects: Vec<Effect>) 
         .collect()
 }
 
-/// `report_then` of an `of` roll: `effects` if it hit, a failed roll (R8907000) if not.
+/// `report_then` of an `of` roll: a miss is a failed roll (R8907000).
 pub fn report_hit(rolled: ChanceRoll, effects: Vec<Effect>) -> Vec<Effect> {
     let hit = rolled.landed == CHANCE_HIT_KEY;
     report_then(rolled, if hit { effects } else { vec![note_failed_roll()] })
 }
 
-/// A flip between two counts, luck keeping the higher: the count, and the roll to report.
+/// A flip between two counts, luck keeping the higher, and its roll to report.
 pub fn flip_counts(ctx: &mut EffectContext<'_>, lucky: i32, sides: [(i32, &str); 2]) -> (i32, ChanceRoll) {
     let count = |heads: bool| sides[usize::from(!heads)].0;
     let better = |a, b| if count(b) > count(a) { b } else { a };

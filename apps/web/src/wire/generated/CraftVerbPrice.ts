@@ -2,7 +2,7 @@
 import type { CraftVerb } from "./CraftVerb";
 
 /**
- * A verb price row: `points + per_n × N`, halved (rounded up) when `halve`; `lines` counts a targeted verb's
+ * A verb's price: `points + per_n × N`, halved (rounded up) when `halve`; `lines` counts a targeted verb's
  * `TargetDecl` line (R883). Serialize only: the table is in `config.rs`.
  */
 export type CraftVerbPrice = { verb: CraftVerb, points: number, perN: number, halve: boolean, lines: number, targeted: boolean, takesN: boolean, };

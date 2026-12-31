@@ -6,7 +6,8 @@
  *
  * - `sourceId`: the instance whose effect list, trigger, Death, aura or Activate pushed it; absent for a
  *   step of the game (a turn's stage, the state check, combat, fatigue) and the action itself. R8519005: a
- *   Destroy's `destroyed`, a forced attack's `attackDeclared` and a draw's fatigue name the card that did it.
+ *   Destroy's `destroyed`, a forced attack's `attackDeclared` and a draw's fatigue name the card that did
+ *   it.
  * - `parent`: the index, in the same list, of the earlier event it answers; absent for a direct result of
  *   the action (a root).
  * - `depth`: the parent's depth plus one; 0 at a root.

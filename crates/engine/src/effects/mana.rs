@@ -1,5 +1,5 @@
-//! Mana effects (§2.3). `prelude.rs` maps a card's bare `gain_mana`/`refresh_mana` to these, not
-//! `crate::mana::gain_mana`.
+//! Mana effects (§2.3). `prelude.rs` maps a card's bare `gain_mana`/`refresh_mana` here, not to
+//! `crate::mana`.
 
 use serde::{Deserialize, Serialize};
 
@@ -9,7 +9,6 @@ use crate::script::{Effect, EngineSink};
 use crate::state::CardInstance;
 use crate::wire::{GameEvent, PlayerId, opponent_of};
 
-/// `gainMana`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -30,7 +29,6 @@ pub fn gain_mana(args: GainManaArgs) -> Effect {
     })
 }
 
-/// `loseMaxMana`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -66,7 +64,6 @@ pub fn lose_max_mana(args: LoseMaxManaArgs) -> Effect {
     })
 }
 
-/// `setMaxMana`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -76,8 +73,8 @@ pub struct SetMaxManaArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R7767005 (VG #190's Payday Loan): "Set your max mana to N": the persistent max modifier moves by what takes
-/// max to `amount` (§2.3, held to 0..=`MANA_CEILING`), so later crystals still come on top. Crystals gained
+/// R7767005 (VG #190's Payday Loan): "Set your max mana to N": the persistent max modifier moves by what
+/// takes max to `amount` (§2.3, held to 0..=`MANA_CEILING`), so later crystals still add. Gained crystals
 /// arrive empty; a fall takes current down to the new max, empty crystals first, as `loseMaxMana`.
 pub fn set_max_mana(args: SetMaxManaArgs) -> Effect {
     Effect::new("setMaxMana", move |ctx| {
@@ -97,7 +94,7 @@ pub fn set_max_mana(args: SetMaxManaArgs) -> Effect {
 
 /// R7767006 (VG #190's Payday Loan): "at the end of your turn reduce your max mana by N", for the rest of the
 /// game: a `maxManaUpkeep` modifier (a badge, expiry `never`) that `turn` pays at each of the player's turn
-/// ends, from the next one when made during a turn's end (an end-of-turn effect made then waits a turn).
+/// ends; one made during a turn's end waits for the next.
 pub fn lose_max_mana_each_turn(args: LoseMaxManaArgs) -> Effect {
     Effect::new("loseMaxManaEachTurn", move |ctx| {
         if args.amount <= 0 {
@@ -118,7 +115,6 @@ pub fn lose_max_mana_each_turn(args: LoseMaxManaArgs) -> Effect {
     })
 }
 
-/// `refreshMana`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -128,7 +124,7 @@ pub struct RefreshManaArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// §6.3 Refresh, R364: give back up to `amount` spent mana, up to max; nothing given, nothing announced.
+/// §6.3 Refresh, R364: give back up to `amount` spent mana, up to max; giving nothing announces nothing.
 pub fn refresh_mana(args: RefreshManaArgs) -> Effect {
     Effect::new("refreshMana", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -142,7 +138,6 @@ pub fn refresh_mana(args: RefreshManaArgs) -> Effect {
     })
 }
 
-/// `nextTurnMana`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -178,7 +173,7 @@ fn add_next_turn_mana(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32) 
     });
 }
 
-/// R6216002: the Overload a card running gained text pays by its own number under `overloadKey`.
+/// R6216002: the Overload a card running gained text pays, by its own `overloadKey` number.
 pub fn pay_gained_overload(sink: &mut EngineSink<'_>, card: &CardInstance, player: PlayerId) {
     let Some(key) = crate::subsystems::unit_text::gained_overload_key(card) else {
         return;
@@ -207,7 +202,6 @@ pub fn pay_enchanted_overload(sink: &mut EngineSink<'_>, card: &CardInstance, pl
     }
 }
 
-/// `changeMaxMana`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -217,7 +211,7 @@ pub struct ChangeMaxManaArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R3538006 (S+ #95): `amount` onto the persistent max modifier, max recomputed (§2.3) and a loss taken off
+/// R3538006 (S+ #95): `amount` onto the persistent max modifier, max recomputed (§2.3), a loss taken off
 /// current too, never below 0, as `move_mana_crystals` does; no change, no announcement.
 pub fn change_max_mana(args: ChangeMaxManaArgs) -> Effect {
     Effect::new("changeMaxMana", move |ctx| {
@@ -235,7 +229,6 @@ pub fn change_max_mana(args: ChangeMaxManaArgs) -> Effect {
     })
 }
 
-/// `raiseManaCap`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -246,8 +239,8 @@ pub struct RaiseManaCapArgs {
 }
 
 /// R5237003 (FvH #18): "Your mana cap rises by N for the rest of the game": `mana_cap_bonus` rises by
-/// `amount` (§2.3, `mana::mana_cap_of`), max recomputed now, crystals earned past the old cap arriving empty;
-/// with no ceiling (R7372001). 0 or less does nothing; no change, no announcement.
+/// `amount` (§2.3), max recomputed now, crystals earned past the old cap arriving empty; no ceiling
+/// (R7372001). 0 or less does nothing, unannounced.
 pub fn raise_mana_cap(args: RaiseManaCapArgs) -> Effect {
     Effect::new("raiseManaCap", move |ctx| {
         if args.amount <= 0 {
@@ -265,8 +258,8 @@ pub fn raise_mana_cap(args: RaiseManaCapArgs) -> Effect {
     })
 }
 
-/// R1854003: "Steal your enemy's mana crystals" (Stinkyscape #7) by `mana::move_mana_crystals`, kept past the
-/// cap (R4331001); each changed side is announced.
+/// R1854003: "Steal your enemy's mana crystals" (Stinkyscape #7), kept past the cap (R4331001); each changed
+/// side is announced.
 pub fn steal_mana_crystals() -> Effect {
     steal_mana_crystals_with(crate::mana::CrystalGain::PastTheCap)
 }
@@ -276,7 +269,6 @@ pub fn steal_mana_crystals_to_cap() -> Effect {
     steal_mana_crystals_with(crate::mana::CrystalGain::ToTheCap)
 }
 
-/// `stealSomeManaCrystals`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -285,13 +277,13 @@ pub struct StealSomeManaCrystalsArgs {
     pub count: i32,
 }
 
-/// R4590002 (IA #135): "Steal N of your opponent's mana crystals" by
-/// `mana::move_some_mana_crystals_filled`, kept past the cap (R4331001); each changed side is announced.
+/// R4590002 (IA #135): "Steal N of your opponent's mana crystals", kept past the cap (R4331001); each changed
+/// side is announced.
 pub fn steal_some_mana_crystals(args: StealSomeManaCrystalsArgs) -> Effect {
     steal_some_with(args, true)
 }
 
-/// R5382002 (FvH #152): `steal_some_mana_crystals`, the stolen crystals arriving empty.
+/// R5382002 (FvH #152): `steal_some_mana_crystals`, arriving empty.
 pub fn steal_some_empty_mana_crystals(args: StealSomeManaCrystalsArgs) -> Effect {
     steal_some_with(args, false)
 }
@@ -329,7 +321,6 @@ fn steal_mana_crystals_with(gain: crate::mana::CrystalGain) -> Effect {
     })
 }
 
-/// `spendExtraMana`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -337,9 +328,9 @@ pub struct SpendExtraManaArgs {
     pub amount: i32,
 }
 
-/// R9663053 (VG+ #12): the controller spends `amount` more mana on the card being played, as its price was paid
-/// (`credit::pay_mana`: credit reached last, R1223; infinite mana pays none, R3548004). A script offers no more
-/// than `credit::spendable_mana`.
+/// R9663053 (VG+ #12): the controller spends `amount` more mana on the card being played, paid as its price
+/// was (credit reached last, R1223; infinite mana pays none, R3548004). A script offers no more than
+/// `credit::spendable_mana`.
 pub fn spend_extra_mana(args: SpendExtraManaArgs) -> Effect {
     Effect::new("spendExtraMana", move |ctx| {
         if args.amount <= 0 {

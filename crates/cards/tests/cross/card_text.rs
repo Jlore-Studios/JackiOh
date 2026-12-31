@@ -358,6 +358,8 @@ const EXPECTED_ORDER: &[&str] = &[
     "Flexible",
     "GIGA",
     "Wide",
+    "Two-Man-L",
+    "Two-Man-R",
     "Woozy",
     "Spell Damage",
     "Lucky",

@@ -1,5 +1,5 @@
-//! What survives a prompt (SPEC §9.3: "mid-action choices are state, not callbacks … identical in live play,
-//! replays and tests"): a sequence spanning a prompt resumes out of state alone.
+//! What survives a prompt (SPEC §9.3: "mid-action choices are state, not callbacks"): a sequence spanning a
+//! prompt resumes out of state alone, in replays too.
 //!
 //!  1. a card's effect list: the effects after the prompt's park as a `WorkItem` with the index to resume at;
 //!  2. an engine sequence of named steps (§10.5's play pipeline, §4.2 step 4's attack window, §4.5 step
@@ -20,7 +20,7 @@ use crate::rules::fixtures::harness::{
     spread,
 };
 
-/// A fixture sequence of three steps, the middle asking (see `drive_sequence`).
+/// Three fixture steps, the middle one asking.
 const SEQUENCE_HOOK: &str = "__pausesTestSequence";
 /// The cursor's key in `resume.data`, as a play run's (§10.5).
 const AT_KEY: &str = "__at";
@@ -97,8 +97,8 @@ fn sequence_step(sink: &mut EngineSink<'_>, at: usize, run: SequenceRun) {
     }
 }
 
-/// `play_steps.rs`'s §10.5 discipline: owe the rest *only* when a step pauses (R113). The paused step's tail
-/// already parked at the cursor, so this parks behind it and a nested drain finds nothing owed.
+/// §10.5's discipline: owe the rest *only* when a step pauses (R113), parked behind that step's own tail,
+/// which is already at the cursor, so a nested drain finds nothing owed.
 fn drive_sequence(sink: &mut EngineSink<'_>, run: SequenceRun) {
     for at in run.at..SEQUENCE_STEPS {
         sequence_step(sink, at, run);
@@ -550,7 +550,7 @@ mod the_work_queue_9_3_r68 {
         let mut state = queue();
         let mut sink = sink_for(&mut state);
         let seq_before = sink.state.next_seq;
-        // One pause cascade per R113: the scope that noticed the prompt parks first, its outer scope behind.
+        // R113: the scope that noticed the prompt parks first, its outer scope behind.
         let inner = push_work(&mut sink, stub("inner"), None);
         let outer = push_work(&mut sink, stub("outer"), Some(P2));
 
@@ -711,9 +711,8 @@ mod the_work_queue_9_3_r68 {
     fn r3925000_a_sequence_that_keeps_owing_work_stops_at_the_cap() {
         let mut state = queue();
         let mut bench = Bench::new(&state);
-        // The looper owes its item again (see `scripts()`), emitting nothing: the drain loops until the cap
-        // trips by its steps, then the owed item runs with its text off (R3925000), well before
-        // `MAX_WORK_STEPS`, an assertion behind it.
+        // The looper owes its item again, emitting nothing: the drain loops until its steps trip the cap,
+        // then the owed item runs with its text off (R3925000), well before `MAX_WORK_STEPS`'s assertion.
         let drained = bench.run(&mut state, |sink| {
             push_work(sink, looper_resume(), None);
             drain_work(sink)

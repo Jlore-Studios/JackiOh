@@ -26,7 +26,7 @@ const { App } = await import("../main.tsx");
 
 // The screens' code in before the renders: on a loaded runner a cold transform alone outlasted
 // `findByTestId`'s wait (#4210's `web (unit 1/8)`).
-beforeAll(() => Promise.all([routeChunks.dungeon.load(), routeChunks.dungeonStats.load()]));
+beforeAll(() => Promise.all([routeChunks.dungeon.load(), routeChunks.stats.load()]));
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -54,8 +54,8 @@ describe("B13 the Dungeon run's route", () => {
 
     expect(chunkAt(paths.dungeon)).toBe("dungeon");
     expect(chunkAt(`${paths.dungeon}/`)).toBe("dungeon");
-    expect(chunkAt(paths.dungeonStats)).toBe("dungeonStats");
-    expect(chunkAt(`${paths.dungeonStats}?x=1`)).toBe("dungeonStats");
+    expect(chunkAt(paths.dungeonStats)).toBe("stats");
+    expect(chunkAt(`${paths.dungeonStats}?x=1`)).toBe("stats");
     const load = vi.spyOn(routeChunks.dungeon, "load");
     prefetchRoute(paths.dungeon);
     expect(load).toHaveBeenCalledTimes(1);
@@ -77,13 +77,13 @@ describe("B13 the Dungeon run's route", () => {
     expect(document.title).toBe("Dungeon run · JackiOh");
   });
 
-  it("B13 /dungeon/stats opens the Dungeon run's stats, with no account", async () => {
+  it("B13 R10561000 /dungeon/stats opens the Dungeon run's tab of /stats, with no account", async () => {
     at(paths.dungeonStats);
     render(<App />);
 
     expect(await screen.findByTestId("stand-in-stats")).toBeInTheDocument();
     expect(screen.queryByTestId(dungeonTestid.start)).toBeNull();
-    expect(window.location.pathname).toBe("/dungeon/stats");
-    expect(document.title).toBe("Dungeon run statistics · JackiOh");
+    expect(window.location.pathname + window.location.search).toBe("/stats?game=dungeon");
+    expect(document.title).toBe("Statistics · JackiOh");
   });
 });

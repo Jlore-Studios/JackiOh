@@ -61,9 +61,8 @@ export const routeChunks = {
   match: routeChunk(() => import("./match.tsx")),
   series: routeChunk(() => import("./series.tsx")),
   practice: routeChunk(() => import("./practice.tsx")),
-  // #2705: the Dungeon run and its stats, played offline on the engine in the browser.
+  // #2705: the Dungeon run, played offline on the engine in the browser.
   dungeon: routeChunk(() => import("../dungeon/DungeonPage.tsx")),
-  dungeonStats: routeChunk(() => import("../dungeon/DungeonStatsPage.tsx")),
   // #4581: the weekly Infinite Assault, played offline on the engine in the browser.
   assault: routeChunk(() => import("../assault/AssaultPage.tsx")),
   // #8360: the Puzzles hub and its screens, played on the engine in the browser.
@@ -86,7 +85,7 @@ export const routeChunks = {
   accountBots: routeChunk(() => import("../bots/BotsPage.tsx")),
   arena: routeChunk(() => import("../bots/ArenaPage.tsx")),
   developers: routeChunk(() => import("../bots/DevelopersPage.tsx")),
-  stats: routeChunk(() => import("./stats.tsx")),
+  stats: routeChunk(() => import("./statsRoute.tsx")),
   together: routeChunk(() => import("../together/TogetherRoute.tsx").then((module) => ({ default: module.TogetherRoute }))),
   watch: routeChunk(() => import("../together/WatchRoute.tsx").then((module) => ({ default: module.WatchRoute }))),
   // #3727: daily games, the list and one game's board, each read from the server (no socket, no engine run).
@@ -111,7 +110,6 @@ const ENGINE_CHUNKS: ReadonlySet<RouteChunkName> = new Set<RouteChunkName>([
   "lobby",
   "watch",
   "dungeon",
-  "dungeonStats",
   "assault",
   "puzzles",
   // The board's card faces and log lines, and the list's numbers (`dailyConstants`), are the module's.
@@ -145,6 +143,8 @@ export function chunkAt(path: string): RouteChunkName | null {
   // #8350: The Tower, its Infinite Assault version and the kept `/assault` are one chunk.
   if (pathname === paths.tower || pathname === paths.towerInfiniteAssault) return "assault";
   if (isPuzzlesPath(pathname)) return "puzzles";
+  // R10561000
+  if (pathname === paths.dungeonStats) return "stats";
   if (pathname === paths.tutorial) return "practice";
   for (const name of Object.keys(routeChunks) as RouteChunkName[]) {
     if (paths[name] === pathname) return name;

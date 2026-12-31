@@ -2,7 +2,7 @@
 import type { KeywordKind } from "./KeywordKind";
 
 /**
- * A keyword price row: `points`, or `per_n × N` for Armor; `spell` marks those a Spell may take (R883).
+ * A keyword's price: `points`, or `per_n × N` for Armor; `spell` marks those a Spell may take (R883).
  * Serialize only: the table is in `config.rs`.
  */
 export type CraftKeywordPrice = { kind: KeywordKind, points: number, perN: number, spell: boolean, };

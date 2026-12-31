@@ -12,7 +12,8 @@ import { setShips } from "@jackioh/shared";
 import { INSPECT_CLOSE, INSPECT_DETAIL, closeInspect } from "../cards/index.ts";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import Game from "../game/Game.tsx";
-import { almanacShelf } from "../game/deckbuilder/shelf.ts";
+import { almanacShelf, type CardTab } from "../game/deckbuilder/shelf.ts";
+import { noteJlardsOpen } from "../net/jlardsOpen.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { guardLeaving, paths } from "../net/navigate.ts";
 import { KBD_TESTID } from "../shortcuts/Kbd.tsx";
@@ -279,8 +280,15 @@ describe("R2118000 the command menu", () => {
     }
   });
 
-  it("R2118000 the card search lists only the shelf, never an unshipped card", () => {
-    expect(commandCards(CATALOG).map((entry) => entry.id)).toEqual(almanacShelf(CATALOG, true).map((id) => `card-${id}`));
+  it("R2118000 R10561001 the card search lists only the shelf, never an unshipped card", () => {
+    const listed = (...tabs: CardTab[]): string[] => tabs.flatMap((tab) => almanacShelf(CATALOG, tab).map((id) => `card-${id}`));
+    expect(commandCards(CATALOG).map((entry) => entry.id)).toEqual(listed("cards", "infinite-assault"));
+    // R10561001: Jlore Jlards' cards are listed while the server says the mode is open.
+    noteJlardsOpen(true);
+    expect(commandCards(CATALOG).map((entry) => entry.id)).toEqual(listed("cards", "infinite-assault", "jlards"));
+    noteJlardsOpen(false);
+    expect(commandCards(CATALOG).map((entry) => entry.id)).toEqual(listed("cards", "infinite-assault"));
+    noteJlardsOpen(null);
     const base = CATALOG["core-001"];
     if (base === undefined) throw new Error("the catalog has no core-001");
     // A set that has not shipped: Meditative+ until its patch, and from then on Boss, which is

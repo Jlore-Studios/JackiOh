@@ -1,5 +1,5 @@
-//! Classic+ #42 KY's Test's question bank (docs/classic-sets.md B5 E31, SPEC §8.7 row 42, R420, R465,
-//! R580) on `fixtures/ky_test.rs`; `crates/cards` proves the real ones (`c042_kys_test.rs`).
+//! Classic+ #42 KY's Test's question bank (docs/classic-sets.md B5 E31, SPEC §8.7 row 42, R420, R465, R580);
+//! `crates/cards` proves the real card (`c042_kys_test.rs`).
 
 use jackioh_engine::subsystems::ky_test::{easy_problem, four_digit_problem};
 use jackioh_engine::testkit::*;
@@ -36,7 +36,7 @@ fn label_of(state: &GameState, difficulty: &str) -> String {
     .clone()
 }
 
-/// The first `prefix-<n>` seed whose `difficulty` roll is `reward_id`.
+/// The first `prefix-<n>` seed rolling `reward_id`.
 fn rolled(prefix: &str, difficulty: KyTestDifficulty, reward_id: &str, radiant: bool) -> GameState {
     let label = must(
         KY_TEST_REWARDS
@@ -99,7 +99,7 @@ fn is_easy_statement(text: &str) -> bool {
         && &b[7..] == b" = ?"
 }
 
-/// R2179003: `/^(\d{4}) ([+−]) (\d{4}) = \?$/` by hand: the operands, and if it subtracts.
+/// R2179003: `/^(\d{4}) ([+−]) (\d{4}) = \?$/` by hand: operands, whether it subtracts.
 fn four_digit_statement(text: &str) -> Option<(i32, i32, bool)> {
     let body = text.strip_suffix(" = ?")?;
     let (a, b, subtract) = match body.split_once(" + ") {
@@ -533,7 +533,7 @@ mod c_42_kys_test_the_rewards_r420 {
     fn r420_medium_2_random_4_cost_cards_which_cost_1() {
         let mut state = rolled("kt-fours", Medium, "fours", false);
         take(&mut state, "Medium", true);
-        // Every (4) Cost catalog fixture is in the pool; each drawn is priced (1).
+        // Each drawn (4) Cost fixture is priced (1).
         let costs: Vec<i32> = state
             .players
             .p1

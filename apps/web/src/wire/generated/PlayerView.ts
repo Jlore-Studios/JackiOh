@@ -17,54 +17,50 @@ import type { TradesView } from "./TradesView";
 
 export type PlayerView = { viewer: PlayerId, turn: number, active: PlayerId, phase: Phase, you: SideView, opponent: SideView, pending: PendingView | null, 
 /**
- * The last N events, for animation (§10.10), redacted, not truncated: an event naming a card this viewer
- * may not read keeps its type and animation fields with `"hidden"` for its `instanceId` and `defId`
- * (R97).
+ * The last N events, for animation (§10.10), redacted, not truncated: one naming a card this viewer may
+ * not read keeps its type and animation fields, `"hidden"` for `instanceId` and `defId` (R97).
  */
 events: Array<GameEvent>, result: GameResult | null, 
 /**
- * Milliseconds left on the turn clock, when the server is running one (R79).
+ * Left on the turn clock, when the server is running one (R79).
  */
 clockMs: number | null, 
 /**
- * §2.1 step 3, R265, R266: while both mulligans are open, whether each seat has answered and the ids the
- * viewer kept; never the opponent's choice or cards (§9.1).
+ * §2.1 step 3, R265, R266: while both mulligans are open, what this seat may see; never the opponent's
+ * choice or cards (§9.1).
  */
 mulligan?: MulliganView, 
 /**
- * §2.5, R36, R269: the active player's draw offer this turn, not yet answered, public (`drawOffered`);
- * gone once answered or lapsed at the offerer's turn end.
+ * §2.5, R36, R269: the active player's draw offer, public (`drawOffered`); gone once answered or lapsed
+ * at the offerer's turn end.
  */
 drawOffer?: DrawOfferView, 
 /**
- * §2.5, R36: how many of the viewer's own turns a declined offer still blocks their draw offers for, the
- * current one if theirs, not the decline's turn. Only their own (CLAUDE.md rule 7).
+ * §2.5, R36: how many of the viewer's own turns a declined offer still blocks theirs for, the current
+ * one if theirs, not the decline's turn. Only their own (CLAUDE.md rule 7).
  */
 drawOfferBlockedTurns?: number, 
 /**
- * R345: `false` when the viewer has turned R82's automatic turn end off; absent means on. Only the
- * viewer's own; never `true`.
+ * R345: `false` when the viewer turned R82's automatic turn end off. Only the viewer's own.
  */
 autoEndTurn?: false, 
 /**
  * R243: the definitions of match-made cards this view names, a Fuse's (R77) or a crafted card's (R102,
- * R179), which no client catalog holds. Only readable cards bring one: a hidden id is already the
- * sentinel (R97).
+ * R179), which no client catalog holds. Only readable cards bring one (R97).
  */
 defs?: { [key in string]: CardDef }, 
 /**
  * R1200 (ME-RANDOMTARGETS): a Mayor acts, so declared targets, `target` prompts and attack targets are
- * drawn at random and the client asks for none; never `false`.
+ * random and the client asks for none.
  */
 randomTargets?: true, 
 /**
- * MD-D29, R1127: an acting opposing card hears emotes, so the client sends them as `Emote` actions;
- * never `false`.
+ * MD-D29, R1127: an acting opposing card hears emotes, so the client sends them as `Emote` actions.
  */
 emotesHeard?: true, 
 /**
- * R1838000: the viewer's own Trades while their hand holds a Tradable card, for the Trade control's
- * price and count; `legal_actions` says which are offered. Only their own (CLAUDE.md rule 7).
+ * R1838000: the viewer's own Trades while their hand holds a Tradable card; `legal_actions` says which
+ * are offered. Only their own (CLAUDE.md rule 7).
  */
 trades?: TradesView, 
 /**
@@ -73,26 +69,25 @@ trades?: TradesView,
  */
 marketplace?: MarketplaceView, 
 /**
- * Jlore Jlards (§19.6): the shop, both sides' counts and the viewer's own deck; absent in every other game.
+ * Jlore Jlards (§19.6); absent in every other game.
  */
 jlards?: JlardsView, 
 /**
- * R3554000: the open Black Hole, on both seats. Absent while none is open (D14).
+ * R3554000: absent while none is open (D14).
  */
 blackHole?: BlackHoleView, 
 /**
- * R3554002: the lane the slash voided, on both seats. Absent on an unslashed board (D14).
+ * R3554002: the lane the slash voided; absent before one (D14).
  */
 slashedLane?: number, 
 /**
- * R3777001: each unreadable card one of the viewer's actions names as a declared target, with its back's
- * zone for a client to light; the id is `legalActions`' own (R177) or a premove's (R10370006). Only the
- * viewer's own (CLAUDE.md rule 7).
+ * R3777001: the unreadable cards the viewer's actions name as declared targets, for a client to light;
+ * ids are `legalActions`' own (R177) or a premove's (R10370006). Only the viewer's own (CLAUDE.md rule 7).
  */
 hiddenTargets?: Array<HiddenTargetView>, 
 /**
  * R8517000, R8517001: each of `events`' causes, index for index, `parent` an index into `events`; a
  * source the viewer may not read is withheld with its parent (the event shows as a root). Empty, and off
- * the wire, when every cause in the window is a root's `{}` (D14), so read a missing entry as `{}`.
+ * the wire, when every cause is a root's `{}` (D14), so read a missing entry as `{}`.
  */
 causes?: Array<EventCause>, };

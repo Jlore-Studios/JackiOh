@@ -1,6 +1,6 @@
 //! B5 E6's damage-pipeline additions (SPEC §4.4; R463): Spell Damage at step 0, the hero's divisors after
 //! Armor and the lowest hit cap at step 3, Trample on a Spell, every hit projection (R44's lethal one, the
-//! Zephyrs scorer) reading the hit's steps.
+//! Zephyrs scorer) reading those steps.
 
 use jackioh_engine::damage::HeroHitSteps;
 use jackioh_engine::effects::damage;

@@ -110,7 +110,7 @@ export const bgTestid = {
   boardRow: "bg-board-row",
   boardFirst: "bg-board-first",
   boardNext: "bg-board-next",
-  /** `/battlegrounds/stats` (#9263): its tabs, a table's filters, heads and rows, and the player's own. */
+  /** The Battlegrounds statistics (#9263): its tabs, a table's filters, heads and rows, and the player's own. */
   stats: "bg-stats",
   statsLoading: "bg-stats-loading",
   statsFailed: "bg-stats-failed",
@@ -125,6 +125,12 @@ export const bgTestid = {
   statsSort: (column: string): string => `bg-stats-sort-${column}`,
   statsRow: (id: string): string => `bg-stats-row-${id}`,
   statsAbout: "bg-stats-about",
+  /** The Almanac's Battlegrounds tab (R10561002). */
+  almanac: "bg-almanac",
+  almanacKind: (kind: string): string => `bg-almanac-kind-${kind}`,
+  almanacSearch: "bg-almanac-search",
+  almanacEntry: (id: string): string => `bg-almanac-${id}`,
+  almanacEmpty: "bg-almanac-empty",
   yours: "bg-yours",
   yoursTotal: "bg-yours-total",
   yoursHeroes: "bg-yours-heroes",

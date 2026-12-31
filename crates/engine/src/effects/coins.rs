@@ -1,15 +1,10 @@
 //! Coin flips that buff a unit or grant a keyword (SPEC §8.1 #4, §10.4 layer 4, §10.7, R32, R130, R1440).
-//!
 //! Every flip is `flip_coin` (`ctx.rng.lucky_coin`), the only randomness §10.7 allows (CLAUDE.md rule 4,
-//! SURFACE §3): no card file rolls itself. Totals go through `super::buff` (§10.4's layer 4). R1440 (over
-//! R32/R130): at Lucky X (§6.1, R1438) a coin flips X more, heads if any.
-//!
-//! R2652001: each call reports its coins as one `rolled` batch just before what they decided; it takes no
-//! place in R68's order, so no hash moves.
-//!
-//! THE FIZZLE IS TOTAL (determinism): `rngCursor` is state (§10.7), so a flip taken only with a target
-//! present would tie later draws to the board and diverge replays (§9.3). The target resolves FIRST; a
-//! missing one takes no draws.
+//! SURFACE §3): no card file rolls itself. R1440 (over R32/R130): at Lucky X (§6.1, R1438) a coin flips X
+//! more, heads if any. R2652001: each call reports its coins as one `rolled` batch just before what they
+//! decided; it takes no place in R68's order, so no hash moves. THE FIZZLE IS TOTAL (determinism):
+//! `rngCursor` is state (§10.7), so a flip taken only with a target present would tie later draws to the
+//! board and diverge replays (§9.3). The target resolves FIRST; a missing one takes no draws.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -32,10 +27,10 @@ fn kept_first(faces: Vec<i32>, wanted: impl Fn(i32) -> bool) -> RollResult {
     }
 }
 
-/// R9983001: where a card that decides coins keeps that tails is next.
+/// R9983001: where a card that decides coins marks tails as next.
 pub const TAILS_NEXT_KEY: &str = "tailsNext";
 
-/// R9983001: what the first card, in R68's order, that decides this coin has it land on; `None` with none.
+/// R9983001: how the first card, in R68's order, that decides this coin has it land.
 fn weighted_coin(ctx: &mut EffectContext<'_>) -> Option<bool> {
     let state = &*ctx.sink.state;
     let flipper = ctx.controller;
@@ -147,7 +142,7 @@ pub fn emit_rolled(
         })
         .then_some(true);
     let player = ctx.controller;
-    // R5865402: each coin kept tails, each checked die kept off its faces, is an Unlucky outcome.
+    // R5865402: each coin kept tails, each checked die that missed, is an Unlucky outcome.
     let missed = rolls
         .iter()
         .filter(|roll| match (kind, hit) {
@@ -184,7 +179,7 @@ pub fn report_rolls(kind: RollKind, sides: i32, rolls: Vec<RollResult>) -> Effec
     })
 }
 
-/// R4707000: `report_rolls` recording whether each die hit, not its face.
+/// R4707000: `report_rolls` recording whether each die hit.
 pub fn report_die_hits(sides: i32, rolls: Vec<RollResult>, hit: RollHit) -> Effect {
     Effect::new("reportRolls", move |ctx| {
         emit_rolled(ctx, RollKind::Die, sides, rolls.clone(), Some(hit))
@@ -227,7 +222,7 @@ pub struct FlipCoinsArgs {
     pub per_tails: Option<BuffAmount>,
 }
 
-/// §8.1 #4: `coins` coins as ONE layer-4 buff of `perHeads`/`perTails` per face (one `buffed` event, §10.10).
+/// §8.1 #4: `coins` coins as ONE layer-4 buff, `perHeads`/`perTails` each (one `buffed` event, §10.10).
 pub fn flip_coins(args: FlipCoinsArgs) -> Effect {
     Effect::new("flipCoins", move |ctx| {
         // Resolved before a draw: the fizzle note above.

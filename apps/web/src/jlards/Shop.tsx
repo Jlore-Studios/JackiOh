@@ -26,12 +26,14 @@ export const SHOP_GROUPS: readonly { kind: PileKind; caption: string }[] = [
   { kind: "prophet", caption: "Prophet Shop" },
 ];
 
-type ShopProps = {
+export type ShopProps = {
   view: PlayerView;
   jlards: JlardsView;
   legal: readonly ActionBody[];
   onAction: (action: ActionBody) => void;
 };
+
+export type ShopSheetProps = ShopProps & { open: boolean; onOpenChange: (open: boolean) => void };
 
 function buyKey(pile: string, radiant: boolean): string {
   return `${pile}:${radiant ? "radiant" : "base"}`;
@@ -188,7 +190,7 @@ export function DockedShop(props: ShopProps): ReactElement {
 }
 
 /** The control bar's button and the sheet it opens. The board holds whether it is open, as it does the match menu's. */
-export function ShopSheet({ open, onOpenChange, ...shop }: ShopProps & { open: boolean; onOpenChange: (open: boolean) => void }): ReactElement {
+export function ShopSheet({ open, onOpenChange, ...shop }: ShopSheetProps): ReactElement {
   useLocale();
   const sheetId = useId();
   const toggle = useRef<HTMLButtonElement>(null);

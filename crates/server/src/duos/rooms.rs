@@ -19,7 +19,7 @@ use jackioh_engine::config::Difficulty;
 
 use crate::actor::contracts::one_tx;
 use crate::actor::registry::panic_text;
-use crate::actor::rooms::{CodeScript, ScriptedRoomCodes, mint_code, script_codes_in};
+use crate::actor::rooms::{CodeScript, ScriptedRoomCodes, mint_room, script_codes_in};
 use crate::api::collection::caller_profile;
 use crate::api::crypto::{is_well_formed_code, normalize_code};
 use crate::api::decks::{
@@ -190,8 +190,10 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
         ));
     }
 
-    for _attempt in 0..ROOM_CODE_MINT_ATTEMPTS {
-        let code = mint_code(&SCRIPTED_CODES);
+    // The attempt's block moves only shared references, so the closure stays callable.
+    let profile = &profile;
+    let host_choice = &host_choice;
+    let minted = mint_room(&SCRIPTED_CODES, |code| async move {
         let room = DuosRoom {
             code: code.clone(),
             host: profile.id.clone(),
@@ -209,23 +211,24 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
                 && t.rooms_get(&code).await?.is_none()
                 && t.duos_rooms_create(&room).await?
         })?;
-        if !created {
-            continue;
-        }
-        if let Some(seed) = seed.as_deref() {
-            remember_seed(&code, seed, expires_at, now);
-        }
-        tracing::info!(event = "duos.room.created", code = %code, hostProfileId = %profile.id, difficulty = %difficulty);
-        return Ok(json_response(201, json!({ "code": code })));
+        Ok(if created { Some(code) } else { None })
+    })
+    .await?;
+    let Some(code) = minted else {
+        tracing::error!(
+            event = "duos.room.code.exhausted",
+            attempts = ROOM_CODE_MINT_ATTEMPTS
+        );
+        return Err(ApiError::new(
+            ApiErrorCode::Unavailable,
+            "we couldn't make a lobby code; try again",
+        ));
+    };
+    if let Some(seed) = seed.as_deref() {
+        remember_seed(&code, seed, expires_at, now);
     }
-    tracing::error!(
-        event = "duos.room.code.exhausted",
-        attempts = ROOM_CODE_MINT_ATTEMPTS
-    );
-    Err(ApiError::new(
-        ApiErrorCode::Unavailable,
-        "we couldn't make a lobby code; try again",
-    ))
+    tracing::info!(event = "duos.room.created", code = %code, hostProfileId = %profile.id, difficulty = %difficulty);
+    Ok(json_response(201, json!({ "code": code })))
 }
 
 pub async fn get_room(app: &Arc<App>, req: Req) -> ApiResult {

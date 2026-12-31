@@ -148,6 +148,13 @@ as the Battlegrounds set is (R10370000). It has no rewrites, so a card touches e
 `docs/art-direction/groups/jlore-jlards.json`. Its test starts in the mode with `scenario(…).jlards()` (`crates/engine/README.md`,
 Jlore Jlards), its verbs are `effects/jlards.rs`'s, and it is sold only if `crates/engine/src/jlards/pool.rs` names it.
 
+`golden check` pins one Jlards game. A card added to `DRAFT_POOL` or `PROPHET_POOL`, a change to a pooled card's cost or
+rarity, or a raised `JLARDS_EDITION` can move or refuse it: re-record it with
+`cargo jackioh golden record --jlards-seed 27 --out crates/tools/tests/fixtures/jlards-golden.json` and put the hash it
+prints in `JLARDS_HASH` (`crates/tools/src/golden.rs` and `crates/tools/tests/fixtures/hashes.rs`). The seed should also
+replay with every pool rotated (`every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated`); if 27 no
+longer does, pick another and set `JLARDS_SEED` in both files.
+
 ## 2. Templates
 
 **Catalog entry** (C+ #6). `loc` is the script's lines of code, from `cargo jackioh catalog loc <script path>` once the script is written

@@ -63,7 +63,9 @@ export function flightsOf(entry: AnimationEntry): Omit<Flight, "key">[] {
   ];
 }
 
-export function HandDealLayer({ queue, host }: { queue: AnimationQueue; host: HTMLElement | null }): ReactElement | null {
+export type HandDealLayerProps = { queue: AnimationQueue; host: HTMLElement | null };
+
+export function HandDealLayer({ queue, host }: HandDealLayerProps): ReactElement | null {
   const [flights, setFlights] = useState<readonly Flight[]>([]);
   const counter = useRef(0);
   const end = useCallback((key: number) => setFlights((now) => now.filter((flight) => flight.key !== key)), []);

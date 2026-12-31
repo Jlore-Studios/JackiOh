@@ -164,6 +164,24 @@ function unspoken(root: Element, untranslated: (words: string) => boolean): stri
     .filter((words) => Object.hasOwn(sentences, words) && untranslated(words));
 }
 
+const formsOf = (entry: string | { readonly other: string }): string[] => (typeof entry === "string" ? [entry] : Object.values(entry));
+
+/**
+ * Tells an English sentence left as it was from a word the language spells the same way: French's "Sort" is a Spell,
+ * "Exile" its verb. `dictionary` and `terms` are the two files the language ships.
+ */
+export function unsaidIn(
+  dictionary: Readonly<Record<string, string | { readonly other: string }>>,
+  terms: { readonly types: Readonly<Record<string, string>>; readonly spellings: Readonly<Record<string, readonly string[]>> },
+): (words: string) => boolean {
+  const said: ReadonlySet<string> = new Set([
+    ...Object.values(dictionary).flatMap(formsOf),
+    ...Object.values(terms.types),
+    ...Object.values(terms.spellings).flat(),
+  ]);
+  return (words) => !said.has(words);
+}
+
 /** What `now` holds that `before` does not, a line each. */
 export function newProblems(before: ReadonlyMap<string, string>, now: ReadonlyMap<string, string>): string[] {
   return [...now].filter(([key]) => !before.has(key)).map(([, line]) => line);

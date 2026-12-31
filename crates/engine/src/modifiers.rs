@@ -1,5 +1,5 @@
-//! Player modifiers and delayed effects, with their expiry (SPEC §2.2, §10.1, R62, R68; SURFACE §4).
-//! `add_modifier` assigns ids; readers (`due_delayed`, …) return copies a caller writes back by id.
+//! Player modifiers and delayed effects, with their expiry (SPEC §2.2, §10.1, R62, R68; SURFACE §4). Readers
+//! (`due_delayed`, …) return copies a caller writes back by id.
 
 use crate::config::SETUP_TURN;
 use crate::script::EngineSink;
@@ -52,7 +52,7 @@ pub fn remove_modifier(sink: &mut EngineSink<'_>, player: PlayerId, id: &str) {
 }
 
 /// Owned modifiers (`sourceId`, #79 Twinspell) follow their permanent's change of controller (§5.1, §8), ids
-/// kept, reported as a removal and an addition (R169's badges).
+/// kept, reported as a removal and an addition (R169).
 pub fn move_sourced_modifiers(sink: &mut EngineSink<'_>, source_id: &str, from: PlayerId, to: PlayerId) {
     if from == to {
         return;
@@ -105,13 +105,13 @@ pub fn end_orphaned_modifiers(sink: &mut EngineSink<'_>) {
     }
 }
 
-/// R209, R169: a lasting effect comes from the permanent on the field, not a Cry (#79 Twinspell prints no
-/// "Cry:", §8; Cries fire from hand, §6.2): each `staticFlags.echoGrant` permanent owns one `echoNextSpell`
-/// rider on its side, however it arrived (#22, #95, #98; a Fuse: #85, R77). Run beside
-/// `end_orphaned_modifiers` and by `echo::granted_echo`; an existing rider stays, its badge id kept (R169).
+/// R209, R169: a lasting effect comes from the permanent on the field, not a Cry (#79 Twinspell prints none,
+/// §8; Cries fire from hand, §6.2): each `staticFlags.echoGrant` permanent owns one `echoNextSpell` rider on
+/// its side, however it arrived (#22, #95, #98; a Fuse: #85, R77). Run beside `end_orphaned_modifiers` and by
+/// `echo::granted_echo`; an existing rider keeps its badge id (R169).
 pub fn install_lasting_modifiers(sink: &mut EngineSink<'_>) {
     for player in PLAYER_IDS {
-        // R446, R1824000: carried Units too. Read out first: the walk adds riders.
+        // R446, R1824000: carried Units too. Read first: the walk adds riders.
         let grants: Vec<(String, i32)> = crate::zones::acting_with(
             sink.state,
             player,
@@ -147,8 +147,7 @@ pub fn install_lasting_modifiers(sink: &mut EngineSink<'_>) {
     }
 }
 
-/// Cleanup at `player`'s turn end: "this turn" modifiers go, and those lasting through it (Professor
-/// Curvature, R48).
+/// At `player`'s turn end "this turn" modifiers go, and those lasting through it (Professor Curvature, R48).
 pub fn expire_modifiers(sink: &mut EngineSink<'_>, player: PlayerId) {
     let turn = sink.state.turn;
     for side in PLAYER_IDS {
@@ -214,8 +213,8 @@ pub fn schedule_delayed(
     effect
 }
 
-/// R68: due at `phase`, in creation order. R458: "your *next* turn" waits for it (`notBefore`). R1181000: "in
-/// N turns" waits for its player's Nth turn (`dueOwnTurn`).
+/// R68: in creation order. R458: "your *next* turn" waits for it (`notBefore`). R1181000: "in N turns" waits
+/// for its player's Nth turn (`dueOwnTurn`).
 pub fn due_delayed(state: &GameState, phase: Phase, player: PlayerId) -> Vec<DelayedEffect> {
     let mut due: Vec<DelayedEffect> = state
         .delayed
@@ -234,14 +233,14 @@ pub fn due_delayed(state: &GameState, phase: Phase, player: PlayerId) -> Vec<Del
     due
 }
 
-/// R1181000: an "in N turns" entry's turn has come (`DelayedEffect.dueOwnTurn`); any other's has.
+/// R1181000: true for any entry but an "in N turns" one still waiting.
 pub fn own_turn_reached(state: &GameState, effect: &DelayedEffect) -> bool {
     effect
         .due_own_turn
         .is_none_or(|due| state.players[effect.at.player].turns_started >= due)
 }
 
-/// R1181000, R169: an "in N turns" entry with a caption shows a countdown badge.
+/// R1181000, R169: a captioned "in N turns" entry shows a countdown badge.
 pub fn has_countdown(effect: &DelayedEffect) -> bool {
     effect.due_own_turn.is_some() && effect.label.is_some()
 }
@@ -251,7 +250,7 @@ pub fn has_countdown(effect: &DelayedEffect) -> bool {
 /// A `PlayerModifier` whose kind is `TurnEnds`.
 pub type TurnEndsModifier = PlayerModifier;
 
-/// B5 E10, R456: `player`'s "your turn ends" rider this turn.
+/// B5 E10, R456: the "your turn ends" rider this turn.
 pub fn turn_ends_of(state: &GameState, player: PlayerId) -> Option<&TurnEndsModifier> {
     for modifier in &state.players[player].mods {
         if !matches!(modifier.kind, ModifierKind::TurnEnds { .. }) {
@@ -267,7 +266,7 @@ pub fn turn_ends_of(state: &GameState, player: PlayerId) -> Option<&TurnEndsModi
     None
 }
 
-/// R7767007: `player`'s frozen hero, by its source, while one is live.
+/// R7767007: by its source, while one is live.
 pub fn hero_frozen_of(state: &GameState, player: PlayerId) -> Option<Option<String>> {
     state.players[player]
         .mods
@@ -327,7 +326,7 @@ pub fn cut_turn_short(
     );
 }
 
-/// MD-B22, R946: Showdown's (Meditative #98, Radiant) `thisTurn` watcher: a card of `player`'s entering their
+/// MD-B22, R946: Showdown's (Meditative #98, Radiant) `thisTurn` watcher of `player`'s cards entering their
 /// `lane`.
 pub fn add_lane_watch(
     sink: &mut EngineSink<'_>,
@@ -350,8 +349,8 @@ pub fn add_lane_watch(
     )
 }
 
-/// R5237000: KY's Unification Mandate's (FvH #4) `never` watcher: each card of `player`'s entering their
-/// zones (Units only with `units_only`).
+/// R5237000: KY's Unification Mandate's (FvH #4) `never` watcher of `player`'s cards (or only Units) entering
+/// their zones.
 pub fn add_summon_watch(
     sink: &mut EngineSink<'_>,
     player: PlayerId,
@@ -392,8 +391,8 @@ pub fn add_play_watch(
     )
 }
 
-/// R1882004: Call to Chaos (Stinky Edition)'s (Stinkyscape #150, entry 8) `never` watcher: each death of a
-/// card printing `tag`.
+/// R1882004: Call to Chaos (Stinky Edition)'s (Stinkyscape #150, entry 8) `never` watcher of deaths of cards
+/// printing `tag`.
 pub fn add_death_watch(
     sink: &mut EngineSink<'_>,
     player: PlayerId,
@@ -470,8 +469,7 @@ pub fn add_crit_watch(
 }
 
 /// B5 E28, R458: "For the rest of the game: at the start of your turn, …": re-enters `resume` each of
-/// `player`'s turn starts (`turn.rs`'s delayed stage), or ends with `at_end` (R1861002). `seq` numbers its id
-/// (`add_modifier`): R68's creation order.
+/// `player`'s turn starts, or ends with `at_end` (R1861002). `seq` numbers its id: R68's creation order.
 pub fn add_start_of_turn_effect(
     sink: &mut EngineSink<'_>,
     player: PlayerId,

@@ -1,7 +1,5 @@
-//! The Zephyrs scorer (SPEC §10.7's scorer bullet, R29, §8 #97; BUILD M3-T7).
-//!
-//! Each ranking pins what any good judge says (R9991000), never a weight.
-//! The pool is every shipped set (R1446), read off `SHIPPED_SETS`.
+//! The Zephyrs scorer (SPEC §10.7, R29, §8 #97; BUILD M3-T7). Rankings pin what any good judge says
+//! (R9991000), never a weight. The pool is every shipped set (R1446).
 
 use std::cmp::Ordering;
 
@@ -208,8 +206,8 @@ fn game(seed: &str, extra: &[CardDef]) -> GameState {
     state
 }
 
-/// R1446: a 1/1 for 1 per shipped set, all at index 7. Ids run against catalog order (the last set's is
-/// lowest), so only the id orders them.
+/// R1446: a 1/1 for 1 per shipped set, all at index 7. Ids run against catalog order, so only the id orders
+/// them.
 fn one_of_each_shipped_set() -> Vec<CardDef> {
     SHIPPED_SETS
         .iter()
@@ -301,7 +299,7 @@ mod the_zephyrs_scorer_r29_m3_t7 {
     #[test]
     fn r29_ranks_a_card_that_enables_lethal_first_and_only_while_the_viewer_can_pay_for_it() {
         let mut state = game("scorer-lethal", &[]);
-        // 2 damage on board, enemy hero at 6: the 4-attack Charge body closes it.
+        // 2 damage on board, enemy hero at 6: the 4-attack Charge closes it.
         put(&mut state, VANILLA, slot(P1, Row::Units, 1));
         state.players.p2.hero.health = 6;
         state.players.p1.mana.current = 4;
@@ -311,7 +309,7 @@ mod the_zephyrs_scorer_r29_m3_t7 {
         let ranked = rank(&state, P1, &no_options());
         assert_eq!(ranked[0].def.id, CHARGER);
         assert_eq!(ranked[0].priority, ScorePriority::Lethal);
-        // The 5-cost Charge body would be lethal too, but 4 mana cannot pay.
+        // The 5-cost Charge would be lethal too, but 4 mana cannot pay.
         let lethal: Vec<String> = ranked
             .iter()
             .filter(|entry| entry.priority == ScorePriority::Lethal)
@@ -335,8 +333,8 @@ mod the_zephyrs_scorer_r29_m3_t7 {
         );
     }
 
-    /// R9665000: `extra` spells past the sample's size, each finishing the enemy hero, on the state a real game
-    /// and a search's world rank.
+    /// R9665000: `extra` spells past the sample's size, each lethal, on the state a real game and a search's
+    /// world rank.
     fn burns(extra: usize) -> Vec<CardDef> {
         (0..extra)
             .map(|n| {
@@ -468,7 +466,7 @@ mod the_zephyrs_scorer_r29_m3_t7 {
         let state = game("scorer-radiant", &[]);
 
         assert_ne!(rank(&state, P1, &no_options())[0].def.id, SLEEPER);
-        // The sleeper, a 0/1 with a 20/20 radiant face, leads radiant picks (§5.2).
+        // The sleeper, 0/1 with a 20/20 radiant face, leads (§5.2).
         assert_eq!(rank(&state, P1, &radiant_picks())[0].def.id, SLEEPER);
     }
 }
@@ -545,7 +543,7 @@ mod r1446_the_perfect_pool {
 
     #[test]
     fn r1446_radiant_picks_score_the_radiant_face_of_a_card_of_any_shipped_set() {
-        // A Classic+ 0/1 with a 40/40 Radiant face: low on base, first on radiant picks, past the Core 20/20.
+        // A Classic+ 0/1, Radiant 40/40: low on base, first on radiant picks, past the Core 20/20.
         const PLUS_SLEEPER: &str = "sco-plus-sleeper";
         let plus_sleeper = def(
             "plus-sleeper",
@@ -585,7 +583,7 @@ mod r1446_the_perfect_pool {
         let mut by_id = order.clone();
         by_id.sort();
         assert_eq!(order, by_id);
-        // …and the catalog handed them over the other way: not the query's order.
+        // …and the catalog's order is not the query's.
         let handed: Vec<String> = candidate_defs()
             .iter()
             .filter(|entry| entry.id.starts_with("sco-shipped-"))
@@ -596,8 +594,8 @@ mod r1446_the_perfect_pool {
 }
 
 /// R5183000 (issue #5242): the board's hits on the enemy hero, and a Charge candidate's, are one series
-/// against the hero's own Armor, smallest first, each hit it meets wearing 1 off it. A grant's or
-/// modifier's Armor stays whole; a Pierce hit neither meets nor wears it.
+/// against its own Armor, smallest first, each hit it meets wearing 1 off. A grant's or modifier's Armor
+/// stays whole; a Pierce hit neither meets nor wears it.
 mod r5183000_the_armor_wears_hit_by_hit {
     use super::*;
 
@@ -697,7 +695,7 @@ mod r5183000_the_armor_wears_hit_by_hit {
     #[test]
     fn r5183000_a_charge_body_is_lethal_once_the_boards_hit_wears_the_armor() {
         for main in [false, true] {
-            // No dry run: the printed Charge body is read; in the main phase the dry run plays it.
+            // Without a dry run the printed Charge body is read; in the main phase the dry run plays it.
             let at = |health: i32| {
                 let mut state = game("r5183000-charge", &[costly_charger()]);
                 if main {
@@ -730,7 +728,7 @@ mod r5183000_the_armor_wears_hit_by_hit {
         }
     }
 
-    /// The dry run's lethal flag reads `projected_board_damage`, like the autopilot's `trial`.
+    /// The dry run's lethal flag reads `projected_board_damage`, like `trial`.
     #[test]
     fn r5183000_the_dry_run_reads_the_boards_hits_wearing_the_armor() {
         let mut state = game("r5183000-dry-run", &[zero_charger()]);
@@ -743,13 +741,13 @@ mod r5183000_the_armor_wears_hit_by_hit {
         state.players.p2.hero.armor = 2;
         assert_eq!(priority_of(&state, ZERO_CHARGER), ScorePriority::Lethal);
 
-        // Without a dry run the printed body counts only if it adds to the board's damage.
+        // Without a dry run the printed body counts only if it adds damage.
         state.phase = Phase::Setup;
         assert_ne!(priority_of(&state, ZERO_CHARGER), ScorePriority::Lethal);
     }
 }
 
-/// Issue #7230: §4.2 step 3, a Charge body is walled only by a Taunt it could attack, in both paths (`main`).
+/// Issue #7230: §4.2 step 3, only a Taunt a Charge body could attack walls it, in both paths (`main`).
 mod a_charge_body_is_walled_only_by_a_taunt_it_could_attack {
     use jackioh_engine::script::{AuraEntry, CardScripts, Script, StatMod, StaticFlags, aura_hook};
     use jackioh_engine::state::{CardInstance, find_instance_mut, new_instance};
@@ -801,7 +799,7 @@ mod a_charge_body_is_walled_only_by_a_taunt_it_could_attack {
             json!({ "index": "21", "cost": 2, "type": "Field Spell" }),
         )
     }
-    /// R1194000: an aura giving its controller's Units, in hand and on the field, Flying (Classic+ #33's).
+    /// R1194000: an aura giving its controller's Units, in hand and on the field, Flying (Classic+ #33).
     const WINGS: &str = "sco-wings";
     fn wings() -> CardDef {
         def(
@@ -1136,14 +1134,14 @@ mod r686_the_dry_run_reads_a_revealed_trap {
     }
 }
 
-/// R636 (issue #7232): each Windfury attack is a full attack, and an attack on a hero takes no strike back, so
-/// the board's damage counts a hit per attack a Unit has left this turn, each its own entry in R5183000's
-/// series; a Charge body whose face prints Windfury brings two.
+/// R636 (issue #7232): each Windfury attack is a full attack, and a hero strikes nothing back, so the board's
+/// damage counts a hit per attack a Unit has left this turn, each an entry in R5183000's series; a Charge
+/// body printing Windfury brings two.
 mod r636_windfury_hits_in_the_scorer {
     use super::*;
     use crate::rules::fixtures::harness::live_mut;
 
-    /// A 1-damage burn at the enemy hero that asks nothing, read whole by the dry run.
+    /// A 1-damage burn at the enemy hero with no choice, read whole by the dry run.
     const BURN: &str = "sco-burn";
     fn burn() -> CardDef {
         def("burn", json!({ "index": "16", "cost": 1, "type": "Spell" }))
@@ -1161,7 +1159,7 @@ mod r636_windfury_hits_in_the_scorer {
     fn three() -> CardDef {
         def("three", json!({ "index": "18", "attack": 3, "health": 3 }))
     }
-    /// Core #45 Deft Duelist's shape: a (2) 4/3 Charge, Deft; Radiant an 8/6 Charge, Deft, Windfury.
+    /// Core #45 Deft Duelist's shape: a (2) 4/3 Charge, Deft; Radiant 8/6 with Windfury too.
     const DUELIST: &str = "sco-duelist";
     fn duelist() -> CardDef {
         def(
@@ -1218,7 +1216,7 @@ mod r636_windfury_hits_in_the_scorer {
         live_mut(&mut state, &unit.id).exertion.attacks = Some(1);
         assert_eq!(projected_board_damage(&state, P1), 3, "after its first attack");
 
-        // A state written before `attacks` was kept reads `attacked` as one attack.
+        // A state older than `attacks` reads `attacked` as one attack.
         let card = live_mut(&mut state, &unit.id);
         card.exertion.attacks = None;
         card.exertion.attacked = true;
@@ -1271,7 +1269,7 @@ mod r636_windfury_hits_in_the_scorer {
     #[test]
     fn r636_a_charge_windfury_body_counts_two_hits() {
         for main in [false, true] {
-            // No dry run: the printed face is read; in the main phase the dry run plays it.
+            // Without a dry run the printed face is read; in the main phase the dry run plays it.
             let at = |health: i32| {
                 let mut state = game("r636-charge-windfury", &[duelist()]);
                 if main {

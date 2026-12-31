@@ -499,6 +499,83 @@ async fn r3730006_an_old_play_room_code_still_joins() {
 }
 
 #[tokio::test]
+async fn r149_a_private_lobby_skips_codes_a_room_a_coop_room_and_a_lobby_hold() {
+    use jackioh_server::actor::rooms::script_room_codes;
+    use jackioh_server::duos::rooms::script_room_codes as script_coop_codes;
+    use jackioh_server::lobby::script_lobby_codes;
+
+    let t = three().await;
+    // One row of each kind holds its own code.
+    {
+        let _codes = script_room_codes(&["AAA234"]);
+        let room =
+            api_expect(200, &t.app, "POST", "/api/rooms", &t.host.token, json!({ "mode": "random" })).await;
+        assert_eq!(room["code"], "AAA234");
+    }
+    {
+        let _codes = script_coop_codes(&["BBB234"]);
+        let (status, room) = api(
+            &t.app,
+            "POST",
+            "/api/duos/rooms",
+            &t.host.token,
+            json!({ "difficulty": "easy", "random": true }),
+        )
+        .await;
+        assert_eq!(status, 201, "{room}");
+        assert_eq!(room["code"], "BBB234");
+    }
+    {
+        let _codes = script_lobby_codes(&["CCC234"]);
+        let code = create(&t.app, &t.guest, json!({ "format": "duel", "mode": "random" })).await;
+        assert_eq!(code, "CCC234");
+    }
+    // The script offers those three and then a free one: the lobby gets the free one.
+    let _codes = script_lobby_codes(&["AAA234", "BBB234", "CCC234", "DDD234"]);
+    let code = create(&t.app, &t.host, json!({ "format": "duel", "mode": "random" })).await;
+    assert_eq!(code, "DDD234");
+
+    // None of the three rows moved: each kind keeps its code and the lobby holds the next one.
+    assert!(store!(t.app, tx => tx.rooms_get("AAA234").await.expect("rooms.get")).is_some());
+    assert!(store!(t.app, tx => tx.duos_rooms_get("BBB234").await.expect("duos.rooms.get")).is_some());
+    assert!(store!(t.app, tx => tx.lobbies_get("CCC234").await.expect("lobbies.get")).is_some());
+    assert!(store!(t.app, tx => tx.lobbies_get("DDD234").await.expect("lobbies.get")).is_some());
+}
+
+#[tokio::test]
+async fn r149_a_private_lobby_with_no_free_code_is_unavailable() {
+    use jackioh_server::lobby::script_lobby_codes;
+
+    use crate::support::deps::record_logs;
+
+    let t = three().await;
+    {
+        let _codes = script_lobby_codes(&["AAA234"]);
+        let code = create(&t.app, &t.guest, json!({ "format": "duel", "mode": "random" })).await;
+        assert_eq!(code, "AAA234");
+    }
+    let before = fake(&t.app).lock().await.tables.lobbies.len();
+
+    let logs = record_logs();
+    let _codes = script_lobby_codes(&["AAA234"]);
+    let (status, body) =
+        api(&t.app, "POST", "/api/lobbies", &t.host.token, json!({ "format": "duel", "mode": "random" }))
+            .await;
+
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(body["error"]["code"], "unavailable", "{body}");
+    assert!(
+        body["error"]["message"].as_str().unwrap_or_default().contains("we couldn't make a lobby code"),
+        "{body}"
+    );
+    // Loud: an exhausted code space is an operator's problem, not a retry loop.
+    let alerts = logs.named("lobby.code.exhausted");
+    assert_eq!(alerts.len(), 1, "{alerts:?}");
+    assert_eq!(alerts[0].level, "alert");
+    assert_eq!(fake(&t.app).lock().await.tables.lobbies.len(), before, "no new lobby is stored");
+}
+
+#[tokio::test]
 async fn r3730005_an_invite_needs_a_friend_with_no_block() {
     let t = three().await;
     let code = duel(&t.app, &t.host, "random").await;

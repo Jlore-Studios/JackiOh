@@ -1,9 +1,9 @@
 //! The loop cap (SPEC §10.3, R3925000): an interaction's resolution loop stops at `RESOLUTION_EVENT_CAP`
 //! events, drops the rest and says `loopCapped`; the dead are collected text off, and the game goes on.
 //!
-//! Fixtures (`lc-`, from 9250) are documented where defined. The pinger: "Whenever the enemy hero takes
-//! damage, deal 1 to it", stopping at health 1, holding at each `stops` and asking at each `asks` health
-//! (its answer pings on). `Tally` reads a chain's event count off small runs, so no test hard-codes one.
+//! Fixtures: `lc-`, from 9250. The pinger: "Whenever the enemy hero takes damage, deal 1 to it", stopping at
+//! health 1, holding at each `stops` and asking at each `asks` health (its answer pings on). `Tally` reads a
+//! chain's event count off small runs, so no test hard-codes one.
 
 use jackioh_engine::effects::{choose_mode, damage, gain_hero_armor, summon};
 use jackioh_engine::loop_cap;
@@ -537,9 +537,8 @@ fn turn_passed_after(result: &ReduceResult, at: usize) {
     assert_eq!(result.state.phase, Phase::Main);
 }
 
-/// R3925000: a turn's end the cap stops is owed work, so it drains with text off (`turnEnded` once, then
-/// p2's turn), in End turn or in the answer to a prompt that parked it (#4550,
-/// docs/implicit-states.md §2 E11).
+/// R3925000: a turn's end the cap stops is owed work, so it drains with text off, in End turn or in the
+/// answer to a prompt that parked it (#4550, docs/implicit-states.md §2 E11).
 #[test]
 fn r3925000_a_turn_end_capped_mid_way_still_ends_the_turn() {
     // Inline: `dusk` starts the chain inside End turn.

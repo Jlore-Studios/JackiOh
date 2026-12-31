@@ -315,7 +315,7 @@ mod r1183003_what_the_autopilot_takes {
     }
 }
 
-/// For determinism and legality: a Unit and a target prompt in hand, a ready Unit a side.
+/// A Unit and a target prompt in hand, a ready Unit a side.
 fn autopilot_board(seed: &str) -> Scenario {
     register_outside_data();
     scenario(json!({

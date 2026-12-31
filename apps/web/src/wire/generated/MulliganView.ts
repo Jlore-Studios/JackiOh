@@ -5,6 +5,6 @@
  */
 export type MulliganView = { youReady: boolean, opponentReady: boolean, 
 /**
- * The ids the viewer kept, once it has answered (R266).
+ * The ids the viewer kept, once answered (R266).
  */
 kept?: Array<string>, };

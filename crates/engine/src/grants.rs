@@ -12,7 +12,7 @@ use std::sync::Arc;
 use crate::script::{Effect, EffectContext, EffectExpand, EffectPart, Hook, Memo, hook};
 use crate::state::{CardInstance, GameState, Grant, GrantOn};
 
-/// The `data` key a granted Death runs under: the grant's JSON, read by `grant_param`.
+/// The `data` key holding a running grant's JSON, for `grant_param`.
 pub const GRANT_DATA_KEY: &str = "__grant";
 
 /// The hook grant `<defId>#<key>` names on face `radiant`; `None` (doing nothing, not failing) when malformed
@@ -25,14 +25,13 @@ pub fn grant_hook(state: &GameState, def_id: &str, radiant: bool, key: &str) -> 
 }
 
 /// §4.5 step 3 (MD-D13): own Death, then each granted one in order, from the snapshot (R78) so a resume
-/// rebuilds it. A grant's JSON sits under `GRANT_DATA_KEY`, the caller's data restored after.
+/// rebuilds it.
 pub fn death_hook_of(state: &GameState, snapshot: &CardInstance) -> Option<Hook> {
     let own = crate::scripts::script_of(state, snapshot).death.clone();
     with_grants(own, grants_on(snapshot, GrantOn::Death))
 }
 
-/// R8394000: whether the card's text has a Death ability, own (a `death_when` one only while it holds) or
-/// granted.
+/// R8394000: whether the card has a Death ability, own (a `death_when` one only while it holds) or granted.
 pub fn has_death_ability(state: &GameState, card: &CardInstance) -> bool {
     let script = crate::scripts::script_of(state, card);
     let own = script.death.is_some()
@@ -46,7 +45,7 @@ pub fn has_death_ability(state: &GameState, card: &CardInstance) -> bool {
     own || !grants_on(card, GrantOn::Death).is_empty()
 }
 
-/// R5237006: the grants a card holds that run `on` (absent is Death), in order.
+/// R5237006: the card's grants that run `on` (absent is Death), in order.
 fn grants_on(card: &CardInstance, on: GrantOn) -> Vec<Grant> {
     card.grants
         .iter()
@@ -56,7 +55,7 @@ fn grants_on(card: &CardInstance, on: GrantOn) -> Vec<Grant> {
         .collect()
 }
 
-/// R5237006: whether a card holds a granted End of turn ability (FvH #79).
+/// R5237006: a granted End of turn ability (FvH #79).
 pub fn has_end_of_turn_grant(card: &CardInstance) -> bool {
     card.grants
         .iter()
@@ -64,7 +63,7 @@ pub fn has_end_of_turn_grant(card: &CardInstance) -> bool {
         .any(|grant| grant.on == Some(GrantOn::EndOfTurn))
 }
 
-/// R5237006 (FvH #79): own End of turn, then each granted one, built from the card alone.
+/// R5237006 (FvH #79): own End of turn, then each granted one, from the card alone.
 pub fn end_of_turn_hook_of(state: &GameState, card: &CardInstance) -> Option<Hook> {
     let own = crate::scripts::script_of(state, card).end_of_turn.clone();
     with_grants(own, grants_on(card, GrantOn::EndOfTurn))
@@ -92,7 +91,7 @@ fn with_grants(own: Option<Hook>, grants: Vec<Grant>) -> Option<Hook> {
                 "radiant": grant.radiant,
                 "params": grant.params,
             });
-            // R5696000: its effects run under the grant too, so what they make is credited to the granter.
+            // R5696000: its effects run under the grant too, crediting what they make to the granter.
             let effects = under_grant(ctx, &staged, |ctx| hook(ctx));
             out.extend(
                 effects
@@ -123,8 +122,8 @@ fn under_grant<T>(
     out
 }
 
-/// R5696000: `effect` applied, and each part of it built (R77, R102), under `grant`, so
-/// `generators::record_maker` reads the granter (`granter_of`) whatever card runs the hook.
+/// R5696000: `effect` and each part it builds (R77, R102) applied under `grant`, so
+/// `generators::record_maker` reads the granter whatever card runs the hook.
 fn as_granted(effect: Effect, grant: Value) -> Effect {
     let Effect { kind, apply, expand } = effect;
     let applying = grant.clone();

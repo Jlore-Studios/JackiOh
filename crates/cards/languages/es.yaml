@@ -194,6 +194,8 @@ terms:
     "Flexible": "Flexible"
     "GIGA": "Colosal"
     "Wide": "Ancho"
+    "Two-Man-L": "Dúo-I"
+    "Two-Man-R": "Dúo-D"
     "Evasive": "Evasión"
     "Frenzy": "Desenfreno"
     "Evolve": "Evolucionar"
@@ -238,6 +240,8 @@ terms:
     "Flexible": "Flexible"
     "GIGA": "Colosal"
     "Wide": "Ancho"
+    "Two-Man-L": "Dúo-I"
+    "Two-Man-R": "Dúo-D"
     "Cloaked": "Encubrimiento"
     "Crater": "Cráter"
     "Flashback": "Retrospectiva"
@@ -281,6 +285,7 @@ terms:
     "Embiggened": "Agrandada"
     "Heroic": "Heroico"
     "Recruit": "Reclutar"
+    "Two-Man": "Dúo"
     "Fuse": "Fusionar"
     "Transform": "Transformar"
     "Vanilla": "Silenciar"
@@ -9049,8 +9054,8 @@ cards:
   vainglorious-191:
     from: "ce144cf9-f205c46a"
     name: "Cristal vano"
-    base: "No puede atacar\nGrito de batalla: Infunde esta carta con nada, el 40% o toda la salud de tu héroe.\nEstertor: Tu héroe pierde esa cantidad de salud.\nNada: 3/8. Su Activar lanza Cascada de ruptura o Misiles alciónicos.\n40%: 5/16, Inmunidad a hechizos. Su Activar lanza ambos.\nToda: 7/18, Inmunidad a hechizos. Su Activar lanza ambos, dos veces por turno.\nActivar: Lanza los Hechizos de su infusión."
-    radiant: "No puede atacar\nGrito de batalla: Infunde esta carta con nada, el 40% o toda la salud de tu héroe.\nEstertor: Tu héroe pierde esa cantidad de salud.\nNada: 6/16. Su Activar lanza Cascada de ruptura Radiante o Misiles alciónicos Radiantes.\n40%: 10/32, Inmunidad a hechizos. Su Activar lanza ambos, Radiantes.\nToda: 14/36, Inmunidad a hechizos. Su Activar lanza ambos, Radiantes, dos veces por turno.\nActivar: Lanza los Hechizos de su infusión."
+    base: "No puede atacar\nGrito de batalla: Infunde esta carta con nada, el 40% o toda la salud de tu héroe.\nEstertor: Tu héroe pierde esa cantidad de salud.\nNada: 3/8. Su Activar lanza Cascada de ruptura o Misiles alciónicos.\n40%: 5/16, Inmunidad a hechizos. Su Activar lanza ambos.\nTodo: 7/18, Inmunidad a hechizos. Su Activar lanza ambos, dos veces por turno.\nActivar: Lanza los Hechizos de su infusión."
+    radiant: "No puede atacar\nGrito de batalla: Infunde esta carta con nada, el 40% o toda la salud de tu héroe.\nEstertor: Tu héroe pierde esa cantidad de salud.\nNada: 6/16. Su Activar lanza Cascada de ruptura Radiante o Misiles alciónicos Radiantes.\n40%: 10/32, Inmunidad a hechizos. Su Activar lanza ambos, Radiantes.\nTodo: 14/36, Inmunidad a hechizos. Su Activar lanza ambos, Radiantes, dos veces por turno.\nActivar: Lanza los Hechizos de su infusión."
     previews:
       "that much Health": "esa cantidad de salud"
   vainglorious-191-1:

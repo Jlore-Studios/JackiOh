@@ -3,16 +3,11 @@
 import type { ReactElement } from "react";
 
 import Username from "../auth/Username.tsx";
-import type { QueueMode } from "../net/api.ts";
+import { MODE_LABEL } from "../net/liveGame.ts";
 import type { Friend } from "../net/social.ts";
 
-/** As `MODE_LABEL` in `routes/play.tsx` words them; wrapped in `t()` where shown. */
-export const MODE_WORDS: Readonly<Record<QueueMode, string>> = {
-  bo1: "Best of 1",
-  bo3: "Conquest",
-  random: "All random",
-  jlards: "Jlore Jlards",
-};
+/** `MODE_LABEL` in `net/liveGame.ts` under another name; wrapped in `t()` where shown. */
+export const MODE_WORDS = MODE_LABEL;
 
 /** A friend's status (B47) in a player's words; wrapped in `t()` where shown. */
 export const STATUS_WORDS: Readonly<Record<Friend["status"], string>> = {

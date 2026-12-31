@@ -5054,7 +5054,7 @@
   "Gain +{armor} Armor for each time this game you've Frozen or Vanilla'd an enemy.": "ได้รับเกราะ +{armor} ต่อทุกครั้งที่คุณแช่แข็งหรือใบ้ศัตรูในเกมนี้",
   "Vanilla all enemies, then deal {damage} damage to them.": "ใบ้ศัตรูทั้งหมด แล้วสร้างความเสียหาย {damage} หน่วยแก่ศัตรูเหล่านั้น",
   "Gain “After you cast a Spell, gain Spell Damage +{spellDamage}.”": "ได้รับ “หลังจากคุณร่ายเวทมนตร์ ได้รับความเสียหายเวทมนตร์ +{spellDamage}”",
-  "Gain “Can attack Units {attacks|time|times} a turn, each attack dealing {percent}% more than the last. Attacking a hero ends its attacks this turn.”": "ได้รับ “โจมตียูนิตได้ {attacks} ครั้งต่อเทิร์น แต่ละครั้งสร้างความเสียหายมากกว่าครั้งก่อน {percent}% เมื่อโจมตีฮีโร่แล้ว จะโจมตีอีกไม่ได้ในเทิร์นนี้”",
+  "Gain “Can attack Units {attacks|time|times} a turn. Attacking a hero ends its attacks this turn.”": "ได้รับ “โจมตียูนิตได้ {attacks} ครั้งต่อเทิร์น เมื่อโจมตีฮีโร่แล้ว จะโจมตีอีกไม่ได้ในเทิร์นนี้”",
   "Gain “Activate: Pull an enemy Unit into Defense Position in front of this. Its Attack is 0 this turn.”": "ได้รับ “เปิดใช้: ดึงยูนิตศัตรูหนึ่งตัวมาอยู่ตรงหน้าใบนี้ในท่าป้องกัน พลังโจมตีของมันเป็น 0 ในเทิร์นนี้”",
   "Freeze all enemy Units and deal {damage} damage to them, {laneDamage} in this lane.": "แช่แข็งยูนิตศัตรูทั้งหมด และสร้างความเสียหาย {damage} หน่วยแก่ยูนิตเหล่านั้น หรือ {laneDamage} หน่วยหากอยู่ในเลนนี้",
   "Toxic {toxic} all enemies.": "ทำให้ศัตรูทั้งหมดติดพิษ {toxic}",

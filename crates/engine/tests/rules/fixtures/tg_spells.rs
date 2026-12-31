@@ -1,6 +1,6 @@
 //! Cards for Training Grounds part 5 (#2198), as the engine never imports `crates/cards`: `set_stats`
 //! (R2198000), `add_to_hand`'s `exact` rider (R2198001) and tokens destroyed at the end of their arrival
-//! turn (R2198002). Ids are `tg5-` from 21980.
+//! turn (R2198002). Ids `tg5-` from 21980.
 
 #![expect(
     non_upper_case_globals,
@@ -18,7 +18,6 @@ use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// Dino-size's Attack and Health, 10/10.
 pub const SET_TO: i32 = 10;
 pub const TOKENS: i32 = 2;
 /// The Radiant Seance's copy cost.
@@ -57,8 +56,8 @@ fn card(
     }))
 }
 
-/// A 1/1 Unit: "Cry: Set a Unit's Attack and Health to 10/10" (TG #34; a Unit, so it may choose an
-/// Immutable Unit, which no Spell may, R781001, and reach R23's guard).
+/// A 1/1 Unit: "Cry: Set a Unit's Attack and Health to 10/10" (TG #34; a Unit, so it may choose an Immutable
+/// Unit, which no Spell may, R781001, and reach R23's guard).
 pub static dino: LazyLock<CardDef> =
     LazyLock::new(|| card(21980, "dino", "Unit", Some((1, 1)), json!([]), false));
 pub static stoic: LazyLock<CardDef> = LazyLock::new(|| {
@@ -90,7 +89,7 @@ pub static dasher: LazyLock<CardDef> = LazyLock::new(|| {
         true,
     )
 });
-/// A Spell: "Summon 2 dashers. At the end of this turn, destroy them" (TG #15's shape).
+/// A Spell: "Summon 2 dashers. At the end of this turn, destroy them" (TG #15).
 pub static hurry: LazyLock<CardDef> = LazyLock::new(|| card(21986, "hurry", "Spell", None, json!([]), false));
 
 static TG5_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {

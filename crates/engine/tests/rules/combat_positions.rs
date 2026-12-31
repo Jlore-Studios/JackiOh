@@ -601,8 +601,8 @@ mod positions_and_exertion_m2_t1 {
     }
 }
 
-/// R2179000: an Indestructible Unit can't be in Defense Position (§6.1 Indestructible), like Spikey Pillow
-/// (§4.1), and never has Taunt (R347).
+/// R2179000: an Indestructible Unit can't be in Defense Position (§6.1), like Spikey Pillow (§4.1), and never
+/// has Taunt (R347).
 mod r2179000_indestructible_never_in_defense {
     use super::*;
 

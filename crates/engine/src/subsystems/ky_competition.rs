@@ -67,8 +67,7 @@ pub fn competition_question(rng: &mut Rng, easy: bool) -> KyCompetitionQuestion 
     }
 }
 
-/// R1184002: the AI's answer, worked from the shown `a + b = ?` or `a − b = ?`, never the key (R465); `None`
-/// otherwise.
+/// R1184002: the AI's answer, worked from the shown `a + b = ?` or `a − b = ?`, never the key (R465).
 pub fn worked_answer(statement: &str) -> Option<i32> {
     let sum = statement.strip_suffix(" = ?")?;
     OPERATIONS.iter().find_map(|operation| {
@@ -82,7 +81,6 @@ pub fn worked_answer(statement: &str) -> Option<i32> {
     })
 }
 
-/// The carried streak (0 for the cry).
 fn streak_of(data: &IndexMap<String, Value>) -> i32 {
     data.get(KY_COMPETITION_STREAK)
         .and_then(Value::as_i64)
@@ -90,7 +88,6 @@ fn streak_of(data: &IndexMap<String, Value>) -> i32 {
         .unwrap_or(0)
 }
 
-/// The next question, rolled when asked.
 fn ask(streak: i32) -> Effect {
     Effect::new("kyCompetitionAsk", move |ctx| {
         let question = competition_question(&mut *ctx.sink.rng, ctx.radiant);
@@ -109,14 +106,13 @@ fn ask(streak: i32) -> Effect {
     })
 }
 
-/// The Cry and its prompts' step.
 #[derive(Clone)]
 pub struct KyCompetitionScript {
     pub cry: Hook,
     pub resume: IndexMap<&'static str, Hook>,
 }
 
-/// The whole card; `kenny` is the token summoned with X the streak (Meditative+ #20.1).
+/// The whole card; `kenny` is the token summoned (Meditative+ #20.1).
 pub fn ky_competition_script(kenny: &'static str) -> KyCompetitionScript {
     let graded: Hook = hook(move |ctx| {
         // Wrong and Stop alike end it.

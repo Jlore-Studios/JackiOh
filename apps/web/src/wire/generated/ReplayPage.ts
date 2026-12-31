@@ -4,11 +4,7 @@ import type { ReplayStep } from "./ReplayStep";
 /**
  * R768: steps `[from, from + steps.len())` of a replay, and what reaching them cost.
  */
-export type ReplayPage = { 
-/**
- * The first step asked for.
- */
-from: number, 
+export type ReplayPage = { from: number, 
 /**
  * At most `REPLAY_PAGE_STEPS`, fewer at the last step or the `reduce` budget.
  */

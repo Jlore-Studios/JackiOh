@@ -1,8 +1,8 @@
 //! Fuse and Craft a Card (SPEC §6.3 Fuse, R77): the transient definition two or three cards make (#85, #99).
 //!
-//! A definition (both faces fuse, so Make Radiant works, §5.2) in `state.transient_defs`, JSON match state
-//! (§10.1). Its scripts are composed from the ingredients' (SURFACE §3, §6.6), and R179's id names the
-//! ingredients, so a replay runs the same scripts (§9.3).
+//! A definition in `state.transient_defs`, JSON match state (§10.1); both faces fuse, so Make Radiant works
+//! (§5.2). Its scripts are composed from the ingredients' (SURFACE §3, §6.6), named by R179's id, so a replay
+//! runs the same ones (§9.3).
 //!
 //! R77 keeps a field ingredient's instance but for its def id, buffs and keywords. R468–R470 (B5 E23): digest
 //! ids past `FUSED_ID_CAP`, Radiant-face ingredients (`*`), a kept hand/library card (`into`).
@@ -34,11 +34,11 @@ use crate::wire::{
     ZoneName, keyword_key,
 };
 
-/// The `Script` key of the step table (`prompts::RESUME_HOOK`).
+/// The step table's `Script` key (`prompts::RESUME_HOOK`).
 const RESUME_KEY: &str = "resume";
 
-/// List reads, built for every ingredient at once in the fused card's context (as R196): auras §10.4,
-/// `preview` R280, `drawLimit` B5 E3 R457 (lowest holds), `costAura` R455, `graveyardPlay` R454.
+/// List reads, every ingredient's at once in the fused card's context (as R196): auras §10.4, `preview` R280,
+/// `drawLimit` B5 E3 R457 (lowest holds), `costAura` R455, `graveyardPlay` R454.
 const EAGER_KEYS: &[&str] = &[
     "aura",
     "preview",
@@ -52,36 +52,35 @@ const EAGER_KEYS: &[&str] = &[
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct FuseArgs {
-    /// The ingredients, in order.
     pub ingredients: Vec<CardInstance>,
-    /// R77: a field ingredient the result keeps as its instance.
+    /// R77: the field ingredient kept as the result's instance.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<CardInstance>,
-    /// Craft a Card: a fresh card in this player's hand.
+    /// Craft a Card: a fresh card in this hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to_hand: Option<PlayerId>,
-    /// R352: the hand card's price: absent `Free` (§8 #99), `Fused` R77's.
+    /// R352: absent, `Free` (§8 #99); `Fused` is R77's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hand_price: Option<HandPrice>,
-    /// R352: a Radiant hand card (radiant Stitching); absent, R77's non-Radiant.
+    /// R352: a Radiant hand card (radiant Stitching); absent, non-Radiant (R77).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
     /// R470: a hand or library card kept as the result's instance, typed per R77; elsewhere or Immutable
     /// (R23) it refuses; `target` wins.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub into: Option<CardInstance>,
-    /// R469: ingredients, by instance id, going in on their Radiant face.
+    /// R469: by instance id, those going in on their Radiant face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant_ingredients: Option<Vec<String>>,
-    /// R9157001: `target` is fused together with the rest: the result keeps its instance, not its identity.
+    /// R9157001: the result keeps `target`'s instance, not its identity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub together: Option<bool>,
-    /// R4353003: the kept `target` was made for this fusion, so its being Immutable refuses nothing.
+    /// R4353003: the kept `target` was made for this fusion, so an Immutable one is not refused.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fresh: Option<bool>,
 }
 
-/// R352: the two prices a fused hand card can have.
+/// R352: a fused hand card's prices.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -92,7 +91,7 @@ pub enum HandPrice {
 
 // The fused definition (R77).
 
-/// R77's unions: one per distinct keyword (R102), except kinds summing across sources
+/// R77's union: one per distinct keyword (R102), except kinds summing across sources
 /// (`tuning::sums_across_sources`), added at the first one's place (R5359002).
 fn union_keywords(keywords: &[Keyword]) -> Vec<Keyword> {
     let mut seen: IndexSet<String> = IndexSet::new();
@@ -115,7 +114,7 @@ fn union_keywords(keywords: &[Keyword]) -> Vec<Keyword> {
     out
 }
 
-/// R9157001: every ingredient's tags (R102) and `Token`.
+/// R9157001: every tag (R102), and `Token`.
 fn union_tags(defs: &[CardDef]) -> Vec<Tag> {
     let mut seen: IndexSet<Tag> = IndexSet::new();
     for def in defs {
@@ -137,8 +136,7 @@ fn fused_name(defs: &[CardDef], type_: CardType) -> String {
     format!("{FUSED_NAME_PREFIX}{of}")
 }
 
-/// R279, R102: every ingredient's referenced cards, as each face prints both texts; `None` when none names
-/// any.
+/// R279, R102: every ingredient's, as each face prints both texts.
 fn union_refs(defs: &[CardDef]) -> Option<Vec<String>> {
     let mut seen: IndexSet<String> = IndexSet::new();
     for def in defs {
@@ -153,7 +151,7 @@ fn union_refs(defs: &[CardDef]) -> Option<Vec<String>> {
     }
 }
 
-/// A stat only if some ingredient had it: fused Spells get no 0/0 (§5, `CardFace`); number-only flags
+/// Absent unless some ingredient had it: fused Spells get no 0/0 (§5, `CardFace`); number-only flags
 /// (`echoGrant`, `luck`) alike.
 fn sum_defined(values: impl IntoIterator<Item = Option<i32>>) -> Option<i32> {
     let defined: Vec<i32> = values.into_iter().flatten().collect();
@@ -164,12 +162,11 @@ fn sum_defined(values: impl IntoIterator<Item = Option<i32>>) -> Option<i32> {
     }
 }
 
-/// One ingredient's face as its instance wears it: a token's summoned X/X (`stats_override`,
-/// `armor_override`) is its printed face (§7, R175, §10.4's layer 1), so a Fuse sums it, the X replacing only
-/// that token's Armor.
+/// A face as its instance wears it: a token's summoned X/X (`stats_override`, `armor_override`) is its
+/// printed face (§7, R175, §10.4's layer 1), so a Fuse sums it, the X replacing only that token's Armor.
 fn worn_face(state: &GameState, def: &CardDef, card: Option<&CardInstance>, radiant: bool) -> CardFace {
     let face = if radiant { &def.radiant } else { &def.base };
-    // R349: a token with no Radiant form doubles its X/X on the Radiant face.
+    // R349: a token with no Radiant form doubles its X/X there.
     let stats = card.and_then(|card| {
         let worn = CardInstance {
             radiant,
@@ -201,8 +198,8 @@ fn worn_face(state: &GameState, def: &CardDef, card: Option<&CardInstance>, radi
     }
 }
 
-/// R77: one face: summed stats, united keywords, both texts; R469: a `forced` ingredient's Radiant face goes
-/// into both forms.
+/// R77: summed stats, united keywords, both texts; R469: a `forced` ingredient's Radiant face goes into both
+/// forms.
 fn fused_face(
     state: &GameState,
     ingredients: &[CardInstance],
@@ -235,7 +232,7 @@ fn fused_face(
             .map(|face| face.text.as_str())
             .collect::<Vec<&str>>()
             .join("\n"),
-        // ME-GRANT: grants resolve through the fused script's map (R102).
+        // ME-GRANT: they resolve through the fused script's map (R102).
         grants: None,
     }
 }
@@ -257,7 +254,7 @@ fn fused_type(defs: &[CardDef], target_def: Option<&CardDef>) -> CardType {
     base
 }
 
-/// R77: "min(sum of the printed costs per R65, 5)" (R10343000), `printed_cost` being R65's reading.
+/// R77's capped sum (R10343000), `printed_cost` being R65's reading.
 fn fused_cost(state: &GameState, ingredients: &[CardInstance]) -> i32 {
     let sum: i32 = ingredients
         .iter()
@@ -266,7 +263,7 @@ fn fused_cost(state: &GameState, ingredients: &[CardInstance]) -> i32 {
     sum.min(crate::catalog::standard_cost_cap(FUSE_COST_CAP))
 }
 
-/// The rarest ingredient's rarity, a token's being its printed one; Common for tokens with none.
+/// A token counts by its printed rarity; Common when none has one.
 fn rarest_of(defs: &[CardDef]) -> PrintedRarity {
     defs.iter()
         .filter_map(|def| def.rarity.as_str().parse().ok().or(def.printed_rarity))
@@ -274,13 +271,13 @@ fn rarest_of(defs: &[CardDef]) -> PrintedRarity {
         .unwrap_or(PrintedRarity::Common)
 }
 
-/// The id a transient def gets (R102, R179): `t-<n>:<a>+<b>`, n the count of transient defs, so the same
-/// actions mint the same id (§9.3); a fused ingredient in parentheses (R179).
+/// A transient def's id (R102, R179): `t-<n>:<a>+<b>`, n the count of transient defs, so the same actions
+/// mint the same id (§9.3).
 ///
 /// Naming the ingredients keeps the scripts right: one server process runs every match (§9.2), folding logs
-/// to rebuild them (§9.3). R469: a Radiant-face ingredient takes `*`. R468: past `FUSED_ID_CAP`,
-/// `t-<n>:#<digest>`, the list on `CardDef.ingredients`. R9157000: the kept one takes `!`, which
-/// `catalog::identity_of` reads, a digest ending `!<identity>`.
+/// to rebuild them (§9.3). R469: a Radiant-face one takes `*`. R468: past `FUSED_ID_CAP`, `t-<n>:#<digest>`,
+/// the list on `CardDef.ingredients`. R9157000: the kept one takes `!`, which `catalog::identity_of` reads, a
+/// digest ending `!<identity>`.
 fn next_transient_id(state: &GameState, specs: &[FusedIngredient]) -> String {
     let taken = |n: usize| {
         let bare = format!("t-{n}");
@@ -320,8 +317,7 @@ fn next_transient_id(state: &GameState, specs: &[FusedIngredient]) -> String {
     }
 }
 
-/// An ingredient as a fused id writes it: parentheses when fused (R179), `*` on its Radiant face (R469), `!`
-/// when kept (R9157000).
+/// In a fused id: parentheses when fused (R179), `*` on its Radiant face (R469), `!` when kept (R9157000).
 fn ingredient_name(spec: &FusedIngredient) -> String {
     let mut name = if crate::catalog::fused_head_len(&spec.def_id).is_some() {
         format!("({})", spec.def_id)
@@ -337,8 +333,7 @@ fn ingredient_name(spec: &FusedIngredient) -> String {
     name
 }
 
-/// R468: a pure 64-bit digest, 16 hex digits over UTF-16 code units (rule 4: no crypto; it names a list, not
-/// a secret).
+/// R468: a pure 64-bit digest over UTF-16 code units (rule 4: no crypto; it names a list, not a secret).
 pub fn fused_digest(text: &str) -> String {
     let units: Vec<u16> = text.encode_utf16().collect();
     let length = units.len() as u32;
@@ -353,8 +348,8 @@ pub fn fused_digest(text: &str) -> String {
     format!("{h2:08x}{h1:08x}")
 }
 
-/// R179: a fused def id's ingredient ids, split at `+` outside parentheses (R387 reads this too), a digest's
-/// off its definition (R468); `None` for an id no Fuse minted.
+/// R179: a fused id's ingredient ids, split at `+` outside parentheses (R387 reads this too), a digest's off
+/// its definition (R468); `None` for an id no Fuse minted.
 pub fn fused_ingredients(state: &GameState, def_id: &str) -> Option<Vec<String>> {
     let parts: Vec<String> = crate::catalog::fused_id_specs(Some(state), def_id)?
         .into_iter()
@@ -367,7 +362,7 @@ pub fn fused_ingredients(state: &GameState, def_id: &str) -> Option<Vec<String>>
     }
 }
 
-/// R179, R468, R469: `fused_ingredients` with each ingredient's Radiant mark.
+/// R179, R468, R469: with each one's Radiant mark.
 pub fn fused_ingredient_specs(state: &GameState, def_id: &str) -> Option<Vec<FusedIngredient>> {
     let specs = crate::catalog::fused_id_specs(Some(state), def_id)?;
     if specs.len() >= FUSE_MIN_INGREDIENTS {
@@ -377,8 +372,8 @@ pub fn fused_ingredient_specs(state: &GameState, def_id: &str) -> Option<Vec<Fus
     }
 }
 
-/// R874000: the cards a definition holds, a fusion's counted through its ingredients (R468). It stops
-/// once past `FUSED_CARDS_CAP`, so callers can refuse a count over it.
+/// R874000: the cards a definition holds, through a fusion's ingredients (R468). It stops once past
+/// `FUSED_CARDS_CAP`, so callers can refuse a count over it.
 pub fn fused_card_count(state: &GameState, def_id: &str) -> usize {
     let Some(specs) = crate::catalog::find_def(Some(state), def_id).and_then(|def| def.ingredients.as_ref())
     else {
@@ -394,7 +389,7 @@ pub fn fused_card_count(state: &GameState, def_id: &str) -> usize {
     count.max(1)
 }
 
-/// E36: a fusion's lines of code are its ingredients' sum, absent when none has any.
+/// E36: the ingredients' sum, absent when none has any.
 fn summed_loc(defs: &[CardDef]) -> Option<i32> {
     let counted: Vec<i32> = defs.iter().filter_map(|def| def.loc).collect();
     if counted.is_empty() {
@@ -408,7 +403,7 @@ fn summed_loc(defs: &[CardDef]) -> Option<i32> {
 enum Keeps {
     /// R9157001: a card made anew.
     Nothing,
-    /// R9157001: fused together, as this field card's instance.
+    /// R9157001: fused together, as this field card.
     Instance(usize),
     /// R9157000: fused into this card.
     Card(usize),
@@ -440,7 +435,7 @@ struct Identity {
     cost: CardCost,
 }
 
-/// R9157000: a kept card's cost is its own, a played X card's the X it paid (R65).
+/// R9157000: its own, a played X card's the X it paid (R65).
 fn kept_cost(state: &GameState, card: &CardInstance, def: &CardDef) -> CardCost {
     if def.cost == CardCost::X && card.zone.z() == ZoneName::Field {
         return CardCost::Fixed(crate::mana::printed_cost(state, card));
@@ -526,7 +521,7 @@ fn build_def(
         resource: kept.and_then(|(_, def)| def.resource),
         loc,
         radiant_fallback: None,
-        // R179, R468: to rebuild the scripts from a digest id.
+        // R179, R468: rebuilds the scripts of a digest id.
         ingredients: Some(specs),
         craft: None,
         snapshot_of: None,
@@ -542,7 +537,7 @@ fn build_def(
     }
 }
 
-/// R1852001: with a kept card, Starship Piece only from its own face (R77 otherwise).
+/// R1852001: a kept card's Starship Piece only from its own face (R77 otherwise).
 fn kept_piece_only(mut face: CardFace, kept: Option<&CardFace>) -> CardFace {
     if let Some(kept) = kept
         && !kept
@@ -556,9 +551,9 @@ fn kept_piece_only(mut face: CardFace, kept: Option<&CardFace>) -> CardFace {
     face
 }
 
-// What a fused card remembers of its ingredients (private copies).
+// What a fused card remembers of its ingredients.
 
-/// How much of `PART_KEY`'s path the hooks above have used (`PART_DEPTH_KEY`).
+/// How much of `PART_KEY`'s path the hooks above have used.
 fn part_depth(data: &IndexMap<String, Value>) -> usize {
     data.get(crate::work::PART_DEPTH_KEY)
         .and_then(Value::as_u64)
@@ -568,19 +563,19 @@ fn part_depth(data: &IndexMap<String, Value>) -> usize {
 
 // The concatenated scripts (R77).
 
-/// As an `EffectApply`, for the higher-ranked signature.
+/// For the higher-ranked signature.
 fn effect_apply(f: impl Fn(&mut EffectContext<'_>) + Send + Sync + 'static) -> EffectApply {
     Arc::new(f)
 }
 
-/// As a `TriggerRun`, for the higher-ranked signature.
+/// For the higher-ranked signature.
 fn trigger_run(
     f: impl Fn(&mut EffectContext<'_>, &GameEvent) -> Vec<Effect> + Send + Sync + 'static,
 ) -> TriggerRun {
     Arc::new(f)
 }
 
-/// A static kind name, read only by debug output.
+/// Read only by debug output.
 fn part_kind(index: usize) -> &'static str {
     const KINDS: [&str; 8] = [
         "fused:part0",
@@ -595,7 +590,7 @@ fn part_kind(index: usize) -> &'static str {
     KINDS.get(index).copied().unwrap_or("fused:part")
 }
 
-/// A second context reborrowed over the same sink, the run's facts copied.
+/// A second context over the same sink, the run's facts copied.
 fn derive_context<'b>(ctx: &'b mut EffectContext<'_>) -> EffectContext<'b> {
     let events_from = ctx.events_from;
     let exits_from = ctx.exits_from;
@@ -633,16 +628,15 @@ fn derive_context<'b>(ctx: &'b mut EffectContext<'_>) -> EffectContext<'b> {
         embiggened,
         data,
         mana_before_play,
-        // R5432000: events are the running card's, in its context's span.
+        // R5432000: events are the running card's, in its span.
         #[cfg(feature = "testkit")]
         run_from: None,
         frame_at: None,
     }
 }
 
-/// §10.4 layer 5: each ingredient's aura, reading "this" as the fused card at its price (R102,
-/// `as_ingredient`): #46 played for 4 stays "paid 4: −5/−5" fused onto a Mana Well. Asked again per unit (a
-/// pure read).
+/// §10.4 layer 5: each aura reads "this" as the fused card at its ingredient's price (R102, `as_ingredient`):
+/// #46 played for 4 stays "paid 4: −5/−5" fused onto a Mana Well. Asked again per unit (a pure read).
 fn fused_aura(faces: &[Face]) -> Option<AuraHook> {
     let hooks: Vec<Option<AuraHook>> = faces.iter().map(|face| face.script.aura.clone()).collect();
     if hooks.iter().all(Option::is_none) {
@@ -692,8 +686,8 @@ fn fused_aura(faces: &[Face]) -> Option<AuraHook> {
     }))
 }
 
-/// Ingredient `index`'s context (R102): its place on the path (`work::PART_KEY`), named from the top so a
-/// question two fusions down returns to its ingredient (`work::PART_DEPTH_KEY`).
+/// Ingredient `index`'s place on the path (R102, `work::PART_KEY`), named from the top so a question two
+/// fusions down returns to its ingredient (`work::PART_DEPTH_KEY`).
 fn part_data(data: &IndexMap<String, Value>, index: usize) -> IndexMap<String, Value> {
     let depth = part_depth(data);
     let named = crate::work::part_path_of(data).unwrap_or_default();
@@ -710,8 +704,7 @@ fn part_data(data: &IndexMap<String, Value>, index: usize) -> IndexMap<String, V
     patch
 }
 
-/// An ingredient text's context: its place, and its price as `embiggened` (R102, `ingredient_paid`; #59 reads
-/// it).
+/// An ingredient text's place, and its price as `embiggened` (R102, `ingredient_paid`; #59 reads it).
 fn in_place<'b>(ctx: &'b mut EffectContext<'_>, patch: &IndexMap<String, Value>) -> EffectContext<'b> {
     let path = crate::work::part_path_of(patch).unwrap_or_default();
     let embiggened = match ctx.live_self() {
@@ -728,7 +721,7 @@ fn in_place<'b>(ctx: &'b mut EffectContext<'_>, patch: &IndexMap<String, Value>)
     inner
 }
 
-/// An effect applying and building in its ingredient's place (R102).
+/// Applies and builds in its ingredient's place (R102).
 fn in_ingredient(effect: Effect, patch: IndexMap<String, Value>) -> Effect {
     let patch = Arc::new(patch);
     let apply = effect.apply.clone();
@@ -764,7 +757,7 @@ fn in_ingredient(effect: Effect, patch: IndexMap<String, Value>) -> Effect {
     }
 }
 
-/// One ingredient's list as a part built when reached, in its place (`lazy_part`, R102).
+/// Built when reached, in its place (`lazy_part`, R102).
 fn ingredient_part(
     index: usize,
     build: impl Fn(&mut EffectContext<'_>) -> Vec<Effect> + Send + Sync + 'static,
@@ -778,7 +771,7 @@ fn ingredient_part(
             (effects, std::mem::take(&mut inner.draw_tally))
         };
         at.draw_tally = tally;
-        // `null`, not absent: an absent memo comes back from JSON as `null`, so the round trip would differ
+        // `null`, not absent: JSON brings an absent memo back as `null`, so the round trip would differ
         // (§9.3).
         EffectPart {
             effects: effects
@@ -790,8 +783,8 @@ fn ingredient_part(
     })
 }
 
-/// Each ingredient's list in turn, as parts (R102, R113). A continuation names its ingredient
-/// (`work::PART_KEY`) and returns to that list alone: one Anguish Amulet's "choose one" is that Amulet's.
+/// Each list in turn, as parts (R102, R113). A continuation names its ingredient (`work::PART_KEY`) and
+/// returns to that list alone: one Anguish Amulet's "choose one" is that Amulet's.
 fn combined_hook(fns: Vec<Option<Hook>>, step: bool) -> Hook {
     let fns = Arc::new(fns);
     hook(move |ctx| {
@@ -818,8 +811,8 @@ fn combined_hook(fns: Vec<Option<Hook>>, step: bool) -> Hook {
     })
 }
 
-/// One named target predicate across ingredients (§10.6, R102), each having to admit the candidate. Not a
-/// hook: its filter has no instance data to route a part by.
+/// Every ingredient's must admit the candidate (§10.6, R102). Not a hook: its filter has no instance data to
+/// route a part by.
 fn combined_checks(checks: Vec<TargetCheck>) -> TargetCheck {
     if checks.len() == 1
         && let Some(only) = checks.first()
@@ -829,9 +822,8 @@ fn combined_checks(checks: Vec<TargetCheck>) -> TargetCheck {
     target_check(move |args| checks.iter().all(|check| check(args)))
 }
 
-/// A hook-valued key: each in turn, so "both Cry and Death lists run" (R77), each built once the one before
-/// resolved (`lazy_part`, R102), reading the board it left (#68 after Reno). An `EAGER_KEYS` key runs each at
-/// once.
+/// Each in turn, so "both Cry and Death lists run" (R77), built once the one before resolved (`lazy_part`,
+/// R102), reading the board it left (#68 after Reno). An `EAGER_KEYS` key runs each at once.
 fn combine_hooks(values: Vec<Option<Hook>>, key: &str, parent: &str) -> Option<Hook> {
     if values.iter().all(Option::is_none) {
         return None;
@@ -855,7 +847,7 @@ fn combine_hooks(values: Vec<Option<Hook>>, key: &str, parent: &str) -> Option<H
 type ReadListHook<R> = Arc<dyn for<'a> Fn(HookArgs<'a>) -> Vec<R> + Send + Sync>;
 type ConditionListHook<R> = Arc<dyn for<'a> Fn(ConditionContext<'a>) -> Vec<R> + Send + Sync>;
 
-/// An `EAGER_KEYS` read: one stays, several become their lists in order.
+/// An `EAGER_KEYS` read: the lists in order.
 fn eager_read<R: 'static>(values: Vec<Option<ReadListHook<R>>>) -> Option<ReadListHook<R>> {
     let defined: Vec<ReadListHook<R>> = values.into_iter().flatten().collect();
     match defined.len() {
@@ -880,8 +872,7 @@ fn without_lent_piece(lend: Option<ReadListHook<Keyword>>) -> Option<ReadListHoo
     })
 }
 
-/// R1045: the largest of several ingredients' number reads (`revealEcho`, R1864004's `tradesPerTurn`), as
-/// Radiant Paranoias add one Echo.
+/// R1045: the largest (`revealEcho`, R1864004's `tradesPerTurn`), as Radiant Paranoias add one Echo.
 fn largest_read(values: Vec<Option<crate::script::RevealEchoHook>>) -> Option<crate::script::RevealEchoHook> {
     let defined: Vec<crate::script::RevealEchoHook> = values.into_iter().flatten().collect();
     match defined.len() {
@@ -893,7 +884,7 @@ fn largest_read(values: Vec<Option<crate::script::RevealEchoHook>>) -> Option<cr
     }
 }
 
-/// `eager_read` for a read of the condition context (`preview`, R280).
+/// `eager_read` over the condition context (`preview`, R280).
 fn eager_condition<R: 'static>(values: Vec<Option<ConditionListHook<R>>>) -> Option<ConditionListHook<R>> {
     let defined: Vec<ConditionListHook<R>> = values.into_iter().flatten().collect();
     match defined.len() {
@@ -905,13 +896,12 @@ fn eager_condition<R: 'static>(values: Vec<Option<ConditionListHook<R>>>) -> Opt
     }
 }
 
-/// A list key: the lists in ingredient order.
 fn concat<T: Clone>(lists: impl IntoIterator<Item = Vec<T>>) -> Vec<T> {
     lists.into_iter().flatten().collect()
 }
 
-/// `resume`: combined even for one ingredient, so a part path (`work::PART_KEY`) counts each nesting level,
-/// as `param` walks it (R102); keys in first-seen order.
+/// Combined even for one ingredient, so a part path (`work::PART_KEY`) counts each nesting level, as `param`
+/// walks it (R102); keys in first-seen order.
 fn combine_resume(records: &[Script]) -> IndexMap<&'static str, Hook> {
     let mut keys: IndexSet<&'static str> = IndexSet::new();
     for record in records {
@@ -932,7 +922,6 @@ fn combine_resume(records: &[Script]) -> IndexMap<&'static str, Hook> {
     out
 }
 
-/// `targetChecks`: combined name by name (`combined_checks`).
 fn combine_target_checks(records: &[Script]) -> IndexMap<&'static str, TargetCheck> {
     let defined: Vec<&IndexMap<&'static str, TargetCheck>> = records
         .iter()
@@ -989,7 +978,7 @@ fn after_attack_part(record: &Script) -> Option<Hook> {
     }))
 }
 
-/// The larger: one stricter requirement, not doubled.
+/// One stricter requirement, not doubled.
 fn max_number(values: impl IntoIterator<Item = Option<i32>>) -> Option<i32> {
     values.into_iter().flatten().max()
 }
@@ -1010,7 +999,7 @@ fn summed_count(values: impl IntoIterator<Item = Option<FlagOrCount>>) -> Option
     }
 }
 
-/// R1180000 (Meditative+ #9): Spell Damage auras add, reaching the opponent if either does.
+/// R1180000 (Meditative+ #9): they add, reaching the opponent if either does.
 fn summed_spell_damage_aura(
     values: impl IntoIterator<Item = Option<SpellDamageAura>>,
 ) -> Option<SpellDamageAura> {
@@ -1024,7 +1013,7 @@ fn summed_spell_damage_aura(
     })
 }
 
-/// R3556001 (Stinkyscape+ #62, #63): Spell Echo auras add, reaching the opponent if either does.
+/// R3556001 (Stinkyscape+ #62, #63): they add, reaching the opponent if either does.
 fn summed_spell_echo_aura(values: impl IntoIterator<Item = Option<SpellEchoAura>>) -> Option<SpellEchoAura> {
     let defined: Vec<SpellEchoAura> = values.into_iter().flatten().collect();
     if defined.is_empty() {
@@ -1036,7 +1025,7 @@ fn summed_spell_echo_aura(values: impl IntoIterator<Item = Option<SpellEchoAura>
     })
 }
 
-/// R1160 (ME-TUNEMULT): tune multipliers multiply per direction.
+/// R1160 (ME-TUNEMULT): multiplied per direction.
 fn multiplied_tune(values: impl IntoIterator<Item = Option<TuneMultiplier>>) -> Option<TuneMultiplier> {
     let defined: Vec<TuneMultiplier> = values.into_iter().flatten().collect();
     if defined.is_empty() {
@@ -1056,7 +1045,7 @@ fn multiplied_tune(values: impl IntoIterator<Item = Option<TuneMultiplier>>) -> 
     })
 }
 
-/// `staticFlags`, key by key: flags any-true, numbers the larger, amounts summed (R5359003), lists in order.
+/// Key by key: flags any-true, numbers the larger, amounts summed (R5359003), lists in order.
 fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
     let defined: Vec<&StaticFlags> = records
         .iter()
@@ -1130,7 +1119,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 cant_be_attacked: flags(|f| f.cant_be_attacked),
                 attacked_only_from_lane: flags(|f| f.attacked_only_from_lane),
                 cant_attack_or_be_attacked: flags(|f| f.cant_attack_or_be_attacked),
-                // R4591002: the lowest attack-count limit holds.
+                // R4591002: the lowest limit holds.
                 opponent_attack_limit: least_number(defined.iter().map(|f| f.opponent_attack_limit)),
                 immune_to_tribal_hate: flags(|f| f.immune_to_tribal_hate),
                 // R5237009: all, in order.
@@ -1236,6 +1225,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 counts_launches: flags(|f| f.counts_launches),
                 // A fusion drops `castFromDeckWhen` (R3558007), so this says nothing.
                 deck_cast_from_hand: None,
+                burns_duos_of: None,
                 // R9663050.
                 counts_hits: flags(|f| f.counts_hits),
                 counts_summons: flags(|f| f.counts_summons),
@@ -1252,9 +1242,9 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 disenchants_unit_tokens: flags(|f| f.disenchants_unit_tokens),
                 // R5236030: rides the fusion.
                 endless_evolve: flags(|f| f.endless_evolve),
-                // R5482005: "X can be 0" rides the fusion, which R5262002 makes no X card.
+                // R5482005: rides the fusion, which R5262002 makes no X card.
                 x_can_be_zero: flags(|f| f.x_can_be_zero),
-                // R7203032: a fusion's Tribute is its parts' sum (R102).
+                // R7203032: its Tribute is its parts' sum (R102).
                 tribute_x: None,
                 // Vainglorious E4 (#5865): the lowest cap, the sums, the first rarity list.
                 hit_cap_percent: least_number(defined.iter().map(|f| f.hit_cap_percent)),
@@ -1300,7 +1290,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
     }
 }
 
-/// `quests`: key by key, in order; `first` the last ingredient's.
+/// Key by key, in order; `first` the last ingredient's.
 fn combine_quests(records: &[Script]) -> Option<QuestBook> {
     let defined: Vec<&QuestBook> = records
         .iter()
@@ -1317,13 +1307,13 @@ fn combine_quests(records: &[Script]) -> Option<QuestBook> {
     }
 }
 
-/// The ingredients' scripts (`records` aligned with them) combined one rule per kind of value, so new
-/// `Script` hooks combine too: hooks run each in turn (`combine_hooks`), auras at once; lists concatenate;
-/// objects combine key by key; flags any-true, numbers the larger, amounts summed (`summed_count`).
+/// `records` combined one rule per kind of value, so new `Script` hooks combine too: hooks run each in turn
+/// (`combine_hooks`), auras at once; lists concatenate; objects combine key by key; flags any-true, numbers
+/// the larger, amounts summed (`summed_count`).
 ///
 /// `cost`, `setStat`, `conditionMet`, `tributeWhen`, `plagueMultiplier`, `wouldCounter`, `wouldAllure`,
-/// `attackMods`, `echoX`, `cry` and `aura` combine apart (`script_record`); `targetingDiscards` and `recordsPlayAs` ride no
-/// fusion, read per ingredient.
+/// `attackMods`, `echoX`, `cry` and `aura` combine apart (`script_record`); `targetingDiscards` and
+/// `recordsPlayAs` ride no fusion, read per ingredient.
 fn combine_objects(records: &[Script]) -> Script {
     let hooks = |read: fn(&Script) -> Option<Hook>, key: &str| {
         combine_hooks(records.iter().map(read).collect(), key, "")
@@ -1333,7 +1323,7 @@ fn combine_objects(records: &[Script]) -> Script {
         cost: None,
         cry: None,
         death: hooks(|s| s.death.clone(), "death"),
-        // R8394000: a Death some ingredient's text always has holds always; else while a conditional one does.
+        // R8394000: always, if some ingredient's Death always holds; else while a conditional one does.
         death_when: if records
             .iter()
             .any(|s| s.death.is_some() && s.death_when.is_none())
@@ -1354,7 +1344,7 @@ fn combine_objects(records: &[Script]) -> Script {
         set_stat: None,
         start_of_turn: hooks(|s| s.start_of_turn.clone(), "startOfTurn"),
         end_of_turn: hooks(|s| s.end_of_turn.clone(), "endOfTurn"),
-        // ME-GRANT (MD-D13): grant maps merged (R102); keys name their definition, so never collide.
+        // ME-GRANT (MD-D13): merged (R102); keys name their definition, so never collide.
         grants: {
             let mut grants: IndexMap<&'static str, Hook> = IndexMap::new();
             for record in records {
@@ -1374,12 +1364,12 @@ fn combine_objects(records: &[Script]) -> Script {
         modes: concat(records.iter().map(|s| s.modes.clone())),
         mode_allowed: fused_mode_allowed(records),
         play_allowed: fused_play_allowed(records),
-        // R865: modes stay secret when any ingredient's did.
+        // R865: secret when any ingredient's are.
         secret_modes: records.iter().any(|s| s.secret_modes),
         secret_option_counts: records.iter().any(|s| s.secret_option_counts),
-        // R8688001: each ingredient's cards, so a fused prompt draws them too.
+        // R8688001: every ingredient's, so a fused prompt draws them too.
         mode_cards: concat(records.iter().map(|s| s.mode_cards.clone())),
-        // R5698000: a fusion rolls no one edition's table of its own.
+        // R5698000: a fusion rolls no edition's table of its own.
         chaos_table: None,
         condition_met: None,
         preview: eager_condition(records.iter().map(|s| s.preview.clone()).collect()),
@@ -1403,11 +1393,11 @@ fn combine_objects(records: &[Script]) -> Script {
         conditional_keywords: without_lent_piece(eager_read(
             records.iter().map(|s| s.conditional_keywords.clone()).collect(),
         )),
-        // R3778000: the first such ingredient's number.
+        // R3778000: the first such number.
         combat_keywords_follow: records.iter().find_map(|s| s.combat_keywords_follow),
         when_attacks: hooks(|s| s.when_attacks.clone(), "whenAttacks"),
         after_attack: hooks(after_attack_part, "afterAttack"),
-        // R2396000: any "Whenever this attacks" runs for a gone attacker (`after_attack_part`).
+        // R2396000: any "Whenever this attacks" (`after_attack_part`).
         after_attack_even_if_gone: records.iter().any(|s| s.after_attack_even_if_gone),
         after_attacked: hooks(|s| s.after_attacked.clone(), "afterAttacked"),
         evolve: hooks(|s| s.evolve.clone(), "evolve"),
@@ -1436,7 +1426,7 @@ fn combine_objects(records: &[Script]) -> Script {
         evolves_when: None,
         evolve_extra: None,
         stat_line_when: None,
-        // R5237004: sick while any ingredient keeps it so.
+        // R5237004: while any ingredient's holds.
         stays_sick: {
             let holds: Vec<crate::script::HasHook> =
                 records.iter().filter_map(|s| s.stays_sick.clone()).collect();
@@ -1466,8 +1456,7 @@ fn combine_objects(records: &[Script]) -> Script {
     }
 }
 
-/// R831008: an option only every ingredient's check allows; a check allows options it does not know
-/// (Meditative #98).
+/// R831008: an option every check allows; a check allows options it does not know (Meditative #98).
 fn fused_mode_allowed(records: &[Script]) -> Option<ModeAllowedHook> {
     let checks: Vec<ModeAllowedHook> = records
         .iter()
@@ -1481,7 +1470,7 @@ fn fused_mode_allowed(records: &[Script]) -> Option<ModeAllowedHook> {
     }))
 }
 
-/// R1851002: playable only while every play gate holds, needing every pick (R703).
+/// R1851002: only while every gate holds, needing every pick (R703).
 fn fused_play_allowed(records: &[Script]) -> Option<PlayAllowedHook> {
     let gates: Vec<PlayAllowedHook> = records
         .iter()
@@ -1495,8 +1484,7 @@ fn fused_play_allowed(records: &[Script]) -> Option<PlayAllowedHook> {
     }))
 }
 
-/// MD-D4, R1120: every ingredient's combat attack modifiers (attacks added, Poisonous or-ed), each with its
-/// ingredient as source.
+/// MD-D4, R1120: attacks added, Poisonous or-ed, each with its ingredient as source.
 fn fused_attack_mods(faces: &[Face]) -> Option<AttackModHook> {
     let hooks: Vec<Option<AttackModHook>> =
         faces.iter().map(|face| face.script.attack_mods.clone()).collect();
@@ -1532,11 +1520,11 @@ fn fused_attack_mods(faces: &[Face]) -> Option<AttackModHook> {
     }))
 }
 
-/// One ingredient's script, ready to combine: without `cost` (R77's min(sum, 4) over a Ceaseless Void hook,
+/// One ingredient's script, ready to combine: without `cost` (R77's capped sum over a Ceaseless Void hook,
 /// R65) or the members combined apart: `setStat`, `conditionMet` (R195, R196), `tributeWhen`, `wouldCounter`,
-/// `wouldAllure` (R403, R667, R10176000), `plagueMultiplier` (R471), `attackMods` (R1120), `echoX` (R802). Trigger ids and abilities
-/// are namespaced so two "turn-end"s stay distinct, each in its place (R102, R384), each ability keeping its
-/// printing card (R3291000).
+/// `wouldAllure` (R403, R667, R10176000), `plagueMultiplier` (R471), `attackMods` (R1120), `echoX` (R802).
+/// Trigger ids are namespaced so two "turn-end"s stay distinct, each in its place (R102, R384), each ability
+/// keeping its printing card (R3291000).
 fn script_record(script: &Script, def_id: &str, radiant: bool, index: usize) -> Script {
     let namespaced = |list: &[TriggerDef]| -> Vec<TriggerDef> {
         list.iter()
@@ -1583,7 +1571,7 @@ fn script_record(script: &Script, def_id: &str, radiant: bool, index: usize) -> 
     }
 }
 
-/// R3291000: the card printing each ability: a fused ingredient's own sources, else this one on its form.
+/// R3291000: the card printing each: a fused ingredient's own sources, else this one on its form.
 fn activation_sources_of(script: &Script, def_id: &str, radiant: bool) -> Vec<ActivationSource> {
     if script.activation_sources.len() == script.activations.len() {
         return script.activation_sources.clone();
@@ -1595,8 +1583,8 @@ fn activation_sources_of(script: &Script, def_id: &str, radiant: bool) -> Vec<Ac
     vec![own; script.activations.len()]
 }
 
-/// R280, R2476000: a `preview` reads the card as its ingredient's text (`as_ingredient_text`, R102): two
-/// crafted Carnivorous Cubes show two meals.
+/// R280, R2476000: it reads the card as its ingredient's text (R102): two crafted Carnivorous Cubes show two
+/// meals.
 fn in_preview_ingredient(preview: PreviewHook, index: usize) -> PreviewHook {
     condition_hook(move |ctx| {
         let card = as_ingredient_text(ctx.self_, index);
@@ -1611,8 +1599,7 @@ fn in_preview_ingredient(preview: PreviewHook, index: usize) -> PreviewHook {
     })
 }
 
-/// R102, R384: an Activate ability in its ingredient's place; `canActivate` and `has` read the card as its
-/// text (`as_ingredient_text`).
+/// R102, R384: in its ingredient's place; `canActivate` and `has` read the card as its text.
 fn in_activation_ingredient(decl: &ActivationDecl, index: usize) -> ActivationDecl {
     let run = decl.run.clone();
     let can_activate: Option<ConditionHook> = decl.can_activate.clone().map(|can_activate| {
@@ -1656,15 +1643,14 @@ fn in_activation_ingredient(decl: &ActivationDecl, index: usize) -> ActivationDe
     }
 }
 
-/// R102: the card as ingredient `index`'s text reads it: at its price, with its own memory
-/// (`memory_of_part`).
+/// R102: the card as ingredient `index`'s text reads it: at its price, with its own memory.
 pub(crate) fn as_ingredient_text(instance: &CardInstance, index: usize) -> CardInstance {
     let mut card = crate::scripts::as_ingredient(instance, index);
     card.memory = crate::work::memory_of_part(&card.memory, index);
     card
 }
 
-/// R9157000: a kept card's cost hook, reading the card as its own text does.
+/// R9157000: a kept card's cost hook reads the card as its own text does.
 fn in_cost_ingredient(
     cost: Option<&crate::script::CostHook>,
     index: usize,
@@ -1679,7 +1665,7 @@ fn in_cost_ingredient(
     }))
 }
 
-/// A trigger's list, built and applied in its ingredient's place (R102).
+/// Built and applied in its ingredient's place (R102).
 fn in_trigger_ingredient(trigger: &TriggerDef, index: usize) -> TriggerRun {
     let run = trigger.run.clone();
     trigger_run(move |ctx, event| {
@@ -1695,8 +1681,7 @@ fn in_trigger_ingredient(trigger: &TriggerDef, index: usize) -> TriggerRun {
     })
 }
 
-/// R99, R102, R2271000: a trigger's condition in its ingredient's place (traps' dispatch,
-/// `run_queued_trigger`).
+/// R99, R102, R2271000: in its ingredient's place (traps' dispatch, `run_queued_trigger`).
 fn in_when_ingredient(when: &TriggerWhen, index: usize) -> TriggerWhen {
     let when = when.clone();
     Arc::new(move |ctx, event| {
@@ -1732,7 +1717,7 @@ fn fused_set_stat(scripts: &[&Script]) -> Option<SetStatHook> {
     }
 }
 
-/// R802: the larger Echo X, each at its ingredient's price (`as_ingredient`, R102).
+/// R802: the larger, each at its ingredient's price (R102).
 fn fused_echo_x(scripts: &[&Script]) -> Option<EchoXHook> {
     let hooks: Vec<Option<EchoXHook>> = scripts.iter().map(|script| script.echo_x.clone()).collect();
     if hooks.iter().all(Option::is_none) {
@@ -1756,8 +1741,8 @@ fn fused_echo_x(scripts: &[&Script]) -> Option<EchoXHook> {
     }))
 }
 
-/// R471 (Classic #27): each ingredient multiplies Plague Counters placed (two Slimes quadruple), at its price
-/// (`as_ingredient`, R102).
+/// R471 (Classic #27): each multiplies the Plague Counters placed (two Slimes quadruple), at its price
+/// (R102).
 fn fused_plague_multiplier(scripts: &[&Script]) -> Option<PlagueMultiplierHook> {
     let hooks: Vec<Option<PlagueMultiplierHook>> = scripts
         .iter()
@@ -1812,7 +1797,7 @@ fn fused_highest_extra(
     }))
 }
 
-/// One ingredient's face script; `radiant` its form (R469), named by `ActivationSource` (R3291000).
+/// `radiant` is the ingredient's form (R469), as `ActivationSource` names it (R3291000).
 #[derive(Clone)]
 struct Face {
     def_id: String,
@@ -1820,7 +1805,7 @@ struct Face {
     script: crate::scripts::ScriptRef,
 }
 
-/// An effect resolving with one ingredient's own play choices.
+/// Resolves with one ingredient's own play choices.
 fn with_choices(effect: Effect, targets: Vec<Selection>, modes: Vec<String>) -> Effect {
     let apply = effect.apply.clone();
     Effect {
@@ -1841,8 +1826,8 @@ fn with_choices(effect: Effect, targets: Vec<Selection>, modes: Vec<String>) -> 
 }
 
 /// R102 concatenates declared targets and modes in order and R90 reads them declaration by declaration, so
-/// each ingredient's Cry gets its own slice (else each reads the first slot): modes by mode-declaration
-/// counts, targets by R90 over the active declarations (`forModes`) with §10.5 step 1's lengths from `data`
+/// each Cry gets its own slice (else each reads the first slot): modes by mode-declaration counts, targets by
+/// R90 over the active declarations (`forModes`) with §10.5 step 1's lengths from `data`
 /// (`DECLARATION_SLICES_KEY`), as the board has changed. A Cry with no play measures the board.
 ///
 /// Effects are bound to their slice (`ctx.targets` reads at apply time); each Cry is its own part
@@ -1923,7 +1908,7 @@ fn fused_cry(faces: &[Face]) -> Option<Hook> {
     }))
 }
 
-/// Consecutive slices, the last taking the remainder (R90).
+/// The last takes the remainder (R90).
 fn cut_slices(selections: &[Selection], lengths: &[usize]) -> Vec<Vec<Selection>> {
     let mut at = 0;
     lengths
@@ -1941,7 +1926,7 @@ fn cut_slices(selections: &[Selection], lengths: &[usize]) -> Vec<Vec<Selection>
         .collect()
 }
 
-/// R196: glows when any ingredient's condition is exactly `true`, as `conditionActive` counts.
+/// R196: glows when any ingredient's does.
 fn fused_condition_met(scripts: &[&Script]) -> Option<ConditionHook> {
     let hooks: Vec<ConditionHook> = scripts
         .iter()
@@ -1966,7 +1951,7 @@ fn fused_tribute_when(scripts: &[&Script]) -> Option<TributeWhenHook> {
     Some(read_hook(move |args| hooks.iter().any(|hook| hook(args))))
 }
 
-/// R667, R102: counters what any ingredient would.
+/// R667, R102: what any ingredient would.
 fn fused_would_counter(scripts: &[&Script]) -> Option<WouldCounterHook> {
     let hooks: Vec<WouldCounterHook> = scripts
         .iter()
@@ -1980,7 +1965,7 @@ fn fused_would_counter(scripts: &[&Script]) -> Option<WouldCounterHook> {
     }))
 }
 
-/// R10176000, R102: Allures what any ingredient would.
+/// R10176000, R102: what any ingredient would.
 fn fused_would_allure(scripts: &[&Script]) -> Option<WouldAllureHook> {
     let hooks: Vec<WouldAllureHook> = scripts
         .iter()
@@ -1992,7 +1977,7 @@ fn fused_would_allure(scripts: &[&Script]) -> Option<WouldAllureHook> {
     Some(would_allure_hook(move |args| hooks.iter().any(|hook| hook(args))))
 }
 
-/// One form's fused script, each ingredient on that form or its Radiant one (R469), member by member.
+/// One form's script, each ingredient on that form or its Radiant one (R469).
 fn fused_script(
     state: &GameState,
     specs: &[FusedIngredient],
@@ -2039,9 +2024,9 @@ fn fused_script(
     combined
 }
 
-// Building a fused card's scripts on lookup (SURFACE §6.6).
+// Building the scripts on lookup (SURFACE §6.6).
 
-/// R179, R468: a fused id's ingredients (definition's list, else the id), R77's minimum applied.
+/// R179, R468: the definition's list, else the id's, R77's minimum applied.
 fn fused_specs(state: &GameState, def_id: &str) -> Option<Vec<FusedIngredient>> {
     let from_def = state
         .transient_defs
@@ -2063,8 +2048,8 @@ fn fused_specs(state: &GameState, def_id: &str) -> Option<Vec<FusedIngredient>> 
     }
 }
 
-/// An ingredient's script on one form; `seen` stops a self-naming id. Only that form: both would cost 2^14
-/// per `script_of` on golden seed 68's fourteen-deep Fuse.
+/// `seen` stops a self-naming id. Only one form: both would cost 2^14 per `script_of` on golden seed 68's
+/// fourteen-deep Fuse.
 fn face_for(
     state: &GameState,
     def_id: &str,
@@ -2096,8 +2081,7 @@ fn compose_specs(
     }
 }
 
-/// SURFACE §6.6: a fused definition's two scripts, from its id (R179) or a digest's definition list (R468);
-/// none for a non-fusion.
+/// SURFACE §6.6: from its id (R179) or a digest's definition list (R468); none for a non-fusion.
 pub fn compose_fused_scripts(state: &GameState, def: &CardDef) -> CardScripts {
     match fused_def_specs(state, def) {
         Some(specs) => compose_specs(state, &def.id, &specs, &IndexSet::new()),
@@ -2105,7 +2089,7 @@ pub fn compose_fused_scripts(state: &GameState, def: &CardDef) -> CardScripts {
     }
 }
 
-/// One face of `compose_fused_scripts`, at half the work.
+/// One face only, at half the work.
 pub fn compose_fused_face(state: &GameState, def: &CardDef, radiant: bool) -> Script {
     let Some(specs) = fused_def_specs(state, def) else {
         return Script::default();
@@ -2115,8 +2099,8 @@ pub fn compose_fused_face(state: &GameState, def: &CardDef, radiant: bool) -> Sc
     fused_script(state, &specs, radiant, &inside)
 }
 
-/// R2226000: whether fused `def_id`'s `trigger_id` is a Trap/Field Trap ingredient's text (`script_record`'s
-/// `<def id>:<own id>`); `false` for a non-fusion.
+/// R2226000: whether `trigger_id` (`script_record`'s `<def id>:<own id>`) is a Trap/Field Trap ingredient's
+/// text; `false` for a non-fusion.
 pub fn is_trap_ingredient_trigger(state: &GameState, def_id: &str, trigger_id: &str) -> bool {
     let Some(specs) = fused_specs(state, def_id) else {
         return false;
@@ -2134,8 +2118,8 @@ pub fn is_trap_ingredient_trigger(state: &GameState, def_id: &str, trigger_id: &
     })
 }
 
-/// R3806002: whether fused `def_id`'s `endOfTurn` is only Spells' text (R469 for the face), so a permanent's,
-/// working from the field (R153), never answers from a graveyard (R155). `true` for a non-fusion.
+/// R3806002: whether its `endOfTurn` is only Spells' text (R469 for the face), so a permanent's, working from
+/// the field (R153), never answers from a graveyard (R155). `true` for a non-fusion.
 pub fn end_of_turn_is_spell_text(state: &GameState, def_id: &str, radiant: bool) -> bool {
     let Some(specs) = fused_specs(state, def_id) else {
         return true;
@@ -2170,9 +2154,9 @@ fn fused_def_specs(state: &GameState, def: &CardDef) -> Option<Vec<FusedIngredie
     }
 }
 
-/// R179, R417, R564: the definition `def_id` names: a catalog card's, one held, or a fusion rebuilt from the
-/// id, ingredients as printed and priced out of play (R65), keeping the one it marks (R9157000). `None` for a digest (R468),
-/// bare `t-<n>` or unknown ingredient (C+ #29).
+/// R179, R417, R564: a catalog card's, one held, or a fusion rebuilt from the id, ingredients as printed and
+/// priced out of play (R65), keeping the one it marks (R9157000). `None` for a digest (R468), bare `t-<n>` or
+/// unknown ingredient (C+ #29).
 pub fn rebuild_fused_def(state: &mut GameState, def_id: &str, owner: PlayerId) -> Option<CardDef> {
     if let Some(known) = crate::catalog::find_def(Some(&*state), def_id).cloned() {
         return Some(known);
@@ -2204,9 +2188,8 @@ pub fn rebuild_fused_def(state: &mut GameState, def_id: &str, owner: PlayerId) -
     Some(def)
 }
 
-/// R4440006 (Stinkyscape+ #17, #18): the definition `ingredients` fuse into, no card kept, minted for a card
-/// to run as its text (R179, `subsystems::unit_text`), Radiant per `forced` (R469). `None` where a Fuse
-/// refuses (R874000).
+/// R4440006 (Stinkyscape+ #17, #18): what `ingredients` fuse into, no card kept, for a card to run as its
+/// text (R179, `subsystems::unit_text`), Radiant per `forced` (R469). `None` where a Fuse refuses (R874000).
 pub fn mint_text_def(state: &mut GameState, ingredients: &[CardInstance], forced: &[bool]) -> Option<String> {
     if ingredients.len() < FUSE_MIN_INGREDIENTS {
         return None;
@@ -2232,9 +2215,9 @@ pub fn mint_text_def(state: &mut GameState, ingredients: &[CardInstance], forced
 
 // The result.
 
-/// R77's keep-the-instance path: only the target's def id, buffs and granted keywords change. Its
-/// `stats_override`/`armor_override` (§7, R175) are summed by `worn_face` and go, or §10.4's layer 1 reads
-/// them over the fused face. The memory gains the ingredients' prices (R102).
+/// R77: only the target's def id, buffs and granted keywords change. Its `stats_override`/`armor_override`
+/// (§7, R175) are summed by `worn_face` and go, or §10.4's layer 1 reads them over the fused face. The memory
+/// gains the ingredients' prices (R102).
 fn keep_instance(
     state: &mut GameState,
     def: &CardDef,
@@ -2266,14 +2249,14 @@ fn keep_instance(
     }
     let before = crate::catalog::def_of(Some(&*state), &kept.def_id).clone();
 
-    // R102: prices recorded before ingredients cease to exist (`scripts::INGREDIENTS_KEY`).
+    // R102: recorded before ingredients cease to exist.
     let record = crate::scripts::ingredient_record(kept, ingredients);
     let at = ingredients.iter().position(|card| card.id == kept.id);
     if let Some(live) = find_instance_mut(state, &kept.id) {
         // R1850000: a copier fused onto copies no more.
         live.memory
             .shift_remove(crate::subsystems::unit_text::UNIT_TEXT_KEY);
-        // R77, R102: the kept texts become ingredient `index`, memory moved along (`reroot_remembered`).
+        // R77, R102: the kept texts become ingredient `at`, memory moved along.
         if let Some(at) = at {
             crate::work::reroot_remembered(&mut live.memory, at);
         }
@@ -2309,8 +2292,7 @@ fn keep_instance(
 
     // R1086, R1829000: an Equip ceasing uncovers its host, which never left and keeps its arrival turn.
     let arrived = find_instance(state, &kept.id).and_then(|card| card.summoned_turn);
-    // R77, R86: unkept ingredients cease to exist (no graveyard, Death or destroy), field ones leaving it
-    // (R174).
+    // R77, R86: unkept ones cease to exist (no graveyard, Death or destroy), field ones leaving it (R174).
     for card in ingredients {
         if card.id == kept.id {
             continue;
@@ -2323,8 +2305,8 @@ fn keep_instance(
     crate::zones::live_or(state, kept)
 }
 
-/// §5.2: "newly gained keywords apply at once": a keyword the fused face newly prints (Jilliax's Divine
-/// Shield) comes up fresh; one the kept face printed stays spent. A Vanilla unit prints nothing (§6.3).
+/// §5.2: "newly gained keywords apply at once": one the fused face newly prints (Jilliax's Divine Shield)
+/// comes up fresh; one the kept face printed stays spent. A Vanilla unit prints nothing (§6.3).
 fn gain_printed_keywords(kept: &mut CardInstance, before: &CardDef, after: &CardDef) {
     if kept.vanilla {
         return;
@@ -2379,15 +2361,14 @@ fn carry_instance_data(card: &mut CardInstance, ingredients: &[CardInstance]) {
     card.grants = if united.is_empty() { None } else { Some(united) };
 }
 
-/// The terms a crafted hand card is made on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct CraftTerms {
     hand_price: HandPrice,
     radiant: bool,
 }
 
-/// R77's Craft a Card path: "a fresh, non-Radiant hand card with `costOverride` 0". A full hand burns it
-/// (§2.4, R4) as an ordinary graveyard card, though R78 would carry the price on.
+/// R77's Craft a Card: "a fresh, non-Radiant hand card with `costOverride` 0". A full hand burns it (§2.4,
+/// R4) as an ordinary graveyard card, though R78 would carry the price on.
 fn craft_in_hand(
     sink: &mut EngineSink<'_>,
     def: &CardDef,
@@ -2400,7 +2381,7 @@ fn craft_in_hand(
     if terms.radiant {
         card.radiant = true;
     }
-    // R102, B3.4 rule 4, R443: as `keep_instance`'s.
+    // R102, B3.4 rule 4, R443
     carry_instance_data(&mut card, ingredients);
     // ME-CN, R1300: Chinese when any ingredient was.
     if ingredients
@@ -2422,7 +2403,7 @@ fn craft_in_hand(
     find_instance(sink.state, &card.id).cloned().unwrap_or(card)
 }
 
-/// The state's copy, else the caller's (an ingredient consumed earlier, a Discovered definition, R86).
+/// The state's copy, else the caller's (consumed earlier, or a Discovered definition, R86).
 fn as_it_stands(state: &GameState, card: &CardInstance) -> CardInstance {
     match find_instance(state, &card.id) {
         Some(live) => live.clone(),
@@ -2433,7 +2414,7 @@ fn as_it_stands(state: &GameState, card: &CardInstance) -> CardInstance {
     }
 }
 
-/// R9762000: the size a kept card grows to as it becomes GIGA: its whole side if it is or enters wide.
+/// R9762000: a kept card turning GIGA grows to its whole side if it is or enters wide.
 fn grown_size(state: &GameState, card: &CardInstance) -> Size {
     Size::of(
         true,
@@ -2441,9 +2422,9 @@ fn grown_size(state: &GameState, card: &CardInstance) -> Size {
     )
 }
 
-/// R5359000, R5359001: where `id` would grow as GIGA (`grow_kept_giga`) and the cards it would then cover,
-/// itself aside, in R3546000's order; `None` when it would not grow: off the field, GIGA already, without
-/// GIGA or without room. R5700061 reads it before a Spell grows one.
+/// R5359000, R5359001: where `id` would grow as GIGA (`grow_kept_giga`) and what it would then cover, in
+/// R3546000's order; `None` when it would not grow: off the field, GIGA already, without GIGA or without
+/// room. R5700061 reads it before a Spell grows one.
 pub(crate) fn kept_giga_growth(
     state: &GameState,
     id: &str,
@@ -2455,7 +2436,7 @@ pub(crate) fn kept_giga_growth(
     giga_growth(state, id)
 }
 
-/// `kept_giga_growth` were the card GIGA: what a Spell about to make it so (R9983008) covers.
+/// As if the card were GIGA, for a Spell about to make it so (R9983008).
 pub fn giga_growth(state: &GameState, id: &str) -> Option<(crate::zones::ZoneSlot, Vec<CardInstance>)> {
     let card = find_instance(state, id)?;
     if card.zone.z() != ZoneName::Field || crate::giga::is_giga(card) {
@@ -2518,7 +2499,7 @@ pub(crate) fn grow_kept_giga(sink: &mut EngineSink<'_>, id: &str) {
 /// and library, an Immutable kept card (R23; R61: the trap fires and does nothing), or nowhere to keep it. A
 /// target is an ingredient even unlisted, and a consumed one still fuses (radiant #85, R77).
 ///
-/// R5359000, R5359001: a kept target left with GIGA then grows (`grow_kept_giga`).
+/// R5359000, R5359001: a kept target left with GIGA then grows.
 pub fn fuse(sink: &mut EngineSink<'_>, args: FuseArgs) -> Option<CardInstance> {
     let target: Option<CardInstance> = args
         .target
@@ -2604,7 +2585,7 @@ pub fn fuse(sink: &mut EngineSink<'_>, args: FuseArgs) -> Option<CardInstance> {
         // "one created later rolls when it is created" (`hero_power::ensure_power` keeps one held).
         let controller = result.controller;
         let _ = crate::prompts::run_start_of_game(sink, &result, controller);
-        // R781004: a self-drawing text (Keymaster Keenus's Aura) draws for this one.
+        // R781004: a self-drawing text (Keymaster Keenus's Aura) draws for it.
         if let Some(live) = find_instance(sink.state, &result.id).cloned() {
             let _ = crate::prompts::run_fused_into(sink, &live, controller);
         }
@@ -2624,7 +2605,7 @@ pub fn fuse(sink: &mut EngineSink<'_>, args: FuseArgs) -> Option<CardInstance> {
         )
     };
 
-    // R6554000: the summed Lucky and Unlucky cancel at once (R5359002).
+    // R6554000: summed Lucky and Unlucky cancel at once (R5359002).
     crate::luck::settle(sink.state, &result.id);
     let result = crate::zones::live_or(sink.state, &result);
     if target.is_some() {

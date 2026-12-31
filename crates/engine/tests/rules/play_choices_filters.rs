@@ -37,11 +37,11 @@ fn unit(name: &str, index: i32, extra: Value) -> CardDef {
     def(name, "Unit", index, faces)
 }
 
-/// #24's shape: an enemy unit then one of yours, read in that order (R90).
+/// #24's shape: an enemy unit, then one of yours (R90).
 fn two_step() -> CardDef {
     def("two-step", "Spell", 1101, json!({}))
 }
-/// A fixed pick plus an "up to 3": the last declaration takes the remainder (R90).
+/// A fixed pick, then an "up to 3" taking the remainder (R90).
 fn remainder() -> CardDef {
     def("remainder", "Spell", 1102, json!({}))
 }
@@ -53,7 +53,7 @@ fn hand_spells() -> CardDef {
 fn backrow_traps() -> CardDef {
     def("backrow-traps", "Spell", 1104, json!({}))
 }
-/// A hand pick that wants every tag it names and none it excludes.
+/// A hand pick wanting every tag it names and none it excludes.
 fn tagged() -> CardDef {
     def("tagged", "Spell", 1105, json!({}))
 }
@@ -61,11 +61,11 @@ fn tagged() -> CardDef {
 fn hero_hitter() -> CardDef {
     def("hero-hitter", "Spell", 1106, json!({}))
 }
-/// A declared `zone` pick with no `of`, on your own side (§10.6's `zone` kind).
+/// A `zone` pick with no `of`, on your own side (§10.6).
 fn zone_namer() -> CardDef {
     def("zone-namer", "Spell", 1107, json!({}))
 }
-/// `excludeSelf` on a unit pick: it buffs one of your *other* units.
+/// `excludeSelf`: it buffs one of your *other* units.
 fn selfless() -> CardDef {
     unit("selfless", 1108, json!({}))
 }
@@ -73,28 +73,28 @@ fn selfless() -> CardDef {
 fn backrow_selfless() -> CardDef {
     def("backrow-selfless", "Field Spell", 1109, json!({}))
 }
-/// Two mode declarations, as #59 and Silly Silas's direction would combine (R81).
+/// Two modes, as #59 and Silly Silas's direction would combine (R81).
 fn two_modes() -> CardDef {
     def("two-modes", "Spell", 1110, json!({}))
 }
-/// A hand pick whose filter says `side: "any"`: §9.1 still allows only your own hand.
+/// A hand pick of `side: "any"`: §9.1 still allows only your own hand.
 fn any_hand() -> CardDef {
     def("any-hand", "Spell", 1111, json!({}))
 }
-/// A bare `target` declaration, no filter: §10.6 reads it as a unit on either side.
+/// With no filter, §10.6 reads a unit on either side.
 fn bare_target() -> CardDef {
     def("bare-target", "Spell", 1112, json!({}))
 }
-/// A unit pick narrowed by tag: the tag filter on the unit kind.
+/// The tag filter on the unit kind.
 fn tribal_hitter() -> CardDef {
     def("tribal-hitter", "Spell", 1113, json!({}))
 }
-/// "Choose 2 or 3": a wide board makes this the enumeration bound of §10.2 (R90).
+/// "Choose 2 or 3": on a wide board, §10.2's enumeration bound (R90).
 fn up_to_three() -> CardDef {
     def("up-to-three", "Spell", 1114, json!({}))
 }
 
-/// R8353002: a unit whose Activate takes up_to_three's "choose 2 or 3" units.
+/// R8353002: up_to_three's choice on an Activate.
 fn wide_activator() -> CardDef {
     unit("wide-activator", 1121, json!({}))
 }
@@ -139,7 +139,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
                 { "kind": "target", "min": 1, "max": 1, "filter": { "side": "enemy", "of": ["unit"] } },
                 { "kind": "target", "min": 1, "max": 1, "filter": { "side": "ally", "of": ["unit"] } },
             ])),
-            // 2 to the enemy, 1 to your own: which declaration a selection fed shows.
+            // The two amounts show which declaration a selection fed.
             cry: Some(hook(|_ctx| {
                 vec![
                     damage(json!({ "to": { "of": "chosen", "index": 0 }, "amount": 2 })),
@@ -319,7 +319,7 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// Past the mulligans, in p1's main phase, with the fixtures registered and 4 mana.
+/// p1's main phase, with the fixtures registered and 4 mana.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     let keep = hand_ids(&state, P1);
@@ -440,7 +440,7 @@ mod r81_r90_play_choice_declarations_and_filters {
         assert_eq!(top_damage(&played.state, P2, 0), Some(2));
         assert_eq!(top_damage(&played.state, P1, 0), Some(1));
 
-        // The same two swapped are refused: each declaration reads its own slot.
+        // Swapped, they are refused: each declaration reads its own slot.
         let swapped = act_result(
             &state,
             targeting(&card.id, vec![on_instance(&mine.id), on_instance(&theirs.id)]),
@@ -452,7 +452,7 @@ mod r81_r90_play_choice_declarations_and_filters {
         );
         assert_eq!(swapped.state, state);
 
-        // One selection does not feed two declarations: the second is still owed its minimum.
+        // One selection does not feed two declarations.
         let short = act_result(&state, targeting(&card.id, vec![on_instance(&theirs.id)]));
         assert!(error_of(&short).contains("needs 1 target"), "{:?}", short.error);
     }
@@ -493,8 +493,8 @@ mod r81_r90_play_choice_declarations_and_filters {
             );
         }
 
-        // R90: two declarations may both name the same card. The same-side one cannot reach the enemy unit,
-        // so the "up to 3" card, whose second declaration sees both sides, proves it.
+        // R90: two declarations may name the same card. The same-side one cannot reach the enemy unit, so the
+        // "up to 3" card, whose second sees both sides, proves it.
         let wide = first(in_hand(&mut state, &remainder().id, P1, 1));
         assert_eq!(
             refusal(play_choices::why_choices_refused(
@@ -539,7 +539,7 @@ mod r81_r90_play_choice_declarations_and_filters {
         let ally_c = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
         let card = first(in_hand(&mut state, &remainder().id, P1, 1));
 
-        // 1 for the fixed declaration, then 3 for the "up to 3", in one flat list.
+        // 1 for the fixed declaration, then 3 for the "up to 3".
         let played = act_result(
             &state,
             targeting(
@@ -554,7 +554,7 @@ mod r81_r90_play_choice_declarations_and_filters {
         );
         assert_eq!(played.error, None);
 
-        // A fifth lands on the last declaration too, which takes at most three.
+        // A fifth lands on the last declaration too, over its three.
         let too_many = act_result(
             &state,
             targeting(
@@ -570,7 +570,7 @@ mod r81_r90_play_choice_declarations_and_filters {
         );
         assert!(error_of(&too_many).contains("at most 3"), "{:?}", too_many.error);
 
-        // The first declaration reads the first selection only, and an ally is not enemy-side.
+        // The first declaration reads the first selection only, here an ally.
         let wrong_first = act_result(
             &state,
             targeting(&card.id, vec![on_instance(&ally_a.id), on_instance(&enemy_a.id)]),
@@ -663,7 +663,7 @@ mod r81_r90_play_choice_declarations_and_filters {
             act_result(&state, targeting(&card.id, vec![on_instance(&wanted.id)])).error,
             None
         );
-        // "Felinor" alone does not satisfy ["Felinor", "KY"]: every tag must match.
+        // Every tag must match, not "Felinor" alone.
         assert!(
             error_of(&act_result(
                 &state,
@@ -761,7 +761,7 @@ mod r81_r90_play_choice_declarations_and_filters {
 
         let decl = first_decl(&state, &self_card);
         assert_eq!(legal(&state, &self_card, &decl), vec![on_instance(&other.id)]);
-        // Without the flag the same board offers both, which makes the exclusion visible.
+        // Without the flag the same board offers both.
         let unflagged: TargetDecl = json_as(json!({
             "kind": "target",
             "min": 1,
@@ -820,7 +820,7 @@ mod r81_r90_play_choice_declarations_and_filters {
             .collect();
         assert_eq!(plays, modes);
 
-        // One answer for two declarations, three for two, and an option the second lacks are refused.
+        // One answer for two declarations, three for two, and an option the second lacks.
         let with_modes = |modes: &[&str]| -> String {
             error_of(&act_result(
                 &state,
@@ -830,7 +830,7 @@ mod r81_r90_play_choice_declarations_and_filters {
         assert!(with_modes(&["burn"]).contains("needs a mode choice"));
         assert!(with_modes(&["burn", "left", "left"]).contains("takes 2 mode choices"));
         assert!(with_modes(&["burn", "burn"]).contains("is not a mode of"));
-        // The first declaration's option in the second slot is wrong too: order is checked.
+        // Order is checked: the first's option is wrong in the second slot.
         assert!(with_modes(&["left", "left"]).contains("is not a mode of"));
     }
 
@@ -885,7 +885,7 @@ mod r81_r90_play_choice_declarations_and_filters {
                     .contains("not a legal target")
             );
         }
-        // A zone where a hero is declared, and a hero where a zone is declared, are refused too.
+        // Nor does a zone stand in for a hero, or a hero for a zone.
         assert!(
             error_of(&act_result(
                 &state,
@@ -954,7 +954,7 @@ mod r81_r90_play_choice_declarations_and_filters {
         }
         let card = first(in_hand(&mut state, &up_to_three().id, P1, 1));
 
-        // Ten units: 45 pairs and 120 triples, so the enumeration stops at the cap.
+        // Ten units: 45 pairs and 120 triples, cut at the cap.
         let combos = play_choices::play_choice_combinations(&state, P1, &card, None);
         assert_eq!(combos.len(), MAX_CHOICE_COMBINATIONS);
         for combo in &combos {
@@ -994,8 +994,8 @@ mod r81_r90_play_choice_declarations_and_filters {
         );
     }
 
-    /// Both sides' lanes 1 to 5 filled, the "choose 2 or 3" card in p1's hand: ten units, 165 combinations
-    /// against R90's bound.
+    /// Lanes 1 to 5 filled on both sides, the "choose 2 or 3" card in p1's hand: 165 combinations against
+    /// R90's bound.
     fn wide_board_with_up_to_three(seed: &str) -> (GameState, CardInstance) {
         let mut state = playing(seed);
         for player in [P1, P2] {
@@ -1019,7 +1019,7 @@ mod r81_r90_play_choice_declarations_and_filters {
             play_choices::play_choice_combinations(&state, P1, &card, None)
         );
 
-        // R90's keep-first order: every pair in index order, then triples, cut at the bound.
+        // R90's keep-first order: every pair in index order, then triples.
         let options = legal(&state, &card, &first_decl(&state, &card));
         assert_eq!(options.len(), 10);
         let mut expected: Vec<Vec<Selection>> = Vec::new();
@@ -1080,14 +1080,14 @@ mod r81_r90_play_choice_declarations_and_filters {
         }
         let card = first(in_hand(&mut state, &remainder().id, P1, 1));
 
-        // Three enemy picks crossed with the 41 one-to-three picks of six units: 123 combinations.
+        // Three enemy picks by the 41 one-to-three picks of six units: 123 combinations.
         let listed = play_choices::listed_play_choices(&state, P1, &card, None);
         assert!(listed.truncated);
         assert_eq!(listed.combos.len(), MAX_CHOICE_COMBINATIONS);
         let decl = play_choices::declared_targets(&state, &card)[0].clone();
         let firsts = legal(&state, &card, &decl);
         assert_eq!(firsts.len(), 3);
-        // The first combinations kept offer every pick of the first declaration.
+        // The first ones kept offer every pick of the first declaration.
         for (at, pick) in firsts.iter().enumerate() {
             let targets = listed.combos[at].targets.as_deref().expect("a play with targets");
             assert_eq!(&targets[0], pick, "combination {at}");
@@ -1129,7 +1129,7 @@ mod r81_r90_play_choice_declarations_and_filters {
         let (mut state, card) = wide_board_with_up_to_three("marked-unaffordable");
         state.players.p1.mana.current = 0;
 
-        // Still cut, but the card cannot be paid for, so no play of it is listed.
+        // Still cut, but the card is unaffordable, so no play of it is listed.
         assert!(play_choices::listed_play_choices(&state, P1, &card, None).truncated);
         assert!(!play_choices::hand_play_choices_truncated(&state, P1, &card));
         assert!(
@@ -1151,7 +1151,7 @@ mod r81_r90_play_choice_declarations_and_filters {
             put_at(&mut state, &plain.id, slot(P2, Row::Units, lane));
         }
         let card = first(in_hand(&mut state, &up_to_three().id, P1, 1));
-        // "Up to 3" of seven units: the empty pick, 7 singles, 21 pairs and 35 triples make 64, the bound.
+        // "Up to 3" of seven units: 1 empty pick, 7 singles, 21 pairs and 35 triples make 64, the bound.
         let declared = play_choices::DeclaredChoices {
             targets: vec![json_as(
                 json!({ "kind": "target", "min": 0, "max": 3, "filter": { "side": "any", "of": ["unit"] } }),

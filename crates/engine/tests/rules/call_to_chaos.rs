@@ -244,7 +244,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
 
     #[test]
     fn r3563000_the_three_summoned_units_are_distinct_while_the_pool_lasts() {
-        // With `UNIQUE_RANDOM_DRAWS` on (no R60 repeats), the three picks never repeat while the pool holds
+        // With `UNIQUE_RANDOM_DRAWS` on (no R60 repeats), three picks never repeat while the pool holds
         // three.
         for seed in ["r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"] {
             let mut state = game(&format!("chaos-repeat-{seed}"), None);

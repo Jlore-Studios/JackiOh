@@ -165,6 +165,7 @@ pub mod triggers;
 pub mod turn_hooks;
 pub mod tutorial_cards;
 pub mod tutorial_floor;
+pub mod two_man;
 pub mod unstoppable_lethal;
 pub mod vainglorious_a;
 pub mod vainglorious_b;

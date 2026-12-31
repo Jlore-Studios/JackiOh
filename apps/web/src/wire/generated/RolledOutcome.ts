@@ -4,7 +4,7 @@ import type { RollHit } from "./RollHit";
 
 /**
  * R4707000: a play's roll, keyed by its outcome in a fixed list so a rewording splits no row; `card` owns
- * the table, coins or dice (a Recursion cast's edition). `effect`: rolled entries' places in an `of` table
- * (R423); `coin`: `heads` of `coins` at `lucky` (R1440); `die`: kept faces and the faces its card checks.
+ * the table, coins or dice (a Recursion cast's edition). `effect`: rolled places in an `of` table (R423);
+ * `coin`: `heads` of `coins` at `lucky` (R1440); `die`: kept faces and the faces its card checks.
  */
 export type RolledOutcome = { "kind": "effect", card: string, picked: Array<number>, labels: Array<string>, of: number, } | { "kind": "coin", card: string, coins: number, heads: number, lucky: number, } | { "kind": "die", card: string, sides: number, lucky: number, hit?: RollHit, kept: Array<number>, } | { "kind": "crit", card: string, rolls: number, crits: number, expected: bigint, } | { "kind": "chance", card: string, roll?: string, landed: string, outcomes: Array<ChanceOutcome>, };

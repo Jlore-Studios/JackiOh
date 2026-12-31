@@ -1,15 +1,22 @@
 // What a seat has in Jlore Jlards (#10376): its Valor against the goal, its Prophet, its Buys and a plain mana number.
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { animTestid } from "../game/animations.ts";
 import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
 import Game from "../game/Game.tsx";
 import { fullBoardView, jlardsView } from "../test/fixtures.ts";
 import { withCatalog } from "../test/board.tsx";
+import { purseChunk } from "./jlardsChunks.ts";
 import { Purse } from "./Purse.tsx";
 import { jlardsTestid } from "./testids.ts";
+
+beforeAll(async () => {
+  // #10510: the purse rides a lazy chunk; warmed once here, the board below draws synchronously,
+  // exactly as if the import were static. Board.jlardsLazy.test.tsx pins the cold boundary itself.
+  await purseChunk.load();
+});
 
 afterEach(cleanup);
 

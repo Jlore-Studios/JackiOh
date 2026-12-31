@@ -1,8 +1,7 @@
 //! SPEC §10.8, R310–R312: a player's own library as `viewFor` gives it: the cards left, never their order,
 //! known only as shown going in.
 //!
-//! Driven with fixtures and the real cards' verbs; the cards (#33, #42, #83, #87, #90) prove it again in
-//! `crates/cards`.
+//! Fixtures and the real cards' verbs; `crates/cards` proves the cards (#33, #42, #83, #87, #90) again.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -39,7 +38,7 @@ fn big_spell() -> CardDef {
         json!({ "id": "lib-embiggen", "name": "Embiggen", "cost": { "base": 3, "embiggen": 5 } }),
     )
 }
-/// Super-Virus Injection's card (#90): shuffled in by a play both saw.
+/// Super-Virus Injection's card (#90), shuffled in by a play both saw.
 fn virus() -> CardDef {
     spell_def(
         807,
@@ -99,7 +98,7 @@ fn entry(def_id: &str, radiant: bool, count: i32) -> LibraryEntryView {
     }
 }
 
-/// Cards an effect minted into the library: Created (R943), unlike `set_library`'s dealt cards.
+/// Cards an effect minted into the library: Created (R943), unlike dealt ones.
 fn created_entry(def_id: &str, radiant: bool, count: i32) -> LibraryEntryView {
     LibraryEntryView {
         created: Some(true),
@@ -240,12 +239,12 @@ mod r310_the_viewer_s_own_library_without_its_order {
             .map(|entry| entry.radiant)
             .collect();
         assert_eq!(betas, vec![false, true]);
-        // No instance id of the own library reaches the viewer (§9.1).
+        // No instance id of the library reaches the viewer (§9.1).
         let serialized = to_json(&view);
         for id in ids_of(&a.players.p1.library) {
             assert!(!serialized.contains(&format!("\"{id}\"")));
         }
-        // Three fields: nothing a position, live cost or roll could ride on.
+        // Three fields: no position, live cost or roll.
         for entry in &cards {
             let json = serde_json::to_value(entry).expect("serializes");
             let mut keys: Vec<String> = json.as_object().expect("an object").keys().cloned().collect();
@@ -279,7 +278,7 @@ mod r311_what_the_owner_was_shown_going_in {
             assert_eq!(listed, expected);
         }
 
-        // Both seats return their whole hand: the returns are known too.
+        // Both seats return their whole hand: known too.
         for player in [P1, P2] {
             let prompt = mulligan_prompt_for(&state, player);
             assert!(prompt.is_some());
@@ -345,7 +344,7 @@ mod r311_what_the_owner_was_shown_going_in {
                 unknown: 0,
             }
         );
-        // The shuffle's event names nothing and keeps the slot hidden (R97).
+        // The shuffle's event names nothing, the slot hidden (R97).
         for viewer in [P1, P2] {
             let events = view_for(&state, viewer).events;
             let shuffled: Vec<&GameEvent> = events
@@ -424,7 +423,7 @@ mod r312_cards_the_owner_was_never_shown {
             assert!(!theirs.contains(&format!("\"{id}\"")));
         }
 
-        // A card put in openly afterwards is known; the swapped ones stay unknown.
+        // A card put in openly afterwards is known; the swapped ones are not.
         run_effect(
             &mut state,
             shuffle_into(json_as(json!({ "defId": alpha().id, "count": 1 }))),
@@ -499,12 +498,12 @@ mod r312_cards_the_owner_was_never_shown {
     }
 }
 
-/// R1106 (MD-D10, Meditative #54 Money Machine): a card shuffled in `unseen` counts as unknown (R312), and
-/// the shuffle names it to nobody.
+/// R1106 (MD-D10, Meditative #54 Money Machine): a card shuffled in `unseen` counts as unknown (R312), named
+/// to nobody.
 mod r1106_a_card_shuffled_in_unseen_is_unknown_to_its_owner {
     use super::*;
 
-    /// The named entries as `(def id, radiant, count)` and the unknown count: what the owner is told.
+    /// What the owner is told: named entries as `(def id, radiant, count)`, and the unknown count.
     fn told(list: &LibraryView) -> (Vec<(String, bool, i32)>, i32) {
         let named = list
             .cards
@@ -536,7 +535,7 @@ mod r1106_a_card_shuffled_in_unseen_is_unknown_to_its_owner {
             told(&list_of(&state, P1)),
             (vec![(alpha().id, false, 1), (beta().id, false, 1)], 1)
         );
-        // It is in the library on its given face, and no seat reads it.
+        // It is there on its given face, and no seat reads it.
         assert!(
             state
                 .players

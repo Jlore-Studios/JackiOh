@@ -18,7 +18,8 @@ use super::content::{
     BgUnit, UNIT_FILES, bg_content, is_unused, with_keywords, words_of, written,
 };
 use crate::config::{
-    BG_ACTIONS_MAX, BG_AUGMENT_ROUNDS, BG_BOT_KEYWORDS, BG_HERO_OPTIONS, BG_POOL_COPIES, BG_TIER_MAX,
+    BG_ACTIONS_MAX, BG_AUGMENT_ROUNDS, BG_BOT_KEYWORDS, BG_BOT_TRIGGERS, BG_HERO_OPTIONS, BG_POOL_COPIES,
+    BG_TIER_MAX,
 };
 
 fn content() -> BgContent {
@@ -848,5 +849,99 @@ fn bg11_every_keyword_the_mode_shows_has_a_worth_to_the_bots() {
     assert!(
         missing.is_empty(),
         "price each in BG_BOT_KEYWORDS, or exempt it with a reason: {missing:?}"
+    );
+}
+
+/// Breaks compilation when a `BgTrigger` variant is added, so the list below cannot go stale.
+fn assert_all_triggers_listed(trigger: BgTrigger) {
+    match trigger {
+        BgTrigger::Cry
+        | BgTrigger::Cast
+        | BgTrigger::Sold
+        | BgTrigger::Picked
+        | BgTrigger::Power
+        | BgTrigger::RoundStart
+        | BgTrigger::ShopEnd
+        | BgTrigger::Bought
+        | BgTrigger::FriendPlayed
+        | BgTrigger::SpellCast
+        | BgTrigger::TrapSet
+        | BgTrigger::FriendSold
+        | BgTrigger::Ate
+        | BgTrigger::Refreshed
+        | BgTrigger::TieredUp
+        | BgTrigger::Won
+        | BgTrigger::Lost
+        | BgTrigger::FriendDied
+        | BgTrigger::EnemyDied
+        | BgTrigger::Combat
+        | BgTrigger::Death => {}
+    }
+}
+
+/// SPEC §18.11: a bot prices each shop rule off its trigger's entry in `BG_BOT_TRIGGERS`
+/// (`Bot::over`), so every `BgTrigger` variant needs a priced entry there, or a reason beside it
+/// for being priced where it fires instead of by the round.
+#[test]
+fn bg11_every_trigger_has_a_worth_to_the_bots() {
+    let all = [
+        BgTrigger::Cry,
+        BgTrigger::Cast,
+        BgTrigger::Sold,
+        BgTrigger::Picked,
+        BgTrigger::Power,
+        BgTrigger::RoundStart,
+        BgTrigger::ShopEnd,
+        BgTrigger::Bought,
+        BgTrigger::FriendPlayed,
+        BgTrigger::SpellCast,
+        BgTrigger::TrapSet,
+        BgTrigger::FriendSold,
+        BgTrigger::Ate,
+        BgTrigger::Refreshed,
+        BgTrigger::TieredUp,
+        BgTrigger::Won,
+        BgTrigger::Lost,
+        BgTrigger::FriendDied,
+        BgTrigger::EnemyDied,
+        BgTrigger::Combat,
+        BgTrigger::Death,
+    ];
+    for trigger in all {
+        assert_all_triggers_listed(trigger);
+    }
+    // Each with its reason, naming where `bot/worth.rs` prices it at the moment it fires: Cry is
+    // priced where played via `cry`/`played` (`aimed` on Cry, once not per round since `again`
+    // divides by `BG_BOT_STAY`); Cast where cast via `card_worth`/`spell` (`aimed` on Cast); Sold
+    // where sold via `weakest` (`aimed` on Sold); Picked where picked via `augment_worth` (`aimed`
+    // on Picked); Power where used via `power`/`hero_worth` (`aimed` on Power); Death as fight
+    // words via `words`/`again` (the `Death:` text line), not as a shop frequency.
+    let exempt: [(BgTrigger, &str); 6] = [
+        (BgTrigger::Cry, "priced where played via `cry`/`played`"),
+        (BgTrigger::Cast, "priced where cast via `card_worth`/`spell`"),
+        (BgTrigger::Sold, "priced where sold via `weakest`"),
+        (BgTrigger::Picked, "priced where picked via `augment_worth`"),
+        (BgTrigger::Power, "priced where used via `power`/`hero_worth`"),
+        (BgTrigger::Death, "priced as fight words via `words`/`again`"),
+    ];
+    let priced: Vec<BgTrigger> = BG_BOT_TRIGGERS.iter().map(|(on, _)| *on).collect();
+    for (trigger, reason) in &exempt {
+        assert!(
+            all.contains(trigger),
+            "{trigger:?} is exempt but no trigger lists it any more: drop the exemption"
+        );
+        assert!(
+            !priced.contains(trigger),
+            "{trigger:?} is exempt ({reason}) but has a BG_BOT_TRIGGERS entry: drop the exemption"
+        );
+    }
+    let missing: Vec<BgTrigger> = all
+        .iter()
+        .filter(|trigger| !priced.contains(trigger) && !exempt.iter().any(|(on, _)| on == *trigger))
+        .copied()
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "price each in BG_BOT_TRIGGERS, or exempt it with a reason: {missing:?}"
     );
 }

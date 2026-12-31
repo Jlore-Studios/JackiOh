@@ -1,11 +1,12 @@
 //! R195 (SPEC §10.8, §10.9): the yellow glow `conditionActive` in `viewFor`. B10 (SPEC's wording vs the
-//! rulings index) is untested, as `spec check` reads ids and test names. Hooks: test-only `ConditionHook`s
-//! per test (`Hooks::new`; thread-local, SURFACE §8).
+//! rulings index) is untested, as `spec check` reads ids and test names. Hooks are test-only, per test
+//! (thread-local, SURFACE §8).
 //!
-//! First match wins (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md, S2): game over; a field card not the viewer's; a
-//! hand card outside the viewer's main phase or with a prompt open; a hookless face -> false. Else the
-//! hook's answer; absent, never `false`. R196 too, via a real `fuse` (R77): a fused card's hooks are its
-//! ingredients', or-ed.
+//! First match wins
+//! (https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md,
+//! S2): game over; a field card not the viewer's; a hand card outside the viewer's main phase or with a
+//! prompt open; a hookless face -> false. Else the hook's answer; absent, never `false`. R196 too, via a real
+//! `fuse` (R77): a fused card's hooks are its ingredients', or-ed.
 
 use std::cell::Cell;
 use std::sync::Arc;
@@ -127,7 +128,7 @@ enum Which {
     B,
 }
 
-/// One question to a hook: its `ConditionContext`'s values, state by address.
+/// One question to a hook; state by address.
 #[derive(Clone, Debug)]
 struct Asked {
     which: Which,
@@ -475,7 +476,7 @@ mod r195_condition_active_in_the_viewer_s_hand_b1 {
     }
 }
 
-// B2: never in hand outside the viewer's main phase with no prompt and no result
+// B2: never in hand outside the viewer's main phase with no prompt or result
 mod r195_condition_active_stays_off_a_hand_card_outside_its_playable_window_b2 {
     use super::*;
 
@@ -605,7 +606,7 @@ mod r195_condition_active_stays_off_a_hand_card_outside_its_playable_window_b2 {
     }
 }
 
-// B3: the viewer's own units (top of the pile) and backrow, on either turn
+// B3: the viewer's own units (pile tops) and backrow, on either turn
 mod r195_condition_active_on_the_viewer_s_own_field_b3 {
     use super::*;
 

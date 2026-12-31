@@ -4,6 +4,7 @@
 use jackioh_engine::rng::Rng;
 
 use super::content::{BG_TRIBES, BgBackrowKind, BgContent, BgEffect, BgRule, BgTribe, BgTrigger, BgWho};
+use super::shop::poor;
 use super::view::{BgCardView, BgOwnView, BgRivalView, BgView, bg_view};
 use super::{BgAction, BgFindTo, BgPhase, BgState, BgStep, bg_all_ready};
 use crate::config::{
@@ -55,6 +56,7 @@ pub(super) fn chosen(view: &BgView, content: &BgContent, strength: usize, liking
         strength: is_strength(strength).then_some(strength)?,
         liking,
         lean: leaning(view.seat, view.seats.iter().map(|seat| seat.hero.as_deref())),
+        sold: false,
     };
     let action = match view.phase {
         BgPhase::Hero if bot.seat.hero.is_none() => bot.hero(),
@@ -111,6 +113,8 @@ struct Bot<'a> {
     lean: BgTribe,
     /// What a Unit of that tribe is worth to it on top.
     liking: i32,
+    /// It stands as a sale would leave it, and weighs no second one.
+    sold: bool,
 }
 
 /// The entry with the highest score, the first of equals.
@@ -238,6 +242,7 @@ impl Bot<'_> {
             .or_else(|| self.tier_up())
             .or_else(|| good(BG_BOT_LOOK).map(|(_, action)| action))
             .or_else(|| self.sell_to_afford())
+            .or_else(|| self.sell_to_use())
             .or_else(|| self.refresh(BG_UNIT_PRICE))
             .or_else(|| good(1).map(|(_, action)| action))
             .or_else(|| self.cast(true))
@@ -550,6 +555,60 @@ impl Bot<'_> {
                 && self.gain(card).is_some_and(|gain| gain >= BG_BOT_LOOK))
             .then_some(BgAction::Sell { uid: weakest.uid })
         })
+    }
+
+    /// With every lane taken, a gold short of a tavern spell, backrow card or hero power: the Unit it would miss least
+    /// pays, if that play is what it does next without the Unit and is still worth more than the Unit was.
+    fn sell_to_use(&self) -> Option<BgAction> {
+        if self.sold || self.empty_lanes() > 0 {
+            return None;
+        }
+        let (missed, unit) = self.least_missed(|_| true)?;
+        let (gold, shop) = (self.own.gold, &self.own.shop);
+        let bridged = |price: i32| price > gold && price <= gold + unit.gold;
+        let mut cards = shop.spell.iter().chain(&shop.backrow);
+        let power = self.power_price().is_some_and(bridged);
+        if !power && !cards.clone().any(|card| bridged(card.gold)) {
+            return None;
+        }
+        let own = self.without(unit);
+        let after = Bot {
+            own: &own,
+            sold: true,
+            ..*self
+        };
+        let next = after.shop()?;
+        let paid_for = match &next {
+            BgAction::HeroPower { .. } => power,
+            BgAction::Buy { uid } => cards.any(|card| card.uid == *uid && bridged(card.gold)),
+            _ => false,
+        };
+        let (gain, _) = after.market().into_iter().find(|(_, action)| *action == next)?;
+        (paid_for && gain - missed >= BG_BOT_LOOK).then_some(BgAction::Sell { uid: unit.uid })
+    }
+
+    /// What it holds once `unit` is sold, as far as its own view tells.
+    fn without(&self, unit: &BgCardView) -> BgOwnView {
+        let mut own = self.own.clone();
+        own.gold += unit.gold;
+        own.actions += 1;
+        for place in own.board.iter_mut().chain(&mut own.backrow) {
+            place.take_if(|card| card.uid == unit.uid);
+        }
+        let cards = own.hand.iter_mut().chain(&mut own.shop.spell);
+        let named = cards.flat_map(|card| [&mut card.targets, &mut card.hosts]);
+        for uids in named.chain([&mut own.power_targets]).flatten() {
+            uids.retain(|uid| *uid != unit.uid);
+        }
+        // Gold is the last thing a power is refused for.
+        let price = self.power_price().filter(|price| *price <= own.gold);
+        own.power_refusal
+            .take_if(|refusal| price.is_some_and(|price| *refusal == poor(price)));
+        own
+    }
+
+    fn power_price(&self) -> Option<i32> {
+        self.content.heroes.get(self.seat.hero.as_ref()?)?.power.price
     }
 
     /// By the curve, a round later for a hero about to go out.

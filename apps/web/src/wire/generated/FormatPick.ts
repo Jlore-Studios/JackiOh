@@ -2,6 +2,6 @@
 import type { Format } from "./Format";
 
 /**
- * R6368000: a player's pick to be paired on: every shipped set (R380), any format or one.
+ * R6368000: a player's pairing pick: every shipped set (R380), any format or one.
  */
 export type FormatPick = "all" | "random" | Format;

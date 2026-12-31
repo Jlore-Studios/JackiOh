@@ -6,6 +6,7 @@
 //! `cancel`. Surface contract: docs/v0.3.0/SURFACE.md §4.1.
 
 use std::cell::RefCell;
+use std::future::Future;
 use std::sync::{Arc, LazyLock, Mutex};
 use std::thread::LocalKey;
 
@@ -124,8 +125,25 @@ impl Drop for ScriptedRoomCodes {
     }
 }
 
+/// R149: one shared bounded mint behind every door that hands out a room code: it draws `cell`'s
+/// next code up to `ROOM_CODE_MINT_ATTEMPTS` times and runs `attempt` on each. `Some` ends it with
+/// the attempt's answer, `None` means that code was taken, and an `Err` ends it at once, with no
+/// retry. Each door keeps its own taken-check, transaction and refusal inside its `attempt`.
+pub(crate) async fn mint_room<T, F: Future<Output = Result<Option<T>, ApiError>>>(
+    cell: &'static LocalKey<CodeScript>,
+    mut attempt: impl FnMut(String) -> F,
+) -> Result<Option<T>, ApiError> {
+    for _ in 0..ROOM_CODE_MINT_ATTEMPTS {
+        let code = mint_code(cell);
+        if let Some(made) = attempt(code).await? {
+            return Ok(Some(made));
+        }
+    }
+    Ok(None)
+}
+
 /// A room's code: `cell`'s next scripted one, or a random one where no test scripts any.
-pub(crate) fn mint_code(cell: &'static LocalKey<CodeScript>) -> String {
+fn mint_code(cell: &'static LocalKey<CodeScript>) -> String {
     cell.with_borrow_mut(|scripted| match scripted.as_mut() {
         Some(script) if !script.codes.is_empty() => {
             let code = script.codes[script.minted.min(script.codes.len() - 1)].clone();
@@ -442,40 +460,46 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
         }
     }
 
-    for _attempt in 0..ROOM_CODE_MINT_ATTEMPTS {
-        let code = mint_code(&SCRIPTED_CODES);
-        let room = room_row(app, &code, &profile_id, &frozen, now, expires_at);
+    // The attempt's block moves only shared references, so the closure stays callable.
+    let host = profile_id.as_str();
+    let frozen = &frozen;
+    let minted = mint_room(&SCRIPTED_CODES, |code| async move {
+        let room = room_row(app, &code, host, frozen, now, expires_at);
         let mut tx = app.db.begin(None).await?;
         // R3730006: a code a private lobby or a co-op room holds is taken, so a room never shares it.
         if tx.lobbies_get(&code).await?.is_some() || tx.duos_rooms_get(&code).await?.is_some() {
             tx.commit().await?;
-            continue;
+            return Ok(None);
         }
         let created = tx.rooms_create(&room).await?;
         tx.commit().await?;
-        if !created {
-            continue;
-        }
-        // R143, R1989000: held only once the create won, else it would never be dropped.
-        if let Some(seed) = seed.as_deref() {
-            remember_seed(&code, seed, seat, expires_at, now);
-        } else if let Some(seat) = seat {
-            remember_seed(&code, "", Some(seat), expires_at, now);
-        }
-        tracing::info!(event = "room.created", code = %code, hostProfileId = %profile_id, mode = mode.as_str());
-        return Ok(OpenedRoom {
-            code,
-            expires_at,
-            mode,
-            format: room.host_format,
-        });
+        Ok(if created {
+            Some((code, room.host_format))
+        } else {
+            None
+        })
+    })
+    .await?;
+    let Some((code, format)) = minted else {
+        tracing::error!(event = "room.code.exhausted", attempts = ROOM_CODE_MINT_ATTEMPTS);
+        return Err(ApiError::new(
+            ApiErrorCode::Unavailable,
+            "we couldn't make a lobby code; try again",
+        ));
+    };
+    // R143, R1989000: held only once the create won, else it would never be dropped.
+    if let Some(seed) = seed.as_deref() {
+        remember_seed(&code, seed, seat, expires_at, now);
+    } else if let Some(seat) = seat {
+        remember_seed(&code, "", Some(seat), expires_at, now);
     }
-
-    tracing::error!(event = "room.code.exhausted", attempts = ROOM_CODE_MINT_ATTEMPTS);
-    Err(ApiError::new(
-        ApiErrorCode::Unavailable,
-        "we couldn't make a lobby code; try again",
-    ))
+    tracing::info!(event = "room.created", code = %code, hostProfileId = %profile_id, mode = mode.as_str());
+    Ok(OpenedRoom {
+        code,
+        expires_at,
+        mode,
+        format,
+    })
 }
 
 /// POST /api/rooms/:code/join: claim the room and start the game (§9.5, R264); `&Arc<App>`, not SURFACE

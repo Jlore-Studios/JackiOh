@@ -82,7 +82,6 @@ fn first(cards: Vec<CardInstance>) -> CardInstance {
     cards.into_iter().next().expect("no card")
 }
 
-/// Events of the actions applied since `before`.
 fn applied_since(state: &GameState, before: usize) -> Vec<GameEvent> {
     state
         .applied
@@ -92,7 +91,6 @@ fn applied_since(state: &GameState, before: usize) -> Vec<GameEvent> {
         .collect()
 }
 
-/// The last applied action's events.
 fn last_applied(state: &GameState) -> Vec<GameEvent> {
     state
         .applied
@@ -280,8 +278,8 @@ mod b5_e38_buffs_and_keywords_in_a_hand_or_a_deck_ride_onto_the_field {
         assert_eq!(query::lucky_on(&state, &burned), 1);
     }
 
-    /// R1438: `given_lucky_on` counts only given Lucky, so a shipped card with printed Lucky (#23, #42) adds
-    /// only the given part.
+    /// R1438: `given_lucky_on` counts only given Lucky, so a card with printed Lucky (#23, #42) adds only
+    /// that part.
     #[test]
     fn r1438_given_lucky_counts_the_granted_lucky_alone() {
         let mut state = playing("r1438-given");
@@ -481,8 +479,7 @@ struct PlayedOut {
 }
 
 /// §10.7's random policy over the instance-data decks, round-tripping the state before each action so each
-/// fixture pause (Discovers, target prompts, asking Deaths) is crossed as plain data; the log and final
-/// state.
+/// pause (Discovers, target prompts, asking Deaths) is crossed as plain data.
 fn play_out(seed: &str) -> PlayedOut {
     register_instance_fixtures();
     let decks = (instance_deck(P1), instance_deck(P2));

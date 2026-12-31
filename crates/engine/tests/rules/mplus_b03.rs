@@ -2,7 +2,7 @@
 // Enormous Elderberry, via fixture scripts: R1181000's "in N turns" effect and countdown badge (`delay`'s
 // `turns` and `label`), R1181002's Garden aura (`embiggenGarden`), R1181003's Embiggened-only price
 // (`embiggenCostOverride`, #23's to v0.6.8d), R4350000's `noEmbiggenPremium` (#23's since #4350), and
-// R5109000's Embiggened price, normal plus a premium, under all three.
+// R5109000's Embiggened price under all three: normal plus a premium.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -14,7 +14,7 @@ use crate::rules::fixtures::mplus_b03::{
     LATER_DAMAGE, LATER_LABEL, LATER_TURNS, SWELL, SWELL_BASE, SWELL_EMBIGGEN, register_b03_fixtures,
 };
 
-/// `p1`'s turn 9, main phase (or `active`'s), with cards to draw and hold so no turn ends itself (§2.5).
+/// Turn 9, `active`'s main phase, with cards to draw and hold so no turn ends itself (§2.5).
 fn board_on(seed: &str, active: PlayerId, p1: Value, p2: Value) -> Scenario {
     register_b03_fixtures();
     let mut p1 = p1;
@@ -38,7 +38,6 @@ fn hits(events: &[GameEvent]) -> Vec<(String, i32)> {
     collect_events!(events, GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
 }
 
-/// The badge labels `viewer` sees on `side`'s seat.
 fn badges(s: &Scenario, viewer: PlayerId, side: PlayerId) -> Vec<String> {
     let view = s.view(viewer);
     let seat = if viewer == side { view.you } else { view.opponent };
@@ -49,7 +48,6 @@ fn countdown(left: &str) -> String {
     format!("{LATER_LABEL} {left}")
 }
 
-/// p1's hand card `id` in p1's view.
 fn shown(s: &Scenario, id: &str) -> CardView {
     match s.view(P1).you.hand {
         HandView::Cards(cards) => cards
@@ -78,7 +76,6 @@ fn offered(s: &Scenario, id: &str) -> Vec<Option<bool>> {
     flags
 }
 
-/// The last `cardPlayed`: what it paid, the version played.
 fn played(s: &Scenario) -> (i32, Option<bool>) {
     s.last_events()
         .iter()
@@ -643,7 +640,7 @@ mod r4350000_an_added_card_with_no_embiggen_premium {
         }
     }
 
-    /// R4350000, R1181002: the normal price plays it Embiggened, the dearer choice Radiant and Embiggened, at
+    /// R4350000, R1181002: the normal price plays it Embiggened, the dearer choice Radiant and Embiggened at
     /// that same price.
     #[test]
     fn r4350000_under_the_garden_the_dearer_choice_costs_the_normal_price() {

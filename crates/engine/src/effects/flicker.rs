@@ -1,5 +1,5 @@
 //! Flicker (docs/classic-sets.md B5 E22, R444): leave the field and re-enter the same zone at once, counting
-//! as summoned (R78). `flicker_card` takes a sink for §4.5 step 1's "would die" window.
+//! as summoned (R78). `flicker_card` takes a sink for §4.5 step 1's window.
 
 use serde::{Deserialize, Serialize};
 
@@ -23,9 +23,9 @@ fn fresh_face_down_id_in_place(state: &mut GameState, instance_id: &str) -> Opti
     Some((former, fresh))
 }
 
-/// B5 E22: flicker one field card: effects end (R174), it re-enters in place reset (R78), sick (R83), in
-/// Attack Position, no Cry (R1) or Death, tokens too (R444). A Trap returns face-down with a fresh id (§3.2,
-/// R33, R227), others face-up.
+/// B5 E22: effects end (R174) and the card re-enters in place reset (R78), sick (R83), in Attack Position, no
+/// Cry (R1) or Death, tokens too (R444). A Trap returns face-down with a fresh id (§3.2, R33, R227), others
+/// face-up.
 pub fn flicker_card(sink: &mut EngineSink<'_>, card: &CardInstance) -> bool {
     let card = crate::zones::live_or(sink.state, card);
     let Zone::Field { player, row, lane } = card.zone.clone() else {
@@ -80,7 +80,7 @@ pub fn flicker_card(sink: &mut EngineSink<'_>, card: &CardInstance) -> bool {
     });
     // R783010: a Crater Unit Locks the zone it re-entered.
     crate::crater::lock_on_arrival(sink, &card.id);
-    // B3.1 rule 4: an Animated Field Spell animates on (re-)entering.
+    // B3.1 rule 4: an Animated Field Spell animates on entering.
     if row == Row::Backrow && !carried {
         animate_on_entry(sink, &card);
     }

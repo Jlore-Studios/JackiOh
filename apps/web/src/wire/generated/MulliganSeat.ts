@@ -2,7 +2,7 @@
 import type { PendingChoice } from "./PendingChoice";
 
 /**
- * §2.1 step 3, R265: one seat's open mulligan: `prompt` offers its opening hand, `keep` is its sealed
- * answer, null until given; none is read before both answer (R266).
+ * §2.1 step 3, R265: one seat's open mulligan: `prompt` offers its opening hand; `keep` is its sealed
+ * answer, never read before both answer (R266).
  */
 export type MulliganSeat = { prompt: PendingChoice, keep: Array<string> | null, };

@@ -1,11 +1,10 @@
 //! `jackioh_engine::testkit` (feature `testkit`, SURFACE §8): `scenario` (the harness), `invariants` (the
-//! fuzz's invariant monitor: every invariant it lists, checked at each applicable step), `glow`,
-//! `played_attack` (the one reading of an attack, R3100000) and more, plus the whole engine (`pub use crate::*`).
-//! `preview.rs` is R1420's set preview, `unique_draws.rs` R3563000's
-//! switch, `pool_probe.rs` (#3117) the guard against tests that pin a pool's roll, `seed_search.rs` (#848)
-//! the search they use instead.
+//! fuzz's monitor, each invariant checked at every applicable step), `glow`, `played_attack` (the one reading
+//! of an attack, R3100000) and more, plus the whole engine (`pub use crate::*`). `preview.rs` is R1420's set
+//! preview, `unique_draws.rs` R3563000's switch, `pool_probe.rs` (#3117) the guard against tests that pin a
+//! pool's roll, `seed_search.rs` (#848) the search they use instead.
 //!
-//! `golden.rs` (§13.3) and `pick.rs` are not globbed in; `must`, `nonempty`, `plays_in` and `is_play_of` are,
+//! `golden.rs` (§13.3) and `pick.rs` are not globbed in; `must`, `nonempty`, `plays_in` and `is_play_of` are;
 //! the effects library (its verbs share engine names) is not.
 
 pub mod duos_scenario;
@@ -56,7 +55,7 @@ macro_rules! collect_events {
     };
 }
 
-/// A new event list and the state's rng at its cursor, as reduce's: a sink's parts (#5320).
+/// A sink's parts, as reduce's: no events yet, the rng at the state's cursor (#5320).
 pub fn events_and_rng(state: &GameState) -> (Vec<GameEvent>, Rng) {
     (Vec::new(), Rng::new(&state.seed, state.rng_cursor))
 }

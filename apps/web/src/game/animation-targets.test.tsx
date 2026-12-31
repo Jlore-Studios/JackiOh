@@ -6,13 +6,28 @@
 
 import { GAME_EVENT_TYPES, type GameEvent, type GameEventType, type PlayerView } from "@jackioh/shared";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { dockedShopChunk, handDealChunk, premoveMarksChunk, premoveStripChunk, purseChunk, shopSheetChunk } from "../jlards/jlardsChunks.ts";
 import { targetFor } from "./animations.ts";
 import Game from "./Game.tsx";
 import { fullBoardView, jlardsView, pendingFor } from "../test/fixtures.ts";
 import { stubShopDocked } from "../test/phoneBar.ts";
 import { must } from "../test/stubServer.ts";
+
+beforeAll(async () => {
+  // #10510: the Jlards entries ride lazy chunks; warmed once here, every render below draws
+  // synchronously, exactly as if the imports were static. Board.jlardsLazy.test.tsx pins the cold
+  // boundary itself.
+  await Promise.all([
+    dockedShopChunk.load(),
+    shopSheetChunk.load(),
+    purseChunk.load(),
+    premoveStripChunk.load(),
+    premoveMarksChunk.load(),
+    handDealChunk.load(),
+  ]);
+});
 
 // Jlore Jlards' piles are on the page wherever its shop stands beside the board; elsewhere its button stands for them.
 let restoreLayout: () => void;

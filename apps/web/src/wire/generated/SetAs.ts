@@ -8,11 +8,11 @@ import type { RevealAt } from "./RevealAt";
  */
 export type SetAs = { reveal: RevealAt, setTurn: number, 
 /**
- * R1045: the Echo stamped as it was set; none since v0.3.7, as Radiant Paranoia's is read on reveal
+ * R1045: the Echo stamped when set; none since v0.3.7: Radiant Paranoia's is read on reveal
  * (`alt_play::reveal_echo_bonus`).
  */
 echo?: number, 
 /**
- * R1044: its Spell text is resolving, on reveal or as set under Paranoia (R3806000); only `Some(true)`.
+ * R1044: its Spell text is resolving, on reveal or set under Paranoia (R3806000); only `Some(true)`.
  */
 revealing?: true, };

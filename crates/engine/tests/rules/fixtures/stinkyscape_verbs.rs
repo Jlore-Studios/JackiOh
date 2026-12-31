@@ -1,9 +1,8 @@
 //! Test-only cards for Stinkyscape's verbs (#1849): Spell Damage immunity (R1849000), Evolve (R1849001),
-//! exile for destroy (R1849002), reflection (R1849003), redirect (R1849004), Gauntlet (R1849005), no
-//! Defense Position (R1849006), forced attacker (R1849007), ally attacked (R1849008), reveal chance
-//! (R1849009), combat-death Trap (R1875006, #1875); engine verbs and flags alone, so the engine never
-//! imports `crates/cards`. Ids: `sv-` from 18490 (R1884001's reprieves 18455-18456), unique among
-//! fixtures.
+//! exile for destroy (R1849002), reflection (R1849003), redirect (R1849004), Gauntlet (R1849005), no Defense
+//! Position (R1849006), forced attacker (R1849007), ally attacked (R1849008), reveal chance (R1849009),
+//! combat-death Trap (R1875006, #1875); the engine never imports `crates/cards`. Ids: `sv-` from 18490
+//! (R1884001's reprieves 18455-18456).
 
 use jackioh_engine::combat::ally_attacked_of;
 use jackioh_engine::effects;
@@ -46,7 +45,7 @@ pub const PLATING: &str = "sv-plating";
 pub const PLATING_R: &str = "sv-plating-r";
 /// The Radiant plating's flags on a 2/6 attacker.
 pub const SPIKED: &str = "sv-spiked";
-/// A Field Trap revealed by damage on your turn, which it redirects to your opponent (up to 20).
+/// A Field Trap revealed by damage on your turn, redirecting it to your opponent (up to 20).
 pub const MASOCHISM: &str = "sv-masochism";
 /// A Field Trap: the same, "and double it (up to 40)".
 pub const MASOCHISM_R: &str = "sv-masochism-r";
@@ -74,8 +73,7 @@ pub const GRUNT: &str = "sv-grunt";
 pub const TAUNTER: &str = "sv-taunter";
 pub const FLYER: &str = "sv-flyer";
 pub const PLAIN: &str = "sv-plain";
-/// A Trap: when one of your Units would die in combat, give it +10 Health (Stinkyscape #138's shape,
-/// R1875006).
+/// A Trap: when one of your Units would die in combat, give it +10 Health (as Stinkyscape #138, R1875006).
 pub const REPRIEVE: &str = "sv-reprieve";
 /// R1884001: a never-spent Field Spell replacement bolting the dying Unit, which the bolt's state check
 /// would ask again.
@@ -150,8 +148,7 @@ fn opponent_attacks(id: &'static str) -> TriggerDef {
     })
 }
 
-/// Masochism's reveal: damage to its controller's hero on their turn; its static flag acts once
-/// face-up.
+/// Masochism's reveal: damage to its controller's hero on their turn; its static flag acts once face-up.
 fn own_turn_damage(id: &'static str) -> TriggerDef {
     TriggerDef::new(id, &[GameEventType::Damage], |_ctx, _event| Vec::new()).with_when(|ctx, event| {
         matches!(event, GameEvent::Damage { target_id, .. } if *target_id == format!("hero-{}", ctx.controller))
@@ -204,8 +201,8 @@ fn warp(random: bool) -> Script {
     }
 }
 
-/// The reprieve's `wouldDie` replacement for a Unit killed in combat (`DyingUnit.combat`), its
-/// follow-up resolving before anything moves (`resolveFirst`).
+/// The reprieve's `wouldDie` replacement for a Unit killed in combat (`DyingUnit.combat`), its follow-up
+/// resolving before anything moves (`resolveFirst`).
 fn reprieve() -> Script {
     let in_combat = |event: &ReplacedEvent, controller: PlayerId| match event {
         ReplacedEvent::WouldDie { units } => units
@@ -246,7 +243,7 @@ fn reprieve() -> Script {
     }
 }
 
-/// R1884001: the replacement bolting the dying Unit, whose cast's state check meets the same death.
+/// R1884001: the replacement bolting the dying Unit; the cast's state check meets the same death.
 fn endless_reprieve(asking: bool) -> Script {
     let in_combat = |event: &ReplacedEvent, controller: PlayerId| match event {
         ReplacedEvent::WouldDie { units } => units
@@ -657,7 +654,6 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// `harness::setup_catalog` plus these cards and scripts.
 pub fn register_stinkyscape_verbs() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

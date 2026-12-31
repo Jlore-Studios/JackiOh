@@ -2,10 +2,10 @@
 import type { CardType } from "./CardType";
 
 /**
- * R4589000, R4592000: one face-up play: what, face, type, Chinese (R1300), player-turn.
+ * R4589000, R4592000: one face-up play; `chinese` is R1300.
  */
 export type FaceUpPlay = { defId: string, radiant: boolean, type: CardType, chinese?: true, 
 /**
- * R8973000: the numbers printed on the played card (`CardInstance.stamped`), which a copy of it keeps.
+ * R8973000: the played card's printed numbers (`CardInstance.stamped`), which a copy keeps.
  */
 stamped?: { [key in string]: number }, turn: number, };

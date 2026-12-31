@@ -1,0 +1,26 @@
+/* R10343025: a Two-Man pair (Zone.tsx). Its cards share the zone's width, the front on the left, each in a seat that is
+   a `.zone` too, so a card, its switch and its badges sit in the seat as a lone card's sit in the zone. */
+.zone[data-pair]::before,
+.pair-seat::before {
+  display: none;
+}
+
+/* `min-width`: a phone's zone is under twice the 44 px floor `.zone` has there, so two seats at the floor would
+   cover the neighboring lanes. */
+.board .zone.pair-seat {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+}
+
+/* A desktop card's width follows its row's height (board.css), which is more than a seat is wide: here the height
+   follows the width instead, so both cards keep their shape. */
+@media (min-width: 761px) and (min-height: 501px) {
+  .zone.pair-seat > .card.card {
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+  }
+}

@@ -1,0 +1,52 @@
+/* The Almanac's Battlegrounds tab (R10561002), on the deck builder's browse pane; only its heroes and augments, which
+   have no card face, are drawn here. */
+
+.bg-almanac__kinds {
+  flex-wrap: wrap;
+}
+
+.bg-almanac .db-pool {
+  margin: 0;
+  list-style: none;
+}
+
+.deckbuilder .bg-almanac__entries {
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+}
+
+.bg-almanac__entry {
+  display: grid;
+  align-items: start;
+  padding: var(--space-4);
+  gap: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+
+.bg-almanac__entry > .bg-portrait {
+  width: 64px;
+  height: 64px;
+}
+
+.bg-almanac__entry :is(h2, p) {
+  margin: 0;
+}
+
+.bg-almanac__entry h2 {
+  font-size: var(--type-lg);
+}
+
+.bg-almanac__power {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bg-almanac__more {
+  color: var(--text-dim);
+  font-size: var(--type-md);
+}

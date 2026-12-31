@@ -1,5 +1,5 @@
-//! A bit for each hook and flag a card's script declares and each event its triggers answer, so a walk of the
-//! board for a hook no card of the game has is skipped (`GameState::may_have`). Derived, never state.
+//! A bit for each hook and flag a card's script declares and each event its triggers answer, so a board walk
+//! for a hook no card of the game has is skipped (`GameState::may_have`). Derived, never state.
 
 use crate::script::{Script, StaticFlags, TriggerDef};
 use crate::state::{CardInstance, GameState};
@@ -92,7 +92,7 @@ features! {
         pilots_turn, hints_plays, scouts_plays, lends_equip, burns_on_damage, toxic_on_damage,
         infinite_mana, damage_burns, damage_is_toxic, damage_also_burns, damage_also_toxic,
         flashback_without_cry, attacks_per_turn, attacks_only_across, freezes_damaged, counts_subdued,
-        counts_launches, deck_cast_from_hand, counts_hits, counts_summons,
+        counts_launches, deck_cast_from_hand, burns_duos_of, counts_hits, counts_summons,
         damage_pool, counters_ranged, counters_ranged_all, graveyard_price, ignores_taunt, spell_echo_aura,
         activate_uses_aura, disenchants_unit_tokens, endless_evolve, reads_play_discounts,
         reads_played_costs,
@@ -188,7 +188,6 @@ impl FaceText {
         self.features.has(feature)
     }
 
-    /// Whether its printed triggers in `zone` answer `event`.
     pub(crate) fn answers(&self, zone: TriggerZone, event: GameEventType) -> bool {
         self.wakes[wakes_at(zone)] & wake(event) != 0
     }
@@ -228,8 +227,8 @@ impl CardText {
     }
 }
 
-/// What the texts of a game's cards declare between them, each joined as it enters (`note_text`). Unknown until
-/// `index_texts` and in every copy but a step's own (`carry_texts`), when any hook may be there.
+/// What the texts of a game's cards declare together, each joined as it enters (`note_text`). Unknown, so any
+/// hook may be there, until `index_texts` and in every copy but a step's own (`carry_texts`).
 #[derive(Default)]
 pub struct GameTexts(Option<Box<FaceText>>);
 
@@ -252,7 +251,6 @@ impl std::fmt::Debug for GameTexts {
 }
 
 impl GameState {
-    /// Whether some card of the game may declare `feature`.
     pub fn may_have(&self, feature: Feature) -> bool {
         self.texts.0.as_ref().is_none_or(|texts| texts.has(feature))
     }
@@ -278,7 +276,7 @@ fn texts_held(state: &GameState) -> FaceText {
     held
 }
 
-/// Reads what the game's texts declare, so `may_have` can say no while the engine alone changes the state
+/// Reads what the game's texts declare, so `may_have` can say no while only the engine changes the state
 /// (`forget_texts` before others may).
 pub fn index_texts(state: &mut GameState) {
     let held = texts_held(state);
@@ -308,7 +306,7 @@ pub(crate) fn note_text(state: &mut GameState, def_id: &str) {
     }
 }
 
-/// `note_text` of the text `card` runs and its own, for one that comes back from outside the zones.
+/// `note_text` of the text `card` runs and its own, for one returning from outside the zones.
 pub(crate) fn note_card_text(state: &mut GameState, card: &CardInstance) {
     if let Some(mut texts) = state.texts.0.take() {
         crate::scripts::join_card_text(state, card, &mut texts);
@@ -316,7 +314,7 @@ pub(crate) fn note_card_text(state: &mut GameState, card: &CardInstance) {
     }
 }
 
-/// Fails when the index was never told of a text `texts_held` finds; every debug step and real move ends on it.
+/// Fails when the index lacks a text `texts_held` finds; every debug step and real move ends on it.
 #[cfg(any(debug_assertions, feature = "testkit"))]
 pub(crate) fn assert_texts_whole(state: &GameState) {
     if let Some(texts) = state.texts.0.as_ref() {
@@ -374,8 +372,8 @@ mod tests {
     }
 }
 
-/// The index over a search's steps, on fixtures: `tx-caller`, a Spell whose Cry summons `tx-late`, the one card
-/// here with a trigger, and `tx-idle`, a plain Unit.
+/// The index over a search's steps: `tx-caller`, a Spell whose Cry summons `tx-late`, the only card with a
+/// trigger, and `tx-idle`, a plain Unit.
 #[cfg(all(test, feature = "testkit"))]
 mod step_tests {
     use super::*;
@@ -462,7 +460,7 @@ mod step_tests {
     fn a_search_step_starts_from_the_last_steps_index() {
         let start = table();
         let mut first = searched(&start, &call(&start));
-        // Of no card here, so a step that read the cards again would not know it.
+        // On no card here, so a step that read the cards again would lose it.
         let known = first.texts.0.as_mut().expect("a search's result keeps its index");
         assert!(!known.has(Feature::gauntlet));
         known.features.add(Feature::gauntlet);

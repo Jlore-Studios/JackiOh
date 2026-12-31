@@ -1,8 +1,7 @@
 //! R1571000 (#1571): an own-graveyard card a permission admits, with no listed play, says why
-//! (`CardView.play_reason`, §10.8) as a hand card does (R979000): R979000's first refusal in order, then the
-//! permissions' price step (`graveyard_play::why_graveyard_price_unpaid`); the client only reads it
-//! (CLAUDE.md rule 7). Fixtures from play pipeline B (docs/classic-sets.md B5): Second Wind, Radiant Second
-//! Wind (price (1)+), Corpse Plantation (Units, in Plague Counters).
+//! (`CardView.play_reason`, §10.8) as a hand card does (R979000): its first refusal in order, then the
+//! permissions' price step (`why_graveyard_price_unpaid`); the client only reads it (CLAUDE.md rule 7).
+//! Fixtures: B5's play pipeline B.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -204,7 +203,7 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
         put_at(&mut state, &second_wind().id, slot(P2, Row::Backrow, 1));
         in_graveyard(&mut state, &three_spell().id, P2);
 
-        // P2 may not act on P1's turn; the opponent's piles carry no key either way.
+        // P2 may not act on P1's turn; the opponent's piles never carry the key.
         assert!(
             view_for(&state, P2)
                 .you
@@ -248,7 +247,7 @@ mod r2975000_i13_holds_the_graveyard_to_its_reason {
 
     #[test]
     fn r2975000_i13_asks_a_reason_of_an_admitted_card_and_none_of_an_unadmitted_one() {
-        // R1571000: a permission admits the Spell, price out of reach: it says why.
+        // R1571000: a permission admits the Spell, but its price is out of reach.
         let mut state = pb_playing("r2975000-grave");
         put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
         let spell = in_graveyard(&mut state, &three_spell().id, P1);

@@ -1,8 +1,8 @@
 //! Transform and Vanilla (§6.3) rewrite a card, so Immutable refuses both (R23). A Transform puts a new
 //! instance in place with no Cry (R1), but it arrives and runs its start-of-game clause (R4816000); the old
-//! card ceases to exist (R35). Vanilla is a flag the layers read (§10.4), so stats, buffs and damage survive
-//! it and the shared definition stays unedited. A retired card reaches `zones::cease_to_exist` as a copy: it
-//! has left its pile.
+//! card ceases to exist (R35). Vanilla is a flag the layers read (§10.4), so buffs and damage survive it and
+//! the shared definition stays unedited. A retired card reaches `zones::cease_to_exist` as a copy: it has
+//! left its pile.
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -34,7 +34,7 @@ use super::card_scope::{CardScope, CardScopeOptions, cards_in_card_scope};
 use super::summon::{clone_of, row_of};
 use super::targets::{TargetSpec, instance_by_id_or_spec, instance_on_its_stay, resolve_target};
 
-/// Which card to rewrite: a pick (R81), or an id a trigger read off its event (#41).
+/// A pick (R81), or an id a trigger read off its event (#41).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -45,8 +45,8 @@ pub struct TransformTarget {
     pub instance_id: Option<String>,
 }
 
-/// §6.3 Replace in place (`zones::replace_in_zone`): no summon (§6.2), so no §3.2 Lock or reservation (R64)
-/// refuses it, #36's (R46, R15) included (R35); a Stack pile keeps its dormant cards (§3.2).
+/// §6.3 Replace in place: no summon (§6.2), so no §3.2 Lock or reservation (R64) refuses it, #36's (R46, R15)
+/// included (R35); a Stack pile keeps its dormant cards (§3.2).
 fn replace_on_field(
     ctx: &mut EffectContext<'_>,
     old: &CardInstance,
@@ -54,7 +54,7 @@ fn replace_on_field(
     radiant: bool,
 ) -> Option<CardInstance> {
     let at = slot_of(ctx.state, old)?;
-    // R446, R1081000: carried or backrow-standing, replaced as a Unit.
+    // R446, R1081000: replaced as a Unit.
     let row_here = if is_carried(ctx.state, old) || crate::zones::stands_in_backrow(ctx.state, old) {
         Row::Units
     } else {
@@ -91,7 +91,7 @@ fn replace_on_field(
 }
 
 /// R4816000, R151: the start-of-game clause runs after `transformed`, as in `summon_onto` (R3134002), for the
-/// controller (`subsystems::fuse`).
+/// controller.
 fn run_arrival_clause(ctx: &mut EffectContext<'_>, id: &str) {
     let Some(live) = find_instance(ctx.state, id).cloned() else {
         return;
@@ -139,7 +139,7 @@ fn replace_off_field(
         .iter()
         .position(|card| card.id == old.id)?;
 
-    // R7599000: a card seen in a hand is seen as what it becomes there.
+    // R7599000: a card seen in a hand is seen as what it becomes.
     let seen = at == OffFieldZone::Hand && crate::revealed_hand::is_marked(ctx.state, owner, &old.id);
     let mut retired = old.clone();
     cease_to_exist(&mut *ctx.state, &mut retired);
@@ -198,13 +198,13 @@ pub struct TransformArgs {
     pub def_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// MD-B10, R921: the price, in a hand or deck (R766).
+    /// MD-B10, R921: only in a hand or deck (R766).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_override: Option<i32>,
     /// ME-CN, R921: shown in Chinese (Meditative #37).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chinese: Option<bool>,
-    /// R9994003 (VG #87.1): the new card is Buffed this many times (R386).
+    /// R9994003 (VG #87.1): times the new card is Buffed (R386).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub upgrade: Option<i32>,
 }
@@ -259,7 +259,7 @@ fn transformable(ctx: &EffectContext<'_>, old: &CardInstance) -> bool {
     !(old.zone.z() == ZoneName::Field && crate::layers::is_immutable(ctx.state, old))
 }
 
-/// Replace `old` with a new `def` card in place; `None` when refused.
+/// `None` when refused.
 fn replace_card(
     ctx: &mut EffectContext<'_>,
     old: &CardInstance,
@@ -368,7 +368,7 @@ pub fn vanilla(args: TransformTarget) -> Effect {
                 stored.damage = (view.max_health - 1).max(0);
             }
         }
-        // Both sides name the same card, for the client's animation.
+        // Both sides name one card, for the client's animation.
         ctx.events.push(GameEvent::Transformed {
             instance_id: card.id.clone(),
             from_def_id: card.def_id.clone(),
@@ -377,7 +377,7 @@ pub fn vanilla(args: TransformTarget) -> Effect {
             hidden_from: None,
             creator: None,
         });
-        // R1174000: removes Frozen, as Silence does Freeze.
+        // R1174000: as Silence does Freeze.
         crate::freeze::unfreeze(&mut ctx.sink, &card.id);
         // R3540004: and Burn and Toxic.
         crate::afflictions::clear_afflictions(&mut ctx.sink, &card.id);
@@ -435,7 +435,7 @@ pub struct TransformRandomArgs {
     /// MD-B10, R921: one definition for all.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub same: Option<bool>,
-    /// MD-B10, R921: the price, in a hand or deck (R766).
+    /// MD-B10, R921: only in a hand or deck (R766).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_override: Option<i32>,
     /// ME-CN, R921: shown in Chinese.
@@ -449,9 +449,9 @@ pub struct TransformRandomArgs {
     pub lucky_lower_stats: Option<bool>,
 }
 
-/// E24, Classic+ #73.1 Classic Golem (R2285002): a §6.3 Transform into a `query` draw with `ctx.rng` (§5.1,
-/// B4.1), narrowed to cards that could take the place (R35). Immutable refuses (R23); nothing to draw draws
-/// nothing (R129); `readyToAttack` lifts sickness (R424).
+/// E24, Classic+ #73.1 Classic Golem (R2285002): a §6.3 Transform into a `query` draw (§5.1, B4.1), narrowed
+/// to cards that could take the place (R35). Immutable refuses (R23); nothing to draw draws nothing (R129);
+/// `readyToAttack` lifts sickness (R424).
 ///
 /// MD-B10, R921 (Meditative #32): `scope` replaces each scope card; `same` draws one definition for all (R31,
 /// R671, R35). Each hand or deck replacement rolls Glitch (R673).
@@ -480,7 +480,7 @@ pub fn transform_random(args: TransformRandomArgs) -> Effect {
                 _ => Vec::new(),
             },
         };
-        // R129: with nothing to replace, nothing is drawn.
+        // R129: nothing to replace, nothing drawn.
         if olds.is_empty() {
             return;
         }
@@ -493,7 +493,7 @@ pub fn transform_random(args: TransformRandomArgs) -> Effect {
             &args.query.clone().unwrap_or_default(),
             own.as_deref(),
         );
-        // `same`: one definition all could take. R6369000: every set's fits, the pick preferring the format.
+        // One definition all could take. R6369000: every set's fits, the pick preferring the format.
         let shared: Option<CardDef> = if args.same == Some(true) {
             let pool: Vec<&CardDef> = query_whole(&asked)
                 .into_iter()
@@ -614,8 +614,8 @@ pub fn transform_cost_step(args: TransformCostStepArgs) -> Effect {
                 continue;
             }
             let start = query_cost(def_of(Some(&*ctx.state), &old.def_id));
-            // R5238010: a negative step (Devolve) takes the highest at or below `start + step`, floored at 0;
-            // else the lowest at or above.
+            // R5238010: a negative step (Devolve) takes the highest at or below `start + step`; else the
+            // lowest at or above.
             let down = args.step < 0;
             let range = if down {
                 CostRange {
@@ -717,8 +717,8 @@ pub struct TransformBetterArgs {
     pub radiant: Option<TransformRadiant>,
 }
 
-/// R7768002 (VG #112): Transform (§6.3) the target Unit in place into a random [`better_in_every_way`] one, no
-/// Cry (R1); Immutable refuses (R23), and none better does nothing (R129).
+/// R7768002 (VG #112): Transform (§6.3) the target Unit in place into a random [`better_in_every_way`] one,
+/// no Cry (R1); Immutable refuses (R23), and none better does nothing (R129).
 pub fn transform_better(args: TransformBetterArgs) -> Effect {
     Effect::new("transformBetter", move |ctx| {
         let Some(old) = instance_by_id_or_spec(
@@ -807,8 +807,8 @@ fn copy_takes_place(ctx: &mut EffectContext<'_>, old: &CardInstance, mut copy: C
 }
 
 /// E24, Classic+ #4 Juhan Biggest Bat: each dormant card beneath the top of `of`'s pile (default the running
-/// card) is Replaced (§6.3) by R57's copy of the top, in place, still dormant (R13); Immutable stays (R23);
-/// the replaced cease (R35).
+/// card) is Replaced (§6.3) by R57's copy of the top, still dormant (R13); Immutable stays (R23); the
+/// replaced cease (R35).
 pub fn transform_beneath(args: TransformBeneathArgs) -> Effect {
     Effect::new("transformBeneath", move |ctx| {
         let spec = args.of.clone().unwrap_or(TargetSpec::SelfCard);
@@ -838,7 +838,7 @@ pub fn transform_beneath(args: TransformBeneathArgs) -> Effect {
     })
 }
 
-/// R4592007 (Infinite Assault #179 Style Transfer): transforms a unit into an R57 copy of another unit.
+/// R4592007 (Infinite Assault #179 Style Transfer): a unit becomes an R57 copy of another.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -883,8 +883,8 @@ pub struct SwapBookArgs {
 }
 
 /// Classic #55 Book of Wildfire, R671: the `instanceId` hand card is Replaced (§6.3, R35) by another
-/// non-token Book (R380, §5.1), not `from`'s, in place. A Temporary Book stays so (R637, R2179001): the swap
-/// precedes cleanup.
+/// non-token Book (R380, §5.1), not `from`'s. A Temporary Book stays so (R637, R2179001): the swap precedes
+/// cleanup.
 pub fn swap_book(args: SwapBookArgs) -> Effect {
     Effect::new("swapBook", move |ctx| {
         let Some(old) = instance_on_its_stay(ctx, &args.instance_id) else {

@@ -2,10 +2,10 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * `GameState.makers`' entry (R4672001): the card whose effect made a Created card, on the face it ran.
+ * `GameState.makers`' entry (R4672001): the maker of a Created card, on the face it ran.
  */
 export type MakerRecord = { card: string, radiant: boolean, 
 /**
- * R8748000: the seats that could read the maker as it made the card; empty in a save from before.
+ * R8748000: the seats that could read the maker then; empty in older saves.
  */
 readers?: Array<PlayerId>, };

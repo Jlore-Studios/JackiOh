@@ -1,8 +1,8 @@
-//! R8854000: the standard categories of the numbers a Buff, a Nerf and KY's Constant change (§6.3): each
-//! gives its numbers a direction, a step, a floor and a cap. A declared number's category is its key's, less
-//! any digits that end it, with its direction; when it is live is `tune_live.rs`'s table. The menu's own rows
-//! (cost, stats, keywords and their numbers, X, Plague) are `tune.rs`'s. A number that departs from its
-//! category has a reason in `docs/tune-audit.md` (`crates/cards/tests/cross/tune_audit.rs`).
+//! R8854000: the standard categories of the numbers a Buff, a Nerf and KY's Constant change (§6.3), each
+//! giving a direction, a step, a floor and a cap. A declared number's category is its key's, less any final
+//! digits, with its direction; when it is live is `tune_live.rs`'s table. The menu's own rows (cost, stats,
+//! keywords and their numbers, X, Plague) are `tune.rs`'s. A number that departs from its category has a
+//! reason in `docs/tune-audit.md` (`crates/cards/tests/cross/tune_audit.rs`).
 
 use crate::config::{TUNE_MIN_AMOUNT, TUNE_PERCENT_MAX, TUNE_PERCENT_STEP_MOST, TUNE_SET_COST_FLOOR};
 use crate::params::default_param_step;
@@ -19,7 +19,6 @@ pub enum TuneStep {
     One,
 }
 
-/// One row of `TUNE_CATEGORIES`.
 #[derive(Clone, Copy, Debug)]
 pub struct TuneCategory {
     pub name: &'static str,
@@ -517,7 +516,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
     },
 ];
 
-/// R8854000: the category of a number declared as `key` with this direction.
+/// R8854000: the category of a number declared as `key`.
 pub fn tune_category(key: &str, better: ParamBetter) -> Option<&'static TuneCategory> {
     let stem = key.trim_end_matches(|ch: char| ch.is_ascii_digit());
     TUNE_CATEGORIES
@@ -525,7 +524,7 @@ pub fn tune_category(key: &str, better: ParamBetter) -> Option<&'static TuneCate
         .find(|category| category.better == better && category.keys.contains(&stem))
 }
 
-/// R8854000: the step its category gives `param`, off the face it is tuned on (R482, R824000).
+/// R8854000: the step `category` gives `param`, off the face it is tuned on (R482, R824000).
 pub fn category_step(category: &TuneCategory, param: &Param) -> i32 {
     let printed = if param.tuned_on == Some(ParamTunedOn::Radiant) {
         param.radiant

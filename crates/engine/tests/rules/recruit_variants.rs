@@ -344,7 +344,7 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
             state,
             vec![recruit(args(json!({ "from": "exile", "whose": "enemy" })))],
         );
-        // Face-down, the trap gets a new id (R227): named by def and owner.
+        // Face-down, the trap gets a new id (R227), so match def and owner.
         let trap = must(
             card_at(state, slot(P1, Row::Backrow, 1)).cloned(),
             "the recruited trap",
@@ -376,7 +376,7 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
             );
             jackioh_engine::query::recruit_takes(&ctx, &args(literal.clone())).map(|card| card.id)
         };
-        // The newest, an (X)-cost Unit, can't land: the read, like the scan, names the Trap before it.
+        // The newest, an (X)-cost Unit, can't land: the read, like the scan, names the Trap.
         assert_eq!(takes(state), Some(trap.id.clone()));
         run_on(state, vec![recruit(args(literal.clone()))]);
         assert_eq!(

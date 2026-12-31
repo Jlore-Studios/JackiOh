@@ -1,13 +1,16 @@
-//! SPEC §8.19 VG+ T-smoke Smoke (R9663034, R9663035, R9663036, R638, R1829000, R10014001), with what #7 and #8 place Smokes
-//! with and #8's reading of the Smokes on a side.
+//! SPEC §8.19 VG+ T-smoke Smoke (R9663034, R10014001, R10343020, R10343023), with what #7 and #8 place Smokes
+//! with. Stack, Flexible, Brittle and Two-Man-L are catalog data: on a zone where a Unit acts it stands in front
+//! of that Unit, which acts still and which nothing can attack or damage (R10343023). Radiant, Brittle 5 (R276).
+//! `script_before_10343` keeps its Activate, up and down its pile, for replays (R9663035, R638, R1829000,
+//! R767000), and `smoke_lanes` #8's older reading of a side's Smokes (R9663036).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::zones::{BOTH_ROWS, zone_contents};
 
 pub const ID: &str = "vaingloriousplus-t-smoke";
 
-const BASE_USES: i32 = 1;
-const RADIANT_USES: i32 = 2;
+const EARLIER_USES: i32 = 1;
+const EARLIER_RADIANT_USES: i32 = 2;
 
 pub(crate) const PLACE_STEP: &str = "smokeZone";
 const PLACE_PROMPT: &str = "Choose a zone for a Smoke";
@@ -61,29 +64,48 @@ pub(crate) fn smoke_lanes(state: &GameState, side: PlayerId) -> Vec<i32> {
     lanes
 }
 
-fn smoke(uses: i32) -> Script {
+pub fn script() -> CardScripts {
+    CardScripts {
+        base: Script::default(),
+        radiant: Script::default(),
+    }
+}
+
+fn moving_smoke(uses: i32) -> Script {
     Script {
         activations: vec![pile_move_decl(uses)],
         ..Script::default()
     }
 }
 
-pub fn script() -> CardScripts {
+/// R767000: before #10343.
+pub fn script_before_10343() -> CardScripts {
     CardScripts {
-        base: smoke(BASE_USES),
-        radiant: smoke(RADIANT_USES),
+        base: moving_smoke(EARLIER_USES),
+        radiant: moving_smoke(EARLIER_RADIANT_USES),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_10343};
     use crate::testing::*;
+    use crate::under_kept_as;
     use jackioh_engine::effects::{PILE_MOVE_ABILITY, RAISE_FROM_PILE_ABILITY};
     use jackioh_engine::zones::zone_contents;
 
     /// VG+ #6: a Trap that waits for a death on the enemy's turn.
     const TRAP: &str = "vaingloriousplus-006";
+
+    /// Smoke as it was before Two-Man-L.
+    fn before(run: impl FnOnce()) {
+        let old = |def: &mut CardDef| {
+            for face in [&mut def.base, &mut def.radiant] {
+                face.keywords.retain(|keyword| *keyword != Keyword::TwoManL);
+            }
+        };
+        under_kept_as(ID, script_before_10343(), old, run);
+    }
 
     /// p1 holds `under` in backrow lane 1 with a Smoke on top.
     fn covered(under: Value, radiant: bool) -> Scenario {
@@ -119,31 +141,57 @@ mod tests {
 
     #[test]
     fn r10014001_on_a_unit_zone_it_covers_the_unit_there_and_is_no_unit() {
-        let (mut s, unit) = unit_covered();
-        let smoke = s.unit(P1, 1).expect("the Smoke");
-        assert_eq!(smoke.def_id, ID);
-        assert!(zones::lies_on_unit_zone(s.state(), &smoke));
-        assert!(active_units_of(s.state(), P1).is_empty(), "the Unit lies under it");
-        s.expect_in_zone(unit.as_str(), "field");
+        before(|| {
+            let (mut s, unit) = unit_covered();
+            let smoke = s.unit(P1, 1).expect("the Smoke");
+            assert_eq!(smoke.def_id, ID);
+            assert!(zones::lies_on_unit_zone(s.state(), &smoke));
+            assert!(active_units_of(s.state(), P1).is_empty(), "the Unit lies under it");
+            s.expect_in_zone(unit.as_str(), "field");
+        });
     }
 
     #[test]
     fn r10014001_it_moves_under_the_unit_and_lies_there_again_once_the_unit_is_gone() {
-        let (mut s, unit) = unit_covered();
-        s.activate(ID, json!({}));
-        let top = s.unit_at(P1, 1);
-        assert_eq!(top.id, unit, "the Unit is back on top");
-        assert_eq!(active_units_of(s.state(), P1).len(), 1);
-        s.end_turn();
-        s.end_turn();
-        s.activate(unit.as_str(), raise());
-        let smoke = s.unit(P1, 1).expect("the Smoke is back on top");
-        assert_eq!(smoke.def_id, ID);
-        assert!(zones::lies_on_unit_zone(s.state(), &smoke));
+        before(|| {
+            let (mut s, unit) = unit_covered();
+            s.activate(ID, json!({}));
+            let top = s.unit_at(P1, 1);
+            assert_eq!(top.id, unit, "the Unit is back on top");
+            assert_eq!(active_units_of(s.state(), P1).len(), 1);
+            s.end_turn();
+            s.end_turn();
+            s.activate(unit.as_str(), raise());
+            let smoke = s.unit(P1, 1).expect("the Smoke is back on top");
+            assert_eq!(smoke.def_id, ID);
+            assert!(zones::lies_on_unit_zone(s.state(), &smoke));
+        });
     }
 
     fn raise() -> Value {
         json!({ "ability": RAISE_FROM_PILE_ABILITY })
+    }
+
+    #[test]
+    fn r10343023_it_stands_in_front_of_the_unit_which_still_attacks_and_which_nothing_reaches() {
+        let (mut s, unit) = unit_covered();
+        let slot = ZoneSlot { player: P1, row: Row::Units, lane: 1 };
+        assert_eq!(s.unit(P1, 1).map(|front| front.def_id), Some(ID.to_string()));
+        assert_eq!(zones::rears_at(s.state(), slot).iter().map(|card| card.id.as_str()).collect::<Vec<_>>(), [unit.as_str()]);
+        assert!(s.activations_of(ID).is_empty());
+        let enemy = s.unit_at(P2, 1);
+        s.attack(unit.as_str(), &enemy);
+        assert_eq!(s.card(unit.as_str()).damage, 0, "what strikes back finds only the Smoke");
+        s.end_turn();
+        let aims: Vec<String> = s
+            .attacks_of(enemy.id.as_str())
+            .into_iter()
+            .filter_map(|action| match action {
+                ActionBody::Attack { target_id, .. } => Some(target_id),
+                _ => None,
+            })
+            .collect();
+        assert!(!aims.contains(&unit) && !aims.contains(&s.card(ID).id), "{aims:?}");
     }
 
     #[test]
@@ -159,71 +207,81 @@ mod tests {
 
     #[test]
     fn r9663035_base_moves_once_a_turn_and_the_card_above_brings_it_back() {
-        let mut s = covered(card_spec(MANA_WELL, false), false);
-        s.activate(ID, json!({}));
-        assert_eq!(pile(&s, P1, 1), vec![MANA_WELL, ID]);
-        assert!(s.activations_of(ID).is_empty(), "under a pile it does not act");
-        let well = s.backrow(P1, 1).expect("the card above");
-        assert!(
-            s.activations_of(&well).iter().all(|action| !matches!(
-                action,
-                ActionBody::Activate { ability: Some(id), .. } if id == RAISE_FROM_PILE_ABILITY
-            )),
-            "its one use is spent"
-        );
-        s.end_turn();
-        s.end_turn();
-        s.activate(&well, raise());
-        assert_eq!(pile(&s, P1, 1), vec![ID, MANA_WELL]);
-        s.expect_refused(|s| s.activate(ID, json!({})));
+        before(|| {
+            let mut s = covered(card_spec(MANA_WELL, false), false);
+            s.activate(ID, json!({}));
+            assert_eq!(pile(&s, P1, 1), vec![MANA_WELL, ID]);
+            assert!(s.activations_of(ID).is_empty(), "under a pile it does not act");
+            let well = s.backrow(P1, 1).expect("the card above");
+            assert!(
+                s.activations_of(&well).iter().all(|action| !matches!(
+                    action,
+                    ActionBody::Activate { ability: Some(id), .. } if id == RAISE_FROM_PILE_ABILITY
+                )),
+                "its one use is spent"
+            );
+            s.end_turn();
+            s.end_turn();
+            s.activate(&well, raise());
+            assert_eq!(pile(&s, P1, 1), vec![ID, MANA_WELL]);
+            s.expect_refused(|s| s.activate(ID, json!({})));
+        });
     }
 
     #[test]
     fn r9663035_radiant_goes_down_and_back_in_one_turn() {
-        let mut s = covered(card_spec(MANA_WELL, false), true);
-        s.activate(ID, json!({}));
-        let well = s.backrow(P1, 1).expect("the card above");
-        s.activate(&well, raise());
-        assert_eq!(pile(&s, P1, 1), vec![ID, MANA_WELL]);
-        s.expect_refused(|s| s.activate(ID, json!({})));
+        before(|| {
+            let mut s = covered(card_spec(MANA_WELL, false), true);
+            s.activate(ID, json!({}));
+            let well = s.backrow(P1, 1).expect("the card above");
+            s.activate(&well, raise());
+            assert_eq!(pile(&s, P1, 1), vec![ID, MANA_WELL]);
+            s.expect_refused(|s| s.activate(ID, json!({})));
+        });
     }
 
     #[test]
     fn r9663035_alone_in_its_zone_it_has_nowhere_to_move() {
-        let mut s = weapon_board(
-            "vgp-smoke-alone",
-            json!({ "backrow": [{ "def": ID, "lane": 1 }], "hand": [FILLER] }),
-            json!({}),
-        );
-        s.expect_refused(|s| s.activate(ID, json!({})));
+        before(|| {
+            let mut s = weapon_board(
+                "vgp-smoke-alone",
+                json!({ "backrow": [{ "def": ID, "lane": 1 }], "hand": [FILLER] }),
+                json!({}),
+            );
+            s.expect_refused(|s| s.activate(ID, json!({})));
+        });
     }
 
     #[test]
     fn r9663035_from_the_middle_of_a_pile_it_goes_under_all_of_it() {
-        let mut s = weapon_board(
-            "vgp-smoke-deep",
-            json!({
-                "backrow": [{ "def": MANA_WELL, "lane": 1 }, { "def": ID, "lane": 1, "stack": true }, { "def": ID, "lane": 1, "stack": true }],
-                "hand": [FILLER],
-            }),
-            json!({}),
-        );
-        let first = s.backrow(P1, 1).expect("the top Smoke");
-        s.activate(&first, json!({ "ability": PILE_MOVE_ABILITY }));
-        assert_eq!(pile(&s, P1, 1), vec![ID, MANA_WELL, ID]);
-        let second = s.backrow(P1, 1).expect("the Smoke now on top");
-        assert_ne!(second.id, first.id);
-        s.activate(&second, json!({ "ability": PILE_MOVE_ABILITY }));
-        assert_eq!(pile(&s, P1, 1), vec![MANA_WELL, ID, ID]);
+        before(|| {
+            let mut s = weapon_board(
+                "vgp-smoke-deep",
+                json!({
+                    "backrow": [{ "def": MANA_WELL, "lane": 1 }, { "def": ID, "lane": 1, "stack": true }, { "def": ID, "lane": 1, "stack": true }],
+                    "hand": [FILLER],
+                }),
+                json!({}),
+            );
+            let first = s.backrow(P1, 1).expect("the top Smoke");
+            s.activate(&first, json!({ "ability": PILE_MOVE_ABILITY }));
+            assert_eq!(pile(&s, P1, 1), vec![ID, MANA_WELL, ID]);
+            let second = s.backrow(P1, 1).expect("the Smoke now on top");
+            assert_ne!(second.id, first.id);
+            s.activate(&second, json!({ "ability": PILE_MOVE_ABILITY }));
+            assert_eq!(pile(&s, P1, 1), vec![MANA_WELL, ID, ID]);
+        });
     }
 
     #[test]
     fn r9663035_a_face_down_trap_above_it_holds_no_activate() {
-        let mut s = covered(card_spec(TRAP, false), true);
-        s.activate(ID, json!({}));
-        let trap = s.backrow(P1, 1).expect("the Trap");
-        assert_eq!(trap.def_id, TRAP);
-        assert!(s.activations_of(&trap).is_empty());
-        s.expect_refused(|s| s.activate(&trap, raise()));
+        before(|| {
+            let mut s = covered(card_spec(TRAP, false), true);
+            s.activate(ID, json!({}));
+            let trap = s.backrow(P1, 1).expect("the Trap");
+            assert_eq!(trap.def_id, TRAP);
+            assert!(s.activations_of(&trap).is_empty());
+            s.expect_refused(|s| s.activate(&trap, raise()));
+        });
     }
 }

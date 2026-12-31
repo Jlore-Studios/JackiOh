@@ -1,4 +1,4 @@
-//! The card test harness (BUILD M4-T3; SURFACE §8); its `mod tests` tests the harness itself.
+//! The card test harness (BUILD M4-T3; SURFACE §8).
 //!
 //! Card tests call `jackioh_cards::register_all()` or install fixtures
 //! (`register_catalog`/`register_scripts`, thread-local, SURFACE §8). Scenarios are built by engine
@@ -6,24 +6,23 @@
 //!
 //! DEFAULTS (`seed`, `turn`, `active` change them): seed "jackioh-harness", active "p1", turn 9: the active
 //! side has started 5 turns and is at MAX_MANA, the other 4 and one short of it (§2.3, §2.5: `turnsStarted`
-//! follows `active`/`turn`); `SideSetup.mana` sets `current` only. The scenario starts in `main`, skipping the mulligan,
-//! `begin_game` and the opening `start_turn`: setup draws nothing, fires no trigger, `field` units are not
+//! follows `active`/`turn`); `SideSetup.mana` sets `current` only. Play starts in `main`, with no mulligan,
+//! `begin_game` or opening `start_turn`: setup draws nothing and fires no trigger; `field` units are not
 //! summoning sick, both exertions unspent.
 //!
-//! SIDE SETUP (each key's rule is on its `FieldEntry` or `CostSetup` field): `def` and `defId` are aliases,
-//! exactly one required; a bare string is `{ def }`. `radiant: true` works in any zone, a library's top
-//! included (#21, #23). An entry's row comes from its def's type (`row` overrides it); a Spell is refused in
-//! either (§3.2). Lanes are handed out per row, `field` first: a named `lane` is kept, the rest take the
-//! leftmost free zone; a `stack: true` entry buries the card in its lane, so a pile's list reads bottom-first
-//! (R13). A side key the harness does not read panics by name, so a stray `units` never leaves a side
-//! silently empty (#6446).
+//! SIDE SETUP (key rules are on `FieldEntry` and `CostSetup`): exactly one of the aliases `def` and `defId`;
+//! a bare string is `{ def }`. `radiant: true` works in any zone, a library's top included (#21, #23). An
+//! entry's row comes from its def's type unless `row` says; a Spell is refused in either (§3.2). Lanes are
+//! handed out per row, `field` first: a named `lane` is kept, the rest take the leftmost free zone; a `stack:
+//! true` entry buries the card in its lane, so a pile lists bottom-first (R13). An unread side key panics by
+//! name, so a stray `units` never leaves a side silently empty (#6446).
 //!
-//! STRING REFERENCES, first match wins: an instance id existing now, a catalog id, a SPEC §5 index (`"43"`,
-//! `"51.1"`, `"T-rush"`), a card name (exact, then case-insensitive). The last three take the first instance
-//! of that def, the active player's first: hand, unit zones (lane by lane, a pile's top first), backrow,
-//! graveyard, exile, library, resolving. `play` searches hands only, `attack`/`switch_position` the field
-//! only. No match panics listing what was there; for one of several copies pass the `CardInstance`. A
-//! stand-in id (`stand_in.rs`, #3486) names the card it builds.
+//! STRING REFERENCES, first match wins: a live instance id, a catalog id, a SPEC §5 index (`"43"`, `"51.1"`,
+//! `"T-rush"`), a card name (exact, then case-insensitive). The last three take the def's first instance, the
+//! active player's first: hand, unit zones (lane by lane, a pile's top first), backrow, graveyard, exile,
+//! library, resolving. `play` searches hands only, `attack`/`switch_position` the field only. No match panics
+//! listing what was there; for one of several copies pass the `CardInstance`. A stand-in id (`stand_in.rs`,
+//! #3486) names the card it builds.
 //!
 //! INSTANCES ARE SNAPSHOTS, stale after a step: methods re-resolve them by `id`, but read state with
 //! `s.card(inst)`, `s.unit(p, lane)` or `s.expect_stats(…)`.
@@ -32,9 +31,9 @@
 //! nothing meaningful left auto-ends (`turnAutoEnded`, §2.5), so tests crossing turns give each side a card
 //! or unit. `start_turn()` keeps the turn.
 //!
-//! `expect_in_zone(card, "field")` counts unit zones and the backrow, buried cards included; `"gone"` is in
-//! no pile (§3.2 / R11). `expect_refused` and `expect_refused_with` pass on refusals alone (#1247),
-//! `expect_throw_with` on other panics. `view()` is `view_for` (§10.8).
+//! `expect_in_zone(card, "field")` counts both rows, buried cards included; `"gone"` is in no pile (§3.2 /
+//! R11). `expect_refused` and `expect_refused_with` pass on refusals alone (#1247), `expect_throw_with` on
+//! other panics. `view()` is `view_for` (§10.8).
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -68,8 +67,7 @@ pub const DEFAULT_TURN: i32 = 9;
 
 // Test-only registries (SURFACE §8)
 
-// SURFACE §3's one exception to "no mutable statics", `testkit` only: each leaks a bounded few `&'static`s,
-// handed out like the `OnceLock`'s.
+// SURFACE §3's one exception to "no mutable statics", `testkit` only: each leaks a bounded few `&'static`s.
 thread_local! {
     static CATALOG_OVERRIDE: Cell<Option<&'static CardDefs>> = const { Cell::new(None) };
     static CATALOG_VERSION_OVERRIDE: Cell<Option<&'static str>> = const { Cell::new(None) };
@@ -97,14 +95,14 @@ pub fn register_catalog_as(defs: CardDefs, catalog_version: &str) {
     CATALOG_VERSION_OVERRIDE.with(|cell| cell.set(Some(version)));
 }
 
-/// `scripts::script_of()`'s whole registry here until `clear_overrides()`.
+/// Replaces `scripts::script_of()`'s registry until `clear_overrides()`.
 pub fn register_scripts(scripts: IndexMap<String, CardScripts>) {
     let scripts: &'static IndexMap<String, CardScripts> = Box::leak(Box::new(scripts));
     SCRIPTS_OVERRIDE.with(|cell| cell.set(Some(scripts)));
 }
 
-/// `register_catalog` and `register_scripts` over cards that are already `'static`, leaking nothing: what a
-/// test support `static` hands each test's thread (#8780). Every other override stays as it is.
+/// `register_catalog` and `register_scripts` over `'static` cards, leaking nothing: a test support `static`
+/// serves each test's thread (#8780). Other overrides stay.
 pub fn register_shared_cards(defs: &'static CardDefs, scripts: &'static IndexMap<String, CardScripts>) {
     CATALOG_OVERRIDE.with(|cell| cell.set(Some(defs)));
     CATALOG_VERSION_OVERRIDE.with(|cell| cell.set(Some("test")));
@@ -123,8 +121,7 @@ pub fn scripts_override() -> Option<&'static IndexMap<String, CardScripts>> {
     SCRIPTS_OVERRIDE.with(Cell::get)
 }
 
-/// ME-STATS, R3049000: the win-rate table here (`catalog::registered_win_rates()`) for states with no
-/// snapshot.
+/// ME-STATS, R3049000: `catalog::registered_win_rates()` for states with no snapshot.
 pub fn register_win_rates(table: crate::win_rates::WinRateTable) {
     let table: &'static crate::win_rates::WinRateTable = Box::leak(Box::new(table));
     WIN_RATES_OVERRIDE.with(|cell| cell.set(Some(table)));
@@ -134,7 +131,7 @@ pub fn win_rates_override() -> Option<&'static crate::win_rates::WinRateTable> {
     WIN_RATES_OVERRIDE.with(Cell::get)
 }
 
-/// R1183004: code blocks by catalog id, sorted (`catalog::code_block_of`).
+/// R1183004: `catalog::code_block_of`'s, by catalog id.
 pub fn register_code_blocks(blocks: Vec<(&str, &str)>) {
     let mut owned: Vec<(&'static str, &'static str)> = blocks
         .into_iter()
@@ -153,7 +150,7 @@ pub fn code_blocks_override() -> Option<crate::catalog::CodeBlocks> {
     CODE_BLOCKS_OVERRIDE.with(Cell::get)
 }
 
-/// R767000: shipped catalogs (`catalog::shipped_catalog()`).
+/// R767000: `catalog::shipped_catalog()`'s.
 pub fn register_shipped(catalogs: Vec<crate::catalog::ShippedCatalog>) {
     let catalogs: &'static [crate::catalog::ShippedCatalog] = Box::leak(catalogs.into_boxed_slice());
     SHIPPED_OVERRIDE.with(|cell| cell.set(Some(catalogs)));
@@ -163,8 +160,7 @@ pub fn shipped_override() -> Option<&'static [crate::catalog::ShippedCatalog]> {
     SHIPPED_OVERRIDE.with(Cell::get)
 }
 
-/// R3538002: past definitions (`<card>@<version>`, oldest first) for `catalog::past_ids_of` and
-/// `catalog::past_def`.
+/// R3538002: `<card>@<version>`, oldest first, for `catalog::past_ids_of` and `catalog::past_def`.
 pub fn register_past_defs(defs: Vec<CardDef>) {
     let defs: &'static [CardDef] = Box::leak(defs.into_boxed_slice());
     PAST_DEFS_OVERRIDE.with(|cell| cell.set(Some(defs)));
@@ -174,7 +170,7 @@ pub fn past_defs_override() -> Option<&'static [CardDef]> {
     PAST_DEFS_OVERRIDE.with(Cell::get)
 }
 
-/// R1846000: fixture code lines for `catalog::card_metrics`, sorted, with the BUSTED and complicated lists
+/// R1846000: code lines for `catalog::card_metrics`, with the BUSTED and complicated lists
 /// `crates/cards/build.rs` would compile.
 pub fn register_code_lines(lines: Vec<(&str, usize)>) {
     let mut owned: Vec<(&'static str, usize)> = lines
@@ -204,7 +200,7 @@ pub fn card_metrics_override() -> Option<crate::catalog::CardMetrics> {
     CARD_METRICS_OVERRIDE.with(Cell::get)
 }
 
-/// R1853001: Marketplace lots (`marketplace::marketplace_table`).
+/// R1853001: `marketplace::marketplace_table`'s lots.
 pub fn register_marketplace_table(table: &'static [crate::config::MarketLot]) {
     MARKETPLACE_TABLE_OVERRIDE.with(|cell| cell.set(Some(table)));
 }
@@ -213,8 +209,8 @@ pub fn marketplace_table_override() -> Option<&'static [crate::config::MarketLot
     MARKETPLACE_TABLE_OVERRIDE.with(Cell::get)
 }
 
-/// #1035: a thread's overrides for another thread to `install`, so a blocking pool reads the test's cards and
-/// pool shift (#3117). Nothing is copied.
+/// #1035: a thread's overrides for another to `install`, so a blocking pool reads the test's cards and pool
+/// shift (#3117).
 #[derive(Clone, Copy)]
 pub struct ThreadOverrides {
     catalog: Option<&'static CardDefs>,
@@ -230,7 +226,7 @@ pub struct ThreadOverrides {
 }
 
 impl ThreadOverrides {
-    /// Installs these on the calling thread, clearing absent ones.
+    /// Overrides this thread, clearing absent ones.
     pub fn install(self) {
         CATALOG_OVERRIDE.with(|cell| cell.set(self.catalog));
         CATALOG_VERSION_OVERRIDE.with(|cell| cell.set(self.catalog_version));
@@ -276,8 +272,8 @@ pub fn clear_overrides() {
 
 // Public types
 
-/// A string or a `CardInstance` held by id (def id for the message once gone), so a read's copy feeds the
-/// next step.
+/// A string, or a `CardInstance` by id (def id for the message once gone), so a read's copy feeds the next
+/// step.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CardRef {
     Text(String),
@@ -320,7 +316,7 @@ impl From<&CardInstance> for CardRef {
     }
 }
 
-/// A seat: `PlayerId::P1`, `"p1"`, or `()`/`None` for the active player.
+/// `PlayerId::P1`, `"p1"`, or `()`/`None` for the active player.
 pub trait SeatRef {
     fn seat_or(self, active: PlayerId) -> PlayerId;
 }
@@ -359,10 +355,10 @@ pub struct PlayOptions {
     /// 1-based lane in the def's row; omitted, R64's leftmost free.
     #[serde(default)]
     pub zone: Option<i32>,
-    /// `zone`'s row when not the def's: a Unit topping a carrier (C+ #33, R446).
+    /// When not the def's: a Unit topping a carrier (C+ #33, R446).
     #[serde(default)]
     pub row: Option<Row>,
-    /// R5238002: `zone`'s side (`"p1"`/`"p2"`); omitted, the player's.
+    /// R5238002: `zone`'s side; by default the player's.
     #[serde(default)]
     pub player: Option<PlayerId>,
     #[serde(default)]
@@ -379,13 +375,13 @@ pub struct PlayOptions {
     /// Tribute units (field references).
     #[serde(default)]
     pub tributes: Option<Vec<String>>,
-    /// R783004: play face-down as a Trap by Cloaked (`cloaked`).
+    /// R783004: face-down as a Trap by Cloaked (`cloaked`).
     #[serde(default)]
     pub face_down: Option<RevealAt>,
 }
 
-/// B3.2, R384: an Activate's choices travel in the action (R81); with no `ability`, `modes` or `tributes` the
-/// harness sends the old alias `activatePower`, routed as `activate` (R43).
+/// B3.2, R384: an Activate's choices travel in the action (R81); with no `ability`, `modes` or `tributes` it
+/// sends the old alias `activatePower`, routed as `activate` (R43).
 #[derive(Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ActivateOptions {
@@ -408,7 +404,7 @@ pub struct ScenarioOptions {
     pub p1: Option<SideSetup>,
     #[serde(default)]
     pub p2: Option<SideSetup>,
-    /// A number, so fractions and negatives are refused by name.
+    /// A float, so fractions and negatives are refused by name.
     #[serde(default)]
     pub turn: Option<f64>,
     #[serde(default)]
@@ -416,10 +412,10 @@ pub struct ScenarioOptions {
     /// R417: each seat's last board for C+ #29 (seat order).
     #[serde(default)]
     pub last_boards: Option<LastBoardInput>,
-    /// R678: the two other games' boards a Glitch may lay down (seat order).
+    /// R678: two other games' boards for a Glitch (seat order).
     #[serde(default)]
     pub glitch_boards: Option<LastBoardInput>,
-    /// R3049000: the win-rate snapshot M #50 and M+ #2 read first.
+    /// R3049000: the snapshot M #50 and M+ #2 read first.
     #[serde(default)]
     pub win_rates: Option<crate::win_rates::WinRateTable>,
 }
@@ -466,7 +462,7 @@ fn describe_instance(state: &GameState, card: &CardInstance) -> String {
 fn side_order(state: &GameState, player: PlayerId, scope: Where) -> Vec<&CardInstance> {
     let side = &state.players[player];
     let units: Vec<&CardInstance> = side.units.iter().flatten().flatten().collect();
-    // B5 E21, R446: carried Units and buried backrow cards are on the field too.
+    // B5 E21, R446: carried Units and buried backrow cards count.
     let mut backrow: Vec<&CardInstance> = side.backrow.iter().flatten().collect();
     backrow.extend(side.carried.iter().flatten().flatten());
     backrow.extend(side.backrow_piles.iter().flatten().flatten());
@@ -502,7 +498,7 @@ fn where_label(scope: Where) -> &'static str {
 }
 // Setup (R8352000: the recipe is `crate::position`'s)
 
-/// The scenario's position: its defaults filled in, its turn checked by name.
+/// Fills in defaults and checks the turn by name.
 fn position_of(opts: &ScenarioOptions) -> Result<GamePosition, String> {
     let turn = match opts.turn {
         None => DEFAULT_TURN,
@@ -562,7 +558,7 @@ pub fn is_play_of(action: &ActionBody, card_id: &str) -> bool {
     matches!(action, ActionBody::Play { instance_id, .. } if instance_id == card_id)
 }
 
-/// `seat`'s legal plays of `card_id` in `state`, in offer order.
+/// In offer order.
 pub fn plays_in(state: &GameState, seat: PlayerId, card_id: &str) -> Vec<ActionBody> {
     crate::reduce::legal_actions(state, seat)
         .into_iter()
@@ -591,8 +587,7 @@ fn refusal_of(run: impl FnOnce()) -> Option<String> {
     }
 }
 
-/// Passes when `run` panics with `text`, for a call that is no step (`Scenario::expect_refused` takes
-/// refusals).
+/// Passes when `run` panics with `text`, for calls that are no step (refusals: `Scenario::expect_refused`).
 pub fn expect_throw_with(run: impl FnOnce(), text: &str) {
     match refusal_of(run) {
         None => {
@@ -605,12 +600,12 @@ pub fn expect_throw_with(run: impl FnOnce(), text: &str) {
     }
 }
 
-/// The shared copy (#2023): `value`'s content, or a panic naming `what`.
+/// The shared copy (#2023): panics naming `what`.
 pub fn must<T>(value: Option<T>, what: &str) -> T {
     value.unwrap_or_else(|| panic!("expected {what}"))
 }
 
-/// `items`, or a panic naming `what` when empty: a per-item loop passes on none (#3914).
+/// Panics when empty, since a per-item loop passes on none (#3914).
 pub fn nonempty<T>(items: Vec<T>, what: &str) -> Vec<T> {
     if items.is_empty() {
         panic!("expected at least one of {what}");
@@ -625,8 +620,7 @@ fn or_fail<T>(result: Result<T, String>) -> T {
     }
 }
 
-/// `events` of `kind`, a `GameEventType` or its string; unknown strings panic, else a typo's `== 0` passes
-/// (#3504).
+/// `kind`: a `GameEventType` or its string; unknown strings panic, else a typo's `== 0` passes (#3504).
 fn of_kind(events: &[GameEvent], kind: impl ToString) -> Vec<&GameEvent> {
     let kind: GameEventType = or_fail(kind.to_string().parse());
     events.iter().filter(|event| event.event_type() == kind).collect()
@@ -649,13 +643,13 @@ fn json_text<T: serde::Serialize + ?Sized>(value: &T) -> String {
 
 // The scenario
 
-/// Live state and event log, with chaining steps, reads and assertions.
+/// Live state and event log, with chaining steps.
 pub struct Scenario {
     current: GameState,
     log: Vec<GameEvent>,
     last: Vec<GameEvent>,
     step: u32,
-    /// Set by `refuse` just before its panic, for `expect_refused`: other panics are no refusal (#1247).
+    /// Set by `refuse` just before its panic: other panics are no refusal (#1247).
     refused: bool,
     /// R4672000: the last action sent to `reduce`.
     last_action: Option<Action>,
@@ -713,12 +707,12 @@ impl Scenario {
         of_kind(&self.last, kind).len()
     }
 
-    /// The seat's legal actions (§10.2); `()` is the active seat.
+    /// Legal actions (§10.2); `()` is the active seat.
     pub fn offered(&self, player: impl SeatRef) -> Vec<ActionBody> {
         crate::reduce::legal_actions(&self.current, player.seat_or(self.current.active))
     }
 
-    /// The owner's legal plays of the card in offer order (`plays_in` for other seats).
+    /// The owner's legal plays of the card (`plays_in` for other seats).
     pub fn plays_of(&self, card: impl Into<CardRef>) -> Vec<ActionBody> {
         let id = or_fail(self.resolve(&card.into(), Where::Any, "plays_of"));
         let card = self.live(&id);
@@ -761,7 +755,7 @@ impl Scenario {
             .collect()
     }
 
-    /// The open prompt's Mode options in offer order; panics with none open.
+    /// The open prompt's Mode options in offer order.
     pub fn prompt_modes(&self) -> Vec<String> {
         let Some(pending) = self.current.pending.as_ref() else {
             panic!("prompt_modes: no prompt is open");
@@ -823,7 +817,7 @@ impl Scenario {
         ))
     }
 
-    /// "hand" | "library" | "graveyard" | "exile" | "resolving" | "field" | "gone".
+    /// In `expect_in_zone`'s words, or "resolving".
     fn locate(&self, id: &str) -> &'static str {
         for player in PLAYER_IDS {
             let side = &self.current.players[player];
@@ -861,7 +855,7 @@ impl Scenario {
         "gone"
     }
 
-    /// A reference's id, even once the instance ceased to exist (R11).
+    /// Works even once the instance ceased to exist (R11).
     fn ref_id(&self, reference: &CardRef, zone: &str) -> Result<String, String> {
         let text = match reference {
             CardRef::Instance { id, .. } => return Ok(id.clone()),
@@ -902,7 +896,7 @@ impl Scenario {
         }
     }
 
-    /// Fuses a new `food` into `card`, on the field, in a hand or a library; the card, itself still (R9157000).
+    /// Fuses a new `food` into `card` on the field, in a hand or a library; returns `card` (R9157000).
     pub fn fuse_in(&mut self, card: impl Into<CardRef>, food: &str) -> CardInstance {
         let kept = self.card(card).clone();
         let gone = Zone::Gone { player: kept.owner };
@@ -935,7 +929,7 @@ impl Scenario {
 
     // Engine plumbing
 
-    /// Via `reduce` with a fresh deterministic nonce, else its dedupe replays the last result.
+    /// A fresh deterministic nonce, else `reduce`'s dedupe replays the last result.
     fn try_action(&mut self, body: ActionBody, player: PlayerId) -> Option<String> {
         self.step += 1;
         let action = Action::new(body, player, format!("h{}", self.step));
@@ -951,7 +945,7 @@ impl Scenario {
         None
     }
 
-    /// I24 (R5718000) and I33 (R8688000), so each card's own tests catch them.
+    /// I24 (R5718000) and I33 (R8688000), checked by each card's own tests.
     fn check_prompt_places(&self) {
         if let Some(found) = crate::testkit::invariants::prompt_place_findings(&self.current).first() {
             panic!("{found}");
@@ -961,8 +955,7 @@ impl Scenario {
         }
     }
 
-    /// R4672000: the last action sent to `reduce`, as logged (`SummaryReader::step` reads answers off it);
-    /// `None` after a direct call.
+    /// R4672000: as logged (`SummaryReader::step` reads answers off it); `None` after a direct call.
     pub fn last_action(&self) -> Option<&Action> {
         self.last_action.as_ref()
     }
@@ -979,7 +972,7 @@ impl Scenario {
         panic!("{message}");
     }
 
-    /// A direct engine call, threading the rng cursor like `reduce`; a panic in `run` logs nothing.
+    /// A direct engine call, threading the rng cursor like `reduce`; a panic logs nothing.
     fn direct(&mut self, run: impl FnOnce(&mut EngineSink<'_>)) {
         let mut events: Vec<GameEvent> = Vec::new();
         let mut rng = Rng::new(&self.current.seed, self.current.rng_cursor);
@@ -1085,7 +1078,7 @@ impl Scenario {
         self
     }
 
-    /// `selection`: a `Selection[]` (`json!([{ "pick": "none" }])`) or option strings (`to_selections`).
+    /// `selection`: a `Selection[]` (`json!([{ "pick": "none" }])`) or option strings.
     pub fn answer(&mut self, selection: Value) -> &mut Scenario {
         let Some(pending) = self.current.pending.clone() else {
             panic!(
@@ -1119,7 +1112,7 @@ impl Scenario {
         self
     }
 
-    /// A raw action with no step helper (`Emote`, MD-D29, R1127); refusal panics.
+    /// A raw action with no step helper (`Emote`, MD-D29, R1127).
     pub fn act(&mut self, body: ActionBody, player: PlayerId, what: &str) -> &mut Scenario {
         self.action(body, player, what);
         self
@@ -1135,7 +1128,7 @@ impl Scenario {
         self
     }
 
-    /// §19: makes this a game of Jlore Jlards; what was set up stays.
+    /// §19: a game of Jlore Jlards from here; what was set up stays.
     pub fn jlards(&mut self) -> &mut Scenario {
         crate::jlards::open(&mut self.current, crate::jlards::JlardsSetup::default());
         for player in PLAYER_IDS {
@@ -1371,7 +1364,7 @@ impl Scenario {
         self
     }
 
-    /// `stats`: `json!({ "attack"?, "health"?, "maxHealth"? })`.
+    /// `json!({ "attack"?, "health"?, "maxHealth"? })`.
     pub fn expect_stats(&mut self, card: impl Into<CardRef>, stats: Value) -> &mut Scenario {
         let id = or_fail(self.resolve(&card.into(), Where::Any, "expectStats"));
         let inst = self.live(&id);
@@ -1396,7 +1389,7 @@ impl Scenario {
         self
     }
 
-    /// `types`: `json!(["cardPlayed", "summoned"])` or one string, a subsequence of the log.
+    /// `types`: `json!(["cardPlayed", "summoned"])` or one string, a subsequence.
     pub fn expect_events(&mut self, types: Value) -> &mut Scenario {
         let wanted: Vec<String> = match &types {
             Value::String(one) => vec![one.clone()],
@@ -1461,7 +1454,7 @@ impl Scenario {
         self
     }
 
-    /// Panics unless the step is refused; the scenario continues from the untouched state.
+    /// Panics unless the step is refused; continues from the untouched state.
     pub fn expect_refused(
         &mut self,
         step: impl for<'a> FnOnce(&'a mut Scenario) -> &'a mut Scenario,
@@ -1490,7 +1483,7 @@ impl Scenario {
         self
     }
 
-    /// The refusal `step` met; any panic `refuse` did not mark fails as itself.
+    /// Any panic `refuse` did not mark fails as itself.
     fn refusal_in(
         &mut self,
         helper: &str,
@@ -1518,8 +1511,8 @@ enum Unreadable {
     Malformed(String),
 }
 
-/// §10.6: an answer is a `Selection[]`; a string (or list) matches `state.pending.options` by `key`, `label`,
-/// mode option, `instanceId`, its `defId`, case-insensitive label, then as a harness reference.
+/// §10.6: a `Selection[]`, or strings matching `state.pending.options` by `key`, `label`, mode option,
+/// `instanceId`, its `defId`, case-insensitive label, then as a harness reference.
 fn to_selections(
     state: &GameState,
     selection: &Value,
@@ -1598,8 +1591,8 @@ fn match_option(state: &GameState, text: &str, pending: &PendingChoice) -> Resul
     ))
 }
 
-/// Build a scenario from `json!({ "p1": {…}, "p2": {…}, "seed"?, "turn"?, "active"?, "lastBoards"?,
-/// "glitchBoards"?, "winRates"? })`; defaults in the file header.
+/// `json!({ "p1": {…}, "p2": {…}, "seed"?, "turn"?, "active"?, "lastBoards"?, "glitchBoards"?, "winRates"?
+/// })`; defaults in the file header.
 pub fn scenario(opts: Value) -> Scenario {
     let opts: ScenarioOptions = options_of(opts, "scenario");
     Scenario::new(&opts)
@@ -1607,10 +1600,9 @@ pub fn scenario(opts: Value) -> Scenario {
 
 #[cfg(test)]
 mod tests {
-    //! The harness's own tests (BUILD M4-T3), on script-indifferent cards (core-025, core-056, core-043,
-    //! core-010, core-041, core-073) with no scripts installed (core-010's draw needs three earlier plays).
-    //! Heroic Power (#98) tests `activate()`. A turn with nothing left auto-ends (§2.5), so tests crossing
-    //! turns give both sides a move.
+    //! The harness's own tests (BUILD M4-T3), on script-indifferent cards with no scripts installed
+    //! (core-010's draw needs three earlier plays). Heroic Power (#98) tests `activate()`. A turn with
+    //! nothing left auto-ends (§2.5), so tests crossing turns give both sides a move.
 
     use super::*;
     use crate::config::{HAND_CAP, MAX_MANA};
@@ -1724,7 +1716,7 @@ mod tests {
                 },
             }));
 
-            // §10.4 layer 1: a Radiant instance prints its radiant face.
+            // §10.4 layer 1: the radiant face.
             assert_eq!(s.unit("p1", 1).map(|card| card.radiant), Some(true));
             s.expect_stats("core-043", json!({ "attack": 6, "maxHealth": 20, "health": 20 }));
 
@@ -1862,8 +1854,9 @@ mod tests {
             );
         }
 
-        /// #6446: serde dropped an unread side key without a word, so a side given `units` instead of `field`
-        /// started with no Unit and its test leant on a roll.
+        /// #6446: serde silently dropped an unread side key, so a side given `units` instead of `field`
+        /// started
+        /// empty.
         #[test]
         fn refuses_a_side_key_it_does_not_read_by_name() {
             expect_throw_with(
@@ -2013,7 +2006,7 @@ mod tests {
                 },
                 "`stack: true` but lane ? holds nothing yet",
             );
-            // Likewise with an empty lane: the buried card goes EARLIER.
+            // With an empty lane too, the buried card goes EARLIER.
             expect_throw_with(
                 || {
                     scenario(
@@ -2078,7 +2071,7 @@ mod tests {
             let at = |zone: &str| -> CardInstance { s.pile("p1", zone)[0].clone() };
             let cost = |card: &CardInstance| effective_cost(s.state(), card, Default::default());
 
-            // R65/R66 read the cost via `effective_cost`; core-025 prints 4.
+            // R65/R66: core-025 prints 4.
             assert_eq!(at("hand").cost_mod, -1);
             assert_eq!(cost(&at("hand")), 3);
             assert_eq!(at("library").cost_override, Some(0));
@@ -2161,7 +2154,7 @@ mod tests {
         fn re_resolves_a_stale_card_instance_by_its_id_across_a_reduce() {
             let mut s = scenario(json!({ "p1": { "hand": ["core-025"], "field": [anchor()] } }));
             let stale = s.hand("p1")[0].clone();
-            s.play(&stale, json!({})); // `reduce` returned a new state, so `stale` is a copy of a dead card
+            s.play(&stale, json!({})); // `stale` is a copy of a dead card
             s.expect_in_zone(&stale, "field")
                 .expect_stats(&stale, json!({ "attack": 7 }));
             assert_eq!(s.card(&stale).zone.z(), ZoneName::Field);
@@ -2250,7 +2243,7 @@ mod tests {
 
         #[test]
         fn hits_the_enemy_hero_through_hero_player() {
-            // R82: the hand anchor stops the auto-end (and §2.4 fatigue) once the unit is exerted.
+            // R82: the hand anchor stops the auto-end (and §2.4 fatigue) once the unit attacks.
             let mut s = scenario(
                 json!({ "p1": { "field": ["core-056"], "hand": [HAND_ANCHOR] }, "p2": { "health": 20 } }),
             );
@@ -2269,7 +2262,7 @@ mod tests {
             );
             let target = s.unit("p2", 1).expect("p2's unit");
             s.attack("core-025", target);
-            // Divine Shield eats the 7 (§4.4 step 1); Armor 7 stops the strike-back of 3 (step 2).
+            // Divine Shield eats the 7 (§4.4 step 1); Armor 7 stops the strike-back (step 2).
             s.expect_events(json!(["attackDeclared", "divineShieldLost"]))
                 .expect_stats("core-025", json!({ "health": 7 }));
             let target = s.unit("p2", 1).expect("p2's unit");
@@ -2320,7 +2313,7 @@ mod tests {
 
         #[test]
         fn exertion_resets_at_the_controllers_own_turn_start_s4_1() {
-            // R82: without the hand anchor it would read "it is not your turn".
+            // R82: else it would read "it is not your turn".
             let mut s = scenario(
                 json!({ "p1": { "field": ["core-056"], "hand": [HAND_ANCHOR] }, "p2": { "health": 20 } }),
             );
@@ -2352,7 +2345,7 @@ mod tests {
             );
         }
 
-        // Prompt chains are card files' tests; `answer` rereads `state.pending` each call.
+        // Prompt chains are card files' tests.
     }
 
     mod assertion_helpers_fail_loudly {
@@ -2372,7 +2365,7 @@ mod tests {
 
         #[test]
         fn expect_in_zone_gone_for_a_card_that_ceased_to_exist_r11() {
-            // Vanishing a token (#75, R11) needs scripts; this checks a live card is not "gone".
+            // Vanishing a token (#75, R11) needs scripts, so this checks a live card.
             let mut s = scenario(json!({ "p1": { "field": ["core-025", anchor()] } }));
             let unit = s.unit("p1", 1).expect("a unit in lane 1");
             expect_throw_with(
@@ -2477,10 +2470,10 @@ mod tests {
     }
 
     mod refusals {
-        //! #1247: `expect_refused` and `expect_refused_with` fail on any panic but a refusal.
+        //! #1247: both fail on any panic but a refusal.
         use super::*;
 
-        /// A hand-opened prompt (as `tests/rules/emotes.rs`), option "a".
+        /// As `tests/rules/emotes.rs`; option "a".
         fn open_prompt(s: &mut Scenario) {
             let prompt: PendingChoice = serde_json::from_value(json!({
                 "id": "q1",
@@ -2608,8 +2601,7 @@ mod tests {
 
         #[test]
         fn the_rng_cursor_is_threaded_and_nothing_reachable_consumes_rng_yet() {
-            // No rng draws (no shuffle, no script), so the cursor stays 0: a cross-seed difference
-            // cannot show.
+            // Nothing draws rng, so the cursor stays 0: a cross-seed difference cannot show.
             let a = steps("seed-alpha");
             let b = steps("seed-beta");
             assert_eq!(a.state().rng_cursor, 0);
@@ -2774,7 +2766,7 @@ mod tests {
     mod event_and_action_queries {
         use super::*;
 
-        /// p1 plays a unit, then the free spell; units on both sides stop auto-ends.
+        /// p1 plays a unit, then the free spell; the anchors stop auto-ends.
         fn after_two_plays() -> Scenario {
             let mut s = scenario(json!({
                 "p1": { "hand": ["core-025", "core-010"], "field": [anchor()] },

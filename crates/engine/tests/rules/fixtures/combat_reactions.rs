@@ -1,6 +1,6 @@
-//! Test-only cards for Stinkyscape+ E6 (#3550, R3550000–R3550009): the set's small combat and reaction
-//! verbs, in engine verbs and flags so the engine never imports `crates/cards`. Ids `e6-` from 35500, clear
-//! of other fixtures'. R4022000 adds a lethal guard and cancel to meet the pool.
+//! Test-only cards for Stinkyscape+ E6 (#3550, R3550000–R3550009): its small combat and reaction verbs, in
+//! engine verbs and flags so the engine never imports `crates/cards`. Ids `e6-` from 35500. R4022000 adds a
+//! lethal guard and cancel to meet the pool.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
@@ -474,8 +474,7 @@ pub fn defs() -> Vec<CardDef> {
             json!([{ "kind": "Armor", "n": 2 }]),
         ),
         card(35519, GAMBIT, "Trap", None, json!([])),
-        // PIP's Radiant gives the shipped The Coin; fixtures register no shipped defs, so this stand-in
-        // takes its id.
+        // PIP's Radiant gives The Coin; fixtures register no shipped defs, so this stand-in takes its id.
         json_as(json!({
             "id": COIN_DEF_ID,
             "index": "35517",

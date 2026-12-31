@@ -2,6 +2,6 @@
 import type { LoadoutError } from "./LoadoutError";
 
 /**
- * `ok` with no `errors` key, or not `ok` with at least one error; serialized exactly so.
+ * `errors` is absent when `ok`, else holds at least one; serialized exactly so.
  */
 export type LoadoutResult = { ok: boolean, errors?: Array<LoadoutError>, };

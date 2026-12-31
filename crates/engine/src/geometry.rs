@@ -59,7 +59,7 @@ pub struct BlackHole {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub pulls: Option<PlayerId>,
-    /// R3561000: capacity fixed as its card resolved; `None`: `BLACK_HOLE_CAPACITY`.
+    /// R3561000: fixed as its card resolved; `None`: `BLACK_HOLE_CAPACITY`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub capacity: Option<i32>,
@@ -133,13 +133,12 @@ pub fn in_hole(state: &GameState, slot: ZoneSlot) -> bool {
     state.black_hole.is_some_and(|hole| slot.lane == hole.lane)
 }
 
-/// R3554002: the slash's void lane. Reads an `Option` only.
+/// R3554002: the slash's void lane.
 pub fn is_void(state: &GameState, slot: ZoneSlot) -> bool {
     state.slashed_lane.is_some_and(|lane| slot.lane == lane)
 }
 
-/// R5482004: a Radiant S+ #78 marked `player` (`GameState.both_halves`): their Spells cast on both halves.
-/// Reads an `Option` only.
+/// R5482004: a Radiant S+ #78 marked `player`: their Spells cast on both halves.
 pub fn casts_on_both_halves(state: &GameState, player: PlayerId) -> bool {
     state
         .both_halves
@@ -147,7 +146,7 @@ pub fn casts_on_both_halves(state: &GameState, player: PlayerId) -> bool {
         .is_some_and(|marked| marked.contains(&player))
 }
 
-/// R3554003: `lane`'s half: `None` unslashed or on the slash lane, `Left` below, `Right` above.
+/// R3554003: `None` unslashed or on the slash lane, `Left` below, `Right` above.
 pub fn half_of_lane(state: &GameState, lane: i32) -> Option<Half> {
     let slash = state.slashed_lane?;
     if lane == slash {
@@ -159,8 +158,7 @@ pub fn half_of_lane(state: &GameState, lane: i32) -> Option<Half> {
     }
 }
 
-/// R3554003: `card`'s half: its first lane's on the field (a GIGA's anchor), its cast's choice while
-/// resolving.
+/// R3554003: its first lane's on the field (a GIGA's anchor), its cast's choice while resolving.
 pub fn half_of_card(state: &GameState, card: &CardInstance) -> Option<Half> {
     match card.zone {
         Zone::Field { .. } => crate::giga::lanes_of(card)
@@ -172,7 +170,7 @@ pub fn half_of_card(state: &GameState, card: &CardInstance) -> Option<Half> {
     }
 }
 
-/// R3554003: whether `lane` is on `half`; every lane is on `None`.
+/// R3554003: every lane is on `None`.
 pub fn lane_in_half(state: &GameState, lane: i32, half: Option<Half>) -> bool {
     match half {
         None => true,
@@ -181,8 +179,8 @@ pub fn lane_in_half(state: &GameState, lane: i32, half: Option<Half>) -> bool {
 }
 
 /// R3554003: across the slash only matching halves reach; anything does with no slash, an off-field target, a
-/// halfless source or a Heroic Power (a source holding a rolled power that is no Unit, so a fused Unit's attacks
-/// and auras stay narrowed). Reads `Option`s only on an unslashed board.
+/// halfless source or a Heroic Power (a source holding a rolled power that is no Unit, so a fused Unit's
+/// attacks and auras stay narrowed).
 pub fn reaches(state: &GameState, source: Option<&CardInstance>, target: &CardInstance) -> bool {
     if state.slashed_lane.is_none() {
         return true;
@@ -205,7 +203,7 @@ pub fn reaches(state: &GameState, source: Option<&CardInstance>, target: &CardIn
     half_of_card(state, target) == Some(from)
 }
 
-/// R3554007: both sides' acting Units in chain `id` of `kind`; Dormant ones join on awakening.
+/// R3554007: both sides' acting Units; Dormant ones join on awakening.
 pub fn chain_members(state: &GameState, id: u32, kind: ChainKind) -> Vec<CardInstance> {
     PLAYER_IDS
         .iter()
@@ -224,7 +222,7 @@ pub fn exile_zone(sink: &mut EngineSink<'_>, slot: ZoneSlot) -> bool {
     let contents = crate::zones::zone_contents(sink.state, slot);
     let mut any = false;
     for card in contents {
-        // A snapshot: exiling a pile uncovers the cards beneath it.
+        // Exiling a pile uncovers the cards beneath it.
         let Some(live) = crate::state::find_instance(sink.state, &card.id).cloned() else {
             continue;
         };
@@ -248,8 +246,8 @@ pub(crate) fn passes_by(state: &GameState, top: &CardInstance) -> bool {
         })
 }
 
-/// R7905000: `exile_zone` for the hole; a hole swallowing Dormant piles opens the fuzz monitor's
-/// `GameStep::BlackHole` span around it, which I19 reads as lawful.
+/// R7905000: a hole swallowing Dormant piles opens the fuzz monitor's `GameStep::BlackHole` span, which I19
+/// reads as lawful.
 fn swallow_zone(sink: &mut EngineSink<'_>, slot: ZoneSlot) -> bool {
     // R8517000
     let swallows = sink.state.black_hole.is_some_and(|hole| hole.swallows_dormant());
@@ -282,9 +280,8 @@ fn count_swallowed(state: &mut GameState) -> bool {
     state.black_hole.is_some()
 }
 
-/// R3554000: exile all in the hole's lane, Units row then backrow per side, `active_first`: a pile or GIGA
-/// once, a Dormant pile passed by unless the hole swallows them (R4524000, R7905000). True if it swallowed
-/// anything.
+/// R3554000: exile the hole's lane, Units row then backrow per side, `active_first`: a pile or GIGA once, a
+/// Dormant pile only if the hole swallows them (R4524000, R7905000). True if anything went.
 pub fn swallow_standing(sink: &mut EngineSink<'_>) -> bool {
     if sink.state.black_hole.is_none() {
         return false;
@@ -328,8 +325,8 @@ fn pull_order(hole: i32) -> Vec<i32> {
     lanes
 }
 
-/// R3554001, R5865990: lift `from`'s pile whole and set it down in `to`, its carried Unit kept; false, and
-/// nothing moved, if empty or if a card of it cannot land there (a wide or GIGA one beneath its top, #8559).
+/// R3554001, R5865990: lift `from`'s pile whole into `to`, its carried Unit kept; false, and nothing moved,
+/// if empty or if a card of it cannot land there (a wide or GIGA one beneath its top, #8559).
 pub(crate) fn move_pile(state: &mut GameState, from: ZoneSlot, to: &ZoneSlot) -> bool {
     let contents = crate::zones::zone_contents(state, from);
     let carried = crate::zones::carried_at(state, from).map(|unit| unit.id.clone());
@@ -350,8 +347,8 @@ pub(crate) fn move_pile(state: &mut GameState, from: ZoneSlot, to: &ZoneSlot) ->
     true
 }
 
-/// R8364002: every pile of `player`'s unit row steps one lane right, the last lane's to the first, all lifted
-/// before any lands; the lanes each came from and stands in. Nothing moves if one of them cannot land.
+/// R8364002: each pile of `player`'s unit row steps one lane right, the last to the first, all lifted before
+/// any lands; returns the lanes each left and reached. Nothing moves if one cannot land.
 pub(crate) fn step_row_right(state: &mut GameState, player: PlayerId) -> Vec<(String, i32, i32)> {
     let mut stepped = state.clone();
     let mut lifted = Vec::new();
@@ -395,14 +392,14 @@ pub(crate) fn step_row_right(state: &mut GameState, player: PlayerId) -> Vec<(St
     moved
 }
 
-/// Set a moved pile down bottom-up, as `rotation::rotate_rings` does; false at the first card that cannot land.
+/// Bottom-up, as `rotation::rotate_rings` does; false at the first card that cannot land.
 fn place_contents(
     state: &mut GameState,
     cards: &[CardInstance],
     carried: Option<&str>,
     to: &ZoneSlot,
 ) -> bool {
-    cards.iter().rev().enumerate().all(|(placed, card)| {
+    let landed = cards.iter().rev().enumerate().all(|(placed, card)| {
         let options = crate::zones::PlaceOnFieldOptions {
             stack: Some(placed > 0),
         };
@@ -411,10 +408,12 @@ fn place_contents(
         } else {
             crate::zones::place_standing_on_field(state, &mut card.clone(), to, options)
         }
-    })
+    });
+    crate::zones::keep_pairs(state, cards);
+    landed
 }
 
-/// R3554001: at `player`'s turn start, unless the hole pulls at turn end (`pull_at_turn_end`).
+/// R3554001: unless the hole pulls at turn end (`pull_at_turn_end`).
 pub fn pull_at_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
     if sink.state.black_hole.is_some_and(|hole| !hole.pulls_at_end()) {
         pull(sink, player);
@@ -500,8 +499,8 @@ fn pull(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
 }
 
-/// R3554005: lattice cells from `from` to `to`: `from + k·(dx/g, dy/g)`, `k` in `1..=g`, `g = gcd(|dx|,
-/// |dy|)`: the points papaya's curve meets. Rows: p1 backrow 0, p1 Units 1, p2 Units 2, p2 backrow 3.
+/// R3554005: lattice cells `from + k·(dx/g, dy/g)`, `k` in `1..=g`, `g = gcd(|dx|, |dy|)`: the points
+/// papaya's curve meets. Rows: p1 backrow 0, p1 Units 1, p2 Units 2, p2 backrow 3.
 pub fn line_cells(from: &ZoneRef, to: &ZoneRef) -> Vec<ZoneRef> {
     fn height(cell: &ZoneRef) -> i32 {
         match (cell.player, cell.row) {

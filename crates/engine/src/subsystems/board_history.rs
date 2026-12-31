@@ -64,7 +64,7 @@ pub fn record_board_snapshot(state: &mut GameState) {
     state.board_history = Some(history);
 }
 
-/// R419, R562: player-turn (this turn − N)'s start, or the oldest held.
+/// R419, R562: `turns_ago` player-turns back, or the oldest held.
 pub fn snapshot_for(state: &GameState, turns_ago: i32) -> Option<&BoardSnapshot> {
     state
         .board_history
@@ -100,7 +100,7 @@ fn snapshot_zone(side: &SideSnapshot, slot: &ZoneSlot) -> Vec<CardInstance> {
     out
 }
 
-/// R446: a carried Unit goes back on its carrier; the zone's other cards where they lay (R1081000).
+/// R446: a carried Unit goes back on its carrier; other cards where they lay (R1081000).
 fn snapshot_carried<'a>(side: &'a SideSnapshot, slot: &ZoneSlot) -> Option<&'a CardInstance> {
     let i = usize::try_from(slot.lane - 1).ok()?;
     side.carried.as_ref()?.get(i)?.as_ref()
@@ -170,7 +170,7 @@ fn stamp_turn_state(sink: &mut EngineSink<'_>, placement: &Placement, card_id: &
     true
 }
 
-/// R419: returns `only`'s sides `turns_ago` turns (R562); how far it went.
+/// R419, R562: how far it went.
 pub fn restore_board(
     sink: &mut EngineSink<'_>,
     by: PlayerId,
@@ -197,7 +197,7 @@ pub fn restore_board(
 }
 
 /// R419's steps side by side (unheld to hand, R78, §2.4, R11, R747; held back; Locks). `keep` (R4589006) is
-/// passed by and never lifted.
+/// never lifted.
 fn rebuild_sides(
     sink: &mut EngineSink<'_>,
     snapshot: &BoardSnapshot,
@@ -302,7 +302,7 @@ fn rebuild_sides(
         );
         release_home(sink.state, &live.id);
     }
-    // R563: holds on restored sides go; cards return whatever is Locked.
+    // R563: holds on restored sides go; Locks bar no return.
     sink.state.reserved.retain(|zone| !sides.contains(&zone.player));
     let homes_now: Vec<HomeZone> = sink
         .state
@@ -329,6 +329,12 @@ fn rebuild_sides(
                 .filter(|placement| same_slot(&placement.slot, &slot))
                 .collect();
             zone.reverse();
+            // R10343020: the pairs as they stood.
+            let rears: Vec<String> = zone
+                .iter()
+                .filter(|placement| placement.card.two_man == Some(true))
+                .map(|placement| placement.card.id.clone())
+                .collect();
             let mut entered: Vec<GameEvent> = Vec::new();
             for (at, placement) in zone.into_iter().enumerate() {
                 let mut card = placement.card.clone();
@@ -350,8 +356,7 @@ fn rebuild_sides(
                     place_on_field(sink.state, &mut card, slot, options)
                 };
                 if !landed {
-                    // R227: one the restore cannot set face-down keeps its id, and the events naming it
-                    // (R3554002).
+                    // R227: one the restore cannot set face-down keeps its id and its events (R3554002).
                     if let Some(former) = &former_id {
                         crate::state::rename_in_board_history(sink.state, &card.id, former);
                         crate::generators::rename_generator(sink.state, &card.id, former);
@@ -360,7 +365,7 @@ fn rebuild_sides(
                     bounce_card(sink, &card);
                     continue;
                 }
-                // The snapshot's Brittle count (placement starts one, R385).
+                // The snapshot's Brittle (placement starts one, R385).
                 if brittle.is_none()
                     && let Some(placed) = find_instance_mut(sink.state, &card.id)
                 {
@@ -382,10 +387,11 @@ fn rebuild_sides(
                 );
             }
             sink.events.extend(entered);
+            crate::zones::set_pairs(sink.state, slot, &rears);
         }
     }
     // R563: the snapshot's holds return for cards back there; `state.homes` reread, as the bounce released
-    // homes.
+    // some.
     let regained: Vec<HomeZone> = sides
         .iter()
         .flat_map(|player| snapshot.sides[*player].homes.clone().unwrap_or_default())
@@ -466,8 +472,8 @@ pub fn roll_back(args: RollBackArgs) -> Effect {
     })
 }
 
-/// R7203050: the board `roll_back` would leave for `by`, worked out on a copy: `state`, its Rng cursor and
-/// so its hash stay as they were. `None` with no snapshot to go back to (R562).
+/// R7203050: `roll_back`'s board for `by`, worked out on a copy, so `state`, its Rng cursor and its hash
+/// stay. `None` with no snapshot (R562).
 pub fn roll_back_preview(state: &GameState, by: PlayerId, args: RollBackArgs) -> Option<GameState> {
     let sides = rolled_sides(by, args.sides);
     let mut copy = state.clone();
@@ -481,12 +487,11 @@ pub fn roll_back_preview(state: &GameState, by: PlayerId, args: RollBackArgs) ->
     went.map(|_| copy)
 }
 
-/// R7203050: how a face-down card reads in a preview, which shows only what both seats see (§10.8, R33).
+/// R7203050: a preview shows only what both seats see (§10.8, R33).
 pub const FACE_DOWN_PREVIEW: &str = "?";
 
-/// R7203050: what both seats see of `player`'s side, lane by lane: each Unit atop its zone as
-/// "Name attack/health", a face-up backrow card by name, a face-down one as `FACE_DOWN_PREVIEW`; nothing is
-/// `preview::NOTHING_REMEMBERED`.
+/// R7203050: what both seats see, lane by lane: each Unit atop its zone as "Name attack/health", a face-up
+/// backrow card by name, a face-down one as `FACE_DOWN_PREVIEW`; nothing is `preview::NOTHING_REMEMBERED`.
 pub fn public_side_text(state: &GameState, player: PlayerId) -> String {
     let named = |card: &CardInstance| -> String {
         let name = crate::catalog::find_def(Some(state), &card.def_id)
@@ -503,9 +508,8 @@ pub fn public_side_text(state: &GameState, player: PlayerId) -> String {
     };
     let mut seen: Vec<String> = Vec::new();
     for slot in slots_of(player, Row::Units) {
-        if let Some(top) = zone_contents(state, slot).first() {
-            seen.push(named(top));
-        }
+        let pile = zone_contents(state, slot);
+        seen.extend(crate::zones::acting_in(&pile).iter().map(&named));
     }
     for slot in slots_of(player, Row::Backrow) {
         for card in zone_contents(state, slot) {
@@ -526,7 +530,7 @@ pub fn public_side_text(state: &GameState, player: PlayerId) -> String {
     }
 }
 
-/// R7203050: both sides as `viewer` reads them, theirs first, the opponent's after `ROLLBACK_PREVIEW_SIDES`.
+/// R7203050: `viewer`'s side, then the opponent's after `ROLLBACK_PREVIEW_SIDES`.
 pub fn public_board_text(state: &GameState, viewer: PlayerId) -> String {
     format!(
         "{}{ROLLBACK_PREVIEW_SIDES}{}",
@@ -538,11 +542,11 @@ pub fn public_board_text(state: &GameState, viewer: PlayerId) -> String {
 /// R7203050: between the two sides in `public_board_text`.
 pub const ROLLBACK_PREVIEW_SIDES: &str = " | ";
 
-/// R3550007 (Stinkyscape+ #84 Bogos Binted): a Cry's `{ turn, side }` snapshot, in instance memory, so no
-/// view or AI sees it (§10.8).
+/// R3550007 (Stinkyscape+ #84 Bogos Binted): a Cry's `{ turn, side }`, in instance memory, so no view or AI
+/// sees it (§10.8).
 pub const SIDE_SNAPSHOT_KEY: &str = "@sideSnapshot";
 
-/// Drops the running card from the snapshot; an emptied pile is `None`.
+/// Drops the running card; an emptied pile is `None`.
 fn side_without(side: &mut SideSnapshot, self_id: &str) {
     for pile in side.units.iter_mut() {
         if let Some(cards) = pile {
@@ -616,7 +620,7 @@ fn noted_side(card: &CardInstance) -> Option<(i32, SideSnapshot)> {
     Some((turn, side))
 }
 
-/// R4589006: clears a slot so a card left standing keeps it.
+/// R4589006: so a card left standing keeps its slot.
 fn clear_slot(side: &mut SideSnapshot, slot: &ZoneSlot) {
     let Ok(i) = usize::try_from(slot.lane - 1) else {
         return;
@@ -642,12 +646,12 @@ fn clear_slot(side: &mut SideSnapshot, slot: &ZoneSlot) {
     }
 }
 
-/// R3550007: how many cards the note holds, `None` before its Cry.
+/// R3550007: how many cards the note holds.
 pub fn noted_count(card: &CardInstance) -> Option<usize> {
     noted_side(card).map(|(_, noted)| side_snapshot_instances(&noted).len())
 }
 
-/// R4589006 (IA #119 Snapshot Lich): fewer cards on its side now, itself aside, than its note holds.
+/// R4589006 (IA #119 Snapshot Lich): fewer cards on its side now, itself aside, than noted.
 pub fn side_shrank(state: &GameState, card: &CardInstance) -> bool {
     let Some(noted) = noted_count(card) else {
         return false;
@@ -657,7 +661,7 @@ pub fn side_shrank(state: &GameState, card: &CardInstance) -> bool {
     side_snapshot_instances(&now).len() < noted
 }
 
-/// R4589006 (IA #119 Snapshot Lich): R3550007's restore, the running card left standing and its note kept. No
+/// R4589006 (IA #119 Snapshot Lich): R3550007's restore, the running card left standing, its note kept. No
 /// Radiant rebuild (its script draws).
 pub fn reset_side_keeping_self() -> Effect {
     Effect::new("resetSideKeepingSelf", move |ctx: &mut EffectContext<'_>| {
@@ -689,8 +693,8 @@ pub fn reset_side_keeping_self() -> Effect {
     })
 }
 
-/// R3550007: Bogos Binted's Death: R419's restore on its side alone (no Cry), off the Cry's note on the
-/// hook's snapshot; Radiant makes it Radiant.
+/// R3550007: Bogos Binted's Death: R419's restore on its side alone (no Cry), off the Cry's note; Radiant
+/// makes it Radiant.
 pub fn restore_side_snapshot(args: RestoreSideArgs) -> Effect {
     Effect::new("restoreSideSnapshot", move |ctx: &mut EffectContext<'_>| {
         let player = ctx.controller;

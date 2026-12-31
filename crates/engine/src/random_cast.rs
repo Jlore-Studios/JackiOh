@@ -1,11 +1,9 @@
-//! Random casts and casts that target enemies (docs/classic-sets.md B5 E12, E39, R452).
-//!
-//! A cast (R70) enters §10.5 at step 3. A random cast (Classic+ #47, #38.1) makes its caster's every choice
-//! at random, as does a cast inside it (capped, RANDOM_CAST_CHAIN_CAP); the other player chooses as usual.
-//! `targetEnemies` (Classic+ #40, E39) aims picks by declaration (R656).
-//!
-//! The mode sits on `state.castsResolving` while a cast's steps run; a pause drops it, and the owed step (its
-//! run record) restores it.
+//! Random casts and casts that target enemies (docs/classic-sets.md B5 E12, E39, R452). A cast (R70) enters
+//! §10.5 at step 3. A random cast (Classic+ #47, #38.1), and any cast inside it (capped,
+//! RANDOM_CAST_CHAIN_CAP), makes its caster's every choice at random; the other player chooses as usual.
+//! `targetEnemies` (Classic+ #40, E39) aims picks by declaration (R656). The mode sits on
+//! `state.castsResolving` while a cast's steps run; a pause drops it, and the owed step (its run record)
+//! restores it.
 
 use indexmap::IndexSet;
 
@@ -44,10 +42,10 @@ pub fn with_cast_mode<'a, T>(
 }
 
 /// R1855001: names the caster of a run whose choices are all random outside a cast (a replaced board's
-/// Cries), carried by continuations (`random_choices_of`); `effects::delay` drops it.
+/// Cries), carried by continuations; `effects::delay` drops it.
 pub const RANDOM_CHOICES_KEY: &str = "__randomChoices";
 
-/// R1855001: a continuation's random mode (R452's, for `RANDOM_CHOICES_KEY`'s player).
+/// R1855001: a continuation's random mode (R452's).
 pub fn random_choices_of(resume: &Resume) -> Option<CastMode> {
     let player: PlayerId = serde_json::from_value(resume.data.get(RANDOM_CHOICES_KEY)?.clone()).ok()?;
     Some(CastMode {
@@ -71,15 +69,15 @@ pub fn random_cast_of(state: &GameState, player: PlayerId) -> Option<&CastMode> 
         .find(|entry| entry.player == player && entry.random)
 }
 
-/// R452: this player's outermost random cast, whose chain every inner cast counts in.
+/// R452: this player's outermost random cast, in whose chain every inner cast counts.
 fn root_random_cast(state: &GameState, player: PlayerId) -> Option<usize> {
     cast_modes_of(state)
         .iter()
         .position(|entry| entry.player == player && entry.random)
 }
 
-/// R452: one more cast may begin in this player's capped chain; a refused cast resolves into nothing (R28's
-/// shape).
+/// R452: whether this player's capped chain has room for a cast; a refused cast resolves into nothing (as
+/// R28).
 pub fn may_cast_now(state: &GameState, player: PlayerId) -> bool {
     match root_random_cast(state, player) {
         None => true,
@@ -143,7 +141,7 @@ fn zone_player(zone: &Zone) -> PlayerId {
     zone.player()
 }
 
-/// R452: names `chooser`'s enemy (by control on the field, else by pile).
+/// R452: `chooser`'s enemy, by control on the field, else by pile.
 pub fn is_enemy_pick(state: &GameState, chooser: PlayerId, selection: &Selection) -> bool {
     let enemy = opponent_of(chooser);
     match selection {
@@ -162,7 +160,7 @@ pub fn is_enemy_pick(state: &GameState, chooser: PlayerId, selection: &Selection
     }
 }
 
-/// R452: "target enemies when possible": enemies only if enough for `required`, else all.
+/// R452: "target enemies when possible": all if too few enemies for `required`.
 pub fn prefer_enemies<T: Clone>(
     state: &GameState,
     chooser: PlayerId,

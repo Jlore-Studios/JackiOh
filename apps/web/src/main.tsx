@@ -87,6 +87,7 @@ import {
   paths,
   seriesIdOf,
   screenOf,
+  statsPath,
   usePathname,
   watchIdOf,
   isBattlegroundsPath,
@@ -105,6 +106,7 @@ import { watchBattlegroundsOf, watchCoopOf, watchFriendOf } from "./together/wat
 import CommandMenu from "./routes/CommandMenu.tsx";
 import { QueueFound } from "./routes/GameBanner.tsx";
 import { battlegroundsWatchChunk, routeChunks, startScreen, watchRouteIntent } from "./routes/chunks.tsx";
+import { KeptAddress } from "./routes/KeptAddress.tsx";
 import { routeChunk } from "./routes/routeChunk.tsx";
 import { ASSAULT_OPEN } from "./assault/config.ts";
 import { PUZZLES_OPEN } from "./puzzles/config.ts";
@@ -144,7 +146,6 @@ const MatchRoute = routeChunks.match.Screen;
 const SeriesRoute = routeChunks.series.Screen;
 const PracticeRoute = routeChunks.practice.Screen;
 const DungeonRoute = routeChunks.dungeon.Screen;
-const DungeonStatsRoute = routeChunks.dungeonStats.Screen;
 // #8351: as the Infinite Assault, a dev or e2e build serves the Puzzles whatever PUZZLES_OPEN says.
 const PuzzlesRoute = PUZZLES_OPEN || import.meta.env.MODE !== "production" ? routeChunks.puzzles.Screen : null;
 // IA7: a dev or e2e build serves the Infinite Assault whatever ASSAULT_OPEN says.
@@ -640,13 +641,7 @@ export function App(): ReactElement {
         </EngineGate>
       );
     }
-    if (path === paths.dungeonStats) {
-      return (
-        <EngineGate>
-          <DungeonStatsRoute />
-        </EngineGate>
-      );
-    }
+    if (path === paths.dungeonStats) return <KeptAddress to={statsPath("dungeon")} />;
     // #4581: The Tower (#8350) and its Infinite Assault version are offline and open to anyone: no gate. `/assault`
     // is kept and redirects (R8350001); the page does it.
     if (path === paths.assault || path === paths.tower || path === paths.towerInfiniteAssault) {
@@ -721,7 +716,7 @@ export function App(): ReactElement {
     if (path === paths.stats) {
       return (
         <EngineGate>
-          <StatsRoute />
+          <StatsRoute signedIn={signedIn} />
         </EngineGate>
       );
     }

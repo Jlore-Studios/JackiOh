@@ -278,6 +278,20 @@
       "aliases": []
     },
     {
+      "id": "Two-Man-L",
+      "label": "Two-Man-L",
+      "rule": "Landing on a zone where a Unit stands, it stands to its left: both act, but only the left card can be attacked or damaged",
+      "section": "§6.1",
+      "aliases": []
+    },
+    {
+      "id": "Two-Man-R",
+      "label": "Two-Man-R",
+      "rule": "Landing on a zone where a Unit stands, it stands to its right: both act, but only the left card can be attacked or damaged",
+      "section": "§6.1",
+      "aliases": []
+    },
+    {
       "id": "Cloaked",
       "label": "Cloaked",
       "rule": "Can be played face-down as a Trap. Activate: Reveal",
@@ -595,6 +609,13 @@
       "id": "Recruit",
       "label": "Recruit",
       "rule": "Summon from deck, scanning top down",
+      "section": "§6.3",
+      "aliases": []
+    },
+    {
+      "id": "Two-Man",
+      "label": "Two-Man",
+      "rule": "Two cards share a zone, side by side: both attack and use their abilities, but only the left one can be attacked or damaged",
       "section": "§6.3",
       "aliases": []
     },

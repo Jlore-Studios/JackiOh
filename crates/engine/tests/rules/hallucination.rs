@@ -1,6 +1,6 @@
 //! The Hallucination verbs (Infinite Assault #25–#48, R4586000–R4586008): the random set cost, the face-down
 //! ward, the top-N look and bottom move, the `unitsAttack` lend, the attacker a `trapFired` names, and the
-//! hand swap. Each is one `run_effect` effect, bar the firing, which needs a real attack.
+//! hand swap. Each is run by `run_effect`, bar the firing, which needs a real attack.
 
 use jackioh_engine::effects::{
     bounce, choose_pick, destroy, destroy_all, give_units_attack, put_on_library_bottom, reveal,
@@ -17,8 +17,7 @@ use crate::rules::fixtures::harness::{
     Bench, by, ids, in_hand, input, json_of, live, put_at, run_effect, set_library, sink_for, slot,
 };
 
-/// A Unit whose static flags carry the face-down ward (Infinite Assault #42's shape), registered by the ward
-/// test.
+/// A Unit with the face-down ward (Infinite Assault #42's shape).
 fn warden_def() -> CardDef {
     json_as(json!({
         "id": "hx-warden",
@@ -110,7 +109,7 @@ fn r4586004_a_ward_stops_the_opponents_destroy_destroy_all_and_reveal_not_the_co
     register_warden();
     put_at(&mut state, &warden_def().id, slot(P1, Row::Units, 1));
     let first = put_at(&mut state, &gambit.id, slot(P1, Row::Backrow, 1));
-    // Both traps sit under the ward: the opponent's effects pass them by.
+    // Both traps sit under the ward.
     let second = put_at(&mut state, &gambit.id, slot(P1, Row::Backrow, 2));
     assert!(is_face_down(&state, &live(&state, &first.id)));
     // The opponent's `destroy` passes the warded card by; the controller's own lands.
@@ -325,7 +324,7 @@ fn r4586007_a_view_names_the_attacker_as_it_names_that_card() {
             .collect()
     };
     let mut after = game.state().clone();
-    // On the field the attacker is public, so both seats read its id.
+    // On the field the attacker is public to both seats.
     assert_eq!(fired_attacker(&after, P2), vec![json!(striker.id)]);
     run_effect(
         &mut after,
@@ -358,7 +357,7 @@ fn r4586008_swap_hands_swaps_full_hands_without_burning() {
     let mine_ids: Vec<String> = ids(&mine);
     let theirs_ids: Vec<String> = ids(&theirs);
     let events = run_effect(&mut state, swap_hands(json_as(json!({ "costMod": -1 }))), P1);
-    // Both hands move whole: ten and ten, nothing burned, every card stolen over.
+    // Both hands move whole, nothing burned.
     assert_eq!(state.players[P1].hand.len(), 10);
     assert_eq!(state.players[P2].hand.len(), 10);
     assert_eq!(ids(&state.players[P1].hand), theirs_ids);
@@ -371,7 +370,7 @@ fn r4586008_swap_hands_swaps_full_hands_without_burning() {
         assert_eq!(card.owner, holder);
         assert_eq!(card.controller, holder);
     }
-    // The controller's taken cards carry the discount; the other side's keep their price.
+    // Only the controller's taken cards carry the discount.
     for card in &state.players[P1].hand {
         assert_eq!(card.cost_mod, -1, "the taken card costs 1 less");
     }

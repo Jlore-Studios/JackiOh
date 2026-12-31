@@ -1,34 +1,35 @@
 //! Fuzz-level invariants: zones, summoning sickness, exertion, game over, hidden information, owed work (SPEC
 //! §3, §4.1, §4.2, §9.3, §10.3, §10.8, R11, R49, R53, R83, R113, R171, R636;
 //! https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md
-//! "Fuzz invariants").
-//! `cargo jackioh fuzz` runs one monitor per game (SURFACE §8, §12), `fuzz --duos` one per duel through
-//! `DuosInvariantMonitor` (§13.4, §13.6); the edge-case hunters reuse it.
+//! "Fuzz invariants"). `cargo jackioh fuzz` runs one monitor per game (SURFACE §8, §12), `fuzz --duos` one
+//! per duel through `DuosInvariantMonitor` (§13.4, §13.6); the edge-case hunters reuse it.
 //!
-//! An oracle, not the fix restated: it reads `summonedTurn` only to settle what its shadow can
-//! bound. The shadow is built from events and Stack piles alone: `turn`; `entered` and `stint` (latest entry
-//! turn and count: plays, summons, control changes, `animated` (R383, R1062), a `transformed` to a new
-//! instance, a Stack pile uncovering (R1829000, R212); `fused` keeps the entry, R77); `lastAttack` (declared,
-//! not forced, R1202); `readied` (R424, Classic+ #73.1, R42); `kill_credits` (B5 E35, R1869002); `lastSwitch`
-//! (chosen and confirmed, R20). `chosenExertion` snapshots the chosen attacker or switcher and its layered
-//! Deft before reduction, as combat may remove it first.
+//! An oracle, not the fix restated: it reads `summonedTurn` only to settle what its shadow can bound. The
+//! shadow is built from events and Stack piles alone: `turn`; `entered` and `stint` (latest entry turn and
+//! count: plays, summons, control changes, `animated` (R383, R1062), a `transformed` to a new instance, a
+//! Stack pile uncovering (R1829000, R212); `fused` keeps the entry, R77); `lastAttack` (declared, not forced,
+//! R1202); `readied` (R424, Classic+ #73.1, R42); `kill_credits` (B5 E35, R1869002); `lastSwitch` (chosen and
+//! confirmed, R20). `chosenExertion` snapshots the chosen attacker or switcher and its layered Deft before
+//! reduction, as combat may remove it first.
 //!
 //! The checks (a message leads with its id and SPEC reference, so `signatureOf` groups one bug):
 //!   I1 no sick attack is offered or chosen (§4.1, §6.1, R83, R171).
 //!   I2 one declared attack per stint per turn, two with Windfury (R636), each held to the allowance the
-//!      engine recorded as it judged the declaration (R5646000); forced attacks are never extra (R53, R7167000).
+//!      engine recorded as it judged it (R5646000); forced attacks are never extra (R53, R7167000).
 //!   I3 every card on the field arrived by an event (§10.3).
 //!   I4 `summonedTurn` and a spent exertion match the shadow's stint (R171, R424, R1839002, R1869002).
 //!   I5 nothing happens after the game is over (§2.5, R216).
-//!   I6 no seat is sent a card it may not read (§9.1, §10.8, R97, R177, R8688000, R8688001), judged off the zones, not `view_for`
-//!      (R763, R764; Glitch resets, R676, R678); and the AI's concealed copy blanks each hand and backrow card
-//!      the hidden set hides and no other (R222, R686, R4592003, R1714000: `concealed_copy_findings`).
+//!   I6 no seat is sent a card it may not read (§9.1, §10.8, R97, R177, R8688000, R8688001), judged off the
+//!      zones, not `view_for` (R763, R764; Glitch resets, R676, R678); the AI's concealed copy blanks exactly
+//!      the hand and backrow cards the hidden set hides (R222, R686, R4592003, R1714000:
+//!      `concealed_copy_findings`).
 //!   I7 no orphaned work (§9.3, §10.3, R113): `work` is empty in a live game with no prompt open (§10.6,
 //!      R265).
-//!   I8 every attack, switch, activation, play, Trade, Disenchant, shop buy and sale `reduce` accepts is listed
-//!      (§4.1, §4.2, §6.3, §9.1, §10.2, §10.5; R1838000, R1853003, R7760020); in a Duos game, each seat's `Duel`
-//!      bodies `duos_reduce` accepts are held to its `duos_legal_actions` (`DuosInvariantMonitor::unlisted`,
-//!      §13.3). Not probed: R345, R923000, R79, a well-formed `answer` (R90); a target under a Mayor (R1200).
+//!   I8 every attack, switch, activation, play, Trade, Disenchant, shop buy and sale `reduce` accepts is
+//!      listed (§4.1, §4.2, §6.3, §9.1, §10.2, §10.5; R1838000, R1853003, R7760020); in Duos, the `Duel`
+//!      bodies `duos_reduce` accepts are held to the seat's `duos_legal_actions`
+//!      (`DuosInvariantMonitor::unlisted`, §13.3). Not probed: R345, R923000, R79, a well-formed `answer`
+//!      (R90); a target under a Mayor (R1200).
 //!   I9 the wire tells the truth (§10.3, §10.10): `turnEnded` (§2.2), `fatigue` as `FATIGUE_DAMAGE(count)`
 //!      (§2.4, R3, R315), the last `manaChanged` (§2.3), and every 1v1 hero health move (R2201000); a
 //!      `cardAnnounced` zone is its `summoned` zone (§10.5 step 4, R227), from events alone, carried across a
@@ -43,30 +44,29 @@
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
 //!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24) and to I19,
-//!      I21, I22, I23 and the I29 step, plus the branch result's own listing (I13, I15, I25, I27 and the I29
-//!      and I32 listing halves) and I34 on every `I14_LISTING_STRIDE`-th sampled branch. At setup and every
+//!      I21, I22, I23 and the I29 step, plus, on every `I14_LISTING_STRIDE`-th sampled branch, the result's
+//!      own listing (I13, I15, I25, I27 and the I29 and I32 listing halves) and I34. At setup and every
 //!      `I14_GATE_STRIDE`-th state; in Duos on every seat's `duos_legal_actions` through `duos_reduce`, each
 //!      duel a branch changes held so, and the pools (§13.4, R7358000).
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
 //!      R384, R3061000).
 //!   I16 every card's record agrees with its pile (§3.2, R78, R766): `zone`, `owner` and `controller` (R747,
 //!      R2618000, R73, R12), and off the field no state R78's reset clears (bar a waiting play's choices,
-//!      R226) nor, in a graveyard or exile, R766's price; each card a hand's `revealedHandCards` names sits in
+//!      R226) nor, in a graveyard or exile, R766's price; each card in a hand's `revealedHandCards` sits in
 //!      that hand (R5865300, R7599000).
 //!   I17 the state check ran (§4.5): no field unit at layered health 0 or less unless Indestructible with max
 //!      health above 0 (R69) or Dormant (R3539003), none in Defense that may not be (§4.5 step 1: R2179000,
 //!      R2657000, R3543002, R1849006), no losable hero (R2201000) at 0 or less (Duos: its pool, §13.4); mana
-//!      and `damage` 0 or more (§2.3), with no mana ceiling (R7372001), each `damage` event above 0
-//!      (R63, R1361, R1362).
+//!      and `damage` 0 or more (§2.3), with no mana ceiling (R7372001), each `damage` event above 0 (R63,
+//!      R1361, R1362).
 //!   I18 every plain attack does what its seat's forecast said (R3100000, R4111000; R4290000, R5453000,
 //!      R5238001), bar what `foreseeable_attack` and `plain_combat` exclude (a Prime's joiners among them,
-//!      R5344005). Each Duos duel monitor holds it to the full forecast of its duel's state, never the
-//!      partial one `duos_view_for` shows its seat.
+//!      R5344005). Each Duos duel is held to its state's full forecast, never the partial one `duos_view_for`
+//!      shows.
 //!   I19 nothing reaches a Dormant card before it wakes (§6.1 Dormant, §3.2, R1839000; R1839001, R1839002),
 //!      each event's card read off `seams`' run record (R5432000, R5500000); lawful: R1852000, R3539004,
 //!      R3539002, R3554002, R3567000, R4454000, R4454002, R5359001, R5575003, R5575002, R4454001, R7905000
-//!      (`slumber_reach_findings`).
-//!      I14's branches and each Duos duel run it.
+//!      (`slumber_reach_findings`). I14's branches and each Duos duel run it.
 //!   I20 stored damage is what its events say (§4.4, §10.3, R78). Played path only; each Duos duel runs it.
 //!   I21 no Spell changes a Unit Immune to Spells on the field (§6.1, R4453000), its pusher read off the run
 //!      record (R5432000); a face-down card runs as a Trap (M #99's row, R3806000, R4599002); lawful:
@@ -76,44 +76,42 @@
 //!   I22 every `target` pick is one its source may aim at (§10.5 step 1, R450): no Dormant card (R1839000),
 //!      no face-up Evasive one from a Spell or Field Spell (R781001, R4353002), no face-up card Immune to
 //!      Spells from a Spell (R450), none across the slash from its source but a play's (R3554003, via
-//!      `geometry::reaches`); never via `restrictions` or `targeting`. Random draws (R452, R1200) are
-//!      judged on their state; an effect's random pick is no targeting (R4353002). Each Duos duel runs it,
-//!      and so does each I14 branch: the branch's draws, the open `target` prompt of the state it leaves,
-//!      and, in 1v1, its sampled listing.
+//!      `geometry::reaches`); never via `restrictions` or `targeting`. Random draws (R452, R1200) are judged
+//!      on their state; an effect's random pick is no targeting (R4353002). Each Duos duel runs it, and each
+//!      I14 branch: its draws, the `target` prompt it leaves open and, in 1v1, its sampled listing.
 //!   I23 nothing changes an Immutable card's text (§6.1 Immutable, §6.3, R23, R386, R4353000, R4609000): no
 //!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002), and no grant of
-//!      another card's ability (R5653000), keyword or stored buff (R5113000, R6620000) onto it; lawful:
-//!      R4609001, R4353003, R4609002, R4609003, R6620001, R7767009 (`immutable_text_findings`); Radiant is never read
+//!      another card's ability (R5653000), keyword or stored buff (R5113000, R6620000); lawful: R4609001,
+//!      R4353003, R4609002, R4609003, R6620001, R7767009 (`immutable_text_findings`); Radiant is never read
 //!      (R23). Never via `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
 //!   I24 an option captioned as a lane or zone has a place (R5718000, `prompt_place_findings`).
-//!   I25 no listed play names a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
-//!   I26 a settled board holds no live card in an open Black Hole's lane, either row, either seat, a GIGA
-//!      met once: only a pile holding a Dormant card, under a hole that does not swallow them, stands there
+//!   I25 no listed play fills a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
+//!   I26 a settled board holds no live card in an open Black Hole's lane, either row, either seat, a GIGA met
+//!      once: only a pile holding a Dormant card, under a hole that does not swallow them, stands there
 //!      (R3554000, R4524000, R7905000, `hole_standing_findings`).
-//!   I27 no listed play names a zone in the slashed void lane (R3554002, `void_play_findings`).
-//!   I28 a settled board holds no card in the slashed void lane, a Dormant one included (R3554002,
+//!   I27 no listed play fills a zone in the slashed void lane (R3554002, `void_play_findings`).
+//!   I28 a settled board holds no card in the slashed void lane, even a Dormant one (R3554002,
 //!      `void_standing_findings`).
 //!   I29 a card lying on a unit zone, no Unit, is no attacker or target, takes no combat damage and switches
-//!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`); I14's branches and each
-//!      Duos duel run the step.
+//!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`); I14's branches and
+//!      each Duos duel run the step.
 //!   I30 no settled card's keywords carry both Lucky and Unlucky (R6554000).
 //!   I31 every discarded Cast on Discard owes its free cast, and no unowed one appears (§6.2, R5865010,
 //!      R3920001, R459, R2533000, R452, R11, R7767003, `discard_cast_step`).
-//!   I32 every hand card's Mighty progress is its stay's feeds (§6.3, R5865401, R5865402, R7759000): its
-//!      `heroic.unlucky` its holder's `unlucky` cues, its `spelled` whether a counting play's words spelled
-//!      its letters, since it entered that hand (a leave or a change of holder ends the stay, R1140; a
-//!      countered play and a cast feed nothing, R70, R448; an opponent's play feeds an `eitherPlayer` face
-//!      only face-up), and no listed play offers a Mighty that progress keeps shut. Played path and each Duos
+//!   I32 every hand card's Mighty progress is its stay's feeds (§6.3, R5865401, R5865402, R7759000):
+//!      `heroic.unlucky` its holder's `unlucky` cues, `spelled` whether a counting play's words spelled its
+//!      letters, since it entered that hand (a leave or a change of holder ends the stay, R1140; a countered
+//!      play and a cast feed nothing, R70, R448; an opponent's play feeds an `eitherPlayer` face only
+//!      face-up), and no listed play offers a Mighty that progress keeps shut. Played path and each Duos
 //!      duel; the listing half also on I14's sampled branches.
 //!   I33 an option captioned with a card's name is drawn as a card: the chooser's view names it (`defId`), so
 //!      no card choice reaches the client as a word (R8688000, R8688001, `card_option_findings`).
 //!   I34 every event of a recorded step has a cause (R8517000, `cause_findings`): one per event, each parent
 //!      before its child, each depth its parent's plus one (0 at a root), each source the card whose span the
 //!      run record puts it in (R5432000), none in a game step's but (R8519005) a Destroy's `destroyed`, the
-//!      marking card's, and a forced attack's `attackDeclared`, the forcing card's; a span with no
-//!      instance is not judged. Played path, each Duos duel and I14's sampled branches
-//!      (`I14_LISTING_STRIDE`); a duel whose step is not one `applied` entry (a pass, a round's end) goes
-//!      unjudged.
+//!      marking card's, and a forced attack's `attackDeclared`, the forcing card's; a span with no instance
+//!      is not judged. Played path, each Duos duel and I14's sampled branches (`I14_LISTING_STRIDE`); a duel
+//!      whose step is not one `applied` entry (a pass, a round's end) goes unjudged.
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -147,38 +145,36 @@ use crate::wire::{
 use crate::zones::{BOTH_ROWS, ZoneSlot};
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
-/// tools' daily sweeps check every state. The AI's concealed copy (R222) rides it at no measured cost (#7583).
+/// daily sweeps check all. The AI's concealed copy (R222) rides it at no measured cost (#7583).
 pub const I6_GATE_STRIDE: usize = 5;
 
-/// I8 in the 1,000-seed waves, the Duos wave included: every this-many-th state (#1192); the tools' daily
-/// sweeps check all. `fuzz` takes three times as long with I8 on every state, and about 1% longer at this stride.
+/// I8 in the 1,000-seed waves, Duos included: every this-many-th state (#1192); the daily sweeps check all.
+/// On every state `fuzz` takes three times as long, at this stride about 1% longer.
 pub const I8_GATE_STRIDE: usize = 100;
 
-/// I14 in every wave and the tools' tests: every this-many-th state, setup's always (#3062). `fuzz`
-/// takes four times as long on every state uncapped, and about 13% longer at this stride and cap.
+/// I14 in every wave and the tools' tests: every this-many-th state, setup's always (#3062). On every state
+/// uncapped `fuzz` takes four times as long, at this stride and cap about 13% longer.
 pub const I14_GATE_STRIDE: usize = 20;
 
 /// I14's cap per seat and state (a mulligan lists up to `MAX_MULLIGAN_SUBSETS`, a play
 /// `MAX_CHOICE_COMBINATIONS`).
 pub const I14_ACTION_CAP: usize = 32;
 
-/// `branch_listing_findings` and `cause_findings` (I34) run on the sampled branches at index 0, this many,
-/// twice this many and so on in the order `sampled` returns them (a listing of `I14_ACTION_CAP` actions or
-/// fewer comes back as `legal_actions` lists it: plays card by card, then attacks, switches, activations),
-/// per seat and state.
-/// The others get the other step checks only, so a hole, void, lying card, shut Mighty or lost cause that only
-/// a skipped branch holds goes unjudged on that state, though the next sampled state's branches cover other
-/// positions. On every branch the listing took `fuzz` 21-28% longer, past the daily
-/// job's limit in `super.yml`.
+/// `branch_listing_findings` and `cause_findings` (I34) run on every this-many-th sampled branch from index
+/// 0, per seat and state, in the order `sampled` returns them (a listing of `I14_ACTION_CAP` actions or fewer
+/// keeps `legal_actions`' order: plays card by card, then attacks, switches, activations). The others get
+/// only the step checks, so a hole, void, lying card, shut Mighty or lost cause that only a skipped branch
+/// holds goes unjudged on that state, though later sampled states cover other positions. On every branch the
+/// listing took `fuzz` 21-28% longer, past the daily job's limit in `super.yml`.
 pub const I14_LISTING_STRIDE: usize = 4;
 
-/// The nonce of every action I14 reduces (the copy holds no history, as I8's).
+/// The nonce of I14's actions (the copy holds no history, as I8's).
 pub const I14_NONCE: &str = "i14-probe";
 
-/// The nonce of every action I8 reduces: its history-less copy could replay none (§9.3).
+/// The nonce of I8's actions: its history-less copy could replay none (§9.3).
 pub const I8_NONCE: &str = "i8-probe";
 
-/// What one seat may not read: instance ids, and the definitions that name a card only it hides.
+/// What one seat may not read: instance ids, and definitions naming a card only it hides.
 struct HiddenSet {
     /// Instance id -> where the card sits, for the message.
     ids: IndexMap<String, String>,
@@ -186,7 +182,7 @@ struct HiddenSet {
     defs: IndexMap<String, String>,
     /// Face-down traps' ids: R177 lets `legal_actions` offer one as a bare target.
     bare: IndexSet<String>,
-    /// The bare ids the viewer's own prompt offers: R177 lets each be a bare option's `instanceId` only.
+    /// The bare ids the viewer's prompt offers: R177 lets each be only a bare option's `instanceId`.
     offered_bare: IndexSet<String>,
 }
 
@@ -199,7 +195,7 @@ fn face_down_to(state: &GameState, card: &CardInstance, viewer: PlayerId) -> boo
     crate::catalog::TRAP_TYPES.contains(&type_)
 }
 
-/// R448: a card the other seat is setting face-down waits in `resolving` for its announce window.
+/// R448: a card the other seat is setting face-down waits in `resolving`.
 fn set_face_down_by(state: &GameState, card: &CardInstance, viewer: PlayerId) -> bool {
     match crate::announce::announce_of(state, &card.id) {
         Some(record) => record.face_down == Some(true) && record.player != viewer,
@@ -207,14 +203,14 @@ fn set_face_down_by(state: &GameState, card: &CardInstance, viewer: PlayerId) ->
     }
 }
 
-/// One mulligan return as the owed work item carries it, read defensively off the JSON.
+/// A mulligan return in the owed work item, read defensively off the JSON.
 struct Returned {
     id: String,
     def_id: String,
     owner: Option<PlayerId>,
 }
 
-/// R224: cards a mulligan returned, awaiting their shuffle-back in a work item, in no pile.
+/// R224: cards a mulligan returned, awaiting their shuffle-back in no pile.
 fn awaiting_shuffle(state: &GameState) -> Vec<Returned> {
     let waiting: IndexSet<String> = crate::setup::returned_awaiting_shuffle(state)
         .into_iter()
@@ -252,39 +248,37 @@ fn awaiting_shuffle(state: &GameState) -> Vec<Returned> {
     out
 }
 
-/// Every card the state holds, in every pile (`find_instance`'s piles) and beneath a holder (R1850003).
+/// Every card in every pile (`find_instance`'s) and beneath a holder (R1850003).
 fn cards_of(state: &GameState) -> Vec<&CardInstance> {
     let mut out: Vec<&CardInstance> = crate::state::every_instance(state).collect();
-    // R1850003: a card held beneath another, face-up when it was taken (`effects::hold`).
+    // R1850003: held beneath another, face-up when taken (`effects::hold`).
     out.extend(state.held.iter().flatten().map(|entry| &entry.card));
     out
 }
 
-/// For one viewer, the log's word on cards that took a new id or ceased to exist, which no zone keeps.
+/// For one viewer, the log's word on cards that took a new id or ceased to exist.
 struct Lineage {
     /// Each vanished id's successor: R227's `formerId`, §6.3's `transformed`, R77's `fused`, R316's `copyOf`.
     next: IndexMap<String, String>,
-    /// R177: an id that ceased to exist where this viewer could not read it (`transformed.hiddenFrom`).
+    /// R177: ids that ceased to exist unread by this viewer (`transformed.hiddenFrom`).
     unread: IndexSet<String>,
-    /// R316: an id a full library refused before it existed, copying nothing (`notCreated`): open to both
-    /// seats.
+    /// R316: ids a full library refused, copying nothing (`notCreated`): open to both seats.
     never_made: IndexSet<String>,
-    /// Each id, and the definitions the engine's own events pair with it.
+    /// Each id, and the definitions the engine's events pair with it.
     ties: IndexMap<String, IndexSet<String>>,
-    /// R11, R97: the definition each id last left a zone as (`LEAVING_EVENTS`) or was last fused into, a
-    /// token's exit not always having an event (R9157001); surer than all it wore (R77, R419).
+    /// R11, R97: the definition each id last left a zone as (`LEAVING_EVENTS`) or was last fused into, as a
+    /// token's exit may have no event (R9157001); surer than all it wore (R77, R419).
     gone_as: IndexMap<String, String>,
     /// R1074000: in a duel, each id last seen in a hand, with its player; one now in no pile was passed
     /// (B20).
     in_hand: IndexMap<String, PlayerId>,
-    /// R1853003, R1861000: each id a `marketSold` names: a public sale, read by both seats.
+    /// R1853003, R1861000: each id a public `marketSold` names, read by both seats.
     sold: IndexSet<String>,
-    /// R9131026: each id that last acted face-up on the field, not in a hand or library since.
+    /// R9131026: ids that last acted face-up on the field, not in a hand or library since.
     acted: IndexSet<String>,
 }
 
-/// The card an event's id field names; R127: a graveyard Cry's `chaosRolled` has an empty `instanceId`
-/// (R436).
+/// An event's id field; R127: a graveyard Cry's `chaosRolled` has an empty one (R436).
 fn card_id(value: Option<&Value>) -> Option<&str> {
     value.and_then(Value::as_str).filter(|id| !id.is_empty())
 }
@@ -319,7 +313,7 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
                     .iter()
                     .any(|player| player.as_str() == Some(viewer.as_str()))
             });
-            // A card transformed where the viewer could not read it was never this viewer's to read (R177).
+            // A card transformed where the viewer could not read it was never theirs to read (R177).
             tie(
                 &mut ties,
                 id,
@@ -334,12 +328,12 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
             );
             tie(&mut ties, object.get("newInstanceId"), &[object.get("toDefId")]);
             tie(&mut ties, object.get("resultInstanceId"), &[object.get("defId")]);
-            // R7600000: a play names its Smoothie's Fruits, public while the Smoothie reads where it is.
+            // R7600000: a play names its Smoothie's Fruits, public while the Smoothie reads.
             if let Some(Value::Array(parts)) = object.get("runs") {
                 let parts: Vec<Option<&Value>> = parts.iter().map(|part| part.get("defId")).collect();
                 tie(&mut ties, id, &parts);
             }
-            // R2783000: a hook's marker names its card by `sourceId`, as the card stood when the hook began.
+            // R2783000: a hook's marker names its card by `sourceId`, as it stood when the hook began.
             if object.get("type").and_then(Value::as_str) == Some("hookResolving") && !unread_here {
                 tie(&mut ties, object.get("sourceId"), &[object.get("defId")]);
             }
@@ -355,7 +349,7 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
             }
             let former = object.get("formerId").and_then(Value::as_str);
             // R419: Classic+ #35 recreates a transformed card with the old id as `formerId`, so R177's mark
-            // and the old id are spent (fuzz seed 992).
+            // and the old id are spent.
             if let Some(former) = former {
                 next.insert(former.to_string(), id.to_string());
                 unread.shift_remove(former);
@@ -392,8 +386,7 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
             _ => {}
         }
         match event {
-            // R11: a unit token bounced or stolen off the field or resolving ceased to exist, in no later
-            // hand.
+            // R11: a unit token bounced or stolen ceased to exist, in no later hand.
             GameEvent::Bounced {
                 instance_id, def_id, ..
             }
@@ -426,7 +419,7 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
                     in_hand.insert(instance_id.clone(), *player);
                 }
             }
-            // R227: a card set face-down from a hand left it under its old id, the `formerId`.
+            // R227: a card set face-down from a hand left it under its `formerId`.
             GameEvent::CardPlayed {
                 instance_id,
                 former_id,
@@ -500,7 +493,7 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
             }
         }
     }
-    // Only a Duos seat passes (B20): a 1v1 hand card never leaves by a pass.
+    // Only a Duos seat passes (B20).
     in_hand.retain(|id, holder| state.players[*holder].duos.is_some() && find_instance(state, id).is_none());
     Lineage {
         next,
@@ -514,12 +507,12 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
     }
 }
 
-/// R11: whether a definition is a unit token's, which ceases to exist when it leaves the field.
+/// R11: a unit token ceases to exist when it leaves the field.
 fn is_unit_token_def(state: &GameState, def_id: &str) -> bool {
     crate::catalog::find_def(Some(state), def_id).is_some_and(|def| def.token && def.type_ == CardType::Unit)
 }
 
-/// I11 (§3, §3.2, R11): no public pile or `held` card holds a Unit token by `is_unit_token_def`.
+/// I11 (§3, §3.2, R11): no public pile or `held` card is a Unit token.
 fn unit_token_pile_findings(state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
     for player in PLAYER_IDS {
@@ -551,7 +544,7 @@ fn unit_token_pile_findings(state: &GameState) -> Vec<String> {
     found
 }
 
-/// A card in a pile or a field slot (I16): the zone its own record must hold, and what holds it.
+/// A card in a pile or field slot (I16): the zone it must record, and its holder.
 struct Placed<'a> {
     card: &'a CardInstance,
     zone: Zone,
@@ -559,7 +552,7 @@ struct Placed<'a> {
 }
 
 impl Placed<'_> {
-    /// Where it sits, for a finding: "p1's graveyard", "p2's unit zone 3".
+    /// For a finding: "p1's graveyard", "p2's unit zone 3".
     fn slot(&self) -> String {
         match self.zone {
             Zone::Field { player, lane, .. } => format!("{player}'s {} {lane}", self.holder),
@@ -568,7 +561,7 @@ impl Placed<'_> {
     }
 }
 
-/// Every card in a pile or field slot, with the zone it must record; a `held` card is in none (R1850003).
+/// Every card in a pile or field slot; a `held` card is in none (R1850003).
 fn placed_cards(state: &GameState) -> Vec<Placed<'_>> {
     let mut out = Vec::new();
     for player in PLAYER_IDS {
@@ -586,7 +579,7 @@ fn placed_cards(state: &GameState) -> Vec<Placed<'_>> {
                 holder,
             }));
         }
-        // Lane N is index N - 1 in each of the four field slots (§3.2).
+        // Lane N is index N - 1 in all four field slots (§3.2).
         let on_field = |card, row, index: usize, holder| Placed {
             card,
             zone: Zone::Field {
@@ -679,12 +672,11 @@ const KEPT_BY_A_HAND_ATTACK: [&str; 2] = ["turnBuff", "attackRider"];
 const KEPT_BY_A_GIGA_GRANT: [&str; 1] = ["grantedKeywords"];
 
 /// Evolve gains a graveyard or exile card keeps for its Flashback (R3566004, S+ #6.2; `evolved` clears off
-/// the field, R3536000), and the gains a `PILE_GAINS_KEY` mark keeps there (R7619005).
+/// the field, R3536000), and those a `PILE_GAINS_KEY` mark keeps (R7619005).
 const KEPT_BY_AN_EVOLVE: [&str; 4] = ["evolved", "buffs", "grantedKeywords", "statsOverride"];
 
-/// I19 (§6.1 Dormant, R1839000): what a Dormant card keeps while it sleeps. Left out: `slumber` (R1839001),
-/// `summonedTurn` and `exertion` (R171), bookkeeping `memory` and `starship` (R1852000), `zone` (R14),
-/// `brittle` (R4454004).
+/// I19 (§6.1 Dormant, R1839000): what a sleeping card keeps. Left out: `slumber` (R1839001), `summonedTurn`
+/// and `exertion` (R171), bookkeeping `memory` and `starship` (R1852000), `zone` (R14), `brittle` (R4454004).
 const SLUMBER_KEPT: [&str; 20] = [
     "defId",
     "radiant",
@@ -712,7 +704,7 @@ const SLUMBER_KEPT: [&str; 20] = [
 /// looks like a random pick's (R4322000), so only the running card tells. Fusions sweep too (R43, R102); an id
 /// covers its past versions (R7780007).
 const BOARD_SWEEPS: [(&str, &str); 7] = [
-    // S+ #4 through v0.6.5b: every card named with M, O, U, S or E (`exile_named`).
+    // S+ #4 through v0.6.5b: cards named with M, O, U, S or E (`exile_named`).
     ("stinkyscapeplus-004@v0.6.5b", "R3567000"),
     // S+ #78: the slashed lane.
     ("stinkyscapeplus-078", "R3554002"),
@@ -720,7 +712,7 @@ const BOARD_SWEEPS: [(&str, &str); 7] = [
     ("stinkyscapeplus-079", "R3539002"),
     // S+ #80: its caster's board; Radiant, both.
     ("stinkyscapeplus-080", "R3539002"),
-    // S+ #81: its controller's board at the start of their turn.
+    // S+ #81: its controller's board as their turn starts.
     ("stinkyscapeplus-081", "R3539002"),
     // FvH #82: its caster's hand and board (`exile_board`).
     ("felinorsvshumans-082", "R3539002"),
@@ -728,10 +720,10 @@ const BOARD_SWEEPS: [(&str, &str); 7] = [
     ("stinkyscape-151", "R5700058"),
 ];
 
-/// I19: lasting GIGA that grows a field card in place, bouncing what it then covers as a Fuse's growth does.
+/// I19: lasting GIGA that grows a field card in place, bouncing what it covers, as a Fuse's does.
 const GIGA_GROWTHS: [(&str, &str); 1] = [("felinorsvshumans-100", "R5700060")];
 
-/// I19, I21: whether `def_id` is in `table` or a fusion holding one, which carries its text (R43, R102).
+/// I19, I21: `def_id` is in `table`, or is a fusion holding one and so its text (R43, R102).
 fn listed_or_fused(state: &GameState, table: &[(&str, &str)], def_id: &str) -> bool {
     let card = crate::catalog::past_card_of(def_id);
     table
@@ -741,15 +733,14 @@ fn listed_or_fused(state: &GameState, table: &[(&str, &str)], def_id: &str) -> b
             .is_some_and(|parts| parts.iter().any(|part| listed_or_fused(state, table, part)))
 }
 
-/// I19, I21: whether `source_id` runs a copied Spell's text `table` names (C #57, R399, R546).
+/// I19, I21: `source_id` runs a copied Spell's text `table` names (C #57, R399, R546).
 fn copies_listed(state: &GameState, table: &[(&str, &str)], source_id: &str) -> bool {
     find_instance(state, source_id)
         .and_then(|card| crate::subsystems::copied_text::copied_text_of(state, card))
         .is_some_and(|copy| listed_or_fused(state, table, &copy.def_id))
 }
 
-/// I19, I21: whether `card`'s list is `table`'s by itself, fusion (`listed_or_fused`) or copy
-/// (`copies_listed`).
+/// I19, I21: `card`'s list is `table`'s by itself, fusion or copy.
 fn runs_listed(state: &GameState, table: &[(&str, &str)], card: &RunCard) -> bool {
     listed_or_fused(state, table, &card.def_id)
         || match &card.copied {
@@ -764,7 +755,7 @@ fn runs_listed(state: &GameState, table: &[(&str, &str)], card: &RunCard) -> boo
         }
 }
 
-/// A card's fields as JSON, by name: each optional field is absent when unset.
+/// A card's fields by name: an unset optional field is absent.
 fn card_fields(card: &CardInstance) -> Map<String, Value> {
     match serde_json::to_value(card).expect("a CardInstance serializes") {
         Value::Object(fields) => fields,
@@ -772,7 +763,7 @@ fn card_fields(card: &CardInstance) -> Map<String, Value> {
     }
 }
 
-/// R226, R454: each card a paused play has yet to announce, with the pile the play takes it from.
+/// R226, R454: each card a paused play has yet to announce, with the pile it comes from.
 fn waiting_plays(state: &GameState) -> Vec<(String, Zone)> {
     let owed = state.work.iter().map(|item| &item.resume);
     owed.chain(state.pending.iter().map(|prompt| &prompt.resume))
@@ -790,8 +781,8 @@ fn waiting_plays(state: &GameState) -> Vec<(String, Zone)> {
         .collect()
 }
 
-/// R78's reset on a card off the field in `zone` (I16): the field-only state it holds, found by diffing it
-/// with `zones::reset_instance`'s result, bar what `zone` lawfully keeps (the constants above).
+/// The field-only state a card off the field in `zone` holds (I16): its diff with `zones::reset_instance`'s
+/// result (R78), bar what `zone` lawfully keeps (the constants above).
 fn field_state_held(
     state: &GameState,
     card: &CardInstance,
@@ -801,7 +792,7 @@ fn field_state_held(
     let over = state.result.is_some();
     let mut reset = card.clone();
     crate::zones::reset_instance(&mut reset);
-    // Nearly every card off the field holds nothing the reset takes: no serializing for those.
+    // Nearly every card holds nothing the reset takes: skip serializing.
     if reset == *card {
         return Vec::new();
     }
@@ -837,7 +828,7 @@ fn field_state_held(
         .collect()
 }
 
-/// R766's price on a graveyard or exile card (I16); R766's `@returnPrice` sits in unread `memory`.
+/// R766's price on a graveyard or exile card (I16); its `@returnPrice` sits in unread `memory`.
 fn price_held(card: &CardInstance) -> Vec<&'static str> {
     held_names(&[
         (card.cost_mod != 0, "costMod"),
@@ -849,7 +840,7 @@ fn price_held(card: &CardInstance) -> Vec<&'static str> {
 }
 
 /// I16 (§3.2): each card's `zone`, `owner` and `controller` agree with its pile or slot, and off the field it
-/// holds no R78 field-only state nor, in a graveyard or exile, R766's price; `find_instance` ignores `zone`.
+/// holds no R78 field-only state nor, in a graveyard or exile, R766's price.
 fn card_record_findings(state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
     let waiting = waiting_plays(state);
@@ -905,7 +896,7 @@ fn card_record_findings(state: &GameState) -> Vec<String> {
             }
         }
     }
-    // R5865300, R7599000: a card that left the hand is unseen, should it come back.
+    // R5865300, R7599000: a card that left the hand is unseen if it returns.
     for player in PLAYER_IDS {
         let side = &state.players[player];
         for id in side.revealed_hand_cards.iter().flatten() {
@@ -920,7 +911,7 @@ fn card_record_findings(state: &GameState) -> Vec<String> {
     found
 }
 
-/// I17: why §4.5 step 1 (`state_check::leave_defense`) would switch this unit out of Defense, or None.
+/// I17: why §4.5 step 1 (`state_check::leave_defense`) would switch this unit out of Defense.
 fn forbidden_defense(auras: &AuraTable<'_>, unit: &CardInstance, barred: bool) -> Option<&'static str> {
     if auras.unit_has(unit, KeywordKind::Indestructible) && !crate::layers::taunt_works(unit) {
         Some("it is Indestructible (R2179000)")
@@ -938,8 +929,7 @@ fn forbidden_defense(auras: &AuraTable<'_>, unit: &CardInstance, barred: bool) -
 }
 
 /// I17: what §4.5's state check and §4.4's pipeline leave (§2.3, R63, R69, R2201000, R3539003, R2179000,
-/// R2657000, R3543002, R1849006); a Duos hero is its pool's (§13.4), checked in
-/// `DuosInvariantMonitor::after`.
+/// R2657000, R3543002, R1849006); a Duos hero is its pool's (§13.4, `DuosInvariantMonitor::after`).
 fn state_check_findings(events: &[GameEvent], state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
     let turn = state.turn;
@@ -986,7 +976,7 @@ fn state_check_findings(events: &[GameEvent], state: &GameState) -> Vec<String> 
     let barred = crate::restrictions::defense_barred(state);
     for player in PLAYER_IDS {
         for unit in crate::zones::units_on_field_of(state, player) {
-            // §4.5 step 1's switch out of Defense (`leave_defense`) passes a Dormant card by (R4454005).
+            // §4.5 step 1 (`leave_defense`) passes a Dormant card by (R4454005).
             if unit.position == Some(Position::Def)
                 && !crate::slumber::is_slumbering(unit)
                 && let Some(rule) = forbidden_defense(&auras, unit, barred)
@@ -997,7 +987,7 @@ fn state_check_findings(events: &[GameEvent], state: &GameState) -> Vec<String> 
                     name_of(unit)
                 ));
             }
-            // R3539003: no health judges a Dormant card, so a 0/0 hull stands.
+            // R3539003: no health judges a Dormant card (a 0/0 hull stands).
             if crate::slumber::is_slumbering(unit) {
                 continue;
             }
@@ -1025,7 +1015,7 @@ fn state_check_findings(events: &[GameEvent], state: &GameState) -> Vec<String> 
     found
 }
 
-/// I5: the check that ends the game is the last thing that happens (§2.5, R216).
+/// I5: the check that ends the game happens last (§2.5, R216).
 fn game_over_findings(events: &[GameEvent], state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
     if let Some(over) = events
@@ -1046,7 +1036,7 @@ fn game_over_findings(events: &[GameEvent], state: &GameState) -> Vec<String> {
     found
 }
 
-/// I7: a live game with no prompt open owes no paused sequence (§9.3, §10.3, R113).
+/// I7: a live game with no prompt open owes no work (§9.3, §10.3, R113).
 fn orphaned_work_findings(state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
     if state.result.is_none()
@@ -1076,7 +1066,7 @@ fn orphaned_work_findings(state: &GameState) -> Vec<String> {
     found
 }
 
-/// I10: no prompt open off turn once an action settles (§10.6, R1279000, R5710000).
+/// I10: no prompt open off turn once settled (§10.6, R1279000, R5710000).
 fn opponent_prompt_findings(state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
     if state.result.is_none()
@@ -1115,10 +1105,10 @@ fn names_a_place(caption: &str) -> bool {
     })
 }
 
-/// I24's exception: Toxopid's v0.6.6h kept Leg prompt, a list by issue #5718.
+/// I24's exception: Toxopid's v0.6.6h kept Leg prompt, a list by #5718.
 const I24_LISTED_STEPS: [&str; 1] = ["toxopidLeg"];
 
-/// I24 (R5718000): no captioned place without `prompt_places`.
+/// I24 (R5718000): no captioned place lacks `prompt_places`.
 pub fn prompt_place_findings(state: &GameState) -> Vec<String> {
     let Some(pending) = &state.pending else {
         return Vec::new();
@@ -1142,7 +1132,7 @@ pub fn prompt_place_findings(state: &GameState) -> Vec<String> {
         .collect()
 }
 
-/// I33 (R8688000, R8688001): an option captioned with a card's name that the chooser's view names no card for.
+/// I33 (R8688000, R8688001): options captioned with a card's name that the chooser's view names no card for.
 pub fn card_option_findings(state: &GameState) -> Vec<String> {
     let Some(pending) = &state.pending else {
         return Vec::new();
@@ -1172,7 +1162,7 @@ pub fn card_option_findings(state: &GameState) -> Vec<String> {
         .collect()
 }
 
-/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17, I24, I33), run on the played path and I14's
+/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17, I24, I33), for the played path and I14's
 /// branches.
 pub fn branch_state_findings(events: &[GameEvent], state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
@@ -1187,7 +1177,7 @@ pub fn branch_state_findings(events: &[GameEvent], state: &GameState) -> Vec<Str
     found
 }
 
-/// I19: a field card Dormant as a step begins (§6.1 Dormant, R1839000): its name and `SLUMBER_KEPT` record.
+/// I19: a field card Dormant as a step begins (§6.1 Dormant, R1839000).
 #[derive(Clone, Debug)]
 struct SlumberMark {
     label: String,
@@ -1196,20 +1186,20 @@ struct SlumberMark {
     kept: Map<String, Value>,
 }
 
-/// I19, I21: a list's board move, which carries cards whole (R4454000, R4508001; R5432000, R5500000).
+/// I19, I21: a list's board move, carrying cards whole (R4454000, R4508001; R5432000, R5500000).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BoardMove {
-    /// A board swap or a rotation (`Swapped` of the board, `Rotated`; R73, R14).
+    /// `Swapped` of the board, or `Rotated` (R73, R14).
     Carry,
-    /// A board restore (`RolledBack`: C+ #35, S+ #84; R419, R3550007).
+    /// `RolledBack` (C+ #35, S+ #84; R419, R3550007).
     Restore,
-    /// A side's board replaced (`BoardReplaced`, R4599014); I21's alone.
+    /// `BoardReplaced` (R4599014); I21's alone.
     Replace,
-    /// A Fuse's GIGA growth, which bounces what the kept card now covers (`grows_giga`, R5359001).
+    /// A Fuse's GIGA growth, bouncing what the kept card now covers (`grows_giga`, R5359001).
     Grow,
 }
 
-/// I19, I21: the board move `event` is; a GIGA growth is a `fused`, judged as any event is (`grows_giga`).
+/// I19, I21: the board move `event` is; a GIGA growth is a `fused`, judged as any event.
 fn board_move(event: &GameEvent) -> Option<BoardMove> {
     match event {
         GameEvent::Swapped {
@@ -1222,8 +1212,7 @@ fn board_move(event: &GameEvent) -> Option<BoardMove> {
     }
 }
 
-/// I19, I21 (R5359000, R5359001): whether `event` is a `fused` making its kept card GIGA, owning later
-/// `bounced`.
+/// I19, I21 (R5359000, R5359001): a `fused` making its kept card GIGA, owning later `bounced`.
 fn grows_giga(after: &GameState, event: &GameEvent) -> bool {
     let GameEvent::Fused {
         result_instance_id,
@@ -1241,7 +1230,7 @@ fn grows_giga(after: &GameState, event: &GameEvent) -> bool {
     prints || find_instance(after, result_instance_id).is_some_and(crate::giga::is_giga)
 }
 
-/// I19 (R1852000, R5359001): the event after the `fused` at `at`, past a GIGA growth's bounces (R5575003).
+/// I19 (R1852000, R5359001): the event after the `fused` at `at`, past a growth's bounces (R5575003).
 fn after_fused<'e>(events: &'e [GameEvent], at: usize, after: &GameState) -> Option<&'e GameEvent> {
     let grows = events.get(at).is_some_and(|event| grows_giga(after, event));
     let mut bounced: IndexSet<&str> = IndexSet::new();
@@ -1257,7 +1246,7 @@ fn after_fused<'e>(events: &'e [GameEvent], at: usize, after: &GameState) -> Opt
     })
 }
 
-/// I19 (R5575003): the card a bounce's landing (`bounce_card`) names.
+/// I19 (R5575003): the card a bounce's landing names.
 fn bounce_landing(event: &GameEvent) -> Option<&str> {
     match event {
         GameEvent::AddedToHand { instance_id, .. }
@@ -1269,14 +1258,13 @@ fn bounce_landing(event: &GameEvent) -> Option<&str> {
     }
 }
 
-/// I19: the Dormant field cards a step begins with, and the card an answer resumes the Activate of
-/// (R1839002).
+/// I19: the Dormant field cards a step begins with, and the card whose Activate an answer resumes (R1839002).
 #[derive(Clone, Debug)]
 struct SlumberStep {
     marks: IndexMap<String, SlumberMark>,
     pending_instance: Option<String>,
-    /// R4524002: field cards running a copied board sweep (R1850000) at the start, read first since a sweep
-    /// exiles the copier (R78).
+    /// R4524002: field cards running a copied board sweep (R1850000), read first since a sweep exiles the
+    /// copier (R78).
     sweepers: IndexSet<String>,
 }
 
@@ -1287,8 +1275,7 @@ fn kept_record(card: &CardInstance) -> Map<String, Value> {
     fields
 }
 
-/// I19's start state: every Dormant card in a field slot, piled, backrow or carried (R1839003, R446;
-/// R1850003).
+/// I19: every Dormant card in a field slot, piled, backrow or carried (R1839003, R446; R1850003).
 fn slumber_step(state: &GameState) -> SlumberStep {
     let marks = placed_cards(state)
         .into_iter()
@@ -1321,15 +1308,14 @@ fn slumber_step(state: &GameState) -> SlumberStep {
     }
 }
 
-/// I19 (R4524002): whether `card` runs a copied sweep's text, a Unit's (R1850000) or Spell's
-/// (`copies_listed`).
+/// I19 (R4524002): `card` runs a copied sweep's text, a Unit's (R1850000) or Spell's.
 pub fn runs_a_copied_sweep(state: &GameState, card: &CardInstance) -> bool {
     crate::subsystems::unit_text::unit_text_of(card)
         .is_some_and(|copy| listed_or_fused(state, &BOARD_SWEEPS, &copy.def_id))
         || copies_listed(state, &BOARD_SWEEPS, &card.id)
 }
 
-/// I19: the cards an event changes and names (§10.3): the floor of what reaches a card, each id once.
+/// I19: the cards an event changes and names (§10.3), each id once.
 fn reached_ids(event: &GameEvent) -> Vec<&str> {
     let mut ids: Vec<&str> = match event {
         GameEvent::Damage { target_id, .. }
@@ -1363,7 +1349,7 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
         | GameEvent::Animated { instance_id, .. }
         | GameEvent::Deanimated { instance_id, .. }
         | GameEvent::Translated { instance_id } => vec![instance_id],
-        // R437: an added mark aims at the card, a removed one ends its effect; a thaw shows in the record.
+        // R437: only an added mark aims at the card; a thaw shows in the record.
         GameEvent::Marked {
             instance_id,
             added: true,
@@ -1398,19 +1384,18 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
 /// of the card the run record (`log`, `testkit::seams`) says pushed it (R5432000, R5500000): the innermost
 /// running list, none for a game step; a nested list is its own card's until it ends (R4604013). Lawful:
 /// - a hull's `fused` then `starshipFused` (R1852000, R3539004), not an Equip's (R2260000) or other fuse;
-/// - an `exiled` in a `BOARD_SWEEPS` list (`runs_listed`) or a copied sweep's (`sweepers`, R4524002):
-///   R3539002, R3554002, R3567000; or under a Black Hole's `GameStep::BlackHole` (R7905000);
+/// - an `exiled` in a `BOARD_SWEEPS` list or a copied sweep's (`sweepers`, R4524002): R3539002, R3554002,
+///   R3567000; or under `GameStep::BlackHole` (R7905000);
 /// - a `controlChanged` or `bounced` after a board `swapped` or `rotated` in the same list (R4454000; R73,
 ///   R14, R88, R3554002);
 /// - a board restore's in the same list (`rolledBack`, R4454002, R4524001);
-/// - a `bounced` after a `fused` making its kept card GIGA (`grows_giga`, R5359001, R5575003, R5575002);
+/// - a `bounced` after a `fused` making its kept card GIGA (R5359001, R5575003, R5575002);
 /// - a `radiantSet` under Tears of the Kwzki Tree (`radiantWorld`, R3569000, R4454001).
 ///
 /// A board replacement carries nothing (R4599014 is I21's); an event no span covers is no card's (R5432000).
 /// A card still the same instance, Dormant and on the field after, neither freed nor carried, keeps its
-/// `SLUMBER_KEPT` record. One turning Dormant mid-step is judged from the next. Draws nothing.
-/// I34 (R8517000) over `state`'s newest `applied` entry, unjudged when that entry is another's (setup, a
-/// replayed nonce).
+/// `SLUMBER_KEPT` record. One turning Dormant mid-step is judged from the next. I34 (R8517000) over `state`'s
+/// newest `applied` entry, unjudged when that entry is another's (setup, a replayed nonce).
 pub fn cause_findings(events: &[GameEvent], state: &GameState, log: &RunLog) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     let Some(entry) = state.applied.last().filter(|entry| entry.events == events) else {
@@ -1483,7 +1468,7 @@ fn mark_source<'a>(
     else {
         return Some(None);
     };
-    // A mark's list may answer a hit on the unit too, one that did not doom it.
+    // A mark's list may also answer a hit that did not doom the unit.
     let hit = causes[at]
         .parent
         .is_some_and(|parent| log.hit_doomed(dead, parent as usize));
@@ -1533,7 +1518,7 @@ fn slumber_reach_findings(
     if step.marks.is_empty() {
         return found;
     }
-    // A Dormant card's own Activate answered by a prompt continues its run (R1839002).
+    // An answered prompt continues a Dormant card's own Activate (R1839002).
     let mut released: IndexSet<&str> = step
         .pending_instance
         .as_deref()
@@ -1541,15 +1526,15 @@ fn slumber_reach_findings(
         .into_iter()
         .collect();
     let mut carried: IndexSet<&str> = IndexSet::new();
-    // R4454000, R4454002, R5359001: the board move each list made so far, by span (R5500000).
+    // R4454000, R4454002, R5359001: each list's board move so far, by span (R5500000).
     let mut windows: IndexMap<usize, BoardMove> = IndexMap::new();
     // R5575002: an unspanned growth's window, until a span begins.
     let mut unspanned_grow = false;
-    // R4454001: under Tears of the Kwzki Tree every card is Radiant, the Dormant ones too (R3569000).
+    // R4454001: under Tears of the Kwzki Tree even Dormant cards are Radiant (R3569000).
     let radiant_world = after.radiant_world == Some(true);
     for (at, event) in events.iter().enumerate() {
         let span = log.span_at(at);
-        // R5359001: a GIGA growth's bounces count as a board move's; the `fused` is judged as any event.
+        // R5359001: a GIGA growth's bounces count as a board move's; the `fused` does not.
         if let Some(span) = span.filter(|_| grows_giga(after, event)) {
             windows.insert(span, BoardMove::Grow);
         }
@@ -1598,7 +1583,7 @@ fn slumber_reach_findings(
                     .as_deref()
                     .is_some_and(|id| step.sweepers.contains(id))
         });
-        // R7905000: a Black Hole swallowing Dormant piles exiles under its own game step.
+        // R7905000: a Black Hole swallows Dormant piles under its own game step.
         let swallowing = span.is_some_and(|span| log.spans[span].by == SpanBy::Game(GameStep::BlackHole));
         let running = source
             .map(|card| card.def_id.as_str())
@@ -1626,7 +1611,7 @@ fn slumber_reach_findings(
                 GameEvent::Exiled { .. } if sweeping || swallowing => {
                     released.insert(id);
                 }
-                // R4454000, R4454002: a board move in the list carries or bounces it; R5359001: so does GIGA.
+                // R4454000, R4454002: a board move carries or bounces it; R5359001: so does GIGA.
                 GameEvent::ControlChanged { .. } if carries => {
                     carried.insert(id);
                 }
@@ -1686,11 +1671,11 @@ fn slumber_reach_findings(
 #[derive(Clone, Debug)]
 struct ImmuneMark {
     label: String,
-    /// Whether its own keywords hold the immunity (`layers::card_keywords`), judging it off the field too.
+    /// Its own keywords hold the immunity (`layers::card_keywords`), so it is judged off the field too.
     own: bool,
     /// R4604005: the side it stands on as the step begins, which a `rolledBack` may restore.
     side: PlayerId,
-    /// R5575004: the turn starts ending its immunity (`immunity_lapses`).
+    /// R5575004: the turn starts ending its immunity.
     lapses: Vec<Lapse>,
     /// R5560001: the aura cards giving it the immunity.
     auras: Vec<String>,
@@ -1698,7 +1683,7 @@ struct ImmuneMark {
     slot: Option<ZoneSlot>,
 }
 
-/// I21, R5575004: the turn start ending one grant of Immune to Spells.
+/// I21, R5575004: the turn start ending one grant of the immunity.
 #[derive(Clone, Copy, Debug)]
 enum Lapse {
     /// "This turn" (R4587000).
@@ -1707,7 +1692,7 @@ enum Lapse {
     Started { player: PlayerId, starts: i32 },
 }
 
-/// I21, R5575004: when `unit`'s Immune to Spells lapses, if only timed grants hold it.
+/// I21, R5575004: when `unit`'s immunity lapses, if only timed grants hold it.
 fn immunity_lapses(state: &GameState, unit: &CardInstance) -> Vec<Lapse> {
     let mut lapses: Vec<Lapse> = Vec::new();
     if crate::effects::turn_buff::turn_buff_of(state, unit)
@@ -1746,8 +1731,7 @@ struct ImmuneStep {
     aura_slots: IndexMap<String, (PlayerId, Row, i32)>,
 }
 
-/// I21's start state: every field Unit (`zones::active_units_of`) Immune to Spells through the layers
-/// (§10.4).
+/// I21: every field Unit Immune to Spells through the layers (§10.4).
 fn immune_step(state: &GameState) -> ImmuneStep {
     let table = AuraTable::new(state);
     let immune: Vec<&CardInstance> = PLAYER_IDS
@@ -1827,11 +1811,10 @@ const LANE_TAKERS: [(&str, &str); 2] = [
     ("stinkyscapeplus-078", "R4508004"),
 ];
 
-/// I21, R9157006: VG #106 Lyra's Heroic option that raises a bulwark over the 8 zones around her (R8846000).
+/// I21, R9157006: VG #106 Lyra's Heroic option raising a bulwark over the 8 zones around her (R8846000).
 const BRIGHT_BULWARK: &str = "brightBulwark";
 
-/// I21, R9157006: two different zones touch, corners included, on the board's four rows as the table shows them
-/// (R8846000).
+/// I21, R9157006: two different zones touch, corners included, on the board's four rows as shown (R8846000).
 fn touches(one: (PlayerId, Row, i32), other: (PlayerId, Row, i32)) -> bool {
     let depth = |(player, row, _): (PlayerId, Row, i32)| match (player, row) {
         (PlayerId::P1, Row::Backrow) => 0_i32,
@@ -1842,9 +1825,9 @@ fn touches(one: (PlayerId, Row, i32), other: (PlayerId, Row, i32)) -> bool {
     one != other && (one.2 - other.2).abs() <= 1 && (depth(one) - depth(other)).abs() <= 1
 }
 
-/// I21: whether `card`'s running list is a Spell's: its face (its own now, else the record's) printed as a
-/// Spell. A face-down card runs as a Trap (M #99's row, R3806000): set as its list ended (`face_down`), as
-/// the step began (`set`) or ends, announced or fired in it (`fired`, R4599002). Never
+/// I21: `card`'s running list is a Spell's: its face (its own now, else the record's) is printed as a Spell.
+/// A face-down card runs as a Trap (M #99's row, R3806000): set as its list ended (`face_down`), as the step
+/// began (`set`) or ends, announced or fired in it (`fired`, R4599002). Never
 /// `restrictions::effect_is_from_spell`.
 fn runs_a_spell(state: &GameState, card: &RunCard, set: &IndexSet<String>, fired: &IndexSet<&str>) -> bool {
     if card.face_down
@@ -1864,7 +1847,7 @@ fn runs_a_spell(state: &GameState, card: &RunCard, set: &IndexSet<String>, fired
     crate::faces::card_type_of_face(state, &card.def_id, radiant) == CardType::Spell
 }
 
-/// R5865909: the card `event` moves to another zone of the field, and that zone, if it names one.
+/// R5865909: the card `event` moves to another field zone, and that zone, if named.
 fn field_move_to(event: &GameEvent) -> Option<(&str, (PlayerId, Row, i32))> {
     match event {
         GameEvent::ControlChanged {
@@ -1913,12 +1896,12 @@ fn field_move_to(event: &GameEvent) -> Option<(&str, (PlayerId, Row, i32))> {
 
 /// I21 (§6.1 Immune to Spells, R4453000): no Spell changes a Unit Immune to Spells on the field. An event is
 /// the doing of the card the run record (`log`, `testkit::seams`, R5432000) says pushed it, none for a game
-/// step; the state check's killerless `destroyed` is the first Spell list that marked the Unit (§6.3 Destroy
-/// marks, §4.5 collects). While that card is a Spell (`runs_a_spell`), each event changing and naming
+/// step; the state check's killerless `destroyed` is the first Spell list's that marked the Unit (§6.3
+/// Destroy marks, §4.5 collects). While that card is a Spell (`runs_a_spell`), each event changing and naming
 /// (`reached_ids`) a Unit immune at the start (`step`) is a finding, once per Unit, bar:
 /// - a `controlChanged` or `bounced` after a board `swapped`, `rotated` or `rolledBack` in the same list, or
 ///   a restore's `radiantSet` (R4508001; R4454000, R4454002);
-/// - a `bounced` after a `fused` making its kept card GIGA (`grows_giga`, R5359001);
+/// - a `bounced` after a `fused` making its kept card GIGA (R5359001);
 /// - an `exiled` in a `LANE_TAKERS` list (R4508004) or after a board restore or replacement in it (R4599010,
 ///   R4599014);
 /// - a `radiantSet` under Tears of the Kwzki Tree (R4508003, R4454001).
@@ -1929,7 +1912,6 @@ fn field_move_to(event: &GameEvent) -> Option<(&str, (PlayerId, Row, i32))> {
 /// each one that did neither stands on the other side, as both stood before the event (R5865909); a
 /// `rolledBack` releases its sides' Units off the field at the end (R4604005, R4524001). Judged only if still
 /// on the field and immune after the step, or gone with its own keywords immune; nothing without a `before`.
-/// Draws nothing.
 fn immune_reach_findings(
     step: &ImmuneStep,
     events: &[GameEvent],
@@ -1955,7 +1937,7 @@ fn immune_reach_findings(
     if judged.is_empty() {
         return found;
     }
-    // R4599002: cards announced face-down in the step, also by their played id, and fired traps.
+    // R4599002: cards announced face-down in the step, by played id too, and fired traps.
     let mut fired: IndexSet<&str> = IndexSet::new();
     for event in events {
         match event {
@@ -1984,7 +1966,7 @@ fn immune_reach_findings(
     let mut released: IndexSet<&str> = IndexSet::new();
     let mut started: Vec<(PlayerId, i32)> = PLAYER_IDS.into_iter().map(|player| (player, 0)).collect();
     let mut left: IndexSet<&str> = IndexSet::new();
-    // R9157006: the zones each bulwark standing at the end makes Vanilla, by its anchor.
+    // R9157006: the zones each bulwark standing at the end makes Vanilla.
     let walls: Vec<(&str, Vec<ZoneSlot>)> = PLAYER_IDS
         .into_iter()
         .flat_map(|player| after.players[player].bulwarks.iter().flatten())
@@ -1997,21 +1979,20 @@ fn immune_reach_findings(
         .collect();
     // R9157006: where each card that arrived or moved in the step stands.
     let mut arrived: IndexMap<&str, (PlayerId, Row, i32)> = IndexMap::new();
-    // R5865909: each aura card's zone, followed through the step's moves on the field.
+    // R5865909: each aura card's zone, followed through the step's moves.
     let mut slots: IndexMap<&str, (PlayerId, Row, i32)> = step
         .aura_slots
         .iter()
         .map(|(aura, slot)| (aura.as_str(), *slot))
         .collect();
-    // R5865909: the side each card that arrived or moved in the step stood on before the event judged, so a
-    // Spell's own steal of an immune Unit is still a reach.
+    // R5865909: the side each arrived or moved card stood on before the event judged, so a Spell's own steal
+    // of an immune Unit is still a reach.
     let mut stood: IndexMap<&str, PlayerId> = IndexMap::new();
     for (at, event) in events.iter().enumerate() {
         if let Some((moved, (side, ..))) = at.checked_sub(1).and_then(|last| field_move_to(&events[last])) {
             stood.insert(moved, side);
         }
-        // R5865909: a card arriving on an aura card's zone, where it stands now, stacks on it (R13), which
-        // stops it acting.
+        // R5865909: a card arriving on an aura card's current zone stacks on it (R13), stopping it.
         if let GameEvent::Summoned {
             player,
             row,
@@ -2050,7 +2031,7 @@ fn immune_reach_findings(
         } = event
             && option == BRIGHT_BULWARK
         {
-            // R9157006: a bulwark raised in the step, spent or fallen before it ends.
+            // R9157006: a bulwark raised in the step, gone before it ends.
             let anchor = arrived.get(instance_id.as_str()).copied().or_else(|| {
                 let card = find_instance(after, instance_id)?;
                 crate::zones::slot_of(after, card).map(|slot| (slot.player, slot.row, slot.lane))
@@ -2077,7 +2058,7 @@ fn immune_reach_findings(
                 );
             }
         }
-        // R5575004: a Unit is released once every grant holding it has lapsed.
+        // R5575004: released once every grant holding it has lapsed.
         if let GameEvent::TurnStarted { player, .. } = event {
             for (seat, count) in &mut started {
                 *count += i32::from(seat == player);
@@ -2098,7 +2079,7 @@ fn immune_reach_findings(
             );
         }
         let span = log.span_at(at);
-        // R5359001: a GIGA growth's bounces are the board's rule; the `fused` is judged as any event.
+        // R5359001: a GIGA growth's bounces are the board's; the `fused` is not.
         if let Some(span) = span.filter(|_| grows_giga(after, event)) {
             windows.insert(span, BoardMove::Grow);
         }
@@ -2122,16 +2103,16 @@ fn immune_reach_findings(
             }
             continue;
         }
-        // R4599015: an event that moves a Unit off the field, after which its id names no field Unit.
+        // R4599015: once off the field, a Unit's id names no field Unit.
         let leaving = leaves_the_field(event);
-        // R4604012: a Nerf removing a Unit's immunity frees later reaches, but is itself judged first.
+        // R4604012: a Nerf removing the immunity frees later reaches, but is itself judged first.
         let unimmune = loses_spell_immunity(event).or_else(|| {
-            // R9157004: so does a new text taken in place, unless an aura holds the immunity.
+            // R9157004: so does a new text in place, unless an aura holds the immunity.
             retexted(event).filter(|id| step.marks.get(*id).is_some_and(|mark| mark.auras.is_empty()))
         });
         let by = span.map(|span| &log.spans[span].by);
         let source = match (event, by) {
-            // §6.3 Destroy only marks; the state check collects the mark under its own step.
+            // §6.3 Destroy only marks; the state check collects under its own step.
             (
                 GameEvent::Destroyed {
                     instance_id,
@@ -2161,7 +2142,7 @@ fn immune_reach_findings(
                 continue;
             };
             let id = id.as_str();
-            // R5865909: every aura giving Immune to Spells is its controller's Units' alone.
+            // R5865909: an aura gives Immune to Spells to its controller's Units alone.
             let side = stood.get(id).copied().unwrap_or(mark.side);
             let apart = |aura: &str| {
                 stood
@@ -2180,7 +2161,7 @@ fn immune_reach_findings(
                 continue;
             }
             let lawful = match event {
-                // R4508001: a board move carries or bounces it; R5359001: so does a GIGA growth.
+                // R4508001: a board move carries or bounces it; R5359001: so does GIGA.
                 GameEvent::ControlChanged { .. } | GameEvent::Bounced { .. } => window.is_some(),
                 // R4508001: Bogos Binted's Radiant restore (R4454002); R4508003: Tears of the Kwzki Tree.
                 GameEvent::RadiantSet { .. } => window == Some(BoardMove::Restore) || radiant_world,
@@ -2209,7 +2190,7 @@ fn immune_reach_findings(
     found
 }
 
-/// I21, R4599015: the Unit an event moves off the field; later events naming its id miss it (R175, §6.1).
+/// I21, R4599015: the Unit an event moves off the field; later events miss it (R175, §6.1).
 fn leaves_the_field(event: &GameEvent) -> Option<&str> {
     match event {
         GameEvent::Destroyed { instance_id, .. }
@@ -2220,7 +2201,7 @@ fn leaves_the_field(event: &GameEvent) -> Option<&str> {
     }
 }
 
-/// I21, R4604012: the Unit a Nerf (`degraded`) takes Immune to Spells off (Meditative #49.1's Cry).
+/// I21, R4604012: the Unit a `degraded` strips of Immune to Spells (Meditative #49.1's Cry).
 fn loses_spell_immunity(event: &GameEvent) -> Option<&str> {
     match event {
         GameEvent::Degraded {
@@ -2252,8 +2233,8 @@ fn retexted(event: &GameEvent) -> Option<&str> {
 
 /// I23: a card's text in its record (§6.1, §6.3): definition (R77), Vanilla flag, `tuning` (costs in
 /// `costMod`), hidden Nerfs (R1845000), `statsOverride` (§6.3; R1185002; R78, R175), copied or fused text
-/// (`unit_text::UNIT_TEXT_KEY`: R1850000, R4440006) and the granted keyword and ability lists, which I23
-/// judges as text (§6.1, R5113000, R5653000).
+/// (`unit_text::UNIT_TEXT_KEY`: R1850000, R4440006) and granted keywords and abilities, which I23 judges as
+/// text (§6.1, R5113000, R5653000).
 #[derive(Clone, Debug, PartialEq)]
 struct TextRecord {
     def_id: String,
@@ -2285,9 +2266,9 @@ impl TextRecord {
         }
     }
 
-    /// `card` wearing this text again, the rest of its record as it is. The granted keyword and ability
-    /// lists stay as the step left them: a grant lapsing inside the step lets the card go unjudged
-    /// (R4353000), as a lapsed aura does, and the record comparison still sees what the step left.
+    /// `card` wearing this text again. The granted keyword and ability lists stay as the step left them: a
+    /// grant lapsing inside the step lets the card go unjudged (R4353000), as a lapsed aura does, and the
+    /// record comparison still sees what the step left.
     fn put_on(&self, card: &CardInstance) -> CardInstance {
         let mut worn = CardInstance {
             def_id: self.def_id.clone(),
@@ -2309,8 +2290,8 @@ impl TextRecord {
         worn
     }
 
-    /// The fields `now` holds differently, by wire name; gaining only `kept` keywords (R4609003) is no
-    /// change, nor is a granted keyword its step's `keywordGranted` backs or a granted ability of its own
+    /// The wire names of the fields `now` changed; gaining only `kept` keywords (R4609003) is no change, nor
+    /// is a granted keyword its step's `keywordGranted` backs or a granted ability of its own
     /// (`grant_is_own`, R5653000, R23).
     fn differing(&self, now: &TextRecord, kept: &[&Keyword], own_def: &str) -> Vec<&'static str> {
         held_names(&[
@@ -4056,8 +4037,43 @@ fn concealed_copy_findings_of(
     found
 }
 
-/// The play walk I25 and I27 share: one finding per card and zone for each `play` in `legal` naming a zone in
-/// `lane`, either side. `label` opens the finding (id and name), `tail` closes it after "though ".
+/// Whether a listed play anchored left of `lane` fills it, sized as the listing sizes it: at the X and embiggen it
+/// names (R3546002), in the row it names (R5865855), set where it is Cloaked. An Equip play joins its host's zone
+/// (R1086) and a replaced one never lands (R10232002), so each fills only the zone it names.
+fn spans_lane(
+    state: &GameState,
+    viewer: PlayerId,
+    (instance_id, zone): (&str, &ZoneChoice),
+    (x, embiggen): (Option<i32>, Option<bool>),
+    (equip, face_down): (Option<bool>, Option<RevealAt>),
+    lane: i32,
+) -> bool {
+    // A span runs right from its anchor.
+    if zone.lane > lane || equip == Some(true) || face_down == Some(RevealAt::Replaced) {
+        return false;
+    }
+    let Some(card) = find_instance(state, instance_id) else {
+        return false;
+    };
+    let mut probe = match face_down {
+        Some(reveal) => crate::alt_play::face_down_form(state, card, reveal),
+        None => card.clone(),
+    };
+    probe.x = x.or(card.x);
+    probe.embiggened = embiggen.or(card.embiggened);
+    let anchor = crate::zones::ZoneSlot {
+        player: zone.player.unwrap_or(viewer),
+        row: zone.row,
+        lane: zone.lane,
+    };
+    crate::giga::entry_size(state, &probe, zone.row)
+        .slots(anchor)
+        .is_some_and(|span| span.iter().any(|slot| slot.lane == lane))
+}
+
+/// The play walk I25 and I27 share: one finding per card and zone for each `play` in `legal` filling a zone in
+/// `lane`, named or spanned (`spans_lane`), either side. `label` opens the finding (id and name), `tail`
+/// closes it after "though ".
 fn sealed_lane_play_findings(
     state: &GameState,
     viewer: PlayerId,
@@ -4071,17 +4087,36 @@ fn sealed_lane_play_findings(
         let ActionBody::Play {
             instance_id,
             zone: Some(zone),
+            x,
+            embiggen,
+            equip,
+            face_down,
             ..
         } = body
         else {
             continue;
         };
-        if zone.lane != lane {
+        let named = zone.lane == lane;
+        if !named
+            && !spans_lane(
+                state,
+                viewer,
+                (instance_id, zone),
+                (*x, *embiggen),
+                (*equip, *face_down),
+                lane,
+            )
+        {
             continue;
         }
+        let span = if named {
+            String::new()
+        } else {
+            format!(", filling lane {lane},")
+        };
         let def_id = find_instance(state, instance_id).map_or("?", |card| card.def_id.as_str());
         found.insert(format!(
-            "{label}: {viewer} is offered {instance_id} ({def_id}) in {} lane {}{} on turn {}, though {tail}",
+            "{label}: {viewer} is offered {instance_id} ({def_id}) in {} lane {}{}{span} on turn {}, though {tail}",
             zone.row,
             zone.lane,
             zone.player
@@ -4124,8 +4159,8 @@ fn sealed_lane_standing_findings(
     found
 }
 
-/// I25 (R3554000): no `play` in `legal` names a zone in an open Black Hole's lane, either side; one finding per
-/// card and zone. Reads `state.black_hole` and the listing only.
+/// I25 (R3554000): no `play` in `legal` fills a zone in an open Black Hole's lane, either side; one finding per
+/// card and zone. Reads `state.black_hole`, the listing and each listed card's size.
 pub fn hole_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
     let Some(hole) = state.black_hole else {
         return Vec::new();
@@ -4270,8 +4305,8 @@ pub fn lying_listing_findings(state: &GameState, viewer: PlayerId, legal: &[Acti
     found.into_iter().collect()
 }
 
-/// I27 (R3554002): no `play` in `legal` names a zone in the slashed void lane, either side; one finding per
-/// card and zone. Reads `state.slashed_lane` and the listing only.
+/// I27 (R3554002): no `play` in `legal` fills a zone in the slashed void lane, either side; one finding per
+/// card and zone. Reads `state.slashed_lane`, the listing and each listed card's size.
 pub fn void_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
     let Some(void) = state.slashed_lane else {
         return Vec::new();
@@ -5695,6 +5730,9 @@ fn field_cards(state: &GameState) -> Vec<&CardInstance> {
         let side = &state.players[player];
         out.extend(side.units.iter().flatten().flatten());
         out.extend(side.backrow.iter().flatten());
+        // R10343020: a backrow pair's rears.
+        let piles = side.backrow_piles.iter().flatten();
+        out.extend(piles.flat_map(|pile| crate::zones::rears_among(pile)));
     }
     out
 }
@@ -5737,23 +5775,20 @@ fn standing_zones(state: &GameState) -> IndexMap<String, (PlayerId, Row, i32)> {
         .collect()
 }
 
-/// R1829000: the cards dormant beneath the top of a unit pile or a backrow pile (§3.2, R13).
+/// R1829000: the cards dormant beneath the top of a unit pile or a backrow pile (§3.2, R13), a Two-Man rear not one
+/// (R10343020).
 fn dormant_cards(state: &GameState) -> IndexSet<String> {
     let mut out = IndexSet::new();
     for player in PLAYER_IDS {
         let side = &state.players[player];
+        let units = side.units.iter().flatten();
+        let backrow = side.backrow_piles.iter().flatten();
+        let beneath = units
+            .map(|pile| pile.get(1..).unwrap_or(&[]))
+            .chain(backrow.map(Vec::as_slice));
         out.extend(
-            side.units
-                .iter()
-                .flatten()
-                .flat_map(|pile| pile.iter().skip(1))
-                .map(|card| card.id.clone()),
-        );
-        out.extend(
-            side.backrow_piles
-                .iter()
-                .flatten()
-                .flatten()
+            beneath
+                .flat_map(|cards| &cards[crate::zones::rears_among(cards).len()..])
                 .map(|card| card.id.clone()),
         );
     }

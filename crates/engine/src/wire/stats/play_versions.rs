@@ -11,10 +11,9 @@
 //!
 //! Rows also carry: R4678001, the patches reached (`patch_windows`, R1973002); R5033000, the first version's
 //! ship position; R5037000, Win rate (R3185000) and Play rate (R3950000) as summed tallies; R5035000, the
-//! iteration label, R5479000 with a sort key; R5036000, Decisiveness (R4552001) against one baseline.
-//! R5040000: `major_line_versions` cuts them to the newest major's line. R8230000: the tokens' play versions
-//! follow the deck cards', each read from its Created tallies against a Created field of their own; none
-//! moves a deck card's row.
+//! iteration label, R5479000 its sort key; R5036000, Decisiveness (R4552001) against one baseline. R5040000:
+//! `major_line_versions` cuts them to the newest major's line. R8230000: the tokens' follow the deck cards',
+//! read from their Created tallies against their own Created field; none moves a deck row.
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -39,7 +38,7 @@ pub const ITERATION_MARK: char = 'v';
 /// R5035000: a card's first play version's iteration.
 pub const FIRST_ITERATION: u32 = 1;
 
-/// R5479000: number, letter count, letters; the count first gives R3631000's order (`z` before `aa`).
+/// R5479000: number, letter count, letters; the count first, for R3631000's order (`z` before `aa`).
 pub type IterationSortKey = (u32, usize, String);
 
 /// R4675000: the id of `card`'s play version from `first`.
@@ -51,33 +50,31 @@ pub fn play_version_id(card: &str, first: &str) -> String {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayVersion {
-    /// `play_version_id(card, first)`.
     pub id: String,
     pub card: String,
-    /// The card's name at its last version.
+    /// Its name at its last version.
     pub name: String,
-    /// Its shipped versions, oldest first.
+    /// Oldest first.
     pub versions: Vec<String>,
-    /// Whether its last version is still open.
+    /// Its last version is still open.
     pub live: bool,
-    /// R5035000: its number, from `FIRST_ITERATION`; a new one where the face changed.
+    /// R5035000: from `FIRST_ITERATION`; a new one where the face changed.
     pub iteration: u32,
-    /// R5035000: its letters (R3631000's, b to z, then aa), `""` first: next where only play changed.
+    /// R5035000: R3631000's letters (b to z, then aa), `""` first: next where only play changed.
     pub iteration_letters: String,
 }
 
 impl PlayVersion {
-    /// Its first shipped version.
     pub fn first(&self) -> &str {
         self.versions.first().map_or("", String::as_str)
     }
 
-    /// Its last shipped version: the newest while live.
+    /// The newest while live.
     pub fn last(&self) -> &str {
         self.versions.last().map_or("", String::as_str)
     }
 
-    /// R5035000: its label: `v1`, `v1b`, `v2`.
+    /// R5035000: `v1`, `v1b`, `v2`.
     pub fn iteration_label(&self) -> String {
         format!("{ITERATION_MARK}{}{}", self.iteration, self.iteration_letters)
     }
@@ -95,16 +92,16 @@ impl PlayVersion {
 /// R4675001: what `play_version_figures` reads.
 #[derive(Clone, Debug)]
 pub struct PlayVersionQuery<'a> {
-    /// The play versions, in table order.
+    /// In table order.
     pub versions: &'a [PlayVersion],
-    /// R8230000: the tokens' play versions, after `versions`, read from their Created tallies against their
-    /// own Created field; none moves a row of `versions`.
+    /// R8230000: the tokens', read from their Created tallies against their own field; none moves a row of
+    /// `versions`.
     pub tokens: &'a [PlayVersion],
-    /// R4678001: every shipped version in order, whose windows `patches` counts.
+    /// R4678001: every shipped version in order, for `patches`' windows.
     pub history: &'a [PatchStep],
-    /// A live record's seats (R807000); a development record counts both (R378).
+    /// A live record's seats (R807000); a development one counts both (R378).
     pub live_pilot: PilotFilter,
-    /// R377: match types counted; R654's gate counts every mode.
+    /// R377; R654's gate counts every mode.
     pub mode: ModeFilter,
     /// R654's floor for a tier, and never-drawn games for a drawn delta (R3070000).
     pub min_sample: i64,
@@ -120,33 +117,31 @@ pub struct PlayVersionFigures {
     pub first: String,
     pub last: String,
     pub live: bool,
-    /// R5035000: its `iteration_label()`, however read or cut.
+    /// R5035000: however read or cut.
     pub iteration: String,
     /// R5479000: its `iteration_sort_key()`.
     pub iteration_sort: IterationSortKey,
-    /// R4678001: shared windows reached (`patch_windows`, R1973002; gameless ones fold, R1973001), each once.
+    /// R4678001, R1973002: shared windows reached, each once; gameless ones fold (R1973001).
     pub patches: usize,
-    /// R5033000: its first version's ship position, `None` if absent: the client sorts by it, not by name
-    /// (R105).
+    /// R5033000: its first version's ship position, if any: the client sorts by it, not by name (R105).
     pub first_shipped: Option<usize>,
-    /// Games counted: decks holding it, under All Random decks seeing it (R2777002), rule-made the seats
-    /// making one (R3070000).
+    /// Decks holding it, under All Random those seeing it (R2777002), rule-made the seats making one
+    /// (R3070000).
     pub games: i64,
-    /// R2777000, R3022000: adjusted win rate against the field, 95% range (R2895000).
+    /// R2777000, R3022000: against the field, with its 95% range (R2895000).
     pub adjusted_win_rate: Option<f64>,
     pub adjusted_low: Option<f64>,
     pub adjusted_high: Option<f64>,
-    /// R5036000: R4552001's Decisiveness; none below the floor or without turns.
+    /// R5036000, R4552001; none below the floor or without turns.
     pub decisiveness: Option<f64>,
-    /// R3022000: its tier, at the floor.
+    /// R3022000: at the floor.
     pub tier: Option<CardTier>,
     pub has_enough_games: bool,
-    /// R5037000: win rate over `games`, as R3185000 reads it; `None`, not 0%, with none. Floor (R654):
-    /// `has_enough_games`.
+    /// R5037000: over `games`, as R3185000; `None`, not 0%, with none. Floor (R654): `has_enough_games`.
     pub win_rate: Option<f64>,
-    /// R5037000: played over seen (R3950000), rule-made used over made (R3070000); `None` if unseen, not 0%.
+    /// R5037000: played over seen (R3950000), rule-made used over made (R3070000); unseen `None`, not 0%.
     pub play_rate: Option<f64>,
-    /// R8230000: a token's play version (`PlayVersionQuery::tokens`), read as a Created card.
+    /// R8230000: from `PlayVersionQuery::tokens`, read as a Created card.
     pub token: bool,
 }
 
@@ -158,15 +153,15 @@ pub struct PlayVersionTable {
     pub field: StatsField,
     pub band_low: f64,
     pub band_high: f64,
-    /// R5036000: the typical Decisiveness (R4552001's `m`), for the tooltip.
+    /// R5036000: the typical one (R4552001's `m`), for the tooltip.
     pub decisiveness: f64,
-    /// R8230000: the token rows' typical Decisiveness, read as Created cards' (R4552002).
+    /// R8230000: the token rows', read as Created cards' (R4552002).
     pub created_decisiveness: f64,
     pub min_sample: i64,
     pub versions: Vec<PlayVersionFigures>,
 }
 
-/// Breakdowns over a span, Created figures (R2089000), and sources.
+/// A span's breakdowns, Created figures (R2089000) and sources.
 struct Summed {
     stats: Option<CardStats>,
     created: Option<CreatedStats>,
@@ -174,7 +169,7 @@ struct Summed {
 }
 
 impl Summed {
-    /// R5036000: `card`'s Decisiveness turns; rule-made, its Created copies' (R4552002), as games (R3070000).
+    /// R5036000: `card`'s turns; rule-made, its Created copies' (R4552002), as games (R3070000).
     fn swing_row<'a>(&'a self, card: &str, empty: &'a SwingTally) -> DecisivenessRow<'a> {
         match self.created.as_ref() {
             Some(created) if RULE_MADE_DEF_IDS.contains(&card) => DecisivenessRow {
@@ -189,7 +184,7 @@ impl Summed {
     }
 }
 
-/// A span's sources: live once past R654's gate, else with development (R1367000).
+/// Live once past R654's gate, else with development (R1367000).
 fn span_sources(live_games: i64) -> &'static [GameSource] {
     if live_games >= PUBLIC_STATS_MIN_LIVE_GAMES {
         &[GameSource::Live]
@@ -199,9 +194,9 @@ fn span_sources(live_games: i64) -> &'static [GameSource] {
 }
 
 /// SPEC §11 R8340002: every play version's sums, then every token's, a shipped version at a time: its parts
-/// are read, its play versions' cards added, and let go before the next, so no table holds every version's
-/// parts. A span reads its held versions' sources (`span_sources`). The swing buckets are read sorted, and the
-/// rest are counts, so the order the parts are added in changes no figure.
+/// are read, added and let go before the next, so no table holds every version's. A span reads its held
+/// versions' sources (`span_sources`). Swing buckets are read sorted, and the rest are counts, so the order
+/// of adding changes no figure.
 fn sums_of(totals: &StatsTotals, query: &PlayVersionQuery) -> (Vec<Summed>, Vec<Summed>) {
     let held = versions_held(totals);
     let every: Vec<&PlayVersion> = query.versions.iter().chain(query.tokens).collect();
@@ -287,9 +282,8 @@ fn counted_swing_rows(
     rows
 }
 
-/// R4675001: every play version's figures over `totals`, read as `GET /api/stats/cards` reads a card's (R377,
-/// R2777000, R2895000, R3022000, R3070000), against a field of every queried version. Versions before R376
-/// add nothing.
+/// R4675001: read as `GET /api/stats/cards` reads a card's (R377, R2777000, R2895000, R3022000, R3070000),
+/// against a field of every queried version. Versions before R376 add nothing.
 pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> PlayVersionTable {
     let (sums, token_sums) = sums_of(totals, query);
     let floor = crate::capped_i32(query.min_sample);
@@ -304,7 +298,7 @@ pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> P
         .collect();
     let baseline = swing_baseline(&counted_swing_rows(totals, query.versions, &sums, query.mode));
     // R8230000: the tokens' spans, read as Created cards against their own fields, on the deck rows'
-    // baseline; the deck rows' field and figures are read as without them.
+    // baseline; the deck rows read as without them.
     let token_rows: Vec<(&str, &SwingTally)> = query
         .tokens
         .iter()
@@ -384,8 +378,8 @@ pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> P
     }
 }
 
-/// R5040000: the Major patch running view's live play versions, cut from the last `PatchTier::Major` of
-/// `history` (R105: matched, not parsed); closed ones go. No major: all of `history`.
+/// R5040000: the Major patch running view's live play versions, cut from `history`'s last `PatchTier::Major`
+/// (R105: matched, not parsed); closed ones go. No major: all of `history`.
 pub fn major_line_versions(versions: &[PlayVersion], history: &[PatchStep]) -> Vec<PlayVersion> {
     let from = newest_major_start(history);
     let line: IndexSet<&str> = history[from..].iter().map(|step| step.version.as_str()).collect();
@@ -414,8 +408,8 @@ fn newest_major_start(history: &[PatchStep]) -> usize {
         .unwrap_or(0)
 }
 
-/// R9533000: each version, closed ones too, cut to the `lines` major lines before `history`'s newest, one
-/// cut spanning them all; fewer when the history holds fewer.
+/// R9533000: each version, closed ones too, cut to the `lines` major lines (fewer if `history` is short)
+/// before the newest, one cut spanning them all.
 pub fn past_line_versions(versions: &[PlayVersion], history: &[PatchStep], lines: usize) -> Vec<PlayVersion> {
     let majors: Vec<usize> = history
         .iter()
@@ -451,7 +445,7 @@ pub fn past_line_versions(versions: &[PlayVersion], history: &[PatchStep], lines
         .collect()
 }
 
-/// R6008000: the versions `history` ships before its newest major's line; no major, none.
+/// R6008000: those shipped before the newest major's line; no major, none.
 pub fn versions_before_newest_major(history: &[PatchStep]) -> IndexSet<&str> {
     history[..newest_major_start(history)]
         .iter()
@@ -459,7 +453,7 @@ pub fn versions_before_newest_major(history: &[PatchStep]) -> IndexSet<&str> {
         .collect()
 }
 
-/// R4678001: shared windows `version` reaches; both run in order.
+/// R4678001: shared windows reached; both run in order.
 fn patches_of(version: &PlayVersion, window_of: &IndexMap<&str, usize>) -> usize {
     let mut reached: Vec<usize> = version
         .versions
@@ -481,7 +475,7 @@ fn figures_of(
     decisiveness: Option<f64>,
 ) -> PlayVersionFigures {
     let stats = sum.stats.as_ref();
-    // R3070000: rule-made, in no deck: seats that made one (R2089000).
+    // R3070000: in no deck: seats that made one (R2089000).
     let made = RULE_MADE_DEF_IDS
         .contains(&version.card.as_str())
         .then(|| sum.created.as_ref().map(CreatedStats::made))
@@ -536,9 +530,9 @@ fn figures_of(
     }
 }
 
-/// R8230000: a token's row, as `get_cards` reads a Created card (R2089000, R3070000, R4082000): its games,
-/// win rate and adjusted win rate the seats that made one over the span, against `fields`' Created field
-/// (`created_field`), or the deck rows' for one a rule makes; its play rate the made seats that used one.
+/// R8230000: a token's row, as `get_cards` reads a Created card (R2089000, R3070000, R4082000): games, win
+/// rate and adjusted win rate of the seats that made one, against `fields`' Created field (`created_field`),
+/// or the deck rows' for one a rule makes; play rate the made seats that used one.
 fn token_figures_of(
     version: &PlayVersion,
     sum: &Summed,
@@ -581,7 +575,7 @@ fn token_figures_of(
     }
 }
 
-/// R4675001: the table as text: field, band, a line per version, counts.
+/// R4675001: field, band, a line per version, counts.
 pub fn format_play_versions(table: &PlayVersionTable) -> String {
     let field = &table.field;
     let mut lines = vec![format!(
@@ -629,7 +623,7 @@ pub fn format_play_versions(table: &PlayVersionTable) -> String {
     lines.join("\n")
 }
 
-// R4675001: hand-written records, so each sum reads off the test.
+// R4675001: hand-written, so each sum reads off the test.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -663,7 +657,7 @@ mod tests {
         }
     }
 
-    /// A game on `patch` with `deck`, p1 winning when `won`.
+    /// p1 wins when `won`.
     fn game(id: &str, source: GameSource, patch: &str, deck: &[&str], won: bool) -> GameRecord {
         let seat = |deck: &[&str]| SeatSummary {
             deck: deck.iter().map(|id| id.to_string()).collect(),
@@ -709,7 +703,6 @@ mod tests {
         totals
     }
 
-    /// Every source, mode, patch, seat.
     fn all() -> CardStatsFilter {
         CardStatsFilter {
             source: SourceFilter::All,
@@ -910,7 +903,7 @@ mod tests {
         );
     }
 
-    // R4678001: shared windows reached: a micro is no patch, a gameless patch folds back (R1973001).
+    // R4678001: a micro is no patch, a gameless patch folds back (R1973001).
     #[test]
     fn r4678001_a_row_counts_the_patches_its_versions_reach() {
         let step = |version: &str, tier: PatchTier| PatchStep {
@@ -968,8 +961,7 @@ mod tests {
         assert_eq!(read(&[]), [0; 6]);
     }
 
-    /// A live game on `patch` with `deck`, p1 winning when `won`, playing `played`, holding cards when
-    /// `seen`.
+    /// A live game, p1 winning when `won`, playing `played`, holding cards when `seen`.
     fn played_game(
         id: &str,
         patch: &str,
@@ -1034,7 +1026,7 @@ mod tests {
         assert_eq!(row_a.play_rate, play_rate(Some(&card), None, None));
     }
 
-    // R5037000, R3070000: the Dormant Starship: used over made.
+    // R5037000, R3070000: used over made.
     #[test]
     fn r5037000_a_card_only_a_rule_makes_reads_its_used_games_over_its_made_games() {
         let starship = version(DORMANT_STARSHIP_DEF_ID, &["v1"], true);
@@ -1061,7 +1053,7 @@ mod tests {
         assert_eq!(row.play_rate, Some(1.0 / 3.0));
     }
 
-    // R5037000: unseen has a win rate, no play rate; before the records, neither.
+    // R5037000: unseen has a win rate only; before the records, neither.
     #[test]
     fn r5037000_a_version_never_seen_reads_no_play_rate_and_one_before_the_records_reads_none() {
         let old = version(A, &["v0"], false);
@@ -1079,7 +1071,7 @@ mod tests {
         assert_eq!((before.games, before.win_rate, before.play_rate), (0, None, None));
     }
 
-    // R5033000: ship order, not name order: v0.6.12b before v0.6.4d.
+    // R5033000: not name order: v0.6.12b before v0.6.4d.
     #[test]
     fn r5033000_a_rows_first_shipped_is_its_first_versions_position_in_the_history() {
         let step = |version: &str, tier: PatchTier| PatchStep {
@@ -1159,7 +1151,7 @@ mod tests {
         }
     }
 
-    /// R5040000: two majors, v1 and v3.
+    /// R5040000: majors v1 and v3.
     fn two_majors() -> Vec<PatchStep> {
         vec![
             shipped("v1", PatchTier::Major),
@@ -1183,7 +1175,7 @@ mod tests {
         ]
     }
 
-    /// R5040000: games before the newer major, and after.
+    /// R5040000: before the newer major, and after.
     fn line_games() -> (Vec<GameRecord>, Vec<GameRecord>) {
         let before = vec![
             game("m1", GameSource::Live, "v1", &[A, B], true),
@@ -1241,8 +1233,7 @@ mod tests {
         assert!(read(&[], 2).is_empty());
     }
 
-    // R5040000: each live version cut to the newest major's line: games, first version, patches and field off
-    // the cut.
+    // R5040000: games, first version, patches and field are read off the cut.
     #[test]
     fn r5040000_a_version_begun_before_the_newest_major_is_cut_to_start_at_it_and_read_off_the_cut_span_alone()
      {
@@ -1291,7 +1282,7 @@ mod tests {
         );
     }
 
-    // R5040000: begun after the newest major, the same in both scopes, each against its field.
+    // R5040000: each against its own field.
     #[test]
     fn r5040000_a_version_begun_after_the_newest_major_is_the_same_in_both_scopes() {
         let history = two_majors();
@@ -1385,7 +1376,7 @@ mod tests {
         assert_eq!(before(&[]), Vec::<&str>::new());
     }
 
-    /// R5036000: `game` on live `patch`, p1 playing `played` turn one, turns read at `evals`.
+    /// R5036000: `game` on live `patch`, p1 playing `played` turn one.
     fn swung(
         id: &str,
         patch: &str,
@@ -1411,7 +1402,7 @@ mod tests {
         record
     }
 
-    /// R5036000: the Cards tab's Decisiveness at `at` (R4552001), as `GET /api/stats/cards` reads it.
+    /// R5036000: at `at` (R4552001), as `GET /api/stats/cards` reads it.
     fn cards_tab(totals: &StatsTotals, at: &str) -> SwingReport {
         let history = [PatchStep {
             version: at.to_string(),
@@ -1448,8 +1439,8 @@ mod tests {
         )
     }
 
-    // R5036000: one version matches the Cards tab; below the floor, none. Under `ADJUSTED_FIELD_MIN_CARDS`
-    // rows, both read the priors and agree to the bit.
+    // R5036000: below the floor, none. Under `ADJUSTED_FIELD_MIN_CARDS` rows, both read the priors and agree
+    // to the bit.
     #[test]
     fn r5036000_a_play_versions_decisiveness_over_one_version_is_the_cards_tabs() {
         let versions = [version(A, &["v1"], true), version(B, &["v1"], true)];
@@ -1521,7 +1512,7 @@ mod tests {
         assert_eq!(play_version_figures(&totals, &query(&versions, 1)), with);
     }
 
-    // R8340002: a shipped version's parts at a time, in whatever order the totals hold the versions.
+    // R8340002: a shipped version's parts are read at a time.
     #[test]
     fn r8340002_a_table_sums_alike_whatever_order_the_totals_hold_its_versions_in() {
         let versions = [
@@ -1585,7 +1576,7 @@ mod tests {
         assert_ne!(decisiveness, read(&spanned, &spanned));
     }
 
-    // R5036000: pre-R4552000 records carry no turns: no Decisiveness, the typical value the prior's.
+    // R5036000: pre-R4552000 records carry no turns, so the typical value is the prior's.
     #[test]
     fn r5036000_a_span_with_no_swing_rows_has_no_decisiveness() {
         let versions = [version(A, &["v1"], true)];
@@ -1644,7 +1635,7 @@ mod tests {
         );
     }
 
-    // R5035000: the label is kept when cut: the card's own number.
+    // R5035000: kept when cut: the card's own number.
     #[test]
     fn r5035000_a_row_sends_its_play_versions_iteration_label() {
         let numbered =
@@ -1722,8 +1713,8 @@ mod tests {
         record
     }
 
-    /// R8230000: `ADJUSTED_FIELD_MIN_CARDS` tokens on v2, the first spanning v1 too, `extra` after them; each
-    /// made in a few games, won and used unevenly, so the Created field differs from the deck field.
+    /// R8230000: `ADJUSTED_FIELD_MIN_CARDS` tokens on v2, the first on v1 too, then `extra`; each made in a
+    /// few games, won and used unevenly, so the Created field differs from the deck field.
     fn token_games(extra: &[&str]) -> (Vec<PlayVersion>, Vec<GameRecord>) {
         let mut ids: Vec<String> = (0..ADJUSTED_FIELD_MIN_CARDS).map(token_id).collect();
         ids.extend(extra.iter().map(|id| id.to_string()));
@@ -1748,7 +1739,7 @@ mod tests {
         (versions, records)
     }
 
-    /// R8230000: deck rows A and B over v1 and v2, beside the tokens' games.
+    /// R8230000: A and B over v1 and v2, beside the tokens' games.
     fn deck_rows() -> (Vec<PlayVersion>, Vec<GameRecord>) {
         let versions = vec![version(A, &["v1", "v2"], true), version(B, &["v2"], true)];
         let records = vec![
@@ -1835,7 +1826,7 @@ mod tests {
             );
             assert_ne!(adjusted, held_adjusted(&made, &table.field), "{}", row.id);
             assert!(row.tier.is_some(), "{}", row.id);
-            // R4552002: its Decisiveness the Cards tab's Created reading, on one baseline.
+            // R4552002: the Cards tab's Created reading, on one baseline.
             assert_eq!(
                 row.decisiveness,
                 swing.created[row.card.as_str()].decisiveness,
@@ -1865,7 +1856,7 @@ mod tests {
         assert_eq!(with.versions[..deck.len()], without.versions[..]);
         assert!(without.versions.iter().all(|row| row.decisiveness.is_some()));
         assert_eq!(with.versions.len(), deck.len() + tokens.len());
-        // No token row: the typical Created Decisiveness is the prior's.
+        // No token row: the prior's.
         assert_eq!(without.created_decisiveness, DECISIVENESS_PRIOR_CENTER);
     }
 
@@ -1894,7 +1885,7 @@ mod tests {
         let alone = read(&tokens[..ADJUSTED_FIELD_MIN_CARDS]);
         assert_eq!(table.versions[..alone.versions.len()], alone.versions[..]);
         assert_eq!(table.created_decisiveness, alone.created_decisiveness);
-        // Its Decisiveness reads against the deck rows' field, as the Cards tab's.
+        // Against the deck rows' field, as the Cards tab's.
         let created: Vec<CreatedStats> = tokens
             .iter()
             .map(|version| created_of(&records, &version.card))

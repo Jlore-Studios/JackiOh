@@ -2,7 +2,7 @@
 import type { CardDef } from "./CardDef";
 
 /**
- * The editor's preview (`craft_preview`): the engine's verdict, problems, points and lines against budgets,
- * and the card it would make (R880). The client decides nothing (CLAUDE.md rule 7).
+ * The editor's preview (`craft_preview`): the engine's verdict, problems, costs against budgets, and the
+ * card it would make (R880). The client decides nothing (CLAUDE.md rule 7).
  */
 export type CraftPreview = { valid: boolean, reasons: Array<string>, points: number, pointsBudget: number, loc: number, locBudget: number, def: CardDef, };

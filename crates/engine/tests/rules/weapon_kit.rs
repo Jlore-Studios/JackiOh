@@ -1,5 +1,5 @@
-// Stinkyscape's weapon kit on fixture scripts: R1841000 (`extraTurnCooldown`), R1841001 (`halfToHeroes`),
-// R1841002 (`equip_picks`), R1841003 (a Float lowers Tribute by 1), R2268000 (the proto's Tribute in view).
+// Stinkyscape's weapon kit on fixtures: R1841000 (`extraTurnCooldown`), R1841001 (`halfToHeroes`), R1841002
+// (`equip_picks`), R1841003 (a Float lowers Tribute by 1), R2268000 (the proto's Tribute in view).
 
 use jackioh_engine::effects::EQUIP_PICK_STEP;
 use jackioh_engine::play_choices::{legal_tribute_sets, tribute_cost_of};
@@ -15,7 +15,7 @@ use crate::rules::fixtures::weapon_kit::{
     SHIELD, STATUE, WALL, register_weapon_kit_fixtures,
 };
 
-/// p1's turn 9, main phase, plain cards to draw; no turn ends by itself (R345).
+/// p1's turn 9, main phase, plain draws; no turn ends by itself (R345).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_weapon_kit_fixtures();
     let mut p1 = p1;
@@ -56,7 +56,7 @@ fn attack_health(s: &Scenario, id: &str) -> (i32, i32) {
     (view.attack, view.health)
 }
 
-/// The open prompt's options, by the option each names.
+/// The open prompt's options.
 fn offered(s: &Scenario) -> Vec<String> {
     let pending = s.state().pending.as_ref().expect("a prompt is open");
     pending
@@ -129,7 +129,7 @@ mod r1841000_extra_turn_cooldown {
         s.activate(beam.as_str(), at_hero("beam"));
         s.state_mut().players[P1].extra_turns = Some(1);
 
-        // p1's extra turn follows at once, and is the turn the ability sits out.
+        // p1's extra turn follows at once: the one the ability sits out.
         s.end_turn();
         assert_eq!(s.state().active, P1);
         s.expect_refused_with(|s| s.activate(beam.as_str(), at_hero("beam")), "cooling down");
@@ -195,7 +195,7 @@ mod r1841001_half_damage_to_heroes {
         );
         let beam = id_at(&s, P1, 1);
         s.activate(beam.as_str(), at_hero("beam"));
-        // Halved first (3), then Armor 3 takes it whole: halving after Armor would have dealt 2.
+        // Halved first (3), then Armor 3 takes it whole; the other order would deal 2.
         s.expect_health(P2, HERO_HEALTH);
         let absorbed: Vec<i32> = collect_events!(
             s.last_events(),
@@ -234,7 +234,7 @@ mod r1841002_equip_from_a_pick {
                 .count(),
             1
         );
-        // The second pick's pool leaves out the card the first fused into the rack (R387).
+        // The second pick's pool omits the card first fused in (R387).
         assert_eq!(offered(&s), vec![SHIELD.to_string()]);
 
         s.answer(json!(SHIELD));
@@ -247,7 +247,7 @@ mod r1841002_equip_from_a_pick {
                 .iter()
                 .any(|ability| ability.id == "blade")
         );
-        // Never through a hand, and no play: the blade's Cry never ran and nothing counted it.
+        // Never through a hand, and no play: the blade's Cry never ran, nothing counted it.
         assert_eq!(s.hand(P1).len(), hand_before - 1);
         s.expect_health(P2, HERO_HEALTH);
         assert_eq!(s.state().players[P1].turn_log.cards_played, 1);
@@ -274,7 +274,7 @@ mod r1841002_equip_from_a_pick {
         s.play(CHEST, json!({ "zone": 3 }));
         let chest = id_at(&s, P1, 3);
         assert!(s.state().pending.is_none());
-        // Both picks, on their Radiant faces: a blade's 2/2 and a shield's 0/6, in either order.
+        // Both picks Radiant: a blade's 2/2 and a shield's 0/6, in either order.
         assert_eq!(attack_health(&s, &chest), (2 + 2, 2 + 2 + 6));
         assert_eq!(
             types_of(s.last_events())
@@ -290,7 +290,7 @@ mod r1841002_equip_from_a_pick {
         let mut s = board("r1841002-empty", json!({ "hand": [LOCKER] }), json!({}));
         s.play(LOCKER, json!({ "zone": 3 }));
         let locker = id_at(&s, P1, 3);
-        // One shield, on its base face; the second pick's pool is empty (R129).
+        // One base shield; the second pick's pool is empty (R129).
         assert_eq!(attack_health(&s, &locker), (2, 2 + 3));
         assert_eq!(
             types_of(s.last_events())
@@ -321,7 +321,7 @@ mod r1841002_equip_from_a_pick {
 mod r1841003_float_lowers_tribute {
     use super::*;
 
-    /// p1 with a proto in hand and one in the library, three plain units on the field.
+    /// p1 with a proto in hand and one in the library, three plain units fielded.
     fn proto_board(seed: &str) -> (Scenario, String, String) {
         let s = board(
             seed,
@@ -353,7 +353,7 @@ mod r1841003_float_lowers_tribute {
         assert_eq!(tribute(&s, &in_hand), PROTO_TRIBUTE);
         assert_eq!(tribute(&s, &in_deck), PROTO_TRIBUTE);
 
-        // p1 ends turn 9 with mana unspent: a Float, whatever its size, takes 1 off.
+        // p1 ends turn 9 with mana unspent: a Float of any size takes 1 off.
         s.end_turn();
         assert_eq!(tribute(&s, &in_hand), PROTO_TRIBUTE - 1);
         assert_eq!(tribute(&s, &in_deck), PROTO_TRIBUTE - 1);
@@ -363,7 +363,7 @@ mod r1841003_float_lowers_tribute {
         assert_eq!(tribute(&s, &in_hand), PROTO_TRIBUTE - 1);
         assert_eq!(tribute(&s, &in_deck), PROTO_TRIBUTE - 1);
 
-        // The play's Tribute is the lowered one: pairs of the three units.
+        // The play's Tribute is lowered too: pairs of the three units.
         let proto = s.card(in_hand.as_str()).clone();
         let sets = legal_tribute_sets(s.state(), P1, &proto);
         assert_eq!(sets.len(), 3);
@@ -404,7 +404,6 @@ mod r1841003_float_lowers_tribute {
 mod r2268000_tribute_in_the_view {
     use super::*;
 
-    /// The id of the first card of `def_id` in p1's hand.
     fn held(s: &Scenario, def_id: &str) -> String {
         s.pile(P1, "hand")
             .iter()

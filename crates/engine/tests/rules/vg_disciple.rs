@@ -107,7 +107,7 @@ fn play_disciple(s: &mut Scenario) {
     s.play(&id, json!({}));
 }
 
-/// R7760010: in hand, Mighty once its terms are met there (R5865401), or marked Mighty.
+/// R7760010: its terms met in hand (R5865401), or marked Mighty.
 #[test]
 fn r7760010_a_heroic_card_is_mighty_in_hand_by_its_terms() {
     let mut s = board(json!({ "hand": [HERO] }));
@@ -136,8 +136,7 @@ fn r7760010_a_heroic_card_is_mighty_in_hand_by_its_terms() {
     assert!(heroic_mighty(s.state(), P1, HERO), "marked Mighty");
 }
 
-/// R7760010: on the field, Mighty when it resolved Mighty; in a graveyard or deck it is not counted, and the
-/// opponent's Mighty copy is not the player's.
+/// R7760010: in a graveyard or deck it is not counted, and the opponent's Mighty copy is not the player's.
 #[test]
 fn r7760010_on_the_field_when_it_resolved_mighty_and_nowhere_else() {
     let mut s = board(json!({ "field": [HERO], "graveyard": [HERO], "library": [HERO, PLAIN] }));
@@ -230,7 +229,7 @@ fn r7760011_then_the_newest_copy_in_the_graveyard() {
     assert_eq!(ids_with_def(&s.pile(P1, "graveyard"), HERO).len(), 1);
 }
 
-/// R7760011: in neither, one is made; the Radiant Disciple's is Radiant, as is a copy it takes.
+/// R7760011: the Radiant Disciple's is Radiant, as is a copy it takes.
 #[test]
 fn r7760011_else_one_is_made_and_radiant_when_asked() {
     let mut s = board(json!({ "hand": [DISCIPLE] }));

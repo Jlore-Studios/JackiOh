@@ -1,10 +1,9 @@
 //! R280 (SPEC §10.8, §10.9): a formula's number now on a `viewFor` card view (`preview`), and a Fuse's list
-//! (R102). Carried (§10.8), both seats: the viewer's own hand, any phase or turn; either seat's pile tops; a
-//! backrow card face-up to the viewer (a Field Spell and a fired Field Trap for both, a face-down Trap or
-//! Field Trap for its controller, R33). Never, and the hook is not asked: the opponent's hand, a library,
-//! under a Stack, a graveyard, exile or a resolving card. Absent, never `[]`, when the hook answers nothing
-//! or there is none. The registries are the testkit's per-thread override (Surface contract:
-//! docs/v0.3.0/SURFACE.md §8), so each test's hook log starts empty.
+//! (R102). Carried (§10.8) by the viewer's own hand, any phase or turn; either seat's pile tops; a backrow
+//! card face-up to the viewer (a Field Spell and a fired Field Trap for both, a face-down Trap or Field Trap
+//! for its controller, R33). Never, and the hook is not asked: the opponent's hand, a library, under a Stack,
+//! a graveyard, exile or a resolving card. Absent, never `[]`, without an answer. The registries are the
+//! testkit's per-thread override (docs/v0.3.0/SURFACE.md §8), so each test's hook log starts empty.
 
 use std::cell::Cell;
 
@@ -17,7 +16,6 @@ use crate::rules::fixtures::harness::{
     in_hand, live, live_mut, new_game, put_at, set_library, sink_for, slot, spread,
 };
 
-/// Which hook answered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum HookId {
     Base,
@@ -27,7 +25,6 @@ enum HookId {
     B,
 }
 
-/// One question a hook was asked, as read off its `ConditionContext`.
 #[derive(Clone, Debug)]
 struct Asked {
     hook: HookId,
@@ -47,8 +44,8 @@ thread_local! {
 }
 
 fn record(hook: HookId, ctx: &ConditionContext<'_>) {
-    // Exhaustive, no `..`: compiles only while the context is these six fields, no rng or event sink (R280:
-    // the hook is a pure read).
+    // Exhaustive, no `..`: compiles only while the context is these six fields, no rng or sink (R280: the
+    // hook is a pure read).
     let ConditionContext {
         state,
         self_,
@@ -86,7 +83,6 @@ fn calls_of(hook: HookId) -> Vec<Asked> {
     calls().into_iter().filter(|call| call.hook == hook).collect()
 }
 
-/// Empties the log of each of `hooks`.
 fn clear(hooks: &[HookId]) {
     CALLS.with(|cell| {
         let calls: Vec<Asked> = cell
@@ -107,8 +103,8 @@ fn value(label: &str, value: i32) -> PreviewValue {
     }
 }
 
-/// One labeled number per question, naming the card, face and zone, so the view shows whose hook answered
-/// and an unseen id proves no leak.
+/// One labeled number per question, naming the card, face and zone: the view shows whose hook answered, and
+/// an unseen id proves no leak.
 fn answer(ctx: &ConditionContext<'_>) -> Vec<PreviewValue> {
     let face = if ctx.radiant { 20 } else { 10 };
     let zone = if ctx.zone == ConditionZone::Hand { 1 } else { 2 };
@@ -129,7 +125,6 @@ fn radiant_hook() -> PreviewHook {
     })
 }
 
-/// Answers nothing: no number to show.
 fn empty_hook() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| {
         record(HookId::Empty, &ctx);
@@ -152,7 +147,6 @@ fn hook_b() -> PreviewHook {
     })
 }
 
-/// A test definition, `index` in the file's order.
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     json_as(spread(
         json!({
@@ -226,7 +220,6 @@ fn plain_stack() -> CardDef {
 fn quiet_unit() -> CardDef {
     unit_def("quiet-unit", 2808, json!({}))
 }
-/// A def with no script entry.
 fn unscripted_unit() -> CardDef {
     unit_def("unscripted-unit", 2809, json!({}))
 }
@@ -313,7 +306,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// p1's main phase on turn 3, no prompt or result, this file's cards registered.
+/// p1's main phase on turn 3, no prompt, this file's cards registered.
 fn game(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -348,7 +341,7 @@ fn hand_card(view: &PlayerView, instance_id: &str) -> CardView {
         .unwrap_or_else(|| panic!("{instance_id} is not in the viewer's hand"))
 }
 
-/// The view's list, `None` if the key is absent; a key holding `[]` fails.
+/// The view's list, `None` if absent; an empty list fails.
 fn shown_list(preview: &Option<Vec<PreviewValue>>) -> Option<Vec<PreviewValue>> {
     let list = preview.as_ref()?;
     assert!(!list.is_empty(), "preview is absent rather than empty");
@@ -558,7 +551,7 @@ mod r280_preview_on_the_field {
         let expected = Some(vec![value(&format!("n({})", unit.id), 12)]);
         assert_eq!(shown_unit(&own.you.units[1]), expected);
         assert_eq!(shown_unit(&other.opponent.units[1]), expected);
-        // The number is the card's, so p2's view asks about p1's card as p1's.
+        // The number is the card's: p2's view asks about p1's card as p1's.
         for ctx in asked_about(&unit.id) {
             assert_eq!(ctx.zone, ConditionZone::Field);
             assert_eq!(ctx.controller, P1);
@@ -782,7 +775,7 @@ mod r280_preview_is_nowhere_else {
         );
         assert_eq!(preview_of(&state, &at(&library), P1, ConditionZone::Hand), None);
         assert_eq!(preview_of(&state, &at(&library), P1, ConditionZone::Field), None);
-        // A card asked about where it is not: a field unit as hand and vice versa.
+        // A card asked about in a zone it is not in.
         assert_eq!(preview_of(&state, &at(&unit), P1, ConditionZone::Hand), None);
         assert_eq!(preview_of(&state, &at(&my_hand), P1, ConditionZone::Field), None);
         assert!(asked().is_empty());
@@ -886,7 +879,7 @@ mod r280_the_hook_is_a_pure_read {
 mod r280_r102_a_fusion_s_preview_is_its_ingredients_lists_in_ingredient_order {
     use super::*;
 
-    /// Craft a fusion of `def_ids` into p1's hand through R77's `fuse`.
+    /// Fuses `def_ids` into p1's hand (R77).
     fn craft(state: &mut GameState, def_ids: &[String]) -> CardInstance {
         let ingredients: Vec<CardInstance> = def_ids
             .iter()

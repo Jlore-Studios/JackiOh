@@ -29,6 +29,7 @@ import { shieldCues } from "../shield.ts";
 import { causeOf, linkOf } from "../source.ts";
 import type { FxAnchor, FxBurstCue, FxCue, FxPlanEnv, FxPoint, FxPreset, FxRingCue, FxShotCue, FxSpread } from "../types.ts";
 import type { DrawnMotif } from "./names.ts";
+import { placedRears } from "../../game/twoMan.ts";
 
 /** What one motif plays with: its look (a flavor's by default), its scale (intensity included) and whether the event rows it draws over still play. */
 export type MotifSpec = { motif: DrawnMotif; look: FlavorLook; scale: number; row: "keep" | "replace" };
@@ -177,6 +178,8 @@ export function placeOf(view: PlayerView, id: string): { side: Side; lane: numbe
     if (unit >= 0) return { side, lane: unit + 1 };
     const slot = sv.backrow.findIndex((b) => b !== null && b.faceDown === false && (b.instanceId === id || b.unit?.instanceId === id));
     if (slot >= 0) return { side, lane: slot + 1 };
+    const rear = placedRears(sv).find((placed) => placed.unit.instanceId === id);
+    if (rear !== undefined) return { side, lane: rear.lane };
   }
   return null;
 }

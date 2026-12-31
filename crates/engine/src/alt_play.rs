@@ -1,9 +1,9 @@
 //! Face-down plays as Traps: Cloaked (#783, R783004–R783010, R1040–R1046).
 //!
 //! A Unit, Spell or Field Spell with Cloaked in hand (printed, given or lent, §10.4 layer 5) may be set
-//! face-down at its own price (R783005), a Field Trap or Trap hidden like any set Trap (R33, R1046), its text
-//! dormant until its Reveal (`CLOAKED_REVEAL`). The form ends when it leaves the field (R78). Under Paranoia
-//! a set Spell's text also resolves as it is set (R3806000).
+//! face-down at its own price (R783005) as a Field Trap or Trap, hidden like any (R33, R1046), its text
+//! dormant until its Reveal (`CLOAKED_REVEAL`). The form ends as it leaves the field (R78). Under Paranoia a
+//! set Spell's text also resolves as it is set (R3806000).
 //!
 //! ME-ALTPLAY's timed reveals (`RevealAt::ALL`) are never offered; the wire keeps them for old records.
 
@@ -22,8 +22,7 @@ pub(crate) enum SetKind {
 /// R783006: the id of a Cloaked set card's Reveal ability.
 pub const CLOAKED_REVEAL: &str = "reveal";
 
-/// R783004: whether the card has Cloaked where it is now, through the layers (§10.4) and hand auras
-/// (R783007).
+/// R783004: whether the card has Cloaked now, through the layers (§10.4) and hand auras (R783007).
 pub fn is_cloaked(state: &GameState, card: &CardInstance) -> bool {
     crate::layers::unit_has(state, card, KeywordKind::Cloaked)
 }
@@ -34,8 +33,8 @@ pub fn is_cloaked_set(card: &CardInstance) -> bool {
         .is_some_and(|set| set.reveal == RevealAt::Cloaked && set.revealing != Some(true))
 }
 
-/// R783009: every definition printing Cloaked on a face neither Trap nor Field Trap, in catalog order: what
-/// a hidden backrow card may be, whatever the board shows.
+/// R783009: every definition `prints_cloaked` admits, in catalog order: what a hidden backrow card may be,
+/// whatever the board shows.
 pub fn printed_cloaked_def_ids() -> Vec<String> {
     crate::catalog::query_whole(&crate::catalog::CatalogQueryArgs::default())
         .into_iter()
@@ -53,7 +52,7 @@ pub fn prints_cloaked(def: &crate::wire::CardDef) -> bool {
 }
 
 /// R783007, R783009: every definition an aura lends Cloaked to in this player's hand now, in catalog order;
-/// skipped unless some aura carries Cloaked, so a board with none costs one walk.
+/// with no such aura it costs one walk.
 pub fn lent_cloaked_def_ids(state: &GameState, player: PlayerId) -> Vec<String> {
     let lends = crate::layers::aura_sources_with(state, crate::texts::Feature::aura)
         .into_iter()
@@ -91,8 +90,8 @@ pub fn lent_cloaked_def_ids(state: &GameState, player: PlayerId) -> Vec<String> 
         .collect()
 }
 
-/// R783004, R10232002: the ways this hand card may be played into the backrow face-down now: set by its Cloaked,
-/// or as the card an optional `replacesPlays` aura gives.
+/// R783004, R10232002: the ways this hand card may be played face-down now: by its Cloaked, or as the card an
+/// optional `replacesPlays` aura gives.
 pub(crate) fn face_down_options(
     state: &GameState,
     card: &CardInstance,
@@ -121,7 +120,8 @@ pub(crate) fn face_down_options(
     ways.into_iter().map(|way| (kind, way)).collect()
 }
 
-/// `card` as a face-down play prices it: set (R783005), or as it is in hand while it waits to be replaced (R10232002).
+/// `card` as a face-down play prices it: set (R783005), or as in hand while it waits to be replaced
+/// (R10232002).
 pub(crate) fn face_down_form(state: &GameState, card: &CardInstance, reveal: RevealAt) -> CardInstance {
     let mut form = card.clone();
     if reveal != RevealAt::Replaced {
@@ -135,8 +135,9 @@ pub(crate) fn face_down_form(state: &GameState, card: &CardInstance, reveal: Rev
     form
 }
 
-/// The backrow zones a face-down play may name: the open ones, and for a replacement given Stack (R10232002) any that
-/// takes a Stack card and carries no Unit.
+/// The backrow zones a face-down play of `card`, in the form and at the embiggen it is priced (`face_down_form`),
+/// may name: the open ones, for a GIGA set by its Cloaked only the anchors it fits (R3546000), and for a
+/// replacement given Stack (R10232002) any that takes a Stack card and carries no Unit.
 pub(crate) fn face_down_zones(
     state: &GameState,
     player: PlayerId,
@@ -147,7 +148,20 @@ pub(crate) fn face_down_zones(
         && crate::play_rules::offered_replacement(state, player, card)
             .is_some_and(|replacement| crate::wire::has_keyword(&replacement.keywords, KeywordKind::Stack));
     if !stacks {
-        return open_backrow_zones(state, player);
+        let mut open = open_backrow_zones(state, player);
+        // R10232002: what lands is the replacement, not this card.
+        if reveal != RevealAt::Replaced {
+            let size = crate::giga::entry_size(state, card, Row::Backrow);
+            open.retain(|zone| {
+                let anchor = crate::zones::ZoneSlot {
+                    player,
+                    row: zone.row,
+                    lane: zone.lane,
+                };
+                size.fits(anchor, |slot| crate::zones::is_open(state, slot))
+            });
+        }
+        return open;
     }
     crate::zones::slots_of(player, Row::Backrow)
         .into_iter()
@@ -183,8 +197,8 @@ pub fn cloak_hand_aura(type_: CardType) -> AuraHook {
     })
 }
 
-/// R1045: the largest Echo a card on this player's field adds to a Spell they reveal now; carried Units count
-/// (R446, R1824000).
+/// R1045: the largest Echo this player's field adds to a Spell they reveal now; carried Units count (R446,
+/// R1824000).
 pub fn reveal_echo_bonus(state: &GameState, player: PlayerId) -> i32 {
     let mut out = 0;
     for source in crate::zones::acting_with(
@@ -223,8 +237,8 @@ pub(crate) fn open_backrow_zones(state: &GameState, player: PlayerId) -> Vec<Zon
         .collect()
 }
 
-/// ME-ALTPLAY: what a set card counts as: a Field Trap for a set Unit or (R783004) Field Spell, else a Trap.
-/// Reads the printed type, never `card_type_of` (no recursion).
+/// ME-ALTPLAY: a set card's type: Field Trap for a set Unit or (R783004) Field Spell, else Trap. Reads the
+/// printed type, never `card_type_of` (no recursion).
 pub fn set_type_of(state: &GameState, card: &CardInstance) -> Option<CardType> {
     card.set_as.as_ref()?;
     set_type_from(
@@ -243,8 +257,8 @@ pub(crate) fn set_type_from(card: &CardInstance, printed: CardType) -> Option<Ca
     }
 }
 
-/// R783005, R1044: what a play pays as: a set card as the card it is in hand (so "Your Traps cost (0)" never
-/// reaches a set Spell).
+/// R783005, R1044: the type a play pays as: a set card's in hand (so "Your Traps cost (0)" never reaches a
+/// set Spell).
 pub fn priced_type_of(state: &GameState, card: &CardInstance) -> CardType {
     if card.set_as.is_some() {
         return crate::faces::card_type_of_face(state, &card.def_id, card.radiant);
@@ -252,7 +266,7 @@ pub fn priced_type_of(state: &GameState, card: &CardInstance) -> CardType {
     crate::faces::card_type_of(state, card)
 }
 
-/// ME-ALTPLAY: whether the card is set on the field and not yet revealing.
+/// ME-ALTPLAY: set on the field and not yet revealing.
 pub fn is_dormant(card: &CardInstance) -> bool {
     card.set_as.is_some()
         && card.set_as.as_ref().and_then(|set| set.revealing) != Some(true)
@@ -312,7 +326,7 @@ pub fn resolves_as_set(state: &GameState, player: PlayerId, card: &CardInstance)
         )
         .into_iter()
         .any(|source| {
-            // R1487000: a face-down card's text sleeps until it is revealed or face-up.
+            // R1487000: a face-down card's text sleeps until revealed or face-up.
             source.controller == player
                 && !source.vanilla
                 && !is_dormant(source)
@@ -374,7 +388,7 @@ pub(crate) fn resolve_at_set(sink: &mut EngineSink<'_>, card: &CardInstance) {
     }
 }
 
-/// R783006: fire a Cloaked set card as its Reveal is activated, as a timed reveal fires (R1041, R1044).
+/// R783006: fire a Cloaked set card as its Reveal is activated, like a timed reveal (R1041, R1044).
 pub fn fire_cloaked_reveal(sink: &mut EngineSink<'_>, card: &CardInstance, event: &GameEvent) {
     let reveal = crate::traps::TrapMatch {
         trap: card.clone(),
@@ -384,7 +398,7 @@ pub fn fire_cloaked_reveal(sink: &mut EngineSink<'_>, card: &CardInstance, event
 }
 
 /// R4590000 (IA #134): a revealed Unit's "When this is revealed" hook, after its Cry; resumable like
-/// `prompts::run_evolve`. True when it all ran.
+/// `prompts::run_evolve`. True once all ran.
 pub fn run_revealed(sink: &mut EngineSink<'_>, card: &CardInstance, controller: PlayerId) -> bool {
     if crate::scripts::script_of(sink.state, card).revealed.is_none() {
         return true;
@@ -400,8 +414,8 @@ pub fn run_revealed(sink: &mut EngineSink<'_>, card: &CardInstance, controller: 
     )
 }
 
-/// ME-ALTPLAY: a reveal's effect: a Unit animates then cries, a Spell resolves; a Cloaked Field Spell
-/// (R783006) runs its Cry where it stands.
+/// ME-ALTPLAY: a Unit animates then cries, a Spell resolves; a Cloaked Field Spell (R783006) runs its Cry
+/// where it stands.
 fn reveal_effect() -> Effect {
     Effect::new("revealSet", move |ctx| {
         let Some(snapshot) = ctx.self_.clone() else {
@@ -429,7 +443,7 @@ fn reveal_effect() -> Effect {
             }
             // R783010: a Crater Unit Locks the unit zone it came out into, before its Cry.
             crate::crater::lock_on_arrival(ctx, &snapshot.id);
-            // R1041: unstamped above, as a stamped card reads as a Field Trap and its Cry never runs.
+            // R1041: unstamped above, as a stamped card reads as a Field Trap, whose Cry never runs.
             let Some(live) = find_instance(ctx.state, &snapshot.id).cloned() else {
                 return;
             };

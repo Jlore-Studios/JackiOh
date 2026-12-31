@@ -1853,7 +1853,8 @@
     align-items: safe center;
     justify-content: center;
     height: 25cqh;
-    padding: 0 3.5cqw;
+    /* The pixel above and below is the one useFitText lets a name spill: without it a third line cut the first one's top. */
+    padding: calc(var(--space-1) / 2) 3.5cqw;
     border-radius: var(--radius-card-name);
     white-space: normal;
     line-height: max(1.04, var(--line-floor, 0));

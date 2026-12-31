@@ -3,7 +3,7 @@
 //    resolve. No fatigue draw is dealt.
 //  - R748: a hand the rest cannot fill takes cast-on-draw cards uncast, cast at game start.
 //  - R640: a Quickdraw card replaces an opening draw: at most a hand per seat.
-// Decks hold a card once (§2.6 L3), so fixtures are one def each: `fx-cod-N` casts on draw, `fx-qd-N` is a
+// Decks hold a card once (§2.6 L3), so each fixture is one def: `fx-cod-N` casts on draw, `fx-qd-N` is a
 // Quickdraw Field Spell, `fx-dual` is both.
 
 use jackioh_engine::effects::choose_mode;
@@ -113,7 +113,6 @@ fn register() {
     register_scripts(registry);
 }
 
-/// `size` cards: `quick` Quickdraw, `cast` cast-on-draw, the rest vanilla Units.
 fn deck_of(quick: i32, cast: i32, size: Option<i32>) -> Vec<String> {
     let rest = size.unwrap_or(DECK_SIZE) - quick - cast;
     let mut deck: Vec<String> = (0..quick).map(|at| qd(at + 1)).collect();
@@ -147,7 +146,7 @@ struct Answered {
     log: Vec<Action>,
 }
 
-/// Both seats answer, keeping `keep.p1`/`keep.p2` (the whole hand by default).
+/// Both seats answer, keeping `keep.p1`/`keep.p2` (default: the whole hand).
 fn answer_both(state: &GameState, keep: PerPlayerOpt<Vec<String>>) -> Answered {
     let mut events = Vec::new();
     let mut log = Vec::new();
@@ -193,7 +192,6 @@ fn keep_p2(ids: Vec<String>) -> PerPlayerOpt<Vec<String>> {
     }
 }
 
-/// Setup's events, up to turn 1's start.
 fn before_turn_one(events: &[GameEvent]) -> Vec<GameEvent> {
     match events
         .iter()
@@ -364,7 +362,7 @@ mod r635_cast_on_draw_cards_sit_out_the_deal_and_are_shuffled_in_after_the_mulli
             );
             assert!(begun.state.players.p2.graveyard.is_empty());
 
-            // Returned by the mulligan it is a cast-on-draw card like the rest: shuffled back in, not cast.
+            // Once returned it is like any cast-on-draw card: shuffled in, not cast.
             let dual = hand
                 .iter()
                 .find(|card| card.def_id == DUAL)
@@ -463,7 +461,7 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
             0
         );
         assert!(drawn_by(&before_turn_one(&answered.events), P1).is_empty());
-        // Turn 1's draw casts the other seventeen, and the draw after the last finds the library empty.
+        // Turn 1's draw casts the other seventeen; the draw after finds the library empty.
         let from = answered
             .events
             .iter()
@@ -615,7 +613,7 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
             ),
         );
         let dealt = before_turn_one(&answered.events);
-        // The replacement is another, uncast; the returned one is shuffled back, not cast.
+        // The replacement is another, uncast; the returned one is shuffled in, not cast.
         let replacement = drawn_by(&dealt, P2);
         assert_eq!(replacement.len(), 1);
         assert!(is_cod(&replacement[0].1));
@@ -787,8 +785,8 @@ mod r640_a_quickdraw_card_replaces_one_of_the_opening_draws {
     #[test]
     fn r640_the_quickdraw_cards_that_were_not_dealt_are_ordinary_cards_a_mulligans_replacements_can_draw_them()
      {
-        // Twice the hand's Quickdraw cards, so undealt ones top the library on some seeds: the shuffle deals
-        // the first three it meets, and a mulligan draws from the top.
+        // Twice the hand's Quickdraw cards, so some seeds leave undealt ones on top: the shuffle deals the
+        // first three it meets, and a mulligan draws from the top.
         let mut drawn_surplus = 0;
         for n in 0..60 {
             let begun = start(

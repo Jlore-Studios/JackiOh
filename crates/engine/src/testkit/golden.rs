@@ -1,5 +1,5 @@
-//! The golden replay (SURFACE §13.3), its pure half: canonical texts, a recorded game's replay to its first
-//! `Mismatch`, and the hotseat fold. File I/O is banned here, so callers write a mismatch's `text` under
+//! The golden replay's pure half (SURFACE §13.3): canonical texts, a game's replay to its first `Mismatch`,
+//! the hotseat fold. File I/O is banned here, so callers write a mismatch's `text` under
 //! `Mismatch::diff_file`.
 
 use serde_json::{Value, json};
@@ -13,23 +13,23 @@ use crate::{
 /// §13.3: the file format's version, each line's `v`.
 pub const FORMAT_VERSION: u32 = 1;
 
-/// The recorded hotseat game, as `e2e/support/tasks/replay.ts` writes it: `{ seed, decks, log }`.
+/// The recorded hotseat game, `{ seed, decks, log }`, from `e2e/support/tasks/replay.ts`.
 pub const HOTSEAT: &str = include_str!("../../tests/golden/01-hotseat-full-game.json");
 
-/// The recorded hotseat game's final state hash (SURFACE §5.2), which Practice saves and e2e specs 01, 13 and
-/// 22 rely on. Refresh it ONLY with the recording, on a deliberate rules change (`pnpm test:e2e` re-records
-/// spec 01; copy it over the fixture, paste the hash `tests/golden.rs` reports): editing the number alone
-/// makes the check a rubber stamp. Without Cypress, run spec 01's policy on the engine.
+/// `HOTSEAT`'s final state hash (SURFACE §5.2), which Practice saves and e2e specs 01, 13 and 22 rely on.
+/// Refresh it ONLY with the recording, on a deliberate rules change (`pnpm test:e2e` re-records spec 01; copy
+/// it over the fixture, paste the hash `tests/golden.rs` reports): editing the number alone makes the check a
+/// rubber stamp. Without Cypress, run spec 01's policy on the engine.
 ///
 /// Moved alone by what the state records: R42, R174, R177, R213, R223, R265, R311, R419, R426, R448, R451,
-/// R457 (§6.2; B5 E4), R943, R982 (R1420), R1837000, R9280000. Re-recorded for game changes: R244, R275, R276,
-/// R360–R366, R2368000, R5888009.
+/// R457 (§6.2; B5 E4), R943, R982 (R1420), R1837000, R9280000. Re-recorded for game changes: R244, R275,
+/// R276, R360–R366, R2368000, R5888009.
 pub const HOTSEAT_HASH: &str = "fa708f6b";
 
 /// The pinned co-op record's final state hash (`duos_hash`, §13), which the tools' `golden check` and
-/// `replay` tests both fold to. Refresh it only on a deliberate change to the co-op fold or its hash, with
-/// the ruling that moved it, as `HOTSEAT_HASH` is. Moved by its decks' Call to Chaos (Core Edition) and Silly
-/// Silas: R7203008, R7203012.
+/// `replay` tests fold to. Refresh it only on a deliberate change to the co-op fold or its hash, with the
+/// ruling that moved it. Moved by its decks' Call to Chaos (Core Edition) and Silly Silas: R7203008,
+/// R7203012.
 pub const DUOS_HASH: &str = "899b90bf";
 
 /// A game's first divergence from its trace.
@@ -296,8 +296,8 @@ fn check_snapshot(
     Ok(())
 }
 
-/// Replays one parsed `golden record` line (§13.3): `begin`, then per step `l`, `a`, `s`, `v`, `e`, then
-/// `end`. `Ok` carries the steps replayed.
+/// Replays one `golden record` line (§13.3): `begin`, then per step `l`, `a`, `s`, `v`, `e`, then `end`.
+/// Returns the steps replayed.
 pub fn replay_game(seed: &str, game: &Value) -> Result<usize, Box<Mismatch>> {
     let fail = |step: &str, which: &'static str, expected: String, actual: String| {
         Box::new(Mismatch {

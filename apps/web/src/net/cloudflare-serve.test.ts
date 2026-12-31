@@ -216,7 +216,7 @@ describe("what each address answers", () => {
     rmSync(empty, { recursive: true, force: true });
     const ceiling = Number(/fewer than (\d+) of them/u.exec(said)?.[1]);
     expect(ceiling).toBeGreaterThan(0);
-    const cards = almanacShelf(CATALOG, false).length;
+    const cards = almanacShelf(CATALOG, "cards").length;
     expect(cards).toBeGreaterThan(1500);
     // public/ is copied into every build; the pages the build writes come on top, the scripts' chunks a few hundred more.
     expect(count(PUBLIC) + count(site)).toBeLessThan(ceiling);

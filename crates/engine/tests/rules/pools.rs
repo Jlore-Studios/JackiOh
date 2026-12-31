@@ -1,6 +1,6 @@
 //! The pools (docs/classic-sets.md B2.2, B2.6, B4.1): one format across Core, Classic and Classic+ (R380),
 //! the Fruit pool's Grapes and Dropshipping's "including tokens" (R382), and no card generating itself, by id
-//! as indices repeat across sets (R387). Fixture defs only: the engine takes no `crates/cards`.
+//! as indices repeat across sets (R387). Fixture defs: the engine takes no `crates/cards`.
 
 use std::borrow::Borrow;
 
@@ -12,7 +12,7 @@ fn face() -> Value {
     json!({ "keywords": [], "text": "fixture" })
 }
 
-/// `set` as the catalog spells it ("Classic+").
+/// `set` as the catalog spells it.
 fn card(id: &str, set: &str, index: &str, overrides: Value) -> CardDef {
     json_as(spread(
         json!({
@@ -43,7 +43,7 @@ fn token(id: &str, set: &str, index: &str, tags: &[&str]) -> CardDef {
     )
 }
 
-/// Three sets reusing index "43", a Fruit card in each, tokens of both kinds.
+/// Three sets reusing index "43", a Fruit card each, both kinds of token.
 fn defs() -> Vec<CardDef> {
     vec![
         card("core-043", "Core", "43", json!({})),
@@ -80,9 +80,9 @@ fn as_json(args: &CatalogQueryArgs) -> Value {
     serde_json::to_value(args).expect("serializes")
 }
 
-/// Run first in each test: the registry override is per thread.
+/// First in each test: the registry override is per thread.
 fn setup() {
-    // Registered in reverse, so `query` cannot return insertion order.
+    // Reversed, so `query` cannot return insertion order.
     let mut reversed = defs();
     reversed.reverse();
     register_catalog(catalog_of(reversed));
@@ -134,7 +134,7 @@ mod r380_one_format_and_a_pool_that_names_no_set_draws_from_every_set {
             id_of(SetName::ClassicPlus, "43").as_deref(),
             Some("classicplus-043")
         );
-        // Core's and Classic+'s #65.1 share an index: two tokens.
+        // Core's and Classic+'s #65.1 share an index.
         assert_eq!(id_of(SetName::Core, "65.1").as_deref(), Some("core-065-1"));
         assert_eq!(
             id_of(SetName::ClassicPlus, "65.1").as_deref(),
@@ -264,13 +264,13 @@ mod r387_a_card_never_generates_itself_named_by_its_id {
             pool,
             vec!["core-043", "classic-010", "classicplus-043", "classicplus-065"]
         );
-        // A catalog card stands for itself; a bare crafted id has none.
+        // A bare crafted id has no parts.
         assert_eq!(self_def_ids(None, "classic-043"), vec!["classic-043"]);
         assert_eq!(fused_id_parts(None, "t-3"), None);
     }
 }
 
-/// R1444: Meditative #101 Gachaholic's Luck-based pool.
+/// R1444: Meditative #101 Gachaholic's pool.
 mod r1444_the_luck_based_pool_is_read_off_the_definitions {
     use super::*;
 
@@ -333,15 +333,15 @@ mod r1444_the_luck_based_pool_is_read_off_the_definitions {
     #[test]
     fn r1444_luck_based_keeps_the_non_token_cards_that_print_lucky_or_flip_a_coin() {
         register_catalog(catalog_of(luck_defs()));
-        // Lucky on either face or "Flip a coin" in either text, any case. Lucky named in a text printing none
-        // (#101's "Give it Lucky") is no roll; tokens need a pool naming them (§5.1).
+        // Lucky on either face or "Flip a coin" in either text, any case. A text naming Lucky, none printed
+        // (#101's "Give it Lucky"), is no roll; tokens need a pool naming them (§5.1).
         assert_eq!(
             pool(json!({ "luckBased": true })),
             vec!["core-201", "core-202", "classic-206", "meditative-207"]
         );
         assert!(is_luck_based(&luck_defs()[4]));
         assert!(!is_luck_based(&luck_defs()[3]));
-        // R1420: the pool names no set, so an unshipped set joins only if previewed.
+        // R1420: the pool names no set, so an unshipped one joins only if previewed.
         let _preview = preview_sets(&[SetName::Boss]);
         assert_eq!(
             pool(json!({ "luckBased": true })),
@@ -390,7 +390,7 @@ mod r1080_stats_matches_the_printed_base_face_only {
         ] {
             catalog.insert(def.id.clone(), def);
         }
-        // A 1/1 token: out unless the query takes tokens.
+        // Out unless the query takes tokens.
         let one_one_token: CardDef = json_as(json!({
             "id": "core-t-1-1",
             "index": "t-1-1",
@@ -411,7 +411,7 @@ mod r1080_stats_matches_the_printed_base_face_only {
     #[test]
     fn r1080_stats_matches_the_printed_base_face_only() {
         setup_stats();
-        // Only the two 1/1 Units: not the 2/1, the 1/2 or a Spell (no printed stats).
+        // Not the 2/1, the 1/2 or a Spell (no printed stats).
         assert_eq!(
             pool(json!({ "type": "Unit", "stats": { "attack": 1, "health": 1 } })),
             vec!["core-1-1a", "core-1-1b"]
@@ -424,7 +424,7 @@ mod r1080_stats_matches_the_printed_base_face_only {
     }
 }
 
-/// R1178001: `embiggen` (Meditative+ #22 and #23): the cards printing two prices.
+/// R1178001: `embiggen` (Meditative+ #22 and #23).
 mod r1178001_the_embiggen_pool_is_the_cards_that_print_two_prices {
     use super::*;
 
@@ -468,8 +468,8 @@ mod r1178001_the_embiggen_pool_is_the_cards_that_print_two_prices {
     #[test]
     fn r1178001_embiggen_true_keeps_the_embiggen_cards_and_false_leaves_them_out() {
         register_catalog(catalog_of(embiggen_defs()));
-        // Two printed prices, never an X or one. Tokens need a pool naming them (§5.1), a held set (R1420,
-        // the reserved Boss set) too; Meditative+ ships (R1178000).
+        // Never an X or one price. Tokens need a pool naming them (§5.1), as does a held set (R1420, the
+        // reserved Boss set); Meditative+ ships (R1178000).
         assert_eq!(
             pool(json!({ "embiggen": true })),
             vec!["core-301", "classic-304", "meditativeplus-306"]
@@ -477,7 +477,7 @@ mod r1178001_the_embiggen_pool_is_the_cards_that_print_two_prices {
         assert_eq!(pool(json!({ "embiggen": false })), vec!["core-302", "core-303"]);
         assert!(is_embiggen_card(&embiggen_defs()[0]));
         assert!(!is_embiggen_card(&embiggen_defs()[2]));
-        // `withTokens` adds the token; the set's name, or a preview, the held set.
+        // `withTokens` adds the token; naming the set, or a preview, the held set.
         assert_eq!(
             pool(json!({ "embiggen": true, "withTokens": true })),
             vec!["core-301", "core-305", "classic-304", "meditativeplus-306"]
@@ -488,7 +488,7 @@ mod r1178001_the_embiggen_pool_is_the_cards_that_print_two_prices {
             pool(json!({ "embiggen": true })),
             vec!["core-301", "classic-304", "meditativeplus-306", "boss-307"]
         );
-        // R65's out-of-play cost is the normal price, so `cost` reads the cheaper.
+        // R65's out-of-play cost is the normal price: `cost` reads the cheaper.
         assert_eq!(pool(json!({ "embiggen": true, "cost": 0 })), vec!["classic-304"]);
         assert_eq!(pool(json!({})).len(), 6);
         assert_eq!(
@@ -498,8 +498,8 @@ mod r1178001_the_embiggen_pool_is_the_cards_that_print_two_prices {
     }
 }
 
-/// R1859005 (#1859, Stinkyscape #136 Magic Module): `dealsDamage` keeps the cards the catalog marks
-/// (R1748001); `false` excludes them.
+/// R1859005 (#1859, Stinkyscape #136 Magic Module): `dealsDamage` reads the catalog's mark (R1748001);
+/// `false` excludes marked cards.
 mod r1859005_a_deals_damage_pool {
     use super::*;
 
@@ -519,8 +519,8 @@ mod r1859005_a_deals_damage_pool {
     }
 }
 
-/// R1878000: `keywords` (Stinkyscape #124's "a random Starship Piece"): cards printing every listed keyword
-/// on their base face.
+/// R1878000: `keywords` (Stinkyscape #124's "a random Starship Piece"): every listed keyword on the printed
+/// base face.
 mod r1878000_the_keywords_filter_reads_the_printed_base_face {
     use super::*;
 
@@ -541,7 +541,7 @@ mod r1878000_the_keywords_filter_reads_the_printed_base_face {
                 json!({ "base": both, "radiant": both }),
             ),
             card("core-403", "Core", "403", json!({})),
-            // Only its Radiant face prints it, so the card does not.
+            // Only its Radiant face prints it.
             card("core-404", "Core", "404", json!({ "radiant": piece })),
             card(
                 "core-405",
@@ -587,7 +587,7 @@ mod r1878000_the_keywords_filter_reads_the_printed_base_face {
 }
 
 /// R3134001 (Meditative #9 Joint Filing's "a random card with a Start of turn or an End of turn effect"):
-/// `turnHook` reads the registered base-face script's `startOfTurn`, `endOfTurn` or either.
+/// `turnHook` reads the registered base-face script.
 mod r3134001_the_turn_hook_filter_reads_the_registered_base_face_script {
     use super::*;
 
@@ -673,7 +673,7 @@ mod r3134001_the_turn_hook_filter_reads_the_registered_base_face_script {
     #[test]
     fn r3134001_tokens_and_unshipped_sets_stay_out_unless_the_pool_asks_for_them() {
         setup_hooks();
-        // R380, R1420: the shipping sets' non-token cards.
+        // R380, R1420: no token, no unshipped set.
         let start = pool(json!({ "turnHook": "start" }));
         assert!(!start.contains(&"core-509-1".to_string()));
         assert!(!start.contains(&"boss-510".to_string()));
@@ -702,7 +702,7 @@ mod r3134001_the_turn_hook_filter_reads_the_registered_base_face_script {
             pool(json!({ "turnHook": "either", "excludeDefId": "core-503" })),
             vec!["core-501", "core-502", "core-505", "classic-508"]
         );
-        // The running card's own def joins what the caller excludes (R387).
+        // The running card's own def is excluded too (R387).
         let excluded = excluding_def_id(None, &q(json!({ "turnHook": "either" })), Some("core-501"));
         assert_eq!(
             ids_of_defs(&query(&excluded)),
@@ -723,8 +723,8 @@ mod r3134001_the_turn_hook_filter_reads_the_registered_base_face_script {
     }
 }
 
-/// R1221 and R3869003 (#3836): `tribute` keeps cards whose registered base face sets a Tribute cost above 0,
-/// `aim` those whose base face's first target declares that aim, read like `turnHook`.
+/// R1221 and R3869003 (#3836): on the registered base face, `tribute` wants a Tribute cost above 0, `aim` a
+/// first target declaring that aim.
 mod r1221_r3869003_tribute_and_aim_read_the_registered_base_face {
     use super::*;
 
@@ -738,7 +738,7 @@ mod r1221_r3869003_tribute_and_aim_read_the_registered_base_face {
     }
 
     /// 601 Tribute 2; 602 Tribute 0; 603 other static flags; 604 no script; 605 Tribute 2 on its Radiant face
-    /// only. 611 aims its first target to help; 612 to harm; 613 unset; 614 no target; 615 only its second.
+    /// only. First target's aim: 611 help; 612 harm; 613 unset; 614 no target; 615 only its second.
     fn flag_scripts() -> IndexMap<String, CardScripts> {
         let flags = |value: Value| Script {
             static_flags: Some(json_as(value)),
@@ -806,8 +806,7 @@ mod r1221_r3869003_tribute_and_aim_read_the_registered_base_face {
     }
 }
 
-/// §5.1 (#3836): `costRange` holds a card at either end, none past: `max` 3 keeps 2 and 3, drops 4; `min` 3
-/// the reverse.
+/// §5.1 (#3836): `costRange` holds a card at either end: `max` 3 keeps 2 and 3, drops 4; `min` 3 the reverse.
 mod section_5_1_a_cost_range_holds_both_its_ends {
     use super::*;
 

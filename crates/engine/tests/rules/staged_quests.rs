@@ -60,7 +60,6 @@ fn line(s: &Scenario, id: &str) -> QuestMemory {
     quest_memory_of(s.card(id)).unwrap_or_else(|| panic!("{id} has no quest line"))
 }
 
-/// The quest line `viewer` sees on backrow card `id`.
 fn shown(s: &Scenario, viewer: PlayerId, id: &str) -> Option<QuestView> {
     let view = s.view(viewer);
     view.you
@@ -115,8 +114,7 @@ fn heist_stages(states: [QuestStageState; 3]) -> Vec<(String, QuestStageState)> 
         .collect()
 }
 
-/// p1's heist played and past stage 1 (a Jelly makes the Acclaimed Unit in hand Radiant), plus `hand` and the
-/// fields.
+/// p1's heist played and past stage 1 (a Jelly makes the Acclaimed Unit in hand Radiant).
 fn heist_at_stage_two(seed: &str, hand: Value, field: Value, p2_field: Value) -> (Scenario, String) {
     let mut cards = vec![json!(heist.id), json!(jelly.id), json!(acclaimed.id)];
     cards.extend(hand.as_array().cloned().unwrap_or_default());

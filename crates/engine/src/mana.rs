@@ -1,4 +1,4 @@
-//! Mana refresh, temporary mana and the cost calculation (SPEC §2.3, §6.3 Cost, R65, R396, R455).
+//! Mana refresh, temporary mana and costs (SPEC §2.3, §6.3 Cost, R65, R396, R455).
 
 use crate::catalog::def_of;
 use crate::config::{GLITCH_DEF_ID, MANA_OVERFLOW_GUARD, X_CEILING};
@@ -11,9 +11,9 @@ use crate::state::{
 use crate::triggers::{TriggerZone, holders_answering};
 use crate::wire::{CardCost, CardType, GameEvent, GameEventType, ManaSpentFor, PLAYER_IDS, PlayerId, Zone};
 
-/// §2.3, R181: min(turns started + seat mana bonus, mana cap) plus persistent modifiers, floor 0 (§2.3's
-/// rule, unhandicapped); `nextTurnMod` is the refresh's rider, never max. R1854003: moved crystals count in
-/// the cap; R4331001: stolen ones above it. R7372001: no ceiling.
+/// §2.3, R181: min(turns started + seat mana bonus, mana cap) plus persistent modifiers, floor 0;
+/// `nextTurnMod` is the refresh's rider, never max. R1854003: moved crystals count in the cap; R4331001:
+/// stolen ones above it. R7372001: no ceiling.
 pub fn max_mana_for(side: &PlayerState) -> i32 {
     // §19.2: in Jlore Jlards the drawn Currency stands for the crystals.
     let base = side
@@ -25,17 +25,17 @@ pub fn max_mana_for(side: &PlayerState) -> i32 {
     )
 }
 
-/// §2.3, R181, R5237003: the seat's `Handicap.mana_cap` plus effects' lasting raises (FvH #18).
+/// §2.3, R181, R5237003: the seat's cap plus effects' lasting raises (FvH #18).
 pub fn mana_cap_of(side: &PlayerState) -> i32 {
     handicap_of(side).mana_cap + side.mana_cap_bonus.unwrap_or(0)
 }
 
-/// §2.3, R7372001: mana as held, 0 or more; `MANA_OVERFLOW_GUARD` only keeps the sum from overflowing.
+/// §2.3, R7372001: `MANA_OVERFLOW_GUARD` only prevents overflow.
 pub fn held_mana(mana: i32) -> i32 {
     mana.clamp(0, MANA_OVERFLOW_GUARD)
 }
 
-/// R1854003: crystals before the cap: turns started plus the seat's bonus (R181), moved by steals.
+/// R1854003: crystals before the cap (R181), moved by steals.
 pub fn mana_crystal_count(side: &PlayerState) -> i32 {
     side.turns_started + handicap_of(side).mana_bonus + side.mana_crystals.unwrap_or(0)
 }
@@ -53,7 +53,7 @@ pub fn mana_growth_stopped(side: &PlayerState) -> bool {
     })
 }
 
-/// R4331001: the crystals a player stole, which stand on top of the cap.
+/// R4331001: they stand on top of the cap.
 pub fn stolen_mana_crystals_of(side: &PlayerState) -> i32 {
     side.stolen_mana_crystals.unwrap_or(0)
 }
@@ -68,7 +68,7 @@ pub enum CrystalGain {
 
 /// R1854003: `thief` steals all of `victim`'s crystals: the victim keeps only persistent modifiers, current
 /// mana falling by as much (floor 0); their own return one a turn (§2.3), stolen ones are gone (R4331001).
-/// The thief gains as `gain` says. Returns the victim's lost max and the thief's gain.
+/// Returns the victim's lost max and the thief's gain.
 pub fn move_mana_crystals(
     state: &mut GameState,
     thief: PlayerId,
@@ -109,8 +109,8 @@ pub fn move_mana_crystals(
 }
 
 /// R4590002 (IA #135): `thief` steals `count` crystals off the capped max, the victim's own first (up to
-/// `held`), so those come back one a turn (§2.3); the thief holds them past the cap (R4331001). R5382002 (FvH
-/// #152): the gain arrives empty unless `filled`.
+/// `held`), so those come back one a turn (§2.3); they go past the thief's cap (R4331001). R5382002 (FvH
+/// #152): they arrive empty unless `filled`.
 pub fn move_some_mana_crystals_filled(
     state: &mut GameState,
     thief: PlayerId,
@@ -147,7 +147,7 @@ pub fn move_some_mana_crystals_filled(
     (lost, gained)
 }
 
-/// R169: the badge id of the refresh's rider (`mana.nextTurnMod`, §6.3 Mana), listed while not 0.
+/// R169: the badge id of the refresh's rider (`mana.nextTurnMod`, §6.3 Mana).
 pub const NEXT_REFRESH_MODIFIER_ID: &str = "nextTurnMana";
 
 /// Start of turn: refresh to max plus the one-shot rider (§6.3 Mana), then clear it; the rider moves the
@@ -156,26 +156,25 @@ pub fn refresh_mana(side: &mut PlayerState) {
     refresh_mana_with(side, true);
 }
 
-/// Under MD-B2's aura (`natural: false`) current mana is the rider only; a lost refresh still gives 0.
+/// Under MD-B2's aura (`natural: false`) only the rider; a lost refresh still gives 0.
 pub fn refresh_mana_with(side: &mut PlayerState, natural: bool) {
     refresh_mana_with_bonus(side, natural, 0);
 }
 
-/// R4440052: plus a standing `bonus` (`mana_per_turn_of`); a lost refresh gives none of it.
+/// R4440052: plus a standing `bonus`; a lost refresh gives none of it.
 pub fn refresh_mana_with_bonus(side: &mut PlayerState, natural: bool, bonus: i32) {
     let max = max_mana_for(side);
     side.mana.max = max;
     side.mana.current = refreshed_mana_with_bonus(side, max, natural, bonus);
     side.mana.next_turn_mod = 0;
-    // R1224: ME-TURN's next instalment comes off the refresh, after any rider; a lost refresh forgives it.
+    // R1224: ME-TURN's instalment comes after any rider; a lost refresh forgives it.
     crate::credit::take_instalment(side);
 }
 
-/// R844 (Meditative #18, #19): the badge id of "lose all mana next N turns", listed while a loss is ahead
-/// (R169).
+/// R844 (Meditative #18, #19), R169: the badge id of "lose all mana next N turns".
 pub const LOST_REFRESH_MODIFIER_ID: &str = "lostRefresh";
 
-/// R844: whether this player's refresh is lost: `lost_refresh_through` covers their `turns_started`.
+/// R844: `lost_refresh_through` covers their `turns_started`.
 pub fn refresh_is_lost(side: &PlayerState) -> bool {
     side.lost_refresh_through
         .is_some_and(|through| side.turns_started <= through)
@@ -187,7 +186,7 @@ pub fn refreshed_mana(side: &PlayerState, max: i32, natural: bool) -> i32 {
     refreshed_mana_with_bonus(side, max, natural, 0)
 }
 
-/// R4440052: plus `bonus`, counted as the rider is, 0 or more (R7372001).
+/// R4440052: `bonus` counts as the rider does (R7372001).
 pub fn refreshed_mana_with_bonus(side: &PlayerState, max: i32, natural: bool, bonus: i32) -> i32 {
     let rider = side.mana.next_turn_mod.saturating_add(bonus);
     if refresh_is_lost(side) {
@@ -199,11 +198,11 @@ pub fn refreshed_mana_with_bonus(side: &PlayerState, max: i32, natural: bool, bo
     }
 }
 
-/// R4440052: the declared number of a "+N mana per turn" flag (C #28).
+/// R4440052: a "+N mana per turn" flag's number (C #28).
 pub const MANA_PER_TURN_PARAM: &str = "mana";
 
-/// R4440052: what `player`'s refresh adds to max: their side's face-up `mana_per_turn` flags, carried Units
-/// included (R446, R1824000), each its `mana` as tuned (R386), floor 0.
+/// R4440052: their side's face-up `mana_per_turn` flags, carried Units included (R446, R1824000), each its
+/// `mana` as tuned (R386), floor 0.
 pub fn mana_per_turn_of(state: &GameState, player: PlayerId) -> i32 {
     crate::zones::acting_with(
         state,
@@ -221,14 +220,14 @@ pub fn mana_per_turn_of(state: &GameState, player: PlayerId) -> i32 {
     .sum()
 }
 
-/// R844: how many lost refreshes this player has left past this one, never below 0.
+/// R844: lost refreshes left past this one.
 pub fn lost_refreshes_left(side: &PlayerState) -> i32 {
     side.lost_refresh_through
         .map(|through| (through - side.turns_started).max(0))
         .unwrap_or(0)
 }
 
-/// R844: clear a spent loss once none is left; true when it went, so the turn can report the badge going.
+/// R844: true when a spent loss went, so the turn can report its badge going.
 pub fn spend_lost_refresh(side: &mut PlayerState) -> bool {
     if side.lost_refresh_through.is_some() && lost_refreshes_left(side) == 0 {
         side.lost_refresh_through = None;
@@ -237,7 +236,7 @@ pub fn spend_lost_refresh(side: &mut PlayerState) -> bool {
     false
 }
 
-/// MD-B2, R941: false while a face-up `no_natural_mana` card acts on a field (carriers too, R446, R1824000).
+/// MD-B2, R941: false while a face-up `no_natural_mana` card acts (carriers too, R446, R1824000).
 pub fn natural_mana_on(state: &GameState) -> bool {
     for player in PLAYER_IDS {
         for card in crate::zones::acting_with(
@@ -256,16 +255,16 @@ pub fn natural_mana_on(state: &GameState) -> bool {
     true
 }
 
-/// §6.3 Refresh, R364: give back up to `amount` spent mana, never past max (#78), unlike `gain_mana`.
+/// §6.3 Refresh, R364: never past max (#78), unlike `gain_mana`.
 pub fn refresh_some_mana(side: &mut PlayerState, amount: i32) {
     if amount <= 0 || side.mana.current >= side.mana.max {
         return;
     }
-    // Saturating: "refresh all your mana" (Classic+ #27) passes `i32::MAX`.
+    // "Refresh all your mana" (Classic+ #27) passes `i32::MAX`.
     side.mana.current = side.mana.max.min(side.mana.current.saturating_add(amount));
 }
 
-/// Temporary mana may take current above max (§2.3), with no ceiling (R7372001).
+/// Temporary mana may exceed max (§2.3), with no ceiling (R7372001).
 pub fn gain_mana(side: &mut PlayerState, amount: i32) {
     side.mana.current = held_mana(side.mana.current.saturating_add(amount));
 }
@@ -282,14 +281,14 @@ pub fn mana_event(player: PlayerId, side: &PlayerState) -> GameEvent {
     }
 }
 
-/// MD-D26: whether a non-trap field or backrow card answers `manaSpent` (public, so asking leaks nothing).
+/// MD-D26: whether a non-trap card answers `manaSpent` (public, so asking leaks nothing).
 pub fn mana_spent_heard(state: &GameState) -> bool {
     holders_answering(state, GameEventType::ManaSpent)
         .iter()
         .any(|holder| !holder.is_trap && matches!(holder.zone, TriggerZone::Field | TriggerZone::Backrow))
 }
 
-/// MD-D26: report mana spent only while answered, so a game with no listener hashes unchanged (D14).
+/// MD-D26: only while answered, so a game with no listener hashes unchanged (D14).
 pub fn push_mana_spent(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32, for_: ManaSpentFor) {
     if amount <= 0 || !mana_spent_heard(sink.state) {
         return;
@@ -297,14 +296,14 @@ pub fn push_mana_spent(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32,
     sink.events.push(GameEvent::ManaSpent { player, amount, for_ });
 }
 
-/// The printed cost: X the chosen X, an embiggen card the chosen price (R65); R1848003: a set X (`fixed_x`)
-/// anywhere; R4350000: no Embiggen premium (M+ #23), the normal price for both.
+/// The chosen X, or an embiggen card's chosen price (R65); R1848003: a set X (`fixed_x`) anywhere; R4350000:
+/// no Embiggen premium (M+ #23), the normal price for both.
 pub fn printed_cost(state: &GameState, instance: &CardInstance) -> i32 {
     let script = crate::scripts::script_of(state, instance);
     if let Some(cost) = script.cost.as_ref() {
         return cost(CostArgs { state, instance }).max(0);
     }
-    // R3560001: the graveyard price reads in the graveyard (S+ #120).
+    // R3560001: only in the graveyard (S+ #120).
     if let Some(price) = crate::scripts::flags_of(state, instance).graveyard_price
         && matches!(instance.zone, Zone::Graveyard { .. })
     {
@@ -330,7 +329,7 @@ pub fn is_x_cost(state: &GameState, instance: &CardInstance) -> bool {
     def_of(Some(state), &instance.def_id).cost == CardCost::X
 }
 
-/// R7372001: the X a card counts (`tuning::x_of`), capped at `X_CEILING` only when the X is a price.
+/// R7372001: the X a card counts, capped at `X_CEILING` only when X is a price.
 pub fn counted_x(state: &GameState, instance: &CardInstance) -> i32 {
     let x = crate::tuning::x_of(instance);
     if is_x_cost(state, instance) {
@@ -342,36 +341,35 @@ pub fn counted_x(state: &GameState, instance: &CardInstance) -> i32 {
 
 /// R48: a *next*-turn modifier (#77) is live only once its player is active on a later turn.
 pub fn modifier_is_live(state: &GameState, modifier: &PlayerModifier) -> bool {
-    // R757: Armor Up's Armor holds from gain until its expiry's cleanup; MD-C21: Tranquility's immunity too.
+    // R757, MD-C21: Armor Up's Armor and Tranquility's immunity hold from gain to expiry.
     if matches!(
         modifier.kind,
         ModifierKind::HeroArmor { .. }
             | ModifierKind::HeroImmune
             | ModifierKind::UnitsImmune
             | ModifierKind::UnitsAttack { .. }
-            // R5237007: a stat lend holds from the moment it is made until its expiry, as the Attack one.
+            // R5237007: a stat lend too.
             | ModifierKind::UnitsStats { .. }
-            // R7767007: a frozen hero holds from the moment it is made.
+            // R7767007: a frozen hero too.
             | ModifierKind::HeroFrozen { .. }
     ) {
         return true;
     }
     match modifier.expiry {
-        // §2.2: "this turn" is that turn only, even made after its cleanup (`expireModifiers` then runs next
-        // turn).
+        // §2.2: that turn only, even made after its cleanup (`expireModifiers` then runs next turn).
         ModifierExpiry::ThisTurn { turn } => turn >= state.turn,
         ModifierExpiry::NextTurnOf { player, from_turn } => state.turn > from_turn && state.active == player,
         _ => true,
     }
 }
 
-/// How a price is read. `asPlay` prices a card as a play now, a graveyard play (B5 E11, R454) as a hand one.
+/// `as_play` prices a play now, a graveyard play (B5 E11, R454) as a hand one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CostOptions {
     pub as_play: Option<bool>,
 }
 
-/// What `price_of` works out: the price, and the `costRule` modifiers that changed it (spent by a play).
+/// `used_rules`: the `costRule` modifiers that changed it (spent by a play).
 struct Price {
     cost: i32,
     used_rules: Vec<String>,
@@ -379,26 +377,25 @@ struct Price {
 
 /// R65: costOverride or the printed cost, plus costMod and the player's discounts, then Professor Curvature
 /// at 4 or more (R363), floor 0; an X-cost card costs X unless an override frees it. Discounts and Curvature
-/// price a play (§6.3's Cost, R48): a card in its controller's hand (§10.5 step 1) or a permitted graveyard
-/// (E11, R454); any other has its own cost (R24, R66).
+/// price only a play (§6.3's Cost, R48): a card in its controller's hand (§10.5 step 1) or a permitted
+/// graveyard (E11, R454); any other has its own cost (R24, R66).
 ///
 /// R455 (E15), after R65's discounts: flat rules, threshold rules (as R363 reads Curvature), "costs (N)"
 /// sets, the card's own floor (every zone, X too), 0. R4285000: last, Flashback's floor. R5109000: an
 /// Embiggened version is the normal finished price plus its premium, then that floor.
 ///
-/// It prices a play: a card on the field keeps its premium here, and an X freed by an override reads 0.
-/// R9456000: what compares or counts a field card's cost reads `cost_now` (`cost_where_it_stands`).
+/// A card on the field keeps its premium here, and an X freed by an override reads 0. R9456000: what compares
+/// or counts a field card's cost reads `cost_now` (`cost_where_it_stands`).
 pub fn effective_cost(state: &GameState, instance: &CardInstance, options: CostOptions) -> i32 {
     price_of(state, instance, options).cost
 }
 
-/// R454, R455: what a play of this card now costs, wherever the play takes it from.
+/// R454, R455: a play's cost now, from wherever it is taken.
 pub fn play_cost(state: &GameState, instance: &CardInstance) -> i32 {
     effective_cost(state, instance, CostOptions { as_play: Some(true) })
 }
 
-/// R4285000: the play cost before Flashback's floor, which a Plague payment meets (its play spends no
-/// Flashback).
+/// R4285000: before Flashback's floor, which a Plague payment meets (its play spends no Flashback).
 pub fn play_cost_before_flashback_floor(state: &GameState, instance: &CardInstance) -> i32 {
     priced(state, instance, CostOptions { as_play: Some(true) }, false).cost
 }
@@ -417,8 +414,7 @@ pub fn cost_rules_spent_by(state: &GameState, instance: &CardInstance) -> Vec<St
         .collect()
 }
 
-/// R1181002 (M+ #22): the least premium acting Gardens ask for a dearer price, each its `premium` as tuned
-/// (R386).
+/// R1181002 (M+ #22): the least premium acting Gardens ask, each as tuned (R386).
 pub fn garden_premium(state: &GameState) -> Option<i32> {
     let mut least: Option<i32> = None;
     for side in PLAYER_IDS {
@@ -435,13 +431,13 @@ pub fn garden_premium(state: &GameState) -> Option<i32> {
     least
 }
 
-/// R1181002: whether a Garden reaches this embiggen card's face-up play from hand or graveyard (R454) now;
-/// not a cast (R545) or a face-down set (R783005).
+/// R1181002: whether a Garden reaches this embiggen card's face-up play from hand or graveyard (R454); not a
+/// cast (R545) or a face-down set (R783005).
 pub fn garden_reaches(state: &GameState, card: &CardInstance) -> bool {
     crate::play_choices::has_embiggen_price(state, card) && garden_premium_for(state, card).is_some()
 }
 
-/// R1181002, R1563004: the Garden premium for this card's face-up play (R454) now.
+/// R1181002, R1563004: for this card's face-up play (R454) now.
 fn garden_premium_for(state: &GameState, card: &CardInstance) -> Option<i32> {
     if card.set_as.is_some() || !matches!(card.zone, Zone::Hand { .. } | Zone::Graveyard { .. }) {
         return None;
@@ -460,8 +456,7 @@ pub fn garden_offers_radiant(state: &GameState, card: &CardInstance) -> bool {
         && garden_premium_for(state, card).is_some()
 }
 
-/// R1181002, R1563004, R5109000: a Garden's premium for a non-Radiant card's dearer play; `Some` stamps it
-/// Radiant.
+/// R1181002, R1563004, R5109000: a non-Radiant card's dearer play; `Some` stamps it Radiant.
 pub fn garden_dearer_premium(state: &GameState, card: &CardInstance) -> Option<i32> {
     if card.embiggened != Some(true) || card.radiant {
         return None;
@@ -473,7 +468,7 @@ pub fn garden_dearer_premium(state: &GameState, card: &CardInstance) -> Option<i
 
 /// R5109000: the dearer version's cost over the normal finished price: the Embiggen premium, a Garden's in
 /// its place (R1181002, R1563004), 0 with none (R4350000). R1181003: none for a kept `embiggenCostOverride`
-/// card, priced on R65's ladder as before.
+/// card, on R65's ladder.
 pub fn dearer_premium(state: &GameState, card: &CardInstance) -> Option<i32> {
     if card.embiggened != Some(true) || card.embiggen_cost_override.is_some() {
         return None;
@@ -483,7 +478,7 @@ pub fn dearer_premium(state: &GameState, card: &CardInstance) -> Option<i32> {
             .cost
             .embiggen_premium()
     })?;
-    // R4350000: a card with no Embiggen premium (M+ #23) has none, under a Garden too.
+    // R4350000: none under a Garden either (M+ #23).
     Some(if card.no_embiggen_premium == Some(true) {
         0
     } else {
@@ -491,8 +486,8 @@ pub fn dearer_premium(state: &GameState, card: &CardInstance) -> Option<i32> {
     })
 }
 
-/// R65, R1181003: the starting override: `embiggenCostOverride` (M+ #23) then `costOverride` for the
-/// Embiggened version, else `costOverride`. R5109000: only kept cards read the first.
+/// R65, R1181003: the Embiggened version reads `embiggenCostOverride` (M+ #23) first. R5109000: only kept
+/// cards have one.
 pub fn override_of(card: &CardInstance) -> Option<i32> {
     if card.embiggened == Some(true) {
         card.embiggen_cost_override.or(card.cost_override)
@@ -505,7 +500,7 @@ fn price_of(state: &GameState, instance: &CardInstance, options: CostOptions) ->
     priced(state, instance, options, true)
 }
 
-/// `price_of`, with Flashback's floor (R4285000) held or not.
+/// `price_of`, Flashback's floor (R4285000) held or not.
 fn priced(state: &GameState, instance: &CardInstance, options: CostOptions, flashback_floor: bool) -> Price {
     let floored = |cost: i32| {
         if flashback_floor {
@@ -517,15 +512,15 @@ fn priced(state: &GameState, instance: &CardInstance, options: CostOptions, flas
     let side = &state.players[instance.controller];
     let override_ = override_of(instance);
     let floor = cost_floor_of(instance);
-    // R675: Glitch costs (0) wherever it is and whatever would change that.
+    // R675: Glitch costs (0) wherever it is, whatever would change that.
     if crate::catalog::identity_of(&instance.def_id) == GLITCH_DEF_ID {
         return Price {
             cost: 0,
             used_rules: Vec::new(),
         };
     }
-    // R5109000: the dearer version is the normal finished price (R65, R455, floor 0) plus its premium.
-    // R4285000: Flashback's floor reads the sum.
+    // R5109000: the normal finished price (R65, R455) plus the premium. R4285000: Flashback's floor reads the
+    // sum.
     if let Some(premium) = dearer_premium(state, instance) {
         let normal = CardInstance {
             embiggened: Some(false),
@@ -538,7 +533,7 @@ fn priced(state: &GameState, instance: &CardInstance, options: CostOptions, flas
         };
     }
 
-    // R65: X cards cost X, unmodified, unless an override frees one. R455: their own floor holds.
+    // R65: X unmodified, unless an override frees it. R455: its own floor holds.
     if is_x_cost(state, instance) {
         let printed = if override_.is_some() {
             0
@@ -559,7 +554,7 @@ fn priced(state: &GameState, instance: &CardInstance, options: CostOptions, flas
     if crate::numbers::log2_utility_reaches_cost(state, instance) {
         cost = crate::numbers::log2_utility(cost);
     }
-    // R65: discounts price a play, from the hand or a permitted graveyard (E11, R454).
+    // R65: discounts price only a play (E11, R454).
     let for_play = options.as_play == Some(true)
         || matches!(instance.zone, Zone::Hand { .. })
         || (matches!(instance.zone, Zone::Graveyard { .. }) && playable_from_graveyard(state, instance));
@@ -595,8 +590,8 @@ fn priced(state: &GameState, instance: &CardInstance, options: CostOptions, flas
         cost -= amount;
     }
 
-    // R65, R363: each live Curvature tests the same number, so play order changes nothing (R48). R455: flat
-    // rules first; threshold rules read Curvature's number.
+    // R65, R363: each Curvature tests the same number, so play order changes nothing (R48). R455: flat rules
+    // first; threshold rules read Curvature's number.
     let curvature = |before_curvature: i32| -> i32 {
         let mut off = 0;
         for modifier in &side.mods {
@@ -621,15 +616,15 @@ fn priced(state: &GameState, instance: &CardInstance, options: CostOptions, flas
     let rules = price_rules_for(state, instance.controller, instance, live);
     let climbed = climb_price_rules(cost, &rules, curvature);
 
-    // R4285000: a play by Flashback from the graveyard costs at least (1), each embiggen price apart.
+    // R4285000: a Flashback play costs at least (1), each embiggen price apart.
     Price {
         cost: floored(0.max(climbed.price).max(floor)),
         used_rules: climbed.used,
     }
 }
 
-/// R1180004 (M+ #6): the health price `(multiple, echo)` a play would use now: the holder's newest live
-/// `HealthPrice`, for a Spell played face-up from hand only (R783005, R70).
+/// R1180004 (M+ #6): the `(multiple, echo)` a play would use now: the holder's newest live `HealthPrice`, for
+/// a Spell played face-up from hand only (R783005, R70).
 pub fn health_price_rule(state: &GameState, instance: &CardInstance) -> Option<(i32, Option<i32>)> {
     let Zone::Hand { player } = instance.zone else {
         return None;
@@ -649,17 +644,17 @@ pub fn health_price_rule(state: &GameState, instance: &CardInstance) -> Option<(
         })
 }
 
-/// R1180004: whether a play of this card from its hand would pay its price in health now.
+/// R1180004: would a play from hand pay in health now?
 pub fn health_priced(state: &GameState, instance: &CardInstance) -> bool {
     health_price_rule(state, instance).is_some()
 }
 
-/// R1180004: the mana a play at `cost` takes now, none under a health price.
+/// R1180004: none under a health price.
 pub fn mana_due_now(state: &GameState, instance: &CardInstance, cost: i32) -> i32 {
     if health_priced(state, instance) { 0 } else { cost }
 }
 
-/// R3548004: whether a card giving `player` infinite mana acts on their field.
+/// R3548004: a card on their field gives `player` infinite mana.
 pub fn has_infinite_mana(state: &GameState, player: PlayerId) -> bool {
     crate::query::acting_with_flag(state, player, crate::texts::Feature::infinite_mana, |flags| {
         flags.infinite_mana
@@ -671,7 +666,7 @@ pub fn has_infinite_mana(state: &GameState, player: PlayerId) -> bool {
 pub fn cost_now(state: &GameState, card: &CardInstance) -> i32 {
     let floor = cost_floor_of(card);
     if is_x_cost(state, card) {
-        // R1848003: a set X is the card's price anywhere, the field's chosen X first.
+        // R1848003: a set X anywhere, the field's chosen X first.
         let x = if matches!(card.zone, Zone::Field { .. }) {
             card.x.or(card.fixed_x).unwrap_or(0)
         } else {
@@ -690,8 +685,8 @@ pub fn cost_now(state: &GameState, card: &CardInstance) -> i32 {
     effective_cost(state, card, CostOptions::default())
 }
 
-/// R9456000: the cost a filter compares: R396's (`cost_now`) on the field, never the price paid there; R65's
-/// anywhere else, where an override frees an X card.
+/// R9456000: the cost a filter compares: `cost_now` (R396) on the field, never the price paid; elsewhere
+/// R65's, where an override frees an X card.
 pub fn cost_where_it_stands(state: &GameState, card: &CardInstance) -> i32 {
     if matches!(card.zone, Zone::Field { .. }) {
         cost_now(state, card)
@@ -700,17 +695,16 @@ pub fn cost_where_it_stands(state: &GameState, card: &CardInstance) -> i32 {
     }
 }
 
-/// How a card script reads a field card's cost: `cost_now` live, `price_paid` in a kept face (R9456000).
+/// A field card's cost to a script: `cost_now` live, `price_paid` in a kept face (R9456000).
 pub type CostReader = fn(&GameState, &CardInstance) -> i32;
 
-/// R767000: the reading six cards had before R9456000, for their kept scripts only; a live one reads
-/// `cost_now`.
+/// R767000: six cards' reading before R9456000, for their kept scripts only.
 pub fn price_paid(state: &GameState, card: &CardInstance) -> i32 {
     effective_cost(state, card, CostOptions::default())
 }
 
-/// R7767006: at the end of `player`'s turn, each `maxManaUpkeep` modifier of theirs but one made during this
-/// turn's end takes its amount off their max mana, as `loseMaxMana` does (empty crystals first, max floored at 0); no change, no announcement.
+/// R7767006: each `maxManaUpkeep` modifier but one made during this turn's end takes its amount off max mana,
+/// as `loseMaxMana` does (empty crystals first, floor 0); no change, no announcement.
 pub fn pay_max_mana_upkeep(sink: &mut EngineSink<'_>, player: PlayerId) {
     let turn = sink.state.turn;
     let owed: i32 = sink.state.players[player]

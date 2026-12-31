@@ -1,7 +1,7 @@
-//! Vainglorious engine D (issue #7768), the verbs its generated cards call, on `vgd-` fixtures, as the
-//! engine never imports `crates/cards`. E16 (R7768002): "better in every way", a Unit pool relative to a
-//! given Unit and the Transform into one of it (#112 Level Juice). E18 (R7768004): Craft an Item, a kind,
-//! a Cost and one of five Items (#95).
+//! Vainglorious engine D (#7768), the verbs its generated cards call, on `vgd-` fixtures, as the engine never
+//! imports `crates/cards`. E16 (R7768002): "better in every way", a Unit pool relative to a given Unit and
+//! the Transform into one of it (#112 Level Juice). E18 (R7768004): Craft an Item, a kind, a Cost and one of
+//! five Items (#95).
 
 use jackioh_engine::config::{CRAFT_ITEM_COSTS, CRAFT_ITEM_OFFERS, CRAFT_ITEM_ROWS};
 use jackioh_engine::effects;
@@ -32,7 +32,7 @@ const TWO_MORE: &str = "vgd-two-more";
 const TOKEN: &str = "vgd-token";
 /// A (70) 1/1 Rare with 1 line…
 const LONE: &str = "vgd-lone";
-/// …and its one better Unit, (71) 2/2 with 2 lines, a Common: no higher rarity exists, so it is drawn.
+/// …and its one better Unit, a (71) 2/2 Common with 2 lines: no higher rarity exists, so it is drawn.
 const LONE_BETTER: &str = "vgd-lone-better";
 /// A (80) 1/1 nothing beats.
 const TOP: &str = "vgd-top";

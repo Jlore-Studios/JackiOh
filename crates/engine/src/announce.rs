@@ -1,9 +1,8 @@
 //! The announce window's record (docs/classic-sets.md B5 E1, R448): plays and casts announced
-//! (`cardAnnounced`) but not yet moved by §10.5 step 4.
-//!
-//! Between §10.5 steps 3 and 4 (`play_steps::announce_step`), Counters answer the play, traps first, then
-//! triggers (§10.3), while the card waits in its player's resolving zone, out of a hand's reach (R448). A
-//! canceled announce leaves a trap set and a trigger fizzled.
+//! (`cardAnnounced`) but not yet moved by §10.5 step 4. Between §10.5 steps 3 and 4
+//! (`play_steps::announce_step`), Counters answer the play, traps first, then triggers (§10.3), while the
+//! card waits in its player's resolving zone, out of a hand's reach (R448). A canceled announce leaves a trap
+//! set and a trigger fizzled.
 
 use crate::state::{AnnounceRecord, CardInstance, GameState};
 use crate::wire::{PlayerId, ZoneName};
@@ -13,14 +12,13 @@ pub fn open_announces(state: &GameState) -> &[AnnounceRecord] {
     state.announcing.as_deref().unwrap_or(&[])
 }
 
-/// This card's open announce, if any.
 pub fn announce_of<'a>(state: &'a GameState, instance_id: &str) -> Option<&'a AnnounceRecord> {
     open_announces(state)
         .iter()
         .find(|record| record.instance_id == instance_id)
 }
 
-/// R448: whether a Counter can still answer this card's play (not countered, not moved).
+/// R448: whether a Counter can still answer this play (not countered, not moved).
 pub fn is_announce_live(state: &GameState, instance_id: &str) -> bool {
     announce_of(state, instance_id).is_some_and(|record| record.countered != Some(true))
 }
@@ -44,7 +42,7 @@ pub fn begin_announce(state: &mut GameState, record: AnnounceRecord) {
     state.announcing = Some(open);
 }
 
-/// Close a card's announce, returning it; the field goes with the last, so the hash is as before.
+/// Close and return a card's announce; the field goes with the last, so the hash is as before.
 pub fn end_announce(state: &mut GameState, instance_id: &str) -> Option<AnnounceRecord> {
     let record = announce_of(state, instance_id).cloned();
     let rest: Vec<AnnounceRecord> = open_announces(state)
@@ -76,7 +74,7 @@ pub fn mark_countered(state: &mut GameState, instance_id: &str) -> bool {
     true
 }
 
-/// R448, R97, R227: a card announced face-down is read by its player alone; face-up is public (R98).
+/// R448, R97, R227: only its player reads a card announced face-down; face-up is public (R98).
 pub fn announced_face_down_to(state: &GameState, card: &CardInstance, viewer: PlayerId) -> bool {
     if card.zone.z() != ZoneName::Resolving {
         return false;

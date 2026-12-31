@@ -10,12 +10,14 @@
 export class FetchTimeoutError extends Error {
   readonly url: string;
   readonly timeoutMs: number;
+  readonly method: string;
 
-  constructor(url: string, timeoutMs: number) {
-    super(`fetch timed out after ${String(timeoutMs)} ms: GET ${url}`);
+  constructor(url: string, timeoutMs: number, method = "GET") {
+    super(`fetch timed out after ${String(timeoutMs)} ms: ${method} ${url}`);
     this.name = "FetchTimeoutError";
     this.url = url;
     this.timeoutMs = timeoutMs;
+    this.method = method;
   }
 }
 
@@ -98,7 +100,7 @@ export async function fetchWithTimeout<T>(
     clearTimeout(timer);
     timer = setTimeout(() => {
       // Reject first: aborting rejects `fetch()` at once with an AbortError, which would win the race.
-      rejectTimedOut(new FetchTimeoutError(urlOf(input), timeoutMs));
+      rejectTimedOut(new FetchTimeoutError(urlOf(input), timeoutMs, init.method ?? "GET"));
       controller.abort();
     }, timeoutMs);
   };

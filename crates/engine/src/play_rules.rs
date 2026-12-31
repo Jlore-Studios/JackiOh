@@ -23,7 +23,7 @@ pub struct PlayReplacement {
     pub optional: Option<bool>,
 }
 
-/// R10232002: the first optional replacement reaching this card of `player`'s hand, fixed with the play.
+/// R10232002: the first optional replacement reaching this hand card, fixed with the play.
 pub fn offered_replacement(
     state: &GameState,
     player: PlayerId,

@@ -1,6 +1,6 @@
-//! Fuzz seed 6180's board shape (R4318000, R4379000): an attack's other hit, a Cleave neighbour's (§4.4
-//! step 10) or a sweep's (R3554008), kills the Unit whose aura holds its target up, so the target falls a
-//! state-check pass later (§4.5 step 1). Combat fixtures' cards, scripts over the engine's.
+//! Fuzz seed 6180's board shape (R4318000, R4379000): an attack's other hit, a Cleave neighbor's (§4.4 step
+//! 10) or a sweep's (R3554008), kills the Unit whose aura holds its target up, so the target falls a
+//! state-check pass later (§4.5 step 1).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -8,14 +8,14 @@ use jackioh_engine::testkit::*;
 use super::combat::{big_body, charger};
 use super::harness::{both, new_game, put_at, slot};
 
-/// Registers `script` for `def_id` after `new_game` (whose `setup_catalog` re-registers the engine's).
+/// Call after `new_game`, whose `setup_catalog` re-registers the engine's scripts.
 pub fn register_script(def_id: &str, script: Script) {
     let mut scripts = registered_scripts().clone();
     scripts.insert(def_id.to_string(), both(script));
     register_scripts(scripts);
 }
 
-/// `def_id` as a sweeper whose attacks weigh 1× in its lane and beside it (R3554008).
+/// `def_id`'s attacks weigh 1× in its lane and beside it (R3554008).
 pub fn register_sweeper(def_id: &str) {
     register_script(
         def_id,
@@ -65,7 +65,7 @@ pub fn aura_board(seed: &str, attacker_def: &str, aura_lane: i32) -> (GameState,
     (state, attacker.id, defender.id, aura.id)
 }
 
-/// A fresh p2 `def_id` stacked on zone `at` (§3.2) over whatever lies dormant there (R1829000); its id.
+/// A fresh p2 `def_id` stacked on `at` (§3.2) over what lies dormant there (R1829000); its id.
 pub fn stack_on(state: &mut GameState, def_id: &str, at: ZoneSlot) -> String {
     let mut top = new_instance(state, def_id, P2, Zone::Hand { player: P2 });
     assert!(

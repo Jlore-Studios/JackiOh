@@ -98,8 +98,10 @@ function Mark({ mark, onTakeBack }: { mark: PremoveMark; onTakeBack: (n: number)
   );
 }
 
+export type PremoveMarksProps = { at: string };
+
 /** The queued moves on the element `at` (its testid), over it. Nothing where there are none, so in every other game. */
-export function PremoveMarks({ at }: { at: string }): ReactElement | null {
+export function PremoveMarks({ at }: PremoveMarksProps): ReactElement | null {
   const board = usePremoveBoard();
   const marks = board?.marks.get(at);
   if (board === null || marks === undefined) return null;

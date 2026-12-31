@@ -1,5 +1,5 @@
-//! Vainglorious wave 1's lane verbs (#7770) over §3.1's lanes: "Attack down this lane" (R7770000, R7770001),
-//! summoning where each fits (R7770006), linked pairs (R7770007) and tripwires (R7770008).
+//! Vainglorious wave 1's lane verbs (#7770, §3.1): "Attack down this lane" (R7770000, R7770001), summoning
+//! where each fits (R7770006), linked pairs (R7770007) and tripwires (R7770008).
 
 use serde::{Deserialize, Serialize};
 
@@ -23,13 +23,13 @@ pub enum LaneTarget {
     Hero(PlayerId),
 }
 
-/// R7770000: the lane `attacker` attacks down (a GIGA's anchor), or `None` off the field.
+/// R7770000: a GIGA's is its anchor's; `None` off the field.
 pub fn attack_lane_of(state: &GameState, attacker: &CardInstance) -> Option<i32> {
     crate::zones::slot_of(state, attacker).map(|slot| slot.lane)
 }
 
-/// R7770000: what `attacker` would hit down its lane now, passing over cards it may not attack (§4.2 step 2)
-/// or destroy (R4586004); Taunt binds nothing (R53).
+/// R7770000: passes over cards it may not attack (§4.2 step 2) or destroy (R4586004); Taunt binds nothing
+/// (R53).
 pub fn lane_target(state: &GameState, attacker: &CardInstance) -> Option<LaneTarget> {
     let lane = attack_lane_of(state, attacker)?;
     let enemy = opponent_of(attacker.controller);
@@ -82,8 +82,8 @@ pub struct AttackDownLaneArgs {
     pub attacker: TargetSpec,
 }
 
-/// R7770000 (VG #149, #189): a forced attack (R53) on `lane_target`'s Unit or hero, or destroy its backrow
-/// card (§4.5, R46).
+/// R7770000 (VG #149, #189): a forced attack (R53) on the lane's Unit or hero, or destroy its backrow card
+/// (§4.5, R46).
 pub fn attack_down_lane(args: AttackDownLaneArgs) -> Effect {
     Effect::new("attackDownLane", move |ctx| {
         let Some(attacker) = instance_of(ctx, &args.attacker) else {
@@ -123,7 +123,7 @@ pub struct SummonFittingArgs {
     pub flexible_in_turn: Option<bool>,
 }
 
-/// R8974000: a Flexible Unit (R3543000), no GIGA (R3546000), by its printed face: an aura arriving midway must
+/// R8974000: a Flexible Unit (R3543000), no GIGA (R3546000), by printed face: an aura arriving midway must
 /// not reorder a list `lazy_part` rebuilds.
 fn fits_either_row(state: &GameState, card: &CardInstance) -> bool {
     let prints = |test: fn(KeywordKind) -> bool| {
@@ -137,8 +137,8 @@ fn fits_either_row(state: &GameState, card: &CardInstance) -> bool {
         && !prints(|kind| kind == KeywordKind::Giga)
 }
 
-/// R7770006, R8974000 (VG #187, #219): summon lane-bound cards (R7770005) first, each in its first open lane,
-/// then the cards one row takes, then the Flexible ones (§6.3, R64); no Cry (R1).
+/// R7770006, R8974000 (VG #187, #219): lane-bound cards (R7770005) first, each in its first open lane, then
+/// one-row cards, then Flexible ones (§6.3, R64); no Cry (R1).
 pub fn summon_fitting(args: SummonFittingArgs) -> Effect {
     lazy_part("summonFitting", move |ctx, _memo| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -192,10 +192,10 @@ pub fn summon_fitting(args: SummonFittingArgs) -> Effect {
     })
 }
 
-/// R7770007: the memory key holding a linked card's partner id.
+/// R7770007: holds the partner's id.
 pub const LINKED_PAIR_KEY: &str = "linkedPair";
 
-/// One card of `link_deaths`' pair: a target, or an id remembered under a key.
+/// A target, or an id remembered under a key.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -245,7 +245,7 @@ pub fn link_deaths(args: LinkDeathsArgs) -> Effect {
     })
 }
 
-/// R7770007: `dead`'s mutually linked partner on the field.
+/// R7770007: mutually linked, on the field.
 pub fn linked_partner<'a>(state: &'a GameState, dead: &CardInstance) -> Option<&'a CardInstance> {
     let id = dead.memory.get(LINKED_PAIR_KEY)?.as_str()?;
     let partner = crate::state::find_instance(state, id)?;
@@ -257,7 +257,7 @@ pub fn linked_partner<'a>(state: &'a GameState, dead: &CardInstance) -> Option<&
     (mutual && partner.zone.z() == ZoneName::Field).then_some(partner)
 }
 
-/// R7770007: as `dead` dies, mark its linked partner destroyed; R1839000: a Dormant partner is not reached.
+/// R7770007: R1839000: a Dormant partner is not reached.
 pub(crate) fn destroy_linked_partner(state: &mut GameState, dead: &CardInstance) {
     if let Some(partner) = linked_partner(state, dead)
         .filter(|partner| !crate::slumber::is_slumbering(partner))
@@ -279,7 +279,7 @@ pub struct StretchTripwireArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R7770008 (VG #127): stretch a tripwire across `rows` of a side for the rest of the game.
+/// R7770008 (VG #127): lasts the rest of the game.
 pub fn stretch_tripwire(args: StretchTripwireArgs) -> Effect {
     Effect::new("stretchTripwire", move |ctx| {
         let side = player_of(ctx, args.player.unwrap_or(PlayerSpec::Enemy));
@@ -305,8 +305,8 @@ pub fn tripwired(state: &GameState, side: PlayerId, row: Row) -> bool {
         .is_some_and(|wires| wires.contains(&row))
 }
 
-/// R7770008: a card played (§10.5 step 4) into its own side's tripwired zone Locks it, before its Cry;
-/// R9304001: each zone of that row it fills, a GIGA's two and a wide Unit's three.
+/// R7770008: a card played (§10.5 step 4) into its own tripwired zone Locks it, before its Cry; R9304001:
+/// each zone of that row a GIGA or wide Unit fills.
 pub(crate) fn trip_on_play(sink: &mut crate::script::EngineSink<'_>, player: PlayerId, card_id: &str) {
     let Some(card) = crate::state::find_instance(sink.state, card_id) else {
         return;
@@ -321,11 +321,10 @@ pub(crate) fn trip_on_play(sink: &mut crate::script::EngineSink<'_>, player: Pla
     super::locks::lock_slots(sink, &filled);
 }
 
-// R7770009 to R7770011 (VG #106 Lyra): a move to any open unit zone, a lane sigil and a bulwark.
+// R7770009 to R7770011 (VG #106 Lyra)
 
-/// R7770009: the unit zones of either side a move of `card` may take: open to a move (R688: Locked ones
-/// included), outside the Black Hole's void and any GIGA's span, never its own; none for a GIGA, wide,
-/// carried or Dormant card, or one beneath a pile.
+/// R7770009: either side's unit zones open to a move (R688: Locked ones too), outside the Black Hole's void
+/// and any GIGA's span, never its own; none for a GIGA, wide, carried or Dormant card, or one beneath a pile.
 pub fn move_zones_for(state: &GameState, card: &CardInstance) -> Vec<crate::wire::ZoneRef> {
     let Some(from) = crate::zones::slot_of(state, card) else {
         return Vec::new();
@@ -362,11 +361,11 @@ pub fn move_zones_for(state: &GameState, card: &CardInstance) -> Vec<crate::wire
 #[serde(rename_all = "camelCase")]
 pub struct AskMoveZoneArgs {
     pub target: TargetSpec,
-    /// The resume step the answer runs, where `move_to_any_zone` with no `zone` reads it.
+    /// Where `move_to_any_zone`, with no `zone`, reads the answer.
     pub step: String,
 }
 
-/// R7770009: ask the controller for one of `move_zones_for`'s zones, a `cell` prompt; nothing with none.
+/// R7770009: a `cell` prompt over `move_zones_for`; nothing with none.
 pub fn ask_move_zone(args: AskMoveZoneArgs) -> Effect {
     Effect::new("askMoveZone", move |ctx| {
         let Some(card) = instance_of(ctx, &args.target) else {
@@ -421,14 +420,14 @@ pub const MOVE_ZONE_PROMPT: &str = "Move it to a zone";
 #[serde(rename_all = "camelCase")]
 pub struct MoveToAnyZoneArgs {
     pub target: TargetSpec,
-    /// The zone; absent, the first zone the answered prompt chose (`ask_move_zone`).
+    /// Absent: the answered prompt's first zone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zone: Option<crate::wire::ZoneRef>,
 }
 
-/// R7770009 (VG #106 Lyra's Arcane Passage): the target's pile steps whole into the zone if it is one of
-/// `move_zones_for`'s, no arrival (R638); onto the other side its controller becomes that side's player, as a
-/// rotation's step across does (R14), reported `controlChanged`.
+/// R7770009 (VG #106 Lyra's Arcane Passage): the pile steps whole into one of `move_zones_for`'s zones, no
+/// arrival (R638); onto the other side it changes controller, as in a rotation (R14), reported
+/// `controlChanged`.
 pub fn move_to_any_zone(args: MoveToAnyZoneArgs) -> Effect {
     Effect::new("moveToAnyZone", move |ctx| {
         let Some(card) = instance_of(ctx, &args.target) else {
@@ -465,13 +464,13 @@ pub fn move_to_any_zone(args: MoveToAnyZoneArgs) -> Effect {
             ctx.events.push(crate::wire::GameEvent::UnitMoved {
                 instance_id: card.id.clone(),
                 player: from.player,
-                // R9663012: the row it stands in now, for a Unit that stood in its backrow.
+                // R9663012: its row now, if it stood in the backrow.
                 row: to.row,
                 from_lane: from.lane,
                 to_lane: to.lane,
             });
         } else {
-            // R171, R73 (as a steal or a swap): each card of the moved pile enters its new side this turn.
+            // R171, R73 (as a steal or swap): the whole pile enters its new side this turn.
             for moved in crate::zones::zone_contents(ctx.state, to) {
                 crate::combat::enter_new_side(ctx, &moved, from.player);
             }
@@ -487,8 +486,8 @@ pub fn move_to_any_zone(args: MoveToAnyZoneArgs) -> Effect {
     })
 }
 
-/// R7770010: a lane sigil its thrower keeps (`PlayerState.lane_sigils`): at each turn's end, `damage` to each
-/// enemy Unit in `lane` and `heal` to each of its thrower's, `turns_left` more times.
+/// R7770010: at each turn's end, `damage` to each enemy Unit in `lane` and `heal` to each of its thrower's,
+/// `turns_left` more times.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -508,16 +507,16 @@ pub struct LaneSigil {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ThrowLaneSigilArgs {
-    /// The lane; absent, the lane of the first zone the answered prompt chose.
+    /// Absent: the lane of the answered prompt's first zone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane: Option<i32>,
     pub damage: i32,
     pub heal: i32,
-    /// How many turn ends it pulses at, either player's, the first the end of this turn.
+    /// Turn ends it pulses at, either player's, this turn's first.
     pub turns: i32,
 }
 
-/// R7770010 (VG #106 Lyra's Imperial Sigil): throw a sigil at a lane on its controller's behalf.
+/// R7770010 (VG #106 Lyra's Imperial Sigil), thrown for its controller.
 pub fn throw_lane_sigil(args: ThrowLaneSigilArgs) -> Effect {
     Effect::new("throwLaneSigil", move |ctx| {
         let lane = args.lane.or_else(|| {
@@ -545,7 +544,7 @@ pub fn throw_lane_sigil(args: ThrowLaneSigilArgs) -> Effect {
     })
 }
 
-/// R7770010: the Units of `player`'s side in `lane`, its unit zone's top and a Unit standing in its backrow zone.
+/// R7770010: the unit zone's top and a Unit standing in the backrow zone.
 fn units_in_lane(state: &GameState, player: PlayerId, lane: i32) -> Vec<CardInstance> {
     crate::zones::BOTH_ROWS
         .into_iter()
@@ -557,9 +556,9 @@ fn units_in_lane(state: &GameState, player: PlayerId, lane: i32) -> Vec<CardInst
         .collect()
 }
 
-/// R7770010, R7770011: at a turn's end, before its End of turn hooks: each sigil pulses, the active player's
-/// first, each its damage then its heal, and every sigil and bulwark counts one turn down, the spent ones
-/// gone. Its deaths wait for the settle that follows.
+/// R7770010, R7770011: before End of turn hooks: each sigil pulses, the active player's first, damage then
+/// heal, and sigils and bulwarks count one turn down, spent ones gone. Deaths wait for the settle that
+/// follows.
 pub(crate) fn pulse_at_turn_end(sink: &mut crate::script::EngineSink<'_>) {
     let active = sink.state.active;
     for player in [active, opponent_of(active)] {
@@ -623,8 +622,7 @@ pub(crate) fn pulse_at_turn_end(sink: &mut crate::script::EngineSink<'_>) {
     }
 }
 
-/// R7770011: a bulwark its card raised (`PlayerState.bulwarks`), standing while `anchor_id` acts on the field
-/// and `turns_left` turn ends remain.
+/// R7770011: stands while `anchor_id` acts on the field and turn ends remain.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -635,7 +633,7 @@ pub(crate) fn pulse_at_turn_end(sink: &mut crate::script::EngineSink<'_>) {
 pub struct Bulwark {
     pub anchor_id: String,
     pub turns_left: i32,
-    /// R8846000: it covers the square around its anchor and reaches Units alone; absent, R7770011's lanes.
+    /// R8846000: covers the square around its anchor, Units alone; absent, R7770011's lanes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub square: Option<bool>,
@@ -646,13 +644,13 @@ pub struct Bulwark {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct RaiseBulwarkArgs {
-    /// How many turn ends it stands for, either player's, the first the end of this turn.
+    /// Turn ends it stands for, either player's, this turn's first.
     pub turns: i32,
-    /// R8846000: the Units in the eight zones around it, either side's, rather than the cards beside it.
+    /// R8846000: the Units in the eight zones around it, either side's, not the cards beside it.
     pub square: bool,
 }
 
-/// R7770011 (VG #106 Lyra's Bright Bulwark): the running card raises a bulwark around itself.
+/// R7770011 (VG #106 Lyra's Bright Bulwark): around the running card.
 pub fn raise_bulwark(args: RaiseBulwarkArgs) -> Effect {
     Effect::new("raiseBulwark", move |ctx| {
         let Some(anchor) = ctx.live_self().cloned() else {
@@ -672,7 +670,7 @@ pub fn raise_bulwark(args: RaiseBulwarkArgs) -> Effect {
     })
 }
 
-/// R7770011: a bulwark as both seats see it: its anchor, the turn ends left and the zones it covers.
+/// R7770011: as both seats see it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -686,7 +684,7 @@ pub struct BulwarkView {
     pub zones: Vec<ZoneRef>,
 }
 
-/// R7770011: `player`'s standing bulwarks for the view, absent with none.
+/// R7770011: absent with none.
 pub fn bulwark_views(state: &GameState, player: PlayerId) -> Option<Vec<BulwarkView>> {
     let views: Vec<BulwarkView> = state.players[player]
         .bulwarks
@@ -712,11 +710,10 @@ pub fn bulwark_views(state: &GameState, player: PlayerId) -> Option<Vec<BulwarkV
     (!views.is_empty()).then_some(views)
 }
 
-/// R7770011: the memory key marking a card a bulwark made Vanilla, so its end gives back only what it took.
+/// R7770011: marks a card a bulwark made Vanilla, so its end gives back only what it took.
 pub const BULWARK_KEY: &str = "bulwarked";
 
-/// R7770011: the zones a bulwark covers: its anchor's side, the lanes beside the anchor's, both rows; or
-/// the square around the anchor (`square_around`).
+/// R7770011: its side's lanes beside the anchor's, both rows; or `square_around`.
 pub fn bulwark_zones(state: &GameState, bulwark: &Bulwark) -> Vec<ZoneSlot> {
     let Some(anchor) = crate::state::find_instance(state, &bulwark.anchor_id) else {
         return Vec::new();
@@ -743,9 +740,9 @@ pub fn bulwark_zones(state: &GameState, bulwark: &Bulwark) -> Vec<ZoneSlot> {
         .collect()
 }
 
-/// R8846000: the zones touching `anchor`'s own, corners included, on the board's four rows laid out as the
-/// table shows them, so a Unit in its unit row reaches the enemy's unit row. A GIGA's or a wide Unit's own
-/// zones count as one body, and a slash (R3554003) stops the square at the anchor's half.
+/// R8846000: the zones touching `anchor`'s, corners included, on the four rows as the table shows them, so a
+/// Unit in its unit row reaches the enemy's. A GIGA's or wide Unit's zones count as one body, and a slash
+/// (R3554003) stops the square at the anchor's half.
 fn square_around(state: &GameState, anchor: &CardInstance, at: ZoneSlot) -> Vec<ZoneSlot> {
     let own = crate::giga::size_of(anchor).slots(at).unwrap_or_else(|| vec![at]);
     let foe = opponent_of(at.player);
@@ -775,8 +772,8 @@ fn square_around(state: &GameState, anchor: &CardInstance, at: ZoneSlot) -> Vec<
     zones
 }
 
-/// R7770011: the card `bulwark` meets in a zone it covers: its top card, or for a square (R8846000) the Unit
-/// there, a GIGA or wide Unit reaching into it included.
+/// R7770011: a covered zone's top card, or for a square (R8846000) its Unit, a GIGA or wide Unit reaching in
+/// included.
 fn bulwarked_card<'a>(state: &'a GameState, bulwark: &Bulwark, slot: ZoneSlot) -> Option<&'a CardInstance> {
     let top = crate::zones::card_at(state, slot);
     if bulwark.square != Some(true) {
@@ -786,8 +783,8 @@ fn bulwarked_card<'a>(state: &'a GameState, bulwark: &Bulwark, slot: ZoneSlot) -
         .filter(|card| crate::zones::in_units_row_or_standing(state, card))
 }
 
-/// R7770011: the ids of the cards standing bulwarks make Vanilla now: each covered zone's `bulwarked_card`,
-/// never an anchor, an Immutable card (R23) or one Vanilla already by other means.
+/// R7770011: what standing bulwarks make Vanilla: never an anchor, an Immutable card (R23) or one Vanilla by
+/// other means.
 fn bulwarked_ids(state: &GameState) -> Vec<String> {
     let bulwarks: Vec<&Bulwark> = crate::wire::PLAYER_IDS
         .into_iter()
@@ -811,7 +808,7 @@ fn bulwarked_ids(state: &GameState) -> Vec<String> {
     ids
 }
 
-/// R7770011: the field cards a bulwark marked, beneath a pile too.
+/// R7770011: beneath a pile too.
 fn marked_on_field(state: &GameState) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for player in crate::wire::PLAYER_IDS {
@@ -828,9 +825,8 @@ fn marked_on_field(state: &GameState) -> Vec<String> {
     out
 }
 
-/// R7770011: at the settled state check, make Vanilla each card a standing bulwark covers and give its text
-/// back to each it no longer does (its anchor gone, its turns spent, the card moved out); true when a card
-/// changed, so the check runs again.
+/// R7770011: at the settled state check, make covered cards Vanilla and give text back to those no longer
+/// covered; true when a card changed, so the check runs again.
 pub(crate) fn sync_bulwarks(state: &mut GameState) -> bool {
     let covered = bulwarked_ids(state);
     let marked = marked_on_field(state);

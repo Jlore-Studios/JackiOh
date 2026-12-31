@@ -9,6 +9,7 @@ use jackioh_engine::effects::transform::vanilla;
 use jackioh_engine::effects::{
     SwapArgs, TuneDirection, grant_keyword, grant_keyword_cards, steal, summon, swap,
 };
+use jackioh_engine::geometry::BlackHole;
 use jackioh_engine::giga::{is_giga, lanes_of, occupant_at};
 use jackioh_engine::state_check::state_check;
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
@@ -19,9 +20,11 @@ use jackioh_engine::view_for::view_for;
 use jackioh_engine::zones::{PlaceOnFieldOptions, place_on_field};
 
 use super::fixtures::giga::*;
-use super::fixtures::harness::{Bench, live, live_mut, run_effect, run_on_sink as run, slot, tune};
+use super::fixtures::harness::{
+    Bench, act_result, cloak, live, live_mut, run_effect, run_on_sink as run, slot, tune,
+};
 
-/// p1's main phase, `p1` and `p2` as given, plain draws; tests end their own turns.
+/// p1's main phase, plain draws; tests end their own turns.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_giga_fixtures();
     let mut p1 = p1;
@@ -61,7 +64,6 @@ fn unit_lanes(s: &Scenario, id: &str) -> Vec<i32> {
     lanes
 }
 
-/// Whether `player`'s `attacker` is offered an attack on `target_id`.
 fn offers(s: &Scenario, player: PlayerId, attacker: &str, target_id: &str) -> bool {
     legal_actions(s.state(), player).iter().any(|action| {
         matches!(
@@ -72,7 +74,7 @@ fn offers(s: &Scenario, player: PlayerId, attacker: &str, target_id: &str) -> bo
     })
 }
 
-/// Declare `attacker`'s attack on unit `target`: refusal text or `None`.
+/// The refusal of `attacker`'s attack on unit `target`, or `None`.
 fn declare(state: &mut GameState, attacker: &str, target: &str) -> Option<String> {
     let attacker = live(state, attacker);
     let target = AttackTarget::Unit {
@@ -99,7 +101,6 @@ fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
     collect_events!(events, GameEvent::Damage { target_id, amount, .. } if target_id == id => *amount)
 }
 
-/// The damage on `id` now.
 fn damage_on(state: &GameState, id: &str) -> i32 {
     find_instance(state, id).map_or(0, |card| card.damage)
 }
@@ -119,7 +120,6 @@ fn lethal_damage(state: &mut GameState, id: &str) {
     live_mut(state, id).damage = max_health;
 }
 
-/// A card's place ("p2 units 5"), for readable assertions.
 fn where_is(state: &GameState, card: &CardInstance) -> String {
     match find_instance(state, &card.id).map(|found| &found.zone) {
         None => "gone".to_string(),
@@ -128,7 +128,6 @@ fn where_is(state: &GameState, card: &CardInstance) -> String {
     }
 }
 
-/// One `rotate_rings` over a fresh sink.
 fn rotate(state: &mut GameState, direction: &str) {
     let (mut events, mut rng) = events_and_rng(state);
     let args = json!({ "direction": direction, "perspective": "p1" });
@@ -235,6 +234,75 @@ mod r3546000_four_zones {
         );
         let id = s.card(STACKER).id.clone();
         assert_eq!(unit_lanes(&s, &id), vec![3, 4, 5]);
+    }
+}
+
+mod r3546000_set_face_down {
+    use super::*;
+
+    /// Cloaked given to `id`, then its face-down backrow lanes at `embiggen`.
+    fn set_lanes(s: &mut Scenario, id: &str, want: Option<bool>) -> Vec<i32> {
+        s.card_mut(id).granted_keywords = vec![Keyword::Cloaked];
+        plays_in(s.state(), P1, id)
+            .into_iter()
+            .filter_map(|action| match action {
+                ActionBody::Play {
+                    zone: Some(zone),
+                    embiggen,
+                    face_down: Some(RevealAt::Cloaked),
+                    ..
+                } if embiggen == want => Some(zone.lane),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r3546000_a_cloaked_giga_is_offered_face_down_only_where_it_fits() {
+        let mut s = board(
+            "r3546000-cloaked",
+            json!({ "mana": 4, "hand": [GIGA_UNIT, WIDE_UNIT, GROWER] }),
+            json!({}),
+        );
+        let [giga, wide, grower] = [GIGA_UNIT, WIDE_UNIT, GROWER].map(|def| s.card(def).id.clone());
+        assert_eq!(set_lanes(&mut s, &giga, None), vec![1, 2, 3, 4], "the row's end");
+        s.state_mut().black_hole = Some(BlackHole::new(3, None));
+        assert_eq!(set_lanes(&mut s, &giga, None), vec![1, 4], "beside the hole");
+        assert_eq!(
+            set_lanes(&mut s, &wide, None),
+            vec![1, 2, 4, 5],
+            "a wide Unit is one zone in the backrow (R5865855)"
+        );
+        // R3546002: sized at the price it is set for.
+        assert_eq!(set_lanes(&mut s, &grower, Some(false)), vec![1, 2, 4, 5]);
+        assert_eq!(set_lanes(&mut s, &grower, Some(true)), vec![1, 4]);
+
+        for (id, embiggen) in [(&giga, None), (&grower, Some(true))] {
+            let misfit = json!({
+                "type": "play",
+                "instanceId": id,
+                "zone": { "row": "backrow", "lane": 2 },
+                "embiggen": embiggen,
+                "faceDown": "cloaked",
+                "playerId": "p1",
+            });
+            let refused = act_result(s.state(), misfit);
+            assert!(refused.error.is_some(), "a misfit is refused");
+            assert_eq!(where_is(&refused.state, &live(s.state(), id)), "hand");
+        }
+        let set = cloak(s.state_mut(), &giga, 1);
+        assert_eq!((set.giga, lanes_of(&set)), (Some(true), vec![1, 2]));
+    }
+
+    #[test]
+    fn r3546000_a_cloaked_giga_is_offered_no_backrow_anchor_over_a_filled_zone() {
+        let mut s = board(
+            "r3546000-cloaked-filled",
+            json!({ "hand": [GIGA_UNIT], "field": [field_unit(PLAIN, 2)] }),
+            json!({}),
+        );
+        let giga = s.card(GIGA_UNIT).id.clone();
+        assert_eq!(set_lanes(&mut s, &giga, None), vec![3, 4]);
     }
 }
 
@@ -693,7 +761,7 @@ mod r391_r3546000_tribute_a_giga {
         plays
     }
 
-    /// `reduce`'s refusal of p1's `id` into (`row`, `lane`) paying `tributes`, or `None`.
+    /// The refusal of p1's `id` into (`row`, `lane`) paying `tributes`, or `None`.
     fn refusal(s: &Scenario, id: &str, row: Row, lane: i32, tributes: &[&str]) -> Option<String> {
         let body = ActionBody::Play {
             instance_id: id.to_string(),
@@ -867,8 +935,8 @@ mod r391_r3546000_tribute_a_giga {
         );
     }
 
-    /// R391, R9699000: a Stack card enters either lane its own Tribute of a GIGA empties, as any card does;
-    /// with another Unit tributed it lands on neither.
+    /// R391, R9699000: a Stack card enters either lane its own Tribute of a GIGA empties; with another Unit
+    /// tributed it lands on neither.
     #[test]
     fn r9699000_a_stack_card_enters_either_lane_its_tributed_giga_filled() {
         let mut s = board(
@@ -919,7 +987,6 @@ fn fuse_into_kept(state: &mut GameState, ingredient: &str, kept: &str) -> (CardI
     (result.expect("the fusion is made"), events)
 }
 
-/// Whether `events` hold a `bounced` of `id`.
 fn bounced(events: &[GameEvent], id: &str) -> bool {
     events
         .iter()
@@ -1480,7 +1547,7 @@ mod r9762003_the_view_carries_the_size {
 mod r10308000_wide_is_a_keyword {
     use super::*;
 
-    /// A field or hand card's grant of Wide, as an effect gives any keyword.
+    /// Grants a field or hand card Wide, as an effect gives any keyword.
     fn give_wide(s: &mut Scenario, id: &str) {
         run_effect(
             s.state_mut(),

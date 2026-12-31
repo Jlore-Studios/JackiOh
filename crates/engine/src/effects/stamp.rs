@@ -19,8 +19,8 @@ pub fn numbers_of(card: &CardInstance) -> Option<StampedNumbers> {
         .filter(|_| crate::catalog::copies_keep_numbers())
 }
 
-/// R8973000: the numbers a copy made as `def_id` keeps from the card it copies; none when that card is gone, or
-/// is no longer (or never was) that definition.
+/// R8973000: the numbers a copy made as `def_id` keeps from the card it copies; none when that card is gone
+/// or is not that definition now.
 pub fn copied_numbers(state: &GameState, instance_id: &str, def_id: &str) -> Option<StampedNumbers> {
     find_instance(state, instance_id)
         .filter(|card| card.def_id == def_id)

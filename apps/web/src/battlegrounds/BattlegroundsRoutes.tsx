@@ -9,9 +9,10 @@ import { t } from "../i18n/i18n.ts";
 import type { GatedProps } from "../main.tsx";
 import { askBattlegroundsOpen } from "../net/battlegrounds.ts";
 import { useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
-import { readFailureOf, type ReadFailure } from "../net/gate.ts";
-import { battlegroundsGameIdOf, battlegroundsLobbyCodeOf, paths } from "../net/navigate.ts";
+import { useModeOpen } from "../net/modeOpen.ts";
+import { battlegroundsGameIdOf, battlegroundsLobbyCodeOf, paths, statsPath } from "../net/navigate.ts";
 import { keepBattlegroundsLink } from "../net/roomLinkShare.ts";
+import { KeptAddress } from "../routes/KeptAddress.tsx";
 import { routeChunk } from "../routes/routeChunk.tsx";
 import { HomeLink, Loading, ShellPanel } from "../shell/Loading.tsx";
 import { shellTestid } from "../auth/testids.ts";
@@ -22,7 +23,6 @@ import HowToPlay from "./HowToPlay.tsx";
 /** The board's code comes with a game alone. */
 const game = routeChunk(() => import("./BattlegroundsRoute.tsx"));
 const leaderboard = routeChunk(() => import("./Leaderboard.tsx"));
-const statistics = routeChunk(() => import("./Statistics.tsx"));
 
 export type BattlegroundsRoutesProps = {
   path: string;
@@ -33,22 +33,10 @@ export type BattlegroundsRoutesProps = {
 };
 
 export default function BattlegroundsRoutes({ path, signedIn, Gated, EngineGate, NotFound }: BattlegroundsRoutesProps): ReactElement {
-  const open = useBattlegroundsOpen();
+  const { open, failure, retry } = useModeOpen(useBattlegroundsOpen(), askBattlegroundsOpen);
   // A screen once shown stays: closing the mode ends no game (BG17).
   const [shown, setShown] = useState(open === true);
   if (open === true && !shown) setShown(true);
-  const [failure, setFailure] = useState<ReadFailure | null>(null);
-  const asking = open === null && failure === null;
-  useEffect(() => {
-    if (!asking) return undefined;
-    const request = new AbortController();
-    askBattlegroundsOpen(request.signal).catch((cause: unknown) => {
-      if (!request.signal.aborted) setFailure(readFailureOf(cause));
-    });
-    return () => {
-      request.abort();
-    };
-  }, [asking]);
   const lobby = battlegroundsLobbyCodeOf(path);
   const linked = shown && !signedIn ? lobby : null;
   useLayoutEffect(() => {
@@ -67,9 +55,7 @@ export default function BattlegroundsRoutes({ path, signedIn, Gated, EngineGate,
         <LoadFailed
           what={t("This page didn't load.")}
           failure={failure}
-          onRetry={() => {
-            setFailure(null);
-          }}
+          onRetry={retry}
         >
           <HomeLink testId={shellTestid.home} />
         </LoadFailed>
@@ -83,13 +69,7 @@ export default function BattlegroundsRoutes({ path, signedIn, Gated, EngineGate,
       </EngineGate>
     );
   }
-  if (path === paths.battlegroundsStats) {
-    return (
-      <EngineGate>
-        <statistics.Screen signedIn={signedIn} />
-      </EngineGate>
-    );
-  }
+  if (path === paths.battlegroundsStats) return <KeptAddress to={statsPath("battlegrounds")} />;
   if (path === paths.battlegroundsLeaderboard) return <Gated>{() => <leaderboard.Screen />}</Gated>;
   if (path === paths.battlegrounds && !signedIn) return <Door signedIn={false} />;
   return (

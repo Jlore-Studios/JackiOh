@@ -1,4 +1,4 @@
-//! Test-only cards for M1-M3 engine tests (BUILD §0): real cards' behaviors via the effects library.
+//! Test-only cards for M1-M3 engine tests (BUILD §0), shaped as real ones.
 
 use std::sync::LazyLock;
 
@@ -98,8 +98,8 @@ pub fn super_virus() -> CardDef {
     }))
 }
 
-/// #90.1's "Shuffle `count` copies of this into your deck": `shuffleInto` its own def, cast face, `copyOf`
-/// the running card (R57, R316).
+/// #90.1's "Shuffle `count` copies of this into your deck", on the cast face, `copyOf` the running card
+/// (R57, R316).
 fn copies_of_this(ctx: &EffectContext<'_>, count: i32) -> Effect {
     let mut args = json!({ "defId": super_virus().id, "count": count, "radiant": ctx.radiant });
     if let Some(this) = ctx.self_.as_ref() {
@@ -221,8 +221,8 @@ fn warhero_draws_scripts() -> CardScripts {
     }
 }
 
-/// R3553002: the token that draw mints, found by its §5 index and carrying the real id, so minting starts
-/// its worth via `note_minted`.
+/// R3553002: the token that draw mints, found by its §5 index; its real id makes `note_minted` start its
+/// worth.
 pub fn warhero_token() -> CardDef {
     def(json!({
         "id": "stinkyscapeplus-t-warhero-token",
@@ -310,8 +310,8 @@ fn going_long_scripts() -> CardScripts {
 
 pub use jackioh_engine::subsystems::hero_power::THIRTEEN_POWER_NAMES as HERO_POWERS;
 
-/// #98 Heroic Power (R752): (0), rolls one of thirteen powers at game start, each an Activate. The generic
-/// `rememberRandom` rolls it (R103), as setup's tests need.
+/// #98 Heroic Power (R752): (0), rolls one of thirteen powers at game start, each an Activate, by the
+/// generic `rememberRandom` (R103), as setup's tests need.
 pub fn heroic_power() -> CardDef {
     def(json!({
         "id": "fx-heroic-power",

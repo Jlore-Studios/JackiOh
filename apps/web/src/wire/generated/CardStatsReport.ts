@@ -9,7 +9,7 @@ export type CardStatsReport = { filter: CardStatsFilter,
  */
 games: number, 
 /**
- * Seats counted: the decks every card's figures come from.
+ * The decks every card's figures come from.
  */
 decks: number, 
 /**
@@ -17,6 +17,6 @@ decks: number,
  */
 cards: Array<CardStats>, 
 /**
- * R2089000: each card a counted seat made a Created copy of, apart from `cards`; absent if older.
+ * R2089000: each card a counted seat made a Created copy of; absent if older.
  */
 created: Array<CreatedStats>, };

@@ -1,7 +1,7 @@
 //! What a card script may name (SURFACE §7.1): the modules scripts read (research A §5.3), the effects,
 //! `subsystems`, the wire types, `json!`, `Value`, `IndexMap`, `Arc` and `json_as`.
 //!
-//! `draw`, `turn` and `damage` stay out, their names colliding with the effects' verbs. Scripts read through
+//! `draw`, `turn` and `damage` stay out: their names collide with the effects' verbs. Scripts read through
 //! these helpers and write through effects, never `GameState` fields (CLAUDE.md rule 5).
 
 pub use crate::animated::*;
@@ -10,7 +10,7 @@ pub use crate::cast_on_draw_now::*;
 pub use crate::discard_this::*;
 pub use crate::hand_growth::*;
 pub use crate::trace::*;
-// `catalog` but `register_catalog`: the testkit exports its twin, and a card's tests glob both.
+// `catalog` but `register_catalog`: the testkit exports its twin, and card tests glob both.
 pub use crate::catalog::{
     CatalogQueryArgs, DrawTally, FUSED_DIGEST_MARK, GlitchOdds, KEPT_INGREDIENT_MARK, PAST_ID_MARK, PastPool,
     PastVersions, RADIANT_INGREDIENT_MARK, catalog_version, def_by_index, def_of, excluding_def_id, find_def,
@@ -20,7 +20,7 @@ pub use crate::catalog::{
     registered_catalog, roll_grape, roll_weighted, self_def_ids, split_past_id, standard_cost_cap,
     standard_mana_cap,
 };
-// R5239002, R5239009: a pool's hook filter, and whether a card is simple. R5558000: its complexity level.
+// R5239002, R5239009: a pool's hook filter, and whether a card is simple. R5558000: its complexity.
 pub use crate::catalog::{Complexity, HookFilter, complexity_of, is_simple};
 pub use crate::combat::*;
 pub use crate::config::*;
@@ -78,10 +78,10 @@ pub use crate::recursion_log::{
 // R5865402: a player's Unlucky outcomes; R8907000: a failed chance roll's.
 pub use crate::chance::{ChanceRoll, flip_counts, report_chance, report_hit, report_then};
 pub use crate::unlucky::{note_failed_roll, unlucky_count};
-// R5237002, R5237005: whether the game keeps Felinors vs Humans records.
+// R5237002, R5237005: whether the game keeps FvH records.
 pub use crate::recursion_log::fvh_kept;
-// R7771000 to R7771006: the rank system's reads and its text (#7771, E29). `settle_ranks`, `fight` and the
-// other engine steps are the engine's own.
+// R7771000 to R7771006: the rank system's reads and text (#7771, E29). `settle_ranks`, `fight` and the other
+// steps are the engine's own.
 pub use crate::ranks::{
     RankBonusSet, RankMemory, RankSource, RankText, bonus_at, bonus_of, highest_ranked_unit,
     last_played_rank, rank_of, rank_sources, ranks_on, units_by_rank,
@@ -107,11 +107,11 @@ pub use crate::state::*;
 pub use crate::times_played::*;
 // R1864002, R1864003: the trade cards' hand aura and the card a Trade put in the deck.
 pub use crate::trade::{tradable_hand_aura, traded_card_of};
-// R7760020: Disenchant's hand aura, the card a `disenchanted` names, and whether a card may be Disenchanted.
+// R7760020: Disenchant's hand aura, the card a `disenchanted` names, and what may be Disenchanted.
 pub use crate::disenchant::{disenchant_hand_aura, disenchanted_card, is_disenchantable};
 // R7783005, R7783006.
 pub use crate::disenchant::{disenchanted_leftmost, send_leftmost_hand_card_to_graveyard};
-// R7760010, R7760011: Disciple's reads of a Heroic card's Mighty and its "add X to your hand" from wherever.
+// R7760010, R7760011: Disciple's reads of a Heroic card's Mighty, and "add X to your hand" from wherever.
 pub use crate::disciple::{AddWhereverArgs, add_wherever, heroic_mighty, is_mighty, wherever_card};
 // R7760000: Once Per Game's gate and read.
 pub use crate::once_per_game::{once_per_game, once_per_game_spent};
@@ -126,8 +126,7 @@ pub use crate::subsystems;
 pub use crate::subsystems::activate::{durability_left, spend_durability};
 pub use crate::wire::*;
 
-// The effects' verbs over `mana`'s, and `layers::UnitView` and `query::HeroView` over the view's (see
-// `lib.rs`).
+// The effects' verbs over `mana`'s, `layers::UnitView` and `query::HeroView` over the view's (see `lib.rs`).
 pub use crate::effects::{gain_mana, refresh_mana};
 pub use crate::layers::UnitView;
 pub use crate::query::HeroView;
