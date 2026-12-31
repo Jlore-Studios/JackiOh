@@ -20810,24 +20810,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-4",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "53021834047",
-            "tier": "medium"
-          }
-        ],
-        "sha": "1e8cfe8ddf09106d3ac28aee3192e12529f0f91f",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "888a7da62374ae51e5ecac090ec2b20d7b54782c",
+        "tiers": {}
       }
     },
     "10649": {
