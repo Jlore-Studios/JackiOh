@@ -8995,15 +8995,6 @@
       "failures": 0,
       "feedback_since": "2026-12-31T07:31:39Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-31T06:46:38Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-1",
-        "reason": "`claude-1` reached its usage limit",
-        "trail": "- said: You've hit your 5-hour limit \u00b7 resets 9:10am (UTC)"
-      },
       "interruptions": 0,
       "issue": 9616,
       "kind": "revise",
