@@ -193,6 +193,10 @@ describe("R10420001 the one screen", () => {
     expect(screen.getByTestId(consentTestid.birthError)).toBeInTheDocument();
     expect(screen.getByTestId(consentTestid.agreeError)).toBeInTheDocument();
     expect(document.activeElement).toBe(screen.getByTestId(consentTestid.birthMonth));
+    // #6959: a message goes as its field is answered.
+    answer();
+    expect(screen.queryByTestId(consentTestid.birthError)).toBeNull();
+    expect(screen.queryByTestId(consentTestid.agreeError)).toBeNull();
     expect(made(server)).toHaveLength(0);
   });
 
