@@ -888,7 +888,7 @@ const LINES: readonly (readonly [key: string, line: string])[] = [...Object.entr
 const OTHER_SENSES: readonly { readonly english: RegExp; readonly why: string }[] = [
   { english: /\bFuse[sd]?\b(?! full art)/gu, why: "the glossary's verb, 融合; the card is 融合砲" },
   { english: /\bFloods\b/gu, why: "a verb, for the card Flood" },
-  { english: /^Duos?\b/gu, why: "a pair of players, 雙人組 and 雙人合作; the card is a gun, 雙管砲" },
+  { english: /^Duos?\b|\bDuos\b/gu, why: "a pair of players, 雙人組 and 雙人合作; the card is a gun, 雙管砲" },
   { english: /^Swipe\b/gu, why: "a finger on the screen, 滑動; the card is 橫掃" },
   { english: /\bWeb Crawler\b/gu, why: "a program that reads websites, 網路爬蟲; the card is an insect, 爬行者" },
   { english: /^(?:Copper|Silver|Gold)$/gu, why: "a border and two ranks, the metals 古銅, 白銀 and 黃金; the cards are coins, 銅幣, 銀幣 and 金幣" },
@@ -907,6 +907,35 @@ const PLAIN_TERMS: readonly { readonly english: RegExp; readonly why: string }[]
   { english: /^Animated(?: foil)?$/gu, why: "card art or a foil that moves, 動態, not a Field Spell that becomes a Unit" },
   { english: /^Token bars$/gu, why: "a shop's tokens, 代幣" },
 ];
+
+/**
+ * What a card's declared number names, where its key (R10100000) has in small letters a word that the checks below tell
+ * from another by its capital. Each reads as its card prints it, and is held to `word` and never `never`.
+ */
+const NUMBER_NAMES: readonly { readonly key: string; readonly reads: string; readonly word: string; readonly never: string; readonly why: string }[] = [
+  { key: "number: rare", reads: "number: Rare", word: "精良", never: "罕見", why: "Radi's and Raven's Rare Weapons, and Disenchant Button's Credits for a Rare" },
+  { key: "number: credits", reads: "number: Credits", word: "信用點", never: "信用額度", why: "the Credits a card gives" },
+  { key: "number: credit bonus", reads: "number: Credits bonus", word: "信用點", never: "信用額度", why: "Rivershop's percent more Credits" },
+  { key: "number: kill credits", reads: "number: kill Credits", word: "信用點", never: "信用額度", why: "Rivershop's Credits for a kill" },
+];
+
+/** `key` as the checks that tell two senses apart by a capital read it. */
+const reads = (key: string): string => NUMBER_NAMES.find((one) => one.key === key)?.reads ?? key;
+
+/** The numbers of `NUMBER_NAMES` that lack their word or say the other one. */
+function misnamedNumbers(lines: readonly (readonly [key: string, line: string])[]): string[] {
+  return lines.flatMap(([key, line]) => {
+    const one = NUMBER_NAMES.find((named) => named.key === key);
+    return one === undefined || (line.includes(one.word) && !line.includes(one.never)) ? [] : [`${key} => ${line}`];
+  });
+}
+
+/** The lines on the mode Duos that do not call it a pair of players, or name the gun Duo. */
+function misnamedDuos(lines: readonly (readonly [key: string, line: string])[]): string[] {
+  return lines.flatMap(([key, line]) =>
+    /\bDuos\b/u.test(key) && (!line.includes("雙人") || line.includes("雙管砲")) ? [`${key} => ${line}`] : [],
+  );
+}
 
 /** `text` with each `{key}` and each phrase of another sense blanked. */
 function plain(text: string, senses: readonly { readonly english: RegExp }[]): string {
@@ -1004,7 +1033,7 @@ describe("#9607 one English term is one Traditional Chinese term", () => {
     { word: "連擊", english: /combo/i },
     { word: "信用點", english: /\bCredits\b/ },
   ])("#9607 $word stands only where its English does", ({ word, english }) => {
-    expect(LINES.filter(([key, line]) => line.includes(word) && !english.test(key))).toEqual([]);
+    expect(LINES.filter(([key, line]) => line.includes(word) && !english.test(reads(key)))).toEqual([]);
   });
 
   // The words a screen uses that no table lists, each once written two ways. A placeholder is not English, so a key is
@@ -1067,8 +1096,23 @@ describe("#9607 one English term is one Traditional Chinese term", () => {
     { term: "Cheap", english: /\bcheap\b/i, word: "低消耗", never: "廉價" },
     { term: "Yile", english: /\bYile(?!GPT)/, word: "伊樂", never: "義樂" },
   ])("#9607 $term is one word in every sentence", ({ english, word, never }) => {
-    const named = LINES.filter(([key]) => english.test(key.replace(/\{\w+\}/gu, "")));
+    const named = LINES.filter(([key]) => english.test(reads(key).replace(/\{\w+\}/gu, "")));
     expect(named.filter(([, line]) => !line.includes(word) || line.includes(never))).toEqual([]);
+  });
+
+  it("#9607 a number named for Credits or a Rare says so, and Duos is a pair of players", () => {
+    expect(LINES.filter(([key]) => NUMBER_NAMES.some((one) => one.key === key))).toHaveLength(NUMBER_NAMES.length);
+    expect(misnamedNumbers(LINES)).toEqual([]);
+    expect(LINES.some(([key]) => /\bDuos\b/u.test(key))).toBe(true);
+    expect(misnamedDuos(LINES)).toEqual([]);
+    // The wrong word is caught, alone or beside the right one.
+    for (const { key, word, never } of NUMBER_NAMES) {
+      for (const line of [never, `${word}${never}`]) expect(misnamedNumbers([[key, line]]), key).toEqual([`${key} => ${line}`]);
+    }
+    const offers = "draw offers are not part of Duos";
+    for (const line of ["雙管砲沒有平手提議", "雙人合作沒有雙管砲", "合作沒有平手提議"]) expect(misnamedDuos([[offers, line]])).toEqual([`${offers} => ${line}`]);
+    // The card keeps its name wherever a line says it.
+    expect(strays([{ said: "Duo", word: "雙管砲" }], OTHER_SENSES, [["Summon a Duo", "召喚一個雙人組"]])).toHaveLength(1);
   });
 
   it("#9607 Animated is a keyword on a card and a moving picture on a screen", () => {
