@@ -43,11 +43,12 @@ function PuzzlesBranch({
   const search = useSearch();
   const tier = puzzleTierOf(search);
   if (tier === null) return <Gated>{() => <PuzzleList />}</Gated>;
+  // Keyed by tier: a solved tier's log and verdict must not leak onto the next one.
   return (
     <Gated engine>
       {(account) => (
         <EngineGate key={sessionKeyOf(account.token)}>
-          <PuzzlePlay tier={tier} />
+          <PuzzlePlay key={tier} tier={tier} />
         </EngineGate>
       )}
     </Gated>

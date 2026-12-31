@@ -168,6 +168,8 @@ export const bgTestid = {
   puzzleVerdict: "bg-puzzle-verdict",
   puzzleWatch: "bg-puzzle-watch",
   puzzleReplay: "bg-puzzle-replay",
+  puzzleWatchPrev: "bg-puzzle-watch-prev",
+  puzzleWatchNext: "bg-puzzle-watch-next",
   /** `/battlegrounds/game/:id`: its socket, and the game's end as the server told the viewer alone. */
   connecting: "bg-connecting",
   connection: "bg-connection",

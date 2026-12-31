@@ -3,11 +3,16 @@
 // R9971003 test holds to the server's verdict; the client enforces nothing (CLAUDE.md rule 7): every refusal is
 // the engine's sentence, shown in words.
 
-import { useState, type ReactElement } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 
-import type { BgAction, BgCardView, BgPuzzle, BgPuzzleVerdict, BgState, BgView } from "@jackioh/run";
+import type { BgAction, BgCardView, BgFightView, BgPuzzle, BgPuzzleVerdict, BgState, BgView } from "@jackioh/run";
+import type { ActionBody } from "@jackioh/shared";
 
 import { LoadFailed } from "../failed/LoadFailed.tsx";
+import { CatalogContext } from "../game/catalog.ts";
+import { BoardModeContext } from "../game/boardMode.ts";
+import Game from "../game/Game.tsx";
+import { LogStepsContext } from "../game/logSteps.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { getBattlegroundsPuzzle, type BattlegroundsPuzzleTier } from "../net/battlegrounds.ts";
 import { paths } from "../net/navigate.ts";
@@ -15,7 +20,10 @@ import { BackLink } from "../routes/nav.tsx";
 import { useRead } from "../puzzles/useRead.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { battlegrounds } from "../wasm/index.ts";
+import { bgLookup } from "./face.ts";
+import { withHeld } from "./fight/held.tsx";
 import { planMove, powerMove, type BgPlace, type BgSource } from "./moves.ts";
+import { playbackOf } from "./playback.ts";
 import { puzzleGoalText, puzzleTierName } from "./PuzzleList.tsx";
 import { bgTestid } from "./testids.ts";
 import "./pages.css";
@@ -39,13 +47,51 @@ function cardName(card: BgCardView): string {
   return card.id === undefined ? t("Card {uid} ({stats})", { uid: formatNumber(card.uid), stats }) : `${card.id} ${stats}`;
 }
 
+const NOTHING_LEGAL: readonly ActionBody[] = [];
+const IGNORE = (): void => undefined;
+
+/** The verdict's missed fight, played again step by step on the shared board (`playback.ts` and `Game`). */
+function PuzzleWatch({ fight }: { fight: BgFightView }): ReactElement {
+  const locale = useLocale();
+  const playback = playbackOf(fight);
+  const views = useMemo(() => (playback.kind === "steps" ? playback.views : []), [playback]);
+  const cards = useMemo(() => withHeld(bgLookup(locale), views), [locale, views]);
+  const [at, setAt] = useState(0);
+  if (playback.kind !== "steps" || views.length === 0) {
+    return <p data-testid={bgTestid.puzzleReplay}>{t("That fight won't play.")}</p>;
+  }
+  const shown = views[Math.min(at, views.length - 1)];
+  if (shown === undefined) return <p data-testid={bgTestid.puzzleReplay}>{t("That fight won't play.")}</p>;
+  return (
+    <div data-testid={bgTestid.puzzleReplay} data-step={String(at)} data-steps={String(views.length)}>
+      <p>{t("Winner: {winner} · {attacks} attacks · {hash}.", { winner: fight.result.winner, attacks: formatNumber(fight.result.attacks), hash: fight.result.hash })}</p>
+      <p>{t("Step {at} of {steps}.", { at: formatNumber(at + 1), steps: formatNumber(views.length) })}</p>
+      <BoardModeContext.Provider value="battlegrounds">
+        <LogStepsContext.Provider value={{ views, at }}>
+          <CatalogContext.Provider value={cards}>
+            <Game view={shown} legal={NOTHING_LEGAL} onAction={IGNORE} replay silent showOfferDraw={false} heading={t("The missed fight")} />
+          </CatalogContext.Provider>
+        </LogStepsContext.Provider>
+      </BoardModeContext.Provider>
+      <p>
+        <button type="button" className="button-secondary" data-testid={bgTestid.puzzleWatchPrev} disabled={at === 0} onClick={() => setAt((step) => Math.max(0, step - 1))}>
+          {t("Back")}
+        </button>{" "}
+        <button type="button" className="button-secondary" data-testid={bgTestid.puzzleWatchNext} disabled={at >= views.length - 1} onClick={() => setAt((step) => Math.min(views.length - 1, step + 1))}>
+          {t("Next")}
+        </button>
+      </p>
+    </div>
+  );
+}
+
 export default function PuzzlePlay({ tier }: { tier: BattlegroundsPuzzleTier }): ReactElement {
   useLocale();
   const read = useRead(tier, () => getBattlegroundsPuzzle(tier));
   const [log, setLog] = useState<BgAction[]>([]);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [verdict, setVerdict] = useState<BgPuzzleVerdict | null>(null);
-  const [watch, setWatch] = useState<{ winner: string; hash: string; attacks: number } | string | null>(null);
+  const [watch, setWatch] = useState<{ fight: BgFightView } | string | null>(null);
   const name = puzzleTierName(tier);
 
   if (read.kind === "loading") return <Skeleton variant="panel" label={t("Loading the {tier} puzzle…", { tier: name })} />;
@@ -162,7 +208,9 @@ export default function PuzzlePlay({ tier }: { tier: BattlegroundsPuzzleTier }):
       setWatch("That fight won't play.");
       return;
     }
-    setWatch({ winner: replayed.replay.result.winner, hash: replayed.replay.result.hash, attacks: replayed.replay.result.attacks });
+    setWatch({
+      fight: { round: turn.round, side: "p1", foe: { seat: 1, ghost: false }, input: verdict.watch, result: replayed.replay.result, damage: 0 },
+    });
   };
 
   return (
@@ -282,9 +330,7 @@ export default function PuzzlePlay({ tier }: { tier: BattlegroundsPuzzleTier }):
             {watch === null ? null : typeof watch === "string" ? (
               <p data-testid={bgTestid.refusal}>{t(watch)}</p>
             ) : (
-              <p data-testid={bgTestid.puzzleReplay}>
-                {t("Winner: {winner} · {attacks} attacks · {hash}.", { winner: watch.winner, attacks: formatNumber(watch.attacks), hash: watch.hash })}
-              </p>
+              <PuzzleWatch key={verdict.watch.seed} fight={watch.fight} />
             )}
           </section>
         )}

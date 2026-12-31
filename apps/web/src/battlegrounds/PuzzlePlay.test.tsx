@@ -2,14 +2,14 @@
 // turn's refusals in words with Undo and Restart until Submit, Submit's verdict over the puzzle's seeds, and a missed
 // fight to watch.
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BgAction, BgPuzzle, BgPuzzleVerdict } from "@jackioh/run";
 
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import { noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
-import { paths } from "../net/navigate.ts";
+import { navigate, paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { at, meBody, signIn, stubServer, type StubServer } from "../test/stubServer.ts";
 import { battlegrounds } from "../wasm/index.ts";
@@ -131,6 +131,34 @@ describe("the Battlegrounds puzzle turn", () => {
     expect(replay).toHaveTextContent(replayed.replay.result.winner);
     expect(replay).toHaveTextContent(replayed.replay.result.hash);
     expect(verdict.watch.seed).toBe(verdict.missed ?? "");
+    // The missed fight plays again on the shared board, step by step.
+    const steps = Number(replay.dataset["steps"]);
+    expect(steps).toBeGreaterThan(0);
+    expect(within(replay).getByRole("heading", { name: "The missed fight" })).toBeTruthy();
+    expect(replay).toHaveTextContent("Step 1 of");
+    if (steps > 1) {
+      fireEvent.click(within(replay).getByTestId(bgTestid.puzzleWatchNext));
+      const moved = screen.getByTestId(bgTestid.puzzleReplay);
+      expect(moved.dataset["step"]).toBe("1");
+      expect(moved).toHaveTextContent("Step 2 of");
+      fireEvent.click(within(moved).getByTestId(bgTestid.puzzleWatchPrev));
+      expect(screen.getByTestId(bgTestid.puzzleReplay).dataset["step"]).toBe("0");
+    }
+  });
+
+  it("switching tiers starts over: no log, no verdict, no refusal", async () => {
+    await open(puzzle());
+    fireEvent.click(screen.getByTestId(bgTestid.puzzleAction("refresh")));
+    expect(moves()).toMatch(/1 moves/);
+
+    act(() => {
+      navigate(`${paths.battlegroundsPuzzles}?tier=medium`);
+    });
+    await screen.findByTestId(bgTestid.puzzlePlay("medium"), undefined, SLOW);
+    expect(screen.getByTestId(bgTestid.puzzlePlay("medium")).textContent ?? "").toMatch(/0 moves/);
+    expect(screen.queryByTestId(bgTestid.puzzleVerdict)).toBeNull();
+    expect(screen.queryByTestId(bgTestid.refusal)).toBeNull();
+    expect(screen.getByTestId(bgTestid.puzzleUndo)).toBeDisabled();
   });
 
   it("signed out, it asks for an account and judges nothing", async () => {
