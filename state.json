@@ -17822,6 +17822,13 @@
     "10572": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T13:00:13Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: not engine rules, AI, cross-crate, migration, or big, so medium."
+      },
       "kind": "build",
       "live": "building",
       "owner": "muse-1",
