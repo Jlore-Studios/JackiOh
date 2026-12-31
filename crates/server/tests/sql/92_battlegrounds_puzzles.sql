@@ -1,4 +1,4 @@
--- Battlegrounds puzzles, their attempts and their rating (migration 0149, SPEC §18.15; R9973000 to R9973002; issue
+-- Battlegrounds puzzles, their attempts and their rating (migration 0151, SPEC §18.15; R9973000 to R9973002; issue
 -- #9973). Runs after 89_device_accounts.sql. Each table's checks, the day's slot, the one rated and one counted
 -- attempt per account and puzzle, and the cascades. The client's refusal on all three is 02_rls_as_client.sql's CHECK
 -- 3; their RLS is 01's.
