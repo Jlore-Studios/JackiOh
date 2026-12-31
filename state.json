@@ -15260,6 +15260,13 @@
     "10526": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T07:55:38Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Test-only addition in one crate (content_tests.rs plus one spec line), not engine rules, AI, cross-crate design, migration, or a big change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
