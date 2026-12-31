@@ -22697,6 +22697,13 @@
     "10684": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T23:57:40Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "no line of the rule holds: one new integration test file in crates/tools/tests/, with no engine, AI, migration or cross-crate change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
