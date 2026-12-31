@@ -22073,6 +22073,8 @@
       "suggestion": true
     },
     "10679": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T22:03:42Z",
@@ -22086,8 +22088,11 @@
         "trail": "- said: Building the CLI from this worktree, so its root is right, then logging the exact range.\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nBuilding the plan: run `cargo jackioh patches log 34203960f..10b7b4160` here, compare sha256 with the plan, run checks.\\\\n\\\\n## Log\\\\n- building the CLI and logging\u2026\n- Bash: {\"command\": \"grep -c \\\"10653\\\" .bot-notes.md; grep -n '\\\"player\\\"' .bot-notes.md | head; ls -a | grep '^\\\\.bot'; git for-each-ref | grep -v refs/tags\"}\n- said: The checkout doesn't hold #10653's diff, so the rebuilt entries stand. I'm waiting on the background run.\n- Bash: {\"command\": \"tail -4 /tmp/log10673.txt; git status --short; git diff --stat; sha256sum crates/cards/patches/technical.json\\npython3 - <<'E'\\nimport json,subprocess\\nn=json.load(open('crates/cards/pat\u2026\n- said: The scans failed in 0.04 s, which looks like a leftover of mine: the shared target may still hold the test binary compiled in the deleted `/tmp/jo`. I'll confirm that, then rebuild only that crate.\n- Bash: {\"command\": \"cargo test -q -p jackioh-scans 2>&1 | grep -A4 \\\"panicked\\\" | head -8 | cut -c1-250\\ngrep -lar \\\"/tmp/jo/\\\" $CARGO_TARGET_DIR/debug/deps/acceptance-* 2>/dev/null | head\\ncargo clean -p j\u2026\n- Bash: {\"command\": \"cd $CARGO_TARGET_DIR && for p in debug release wasm32-unknown-unknown/release; do echo \\\"$p: $(grep -l '/tmp/jo/' $p/deps/*.d 2>/dev/null | wc -l) dep files, $(grep -l '/tmp/jo/' $p/deps\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the technical log gains the 31 entries of the stuck log #10653\"} --> Adds the 31 missing entries to `crates/cards/patches/technical.json`, right after `34203960f`'s entry. They run from `5667c05c6` (#10446) to `10b7b4160` (#10582), all on `v0.10.4`. No \u2026"
       },
       "issue": 10673,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T22:44:09Z",
         "from_run": "53045513670",
         "gates": [
           {
@@ -22206,7 +22211,14 @@
         "source": "build",
         "until": "2026-12-31T23:11:51Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-31T22:41:51Z",
+      "run_id": "pending:9c9facdc-1798757022",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T22:44:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50891,9 +50903,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T22:34:19Z",
+    "at": "2026-12-31T22:44:09Z",
     "url": "",
-    "what": "suggestions (tests) on muse-3"
+    "what": "review #10679 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-31T22:38:10Z",
