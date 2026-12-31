@@ -18355,6 +18355,7 @@
       "run_id": "53010444710",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1950,
       "started_at": "2026-12-31T17:41:54Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76659,9 +76660,33 @@
         "title": "Patch: the solver's plain-card lists and its Defense armor are held to their spec rows",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "e7faecf5e2c1c29609c3d6b3f04d39fae1946bef",
+        "issue": 10559,
+        "merged_at": "2026-12-31T21:17:04Z",
+        "n": 1950,
+        "pr": 10585,
+        "queued_at": "2026-12-31T21:17:04Z",
+        "sha": "8b194aa3d4fb2fb22bf5f827508cf5b6a2442797",
+        "status": "queued",
+        "title": "Patch: the fuzz holds Two-Man pairs to their shape",
+        "tries": 0
       }
     ],
-    "count": 1949
+    "count": 1950
   },
   "statistics": {
     "at": "2026-12-31T21:08:33Z"
