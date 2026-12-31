@@ -67,7 +67,7 @@ type FilterBarProps = {
   ownedControl?: boolean;
   /** The tag chips, in order; the deck builder's `DECK_CHIP_TAGS` (R1381) when absent. */
   tags?: readonly Tag[];
-  /** The set chips, in order; the deck builder's `FILTER_SETS` (R1380) when absent, the almanac's `ALMANAC_SETS` (R5131000). */
+  /** The set chips, in order; the deck builder's `FILTER_SETS` (R1380) when absent, the almanac's are its tab's; one set alone draws none (R10561001). */
   sets?: readonly SetName[];
   /** Issue #3734: the sorts the select offers, in order; every `SORT_KEYS` entry when absent (the Collection has no win rates to sort by). */
   sorts?: readonly SortKey[];
@@ -375,23 +375,25 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
 
         <div className="db-filter-chips" id={chipsId}>
           <div className="db-filter-row">
-            <div className="db-chip-group" role="group" aria-label={t("Set")}>
-              <span className="db-group-label" aria-hidden="true">
-                {t("Set")}
-              </span>
-              {sets.map((set) => (
-                <Chip
-                  key={set}
-                  testId={filterSetId(set)}
-                  className="db-chip--set"
-                  state={chipStateOf(filter.sets, filter.excludedSets, set)}
-                  label={t(set)}
-                  onToggle={() => {
-                    setSets(set);
-                  }}
-                />
-              ))}
-            </div>
+            {sets.length < 2 ? null : (
+              <div className="db-chip-group" role="group" aria-label={t("Set")}>
+                <span className="db-group-label" aria-hidden="true">
+                  {t("Set")}
+                </span>
+                {sets.map((set) => (
+                  <Chip
+                    key={set}
+                    testId={filterSetId(set)}
+                    className="db-chip--set"
+                    state={chipStateOf(filter.sets, filter.excludedSets, set)}
+                    label={t(set)}
+                    onToggle={() => {
+                      setSets(set);
+                    }}
+                  />
+                ))}
+              </div>
+            )}
             <div className="db-chip-group" role="group" aria-label={t("Type")}>
               <span className="db-group-label" aria-hidden="true">
                 {t("Type")}
