@@ -49414,14 +49414,26 @@
       "asks": [],
       "file_wait": {
         "behind": [
+          10658,
           10652,
           10628
         ],
         "building": [],
         "ends": "2026-12-31T21:35:44Z",
         "paths": [
-          "spec/17-puzzles.md",
-          "crates/server/tests/store/contract.rs"
+          "crates/server/src/battlegrounds/mod.rs",
+          "crates/server/src/config.rs",
+          "crates/server/src/api/retention.rs",
+          "crates/server/src/db/fake.rs",
+          "crates/server/src/db/migrate.rs",
+          "crates/server/tests/store/contract.rs",
+          "crates/server/tests/store/migrations_pinned.rs",
+          "crates/server/tests/sql/run.sh",
+          "crates/server/tests/sql/01_schema_invariants.sql",
+          "crates/server/README.md",
+          "docs/v0.3.0/SURFACE.md",
+          "spec/09-architecture/9.8-abuse-surface.md",
+          "spec/17-puzzles.md"
         ],
         "since": "2026-12-31T19:35:44Z"
       },
