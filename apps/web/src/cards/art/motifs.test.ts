@@ -27,6 +27,8 @@ import {
 import { def } from "../../test/catalog.ts";
 
 const DEFS: readonly CardDef[] = Object.values(CATALOG);
+/** Every set in the catalog: a sweep that draws every card runs a test per set, each well inside a test's time limit. */
+const SETS = [...new Set(DEFS.map((card) => card.set))];
 const SVG_PREFIX = "data:image/svg+xml,";
 /**
  * Where a glyph's center may stand: a full face's art window shows about y 18 to 82 of the square
@@ -324,8 +326,8 @@ describe("R503 how a motif is drawn", () => {
     expect(hero?.y).toBeLessThanOrEqual(40);
   });
 
-  it("R503 motif glyphs stand inside the band every face's window shows, and a scatter, rise or fall keeps clear of the emblem", () => {
-    for (const card of DEFS) {
+  it.each(SETS)("R503 %s's motif glyphs stand inside the band every face's window shows, and a scatter, rise or fall keeps clear of the emblem", (set) => {
+    for (const card of DEFS.filter((entry) => entry.set === set)) {
       const spec = faceSpec(card, false);
       for (const placed of spec.motifGlyphs) {
         const where = `${card.id} ${placed.glyph}`;
@@ -367,11 +369,26 @@ describe("R503 how a motif is drawn", () => {
 });
 
 describe("R503 one distinct picture per catalog entry", () => {
+  // Each set's test draws its own faces, and the whole catalog's compares those, drawing only what no earlier test
+  // did (all of them, run alone).
+  const pictures = new Map<string, string>();
+  const pictureOf = (card: CardDef, radiant: boolean): string => {
+    const key = `${card.id} ${radiant ? "radiant" : "base"}`;
+    const uri = pictures.get(key) ?? artDataUri(faceSpec(card, radiant));
+    pictures.set(key, uri);
+    return uri;
+  };
+
+  it.each(SETS)("R503 no two faces of the %s set draw the same picture", (set) => {
+    const uris = DEFS.filter((card) => card.set === set).flatMap((card) => [pictureOf(card, false), pictureOf(card, true)]);
+    expect(new Set(uris).size).toBe(uris.length);
+  });
+
   it("R503 every catalog entry draws a distinct picture on each face, and no face draws another's", () => {
     const seen = new Map<string, string>();
     for (const card of DEFS) {
       for (const radiant of [false, true]) {
-        const uri = artDataUri(faceSpec(card, radiant));
+        const uri = pictureOf(card, radiant);
         const where = `${card.id} ${radiant ? "radiant" : "base"}`;
         expect(seen.get(uri), `${where} draws the same art as ${seen.get(uri) ?? ""}`).toBeUndefined();
         seen.set(uri, where);

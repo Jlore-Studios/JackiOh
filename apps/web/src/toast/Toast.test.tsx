@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { over, upTo } from "../breakpoints.ts";
 import { useMarkBoardShown } from "../game/boardShown.ts";
+import { setLocaleForTests } from "../i18n/i18n.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import {
   TOAST_CLEAR_BOTTOM,
@@ -119,6 +120,36 @@ describe("R7325000 the one toast stack", () => {
     fireEvent.click(within(screen.getByTestId("raise-four")).getByTestId(toastTestid.dismiss));
     expect(shown()).toEqual(["three", "two", "one"]);
     expect(more).not.toBeVisible();
+  });
+
+  it("R7325000 a language switch re-words the window stack's counter and label, opening and closing no toast", () => {
+    const names = ["one", "two", "three", "four", "five"];
+    expect(names).toHaveLength(TOAST_STACK_MAX + 2);
+    render(
+      <>
+        {names.map((name) => (
+          <Raise key={name} kind="invite" title={name} />
+        ))}
+      </>,
+    );
+    const more = screen.getByTestId(toastTestid.more);
+    expect(more).toHaveTextContent("2 more");
+    expect(screen.getByTestId(toastTestid.host)).toHaveAccessibleName("Notifications");
+    const beforeTitles = titles();
+    const beforeShown = cards().map((card) => card.dataset.shown);
+    try {
+      act(() => {
+        setLocaleForTests("es", { "{count} more": "{count} más", Notifications: "Notificaciones" });
+      });
+      expect(more).toHaveTextContent("2 más");
+      expect(screen.getByTestId(toastTestid.host)).toHaveAccessibleName("Notificaciones");
+      expect(titles()).toEqual(beforeTitles);
+      expect(cards().map((card) => card.dataset.shown)).toEqual(beforeShown);
+    } finally {
+      act(() => {
+        setLocaleForTests("en", {});
+      });
+    }
   });
 
   it("R7325000 a phone shows TOAST_STACK_MAX_PHONE cards, so the stack keeps the screen's lower half", () => {
