@@ -1,0 +1,19 @@
+{
+  "title": "Patch: Portuguese (Brazil), every card, and the language goes live",
+  "sources": "#9604",
+  "notes": "Portuguese (Brazil) is complete and offered (R9596000, R9602000). It is a card patch for how cards look: a small face's three-line name shrinks a step more, so the top of its first line is not cut. No printed text, number or rule changes.",
+  "player": {
+    "title": "JackiOh in Portuguese",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [
+      "Every card and every screen is in Portuguese. Pick Português (Brasil) in the settings, or it opens in Portuguese when your browser is set to it."
+    ],
+    "fixes": [
+      "A small card's name on three lines is no longer cut at the top."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}

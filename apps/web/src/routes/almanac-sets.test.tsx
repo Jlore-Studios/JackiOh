@@ -18,7 +18,6 @@ import { currentCatalog } from "../game/currentCatalog.ts";
 import FilterBar from "../game/deckbuilder/FilterBar.tsx";
 import {
   ALMANAC_CHIP_TAGS,
-  ALMANAC_SHIPPED_CHIP_TAGS,
   DEFAULT_FILTER,
   DEFAULT_SORT,
   FILTER_TAGS,
@@ -70,7 +69,7 @@ function rowOf(set: SetName): Row {
   return row;
 }
 
-/** Every card the Almanac opens with (R8851002: Infinite Assault off): the sets that ship, Glitch excepted (R674). */
+/** Every card the Almanac opens with (R10561001: on the card game's tab): the sets that ship, Glitch excepted (R674). */
 const SHELF: readonly CardDef[] = Object.values(currentCatalog().cards).filter(
   (def) => def.id !== GLITCH_DEF_ID && SHIPPED_SETS.includes(def.set),
 );
@@ -123,7 +122,7 @@ describe("R1380 R1381 R1883000 R2202001 R3572000 the deck builder offers every s
     for (const tag of elsewhere) expect(deckChips, tag).not.toContain(tag);
     // The Stinkyscape sets' own tags, by name: the catalog alone would not miss one that left every card.
     for (const tag of ["Drone Core", "Weapon", "Mindustrial", "Mineral"] satisfies Tag[]) expect(deckChips, tag).toContain(tag);
-    for (const tag of REMOVED_TAGS) expect(ALMANAC_CHIP_TAGS, tag).not.toContain(tag);
+    for (const tag of REMOVED_TAGS) expect(ALMANAC_CHIP_TAGS.cards, tag).not.toContain(tag);
   });
 });
 
@@ -208,7 +207,7 @@ describe("R503 R1380 R1883000 R2202001 R3572000 every shipped set on one Almanac
   it("R1381 every tag of every shipped set has an Almanac chip", () => {
     almanac();
     const tagChips = chips("Tag");
-    expect(tagChips).toEqual([...ALMANAC_SHIPPED_CHIP_TAGS]);
+    expect(tagChips).toEqual([...ALMANAC_CHIP_TAGS.cards]);
     const shipped = new Set(SHELF.flatMap((def) => def.tags));
     for (const tag of shipped) expect(tagChips, tag).toContain(tag);
   });
