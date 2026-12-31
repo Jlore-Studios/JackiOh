@@ -69286,6 +69286,10 @@
       "10509": {
         "at": "2026-12-31T04:15:35Z",
         "why": "The full-screen scrim (prompt.css:28-30) covers the control-bar clock (Board.tsx:1037) while a real 30s prompt deadline ticks with audio only (Clock.tsx:458-467, aux line hidden :492-493); threading readClock into PromptModal fills every engine prompt at once."
+      },
+      "10510": {
+        "at": "2026-12-31T04:15:41Z",
+        "why": "Board.tsx:48-52 and Game.tsx:98-99 eagerly import the Jlards shop/purse/premove/deal modules used only when view.jlards is set (Board.tsx:615,912; Game.tsx:1335) with no other mode-gated family left; lazy behind Suspense with a measured before/after diff is the house pattern."
       }
     },
     "auto_approved": [
