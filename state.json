@@ -16100,6 +16100,9 @@
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-31T10:13:31Z",
+      "requeued": {
+        "2a9e4c6b18e664d222b71ed0692342da7bb27901": "8825d81ea63d484f0169e5266f9d3a555af1ccf5"
+      },
       "review_floor": "",
       "review_notes": "",
       "run_id": "52951610050",
