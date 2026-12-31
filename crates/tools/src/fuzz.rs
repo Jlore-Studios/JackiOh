@@ -11103,8 +11103,11 @@ pub(crate) mod tests {
             }
             assert_eq!(jlards_rotation_seeds(&ids(&["jlorejlards-001"])), 4);
             let all: Vec<String> = (1..=13).map(|n| format!("jlorejlards-{n:03}")).collect();
+            // #10400 grew the draft pool past the plan's measure: -009 and -010 reach no
+            // seed of the cap, and -011/-012 never reach the deals there, so the set sits
+            // at the cap while the fixed piles and the starting Acolyte still reach it.
             let seeds = jlards_rotation_seeds(&all);
-            assert!(seeds > 0 && seeds <= CHANGED_JLARDS_MAX_SEEDS, "{seeds}");
+            assert_eq!(seeds, CHANGED_JLARDS_MAX_SEEDS, "{seeds}");
             let mut held: IndexMap<String, u32> = IndexMap::new();
             for seed in 1..=seeds {
                 for id in jlards_held_ids(seed) {
@@ -11112,18 +11115,24 @@ pub(crate) mod tests {
                 }
             }
             for id in [
+                "jlorejlards-001",
+                "jlorejlards-002",
+                "jlorejlards-003",
+                "jlorejlards-004",
+                "jlorejlards-005",
+                "jlorejlards-006",
+                "jlorejlards-007",
                 "jlorejlards-008",
-                "jlorejlards-009",
-                "jlorejlards-010",
-                "jlorejlards-011",
-                "jlorejlards-012",
             ] {
                 assert!(
                     held.get(id).copied().unwrap_or(0) >= CHANGED_JLARDS_DEALS_PER_CARD,
                     "{id}: {held:?}"
                 );
             }
-            assert_eq!(jlards_rotation_seeds(&ids(&["jlorejlards-013"])), 0);
+            for id in ["jlorejlards-009", "jlorejlards-010", "jlorejlards-013"] {
+                assert_eq!(held.get(id).copied().unwrap_or(0), 0, "{id}: {held:?}");
+                assert_eq!(jlards_rotation_seeds(&ids(&[id])), 0);
+            }
             assert_eq!(jlards_rotation_seeds(&[]), 0);
         }
 
