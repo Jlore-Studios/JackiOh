@@ -16119,6 +16119,8 @@
       "suggestion": true
     },
     "10548": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T09:01:57Z",
@@ -16132,8 +16134,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -c 9000; wc crates/run/src/battlegrounds/bot.rs crates/run/src/battlegrounds/bot/*.rs crates/run/src/battlegrounds/bot_tests.rs\", \"description\": \"Read bot notes \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10252/crates/run/src/battlegrounds/bot.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10252/crates/run/src/battlegrounds/bot/worth.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10252/crates/run/src/battlegrounds/bot_tests.rs\"}\n- Bash: {\"command\": \"cd crates/run/src/battlegrounds; ls . bot; grep -n \\\"poor\\\\|fn power_refusal\\\" -r . ; grep -n \\\"fn power_refusal\\\" -A45 shop.rs; grep -n \\\"fn poor\\\" -B3 -A8 shop.rs; grep -n \\\"pub struct\u2026\n- Bash: {\"command\": \"sed -n 1,400p .bot-journal.md | cut -c1-600 | tail -c 14000; git log --oneline -3 -- crates/run; git diff --stat 3f5a59ddd HEAD -- crates/run crates/tools/src/battlegrounds.rs crates/eng\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10252; ls -la .bot-journal.md .bot-notes.md; git log --oneline -4 -- crates/run; git diff --stat 3f5a59ddd HEAD -- crates/run crates/tools/src/battle\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10252; cat crates/run/src/battlegrounds/testing.rs | head -330; grep -n \\\"BG_BOT\\\\|BG_UNIT_PRICE\\\\|BG_SALE\\\\|BG_BACKROW_UNITS\\\" crates/run/src/config\u2026\n- Bash: {\"command\": \"grep -n \\\"fn sells\\\" -A12 crates/run/src/battlegrounds/*.rs; grep -rn '\\\"right\\\"' crates/run/src/battlegrounds/content* -l; grep -rn '\\\"right\\\"' crates/run/src/battlegrounds/content* cra\u2026\n- Bash: {\"command\": \"grep -n \\\"pub struct BgFilter\\\" -A45 crates/run/src/battlegrounds/content.rs; grep -n \\\"pub struct BgPower\\\" -A25 crates/run/src/battlegrounds/content.rs; (cargo jackioh battlegrounds si\u2026\n- Bash: {\"command\": \"head -40 /tmp/sim_before.txt | cut -c1-140; grep -n '\\\"right\\\":' -r crates/run/src/battlegrounds/content | cut -c1-420; grep -n \\\"ties\\\\|Strength\\\\|strength\\\" -A7 /tmp/sim_before.txt | h\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/run/src/battlegrounds/bot/worth.rs'\\ns=open(p).read()\\na=''' /// The Unit it would miss least of those whose place `played` could have, and how much.\\n pub(sup\u2026\n- said: The baseline simulation is in: 0 targets missed, and strengths 1 to 5 place at 5.72, 5.10, 4.10, 3.98 and 3.61. Next I'm writing the after-sale leg and its tests.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/run/src/battlegrounds/bot.rs'\\ns=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)\\nr('''use super::view::{BgCardV\u2026\n- Bash: {\"command\": \"nproc; ls apps/web/src/wasm/pkg 2>/dev/null | head -3\\n(CARGO_BUILD_JOBS=2 cargo test -p jackioh-tools --bin jackioh battlegrounds > /tmp/tools.txt 2>&1; echo \\\"exit $?\\\" >> /tmp/tools.t\u2026\n- Bash: {\"command\": \"git diff crates/run/src/battlegrounds/bot.rs crates/run/src/battlegrounds/bot/worth.rs\", \"description\": \"Show the formatted policy diff\"}\n- Bash: {\"command\": \"sed -n 465,495p /tmp/sim_after.txt | cut -c1-300; grep -n \\\"three_runs_added\\\" -A25 crates/tools/src/battlegrounds.rs | head -5\\n# mutation checks need rebuilds of one crate; clippy and \u2026\n- Bash: {\"command\": \"(cd apps/web && CARGO_BUILD_JOBS=2 timeout 580 pnpm test src/i18n/i18n.test.ts 2>&1 | tail -12)\", \"description\": \"Run the web translation test\", \"timeout\": 600000}\n- Bash: {\"command\": \"cp /home/runner/work/JackiOh/JackiOh/target/release/jackioh /tmp/jackioh_after\\ngrep -n \\\"games won by a last warband\\\" -r crates/tools/src/*.rs crates/tools/src/battlegrounds* | head; g\u2026\n- Bash: {\"command\": \"grep -n \\\"pub const BG_.*8.3\\\\|a last warband\\\" -r crates/tools/src crates/run/src | head; grep -n \\\"fn r9264004_the_mode\\\" -B6 -A40 crates/tools/src/battlegrounds.rs | head -80; grep -n\u2026\n- Bash: {\"command\": \"grep -n \\\"fn missed_by\\\" -A22 crates/tools/src/battlegrounds.rs; grep -n \\\"fn args(\\\" -A8 crates/tools/src/battlegrounds.rs\\nD=crates/run/src/battlegrounds; mkdir -p /tmp/good/bot; cp $D\u2026\n- said: Across three seeds the Human win share moves both ways: 9% to 8%, 8% to 10%, and 12% to 12%. So that miss was chance. Last pass on the final files:\n- Bash: {\"command\": \"cmp /tmp/good/bot.rs crates/run/src/battlegrounds/bot.rs && cargo fmt --check && echo fmt ok\\n(cargo jackioh comments check 2>&1 | tail -1; cargo jackioh spec check 2>&1 | tail -1) > /tm\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: bots sell their weakest Unit to afford a winning spell, backrow card or hero power\"} --> ## What changed With every lane taken and a little gold short, a Battlegrounds bot now sells the Unit it would miss least to pay for a tavern spell, a backrow card \u2026"
       },
       "issue": 10252,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T10:18:22Z",
         "from_run": "52936021405",
         "gates": [
           {
@@ -16257,7 +16262,14 @@
         "source": "build",
         "until": "2026-12-31T10:44:46Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-31T10:14:46Z",
+      "run_id": "pending:405b5f06-1798712259",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T10:18:22Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44893,9 +44905,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T10:17:22Z",
+    "at": "2026-12-31T10:18:22Z",
     "url": "",
-    "what": "review #10549 on claude-4"
+    "what": "review #10548 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-31T10:05:50Z",
