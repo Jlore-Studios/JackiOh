@@ -75171,6 +75171,10 @@
       "10641": {
         "at": "2026-12-31T18:20:38Z",
         "why": "1v1 shows the refusal line with no session (game/net.ts:1108 uses SOCKET_REFUSED_ERROR) while duos/BG say to sign in (duos/socket.ts:199, battlegrounds/online.ts:98), and the guard scans only those two (i18n.test.ts:866)."
+      },
+      "10642": {
+        "at": "2026-12-31T18:20:46Z",
+        "why": "Stack chrome is plain DOM written in relayout (toast/stack.ts:140,142) with no locale subscriber, while cards re-render via useLocale (toast/Toast.tsx:117)."
       }
     },
     "auto_approved": [
