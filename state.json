@@ -72975,41 +72975,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-23T19:36:28Z",
-        "every": 5,
-        "findings": 0,
-        "head": "28591f2c138e2282fbb4947c5a8d1c646e9a6a1b",
-        "issue": 8820,
-        "merged_at": "2026-12-23T19:27:12Z",
-        "n": 1450,
-        "pr": 8919,
-        "queued_at": "2026-12-23T19:27:12Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51419019055",
-        "sha": "fb6b8cad92934b23f2bd2a732440b30f937974bc",
-        "started_at": "2026-12-23T19:28:11Z",
-        "status": "done",
-        "title": "Patch: Joule's Blast, Celeste's Fallen Star and Thieves Gloves meet a card that fills several lanes in every lane it fills",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-4",
           "tier": "strong"
         },
@@ -76494,7 +76459,9 @@
           "provider": "claude-4"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-31T21:30:58Z",
         "every": 5,
+        "findings": 0,
         "head": "e7faecf5e2c1c29609c3d6b3f04d39fae1946bef",
         "issue": 10559,
         "merged_at": "2026-12-31T21:17:04Z",
@@ -76507,12 +76474,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:090f456f-1798752092",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53040377953",
         "sha": "8b194aa3d4fb2fb22bf5f827508cf5b6a2442797",
         "started_at": "2026-12-31T21:22:04Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the fuzz holds Two-Man pairs to their shape",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1951
