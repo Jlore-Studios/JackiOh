@@ -20046,6 +20046,13 @@
     "10630": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T19:14:44Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Renaming a literal to its own constant plus set-equality tests is not an engine-rules, AI, cross-crate-design, migration, or ~40-file change, so medium"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
