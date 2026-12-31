@@ -50252,10 +50252,7 @@
     "open": true
   },
   "older_questions_labelled": "2026-11-04T06:29:37Z",
-  "planning": {
-    "at": "2026-12-31T17:27:42Z",
-    "owner": "loop 52963426181"
-  },
+  "planning": null,
   "providers": {
     "agy": {
       "infra": {
