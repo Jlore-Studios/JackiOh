@@ -14525,9 +14525,11 @@
     "10514": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T04:18:08Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T04:58:40Z",
         "family": "muse",
@@ -14537,6 +14539,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: FetchTimeoutError names the request's method\"} -->\n- `FetchTimeoutError` now takes the request's method instead of always saying GET.\n- What changed and why: the constructor in [fetchWithTimeout.ts](/home/runner/work/_temp/work/item-10506/apps/web/src/net/fetchWithTimeout.ts) gained a third parameter `method = \"GET\"`, stored as a `readonly method` field and used in the message (`fetch timed out after \u2026 ms: <method> <url>`), and the\u2026\n- Decisions (per the plan, no departures): defaulted third positional parameter over touching `wasm/index.ts` or an options object; verbatim `?? \"GET\"` with no case normalization since callers already send uppercase literals; only the method token in the message changed, `timeoutMs`/`url` fields unto\u2026\n- How I tested it (all observed in this session):\n- - `pnpm --dir apps/web test src/net/fetchWithTimeout.test.ts` \u2014 18 passed, including the two new tests (`a stalled POST names POST and the URL`, `a stalled default names GET`, both asserting message, `method`, `timeoutMs`, `url`).\n- - `pnpm --dir apps/web test src/audio/engine.test.ts src/wasm/index.test.ts` \u2014 272 passed.\n- - `pnpm --dir apps/web typecheck` \u2014 passes, but only with `NODE_OPTIONS=--max-old-space-size=6144`; the default heap OOMs in this box (environmental, unrelated to the change).\n- - `pnpm exec eslint` on both touched files and `cargo fmt --check` \u2014 clean.\n- - `git status` shows only the two intended files modified.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10506 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10506/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10506,
       "kind": "review",
       "live": "reviewing",
