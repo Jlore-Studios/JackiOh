@@ -1,0 +1,51 @@
+{
+  "title": "Two-Man, Yates, Brim Stoner and Smoke",
+  "sources": "#10343",
+  "notes": "Issue #10343's Two-Man, which puts two cards of one zone side by side so that both act: Yates's Iron Mandate and Brim Stoner's Smoke use it, and all three get new numbers.",
+  "player": {
+    "title": "Vainglorious+ Balance Changes III: Two-Man",
+    "new": [
+      "Two-Man: two of your cards share a zone side by side and both act. The left one is in front, so attacks and strike backs hit it instead of the card behind.",
+      "A Two-Man-L card joins to the left of a Unit and a Two-Man-R card to its right. A plain Two-Man effect lets you choose the side."
+    ],
+    "balance": [
+      "Yates is 6/6, down from 7/7 (Radiant 12/12, down from 14/14).",
+      "Yates’s Devastation Flail no longer raises the damage of each attack.",
+      "Yates’s Overwhelm deals 3 damage and 6 in its lane, up from 2 and 5 (Radiant 6 and 12, up from 2 and 5).",
+      "Brim Stoner is 3/10, down from 5/12 (Radiant 6/20, down from 10/24)."
+    ],
+    "changes": [
+      "Yates’s Iron Mandate puts Yates and a friendly Unit in Two-Man, once. It rotated a pile. The Radiant one also makes that Unit Radiant.",
+      "Smoke has Two-Man-L, so the Unit behind it can act but can’t be attacked. It could be moved to the bottom of its pile.",
+      "Radiant Smoke has Brittle 5, up from Brittle 3.",
+      "Brim Stoner’s Smokes give the Unit behind them Frenzy if it is yours, or Burn 3 that comes back each turn if it is an enemy."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "vainglorious-069",
+    "vaingloriousplus-008",
+    "vaingloriousplus-t-smoke"
+  ],
+  "plays": [
+    "classic-028",
+    "classic-030",
+    "classicplus-038",
+    "core-006",
+    "felinorsvshumans-029",
+    "felinorsvshumans-113",
+    "felinorsvshumans-160",
+    "meditative-009",
+    "meditativeplus-003",
+    "stinkyscape-004",
+    "stinkyscapeplus-112",
+    "traininggrounds-040",
+    "vainglorious-069",
+    "vainglorious-097",
+    "vainglorious-174",
+    "vaingloriousplus-008",
+    "vaingloriousplus-t-smoke"
+  ],
+  "visual": true
+}

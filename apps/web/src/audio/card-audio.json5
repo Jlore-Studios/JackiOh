@@ -3830,6 +3830,18 @@
     "stinkyscape-t-anomaly-found": { // Anomaly Found!
       cast: { voice: "alien", effect: "morphRelease" },
     },
+    "stinkyscape-t-cheap-contract": { // Cheap Contract
+      cast: { voice: "hustler", effect: "coinClink" },
+    },
+    "stinkyscape-t-professional-contract": { // Professional Contract
+      cast: { voice: "snob", effect: "coinClink" },
+    },
+    "stinkyscape-t-elite-contract": { // Elite Contract
+      cast: { voice: "posh", effect: "coinClink" },
+    },
+    "stinkyscape-t-supreme-contract": { // Supreme Contract
+      cast: { voice: "announcer", effect: "coinClink" },
+    },
     "stinkyscape-t-ai-01": { // Escort Protocol
       play: { voice: "sapi-synth" },
       attack: { voice: "sapi-synth" },
@@ -7863,6 +7875,18 @@
       play: { voice: "storyteller" },
       attack: { voice: "storyteller" },
       death: { voice: "storyteller" },
+    },
+    "vainglorious-t-cheap-covenant": { // Cheap Covenant
+      cast: { voice: "goof", effect: "coinClink" },
+    },
+    "vainglorious-t-professional-covenant": { // Professional Covenant
+      cast: { voice: "prof", effect: "coinClink" },
+    },
+    "vainglorious-t-elite-covenant": { // Elite Covenant
+      cast: { voice: "diva", effect: "coinClink" },
+    },
+    "vainglorious-t-supreme-covenant": { // Supreme Covenant
+      cast: { voice: "elder", effect: "coinClink" },
     },
     "infiniteassault-001": { // Seed Drone
       play: { voice: "robot" },

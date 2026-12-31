@@ -1212,6 +1212,19 @@ const STINKYSCAPE: &[SpecRow] = &[
     row("T-narcor", "Narcor", c(0), T::Spell, &[G::Resource, G::Token], R::Token, NO_STATS, NO_STATS),
     row("T-red-narcor", "Red Narcor", c(0), T::Spell, &[G::Resource, G::Token], R::Token, NO_STATS, NO_STATS),
     row("T-anomaly-found", "Anomaly Found!", c(3), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("T-cheap-contract", "Cheap Contract", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row(
+        "T-professional-contract",
+        "Professional Contract",
+        c(0),
+        T::Spell,
+        &[G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("T-elite-contract", "Elite Contract", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("T-supreme-contract", "Supreme Contract", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row("T-AI-1", "Escort Protocol", c(1), T::Unit, &[G::Ai, G::Token], R::Token, st(1, 3), st(2, 6)),
     row("T-AI-2", "Mining Subroutine", c(0), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
     row("T-AI-3", "Route Optimizer", c(1), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
@@ -3501,7 +3514,7 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("66", "Baron", c(1), T::Unit, &[G::Human], R::Rare, st(5, 2), st(10, 4)),
     row("67", "Vox", c(2), T::Unit, &[G::Human], R::Rare, st(2, 5), st(4, 10)),
     row("68", "Angry Alex", c(1), T::Unit, &[G::Human], R::Common, st(4, 1), st(8, 2)),
-    row("69", "Yates", c(5), T::Unit, &[G::Heroic, G::Acclaimed], R::Mythic, st(7, 7), st(14, 14)),
+    row("69", "Yates", c(5), T::Unit, &[G::Heroic, G::Acclaimed], R::Mythic, st(6, 6), st(12, 12)),
     row("70", "Windmill", c(3), T::FieldSpell, &[], R::Common, NO_STATS, NO_STATS),
     row("71", "Mr. Wide", c(2), T::Unit, &[G::Human], R::Common, st(5, 11), st(15, 33)),
     row("72", "Ringo", emb(3, 4), T::Unit, &[G::Human], R::Epic, st(1, 8), st(2, 16)),
@@ -3934,6 +3947,19 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("218", "Weighted Trace", c(2), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("219", "Sovereigns Rise", c(25), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("220", "The Forgotten", c(3), T::Unit, &[], R::Epic, st(7, 5), st(14, 10)),
+    row("T-cheap-covenant", "Cheap Covenant", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row(
+        "T-professional-covenant",
+        "Professional Covenant",
+        c(0),
+        T::Spell,
+        &[G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("T-elite-covenant", "Elite Covenant", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("T-supreme-covenant", "Supreme Covenant", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
 ];
 
 /// §8.17.
@@ -4177,7 +4203,7 @@ const VAINGLORIOUS_PLUS: &[SpecRow] = &[
     row("5", "Mr. Vamos", c(4), T::Unit, &[G::Human], R::Legendary, st(7, 4), st(14, 8)),
     row("6", "Vamos Machine", c(2), T::Trap, &[], R::Epic, NO_STATS, NO_STATS),
     row("7", "Clove", c(3), T::Unit, &[G::Human], R::Epic, st(6, 7), st(12, 14)),
-    row("8", "Brim Stoner", c(5), T::Unit, &[G::Human], R::Epic, st(5, 12), st(10, 24)),
+    row("8", "Brim Stoner", c(5), T::Unit, &[G::Human], R::Epic, st(3, 10), st(6, 20)),
     row("9", "DC Kitten", c(0), T::Unit, &[G::Felinor], R::Common, st(0, 2), st(0, 4)),
     row("10", "Fufuka", emb(2, 4), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("11", "Jafka", c(5), T::Unit, &[G::Human, G::Heroic], R::Legendary, st(2, 8), st(4, 16)),
@@ -4561,7 +4587,8 @@ mod catalog_membership_build_m4_t1_b2_1 {
         assert_eq!(census.card_count(), 219);
         assert!(!census.numbers().any(|n| n == 175));
         assert!(by_key().get(&key_of("Vainglorious", "175")).is_none());
-        assert_eq!(VAINGLORIOUS.iter().filter(|row| !row.index.contains('.')).count(), 219);
+        let numbered = VAINGLORIOUS.iter().filter(|row| row.index.parse::<u32>().is_ok());
+        assert_eq!(numbered.count(), 219);
     }
 
     #[test]

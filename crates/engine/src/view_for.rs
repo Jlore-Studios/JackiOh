@@ -996,21 +996,31 @@ fn shown_keywords(keywords: &[Keyword]) -> Vec<Keyword> {
 /// Where a viewed field card lies in its pile (§3.2).
 #[derive(Clone, Copy)]
 enum PilePlace<'a> {
-    /// It acts, over these dormant cards (R13), top first.
+    /// It acts, before these cards beneath it, top first: its Two-Man rears, then the dormant ones (R13).
     Top(&'a [CardInstance]),
+    /// R10343025: it acts from behind its zone's top.
+    Rear,
     /// R10178000: dormant under another: its state is shown, and nothing it could do.
     Beneath,
 }
 
 impl<'a> PilePlace<'a> {
     fn acts(self) -> bool {
-        matches!(self, PilePlace::Top(_))
+        !matches!(self, PilePlace::Beneath)
     }
 
+    fn rears(self) -> &'a [CardInstance] {
+        match self {
+            PilePlace::Top(beneath) => crate::zones::rears_among(beneath),
+            PilePlace::Rear | PilePlace::Beneath => &[],
+        }
+    }
+
+    /// The dormant cards beneath it.
     fn under(self) -> &'a [CardInstance] {
         match self {
-            PilePlace::Top(under) => under,
-            PilePlace::Beneath => &[],
+            PilePlace::Top(beneath) => &beneath[self.rears().len()..],
+            PilePlace::Rear | PilePlace::Beneath => &[],
         }
     }
 }
@@ -1044,6 +1054,22 @@ fn beneath_views(
                 BackrowView::Public(view)
             }
         })
+        .collect();
+    (!views.is_empty()).then_some(views)
+}
+
+/// R10343025: a pile's Two-Man rears, or no key.
+fn rear_views(
+    state: &GameState,
+    auras: &AuraTable<'_>,
+    judging: Judging,
+    place: PilePlace<'_>,
+    viewer: PlayerId,
+) -> Option<Vec<UnitView>> {
+    let views: Vec<UnitView> = place
+        .rears()
+        .iter()
+        .map(|rear| unit_view_of(state, auras, judging, rear, PilePlace::Rear, viewer))
         .collect();
     (!views.is_empty()).then_some(views)
 }
@@ -1119,6 +1145,7 @@ fn unit_view_of(
         counters: top.counters,
         buried: crate::capped_i32(place.under().len()),
         beneath: beneath_views(state, auras, judging, place.under(), viewer),
+        rears: rear_views(state, auras, judging, place, viewer),
         can_act: acts && can_act(state, auras, top),
         // R243, §6.3 Vanilla: text gone, which the client's definition cannot say.
         vanilla: if top.vanilla { Some(true) } else { None },
@@ -1331,7 +1358,7 @@ fn public_backrow_view(
     // The pile rides the backrow card, never its `unit` block.
     let unit_place = match place {
         PilePlace::Top(_) => PilePlace::Top(&[]),
-        PilePlace::Beneath => PilePlace::Beneath,
+        PilePlace::Rear | PilePlace::Beneath => place,
     };
     PublicBackrowView {
         instance_id: view.instance_id,
@@ -1401,6 +1428,7 @@ fn public_backrow_view(
         vanilla: if card.vanilla { Some(true) } else { None },
         buried: buried_shown(place.under()),
         beneath: beneath_views(state, auras, judging, place.under(), viewer),
+        rears: rear_views(state, auras, judging, place, viewer),
         // R1081000: a standing backrow Unit, as `active_units_of` counts it. R10178000: every card of a unit
         // pile wears one, as its top does.
         unit: (in_unit_zone || is_standing_unit(state, card))

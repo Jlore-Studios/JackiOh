@@ -1112,7 +1112,7 @@ mod tests {
     /// Every key the scrub leaves as it was, with the reason it may stay (R185, SPEC §9.9). The two lists
     /// together are every key a `CardInstance` writes, so a new field fails
     /// `r185_every_card_instance_key_is_scrubbed_or_kept_for_a_reason` until it joins one of them.
-    const KEPT_KEYS: [(&str, &str); 44] = [
+    const KEPT_KEYS: [(&str, &str); 45] = [
         ("id", IDENTITY),
         ("owner", IDENTITY),
         ("controller", IDENTITY),
@@ -1125,6 +1125,7 @@ mod tests {
         ),
         ("position", FIELD_STAY),
         ("exertion", FIELD_STAY),
+        ("twoMan", FIELD_STAY),
         ("tauntSuppressedTurn", FIELD_STAY),
         ("turnBuff", FIELD_STAY),
         ("timedBuffs", FIELD_STAY),
@@ -1281,6 +1282,7 @@ mod tests {
             ("givenLuckCancelled", json!({ "Lucky": 1 })),
             ("rank", json!(7)),
             ("rankShift", json!(1)),
+            ("twoMan", json!(true)),
         ] {
             object.insert(key.to_string(), field);
         }
@@ -1305,7 +1307,7 @@ mod tests {
             set_as, granted_tags, grants, fixed_x, hidden_nerfs, shown_to_opponent, evolved, enters_evolved,
             giga, woozy, half, shared_chain, split_chain, started_in, attack_this_turn, contained,
             heroic, damaged_on_turn, attack_ramp, attack_rider, became, stamped, tracked_plays, wide, given_luck_cancelled,
-            rank, rank_shift,
+            rank, rank_shift, two_man,
         );
         let populated = serde_json::to_value(&card).expect("a card serializes");
         let written: BTreeSet<&str> = populated

@@ -12701,6 +12701,7 @@ const MEMORY_WITH_NO_PREVIEW: &[(&str, &str)] = &[
         "vainglorious/c054_viola.rs",
         "its keywords and its list of Notes show it",
     ),
+    ("vainglorious/c069_yates.rs", "its Activate button goes with it"),
     (
         "vainglorious/c080_3_mechanic_break_v1.rs",
         "its face prints the one effect",

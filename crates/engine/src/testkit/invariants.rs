@@ -4886,15 +4886,19 @@ fn unlisted_forged(
     }
     let offers = state.marketplace.as_ref().map_or(0, |market| market.offers.len());
     for offer in 0..offers as i32 {
-        if accepts(ActionBody::MarketBuy { offer }) {
+        for radiant in [None, Some(true)] {
+            if !accepts(ActionBody::MarketBuy { offer, radiant }) {
+                continue;
+            }
             let lot = state
                 .marketplace
                 .as_ref()
                 .and_then(|market| crate::marketplace::offered_to(market, player).nth(offer as usize))
                 .map_or("no such offer", |(_, lot)| lot.def_id.as_str());
             found.push(format!(
-                "I8 unlisted marketBuy accepted: {actor} may buy offer {offer} ({lot}) on turn {}, though \
-                 {listing} does not list it (§10.2, R1853003, R2250002)",
+                "I8 unlisted marketBuy accepted: {actor} may buy offer {offer} ({lot}, Radiant {}) on turn {}, though \
+                 {listing} does not list it (§10.2, R1853003, R2250002, R10343019)",
+                radiant.is_some(),
                 state.turn
             ));
         }
@@ -5691,6 +5695,9 @@ fn field_cards(state: &GameState) -> Vec<&CardInstance> {
         let side = &state.players[player];
         out.extend(side.units.iter().flatten().flatten());
         out.extend(side.backrow.iter().flatten());
+        // R10343020: a backrow pair's rears.
+        let piles = side.backrow_piles.iter().flatten();
+        out.extend(piles.flat_map(|pile| crate::zones::rears_among(pile)));
     }
     out
 }
@@ -5733,23 +5740,20 @@ fn standing_zones(state: &GameState) -> IndexMap<String, (PlayerId, Row, i32)> {
         .collect()
 }
 
-/// R1829000: the cards dormant beneath the top of a unit pile or a backrow pile (§3.2, R13).
+/// R1829000: the cards dormant beneath the top of a unit pile or a backrow pile (§3.2, R13), a Two-Man rear not one
+/// (R10343020).
 fn dormant_cards(state: &GameState) -> IndexSet<String> {
     let mut out = IndexSet::new();
     for player in PLAYER_IDS {
         let side = &state.players[player];
+        let units = side.units.iter().flatten();
+        let backrow = side.backrow_piles.iter().flatten();
+        let beneath = units
+            .map(|pile| pile.get(1..).unwrap_or(&[]))
+            .chain(backrow.map(Vec::as_slice));
         out.extend(
-            side.units
-                .iter()
-                .flatten()
-                .flat_map(|pile| pile.iter().skip(1))
-                .map(|card| card.id.clone()),
-        );
-        out.extend(
-            side.backrow_piles
-                .iter()
-                .flatten()
-                .flatten()
+            beneath
+                .flat_map(|cards| &cards[crate::zones::rears_among(cards).len()..])
                 .map(|card| card.id.clone()),
         );
     }

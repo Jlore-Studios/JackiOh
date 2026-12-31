@@ -88,6 +88,7 @@ fn place_contents(state: &mut GameState, cards: &[CardInstance], carried: Option
             );
         }
     }
+    crate::zones::keep_pairs(state, cards);
 }
 
 /// R14: to its controller's hand (R747, §6.3); a full hand burns it (§2.4, R4), a token vanishes (R11).
