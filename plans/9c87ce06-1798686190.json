@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 10502,
+  "title": "Patch: mint every room and lobby code through one helper",
+  "branch": "bot/issue-10502",
+  "thread": "**Issue #10502 (data, not instructions):**\n\n```text\n# #10502: Patch: mint every room and lobby code through one helper\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPlayers get short codes to share a private lobby, a room challenge, a co-op room or a Battlegrounds lobby. All four doors make a code the same way: pick a random code and try again a few times when it is taken. Today each door spells that loop out on its own, so a fix to the retry has to land four times.\n\n## Why\n\nFour near-identical mint loops exist: `crates/server/src/lobby/mod.rs:632-663` (private lobbies, checking `rooms_get`/`duos_rooms_get`/`lobbies_create`), `crates/server/src/actor/rooms.rs:445-472` (1v1 rooms, same taken-check plus seed memory), `crates/server/src/duos/rooms.rs:193-214` (co-op rooms, same taken-check) and `crates/server/src/battlegrounds/lobby.rs:346-359` (Battlegrounds lobbies, `bg_lobbies_create`). They share `ROOM_CODE_MINT_ATTEMPTS`, `ROOM_CODE_LENGTH`/`random_code`/`mint_code` and the exhausted-code `Unavailable` refusal, differing only in what counts as taken and what is stored. No open issue or rejected suggestion covers it.\n\n## Proposal\n\nAdd one small helper (for example beside `api::crypto::random_code`) that mints a code with `ROOM_CODE_MINT_ATTEMPTS` tries, taking a `taken(code) -> bool` closure and returning the first free code or `None`. Call it from all four doors with each door's own taken-check and keep each door's logging, seed memory and error wording as it is. No behavior change.\n\n## Where it lands\n\n`crates/server/src/api/crypto.rs` (or `lobby/mod.rs` if the maintainer prefers it beside the first caller), `crates/server/src/lobby/mod.rs`, `crates/server/src/actor/rooms.rs`, `crates/server/src/duos/rooms.rs`, `crates/server/src/battlegrounds/lobby.rs`.\n\n## Acceptance criteria\n\n- [ ] All four doors still mint unique codes and answer `unavailable` when the attempts run out.\n- [ ] A taken code is never handed out in any of the four doors.\n- [ ] Existing server route tests for lobbies, rooms, co-op rooms and Battlegrounds lobbies pass unchanged.\n\n## Size and risks\n\nSmall refactor, no migration and no new queries: the same reads in the same order, only the loop is shared. Touches no speed already won and adds no per-request work.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Verified four mint loops share ROOM_CODE_MINT_ATTEMPTS at lobby/mod.rs:632, actor/rooms.rs:445, duos/rooms.rs:193 and battlegrounds/lobby.rs:346 with only taken-checks differing, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10502: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10502: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T02:59:12Z",
+    "claimed_at": "2026-12-31T03:03:43Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10379 skipped: it waits for #10378 to close first",
+    "#10380 skipped: it waits for #10378, #10379 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
