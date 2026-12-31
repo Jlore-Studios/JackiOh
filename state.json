@@ -16515,12 +16515,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-7",
       "queued_at": "2026-12-31T10:14:46Z",
-      "run_id": "52946742955",
+      "run_id": "pending:30abeecb-1798717323",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1910,
-      "started_at": "2026-12-31T10:18:22Z",
+      "started_at": "2026-12-31T11:42:51Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -45541,9 +45542,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T11:38:39Z",
+    "at": "2026-12-31T11:42:51Z",
     "url": "",
-    "what": "plan #10557 on claude-3"
+    "what": "spot-check #10548 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-31T11:12:40Z",
@@ -71966,7 +71967,15 @@
         "n": 1910,
         "pr": 10548,
         "queued_at": "2026-12-31T11:41:40Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:30abeecb-1798717323",
         "sha": "88356e589417db15e0862f372e01f7a409acc51c",
+        "started_at": "2026-12-31T11:42:51Z",
         "status": "queued",
         "title": "Patch: bots sell their weakest Unit to afford a winning spell, backrow card or hero power",
         "tries": 0
