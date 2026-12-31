@@ -195,6 +195,8 @@ const MISREAD: &[(&str, &str, &[&str])] = &[
     ("th", "และทำลายไม่ได้ถ้ามี", &[]),
     ("th", "ถ้ามีระยะไกล", &[]),
     ("th", "ฮริมเธอร์ {giants} ตัวแบบเรืองรอง", &[]),
+    // Both added cards deal damage, not the Spell alone.
+    ("th", "ที่สร้างความเสียหายแบบสุ่มหนึ่งใบและ", &[]),
     // Any damage counts, not an attack's alone.
     ("th", "โจมตีโดน", &[]),
 ];
@@ -692,6 +694,12 @@ fn a_wording_that_said_another_rule_is_caught() {
             "vaingloriousplus-006",
             FaceKind::Radiant,
             "ถ้ามีระยะไกล มันโจมตีจากมือได้หนึ่งครั้ง",
+            true,
+        ),
+        (
+            "meditativeplus-009",
+            FaceKind::Base,
+            "เพิ่มเวทมนตร์ที่สร้างความเสียหายแบบสุ่มหนึ่งใบและเวทมนตร์สนามแบบสุ่มหนึ่งใบเข้ามือ",
             true,
         ),
     ] {

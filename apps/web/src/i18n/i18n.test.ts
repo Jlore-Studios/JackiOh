@@ -2077,6 +2077,14 @@ describe("R9596000 a language that is not finished", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("#9612 a Thai sentence about a hit says damage, not an attack", () => {
+    // A review found Unan's "A hit that would kill" read as an attack's alone: a Trap's or a Spell's damage counts too.
+    const sentences = Object.entries(JSON.parse(readFileSync(join(SRC, "i18n/th.json"), "utf8")) as Dictionary);
+    const hits = sentences.filter(([key]) => /\b(a|each|every|first) hit\b/i.test(key) && !/attack/i.test(key));
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.filter(([, said]) => JSON.stringify(said).includes("การโจมตี"))).toEqual([]);
+  });
+
   it("#9670 a Japanese sentence that names a card says the card's whole name", () => {
     // A review found "Summon a Ready… I'm on your opponent's side" read as a card called "I'm on your opponent's side".
     // One-word names are left out: most are also plain words ("Burn").
