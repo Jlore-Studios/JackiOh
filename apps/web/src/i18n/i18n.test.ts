@@ -17,6 +17,7 @@ import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { LINE_LABELS } from "../cards/inspect/VoicePreview.tsx";
 import { conquestText } from "../routes/conquestCopy.ts";
 import { AUTH_MESSAGES, AUTH_NOTICES } from "../net/auth.ts";
+import { MODE_LABEL } from "../net/liveGame.ts";
 import { Flavour, showsEasterEgg } from "../cards/inspect/Flavour.tsx";
 import { ANOMALIES } from "../cards/anomalies.ts";
 import { DEFAULT_ORDER } from "../cards/inspect/CardList.tsx";
@@ -977,6 +978,8 @@ describe("R711000 internationalisation and reader language", () => {
     // Jlore Jlards: the shop's captions, its setup's tier lines.
     for (const { caption } of SHOP_GROUPS) fed.push({ table: "SHOP_GROUPS", value: caption });
     for (const value of Object.values(JLARDS_TIER_TAGLINE)) fed.push({ table: "JLARDS_TIER_TAGLINE", value });
+    // The queue modes' words, read through `MODE_LABEL` (`net/liveGame.ts`).
+    for (const value of Object.values(MODE_LABEL)) fed.push({ table: "MODE_LABEL", value });
     const missing = [...new Set(fed.filter(({ value }) => !Object.hasOwn(zhCN, value)).map(({ table, value }) => `${table}: ${JSON.stringify(value)}`))];
     expect(missing).toEqual([]);
     expect(fed.length).toBeGreaterThan(100);
