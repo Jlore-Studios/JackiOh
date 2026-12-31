@@ -9902,16 +9902,12 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "",
-        "built_by": "",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
         "reviews": [],
-        "sha": "3cb5bad82288c93d4e9cc8875f26b7f4ddf765c8",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "e1feb32b92db0e482b16eb723f2e5f7bca1a38e6",
+        "tiers": {}
       }
     },
     "10345": {
