@@ -20617,6 +20617,8 @@
       }
     },
     "10648": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T17:44:30Z",
@@ -20630,8 +20632,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: jlards-sim plays the shops that hold the named cards\"} -->\n- `jlards-sim --cards IDS` now plays only the games whose shops hold a named card, so a change confined to one card's shop behavior gets a forced head-to-head screen read with `jlards-compare`.\n- What changed:\n- - New [crates/tools/src/jlards_shops.rs](/home/runner/work/_temp/work/item-10633/crates/tools/src/jlards_shops.rs) owns the shared picker: `held_ids_for_seed` (a shop is a pure function of its seed string, so `create_game` names exactly what a game of it holds), `sold_ids`, a generic greedy `rotati\u2026\n- - [crates/tools/src/fuzz.rs](/home/runner/work/_temp/work/item-10633/crates/tools/src/fuzz.rs) delegates its held/rotation helpers to the shared module; numeric-seed behavior is unchanged (existing rotation tests assert the exact `[1,2,3,4]` picks).\n- - [crates/tools/src/jlards_sim.rs](/home/runner/work/_temp/work/item-10633/crates/tools/src/jlards_sim.rs) gains `--cards IDS` (comma-separated, repeatable, conflicts with `--from`). Card runs search the run's own `<seed>:<n>` space, play holding shops in ascending order renumbered from 0, and keep\u2026\n- - Docs: forced-screen paragraph in [training/improve.md](/home/runner/work/_temp/work/item-10633/training/improve.md) (which changes, both-builds command, keep rule, record) and the `--cards` flag in the `jlards-sim` row of [crates/tools/README.md](/home/runner/work/_temp/work/item-10633/crates/too\u2026\n- How I checked it: full `cargo test -p jackioh-tools` green (1152 passed, 0 failed), including the three new tests \u2014 picker properties over the first search seeds, refusal for `no-such-card` and for a valid id absent from a one-shop window, and a 2-game `@quick` run asserting both played piles hold \u2026\n- Decisions the issue left open: seed-string helper rather than reusing numeric fuzz seeds (the two namespaces deal different shops); greedy rotation with `deals_per_card` set to `--games` so the run fills the requested size; adaptive block scanning that stops early instead of a fixed window; refusal\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10633 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10633/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10633,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T19:02:22Z",
         "from_run": "53010805729",
         "gates": [
           {
@@ -20750,7 +20755,14 @@
         "source": "build",
         "until": "2026-12-31T19:30:55Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-31T19:00:55Z",
+      "run_id": "pending:388f4bb5-1798743704",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T19:02:22Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -49223,9 +49235,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T18:58:40Z",
+    "at": "2026-12-31T19:02:22Z",
     "url": "",
-    "what": "build #10642 on muse-1"
+    "what": "review #10648 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-31T18:44:01Z",
