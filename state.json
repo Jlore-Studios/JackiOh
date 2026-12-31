@@ -18703,10 +18703,11 @@
       "queued_at": "2026-12-31T14:53:39Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52986160770",
+      "run_id": "pending:03370d3a-1798729990",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1925,
-      "started_at": "2026-12-31T14:58:06Z",
+      "started_at": "2026-12-31T15:13:40Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47570,9 +47571,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T15:12:56Z",
+    "at": "2026-12-31T15:13:40Z",
     "url": "",
-    "what": "review #10585 on claude-4"
+    "what": "spot-check #10591 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-31T14:51:58Z",
@@ -74026,7 +74027,15 @@
         "n": 1925,
         "pr": 10591,
         "queued_at": "2026-12-31T15:10:33Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:03370d3a-1798729990",
         "sha": "99da5b7c45256f26dae5127e9f7b1f081c4c8606",
+        "started_at": "2026-12-31T15:13:40Z",
         "status": "queued",
         "title": "Patch: notebook 03 triages the Jlards screen's runs",
         "tries": 0
