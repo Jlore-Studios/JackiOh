@@ -404,6 +404,11 @@ type Worker struct {
 	// it was open as the run started.
 	Alert     int
 	AlertOpen bool
+	// alertSeverity is the alert's, falseAlert whether the planner found it a
+	// false positive, and alertSeat the model of its second read (`readerSeat`).
+	alertSeverity string
+	falseAlert    bool
+	alertSeat     *providers.Seat
 
 	final finalState
 	// readings is every usage reading this run took, for the usage history (#2749, `usage.Note`); readingsMu
@@ -612,6 +617,11 @@ func (x *Worker) SeatFor(role string) *providers.Seat {
 		}
 		return x.BuildSeat
 	case "suggest":
+		return x.MainSeat
+	case "alert":
+		if x.alertSeat != nil {
+			return x.alertSeat
+		}
 		return x.MainSeat
 	case "judge":
 		// A second look at a survey's suggestions (`suggestions.auto_approve`): the review seat where the

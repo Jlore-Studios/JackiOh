@@ -18,7 +18,7 @@ import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import { HAPTIC_PATTERNS, resetTapHapticsForTests } from "../haptics/haptics.ts";
 import { resetHapticsSettingsForTests, writeHapticsSettings } from "../haptics/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
-import { baseView, fullBoardView } from "../test/fixtures.ts";
+import { baseView, emptySide, fullBoardView, unit } from "../test/fixtures.ts";
 import { TILE_FEEL } from "./arena/config.ts";
 import Board from "./Board.tsx";
 import { testid, type ClickTarget } from "./contract.ts";
@@ -495,5 +495,30 @@ describe("R3348000 every tile answers a press", () => {
     writeHapticsSettings({ vibration: false });
     fireEvent.pointerDown(screen.getByTestId(YOURS), { clientX: 30, clientY: 70, pointerId: 4, pointerType: "touch" });
     expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it("R3348000 a touch press on a tile wearing an aura still ends in the tile's own buzz, a legal one harder", () => {
+    const vibrate = vi.fn((_pattern: number[]) => true);
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    vi.spyOn(performance, "now").mockImplementation(() => 5000);
+    const tile = testid.zone("you", "units", 1);
+    const view = baseView({ you: emptySide("p1", { units: [unit("p1", { defId: "core-100" })] }) });
+
+    for (const legal of [true, false]) {
+      resetTapHapticsForTests();
+      vibrate.mockClear();
+      const mounted = render(<Board view={view} highlight={{ legal: new Set(legal ? [tile] : []), selected: new Set() }} />);
+      const field = mounted.container.querySelector<HTMLElement>(".field");
+      if (field === null) throw new Error("fixture must draw a field");
+      stubBounds(field);
+      expect(screen.getByTestId(tile).querySelector(".tile-aura")).not.toBeNull();
+
+      fireEvent.pointerDown(screen.getByTestId(tile), { clientX: 30, clientY: 70, pointerId: 1, pointerType: "touch" });
+      expect(vibrate.mock.calls).toEqual([
+        [[...HAPTIC_PATTERNS.touch]],
+        [[...(legal ? HAPTIC_PATTERNS.tileLegal : HAPTIC_PATTERNS.tile)]],
+      ]);
+      mounted.unmount();
+    }
   });
 });

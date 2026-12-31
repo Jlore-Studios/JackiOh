@@ -142,12 +142,12 @@
         "AWS_REGION": "us-east-2",
         "AMPLIFY_BACKEND_URL": "https://source-upload-9fd179--jackioh.backend.amplify.app",
         "AMPLIFY_BACKEND_PUBLISHABLE_KEY": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiIsImtpZCI6ImFtcGxpZnlnZW4zLWFwaWtleS1obWFjLXYxIn0.eyJqdGkiOiJrLWEwZTg2NWFkYjljMzgxNjc3ZWE2ZDdlNTMzNTkwZmE3IiwiaHR0cHM6Ly9hbXBsaWZ5Z2VuMy5hd3MvY2xhaW1zL2FwaWtleV90eXBlIjoicHVibGlzaGFibGUiLCJodHRwczovL2FtcGxpZnlnZW4zLmF3cy9jbGFpbXMvYmFja2VuZF9pZCI6ImItMjBmMTJiMWYiLCJodHRwczovL2FtcGxpZnlnZW4zLmF3cy9jbGFpbXMvYnJhbmNoX2lkIjoiYnItYjYxYjBlOWQiLCJodHRwczovL2FtcGxpZnlnZW4zLmF3cy9jbGFpbXMvd3JhcHBlZC1rZXkiOiJBZ1I0Y3RBMHhJMlhWcnZNVVRMQVBtUDBXOHBQLXRLRHhBLXlXSVdVZm95YlI1UUFXd0FEQUFwaVlXTnJaVzVrWDJsa0FBcGlMVEl3WmpFeVlqRm1BQWxpY21GdVkyaGZhV1FBQzJKeUxXSTJNV0l3WlRsa0FBTnFkR2tBSW1zdFlUQmxPRFkxWVdSaU9XTXpPREUyTnpkbFlUWmtOMlUxTXpNMU9UQm1ZVGNBQVFBUllYZHpMV3R0Y3kxb2FXVnlZWEpqYUhrQUUyRndhV3RsZVMweE56STRNRGd3TWpZNE5qWUFYTFpEaUdKUW90d1E4NkxRTVh4U2xrWTFhb3hCZHRORWg4ZmtjZ0hDcW5ldVZUcEY0NVZPNHM4dWJQdFFXYnJzc0FZM3JEajdnd0dDS0sxbWtDMmhKWE5jUURnZjVUQTEtd3o4bGwtRUNmUkVLd2RlWjVTdlFxTjNqelAtQWdBQUVBQXVjbUhUa3JlOGI4YmNzbU11R1dNY0VzLXpiOFJoS0p5SXpubTdLMFJrZEpOTGV0WTRjekpfVG1pR29tRHJ3RXZfX19fX0FBQUFBUUFBQUFBQUFBQUFBQUFBQVFBQUFDQzQ2bTJZWHRRVWp5ZDRWZnZ6cms3YnBnSXhaYnJZc3RQdjZUV2JrNmY5RzQtdWcxTWhmLVgxTmlEQkF4VS1qTjQifQ.W5HttQu-zjEZLNhng8jY6RU6DaMQw_nO4j4ZrGtBktk",
-        // R10222000: empty until this site signs players in through the Jlore Studios login. Its key goes in
-        // first (JLORE_MESSAGE_KEY, a secret), or the server does not start.
-        "JLORE_LOGIN_URL": "",
+        // R10222000: this site signs players in through the Jlore Studios login. Its key goes in first
+        // (JLORE_MESSAGE_KEY, a secret), or the server does not start.
+        "JLORE_LOGIN_URL": "https://account-staging.jlorestudios.com",
         "JLORE_ID_DOMAIN": "id-staging.jlorestudios.com",
-        // R10222007: `yes` moves the players to it at the server's next boot, on the day the address is set.
-        "JLORE_MOVE_PLAYERS": "",
+        // R10222007: moves the players to it at the server's next boot. Emptied once they have moved.
+        "JLORE_MOVE_PLAYERS": "yes",
         // R9324007: a label here copies Supabase's data into Amplify's database at the server's next boot, once
         // for each label. It is set with DATABASE_KIND, and emptied once the site has moved.
         "COPY_SUPABASE_DATA": "staging-1"

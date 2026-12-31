@@ -215,6 +215,38 @@ describe("#3347 the pick-up buzz", () => {
       createHaptics({ vibrate: null }).touch();
     }).not.toThrow();
   });
+
+  it("R3342000 touch() buzzes beside a game event within the gap, either order", () => {
+    const touchThenEvent = vi.fn((_pattern: number[]) => true);
+    {
+      const haptics = createHaptics({ vibrate: touchThenEvent, now: () => 1000, reducedMotion: () => false });
+      haptics.touch();
+      haptics.onEvent(played("p1"), view);
+      expect(touchThenEvent.mock.calls).toEqual([[[...HAPTIC_PATTERNS.touch]], [[...HAPTIC_PATTERNS.drop]]]);
+    }
+    const eventThenTouch = vi.fn((_pattern: number[]) => true);
+    {
+      const haptics = createHaptics({ vibrate: eventThenTouch, now: () => 1000, reducedMotion: () => false });
+      haptics.onEvent(played("p1"), view);
+      haptics.touch();
+      expect(eventThenTouch.mock.calls).toEqual([[[...HAPTIC_PATTERNS.drop]], [[...HAPTIC_PATTERNS.touch]]]);
+    }
+  });
+
+  it("R3348000 touch() never holds back the tile's own buzz from the same tap, nor that buzz a touch()", () => {
+    for (const tile of ["tile", "tileLegal"] as const) {
+      const vibrate = vi.fn((_pattern: number[]) => true);
+      const haptics = createHaptics({ vibrate, now: () => 1000, reducedMotion: () => false });
+      haptics.touch();
+      haptics.buzz(tile);
+      expect(vibrate.mock.calls).toEqual([[[...HAPTIC_PATTERNS.touch]], [[...HAPTIC_PATTERNS[tile]]]]);
+    }
+    const vibrate = vi.fn((_pattern: number[]) => true);
+    const haptics = createHaptics({ vibrate, now: () => 1000, reducedMotion: () => false });
+    haptics.buzz("tile");
+    haptics.touch();
+    expect(vibrate.mock.calls).toEqual([[[...HAPTIC_PATTERNS.tile]], [[...HAPTIC_PATTERNS.touch]]]);
+  });
 });
 
 describe("R5568000 the tracked pack tear", () => {

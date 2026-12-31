@@ -136,6 +136,8 @@ pub const BACKROW_ZONES: i32 = 5;
 pub const GIGA_LANES: i32 = 2;
 /// R5865215: unit zones a wide Unit stands in.
 pub const WIDE_LANES: i32 = 3;
+/// §4.1: the Armor a Unit in Defense Position gains, stacking with printed Armor and auras.
+pub const DEFENSE_POSITION_ARMOR: i32 = 1;
 /// Classic #18's choices (SPEC §8.6 row 18, BUILD §2), fixed so they reveal no hand or deck.
 pub const GLITCH_NUMBERS: &[i32] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
