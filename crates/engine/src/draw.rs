@@ -176,7 +176,7 @@ pub fn add_to_hand_at(
         def_id: instance.def_id.clone(),
         creator: None,
     });
-    // R151.
+    // R151: a start-of-game clause runs on arrival.
     run_arrival_hooks(sink, instance);
     AddToHandOutcome::Hand
 }
@@ -189,7 +189,7 @@ pub enum ShuffleInOutcome {
     Dropped,
 }
 
-/// R316.
+/// R316: the `libraryOverflow` report for `instance`.
 fn library_overflow(
     instance: &CardInstance,
     outcome: LibraryOverflowOutcome,
@@ -496,7 +496,7 @@ fn enchanted_cast_on_draw(card: &CardInstance) -> bool {
 }
 
 /// §2.4, R58, B5 E39: whether the drawn card casts itself: printed, enchanted, or as the last Spell's text
-/// (E14, R547).
+/// (B5 E14, R547).
 pub fn casts_on_draw(state: &GameState, card: &CardInstance) -> bool {
     crate::scripts::script_of(state, card).flags().cast_on_draw == Some(true)
         || enchanted_cast_on_draw(card)
@@ -832,7 +832,7 @@ fn continue_chain(sink: &mut EngineSink, player: PlayerId, owns: bool, before: &
 /// §2.4: a cast-on-draw card resolves and the draw repeats, up to CAST_ON_DRAW_CHAIN_CAP casts (R58). `link`
 /// is a repeat's chain; a fresh draw passes none (R217).
 pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkOrCount>) -> DrawOutcome {
-    // B5 E3, R457.
+    // B5 E3, R457: a draw past the limit does not happen.
     if draw_blocked(sink, player) {
         return DrawOutcome::Limited;
     }

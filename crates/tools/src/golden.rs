@@ -134,10 +134,10 @@ const START_FIXTURE_SEED: u32 = 58;
 #[cfg(test)]
 const STINKYSCAPE_FIXTURE_SEED: u32 = 92;
 
-/// The golden seed `VAINGLORIOUS_FIXTURE` records: 114 (64 steps), found by #7130's method: one of the two of seeds
-/// 1..=240 that replay identically with every pool rotated (R10232000).
+/// The golden seed `VAINGLORIOUS_FIXTURE` records: 12 (44 steps) since #10343, found by #7130's method: the one of
+/// seeds 1..=240 that replays identically with every pool rotated (R10232000).
 #[cfg(test)]
-const VAINGLORIOUS_FIXTURE_SEED: u32 = 114;
+const VAINGLORIOUS_FIXTURE_SEED: u32 = 12;
 
 /// The state hash `DEALT_FIXTURE` ends on. Refresh it with the record, on a deliberate change to the fold.
 pub(crate) const DEALT_HASH: &str = "928fe3bd";
@@ -161,7 +161,7 @@ pub(crate) const MEDITATIVE_HASH: &str = "48ae00fe";
 pub(crate) const STINKYSCAPE_HASH: &str = "eace4e05";
 
 /// The state hash `VAINGLORIOUS_FIXTURE` ends on.
-pub(crate) const VAINGLORIOUS_HASH: &str = "9e7da2c1";
+pub(crate) const VAINGLORIOUS_HASH: &str = "fb553d1f";
 
 /// The pinned played co-op record: `golden record --duos-seed DUOS_PLAYED_SEED` (#8559).
 const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");

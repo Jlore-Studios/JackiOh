@@ -329,6 +329,12 @@ fn rebuild_sides(
                 .filter(|placement| same_slot(&placement.slot, &slot))
                 .collect();
             zone.reverse();
+            // R10343020: the pairs as they stood.
+            let rears: Vec<String> = zone
+                .iter()
+                .filter(|placement| placement.card.two_man == Some(true))
+                .map(|placement| placement.card.id.clone())
+                .collect();
             let mut entered: Vec<GameEvent> = Vec::new();
             for (at, placement) in zone.into_iter().enumerate() {
                 let mut card = placement.card.clone();
@@ -381,6 +387,7 @@ fn rebuild_sides(
                 );
             }
             sink.events.extend(entered);
+            crate::zones::set_pairs(sink.state, slot, &rears);
         }
     }
     // R563: the snapshot's holds return for cards back there; `state.homes` reread, as the bounce released
@@ -501,9 +508,8 @@ pub fn public_side_text(state: &GameState, player: PlayerId) -> String {
     };
     let mut seen: Vec<String> = Vec::new();
     for slot in slots_of(player, Row::Units) {
-        if let Some(top) = zone_contents(state, slot).first() {
-            seen.push(named(top));
-        }
+        let pile = zone_contents(state, slot);
+        seen.extend(crate::zones::acting_in(&pile).iter().map(&named));
     }
     for slot in slots_of(player, Row::Backrow) {
         for card in zone_contents(state, slot) {

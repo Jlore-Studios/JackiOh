@@ -57,6 +57,8 @@ const NOTHING_TO_INDEX = [
   paths.puzzlesRush,
   paths.puzzlesBattle,
   // robots.txt names none of these: anyone may read it, and the mode may be closed (R9262000).
+  paths.jlards,
+  paths.jlardsHowTo,
   paths.jlardsPractice,
   paths.battlegrounds,
   paths.battlegroundsHowTo,

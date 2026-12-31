@@ -738,7 +738,7 @@ fn in_ingredient(effect: Effect, patch: IndexMap<String, Value>) -> Effect {
     match effect.expand.clone() {
         None => Effect::new(effect.kind, run),
         Some(expand) => Effect::with_expand(effect.kind, run, move |ctx, memo| {
-            // R3563000
+            // R3563000: draws join the outer tally.
             let (built, tally) = {
                 let mut inner = in_place(ctx, &patch);
                 let built = expand(&mut inner, memo);
@@ -764,7 +764,7 @@ fn ingredient_part(
 ) -> Effect {
     crate::resolve::lazy_part(part_kind(index), move |at, _memo| {
         let patch = part_data(&at.data, index);
-        // R3563000
+        // R3563000: draws join the outer tally.
         let (effects, tally) = {
             let mut inner = in_place(at, &patch);
             let effects = build(&mut inner);
@@ -1223,6 +1223,9 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 // R7759003.
                 counts_subdued: flags(|f| f.counts_subdued),
                 counts_launches: flags(|f| f.counts_launches),
+                // A fusion drops `castFromDeckWhen` (R3558007), so this says nothing.
+                deck_cast_from_hand: None,
+                burns_duos_of: None,
                 // R9663050.
                 counts_hits: flags(|f| f.counts_hits),
                 counts_summons: flags(|f| f.counts_summons),
@@ -1369,9 +1372,9 @@ fn combine_objects(records: &[Script]) -> Script {
         chaos_table: None,
         condition_met: None,
         preview: eager_condition(records.iter().map(|s| s.preview.clone()).collect()),
-        // R7203050
+        // R7203050: every ingredient's boards, in order.
         mode_preview: eager_condition(records.iter().map(|s| s.mode_preview.clone()).collect()),
-        // R2321000
+        // R2321000: every ingredient's counts, in order.
         tallies: eager_condition(records.iter().map(|s| s.tallies.clone()).collect()),
         activations: concat(records.iter().map(|s| s.activations.clone())),
         activation_sources: concat(records.iter().map(|s| s.activation_sources.clone())),
@@ -1807,7 +1810,7 @@ fn with_choices(effect: Effect, targets: Vec<Selection>, modes: Vec<String>) -> 
     Effect {
         kind: effect.kind,
         apply: effect_apply(move |ctx| {
-            // R3563000
+            // R3563000: draws join the outer tally.
             let tally = {
                 let mut inner = derive_context(ctx);
                 inner.targets = targets.clone();
@@ -1884,7 +1887,7 @@ fn fused_cry(faces: &[Face]) -> Option<Hook> {
                 ingredient_part(index, move |at| match &cry {
                     None => Vec::new(),
                     Some(cry) => {
-                        // R3563000
+                        // R3563000: draws join the outer tally.
                         let (built, tally) = {
                             let mut inner = derive_context(at);
                             inner.targets = targets.clone();
@@ -1935,7 +1938,7 @@ fn fused_condition_met(scripts: &[&Script]) -> Option<ConditionHook> {
     }
 }
 
-/// R403, R102
+/// R403, R102: any ingredient's that holds.
 fn fused_tribute_when(scripts: &[&Script]) -> Option<TributeWhenHook> {
     let hooks: Vec<TributeWhenHook> = scripts
         .iter()
@@ -2612,7 +2615,7 @@ pub fn fuse(sink: &mut EngineSink<'_>, args: FuseArgs) -> Option<CardInstance> {
         result_instance_id: result.id.clone(),
         def_id: def.id.clone(),
     });
-    // R5359000, R5359001
+    // R5359000, R5359001: a GIGA it made grows.
     if args.target.is_some() {
         grow_kept_giga(sink, &result.id);
         return Some(crate::zones::live_or(sink.state, &result));

@@ -4,13 +4,11 @@
 
 import type { ReactElement, ReactNode } from "react";
 
-import { SPECTATE_DELAY_MS } from "@jackioh/server-config";
-
 import { BoardLinesContext } from "../audio/boardLines.ts";
 import { FullFacesFramed } from "../cards/fullArt.ts";
-import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLine.tsx";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { watchDelayBadge, watchDelayHint } from "../game/watchDelay.ts";
+import { t, useLocale } from "../i18n/i18n.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { Loading, ShellPanel } from "../shell/Loading.tsx";
@@ -54,7 +52,6 @@ export default function BattlegroundsWatch({ gameId, friendId, token }: Battlegr
   useLocale();
   const { connection, full, table, store, connect } = useOnlineGame(gameId, token, undefined, friendId);
   const lines = useFightLines();
-  const behind = Math.round(SPECTATE_DELAY_MS / MS_PER_SECOND);
 
   function screen(): ReactElement {
     // The server closes the watch once the end is told, so the end comes before what the socket says.
@@ -88,7 +85,7 @@ export default function BattlegroundsWatch({ gameId, friendId, token }: Battlegr
     if (store === null) {
       return (
         <Loading what="Joining as a watcher…" slow testId={watchTestid.waiting}>
-          <p className="auth-hint">{t("What you watch runs {seconds} seconds behind the game.", { seconds: formatNumber(behind) })}</p>
+          <p className="auth-hint">{watchDelayHint()}</p>
           <p className="auth-hint">{line}</p>
         </Loading>
       );
@@ -97,7 +94,7 @@ export default function BattlegroundsWatch({ gameId, friendId, token }: Battlegr
       <>
         <BattlegroundsContext.Provider value={store}>
           <BoardLinesContext.Provider value={lines}>
-            <Spectator seatless onLeave={toFriends} result={<p>{t("{seconds} s behind", { seconds: formatNumber(behind) })}</p>} />
+            <Spectator seatless onLeave={toFriends} result={<p>{watchDelayBadge()}</p>} />
           </BoardLinesContext.Provider>
         </BattlegroundsContext.Provider>
         {connection === "open" ? null : <p className="bg-offline">{line}</p>}

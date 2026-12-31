@@ -83,7 +83,7 @@ pub fn quest_book_of(state: &GameState, card: &CardInstance) -> Option<QuestBook
     }
 }
 
-/// R1854000.
+/// R1854000: a staged quest's stages.
 pub fn quest_stages_of(state: &GameState, card: &CardInstance) -> Vec<QuestStage> {
     let script = crate::scripts::script_of(state, card);
     if script.quests.is_some() {
@@ -100,7 +100,7 @@ pub fn quest_reward_of<'b>(book: &'b QuestBook, id: &str) -> Option<&'b QuestRew
     book.rewards.iter().find(|reward| reward.id == id)
 }
 
-/// R1854000.
+/// R1854000: the stage holding quest `id`.
 pub fn stage_of_quest(stages: &[QuestStage], id: &str) -> Option<u32> {
     stages
         .iter()
@@ -147,10 +147,10 @@ pub struct QuestMemory {
     pub auras: Vec<String>,
     /// Reward-opened, awaiting their opening report.
     pub waiting: Vec<String>,
-    /// R1854000.
+    /// R1854000: a staged line's stage.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stage: Option<u32>,
-    /// R1854004.
+    /// R1854004: the hear-back stage and turns left.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hear_back: Option<HearBack>,
     /// R1854001: quests an effect completed.
@@ -684,7 +684,7 @@ fn quest_cards_in_order(state: &GameState) -> Vec<CardInstance> {
     let mut out: Vec<CardInstance> = Vec::new();
     for player in sides {
         let units = active_units_of(state, player);
-        // R1081000.
+        // R1081000: a backrow Unit once.
         let backrow: Vec<&CardInstance> = backrow_cards_of(state, player)
             .into_iter()
             .filter(|card| !units.iter().any(|unit| unit.id == card.id))
@@ -1128,7 +1128,7 @@ pub fn notice_quests(sink: &mut EngineSink<'_>) {
     }
 }
 
-// §10.8
+// The view (§10.8)
 
 /// R1854000, hear-back turns too (R1854004).
 fn stages_view(

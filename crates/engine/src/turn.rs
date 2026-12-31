@@ -213,12 +213,15 @@ pub(crate) fn reset_exertion(sink: &mut EngineSink, player: PlayerId) {
             attacks: None,
         };
     }
-    // R1081000: and Units standing in its backrow.
+    // R1081000: and Units standing in its backrow, a Two-Man rear too (R10343020).
     let standing: Vec<String> = crate::zones::standing_units_of(sink.state, player)
         .into_iter()
+        .chain(crate::zones::rear_units_of(sink.state, player))
         .map(|card| card.id.clone())
         .collect();
-    for card in sink.state.players[player].backrow.iter_mut().flatten() {
+    let side = &mut sink.state.players[player];
+    let beneath = side.backrow_piles.iter_mut().flatten().flatten();
+    for card in side.backrow.iter_mut().flatten().chain(beneath) {
         if standing.contains(&card.id) {
             card.exertion = Exertion {
                 attacked: false,

@@ -977,7 +977,7 @@ pub fn power_of(instance: &CardInstance) -> Option<&'static HeroPower> {
         .and_then(power_by_name)
 }
 
-/// R752.
+/// The face's power name (R752).
 pub fn power_title_of(power: &HeroPower, radiant: bool) -> &'static str {
     if radiant { power.radiant_title } else { power.title }
 }

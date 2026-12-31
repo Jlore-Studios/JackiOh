@@ -262,9 +262,13 @@ pub enum ActionBody {
     Disenchant {
         instance_id: String,
     },
-    /// R1853003: buy Marketplace lot `offer` (R2250002) for Credits, no mana, in the main phase.
+    /// R1853003: buy Marketplace lot `offer` (R2250002) for Credits, no mana, in the main phase. R10343019:
+    /// `radiant`, in Radiant mode: a contract at its Radiant price, Radiant.
     MarketBuy {
         offer: i32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+        radiant: Option<bool>,
     },
     /// R1853003, R4410000: refused (`marketplace::NOTHING_SELLS`); kept so older clients' and logs' actions
     /// read.
@@ -499,7 +503,7 @@ mod tests {
         assert_eq!(serde_json::from_value::<Action>(json).unwrap(), action);
         let end: Action = serde_json::from_str(r#"{"type":"endTurn","playerId":"p2","nonce":"x"}"#).unwrap();
         assert_eq!(end.action_type(), ActionType::EndTurn);
-        // MD-D29, R1127.
+        // MD-D29, R1127: the wire form is `{"type":"emote","emote":…}`.
         let emote: Action =
             serde_json::from_str(r#"{"type":"emote","emote":"greetings","playerId":"p1","nonce":"e"}"#)
                 .unwrap();

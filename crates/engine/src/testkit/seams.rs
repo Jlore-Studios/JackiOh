@@ -957,13 +957,16 @@ pub fn record_destroy_mark(ctx: &EffectContext<'_>, instance_id: &str) {
     });
 }
 
-/// The state check dropped `instance_id`'s mark unspent (R46): no later death is the mark's.
+/// The state check dropped `instance_id`'s mark unspent (R46): no later death is the mark's. One an earlier
+/// death in the step spent stays (R8519005).
 pub fn forget_destroy_mark(sink: &EngineSink<'_>, instance_id: &str) {
     if !recording() {
         return;
     }
+    let events = &sink.events;
     with_stream(sink, |open| {
-        open.marks.retain(|mark| mark.instance_id != instance_id);
+        open.marks
+            .retain(|mark| mark.instance_id != instance_id || died_since(events, instance_id, mark.at));
     });
 }
 
@@ -1044,7 +1047,7 @@ pub fn record_attack_allowance(sink: &EngineSink<'_>, declarer: &CardInstance) {
     });
 }
 
-/// R9689002.
+/// R9689002: `ctx`'s effect let `instance_id` attack again.
 pub fn record_refresh(ctx: &EffectContext<'_>, instance_id: &str) {
     if !recording() {
         return;
@@ -1298,6 +1301,36 @@ mod tests {
             .map(|mark| (mark.instance_id.as_str(), mark.at))
             .collect();
         assert_eq!(kept, [(&*spared, 0), (&*held, 1), ("c-dead", 1)]);
+    }
+
+    /// R8519005 (handicapped fuzz seed 118): a card destroyed in the step, back on the field and Indestructible keeps
+    /// the mark its death spent when the state check drops a new one.
+    #[test]
+    fn r8519005_a_mark_indestructible_dropped_is_forgotten_and_one_its_death_spent_kept() {
+        let mut state = board().state().clone();
+        let back = crate::zones::active_units_of(&state, PlayerId::P1)[0].id.clone();
+        let seed = state.seed.clone();
+        let mut events: Vec<GameEvent> = vec![serde_json::from_value(json!({
+            "type": "destroyed", "instanceId": back, "defId": "core-056", "controller": "p1", "owner": "p1",
+            "attack": 1, "maxHealth": 1,
+        }))
+        .expect("a destroyed event")];
+        let mut rng = Rng::new(&seed, 0);
+        start_run_record();
+        let stream = open_stream(&seed, &events);
+        {
+            let sink = EngineSink::new(&mut state, &mut events, &mut rng);
+            let by = RunCard::named("c-by", "core-056");
+            with_stream(&sink, |open| {
+                open.marks
+                    .extend([0, 1].map(|at| DestroyMark::new(&back, at, by.clone())));
+            });
+            forget_destroy_mark(&sink, &back);
+        }
+        close_stream(stream, &events, true);
+        let record = take_run_record().expect("the record was open");
+        let kept: Vec<usize> = record.streams[0].marks.iter().map(|mark| mark.at).collect();
+        assert_eq!(kept, [0]);
     }
 
     /// #10333, handicapped fuzz seed 2602: a Radiant Shadowstep's Flicker resets a Unit one Spell marked; the

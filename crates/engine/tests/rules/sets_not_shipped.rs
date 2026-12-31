@@ -161,7 +161,7 @@ fn stinkyscape(ids: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// R2194000.
+/// The Training Grounds fixture's ids among `ids` (R2194000).
 fn training_grounds(ids: &[String]) -> Vec<String> {
     ids.iter()
         .filter(|id| id.starts_with("traininggrounds-"))

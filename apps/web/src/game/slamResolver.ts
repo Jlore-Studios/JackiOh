@@ -11,11 +11,12 @@ import type { PlayerView, UnitView } from "@jackioh/shared";
 import { HIDDEN_ID, type EntranceResolver, type LandedResolver, type LandingEvent, type SlamResolver } from "./animations.ts";
 import type { CardLookup } from "./catalog.ts";
 import { printedTributes, slamStatsOf, slamTier, type SlamTier } from "./unitSlam.ts";
+import { unitsShown } from "./twoMan.ts";
 
-/** The Unit with this instance id on either side's field, top of its pile, in `view`. */
+/** The Unit with this instance id on either side's field, top of its pile or behind it in a pair (R10343025), in `view`. */
 export function unitIn(view: PlayerView, instanceId: string): UnitView | null {
   for (const side of [view.you, view.opponent]) {
-    for (const unit of side.units) if (unit !== null && unit.instanceId === instanceId) return unit;
+    for (const unit of unitsShown(side)) if (unit !== null && unit.instanceId === instanceId) return unit;
   }
   return null;
 }

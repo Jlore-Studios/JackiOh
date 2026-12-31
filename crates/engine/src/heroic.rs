@@ -151,7 +151,7 @@ pub fn heroic_option_effects(
     out
 }
 
-/// R5865403.
+/// R5865403: the `heroicOption` cue for one option of the running card.
 pub fn option_cue(option: &str, mighty: bool) -> Effect {
     let option = option.to_string();
     Effect::new("heroicOption", move |ctx| {

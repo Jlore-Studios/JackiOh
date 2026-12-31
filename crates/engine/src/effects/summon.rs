@@ -141,12 +141,12 @@ pub struct SummonArgs {
     pub stack: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// §7.
+    /// §7: the Bread Token's "Armor X", beside `stats_override`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub armor_override: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stats_override: Option<StatsOverride>,
-    /// R1184003.
+    /// R1184003: the X the card is summoned with (`SummonPlacement.x`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x: Option<i32>,
     /// A fresh card, tokens included (§7).
@@ -165,7 +165,7 @@ pub struct SummonArgs {
     /// ST-S03-8 (R1860007, #1860): keywords gained on landing, here for `random_keywords`' reason.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keywords: Option<Vec<Keyword>>,
-    /// R2206000.
+    /// R2206000: the fresh card's memory as it lands (`SummonPlacement.memory`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(type = "Record<string, unknown>", optional))]
     pub memory: Option<IndexMap<String, Value>>,
@@ -183,7 +183,7 @@ pub struct SummonArgs {
     /// Spell's unit zone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backrow: Option<bool>,
-    /// R3541002.
+    /// R3541002: the fresh card enters Dormant for this many turns (`SummonPlacement.dormant_turns`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dormant_turns: Option<i32>,
     /// R4591005 (IA #154): the fresh summon takes the open attack (`effects::combat::redirect_open_attack`,
@@ -604,7 +604,7 @@ pub(crate) fn summon_fresh_standing(
 }
 
 /// R5048000: a fresh Flexible Unit (R3543000) standing in backrow zone `at.lane` on its summoner's half
-/// (R3554003).
+/// (R3554003), else nowhere.
 fn summon_fresh_in_backrow(
     ctx: &mut EffectContext<'_>,
     def_id: &str,

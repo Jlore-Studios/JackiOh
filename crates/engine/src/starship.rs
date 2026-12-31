@@ -295,7 +295,7 @@ fn fuse_piece(sink: &mut EngineSink<'_>, snapshot: &CardInstance, made: bool) {
     fuse_copy_into(sink, &ship_id, snapshot, false, made);
 }
 
-/// R1852005, R9253000.
+/// R1852005, R9253000: what is kept of a fused copy.
 fn record_of(state: &GameState, copy: &CardInstance) -> StarshipPieceRecord {
     StarshipPieceRecord {
         def_id: copy.def_id.clone(),
@@ -680,7 +680,7 @@ fn note_launch(state: &mut GameState, player: PlayerId) {
     }
 }
 
-/// R1852003.
+/// R1852003: `event` is the launch of the trigger's card.
 fn launches_self(ctx: &crate::script::EffectContext<'_>, event: &GameEvent) -> bool {
     matches!(
         event,

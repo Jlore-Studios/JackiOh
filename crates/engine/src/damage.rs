@@ -428,7 +428,7 @@ fn spell_damage_reading(
     unit_keywords: impl Fn(&CardInstance) -> Vec<Keyword>,
 ) -> i32 {
     let mut total = 0;
-    let units = crate::zones::active_units_of(state, player);
+    let units = crate::zones::acting_units_of(state, player);
     for card in &units {
         for keyword in unit_keywords(card) {
             if let Keyword::SpellDamage { n } = keyword {
@@ -571,9 +571,32 @@ pub fn deal_damage(sink: &mut DamageSink<'_>, args: DamageArgs) -> i32 {
     if crate::items::sets_aside(sink, &args) {
         return 0;
     }
+    let Some(args) = onto_front(sink.state, args) else {
+        return 0;
+    };
     // E6: before step 1, Spell Damage raises a Spell's hit.
     let raised = amount_in + spell_damage_for(sink.state, args.source.as_ref());
     land_hit(sink, &args, raised, 0, &[])
+}
+
+/// R10343021: a hit on a Two-Man rear is its front's, but for its own Burn and Toxic.
+fn onto_front(state: &GameState, args: DamageArgs) -> Option<DamageArgs> {
+    let DamageTarget::Unit { instance } = &args.target else {
+        return Some(args);
+    };
+    let via = args.flags.and_then(|flags| flags.via);
+    if matches!(via, Some(KeywordKind::Burn | KeywordKind::Toxic)) {
+        return Some(args);
+    }
+    let front = crate::zones::front_of(state, instance).is_some();
+    let taker = crate::zones::taker_of(state, instance)?;
+    if !front {
+        return Some(args);
+    }
+    let target = DamageTarget::Unit {
+        instance: taker.clone(),
+    };
+    Some(DamageArgs { target, ..args })
 }
 
 /// §4.4 from step 1: Trample excess (step 9) and redirects (E9) re-enter here, never raised twice. `caught`:
@@ -1509,6 +1532,10 @@ fn project_hit_as(
             hero_hit_wearing(state, *player, amount, pierce, &mut pools.worn[*player]),
         ),
         DamageTarget::Unit { instance } => {
+            // R10343021: a Two-Man rear's hit is its front's.
+            let Some(instance) = crate::zones::taker_of(state, instance) else {
+                return 0;
+            };
             // R4591004: immune to damage; R5237010: or to the source's tag (`spell_damage_cannot_reach`).
             if crate::effects::firewall::units_immune_now(state, instance)
                 || crate::restrictions::tag_cannot_reach(state, source, instance)

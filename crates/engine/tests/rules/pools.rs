@@ -357,7 +357,7 @@ mod r1444_the_luck_based_pool_is_read_off_the_definitions {
     }
 }
 
-/// R1080.
+/// R1080: `stats` reads the printed base face only.
 mod r1080_stats_matches_the_printed_base_face_only {
     use super::*;
 

@@ -255,7 +255,7 @@ fn one(cards: Vec<CardInstance>) -> CardInstance {
     cards.into_iter().next().expect("expected a card")
 }
 
-/// §10.1, §10.6.
+/// A delayed effect's serializable continuation (§10.1, §10.6).
 fn resume(def_id: &str, instance_id: &str, data: Value) -> Resume {
     Resume {
         def_id: def_id.to_string(),

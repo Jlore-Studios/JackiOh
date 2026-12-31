@@ -92,7 +92,7 @@ fn slot_of(state: &GameState, player: PlayerId, offer: i32) -> usize {
 }
 
 fn buy_of(offer: i32) -> ActionBody {
-    ActionBody::MarketBuy { offer }
+    ActionBody::MarketBuy { offer, radiant: None }
 }
 
 fn sell_of(id: &str) -> ActionBody {
@@ -117,7 +117,7 @@ fn buys_listed(state: &GameState, player: PlayerId) -> Vec<i32> {
     legal_actions(state, player)
         .into_iter()
         .filter_map(|action| match action {
-            ActionBody::MarketBuy { offer } => Some(offer),
+            ActionBody::MarketBuy { offer, .. } => Some(offer),
             _ => None,
         })
         .collect()
@@ -206,7 +206,7 @@ fn r1853000_credits_open_it_and_nothing_else_does() {
     }
 
     let events = credits(&mut state, P2, 20);
-    // R7769005.
+    // R7769005: the gain is reported after the count.
     assert_eq!(
         events,
         vec![
@@ -265,7 +265,7 @@ fn r1853001_r2250002_a_roll_draws_four_different_cards_by_the_lots_counts() {
     }
 }
 
-/// R10232001.
+/// R10232001: `player` with `amount` Credits rolls their offers.
 fn rolled_with(state: &GameState, rng: &mut Rng, amount: Option<i32>) -> Vec<MarketOffer> {
     let mut rich = state.clone();
     rich.players[P1].market_credits = amount;
@@ -779,6 +779,7 @@ fn r1853005_r2250002_a_fixed_lot_is_its_casters_alone_at_a_fixed_price_renewed_e
             buffs: None,
             upgrades: None,
             tuning: None,
+            shop: None,
             glitch: None,
         }
     );
@@ -1176,7 +1177,7 @@ fn i8_stays_clean_as_every_sale_is_refused() {
     );
 }
 
-// #3047.
+// #3047: four offers a turn, prices, a (0) card bought, Buffed and Nerfed offers, quotes in braces.
 
 /// Read from the buy's `marketBought`.
 fn bought_in(out: &ReduceResult) -> CardInstance {
@@ -1460,6 +1461,7 @@ fn r3047002_r7580002_a_roll_draws_the_card_radiant_buffs_each_upgrade_then_the_s
                 buffs: (buffs > 0).then_some(buffs),
                 upgrades,
                 tuning,
+                shop: None,
                 glitch: None,
             }],
             "{seed}"

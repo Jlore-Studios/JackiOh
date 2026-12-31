@@ -204,6 +204,10 @@ pub(crate) fn falls_to_first_strike(
     defender: &CardInstance,
     multiplier: i32,
 ) -> bool {
+    // R10343021: its front takes the blow.
+    if crate::zones::is_rear(state, attacker) {
+        return false;
+    }
     let mine = unit_view(state, attacker);
     let theirs = unit_view(state, defender);
     if !has_keyword(&theirs.keywords, KeywordKind::FirstStrike)

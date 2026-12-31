@@ -100,7 +100,7 @@ fn ready_in_backrow(state: &GameState, card: &CardInstance) -> bool {
     animated_with_stats(state, card) == Some(AnimatedKind::Animated)
 }
 
-/// R2280001.
+/// R2280001: `ready_in_backrow` for the card of this id as it stands.
 pub(crate) fn ready_to_animate(state: &GameState, card_id: &str) -> bool {
     find_instance(state, card_id).is_some_and(|card| ready_in_backrow(state, card))
 }

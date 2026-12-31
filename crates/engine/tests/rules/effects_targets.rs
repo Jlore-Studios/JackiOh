@@ -534,7 +534,7 @@ mod r3806001_a_hand_pick_put_away_by_its_own_run {
         assert_eq!(live(&state, &kept.id).granted_keywords.len(), 1);
 
         // Discarded earlier in its run, it misses the later grant (R174): no keyword on a graveyard card
-        // (R78).
+        // (R78), no event.
         let events = run_on(
             &mut state,
             &thrown.id,

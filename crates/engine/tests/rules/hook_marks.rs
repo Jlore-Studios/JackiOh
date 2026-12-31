@@ -540,7 +540,7 @@ fn hook_hit_at(events: &[GameEvent], source_id: &str) -> usize {
         .unwrap_or_else(|| panic!("no hook's hit from {source_id}"))
 }
 
-/// R5189000
+/// R5189000: where `source_id`'s marker of `hook` stands in `events`.
 fn marker_of(events: &[GameEvent], source_id: &str, kind: HookKind) -> usize {
     events
         .iter()

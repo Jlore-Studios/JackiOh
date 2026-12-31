@@ -681,7 +681,7 @@ impl PlayVariant {
     }
 }
 
-/// R4672001.
+/// R4672001: a Created card's maker, and whether it ran its Radiant face.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1054,7 +1054,7 @@ impl OfferTally {
     }
 }
 
-/// R4707001.
+/// R4707001: a count split by a card's face, as `FaceTally` splits a tally.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct FaceCount {
@@ -1226,7 +1226,7 @@ impl SparsePart for CardChoices {
     }
 }
 
-/// R4672003.
+/// R4672003: one card's choices in a report, by catalog id.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CardChoicesRow {
@@ -1678,7 +1678,7 @@ impl GameTotal {
         }
     }
 
-    /// R1994000.
+    /// R1994000: adds `other`'s games, per ending and per turn.
     pub fn add(&mut self, other: &GameTotal) {
         self.games += other.games;
         self.draws += other.draws;
@@ -1739,7 +1739,7 @@ pub fn add_stats(into: &mut CardStats, other: &CardStats) {
     into.choices.add(&other.choices);
 }
 
-/// R2089000.
+/// R2089000: one Created card's figures added into another's.
 pub fn add_created(into: &mut CreatedStats, other: &CreatedStats) {
     add_tally(&mut into.created_played, &other.created_played);
     add_tally(&mut into.created_not_played, &other.created_not_played);
@@ -1869,7 +1869,7 @@ impl<'a> SeatChoices<'a> {
     }
 }
 
-/// R4672003.
+/// R4672003: a card's choices in one key's cards, starting its total if absent.
 fn choices_of<'a>(cards: &'a mut IndexMap<String, CardTotal>, card: &str) -> &'a mut CardChoices {
     cards
         .entry(card.to_string())
@@ -2456,7 +2456,7 @@ pub fn card_stats_of(totals: &StatsTotals, filter: &CardStatsFilter) -> CardStat
     }
 }
 
-/// R1044000.
+/// R1044000: one card's drill-down over the totals a query counts.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CardDrill {
     /// In turn order.
@@ -3134,7 +3134,7 @@ pub fn variant_field<'a>(
     field_of_lifts(&lifts, ADJUSTED_WIN_RATE_CENTER, drawn_floor)
 }
 
-/// R4676000.
+/// R4676000: one variant's figures on a face, as Extended stats shows them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct VariantFigures {
     pub games: i32,
@@ -3334,7 +3334,7 @@ pub fn rolled_field<'a>(
     field_of_lifts(&lifts, ADJUSTED_WIN_RATE_CENTER, drawn_floor)
 }
 
-/// R4707001.
+/// R4707001: one outcome a card rolled, as Extended stats' Outputs shows it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RolledFigures {
     pub kind: RolledKind,
@@ -3484,7 +3484,7 @@ string_union! {
     }
 }
 
-/// R3022000.
+/// R3022000: the tier of an adjusted win rate and its 95% range.
 pub fn tier_of(rate: f64, low: f64, high: f64) -> CardTier {
     tier_in(rate, low, high, TierBand::ALL)
 }
@@ -3611,7 +3611,7 @@ pub fn wilson_interval(wins: i64, games: i64) -> (f64, f64) {
     ((center - half).max(0.0), (center + half).min(1.0))
 }
 
-/// R1994000.
+/// R1994000: a share to three places (`STATS_SHARE_PRECISION`).
 pub fn round_share(share: f64) -> f64 {
     (share * STATS_SHARE_PRECISION).round() / STATS_SHARE_PRECISION
 }
@@ -4239,7 +4239,7 @@ fn text(value: Option<&Value>, at: &str) -> Result<String, EngineError> {
     }
 }
 
-/// R2089000, R4279000.
+/// R2089000: Created uses (absent `None`): card, turn (1 or more), face; R4279000's `castOrSummoned` too.
 fn created_uses(value: Option<&Value>, at: &str) -> Result<Option<Vec<CreatedUse>>, EngineError> {
     card_uses(value, at, "Created card's use", "Created cards' uses")
 }

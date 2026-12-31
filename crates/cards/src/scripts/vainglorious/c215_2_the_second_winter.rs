@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #215.2 The Second Winter (R453, R64, R129).
+//! SPEC §8.16 VG #215.2 The Second Winter (R453, R64, R129, R767000).
 //! `cast_new` of a base Coldsnap, then `summon` for the opponent.
 
 use jackioh_engine::prelude::*;

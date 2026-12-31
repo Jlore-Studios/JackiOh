@@ -1310,7 +1310,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
         );
     }
 
-    // R93, R94 (§4.3).
+    // R93, R94: how often each unit strikes, and with what (§4.3).
 
     #[test]
     fn r93_has_a_first_strike_unit_strike_once_on_whichever_side_it_is_step_1_is_when_its_strike_happens_not_an_extra_one()
@@ -1619,7 +1619,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
     }
 }
 
-// R99, R100 (§5.1, §10.3, R62).
+// R99, R100: a trap's condition and the trap window's events (§5.1, §10.3, R62).
 
 mod spec_11_r99_r101_traps_and_tribute_m3_gate {
     use super::*;
@@ -2287,7 +2287,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
     }
 }
 
-// R113 (§9.3, §10.5, §10.6).
+// R113: the order paused sequences resume in (§9.3, §10.5, §10.6).
 
 mod spec_11_r113_the_work_cursor_m3_gate {
     use super::*;
@@ -2521,7 +2521,7 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
         assert_eq!(state.players.p1.hero.health - before, 5);
     }
 
-    // R115, R116.
+    // R115, R116: Vanilla's reach into the layers, and what a set-stat hook returns.
 
     #[test]
     fn r115_stops_a_vanillad_permanent_projecting_its_aura_and_setting_its_own_stats_while_it_still_receives_other_cards_auras()
@@ -2600,7 +2600,7 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
     }
 }
 
-// R117, R118.
+// R117, R118: who owns a paused sequence's steps, and the Cry that survives a trap.
 
 mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
     use super::*;
@@ -2759,7 +2759,7 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
     }
 }
 
-// R122, R123.
+// R122, R123: who finishes an interrupted sequence, and how a Tribute travels.
 
 mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
     use super::*;
@@ -2942,7 +2942,7 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
     }
 }
 
-// R124, R125.
+// R124, R125: hero Armor from several sources, and Armor against fatigue.
 
 mod spec_11_r124_r125_hero_armor_m3_gate {
     use super::*;
@@ -3122,7 +3122,7 @@ mod spec_11_r124_r125_hero_armor_m3_gate {
     }
 }
 
-// R126, R127 (§10.6, R113).
+// R126, R127: how a delayed continuation is re-entered (§10.6, R113).
 
 mod spec_11_r126_r127_delayed_continuations_m3_gate {
     use super::*;
@@ -3284,7 +3284,7 @@ mod spec_11_r126_r127_delayed_continuations_m3_gate {
     }
 }
 
-// R128, R129, R130 (§4.4, §10.7).
+// R128, R129, R130: sweeps, fizzles and Lucky (§4.4, §10.7).
 
 mod spec_11_r128_r130_sweeps_fizzles_and_lucky_m3_gate {
     use super::*;
@@ -3686,7 +3686,7 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
     }
 }
 
-// R150, R154.
+// R150, R154: where a floor lives in a summing read, and what `trapFired` carries.
 
 mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
     use super::*;
@@ -3995,7 +3995,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
     }
 }
 
-// R138, R139, R140, R152.
+// R138, R139, R140, R152: casts with no zone, lapsed limits, Stack placement, AI turns.
 
 mod spec_11_r138_r140_and_r152_plays_limits_and_lockouts_m3_gate {
     use super::*;
@@ -4192,7 +4192,7 @@ mod spec_11_r138_r140_and_r152_plays_limits_and_lockouts_m3_gate {
     }
 }
 
-// R151, R153.
+// R151, R153: when a power rolls, and which hooks a zone answers.
 
 mod spec_11_r151_and_r153_arrivals_and_zone_gated_hooks_m3_gate {
     use super::*;

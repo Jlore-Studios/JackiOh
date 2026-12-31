@@ -296,7 +296,7 @@ pub fn stretch_tripwire(args: StretchTripwireArgs) -> Effect {
     })
 }
 
-/// R7770008
+/// R7770008: whether a tripwire is stretched across `row` of `side`.
 pub fn tripwired(state: &GameState, side: PlayerId, row: Row) -> bool {
     state.players[side]
         .tripwires

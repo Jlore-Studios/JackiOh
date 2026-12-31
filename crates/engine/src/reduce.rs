@@ -43,7 +43,9 @@ use crate::wire::{
     Action, ActionBody, ActionType, EventCause, GameEvent, GameOverReason, JudgeVerdict,
     NON_ACTIVE_ACTION_TYPES, PROMPT_OPEN_ACTION_TYPES, Phase, PlayerId, Winner, opponent_of,
 };
-use crate::zones::{BOTH_ROWS, active_units_of, card_at, carried_units_of, slots_of, standing_units_of};
+use crate::zones::{
+    BOTH_ROWS, acting_units_of, card_at, carried_units_of, rears_at, slots_of, standing_units_of,
+};
 
 /// On a refusal `error` is `Some`, `state` the unchanged input and `events` empty.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -118,9 +120,10 @@ fn attacker_of(state: &GameState, player: PlayerId, instance_id: &str) -> Option
     if carried.is_some() {
         return carried;
     }
-    // R1081000: and a Unit standing in a backrow zone.
+    // R1081000: and a Unit standing in a backrow zone, behind its front too (R10343020).
     let standing = standing_units_of(state, player)
         .into_iter()
+        .chain(crate::zones::rear_units_of(state, player))
         .find(|card| card.id == instance_id)
         .cloned();
     if standing.is_some() {
@@ -316,7 +319,7 @@ pub(crate) fn apply_action(sink: &mut EngineSink<'_>, action: &Action) -> Result
             concede(sink, action.player_id);
             Ok(())
         }
-        // R923000.
+        // R923000: refused outside a sandbox game (`sandbox.rs` owns the rule).
         ActionBody::Sandbox { op } => crate::sandbox::apply_sandbox(sink, op),
         ActionBody::EndTurn => {
             end_turn(sink);
@@ -328,9 +331,9 @@ pub(crate) fn apply_action(sink: &mut EngineSink<'_>, action: &Action) -> Result
         ActionBody::Disenchant { instance_id } => {
             crate::disenchant::apply_disenchant(sink, action.player_id, instance_id)
         }
-        // R1853003.
-        ActionBody::MarketBuy { offer } => {
-            crate::marketplace::apply_market_buy(sink, action.player_id, *offer)
+        // R1853003: `marketplace.rs` owns the rule and its refusals.
+        ActionBody::MarketBuy { offer, radiant } => {
+            crate::marketplace::apply_market_buy(sink, action.player_id, *offer, *radiant == Some(true))
         }
         // §19.3: `jlards::shop` owns the rule and its refusals.
         ActionBody::Buy { pile, radiant } => {
@@ -807,7 +810,7 @@ fn auto_end_due(state: &GameState) -> bool {
 
 fn a_unit_may_act(state: &GameState, player: PlayerId) -> bool {
     let auras = AuraTable::lazy(state);
-    active_units_of(state, player)
+    acting_units_of(state, player)
         .into_iter()
         .any(|unit| can_switch(&auras, unit) || !aims_of(&auras, unit).is_empty())
 }
@@ -976,7 +979,7 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
     }
 }
 
-/// §2.1, R265.
+/// Start the game: shuffle, deal and open both mulligans (§2.1, R265).
 pub fn begin_game(state: &GameState) -> ReduceResult {
     // R2201001: under the game's pool hold.
     crate::catalog::with_pool_hold(state, || begin_held(state))
@@ -1146,7 +1149,7 @@ pub(crate) fn each_legal_action(
     let random = crate::random_targets::targets_random(state);
     // #892: one aura table for all.
     let auras = AuraTable::lazy(state);
-    for unit in active_units_of(state, player) {
+    for unit in acting_units_of(state, player) {
         if random {
             if !aims_of(&auras, unit).is_empty() {
                 visit(ActionBody::Attack {
@@ -1186,10 +1189,14 @@ pub(crate) fn each_legal_action(
         }
     }
 
-    // R43, R384: each unit pile's top, then the backrow, lane by lane.
+    // R43, R384: each unit pile's top, then the backrow, lane by lane, a Two-Man rear after its front
+    // (R10343020).
     for row in BOTH_ROWS {
         for zone_ref in slots_of(player, row) {
-            if let Some(card) = card_at(state, zone_ref) {
+            for card in card_at(state, zone_ref)
+                .into_iter()
+                .chain(rears_at(state, zone_ref))
+            {
                 for activation in activation_actions(state, player, card) {
                     visit(activation)?;
                 }
@@ -1200,17 +1207,19 @@ pub(crate) fn each_legal_action(
     // MD-D9: abilities on the opponent's cards that either player may use.
     for row in BOTH_ROWS {
         for zone_ref in slots_of(opponent_of(player), row) {
-            let Some(card) = card_at(state, zone_ref) else {
-                continue;
-            };
-            let open = abilities_of(state, card)
-                .iter()
-                .any(|decl| decl.cost.is_some_and(|cost| cost.either_player == Some(true)));
-            if !open {
-                continue;
-            }
-            for activation in activation_actions(state, player, card) {
-                visit(activation)?;
+            for card in card_at(state, zone_ref)
+                .into_iter()
+                .chain(rears_at(state, zone_ref))
+            {
+                let open = abilities_of(state, card)
+                    .iter()
+                    .any(|decl| decl.cost.is_some_and(|cost| cost.either_player == Some(true)));
+                if !open {
+                    continue;
+                }
+                for activation in activation_actions(state, player, card) {
+                    visit(activation)?;
+                }
             }
         }
     }
@@ -1235,8 +1244,12 @@ pub(crate) fn each_legal_action(
     if let Some(market) = &state.marketplace {
         let offered = crate::marketplace::offered_to(market, player).count() as i32;
         for offer in 0..offered {
-            if crate::marketplace::why_market_buy_refused(state, player, offer).is_ok() {
-                visit(ActionBody::MarketBuy { offer })?;
+            // R10343019: a contract's Radiant buy after its plain one.
+            for radiant in [None, Some(true)] {
+                if crate::marketplace::why_market_buy_refused(state, player, offer, radiant.is_some()).is_ok()
+                {
+                    visit(ActionBody::MarketBuy { offer, radiant })?;
+                }
             }
         }
     }

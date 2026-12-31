@@ -16,8 +16,8 @@ use std::rc::Rc;
 use indexmap::IndexSet;
 use jackioh_engine::{
     ActionBody, AttackTarget, CardInstance, ExertionKind, GameState, KeywordKind, Phase, PlayerId, Rng,
-    active_units_of, attack_restriction, attacks_per_turn, can_attack, can_lose, effective_life,
-    find_instance, has_exertion, is_sick, legal_actions, unit_has, unit_view,
+    acting_units_of, active_units_of, attack_restriction, attacks_per_turn, can_attack, can_lose,
+    effective_life, find_instance, has_exertion, is_sick, legal_actions, unit_has, unit_view,
 };
 
 use crate::candidates::lethal_candidate_actions;
@@ -323,7 +323,7 @@ fn gaps(state: &GameState, seat: PlayerId, w: &EvalWeights) -> Gaps {
     // only possible target.
     let drawn =
         crate::config::AI_REPLY.drawn_attacks && jackioh_engine::random_targets::targets_random(state);
-    for unit in active_units_of(state, seat) {
+    for unit in acting_units_of(state, seat) {
         // R5865500: a sure crit's double; a chance crit counts none.
         let attack = crate::crits::crit_strike(state, unit, unit_view(state, unit).attack);
         if attack > 0 && has_attack(state, unit) {

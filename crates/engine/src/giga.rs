@@ -6,7 +6,7 @@
 use crate::config::{GIGA_LANES, UNIT_ZONES, WIDE_LANES};
 use crate::state::{CardInstance, GameState};
 use crate::wire::{PlayerId, Row, Zone};
-use crate::zones::{BOTH_ROWS, ZoneSlot, card_at, is_open, row_size, slot_of, takes_move};
+use crate::zones::{BOTH_ROWS, ZoneSlot, card_at, is_open, rears_at, row_size, slot_of, takes_move};
 
 /// The zones a card fills on the field, all free as it enters.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -158,18 +158,18 @@ pub fn covering(state: &GameState, slot: ZoneSlot) -> Option<&CardInstance> {
     for lane in (1..=slot.lane).rev() {
         for row in BOTH_ROWS {
             let anchor = ZoneSlot { row, lane, ..slot };
-            let Some(top) = card_at(state, anchor) else {
-                continue;
-            };
-            let size = size_of(top);
-            let reaches = slot.lane < lane + size.lanes();
-            let fills = match size {
-                Size::One => false,
-                Size::Wide => reaches && row == slot.row && row == Row::Units && lane != slot.lane,
-                Size::Giga | Size::Side => reaches,
-            };
-            if fills && slot_of(state, top) == Some(anchor) {
-                return Some(top);
+            // R10343020: a Two-Man rear keeps its zones behind its front.
+            for card in card_at(state, anchor).into_iter().chain(rears_at(state, anchor)) {
+                let size = size_of(card);
+                let reaches = slot.lane < lane + size.lanes();
+                let fills = match size {
+                    Size::One => false,
+                    Size::Wide => reaches && row == slot.row && row == Row::Units && lane != slot.lane,
+                    Size::Giga | Size::Side => reaches,
+                };
+                if fills && slot_of(state, card) == Some(anchor) {
+                    return Some(card);
+                }
             }
         }
     }

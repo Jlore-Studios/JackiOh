@@ -424,7 +424,7 @@ pub fn newest_shipped_set() -> SetName {
     SHIPPED_SETS[SHIPPED_SETS.len() - 1]
 }
 
-/// R3114000.
+/// R3114000: the set's row.
 pub const fn set_row(set: SetName) -> &'static SetRow {
     &SET_TABLE[set as usize]
 }
@@ -831,6 +831,12 @@ pub enum Keyword {
     /// R10308000: stands in three unit zones, its whole side once GIGA (`giga.rs`), implying Can't Defend
     /// (R10308001).
     Wide,
+    /// R10343020: placed onto a Unit it stands at its left, in front.
+    #[serde(rename = "Two-Man-L")]
+    TwoManL,
+    /// R10343020: placed onto a Unit it stands at its right, behind it.
+    #[serde(rename = "Two-Man-R")]
+    TwoManR,
 }
 
 string_union! {
@@ -898,9 +904,9 @@ string_union! {
         /// R3535002 (SP3 E5); Tipsy reads as it, never written (R5181000).
         #[serde(alias = "Tipsy")]
         Woozy = "Woozy",
-        /// R5236000.
+        /// R5236000: the card's lifetime uses of its Activates.
         Durability = "Durability",
-        /// R5236010.
+        /// R5236010: any hit that lowers its Health destroys it.
         Fragile = "Fragile",
         /// R5236020: net luck may go below 0.
         Unlucky = "Unlucky",
@@ -908,6 +914,8 @@ string_union! {
         Crit = "Crit",
         /// R10308000: three unit zones, the whole side once GIGA, implying Can't Defend.
         Wide = "Wide",
+        TwoManL = "Two-Man-L",
+        TwoManR = "Two-Man-R",
     }
 }
 
@@ -975,6 +983,8 @@ impl Keyword {
             Keyword::Unlucky { .. } => KeywordKind::Unlucky,
             Keyword::Crit { .. } => KeywordKind::Crit,
             Keyword::Wide => KeywordKind::Wide,
+            Keyword::TwoManL => KeywordKind::TwoManL,
+            Keyword::TwoManR => KeywordKind::TwoManR,
         }
     }
 
@@ -1052,6 +1062,8 @@ impl Keyword {
             KeywordKind::Unlucky => Keyword::Unlucky { n },
             KeywordKind::Crit => Keyword::Crit { n },
             KeywordKind::Wide => Keyword::Wide,
+            KeywordKind::TwoManL => Keyword::TwoManL,
+            KeywordKind::TwoManR => Keyword::TwoManR,
         }
     }
 }
@@ -1108,8 +1120,8 @@ pub struct CardFace {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub health: Option<i32>,
-    /// B2.7: "[3X/3X]" stats (Classic+ #69): multiples of the X paid, for the summon's `statsOverride`; the
-    /// printed `attack`/`health` are 0/0.
+    /// B2.7: "[3X/3X]" stats (Classic+ #69): multiples of the X paid, on top of the printed `attack` and
+    /// `health` (R10343009).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub x_stats: Option<AttackHealth>,
@@ -1628,7 +1640,7 @@ string_union! {
 }
 
 string_union! {
-    /// §3.
+    /// A field row (§3).
     pub enum Row {
         Units = "units",
         Backrow = "backrow",
@@ -2073,7 +2085,7 @@ mod tests {
         );
     }
 
-    // R3114000.
+    // R3114000: one row per set, in `SetName`'s order, each with its id segment.
     #[test]
     fn r3114000_the_set_table_holds_one_row_per_set_in_set_name_order() {
         assert_eq!(SET_TABLE.len(), SetName::ALL.len());

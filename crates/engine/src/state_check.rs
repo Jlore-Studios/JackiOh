@@ -26,26 +26,32 @@ use crate::work::{PAUSE_KEY, PausedStep, WorkPlan, engine_resume, paused_of};
 use crate::zones::{BOTH_ROWS, MoveResult, OffFieldZone, PlaceOnFieldOptions, ZoneSlot, live_or};
 
 /// Unit zone tops by lane, carried Units (R446), then Units in backrow zones (R1081000). A card dormant under
-/// a Stack is off the field (§3.2, R13, R174), so §4.5 step 1 skips it: it keeps its damage, cannot be marked
-/// (R90) and, buried, does not return Reborn (R175).
+/// a Stack is off the field (§3.2, R13, R174), bar a Two-Man rear (R10343020), so §4.5 step 1 skips it: it
+/// keeps its damage, cannot be marked (R90) and, buried, does not return Reborn (R175).
 pub(crate) fn units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
     let mut units: Vec<&CardInstance> = Vec::new();
     for lane in 1..=UNIT_ZONES {
         // R4665000: a card lying on a unit zone is no Unit.
-        if let Some(top) = side
-            .units
-            .get((lane - 1) as usize)
-            .and_then(|pile| pile.as_ref())
-            .and_then(|pile| pile.first())
-            && !crate::zones::lies_on_unit_zone(state, top)
-        {
-            units.push(top);
+        if let Some(pile) = side.units.get((lane - 1) as usize).and_then(|pile| pile.as_ref()) {
+            units.extend(
+                crate::zones::acting_in(pile)
+                    .iter()
+                    .filter(|card| !crate::zones::lies_on_unit_zone(state, card)),
+            );
         }
     }
     units.extend(side.carried.iter().flatten().flatten());
     units.extend(crate::zones::standing_units_of(state, player));
+    units.extend(backrow_rears_of(state, player).filter(|rear| crate::zones::is_standing_unit(state, rear)));
     units
+}
+
+/// R10343020: the Two-Man rears in `player`'s backrow, by lane.
+fn backrow_rears_of(state: &GameState, player: PlayerId) -> impl Iterator<Item = &CardInstance> {
+    crate::zones::slots_of(player, Row::Backrow)
+        .into_iter()
+        .flat_map(|slot| crate::zones::rears_at(state, slot))
 }
 
 /// §4.5 step 1: Indestructible dies only at max health 0 or less (R69) or after a no-room steal (R4205000).
@@ -101,9 +107,11 @@ fn backrow_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
         side.units
             .iter()
             .flatten()
-            .filter_map(|pile| pile.first())
-            .filter(|top| crate::zones::lies_on_unit_zone(state, top)),
+            .flat_map(|pile| crate::zones::acting_in(pile))
+            .filter(|card| crate::zones::lies_on_unit_zone(state, card)),
     );
+    // R10343020: a Unit behind a front is in `units_of`.
+    cards.extend(backrow_rears_of(state, player).filter(|rear| !crate::zones::is_standing_unit(state, rear)));
     cards
 }
 
@@ -1168,16 +1176,21 @@ pub(crate) fn permanents_in_play(state: &GameState) -> Vec<&CardInstance> {
     for player in [first, first.opponent()] {
         for lane in 1..=UNIT_ZONES {
             // R4665000: with the backrow cards.
-            if let Some(top) = state.players[player]
+            if let Some(pile) = state.players[player]
                 .units
                 .get((lane - 1) as usize)
                 .and_then(|pile| pile.as_ref())
-                .and_then(|pile| pile.first())
-                && !crate::zones::lies_on_unit_zone(state, top)
             {
-                out.push(top);
+                out.extend(
+                    crate::zones::acting_in(pile)
+                        .iter()
+                        .filter(|card| !crate::zones::lies_on_unit_zone(state, card)),
+                );
             }
         }
+        out.extend(
+            backrow_rears_of(state, player).filter(|rear| crate::zones::is_standing_unit(state, rear)),
+        );
         out.extend(backrow_of(state, player));
     }
     out
@@ -1219,6 +1232,7 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
         crate::carriers::settle_carried(sink);
         resolve_indestructible_marks(sink);
         leave_defense(sink);
+        crate::afflictions::hold_duo_burns(sink);
         crate::modifiers::end_orphaned_modifiers(sink);
         crate::modifiers::install_lasting_modifiers(sink);
         // R403: a permanent (face-down too, not Vanilla) whose `tribute_when` holds goes first; R1839000:
@@ -1318,7 +1332,7 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             }
             // R3536001, R3536002: standing "Evolves when" and marked cards.
             crate::evolution::evolve_standing(sink);
-            // R3558001, R3558002, R3558007.
+            // R3558001, R3558002, R3558007: lends sync, pairs meet, deck casts queue.
             crate::hand_order::sync_hand_auras(sink);
             // R5865203: the heroes' health auras.
             crate::items::sync_hero_health_auras(sink);

@@ -201,6 +201,9 @@ pub struct ReplayListing {
     pub ended_at: i64,
     pub seat: PlayerId,
     pub result: ReplayResult,
+    /// R10378001: Valor decided the game; left out otherwise.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub on_valor: bool,
     pub turns: i64,
     pub steps: i64,
     pub portraits: PerPlayer<PortraitId>,
@@ -510,6 +513,7 @@ pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
             ended_at: entry.result.ended_at,
             seat: home_seat(&entry.players, &profile.id),
             result: result_for(&entry.result, &profile.id),
+            on_valor: entry.result.reason == GameOverReason::Valor,
             turns: entry.result.turns,
             steps: entry.actions + 1,
             portraits: portraits_of(entry.portraits),

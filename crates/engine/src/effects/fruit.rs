@@ -24,7 +24,7 @@ pub use crate::catalog::{roll_grape, roll_weighted};
 // Grapes (C+ #65, #66)
 
 /// §6.1: the running card's Lucky X now: printed Lucky as Degrade or Upgrade moved it (B3.4), plus any given
-/// (R1438).
+/// (R1438); 0 without.
 fn lucky_of(ctx: &EffectContext<'_>) -> i32 {
     ctx.self_
         .as_ref()

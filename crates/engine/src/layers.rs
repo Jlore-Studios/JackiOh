@@ -65,14 +65,14 @@ pub(crate) fn worn_summon_stats(def: &CardDef, radiant: bool, stats: AttackHealt
     }
 }
 
-/// B2.7: "[3X/3X]" stats (Classic+ #69) multiply the tuned X, 0/0 without one, an X-cost X at most
-/// `X_CEILING` (R7372001). A `statsOverride` wins.
+/// B2.7: "+3X/+3X" stats (Classic+ #69) add multiples of the tuned X to the printed ones (R10343009), an
+/// X-cost X at most `X_CEILING` (R7372001). A `statsOverride` wins.
 fn x_stats_of(state: &GameState, face: &CardFace, instance: &CardInstance) -> Option<AttackHealth> {
     let multiples = face.x_stats?;
     let x = crate::mana::counted_x(state, instance);
     Some(AttackHealth {
-        attack: multiples.attack * x,
-        health: multiples.health * x,
+        attack: face.attack.unwrap_or(0) + multiples.attack * x,
+        health: face.health.unwrap_or(0) + multiples.health * x,
     })
 }
 
@@ -175,7 +175,7 @@ pub fn card_keywords(state: &GameState, instance: &CardInstance) -> Vec<Keyword>
     };
     all.extend(instance.granted_keywords.iter().cloned());
     all.extend(lasting_giga(state, instance));
-    // R2179001.
+    // R2179001: one Temporary, written as the count it has left.
     let all = crate::temporary::with_temporary_count(&all, instance);
     crate::skirmish::had_here(state, as_set(with_brittle_count(all, instance)))
 }
@@ -215,7 +215,7 @@ fn unit_top(state: &GameState, player: PlayerId, lane: i32) -> Option<&CardInsta
     state.players[player].units.get(lane)?.as_ref()?.first()
 }
 
-/// §3.2, R13: not the top of its pile.
+/// §3.2, R13: not the top of its pile, nor a Two-Man rear (R10343020).
 fn is_dormant(state: &GameState, instance: &CardInstance) -> bool {
     let Zone::Field {
         player,
@@ -226,6 +226,7 @@ fn is_dormant(state: &GameState, instance: &CardInstance) -> bool {
         return false;
     };
     unit_top(state, player, lane).map(|top| top.id.as_str()) != Some(instance.id.as_str())
+        && !crate::zones::is_rear(state, instance)
 }
 
 /// R1859007: "your Units have X" reaches its controller's Unit, unit row or backrow (R1081000), not Vanilla
@@ -394,6 +395,8 @@ pub(crate) enum SourceAt {
     Unit(PlayerId, usize),
     Carried(PlayerId, usize),
     Backrow(PlayerId, usize),
+    /// R10343020: a Two-Man rear: its row, zone and place beneath the top.
+    Rear(PlayerId, Row, usize, usize),
 }
 
 impl SourceAt {
@@ -402,6 +405,12 @@ impl SourceAt {
             SourceAt::Unit(player, at) => state.players[player].units.get(at)?.as_ref()?.first(),
             SourceAt::Carried(player, at) => state.players[player].carried.as_ref()?.get(at)?.as_ref(),
             SourceAt::Backrow(player, at) => state.players[player].backrow.get(at)?.as_ref(),
+            SourceAt::Rear(player, Row::Units, at, depth) => {
+                state.players[player].units.get(at)?.as_ref()?.get(depth + 1)
+            }
+            SourceAt::Rear(player, Row::Backrow, at, depth) => {
+                state.players[player].backrow_piles.as_ref()?.get(at)?.get(depth)
+            }
         }
     }
 }
@@ -422,6 +431,12 @@ fn each_aura_source<'a>(
             {
                 found(SourceAt::Unit(player, at), top);
             }
+            let acting = pile.as_deref().map_or(&[][..], crate::zones::acting_in);
+            for (depth, rear) in acting.iter().skip(1).enumerate() {
+                if rear.slumber.is_none() && keep(rear) {
+                    found(SourceAt::Rear(player, Row::Units, at, depth), rear);
+                }
+            }
         }
         for (at, carried) in side.carried.iter().flatten().enumerate() {
             if let Some(carried) = carried
@@ -438,6 +453,16 @@ fn each_aura_source<'a>(
                 && !crate::preview::lasting_text_dormant(state, card)
             {
                 found(SourceAt::Backrow(player, at), card);
+            }
+            let slot = crate::zones::ZoneSlot {
+                player,
+                row: Row::Backrow,
+                lane: crate::capped_i32(at + 1),
+            };
+            for (depth, rear) in crate::zones::rears_at(state, slot).iter().enumerate() {
+                if rear.slumber.is_none() && keep(rear) {
+                    found(SourceAt::Rear(player, Row::Backrow, at, depth), rear);
+                }
             }
         }
     }
@@ -842,9 +867,9 @@ fn compute_layers_on(
     // Layer 4: permanent buffs.
     attack += instance.buffs.attack;
     max_health += instance.buffs.health;
-    // R4587000.
+    // R4587000: "+N Attack this turn" holds while its turn is now.
     attack += crate::effects::turn_buff::turn_buff_of(state, instance).map_or(0, |buff| buff.attack);
-    // R5237001.
+    // R5237001: "+N Attack for N turns" while its caster's turns remain.
     attack += crate::effects::turn_buff::timed_attack_of(state, instance);
 
     // Layers 1 to 4 of the keywords.
@@ -885,7 +910,7 @@ fn compute_layers_on(
     // R4586006: a layer-5 aura; R4594002: a Spell's skips the immune.
     if !immutable {
         attack += attack_lent_by_player(state, instance, immune);
-        // R5237007.
+        // R5237007: and the stats "your <tag> Units have +N/+N" lends it.
         let (lent_attack, lent_health) = stats_lent_by_player(state, instance, immune);
         attack += lent_attack;
         max_health += lent_health;
@@ -907,7 +932,7 @@ fn compute_layers_on(
     }
     let mut keywords: Vec<Keyword> = with_brittle_count(listed, instance);
 
-    // §4.1.
+    // Position grants: Defense adds Taunt and Armor +1 (§4.1).
     if position == Position::Def {
         keywords.push(Keyword::Taunt);
         keywords.push(Keyword::Armor { n: 1 });
@@ -970,11 +995,11 @@ fn keywords_listed(state: &GameState, instance: &CardInstance, printed: &[Keywor
     listed.extend(conditional_keywords_of(state, instance));
     listed.extend(instance.granted_keywords.iter().cloned());
     listed.extend(lasting_giga(state, instance));
-    // R4587000.
+    // R4587000: "and <keywords> this turn", while its turn is now.
     if let Some(held) = crate::effects::turn_buff::turn_buff_of(state, instance) {
         listed.extend(held.keywords.iter().cloned());
     }
-    // R5237001.
+    // R5237001: "and <keywords> for N turns", while its caster's turns remain.
     for held in crate::effects::turn_buff::timed_buffs_of(state, instance) {
         listed.extend(held.keywords.iter().cloned());
     }
@@ -1035,7 +1060,7 @@ pub fn immutable_face(def: &CardDef, radiant: bool) -> bool {
     })
 }
 
-/// R4353000, §10.4.
+/// R4353000: whether `instance`, layered where it is (§10.4), is Immutable.
 pub fn is_immutable(state: &GameState, instance: &CardInstance) -> bool {
     immutable_by(state, instance, &read_view(state, instance).keywords)
 }
@@ -1054,7 +1079,7 @@ pub fn prints_flexible(def: &CardDef) -> bool {
     })
 }
 
-/// R3543000, §10.4.
+/// R3543000: whether `instance`, layered where it is (§10.4), is Flexible.
 pub fn is_flexible(state: &GameState, instance: &CardInstance) -> bool {
     read_view(state, instance)
         .keywords

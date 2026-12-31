@@ -301,6 +301,8 @@ pub struct ShippedCatalog {
     refreshes_every_attack: bool,
     /// R10232001: its games' Marketplace offered cards at any price.
     offers_any_price: bool,
+    /// R10343017: its games' Marketplace rolled cards, not contracts.
+    rolls_market_cards: bool,
     /// R10343000: its cost cap on a Nerf, a fusion or a craft, if less than now.
     card_cost_cap: Option<i32>,
 }
@@ -368,6 +370,7 @@ impl ShippedCatalog {
             remembers_unboosted: false,
             refreshes_every_attack: false,
             offers_any_price: false,
+            rolls_market_cards: false,
             card_cost_cap: None,
         }
     }
@@ -456,6 +459,14 @@ impl ShippedCatalog {
         }
     }
 
+    /// R10343017, R767000.
+    pub fn with_rolled_market_cards(self) -> ShippedCatalog {
+        ShippedCatalog {
+            rolls_market_cards: true,
+            ..self
+        }
+    }
+
     fn find(&self, def_id: &str) -> Option<&CardDef> {
         let at = *self.index.get(def_id)?;
         self.defs.get_index(at).map(|(_, def)| def)
@@ -512,7 +523,7 @@ pub fn register_past_versions(versions: PastVersions) {
     let _ = PAST_VERSIONS.set(versions);
 }
 
-/// R3538002.
+/// R3538002: split a past id into card and version; `None` otherwise.
 pub fn split_past_id(def_id: &str) -> Option<(&str, &str)> {
     // Every lookup asks this and nearly no id has the mark, so all bytes are read with no early exit, which
     // the compiler vectorizes.
@@ -525,7 +536,7 @@ pub fn split_past_id(def_id: &str) -> Option<(&str, &str)> {
     def_id.split_once(PAST_ID_MARK)
 }
 
-/// R3538002.
+/// R3538002: the card an id belongs to: the part before `@`, or the id.
 pub fn past_card_of(def_id: &str) -> &str {
     match split_past_id(def_id) {
         Some((card, _)) => card,
@@ -585,7 +596,7 @@ fn past_defs_of(card: &str) -> Cow<'static, [&'static CardDef]> {
     Cow::Owned(past_ids_of(card).iter().filter_map(|id| past_def(id)).collect())
 }
 
-/// R3538002.
+/// R3538002: a past id's definition, the testkit's override first.
 pub fn past_def(def_id: &str) -> Option<&'static CardDef> {
     #[cfg(feature = "testkit")]
     if let Some(defs) = crate::testkit::scenario::past_defs_override() {
@@ -622,7 +633,7 @@ fn kept_lists(version: &str) -> Option<&'static CardLists> {
     PAST_VERSIONS.get().and_then(|versions| (versions.lists)(version))
 }
 
-/// R767000.
+/// R767000: the testkit's thread-local shipped catalogs, if set.
 #[cfg(feature = "testkit")]
 fn shipped_override() -> Option<&'static [ShippedCatalog]> {
     crate::testkit::scenario::shipped_override()
@@ -674,7 +685,7 @@ pub fn standard_cost_cap(cap: i32) -> i32 {
         .map_or(cap, |earlier| earlier.min(cap))
 }
 
-/// R9652000, R767000.
+/// R9652000: the launch's cost, or the folding version's (R767000).
 pub fn standard_launch_cost() -> i32 {
     folding().map_or(STARSHIP_LAUNCH_COST, |shipped| shipped.launch_cost)
 }
@@ -693,6 +704,11 @@ pub(crate) fn refreshes_every_attack() -> bool {
 /// R10232001: the Marketplace offers cards at any price, only in an older version's fold (R767000).
 pub(crate) fn offers_any_price() -> bool {
     folding().is_some_and(|shipped| shipped.offers_any_price)
+}
+
+/// R10343017: whether the Marketplace rolls cards, not contracts, as in an older version's fold (R767000).
+pub(crate) fn rolls_market_cards() -> bool {
+    folding().is_some_and(|shipped| shipped.rolls_market_cards)
 }
 
 /// R767000: `run` under `shipped` (`None`: the build's) on this thread; the previous one is restored, even on
@@ -734,7 +750,7 @@ pub fn pool_hold() -> PoolHold {
     POOL_HOLD.with(Cell::get)
 }
 
-/// R2201001.
+/// R2201001: whether this thread's step holds Legendary and Mythic cards out of pools.
 pub fn pool_held() -> bool {
     pool_hold().rarity
 }
@@ -962,7 +978,7 @@ pub enum HookFilter {
     Cry,
 }
 
-/// R5239002.
+/// R5239002: whether the base face's registered script has hook `which`.
 fn has_hook(def: &CardDef, which: HookFilter) -> bool {
     crate::scripts::registered_entry(&def.id).is_some_and(|entry| match which {
         HookFilter::Death => entry.base.death.is_some(),
@@ -1005,7 +1021,7 @@ string_union! {
     }
 }
 
-/// R3134001.
+/// R3134001: a turn hook `CatalogQueryArgs.turn_hook` asks for.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1018,7 +1034,7 @@ pub enum TurnHookFilter {
     Either,
 }
 
-/// R3134001.
+/// R3134001: whether the base face's registered script has the turn hook `which` names.
 fn has_turn_hook(def: &CardDef, which: TurnHookFilter) -> bool {
     crate::scripts::registered_entry(&def.id).is_some_and(|entry| {
         let start = entry.base.start_of_turn.is_some();
@@ -1050,7 +1066,7 @@ fn declared_aim(def: &CardDef) -> Option<TargetAim> {
         .and_then(|entry| entry.base.targets.first().and_then(|target| target.aim))
 }
 
-/// R3566007.
+/// R3566007: whether the base face's `cast_on_draw` flag is set.
 fn has_cast_on_draw(def: &CardDef) -> bool {
     crate::scripts::registered_entry(&def.id).is_some_and(|entry| {
         entry
@@ -1135,7 +1151,7 @@ pub fn is_x_cost_card(def: &CardDef) -> bool {
     matches!(def.cost, CardCost::X)
 }
 
-/// R5694001.
+/// R5694001: whether either face's text offers "Choose one".
 pub fn is_choose_one_card(def: &CardDef) -> bool {
     face_texts(def).iter().any(|text| text.contains(CHOOSE_ONE_WORDS))
 }
@@ -1145,7 +1161,7 @@ pub fn rolls_a_die(def: &CardDef) -> bool {
     face_texts(def).iter().any(|text| text.contains(DIE_ROLL_WORDS))
 }
 
-/// R5694001, R1444.
+/// R5694001: Dice and coins: luck (R1444: Lucky, or a coin flip) or a die roll.
 pub fn rolls_dice_or_coins(def: &CardDef) -> bool {
     is_luck_based(def) || rolls_a_die(def)
 }
@@ -1228,7 +1244,7 @@ pub fn rolls_outcomes(def: &CardDef) -> bool {
         || prints_crit(def)
 }
 
-/// R5694001.
+/// R5694001: whether a play of the card has several possible outcomes.
 pub fn has_several_outcomes(def: &CardDef) -> bool {
     is_embiggen_card(def)
         || is_choose_one_card(def)
@@ -1401,7 +1417,7 @@ fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -
     {
         return false;
     }
-    // R3134001.
+    // R3134001: `turnHook` reads the registered base-face script.
     if let Some(which) = args.turn_hook
         && !has_turn_hook(def, which)
     {
@@ -1848,7 +1864,7 @@ fn test_unique_draws() -> Option<bool> {
     None
 }
 
-/// R3563000.
+/// R3563000: whether random draws are unique within a run (override, else `UNIQUE_RANDOM_DRAWS`).
 pub fn unique_draws() -> bool {
     test_unique_draws().unwrap_or(UNIQUE_RANDOM_DRAWS)
 }
@@ -2012,7 +2028,7 @@ pub fn code_lines_of(def_id: &str) -> Option<usize> {
         .map(|at| lines[at].1)
 }
 
-/// R1846000, R5558000.
+/// R1846000: whether the script is over `BUSTED_CODE_LINES`; R5558000's Busted level.
 pub fn is_busted(def_id: &str) -> bool {
     complexity_of(def_id) == Some(Complexity::Busted)
 }
@@ -2110,7 +2126,7 @@ pub fn is_extra_turn_card(def_id: &str) -> bool {
         .is_ok()
 }
 
-/// R1846001.
+/// R1846001: whether `everySet` takes `set`: a single-player one.
 fn every_set_takes(args: &CatalogQueryArgs, set: SetName) -> bool {
     args.every_set == Some(true) && crate::wire::SINGLE_PLAYER_SETS.contains(&set)
 }

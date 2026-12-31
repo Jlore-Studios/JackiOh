@@ -1,0 +1,339 @@
+//! Two-Man (#10343, R10343020 to R10343025), on `fixtures/two_man.rs`.
+
+use jackioh_engine::burn_on;
+use jackioh_engine::effects::{TwoManWithArgs, two_man_with};
+use jackioh_engine::query::combat_forecast;
+use jackioh_engine::state_check::state_check;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
+use jackioh_engine::testkit::*;
+use jackioh_engine::zones::{
+    PairSide, PlaceOnFieldOptions, acting_units_of, is_rear, place_standing_on_field,
+};
+
+use super::fixtures::harness::{live, live_mut, run_on_sink, slot};
+use super::fixtures::two_man::*;
+
+const FIGHTER: &str = "stand-in (0) 4/6";
+const WALL: &str = "stand-in (0) 2/9";
+const SHIELD_MATE: &str = "stand-in (0) 1/5 Stack, Two-Man-L";
+const BACK_MATE: &str = "stand-in (0) 3/5 Stack, Two-Man-R";
+const COVER: &str = "stand-in (0) 1/1 Stack";
+const SPLITTER: &str = "stand-in (0) 3/9 Cleave";
+
+fn board(p1: Value, p2: Value) -> Scenario {
+    register_two_man_fixtures();
+    let side = |mut side: Value| {
+        side["library"] = json!([FIGHTER, FIGHTER, FIGHTER, FIGHTER]);
+        side
+    };
+    let mut s = scenario(json!({ "seed": "two-man", "active": "p1", "p1": side(p1), "p2": side(p2) }));
+    for player in [P1, P2] {
+        s.state_mut().players[player].auto_end_turn = Some(false);
+    }
+    s
+}
+
+/// A new `def_id` set down on `player`'s unit zone, over what is there.
+fn land(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> String {
+    land_at(s, def_id, slot(player, Row::Units, lane))
+}
+
+fn land_at(s: &mut Scenario, def_id: &str, at: ZoneSlot) -> String {
+    let player = at.player;
+    let state = s.state_mut();
+    let mut card = new_instance(state, def_id, player, Zone::Hand { player });
+    let options = PlaceOnFieldOptions { stack: Some(true) };
+    assert!(place_standing_on_field(state, &mut card, at, options));
+    run_on_sink(state, state_check);
+    card.id
+}
+
+fn pile(s: &Scenario, player: PlayerId, lane: usize) -> Vec<String> {
+    let pile = s.state().players[player].units[lane - 1].iter().flatten();
+    pile.map(|card| card.id.clone()).collect()
+}
+
+fn aims(s: &Scenario, player: PlayerId, attacker: &str) -> Vec<String> {
+    legal_actions(s.state(), player)
+        .into_iter()
+        .filter_map(|action| match action {
+            ActionBody::Attack {
+                attacker_id,
+                target_id,
+            } if attacker_id == attacker => Some(target_id),
+            _ => None,
+        })
+        .collect()
+}
+
+fn damage_on(s: &Scenario, id: &str) -> i32 {
+    find_instance(s.state(), id).map_or(0, |card| card.damage)
+}
+
+fn fighter(s: &Scenario, player: PlayerId) -> String {
+    s.unit_at(player, 1).id
+}
+
+#[test]
+fn r10343020_a_two_man_card_stands_at_its_side_of_the_unit_and_both_act() {
+    for (mate, front) in [(SHIELD_MATE, true), (BACK_MATE, false)] {
+        let mut s = board(json!({ "field": [FIGHTER] }), json!({ "field": [WALL] }));
+        let me = fighter(&s, P1);
+        let mate = land(&mut s, mate, P1, 1);
+        let (left, right) = if front { (&mate, &me) } else { (&me, &mate) };
+        assert_eq!(pile(&s, P1, 1), [left.clone(), right.clone()]);
+        assert!(is_rear(s.state(), &live(s.state(), right)) && !is_rear(s.state(), &live(s.state(), left)));
+        let acting: Vec<&str> = acting_units_of(s.state(), P1)
+            .into_iter()
+            .map(|unit| unit.id.as_str())
+            .collect();
+        assert_eq!(acting, [left.as_str(), right.as_str()]);
+        assert!(
+            !aims(&s, P1, &me).is_empty(),
+            "the Unit that stood there still attacks"
+        );
+    }
+}
+
+#[test]
+fn r10343020_a_card_behind_keeps_its_triggers_turn_effects_and_spell_damage() {
+    const BLANK: &str = "stand-in (0) Spell";
+    const SPARKER: &str = "stand-in (0) 4/4 Spell Damage 1";
+    let mut s = board(json!({ "field": [DRUMMER, SPARKER], "hand": [BLANK] }), json!({}));
+    let drummer = fighter(&s, P1);
+    for lane in [1, 2] {
+        land(&mut s, SHIELD_MATE, P1, lane);
+    }
+    assert!(is_rear(s.state(), &live(s.state(), &drummer)));
+    assert_eq!(spell_damage_of(s.state(), P1), 1);
+    let health = |s: &Scenario| s.state().players[P2].hero.health;
+    let full = health(&s);
+    s.play(BLANK, json!({}));
+    assert_eq!(full - health(&s), 1, "a card played");
+    s.end_turn();
+    assert_eq!(full - health(&s), 2, "its end of turn");
+    s.end_turn();
+    assert_eq!(full - health(&s), 3, "its start of turn");
+}
+
+#[test]
+fn r10343023_a_unit_behind_a_field_spell_in_the_backrow_acts_every_turn() {
+    const BIRD: &str = "stand-in (0) 2/3 Flying, Charge";
+    let mut s = board(json!({}), json!({ "field": [WALL] }));
+    let bird = land_at(&mut s, BIRD, slot(P1, Row::Backrow, 1));
+    land_at(&mut s, HAZE, slot(P1, Row::Backrow, 1));
+    assert!(is_rear(s.state(), &live(s.state(), &bird)));
+    let wall = s.unit_at(P2, 1).id;
+    for hits in 1..=2 {
+        assert!(aims(&s, P1, &bird).contains(&wall), "turn {hits}");
+        s.attack(bird.as_str(), wall.as_str());
+        assert_eq!(damage_on(&s, &wall), 2 * hits);
+        s.end_turn().end_turn();
+    }
+    let switch = ActionBody::SwitchPosition {
+        instance_id: bird.clone(),
+    };
+    assert!(legal_actions(s.state(), P1).contains(&switch));
+    s.switch_position(bird.as_str());
+    assert_eq!(live(s.state(), &bird).position, Some(Position::Def));
+}
+
+#[test]
+fn r10343020_a_card_stacked_on_a_pair_covers_both_and_the_pair_comes_back() {
+    let mut s = board(json!({ "field": [FIGHTER] }), json!({}));
+    let me = fighter(&s, P1);
+    let mate = land(&mut s, SHIELD_MATE, P1, 1);
+    let cover = land(&mut s, COVER, P1, 1);
+    assert_eq!(pile(&s, P1, 1), [cover.clone(), mate.clone(), me.clone()]);
+    assert!(
+        [&mate, &me]
+            .iter()
+            .all(|id| is_buried(s.state(), &live(s.state(), *id)))
+    );
+    live_mut(s.state_mut(), &cover).damage = 1;
+    run_on_sink(s.state_mut(), state_check);
+    assert_eq!(pile(&s, P1, 1), [mate.clone(), me.clone()]);
+    assert!(is_rear(s.state(), &live(s.state(), &me)));
+    assert!(aims(&s, P1, &me).is_empty(), "both came back sick (R1829000)");
+}
+
+#[test]
+fn r10343020_the_monitor_notes_a_covered_pair_that_comes_back_in_either_row() {
+    const FLYER: &str = "stand-in (0) 2/3 Flying, Charge";
+    const FLYING_COVER: &str = "stand-in (0) 1/1 Flying, Stack";
+    for row in [Row::Units, Row::Backrow] {
+        let mut s = board(json!({}), json!({}));
+        let at = slot(P1, row, 1);
+        let rear = land_at(&mut s, FLYER, at);
+        let mut monitor = create_invariant_monitor(s.state());
+        let entered: GameEvent = json_as(json!({
+            "type": "summoned", "player": "p1", "instanceId": rear, "defId": FLYER, "row": row, "lane": 1,
+        }));
+        monitor.after(&[entered], s.state());
+        s.state_mut().turn += 2;
+        let front = land_at(&mut s, HAZE, at);
+        let cover = land_at(&mut s, FLYING_COVER, at);
+        let turn = s.state().turn;
+        let started: GameEvent = json_as(json!({ "type": "turnStarted", "player": "p1", "turn": turn }));
+        monitor.after(&[started], s.state());
+        for leaving in [&cover, &front] {
+            live_mut(s.state_mut(), leaving).marked_destroyed = Some(true);
+            let ((), events) = run_on_sink(s.state_mut(), state_check);
+            let found = monitor.after(&events, s.state());
+            assert!(
+                !found.iter().any(|finding| finding.starts_with("I4")),
+                "{row:?}: {found:?}"
+            );
+        }
+        assert_eq!(
+            live(s.state(), &rear).summoned_turn,
+            Some(turn),
+            "{row:?}: {rear} came back with its front"
+        );
+    }
+}
+
+#[test]
+fn r10343021_the_front_is_aimed_at_and_takes_the_hits_and_strike_backs_of_both() {
+    let mut s = board(
+        json!({ "field": [FIGHTER] }),
+        json!({ "field": [WALL, SPLITTER] }),
+    );
+    let me = fighter(&s, P1);
+    let mate = land(&mut s, SHIELD_MATE, P1, 1);
+    let wall = s.unit_at(P2, 1).id;
+    let forecast = combat_forecast(s.state(), P1);
+    let read = forecast
+        .attacks
+        .iter()
+        .find(|entry| entry.attacker_id == me && entry.target_id == wall);
+    let read = read.expect("the back Unit's attack is forecast");
+    assert_eq!((read.dealt, read.taken, read.survives), (4, 2, true));
+    s.attack(me.as_str(), wall.as_str());
+    assert_eq!(
+        (damage_on(&s, &wall), damage_on(&s, &me), damage_on(&s, &mate)),
+        (4, 0, 2)
+    );
+    s.end_turn();
+    let enemy = s.unit_at(P2, 2).id;
+    let offered = aims(&s, P2, &enemy);
+    assert!(offered.contains(&mate) && !offered.contains(&me));
+    s.attack(enemy.as_str(), mate.as_str());
+    assert_eq!(pile(&s, P1, 1), [me.as_str()], "the front fell");
+    let me = live(s.state(), &me);
+    assert_eq!((me.damage, me.two_man), (0, None));
+    s.end_turn();
+    assert!(!aims(&s, P1, &me.id).is_empty());
+}
+
+#[test]
+fn r10343021_a_front_falling_on_its_own_turn_leaves_the_back_unit_awake() {
+    let mut s = board(json!({ "field": [FIGHTER] }), json!({ "field": [WALL] }));
+    let me = fighter(&s, P1);
+    let mate = land(&mut s, SHIELD_MATE, P1, 1);
+    live_mut(s.state_mut(), &mate).damage = 5;
+    run_on_sink(s.state_mut(), state_check);
+    assert_eq!(pile(&s, P1, 1), [me.as_str()]);
+    assert!(!aims(&s, P1, &me).is_empty(), "it was in play all along");
+}
+
+#[test]
+fn r10343022_the_verb_moves_a_unit_to_the_side_its_player_picks() {
+    for (side, front) in [(PairSide::Left, true), (PairSide::Right, false)] {
+        let mut s = board(json!({ "field": [FIGHTER, WALL] }), json!({}));
+        let (me, friend) = (fighter(&s, P1), s.unit_at(P1, 2).id);
+        let this = live(s.state(), &me);
+        let target = json_as(json!({ "of": "instance", "instanceId": friend }));
+        run_on_sink(s.state_mut(), |sink| {
+            let options = HookOptions {
+                controller: Some(P1),
+                ..HookOptions::default()
+            };
+            let mut ctx = make_context(sink, Some(&this), options);
+            (two_man_with(TwoManWithArgs { target, side }).apply)(&mut ctx);
+        });
+        let (left, right) = if front { (&me, &friend) } else { (&friend, &me) };
+        assert_eq!(
+            (pile(&s, P1, 1), pile(&s, P1, 2)),
+            (vec![], vec![left.clone(), right.clone()])
+        );
+        assert!(!aims(&s, P1, &me).is_empty() && !aims(&s, P1, &friend).is_empty());
+    }
+}
+
+#[test]
+fn r10343023_a_unit_behind_a_field_spell_attacks_and_nothing_reaches_it() {
+    let mut s = board(json!({ "field": [FIGHTER] }), json!({ "field": [WALL] }));
+    let me = fighter(&s, P1);
+    let haze = land(&mut s, HAZE, P1, 1);
+    assert_eq!(pile(&s, P1, 1), [haze.clone(), me.clone()]);
+    let wall = s.unit_at(P2, 1).id;
+    s.attack(me.as_str(), wall.as_str());
+    assert_eq!(
+        (damage_on(&s, &wall), damage_on(&s, &me), damage_on(&s, &haze)),
+        (4, 0, 0)
+    );
+    s.end_turn();
+    assert_eq!(aims(&s, P2, &wall), ["hero-p1"], "neither card can be attacked");
+    assert!(jackioh_engine::zones::active_units_of(s.state(), P1).is_empty());
+}
+
+#[test]
+fn r10343024_an_enemy_behind_the_named_card_holds_burn_that_comes_back() {
+    let mut s = board(json!({ "field": [STOKER] }), json!({ "field": [WALL] }));
+    let wall = s.unit_at(P2, 1).id;
+    land(&mut s, HAZE, P2, 1);
+    let burn = |s: &Scenario| burn_on(&live(s.state(), &wall));
+    assert_eq!(burn(&s), STOKER_BURN);
+    land(&mut s, HAZE, P1, 1);
+    let stoker = pile(&s, P1, 1).pop().expect("the Stoker");
+    assert_eq!(burn_on(&live(s.state(), &stoker)), 0, "an ally's is not");
+    s.end_turn().end_turn();
+    assert_eq!(
+        (damage_on(&s, &wall), burn(&s)),
+        (STOKER_BURN, STOKER_BURN),
+        "its own Burn hits it"
+    );
+    live_mut(s.state_mut(), &stoker).damage = 9;
+    run_on_sink(s.state_mut(), state_check);
+    s.end_turn().end_turn();
+    assert_eq!(
+        (damage_on(&s, &wall), burn(&s)),
+        (2 * STOKER_BURN, 0),
+        "nothing gives it again"
+    );
+}
+
+#[test]
+fn r10343025_the_view_lists_a_rear_beside_its_front_with_what_it_can_do() {
+    let mut s = board(json!({ "field": [FIGHTER] }), json!({ "field": [WALL] }));
+    let me = fighter(&s, P1);
+    let mate = land(&mut s, SHIELD_MATE, P1, 1);
+    let shown = |s: &Scenario, viewer| {
+        let view = view_for(s.state(), viewer);
+        let side = if viewer == P1 { view.you } else { view.opponent };
+        side.units[0].clone().expect("the front")
+    };
+    let front = shown(&s, P1);
+    assert_eq!(
+        (&front.instance_id, front.buried, &front.beneath),
+        (&mate, 0, &None)
+    );
+    let [rear] = front.rears.as_deref().expect("a pair") else {
+        panic!("one rear")
+    };
+    assert_eq!(
+        (&rear.instance_id, rear.can_act, rear.attack, &rear.rears),
+        (&me, true, 4, &None)
+    );
+    let theirs = shown(&s, P2).rears.expect("public");
+    assert_eq!((&theirs[0].instance_id, theirs[0].can_act), (&me, true));
+
+    land(&mut s, COVER, P1, 1);
+    let cover = shown(&s, P1);
+    assert_eq!(
+        (cover.buried, &cover.rears),
+        (2, &None),
+        "covered, the pair is dormant"
+    );
+}

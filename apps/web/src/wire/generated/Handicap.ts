@@ -34,7 +34,7 @@ heroHealth?: number,
 heroFloor?: number, 
 /**
  * R2201001: set on either seat, random pools leave out Legendary and Mythic; a pre-final lesson's
- * (§9.10).
+ * (§9.10); absent, hashes as before.
  */
 poolHold?: boolean, 
 /**

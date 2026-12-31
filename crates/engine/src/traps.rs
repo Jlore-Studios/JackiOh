@@ -31,7 +31,7 @@ pub struct TrapMatch {
     pub triggers: Vec<TrapTrigger>,
 }
 
-/// §10.3.
+/// What a dispatch did: the traps that fired, and whether a prompt paused the rest (§10.3).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TrapDispatch {
     /// Instance ids, in resolution order.
@@ -549,7 +549,7 @@ fn live_match(state: &GameState, trap_match: &TrapMatch, event: &GameEvent) -> O
 pub fn standing_event(sink: &EngineSink<'_>, event: &GameEvent, dispatch_mark: u32) -> Option<GameEvent> {
     let state: &GameState = &*sink.state;
     // B5 E1, R448: an announce is answered only while counterable; once Countered, a later trap stays set
-    // (R99, R61).
+    // (R99), not firing at nothing (R61).
     if let GameEvent::CardAnnounced { instance_id, .. } = event {
         return if crate::announce::is_announce_live(state, instance_id) {
             Some(event.clone())
@@ -908,7 +908,7 @@ fn resume_window(sink: &mut EngineSink<'_>, parked: OwedWindow) {
     }
 }
 
-/// R113.
+/// `work.rs`'s arm for a parked window (`"@trapWindow"`), continued where it stopped (R113).
 pub fn run_owed_window(sink: &mut EngineSink<'_>, item: &WorkItem) {
     let Some(parked) = owed_window_of(&item.resume) else {
         return;

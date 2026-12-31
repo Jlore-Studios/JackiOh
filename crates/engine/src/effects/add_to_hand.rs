@@ -50,7 +50,7 @@ struct HandRiders {
     memory: Option<IndexMap<String, Value>>,
     /// R1848003: an X-cost card's set X.
     fixed_x: Option<i32>,
-    /// R1878003.
+    /// R1878003: keywords given in the hand.
     keywords: Option<Vec<Keyword>>,
     /// R3565000: Tribute X in hand or deck (0: none).
     tribute: Option<i32>,
@@ -234,7 +234,7 @@ fn copy_riders(copy: &mut CardInstance, source: &CardInstance) {
     copy.stats_override = source.stats_override;
     copy.armor_override = source.armor_override;
     copy.tuning = source.tuning.clone();
-    // R5865303.
+    // R5865303: and its printed numbers.
     copy.stamped = source.stamped.clone();
 }
 

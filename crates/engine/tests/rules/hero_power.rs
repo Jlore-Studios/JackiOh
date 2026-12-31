@@ -1045,7 +1045,7 @@ mod heroic_power_cry_discovers_its_power_r3134002 {
     }
 }
 
-// R43, R78, R151, R3134002.
+// The arrival roll that remains (R43, R78, R151, R3134002).
 
 mod heroic_power_rolling_the_power_r43_r78 {
     use super::*;

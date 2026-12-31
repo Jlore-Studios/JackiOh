@@ -35,13 +35,13 @@ pub const PLAY_VERSION_MARK: char = '~';
 /// R5035000: an iteration label's prefix.
 pub const ITERATION_MARK: char = 'v';
 
-/// R5035000.
+/// R5035000: a card's first play version's iteration.
 pub const FIRST_ITERATION: u32 = 1;
 
 /// R5479000: number, letter count, letters; the count first, for R3631000's order (`z` before `aa`).
 pub type IterationSortKey = (u32, usize, String);
 
-/// R4675000.
+/// R4675000: the id of `card`'s play version from `first`.
 pub fn play_version_id(card: &str, first: &str) -> String {
     format!("{card}{PLAY_VERSION_MARK}{first}")
 }
@@ -79,7 +79,7 @@ impl PlayVersion {
         format!("{ITERATION_MARK}{}{}", self.iteration, self.iteration_letters)
     }
 
-    /// R5479000.
+    /// R5479000: the sort key sent beside `iteration_label`.
     pub fn iteration_sort_key(&self) -> IterationSortKey {
         (
             self.iteration,
@@ -119,7 +119,7 @@ pub struct PlayVersionFigures {
     pub live: bool,
     /// R5035000: however read or cut.
     pub iteration: String,
-    /// R5479000.
+    /// R5479000: its `iteration_sort_key()`.
     pub iteration_sort: IterationSortKey,
     /// R4678001, R1973002: shared windows reached, each once; gameless ones fold (R1973001).
     pub patches: usize,
@@ -310,7 +310,7 @@ pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> P
         .collect();
     let decisive = decisiveness_rows_with_created(&rows, &token_rows, &baseline);
     let made_field = created_field(token_sums.iter().filter_map(|sum| sum.created.as_ref()), &field);
-    // R4678001, R1973002.
+    // R4678001: each version's window (R1973002).
     let windows = patch_windows(
         query.history,
         |version| totals.games(version),
@@ -326,7 +326,7 @@ pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> P
                 .map(move |version| (version.as_str(), index))
         })
         .collect();
-    // R5033000.
+    // R5033000: each version's ship position.
     let position_of: IndexMap<&str, usize> = query
         .history
         .iter()
@@ -839,7 +839,7 @@ mod tests {
         assert_eq!(table.versions[1].games, 1);
     }
 
-    // R3070000.
+    // R3070000: the Dormant Starship reads the seats that made one.
     #[test]
     fn r4675001_a_card_only_a_rule_makes_reads_the_seats_that_made_one() {
         let starship = version(DORMANT_STARSHIP_DEF_ID, &["v1"], true);
@@ -978,7 +978,7 @@ mod tests {
         record
     }
 
-    // R5037000, R3185000, R3950000.
+    // R5037000: one version reads the Cards tab's R3185000 win rate and R3950000 play rate.
     #[test]
     fn r5037000_a_one_version_play_versions_win_rate_and_play_rate_are_the_cards_tabs() {
         let a = version(A, &["v1"], true);

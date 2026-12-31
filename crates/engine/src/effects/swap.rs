@@ -76,6 +76,7 @@ fn place_contents(state: &mut GameState, cards: &[CardInstance], carried: Option
             );
         }
     }
+    crate::zones::keep_pairs(state, cards);
 }
 
 /// R88's bounce, as §6.3 Bounce's (R747): a full hand burns (§2.4, R4); a unit token ceases (R11).

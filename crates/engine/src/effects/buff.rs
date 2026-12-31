@@ -193,7 +193,7 @@ pub fn buff_all_units(args: BuffAllUnitsArgs) -> Effect {
                 .cloned()
                 .collect();
             for unit in &units {
-                // R4453000, §6.1.
+                // R4453000: skip a Unit Immune to Spells (§6.1).
                 if crate::restrictions::unaffected_by(ctx, unit) {
                     continue;
                 }
@@ -396,7 +396,7 @@ pub fn grant_ability(args: GrantAbilityArgs) -> Effect {
         if card.zone.z() != ZoneName::Field {
             return;
         }
-        // R5653000.
+        // R5653000: Immutable refuses another card's grant.
         if crate::restrictions::immutable_keeps_off(ctx, &card) {
             return;
         }

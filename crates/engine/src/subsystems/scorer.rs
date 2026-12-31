@@ -134,7 +134,7 @@ fn charge_hit(
     if !crate::credit::can_pay(state, viewer, crate::catalog::query_cost(def)) {
         return None;
     }
-    // §3.2, #92.
+    // §3.2; Stack onto an occupied zone (#92).
     if !has_room_to_play(state, viewer, face) {
         return None;
     }
@@ -338,7 +338,7 @@ fn trial_plays(base: &GameState, viewer: PlayerId, card: &CardInstance) -> DryRu
             .result
             .as_ref()
             .is_some_and(|result| result.winner == Winner::from(viewer));
-        // R2201000.
+        // R2201000: no lethal on a seat that cannot lose.
         let can_lose = crate::state::can_lose(&trial, enemy);
         outcome.lethal |= won
             || (trial.result.is_none() && can_lose && enemy_health <= projected_board_damage(&trial, viewer));

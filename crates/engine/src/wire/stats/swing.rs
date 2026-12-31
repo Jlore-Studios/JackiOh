@@ -621,7 +621,7 @@ pub struct SwingFigures {
     pub decisiveness: Option<f64>,
 }
 
-/// R4552001.
+/// R4552001: every card's figures and their fields.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SwingReport {

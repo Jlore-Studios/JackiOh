@@ -13,7 +13,7 @@ use crate::wire::string_union;
 use crate::zones::TokenFace;
 
 string_union! {
-    /// §4.1.
+    /// A unit's battle position (§4.1).
     pub enum Position {
         Atk = "ATK",
         Def = "DEF",
