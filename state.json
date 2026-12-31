@@ -16902,6 +16902,33 @@
         "why": "no hard line holds: a web-client-only change of 17 files (one shared badge component, two call sites, their tests and 11 translation files), with no engine, AI, migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10530,
+          10448,
+          10367,
+          10340,
+          10328,
+          10327,
+          10379
+        ],
+        "building": [
+          10379
+        ],
+        "ends": "2026-12-31T13:53:15Z",
+        "paths": [
+          "apps/web/src/i18n/ja.json",
+          "apps/web/src/i18n/fr.json",
+          "apps/web/src/battlegrounds/screens.test.tsx",
+          "apps/web/src/i18n/zh-TW.json",
+          "apps/web/src/i18n/es.json",
+          "apps/web/src/i18n/pt-BR.json",
+          "apps/web/src/i18n/vi.json",
+          "apps/web/src/i18n/th.json",
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-31T11:53:15Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-31T11:40:32Z",
