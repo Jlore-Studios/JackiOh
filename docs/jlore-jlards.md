@@ -116,8 +116,8 @@ One shop, shared and public, dealt from the game's seed at setup:
 
 - the four Resource piles and the three Valor piles, always;
 - **10 draft piles**, drawn from the draft pool (JJ8) so that every game has cheap, middling and dear ones, Units,
-  Spells, and at least one Trap or Field Spell;
-- **2 Prophet piles** (JJ6).
+  Spells, at least one Trap or Field Spell and at least two of the mode's own cards;
+- **2 Prophet piles** (JJ6), one at a low price and one dear.
 
 A pile holds a number of copies and is gone when they are bought. A card's price is its printed cost.
 
@@ -170,7 +170,8 @@ no deck list, no crystals and a deck that comes around, plus the mode's own card
 maximum mana, about fatigue or an empty library, start-of-game cards, cards that end or restart the game, and anything the
 simulations show looping or winning alone.
 
-**The Prophet pool.** About 16 Legendary and Mythic cards, existing and new, each with a Prophet price.
+**The Prophet pool.** About 19 strong cards, most of them Legendary or Mythic, each with a Prophet price. Both pools are listed in
+spec §19.3.
 
 ## JJ9. Premoves
 
@@ -184,7 +185,8 @@ While the other player's turn runs, the active controls of your board stay live 
   saying which move and why.
 
 The engine lists what may be queued (`JlardsView.premoves`, from the player's own view: `legal_actions` as if their turn had just
-begun). The client narrows that list as moves are queued, and enforces nothing. A premove says nothing to the opponent or the server
+begun). A premove that targets a face-down card names it by id, and `PlayerView.hiddenTargets` gives the zone its back
+lies in, as on the player's own turn (R10370006). The client narrows that list as moves are queued, and enforces nothing. A premove says nothing to the opponent or the server
 until it runs, so it reveals nothing. It works in ranked, friend and practice games alike.
 
 What the client does with that list (`apps/web/src/jlards/premoves.ts`, one queue a seat, in the page alone):
@@ -228,6 +230,9 @@ The mode is a fourth queue mode of the duel's pipeline, `jlards`, as All Random 
 - Friend challenges and private lobbies may pick it. Rematch, reconnect, the turn clock, spectating, replays, chat and emotes
   come with the pipeline.
 - A game counts for XP, Jlore and daily quests as an All Random game does. It counts toward no card statistic and no win rate table.
+- A match keeps two empty decks, two dealt heroes and `matches.jlards_edition`, from which every restart, replay and spectator folds it.
+- A seat may send twenty actions a second, where a duel's may send five, so a queue of premoves is never refused for its speed.
+- Daily games and Conquest do not offer the mode.
 
 ## JJ12. The screens
 
@@ -238,7 +243,10 @@ The mode is a fourth queue mode of the duel's pipeline, `jlards`, as All Random 
   is a sheet over the board, behind a button that shows the mana and Buys. The draw that ends a turn plays in about a second.
 - **A game against the AI** (`/jlards/practice`): its strength, and Start. It is a practice game like a Random deck's (R10376000).
 - **How to play**: one page, with the turn, the shop, Valor, Glory, Invoke and premoves.
-- The Play hub, the command menu, the lobby and the leaderboard name the mode.
+- The Play hub, the command menu, the lobby, a challenge, the leaderboard and the profile name the mode, while the server has it open
+  (R10378000). A player's rank and record in it are on the door and the profile: `/stats` is card statistics, which the mode stays out of
+  (R10375002). Match history says when a game was won on Valor (R10378001).
+- **Watching**: where the shop stands beside the board, the watchers' emotes and controls stand in the bottom corner beside the hand, off the piles.
 
 ## JJ13. Where it lives: the engine's surface
 
@@ -276,8 +284,10 @@ pub struct JlardsView { pub piles: Vec<PileView>, pub you: JlardsSideView, pub o
 
 // Effects for card scripts (each does nothing in a game without the mode)
 gain_valor, steal_valor, invoke, gain_buys, lock_pile, discount_next_buy, next_buy_to_hand, gain_card (to graveyard, hand or
-library top), gain_currency (JJ #1 to #4), choose_pile and chosen_pile (which pile a Lock names)
-// Read helpers: valor_of, prophet_of, buys_of, owned_cards_of
+library top), gain_currency (JJ #1 to #4), choose_pile and chosen_pile (which pile a Lock names; `affordable`
+// offers only the piles the player has the price of now), gain_cards (a number of one card),
+take_from_pile (copies to the hand that are not bought, R10372001), return_to_library_top (picked graveyard cards)
+// Read helpers: valor_of, prophet_of, buys_of, owned_cards_of, mana_purchase (a Bought event paid in mana, R10372000)
 ```
 
 The files are `pool.rs` (the pools and the copies a pile holds), `deal.rs` (the shop's deal and the starting decks), `shop.rs`
@@ -289,7 +299,9 @@ mode with `scenario(…).jlards()` (`crates/engine/README.md`, Jlore Jlards).
 ## JJ14. The switch
 
 `JLARDS` is an environment variable of the server, `on` in staging and in the browser tests, `off` in production (`wrangler.jsonc`),
-as `BATTLEGROUNDS` is. Off, the door, the hub card and the queue are not there. Production opens when the owner says so: one line and the
+as `BATTLEGROUNDS` is. Off, the door, the hub card and the queue are not there: the server answers `jlards` as a mode it does not know, and
+what was opened before the switch closed starts nothing. `GET /api/auth/me` tells the client with `jlardsOpen`, and `GET /api/jlards/constants` is
+there only while the mode is open. Production opens when the owner says so: one line and the
 Terms' "AI opponents" words, a pull request of its own.
 
 ## JJ15. Balance targets

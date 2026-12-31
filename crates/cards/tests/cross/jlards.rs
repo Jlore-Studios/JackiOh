@@ -32,7 +32,11 @@ const COIN: &str = "core-t-coin";
 /// Cards of the card game, by the duty they have here.
 const MIND_CONTROL: &str = "core-049";
 const JADE_BEAUTY: &str = "meditative-039-5";
+/// Targets one backrow card of either side.
+const JAMMED: &str = "core-036";
+const TRAP: &str = "core-096";
 const DRONE_CORE_X: &str = "stinkyscape-036";
+const LONG_GAME: &str = "felinorsvshumans-197";
 const UNIT: &str = "stand-in (1) 2/2";
 const SPELL: &str = "stand-in (1) Spell";
 
@@ -45,7 +49,7 @@ fn begun(seed: &str) -> GameState {
     begin_game(&create_game(&options(seed))).state
 }
 
-fn piles(state: &GameState) -> &[Pile] {
+pub(super) fn piles(state: &GameState) -> &[Pile] {
     &state.jlards.as_ref().expect("a game of the mode").piles
 }
 
@@ -59,7 +63,7 @@ fn deck_size(state: &GameState, seat: PlayerId) -> usize {
 }
 
 /// A game of the mode around `setup`, `Scenario::jlards`.
-fn game(setup: Value) -> Scenario {
+pub(super) fn game(setup: Value) -> Scenario {
     let mut s = scenario(setup);
     s.jlards();
     s
@@ -356,6 +360,37 @@ fn s19_3_a_prophet_pile_costs_prophet_alone_and_gives_the_card_to_the_hand() {
     assert_eq!((prophet_of(s.state(), P1), buys_of(s.state(), P1), mana_of(&s).0), (1, 1, mana));
 }
 
+#[test]
+fn r10372001_a_card_taken_from_a_pile_is_not_bought_and_a_locked_pile_gives_none() {
+    const CULT_LEADER: &str = "jlorejlards-031";
+    const AMBUSH_BID: &str = "jlorejlards-036";
+    let mut s = game(json!({
+        "p1": { "hand": [CULT_LEADER, CULT_LEADER], "mana": 11 },
+        "p2": { "backrow": [AMBUSH_BID], "field": [{ "def": UNIT, "lane": 2 }], "library": [UNIT] },
+    }));
+    for pile in &mut s.state_mut().jlards.as_mut().expect("the mode").piles {
+        pile.left = 0;
+    }
+    s.stock(UNIT, 1).stock(SPELL, 1);
+    for pile in &mut s.state_mut().jlards.as_mut().expect("the mode").piles {
+        pile.locked_through = (pile.id == SPELL).then_some(9);
+    }
+    let leader = s.hand("p1")[0].id.clone();
+    s.play(leader.as_str(), json!({ "zone": 1 }));
+    assert_eq!(s.prompt_modes(), [UNIT], "the Locked pile is not offered");
+    s.answer(pick::mode(UNIT));
+    let side = &s.state().jlards.as_ref().expect("the mode").sides[P1];
+    assert_eq!((side.buys, side.bought.len(), s.count("bought")), (1, 0, 0));
+    assert!(s.backrow("p2", 1).is_some(), "no Trap answers it");
+    assert_eq!(mana_of(&s).0, 6, "only the Unit was paid for");
+    // The pile is empty, so the enemy's copies come too, but for the one on the field.
+    assert_eq!(count_of(&s.hand("p1"), UNIT), 2);
+    assert_eq!(deck_size(s.state(), P2), 2, "their Trap and their Unit on the field");
+    let second = s.hand("p1").iter().find(|card| card.def_id == CULT_LEADER).expect("held").id.clone();
+    s.play(second.as_str(), json!({ "zone": 2 }));
+    assert!(s.state().pending.is_none(), "nothing is left to take");
+}
+
 // Valor and Glory (§19.4)
 
 /// Player 1's turn starts with `valor` Valor after a turn in which 1 Valor took them there.
@@ -443,6 +478,26 @@ fn r10370004_rewards_owed_together_are_paid_lowest_first() {
     assert!(s2.state().pending.is_none());
     let free = &s2.state().jlards.as_ref().expect("the mode").sides[P1].free;
     assert_eq!(free.len(), 3);
+}
+
+#[test]
+fn r10370004_a_reward_that_is_dormant_keeps_its_price_until_a_turn_it_ends_awake() {
+    let mut s = game(json!({ "p1": { "hand": [LONG_GAME] } }));
+    let id = s.hand("p1")[0].id.clone();
+    s.state_mut().players[P1].hand[0].cost_override = Some(0);
+    s.state_mut().jlards.as_mut().expect("the mode").sides[P1].free.push(id.clone());
+    s.play(LONG_GAME, json!({ "lane": 1 }));
+    let slumbering = |s: &Scenario| jackioh_engine::slumber::is_slumbering(s.card(id.as_str()));
+    let mut ends = 0;
+    while slumbering(&s) {
+        s.end_turn();
+        ends += 1;
+        assert!(ends < 10, "it never woke");
+        assert_eq!(s.card(id.as_str()).cost_override, Some(0), "after {ends} turns");
+    }
+    assert!(ends > 1, "it slept through the end of the turn it was played");
+    s.end_turn();
+    assert_eq!(s.card(id.as_str()).cost_override, None);
 }
 
 #[test]
@@ -534,6 +589,88 @@ fn s19_6_the_premoves_are_what_the_waiting_player_could_do_next_turn() {
     s.end_turn();
     let now = s.offered("p1");
     assert!(premoves.iter().all(|action| now.contains(action)));
+}
+
+/// Player 1 waits with #36 Magic Jammed in hand; player 2 set `TRAP` in backrow lane 2.
+fn waiting_on_a_trap() -> (Scenario, CardInstance) {
+    let mut s = game(json!({
+        "p1": { "library": [JAMMED, SILVER, SILVER, SILVER, SILVER, UNIT] },
+        "p2": { "hand": [SPELL], "library": [SPELL], "backrow": [{ "def": TRAP, "lane": 2 }] },
+    }));
+    s.end_turn();
+    assert_eq!(s.state().active, P2);
+    let trap = s.state().players[P2].backrow[1].clone().expect("the trap");
+    (s, trap)
+}
+
+/// The ids `view`'s premoves declare as targets.
+fn premove_targets(view: &mut PlayerView) -> Vec<&mut String> {
+    let premoves = view.jlards.as_mut().and_then(|jlards| jlards.premoves.as_mut()).expect("the premoves");
+    premoves
+        .iter_mut()
+        .filter_map(|action| match action {
+            ActionBody::Play { targets, .. } => targets.as_mut(),
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|target| match target {
+            Selection::Instance { instance_id } => Some(instance_id),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn r10370006_the_waiting_player_s_view_names_the_zone_of_a_face_down_card_a_premove_targets() {
+    let (mut s, trap) = waiting_on_a_trap();
+    let mut view = s.view("p1");
+    assert!(premove_targets(&mut view).iter().any(|id| **id == trap.id), "a premove targets the trap");
+    let zone = ZoneRef { player: P2, row: Row::Backrow, lane: 2 };
+    let named = vec![HiddenTargetView { instance_id: trap.id.clone(), zone }];
+    assert_eq!(view.hidden_targets, Some(named.clone()));
+    let seen = serde_json::to_string(&view).expect("the view");
+    assert!(!seen.contains(&format!("\"{TRAP}\"")), "and nothing else of it");
+    let found = hidden_information_violations(s.state(), P1, &view, &s.offered("p1"));
+    assert_eq!(found, Vec::<String>::new());
+    // The trap is its owner's to read, and no premove is theirs now.
+    assert_eq!(s.view("p2").hidden_targets, None);
+    // The turn that comes offers it by the same id and zone.
+    s.end_turn();
+    assert_eq!(s.view("p1").hidden_targets, Some(named));
+}
+
+#[test]
+fn r10370006_i6_still_fires_on_any_other_hidden_card_a_premove_names() {
+    let (s, trap) = waiting_on_a_trap();
+    let honest = s.view("p1");
+    let fires_on = |id: &str, change: &dyn Fn(&mut PlayerView)| {
+        let mut view = honest.clone();
+        change(&mut view);
+        let found = hidden_information_violations(s.state(), P1, &view, &s.offered("p1"));
+        assert!(
+            found.iter().any(|line| line.contains("in the view") && line.contains(&format!("\"{id}\""))),
+            "{id}: {found:?}"
+        );
+    };
+    let rival = &s.state().players[P2];
+    for hidden in [&rival.hand[0].id, &rival.library[0].id, &s.state().players[P1].library[0].id] {
+        // Named by a premove alone, then by `hiddenTargets` as well.
+        fires_on(hidden, &|view| *premove_targets(view)[0] = hidden.clone());
+        fires_on(hidden, &|view| {
+            *premove_targets(view)[0] = hidden.clone();
+            let named = view.hidden_targets.as_mut().expect("the trap");
+            let zone = named[0].zone;
+            named.push(HiddenTargetView { instance_id: hidden.clone(), zone });
+        });
+    }
+    // The trap itself: with no entry, with another zone, in an entry no premove needs, and elsewhere in a move.
+    fires_on(&trap.id, &|view| view.hidden_targets = None);
+    fires_on(&trap.id, &|view| view.hidden_targets.as_mut().expect("the trap")[0].zone.lane = 1);
+    fires_on(&trap.id, &|view| view.jlards.as_mut().expect("the mode").premoves = None);
+    fires_on(&trap.id, &|view| {
+        let attack = ActionBody::Attack { attacker_id: trap.id.clone(), target_id: "hero".to_string() };
+        view.jlards.as_mut().and_then(|jlards| jlards.premoves.as_mut()).expect("premoves").push(attack);
+    });
 }
 
 #[test]
@@ -637,16 +774,16 @@ const ACTION_LIMIT: usize = 6_000;
 const BUYS_IN_TEN: usize = 6;
 
 /// The test's own draws, apart from the game's.
-struct Dice(u64);
+pub(super) struct Dice(pub(super) u64);
 
 impl Dice {
-    fn below(&mut self, count: usize) -> usize {
+    pub(super) fn below(&mut self, count: usize) -> usize {
         self.0 = self.0.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
         ((self.0 >> 33) as usize) % count
     }
 }
 
-fn options(seed: &str) -> CreateGameOptions {
+pub(super) fn options(seed: &str) -> CreateGameOptions {
     CreateGameOptions {
         seed: seed.to_string(),
         jlards: Some(JlardsSetup::default()),
@@ -654,7 +791,7 @@ fn options(seed: &str) -> CreateGameOptions {
     }
 }
 
-fn picked(state: &GameState, seat: PlayerId, dice: &mut Dice) -> ActionBody {
+pub(super) fn picked(state: &GameState, seat: PlayerId, dice: &mut Dice) -> ActionBody {
     let offered: Vec<ActionBody> = legal_actions(state, seat)
         .into_iter()
         .filter(|action| {

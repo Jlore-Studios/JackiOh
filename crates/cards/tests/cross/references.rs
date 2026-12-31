@@ -22,6 +22,15 @@ const DEALT_BY_A_RULE: &[&str] = &[
     // R8566018: hidden, a Drone Core's rare roll and a dealt map's Ancient Fleet node.
     "stinkyscape-t-drone-core-xxx",
     "stinkyscape-t-map-to-the-ancient-fleet",
+    // R10343017: the Marketplace's contracts.
+    "stinkyscape-t-cheap-contract",
+    "stinkyscape-t-professional-contract",
+    "stinkyscape-t-elite-contract",
+    "stinkyscape-t-supreme-contract",
+    "vainglorious-t-cheap-covenant",
+    "vainglorious-t-professional-covenant",
+    "vainglorious-t-elite-covenant",
+    "vainglorious-t-supreme-covenant",
 ];
 
 /// R244, R1857002: whether a rule deals this token (`DEALT_BY_A_RULE`, or a Resource, dealt by R1840002's roll).
@@ -71,6 +80,8 @@ const RULES_PHRASES: &[&str] = &[
     "Jade Comet",
     // R9251003: they hold FvH #5 Reanimator's name.
     "Felinor Reanimators",
+    // JJ #33's name is inside FvH #78's.
+    "Human Harbinger",
 ];
 
 /// R5235001: a Plagiarized reprint makes the token its Infinite Assault card makes: each reprint by that token.

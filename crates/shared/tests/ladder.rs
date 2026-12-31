@@ -404,6 +404,13 @@ mod names {
         assert_eq!(Ladder::parse(Some("arena")), Ladder::Constructed);
         assert_eq!(Ladder::parse(None), Ladder::Constructed);
     }
+
+    #[test]
+    fn r10375000_jlore_jlards_is_the_third_ladder() {
+        assert_eq!(Ladder::ALL.map(Ladder::as_str), ["constructed", "random", "jlards"]);
+        assert_eq!(Ladder::parse(Some("jlards")), Ladder::Jlards);
+        assert_eq!(Ladder::from_literal("jlards"), Some(Ladder::Jlards));
+    }
 }
 
 /// R605: a position past the top of the ladder is in its top Grape tier, and one below the bottom in its lowest.

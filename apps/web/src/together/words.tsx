@@ -6,14 +6,12 @@ import Username from "../auth/Username.tsx";
 import type { QueueMode } from "../net/api.ts";
 import type { Friend } from "../net/social.ts";
 
-/** The modes a challenge can be made in, as `/play` offers them. */
-export const CHALLENGE_MODES: readonly QueueMode[] = ["bo1", "bo3", "random"];
-
 /** As `MODE_LABEL` in `routes/play.tsx` words them; wrapped in `t()` where shown. */
 export const MODE_WORDS: Readonly<Record<QueueMode, string>> = {
   bo1: "Best of 1",
   bo3: "Conquest",
   random: "All random",
+  jlards: "Jlore Jlards",
 };
 
 /** A friend's status (B47) in a player's words; wrapped in `t()` where shown. */

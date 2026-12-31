@@ -6,6 +6,7 @@
 //! `cancel`. Surface contract: docs/v0.3.0/SURFACE.md §4.1.
 
 use std::cell::RefCell;
+use std::future::Future;
 use std::sync::{Arc, LazyLock, Mutex};
 use std::thread::LocalKey;
 
@@ -124,8 +125,25 @@ impl Drop for ScriptedRoomCodes {
     }
 }
 
+/// R149: one shared bounded mint behind every door that hands out a room code: it draws `cell`'s
+/// next code up to `ROOM_CODE_MINT_ATTEMPTS` times and runs `attempt` on each. `Some` ends it with
+/// the attempt's answer, `None` means that code was taken, and an `Err` ends it at once, with no
+/// retry. Each door keeps its own taken-check, transaction and refusal inside its `attempt`.
+pub(crate) async fn mint_room<T, F: Future<Output = Result<Option<T>, ApiError>>>(
+    cell: &'static LocalKey<CodeScript>,
+    mut attempt: impl FnMut(String) -> F,
+) -> Result<Option<T>, ApiError> {
+    for _ in 0..ROOM_CODE_MINT_ATTEMPTS {
+        let code = mint_code(cell);
+        if let Some(made) = attempt(code).await? {
+            return Ok(Some(made));
+        }
+    }
+    Ok(None)
+}
+
 /// A room's code: `cell`'s next scripted one, or a random one where no test scripts any.
-pub(crate) fn mint_code(cell: &'static LocalKey<CodeScript>) -> String {
+fn mint_code(cell: &'static LocalKey<CodeScript>) -> String {
     cell.with_borrow_mut(|scripted| match scripted.as_mut() {
         Some(script) if !script.codes.is_empty() => {
             let code = script.codes[script.minted.min(script.codes.len() - 1)].clone();
@@ -141,6 +159,7 @@ fn mode_refusal(mode: QueueMode) -> &'static str {
         QueueMode::Bo1 => "This lobby plays Best of 1: pick one of your decks.",
         QueueMode::Bo3 => "This lobby plays Conquest: pick one of your trios.",
         QueueMode::Random => "This lobby plays All random: join it without a deck.",
+        QueueMode::Jlards => "This lobby plays Jlore Jlards: join it without a deck.",
     }
 }
 
@@ -149,6 +168,7 @@ fn frozen_mode(frozen: &FrozenChoice) -> QueueMode {
         FrozenChoice::Bo1 { .. } => QueueMode::Bo1,
         FrozenChoice::Bo3 { .. } => QueueMode::Bo3,
         FrozenChoice::Random { .. } => QueueMode::Random,
+        FrozenChoice::Jlards => QueueMode::Jlards,
     }
 }
 
@@ -234,6 +254,7 @@ impl HostSide {
         match choice {
             FrozenChoice::Bo1 { deck } => Some(side(QueueMode::Bo1, Some(deck), None, FormatPick::All)),
             FrozenChoice::Random { lean, format } => Some(side(QueueMode::Random, None, *lean, *format)),
+            FrozenChoice::Jlards => Some(side(QueueMode::Jlards, None, None, FormatPick::All)),
             FrozenChoice::Bo3 { .. } => None,
         }
     }
@@ -300,6 +321,24 @@ pub(crate) fn seats_of_sides(
                 ),
                 deck_slots: None,
             },
+        ));
+    }
+    if host.mode == QueueMode::Jlards {
+        // R10375001: no deck, and R642's dealt portraits.
+        let seat = |profile_id: &str, player: PlayerId| MatchSeat {
+            profile_id: profile_id.to_string(),
+            player,
+            deck: Vec::new(),
+            portrait: Some(
+                pick_portrait_from_seed(&format!("{seed}:portrait:{}", player.as_str()))
+                    .as_str()
+                    .to_string(),
+            ),
+            deck_slots: None,
+        };
+        return Ok((
+            seat(&host.profile_id, host_player),
+            seat(joiner_id, joiner_player),
         ));
     }
     let FrozenChoice::Bo1 { deck } = joiner else {
@@ -396,7 +435,7 @@ pub struct OpenedRoom {
 pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, ApiError> {
     let profile_id = caller_of(req)?.profile.id.clone();
     // R257, R264: the queue's choice.
-    let choice = read_mode_choice(&req.body)?;
+    let choice = read_mode_choice(app, &req.body)?;
     // R143, R1989000: e2e seed and seat, read first so a refused one makes no room.
     let seed = seed_override_of(app, &req.body)?;
     let seat = seat_override_of(app, &req.body)?;
@@ -421,40 +460,46 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
         }
     }
 
-    for _attempt in 0..ROOM_CODE_MINT_ATTEMPTS {
-        let code = mint_code(&SCRIPTED_CODES);
-        let room = room_row(app, &code, &profile_id, &frozen, now, expires_at);
+    // The attempt's block moves only shared references, so the closure stays callable.
+    let host = profile_id.as_str();
+    let frozen = &frozen;
+    let minted = mint_room(&SCRIPTED_CODES, |code| async move {
+        let room = room_row(app, &code, host, frozen, now, expires_at);
         let mut tx = app.db.begin(None).await?;
         // R3730006: a code a private lobby or a co-op room holds is taken, so a room never shares it.
         if tx.lobbies_get(&code).await?.is_some() || tx.duos_rooms_get(&code).await?.is_some() {
             tx.commit().await?;
-            continue;
+            return Ok(None);
         }
         let created = tx.rooms_create(&room).await?;
         tx.commit().await?;
-        if !created {
-            continue;
-        }
-        // R143, R1989000: held only once the create won, else it would never be dropped.
-        if let Some(seed) = seed.as_deref() {
-            remember_seed(&code, seed, seat, expires_at, now);
-        } else if let Some(seat) = seat {
-            remember_seed(&code, "", Some(seat), expires_at, now);
-        }
-        tracing::info!(event = "room.created", code = %code, hostProfileId = %profile_id, mode = mode.as_str());
-        return Ok(OpenedRoom {
-            code,
-            expires_at,
-            mode,
-            format: room.host_format,
-        });
+        Ok(if created {
+            Some((code, room.host_format))
+        } else {
+            None
+        })
+    })
+    .await?;
+    let Some((code, format)) = minted else {
+        tracing::error!(event = "room.code.exhausted", attempts = ROOM_CODE_MINT_ATTEMPTS);
+        return Err(ApiError::new(
+            ApiErrorCode::Unavailable,
+            "we couldn't make a lobby code; try again",
+        ));
+    };
+    // R143, R1989000: held only once the create won, else it would never be dropped.
+    if let Some(seed) = seed.as_deref() {
+        remember_seed(&code, seed, seat, expires_at, now);
+    } else if let Some(seat) = seat {
+        remember_seed(&code, "", Some(seat), expires_at, now);
     }
-
-    tracing::error!(event = "room.code.exhausted", attempts = ROOM_CODE_MINT_ATTEMPTS);
-    Err(ApiError::new(
-        ApiErrorCode::Unavailable,
-        "we couldn't make a lobby code; try again",
-    ))
+    tracing::info!(event = "room.created", code = %code, hostProfileId = %profile_id, mode = mode.as_str());
+    Ok(OpenedRoom {
+        code,
+        expires_at,
+        mode,
+        format,
+    })
 }
 
 /// POST /api/rooms/:code/join: claim the room and start the game (§9.5, R264); `&Arc<App>`, not SURFACE
@@ -462,7 +507,7 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
 /// (`app::spawn_start`), so a request cut off midway still ends with the game started or the join undone.
 pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     let profile_id = caller_of(&req)?.profile.id.clone();
-    let choice = read_mode_choice(&req.body)?;
+    let choice = read_mode_choice(app, &req.body)?;
     let joiner_seed = seed_override_of(app, &req.body)?;
     let joiner_seat = seat_override_of(app, &req.body)?;
     assert_free_to_play(app, &profile_id).await?;
@@ -545,6 +590,8 @@ pub(crate) async fn claim_and_start(
     joiner_seat: Option<PlayerId>,
     refusal: impl FnOnce(&Taken) -> ApiError,
 ) -> Result<RoomStarted, ApiError> {
+    // R10375003: a room of a mode closed since it was opened starts nothing.
+    crate::jlards::ensure_may_start(app, room.mode)?;
     let profile_id = joiner_id.to_string();
     // R5351000: the statistics first (R3049000, R6004001's one row): no seat is held, no room claimed and
     // no flag set while they are read, so the room stays open and nobody is told of a game that does not

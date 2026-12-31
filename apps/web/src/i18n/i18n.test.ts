@@ -665,6 +665,7 @@ describe("R711000 internationalisation and reader language", () => {
         "They're not online.",
         "no such challenge",
       ],
+      "jlards.rs": ["Jlore Jlards is closed right now."],
       "social/chat.rs": ["Write a message first.", "A message holds at most 500 characters.", "too many messages; slow down", "no such message"],
       "social/shares.rs": ["no such replay or friend", "too many replay shares; try again later"],
       "lobby/mod.rs": [
@@ -674,6 +675,7 @@ describe("R711000 internationalisation and reader language", () => {
         "This lobby plays Best of 1: pick one of your decks.",
         "This lobby plays Conquest: pick one of your trios.",
         "This lobby plays All random: take a random deck.",
+        "This lobby plays Jlore Jlards: nobody brings a deck.",
         "The lobby changed; try again.",
         "you have too many lobbies open; close one or let one expire",
         "we couldn't make a lobby code; try again",
@@ -705,6 +707,7 @@ describe("R711000 internationalisation and reader language", () => {
         "This lobby plays Best of 1: pick one of your decks.",
         "This lobby plays Conquest: pick one of your trios.",
         "This lobby plays All random: join it without a deck.",
+        "This lobby plays Jlore Jlards: join it without a deck.",
         "that lobby code isn't open",
         "someone already joined that lobby",
         "you have too many lobbies open; wait for someone to join or let one expire",
@@ -1913,8 +1916,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "id", "vi", "fr"]);
-    expect(HIDDEN).toEqual(["pt-BR", "zh-TW", "ja", "ko", "th", "tr"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "id", "ko", "vi", "fr"]);
+    expect(HIDDEN).toEqual(["pt-BR", "zh-TW", "ja", "th", "tr"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -1990,6 +1993,22 @@ describe("R9596000 a language that is not finished", () => {
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Cài đặt", "vi"]);
   });
 
+  it("#9610 a Korean browser opens in Korean, and a reader of another picks it", async () => {
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["ko-KR", "en"]);
+    await initLocale();
+    expect(getLocale()).toBe("ko");
+    expect(document.documentElement.lang).toBe("ko");
+    expect([t("Settings"), t("{count} cards", { count: 3 })]).toEqual(["설정", "카드 3장"]);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("ko")).resolves.toBe("ko");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["설정", "ko"]);
+  });
+
   it("R9596000 a French browser opens in French, and a reader of another picks it", async () => {
     vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["fr-CA", "en"]);
     await initLocale();
@@ -2037,7 +2056,8 @@ describe("R9596000 a language that is not finished", () => {
   it("#9670 a card has one name on the screens and in its language's card file", () => {
     // The interface's "Burn" is the counter, its "Exile" the zone and its "Duo" a mark, so a language may name the
     // card of the same English word apart (language-data.test.ts says why Traditional Chinese does).
-    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "zh-TW Duo"]);
+    // Its "Copper", "Silver" and "Gold" are the metals of a border or a tier; the Jlore Jlards cards are coins.
+    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "ko Copper", "ko Silver", "ko Gold"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;

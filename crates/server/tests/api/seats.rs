@@ -214,7 +214,7 @@ fn refused_on<T>(answer: &Arc<Mutex<Option<Result<T, Taken>>>>, profile: &str) -
     match answer.lock().expect("the rival's answer").take() {
         Some(Err(taken)) => {
             assert_eq!(taken.profile, profile, "the rival is refused on the profile both doors want");
-            taken.seat
+            taken.seat.expect("the seat the first door holds")
         }
         Some(Ok(_)) => panic!("the rival reserved a seat the first door holds"),
         None => panic!("the rival never ran"),

@@ -383,7 +383,7 @@ fn validate_face(
         }
     }
 
-    // B2.7: "[3X/3X]" stats — a Unit's positive multiples of X, its printed attack and health 0.
+    // B2.7: "[3X/3X]" stats: a Unit's positive multiples of X, on top of what it prints (R10343009).
     if let Some(x_stats) = face.get("xStats") {
         if !is_unit {
             fail(failures, &at, "`xStats` is a Unit face's (B2.7)");
@@ -408,10 +408,6 @@ fn validate_face(
                     describe(Some(x_stats))
                 ),
             );
-        }
-        let zero = Json::Number(0.0);
-        if face.get("attack") != Some(&zero) || face.get("health") != Some(&zero) {
-            fail(failures, &at, "a face with `xStats` prints 0/0 (B2.7)");
         }
     }
 
@@ -2425,8 +2421,8 @@ mod tests {
             .into_iter()
             .find(|set| set.set == "Stinkyscape")
             .expect("the catalog holds the Stinkyscape set");
-        // R1857001's shape: 177 cards, the Dormant Starship, 30 tokens the cards define and 24 shared (Drone
-        // Core XXX and the Map to the Ancient Fleet joined them, R8566018).
+        // R1857001's shape: 177 cards, the Dormant Starship, 30 tokens the cards define and 28 shared (Drone
+        // Core XXX and the Map to the Ancient Fleet joined them, R8566018, and the Marketplace's four contracts).
         assert_eq!(
             (
                 expectation.cards,
@@ -2434,9 +2430,9 @@ mod tests {
                 expectation.card_defined_tokens.len(),
                 expectation.shared_tokens.len()
             ),
-            (177, 1, 30, 24)
+            (177, 1, 30, 28)
         );
-        assert_eq!(expected_indices(&expectation).len(), 232);
+        assert_eq!(expected_indices(&expectation).len(), 236);
         assert_eq!(
             id_for_index("stinkyscape", "T-dormant-starship"),
             jackioh_engine::DORMANT_STARSHIP_DEF_ID

@@ -1,6 +1,7 @@
 //! Casts from the deck (Stinkyscape+ E8, R3558007): a card whose `castFromDeckWhen` holds at a settled state
 //! check is cast from the library. The owner chooses (R453); a cast, not a play (R3920001). No rng; the
-//! per-action cap stops endless recasts.
+//! per-action cap stops endless recasts. R10343007: a card flagged `deckCastFromHand` is cast from its owner's hand
+//! by the same check.
 
 use crate::config::DECK_CAST_ACTION_CAP;
 use crate::script::{EngineSink, HookArgs};
@@ -27,6 +28,11 @@ fn deck_cast_ready(state: &crate::state::GameState, card: &CardInstance) -> bool
         && crate::draw::room_to_cast(state, card.owner, card)
 }
 
+/// R10343007: whether `card`'s deck cast works in its owner's hand.
+fn casts_from_hand(state: &crate::state::GameState, card: &CardInstance) -> bool {
+    crate::scripts::script_of(state, card).flags().deck_cast_from_hand == Some(true)
+}
+
 /// R3558007: queue ready deck casts, active side first, at most `DECK_CAST_ACTION_CAP` an action.
 pub fn queue_deck_casts(sink: &mut EngineSink<'_>) {
     if !sink.state.may_have(Feature::cast_from_deck_when) {
@@ -35,7 +41,14 @@ pub fn queue_deck_casts(sink: &mut EngineSink<'_>) {
     let mut ready: Vec<CardInstance> = Vec::new();
     for player in active_first(sink.state) {
         let ready_now = |card: &CardInstance| deck_cast_ready(sink.state, card);
-        for card in crate::triggers::library_in_creation_order(sink.state, player, ready_now) {
+        let mut waiting = crate::triggers::library_in_creation_order(sink.state, player, ready_now);
+        waiting.extend(
+            sink.state.players[player]
+                .hand
+                .iter()
+                .filter(|card| casts_from_hand(sink.state, card) && ready_now(card)),
+        );
+        for card in waiting {
             if sink
                 .state
                 .trigger_queue
@@ -58,12 +71,17 @@ pub fn queue_deck_casts(sink: &mut EngineSink<'_>) {
     }
 }
 
-/// R3558007: run a queued deck cast if the card is still castable in the library; the owner answers (R453).
+/// R3558007: run a queued deck cast if the card is still castable where it lies; the owner answers (R453).
 pub fn run_deck_cast(sink: &mut EngineSink<'_>, entry: &QueuedTrigger) {
     let Some(card) = find_instance(sink.state, &entry.instance_id).cloned() else {
         return;
     };
-    if card.zone.z() != ZoneName::Library {
+    let castable_here = match card.zone.z() {
+        ZoneName::Library => true,
+        ZoneName::Hand => casts_from_hand(sink.state, &card),
+        _ => false,
+    };
+    if !castable_here {
         return;
     }
     if !crate::random_cast::may_cast_now(sink.state, card.owner) {

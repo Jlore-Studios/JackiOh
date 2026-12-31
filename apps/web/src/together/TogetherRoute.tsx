@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import { CatalogContext } from "../game/catalog.ts";
+import { watchedNote } from "../game/watchDelay.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { navigate, useSearch } from "../net/navigate.ts";
@@ -142,9 +143,7 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
             />
             {/* R2615000: no switch; the friendship is the way out. */}
             <p className="lobby-note" data-testid={togetherTestid.watchingNote}>
-              {t(
-                "Your friends can always watch your online games, a few seconds behind. To stop someone watching, remove them as a friend or block them.",
-              )}
+              {watchedNote()}
             </p>
           </section>
         );

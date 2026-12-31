@@ -61,7 +61,7 @@ const CLONE_MACHINE: &str = "core-033";
 const LIVING_ARMOR_POTION: &str = "meditativeplus-012";
 const LIVING_HEALTH_POTION: &str = "meditativeplus-013";
 
-const ACTIVATE_CARDS: [&str; 192] = [
+const ACTIVATE_CARDS: [&str; 191] = [
     HEROIC_POWER,
     TWINSPELL,
     UNBIASED_IMMIGRATION,
@@ -255,7 +255,6 @@ const ACTIVATE_CARDS: [&str; 192] = [
     "vainglorious-216",
     "vaingloriousplus-001",
     "vaingloriousplus-003",
-    "vaingloriousplus-t-smoke",
 ];
 
 const SPELL: &str = "stand-in (1) Spell"; // a spare that keeps R82's auto-end away
@@ -1982,10 +1981,14 @@ mod stinkyscape {
         let before = resources_in_hand_of(s.state(), PlayerId::P1).len();
         activate_listed(&mut s, def, any);
         let held = resources_in_hand_of(s.state(), PlayerId::P1);
-        assert_eq!(held.len(), before + 1, "{def}");
-        let gained = held.last().expect("a Resource");
-        assert!(jackioh_cards::CATALOG[&gained.def_id].resource.is_some(), "{}", gained.def_id);
-        assert_eq!(gained.radiant, radiant, "{def}");
+        let printed = jackioh_cards::CATALOG[def].params.iter().flatten();
+        let gains = printed.filter(|param| param.key == "resources").map(|param| param.base as usize).next();
+        let gained = &held[before..];
+        assert_eq!(gained.len(), gains.unwrap_or(1), "{def}");
+        for resource in gained {
+            assert!(jackioh_cards::CATALOG[&resource.def_id].resource.is_some(), "{}", resource.def_id);
+            assert_eq!(resource.radiant, radiant, "{def}");
+        }
     }
 
     macro_rules! both_faces {

@@ -145,8 +145,8 @@ function recipeCues(defId: string, key: string, instanceId: string, own: Readonl
 describe("R2784000 #2798 Stinkyscape's card animation pass, part two", () => {
   it("R2784000 #2798 the file runs from stinkyscape-091 to the end, tokens included, and no line is pending", () => {
     expect(RANGE[0]).toBe("stinkyscape-091");
-    // R8566018: and #8566's two hidden tokens, Drone Core XXX and the Map to the Ancient Fleet.
-    expect(RANGE).toHaveLength(122);
+    // R8566018: and #8566's two hidden tokens, Drone Core XXX and the Map to the Ancient Fleet. R10343017: and the four contracts.
+    expect(RANGE).toHaveLength(126);
     expect(CARDS).toHaveLength(88);
     for (const id of RANGE) expect(describeEntry(entryOf(id)), id).not.toBe("none: pending");
   });

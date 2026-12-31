@@ -23,7 +23,7 @@ import { COUNTRY_PATH } from "../net/countryPath.ts";
 import { askForLanguageOffer, resetLanguageOfferForTests } from "../net/languageOffer.ts";
 import { over, upTo } from "../breakpoints.ts";
 import { useMarkBoardShown } from "../game/boardShown.ts";
-import { MATCH_FOUND_STATUS, QUEUE_FORMAT_KEY, forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
+import { LOBBY_UNREACHABLE_AFTER_READS, MATCH_FOUND_STATUS, QUEUE_FORMAT_KEY, forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
 import { waitWords } from "../net/queueReadout.ts";
 import { currentPath, navigate, paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
@@ -596,6 +596,63 @@ describe("R3729001 the queue banner", () => {
     const failed = await screen.findByTestId(menuShellTestid.queueFailed, undefined, SLOW);
     expect(failed).toHaveTextContent("Leaving the queue didn't go through. Not now.");
     expect(failed).toHaveAttribute("role", "alert");
+  });
+
+  it("R3792000 the queue banner says the server cannot be reached, for a card-game queue and for Battlegrounds", async () => {
+    const NOTICE = "Can't reach the server. Still trying…";
+    const FOLLOW_MS = SERIES_POLL_SECONDS * 1000;
+    let down = false;
+    const server = stubServer((call) => {
+      if (call.path === "/api/auth/me") {
+        if (down) throw new TypeError("Failed to fetch");
+        return { status: 200, body: meBody({ queued: true, battlegroundsQueued: true }) };
+      }
+      if (call.method === "DELETE" && call.path === "/api/queue") return { status: 200, body: { cancelled: true } };
+      if (call.method === "GET" && call.path === "/api/queue/population") return { status: 200, body: POPULATION };
+      if (call.method === "POST" && call.path === "/api/presence") return { status: 204 };
+      return undefined;
+    });
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    signIn("tok-queue-down");
+
+    for (const mode of ["bo1", "battlegrounds"] as const) {
+      rememberQueued(mode);
+      at(mode === "battlegrounds" ? paths.shop : paths.collection);
+      render(<App />);
+      const banner = await screen.findByTestId(menuShellTestid.queue, undefined, SLOW);
+      await settle({ advance: 0 });
+      expect(screen.queryByTestId(menuShellTestid.queueUnreachable)).toBeNull();
+
+      act(() => {
+        down = true;
+      });
+      for (let round = 1; round < LOBBY_UNREACHABLE_AFTER_READS; round += 1) {
+        await settle({ advance: FOLLOW_MS });
+        expect(screen.queryByTestId(menuShellTestid.queueUnreachable)).toBeNull();
+      }
+      const reads = server.to("GET", "/api/auth/me").length;
+      await settle({ advance: FOLLOW_MS });
+      // The same ticks, only counted: one account read per SERIES_POLL_SECONDS.
+      expect(server.to("GET", "/api/auth/me")).toHaveLength(reads + 1);
+      const notice = screen.getByTestId(menuShellTestid.queueUnreachable);
+      expect(notice).toHaveTextContent(NOTICE);
+      expect(notice).toHaveAttribute("role", "status");
+      expect(banner).toHaveTextContent(
+        mode === "battlegrounds" ? "Looking for Battlegrounds players…" : "Looking for a Best of 1 opponent…",
+      );
+      expect(within(banner).getByTestId(menuShellTestid.queueClock)).toBeInTheDocument();
+
+      // The first read the server answers takes it away again.
+      act(() => {
+        down = false;
+      });
+      await settle({ advance: FOLLOW_MS });
+      expect(screen.queryByTestId(menuShellTestid.queueUnreachable)).toBeNull();
+      expect(screen.getByTestId(menuShellTestid.queue)).toBeInTheDocument();
+
+      cleanup();
+      forgetQueued();
+    }
   });
 
   it.each([

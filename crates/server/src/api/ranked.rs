@@ -66,6 +66,7 @@ pub struct OpenedSeason {
     pub opened: bool,
     pub reset: Option<ResetReport>,
     pub random_reset: Option<ResetReport>,
+    pub jlards_reset: Option<ResetReport>,
 }
 
 /// R609: the build's season, opened inside `t` when absent. The first season resets nothing; each later
@@ -79,6 +80,7 @@ pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Open
         opened: false,
         reset: None,
         random_reset: None,
+        jlards_reset: None,
     };
     let seasons = t.ranked_seasons().await?;
     if let SeasonPlan::Exists { season } = plan_season(&seasons, &deps.patch_version, now_ms()) {
@@ -114,6 +116,7 @@ pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Open
             opened: true,
             reset: None,
             random_reset: None,
+            jlards_reset: None,
         });
     }
     let mut reports: Vec<ResetReport> = Vec::new();
@@ -144,8 +147,9 @@ pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Open
         }
         reports.push(reset.report);
     }
-    let random_reset = reports.pop();
-    let reset = reports.pop();
+    // In `Ladder::ALL`'s order.
+    let mut reports = reports.into_iter();
+    let (reset, random_reset, jlards_reset) = (reports.next(), reports.next(), reports.next());
     // Boxed: every start that may open a season carries this future.
     let battlegrounds = Box::pin(crate::battlegrounds::ratings::reset_season(t)).await?;
     log_info(
@@ -155,6 +159,7 @@ pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Open
             "patchVersion": deps.patch_version,
             "reset": serde_json::to_value(&reset).unwrap_or(Value::Null),
             "randomReset": serde_json::to_value(&random_reset).unwrap_or(Value::Null),
+            "jlardsReset": serde_json::to_value(&jlards_reset).unwrap_or(Value::Null),
             "battlegroundsReset": serde_json::to_value(&battlegrounds).unwrap_or(Value::Null),
         }),
     );
@@ -163,6 +168,7 @@ pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Open
         opened: true,
         reset,
         random_reset,
+        jlards_reset,
     })
 }
 
@@ -1330,10 +1336,10 @@ pub async fn ladder_tiers(
 }
 
 /// `GET /api/ranked`: the caller's rank, record, streak, username and season badges, never the rating,
-/// on `?ladder=` (`constructed`, the default, or `random`).
+/// on `?ladder=` (`constructed`, the default, `random` or `jlards`).
 pub async fn get_ranked(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
-    let ladder = Ladder::parse(req.query.get("ladder").map(String::as_str));
+    let ladder = crate::jlards::ladder_asked(app, &req);
     ok_of(&own_rank(app, &profile.id, ladder).await?)
 }
 
@@ -1341,7 +1347,7 @@ pub async fn get_ranked(app: &Arc<App>, req: Req) -> ApiResult {
 /// still placing. On `?ladder=`, as `GET /api/ranked`.
 pub async fn get_leaderboard(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
-    let ladder = Ladder::parse(req.query.get("ladder").map(String::as_str));
+    let ladder = crate::jlards::ladder_asked(app, &req);
     ok_of(&leaderboard(app, &profile.id, ladder).await?)
 }
 

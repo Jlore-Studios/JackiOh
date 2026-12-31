@@ -126,9 +126,9 @@ pub enum GameResult {
     Draw,
 }
 
-/// R2778000: the two ranked ladders a season holds, each with its own rating, placements, rank, floor, peaks,
-/// streak, record and Jlorious: Constructed (Best of 1, Conquest) and All Random. Literal: `constructed`,
-/// `random`.
+/// R2778000: the ranked ladders a season holds, each with its own rating, placements, rank, floor, peaks,
+/// streak, record and Jlorious: Constructed (Best of 1, Conquest), All Random and, R10375000, Jlore Jlards.
+/// Literal: `constructed`, `random`, `jlards`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -140,22 +140,25 @@ pub enum Ladder {
     #[default]
     Constructed,
     Random,
+    Jlards,
 }
 
 impl Ladder {
-    pub const ALL: [Ladder; 2] = [Ladder::Constructed, Ladder::Random];
+    pub const ALL: [Ladder; 3] = [Ladder::Constructed, Ladder::Random, Ladder::Jlards];
 
     pub fn as_str(self) -> &'static str {
         match self {
             Ladder::Constructed => "constructed",
             Ladder::Random => "random",
+            Ladder::Jlards => "jlards",
         }
     }
 
-    /// `?ladder=`: `random` is All Random, anything else Constructed (R2778000).
+    /// `?ladder=`: `random` is All Random, `jlards` Jlore Jlards, anything else Constructed (R2778000).
     pub fn parse(raw: Option<&str>) -> Ladder {
         match raw.map(|value| value.trim().to_lowercase()).as_deref() {
             Some("random") => Ladder::Random,
+            Some("jlards") => Ladder::Jlards,
             _ => Ladder::Constructed,
         }
     }

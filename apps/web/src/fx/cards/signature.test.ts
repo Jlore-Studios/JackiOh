@@ -99,6 +99,8 @@ const SIGNATURE_PENDING: readonly string[] = [
   "vaingloriousplus-001", "vaingloriousplus-002", "vaingloriousplus-004-1", "vaingloriousplus-004-2",
   "vaingloriousplus-005", "vaingloriousplus-011", "vaingloriousplus-014", "vaingloriousplus-016",
   "vaingloriousplus-022", "vaingloriousplus-022-1", "vaingloriousplus-022-3", "vaingloriousplus-022-4", "vaingloriousplus-t-false-vacuum",
+  // Jlore Jlards (#10372)
+  "jlorejlards-031", "jlorejlards-039",
 ];
 
 /** Every Legendary and Mythic of the catalog, tokens by the rarity they print, in catalog order, less the Battlegrounds rewrites (R9249053). */

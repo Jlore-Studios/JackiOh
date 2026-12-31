@@ -456,6 +456,6 @@ async fn r6081000_a_day_without_samples_has_no_peak_and_sampling_writes_nothing(
     let taken = sample(&app, now).await.expect("a sample");
     assert_eq!(taken.online, 1, "only the profile seen within PRESENCE_TTL_MS");
     assert_eq!(taken.live_matches, 0);
-    assert_eq!(taken.queues.len(), 3, "{:?}", taken.queues);
+    assert_eq!(taken.queues.len(), 4, "{:?}", taken.queues);
     assert_eq!(*calls.lock().expect("the call log"), vec!["tickets.listOpen", "presence.countSince"]);
 }

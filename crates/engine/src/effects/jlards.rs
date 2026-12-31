@@ -7,11 +7,12 @@ use crate::draw::{add_to_hand, put_into_library};
 use crate::effects::choose::{ChooseModeArgs, StepData, choose_mode, chosen_options};
 use crate::effects::targets::{PlayerSpec, player_of};
 use crate::jlards::glory::{change_prophet, change_valor};
-use crate::jlards::shop::made_card;
-use crate::jlards::{PileKind, is_jlards, report_buys, side_mut, valor_of};
-use crate::ownership::LibraryEnd;
+use crate::jlards::shop::{is_locked, made_card, price_for};
+use crate::jlards::{Pile, PileKind, is_jlards, prophet_of, report_buys, side_mut, valor_of};
+use crate::ownership::{LibraryEnd, take_into_hand};
 use crate::script::Effect;
-use crate::wire::{GameEvent, opponent_of};
+use crate::state::{CardInstance, GameState};
+use crate::wire::{GameEvent, PlayerId, opponent_of};
 use crate::zones::{OffFieldZone, move_to_zone, report_graveyard_landing};
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -103,6 +104,9 @@ pub struct ChoosePileArgs {
     /// Every kind by default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kinds: Option<Vec<PileKind>>,
+    /// Only those the chooser has the price of now and that are not Locked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub affordable: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -120,6 +124,7 @@ pub fn choose_pile(args: ChoosePileArgs) -> Effect {
             .iter()
             .filter(|pile| pile.left > 0)
             .filter(|pile| args.kinds.as_ref().is_none_or(|kinds| kinds.contains(&pile.kind)))
+            .filter(|pile| args.affordable != Some(true) || has_price_of(ctx.state, ctx.controller, pile))
             .map(|pile| {
                 (
                     pile.id.clone(),
@@ -140,6 +145,14 @@ pub fn choose_pile(args: ChoosePileArgs) -> Effect {
         });
         crate::resolve::apply_effects(&[asked], ctx);
     })
+}
+
+fn has_price_of(state: &GameState, player: PlayerId, pile: &Pile) -> bool {
+    let held = match pile.kind {
+        PileKind::Prophet => prophet_of(state, player),
+        _ => state.players[player].mana.current,
+    };
+    !is_locked(state, pile) && price_for(state, player, pile, false) <= held
 }
 
 pub fn chosen_pile(ctx: &crate::script::EffectContext<'_>) -> Option<String> {
@@ -182,6 +195,63 @@ pub fn lock_pile(args: LockPileArgs) -> Effect {
     })
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct TakeFromPileArgs {
+    /// The pile's id; absent, the one `choose_pile` got.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pile: Option<String>,
+    pub copies: i32,
+    /// If the pile is then empty, the enemy's copies in hand, library and graveyard are stolen too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steal_the_rest: Option<bool>,
+}
+
+/// "Take N copies from a pile" to the hand: nothing is bought (R10372001).
+pub fn take_from_pile(args: TakeFromPileArgs) -> Effect {
+    Effect::new("takeFromPile", move |ctx| {
+        let player = ctx.controller;
+        let Some(id) = args.pile.clone().or_else(|| chosen_pile(ctx)) else {
+            return;
+        };
+        let Some(pile) = ctx
+            .sink
+            .state
+            .jlards
+            .as_mut()
+            .and_then(|jlards| jlards.piles.iter_mut().find(|pile| pile.id == id))
+        else {
+            return;
+        };
+        let taken = args.copies.clamp(0, pile.left);
+        pile.left -= taken;
+        let emptied = taken > 0 && pile.left == 0;
+        let def_id = pile.def_id.clone();
+        for _ in 0..taken {
+            let mut card = made_card(ctx.sink.state, &def_id, player, false);
+            // The shop's own copy, as a bought one: not a Created card (R943).
+            card.created = None;
+            add_to_hand(&mut ctx.sink, &mut card);
+        }
+        if !emptied || args.steal_the_rest != Some(true) {
+            return;
+        }
+        let enemy = &ctx.state.players[opponent_of(player)];
+        let copies: Vec<CardInstance> = enemy
+            .hand
+            .iter()
+            .chain(&enemy.library)
+            .chain(&enemy.graveyard)
+            .filter(|card| card.def_id == def_id)
+            .cloned()
+            .collect();
+        for card in &copies {
+            take_into_hand(&mut ctx.sink, card, player);
+        }
+    })
+}
+
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -207,33 +277,40 @@ pub struct GainCardArgs {
 
 /// "Gain a card": a new one; no pile loses a copy.
 pub fn gain_card(args: GainCardArgs) -> Effect {
+    gain_cards(1, args)
+}
+
+/// "Gain N of a card": [`gain_card`], `count` times.
+pub fn gain_cards(count: i32, args: GainCardArgs) -> Effect {
     Effect::new("gainCard", move |ctx| {
         if !is_jlards(ctx.state) {
             return;
         }
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
-        let mut card = made_card(
-            ctx.sink.state,
-            &args.def_id,
-            player,
-            args.radiant.unwrap_or(false),
-        );
-        crate::generators::record_generator(ctx, &card);
-        match args.to {
-            GainTo::Graveyard => {
-                let landed = move_to_zone(
-                    ctx.sink.state,
-                    &mut card,
-                    OffFieldZone::Graveyard,
-                    Default::default(),
-                );
-                report_graveyard_landing(&mut ctx.sink, &card, landed);
-            }
-            GainTo::Hand => {
-                add_to_hand(&mut ctx.sink, &mut card);
-            }
-            GainTo::LibraryTop => {
-                put_into_library(&mut ctx.sink, &mut card, false, None, LibraryEnd::Top);
+        for _ in 0..count {
+            let mut card = made_card(
+                ctx.sink.state,
+                &args.def_id,
+                player,
+                args.radiant.unwrap_or(false),
+            );
+            crate::generators::record_generator(ctx, &card);
+            match args.to {
+                GainTo::Graveyard => {
+                    let landed = move_to_zone(
+                        ctx.sink.state,
+                        &mut card,
+                        OffFieldZone::Graveyard,
+                        Default::default(),
+                    );
+                    report_graveyard_landing(&mut ctx.sink, &card, landed);
+                }
+                GainTo::Hand => {
+                    add_to_hand(&mut ctx.sink, &mut card);
+                }
+                GainTo::LibraryTop => {
+                    put_into_library(&mut ctx.sink, &mut card, false, None, LibraryEnd::Top);
+                }
             }
         }
     })

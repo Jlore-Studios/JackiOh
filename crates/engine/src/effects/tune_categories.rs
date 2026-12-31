@@ -148,6 +148,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
             "count",
             "crawlers",
             "curses",
+            "drakes",
             "discard",
             "discards",
             "discovers",
@@ -255,6 +256,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
         min: TUNE_MIN_AMOUNT,
         max: None,
         keys: &[
+            "buys",
             "common",
             "counters",
             "credit",

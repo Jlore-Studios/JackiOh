@@ -2529,7 +2529,7 @@ classicplus-027: # Zephrys Zealotism
       - Perfection, as always.
   zh:
     name: 杰弗里斯狂热
-    base: 将你的手牌替换为完美手牌。复原你的法力值。
+    base: 将你的手牌替换为完美手牌。复原{mana}点法力值。
     radiant: 将你的手牌替换为完美光辉手牌。复原你的法力值。
 classicplus-028: # Nuestro hogar, nuestras tumbas
   flavour: Our home, our tombs. We come back for both.
@@ -3037,8 +3037,8 @@ classicplus-065-5: # Mythic Grape
     cast: The grape of legend, at last.
   zh:
     name: 神话葡萄
-    base: 将你的手牌替换为随机神话牌。
-    radiant: 将你的手牌替换为随机光辉神话牌。
+    base: "发现一张神话牌并将其置入你的手牌。它的法力值消耗为({setCost})。"
+    radiant: "发现一张光辉神话牌并将其置入你的手牌。它的法力值消耗为({setCost})。"
 classicplus-066: # Vine of Grapes
   flavour: A whole vine, every grape a gamble.
   voice:
@@ -3074,8 +3074,8 @@ classicplus-069: # Buff Billy
     hurt: Felt nothing, bro.
   zh:
     name: 肌肉比利
-    base: "此单位为2X/2X。\n战吼：强化此单位X次。"
-    radiant: "此单位为4X/4X。\n战吼：强化此单位2X次。"
+    base: "此单位拥有+X/+X。\n战吼：强化此单位X次。"
+    radiant: "此单位拥有+2X/+2X。\n战吼：强化此单位2X次。"
 classicplus-070: # Chaos Machine
   flavour: The machine hums, and everything near it gets bigger.
   voice:
@@ -6013,8 +6013,8 @@ stinkyscape-065: # Miner mk4
     hurt: Watch the drill!
   zh:
     name: 采矿机mk4
-    base: "幸运1，星舰部件\n激活2：获得一个随机臭臭星景资源。"
-    radiant: "幸运1，星舰部件\n激活2：获得一个随机光辉臭臭星景资源。"
+    base: "幸运1，星舰部件\n激活：获得{resources}个随机臭臭星景资源。"
+    radiant: "幸运1，星舰部件\n激活：获得{resources}个随机光辉臭臭星景资源。"
 stinkyscape-066: # Miner mk5
   flavour: An asteroid goes in one end and a fortune comes out the other.
   voice:
@@ -6027,8 +6027,8 @@ stinkyscape-066: # Miner mk5
     hurt: Rig's taking hits!
   zh:
     name: 采矿机mk5
-    base: "幸运2，星舰部件\n激活3：获得一个随机臭臭星景资源。"
-    radiant: "幸运2，星舰部件\n激活3：获得一个随机光辉臭臭星景资源。"
+    base: "幸运2，星舰部件\n激活：获得{resources}个随机臭臭星景资源。"
+    radiant: "幸运2，星舰部件\n激活：获得{resources}个随机光辉臭臭星景资源。"
 stinkyscape-067: # Tractor Beam
   flavour: Anything that floats past is salvage, legally speaking.
   voice:
@@ -6404,8 +6404,8 @@ stinkyscape-095: # Faction: Vanguard Coalition
       - Six banners, one fight.
   zh:
     name: 阵营：先锋联盟
-    base: 将Scornboi、海洋海啸、Tylannt、Vxyl、Siva 1和Siva 2各一张置入你的手牌。
-    radiant: 将Scornboi、海洋海啸、Tylannt、Vxyl、Siva 1和Siva 2的光辉版各一张置入你的手牌。
+    base: 从以下牌中发现{cards}张并置入你的手牌，不会重复：Scornboi、海洋海啸、Tylannt、Vxyl、Siva 1和Siva 2。
+    radiant: 从以下牌的光辉版中发现{cards}张并置入你的手牌，不会重复：Scornboi、海洋海啸、Tylannt、Vxyl、Siva 1和Siva 2。
 stinkyscape-096: # Ocean Tsunami
   flavour: He clears the table like a tidal wave and leaves only shiny rocks behind.
   voice:
@@ -7221,8 +7221,8 @@ stinkyscape-159: # Faction: ETHICS
       - Motion carried, unanimously.
   zh:
     name: 阵营：伦理会
-    base: 将iKwzki、Shockwave447、xxFreshJack、Tnack Trav、Kwzka和Tylannt各一张置入你的手牌。
-    radiant: 将iKwzki、Shockwave447、xxFreshJack、Tnack Trav、Kwzka和Tylannt的光辉版各一张置入你的手牌。
+    base: 从以下牌中发现{cards}张并置入你的手牌，不会重复：iKwzki、Shockwave447、xxFreshJack、Tnack Trav、Kwzka和Tylannt。
+    radiant: 从以下牌的光辉版中发现{cards}张并置入你的手牌，不会重复：iKwzki、Shockwave447、xxFreshJack、Tnack Trav、Kwzka和Tylannt。
 stinkyscape-160: # Faction: Golden Accord
   flavour: Gold-leaf signatures on a treaty nobody read past the first page.
   voice:
@@ -7231,8 +7231,8 @@ stinkyscape-160: # Faction: Golden Accord
       - Gold suits everyone.
   zh:
     name: 阵营：黄金协定
-    base: 将典范mk1、典范mk2、典范-X和猎鹰各一张置入你的手牌。
-    radiant: 将典范mk1、典范mk2、典范-X和猎鹰的光辉版各一张置入你的手牌。
+    base: 从以下牌中发现{cards}张并置入你的手牌，不会重复：典范mk1、典范mk2、典范-X和猎鹰。
+    radiant: 从以下牌的光辉版中发现{cards}张并置入你的手牌，不会重复：典范mk1、典范mk2、典范-X和猎鹰。
 stinkyscape-161: # Faction: Pegasus
   flavour: Wings, style and a very expensive tailor.
   voice:
@@ -7241,8 +7241,8 @@ stinkyscape-161: # Faction: Pegasus
       - Glamour takes flight!
   zh:
     name: 阵营：飞马
-    base: 将一位非常时髦的小伙、Tmack Trav、Gokugains和北极堡垒各一张置入你的手牌。
-    radiant: 将一位非常时髦的小伙、Tmack Trav、Gokugains和北极堡垒的光辉版各一张置入你的手牌。
+    base: 从以下牌中发现{cards}张并置入你的手牌，不会重复：一位非常时髦的小伙、Tmack Trav、Gokugains和北极堡垒。
+    radiant: 从以下牌的光辉版中发现{cards}张并置入你的手牌，不会重复：一位非常时髦的小伙、Tmack Trav、Gokugains和北极堡垒。
 stinkyscape-162: # Faction: Star-Jumper Core
   flavour: One core, five ships, no refunds.
   voice:
@@ -7251,8 +7251,8 @@ stinkyscape-162: # Faction: Star-Jumper Core
       - Jump coordinates locked.
   zh:
     name: 阵营：跃星核心
-    base: 将獾、蜜獾、奥扎克、虎鲸和银河各一张置入你的手牌。
-    radiant: 将獾、蜜獾、奥扎克、虎鲸和银河的光辉版各一张置入你的手牌。
+    base: 从以下牌中发现{cards}张并置入你的手牌，不会重复：獾、蜜獾、奥扎克、虎鲸和银河。
+    radiant: 从以下牌的光辉版中发现{cards}张并置入你的手牌，不会重复：獾、蜜獾、奥扎克、虎鲸和银河。
 stinkyscape-163: # Swear Loyalities
   flavour: Pick a side. The other four will never forgive you, or the spelling.
   voice:
@@ -7563,6 +7563,38 @@ stinkyscape-t-anomaly-found: # Anomaly Found!
     name: 发现异常！
     base: 将你这一侧的场面放逐，并在原处布置一个随机异常的场面。触发其战吼，目标和选择均随机。
     radiant: 将你这一侧的场面放逐，并在原处布置一个随机的富饶异常的场面。触发其战吼，目标和选择均随机。
+stinkyscape-t-cheap-contract: # Cheap Contract
+  flavour: "The fine print is one line long: don't ask where we got it."
+  voice:
+    cast: Sign here. Quickly.
+  zh:
+    name: 廉价契约
+    base: 发现一张法力值消耗为(0)或(1)的Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗为(0)或(1)的光辉Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
+stinkyscape-t-professional-contract: # Professional Contract
+  flavour: Signed, stamped and only a little bit scorched.
+  voice:
+    cast: All perfectly legal.
+  zh:
+    name: 专业契约
+    base: 发现一张法力值消耗为(2)或(3)的Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗为(2)或(3)的光辉Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
+stinkyscape-t-elite-contract: # Elite Contract
+  flavour: They sent a pilot, a lawyer and a very large crate.
+  voice:
+    cast: Only the finest.
+  zh:
+    name: 精英契约
+    base: 发现一张法力值消耗为(4)或(5)的Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗为(4)或(5)的光辉Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
+stinkyscape-t-supreme-contract: # Supreme Contract
+  flavour: The clause about moons is standard. Please initial by the moon.
+  voice:
+    cast: The deal is sealed!
+  zh:
+    name: 至尊契约
+    base: 发现一张法力值消耗不低于(6)的Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗不低于(6)的光辉Stinkyscape、Stinkyscape+或Stinkyscape++卡牌。它的法力值消耗为(0)。
 stinkyscape-t-ai-01: # Escort Protocol
   flavour: Your safety is my top priority. Please keep your wings inside the formation.
   voice:
@@ -7951,8 +7983,8 @@ traininggrounds-031: # Level Up!
       - The grind pays off.
   zh:
     name: 升级！
-    base: 在你的一个单位攻击后，如果它消灭了一个敌方单位，它变为光辉。
-    radiant: 在你的一个单位攻击后，它变为光辉。
+    base: "光环：你的单位拥有+{stats}/+{stats}。\n在你的一个单位攻击后，如果它消灭了一个敌方单位，它变为光辉。"
+    radiant: "光环：你的单位拥有+{stats}/+{stats}。\n在你的一个单位攻击后，它变为光辉。"
 traininggrounds-032: # Selfless Protector
   flavour: Gave everything, then gave a little more.
   voice:
@@ -8029,8 +8061,8 @@ traininggrounds-038: # Tutorial Master
       - Study hard, students.
   zh:
     name: 教程大师
-    base: "嘲讽\n战吼与亡语：将{cards}张随机训练场牌置入你的手牌。"
-    radiant: "嘲讽\n战吼与亡语：将{cards}张随机光辉训练场牌置入你的手牌。"
+    base: "嘲讽\n亡语：将{cards}张随机训练场牌置入你的手牌。"
+    radiant: "嘲讽\n亡语：将{cards}张随机光辉训练场牌置入你的手牌。"
 traininggrounds-039: # Call to Chaos (Training-Grounds Edition)
   flavour: The final exam, graded by dice.
   voice:
@@ -8554,8 +8586,8 @@ stinkyscapeplus-024: # Forced Propagation
       - One becomes many, dearie.
   zh:
     name: 强制增殖
-    base: "选择你手牌或场上的一张牌。将它的{copy}张复制洗入你的牌库。\n加码(+1)：改为将它的{copy2}张复制洗入你的牌库。"
-    radiant: "选择你手牌或场上的一张牌。将它的{copy}张复制洗入你的牌库，然后强化它们。\n加码(+1)：改为将它的{copy2}张复制洗入你的牌库，然后强化它们。"
+    base: "选择你手牌或场上的一张牌。将它的{copy}张复制洗入你的牌库。"
+    radiant: "选择你手牌或场上的一张牌。将它的{copy}张复制洗入你的牌库，然后强化它们。"
 stinkyscapeplus-025: # Snom Bunny
   flavour: Sweet, fluffy and entirely untrustworthy. It steals while you pet it.
   voice:
@@ -8641,8 +8673,8 @@ stinkyscapeplus-030: # Yeah I’m a War Hero
     previews:
       The first card you draw each turn: 你每回合抽的第一张牌
     name: 没错，我是战争英雄
-    base: 光环：你每回合抽的第一张牌会被替换为一张战争英雄衍生物。
-    radiant: 光环：你每回合抽的第一张牌会被替换为一张光辉战争英雄衍生物。
+    base: "光环：你每回合抽的第一张牌会被替换为一张战争英雄衍生物。\n战吼：抽{draw}张牌。"
+    radiant: "光环：你每回合抽的第一张牌会被替换为一张光辉战争英雄衍生物。\n战吼：抽{draw}张牌。"
 stinkyscapeplus-031: # Soul Read
   flavour: Your hand is an open book to anyone with sharp eyes and a poor conscience.
   voice:
@@ -9234,8 +9266,8 @@ stinkyscapeplus-080: # No Turning Back
     delayed: Launch the next!
   zh:
     name: "一去不返"
-    base: "放逐你的手牌、牌库、墓地和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。现在发射你最弱的一艘，并在你的每个回合开始时再发射一艘。\n法力值消耗为({steepCost})，除非此牌是生成牌，或你在本局对战中已发射{launches}艘星舰。"
-    radiant: "放逐你的手牌、牌库、墓地、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。现在发射你最弱的一艘，并在你的每个回合结束时再发射一艘。\n法力值消耗为({steepCost})，除非此牌是生成牌，或你在本局对战中已发射{launches}艘星舰。"
+    base: "放逐你的手牌、牌库、墓地和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。现在随机发射一艘，并在你的每个回合开始时再发射一艘。\n法力值消耗为({steepCost})，除非此牌是生成牌，或你在本局对战中已发射{launches}艘星舰。"
+    radiant: "放逐你的手牌、牌库、墓地、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。现在随机发射一艘，并在你的每个回合结束时再发射一艘。\n法力值消耗为({steepCost})，除非此牌是生成牌，或你在本局对战中已发射{launches}艘星舰。"
     previews:
       you've launched: 已发射
 stinkyscapeplus-081: # Doomsayer
@@ -9347,8 +9379,8 @@ stinkyscapeplus-089: # Animosity
       - Patience, finally rewarded.
   zh:
     name: 敌意
-    base: "当这张牌在你的牌库中时：你的放逐区有{card}张牌时，施放这张牌。\n将一张随机终点牌置入你的手牌。"
-    radiant: "当这张牌在你的牌库中时：你的放逐区有{card}张牌时，施放这张牌。\n将一张随机光辉终点牌置入你的手牌。"
+    base: "当这张牌在你的牌库或手牌中时：你的放逐区有{card}张牌时，施放这张牌。\n将一张随机终点牌置入你的手牌。"
+    radiant: "当这张牌在你的牌库或手牌中时：你的放逐区有{card}张牌时，施放这张牌。\n将一张随机光辉终点牌置入你的手牌。"
 stinkyscapeplus-090: # Meltdown
   flavour: Runs hot, hits hard, and has never once read the manual.
   voice:
@@ -9427,8 +9459,8 @@ stinkyscapeplus-096: # Open Enrollment
       - Doors wide open!
   zh:
     name: 开放招生
-    base: "将你的手牌填满随机F级牌，若无则为D级牌。\n加码(+2)：它们的法力值消耗减少({discount})点。"
-    radiant: "将你的手牌填满随机光辉F级牌，若无则为D级牌。\n加码(+2)：它们的法力值消耗为({setCost})。"
+    base: "将你的手牌填满随机F级或D级牌。\n加码(+2)：它们的法力值消耗减少({discount})点。"
+    radiant: "将你的手牌填满随机光辉F级或D级牌。\n加码(+2)：它们的法力值消耗为({setCost})。"
 stinkyscapeplus-097: # Selective Enrollment
   flavour: The waiting list is a rumor and the interview is a fight.
   voice:
@@ -9437,8 +9469,8 @@ stinkyscapeplus-097: # Selective Enrollment
       - Application denied, darling.
   zh:
     name: 择优招生
-    base: 将{cards}张随机光辉S级牌置入你的手牌，若无则为A级牌。
-    radiant: 将{cards}张随机光辉S级牌置入你的手牌，若无则为A级牌。它们的法力值消耗减少({discount})点。
+    base: 将{cards}张随机光辉S级或A级牌置入你的手牌。
+    radiant: 将{cards}张随机光辉S级或A级牌置入你的手牌。它们的法力值消耗减少({discount})点。
 stinkyscapeplus-098: # Doomed Ship
   flavour: The captain seated them at opposite ends. Fate had notes.
   voice:
@@ -10306,6 +10338,9 @@ stinkyscapeplus-164: # KPIs
     name: KPI
     base: 消灭每张胜率低于这张牌的牌。
     radiant: 消灭每张胜率低于这张牌的敌方牌。
+    previews:
+      every card with a lower win rate than this: 每张胜率低于这张牌的牌
+      every enemy card with a lower win rate than this: 每张胜率低于这张牌的敌方牌
 stinkyscapeplus-165: # Shadiris
   flavour: Sees the future clearly, and would like a word about snacks.
   voice:
@@ -10316,8 +10351,8 @@ stinkyscapeplus-165: # Shadiris
     hit: Foretold, and delivered.
   zh:
     name: 沙迪里斯
-    base: 战吼：施放{casts}次沙迪里斯的幻象，并将{resources}张随机臭臭星景资源牌置入你的手牌。
-    radiant: 战吼：施放{casts}次光辉沙迪里斯的幻象，并将{resources}张随机光辉臭臭星景资源牌置入你的手牌。
+    base: 战吼：施放{casts}次沙迪里斯的幻象。
+    radiant: 战吼：施放{casts}次光辉沙迪里斯的幻象。
 stinkyscapeplus-166: # Mindustrial Revolution
   flavour: The factory gates open at dawn. The union meeting was at four.
   voice:
@@ -10433,8 +10468,8 @@ stinkyscapeplus-t-terminus-starship-red-giant-requiem: # Red Giant Requiem
     death: Sun sets. Curtain.
   zh:
     name: 红巨星安魂曲
-    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带加农炮mk5和灼热弹。"
-    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉加农炮mk5和光辉灼热弹。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带加农炮mk5、超级电容和灼热弹。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉加农炮mk5、光辉超级电容和光辉灼热弹。"
 stinkyscapeplus-t-terminus-starship-cold-exodus: # Cold Exodus
   flavour: Left in a hurry and in layers.
   voice:
@@ -10473,8 +10508,8 @@ stinkyscapeplus-t-terminus-starship-nightfall-covenant: # Nightfall Covenant
     death: Covenant void.
   zh:
     name: 夜幕盟约
-    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带高射炮mk5和毒液弹。"
-    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉高射炮mk5和光辉毒液弹。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带高射炮mk5、吸血弹和毒液弹。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉高射炮mk5、光辉吸血弹和光辉毒液弹。"
 stinkyscapeplus-t-terminus-starship-vacuum-psalm: # Vacuum Psalm
   flavour: A hymn nobody can hear, sung very loudly.
   voice:
@@ -10493,8 +10528,8 @@ stinkyscapeplus-t-terminus-starship-last-light: # Last Light
     death: Last light fades.
   zh:
     name: 最后的光
-    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带导航单元和灾厄迫击炮mk4。"
-    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉导航单元和光辉灾厄迫击炮mk4。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带导航单元、船体增强器和灾厄迫击炮mk4。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉导航单元、光辉船体增强器和光辉灾厄迫击炮mk4。"
 stinkyscapeplus-t-terminus-starship-ashen-skiff: # Ashen Skiff
   flavour: Small, patched, and somehow still the fastest way out.
   voice:
@@ -10503,8 +10538,8 @@ stinkyscapeplus-t-terminus-starship-ashen-skiff: # Ashen Skiff
     death: Sunk in ash.
   zh:
     name: 灰烬小艇
-    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带矿物发射器和灾厄迫击炮mk5。"
-    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉矿物发射器和光辉灾厄迫击炮mk5。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带矿物发射器、修补纳米机器人和灾厄迫击炮mk5。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉矿物发射器、光辉修补纳米机器人和光辉灾厄迫击炮mk5。"
 stinkyscapeplus-t-terminus-starship-final-ferry: # Final Ferry
   flavour: Every seat faces the window, for the view on the way out.
   voice:
@@ -10513,8 +10548,8 @@ stinkyscapeplus-t-terminus-starship-final-ferry: # Final Ferry
     death: Ferry's sunk.
   zh:
     name: 最终渡船
-    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带星件组装器mk3、能量增强器和护盾增强器。"
-    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉星件组装器mk3、光辉能量增强器和光辉护盾增强器。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带星件组装器mk3、太空雷、能量增强器和护盾增强器。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉星件组装器mk3、光辉太空雷、光辉能量增强器和光辉护盾增强器。"
 stinkyscapeplus-t-terminus-starship-dusk-tender: # Dusk Tender
   flavour: It keeps reality steady, mostly by glaring at it.
   voice:
@@ -10523,8 +10558,8 @@ stinkyscapeplus-t-terminus-starship-dusk-tender: # Dusk Tender
     death: Tender down.
   zh:
     name: 黄昏补给舰
-    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带现实稳定器、穿甲弹和蚀毒弹。"
-    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉现实稳定器、光辉穿甲弹和光辉蚀毒弹。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带现实稳定器、穿甲弹、蚀毒弹和船体修复器mk2。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉现实稳定器、光辉穿甲弹、光辉蚀毒弹和光辉船体修复器mk2。"
 stinkyscapeplus-t-terminus-starship-cinder-barge: # Cinder Barge
   flavour: Hauls embers to wherever the fire went.
   voice:
@@ -10533,8 +10568,8 @@ stinkyscapeplus-t-terminus-starship-cinder-barge: # Cinder Barge
     death: Cinders scatter.
   zh:
     name: 余烬驳船
-    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光束炮mk3、火山弹和船体修复器mk1。"
-    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉光束炮mk3、光辉火山弹和光辉船体修复器mk1。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光束炮mk3、加农炮mk3、火山弹和船体修复器mk1。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉光束炮mk3、光辉加农炮mk3、光辉火山弹和光辉船体修复器mk1。"
 stinkyscapeplus-t-terminus-starship-grave-horizon: # Grave Horizon
   flavour: Mines the sky ahead so nothing follows it home.
   voice:
@@ -10543,8 +10578,8 @@ stinkyscapeplus-t-terminus-starship-grave-horizon: # Grave Horizon
     death: Horizon sets.
   zh:
     name: 坟墓地平线
-    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带太空雷发射器和高射炮mk3。"
-    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉太空雷发射器和光辉高射炮mk3。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带太空雷发射器和高射炮mk4。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉太空雷发射器和光辉高射炮mk4。"
 stinkyscapeplus-t-terminus-starship-long-goodbye: # Long Goodbye
   flavour: It waves with every gun at once.
   voice:
@@ -10553,8 +10588,8 @@ stinkyscapeplus-t-terminus-starship-long-goodbye: # Long Goodbye
     death: Goodbye, really.
   zh:
     name: 漫长告别
-    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带舷炮待命和加农炮mk3。"
-    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉舷炮待命和光辉加农炮mk3。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带舷炮待命和加农炮mk4。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉舷炮待命和光辉加农炮mk4。"
 stinkyscapeplus-t-terminus-starship-cold-sun: # Cold Sun
   flavour: Still bright, still lucky, no longer warm.
   voice:
@@ -10563,8 +10598,8 @@ stinkyscapeplus-t-terminus-starship-cold-sun: # Cold Sun
     death: Sun goes dark.
   zh:
     name: 寒冷太阳
-    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带机缘制造者和光束炮mk4。"
-    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉机缘制造者和光辉光束炮mk4。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带机缘制造者和光束炮mk5。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉机缘制造者和光辉光束炮mk5。"
 stinkyscapeplus-t-terminus-starship-final-harvest: # Final Harvest
   flavour: Takes the last ice in the system, and the last word too.
   voice:
@@ -10573,8 +10608,8 @@ stinkyscapeplus-t-terminus-starship-final-harvest: # Final Harvest
     death: Harvest's over.
   zh:
     name: 最终收获
-    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带采冰机mk4和加农炮mk4。"
-    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉采冰机mk4和光辉加农炮mk4。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带采冰机mk4和加农炮mk5。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉采冰机mk4和光辉加农炮mk5。"
 stinkyscapeplus-t-terminus-starship-starless-hymn: # Starless Hymn
   flavour: Sings where no star is left to listen.
   voice:
@@ -10583,8 +10618,8 @@ stinkyscapeplus-t-terminus-starship-starless-hymn: # Starless Hymn
     death: Hymn ends.
   zh:
     name: 无星圣歌
-    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带特里拉3型和连发炮mk4。"
-    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉特里拉3型和光辉连发炮mk4。"
+    base: "飞行，远程\n休眠直到发射，绝不会手动发射。携带特里拉3型和连发炮mk5。"
+    radiant: "飞行，远程\n休眠直到发射，绝不会手动发射。携带光辉特里拉3型和光辉连发炮mk5。"
 stinkyscapeplus-t-ai-01: # Hallucinated Kiwi
   flavour: It was definitely a kiwi. The kiwi disagrees.
   voice:
@@ -13023,8 +13058,8 @@ stinkyscapeplusplus-014: # Precision Miner mk5
     hurt: Recalibrating, ouch.
   zh:
     name: 精密采矿机mk5
-    base: "星舰部件\n激活2：发现一个臭臭星景资源。"
-    radiant: "星舰部件\n激活2：发现一个光辉臭臭星景资源。"
+    base: "星舰部件\n激活：发现{resources}个臭臭星景资源。"
+    radiant: "星舰部件\n激活：发现{resources}个光辉臭臭星景资源。"
 stinkyscapeplusplus-015: # Strip Miner mk4
   flavour: Quantity has a quality all its own, and that quality is mostly gravel.
   voice:
@@ -13877,8 +13912,8 @@ vainglorious-050: # Conjure Drakes
     cast: Drakes, come!
   zh:
     name: "召唤幼龙"
-    base: "在本局对战的剩余时间内，你的手牌上限为{size}。将每种幼龙各一张置入你的手牌。"
-    radiant: "在本局对战的剩余时间内，你的手牌上限为{size}。将每种光辉幼龙各一张置入你的手牌。"
+    base: "在本局对战的剩余时间内，你的手牌上限为{size}。将{drakes}张不同的随机幼龙置入你的手牌。它们的法力值消耗为({setCost})。"
+    radiant: "在本局对战的剩余时间内，你的手牌上限为{size}。将{drakes}张不同的随机光辉幼龙置入你的手牌。它们的法力值消耗为({setCost})。"
 vainglorious-051: # GIGA Drake
   flavour: It eats whichever meal is bigger.
   voice:
@@ -14074,8 +14109,8 @@ vainglorious-069: # Yates
     death: Pack scatters.
   zh:
     name: "耶茨"
-    base: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，你打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位{attacks}次，每次攻击比上一次多造成{percent}%的伤害。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成{damage}点伤害，此纵列中的为{laneDamage}点。\n铁律：将此单位堆叠在你的一个单位上。此单位和其下方的单位获得“激活：轮换此牌堆。新的顶部单位获得冲锋，但本回合无法攻击英雄。”"
-    radiant: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，任意玩家打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位{attacks}次，每次攻击比上一次多造成{percent}%的伤害。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成{damage}点伤害，此纵列中的为{laneDamage}点。\n铁律：将此单位堆叠在你的一个单位上。此单位和其下方的单位获得“激活：轮换此牌堆。新的顶部单位获得冲锋，但本回合无法攻击英雄。”"
+    base: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，你打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位{attacks}次。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成{damage}点伤害，此纵列中的为{laneDamage}点。\n铁律：获得“激活：与一个友方单位双人。只能使用一次。”"
+    radiant: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，任意玩家打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位{attacks}次。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成{damage}点伤害，此纵列中的为{laneDamage}点。\n铁律：获得“激活：与一个友方单位双人。该单位变为光辉。只能使用一次。”"
 vainglorious-070: # Windmill
   flavour: It grinds grain, and sometimes sheep.
   voice:
@@ -14381,8 +14416,8 @@ vainglorious-087-1: # Reforger
     cast: Reforged!
   zh:
     name: "重铸器"
-    base: "将你手牌中的一张牌变形为一张与其共享标签的随机牌；如果它没有标签，则变形为一张随机牌。强化该牌。"
-    radiant: "选择你手牌中的一张牌。发现一张与其共享标签的牌，并将其变形为该牌。如果它没有标签，则将其变形为一张随机牌。强化该牌。"
+    base: "将你手牌中的一张牌变形为一张与其共享标签的随机牌；如果它没有标签，则变形为一张随机牌。强化该牌{buffs}次。"
+    radiant: "选择你手牌中的一张牌。发现一张与其共享标签的牌，并将其变形为该牌。如果它没有标签，则将其变形为一张随机牌。强化该牌{buffs}次。"
 vainglorious-088: # Small Grab Bag
   flavour: Smaller bag, same hope.
   voice:
@@ -14397,8 +14432,8 @@ vainglorious-089: # Eternal Forge
     cast: Hammer down.
   zh:
     name: "永恒熔炉"
-    base: "激活2：将一个重铸器置入你的手牌。"
-    radiant: "激活2：将一个光辉重铸器置入你的手牌。"
+    base: "激活：将一个重铸器置入你的手牌。"
+    radiant: "激活：将一个光辉重铸器置入你的手牌。"
 vainglorious-090: # Armed and Dangerous
   flavour: Shopping spree, delivered straight to the field.
   voice:
@@ -14700,10 +14735,10 @@ vainglorious-118: # Eve of Harvest
     cast: Reap the bounty.
   zh:
     name: "丰收前夜"
-    base: "法术伤害+1\n光环：你的法术拥有吸血。\n在你的法术累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张随机牌变为光辉。"
-    radiant: "法术伤害+2\n光环：你的法术拥有吸血。\n在你的法术累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张随机牌变为光辉。"
+    base: "法术伤害+1\n光环：你的法术拥有吸血。\n你的法术每累计恢复{heal}点生命值，使你手牌中的一张随机牌变为光辉。"
+    radiant: "法术伤害+2\n光环：你的法术拥有吸血。\n你的法术每累计恢复{heal}点生命值，使你手牌中的一张随机牌变为光辉。"
     previews:
-      "After your Spells heal {heal} in all": "你的法术累计恢复{heal}点生命值"
+      "Every time your Spells heal {heal} in all": "你的法术每累计恢复{heal}点生命值"
 vainglorious-119: # Soulfire
   flavour: Burns twice as bright the second time around.
   voice:
@@ -15134,40 +15169,40 @@ vainglorious-163: # Roll Lock: Top
     cast: Top lane locked.
   zh:
     name: "定位锁定：上路"
-    base: "召唤一个上路菜鸡和一个上路手机废柴。将美穗、暴躁颚、黑羽、罗娜、格雷芙和焦耳置入你的手牌。"
-    radiant: "召唤一个光辉上路菜鸡和一个光辉上路手机废柴。将光辉美穗、光辉暴躁颚、光辉黑羽、光辉罗娜、光辉格雷芙和光辉焦耳置入你的手牌。"
+    base: "召唤一个上路菜鸡和一个上路手机废柴。将以下随机{units}张置入你的手牌：美穗、暴躁颚、黑羽、罗娜、格雷芙和焦耳。"
+    radiant: "召唤一个光辉上路菜鸡和一个光辉上路手机废柴。将以下随机{units}张置入你的手牌：光辉美穗、光辉暴躁颚、光辉黑羽、光辉罗娜、光辉格雷芙和光辉焦耳。"
 vainglorious-164: # Roll Lock: Jungle
   flavour: Six junglers, one jungle, and not a single camp left for anyone.
   voice:
     cast: Camps are mine!
   zh:
     name: "定位锁定：打野"
-    base: "召唤一个打野菜鸡和一个打野手机废柴。将克鲁尔、塔卡、阿尔法、科什卡、凯瑟琳和玛琳置入你的手牌。"
-    radiant: "召唤一个光辉打野菜鸡和一个光辉打野手机废柴。将光辉克鲁尔、光辉塔卡、光辉阿尔法、光辉科什卡、光辉凯瑟琳和光辉玛琳置入你的手牌。"
+    base: "召唤一个打野菜鸡和一个打野手机废柴。将以下随机{units}张置入你的手牌：克鲁尔、塔卡、阿尔法、科什卡、凯瑟琳和玛琳。"
+    radiant: "召唤一个光辉打野菜鸡和一个光辉打野手机废柴。将以下随机{units}张置入你的手牌：光辉克鲁尔、光辉塔卡、光辉阿尔法、光辉科什卡、光辉凯瑟琳和光辉玛琳。"
 vainglorious-165: # Roll Lock: Mid
   flavour: Everyone wanted mid. Now everyone has it.
   voice:
     cast: Mid lane, all mine!
   zh:
     name: "定位锁定：中路"
-    base: "召唤一个中路菜鸡和一个中路手机废柴，并触发它们的战吼。将伊什塔尔、佩塔尔、瑟莱斯特、男爵、斯卡夫和莱拉置入你的手牌。"
-    radiant: "召唤一个光辉中路菜鸡和一个光辉中路手机废柴，并触发它们的战吼。将光辉伊什塔尔、光辉佩塔尔、光辉瑟莱斯特、光辉男爵、光辉斯卡夫和光辉莱拉置入你的手牌。"
+    base: "召唤一个中路菜鸡和一个中路手机废柴，并触发它们的战吼。将以下随机{units}张置入你的手牌：伊什塔尔、佩塔尔、瑟莱斯特、男爵、斯卡夫和莱拉。"
+    radiant: "召唤一个光辉中路菜鸡和一个光辉中路手机废柴，并触发它们的战吼。将以下随机{units}张置入你的手牌：光辉伊什塔尔、光辉佩塔尔、光辉瑟莱斯特、光辉男爵、光辉斯卡夫和光辉莱拉。"
 vainglorious-166: # Roll Lock: Support
   flavour: Six supports, endless wards, and nobody willing to carry.
   voice:
     cast: Wards for days.
   zh:
     name: "定位锁定：辅助"
-    base: "召唤一个辅助菜鸡和一个辅助手机废柴。将兰斯、阿丹、搅动行者、耶茨、菲恩和罗蕾莱置入你的手牌。"
-    radiant: "召唤一个光辉辅助菜鸡和一个光辉辅助手机废柴。将光辉兰斯、光辉阿丹、光辉搅动行者、光辉耶茨、光辉菲恩和光辉罗蕾莱置入你的手牌。"
+    base: "召唤一个辅助菜鸡和一个辅助手机废柴。将以下随机{units}张置入你的手牌：兰斯、阿丹、搅动行者、耶茨、菲恩和罗蕾莱。"
+    radiant: "召唤一个光辉辅助菜鸡和一个光辉辅助手机废柴。将以下随机{units}张置入你的手牌：光辉兰斯、光辉阿丹、光辉搅动行者、光辉耶茨、光辉菲恩和光辉罗蕾莱。"
 vainglorious-167: # Roll Lock: Bot
   flavour: Bot lane, where the carries live and the supports apologize.
   voice:
     cast: Bot lane carries!
   zh:
     name: "定位锁定：下路"
-    base: "召唤一个下路菜鸡和一个下路手机废柴。将红隼、林戈、巴普蒂斯特、SAW、维奥拉和沃克斯置入你的手牌。"
-    radiant: "召唤一个光辉下路菜鸡和一个光辉下路手机废柴。将光辉红隼、光辉林戈、光辉巴普蒂斯特、光辉SAW、光辉维奥拉和光辉沃克斯置入你的手牌。"
+    base: "召唤一个下路菜鸡和一个下路手机废柴。将以下随机{units}张置入你的手牌：红隼、林戈、巴普蒂斯特、SAW、维奥拉和沃克斯。"
+    radiant: "召唤一个光辉下路菜鸡和一个光辉下路手机废柴。将以下随机{units}张置入你的手牌：光辉红隼、光辉林戈、光辉巴普蒂斯特、光辉SAW、光辉维奥拉和光辉沃克斯。"
 vainglorious-168: # Roll Queue Enabled
   flavour: Finally, a team where everyone plays their role. Suspicious.
   voice:
@@ -15402,8 +15437,8 @@ vainglorious-190: # Deal with the Devil
     cast: Sign on the line.
   zh:
     name: "与魔鬼交易"
-    base: "抉择：金属之躯、点金之手、众筹援助或发薪日贷款。\n金属之躯：将你的英雄的生命值设为{health}。它获得护甲{armor}。\n点金之手：在本局对战的剩余时间内，你每回合打出的第一张牌变为光辉，你的所有永久物具有脆弱和易碎{brittle}。\n众筹援助：召唤一个战鼓团块。它有些不对劲。\n发薪日贷款：将你的法力值上限设为{mana}，并获得{mana}点法力值。在本局对战的剩余时间内，你不再获得法力水晶，并在你的每个回合结束时失去一点法力值上限。"
-    radiant: "抉择：金属之躯、点金之手、众筹援助或发薪日贷款。\n金属之躯：将你的英雄的生命值设为{health}。它获得护甲{armor}。\n点金之手：在本局对战的剩余时间内，你每回合打出的前2张牌变为光辉，你的所有永久物具有脆弱和易碎{brittle}。\n众筹援助：召唤一个战鼓团块。它有一点不对劲。\n发薪日贷款：将你的法力值上限设为{mana}，并获得{mana}点法力值。在本局对战的剩余时间内，你不再获得法力水晶，并在你的每个回合结束时失去一点法力值上限。"
+    base: "抉择：金属之躯、点金之手、众筹援助或发薪日贷款。\n金属之躯：将你的英雄的生命值设为{health}。它获得护甲{armor}。\n点金之手：在本局对战的剩余时间内，你每回合打出的第一张牌变为光辉，你的所有单位具有脆弱。\n众筹援助：召唤一个战鼓团块。它有些不对劲。\n发薪日贷款：将你的法力值上限设为{mana}，并获得{mana}点法力值。在本局对战的剩余时间内，你不再获得法力水晶，并在你的每个回合结束时失去一点法力值上限。"
+    radiant: "抉择：金属之躯、点金之手、众筹援助或发薪日贷款。\n金属之躯：将你的英雄的生命值设为{health}。它获得护甲{armor}。\n点金之手：在本局对战的剩余时间内，你每回合打出的前2张牌变为光辉，你的所有单位具有脆弱。\n众筹援助：召唤一个战鼓团块。它有一点不对劲。\n发薪日贷款：将你的法力值上限设为{mana}，并获得{mana}点法力值。在本局对战的剩余时间内，你不再获得法力水晶，并在你的每个回合结束时失去一点法力值上限。"
 vainglorious-191: # Vain Crystal
   flavour: Pour your life into the crystal and it pays you back in fireworks.
   voice:
@@ -15765,6 +15800,38 @@ vainglorious-220: # The Forgotten
     name: "被遗忘者"
     base: "分解\n弃牌时施放。\n被分解时，你的对手随机弃掉{discards}张牌。\n回合结束时：放逐你墓地中的一张牌。\n亡语：召唤一个遗忘之回响。"
     radiant: "分解\n弃牌时施放。\n被分解时，你的对手随机弃掉{discards}张牌。\n回合结束时：放逐你墓地中的一张牌。\n亡语：召唤一个光辉遗忘之回响。"
+vainglorious-t-cheap-covenant: # Cheap Covenant
+  flavour: Sworn on a borrowed sword, which must be returned by noon.
+  voice:
+    cast: A pinky promise!
+  zh:
+    name: 廉价盟约
+    base: 发现一张法力值消耗为(0)或(1)的Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗为(0)或(1)的光辉Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
+vainglorious-t-professional-covenant: # Professional Covenant
+  flavour: Three witnesses, two seals and one minion holding the pen.
+  voice:
+    cast: Duly witnessed.
+  zh:
+    name: 专业盟约
+    base: 发现一张法力值消耗为(2)或(3)的Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗为(2)或(3)的光辉Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
+vainglorious-t-elite-covenant: # Elite Covenant
+  flavour: The Halcyon Fold blesses this purchase. No refunds.
+  voice:
+    cast: Sworn in crystal.
+  zh:
+    name: 精英盟约
+    base: 发现一张法力值消耗为(4)或(5)的Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗为(4)或(5)的光辉Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
+vainglorious-t-supreme-covenant: # Supreme Covenant
+  flavour: Break it and the Vain comes for you. Keep it and it comes with you.
+  voice:
+    cast: The oath binds all.
+  zh:
+    name: 至尊盟约
+    base: 发现一张法力值消耗不低于(6)的Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
+    radiant: 发现一张法力值消耗不低于(6)的光辉Vainglorious或Vainglorious+卡牌。它的法力值消耗为(0)。
 infiniteassault-001: # Seed Drone
   flavour: Seed 42. Everything after this is deterministic, allegedly.
   voice:
@@ -19611,8 +19678,8 @@ vaingloriousplus-004: # Roll Lock: River
     cast: We live in the river.
   zh:
     name: "定位锁定：河道"
-    base: "召唤一个河道菜鸡和一个河道手机废柴，并触发它们的战吼。将斯凯、瓦莫斯先生、克洛芙、嘉夫卡、奥佐和布里姆·斯托纳置入你的手牌。"
-    radiant: "召唤一个光辉河道菜鸡和一个光辉河道手机废柴，并触发它们的战吼。将光辉斯凯、光辉瓦莫斯先生、光辉克洛芙、光辉嘉夫卡、光辉奥佐和光辉布里姆·斯托纳置入你的手牌。"
+    base: "召唤一个河道菜鸡和一个河道手机废柴，并触发它们的战吼。将以下随机{units}张置入你的手牌：斯凯、瓦莫斯先生、克洛芙、嘉夫卡、奥佐和布里姆·斯托纳。"
+    radiant: "召唤一个光辉河道菜鸡和一个光辉河道手机废柴，并触发它们的战吼。将以下随机{units}张置入你的手牌：光辉斯凯、光辉瓦莫斯先生、光辉克洛芙、光辉嘉夫卡、光辉奥佐和光辉布里姆·斯托纳。"
 vaingloriousplus-004-1: # River Loser
   flavour: Not a lane, not a jungle, not invited. He sits in the water and calls it a role.
   voice:
@@ -19669,8 +19736,8 @@ vaingloriousplus-008: # Brim Stoner
     death: Totally... burnt out.
   zh:
     name: "布里姆·斯托纳"
-    base: "战吼：在任意一方放置{smokes}个烟雾。\n光环：你这一侧的烟雾使你的单位获得暴怒。\n回合结束时：敌方一侧的每个烟雾对其纵列中的敌方单位施加燃烧{burn}，若没有则对敌方英雄施加。"
-    radiant: "战吼：在任意一方放置{smokes}个烟雾。\n光环：你这一侧的烟雾使你的单位获得暴怒。\n回合结束时：敌方一侧的每个烟雾对其纵列中的敌方单位施加燃烧{burn}，若没有则对敌方英雄施加。"
+    base: "战吼：在任意一方放置{smokes}个烟雾。\n光环：与烟雾双人的友方单位获得暴怒，敌方单位获得燃烧{burn}。"
+    radiant: "战吼：在任意一方放置{smokes}个烟雾。\n光环：与烟雾双人的友方单位获得暴怒，敌方单位获得燃烧{burn}。"
 vaingloriousplus-009: # DC Kitten
   flavour: Moderator of three servers. Has never left the chair, the call or a paid gift unopened.
   voice:
@@ -19854,8 +19921,8 @@ vaingloriousplus-t-smoke: # Smoke
     cast: Smoke's up.
   zh:
     name: "烟雾"
-    base: "堆叠，灵活，易碎3\n激活：将此牌移至其堆叠的底部，或移回顶部。"
-    radiant: "堆叠，灵活，易碎3\n激活2：将此牌移至其堆叠的底部，或移回顶部。"
+    base: "堆叠，灵活，双人-左，易碎3"
+    radiant: "堆叠，灵活，双人-左，易碎5"
 vaingloriousplus-t-false-vacuum: # False Vacuum
   flavour: Reality turned out to be a draft, and someone just pressed save.
   voice:
@@ -19974,6 +20041,248 @@ jlorejlards-013: # Cursed Pig
     name: 诅咒之猪
     base: 抽到时施放：失去{valor}点勇武。
     radiant: 抽到时施放：失去{valor}点勇武。
+jlorejlards-014: # Market
+  flavour: Everything has a price. Most of it is negotiable.
+  voice:
+    cast: "Step right up, friend."
+  zh:
+    name: 集市
+    base: 抽{draw}张牌。获得{buys}次购买次数和{mana}点法力值。
+    radiant: 抽{draw}张牌。获得{buys}次购买次数和{mana}点法力值。
+jlorejlards-015: # Big Spenda
+  flavour: The tab is open. So is every other tab.
+  voice:
+    play: Drinks on me!
+    attack: Keep the change.
+    death: Put it... on credit.
+  zh:
+    name: 豪掷大佬
+    base: 战吼：抽{draw}张牌。获得{buys}次购买次数和{mana}点法力值。
+    radiant: 战吼：抽{draw}张牌。获得{buys}次购买次数和{mana}点法力值。
+jlorejlards-016: # Careful Investment
+  flavour: Past performance is no promise. Read that part twice.
+  voice:
+    cast: Patience pays interest.
+  zh:
+    name: 稳健投资
+    base: 抽{draw}张牌。在下个回合获得{mana}点法力值。
+    radiant: 抽{draw}张牌。在下个回合获得{mana}点法力值。
+jlorejlards-017: # ISDA Agreement
+  flavour: Fourteen pages of definitions, then one signature.
+  voice:
+    cast: Fourteen pages. Enjoy.
+  zh:
+    name: ISDA协议
+    base: 获得{buys}次购买次数。放逐这张牌。
+    radiant: 获得{buys}次购买次数。
+jlorejlards-018: # Express Shipping
+  flavour: It arrived before you were sure you wanted it.
+  voice:
+    cast: Package for you!
+  zh:
+    name: 特快专递
+    base: 你在本回合购买的下一张牌置入你的手牌。获得{mana}点法力值。
+    radiant: 你在本回合购买的下一张牌置入你的手牌。获得{mana}点法力值。
+jlorejlards-019: # Miracle Prep
+  flavour: They studied for eleven minutes. It was enough.
+  voice:
+    cast: "Somehow, I'm ready."
+  zh:
+    name: 奇迹备战
+    base: 你在本回合购买的下一张牌的费用减少({discount})。
+    radiant: 你在本回合购买的下一张牌的费用减少({discount})。
+jlorejlards-020: # Blackout
+  flavour: The lights go out. The shutters come down.
+  voice:
+    cast: Who turned that off?
+  zh:
+    name: 大停电
+    base: 锁定一个轮选牌堆，直到你的下个回合结束。抽{draw}张牌。
+    radiant: 锁定所有轮选牌堆，直到你的下个回合结束。抽{draw}张牌。
+jlorejlards-021: # Simple Refining
+  flavour: Heat it, skim it, call it something nicer.
+  voice:
+    cast: Out with the dross.
+  zh:
+    name: 初级精炼
+    base: 将你的墓地中的{count}张铜币变形成为银币。
+    radiant: 将你的墓地中的{count}张铜币变形成为银币。
+jlorejlards-022: # Advanced Refining
+  flavour: Pressure makes diamonds. The invoice makes more pressure.
+  voice:
+    cast: Nearly perfect purity.
+  zh:
+    name: 高级精炼
+    base: 在你的墓地中，将{count}张铜币变形成为银币，{count}张银币变形成为金币，{count}张金币变形成为钻石。
+    radiant: 在你的墓地中，将{count}张铜币变形成为银币，{count}张银币变形成为金币，{count}张金币变形成为钻石。
+jlorejlards-023: # Daylight Salesman
+  flavour: Sells umbrellas in the sun and means every word.
+  voice:
+    play: Everything must go!
+    attack: Limited time offer!
+    death: No... refunds...
+  zh:
+    name: 日光推销员
+    base: 战吼：放逐一张手牌。如果放逐了，获得{mana}点法力值。
+    radiant: 战吼：放逐一张手牌。如果放逐了，获得{mana}点法力值。
+jlorejlards-024: # Moonlight Salesman
+  flavour: Nobody asks what is in the coat. Everybody buys it.
+  voice:
+    play: Come closer. Quietly.
+    attack: You saw nothing.
+    death: Shop's closed...
+  zh:
+    name: 月光推销员
+    base: 战吼：放逐一张手牌。如果放逐了，抽{draw}张牌。
+    radiant: 战吼：放逐一张手牌。如果放逐了，抽{draw}张牌。
+jlorejlards-025: # Day Trader
+  flavour: Three screens, two phones and one very bad feeling.
+  voice:
+    play: Buy the dip!
+    attack: "Sell, sell, sell!"
+    death: Margin... called.
+  zh:
+    name: 日内交易员
+    base: 战吼：你的墓地中每有一张银币，获得{mana}点法力值。
+    radiant: 战吼：你的墓地中每有一张银币，获得{mana}点法力值。
+jlorejlards-026: # Goldoron
+  flavour: It eats rocks and leaves rent.
+  voice:
+    play: GOLD. FOR. YOU.
+    attack: HEAVY HANDS.
+    death: Melting... down...
+  zh:
+    name: 黄金巨怪
+    base: 战吼：将一张金币置入你的墓地。
+    radiant: 战吼：将一张光辉金币置入你的墓地。
+jlorejlards-027: # Virtual Bank Robbery
+  flavour: Nobody was hurt. Several avatars were embarrassed.
+  voice:
+    cast: Hands off the keyboard!
+  zh:
+    name: 虚拟银行劫案
+    base: 将一张罗宝币和一张门票币置入你的墓地。放逐这张牌。
+    radiant: 将一张光辉罗宝币和一张光辉门票币置入你的墓地。放逐这张牌。
+jlorejlards-028: # Baby Witch
+  flavour: She is six. The pig was her idea.
+  voice:
+    play: Made you a pig!
+    attack: Hex! Hex! Tag!
+    death: Telling my mother!
+  zh:
+    name: 小女巫
+    base: 战吼：将{copies}张诅咒之猪置入你对手的墓地。
+    radiant: 战吼：将{copies}张诅咒之猪置入你对手的墓地。
+jlorejlards-029: # Mother Witch
+  flavour: You used to have a lovely hand.
+  voice:
+    play: Something here should squeal.
+    attack: Mind your manners, piglet.
+    death: My daughter... will... finish.
+  zh:
+    name: 女巫之母
+    base: 战吼：将你对手手牌中的{cards}张随机牌变形为诅咒之猪。再将{copies}张诅咒之猪置入其墓地。
+    radiant: 战吼：将你对手手牌中的{cards}张随机牌变形为诅咒之猪。再将{copies}张诅咒之猪置入其墓地。
+jlorejlards-030: # Cult Recruiter
+  flavour: We have cookies. We counted how many you took.
+  voice:
+    play: Welcome! We have cookies!
+    attack: Sign here, please!
+    death: Take... a pamphlet...
+  zh:
+    name: 教团招募者
+    base: 战吼：获得{buys}次购买次数。
+    radiant: 战吼：获得{buys}次购买次数。
+jlorejlards-031: # Cult Leader
+  flavour: He does not ask for much. He asks for it often.
+  voice:
+    play: Yours was always mine.
+    attack: Kneel, then pay.
+    death: The flock... will remember.
+  zh:
+    name: 教团首领
+    base: 战吼：选择一个你的法力值足以支付的轮选牌堆。免费将其中的{copies}张牌置入你的手牌。如果该牌堆因此变空，则夺取你对手手牌、牌库和墓地中所有同名牌。
+    radiant: 战吼：选择一个你的法力值足以支付的轮选牌堆。免费将其中的{copies}张牌置入你的手牌。如果该牌堆因此变空，则夺取你对手手牌、牌库和墓地中所有同名牌。
+jlorejlards-032: # Kwzki Cultist
+  flavour: He joined for the robe. Now there are nine of him.
+  voice:
+    play: One of us! Several!
+    attack: For the holy vowel!
+    death: Another me... will come.
+  zh:
+    name: Kwzki教徒
+    base: 战吼：你每拥有一张Kwzki教徒，便获得{valor}点勇武。
+    radiant: 战吼：你每拥有一张Kwzki教徒，便获得{valor}点勇武。
+jlorejlards-033: # Harbinger
+  flavour: Everyone hears it. Only this one writes it down.
+  voice:
+    play: Hear its call!
+    attack: It already happened!
+    death: Told you so.
+  zh:
+    name: 先兆使者
+    base: 战吼：将你墓地中的{cards}张牌置于你的牌库顶。
+    radiant: 战吼：将你墓地中的{cards}张牌置于你的牌库顶。
+jlorejlards-034: # Tilted Towers
+  flavour: Every bus in the sky is headed here.
+  voice:
+    play: Everyone lands here.
+    attack: Mind the falling floor.
+    death: We rebuild by morning.
+  zh:
+    name: 斜塔镇
+    base: "嘲讽，复生\n亡语：获得{valor}点勇武。"
+    radiant: "嘲讽，复生\n亡语：获得{valor}点勇武。"
+jlorejlards-035: # Midnight Raid
+  flavour: Nobody guards a medal at midnight.
+  voice:
+    cast: Quietly. The shiny ones.
+  zh:
+    name: 午夜突袭
+    base: 夺取{valor}点勇武。
+    radiant: 夺取{valor}点勇武。
+jlorejlards-036: # Ambush Bid
+  flavour: Going once, going twice, going home with me.
+  voice:
+    cast: I'll take the same!
+  zh:
+    name: 伏击竞价
+    base: 当你的对手用法力值购买一张牌时揭示：将该牌的一张复制置入你的墓地。
+    radiant: 当你的对手用法力值购买一张牌时揭示：将该牌的一张光辉复制置入你的墓地。
+jlorejlards-037: # Clipped Wings
+  flavour: He bought the sun. The delivery was a pig.
+  voice:
+    cast: Too high. Come down.
+  zh:
+    name: 折翼
+    base: 当你的对手以({price})或更高的价格购买一张牌时揭示：将{copies}张诅咒之猪置入其墓地。
+    radiant: 当你的对手以({price})或更高的价格购买一张牌时揭示：将{copies}张诅咒之猪置入其墓地。
+jlorejlards-038: # Temple Marketplace
+  flavour: The gods take ten percent and all of the parking.
+  voice:
+    cast: Offerings on the left.
+  zh:
+    name: 神殿集市
+    base: 回合开始时：获得{buys}次购买次数。祈求{prophet}。
+    radiant: 回合开始时：获得{buys}次购买次数。祈求{prophet}。
+jlorejlards-039: # Prophesized Jlore
+  flavour: The prophecy was mostly about money.
+  voice:
+    cast: It was all written.
+  zh:
+    name: 预言中的Jlore
+    base: 抽到时施放：获得{valor}点勇武。
+    radiant: 抽到时施放：获得{valor}点勇武。
+jlorejlards-040: # The Unconcerned Lion
+  flavour: He has seen the bill. He is asleep on it.
+  voice:
+    play: Hm? Oh. A battle.
+    attack: If I must.
+    death: Wake me... after lunch.
+  zh:
+    name: 满不在乎的狮子
+    base: 战吼：抽{draw}张牌。
+    radiant: 战吼：抽{draw}张牌。
 emotes:
   vanilla:
     greetings: Hello. I'm Mr. Vanilla. That's it.

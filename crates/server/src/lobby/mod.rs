@@ -17,24 +17,25 @@
 
 pub mod store;
 
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
 
 use crate::actor::contracts::one_tx;
-use crate::actor::rooms::start_lobby_room;
+use crate::actor::rooms::{CodeScript, ScriptedRoomCodes, mint_room, script_codes_in, start_lobby_room};
 use crate::api::collection::caller_profile;
-use crate::api::crypto::random_code;
 use crate::api::decks::{
-    FrozenChoice, already_in_match, assert_free_to_play, format_at, freeze_choice, in_game, read_mode_choice,
+    FrozenChoice, already_in_match, assert_free_to_play, format_at, freeze_choice, read_mode_choice,
+    seat_refusal,
 };
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as json_response, ok, str};
 use crate::api::queue::{new_seed, new_uuid, seat_coin_p1_first, seed_override_of};
 use crate::app::{App, now_ms};
 use crate::config::{
-    DUOS_ROOM_TTL_MS, LOBBY_READ_ATTEMPTS, MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_LENGTH,
-    ROOM_CODE_MINT_ATTEMPTS, ROOM_CODE_TTL_SECONDS,
+    DUOS_ROOM_TTL_MS, LOBBY_READ_ATTEMPTS, MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_MINT_ATTEMPTS,
+    ROOM_CODE_TTL_SECONDS,
 };
 use crate::db::store::QueueMode;
 use crate::duos::rooms::{
@@ -201,9 +202,9 @@ fn is_member(lobby: &Lobby, id: &str) -> bool {
 
 /// The settings a create's body asks for: `{format: "duel", mode, cardFormat?}`, `{format: "coop",
 /// difficulty}` or `{format: "2v2"}` (R3731000).
-fn read_settings(body: &Value) -> Result<LobbySettings, ApiError> {
+fn read_settings(app: &App, body: &Value) -> Result<LobbySettings, ApiError> {
     match body.get("format").and_then(Value::as_str) {
-        Some("duel") => read_duel(body),
+        Some("duel") => read_duel(app, body),
         Some("coop") => {
             no_card_format(body)?;
             Ok(LobbySettings::Coop {
@@ -220,8 +221,8 @@ fn read_settings(body: &Value) -> Result<LobbySettings, ApiError> {
 
 /// R3730003, R6370000: a 1v1 lobby's `{mode, cardFormat?}`: the card format is All Random's (absent or
 /// `null` is `"all"`), so one on another mode is a 400, even `"all"`.
-fn read_duel(body: &Value) -> Result<LobbySettings, ApiError> {
-    let mode = read_mode(body)?;
+fn read_duel(app: &App, body: &Value) -> Result<LobbySettings, ApiError> {
+    let mode = read_mode(app, body)?;
     if mode != QueueMode::Random {
         no_card_format(body)?;
     }
@@ -241,12 +242,13 @@ fn no_card_format(body: &Value) -> Result<(), ApiError> {
     }
 }
 
-fn read_mode(body: &Value) -> Result<QueueMode, ApiError> {
+fn read_mode(app: &App, body: &Value) -> Result<QueueMode, ApiError> {
     match body.get("mode").and_then(Value::as_str) {
         Some("bo1") => Ok(QueueMode::Bo1),
         Some("bo3") => Ok(QueueMode::Bo3),
         Some("random") => Ok(QueueMode::Random),
-        _ => Err(bad_request(r#""mode" must be "bo1", "bo3" or "random""#)),
+        Some("jlards") if crate::jlards::is_open(app) => Ok(QueueMode::Jlards),
+        _ => Err(crate::jlards::unknown_mode(crate::jlards::is_open(app))),
     }
 }
 
@@ -256,6 +258,7 @@ fn mode_refusal(mode: QueueMode) -> ApiError {
         QueueMode::Bo1 => "This lobby plays Best of 1: pick one of your decks.",
         QueueMode::Bo3 => "This lobby plays Conquest: pick one of your trios.",
         QueueMode::Random => "This lobby plays All random: take a random deck.",
+        QueueMode::Jlards => "This lobby plays Jlore Jlards: nobody brings a deck.",
     };
     ApiError::with_details(
         ApiErrorCode::Conflict,
@@ -507,7 +510,7 @@ fn pick_name(pick: &LobbyPick) -> Option<&str> {
     match &pick.frozen {
         FrozenChoice::Bo1 { deck } => Some(deck.name.as_str()),
         FrozenChoice::Bo3 { trio } => Some(trio.name.as_str()),
-        FrozenChoice::Random { .. } => None,
+        FrozenChoice::Random { .. } | FrozenChoice::Jlards => None,
     }
 }
 
@@ -610,11 +613,21 @@ async fn host_ref(app: &App, host: &str, caller: &str) -> Result<Option<PlayerRe
 
 // ---- The routes ----
 
+thread_local! {
+    static SCRIPTED_CODES: CodeScript = const { RefCell::new(None) };
+}
+
+/// The codes the next private lobbies mint, in tests: `actor/rooms.rs`'s script for 1v1 rooms, as
+/// `duos/rooms.rs` keeps one for co-op rooms.
+pub fn script_lobby_codes(codes: &[&str]) -> ScriptedRoomCodes {
+    script_codes_in(&SCRIPTED_CODES, codes)
+}
+
 /// `POST /api/lobbies` (R3730000), `201 {code}`. R890000, R3730004: at most `MAX_OPEN_ROOMS_PER_HOST`
 /// unstarted lobbies of each format, counted apart from rooms.
 pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
-    let settings = read_settings(&req.body)?;
+    let settings = read_settings(app, &req.body)?;
     assert_free_to_play(app, &profile.id).await?;
     let now = now_ms();
     let open = one_tx!(app.db, |t| {
@@ -627,8 +640,9 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
             "you have too many lobbies open; close one or let one expire",
         ));
     }
-    for _attempt in 0..ROOM_CODE_MINT_ATTEMPTS {
-        let code = random_code(ROOM_CODE_LENGTH);
+    // The attempt's block moves only shared references, so the closure stays callable.
+    let profile = &profile;
+    let minted = mint_room(&SCRIPTED_CODES, |code| async move {
         let lobby = Lobby {
             code: code.clone(),
             host: profile.id.clone(),
@@ -653,17 +667,18 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
                 && t.duos_rooms_get(&code).await?.is_none()
                 && t.lobbies_create(&lobby).await?
         })?;
-        if !created {
-            continue;
-        }
-        tracing::info!(event = "lobby.created", code = %code, hostProfileId = %profile.id, format = settings.format());
-        return Ok(json_response(201, json!({ "code": code })));
-    }
-    tracing::error!(event = "lobby.code.exhausted", attempts = ROOM_CODE_MINT_ATTEMPTS);
-    Err(ApiError::new(
-        ApiErrorCode::Unavailable,
-        "we couldn't make a lobby code; try again",
-    ))
+        Ok(if created { Some(code) } else { None })
+    })
+    .await?;
+    let Some(code) = minted else {
+        tracing::error!(event = "lobby.code.exhausted", attempts = ROOM_CODE_MINT_ATTEMPTS);
+        return Err(ApiError::new(
+            ApiErrorCode::Unavailable,
+            "we couldn't make a lobby code; try again",
+        ));
+    };
+    tracing::info!(event = "lobby.created", code = %code, hostProfileId = %profile.id, format = settings.format());
+    Ok(json_response(201, json!({ "code": code })))
 }
 
 /// `GET /api/lobbies` (R3730004): the caller's unstarted lobbies, newest first (R1075000).
@@ -825,7 +840,7 @@ pub async fn settings(app: &Arc<App>, req: Req) -> ApiResult {
     }
     let next = match lobby.settings {
         LobbySettings::Duel { mode, .. } => {
-            let asked = read_duel(&req.body)?;
+            let asked = read_duel(app, &req.body)?;
             if asked == lobby.settings {
                 return Ok(no_content());
             }
@@ -869,13 +884,13 @@ pub async fn pick(app: &Arc<App>, req: Req) -> ApiResult {
     let lobby = load_open(app, &req, &profile.id).await?;
     let choice = match lobby.settings {
         LobbySettings::Duel { mode, .. } => {
-            let choice = read_mode_choice(&req.body)?;
+            let choice = read_mode_choice(app, &req.body)?;
             if choice.mode() != mode {
                 return Err(mode_refusal(mode));
             }
             choice
         }
-        LobbySettings::Coop { .. } | LobbySettings::TwoVTwo => read_choice(&req.body)?,
+        LobbySettings::Coop { .. } | LobbySettings::TwoVTwo => read_choice(app, &req.body)?,
     };
     let frozen = freeze_choice(app, &profile.id, &choice).await?;
     let Some(place) = place_of(&lobby, &profile.id) else {
@@ -1161,8 +1176,8 @@ async fn begin_game(
     // reads; each door below moves its own copy.
     let refusal_host = host_id.clone();
     let refusal = move |taken: &Taken| {
-        if taken.profile == refusal_host {
-            in_game(&taken.seat)
+        if taken.profile == refusal_host || taken.seat.is_none() {
+            seat_refusal(taken)
         } else {
             conflict("busy", others_word)
         }

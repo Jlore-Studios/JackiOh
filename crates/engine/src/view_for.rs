@@ -786,8 +786,12 @@ fn with_trade_reason(
 }
 
 /// R3777001: face-down cards a listed play, activation or Heroic Power targets, by bare id (R177, R227) and
-/// back's zone (R821000); skipped when none is face-down to the viewer.
-fn hidden_targets_of(state: &GameState, viewer: PlayerId) -> Option<Vec<HiddenTargetView>> {
+/// back's zone (R821000); skipped when none is face-down to the viewer. R10370006: and those `premoves` target.
+fn hidden_targets_of(
+    state: &GameState,
+    viewer: PlayerId,
+    premoves: &[ActionBody],
+) -> Option<Vec<HiddenTargetView>> {
     let any_face_down = PLAYER_IDS.iter().any(|&side| {
         slots_of(side, Row::Backrow)
             .into_iter()
@@ -798,10 +802,10 @@ fn hidden_targets_of(state: &GameState, viewer: PlayerId) -> Option<Vec<HiddenTa
         return None;
     }
     let mut out: Vec<HiddenTargetView> = Vec::new();
-    for action in crate::reduce::legal_actions(state, viewer) {
+    for action in crate::reduce::legal_actions(state, viewer).iter().chain(premoves) {
         let (ActionBody::Play { targets, .. }
         | ActionBody::Activate { targets, .. }
-        | ActionBody::ActivatePower { targets, .. }) = &action
+        | ActionBody::ActivatePower { targets, .. }) = action
         else {
             continue;
         };
@@ -992,21 +996,31 @@ fn shown_keywords(keywords: &[Keyword]) -> Vec<Keyword> {
 /// Where a viewed field card lies in its pile (§3.2).
 #[derive(Clone, Copy)]
 enum PilePlace<'a> {
-    /// It acts, over these dormant cards (R13), top first.
+    /// It acts, before these cards beneath it, top first: its Two-Man rears, then the dormant ones (R13).
     Top(&'a [CardInstance]),
+    /// R10343025: it acts from behind its zone's top.
+    Rear,
     /// R10178000: dormant under another: its state is shown, and nothing it could do.
     Beneath,
 }
 
 impl<'a> PilePlace<'a> {
     fn acts(self) -> bool {
-        matches!(self, PilePlace::Top(_))
+        !matches!(self, PilePlace::Beneath)
     }
 
+    fn rears(self) -> &'a [CardInstance] {
+        match self {
+            PilePlace::Top(beneath) => crate::zones::rears_among(beneath),
+            PilePlace::Rear | PilePlace::Beneath => &[],
+        }
+    }
+
+    /// The dormant cards beneath it.
     fn under(self) -> &'a [CardInstance] {
         match self {
-            PilePlace::Top(under) => under,
-            PilePlace::Beneath => &[],
+            PilePlace::Top(beneath) => &beneath[self.rears().len()..],
+            PilePlace::Rear | PilePlace::Beneath => &[],
         }
     }
 }
@@ -1040,6 +1054,22 @@ fn beneath_views(
                 BackrowView::Public(view)
             }
         })
+        .collect();
+    (!views.is_empty()).then_some(views)
+}
+
+/// R10343025: a pile's Two-Man rears, or no key.
+fn rear_views(
+    state: &GameState,
+    auras: &AuraTable<'_>,
+    judging: Judging,
+    place: PilePlace<'_>,
+    viewer: PlayerId,
+) -> Option<Vec<UnitView>> {
+    let views: Vec<UnitView> = place
+        .rears()
+        .iter()
+        .map(|rear| unit_view_of(state, auras, judging, rear, PilePlace::Rear, viewer))
         .collect();
     (!views.is_empty()).then_some(views)
 }
@@ -1115,6 +1145,7 @@ fn unit_view_of(
         counters: top.counters,
         buried: crate::capped_i32(place.under().len()),
         beneath: beneath_views(state, auras, judging, place.under(), viewer),
+        rears: rear_views(state, auras, judging, place, viewer),
         can_act: acts && can_act(state, auras, top),
         // R243, §6.3 Vanilla: text gone, which the client's definition cannot say.
         vanilla: if top.vanilla { Some(true) } else { None },
@@ -1327,7 +1358,7 @@ fn public_backrow_view(
     // The pile rides the backrow card, never its `unit` block.
     let unit_place = match place {
         PilePlace::Top(_) => PilePlace::Top(&[]),
-        PilePlace::Beneath => PilePlace::Beneath,
+        PilePlace::Rear | PilePlace::Beneath => place,
     };
     PublicBackrowView {
         instance_id: view.instance_id,
@@ -1397,6 +1428,7 @@ fn public_backrow_view(
         vanilla: if card.vanilla { Some(true) } else { None },
         buried: buried_shown(place.under()),
         beneath: beneath_views(state, auras, judging, place.under(), viewer),
+        rears: rear_views(state, auras, judging, place, viewer),
         // R1081000: a standing backrow Unit, as `active_units_of` counts it. R10178000: every card of a unit
         // pile wears one, as its top does.
         unit: (in_unit_zone || is_standing_unit(state, card))
@@ -3550,6 +3582,9 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
     let auras = AuraTable::lazy(state);
     let judging = crate::subsystems::feng_shui::judging(state);
     let (events, causes) = recent_events(state, player_id);
+    let jlards = crate::jlards::view::jlards_view(state, player_id);
+    let premoves = jlards.as_ref().and_then(|jlards| jlards.premoves.as_deref());
+    let hidden_targets = hidden_targets_of(state, player_id, premoves.unwrap_or_default());
     let mut view = PlayerView {
         viewer: player_id,
         turn: state.turn,
@@ -3592,7 +3627,7 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
         // R1853000, R1853003: the open Marketplace, as the viewer reads it.
         marketplace: crate::marketplace::marketplace_view(state, player_id),
         // §19.6.
-        jlards: crate::jlards::view::jlards_view(state, player_id),
+        jlards,
         // R3554000, R3554002: the hole and the slash, public on both seats.
         black_hole: state
             .black_hole
@@ -3600,7 +3635,7 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
             .map(|hole| BlackHoleView::of(hole, hole.closes_at())),
         slashed_lane: state.slashed_lane,
         // R3777001: face-down cards the viewer's actions target, with zones.
-        hidden_targets: hidden_targets_of(state, player_id),
+        hidden_targets,
         // R8517001: index for index with `events`.
         causes,
     };

@@ -44,8 +44,8 @@ export const routeChunks = {
   duos: routeChunk(() => import("../duos/DuosRoute.tsx")),
   // #9262: Battlegrounds' door, its rules and its custom lobbies; a game's board is a chunk of its own.
   battlegrounds: routeChunk(() => import("../battlegrounds/BattlegroundsRoutes.tsx")),
-  // #10376: Jlore Jlards' screens: today the game against the AI.
-  jlardsPractice: routeChunk(() => import("../jlards/JlardsRoutes.tsx")),
+  // #10376, #10378: Jlore Jlards' door, its rules and its game against the AI.
+  jlards: routeChunk(() => import("../jlards/JlardsRoutes.tsx")),
   /** R3730000: a private lobby. */
   lobby: routeChunk(() => import("../lobby/LobbyScreen.tsx")),
   // R768000: the recent games and their replays.
@@ -107,7 +107,7 @@ const ENGINE_CHUNKS: ReadonlySet<RouteChunkName> = new Set<RouteChunkName>([
   "series",
   "duos",
   "battlegrounds",
-  "jlardsPractice",
+  "jlards",
   "lobby",
   "watch",
   "dungeon",
@@ -137,7 +137,7 @@ export function chunkAt(path: string): RouteChunkName | null {
   if (watchIdOf(pathname) !== null) return "watch";
   if (duosIdOf(pathname) !== null) return "duos";
   if (isBattlegroundsPath(pathname)) return "battlegrounds";
-  if (isJlardsPath(pathname)) return "jlardsPractice";
+  if (isJlardsPath(pathname)) return "jlards";
   if (lobbyCodeOf(pathname) !== null) return "lobby";
   if (dailyIdOf(pathname) !== null) return "dailyGame";
   // R9231000

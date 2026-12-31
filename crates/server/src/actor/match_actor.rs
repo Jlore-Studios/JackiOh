@@ -20,6 +20,7 @@ use std::time::Duration;
 use indexmap::IndexMap;
 use tokio::sync::{mpsc, oneshot};
 
+use jackioh_engine::jlards::JlardsSetup;
 use jackioh_engine::{
     Action, ActionBody, EmoteId, GameOverReason, PLAYER_IDS, PerPlayer, Pilot, PlayerId, PlayerView,
     PortraitId, Winner, deal_emote_hand, emote_gate, hand_holds, picked_emote_hand, portrait_or_default,
@@ -41,7 +42,7 @@ use crate::actor::clock::{Timer, after};
 use crate::actor::contracts::{
     ActorDeps, RecordResultInput, SocketHandlers, TerminalOutcome, VoidMatchInput, one_tx,
 };
-use crate::actor::engine::{self, EngineState, LastBoards, MatchSnapshot, Pinned};
+use crate::actor::engine::{self, CreateGameArgs, EngineState, LastBoards, MatchSnapshot, Pinned};
 use crate::actor::guard::{CLOSE_POLICY_VIOLATED, SeatGuard, alert_unusual_rejections};
 use crate::actor::protocol::{
     ClientMessage, MATCH_VOIDED_CLOSE_REASON, SERVER_NONCE_PREFIX, ServerMessage, SocketErrorCode,
@@ -110,24 +111,27 @@ pub fn last_boards_of(match_row: &MatchRow) -> (Option<LastBoards>, Option<LastB
     (match_row.last_boards.clone(), match_row.glitch_boards.clone())
 }
 
-pub fn opening_state(pinned: Pinned, match_row: &MatchRow, dealt: Option<Vec<PlayerId>>) -> EngineState {
+/// What a stored 1v1 match was created with. One place, so a setup field added later reaches its start, every
+/// fold and the export together. `dealt` is the seats All Random dealt (R258, R433).
+pub fn setup_of(match_row: &MatchRow, dealt: Option<Vec<PlayerId>>) -> CreateGameArgs {
     let (last_boards, glitch_boards) = last_boards_of(match_row);
-    engine::fold(
-        pinned,
-        &engine::fold_args(
-            engine::create_game_args(
-                &match_row.seed,
-                &match_row.decks,
-                last_boards,
-                glitch_boards,
-                dealt,
-                match_row.win_rates.clone(),
-                match_row.format,
-            ),
-            Vec::new(),
-        ),
-    )
-    .state
+    CreateGameArgs {
+        // R10375001: the edition a Jlore Jlards match froze.
+        jlards: match_row.jlards_edition.map(|edition| JlardsSetup { edition }),
+        ..engine::create_game_args(
+            &match_row.seed,
+            &match_row.decks,
+            last_boards,
+            glitch_boards,
+            dealt,
+            match_row.win_rates.clone(),
+            match_row.format,
+        )
+    }
+}
+
+pub fn opening_state(pinned: Pinned, match_row: &MatchRow, dealt: Option<Vec<PlayerId>>) -> EngineState {
+    engine::fold(pinned, &engine::fold_args(setup_of(match_row, dealt), Vec::new())).state
 }
 
 enum Task {
@@ -421,7 +425,10 @@ pub fn create_match_actor(deps: ActorDeps, input: MatchActorInput) -> MatchActor
         host,
         timers: IndexMap::new(),
         sockets: PerPlayer::new(None, None),
-        guards: PerPlayer::new(SeatGuard::default(), SeatGuard::default()),
+        guards: {
+            let guard = || SeatGuard::of(crate::jlards::actions_per_second(mode));
+            PerPlayer::new(guard(), guard())
+        },
         hello_pending: PerPlayer::new(None, None),
         socket_generation: PerPlayer::new(0, 0),
         halted_with: None,
@@ -454,10 +461,10 @@ pub fn create_match_actor(deps: ActorDeps, input: MatchActorInput) -> MatchActor
         bots,
         pinned,
         series_game,
-        rematch_mode: if mode == Some(QueueMode::Random) {
-            RematchMode::Random
-        } else {
-            RematchMode::Bo1
+        rematch_mode: match mode {
+            Some(QueueMode::Random) => RematchMode::Random,
+            Some(QueueMode::Jlards) => RematchMode::Jlards,
+            Some(QueueMode::Bo1 | QueueMode::Bo3) | None => RematchMode::Bo1,
         },
         core: Mutex::new(core),
     });

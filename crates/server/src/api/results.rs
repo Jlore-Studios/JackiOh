@@ -479,8 +479,10 @@ async fn write_once(
 
     // R417, R565: each seat's board as this game ended becomes its last server board, with the result or
     // not at all. The reaper's ceiling draw reads no state, so it writes none. R8924000: a seat a bot token
-    // drove writes none either, so its account's board stays.
-    if let Some(last_boards) = &input.last_boards {
+    // drove writes none either, so its account's board stays. R10375001: nor does a Jlore Jlards game, whose
+    // cards no other mode may see.
+    let of_jlards = match_row.as_ref().is_some_and(|row| row.jlards_edition.is_some());
+    if let Some(last_boards) = input.last_boards.as_ref().filter(|_| !of_jlards) {
         let boards = [&last_boards.0, &last_boards.1];
         for (at, seat) in [seat_a, seat_b].into_iter().enumerate() {
             if token_drove(match_row.as_ref(), &seat.profile_id) {

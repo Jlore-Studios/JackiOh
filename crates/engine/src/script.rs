@@ -832,6 +832,12 @@ pub struct StaticFlags {
     /// R9652003 (S+ #80): reads `starship::launch_count`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub counts_launches: Option<bool>,
+    /// R10343007 (S+ #89): `cast_from_deck_when` casts it from its owner's hand too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deck_cast_from_hand: Option<bool>,
+    /// R10343024 (VG+ #8): an enemy Unit in a Two-Man pair with a card of this id holds at least `burn` Burn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub burns_duos_of: Option<String>,
     /// R9663050: reads `heroic::hits_dealt`, or makes a card that does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub counts_hits: Option<bool>,

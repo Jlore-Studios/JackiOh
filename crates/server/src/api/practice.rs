@@ -31,11 +31,12 @@ use crate::config::{
     MS_PER_SECOND, PRACTICE_PAY_ATTEMPTS, PRACTICE_PAY_BACKOFF_MS, PRACTICE_SEED_TTL_SECONDS,
     PRACTICE_SEEDS_OPEN_MAX, PRACTICE_SETTLE_GRACE_SECONDS,
 };
-use crate::db::store::{LastBoardKind, StoreResult, Tx};
+use crate::db::store::{LastBoardKind, QueueMode, StoreResult, Tx};
 use crate::economy::practice::{ClaimBucket, ClaimRefusal, ClaimedResult, Verified, deal_refusal, verify};
 use crate::economy::quests::tally_seat;
 use crate::economy::rewards::{GameEconomy, GameMode, GameSummary, pay_game_rewards};
 use crate::economy::store::{PracticeClaim, PracticeDeck, PracticeOutcome, PracticeSeed, PracticeSetup};
+use crate::jlards;
 
 /// An issue's status: the seed is a new resource.
 const CREATED: u16 = 201;
@@ -117,12 +118,9 @@ pub async fn post_seed(app: &Arc<App>, req: Req) -> ApiResult {
             "Practice games earn nothing yet.",
         ));
     }
-    // R10376000: only where the mode is open, which until its switch (#10375) is end-to-end mode alone.
-    if request.deck == PracticeDeck::Jlards && !app.env.e2e {
-        return Err(ApiError::new(
-            ApiErrorCode::Conflict,
-            "Jlore Jlards is closed right now.",
-        ));
+    // R10376000: only where the mode is open (R10375003).
+    if request.deck == PracticeDeck::Jlards {
+        jlards::ensure_may_start(app, QueueMode::Jlards)?;
     }
     let Ok(pinned) = Pinned::of(&request.catalog) else {
         return Err(ApiError::new(

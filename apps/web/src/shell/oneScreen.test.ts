@@ -30,6 +30,7 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
   "routes/copyright.tsx": "a legal page",
   "routes/purchases.tsx": "a legal page",
   "bots/DevelopersPage.tsx": "a developer page",
+  "shell/StaticPageText.tsx": "a page of text to read, as the legal pages are, when the engine did not load (R10434000)",
   "routes/DevButton.tsx": "an overlay over a screen",
   "routes/EasterEggs.tsx": "an overlay over a screen",
   "settings/EmotesPanel.tsx": "a tab of the settings panel, an overlay over a screen",

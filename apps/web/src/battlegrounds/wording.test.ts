@@ -106,6 +106,7 @@ describe("R9964001 what stands beside a card", () => {
   it.each([
     ["zh-CN", "普通葡萄", "亡语"],
     ["es", "Uva Normal", "Estertor"],
+    ["ko", "보통 포도", "죽음의 메아리"],
     ["vi", "Nho Thường", "Trăng Trối"],
   ] as const)("R9964001 a reader of %s has the same words and cards explained as one of English", async (locale, normalGrape, dying) => {
     const explained = (): string[] =>
