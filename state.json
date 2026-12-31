@@ -19626,42 +19626,32 @@
     "10610": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-31T15:43:49Z",
+      "feedback_since": "2026-12-31T17:03:15Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10600,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "Moving touch() onto pressGap makes the aura's buzz swallow the tile's own press buzz from the same tap, so a legal tile under a Legendary or Mythic no longer buzzes harder, which breaks R3348000.",
-          "evidence": "One pointerdown on an aura tile fires two haptics. TileAura.tsx:124 listens on the .zone element and calls touchHaptic() (line 116). SandSurface.tsx:341 listens for the same bubbling event on the ancestor .field (Board.tsx renders the Zones inside it) and calls tapHaptic(legal ? 'tileLegal' : 'tile') at line 311. The zone listener runs first. Before this change touch() used eventGap, so both calls reached vibrate and the later tile or tileLegal pattern replaced the touch one. Now touch() stamps pressGap, and fire() returns early for the tile buzz microseconds later (haptics.ts:125). The player gets touch [8] instead of tileLegal [12] on a legal tile, and instead of tile [6] on any other. R3348000 says every tile answers a touch press with HAPTIC_PATTERNS.tile or tileLegal, 'a legal tile harder'. Occupied zones can be legal: SPEC section 3 lets a Stack card be played onto an occupied zone, and Zone.tsx sets data-legal from the highlight whether or not the zone is occupied. Suggested fix: give touch() a gap of its own in createHaptics (a third slot, e.g. auraGap, with fire('touch', auraGap)). It then holds back neither the game's events nor the tile's press, and every acceptance criterion of #10600 still holds. Correct the new test's title, which says 'press slot'.",
-          "severity": "blocking",
-          "where": "apps/web/src/haptics/haptics.ts:149"
-        },
-        {
-          "claim": "No test covers the aura buzz together with the tile's press buzz, which is what every real tap on an aura tile produces, so the regression above passes the suite.",
-          "evidence": "The new test pairs touch() only with onEvent(). TileAura.test.tsx mocks touchHaptic, and the haptic test in SandSurface.test.tsx presses only empty tiles from tileBoard, so neither sees the two calls compete. Add a case at one frozen now: touch() then buzz('tileLegal') must give two vibrate calls, the last being HAPTIC_PATTERNS.tileLegal. Better still, also add a Board-level touch press on a legal zone holding a Legendary or Mythic (e.g. core-100), asserting the last vibrate call is tileLegal. Both fail on the current diff.",
-          "severity": "blocking",
-          "where": "apps/web/src/haptics/haptics.test.ts:219"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2026-12-31T16:57:25Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "53004794759",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-31T17:03:15Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
