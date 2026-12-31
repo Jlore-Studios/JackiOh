@@ -20607,7 +20607,8 @@
     "10634": {
       "owner": "muse-4",
       "owner_since": "2026-12-31T17:37:39Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10635": {
       "owner": "muse-4",
@@ -75556,13 +75557,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T00:17:00Z",
-        "number": 7129,
-        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T23:26:59Z",
         "number": 7120,
         "title": "Patch: player statistics the device refused to keep say so, with Try again",
@@ -76952,6 +76946,13 @@
         "at": "2026-12-31T17:37:52Z",
         "number": 10633,
         "title": "Patch: jlards-sim plays the shops that hold the named cards",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T17:38:00Z",
+        "number": 10634,
+        "title": "Patch: jlards-sim records each decision's reason, action and search stats",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
