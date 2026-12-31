@@ -29,6 +29,12 @@ export function guestDecks(): LobbyData {
   };
 }
 
+/** A seat's deck by name: a guest's comes as the ready-made deck's id. */
+export function seatDeckName(deck: string): string {
+  const ready = PRACTICE_PRESETS.find((preset) => preset.id === deck);
+  return ready === undefined ? deck : t(ready.name);
+}
+
 /** The modes a guest brings a pick to (R10419000); null is a lobby that is no 1v1. */
 export function opensToGuests(mode: QueueMode | null): boolean {
   return mode === "bo1" || mode === "random";
@@ -36,18 +42,10 @@ export function opensToGuests(mode: QueueMode | null): boolean {
 
 /** In place of a lobby no guest may enter. A sign-in from here comes back to it (R3730006). */
 export function GuestNeedsAccount(): ReactElement {
-  const signIn = followInApp(paths.login);
   return (
     <section className="lobby-card lobby-closed" data-testid={lobbyTestid.needsAccount}>
       <p>{t("This lobby needs an account.")}</p>
-      <a
-        className="button-primary"
-        href={paths.login}
-        onClick={(event) => {
-          adoptRoomLink();
-          signIn(event);
-        }}
-      >
+      <a className="button-primary" href={paths.login} onClick={followInApp(paths.login, adoptRoomLink)}>
         {t("Sign in")}
       </a>
     </section>

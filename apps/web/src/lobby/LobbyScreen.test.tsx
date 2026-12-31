@@ -2123,6 +2123,13 @@ describe("a guest in the lobby (R10420003)", () => {
     expect(window.localStorage.getItem(CHALLENGE_CHOICE_KEY), "no account's deck is remembered").toBeNull();
   });
 
+  it("R10420003 a guest's seat names their deck, not its id", async () => {
+    const ready = seat({ role: "guest", player: BO, state: "ready", deck: "blitz" });
+    serve([lobby({ you: "guest", settings: { format: "duel", mode: "bo1" }, seats: [seat(), ready] })]);
+    showGuest();
+    expect(await screen.findByText("Blitz ·", undefined, SLOW)).toBeInTheDocument();
+  });
+
   it("R10420003 All random asks a guest for no deck", async () => {
     const server = serve([lobby({ you: "guest" })]);
     showGuest();

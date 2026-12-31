@@ -72,7 +72,7 @@ import {
 import { LOBBY_COUNTDOWN_TICK_MS } from "./config.ts";
 import { takeInviteRefusal } from "./inviteRefusal.ts";
 import { canStart, deckWords, lobbyTeamOf, moveTargetOf, otherTeamHasRoom, seatsOf, type SeatShown } from "./seats.ts";
-import { GuestNeedsAccount, guestDecks, opensToGuests } from "./guest.tsx";
+import { GuestNeedsAccount, guestDecks, opensToGuests, seatDeckName } from "./guest.tsx";
 import { InviteList, LobbyCode, useLobbyRead, type LobbySource } from "./shared.tsx";
 import { lobbyTestid } from "./testids.ts";
 import { coopStartingDeck, rememberCoopPick } from "./coopDeck.ts";
@@ -493,7 +493,7 @@ function SeatDeck({ seat, duel, you }: { seat: LobbySeat; duel: boolean; you: bo
   // R9586000: each part in an element of its own holding one string, so a translated page still updates.
   return (
     <span className="lobby-seat__state" data-state={seat.state}>
-      {named ? <span>{`${seat.deck ?? t("Random deck")} · `}</span> : null}
+      {named ? <span>{`${seat.deck === null ? t("Random deck") : seatDeckName(seat.deck)} · `}</span> : null}
       {seat.state === "ready" ? (
         <span>
           <Icon name="check" />{" "}
