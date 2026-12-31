@@ -18065,6 +18065,7 @@
           }
         ],
         "head": "22231062ff5ce124e687de9ed559e96f3cf7250b",
+        "interruptions": 0,
         "kind": "build",
         "model": "opus",
         "provider": "claude-4",
