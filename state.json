@@ -15694,7 +15694,7 @@
       "verdict_rounds": 2
     },
     "10533": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-31T08:07:10Z",
@@ -15728,32 +15728,24 @@
         "reason": "planned on opus",
         "trail": "- said: Rating: **hard**. Line 1 of the rule decides it, because the change is to the engine's rules in `crates/engine/src/combat.rs`.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10533/crates/engine/src/combat.rs\", \"offset\": 330, \"limit\": 560}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10533; cat spec/rulings/R1034302*.md; grep -rn \\\"why_cannot_aim\\\\|SLUMBER_REFUSAL\\\\|fn is_rear\\\\|is_rear(\\\\|fn front_of\\\\|fn pair_\\\" crates --include\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10533/crates/engine/tests/rules/two_man.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10533/crates/engine/src/zones.rs\", \"offset\": 200, \"limit\": 220}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10533/crates/engine/src/testkit/invariants.rs\", \"offset\": 4630, \"limit\": 330}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10533; sed -n 1935,2040p crates/engine/src/zones.rs; echo ------; sed -n 225,480p crates/engine/src/restrictions.rs; echo -----; grep -rnE \\\"why_cann\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10533; sed -n 1,140p crates/engine/tests/rules/slumber.rs; cat crates/engine/tests/rules/fixtures/two_man.rs | head -90; ls patches* .patches 2>/dev/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10533; sed -n 88,182p crates/engine/src/reduce.rs; echo; sed -n 1475,1600p crates/engine/src/combat.rs; echo -----; sed -n 1880,2130p crates/engine/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10533; cat spec/04*.md | sed -n 1,50p | cut -c1-900; grep -rn \\\"R10343021\\\\|R10343023\\\" --include=* -l . --exclude-dir=node_modules --exclude-dir=tar\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10533; (time timeout 590 cargo test -p jackioh-engine --features testkit --test rules_3 two_man) 2>&1 | tail -30\", \"timeout\": 600000}\n- said: The listing isn't the only guard: `reduce::attack_target_of` resolves targets from pile tops, so the reducer may already refuse a rear. I'll check that and the remaining callers.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10533; grep -n \\\"fn standing_units_of\\\" -B4 -A28 crates/engine/src/zones.rs; echo ---CALLERS; grep -rnE \\\"declare_attack\\\\(|[^_]force_attack\\\\(|attac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10533; echo ---FORCE; grep -n \\\"fn force_attack\\\\b\\\\|fn force_attack(\\\" -A50 crates/engine/src/combat.rs | head -90; echo ---SCORER; sed -n 75,110p c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10533; find . -name comment-density.json -not -path \\\"*/node_modules/*\\\" -not -path \\\"*/target/*\\\" | xargs cat | head -30; echo ---HOOKS; grep -n \\\"f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10533; grep -n \\\"fn run_on_sink\\\" -B3 -A22 crates/engine/tests/rules/fixtures/harness.rs; grep -rn \\\"restrictions::\\\" crates/engine/src/lib.rs crates\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10533; sed -n 1712,1712p crates/engine/src/combat.rs; sed -n 1756,1800p crates/engine/src/combat.rs; grep -rn \\\"declare_attack(\\\" crates/*/src --incl\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-10533/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue overstates the hole. An `attack` action that names a rear is already refused: `reduce::attack_ta\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Line 1, engine rules: the change is to the attack validator in crates/engine/src/combat.rs (why_cannot_aim) and crates/engine/src/restrictions.rs\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-31T10:30:53Z",
-        "lifted": "2026-12-31T10:31:43Z",
-        "owner": "claude-3",
-        "since": "2026-12-31T10:10:53Z",
-        "until": "2026-12-31T10:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-31T07:52:57Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-31T11:43:53Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-31T08:07:14Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-12-31T07:49:28Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52926784936",
+      "run_id": "pending:efbdbdc4-1798717384",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-31T07:52:57Z",
+      "started_at": "2026-12-31T11:43:53Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -45547,9 +45539,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T11:42:51Z",
+    "at": "2026-12-31T11:43:53Z",
     "url": "",
-    "what": "spot-check #10548 on claude-7"
+    "what": "build #10533 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-31T11:12:40Z",
