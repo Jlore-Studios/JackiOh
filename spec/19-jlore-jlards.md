@@ -80,3 +80,7 @@ The AI plays the mode with the search it plays the duel with ([[§9.9]], [[R185]
 - **Strengths.** Easy, Medium and Hard differ in how well the AI searches and buys. None has a handicap ([[R10374003]]).
 
 `cargo jackioh jlards-sim` plays the mode between two policies and prints game lengths, win reasons, seat shares and how each card of the shop does.
+
+### 19.8 Online
+
+The mode is `jlards`, a mode of the queue, a room, a friend's challenge, a 1v1 private lobby and a rematch ([[§9.5]]), with a ranked ladder of its own ([[§9.12]], [[R10375000]]). Ladder bots fill its queue as they fill the others'. Its match keeps empty decks and the edition it was dealt under ([[R10375001]]), and no card statistic counts it ([[R10375002]]). The server offers it only where the `JLARDS` switch is on ([[R10375003]]).

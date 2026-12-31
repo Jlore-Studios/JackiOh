@@ -389,7 +389,7 @@ export type MeResponse = {
    */
   battlegroundsOpen?: boolean;
   /**
-   * #10375: whether this server has Jlore Jlards open. Missing (an older server) means closed. A signed-out
+   * R10375003: whether this server has Jlore Jlards open. Missing (an older server) means closed. A signed-out
    * page asks `GET /api/jlards/constants`, a 404 while closed.
    */
   jlardsOpen?: boolean;
@@ -1445,11 +1445,11 @@ export async function putPlayerSettings(
 
 // Queue modes (SPEC §9.5, R257–R258, R264)
 
-export type QueueMode = "bo1" | "bo3" | "random";
+export type QueueMode = "bo1" | "bo3" | "random" | "jlards";
 
 /** Whether an untrusted value (a stored pick, a link, a server answer) names a queue mode. */
 export function isQueueMode(value: unknown): value is QueueMode {
-  return value === "bo1" || value === "bo3" || value === "random";
+  return value === "bo1" || value === "bo3" || value === "random" || value === "jlards";
 }
 
 /**
@@ -1461,7 +1461,8 @@ export function isQueueMode(value: unknown): value is QueueMode {
 export type ModeChoice =
   | { mode: "bo1"; deckId: string }
   | { mode: "bo3"; trioId: string }
-  | { mode: "random"; leanSet?: LeanPick; format?: FormatPick };
+  | { mode: "random"; leanSet?: LeanPick; format?: FormatPick }
+  | { mode: "jlards" };
 
 /** `POST /api/queue`. `matchId` for a paired Best-of-1 or All random game, `seriesId` for Conquest. */
 export type EnqueueResponse = {
@@ -1586,14 +1587,14 @@ export function getSeriesForMatch(token: string, matchId: string): Promise<{ ser
 export type GrapeTier = "rotten" | "normal" | "large" | "golden" | "mythic";
 
 /**
- * R2778000: the two ranked ladders: Constructed (the Best of 1 and Conquest queues) and All random, each
- * with its own rank, record, badges and leaderboard. A read that names none is Constructed's.
+ * R2778000, R10375000: the ranked ladders: Constructed (the Best of 1 and Conquest queues), All random and
+ * Jlore Jlards, each with its own rank, record, badges and leaderboard. A read that names none is Constructed's.
  */
-export type Ladder = "constructed" | "random";
+export type Ladder = "constructed" | "random" | "jlards";
 
 /** R2778000: the ladder a queue mode's ranked games move. */
-export function ladderOfMode(mode: "bo1" | "bo3" | "random"): Ladder {
-  return mode === "random" ? "random" : "constructed";
+export function ladderOfMode(mode: QueueMode): Ladder {
+  return mode === "random" || mode === "jlards" ? mode : "constructed";
 }
 
 /** R2778000: a ranked read's path with its ladder: Constructed's is the bare path, as before. */

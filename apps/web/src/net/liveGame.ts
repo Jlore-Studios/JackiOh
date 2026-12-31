@@ -30,6 +30,7 @@ export const MODE_LABEL: Readonly<Record<QueueMode, string>> = {
   bo1: "Best of 1",
   bo3: "Conquest",
   random: "All random",
+  jlards: "Jlore Jlards",
 };
 
 /** A running match, a Conquest series between games, a live co-op game (R1566000) or one of Battlegrounds (R9256005). */

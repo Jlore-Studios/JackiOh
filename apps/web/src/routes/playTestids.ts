@@ -31,6 +31,7 @@ export const playTestid = {
   modeBo1: "play-mode-bo1",
   modeBo3: "play-mode-bo3",
   modeRandom: "play-mode-random",
+  modeJlards: "play-mode-jlards",
   /** #9262: Battlegrounds' door, where the server has it open. */
   battlegrounds: "play-battlegrounds",
   deckSelect: "play-deck-select",

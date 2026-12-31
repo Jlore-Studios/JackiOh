@@ -3,4 +3,4 @@
 /**
  * R257: the mode a ticket queued for, which a bot's ladder follows (R2778000).
  */
-export type BotMode = "bo1" | "bo3" | "random";
+export type BotMode = "bo1" | "bo3" | "random" | "jlards";

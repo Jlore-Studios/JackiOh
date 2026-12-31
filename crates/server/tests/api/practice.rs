@@ -488,17 +488,24 @@ async fn r10376000_a_jlards_game_pays_as_a_random_deck_does_and_keeps_no_board()
 }
 
 #[tokio::test]
-async fn r10376000_a_server_with_the_mode_closed_issues_no_seed_for_it() {
-    let mut closed = test_app().await;
-    Arc::get_mut(&mut closed).expect("the test app has no second handle yet").env.e2e = false;
-    let (app, token) = authed_with(closed).await;
-    let mut ask = json!({
-        "difficulty": "hard", "humanSeat": "p1", "deck": { "kind": "jlards" }, "catalog": catalog_version(),
-    });
-    let refused = api_expect(409, &app, "POST", "/api/practice/seeds", &token, ask.clone()).await;
-    assert_eq!(refused["error"]["message"], json!("Jlore Jlards is closed right now."));
-    ask["deck"] = json!({ "kind": "random", "lean": null });
-    api_expect(201, &app, "POST", "/api/practice/seeds", &token, ask).await;
+async fn r10376000_a_server_issues_a_seed_for_the_mode_only_where_its_switch_is_on() {
+    for open in [false, true] {
+        let mut switched = test_app().await;
+        let env = &mut Arc::get_mut(&mut switched).expect("the test app has no second handle yet").env;
+        (env.e2e, env.jlards) = (false, open);
+        let (app, token) = authed_with(switched).await;
+        let mut ask = json!({
+            "difficulty": "hard", "humanSeat": "p1", "deck": { "kind": "jlards" }, "catalog": catalog_version(),
+        });
+        if open {
+            api_expect(201, &app, "POST", "/api/practice/seeds", &token, ask).await;
+            continue;
+        }
+        let refused = api_expect(409, &app, "POST", "/api/practice/seeds", &token, ask.clone()).await;
+        assert_eq!(refused["error"]["message"], json!("Jlore Jlards is closed right now."));
+        ask["deck"] = json!({ "kind": "random", "lean": null });
+        api_expect(201, &app, "POST", "/api/practice/seeds", &token, ask).await;
+    }
 }
 
 #[tokio::test]
