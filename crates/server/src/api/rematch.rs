@@ -32,6 +32,7 @@ use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, json};
 use crate::api::queue::{discard_open, forget_e2e_holds, new_seed, new_uuid};
 use crate::app::{App, now_ms};
 use crate::db::store::{MatchRow, MatchStatus, Profile, ProfileKind, QueueMode, StartMatchInput};
+use crate::device_accounts::assert_visitor_agreed;
 use crate::seats::Seat;
 
 pub use jackioh_shared::host::rematch::{RematchStakes, STAKE_DOUBLE, STAKE_NORMAL};
@@ -444,6 +445,8 @@ async fn offer_rematch_route(app: &Arc<App>, req: Req) -> ApiResult {
     let stakes = stakes_of(&req.body)?;
     let lean = lean_of(&req.body)?;
     let (match_row, seat) = callers_match(app, &req, &profile).await?;
+    // R10419001: a visitor who signed up may owe terms changed since the game.
+    assert_visitor_agreed(app, &profile).await?;
     if one_tx!(app.db, |t| t.daily_games_get(&match_row.id).await?)?.is_some() {
         return Err(daily_game());
     }

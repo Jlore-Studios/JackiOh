@@ -174,6 +174,7 @@ other variable or loose though the job can write, and on an exempt workflow that
 | `lock-conversations.yml` | `RELEASE_LINE_OWNER` | locks threads |
 | `dependency-audit.yml` | `RELEASE_LINE_OWNER` | the weekly vulnerable-dependency issue; its scans are loose |
 | `codeql.yml` | `RELEASE_LINE_OWNER` | CodeQL's daily scan of `main`, and an issue for the night bot for each new critical or high alert |
+| `code-alerts.yml` | `RELEASE_LINE_OWNER` | dismisses the alerts the night bot read twice as false positives, and closes the issues of closed alerts |
 | `battlegrounds.yml` | `RELEASE_LINE_OWNER` | the issue of what is broken in Battlegrounds; its games and their report are loose |
 | `ai-decline.yml` | `RELEASE_LINE_OWNER` | the issue of an AI that got worse than its last release; its games are loose |
 | `dequeued.yml` | `RELEASE_LINE_OWNER` | labels pull requests the merge queue dropped |

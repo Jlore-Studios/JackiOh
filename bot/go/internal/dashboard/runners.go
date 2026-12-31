@@ -67,6 +67,7 @@ var Workflows = map[string]string{
 		"Central",
 	"codeql.yml":             "CodeQL: main scanned once a day, in every language, behind CI at the runner gate",
 	"comments.yml":           "the one workflow a comment starts: calls the four that answer a command in one",
+	"code-alerts.yml":        "hourly: dismisses each code scanning alert the bot read twice as false, and closes the issues of closed alerts",
 	"code-audit.yml":         "every three days: the code audit's issue for the night bot",
 	"cutover.yml":            "by hand: production's sign-in settings, email key, statistics logins and dev statistics",
 	"db-size.yml":            "twice a day: an issue once either Supabase database nears its plan's cap",

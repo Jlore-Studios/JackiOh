@@ -89,7 +89,7 @@ export type MinionFaceProps = {
   defaultLooks?: boolean;
   /**
    * #2932: the keyword marks and Durability are drawn elsewhere (`game/FieldBadges.tsx`, hanging off a phone's field
-   * card), so the face keeps its whole width for the name, art, cost, attack and health.
+   * card, or `battlegrounds/TableBadges.tsx`), so the face keeps its whole width for the name, art, cost, attack and health.
    */
   keywordsOffFace?: boolean;
   /** The "+n" fold opens a bubble on a press (#6896). Only the board's card (game/Card.tsx) sets it: the bubble's style is board.css's, and a preview's face sits under aria-hidden. */
@@ -135,6 +135,7 @@ export function KeywordIcons({
   join,
   armor,
   foldOpens = false,
+  most,
 }: {
   keywords: readonly Keyword[];
   /** Each keyword in the face's words, in `keywords`' order (`FaceModel.keywordWords`; R1301: a Chinese unit's are the table's). */
@@ -144,11 +145,15 @@ export function KeywordIcons({
   armor: number;
   /** The "+n" is a button opening the folded list (game/FoldedKeywords.tsx); off, a plain mark with its hover text. */
   foldOpens?: boolean;
+  /** The most it names where there is less room than on a face (#10444); the "+n" counts the rest. */
+  most?: number;
 }): ReactElement | null {
   // R3548001: the keyword the stamp blurs draws blurred.
   const blur = useWoozyBlur();
   if (keywords.length === 0) return null;
-  const { shown, folded } = keywordChips(keywords, armor);
+  const chips = keywordChips(keywords, armor);
+  const shown = chips.shown.slice(0, most);
+  const folded = [...chips.shown.slice(shown.length), ...chips.folded];
   const wordsOf = (keyword: Keyword): string => words[keywords.indexOf(keyword)] ?? keywordKey(keyword);
   return (
     <span className="keywords">

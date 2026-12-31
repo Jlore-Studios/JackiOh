@@ -25,7 +25,7 @@ import type {
 import { indexedDbSaveStore, memorySaveStore, type PracticeReplay, type PracticeSaveStore } from "./saveStore.ts";
 import { TUTORIAL_LESSONS } from "../tutorial/lessons.ts";
 import { fakeIndexedDb } from "../test/fakeIndexedDb.ts";
-import { snapshotOf } from "../test/fixtures.ts";
+import { snapshotOf, withoutTrail } from "../test/fixtures.ts";
 
 const ENV: PracticeDriverEnv = { now: () => 0, dev: true, budget: AI_GATE_BUDGET };
 const HUMAN: PlayerId = "p2";
@@ -149,7 +149,7 @@ describe("R768 practice replays", () => {
           log: log.slice(0, k),
         });
         expect(folded.errors).toEqual([]);
-        expect(step.view, `step ${String(k)} is viewFor of a fresh fold`).toEqual(viewFor(folded.state, HUMAN));
+        expect(withoutTrail(step.view), `step ${String(k)} is viewFor of a fresh fold`).toEqual(viewFor(folded.state, HUMAN));
         expect(step.view, `step ${String(k)} is what the human was shown`).toEqual((live[k] as PracticeSnapshot).view);
         expect(step.turn).toBe(step.view.turn);
 

@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/alerts"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/asks"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
@@ -39,7 +40,7 @@ func (x *Deliverer) lateStop(number int, status string) string {
 		return "stopped"
 	}
 	switch status {
-	case "approved", "built", "not_approved", "blocked", "close":
+	case "approved", "built", "not_approved", "blocked", "close", alerts.Status:
 		if state.Truthy("halted") || x.Ctx.RepoHalted() {
 			x.Result.Set("status", "interrupted")
 			x.Result.Set("interrupt", "halt")
@@ -69,6 +70,9 @@ func (x *Deliverer) Item() {
 	number := py.MustInt(x.Plan.Get("number"))
 	x.RatingNote = ""
 	action := x.Plan.Get("action")
+	if x.Result.Get("status") == alerts.Status {
+		x.Result.Pop("plan") // nothing is built, so nothing is rated or planned
+	}
 	if (action == "plan" || action == "build") && x.hasResultPlan() {
 		x.RatingNote = x.ApplyRating(number)
 	}
@@ -118,7 +122,17 @@ func (x *Deliverer) deliverItem(number int) {
 		x.Result.Set("status", status)
 		x.Result.Set("reason", "it stopped on a question instead of deciding it")
 	}
+	if status == alerts.Status {
+		x.falsePositive(number)
+		return
+	}
 	action := x.Plan.Get("action")
+	if status == "blocked" && action == "review" && !x.ownReviewDelivery() {
+		// A final audit that found its alert false, which a second read did not confirm (#10608).
+		x.holdAutoMerge(number)
+		x.NeedsPerson(number, py.OrStr(x.Result.Get("question"), ""), "revise this", "", "")
+		return
+	}
 	if action == "plan" || (action == "build" && status == "planned") {
 		x.planned(number, status)
 		return
@@ -426,7 +440,7 @@ func (x *Deliverer) closeAsks(number int) {
 
 	x.Ctx.Store.Update(change, fmt.Sprintf("asks #%d", number))
 	answered := !blocked && (status == "approved" || status == "built" || status == "reviewed" ||
-		status == "split")
+		status == "split" || status == alerts.Status)
 	content := asks.NoAnswer
 	if answered {
 		content = asks.Done
@@ -441,7 +455,7 @@ func (x *Deliverer) closeAsks(number int) {
 func (x *Deliverer) keepHandoff(number int) {
 	status := py.Str(x.Result.Get("status"))
 	handoff, isDict := x.Result.Get("handoff").(*pyjson.Object)
-	finished := status == "approved" || status == "reviewed" || status == "split"
+	finished := status == "approved" || status == "reviewed" || status == "split" || status == alerts.Status
 	if !finished && !isDict {
 		return
 	}
