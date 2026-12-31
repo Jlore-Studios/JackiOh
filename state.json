@@ -21371,9 +21371,11 @@
     "10657": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T18:58:40Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T19:40:17Z",
         "family": "muse",
@@ -21383,6 +21385,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the toast stack's own words follow a language switch\"} -->\n- Changed the window toast stack so its own chrome follows a language switch, and added a regression test.\n- - [stack.ts](/home/runner/work/_temp/work/item-10642/apps/web/src/toast/stack.ts) subscribes the window stack's `relayout` to `subscribeLocale`, beside its existing `onBoardShown` and media-query listeners. The stack is a page-lifetime singleton, so the subscription is made once and never released,\u2026\n- - [Toast.test.tsx](/home/runner/work/_temp/work/item-10642/apps/web/src/toast/Toast.test.tsx) gains `R7325000 a language switch re-words the window stack's counter and label, opening and closing no toast`: it raises `TOAST_STACK_MAX + 2` toasts, records titles and each card's `data-shown`, switches\u2026\n- How it was checked:\n- - `pnpm --dir apps/web test src/toast/Toast.test.tsx` \u2014 11 passed with the fix.\n- - With the subscription temporarily removed, the new test fails exactly as intended (`2 m\u00e1s` expected, `2 more` received); with it restored, it passes.\n- - `pnpm --dir apps/web test src/toast/Toast.test.tsx src/shell/FinishRow.test.tsx src/dungeon/map/RunScreen.test.tsx` \u2014 103 passed.\n- - `pnpm --dir apps/web typecheck` \u2014 clean (needed `NODE_OPTIONS=--max-old-space-size=6144`; the default heap OOMs on this checkout, unrelated to the change).\n- - `pnpm exec eslint apps/web/src/toast` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (4869 rulings, 10881 proofs).\n- Decisions beyond the plan: none \u2014 the build follows the plan's subscription placement, window-only scope, whole-`relayout` reuse, and test trap exactly. A reviewer might double-check that no dialog-stack subscriber is needed; the dialog stack has no label and its only user holds one toast, so its c\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10642 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10642/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: retrying meta model stream in 1000ms (attempt 2/10): connection failed"
       },
+      "interruptions": 0,
       "issue": 10642,
       "kind": "review",
       "live": "reviewing",
