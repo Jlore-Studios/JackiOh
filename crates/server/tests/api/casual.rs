@@ -28,6 +28,7 @@ use crate::support::common::{api, api_expect, code_is, seeded};
 use crate::support::deps::{DEFAULT_TEST_IP, json_request, send};
 use crate::support::store::{Account, account, fake_lock, q, uuid};
 use crate::support::test_app::{TestAppOptions, test_app_with};
+use crate::support::turnstile::with_fixture_check;
 
 const QUEUE: &str = "/api/queue";
 
@@ -524,7 +525,7 @@ async fn r10639000_a_network_at_its_share_waits_and_holds_nobody_up() {
 
 #[tokio::test(start_paused = true)]
 async fn r10639000_a_pending_account_is_counted_and_an_active_one_is_not() {
-    let app = casual_app().await;
+    let app = with_fixture_check(casual_app().await);
     seat_visitors(&app, &network_of(&app, DEFAULT_TEST_IP), VISITORS_PER_NETWORK_IN_GAMES_MAX - 1);
     let pat = seeded(&app, 1, "Pat", "pending").await;
     agrees(&app, &pat.id).await;

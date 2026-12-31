@@ -9,10 +9,19 @@ use axum::response::IntoResponse;
 use serde_json::{Value, json};
 use tokio::sync::Notify;
 
+use jackioh_server::app::App;
+use jackioh_server::device_accounts::{DeviceAccounts, turnstile::Checker};
+
 pub const SITE_KEY: &str = "0x-a-site-key";
 pub const SECRET: &str = "0x-a-secret";
 /// The one host of ours (`PUBLIC_ORIGINS`).
 pub const OUR_HOST: &str = "play.jackioh.test";
+
+/// `app` with the end-to-end check, so a paused clock never waits on a socket.
+pub fn with_fixture_check(app: Arc<App>) -> Arc<App> {
+    let app = Arc::try_unwrap(app).unwrap_or_else(|_| panic!("the test app has no second handle yet"));
+    Arc::new(App { device_accounts: DeviceAccounts::new(Checker::Fixture), ..app })
+}
 
 /// What the stand-in for `siteverify` was asked, and whether it is up.
 #[derive(Default)]

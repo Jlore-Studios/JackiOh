@@ -23,7 +23,7 @@ use crate::support::common::code_is;
 use crate::support::deps::{add_user, call, json_request, record_logs, send};
 use crate::support::store::{advance, fake_lock, q};
 use crate::support::test_app::{TestAppOptions, test_app_with, test_env};
-use crate::support::turnstile::{Cloudflare, OUR_HOST, SECRET, SITE_KEY, cloudflare};
+use crate::support::turnstile::{Cloudflare, OUR_HOST, SECRET, SITE_KEY, cloudflare, with_fixture_check};
 
 const ACTIVATE: &str = "/api/account/activate";
 const ACTIVATION: &str = "/api/account/activation";
@@ -365,15 +365,6 @@ async fn r10423001_with_no_keys_nobody_becomes_active_and_the_boot_says_which_is
     assert_eq!(activate(&app, &token, "good-1").await, passed());
 }
 
-/// `open_app` with the end-to-end check, so a paused clock never waits on a socket.
-async fn fixture_app() -> Arc<App> {
-    let app = Arc::try_unwrap(app_at(String::new(), &[]).await)
-        .unwrap_or_else(|_| panic!("the builder hands back its only reference"));
-    let checker = jackioh_server::device_accounts::turnstile::Checker::Fixture;
-    let device_accounts = jackioh_server::device_accounts::DeviceAccounts::new(checker);
-    Arc::new(App { device_accounts, ..app })
-}
-
 /// R192: `IP` is refused another account, and told to wait `window_ms`, in the body and the header.
 async fn limited(app: &Arc<App>, token: &str, window_ms: i64) {
     let body = json!({ "turnstileToken": E2E_TURNSTILE_TOKEN });
@@ -389,7 +380,7 @@ async fn limited(app: &Arc<App>, token: &str, window_ms: i64) {
 /// another's.
 #[tokio::test(start_paused = true)]
 async fn r10423002_r106_r192_r4131000_r9578000_the_address_limit_admits_a_class_and_refuses_the_next() {
-    let app = fixture_app().await;
+    let app = with_fixture_check(app_at(String::new(), &[]).await);
     let good = E2E_TURNSTILE_TOKEN;
 
     let limit = usize::try_from(ACTIVATIONS_PER_ADDRESS_PER_HOUR).expect("a count");
@@ -411,7 +402,7 @@ async fn r10423002_r106_r192_r4131000_r9578000_the_address_limit_admits_a_class_
 
 #[tokio::test(start_paused = true)]
 async fn r10423002_r192_the_address_limit_of_a_day_admits_its_last_and_opens_the_next_day() {
-    let app = fixture_app().await;
+    let app = with_fixture_check(app_at(String::new(), &[]).await);
     let good = E2E_TURNSTILE_TOKEN;
     let token = ready(&app, "p-first").await;
     assert_eq!(activate(&app, &token, good).await, passed());
