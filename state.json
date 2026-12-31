@@ -21704,10 +21704,12 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-31T21:27:21Z",
+        "at": "2026-12-31T23:15:38Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "sha": "74bb8f0c89ca0028296275d4d668a32b67d0c49a"
+        "carried_from": "74bb8f0c89ca0028296275d4d668a32b67d0c49a",
+        "resolved_by": "`claude` (strong)",
+        "sha": "9ca46bfddb0824b3027719d9116500db8c62c75a"
       },
       "died": 0,
       "difficulty": "hard",
