@@ -12,6 +12,7 @@ import { DORMANT_STARSHIP_ID } from "../cards/fused.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { PageTitle } from "../routes/PageTitle.tsx";
+import { DamageCount } from "./DamageCount.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { readHealth } from "./heroState.ts";
 import { Standings, seatName } from "./Standings.tsx";
@@ -91,8 +92,7 @@ function Sum({ fight, parts }: { fight: BgFightView; parts: BgDamageParts }): Re
         })}
       </ul>
       <p className="bg-sum__damage" style={told(end)}>
-        <span className="bg-heard">{t("Damage")}</span>
-        <strong data-testid={bgTestid.damage}>{formatNumber(damage)}</strong>
+        <DamageCount count={damage} landed />
         {parts.cap !== undefined && <span className="bg-sum__cap">{capLine(parts.cap)}</span>}
       </p>
     </div>
