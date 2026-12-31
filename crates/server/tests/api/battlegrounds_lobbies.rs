@@ -367,6 +367,71 @@ async fn r9258000_my_lobby_keeps_both_while_their_game_runs() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn r9258000_a_blocked_member_creates_at_once() {
+    // Either direction of the block: the later joiner creates at once, and the healed
+    // lobby no longer seats them.
+    for host_blocks in [false, true] {
+        let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
+        let old = make(&app, &host, json!({})).await;
+        ok_act(&app, &guest, &old, "join", Value::Null).await;
+        if host_blocks {
+            block(&app, &host, &guest).await;
+        } else {
+            block(&app, &guest, &host).await;
+        }
+        let (status, made) = api(&app, "POST", LOBBIES, &guest.token, json!({})).await;
+        assert_eq!(status, 201, "{made}");
+        let code = made["code"].as_str().expect("a code").to_string();
+        assert_ne!(code, old);
+        let healed = lobby(&app, &old).await;
+        assert_eq!(healed.seat_of(&guest.id), None, "the healed lobby");
+        assert!(healed.seat_of(&host.id).is_some(), "the host stays");
+        assert_eq!(my_lobby(&app, &guest).await, json!(code));
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_a_blocked_member_joins_at_once() {
+    // The shared door: the later joiner joins a third party's open lobby at once too.
+    for host_blocks in [false, true] {
+        let (app, [host, guest, third]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
+        let old = make(&app, &host, json!({})).await;
+        ok_act(&app, &guest, &old, "join", Value::Null).await;
+        let fresh = make(&app, &third, json!({})).await;
+        if host_blocks {
+            block(&app, &host, &guest).await;
+        } else {
+            block(&app, &guest, &host).await;
+        }
+        ok_act(&app, &guest, &fresh, "join", Value::Null).await;
+        assert_eq!(lobby(&app, &old).await.seat_of(&guest.id), None, "the healed lobby");
+        assert_eq!(my_lobby(&app, &guest).await, json!(fresh));
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_a_block_during_the_game_keeps_both_in_the_lobby() {
+    let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
+    let people = [host.clone(), guest.clone()];
+    let code = filled(&app, &people, 2, "normal").await;
+    started(&app, &people, &code).await;
+    block(&app, &guest, &host).await;
+    let rev = lobby(&app, &code).await.rev;
+    // The game's own refusal comes first (create checks it before the lobby door), and the
+    // block drops nobody while it runs.
+    for who in [&host, &guest] {
+        let (status, body) = api(&app, "POST", LOBBIES, &who.token, json!({})).await;
+        assert_eq!(status, 409, "{body}");
+        assert_eq!(body["error"]["message"], json!("Finish your Battlegrounds game first."), "{body}");
+    }
+    assert_eq!(my_lobby(&app, &host).await, json!(code));
+    assert_eq!(my_lobby(&app, &guest).await, json!(code));
+    let kept = lobby(&app, &code).await;
+    assert_eq!(kept.rev, rev, "no seat freed");
+    assert!(kept.seat_of(&host.id).is_some() && kept.seat_of(&guest.id).is_some());
+}
+
+#[tokio::test(start_paused = true)]
 async fn r9258000_my_lobby_is_null_for_one_removed_between_its_reads() {
     let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
     let code = make(&app, &host, json!({})).await;
