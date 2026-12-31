@@ -50316,10 +50316,6 @@
       "refused_until": "2026-12-12T16:30:00Z",
       "spent": [
         {
-          "at": "2026-12-25T16:07:46Z",
-          "minutes": 13.5
-        },
-        {
           "at": "2026-12-25T16:47:41Z",
           "minutes": 33.9
         },
@@ -51114,16 +51110,13 @@
         {
           "at": "2026-12-31T00:55:47Z",
           "minutes": 16.0
+        },
+        {
+          "at": "2026-12-31T01:16:39Z",
+          "minutes": 15.5
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-25T14:25:31Z",
-          "cache": 209867,
-          "cost": 0.5454,
-          "input": 8,
-          "output": 3900
-        },
         {
           "at": "2026-12-25T14:48:11Z",
           "cache": 672391,
@@ -52516,14 +52509,21 @@
           "cost": 1.0995,
           "input": 20,
           "output": 17173
+        },
+        {
+          "at": "2026-12-31T01:16:39Z",
+          "cache": 398729,
+          "cost": 0.9169,
+          "input": 10,
+          "output": 6597
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-31T04:50:00Z",
-          "utilization": 0.1
+          "utilization": 0.17
         },
-        "observed_at": "2026-12-31T00:55:47Z",
+        "observed_at": "2026-12-31T01:16:39Z",
         "status": "allowed"
       }
     },
@@ -70724,7 +70724,12 @@
     "pinned": true
   },
   "usage_spool": {
-    "readings": [],
+    "readings": [
+      "2026-12-31T00:59:06Z,claude-4,ping,before,52874706626,14,2026-12-31T04:50:00Z,,,allowed,50,,",
+      "2026-12-31T01:04:12Z,claude-4,stream,call,52874706626,15,2026-12-31T04:50:00Z,,,allowed,50,,",
+      "2026-12-31T01:13:27Z,claude-4,stream,call,52874706626,16,2026-12-31T04:50:00Z,,,allowed,50,,",
+      "2026-12-31T01:13:57Z,claude-4,stream,call,52874706626,17,2026-12-31T04:50:00Z,,,allowed,50,,"
+    ],
     "runs": [
       "2026-12-31T01:06:06Z,52873863121,muse-4,muse-spark-1.3-contributor,review,10488,medium,approved,,10,0,0,0,,,,,,1.4,,none,,1,,,"
     ]
