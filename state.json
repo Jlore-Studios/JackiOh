@@ -79367,15 +79367,6 @@
         "rejudge": [],
         "run_id": "53034420786",
         "taken_asks": []
-      },
-      "2": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-31T20:44:09Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "53035465751",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-31T20:44:09Z",
