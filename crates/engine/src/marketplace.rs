@@ -2,14 +2,17 @@
 //! on the night market's shop (Meditative #42, R1000) and Credits (`resources.rs`).
 //!
 //! It opens for both players at the first Resource or Credits gained (R1853000); before that
-//! `GameState.marketplace` is absent. Each turn start rerolls that player's offers (opening rolls both,
-//! R2250002) from the three Stinkyscape sets' lots (R7580000) and quotes Resources (R1853002), then
-//! `paysCredits` cards (R4410000). An offer may roll Buffed, never Nerfed (R3047002, R7580001), each Buff's
-//! Upgrade drawn as it is rolled and landed as drawn (R7580002), shown to its owner (R7580003); an effect's
-//! lot is its caster's, fixed-price and untuned (R1853005).
+//! `GameState.marketplace` is absent. Each turn start stocks that player's shops anew (opening stocks both,
+//! R2250002) with the same contracts at the same prices (R10343017) and quotes Resources (R1853002), then
+//! `paysCredits` cards (R4410000). An effect's lot is its caster's and fixed-price (R1853005), and Rivershop's
+//! Items (R7769003) roll beside them.
 //!
-//! Buying: own main phase, no prompt, Credits not mana (`marketBuy { offer }`, R1853003), one check
-//! everywhere (`why_market_buy_refused`, §9.3); hidden like a gain (R97), the card costing (0) (R3047001).
+//! `roll_offers` is what a turn start did before the contracts: cards from the three Stinkyscape sets' lots
+//! (R7580000), some Buffed, never Nerfed (R3047002, R7580001), each Buff's Upgrade drawn as it is rolled and
+//! landed as drawn (R7580002), shown to its owner (R7580003). An older version's games still fold on it.
+//!
+//! Buying: own main phase, no prompt, Credits not mana (`marketBuy { offer }`, R1853003), a contract Radiant
+//! at twice its price if asked (`radiant`, R10343019), one check everywhere (`why_market_buy_refused`, §9.3); hidden like a gain (R97), the card costing (0) (R3047001).
 //! Nothing sells (`NOTHING_SELLS`, R4410000): a Resource or `paysCredits` card (S #89 Spice) pays Credits as
 //! played or discarded (R2250001, R4410000), its quote in braces (R3047004, `preview.rs`).
 //!
@@ -26,8 +29,8 @@ use crate::config::{
     MARKETPLACE_FIXED_LOT_STOCK, MARKETPLACE_FULL_PRICE_MANA, MARKETPLACE_MARKUP_PERCENT,
     MARKETPLACE_OFFER_FLOOR_GAP, MARKETPLACE_OFFER_STOCK, MARKETPLACE_OFFERS_PER_TURN,
     MARKETPLACE_PRICE_BASE, MARKETPLACE_PRICE_SPREAD_DIVISOR, MARKETPLACE_RADIANT_CHANCE,
-    MARKETPLACE_RADIANT_PRICE_MULTIPLIER, MARKETPLACE_TABLE, MARKETPLACE_TUNE_MAX,
-    MARKETPLACE_ZERO_COST_PRICE, MarketLot, MarketPool, PERCENT,
+    MARKETPLACE_RADIANT_PRICE_MULTIPLIER, MARKETPLACE_SHELVES, MARKETPLACE_TABLE, MARKETPLACE_TUNE_MAX,
+    MARKETPLACE_ZERO_COST_PRICE, MarketContract, MarketLot, MarketPool, MarketShelf, PERCENT,
 };
 use crate::effects::tune::{TuneDirection, tune_once};
 use crate::resolve::{HookOptions, make_context};
@@ -35,7 +38,8 @@ use crate::resources::{draw_sell_price, resource_def_ids, spend_market_credits};
 use crate::rng::Rng;
 use crate::script::EngineSink;
 use crate::state::{
-    CardInstance, EngineError, GameState, MarketOffer, Marketplace, NextId, ResourceQuote, new_instance,
+    CardInstance, EngineError, GameState, MarketOffer, MarketShop, Marketplace, NextId, ResourceQuote,
+    new_instance,
 };
 use crate::wire::{
     CardDef, GameEvent, MarketOfferView, MarketUpgradeView, MarketplaceView, PerPlayer, Phase, PlayerId,
@@ -223,7 +227,8 @@ fn shifted_pool_ids<T>(_pool: MarketPool, ids: Vec<T>) -> Vec<T> {
 /// lot (by counts of those with cards left), an unoffered card, Radiant (`MARKETPLACE_RADIANT_CHANCE`), Buffs
 /// (`MARKETPLACE_BUFF_CHANCE`, repeated; R7580001: no Nerf), each Buff's Upgrade (R7580002), then the price
 /// moved (R1853002). R7769003, R7769004: guaranteed Items first; shaped and added sets join the table.
-/// R10232001: each asks at least `offer_floor`, or is the dearest card left.
+/// R10232001: each asks at least `offer_floor`, or is the dearest card left. R10343017: an older version's
+/// games alone, and a testkit's own table.
 pub fn roll_offers(
     state: &GameState,
     rng: &mut Rng,
@@ -258,30 +263,8 @@ pub fn roll_offers(
         lots.push((weight, unheld(pool_ids(state, MarketPool::Set(*set)))));
     }
     let floor = offer_floor(state, player);
-    let mut offers: Vec<MarketOffer> = Vec::new();
     // R7769003: the guaranteed Items first.
-    if shape.items > 0 {
-        let mut items = crate::market_auras::item_offer_ids();
-        items.retain(|id| !find_def(Some(state), id).is_some_and(crate::catalog::held_out));
-        for _ in 0..shape.items.min(MARKETPLACE_OFFERS_PER_TURN) {
-            if items.is_empty() {
-                break;
-            }
-            let least = least_price(state, items.iter().map(String::as_str), floor, &shape);
-            let places: Vec<usize> = (0..items.len())
-                .filter(|place| top_price(state, &items[*place], &shape) >= least)
-                .collect();
-            let def_id = items.remove(places[rng.int(places.len() as i32) as usize]);
-            offers.push(rolled_offer(
-                state,
-                rng,
-                player,
-                def_id.to_string(),
-                &shape,
-                floor,
-            ));
-        }
-    }
+    let mut offers = item_offers(state, rng, player, &shape, floor);
     while (offers.len() as i32) < MARKETPLACE_OFFERS_PER_TURN {
         for (_, ids) in lots.iter_mut() {
             ids.retain(|id| offers.iter().all(|offer| offer.def_id != *id));
@@ -407,8 +390,105 @@ fn rolled_offer(
         buffs: (buffs > 0).then_some(buffs),
         upgrades,
         tuning,
+        shop: None,
         glitch: None,
     }
+}
+
+/// R10343017: the contract `def_id` is, if any, and its shelf.
+pub fn contract_of(def_id: &str) -> Option<(&'static MarketShelf, &'static MarketContract)> {
+    MARKETPLACE_SHELVES.iter().find_map(|shelf| {
+        let contract = shelf
+            .contracts
+            .iter()
+            .find(|contract| contract.def_id == def_id)?;
+        Some((shelf, contract))
+    })
+}
+
+/// R10343017: whether `shelf` is open to `player`: Stinkyscape's always, another once a card adds one of its
+/// sets to their Marketplace, for good (R7769004) or while its aura acts (R7769003).
+fn shelf_open(
+    state: &GameState,
+    player: PlayerId,
+    shelf: &MarketShelf,
+    shape: &crate::market_auras::MarketShape,
+) -> bool {
+    shelf.shop == MarketShop::Stinkyscape
+        || crate::market_auras::market_sets_of(state, player)
+            .iter()
+            .chain(&shape.sets)
+            .any(|set| shelf.sets.contains(set))
+}
+
+/// R10343017: a turn's stock for `player`: each open shop's contracts, no draw, then a shaped Marketplace's Items.
+pub fn contract_offers(state: &GameState, rng: &mut Rng, player: PlayerId) -> Vec<MarketOffer> {
+    let shape = crate::market_auras::market_shape_for(state, player);
+    let mut offers: Vec<MarketOffer> = Vec::new();
+    for shelf in MARKETPLACE_SHELVES
+        .iter()
+        .filter(|shelf| shelf_open(state, player, shelf, &shape))
+    {
+        for contract in &shelf.contracts {
+            if find_def(Some(state), contract.def_id).is_none() {
+                continue;
+            }
+            for _ in 0..contract.lots {
+                offers.push(MarketOffer {
+                    def_id: contract.def_id.to_string(),
+                    radiant: None,
+                    base: contract.price,
+                    price: contract.price,
+                    stock: MARKETPLACE_OFFER_STOCK,
+                    bought: PerPlayer::new(0, 0),
+                    owner: Some(player),
+                    fixed: None,
+                    buffs: None,
+                    upgrades: None,
+                    tuning: None,
+                    shop: Some(shelf.shop),
+                    glitch: None,
+                });
+            }
+        }
+    }
+    offers.extend(item_offers(
+        state,
+        rng,
+        player,
+        &shape,
+        offer_floor(state, player),
+    ));
+    offers
+}
+
+/// R7769003: a shaped Marketplace's guaranteed Items, different ones, each at least `floor` where one can be
+/// (R10232001).
+fn item_offers(
+    state: &GameState,
+    rng: &mut Rng,
+    player: PlayerId,
+    shape: &crate::market_auras::MarketShape,
+    floor: i32,
+) -> Vec<MarketOffer> {
+    let mut offers: Vec<MarketOffer> = Vec::new();
+    if shape.items <= 0 {
+        return offers;
+    }
+    let mut items = crate::market_auras::item_offer_ids();
+    items.retain(|id| !find_def(Some(state), id).is_some_and(crate::catalog::held_out));
+    for _ in 0..shape.items.min(MARKETPLACE_OFFERS_PER_TURN) {
+        if items.is_empty() {
+            break;
+        }
+        let least = least_price(state, items.iter().map(String::as_str), floor, shape);
+        let places: Vec<usize> = (0..items.len())
+            .filter(|place| top_price(state, &items[*place], shape) >= least)
+            .collect();
+        let def_id = items.remove(places[rng.int(places.len() as i32) as usize]);
+        offers.push(rolled_offer(state, rng, player, def_id, shape, floor));
+    }
+    offers
 }
 
 /// R3047001: the card a buy adds: `def_id` for `player`, in their hand, Radiant as the lot, costing (0).
@@ -464,12 +544,25 @@ fn roll_upgrades(
     (upgrades, tuning)
 }
 
+/// R10343017: whether a turn start rolls cards (`roll_offers`), not contracts.
+fn rolls_cards() -> bool {
+    #[cfg(feature = "testkit")]
+    if crate::testkit::scenario::marketplace_table_override().is_some() {
+        return true;
+    }
+    crate::catalog::rolls_market_cards()
+}
+
 /// R2250002: old offers go, new follow, effect lots renew (R1853005).
 fn reroll_for(sink: &mut EngineSink<'_>, player: PlayerId) {
     let Some(mut market) = sink.state.marketplace.take() else {
         return;
     };
-    let mut fresh = roll_offers(sink.state, sink.rng, marketplace_table(), player);
+    let mut fresh = if rolls_cards() {
+        roll_offers(sink.state, sink.rng, marketplace_table(), player)
+    } else {
+        contract_offers(sink.state, sink.rng, player)
+    };
     // R8190004: a hit hovers a free Glitch over every new lot.
     let key = format!("{player:?}:{}", sink.rng.cursor());
     if crate::catalog::rare_rolls_open(sink.state)
@@ -602,8 +695,13 @@ fn open_for_deals(state: &GameState, player: PlayerId) -> Result<&Marketplace, E
 }
 
 /// R1853003: the one buy check `legal_actions`, the reducer and the view ask, in order: own main phase, no
-/// prompt, open, lot exists, copy left, Credits, hand room.
-pub fn why_market_buy_refused(state: &GameState, player: PlayerId, offer: i32) -> Result<(), EngineError> {
+/// prompt, open, lot exists, copy left, (R10343019) a contract for `radiant`, Credits, hand room.
+pub fn why_market_buy_refused(
+    state: &GameState,
+    player: PlayerId,
+    offer: i32,
+    radiant: bool,
+) -> Result<(), EngineError> {
     let market = open_for_deals(state, player)?;
     let Some((_, lot)) = usize::try_from(offer)
         .ok()
@@ -616,7 +714,11 @@ pub fn why_market_buy_refused(state: &GameState, player: PlayerId, offer: i32) -
         return Err(EngineError::new(format!("you have bought {name}")));
     }
     let credits = state.players[player].market_credits.unwrap_or(0);
-    let price = lot_price(lot);
+    let price = if radiant {
+        radiant_price(lot).ok_or_else(|| EngineError::new(format!("{name} has no Radiant price")))?
+    } else {
+        lot_price(lot)
+    };
     if credits < price {
         return Err(EngineError::new(format!(
             "{name} costs {price} Credits and you have {credits}"
@@ -665,8 +767,14 @@ fn land_offer_tuning(sink: &mut EngineSink<'_>, instance_id: &str, lot: &MarketO
 /// R1853003, R3047001, R3047003: the buy, after `why_market_buy_refused`: `marketBought` (hidden as
 /// `addedToHand`), Credits paid, stock counted, card added at `MARKETPLACE_BOUGHT_COST` with the lot's
 /// Upgrades (R7580002). Nothing is played.
-pub fn apply_market_buy(sink: &mut EngineSink<'_>, player: PlayerId, offer: i32) -> Result<(), EngineError> {
-    why_market_buy_refused(sink.state, player, offer)?;
+/// R10343019: `radiant` buys a contract Radiant, at `radiant_price`.
+pub fn apply_market_buy(
+    sink: &mut EngineSink<'_>,
+    player: PlayerId,
+    offer: i32,
+    radiant: bool,
+) -> Result<(), EngineError> {
+    why_market_buy_refused(sink.state, player, offer, radiant)?;
     let Some((at, lot)) = sink.state.marketplace.as_ref().and_then(|market| {
         offered_to(market, player)
             .nth(offer as usize)
@@ -678,15 +786,21 @@ pub fn apply_market_buy(sink: &mut EngineSink<'_>, player: PlayerId, offer: i32)
         buy_glitch(sink, player);
         return Ok(());
     }
-    let mut card = bought_card(&mut *sink.state, &lot.def_id, player, lot.radiant == Some(true));
+    let radiant = radiant || lot.radiant == Some(true);
+    let price = if radiant {
+        radiant_price(&lot).unwrap_or(lot.price)
+    } else {
+        lot.price
+    };
+    let mut card = bought_card(&mut *sink.state, &lot.def_id, player, radiant);
     sink.events.push(GameEvent::MarketBought {
         player,
         instance_id: card.id.clone(),
         def_id: card.def_id.clone(),
-        radiant: lot.radiant,
-        credits: lot.price,
+        radiant: radiant.then_some(true),
+        credits: price,
     });
-    spend_market_credits(sink, player, lot.price);
+    spend_market_credits(sink, player, price);
     if let Some(bought) = sink
         .state
         .marketplace
@@ -704,6 +818,13 @@ pub fn apply_market_buy(sink: &mut EngineSink<'_>, player: PlayerId, offer: i32)
 /// R8190004: what a lot costs now: 0 while a Glitch hovers over it.
 fn lot_price(lot: &MarketOffer) -> i32 {
     if lot.glitch == Some(true) { 0 } else { lot.price }
+}
+
+/// R10343019: what a contract asks in Radiant mode; `None` for any other lot, and under a Glitch, whose buy
+/// is the Glitch.
+pub fn radiant_price(lot: &MarketOffer) -> Option<i32> {
+    (lot.shop.is_some() && lot.glitch != Some(true))
+        .then_some(lot.price * MARKETPLACE_RADIANT_PRICE_MULTIPLIER)
 }
 
 /// R8190004: a buy under a Glitch: a free Glitch, and every Glitch over `player`'s lots gone.
@@ -754,6 +875,7 @@ pub fn add_fixed_market_lot(sink: &mut EngineSink<'_>, player: PlayerId, pool: &
             buffs: None,
             upgrades: None,
             tuning: None,
+            shop: None,
             glitch: None,
         });
     }
@@ -819,14 +941,14 @@ pub fn marketplace_view(state: &GameState, viewer: PlayerId) -> Option<Marketpla
         .enumerate()
         .map(|(at, (_, offer))| {
             let index = at as i32;
-            let reason = if may_act {
-                why_market_buy_refused(state, viewer, index)
+            let refusal = |radiant: bool| {
+                why_market_buy_refused(state, viewer, index, radiant)
                     .err()
+                    .filter(|_| may_act)
                     .map(|refusal| refusal.message)
                     .filter(|message| !message.is_empty())
-            } else {
-                None
             };
+            let radiant_price = radiant_price(offer);
             let (upgrades, card) = match offer.upgrades.as_deref() {
                 Some(upgrades) if !upgrades.is_empty() => {
                     let mut card = offered_card(offer, at, viewer);
@@ -847,7 +969,10 @@ pub fn marketplace_view(state: &GameState, viewer: PlayerId) -> Option<Marketpla
                 fixed: offer.fixed,
                 upgrades,
                 card,
-                reason,
+                shop: offer.shop,
+                radiant_price,
+                radiant_reason: radiant_price.and_then(|_| refusal(true)),
+                reason: refusal(false),
                 glitch: offer.glitch,
             }
         })

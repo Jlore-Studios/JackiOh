@@ -46,6 +46,8 @@ export const KEYWORD_MARK: Readonly<Record<KeywordKind, string>> = {
   Toxic: "TX",
   GIGA: "GG",
   Wide: "WD",
+  "Two-Man-L": "ML",
+  "Two-Man-R": "MR",
   Flexible: "FX",
   Frenzy: "FZ",
   Evasive: "EA",

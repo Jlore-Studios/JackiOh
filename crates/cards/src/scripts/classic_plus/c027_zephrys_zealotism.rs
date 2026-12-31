@@ -1,9 +1,9 @@
 //! C+ #27 Zephrys Zealotism (SPEC §8.7 row 27, §6.3; R29, R364, R387, R416, R1446, R11, R97, R7407000, B5 E34).
-//! R29's Zephyrs scorer ranks every non-token card of every shipped set (R1446) but this one (R387) for the
-//! state as this resolves, each on the face it would arrive with, ties by card id; the other hand cards go to
-//! the graveyard (not a discard; a unit-token card ceases to exist, R11) and the top N distinct arrive in
-//! rank order (R416), the cards its caster could play after the Replenish first (R7407000; the script before
-//! #7407, `script_before_7407`, kept, R767000). Replenish (R364) raises current mana toward max, never past it.
+//! R29's Zephyrs scorer ranks every shipped set's non-token cards (R1446) but this one (R387), each on the face it
+//! would arrive with, ties by card id. The other hand cards go to the graveyard (no discard; a unit-token card ceases
+//! to exist, R11) and the top N distinct arrive in rank order (R416), those its caster could play after the Replenish
+//! first (R7407000). Replenish (R364): the declared `mana`, all of it on the Radiant face (R10343005; on both in
+//! `script_before_10343`). `script_before_7407` is kept too (R767000).
 
 use jackioh_engine::effects::{refresh_mana, replace_hand_with_perfect};
 use jackioh_engine::prelude::*;
@@ -14,12 +14,13 @@ pub const ID: &str = "classicplus-027";
 /// `mana::refresh_some_mana` adds this to current mana before capping, so the sum must stay in range.
 const ALL_MANA: i32 = i32::MAX / 2;
 
-fn zealotism(radiant: bool, playable_first: bool) -> Script {
+fn zealotism(radiant: bool, playable_first: bool, all_mana: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
+            let mana = if all_mana { ALL_MANA } else { param(&*ctx, "mana") };
             vec![
                 replace_hand_with_perfect(json_as(json!({ "radiant": radiant, "playableFirst": playable_first }))),
-                refresh_mana(json_as(json!({ "amount": ALL_MANA }))),
+                refresh_mana(json_as(json!({ "amount": mana }))),
             ]
         })),
         ..Script::default()
@@ -28,16 +29,24 @@ fn zealotism(radiant: bool, playable_first: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: zealotism(false, true),
-        radiant: zealotism(true, true),
+        base: zealotism(false, true, false),
+        radiant: zealotism(true, true, true),
+    }
+}
+
+/// R767000: before #10343, all mana on both faces.
+pub fn script_before_10343() -> CardScripts {
+    CardScripts {
+        base: zealotism(false, true, true),
+        radiant: zealotism(true, true, true),
     }
 }
 
 /// R767000: through issue #7407 the hand was the ranking's top N, cards its caster could not play included.
 pub fn script_before_7407() -> CardScripts {
     CardScripts {
-        base: zealotism(false, false),
-        radiant: zealotism(true, false),
+        base: zealotism(false, false, true),
+        radiant: zealotism(true, false, true),
     }
 }
 
@@ -297,9 +306,9 @@ mod tests {
             #[test]
             fn r416_with_only_this_card_in_hand_nothing_arrives_and_the_replenish_still_happens() {
                 crate::register_all();
-                let mut s = play(&json!({ "p1": { "hand": [] } }), false);
+                let mut s = play(&json!({ "p1": { "hand": [], "field": [MENACE] } }), false);
                 assert_eq!(s.hand(P1).len(), 0);
-                s.expect_mana(P1, 5);
+                s.expect_mana(P1, 3);
             }
 
             #[test]
@@ -315,10 +324,20 @@ mod tests {
             }
 
             #[test]
-            fn r364_the_replenish_gives_back_up_to_max_mana_this_card_s_5_included() {
+            fn r364_r10343005_the_replenish_gives_back_3_and_the_radiant_one_all_of_max_mana() {
+                fn left(radiant: bool) -> [i32; 3] {
+                    [5, 6, 9].map(|mana| {
+                        let s = play(&json!({ "p1": { "hand": [SPELL], "field": [MENACE], "mana": mana } }), radiant);
+                        s.state().players[P1].mana.current
+                    })
+                }
                 crate::register_all();
-                play(&json!({ "p1": { "hand": [SPELL] } }), false).expect_mana(P1, 5);
-                play(&json!({ "p1": { "hand": [SPELL], "mana": 6 } }), false).expect_mana(P1, 5);
+                // 0, 1 and 4 left once it is paid for; never past the max of 5. A Unit on the field keeps the turn alive (§2.5).
+                assert_eq!((left(false), left(true)), ([3, 4, 5], [5, 5, 5]));
+                let kept = crate::scripts::classic_plus::c027_zephrys_zealotism::script_before_10343();
+                crate::under_kept(ZEALOTISM, kept, || {
+                    assert_eq!((left(false), left(true)), ([5, 5, 5], [5, 5, 5]), "R767000");
+                });
             }
 
             #[test]

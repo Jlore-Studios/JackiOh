@@ -111,6 +111,8 @@
 //!    which spec 50 folds with, before the client, and builds nothing on a busy port.
 //!  - Drone lights (#10194): no brief in `docs/art-direction/groups/drones.json` says red, crimson or
 //!    scarlet, as that swarm's lights are cyan and the red eyes are the war machines' (CLAUDE.md rule 15).
+//!  - Spec tables (#10473): every run of table rows under `spec/` opens with its header and dash rows, so no
+//!    row sits outside its table (CLAUDE.md rule 15).
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -12699,6 +12701,7 @@ const MEMORY_WITH_NO_PREVIEW: &[(&str, &str)] = &[
         "vainglorious/c054_viola.rs",
         "its keywords and its list of Notes show it",
     ),
+    ("vainglorious/c069_yates.rs", "its Activate button goes with it"),
     (
         "vainglorious/c080_3_mechanic_break_v1.rs",
         "its face prints the one effect",
@@ -13706,4 +13709,60 @@ fn the_red_light_scan_finds_a_planted_red_eye() {
     let mut found = red_briefs(&group);
     found.sort();
     assert_eq!(found, ["eye", "glow", "hot", "nebula"]);
+}
+
+/// The first line of each run of `|` rows in `text`, outside code fences, whose second line is not the
+/// dash row: Markdown shows those rows as raw text.
+fn stray_table_rows(text: &str) -> Vec<usize> {
+    let is_dash_row = |line: &str| line.contains('-') && line.chars().all(|c| "|-: ".contains(c));
+    let lines: Vec<&str> = text.lines().map(str::trim_end).collect();
+    let mut stray = Vec::new();
+    let (mut fenced, mut in_rows) = (false, false);
+    for (at, line) in lines.iter().enumerate() {
+        fenced ^= line.trim_start().starts_with("```");
+        let row = !fenced && line.starts_with('|');
+        if row && !in_rows && !lines.get(at + 1).is_some_and(|next| is_dash_row(next)) {
+            stray.push(at + 1);
+        }
+        in_rows = row;
+    }
+    stray
+}
+
+#[test]
+fn every_spec_table_row_sits_in_its_table() {
+    let root = repo();
+    let (mut dirs, mut read) = (vec![root.join("spec")], 0);
+    let mut stray: Vec<String> = Vec::new();
+    while let Some(dir) = dirs.pop() {
+        for entry in fs::read_dir(&dir).expect("a spec folder").flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                dirs.push(path);
+            } else if path.extension().is_some_and(|ext| ext == "md") {
+                let text = fs::read_to_string(&path).expect("a spec note");
+                let name = path.strip_prefix(&root).unwrap_or(&path).display();
+                stray.extend(
+                    stray_table_rows(&text)
+                        .iter()
+                        .map(|line| format!("{name}:{line}")),
+                );
+                read += 1;
+            }
+        }
+    }
+    assert!(read > 100, "only {read} notes found under spec/");
+    assert!(
+        stray.is_empty(),
+        "table rows outside their table, which show as raw text; move each up into it: {stray:?}"
+    );
+}
+
+#[test]
+fn the_spec_table_scan_finds_a_row_after_the_closing_paragraph() {
+    let table = "| Threat | Mitigation |\n| --- | :-: |\n| a | b |\n";
+    let fence = "```\n| x | y |\n```\n";
+    assert!(stray_table_rows(&format!("{table}\nClosing.\n{fence}")).is_empty());
+    assert_eq!(stray_table_rows(&format!("{table}\nClosing.\n| c | d |\n")), [6]);
+    assert_eq!(stray_table_rows(&format!("{table}\n| c | d |\n")), [5]);
 }

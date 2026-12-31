@@ -192,14 +192,24 @@ mod tests {
         s.end_turn();
     }
 
-    /// The lanes of p1's backrow that hold an Item.
+    /// The backrow lanes the last step summoned p1 an Item in, one Animated since included.
     fn item_lanes(s: &Scenario) -> Vec<i32> {
-        (1..=5)
-            .filter(|lane| {
-                s.backrow(P1, *lane)
-                    .is_some_and(|card| card_def(&card.def_id).tags.contains(&Tag::Item))
+        let mut lanes: Vec<i32> = s
+            .last_events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::Summoned {
+                    player: P1,
+                    row: Row::Backrow,
+                    lane,
+                    def_id,
+                    ..
+                } if card_def(def_id).tags.contains(&Tag::Item) => Some(*lane),
+                _ => None,
             })
-            .collect()
+            .collect();
+        lanes.sort_unstable();
+        lanes
     }
 
     #[test]

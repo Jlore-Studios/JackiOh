@@ -1470,7 +1470,7 @@ pub fn cause_findings(events: &[GameEvent], state: &GameState, log: &RunLog) -> 
 }
 
 /// I34's source of a state check's event: a `destroyed`'s first mark since the unit last died, unless a hit
-/// doomed it (R8519005). `None`: not judged.
+/// doomed it first (R8519005), its parent or, from an earlier interaction, none. `None`: not judged.
 fn mark_source<'a>(
     events: &'a [GameEvent],
     causes: &[crate::wire::EventCause],
@@ -1493,8 +1493,13 @@ fn mark_source<'a>(
     let mark = log
         .marks_before(dead, at)
         .find(|mark| since.is_none_or(|died| mark.at > died));
+    let hit_first = mark.is_some_and(|mark| {
+        log.hits
+            .iter()
+            .any(|hit| hit.instance_id == *dead && hit.at < mark.at && since.is_none_or(|died| hit.at > died))
+    });
     match mark {
-        Some(mark) if !hit => mark.by.instance_id.as_deref().map(Some),
+        Some(mark) if !hit && !hit_first => mark.by.instance_id.as_deref().map(Some),
         _ => Some(None),
     }
 }
@@ -4881,15 +4886,19 @@ fn unlisted_forged(
     }
     let offers = state.marketplace.as_ref().map_or(0, |market| market.offers.len());
     for offer in 0..offers as i32 {
-        if accepts(ActionBody::MarketBuy { offer }) {
+        for radiant in [None, Some(true)] {
+            if !accepts(ActionBody::MarketBuy { offer, radiant }) {
+                continue;
+            }
             let lot = state
                 .marketplace
                 .as_ref()
                 .and_then(|market| crate::marketplace::offered_to(market, player).nth(offer as usize))
                 .map_or("no such offer", |(_, lot)| lot.def_id.as_str());
             found.push(format!(
-                "I8 unlisted marketBuy accepted: {actor} may buy offer {offer} ({lot}) on turn {}, though \
-                 {listing} does not list it (§10.2, R1853003, R2250002)",
+                "I8 unlisted marketBuy accepted: {actor} may buy offer {offer} ({lot}, Radiant {}) on turn {}, though \
+                 {listing} does not list it (§10.2, R1853003, R2250002, R10343019)",
+                radiant.is_some(),
                 state.turn
             ));
         }
@@ -5686,6 +5695,9 @@ fn field_cards(state: &GameState) -> Vec<&CardInstance> {
         let side = &state.players[player];
         out.extend(side.units.iter().flatten().flatten());
         out.extend(side.backrow.iter().flatten());
+        // R10343020: a backrow pair's rears.
+        let piles = side.backrow_piles.iter().flatten();
+        out.extend(piles.flat_map(|pile| crate::zones::rears_among(pile)));
     }
     out
 }
@@ -5728,23 +5740,20 @@ fn standing_zones(state: &GameState) -> IndexMap<String, (PlayerId, Row, i32)> {
         .collect()
 }
 
-/// R1829000: the cards dormant beneath the top of a unit pile or a backrow pile (§3.2, R13).
+/// R1829000: the cards dormant beneath the top of a unit pile or a backrow pile (§3.2, R13), a Two-Man rear not one
+/// (R10343020).
 fn dormant_cards(state: &GameState) -> IndexSet<String> {
     let mut out = IndexSet::new();
     for player in PLAYER_IDS {
         let side = &state.players[player];
+        let units = side.units.iter().flatten();
+        let backrow = side.backrow_piles.iter().flatten();
+        let beneath = units
+            .map(|pile| pile.get(1..).unwrap_or(&[]))
+            .chain(backrow.map(Vec::as_slice));
         out.extend(
-            side.units
-                .iter()
-                .flatten()
-                .flat_map(|pile| pile.iter().skip(1))
-                .map(|card| card.id.clone()),
-        );
-        out.extend(
-            side.backrow_piles
-                .iter()
-                .flatten()
-                .flatten()
+            beneath
+                .flat_map(|cards| &cards[crate::zones::rears_among(cards).len()..])
                 .map(|card| card.id.clone()),
         );
     }
@@ -11304,7 +11313,7 @@ mod tests {
         .into_iter()
         .map(|event| serde_json::from_value(event).expect("an event"))
         .collect();
-        let judged = |hits: Vec<DoomingHit>, source: Option<&str>| {
+        let judged_under = |parent: Option<u32>, hits: Vec<DoomingHit>, source: Option<&str>| {
             let log = RunLog {
                 spans: vec![
                     RunSpan::card(0..1, RunCard::named("c8", "core-001")),
@@ -11314,9 +11323,11 @@ mod tests {
                 hits,
                 ..RunLog::default()
             };
-            let causes = vec![i34_cause(Some("c8"), None, 0), i34_cause(source, Some(0), 1)];
+            let depth = parent.map_or(0, |_| 1);
+            let causes = vec![i34_cause(Some("c8"), None, 0), i34_cause(source, parent, depth)];
             i34_only(cause_findings(&events, &i34_state(&events, causes), &log)).len()
         };
+        let judged = |hits: Vec<DoomingHit>, source: Option<&str>| judged_under(Some(0), hits, source);
         let doomed = || vec![DoomingHit::new("c1", 0)];
         assert_eq!(
             judged(Vec::new(), Some("c9")),
@@ -11334,6 +11345,14 @@ mod tests {
             judged(vec![DoomingHit::new("c2", 0)], Some("c9")),
             0,
             "another unit's hit"
+        );
+        // Fuzz seed 282: the mark's card was cast in a later interaction, so the death has no parent.
+        assert_eq!(judged_under(None, doomed(), None), 0, "the hit did it first");
+        assert_eq!(judged_under(None, doomed(), Some("c9")), 1, "not the later mark");
+        assert_eq!(
+            judged_under(None, vec![DoomingHit::new("c1", 1)], None),
+            1,
+            "the mark was first"
         );
     }
 

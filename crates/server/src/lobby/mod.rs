@@ -27,7 +27,8 @@ use crate::actor::rooms::start_lobby_room;
 use crate::api::collection::caller_profile;
 use crate::api::crypto::random_code;
 use crate::api::decks::{
-    FrozenChoice, already_in_match, assert_free_to_play, format_at, freeze_choice, in_game, read_mode_choice,
+    FrozenChoice, already_in_match, assert_free_to_play, format_at, freeze_choice, read_mode_choice,
+    seat_refusal,
 };
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as json_response, ok, str};
 use crate::api::queue::{new_seed, new_uuid, seat_coin_p1_first, seed_override_of};
@@ -1163,8 +1164,8 @@ async fn begin_game(
     // reads; each door below moves its own copy.
     let refusal_host = host_id.clone();
     let refusal = move |taken: &Taken| {
-        if taken.profile == refusal_host {
-            in_game(&taken.seat)
+        if taken.profile == refusal_host || taken.seat.is_none() {
+            seat_refusal(taken)
         } else {
             conflict("busy", others_word)
         }

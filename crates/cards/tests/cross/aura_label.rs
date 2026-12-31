@@ -73,6 +73,8 @@ const AURA_FLAGS: &[&str] = &[
     "marketShape",
     // R9983001: PB #27 Weighted Coin's coins.
     "weighsCoins",
+    // R10343024: VG+ #8's Burn on an enemy Unit in a pair with a Smoke.
+    "burnsDuosOf",
 ];
 
 const KEYWORD: &str = "a keyword or play-time rule, printed as one (§6)";
@@ -99,6 +101,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("revealChance", KEYWORD),
     // R5238002: FvH #42 Big Billy's "Can be played on either side.", a play-time rule.
     ("playsOnEitherSide", KEYWORD),
+    // R10343007: S+ #89 Animosity's own "While this is in your hand or deck".
+    ("deckCastFromHand", OWN),
     ("tributeEnemies", OWN),
     ("enemyTributeHandsOver", OWN),
     ("tributeCheap", OWN),

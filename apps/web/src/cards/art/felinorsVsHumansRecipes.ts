@@ -92,7 +92,7 @@ export const FELINORS_VS_HUMANS_SCENE_CARDS: readonly (readonly [string, FvhTemp
   ["felinorsvshumans-042", "human", "plain", { pose: "pose-flex", size: 1.15 }], // Big Billy
   ["felinorsvshumans-043", "beast", "plain", { prop: "dragon" }], // Dragon's Bane
   ["felinorsvshumans-044", "felinor", "plain"], // Felinor Converter
-  ["felinorsvshumans-045", "construct", "plain", { prop: "robot", paint: "lime-400" }], // Subject 9
+  ["felinorsvshumans-045", "beast", "plain", { prop: "beast", paint: "lime-400", size: 1.3 }], // Subject 9
   ["felinorsvshumans-046", "human", "legendary", { prop: "orb", paint: "violet-500", pose: "pose-cast", look: { item: "item-wand" } }], // Manifestor
   ["felinorsvshumans-047", "human", "plain", { pose: "pose-cast", look: { item: "item-wand" } }], // Blazing Battlemage
   ["felinorsvshumans-048", "human", "plain", { prop: "flask", paint: "green-500" }], // Toxic Timmy

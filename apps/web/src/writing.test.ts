@@ -831,6 +831,7 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
     reason: "the featured cosmetics stand for 2 days",
   },
   { key: "{count} players. A better place earns more rating.", reason: "a Battlegrounds game seats 8" },
+  { key: "After {turns} turns, counting both players', the player with more Valor wins.", reason: "the turn cap is 60" },
   { key: "A trio is {count} decks with no card in common, for Conquest.", reason: "a Conquest trio holds 3 decks" },
   { key: "At least {floor} of your {size} cards come from {set}.", reason: "the floor is 15 cards of a 30-card deck" },
   { key: "Deck: {count} cards", reason: "a level's generated deck fills its 25+ rarity slots" },
@@ -845,6 +846,10 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
     reason: "a Conquest trio holds 3 decks",
   },
   { key: "What you watch runs {seconds} seconds behind the game.", reason: "the spectate delay is 5 seconds" },
+  {
+    key: "Your friends can always watch your online games, {seconds} seconds behind. To stop someone watching, remove them as a friend or block them.",
+    reason: "the spectate delay is 5 seconds",
+  },
   {
     key: "Win a game with each of your {count} decks. A deck that wins is locked.",
     reason: "a Conquest trio holds 3 decks",

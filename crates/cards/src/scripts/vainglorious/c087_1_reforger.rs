@@ -1,9 +1,10 @@
 //! SPEC §8.16 VG #87.1 Reforger (R81, R5865307, R5865930, R9994003).
-//! A declared hand card (R81) `transform`s into a card of `shares_a_tag_query`'s pool (R5865307): at
-//! random, or by a Discover on the Radiant face, keeping its face and place (R5865930). A card with no tags
-//! transforms, on either face, into a random card of the default pool, never its own definition (R8389008);
-//! `script_before_balance_vg_i` keeps the card left as it was for replays (R767000). Since #9994 the new
-//! card is Buffed once (R9994003); `script_before_9994` Buffs none.
+//! A declared hand card (R81) `transform`s into a card of `shares_a_tag_query`'s pool (R5865307), at random or by a
+//! Discover on the Radiant face, keeping its face and place (R5865930); one with no tags into a random card of the
+//! default pool, never its own definition (R8389008). The new card is Buffed the declared `buffs` times (R9994003,
+//! R10343003).
+//! Kept (R767000): `script_before_10343`, once; `script_before_9994`, never; `script_before_balance_vg_i`, a card with
+//! no tags left as it was.
 
 use jackioh_engine::prelude::*;
 
@@ -11,6 +12,8 @@ pub const ID: &str = "vainglorious-087-1";
 
 const REFORGED: &str = "reforger-pick";
 const CARD: &str = "instanceId";
+/// The declared `buffs`, read as the Cry begins (R78).
+const TIMES: &str = "buffs";
 
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::hand(1, 1, json!({ "of": ["hand"], "excludeSelf": true }))]
@@ -21,7 +24,25 @@ fn chosen_in_hand(ctx: &EffectContext<'_>) -> Option<CardInstance> {
     matches!(card.zone, Zone::Hand { .. }).then_some(card)
 }
 
-const BUFFS: i32 = 1;
+/// How often the new card is Buffed.
+#[derive(Clone, Copy)]
+enum Buffs {
+    /// The declared `buffs`.
+    Declared,
+    /// A fixed count, as before #10343.
+    Fixed(i32),
+}
+
+impl Buffs {
+    fn read(self, ctx: &EffectContext<'_>) -> i32 {
+        match self {
+            Self::Declared => param(ctx, "buffs"),
+            Self::Fixed(count) => count,
+        }
+    }
+}
+
+const BUFFS_BEFORE_10343: i32 = 1;
 
 fn reforge(card: &CardInstance, def_id: &str, buffs: i32) -> Effect {
     transform(json_as(json!({
@@ -52,7 +73,7 @@ fn reforge_at_random(
     vec![reforge(card, &pick.id, buffs)]
 }
 
-fn base(tagless: bool, buffs: i32) -> Script {
+fn base(tagless: bool, buffs: Buffs) -> Script {
     Script {
         targets: targets(),
         cry: Some(hook(move |ctx| {
@@ -67,13 +88,14 @@ fn base(tagless: bool, buffs: i32) -> Script {
                 },
                 None => return vec![],
             };
+            let buffs = buffs.read(ctx);
             reforge_at_random(ctx, &card, &args, buffs)
         })),
         ..Script::default()
     }
 }
 
-fn radiant(tagless: bool, buffs: i32) -> Script {
+fn radiant(tagless: bool, buffs: Buffs) -> Script {
     let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();
     resume.insert(
         REFORGED,
@@ -87,7 +109,8 @@ fn radiant(tagless: bool, buffs: i32) -> Script {
             let Some(card) = find_instance(ctx.state, id).filter(|card| matches!(card.zone, Zone::Hand { .. })) else {
                 return vec![];
             };
-            vec![reforge(card, &picked, buffs)]
+            let times = ctx.data.get(TIMES).and_then(Value::as_i64).and_then(|times| i32::try_from(times).ok());
+            vec![reforge(card, &picked, times.unwrap_or(BUFFS_BEFORE_10343))]
         }),
     );
     Script {
@@ -101,15 +124,22 @@ fn radiant(tagless: bool, buffs: i32) -> Script {
                     return vec![];
                 }
                 return match tagless_pool(ctx.state, &card) {
-                    Some(args) => reforge_at_random(ctx, &card, &args, buffs),
+                    Some(args) => {
+                        let buffs = buffs.read(ctx);
+                        reforge_at_random(ctx, &card, &args, buffs)
+                    }
                     None => vec![],
                 };
             };
+            let mut data = json!({ CARD: card.id });
+            if !matches!(buffs, Buffs::Fixed(BUFFS_BEFORE_10343)) {
+                data[TIMES] = json!(buffs.read(ctx));
+            }
             vec![discover_from_catalog(json_as(json!({
                 "step": REFORGED,
                 "query": args,
                 "prompt": "Discover a card to reforge it into",
-                "data": { CARD: card.id },
+                "data": data,
             })))]
         })),
         resume,
@@ -119,22 +149,29 @@ fn radiant(tagless: bool, buffs: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: base(true, BUFFS),
-        radiant: radiant(true, BUFFS),
+        base: base(true, Buffs::Declared),
+        radiant: radiant(true, Buffs::Declared),
+    }
+}
+
+pub fn script_before_10343() -> CardScripts {
+    CardScripts {
+        base: base(true, Buffs::Fixed(BUFFS_BEFORE_10343)),
+        radiant: radiant(true, Buffs::Fixed(BUFFS_BEFORE_10343)),
     }
 }
 
 pub fn script_before_9994() -> CardScripts {
     CardScripts {
-        base: base(true, 0),
-        radiant: radiant(true, 0),
+        base: base(true, Buffs::Fixed(0)),
+        radiant: radiant(true, Buffs::Fixed(0)),
     }
 }
 
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
-        base: base(false, 0),
-        radiant: radiant(false, 0),
+        base: base(false, Buffs::Fixed(0)),
+        radiant: radiant(false, Buffs::Fixed(0)),
     }
 }
 
@@ -161,11 +198,6 @@ mod tests {
     fn shares_a_tag(before: &str, after: &str) -> bool {
         let tags = &crate::card_def(before).tags;
         crate::card_def(after).tags.iter().any(|tag| tags.contains(tag))
-    }
-
-    #[test]
-    fn declares_no_tuned_numbers() {
-        assert!(crate::card_def(ID).params.is_none());
     }
 
     #[test]
@@ -212,10 +244,13 @@ mod tests {
     }
 
     #[test]
-    fn r9994003_the_card_it_makes_is_buffed_once_on_either_face() {
+    fn r9994003_r10343003_the_card_it_makes_is_buffed_3_times_on_either_face() {
         for radiant in [false, true] {
             let seed = format!("reforge-buff-{radiant}");
-            assert_eq!(buffs_on_the_new_card(radiant, &seed), 1, "radiant {radiant}");
+            assert_eq!(buffs_on_the_new_card(radiant, &seed), 3, "radiant {radiant}");
+            crate::under_kept(ID, script_before_10343(), || {
+                assert_eq!(buffs_on_the_new_card(radiant, &seed), 1, "R767000: radiant {radiant}");
+            });
             crate::under_kept(ID, script_before_9994(), || {
                 assert_eq!(buffs_on_the_new_card(radiant, &seed), 0, "R767000: radiant {radiant}");
             });

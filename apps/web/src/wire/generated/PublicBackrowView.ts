@@ -91,6 +91,10 @@ buried?: number,
  */
 beneath?: Array<BackrowView>, 
 /**
+ * R10343025: `UnitView.rears`, for a backrow pile.
+ */
+rears?: Array<UnitView>, 
+/**
  * R1081000: the Unit in this backrow zone when the public top card is one; Units are public in any zone,
  * so this hides nothing.
  */

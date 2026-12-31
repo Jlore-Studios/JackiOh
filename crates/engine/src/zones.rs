@@ -238,6 +238,138 @@ pub fn beneath_at(state: &GameState, slot: impl Into<ZoneSlot>) -> &[CardInstanc
         .map_or(&[], Vec::as_slice)
 }
 
+/// R10343020: the cards of `beneath`, a pile without its top, that act behind it.
+pub fn rears_among(beneath: &[CardInstance]) -> &[CardInstance] {
+    let run = beneath
+        .iter()
+        .take_while(|card| card.two_man == Some(true))
+        .count();
+    &beneath[..run]
+}
+
+/// R10343020: the cards of a pile that act: its top, then its Two-Man rears, left to right.
+pub fn acting_in(pile: &[CardInstance]) -> &[CardInstance] {
+    match pile.split_first() {
+        Some((_, beneath)) if !beneath.is_empty() => &pile[..=rears_among(beneath).len()],
+        _ => pile,
+    }
+}
+
+/// R10343020: the Two-Man rears behind this zone's top, left to right.
+pub fn rears_at(state: &GameState, slot: impl Into<ZoneSlot>) -> &[CardInstance] {
+    rears_among(beneath_at(state, slot))
+}
+
+/// R10343020: every Two-Man rear on `player`'s side, the unit zones' first.
+pub fn rears_of(state: &GameState, player: PlayerId) -> impl Iterator<Item = &CardInstance> {
+    let side = &state.players[player];
+    let units = side.units.iter().take(UNIT_ZONES as usize).flatten();
+    let backrow = side.backrow_piles.iter().flatten().take(BACKROW_ZONES as usize);
+    units
+        .filter_map(|pile| pile.get(1..))
+        .chain(backrow.map(Vec::as_slice))
+        .flat_map(rears_among)
+}
+
+/// `rears_of`'s that are no Unit where they lie.
+pub fn rear_cards_of(state: &GameState, player: PlayerId) -> impl Iterator<Item = &CardInstance> {
+    rears_of(state, player).filter(|rear| !stands_as_unit(state, rear))
+}
+
+/// R10343020: a Two-Man rear's front.
+pub fn front_of<'a>(state: &'a GameState, instance: &CardInstance) -> Option<&'a CardInstance> {
+    let slot = slot_of(state, instance)?;
+    rears_at(state, slot)
+        .iter()
+        .any(|rear| rear.id == instance.id)
+        .then(|| card_at(state, slot))
+        .flatten()
+}
+
+pub fn is_rear(state: &GameState, instance: &CardInstance) -> bool {
+    front_of(state, instance).is_some()
+}
+
+/// Is this field card a Unit where it lies, in a unit zone or standing in the backrow (R1081000)?
+fn stands_as_unit(state: &GameState, card: &CardInstance) -> bool {
+    match card.zone {
+        Zone::Field { row: Row::Units, .. } => !lies_on_unit_zone(state, card),
+        _ => is_standing_unit(state, card),
+    }
+}
+
+/// R10343021: who takes a hit on `instance`: its front, no one when that is no Unit, or itself.
+pub fn taker_of<'a>(state: &'a GameState, instance: &'a CardInstance) -> Option<&'a CardInstance> {
+    match front_of(state, instance) {
+        None => Some(instance),
+        Some(front) => Some(front).filter(|front| stands_as_unit(state, front)),
+    }
+}
+
+/// R10343024: does `unit` stand in a Two-Man pair with a card of `def_id`?
+pub fn paired_with(state: &GameState, unit: &CardInstance, def_id: &str) -> bool {
+    let Some(slot) = slot_of(state, unit) else {
+        return false;
+    };
+    let mut acting: Vec<&CardInstance> = card_at(state, slot).into_iter().collect();
+    acting.extend(rears_at(state, slot));
+    acting.iter().any(|card| card.id == unit.id)
+        && acting
+            .iter()
+            .any(|card| card.id != unit.id && crate::catalog::identity_of(&card.def_id) == def_id)
+}
+
+/// R10343020: the side a Two-Man-L or -R card takes as it lands on `slot`. `None`: it lands on top (§3.2).
+fn two_man_side(state: &GameState, instance: &CardInstance, slot: ZoneSlot) -> Option<PairSide> {
+    if !pairs_at(state, slot) {
+        return None;
+    }
+    [
+        (crate::wire::KeywordKind::TwoManL, PairSide::Left),
+        (crate::wire::KeywordKind::TwoManR, PairSide::Right),
+    ]
+    .into_iter()
+    .find(|(kind, _)| crate::layers::unit_has(state, instance, *kind))
+    .map(|(_, side)| side)
+}
+
+/// R10343020: has this zone a Unit to pair with?
+pub fn pairs_at(state: &GameState, slot: ZoneSlot) -> bool {
+    card_at(state, slot)
+        .into_iter()
+        .chain(rears_at(state, slot))
+        .any(|card| card.slumber.is_none() && stands_as_unit(state, card))
+}
+
+/// R10343020: a Two-Man pair's two places: the left one is the front.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum PairSide {
+    Left,
+    Right,
+}
+
+/// R10343020: only `rears` stand behind a front in this zone, as a restored board had them.
+pub(crate) fn set_pairs(state: &mut GameState, slot: ZoneSlot, rears: &[String]) {
+    let top = card_at(state, slot).map(|top| top.id.clone());
+    for card in zone_contents(state, slot) {
+        let rear = rears.contains(&card.id) && top.as_ref() != Some(&card.id);
+        if let Some(live) = find_instance_mut(state, &card.id) {
+            live.two_man = rear.then_some(true);
+        }
+    }
+}
+
+/// R10343020: a pile lifted and set down whole keeps its pairs.
+pub(crate) fn keep_pairs(state: &mut GameState, cards: &[CardInstance]) {
+    for card in cards.iter().filter(|card| card.two_man == Some(true)) {
+        if let Some(live) = find_instance_mut(state, &card.id) {
+            live.two_man = Some(true);
+        }
+    }
+}
+
 /// R446: the Unit a carrier in this backrow zone holds, or `None`.
 pub fn carried_at(state: &GameState, slot: impl Into<ZoneSlot>) -> Option<&CardInstance> {
     let slot = slot.into();
@@ -745,7 +877,7 @@ pub fn place_on_field(
     slot: impl Into<ZoneSlot>,
     options: PlaceOnFieldOptions,
 ) -> bool {
-    place_with(state, instance, slot, options, false)
+    place_with(state, instance, slot, options, false, None)
 }
 
 /// R1081000: `place_on_field` for a Unit standing in the backrow (Flying, or moved whole); others need a
@@ -756,7 +888,25 @@ pub fn place_standing_on_field(
     slot: impl Into<ZoneSlot>,
     options: PlaceOnFieldOptions,
 ) -> bool {
-    place_with(state, instance, slot, options, true)
+    place_with(state, instance, slot, options, true, None)
+}
+
+/// R10343020: the verb Two-Man: `instance` lands on this Unit's zone at `side` of what acts there.
+pub(crate) fn place_in_pair(
+    state: &mut GameState,
+    instance: &mut CardInstance,
+    slot: ZoneSlot,
+    side: PairSide,
+) -> bool {
+    pairs_at(state, slot)
+        && place_with(
+            state,
+            instance,
+            slot,
+            PlaceOnFieldOptions { stack: Some(true) },
+            true,
+            Some(side),
+        )
 }
 
 fn place_with(
@@ -765,6 +915,7 @@ fn place_with(
     slot: impl Into<ZoneSlot>,
     options: PlaceOnFieldOptions,
     stands: bool,
+    verb: Option<PairSide>,
 ) -> bool {
     let slot = slot.into();
     let stack = options.stack == Some(true);
@@ -879,21 +1030,25 @@ fn place_with(
     // R3546000: the stored card carries the size checked above.
     instance.giga = size.is_giga().then_some(true);
     instance.wide = size.is_wide().then_some(true);
+    // R10343020: it lands alone; a pile that moves whole takes its pairs along (`keep_pairs`).
+    let pair = verb.or_else(|| two_man_side(state, instance, slot).filter(|_| from_off_field));
+    instance.two_man = (pair == Some(PairSide::Right)).then_some(true);
+    if pair == Some(PairSide::Left)
+        && let Some(front) = card_at(state, slot).map(|front| front.id.clone())
+        && let Some(front) = find_instance_mut(state, &front)
+    {
+        front.two_man = Some(true);
+    }
 
     let placed = instance.clone();
+    let behind = pair == Some(PairSide::Right);
     match landing {
         Landing::Units => {
             let side = &mut state.players[slot.player];
             ensure_len(&mut side.units, index);
-            let pile = match side.units[index].take() {
-                None => vec![placed],
-                Some(existing) => {
-                    let mut pile = Vec::with_capacity(existing.len() + 1);
-                    pile.push(placed);
-                    pile.extend(existing);
-                    pile
-                }
-            };
+            let mut pile = side.units[index].take().unwrap_or_default();
+            let at = if behind { acting_in(&pile).len() } else { 0 };
+            pile.insert(at, placed);
             side.units[index] = Some(pile);
         }
         Landing::Carried { stamp } => {
@@ -903,6 +1058,11 @@ fn place_with(
             if stamp && let Some(Some(top)) = side.backrow.get_mut(index) {
                 top.memory.insert(STACKED_KEY.to_string(), Value::String(id));
             }
+        }
+        Landing::Backrow if behind => {
+            let mut beneath: Vec<CardInstance> = beneath_at(state, slot).to_vec();
+            beneath.insert(rears_at(state, slot).len(), placed);
+            set_beneath(&mut state.players[slot.player], slot.lane, beneath);
         }
         Landing::Backrow => {
             let beneath: Vec<CardInstance> = beneath_at(state, slot).to_vec();
@@ -928,8 +1088,10 @@ pub fn place_beneath_top(state: &mut GameState, instance: &mut CardInstance, slo
         }
         instance.controller = slot.player;
         instance.zone = zone_of(slot);
+        // R10343020: under the top's whole pair.
+        let at = rears_at(state, slot).len();
         let mut beneath = beneath_at(state, slot).to_vec();
-        beneath.insert(0, instance.clone());
+        beneath.insert(at, instance.clone());
         set_beneath(&mut state.players[slot.player], slot.lane, beneath);
         return true;
     }
@@ -941,7 +1103,9 @@ pub fn place_beneath_top(state: &mut GameState, instance: &mut CardInstance, slo
     }
     instance.controller = slot.player;
     instance.zone = zone_of(slot);
-    pile.insert(1, instance.clone());
+    // R10343020: under the top's whole pair.
+    let at = acting_in(pile).len();
+    pile.insert(at, instance.clone());
     true
 }
 
@@ -966,7 +1130,8 @@ pub fn move_in_pile(state: &mut GameState, instance_id: &str, to_top: bool) -> b
         return false;
     }
     let old_top = pile[0].id.clone();
-    let moved = pile.remove(from);
+    let mut moved = pile.remove(from);
+    moved.two_man = None;
     pile.insert(to, moved);
     let new_top = pile[0].id.clone();
     let side = &mut state.players[slot.player];
@@ -1073,8 +1238,9 @@ pub fn replace_in_zone(state: &mut GameState, old: &CardInstance, replacement: &
 
     replacement.controller = player;
     replacement.zone = old.zone.clone();
-    // R3546002: a Transform keeps the size, as Flicker does.
+    // R3546002: a Transform keeps the size, as Flicker does; R10343020: and the place behind its front.
     replacement.giga = old.giga;
+    replacement.two_man = find_instance(state, &old.id).and_then(|live| live.two_man);
     let lies = row == Row::Units
         && !is_unit_face(state, replacement)
         && crate::layers::is_flexible_field_spell(state, replacement);
@@ -1148,11 +1314,18 @@ pub fn remove_from_field(
             let Some(at) = pile.iter().position(|card| card.id == instance.id) else {
                 continue;
             };
-            let rest: Vec<CardInstance> = pile
+            let mut rest: Vec<CardInstance> = pile
                 .iter()
                 .filter(|card| card.id != instance.id)
                 .cloned()
                 .collect();
+            // R10343020: a front leaving from beneath a covered pile leaves its rear no pair.
+            if at > 0
+                && pile[at].two_man.is_none()
+                && let Some(next) = rest.get_mut(at)
+            {
+                next.two_man = None;
+            }
             let resumed = if at == 0 && !with_pile {
                 rest.first().map(|card| card.id.clone())
             } else {
@@ -1223,11 +1396,25 @@ pub fn remove_from_field(
 }
 
 /// R1829000: an uncovered card is sick as if it entered this turn (§4.1, R83), keeping its exertion; it never
-/// left (R175). No event (R212).
+/// left (R175). No event (R212). A Two-Man rear was acting, so it is not (R10343020).
 pub(crate) fn stamp_uncovered(state: &mut GameState, instance_id: &str) {
     let turn = state.turn;
-    if let Some(card) = find_instance_mut(state, instance_id) {
-        card.summoned_turn = Some(turn);
+    let Some(card) = find_instance_mut(state, instance_id) else {
+        return;
+    };
+    if card.two_man.take().is_some() {
+        return;
+    }
+    card.summoned_turn = Some(turn);
+    // R10343020: a pair that lay covered comes back together.
+    let slot = find_instance(state, instance_id).and_then(|card| slot_of(state, card));
+    let rears: Vec<String> = slot.map_or(Vec::new(), |slot| {
+        rears_at(state, slot).iter().map(|rear| rear.id.clone()).collect()
+    });
+    for rear in rears {
+        if let Some(card) = find_instance_mut(state, &rear) {
+            card.summoned_turn = Some(turn);
+        }
     }
 }
 
@@ -1386,6 +1573,8 @@ pub fn reset_instance(instance: &mut CardInstance) {
     // R3546000: a card back enters at its new size.
     instance.giga = None;
     instance.wide = None;
+    // R10343020: a card back stands alone.
+    instance.two_man = None;
     // R1174000: Frozen too.
     instance.frozen = None;
     instance.frozen_turns = None;
@@ -1770,6 +1959,17 @@ pub fn active_units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance
     units
 }
 
+/// R10343020: the Units that may attack or switch position: `active_units_of`, then the Two-Man rears.
+pub fn acting_units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
+    let mut units = active_units_of(state, player);
+    units.extend(rear_units_of(state, player));
+    units
+}
+
+pub fn rear_units_of(state: &GameState, player: PlayerId) -> impl Iterator<Item = &CardInstance> {
+    rears_of(state, player).filter(|rear| rear.slumber.is_none() && stands_as_unit(state, rear))
+}
+
 /// R1839000: `active_units_of` keeping Dormant cards, for rules that see them; room is read off the zone
 /// either way.
 pub fn units_on_field_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
@@ -1808,9 +2008,12 @@ pub fn stands_in_backrow(state: &GameState, card: &CardInstance) -> bool {
             player,
             row: Row::Backrow,
             ..
-        } => standing_units_of(state, player)
-            .iter()
-            .any(|standing| standing.id == card.id),
+        } => {
+            standing_units_of(state, player)
+                .iter()
+                .any(|standing| standing.id == card.id)
+                || (is_rear(state, card) && is_standing_unit(state, card))
+        }
         _ => false,
     }
 }
@@ -1882,19 +2085,19 @@ pub enum StandingAt {
 }
 
 /// R68, R446, R1081000, R1824000: every card acting on `player`'s side once: unit zone tops in lane order,
-/// carried Units, then backrow tops, a standing Unit where `standing` says; never a dormant card (§3.2, R13).
+/// carried Units, then backrow tops, a standing Unit where `standing` says, each pile's Two-Man rears after its
+/// top (R10343020); never a dormant card (§3.2, R13).
 /// Reads no text; `layers::aura_sources` walks the same `ItsLane` order.
 pub fn acting_on(state: &GameState, player: PlayerId, standing: StandingAt) -> Vec<&CardInstance> {
     let side = &state.players[player];
     let among_units = standing == StandingAt::AmongUnits;
     let mut out: Vec<&CardInstance> = Vec::with_capacity((UNIT_ZONES + BACKROW_ZONES) as usize);
     for lane in 1..=UNIT_ZONES {
-        if let Some(top) = lane_index(lane)
+        if let Some(pile) = lane_index(lane)
             .and_then(|index| side.units.get(index))
             .and_then(Option::as_ref)
-            .and_then(|pile| pile.first())
         {
-            out.push(top);
+            out.extend(acting_in(pile));
         }
     }
     out.extend(side.carried.iter().flatten().filter_map(Option::as_ref));
@@ -1909,6 +2112,14 @@ pub fn acting_on(state: &GameState, player: PlayerId, standing: StandingAt) -> V
         {
             out.push(top);
         }
+        out.extend(rears_at(
+            state,
+            ZoneSlot {
+                player,
+                row: Row::Backrow,
+                lane,
+            },
+        ));
     }
     out
 }
@@ -1952,6 +2163,10 @@ pub fn is_buried(state: &GameState, instance: &CardInstance) -> bool {
         return false;
     };
     let slot = ZoneSlot { player, row, lane };
+    // R10343020: a Two-Man rear acts.
+    if rears_at(state, slot).iter().any(|rear| rear.id == instance.id) {
+        return false;
+    }
     // B5 E21: a backrow pile's dormant cards are buried too; the top and a carrier's Unit act.
     if row == Row::Backrow {
         return beneath_at(state, slot).iter().any(|card| card.id == instance.id);
@@ -1960,7 +2175,7 @@ pub fn is_buried(state: &GameState, instance: &CardInstance) -> bool {
 }
 
 /// §3.2, R446: does a card act on the field? A pile's top or carried Unit does; Dormant, only to wake
-/// (R1839000).
+/// (R1839000); so does a Two-Man rear (R10343020).
 pub fn acts_on_field(state: &GameState, instance: &CardInstance) -> bool {
     instance.zone.z() == ZoneName::Field && instance.slumber.is_none() && !is_buried(state, instance)
 }
@@ -2097,6 +2312,7 @@ pub fn flicker_in_place(state: &mut GameState, card: &CardInstance) -> bool {
         // R3546002, R9762000: Flicker keeps the size R78's reset takes off.
         live.giga = current.giga;
         live.wide = current.wide;
+        live.two_man = current.two_man;
         if let Some(face) = token_face {
             live.stats_override = face.stats_override;
             live.armor_override = face.armor_override;

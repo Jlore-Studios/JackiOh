@@ -3,12 +3,14 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SEAT_TAKEN_CLOSE_CODE } from "@jackioh/server-config";
+import { SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS } from "@jackioh/server-config";
 import type { BgView } from "@jackioh/run";
 
 import { pickIdOf } from "../cards/lookOf.ts";
+import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { paths } from "../net/navigate.ts";
 import { FakeSocket } from "../test/fakeSocket.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { at, must, signIn } from "../test/stubServer.ts";
 import { watchTestid } from "../together/testids.ts";
 import { watchBattlegroundsOf, watchCoopOf, watchFriendOf, watchLink } from "../together/watchLink.ts";
@@ -82,6 +84,24 @@ describe("R9939001 a friend's Battlegrounds game", () => {
     fireEvent.click(screen.getByTestId(bgTestid.leave));
     expect(window.location.pathname).toBe(paths.together);
     expect(socket().frames().some((frame) => frame["type"] === "action")).toBe(false);
+  });
+
+  it("#10475 the loading line and the badge read the shared delay, in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      watch(null);
+      const seconds = arabicDigits(Math.round(SPECTATE_DELAY_MS / MS_PER_SECOND));
+      expect(screen.getByTestId(watchTestid.waiting)).toHaveTextContent(
+        `What you watch runs ${seconds} seconds behind the game.`,
+      );
+      act(() => {
+        socket().deliver({ type: "watch", view: theirs(2) });
+      });
+      expect(screen.queryByTestId(watchTestid.waiting)).toBeNull();
+      expect(screen.getByTestId(bgTestid.watchPanel)).toHaveTextContent(`${seconds} s behind`);
+    } finally {
+      restore();
+    }
   });
 
   it("R9962002 wears what the watched player does, a whole card framed under its full art", () => {
