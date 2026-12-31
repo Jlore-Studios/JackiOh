@@ -10125,8 +10125,11 @@
       "audit_tier": "",
       "ci_early": true,
       "ci_fixed_head": "080f3459c0f06b9f1de9f05e29459c7ee71b6b52",
-      "ci_fixes": 2,
+      "ci_fixes": 1,
       "ci_on_head": true,
+      "ci_reruns": {
+        "794a09cb342cef608ca8afd74d2510708f32b49c": 1
+      },
       "ci_run_id": 52977671618,
       "ci_sha": "794a09cb342cef608ca8afd74d2510708f32b49c",
       "cleared": {
