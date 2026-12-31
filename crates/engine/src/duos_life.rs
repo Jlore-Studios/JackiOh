@@ -83,7 +83,7 @@ fn side_loses(side: &mut PlayerState, amount: i32) {
     if side.hero.health > 0 {
         return;
     }
-    // B13: own HP at 0 or less is spent; the rest of the hit comes off the pool.
+    // B13: the rest of the hit comes off the pool.
     let overflow = -side.hero.health;
     life.spent = true;
     life.pool -= overflow;
@@ -123,7 +123,7 @@ fn side_set(side: &mut PlayerState, value: i32) {
     }
     side.hero.health = value;
     if value <= 0 {
-        // B13: own HP set to 0 or less is spent, and the overshoot comes off the pool.
+        // B13: the overshoot comes off the pool.
         life.spent = true;
         life.pool += value;
         side.hero.health = life.pool;

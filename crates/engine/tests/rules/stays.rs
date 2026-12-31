@@ -1,4 +1,4 @@
-//! A card's stay, read off the event stream (SPEC §10.3, R174, R212): the readers of `stays.rs`.
+//! A card's stay, read off the event stream (SPEC §10.3, R174, R212).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -145,8 +145,8 @@ mod stays_the_landing_of_a_move_is_that_move_r212 {
 
     #[test]
     fn r212_a_card_sent_toward_a_graveyard_stands_where_the_report_of_its_landing_says() {
-        // The landing is the discard's own move (B5 E5): the card stands on the discard's stay, so its
-        // graveyard trigger answers the discard (R862).
+        // The landing is the discard's own move (B5 E5), so the card's graveyard trigger answers the discard
+        // (R862).
         let later = [entered_graveyard("c1"), damage("c2")];
         assert!(moves_in(&later, None).moved.contains("c1"));
         assert!(stands_where_it_landed(&discarded("c1"), &later, "c1", None));
@@ -165,7 +165,7 @@ mod stays_the_landing_of_a_move_is_that_move_r212 {
         // Back in hand after the landing: a later stay, blind to the discard.
         let returned = [entered_graveyard("c1"), added_to_hand("c1")];
         assert!(!stands_where_it_landed(&discarded("c1"), &returned, "c1", None));
-        // A Reborn body: the death's next move is a summon, not a landing.
+        // A Reborn body: the death's next move is a summon.
         assert!(!stands_where_it_landed(
             &destroyed("c1"),
             &[summoned("c1")],
@@ -206,7 +206,7 @@ mod stays_a_stack_note_belongs_to_one_removal_r212_s3_2 {
      {
         let mut state = new_game("stays-uncovered", None);
         note_uncovered(&mut state, "c1", Some("c4"));
-        // Still owed: the death that uncovered c4 and anything behind it, read as its resume.
+        // Still owed: the death that uncovered c4 and anything behind it.
         assert_eq!(uncovered_by(&state, &destroyed("c1")), vec!["c4".to_string()]);
         assert!(
             moves_in(&[damage("c9"), destroyed("c1")], Some(&state))
@@ -214,7 +214,7 @@ mod stays_a_stack_note_belongs_to_one_removal_r212_s3_2 {
                 .contains("c4")
         );
         note_reported(&mut state, &damage("c1"));
-        // The death was dispatched; its other reports read it while c1 lies where it fell.
+        // Dispatched; the death's other reports read it while c1 lies where it fell.
         note_reported(&mut state, &destroyed("c1"));
         assert_eq!(uncovered_by(&state, &destroyed("c1")), vec!["c4".to_string()]);
 
@@ -250,7 +250,7 @@ mod stays_a_stack_note_belongs_to_one_removal_r212_s3_2 {
         let mut state = new_game("stays-uncovered-again", None);
         note_uncovered(&mut state, "c1", Some("c4"));
         note_reported(&mut state, &stolen("c1", P2));
-        // Stolen off its pile's top, later killed alone on the thief's side.
+        // Stolen off its pile's top, later killed on the thief's side.
         note_uncovered(&mut state, "c1", None);
         assert_eq!(uncovered_by(&state, &destroyed("c1")), Vec::<String>::new());
     }

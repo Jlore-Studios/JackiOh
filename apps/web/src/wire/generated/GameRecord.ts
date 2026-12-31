@@ -12,19 +12,19 @@ import type { RecordBuild } from "./RecordBuild";
  */
 export type GameRecord = { 
 /**
- * Unique: a live game's match id, a development one's `dev:<patch>:<series>:<n>`.
+ * A live game's match id, a development one's `dev:<patch>:<series>:<n>`.
  */
 id: string, source: GameSource, mode: GameMode, 
 /**
- * R388's card version: the newest patch of the build that played it.
+ * R388's card version: the playing build's newest patch.
  */
 patch: string, pilots: PerPlayer<Pilot>, game: GameSummary, 
 /**
- * R1367000: the build that played it; absent from older records.
+ * R1367000: the playing build; absent if older.
  */
 build?: RecordBuild, 
 /**
- * R6370000: the format an All Random game was dealt in (§9.9), whose sets its random pools prefer;
- * absent, every shipped set (R380), and in every older record.
+ * R6370000: an All Random game's format (§9.9), whose sets its random pools prefer; absent for every
+ * shipped set (R380) and in older records.
  */
 format?: Format, };

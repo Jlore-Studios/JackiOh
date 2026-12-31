@@ -1,7 +1,7 @@
 //! Steal (SPEC §6.3): control is field-only, so the card keeps its owner's library or exile (R12, §3.2), but
 //! goes to its controller's hand when bounced (R747) and graveyard when it dies (R2618000). It lands by R15,
-//! keeping damage, buffs, counters and position (R78). R171: summoning sick (§4.1) with a fresh exertion. A
-//! no-op steal (R13, R76) changes neither; one with no room destroys the card, unpreventably (R15, R4205000).
+//! keeping damage, buffs, counters and position (R78). R171: summoning sick (§4.1), exertion fresh. A no-op
+//! steal (R13, R76) changes neither; one with no room destroys the card, unpreventably (R15, R4205000).
 
 use serde::{Deserialize, Serialize};
 
@@ -29,19 +29,17 @@ pub struct StealTarget {
     pub target: Option<TargetSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instance_id: Option<String>,
-    /// R282, R4205000: `steal` makes the card it took Radiant (#49's, M #97.4's Radiant faces).
-    /// `give_control` ignores it.
+    /// R282, R4205000: `steal` makes the card Radiant (#49's, M #97.4's Radiant faces). `give_control`
+    /// ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// R9994008 (#49): `steal` then sets the Attack and Health of the Unit it took to this (R2198000).
+    /// R9994008 (#49): `steal` then sets the taken Unit's Attack and Health to this (R2198000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stats: Option<i32>,
 }
 
-/// What `move_control` did with one card.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum MoveOutcome {
-    /// It changed sides.
     Moved,
     /// Off the field, beneath a Stack pile or Dormant (R13, R1839000), or already the receiver's (R76).
     Unreached,
@@ -49,8 +47,8 @@ enum MoveOutcome {
     NoRoom,
 }
 
-/// R15: the same lane on the stealer's side if free, else its first free zone. R3546003, R7619009, R9762001: a
-/// GIGA or a wide Unit takes the same lane whole (R64), else the leftmost fit (R64, R688), else nothing
+/// R15: the same lane on the stealer's side if free, else its first free zone. R3546003, R7619009, R9762001:
+/// a GIGA or wide Unit takes the same lane whole (R64), else the leftmost fit (R64, R688), else nothing
 /// (destroyed, R4205000). R4599016: a carried Unit (`carried`) crosses to the unit row (§5.1).
 fn destination_for(
     ctx: &EffectContext<'_>,
@@ -59,7 +57,7 @@ fn destination_for(
     from: &ZoneSlot,
     carried: bool,
 ) -> Option<ZoneSlot> {
-    // R9948000: or a Unit from a backrow to one with no room for another.
+    // R9948000: or a Unit from a backrow to one with no more room.
     let crowded = from.row == Row::Backrow
         && crate::zones::stands_in_backrow(ctx.state, card)
         && !crate::skirmish::backrow_has_room(ctx.state, thief);
@@ -114,7 +112,7 @@ fn move_control(
     };
 
     let mut moving = card.clone();
-    // R1081000: a Unit standing in a backrow zone is stolen standing.
+    // R1081000: a Unit standing in the backrow is stolen standing.
     let stood = crate::zones::stands_in_backrow(ctx.state, card);
     let stands = stood && to.row == Row::Backrow;
     remove_from_field(ctx.state, &moving, Default::default());
@@ -138,7 +136,7 @@ fn move_control(
     let placed = find_instance(ctx.state, &moving.id).cloned().unwrap_or(moving);
     enter_new_side(ctx, &placed, previous);
 
-    // R33: a stolen face-down trap stays face-down, read by its new controller.
+    // R33: a stolen face-down trap stays so, read by its new controller.
     ctx.events.push(GameEvent::ControlChanged {
         instance_id: placed.id.clone(),
         controller: to.player,
@@ -199,7 +197,6 @@ pub fn give_control(args: StealTarget) -> Effect {
     })
 }
 
-/// `swapControl`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

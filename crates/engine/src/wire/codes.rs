@@ -1,4 +1,4 @@
-//! How a typed or pasted code is read (SPEC §11 R191, which extends R104).
+//! How a typed or pasted code is read (SPEC §11 R191, extending R104).
 //!
 //! The client's code field and the server's redemption read codes only here, so they never disagree. A code's
 //! shape (`INVITE_CODE_FORMAT`, `ROOM_CODE_FORMAT` in `crates/server/src/config.rs`, CLAUDE.md rule 9) comes
@@ -6,24 +6,23 @@
 //!
 //! The reading:
 //!  1. Input over `max_input_length` is refused unread, so config bounds a caller's work.
-//!  2. NFKC, folding fullwidth forms and ligatures.
+//!  2. NFKC folds fullwidth forms and ligatures.
 //!  3. Upper case per code point, keeping one whose upper case is longer ("ß"), so it reads as foreign.
-//!  4. Separators removed: whitespace, dashes, the soft hyphen, invisible joiners.
-//!  5. The rest is walked against the alphabet to the first character not in it; nothing is dropped,
-//!     mapped or guessed. R104's alphabet leaves out both halves of each look-alike pair, and a dropped
-//!     character turns a typo into another code.
+//!  4. Separators go: whitespace, dashes, the soft hyphen, invisible joiners.
+//!  5. The rest is walked to the first character not in the alphabet; nothing is dropped, mapped or guessed.
+//!     R104's alphabet leaves out both halves of each look-alike pair, and a dropped character turns a typo
+//!     into another code.
 //!
 //! The web's `apps/web/src/wire/codes.ts` is tested against the same table,
 //! `crates/engine/tests/fixtures/code-input-cases.json`. Finding a code in pasted text (R191 B4), naming
 //! excluded characters and the caret (B16) are the client's.
 //!
-//! The pure crates have no normalization crate (SURFACE §2, §3), so NFKC is written out (`nfkc`): Unicode
-//! 16.0 data from Node 22's `String.prototype.normalize`, checked on every code point and three million
-//! random strings. TS's `.length` is `utf16_len`.
+//! The pure crates have no normalization crate (SURFACE §2, §3), so `nfkc` is written out: Unicode 16.0 data
+//! from Node 22's `String.prototype.normalize`, checked on every code point and three million random strings.
 
 use serde::{Deserialize, Serialize};
 
-/// A code's shape; the values live in `crates/server/src/config.rs` (CLAUDE.md rule 9).
+/// The values live in `crates/server/src/config.rs` (CLAUDE.md rule 9).
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -48,11 +47,11 @@ pub struct CodeFormat {
 )]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum CodeInputProblem {
-    /// An ASCII letter or digit outside the alphabet after upper-casing: R104's 0, 1, I, O.
+    /// An ASCII letter or digit outside the alphabet once upper-cased: R104's 0, 1, I, O.
     Excluded { character: String },
     /// Neither in the alphabet nor a separator.
     Foreign { character: String },
-    /// More than `length` alphabet characters, or raw input longer than `max_input_length`.
+    /// Over `length` alphabet characters, or raw input over `max_input_length`.
     TooLong,
 }
 
@@ -64,9 +63,9 @@ pub enum CodeInputProblem {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct CodeInputReading {
-    /// The alphabet characters accepted, up to the first problem; at most `length`.
+    /// Those accepted, up to the first problem; at most `length`.
     pub characters: String,
-    /// `characters` grouped by `group_size`, joined by `separator`, no trailing one.
+    /// `characters` in groups of `group_size`, no trailing separator.
     pub formatted: String,
     /// problem === null && characters.length === length
     pub complete: bool,
@@ -78,8 +77,8 @@ pub fn utf16_len(text: &str) -> usize {
     text.encode_utf16().count()
 }
 
-/// The separators as TS's character class names them: `\s` (NBSP, U+3000, U+FEFF), the hyphen-minus, U+2010
-/// to U+2015, U+2212, U+FE58, U+FE63, U+FF0D, the soft hyphen U+00AD, U+200B to U+200D, U+2060 and U+FEFF.
+/// `\s` (NBSP, U+3000, U+FEFF), the hyphen-minus, U+2010 to U+2015, U+2212, U+FE58, U+FE63, U+FF0D, the soft
+/// hyphen U+00AD, U+200B to U+200D and U+2060.
 fn is_separator_char(character: char) -> bool {
     is_js_space(character)
         || matches!(
@@ -96,8 +95,8 @@ fn is_separator_char(character: char) -> bool {
         )
 }
 
-/// JS's `\s`, unlike `char::is_whitespace` (which takes U+0085, not U+FEFF). The one copy, for the validator,
-/// the server's environment parser and the patch tool.
+/// JS's `\s`, unlike `char::is_whitespace` (which takes U+0085, not U+FEFF). The one copy, for this file, the
+/// server's environment parser and the patch tool.
 pub fn is_js_space(character: char) -> bool {
     matches!(
         character,
@@ -115,12 +114,11 @@ pub fn is_js_space(character: char) -> bool {
     )
 }
 
-/// An ASCII letter or digit, after upper-casing (TS `/^[0-9A-Z]$/u`).
 fn is_ascii_letter_or_digit(character: char) -> bool {
     character.is_ascii_digit() || character.is_ascii_uppercase()
 }
 
-/// `character.toUpperCase()` if one code point, else `character`.
+/// Upper case if that is one code point, else `character`.
 fn upper_or_self(character: char) -> char {
     let mut upper = character.to_uppercase();
     match (upper.next(), upper.next()) {
@@ -129,12 +127,12 @@ fn upper_or_self(character: char) -> char {
     }
 }
 
-/// NFKC, then per-code-point upper case (longer ones kept); separators stay.
+/// NFKC, then upper case per code point; separators stay.
 fn upper_code_points(raw: &str) -> Vec<char> {
     nfkc::nfkc(raw).chars().map(upper_or_self).collect()
 }
 
-/// NFKC, per-code-point upper case ("ß" kept, so it reads as foreign), separators removed; knows no alphabet.
+/// NFKC, upper case per code point ("ß" kept), separators removed; knows no alphabet.
 pub fn normalize_code_text(raw: &str) -> String {
     upper_code_points(raw)
         .into_iter()
@@ -168,8 +166,8 @@ fn reading_of(
     }
 }
 
-/// Refuses `raw.length > max_input_length` unread; else walks `normalize_code_text(raw)` to the first
-/// excluded, foreign or tooLong character, dropping or mapping none.
+/// Refuses input over `max_input_length` unread; else walks `normalize_code_text(raw)` to the first problem,
+/// dropping or mapping nothing.
 pub fn read_code_input(raw: &str, format: &CodeFormat) -> CodeInputReading {
     if utf16_len(raw) > format.max_input_length {
         return reading_of(String::new(), Some(CodeInputProblem::TooLong), format);
@@ -198,7 +196,6 @@ pub fn read_code_input(raw: &str, format: &CodeFormat) -> CodeInputReading {
     reading_of(characters, None, format)
 }
 
-/// `read_code_input(raw, format).complete ? characters : null`
 pub fn canonical_code(raw: &str, format: &CodeFormat) -> Option<String> {
     let reading = read_code_input(raw, format);
     if reading.complete {
@@ -208,8 +205,7 @@ pub fn canonical_code(raw: &str, format: &CodeFormat) -> Option<String> {
     }
 }
 
-/// `String.prototype.normalize("NFKC")` (UAX #15): compatibility decomposition, canonical ordering, canonical
-/// composition, Hangul by arithmetic; Unicode 16.0 tables.
+/// `String.prototype.normalize("NFKC")` (UAX #15), Hangul by arithmetic; Unicode 16.0 tables.
 mod nfkc {
     use std::cmp::Ordering;
 
@@ -268,7 +264,7 @@ mod nfkc {
         }
     }
 
-    /// The canonical ordering: each maximal run of non-starters, stably sorted by combining class.
+    /// Each maximal run of non-starters, stably sorted by combining class.
     fn reorder(codes: &mut [u32]) {
         let mut i = 0;
         while i < codes.len() {
@@ -301,11 +297,11 @@ mod nfkc {
             .map(|at| COMPOSITIONS[at].2)
     }
 
-    /// Canonical composition: a character combines with the last starter unless blocked.
+    /// A character combines with the last starter unless blocked.
     fn compose(codes: &[u32]) -> Vec<u32> {
         let mut out: Vec<u32> = Vec::with_capacity(codes.len());
         let mut starter: Option<usize> = None;
-        // The class of the last character kept since the starter; `None` at the starter.
+        // The class of the last character kept since the starter, if any.
         let mut last: Option<u8> = None;
         for &code in codes {
             let class = combining_class(code);
@@ -1934,7 +1930,7 @@ mod nfkc {
         (0x2fa1d, &[0x2a600]),
     ];
 
-    /// Canonical combining classes other than 0, as `(first, last, class)` runs, sorted.
+    /// Classes other than 0, as `(first, last, class)` runs, sorted.
     #[rustfmt::skip]
     const COMBINING_CLASSES: &[(u32, u32, u8)] = &[
         (0x300, 0x314, 230), (0x315, 0x315, 232), (0x316, 0x319, 220), (0x31a, 0x31a, 232),
@@ -2035,7 +2031,7 @@ mod nfkc {
         (0x1e94a, 0x1e94a, 7),
     ];
 
-    /// The primary composites as `(first, second, composite)`, sorted by the pair, Hangul aside.
+    /// Primary composites as `(first, second, composite)`, sorted by the pair, Hangul aside.
     #[rustfmt::skip]
     const COMPOSITIONS: &[(u32, u32, u32)] = &[
         (0x3c, 0x338, 0x226e), (0x3d, 0x338, 0x2260), (0x3e, 0x338, 0x226f), (0x41, 0x300, 0xc0),
@@ -2295,13 +2291,13 @@ mod tests {
     //! R191 B1-B3, the one shared reading of a code (B4 is the client's):
     //! https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md
     //!
-    //! The table is shared with the server's parity suite and the web's field suite. The engine cannot depend
-    //! on the server's format (CLAUDE.md rule 9), so the four values below are copies.
+    //! The server's parity suite and the web's field suite share the table. The engine cannot depend on the
+    //! server's format (CLAUDE.md rule 9), so the four values below are copies.
 
     use super::*;
     use serde_json::Value;
 
-    /// `CODE_ALPHABET` (crates/server/src/config.rs): R104's alphabet, without 0, 1, I and O.
+    /// Copied from crates/server/src/config.rs: R104's alphabet, without 0, 1, I and O.
     const CODE_ALPHABET: &str = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     /// `CODE_INPUT_MAX_LENGTH` (crates/server/src/config.rs).
     const CODE_INPUT_MAX_LENGTH: usize = 64;
@@ -2313,7 +2309,7 @@ mod tests {
         separator: "-",
         max_input_length: CODE_INPUT_MAX_LENGTH,
     };
-    /// `ROOM_CODE_FORMAT` (crates/server/src/config.rs): one group of `ROOM_CODE_LENGTH`.
+    /// Copied from crates/server/src/config.rs: one group of `ROOM_CODE_LENGTH`.
     const ROOM_CODE_FORMAT: CodeFormat = CodeFormat {
         alphabet: CODE_ALPHABET,
         length: 6,
@@ -2338,8 +2334,8 @@ mod tests {
         character: Option<String>,
     }
 
-    /// The shared table. A row's columns sit at its top level or under `expected`; a `problem` is a kind or
-    /// `{ kind, character }`.
+    /// A row's columns sit at its top level or under `expected`; a `problem` is a kind or `{ kind, character
+    /// }`.
     fn code_input_cases() -> Vec<CodeInputCase> {
         let table: Value = serde_json::from_str(include_str!("../../tests/fixtures/code-input-cases.json"))
             .expect("code-input-cases.json is JSON");
@@ -2378,7 +2374,6 @@ mod tests {
             .collect()
     }
 
-    /// The problem a row expects, shaped as `CodeInputProblem`.
     fn expected_problem(row: &CodeInputCase) -> Option<CodeInputProblem> {
         let character = row.character.clone().unwrap_or_default();
         match row.problem.as_deref() {
@@ -2390,12 +2385,12 @@ mod tests {
         }
     }
 
-    /// `formatted` without separators: the characters accepted.
+    /// The characters accepted.
     fn characters_of(formatted: &str) -> String {
         formatted.split(FORMAT.separator).collect::<Vec<_>>().join("")
     }
 
-    /// TS `text.slice(0, n)` on the ASCII strings these tests build.
+    /// TS `text.slice(0, n)`, for ASCII.
     fn prefix(text: &str, n: usize) -> String {
         text.chars().take(n).collect()
     }
@@ -2452,7 +2447,7 @@ mod tests {
 
     // B1: separators, normalization and the canonical reading
 
-    /// Every separator `is_separator_char` names, one of each kind.
+    /// One of each kind `is_separator_char` names.
     const SEPARATORS: &[(&str, &str)] = &[
         ("space", " "),
         ("tab", "\t"),
@@ -2480,7 +2475,7 @@ mod tests {
         ("BOM", "\u{FEFF}"),
     ];
 
-    /// Non-separators next to the separators in code point or in look.
+    /// Next to the separators in code point or in look.
     const NOT_SEPARATORS: &[(&str, &str)] = &[
         ("underscore", "_"),
         ("full stop", "."),
@@ -2500,7 +2495,7 @@ mod tests {
     mod r191_b1_is_code_separator {
         use super::*;
 
-        /// True for exactly one separator code point, and for nothing else.
+        /// True for exactly one separator code point.
         fn is_code_separator(character: &str) -> bool {
             character.chars().count() == 1 && character.chars().all(is_separator_char)
         }
@@ -2545,7 +2540,7 @@ mod tests {
 
         #[test]
         fn r191_b1_keeps_a_character_whose_upper_case_is_longer_than_one_character() {
-            // "ß".toUpperCase() is "SS"; kept, it reads as foreign, not as two S.
+            // "ß".toUpperCase() is "SS"; kept, it reads as foreign.
             assert_eq!(normalize_code_text("a\u{00DF}b"), "A\u{00DF}B");
         }
     }
@@ -2610,7 +2605,7 @@ mod tests {
         }
     }
 
-    // B2: never drop, never map; stop at the first problem and name it
+    // B2: never drop or map; stop at the first problem and name it
 
     mod r191_b2_excluded_and_foreign_characters {
         use super::*;
@@ -2621,7 +2616,7 @@ mod tests {
             })
         }
 
-        /// What R104's alphabet leaves out of the ASCII letters and digits.
+        /// The ASCII letters and digits R104's alphabet leaves out.
         const EXCLUDED_CHARACTERS: [&str; 4] = ["0", "1", "I", "O"];
 
         #[test]
@@ -2667,7 +2662,7 @@ mod tests {
 
         #[test]
         fn r191_b2_never_drops_an_excluded_character_to_complete_a_code() {
-            // Dropping the 0 would leave exactly the base code: the old field's bug.
+            // Dropping the 0 would leave exactly the base code.
             let input = format!("{}0{}", &BASE_FORMATTED[..7], &BASE_FORMATTED[7..]);
             assert_eq!(canonical_code(&input, &FORMAT), None);
             assert!(!read_code_input(&input, &FORMAT).complete);

@@ -1,6 +1,5 @@
-//! Brittle X's verbs (docs/classic-sets.md B3.3 rule 4, R385); the count ticks in `brittle.rs`. Events
-//! (R440): a named card's hidden where it sits (R97), a scope's only where both read them (or the cues count
-//! its filter's passes).
+//! Brittle X's verbs (docs/classic-sets.md B3.3 rule 4, R385). Events (R440): a named card's hidden where it
+//! sits (R97), a scope's only where both read them (or the cues count its filter's passes).
 
 use serde::{Deserialize, Serialize};
 
@@ -121,7 +120,7 @@ pub fn give_brittle(args: GiveBrittleArgs) -> Effect {
     })
 }
 
-/// B3.3 rule 4: "gain +N Brittle": N more on the count, or than printed (R441).
+/// B3.3 rule 4: N more on the count, or than printed (R441).
 pub fn gain_brittle(args: GainBrittleArgs) -> Effect {
     Effect::new("gainBrittle", move |ctx| {
         for entry in reached(ctx, &args.on) {

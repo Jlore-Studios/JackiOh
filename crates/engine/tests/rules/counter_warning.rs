@@ -1,6 +1,5 @@
-//! R667, R10176000: a hand card view's counter and Allure warnings (`counter_warning.rs`, `view_for`) on `cw-`
-//! fixtures above 1480 (BUILD §0); Classic #87 Plague Chalice's and Stinkyscape #37 Kwzka's tests have the
-//! real cards.
+//! R667, R10176000: a hand card view's counter and Allure warnings (`counter_warning.rs`, `view_for`) on
+//! `cw-` fixtures above 1480 (BUILD §0); Classic #87's and Stinkyscape #37's tests have the real cards.
 
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::PlayerId::{P1, P2};

@@ -2,6 +2,6 @@
 import type { StarscapeReward } from "./StarscapeReward";
 
 /**
- * R1847000: one starscape node, its reward and amount (`STARSCAPE_REWARDS`); the edge has none.
+ * R1847000: one starscape node and its reward (`STARSCAPE_REWARDS`); the edge has none.
  */
 export type StarscapeNodeView = { reward: StarscapeReward, amount?: number, };

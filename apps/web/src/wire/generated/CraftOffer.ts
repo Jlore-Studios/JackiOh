@@ -6,6 +6,6 @@ import type { KeywordKind } from "./KeywordKind";
 /**
  * R1563007: the blocks a `craft` prompt offers, Kazakus style (`CRAFT_OFFER_KEYWORDS`, `CRAFT_OFFER_HATS`,
  * `CRAFT_OFFER_VERBS` of them), drawn from the match rng as it opens; its answer may use no other. Scratch
- * Pad's is empty, coding from the whole palette (R1182002).
+ * Pad's is empty: it has the whole palette (R1182002).
  */
 export type CraftOffer = { keywords: Array<KeywordKind>, hats: Array<CraftHatKind>, verbs: Array<CraftVerb>, };

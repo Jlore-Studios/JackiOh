@@ -1,8 +1,8 @@
 //! Stinkyscape #148 Alteran Reach's starscape map (#1847, R1847000–R1847002), unreached until Stinkyscape
-//! ships (R1420); `tests/rules/starscape.rs` proves it.
+//! ships (R1420).
 //!
 //! Each player's public map (R1847000), `PlayerState.starscape`, is absent until their first travel (D14),
-//! shared by their cards and kept after. Charted once from the match rng and stored, so replays see the same
+//! then kept and shared by their cards. Charted once from the match rng and stored, so replays see the same
 //! map. A travel (R1847001) takes a node's reward; the edge gives the named card (a full hand burns it,
 //! §2.4). First travels each turn may be free (R1847002; R4154203: one base, two Radiant), via two abilities
 //! `has` switches between (R752).

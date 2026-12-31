@@ -1,8 +1,7 @@
 //! A card changing owner (docs/classic-sets.md B5 E2, E16): beside R73's library swap, the second exception
 //! to "a card goes to its owner's piles" (§3.2). A card taken off the stack, a hand or a deck becomes the
-//! thief's, with their hand, piles, cap and burns (§2.4), via `change_owner` from `take_into_hand` (E2's
-//! countered Spell, E16, Classic+ #12.3, a field Unit, R1185003, M+ #24 Bob) or `draw_from_library_of`
-//! (Classic #58, §2.4).
+//! thief's, with their hand, piles, cap and burns (§2.4), via `take_into_hand` (E2's countered Spell, E16,
+//! Classic+ #12.3, a field Unit, R1185003, M+ #24 Bob) or `draw_from_library_of` (Classic #58, §2.4).
 //!
 //! Hidden information (R466): `stolen` names the card only to who could read it before and after
 //! (`view_for::redact_event`); a deck steal turns the rest of the library unknown to its owner, or their list
@@ -74,7 +73,7 @@ pub(crate) fn readers_where_it_lies(state: &GameState, card: &CardInstance) -> V
     }
 }
 
-/// Hand, its new owner's graveyard from a full hand (§2.4, R4), or nowhere: a ceased unit token (R11,
+/// Hand, the new owner's graveyard from a full hand (§2.4, R4), or nowhere: a unit token ceases (R11,
 /// R1185003).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TakenTo {
@@ -109,7 +108,7 @@ pub fn take_into_hand(sink: &mut EngineSink<'_>, card: &CardInstance, thief: Pla
     })
 }
 
-/// Which end a library draw takes (`library[0]` is the top, `effects/library.rs`).
+/// `library[0]` is the top.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum LibraryEnd {
@@ -146,7 +145,7 @@ pub fn draw_from_library_of(
     if crate::draw::draw_blocked(sink, drawer) {
         return Some(DrawOutcome::Limited);
     }
-    // Owner first, so `stolen` names the library; then it leaves as `draw::draw_one` does, before §2.4
+    // Owner first, so `stolen` names the library; then it leaves as in `draw::draw_one`, before §2.4
     // finishes.
     change_owner(sink, &card, drawer);
     let library = &mut sink.state.players[from].library;

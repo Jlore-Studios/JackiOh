@@ -8,11 +8,11 @@ import type { NextBuy } from "./NextBuy";
  */
 export type JlardsSideView = { valor: number, prophet: number, 
 /**
- * The Buys left this turn; on the other player's turn, those of the next one.
+ * Left this turn; on the other player's turn, those of the next one.
  */
 buys: number, 
 /**
- * How many of `thresholds` this Valor has ever reached, and how many of their rewards are paid.
+ * How many of `thresholds` this Valor has ever reached, and how many rewards are paid.
  */
 glory: number, gloryPaid: number, 
 /**
@@ -20,6 +20,6 @@ glory: number, gloryPaid: number,
  */
 bought: Array<BoughtCard>, nextBuy: NextBuy, 
 /**
- * The viewer's own deck, wherever its cards are; absent on the opponent's side.
+ * The viewer's own deck, in every zone; absent on the opponent's side.
  */
 deck?: Array<JlardsDeckCard>, };

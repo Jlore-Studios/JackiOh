@@ -355,8 +355,8 @@ export function readRunHistory(): RunRecord[];
 export function FightScreen(props: { dungeon: Dungeon }): ReactElement;
 // apps/web/src/dungeon/map/RunScreen.tsx (F)
 export function RunScreen(props: { dungeon: Dungeon }): ReactElement;
-// apps/web/src/dungeon/stats/DungeonStats.tsx (G), the page at /dungeon/stats
-export function DungeonStats(): ReactElement;
+// apps/web/src/dungeon/stats/DungeonStats.tsx (G), the Dungeon run's tab of /stats, where /dungeon/stats leads
+export function DungeonStats(props: { games?: ReactNode }): ReactElement;
 ```
 
 **The practice worker (part E).** `PracticeStartConfig` gains `run?: RunFightSetup`: when set, its
