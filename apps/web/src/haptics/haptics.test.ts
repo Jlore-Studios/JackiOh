@@ -215,6 +215,23 @@ describe("#3347 the pick-up buzz", () => {
       createHaptics({ vibrate: null }).touch();
     }).not.toThrow();
   });
+
+  it("R3342000 touch() buzzes on the press slot beside a game event, either order", () => {
+    const touchThenEvent = vi.fn((_pattern: number[]) => true);
+    {
+      const haptics = createHaptics({ vibrate: touchThenEvent, now: () => 1000, reducedMotion: () => false });
+      haptics.touch();
+      haptics.onEvent(played("p1"), view);
+      expect(touchThenEvent.mock.calls).toEqual([[[...HAPTIC_PATTERNS.touch]], [[...HAPTIC_PATTERNS.drop]]]);
+    }
+    const eventThenTouch = vi.fn((_pattern: number[]) => true);
+    {
+      const haptics = createHaptics({ vibrate: eventThenTouch, now: () => 1000, reducedMotion: () => false });
+      haptics.onEvent(played("p1"), view);
+      haptics.touch();
+      expect(eventThenTouch.mock.calls).toEqual([[[...HAPTIC_PATTERNS.drop]], [[...HAPTIC_PATTERNS.touch]]]);
+    }
+  });
 });
 
 describe("R5568000 the tracked pack tear", () => {

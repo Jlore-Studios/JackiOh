@@ -146,7 +146,7 @@ export function createHaptics(options: HapticsOptions = {}): Haptics {
       }
     },
     touch() {
-      play("touch");
+      buzz("touch");
     },
     moment: play,
   };
