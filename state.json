@@ -17621,36 +17621,32 @@
     "10575": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-31T11:53:34Z",
+      "feedback_since": "2026-12-31T13:16:46Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10558,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "`over` can never be true in a real game: no Battlegrounds hero can have more than starting Health, so the attribute, the cap, its CSS and the test are dead code, and the PR claims to fix a display bug that no player can see. The fix is to remove the change and close #10558 as not reproducible; if overheal is planned, this mark belongs in the PR that adds a Health gain.",
-          "evidence": "Every seat starts at BG_HERO_HEALTH (crates/run/src/battlegrounds/lobby.rs:52), and bgConstants().heroHealth is that same constant (view.rs:746). The only later writes to a seat's hero Health all lower it: lobby.rs:337 through BgSeat::after (mod.rs, `self.health - (damage - blocked)`, blocked = min(armor, damage)), LoseHealth (rules.rs:500-502; the content uses only n = 8 and n = 2) and HalveHealth (rules.rs:504-506). BgEffect (content.rs:326) has no effect that raises a hero's Health; the only defensive gain is Armor, a separate field. Puzzle positions refuse Health above BG_HERO_HEALTH (puzzle/position.rs:133). The same three writes are the only ones at base d0a7f3bbc. The new test reaches the state only by overwriting the view with `health: max + 7`.",
-          "severity": "blocking",
-          "where": "apps/web/src/battlegrounds/Standings.tsx:79"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2026-12-31T13:07:30Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52971495636",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-31T13:16:46Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
