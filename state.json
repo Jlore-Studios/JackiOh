@@ -9029,17 +9029,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-8",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-1",
-            "run": "52899411803",
+            "provider": "claude-8",
+            "run": "52924075346",
             "tier": "strong"
           }
         ],
-        "sha": "168f9b430261cb8e958461e956b5a5f3baaa4779",
+        "sha": "232e9eb98e35254005fafa1d5d91d8051d780623",
         "tiers": {
           "claude": "strong"
         }
