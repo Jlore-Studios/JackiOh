@@ -72,6 +72,12 @@ mod tests {
         (s, host)
     }
 
+    /// What the Miner's Activate gains: its declared `resources` (R10343009), else one.
+    fn mined(miner: &str) -> usize {
+        let params = crate::card_def(miner).params.unwrap_or_default();
+        params.iter().find(|param| param.key == "resources").map_or(1, |param| param.base as usize)
+    }
+
     fn answers(s: &mut Scenario, host: &str, picks: usize, radiant_offer: bool) -> Vec<String> {
         let mut held: Vec<String> = Vec::new();
         for _ in 0..picks {
@@ -115,23 +121,23 @@ mod tests {
         }
         let (mut s, host) = played(false, false);
         // `answers` holds the host to the pick's health gained; the fusion is reported onto the host.
-        answers(&mut s, &host, 1, false);
+        let held = answers(&mut s, &host, 1, false);
         assert!(s.events().iter().any(|event| matches!(
             event,
             GameEvent::Fused { result_instance_id, .. } if *result_instance_id == host
         )));
         s.activate(host.as_str(), json!({ "ability": "mine" }));
-        assert_eq!(resources_in_hand_of(s.state(), P1).len(), 1);
+        assert_eq!(resources_in_hand_of(s.state(), P1).len(), mined(&held[0]));
     }
 
     #[test]
     fn r1872002_its_cry_offers_two_miners_and_equips_the_one_chosen() {
         let (mut s, host) = played(false, false);
-        answers(&mut s, &host, 1, false);
+        let held = answers(&mut s, &host, 1, false);
         // No Starship Piece, and a Miner equipped into it makes it none (R1852001).
         assert!(!unit_has(s.state(), s.card(host.as_str()), KeywordKind::StarshipPiece));
         s.activate(host.as_str(), json!({ "ability": "mine" }));
-        assert_eq!(resources_in_hand_of(s.state(), P1).len(), 1);
+        assert_eq!(resources_in_hand_of(s.state(), P1).len(), mined(&held[0]));
     }
 
     #[test]

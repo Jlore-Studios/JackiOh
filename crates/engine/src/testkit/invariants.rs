@@ -1470,7 +1470,7 @@ pub fn cause_findings(events: &[GameEvent], state: &GameState, log: &RunLog) -> 
 }
 
 /// I34's source of a state check's event: a `destroyed`'s first mark since the unit last died, unless a hit
-/// doomed it (R8519005). `None`: not judged.
+/// doomed it first (R8519005), its parent or, from an earlier interaction, none. `None`: not judged.
 fn mark_source<'a>(
     events: &'a [GameEvent],
     causes: &[crate::wire::EventCause],
@@ -1493,8 +1493,13 @@ fn mark_source<'a>(
     let mark = log
         .marks_before(dead, at)
         .find(|mark| since.is_none_or(|died| mark.at > died));
+    let hit_first = mark.is_some_and(|mark| {
+        log.hits
+            .iter()
+            .any(|hit| hit.instance_id == *dead && hit.at < mark.at && since.is_none_or(|died| hit.at > died))
+    });
     match mark {
-        Some(mark) if !hit => mark.by.instance_id.as_deref().map(Some),
+        Some(mark) if !hit && !hit_first => mark.by.instance_id.as_deref().map(Some),
         _ => Some(None),
     }
 }
@@ -11304,7 +11309,7 @@ mod tests {
         .into_iter()
         .map(|event| serde_json::from_value(event).expect("an event"))
         .collect();
-        let judged = |hits: Vec<DoomingHit>, source: Option<&str>| {
+        let judged_under = |parent: Option<u32>, hits: Vec<DoomingHit>, source: Option<&str>| {
             let log = RunLog {
                 spans: vec![
                     RunSpan::card(0..1, RunCard::named("c8", "core-001")),
@@ -11314,9 +11319,11 @@ mod tests {
                 hits,
                 ..RunLog::default()
             };
-            let causes = vec![i34_cause(Some("c8"), None, 0), i34_cause(source, Some(0), 1)];
+            let depth = parent.map_or(0, |_| 1);
+            let causes = vec![i34_cause(Some("c8"), None, 0), i34_cause(source, parent, depth)];
             i34_only(cause_findings(&events, &i34_state(&events, causes), &log)).len()
         };
+        let judged = |hits: Vec<DoomingHit>, source: Option<&str>| judged_under(Some(0), hits, source);
         let doomed = || vec![DoomingHit::new("c1", 0)];
         assert_eq!(
             judged(Vec::new(), Some("c9")),
@@ -11334,6 +11341,14 @@ mod tests {
             judged(vec![DoomingHit::new("c2", 0)], Some("c9")),
             0,
             "another unit's hit"
+        );
+        // Fuzz seed 282: the mark's card was cast in a later interaction, so the death has no parent.
+        assert_eq!(judged_under(None, doomed(), None), 0, "the hit did it first");
+        assert_eq!(judged_under(None, doomed(), Some("c9")), 1, "not the later mark");
+        assert_eq!(
+            judged_under(None, vec![DoomingHit::new("c1", 1)], None),
+            1,
+            "the mark was first"
         );
     }
 

@@ -383,12 +383,15 @@ fn r3135000_the_ai_holding_entry_nine_plays_its_turns_through_the_calls_it_is_gi
         }
         state = act(&turn.state, HUMAN, ActionBody::EndTurn);
         assert_eq!(state.active, AI, "round {round}");
-        let held = calls_held(&state);
+        // One kept from an earlier turn may have been made cheaper by another Call it played.
+        let kept = calls_held(&turn.state);
+        let mut given = calls_held(&state);
+        given.retain(|card| !kept.iter().any(|old| old.id == card.id));
         assert!(
-            !held.is_empty(),
-            "round {round}: the turn began with a Call in hand"
+            !given.is_empty(),
+            "round {round}: the turn began with a new Call in hand"
         );
-        for card in &held {
+        for card in &given {
             let cost = jackioh_engine::mana::effective_cost(&state, card, Default::default());
             let printed = query_cost(find_def(None, &card.def_id).expect("a Call's def"));
             assert_eq!(

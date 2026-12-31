@@ -383,7 +383,7 @@ fn validate_face(
         }
     }
 
-    // B2.7: "[3X/3X]" stats — a Unit's positive multiples of X, its printed attack and health 0.
+    // B2.7: "[3X/3X]" stats: a Unit's positive multiples of X, on top of what it prints (R10343009).
     if let Some(x_stats) = face.get("xStats") {
         if !is_unit {
             fail(failures, &at, "`xStats` is a Unit face's (B2.7)");
@@ -408,10 +408,6 @@ fn validate_face(
                     describe(Some(x_stats))
                 ),
             );
-        }
-        let zero = Json::Number(0.0);
-        if face.get("attack") != Some(&zero) || face.get("health") != Some(&zero) {
-            fail(failures, &at, "a face with `xStats` prints 0/0 (B2.7)");
         }
     }
 
