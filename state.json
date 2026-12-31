@@ -73063,41 +73063,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-23T17:19:29Z",
-        "every": 5,
-        "findings": 0,
-        "head": "779b65bf053d9cbfa5e20137936af1747ba08c14",
-        "issue": 8886,
-        "merged_at": "2026-12-23T16:14:48Z",
-        "n": 1440,
-        "pr": 8921,
-        "queued_at": "2026-12-23T16:14:48Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51391577870",
-        "sha": "a40dffe3dfde01bb834e913b92cfd774077eb2e5",
-        "started_at": "2026-12-23T17:13:59Z",
-        "status": "done",
-        "title": "Patch: the statistics page draws only the cards near the screen, not all 1,500 at once",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -76582,7 +76547,9 @@
           "provider": "claude-8"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-31T19:43:15Z",
         "every": 5,
+        "findings": 0,
         "head": "7440a36b94ff7e68d55c8847ebc049b5dd69e620",
         "issue": 10600,
         "merged_at": "2026-12-31T19:25:21Z",
@@ -76595,12 +76562,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:d9d29b09-1798745662",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53026319218",
         "sha": "9b692c6001a819a6fb0ba5402fa516a24d429495",
         "started_at": "2026-12-31T19:34:58Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a tile aura's touch press buzzes on the press gap, as every other tile press does",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1941
