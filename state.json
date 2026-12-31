@@ -9405,7 +9405,7 @@
       "verdict_rounds": 1
     },
     "10327": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -9430,19 +9430,19 @@
       "issue": 9612,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-3",
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-31T19:45:16Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
-      "run_id": "53017849316",
+      "run_id": "pending:20bf1031-1798746415",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-31T18:33:44Z",
+      "started_at": "2026-12-31T19:47:31Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -40974,9 +40974,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2026-12-31T19:45:16Z",
-      "owner_why": "its approval shipped `4fa7ba742205`, and the last approver owns the merge, so it resolves the conflict",
+      "owner": "claude-7",
+      "owner_since": "2026-12-31T19:47:31Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-29T16:11:15Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -50339,9 +50339,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T19:46:42Z",
+    "at": "2026-12-31T19:47:31Z",
     "url": "",
-    "what": "build #10640 on claude-8"
+    "what": "revise #10327 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-31T19:32:41Z",
