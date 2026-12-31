@@ -11667,27 +11667,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-4",
-        "rejections": [
-          "claude"
-        ],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "52846599488",
-            "tier": "medium"
-          }
-        ],
-        "sha": "f62a561b73ba14271553cb1a0e727cdf45b95c65",
-        "tiers": {
-          "claude": "strong",
-          "muse": "medium"
-        }
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "2ef8d78ab902af24c3f72fb455c822d7246b905b",
+        "tiers": {}
       }
     },
     "10455": {
