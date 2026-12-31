@@ -15704,7 +15704,7 @@
       }
     },
     "10531": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -15742,16 +15742,16 @@
           "where": "apps/web/src/game/Board.jlardsLazy.test.tsx:66"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-31T08:22:34Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52929962555",
+      "run_id": "pending:4be7a5ad-1798705389",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-31T08:17:05Z",
+      "started_at": "2026-12-31T08:23:45Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -44661,9 +44661,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T08:17:05Z",
+    "at": "2026-12-31T08:23:45Z",
     "url": "",
-    "what": "review #10531 on claude-7"
+    "what": "revise #10531 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-31T08:07:58Z",
