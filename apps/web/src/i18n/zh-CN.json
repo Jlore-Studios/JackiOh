@@ -6583,5 +6583,17 @@
   "They happen in order as your turn starts. If one can't happen, or a card asks you something, the rest are dropped and you're told why.": "你的回合开始时，它们会依次执行。如果其中一个无法执行，或有卡牌需要你做选择，其余的会被取消，并告诉你原因。",
   "Won on Valor": "凭勇武获胜",
   "Lost on Valor": "因勇武落败",
-  "Draw on Valor": "勇武相同，平局"
+  "Draw on Valor": "勇武相同，平局",
+  "Before you play": "开始游玩之前",
+  "You don't need an account. This device is asked once.": "你不需要账户。此设备只会询问一次。",
+  "Cloudflare checks that you're not a program.": "Cloudflare 会检查你不是程序。",
+  "Playing as a guest isn't available right now. Try again later.": "目前无法以访客身份游玩。请稍后重试。",
+  "Too many people on this network are starting to play. Try again in {wait}.": "此网络上有太多人正要开始游玩。请在{wait}后重试。",
+  "Practice against the AI": "与 AI 练习对战",
+  "Send a friend the link or the code to play them here.": "把链接或代码发给好友，就能在这里对战。",
+  "The match didn't load.": "对局未能加载。",
+  "This lobby needs an account.": "此大厅需要账户。",
+  "This mode needs an account. Ask the host for Best of 1 or All random.": "此模式需要账户。请房主改为单局或全随机。",
+  "The check didn't finish. Try again.": "检查没有完成。请重试。",
+  "The check didn't pass. Try it again.": "检查没有通过。请再检查一次。"
 }

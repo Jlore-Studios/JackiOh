@@ -73,10 +73,10 @@ function isSeriesNull(answer: unknown): boolean {
  * SERIES_BANNER_RETRY_MS apart, then settles silently (CLAUDE.md rule 7: the banner shows
  * what the server sent, never an error of its own).
  * R3213000: while the match socket holds a pushed view (`MatchSnapshot.series`), that is the series and
- * nothing is read; once it goes back to null (the socket dropped) the reads start again.
+ * nothing is read (nor for no token, a guest's, R10420003); once it goes back to null (the socket dropped) the reads start again.
  */
 export function useMatchSeries(
-  token: string,
+  token: string | null,
   matchId: string,
   gameOver: boolean,
   pushed: SeriesView | null = null,
@@ -94,6 +94,8 @@ export function useMatchSeries(
   }
 
   useEffect(() => {
+    if (token === null) return undefined;
+    const account = token;
     let canceled = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
     // A failed read or a malformed body retries within the same budget, before the game is
@@ -108,7 +110,7 @@ export function useMatchSeries(
     }
     function read(reads: number): void {
       if (canceled) return;
-      attempt(() => getSeriesForMatch(token, matchId)).then(
+      attempt(() => getSeriesForMatch(account, matchId)).then(
         (answer) => {
           if (canceled) return;
           const found = seriesOf(answer);

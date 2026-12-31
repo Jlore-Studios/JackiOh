@@ -6403,5 +6403,17 @@
   "You start each combat with a Starship of 1/1 per tavern tier. It launches when your last Unit dies.": "各戦闘を酒場の階級1つにつき1/1の宇宙船と共に開始する。最後の自分のユニットが死んだときに発進する。",
   "In combat, the Unit in your middle lane has Cleave and +{n}/+{n}. Grows with your tavern's tier.": "戦闘中、中央のレーンの自分のユニットは薙ぎ払いと+{n}/+{n}を持つ。酒場の階級に応じて増える。",
   "In combat, when the Unit in your leftmost lane dies, the leftmost Unit in your hand takes its place.": "戦闘中、左端のレーンのユニットが死んだとき、手札の左端のユニットがその場に現れる。",
-  "Choose a Unit on your board. Discover a Unit of its tribe.": "自分の盤のユニット1体を選ぶ。その種族のユニットを発見する。"
+  "Choose a Unit on your board. Discover a Unit of its tribe.": "自分の盤のユニット1体を選ぶ。その種族のユニットを発見する。",
+  "Before you play": "プレイの前に",
+  "You don't need an account. This device is asked once.": "アカウントは不要です。この端末でお聞きするのは一度だけです。",
+  "Cloudflare checks that you're not a program.": "Cloudflareが、あなたがプログラムでないことを確認します。",
+  "Playing as a guest isn't available right now. Try again later.": "現在、ゲストとしてプレイできません。後でもう一度お試しください。",
+  "Too many people on this network are starting to play. Try again in {wait}.": "このネットワークでプレイを始める人が多すぎます。{wait}後にもう一度お試しください。",
+  "Practice against the AI": "AIと練習する",
+  "Send a friend the link or the code to play them here.": "リンクかコードをフレンドに送ると、ここで対戦できます。",
+  "The match didn't load.": "対戦を読み込めませんでした。",
+  "This lobby needs an account.": "このロビーにはアカウントが必要です。",
+  "This mode needs an account. Ask the host for Best of 1 or All random.": "このモードにはアカウントが必要です。1本勝負かオールランダムをホストに頼んでください。",
+  "The check didn't finish. Try again.": "確認が完了しませんでした。もう一度お試しください。",
+  "The check didn't pass. Try it again.": "確認を通過できませんでした。もう一度お試しください。"
 }

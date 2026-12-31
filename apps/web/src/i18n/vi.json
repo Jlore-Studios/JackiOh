@@ -6087,5 +6087,17 @@
   "Punch Card": "Thẻ Tích Điểm",
   "End of turn: Give your leftmost Unit +{n}/+{n} for good. Grows with your tavern's tier.": "Cuối lượt: Cho Đơn Vị ngoài cùng bên trái của bạn +{n}/+{n} vĩnh viễn. Tăng theo bậc quán của bạn.",
   "Every fourth Unit you buy adds a random Unit of your tavern's tier to your hand.": "Đơn Vị thứ tư bạn mua thêm vào tay bạn một Đơn Vị ngẫu nhiên thuộc bậc quán của bạn.",
-  "Some augments grow as you play. Their cards say what they give now.": "Một số cường hóa mạnh dần theo quá trình bạn chơi. Lá của chúng ghi rõ chúng cho gì ở hiện tại."
+  "Some augments grow as you play. Their cards say what they give now.": "Một số cường hóa mạnh dần theo quá trình bạn chơi. Lá của chúng ghi rõ chúng cho gì ở hiện tại.",
+  "Before you play": "Trước khi chơi",
+  "You don't need an account. This device is asked once.": "Bạn không cần tài khoản. Thiết bị này chỉ được hỏi một lần.",
+  "Cloudflare checks that you're not a program.": "Cloudflare kiểm tra rằng bạn không phải là một chương trình.",
+  "Playing as a guest isn't available right now. Try again later.": "Hiện chưa thể chơi với tư cách khách. Hãy thử lại sau.",
+  "Too many people on this network are starting to play. Try again in {wait}.": "Có quá nhiều người trong mạng này đang bắt đầu chơi. Thử lại sau {wait}.",
+  "Practice against the AI": "Luyện tập với AI",
+  "Send a friend the link or the code to play them here.": "Gửi liên kết hoặc mã cho bạn bè để đấu với họ tại đây.",
+  "The match didn't load.": "Trận đấu không tải được.",
+  "This lobby needs an account.": "Sảnh này cần có tài khoản.",
+  "This mode needs an account. Ask the host for Best of 1 or All random.": "Chế độ này cần có tài khoản. Hãy nhờ chủ sảnh chọn Một ván duy nhất hoặc Toàn ngẫu nhiên.",
+  "The check didn't finish. Try again.": "Bước kiểm tra chưa hoàn tất. Hãy thử lại.",
+  "The check didn't pass. Try it again.": "Không qua được bước kiểm tra. Hãy làm lại."
 }

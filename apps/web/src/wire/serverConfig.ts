@@ -72,6 +72,7 @@ export const DECK_CODE_MAX_INPUT_LENGTH = 512;
 export const DECK_CODE_VERSION = 2;
 export const DECK_NAME_MAX_LENGTH = 40;
 export const DECK_SYNC_ITEMS_MAX = 30;
+export const DEVICE_KEY_PREFIX = "jkd_";
 export const DISCONNECT_GRACE_MS = 60000;
 export const DISCONNECT_GRACE_SECONDS = 60;
 export const DUOS_ROOM_TTL_MS = 600000;

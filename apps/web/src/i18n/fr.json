@@ -6819,5 +6819,17 @@
   "You both start with the same small deck and buy the rest from a shared shop as you play. First to {goal} Valor wins, or bring the enemy hero down.": "Vous commencez avec le même petit deck et achetez le reste dans une boutique commune en jouant. Le premier à {goal} de Vaillance gagne, ou fais tomber le héros ennemi.",
   "The AI makes mistakes": "L'IA fait des erreurs",
   "The AI plays a steady game": "L'IA joue de façon régulière",
-  "The AI plays its best": "L'IA joue de son mieux"
+  "The AI plays its best": "L'IA joue de son mieux",
+  "Before you play": "Avant de jouer",
+  "You don't need an account. This device is asked once.": "Pas besoin de compte. La question n'est posée qu'une fois sur cet appareil.",
+  "Cloudflare checks that you're not a program.": "Cloudflare vérifie que tu n'es pas un programme.",
+  "Playing as a guest isn't available right now. Try again later.": "Impossible de jouer en invité pour le moment. Réessaie plus tard.",
+  "Too many people on this network are starting to play. Try again in {wait}.": "Trop de personnes sur ce réseau commencent à jouer. Réessaie dans {wait}.",
+  "Practice against the AI": "S'entraîner contre l'IA",
+  "Send a friend the link or the code to play them here.": "Envoie le lien ou le code à un ami pour l'affronter ici.",
+  "The match didn't load.": "La partie ne s'est pas chargée.",
+  "This lobby needs an account.": "Il faut un compte pour ce salon.",
+  "This mode needs an account. Ask the host for Best of 1 or All random.": "Il faut un compte pour ce mode. Demande à l'hôte Au meilleur d'1 ou Tout au hasard.",
+  "The check didn't finish. Try again.": "La vérification n'est pas allée au bout. Réessaie.",
+  "The check didn't pass. Try it again.": "La vérification a échoué. Refais-la."
 }
