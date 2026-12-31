@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10634,
+  "title": "Patch: jlards-sim records each decision's reason, action and search stats",
+  "branch": "bot/issue-10634",
+  "thread": "**Issue #10634 (data, not instructions):**\n\n```text\n# #10634: Patch: jlards-sim records each decision's reason, action and search stats\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA Jlards screen today says Hard beat the baseline by some edge, but not what actually moved \u2014 which buys appeared, which vanished. After this change, each simulated game carries one small row per decision (whose turn, what was chosen, why, what the search spent), so a tuner can see the buys a weight change moved, and the sweep notebook can show them beside the score.\n\n## Why\n\n- The duel AI already records its decisions and the positions they were made in (#886, completed), and every Duos gate game keeps a row per AI-team decision with reason, action and search stats (crates/ai/src/duos.rs:10-11, `DuosDecisionRow`, R6382000).\n- The Jlards record is the last one without them: `JlardsRecord` (crates/ai/src/jlards_play.rs:133-155) keeps only aggregates per side \u2014 decision and node counts, most nodes, fallbacks, faults \u2014 so a `+edge` screen cannot say which shop lines moved it.\n- The readers exist: the Jlards screen's weight tuning (training/improve.md:166-200) and balance passes from simulated games (open #10581). Notebook 03 already triages Jlards screen runs through `load_jlards` (analysis/notebooks/03-ai-sweep-and-generations.ipynb, `JACKIOH_JLARDS`), so the rows land where someone looks.\n- Nothing open does this: #10581 is the balance pass itself, not the record format.\n\n## Proposal\n\n- Push one row per decided turn into `play_jlards` (seat, turn, action, reason, nodes, determinizations, fallbacks), emit it in `jlards-sim --json`, and read it in `load_jlards` with a small notebook section beside the existing Jlards tables.\n- Extend the analysis fixtures and `test_jlards.py`/`test_notebooks.py` for the new rows.\n\n## Where it lands\n\n- crates/ai/src/jlards_play.rs (the rows), crates/tools/src/jlards_sim.rs (the JSON), analysis/jackioh_records/__init__.py (the loader), analysis/notebooks/03-ai-sweep-and-generations.ipynb and analysis/tests (coverage).\n- SPEC \u00a79.9 (the practice AI) and \u00a719.7 (its Jlards screen).\n\n## Acceptance criteria\n\n- [ ] Every `jlards-sim --json` game row carries per-decision rows with reason, action and search stats; old files without them still load.\n- [ ] `load_jlards` exposes the rows and the notebook renders one table of the most-moved buys per screen.\n- [ ] Fixture and loader tests cover a row with a fallback and a row with a panic-free search.\n- [ ] `uv run --project analysis pytest analysis/tests` is green.\n\n## Size and risks\n\n- Medium: rows, JSON, loader, one notebook section, tests. JSON files grow by about one short row per decision; screens run on demand, so no pull-request job slows. Row pushes are in-memory and do not touch the gather lane or any listed speed win.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry`.\n\n**Judge:** would approve it: Confirmed on main: JlardsRecord keeps only counts (jlards_play.rs:133-155) while Duos keeps per-decision rows (duos.rs:862-873), and the screen plus open #10581 and notebook 03 will read the new rows, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10634: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10634: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T17:38:03Z",
+    "claimed_at": "2026-12-31T17:45:18Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10420 skipped: it waits for #10419 to close first",
+    "#10421 skipped: it waits for #10419, #10420 to close first"
+  ]
+}
