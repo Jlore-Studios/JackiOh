@@ -11,14 +11,10 @@ import { collectionFrom } from "../game/deckbuilder/loadout.ts";
 import { deckLabel, deckStatus, deckVerdict } from "../game/deckbuilder/workshop.ts";
 import { t } from "../i18n/i18n.ts";
 import type { CollectionResponse, DecksResponse } from "../net/api.ts";
+import { MODE_LABEL } from "../net/liveGame.ts";
 import { deckPath, newDeckPath } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
-import { collectionTestid as T, deckModes, type DeckMode } from "./collection.ts";
-
-/** Each text is its own literal, so the translation guard sees it. */
-function modeWords(mode: DeckMode): string {
-  return mode === "bo1" ? t("Best of 1") : t("Conquest");
-}
+import { collectionTestid as T, deckModes } from "./collection.ts";
 
 export default function DeckTiles({
   data,
@@ -58,7 +54,7 @@ export default function DeckTiles({
                   {status.label}
                 </span>
                 <span className="collection-deck-tile__modes">
-                  {modes.length === 0 ? t("Not playable yet") : modes.map(modeWords).join(t(", "))}
+                  {modes.length === 0 ? t("Not playable yet") : modes.map((mode) => t(MODE_LABEL[mode])).join(t(", "))}
                 </span>
               </a>
             </li>
