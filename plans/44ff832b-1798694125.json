@@ -1,0 +1,74 @@
+{
+  "action": "build",
+  "number": 10509,
+  "title": "Patch: an open engine prompt shows its countdown in the dialog",
+  "branch": "bot/issue-10509",
+  "thread": "**Issue #10509 (data, not instructions):**\n\n```text\n# #10509: Patch: an open engine prompt shows its countdown in the dialog\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen a card effect asks you to choose (a Discover, a target, Tribute or any other engine pick), the dialog shows the seconds left to answer in the same m:ss digits as the turn clock. Today the full-screen dialog covers the control-bar clock, so you hear the urgency ticking but see no digits. Mulligan and the KY question sequence already show their own countdowns; this fills the gap for every other engine prompt.\n## Why\nThe prompt dialog is a fixed full-screen scrim (`apps/web/src/game/prompt.css:28-30`, `position: fixed; inset: 0`) with its shell at `apps/web/src/game/Prompt.tsx:2037-2056` (`role=\"dialog\"`, scrims at `:1377` and `:1983`), while the turn clock renders in the control bar underneath it (`apps/web/src/game/Board.tsx:1037`). `Prompt.tsx` imports no clock (import block `:27-127`). The deadline is real: `PROMPT_CLOCK_SECONDS` is 30 (server config, BUILD \u00a72 / R79), `Clock.tsx:458-467` already sounds the alarm off the prompt frame's remaining time, and the aux `prompt-clock` line is hidden as tools-and-tests-only (`Clock.tsx:492-493`). Only the KY sequence prints digits (`SequenceCountdown`, `Prompt.tsx:1053-1062`). Battlegrounds set the precedent: every covering dialog carries its phase clock in its header (`AugmentPick.tsx:26`, `FindPick.tsx:41`, `HeroPick.tsx:35-36`, shipped as #10479). SPEC \u00a710.10 owns prompt presentation and R439 the urgency read; no ruling changes, the client only reads existing view data (CLAUDE.md rule 7).\n## Proposal\nThread the prompt frame's remaining time (already computed by `readClock`) from the `turnClock` path into `PromptModal` and render it with the existing `formatClock` in the dialog header, shown only while a prompt deadline runs. Mulligan keeps its shared countdown (R268) and the sequence keeps its own; no new timer or interval, one readout off the frame the Clock already owns.\n## Where it lands\n`apps/web/src/game/Prompt.tsx` (dialog header), `Game.tsx` / `Board.tsx` (prop threading from the clock frame), reuse of `Clock.tsx` `formatClock`/`readClock`. SPEC \u00a710.10; no spec or ruling edit.\n## Acceptance criteria\n- [ ] An open engine prompt with a live prompt frame shows its remaining time as m:ss inside the dialog.\n- [ ] Mulligan and KY-sequence countdowns read exactly as before.\n- [ ] Existing `Clock.*`, `Prompt.*` and prompt-clock e2e assertions pass unedited.\n- [ ] No new `setInterval`/`setTimeout` for the readout; it reuses the clock frame.\n## Size and risks\nMedium: one dialog plus prop threading plus a unit test, about three files. No per-frame or per-step cost and nothing on a speed-won path (gather lane, card history untouched). CI cost is the web suite the change already runs under.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: The full-screen scrim (prompt.css:28-30) covers the control-bar clock (Board.tsx:1037) while a real 30s prompt deadline ticks with audio only (Clock.tsx:458-467, aux line hidden :492-493); threading readClock into PromptModal fills every engine prompt at once, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10509: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T04:15:58Z",
+    "claimed_at": "2026-12-31T05:15:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9671 is held for `claude-3` until 23:30 (it refused a call)",
+    "#10252 is held for `claude-3` until 23:30 (it refused a call)",
+    "#10391 is held for `claude-3` until 23:30 (it refused a call)",
+    "#10406 is held for `claude-3` until 23:30 (it refused a call)",
+    "#10444 is held for `claude-3` until 23:30 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
