@@ -2018,6 +2018,23 @@ describe("R3792000 the wait says when the server cannot be reached", () => {
     await settle({ advance: 2 * LOBBY_UNREACHABLE_AFTER_READS * ACCOUNT_MS });
     expect(screen.queryByTestId(playTestid.unreachable)).toBeNull();
   });
+
+  it("R3792000 on /play the page's notice is the only one", async () => {
+    down();
+    rememberQueued("bo1");
+    render(
+      <MenuShellContext.Provider value={{ status: null }}>
+        <QueueBanner mode="bo1" token={TOKEN} />
+        <PlayRoute token={TOKEN} />
+      </MenuShellContext.Provider>,
+    );
+    await settle({ advance: 0 });
+    for (let i = 1; i < LOBBY_UNREACHABLE_AFTER_READS; i += 1) await settle({ advance: ACCOUNT_MS });
+    expect(screen.getByTestId(playTestid.unreachable)).toBeInTheDocument();
+    // The follow watches no card-game queue on /play, so the shell banner stays quiet.
+    expect(screen.getByTestId(menuShellTestid.queue)).toBeInTheDocument();
+    expect(screen.queryByTestId(menuShellTestid.queueUnreachable)).toBeNull();
+  });
 });
 
 /** The account a gate that read `body` just now hands the lobby: signed in, and kept fresh as `useAccount` keeps it. */
