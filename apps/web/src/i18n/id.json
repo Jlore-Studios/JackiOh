@@ -1912,7 +1912,6 @@
   "Numbers": "Angka",
   "Answers": "Jawaban",
   "Right answers in a row: {count}": "Jawaban benar beruntun: {count}",
-  "Time left: {seconds}": "Sisa waktu: {seconds}",
   "Stop": "Berhenti",
   "Choose {range}: {count} chosen": "Pilih {range}: {count} terpilih",
   "The board this leaves: {board}": "Papan yang tersisa: {board}",

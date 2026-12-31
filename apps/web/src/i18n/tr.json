@@ -1917,7 +1917,6 @@
   "Numbers": "Sayılar",
   "Answers": "Yanıtlar",
   "Right answers in a row: {count}": "Üst üste doğru yanıt: {count}",
-  "Time left: {seconds}": "Kalan süre: {seconds}",
   "Stop": "Dur",
   "Choose {range}: {count} chosen": "{range} tane seç: {count} seçildi",
   "The board this leaves: {board}": "Bundan sonra kalacak tahta: {board}",

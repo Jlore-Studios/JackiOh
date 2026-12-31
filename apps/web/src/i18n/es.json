@@ -1936,7 +1936,6 @@
   "Numbers": "Números",
   "Answers": "Respuestas",
   "Right answers in a row: {count}": "Respuestas correctas seguidas: {count}",
-  "Time left: {seconds}": "Tiempo restante: {seconds}",
   "Stop": "Parar",
   "Choose {range}: {count} chosen": "Elige {range}: {count} elegidas",
   "The board this leaves: {board}": "El tablero que deja esto: {board}",

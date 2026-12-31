@@ -1911,7 +1911,6 @@
   "Numbers": "ตัวเลข",
   "Answers": "คำตอบ",
   "Right answers in a row: {count}": "ตอบถูกติดกัน: {count}",
-  "Time left: {seconds}": "เหลือเวลา: {seconds}",
   "Stop": "หยุด",
   "Choose {range}: {count} chosen": "เลือก {range}: เลือกแล้ว {count}",
   "The board this leaves: {board}": "กระดานที่เหลือ: {board}",

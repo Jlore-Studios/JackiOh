@@ -1911,7 +1911,6 @@
   "Numbers": "Số",
   "Answers": "Câu trả lời",
   "Right answers in a row: {count}": "Trả lời đúng liên tiếp: {count}",
-  "Time left: {seconds}": "Thời gian còn lại: {seconds}",
   "Stop": "Dừng",
   "Choose {range}: {count} chosen": "Chọn {range}: đã chọn {count}",
   "The board this leaves: {board}": "Bàn đấu sau lựa chọn này: {board}",
