@@ -51,6 +51,7 @@ const CREATE_USER_PATH: &str = "/auth/admin/create-user";
 const SCRAPPED_PASSWORD_LENGTH: usize = AUTH_PASSWORD_MAX_LENGTH;
 const SET_PASSWORD_PATH: &str = "/auth/admin/set-user-password";
 const UPDATE_USER_PATH: &str = "/auth/admin/update-user";
+const END_SESSIONS_PATH: &str = "/auth/admin/revoke-user-sessions";
 /// `apps/edge/src/roblox.ts`, `placeholderAddress`: keeps that use of `ENGINE_SECRET_KEY` apart from the seals.
 const PLACEHOLDER_LABEL: &str = "jackioh:roblox-placeholder:";
 /// Of its hash, in bytes.
@@ -897,6 +898,11 @@ impl Admin {
     pub async fn scrap_password(&self, id: &str) -> Result<(), String> {
         let body = json!({ "userId": id, "newPassword": random_code(SCRAPPED_PASSWORD_LENGTH) });
         self.told(SET_PASSWORD_PATH, &body).await
+    }
+
+    /// Signs an account out everywhere (R10222007).
+    pub async fn end_sessions(&self, id: &str) -> Result<(), String> {
+        self.told(END_SESSIONS_PATH, &json!({ "userId": id })).await
     }
 
     /// Deletes an account, its sessions with it. One Amplify no longer holds is deleted already.

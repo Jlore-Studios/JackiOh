@@ -14,8 +14,11 @@ use std::sync::{Mutex, MutexGuard};
 use indexmap::{IndexMap, IndexSet};
 
 use crate::actor::contracts::one_tx;
+use crate::api::http::now_ms;
 use crate::app::App;
-use crate::config::DEVICE_ACCOUNTS_IN_GAMES_MAX;
+use crate::config::{
+    DEVICE_ACCOUNTS_IN_GAMES_MAX, VISITOR_NETWORK_KEEP_MS, VISITORS_PER_NETWORK_IN_GAMES_MAX,
+};
 use crate::db::store::{SeatedProfile, SeriesRow, SeriesStatus, StoreError};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -33,7 +36,7 @@ pub enum Seat {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Taken {
     pub profile: String,
-    /// The seat it holds; none for a device account that holds nothing, refused at the cap (R10417003).
+    /// The seat it holds; none for a visitor who holds nothing, refused a guest place (R10417003, R10639000).
     pub seat: Option<Seat>,
 }
 
@@ -74,8 +77,16 @@ struct Inner {
     /// Each open read's `clock` mark: reconciles overlap, and one settling keeps an older one's stamps.
     reading: Vec<u64>,
     leases: u64,
-    /// R10417003: the device accounts met, seated or not.
-    devices: IndexSet<String>,
+    /// R10417003, R10639000: the visitors met, seated or not.
+    visitors: IndexMap<String, Visitor>,
+}
+
+/// R10639000: what the share is counted by.
+struct Visitor {
+    /// The address hash of their R190 network, fixed while they hold a seat; `None`, not heard from yet, counts as
+    /// one network of its own.
+    network: Option<String>,
+    heard_at: i64,
 }
 
 /// A profile's seat; `lease` is its pending reservation, `None` once committed.
@@ -91,21 +102,30 @@ impl Inner {
         self.changed.insert(profile.to_string(), self.clock);
     }
 
-    /// R10417003: the first of `profiles` that is a device account with no seat, when seating theirs would
-    /// pass the cap.
+    /// R10417003, R10639000: the first of `profiles` that is a visitor with no seat, when seating theirs would pass
+    /// the cap on all visitors or on their network's.
     fn over_the_cap(&self, profiles: &[&str]) -> Option<String> {
-        let new: IndexSet<&str> = profiles
+        let new: IndexMap<&str, Option<&str>> = profiles
             .iter()
-            .copied()
-            .filter(|profile| self.devices.contains(*profile) && !self.held.contains_key(*profile))
+            .filter(|profile| !self.held.contains_key(**profile))
+            .filter_map(|profile| Some((*profile, self.visitors.get(*profile)?.network.as_deref())))
             .collect();
-        let first = new.first()?;
-        let seated = self
+        let (first, _) = new.first()?;
+        let seated: Vec<Option<&str>> = self
             .held
             .keys()
-            .filter(|profile| self.devices.contains(*profile))
-            .count();
-        (seated + new.len() > DEVICE_ACCOUNTS_IN_GAMES_MAX).then(|| (*first).to_string())
+            .filter_map(|profile| Some(self.visitors.get(profile)?.network.as_deref()))
+            .collect();
+        if seated.len() + new.len() > DEVICE_ACCOUNTS_IN_GAMES_MAX {
+            return Some((*first).to_string());
+        }
+        let places = |network: Option<&str>| {
+            let of_it = |other: &&Option<&str>| **other == network;
+            seated.iter().filter(of_it).count() + new.values().filter(of_it).count()
+        };
+        new.iter()
+            .find(|(_, network)| places(**network) > VISITORS_PER_NETWORK_IN_GAMES_MAX)
+            .map(|(profile, _)| (*profile).to_string())
     }
 }
 
@@ -140,8 +160,8 @@ impl Seats {
     }
 
     /// All or none (R1523000): a profile holding nothing or a seat admitting `seat` turns pending;
-    /// else the first other answers `Taken`, changing nothing. R10417003: so does a device account past the
-    /// cap on how many hold a seat.
+    /// else the first other answers `Taken`, changing nothing. R10417003, R10639000: so does a visitor
+    /// past the cap on how many hold a seat, or on their network's.
     pub fn reserve(&self, profiles: &[&str], seat: Seat) -> Result<Lease<'_>, Taken> {
         let mut inner = self.lock();
         for profile in profiles {
@@ -182,24 +202,58 @@ impl Seats {
         })
     }
 
-    /// R10418001: whether the cap (R10417003) leaves every device account of `profiles` a seat.
+    /// R10418001: whether the caps (R10417003, R10639000) leave every visitor of `profiles` a seat.
     pub fn have_room_for(&self, profiles: &[&str]) -> bool {
         self.lock().over_the_cap(profiles).is_none()
     }
 
-    /// R10417003: these are device accounts, which the cap counts from now on.
-    pub fn note_devices<'p>(&self, profiles: impl IntoIterator<Item = &'p str>) {
+    /// R10639000: a visitor's request came from `network` (its address hash). One in a seat keeps the network they
+    /// took it on, so changing networks frees no place.
+    pub fn hear_visitor(&self, profile: &str, network: &str, now: i64) {
         let mut inner = self.lock();
-        for profile in profiles {
-            if !inner.devices.contains(profile) {
-                inner.devices.insert(profile.to_string());
-            }
+        let seated = inner.held.contains_key(profile);
+        let visitor = inner.visitors.entry(profile.to_string()).or_insert(Visitor {
+            network: None,
+            heard_at: now,
+        });
+        visitor.heard_at = now;
+        if visitor.network.is_none() || !seated {
+            visitor.network = Some(network.to_string());
         }
     }
 
-    /// R10417004: a deleted device account.
-    pub fn forget_device(&self, profile: &str) {
-        self.lock().devices.swap_remove(profile);
+    /// R10417003: the store says this is a visitor, whom the caps count from now on, and the network it kept for
+    /// their place, if any; one heard from here stands.
+    pub fn know_visitor(&self, profile: &str, kept: Option<&str>) {
+        let mut inner = self.lock();
+        let visitor = inner.visitors.entry(profile.to_string()).or_insert(Visitor {
+            network: None,
+            heard_at: now_ms(),
+        });
+        if visitor.network.is_none() {
+            visitor.network = kept.map(str::to_string);
+        }
+    }
+
+    /// No visitor any more: activated (R10639000) or deleted (R10417004).
+    pub fn forget_visitor(&self, profile: &str) {
+        self.lock().visitors.swap_remove(profile);
+    }
+
+    /// R10639000: lets go of every visitor with no seat last heard from before `before`.
+    pub fn forget_idle_visitors(&self, before: i64) {
+        let mut inner = self.lock();
+        let Inner { held, visitors, .. } = &mut *inner;
+        visitors.retain(|profile, visitor| held.contains_key(profile) || visitor.heard_at >= before);
+    }
+
+    fn network_of(&self, profile: &str) -> Option<String> {
+        self.lock().visitors.get(profile)?.network.clone()
+    }
+
+    /// Every profile holding a seat, a pending one included.
+    fn seated(&self) -> Vec<String> {
+        self.lock().held.keys().cloned().collect()
     }
 
     pub fn of(&self, profile: &str) -> Option<Seat> {
@@ -491,12 +545,62 @@ async fn read_record(app: &App) -> Result<IndexMap<String, Seat>, StoreError> {
         .collect();
     let battlegrounds = tx.battlegrounds_live_seats().await?;
     let record = held_seats(&seated, &series, &duos, &battlegrounds);
-    // R10417003: after a restart no request has named them yet.
+    // R10417003, R10639000: after a restart no request has named them yet.
     let people: Vec<String> = record.keys().cloned().collect();
-    let devices = tx.device_accounts_among(&people).await?;
+    let visitors = tx.guest_places_visitors(&people).await?;
     tx.commit().await?;
-    app.seats.note_devices(devices.iter().map(String::as_str));
+    know_which_visit(app, people.iter().map(String::as_str), &visitors);
     Ok(record)
+}
+
+/// R10639000: of `people`, `visitors` are the visitors and the rest are not.
+fn know_which_visit<'p>(
+    app: &App,
+    people: impl IntoIterator<Item = &'p str>,
+    visitors: &IndexMap<String, Option<String>>,
+) {
+    for person in people {
+        match visitors.get(person) {
+            Some(kept) => app.seats.know_visitor(person, kept.as_deref()),
+            None => app.seats.forget_visitor(person),
+        }
+    }
+}
+
+/// R10639000: what every door a visitor may come through calls before its game is recorded: asks the store which of
+/// `people` are visitors, so none is seated as a person, and keeps each one's network for a restart to count by.
+/// [`try_reconcile`] deletes it once their place is free.
+pub async fn admit_visitors(app: &App, people: &[&str]) -> Result<(), StoreError> {
+    if !app.env.guest_play {
+        return Ok(());
+    }
+    let ids: Vec<String> = people.iter().map(|id| (*id).to_string()).collect();
+    let mut tx = app.db.begin(None).await?;
+    let visitors = tx.guest_places_visitors(&ids).await?;
+    know_which_visit(app, people.iter().copied(), &visitors);
+    if !visitors.is_empty() {
+        tx.seats_fence(app.seats.epoch()).await?;
+        for profile in visitors.keys() {
+            if let Some(network) = app.seats.network_of(profile) {
+                tx.guest_places_keep(profile, &network, now_ms()).await?;
+            }
+        }
+    }
+    tx.commit().await
+}
+
+/// R10639000: deletes the network kept for every place that is free, but one kept since `before`, whose game may
+/// be starting; a newer server's are its own to delete.
+async fn drop_free_places(app: &App, before: i64) -> Result<(), StoreError> {
+    let seated = app.seats.seated();
+    let mut tx = app.db.begin(None).await?;
+    match tx.seats_fence(app.seats.epoch()).await {
+        Ok(()) => {}
+        Err(StoreError::Fenced) => return Ok(()),
+        Err(error) => return Err(error),
+    }
+    tx.guest_places_drop(&seated, before).await?;
+    tx.commit().await
 }
 
 /// R1523000: before the port opens and any loop starts, the epoch moves on, fencing an older
@@ -523,6 +627,7 @@ pub async fn reconcile(app: &App) {
 
 /// Also answers the read's failure, for the reaper loop's `FailingStreak`.
 pub async fn try_reconcile(app: &App) -> Result<(), StoreError> {
+    let began = now_ms();
     let reading = app.seats.mark();
     let record = match read_record(app).await {
         Ok(record) => record,
@@ -540,7 +645,10 @@ pub async fn try_reconcile(app: &App) -> Result<(), StoreError> {
             record = ?drift.record,
         );
     }
-    Ok(())
+    app.seats.forget_idle_visitors(began - VISITOR_NETWORK_KEEP_MS);
+    drop_free_places(app, began).await.inspect_err(|error| {
+        tracing::warn!(event = "seats.guest_places_failed", message = %error);
+    })
 }
 
 /// A series that is over lets both its sides go.
@@ -1135,7 +1243,8 @@ mod tests {
     fn devices_seated(seats: &Seats, count: usize) {
         for n in 0..count {
             let id = format!("device-{n}");
-            seats.note_devices([id.as_str()]);
+            let network = format!("network-{}", n / VISITORS_PER_NETWORK_IN_GAMES_MAX);
+            seats.hear_visitor(&id, &network, 0);
             held(seats, &[&id], Seat::Battlegrounds(format!("b{n}")));
         }
     }
@@ -1144,7 +1253,8 @@ mod tests {
     fn r10417003_device_accounts_past_the_cap_get_no_seat_and_people_still_do() {
         let seats = Seats::default();
         devices_seated(&seats, DEVICE_ACCOUNTS_IN_GAMES_MAX - 1);
-        seats.note_devices(["late", "later"]);
+        seats.hear_visitor("late", "elsewhere", 0);
+        seats.hear_visitor("later", "elsewhere", 0);
         let full = |profile: &str| {
             Err(Taken {
                 profile: profile.to_string(),
@@ -1181,10 +1291,106 @@ mod tests {
         let record: IndexMap<String, Seat> = (0..DEVICE_ACCOUNTS_IN_GAMES_MAX)
             .map(|n| (format!("device-{n}"), Seat::Battlegrounds(format!("b{n}"))))
             .collect();
-        restarted.note_devices(record.keys().map(String::as_str));
+        for (n, profile) in record.keys().enumerate() {
+            restarted.know_visitor(profile, Some(&format!("network-{}", n / 10)));
+        }
         restarted.fill(record);
-        restarted.note_devices(["later"]);
+        restarted.know_visitor("later", None);
         assert_eq!(restarted.reserve(&["later"], game("m2")).map(drop), full("later"));
         held(&restarted, &["person"], game("m2"));
+    }
+
+    /// Seats `count` visitors of `network`, one game each.
+    fn network_seated(seats: &Seats, network: &str, count: usize) {
+        for n in 0..count {
+            let id = format!("{network}-{n}");
+            seats.hear_visitor(&id, network, 0);
+            held(seats, &[&id], game(&format!("m-{id}")));
+        }
+    }
+
+    fn full(profile: &str) -> Result<(), Taken> {
+        Err(Taken {
+            profile: profile.to_string(),
+            seat: None,
+        })
+    }
+
+    #[test]
+    fn r10639000_a_network_takes_its_last_place_and_the_next_is_refused() {
+        let seats = Seats::default();
+        network_seated(&seats, "school", VISITORS_PER_NETWORK_IN_GAMES_MAX - 1);
+        for (visitor, network) in [("last", "school"), ("next", "school"), ("away", "home")] {
+            seats.hear_visitor(visitor, network, 0);
+        }
+        assert!(!seats.have_room_for(&["last", "next"]));
+        assert_eq!(
+            seats.reserve(&["last", "next"], game("m1")).map(drop),
+            full("last"),
+            "two at once are counted together"
+        );
+        assert!(seats.have_room_for(&["last", "away"]), "of two networks");
+        held(&seats, &["last", "person"], game("m1"));
+
+        assert_eq!(
+            seats.reserve(&["away", "next"], game("m2")).map(drop),
+            full("next"),
+            "the one refused is named"
+        );
+        held(&seats, &["away", "someone"], game("m2"));
+        held(&seats, &["a", "b"], game("m3"));
+
+        // One who redeems a code in a game gives the place back and is held out by nothing.
+        seats.forget_visitor("last");
+        held(&seats, &["next"], game("m4"));
+        seats.end_game("last", "m1");
+        held(&seats, &["last"], game("m5"));
+    }
+
+    #[test]
+    fn r10639000_a_seated_visitor_keeps_the_network_they_sat_down_on() {
+        let seats = Seats::default();
+        network_seated(&seats, "school", VISITORS_PER_NETWORK_IN_GAMES_MAX);
+        seats.hear_visitor("next", "school", 0);
+        seats.hear_visitor("school-0", "phone", 1);
+        assert_eq!(seats.reserve(&["next"], game("m1")).map(drop), full("next"));
+
+        // Out of the game, they are of the network they play from next.
+        seats.end_game("school-0", "m-school-0");
+        seats.hear_visitor("school-0", "phone", 2);
+        held(&seats, &["next"], game("m1"));
+        held(&seats, &["school-0"], game("m2"));
+    }
+
+    #[test]
+    fn r10639000_an_unknown_network_has_one_share_of_its_own() {
+        let seats = Seats::default();
+        for n in 0..VISITORS_PER_NETWORK_IN_GAMES_MAX {
+            let id = format!("unheard-{n}");
+            seats.know_visitor(&id, None);
+            held(&seats, &[&id], game(&format!("m{n}")));
+        }
+        seats.know_visitor("next", None);
+        assert_eq!(seats.reserve(&["next"], game("m")).map(drop), full("next"));
+
+        // Heard from in the game, one counts for their network, and what the store kept does not replace it.
+        seats.hear_visitor("unheard-0", "school", 1);
+        seats.know_visitor("unheard-0", Some("older"));
+        assert_eq!(seats.network_of("unheard-0").as_deref(), Some("school"));
+        held(&seats, &["next"], game("m"));
+    }
+
+    #[test]
+    fn r10639000_an_idle_visitor_is_forgotten_unless_seated() {
+        let seats = Seats::default();
+        network_seated(&seats, "school", 1);
+        seats.hear_visitor("idle", "school", 0);
+        seats.hear_visitor("here", "school", 5);
+        seats.forget_idle_visitors(5);
+        let known = |profile: &str| seats.network_of(profile).is_some();
+        assert_eq!(
+            (known("school-0"), known("idle"), known("here")),
+            (true, false, true)
+        );
     }
 }

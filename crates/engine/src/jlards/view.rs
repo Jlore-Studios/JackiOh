@@ -11,8 +11,9 @@ use crate::wire::{
     opponent_of,
 };
 
-/// `PlayerView.jlards`; `None` in any other game.
-pub fn jlards_view(state: &GameState, viewer: PlayerId) -> Option<JlardsView> {
+/// `PlayerView.jlards`; `None` in any other game. A trail's step `offers` nothing, so it works out no premoves
+/// (R10440000).
+pub fn jlards_view(state: &GameState, viewer: PlayerId, offers: bool) -> Option<JlardsView> {
     let jlards = state.jlards.as_ref()?;
     Some(JlardsView {
         piles: jlards
@@ -24,7 +25,7 @@ pub fn jlards_view(state: &GameState, viewer: PlayerId) -> Option<JlardsView> {
         opponent: side_view(state, jlards, opponent_of(viewer), false),
         goal: crate::config::JLARDS_GOAL,
         thresholds: crate::config::JLARDS_GLORY_THRESHOLDS.to_vec(),
-        premoves: premoves_of(state, viewer),
+        premoves: if offers { premoves_of(state, viewer) } else { None },
     })
 }
 

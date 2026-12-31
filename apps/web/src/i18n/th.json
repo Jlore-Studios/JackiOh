@@ -1944,7 +1944,6 @@
   "Numbers": "ตัวเลข",
   "Answers": "คำตอบ",
   "Right answers in a row: {count}": "ตอบถูกติดกัน: {count}",
-  "Time left: {seconds}": "เหลือเวลา: {seconds}",
   "Stop": "หยุด",
   "Choose {range}: {count} chosen": "เลือก {range}: เลือกแล้ว {count}",
   "The board this leaves: {board}": "กระดานที่เหลือ: {board}",
@@ -6583,5 +6582,17 @@
   "They happen in order as your turn starts. If one can't happen, or a card asks you something, the rest are dropped and you're told why.": "การกระทำเกิดขึ้นตามลำดับเมื่อเทิร์นของคุณเริ่ม ถ้ามีรายการที่ทำไม่ได้ หรือการ์ดมีคำถามให้คุณเลือก รายการที่เหลือจะถูกยกเลิก และเราจะบอกเหตุผล",
   "Won on Valor": "ชนะเพราะความกล้ามากกว่า",
   "Lost on Valor": "แพ้เพราะความกล้าน้อยกว่า",
-  "Draw on Valor": "เสมอเพราะความกล้าเท่ากัน"
+  "Draw on Valor": "เสมอเพราะความกล้าเท่ากัน",
+  "Before you play": "ก่อนเริ่มเล่น",
+  "You don't need an account. This device is asked once.": "ไม่ต้องมีบัญชี อุปกรณ์นี้จะถูกถามเพียงครั้งเดียว",
+  "Cloudflare checks that you're not a program.": "Cloudflare จะตรวจว่าคุณไม่ใช่โปรแกรม",
+  "Playing as a guest isn't available right now. Try again later.": "ตอนนี้ยังเล่นแบบผู้เยี่ยมชมไม่ได้ ลองใหม่ภายหลัง",
+  "Too many people on this network are starting to play. Try again in {wait}.": "มีคนในเครือข่ายนี้เริ่มเล่นพร้อมกันมากเกินไป ลองใหม่ในอีก {wait}",
+  "Practice against the AI": "ฝึกสู้กับ AI",
+  "Send a friend the link or the code to play them here.": "ส่งลิงก์หรือรหัสให้เพื่อนเพื่อมาเล่นกันที่นี่",
+  "The match didn't load.": "แมตช์โหลดไม่ขึ้น",
+  "This lobby needs an account.": "ห้องนี้ต้องมีบัญชี",
+  "This mode needs an account. Ask the host for Best of 1 or All random.": "โหมดนี้ต้องมีบัญชี ขอให้เจ้าของห้องเปลี่ยนเป็นเกมเดียวจบหรือสุ่มทั้งหมด",
+  "The check didn't finish. Try again.": "การตรวจยังไม่เสร็จ ลองอีกครั้ง",
+  "The check didn't pass. Try it again.": "ไม่ผ่านการตรวจ ลองตรวจใหม่อีกครั้ง"
 }

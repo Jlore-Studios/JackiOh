@@ -212,14 +212,11 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     expect(claims).toContain("publishable");
   });
 
-  it("R10222007 moves nobody to the Jlore Studios login yet", () => {
-    expect(worker.vars.JLORE_MOVE_PLAYERS).toBe("");
-  });
-
-  // R10222000: no player has moved to the Jlore Studios login yet, and its key is not in place.
-  it("R10222000 signs nobody in through the Jlore Studios login yet, the server and the pages alike", () => {
-    const { JLORE_LOGIN_URL, JLORE_ID_DOMAIN } = worker.vars;
-    expect(JLORE_LOGIN_URL).toBe("");
+  // Production's players have not moved to the Jlore Studios login, and its key is not in place there.
+  it("R10222000 R10222007 only staging signs in through the Jlore Studios login, its server and its pages alike", () => {
+    const { JLORE_LOGIN_URL, JLORE_ID_DOMAIN, JLORE_MOVE_PLAYERS } = worker.vars;
+    expect(JLORE_LOGIN_URL).toBe(label === "production" ? "" : "https://account-staging.jlorestudios.com");
+    if (label === "production") expect(JLORE_MOVE_PLAYERS).toBe("");
     expect(JLORE_ID_DOMAIN).toBe(label === "production" ? "id.jlorestudios.com" : "id-staging.jlorestudios.com");
     const page = readFileSync(join(ROOT, `apps/web/.env.${label}`), "utf8");
     expect(page).toContain(`\nVITE_JLORE_LOGIN_URL=${JLORE_LOGIN_URL}\nVITE_JLORE_ID_DOMAIN=${JLORE_ID_DOMAIN}\n`);

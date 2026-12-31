@@ -37,6 +37,41 @@
         }
       ]
     },
+    "http_request_firewall_custom": {
+      "id": "faa8486faaa544a2a2f366563ec5d835",
+      "name": "jackioh.com bots",
+      "why": "2026-12-31, the owner: protection against bots, AI scrapers welcome, Perplexity always let through (its two agents, each with the addresses of https://www.perplexity.ai/perplexitybot.json and perplexity-user.json: compare them now and then). A guest account (R10417000) is refused to cloud servers' networks and known bots, on top of Turnstile: Amazon, Google Cloud, Microsoft, DigitalOcean, OVH, Hetzner, Vultr, Linode, Contabo and Oracle. A player on a VPN in one of those clouds can still sign up. staging.jackioh.com is in the zone too.",
+      "rules": [
+        {
+          "description": "Perplexity always gets through",
+          "expression": "(http.user_agent contains \"PerplexityBot\" and ip.src in {18.97.9.96/29 3.41.218.160/29 107.20.236.150 18.210.92.235 18.97.1.228 3.222.232.239 3.224.62.45}) or (http.user_agent contains \"Perplexity-User\" and ip.src in {18.97.43.80/29 34.193.163.52 44.208.221.197})",
+          "action": "skip",
+          "action_parameters": {
+            "phases": [
+              "http_ratelimit",
+              "http_request_firewall_managed"
+            ],
+            "products": [
+              "bic",
+              "securityLevel",
+              "uaBlock",
+              "hot"
+            ],
+            "ruleset": "current"
+          },
+          "logging": {
+            "enabled": true
+          },
+          "enabled": true
+        },
+        {
+          "description": "No guest accounts from cloud servers",
+          "expression": "(http.request.uri.path eq \"/api/device-accounts\" and http.request.method eq \"POST\" and (cf.client.bot or ip.src.asnum in {16509 14618 396982 8075 14061 16276 24940 20473 63949 51167 31898}))",
+          "action": "block",
+          "enabled": true
+        }
+      ]
+    },
     "http_request_firewall_managed": {
       "id": "8bb1740b23b14c448cf4f24b0439d936",
       "name": "jackioh.com managed WAF",
@@ -135,6 +170,6 @@
   },
   "bot_fight_mode": {
     "value": "off",
-    "why": "On the Free plan no rule can exempt the deploy jobs' and cutover.yml's checks from GitHub's runners, so it waits on an owner's call (#2629)."
+    "why": "On the Free plan no rule can exempt the deploy jobs' and cutover.yml's checks from GitHub's runners, so it stays off (#2629). The calls between the game and the Jlore login come from cloud servers too, which it is aimed at. `http_request_firewall_custom` guards against bots instead."
   }
 }

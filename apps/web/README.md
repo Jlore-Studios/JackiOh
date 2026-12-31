@@ -545,8 +545,8 @@ the runner (`game/animations.ts`) plays the beats as entries of their own, with 
 **The board keeps up with a chain** (R10440000, R10440001). `game/trail.ts` rebuilds the boards of `view.trail` from the view
 back; `Game.tsx` hands them to the runner with the batch, and `showSteps` (`game/animations.ts`) gives each entry the board to
 show as it ends, which `onShow` puts in `shown`. A board on the way asks nothing and `legal` stays held back until `shown` is
-`view`. `Game.tsx` keeps two lists of played entries: `popping`, whose numbers stay up, and `ahead`, what the shown board does
-not hold yet.
+`view`, and a Jlore Jlards one holds no `premoves`. `Game.tsx` keeps two lists of played entries: `popping`, whose numbers stay
+up, and `ahead`, what the shown board does not hold yet; beside them `turn`, the last turn event played, which the banner reads.
 
 **A match just paired may still be starting** (R9575000). A 4403 or 4404 before `/match/<id>` has shown a view reads the
 account, and while it still names the match `game/net.ts` opens the socket again on its backoff, `MATCH_JOIN_RETRIES`
@@ -1409,6 +1409,11 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
                          they have sat and left, R9417000), Leave, the host's Remove and Start, and the countdown to the
                          board; read again on every `lobby` push and every LOBBY_POLL_MS while the social
                          socket is down; with no lobby under the code, the classic room's join card
+lobby/guest.tsx          R10420003: a guest's ready-made decks in the lobby, and what needs an account
+auth/GuestGate.tsx       R10420000: what `Gated`'s `guests` hands a visitor with no session to, on /lobby/:code and in the
+                         game it starts: the device's guest (net/guest.ts) if it has one, else auth/GuestScreen.tsx
+                         (R10420001, R10420002), else the sign-in, while the server has guest play off. The one place
+                         auth/Turnstile.tsx is drawn, so Cloudflare's script loads nowhere else
 lobby/LobbyPanel.tsx     Create a lobby, Join by code and the player's own lobbies: "Play a friend" on /play,
                          and under it the co-op panel (with the way back to a live co-op game there, and
                          Create a 2v2 lobby, R3731000; it left /together with R3732002)

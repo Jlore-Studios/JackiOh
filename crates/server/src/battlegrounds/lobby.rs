@@ -3,7 +3,7 @@
 //! compare-and-set on the revision it read, and a member's own refusal is `409 conflict` with `details.reason`.
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use serde_json::{Value, json};
@@ -18,7 +18,7 @@ use crate::api::collection::caller_profile;
 use crate::api::decks::{assert_free_to_play, seat_refusal};
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as json_response, ok, str};
 use crate::app::{App, now_ms};
-use crate::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
+use crate::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite, NamedLobby};
 use crate::battlegrounds::store::BgSeatRow;
 use crate::battlegrounds::{Player, bot_names, ensure_open, start_lobby};
 use crate::config::{BG_LOBBY_PATH, BG_LOBBY_TTL_MS, LOBBY_READ_ATTEMPTS, ROOM_CODE_MINT_ATTEMPTS};
@@ -101,6 +101,11 @@ fn read_settings(body: &Value) -> Result<(Option<usize>, Option<BgPace>), ApiErr
 
 /// The lobby under `code` as `caller` may reach it, whether they are in it or not.
 async fn load(app: &App, code: &str, caller: &str) -> Result<BgLobby, ApiError> {
+    Ok(load_named(app, code, caller).await?.0)
+}
+
+/// `load`, with the names to show it by. After a drop they may hold the dropped one's too.
+async fn load_named(app: &App, code: &str, caller: &str) -> Result<NamedLobby, ApiError> {
     let mut attempts = 1;
     loop {
         match load_pass(app, code, caller).await {
@@ -143,13 +148,14 @@ fn blocked_drops(lobby: &BgLobby, order: &[&str], blocked: &BTreeSet<(String, St
 }
 
 /// R9258000: of two members a block separates, the later to join is dropped here, while no game runs.
-async fn load_pass(app: &App, code: &str, caller: &str) -> Result<BgLobby, ApiError> {
+async fn load_pass(app: &App, code: &str, caller: &str) -> Result<NamedLobby, ApiError> {
     let now = now_ms();
-    let (lobby, blocked) = one_tx!(app.db, |t| {
-        let lobby = t.bg_lobbies_get(code).await?.filter(|lobby| lobby.open_at(now));
-        let order = lobby
+    let (found, blocked) = one_tx!(app.db, |t| {
+        let found = t.bg_lobbies_get_named(code).await?;
+        let found = found.filter(|(lobby, _)| lobby.open_at(now));
+        let order = found
             .as_ref()
-            .map(|lobby| with(lobby, caller))
+            .map(|(lobby, _)| with(lobby, caller))
             .unwrap_or_default();
         let pairs = block_pairs(&order);
         let blocked: BTreeSet<(String, String)> = if pairs.is_empty() {
@@ -157,9 +163,9 @@ async fn load_pass(app: &App, code: &str, caller: &str) -> Result<BgLobby, ApiEr
         } else {
             t.blocks_between_many(&pairs).await?
         };
-        (lobby, blocked)
+        (found, blocked)
     })?;
-    let lobby = lobby.ok_or_else(not_open)?;
+    let (lobby, names) = found.ok_or_else(not_open)?;
     let order = with(&lobby, caller);
     let dropped = blocked_drops(&lobby, &order, &blocked);
     let mut next = lobby.clone();
@@ -175,7 +181,7 @@ async fn load_pass(app: &App, code: &str, caller: &str) -> Result<BgLobby, ApiEr
     if dropped.iter().any(|gone| gone == caller) {
         return Err(not_open());
     }
-    Ok(reached)
+    Ok((reached, names))
 }
 
 /// Its people, the longest seated first, and then `caller`, unless they are one.
@@ -273,9 +279,7 @@ pub(crate) fn tell_left(app: &App, left: Option<&BgLobby>) {
     }
 }
 
-async fn view(app: &App, lobby: &BgLobby, caller: &str) -> ApiResult {
-    let ids: Vec<String> = lobby.people().into_iter().map(str::to_string).collect();
-    let profiles = one_tx!(app.db, |t| t.profiles_get_many(&ids).await?)?;
+fn view(lobby: &BgLobby, names: &BTreeMap<String, String>, caller: &str) -> ApiResult {
     let seats = lobby
         .seats
         .iter()
@@ -289,10 +293,7 @@ async fn view(app: &App, lobby: &BgLobby, caller: &str) -> ApiResult {
                 profile_id, ready, ..
             }) => BgLobbySeatView {
                 profile_id: Some(profile_id.clone()),
-                username: profiles
-                    .iter()
-                    .find(|profile| profile.id == *profile_id)
-                    .map(|profile| profile.username()),
+                username: names.get(profile_id).cloned(),
                 ready: *ready,
                 bot: None,
             },
@@ -466,11 +467,12 @@ pub async fn get_lobby(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_profile(&req)?;
     let code = code_of(&req).ok_or_else(not_open)?;
-    let loaded = load(app, &code, &profile.id).await;
+    let loaded = load_named(app, &code, &profile.id).await;
     // R4008000: a member reads their own with the allowance spent, by them or by another at their address.
-    let own = matches!(&loaded, Ok(lobby) if lobby.seat_of(&profile.id).is_some());
+    let own = matches!(&loaded, Ok((lobby, _)) if lobby.seat_of(&profile.id).is_some());
     app.code_guesses.claim(&req, &profile.id, own)?;
-    view(app, &loaded?, &profile.id).await
+    let (lobby, names) = loaded?;
+    view(&lobby, &names, &profile.id)
 }
 
 /// `POST /api/battlegrounds/lobbies/:code/join`: the first empty seat, `200 {code}`.

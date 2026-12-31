@@ -74,7 +74,7 @@ line only after that review. The owner approved `/terms` and `/privacy` as they 
    digest the failure prints; never edit an old row.
 3. Re-quote the changed text in `apps/web/static-pages.ts`.
 4. Every account is asked to agree again, on its next gated screen (never on `/account` and never in
-   a match). Staging gets the change on merge and production with the next daily promotion, the site
+   a match). Staging gets the change on merge and production with the next promotion, the site
    and its server together (`docs/deploy-cloudflare.md` §2). Ship a terms change to production
    sooner: `/promote` on the `production merge` issue, which merges once its super run passes.
 5. Each agreement is a row of `terms_acceptances` (account, version, source, time). Accounts made
@@ -214,4 +214,6 @@ their connection comes from. The Privacy Policy says so under "Why".
 A device account (guest play, off on both sites; R10417000) is a profile, that its age check passed, its agreement to
 the terms and, in `device_accounts`, its key's SHA-256 and the times it was made and last used, deleted together
 `DEVICE_ACCOUNT_UNUSED_DAYS` (30) after its last use (R10417004). The check sends Cloudflare the token and no
-address. The Privacy Policy does not say this yet: the change that sets `GUEST_PLAY` to `on` says it first.
+address. While a visitor (a device account, or a signed-up account not active yet) is in a game, `guest_places` keeps a
+keyed hash of their network and when they sat down, never the address, deleted within a reaper tick of the game's end
+(R10639000). The Privacy Policy does not say this yet: the change that sets `GUEST_PLAY` to `on` says it first.
