@@ -14715,42 +14715,32 @@
     "10519": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-31T05:15:56Z",
+      "feedback_since": "2026-12-31T07:04:55Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10509,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The countdown subtracts the browser's wall clock from a server epoch deadline, so on a device whose clock is wrong the dialog shows wrong seconds and disagrees with the control-bar clock and its alarm. Fix: drive it from the clock frame (`now`, `clocks`, `receivedAt`) and the monotonic clock, for example by passing the `ClockReading` (or a deadline already rebased to a local monotonic time) from match.tsx and computing `remainingMs(clock.clocks.promptDeadline, clock)` on each `useVisibleNow` repaint.",
-          "evidence": "`PromptCountdown` computes `props.deadline - useVisibleNow(1000)`, and `useVisibleNow` returns `Date.now()` (visibleNow.ts). match.tsx:519 passes the raw server value `clock.clocks.promptDeadline` and drops the frame's `now` and `receivedAt`. A device 30 s fast shows 0:00 for the whole 30 s prompt; one 60 s slow starts at 1:30. This breaks the wire contract in crates/server/src/actor/protocol.rs:170-171 ('counts `deadline - now` on its own monotonic clock, never trusting its wall clock'), Clock.tsx:4-6 ('never `Date.now()`'), net.ts:57 ('deadline calculations never use wall time') and match.tsx:510-511 (immune to 'this tab's wall-clock skew'). The issue asked for the remaining time 'already computed by `readClock`', which uses `frame.now + elapsed`. RushClock.tsx, also fed a server deadline, corrects with `+ skew`.",
-          "severity": "blocking",
-          "where": "apps/web/src/game/Prompt.tsx:1075"
-        },
-        {
-          "claim": "The new tests cannot catch the skew bug, and nothing tests the match.tsx wiring. Add a case where the frame's `now` differs from the device's `Date.now()` by minutes and the dialog still shows `deadline - frame.now - elapsed`, and a match-route case showing the countdown on an open engine prompt.",
-          "evidence": "The test calls `vi.setSystemTime(T)` and uses `deadline = T + 23_000`, so server and device clocks are equal by construction and the wall-clock arithmetic passes. The diff does not touch match.test.tsx, and a grep there finds no `prompt-countdown`; deleting `promptDeadline={promptDeadline}` from match.tsx would fail no test. Clock.test.tsx:200-201 already has a skewed-frame case to copy.",
-          "severity": "blocking",
-          "where": "apps/web/src/game/Prompt.test.tsx:2022"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
+      "question": "",
       "queued_at": "2026-12-31T07:00:03Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52920608039",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-31T07:04:55Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
