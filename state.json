@@ -16503,7 +16503,8 @@
     "10546": {
       "owner": "muse-3",
       "owner_since": "2026-12-31T09:42:42Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8286": {
       "action": "build",
@@ -71433,13 +71434,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T23:26:59Z",
-        "number": 7120,
-        "title": "Patch: player statistics the device refused to keep say so, with Try again",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T19:11:35Z",
         "number": 7081,
         "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
@@ -72829,6 +72823,13 @@
         "at": "2026-12-31T09:42:56Z",
         "number": 10545,
         "title": "Patch: the queue-mode words read from one table, walked by the translation guard",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T09:43:04Z",
+        "number": 10546,
+        "title": "Patch: the co-op and Battlegrounds socket's own words read in the reader's language",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
