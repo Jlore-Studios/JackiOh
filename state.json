@@ -43425,11 +43425,11 @@
     "what": "suggestions (battlegrounds) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-31T06:17:26Z",
+    "at": "2026-12-31T06:27:08Z",
     "notes": [
       "#10429 is held for `claude-8` until 00:30 (5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 75%))",
       "#10448 is held for `claude-8` until 00:30 (5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 75%))",
-      "delivered review #10519 on muse-3 (run 52912886520): approved"
+      "could not deliver suggest on muse-4 (run 52913804761), try 1 of 3 (GitHubError: POST /repos/Jlore-Studios/JackiOh/issues: HTTP 500: ): it is tried again next tick (2 more)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44147,7 +44147,7 @@
     "52914862617": "2026-12-31T06:19:13Z",
     "52915273551": "2026-12-31T06:22:28Z"
   },
-  "loop_tick": "2026-12-31T06:17:26Z",
+  "loop_tick": "2026-12-31T06:27:08Z",
   "machine_disk": {
     "issue": null,
     "reading": {
