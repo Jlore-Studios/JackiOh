@@ -90,7 +90,45 @@ impl Player {
     }
 }
 
+/// Another account at Amplify that holds an address.
+#[derive(sqlx::FromRow)]
+pub struct Holder {
+    pub auth_id: String,
+    /// Whether it was ever let in here, so it may have a player.
+    pub known: bool,
+}
+
+const HOLDER_SQL: &str = r#"select u.id as auth_id,
+         exists (select 1 from app.auth_users a where a.auth_id = u.id) as known
+    from auth."user" u where lower(u.email) = lower($1) and u.id <> $2"#;
+
+impl Holder {
+    /// Who holds `address` besides `auth_id`.
+    pub async fn of(pool: &sqlx::PgPool, address: &str, auth_id: &str) -> Result<Option<Holder>, StoreError> {
+        sqlx::query_as(HOLDER_SQL)
+            .bind(address)
+            .bind(auth_id)
+            .fetch_optional(pool)
+            .await
+            .map_err(StoreError::Db)
+    }
+}
+
 impl Accounts {
+    /// Whether Amplify's account `auth_id` was ever let in here.
+    pub async fn has(&self, auth_id: &str) -> Result<bool, StoreError> {
+        match self {
+            Accounts::Pg(pool) => {
+                sqlx::query_scalar("select exists (select 1 from app.auth_users where auth_id = $1)")
+                    .bind(auth_id)
+                    .fetch_one(pool)
+                    .await
+                    .map_err(StoreError::Db)
+            }
+            Accounts::Held(held) => Ok(lock(held).id_of(auth_id).is_some()),
+        }
+    }
+
     /// `None` when we have never seen this person, or the login has not yet said who they are.
     pub async fn linked(&self, jlore_id: &str) -> Result<Option<Linked>, StoreError> {
         match self {
