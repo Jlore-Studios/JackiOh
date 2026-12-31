@@ -19086,6 +19086,13 @@
     "10598": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T16:39:34Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "none of the five hard lines hold: single-crate server heal plus API tests, no engine/AI/cross-crate/migration/40-file change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
