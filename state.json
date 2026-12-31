@@ -22687,20 +22687,28 @@
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-31T23:05:28Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
+      "paused": {
+        "at": "2026-12-31T23:09:31Z",
+        "interrupt": "usage",
+        "provider": "claude-6"
+      },
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-31T23:02:56Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "",
       "run_id": "53052876022",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T23:05:28Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "8286": {
       "action": "build",
