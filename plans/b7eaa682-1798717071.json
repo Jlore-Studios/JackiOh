@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10557,
+  "title": "Patch: a skipped Battlegrounds fight's damage reads like a watched one's",
+  "branch": "bot/issue-10557",
+  "thread": "**Issue #10557 (data, not instructions):**\n\n```text\n# #10557: Patch: a skipped Battlegrounds fight's damage reads like a watched one's\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nAfter a Battlegrounds fight, the damage you took is shown twice depending on how you got there: watching the fight counts up to \u201c\u2212N\u201d with an explicit minus sign, while skipping straight to the result shows a bare \u201cN\u201d. It is the same number about the same fight, so from this change both tellings use one shared damage count and read the same.\n\n## Why\nThe watched telling ([Finale.tsx](/home/runner/work/_temp/work/suggest/apps/web/src/battlegrounds/fight/Finale.tsx), lines 192\u2013197) renders `\u2212` plus the number under a \u201cDamage\u201d label; the skipped telling ([FightResult.tsx](/home/runner/work/_temp/work/suggest/apps/web/src/battlegrounds/FightResult.tsx), lines 93\u201396, the `bg-sum__damage` block used when a fight is skipped per [FightScreen.tsx](/home/runner/work/_temp/work/suggest/apps/web/src/battlegrounds/FightScreen.tsx) lines 270\u2013282) renders the bare `formatNumber(damage)` under the same \u201cDamage\u201d label. A player who skips one fight and watches the next sees two conventions for one figure. This is the result screen, not the live-totals-during-a-chain work in #10440/#10507 (those update numbers *during* a long chain; this aligns the two *final* tellings), and prose lines such as \u201ctakes {damage} damage\u201d (`damageLine`, `resultWords` in [Standings.tsx](/home/runner/work/_temp/work/suggest/apps/web/src/battlegrounds/Standings.tsx) line 42) stay as they are \u2014 only the two visual counts are unified.\n\n## Proposal\nExtract one small damage-count component (label \u201cDamage\u201d plus the signed figure, using the finale's \u201c\u2212N\u201d convention) and render it from both `Finale.tsx` and `FightResult.tsx`'s `Sum`, keeping each site's existing testids and classes so current tests and styles keep passing.\n\n## Where it lands\n- `apps/web/src/battlegrounds/fight/Finale.tsx` (use the shared count)\n- `apps/web/src/battlegrounds/FightResult.tsx` (use the shared count)\n- New shared component beside one of them; unit tests pinning the single convention in both tellings (watched and skipped, win and loss)\n\n## Acceptance criteria\n- [ ] A watched fight and a skipped fight show the same damage figure in the same form (same sign, same digits)\n- [ ] Ties still show no damage figure in either telling\n- [ ] Existing testids/classes/styles are unchanged; touched `apps/web` test files pass\n\n## Size and risks\nSmall: two call sites, one shared presentational component, unit tests only. No animation timing, pacing or log behavior changes, so the fight-pacing budgets and the legibility-rules check are untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Finale.tsx:194 shows signed \u2212N while FightResult.tsx:95 shows bare N under the same Damage label, so one shared count unifies the watched and skipped tellings, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10557: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10557: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T11:29:56Z",
+    "claimed_at": "2026-12-31T11:38:39Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
