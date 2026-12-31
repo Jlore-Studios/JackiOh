@@ -13730,7 +13730,8 @@
     "10498": {
       "owner": "muse-1",
       "owner_since": "2026-12-31T02:22:37Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8286": {
       "action": "build",
@@ -68616,13 +68617,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
@@ -70012,6 +70006,13 @@
         "at": "2026-12-31T02:22:44Z",
         "number": 10497,
         "title": "Patch: Jlards AI changes take a Jlards screen",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T02:22:53Z",
+        "number": 10498,
+        "title": "Patch: the sweep notebook marks the cards the AI holds back on purpose",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
