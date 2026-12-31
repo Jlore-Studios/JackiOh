@@ -17022,6 +17022,13 @@
     "10556": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T11:46:24Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: a web-client-only change of 17 files (one shared badge component, two call sites, their tests and 11 translation files), with no engine, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
