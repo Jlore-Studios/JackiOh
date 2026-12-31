@@ -20,7 +20,7 @@ declare
   v_row  record;
 begin
   -- A player with everything a real account collects: activated (so the launch grant wrote the
-  -- append-only ledger), its activation on record, a deck and a trio, tutorial progress, settings,
+  -- append-only ledger), its activation on record, an old code it minted, a deck and a trio, tutorial progress, settings,
   -- a queue ticket, an open room nobody joined, and a finished match with its log, its result
   -- and a finished series against profile 2.
   insert into auth.users (id, email, email_confirmed_at) values (gone, 'gone@example.test', now());
@@ -31,6 +31,7 @@ begin
   end if;
 
   insert into public.account_activations (profile_id, ip_hash) values (gone, 'ip-0012');
+  insert into public.invite_codes (code_hash, created_by) values ('hash-0012', gone);
   insert into public.decks (id, profile_id, name, cards, catalog_version)
   values (deck, gone, 'Mine', '[]', 'core-1');
   insert into public.trios (id, profile_id, name, deck1_id) values (trio, gone, 'Trio', deck);
@@ -75,6 +76,7 @@ begin
        + (select count(*) from public.terms_acceptances where profile_id = gone)
        + (select count(*) from public.tickets where profile_id = gone)
        + (select count(*) from public.account_activations where profile_id = gone)
+       + (select count(*) from public.invite_codes where created_by = gone)
        + (select count(*) from public.matches where gone in (p1_profile_id, p2_profile_id))
        + (select count(*) from public.match_actions where player_id = gone)
        + (select count(*) from public.results
@@ -116,6 +118,9 @@ begin
   -- The activation keeps what the limit on an address counts.
   if not exists (select 1 from public.account_activations where ip_hash = 'ip-0012' and profile_id is null) then
     raise exception 'FAIL (0012): the activation was deleted instead of losing its profile';
+  end if;
+  if not exists (select 1 from public.invite_codes where code_hash = 'hash-0012' and created_by is null) then
+    raise exception 'FAIL (0012): the minted code was deleted instead of losing its creator';
   end if;
 
   raise notice 'OK (0012): the account and its own rows are gone; the other player''s match, log, result and series stay';

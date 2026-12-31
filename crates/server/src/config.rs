@@ -1870,3 +1870,5 @@ pub const DEVICE_ACCOUNT_TOUCH_EVERY_MS: i64 = MS_PER_HOUR;
 pub const TURNSTILE_VERIFY_URL: &str = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 pub const TURNSTILE_TIMEOUT_MS: u64 = 5_000;
 pub const TURNSTILE_TOKEN_MAX_BYTES: usize = 2_048;
+/// R10423001: how long Cloudflare honors a token after making it, in ms, and so how long a spent one is remembered.
+pub const TURNSTILE_TOKEN_LIFE_MS: i64 = 300_000;

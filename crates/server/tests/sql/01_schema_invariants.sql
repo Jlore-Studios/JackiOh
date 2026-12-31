@@ -128,7 +128,7 @@ declare
     'fleet_track_grants', 'fleet_tracks', 'friend_requests', 'friendships', 'game_record_batches', 'game_records', 'game_totals', 'hand_set_ratings', 'held_quests',
     'idempotency_keys', 'inventory',
     'inventory_grants',
-    'jlore_accounts', 'jlore_grants', 'last_boards', 'loadout_deck_cards', 'lobbies',
+    'invite_codes', 'jlore_accounts', 'jlore_grants', 'last_boards', 'loadout_deck_cards', 'lobbies',
     'loadout_decks', 'loadouts', 'match_actions', 'match_checkpoints', 'match_signals', 'matches',
     'news_claims', 'news_posts', 'notifications', 'player_settings',
     'player_stats', 'practice_claim_counts', 'practice_seeds', 'presence', 'profiles', 'push_subscriptions',
@@ -651,7 +651,7 @@ end $$;
 reset role;
 rollback;
 
-\echo '=== CHECK 13: authenticated cannot read account_activations or matches ==='
+\echo '=== CHECK 13: authenticated cannot read invite_codes, account_activations or matches ==='
 -- Same shape as CHECK 12: an explicit transaction so SET LOCAL ROLE really takes, and a
 -- current_user guard so a superuser session cannot pass this by reading everything and
 -- being refused nothing. The old version answered an unexpected error ("OK-ish") with a
@@ -661,7 +661,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
 do $$
 declare
-  forbidden constant text[] := array['account_activations', 'matches'];
+  forbidden constant text[] := array['invite_codes', 'account_activations', 'matches'];
   t text;
   n bigint;
 begin

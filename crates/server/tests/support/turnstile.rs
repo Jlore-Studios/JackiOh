@@ -31,7 +31,7 @@ impl Cloudflare {
     }
 }
 
-/// Answers by the token's name: `good-…` once, `elsewhere-…` for another site, `hang` never, `held-…` passes once
+/// Answers by the token's name: `good-…` once, `twice-…` every time (Cloudflare's own check for reuse can lag), `elsewhere-…` for another site, `hang` never, `held-…` passes once
 /// `go` lets it, any other refused.
 async fn siteverify(State(cloudflare): State<Arc<Cloudflare>>, body: String) -> axum::response::Response {
     let asked: Value = serde_json::from_str(&body).expect("a JSON body");
@@ -52,6 +52,8 @@ async fn siteverify(State(cloudflare): State<Arc<Cloudflare>>, body: String) -> 
     let passed = |hostname: &str| json!({ "success": true, "hostname": hostname, "error-codes": [] });
     let answer = if secret != json!(SECRET) {
         refused("invalid-input-secret")
+    } else if token.starts_with("twice-") {
+        passed(OUR_HOST)
     } else if !cloudflare.spent.lock().expect("the tokens").insert(token.clone()) {
         refused("timeout-or-duplicate")
     } else if token.starts_with("good-") || token.starts_with("held-") {

@@ -8,9 +8,10 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::api::e2e::{E2E_TURNSTILE_SITE_KEY, E2E_TURNSTILE_TOKEN};
-use crate::api::http::{ApiError, ApiErrorCode, bad_request, str};
+use crate::api::http::{ApiError, ApiErrorCode, RateLimiter, bad_request, create_rate_limiter, now_ms, str};
 use crate::app::App;
-use crate::config::{TURNSTILE_TIMEOUT_MS, TURNSTILE_TOKEN_MAX_BYTES};
+use crate::bot_api::token_hash;
+use crate::config::{TURNSTILE_TIMEOUT_MS, TURNSTILE_TOKEN_LIFE_MS, TURNSTILE_TOKEN_MAX_BYTES};
 use crate::env::{TURNSTILE_SECRET_KEY, TURNSTILE_SITE_KEY};
 
 /// Cloudflare's codes for a token that is wrong, old or used. Any other names a fault of ours or its own.
@@ -41,6 +42,9 @@ pub enum Checker {
         http: reqwest::Client,
         /// `config::TURNSTILE_VERIFY_URL`; a test's own.
         verify_url: String,
+        /// The tokens asked about while each could still pass, by hash: Cloudflare may pass one twice when both
+        /// asks come at once.
+        asked: RateLimiter,
     },
     /// The end-to-end server's, which `app::build` gives no other: it passes `E2E_TURNSTILE_TOKEN` alone and
     /// reaches nobody.
@@ -57,13 +61,17 @@ impl Checker {
                 .build()
                 .expect("a client"),
             verify_url: verify_url.into(),
+            asked: create_rate_limiter(1, TURNSTILE_TOKEN_LIFE_MS),
         }
     }
 
     /// Asks once: Cloudflare spends the token on the first ask, so a second would read as a reuse.
     async fn check(&self, secret: &str, token: &str, origins: &[String]) -> Verdict {
         let (http, verify_url) = match self {
-            Checker::Cloudflare { http, verify_url } => (http, verify_url),
+            Checker::Cloudflare { asked, .. } if !asked.allow(&token_hash(token), now_ms()) => {
+                return Verdict::Refused;
+            }
+            Checker::Cloudflare { http, verify_url, .. } => (http, verify_url),
             Checker::Fixture if token == E2E_TURNSTILE_TOKEN => return Verdict::Passed,
             Checker::Fixture => return Verdict::Refused,
         };

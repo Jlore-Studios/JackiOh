@@ -388,7 +388,7 @@ declare
   t text;
   missing text := '';
 begin
-  foreach t in array array['account_activations', 'matches', 'match_actions', 'match_checkpoints', 'series',
+  foreach t in array array['invite_codes', 'account_activations', 'matches', 'match_actions', 'match_checkpoints', 'series',
                            'game_records', 'player_stats',
                            'seasons', 'season_ranks', 'bot_ratings', 'rated_games',
                            'action_timings', 'emote_events', 'match_signals', 'bots',
@@ -461,7 +461,7 @@ declare
   -- `rush_runs` (0126, R8358001): each Puzzle Rush with the seed its puzzles are drawn by, as `puzzles`.
   -- `rush_battles` (0127, R8359003): each battle with its puzzles to come and which side is simulated, and
   -- `rush_battle_challenges` (0127, R8359002).
-  forbidden constant text[] := array['account_activations', 'matches', 'match_actions', 'match_checkpoints',
+  forbidden constant text[] := array['invite_codes', 'account_activations', 'matches', 'match_actions', 'match_checkpoints',
                                      'series', 'game_records', 'player_stats',
                                      'seasons', 'season_ranks', 'bot_ratings', 'rated_games',
                                      'action_timings', 'emote_events', 'match_signals', 'bots',

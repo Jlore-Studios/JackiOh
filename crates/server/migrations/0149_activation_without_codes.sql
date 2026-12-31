@@ -13,10 +13,11 @@
 -- 4. app.activate_account() replaces app.redeem_invite_code().
 -- 5. public.admin_actions takes the pause's new lever, `CLI moderate
 --    new-accounts`. The two old levers' names stay: past rows carry them.
--- 6. public.invite_codes goes, used codes and unused ones.
+-- 6. The codes nobody used go from public.invite_codes. The used ones stay, with
+--    the operator's labels, as a record nothing reads or writes.
 --
--- TRUST BOUNDARY: unchanged. public.account_activations keeps its RLS, with no
--- policy and no client grant, its `on delete set null` (0012) and the 30-day
+-- TRUST BOUNDARY: unchanged. public.invite_codes and public.account_activations
+-- keep their RLS, with no policy and no client grant, and the latter its `on delete set null` (0012) and the 30-day
 -- purge. Only service_role may call app.activate_account().
 --
 -- Apply order: 0001 -> ... -> 0012 -> 0029 -> ... -> 0148 -> 0149 (this file).
@@ -212,4 +213,9 @@ alter table public.admin_actions
 
 -- 6. The codes.
 drop function app.redeem_invite_code(uuid, text, text);
-drop table public.invite_codes;
+delete from public.invite_codes where uses = 0;
+
+comment on table public.invite_codes is
+  'Retired by migration 0149 (R10423000): the invite codes accounts were made '
+  'active with, kept as a record. Nothing reads or writes it. Server-only: RLS '
+  'enabled, no client policy.';

@@ -290,6 +290,19 @@ async fn r10423001_a_refused_a_reused_and_another_sites_token_leave_the_account_
     assert_granted_once(&app, "p-2").await;
 }
 
+/// R10423001: Cloudflare finds a reused token only a while later, so the server itself passes each one once.
+#[tokio::test]
+async fn r10423001_a_token_cloudflare_would_pass_twice_makes_one_account_active() {
+    let (app, cloudflare) = open_app().await;
+    let (first, second) = (ready(&app, "p-1").await, ready(&app, "p-2").await);
+    let sent = tokio::join!(activate(&app, &first, "twice-1"), activate(&app, &second, "twice-1"));
+    let mut statuses = [sent.0.0, sent.1.0];
+    statuses.sort_unstable();
+    assert_eq!(statuses, [200, 403], "{sent:?}");
+    assert_eq!(cloudflare.asked(), 1);
+    assert_eq!(fake_lock(&app).await.tables.activations.len(), 1);
+}
+
 #[tokio::test]
 async fn r10423001_cloudflare_not_answering_leaves_the_account_pending_and_a_later_pass_finishes_it() {
     let logs = record_logs();

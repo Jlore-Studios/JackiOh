@@ -14,14 +14,19 @@ begin
     raise exception 'FAIL (0149): account_activations holds [%], expected the attempt that worked alone',
       (select string_agg(ip_hash, ', ') from public.account_activations);
   end if;
-  if to_regclass('public.invite_codes') is not null or to_regclass('public.code_attempts') is not null then
-    raise exception 'FAIL (0149): a table of the invite codes is still there';
+  if (select string_agg(code_hash || ' ' || label, ', ') from public.invite_codes) is distinct from 'hash-0149-used used' then
+    raise exception 'FAIL (0149): invite_codes holds [%], expected the used code alone, with its label',
+      (select string_agg(code_hash || ' ' || label, ', ') from public.invite_codes);
+  end if;
+  if to_regclass('public.code_attempts') is not null then
+    raise exception 'FAIL (0149): public.code_attempts is still there';
   end if;
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
               where n.nspname = 'app' and p.proname = 'redeem_invite_code') then
     raise exception 'FAIL (0149): app.redeem_invite_code is still there';
   end if;
-  raise notice 'OK (0149): the pause and the activation are carried over, the codes are gone';
+  raise notice 'OK (0149): the pause and the activation are carried over, the unused code is gone and the used one kept';
 end $$;
 delete from public.account_activations where ip_hash = 'ip-0149-ok';
+delete from public.invite_codes where code_hash = 'hash-0149-used';
 update app.settings set value = 'true'::jsonb where key = 'new_accounts_enabled';
