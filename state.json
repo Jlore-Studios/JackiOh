@@ -18394,13 +18394,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-4",
+            "run": "52978157281",
+            "tier": "medium"
+          }
+        ],
         "sha": "8f78f3c04143486ddfaba7872e7d977badcf4805",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "10588": {
