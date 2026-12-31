@@ -17233,6 +17233,13 @@
     "10562": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T12:11:35Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "lines 2 and 3, in doubt so the harder: pinning the Jlards shop needs a new entry point in crates/ai/src/jlards_play.rs (the self-play driver, no decision or search code) that crates/tools and a crates/scans row must agree with"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
