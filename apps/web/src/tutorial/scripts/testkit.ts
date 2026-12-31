@@ -134,12 +134,69 @@ function isTutorialCard(defId: string): boolean {
   return def.set === TUTORIAL_CARD_SET && !TUTORIAL_BARRED_RARITIES.some((barred) => barred === rarity);
 }
 
-/** R2533000: the AI seat's barred plays in a run, with where. */
+/**
+ * R2533000: the barred cards the AI seat played, or an effect cast out of its hand, in `steps`. A `cardPlayed`
+ * naming the seat is judged by where its card came from: its hand, its graveyard by a permitted play, or its
+ * discard (Cast on Discard). A cast from anywhere else (a new copy, a deck cast, a card replaced as it is
+ * played) is an effect's, which the ruling leaves alone whoever's effect it is.
+ */
+export function barredPlaysIn(steps: readonly Step[], ai: PlayerId): string[] {
+  const barred: string[] = [];
+  // Kept across steps: a play or cast that asks emits its `cardPlayed` in a later one.
+  let held = new Set<string>();
+  let discarded = new Set<string>();
+  for (const { events, before, after } of steps) {
+    for (const card of before.players[ai].hand) held.add(card.id);
+    for (const event of events) {
+      switch (event.type) {
+        case "drawn":
+        case "addedToHand":
+          if (event.player === ai) held.add(event.instanceId);
+          break;
+        case "bounced":
+          if (event.owner === ai) held.add(event.instanceId);
+          break;
+        case "stolen":
+          if (event.to === ai) held.add(event.instanceId);
+          else held.delete(event.instanceId);
+          break;
+        case "discarded":
+          held.delete(event.instanceId);
+          if (event.owner === ai) discarded.add(event.instanceId);
+          break;
+        case "enteredGraveyard":
+        case "burned":
+          held.delete(event.instanceId);
+          break;
+        case "exiled":
+        case "shuffledIn":
+        case "summoned":
+          held.delete(event.instanceId);
+          discarded.delete(event.instanceId);
+          break;
+        case "cardPlayed": {
+          // R227: a card set face-down has a fresh id.
+          const id = event.formerId ?? event.instanceId;
+          const own = held.delete(id) || event.from === "graveyard" || (event.onDraw === true && discarded.has(id));
+          discarded.delete(id);
+          if (own && event.player === ai && !isTutorialCard(event.defId)) barred.push(event.defId);
+          break;
+        }
+        default:
+          break;
+      }
+    }
+    const resolving = new Set(Object.values(after.players).flatMap((player) => player.resolving.map((card) => card.id)));
+    const graveyard = new Set(after.players[ai].graveyard.map((card) => card.id));
+    held = new Set([...held].filter((id) => resolving.has(id)));
+    discarded = new Set([...discarded].filter((id) => resolving.has(id) || graveyard.has(id)));
+  }
+  return barred;
+}
+
+/** R2533000: `barredPlaysIn` over a whole run. */
 export function barredPlays(run: LessonRun): string[] {
-  const ai = opponentOf(run.humanSeat);
-  return stepsOf(run)
-    .flatMap((step) => step.events)
-    .flatMap((event) => (event.type === "cardPlayed" && event.player === ai && !isTutorialCard(event.defId) ? [event.defId] : []));
+  return barredPlaysIn(stepsOf(run), opponentOf(run.humanSeat));
 }
 
 const OTHER_POLICIES: readonly LessonPolicy[] = ["coach-passive", "autopilot", "reckless"];
