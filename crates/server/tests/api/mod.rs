@@ -50,6 +50,7 @@ pub mod friends;
 pub mod game_packs;
 pub mod game_records;
 pub mod guess_limits;
+pub mod guest_lobbies;
 pub mod health;
 pub mod jlards;
 pub mod jlore;

@@ -78,6 +78,7 @@ import { aimDeal, clearDeal, planOpening, type OpeningPlan } from "./opening.ts"
 import { damageFeel, damageTier, SLAM_LAND_AT, UNIT_SLAM, type DamageTier } from "./damageFeel.ts";
 import { slamSand } from "./SandSurface.tsx";
 import { useSharedView } from "./shareView.ts";
+import { passingView, trailOf } from "./trail.ts";
 import { createEntranceResolver, createLandedResolver, createSlamResolver } from "./slamResolver.ts";
 import { createChargeResolver } from "./unitCharge.ts";
 import TakeoverStill from "./TakeoverStill.tsx";
@@ -353,6 +354,8 @@ export type GameEmotes = {
   mute: (player: PlayerId) => void;
 };
 
+const NOTHING_PLAYED: { popping: readonly AnimationEntry[]; ahead: readonly AnimationEntry[] } = { popping: [], ahead: [] };
+
 /** What the board is offered while it is still showing an older view than `legal` describes. */
 const NOTHING_LEGAL: readonly ActionBody[] = [];
 
@@ -510,8 +513,12 @@ export default function Game({
   const impactTier: DamageTier | undefined = visibleDamage === undefined ? undefined : damageTier(visibleDamage.amount);
   const impactFeel = visibleDamage === undefined ? undefined : damageFeel(visibleDamage.amount);
   const [hitStop, setHitStop] = useState(false);
-  /** Every entry started since the board last caught up, so one action's pops all stay up until `shown` swaps. */
-  const [burst, setBurst] = useState<readonly AnimationEntry[]>([]);
+  /**
+   * The entries played since the board last caught up. `popping` are those whose numbers and notices stay up, so
+   * one action's all do until `shown` is the newest view; along a trail the next cast or turn takes the ones
+   * already on the board away. `ahead` are those the shown board does not hold yet (R10440001).
+   */
+  const [{ popping, ahead }, setPlayed] = useState<{ popping: readonly AnimationEntry[]; ahead: readonly AnimationEntry[] }>(NOTHING_PLAYED);
   // #258: the OS preference is followed live, as the queue below follows the setting.
   const osReducesMotion = useOsReducedMotion();
   // #2932: the rail rides the top strip on a phone held upright, when the route asks for it and has one.
@@ -692,6 +699,15 @@ export default function Game({
       onSettled: () => {
         setShown(view);
       },
+      // R10440001: the board keeps up with the chain. Never the newest view itself, so nothing can be played on it.
+      onShow: (board) => {
+        setShown(board);
+        const held = new Set(board.events);
+        setPlayed((prev) => {
+          const left = prev.ahead.filter((entry) => entry.events.some((event) => !held.has(event)));
+          return left.length === prev.ahead.length ? prev : { ...prev, ahead: left };
+        });
+      },
     });
   }, [runner, view, catalog, setPieceOf, maxViewMs, silent]);
   // R3497000: the page-visibility source; the page's own unless a test injects one.
@@ -737,7 +753,7 @@ export default function Game({
     setHeardFrom(runner);
     setAnimating((prev) => (prev.size === 0 ? prev : new Map<string, never>()));
     setInFlight(null);
-    setBurst((prev) => (prev.length === 0 ? prev : []));
+    setPlayed(NOTHING_PLAYED);
     setShown(view);
   }
   // A layout effect declared before the one that enqueues: a passive one would miss the first
@@ -747,9 +763,12 @@ export default function Game({
       setAnimating(runner.animating() as Map<string, never>);
       const entry = runner.inFlight();
       setInFlight(entry);
-      setBurst((prev) => {
-        if (entry === null) return prev.length === 0 ? prev : [];
-        return prev.includes(entry) ? prev : [...prev, entry];
+      setPlayed((prev) => {
+        if (entry === null) return NOTHING_PLAYED;
+        if (prev.popping.includes(entry)) return prev;
+        const opens = entry.cast !== undefined || entry.events.some((event) => event.type === "turnStarted");
+        const kept = opens ? prev.popping.filter((played) => prev.ahead.includes(played)) : prev.popping;
+        return { popping: [...kept, entry], ahead: [...prev.ahead, entry] };
       });
       if (entry !== null) {
         const giga = entry.events.find(
@@ -865,7 +884,11 @@ export default function Game({
         if (mythic !== undefined) setStill({ defId: mythic.defId, instanceId: mythic.instanceId, view: previous });
       }
       // R8519000: with what caused each, for the beats, the marks and the links. A silent board (R2095000) shows none.
-      runner.enqueue(fresh, previous, silent ? undefined : { causes: freshCauses(view, fresh), latest: view });
+      runner.enqueue(fresh, previous, {
+        ...(silent ? {} : { causes: freshCauses(view, fresh), latest: view }),
+        steps: trailOf(view, fresh, previous),
+        end: passingView(view),
+      });
       // R3497000: a hidden tab drains each new view instead of replaying the backlog on throttled
       // timers. Enqueue-then-drain, never skip-enqueue, so the drain signal still reaches `FxLayer`,
       // the director still owes then flushes on idle, and `onSettled` sets `shown`.
@@ -1114,8 +1137,8 @@ export default function Game({
   // only offers its moves later (`legal` held back above) draws no card again (Card.tsx, sameCardProps).
   const highlight = useKept(unlit(computedHighlight), sameHighlight);
   const animated = useMemo(
-    () => [...burst, ...lingering].map((entry) => ({ frames: entry.frames, events: entry.events })),
-    [burst, lingering],
+    () => [...popping, ...lingering].map((entry) => ({ frames: entry.frames, events: entry.events })),
+    [popping, lingering],
   );
   // Issue #8515: the board the viewer sees while an entry plays: `shown` with a Unit summoned and
   // sent to attack in the same batch laid over its empty lane, so later entries have a real card to
@@ -1125,14 +1148,14 @@ export default function Game({
   const boardView = useMemo(() => {
     const landed = inFlight?.landed;
     const base = landed === undefined || landed.length === 0 ? shown : withLanded(shown, landed);
-    return counted(boardMode === "battlegrounds" ? withBuffed(base, burst.flatMap(({ events }) => events)) : base);
-  }, [shown, inFlight, burst, boardMode, counted]);
+    return counted(boardMode === "battlegrounds" ? withBuffed(base, ahead.flatMap(({ events }) => events)) : base);
+  }, [shown, inFlight, ahead, boardMode, counted]);
   // R10354002: a log told from its steps says of this one what the board has begun to show.
   const logSteps = useContext(LogStepsContext);
   const waiting = logSteps !== null && shown.events !== view.events;
   const logged = useMemo(
-    () => (logSteps === null || !waiting ? logSteps : { ...logSteps, begun: new Set(burst.flatMap(({ events }) => events)) }),
-    [logSteps, waiting, burst],
+    () => (logSteps === null || !waiting ? logSteps : { ...logSteps, begun: new Set(ahead.flatMap(({ events }) => events)) }),
+    [logSteps, waiting, ahead],
   );
 
   // #8852: a seat draws again only for a prop that changed, and the route's `emotes` is one object while its shows and mutes
@@ -1180,7 +1203,7 @@ export default function Game({
 
   // The newest turn event the burst has reached: the banner must not fall back to the held-back
   // view's turn before the board catches up (#37).
-  const burstTurn = burst.flatMap((entry) => entry.events).findLast(isTurnEvent);
+  const burstTurn = ahead.flatMap((entry) => entry.events).findLast(isTurnEvent);
   // The standing view's window spans several actions: an autopilotEngaged in it may be long past (an aura hands the turn
   // back, R1844000), so only the burst's own entries say the AI plays now (R3910000); a loopCapped likewise speaks only
   // while its burst plays (R3925000), the turn's own words standing after it.
@@ -1368,7 +1391,7 @@ export default function Game({
       {silent ? null : <CauseMarks entry={inFlight} />}
       <OpponentAim view={shown} aim={shown.result === null ? (aim?.opponent ?? null) : null} />
 
-      {(replay && !replayPrompt) || promptOver(shown, burst, inFlight) ? null : (
+      {(replay && !replayPrompt) || promptOver(shown, ahead, inFlight) ? null : (
         <Prompt
           view={shown}
           interaction={interaction}

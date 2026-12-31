@@ -40,10 +40,26 @@ use turnstile::Checker;
 
 /// R10417001: every signed-in route a device account reaches, as `ROUTES` spells it. While `GUEST_PLAY` is on, a
 /// pending account passes the gate on one that is `Active` too.
-pub const DEVICE_ROUTES: [(&str, &str); 3] = [("GET", ME_PATH), ("POST", QUEUE_PATH), ("DELETE", QUEUE_PATH)];
-
-/// R10418000: what [`DEVICE_ROUTES`] opens to a visitor.
-const QUEUE_PATH: &str = "/api/queue";
+pub const DEVICE_ROUTES: [(&str, &str); 15] = [
+    ("GET", ME_PATH),
+    // R10418000: Casual.
+    ("POST", "/api/queue"),
+    ("DELETE", "/api/queue"),
+    // R10419000: a 1v1 lobby, but not its invites; its handlers refuse the other formats.
+    ("POST", "/api/lobbies"),
+    ("GET", "/api/lobbies"),
+    ("GET", "/api/lobbies/:code"),
+    ("POST", "/api/lobbies/:code/enter"),
+    ("POST", "/api/lobbies/:code/leave"),
+    ("POST", "/api/lobbies/:code/remove"),
+    ("POST", "/api/lobbies/:code/settings"),
+    ("POST", "/api/lobbies/:code/pick"),
+    ("POST", "/api/lobbies/:code/ready"),
+    ("POST", "/api/lobbies/:code/start"),
+    // R10419001.
+    ("POST", "/api/matches/:matchId/rematch"),
+    ("GET", "/api/matches/:matchId/rematch"),
+];
 
 /// R10418003: the offered subprotocol that carries a device key to `/ws/match`, base64url without padding after
 /// this prefix; read, never echoed.
@@ -185,8 +201,8 @@ pub fn device_forbidden() -> ApiError {
     )
 }
 
-/// R10418000: a visitor, who plays Casual and nothing else: a device account, or an account that signed up and is
-/// not active yet.
+/// R10418000: a visitor, who plays Casual and 1v1 private lobbies (R10419000): a device account, or an account that
+/// signed up and is not active yet.
 pub fn is_visitor(profile: &Profile) -> bool {
     profile.kind == ProfileKind::Device || profile.status == ProfileStatus::Pending
 }
@@ -296,7 +312,7 @@ pub(crate) async fn authenticate_device_upgrade(
     Ok(caller.profile)
 }
 
-/// R10418003: §9.4's gate as `/ws/match` asks it: while `GUEST_PLAY` is on a visitor passes, as on a listed route.
+/// R10418003, R10419002: §9.4's gate as `/ws/match` and presence ask it: while `GUEST_PLAY` is on a visitor passes, as on a listed route.
 pub fn assert_plays(app: &App, profile: &Profile) -> Result<(), ApiError> {
     if passes_pending(app.env.guest_play, true, profile.status) {
         Ok(())
