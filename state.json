@@ -13757,6 +13757,17 @@
         "why": "no hard line holds: one comparison and its tests inside crates/server, with no engine rules, AI, cross-crate design or migration, and 6 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10473
+        ],
+        "building": [],
+        "ends": "2026-12-31T05:22:02Z",
+        "paths": [
+          "crates/server/README.md"
+        ],
+        "since": "2026-12-31T03:22:02Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-31T03:09:27Z",
