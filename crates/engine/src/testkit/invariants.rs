@@ -1920,7 +1920,8 @@ fn field_move_to(event: &GameEvent) -> Option<(&str, (PlayerId, Row, i32))> {
 ///
 /// A card announced face-down or fired in the step runs as a Trap (R4599002). A Unit is free once moved off
 /// the field (R4599015), Nerfed out of its immunity (R4604012), past its grants' turn start (R5575004) or
-/// every aura card giving it left (R5560001) or was summoned onto where it stood then (R5865909); a
+/// every aura card giving it left (R5560001) or was summoned onto where it stood then (R5865909), and while
+/// each one that did neither stands on the other side, as both stood before the event (R5865909); a
 /// `rolledBack` releases its sides' Units off the field at the end (R4604005, R4524001). Judged only if still
 /// on the field and immune after the step, or gone with its own keywords immune; nothing without a `before`.
 /// Draws nothing.
@@ -1997,7 +1998,13 @@ fn immune_reach_findings(
         .iter()
         .map(|(aura, slot)| (aura.as_str(), *slot))
         .collect();
+    // R5865909: the side each card that arrived or moved in the step stood on before the event judged, so a
+    // Spell's own steal of an immune Unit is still a reach.
+    let mut stood: IndexMap<&str, PlayerId> = IndexMap::new();
     for (at, event) in events.iter().enumerate() {
+        if let Some((moved, (side, ..))) = at.checked_sub(1).and_then(|last| field_move_to(&events[last])) {
+            stood.insert(moved, side);
+        }
         // R5865909: a card arriving on an aura card's zone, where it stands now, stacks on it (R13), which
         // stops it acting.
         if let GameEvent::Summoned {
@@ -2149,9 +2156,21 @@ fn immune_reach_findings(
                 continue;
             };
             let id = id.as_str();
+            // R5865909: every aura giving Immune to Spells is its controller's Units' alone.
+            let side = stood.get(id).copied().unwrap_or(mark.side);
+            let apart = |aura: &str| {
+                stood
+                    .get(aura)
+                    .copied()
+                    .or_else(|| step.aura_slots.get(aura).map(|(side, ..)| *side))
+                    .is_some_and(|stands| stands != side)
+            };
             let unaura = !mark.own
                 && !mark.auras.is_empty()
-                && mark.auras.iter().all(|aura| left.contains(aura.as_str()));
+                && mark
+                    .auras
+                    .iter()
+                    .all(|aura| left.contains(aura.as_str()) || apart(aura));
             if released.contains(id) || !judged.contains(id) || unaura {
                 continue;
             }

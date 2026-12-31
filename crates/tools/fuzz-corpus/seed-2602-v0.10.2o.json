@@ -1,0 +1,345 @@
+{
+  "seed": 2602,
+  "catalogVersion": "v0.10.2o",
+  "decks": [
+    [
+      "battlegrounds-073",
+      "classic-014",
+      "classic-010",
+      "infiniteassault-133",
+      "puzzlebox-028",
+      "core-055",
+      "infiniteassault-184",
+      "core-065",
+      "classicplus-003",
+      "infiniteassault-218",
+      "stinkyscapeplus-142",
+      "meditative-016",
+      "felinorsvshumans-046",
+      "stinkyscape-135",
+      "stinkyscapeplus-154",
+      "felinorsvshumans-068",
+      "classicplus-074",
+      "vainglorious-061",
+      "vainglorious-001",
+      "stinkyscapeplus-061",
+      "infiniteassault-132",
+      "felinorsvshumans-051",
+      "classicplus-035",
+      "stinkyscape-162",
+      "infiniteassault-231",
+      "infiniteassault-096",
+      "vaingloriousplus-013",
+      "stinkyscape-045",
+      "vainglorious-164",
+      "traininggrounds-033",
+      "core-050",
+      "classic-049",
+      "battlegrounds-045",
+      "infiniteassault-178",
+      "felinorsvshumans-154",
+      "battlegrounds-027",
+      "classic-086",
+      "infiniteassault-081",
+      "meditative-037",
+      "felinorsvshumans-097",
+      "felinorsvshumans-134",
+      "core-040",
+      "vainglorious-003",
+      "classic-001",
+      "felinorsvshumans-080",
+      "infiniteassault-144",
+      "stinkyscapeplus-037",
+      "felinorsvshumans-079",
+      "felinorsvshumans-033",
+      "core-037",
+      "infiniteassault-069",
+      "stinkyscapeplus-143",
+      "vainglorious-177"
+    ],
+    [
+      "infiniteassault-136",
+      "stinkyscapeplus-086",
+      "stinkyscape-061",
+      "classic-073",
+      "meditative-102",
+      "battlegrounds-021",
+      "infiniteassault-197",
+      "stinkyscapeplus-134",
+      "felinorsvshumans-159",
+      "infiniteassault-153",
+      "stinkyscape-064",
+      "stinkyscape-092",
+      "infiniteassault-076",
+      "core-025",
+      "infiniteassault-150",
+      "stinkyscapeplus-085",
+      "infiniteassault-127",
+      "infiniteassault-220",
+      "felinorsvshumans-155",
+      "classicplus-009",
+      "battlegrounds-047",
+      "puzzlebox-024",
+      "infiniteassault-232",
+      "stinkyscapeplus-083",
+      "vainglorious-195",
+      "stinkyscapeplus-032",
+      "classic-043",
+      "stinkyscapeplus-062",
+      "classic-034",
+      "stinkyscape-114",
+      "meditative-040",
+      "infiniteassault-016",
+      "felinorsvshumans-040",
+      "stinkyscape-161",
+      "classicplus-070",
+      "felinorsvshumans-094",
+      "classicplus-015",
+      "battlegrounds-066",
+      "classicplus-056",
+      "stinkyscape-052",
+      "traininggrounds-058",
+      "core-100",
+      "core-098",
+      "stinkyscapeplus-064",
+      "vaingloriousplus-005",
+      "stinkyscapeplus-082",
+      "felinorsvshumans-087",
+      "classic-018",
+      "felinorsvshumans-029",
+      "vainglorious-210",
+      "stinkyscapeplus-092",
+      "stinkyscapeplus-010",
+      "classic-068",
+      "traininggrounds-029",
+      "vainglorious-068",
+      "infiniteassault-183",
+      "classic-076"
+    ]
+  ],
+  "start": "run",
+  "handicaps": {
+    "p1": {
+      "deckSize": 53,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 0,
+      "heroArmor": 18,
+      "heroHealth": 38,
+      "manaBonus": 1,
+      "manaCap": 6
+    },
+    "p2": {
+      "deckSize": 57,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 2,
+      "heroArmor": 10,
+      "heroHealth": 7,
+      "manaBonus": 2,
+      "manaCap": 7
+    }
+  },
+  "deckMarks": {
+    "p1": [
+      {
+        "index": 0,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 1,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 9,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 15,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 19,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 20,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 21,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 26,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 31,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 33,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 35,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 42,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 45,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 46,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 49,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 50,
+        "radiant": true,
+        "upgrades": 0
+      }
+    ],
+    "p2": [
+      {
+        "index": 2,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 3,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 6,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 8,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 11,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 13,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 15,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 17,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 18,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 21,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 25,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 26,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 29,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 31,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 32,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 37,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 38,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 42,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 45,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 48,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 49,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 53,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 56,
+        "radiant": false,
+        "upgrades": 2
+      }
+    ]
+  },
+  "handicapped": true,
+  "endings": true,
+  "found": "Super run 52776358190 (#10413), handicapped wave: a Radiant Shadowstep (C #14) Flickered Units 高考 (M #34) had marked, Occidentless Mandate (M #78) destroyed them later in the step, and I34 read 高考's dropped mark as the death's source (R8519005). Fixed in the same pull request, in the run record. By v0.10.3b the cards had changed and this deal plays another game, which passes without the fix too; r8519005_a_unit_shadowstep_saved_from_one_destroy_dies_by_the_next is the test that fails without it."
+}
