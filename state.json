@@ -17826,6 +17826,13 @@
     "10574": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T13:19:24Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: single-crate deterministic puzzle path, not engine rules, AI, cross-crate design, migration, or big, so medium."
+      },
       "kind": "build",
       "live": "building",
       "owner": "muse-1",
