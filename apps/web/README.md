@@ -982,7 +982,8 @@ shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay or
 shell/FinishRow.tsx     R9712000: the row that finishes a screen, pinned to the foot of what scrolls (finish-row.css)
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
                         ticking clock, the expected wait (net/queueReadout.ts) and Cancel, disabled while a
-                        Cancel that canceled nothing waits to learn its ticket's fate (R9565000)
+                        Cancel that canceled nothing waits to learn its ticket's fate (R9565000);
+                        R3792000's unreachable notice when the follow's reads cannot reach the server
 toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's mark, a title, one line of
                         body, any field, its answers and a ✕ named Dismiss; an error an `alert`, the rest a
                         `status`) in one stack (`stack.ts`, made at boot by `main.tsx`): at the window's
@@ -1032,7 +1033,8 @@ net/liveGame.ts         R765: the player's online game, read off /api/auth/me: t
                         banner offers (R1566000), or the game the player's bot is in (R8982000), read every
                         LIVE_GAME_POLL_SECONDS (R3207001); an ended
                         queue is forgotten after QUEUE_ENDED_AFTER_READS reads (R897000); it holds the
-                        pressed-Leave mark (R9565000)
+                        pressed-Leave mark (R9565000) and counts unreachable reads toward
+                        R3792000's notice, which useQueueUnreachable reads
 net/steadyInterval.ts   R8986000: the interval a long-hidden tab does not slow, its ticks from one shared worker
                         (steadyInterval.worker.ts), or the page's setInterval where there is none: the queue
                         wait, the series pick and the lobby's read while the social socket is down use it
