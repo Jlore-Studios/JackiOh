@@ -9500,7 +9500,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-31T01:24:53Z",
+      "feedback_since": "2026-12-31T07:07:19Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-31T02:42:53Z",
@@ -9525,7 +9525,7 @@
       "round_tier": "strong",
       "run_id": "52920932085",
       "runs_on": "ubuntu-latest",
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-31T07:07:19Z",
       "stop_requested": false,
       "taken_asks": [],
