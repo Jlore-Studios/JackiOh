@@ -1046,7 +1046,9 @@ the config's other keys) carries the setup inputs `create_game` takes beyond the
 Radiant one sets a `deckMarks` entry for it on the AI's seat (R2702000), and `cargo jackioh sweep`
 plays both (#4466). `pass2_game` deals one pass-2 game as `sweep_at_risk` does, on the same seed, for a tool
 that watches its positions (`cargo jackioh declined`, #9816). A sweep line carries `firstFailure` (its first
-game that erred or timed out: the seed and the game's first error) and a suspect `firstError`, to replay that
+game that erred or timed out: the seed and the game's first error), `firstSlow` (its first decision still slow
+when re-timed: the seed, the turn and which of the AI seat's decisions in that game it was, from 1; absent when
+there is none, and never in the ban's `reason`) and a suspect `firstError`, to replay that
 one game: `cargo jackioh sweep --replay <seed> --from-report <report>` plays it from the report alone, a pass-2
 game too, since the report prints pass 2's at-risk list and its pass-1 error and timeout flags; triage only,
 read by no flag, threshold or ban. `cargo jackioh run-sim` sets `deckMarks` for a dungeon run's fight (#3065).

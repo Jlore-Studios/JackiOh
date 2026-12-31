@@ -9,6 +9,7 @@ use jackioh_engine::effects::transform::vanilla;
 use jackioh_engine::effects::{
     SwapArgs, TuneDirection, grant_keyword, grant_keyword_cards, steal, summon, swap,
 };
+use jackioh_engine::geometry::BlackHole;
 use jackioh_engine::giga::{is_giga, lanes_of, occupant_at};
 use jackioh_engine::state_check::state_check;
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
@@ -19,7 +20,9 @@ use jackioh_engine::view_for::view_for;
 use jackioh_engine::zones::{PlaceOnFieldOptions, place_on_field};
 
 use super::fixtures::giga::*;
-use super::fixtures::harness::{Bench, live, live_mut, run_effect, run_on_sink as run, slot, tune};
+use super::fixtures::harness::{
+    Bench, act_result, cloak, live, live_mut, run_effect, run_on_sink as run, slot, tune,
+};
 
 /// p1's main phase, plain draws; tests end their own turns.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -231,6 +234,75 @@ mod r3546000_four_zones {
         );
         let id = s.card(STACKER).id.clone();
         assert_eq!(unit_lanes(&s, &id), vec![3, 4, 5]);
+    }
+}
+
+mod r3546000_set_face_down {
+    use super::*;
+
+    /// Cloaked given to `id`, then its face-down backrow lanes at `embiggen`.
+    fn set_lanes(s: &mut Scenario, id: &str, want: Option<bool>) -> Vec<i32> {
+        s.card_mut(id).granted_keywords = vec![Keyword::Cloaked];
+        plays_in(s.state(), P1, id)
+            .into_iter()
+            .filter_map(|action| match action {
+                ActionBody::Play {
+                    zone: Some(zone),
+                    embiggen,
+                    face_down: Some(RevealAt::Cloaked),
+                    ..
+                } if embiggen == want => Some(zone.lane),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r3546000_a_cloaked_giga_is_offered_face_down_only_where_it_fits() {
+        let mut s = board(
+            "r3546000-cloaked",
+            json!({ "mana": 4, "hand": [GIGA_UNIT, WIDE_UNIT, GROWER] }),
+            json!({}),
+        );
+        let [giga, wide, grower] = [GIGA_UNIT, WIDE_UNIT, GROWER].map(|def| s.card(def).id.clone());
+        assert_eq!(set_lanes(&mut s, &giga, None), vec![1, 2, 3, 4], "the row's end");
+        s.state_mut().black_hole = Some(BlackHole::new(3, None));
+        assert_eq!(set_lanes(&mut s, &giga, None), vec![1, 4], "beside the hole");
+        assert_eq!(
+            set_lanes(&mut s, &wide, None),
+            vec![1, 2, 4, 5],
+            "a wide Unit is one zone in the backrow (R5865855)"
+        );
+        // R3546002: sized at the price it is set for.
+        assert_eq!(set_lanes(&mut s, &grower, Some(false)), vec![1, 2, 4, 5]);
+        assert_eq!(set_lanes(&mut s, &grower, Some(true)), vec![1, 4]);
+
+        for (id, embiggen) in [(&giga, None), (&grower, Some(true))] {
+            let misfit = json!({
+                "type": "play",
+                "instanceId": id,
+                "zone": { "row": "backrow", "lane": 2 },
+                "embiggen": embiggen,
+                "faceDown": "cloaked",
+                "playerId": "p1",
+            });
+            let refused = act_result(s.state(), misfit);
+            assert!(refused.error.is_some(), "a misfit is refused");
+            assert_eq!(where_is(&refused.state, &live(s.state(), id)), "hand");
+        }
+        let set = cloak(s.state_mut(), &giga, 1);
+        assert_eq!((set.giga, lanes_of(&set)), (Some(true), vec![1, 2]));
+    }
+
+    #[test]
+    fn r3546000_a_cloaked_giga_is_offered_no_backrow_anchor_over_a_filled_zone() {
+        let mut s = board(
+            "r3546000-cloaked-filled",
+            json!({ "hand": [GIGA_UNIT], "field": [field_unit(PLAIN, 2)] }),
+            json!({}),
+        );
+        let giga = s.card(GIGA_UNIT).id.clone();
+        assert_eq!(set_lanes(&mut s, &giga, None), vec![3, 4]);
     }
 }
 

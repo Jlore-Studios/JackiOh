@@ -39,8 +39,11 @@ use crate::rules::fixtures::aura_deaths::{aura_board, register_sweeper, stack_on
 use crate::rules::fixtures::catalog::{spell_def, vanilla_deck};
 use crate::rules::fixtures::combat::{big_body, cleaver, plain};
 use crate::rules::fixtures::combat_reactions::{POOL, register_e6_fixtures};
+use crate::rules::fixtures::giga::{
+    GIGA_FIELD, GIGA_UNIT, GROWER, SIDE_UNIT, WIDE_UNIT, register_giga_fixtures,
+};
 use crate::rules::fixtures::harness::{
-    act_ok, back_slot, both, live_mut, new_game, put_at, setup_catalog, unit_slot,
+    act_ok, back_slot, both, in_hand, live_mut, new_game, put_at, setup_catalog, unit_slot,
 };
 use crate::rules::fixtures::stinkyscape_verbs::{WARP, register_stinkyscape_verbs};
 
@@ -9518,6 +9521,38 @@ mod i23 {
     }
 }
 
+/// A planted play of `card` naming `zone`, by a player on their own side (I25, I27).
+fn planted_play(card: &str, row: Row, lane: i32) -> PlayAction {
+    PlayAction {
+        instance_id: card.to_string(),
+        zone: Some(ZoneChoice {
+            row,
+            lane,
+            player: None,
+        }),
+        x: None,
+        embiggen: None,
+        equip: None,
+        tributes: None,
+        targets: None,
+        modes: None,
+        plague: None,
+        face_down: None,
+    }
+}
+
+/// A `playing` state on the GIGA fixtures, `defs` put in p1's hand: their ids, in order.
+fn sized_hand(seed: &str, defs: &[&str]) -> (GameState, Vec<String>) {
+    let mut state = playing(seed);
+    register_giga_fixtures();
+    state.players[P1].mana.current = 5;
+    let ids = defs
+        .iter()
+        .map(|def| in_hand(&mut state, def, P1, 1).remove(0).id)
+        .collect();
+    (state, ids)
+}
+
 /// I25 (R3554000): a listed play into an open hole's lane is a finding.
 mod i25_hole_plays {
     use super::*;
@@ -9559,6 +9594,137 @@ mod i25_hole_plays {
         only(&found, &card.id, &["I25", "lane 3", "R3554000", &card.def_id]);
         assert!(!found[0].contains("lane 2"), "{}", found[0]);
         assert!(invariant("I25", create_invariant_monitor(&state).hidden(&state)).is_empty());
+    }
+
+    #[test]
+    fn i25_a_wide_play_beside_the_hole_that_fills_its_lane_is_flagged() {
+        let (mut state, ids) = sized_hand("i25-wide", &[WIDE_UNIT]);
+        let listing = [
+            ActionBody::from(planted_play(&ids[0], Row::Units, 1)),
+            ActionBody::from(planted_play(&ids[0], Row::Units, 2)),
+        ];
+        assert_eq!(hole_play_findings(&state, P1, &listing), Vec::<String>::new());
+        // Lane 1 spans lanes 1 to 3, clear of lane 4; lane 2 spans 2 to 4.
+        state.black_hole = Some(BlackHole::new(4, None));
+        only(
+            &hole_play_findings(&state, P1, &listing),
+            &ids[0],
+            &["I25", "units lane 2", "filling lane 4", "R3554000", WIDE_UNIT],
+        );
+    }
+
+    #[test]
+    fn i25_a_giga_play_beside_the_hole_that_fills_its_lane_is_flagged() {
+        let (mut state, ids) = sized_hand("i25-giga", &[GIGA_UNIT, GIGA_FIELD]);
+        state.black_hole = Some(BlackHole::new(3, None));
+        for (id, row, place) in [
+            (&ids[0], Row::Units, "units lane 2"),
+            (&ids[1], Row::Backrow, "backrow lane 2"),
+        ] {
+            let at = |lane| [ActionBody::from(planted_play(id, row, lane))];
+            only(
+                &hole_play_findings(&state, P1, &at(2)),
+                id,
+                &["I25", place, "filling lane 3", "R3554000"],
+            );
+            // A span runs right, so an anchor past the lane is as clear as one short of it.
+            for clear in [1, 4] {
+                assert_eq!(
+                    hole_play_findings(&state, P1, &at(clear)),
+                    Vec::<String>::new(),
+                    "lane {clear}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn i25_a_play_is_sized_at_the_price_it_names() {
+        let (mut state, ids) = sized_hand("i25-price", &[GROWER]);
+        state.black_hole = Some(BlackHole::new(3, None));
+        let priced = |embiggen| {
+            [ActionBody::from(PlayAction {
+                embiggen: Some(embiggen),
+                ..planted_play(&ids[0], Row::Units, 2)
+            })]
+        };
+        only(
+            &hole_play_findings(&state, P1, &priced(true)),
+            &ids[0],
+            &["I25", "units lane 2", "filling lane 3"],
+        );
+        assert_eq!(
+            hole_play_findings(&state, P1, &priced(false)),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn i25_a_cloaked_giga_set_beside_the_hole_is_judged_at_its_size() {
+        let (mut state, ids) = sized_hand("i25-cloaked", &[GIGA_UNIT]);
+        state.black_hole = Some(BlackHole::new(3, None));
+        let set = [ActionBody::from(PlayAction {
+            face_down: Some(RevealAt::Cloaked),
+            ..planted_play(&ids[0], Row::Backrow, 2)
+        })];
+        only(
+            &hole_play_findings(&state, P1, &set),
+            &ids[0],
+            &["I25", "backrow lane 2", "filling lane 3"],
+        );
+    }
+
+    #[test]
+    fn i25_an_equip_a_replaced_or_a_wide_backrow_play_fills_only_its_own_zone() {
+        let (mut state, ids) = sized_hand("i25-own-zone", &[GIGA_UNIT, WIDE_UNIT]);
+        state.black_hole = Some(BlackHole::new(3, None));
+        let plays = |lane| {
+            [
+                PlayAction {
+                    equip: Some(true),
+                    ..planted_play(&ids[0], Row::Units, lane)
+                },
+                PlayAction {
+                    face_down: Some(RevealAt::Replaced),
+                    ..planted_play(&ids[0], Row::Backrow, lane)
+                },
+                planted_play(&ids[1], Row::Backrow, lane),
+            ]
+        };
+        for (beside, into) in plays(2).into_iter().zip(plays(3)) {
+            let id = into.instance_id.clone();
+            assert_eq!(
+                hole_play_findings(&state, P1, &[beside.into()]),
+                Vec::<String>::new()
+            );
+            only(
+                &hole_play_findings(&state, P1, &[into.into()]),
+                &id,
+                &["I25", "lane 3"],
+            );
+        }
+    }
+
+    #[test]
+    fn i25_i27_a_real_listing_beside_a_sealed_lane_is_clean() {
+        let (open, ids) = sized_hand("i25-i27-real", &[WIDE_UNIT, GIGA_UNIT, SIDE_UNIT, GROWER]);
+        for lane in [2, 3, 4] {
+            let mut hole = open.clone();
+            hole.black_hole = Some(BlackHole::new(lane, None));
+            let mut void = open.clone();
+            void.slashed_lane = Some(lane);
+            for state in [hole, void] {
+                let legal = legal_actions(&state, P1);
+                assert!(
+                    legal.iter().any(
+                        |body| matches!(body, ActionBody::Play { instance_id, .. } if *instance_id == ids[1])
+                    ),
+                    "the GIGA still has an anchor with lane {lane} sealed"
+                );
+                assert_eq!(hole_play_findings(&state, P1, &legal), Vec::<String>::new());
+                assert_eq!(void_play_findings(&state, P1, &legal), Vec::<String>::new());
+            }
+        }
     }
 }
 
@@ -9701,6 +9867,48 @@ mod i27_void_plays {
             void_play_findings(&state, P1, &[ActionBody::EndTurn]),
             Vec::<String>::new()
         );
+    }
+
+    #[test]
+    fn i27_a_wide_play_beside_the_void_that_fills_its_lane_is_flagged() {
+        let (mut state, ids) = sized_hand("i27-wide", &[WIDE_UNIT]);
+        let listing = [
+            ActionBody::from(planted_play(&ids[0], Row::Units, 1)),
+            ActionBody::from(planted_play(&ids[0], Row::Units, 2)),
+        ];
+        assert_eq!(void_play_findings(&state, P1, &listing), Vec::<String>::new());
+        // Lane 1 spans lanes 1 to 3, clear of lane 4; lane 2 spans 2 to 4.
+        state.slashed_lane = Some(4);
+        only(
+            &void_play_findings(&state, P1, &listing),
+            &ids[0],
+            &["I27", "units lane 2", "filling lane 4", "R3554002", WIDE_UNIT],
+        );
+    }
+
+    #[test]
+    fn i27_a_giga_play_beside_the_void_that_fills_its_lane_is_flagged() {
+        let (mut state, ids) = sized_hand("i27-giga", &[GIGA_UNIT, GIGA_FIELD]);
+        state.slashed_lane = Some(3);
+        for (id, row, place) in [
+            (&ids[0], Row::Units, "units lane 2"),
+            (&ids[1], Row::Backrow, "backrow lane 2"),
+        ] {
+            let at = |lane| [ActionBody::from(planted_play(id, row, lane))];
+            only(
+                &void_play_findings(&state, P1, &at(2)),
+                id,
+                &["I27", place, "filling lane 3", "R3554002"],
+            );
+            // A span runs right, so an anchor past the lane is as clear as one short of it.
+            for clear in [1, 4] {
+                assert_eq!(
+                    void_play_findings(&state, P1, &at(clear)),
+                    Vec::<String>::new(),
+                    "lane {clear}"
+                );
+            }
+        }
     }
 }
 

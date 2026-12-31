@@ -319,40 +319,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ------------------------------------------------------------------------------ the sheet --- */
-
-.board .jl-shop-toggle {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--radiant);
-  border-radius: var(--radius-sm);
-  background: var(--bg-raised);
-  color: var(--text);
-  font-size: var(--type-sm);
-  font-weight: var(--weight-bold);
-}
-
-.jl-shop-toggle-mana,
-.jl-shop-toggle-buys {
-  display: grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--mana);
-  color: var(--pal-white);
-  font-variant-numeric: tabular-nums;
-}
-
-.jl-shop-toggle-buys {
-  background: var(--pal-jade-700);
-}
-
 .jl-sheet {
   position: fixed;
   right: max(4px, env(safe-area-inset-right));
@@ -414,140 +380,12 @@
   }
 }
 
-/* ---------------------------------------------------------------------- beside the board --- */
-
-.jl-dock {
-  container-type: size;
-  min-height: 0;
-}
-
 .jl-dock > .jl-shop {
   height: 100%;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--bg-raised) 82%, transparent);
-}
-
-@media (min-width: 1025px) and (min-height: 501px), (min-width: 900px) and (orientation: landscape) and (min-height: 501px) {
-  /* The sidebar holds the controls and the shop, so the enemy's hand, a count here, is drawn small enough to stand
-     beside their seat, and the field starts under it. */
-  .board[data-shop="docked"] {
-    --jl-dock-w: clamp(300px, 26.5cqw, 400px);
-
-    grid-template-columns: minmax(0, 1fr) var(--jl-dock-w);
-    grid-template-rows: auto auto 1fr auto auto;
-  }
-
-  .board[data-shop="docked"] > .hand-opponent {
-    --back-r: 0.56;
-
-    grid-row: 1;
-    align-self: center;
-  }
-
-  .board[data-shop="docked"] > .hand-opponent .hand-cards {
-    --slot-w: calc(var(--card-h) * 0.44);
-  }
-
-  .board[data-shop="docked"] > .field {
-    grid-row: 2 / 4;
-  }
-
-  .board[data-shop="docked"] > .control-bar {
-    grid-row: 2;
-    align-self: start;
-  }
-
-  /* The mat's corner props stand in the sidebar on a desktop, where the shop is. */
-  .board[data-shop="docked"] .corner-props {
-    display: none;
-  }
-
-  /* One line for whose turn it is, and End turn a size down: what they give back is the shop's. */
-  .board[data-shop="docked"] .turn-plate {
-    flex-direction: row;
-    justify-content: center;
-    gap: var(--space-4);
-    margin-bottom: 0;
-    padding: var(--space-1) var(--space-4);
-  }
-
-  .board[data-shop="docked"] .turn-plate-note {
-    flex: 0 1 auto;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-
-  /* The status line stands on the plate while it has something to say, rather than keep a row of its own. */
-  .board[data-shop="docked"] .control-bar > .board-status {
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    padding-block: var(--space-1);
-    text-align: center;
-  }
-
-  .board[data-shop="docked"] .control-bar > .board-status[data-empty="true"] {
-    display: none;
-  }
-
-  .board[data-shop="docked"] .control-bar .control-end-turn {
-    min-height: 46px;
-  }
-
-  .board[data-shop="docked"] > .seat-you {
-    grid-row: 4;
-  }
-
-  .board[data-shop="docked"] > .hand-you {
-    grid-row: 5;
-  }
-
-  .board[data-shop="docked"] > :is(.jl-dock, .log) {
-    grid-column: 2;
-    grid-row: 3 / 6;
-  }
-
-  /* The log opens over the shop, from the button a phone has. */
-  .board[data-shop="docked"] > .log {
-    display: none;
-  }
-
-  .board[data-shop="docked"][data-log="open"] > .jl-dock {
-    visibility: hidden;
-  }
-
-  .board[data-shop="docked"][data-log="open"] > .log {
-    z-index: var(--z-strip);
-    display: block;
-    background: var(--bg-raised);
-  }
-
-  .board[data-shop="docked"] .control-bar .log-toggle {
-    display: inline-grid;
-    flex: 1 1 0;
-    place-items: center;
-    min-width: var(--hit-min);
-    min-height: var(--hit-min);
-    padding: 0;
-  }
-
-  .board[data-shop="docked"] .log-toggle-icon {
-    width: 18px;
-    height: 18px;
-    background: currentColor;
-    -webkit-mask: var(--log-icon) center / contain no-repeat;
-    mask: var(--log-icon) center / contain no-repeat;
-  }
-}
-
-/* The hand still fits ten cards beside the wider sidebar: board.css's bound, with this sidebar's width. */
-@media (min-width: 1025px) {
-  .board[data-shop="docked"] {
-    --card-h: clamp(56px, min(calc((100cqh - 203px) / 5.48), calc((100cqw - var(--jl-dock-w) - 66px) / 10.66)), 119px);
-  }
 }
 
 /* The narrowest sidebar: four Resources across leave a tile 66px for its price, its mana and its copies. */

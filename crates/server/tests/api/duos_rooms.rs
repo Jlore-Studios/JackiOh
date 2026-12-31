@@ -401,6 +401,34 @@ mod b33_rooms {
     }
 
     #[tokio::test]
+    async fn r149_a_coop_room_with_no_free_code_is_unavailable() {
+        use jackioh_server::duos::rooms::script_room_codes;
+
+        use crate::support::deps::record_logs;
+
+        let t = three().await;
+        let code = room(&t.app, &t.host).await;
+        let before = fake(&t.app).lock().await.tables.duos.rooms.len();
+
+        // Every mint draws the held code, so the bounded mint runs out.
+        let logs = record_logs();
+        let _codes = script_room_codes(&[code.as_str()]);
+        let (status, body) = create(&t.app, &t.guest, json!({ "difficulty": "easy", "random": true })).await;
+
+        assert_eq!(status, 503, "{body}");
+        assert_eq!(body["error"]["code"], "unavailable", "{body}");
+        assert!(
+            body["error"]["message"].as_str().unwrap_or_default().contains("we couldn't make a lobby code"),
+            "{body}"
+        );
+        // Loud: an exhausted code space is an operator's problem, not a retry loop.
+        let alerts = logs.named("duos.room.code.exhausted");
+        assert_eq!(alerts.len(), 1, "{alerts:?}");
+        assert_eq!(alerts[0].level, "alert");
+        assert_eq!(fake(&t.app).lock().await.tables.duos.rooms.len(), before, "no new co-op room is stored");
+    }
+
+    #[tokio::test]
     async fn b33_the_host_joining_their_own_room_is_409_own_room() {
         let t = three().await;
         let code = room(&t.app, &t.host).await;

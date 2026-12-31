@@ -640,7 +640,8 @@ What the actor holds, each with a test named after it:
   drain stores one of each live match of `MATCH_CHECKPOINT_MIN_ACTIONS` actions or more
   (`match_checkpoints`, migration 0042, `actor/checkpoint.rs`), and the next rebuild folds only the
   rows after it when it passes every check (`MATCH_CHECKPOINT_VERSION`, the build's rules
-  fingerprint from `build.rs`, the catalog, its row's seq and nonce, its hash), or else logs
+  fingerprint from `build.rs`, the catalog, its row's seq and nonce, its hash, and its row's
+  Jlards edition against the one in its body, R10375001), or else logs
   `match.checkpoint.refused` with the reason and folds the whole log; finishing drops it (#1169, #4224).
   When that whole fold refuses a row and the checkpoint failed for the rules fingerprint alone
   (`checkpoint::verify_other_rules`), the rebuild resumes from it all the same, its telemetry and bot

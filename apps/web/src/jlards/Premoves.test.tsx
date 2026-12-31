@@ -10,6 +10,7 @@ import type { ActionBody, PlayerView } from "@jackioh/shared";
 import { withCatalog } from "../test/board.tsx";
 import { card, fullBoardView, jlardsPile, jlardsSide, jlardsView, pendingFor, resetIds, unit } from "../test/fixtures.ts";
 import { testid } from "../game/contract.ts";
+import { dockedShopChunk, handDealChunk, premoveMarksChunk, premoveStripChunk, purseChunk, shopSheetChunk } from "./jlardsChunks.ts";
 import { loadEnginePort, type EnginePort } from "../game/engine.ts";
 import Game from "../game/Game.tsx";
 import type { HotseatSession } from "../game/hotseat.ts";
@@ -29,6 +30,18 @@ let port: EnginePort;
 
 beforeAll(async () => {
   port = await loadEnginePort();
+  // #10510: the entries' chunks arrive over a real import, which no sync `act` under fake timers
+  // flushes. Warmed once here (routeChunk keeps the arrived components), every render below draws
+  // synchronously, exactly as if the imports were static; Board.jlardsLazy.test.tsx pins the cold
+  // boundary itself.
+  await Promise.all([
+    dockedShopChunk.load(),
+    shopSheetChunk.load(),
+    purseChunk.load(),
+    premoveStripChunk.load(),
+    premoveMarksChunk.load(),
+    handDealChunk.load(),
+  ]);
 }, 30_000);
 
 beforeEach(() => {

@@ -773,14 +773,18 @@ fn immutable_fuser(state: &GameState, slot: &ZoneSlot) -> bool {
     }
 }
 
-/// R391 (B4.5): a one-card pile (R13), tributed, no Reborn (R64), the zone neither Locked nor reserved.
-/// R3546000: a tributed GIGA empties its zones, read at its anchor, Lock and reservation at the zone entered.
+/// R391 (B4.5): whether the play's Tribute empties this zone: a one-card pile (R13), tributed, no Reborn (R64),
+/// the zone neither Locked nor reserved. R3546000: a tributed GIGA empties its zones, read at its anchor, Lock
+/// and reservation at the zone entered. Never in the hole, where no play is offered whatever left (R3554000).
 /// Backrow too; an Activate cost needs no zone (B3.2).
 pub fn freed_by_tribute(state: &GameState, slot: &ZoneSlot, tributes: &[String]) -> bool {
     if tributes.is_empty() {
         return false;
     }
-    if crate::zones::is_locked(state, slot) || crate::zones::is_reserved(state, slot) {
+    if crate::zones::is_locked(state, slot)
+        || crate::zones::is_reserved(state, slot)
+        || crate::geometry::in_hole(state, *slot)
+    {
         return false;
     }
     // R3546000: a covered zone holds no card; read its GIGA.
@@ -2245,7 +2249,6 @@ fn face_down_play_actions(
     let mut out: Vec<PlayAction> = Vec::new();
     for (_, reveal) in crate::alt_play::face_down_options(state, card, false) {
         let probe = crate::alt_play::face_down_form(state, card, reveal);
-        let zones = crate::alt_play::face_down_zones(state, player, card, reveal);
         for price in play_prices(state, player, &probe) {
             if set_resolution_blocked(state, player, card, price.x, price.embiggen) {
                 continue;
@@ -2254,6 +2257,8 @@ fn face_down_play_actions(
             if paid.is_empty() {
                 continue;
             }
+            // R3546002: zones at the embiggened size.
+            let zones = crate::alt_play::face_down_zones(state, player, &price.probe, reveal);
             // R783004: a Cloaked card pays its own price, Tribute included.
             let tribute_probe = if chooses_tribute_x(state, card) {
                 &price.probe
@@ -3281,7 +3286,10 @@ fn why_face_down_refused(
         ));
     }
     if let Some(zone) = action.zone.as_ref() {
-        let open = crate::alt_play::face_down_zones(state, player, card, reveal);
+        // R3546002: set and embiggen-stamped, as listed.
+        let form = crate::alt_play::face_down_form(state, card, reveal);
+        let form = stamped_with_embiggen(state, &form, action.embiggen);
+        let open = crate::alt_play::face_down_zones(state, player, &form, reveal);
         if !open.contains(zone) {
             return refuse("no free backrow zone".to_string());
         }
