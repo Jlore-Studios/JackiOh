@@ -14063,6 +14063,13 @@
       "stop_requested": false,
       "suggestion": true
     },
+    "10507": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-31T00:33:43Z",
+      "issue": 10440,
+      "kind": "revise"
+    },
     "8286": {
       "action": "build",
       "died": 1,
