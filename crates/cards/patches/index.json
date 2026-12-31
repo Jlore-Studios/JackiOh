@@ -1568,5 +1568,13 @@
   "vaingloriousplus-022-3": ["v0.10.1p"],
   "vaingloriousplus-022-4": ["v0.10.1p"],
   "vaingloriousplus-t-smoke": ["v0.10.1p","v0.10.1w"],
-  "vaingloriousplus-t-false-vacuum": ["v0.10.1p","v0.10.1z"]
+  "vaingloriousplus-t-false-vacuum": ["v0.10.1p","v0.10.1z"],
+  "stinkyscape-t-cheap-contract": ["v0.10.3h"],
+  "stinkyscape-t-professional-contract": ["v0.10.3h"],
+  "stinkyscape-t-elite-contract": ["v0.10.3h"],
+  "stinkyscape-t-supreme-contract": ["v0.10.3h"],
+  "vainglorious-t-cheap-covenant": ["v0.10.3h"],
+  "vainglorious-t-professional-covenant": ["v0.10.3h"],
+  "vainglorious-t-elite-covenant": ["v0.10.3h"],
+  "vainglorious-t-supreme-covenant": ["v0.10.3h"]
 }
