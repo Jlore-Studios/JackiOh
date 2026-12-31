@@ -1686,7 +1686,7 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
 - `Door.tsx` is `/battlegrounds`: ranked, custom lobbies and the way to `HowToPlay.tsx`. Its queue is `net/liveGame.ts`'s, followed by
   the shell on every screen (R9262002). `CustomLobby.tsx` shares `lobby/shared.tsx` with the private lobby.
 - `online.ts` is the `/ws/battlegrounds` client. The connection itself (backoff, nonces, close codes, another tab, coming back) is
-  `game/gameSocket.ts`, which Duos' socket uses too. `BattlegroundsRoute.tsx` holds it for `/battlegrounds/game/:id`, with the way out
+  `game/gameSocket.ts`, which the 1v1 board's and Duos' sockets use too. `BattlegroundsRoute.tsx` holds it for `/battlegrounds/game/:id`, with the way out
   (R9262004) and the rating at the end (R9262001).
 - `Leaderboard.tsx` is `/battlegrounds/leaderboard`, with the reader's own row above every page (R9263000). `Statistics.tsx` is
   its tab of `/stats` (`routes/statsRoute.tsx`, R10561000): one read holds a patch's figures for every tab (R9263002), `statsRows.ts` names, filters and sorts them and

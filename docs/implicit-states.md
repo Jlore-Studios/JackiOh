@@ -337,17 +337,19 @@ piece, the opening deal); a prompt opening or answered; a setting changed. A dai
 
 **Checked at** `c77a79f07`. Since `693a50910` (`git log 693a50910.. -- <its files>`, less `54e91fdca`, #9376's own pull request, #9400): `3b0fc1742` (#9679, R9575000) has the 1v1 client ask the account about a 4403 or 4404 that comes before its first view, and open again while the account names the match (N8 narrowed; N26 and N27, new); `28f3523c4` (#9879, R9862000) has a tap made while the socket is down keep a settled line (N28, new). `9765aa36f` (#9619, R9561000) and `5a99515e1` (#9680, R9577001) added N24 and N25 themselves, checked here. `2f7ff85fd` (#9726) moves the co-op client's machine to `game/gameSocket.ts`, which the Battlegrounds client shares, and exports `net.ts`'s helpers. None writes the socket, the step or the probe another way, so no other row moves.
 
-**Files:** `apps/web/src/game/net.ts` (`createMatchClient`, `createBackoff`, `createWakeProbe`, `letGo`),
-`apps/web/src/game/gameSocket.ts` (`createGameSocket`, the same machine for a co-op seat, `apps/web/src/duos/socket.ts`'s
-`createDuosClient`, and for a Battlegrounds one, `apps/web/src/battlegrounds/online.ts`, state 48).
+**Files:** `apps/web/src/game/gameSocket.ts` (`createGameSocket`: the one machine, for a 1v1 seat as for
+a co-op seat, `apps/web/src/duos/socket.ts`'s `createDuosClient`, and for a Battlegrounds one,
+`apps/web/src/battlegrounds/online.ts`, state 48), `apps/web/src/game/net.ts` (`createMatchClient`: the 1v1
+frames, the emote and spectator sequence counters, and `asking` with `joinRetries` (R9575000); `createBackoff`,
+`createWakeProbe` and `letGo`, the primitives the clients share).
 
 **Fields:** the snapshot's `connection` (`connecting`, `open`, `reconnecting`, `refused`, `closed`,
-`elsewhere`); the `socket` the client holds (none, or one connecting or open); `stopped` (a deliberate
+`elsewhere`); the `socket` the machine holds in `gameSocket.ts` (none, or one connecting or open); `stopped` (a deliberate
 `close()`); the backoff's `pending` step and its `retry` count; `awaitingFirstView` (a new socket's first
 view clears an older error); `refusedToken` (the token a 4401 refused, R1115000); the wake probe's one
 timer (R1441), holding a probe or the wait after a sent action (R9561000); `unanswered` (R6914000: the nonce of the last action sent that no ack or error frame has
 answered); the snapshot's `full` (R9577001: whose sockets are too many for the server to take this one); and,
-in the 1v1 client alone, `asking` (an account read a refused join waits on) and `joinRetries` (how many it has left, R9575000).
+in the 1v1 client alone in `net.ts`, `asking` (an account read a refused join waits on) and `joinRetries` (how many it has left, R9575000).
 
 **What moves it:** `connect()` (the page's mount and its Reconnect and Play here buttons: `stopped`
 cleared, a waiting step cut short, a socket opened); `close()` (the page's unmount); `setToken` (the gate's
@@ -370,7 +372,7 @@ as here with "co-op".
 | N4 | `reconnecting` with a transport error, no socket, a step waiting | Reachable: the browser refuses to construct the socket (a bad URL, a blocked scheme) | **Unspecified**: retried on the backoff like a dropped socket, its error shown (`errorCode` `transport`) until a view clears it | › "a socket the browser cannot construct is retried on the backoff, with a transport error" (new) |
 | N5 | `reconnecting`, a socket connecting | Reachable: N3's step fires, or `connect()` during N3 | The connection reads `reconnecting` until the socket opens; `connect()` cuts the step short (the match bar's Reconnect now) | › "reopens after an unexpected close, with a backoff", › "connect() during a backoff opens a socket at once and drops the pending retry" |
 | N6 | `reconnecting`, no socket, no step | Unreachable: every move into `reconnecting` either opens a socket (`replace`) or schedules a step (`onclose`, a throwing factory), and the step's timer opens one | — | — |
-| N7 | `refused` by a 4401, `refusedToken` set | Reachable: the handshake's token is refused | Final for that token; a renewed token opens one more socket that carries it; one renewed before the close arrived opens it at once (R1115000) | › "R1115000 a 4401, then a renewed token, opens one more socket that carries it", › "R1115000 the token the 4401 refused opens no socket", › "R1115000 a 4401 on the socket a renewed token opened is final for that token", › "R1115000 a token renewed before the 4401 arrives opens one more socket at once" |
+| N7 | `refused` by a 4401, `refusedToken` set | Reachable: the handshake's token is refused | Final for that token; a renewed token opens one more socket that carries it and clears the refusal's line as it opens, as Duos' and Battlegrounds' do; one renewed before the close arrived opens it at once (R1115000) | › "R1115000 a 4401, then a renewed token, opens one more socket that carries it", › "R1115000 the token the 4401 refused opens no socket", › "R1115000 a 4401 on the socket a renewed token opened is final for that token", › "R1115000 a token renewed before the 4401 arrives opens one more socket at once", › "R1115000 a renewed token after a 4401 clears the refusal's line as it opens the next socket" |
 | N8 | `refused` by a 4403 or 4404, `refusedToken` none | Reachable: not a seat of the match, or no such match; in the 1v1 client only after a view, or once the account does not name the match or no retry is left (N26) | Final: no backoff, no renewal reopens it (R1115000, R9575000) | › "does not retry a refusal: 4401/4403/4404 are settled answers", › "R1115000 a 4403 or 4404 is not reopened by a renewed token, even after a 4401's retry", › "R9575000 a match that has shown a view, or a sign-in refused, asks nothing and is refused at once" |
 | N9 | `closed`, `stopped`, no socket, no step | Reachable: `close()` | Nothing reopens it, and a late frame of the old socket is ignored | › "close() stops the reconnect and the socket", › "a view that arrives after close() is ignored" |
 | N10 | `closed` by 4410 or 4411, not stopped | Reachable: the match voided (R679) or finished past its rematch window (R3694000) | Final, no error, the last view kept; a wake opens nothing (R679, R3694000) | › "R679 a voided match's close (4410) is final: no reconnect, the last view kept", › "R3694000 a finished match's close (MATCH_OVER_CLOSE_CODE) is final: no reconnect, no error, the last view kept" |
@@ -2205,7 +2207,7 @@ concession; a save's answer; the drain; the sweep; a restart (a new actor from t
 **Checked at** `c77a79f07`, plus #10131's pull request: mapped by it.
 
 **Files:** `apps/web/src/battlegrounds/online.ts` (`table`, `seen`, `sayingAgain`, `show`, `saySeen`, `saySeenAgain`, `refusalAfter`) and
-`apps/web/src/game/gameSocket.ts` (`socket`, `pending`, `awaitingFirstView`, `refusedToken`), the core the co-op client shares. The page over
+`apps/web/src/game/gameSocket.ts` (`socket`, `pending`, `awaitingFirstView`, `refusedToken`), the core the 1v1, co-op and Battlegrounds clients share. The page over
 it is `BattlegroundsRoute.tsx`.
 
 **Fields:** `connection`; `table` (none, or a view with its `deadline`, `fight` and `refusal`, and `watching`, the living player shown to one who is out or who watches a friend, R9939000, R9939001); `seen` (none, or the round whose fight was
