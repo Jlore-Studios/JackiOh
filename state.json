@@ -68560,6 +68560,10 @@
       "10497": {
         "at": "2026-12-31T02:22:34Z",
         "why": "Confirmed on main: training/improve.md names Jlards zero times while crates/tools/src/jlards_sim.rs:151 seats only in-process policies and prints one summary Report with no per-game rows, so a Jlards-confined change reads inconclusive on duel screens"
+      },
+      "10498": {
+        "at": "2026-12-31T02:22:39Z",
+        "why": "Confirmed: crates/ai/src/sweep.rs:405 exempts held-on-purpose cards from every neverPlayed flag and the loader honors it, while notebook 03 cells 0 and 3 cite only R2425000 with no held marking and the 2026-12-08 report shows Last Hurrah hard base at 0 plays on 25 turns cleared"
       }
     },
     "auto_approved": [
