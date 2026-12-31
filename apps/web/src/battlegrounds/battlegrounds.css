@@ -210,6 +210,13 @@
   border-radius: inherit;
 }
 
+/* A card with nothing to press: the image a screen reader hears, over the face as the press is. */
+.bg-card__heard {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 .bg-card[data-selected="true"] {
   box-shadow: 0 0 0 3px var(--selected);
 }

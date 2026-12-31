@@ -18,6 +18,7 @@ import { stubPhonePortrait } from "../test/phoneBar.ts";
 import { BgCard } from "./BgCard.tsx";
 import TableBadges from "./TableBadges.tsx";
 import { TableFace } from "./TableFace.tsx";
+import { WatchedShop } from "./WatchedShop.tsx";
 import { bgFace } from "./face.ts";
 import { BattlegroundsContext } from "./store.ts";
 import { card, shopView, testStore } from "./test/fixtures.ts";
@@ -49,8 +50,7 @@ function showLane(unit: BgCardView, onPick: () => void = () => undefined): void 
   );
 }
 
-/** As a table caller draws it on phone portrait (`BgCard`, `WatchedShop`'s card, the drag ghost): the
-    face hidden, the badge beside it inside the card, never inside the hidden span. */
+/** As a table caller draws it on phone portrait: the face hidden, the badge beside it inside the card. */
 function showTableFace(card: BgCardView, face: FaceModel): void {
   render(
     <span className="bg-card">
@@ -62,11 +62,15 @@ function showTableFace(card: BgCardView, face: FaceModel): void {
   );
 }
 
-/** A watched-shop portrait draws the same shared path: `TableFace`, with its price and no press. */
+/** The real watched shop, with `unit` alone on its table. */
 function showWatched(unit: BgCardView): void {
-  const face = bgFace(unit);
-  if (face === null) throw new Error("no face");
-  showTableFace(unit, face);
+  const view = shopView();
+  const own = { ...view.own, board: [unit], backrow: [], hand: [], shop: { ...view.own.shop, units: [], spell: null, backrow: null } };
+  render(
+    <BattlegroundsContext.Provider value={testStore({ ...view, own })}>
+      <WatchedShop />
+    </BattlegroundsContext.Provider>,
+  );
 }
 
 const portrait = (): HTMLElement => screen.getByTestId("lane-portrait");
@@ -193,13 +197,13 @@ describe("#10444 a phone's table portrait stands its keyword chips and marks bes
     expect(more?.tagName, "the +n stays a button").toBe("BUTTON");
     expect(more?.closest('[aria-hidden="true"]'), "beside the hidden face").toBeNull();
     cleanup();
-    // The watched-shop portrait draws the same composition: face hidden, badge beside it.
     showWatched(made(TRAINER, { keywords: [...MANY] }));
-    const watchedHidden = document.querySelector('[aria-hidden="true"]');
-    expect(watchedHidden?.querySelector(focusable), "nothing focusable hidden").toBeNull();
+    const hiding = [...document.querySelectorAll('[aria-hidden="true"], [role="img"]')];
+    expect(hiding.filter((node) => node.querySelector(focusable) !== null), "nothing focusable hidden, or inside an image").toEqual([]);
     const watchedMore = document.querySelector(".table-badges .cf-kw-more");
     expect(watchedMore?.tagName, "the +n stays a button").toBe("BUTTON");
-    expect(watchedMore?.closest('[aria-hidden="true"]'), "beside the hidden face").toBeNull();
+    const watchedCard = watchedMore?.closest(".bg-card");
+    expect(watchedCard?.querySelector(':scope > [role="img"]')?.getAttribute("aria-label"), "the card is still heard whole").toContain("9 Attack, 9 Health");
   });
 });
 

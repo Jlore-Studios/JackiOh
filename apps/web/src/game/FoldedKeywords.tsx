@@ -7,6 +7,7 @@
 
 import type { ReactElement } from "react";
 
+import { readerComma } from "../cards/chinese.ts";
 import { formatNumber } from "../i18n/i18n.ts";
 import { TouchBubble } from "./badgeBubble.tsx";
 import { useBubble } from "./useBubble.ts";
@@ -18,6 +19,7 @@ export function foldedBubbleTestid(): string {
 export default function FoldedKeywords({ words, join }: { words: readonly string[]; join: string }): ReactElement {
   const { at, open, bubbleId, badge, bubble, toggle, onBlur } = useBubble<HTMLButtonElement>();
   const list = words.join(join);
+  const count = `+${formatNumber(words.length)}`;
   return (
     <>
       <button
@@ -25,7 +27,8 @@ export default function FoldedKeywords({ words, join }: { words: readonly string
         ref={badge}
         className="cf-kw-more"
         data-open={open ? "true" : undefined}
-        aria-label={list}
+        // WCAG 2.5.3: the name holds the count the chip prints.
+        aria-label={`${count}${readerComma()}${list}`}
         title={list}
         aria-expanded={open}
         aria-controls={open ? bubbleId : undefined}
@@ -35,7 +38,7 @@ export default function FoldedKeywords({ words, join }: { words: readonly string
         }}
         onBlur={onBlur}
       >
-        +{formatNumber(words.length)}
+        {count}
       </button>
       <TouchBubble
         at={at}

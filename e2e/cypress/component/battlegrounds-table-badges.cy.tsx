@@ -18,6 +18,7 @@ import { KEYWORD_CHIPS_MAX } from "../../../apps/web/src/cards/MinionFace.tsx";
 import { loadCardTables } from "../../../apps/web/src/cards/chinese.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
+import { expectNoBlockingViolations, expectNoViolationsOf } from "../../support/a11y.ts";
 import { evidenceShot } from "../../support/evidence.ts";
 import { must, overlaps, rectOf } from "../../support/layout.ts";
 
@@ -118,6 +119,11 @@ describe("#10444 a phone's table portraits keep their marks inside their own car
         cy.viewport(width, height);
         mount(screen);
         cy.document().should(expectMarksInside);
+        // The "+n" is a control inside a card: neither the card nor its name hides it from a screen reader. In the
+        // viewer's own shop it lies over the card's press, chip-sized as on a face (R2122000 exempts a card), so
+        // axe's target size is not asked there.
+        if (name === "watched") expectNoBlockingViolations(`battlegrounds ${name}`);
+        else expectNoViolationsOf(`battlegrounds ${name}`, ["nested-interactive", "aria-hidden-focus", "label-content-name-mismatch"]);
         evidenceShot(`battlegrounds-table-badges-${name}-${String(width)}x${String(height)}`, { capture: "viewport", overwrite: true });
       });
     }

@@ -15,7 +15,7 @@ const WORDS = ["Rush", "Lifesteal", "Reborn"];
 describe("#6896 the folded keywords", () => {
   it("R4747000 a tap on +n opens a bubble naming exactly the folded keywords in the order given, on the page", () => {
     render(<FoldedKeywords words={WORDS} join=", " />);
-    const more = screen.getByRole("button", { name: "Rush, Lifesteal, Reborn" });
+    const more = screen.getByRole("button", { name: "+3, Rush, Lifesteal, Reborn" });
     expect(more).toHaveTextContent("+3");
     expect(screen.queryByTestId(foldedBubbleTestid())).toBeNull();
     fireEvent.click(more);
@@ -28,6 +28,12 @@ describe("#6896 the folded keywords", () => {
   it("the hover text is the same list", () => {
     render(<FoldedKeywords words={WORDS} join="、" />);
     expect(screen.getByRole("button")).toHaveAttribute("title", "Rush、Lifesteal、Reborn");
+  });
+
+  it("its name holds the count it prints (WCAG 2.5.3), then the list", () => {
+    render(<FoldedKeywords words={WORDS} join=", " />);
+    const more = screen.getByRole("button", { name: "+3, Rush, Lifesteal, Reborn" });
+    expect(more).toHaveTextContent(/^\+3$/);
   });
 
   it("a second tap, a tap elsewhere or focus leaving closes it; focus into the bubble keeps it", () => {
@@ -54,7 +60,7 @@ describe("#6896 the folded keywords", () => {
         <ModifierBadge modifier={{ id: "m1", label: "A modifier" }} />
       </>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Rush, Lifesteal, Reborn" }));
+    fireEvent.click(screen.getByRole("button", { name: "+3, Rush, Lifesteal, Reborn" }));
     expect(screen.getByTestId(foldedBubbleTestid())).toBeInTheDocument();
     const other = screen.getByRole("button", { name: "A modifier" });
     fireEvent.pointerDown(other);

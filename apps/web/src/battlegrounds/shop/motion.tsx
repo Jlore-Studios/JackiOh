@@ -44,7 +44,7 @@ function copyOf(card: HTMLElement): HTMLElement {
     const mark = document.createElement("span");
     mark.className = node.className;
     mark.textContent = node.textContent;
-    const words = node.getAttribute("aria-label") ?? node.getAttribute("title");
+    const words = node.getAttribute("title");
     if (words !== null) {
       mark.setAttribute("role", "img");
       mark.setAttribute("aria-label", words);

@@ -156,6 +156,11 @@ export default defineConfig({
           console.log(`[M5-T1 layout] ${JSON.stringify(row)}`);
           return null;
         },
+        /** The axe report of support/a11y.ts, as the e2e block's own `log` task prints it. */
+        log(message: unknown) {
+          console.log(String(message));
+          return null;
+        },
       });
       return config;
     },

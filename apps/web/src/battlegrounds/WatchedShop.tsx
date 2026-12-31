@@ -40,9 +40,8 @@ function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; 
   const seat = useBattlegrounds().view.seat;
   const wear = useSeatLoadout(sold ? null : seat);
   const face = bgFace(card, locale);
-  // #10444: beside the hidden face, never inside it, so the "+n" stays a tab stop (axe
-  // `aria-hidden-focus`). It stays inside the card's own box (its positioning context); the card root
-  // keeps `role="img"` and the plain marks stay hidden with the face.
+  // #10444: the badge's "+n" is a tab stop, so it stands beside the hidden face and beside the named image: a
+  // `role="img"` hides what it holds from a screen reader (axe `aria-hidden-focus`, `nested-interactive`).
   const portrait = usePhonePortrait();
   const badged = table && face !== null && portrait;
   const inspect = useInspectTrigger(face === null ? null : { key: `bg-watched-${String(card.uid)}`, face }, { touchSheet: true });
@@ -51,8 +50,6 @@ function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; 
     <TheirCopy loadout={wear}>
       <span
         className="bg-card"
-        role="img"
-        aria-label={words.join(readerComma())}
         data-testid={bgTestid.card(card.uid)}
         data-card={card.id}
         data-table={table ? (face?.type === "Unit" ? "unit" : "card") : undefined}
@@ -61,6 +58,7 @@ function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; 
         <span className="bg-card__face" aria-hidden="true">
           {face === null ? <CardBack back={wear.seat.cardBack} /> : table ? <TableFace card={card} face={face} sold={sold} /> : <CardFace face={face} />}
         </span>
+        <span className="bg-card__heard" role="img" aria-label={words.join(readerComma())} />
         {badged && face !== null ? <TableBadges face={face} /> : null}
         {sold && (
           <span className="bg-price" aria-hidden="true">
