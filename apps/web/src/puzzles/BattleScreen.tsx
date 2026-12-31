@@ -7,6 +7,7 @@ import { RUSH_BATTLE_POLL_MS } from "@jackioh/server-config";
 
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { pollWhileVisible } from "../game/net.ts";
+import { secondsLeft } from "../game/clockUrgency.ts";
 import { DeadlineAlarm } from "../game/DeadlineAlarm.tsx";
 import { useScreenAwake } from "../game/screenAwake.ts";
 import { useVisibleNow } from "../game/visibleNow.ts";
@@ -25,7 +26,6 @@ import { RUSH_TICK_MS, RUSH_URGENT_MS } from "./config.ts";
 import { heldLine, OWN_STAND_IN } from "./held.ts";
 import { moveLine } from "./PuzzleResult.tsx";
 import { SettingUpPuzzle } from "./PuzzleSetup.tsx";
-import { secondsLeft } from "./RushClock.tsx";
 import { LeaveQuestion } from "./LeaveQuestion.tsx";
 import { RushPlay } from "./RushPlay.tsx";
 import { SignInFirst } from "./SignInFirst.tsx";
@@ -262,7 +262,7 @@ function Countdown({ battle, skew }: { battle: RushBattle; skew: number }): Reac
   return (
     <div data-testid={puzzlesTestid.battleCountdown}>
       <p>{t("You against {name}.", { name: nameOf(battle.opponent) })}</p>
-      <p role="timer">{t("Starts in {seconds}", { seconds: formatNumber(secondsLeft(battle.startsAt, now)) })}</p>
+      <p role="timer">{t("Starts in {seconds}", { seconds: formatNumber(secondsLeft(battle.startsAt - now)) })}</p>
     </div>
   );
 }

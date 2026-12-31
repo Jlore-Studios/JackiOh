@@ -6,10 +6,11 @@ import { Profiler } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { secondsLeft } from "../game/clockUrgency.ts";
 import { minuteSecondText } from "../game/countWords.ts";
 import { resetVisibility } from "../test/setup.ts";
 import { RUSH_TICK_MS } from "./config.ts";
-import { RushClock, secondsLeft } from "./RushClock.tsx";
+import { RushClock } from "./RushClock.tsx";
 import { puzzlesTestid } from "./testids.ts";
 
 const NOW = 1_700_000_000_000;
@@ -62,7 +63,7 @@ function commitsOver(deadline: number, skew: number, ms: number): number {
 
 /** What the clock prints for `deadline` right now, through its own whole-second math. */
 function shown(deadline: number, skew: number): string {
-  return minuteSecondText(secondsLeft(deadline, Date.now() + skew));
+  return minuteSecondText(secondsLeft(deadline - (Date.now() + skew)));
 }
 
 describe("the Rush clock's repaint pace", () => {

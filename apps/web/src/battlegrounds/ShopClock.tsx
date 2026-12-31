@@ -2,29 +2,19 @@
 
 import type { ReactElement } from "react";
 
-import { formatClock } from "../game/Clock.tsx";
-import { useVisibleNow } from "../game/visibleNow.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { MS_PER_SECOND } from "../game/clockConstants.ts";
+import { DeadlineCountdown } from "../game/DeadlineCountdown.tsx";
 import { CLOCK_TICK_MS, CLOCK_URGENT_SECONDS } from "./config.ts";
 import { bgTestid } from "./testids.ts";
 
-export function ShopClock({ deadline }: { deadline: number | null }): ReactElement | null {
-  useLocale();
-  const now = useVisibleNow(CLOCK_TICK_MS, deadline !== null);
-  if (deadline === null) return null;
-  const left = Math.max(0, deadline - now);
+export function ShopClock({ deadline }: { deadline: number | null }): ReactElement {
   return (
-    <span
+    <DeadlineCountdown
+      deadline={deadline}
+      tickMs={CLOCK_TICK_MS}
+      urgentMs={CLOCK_URGENT_SECONDS * MS_PER_SECOND}
       className="bg-clock"
-      role="timer"
-      aria-label={t("Time left")}
-      data-testid={bgTestid.clock}
-      data-urgent={left <= CLOCK_URGENT_SECONDS * 1000 ? "true" : undefined}
-    >
-      <span className="bg-clock__label" aria-hidden="true">
-        {t("Time left")}
-      </span>{" "}
-      {formatClock(left)}
-    </span>
+      testid={bgTestid.clock}
+    />
   );
 }

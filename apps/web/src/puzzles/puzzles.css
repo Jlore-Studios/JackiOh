@@ -332,6 +332,7 @@
 }
 
 .puzzle-clock__value {
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
