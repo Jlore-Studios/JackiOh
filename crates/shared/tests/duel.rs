@@ -2413,6 +2413,28 @@ mod the_kept_views {
     }
 
     #[test]
+    fn r10440000_a_pushed_view_carries_its_steps() {
+        let mut table = begun("trail-1", &[P1, P2]);
+        end_turn(&mut table, "end-1");
+        for home in [P1, P2] {
+            let view = last_view(&table, home);
+            assert!(!view.trail.is_empty(), "{home} sees the turn pass");
+            let steps = jackioh_engine::trail::rebuild(
+                &jackioh_engine::board_of(table.host.game(), &view),
+                &view.trail,
+            );
+            assert_eq!(steps[0]["you"]["hero"]["health"], serde_json::json!(view.you.hero.health));
+            assert!(view.trail.iter().all(|step| step.at as usize <= view.events.len()));
+        }
+        // A seat nobody holds is asked no steps for.
+        let mut alone = begun("trail-2", &[P1]);
+        end_turn(&mut alone, "end-1");
+        let view_of = |seat| jackioh_engine::view_for(alone.host.game(), alone.host.playing(seat));
+        assert!(!view_of(P1).trail.is_empty());
+        assert!(view_of(P2).trail.is_empty());
+    }
+
+    #[test]
     fn an_unconnected_seat_is_pushed_no_view() {
         let mut table = begun("kept-2", &[P1]);
         end_turn(&mut table, "end-1");

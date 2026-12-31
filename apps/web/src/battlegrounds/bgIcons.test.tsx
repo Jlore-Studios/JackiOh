@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HOVER_DELAY_MS, LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
-import { AugmentIcon, HeroPowerIcon, Pictogram, PowerBadge } from "./bgIcons.tsx";
+import { AugmentIcon, HeroPowerIcon, Pictogram, PowerBadge, PowerLeft } from "./bgIcons.tsx";
 import { bgContent } from "./content.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -145,5 +145,25 @@ describe("inspecting an icon", () => {
     expect(icon.dataset["state"]).toBe("passive");
     expect(icon.querySelector(".bg-power__coin")).toBeNull();
     expect(icon.getAttribute("aria-label")).toContain("Passive");
+  });
+});
+
+describe("the power's countdown badge", () => {
+  it("#10556 the badge counts down to the power's next round, then says its uses left", () => {
+    const badge = (usesLeft: number | null, roundsLeft: number): string | null => {
+      render(<PowerLeft usesLeft={usesLeft} roundsLeft={roundsLeft} />);
+      const found = document.querySelector<HTMLElement>(".bg-power__left");
+      if (found !== null) expect(found.getAttribute("aria-hidden")).toBe("true");
+      const text = found?.textContent ?? null;
+      cleanup();
+      return text;
+    };
+    expect(badge(null, 1)).toBe("Next round");
+    // The rounds say it even when uses are left too: rounds come first.
+    expect(badge(2, 2)).toBe("In 2 rounds");
+    expect(badge(null, 2)).toBe("In 2 rounds");
+    expect(badge(2, 0)).toBe("2 left");
+    expect(badge(0, 0)).toBe("0 left");
+    expect(badge(null, 0)).toBeNull();
   });
 });

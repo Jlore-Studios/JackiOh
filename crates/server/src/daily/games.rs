@@ -342,7 +342,7 @@ async fn apply_unboxed(
 ) -> Result<Applied, ApiError> {
     let pinned = loaded.pinned;
     let reduced = std::panic::catch_unwind(AssertUnwindSafe(|| {
-        engine::reduce(pinned, &loaded.state, &action)
+        engine::reduce_watched(pinned, &loaded.state, &action, action.player_id)
     }))
     .map_err(|payload| ApiError::internal(panic_text(payload)))?;
     if let Some(error) = reduced.error {

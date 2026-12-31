@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use jackioh_engine::FormatPick;
 use jackioh_engine::config::Difficulty;
 
-use crate::api::decks::{FrozenChoice, ModeChoiceInput};
+use crate::api::decks::{FrozenChoice, TicketChoice};
 use crate::db::store::{QueueMode, StoreResult, Tx};
 
 /// R3730003: what the host sets and a lobby plays: a 1v1 game in a room mode (§9.5, R264), a co-op game
@@ -48,7 +48,7 @@ pub const FORMAT_TWO_V_TWO: &str = "2v2";
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct LobbyPick {
-    pub choice: ModeChoiceInput,
+    pub choice: TicketChoice,
     pub frozen: FrozenChoice,
 }
 
@@ -545,5 +545,37 @@ mod fake {
         *lobbies = kept;
         reaped.sort_by(|a, b| a.code.cmp(&b.code));
         Ok(reaped)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{Value, json};
+
+    use super::*;
+
+    #[test]
+    fn r10419000_a_lobby_keeps_a_ready_made_pick_and_reads_the_older_ones() {
+        let kept = |choice: Value| {
+            let read: TicketChoice = serde_json::from_value(choice.clone()).expect("a stored choice");
+            assert_eq!(serde_json::to_value(&read).expect("a choice"), choice);
+            read
+        };
+        assert_eq!(
+            kept(json!({ "mode": "bo1", "readyDeck": "humans" })),
+            TicketChoice::Ready {
+                mode: QueueMode::Bo1,
+                id: "humans".to_string()
+            }
+        );
+        for older in [
+            json!({ "mode": "bo1", "deckId": "d" }),
+            json!({ "mode": "bo3", "trioId": "t" }),
+            json!({ "mode": "random" }),
+            json!({ "mode": "random", "leanSet": "newest", "format": "random" }),
+            json!({ "mode": "jlards" }),
+        ] {
+            assert!(matches!(kept(older), TicketChoice::Mode(_)));
+        }
     }
 }

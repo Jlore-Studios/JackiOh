@@ -97,6 +97,7 @@ pub fn apply_effects(effects: &[Effect], ctx: &mut EffectContext<'_>) {
             return;
         }
         (effect.apply)(ctx);
+        crate::trail::note(&mut ctx.sink, crate::trail::Moment::Effect);
     }
 }
 
