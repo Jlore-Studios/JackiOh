@@ -382,6 +382,8 @@ const STRUCTURAL_READERS: &[&str] = &[
     "crates/cards/tests/cross/radiant_stats.rs",
     // SPEC §17.4's `SOLVER_LANE_KEYWORDS` row, its keyword cell split on commas (R8353001).
     "crates/run/src/puzzle/solve_tests.rs",
+    // SPEC §17.4's plain-keyword rows, their keyword cells split on commas (R8445000).
+    "crates/run/src/puzzle/plain_tests.rs",
     // Names the patterns it looks for, and reads `crates/tools/README.md`'s command table (#1720)
     // and `crates/wasm/README.md`'s binding table with `crates/wasm/src/lib.rs`'s exports (#6728),
     // the tables of `spec/15-dungeon-run.md` and `spec/16-infinite-assault.md` (B33), the first ten
