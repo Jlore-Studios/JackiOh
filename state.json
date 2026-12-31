@@ -18035,6 +18035,8 @@
       }
     },
     "10577": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T10:32:13Z",
@@ -18048,8 +18050,11 @@
         "trail": "R7862003\\\\|unranked queue\\\\|only in ranked\\\" apps/web/src/settings/store.ts apps/web/src/settings/SettingsPanel.tsx apps/web/src/settings/*.test.tsx apps/web/src/bots/live.t\u2026\n- Bash: {\"command\": \"cat > /tmp/sp.py <<'E'\\nimport re\\ndef W(p,s): open(p,'w').write(s)\\ndef R(p,*prs):\\n s=open(p).read()\\n for a,b in prs:\\n assert s.count(a)>=1,(p,a[:80]); s=s.replace(a,b,1)\\n W(p,s)\\nW\u2026\n- Bash: {\"command\": \"grep -n \\\"sed\\\\|R640\\\\b\\\" spec/rulings/R0640.md | head -3; git diff crates/server/src/api/queue.rs crates/server/src/api/decks.rs crates/server/src/api/results.rs crates/server/src/bot_a\u2026\n- Bash: {\"command\": \"sed -i 's/\\u00a79.5, R640, R7862003/\\u00a79.5, R7862003/' spec/rulings/R10418000.md; sed -i 's/jackioh.device.v1.<key>/jackioh.device.v1.<base64url key>/' spec/rulings/R10418003.md crate\u2026\n- Bash: {\"command\": \"git diff crates/server/src/actor crates/server/src/api/decks.rs crates/server/src/device_accounts crates/server/src/social crates/server/src/bot_api/seat.rs; ps aux | grep -c \\\"[j]ackioh\u2026\n- Bash: {\"command\": \"sed -i 's/readyDeckId/readyDeck/g' spec/rulings/R10418000.md crates/server/README.md docs/v0.3.0/SURFACE.md\\nsed -i '/BOT_REMATCH_LINGER_MIN_MS/p;d' /dev/null; grep -n \\\"BOT_REMATCH_LING\u2026\n- Bash: {\"command\": \"sed -i '/const { assert!(BOT_REMATCH_LINGER_MIN_MS > 0) };/d; s/BOT_REMATCH_LINGER_MIN_MS, //' crates/server/tests/api/casual.rs; cargo fmt\\nsed -n 340,395p crates/server/tests/api/casua\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10418; T=/tmp/t; mkdir -p $T\\n(cargo test -p jackioh-shared -p jackioh-server --features jackioh-engine/testkit,jackioh-engine/ts --no-fail-fast > $T\u2026\n- Bash: {\"command\": \"for i in $(seq 1 56); do grep -q \\\"^exit\\\\|^error\\\" /tmp/t/all.log && break; sleep 10; done; grep -E \\\"^error|FAILED|panicked|test result|^exit\\\" -A6 /tmp/t/all.log | head -60; tail -2 /\u2026\n- said: The config export has run. One README check failed: its Auth column has to match the route table exactly. I'll fix that and check the regenerated files.\n- Bash: {\"command\": \"sed -i 's/| `\\\\/api\\\\/queue` | active, or a visitor for Casual while `GUEST_PLAY` is on (R10418000) | enqueue (/| `\\\\/api\\\\/queue` | active | (a visitor passes too, for Casual, while `GU\u2026\n- Bash: {\"command\": \"for i in $(seq 1 56); do grep -q \\\"^exit\\\" /tmp/t/all.log && break; sleep 10; done; grep -E \\\"^error|FAILED|panicked|^exit\\\" /tmp/t/all.log | head -60; tail -2 /tmp/t/all.log\", \"timeout\"\u2026\n- Bash: {\"command\": \"ls apps/web/src/wire/generated/Duel*; grep -n ranked apps/web/src/wire/generated/Duel{Host,Setup}.ts; git check-ignore apps/web/src/wire/generated/DuelHost.ts; grep -n \\\"^ts\\\\|ts =\\\" cra\u2026\n- Bash: {\"command\": \"for i in $(seq 1 45); do grep -q \\\"^exit\\\" /tmp/t/all.log && break; sleep 10; done; grep -E \\\"^error|FAILED|panicked|^exit\\\" /tmp/t/all.log | tail -20; tail -2 /tmp/t/all.log | cut -c1-2\u2026\n- Bash: {\"command\": \"grep -n \\\"left: \\\\[\\\" -A12 /tmp/t/all.log | head; grep -n \\\"botTokens.listOf\\\\|made, before\\\\|left:\\\" /tmp/t/all.log | head -5 | cut -c1-600; grep -rn \\\"jackioh-shared\\\" crates/*/Cargo.t\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/bot_people.rs'\\ns=open(p).read()\\ns=s.replace('''with R9256005's read since: the token rows it judges by are the ones already read.\\n''','''wi\u2026\n- Bash: {\"command\": \"sed -i 's/\\\\.is_some_and(|profile| is_visitor(profile))/.is_some_and(is_visitor)/' crates/server/src/api/results.rs; cargo fmt\\ncargo clippy --workspace --all-targets -- -D warnings > /t\u2026\n- Bash: {\"command\": \"free -g | head -2; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -8; pnpm --dir apps/web test src/practice/decks.test.ts 2>&1 | tail -15\", \"timeout\": 6\u2026\n- said: Typecheck failed only because the WASM package wasn't built yet. It is now, so I'll rerun that along with the other gates.\n- Bash: {\"command\": \"sed -i '94s/let open/let mut open/; 95s/open\\\\.filter(/open.find(/; 95s/\\\\.next();/;/' crates/server/tests/api/casual.rs; cargo fmt; sed -n 90,100p crates/server/tests/api/casual.rs\\ncar\u2026\n- Bash: {\"command\": \"cargo build --release -p jackioh-tools > /tmp/t/tools.log 2>&1; echo build $?\\nfor c in \\\"spec check\\\" \\\"catalog check\\\" \\\"patches check\\\" \\\"comments check\\\"; do echo \\\"== $c\\\"; cargo ja\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ndef R(p,*prs):\\n s=open(p).read()\\n for a,b in prs:\\n assert a in s,(p,a); s=s.replace(a,b,1)\\n open(p,'w').write(s)\\nR('spec/rulings/R1452.md',\\n (\\\"Casual seats one by\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-server --test server -- api::casual api::bot_people api::queue api::bots api::recent api::device 2>&1 | grep -E \\\"FAILED|panicked|test result|^error\\\" -A5\\ncargo t\u2026\n- Bash: {\"command\": \"sed -i 's/(CLAUDE.md rule 7), no response carries/(CLAUDE.md rule 7); no response has/; s/, so an unopened person loses by/; an unopened person loses by/; s/heard as an `Emote` action/he\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features ts,jackioh-engine/testkit 2>&1 | grep -E \\\"FAILED|panicked|test result|^error\\\" | sort | uniq -c; cargo test -p jackioh-wasm-core 2>&1 | grep -E \\\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='spec/rulings/R1452.md'\\ns=open(p).read()\\nfor a,b in [(\\\"never finds one; per\\\",\\\"never finds one (inventing them rejected); per\\\"),\\n (\\\"Casual by the fallback, with\u2026\n- Bash: {\"command\": \"sed -i \\\"s/(unset or \\\\`off\\\\`: never)\\\\./(unset: off)./\\\" spec/rulings/R1452.md; cargo jackioh spec check 2>&1 | tail -2\\nsed -n 14p spec/09-architecture/9.5-matchmaking-lifecycle.md; s\u2026\n- Bash: {\"command\": \"sed -i \\\"s/A ladder bot has no socket: after a ranked game it reads/A ladder bot has no socket: after a game it reads/\\\" spec/09-architecture/9.5-matchmaking-lifecycle.md\\nsed -i \\\"s/so \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Casual queue with no rank on the line, for players with and without an account\"} --> Closes #10418 ## What changed **Casual is the unranked queue (`ranked: false`).** It is now open while `GUEST_PLAY` is on or the Bot API is live. Before, it needed th\u2026"
       },
       "issue": 10418,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T12:55:53Z",
         "from_run": "52948670255",
         "gates": [
           {
@@ -18172,7 +18177,14 @@
         "source": "build",
         "until": "2026-12-31T13:24:27Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-31T12:54:27Z",
+      "run_id": "pending:faf5f2ca-1798721709",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T12:55:53Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46643,9 +46655,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T12:49:25Z",
+    "at": "2026-12-31T12:55:53Z",
     "url": "",
-    "what": "build #10572 on muse-1"
+    "what": "review #10577 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-31T12:30:45Z",
