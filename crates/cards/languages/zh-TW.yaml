@@ -6253,6 +6253,9 @@ cards:
     name: "KPI"
     base: "摧毀每張勝率低於這張牌的牌。"
     radiant: "摧毀每張勝率低於這張牌的敵方牌。"
+    previews:
+      "every card with a lower win rate than this": "每張勝率低於這張牌的牌"
+      "every enemy card with a lower win rate than this": "每張勝率低於這張牌的敵方牌"
   stinkyscapeplus-165:
     from: "c65a0f94-baf4c6c4"
     name: "沙迪里斯"

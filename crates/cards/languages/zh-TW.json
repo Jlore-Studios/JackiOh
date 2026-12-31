@@ -1562,7 +1562,7 @@
     "stinkyscapeplus-161": {"base":"你的回合首次開始時，召喚這張牌的一個複製品。","name":"太空侵略者","previews":{"The first time your turn starts":"你的回合首次開始時"},"radiant":"星艦組件\n你的回合首次開始時，召喚這張牌的一個複製品。"},
     "stinkyscapeplus-162": {"base":"連擊X：獲得+{comboTimes}X/+{comboTimes}X。","name":"艾德溫·范太空首領","previews":{"+2X":"+2X","+4X":"+4X"},"radiant":"連擊X：獲得+{comboTimes}X/+{comboTimes}X。"},
     "stinkyscapeplus-163": {"base":"你本局打出的牌每節省一點法力，便擁有+{buff}/+{buff}。","name":"加速主義者","radiant":"你本局打出的牌每節省一點法力，便擁有+{buff}/+{buff}。"},
-    "stinkyscapeplus-164": {"base":"摧毀每張勝率低於這張牌的牌。","name":"KPI","radiant":"摧毀每張勝率低於這張牌的敵方牌。"},
+    "stinkyscapeplus-164": {"base":"摧毀每張勝率低於這張牌的牌。","name":"KPI","previews":{"every card with a lower win rate than this":"每張勝率低於這張牌的牌","every enemy card with a lower win rate than this":"每張勝率低於這張牌的敵方牌"},"radiant":"摧毀每張勝率低於這張牌的敵方牌。"},
     "stinkyscapeplus-165": {"base":"戰吼：施放{casts}次沙迪里斯的幻象。","name":"沙迪里斯","radiant":"戰吼：施放{casts}次光輝沙迪里斯的幻象。"},
     "stinkyscapeplus-166": {"base":"在本局剩餘時間，現在以及你的每個回合開始時，將一張隨機的智工牌置入你的手牌。","name":"智工革命","radiant":"在本局剩餘時間，現在以及你的每個回合開始時，將一張隨機的光輝智工牌置入你的手牌。其消耗減少(1)點。"},
     "stinkyscapeplus-t-ai-01": {"base":"暈眩1\n抽1張牌。","name":"幻覺奇異果","radiant":"抽2張牌。"},
