@@ -9613,6 +9613,7 @@
           }
         ],
         "head": "833bae4386639ac9c4004ea1fb858a67927abdac",
+        "interruptions": 0,
         "kind": "revise",
         "model": "opus",
         "provider": "claude-7",
