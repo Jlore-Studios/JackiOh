@@ -104,6 +104,17 @@
   background: var(--pal-ink-300);
 }
 
+/* Past starting Health the fill stops at full, so a cap at the bar's far end marks the over-full state. */
+.bg-standing__over {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  box-sizing: border-box;
+  width: 5px;
+  border-inline-start: 1px solid var(--pal-wood-950);
+  background: var(--pal-gold-300);
+}
+
 .bg-standing__health {
   position: relative;
   color: var(--pal-white);

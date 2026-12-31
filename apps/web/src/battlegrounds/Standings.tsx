@@ -75,6 +75,8 @@ function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgR
   const { ref, handlers, read, draw } = useNote<HTMLButtonElement>({ beside: true });
   const next = view.next?.seat === seat.seat;
   const { who, lines } = seatWords(view, seat, last, useContext(SpectatorContext));
+  // Past starting Health the fill stays full, and a cap marks the bar over-full (#10558).
+  const over = seat.health > bgConstants().heroHealth;
   const hero = seat.hero === undefined ? undefined : bgContent().heroes[seat.hero];
   const words = [...who, ...lines].join(". ");
   return (
@@ -100,9 +102,15 @@ function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgR
           )}
         </span>
         {seat.place === null ? (
-          <span className="bg-standing__bar" aria-hidden="true" style={{ "--health": share(seat.health), "--armor": share(seat.armor) } as CSSProperties}>
+          <span
+            className="bg-standing__bar"
+            aria-hidden="true"
+            data-over={over ? "true" : undefined}
+            style={{ "--health": share(seat.health), "--armor": share(seat.armor) } as CSSProperties}
+          >
             <span className="bg-standing__fill" />
             {seat.armor > 0 && <span className="bg-standing__armor" />}
+            {over && <span className="bg-standing__over" />}
             <span className="bg-standing__health">
               {readHealth(seat.health)}
               {seat.armor > 0 && <span className="bg-standing__plus">+{formatNumber(seat.armor)}</span>}
