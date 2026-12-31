@@ -611,6 +611,9 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["vaingloriousplus-022-1", "unit", "leaf"], // Worldspine Wurm
   ["vaingloriousplus-022-3", "unit", "leaf"], // Vigor
   ["vaingloriousplus-022-4", "unit", "ember"], // It That Betrays
+  // §8.20: Jlore Jlards' own.
+  ["jlorejlards-031", "unit", "ember"], // Cult Leader
+  ["jlorejlards-039", "spell", "ember"], // Prophesized Jlore
 ];
 
 const RARE_ART_MOTION: Readonly<Record<string, ArtMotion>> = Object.fromEntries(

@@ -227,7 +227,7 @@ beforeEach(() => {
     catalogVersion: "v1",
     entries: ALL_IDS.map((id) => ({ cardId: id, quantity: 1 })),
   });
-  vi.mocked(getPopulation).mockResolvedValue({ gamesLastHour: 12, expectedWaitSeconds: { bo1: 30, bo3: null, random: 90 } });
+  vi.mocked(getPopulation).mockResolvedValue({ gamesLastHour: 12, expectedWaitSeconds: { bo1: 30, bo3: null, random: 90, jlards: null } });
   vi.mocked(getOwnRank).mockResolvedValue(rankBody());
   vi.mocked(getMyLobbies).mockResolvedValue({ lobbies: [] });
   // R3732002: the co-op lobby panel under the duel's asks whether a co-op game is live.
@@ -983,7 +983,7 @@ describe("the lobby's modes", () => {
   });
 
   it("R640002 shows no wait and no games line when the server counted none", async () => {
-    vi.mocked(getPopulation).mockResolvedValue({ gamesLastHour: 0, expectedWaitSeconds: { bo1: null, bo3: null, random: null } });
+    vi.mocked(getPopulation).mockResolvedValue({ gamesLastHour: 0, expectedWaitSeconds: { bo1: null, bo3: null, random: null, jlards: null } });
     await renderLobby();
     await waitFor(() => {
       expect(vi.mocked(getPopulation)).toHaveBeenCalled();

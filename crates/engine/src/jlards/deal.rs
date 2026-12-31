@@ -3,9 +3,10 @@
 use crate::catalog::{find_def, query_cost};
 use crate::config::{
     JLARDS_ACOLYTE_DEF_ID, JLARDS_CHEAP_COST_MAX, JLARDS_COPPER_DEF_ID, JLARDS_DRAFT_CHEAP_PILES,
-    JLARDS_DRAFT_DEAR_PILES, JLARDS_DRAFT_MIDDLING_PILES, JLARDS_DRAFT_PERMANENT_MIN, JLARDS_DRAFT_PILES,
-    JLARDS_DRAFT_SPELL_MIN, JLARDS_DRAFT_UNIT_MIN, JLARDS_MIDDLING_COST_MAX, JLARDS_PROPHET_PILES,
-    JLARDS_SHOP_STREAM, JLARDS_STARTING_ACOLYTES, JLARDS_STARTING_COPPERS,
+    JLARDS_DRAFT_DEAR_PILES, JLARDS_DRAFT_MIDDLING_PILES, JLARDS_DRAFT_OWN_MIN, JLARDS_DRAFT_PERMANENT_MIN,
+    JLARDS_DRAFT_PILES, JLARDS_DRAFT_SPELL_MIN, JLARDS_DRAFT_UNIT_MIN, JLARDS_MIDDLING_COST_MAX,
+    JLARDS_PROPHET_LOW_PILES, JLARDS_PROPHET_LOW_PRICE_MAX, JLARDS_PROPHET_PILES, JLARDS_SHOP_STREAM,
+    JLARDS_STARTING_ACOLYTES, JLARDS_STARTING_COPPERS,
 };
 use crate::jlards::pool::{
     DRAFT_POOL, FixedPile, PROPHET_POOL, RESOURCE_PILES, VALOR_PILES, draft_copies_of, prophet_copies_of,
@@ -13,7 +14,7 @@ use crate::jlards::pool::{
 use crate::jlards::{Pile, PileKind};
 use crate::rng::Rng;
 use crate::state::GameState;
-use crate::wire::{CardDef, CardType};
+use crate::wire::{CardDef, CardType, SetName};
 
 pub fn starting_deck() -> Vec<String> {
     let coppers = std::iter::repeat_n(JLARDS_COPPER_DEF_ID, JLARDS_STARTING_COPPERS);
@@ -82,11 +83,7 @@ pub(crate) fn deal_shop(state: &GameState) -> Vec<Pile> {
         .iter()
         .filter_map(|row| def(row.def_id).map(|card| (card, row.price)))
         .collect();
-    let mut chosen: Vec<(&CardDef, i32)> = rng
-        .shuffle(&prophets)
-        .into_iter()
-        .take(JLARDS_PROPHET_PILES)
-        .collect();
+    let mut chosen = deal_prophets(&rng.shuffle(&prophets));
     chosen.sort_by(|a, b| (a.1, a.0.id.as_str()).cmp(&(b.1, b.0.id.as_str())));
     piles.extend(
         chosen
@@ -96,10 +93,10 @@ pub(crate) fn deal_shop(state: &GameState) -> Vec<Pile> {
     piles
 }
 
-/// How many cards a dealing rule wants at least, and which types meet it.
-type Need = (usize, fn(CardType) -> bool);
+/// How many cards a dealing rule wants at least, and which cards meet it.
+type Need = (usize, fn(&CardDef) -> bool);
 
-/// The first cards of the shuffled `pool` that keep the dealing rules.
+/// The first cards of the shuffled `pool` that keep the dealing rules. A card counts for every rule it meets.
 fn deal_draft<'a>(pool: &[&'a CardDef]) -> Vec<&'a CardDef> {
     let mut room = Room {
         cheap: JLARDS_DRAFT_CHEAP_PILES,
@@ -107,19 +104,20 @@ fn deal_draft<'a>(pool: &[&'a CardDef]) -> Vec<&'a CardDef> {
         dear: JLARDS_DRAFT_DEAR_PILES,
     };
     let mut dealt: Vec<&CardDef> = Vec::with_capacity(JLARDS_DRAFT_PILES);
-    let needs: [Need; 4] = [
-        (JLARDS_DRAFT_PERMANENT_MIN, is_backrow_type),
-        (JLARDS_DRAFT_SPELL_MIN, |kind| kind == CardType::Spell),
-        (JLARDS_DRAFT_UNIT_MIN, |kind| kind == CardType::Unit),
-        (usize::MAX, |_| true),
+    let needs: [Need; 5] = [
+        (JLARDS_DRAFT_OWN_MIN, |card| card.set == SetName::JloreJlards),
+        (JLARDS_DRAFT_PERMANENT_MIN, |card| is_backrow_type(card.type_)),
+        (JLARDS_DRAFT_SPELL_MIN, |card| card.type_ == CardType::Spell),
+        (JLARDS_DRAFT_UNIT_MIN, |card| card.type_ == CardType::Unit),
+        (JLARDS_DRAFT_PILES, |_| true),
     ];
     for (least, wanted) in needs {
-        let mut found = 0;
+        let mut found = dealt.iter().filter(|card| wanted(card)).count();
         for card in pool {
             if found >= least {
                 break;
             }
-            if !wanted(card.type_) || dealt.iter().any(|other| other.id == card.id) {
+            if !wanted(card) || dealt.iter().any(|other| other.id == card.id) {
                 continue;
             }
             let left = room.of(band_of(query_cost(card)));
@@ -132,6 +130,19 @@ fn deal_draft<'a>(pool: &[&'a CardDef]) -> Vec<&'a CardDef> {
         }
     }
     dealt
+}
+
+/// The first cards of the shuffled Prophet pool, one of them at a low price and the rest above it, so that a few
+/// Acolytes can reach one pile and the other is worth saving for.
+fn deal_prophets<'a>(pool: &[(&'a CardDef, i32)]) -> Vec<(&'a CardDef, i32)> {
+    let (low, high): (Vec<_>, Vec<_>) = pool
+        .iter()
+        .partition(|(_, price)| *price <= JLARDS_PROPHET_LOW_PRICE_MAX);
+    let dear = JLARDS_PROPHET_PILES - JLARDS_PROPHET_LOW_PILES;
+    low.into_iter()
+        .take(JLARDS_PROPHET_LOW_PILES)
+        .chain(high.into_iter().take(dear))
+        .collect()
 }
 
 pub fn is_backrow_type(kind: CardType) -> bool {

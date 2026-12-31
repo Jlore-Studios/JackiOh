@@ -1984,6 +1984,10 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   the shop's pack reveal do; `routes/engine-gate.test.tsx` holds the landing to it with a played game's stats.
   A failed load shows `EngineFailedNotice` in the face's place, whose Try again asks again in every reader
   (`useEngineLoad`, #7429); a reader with a plain stand-in (`useEngineReady`) keeps it.
+  A failed load at `EngineGate` keeps a public page's own words (R10434000): `main.tsx` takes the static page's text out of
+  `#root` before the first render (`net/staticPage.ts`), the gate draws it around the notice (`shell/StaticPageText.tsx`),
+  and lets it go once the engine is in. Google's renderer depends on it: Googlebot documents a 2 MB limit on each file it
+  fetches, far under the module, so never put a public page's title or text behind the engine alone.
   The scene kits and both recipe tables load in a chunk beside the module (#4222:
   `src/cards/art/sceneLoader.ts`), and with them the painters of the Stinkyscape, Stinkyscape+ and Training Grounds
   pictures and of the Starships (#9112: `svg.ts` reads them through `scene.ts`'s `scenePainters`) and the Mythics' dioramas

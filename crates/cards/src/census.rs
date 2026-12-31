@@ -411,17 +411,17 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Jlore Jlards",
         segment: "jlorejlards",
-        cards: 13,
+        cards: 40,
         unused: &[],
         shared_cards: &[],
         card_defined_tokens: &[],
         shared_tokens: &[],
         rarities: &[
-            ("Common", 6),
-            ("Rare", 5),
-            ("Epic", 2),
-            ("Legendary", 0),
-            ("Mythic", 0),
+            ("Common", 17),
+            ("Rare", 15),
+            ("Epic", 6),
+            ("Legendary", 1),
+            ("Mythic", 1),
         ],
     },
 ];
