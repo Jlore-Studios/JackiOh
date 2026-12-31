@@ -21680,9 +21680,11 @@
     "10672": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T21:04:59Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T21:51:04Z",
         "family": "muse",
@@ -21692,6 +21694,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Nerf/Buff tuning numbers and keyword tables are held to their spec rows\"} -->\n- The \u00a76.3 Nerf/Buff row now has a test holding its numbers: a new cross test pins all 26 `TUNE_*` engine constants against the row's literals, so the next tuning drift fails before it ships instead of after, the way #10578's Two-Man strip did.\n- What changed:\n- - Added [tune_pins.rs](/home/runner/work/_temp/work/item-10667/crates/cards/tests/cross/tune_pins.rs) beside `tune_audit.rs`, with three tests: `r386_\u2026` pins the cost/stat/X scalars, `r3888000_\u2026` pins the 13 keyword tables in declared order, and `r386_r3888000_\u2026` pins the number floors/caps, the Pl\u2026\n- - Registered the module in [cross/mod.rs](/home/runner/work/_temp/work/item-10667/crates/cards/tests/cross/mod.rs).\n- - No engine or ruling-note edits: the row and the tables agreed everywhere, and `spec check` passes without new `proven_in` entries.\n- How I tested it:\n- - `cargo test -p jackioh-cards --test cards tune_pins`: 3 passed.\n- - Mutation probe: flipping `TUNE_COST_CAP` 5\u21926 failed only the `r386` test, and adding Cloaked to `TUNE_NERF_UNIT_KEYWORDS` failed only the `r3888000` test; both reverted, so the \"fails when edited\" criterion holds.\n- - `cargo test -p jackioh-cards --test cards`: 1606 passed, 0 failed, 5 ignored.\n- - `cargo fmt --check`: clean after one rustfmt pass on the new file. `cargo clippy -p jackioh-cards --all-targets -- -D warnings`: clean. `cargo jackioh spec check`: 4874 rulings, 10898 proofs, ok.\n- Decisions the issue left open: I followed the plan's scope (the `TUNE_` prefix is the boundary) and named the tests after the row's owning rulings, with the row's remaining R-ids cited in comments only and no new ruling, since pinning literals makes no design decision. I rejected extending `tune_au\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10667 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10667/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10667,
       "kind": "review",
       "live": "reviewing",
