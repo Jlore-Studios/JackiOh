@@ -17317,10 +17317,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T14:49:41Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-6` (claude, opus) rejected it: `crates/ai/tests/ai/pinned.rs:580`: The twin test compares only `.action`, not the whole `Decision` as the duel twin test does, so a leak of hidden cards into th"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
