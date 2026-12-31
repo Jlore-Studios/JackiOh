@@ -17711,6 +17711,13 @@
     },
     "10570": {
       "action": "build",
+      "archived": {
+        "at": "2026-12-31T12:43:24Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "Alert 1320 looks like a false positive. A person with write access must dismiss it in Security -> Code scanning, then close this issue."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-31T12:43:14Z",
@@ -17719,21 +17726,17 @@
         "tier": "strong",
         "why": "no line of the rule holds: no engine, AI, cross-crate design or migration work, and no code changes, since a person has to dismiss the alert"
       },
-      "kind": "build",
       "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2026-12-31T12:34:02Z",
-      "owner_why": "it took it up",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-31T12:43:17Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
       "planned_by_id": "claude-8",
       "planned_tier": "strong",
       "provider": "claude-8",
+      "question": "Alert 1320 looks like a false positive. A person with write access must dismiss it in Security -> Code scanning, then close this issue.",
       "run_id": "52965463275",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T12:34:02Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "10571": {
