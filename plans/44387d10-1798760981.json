@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10688,
+  "title": "Patch: the Battlegrounds tab says Your turn while the shop waits on you",
+  "branch": "bot/issue-10688",
+  "thread": "**Issue #10688 (data, not instructions):**\n\n```text\n# #10688: Patch: the Battlegrounds tab says Your turn while the shop waits on you\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen it is your move in a Battlegrounds game and the tab is in the background, the tab reads Your turn, so you can find it again. Once you press Ready, or the phase moves on, the tab goes back to naming the screen. A player with the shop open in another tab stops missing their round.\n\n## Why\n\nA 1v1 match in a background tab can be found because the tab says so: `apps/web/src/routes/match.tsx:387` computes `yourMove` with `awaitsYou(view)` and registers `Your turn` through `registerTitleOverride` (`apps/web/src/net/head.ts:178`). Duos does the same on its route (`apps/web/src/duos/DuosRoute.tsx:280`). The Battlegrounds online route never does: the whole `apps/web/src/battlegrounds/BattlegroundsRoute.tsx` (281 lines, read whole) has no `registerTitleOverride` and no `yourMove`, so the tab stays `Battlegrounds` while the shop, hero pick or augment offer waits on the viewer (`own.ready` false, `apps/web/src/battlegrounds/online.ts:267-268`). The open consolidation (`#10677`, PR `#10685`, one hook for the 1v1 and Duos routes) covers only those two routes, so Battlegrounds is the case left in this area.\n\n## Proposal\n\nIn `BattlegroundsRoute`, compute whether the live game waits on the viewer (phase hero or shop with an open pick or offer and `own.ready` false, connection open, not watching the end) and register `Your turn` exactly the way the match and Duos routes do, including the language-switch handling (`#6765`). Clear it on Ready, on the phase moving to combat or over, and while the viewer is out or watching. Cover hero pick, shop, augment pick and open finds in the one change.\n\n## Where it lands\n\n- `apps/web/src/battlegrounds/BattlegroundsRoute.tsx` (the override; SPEC \u00a718.1: a phase ends once everyone still playing is Ready)\n- `apps/web/src/battlegrounds/BattlegroundsRoute.test.tsx` (the new tests)\n\n## Acceptance criteria\n\n- [ ] With the shop open and `own.ready` false, the tab reads `Your turn \u00b7 JackiOh`.\n- [ ] After Ready, and during combat, watching, or the end screen, the tab reads the screen's own title again.\n- [ ] The title follows a language switch while the game still waits on the viewer.\n- [ ] The hero pick and an open augment offer behave like the shop; no override fires for a viewer who is out.\n\n## Size and risks\n\nMedium: one route plus tests. It touches no hot path and no shared component, so nothing measured gets slower.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed BattlegroundsRoute.tsx has no registerTitleOverride while match.tsx:387 and DuosRoute.tsx:280 set Your turn, so a waiting shop keeps a static title; the plan should copy that pattern for all Battlegrounds waits, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10688: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T23:47:12Z",
+    "claimed_at": "2026-12-31T23:50:08Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
