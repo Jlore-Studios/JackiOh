@@ -8997,23 +8997,30 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9616,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
-      "queued_at": "2026-12-31T04:09:41Z",
+      "queued_at": "2026-12-31T05:52:00Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "52899411803",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-31T04:11:45Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-1",
+        "since": "2026-12-31T05:52:00Z",
+        "until": "2026-12-31T06:22:00Z",
+        "why": "it conflicts with `main` now"
+      },
       "verdict_rounds": 3,
       "votes": {
         "approvals": [
@@ -9035,18 +9042,7 @@
           "claude": "strong"
         }
       },
-      "waiting_comment": 8242076688,
-      "waiting_turn": {
-        "behind": [
-          10367
-        ],
-        "ends": "2026-12-31T07:51:08Z",
-        "from_run": "52899411803",
-        "head": "168f9b430261cb8e958461e956b5a5f3baaa4779",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-31T05:51:08Z"
-      }
+      "waiting_comment": 8242076688
     },
     "10314": {
       "action": "review",
@@ -34101,8 +34097,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-1",
-      "owner_since": "2026-12-31T01:29:33Z",
-      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-8` 5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T02:30:00Z; it can start again only in 1h 34m, more than the 20 minutes an item waits for its owner",
+      "owner_since": "2026-12-31T05:52:00Z",
+      "owner_why": "its turn came (it conflicts with `main` now), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-29T20:29:18Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
