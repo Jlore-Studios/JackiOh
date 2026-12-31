@@ -302,6 +302,8 @@ pub struct ShippedCatalog {
     refreshes_every_attack: bool,
     /// R10232001: its games' Marketplace offered cards at any price.
     offers_any_price: bool,
+    /// R10343017: its games' Marketplace rolled cards, not contracts.
+    rolls_market_cards: bool,
     /// R10343000: the most a Nerf, a fusion or a craft could make a card cost in its games, if less than now.
     card_cost_cap: Option<i32>,
 }
@@ -370,6 +372,7 @@ impl ShippedCatalog {
             remembers_unboosted: false,
             refreshes_every_attack: false,
             offers_any_price: false,
+            rolls_market_cards: false,
             card_cost_cap: None,
         }
     }
@@ -454,6 +457,14 @@ impl ShippedCatalog {
     pub fn with_offers_at_any_price(self) -> ShippedCatalog {
         ShippedCatalog {
             offers_any_price: true,
+            ..self
+        }
+    }
+
+    /// R10343017, R767000.
+    pub fn with_rolled_market_cards(self) -> ShippedCatalog {
+        ShippedCatalog {
+            rolls_market_cards: true,
             ..self
         }
     }
@@ -697,6 +708,11 @@ pub(crate) fn refreshes_every_attack() -> bool {
 /// R10232001: whether the Marketplace offers cards at any price, as in an older version's fold (R767000).
 pub(crate) fn offers_any_price() -> bool {
     folding().is_some_and(|shipped| shipped.offers_any_price)
+}
+
+/// R10343017: whether the Marketplace rolls cards, not contracts, as in an older version's fold (R767000).
+pub(crate) fn rolls_market_cards() -> bool {
+    folding().is_some_and(|shipped| shipped.rolls_market_cards)
 }
 
 /// R767000: `run` under `shipped` (`None`: the build's) on this thread, the previous one restored after, even

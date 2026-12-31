@@ -32,7 +32,7 @@ use crate::api::crypto::{canonical_invite_code, hashes_for_pepper};
 use crate::app::now_ms;
 use crate::cli::connect_one;
 use crate::config::CHAT_RETENTION_DAYS;
-use crate::db::store::{ChatReportListing, Db, ProfileStatus};
+use crate::db::store::{ChatReportListing, Db, ProfileKind, ProfileStatus};
 use crate::env::{load_env, quoted};
 use crate::social::iso;
 
@@ -41,7 +41,8 @@ const USAGE: &str = "Usage: jackioh-server moderate <command> [arguments]
 
   ban <profile-id>      Ban the account: its next Active request answers account_banned
                         and its /ws/match upgrade is refused. Idempotent.
-  unban <profile-id>    Restore a banned account to active. Refuses a pending account.
+  unban <profile-id>    Restore a banned account to active, a device account to pending.
+                        Refuses a pending account.
   revoke-code <CODE>    Revoke the invite code, which then redeems exactly as an
                         exhausted one. Idempotent.
   redemption <on|off>   Pause (off) or resume (on) redemption for everyone, the
@@ -149,28 +150,32 @@ pub async fn ban_profile(db: &Db, profile_id: &str) -> anyhow::Result<String> {
 }
 
 /// Restores a banned profile to active. A pending account is refused: unbanning it would skip the gate
-/// and R111's launch grant.
+/// and R111's launch grant. R10417001: a device account goes back to pending, all it ever is.
 pub async fn unban_profile(db: &Db, profile_id: &str) -> anyhow::Result<String> {
     let mut tx = db.begin(Some(profile_id)).await?;
     let profile = tx.profiles_get_by_id(profile_id).await?;
     let Some(profile) = profile else {
         bail!("no such profile {profile_id}");
     };
+    let restored = match profile.kind {
+        ProfileKind::Device => ProfileStatus::Pending,
+        ProfileKind::Human | ProfileKind::Bot => ProfileStatus::Active,
+    };
+    if profile.status == restored {
+        tx.commit().await?;
+        return Ok(format!("already {restored} {profile_id}"));
+    }
     if profile.status == ProfileStatus::Pending {
         bail!("cannot unban {profile_id}: it never redeemed an invite code (still pending)");
     }
-    if profile.status == ProfileStatus::Active {
-        tx.commit().await?;
-        return Ok(format!("already active {profile_id}"));
-    }
-    tx.profiles_set_status(profile_id, ProfileStatus::Active)
+    tx.profiles_set_status(profile_id, restored)
         .await
         .map_err(|error| anyhow!("{error}"))?;
     tx.admin_actions_append(&NewAdminAction::lever(
         MODERATE_UNBAN_ROUTE,
         json!({ "profileId": profile_id }),
         json!({ "status": profile.status.as_str() }),
-        json!({ "status": ProfileStatus::Active.as_str() }),
+        json!({ "status": restored.as_str() }),
         now_ms(),
     ))
     .await?;

@@ -49,6 +49,8 @@ pub struct TestAppOptions {
     pub mail_api: Option<String>,
     /// #3727: a VAPID pair (base64url private, public) for the daily games' push.
     pub push_keys: Option<(String, String)>,
+    /// #10417: where device accounts check a Turnstile token; an address nothing answers at by default.
+    pub turnstile_url: Option<String>,
 }
 
 impl Default for TestAppOptions {
@@ -62,6 +64,7 @@ impl Default for TestAppOptions {
             db: None,
             mail_api: None,
             push_keys: None,
+            turnstile_url: None,
         }
     }
 }
@@ -154,6 +157,9 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
             jackioh_server::config::MS_PER_HOUR,
         ),
         puzzles: jackioh_server::puzzles::PuzzleState::new(puzzles_open, refuse_puzzle),
+        device_accounts: jackioh_server::device_accounts::DeviceAccounts::new(
+            options.turnstile_url.unwrap_or_else(|| "http://127.0.0.1:1".to_string()),
+        ),
         upgrade_scope: jackioh_server::app::mint_upgrade_scope(),
     });
     app.puzzles.daily.set_generator(Arc::new(refuse_puzzle));

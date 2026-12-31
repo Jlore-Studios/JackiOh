@@ -85,7 +85,8 @@ cost, stats and keywords.
 ### A cost or size that picks cards, neither way better
 
 The number says which cards match, exactly or from there up, and what matches is paid for or belongs to
-someone, so more is not better and less is not either.
+someone, so more is not better and less is not either. A shop contract's 0 is the cost it gives the card, the
+least a cost can be.
 
 | id | card | numbers |
 |---|---|---|
@@ -110,6 +111,14 @@ someone, so more is not better and less is not either.
 | vainglorious-100 | Street Magician | 0, 1 |
 | infiniteassault-005 | Generated Filler | 1 |
 | infiniteassault-024 | Mass Deployment | 1 |
+| stinkyscape-t-cheap-contract | Cheap Contract | 0, 1 |
+| stinkyscape-t-professional-contract | Professional Contract | 2, 3, 0 |
+| stinkyscape-t-elite-contract | Elite Contract | 4, 5, 0 |
+| stinkyscape-t-supreme-contract | Supreme Contract | 6, 0 |
+| vainglorious-t-cheap-covenant | Cheap Covenant | 0, 1 |
+| vainglorious-t-professional-covenant | Professional Covenant | 2, 3, 0 |
+| vainglorious-t-elite-covenant | Elite Covenant | 4, 5, 0 |
+| vainglorious-t-supreme-covenant | Supreme Covenant | 6, 0 |
 
 ### A number whose better way hangs on the target
 
@@ -140,7 +149,7 @@ number.
 | core-038 | Quickstriker | 2 |
 | core-070 | Spiteful Stab | 1, 30 |
 | core-076 | Field of Dreams | 1 |
-| classicplus-069 | Buff Billy | 2, 4 |
+| classicplus-069 | Buff Billy | 2 |
 | meditativeplus-020 | KY's Competition | three, 60, two, 2 |
 | meditativeplus-020-1 | Lil' Kenny | 4, 8, 12, 16, 20, 30 |
 | stinkyscapeplus-072 | Foreshadow | 1 |
@@ -420,6 +429,11 @@ for the reason its row gives.
 | stinkyscape-004-2 | KY's Last Exam | `damage` | The designer named its step in the card's own balance issue. |
 | stinkyscape-004-4 | Last Word | `mana` | It is as much mana as the turn could ever use; a smaller step would do nothing. |
 | stinkyscape-022 | Gatinsir | `chance` | The designer named its step in the card's own balance issue. |
+| stinkyscape-095 | Faction: Vanguard Coalition | `cards` | It gives different cards of the list its text names, and no more than the list holds. |
+| stinkyscape-159 | Faction: ETHICS | `cards` | It gives different cards of the list its text names, and no more than the list holds. |
+| stinkyscape-160 | Faction: Golden Accord | `cards` | It gives different cards of the list its text names, and no more than the list holds. |
+| stinkyscape-161 | Faction: Pegasus | `cards` | It gives different cards of the list its text names, and no more than the list holds. |
+| stinkyscape-162 | Faction: Star-Jumper Core | `cards` | It gives different cards of the list its text names, and no more than the list holds. |
 | stinkyscape-165 | The Trade Union | `trades` | Every turn already has one Trade. |
 | stinkyscape-174 | Aerelret | `chance` | The designer named its step in the card's own balance issue. |
 | battlegrounds-050 | Aerelret | `chance` | It keeps the step the designer named for the card it rewrites. |
@@ -437,12 +451,19 @@ for the reason its row gives.
 | stinkyscapeplusplus-002 | Starpiece Assembler mk4 | `cost` | No card the pool can give costs more. |
 | stinkyscapeplusplus-003 | Starpiece Assembler mk5 | `cost` | No card the pool can give costs more. |
 | stinkyscapeplusplus-025 | Jelly Bean Crumb | `costLimit` | 0 is a cost a card can have, so 0 is the least it can name. |
+| vainglorious-050 | Conjure Drakes | `drakes` | It gives different cards of the list its text names, and no more than the list holds. |
 | vainglorious-097-1 | MOUSE | `theirCost` | 0 is a cost a card can have, so 0 is the least it can name. |
+| vainglorious-163 | Roll Lock: Top | `units` | It gives different cards of the list its text names, and no more than the list holds. |
+| vainglorious-164 | Roll Lock: Jungle | `units` | It gives different cards of the list its text names, and no more than the list holds. |
+| vainglorious-165 | Roll Lock: Mid | `units` | It gives different cards of the list its text names, and no more than the list holds. |
+| vainglorious-166 | Roll Lock: Support | `units` | It gives different cards of the list its text names, and no more than the list holds. |
+| vainglorious-167 | Roll Lock: Bot | `units` | It gives different cards of the list its text names, and no more than the list holds. |
 | vaingloriousplus-019 | F2Per | `cost` | 0 is a cost a card can have, so 0 is the least it can name. |
 | infiniteassault-021 | Endless Production Line | `costLimit` | No card the pool can give costs more. |
 | infiniteassault-024 | Mass Deployment | `costLimit` | No card the pool can give costs more. |
 | infiniteassault-197 | Long Context | `handSize` | It holds a hand size between the game's own limit and what the table can show, one card at a time. |
 | infiniteassault-211 | Grey Goo | `transforms` | There are two adjacent Units. |
+| vaingloriousplus-004 | Roll Lock: River | `units` | It gives different cards of the list its text names, and no more than the list holds. |
 
 ## What issue #8854 changed
 
@@ -517,7 +538,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | stinkyscapeplus-125 | Omura | `cooldown` ↓ |
 | stinkyscapeplus-155 | The Far Vagabond | `setCost` ↓ |
 | stinkyscapeplus-162 | Edwin Van’Spacechief | `comboTimes` ↑ |
-| stinkyscapeplus-165 | Shadiris | `casts` ↑, `resources` ↑ |
+| stinkyscapeplus-165 | Shadiris | `casts` ↑ |
 | felinorsvshumans-016 | Travertine | `temporary` ↑ |
 | felinorsvshumans-016-2 | Living Travertine | `floatTimes` ↑ |
 | felinorsvshumans-017 | Jlockeed Shredder-14 | `times` ↑ |
@@ -679,7 +700,7 @@ percentage had no cap.
 | stinkyscapeplus-002 | Lone Drifter | `buff2` 1 → 2 |
 | stinkyscapeplus-006-2 | Stinky Cheese | `buff2` 1 → 2 |
 | stinkyscapeplus-022 | Cryofluid | `buff` 1 → 2; `buff2` 1 → 2 |
-| stinkyscapeplus-024 | Forced Propagation | `copy` 1 → 2; `copy2` 1 → 5 |
+| stinkyscapeplus-024 | Forced Propagation | `copy` 1 → 4 |
 | stinkyscapeplus-035 | Scatter | `damage2` 1 → 2 |
 | stinkyscapeplus-048 | Thorium | `buff` 1 → 2; `buff2` 1 → 2 |
 | stinkyscapeplus-055 | Thorium Reactor | `chance` 1 → 2, at most 100; `damage` 1 → 8 |

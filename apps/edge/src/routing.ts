@@ -531,6 +531,9 @@ export const SERVER_VARS = [
   "LADDER_BOTS",
   // R9249050
   "BATTLEGROUNDS",
+  // R10417000: device accounts, and the public key of the Turnstile widget a visitor passes to get one.
+  "GUEST_PLAY",
+  "TURNSTILE_SITE_KEY",
   // R10375003
   "JLARDS",
   "GITHUB_ISSUES_REPO",
@@ -579,6 +582,8 @@ export const SERVER_SECRETS = [
   // #5717: the key seeds are sealed under (required), and a rotation's old keys.
   "ENGINE_SECRET_KEY",
   "ENGINE_SECRET_KEYS_OLD",
+  // R10417002: checks the Turnstile widget's tokens. Unset, no device account is made.
+  "TURNSTILE_SECRET_KEY",
   // #9323: the key a server on Amplify asks for its database password with. Unset on Supabase.
   "AWS_ACCESS_KEY_ID",
   "AWS_SECRET_ACCESS_KEY",

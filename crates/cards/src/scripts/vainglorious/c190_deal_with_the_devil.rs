@@ -1,18 +1,14 @@
 //! SPEC §8.16 VG #190 Deal with the Devil (R5865010, R7767003, R7767004, R7767005, R7767006, R7784009, R7784010,
-//! R8389003, R767000, R9131012, R177, R4665000, R9067000, R9994005).
-//! Before #9131 (`script_before_9131`) Cast on Discard and its own "End of turn: Discard this" (E14). Since issue #8389 its four deals are declared
-//! modes (R81): a play names one, and a cast that names none rolls one (R7784010), its discard cast asking
-//! none (`discardCastRollsModes`, R8389003); an `optionTaken` cue names the deal as it begins (R8389003). Crowdsourced Help's Wardrum Blob
-//! holds its off step in memory (S #147.2, R7784009). `script_before_balance_vg_i` rolls on every cast.
-//! Since #8566 (R8566015, R8566016): Payday Loan stops crystal growth, and Midas's Touch lasts;
-//! `script_before_balance_vg_ii` keeps the deals before. Since #9131 Midas's Touch gives Brittle `brittle` too, and
-//! the card counts its plays (R429) for the AI (R9131020). Since #9305 (R7784010) Radiant Midas's Touch also reaches
-//! its Field Spells and Traps in play, only Units gaining Fragile and Brittle; `script_before_9305` passes them by.
-//! Since #9067 (R9067000) it also adds a `radiantPlays` modifier, so each later play, a Spell too, resolves on its
-//! Radiant face (R214); the watch keeps the summons, the casts and Fragile. `script_before_9067` has the watch alone.
-//! Since #9994 (R9994005) Midas's Touch makes the first card (Radiant: two) played each turn Radiant and gives every
-//! permanent Brittle, Payday Loan pays its mana at once, and Metal Flesh and Crowdsourced Help changed their
-//! numbers; `script_before_9994` keeps the deals before.
+//! R8389003, R767000, R9131012, R177, R4665000, R9067000, R9994005, R10343015).
+//! Four deals, declared modes (R81): a play names one, a cast that names none rolls one (R7784010), its discard cast
+//! asking none (`discardCastRollsModes`), and an `optionTaken` cue names it (R8389003). The card counts its plays
+//! (R429) for the AI (R9131020). Midas's Touch lasts (R8566015, R8566016): a watch gives its permanents what the deal
+//! gives, and a modifier makes the first card (Radiant: two) played each turn Radiant (R214). Crowdsourced Help's
+//! Wardrum Blob keeps its round in memory (S #147.2, R7784009).
+//! Kept (R767000): `script_before_10343`, Brittle from Midas's Touch and the Blob's harm by chance;
+//! `script_before_9994`, the older deals; `script_before_9067`, the watch alone; `script_before_9305`, Field Spells
+//! and Traps passed by; `script_before_9131`, Cast on Discard and E14's own discard, no Brittle;
+//! `script_before_balance_vg_ii`; `script_before_balance_vg_i`, which rolls on every cast.
 
 use jackioh_engine::effects::{chosen_options, give_brittle};
 use jackioh_engine::plague::reachable_permanents_on_field;
@@ -42,12 +38,17 @@ const OFF_STEP_RADIANT_BEFORE_9994: i32 = 10;
 /// R7784009: the Blob's memory keys.
 pub const OFF_STEP: &str = "offStep";
 const OFF_ACTS: &str = "offActs";
+/// R10343015: how many helpful acts follow each harmful one, in the Blob's memory.
+pub const OFF_ROUND: &str = "offRound";
+const HELPS_A_ROUND: i32 = 1;
+const HELPS_A_ROUND_RADIANT: i32 = 2;
 /// "Reduce your max mana by 1".
 const PAYDAY_UPKEEP: i32 = 1;
 /// R8566016: Midas's Touch's watch step.
 const MIDAS_STEP: &str = "midas";
-/// R9131012: Midas's Touch's Brittle: its declared number, and the watch's data key.
+/// R9131012: Midas's Touch's Brittle: its declared number until #10343 dropped it, and the watch's data key.
 const BRITTLE: &str = "brittle";
+const BRITTLE_BEFORE_10343: i32 = 2;
 
 fn metal_flesh(ctx: &EffectContext<'_>) -> Vec<Effect> {
     vec![
@@ -107,8 +108,8 @@ fn make_brittle(instance_id: &str, n: i32) -> Effect {
     give_brittle(json_as(json!({ "instanceId": instance_id, "n": n })))
 }
 
-/// R9994005: Fragile on a Unit, for a permanent of another type has no Health, and Brittle on every permanent.
-fn midas_wear(instance_id: &str, unit: bool, brittle: i32) -> Vec<Effect> {
+/// R9994005: Fragile on a Unit, for a permanent of another type has no Health, and `brittle` on every permanent.
+fn midas_wear(instance_id: &str, unit: bool, brittle: Option<i32>) -> Vec<Effect> {
     let mut effects = Vec::new();
     if unit {
         effects.push(grant_keyword(json_as(json!({
@@ -116,12 +117,12 @@ fn midas_wear(instance_id: &str, unit: bool, brittle: i32) -> Vec<Effect> {
             "keyword": { "kind": "Fragile" }
         }))));
     }
-    effects.push(make_brittle(instance_id, brittle));
+    effects.extend(brittle.map(|n| make_brittle(instance_id, n)));
     effects
 }
 
 /// R9994005: their first plays each turn are Radiant, and their permanents, now and later, wear thin.
-fn midas_first_plays(ctx: &EffectContext<'_>, radiant: bool, brittle: i32) -> Vec<Effect> {
+fn midas_first_plays(ctx: &EffectContext<'_>, radiant: bool, brittle: Option<i32>) -> Vec<Effect> {
     let plays = if radiant { MIDAS_PLAYS_RADIANT } else { MIDAS_PLAYS };
     let mut effects = vec![add_player_modifier(json_as(json!({
         "mod": { "kind": "radiantFirstPlays", "plays": plays, "expiry": { "until": "never" } },
@@ -133,10 +134,13 @@ fn midas_first_plays(ctx: &EffectContext<'_>, radiant: bool, brittle: i32) -> Ve
     }
     effects.push(watch_summons(WatchSummonsArgs {
         step: MIDAS_STEP.to_string(),
-        label: format!("Whenever a permanent enters under you, it gains Fragile and Brittle {brittle}"),
+        label: match brittle {
+            Some(n) => format!("Whenever a permanent enters under you, it gains Fragile and Brittle {n}"),
+            None => "Whenever a Unit enters under you, it gains Fragile".to_string(),
+        },
         hook: None,
-        data: Some(IndexMap::from([(BRITTLE.to_string(), json!(brittle))])),
-        units_only: None,
+        data: brittle.map(|n| IndexMap::from([(BRITTLE.to_string(), json!(n))])),
+        units_only: brittle.is_none().then_some(true),
     }));
     effects
 }
@@ -198,6 +202,12 @@ fn midas(ctx: &EffectContext<'_>, radiant: bool, since: Since, brittle: Option<i
 }
 
 fn crowdsourced(radiant: bool, since: Since) -> Vec<Effect> {
+    if since >= Since::Issue10343 {
+        let helps = if radiant { HELPS_A_ROUND_RADIANT } else { HELPS_A_ROUND };
+        return vec![summon(json_as(
+            json!({ "defId": WARDRUM_BLOB, "memory": { OFF_ROUND: helps } }),
+        ))];
+    }
     let step = match (radiant, since >= Since::Issue9994) {
         (false, true) => OFF_STEP_BASE,
         (true, true) => OFF_STEP_RADIANT,
@@ -209,8 +219,9 @@ fn crowdsourced(radiant: bool, since: Since) -> Vec<Effect> {
     ))]
 }
 
-/// R7784009: S #147.2 Wardrum Blob's start-of-turn act: its helpful cast, or once it holds an off step, with a
-/// chance of the step times its acts so far, the harmful one: its perfect pool's last card, the least helpful.
+/// S #147.2 Wardrum Blob's start-of-turn act: its helpful cast, or the harmful one, its perfect pool's last card, the
+/// least helpful. Holding a round (R10343015) it hurts, then helps that many times, and so on; holding an off step
+/// (R7784009) it hurts with a chance of the step times its acts so far.
 pub fn blob_acts(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let helpful = helpful_cast(HelpfulCastArgs {
         radiant: Some(radiant),
@@ -220,17 +231,19 @@ pub fn blob_acts(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
             .and_then(|value| value.as_i64())
             .and_then(|value| i32::try_from(value).ok())
     };
+    let acts = count(OFF_ACTS).unwrap_or(0);
+    let acted = remember(json_as(json!({ "key": OFF_ACTS, "value": acts + 1 })));
+    if let Some(helps) = count(OFF_ROUND) {
+        let harmful = acts % (helps + 1) == 0;
+        return vec![acted, if harmful { harmful_cast(radiant) } else { helpful }];
+    }
     let Some(step) = count(OFF_STEP) else {
         return vec![helpful];
     };
-    let acts = count(OFF_ACTS).unwrap_or(0);
     let chance = (step * acts).clamp(0, PERCENT);
     let harmful = chance > 0 && ctx.sink.rng.chance(f64::from(chance) / f64::from(PERCENT));
     let act = if harmful { harmful_cast(radiant) } else { helpful };
-    vec![
-        remember(json_as(json!({ "key": OFF_ACTS, "value": acts + 1 }))),
-        act,
-    ]
+    vec![acted, act]
 }
 
 /// R7784009: `helpful_cast`'s ranking read from its other end.
@@ -271,7 +284,7 @@ fn payday_loan(ctx: &EffectContext<'_>, since: Since) -> Vec<Effect> {
 }
 
 /// Which patch's text a face runs: #8389's declared modes, #8566's deals (R8566015, R8566016), #9131's (R9131012),
-/// #9305's Midas's Touch (R7784010), #9067's (R9067000), #9994's deals (R9994005).
+/// #9305's Midas's Touch (R7784010), #9067's (R9067000), #9994's deals (R9994005), #10343's (R10343015).
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Since {
     Start,
@@ -281,13 +294,14 @@ enum Since {
     Issue9305,
     Issue9067,
     Issue9994,
+    Issue10343,
 }
 
 fn deal_effects(ctx: &mut EffectContext<'_>, deal: i32, radiant: bool, since: Since) -> Vec<Effect> {
-    let brittle = (since >= Since::BalanceVgIv).then(|| param(&*ctx, BRITTLE));
+    let brittle = (Since::BalanceVgIv..Since::Issue10343).contains(&since).then(|| param_or(&*ctx, BRITTLE, BRITTLE_BEFORE_10343));
     match deal {
         METAL_FLESH => metal_flesh(ctx),
-        MIDAS if since >= Since::Issue9994 => midas_first_plays(ctx, radiant, param(&*ctx, BRITTLE)),
+        MIDAS if since >= Since::Issue9994 => midas_first_plays(ctx, radiant, brittle),
         MIDAS => midas(ctx, radiant, since, brittle),
         CROWDSOURCED => crowdsourced(radiant, since),
         _ => payday_loan(ctx, since),
@@ -366,7 +380,11 @@ fn face(radiant: bool, since: Since) -> Script {
                     return midas_touch(&id, unit, made, brittle);
                 }
                 let lies = find_instance(&*ctx.state, &id).is_some_and(|card| card.zone.z() == ZoneName::Field);
-                brittle.filter(|_| lies).map(|n| midas_wear(&id, unit, n)).unwrap_or_default()
+                if lies && (brittle.is_some() || since >= Since::Issue10343) {
+                    midas_wear(&id, unit, brittle)
+                } else {
+                    Vec::new()
+                }
             }),
         )]),
         ..Script::default()
@@ -374,6 +392,14 @@ fn face(radiant: bool, since: Since) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: face(false, Since::Issue10343),
+        radiant: face(true, Since::Issue10343),
+    }
+}
+
+/// Before #10343, kept for replays.
+pub fn script_before_10343() -> CardScripts {
     CardScripts {
         base: face(false, Since::Issue9994),
         radiant: face(true, Since::Issue9994),
@@ -549,8 +575,8 @@ mod tests {
     }
 
     #[test]
-    fn r9994005_metal_flesh_sets_its_heros_health_to_5_or_10_with_armor() {
-        for (radiant, health, armor) in [(false, 5, 20), (true, 10, 40)] {
+    fn r9994005_metal_flesh_sets_its_heros_health_to_10_or_20_with_armor() {
+        for (radiant, health, armor) in [(false, 10, 20), (true, 20, 40)] {
             let s = devil(radiant, METAL_FLESH);
             assert_eq!(s.state().players[P1].hero.health, health);
             assert_eq!(jackioh_engine::damage::hero_armor_of(s.state(), P1), armor);
@@ -609,29 +635,37 @@ mod tests {
     }
 
     #[test]
-    fn r9994005_midas_wears_every_permanent_of_theirs_out_now_and_later() {
+    fn r9994005_r10343015_midas_makes_every_unit_of_theirs_fragile_now_and_later_and_wears_nothing_out() {
         for radiant in [false, true] {
-            let mut s = devil_over_a_backrow(radiant, false);
-            for lane in [1, 2] {
-                let card = backrow_card(&s, P1, lane);
-                assert!(!card.radiant, "it makes nothing Radiant where it lies");
-                assert_eq!(brittle_of(&card), Some(2), "{}", card.def_id);
-                assert!(!fragile(&s, &card), "no Health to be Fragile: {}", card.def_id);
-                assert_eq!(brittle_of(&backrow_card(&s, P2, lane)), None, "not the opponent's");
-            }
-            assert_ne!(backrow_card(&s, P1, 2).face_up, Some(true), "the Trap stays face-down");
-            let wall = s.unit_at(P1, 1);
-            assert!(!wall.radiant && fragile(&s, &wall));
-            assert_eq!(brittle_of(&wall), Some(2));
-            let spare = s.hand(P1)[0].id.clone();
-            s.play(&spare, json!({}));
-            assert!(s.card(spare.as_str()).brittle.is_none(), "a Spell is no permanent");
+            midas_over_a_backrow(radiant, None);
+            crate::under_kept(ID, script_before_10343(), || midas_over_a_backrow(radiant, Some(BRITTLE_BEFORE_10343)));
         }
+    }
+
+    /// Fragile on every Unit, `brittle` on every permanent, theirs alone, at once and as each enters.
+    fn midas_over_a_backrow(radiant: bool, brittle: Option<i32>) {
+        let mut s = devil_over_a_backrow(radiant, false);
+        for lane in [1, 2] {
+            let card = backrow_card(&s, P1, lane);
+            assert!(!card.radiant, "it makes nothing Radiant where it lies");
+            assert_eq!(brittle_of(&card), brittle, "{}", card.def_id);
+            assert!(!fragile(&s, &card), "no Health to be Fragile: {}", card.def_id);
+            assert_eq!(brittle_of(&backrow_card(&s, P2, lane)), None, "not the opponent's");
+        }
+        assert_ne!(backrow_card(&s, P1, 2).face_up, Some(true), "the Trap stays face-down");
+        let wall = s.unit_at(P1, 1);
+        assert!(!wall.radiant && fragile(&s, &wall));
+        assert_eq!(brittle_of(&wall), brittle);
+        let spare = s.hand(P1)[0].id.clone();
+        s.play(&spare, json!({}));
+        assert!(s.card(spare.as_str()).brittle.is_none(), "a Spell is no permanent");
         let (s, _) = played_after_midas(false, &[VANILLA, FIELD_SPELL]);
         let unit = s.unit_at(P1, 1);
-        assert!(fragile(&s, &unit));
-        assert_eq!(brittle_of(&unit), Some(2), "a Unit played later");
-        assert_eq!(brittle_of(&backrow_card(&s, P1, 2)), Some(2), "a Field Spell played later");
+        assert!(fragile(&s, &unit), "a Unit played later");
+        assert_eq!(brittle_of(&unit), brittle);
+        let spell = backrow_card(&s, P1, 2);
+        assert!(!fragile(&s, &spell), "a Field Spell played later");
+        assert_eq!(brittle_of(&spell), brittle);
     }
 
     #[test]
@@ -650,12 +684,18 @@ mod tests {
     fn r9994005_a_base_blob_never_helps_from_its_fifth_act_and_a_radiant_one_slips_by_15() {
         assert_eq!((OFF_STEP_BASE, OFF_STEP_RADIANT), (25, 15));
         assert_eq!((0..5).map(|act| PERCENT - OFF_STEP_BASE * act).collect::<Vec<_>>(), [100, 75, 50, 25, 0]);
-        crate::under_kept(ID, script_before_9994(), || {
-            for (radiant, step) in [(false, 20), (true, 10)] {
-                let s = devil(radiant, CROWDSOURCED);
-                assert_eq!(s.card(WARDRUM_BLOB).memory.get(OFF_STEP), Some(&json!(step)), "R767000");
-            }
-        });
+        let kept = [
+            (script_before_9994 as fn() -> CardScripts, [20, 10]),
+            (script_before_10343, [OFF_STEP_BASE, OFF_STEP_RADIANT]),
+        ];
+        for (before, steps) in kept {
+            crate::under_kept(ID, before(), || {
+                for (radiant, step) in [false, true].into_iter().zip(steps) {
+                    let s = devil(radiant, CROWDSOURCED);
+                    assert_eq!(s.card(WARDRUM_BLOB).memory.get(OFF_STEP), Some(&json!(step)), "R767000");
+                }
+            });
+        }
     }
 
     #[test]
@@ -894,32 +934,40 @@ mod tests {
     }
 
     #[test]
-    fn r7784009_crowdsourced_help_summons_an_off_wardrum_blob() {
-        let s = devil(false, CROWDSOURCED);
-        let blob = must(
-            s.state().players[P1]
-                .backrow
-                .iter()
-                .flatten()
-                .find(|card| card.def_id == WARDRUM_BLOB)
-                .cloned(),
-            "the Wardrum Blob",
-        );
-        assert_eq!(blob.memory.get(OFF_STEP), Some(&json!(OFF_STEP_BASE)));
-        let s = devil(true, CROWDSOURCED);
-        let blob = must(
-            s.state().players[P1]
-                .backrow
-                .iter()
-                .flatten()
-                .find(|card| card.def_id == WARDRUM_BLOB)
-                .cloned(),
-            "the Wardrum Blob",
-        );
-        assert_eq!(blob.memory.get(OFF_STEP), Some(&json!(OFF_STEP_RADIANT)));
+    fn r7784009_r10343015_crowdsourced_help_summons_an_off_wardrum_blob_which_holds_its_round() {
+        for (radiant, helps) in [(false, 1), (true, 2)] {
+            let s = devil(radiant, CROWDSOURCED);
+            let backrow = &s.state().players[P1].backrow;
+            let blob = must(backrow.iter().flatten().find(|card| card.def_id == WARDRUM_BLOB), "the Wardrum Blob");
+            assert_eq!(blob.memory.get(OFF_ROUND), Some(&json!(helps)), "radiant {radiant}");
+            assert!(blob.memory.get(OFF_STEP).is_none(), "no chance to roll");
+        }
+    }
+
+    /// R10343015: what the act does is set by its number alone, one that hurts, then `helps` that help.
+    #[test]
+    fn r10343015_the_blob_hurts_then_helps_and_then_hurts_again() {
+        let act = |memory: Value| {
+            let casts = blob_casts_with(memory);
+            assert!(casts.len() <= 1, "one act a turn: {casts:?}");
+            casts
+        };
+        let helped = act(json!({}));
+        assert_eq!(helped.len(), 1, "with nothing off, its helpful cast");
+        for (helps, harmful) in [(1, vec![0, 2, 4, 6]), (2, vec![0, 3, 6])] {
+            for acts in 0..=6 {
+                let casts = act(json!({ OFF_ROUND: helps, OFF_ACTS: acts }));
+                assert_eq!(casts != helped, harmful.contains(&acts), "{helps} a round, act {acts}: {casts:?}");
+            }
+        }
     }
 
     fn blob_casts_for(acts: i32) -> Vec<String> {
+        blob_casts_with(json!({ OFF_STEP: PERCENT, OFF_ACTS: acts }))
+    }
+
+    /// What a Wardrum Blob holding `memory` casts as p1's next turn starts.
+    fn blob_casts_with(memory: Value) -> Vec<String> {
         let mut s = scenario(json!({
             "seed": "devil-blob",
             "p1": { "backrow": [{ "def": WARDRUM_BLOB, "faceUp": true }], "library": filler(6) },
@@ -928,9 +976,7 @@ mod tests {
         for player in [P1, P2] {
             s.state_mut().players[player].auto_end_turn = Some(false);
         }
-        let blob = s.card_mut(WARDRUM_BLOB);
-        blob.memory.insert(OFF_STEP.to_string(), json!(PERCENT));
-        blob.memory.insert(OFF_ACTS.to_string(), json!(acts));
+        s.card_mut(WARDRUM_BLOB).memory.extend(json_as::<IndexMap<String, Value>>(memory));
         s.end_turn();
         s.end_turn();
         s.last_events()

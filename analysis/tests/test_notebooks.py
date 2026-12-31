@@ -571,6 +571,52 @@ def test_the_sweep_notebook_says_none_found_for_affordable_but_never_playable(mo
     assert "Zero plays, not unswept" not in text
 
 
+HELD_LABELS = """
+import json
+print("HELD_LABELS " + json.dumps({row.card: row.label for row in sweep.itertuples()}))
+"""
+
+
+def test_the_sweep_notebook_marks_held_on_purpose_cards_in_pass_1_triage(monkeypatch, tmp_path):
+    """R10405000: a held card at 0 plays is tagged as held on purpose in the pass-1 triage views that rank
+    it: the affordable-but-never-playable list marks its row, the figure labels mark it, and the neverPlayed
+    prose carries the exception."""
+    cutoff = int(ai_sweep()["min_affordable_turns"])
+    path = write_records(
+        tmp_path / "held.jsonl",
+        [
+            sweep_line("classic-037", "easy", affordable=5, playable=cutoff - 1, plays=0),
+            sweep_line("core-002", "easy", affordable=5, playable=cutoff - 1, plays=0),
+        ],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_SWEEP": path}, then=HELD_LABELS)
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    # The affordable-but-never-playable list marks the held row and leaves the unheld one bare.
+    heading = f"Zero plays, not unswept, under {cutoff} playable turns"
+    assert heading in text
+    section = text.split(heading, 1)[1]
+    held_row = next(line for line in section.splitlines() if "Last Hurrah" in line)
+    assert "(held on purpose)" in held_row
+    plain_row = next(line for line in section.splitlines() if "Speciesist" in line)
+    assert "(held on purpose)" not in plain_row
+    # The plays-per-turn figure labels the held card the same way, and only it.
+    line = next(line for line in streams(executed).splitlines() if line.startswith("HELD_LABELS "))
+    assert json.loads(line.removeprefix("HELD_LABELS ")) == {
+        "classic-037": "Last Hurrah (easy) [held on purpose]",
+        "core-002": "Speciesist (easy)",
+    }
+    # The neverPlayed prose carries the R10405000 exception in each triage view.
+    markdown = ["".join(cell.source) for cell in executed.cells if cell.cell_type == "markdown"]
+    assert sum(source.count("R10405000") for source in markdown) >= 4
+    # The intro lists every flag before it states the exception, which is `neverPlayed`'s alone.
+    intro = markdown[0]
+    flags = intro[intro.index("A card is flagged") : intro.index("A card the AI holds back on purpose")]
+    assert re.findall(r"`(\w+)` \(", flags) == ["error", "timeout", "neverPlayed", "selfHarm", "selfKill"]
+    affordable = next(source for source in markdown if source.startswith("### Affordable but never playable"))
+    assert "(held on purpose)" in affordable and "R10405000" in affordable
+
+
 def test_the_sweep_notebook_lists_played_but_never_activated_lines(monkeypatch, tmp_path):
     """R6496000: plays with no landed Activate, and not unswept, are listed with their uses, landed uses and
     evaluation mean, most-played first. A line that landed one, a zero-play line and an unswept line are not."""

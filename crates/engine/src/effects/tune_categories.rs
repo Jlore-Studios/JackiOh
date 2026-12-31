@@ -148,6 +148,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
             "count",
             "crawlers",
             "curses",
+            "drakes",
             "discard",
             "discards",
             "discovers",

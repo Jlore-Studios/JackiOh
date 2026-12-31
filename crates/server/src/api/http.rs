@@ -31,6 +31,7 @@ use crate::config::{
     ROUTE_FAILING_ALERT_COUNT, ROUTE_FAILING_ALERT_MS,
 };
 use crate::db::store::{MeReads, Profile, ProfileCreateInput, ProfileStatus, StoreError};
+use crate::device_accounts::{device_forbidden, device_key_of, is_listed, passes_pending, resolve_device};
 use crate::loops::FailureRun;
 use jackioh_shared::bot_api::BotScope;
 
@@ -78,6 +79,10 @@ pub enum ApiErrorCode {
     BotForbidden,
     /// §9.13 (#3727): a rematch of a daily game.
     Daily,
+    /// R10417001: a device account on a route that is not on `DEVICE_ROUTES`.
+    DeviceForbidden,
+    /// R10417002: Cloudflare refused the visitor's Turnstile token, or it was made on another site.
+    CheckFailed,
 }
 
 impl ApiErrorCode {
@@ -111,6 +116,8 @@ impl ApiErrorCode {
             ApiErrorCode::PatchDevOnly => 403,
             ApiErrorCode::BotForbidden => 403,
             ApiErrorCode::Daily => 409,
+            ApiErrorCode::DeviceForbidden => 403,
+            ApiErrorCode::CheckFailed => 403,
         }
     }
 
@@ -145,6 +152,8 @@ impl ApiErrorCode {
             ApiErrorCode::PatchDevOnly => "patch_dev_only",
             ApiErrorCode::BotForbidden => "bot_forbidden",
             ApiErrorCode::Daily => "daily",
+            ApiErrorCode::DeviceForbidden => "device_forbidden",
+            ApiErrorCode::CheckFailed => "check_failed",
         }
     }
 }
@@ -411,7 +420,7 @@ impl std::fmt::Debug for ClientNetwork {
     }
 }
 
-/// The signed-in caller of a `user` or `active` route, or a bot token's (`via`) of a `Bot` route.
+/// The signed-in caller of a `user` or `active` route (a device account's too, R10417001), or a bot token's (`via`) of a `Bot` route.
 pub struct Caller {
     pub profile: Profile,
     pub user: AuthUser,
@@ -425,7 +434,7 @@ impl Caller {
     /// R7858005: a bot token's own rate-limit bucket.
     fn bot_key(&self) -> Option<String> {
         match &self.via {
-            Via::Person => None,
+            Via::Person | Via::Device => None,
             Via::Bot { token_id, .. } => Some(format!("bot:{token_id}")),
         }
     }
@@ -1155,7 +1164,7 @@ impl RouteHealth {
 /// SPEC §11 R2478000: the R109 key of the account `user_id` was last resolved to, and its R192
 /// wait, when `known_profiles` knows it and its budget is spent; `None` otherwise. Only looked at,
 /// never counted: what the map lets by is counted against the profile the store answers (R157).
-fn spent_account(app: &App, user_id: &str, now: i64) -> Option<(String, i64)> {
+pub(crate) fn spent_account(app: &App, user_id: &str, now: i64) -> Option<(String, i64)> {
     let key = account_key(&app.known_profiles.get(user_id)?);
     let wait = app.limiter.retry_after_ms(&key, now);
     (wait > 0).then_some((key, wait))
@@ -1409,6 +1418,7 @@ pub async fn dispatch(app: &Arc<App>, routes: &[Route], request: Request) -> Res
             app,
             *auth,
             *handler,
+            pattern,
             params,
             &parts,
             body,
@@ -1452,6 +1462,7 @@ async fn run_route(
     app: &Arc<App>,
     auth: AuthLevel,
     handler: Handler,
+    pattern: &str,
     params: IndexMap<String, String>,
     parts: &axum::http::request::Parts,
     body: Body,
@@ -1488,9 +1499,16 @@ async fn run_route(
     let mut hold: Option<PresenceHold> = None;
     // R8356004: a guest sends no `Authorization` at all; a bot token is refused below, any other is resolved.
     let guest = auth == AuthLevel::ActiveOrGuest && !parts.headers.contains_key("authorization");
+    let listed = is_listed(parts.method.as_str(), pattern);
     if auth != AuthLevel::None && !guest {
-        let resolved = match auth {
-            AuthLevel::Bot(_) => crate::bot_api::resolve_bot(app, &parts.headers, &address).await,
+        let resolved = match (device_key_of(app, &parts.headers), auth) {
+            // R10417001: refused before any lookup, as R7858002 refuses a bot token.
+            (Some(_), _) if !listed => Err(device_forbidden()),
+            (Some(key), _) => resolve_device(app, &key, path).await.map(|(caller, held)| {
+                hold = Some(held);
+                caller
+            }),
+            (None, AuthLevel::Bot(_)) => crate::bot_api::resolve_bot(app, &parts.headers, &address).await,
             // R7858002: refused before any lookup, so a person's route tells nothing about a token.
             _ if crate::bot_api::bot_token_of(&parts.headers).is_some() => Err(bot_forbidden(
                 "this route takes a person's session, not a bot token",
@@ -1539,6 +1557,7 @@ async fn run_route(
         auth,
         AuthLevel::Active | AuthLevel::ActiveOrGuest | AuthLevel::Bot(_)
     ) && let Some(resolved) = &caller
+        && !passes_pending(app.env.guest_play, listed, resolved.profile.status)
         && let Err(refused) = assert_active(&resolved.profile)
     {
         end_unheard(hold);
@@ -1565,7 +1584,10 @@ async fn run_route(
     // also its friends' presence (B47), at most once a `PRESENCE_TOUCH_EVERY_MS`. Never for a request
     // refused above.
     // §9.14: a bot's polling never shows its owner online.
-    if let Some(resolved) = caller.as_ref().filter(|resolved| resolved.via == Via::Person) {
+    if let Some(resolved) = caller
+        .as_ref()
+        .filter(|resolved| !matches!(resolved.via, Via::Bot { .. }))
+    {
         app.queue_presence.touch(&resolved.profile.id, now_ms());
         crate::social::presence::touch_on_request(app, &resolved.profile).await;
     }
@@ -1647,7 +1669,7 @@ pub(crate) fn count_bot_upgrade(app: &App, path: &str, caller: &Caller) -> Resul
 /// §9.8's API rate limit refusing one request: "every rejected action is logged with its reason", and
 /// R1717000 counts it, so a key refused past `API_REJECTION_ALERT_THRESHOLD` in the window raises
 /// `api.rejections.unusual`.
-fn refuse_rate_limited(app: &App, path: &str, key: &str, now: i64, wait: i64) -> ApiError {
+pub(crate) fn refuse_rate_limited(app: &App, path: &str, key: &str, now: i64, wait: i64) -> ApiError {
     log_warn("api.rate_limited", json!({ "path": path, "key": key }));
     if let Some(rejected) = app.limiter.note_rejection(key, now) {
         alert_unusual_api_rejections(key, rejected);

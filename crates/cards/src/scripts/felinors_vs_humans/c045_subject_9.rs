@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #45 Subject 9 (R5235000).
+//! SPEC §8.14 FvH #45 Subject 9 (R5235000, R767000).
 //! The Cry (R1); "Trap" is a Trap or a Field Trap card. Base draws up to `traps` different deck Traps,
 //! picked by the match rng (R60), each a real draw (`draw_from_library`: hand cap, cast on draw, R55), then
 //! adds a random shipped Trap (R380) for each the deck lacked. Radiant Recruits Traps top down, face-down

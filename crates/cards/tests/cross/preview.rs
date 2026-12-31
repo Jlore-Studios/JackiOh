@@ -48,7 +48,9 @@ const BOOK_WORM: &str = "classicplus-039";
 const CLASSIC_PLUS_C_PREVIEWED: [&str; 3] = [SNAKE, FROZEN_WASTES, BOOK_WORM];
 
 const EDWIN: &str = "stinkyscapeplus-162";
-const STINKYSCAPE_PLUS_R280: [&str; 1] = [EDWIN];
+/// R10343016: KPIs marks the cards it would destroy.
+const KPIS: &str = "stinkyscapeplus-164";
+const STINKYSCAPE_PLUS_R280: [&str; 2] = [EDWIN, KPIS];
 
 const KYS_FFT: &str = "felinorsvshumans-091";
 /// R280 formula cards of Felinors vs Humans (R5235000).
