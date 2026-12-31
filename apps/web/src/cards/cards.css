@@ -2820,6 +2820,11 @@
   white-space: nowrap;
 }
 
+/* #10444: a Battlegrounds portrait's marks (TableBadges.tsx), sized from its cell; over board.css's one size for a duel's. */
+.field-badges.table-badges :is(.keywords, .board-marks) {
+  font-size: clamp(var(--card-floor-chip), 13cqmin, var(--type-xs));
+}
+
 :is(.cf, .field-badges) .keyword[data-chip="hidden"] {
   display: none;
 }
