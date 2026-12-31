@@ -12115,6 +12115,7 @@
           }
         ],
         "head": "fda66c2cb3ef3a724347b905a546c8edbd07e8b5",
+        "interruptions": 0,
         "kind": "revise",
         "model": "opus",
         "provider": "claude-7",
