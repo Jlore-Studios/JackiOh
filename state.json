@@ -21239,6 +21239,8 @@
       }
     },
     "10664": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T20:05:45Z",
@@ -21252,8 +21254,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz JSON contract test plays the Jlards wave too\"} -->\n- Added the Jlards JSON contract test to [fuzz_json.rs](/home/runner/work/_temp/work/item-10659/crates/tools/tests/fuzz_json.rs): `fuzz_json_jlards_wave_is_one_object_with_the_queues_fields` runs the built binary as `fuzz --jlards --from 1 --seeds 1 --json` and pins the queue's contract through the e\u2026\n- How I tested it:\n- - `cargo test -p jackioh-tools --test fuzz_json` \u2014 all 6 tests pass, including the new one.\n- - Mutation check: I temporarily dropped `\"signature\"` from `Wave::json` in `fuzz.rs` and ran the new test with stall env vars forcing a Jlards failure entry. It failed as required (`failure without a 'signature'`, entry showing `\"start\":\"jlards\"`), then I reverted \u2014 `git diff` confirms only the tes\u2026\n- - `cargo fmt --check` passes and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` is clean.\n- Decisions the issue left open, all following the plan since the code confirmed it:\n- - One seed, not four, because `GameSetup::jlards` carries no rotation dimension like the handicap and Duos waves do \u2014 extra seeds would buy runtime with no new coverage.\n- - Reused the shared helpers instead of a Duos-style custom loop because Jlards failures serialize through the same `Wave::json` as the plain wave (confirmed in the mutation output).\n- - No spec or SURFACE edit and no ruling, because the test pins existing JSON fields without changing any specified behavior.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10659 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10659/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10659,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T20:47:19Z",
         "from_run": "53030394908",
         "gates": [
           {
@@ -21372,7 +21377,14 @@
         "source": "build",
         "until": "2026-12-31T21:16:03Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-31T20:46:03Z",
+      "run_id": "pending:e3474154-1798749998",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T20:47:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -49895,9 +49907,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T20:44:09Z",
+    "at": "2026-12-31T20:47:19Z",
     "url": "",
-    "what": "suggestions (rules) on muse-4"
+    "what": "review #10664 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-31T20:35:41Z",
