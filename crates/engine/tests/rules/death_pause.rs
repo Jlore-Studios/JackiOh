@@ -1,7 +1,7 @@
 //! A prompt opened by a §4.5 step 3 Death hook or a cast's Cry (SPEC §4.5, §9.3, §10.5, §10.6; R59, R64, R78,
-//! R83, R89, R113, R117, R122, R127): the sequence resumes out of `state.work` alone, holding no effect list,
-//! closure or units array (§9.3, R113); with nothing asking it runs in one call, `state.work` empty.
-//! Fixtures: `dp-` defs from index 2600 (BUILD §0).
+//! R83, R89, R113, R117, R122, R127): the sequence resumes out of `state.work` alone, which holds no effect
+//! list, closure or units array (§9.3, R113); with nothing asking it runs in one call, `state.work` empty.
+//! Fixtures: `dp-` from 2600 (BUILD §0).
 
 use jackioh_engine::play_steps::{PLAY_WORK_KIND, run_of};
 use jackioh_engine::prompts::{OpenPromptArgs, open_prompt, resume_self};
@@ -44,7 +44,7 @@ fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     json_as(card)
 }
 
-/// The note sink: a Field Spell in p1's backrow lane 5 recording the order.
+/// The note sink: a Field Spell in p1's backrow lane 5 logging the order.
 fn log_card() -> CardDef {
     def("log", 2601, "Field Spell", json!({}))
 }
@@ -135,7 +135,7 @@ fn note(entry: &str) -> Effect {
     Effect::new("dp:note", move |ctx| write(&mut *ctx.state, &entry))
 }
 
-/// R78, R89: notes `ctx.self`'s attack buff, 3 in the Death hook's snapshot, 0 on the reset instance.
+/// R78, R89: notes `ctx.self`'s attack buff: 3 in the Death hook's snapshot, 0 once reset.
 fn note_buff(label: &str) -> Effect {
     let label = label.to_string();
     Effect::new("dp:noteBuff", move |ctx| {
@@ -240,7 +240,6 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Past the mulligans, p1's main phase, the note log in p1's backrow lane 5.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
     let keep = ids(&state.players.p1.hand);
@@ -261,7 +260,6 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// The first item, owned or borrowed per `owed_work`.
 fn only_work<T: std::borrow::Borrow<WorkItem>>(items: Vec<T>) -> WorkItem {
     items
         .into_iter()
@@ -292,7 +290,7 @@ fn survives_json<T: serde::Serialize + serde::de::DeserializeOwned + PartialEq +
     assert_eq!(&back, value);
 }
 
-/// A unit with R78's strippable buff, marked destroyed: §4.5 step 1's other way in, no damage (§6.3).
+/// A unit with R78's strippable buff, marked destroyed: §4.5 step 1 without damage (§6.3).
 fn doomed(state: &mut GameState, def_id: &str, player: PlayerId, lane: i32) -> CardInstance {
     let card = put_at(state, def_id, slot(player, Row::Units, lane));
     let live = find_instance_mut(state, &card.id).expect("the doomed card on the field");
@@ -308,7 +306,6 @@ fn in_graveyard(state: &GameState, card: &CardInstance) -> bool {
         .any(|held| held.id == card.id)
 }
 
-/// A sink with its rng at the state's cursor, as reduce's; its events.
 fn with_sink(state: &mut GameState, run: impl FnOnce(&mut EngineSink<'_>)) -> Vec<GameEvent> {
     let (mut events, mut rng) = events_and_rng(state);
     run(&mut EngineSink::new(state, &mut events, &mut rng));
@@ -347,13 +344,13 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
         );
         assert!(events_of_type(&events, GameEventType::EnteredGraveyard).is_empty());
 
-        // R113, R117: the pass parked the asking card and the two after, in R68's order.
+        // R113, R117: parked: the asking card and the two after, in R68's order.
         let parked = only_work(owed_work(&state, Some(DEATHS_WORK)));
         assert_eq!(
             owed_ids(&parked.resume),
             Some(vec![first.id.clone(), second.id.clone(), far.id.clone()])
         );
-        // §9.3: plain data, no effect list, closure or live unit array.
+        // §9.3: plain data, no effect list, closure or live units.
         survives_json(&parked);
 
         // §10.1: the paused game round-trips and resumes from the copy.
@@ -432,7 +429,7 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
         assert_eq!(snapshot.buffs, AttackHealth { attack: 3, health: 0 });
 
         let done = answer(&round_trip(&state)).state;
-        // "tail:one:3", not "tail:one:0": the tail reads the card as it died.
+        // Not "tail:one:0": the tail reads the card as it died.
         assert_eq!(notes(&done), vec!["ask:one", "answered:one", "tail:one:3"]);
     }
 
@@ -482,7 +479,7 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
 
         let events = with_sink(&mut state, state_check);
 
-        // Every hook ran in R68's order in one call, each on its own snapshot.
+        // Every hook ran in R68's order in one call, on its own snapshot.
         assert_eq!(
             notes(&state),
             vec![
@@ -495,7 +492,7 @@ mod a_prompt_inside_4_5_step_3s_death_hooks_r89_r113_r117_r122 {
             ]
         );
         assert!(state.pending.is_none());
-        // Nothing parked: the machinery engages at a pause only (R117).
+        // Nothing parked: only a pause does that (R117).
         assert!(state.work.is_empty());
         assert_eq!(
             instance_ids(&events, GameEventType::EnteredGraveyard),
@@ -572,7 +569,7 @@ mod a_state_check_that_begins_while_a_prompt_is_already_open_4_5_r113_r117_r156 
         let mut state = playing("deaths-prompt-already-open");
         let dying = doomed(&mut state, &quiet_unit().id, P1, 1);
 
-        // R156: the board settles while an earlier question (a trap's, a card's) is open.
+        // R156: the board settles while an earlier question is open.
         let events = with_sink(&mut state, |sink| {
             let _ = open_prompt(
                 sink,
@@ -611,7 +608,7 @@ mod a_state_check_that_begins_while_a_prompt_is_already_open_4_5_r113_r117_r156 
         // Step 3 fired nothing: without R156 the question would be lost (`openPrompt` overwrites none).
         assert!(notes(&state).is_empty());
 
-        // All of step 3 is owed instead, in R68's order, as plain data (§9.3).
+        // All of step 3 is owed, in R68's order, as plain data (§9.3).
         let parked = only_work(owed_work(&state, Some(DEATHS_WORK)));
         assert_eq!(owed_ids(&parked.resume), Some(vec![dying.id.clone()]));
         survives_json(&parked);

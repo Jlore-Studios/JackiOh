@@ -2,11 +2,11 @@
 import type { AttackForecast } from "./AttackForecast";
 
 /**
- * The forecast of one seat's turn so far: every attack, and whether those on the enemy hero finish it.
+ * The forecast of one seat's turn so far.
  */
 export type CombatForecast = { 
 /**
- * One entry per `attack` in `legal_actions(state, seat)`, in its order.
+ * One per `attack` in `legal_actions(state, seat)`, in its order.
  */
 attacks: Array<AttackForecast>, 
 /**

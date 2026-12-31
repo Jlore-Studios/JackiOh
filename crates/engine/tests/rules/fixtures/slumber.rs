@@ -1,6 +1,5 @@
 //! Test-only cards for Dormant (SPEC §6.1, §6.2 "When this awakens", §6.3 Awaken, R1839000–R1839003):
-//! Stinkyscape's Dormant Units and cards that try to reach them. Ids `sl-…` from 18389, unique among
-//! fixtures.
+//! Stinkyscape's Dormant Units and cards that try to reach them. Ids `sl-…` from 18389.
 
 #![expect(
     non_upper_case_globals,
@@ -10,7 +9,7 @@
 use std::sync::LazyLock;
 
 use jackioh_engine::effects;
-// Names as a card script uses them, via the prelude (CLAUDE.md rule 5).
+// Imported as a card script does, via the prelude (CLAUDE.md rule 5).
 use jackioh_engine::prelude::{active_units_of, awaken, units_on_field_of, when_this_awakens};
 use jackioh_engine::testkit::*;
 
@@ -66,7 +65,7 @@ pub static napper: LazyLock<CardDef> = LazyLock::new(|| def(18392, "napper", "Un
 /// Unit +1/+1.
 pub static dozer: LazyLock<CardDef> =
     LazyLock::new(|| def(18409, "dozer", "Field Spell", 0, (0, 0), json!([])));
-/// A textless Field Spell a Transform makes of a Dormant one (R4816000).
+/// A textless Field Spell to Transform a Dormant one into (R4816000).
 pub static lamp: LazyLock<CardDef> =
     LazyLock::new(|| def(18389, "lamp", "Field Spell", 0, (0, 0), json!([])));
 /// "Aura: every Unit has +1/+1."
@@ -109,9 +108,7 @@ pub const LAUNCH: &str = "launch";
 /// The Starship's other ability, off while Dormant.
 pub const ZAP: &str = "zap";
 pub const LAUNCH_MANA: i32 = 3;
-/// The Imprisoned's awakening damage.
 pub const AWAKENING_DAMAGE: i32 = 3;
-/// The Imprisoned's start-of-turn damage.
 pub const START_OF_TURN_DAMAGE: i32 = 1;
 /// The Napper's Cry damage.
 pub const CRY_DAMAGE: i32 = 2;
@@ -297,7 +294,7 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         (
             heist.id.clone(),
             spell(hook(|ctx| {
-                // One `steal` per enemy unit, Dormant included: `steal` passes the Dormant one by (R1839000).
+                // One `steal` per enemy unit; it passes the Dormant one by (R1839000).
                 units_on_field_of(ctx.state, opponent_of(ctx.controller))
                     .into_iter()
                     .map(|unit| effects::steal(json_as(json!({ "instanceId": unit.id }))))
@@ -307,7 +304,7 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         (
             morph.id.clone(),
             spell(hook(|ctx| {
-                // The same cards: `transform` passes the Dormant one by (R1839000).
+                // `transform` passes the Dormant one by (R1839000).
                 units_on_field_of(ctx.state, opponent_of(ctx.controller))
                     .into_iter()
                     .map(|unit| {

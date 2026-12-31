@@ -9,11 +9,11 @@ export type HeroView = { health: number,
  */
 armor: number, 
 /**
- * R3540000: the Burn on this hero, absent at none; it ticks once at the end of the turn (R4154000).
+ * R3540000: absent at none; it ticks once at the end of the turn (R4154000).
  */
 burn?: number, 
 /**
- * R3540000: the Toxic on this hero, absent at none; it ticks at the start of its owner's turn.
+ * R3540000: absent at none; it ticks at its owner's turn start.
  */
 toxic?: number, 
 /**
@@ -22,11 +22,10 @@ toxic?: number,
  */
 powers: Array<HeroPowerView>, 
 /**
- * `powers[0] ?? null`: the one a single-button hero panel shows.
+ * The first of `powers`, for a single-button hero panel.
  */
 power: HeroPowerView | null, 
 /**
- * #936 S3, B61: in a Duos duel, this hero's team pool and whether its own HP is spent, public. Absent in
- * 1v1.
+ * #936 S3, B61: in a Duos duel, this hero's team pool and whether its own HP is spent, public.
  */
 duos?: DuosLife, };

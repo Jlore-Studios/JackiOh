@@ -1,4 +1,4 @@
-//! Trigger a Cry (docs/classic-sets.md B5 E13, R467), over `crate::cry_trigger`, which owns the sequence.
+//! Trigger a Cry (docs/classic-sets.md B5 E13, R467); `crate::cry_trigger` owns the sequence.
 
 use serde::{Deserialize, Serialize};
 
@@ -8,7 +8,6 @@ use crate::damage::DamageTarget;
 use crate::script::Effect;
 use crate::state::{CardInstance, GameState};
 
-/// `trigger_cry`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -49,12 +48,11 @@ pub fn trigger_cry(args: TriggerCryArgs) -> Effect {
     })
 }
 
-/// B5 E13: whether this card's Cry can trigger where it lies (a target check).
+/// B5 E13: whether this card's Cry can trigger where it lies.
 pub fn has_triggerable_cry(state: &GameState, card: &CardInstance) -> bool {
     cry_place_of(state, card).is_some()
 }
 
-/// `trigger_death`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -63,8 +61,8 @@ pub struct TriggerDeathArgs {
     pub instance_id: String,
 }
 
-/// R4154205 (Stinkyscape #70): run `instanceId`'s Death as it stands, without its dying, as its controller's;
-/// nothing if off the field or Deathless.
+/// R4154205 (Stinkyscape #70): run `instanceId`'s Death, without its dying, as its controller's; nothing if
+/// off the field or Deathless.
 pub fn trigger_death(args: TriggerDeathArgs) -> Effect {
     Effect::new("triggerDeath", move |ctx| {
         let Some(card) = instance_on_its_stay(ctx, &args.instance_id) else {

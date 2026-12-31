@@ -1,6 +1,5 @@
-//! The combat forecast (R3100000, SPEC §9.10): what each attack a seat may declare would do, held to the
-//! engine's combat via `PlayedAttack::read`, as the fuzz's I18 does (#4111). R4290000 adds Cleave and
-//! Trample.
+//! The combat forecast (R3100000, SPEC §9.10) of each attack a seat may declare, held to the engine's combat
+//! via `PlayedAttack::read`, as the fuzz's I18 does (#4111). R4290000 adds Cleave and Trample.
 
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
@@ -35,7 +34,7 @@ fn forecast_of(state: &GameState, attacker_id: &str, target_id: &str) -> Option<
         .find(|entry| entry.attacker_id == attacker_id && entry.target_id == target_id)
 }
 
-/// What the engine's combat did when `attacker_id` attacked `target_id` (R4290000).
+/// What the engine's combat did (R4290000).
 fn play_out(state: &GameState, attacker_id: &str, target_id: &str) -> PlayedAttack {
     let splashed: Vec<String> = forecast_of(state, attacker_id, target_id)
         .map(|entry| entry.splash.into_iter().map(|hit| hit.instance_id).collect())
@@ -109,7 +108,7 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
             play_out(&state, &striker.id, &shield.id)
         );
 
-        // The shield is gone once it broke: the next blow lands whole.
+        // The shield broke.
         let after = act_ok(&state, attack_of(&striker.id, &shield.id)).state;
         assert!(!unit_has(
             &after,
@@ -200,7 +199,7 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
         put_at(&mut hidden, &snare.id, back_slot(P2, 1));
         assert_eq!(combat_forecast(&hidden, P1), plain_forecast);
 
-        // A Field Spell, which both players read, counts: Anti-oneshot Armor caps a hit on its hero.
+        // A Field Spell is public, so it counts: Anti-oneshot Armor caps a hit on its hero.
         let mut visible = state.clone();
         put_at(&mut visible, &anti_oneshot().id, back_slot(P2, 1));
         let plain_hit = forecast_of(&state, &striker.id, "hero-p2").expect("the hero may be attacked");
@@ -217,7 +216,7 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
     fn r2179005_a_capped_attacker_outlasts_a_first_strike_defender_and_lands_its_blow() {
         let mut state = board("r2179005-first-strike");
         damage_combat::register();
-        // A 4/4 capping each hit on it at 1 into a 4/4 First Strike: the strike back deals 1 first.
+        // Capped at 1 a hit, into a First Strike, whose strike back lands first.
         let guard = put_at(&mut state, &damage_combat::self_guard.id, unit_slot(P1, 1));
         let striker = put_at(&mut state, &first_striker.id, unit_slot(P2, 1));
 
@@ -231,7 +230,7 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
     }
 }
 
-/// The bodies the property test pairs: every keyword changing a blow or what comes back.
+/// Every keyword changing a blow or what comes back.
 fn bodies() -> Vec<CardDef> {
     vec![
         plain.clone(),
@@ -261,13 +260,13 @@ fn grants() -> Vec<Keyword> {
         Keyword::Armor { n: 1 },
         Keyword::Armor { n: 3 },
         Keyword::Indestructible,
-        // R5236010: a Fragile unit falls to any hit lowering its Health (blow, strike back, Cleave, sweep).
+        // R5236010: any hit lowering its Health fells it (blow, strike back, Cleave, sweep).
         Keyword::Fragile,
     ]
 }
 
-/// A body with up to two keywords, maybe in Defense (Armor +1 and Taunt, §4.1), maybe hurt, never to 0 (the
-/// state check's).
+/// Up to two keywords, maybe in Defense (Armor +1 and Taunt, §4.1), maybe hurt, never to 0 (the state
+/// check's).
 fn dress(state: &mut GameState, unit_id: &str, rng: &mut Rng) {
     let pool = grants();
     let mut keywords = Vec::new();
@@ -287,7 +286,6 @@ fn dress(state: &mut GameState, unit_id: &str, rng: &mut Rng) {
     }
 }
 
-/// Every attack's forecast on a random board, held to the reducer.
 #[test]
 fn r3100000_every_forecast_attack_is_what_the_engine_s_combat_does() {
     const CASES: i32 = 400;
@@ -335,7 +333,7 @@ fn r3100000_every_forecast_attack_is_what_the_engine_s_combat_does() {
             stopped += i32::from(forecast.dealt == 0);
         }
     }
-    // The cases must reach every branch, or the comparison proves little.
+    // The cases must reach every branch to prove much.
     assert!(checked > CASES, "checked {checked} attacks");
     assert!(
         pops > 10 && kills > 10 && stopped > 10,
@@ -351,7 +349,6 @@ fn pool_board(seed: &str) -> GameState {
     state
 }
 
-/// A face-up, unspent damage pool of `POOL_SIZE` in `player`'s backrow.
 fn put_pool(state: &mut GameState, player: PlayerId) -> CardInstance {
     let pool = put_at(state, POOL, back_slot(player, 1));
     assert_eq!(damage_pool_left(state, &live(state, &pool)), Some(POOL_SIZE));
@@ -430,7 +427,7 @@ mod r4032000_the_forecast_reads_the_pool_and_conversion {
         assert_eq!((forecast.dealt, forecast.taken), (0, 3));
         assert!(!forecast.kills);
 
-        // An Indestructible unit takes nothing, the pool stays whole (§4.4 step 4).
+        // Indestructible takes nothing; the pool stays whole (§4.4 step 4).
         assert_eq!(forecast_played(&state, &striker.id, &stone.id).dealt, 0);
         let after = act_ok(&state, attack_of(&striker.id, &stone.id));
         assert_eq!(
@@ -458,11 +455,11 @@ mod r4032000_the_forecast_reads_the_pool_and_conversion {
         // R345: p1's turn stays open: no Burn ticks at p2's start.
         state.players.p1.auto_end_turn = Some(false);
 
-        // §4.4 step 3a: the hit is Burn, not damage; the strike back is damage.
+        // §4.4 step 3a: the hit is Burn, not damage.
         let forecast = forecast_played(&state, &volcanic.id, &wall.id);
         assert_eq!((forecast.dealt, forecast.taken), (0, 2));
         assert!(!forecast.kills);
-        // Step 1 comes first: the blow still breaks a Divine Shield.
+        // Step 1 first: the blow still breaks a Divine Shield.
         let forecast = forecast_played(&state, &volcanic.id, &shield.id);
         assert_eq!(forecast.dealt, 0);
         assert!(forecast.pops);
@@ -474,7 +471,7 @@ mod r4032000_the_forecast_reads_the_pool_and_conversion {
     }
 }
 
-/// `board` plus the combat judge's fixtures (`cj-banisher`, a 2/2 whose damage exiles what it lands on).
+/// `cj-banisher`: a 2/2 whose damage exiles.
 fn banisher_board(seed: &str) -> GameState {
     let state = board(seed);
     register_combat_judge_fixtures();
@@ -484,7 +481,7 @@ fn banisher_board(seed: &str) -> GameState {
 mod r4111000_the_forecast_reads_exile_on_damage {
     use super::*;
 
-    /// The forecast's (dealt, taken, kills, survives), held to the combat.
+    /// (dealt, taken, kills, survives)
     fn forecast_and_play(state: &GameState, attacker_id: &str, target_id: &str) -> (i32, i32, bool, bool) {
         let forecast = forecast_played(state, attacker_id, target_id);
         (forecast.dealt, forecast.taken, forecast.kills, forecast.survives)
@@ -495,7 +492,7 @@ mod r4111000_the_forecast_reads_exile_on_damage {
         let mut state = banisher_board("r4111000-blow");
         let exiler = put_at(&mut state, &banisher.id, unit_slot(P1, 1)); // 2/2
         let wall = put_at(&mut state, &plain.id, unit_slot(P2, 1)); // 3/3
-        // 2 is short of 3 health, but the exile removes the wall (R1124).
+        // 2 is short of 3 health, but the exile removes it (R1124).
         assert_eq!(
             forecast_and_play(&state, &exiler.id, &wall.id),
             (2, 3, true, false)
@@ -520,7 +517,7 @@ mod r4111000_the_forecast_reads_exile_on_damage {
         let striker = put_at(&mut state, &big_body.id, unit_slot(P1, 1)); // 5/10
         let exiler = put_at(&mut state, &banisher.id, unit_slot(P2, 1)); // 2/2
         grant(&mut state, &exiler.id, Keyword::FirstStrike);
-        // §4.3 step 1: the banisher's 2 first marks the 10-health attacker, which lands nothing.
+        // §4.3 step 1: the banisher's 2 marks the attacker first, so it lands nothing.
         assert_eq!(
             forecast_and_play(&state, &striker.id, &exiler.id),
             (0, 2, false, false)
@@ -533,7 +530,7 @@ mod r4111000_the_forecast_reads_exile_on_damage {
         let exiler = put_at(&mut state, &banisher.id, unit_slot(P1, 1)); // 2/2
         let wall = put_at(&mut state, &armored.id, unit_slot(P2, 1)); // 7/7 Armor 7
         let shield = put_at(&mut state, &shielded.id, unit_slot(P2, 2)); // 2/2 Divine Shield
-        // Armor takes the whole blow: nothing lands or is marked (R1124).
+        // Armor takes it all: nothing lands or is marked (R1124).
         assert_eq!(
             forecast_and_play(&state, &exiler.id, &wall.id),
             (0, 7, false, false)
@@ -544,8 +541,7 @@ mod r4111000_the_forecast_reads_exile_on_damage {
     }
 }
 
-/// `board` plus the geometry fixtures (`geo-fuse`, a 2/20 Ranged Unit whose attacks weigh 5× in its lane, 3×
-/// beside it).
+/// `geo-fuse`: a 2/20 Ranged Unit, its attacks 5× in its lane, 3× beside it.
 fn sweep_board(seed: &str) -> GameState {
     let state = board(seed);
     register_geometry_fixtures();
@@ -555,7 +551,7 @@ fn sweep_board(seed: &str) -> GameState {
 mod r4156000_the_forecast_strikes_back_a_sweeper_plain {
     use super::*;
 
-    /// The forecast's (dealt, taken, kills, survives), held to the combat.
+    /// (dealt, taken, kills, survives)
     fn forecast_and_play(state: &GameState, attacker_id: &str, target_id: &str) -> (i32, i32, bool, bool) {
         let forecast = forecast_played(state, attacker_id, target_id);
         (forecast.dealt, forecast.taken, forecast.kills, forecast.survives)
@@ -567,7 +563,7 @@ mod r4156000_the_forecast_strikes_back_a_sweeper_plain {
         let across = put_at(&mut state, &plain.id, unit_slot(P1, 1)); // 3/3
         let beside = put_at(&mut state, &plain.id, unit_slot(P1, 2)); // 3/3
         let fuse = put_at(&mut state, FUSE, unit_slot(P2, 1)); // 2/20
-        // 2 back from either lane, unweighted (10 across, 6 beside).
+        // 2 back, unweighted.
         for striker in [&across, &beside] {
             assert_eq!(
                 forecast_and_play(&state, &striker.id, &fuse.id),
@@ -582,8 +578,7 @@ mod r4156000_the_forecast_strikes_back_a_sweeper_plain {
         let striker = put_at(&mut state, &plain.id, unit_slot(P1, 1)); // 3/3
         let fuse = put_at(&mut state, FUSE, unit_slot(P2, 1)); // 2/20
         grant(&mut state, &fuse.id, Keyword::FirstStrike);
-        // First Strike hits for 2, short of 3 health, so the blow lands; weighted, the 10 would have killed
-        // first.
+        // First Strike's 2 is short of 3 health, so the blow lands; weighted, 10 would have killed first.
         assert_eq!(
             forecast_and_play(&state, &striker.id, &fuse.id),
             (3, 2, false, true)
@@ -594,8 +589,8 @@ mod r4156000_the_forecast_strikes_back_a_sweeper_plain {
 mod r4221003_the_forecast_counts_a_sweep_s_trample_onto_the_hero {
     use super::*;
 
-    /// Fuzz seed 7606: a trampling sweeper's attack on the hero sweeps the enemy Units too (R3554008), each
-    /// hit's excess going on to the hero (§4.4 step 9), as Cleave's does (R176).
+    /// Fuzz seed 7606: a trampling sweeper's attack on the hero sweeps the enemy Units too (R3554008), their
+    /// excess going on to the hero (§4.4 step 9), as Cleave's does (R176).
     #[test]
     fn r4221003_a_trampling_sweeper_s_attack_on_the_hero_counts_its_sweep_s_excess() {
         let mut state = sweep_board("r4221003-forecast");
@@ -612,7 +607,7 @@ mod r4221003_the_forecast_counts_a_sweep_s_trample_onto_the_hero {
         assert!(combat_forecast(&state, P1).lethal);
     }
 
-    /// No Trample: the sweep's hits end on their Units; the hero takes the blow alone.
+    /// No Trample: the hero takes the blow alone.
     #[test]
     fn r4221003_a_sweeper_with_no_trample_deals_the_hero_its_blow_alone() {
         let mut state = sweep_board("r4221003-no-trample");
@@ -623,8 +618,8 @@ mod r4221003_the_forecast_counts_a_sweep_s_trample_onto_the_hero {
     }
 }
 
-/// `giga.rs`'s board (R3546001): a 3/8 Cleave Unit in p1's lane 3 facing a 2/6 GIGA on p2's lanes 1 and 2 and
-/// a 1/3 in lane 3.
+/// `giga.rs`'s board (R3546001): a 3/8 Cleave Unit in lane 3 facing a 2/6 GIGA on lanes 1 and 2 and a 1/3 in
+/// lane 3.
 fn giga_board(seed: &str) -> (GameState, String, String, String) {
     register_giga_fixtures();
     let mut s = scenario(json!({
@@ -659,7 +654,7 @@ fn splash_on<'a>(forecast: &'a AttackForecast, id: &str) -> &'a SplashHit {
 mod r4290000_splash_and_overflow {
     use super::*;
 
-    /// A 3/8 Cleave Unit in p1's lane 2, `target` across, `left` and `right` beside it.
+    /// A 3/8 Cleave Unit in p1's lane 2, `target` across, the others beside it.
     fn cleave_board(
         seed: &str,
         target: &CardDef,
@@ -745,7 +740,7 @@ mod r4290000_splash_and_overflow {
                 .collect::<Vec<_>>(),
             vec![right.as_str()]
         );
-        // The blow's 3 and the right's 3 each end on a 3/3: no excess.
+        // The blow's and the right's 3 each end on a 3/3: no excess.
         assert_eq!(forecast.overflow, None);
     }
 
@@ -791,7 +786,7 @@ mod r4290000_splash_and_overflow {
         put_at(&mut state, &plain.id, unit_slot(P2, 1));
         put_at(&mut state, &plain.id, unit_slot(P2, 3));
         put_pool(&mut state, P2);
-        // The pool's 5 soaks the blow's 3, then 2 of the first Cleave hit (R4032000).
+        // The pool's 5 soaks the 3, then 2 of the first Cleave hit (R4032000).
         let forecast = forecast_played(&state, &striker.id, &target.id);
         assert_eq!(forecast.dealt, 0);
         let mut dealt: Vec<i32> = forecast.splash.iter().map(|hit| hit.dealt).collect();
@@ -824,7 +819,7 @@ mod r4290000_splash_and_overflow {
             forecast.overflow
         );
 
-        // Anti-oneshot Armor caps the 9 a 12/8 tramples past a 3/3, as one instance.
+        // Anti-oneshot Armor caps the 9 past a 3/3, as one instance.
         let mut state = board("r4290000-overflow-cap");
         let striker = put(
             &mut state,
@@ -858,7 +853,7 @@ mod r4290000_splash_and_overflow {
             );
         }
         // Three 2s past a 1-health unit, each its own hit (R176): the first wears off Armor 1, the others
-        // land whole (R5183000): 1 + 2 + 2.
+        // land whole (R5183000).
         assert_eq!(forecast.overflow.map(|overflow| overflow.dealt), Some(5));
     }
 
@@ -885,7 +880,7 @@ mod r4290000_splash_and_overflow {
     }
 }
 
-/// Every attack a Cleave Unit may declare on a random board of three, half with Trample, held to the reducer
+/// Every attack of a Cleave Unit on a random board of three, half with Trample, held to the reducer
 /// (R4290000).
 #[test]
 fn r4290000_every_cleave_and_trample_forecast_is_what_the_engine_s_combat_does() {
@@ -937,7 +932,7 @@ fn r4290000_every_cleave_and_trample_forecast_is_what_the_engine_s_combat_does()
             overflowed += usize::from(forecast.overflow.is_some());
         }
     }
-    // The cases must reach every new branch, or the comparison proves little.
+    // The cases must reach every new branch to prove much.
     assert!(checked > CASES, "checked {checked} attacks");
     assert!(
         splashed > 20 && popped > 3 && overflowed > 5,
@@ -948,8 +943,8 @@ fn r4290000_every_cleave_and_trample_forecast_is_what_the_engine_s_combat_does()
 mod r4290001_a_sweeping_cleaver_s_splash_counts_its_sweep {
     use super::*;
 
-    /// `geo-fuse` with Cleave in p1's lane 2: each neighbour takes Cleave's 2, then the sweep's 2×3 = 6
-    /// (`combat::strike` runs `cleave`, then `sweep`, R3554008).
+    /// `geo-fuse` with Cleave in p1's lane 2: each neighbor takes Cleave's 2, then the sweep's 2×3 = 6
+    /// (R3554008).
     fn sweep_cleave_board(
         seed: &str,
         left: &CardDef,
@@ -964,8 +959,7 @@ mod r4290001_a_sweeping_cleaver_s_splash_counts_its_sweep {
         (state, fuse.id, target.id, left.id, right.id)
     }
 
-    /// The review's board: a 3/3 Cleave's 2 leaves standing falls to the sweep; a 5/10 at 8 falls to both
-    /// hits.
+    /// A 3/3 Cleave's 2 leaves standing falls to the sweep; a 5/10 at 8 falls to both hits.
     #[test]
     fn r4290001_a_neighbour_the_sweep_finishes_is_destroyed() {
         let (mut state, fuse, target, left, right) = sweep_cleave_board("r4290001-finish", &plain, &big_body);
@@ -990,8 +984,8 @@ mod r4290001_a_sweeping_cleaver_s_splash_counts_its_sweep {
         assert_eq!((big.dealt, big.kills), (2, false), "2 and 6 fall short of 10");
     }
 
-    /// Cleave breaks a Divine Shield, so the sweep lands in full; a trampling sweeper's excess is read at the
-    /// health Cleave left.
+    /// Cleave breaks a Divine Shield, so the sweep lands in full; its Trample excess is read at the health
+    /// Cleave left.
     #[test]
     fn r4290001_the_sweep_lands_past_the_shield_cleave_broke() {
         let (mut state, fuse, target, left, right) = sweep_cleave_board("r4290001-shield", &shielded, &plain);
@@ -1004,7 +998,7 @@ mod r4290001_a_sweeping_cleaver_s_splash_counts_its_sweep {
         let forecast = forecast_played(&state, &fuse, &target);
         assert!(splash_on(&forecast, &right).kills);
         // The blow's 10 meets the 5/10's 10; the sweep's 6 tramples 6 - 2 past the bare 2/2, 6 - 1 past the
-        // 3/3 Cleave left at 1.
+        // 3/3 left at 1.
         let overflow = forecast.overflow.expect("the sweep tramples on");
         assert_eq!((overflow.hero_id.as_str(), overflow.dealt), ("hero-p2", 4 + 5));
     }
@@ -1014,14 +1008,13 @@ mod r4379000_the_forecast_settles_the_state_check {
     use super::*;
     use crate::rules::fixtures::aura_deaths::{aura_board, register_sweeper, stack_on};
 
-    /// The state check's passes after `attacker` attacks `target`.
     fn passes_of(state: &GameState, attacker: &str, target: &str) -> Vec<Vec<String>> {
         let aimed = attack_target_of(state, target).expect("a target on the board");
         attack_deaths(state, &live(state, attacker), &aimed).passes
     }
 
-    /// Fuzz seed 6180 via Cleave: killing the Charger beside the target drops the Big Body's +2 aura, so the
-    /// blow's 1-health leftover falls next pass (§4.5 step 1).
+    /// Fuzz seed 6180 via Cleave: killing the Charger drops the Big Body's +2 aura, so the blow's 1-health
+    /// leftover falls next pass (§4.5 step 1).
     #[test]
     fn r4379000_a_cleave_that_kills_the_neighbour_holding_its_target_up_kills_the_target() {
         let (state, attacker, defender, aura) = aura_board("r4379000-cleave", &cleaver.id, 2);
@@ -1037,7 +1030,7 @@ mod r4379000_the_forecast_settles_the_state_check {
             vec![vec![aura.clone()], vec![defender.clone()]]
         );
 
-        // Out of Cleave's reach, the Charger holds the Big Body up at 1.
+        // Out of Cleave's reach, the Charger holds it up at 1.
         let (state, attacker, defender, _) = aura_board("r4379000-cleave-out-of-reach", &cleaver.id, 3);
         assert!(!forecast_played(&state, &attacker, &defender).kills);
         assert!(passes_of(&state, &attacker, &defender).is_empty());
@@ -1051,7 +1044,7 @@ mod r4379000_the_forecast_settles_the_state_check {
         assert!(!forecast_played(&state, &attacker, &defender).kills);
     }
 
-    /// The seed's own shape: a sweep hit kills the Charger; the Big Body falls a pass later.
+    /// The seed's own shape: a sweep kills the Charger; the Big Body falls a pass later.
     #[test]
     fn r4379000_a_sweep_that_kills_its_target_s_aura_bearer_kills_the_target() {
         let (state, attacker, defender, aura) = aura_board("r4379000-sweep", &plain.id, 2);
@@ -1068,8 +1061,8 @@ mod r4379000_the_forecast_settles_the_state_check {
         );
     }
 
-    /// Every hit lands before any check (R59), so the aura's later loss sends nothing on. A game-ending
-    /// overflow ends it after the first pass (§4.5 step 2).
+    /// Every hit lands before any check (R59), so the aura's later loss sends nothing on. Game-ending
+    /// overflow stops at the first pass (§4.5 step 2).
     #[test]
     fn r4379000_a_trample_blow_is_dealt_on_the_standing_board() {
         let (mut state, attacker, defender, aura) = aura_board("r4379000-trample", &cleaver.id, 2);
@@ -1092,7 +1085,7 @@ mod r4379000_the_forecast_settles_the_state_check {
         assert_eq!(passes_of(&state, &attacker, &defender), vec![vec![aura]]);
     }
 
-    /// A sweep on the hero takes the Charger, a pass later the Big Body; a game-ending blow ends it after the
+    /// A sweep on the hero takes the Charger, a pass later the Big Body; a game-ending blow stops at the
     /// first pass (§4.5 step 2).
     #[test]
     fn r4379000_a_sweep_on_the_hero_settles_and_the_lethal_sum_agrees() {
@@ -1121,8 +1114,7 @@ mod r4379000_the_forecast_settles_the_state_check {
         assert_eq!((lethal, ended), (true, true));
     }
 
-    /// §4.5 step 4: a Reborn Charger is back at 1 health before the next pass, its aura too (R83): the Big
-    /// Body stands.
+    /// §4.5 step 4: a Reborn Charger and its aura are back before the next pass (R83): the Big Body stands.
     #[test]
     fn r4379000_a_reborn_neighbour_comes_back_before_the_next_pass() {
         let (mut state, attacker, defender, aura) = aura_board("r4379000-reborn", &cleaver.id, 2);
@@ -1134,7 +1126,7 @@ mod r4379000_the_forecast_settles_the_state_check {
     }
 
     /// R13: a card dormant beneath the dying Charger is not foretold: the forecast reads a pile as a lone
-    /// Charger (I18 does not judge it, R4221002).
+    /// Charger (not judged by I18, R4221002).
     #[test]
     fn r4379000_the_settle_reads_no_card_beneath_a_pile() {
         let (state, attacker, defender, aura) = aura_board("r4379000-pile", &cleaver.id, 2);
@@ -1176,13 +1168,13 @@ mod r4379000_the_forecast_settles_the_state_check {
     }
 }
 
-/// R7770007, R4379000 (fuzz seed 18949): a linked pair's second death comes a pass after the first.
+/// R7770007, R4379000 (fuzz seed 18949): a linked pair's second death comes a pass later.
 mod r7770007_the_forecast_reads_a_linked_pair {
     use super::*;
     use crate::rules::fixtures::harness::run_as_p1;
     use jackioh_engine::effects::TargetSpec;
 
-    /// A 3-Attack Cleaver facing `target_def`, a 3/3 Charger beside it, the two linked; the three ids.
+    /// A 3-Attack Cleaver facing `target_def`, linked to the 3/3 Charger beside it; the three ids.
     fn linked_board(seed: &str, target_def: &str) -> (GameState, String, String, String) {
         let mut state = board(seed);
         let attacker = put_at(&mut state, &cleaver.id, unit_slot(P1, 1)).id;
@@ -1216,7 +1208,7 @@ mod r7770007_the_forecast_reads_a_linked_pair {
         );
     }
 
-    /// The other way round: the blow kills its target, and the linked neighbour the splash left standing falls.
+    /// The other way round: the blow kills its target, so the linked neighbor the splash spared falls.
     #[test]
     fn r7770007_a_blow_that_kills_a_linked_target_kills_the_partner_beside_it() {
         let (mut state, attacker, target, beside) = linked_board("r7770007-forecast-splash", &plain.id);
@@ -1228,7 +1220,7 @@ mod r7770007_the_forecast_reads_a_linked_pair {
         assert!(forecast.kills && splash_on(&forecast, &beside).kills);
     }
 
-    /// R46: Indestructible holds against the link's destroy. R1839000: nothing reaches a Dormant partner.
+    /// R46: Indestructible holds against the link. R1839000: nothing reaches a Dormant partner.
     #[test]
     fn r7770007_r46_an_indestructible_partner_stands() {
         let (mut state, attacker, target, _) = linked_board("r7770007-forecast-held", &big_body.id);
@@ -1236,7 +1228,7 @@ mod r7770007_the_forecast_reads_a_linked_pair {
         assert!(!forecast_played(&state, &attacker, &target).kills);
     }
 
-    /// R78, R83: a Reborn partner's first death still takes the other; back, it is linked to nothing.
+    /// R78, R83: a Reborn partner's first death still takes the other; back, it is unlinked.
     #[test]
     fn r7770007_a_reborn_partner_s_death_takes_the_target() {
         let (mut state, attacker, target, beside) = linked_board("r7770007-forecast-reborn", &big_body.id);

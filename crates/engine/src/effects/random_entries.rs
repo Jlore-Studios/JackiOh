@@ -1,10 +1,8 @@
 //! Pick N different entries of a list (Meditative #49.1 YileGPT Prime, MD-C23): Call to Chaos's Radiant draw
-//! (R423) as a verb. N different entries (R60), rolled as the effect resolves, done in list order and named
-//! first (R436); N at or past the length does all, drawing nothing.
-//!
-//! Rolling at resolution keeps a replay that stops on a prompt in step (§10.7). The picked indices are the
-//! part's memo, so resuming rolls nothing twice; the announcement heads the part, so a resumed part never
-//! repeats it (R436).
+//! (R423) as a verb. N different entries (R60), done in list order and named first (R436); N at or past the
+//! length does all, drawing nothing. Rolling at resolution keeps a replay that stops on a prompt in step
+//! (§10.7). The picked indices are the part's memo, so resuming rolls nothing twice; the announcement heads
+//! the part, so a resumed part never repeats it (R436).
 
 use serde_json::json;
 
@@ -64,7 +62,7 @@ pub fn do_random_entries(args: DoRandomEntriesArgs) -> Effect {
                 }
             }
         };
-        // R436: announced first; R4707000: with the picks' places, unless all were done.
+        // R436: announced first; R4707000: with the picks' places, unless all are done.
         let place = |at: usize| crate::capped_i32(at);
         let roll = (picked.len() < args.entries.len()).then(|| {
             (

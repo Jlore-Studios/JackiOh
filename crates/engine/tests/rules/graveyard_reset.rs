@@ -2,8 +2,7 @@
 //! `costMod` and `costOverride` too, so it costs its printed cost (R65) there. Its Radiant face, tuning,
 //! Brittle and times-played counts and enchantments stay; a fused card keeps its fused cost. A price given on
 //! the way to a hand, or kept from field to hand (R78), stands. #473's loop (C+ #54's (0) Book of Stats
-//! replayed free under C #90's reward L) is proved on the real cards in
-//! `crates/cards/src/scripts/classic/c090_in_too_deep.rs`.
+//! replayed free under C #90's reward L) is proved on the real cards in `c090_in_too_deep.rs`.
 
 use jackioh_engine::effects::{
     ReturnRandomFromGraveyardArgs, bounce, discard, exile, return_random_from_graveyard,
@@ -20,7 +19,7 @@ use crate::rules::fixtures::play_pipeline_b::{
 
 const P1: PlayerId = PlayerId::P1;
 
-/// A vanilla (1) Unit of `fixtures/catalog.rs`, and a second to fuse with.
+/// Vanilla (1) Units of `fixtures/catalog.rs`, to fuse.
 const VANILLA_A: &str = "fx-1";
 const VANILLA_B: &str = "fx-2";
 
@@ -122,7 +121,7 @@ fn r766_a_card_given_0_in_hand_and_discarded_is_played_from_the_graveyard_at_its
     assert_eq!(price(&state, &book.id), 1);
     assert_eq!(plays_in(&state, P1, &book.id).len(), 1);
 
-    // Each graveyard play pays the printed (1); the card lands back at (1).
+    // Each graveyard play pays the printed (1), and the card lands at (1).
     let mana = state.players.p1.mana.current;
     let played = act_result(
         &state,
@@ -175,7 +174,7 @@ fn r766_a_buffed_unit_reaches_the_graveyard_unbuffed_at_its_printed_cost_and_a_b
     assert_eq!(price_of(&dead), (0, None));
     assert_eq!(price(&state, &dying.id), 2);
 
-    // A bounce is no graveyard: R78 resets the unit, keeping its price in hand.
+    // A bounce is no graveyard: R78 resets the unit, keeping its price.
     run(&mut state, bounce(json_as(chosen())), Some(&bounced.id));
     let home = live(&state, &bounced.id);
     assert_eq!(home.zone, Zone::Hand { player: P1 });

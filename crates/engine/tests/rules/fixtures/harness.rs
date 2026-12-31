@@ -1,10 +1,10 @@
-//! Helpers shared by the engine tests. `setup_catalog` registers through the testkit's thread-local override,
-//! for the calling test's thread only (docs/v0.3.0/SURFACE.md §8); `put` returns an owned copy (change a card
-//! through `find_instance_mut`).
+//! Helpers shared by the engine tests. `setup_catalog` registers through the testkit's override, for the
+//! calling test's thread only (docs/v0.3.0/SURFACE.md §8); `put` returns an owned copy (change a card through
+//! `find_instance_mut`).
 //!
-//! The rules tests take these helpers from here: crates/scans/tests/acceptance.rs refuses a copy, a local
-//! `static NONCE`, a local struct of just `events` and `rng`, or a card lookup of their own (#3827, #5501). A
-//! file calling one `run` or `playing` imports it under that name.
+//! The rules tests take these from here: crates/scans/tests/acceptance.rs refuses a copy, a local `static
+//! NONCE`, a local struct of just `events` and `rng`, or a card lookup of their own (#3827, #5501). A file
+//! calling one `run` or `playing` imports it under that name.
 
 use std::borrow::Borrow;
 use std::cell::Cell;
@@ -29,8 +29,8 @@ static SETUP_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(||
     merged
 });
 
-/// The fixture catalog and scripts every engine test starts from, built once and shared (#8780). A test that
-/// changes a card registers its own clone of `registered_catalog()`.
+/// The fixture catalog and scripts every engine test starts from, built once (#8780). A test changing a card
+/// registers its own clone of `registered_catalog()`.
 pub fn setup_catalog() {
     jackioh_ai::register_judge();
     register_shared_cards(&SETUP_CATALOG, &SETUP_SCRIPTS);
@@ -82,8 +82,7 @@ pub fn slot(player: PlayerId, row: Row, lane: i32) -> ZoneSlot {
     ZoneSlot { player, row, lane }
 }
 
-/// A new `def_id` of the slot's player, placed in it; `options` is `json!({})` or `json!({ "radiant": true
-/// })`.
+/// A new `def_id` of the slot's player, placed; `options` is `{}` or `{ "radiant": true }`.
 pub fn put(state: &mut GameState, def_id: &str, at: ZoneSlot, options: Value) -> CardInstance {
     let player = at.player;
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
@@ -112,7 +111,6 @@ pub fn back_slot(player: PlayerId, lane: i32) -> ZoneSlot {
     slot(player, Row::Backrow, lane)
 }
 
-/// `put` with default options.
 pub fn put_at(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
     put(state, def_id, at, Value::Null)
 }
@@ -127,8 +125,7 @@ pub fn in_hand(state: &mut GameState, def_id: &str, player: PlayerId, count: i32
         .collect()
 }
 
-/// Sets the player's library, top first, as their own deck: known to them (R311), dealt, not Created (R943),
-/// like the testkit scenario's.
+/// Sets the player's library, top first, as their own deck: known to them (R311), dealt, not Created (R943).
 pub fn set_library(
     state: &mut GameState,
     player: PlayerId,
@@ -194,8 +191,8 @@ pub fn spread(mut base: Value, extra: Value) -> Value {
 }
 
 thread_local! {
-    /// The rules tests' one nonce counter: libtest gives each test a thread, so its nonces run `act-1`,
-    /// `act-2`, … every run.
+    /// The one nonce counter: libtest gives each test a thread, so its nonces run `act-1`, `act-2`, … every
+    /// run.
     static NONCE: Cell<u32> = const { Cell::new(0) };
 }
 
@@ -207,8 +204,8 @@ pub fn next_nonce() -> String {
     })
 }
 
-/// `body` (an `ActionInput` or its JSON, `playerId` included) as an action with the next nonce, replacing any
-/// it carries.
+/// `body` (an `ActionInput` or its JSON, `playerId` included) as an action with the next nonce, replacing
+/// any.
 pub fn next_action(body: impl Serialize) -> Action {
     json_as::<ActionInput>(json_of(body)).with_nonce(next_nonce())
 }
@@ -239,7 +236,7 @@ pub fn act_logged(state: &GameState, body: impl Serialize, log: &mut Vec<Action>
     result
 }
 
-/// `act` with a given nonce, so two copies of a state sent one action stay equal, `applied` and all.
+/// `act` with a given nonce, so two copies of a state sent one action stay equal.
 pub fn act_with_nonce(state: &GameState, body: impl Serialize, nonce: &str) -> GameState {
     let action = json_as::<ActionInput>(json_of(body)).with_nonce(nonce);
     accepted(&action, reduce(state, &action)).state
@@ -252,7 +249,6 @@ fn accepted(action: &Action, result: ReduceResult) -> ReduceResult {
     result
 }
 
-/// The card as it stands in `state`, by id or a copy.
 pub fn live(state: &GameState, card: impl Into<CardRef>) -> CardInstance {
     let id = ref_id(card.into());
     find_instance(state, &id)
@@ -260,7 +256,6 @@ pub fn live(state: &GameState, card: impl Into<CardRef>) -> CardInstance {
         .unwrap_or_else(|| panic!("no card {id} in the state"))
 }
 
-/// The card in `state`, by id or a copy, to change in place.
 pub fn live_mut(state: &mut GameState, card: impl Into<CardRef>) -> &mut CardInstance {
     let id = ref_id(card.into());
     find_instance_mut(state, &id).unwrap_or_else(|| panic!("no card {id} in the state"))
@@ -291,7 +286,6 @@ pub fn run_effect(state: &mut GameState, effect: Effect, controller: PlayerId) -
     events
 }
 
-/// `run_effect` as p1's.
 pub fn run_as_p1(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
     run_effect(state, effect, P1)
 }
@@ -399,7 +393,7 @@ pub struct RandomGame {
 }
 
 /// A full §10.7 random-policy game: uniform over legal actions, ending the turn when it is the only one or at
-/// AI_END_TURN_PROBABILITY; hero death or the turn cap ends it, never a concede or draw (M1 gate).
+/// AI_END_TURN_PROBABILITY; never a concede or draw (M1 gate).
 pub fn play_random_game(seed: &str, deck_pair: Option<(Vec<String>, Vec<String>)>) -> RandomGame {
     let decks = deck_pair.unwrap_or_else(|| (vanilla_deck(DECK_SIZE, 1), vanilla_deck(DECK_SIZE, 21)));
     let state = begin_game(&new_game(seed, Some(decks.clone()))).state;
@@ -568,7 +562,7 @@ pub fn selection_ids(selections: &[Selection]) -> Vec<String> {
         .collect()
 }
 
-/// Puts `def_id` in `player`'s hand and plays it, `extra` merged into the action.
+/// Puts `def_id` in `player`'s hand and plays it, `extra` merged in.
 pub fn play(state: &mut GameState, player: PlayerId, def_id: &str, extra: Value) -> ReduceResult {
     let card = in_hand(state, def_id, player, 1)
         .into_iter()

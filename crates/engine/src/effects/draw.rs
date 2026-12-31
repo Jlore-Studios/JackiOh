@@ -7,7 +7,6 @@ use crate::draw::{DrawOutcome, complete_draw, draw_blocked};
 use crate::effects::targets::{PlayerSpec, player_of};
 use crate::script::Effect;
 
-/// `draw`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -24,7 +23,6 @@ pub fn draw(args: DrawArgs) -> Effect {
     })
 }
 
-/// `drawFromLibrary`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

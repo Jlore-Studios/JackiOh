@@ -17,6 +17,7 @@ import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { LINE_LABELS } from "../cards/inspect/VoicePreview.tsx";
 import { conquestText } from "../routes/conquestCopy.ts";
 import { AUTH_MESSAGES, AUTH_NOTICES } from "../net/auth.ts";
+import { MODE_LABEL } from "../net/liveGame.ts";
 import { Flavour, showsEasterEgg } from "../cards/inspect/Flavour.tsx";
 import { ANOMALIES } from "../cards/anomalies.ts";
 import { DEFAULT_ORDER } from "../cards/inspect/CardList.tsx";
@@ -977,6 +978,8 @@ describe("R711000 internationalisation and reader language", () => {
     // Jlore Jlards: the shop's captions, its setup's tier lines.
     for (const { caption } of SHOP_GROUPS) fed.push({ table: "SHOP_GROUPS", value: caption });
     for (const value of Object.values(JLARDS_TIER_TAGLINE)) fed.push({ table: "JLARDS_TIER_TAGLINE", value });
+    // The queue modes' words, read through `MODE_LABEL` (`net/liveGame.ts`).
+    for (const value of Object.values(MODE_LABEL)) fed.push({ table: "MODE_LABEL", value });
     const missing = [...new Set(fed.filter(({ value }) => !Object.hasOwn(zhCN, value)).map(({ table, value }) => `${table}: ${JSON.stringify(value)}`))];
     expect(missing).toEqual([]);
     expect(fed.length).toBeGreaterThan(100);
@@ -1919,8 +1922,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "id", "ko", "tr", "fr"]);
-    expect(HIDDEN).toEqual(["pt-BR", "zh-TW", "ja", "th", "vi"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "ko", "tr", "fr"]);
+    expect(HIDDEN).toEqual(["zh-TW", "ja", "th", "vi"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -1958,6 +1961,25 @@ describe("R9596000 a language that is not finished", () => {
     expect(getLocale()).toBe("en");
     await expect(setLocale("es")).resolves.toBe("es");
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Ajustes", "es"]);
+  });
+
+  it("R9596000 a Portuguese browser opens in Portuguese, and a reader of another picks it", async () => {
+    for (const tag of ["pt-BR", "pt-PT"]) {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(getLocale(), tag).toBe("pt-BR");
+      expect(document.documentElement.lang, tag).toBe("pt-BR");
+      expect([t("Settings"), t("{count} cards", { count: 3 })], tag).toEqual(["Configurações", "3 cartas"]);
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+    }
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("pt-BR")).resolves.toBe("pt-BR");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Configurações", "pt-BR"]);
   });
 
   it("R9596000 an Indonesian browser opens in Indonesian, and a reader of another picks it", async () => {

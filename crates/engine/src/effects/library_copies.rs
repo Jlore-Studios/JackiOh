@@ -1,6 +1,6 @@
 //! T-AI-3 Hallucination's verb (SPEC §8.7 row T-AI-3; R57, R60, R129, R385): copies of `count` random
-//! distinct cards of a deck into the caster's hand, each R57's copy (R386; no Brittle count or cost rider),
-//! the source staying. A copy reaching the hand gets Brittle `brittle` (B3.3), a burned one not (§2.4, R586).
+//! distinct cards of a deck into the caster's hand, each R57's copy (R386; no Brittle count or cost rider). A
+//! copy reaching the hand gets Brittle `brittle` (B3.3), a burned one not (§2.4, R586).
 //!
 //! R586: hand order is draw order, hiding the deck's (§9.1); a deck of at most `count` gives one each by
 //! definition id (R129). The opponent sees `addedToHand` under the sentinel (R97).
@@ -17,7 +17,7 @@ use crate::script::Effect;
 use crate::state::{CardInstance, new_instance};
 use crate::wire::Zone;
 
-/// `addLibraryCopies`'s arguments: whose deck, how many, the Brittle given.
+/// Whose deck, how many, the Brittle given.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

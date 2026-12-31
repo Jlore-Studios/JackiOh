@@ -1,6 +1,5 @@
 //! Swap (SPEC §6.3, R73; BUILD M3-T1): #87 Pocket Chaos swaps hero health, board (lane by lane) and
-//! libraries; R12's ownership and exception, R33's face-down trap, §3.2's Stack pile; local Trap fixture
-//! (BUILD §0).
+//! libraries; R12's ownership and exception, R33's face-down trap, §3.2's Stack pile (BUILD §0).
 
 use jackioh_engine::effects::{SwapArgs, swap, swap_library};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -47,7 +46,7 @@ fn run(state: &mut GameState, effect: Effect, options: HookOptions) -> Vec<GameE
     events
 }
 
-/// A Stack card on an occupied unit zone (§3.2): `put` fills empty ones.
+/// Onto an occupied unit zone (§3.2): `put` fills empty ones.
 fn stack_onto(state: &mut GameState, def_id: &str, player: PlayerId, lane: i32) -> CardInstance {
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
     assert!(place_on_field(
@@ -175,7 +174,7 @@ mod swap_s6_3_r73_m3_t1 {
             }
         );
         assert_eq!(mine_now.position, Some(Position::Def));
-        // R171: a side change is an entry this turn, freshly exerted.
+        // R171: a side change is an entry, freshly exerted.
         assert_eq!(mine_now.summoned_turn, Some(3));
         assert_eq!(
             mine_now.exertion,
@@ -224,13 +223,13 @@ mod swap_s6_3_r73_m3_t1 {
         assert_eq!(now.controller, P2);
         assert_eq!(now.owner, P1);
 
-        // An exile goes to the owner's pile (R12, §3.2); R78 returns control.
+        // Exile goes to the owner's pile (R12, §3.2); R78 returns control.
         move_to_zone(&mut state, &mut now, OffFieldZone::Exile, Default::default());
         assert_eq!(ids_of(&state.players.p1.exile), vec![card.id.clone()]);
         assert!(state.players.p2.exile.is_empty());
         assert_eq!(live(&state, &card.id).controller, P1);
 
-        // The controller's graveyard; the card theirs from then on (R2618000).
+        // The controller's graveyard; theirs from then on (R2618000).
         let mut then = live(&state, &other.id);
         move_to_zone(&mut state, &mut then, OffFieldZone::Graveyard, Default::default());
         assert_eq!(ids_of(&state.players.p2.graveyard), vec![other.id.clone()]);
@@ -338,7 +337,7 @@ mod swap_s6_3_r73_m3_t1 {
 
     #[test]
     fn r88_a_card_whose_destination_is_reserved_still_bounces_to_its_controllers_hand() {
-        // R88: a zone held for a Reborn return (R64) takes nothing; the card goes home.
+        // R88: a zone held for a Reborn return (R64) takes nothing.
         let mut state = game();
         let blocked = put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 3));
         {
@@ -447,7 +446,7 @@ mod swap_s6_3_r73_m3_t1 {
             card_at(&state, slot(P2, Row::Units, 5)).map(|card| card.id.clone()),
             Some(top.id.clone())
         );
-        // The dormant card came along, damaged, controlled with the zone (§3.2, R73).
+        // The dormant card came along, still damaged (§3.2, R73).
         assert_eq!(live(&state, &under.id).damage, 1);
         assert_eq!(live(&state, &top.id).controller, P2);
         assert_eq!(live(&state, &under.id).controller, P2);
@@ -455,7 +454,7 @@ mod swap_s6_3_r73_m3_t1 {
             control_changed_ids(&events),
             vec![top.id.clone(), under.id.clone()]
         );
-        // Nothing beneath the top resumed: no Stack note (R212, `with_pile`).
+        // Nothing beneath resumed: no Stack note (R212, `with_pile`).
         assert!(
             state
                 .field_exits
@@ -470,7 +469,7 @@ mod swap_s6_3_r73_m3_t1 {
     fn r11_a_unit_token_that_cannot_land_ceases_to_exist_instead_of_reaching_a_hand() {
         let mut state = game();
         let token = put_at(&mut state, TOKEN_ID, slot(P1, Row::Units, 4));
-        // R88: a reserved destination bounces it (a Locked one takes it, R5380000).
+        // R88: a reserved zone bounces it (a Locked one takes it, R5380000).
         reserve_zone(&mut state, slot(P2, Row::Units, 4));
 
         let events = run(
@@ -505,11 +504,11 @@ mod swap_s6_3_r73_m3_t1 {
 
         let events = run(&mut state, swap_library(), HookOptions::default());
 
-        // Piles swap whole, in order: each top card still draws next.
+        // Piles swap whole, in order.
         assert_eq!(ids_of(&state.players.p1.library), ids_of(&theirs));
         assert_eq!(ids_of(&state.players.p2.library), ids_of(&mine));
 
-        // R12's one exception (R73): the owner is whoever's library holds it.
+        // R12's one exception (R73): the library's holder is the owner.
         let theirs_now: Vec<CardInstance> = theirs.iter().map(|card| live(&state, &card.id)).collect();
         let mine_now: Vec<CardInstance> = mine.iter().map(|card| live(&state, &card.id)).collect();
         assert!(
@@ -538,7 +537,7 @@ mod swap_s6_3_r73_m3_t1 {
         assert_eq!(state.players.p1.fatigue_count, 2);
         assert_eq!(state.players.p2.fatigue_count, 0);
 
-        // R11 (decision): a unit-token card stays in the library, now p1's.
+        // R11 (decision): a unit-token card stays in the library.
         assert_eq!(
             find_instance(&state, &theirs[1].id).map(|card| card.zone.clone()),
             Some(Zone::Library { player: P1 })
@@ -570,7 +569,7 @@ mod swap_s6_3_r73_m3_t1 {
         );
         assert_eq!(state.players.p1.hero.health, 30);
 
-        // … and an answered "Choose one" in `ctx.targets` as a mode pick (§10.6).
+        // … and an answered "Choose one" as a mode pick (§10.6).
         let answered = run(
             &mut state,
             swap(json_as(json!({}))),

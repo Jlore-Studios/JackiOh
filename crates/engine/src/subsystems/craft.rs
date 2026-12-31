@@ -1,15 +1,15 @@
-//! ME-CRAFT, Meditative #17 True Craft a Card (`docs/meditative-set.md` M6 #17, R880–R883): the block table
-//! (R21's keywords plus Armor and Echo, hooks, verbs), validator, compiler (R882), seeded presets (R881) and
+//! ME-CRAFT, Meditative #17 True Craft a Card (`docs/meditative-set.md` M6 #17, R880–R883): block table
+//! (R21's keywords plus Armor and Echo, hooks, verbs), validator, compiler (R882), seeded presets (R881),
 //! preview (R880).
 //!
 //! Meditative+ (#1182): the potion frame (`CraftFrame`, R1182000, R1182001), a Potion-tagged When cast Spell
 //! (R1563008); Scratch Pad's from-scratch mode (R1182002). Other prompts draw an offer from the match rng
 //! (R1563007); hero Armor is retired (R1563009); the mode keys an unframed recipe's points (R3043000).
 //!
-//! Vainglorious #95 Craft an Item (R7768004): Item recipes framed by `CRAFT_ITEM_ROWS`. Vainglorious+ #14's Field
-//! Spells (R9663071) are `field_craft`'s, reached through the same three doors here.
+//! Vainglorious #95 Craft an Item (R7768004): Items framed by `CRAFT_ITEM_ROWS`. Vainglorious+ #14's Field
+//! Spells (R9663071) are `field_craft`'s, through the same three doors.
 //!
-//! Pure (rule 4): the presets read only the match rng; the id hashes fixed-order JSON.
+//! Pure (rule 4): presets read only the match rng; the id hashes fixed-order JSON.
 
 use std::sync::Arc;
 
@@ -53,14 +53,14 @@ use crate::zones::active_units_of;
 
 // The id (R882)
 
-/// `craft:` plus the digest of the recipe's canonical JSON (R179, R468's form); the def keeps the recipe
-/// (`CardDef.craft`) for the scripts.
+/// `craft:` plus the digest of the recipe's canonical JSON (R179, R468's form); `CardDef.craft` keeps the
+/// recipe for the scripts.
 pub fn craft_id(recipe: &CraftRecipe) -> String {
     let json = serde_json::to_string(recipe).unwrap_or_default();
     format!("{CRAFT_ID_PREFIX}{FUSED_DIGEST_MARK}{}", fused_digest(&json))
 }
 
-/// R10343000: the most a craft may cost: `CRAFT_MAX_COST`, or the folding version's (R767000).
+/// R10343000: `CRAFT_MAX_COST`, or the folding version's (R767000).
 pub fn most_cost() -> i32 {
     standard_cost_cap(CRAFT_MAX_COST)
 }
@@ -76,8 +76,8 @@ pub fn frame_cost(frame: CraftFrame) -> i32 {
 }
 
 /// Potion: below the crafter's at its cost, a Spell having no stats (R1563008); HUGE: a multiple (R1182001);
-/// unframed: the crafter's (R880) by mode (R3043000), `TRUE_CRAFT_POINTS_PERCENT` of it for Meditative #17's,
-/// all for Scratch Pad's (R1182002).
+/// unframed: the crafter's (R880) by mode (R3043000): `TRUE_CRAFT_POINTS_PERCENT` of it for Meditative #17,
+/// all for Scratch Pad (R1182002).
 pub fn points_budget(frame: Option<CraftFrame>, mode: Option<CraftMode>, cost: i32) -> i32 {
     let cost = cost.clamp(0, most_cost());
     match frame {
@@ -127,7 +127,7 @@ fn hat_price(hat: CraftHatKind) -> &'static crate::wire::CraftHatPrice {
         .expect("every CraftHatKind has a price row")
 }
 
-/// A `grantKeyword` naming none costs nothing; the validator refuses it. Saturating (#4827).
+/// A `grantKeyword` naming none is free; the validator refuses it. Saturating (#4827).
 fn effect_points(effect: &CraftEffect) -> i32 {
     if effect.verb == CraftVerb::GrantKeyword {
         return effect.keyword.map_or(0, |kind| keyword_points(kind, effect.n));
@@ -143,7 +143,7 @@ fn effect_points(effect: &CraftEffect) -> i32 {
     }
 }
 
-/// Saturating: at most `i32::MAX`, never wrapping under a budget (#4827).
+/// Saturating, never wrapping under a budget (#4827).
 pub fn recipe_points(recipe: &CraftRecipe) -> i32 {
     let mut points: i32 = 0;
     if recipe.type_ == CardType::Unit {
@@ -182,9 +182,9 @@ fn is_reveal_hat(hat: CraftHatKind) -> bool {
     )
 }
 
-/// Empty is valid. `cost` is the `number` prompt's choice; `mode` keys an unframed recipe's points
-/// (R3043000). A framed recipe (R1182000, R1182001, R1563008) is a When cast Spell at its frame's cost; a
-/// retired verb (R1563009) is no block. R9663071: a crafted Field Spell is `field_craft`'s to judge.
+/// Empty is valid. `cost` is the `number` prompt's; `mode` keys an unframed recipe's points (R3043000). A
+/// framed one (R1182000, R1182001, R1563008) is a When cast Spell at its frame's cost; a retired verb
+/// (R1563009) is no block. R9663071: `field_craft` judges a Field Spell.
 pub fn validate_recipe(recipe: &CraftRecipe, cost: i32, mode: Option<CraftMode>) -> Result<(), Vec<String>> {
     if recipe.field.is_some() {
         return super::field_craft::validate_field(recipe);
@@ -420,8 +420,8 @@ pub fn validate_recipe(recipe: &CraftRecipe, cost: i32, mode: Option<CraftMode>)
     if reasons.is_empty() { Ok(()) } else { Err(reasons) }
 }
 
-/// R880: `validate_recipe` at the prompt's cost and points (R3043000), in its mode's frame (R1182000,
-/// R1182002), with offered blocks only (R1563007).
+/// R880: at the prompt's cost and points (R3043000), in its mode's frame (R1182000, R1182002), offered blocks
+/// only (R1563007).
 pub fn validate_answer(
     recipe: &CraftRecipe,
     cost: i32,
@@ -440,7 +440,7 @@ pub fn validate_answer(
     if recipe.item.is_some() {
         reasons.push("this prompt crafts no Item".to_string());
     }
-    // R9663071: only VG+ #14 makes a Field Spell of chosen effects.
+    // R9663071: only VG+ #14 makes one.
     if recipe.field.is_some() {
         reasons.push("this prompt crafts no Field Spell of chosen effects".to_string());
     }
@@ -450,7 +450,7 @@ pub fn validate_answer(
     if reasons.is_empty() { Ok(()) } else { Err(reasons) }
 }
 
-/// R1563007: a sentence per block the prompt did not offer.
+/// R1563007: a sentence per unoffered block.
 fn outside_offer(recipe: &CraftRecipe, offer: &CraftOffer) -> Vec<String> {
     let mut reasons: Vec<String> = Vec::new();
     let mut keywords: Vec<KeywordKind> = recipe.keywords.iter().map(|block| block.kind).collect();
@@ -529,7 +529,7 @@ fn hat_label(hat: CraftHatKind) -> &'static str {
 
 // The definition compiler (R882)
 
-/// With their `bK` keys, in hat-then-effect order: the one walk the definition and scripts share.
+/// With `bK` keys, in hat-then-effect order: the one walk definition and scripts share.
 fn numbered(recipe: &CraftRecipe) -> Vec<(usize, usize, String)> {
     let mut out = Vec::new();
     for (hi, hat) in recipe.hats.iter().enumerate() {
@@ -549,7 +549,7 @@ fn key_of(numbered: &[(usize, usize, String)], hi: usize, ei: usize) -> Option<S
         .map(|(_, _, key)| key.clone())
 }
 
-/// Armor and Echo are face numbers: Nerf and Buff never move them (R883).
+/// Nerf and Buff never move Armor and Echo, face numbers (R883).
 fn keyword_of(block: &CraftKeyword, doubled: bool) -> Keyword {
     match block.kind {
         KeywordKind::Armor => Keyword::Armor {
@@ -588,8 +588,7 @@ fn keyword_text(block: &CraftKeyword, doubled: bool) -> String {
     }
 }
 
-/// A Unit with no number beyond its stats gains the cheapest table keyword it lacks when Radiant (R275,
-/// R882).
+/// A Radiant Unit with no number beyond its stats gains the cheapest keyword it lacks (R275, R882).
 fn face_keywords(recipe: &CraftRecipe, radiant: bool) -> Vec<Keyword> {
     let mut keywords: Vec<Keyword> = recipe
         .keywords
@@ -609,7 +608,7 @@ fn face_keywords(recipe: &CraftRecipe, radiant: bool) -> Vec<Keyword> {
         })
     {
         let has = |kind: KeywordKind| recipe.keywords.iter().any(|block| block.kind == kind);
-        // `min_by_key` keeps the first of equals: palette order breaks a tie.
+        // `min_by_key` keeps the first: palette order breaks a tie.
         let gained = CRAFT_KEYWORD_PRICES
             .iter()
             .filter(|row| row.kind != KeywordKind::Armor && !has(row.kind))
@@ -627,7 +626,7 @@ fn face_keywords(recipe: &CraftRecipe, radiant: bool) -> Vec<Keyword> {
     keywords
 }
 
-/// Core #5, #6 and #41's style; `{key}` (or `{key|one|many}`) is the number both faces print.
+/// Core #5, #6 and #41's style; `{key}` (or `{key|one|many}`) is the printed number.
 fn effect_sentence(effect: &CraftEffect, key: Option<&str>) -> String {
     let key = key.unwrap_or("b0");
     let typed = effect.card_type.map(|type_| type_.as_str().to_string());
@@ -713,7 +712,7 @@ fn face_text(recipe: &CraftRecipe, radiant: bool) -> String {
     lines.join(" ")
 }
 
-/// R882: total, so preview and reducer agree on every recipe (saturating, #4827).
+/// R882: total, so preview and reducer agree (saturating, #4827).
 pub fn compile_crafted_def(recipe: &CraftRecipe) -> CardDef {
     if let Some(options) = &recipe.field {
         return super::field_craft::compile_field_def(recipe, options);
@@ -769,7 +768,7 @@ pub fn compile_crafted_def(recipe: &CraftRecipe) -> CardDef {
             grants: None,
         }
     };
-    // R1182000: a Potion is Meditative+ and tagged (as M+ #11 to #13); the rest untagged (R882).
+    // R1182000: a Potion is Meditative+ and tagged (as M+ #11 to #13); others untagged (R882).
     let (set, tags) = match (recipe.frame, recipe.item) {
         (Some(_), _) => (SetName::MeditativePlus, vec![Tag::Potion]),
         // R7768004: a Vainglorious Item, tagged by kind.
@@ -930,7 +929,7 @@ fn effect_of(ctx: &mut EffectContext<'_>, compiled: &CompiledEffect) -> Vec<Effe
 /// Adds the pick, as Core #7's does.
 const DISCOVER_STEP: &str = "discover";
 
-/// Core #41's shape; attack (R883), never a forced one (R121).
+/// Core #41's shape; never a forced attack (R883, R121).
 fn reveal_trigger(hat: CraftHatKind, compiled: Vec<CompiledEffect>) -> TriggerDef {
     let (id, on) = match hat {
         CraftHatKind::OpponentPlaysUnit => ("crafted-reveal-unit", vec![GameEventType::CardPlayed]),
@@ -1159,7 +1158,7 @@ fn preset_recipe(
     }
 }
 
-/// An offered 2-point keyword if affordable, the rest in stats; a Unit needs no hat.
+/// An offered 2-point keyword if affordable, the rest in stats.
 fn preset_unit(rng: &mut Rng, cost: i32, budget: i32, offer: &CraftOffer) -> CraftRecipe {
     let offered: Vec<KeywordKind> = UNIT_PRESET_KEYWORDS
         .iter()
@@ -1237,8 +1236,8 @@ fn preset_effect(
     ))
 }
 
-/// Unit, Spell, Field Spell and Trap within the mode's budget (R3043000), drawn (R881) from the offer
-/// (R1563007); a type it cannot build has none.
+/// Within the mode's budget (R3043000), drawn (R881) from the offer (R1563007); a type it cannot build has
+/// none.
 pub fn craft_presets(
     rng: &mut Rng,
     mode: Option<CraftMode>,
@@ -1284,8 +1283,8 @@ pub fn craft_presets(
     out
 }
 
-/// R1182000, R1182001, R1563008: up to `CRAFT_PRESETS` Potions, one offered verb each at the largest N that
-/// fits; drawn as R881's are.
+/// R1182000, R1182001, R1563008: up to `CRAFT_PRESETS`, one offered verb each at the largest N that fits;
+/// drawn as R881's.
 pub fn craft_potion_presets(rng: &mut Rng, frame: CraftFrame, offer: &CraftOffer) -> Vec<CraftRecipe> {
     let cost = frame_cost(frame);
     let budget = points_budget(Some(frame), None, cost);
@@ -1339,8 +1338,8 @@ pub fn item_row(kind: CraftItemKind) -> &'static CraftItemRow {
         .unwrap_or_else(|| panic!("CRAFT_ITEM_ROWS has no {} row", kind.as_str()))
 }
 
-/// R7768004 (VG #95): up to `CRAFT_ITEM_OFFERS` Items of `kind` at `cost`, each one hatted effect at the
-/// largest N within #17's budget (R3043000), no two alike; drawn as R881's presets are.
+/// R7768004 (VG #95): up to `CRAFT_ITEM_OFFERS`, each one hatted effect at the largest N within #17's budget
+/// (R3043000), no two alike; drawn as R881's presets.
 pub fn craft_item_offers(rng: &mut Rng, kind: CraftItemKind, cost: i32) -> Vec<CraftRecipe> {
     let row = item_row(kind);
     let cost = cost.clamp(0, most_cost());
@@ -1400,7 +1399,7 @@ fn draw_some<T: Copy + PartialEq>(rng: &mut Rng, pool: &[T], count: usize) -> Ve
     pool.iter().copied().filter(|item| drawn.contains(item)).collect()
 }
 
-/// R1563007: `None` for Scratch Pad's; verbs that fit the mode's budget alone (R3043000).
+/// R1563007: `None` for Scratch Pad; verbs that alone fit the mode's budget (R3043000).
 pub fn roll_offer(rng: &mut Rng, mode: Option<CraftMode>, cost: i32) -> Option<CraftOffer> {
     if mode == Some(CraftMode::Scratch) {
         return None;
@@ -1433,8 +1432,8 @@ pub fn roll_offer(rng: &mut Rng, mode: Option<CraftMode>, cost: i32) -> Option<C
     })
 }
 
-/// Meditative #17's (R881) within the mode's points (R3043000), or the frame's Potions (R1182000), from the
-/// offer (R1563007) or the whole palette (R1182002).
+/// Meditative #17's (R881, R3043000) or the frame's Potions (R1182000), from the offer (R1563007) or the
+/// whole palette (R1182002).
 pub fn presets_for(
     rng: &mut Rng,
     mode: Option<CraftMode>,
@@ -1464,7 +1463,7 @@ pub fn whole_palette() -> CraftOffer {
 
 // The preview (R880)
 
-/// The engine's verdict, budgets (R3043000) and card, so the client decides nothing (rule 7).
+/// Verdict, budgets (R3043000) and card, so the client decides nothing (rule 7).
 pub fn craft_preview(recipe: &CraftRecipe, cost: i32, mode: Option<CraftMode>) -> CraftPreview {
     CraftPreview {
         valid: validate_recipe(recipe, cost, mode).is_ok(),
@@ -1477,7 +1476,7 @@ pub fn craft_preview(recipe: &CraftRecipe, cost: i32, mode: Option<CraftMode>) -
     }
 }
 
-/// R1563007: judged by `validate_answer`, as the reducer judges.
+/// R1563007: judged as the reducer judges.
 pub fn craft_preview_for(
     recipe: &CraftRecipe,
     cost: i32,
