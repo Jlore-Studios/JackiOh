@@ -7524,11 +7524,6 @@
         "tier": "medium",
         "why": "Not engine rules, crates/ai, cross-crate design, migration, or ~40 files: one bot heuristic in crates/run plus its tests."
       },
-      "escalated": {
-        "at": "2026-12-30T09:19:41Z",
-        "consult": true,
-        "why": "`claude-1` (claude, opus) rejected it: `crates/run/src/battlegrounds/bot.rs:468`: The new spell and hero-power legs price the play on the board as it stands before the sale, with the Unit about to be ; CI still failed after 1 fix(es); CI still failed after 2 fix(es)"
-      },
       "failures": 0,
       "file_wait": {
         "behind": [
