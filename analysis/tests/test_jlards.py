@@ -23,6 +23,26 @@ def jlards_row(game=0, seed="jlards:0", a_seat="p1", winner="p1", reason="hero-d
     }
 
 
+def jlards_decision(action, seat="p1", turn=1, reason="search", **fields):
+    """One entry of a game row's `decisions`, as `jlards-sim --json` writes it (R10634000)."""
+    row = {
+        "turn": turn,
+        "seat": seat,
+        "action": action,
+        "reason": reason,
+        "nodes": 12,
+        "determinizations": 1,
+        "fallback": False,
+        "simPanics": 0,
+    }
+    row.update(fields)
+    return row
+
+
+def jlards_buy(pile, seat="p1", **action):
+    return jlards_decision({"type": "buy", "pile": pile, **action}, seat)
+
+
 def jlards_card(id="jlorejlards-003", kind="resource"):
     """One report `cards` entry, as `jlards-sim --json` writes it."""
     return {
@@ -185,3 +205,68 @@ def test_the_jlards_screen_floor_is_read_off_the_rust(tmp_path):
     bare.write_text("pub const SOMETHING_ELSE: usize = 3;\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no SCREEN_MIN_DECIDED"):
         jlards_screen_min_decided(bare)
+
+
+def test_load_jlards_holds_decisions_to_the_reports_own_numbers():
+    report = json.loads(JLARDS_SMALL.read_text(encoding="utf-8"))
+    screen = load_jlards(JLARDS_SMALL)
+    decisions = screen.decisions
+
+    assert len(decisions) == report["decisions"] > 0
+    assert decisions["nodes"].mean() == pytest.approx(report["nodes"])
+    assert decisions["nodes"].max() == report["mostNodes"]
+    assert decisions.groupby("seed", sort=False).size().to_dict() == {
+        row["seed"]: len(row["decisions"]) for row in report["gameRows"]
+    }
+    buys = decisions[decisions["type"] == "buy"]
+    assert buys.groupby("pile").size().to_dict() == {
+        card["id"]: card["bought"] for card in report["cards"] if card["bought"]
+    }
+    assert int(buys["radiant"].sum()) == sum(card["radiant"] for card in report["cards"])
+    seats = decisions.merge(screen.games[["seed", "a_seat"]], on="seed")
+    assert ((seats["seat"] == seats["a_seat"]) == (seats["policy"] == "a")).all()
+    # A clean run: it searched, and no search panicked or fell back.
+    searched = decisions[(decisions["reason"] == "search") & (decisions["nodes"] > 0)]
+    assert not searched.empty
+    assert (searched["determinizations"] > 0).all()
+    assert (decisions["sim_panics"] == 0).all()
+    assert not decisions["fallback"].any()
+
+
+def test_load_jlards_reads_a_fallback_row_with_no_action(tmp_path):
+    rows = [
+        jlards_decision(None, "p2", 3, None, fallback=True, nodes=0, determinizations=0),
+        jlards_decision({"type": "endTurn"}, "p2", 3, "fallback", fallback=True, simPanics=2),
+        jlards_buy("jlorejlards-003", radiant=True),
+    ]
+    path = write_report(tmp_path / "fallback.json", jlards_report([{**jlards_row(), "decisions": rows}], faults=3))
+    decisions = load_jlards(path).decisions
+    assert list(decisions["policy"]) == ["b", "b", "a"]
+    assert list(decisions["fallback"]) == [True, True, False]
+    assert list(decisions["reason"]) == ["", "fallback", "search"]
+    assert list(decisions["type"]) == ["", "endTurn", "buy"]
+    assert list(decisions["sim_panics"]) == [0, 2, 0]
+    assert list(decisions["pile"]) == ["", "", "jlorejlards-003"]
+    assert list(decisions["radiant"]) == [False, False, True]
+    assert decisions.iloc[0]["action"] is None
+    assert decisions.iloc[1]["action"] == {"type": "endTurn"}
+
+
+def test_load_jlards_reads_a_file_without_decisions(tmp_path):
+    path = write_report(tmp_path / "old.json", jlards_report([jlards_row()], decisions=82))
+    screen = load_jlards(path)
+    assert len(screen.games) == 1
+    assert screen.games.iloc[0]["decisions"] == 82
+    assert screen.decisions.empty
+
+
+@pytest.mark.parametrize("field", ["turn", "seat", "action", "reason", "nodes", "determinizations", "fallback", "simPanics"])
+def test_load_jlards_names_the_decision_it_cannot_read(tmp_path, field):
+    broken = jlards_decision({"type": "endTurn"})
+    del broken[field]
+    rows = [jlards_decision({"type": "endTurn"}), broken]
+    path = write_report(tmp_path / "bad.json", jlards_report([{**jlards_row(), "decisions": rows}]))
+    with pytest.raises(ValueError) as raised:
+        load_jlards(path)
+    assert f"{path}: row 1, decision 2" in str(raised.value)
+    assert field in str(raised.value)

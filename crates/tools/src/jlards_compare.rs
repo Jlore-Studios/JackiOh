@@ -374,6 +374,22 @@ mod tests {
     }
 
     #[test]
+    fn decision_rows_change_no_verdict() {
+        let (before, mut after) = fixture_rows();
+        let read = |name: &str, rows: &[serde_json::Value]| {
+            read_side(&[write_side(name, rows)], name).expect("a side reads")
+        };
+        let control = read("rows-before", &before);
+        let plain = render(&compare(&control, &read("rows-without", &after)).expect("pairs"));
+        for row in &mut after {
+            row["decisions"] =
+                serde_json::json!([{ "turn": 1, "seat": "p1", "action": { "type": "endTurn" } }]);
+        }
+        let with_rows = render(&compare(&control, &read("rows-with", &after)).expect("pairs"));
+        assert_eq!(with_rows, plain);
+    }
+
+    #[test]
     fn r4319000_a_seed_on_one_side_is_left_out_and_counted() {
         let before = write_side(
             "left-before",
