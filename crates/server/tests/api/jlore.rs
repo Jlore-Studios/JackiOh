@@ -16,7 +16,7 @@ use tower::ServiceExt as _;
 
 use jackioh_server::app::{App, now_ms, router};
 use jackioh_server::auth::AuthError;
-use jackioh_server::auth::amplify::Backend;
+use jackioh_server::auth::amplify::{Backend, Unsure};
 use jackioh_server::config::{AUTH_SESSION_LIVE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS};
 use jackioh_server::jlore::Login;
 use jackioh_server::jlore::moving::only_way_in;
@@ -360,8 +360,22 @@ async fn r10222004_a_login_that_is_down_stops_no_deletion() {
 
 /// Amplify's sign-in with only these ways on. It answers as the real one did on 2026-12-31.
 async fn amplify_with(on: &'static [&'static str]) -> Backend {
+    busy_amplify(on, 0).await
+}
+
+/// The same, once it has answered `busy` questions with a 429.
+async fn busy_amplify(on: &'static [&'static str], busy: usize) -> Backend {
+    let asked = Arc::new(Mutex::new(0));
     let answer = async move |request: Request| {
         assert_eq!(request.headers()["apikey"], "public");
+        let before = {
+            let mut asked = asked.lock().expect("the count");
+            *asked += 1;
+            *asked - 1
+        };
+        if before < busy {
+            return (StatusCode::TOO_MANY_REQUESTS, [("x-retry-after", "0")], "{}").into_response();
+        }
         let path = request.uri().path().to_string();
         let body = axum::body::to_bytes(request.into_body(), 4096).await.expect("a body");
         let body: Value = serde_json::from_slice(&body).expect("JSON");
@@ -373,6 +387,7 @@ async fn amplify_with(on: &'static [&'static str]) -> Backend {
         };
         let (status, code) = match (way, on.contains(&way)) {
             _ if on.contains(&"trouble") => (500, "INTERNAL"),
+            ("password", _) if on.contains(&"locked") => (403, "ACCOUNT_TEMPORARILY_LOCKED"),
             ("password", true) => (401, "INVALID_EMAIL_OR_PASSWORD"),
             ("password", false) => (400, "EMAIL_PASSWORD_DISABLED"),
             ("emailed code", true) => (400, "INVALID_OTP"),
@@ -401,6 +416,7 @@ async fn r10222008_no_start_goes_on_while_amplify_has_another_way_in() {
         (&["jlore", "google"] as &[_], "google"),
         (&["jlore", "roblox"], "roblox"),
         (&["jlore", "password"], "password"),
+        (&["jlore", "locked"], "password"),
         (&["jlore", "emailed code"], "emailed code"),
         // The settings of before the login.
         (&["google", "roblox", "password", "emailed code"], "google, roblox, password, emailed code"),
@@ -415,5 +431,15 @@ async fn r10222008_no_start_goes_on_while_amplify_has_another_way_in() {
     for unclear in [silent, amplify_with(&["trouble"]).await, amplify_with(&[]).await] {
         only_way_in(&unclear, true).await.expect_err("nobody is moved on a guess");
         only_way_in(&unclear, false).await.expect("those signed in play on");
+    }
+
+    // A start that was refused leaves Amplify's limit used up for the next one.
+    let first = busy_amplify(&["jlore", "google"], 5).await;
+    assert_eq!(first.other_ways_in().await, Ok(vec!["google"]), "asked again");
+    assert_eq!(busy_amplify(&["jlore"], 5).await.other_ways_in().await, Ok(vec![]));
+    for moving in [true, false] {
+        let busy = busy_amplify(&["jlore", "google"], usize::MAX).await;
+        assert_eq!(busy.other_ways_in().await, Err(Unsure::TooMany));
+        only_way_in(&busy, moving).await.expect_err("it is up, so no start goes on unasked");
     }
 }

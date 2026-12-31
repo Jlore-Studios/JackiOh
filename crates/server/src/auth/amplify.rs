@@ -23,10 +23,10 @@ use crate::api::crypto::random_code;
 use crate::api::http::RateLimiter;
 use crate::aws::{Post, Signer};
 use crate::config::{
-    AUTH_PASSWORD_MAX_LENGTH, AUTH_PLACEHOLDER_EMAIL_DOMAIN, AUTH_PROVIDER_TIMEOUT_SECONDS,
-    AUTH_SESSION_CHECK_TIMEOUT_SECONDS, AUTH_SESSION_LIVE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_CACHE_SECONDS,
-    AUTH_SESSION_OUTAGE_GRACE_SECONDS, AUTH_SESSION_TOKEN_MAX_LENGTH, MS_PER_SECOND, NANOS_PER_MS,
-    SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS,
+    AMPLIFY_BUSY_WAIT_SECONDS, AUTH_PASSWORD_MAX_LENGTH, AUTH_PLACEHOLDER_EMAIL_DOMAIN,
+    AUTH_PROVIDER_TIMEOUT_SECONDS, AUTH_SESSION_CHECK_TIMEOUT_SECONDS, AUTH_SESSION_LIVE_CACHE_SECONDS,
+    AUTH_SESSION_OUTAGE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS, AUTH_SESSION_TOKEN_MAX_LENGTH,
+    MS_PER_SECOND, NANOS_PER_MS, SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS,
 };
 use crate::db::amplify::{Accounts, SeenAccount, SessionHash};
 use crate::db::jlore::Linked;
@@ -94,6 +94,35 @@ pub struct Backend {
     pub publishable_key: String,
 }
 
+/// Why a backend's ways in are not known.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Unsure {
+    /// It is up, and still took no question after a wait. A server started over and over brings this on.
+    TooMany,
+    Silent(String),
+}
+
+/// What a way in answers with, as a status and a code, when it is on and when it is off.
+struct Answers {
+    on: &'static [(u16, &'static str)],
+    off: (u16, &'static str),
+}
+
+const PROVIDER: Answers = Answers {
+    on: &[(200, "")],
+    off: (404, "PROVIDER_NOT_FOUND"),
+};
+const PASSWORD: Answers = Answers {
+    // Our own tries lock the address, and only a sign-in that is on can say so.
+    on: &[(401, "INVALID_EMAIL_OR_PASSWORD"), (403, LOCKED)],
+    off: (400, "EMAIL_PASSWORD_DISABLED"),
+};
+/// Off, the path is gone.
+const CODE: Answers = Answers {
+    on: &[(400, "INVALID_OTP")],
+    off: (404, ""),
+};
+
 impl Backend {
     /// From the environment; every problem comes back at once.
     pub fn from_env(read: impl Fn(&str) -> Option<String>) -> Result<Self, Vec<String>> {
@@ -119,36 +148,16 @@ impl Backend {
 
     /// Every way to sign in this backend has besides the Jlore Studios login (R10222008), asked of the backend
     /// itself, since a person deploys its settings by hand. An error when it does not say, or has no such login.
-    pub async fn other_ways_in(&self) -> Result<Vec<&'static str>, String> {
+    pub async fn other_ways_in(&self) -> Result<Vec<&'static str>, Unsure> {
         let provider = |id: &str| json!({ "provider": id, "disableRedirect": true });
-        let no_provider = (404, "PROVIDER_NOT_FOUND");
         let password = json!({ "email": NOBODY, "password": NOBODY });
         let code = json!({ "email": NOBODY, "otp": "00000000" });
         let (login, google, roblox, password, code) = tokio::join!(
-            self.has("jlore", PROVIDER_PATH, provider("jlore"), (200, ""), no_provider),
-            self.has(
-                "google",
-                PROVIDER_PATH,
-                provider("google"),
-                (200, ""),
-                no_provider
-            ),
-            self.has(
-                "roblox",
-                PROVIDER_PATH,
-                provider("roblox"),
-                (200, ""),
-                no_provider
-            ),
-            self.has(
-                "password",
-                PASSWORD_PATH,
-                password,
-                (401, "INVALID_EMAIL_OR_PASSWORD"),
-                (400, "EMAIL_PASSWORD_DISABLED"),
-            ),
-            // Off, the path is gone.
-            self.has("emailed code", CODE_PATH, code, (400, "INVALID_OTP"), (404, "")),
+            self.has("jlore", PROVIDER_PATH, provider("jlore"), PROVIDER),
+            self.has("google", PROVIDER_PATH, provider("google"), PROVIDER),
+            self.has("roblox", PROVIDER_PATH, provider("roblox"), PROVIDER),
+            self.has("password", PASSWORD_PATH, password, PASSWORD),
+            self.has("emailed code", CODE_PATH, code, CODE),
         );
         let others = [google, roblox, password, code];
         let open: Vec<&str> = others
@@ -159,39 +168,64 @@ impl Backend {
         if !open.is_empty() {
             return Ok(open);
         }
+        if others
+            .iter()
+            .chain([&login])
+            .any(|answer| *answer == Err(Unsure::TooMany))
+        {
+            return Err(Unsure::TooMany);
+        }
         for answer in others {
             answer?;
         }
         if !login?.1 {
-            return Err("Amplify has no provider called jlore".to_string());
+            return Err(Unsure::Silent("Amplify has no provider called jlore".to_string()));
         }
         Ok(open)
     }
 
-    /// Whether the backend has this way in, by the status and code it answers with when it does and when it does not.
+    /// Whether the backend has this way in. One that is asked too much is asked again once.
     async fn has(
         &self,
         way: &'static str,
         path: &str,
         body: Value,
-        on: (u16, &str),
-        off: (u16, &str),
-    ) -> Result<(&'static str, bool), String> {
-        let answer = http_client()
-            .post(format!("{}{path}", trim_trailing_slash(&self.url)))
-            .header("apikey", &self.publishable_key)
-            .json(&body)
-            .timeout(Duration::from_secs(AUTH_PROVIDER_TIMEOUT_SECONDS as u64))
-            .send()
-            .await
-            .map_err(|_| format!("Amplify did not answer about {way}"))?;
-        let status = answer.status().as_u16();
-        let body = answer.json::<Value>().await.unwrap_or(Value::Null);
-        let told = (status, body["code"].as_str().unwrap_or_default());
-        if told == on || told == off {
-            return Ok((way, told == on));
+        answers: Answers,
+    ) -> Result<(&'static str, bool), Unsure> {
+        for waited in [false, true] {
+            let answer = http_client()
+                .post(format!("{}{path}", trim_trailing_slash(&self.url)))
+                .header("apikey", &self.publishable_key)
+                .json(&body)
+                .timeout(Duration::from_secs(AUTH_SESSION_CHECK_TIMEOUT_SECONDS as u64))
+                .send()
+                .await
+                .map_err(|_| Unsure::Silent(format!("Amplify did not answer about {way}")))?;
+            if answer.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
+                if !waited {
+                    let asked = answer
+                        .headers()
+                        .get("x-retry-after")
+                        .and_then(|held| held.to_str().ok());
+                    let seconds = asked
+                        .and_then(|held| held.parse().ok())
+                        .unwrap_or(AMPLIFY_BUSY_WAIT_SECONDS);
+                    tokio::time::sleep(Duration::from_secs(seconds.min(AMPLIFY_BUSY_WAIT_SECONDS))).await;
+                }
+                continue;
+            }
+            let status = answer.status().as_u16();
+            let body = answer.json::<Value>().await.unwrap_or(Value::Null);
+            let told = (status, body["code"].as_str().unwrap_or_default());
+            let on = answers.on.contains(&told);
+            if on || told == answers.off {
+                return Ok((way, on));
+            }
+            return Err(Unsure::Silent(format!(
+                "Amplify did not say whether it has {way}: {told:?}"
+            )));
         }
-        Err(format!("Amplify did not say whether it has {way}: {told:?}"))
+        Err(Unsure::TooMany)
     }
 }
 
