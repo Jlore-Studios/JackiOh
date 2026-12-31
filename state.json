@@ -76657,12 +76657,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10671": {
-        "at": "2026-12-31T21:52:15Z",
-        "why": "Confirmed: edge tests PROBE_PATH against the raw pathname (routing.ts:45) yet routes any encoded :name (routing.ts:30-41) which the server decodes (http.rs:863-886), so /api/catalog/x%2Ephp wakes the container to 404."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-30T22:02:11Z",
       "2026-12-30T22:02:31Z",
@@ -76721,7 +76716,8 @@
       "2026-12-31T20:01:37Z",
       "2026-12-31T20:01:37Z",
       "2026-12-31T21:01:50Z",
-      "2026-12-31T21:02:55Z"
+      "2026-12-31T21:02:55Z",
+      "2026-12-31T21:52:17Z"
     ],
     "decided": [
       {
