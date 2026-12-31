@@ -20319,6 +20319,13 @@
     "10641": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T18:28:26Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one client string in apps/web/src/game/net.ts plus unit-test guard work, three files, no engine, AI, cross-crate or migration change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
