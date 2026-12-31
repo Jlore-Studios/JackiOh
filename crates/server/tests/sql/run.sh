@@ -180,7 +180,7 @@ APPLIED="0001_profiles_and_invites 0002_collection 0003_loadouts 0004_matches \
   0138_retire_short_puzzles 0139_battlegrounds_stats 0140_synthetic_accounts \
   0141_retire_repeating_puzzles 0142_profile_faces 0143_battlegrounds_loadouts \
   0144_shop_reason 0145_cosmetic_favorites 0146_jlore_accounts 0147_jlore_jlards 0148_device_accounts \
-  0149_guest_places"
+  0149_guest_places 0150_kept_bans"
 
 if [ "$DB_KIND" = amplify ]; then
   echo "--- the stand-in for auth.users ---"
@@ -238,7 +238,7 @@ for f in 01_schema_invariants 02_rls_as_client 03_match_lifecycle 04_decks_and_s
          77_amplify_accounts 78_battlegrounds 79_battlegrounds_lobbies 80_redeem_ip_failures \
          81_battlegrounds_ranked 82_battlegrounds_stats 83_synthetic_accounts 84_profile_faces 85_shop_reason \
          86_cosmetic_favorites 87_jlore_accounts 88_jlore_jlards 89_device_accounts \
-         90_guest_places; do
+         90_guest_places 91_kept_bans; do
   echo "--- $f ---"
   status=0
   out=$(docker exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 \

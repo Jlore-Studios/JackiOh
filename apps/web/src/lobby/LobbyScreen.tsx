@@ -72,11 +72,18 @@ import {
 import { LOBBY_COUNTDOWN_TICK_MS } from "./config.ts";
 import { takeInviteRefusal } from "./inviteRefusal.ts";
 import { canStart, deckWords, lobbyTeamOf, moveTargetOf, otherTeamHasRoom, seatsOf, type SeatShown } from "./seats.ts";
-import { GuestNeedsAccount, guestDecks, opensToGuests, seatDeckName } from "./guest.tsx";
+import { GUEST_MODES, GuestNeedsAccount, guestDecks, opensToGuests, seatDeckName } from "./guest.tsx";
 import { InviteList, LobbyCode, useLobbyRead, type LobbySource } from "./shared.tsx";
 import { lobbyTestid } from "./testids.ts";
 import { coopStartingDeck, rememberCoopPick } from "./coopDeck.ts";
 import "./lobby.css";
+
+const characters = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/** A name's first character as people see it: an emoji is several UTF-16 units, often several code points. */
+function firstCharacter(name: string): string {
+  return characters.segment(name).containing(0)?.segment ?? "?";
+}
 
 /** Unit conversion, not configuration. */
 const MS_PER_SECOND = 1000;
@@ -278,7 +285,7 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
         </div>
 
         <div className="lobby__side">
-          <Settings view={view} disabled={!host || busy || started} onChange={(change) => {
+          <Settings guest={isDeviceKey(token)} view={view} disabled={!host || busy || started} onChange={(change) => {
             run(() => setLobbySettings(view.code, change));
           }} />
           {member ? <YourDeck token={token} view={view} busy={busy || started} run={run} readySlot={readySlot} /> : null}
@@ -445,7 +452,7 @@ function Seat({
       {...dropProps(busy ? null : dropRole, player?.profileId ?? null, onMove)}
     >
       <span className="lobby-seat__portrait" aria-hidden="true">
-        {player?.username.slice(0, 1) ?? "?"}
+        {firstCharacter(player?.username ?? "")}
       </span>
       <span className="lobby-seat__name">
         <span>{player?.username ?? ""}</span>
@@ -507,15 +514,19 @@ function SeatDeck({ seat, duel, you }: { seat: LobbySeat; duel: boolean; you: bo
 /** R3730003: the host's settings, which everyone sees and only the host changes. */
 function Settings({
   view,
+  guest,
   disabled,
   onChange,
 }: {
   view: LobbyView;
+  /** R10419000: a guest hosts the modes a guest plays. */
+  guest: boolean;
   disabled: boolean;
   onChange: (change: LobbySettingsChange) => void;
 }): ReactElement {
   const id = useId();
-  const offered = useOfferedModes();
+  const modes = useOfferedModes();
+  const offered = guest ? GUEST_MODES : modes;
   const host = view.you === "host";
   // R3731000: a 2v2 has nothing to set.
   if (view.settings.format === "2v2") {

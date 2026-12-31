@@ -29,7 +29,7 @@ use crate::auth::{ACCOUNT_DELETION_UNAVAILABLE_MESSAGE, AuthError, PasswordGrant
 use crate::bot_api::Via;
 use crate::config::USERNAME_SIGN_IN_WINDOW_MS;
 use crate::cosmetics::{CosmeticKind, PickRefusal, check_pick, check_picture_pick, registry};
-use crate::db::store::{FacePatch, MeReads, Profile};
+use crate::db::store::{FacePatch, MeReads, Profile, ProfileStatus};
 use crate::social::no_content;
 use crate::username::sign_in_name;
 
@@ -306,6 +306,8 @@ pub(crate) async fn remove_player(app: &Arc<App>, user_id: &str) -> Result<(), A
     tx.commit().await?;
     // A deletion the provider did not finish left the sign-in alone.
     if let Some(profile) = &profile {
+        let banned = profile.status == ProfileStatus::Banned;
+        app.auth.settle_ban(user_id, banned).await?;
         remove_profile(app, profile).await?;
     }
     app.auth.delete_user(user_id).await.map_err(ApiError::from)
@@ -471,6 +473,8 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         "battlegroundsQueued": battlegrounds_queued && crate::battlegrounds::is_open(app),
         // R10375003
         "jlardsOpen": crate::jlards::is_open(app),
+        // R10420004
+        "guestPlay": app.env.guest_play,
     });
     if let Some(name) = bot {
         body["botGame"] = json!({ "name": name });

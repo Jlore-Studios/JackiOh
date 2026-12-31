@@ -34,7 +34,7 @@
 // that card's drill-down; while the panel is open, "Tokens this card makes" gives way as the details do. R5692000: and
 // after Outputs, Outcomes, what the card rolled (Rolled effects, Coin flips, Dice, Crits, Chances), each outcome against its siblings.
 
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { KEYWORD_KINDS, SHIPPED_SETS, fillParams, type CardDef, type CardDefs, type KeywordKind } from "@jackioh/shared";
 import Username from "../auth/Username.tsx";
 import { CardDefsProvider } from "../cards/index.ts";
@@ -1462,7 +1462,8 @@ function StatsPage({ cardText, games }: { cardText: CardText; games: ReactNode }
     extendedRows,
   ]);
 
-  useEffect(() => {
+  // Before anybody can press another game's tab: a later effect would write this page's address over that one's.
+  useLayoutEffect(() => {
     updateUrl();
   }, [updateUrl]);
 

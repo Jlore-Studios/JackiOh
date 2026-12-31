@@ -5,7 +5,7 @@
 // (`QueuePanel.tsx`) with the deck or trio and Find a match, and the Private lobby card the private lobby's panels
 // (`lobby/LobbyPanel.tsx`, R3730000). R3729001: while queued, the search shows in the shell's banner.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import {
   validateDeck,
@@ -28,10 +28,12 @@ import {
   ladderOfMode,
   type Ladder,
   type MeResponse,
+  type ModeChoice,
   getPopulation,
   isQueueMode,
   type OwnRankResponse,
   type PopulationResponse,
+  type QueueChoice,
   type QueueMode,
   type SavedDeck,
   type SavedTrio,
@@ -66,13 +68,21 @@ import { FORMAT_ALL, FORMAT_RANDOM, type FormatPick } from "@jackioh/shared";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import { ModeArt } from "../modes/ModeArt.tsx";
 import { WaitingLine } from "../modes/WaitingLine.tsx";
-import { isFreshAccount, readFailureOf, type ReadFailure } from "../net/gate.ts";
+import { announceAccountChange, isFreshAccount, isUnauthorized, readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
-import { matchIdOf, paths, wardrobePath } from "../net/navigate.ts";
+import { matchIdOf, navigate, paths, wardrobePath } from "../net/navigate.ts";
+import { noteCasualGame } from "../net/casualGame.ts";
+import { useGuestPlay } from "../net/guestPlay.ts";
+import { agreedToCurrentTerms, isDeviceKey, readGuest } from "../net/guest.ts";
+import { askBattlegroundsOpen } from "../net/battlegrounds.ts";
+import { askJlardsOpen } from "../net/jlards.ts";
+import { useJlardsOpen } from "../net/jlardsOpen.ts";
 import { offeredMode, useOfferedModes } from "../net/queueModes.ts";
+import { GUEST_MODES, guestDecks } from "../lobby/guest.tsx";
 import { useFoundNavigation } from "../net/useFoundNavigation.ts";
 import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
 import { useMenuShell } from "../shell/context.ts";
+import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { BackLink, followInApp } from "./nav.tsx";
 import { ArrowIcon } from "./ArrowIcon.tsx";
 import { OpponentLine } from "./GameBanner.tsx";
@@ -407,6 +417,8 @@ function useLobbyWatch(
         },
         (cause: unknown) => {
           if (!isCurrent() || !waiting) return "ignore" as QueueTicketRead;
+          // A guest's account that is gone ends the wait at the gate, which asks again (R10420000).
+          if (isDeviceKey(token) && isUnauthorized(cause)) announceAccountChange();
           if (isUnreachableRead(cause)) {
             failedReads.current += 1;
             if (failedReads.current >= LOBBY_UNREACHABLE_AFTER_READS) setUnreachable(true);
@@ -450,7 +462,19 @@ export type PlayRouteProps = {
   token: string | null;
   /** R3207003: the account the gate read for this screen, so the lobby opens without reading it again. */
   me?: MeResponse;
+  /** R10420000: draws its children for this device's guest, asking first where it must (`main.tsx`'s `GuestGate`). */
+  asGuest?: AsGuest;
 };
+
+export type AsGuest = (gate: {
+  key: GuestStart;
+  ask: boolean;
+  onSignIn: () => void;
+  children: (account: { token: string; me: MeResponse }) => ReactElement;
+}) => ReactElement;
+
+/** Without a gate (a test of the hub alone) there is nobody to play as. */
+const nobody: AsGuest = () => <Skeleton variant="panel" label={t("Loading…")} />;
 
 /** R505 queue status carries no count. */
 export function queuedStatus(): string {
@@ -468,6 +492,11 @@ function statusWords(status: Status): string {
     case "left":
       return t("Left the queue.");
   }
+}
+
+/** A guest's Best of 1 names a ready-made deck where an account's names a saved one (R10418000). */
+function withReadyDeck(choice: ModeChoice, guest: boolean): ModeChoice | { mode: "bo1"; readyDeck: string } {
+  return guest && choice.mode === "bo1" ? { mode: "bo1", readyDeck: choice.deckId } : choice;
 }
 
 /** The ladders whose ranks the hub's cards show (R2778000): Jlore Jlards' is on its door. */
@@ -512,9 +541,94 @@ function Refusal({ error }: { error: LobbyError }): ReactElement {
   );
 }
 
-function SignedOutPlay(): ReactElement {
+/** R10420005: the head of a guest's hub: Play now, which needs no account, and Sign in beside it. */
+function PlayNow({ disabled, onPlay }: { disabled: boolean; onPlay: () => void }): ReactElement {
+  return (
+    <section className="play-online play-online--signed-out" data-testid={playTestid.online} aria-labelledby="play-online-heading">
+      <h2 id="play-online-heading" className="play-online__heading">
+        {t("Play online")}
+      </h2>
+      <p>{t("Play someone right now, with no account. Both of you get a random deck, and no rank is at stake.")}</p>
+      <div className="play-online__ways">
+        <button type="button" className="button-primary play-cta" data-testid={playTestid.playNow} disabled={disabled} onClick={onPlay}>
+          {t("Play now")}
+        </button>
+        <a className="button-secondary play-cta" href={paths.login} data-testid={playTestid.signIn} onClick={followInApp(paths.login)}>
+          {t("Sign in")}
+        </a>
+      </div>
+    </section>
+  );
+}
+
+/** What a visitor pressed on the way in as a guest; `look` is one the device already knows, who pressed nothing yet. */
+export type GuestStart = "look" | "now" | "casual" | "lobby";
+
+function SignedOutPlay({ asGuest }: { asGuest: AsGuest }): ReactElement {
   useLocale();
   const [details, setDetails] = useState<PlayCard | null>(null);
+  const guests = useGuestPlay(true);
+  const [start, setStart] = useState<GuestStart | null>(() => {
+    const guest = readGuest();
+    return guest !== null && agreedToCurrentTerms(guest) ? "look" : null;
+  });
+  const battlegrounds = useBattlegroundsOpen() === true;
+  const jlards = useJlardsOpen() === true;
+  // A guest's hub shows what an account opens, and no account read says whether these two are.
+  useEffect(() => {
+    if (!guests) return;
+    askBattlegroundsOpen().catch(() => undefined);
+    askJlardsOpen().catch(() => undefined);
+  }, [guests]);
+  if (start !== null) {
+    return asGuest({
+      key: start,
+      ask: start !== "look",
+      // A look finds the device's guest gone, or guest play off: the page stands as any visitor sees it.
+      onSignIn: () => {
+        if (start === "look") setStart(null);
+        else navigate(paths.login);
+      },
+      children: ({ token, me }) => <OnlinePlay token={token} me={me} start={start} />,
+    });
+  }
+  if (guests) {
+    return (
+      <div className="app-shell tavern lobby play-screen play-hub" data-testid={playTestid.screen}>
+        <BackLink title={t("Play")} />
+        <div className="play-body">
+          <PlayNow
+            disabled={false}
+            onPlay={() => {
+              setStart("now");
+            }}
+          />
+          <PlayHub
+            cards={playCards({ signedIn: false, guests, dailyWaiting: 0, battlegrounds, jlards })}
+            lastMode={null}
+            ranks={NO_RANKS}
+            expectedWait={undefined}
+            dailyWaiting={0}
+            locked={false}
+            onPick={() => undefined}
+            onLobby={() => {
+              setStart("lobby");
+            }}
+            onCasual={() => {
+              setStart("casual");
+            }}
+            onDetails={setDetails}
+          />
+        </div>
+        <PlayDetailSheet
+          card={details}
+          onClose={() => {
+            setDetails(null);
+          }}
+        />
+      </div>
+    );
+  }
   return (
     <div className="app-shell tavern lobby play-screen play-hub" data-testid={playTestid.screen}>
       <BackLink title={t("Play")} />
@@ -546,6 +660,7 @@ function SignedOutPlay(): ReactElement {
           locked={false}
           onPick={() => undefined}
           onLobby={() => undefined}
+          onCasual={() => undefined}
           onDetails={setDetails}
         />
       </div>
@@ -559,8 +674,8 @@ function SignedOutPlay(): ReactElement {
   );
 }
 
-export default function PlayRoute({ token, me }: PlayRouteProps): ReactElement {
-  return token === null ? <SignedOutPlay /> : <OnlinePlay token={token} me={me} />;
+export default function PlayRoute({ token, me, asGuest = nobody }: PlayRouteProps): ReactElement {
+  return token === null ? <SignedOutPlay asGuest={asGuest} /> : <OnlinePlay token={token} me={me} />;
 }
 
 /** R9987000: `mode`'s words and facts, as the hub's panel says them; the rank is the dialog's own line. */
@@ -570,10 +685,12 @@ function AboutMode({ cards, mode, wait }: { cards: readonly PlayCard[]; mode: Qu
 }
 
 /** R3729000: what the hub has open over it: an Online card's panel (by mode), the Private lobby's, or nothing. */
-type Panel = QueueMode | "lobby" | null;
+type Panel = QueueMode | "casual" | "lobby" | null;
 
-function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }): ReactElement {
+/** `start`: a guest's way in, done as the screen opens (R10420005); null for an account. */
+function OnlinePlay({ token, me, start = null }: { token: string; me: MeResponse | undefined; start?: GuestStart | null }): ReactElement {
   useLocale();
+  const guest = isDeviceKey(token);
   /** R3729001: inside the menus' shell the banner shows the search, so this screen draws none of its own while the tab remembers the queue. */
   const shell = useMenuShell();
   /** R765 resumes a queue left from another screen. */
@@ -583,7 +700,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   const [mode, setMode] = useState<QueueMode>(rejoined ?? stored.mode ?? "bo1");
   /** R3729000: the card marked "Last used": the mode the player queued or picked last, none for a player with no choice kept. */
   const [lastMode, setLastMode] = useState<QueueMode | null>(rejoined ?? stored.mode ?? null);
-  const [panel, setPanel] = useState<Panel>(null);
+  const [panel, setPanel] = useState<Panel>(start === "casual" || start === "lobby" ? start : null);
   /** R9987000: the link card whose details a tap opened, on a window with no panel for them. */
   const [details, setDetails] = useState<PlayCard | null>(null);
   const [busy, setBusy] = useState(false);
@@ -600,7 +717,13 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   const { dailyWaiting } = useSocialReads();
   const battlegroundsOpen = useBattlegroundsOpen() === true;
   const modes = useOfferedModes();
-  const cards = playCards({ signedIn: true, dailyWaiting, battlegrounds: battlegroundsOpen, jlards: modes.includes("jlards") });
+  const guests = useGuestPlay(false);
+  const cards = playCards({ signedIn: !guest, guests: guests || guest, dailyWaiting, battlegrounds: battlegroundsOpen, jlards: modes.includes("jlards") });
+  const casualModes = guest ? GUEST_MODES : modes;
+  // Casual keeps a mode of its own, so a game there moves neither the ranked pick nor its mark.
+  const [casualPick, setCasualMode] = useState<QueueMode>("random");
+  const casual = panel === "casual";
+  const panelMode = casual ? casualPick : mode;
   // R9987000: with no panel beside the cards, the queue's dialog says what the mode is.
   const wide = useWideHub();
 
@@ -611,15 +734,21 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   // R6371000: the pick the ticket was made with (the server names none), for the found line's badge.
   const [ticketFormat, setTicketFormat] = useState<FormatPick>(readQueuedFormat);
 
-  const [lobby, retryLobby] = useLobbyData(token);
+  const [lobby, retryLobby] = useLobbyData(guest ? null : token);
   const data = lobby.kind === "ready" ? lobby.data : null;
-  const deck = data === null ? null : pickDeck(data.decks, deckId);
+  // R10418000: a guest brings one of the ready-made decks, which are legal as they stand.
+  const readyMade = guest ? guestDecks().decks.map((each) => ({ ...each, name: t(each.name) })) : null;
+  const decks = readyMade ?? data?.decks ?? null;
+  const deck = decks === null ? null : pickDeck(decks, deckId);
   const trio = data === null ? null : pickTrio(data.trios, trioId);
-  const choice = choiceOf(mode, deck?.id ?? null, trio?.id ?? null, lean, format);
-  const verdict = data === null ? null : verdictFor(mode, deck, trio, data);
+  const picked = choiceOf(panelMode, deck?.id ?? null, trio?.id ?? null, lean, format);
+  const choice: QueueChoice | null = picked === null || !casual ? picked : { ...withReadyDeck(picked, guest), ranked: false };
+  const verdict = data === null ? null : verdictFor(panelMode, deck, trio, data);
 
   // The readout is informational, never a blocker.
   const refreshPopulation = useCallback((): void => {
+    // R10420005: the server answers a guest neither this nor a rank.
+    if (isDeviceKey(token)) return;
     attempt(() => getPopulation(token)).then(setPopulation, () => undefined);
   }, [token]);
   // Keep setup locked during the found-status beat to avoid racing navigation.
@@ -635,10 +764,12 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
     foundTarget.current = target;
     ownForget.current = true;
     forgetQueued();
+    const matchId = matchIdOf(target);
+    if (isDeviceKey(token) && matchId !== null) noteCasualGame(matchId);
     setPanel(null);
     setFoundPath(target);
     setStatus({ kind: "found" });
-  }, []);
+  }, [token]);
   // R897000: Find-a-match is the way back into a queue the server no longer holds. Only a wait this
   // tab remembers (R765) can end.
   const queued = useQueued();
@@ -693,6 +824,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   // R2778000, R3729000: both ladders' ranks, read at mount, for the cards and the panel.
   // R5489000: read again once a game has paid (`paidRound`), since a rated game moves the rating.
   useEffect(() => {
+    if (guest) return undefined;
     let canceled = false;
     for (const ladder of LADDERS) {
       attempt(() => getOwnRank(token, ladder)).then(
@@ -705,7 +837,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
     return () => {
       canceled = true;
     };
-  }, [token, paidRound]);
+  }, [guest, token, paidRound]);
 
   // Persist the displayed IDs so stale saved choices are replaced.
   const deckShown = deck?.id;
@@ -725,7 +857,9 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
     setError(null);
     work()
       .catch((cause: unknown) => {
-        setError(errorOf(cause));
+        // A guest whose account is gone is asked again (R10420000), by the gate that let them in.
+        if (guest && isUnauthorized(cause)) announceAccountChange();
+        else setError(errorOf(cause));
       })
       .finally(() => {
         setBusy(false);
@@ -751,9 +885,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
     setPanel(picked);
   }
 
-  function onEnqueue(): void {
-    if (choice === null) return;
-    const chosen = choice;
+  function enqueueWith(chosen: QueueChoice): void {
     run(async () => {
       const result = await enqueue(token, chosen);
       setTicketFormat(chosen.mode === "random" ? (chosen.format ?? FORMAT_ALL) : FORMAT_ALL);
@@ -769,6 +901,24 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
       setStatus({ kind: "queued", mode: chosen.mode });
     });
   }
+
+  function onEnqueue(): void {
+    if (choice !== null) enqueueWith(choice);
+  }
+
+  /** R10420005: the shortest way into a game: Casual, All random, nothing to pick. */
+  function onPlayNow(): void {
+    setError(null);
+    enqueueWith({ mode: "random", ranked: false });
+  }
+  const playNow = useEffectEvent(onPlayNow);
+  const started = useRef(false);
+  useEffect(() => {
+    // The screen's own watch takes a guest with a game under way back to it, and a search under way goes on.
+    if (start !== "now" || started.current || rejoined !== null || (me !== undefined && pairTargetOf(me) !== null)) return;
+    started.current = true;
+    playNow();
+  }, [start, rejoined, me]);
 
   function onLeaveQueue(): void {
     run(async () => {
@@ -793,8 +943,9 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   useScreenAwake(unremembered && searching);
   const expectedWait = population?.expectedWaitSeconds;
   const games = population?.gamesLastHour ?? 0;
-  const picks: QueuePicks =
-    lobby.kind === "ready" && data !== null
+  const picks: QueuePicks = readyMade !== null
+    ? { kind: "ready", decks: readyMade, trios: [], deck, trio: null }
+    : lobby.kind === "ready" && data !== null
       ? { kind: "ready", decks: data.decks, trios: data.trios, deck, trio }
       : lobby.kind === "failed"
         ? {
@@ -865,7 +1016,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
       <div className="play-body">
         {searching && ownSearch ? (
           <section className="play-searching" aria-label={t("Find a match")}>
-            <Searching mode={mode} />
+            <Searching mode={waitingMode ?? mode} />
             <button
               type="button"
               className="link-button play-leave"
@@ -883,9 +1034,10 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
             {recentGamesWords(games)}
           </p>
         )}
+        {guest ? <PlayNow disabled={locked || busy} onPlay={onPlayNow} /> : null}
         <PlayHub
           cards={cards}
-          lastMode={lastMode}
+          lastMode={guest ? null : lastMode}
           ranks={ranks}
           expectedWait={expectedWait}
           dailyWaiting={dailyWaiting}
@@ -895,11 +1047,15 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
             setError(null);
             setPanel("lobby");
           }}
+          onCasual={() => {
+            setError(null);
+            setPanel("casual");
+          }}
           onDetails={setDetails}
         />
-        <a className="play-wardrobe" href={wardrobePath("portrait")} data-testid={playTestid.wardrobe} onClick={followInApp(wardrobePath("portrait"))}>
+        {guest ? null : <a className="play-wardrobe" href={wardrobePath("portrait")} data-testid={playTestid.wardrobe} onClick={followInApp(wardrobePath("portrait"))}>
           {t("Change what you wear")}
-        </a>
+        </a>}
       </div>
       <PlayDetailSheet
         card={details}
@@ -919,15 +1075,26 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           onClose={closePanel}
           actions={[]}
         >
-          <LobbyPanel format="duel" mode={offeredMode(mode, modes)} />
-          <LobbyPanel format="coop" />
+          <LobbyPanel format="duel" mode={guest ? "bo1" : offeredMode(mode, modes)} />
+          {guest ? null : <LobbyPanel format="coop" />}
         </Dialog>
       ) : null}
       {panel !== null && panel !== "lobby" ? (
         <QueuePanel
-          mode={panel}
-          ladder={ladderOfMode(panel)}
-          rank={ranks[ladderOfMode(panel)]}
+          mode={panelMode}
+          casual={
+            casual
+              ? {
+                  modes: casualModes,
+                  onMode: (next) => {
+                    setCasualMode(next);
+                    setError(null);
+                  },
+                }
+              : null
+          }
+          ladder={ladderOfMode(panelMode)}
+          rank={ranks[ladderOfMode(panelMode)]}
           picks={picks}
           lean={lean}
           format={format}
@@ -937,7 +1104,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           noChoice={noChoice}
           notice={refusal}
           art={artOf(panel)}
-          about={wide ? null : <AboutMode cards={cards} mode={panel} wait={expectedWait?.[panel] ?? null} />}
+          about={wide || casual ? null : <AboutMode cards={cards} mode={panelMode} wait={expectedWait?.[panelMode] ?? null} />}
           onDeck={(id) => {
             setDeckId(id);
             setError(null);
