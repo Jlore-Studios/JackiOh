@@ -8,19 +8,28 @@ import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { AugmentIcon, augmentTierWord, HeroPowerIcon } from "./bgIcons.tsx";
 import { powerPrice } from "./HeroPick.tsx";
+import { ShopClock } from "./ShopClock.tsx";
 import { augmentText } from "./augmentText.ts";
 import { bgContent } from "./content.ts";
 import { tribeWord } from "./face.ts";
-import { useBattlegrounds } from "./store.ts";
+import { useShop } from "./shop/table.ts";
 import { bgTestid } from "./testids.ts";
 
 export function OwnHero({ hero, name, onClose }: { hero: BgHero; name: string; onClose: () => void }): ReactElement {
   useLocale();
-  const { view } = useBattlegrounds();
+  const { view, deadline } = useShop();
   const { augments, augmentNumbers, standing, letters } = view.own;
   const content = bgContent();
   return (
-    <Dialog role="dialog" title={name} onClose={onClose} actions={[]} testid={bgTestid.heroDialog} className="bg-dialog">
+    <Dialog
+      role="dialog"
+      header={<ShopClock deadline={deadline} />}
+      title={name}
+      onClose={onClose}
+      actions={[]}
+      testid={bgTestid.heroDialog}
+      className="bg-dialog"
+    >
       <section className="bg-owned">
         <h3>{t(hero.power.name)}</h3>
         <HeroPowerIcon hero={hero.id} size="lg" />
