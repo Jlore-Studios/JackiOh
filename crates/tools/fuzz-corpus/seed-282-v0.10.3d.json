@@ -1,0 +1,129 @@
+{
+  "seed": 282,
+  "catalogVersion": "v0.10.3d",
+  "decks": [
+    [
+      "battlegrounds-011",
+      "stinkyscapeplus-041",
+      "stinkyscape-160",
+      "meditativeplus-016",
+      "meditative-068",
+      "stinkyscapeplus-037",
+      "vainglorious-034",
+      "traininggrounds-055",
+      "battlegrounds-059",
+      "vainglorious-220",
+      "meditativeplus-006",
+      "infiniteassault-003",
+      "stinkyscapeplus-131",
+      "meditative-025",
+      "puzzlebox-022",
+      "stinkyscape-030",
+      "classicplus-036",
+      "traininggrounds-014",
+      "felinorsvshumans-081",
+      "battlegrounds-039",
+      "infiniteassault-212",
+      "meditative-022",
+      "stinkyscapeplusplus-039",
+      "felinorsvshumans-141",
+      "infiniteassault-112"
+    ],
+    [
+      "stinkyscapeplus-118",
+      "felinorsvshumans-121",
+      "vaingloriousplus-018",
+      "infiniteassault-191",
+      "classic-054",
+      "stinkyscapeplusplus-021",
+      "meditative-071",
+      "battlegrounds-034",
+      "vainglorious-196",
+      "core-037",
+      "vainglorious-133",
+      "felinorsvshumans-174",
+      "stinkyscape-145",
+      "vainglorious-113",
+      "infiniteassault-060",
+      "stinkyscapeplus-001",
+      "infiniteassault-013",
+      "stinkyscapeplus-075",
+      "stinkyscape-153",
+      "felinorsvshumans-165",
+      "infiniteassault-037",
+      "traininggrounds-035",
+      "vainglorious-197",
+      "stinkyscape-079",
+      "stinkyscape-133"
+    ]
+  ],
+  "start": "glitch-boards",
+  "glitchBoards": [
+    [
+      {
+        "defId": "classic-084",
+        "radiant": false
+      },
+      {
+        "defId": "vainglorious-116",
+        "radiant": true
+      },
+      {
+        "defId": "classicplus-002",
+        "radiant": true
+      },
+      {
+        "defId": "puzzlebox-022",
+        "radiant": true
+      },
+      {
+        "defId": "battlegrounds-026",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-112-7",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-010-1",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-069",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-054",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-116",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:vainglorious-061+vainglorious-018",
+        "radiant": false
+      }
+    ],
+    [
+      {
+        "defId": "meditative-039-5",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-005",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-080",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:felinorsvshumans-071+stinkyscapeplus-119",
+        "radiant": false
+      }
+    ]
+  ],
+  "endings": false,
+  "found": "CI run 52885264909 of #10399, plain wave: a fused Scout Trap (VG #114) shot a Jazakus Prime (M+ #16.1) dead, then cast KY's Papaya (C+ #62), whose curve marked it too, and I34 asked for the Papaya because the death, in a later interaction than the shot, has no parent (R8519005). Fixed in the same pull request, in the monitor."
+}
