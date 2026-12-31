@@ -17114,7 +17114,7 @@
       "verdict_rounds": 1
     },
     "10562": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-31T12:11:35Z",
@@ -17158,17 +17158,9 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"wc -l crates/tools/src/perf.rs crates/tools/tests/perf.rs; cat crates/tools/perf-corpus/README.md; ls -la crates/tools/perf-corpus | head -60; git log --oneline -8 -- crates/tools/src/pe\u2026\n- tool error: Exit code 1 3228 crates/tools/src/perf.rs 249 crates/tools/tests/perf.rs 3477 total # The perf corpus (#4924) `cargo jackioh perf` (#3429, `../src/perf.rs`) times the engine on the heaviest states of\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10562/crates/tools/src/perf.rs\", \"allow_large\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10562/crates/tools/tests/perf.rs\"}\n- Bash: {\"command\": \"cat .bot-plan.md 2>/dev/null; wc -l crates/tools/src/battlegrounds.rs crates/tools/src/jlards_sim.rs; ls crates/run/src crates/run/src/battlegrounds* crates/run/src/jlards* crates/*/ -d;\u2026\n- Bash: {\"command\": \"cat crates/tools/src/jlards_sim.rs | head -420; grep -n \\\"perf_game_actions\\\" -r crates\"}\n- Bash: {\"command\": \"grep -rn \\\"perf-corpus\\\\|perf_corpus\\\\|PERF_BG\\\\|PERF_JLARDS\\\" --include='*' -r . --exclude-dir=target --exclude-dir=node_modules --exclude-dir=.git -l | head -40; grep -n \\\"fn bg_conten\u2026\n- Bash: {\"command\": \"ls crates/run/src/battlegrounds crates/run/content* 2>/dev/null | head -80; grep -rn \\\"pub struct BgContent\\\" -B6 -A60 crates/run/src/battlegrounds/; grep -rn \\\"pub fn bg_content()\\\" -B4\u2026\n- Bash: {\"command\": \"grep -rn \\\"fn play_jlards\\\" -B3 -A70 crates/ai/src; ls crates/engine/src/jlards* crates/engine/src/subsystems/jlards* 2>/dev/null; grep -rn \\\"pub fn .*jlards\\\\|pub struct .*Jlards\\\\|fn d\u2026\n- Bash: {\"command\": \"sed -n '/## Running/,$p' /dev/null; grep -n \\\"perf\\\" crates/tools/README.md docs/ADDING_CARDS.md scripts/ci-scope.sh .github/ci/release_key.py apps/web/src/net/ci-scope.test.ts | head -5\u2026\n- Bash: {\"command\": \"cat crates/engine/src/jlards/pool.rs crates/engine/src/jlards/deal.rs; sed -n 1,230p crates/engine/src/jlards/mod.rs; cat crates/tools/comment-density.json | head -60; sed -n 300,330p sc\u2026\n- Bash: {\"command\": \"cd crates/run/src/battlegrounds; wc -l *.rs content/* bot/*; cat lobby.rs | sed -n 1,330p; grep -n \\\"content\\\\.\\\\(units\\\\|spells\\\\|backrow\\\\|heroes\\\\|augments\\\\)\\\" *.rs bot/*.rs combat/*\u2026\n- Bash: {\"command\": \"sed -n 1,80p crates/run/src/battlegrounds/mod.rs; grep -n \\\"CATALOG\\\\|catalog\\\\|random_pool\\\\|all_defs\\\" -r crates/run/src/battlegrounds --include=*.rs | grep -v _tests | head -50; git l\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10562; sed -n 1,157p crates/ai/src/jlards_play.rs; sed -n 220,420p crates/ai/src/jlards_play.rs; sed -n 218,290p crates/engine/src/jlards/mod.rs; gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10562; sed -n 1090,1163p crates/run/src/battlegrounds/shop.rs; grep -n \\\"BgEffect::Add \\\" -A25 crates/run/src/battlegrounds/rules.rs | head -80; grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10562; grep -n \\\"fn read_named_records\\\" -B8 -A45 crates/tools/src/fuzz.rs; sed -n 560,698p crates/tools/src/jlards_sim.rs; grep -n \\\"perf_lobby_step\u2026\n- Bash: {\"command\": \"sed -n 105,160p crates/engine/src/jlards/reward.rs; grep -n \\\"DRAFT_POOL\\\" -B12 -A15 crates/ai/src/jlards.rs | sed -n 20,90p; sed -n 3335,3360p crates/engine/src/state.rs; sed -n 3745,37\u2026\n- Bash: {\"command\": \"sed -n 968,987p crates/run/src/battlegrounds/content.rs; sed -n 380,410p crates/tools/src/battlegrounds.rs; sed -n 842,930p crates/tools/src/battlegrounds.rs; python3 - <<'E'\\nimport jso\u2026\n- Bash: {\"command\": \"/home/runner/work/JackiOh/JackiOh/target/release/jackioh comments --help | head -20; /home/runner/work/JackiOh/JackiOh/target/release/jackioh perf --json > /tmp/perf.json; python3 -c \\\"\\\u2026\n- Bash: {\"command\": \"sed -n 103,140p crates/run/src/battlegrounds/saved.rs; grep -n \\\"fn .*\\\\(known\\\\|exist\\\\|named\\\\|names\\\\|resolve\\\\|refer\\\\)\\\" crates/run/src/battlegrounds/*tests.rs crates/run/src/battle\u2026\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $J comments report 2>&1 | grep -i \\\"tools\\\\|crates/ai\\\\|unit\\\"; sed -n 1,60p crates/engine/src/lib.rs | head -5; grep -n \\\"pub\u2026\n- Bash: {\"command\": \"sed -n 11255,11330p crates/scans/tests/acceptance.rs; sed -n 1115,1130p crates/ai/README.md; sed -n 995,1012p crates/engine/src/reduce.rs; grep -n \\\"jlards\\\" crates/engine/src/reduce.rs \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-10562/.bot-plan.md\", \"content\": \"## Goal\\n\\nThree corrections to the issue:\\n\\n- It takes two crates, not one. `play_jlards` (`crates/ai/src/jlards_pl\u2026\n- Bash: {\"command\": \"git status --short | head; grep -n \\\"mod jlards\\\" -r crates/ai/tests | head -3; grep -n \\\"fn deal_prophets\\\\|JLARDS_DRAFT_PILES: \\\" -r crates/engine/src | head\"}\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"lines 2 and 3, in doubt so the harder: pinning the Jlards shop needs a new entry point in crates/ai/src/jlards_play.rs (the self-play driver, no decision or search code) that crates/tools and a crates/scans row must agree with\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-31T15:32:03Z",
-        "lifted": "2026-12-31T15:32:45Z",
-        "owner": "claude-3",
-        "since": "2026-12-31T15:12:03Z",
-        "until": "2026-12-31T15:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-31T11:56:43Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -17181,9 +17173,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-31T11:49:25Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52960240807",
+      "run_id": "pending:a37855c5-1798731140",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-31T11:56:43Z",
+      "started_at": "2026-12-31T15:32:54Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -47462,9 +47454,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T15:28:33Z",
+    "at": "2026-12-31T15:32:54Z",
     "url": "",
-    "what": "revise #10530 on claude-6"
+    "what": "build #10562 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-31T15:12:47Z",
