@@ -8,7 +8,7 @@ import type { BgCardView, BgView } from "@jackioh/run";
 
 import { formatClock } from "../game/Clock.tsx";
 import { DRAG_THRESHOLD_PX } from "../game/drag/model.ts";
-import { resetLocaleForTests } from "../i18n/i18n.ts";
+import { resetLocaleForTests, setLocaleForTests } from "../i18n/i18n.ts";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { FUSED_SHOWN_MS } from "./config.ts";
 import { bgConstants, bgContent } from "./content.ts";
@@ -1015,6 +1015,14 @@ describe("the picks over the shop", () => {
     show(shopView({ finds: [{ options, to: "shop" }] }));
     expect(at(bgTestid.find).textContent).toContain("Pick a card for your hand");
     expect(at(bgTestid.find).textContent).toContain("The others go back to your shop.");
+  });
+
+  it("#9608 a find's two sentences join with no space in Traditional Chinese", () => {
+    const [others, after] = ["其餘的牌回到你的商店。", "之後還可選擇：{left}"];
+    setLocaleForTests("zh-TW", { "The others go back to your shop.": others, "Picks after this one: {left}": after });
+    const options = [card(STEVEN)];
+    show(shopView({ finds: [{ options, to: "shop" }, { options }] }));
+    expect(at(bgTestid.find).textContent).toContain("其餘的牌回到你的商店。之後還可選擇：1");
   });
 
   it("R9260001 a find can wait while a card is played or sold, and comes back", () => {

@@ -21,9 +21,13 @@ use crate::support::common::{
     record_store_calls, start_live_match,
 };
 use crate::support::deps::{empty_test_app, record_logs};
-use crate::support::store::{Account, account, advance, befriend, fake, fake_lock, q, uuid};
+use crate::support::store::{Account, account, advance, befriend, fake, fake_lock, hold_after, q, uuid};
 
 const LOBBIES: &str = "/api/battlegrounds/lobbies";
+
+/// What a member's read of their lobby begins: the caller's lookup, then one for seats and names together
+/// (3 when the names took their own).
+const LOBBY_READ_TRANSACTIONS: usize = 2;
 
 pub(crate) async fn make(app: &Arc<App>, host: &Account, body: Value) -> String {
     let made = api_expect(201, app, "POST", LOBBIES, &host.token, body).await;
@@ -321,6 +325,35 @@ async fn r9258000_my_lobby_drops_the_later_member_a_block_separates() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn r9258000_create_drops_a_blocked_stale_membership() {
+    let (app, [first_host, first_guest, second_host, second_guest]) =
+        app_with_accounts(["Ana", "Bo", "Cy", "De"]).await;
+    // The guest joins later either way, so either block direction drops the guest.
+    for (host, guest, guest_blocks) in
+        [(&first_host, &first_guest, true), (&second_host, &second_guest, false)]
+    {
+        let old = make(&app, host, json!({})).await;
+        ok_act(&app, guest, &old, "join", Value::Null).await;
+        if guest_blocks {
+            block(&app, guest, host).await;
+        } else {
+            block(&app, host, guest).await;
+        }
+        // No read of the old lobby in between: creating drops the stale membership at once.
+        let (status, made) = api(&app, "POST", LOBBIES, &guest.token, json!({})).await;
+        assert_eq!(status, 201, "{made}");
+        let fresh = made["code"].as_str().expect("a code").to_string();
+        assert_eq!(lobby(&app, &old).await.seat_of(&guest.id), None, "the block drops the guest");
+        assert_eq!(my_lobby(&app, guest).await, json!(fresh));
+        assert_eq!(
+            refusal(api(&app, "POST", LOBBIES, &host.token, json!({})).await),
+            because("in_lobby"),
+            "the host they left behind is still in a live open lobby"
+        );
+    }
+}
+
+#[tokio::test(start_paused = true)]
 async fn r9258000_my_lobby_keeps_both_while_their_game_runs() {
     let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
     let people = [host.clone(), guest.clone()];
@@ -350,6 +383,58 @@ async fn r9258000_my_lobby_is_null_for_one_removed_between_its_reads() {
     fake_lock(&app).await.before_call = None;
     assert_eq!(fires.load(Ordering::SeqCst), 1, "the removal ran");
     assert_eq!(seen, Value::Null);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_lobby_read_takes_one_store_transaction() {
+    let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
+    let code = filled(&app, &[host.clone(), guest.clone()], 3, "normal").await;
+    view(&app, &guest, &code).await;
+    fake_lock(&app).await.take_counts();
+    let shown = view(&app, &guest, &code).await;
+    let (calls, begins) = fake_lock(&app).await.take_counts();
+    assert_eq!(seats(&shown), [json!(host.name), json!(guest.name), json!(3)]);
+    assert_eq!(begins, LOBBY_READ_TRANSACTIONS, "{calls:?}");
+    assert_eq!(calls.get("bgLobbies.get"), Some(&1), "{calls:?}");
+    assert_eq!(calls.get("profiles.getMany"), None, "{calls:?}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_lobby_read_names_its_seats_as_of_one_instant() {
+    let (app, [host, guest, newcomer]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
+    let code = make(&app, &host, json!({ "seats": 3 })).await;
+    ok_act(&app, &guest, &code, "join", Value::Null).await;
+    let held = hold_after(&app, "bgLobbies.get", 1).await;
+    let reading = view(&app, &host, &code);
+    tokio::pin!(reading);
+    // A read that begins nothing after its lobby is answered with `reached` never firing.
+    let shown = tokio::select! {
+        shown = &mut reading => shown,
+        () = held.reached.notified() => {
+            assert!(q!(app, profiles_remove(&guest.id)));
+            ok_act(&app, &newcomer, &code, "join", Value::Null).await;
+            held.go.notify_one();
+            reading.await
+        }
+    };
+    {
+        let mut data = fake_lock(&app).await;
+        (data.on_call, data.held_begin) = (None, None);
+    }
+    let named: Vec<(Value, Value)> = shown["seats"]
+        .as_array()
+        .expect("the seats")
+        .iter()
+        .map(|seat| (seat["profileId"].clone(), seat["username"].clone()))
+        .collect();
+    let roster = |second: &Account| {
+        vec![
+            (json!(host.id), json!(host.name)),
+            (json!(second.id), json!(second.name)),
+            (Value::Null, Value::Null),
+        ]
+    };
+    assert!(named == roster(&guest) || named == roster(&newcomer), "one instant's roster: {named:?}");
 }
 
 #[tokio::test(start_paused = true)]

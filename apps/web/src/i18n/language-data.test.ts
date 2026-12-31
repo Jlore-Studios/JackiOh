@@ -855,14 +855,16 @@ describe("R9596000 Portuguese", () => {
   });
 });
 
-// #9607: Traditional Chinese's two files, read from the disk: a hidden language's 6,000 sentences are not worth typing.
+// #9607: Traditional Chinese's two files, read from the disk: its 6,000 sentences and 1,900 cards are not worth typing.
 // What they lack is checked nowhere here, so a card, a sentence or a term that comes, goes or changes fails nothing.
 const zhTW = JSON.parse(readFileSync(join(HERE, "zh-TW.json"), "utf8")) as Readonly<Record<string, string>>;
 const zhTWCards = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/zh-TW.json"), "utf8")) as {
   readonly terms: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly sentences: Readonly<Record<string, string>>;
-  readonly cards: Readonly<Record<string, { readonly name?: string }>>;
+  readonly cards: Readonly<Record<string, TraditionalCard>>;
 };
+
+type TraditionalCard = { readonly name?: string; readonly base?: string; readonly radiant?: string };
 
 type Said = { readonly said: string; readonly word: string };
 
@@ -884,11 +886,12 @@ const LINES: readonly (readonly [key: string, line: string])[] = [...Object.entr
 
 /** English that is spelled like a card's name or a term and is not one, taken out of a key before the search. */
 const OTHER_SENSES: readonly { readonly english: RegExp; readonly why: string }[] = [
-  { english: /\bFuse[sd]?\b(?! full art)/gu, why: "the glossary's verb, 融合; the card is 融合炮" },
+  { english: /\bFuse[sd]?\b(?! full art)/gu, why: "the glossary's verb, 融合; the card is 融合砲" },
   { english: /\bFloods\b/gu, why: "a verb, for the card Flood" },
-  { english: /^Duos?\b/gu, why: "a pair of players, 雙人組 and 雙人合作; the card is a gun, 雙管炮" },
+  { english: /^Duos?\b|\bDuos\b/gu, why: "a pair of players, 雙人組 and 雙人合作; the card is a gun, 雙管砲" },
   { english: /^Swipe\b/gu, why: "a finger on the screen, 滑動; the card is 橫掃" },
   { english: /\bWeb Crawler\b/gu, why: "a program that reads websites, 網路爬蟲; the card is an insect, 爬行者" },
+  { english: /^(?:Copper|Silver|Gold)$/gu, why: "a border and two ranks, the metals 古銅, 白銀 and 黃金; the cards are coins, 銅幣, 銀幣 and 金幣" },
 ];
 
 /** The same for a term alone: a second sense docs/i18n.md gives, or plain English. */
@@ -904,6 +907,35 @@ const PLAIN_TERMS: readonly { readonly english: RegExp; readonly why: string }[]
   { english: /^Animated(?: foil)?$/gu, why: "card art or a foil that moves, 動態, not a Field Spell that becomes a Unit" },
   { english: /^Token bars$/gu, why: "a shop's tokens, 代幣" },
 ];
+
+/**
+ * What a card's declared number names, where its key (R10100000) has in small letters a word that the checks below tell
+ * from another by its capital. Each reads as its card prints it, and is held to `word` and never `never`.
+ */
+const NUMBER_NAMES: readonly { readonly key: string; readonly reads: string; readonly word: string; readonly never: string; readonly why: string }[] = [
+  { key: "number: rare", reads: "number: Rare", word: "精良", never: "罕見", why: "Radi's and Raven's Rare Weapons, and Disenchant Button's Credits for a Rare" },
+  { key: "number: credits", reads: "number: Credits", word: "信用點", never: "信用額度", why: "the Credits a card gives" },
+  { key: "number: credit bonus", reads: "number: Credits bonus", word: "信用點", never: "信用額度", why: "Rivershop's percent more Credits" },
+  { key: "number: kill credits", reads: "number: kill Credits", word: "信用點", never: "信用額度", why: "Rivershop's Credits for a kill" },
+];
+
+/** `key` as the checks that tell two senses apart by a capital read it. */
+const reads = (key: string): string => NUMBER_NAMES.find((one) => one.key === key)?.reads ?? key;
+
+/** The numbers of `NUMBER_NAMES` that lack their word or say the other one. */
+function misnamedNumbers(lines: readonly (readonly [key: string, line: string])[]): string[] {
+  return lines.flatMap(([key, line]) => {
+    const one = NUMBER_NAMES.find((named) => named.key === key);
+    return one === undefined || (line.includes(one.word) && !line.includes(one.never)) ? [] : [`${key} => ${line}`];
+  });
+}
+
+/** The lines on the mode Duos that do not call it a pair of players, or name the gun Duo. */
+function misnamedDuos(lines: readonly (readonly [key: string, line: string])[]): string[] {
+  return lines.flatMap(([key, line]) =>
+    /\bDuos\b/u.test(key) && (!line.includes("雙人") || line.includes("雙管砲")) ? [`${key} => ${line}`] : [],
+  );
+}
 
 /** `text` with each `{key}` and each phrase of another sense blanked. */
 function plain(text: string, senses: readonly { readonly english: RegExp }[]): string {
@@ -1001,7 +1033,7 @@ describe("#9607 one English term is one Traditional Chinese term", () => {
     { word: "連擊", english: /combo/i },
     { word: "信用點", english: /\bCredits\b/ },
   ])("#9607 $word stands only where its English does", ({ word, english }) => {
-    expect(LINES.filter(([key, line]) => line.includes(word) && !english.test(key))).toEqual([]);
+    expect(LINES.filter(([key, line]) => line.includes(word) && !english.test(reads(key)))).toEqual([]);
   });
 
   // The words a screen uses that no table lists, each once written two ways. A placeholder is not English, so a key is
@@ -1064,13 +1096,161 @@ describe("#9607 one English term is one Traditional Chinese term", () => {
     { term: "Cheap", english: /\bcheap\b/i, word: "低消耗", never: "廉價" },
     { term: "Yile", english: /\bYile(?!GPT)/, word: "伊樂", never: "義樂" },
   ])("#9607 $term is one word in every sentence", ({ english, word, never }) => {
-    const named = LINES.filter(([key]) => english.test(key.replace(/\{\w+\}/gu, "")));
+    const named = LINES.filter(([key]) => english.test(reads(key).replace(/\{\w+\}/gu, "")));
     expect(named.filter(([, line]) => !line.includes(word) || line.includes(never))).toEqual([]);
+  });
+
+  it("#9607 a number named for Credits or a Rare says so, and Duos is a pair of players", () => {
+    expect(LINES.filter(([key]) => NUMBER_NAMES.some((one) => one.key === key))).toHaveLength(NUMBER_NAMES.length);
+    expect(misnamedNumbers(LINES)).toEqual([]);
+    expect(LINES.some(([key]) => /\bDuos\b/u.test(key))).toBe(true);
+    expect(misnamedDuos(LINES)).toEqual([]);
+    // The wrong word is caught, alone or beside the right one.
+    for (const { key, word, never } of NUMBER_NAMES) {
+      for (const line of [never, `${word}${never}`]) expect(misnamedNumbers([[key, line]]), key).toEqual([`${key} => ${line}`]);
+    }
+    const offers = "draw offers are not part of Duos";
+    for (const line of ["雙管砲沒有平手提議", "雙人合作沒有雙管砲", "合作沒有平手提議"]) expect(misnamedDuos([[offers, line]])).toEqual([`${offers} => ${line}`]);
+    // The card keeps its name wherever a line says it.
+    expect(strays([{ said: "Duo", word: "雙管砲" }], OTHER_SENSES, [["Summon a Duo", "召喚一個雙人組"]])).toHaveLength(1);
   });
 
   it("#9607 Animated is a keyword on a card and a moving picture on a screen", () => {
     // One key in both files: the card's is the keyword, the screen's a level of card art.
     expect(["活化", undefined]).toContain(zhTWCards.sentences["Animated"]);
     expect(["動態", undefined]).toContain(zhTW["Animated"]);
+  });
+});
+
+/** One line of a card's face with its English: a file holds a line for each (crates/tools/tests/language_data/mod.rs). */
+type FaceLine = { readonly at: string; readonly english: string; readonly line: string };
+
+const FACE_LINES: readonly FaceLine[] = Object.entries(zhTWCards.cards).flatMap(([id, words]) => {
+  const def = CATALOG[id];
+  if (def === undefined) return [];
+  return (["base", "radiant"] as const).flatMap((face) => {
+    const own = words[face]?.split("\n") ?? [];
+    return def[face].text.split("\n").flatMap((english, at) => {
+      const line = own[at];
+      return line === undefined ? [] : [{ at: `${id} ${face} ${String(at + 1)}`, english, line }];
+    });
+  });
+});
+
+/** Names whose number is a word in Chinese: 五年計畫 and 失衡五排. */
+const WORDED_NAMES = /\b5 Year Plan\b|\bUnbalanced 5-Stack\b/gu;
+
+/** The digits a line writes itself, in order of size. `{key|one|many}` prints either noun after its number, and both hold the same ones. */
+function digits(text: string): string {
+  const written = text.replace(/\{\w+\|([^|{}]*)\|[^{}]*\}/gu, "$1").replace(/\{\w+\}/gu, "");
+  return (written.match(/\d+/gu) ?? []).sort().join(" ");
+}
+
+/** What a line says when its English does, and only then; `also` is other English that the word may stand for. */
+const CARD_WORDS: readonly { readonly english: RegExp; readonly word: RegExp; readonly also?: RegExp }[] = [
+  { english: /\brandom(?:ly)?\b/iu, word: /隨機/u },
+  { english: /\bRadiants?\b/u, word: /光輝/u },
+  { english: /\benem(?:y|ies)\b/iu, word: /敵/u },
+  { english: /\bopponents?\b/iu, word: /對手/u, also: /\b(?:they|them|their)\b/iu },
+];
+
+/** The faults of `lines` against CARD_WORDS, both ways: a word the English has and the line lacks, or the other way round. */
+function wordFaults(lines: readonly FaceLine[]): string[] {
+  return lines.flatMap(({ at, english, line }) =>
+    CARD_WORDS.filter(({ english: said, word, also }) =>
+      word.test(line) ? !said.test(english) && also?.test(english) !== true : said.test(english),
+    ).map(({ word }) => `${at}: ${word.source}: ${english} => ${line}`),
+  );
+}
+
+/** The letters Big5, Taiwan's own encoding, holds: one it lacks is Simplified or a slip. */
+const BIG5 = ((): ReadonlySet<string> => {
+  const bytes: number[] = [];
+  for (let lead = 0xa4; lead <= 0xf9; lead += 1) {
+    for (let trail = 0x40; trail <= 0xfe; trail += 1) if (trail <= 0x7e || trail >= 0xa1) bytes.push(lead, trail);
+  }
+  return new Set(new TextDecoder("big5").decode(new Uint8Array(bytes)));
+})();
+
+/** Letters Big5 lacks and Taiwan writes. */
+const ALSO_TRADITIONAL: ReadonlySet<string> = new Set(["肽"]);
+
+/** Mainland words, and Simplified ones spelled in letters both scripts have, that Taiwan says another way. */
+const MAINLAND = new RegExp(
+  "牌庫|亡語|激活|法力值|信息|導彈|激光|模塊|程序|數據|網絡|默認|卡組|視頻|軟件|硬件|菜單|屏幕|用戶(?!端)|鼠標|服務器|內存|質量(?!投射器)|打印|奧術|這里|手里|后場|之后|然后",
+  "u",
+);
+
+describe("#9608 the cards in Traditional Chinese", () => {
+  it("#9608 a Traditional card writes every number its English writes", () => {
+    expect(FACE_LINES.filter(({ english, line }) => digits(english.replace(WORDED_NAMES, "")) !== digits(line))).toEqual([]);
+  });
+
+  it("#9608 a Traditional card keeps its English's random, Radiant, enemy and opponent", () => {
+    expect(wordFaults(FACE_LINES)).toEqual([]);
+  });
+
+  it("#9608 no Simplified letter or mainland word stands in a Traditional line", () => {
+    const texts = [
+      ...LINES,
+      ...FACE_LINES.map(({ at, line }) => [at, line] as const),
+      ...Object.entries(zhTWCards.cards).flatMap(([id, { name }]) => (name === undefined ? [] : [[id, name] as const])),
+    ];
+    const foreign = (line: string): boolean =>
+      MAINLAND.test(line) || (line.match(/\p{Script=Han}/gu) ?? []).some((letter) => !BIG5.has(letter) && !ALSO_TRADITIONAL.has(letter));
+    expect(texts.filter(([, line]) => foreign(line))).toEqual([]);
+    expect(["将其洗入你的牌堆", "激活：抽1張牌", "將其洗入你的牌堆"].map(foreign), "the check itself").toEqual([true, true, false]);
+  });
+
+  it("#9608 half is not below half, and a lucky roll gives no card Lucky", () => {
+    const faults = (lines: readonly FaceLine[]): FaceLine[] =>
+      lines.filter(({ english, line }) =>
+        // 一半以下 holds the half itself. "random … with Lucky 1" is the roll's luck, where 擁有 and 獲得 say the card's.
+        (/\bbelow half\b/iu.test(english) && !(line.includes("低於") && line.includes("一半") && !line.includes("以下"))) ||
+        (/(?:擁有|獲得)幸運(?!幣)/u.test(line) && !/\b(?:has|have|gains?|gives?)\b/iu.test(english)),
+      );
+    expect(faults([...FACE_LINES, ...LINES.map(([key, line]) => ({ at: key, english: key, line }))])).toEqual([]);
+    const caught = (english: string, line: string): number => faults([{ at: "", english, line }]).length;
+    expect(caught("Heal it below half its Health.", "其生命值一半以下時，為其恢復。")).toBe(1);
+    expect(caught("Heal it below half its Health.", "低於其生命值的一半時，為其恢復。")).toBe(0);
+    expect(caught("Summon a random one with Lucky 1.", "隨機召喚一個，其擁有幸運1。")).toBe(1);
+    expect(caught("Summon a random one with Lucky 1.", "以幸運1隨機召喚一個。")).toBe(0);
+  });
+
+  it("#9608 barter is no haggling, a rare card no rarity, the others not every other card, and with is not if", () => {
+    const faults = (lines: readonly FaceLine[]): FaceLine[] =>
+      lines.filter(({ english, line }) =>
+        // The night market's own rows say "Barter {name} for {gain}", 以…換取….
+        (/\bbarter\b(?! \{name\})/iu.test(english) && !line.includes("以物易物")) ||
+        (/\brare (?:card|one|number|roll)\b/u.test(english) && !line.includes("罕見")) ||
+        (/\bthe others cost\b/iu.test(english) && !line.includes("其餘")) ||
+        (/若(?:具有|擁有)/u.test(line) && !/\bif\b/iu.test(english)),
+      );
+    expect(faults([...FACE_LINES, ...LINES.map(([key, line]) => ({ at: key, english: key, line }))])).toEqual([]);
+    const caught = (english: string, line: string): number => faults([{ at: "", english, line }]).length;
+    expect(caught("You may barter.", "你可以討價還價。")).toBe(1);
+    expect(caught("Add a card, a rare one first.", "將一張牌置入你的手牌，稀有的優先。")).toBe(1);
+    expect(caught("The others cost (1) less.", "其他牌的消耗減少(1)點。")).toBe(1);
+    expect(caught("With Ranged, it can attack once from hand.", "若具有遠程，它可以從手牌攻擊一次。")).toBe(1);
+    expect(caught("With Ranged, it can attack once from hand.", "它獲得遠程，且可以從手牌攻擊一次。")).toBe(0);
+  });
+
+  it("#9608 a Heroic option is called on its button what its card calls it", () => {
+    const wrong = FACE_LINES.flatMap(({ at, english, line }) =>
+      (/^Heroic: ([^.]+)\./u.exec(english)?.[1]?.split(/, | or /u) ?? []).flatMap((option) => {
+        const button = zhTW[option];
+        return button === undefined || line.includes(button) ? [] : [`${at}: ${option} is ${button}: ${line}`];
+      }),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it("#9608 the checks catch a wrong number and a dropped or added word", () => {
+    expect(digits("Add {n|(1) Cost card|(1) Cost cards}. +2/+2")).toBe(digits("將{n}張消耗(1)的牌置入。+2/+2"));
+    expect(digits("It costs (0).")).not.toBe(digits("其消耗為(1)。"));
+    const faults = (english: string, line: string): number => wordFaults([{ at: "", english, line }]).length;
+    expect(faults("Destroy a random enemy Unit.", "摧毀一個隨機敵方單位。")).toBe(0);
+    expect(faults("Destroy a random enemy Unit.", "摧毀一個敵方單位。")).toBe(1);
+    expect(faults("Destroy an enemy Unit.", "摧毀一個隨機敵方單位。")).toBe(1);
   });
 });

@@ -1119,7 +1119,8 @@ extracts no features (#4702, R4702000). `git show d40d3a45:docs/learned-eval.md`
   `jlards_tier` holds each strength's budget, style and skill. A purchase's worth strays by `JLARDS_BUY_ERROR` for each
   point of the style's temperature, so a ladder bot, which calls `decide_styled`, strays with no setting of its own.
 
-`src/jlards_play.rs` plays whole games between two `JlardsPolicy`s (`play_jlards`) for `cargo jackioh jlards-sim`: the
+`src/jlards_play.rs` plays whole games between two `JlardsPolicy`s (`play_jlards`) for `cargo jackioh jlards-sim`, or on
+a shop given to it (`play_jlards_on`), as `cargo jackioh perf` plays its pinned games: the
 AI at a strength, a baseline plan (`JlardsPlan`: Resources and Valor alone, no Valor, draft and Prophet cards alone) or
 random play. A policy may name weights of its own (`ai@quick:deck=0.8`), so tuning needs no build. The weights are
 `JLARDS_WEIGHTS`; tune them with the simulation and hold the result in `tests/ai/jlards_gate.rs`.

@@ -3,14 +3,14 @@
 
 use jackioh_ai::{
     AI_BUDGET, AI_EVAL, AI_SEARCH, AI_WON_SCORE_SHARE, AiOptions, DUOS_GATE_BUDGET, Decision, DecisionReason,
-    Prices, SearchBudget, StoppedBy, candidate_set, decide, duos_decision, hidden_instance_ids, play_ai_turn,
-    redact, simulate, surcharge_nodes,
+    Prices, SearchBudget, StoppedBy, candidate_set, decide, decide_jlards_at, duos_decision,
+    hidden_instance_ids, jlards_tier, play_ai_turn, redact, simulate, surcharge_nodes,
 };
 use jackioh_engine::duos::{DuosState, duos_legal_actions};
 use jackioh_engine::set_row;
 use jackioh_engine::testkit::{
-    ActionBody, GameState, PLAYER_IDS, PlayerId, Selection, Value, create_rng, cursor_where, find_instance,
-    hash_state, legal_actions, newest_shipped_set, preview_sets, seat_to_act, subsystems,
+    ActionBody, Difficulty, GameState, PLAYER_IDS, PlayerId, Selection, Value, create_rng, cursor_where,
+    find_instance, hash_state, legal_actions, newest_shipped_set, preview_sets, seat_to_act, subsystems,
 };
 use jackioh_engine::wire::{CATALOG_SETS, DuosSeat, HELD_SINGLE_PLAYER_SETS, SINGLE_PLAYER_SETS, SetName};
 
@@ -518,6 +518,69 @@ fn r6833000_duos_pinned_position_decides() {
         duos_legal_actions(&state, seat).contains(&first.body),
         "{:?} is legal on the true state",
         first.body
+    );
+}
+
+/// R10374000-R10374003 (§19.6/§19.7, R185): a Hard-tier Jlards mid-game from a real `play_jlards`
+/// game, folded from its log where the shop is open and both sides have bought: a Buy the mode's own
+/// path prices (`decide_jlards_at` over per-decision `JlardsPrices`, R10374001's hidden-deck surface).
+/// It stays out of `all()`: that array is decided with the 1v1 `decide` at `AI_BUDGET`, while a Jlards
+/// seat decides through its own wrapper at the Hard tier's budget.
+const PINNED_JLARDS_1V1_HARD: &str = include_str!("../fixtures/pinned-jlards-1v1-hard.json");
+
+fn jlards_pinned() -> Pinned {
+    pinned(PINNED_JLARDS_1V1_HARD)
+}
+
+fn decide_jlards_on(state: &GameState, at: &Pinned) -> Decision {
+    let tier = jlards_tier(Difficulty::Hard);
+    let mut options = AiOptions::with_budget(create_rng(&at.rng_seed, at.rng_cursor), tier.budget);
+    decide_jlards_at(state, at.seat, &mut options, &tier).expect("the seat has a decision to make")
+}
+
+/// The pinned Jlards seat decides the same way twice on its stream, inside the tier's budget, and
+/// legally on the true state.
+#[test]
+fn pinned_jlards_position_decides_deterministically_legally_and_within_budget() {
+    let at = jlards_pinned();
+    assert_eq!(seat_to_act(&at.state), Some(at.seat));
+    let first = decide_jlards_on(&at.state, &at);
+    assert_eq!(
+        decide_jlards_on(&at.state, &at),
+        first,
+        "the same state and stream decide alike"
+    );
+    assert!(first.stats.nodes <= AI_BUDGET.nodes, "{:?}", first.stats);
+    assert!(
+        legal_actions(&at.state, at.seat).contains(&first.action),
+        "{:?} is legal on the true state",
+        first.action
+    );
+}
+
+/// The twin swaps the hidden cards for the stand-in yet redacts to the same hash, and the seat
+/// decides alike blind to them, score, line and stats included.
+#[test]
+fn equivalent_visible_states_of_the_pinned_jlards_position_choose_alike() {
+    let at = jlards_pinned();
+    let hidden = hidden_instance_ids(&at.state, at.seat);
+    let mut twin = at.state.clone();
+    let opponent = &mut twin.players[at.seat.opponent()];
+    for card in opponent.hand.iter_mut().chain(opponent.library.iter_mut()) {
+        if hidden.contains(&card.id) {
+            card.def_id = STAND_IN.to_string();
+        }
+    }
+    assert_ne!(twin, at.state, "the twin's hidden cards differ");
+    assert_eq!(
+        hash_state(&redact(&twin, at.seat)),
+        hash_state(&redact(&at.state, at.seat)),
+        "the seat sees the same state"
+    );
+    assert_eq!(
+        decide_jlards_on(&twin, &at),
+        decide_jlards_on(&at.state, &at),
+        "the seat decides alike blind to the hidden cards"
     );
 }
 

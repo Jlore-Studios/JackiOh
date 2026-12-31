@@ -19,7 +19,9 @@ package gates
 //
 // One runner compiles what CI spreads over many, so the order and the builds save compiles here (#8277):
 // of the groups of crates the diff does not touch, those a touched group's build already compiled come
-// first in `rest_minutes`, and the groups of a crate in OneBuild compile once, not once per opt-level.
+// first in `rest_minutes`, any other is left to CI without being started (its compile outlasted the
+// `rest_minutes` in 98 of 101 builds), and the groups of a crate in OneBuild compile once, not once per
+// opt-level.
 
 import (
 	"encoding/json"
@@ -85,6 +87,7 @@ type Member struct {
 // line in ci-scope.sh's output (`rust_engine_rules`) and what its `cargo test` takes. Touched is set
 // by `Order`: the group tests a crate that holds one of the diff's files. Build is the build of
 // rust-test.toml that compiles it, and Warm, set by `Order` too, whether a touched group's build does.
+// Cold, also `Order`'s, is a group known to be neither Touched nor Warm.
 type Group struct {
 	Name    string
 	Line    string
@@ -92,6 +95,7 @@ type Group struct {
 	Build   string
 	Touched bool
 	Warm    bool
+	Cold    bool
 }
 
 // Change is what a diff turns on.
@@ -246,7 +250,8 @@ func owner(path string, members []Member) *Member {
 // groups that test a crate holding one of `files` first, each half in the order given. So a card
 // script's own tests run before the engine's, and an engine change's before the server's: when the
 // time runs out, what ran is what the change is most likely to have broken. Of the rest, those a touched
-// group's build compiled (`Group.Warm`) come first.
+// group's build compiled (`Group.Warm`) come first and the others are Cold; with no files or no members
+// read, which crates the diff touches is unknown and no group is Cold.
 func Order(groups []Group, lines map[string]bool, files []string, members []Member) []Group {
 	touched := []string{}
 	for _, f := range files {
@@ -268,6 +273,7 @@ func Order(groups []Group, lines map[string]bool, files []string, members []Memb
 	}
 	for i := range rest {
 		rest[i].Warm = slices.ContainsFunc(first, func(g Group) bool { return g.Build == rest[i].Build })
+		rest[i].Cold = !rest[i].Warm && len(files) > 0 && len(members) > 0
 	}
 	slices.SortStableFunc(rest, func(a, b Group) int {
 		switch {
@@ -358,7 +364,7 @@ func ForChange(gs []*config.Gate, c *Change) []*config.Gate {
 		default:
 			for _, group := range c.Groups {
 				scoped.Parts = append(scoped.Parts, config.GatePart{Name: group.Name,
-					Run: strings.ReplaceAll(g.Run, GroupSlot, group.Test), Touched: group.Touched})
+					Run: strings.ReplaceAll(g.Run, GroupSlot, group.Test), Touched: group.Touched, Cold: group.Cold})
 			}
 		}
 		out = append(out, &scoped)

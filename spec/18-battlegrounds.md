@@ -58,6 +58,23 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_COMBAT_SEEDS` | A combat's own seed is a draw below this, so no player's client is sent the lobby's: 1000000000 | [[§18.8]] |
 | `BG_PUZZLE_FIGHTS` | The fights a puzzle is judged over, and the most it may name: 100 | [[§18.15]] |
 | `BG_PUZZLE_NUMBER_MAX` | The most gold, Armor, tavern spells cast, free refreshes or gained stats a puzzle's position may write: 999 | [[§18.15]] |
+| `BG_PUZZLE_SOLVE_MOVES` | The longest answer the solver looks for unless told otherwise: 9 | [[§18.15]] |
+| `BG_PUZZLE_SOLVE_STEPS` | The actions it tries: 1,000,000 | [[§18.15]] |
+| `BG_PUZZLE_SOLVE_FIGHTS` | The fights it fights: 200,000 | [[§18.15]] |
+| `BG_PUZZLE_ANSWERS_SHOWN` | The answers its report writes out: 10 | [[§18.15]] |
+| `BG_PUZZLE_LOBBY_SEATS` | The bots of a lobby a puzzle is taken from: 4 | [[§18.15]] |
+| `BG_PUZZLE_UNITS_LEAST` | The fewest Units the enemy of a generated puzzle fields: 2 | [[§18.15]] |
+| `BG_PUZZLE_ENEMY_ROUNDS` | The rounds that enemy is taken from, the position's own first: 2 | [[§18.15]] |
+| `BG_PUZZLE_CLOSE_FIGHTS` | The fights of the strongest bot's own turn an enemy is chosen by: 20 | [[§18.15]] |
+| `BG_PUZZLE_CLOSE` | The fewest and the most of them it wins: (1, 19) | [[§18.15]] |
+| `BG_PUZZLE_ANSWERS_MOST` | The most different warbands that answer a generated puzzle in the fewest moves: 3 | [[§18.15]] |
+| `BG_PUZZLE_LANES_PERCENT` | Of the swaps of two Units in an answer, the percent that must miss for its lanes to be a lesson: 50 | [[§18.15]] |
+| `BG_PUZZLE_RATING_PER_MOVE` | What each move past the tier's fewest adds to a generated puzzle's rating: 100 | [[§18.15]] |
+| `BG_PUZZLE_RATING_PER_DOUBLING` | What each doubling of the turn's states adds: 25 | [[§18.15]] |
+| `BG_PUZZLE_RATING_PER_ANSWER` | What each different answer past the first takes off: 50 | [[§18.15]] |
+| `BG_PUZZLE_DEAL_EASY` | How an Easy puzzle is made: 2 or 3 moves, from rounds 3 to 5, with 1 refresh, 5 Units a shop and 4 cards in hand at most; and what a seed may search | [[§18.15]] |
+| `BG_PUZZLE_DEAL_MEDIUM` | A Medium one: 4 to 6 moves, rounds 2 to 4, 1 refresh, 4 Units a shop, 3 cards in hand | [[§18.15]] |
+| `BG_PUZZLE_DEAL_HARD` | A Hard one: 7 to 9 moves, rounds 2 and 3, 1 refresh, 2 Units a shop, 1 card in hand | [[§18.15]] |
 | `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [420, 220, 70, 50, 0] | [[§18.11]] |
 | `BG_BOT_AUGMENT_MOST` | The most an augment's worth moves a bot: 40 | [[§18.11]] |
 | `BG_BOT_TASTE_HERO` | What a bot of any strength likes a hero for its own sake, at most: 40 | [[§18.11]] |
@@ -233,7 +250,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - Each player's cosmetics, on their cards, the tavern, the fight and the final screen ([[R9962000]], [[R9962002]]) (issue #9962).
 - Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.
 - Ten cards that beat a bigger warband by a trick, how often the smaller side wins ([[R9966000]]), and the bots that play them ([[R9966001]]) (issue #9966).
-- The rules of puzzles and their judge ([[§18.15]], issue #9971), in the browser's module and on the server. No screen has them yet: the rest is issue #9970's parts.
+- The rules of puzzles and their judge ([[§18.15]], issue #9971), in the browser's module and on the server, and their solver and generator (issue #9972), as commands. No screen has them yet: the rest is issue #9970's parts.
 - The switch `BATTLEGROUNDS` ([[R9249050]]), on at both sites since the owner opened production ([[R10449000]]). The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked
@@ -272,3 +289,18 @@ A puzzle is one shop turn from a written position, and a goal its fight has to m
 | Win without | The solver's warband wins it, and the turn never went up a tier, never refreshed, or neither, as the goal says. |
 
 - **Its version** ([[R9971003]]) is the catalog's and the content's it was made under, and no other judges it. The browser and the server give the same verdict.
+
+**The solver** ([[R9972000]]) searches a puzzle's shop turn for its shortest answers. A move is one action, so buying a Unit and playing it are two. It tries every line of one move, then of two, and so on, and fights the enemy with every warband they end in. It counts moves that lead to the same warband once, says how many moves deep every line was tried, and says that there is no answer only when it walked the whole turn.
+
+**The generator** ([[R9972001]]) takes its positions from lobbies of bots: one seat's shop as it opened, against another seat's warband of that round or the next. It deals the goals Win and Win with n.
+
+- **A good puzzle** ([[R9972002]]) asks for more than any shorter line keeps. The obvious plays miss: no move at all, the strongest Unit bought and played, and for Medium and Hard the strongest bot's own turn. At most `BG_PUZZLE_ANSWERS_MOST` different warbands answer it, and they all need the same lesson: the order, the lanes, a triple, a sale, Taunt or a backrow card. A lesson is proven by taking it away.
+- **Its tier and its rating** ([[R9972003]]) go by how long and how hidden the answer is, in the bands of [[§17.5]]:
+
+| Tier | Moves of the shortest answer |
+| --- | --- |
+| Easy | 2 or 3 |
+| Medium | 4 to 6 |
+| Hard | 7 to 9 |
+
+- **The answer is kept beside the puzzle**, never in it, so a client that is sent the puzzle is not sent the answer.

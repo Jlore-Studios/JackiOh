@@ -30,6 +30,7 @@ import Clock, {
 import { TURN_CLOCK_FINAL_MS, TURN_CLOCK_LAST_MS } from "./clockConstants.ts";
 import { NO_URGENCY, fuseGeometry, readUrgency, turnClockUrgency } from "./clockUrgency.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import { resetAudioSettingsForTests, writeAudioSettings } from "../audio/settings.ts";
 import { COARSE_POINTER_QUERY } from "../breakpoints.ts";
@@ -505,10 +506,24 @@ describe("R439 — the last 30 seconds of a turn clock", () => {
     expect(root).toHaveAttribute("data-clock-side", "opponent");
     const line = screen.getByTestId("clock-opponent");
     expect(line).toHaveAttribute("data-urgency", "final");
-    expect(line).toHaveTextContent("Their turn");
-    expect(line).toHaveAttribute("aria-label", `Their turn ends in ${String(left / 1000)} seconds`);
+    expect(line).toHaveTextContent("Opponent's turn");
+    expect(line).toHaveAttribute("aria-label", `Opponent's turn ends in ${String(left / 1000)} seconds`);
     expect(screen.getByTestId("clock-you")).toHaveAttribute("data-urgency", "none");
     expect(screen.queryByTestId("turn-clock-fuse")).toBeNull();
+  });
+
+  it("R439 the urgent side label and countdown read in the reader's language", async () => {
+    await setLocale("zh-CN");
+    try {
+      const left = TURN_CLOCK_FINAL_MS - 1_000;
+      render(<Clock {...props({ frame: finalFrame(left), activePlayer: "p2", viewer: "p1", monotonic: monotonicAt({ ms: 0 }) })} />);
+      const line = screen.getByTestId("clock-opponent");
+      expect(line).toHaveTextContent("对手的回合");
+      expect(line).toHaveAttribute("aria-label", "对手的回合还剩29秒");
+      expect(screen.getByTestId("clock-you")).toHaveTextContent("你的回合");
+    } finally {
+      resetLocaleForTests();
+    }
   });
 
   it("R439 the stretch starts as the clock ticks into it, and sharpens in the last 10, with no new frame", () => {

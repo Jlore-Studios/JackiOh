@@ -113,8 +113,13 @@ fn in_hand(socket: &FakeSocket, def_id: &str) -> String {
         .to_string()
 }
 
+/// As a match rebuilt from its log shows it: only a live action's view has its trail (R10440000).
 async fn view_of(actor: &MatchActor, player: PlayerId) -> Value {
-    to_json(&actor.view_for(player))
+    let mut view = to_json(&actor.view_for(player));
+    if let Some(fields) = view.as_object_mut() {
+        fields.remove("trail");
+    }
+    view
 }
 
 struct Harness {

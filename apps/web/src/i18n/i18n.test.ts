@@ -1128,6 +1128,85 @@ describe("R711000 internationalisation and reader language", () => {
     expect(failures).toEqual([]);
   });
 
+  it("R10100000 t() reads a finished engine sentence whole in every language that is on, and leaves a username alone", async () => {
+    const sentences = [
+      // A Heroic Power's label, a crafted Field Spell's two effects, a badge that is a card's printed text, a number's name.
+      "Deal 2 damage to all enemies. Your hero gains 2 Armor",
+      "Death: Add 2 random Books to your hand.",
+      "Buff every card in your hand and deck twice",
+      "Next Spell gains Echo +1",
+      "times (2)",
+    ];
+    const want: Record<string, string[]> = {
+      "zh-CN": [
+        "对所有敌人造成2点伤害。你的英雄获得2点护甲",
+        "亡语：将2张随机之书加入你的手牌。",
+        "强化你手牌和牌库中的每张牌两次",
+        "下一个法术获得回响+1",
+        "次数 (2)",
+      ],
+      es: [
+        "Inflige 2 de daño a todos los enemigos. Tu héroe gana 2 de Armadura",
+        "Estertor: Añade 2 Libros al azar a tu mano.",
+        "Potencia dos veces cada carta de tu mano y tu mazo",
+        "El próximo Hechizo gana Eco +1",
+        "Veces (2)",
+      ],
+      id: [
+        "Berikan 2 kerusakan ke semua musuh. Pahlawanmu mendapatkan 2 Zirah",
+        "Napas Terakhir: Tambahkan 2 Buku acak ke tanganmu.",
+        "Buff tiap kartu di tangan dan Deckmu dua kali",
+        "Sihir berikutnya mendapatkan Gema +1",
+        "Jumlah kali (2)",
+      ],
+      ko: [
+        "모든 적에게 피해 2 주기. 내 영웅이 방어도 2 얻기",
+        "죽음의 메아리: 무작위 책 2장을 내 손패에 넣습니다.",
+        "내 손패와 덱의 모든 카드를 두 번 버프하기",
+        "다음 주문이 잔상 +1 얻음",
+        "횟수 (2)",
+      ],
+      fr: [
+        "Inflige 2 dégâts à tous les ennemis. Ton héros gagne 2 Armure",
+        "Râle d'agonie\u00a0: ajoute 2 Livres au hasard à ta main.",
+        "Renforce deux fois chaque carte de ta main et de ton deck",
+        "Le prochain Sort gagne Écho +1",
+        "Fois (2)",
+      ],
+      tr: [
+        "Tüm düşmanlara 2 hasar ver. Kahramanın 2 Zırh kazanır",
+        "Son Nefes: Eline rastgele 2 Kitap ekle.",
+        "Elindeki ve destendeki her kartı iki kez güçlendir",
+        "Sonraki Büyü Yankı +1 kazanır",
+        "Kez (2)",
+      ],
+      "pt-BR": [
+        "Cause 2 de dano a todos os inimigos. Seu herói ganha 2 de Armadura",
+        "Último Suspiro: Adicione 2 Livros aleatórios à sua mão.",
+        "Fortaleça duas vezes todas as cartas na sua mão e no seu deck",
+        "O próximo Feitiço ganha Eco +1",
+        "Vezes (2)",
+      ],
+      "zh-TW": [
+        "對所有敵人造成2點傷害。你的英雄獲得2點護甲",
+        "死亡之聲：將2張隨機的書牌置入你的手牌。",
+        "強化你手牌和牌堆中的每張牌兩次",
+        "下一個法術獲得回音+1",
+        "次數 (2)",
+      ],
+    };
+    // A language turned on later owes its five here too.
+    expect(Object.keys(want).sort()).toEqual(SHOWN_LOCALES.filter((locale) => locale !== "en").sort());
+    for (const locale of Object.keys(want) as Locale[]) {
+      await setLocale(locale);
+      expect(sentences.map((sentence) => t(sentence)), locale).toEqual(want[locale]);
+      // A player's own words are no sentence of the engine's.
+      for (const name of ["Quilby", "Quilby the Bold"]) expect(t(name), locale).toBe(name);
+    }
+    await setLocale("en");
+    expect(sentences.map((sentence) => t(sentence))).toEqual(sentences);
+  });
+
   // Core #65's prompts are built from its catalog name (`def_of`), out of the literal scan's reach; a rename needs their entries.
   it("R711000 Core #65's prompts, named as the catalog names it, read with its Chinese name", async () => {
     await setLocale("zh-CN");
@@ -1991,12 +2070,12 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "ko", "tr", "fr"]);
-    expect(HIDDEN).toEqual(["zh-TW", "ja", "th", "vi"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ko", "tr", "fr"]);
+    expect(HIDDEN).toEqual(["ja", "th", "vi"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
-      expect(bestLocale([tag]), tag).toBe(tag === "zh-TW" ? "zh-CN" : "en");
+      expect(bestLocale([tag]), tag).toBe("en");
 
       await expect(setLocale(tag), tag).resolves.toBe("en");
       expect(getLocaleSwitch(), tag).toEqual({ switching: null, failed: null });
@@ -2071,6 +2150,26 @@ describe("R9596000 a language that is not finished", () => {
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Pengaturan", "id"]);
   });
 
+  it("R9596000 a Traditional Chinese browser opens in Traditional, and a reader of another picks it", async () => {
+    const opens = async (tag: string): Promise<Locale> => {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+      return getLocale();
+    };
+    for (const tag of ["zh-TW", "zh-HK", "zh-Hant"]) {
+      expect(await opens(tag), tag).toBe("zh-TW");
+      expect(document.documentElement.lang, tag).toBe("zh-TW");
+      expect([t("Settings"), t("{count} cards", { count: 3 })], tag).toEqual(["設定", "3張牌"]);
+    }
+    for (const tag of ["zh-CN", "zh"]) expect(await opens(tag), tag).toBe("zh-CN");
+
+    expect(await opens("en-US")).toBe("en");
+    await expect(setLocale("zh-TW")).resolves.toBe("zh-TW");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["設定", "zh-TW"]);
+  });
+
   it("#9610 a Korean browser opens in Korean, and a reader of another picks it", async () => {
     vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["ko-KR", "en"]);
     await initLocale();
@@ -2130,8 +2229,6 @@ describe("R9596000 a language that is not finished", () => {
     expect(["fr", "fr-FR", "fr-CA"].map(best)).toEqual(["fr", "fr", "fr"]);
     expect(best("est"), "a tag is matched by its parts").toBe("en");
     expect(bestLocale(["de", "vi", "en"], all), "the browser's order holds").toBe("vi");
-    // Until Traditional is on, its readers get Simplified, as they do today.
-    expect(bestLocale(["zh-TW"])).toBe("zh-CN");
   });
 
   it("#9670 no space stands between two Chinese or Japanese sentences", () => {
@@ -2149,10 +2246,10 @@ describe("R9596000 a language that is not finished", () => {
   // screen that says another one names a card there is none of.
   it("#9670 a card has one name on the screens and in its language's card file", () => {
     // The interface's "Burn" is the counter, its "Exile" the zone and its "Duo" a mark, so a language may name the
-    // card of the same English word apart (language-data.test.ts says why Traditional Chinese does).
-    // Korean's "Copper", "Silver" and "Gold" are the metals of a border or a tier; the Jlore Jlards cards are coins.
+    // card of the same English word apart (language-data.test.ts says why Traditional Chinese does). Its "Copper" is a border
+    // and its "Silver" and "Gold" are ranks, where the cards of those names are coins.
     // Turkish writes the Undo button, the "Clockwork" card back and the "Second Wind" statistic in a sentence's small letters.
-    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
+    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;

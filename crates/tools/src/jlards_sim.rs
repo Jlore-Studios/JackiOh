@@ -21,9 +21,11 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 use anyhow::bail;
-use jackioh_ai::{JlardsPolicy, JlardsRecord, play_jlards};
+use jackioh_ai::{JlardsPolicy, JlardsRecord, play_jlards, play_jlards_on};
 use jackioh_engine::config::TURN_CAP_PLAYER_TURNS;
 use jackioh_engine::jlards::PileKind;
+use jackioh_engine::jlards::{JlardsSetup, Pile, PileKind};
+use jackioh_engine::{CreateGameOptions, PLAYER_IDS, PerPlayer, PlayerId, Winner, create_game, find_def};
 use jackioh_engine::{GameOverReason, PLAYER_IDS, PerPlayer, PlayerId, Winner, find_def};
 use rayon::prelude::*;
 use serde::Serialize;
@@ -246,20 +248,36 @@ fn play_all(args: &Args) -> Vec<(usize, JlardsRecord)> {
         .collect()
 }
 
-/// Game `index` of `seed` between two `quick` policies, and how many actions it played. The cards are
-/// assumed registered (`perf::run` does it). A broken-off game would look fast, so it is an error.
-pub(crate) fn perf_game_actions(seed: &str, index: usize) -> Result<usize, String> {
+/// The shop the live pools deal game `index` of `seed`, for `perf --pin`.
+pub(crate) fn dealt_piles(seed: &str, index: u32) -> Vec<Pile> {
+    let created = create_game(&CreateGameOptions {
+        seed: format!("{seed}:{index}"),
+        jlards: Some(JlardsSetup::default()),
+        ..CreateGameOptions::default()
+    });
+    created.jlards.map(|jlards| jlards.piles).unwrap_or_default()
+}
+
+/// Game `index` of `seed` on the shop `piles`, between two `quick` policies. The cards are assumed
+/// registered (`perf::run` does it). A broken-off game would look fast, so it is an error.
+pub(crate) fn perf_game(seed: &str, index: u32, piles: &[Pile]) -> Result<JlardsRecord, String> {
     let quick =
         JlardsPolicy::parse("quick").map_err(|error| format!("the perf policy parses no more: {error}"))?;
-    let record = play_jlards(&format!("{seed}:{index}"), &PerPlayer::new(quick, quick));
+    let record = play_jlards_on(
+        &format!("{seed}:{index}"),
+        Some(piles),
+        &PerPlayer::new(quick, quick),
+    );
     check_perf_record(&record, seed, index)?;
-    Ok(record.log.len())
+    Ok(record)
 }
 
 /// A record with a fault, a fallback or no result is refused, each on its own, naming the game and its
 /// replay. Split from the play so a test can refuse a record without playing it.
-pub(crate) fn check_perf_record(record: &JlardsRecord, seed: &str, index: usize) -> Result<(), String> {
-    let replay = format!("jlards-sim --seed {seed} --from {index} --games 1");
+pub(crate) fn check_perf_record(record: &JlardsRecord, seed: &str, index: u32) -> Result<(), String> {
+    let replay = format!(
+        "jlards-sim --seed {seed} --from {index} --games 1, while the live pools still deal its pinned piles"
+    );
     if let Some(fault) = record.faults.first() {
         return Err(format!(
             "jlards game {index} ({seed}:{index}) faulted: {fault} (again with {replay})"
@@ -645,9 +663,16 @@ mod tests {
     #[test]
     fn a_perf_game_counts_the_same_actions_twice() {
         jackioh_cards::register_all();
-        let first = perf_game_actions("jlards-sim-perf", 0).unwrap_or_else(|error| panic!("{error}"));
+        let piles = dealt_piles("jlards-sim-perf", 0);
+        let actions = || {
+            perf_game("jlards-sim-perf", 0, &piles)
+                .unwrap_or_else(|error| panic!("{error}"))
+                .log
+                .len()
+        };
+        let first = actions();
         assert!(first > 0, "a perf game plays no action");
-        let second = perf_game_actions("jlards-sim-perf", 0).unwrap_or_else(|error| panic!("{error}"));
+        let second = actions();
         assert_eq!(second, first, "the same seed plays the same game twice");
     }
 

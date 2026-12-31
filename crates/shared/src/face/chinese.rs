@@ -95,7 +95,12 @@ pub(crate) fn borrowed_naming(def: &CardDef) -> Option<BorrowedNaming<'_>> {
     if !is_fused(&def.id) {
         return None;
     }
-    let of = def.name.strip_prefix(FUSED_NAME_PREFIX)?;
+    fused_naming(&def.name)
+}
+
+/// R9157001: the tag or type a Fused token's name says its cards share.
+pub(crate) fn fused_naming(name: &str) -> Option<BorrowedNaming<'static>> {
+    let of = name.strip_prefix(FUSED_NAME_PREFIX)?;
     match (of.parse::<Tag>(), of.parse::<CardType>()) {
         (Ok(tag), _) => Some(BorrowedNaming::Tag(tag)),
         (_, Ok(type_)) => Some(BorrowedNaming::Type(type_)),
@@ -105,7 +110,11 @@ pub(crate) fn borrowed_naming(def: &CardDef) -> Option<BorrowedNaming<'_>> {
 
 /// Its Chinese name: its card's, else 融合 and the shared tag's or type's word.
 fn borrowed_name_of(def: &CardDef) -> Option<String> {
-    let word = match borrowed_naming(def)? {
+    chinese_borrowed_name(borrowed_naming(def)?)
+}
+
+pub(crate) fn chinese_borrowed_name(naming: BorrowedNaming<'_>) -> Option<String> {
+    let word = match naming {
         BorrowedNaming::Card(id) => return entry_of(id).map(|kept| kept.name.to_string()),
         BorrowedNaming::Tag(tag) => tag_word(tag),
         BorrowedNaming::Type(type_) => type_word(type_),
@@ -206,7 +215,7 @@ pub fn reader_keyword(words: Words, text: &str) -> String {
             .map(|(id, word)| (id.as_str(), word.as_str()))
             .collect(),
     };
-    let space = if words.language.is_some() { " " } else { "" };
+    let space = words.language.map_or("", |own| own.locale.number_space());
     let mut best: Option<(&str, &str)> = None;
     for (id, word) in candidates {
         let named = text == id || text.strip_prefix(id).is_some_and(|rest| rest.starts_with(' '));

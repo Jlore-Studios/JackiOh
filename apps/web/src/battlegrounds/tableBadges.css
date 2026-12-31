@@ -1,0 +1,95 @@
+/* #10444: a table portrait's marks on a phone held upright (TableBadges.tsx). Their box is as wide as the card's cell, so
+   beside a card narrower than that they stand beside it. It starts under the tier and ends over a name of one line, and
+   it steps clear of what else lies on the card. The box never takes its size from the marks: what does not fit it folds
+   into the "+n", and a tag that comes or goes resizes it, which measures them again. Percentages are the card's. */
+.table-badges {
+  --marks-top: 25%;
+  --marks-width: 100cqw;
+
+  position: absolute;
+  z-index: var(--z-content);
+  /* The Attack and Health, and the name on them (names.css). */
+  inset-block: var(--marks-top) calc(26.5% + max(8%, 8.1px));
+  inset-inline-start: calc((100% - 100cqw) / 2);
+  display: flex;
+  width: var(--marks-width);
+  flex-flow: column wrap;
+  align-content: flex-start;
+  align-items: flex-start;
+  gap: var(--space-1);
+  pointer-events: none;
+}
+
+.table-badges > .keywords {
+  display: contents;
+}
+
+/* The price reaches lower than a small card's tier. */
+.bg-card:has(> .bg-price) .table-badges {
+  --marks-top: max(25%, calc(20px - var(--space-1)));
+}
+
+/* The piece count over the marks, its two lines when the Starship has gained (pieces.css), set as close as figures allow. */
+.bg-card:has(.table-badges) > .bg-pieces {
+  line-height: 1;
+}
+
+.bg-card:has(> .bg-pieces) .table-badges {
+  --marks-top: max(25%, calc(4% + var(--type-xs) + 2px));
+}
+
+.bg-card:has(> .bg-pieces > .bg-pieces__gained) .table-badges {
+  --marks-top: max(25%, calc(4% + 2 * var(--type-xs) + 2px));
+}
+
+/* "Kept" over the marks. */
+.bg-card:has(> .bg-kept) .table-badges {
+  --marks-top: calc(26% + var(--type-xs) * max(1.4, var(--line-floor, 0)));
+}
+
+.bg-card:has(.table-badges) > .bg-kept {
+  line-height: max(1.4, var(--line-floor, 0));
+}
+
+/* A card with no room under "Kept": the marks keep the start edge to themselves, and it takes the rest and the gap to
+   the next card. A language's longer word ends in an ellipsis; the card's own name says it whole. */
+@container (max-height: 80px) {
+  .bg-card:has(> .bg-kept) .table-badges {
+    --marks-top: 25%;
+    --marks-width: max(17px, 36%);
+  }
+
+  .bg-card:has(.table-badges) > .bg-kept {
+    max-width: calc(100% - max(17px, 36%) + var(--space-2));
+    margin-inline: auto calc(-1 * var(--space-2));
+    padding-inline: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* R9948000: here the count stands on the card's edge, down to where the marks start. */
+@container (max-height: 56px) {
+  .bg-card:has(> .bg-pieces) .table-badges,
+  .bg-card:has(> .bg-pieces > .bg-pieces__gained) .table-badges {
+    --marks-top: 25%;
+  }
+
+  .bg-card:has(.table-badges) > .bg-pieces {
+    inset-block: auto 75%;
+    translate: none;
+  }
+}
+
+/* No room under the price: the marks end before it. */
+@container (max-height: 51px) {
+  .bg-card:has(> .bg-price) .table-badges {
+    --marks-top: 25%;
+    --marks-width: calc(100cqw - 20px + var(--space-1));
+  }
+
+  .bg-card:has(> .bg-kept) .table-badges {
+    --marks-width: max(17px, 36%);
+  }
+}

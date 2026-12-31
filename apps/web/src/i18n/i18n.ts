@@ -68,7 +68,6 @@ export const LOCALES = {
     load: fromData("zh-TW"),
     day: { year: "numeric", month: "long", day: "numeric" },
     matches: ["zh-tw", "zh-hk", "zh-mo", "zh-hant"],
-    hidden: true,
   },
   ja: { name: "日本語", short: "日本語", load: fromData("ja"), day: { year: "numeric", month: "long", day: "numeric" }, matches: ["ja"], hidden: true },
   ko: { name: "한국어", short: "한국어", load: fromData("ko"), day: { dateStyle: "medium" }, matches: ["ko"] },
@@ -368,6 +367,18 @@ export function inLanguage<T>(locale: Locale, dictionary: Dictionary, run: () =>
   }
 }
 
+/** R10100000: the engine's words for a finished sentence that it or a card's script wrote; none until the engine is in. */
+let engineSays: ((english: string) => string | null) | null = null;
+
+/**
+ * Hands `t()` the engine's own lookup (`cards/model.ts`), asked for a finished sentence this dictionary holds no exact entry of.
+ * What was looked up before it came is forgotten, so no sentence stays in English for having been drawn early.
+ */
+export function lookUpSentencesWith(say: (english: string) => string | null): void {
+  engineSays = say;
+  state.seen.clear();
+}
+
 /** The language's words for a complete English sentence, null when it has none. */
 function lookup(english: string): string | null {
   const entry = Object.hasOwn(state.dictionary, english) ? state.dictionary[english] : undefined;
@@ -375,7 +386,7 @@ function lookup(english: string): string | null {
   if (state.locale === DEFAULT_LOCALE) return null;
   const seen = state.seen.get(english);
   if (seen !== undefined) return seen;
-  const found = matched(english);
+  const found = engineSays?.(english) ?? matched(english);
   keep(state.seen, english, found);
   return found;
 }
@@ -438,9 +449,9 @@ export function sentenceGap(): string {
 }
 
 /**
- * R711000: a reader of Chinese in either script (#9607): a Traditional reader gets the easter egg line in
- * Traditional. Nothing else follows it: a Meditative-flagged card still prints Simplified for every reader
- * (R1301), and every other `isZhCn` gate keeps its behavior while the language is hidden.
+ * R711000: a reader of Chinese in either script (#9607): both get the easter egg line in their own, and neither
+ * puts a space between two sentences or before a keyword's number. A Meditative-flagged card still prints
+ * Simplified for every reader (R1301), and the other `isZhCn` gates are about the tables compiled in for `zh-CN`.
  */
 export function readsChinese(): boolean {
   return state.locale === "zh-CN" || state.locale === "zh-TW";

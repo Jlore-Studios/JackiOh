@@ -1,7 +1,7 @@
 //! The face model's data, compiled in (CLAUDE.md rule 4: data reaches a pure crate only at compile time;
 //! `crates/shared/README.md`, host contract 6). It reads the JSON beside this file and the cards' Chinese
 //! tables and writes `$OUT_DIR/face_data.rs`: immutable sorted tables, binary-searched, so a call parses no
-//! JSON and the crate keeps no static of its own.
+//! JSON.
 //!
 //! - `data/glossary.json`: the keyword glossary, in tokenizer order (`glossary.rs`); `"tip": false` marks a
 //!   term printed bold with no tooltip (R5722000); `"names"` are card names that hold a term's word, matched
@@ -12,7 +12,7 @@
 //! - `data/chaos-names.json`: the Call to Chaos cards' clauses to the words a reel and the log show
 //!   (`log/chaos.rs`; the web's `fx/chaos.ts` reads the same file);
 //! - `data/zh-CN.json`: face, glossary and log strings in Simplified Chinese, English sentence to words
-//!   (`words.rs`), with `{name}`-token keys listed again in matching order;
+//!   (`words.rs`);
 //! - `../cards/chinese.json` and `../cards/chinese-terms.json`: the Chinese card and frame tables (ME-CN,
 //!   R1300 to R1303), which `crates/cards` writes from `card-text.yaml` (`chinese.rs`).
 //!
@@ -27,9 +27,6 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
-
-#[path = "src/face/pattern_keys.rs"]
-mod pattern_keys;
 
 fn read(path: &Path) -> Value {
     println!("cargo:rerun-if-changed={}", path.display());
@@ -262,16 +259,9 @@ fn main() {
     )
     .unwrap();
 
-    // The Chinese dictionary, and the keys that also match a finished sentence, most specific first.
+    // The Chinese dictionary.
     let zh = read(&data.join("zh-CN.json"));
     writeln!(out, "pub static ZH_CN: &[(&str, &str)] = {};", pairs(&zh)).unwrap();
-    let keys = pattern_keys::matching_order(object(&zh).keys());
-    writeln!(
-        out,
-        "pub static ZH_CN_PATTERNS: &[&str] = &[{}];",
-        keys.iter().map(|key| lit(key)).collect::<Vec<_>>().join(", ")
-    )
-    .unwrap();
 
     let table = read(&cards.join("chinese.json"));
     let mut rows = Vec::new();
@@ -376,5 +366,4 @@ fn main() {
     let target = PathBuf::from(std::env::var("OUT_DIR").expect("cargo sets it")).join("face_data.rs");
     std::fs::write(&target, out).unwrap_or_else(|error| panic!("{}: {error}", target.display()));
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=src/face/pattern_keys.rs");
 }
