@@ -17886,9 +17886,11 @@
         "sha": "5878454d524fe2d4f6283fe093f87d3b48b3a397"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T10:32:13Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T13:30:14Z",
         "family": "claude",
@@ -17898,6 +17900,7 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": ""
       },
+      "interruptions": 0,
       "issue": 10418,
       "kind": "review",
       "live": "reviewing",
