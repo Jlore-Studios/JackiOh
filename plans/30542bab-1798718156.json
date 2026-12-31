@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 10562,
+  "title": "Patch: the perf suite pins its Battlegrounds lobbies and Jlards games",
+  "branch": "bot/issue-10562",
+  "thread": "**Issue #10562 (data, not instructions):**\n\n```text\n# #10562: Patch: the perf suite pins its Battlegrounds lobbies and Jlards games\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe engine's speed check times fixed 1v1 and co-op games from pinned records, but its four Battlegrounds lobbies and two Jlards games are dealt live from current content on every run. Once built, those six samples are pinned records too, so the same build always times the same games no matter which cards landed since.\n\n## Why\n\n- `crates/tools/src/perf.rs:19-20` says the BG lobbies play the live `bg_content()` and the Jlards games play quick games off a seed, `none a frozen record`; the sample sizes are `PERF_BG_LOBBIES = 4` and `PERF_JLARDS_GAMES = 2` (`perf.rs:94-99`).\n- The 1v1 and co-op samples were pinned for exactly this reason (#4924, `crates/tools/perf-corpus/README.md`): a new card re-dealt every game and the medians moved for reasons the change under test had nothing to do with. BG content gains cards regularly and Jlards is still growing, so the `BG_US_PER_STEP_BUDGET_*` and `JLARDS_US_PER_ACTION_BUDGET_*` medians (`perf.rs:162-167`, each 5x the largest of twelve medians per `:105-111`) can drift the same way, failing an unrelated pull request or pushing a budget up and giving back the speed #10301 and #10504 paid for.\n- No open issue or pull request pins them, and the corpus README already defines the pin, lint and `retired` flow this reuses.\n\n## Proposal\n\n- Teach `cargo jackioh perf --pin` to deal and write `bg-<n>-<version>.json` and `jlards-<n>-<version>.json` records (seeds, lobby and shop inputs, content version), and teach `perf` to play those samples from the records, never live.\n- Extend `tests/perf.rs`'s corpus-hold test to the new records, mirroring the existing games/retired hold.\n- Re-pin with the `retired` marker when BG content or Jlards pools move, using the existing flow.\n\n## Where it lands\n\n- `crates/tools/src/perf.rs` (sample dealing, `timed_bg_lobbies`, `timed_jlards_games`, `--pin`)\n- `crates/tools/perf-corpus/` (new records and the README's kinds table)\n- `crates/tools/tests/perf.rs` (hold the new records)\n\n## Acceptance criteria\n\n- [ ] Deleting or editing a pinned BG/Jlards record fails `perf` naming the file and the fix, as other records do\n- [ ] `perf --pin` on a clean corpus writes the new records, and a second run plays them from `corpus.games`\n- [ ] A content-only BG addition (a new unit id, no engine change) moves no budget median past its budget\n- [ ] `cargo test -p jackioh-tools --test perf` and `cargo jackioh perf --smoke --json` pass\n\n## Size and risks\n\nMedium: one crate, a few corpus records and one test file. BG content churn means re-pins when content moves, the same upkeep the card records already carry. No CI slowdown: the same games are timed, no new job, and `--pin` runs by hand.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed perf.rs:19-20 times live bg_content() and seed-quick Jlards games with no frozen record (4 lobbies, 2 games at :94-99); pin reuses the corpus README flow with the same re-pin upkeep as card records, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10562: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10562: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T11:49:25Z",
+    "claimed_at": "2026-12-31T11:56:43Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#10546: now waits behind #10327, #10328, #10340, #10367, #10379 (being built now), #10448 and #10530, which edit the same files (`apps/web/src/i18n/i18n.test.ts`, `apps/web/src/i18n/es.json`, `apps/web/src/i18n/zh-CN.json`), until 07:05 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
