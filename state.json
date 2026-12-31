@@ -43675,21 +43675,12 @@
     "what": "revise #10340 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-31T06:49:03Z",
+    "at": "2026-12-31T07:04:35Z",
     "notes": [
-      "delivered review #10518 on claude-7 (run 52918322446): reviewed",
-      "delivered plan #10521 on claude-3 (run 52917147007): planned",
-      "delivered suggest on muse-3 (run 52915273551): suggested",
-      "delivered review #10494 on claude-4 (run 52914862617): approved",
-      "delivered revise #10311 on claude-1 (run 52911625796): interrupted",
-      "started review #10504 on claude-7 (run 52919468648)",
-      "started revise #10507 on claude-4 (run 52919575138)",
-      "started build #10526 on muse-3 (run 52919702272)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T07:30:00Z; it can start a build or a plan again in 31m; `claude-1` it refused a call; its limit resets at 2026-12-31T09:10:00Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10511 behind #9671 (being built now), #10311, #10327, #10328, #10340, #10367 and #10448 (`apps/web/src/i18n/i18n.test.ts`), until 02:08 at most; #10512 behind #10507 (`apps/web/src/game/animations.ts`), until 02:09 at most; #10521 behind #10448, #10494 and #10508 (`crates/tools/README.md`, `crates/tools/src/fuzz.rs`, `crates/scans/tests/acceptance.rs` and 1 more), until 02:57 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "#10526: typed it Feature",
-      "#10525: typed it Task",
-      "#10521: typed it Task"
+      "#10494: approved and green, so its strikes are cleared",
+      "delivered review #10508 on claude-6 (run 52912300928): approved",
+      "started revise #10340 on claude-6 (run 52921369778)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T07:30:00Z; it can start a build or a plan again in 18m; `claude-1` it refused a call; its limit resets at 2026-12-31T09:10:00Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9972 behind #10508 and #10524 (`spec/18-battlegrounds.md`, `crates/tools/README.md`), until 03:05 at most; #10418 behind #10448 and #10507 (`crates/shared/src/host/duel.rs`, `crates/shared/tests/duel.rs`, `docs/v0.3.0/SURFACE.md` and 1 more), until 03:05 at most; #10423 behind #9671 (being built now), #10311, #10327, #10328, #10340 and #10367 (`apps/web/index.html`), until 03:06 at most; #10511 behind #9671 (being built now), #10311, #10327, #10328, #10340, #10367 and #10448 (`apps/web/src/i18n/i18n.test.ts`), until 02:08 at most; #10512 behind #10507 (`apps/web/src/game/animations.ts`), until 02:09 at most; #10521 behind #10448 and #10508 (`crates/tools/README.md`, `crates/scans/tests/acceptance.rs`, `docs/ADDING_CARDS.md`), until 02:57 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44409,7 +44400,7 @@
     "52920932085": "2026-12-31T07:07:29Z",
     "52921369778": "2026-12-31T07:10:54Z"
   },
-  "loop_tick": "2026-12-31T06:49:03Z",
+  "loop_tick": "2026-12-31T07:04:35Z",
   "machine_disk": {
     "issue": null,
     "reading": {
