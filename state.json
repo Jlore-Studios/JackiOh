@@ -14679,9 +14679,11 @@
     "10508": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T02:29:18Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T04:00:36Z",
         "family": "muse",
@@ -14691,6 +14693,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Jlards AI changes take a Jlards screen\"} -->\n- This adds the Jlards screen so a change confined to the Jlards AI gets a prescribed measurement instead of reading inconclusive on duel screens.\n- What changed:\n- - [training/improve.md](training/improve.md): new `### The Jlards screen` after the Duos screen (which changes, the `--a hard --b random` command over the same `--seed`, 400-game floor, R4319000 keep rule, record format), plus a one-screen line beside the Duos rule.\n- - [training/README.md](training/README.md): arena-section pointer to `jlards-compare`.\n- - [crates/tools/src/jlards_sim.rs](crates/tools/src/jlards_sim.rs): `--json` reports gain per-game `gameRows` (game, seed, policy `a`'s seat, winner, reason, actions), sorted by game; text output unchanged.\n- - [crates/tools/src/jlards_compare.rs](crates/tools/src/jlards_compare.rs): new `jlards-compare` pairs two `--json` runs by seed and prints edge with interval, decided split, diverged count, and `verdict: keep|drop|inconclusive`, following `duos_compare.rs`.\n- - [crates/tools/src/main.rs](crates/tools/src/main.rs) and [crates/tools/README.md](crates/tools/README.md): CLI wiring and command-table rows.\n- - [crates/ai/src/jlards.rs](crates/ai/src/jlards.rs): Jlards-screen pointers on the AI-side knobs.\n- How I tested it (all observed):\n- - `cargo test -p jackioh-tools --bins jlards`: 15 passed, including the new row test and 8 new compare tests.\n- - `cargo test -p jackioh-ai`: green (230, 2090, and 212 passed across suites).\n- - `cargo test -p jackioh-tools --test tree`: 7 passed; `cargo jackioh spec check`: ok (4819 rulings); `cargo jackioh comments check`: 11 units under ceilings; `cargo fmt --check` clean; clippy clean on both touched crates.\n- - Live release runs: two same-seed random runs compare as `edge +0.000, 0 decided, 0 diverged, verdict: inconclusive`; `--a random --b hard` vs `--a hard --b random` over the same seed (20 games) compares as `edge +1.000, 20 decided, verdict: keep`.\n- Decisions I made: the rows field is `gameRows` rather than `games` because the report already uses `games` for its count; no cross-build seats (each build runs its own `jlards-sim`, paired by seed like `duos-compare`); fixed matchup `--a hard --b random` since the other plans share the same weights\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10497 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10497/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10497,
       "kind": "review",
       "live": "reviewing",
