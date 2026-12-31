@@ -15629,6 +15629,8 @@
       }
     },
     "10531": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T05:47:25Z",
@@ -15642,8 +15644,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the duel board loads the Jlards shop and queue UI only in a Jlards game\"} -->\n- ## What changed and why\n- A duel's first paint no longer downloads the Jlards shop, purse, premove strip and marks, or deal layer. `Board.tsx`, `Game.tsx`, `Hand.tsx`, and `Zone.tsx` draw them through six `routeChunk` wrappers in the new `apps/web/src/jlards/jlardsChunks.ts` (one per entry family, `import type`-only statics\u2026\n- This pass adds the one line pass 1 missed: the `zh-CN.json` entry for the new marks-retry aria-label.\n- ## How it was tested\n- - `src/i18n/i18n.test.ts` R711000 single test then the full file (59 tests): green.\n- - `src/lazy-parts.test.ts` (2), `src/net/first-load.test.ts` (49, incl. the new `#10510` static-graph row), `src/game/Board.jlardsLazy.test.tsx` (3), `src/jlards/Premoves.test.tsx` (7), `src/jlards/Purse.test.tsx` (4), `src/game/animation-targets.test.tsx`: all green.\n- - `cargo fmt --check`: clean. `cargo jackioh spec check`: ok (4854 rulings).\n- - Bundle diff (measured in pass 1): duel entry chunk +9 B (chunk-module reference only); game/board chunk 343,949 \u2192 334,224 raw (\u22129,725) and 106,775 \u2192 103,846 gzipped (\u22122,929); Jlards strings moved into new `Shop` (7,337), `Premoves` (2,466), `Purse` (2,000), `HandDeal` (2,964) chunks plus shop CSS.\n- ## Decisions\n- - New-sentence translation kept over reusing `t(\"Try again\")`: the aria-label must say what failed for screen readers. Wording follows the file's settled terms: `\u9884\u5148\u5b89\u6392\u7684\u64cd\u4f5c` for \"Queued moves\", `\u672a\u80fd\u52a0\u8f7d` + `\u8bf7\u91cd\u8bd5` per neighboring load-failure lines.\n- - No other-language dictionaries touched: only `zh-CN` is enforced by `R711000`, and missing entries fall back cleanly to English elsewhere.\n- ## Findings\n- - The single blocking finding (web gate `R711000 every sentence the client wraps in t() has a zh-CN entry`, naming `game/Board.tsx:768`, `game/Hand.tsx:73`, `game/Zone.tsx:51`) held: pass 1 introduced `t(\"Queued moves didn't load. Try again\")` with no dictionary entry. Fixed with the one-line addit\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10510 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10510/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10510,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T07:41:05Z",
         "from_run": "52911020342",
         "gates": [
           {
@@ -15762,7 +15767,14 @@
         "source": "build",
         "until": "2026-12-31T08:09:37Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-31T07:39:37Z",
+      "run_id": "pending:934f494d-1798702819",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T07:41:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -44221,9 +44233,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T07:35:06Z",
+    "at": "2026-12-31T07:41:05Z",
     "url": "",
-    "what": "review #10519 on claude-7"
+    "what": "review #10531 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-31T07:26:45Z",
