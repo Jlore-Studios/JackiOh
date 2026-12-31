@@ -1347,6 +1347,27 @@ pub fn already_in_match() -> ApiError {
     ApiError::new(ApiErrorCode::AlreadyInMatch, "finish your current match first")
 }
 
+/// R10417003: a door's answer when the cap on device accounts in games holds one of its players out.
+pub fn device_accounts_full() -> ApiError {
+    ApiError::new(
+        ApiErrorCode::Unavailable,
+        "Too many guests are playing right now. Try again in a few minutes.",
+    )
+}
+
+/// The player's own refused seat: the game they are in, or R10417003's cap.
+pub fn seat_refusal(taken: &Taken) -> ApiError {
+    taken.seat.as_ref().map_or_else(device_accounts_full, in_game)
+}
+
+/// [`already_in_match`], unless R10417003's cap refused the seat.
+pub fn pair_refusal(taken: &Taken) -> ApiError {
+    match taken.seat {
+        Some(_) => already_in_match(),
+        None => device_accounts_full(),
+    }
+}
+
 /// R1065000: a join refused because the room's host holds a game (matched since the room opened).
 pub fn host_busy() -> ApiError {
     ApiError::new(
@@ -1357,8 +1378,8 @@ pub fn host_busy() -> ApiError {
 
 /// R1065000, R1523000: a room's join whose seats the ledger refused: the joiner's own game or the host's.
 pub fn join_refusal(joiner: &str, taken: &Taken) -> ApiError {
-    if taken.profile == joiner {
-        in_game(&taken.seat)
+    if taken.profile == joiner || taken.seat.is_none() {
+        seat_refusal(taken)
     } else {
         host_busy()
     }
@@ -1408,12 +1429,28 @@ mod tests {
     fn a_refused_join_names_the_joiners_game_or_the_hosts() {
         let taken = |profile: &str| Taken {
             profile: profile.to_string(),
-            seat: Seat::Duos("d-1".to_string()),
+            seat: Some(Seat::Duos("d-1".to_string())),
         };
         assert_eq!(
             said(&join_refusal("guest", &taken("guest"))),
             said(&in_game(&Seat::Duos("d-1".to_string())))
         );
         assert_eq!(said(&join_refusal("guest", &taken("host"))), said(&host_busy()));
+    }
+
+    #[test]
+    fn r10417003_a_full_cap_is_never_told_as_a_game_somebody_is_in() {
+        let taken = Taken {
+            profile: "host".to_string(),
+            seat: None,
+        };
+        for refused in [
+            join_refusal("host", &taken),
+            join_refusal("guest", &taken),
+            seat_refusal(&taken),
+            pair_refusal(&taken),
+        ] {
+            assert_eq!(said(&refused), said(&device_accounts_full()));
+        }
     }
 }

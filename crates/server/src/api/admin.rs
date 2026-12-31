@@ -1037,6 +1037,7 @@ fn player_match_view(row: &ReplayListRow, profile_id: &str, opponents: &IndexMap
             "kind": found.map(|found| match found.kind {
                 ProfileKind::Bot => "bot",
                 ProfileKind::Human => "person",
+                ProfileKind::Device => "device",
             }),
         },
         "result": result_for(&row.result, profile_id),

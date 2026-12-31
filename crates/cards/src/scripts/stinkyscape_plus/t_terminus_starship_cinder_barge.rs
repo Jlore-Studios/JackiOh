@@ -1,5 +1,5 @@
 //! S+ Cinder Barge, a Terminus Starship (SPEC §8.12 row T-terminus-starship-cinder-barge;
-//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000, R9994000, R767000).
+//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000, R9994000, R10343002, R767000).
 //! One of the ten #6216 added, (4) of pieces until #7203 added Volcanic Rounds and Hull Repairer mk1 for (8)
 //! (R7203020): No Turning Back and The Far Vagabond summon it holding its loadout; its script is the shared
 //! Terminus hull (`c080_the_last_voyage::terminus_hull`).
@@ -13,11 +13,14 @@ const CANNON: &str = "stinkyscape-052"; // Cannon mk3 (2)
 const VOLCANIC: &str = "stinkyscapeplus-151"; // Volcanic Rounds (3)
 const REPAIRER: &str = "stinkyscapeplus-014"; // Hull Repairer mk1 (1)
 
-/// R3539001, R9994000: the fixed loadout it comes holding, 6 mana of pieces.
-pub const PIECES: &[&str] = &[BEAM, VOLCANIC, REPAIRER];
+/// R3539001, R10343002: the fixed loadout it comes holding, 8 mana of pieces.
+pub const PIECES: &[&str] = &[BEAM, CANNON, VOLCANIC, REPAIRER];
 
-/// R767000: its (8) loadout until issue #9994.
-pub const PIECES_BEFORE_9994: &[&str] = &[BEAM, CANNON, VOLCANIC, REPAIRER];
+/// R767000: its loadout until issue #9994, the one it has again.
+pub const PIECES_BEFORE_9994: &[&str] = PIECES;
+
+/// R767000: its (6) loadout until issue #10343.
+pub const PIECES_BEFORE_10343: &[&str] = &[BEAM, VOLCANIC, REPAIRER];
 
 /// R767000: its (4) loadout until issue #7203.
 pub const PIECES_BEFORE_7203: &[&str] = &[BEAM, CANNON];

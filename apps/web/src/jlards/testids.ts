@@ -16,4 +16,17 @@ export const jlardsTestid = {
   premove: (n: number): string => `jlards-premove-${String(n)}`,
   premoveMark: (n: number): string => `jlards-premove-mark-${String(n)}`,
   premoveClear: "jlards-premove-clear",
+  /** #10378: the door, its panels and what they do, and the rules page. */
+  door: "jlards-door",
+  ranked: "jlards-ranked",
+  rank: "jlards-rank",
+  record: "jlards-record",
+  queue: "jlards-queue",
+  queueStatus: "jlards-queue-status",
+  queueError: "jlards-queue-error",
+  toPractice: "jlards-to-practice",
+  toLeaderboard: "jlards-to-leaderboard",
+  howTo: "jlards-how-to",
+  signIn: "jlards-sign-in",
+  rules: "jlards-rules",
 } as const;

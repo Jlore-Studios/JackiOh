@@ -84,6 +84,7 @@ const CODES: &[&str] = &[
     ".newInstanceId",
     ".nodes.reward",
     ".noun",
+    ".offers.shop",
     ".opponent",
     ".option",
     ".options.key",

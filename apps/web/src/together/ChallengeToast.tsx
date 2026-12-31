@@ -21,7 +21,7 @@ import { LeanSetPickerLazy } from "../game/LeanSetPickerLazy.tsx";
 import { readPlayLean, writePlayLean } from "../game/playLean.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { getLobby } from "../lobby/api.ts";
-import { getDecks, getMe, joinRoom, type ModeChoice } from "../net/api.ts";
+import { bringsDeck, getDecks, getMe, joinRoom, type ModeChoice } from "../net/api.ts";
 import { readFailureOf, withSession, type ReadFailure } from "../net/gate.ts";
 import { liveGameOf, type LiveGame } from "../net/liveGame.ts";
 import { currentPath, leaveFirst, navigate } from "../net/navigate.ts";
@@ -83,7 +83,7 @@ export function ChallengeToast(): ReactElement {
   const hadOutgoing = useRef(false);
 
   const shown = social.incoming.filter((challenge) => !answered.has(challenge.challengeId) && !hidden.has(challenge.challengeId));
-  const needsDecks = shown.some((challenge) => challenge.mode !== "random");
+  const needsDecks = shown.some((challenge) => bringsDeck(challenge.mode));
   // R6371000: the format of each All random challenge shown, read once from its room (`/api/social` names none).
   const unread = shown
     .filter((challenge) => challenge.mode === "random" && formats[challenge.challengeId] === undefined)
@@ -175,7 +175,7 @@ export function ChallengeToast(): ReactElement {
   useFoundNavigation(found?.path ?? null, clearFound);
 
   const pickedFor = (challenge: Challenge): string | null => {
-    if (saved === null || saved === "failed" || challenge.mode === "random") return null;
+    if (saved === null || saved === "failed" || !bringsDeck(challenge.mode)) return null;
     const remembered = readChallengeChoice();
     const chosen = picks[challenge.challengeId];
     if (challenge.mode === "bo3") return pickTrio(saved.trios, chosen ?? remembered.trioId)?.id ?? null;
@@ -252,7 +252,7 @@ export function ChallengeToast(): ReactElement {
         const choice = choiceOf(challenge.mode, pick, pick, leanInFormat(lean, format));
         const list = saved === null || saved === "failed" ? [] : challenge.mode === "bo3" ? saved.trios : saved.decks;
         const busy = joining === id || declining === id;
-        const lobby = refusedId === id || (challenge.mode !== "random" && saved !== null && choice === null);
+        const lobby = refusedId === id || (bringsDeck(challenge.mode) && saved !== null && choice === null);
         return (
           <Toast
             key={id}
@@ -321,8 +321,8 @@ export function ChallengeToast(): ReactElement {
               setHidden((ids) => including(ids, id));
             }}
           >
-            {challenge.mode !== "random" && saved === null ? <Skeleton variant="panel" label={t("Loading your decks…")} /> : null}
-            {challenge.mode !== "random" && saved === "failed" && decksFailure !== null ? (
+            {bringsDeck(challenge.mode) && saved === null ? <Skeleton variant="panel" label={t("Loading your decks…")} /> : null}
+            {bringsDeck(challenge.mode) && saved === "failed" && decksFailure !== null ? (
               <LoadFailed
                 compact
                 what={t("Your decks didn't load.")}
@@ -332,7 +332,7 @@ export function ChallengeToast(): ReactElement {
                 onRetry={retryDecks}
               />
             ) : null}
-            {challenge.mode !== "random" && list.length > 0 && pick !== null ? (
+            {bringsDeck(challenge.mode) && list.length > 0 && pick !== null ? (
               <label className="challenge-toast__pick">
                 {challenge.mode === "bo3" ? t("Your trio") : t("Your deck")}
                 <select

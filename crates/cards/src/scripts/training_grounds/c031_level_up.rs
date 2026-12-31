@@ -1,10 +1,10 @@
 //! SPEC §8.11 TG #31 Level Up! (R22, R42, R44, R53, R74, R174, R767000, R2199000, R2199007, R2321000, R3951000).
-//! The engine's `allyAttack` hook (R2199000): run once the state check closing each combat of one of its
-//! controller's Units has run, declared or forced (R53); a called-off attack never reaches it (R44). It is
-//! handed `survived` (R174) and `destroyed_enemy` (R42, R3951000): the base face makes a surviving killer
-//! Radiant, the Radiant face every survivor (`set_radiant`, R22, R74). `script_v0_6_4c` counted each Unit's
-//! attacks (R2199007, R2321000) and is kept for those replays (R767000).
-//! R78: leaving the field resets a Unit's attack count, so a count holds only while its Unit stays on the field (R174).
+//! The engine's `allyAttack` hook (R2199000) runs after the state check closing each combat of its controller's Units,
+//! declared or forced (R53), never a called-off attack (R44), and is handed `survived` (R174) and `destroyed_enemy`
+//! (R42, R3951000): the base face makes a surviving killer Radiant, the Radiant face every survivor (`set_radiant`,
+//! R22, R74). Its aura (§10.4) gives your Units +`stats`/+`stats`.
+//! Kept: `script_before_10343`, no aura; `script_v0_6_4c`, which counted each Unit's attacks (R2199007, R2321000), a
+//! count lost as the Unit leaves the field (R78).
 
 use jackioh_engine::combat::ally_attack_of;
 use jackioh_engine::prelude::*;
@@ -29,16 +29,43 @@ fn level_up(needs_kill: bool) -> Hook {
     })
 }
 
+/// "Your Units have +{stats}/+{stats}".
+fn stronger_units() -> AuraHook {
+    aura_hook(|ctx| {
+        let amount = param(&ctx, "stats");
+        vec![AuraEntry {
+            applies: Box::new(move |unit: &CardInstance| {
+                unit.controller == ctx.self_.controller && in_units_row_or_standing(ctx.state, unit)
+            }),
+            mod_: StatMod {
+                attack: Some(amount),
+                max_health: Some(amount),
+                ..StatMod::default()
+            },
+        }]
+    })
+}
+
+fn face(needs_kill: bool, aura: bool) -> Script {
+    Script {
+        ally_attack: Some(level_up(needs_kill)),
+        aura: aura.then(stronger_units),
+        ..Script::default()
+    }
+}
+
 pub fn script() -> CardScripts {
     CardScripts {
-        base: Script {
-            ally_attack: Some(level_up(true)),
-            ..Script::default()
-        },
-        radiant: Script {
-            ally_attack: Some(level_up(false)),
-            ..Script::default()
-        },
+        base: face(true, true),
+        radiant: face(false, true),
+    }
+}
+
+/// R767000: before #10343 it had no aura.
+pub fn script_before_10343() -> CardScripts {
+    CardScripts {
+        base: face(true, false),
+        radiant: face(false, false),
     }
 }
 
@@ -124,7 +151,7 @@ pub fn script_v0_6_4c() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::script_v0_6_4c;
+    use super::{script_before_10343, script_v0_6_4c};
 
     const LEVEL_UP: &str = super::ID;
     const FRAIL: &str = "stand-in (1) 4/1";
@@ -133,6 +160,27 @@ mod tests {
     const CANCELLER: &str = "stinkyscape-t-ai-04";
     const FILLER: &str = "core-010";
     const PHOENIX: &str = "stand-in (1) 4/1 Reborn";
+
+    /// Its aura's declared `stats`, base and Radiant.
+    const STRONGER: i32 = 2;
+    const STRONGER_RADIANT: i32 = 4;
+
+    #[test]
+    fn s10_4_your_units_have_its_stats_while_it_stands_and_the_kept_script_gives_none() {
+        fn stands(radiant: bool, bonus: i32) {
+            let mut s = board(radiant, json!({ "field": [FRAIL] }), json!({ "field": [FRAIL] }));
+            let [mine, theirs] = [P1, P2].map(|player| s.unit_at(player, 1).id);
+            s.expect_stats(&mine, json!({ "attack": 4 + bonus, "health": 1 + bonus, "maxHealth": 1 + bonus }));
+            s.expect_stats(&theirs, json!({ "attack": 4, "health": 1 }));
+            let level_up = s.backrow(P1, 1).expect("Level Up!");
+            bounce_to_hand(&mut s, &level_up.id);
+            s.expect_stats(&mine, json!({ "attack": 4, "maxHealth": 1 }));
+        }
+        for (radiant, bonus) in [(false, STRONGER), (true, STRONGER_RADIANT)] {
+            stands(radiant, bonus);
+            crate::under_kept(LEVEL_UP, script_before_10343(), || stands(radiant, 0));
+        }
+    }
 
     fn wall() -> Value {
         json!({ "def": VANILLA, "statsOverride": { "attack": 0, "health": 30 } })
@@ -222,7 +270,7 @@ mod tests {
             assert!(s.unit(P2, 1).is_none(), "the prey died");
             assert!(radiant_at(&s, 1));
             // After the combat: the hit was the base face's 4, the stats the Radiant face's now.
-            s.expect_stats(attacker.as_str(), json!({ "attack": 12, "health": 12 }));
+            s.expect_stats(attacker.as_str(), json!({ "attack": 12 + STRONGER, "health": 12 + STRONGER }));
         }
 
         #[test]
@@ -247,7 +295,7 @@ mod tests {
 
         #[test]
         fn r174_r3951000_a_unit_that_dies_in_the_combat_it_wins_is_not_made_radiant() {
-            let mut s = board(false, json!({ "field": [FRAIL] }), json!({ "field": [prey(1)] }));
+            let mut s = board(false, json!({ "field": [FRAIL] }), json!({ "field": [prey(1 + STRONGER)] }));
             swing(&mut s, 1);
             assert!(s.unit(P2, 1).is_none(), "the prey died");
             s.expect_in_zone(FRAIL, "graveyard");
@@ -256,7 +304,8 @@ mod tests {
 
         #[test]
         fn r3951000_an_enemy_units_kill_never_counts() {
-            let mut s = board(false, json!({ "field": [prey(0)] }), json!({ "field": [VANILLA] }));
+            let frail = json!({ "def": VANILLA, "statsOverride": { "attack": 0, "health": 1 } });
+            let mut s = board(false, json!({ "field": [frail] }), json!({ "field": [VANILLA] }));
             s.end_turn();
             let attacker = s.unit(P2, 1).unwrap();
             let target = s.unit(P1, 1).unwrap();

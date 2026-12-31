@@ -22,17 +22,11 @@ pub struct AuditArgs {
     pub enemy_only: bool,
 }
 
-/// What an Audit by `controller` exiles: cards acting on the field (§3.2), `active`'s side first (R68; a
-/// preview never reads `state.active`, R280) or the opponent's only, `loc` below (or, `more`, above) `loc`.
-pub fn audit_targets(state: &GameState, args: AuditArgs) -> Vec<CardInstance> {
-    let enemy = opponent_of(args.controller);
-    let sides = if args.enemy_only {
-        vec![enemy]
-    } else {
-        vec![args.active, opponent_of(args.active)]
-    };
+/// Every card acting on the field (§3.2) under `sides`, side by side: its Units, then its backrow.
+pub fn acting_permanents(state: &GameState, sides: &[PlayerId]) -> Vec<CardInstance> {
     sides
-        .into_iter()
+        .iter()
+        .copied()
         .flat_map(|player| {
             let mut cards = crate::zones::active_units_of(state, player)
                 .into_iter()
@@ -47,6 +41,19 @@ pub fn audit_targets(state: &GameState, args: AuditArgs) -> Vec<CardInstance> {
             }
             cards
         })
+        .collect()
+}
+
+/// What an Audit by `controller` exiles: cards acting on the field (§3.2), `active`'s side first (R68; a
+/// preview never reads `state.active`, R280) or the opponent's only, `loc` below (or, `more`, above) `loc`.
+pub fn audit_targets(state: &GameState, args: AuditArgs) -> Vec<CardInstance> {
+    let sides = if args.enemy_only {
+        vec![opponent_of(args.controller)]
+    } else {
+        vec![args.active, opponent_of(args.active)]
+    };
+    acting_permanents(state, &sides)
+        .into_iter()
         .filter(|card| {
             let loc = lines_of_code(state, &card.def_id);
             if args.more { loc > args.loc } else { loc < args.loc }

@@ -309,6 +309,11 @@ pub const RULES: Rules<'static> = Rules {
             "a tag",
         ),
         (
+            "crates/cards/src/market_contracts.rs",
+            &["Starship Piece"],
+            "the keyword its odds weigh",
+        ),
+        (
             "crates/cards/src/versions.rs",
             &["line {}: {}"],
             "a kept version's record that does not parse",

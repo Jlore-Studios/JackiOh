@@ -76,6 +76,7 @@ pub mod tradable;
 pub mod trigger_multipliers;
 pub mod turn;
 pub mod twice_forward;
+pub mod two_man;
 pub mod validator_loadouts;
 pub mod weapon_kit;
 pub mod woozy_warhero_refresh;

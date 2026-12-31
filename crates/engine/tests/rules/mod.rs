@@ -216,6 +216,7 @@ pub mod luck_cancel;
 pub mod lucky_discard;
 pub mod mana;
 pub mod mana_before_play;
+pub mod market_contracts;
 pub mod marketplace;
 pub mod may_attack_again_sick;
 pub mod mb22;

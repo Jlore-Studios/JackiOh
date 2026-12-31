@@ -850,6 +850,12 @@ pub enum Keyword {
     /// R10308000: a Unit stands in three unit zones, its whole side once GIGA (`giga.rs`), implying Can't
     /// Defend (R10308001).
     Wide,
+    /// R10343020: placed onto a Unit it stands at its left, in front.
+    #[serde(rename = "Two-Man-L")]
+    TwoManL,
+    /// R10343020: placed onto a Unit it stands at its right, behind it.
+    #[serde(rename = "Two-Man-R")]
+    TwoManR,
 }
 
 string_union! {
@@ -929,6 +935,8 @@ string_union! {
         Crit = "Crit",
         /// R10308000: three unit zones, the whole side once GIGA, implying Can't Defend.
         Wide = "Wide",
+        TwoManL = "Two-Man-L",
+        TwoManR = "Two-Man-R",
     }
 }
 
@@ -997,6 +1005,8 @@ impl Keyword {
             Keyword::Unlucky { .. } => KeywordKind::Unlucky,
             Keyword::Crit { .. } => KeywordKind::Crit,
             Keyword::Wide => KeywordKind::Wide,
+            Keyword::TwoManL => KeywordKind::TwoManL,
+            Keyword::TwoManR => KeywordKind::TwoManR,
         }
     }
 
@@ -1075,6 +1085,8 @@ impl Keyword {
             KeywordKind::Unlucky => Keyword::Unlucky { n },
             KeywordKind::Crit => Keyword::Crit { n },
             KeywordKind::Wide => Keyword::Wide,
+            KeywordKind::TwoManL => Keyword::TwoManL,
+            KeywordKind::TwoManR => Keyword::TwoManR,
         }
     }
 }
@@ -1132,8 +1144,8 @@ pub struct CardFace {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub health: Option<i32>,
-    /// B2.7: "[3X/3X]" stats (Classic+ #69): summoned with `statsOverride` of these multiples of the X paid;
-    /// the printed `attack`/`health` are 0/0.
+    /// B2.7: "[3X/3X]" stats (Classic+ #69): these multiples of the X paid, on top of the printed
+    /// `attack` and `health` (R10343009).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub x_stats: Option<AttackHealth>,

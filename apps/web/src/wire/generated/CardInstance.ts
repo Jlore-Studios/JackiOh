@@ -113,6 +113,11 @@ tuning?: Tuning,
  */
 brittle?: BrittleCounter, 
 /**
+ * R10343020: this card is the right card of a Two-Man pair: beneath the card it stands behind, and acting
+ * (`zones::acting_in`). Off the field and atop a pile it is unset.
+ */
+twoMan?: true, 
+/**
  * R5236000, R5236004: the Durability spent this stay (`subsystems::activate::spend_durability`), one
  * counter for all Activates; R78's reset clears it, Refresh never does (R5236003) (D14).
  */

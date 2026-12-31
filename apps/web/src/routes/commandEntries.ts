@@ -12,6 +12,7 @@ import { t } from "../i18n/i18n.ts";
 import { PUZZLES_OPEN } from "../puzzles/config.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
 import { battlegroundsOpenNow } from "../net/battlegroundsOpen.ts";
+import { jlardsOpenNow } from "../net/jlardsOpen.ts";
 import {
   battlegroundsGameIdOf,
   dailyIdOf,
@@ -61,6 +62,8 @@ export function commandActions(): CommandEntry[] {
     ...(battlegroundsOpenNow() === true
       ? [{ id: "action-battlegrounds", kind: "action" as const, label: t("Battlegrounds"), path: paths.battlegrounds }]
       : []),
+    // R10378000
+    ...(jlardsOpenNow() === true ? [{ id: "action-jlards", kind: "action" as const, label: t("Jlore Jlards"), path: paths.jlards }] : []),
     { id: "action-dungeon", kind: "action", label: t("Dungeon run"), path: paths.dungeon },
     ...(ASSAULT_OPEN
       ? [{ id: "action-assault", kind: "action" as const, label: t("The Tower"), path: paths.tower }]

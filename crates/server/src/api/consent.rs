@@ -24,7 +24,7 @@ use crate::db::store::{ConsentRow, Profile, ProfileStatus, TermsSource};
 // Wording only. The refusal names no age (R757000), like the sign-up screen's.
 const UNDER_AGE_MESSAGE: &str = "We can't create an account for you.";
 const TERMS_CHANGED_MESSAGE: &str = "The terms changed. Reload the page to read them.";
-const BIRTH_REQUIRED_MESSAGE: &str = "Choose the month and year you were born.";
+pub(crate) const BIRTH_REQUIRED_MESSAGE: &str = "Choose the month and year you were born.";
 
 pub fn utc_year_month(now_ms: i64) -> (i32, i32) {
     let at = time::OffsetDateTime::from_unix_timestamp_nanos(i128::from(now_ms) * NANOS_PER_MS)
@@ -52,7 +52,7 @@ pub fn consent_owed(profile: &Profile, consent: &ConsentRow) -> bool {
     age_check_owed(profile, consent) || terms_owed(consent)
 }
 
-fn birth_of(body: &Value) -> Result<Option<(i32, i32)>, ApiError> {
+pub(crate) fn birth_of(body: &Value) -> Result<Option<(i32, i32)>, ApiError> {
     let number = |key: &str| -> Result<Option<i32>, ApiError> {
         match body.get(key) {
             None | Some(Value::Null) => Ok(None),
@@ -77,17 +77,33 @@ fn birth_is_possible(birth: (i32, i32), (year, month): (i32, i32)) -> bool {
         && (birth_year, birth_month) <= (year, month)
 }
 
+/// R757000: whether that birth month and year reaches the minimum at `now`; a 400 for one that cannot be right.
+pub(crate) fn old_enough(birth: (i32, i32), now: i64) -> Result<bool, ApiError> {
+    let today = utc_year_month(now);
+    if !birth_is_possible(birth, today) {
+        return Err(bad_request("that month and year of birth cannot be right"));
+    }
+    Ok(age_in_years(birth.0, birth.1, today.0, today.1) >= MIN_ACCOUNT_AGE_YEARS)
+}
+
+pub(crate) fn under_age() -> ApiError {
+    ApiError::new(ApiErrorCode::UnderAge, UNDER_AGE_MESSAGE)
+}
+
+/// R757001: the body agrees to the terms in force, or 409 `update_required`.
+pub(crate) fn agreed_to_current_terms(body: &Value) -> Result<(), ApiError> {
+    match body.get("termsVersion") {
+        Some(Value::String(version)) if version == TERMS_VERSION => Ok(()),
+        Some(Value::String(_)) => Err(ApiError::new(ApiErrorCode::UpdateRequired, TERMS_CHANGED_MESSAGE)),
+        _ => Err(bad_request("\"termsVersion\" must be a string")),
+    }
+}
+
 /// `POST /api/account/consent` (`AuthLevel::User`): 200 `{ ageCheckOwed: false, termsOwed: false }`.
 pub async fn post_consent(app: &Arc<App>, req: Req) -> ApiResult {
     let caller = caller_of(&req)?;
     let profile = &caller.profile;
-    let version = match req.body.get("termsVersion") {
-        Some(Value::String(version)) => version.as_str(),
-        _ => return Err(bad_request("\"termsVersion\" must be a string")),
-    };
-    if version != TERMS_VERSION {
-        return Err(ApiError::new(ApiErrorCode::UpdateRequired, TERMS_CHANGED_MESSAGE));
-    }
+    agreed_to_current_terms(&req.body)?;
     let birth = birth_of(&req.body)?;
     let now = now_ms();
 
@@ -99,17 +115,13 @@ pub async fn post_consent(app: &Arc<App>, req: Req) -> ApiResult {
 
     let mut age_passed = false;
     if let (None, Some(birth)) = (consent.age_checked_at, birth) {
-        let today = utc_year_month(now);
-        if !birth_is_possible(birth, today) {
-            return Err(bad_request("that month and year of birth cannot be right"));
-        }
-        if age_in_years(birth.0, birth.1, today.0, today.1) < MIN_ACCOUNT_AGE_YEARS {
+        if !old_enough(birth, now)? {
             // R757000: nothing is recorded; the account goes as "Delete my account" does.
             if let Err(error) = remove_account(app, caller).await {
                 // No id and no birth date: only that a deletion owed did not happen.
                 tracing::warn!(event = "consent.under_age.delete_failed", code = %error.code);
             }
-            return Err(ApiError::new(ApiErrorCode::UnderAge, UNDER_AGE_MESSAGE));
+            return Err(under_age());
         }
         age_passed = true;
     }
