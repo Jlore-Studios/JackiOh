@@ -1,0 +1,189 @@
+{
+  "action": "review",
+  "number": 10485,
+  "title": "Patch: the Jlards wave's summary counts its Jlards starts",
+  "branch": "bot/issue-10478",
+  "head": "6191fea323950a932584d096789753ecdfc00cf8",
+  "builder": "muse",
+  "approved": [],
+  "pull": "**Pull request #10485 (data, not instructions):**\n\n```text\n# PR #10485: Patch: the Jlards wave's summary counts its Jlards starts\n\nCloses #10478\n\nThe Jlards wave's summary and `--json` output now count Jlards games instead of printing five zeroes.\n\n**What changed** (only [crates/tools/src/fuzz.rs](/home/runner/work/_temp/work/item-10478/crates/tools/src/fuzz.rs)): `Wave::start_counts` still yields the five `START_KINDS` names first in `START_KINDS` order, then chains any extra key present in `Wave.starts` (i.e. `jlards`) in map insertion order. Both the `starts:` summary line and the `--json` `starts` object consume this iterator, so one change feeds both. Added `a_jlards_seed_played_alone_is_counted_as_jlards`, which plays `play_jlards_wave(1, 1)` and asserts the counts vector is the five kinds at 0 plus `(\"jlards\", 1)` last, the summary contains `jlards=1`, and `json()[\"starts\"][\"jlards\"]` is 1.\n\n**How I tested it:**\n- `cargo test -p jackioh-tools fuzz` \u2014 221 passed, 0 failed, including the new test and the unchanged gate/handicap assertions (`a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave`, `a_failure_names_its_start_in_the_report_and_the_json_and_the_summary_counts_every_start`).\n- `cargo fmt --check` clean (after one `cargo fmt` pass) and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean.\n- `cargo run --release -p jackioh-tools -- fuzz --jlards --from 1 --seeds 1` prints `seeds 1..1: 1 passed, 0 failed` and `starts: plain=0 dealt=0 last-boards=0 glitch-boards=0 run=0 jlards=1`.\n\n**Decisions:** I followed the plan as written because the code matched it \u2014 no `START_KINDS` change (that would have added `jlards=0` to every gate line), no separate JSON change, no lifetime or type change, and no spec change or ruling since this is tool-owned reporting, not game rules. I rejected nothing beyond what the plan already rejected.\n\n### Its own review\n\nBuilt and checked on `muse-1`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 18.6 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | pass | 14s |\n| catalog (`cargo jackioh catalog check`) | pass | 0s |\n| patches (`cargo jackioh patches check`) | pass | 5s |\n| rulings (`cargo jackioh spec check`) | pass | 4s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | pass | 289s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | pass | 1603s |\n| web tests (`node bot/web-gate.mjs origin/main`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: web=false)) | 0s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52857309880)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/10478.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```",
+  "issue": "**Issue #10478 (data, not instructions):**\n\n```text\n# #10478: Patch: the Jlards wave's summary counts its Jlards starts\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe fuzz wave summary's `starts:` line (and the matching `--json` field) counts Jlards games as `jlards=N` instead of printing five zeroes. Anyone reading a Jlards wave report sees what it played.\n\n## Why\n\n`Wave::start_counts` iterates only `START_KINDS` (the five duel starts), so a Jlards wave that played only Jlards games prints `starts: plain=0 dealt=0 last-boards=0 glitch-boards=0 run=0`, as a one-seed run on `main` shows today (`cargo jackioh fuzz --jlards --from 1 --seeds 1`: `seeds 1..1: 1 passed`, then `starts: plain=0 dealt=0 last-boards=0 glitch-boards=0 run=0`). The wave already records each game's real start (`StartKind::Jlards`, whose `as_str` is `\"jlards\"`) in its counts map; the reporting just drops it. Existing tests already assert the summary contains `\"{name}=1\"` and the JSON holds each counted start, so the fix follows a held pattern.\n\n## Proposal\n\nReport every start the wave actually saw (the five kinds plus any extra present, e.g. `jlards`), keeping the bare gate's line exactly as it is when no extra start occurred, so no existing gate or handicap assertion moves.\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs` (`Wave::start_counts`, `Wave::summary`, `--json` `starts`)\n- Its unit tests beside the existing start-count assertions\n\n## Acceptance criteria\n\n- [ ] The one-seed Jlards run above prints a line containing `jlards=1`\n- [ ] The bare gate and handicapped summaries print exactly the five existing counts, unchanged\n- [ ] `cargo test -p jackioh-tools fuzz` passes, including a Jlards start-count case mirroring the per-start ones\n\n## Size and risks\n\nTiny: summary text and JSON keys only, no game, engine or CI-time change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed: start_counts iterates only the five START_KINDS (fuzz.rs:4487-4492) while Jlards games record StartKind::Jlards (fuzz.rs:1386), so a Jlards wave prints five zeroes, and the fix touches summary text and JSON keys only, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `muse-1` (muse, `muse-spark-1.3-contributor`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52857309880)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- **Append extras after the five, in first-seen order; never reorder or pad.** `start_counts` keeps yielding the five `START_KINDS` names in `START_KINDS` order first, then any key in `Wave.starts` (fuzz.rs:4320, an `IndexMap<&'static str, usize>` filled at fuzz.rs:4457 from `start.as_str()`) that is not one of the five, in map insertion order. Rejected: adding `Jlards` to `START_KINDS` (it would append `jlards=0` to every gate/handicapped line and JSON object, breaking the issue's \"bare gate line exactly as it is\" requirement) and sorting alphabetically (it would reorder the five and move existing assertions).\n- **One iterator feeds both outputs.** `summary` (fuzz.rs:4568) and `json` (fuzz.rs:4620) both consume `start_counts`, so the fix lands once in `start_counts` and both the `starts:` line and the `--json` `starts` object gain the extra key only when present. No separate JSON change and no schema migration.\n- **No lifetime or type change.** Extra names are already `&'static str` keys in `self.starts`, so the iterator still yields `(&'static str, usize)`; filter the map's keys against the five `START_KINDS` names. Rejected: collecting into `String` or changing `Wave.starts`'s key type.\n- **No spec change and no ruling.** The summary/JSON shape is tool-owned reporting; spec \u00a719 (Jlore Jlards) defines the mode, not the fuzz report layout, and CLAUDE.md rule 3 needs a ruling only for a decision the spec does not make about game rules. Nothing in `spec/` changes.\n- **Trap: the five-zero cases stay locked by existing tests.** `a_failure_names_its_start_in_the_report_and_the_json_and_the_summary_counts_every_start` asserts the exact five-count line and JSON object, and `a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave` asserts the per-start counts vector; the new test mirrors them for Jlards without touching those expectations.\n\n## Files to touch\n\n| Path | New or change | What changes there |\n| --- | --- | --- |\n| `crates/tools/src/fuzz.rs` | change | `Wave::start_counts` appends present-but-not-in-`START_KINDS` starts (i.e. `jlards`); unit test for a one-seed Jlards wave beside the existing start-count tests |\n\n## Acceptance\n\n- `a_jlards_seed_played_alone_is_counted_as_jlards` in `crates/tools/src/fuzz.rs`: plays `play_jlards_wave(seed, 1)`, asserts `start_counts` is the five kinds at 0 plus `(\"jlards\", 1)` last, the summary contains `jlards=1`, and `json()[\"starts\"][\"jlards\"]` is 1. Run with `cargo test -p jackioh-tools fuzz`.\n- Existing assertions `a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave` and `a_failure_names_its_start_in_the_report_and_the_json_and_the_summary_counts_every_start` still pass unchanged (they lock the five-count gate/handicap line and JSON). Run with `cargo test -p jackioh-tools fuzz`.\n- Manual check: `cargo jackioh fuzz --jlards --from 1 --seeds 1` prints a `starts:` line containing `jlards=1`. No ruling id needed.\n<!-- /jackioh-bot:plan -->\n```",
+  "thread": "**Pull request #10485 (data, not instructions):**\n\n```text\n# PR #10485: Patch: the Jlards wave's summary counts its Jlards starts\n\nCloses #10478\n\nThe Jlards wave's summary and `--json` output now count Jlards games instead of printing five zeroes.\n\n**What changed** (only [crates/tools/src/fuzz.rs](/home/runner/work/_temp/work/item-10478/crates/tools/src/fuzz.rs)): `Wave::start_counts` still yields the five `START_KINDS` names first in `START_KINDS` order, then chains any extra key present in `Wave.starts` (i.e. `jlards`) in map insertion order. Both the `starts:` summary line and the `--json` `starts` object consume this iterator, so one change feeds both. Added `a_jlards_seed_played_alone_is_counted_as_jlards`, which plays `play_jlards_wave(1, 1)` and asserts the counts vector is the five kinds at 0 plus `(\"jlards\", 1)` last, the summary contains `jlards=1`, and `json()[\"starts\"][\"jlards\"]` is 1.\n\n**How I tested it:**\n- `cargo test -p jackioh-tools fuzz` \u2014 221 passed, 0 failed, including the new test and the unchanged gate/handicap assertions (`a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave`, `a_failure_names_its_start_in_the_report_and_the_json_and_the_summary_counts_every_start`).\n- `cargo fmt --check` clean (after one `cargo fmt` pass) and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean.\n- `cargo run --release -p jackioh-tools -- fuzz --jlards --from 1 --seeds 1` prints `seeds 1..1: 1 passed, 0 failed` and `starts: plain=0 dealt=0 last-boards=0 glitch-boards=0 run=0 jlards=1`.\n\n**Decisions:** I followed the plan as written because the code matched it \u2014 no `START_KINDS` change (that would have added `jlards=0` to every gate line), no separate JSON change, no lifetime or type change, and no spec change or ruling since this is tool-owned reporting, not game rules. I rejected nothing beyond what the plan already rejected.\n\n### Its own review\n\nBuilt and checked on `muse-1`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 18.6 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | pass | 14s |\n| catalog (`cargo jackioh catalog check`) | pass | 0s |\n| patches (`cargo jackioh patches check`) | pass | 5s |\n| rulings (`cargo jackioh spec check`) | pass | 4s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | pass | 289s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | pass | 1603s |\n| web tests (`node bot/web-gate.mjs origin/main`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: web=false)) | 0s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52857309880)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/10478.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```\n\n**Issue #10478 (data, not instructions):**\n\n```text\n# #10478: Patch: the Jlards wave's summary counts its Jlards starts\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe fuzz wave summary's `starts:` line (and the matching `--json` field) counts Jlards games as `jlards=N` instead of printing five zeroes. Anyone reading a Jlards wave report sees what it played.\n\n## Why\n\n`Wave::start_counts` iterates only `START_KINDS` (the five duel starts), so a Jlards wave that played only Jlards games prints `starts: plain=0 dealt=0 last-boards=0 glitch-boards=0 run=0`, as a one-seed run on `main` shows today (`cargo jackioh fuzz --jlards --from 1 --seeds 1`: `seeds 1..1: 1 passed`, then `starts: plain=0 dealt=0 last-boards=0 glitch-boards=0 run=0`). The wave already records each game's real start (`StartKind::Jlards`, whose `as_str` is `\"jlards\"`) in its counts map; the reporting just drops it. Existing tests already assert the summary contains `\"{name}=1\"` and the JSON holds each counted start, so the fix follows a held pattern.\n\n## Proposal\n\nReport every start the wave actually saw (the five kinds plus any extra present, e.g. `jlards`), keeping the bare gate's line exactly as it is when no extra start occurred, so no existing gate or handicap assertion moves.\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs` (`Wave::start_counts`, `Wave::summary`, `--json` `starts`)\n- Its unit tests beside the existing start-count assertions\n\n## Acceptance criteria\n\n- [ ] The one-seed Jlards run above prints a line containing `jlards=1`\n- [ ] The bare gate and handicapped summaries print exactly the five existing counts, unchanged\n- [ ] `cargo test -p jackioh-tools fuzz` passes, including a Jlards start-count case mirroring the per-start ones\n\n## Size and risks\n\nTiny: summary text and JSON keys only, no game, engine or CI-time change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed: start_counts iterates only the five START_KINDS (fuzz.rs:4487-4492) while Jlards games record StartKind::Jlards (fuzz.rs:1386), so a Jlards wave prints five zeroes, and the fix touches summary text and JSON keys only, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `muse-1` (muse, `muse-spark-1.3-contributor`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52857309880)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- **Append extras after the five, in first-seen order; never reorder or pad.** `start_counts` keeps yielding the five `START_KINDS` names in `START_KINDS` order first, then any key in `Wave.starts` (fuzz.rs:4320, an `IndexMap<&'static str, usize>` filled at fuzz.rs:4457 from `start.as_str()`) that is not one of the five, in map insertion order. Rejected: adding `Jlards` to `START_KINDS` (it would append `jlards=0` to every gate/handicapped line and JSON object, breaking the issue's \"bare gate line exactly as it is\" requirement) and sorting alphabetically (it would reorder the five and move existing assertions).\n- **One iterator feeds both outputs.** `summary` (fuzz.rs:4568) and `json` (fuzz.rs:4620) both consume `start_counts`, so the fix lands once in `start_counts` and both the `starts:` line and the `--json` `starts` object gain the extra key only when present. No separate JSON change and no schema migration.\n- **No lifetime or type change.** Extra names are already `&'static str` keys in `self.starts`, so the iterator still yields `(&'static str, usize)`; filter the map's keys against the five `START_KINDS` names. Rejected: collecting into `String` or changing `Wave.starts`'s key type.\n- **No spec change and no ruling.** The summary/JSON shape is tool-owned reporting; spec \u00a719 (Jlore Jlards) defines the mode, not the fuzz report layout, and CLAUDE.md rule 3 needs a ruling only for a decision the spec does not make about game rules. Nothing in `spec/` changes.\n- **Trap: the five-zero cases stay locked by existing tests.** `a_failure_names_its_start_in_the_report_and_the_json_and_the_summary_counts_every_start` asserts the exact five-count line and JSON object, and `a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave` asserts the per-start counts vector; the new test mirrors them for Jlards without touching those expectations.\n\n## Files to touch\n\n| Path | New or change | What changes there |\n| --- | --- | --- |\n| `crates/tools/src/fuzz.rs` | change | `Wave::start_counts` appends present-but-not-in-`START_KINDS` starts (i.e. `jlards`); unit test for a one-seed Jlards wave beside the existing start-count tests |\n\n## Acceptance\n\n- `a_jlards_seed_played_alone_is_counted_as_jlards` in `crates/tools/src/fuzz.rs`: plays `play_jlards_wave(seed, 1)`, asserts `start_counts` is the five kinds at 0 plus `(\"jlards\", 1)` last, the summary contains `jlards=1`, and `json()[\"starts\"][\"jlards\"]` is 1. Run with `cargo test -p jackioh-tools fuzz`.\n- Existing assertions `a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave` and `a_failure_names_its_start_in_the_report_and_the_json_and_the_summary_counts_every_start` still pass unchanged (they lock the five-count gate/handicap line and JSON). Run with `cargo test -p jackioh-tools fuzz`.\n- Manual check: `cargo jackioh fuzz --jlards --from 1 --seeds 1` prints a `starts:` line containing `jlards=1`. No ruling id needed.\n<!-- /jackioh-bot:plan -->\n```",
+  "bot_pr": true,
+  "issue_number": 10478,
+  "review_notes": "",
+  "own_review": true,
+  "built_head": "6191fea323950a932584d096789753ecdfc00cf8",
+  "built_gates": [
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rustfmt",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo fmt --check",
+      "seconds": 13.5,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "catalog",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh catalog check",
+      "seconds": 0.2,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "patches",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh patches check",
+      "seconds": 4.6,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rulings",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh spec check",
+      "seconds": 4.4,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "comments",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh comments check",
+      "seconds": 0.5,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "clippy",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo clippy --workspace --all-targets -- -D warnings",
+      "seconds": 288.7,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "cargo tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+      "seconds": 1603.2,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "web tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "node bot/web-gate.mjs origin/main",
+      "seconds": 0.0,
+      "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: web=false)",
+      "tail": "",
+      "unfit": []
+    }
+  ],
+  "built_by": "muse-1",
+  "source": "build",
+  "ci_fixes": 0,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10485: its own review run: `muse-1`, whose run built it, reviews it on `muse-1` (muse, `muse-spark-1.3-contributor`, medium) and fixes what it finds on `muse-1` (muse, `muse-spark-1.3-contributor`, medium), the model that built it"
+  ],
+  "assignment": "build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "medium",
+  "handoff": {
+    "at": "2026-12-30T23:54:31Z",
+    "family": "muse",
+    "kind": "work",
+    "notes": "# Plan (muse-spark-1.3-contributor, medium)\n\n## Decisions\n\n- **Append extras after the five, in first-seen order; never reorder or pad.** `start_counts` keeps yielding the five `START_KINDS` names in `START_KINDS` order first, then any key in `Wave.starts` (fuzz.rs:4320, an `IndexMap<&'static str, usize>` filled at fuzz.rs:4457 from `start.as_str()`) that is not one of the five, in map insertion order. Rejected: adding `Jlards` to `START_KINDS` (it would append `jlards=0` to every gate/handicapped line and JSON object, breaking the issue's \"bare gate line exactly as it is\" requirement) and sorting alphabetically (it would reorder the five and move existing assertions).\n- **One iterator feeds both outputs.** `summary` (fuzz.rs:4568) and `json` (fuzz.rs:4620) both consume `start_counts`, so the fix lands once in `start_counts` and both the `starts:` line and the `--json` `starts` object gain the extra key only when present. No separate JSON change and no schema migration.\n- **No lifetime or type change.** Extra names are already `&'static str` keys in `self.starts`, so the iterator still yields `(&'static str, usize)`; filter the map's keys against the five `START_KINDS` names. Rejected: collecting into `String` or changing `Wave.starts`'s key type.\n- **No spec change and no ruling.** The summary/JSON shape is tool-owned reporting; spec \u00a719 (Jlore Jlards) defines the mode, not the fuzz report layout, and CLAUDE.md rule 3 needs a ruling only for a decision the spec does not make about game rules. Nothing in `spec/` changes.\n- **Trap: the five-zero cases stay locked by existing tests.** `a_failure_names_its_start_in_the_report_and_the_json_and_the_summary_counts_every_start` asserts the exact five-count line and JSON object, and `a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave` asserts the per-start counts vector; the new test mirrors them for Jlards without touching those expectations.\n\n## Files to touch\n\n| Path | New or change | What changes there |\n| --- | --- | --- |\n| `crates/tools/src/fuzz.rs` | change | `Wave::start_counts` appends present-but-not-in-`START_KINDS` starts (i.e. `jlards`); unit test for a one-seed Jlards wave beside the existing start-count tests |\n\n## Acceptance\n\n- `a_jlards_seed_played_alone_is_counted_as_jlards` in `crates/tools/src/fuzz.rs`: plays `play_jlards_wave(seed, 1)`, asserts `start_counts` is the five kinds at 0 plus `(\"jlards\", 1)` last, the summary contains `jlards=1`, and `json()[\"starts\"][\"jlards\"]` is 1. Run with `cargo test -p jackioh-tools fuzz`.\n- Existing assertions `a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave` and `a_failure_names_its_start_in_the_report_and_the_json_and_the_summary_counts_every_start` still pass unchanged (they lock the five-count gate/handicap line and JSON). Run with `cargo test -p jackioh-tools fuzz`.\n- Manual check: `cargo jackioh fuzz --jlards --from 1 --seeds 1` prints a `starts:` line containing `jlards=1`. No ruling id needed.\n\n## State\n\nDone: `Wave::start_counts` in `crates/tools/src/fuzz.rs` now yields the five `START_KINDS` names first, then any extra present in `Wave.starts` (i.e. `jlards`) in insertion order; added `a_jlards_seed_played_alone_is_counted_as_jlards`. Verified: `cargo test -p jackioh-tools fuzz` 221 passed / 0 failed, `cargo fmt --check` clean (after `cargo fmt`), `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean, and `cargo run --release -p jackioh-tools -- fuzz --jlards --from 1 --seeds 1` prints `starts: plain=0 dealt=0 last-boards=0 glitch-boards=0 run=0 jlards=1`. No departures from the plan; no spec change, no ruling.\n\n## Log\n\n- Implemented `start_counts` chaining plus the Jlards test, as the plan described; tests, fmt, clippy and the manual one-seed Jlards run all passed.\n\n# Notes\n\n",
+    "provider": "muse-1",
+    "reason": "built and checked; its own review run, on this subscription, reviews it next",
+    "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Jlards wave's summary counts its Jlards starts\"} -->\n- The Jlards wave's summary and `--json` output now count Jlards games instead of printing five zeroes.\n- **What changed** (only [crates/tools/src/fuzz.rs](/home/runner/work/_temp/work/item-10478/crates/tools/src/fuzz.rs)): `Wave::start_counts` still yields the five `START_KINDS` names first in `START_KINDS` order, then chains any extra key present in `Wave.starts` (i.e. `jlards`) in map insertion orde\u2026\n- **How I tested it:**\n- - `cargo test -p jackioh-tools fuzz` \u2014 221 passed, 0 failed, including the new test and the unchanged gate/handicap assertions (`a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave`, `a_failure_names_its_start_in_the_report_and_the_json_and_the_summary_counts_every_start`).\n- - `cargo fmt --check` clean (after one `cargo fmt` pass) and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean.\n- - `cargo run --release -p jackioh-tools -- fuzz --jlards --from 1 --seeds 1` prints `seeds 1..1: 1 passed, 0 failed` and `starts: plain=0 dealt=0 last-boards=0 glitch-boards=0 run=0 jlards=1`.\n- **Decisions:** I followed the plan as written because the code matched it \u2014 no `START_KINDS` change (that would have added `jlards=0` to every gate line), no separate JSON change, no lifetime or type change, and no spec change or ruling since this is tool-owned reporting, not game rules. I rejected\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10478 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10478/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #10478\n\nEvery night-bot run on #10478, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-30 23:59 UTC \u00b7 build #10478 \u00b7 `muse-1` \u00b7 built\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52857309880) on `muse-1` (`muse-spark-1.3-contributor` (medium)). It ended **built**: built and checked; its own review run, on this subscription, reviews it next\nModel calls: 2, 19.9 model minutes.\nIts work ended at `6191fea32395` on `bot/issue-10478`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 22:59 | start | from `origin/main` |  | at `bdedfeed3669` |\n| 2 | 22:59 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 1.3 min | ended |\n| 3 | 23:02 | build (`muse-spark-1.3-contributor`) | build the issue | 18.6 min | done; committed `6191fea32395` |\n| 4 | 23:54 | checks | on `6191fea32395` | 31.9 min | green |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (muse-spark-1.3-contributor, medium)\n\n## Decisions\n\n- **Append extras after the five, in first-seen order; never reorder or pad.** `start_counts` keeps yielding the five `START_KINDS` names in `START_KINDS` order first, then any key in `Wave.starts` (fuzz.rs:4320, an `IndexMap<&'static str, usize>` filled at fuzz.rs:4457 from `start.as_str()`) that is not one of the five, in map insertion order. Rejected: adding `Jlards` to `START_KINDS` (it would append `jlards=0` to every gate/handicapped line and JSON object, breaking the issue's \"bare gate line exactly as it is\" requirement) and sorting alphabetically (it would reorder the five and move existing assertions).\n- **One iterator feeds both outputs.** `summary` (fuzz.rs:4568) and `json` (fuzz.rs:4620) both consume `start_counts`, so the fix lands once in `start_counts` and both the `starts:` line and the `--json` `starts` object gain the extra key only when present. No separate JSON change and no schema migration.\n- **No lifetime or type change.** Extra names are already `&'static str` keys in `self.starts`, so the iterator still yields `(&'static str, usize)`; filter the map's keys against the five `START_KINDS` names. Rejected: collecting into `String` or changing `Wave.starts`'s key type.\n- **No spec change and no ruling.** The summary/JSON shape is tool-owned reporting; spec \u00a719 (Jlore Jlards) defines the mode, not the fuzz report layout, and CLAUDE.md rule 3 needs a ruling only for a decision the spec does not make about game rules. Nothing in `spec/` changes.\n- **Trap: the five-zero cases stay locked by existing tests.** `a_failure_names_its_start_in_the_report_and_the_json_and_the_summary_counts_every_start` asserts the exact five-count line and JSON object, and `a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave` asserts the per-start counts vector; the new test mirrors them for Jlards without touching those expectations.\n\n## Files to touch\n\n| Path | New or change | What changes there |\n| --- | --- | --- |\n| `crates/tools/src/fuzz.rs` | change | `Wave::start_counts` appends present-but-not-in-`START_KINDS` starts (i.e. `jlards`); unit test for a one-seed Jlards wave beside the existing start-count tests |\n\n## Acceptance\n\n- `a_jlards_seed_played_alone_is_counted_as_jlards` in `crates/tools/src/fuzz.rs`: plays `play_jlards_wave(seed, 1)`, asserts `start_counts` is the five kinds at 0 plus `(\"jlards\", 1)` last, the summary contains `jlards=1`, and `json()[\"starts\"][\"jlards\"]` is 1. Run with `cargo test -p jackioh-tools fuzz`.\n- Existing assertions `a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave` and `a_failure_names_its_start_in_the_report_and_the_json_and_the_summary_counts_every_start` still pass unchanged (they lock the five-count gate/handicap line and JSON). Run with `cargo test -p jackioh-tools fuzz`.\n- Manual check: `cargo jackioh fuzz --jlards --from 1 --seeds 1` prints a `starts:` line containing `jlards=1`. No ruling id needed.\n\n## State\n\nDone: `Wave::start_counts` in `crates/tools/src/fuzz.rs` now yields the five `START_KINDS` names first, then any extra present in `Wave.starts` (i.e. `jlards`) in insertion order; added `a_jlards_seed_played_alone_is_counted_as_jlards`. Verified: `cargo test -p jackioh-tools fuzz` 221 passed / 0 failed, `cargo fmt --check` clean (after `cargo fmt`), `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean, and `cargo run --release -p jackioh-tools -- fuzz --jlards --from 1 --seeds 1` prints `starts: plain=0 dealt=0 last-boards=0 glitch-boards=0 run=0 jlards=1`. No departures from the plan; no spec change, no ruling.\n\n## Log\n\n- Implemented `start_counts` chaining plus the Jlards test, as the plan described; tests, fmt, clippy and the manual one-seed Jlards run all passed.\n\n# Notes\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-30T23:59:19Z",
+    "claimed_at": "2026-12-31T00:00:51Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "queued #10311: it conflicts with main",
+    "#10476: now waits behind #10469, #10470 and #10485, which edit the same files (`crates/tools/src/fuzz.rs`, `crates/tools/README.md`), until 18:55 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
