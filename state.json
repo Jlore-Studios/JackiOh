@@ -40134,11 +40134,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T06:44:18Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-6` (claude, opus) rejected it: `crates/cards/languages/th.json (meditative-097-7, vainglorious-071)`: The committed th.json is not what the export generates: it still ships the Thai faces of T",
-        "`claude-1` (claude, opus) rejected it: `crates/cards/languages/th.json`: The generated Thai file was not regenerated after the last merge of main, so it still ships the old Thai rules text of 46 cards"
-      ],
-      "strikes": 2,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 2,
       "waiting_comment": 8202972711
