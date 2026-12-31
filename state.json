@@ -80234,17 +80234,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "2": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2026-12-31T22:34:19Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "53049251761",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-31T22:34:19Z",
     "taken_asks": []
   },
