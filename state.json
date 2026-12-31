@@ -18698,6 +18698,8 @@
       }
     },
     "10582": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T12:32:21Z",
@@ -18711,8 +18713,11 @@
         "trail": "- Bash: {\"command\": \"git diff 2edbd4eb2...HEAD; cat .bot-notes.md; sed -n 95,200p apps/web/src/wording.test.ts\"}\n- Bash: {\"command\": \"sed -n 1,235p apps/web/src/tutorial/scripts/testkit.ts; ls apps/web/src/tutorial/scripts; grep -rn \\\"bounced\\\" apps/web/src --include=*.ts --include=*.tsx | head -20\"}\n- Bash: {\"command\": \"echo \\\"## Log\\n- pass 2: moving barredPlaysIn out of tutorial/scripts (R366 wording scan flags the literal \\\\\\\"bounced\\\\\\\") into tutorial/barredPlays.ts\\\" >> .bot-notes.md\\nls apps/web/s\u2026\n- Bash: {\"command\": \"cat > /tmp/mv.py <<'E'\\nimport re\\nd='apps/web/src/tutorial/'\\np=d+'scripts/testkit.ts'; s=open(p).read()\\ndef cut(a,b):\\n global s\\n i=s.index(a); j=s.index(b,i); t=s[i:j]; s=s[:i]+s[j:\u2026\n- said: Typecheck ran out of Node's default 2 GB heap, so nothing after it ran. I'll check the machine's capacity, then run the independent checks in parallel.\n- Bash: {\"command\": \"nproc; free -g | head -2; uptime; echo \\\"- typecheck OOMs on node's default 2 GB heap locally; use NODE_OPTIONS=--max-old-space-size=6144. Next: tsc, eslint, vitest, daily scripts, spec/\u2026\n- said: 4 cores and 14 GB free. Typecheck, eslint, the two targeted test files and the cargo checks don't depend on each other, so they can run together. I'll cap cargo at 2 jobs.\n- Bash: {\"command\": \"export NODE_OPTIONS=--max-old-space-size=5120\\nL=/tmp/chk; mkdir -p $L\\nt(){ n=$1; shift; s=$SECONDS; \\\"$@\\\" >$L/$n.log 2>&1; echo \\\"$n exit=$? $((SECONDS-s))s\\\"; }\\nt tsc pnpm --dir app\u2026\n- Bash: {\"command\": \"L=/tmp/chk\\nt(){ n=$1; shift; s=$SECONDS; \\\"$@\\\" >$L/$n.log 2>&1; echo \\\"$n exit=$? $((SECONDS-s))s\\\"; }\\nJACKIOH_DAILY=1 t daily pnpm exec vitest run --project web --maxWorkers=3 apps/w\u2026\n- Bash: {\"command\": \"node bot/web-gate.mjs origin/main > /tmp/chk/gate.log 2>&1; echo \\\"exit=$?\\\"; grep -E \\\"Test Files|Tests |FAIL|web-gate:|barredPlays|wording\\\" /tmp/chk/gate.log | tail -20; git status --\u2026\n- said: The daily lessons and all the cargo checks are green. The web gate, the check that failed last pass, is running in the background. It uses every core, so I won't start anything beside it.\n- Bash: {\"command\": \"echo \\\"- daily lessons, tsc, eslint, spec/comments/catalog/patches/fmt all green after the move; web-gate running, log /tmp/chk/gate.log. Then only the report.\\\" >> .bot-notes.md\\nuntil \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: daily super run failed\"} --> Closes #10565. ## What failed and why The daily job `web (audio, fx, asset and daily tests)` failed on one test: the finale lesson's random-player sweep, policy seed 2, \"the AI plays only its own cards\". The engine and the AI w\u2026"
       },
       "issue": 10565,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T13:26:03Z",
         "from_run": "52965229365",
         "gates": [
           {
@@ -18831,7 +18836,14 @@
         "source": "build",
         "until": "2026-12-31T13:51:53Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-31T13:21:53Z",
+      "run_id": "pending:e7b9fee0-1798723513",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T13:26:03Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47457,9 +47469,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T13:17:42Z",
+    "at": "2026-12-31T13:26:03Z",
     "url": "",
-    "what": "build #10543 on claude-4"
+    "what": "review #10582 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-31T13:06:04Z",
