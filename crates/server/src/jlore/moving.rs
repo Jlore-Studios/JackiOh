@@ -260,7 +260,7 @@ pub async fn move_players(
         // stand-in address. Amplify gives an address to nobody else while one does.
         let stand_in = login.stand_in(&jlore_id);
         let holder = Holder::of(pool, &stand_in, &player.auth_id).await?;
-        if holder.as_ref().is_some_and(|holder| holder.known) {
+        if holder.is_some_and(|holder| holder.known) {
             done.two_accounts.push(user_id.clone());
             continue;
         }
@@ -268,12 +268,6 @@ pub async fn move_players(
         if accounts.jlore_id_of(user_id).await?.as_deref() != Some(jlore_id.as_str()) {
             done.two_accounts.push(user_id.clone());
             continue;
-        }
-        if let Some(empty) = holder {
-            admin
-                .remove_user(&empty.auth_id)
-                .await
-                .map_err(|problem| stopped(&problem))?;
         }
         let person = login
             .person(&jlore_id)
@@ -288,10 +282,20 @@ pub async fn move_players(
             .await
             .map_err(|problem| stopped(&problem))?;
         // Last, so that a player this stops at is found again.
-        admin
-            .set_address(&player.auth_id, &stand_in)
-            .await
-            .map_err(|problem| stopped(&problem))?;
+        // Twice, for somebody who signs in just before the first.
+        let mut given = Err(String::new());
+        for _ in 0..2 {
+            if given.is_ok() {
+                break;
+            }
+            let holder = Holder::of(pool, &stand_in, &player.auth_id).await?;
+            if let Some(empty) = holder.filter(|holder| !holder.known) {
+                let removed = admin.remove_user(&empty.auth_id).await;
+                removed.map_err(|problem| stopped(&problem))?;
+            }
+            given = admin.set_address(&player.auth_id, &stand_in).await;
+        }
+        given.map_err(|problem| stopped(&problem))?;
         accounts
             .seen(&SeenAccount {
                 auth_id: player.auth_id,

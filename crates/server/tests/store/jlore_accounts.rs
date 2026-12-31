@@ -190,6 +190,8 @@ struct Elsewhere {
     amplify_answers: Arc<Mutex<bool>>,
     /// The stand-in addresses that accounts made during the move hold.
     stand_ins: Arc<Mutex<Vec<String>>>,
+    /// Whether `LATE` has signed in.
+    late: Arc<Mutex<bool>>,
     /// Whose password was replaced, and with what.
     passwords: Arc<Mutex<Vec<(String, String)>>>,
 }
@@ -205,6 +207,16 @@ fn stand_in(whose: char) -> String {
 
 /// Amplify's account of somebody who signed in through the login before they were moved, and has no player.
 const EARLY: &str = "zMoveEarly";
+/// The same, of somebody who does so just before their address is set.
+const LATE: &str = "zMoveLate";
+
+async fn signs_in_early(there: &Elsewhere, auth_id: &str, whose: char) {
+    in_amplify(&there.database, auth_id).await;
+    let address = stand_in(whose);
+    let holds = format!(r#"update auth."user" set email = '{address}' where id = '{auth_id}'"#);
+    super::as_superuser(&there.database, holds).await;
+    there.stand_ins.lock().expect("the holders").push(address);
+}
 
 async fn login(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> (StatusCode, Json<Value>) {
     if asked["action"] == "person.get" {
@@ -246,7 +258,11 @@ async fn login(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> (Sta
 async fn session(headers: axum::http::HeaderMap) -> Json<Value> {
     let cookie = headers["x-amplifygen3-session"].to_str().expect("a cookie");
     let (_, id) = cookie.split_once('=').expect("a token");
-    let whose = if id == EARLY { 'b' } else { 'd' };
+    let whose = match id.strip_prefix("zMove").expect("one of these").trim_start_matches('0') {
+        "2" => 'c',
+        "9" => 'd',
+        _ => 'b',
+    };
     Json(json!({
         "session": { "id": "s", "userId": id },
         "user": { "id": id, "email": stand_in(whose), "emailVerified": true },
@@ -260,6 +276,9 @@ async fn update_user(State(there): State<Elsewhere>, Json(asked): Json<Value>) -
     assert_eq!(asked["data"]["emailVerified"], true);
     let (id, email) = (asked["userId"].as_str().expect("an id"), asked["data"]["email"].as_str());
     let email = email.expect("an address");
+    if email == stand_in('c') && !std::mem::replace(&mut *there.late.lock().expect("the switch"), true) {
+        signs_in_early(&there, LATE, 'c').await;
+    }
     if there.stand_ins.lock().expect("the holders").iter().any(|held| held == email) {
         let code = "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL";
         return (StatusCode::BAD_REQUEST, Json(json!({ "code": code })));
@@ -272,12 +291,18 @@ async fn update_user(State(there): State<Elsewhere>, Json(asked): Json<Value>) -
     (StatusCode::OK, Json(json!({ "user": { "id": id } })))
 }
 
-async fn remove_user(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> Json<Value> {
-    let id = asked["userId"].as_str().expect("an id");
-    assert_eq!(id, EARLY, "nobody else's account goes");
-    not_in_amplify(&there.database, id).await;
-    there.stand_ins.lock().expect("the holders").retain(|held| *held != stand_in('b'));
-    Json(json!({ "success": true }))
+async fn remove_user(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> (StatusCode, Json<Value>) {
+    if !*there.amplify_answers.lock().expect("the switch") {
+        return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "code": "DOWN" })));
+    }
+    let whose = match asked["userId"].as_str() {
+        Some(EARLY) => 'b',
+        Some(LATE) => 'c',
+        other => panic!("nobody else's account goes: {other:?}"),
+    };
+    not_in_amplify(&there.database, asked["userId"].as_str().expect("an id")).await;
+    there.stand_ins.lock().expect("the holders").retain(|held| *held != stand_in(whose));
+    (StatusCode::OK, Json(json!({ "success": true })))
 }
 
 async fn set_password(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> Json<Value> {
@@ -332,20 +357,15 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
         .await
         .expect("an age");
 
-    in_amplify(&url, EARLY).await;
-    super::as_superuser(
-        &url,
-        format!(r#"update auth."user" set email = '{}' where id = '{EARLY}'"#, stand_in('b')),
-    )
-    .await;
-
     let there = Elsewhere {
         database: url.clone(),
-        stand_ins: Arc::new(Mutex::new(vec![stand_in('b'), stand_in('d')])),
+        stand_ins: Arc::default(),
+        late: Arc::default(),
         asked: Arc::default(),
         amplify_answers: Arc::new(Mutex::new(false)),
         passwords: Arc::default(),
     };
+    signs_in_early(&there, EARLY, 'b').await;
     let routes = axum::Router::new()
         .route("/api/site/jackioh", axum::routing::post(login))
         .route("/auth/get-session", axum::routing::get(session))
@@ -445,6 +465,13 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
             .await
             .expect("the names");
     assert_eq!(names, ["Named @h_b", "Named @h_c"]);
+
+    // A site put back to the server from before the switch.
+    for (n, player, has_address) in [(1, 0, true), (2, 1, false)] {
+        let user = before.verify(&format!("zMove{n:027}")).await.expect("a moved player plays on");
+        assert_eq!((user.user_id.as_str(), user.email), (players[player].as_str(), None));
+        assert_eq!(user.email_verified, has_address, "a stand-in is nobody's confirmed address");
+    }
 
     assert_eq!(go().await.expect("again"), stay(0));
     assert_eq!(no_way_in(&pool, Some(&login), &["a key"]).await.expect("the list"), nowhere);

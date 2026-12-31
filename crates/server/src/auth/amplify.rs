@@ -520,14 +520,12 @@ impl AmplifyAuth {
                 {
                     return Err(AuthError::Invalid);
                 }
-                // R10222007: a player made for them now would keep out the one the move brings over.
                 None if account
                     .email
                     .as_deref()
-                    .is_some_and(|email| is_of(email, &self.login_domain))
-                    && !self.accounts.has(&account.auth_id).await.map_err(unread)? =>
+                    .is_some_and(|email| is_of(email, &self.login_domain)) =>
                 {
-                    return Err(AuthError::Invalid);
+                    return self.moved_account(account).await;
                 }
                 _ => account,
             },
@@ -601,6 +599,35 @@ impl AmplifyAuth {
         })
     }
 
+    /// R10222007: an account of the login's, on a site that does not use it yet or was put back to a server from
+    /// before it did. One let in before plays on. A player made for another now would keep out the one the move
+    /// brings over.
+    async fn moved_account(&self, mut account: SeenAccount) -> Verified {
+        if !self.accounts.has(&account.auth_id).await.map_err(unread)? {
+            return Err(AuthError::Invalid);
+        }
+        let stand_in = account.email.take().unwrap_or_default();
+        let jlore_id = stand_in.split('@').next().unwrap_or_default();
+        let held = self.accounts.linked(jlore_id).await.map_err(unread)?;
+        if held
+            .as_ref()
+            .is_some_and(|held| held.standing != Standing::Active)
+        {
+            return Err(AuthError::Invalid);
+        }
+        let has_address = account.email_verified && held.is_some_and(|held| held.has_address);
+        account.email = has_address.then_some(stand_in);
+        account.email_verified = has_address;
+        let user_id = self.seen(&account).await?;
+        Ok(AuthUser {
+            user_id: user_id.ok_or(AuthError::Invalid)?,
+            email: None,
+            email_verified: has_address,
+            app_metadata: IndexMap::new(),
+            second_factor: false,
+        })
+    }
+
     pub(super) async fn jlore_id_of(&self, user_id: &str) -> Result<Option<String>, AuthError> {
         self.accounts.jlore_id_of(user_id).await.map_err(unread)
     }
@@ -628,6 +655,7 @@ impl AmplifyAuth {
     pub(super) async fn mail_to(&self, on_file: &str) -> Option<String> {
         match &self.login {
             Some(login) if login.is_stand_in(on_file) => login.address(login.id_of(on_file)?).await.ok()?,
+            None if is_of(on_file, &self.login_domain) => None,
             _ => Some(on_file.to_string()),
         }
     }
