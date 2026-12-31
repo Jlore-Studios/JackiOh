@@ -371,6 +371,22 @@ async fn r10417002_cloudflare_not_answering_makes_nothing_and_existing_keys_stil
 }
 
 #[tokio::test]
+async fn r10417002_unanswered_detail_is_a_fixed_cause() {
+    let logs = record_logs();
+    let alone = app_at("http://127.0.0.1:1".to_string(), &[]).await;
+    let (status, body) = post(&alone, grown("good-3")).await;
+    assert!(status == 503 && code_is(&body, "unavailable"), "{status} {body}");
+    let (app, cloudflare) = open_app().await;
+    cloudflare.down.store(true, Ordering::SeqCst);
+    let (status, body) = post(&app, grown("good-2")).await;
+    assert!(status == 503 && code_is(&body, "unavailable"), "{status} {body}");
+    let said = logs.named("device_accounts.check_unanswered");
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert_eq!(said[0].data["reason"], json!("connect"), "{:?}", said[0]);
+    assert_eq!(said[1].data["reason"], json!("response-body"), "{:?}", said[1]);
+}
+
+#[tokio::test]
 async fn r10417002_a_wrong_secret_is_ours_to_fix_and_never_the_visitors() {
     let logs = record_logs();
     let (_, url) = cloudflare().await;
