@@ -16024,14 +16024,6 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10543/crates/server/src/battlegrounds/lobby.rs\"}\n- Grep: {\"pattern\": \"R9258000|r9258000|bg_lobbies_of|battlegrounds/lobbies\", \"glob\": \"!spec/{history,INDEX.md}\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cat spec/rulings/R9258000.md spec/rulings/R7618000.md; ls -a .bot-plan.md; ls spec/pending | head -50; cargo jackioh spec next 10543 2>&1 | tail -3\"}\n- Bash: {\"command\": \"cat spec/rulings/R9258000.md spec/rulings/R6658000.md spec/rulings/R4008000.md; ls spec/rulings | grep -E '^R10543'; grep -n \\\"BL1[0-9]\\\\|BL[0-9] \\\" docs/implicit-states.md | cut -c1-60 \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10543/crates/server/tests/api/battlegrounds_lobbies.rs\", \"limit\": 420}\n- Bash: {\"command\": \"grep -rn \\\"fn mine\\\\|fn lobbies_mine\\\\|fn load\\\\b\\\\|fn load_pass\\\\|lobbies_of\\\" crates/server/src --include=*.rs; echo ---; sed -n 120,215p crates/server/tests/api/guess_limits.rs; echo \u2026\n- Bash: {\"command\": \"grep -n \\\"LOBBIES\\\\|myLobby\\\\|lobby\\\" apps/web/src/net/battlegrounds.ts | head -30; grep -rn \\\"bgLobby\\\\|myBgLobby\\\\|battlegroundsLobby\\\" apps/web/src --include=*.ts --include=*.tsx -l |\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 10:30am (UTC)\n- said: You've hit your 5-hour limit \u00b7 resets 10:30am (UTC)"
       },
-      "hold": {
-        "ends": "2026-12-31T10:31:04Z",
-        "lifted": "2026-12-31T10:31:50Z",
-        "owner": "claude-3",
-        "since": "2026-12-31T10:11:04Z",
-        "until": "2026-12-31T10:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
@@ -16042,9 +16034,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-31T09:35:30Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52941388213",
+      "run_id": "pending:3c700fd0-1798713195",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-31T09:40:05Z",
+      "started_at": "2026-12-31T10:34:01Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -44789,9 +44781,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T10:33:01Z",
+    "at": "2026-12-31T10:34:01Z",
     "url": "",
-    "what": "build #10423 on claude-3"
+    "what": "plan #10543 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-31T10:26:41Z",
