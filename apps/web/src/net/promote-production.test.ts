@@ -1,6 +1,7 @@
-// scripts/promote-production.sh (promote-production.yml): production follows the super run on
-// `_staging` (#3275); a passing daily run merges its commit at once. `/promote` opens a pull request
-// merged once super passes on it; `/skip-super` merges at once (#2750). Each case runs the real script
+// scripts/promote-production.sh (promote-production.yml): production moves only when a person asks.
+// `/promote`, the dashboard's button or a manual run merges a commit at once when the super run on
+// `_staging` (#3275) passed on it, else opens a pull request merged once super passes there;
+// `/skip-super` merges at once (#2750). Each case runs the real script
 // in a throwaway clone, with a `gh` stand-in that keeps state in JSON and merges for real with git.
 
 import { execFileSync, spawnSync } from "node:child_process";
@@ -69,9 +70,10 @@ if ((st.fail || []).some((prefix) => argv.join(" ").startsWith(prefix))) {
 const [a, b] = pos;
 // Which token each call went out with, and what it was: "pr merge", "issue close", "api DELETE".
 st.tokens.push(process.env.GH_TOKEN + " " + a + " " + (a === "api" ? (f("-X") || "GET") : b));
-if (a === "run" && b === "list" && f("--workflow") === "super.yml" && f("--commit") === undefined) {
-  // The super runs on staging, newest first: the daily promotion's.
-  out([...st.stagingSuper].reverse().filter((r) => f("--status") === undefined || r.conclusion === f("--status")));
+if (a === "run" && b === "list" && f("--workflow") === "super.yml" && f("--branch") === "_staging") {
+  // The super runs on staging, newest first, or those on one commit.
+  out([...st.stagingSuper].reverse().filter((r) => (f("--status") === undefined || r.conclusion === f("--status"))
+    && (f("--commit") === undefined || r.headSha === f("--commit"))));
 } else if (a === "run" && b === "list" && f("--workflow") === "super.yml") {
   // The super run on a promotion pull request's head commit, newest first.
   const r = st.super[f("--commit")];
@@ -170,7 +172,7 @@ interface Comment { id: number; login: string; type: string; assoc: string; at: 
 interface Issue { number: number; title: string; body: string; labels: string[]; assignees?: string[]; state: "open" | "closed"; reason: string; comments: Comment[]; createdAt?: string }
 interface Pr { number: number; head: string; base: string; title: string; body: string; labels: string[]; assignees?: string[]; state: string; merged: boolean; comments: string[]; locked?: boolean; author?: string; crossRepository?: boolean }
 interface SuperRun { databaseId: number; attempt: number; status: string; conclusion: string | null; url: string }
-interface StagingSuperRun { databaseId: number; headSha: string; conclusion: string; url: string; displayTitle: string }
+interface StagingSuperRun { databaseId: number; attempt: number; headSha: string; conclusion: string; url: string; displayTitle: string }
 /** A GitHub deployment (deploy-staging.yml's job records one a deploy), its latest status's state. */
 interface Deploy { id: number; environment: string; sha: string; state: string }
 interface Gh {
@@ -201,9 +203,7 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-/** The clock every run reads (NOW), and when the world's own commits were made: well before it, so
- * production's last move is older than the rate cap (PROMOTE_EVERY_MINUTES) until a run moves it. A
- * run's merges are dated NOW, as GitHub dates a merge when it makes it. */
+/** The clock every run reads (NOW), and when the world's own commits were made. */
 const NOW = Date.parse("2026-11-02T18:00:00Z") / 1000;
 const NOW_ISO = new Date(NOW * 1000).toISOString();
 const MADE = "2026-11-01T00:00:00Z";
@@ -332,7 +332,8 @@ const deployStaging = (w: World, sha: string, state = "success"): void =>
 const openIssues = (w: World): Issue[] => gh(w).issues.filter((i) => i.state === "open");
 const openPrs = (w: World): Pr[] => gh(w).prs.filter((p) => p.state === "open");
 const marker = (i: Issue): string => /promote-production (last=\d+ reported=[0-9.-]+)/u.exec(i.body)?.[1] ?? "";
-const daily = (i: Issue): string => /promote-production last=\d+ reported=[0-9.-]+ daily=([0-9-]+) -->/u.exec(i.body)?.[1] ?? "";
+/** What the issue says production does next. */
+const next = (i: Issue): string => i.body.split("\n").find((line) => line.startsWith("**Next for production:**")) ?? "";
 const production = (w: World): string => git(w.origin, "rev-parse", "refs/heads/_production");
 const tree = (w: World, rev: string): string => git(w.origin, "rev-parse", `${rev}^{tree}`);
 const head = (w: World, p: Pr): string => git(w.origin, "rev-parse", `refs/heads/${p.head}`);
@@ -357,7 +358,7 @@ const superRun = (w: World, sha: string, conclusion: string | null, attempt = 1,
  * for the halves it ran (super.yml's `run-name`). */
 const stagingRun = (w: World, sha: string, id: number, conclusion = "success", displayTitle = "super (gating)"): void =>
   edit(w, (s) => {
-    s.stagingSuper.push({ databaseId: id, headSha: sha, conclusion, url: `https://github.com/acme/game/actions/runs/${id}`, displayTitle });
+    s.stagingSuper.push({ databaseId: id, attempt: 1, headSha: sha, conclusion, url: `https://github.com/acme/game/actions/runs/${id}`, displayTitle });
   });
 /** NOW, `minutes` later. */
 const later = (minutes: number): Record<string, string> => ({ NOW: String(NOW + minutes * 60) });
@@ -391,11 +392,12 @@ describe("the production issue", () => {
     expect(rest).toEqual([]);
     expect(only).toMatchObject({ number: 1, title: "Production: commits on main are not live yet", labels: [LABEL, "human"], assignees: PEOPLE });
     expect(marker(only as Issue)).toBe("last=0 reported=-");
-    expect(daily(only as Issue)).toBe("-");
     for (const command of ["`/promote`", "`/promote <sha>`", "`/skip-super <reason>`", "`/cancel`"]) {
       expect(only?.body).toContain(`| ${command} |`);
     }
-    expect(only?.body).toContain("**Next for production:** the newest full test run (super) on `_staging` that passed every gating job puts the commit it tested live, once 24 hours have passed since production last moved.");
+    expect(only?.body.split("\n")[0]).toBe("<!-- promote-production last=0 reported=- -->");
+    expect(next(only as Issue)).toBe("**Next for production:** whatever a person promotes; it does not move by itself. No commit of `_staging` that production lacks has passed the full test run (super) yet, so a `/promote` now goes live once its own test run passes.");
+    expect(only?.body).toContain("- **Production** moves only when a person asks.");
     expect(only?.body).toContain("### How the sites move");
     expect(only?.body).toContain(
       "- **Staging** moves by itself every six hours: the `_staging` branch takes `main`'s newest commit whose checks (`ci.yml`) passed, and the site deploys it. While the full test run on `_staging` is red it holds still, until the night bot's fix closes \"CI: daily super run failed\"; then it takes `main`'s first green commit after that, and the full test run starts on it at once.",
@@ -473,7 +475,6 @@ describe("the production issue", () => {
     expect(rest).toEqual([]);
     expect(fresh).toMatchObject({ number: 2, title: "Production: commits on main are not live yet", labels: [LABEL, "human"], assignees: PEOPLE, comments: [] });
     expect(marker(fresh as Issue)).toBe(`last=${id} reported=-`);
-    expect(daily(fresh as Issue)).toBe("-");
     expect(site(fresh as Issue, "Production")).toMatch(/\| 3 commit\(s\) \|$/u);
     expect(fresh?.body).toContain(
       "A fresh issue takes over from this one every 7 days, carrying its state, so the thread stays short: [the closed ones](https://github.com/acme/game/issues?q=is%3Aissue+is%3Aclosed+label%3A%22production+merge%22) are the history.",
@@ -523,181 +524,116 @@ describe("a green CI run on main", () => {
     expect(issue(w, 1).title).toBe("Production: commits on main are not live yet");
   });
 
-  it("refuses a scheduled run, or any event it does not know: the daily promotion runs off super's own schedule", () => {
+  it("refuses a scheduled run, or any event it does not know: production has no schedule", () => {
     const w = world();
     for (const event of ["schedule", "push"]) {
       const r = run(w, event);
       expect(r.status).not.toBe(0);
-      expect(r.text).toContain(`does not handle the ${event} event: production follows a passing super run`);
+      expect(r.text).toContain(`does not handle the ${event} event: production moves only when someone asks`);
     }
     expect(gh(w).issues).toEqual([]);
   });
 });
 
-describe("the daily promotion", () => {
-  it("merges the commit a passing super run on staging tested, at once, with no second super run, and starts the deploy", () => {
+describe("production moves only when a person asks (the owner's call of 2026-12-31)", () => {
+  /** What wakes the script without anybody asking: green CI on main, a super run that ended. */
+  const wake = (w: World, extra: Record<string, string> = {}): Run => ok(run(w, "workflow_run", extra));
+
+  it("does not move for a passing super run on staging, however long it waits: the issue names the commit as ready", () => {
     const w = started();
     stagingRun(w, w.sha.c3 as string, 501);
-    edit(w, (s) => {
-      s.tokens = [];
-    });
-    const r = ok(run(w, "workflow_run", { GH_TOKEN: "actions", PROMOTE_TOKEN: "bot" }));
-    expect(r.output).toContain("promoted=true");
-    const p = pr(w, 2);
-    expect(p).toMatchObject({ base: "_production", state: "closed", merged: true, labels: [LABEL, "human"], assignees: PEOPLE });
-    expect(p.body).toContain("The daily promotion: the super run on `_staging` passed every gating job on this commit ([run](https://github.com/acme/game/actions/runs/501)), so this merges at once");
-    expect(p.body).toContain("- Started by: the daily promotion\n");
-    expect(tree(w, "_production")).toBe(tree(w, w.sha.c3 as string));
-    expect(git(w.origin, "for-each-ref", "refs/heads/promote")).toBe("");
-    expect(lastReply(w)).toContain(
-      `Merged to production in #2, the daily promotion: the super run on \`_staging\` passed every gating job on \`${short(w.sha.c3, 12)}\` ([run](https://github.com/acme/game/actions/runs/501)). 2 commit(s), catalog v0.2.0b; the deploy follows.`,
+    for (const minutes of [0, 60, 1440, 3 * 1440]) {
+      expect(wake(w, later(minutes)).output).not.toContain("promoted=true");
+    }
+    expect(production(w)).toBe(w.sha.c1);
+    expect(gh(w).prs).toEqual([]);
+    expect(issue(w, 1).comments).toEqual([]);
+    const sha = short(w.sha.c3, 12);
+    expect(next(issue(w, 1))).toBe(
+      `**Next for production:** whatever a person promotes; it does not move by itself. \`${sha}\` is ready: the full test run (super) passed on it ([run](https://github.com/acme/game/actions/runs/501)), so \`/promote ${sha}\` puts it live at once.`,
     );
-    expect(daily(issue(w, 1))).toBe("501");
-    expect(issue(w, 1).title).toBe("Production: everything on main is live");
-    // The Actions token's pull request starts no workflow.
-    const calls = (token: string): string[] =>
-      gh(w).tokens.filter((c) => c.startsWith(`${token} `)).map((c) => c.slice(token.length + 1));
-    expect(calls("actions")).toContain("pr create");
-    expect(calls("bot")).toEqual(["pr merge", "api DELETE"]);
   });
 
-  it("acts on each passing run once, so a /cancel or a newer commit never brings it back", () => {
+  it("promotes that commit at once when asked, with no second super run, and starts the deploy: by comment and by hand", () => {
+    const asked = {
+      issue_comment: { who: "/promote from @maintainer", said: "@maintainer" },
+      workflow_dispatch: { who: "a manual run by @maintainer", said: "by hand, @maintainer" },
+    };
+    for (const [event, { who, said }] of Object.entries(asked)) {
+      const w = started();
+      stagingRun(w, w.sha.c3 as string, 501);
+      if (event === "issue_comment") comment(w, "/promote");
+      edit(w, (s) => {
+        s.tokens = [];
+      });
+      const r = ok(run(w, event, { GH_TOKEN: "actions", PROMOTE_TOKEN: "bot", ACTOR: "maintainer" }));
+      expect(r.output, event).toContain("promoted=true");
+      const p = pr(w, 2);
+      expect(p).toMatchObject({ base: "_production", state: "closed", merged: true, labels: [LABEL, "human"], assignees: PEOPLE });
+      expect(p.body).toContain("The super run on `_staging` passed every gating job on this commit ([run](https://github.com/acme/game/actions/runs/501)), so this merges at once");
+      expect(p.body).toContain(`- Started by: ${who}\n`);
+      expect(tree(w, "_production")).toBe(tree(w, w.sha.c3 as string));
+      expect(git(w.origin, "for-each-ref", "refs/heads/promote")).toBe("");
+      expect(lastReply(w)).toContain(
+        `Merged to production in #2 (${said}): the super run on \`_staging\` passed every gating job on \`${short(w.sha.c3, 12)}\` ([run](https://github.com/acme/game/actions/runs/501)). 2 commit(s), catalog v0.2.0b; the deploy follows.`,
+      );
+      expect(issue(w, 1).title).toBe("Production: everything on main is live");
+      // The Actions token's pull request starts no workflow.
+      const calls = (token: string): string[] =>
+        gh(w).tokens.filter((c) => c.startsWith(`${token} `)).map((c) => c.slice(token.length + 1));
+      expect(calls("actions")).toContain("pr create");
+      expect(calls("bot")).toEqual(["pr merge", "api DELETE"]);
+    }
+  });
+
+  it("promotes twice in a day when asked twice: no cap holds a person", () => {
     const w = started();
     stagingRun(w, w.sha.c2 as string, 501);
-    ok(run(w, "workflow_run"));
-    expect(tree(w, "_production")).toBe(tree(w, w.sha.c2 as string));
+    expect(ok(run(w, "workflow_dispatch", { INPUT_SHA: w.sha.c2 as string })).output).toContain("promoted=true");
     commit(w, "c4", { "app.txt": "four\n" });
-    const r = ok(run(w, "workflow_run"));
-    expect(r.output).not.toContain("promoted=true");
-    expect(gh(w).prs).toHaveLength(1);
     stagingRun(w, w.sha.c4 as string, 502);
-    // Past the rate cap, which the first promotion started.
-    expect(ok(run(w, "workflow_run", later(1440))).output).toContain("promoted=true");
+    expect(wake(w, later(1440)).output).not.toContain("promoted=true");
+    expect(ok(run(w, "workflow_dispatch", { INPUT_SHA: w.sha.c4 as string, ...later(1) })).output).toContain("promoted=true");
     expect(tree(w, "_production")).toBe(tree(w, w.sha.c4 as string));
-    expect(daily(issue(w, 1))).toBe("502");
   });
 
-  it("#6016 promotes a passing gating run on its own, and never reads a report-only run as a pass", () => {
+  it("names an older commit as ready while staging's newer one is untested, and promotes the one named", () => {
+    const w = started();
+    stagingRun(w, w.sha.c2 as string, 501);
+    wake(w);
+    expect(next(issue(w, 1))).toContain(`\`${short(w.sha.c2, 12)}\` is ready`);
+    expect(ok(run(w, "workflow_dispatch", { INPUT_SHA: w.sha.c2 as string })).output).toContain("promoted=true");
+    expect(tree(w, "_production")).toBe(tree(w, w.sha.c2 as string));
+    // Staging's own commit has no passing run, so it waits for one.
+    expect(ok(run(w, "workflow_dispatch")).output).not.toContain("promoted=true");
+    expect(openPrs(w)).toHaveLength(1);
+  });
+
+  it("#6016 takes a passing gating run on its own, and never reads a report-only run as a pass", () => {
     const w = started();
     // A report-only run passes whatever its jobs found, and tested no gating job.
     stagingRun(w, w.sha.c3 as string, 501, "success", "super (report-only)");
-    expect(ok(run(w, "workflow_run")).output).not.toContain("promoted=true");
-    expect(gh(w).prs).toEqual([]);
-    stagingRun(w, w.sha.c3 as string, 502);
-    expect(ok(run(w, "workflow_run")).output).toContain("promoted=true");
-    expect(tree(w, "_production")).toBe(tree(w, w.sha.c3 as string));
-    expect(daily(issue(w, 1))).toBe("502");
+    wake(w);
+    expect(next(issue(w, 1))).not.toContain("is ready");
+    expect(ok(run(w, "workflow_dispatch")).output).not.toContain("promoted=true");
+    expect(pr(w, 2).merged).toBe(false);
     // A run from before the halves ("super") and one of both halves read as gating runs too.
-    for (const displayTitle of ["super", "super (both)"]) {
+    for (const displayTitle of ["super (gating)", "super", "super (both)"]) {
       const old = started();
       stagingRun(old, old.sha.c3 as string, 501, "success", displayTitle);
-      expect(ok(run(old, "workflow_run")).output).toContain("promoted=true");
+      expect(ok(run(old, "workflow_dispatch")).output).toContain("promoted=true");
     }
   });
 
-  it("#6016 promotes two passing runs inside PROMOTE_EVERY_MINUTES once, and the newer once the cap has passed", () => {
-    const w = started();
-    stagingRun(w, w.sha.c2 as string, 501);
-    expect(ok(run(w, "workflow_run")).output).toContain("promoted=true");
-    commit(w, "c4", { "app.txt": "four\n" });
-    stagingRun(w, w.sha.c4 as string, 502);
-    for (const minutes of [0, 360, 1439]) {
-      const r = ok(run(w, "workflow_run", later(minutes)));
-      expect(r.output).not.toContain("promoted=true");
-      expect(r.text).toContain(`production moved ${minutes} minute(s) ago, so it is promoted once that is 1440.`);
-    }
-    expect(tree(w, "_production")).toBe(tree(w, w.sha.c2 as string));
-    expect(gh(w).prs).toHaveLength(1);
-    expect(daily(issue(w, 1))).toBe("501");
-    expect(ok(run(w, "workflow_run", later(1440))).output).toContain("promoted=true");
-    expect(tree(w, "_production")).toBe(tree(w, w.sha.c4 as string));
-    expect(daily(issue(w, 1))).toBe("502");
-  });
-
-  it("#6016 takes its cap from PROMOTE_EVERY_MINUTES, which is never under a day, so production moves by itself at most once every 24 hours", () => {
-    const w = started();
-    stagingRun(w, w.sha.c2 as string, 501);
-    ok(run(w, "workflow_run"));
-    commit(w, "c4", { "app.txt": "four\n" });
-    stagingRun(w, w.sha.c4 as string, 502);
-    expect(ok(run(w, "workflow_run", { ...later(2000), PROMOTE_EVERY_MINUTES: "2000" })).output).toContain("promoted=true");
-    const r = run(w, "workflow_run", { PROMOTE_EVERY_MINUTES: "1439" });
-    expect(r.status).toBe(1);
-    expect(r.text).toContain("PROMOTE_EVERY_MINUTES is 1439: it must be a day (1440) or more");
-  });
-
-  it("holds only production's own moves to one in 24 hours: /promote, /skip-super and a manual run go at once", () => {
-    // Production moved by itself at NOW; a newer passing run waits, and each way of asking does not.
-    const moved = (): World => {
-      const w = started();
-      stagingRun(w, w.sha.c2 as string, 501);
-      expect(ok(run(w, "workflow_run")).output).toContain("promoted=true");
-      commit(w, "c4", { "app.txt": "four\n" });
-      stagingRun(w, w.sha.c4 as string, 502);
-      expect(ok(run(w, "workflow_run", later(60))).output).not.toContain("promoted=true");
-      expect(tree(w, "_production")).toBe(tree(w, w.sha.c2 as string));
-      return w;
-    };
-    const asked = moved();
-    comment(asked, "/promote");
-    ok(run(asked, "issue_comment", later(60)));
-    superRun(asked, asked.sha.c4 as string, "success");
-    // The merge is dated when it is made, 90 minutes on, as GitHub dates it.
-    const merged = new Date((NOW + 90 * 60) * 1000).toISOString();
-    expect(ok(run(asked, "workflow_run", { ...later(90), GIT_AUTHOR_DATE: merged, GIT_COMMITTER_DATE: merged })).output).toContain("promoted=true");
-    expect(tree(asked, "_production")).toBe(tree(asked, asked.sha.c4 as string));
-
-    const skipped = moved();
-    comment(skipped, "/skip-super sign-in is down");
-    expect(ok(run(skipped, "issue_comment", later(60))).output).toContain("promoted=true");
-    expect(tree(skipped, "_production")).toBe(tree(skipped, skipped.sha.c4 as string));
-
-    const manual = moved();
-    ok(run(manual, "workflow_dispatch", { ...later(60), ACTOR: "maintainer" }));
-    superRun(manual, manual.sha.c4 as string, "success");
-    expect(ok(run(manual, "workflow_run", later(90))).output).toContain("promoted=true");
-    expect(tree(manual, "_production")).toBe(tree(manual, manual.sha.c4 as string));
-
-    // The 24 hours count from production's last move of any kind, the one asked for included.
-    commit(asked, "c5", { "app.txt": "five\n" });
-    stagingRun(asked, asked.sha.c5 as string, 503);
-    expect(ok(run(asked, "workflow_run", later(1500))).output).not.toContain("promoted=true");
-    expect(ok(run(asked, "workflow_run", later(90 + 1440))).output).toContain("promoted=true");
-  });
-
-  it("ignores a red run on staging, and a passing one on a commit production already has", () => {
+  it("calls nothing ready for a red run on staging, or a passing one on a commit production already has", () => {
     const w = started();
     stagingRun(w, w.sha.c3 as string, 501, "failure");
-    expect(ok(run(w, "workflow_run")).output).not.toContain("promoted=true");
-    expect(gh(w).prs).toEqual([]);
+    wake(w);
+    expect(next(issue(w, 1))).not.toContain("is ready");
     stagingRun(w, w.sha.c1 as string, 502);
-    expect(ok(run(w, "workflow_run")).output).not.toContain("promoted=true");
+    wake(w);
+    expect(next(issue(w, 1))).not.toContain("is ready");
     expect(gh(w).prs).toEqual([]);
-    expect(daily(issue(w, 1))).toBe("502");
-  });
-
-  it("says nothing of a passing run on a commit production already has, even one whose CI has aged out", () => {
-    const w = started();
-    const said = issue(w, 1).comments.length;
-    // The newest passing run may be days old, its commit's CI runs gone from the list.
-    edit(w, (s) => {
-      s.green = s.green.filter((sha) => sha !== w.sha.c1);
-    });
-    stagingRun(w, w.sha.c1 as string, 501);
-    expect(ok(run(w, "workflow_run")).output).not.toContain("promoted=true");
-    expect(gh(w).prs).toEqual([]);
-    expect(issue(w, 1).comments).toHaveLength(said);
-    expect(daily(issue(w, 1))).toBe("501");
-  });
-
-  it("says why when the commit it tested has not passed CI, and moves nothing", () => {
-    const w = started();
-    // On staging by hand: promote-staging.yml never moves it to a commit whose CI did not pass.
-    const red = commit(w, "c4", { "app.txt": "four\n" }, false, "change c4", true);
-    stagingRun(w, red, 501);
-    expect(ok(run(w, "workflow_run")).output).not.toContain("promoted=true");
-    expect(gh(w).prs).toEqual([]);
-    expect(lastReply(w)).toBe(`The super run on \`_staging\` passed on \`${short(red, 12)}\` ([run](https://github.com/acme/game/actions/runs/501)), but it is not promoted: \`${short(red, 12)}\` has no passing push-to-main CI run.`);
   });
 
   it("#6039 asks only for a green push-to-main run, though staging also takes a merge-queue build", () => {
@@ -710,36 +646,38 @@ describe("the daily promotion", () => {
     expect(readFileSync(join(ROOT, "scripts/promote-staging.sh"), "utf8")).toContain("--event merge_group");
   });
 
-  it("merges an open /promote of the same commit, leaves one of a newer commit to its own run, and supersedes an older one", () => {
+  it("merges an open /promote once staging's run passes on its commit, and leaves one of another commit to its own run", () => {
     const same = promoted();
     stagingRun(same, same.sha.c3 as string, 501);
-    expect(ok(run(same, "workflow_run")).output).toContain("promoted=true");
+    expect(wake(same).output).toContain("promoted=true");
     expect(pr(same, 2).merged).toBe(true);
+    expect(lastReply(same)).toContain("Merged to production in #2: the super run passed every gating job on");
 
-    const newer = promoted();
-    stagingRun(newer, newer.sha.c2 as string, 501);
-    expect(ok(run(newer, "workflow_run")).output).not.toContain("promoted=true");
-    expect(pr(newer, 2).state).toBe("open");
-    expect(daily(issue(newer, 1))).toBe("501");
-
-    const older = started();
-    ok(say(older, `/promote ${short(older.sha.c2, 12)}`).run);
-    stagingRun(older, older.sha.c3 as string, 501);
-    expect(ok(run(older, "workflow_run")).output).toContain("promoted=true");
-    expect(pr(older, 2)).toMatchObject({ state: "closed", merged: false });
-    expect(pr(older, 3)).toMatchObject({ merged: true });
-    expect(tree(older, "_production")).toBe(tree(older, older.sha.c3 as string));
+    const other = promoted();
+    stagingRun(other, other.sha.c2 as string, 501);
+    expect(wake(other).output).not.toContain("promoted=true");
+    expect(pr(other, 2).state).toBe("open");
   });
 
-  it("takes over an issue from before it, whose state line has no `daily`", () => {
+  it("stays cancelled after a /cancel, whatever passes later", () => {
+    const w = promoted();
+    ok(say(w, "/cancel").run);
+    stagingRun(w, w.sha.c3 as string, 501);
+    expect(wake(w, later(1440)).output).not.toContain("promoted=true");
+    expect(production(w)).toBe(w.sha.c1);
+    expect(openPrs(w)).toEqual([]);
+  });
+
+  it("takes over an issue from while production moved by itself, whose state line has a `daily`", () => {
     const w = started();
+    const answered = comment(w, "/cancel");
+    ok(run(w, "issue_comment"));
     edit(w, (s) => {
       const first = s.issues[0];
-      if (first !== undefined) first.body = first.body.replace(/ daily=[0-9-]+/u, "");
+      if (first !== undefined) first.body = first.body.replace(" -->", " daily=501 -->");
     });
-    stagingRun(w, w.sha.c3 as string, 501);
-    expect(ok(run(w, "workflow_run")).output).toContain("promoted=true");
-    expect(daily(issue(w, 1))).toBe("501");
+    wake(w);
+    expect(issue(w, 1).body.split("\n")[0]).toBe(`<!-- promote-production last=${answered} reported=- -->`);
   });
 });
 
@@ -754,7 +692,7 @@ describe("/promote", () => {
     expect(p.head).toMatch(/^promote\/\d{8}-[0-9a-f]{7}$/u);
     expect(head(w, p)).toBe(w.sha.c3);
     expect(p.title).toBe(`Promote main to production: 2 commit(s) up to ${short(w.sha.c3)}`);
-    expect(p.body).toContain("The daily super run (`super.yml`) tests this pull request.");
+    expect(p.body).toContain("The full test run (`super.yml`) tests this pull request.");
     expect(p.body).toContain("- Catalog: v0.2.0b\n");
     expect(p.body).toContain("- Started by: /promote from @maintainer\n");
     expect(p.body).toContain("- Production issue: #1\n");
@@ -997,13 +935,13 @@ describe("the commands", () => {
     expect(gh(w).prs).toHaveLength(1);
   });
 
-  it("answers /hold, /resume and /delay that there is nothing to hold: production follows the super run", () => {
+  it("answers /hold, /resume and /delay that there is nothing to hold: production moves only when asked", () => {
     const w = started();
     for (const command of ["/hold", "/resume", "/delay 3h"]) {
       const { id } = say(w, command);
       expect(reactions(w, id)).toEqual(["confused"]);
       expect(lastReply(w)).toBe(
-        "There is nothing to hold, resume or delay: production follows the super run, promoting itself when the daily run on `_staging` passes, or a `/promote` here once its own run passes. `/cancel` closes an open promotion pull request.",
+        "There is nothing to hold, resume or delay: production moves only when someone promotes it. `/cancel` closes an open promotion pull request.",
       );
     }
     expect(gh(w).prs).toEqual([]);
@@ -1185,19 +1123,15 @@ describe("the hold after a deploy rolled back (#6018)", () => {
       if (hold !== undefined) hold.state = "closed";
     });
 
-  it("holds the daily promotion while the issue is open, and promotes the run it held once a person closes it", () => {
+  it("calls nothing ready while the issue is open, says why, and names the commit again once a person closes it", () => {
     const w = started();
     rolledBack(w);
     stagingRun(w, w.sha.c3 as string, 501);
-    const r = ok(run(w, "workflow_run"));
-    expect(r.output).not.toContain("promoted=true");
-    expect(r.text).toContain("Production is held: #50 says its last deploy rolled back");
-    expect(gh(w).prs).toEqual([]);
-    expect(daily(issue(w, 1))).toBe("-");
+    ok(run(w, "workflow_run"));
+    expect(next(issue(w, 1))).toMatch(/^\*\*Next for production:\*\* nothing yet\. Production is held: #50 says its last deploy rolled back/u);
     closeHold(w);
-    expect(ok(run(w, "workflow_run")).output).toContain("promoted=true");
-    expect(tree(w, "_production")).toBe(tree(w, w.sha.c3 as string));
-    expect(daily(issue(w, 1))).toBe("501");
+    ok(run(w, "workflow_run"));
+    expect(next(issue(w, 1))).toContain(`\`${short(w.sha.c3, 12)}\` is ready`);
   });
 
   it("refuses /promote, /skip-super and a manual run while held, saying why", () => {
@@ -1232,7 +1166,7 @@ describe("the hold after a deploy rolled back (#6018)", () => {
     const w = started();
     rolledBack(w, `Re: ${HOLD}`);
     stagingRun(w, w.sha.c3 as string, 501);
-    expect(ok(run(w, "workflow_run")).output).toContain("promoted=true");
+    expect(ok(run(w, "workflow_dispatch")).output).toContain("promoted=true");
   });
 
   it("lists in the promotion's pull request the migrations it carries, which are never rolled back by themselves", () => {
@@ -1601,10 +1535,13 @@ else if (argv[0] === "run" && argv[1] === "list") {
     });
   });
 
-  it("holds the rate cap in the workflow equal to the script's, a day", () => {
-    const cap = /: "\$\{PROMOTE_EVERY_MINUTES:=(\d+)\}"/u.exec(readFileSync(SCRIPT, "utf8"))?.[1];
-    expect(cap).toBe("1440");
-    expect(WORKFLOW).toContain(`          PROMOTE_EVERY_MINUTES: "${cap}"\n`);
+  it("sets no pace and no schedule anywhere: only a person's ask starts a promotion", () => {
+    const script = readFileSync(SCRIPT, "utf8");
+    for (const text of [script, WORKFLOW, SUPER]) expect(text).not.toContain("PROMOTE_EVERY_MINUTES");
+    // `promote` is called where a person asked, and nowhere else: the comment's command and the manual run.
+    expect(script.match(/^ +promote$/gmu)).toHaveLength(2);
+    const events = script.slice(script.lastIndexOf("find_issue\ncase $EVENT in"));
+    expect(events).toBe("find_issue\ncase $EVENT in\n  issue_comment) apply_commands ;;\n  workflow_dispatch) dispatch ;;\nesac\nreconcile\nfind_ready\nrefresh_queue\nrotate_issue\nsave_issue\n");
   });
 
   it("hands a failed promotion or deploy to the night bot, never Squishy, and closes it when a deploy passes", () => {

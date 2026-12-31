@@ -74,7 +74,7 @@ line only after that review. The owner approved `/terms` and `/privacy` as they 
    digest the failure prints; never edit an old row.
 3. Re-quote the changed text in `apps/web/static-pages.ts`.
 4. Every account is asked to agree again, on its next gated screen (never on `/account` and never in
-   a match). Staging gets the change on merge and production with the next daily promotion, the site
+   a match). Staging gets the change on merge and production with the next promotion, the site
    and its server together (`docs/deploy-cloudflare.md` §2). Ship a terms change to production
    sooner: `/promote` on the `production merge` issue, which merges once its super run passes.
 5. Each agreement is a row of `terms_acceptances` (account, version, source, time). Accounts made

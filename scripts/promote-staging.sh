@@ -7,9 +7,8 @@
 #   _staging    this script's: fast-forwarded to main's newest commit whose CI passed: its
 #               merge-queue build or its push-to-main run (#6039, below). deploy-staging.yml deploys
 #               each push of it to https://staging.jackioh.com.
-#   _production promote-production.yml's: the commit of staging whose super run passed every gating
-#               job (super.yml runs on staging, scripts/promote-production.sh), at most once every
-#               PROMOTE_EVERY_MINUTES (a day) unless a person asks.
+#   _production promote-production.yml's: a commit of staging a person promoted, once its super run
+#               passed every gating job (super.yml runs on staging, scripts/promote-production.sh).
 # main moves many times an hour, so a gate that tests main chases a moving target; staging holds
 # still between moves, which gives the super run one commit to pass and the night bot one commit to
 # fix.
@@ -17,7 +16,7 @@
 # A run per move (#6016). Every move of staging starts the super run's gating half on the commit it
 # moved to (`test_staging`, `-f halves=gating`), so each commit of staging gets its gating run at
 # once instead of at the next 07:17 cron, a red run's suspects are the commits of one move (super.yml's
-# report lists them), and production promotes on that run's completion without waiting on the
+# report lists them), and a person can promote the commit once that run passes, without waiting on the
 # report-only half, which super.yml's cron runs once a day on its own. The cron also starts the
 # gating half on a staging commit that has none (a start that failed here, a move by hand outside this
 # script). The freeze below reads only runs that ran the gating half: a report-only run's run-name is
