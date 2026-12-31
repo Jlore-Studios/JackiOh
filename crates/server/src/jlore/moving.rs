@@ -25,7 +25,7 @@ pub const JLORE_MOVE_PLAYERS: &str = "JLORE_MOVE_PLAYERS";
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Moved {
     pub moved: usize,
-    /// Players with no confirmed address and no Roblox account: nothing would let them in at the login.
+    /// Players with no confirmed address the login can read and no Roblox account: nothing would let them in there.
     pub no_way_in: Vec<String>,
     /// Players whose ways to sign in belong to two people at the login, or whose person has another player here.
     pub two_accounts: Vec<String>,
@@ -143,8 +143,10 @@ async fn list(address: &str) -> anyhow::Result<()> {
     let nowhere = no_way_in(&pool, login.as_ref(), &keys).await?;
     println!("jlore: nobody moved; no way in at the login: {nowhere:?}");
     if let Some(login) = login {
-        let two = two_accounts(&pool, &login, &keys).await?;
-        println!("jlore: nobody moved; two accounts at the login: {two:?}");
+        // Each as it is found: a quiet site's container can stop before the end.
+        let say = |player: &str, why: &str| println!("jlore: player {player} would stay: {why}");
+        let asked = ask_login(&pool, &login, &keys, say).await?;
+        println!("jlore: the list is done: asked about {asked} players");
     }
     pool.close().await;
     Ok(())
@@ -170,34 +172,44 @@ pub async fn no_way_in(pool: &PgPool, login: Option<&Login>, keys: &[&str]) -> a
         .collect())
 }
 
-/// Whom `move_players` would leave with two accounts, asked of the login, which has to be open for the import.
-pub async fn two_accounts(pool: &PgPool, login: &Login, keys: &[&str]) -> anyhow::Result<Vec<String>> {
+/// Asks the login, which has to be open for the import, about every player `no_way_in` does not name, and tells
+/// `stays` of each one `move_players` would leave behind, and why. Answers how many it asked about.
+pub async fn ask_login(
+    pool: &PgPool,
+    login: &Login,
+    keys: &[&str],
+    mut stays: impl FnMut(&str, &str),
+) -> anyhow::Result<usize> {
     let accounts = Accounts::Pg(pool.clone());
     let mut whose: IndexMap<String, String> = IndexMap::new();
-    let mut two = Vec::new();
+    let mut asked = 0;
     for player in Player::all(pool).await? {
         let (email, roblox) = way_in(&player, keys);
         if login.is_stand_in(&player.email) || (email, roblox) == (None, None) {
             continue;
         }
-        let user_id = player.user_id.clone();
-        let found = login.find(email, roblox).await;
-        let stays = match found.map_err(|_| anyhow!("the login did not say whose player {user_id} is"))? {
-            Whose::Nobody => false,
-            Whose::Two => true,
+        let user_id = player.user_id.as_str();
+        let found = login
+            .find(email, roblox)
+            .await
+            .map_err(|_| anyhow!("the login did not say whose player {user_id} is, after {asked} players"))?;
+        asked += 1;
+        match found {
+            Whose::Nobody => {}
+            Whose::NoWayIn => stays(user_id, "no way in at the login"),
+            Whose::Two => stays(user_id, "two accounts at the login"),
             Whose::One(id) => {
                 let first = match accounts.player_of(&id).await? {
                     Some(player) => player,
-                    None => whose.entry(id).or_insert(user_id.clone()).clone(),
+                    None => whose.entry(id).or_insert_with(|| user_id.to_string()).clone(),
                 };
-                first != user_id
+                if first != user_id {
+                    stays(user_id, "two accounts at the login");
+                }
             }
-        };
-        if stays {
-            two.push(user_id);
         }
     }
-    Ok(two)
+    Ok(asked)
 }
 
 /// Safe to run again: the login answers the same person for the same ways to sign in, and a player whose
@@ -231,13 +243,17 @@ pub async fn move_players(
             done.no_way_in.push(user_id.clone());
             continue;
         }
-        let Some(jlore_id) = login
-            .import(&import)
-            .await
-            .map_err(|_| stopped("the login did not take them"))?
-        else {
-            done.two_accounts.push(user_id.clone());
-            continue;
+        let brought = login.import(&import).await;
+        let jlore_id = match brought.map_err(|_| stopped("the login did not take them"))? {
+            Whose::One(jlore_id) => jlore_id,
+            Whose::NoWayIn => {
+                done.no_way_in.push(user_id.clone());
+                continue;
+            }
+            Whose::Two | Whose::Nobody => {
+                done.two_accounts.push(user_id.clone());
+                continue;
+            }
         };
         accounts.link(user_id, &jlore_id).await?;
         if accounts.jlore_id_of(user_id).await?.as_deref() != Some(jlore_id.as_str()) {

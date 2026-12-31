@@ -10,7 +10,7 @@ use jackioh_server::aws::{AwsKey, Signer};
 use jackioh_server::db::Db;
 use jackioh_server::db::amplify::{Accounts, SeenAccount};
 use jackioh_server::db::store::PlayerStatsListOptions;
-use jackioh_server::jlore::moving::{Moved, move_players, no_way_in, two_accounts};
+use jackioh_server::jlore::moving::{Moved, ask_login, move_players, no_way_in};
 use jackioh_server::jlore::{Login, Person, Standing};
 use serde_json::{Value, json};
 
@@ -220,6 +220,9 @@ async fn login(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> (Sta
         (Some("two@example.test"), None) => {
             return (StatusCode::CONFLICT, Json(json!({ "error": "two_accounts" })));
         }
+        (Some("žofie@example.test"), None) => {
+            return (StatusCode::BAD_REQUEST, Json(json!({ "error": "no_way_to_sign_in" })));
+        }
         other => panic!("{other:?}"),
     };
     if !finding {
@@ -266,7 +269,8 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
         (3, "typed@example.test", false),
         (4, forged, false),
         (5, "two@example.test", true),
-        (6, "alice2@example.test", true),
+        (6, "žofie@example.test", true),
+        (7, "alice2@example.test", true),
     ] {
         let auth_id = format!("zMove{n:027}");
         in_amplify(&url, &auth_id).await;
@@ -312,15 +316,26 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
 
     let nowhere = [players[2].clone(), players[3].clone()];
     assert_eq!(no_way_in(&pool, None, &["a key"]).await.expect("the list"), nowhere, "before anybody moves");
-    let two = [players[4].clone(), players[5].clone()];
-    let listed = async || two_accounts(&pool, &login, &["a key"]).await.expect("the list");
-    assert_eq!(listed().await, two, "as the move finds them");
+    let listed = async || {
+        let mut stay = Vec::new();
+        let say = |player: &str, why: &str| stay.push((player.to_string(), why.to_string()));
+        let asked = ask_login(&pool, &login, &["a key"], say).await.expect("the list");
+        (asked, stay)
+    };
+    let two = "two accounts at the login";
+    let staying = [(4, two), (5, "no way in at the login"), (6, two)];
+    let staying = staying.map(|(player, why)| (players[player].clone(), why.to_string())).to_vec();
+    assert_eq!(listed().await, (5, staying.clone()), "as the move finds them");
     assert_eq!(there.asked.lock().expect("the questions").len(), 0, "and nobody was brought over");
     let stopped = go().await.expect_err("Amplify is down").to_string();
     assert!(stopped.contains(&players[0]) && !stopped.contains("alice"), "names no address: {stopped}");
     *there.amplify_answers.lock().expect("the switch") = true;
     let first = go().await.expect("the move");
-    let stay = |moved| Moved { moved, no_way_in: nowhere.to_vec(), two_accounts: two.to_vec() };
+    let stay = |moved| Moved {
+        moved,
+        no_way_in: [2, 3, 5].map(|player| players[player].clone()).to_vec(),
+        two_accounts: [4, 6].map(|player| players[player].clone()).to_vec(),
+    };
     assert_eq!(first, stay(2));
     // R10222008. Alice's twice, since the first try stopped at her address.
     let passwords = std::mem::take(&mut *there.passwords.lock().expect("the passwords"));
@@ -368,7 +383,7 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
 
     assert_eq!(go().await.expect("again"), stay(0));
     assert_eq!(no_way_in(&pool, Some(&login), &["a key"]).await.expect("the list"), nowhere);
-    assert_eq!(listed().await, two, "still, now that Alice has moved");
+    assert_eq!(listed().await, (3, staying), "still, now that Alice has moved");
     not_in_amplify(&url, "zMove%").await;
     pool.close().await;
 }
