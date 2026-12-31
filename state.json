@@ -16100,6 +16100,7 @@
           }
         ],
         "head": "9abee202890005ebdd15467c8aeb2de848c46fd2",
+        "interruptions": 0,
         "kind": "build",
         "model": "opus",
         "provider": "claude-8",
