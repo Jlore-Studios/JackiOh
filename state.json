@@ -16083,6 +16083,13 @@
     "10543": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T10:57:29Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one server route (`mine`) reuses the existing `load` read path, with tests and two doc rows; no engine, AI, cross-crate or migration work, and 5 files"
+      },
       "failures": 0,
       "forced": false,
       "handoff": {
