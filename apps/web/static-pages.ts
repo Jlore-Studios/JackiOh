@@ -485,9 +485,9 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
       "How long",
       "<p>We keep your data while you have an account. Card statistics that don&rsquo;t identify you may be " +
         "kept indefinitely.</p>" +
-        `<p>A device&rsquo;s account, with its matches, is deleted ${String(DEVICE_ACCOUNT_UNUSED_DAYS)} days ` +
-        "after it was last used. If you clear this site&rsquo;s data in your browser, nobody can get back into " +
-        "it, and it&rsquo;s deleted the same way.</p>" +
+        `<p>A device&rsquo;s account is deleted ${String(DEVICE_ACCOUNT_UNUSED_DAYS)} days after it was last ` +
+        "used. The matches it played stay, without its name. If you clear this site&rsquo;s data in your browser, " +
+        "nobody can get back into it, and it&rsquo;s deleted the same way.</p>" +
         "<p>A device&rsquo;s push subscription is kept until you turn its notifications off, sign out on it, " +
         "or its push service tells us it&rsquo;s gone.</p>" +
         "<p>A bot token, revoked or expired, is kept with its ratings and standing until you delete your " +

@@ -115,8 +115,8 @@ export default function PrivacyRoute(): ReactElement {
             indefinitely.
           </p>
           <p>
-            A device&rsquo;s account, with its matches, is deleted {DEVICE_ACCOUNT_UNUSED_DAYS} days after it
-            was last used. If you clear this site&rsquo;s data in your browser, nobody can get back into it, and
+            A device&rsquo;s account is deleted {DEVICE_ACCOUNT_UNUSED_DAYS} days after it was last used. The matches
+            it played stay, without its name. If you clear this site&rsquo;s data in your browser, nobody can get back into it, and
             it&rsquo;s deleted the same way.
           </p>
           <p>

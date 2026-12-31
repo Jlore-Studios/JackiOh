@@ -326,8 +326,11 @@
 
 .tavern.play-screen.play-hub .play-online__ways {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-5);
+}
+
+.tavern.play-screen.play-hub .play-online__ways .play-cta {
+  flex: 1;
 }
 
 .tavern.play-screen.play-hub .play-online__heading {

@@ -673,7 +673,7 @@ function VisitorLine(): ReactElement {
   return (
     <div className="landing-visitor" data-testid={landingTestid.visitor}>
       <p>{t("Play right away, no account needed. Make an account to make progress and earn skins.")}</p>
-      <a className="link-button" href={signUp} data-testid={landingTestid.makeAccount} onClick={followInApp(signUp)}>
+      <a className="landing-cta landing-cta--secondary" href={signUp} data-testid={landingTestid.makeAccount} onClick={followInApp(signUp)}>
         {t("Make an account")}
       </a>
     </div>

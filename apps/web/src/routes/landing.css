@@ -483,8 +483,7 @@
 .landing .landing-visitor {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
+  gap: 8px;
   text-align: center;
 }
 
@@ -492,6 +491,19 @@
   margin: 0;
   color: var(--tavern-parchment);
   font-size: var(--type-md);
+}
+
+/* A phone on its side: the line beside its button, not over it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .landing .landing-visitor {
+    flex-direction: row;
+    align-items: center;
+    text-align: start;
+  }
+
+  .landing .landing-visitor a {
+    flex-shrink: 0;
+  }
 }
 
 .landing a.landing-dev-link {

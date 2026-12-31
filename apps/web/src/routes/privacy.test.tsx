@@ -60,7 +60,7 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   "2026-12-30/2026-12-28": "db999e36e6af0efc5728473adc871b728d70ac94fd87b337bcc198187121e986",
   // R10420007: play without an account: what a device's account keeps, Cloudflare's check, and the AI opponents of
   // Casual and of an unranked Battlegrounds lobby.
-  "2026-12-31/2026-12-31": "07a392e8be6bc5d01a3017e0bbcef1320bf48be8ba2096dcf7c277ff5d2264ae",
+  "2026-12-31/2026-12-31": "e02403baaf705b8e0eb8b2a6e815f809d115789f7bd099d8e8627360108ec6a4",
 };
 
 /**
@@ -186,7 +186,7 @@ describe("the privacy policy", () => {
     );
     expect(region("Your browser")).toHaveTextContent("If you play online without an account, it keeps your device’s key too.");
     expect(region("How long")).toHaveTextContent(
-      `A device’s account, with its matches, is deleted ${String(DEVICE_ACCOUNT_UNUSED_DAYS)} days after it was last used.`,
+      `A device’s account is deleted ${String(DEVICE_ACCOUNT_UNUSED_DAYS)} days after it was last used. The matches it played stay, without its name.`,
     );
     expect(region("Children")).toHaveTextContent("The same goes for playing online without one.");
   });

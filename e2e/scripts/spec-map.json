@@ -966,13 +966,20 @@
     ],
     "71-guest-play.cy.ts": [
       "apps/web/src/auth/",
+      "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
       "apps/web/src/lobby/",
       "apps/web/src/shell/",
       "apps/web/src/wire/",
+      "e2e/support/cards.ts",
+      "e2e/support/commands.ts",
       "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
       "e2e/support/guest.ts",
       "e2e/support/online.ts",
-      "e2e/support/testids.ts"
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ]
   },
   "component": {
