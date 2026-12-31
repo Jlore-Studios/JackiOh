@@ -13162,6 +13162,8 @@
       }
     },
     "10488": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T23:32:17Z",
@@ -13175,8 +13177,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the puzzle solver's lane-aware keywords name Unlucky and Crit\"} -->\n- What changed: `SOLVER_LANE_KEYWORDS` in [config.rs](/home/runner/work/_temp/work/item-10481/crates/run/src/config.rs) now holds `Unlucky` and `Crit` after `Lucky` (14 to 16 entries), with the ruling cited on the constant. No solver logic changed: both miss paths read that one list, so the addition \u2026\n- How I tested it: the two new tests pass, and with the list temporarily reverted to 14 entries both fail, so they prove the fix. Full `cargo test -p jackioh-run` passes (874 passed, 0 failed) with the existing `r8353001_*` tests unmodified, and the engine rules suites with `--features testkit` pass \u2026\n- Decisions: Unlucky-then-Crit placed right after Lucky so the random-rollers read as one group; `R8353001.md` left untouched since the merge rule is unchanged; the \"unlucky\"-contains-\"lucky\" substring match left as is, out of scope. One finding for the reviewer: `cargo clippy -p jackioh-run --all-ta\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10481 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10481/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10481,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T00:51:15Z",
         "from_run": "52862708573",
         "gates": [
           {
@@ -13300,7 +13305,14 @@
         "source": "build",
         "until": "2026-12-31T01:19:54Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-31T00:49:54Z",
+      "run_id": "pending:ecf5360e-1798678233",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T00:51:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -41723,9 +41735,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T00:47:52Z",
+    "at": "2026-12-31T00:51:15Z",
     "url": "",
-    "what": "revise #10367 on claude-6"
+    "what": "review #10488 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-31T00:18:11Z",
