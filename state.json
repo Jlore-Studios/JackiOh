@@ -11832,12 +11832,16 @@
       "verdict_rounds": 2,
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-4",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "muse"
+        ],
         "reviews": [],
-        "sha": "2ef8d78ab902af24c3f72fb455c822d7246b905b",
-        "tiers": {}
+        "sha": "12cefd22ef72940a24bf9c68ebfcbecfe7598b39",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "10455": {
