@@ -14224,9 +14224,11 @@
       "action": "revise",
       "asks": [],
       "audit_tier": "",
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T06:56:46Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T04:00:19Z",
         "family": "claude",
@@ -14236,6 +14238,7 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": ""
       },
+      "interruptions": 0,
       "issue": 10440,
       "kind": "revise",
       "last_findings": [],
