@@ -21307,6 +21307,13 @@
     "10660": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T20:57:31Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Not engine/AI/cross-crate/migration/40+ files: one test in crates/tools/tests."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
