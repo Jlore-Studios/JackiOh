@@ -64758,9 +64758,9 @@
       "usage": {
         "five_hour": {
           "resets_at": "2027-01-01T01:00:00Z",
-          "utilization": 0.23
+          "utilization": 0.46
         },
-        "observed_at": "2026-12-31T22:25:55Z",
+        "observed_at": "2026-12-31T23:09:27Z",
         "status": "allowed"
       }
     },
@@ -80311,6 +80311,11 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-31T23:08:22Z,claude-6,ping,before,53052876022,46,2027-01-01T01:00:00Z,,,allowed,50,,"
+    ]
   },
   "version": 1
 }
