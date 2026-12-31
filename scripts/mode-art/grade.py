@@ -13,6 +13,7 @@ for n in [
     "jlards",
     "daily",
     "lobby",
+    "casual",
     "challenge",
     "practice",
     "dungeon",

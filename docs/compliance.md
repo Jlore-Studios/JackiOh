@@ -216,4 +216,4 @@ the terms and, in `device_accounts`, its key's SHA-256 and the times it was made
 `DEVICE_ACCOUNT_UNUSED_DAYS` (30) after its last use (R10417004). The check sends Cloudflare the token and no
 address. While a visitor (a device account, or a signed-up account not active yet) is in a game, `guest_places` keeps a
 keyed hash of their network and when they sat down, never the address, deleted within a reaper tick of the game's end
-(R10639000). The Privacy Policy does not say this yet: the change that sets `GUEST_PLAY` to `on` says it first.
+(R10639000). The Privacy Policy says all of this (its "What we collect", "Who sees it" and "How long"); keep it true.

@@ -30,6 +30,7 @@ export type PlayHubProps = {
   locked: boolean;
   onPick(mode: QueueMode): void;
   onLobby(): void;
+  onCasual(): void;
   /** R9987000: a link card pressed with no panel to say what it is: the route opens `PlayDetailSheet` over the hub. */
   onDetails(card: PlayCard): void;
 };
@@ -39,6 +40,13 @@ const ICON_PROPS = { viewBox: "0 0 32 32", "aria-hidden": true, className: "plaq
 /** One emblem a card wears. */
 function CardIcon({ id }: { id: PlayCardId }): ReactElement {
   switch (id) {
+    case "casual":
+      return (
+        <svg {...ICON_PROPS}>
+          <path d="M5 14c0-5 5-9 11-9s11 4 11 9-5 9-11 9c-1.4 0-2.7-.2-4-.6L6 26l1.2-5.2C5.8 19 5 16.6 5 14z" />
+          <path d="M11 14c1.5 3 8.5 3 10 0" className="plaque__pip" />
+        </svg>
+      );
     case "bo1":
       return (
         <svg {...ICON_PROPS}>
@@ -174,6 +182,7 @@ export function PlayHub({
   locked,
   onPick,
   onLobby,
+  onCasual,
   onDetails,
 }: PlayHubProps): ReactElement {
   const wide = useWideHub();
@@ -207,6 +216,7 @@ export function PlayHub({
     const { action } = card;
     if (action.kind === "queue") onPick(action.mode);
     else if (action.kind === "lobby") onLobby();
+    else if (action.kind === "casual") onCasual();
     else if (wide) navigate(action.href);
     else onDetails(card);
   };
@@ -231,7 +241,7 @@ export function PlayHub({
                 {t("Last used")}
               </span>
             ) : null}
-            {card.id === "daily" ? <DailyBadge count={dailyWaiting} testid={playTestid.dailyBadge} /> : null}
+            {card.id === "daily" && card.needsAccount !== true ? <DailyBadge count={dailyWaiting} testid={playTestid.dailyBadge} /> : null}
             {card.resets === null ? null : <ResetTag period={card.resets} />}
           </>
         }
@@ -247,7 +257,9 @@ export function PlayHub({
         onClick={() => {
           press(card);
         }}
-      />
+      >
+        {card.needsAccount === true ? <span className="plaque__line">{t("Needs an account")}</span> : null}
+      </Plaque>
     );
   };
 

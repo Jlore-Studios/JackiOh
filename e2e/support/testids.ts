@@ -318,6 +318,9 @@ export function playGroupId(group: "online" | "friends" | "solo"): string {
 }
 /** R1578000: a visitor with no account is offered sign-in where the online controls would be. */
 export const PLAY_SIGN_IN = "play-sign-in";
+/** R10420005: a visitor's Play now, and the Casual card. */
+export const PLAY_NOW = "play-now";
+export const PLAY_CASUAL = "play-casual";
 
 export function playModeId(mode: QueueMode): string {
   return `play-mode-${mode}`;

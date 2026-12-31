@@ -23,7 +23,7 @@ export const termsTestid = {
   updated: "terms-updated",
 } as const;
 
-export const TERMS_LAST_UPDATED = "2026-12-30";
+export const TERMS_LAST_UPDATED = "2026-12-31";
 
 export default function TermsRoute(): ReactElement {
   const locale = useLocale();
@@ -40,7 +40,7 @@ export default function TermsRoute(): ReactElement {
         </p>
 
         <p>
-          By creating an account, you agree to these Terms and the{" "}
+          By creating an account, or playing online without one, you agree to these Terms and the{" "}
           <a href={paths.privacy} onClick={followInApp(paths.privacy)}>
             Privacy Policy
           </a>
@@ -81,8 +81,9 @@ export default function TermsRoute(): ReactElement {
         <section aria-labelledby="terms-ai">
           <h2 className="section-heading" id="terms-ai">AI opponents</h2>
           <p>
-            When no one near your rank is available, ranked or a Rush battle may match you against an AI opponent.
-            A ranked Battlegrounds lobby may fill its empty seats with AI opponents. Nothing in the game marks which opponents are AI.
+            When no one near your rank is available, ranked or a Rush battle may match you against an AI opponent. So
+            may Casual, when no one else is waiting. A Battlegrounds lobby, ranked or not, may fill its empty seats
+            with AI opponents. Nothing in the game marks which opponents are AI.
           </p>
         </section>
         <section aria-labelledby="terms-guarantees">

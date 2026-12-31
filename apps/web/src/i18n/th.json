@@ -6050,5 +6050,17 @@
   "This lobby needs an account.": "ห้องนี้ต้องมีบัญชี",
   "This mode needs an account. Ask the host for Best of 1 or All random.": "โหมดนี้ต้องมีบัญชี ขอให้เจ้าของห้องเปลี่ยนเป็นเกมเดียวจบหรือสุ่มทั้งหมด",
   "The check didn't finish. Try again.": "การตรวจยังไม่เสร็จ ลองอีกครั้ง",
-  "The check didn't pass. Try it again.": "ไม่ผ่านการตรวจ ลองตรวจใหม่อีกครั้ง"
+  "The check didn't pass. Try it again.": "ไม่ผ่านการตรวจ ลองตรวจใหม่อีกครั้ง",
+  "Play now": "เล่นเลย",
+  "Casual": "แคชชวล",
+  "Nobody's counting.": "ไม่มีใครนับแต้ม",
+  "No rank at stake": "ไม่มีผลต่อแรงค์",
+  "No rank is at stake, win or lose.": "ไม่ว่าแพ้หรือชนะก็ไม่มีผลต่อแรงค์",
+  "An account": "บัญชี",
+  "Needs an account": "ต้องมีบัญชี",
+  "Play someone right now, with no account. Both of you get a random deck, and no rank is at stake.": "เล่นกับคนอื่นได้เดี๋ยวนี้โดยไม่ต้องมีบัญชี ทั้งสองฝ่ายได้เด็คแบบสุ่ม และไม่มีผลต่อแรงค์",
+  "An account keeps your rank, decks and cards.": "บัญชีจะเก็บแรงค์ เด็ค และการ์ดของคุณไว้",
+  "Play right away, no account needed. Make an account to make progress and earn skins.": "เล่นได้ทันทีโดยไม่ต้องมีบัญชี สร้างบัญชีเพื่อเก็บความคืบหน้าและรับของแต่ง",
+  "Make an account": "สร้างบัญชี",
+  "Online play didn't load.": "โหลดการเล่นออนไลน์ไม่ได้"
 }

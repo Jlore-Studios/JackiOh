@@ -6590,5 +6590,17 @@
   "This lobby needs an account.": "Esta sala precisa de uma conta.",
   "This mode needs an account. Ask the host for Best of 1 or All random.": "Este modo precisa de uma conta. Peça ao anfitrião Melhor de 1 ou Tudo aleatório.",
   "The check didn't finish. Try again.": "A verificação não terminou. Tente de novo.",
-  "The check didn't pass. Try it again.": "A verificação não passou. Faça de novo."
+  "The check didn't pass. Try it again.": "A verificação não passou. Faça de novo.",
+  "Play now": "Jogar agora",
+  "Casual": "Casual",
+  "Nobody's counting.": "Ninguém está contando.",
+  "No rank at stake": "Sem patente em jogo",
+  "No rank is at stake, win or lose.": "Ganhando ou perdendo, nenhuma patente está em jogo.",
+  "An account": "Uma conta",
+  "Needs an account": "Precisa de uma conta",
+  "Play someone right now, with no account. Both of you get a random deck, and no rank is at stake.": "Jogue contra alguém agora mesmo, sem conta. Vocês dois recebem um deck aleatório, e nenhuma patente está em jogo.",
+  "An account keeps your rank, decks and cards.": "Uma conta guarda sua patente, seus decks e suas cartas.",
+  "Play right away, no account needed. Make an account to make progress and earn skins.": "Jogue agora mesmo, sem conta. Crie uma conta para progredir e ganhar cosméticos.",
+  "Make an account": "Criar uma conta",
+  "Online play didn't load.": "O jogo online não carregou."
 }

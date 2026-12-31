@@ -49,6 +49,7 @@ import { AutomatedSeatsLine } from "../bots/AutomatedBadge.tsx";
 import { ReportBot, useReportBot } from "../bots/ReportBot.tsx";
 import { getMatchRanks, type MatchRanksResponse } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
+import { saysWhatAnAccountKeeps } from "../net/casualGame.ts";
 import { isDeviceKey } from "../net/guest.ts";
 import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
@@ -97,6 +98,8 @@ export const matchTestid = {
   resultFormat: "match-result-format",
   /** R2388000: one seat's rank before → after in a ranked match's result panel (`data-seat`). */
   rankMove: rankMovesTestid.move,
+  /** R10420006 */
+  accountKeeps: "match-account-keeps",
   /** R768000: in a finished match's result panel, its replay from step 0. */
   watchReplay: "match-watch-replay",
   /** R768000: in a finished match's result panel, its last turn's GIF. */
@@ -608,6 +611,12 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
             report={botReport}
           />
           <MainMenuButton testid="result-back" route={paths.play} onClick={() => navigate(paths.play)} />
+          {/* R10420006: one quiet line, after some of a guest's Casual games. */}
+          {guest && view.result !== null && saysWhatAnAccountKeeps(matchId) ? (
+            <p className="result-overlay__note" data-testid={matchTestid.accountKeeps}>
+              {t("An account keeps your rank, decks and cards.")}
+            </p>
+          ) : null}
           {/* R6371000: the format the game was dealt in, on the result as on the board's rail. */}
           {view.result !== null && match.format !== "all" ? (
             <p className="result-overlay__note">

@@ -3,6 +3,7 @@
 // tiles. Informational only (CLAUDE.md rule 7): a read that fails leaves the readout as it was, and nothing
 // waits on it.
 
+import { isDeviceKey } from "./guest.ts";
 import { useCallback, useEffect, useState } from "react";
 
 import { QUEUE_POPULATION_POLL_SECONDS } from "@jackioh/server-config";
@@ -45,16 +46,20 @@ export function useQueueReadout(token: string, active: boolean): PopulationRespo
     [token],
   );
 
+  // R10420005: the server answers a guest no readout.
+  const none = isDeviceKey(token);
+
   useEffect(() => {
+    if (none) return undefined;
     let done = false;
     read(() => done);
     return () => {
       done = true;
     };
-  }, [read]);
+  }, [none, read]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || none) return;
     let done = false;
     const stop = pollWhileVisible(() => {
       read(() => done);
@@ -63,7 +68,7 @@ export function useQueueReadout(token: string, active: boolean): PopulationRespo
       done = true;
       stop();
     };
-  }, [read, active]);
+  }, [none, read, active]);
 
   return population;
 }
