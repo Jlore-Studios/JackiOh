@@ -11,6 +11,7 @@ import bo3 from "./art/bo3.webp";
 import challenge from "./art/challenge.webp";
 import daily from "./art/daily.webp";
 import dungeon from "./art/dungeon.webp";
+import jlards from "./art/jlards.webp";
 import lobby from "./art/lobby.webp";
 import practice from "./art/practice.webp";
 import puzzles from "./art/puzzles.webp";
@@ -23,6 +24,7 @@ const MODE_ART: Readonly<Record<PlayCardId, string>> = {
   bo3,
   random,
   battlegrounds,
+  jlards,
   daily,
   lobby,
   challenge,

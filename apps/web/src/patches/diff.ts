@@ -138,10 +138,17 @@ export function costText(cost: CardCost): string {
   return `(${String(cost.base)}) Cost, Embiggened (+${String(cost.embiggen - cost.base)})`;
 }
 
+/** R10343009: a printed stat with its multiple of X, "2+3X", or "3X" with nothing printed. */
+function withX(printed: number, multiple: number): string {
+  const x = multiple === 1 ? "X" : `${String(multiple)}X`;
+  return printed === 0 ? x : `${String(printed)}+${x}`;
+}
+
 export function statsText(face: CardFace): string {
-  if (face.xStats !== undefined) return `[${String(face.xStats.attack)}X/${String(face.xStats.health)}X]`;
+  const { attack = 0, health = 0, xStats } = face;
+  if (xStats !== undefined) return `[${withX(attack, xStats.attack)}/${withX(health, xStats.health)}]`;
   if (face.attack === undefined && face.health === undefined) return "";
-  return `${String(face.attack ?? 0)}/${String(face.health ?? 0)}`;
+  return `${String(attack)}/${String(health)}`;
 }
 
 function listText(items: readonly string[]): string {

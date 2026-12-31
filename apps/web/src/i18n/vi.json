@@ -1323,7 +1323,7 @@
   "A friend is watching": "Một người bạn đang xem",
   "{count} friends are watching": "{count} người bạn đang xem",
   "Watching": "Đang xem",
-  "Your friends can always watch your online games, a few seconds behind. To stop someone watching, remove them as a friend or block them.": "Bạn bè luôn xem được các trận trực tuyến của bạn, chậm vài giây. Muốn ai đó ngừng xem, hãy hủy kết bạn hoặc chặn họ.",
+  "Your friends can always watch your online games, {seconds} seconds behind. To stop someone watching, remove them as a friend or block them.": "Bạn bè luôn xem được các trận trực tuyến của bạn, chậm {seconds} giây. Muốn ai đó ngừng xem, hãy hủy kết bạn hoặc chặn họ.",
   "Add a friend by their username": "Kết bạn bằng tên người dùng của họ",
   "name#tag": "tên#tag",
   "Add": "Thêm",

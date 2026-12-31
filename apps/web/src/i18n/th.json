@@ -1323,7 +1323,7 @@
   "A friend is watching": "เพื่อนกำลังดู",
   "{count} friends are watching": "เพื่อน {count} คนกำลังดู",
   "Watching": "กำลังดู",
-  "Your friends can always watch your online games, a few seconds behind. To stop someone watching, remove them as a friend or block them.": "เพื่อนดูเกมออนไลน์ของคุณได้เสมอ โดยช้ากว่าไม่กี่วินาที หากไม่ต้องการให้ใครดู ให้ลบคนนั้นออกจากเพื่อนหรือบล็อก",
+  "Your friends can always watch your online games, {seconds} seconds behind. To stop someone watching, remove them as a friend or block them.": "เพื่อนดูเกมออนไลน์ของคุณได้เสมอ โดยช้ากว่า {seconds} วินาที หากไม่ต้องการให้ใครดู ให้ลบคนนั้นออกจากเพื่อนหรือบล็อก",
   "Add a friend by their username": "เพิ่มเพื่อนด้วยชื่อผู้ใช้",
   "name#tag": "ชื่อ#แท็ก",
   "Add": "เพิ่ม",

@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
 import type { ActionBody, EmojiEmoteId, PlayerView } from "@jackioh/shared";
-import { SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS } from "@jackioh/server-config";
+import { SEAT_TAKEN_CLOSE_CODE } from "@jackioh/server-config";
 
 import { getAudioEngine } from "../audio/index.ts";
 import { createLoadoutsHolder, type SeatLoadouts } from "../cards/loadouts.ts";
@@ -25,14 +25,14 @@ import Game from "../game/Game.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
 import type { SeatPortraits } from "../game/contract.ts";
 import { CatalogContext } from "../game/catalog.ts";
-import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { createWakeProbe, parseServerFrame, UNAUTHORIZED_CLOSE_CODE } from "../game/net.ts";
+import { watchDelayBadge, watchDelayHint } from "../game/watchDelay.ts";
 import type { AutomatedSeats } from "../bots/automated.ts";
 import { AutomatedSeatsLine } from "../bots/AutomatedBadge.tsx";
 import { DuosChromeContext } from "../duos/context.ts";
 import { DuosBoard } from "../duos/DuosBoard.tsx";
 import { parseDuosFrame } from "../duos/socket.ts";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { t, useLocale } from "../i18n/i18n.ts";
 import { Loading, ShellPanel } from "../main.tsx";
 import { matchSocketUrl, serverSocketUrl } from "../net/api.ts";
 import { paths } from "../net/navigate.ts";
@@ -409,7 +409,6 @@ export function WatchRoute({
   const lookup = useCatalogLookup();
   const [friends] = usePolled(() => getFriends({ keep: false }), null);
   const name = friends.kind === "ready" ? friends.value.friends.find((friend) => friend.profileId === friendId)?.username : undefined;
-  const behind = Math.round(SPECTATE_DELAY_MS / MS_PER_SECOND);
   const shown = coop ? coopView : view;
   // #2974: a game with a result is over, whatever its socket does after (it closes as "closed" too).
   const finished = shown?.result != null;
@@ -425,7 +424,7 @@ export function WatchRoute({
     <>
       <span data-testid={watchTestid.status} data-connection={connection}>
         {name === undefined ? t("Watching your friend") : <Named text={t("Watching {name}")} name={name} />} ·{" "}
-        {t("{seconds} s behind", { seconds: formatNumber(behind) })} · {finished ? t("Game over") : watchConnectionWords(connection, everDropped)}
+        {watchDelayBadge()} · {finished ? t("Game over") : watchConnectionWords(connection, everDropped)}
       </span>
       {offerReconnect ? (
         <>
@@ -532,7 +531,7 @@ export function WatchRoute({
   } else {
     screen = (
       <Loading what="Joining as a watcher…" slow testId={watchTestid.waiting}>
-        <p className="auth-hint">{t("What you watch runs {seconds} seconds behind the game.", { seconds: formatNumber(behind) })}</p>
+        <p className="auth-hint">{watchDelayHint()}</p>
         <div className="row">
           <BackToTogether />
         </div>

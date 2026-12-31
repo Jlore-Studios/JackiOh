@@ -1699,7 +1699,7 @@ uploaded, for 14 days.
 
 | I want to | Do this |
 |---|---|
-| see what it is doing | the pinned issue **Night bot status** (#148, labelled `night bot` and `tracking`), rewritten every two minutes by `bot-status.yml` (one job loops five and a half hours; an hourly schedule restarts it). The sweep runs five minutes after the last ended, the statistics every 10 minutes, the runner gate every 30 seconds. Under 1,500 REST calls left this hour, rewrites come every five minutes (the `rate:` line). Each tick rereads `.harness/providers.json` from `main` and `secrets` in the state file. The issue says each fact once, in this order: first, in capitals, whether the night bot needs more hard or more medium work and how many issues of each (`dashboard.NeedsWork`, #148); a headline; **Idle lanes, and why** (`dashboard.ExcessSection`, #3659, #5731): a verdict, then every subscription with a lane free and exactly why it is not working: no issue it can pick up (`dashboard.NoIssue`), with how the queue falls for it and whether a survey may fill it, or why it may not start (no runner room, near a cap, outside its hours, backing off with what its last run failed on; `dashboard.Idle`), the ones switched off in one line; **Needs a person**, only when something does (hand-overs and `bot:blocked` items, `dashboard.PeopleSection`); **Working now**: each lane's work, every subscription as a box saying what it does or why not, with its usage (`dashboard.LanesBoxes`), and the last runs in a line (`dashboard.RunsLine`); every runner as boxes (`dashboard.BoxSlots`, the gather box with how far it has played of `GATHER_HOURS`) and the runner gate, redrawn every minute (`dashboard.RefreshRunners`), its busy jobs' table folded and explained in one comment (`dashboard.Explain`); the queue in the planner's order, with who takes each item or what it waits for ([`go/internal/waiting/`](go/internal/waiting/)); each subscription's usage, caps, models and hours, folded, with a link to [the usage issue](#the-usage-issue) (`usage_issue`) and the disk and memory; the statistics; the other bots' sections; and the full status folded. Or `/harness status`, or `harness status` in `bot/` |
+| see what it is doing | the pinned issue **Night bot status** (#148, labelled `night bot` and `tracking`), rewritten every two minutes by `bot-status.yml` (one job loops five and a half hours; an hourly schedule restarts it). The sweep runs five minutes after the last ended, the statistics every 10 minutes, the runner gate every 30 seconds. Under 1,500 REST calls left this hour, rewrites come every five minutes (the `rate:` line). Each tick rereads `.harness/providers.json` from `main` and `secrets` in the state file. The issue says each fact once, in this order: first, in capitals, whether the night bot needs more hard or more medium work and how many issues of each (`dashboard.NeedsWork`, #148), or one line that links [the needs issue](#the-needs-issue) while that is open; a headline; **Idle lanes, and why** (`dashboard.ExcessSection`, #3659, #5731): a verdict, then every subscription with a lane free and exactly why it is not working: no issue it can pick up (`dashboard.NoIssue`), with how the queue falls for it and whether a survey may fill it, or why it may not start (no runner room, near a cap, outside its hours, backing off with what its last run failed on; `dashboard.Idle`), the ones switched off in one line; **Needs a person**, only when something does (hand-overs and `bot:blocked` items, `dashboard.PeopleSection`); **Working now**: each lane's work, every subscription as a box saying what it does or why not, with its usage (`dashboard.LanesBoxes`), and the last runs in a line (`dashboard.RunsLine`); every runner as boxes (`dashboard.BoxSlots`, the gather box with how far it has played of `GATHER_HOURS`) and the runner gate, redrawn every minute (`dashboard.RefreshRunners`), its busy jobs' table folded and explained in one comment (`dashboard.Explain`); the queue in the planner's order, with who takes each item or what it waits for ([`go/internal/waiting/`](go/internal/waiting/)); each subscription's usage, caps, models and hours, folded, with a link to [the usage issue](#the-usage-issue) (`usage_issue`) and the disk and memory; the statistics; the other bots' sections; and the full status folded. Or `/harness status`, or `harness status` in `bot/` |
 | see what it has done | the same issue's statistics (`bot/go/internal/stats/`), counted every 10 minutes by the loop (`dashboard --stats`) and kept between counts (`stats.Pulls`); `harness stats --force` in `bot/` counts now. Runs, outcomes, pull requests, lines, model hours, tokens and cost over 6 hours, 24 hours, 7 days and all time, then by day, per subscription and model; each set's card win rates over the last three patches with 1,000 games ([`go/internal/cardsets/`](go/internal/cardsets/), `cardsets.OutliersShown`); every merged pull request and who built and approved it. A rewrite without `--stats` keeps the issue's block. |
 | stop everything now | `/harness halt`; for a lock nobody can lift by comment, commit `.harness/HALT` |
 | start again | `/harness start` (and delete `.harness/HALT` if you committed it) |
@@ -1724,6 +1724,7 @@ uploaded, for 14 days.
 | read what the model did | the run's `work` artifact: `result.json` and the bundle (`upload_transcripts` adds the sessions) |
 | change the rounds, budgets or checks | edit `.harness/config.json` in a pull request |
 | let someone else command it | add a line to `.harness/trust.txt` |
+| know when the bot has run short of work | the issue **Night bot needs new work** ([The needs issue](#the-needs-issue)), open only while it has |
 | see how each subscription's usage works out over time | the pinned issue **Night bot usage** ([The usage issue](#the-usage-issue)), redrawn every 30 minutes; the CSV files on the `_bot-usage` branch ([The usage history](#the-usage-history)); `harness usage backfill` in `bot/` refills them |
 
 ## The usage history
@@ -1859,6 +1860,24 @@ hourly; a row stands until the next (at most 75 minutes, `TickCovers`):
 | `model_calls` | added |
 | `opened`, `approved` | added (#6051): of a `suggest` run, how many suggestions it opened and how many its judge would approve (`usage.JudgeApproved`); empty on every other run |
 | `asked` | added (#6294): of a `suggest` run, how many suggestions its plan asked for (the plan's `count`, sized to its window, #6293), which prices `run_costs.suggest.each`; empty on every other run and on a survey delivered before it (the backfill cannot recover it) |
+
+## The needs issue
+
+**Night bot needs new work** (#10499, [`go/internal/dashboard/needs.go`](go/internal/dashboard/needs.go))
+tells people the bot has run short: one issue for both the hard and the medium work it wants, labeled
+`night bot` and `tracking`, so no bot takes it. The status loop keeps it at each rewrite of #148; no
+other run does.
+
+- **Opens** once lanes want work and a suggestion survey runs to fill them. The lane a survey holds
+  counts as wanting work, since the survey runs only for want of an issue.
+- **Rewritten** when its counts change, and only then.
+- **Closes** once every lane that may start has had work for `EnoughFor` (30 minutes). The same issue is
+  reopened the next time, so there is never a second. One a person closes stays closed until the bot
+  has had enough work in between.
+
+The state file keeps `needs_issue` (`issue`, `open`, `muted`: a person closed it, `enough_since`). A lost
+number is found again by its labels, title and marker (`<!-- jackioh-bot:needs-work -->`). A failed call is
+said in the loop's log and tried again at the next rewrite. A halted bot leaves it as it is.
 
 ## The usage issue
 

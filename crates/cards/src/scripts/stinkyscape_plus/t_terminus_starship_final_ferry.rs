@@ -1,5 +1,5 @@
 //! S+ Final Ferry, a Terminus Starship (SPEC §8.12 row T-terminus-starship-final-ferry;
-//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000, R9994000, R767000).
+//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000, R9994000, R10343002, R767000).
 //! One of the ten #6216 added, (4) of pieces until #7203 added Energy Booster and Shield Booster for (8)
 //! (R7203020): No Turning Back and The Far Vagabond summon it holding its loadout; its script is the shared
 //! Terminus hull (`c080_the_last_voyage::terminus_hull`).
@@ -13,11 +13,14 @@ const SPACEMINE: &str = "stinkyscape-049"; // Spacemine (2)
 const ENERGY: &str = "stinkyscapeplus-011"; // Energy Booster (3)
 const SHIELD: &str = "stinkyscapeplus-012"; // Shield Booster (1)
 
-/// R3539001, R9994000: the fixed loadout it comes holding, 6 mana of pieces.
-pub const PIECES: &[&str] = &[ASSEMBLER, ENERGY, SHIELD];
+/// R3539001, R10343002: the fixed loadout it comes holding, 8 mana of pieces.
+pub const PIECES: &[&str] = &[ASSEMBLER, SPACEMINE, ENERGY, SHIELD];
 
-/// R767000: its (8) loadout until issue #9994.
-pub const PIECES_BEFORE_9994: &[&str] = &[ASSEMBLER, SPACEMINE, ENERGY, SHIELD];
+/// R767000: its loadout until issue #9994, the one it has again.
+pub const PIECES_BEFORE_9994: &[&str] = PIECES;
+
+/// R767000: its (6) loadout until issue #10343.
+pub const PIECES_BEFORE_10343: &[&str] = &[ASSEMBLER, ENERGY, SHIELD];
 
 /// R767000: its (4) loadout until issue #7203.
 pub const PIECES_BEFORE_7203: &[&str] = &[ASSEMBLER, SPACEMINE];

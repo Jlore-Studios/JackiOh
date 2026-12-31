@@ -239,11 +239,21 @@ for file in $files; do
     crates/server/src/*/store.rs | crates/server/src/*_store.rs | crates/server/src/admin/accounts.rs | \
       crates/server/src/admin/daily.rs | \
       crates/server/src/runs.rs | crates/server/src/cli/seed_accounts.rs) on db_store ;;
-    # No SQL of their own, but the statements they run are what tests/store/round_trips.rs counts of a game's
-    # end and start (#10097, ci_scope_runs_the_store_suite_for_what_the_round_trip_pins_measure).
-    crates/server/src/api/results.rs | crates/server/src/api/game_records.rs | \
-      crates/server/src/economy/rewards.rs | crates/server/src/economy/grants.rs | \
-      crates/server/src/battlegrounds/records.rs | crates/server/src/battlegrounds/mod.rs) on db_store ;;
+    # No SQL of their own, but tests/store/round_trips.rs counts the statements they run (#10097, #10090,
+    # ci_scope_runs_the_store_suite_for_what_the_round_trip_pins_measure).
+    crates/server/src/api/auth.rs | crates/server/src/api/game_records.rs | crates/server/src/api/http.rs | \
+      crates/server/src/api/ranked.rs | crates/server/src/api/replays.rs | crates/server/src/api/results.rs | \
+      crates/server/src/api/settings.rs | crates/server/src/battlegrounds/mod.rs | \
+      crates/server/src/battlegrounds/records.rs | crates/server/src/daily/games.rs | \
+      crates/server/src/daily/invites.rs | crates/server/src/daily/notify.rs | \
+      crates/server/src/daily/told.rs | crates/server/src/economy/grants.rs | \
+      crates/server/src/economy/idempotency.rs | crates/server/src/economy/packs.rs | \
+      crates/server/src/economy/rewards.rs | crates/server/src/lobby/mod.rs | \
+      crates/server/src/notifications/mod.rs | crates/server/src/puzzles/battles.rs | \
+      crates/server/src/puzzles/daily.rs | crates/server/src/puzzles/mod.rs | \
+      crates/server/src/puzzles/rush.rs | crates/server/src/social/challenges.rs | \
+      crates/server/src/social/chat.rs | crates/server/src/social/live.rs | crates/server/src/social/mod.rs | \
+      crates/server/src/social/reads.rs) on db_store ;;
     crates/server/src/env.rs | crates/server/src/main.rs | crates/server/src/app.rs | \
       crates/server/src/api/catalog.rs | crates/server/Dockerfile | wrangler.jsonc | crates/server/.env.example | \
       crates/server/tests/deploy/*) on db_deploy ;;

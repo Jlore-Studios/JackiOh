@@ -26,9 +26,10 @@ import { readPlayFormat, writePlayFormat } from "../game/playFormat.ts";
 import { LeanSetPickerLazy } from "../game/LeanSetPickerLazy.tsx";
 import { readPlayLean, writePlayLean } from "../game/playLean.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
-import { getDecks, type QueueMode, type SavedDeck, type SavedTrio } from "../net/api.ts";
+import { bringsDeck, getDecks, type QueueMode, type SavedDeck, type SavedTrio } from "../net/api.ts";
 import { readFailureOf, withSession, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
+import { offeredMode, useOfferedModes } from "../net/queueModes.ts";
 import { createChallenge, createRushChallenge, type PlayerRef } from "../net/social.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { followInApp } from "../routes/nav.tsx";
@@ -42,7 +43,7 @@ import {
 } from "./challengeChoice.ts";
 import { followChallenge } from "./follow.ts";
 import { challengeKindTestid, challengeModeTestid, togetherTestid } from "./testids.ts";
-import { CHALLENGE_MODES, MODE_WORDS, Named } from "./words.tsx";
+import { MODE_WORDS, Named } from "./words.tsx";
 import { attempt, messageOf } from "../net/errors.ts";
 import { DailyFields, dailyChoiceOf, useDailyPick, type DailyPick } from "../daily/DailyFields.tsx";
 import { createDailyChallenge } from "../net/daily.ts";
@@ -99,7 +100,9 @@ export function ChallengeDialog({
     },
   };
   const [initial] = useState(readChallengeChoice);
-  const [mode, setMode] = useState<QueueMode>(initial.mode);
+  const modes = useOfferedModes();
+  const [picked, setMode] = useState<QueueMode>(initial.mode);
+  const mode = offeredMode(picked, modes);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [loadFailure, setLoadFailure] = useState<ReadFailure | null>(null);
   const [deckReads, setDeckReads] = useState(0);
@@ -234,7 +237,7 @@ export function ChallengeDialog({
       {kind !== "live" ? null : (
         <fieldset className="lobby-modes">
           <legend className="lobby-modes__legend">{t("Mode")}</legend>
-          {CHALLENGE_MODES.map((option) => (
+          {modes.map((option) => (
             <label key={option} className="lobby-mode" data-selected={option === mode ? "true" : "false"}>
               <input
                 type="radio"
@@ -255,6 +258,9 @@ export function ChallengeDialog({
         </fieldset>
       )}
 
+      {kind === "live" && mode === "jlards" ? (
+        <p className="lobby-note">{t("No deck needed: you both start with the same small deck and buy the rest.")}</p>
+      ) : null}
       {kind === "live" && mode === "random" ? (
         <>
           <p className="lobby-note">{t("No deck needed: the server deals both of you one when the game starts.")}</p>
@@ -281,10 +287,10 @@ export function ChallengeDialog({
           />
         </>
       ) : null}
-      {kind === "live" && mode !== "random" && saved === null && loadFailure === null ? (
+      {kind === "live" && bringsDeck(mode) && saved === null && loadFailure === null ? (
         <Skeleton variant="panel" label={t("Loading your decks…")} />
       ) : null}
-      {kind === "live" && mode !== "random" && loadFailure !== null ? (
+      {kind === "live" && bringsDeck(mode) && loadFailure !== null ? (
         <LoadFailed
           compact
           alert

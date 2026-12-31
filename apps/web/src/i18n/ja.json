@@ -1326,7 +1326,7 @@
   "A friend is watching": "フレンドが観戦中です",
   "{count} friends are watching": "{count}人のフレンドが観戦中です",
   "Watching": "観戦中",
-  "Your friends can always watch your online games, a few seconds behind. To stop someone watching, remove them as a friend or block them.": "フレンドはいつでもあなたのオンライン試合を数秒遅れで観戦できます。観戦をやめさせるには、フレンドを外すかブロックしてください。",
+  "Your friends can always watch your online games, {seconds} seconds behind. To stop someone watching, remove them as a friend or block them.": "フレンドはいつでもあなたのオンライン試合を{seconds}秒遅れで観戦できます。観戦をやめさせるには、フレンドを外すかブロックしてください。",
   "Add a friend by their username": "ユーザー名でフレンドを追加",
   "name#tag": "名前#タグ",
   "Add": "追加する",
