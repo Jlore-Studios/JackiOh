@@ -20280,9 +20280,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2026-12-31T21:16:39Z",
-      "owner_why": "its turn came (#10585, which it waited behind, closed), and the lane that approved it resolves it",
+      "owner": "muse-1",
+      "owner_since": "2026-12-31T21:22:52Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-31T19:05:41Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -20705,7 +20705,7 @@
       }
     },
     "10649": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -20727,24 +20727,17 @@
       "interruptions": 0,
       "issue": 10635,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-3",
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "muse-1",
       "queued_at": "2026-12-31T21:16:39Z",
-      "run_id": "53022550740",
+      "run_id": "pending:ed53436e-1798752137",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-31T19:07:23Z",
+      "started_at": "2026-12-31T21:22:52Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-31T21:16:39Z",
-        "until": "2026-12-31T21:46:39Z",
-        "why": "#10585, which it waited behind, closed"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -50159,9 +50152,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T21:22:04Z",
+    "at": "2026-12-31T21:22:52Z",
     "url": "",
-    "what": "spot-check #10585 on claude-8"
+    "what": "revise #10649 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-31T21:06:52Z",
