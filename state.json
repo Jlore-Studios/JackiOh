@@ -72243,6 +72243,10 @@
       "10567": {
         "at": "2026-12-31T12:27:26Z",
         "why": "Confirmed: nothing under analysis/ reads jlards, while the six sweep/gate loaders and notebook 03's triage sections exist, so the sanctioned Jlards screen (training/improve.md, R4319000) has a named reader and no loader; keep it held to jlards-sim --json with no new CI job."
+      },
+      "10568": {
+        "at": "2026-12-31T12:27:33Z",
+        "why": "Confirmed: all() holds six duel pins with the Duos pin outside it (R6833000), no fixture pins a Jlards position, decide_jlards_at (jlards.rs:999) is its own wrapper, and jlards_gate asserts only empty faults \u2014 an uncovered path, not #4534's probe-heavy perf pins; keep the budget check to the suite's shared assertion."
       }
     },
     "auto_approved": [
