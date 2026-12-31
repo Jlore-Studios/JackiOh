@@ -18469,6 +18469,8 @@
       }
     },
     "10586": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T13:17:42Z",
@@ -18482,8 +18484,16 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; cat .bot-journal.md; echo ----; git status; git log --oneline -3\"}\n- Bash: {\"command\": \"cat crates/server/src/battlegrounds/lobby.rs\"}\n- Bash: {\"command\": \"cat crates/server/tests/api/battlegrounds_lobbies.rs; echo ----; grep -n \\\"r4008000_battlegrounds_lobby_codes_share_the_allowance\\\" -A70 crates/server/tests/api/guess_limits.rs; echo ---\u2026\n- Bash: {\"command\": \"grep -n \\\"battlegrounds/lobbies\\\" crates/server/README.md; grep -nE \\\"\\\\bBL1[23]\\\\b\\\" docs/implicit-states.md; grep -n \\\"before_call\\\" -r crates/server/src/testing* crates/server/tests/s\u2026\n- Bash: {\"command\": \"sed -n 1,200p crates/server/tests/api/battlegrounds_lobbies.rs; grep -n \\\"r9258000\\\\|fn \\\\|^async fn\\\" crates/server/tests/api/battlegrounds_lobbies.rs\"}\n- Bash: {\"command\": \"grep -n \\\"battlegrounds_lobby_codes_share\\\" -B5 -A70 crates/server/tests/api/guess_limits.rs; grep -n \\\"r6658000_lost_drop\\\" -B5 -A80 crates/server/tests/api/lobbies.rs; sed -n 100,160p \u2026\n- Bash: {\"command\": \"sed -n 240,330p crates/server/tests/api/battlegrounds_lobbies.rs; sed -n 626,660p crates/server/tests/api/battlegrounds_lobbies.rs; grep -n \\\"pub async fn block\\\\b\\\\|pub async fn block(\\\u2026\n- Grep: {\"pattern\": \"bgLobbies\\\\.\", \"path\": \"/home/runner/work/_temp/work/item-10543/crates/server/src\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"fn call\\\\b|fn call\\\\(|before_call|CallOutcome::\", \"path\": \"/home/runner/work/_temp/work/item-10543/crates/server/src/db/fake.rs\", \"output_mode\": \"content\", \"-A\": 12, \"head_limit\": 80}\n- said: The plan matches the code: `mine` is the only lobby route that skips `load`. I'm making that change now, along with the tests.\n- Bash: {\"command\": \"grep -n \\\"pub fn free\\\\|pub fn seat_of\\\\|fn free\\\\|pub struct BgLobby\\\\b\\\" -B3 -A10 crates/server/src/battlegrounds/lobby_store.rs | head -60; grep -n \\\"pub struct ApiError\\\\b\\\" -A10 cra\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/battlegrounds/lobby.rs'\\ns=open(p).read()\\nold=s[s.index('/// `GET /api/battlegrounds/lobbies`: `{lobby}`'):s.index('/// `GET /api/battlegrounds/l\u2026\n- said: The change and tests are written. Running the server tests next.\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-server battlegrounds 2>&1 | tail -60\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-server --test server api::battlegrounds_lobbies 2>&1 | grep -E \\\"my_lobby|one_lobby|test result|FAILED|panicked|warning|^error\\\" ; cargo test -p jackioh-server --te\u2026\n- said: The two new drop tests fail against the old `mine` and pass with the change. The third (game running) is a guard that passes both ways. Now the static checks.\n- Bash: {\"command\": \"git show --stat HEAD~3 | tail -15; cargo fmt --check && echo FMT-OK; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -5; \u2026\n- Bash: {\"command\": \"cargo test -p jackioh-scans 2>&1 | grep -E \\\"test result|FAILED|panicked|^error\\\" | head; git status --porcelain\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- run 3: implemented per plan; battlegrounds tests, guess_limits, fmt, clippy -p server, spec/comments/patches check, scans all green. New drop tests fail o\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: my Battlegrounds lobby answer drops a member a block removed, as opening it does\"} --> `GET /api/battlegrounds/lobbies` now reads the caller's lobby through the same `load` path as opening it. A member a block removed is dropped there and gets `{\"lobby\"\u2026"
       },
       "issue": 10543,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-31T13:54:59Z",
+      "run_id": "pending:e451a36c-1798725771",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T14:03:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46958,9 +46968,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T14:02:37Z",
+    "at": "2026-12-31T14:03:30Z",
     "url": "",
-    "what": "review #10577 on claude-6"
+    "what": "review #10586 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-31T13:24:50Z",
