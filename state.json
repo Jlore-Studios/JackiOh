@@ -13699,13 +13699,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-4",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-4",
+            "run": "52883306402",
+            "tier": "medium"
+          }
+        ],
         "sha": "5ae33989579e0e124e90a482e9c64e3b0c149d56",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "8286": {
