@@ -49082,7 +49082,6 @@
       "file_wait": {
         "behind": [
           10658,
-          10652,
           10639
         ],
         "building": [
@@ -49101,8 +49100,7 @@
           "crates/server/tests/sql/01_schema_invariants.sql",
           "crates/server/README.md",
           "docs/v0.3.0/SURFACE.md",
-          "spec/09-architecture/9.8-abuse-surface.md",
-          "spec/17-puzzles.md"
+          "spec/09-architecture/9.8-abuse-surface.md"
         ],
         "since": "2026-12-31T19:35:44Z"
       },
