@@ -1,0 +1,140 @@
+{
+  "kind": "jlards",
+  "seed": 1,
+  "catalogVersion": "v0.10.4b",
+  "jlardsPiles": [
+    {
+      "id": "jlorejlards-001",
+      "kind": "resource",
+      "defId": "jlorejlards-001",
+      "left": 30,
+      "price": 0
+    },
+    {
+      "id": "jlorejlards-002",
+      "kind": "resource",
+      "defId": "jlorejlards-002",
+      "left": 24,
+      "price": 1
+    },
+    {
+      "id": "jlorejlards-003",
+      "kind": "resource",
+      "defId": "jlorejlards-003",
+      "left": 18,
+      "price": 2
+    },
+    {
+      "id": "jlorejlards-004",
+      "kind": "resource",
+      "defId": "jlorejlards-004",
+      "left": 12,
+      "price": 4
+    },
+    {
+      "id": "jlorejlards-005",
+      "kind": "valor",
+      "defId": "jlorejlards-005",
+      "left": 16,
+      "price": 1
+    },
+    {
+      "id": "jlorejlards-006",
+      "kind": "valor",
+      "defId": "jlorejlards-006",
+      "left": 12,
+      "price": 2
+    },
+    {
+      "id": "jlorejlards-007",
+      "kind": "valor",
+      "defId": "jlorejlards-007",
+      "left": 12,
+      "price": 3
+    },
+    {
+      "id": "felinorsvshumans-055",
+      "kind": "draft",
+      "defId": "felinorsvshumans-055",
+      "left": 8,
+      "price": 0
+    },
+    {
+      "id": "felinorsvshumans-136",
+      "kind": "draft",
+      "defId": "felinorsvshumans-136",
+      "left": 6,
+      "price": 1
+    },
+    {
+      "id": "core-068",
+      "kind": "draft",
+      "defId": "core-068",
+      "left": 8,
+      "price": 2
+    },
+    {
+      "id": "core-069",
+      "kind": "draft",
+      "defId": "core-069",
+      "left": 8,
+      "price": 2
+    },
+    {
+      "id": "felinorsvshumans-014",
+      "kind": "draft",
+      "defId": "felinorsvshumans-014",
+      "left": 6,
+      "price": 4
+    },
+    {
+      "id": "felinorsvshumans-197",
+      "kind": "draft",
+      "defId": "felinorsvshumans-197",
+      "left": 5,
+      "price": 4
+    },
+    {
+      "id": "jlorejlards-012",
+      "kind": "draft",
+      "defId": "jlorejlards-012",
+      "left": 6,
+      "price": 4
+    },
+    {
+      "id": "jlorejlards-026",
+      "kind": "draft",
+      "defId": "jlorejlards-026",
+      "left": 5,
+      "price": 4
+    },
+    {
+      "id": "classicplus-068",
+      "kind": "draft",
+      "defId": "classicplus-068",
+      "left": 5,
+      "price": 5
+    },
+    {
+      "id": "stinkyscapeplus-119",
+      "kind": "draft",
+      "defId": "stinkyscapeplus-119",
+      "left": 3,
+      "price": 5
+    },
+    {
+      "id": "stinkyscape-088",
+      "kind": "prophet",
+      "defId": "stinkyscape-088",
+      "left": 2,
+      "price": 4
+    },
+    {
+      "id": "stinkyscapeplus-131",
+      "kind": "prophet",
+      "defId": "stinkyscapeplus-131",
+      "left": 2,
+      "price": 9
+    }
+  ]
+}

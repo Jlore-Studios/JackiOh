@@ -156,11 +156,24 @@ pub struct JlardsRecord {
 
 /// Plays the game of `seed`, the policies in seat order.
 pub fn play_jlards(seed: &str, policies: &PerPlayer<JlardsPolicy>) -> JlardsRecord {
-    let created = create_game(&CreateGameOptions {
+    play_jlards_on(seed, None, policies)
+}
+
+/// `play_jlards` with the shop of `piles` in place of the one `seed` deals. The shop has a stream of its own
+/// (§19.3), so no other draw moves; the log folds only onto the same piles.
+pub fn play_jlards_on(
+    seed: &str,
+    piles: Option<&[Pile]>,
+    policies: &PerPlayer<JlardsPolicy>,
+) -> JlardsRecord {
+    let mut created = create_game(&CreateGameOptions {
         seed: seed.to_string(),
         jlards: Some(JlardsSetup::default()),
         ..CreateGameOptions::default()
     });
+    if let (Some(piles), Some(jlards)) = (piles, created.jlards.as_mut()) {
+        jlards.piles = piles.to_vec();
+    }
     let mut state = begin_game(&created).state;
     let piles = state
         .jlards

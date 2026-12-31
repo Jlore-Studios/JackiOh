@@ -130,6 +130,8 @@ fn perf_smoke_times_the_corpus_once() {
         "last-boards",
         "glitch-boards",
         "format",
+        "bg",
+        "jlards",
     ] {
         assert!(
             live.iter()
