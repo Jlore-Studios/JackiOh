@@ -16722,6 +16722,8 @@
       }
     },
     "10552": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T09:13:15Z",
@@ -16735,8 +16737,11 @@
         "trail": "rk/_temp/work/item-9972; (/tmp/sweep.sh hard h 14 4 > /tmp/sweep2 2>&1 &)\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972/crates/run/src/battlegrounds\\nmv puzzle_solve_tests.rs puzzle/solve_tests.rs\\npython3 - <<'E'\\np='mod.rs'; s=open(p).read()\\ns=s.replace(\\\"#[cfg\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972; pgrep -a bgx; ls -la /tmp/*.o; cat /tmp/sweep1 /tmp/sweep2\\npython3 - <<'E'\\np='crates/run/src/battlegrounds/puzzle/generate_tests.rs'\\ns=open(\u2026\n- said: Hard makes 14 of 14, and 10 of 11 tests pass. I'll look at the failing case and time single seeds to find cheap ones for the per-PR tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972; sed -n 246,260p crates/run/src/battlegrounds/puzzle/generate_tests.rs\\nB=/tmp/bgx/target/release/bgx\\nt(){ s=$(date +%s%N); timeout 40 $B bg-ge\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972\\npython3 - <<'E'\\np='crates/run/src/battlegrounds/puzzle/generate_tests.rs'\\ns=open(p).read()\\na=s.index(\\\"const SEEDS\\\"); b=s.index(\\\"];\\\",a)\\n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972; grep -n '\\\"bg-ultralight-chassis\\\"' -A14 crates/run/src/battlegrounds/content/units/*.json | cut -c1-200; D=$(grep -A3 '\\\"bg-ultralight-chassis\u2026\n- said: The Chassis carries hidden combat text too. I'll use two plain Units whose fight can be worked out by hand.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972\\npython3 - <<'E'\\np='crates/run/src/battlegrounds/puzzle/generate_tests.rs'\\ns=open(p).read()\\ns=s.replace('const SMALL: &str = \\\"bg-ultralight-\u2026\n- said: Now the spec section, the constants table, the READMEs and the command test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972\\npython3 - <<'E'\\nimport re\\np='spec/18-battlegrounds.md'; s=open(p).read()\\nanchor=[l for l in s.split('\\\\n') if l.startswith('| `BG_PUZZLE_NUM\u2026\n- said: Clippy is clean. Building the tests and the release binary next, then running the checks side by side.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972; export CARGO_TERM_COLOR=never\\ntimeout 595 cargo test -p jackioh-run -p jackioh-tools -p jackioh-scans --no-run 2>&1 | grep -E \\\"^error|Finishe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972; export CARGO_TERM_COLOR=never\\n(cargo test -p jackioh-scans > /tmp/t.scans 2>&1; cargo test -p jackioh-run --lib puzzle:: > /tmp/t.run 2>&1; ca\u2026\n- said: All green, but the tools group took 65 s. I'm checking whether that's my new test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972/crates/tools; T=/home/runner/work/JackiOh/JackiOh/target/debug/build/jackioh-tools/9ff7ae47e2cefb44/out/jackioh-9ff7ae47e2cefb44\\nR=$(ls -t /hom\u2026\n- said: My test takes 0.9 s, so the 65 s was an existing one. When the release build finishes I'll run the repo checks, the daily sweeps and the thirty puzzles.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972; while pgrep -f \\\"cargo build --release\\\" >/dev/null; do sleep 2; done; tail -1 /tmp/rel\\nJ=/home/runner/work/JackiOh/JackiOh/target/release/jac\u2026\n- said: All checks pass, and all 31 seeds made a puzzle. I'm reading each one while the daily sweeps run.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972/crates/run; R=$(ls -t /home/runner/work/JackiOh/JackiOh/target/debug/build/jackioh-run/*/out/jackioh_run-* | grep -v \\\"\\\\.d$\\\"|head -1)\\n(time $\u2026\n- Bash: {\"command\": \"cat /tmp/pr.medium\"}\n- Bash: {\"command\": \"cat /tmp/pr.hard\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972/crates/run/src/battlegrounds/puzzle; wc -l lessons.rs; cat lessons.rs; grep -n \\\"told\\\\|\\\\.why\\\" generate.rs generate_tests.rs solve_tests.rs ..\u2026\n- Bash: {\"command\": \"cat /tmp/daily; cat /tmp/b.sh\"}\n- said: I'll name the lane whenever another fielded card has the same name. It's one helper used by both the answers and the lesson sentences, plus a test.\n- Bash: {\"command\": \"cat > /tmp/edit.py <<'E'\\np='lessons.rs'; s=open(p).read()\\ndef r(a,b,n=1):\\n global s\\n assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)\\nr(''' card_of(own, uid).map_or(String::new\u2026\n- Bash: {\"command\": \"sed -n 172,305p generate_tests.rs; grep -n \\\"pub(super) fn at\\\\|pub(super) fn puzzle_on\\\\|pub(super) fn row\\\\|pub(super) fn card\\\" -A14 solve_tests.rs ../puzzle_tests.rs\"}\n- Bash: {\"command\": \"cat > /tmp/edit2.py <<'E'\\np='generate_tests.rs'; s=open(p).read()\\na='''#[test]\\nfn r9972002_a_lesson_is_what_the_answer_cannot_do_without() {'''\\nassert s.count(a)==1\\ns=s.replace(a,''\u2026\n- said: The release rebuild, clippy and the rest of the run suite don't depend on each other, so I'll run them at the same time.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972; export CARGO_TERM_COLOR=never CARGO_TARGET_DIR=/home/runner/work/JackiOh/JackiOh/target\\n(cargo build --release -p jackioh-tools > /tmp/rel.log\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972; export CARGO_TERM_COLOR=never CARGO_TARGET_DIR=/home/runner/work/JackiOh/JackiOh/target\\ntail -n 2 /tmp/rel.log; tail -n 2 /tmp/clip.log\\nJ=$CA\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972; git status --short | grep -v \\\"crates/run\\\\|spec/\\\\|crates/tools\\\"; sed -n 1,60p .bot-notes.md | cut -c1-300; ls spec/pending/9972.md; grep -n \u2026\n- tool error: Exit code 1 Finished `release` profile [optimized] target(s) in 4m 15s rel 0 Finished `dev` profile [unoptimized] target(s) in 48.91s clippy 0 comment density: 11 units under their ceilings comments \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9972; export CARGO_TERM_COLOR=never CARGO_TARGET_DIR=/home/runner/work/JackiOh/JackiOh/target\\npython3 - <<'E'\\nimport re\\ns=open('.bot-notes.md').re\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Battlegrounds puzzles are generated, solved and rated, Easy, Medium and Hard\"} --> Battlegrounds puzzles can now be solved, generated and rated from the command line. No card changes and the client is untouched: `classify --claims` says `Internal`, and \u2026"
       },
       "issue": 9972,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T10:51:31Z",
         "from_run": "52937620020",
         "gates": [
           {
@@ -16860,7 +16865,14 @@
         "source": "build",
         "until": "2026-12-31T11:19:50Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-31T10:49:50Z",
+      "run_id": "pending:b82778d0-1798714244",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T10:51:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45333,9 +45345,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T10:44:00Z",
+    "at": "2026-12-31T10:51:31Z",
     "url": "",
-    "what": "plan #10546 on claude-3"
+    "what": "review #10552 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-31T10:35:54Z",
