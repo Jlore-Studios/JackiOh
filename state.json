@@ -17449,6 +17449,13 @@
     "10560": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T13:11:47Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "None of the hard lines holds (not engine rules, not crates/ai, single-crate, no migration, 2 files): a bot shop-policy helper plus tests."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
