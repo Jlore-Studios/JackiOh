@@ -9530,10 +9530,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-4",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "bcd593b5b3d9bdec41c4d896c245bae44e9dc9a7",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "10332": {
