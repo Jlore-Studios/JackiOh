@@ -22757,6 +22757,8 @@
       "verdict_rounds": 0
     },
     "10685": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T22:46:04Z",
@@ -22770,8 +22772,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git log --oneline -3; git status --short\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10677/apps/web/src/net/head.ts\"}\n- Grep: {\"pattern\": \"registerTitleOverride|useLocale|locale|SITE_NAME|documentTitleFor|yourMove|document\\\\.title|useEffect\", \"path\": \"apps/web/src/routes/match.tsx\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"registerTitleOverride|useLocale|locale|SITE_NAME|documentTitleFor|yourMove|document\\\\.title|useEffect\", \"path\": \"apps/web/src/duos/DuosRoute.tsx\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10677/apps/web/src/routes/match.tsx\", \"offset\": 25, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10677/apps/web/src/routes/match.tsx\", \"offset\": 215, \"limit\": 190}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10677/apps/web/src/duos/DuosRoute.tsx\", \"offset\": 20, \"limit\": 45}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10677/apps/web/src/duos/DuosRoute.tsx\", \"offset\": 210, \"limit\": 90}\n- said: The code matches the plan. `head.ts` is documented as React- and DOM-free, so the hook gets its own file. I'll check for anything that lists `net/` modules, then write it.\n- Grep: {\"pattern\": \"registerTitleOverride|writeHead|net/head\", \"output_mode\": \"content\", \"glob\": \"!node_modules\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-10677/apps/web/src/net/yourMoveTitle.ts\", \"content\": \"// The tab title of a live 1v1 or Duos board (#1792). Apart from `head.ts`, which has no React a\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new):\\n s = open(p).read()\\n assert s.count(old) == 1, (p, old, s.count(old))\\n open(p, 'w').write(s.replace(old, new))\\n\\nm = 'apps/web/src/routes/mat\u2026\n- said: The route edits are in, with no leftover symbols. Now the tests, typecheck, eslint and the comment ceiling.\n- Bash: {\"command\": \"pnpm --dir apps/web test src/routes/match.test.tsx src/duos/DuosRoute.test.tsx src/static-pages.test.ts 2>&1 | tail -30\\npnpm --dir apps/web typecheck 2>&1 | tail -10\\npnpm exec eslint a\u2026\n- said: Tests pass (261) and eslint is clean. The typecheck ran out of Node memory rather than reporting type errors, so I'll rerun it with a larger heap once the comments check finishes.\n- Bash: {\"command\": \"for i in $(seq 1 58); do pgrep -f \\\"jackioh-tools|cargo|target/release/jackioh comments\\\" >/dev/null || break; sleep 10; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-1067\u2026\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"; pnpm exec prettier --version 2>/dev/null; git diff; printf '\\\\n## St\u2026\n- said: Typecheck passes with the larger heap. Last, the repository's text scans, since they cover any new file.\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-scans 2>&1 | grep -E \\\"test result|FAILED|panicked|^error|failures\\\" | head -30; echo \\\"exit ${PIPESTATUS[0]}\\\"; git status --short\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one hook sets the your-move tab title on the 1v1 and Duos routes\"} --> The 1v1 and Duos routes each had the same effect for setting the tab title. Both now call one hook, `useYourMoveTitle(waiting, path)`, in the new file `apps/web/src/net/yourMoveTitle\u2026"
       },
       "issue": 10677,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T23:16:40Z",
         "from_run": "53050639183",
         "gates": [
           {
@@ -22890,7 +22895,14 @@
         "source": "build",
         "until": "2026-12-31T23:44:09Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-31T23:14:09Z",
+      "run_id": "pending:8f9589a4-1798758974",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T23:16:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -51424,9 +51436,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T23:10:23Z",
+    "at": "2026-12-31T23:16:40Z",
     "url": "",
-    "what": "build #10684 on claude-1"
+    "what": "review #10685 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-31T23:07:00Z",
