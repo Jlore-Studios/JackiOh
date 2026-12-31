@@ -26,7 +26,7 @@ use crate::api::collection::caller_profile;
 use crate::api::crypto::SystemIds;
 use crate::api::decks::{
     FrozenChoice, ModeChoiceInput, already_in_match, assert_free_to_play, format_played, freeze_choice,
-    read_mode_choice,
+    pair_refusal, read_mode_choice,
 };
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json, lock};
 use crate::api::series::start_series;
@@ -650,7 +650,7 @@ async fn start_paired_series(
             if let Err(cleanup) = discard_open(app, match_id).await {
                 tracing::error!(event = "queue.pair_cleanup_failed", matchId = %match_id, message = %cleanup.message);
             }
-            return Err(already_in_match());
+            return Err(pair_refusal(&taken));
         }
     };
     // R143, R259: the server mints the series seed (each game's is `{seed_base}:{n}`) unless an end-to-end
@@ -774,7 +774,7 @@ async fn start_paired_match(
         Err(taken) => {
             tracing::info!(event = "queue.seat_taken", matchId = %match_id, profileId = %taken.profile);
             cleanup_pair_start(app, &a.profile_id, &b.profile_id, match_id).await;
-            return Err(already_in_match());
+            return Err(pair_refusal(&taken));
         }
     };
     let seed = take_seed_for_pair(a, b).unwrap_or_else(new_seed);

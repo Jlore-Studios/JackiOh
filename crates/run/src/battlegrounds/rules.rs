@@ -14,6 +14,7 @@ use super::content::{
     BgRule, BgSelect, BgTiers, BgTribe, BgTrigger, BgWho,
 };
 use super::grow::held_at;
+use super::puzzle::Fixed;
 use super::shop::{held_passives, slots_at};
 use super::{BgCard, BgFind, BgFindTo, BgLater, BgMeal, BgSeat, BgStanding, BgState, BgWorn};
 use crate::config::{
@@ -29,6 +30,8 @@ pub(super) struct Table<'a> {
     streams: BTreeMap<Stream, Rng>,
     /// How deep the running effect is inside others (`BG_NESTED_MAX`).
     nested: i32,
+    /// A puzzle's shop, which draws nothing: what each refresh and each fused copy's find shows (R9971001).
+    pub(super) fixed: Option<Fixed>,
 }
 
 /// What a step draws from. Each is a stream of its own, so what one seat is dealt says nothing of another's, nor of
@@ -93,6 +96,7 @@ impl<'a> Table<'a> {
             state,
             content,
             nested: 0,
+            fixed: None,
         }
     }
 
@@ -106,6 +110,11 @@ impl<'a> Table<'a> {
         self.streams
             .entry(stream)
             .or_insert_with(|| Rng::new(&format!("{}-{tail}", stream.label()), 0))
+    }
+
+    /// Whether this step has drawn anything.
+    pub(super) fn drew(&self) -> bool {
+        !self.streams.is_empty()
     }
 
     pub(super) fn seat(&self, seat: usize) -> &BgSeat {
@@ -769,6 +778,11 @@ impl<'a> Table<'a> {
             };
             ids.push(id);
         }
+        self.show_find(seat, &ids);
+    }
+
+    /// A find of the cards `ids`.
+    pub(super) fn show_find(&mut self, seat: usize, ids: &[String]) {
         if ids.is_empty() {
             return;
         }

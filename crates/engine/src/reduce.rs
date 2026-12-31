@@ -331,8 +331,8 @@ pub(crate) fn apply_action(sink: &mut EngineSink<'_>, action: &Action) -> Result
             crate::disenchant::apply_disenchant(sink, action.player_id, instance_id)
         }
         // R1853003: `marketplace.rs` owns the rule and its refusals.
-        ActionBody::MarketBuy { offer } => {
-            crate::marketplace::apply_market_buy(sink, action.player_id, *offer)
+        ActionBody::MarketBuy { offer, radiant } => {
+            crate::marketplace::apply_market_buy(sink, action.player_id, *offer, *radiant == Some(true))
         }
         // §19.3: `jlards::shop` owns the rule and its refusals.
         ActionBody::Buy { pile, radiant } => {
@@ -1245,8 +1245,12 @@ pub(crate) fn each_legal_action(
     if let Some(market) = &state.marketplace {
         let offered = crate::marketplace::offered_to(market, player).count() as i32;
         for offer in 0..offered {
-            if crate::marketplace::why_market_buy_refused(state, player, offer).is_ok() {
-                visit(ActionBody::MarketBuy { offer })?;
+            // R10343019: a contract's Radiant buy after its plain one.
+            for radiant in [None, Some(true)] {
+                if crate::marketplace::why_market_buy_refused(state, player, offer, radiant.is_some()).is_ok()
+                {
+                    visit(ActionBody::MarketBuy { offer, radiant })?;
+                }
             }
         }
     }

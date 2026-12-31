@@ -66,14 +66,14 @@ pub(crate) fn worn_summon_stats(def: &CardDef, radiant: bool, stats: AttackHealt
     }
 }
 
-/// B2.7: "[3X/3X]" stats (Classic+ #69) are multiples of the tuned X, 0/0 without one, an X-cost X at most
-/// `X_CEILING` (R7372001). A `statsOverride` wins.
+/// B2.7: "+3X/+3X" stats (Classic+ #69) are multiples of the tuned X on top of the printed ones (R10343009), an
+/// X-cost X at most `X_CEILING` (R7372001). A `statsOverride` wins.
 fn x_stats_of(state: &GameState, face: &CardFace, instance: &CardInstance) -> Option<AttackHealth> {
     let multiples = face.x_stats?;
     let x = crate::mana::counted_x(state, instance);
     Some(AttackHealth {
-        attack: multiples.attack * x,
-        health: multiples.health * x,
+        attack: face.attack.unwrap_or(0) + multiples.attack * x,
+        health: face.health.unwrap_or(0) + multiples.health * x,
     })
 }
 

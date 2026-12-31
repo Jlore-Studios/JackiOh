@@ -152,13 +152,14 @@ store_union! {
 }
 
 store_union! {
-    /// R1452: a person or a ladder bot. Server-only (migration 0032: no client role reads `profiles.kind`),
+    /// R1452, R10417000: a person, a ladder bot or a device account. Server-only (migration 0032: no client role reads `profiles.kind`),
     /// so no response tells a bot's seat from a person's.
     #[derive(Default)]
     pub enum ProfileKind {
         #[default]
         Human = "human",
         Bot = "bot",
+        Device = "device",
     }
 }
 

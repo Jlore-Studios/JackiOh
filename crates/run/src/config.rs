@@ -1032,6 +1032,10 @@ pub const BG_RIVAL_RESULTS: usize = 3;
 pub const BG_NESTED_MAX: i32 = 3;
 /// A combat's own seed is a draw below this, so no player's client is sent the lobby's.
 pub const BG_COMBAT_SEEDS: i32 = 1_000_000_000;
+/// The fights a Battlegrounds puzzle is judged over, and the most it may name (R9971002).
+pub const BG_PUZZLE_FIGHTS: usize = 100;
+/// The most gold, Armor, tavern spells cast or gained stats a puzzle's position may write (R9971000).
+pub const BG_PUZZLE_NUMBER_MAX: i32 = 999;
 
 // ---- Battlegrounds: the bots (`battlegrounds::bot`), tuned in lobbies against each other. A worth is in tenths of
 // a point of Attack or Health. ----

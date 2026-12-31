@@ -250,6 +250,7 @@ mod r6370000_a_format_game {
     use super::*;
     use std::collections::BTreeSet;
 
+    use jackioh_engine::effects::better_in_every_way;
     use jackioh_engine::{Format, GameEvent, ReduceResult, Rng};
     use jackioh_server::actor::engine::{create_game_args, deal_random_deck_in, fold};
     use jackioh_server::actor::registry::stored_fold_args;
@@ -322,14 +323,28 @@ mod r6370000_a_format_game {
             .any(|card| card.id == *instance_id && GENERATES_OUTSIDE.contains(&card.def_id.as_str()))
     }
 
-    /// What `reduced` may make outside the format (R6369000): a Marketplace buy (R1853001), and what it newly
-    /// generates while a card of `GENERATES_OUTSIDE` or outside the format runs or resolves.
+    /// Whether `to` is better in every way than `from` (R7768002: VG #112 Level Juice, #137 Small Shopper) and
+    /// the format holds no Unit that is, so the draw fell back to every set (R6369000).
+    fn better_only_outside(format: Format, from: &str, to: &str) -> bool {
+        let Some(old) = jackioh_cards::CATALOG.get(from) else {
+            return false;
+        };
+        let better = Pinned::default().run(|| better_in_every_way(old, None));
+        better.iter().any(|def| def.id == to) && !better.iter().any(|def| format.holds(def.set))
+    }
+
+    /// What `reduced` may make outside the format (R6369000): a Marketplace buy (R1853001), a better Unit where
+    /// the format holds none, and what it newly generates while a card of `GENERATES_OUTSIDE` or outside the
+    /// format runs or resolves.
     fn made_outside(format: Format, before: &GameState, reduced: &ReduceResult) -> Vec<String> {
         let mut made: Vec<String> = reduced
             .events
             .iter()
             .filter_map(|event| match event {
                 GameEvent::MarketBought { def_id, .. } => Some(def_id.clone()),
+                GameEvent::Transformed { from_def_id, to_def_id, .. } => {
+                    better_only_outside(format, from_def_id, to_def_id).then(|| to_def_id.clone())
+                }
                 _ => None,
             })
             .collect();

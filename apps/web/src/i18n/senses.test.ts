@@ -294,7 +294,7 @@ describe("R9596000 Korean", () => {
     for (const [english, korean] of [
       ["Draw", "뽑기"],
       ["Switch position", "위치 변경"],
-      ["New offers at the start of each of your turns", "매 턴이 시작될 때 새 제안"],
+      ["Restocks at the start of each of your turns", "매 턴이 시작될 때 새 제안"],
       ["Last one solved.", "마지막 퍼즐을 풀었어요."],
       ["Gain “Activate: Spend your last 3 Notes on the song their mix plays.”", "“발동: 내 마지막 음표 3개를 소모합니다.”를 얻습니다."],
       ["Stats", "통계"],

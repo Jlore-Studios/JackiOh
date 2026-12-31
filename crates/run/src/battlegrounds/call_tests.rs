@@ -2,7 +2,11 @@
 
 use super::call::{BgAnswer, BgCall, bg_call};
 use super::testing::{Lobby, botted, entry};
-use super::{BgAction, BgPhase, BgState, BgStep, bg_all_ready};
+use super::{
+    BgAction, BgPhase, BgPuzzle, BgPuzzleCard, BgPuzzleGoal, BgPuzzlePosition, BgPuzzleSide, BgState, BgStep,
+    bg_all_ready, bg_puzzle_seeds,
+};
+use crate::config::BG_LANES;
 use jackioh_engine::PlayerId;
 
 fn bots(lobby: &Lobby, salt: &str) -> BgState {
@@ -124,4 +128,64 @@ fn a_lobby_that_has_fought_crosses_by_json() {
         serde_json::from_str::<BgCall>(&text).expect("the same call"),
         call
     );
+}
+
+#[test]
+fn the_puzzle_calls_answer() {
+    let content = Lobby::new("puzzle", 2).content;
+    let BgAnswer::PuzzleVersion { version } = bg_call(BgCall::PuzzleVersion, &content) else {
+        panic!("no version");
+    };
+    let side = |id: &str| {
+        let mut board = vec![None; BG_LANES];
+        board[0] = Some(BgPuzzleCard {
+            id: id.into(),
+            ..BgPuzzleCard::default()
+        });
+        BgPuzzleSide {
+            tier: 2,
+            health: 1,
+            hero: "bg-hero-mr-vanilla".into(),
+            board,
+            backrow: vec![None; BG_LANES],
+            ..BgPuzzleSide::default()
+        }
+    };
+    let puzzle = Box::new(BgPuzzle {
+        version,
+        position: BgPuzzlePosition {
+            round: 1,
+            solver: side("bg-krul"),
+            enemy: side("bg-a-wee-whelp"),
+            ..BgPuzzlePosition::default()
+        },
+        goal: BgPuzzleGoal::Win,
+        seeds: bg_puzzle_seeds("call"),
+    });
+    let log = vec![BgAction::Move { uid: 1, lane: 3 }];
+    // Through JSON, as the browser's call comes.
+    let through = |call: BgCall| {
+        let text = serde_json::to_string(&call).expect("a call in JSON");
+        bg_call(serde_json::from_str(&text).expect("the same call"), &content)
+    };
+    let BgAnswer::State { state } = through(BgCall::PuzzleTurn {
+        puzzle: puzzle.clone(),
+        log: log.clone(),
+    }) else {
+        panic!("no turn");
+    };
+    assert!(state.seats[0].board[2].is_some());
+    let BgAnswer::PuzzleVerdict { verdict } = through(BgCall::PuzzleVerdict {
+        puzzle: puzzle.clone(),
+        log,
+    }) else {
+        panic!("no verdict");
+    };
+    assert!(verdict.solved);
+    let refused = through(BgCall::PuzzleVerdict {
+        puzzle,
+        log: vec![BgAction::Concede],
+    });
+    let refusal = "action 0: That is no move in a puzzle.".to_string();
+    assert_eq!(refused, BgAnswer::Refused { refusal });
 }
