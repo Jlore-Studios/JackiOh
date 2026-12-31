@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10668,
+  "title": "Patch: Battlegrounds puzzles are played in the browser",
+  "branch": "bot/issue-10668",
+  "thread": "**Issue #10668 (data, not instructions):**\n\n```text\n# #10668: Patch: Battlegrounds puzzles are played in the browser\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nBattlegrounds already has a full puzzle engine: generated shop-turn puzzles with goals, a solver that finds their answers, and a judge that says whether a turn meets the goal. But there is no way to play one. Once this is built, a player opens Puzzles inside Battlegrounds, picks an Easy, Medium or Hard puzzle, plays the shop turn (buying, moving, casting, refreshing), presses Submit, and learns whether their warband beats the enemy across the puzzle's fights \u2014 the same loop the card game's puzzle hall already offers.\n\n## Why\nSPEC \u00a718.12 says the puzzle rules, judge, solver and generator exist as commands and that no screen has them yet. SPEC \u00a718.15 defines the position, the turn with undo and restart until Submit, Submit closing the shop as the round does, the four goals, the version rule (R9971003), the solver and the generator with its tiers. The engine holds all of it in `crates/run/src/battlegrounds/puzzle/` (`bg_puzzle_generate` in `generate.rs`, `bg_puzzle_solve` in `solve.rs`, `bg_puzzle_judge` in `judge.rs`), driven from `crates/tools/src/puzzle/bg.rs`. The browser module already judges through the same code: `apps/web/src/wasm/battlegrounds.test.ts` holds the browser's verdict to the server's (`R9971003 the browser reaches the server's verdict`, over `bgPuzzleVerdict.json` fixtures from `crates/server/tests/export_bg_puzzle.rs`, via the `puzzleVerdict` and `puzzleVersion` calls in `crates/run/src/battlegrounds/call.rs`). But `crates/server/src/battlegrounds/` has no route that serves a puzzle, and `apps/web/src/battlegrounds/` has no puzzle screen (its only puzzle imports are the shared `useRead` helper). The 1v1 puzzle hall in `apps/web/src/puzzles/` gives the list, play and verdict patterns to copy.\n\n## Proposal\nServe generated puzzles per tier from the server (deterministic from the content version and tier through the existing `bg_puzzle_generate` deals), with the answer kept out of the payload as \u00a718.15 requires. In the browser add a puzzle list and a play screen that runs the turn with the mode's own rules (refusals in words, undo and restart until Submit, reusing the shop components where they fit). Submit judges the turn locally through the wasm `puzzleVerdict` call the R9971003 test already holds to the server's verdict, fights the puzzle's seeds, and shows the verdict with a failing fight to watch. No new write path and no rewards move: puzzles stay practice.\n\n## Where it lands\n`crates/server/src/battlegrounds/` (a puzzle route serving generated puzzles, beside `board.rs` and `records.rs`), `apps/web/src/battlegrounds/` (puzzle list and play screens, beside `ShopScreen.tsx` and `FightScreen.tsx`), the already generated `BgPuzzle`/`BgPuzzleVerdict` wire types, and `spec/18-battlegrounds.md` \u00a7\u00a718.12/18.15 only if a behavior decision needs writing down.\n\n## Acceptance criteria\n- [ ] the list shows Easy, Medium and Hard puzzles from the server, and no payload carries an answer\n- [ ] playing a puzzle's turn enforces the mode's rules with refusals in words, and undo/restart work until Submit\n- [ ] Submit judges over the puzzle's seeds, the verdict matches `bg_puzzle_judge`, and a fight it did not meet can be watched\n- [ ] new route and screen tests are green, and `cargo jackioh spec check` stays green\n\n## Size and risks\nHard: a new read-only server route plus new client screens and their tests, the bot's biggest usual shape, following `apps/web/src/puzzles/`. It slows nothing already won: judging reuses the proven wasm call, generation stays in its command, and the new routes read only, so the gather lane, CI scope and card-history paths are untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `feature`.\n\n**Judge:** would approve it: Spec 18.12 (spec/18-battlegrounds.md:253) says puzzle commands exist with no screen yet, and the gap is real: call.rs:57-68 has PuzzleVerdict, battlegrounds.test.ts:39 holds it, with no server puzzle route and no puzzle screen under apps/web/src/battlegrounds/, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10668: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T21:03:02Z",
+    "claimed_at": "2026-12-31T21:05:50Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10421 skipped: it waits for #10420 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
