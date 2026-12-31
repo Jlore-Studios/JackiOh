@@ -16519,6 +16519,7 @@
       "queued_at": "2026-12-31T10:14:46Z",
       "run_id": "52946742955",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1910,
       "started_at": "2026-12-31T10:18:22Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -71942,9 +71943,33 @@
         "title": "Patch: hold the bot's trigger table to the mode's triggers",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "4bf2f653669062db7bd2116203d7995e4fd7cf42",
+        "issue": 10252,
+        "merged_at": "2026-12-31T11:41:40Z",
+        "n": 1910,
+        "pr": 10548,
+        "queued_at": "2026-12-31T11:41:40Z",
+        "sha": "88356e589417db15e0862f372e01f7a409acc51c",
+        "status": "queued",
+        "title": "Patch: bots sell their weakest Unit to afford a winning spell, backrow card or hero power",
+        "tries": 0
       }
     ],
-    "count": 1909
+    "count": 1910
   },
   "statistics": {
     "at": "2026-12-31T11:30:55Z"
