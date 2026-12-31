@@ -49397,12 +49397,9 @@
       "asks": [],
       "file_wait": {
         "behind": [
-          10658,
-          10639
+          10658
         ],
-        "building": [
-          10639
-        ],
+        "building": [],
         "ends": "2026-12-31T21:35:44Z",
         "paths": [
           "crates/server/src/battlegrounds/mod.rs",
