@@ -77569,7 +77569,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10682": {
+        "at": "2026-12-31T23:02:14Z",
+        "why": "It closes the real gap where changed-BG lobbies run through play_forced (crates/tools/src/fuzz.rs:858) without the duel's forged probes (crates/tools/src/fuzz.rs:28), capped at 16 lobbies (crates/tools/src/fuzz.rs:1259)."
+      }
+    },
     "auto_approved": [
       "2026-12-30T23:28:40Z",
       "2026-12-30T23:29:41Z",
