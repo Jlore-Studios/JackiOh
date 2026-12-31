@@ -17742,6 +17742,7 @@
         "tier": "strong",
         "why": "no line of the rule holds: no engine, AI, cross-crate, migration or large change; the alert looks like a false positive for a person to dismiss, so no file changes"
       },
+      "last_findings": [],
       "live": "building",
       "owner": "",
       "planned_at": "2026-12-31T12:42:14Z",
