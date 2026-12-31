@@ -18367,6 +18367,7 @@
     "10586": {
       "action": "review",
       "asks": [],
+      "cross_rounds": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T13:17:42Z",
