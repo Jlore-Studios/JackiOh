@@ -75315,7 +75315,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10631": {
+        "at": "2026-12-31T17:30:37Z",
+        "why": "Confirmed bot.rs:246 refreshes before cast(true) at :248 while worth.rs:901 prices Keep for the unaffordable wanted unit and spells.json:208 shows Rain Check is the only shop-aimed spell; the sim A/B gates the reorder."
+      }
+    },
     "auto_approved": [
       "2026-12-30T19:19:25Z",
       "2026-12-30T19:20:32Z",
