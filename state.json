@@ -15632,7 +15632,7 @@
       "waiting_comment": 8251017785
     },
     "10534": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-31T08:01:48Z",
@@ -15670,32 +15670,24 @@
         "reason": "planned on opus",
         "trail": "- said: Rating: hard, by line 1: the change edits `crates/engine/src/config.rs` and alters a rule's outcome.\n- Bash: {\"command\": \"cat crates/engine/src/effects/tune.rs | head -420; sed -n 560,640p crates/engine/src/config.rs; grep -rn \\\"TUNE_HARMFUL_KEYWORDS\\\" --include=* -r crates apps spec docs analysis 2>/dev/nu\u2026\n- Bash: {\"command\": \"cat crates/engine/src/effects/tune_live.rs; sed -n 1560,1680p crates/engine/tests/rules/giga.rs\"}\n- Bash: {\"command\": \"sed -n 55,70p spec/06-keywords/6.1-unit-keywords.md; cat spec/rulings/R10308002.md spec/rulings/R10343020.md; grep -rln \\\"Two-Man\\\" spec crates apps docs --include=*.md --include=*.rs --\u2026\n- Bash: {\"command\": \"sed -n 1790,1900p crates/ai/src/evaluate.rs; grep -n \\\"TwoMan\\\" -r crates/ai crates/cards/src crates/cards/tests crates/engine/src crates/shared/src crates/tools/src| head -80; grep -n -\u2026\n- Bash: {\"command\": \"sed -n 1,75p crates/engine/tests/rules/two_man.rs; cat crates/engine/tests/rules/fixtures/two_man.rs | head -90; sed -n 1,60p crates/engine/tests/rules/giga.rs; grep -n \\\"fn tune\\\" -A25 \u2026\n- Bash: {\"command\": \"ls crates/cards/patches crates/cards/patches/pending 2>/dev/null | head -40; git log --oneline -8 -- crates/engine/src/config.rs; git log --oneline --all -S\\\"KeywordKind::Wide,\\n]\\\" -- c\u2026\n- Bash: {\"command\": \"cat crates/cards/src/scripts/vainglorious_plus/t_smoke.rs | sed -n 1,150p; grep -rn \\\"remove_keywords\\\\|add_keywords\\\" crates --include=*.rs | grep -v \\\"^crates/engine/src/effects/tune.r\u2026\n- Bash: {\"command\": \"grep -no \\\"[^.]*TUNE_[A-Z_]*[^.]*\\\\.\\\\|[^.|]*never removes[^.|]*\\\\.\\\\|[^.|]*R10308002[^.|]*\\\\.\\\" spec/06-keywords/6.3-actions-and-verbs.md | cut -c1-900; grep -n \\\"Two-Man\\\" spec/06-keyw\u2026\n- Bash: {\"command\": \"grep -n -i \\\"engine-only\\\\|technical\\\\|no fragment\\\\|claims\\\\|pending fragment\\\" docs/issues-and-patches.md docs/ADDING_CARDS.md | cut -c1-400 | head -40; git log -12 --format='%h %s' --\u2026\n- tool error: Exit code 2 docs/issues-and-patches.md:146:| **Major** | `v0.X.0` | a set ships (`SHIPPED_SETS`, R1420), or the owner names the release a major (`MAJOR_RELEASES`, R9280001): `patches ship` names it a\u2026\n- Bash: {\"command\": \"sed -n 1,140p crates/cards/tests/cross/tune_live.rs; grep -n \\\"Wide\\\\|HARMFUL\\\\|Untributable\\\" -r crates/cards/tests crates/engine/tests crates/ai/tests crates/shared crates/engine/src/t\u2026\n- Bash: {\"command\": \"sed -n 180,200p docs/issues-and-patches.md; sed -n 325,350p docs/issues-and-patches.md; sed -n 405,430p docs/issues-and-patches.md; cat crates/tools/fuzz-corpus/README.md | head -60; sed\u2026\n- Bash: {\"command\": \"grep -n \\\"Never picked by\\\\|Nerf removes one\\\\|never a harmful\\\\|Can't Defend, Wide\\\" -r spec docs apps/web/src crates/shared/data | cut -c1-200; git log -1 --format=%ad; git show --stat\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn menu_offers\\\" -B12 -A45 crates/engine/src/effects/tune.rs; grep -n \\\"pub enum TuneItem\\\" -A14 crates/engine/src/effects/tune.rs; grep -n \\\"pub struct TuneOffer\\\" -A8 cra\u2026\n- Bash: {\"command\": \"grep -n -A12 '^| `classify\\\\|^| `cargo jackioh classify\\\\|classify' crates/tools/README.md | cut -c1-1800 | head -30; sed -n 97p spec/06-keywords/6.3-actions-and-verbs.md | grep -o \\\"Key\u2026\n- Bash: {\"command\": \"ls crates/engine/tests; grep -rn \\\"mod two_man\\\\|mod giga\\\\|two_man.rs\\\\|mod effects_tune\\\\|mod tune_live\\\" crates/engine/tests | head; grep -n \\\"fn \\\\|menu_offers\\\" crates/engine/tests/\u2026\n- Bash: {\"command\": \"grep -n \\\"comments\\\" crates/tools/README.md | cut -c1-700 | head; grep -n \\\"fn setup_catalog\\\" -A12 crates/engine/tests/rules/fixtures/harness.rs; grep -n \\\"smoke\\\\|Smoke\\\" spec/08-catal\u2026\n- Bash: {\"command\": \"cat crates/engine/tests/rules_3.rs crates/engine/tests/rules.rs | grep -v '^//' ; sed -n 1,12p crates/engine/tests/rules/mod_3.rs; grep -n \\\"fixtures\\\\|fn cloak\\\\|pub fn put_at\\\" crates/\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-10534/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue stands, with two corrections:\\n\\n- **\\u00a76.3 changes too.** The issue says no spec change, but\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1 (engine rules): it edits TUNE_HARMFUL_KEYWORDS in crates/engine/src/config.rs, which changes what a Nerf may remove\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-31T10:30:58Z",
-        "lifted": "2026-12-31T10:31:46Z",
-        "owner": "claude-3",
-        "since": "2026-12-31T10:10:58Z",
-        "until": "2026-12-31T10:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-31T07:53:56Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-31T11:52:19Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-31T08:01:53Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-6",
       "queued_at": "2026-12-31T07:49:36Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52926909965",
+      "run_id": "pending:4e28d565-1798717893",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-31T07:53:56Z",
+      "started_at": "2026-12-31T11:52:19Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -45515,9 +45507,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T11:43:53Z",
+    "at": "2026-12-31T11:52:19Z",
     "url": "",
-    "what": "build #10533 on claude-7"
+    "what": "build #10534 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-31T11:30:58Z",
