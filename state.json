@@ -14478,7 +14478,8 @@
     "10510": {
       "owner": "muse-3",
       "owner_since": "2026-12-31T04:15:38Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10511": {
       "owner": "muse-3",
@@ -69362,13 +69363,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -70758,6 +70752,13 @@
         "at": "2026-12-31T04:15:55Z",
         "number": 10509,
         "title": "Patch: an open engine prompt shows its countdown in the dialog",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T04:16:04Z",
+        "number": 10510,
+        "title": "Patch: the duel board loads the Jlards shop and queue UI only in a Jlards game",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
