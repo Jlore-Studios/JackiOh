@@ -1,7 +1,6 @@
-//! A Lock refuses plays and nothing else (§3.2, R688, R5380000, #5380): every other way a Unit enters a
-//! zone (a row each in the table below) leaves it in the Locked zone, damage and buffs kept, no event
-//! taking it off the field. One table, so a new placement path that loses a Unit to a Lock fails it
-//! (CLAUDE.md rule 15).
+//! A Lock refuses plays and nothing else (§3.2, R688, R5380000, #5380): every other way a Unit enters a zone
+//! (a row each in the table below) leaves it in the Locked zone, damage and buffs kept, no event taking it
+//! off the field. One table, so a new placement path that loses a Unit fails it (CLAUDE.md rule 15).
 
 use jackioh_engine::effects::{
     SwapArgs, fill_board, flicker, recruit, rotate, steal, summon, summon_pile, summon_random_from_hand,
@@ -20,7 +19,7 @@ use crate::rules::fixtures::harness::{
 const UNIT: &str = "stand-in (2) 2/2";
 /// Textless too, told from `UNIT` by its id.
 const MOVER: &str = "stand-in (2) 2/4";
-/// A Flying Unit: it may stand in the backrow (R1081000, R3543000).
+/// May stand in the backrow (R1081000, R3543000).
 const FLYER: &str = "stand-in (2) 2/2 Flying";
 /// A GIGA Unit, two lanes wide in both rows (R3546000).
 const GIGA_UNIT: &str = "stand-in (4) 4/4 GIGA";
@@ -29,26 +28,26 @@ const REBORN: &str = "stand-in (2) 2/2 Reborn";
 /// A Crater Unit: Locks its zone on arrival (R783010).
 const CRATER: &str = "stand-in (2) 2/2 Crater";
 
-/// Damage and buffs a row puts on its Unit first, which a move keeps (R14).
+/// Put on a row's Unit first; a move keeps them (R14).
 const HURT: i32 = 1;
 const BUFFED: AttackHealth = AttackHealth { attack: 1, health: 1 };
 
 /// Ways off the field other than dying.
 const GONE: [&str; 4] = ["bounced", "exiled", "burned", "enteredGraveyard"];
 
-/// What a row left: where its Unit must stand and what it must keep.
+/// Where a row's Unit must stand and what it must keep.
 struct Outcome {
     state: GameState,
     events: Vec<GameEvent>,
     at: ZoneSlot,
-    /// The Locked zone, still Locked after: `at`, or a zone a GIGA there covers.
+    /// Still Locked after: `at`, or a zone a GIGA there covers.
     locked: ZoneSlot,
     def_id: String,
-    /// The instance due there; `None` if the path makes one (a Transform).
+    /// `None` if the path makes a new instance (a Transform).
     id: Option<String>,
     /// Hurt and buffed before it moved, and must still be.
     kept: bool,
-    /// How many `destroyed` events may name it (a Reborn Unit dies once first).
+    /// `destroyed` events that may name it (a Reborn Unit dies once first).
     deaths: usize,
 }
 
@@ -130,7 +129,7 @@ fn swap_board() -> Effect {
     })
 }
 
-/// Why this row fails; `None` if its Unit stands whole in its Locked zone.
+/// Why this row fails; `None` if its Unit stands whole.
 fn check(name: &str, outcome: &Outcome) -> Option<String> {
     let state = &outcome.state;
     let at = outcome.at;
@@ -177,7 +176,7 @@ fn check(name: &str, outcome: &Outcome) -> Option<String> {
     None
 }
 
-/// A summon, no named zone, into the only empty unit zone, Locked (R64, R688).
+/// No named zone, the only empty one Locked (R64, R688).
 fn summon_into_the_last_zone() -> Outcome {
     let mut s = board("r5380000-summon");
     fill(&mut s, P1, &[1, 2, 3, 4]);
@@ -198,7 +197,7 @@ fn summon_for_the_enemy() -> Outcome {
     Outcome::new(s, events, unit_slot(P2, 5), UNIT)
 }
 
-/// A named-lane summon ("this lane", Reborn's zone) enters its Locked zone (R47).
+/// A named lane ("this lane", Reborn's zone), Locked (R47).
 fn summon_into_a_named_lane() -> Outcome {
     let mut s = board("r5380000-named-lane");
     lock_zone(&mut s, unit_slot(P1, 3));
@@ -206,7 +205,7 @@ fn summon_into_a_named_lane() -> Outcome {
     Outcome::new(s, events, unit_slot(P1, 3), UNIT)
 }
 
-/// A Flying Unit, its unit row full, takes the all-Locked backrow (R2248000).
+/// Its unit row full, it takes the all-Locked backrow (R2248000).
 fn summon_a_flyer_into_the_backrow() -> Outcome {
     let mut s = board("r5380000-flyer");
     fill(&mut s, P1, &[1, 2, 3, 4, 5]);
@@ -244,7 +243,7 @@ fn recruit_into_the_last_zone() -> Outcome {
     Outcome::new(s, events, unit_slot(P1, 5), MOVER).of(&id)
 }
 
-/// M #63's summon from hand, the only empty zone Locked (R1083, R5380002).
+/// M #63's, the only empty zone Locked (R1083, R5380002).
 fn summon_from_the_hand() -> Outcome {
     let mut s = board("r5380000-from-hand");
     fill(&mut s, P1, &[1, 2, 3, 4]);
@@ -255,7 +254,7 @@ fn summon_from_the_hand() -> Outcome {
     Outcome::new(s, events, unit_slot(P1, 5), MOVER).of(&id)
 }
 
-/// A steal whose only room is Locked lands there, still hurt and buffed (R15, R14).
+/// Its only room Locked, it lands there, still hurt and buffed (R15, R14).
 fn steal_into_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-steal");
     let id = hurt(&mut s, MOVER, unit_slot(P2, 2));
@@ -265,7 +264,7 @@ fn steal_into_a_locked_zone() -> Outcome {
     Outcome::new(s, events, unit_slot(P1, 2), MOVER).of(&id).kept()
 }
 
-/// A stolen GIGA whose only fit spans a Locked zone lands there (R3546003).
+/// A stolen GIGA whose only fit spans a Locked zone (R3546003).
 fn steal_a_giga_over_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-steal-giga");
     let id = put_at(&mut s, GIGA_UNIT, unit_slot(P2, 1)).id;
@@ -275,7 +274,7 @@ fn steal_a_giga_over_a_locked_zone() -> Outcome {
     Outcome::new(s, events, unit_slot(P1, 1), GIGA_UNIT).of(&id)
 }
 
-/// A rotation (Silly Silas) moves a Unit into a Locked zone (R831000).
+/// Silly Silas's rotation (R831000).
 fn rotate_into_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-rotate");
     let id = hurt(&mut s, MOVER, unit_slot(P1, 1));
@@ -284,7 +283,7 @@ fn rotate_into_a_locked_zone() -> Outcome {
     Outcome::new(s, events, unit_slot(P1, 2), MOVER).of(&id).kept()
 }
 
-/// Pocket Chaos's board swap: p1's Unit to p2's Locked zone (R5380000).
+/// Pocket Chaos's board swap (R5380000).
 fn swap_into_the_enemys_locked_zone() -> Outcome {
     let mut s = board("r5380000-swap-mine");
     let id = hurt(&mut s, MOVER, unit_slot(P1, 3));
@@ -311,7 +310,7 @@ fn swap_a_flyer_into_a_locked_backrow_zone() -> Outcome {
     Outcome::new(s, events, back_slot(P2, 2), FLYER).of(&id)
 }
 
-/// The same, a GIGA with one of its four zones Locked (R3546003).
+/// The same, one of a GIGA's four zones Locked (R3546003).
 fn swap_a_giga_over_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-swap-giga");
     let id = put_at(&mut s, GIGA_UNIT, unit_slot(P1, 1)).id;
@@ -322,7 +321,7 @@ fn swap_a_giga_over_a_locked_zone() -> Outcome {
         .locked_at(unit_slot(P2, 2))
 }
 
-/// A Reborn Unit dies in its Locked zone and returns to it (R64).
+/// It dies in its Locked zone and returns to it (R64).
 fn reborn_returns_into_its_locked_zone() -> Outcome {
     let mut s = board("r5380000-reborn");
     let id = put_at(&mut s, REBORN, unit_slot(P1, 1)).id;
@@ -348,7 +347,7 @@ fn animate_into_a_locked_zone() -> Outcome {
     Outcome::new(s, events, unit_slot(P1, 3), &spatula.id).of(&id)
 }
 
-/// It returns to its Locked home at cleanup (B3.1 rule 6, R688).
+/// At cleanup (B3.1 rule 6, R688).
 fn return_home_into_a_locked_zone() -> Outcome {
     let mut s = playing("r5380000-return");
     let id = put_at(&mut s, &spatula.id, back_slot(P1, 3)).id;
@@ -361,8 +360,8 @@ fn return_home_into_a_locked_zone() -> Outcome {
     Outcome::new(s, events, back_slot(P1, 3), &spatula.id).of(&id)
 }
 
-/// At cleanup it tops the pile it stepped off, its Locked home, again: the move stacks past the Lock
-/// (B5 E21, R688, `accepts_stack_card`'s `move_`).
+/// At cleanup it tops the pile it stepped off again: the move stacks past the Lock (B5 E21, R688,
+/// `accepts_stack_card`'s `move_`).
 fn return_onto_a_locked_pile() -> Outcome {
     let mut s = playing("r5380000-return-pile");
     let under = put_at(&mut s, &banner.id, back_slot(P1, 3)).id;
@@ -393,7 +392,7 @@ fn return_onto_a_locked_pile() -> Outcome {
     Outcome::new(s, events, back_slot(P1, 3), &spatula.id).of(&top.id)
 }
 
-/// A summon stacking onto a named, occupied, Locked lane tops its pile (§3.2, R47, R688).
+/// A summon onto a named, occupied, Locked lane tops its pile (§3.2, R47, R688).
 fn stack_onto_a_locked_unit() -> Outcome {
     let mut s = board("r5380000-stack");
     let under = put_at(&mut s, UNIT, unit_slot(P1, 3)).id;
@@ -412,7 +411,7 @@ fn stack_onto_a_locked_unit() -> Outcome {
     Outcome::new(s, events, unit_slot(P1, 3), MOVER)
 }
 
-/// A Transform in a Locked zone leaves the new Unit there (R35, R691).
+/// The new Unit stays there (R35, R691).
 fn transform_in_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-transform");
     let id = put_at(&mut s, UNIT, unit_slot(P1, 2)).id;
@@ -424,7 +423,7 @@ fn transform_in_a_locked_zone() -> Outcome {
     Outcome::new(s, events, unit_slot(P1, 2), MOVER)
 }
 
-/// A flicker leaves and re-enters the same Locked zone (R688).
+/// It re-enters the same zone (R688).
 fn flicker_in_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-flicker");
     let id = put_at(&mut s, UNIT, unit_slot(P1, 2)).id;
@@ -438,7 +437,7 @@ fn flicker_in_a_locked_zone() -> Outcome {
     Outcome::new(s, events, unit_slot(P1, 2), UNIT).of(&id)
 }
 
-/// A captor's capture under its pile's top (R1284) resumes in the Locked zone when the top dies.
+/// A captor's capture under its pile's top (R1284) resumes when the top dies.
 fn uncovered_in_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-uncovered");
     let top = put_at(&mut s, UNIT, unit_slot(P1, 2)).id;
@@ -451,7 +450,7 @@ fn uncovered_in_a_locked_zone() -> Outcome {
     Outcome::new(s, events, unit_slot(P1, 2), MOVER).of(&captive.id)
 }
 
-/// A GIGA summon, no named zone, whose only fit spans a Locked zone (R3546000, R688).
+/// No named zone, the only fit spanning a Locked one (R3546000, R688).
 fn summon_a_giga_over_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-summon-giga");
     fill(&mut s, P1, &[3, 4, 5]);
@@ -460,7 +459,7 @@ fn summon_a_giga_over_a_locked_zone() -> Outcome {
     Outcome::new(s, events, unit_slot(P1, 1), GIGA_UNIT).locked_at(unit_slot(P1, 2))
 }
 
-/// A Crater Unit Locks its own zone on arrival and stays (R783010).
+/// A Crater Unit Locks its own zone on arrival (R783010).
 fn crater_locks_its_own_zone() -> Outcome {
     let mut s = board("r5380000-crater");
     let events = resolve(&mut s, summon(json_as(json!({ "defId": CRATER, "lane": 2 }))));

@@ -1,7 +1,6 @@
-//! What a player may see (SPEC §10.8), which the client renders and nothing else; part 1's type freeze
-//! (SURFACE §6.4). serde cannot tag on a boolean, so `BackrowView` (`faceDown`) and `PendingView` (`forYou`)
-//! are each an enum of two structs carrying it, read first so a malformed member is an error, never the other
-//! member.
+//! What a player may see (SPEC §10.8), all the client renders; part 1's type freeze (SURFACE §6.4). serde
+//! cannot tag on a boolean, so `BackrowView` (`faceDown`) and `PendingView` (`forYou`) are each an enum of
+//! two structs carrying it, read first so a malformed member is an error, never the other member.
 
 use indexmap::IndexMap;
 use serde::de::Error as _;
@@ -20,7 +19,7 @@ use crate::wire::events::{GameEvent, GameResult, Position, SecretChoice, Starsca
 use crate::wire::string_union;
 
 string_union! {
-    /// The phase of a game (§2, `GameState.phase`, `PlayerView.phase`).
+    /// §2: `GameState.phase`, `PlayerView.phase`.
     pub enum Phase {
         Setup = "setup",
         Mulligan = "mulligan",
@@ -31,8 +30,7 @@ string_union! {
     }
 }
 
-/// R3548001: what of a Woozy-stamped card its owner's view blurs, for the client to render (CLAUDE.md rule
-/// 7).
+/// R3548001: what of a Woozy-stamped card its owner's view blurs; the client renders it (CLAUDE.md rule 7).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -81,17 +79,17 @@ pub struct CardView {
     pub evolved: Option<bool>,
     /// Cost now (§6.3 Cost, R65); "X" cards show 0 until X is chosen.
     pub cost: i32,
-    /// R81, §10.8: on an "A embiggen B" card in the viewer's own hand, its embiggen price now (§10.5 step 1).
+    /// R81, §10.8: on the viewer's own "A embiggen B" hand card, its embiggen price now (§10.5 step 1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub embiggen_cost: Option<i32>,
-    /// R2268000, §10.8: on the viewer's own hand card asking a Tribute (§6.3 "Tribute X"), the X it asks now,
-    /// tuned (R386), less its owner's Floats (R1841003). Absent at 0.
+    /// R2268000, §10.8: on the viewer's own hand card, the "Tribute X" (§6.3) it asks now, tuned (R386), less
+    /// its owner's Floats (R1841003). Absent at 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tribute: Option<i32>,
-    /// R9762003: on the viewer's own hand card that is GIGA and wide (R9762000), so its landing is drawn over
-    /// its whole side.
+    /// R9762003: the viewer's own hand card is GIGA and wide (R9762000), so its landing covers its whole
+    /// side.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub wide: Option<bool>,
@@ -116,7 +114,7 @@ pub struct CardView {
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub condition_active: Option<bool>,
     /// R667, §10.8: Classic #87's warning: a readable field card would counter the viewer's own hand card at
-    /// every price it could be played at now.
+    /// every price playable now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub countered_on_play: Option<bool>,
@@ -124,8 +122,8 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub allured_on_play: Option<bool>,
-    /// R1844001, §10.8: the Pareto hint (Stinkyscape #147): the judge calls the viewer's own hand card
-    /// optimal now, while the hint shows.
+    /// R1844001, §10.8: the Pareto hint (Stinkyscape #147), while it shows: the judge calls the viewer's own
+    /// hand card optimal now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub pareto_optimal: Option<bool>,
@@ -149,8 +147,8 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub tradable: Option<bool>,
-    /// R9663030, §10.8: the viewer's own hand Unit may attack from the hand now, by `legal_actions`. The
-    /// client draws an aura around it.
+    /// R9663030, §10.8: the viewer's own hand Unit may attack from the hand now, by `legal_actions`; the
+    /// client draws an aura.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub attacks_from_hand: Option<bool>,
@@ -158,27 +156,26 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub disenchant_reason: Option<String>,
-    /// R7760020, §10.8: `tradable` for Disenchant. The client offers its drag to the graveyard by it.
+    /// R7760020, §10.8: `tradable` for Disenchant; lets the client drag it to the graveyard.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub disenchantable: Option<bool>,
-    /// R7760000, §10.8: the viewer has spent this own hand card's Once Per Game, so its marked effect will
-    /// not happen.
+    /// R7760000, §10.8: the viewer spent this own hand card's Once Per Game, so its marked effect will not
+    /// happen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub once_per_game_spent: Option<bool>,
-    /// R90, §10.8: R90's bound dropped choice combinations from this own hand card's plays in `legalActions`;
-    /// the first plays still offer every pick.
+    /// R90, §10.8: R90's bound dropped choice combinations of this own hand card from `legalActions`; the
+    /// first plays still offer every pick.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub choices_truncated: Option<bool>,
-    /// R280, §10.8: the card's formula values now, from its `preview` hook. Only on a card the viewer may
-    /// read.
+    /// R280, §10.8: its formula values now (`preview` hook). Only on a card the viewer may read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub preview: Option<Vec<PreviewValue>>,
-    /// R7203050, §10.8: on the viewer's own hand card, the board each set of declared choices would leave,
-    /// from its `mode_preview` hook.
+    /// R7203050, §10.8: on the viewer's own hand card, the board each set of declared choices would leave
+    /// (`mode_preview` hook).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mode_preview: Option<Vec<ModePreview>>,
@@ -191,27 +188,27 @@ pub struct CardView {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub spell_damage: Option<i32>,
     // ---- B2.7, B3, B5 ----
-    /// B2.7: the card's type now, only where not its definition's.
+    /// B2.7: its type now, only where not its definition's.
     #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub type_: Option<CardType>,
-    /// MD-B15, R923: the card's tags if not its definition's, granted included (R1176000).
+    /// MD-B15, R923: its tags where not its definition's, granted included (R1176000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tags: Option<Vec<Tag>>,
-    /// B3.3, R385: the card's Brittle count, if it has one and the viewer may read it.
+    /// B3.3, R385: its Brittle count, if the viewer may read it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub brittle: Option<i32>,
-    /// R980: the card's element (Meditative #40), if the viewer may read it and a Feng Shui acts.
+    /// R980: its element (Meditative #40), if the viewer may read it and a Feng Shui acts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub element: Option<CardElement>,
-    /// B3.4, R386: the card's declared numbers now, for the face's `{key}`s.
+    /// B3.4, R386: its declared numbers now, for the face's `{key}`s.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub params: Option<IndexMap<String, i32>>,
-    /// B3.4, R386: what Degrade and Upgrade changed on the card, if the viewer may read it.
+    /// B3.4, R386: what Degrade and Upgrade changed on it, if the viewer may read it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tuning: Option<Tuning>,
@@ -219,15 +216,15 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub enchantments: Option<Vec<Enchantment>>,
-    /// B5 E38, R243: the keywords the viewer's own hand card will carry onto the field, where not its face's.
+    /// B5 E38, R243: the keywords the viewer's own hand card will bring to the field, where not its face's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub keywords: Option<Vec<Keyword>>,
-    /// R437: the marks on the card (an effect aimed at it, waiting), to both.
+    /// R437: its marks (an effect aimed at it, waiting), to both.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub marks: Option<Vec<CardMark>>,
-    /// B3.2, R384: the card's Activate abilities, for its controller while on the field.
+    /// B3.2, R384: its Activate abilities, for its controller while on the field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub activations: Option<Vec<ActivationView>>,
@@ -240,13 +237,12 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub copies: Option<CopiedTextView>,
-    /// R1848003: the X an X-cost card is set at (its price and the X it is played for). Only on a card the
-    /// viewer may read.
+    /// R1848003: the X an X-cost card is set at (its price and the X played for). Only on a card the viewer
+    /// may read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fixed_x: Option<i32>,
-    /// R5865303, R5865304: the numbers printed on it when made (`CardInstance.stamped`). Only on a card the
-    /// viewer may read.
+    /// R5865303, R5865304: `CardInstance.stamped`. Only on a card the viewer may read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub stamped: Option<IndexMap<String, i32>>,
@@ -259,7 +255,7 @@ pub struct CardView {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub heroic: Option<HeroicView>,
     /// R7771000: its rank (VG #209 to #213), a Unit's with its BOOSTs and shifts, while a ranked Field Spell
-    /// stands and once drawn; only on a card the viewer may read. The client draws it as a badge.
+    /// stands and once drawn; only on a card the viewer may read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub rank: Option<i32>,
@@ -292,14 +288,14 @@ pub struct QuestOpenView {
     pub progress: i32,
     pub goal: i32,
     pub rewards: Vec<QuestItemView>,
-    /// R1854002: the cost a "play a card that costs …" goal needs, if one is held.
+    /// R1854002: the cost a "play a card that costs …" goal needs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cost: Option<i32>,
 }
 
 string_union! {
-    /// R1854000: where a staged quest's line stands with one of its stages.
+    /// R1854000: where a staged quest's line stands with one stage.
     pub enum QuestStageState {
         Done = "done",
         Current = "current",
@@ -308,7 +304,7 @@ string_union! {
 }
 
 /// R1854000, §10.8: one stage of a staged quest, public: its goals (the drawn one once open, else every
-/// candidate), reward text and, while the line waits on it, the turns left (R1854004).
+/// candidate), reward and, while the line waits on it, the turns left (R1854004).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -326,8 +322,8 @@ pub struct QuestStageView {
     pub hear_back: Option<i32>,
 }
 
-/// B5 E33, R404, §10.8: a quest line on the board: its open quests, progress as "1/2", and `auras` held while
-/// the card stays. R1854000: a staged line adds its stages.
+/// B5 E33, R404, §10.8: a quest line on the board: open quests, progress as "1/2", and `auras` held while the
+/// card stays. R1854000: a staged line adds its stages.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -361,8 +357,7 @@ pub struct CopiedTextView {
 
 /// B3.4, R386: the lasting changes Degrade, Upgrade and KY's Constant made to one card, kept in every zone
 /// (R78 does not reset it), cost's as `costMod`: `x` steps numbered keywords or X, `numbers` declared
-/// numbers, `set` sets either outright over steps, `taken` holds End Times' cuts (R4828000), `luckCancelled`
-/// what Lucky and Unlucky cancelled (R6554000).
+/// numbers, `set` sets either outright over steps, `taken` (R4828000), `luckCancelled` (R6554000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -397,8 +392,8 @@ pub struct Tuning {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub taken: Option<IndexMap<String, i32>>,
-    /// R6554000: what Lucky and Unlucky on the face as tuning leaves it cancelled off each other, by keyword
-    /// (`"Lucky"`, `"Unlucky"`), settled by `luck::settle`.
+    /// R6554000: what Lucky and Unlucky on the tuned face cancelled off each other, by keyword (`"Lucky"`,
+    /// `"Unlucky"`), settled by `luck::settle`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub luck_cancelled: Option<IndexMap<String, i32>>,
@@ -418,8 +413,8 @@ pub enum Enchantment {
     },
     CastOnDraw,
     TargetEnemies,
-    /// Classic #55's end-of-turn swap, carried by the Book it became so it goes on (R671). No swap picks
-    /// `from`, which started it.
+    /// Classic #55's end-of-turn swap, carried by the Book it became (R671). No swap picks `from`, which
+    /// started it.
     SwapsBook {
         from: String,
     },
@@ -438,7 +433,7 @@ pub enum Enchantment {
         group: String,
         amount: i32,
     },
-    /// R8341006: Overload given to a card, paid as it resolves.
+    /// R8341006: Overload, paid as it resolves.
     Overload {
         amount: i32,
     },
@@ -448,7 +443,7 @@ pub enum Enchantment {
     },
 }
 
-/// R437: a mark on a card, and the color key ("purple") it is drawn with.
+/// R437: a mark on a card and its color key ("purple").
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -482,13 +477,13 @@ pub struct ActivationView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cooldown_turns_left: Option<i32>,
-    /// R3291000: the fused ingredient whose text prints the ability, whose art the picker wears; absent for
-    /// the card's own or the engine's.
+    /// R3291000: the fused ingredient printing the ability, whose art the picker wears; absent for the card's
+    /// own or the engine's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub printed_on: Option<ActivationSource>,
-    /// R5236001: the Durability left, one counter all its Activates share, the ability refused at `Some(0)`.
-    /// Absent without Durability and on engine abilities (R5236000).
+    /// R5236001: the Durability left, one counter all its Activates share, refused at `Some(0)`. Absent
+    /// without Durability and on engine abilities (R5236000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub durability_left: Option<i32>,
@@ -524,9 +519,8 @@ pub struct AttacksView {
 }
 
 /// R280: a card's formula ("+1 per card in your exile") and its value now; `display` is its word, if any
-/// (#93's grade 3 is "C", R372), which a client prints instead of the number, never deriving one from the
-/// other. `ids` are the cards a set formula counts, for a client to mark; the hook never names a card its
-/// controller may not read.
+/// (#93's grade 3 is "C", R372), printed instead of the number, neither derived from the other. `ids` are the
+/// cards a set formula counts, for a client to mark; the hook never names one its controller may not read.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -545,8 +539,8 @@ pub struct PreviewValue {
     pub ids: Option<Vec<String>>,
 }
 
-/// R7203050, §10.8: the board a play of the viewer's own hand card with `modes` declared (R81) would leave,
-/// as both seats' `view_for` shows it, face-down cards face-down.
+/// R7203050, §10.8: the board playing the viewer's own hand card with `modes` (R81) would leave, as both
+/// seats' `view_for` shows it, face-down cards face-down.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -560,7 +554,7 @@ pub struct ModePreview {
 }
 
 /// R2321000, §10.8: a count a field card keeps on this Unit (`Script.tallies`), with the keeper's catalog id.
-/// Only from a card the viewer may read, so a face-down card's count stays hidden.
+/// Only from a card the viewer may read, so a face-down card's stays hidden.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -589,11 +583,11 @@ pub struct Counters {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub grade: Option<i32>,
-    /// R3540000: the Unit's Burn, absent at none; it ticks once at the end of the turn (R4154000).
+    /// R3540000: absent at none; it ticks once at the end of the turn (R4154000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub burn: Option<i32>,
-    /// R3540000: the Unit's Toxic, absent at none; it ticks at its controller's turn start.
+    /// R3540000: absent at none; it ticks at its controller's turn start.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub toxic: Option<i32>,
@@ -613,8 +607,8 @@ pub struct AnimatedView {
     pub home: Option<i32>,
 }
 
-/// A unit on the field, with `CardView`'s fields but the hand-only `embiggenCost` and `tribute`, and
-/// `attack`, `health` and `keywords` required.
+/// A unit on the field: `CardView`'s fields but the hand-only `embiggenCost` and `tribute`, with `attack`,
+/// `health` and `keywords` required.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -690,8 +684,8 @@ pub struct UnitView {
     pub counters: Counters,
     /// The dormant cards under this one in its Stack pile (§3.2, R13).
     pub buried: i32,
-    /// R10178000: those `buried` cards, top first, each a card the viewer may read or a bare back; absent
-    /// when none, and on an entry of this list.
+    /// R10178000: those `buried` cards, top first, each one the viewer may read or a bare back; absent on an
+    /// entry of this list.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub beneath: Option<Vec<BackrowView>>,
@@ -700,12 +694,12 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub vanilla: Option<bool>,
-    /// B3.1, R383: a Field Spell, Trap or Field Trap standing in a unit zone as a Unit; `home` is the backrow
-    /// lane an "Animated on your turn" card returns to at cleanup, meanwhile `SideView.reserved`.
+    /// B3.1, R383: a Field Spell, Trap or Field Trap in a unit zone as a Unit; `home` is the backrow lane an
+    /// "Animated on your turn" card returns to at cleanup, meanwhile `SideView.reserved`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub animated: Option<AnimatedView>,
-    /// B5 E35: the unit has gone Berserk, a status lost when it leaves the field.
+    /// B5 E35: gone Berserk, a status lost on leaving the field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub berserk: Option<bool>,
@@ -713,7 +707,7 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub frozen: Option<bool>,
-    /// R1839000, R1839001: Dormant, public: unable to attack or be attacked, targeted or reached by an effect
+    /// R1839000, R1839001: Dormant, public: cannot attack or be attacked, targeted or reached by an effect
     /// until it awakens, after `turns` of its controller's turn starts (absent: when an effect wakes it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -722,7 +716,7 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub frozen_forever: Option<bool>,
-    /// R1852000, R1852005: a Starship, public: the `pieces` fused in, oldest first, and the `name` it took on
+    /// R1852000, R1852005: a Starship, public: the `pieces` fused in, oldest first, and its `name` from
     /// launch.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -731,8 +725,8 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub chinese: Option<bool>,
-    /// MD-D5, R1121: the enemy Units an `attack_mods` entry would apply to if this Unit attacked them now,
-    /// the drag layer's yellow (R195); only on the viewer's own attackers that may act, never empty.
+    /// MD-D5, R1121: the enemy Units an `attack_mods` entry would apply to if attacked now, the drag layer's
+    /// yellow (R195); only on the viewer's own attackers that may act, never empty.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub condition_targets: Option<Vec<String>>,
@@ -760,7 +754,7 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub wide: Option<bool>,
-    /// ME-GRANT (MD-D13): the Death abilities other cards granted this Unit, as its lines read.
+    /// ME-GRANT (MD-D13): Deaths other cards granted this Unit, as its lines read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub grants: Option<Vec<String>>,
@@ -781,13 +775,12 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attack_reason: Option<String>,
-    /// R3821000: why the viewer's own unit cannot switch position now, like `attack_reason`; only in its
-    /// controller's main phase with no prompt open, so a spent unit says it has acted.
+    /// R3821000: why the viewer's own unit cannot switch position now; only in its controller's main phase
+    /// with no prompt open, so a spent unit says it has acted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub switch_reason: Option<String>,
-    /// R2321000: the counts readable field cards keep on this Unit, in R68's order of the keepers; absent
-    /// when none.
+    /// R2321000: the counts readable field cards keep on this Unit, in R68's order of the keepers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tallies: Option<Vec<TallyView>>,
@@ -795,7 +788,7 @@ pub struct UnitView {
     #[serde(rename = "tipsyBlur", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub woozy_blur: Option<WoozyBlur>,
-    /// R3554007: the shared damage chain this Unit is in, on both seats. Absent with none (D14).
+    /// R3554007: the shared damage chain it is in, on both seats. Absent with none (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub shared_chain: Option<u32>,
@@ -803,12 +796,12 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub split_chain: Option<u32>,
-    /// R8389010: the chain an aura holds this Unit in (VG #61 Churnwalker's), on both seats: `spread` or
-    /// `shared` from an enemy's, `split` from its own side's.
+    /// R8389010: the chain an aura holds it in (VG #61 Churnwalker's), on both seats: `spread` or `shared`
+    /// from an enemy's, `split` from its own side's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub aura_chain: Option<crate::geometry::ChainKind>,
-    /// R5865314 (VG #54 Viola): the plays this Unit tracks, oldest first, on both seats.
+    /// R5865314 (VG #54 Viola): the plays it tracks, oldest first, on both seats.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tracked_plays: Option<Vec<crate::recursion_log::FaceUpPlay>>,
@@ -822,8 +815,8 @@ pub struct UnitView {
     pub rank: Option<i32>,
 }
 
-/// A public backrow card's counters: `grade` is #93's, 1..6, its letter E..S named by the engine so a client
-/// never works it out (R372); `plague` its Plague Counters (§6.3, B5 E19).
+/// A public backrow card's counters: `grade` is #93's, 1..6, its letter E..S named by the engine, never
+/// worked out by a client (R372); `plague` its Plague Counters (§6.3, B5 E19).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -851,8 +844,7 @@ pub struct BackrowCounters {
     pub toxic: Option<i32>,
 }
 
-/// The public member of `BackrowView`, with `CardView`'s fields but the hand-only `embiggenCost` and
-/// `tribute`.
+/// The public member of `BackrowView`: `CardView`'s fields but the hand-only `embiggenCost` and `tribute`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -964,7 +956,7 @@ pub struct PublicBackrowView {
     pub owner: PlayerId,
     pub controller: PlayerId,
     /// R351, R371: on the controller's own view of a still face-down Trap or Field Trap, which it reads (R33)
-    /// and the other player sees as a back. Absent on public cards and a fired Field Trap.
+    /// and the other player sees as a back. Absent once public or fired.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub unrevealed: Option<bool>,
@@ -972,7 +964,7 @@ pub struct PublicBackrowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub reveal_at: Option<RevealAt>,
-    /// R243, §6.3 Vanilla: the card's text is gone, as `UnitView.vanilla`.
+    /// R243, §6.3 Vanilla: as `UnitView.vanilla`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub vanilla: Option<bool>,
@@ -998,8 +990,7 @@ pub struct PublicBackrowView {
     pub woozy_blur: Option<WoozyBlur>,
 }
 
-/// The face-down member of `BackrowView`: §10.8 grants the non-controller only that something is there and
-/// its cost (R351).
+/// The face-down member of `BackrowView`: §10.8 grants the non-controller only its presence and cost (R351).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1012,11 +1003,11 @@ pub struct FaceDownBackrowView {
     #[cfg_attr(feature = "ts", ts(type = "true"))]
     pub face_down: bool,
     /// R351, R370: a face-down Trap's cost, shown to both players as its controller sees it (§6.3 Cost, R65),
-    /// on every top card but never on one beneath a pile (R10178000), whose back is drawn without it.
+    /// on every top card but never on one beneath a pile (R10178000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cost: Option<i32>,
-    /// B5 E19, R471: the face-down card's Plague Counters, public as tokens are. Absent at none.
+    /// B5 E19, R471: its Plague Counters, public as tokens are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub plague: Option<i32>,
@@ -1028,7 +1019,7 @@ pub struct FaceDownBackrowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub beneath: Option<Vec<BackrowView>>,
-    /// R437: the face-down card's marks, which who may not read it sees on its back (R33).
+    /// R437: its marks, seen on its back by who may not read it (R33).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub marks: Option<Vec<CardMark>>,
@@ -1056,9 +1047,9 @@ pub struct HiddenTargetView {
     pub zone: ZoneRef,
 }
 
-/// A backrow zone: a public card or a face-down trap (§3, §10.8, R351); an empty zone is `None`. A public
-/// card names its `owner` and `controller`, because R33 keys readability on the controller and a steal, swap
-/// or rotation can leave it in another's backrow.
+/// A backrow zone: a public card or a face-down trap (§3, §10.8, R351). A public card names its `owner` and
+/// `controller`, because R33 keys readability on the controller and a steal, swap or rotation can leave it in
+/// another's backrow.
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1090,7 +1081,7 @@ impl<'de> Deserialize<'de> for BackrowView {
     }
 }
 
-/// A Heroic Power on the field (§8 #98, R43, R752), as the client needs it to act.
+/// A Heroic Power on the field (§8 #98, R43, R752), as the client acts on it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1102,7 +1093,7 @@ pub struct HeroPowerView {
     /// #98's instance, for its `activate {instanceId}` (§10.2).
     pub instance_id: String,
     pub def_id: String,
-    /// The power's stored name (R103), its Activate ability's id.
+    /// Its stored name (R103), its Activate ability's id.
     pub name: String,
     /// Its name on the card's face (R752): "Expedition Map", "Tank Up" on a Radiant Armor Up.
     pub title: String,
@@ -1123,11 +1114,11 @@ pub struct HeroView {
     /// The Armor §4.4 step 2 takes from each hit on this hero: its own plus every granting backrow card's
     /// (R124), so it drops when a granter leaves.
     pub armor: i32,
-    /// R3540000: this hero's Burn, absent at none; it ticks once at the end of the turn (R4154000).
+    /// R3540000: absent at none; it ticks once at the end of the turn (R4154000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub burn: Option<i32>,
-    /// R3540000: this hero's Toxic, absent at none; it ticks at its owner's turn start.
+    /// R3540000: absent at none; it ticks at its owner's turn start.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub toxic: Option<i32>,
@@ -1136,8 +1127,7 @@ pub struct HeroView {
     pub powers: Vec<HeroPowerView>,
     /// The first of `powers`, for a single-button hero panel.
     pub power: Option<HeroPowerView>,
-    /// #936 S3, B61: in a Duos duel, this hero's team pool and whether its own HP is spent, public. Absent in
-    /// 1v1.
+    /// #936 S3, B61: in a Duos duel, this hero's team pool and whether its own HP is spent, public.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub duos: Option<DuosLife>,
@@ -1145,8 +1135,8 @@ pub struct HeroView {
 
 /// One player-level modifier (§10.1 `PlayerState.mods`) on the hero panel. `id` is the one §10.3's
 /// `modifierChanged` names for both seats, so badge and animation agree; `label`, from its kind, numbers and
-/// (while R48 keeps it dormant) timing, is all it reveals, never `sourceId` or its card, so no face-down card
-/// leaks on a badge.
+/// (while R48 keeps it dormant) timing, is all it reveals, never `sourceId` or its card, so no badge leaks a
+/// face-down card.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1160,7 +1150,7 @@ pub struct ModifierView {
 }
 
 /// R310: one kind of card in the viewer's own library, on its face going in (R311), with no instance id or
-/// position, so it cannot say where a card lies.
+/// position, which would say where a card lies.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1180,7 +1170,7 @@ pub struct LibraryEntryView {
 
 /// R310–R312: the viewer's own library, unordered: `cards` what they were shown of each card going in, one
 /// entry per definition and face, sorted by cost, name, id, base face first (R310), never by position;
-/// `unknown` the count never shown (R312), drawn as backs. Together they make `libraryCount`.
+/// `unknown` the count never shown (R312), drawn as backs. They sum to `libraryCount`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1249,7 +1239,7 @@ impl RowFlags {
     }
 }
 
-/// R5865300, R7599000: one card of a hidden hand revealed to (or seen by) the viewer, with its place there.
+/// R5865300, R7599000: one card of a hidden hand revealed to (or seen by) the viewer, with its place.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1262,9 +1252,9 @@ pub struct RevealedHandCard {
     pub card: CardView,
 }
 
-/// R1223–R1225: a credit line: what its controller can still borrow (`available`), the instalments owed
-/// (`owed`, next first), the last taken (`locked`) and, under a lapsing face, `used` this turn. Public, as
-/// lenders are face-up.
+/// R1223–R1225: a credit line: what its controller can still borrow (`available`), the instalments `owed`,
+/// next first, the last taken (`locked`) and, under a lapsing face, `used` this turn. Public, as lenders are
+/// face-up.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1286,7 +1276,7 @@ pub struct CreditView {
     pub used: Option<bool>,
 }
 
-/// R1847000: one starscape node, its reward and amount (`STARSCAPE_REWARDS`); the edge has none.
+/// R1847000: one starscape node and its reward (`STARSCAPE_REWARDS`); the edge has none.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1301,8 +1291,7 @@ pub struct StarscapeNodeView {
     pub amount: Option<i32>,
 }
 
-/// R1847000: a seat's starscape map, public: its nodes in order, edge last, and `at`, the player's node (0
-/// the start).
+/// R1847000: a seat's starscape map, public: nodes in order, edge last, and `at`, the player's (0 the start).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1348,20 +1337,19 @@ pub struct SideView {
     /// §10.8: see `HandView`.
     pub hand: HandView,
     pub library_count: i32,
-    /// R310: the viewer's own library, on their own side only; the opponent's is `libraryCount` alone (§9.1,
+    /// R310: the viewer's own library, on their side only; the opponent's is `libraryCount` alone (§9.1,
     /// §10.8).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub own_library: Option<LibraryView>,
-    /// R8352003: in a puzzle game only, this side's library in order, the next draw first, to either seat
-    /// (§17.1).
+    /// R8352003: only in a puzzle, this side's library in order, the next draw first, to either seat (§17.1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub library: Option<Vec<CardView>>,
     pub graveyard: Vec<CardView>,
     pub exile: Vec<CardView>,
-    /// Cards mid-resolution, a Spell between play and graveyard (§10.5 step 4): public, as playing is, and
-    /// still itself (R98), so a Spell that opened a prompt stays on the board.
+    /// Cards mid-resolution, a Spell between play and graveyard (§10.5 step 4): public, and still itself
+    /// (R98), so a Spell that opened a prompt stays on the board.
     pub resolving: Vec<CardView>,
     pub units: Vec<Option<UnitView>>,
     pub backrow: Vec<Option<BackrowView>>,
@@ -1373,14 +1361,14 @@ pub struct SideView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_cap: Option<i32>,
-    /// R1141: on the opponent's seat, how many of their hand cards carry a mark, never which, a card in
-    /// `revealed_hand` left out (R7599000). Absent when none, on the viewer's own seat and after the game
-    /// (hands revealed, R434).
+    /// R1141: on the opponent's seat, how many of their hand cards carry a mark, never which, bar those in
+    /// `revealed_hand` (R7599000). Absent when none, on the viewer's own seat and after the game (hands
+    /// revealed, R434).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_marked: Option<i32>,
-    /// R5865300, R7599000: on the opponent's seat while their hand is a count, the cards in it revealed one
-    /// at a time or seen there by the viewer. Absent when none.
+    /// R5865300, R7599000: on the opponent's seat while their hand is a count, its cards revealed one at a
+    /// time or seen there by the viewer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub revealed_hand: Option<Vec<RevealedHandCard>>,
@@ -1390,31 +1378,31 @@ pub struct SideView {
     pub credit: Option<CreditView>,
     pub locks: RowFlags,
     /// R64: a zone held for a dying Reborn unit until it returns, taking no summon though `locks` shows it
-    /// open. B3.1 rule 6: an "Animated on your turn" card's home zone is held so too.
+    /// open; B3.1 rule 6: so is an "Animated on your turn" card's home zone.
     pub reserved: RowFlags,
     pub fatigue_count: i32,
-    /// ME-JADE, R961: this seat's Jade Counter, public; absent until it first rises (D14).
+    /// ME-JADE, R961: its Jade Counter, public; absent until it first rises (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub jade: Option<i32>,
-    /// R8190007: this seat became a Jade Beauty: the client draws that portrait for its hero. Public.
+    /// R8190007: this seat became a Jade Beauty, which the client draws as its hero. Public.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub jade_beauty: Option<bool>,
-    /// R3548000: this seat's Woozy counter, public, absent at none; under the old name (R5181000).
+    /// R3548000: its Woozy counter, public; under the old name (R5181000).
     #[serde(rename = "tipsy", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub woozy: Option<i32>,
-    /// R3548004: while an infinite-mana card acts on this seat's field, costs spend no mana and the tray
-    /// shows infinity. Public.
+    /// R3548004: while an infinite-mana card acts on its field, costs spend no mana and the tray shows
+    /// infinity. Public.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub infinite_mana: Option<bool>,
-    /// R1840005: this seat's Credits, public, absent until first gained (D14); not `credit` (R1223).
+    /// R1840005: its Credits, public, absent until first gained (D14); not `credit` (R1223).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub market_credits: Option<i32>,
-    /// R846 (Meditative #19.1): extra turns owed to this player; absent at none.
+    /// R846 (Meditative #19.1): extra turns owed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub extra_turns: Option<i32>,
@@ -1434,7 +1422,7 @@ pub struct SideView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_sets: Option<Vec<crate::wire::SetName>>,
-    /// R1847000: this seat's starscape map; absent until the player first travels (D14).
+    /// R1847000: absent until the player first travels (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub starscape: Option<StarscapeView>,
@@ -1470,18 +1458,17 @@ pub struct PendingPromptView {
     pub min: i32,
     pub max: i32,
     pub prompt: String,
-    /// B5 E18: the most a `pick` prompt's option `cost`s may sum to (Classic #44), or a `market` prompt's
-    /// yuan left (R1000).
+    /// B5 E18: the most a `pick`'s option `cost`s may sum to (Classic #44), or a `market`'s yuan left
+    /// (R1000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub budget: Option<i32>,
     /// A `craft` prompt's mode (R1182000 to R1182002): `scratch` a bare editor; `potion` and `hugePotion` the
-    /// potion frame. Absent elsewhere and on Meditative #17's crafter.
+    /// potion frame. Absent on Meditative #17's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub craft_mode: Option<crate::wire::CraftMode>,
-    /// R1563007: the blocks a `craft` prompt's editor shows and the answer may use; absent elsewhere and on
-    /// Scratch Pad's.
+    /// R1563007: the blocks a `craft` prompt's editor shows and the answer may use; absent on Scratch Pad's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub craft_offer: Option<crate::wire::CraftOffer>,
@@ -1498,7 +1485,7 @@ pub struct PendingPromptView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub source_def_id: Option<String>,
-    /// R2646000: whether that card is Radiant, present exactly when it is named.
+    /// R2646000: that card is Radiant; present exactly when it is named.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub source_radiant: Option<bool>,
@@ -1579,8 +1566,7 @@ pub struct PendingOption {
     /// The selection to send back in an `answer` action.
     pub key: String,
     pub label: String,
-    /// R10005000: what the option does, in the engine's words; only on a crafted Field Spell's Discovers (VG+
-    /// #14).
+    /// R10005000: what the option does; only on a crafted Field Spell's Discovers (VG+ #14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub text: Option<String>,
@@ -1599,8 +1585,8 @@ pub struct PendingOption {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub lane: Option<i32>,
-    /// B5 E18: what the option counts against `budget`: a `pick` option's cost, a `market` lot's price, a
-    /// barter's yuan as a negative (R1000, R1001).
+    /// B5 E18: what it counts against `budget`: a `pick`'s cost, a `market` lot's price, a barter's yuan as a
+    /// negative (R1000, R1001).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cost: Option<i32>,
@@ -1678,7 +1664,7 @@ pub struct TradesView {
     pub left: i32,
 }
 
-/// §19.6: Jlore Jlards as the viewer sees it. All of it is public but `you.deck` and `premoves`.
+/// §19.6: Jlore Jlards as the viewer sees it, all public but `you.deck` and `premoves`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1694,8 +1680,8 @@ pub struct JlardsView {
     pub goal: i32,
     /// The Valor each Glory reward is owed at, lowest first.
     pub thresholds: Vec<i32>,
-    /// On the other player's turn, what the viewer could do had their own just begun: what a premove may
-    /// queue. Absent on their own turn, in setup and once the game is over.
+    /// On the other player's turn, what the viewer could do had their own just begun, for premoves. Absent on
+    /// their own turn, in setup and once the game is over.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub premoves: Option<Vec<ActionBody>>,
@@ -1743,9 +1729,9 @@ pub struct PileView {
 pub struct JlardsSideView {
     pub valor: i32,
     pub prophet: i32,
-    /// The Buys left this turn; on the other player's turn, those of the next one.
+    /// Left this turn; on the other player's turn, those of the next one.
     pub buys: i32,
-    /// How many of `thresholds` this Valor has ever reached, and how many of their rewards are paid.
+    /// How many of `thresholds` this Valor has ever reached, and how many rewards are paid.
     pub glory: i32,
     pub glory_paid: i32,
     /// Every purchase, in order.
@@ -1782,11 +1768,11 @@ pub struct JlardsDeckCard {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct MarketplaceView {
-    /// The viewer's own offers (R2250002, R3047000): the four rolled at their turn's start, then lots effects
-    /// added (R1853005).
+    /// The viewer's own (R2250002, R3047000): the four rolled at their turn's start, then lots effects added
+    /// (R1853005).
     pub offers: Vec<MarketOfferView>,
-    /// R4410000: always empty, as nothing sells at the Marketplace; kept (like `marketSell` and `marketSold`)
-    /// so views read as before.
+    /// R4410000: always empty, as nothing sells there; kept (like `marketSell` and `marketSold`) so views
+    /// read as before.
     pub sales: Vec<MarketSaleView>,
 }
 
@@ -1815,12 +1801,12 @@ pub struct MarketOfferView {
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub fixed: Option<bool>,
     /// R3047002, R7580003: a Buffed lot's Buffs in the order its buy lands them, each raising its price by
-    /// `MARKETPLACE_BUFF_PRICE_PERCENT`; absent when none.
+    /// `MARKETPLACE_BUFF_PRICE_PERCENT`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub upgrades: Option<Vec<MarketUpgradeView>>,
-    /// R7580003: a Buffed lot's card as its buy adds it to the viewer's hand, but at its printed cost as
-    /// every offer is drawn (bought, it costs (0), R3047001); absent with no Buff.
+    /// R7580003: a Buffed lot's card as its buy adds it to hand, but at its printed cost as every offer is
+    /// drawn (bought, it costs (0), R3047001); absent with no Buff.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub card: Option<CardView>,
@@ -1829,15 +1815,15 @@ pub struct MarketOfferView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub reason: Option<String>,
-    /// R8190004: a free Glitch hovers over the lot until its owner buys one or their next roll; the lot's
-    /// `price` reads 0 and a buy adds Glitch.
+    /// R8190004: a free Glitch hovers over the lot until its owner buys one or their next roll; `price` reads
+    /// 0 and a buy adds Glitch.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub glitch: Option<bool>,
 }
 
-/// R7580003: one Buff of a lot: the change its buy lands, as `upgraded` reports it, and, for a declared
-/// number, its value before and after.
+/// R7580003: one Buff of a lot: the change its buy lands, as `upgraded` reports it, and a declared number's
+/// value before and after.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1855,8 +1841,8 @@ pub struct MarketUpgradeView {
     pub to: Option<i32>,
 }
 
-/// R1853002, R1853003, R1861000: a hand card of the viewer's that sells from there at this turn's price; none
-/// now (R4410000).
+/// R1853002, R1853003, R1861000: a hand card of the viewer's selling at this turn's price; none now
+/// (R4410000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1889,8 +1875,7 @@ pub struct BlackHoleView {
 }
 
 impl SideView {
-    /// R434, R4592003, R5865300, R7599000: the hand cards this side shows face up: a hand sent in full, else
-    /// each card revealed one at a time.
+    /// R434, R4592003, R5865300, R7599000: a hand sent in full, else each card revealed one at a time.
     pub fn face_up_hand(&self) -> Vec<&CardView> {
         match &self.hand {
             HandView::Cards(cards) => cards.iter().collect(),
@@ -1929,30 +1914,28 @@ pub struct PlayerView {
     pub you: SideView,
     pub opponent: SideView,
     pub pending: Option<PendingView>,
-    /// The last N events, for animation (§10.10), redacted, not truncated: an event naming a card this viewer
-    /// may not read keeps its type and animation fields with `"hidden"` for its `instanceId` and `defId`
-    /// (R97).
+    /// The last N events, for animation (§10.10), redacted, not truncated: one naming a card this viewer may
+    /// not read keeps its type and animation fields, `"hidden"` for `instanceId` and `defId` (R97).
     pub events: Vec<GameEvent>,
     pub result: Option<GameResult>,
-    /// Milliseconds left on the turn clock, when the server is running one (R79).
+    /// Left on the turn clock, when the server is running one (R79).
     pub clock_ms: Option<i32>,
-    /// §2.1 step 3, R265, R266: while both mulligans are open, what this seat may see of them; never the
-    /// opponent's choice or cards (§9.1).
+    /// §2.1 step 3, R265, R266: while both mulligans are open, what this seat may see; never the opponent's
+    /// choice or cards (§9.1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mulligan: Option<MulliganView>,
-    /// §2.5, R36, R269: the active player's draw offer this turn, public (`drawOffered`); gone once answered
-    /// or lapsed at the offerer's turn end.
+    /// §2.5, R36, R269: the active player's draw offer, public (`drawOffered`); gone once answered or lapsed
+    /// at the offerer's turn end.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub draw_offer: Option<DrawOfferView>,
-    /// §2.5, R36: how many of the viewer's own turns a declined offer still blocks their draw offers for, the
-    /// current one if theirs, not the decline's turn. Only their own (CLAUDE.md rule 7).
+    /// §2.5, R36: how many of the viewer's own turns a declined offer still blocks theirs for, the current
+    /// one if theirs, not the decline's turn. Only their own (CLAUDE.md rule 7).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub draw_offer_blocked_turns: Option<i32>,
-    /// R345: `false` when the viewer has turned R82's automatic turn end off; absent means on. Only the
-    /// viewer's own.
+    /// R345: `false` when the viewer turned R82's automatic turn end off. Only the viewer's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "false"))]
     pub auto_end_turn: Option<bool>,
@@ -1962,7 +1945,7 @@ pub struct PlayerView {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub defs: Option<IndexMap<String, CardDef>>,
     /// R1200 (ME-RANDOMTARGETS): a Mayor acts, so declared targets, `target` prompts and attack targets are
-    /// drawn at random and the client asks for none.
+    /// random and the client asks for none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub random_targets: Option<bool>,
@@ -1970,13 +1953,13 @@ pub struct PlayerView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub emotes_heard: Option<bool>,
-    /// R1838000: the viewer's own Trades while their hand holds a Tradable card, for the Trade control;
-    /// `legal_actions` says which are offered. Only their own (CLAUDE.md rule 7).
+    /// R1838000: the viewer's own Trades while their hand holds a Tradable card; `legal_actions` says which
+    /// are offered. Only their own (CLAUDE.md rule 7).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub trades: Option<TradesView>,
-    /// R1853000, R1853003: the open Marketplace as the viewer reads it, their own lots only (CLAUDE.md rule
-    /// 7); absent while closed.
+    /// R1853000, R1853003: the open Marketplace, the viewer's own lots only (CLAUDE.md rule 7); absent while
+    /// closed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub marketplace: Option<MarketplaceView>,
@@ -1984,22 +1967,22 @@ pub struct PlayerView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub jlards: Option<JlardsView>,
-    /// R3554000: the open Black Hole. Absent while none is open (D14).
+    /// R3554000: absent while none is open (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub black_hole: Option<BlackHoleView>,
-    /// R3554002: the lane the slash voided. Absent on an unslashed board (D14).
+    /// R3554002: the lane the slash voided; absent before one (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub slashed_lane: Option<i32>,
-    /// R3777001: each unreadable card one of the viewer's actions names as a declared target, for a client to
-    /// light; the id is `legalActions`' own (R177). Only the viewer's own (CLAUDE.md rule 7).
+    /// R3777001: the unreadable cards the viewer's actions name as declared targets, for a client to light;
+    /// ids are `legalActions`' own (R177). Only the viewer's own (CLAUDE.md rule 7).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hidden_targets: Option<Vec<HiddenTargetView>>,
     /// R8517000, R8517001: each of `events`' causes, index for index, `parent` an index into `events`; a
     /// source the viewer may not read is withheld with its parent (the event shows as a root). Empty, and off
-    /// the wire, when every cause in the window is a root's `{}` (D14), so read a missing entry as `{}`.
+    /// the wire, when every cause is a root's `{}` (D14), so read a missing entry as `{}`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<crate::wire::EventCause>>", optional))]
     pub causes: Vec<crate::wire::EventCause>,

@@ -1,5 +1,5 @@
 //! Activate (docs/classic-sets.md B3.2, R384): "Activate", "Activate N", "Activate ♾️", the `activate` action
-//! (alias `activatePower`), refusals, costs, choices, pauses, the view.
+//! (alias `activatePower`).
 
 use std::sync::Arc;
 
@@ -40,7 +40,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// After both mulligans: p1's turn 1 main phase, the note log in p2's backrow.
+/// p1's turn 1 main phase, the note log in p2's backrow.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
     for player in [P1, P2] {
@@ -428,7 +428,7 @@ mod r384_b3_2_rules_1_3_7_9_how_many_uses {
             .next()
             .expect("no ability");
 
-        // Buffs and KY's Constant stop at the cap; below it the tuned count stands.
+        // Buffs and KY's Constant stop at the cap.
         live_mut(&mut state, &twice.id).tuning = Some(json_as(
             json!({ "x": { "Activate": ACTIVATE_UNLIMITED_CAP * 3 } }),
         ));
@@ -451,7 +451,7 @@ mod r384_b3_2_rules_1_3_7_9_how_many_uses {
             ACTIVATE_UNLIMITED_CAP - 1
         );
 
-        // The refusal reads the capped count: the cap-th use spends the turn.
+        // The refusal reads the capped count.
         live_mut(&mut state, &twice.id).tuning = Some(json_as(
             json!({ "set": { "Activate": ACTIVATE_UNLIMITED_CAP * 3 } }),
         ));
@@ -729,7 +729,7 @@ mod r384_b3_2_rule_4_costs {
         let enemy = put_at(&mut state, &sentry.id, unit_slot(P2, 1));
         let to_p2 = |tributes: Value| json!({ "targets": [{ "pick": "hero", "player": "p2" }], "tributes": tributes });
 
-        // Alone, it pays with itself: 5 damage, its Attack as it stood.
+        // Alone, it pays with itself, dealing its Attack as it stood.
         let alone = act(&state, activate(P1, &eater.id, to_p2(json!([eater.id]))));
         assert_eq!(alone.players.p2.hero.health, HERO_HEALTH - 5);
         assert!(alone.players.p1.units[0].is_none());
@@ -907,7 +907,7 @@ mod r384_r81_r90_b3_2_rules_5_8_choices_and_the_list {
                 |body| matches!(body, ActionBody::Activate { instance_id, .. } if *instance_id == eater.id),
             )
             .collect();
-        // 3 payers (itself or an ally) × 6 targets (4 units, 2 heroes); sentries list under their own ids.
+        // 3 payers × 6 targets (4 units, 2 heroes); sentries list under their own ids.
         assert_eq!(listed.len(), 3 * 6);
         assert_eq!(
             listed,
@@ -942,7 +942,7 @@ mod r384_r81_r90_b3_2_rules_5_8_choices_and_the_list {
         assert!(legal_actions(&state, P1).iter().any(|body| json_of(body)
             == json!({ "type": "activate", "instanceId": ally_a.id, "ability": "surge" })));
 
-        // Used up, it is unlisted; on the opponent's turn, never listed.
+        // Used up, or on the opponent's turn, it is unlisted.
         let merchant_card = put_at(&mut state, &merchant.id, back_slot(P1, 1));
         state.players.p1.mana.current = 0;
         assert!(!lists_activate_of(&state, &merchant_card.id));
@@ -971,7 +971,7 @@ mod r384_r81_r90_b3_2_rules_5_8_choices_and_the_list {
                 .filter(|body| first_target(body)["pick"] == json!("hero"))
                 .all(|body| lacks(&json_of(body), "discards"))
         );
-        // Too few other cards: refused; a hero target asks nothing and succeeds.
+        // Too few other cards: refused; a hero target asks nothing.
         let mut poor = playing("ghost-poor");
         let poor_card = put_at(&mut poor, &pinger.id, back_slot(P1, 1));
         let poor_costly = put_at(&mut poor, &ghost.id, unit_slot(P2, 1));
@@ -1092,7 +1092,7 @@ mod r384_r81_r90_b3_2_rules_5_8_choices_and_the_list {
             .map(|entry| entry.id)
             .collect();
         assert_eq!(ids, vec!["ping", "ping#2", "surge"]);
-        // A tail its prompt parked returns to the ability by that id.
+        // A tail its prompt parked returns to the ability by id.
         let second = &script.activations[1];
         let resume = Resume {
             def_id: String::new(),
@@ -1130,7 +1130,7 @@ mod r384_r113_r117_b3_2_and_s9_3_an_activation_across_a_prompt {
                 .collect::<Vec<String>>(),
             vec![activation_hook("ask")]
         );
-        // §9.3: the paused game survives JSON and finishes the same.
+        // §9.3: the paused game survives JSON.
         let copy = round_trip(&paused);
         assert_eq!(copy, paused);
 
@@ -1138,7 +1138,7 @@ mod r384_r113_r117_b3_2_and_s9_3_an_activation_across_a_prompt {
         let restored = answer(&copy).0;
         assert_eq!(notes(&live), vec!["ask", "answered", "ask:tail"]);
         assert_eq!(hash_state(&restored), hash_state(&live));
-        // The use was spent before the pause; the answer buys no other.
+        // The use was spent before the pause.
         assert_eq!(
             why_not(&live, P1, &card.id, None).as_deref(),
             Some("that ability has already been used this turn")
@@ -1162,7 +1162,7 @@ mod r384_r113_r117_b3_2_and_s9_3_an_activation_across_a_prompt {
 
         assert_eq!(notes(&paused), vec!["death"]);
         assert_eq!(paused.players.p2.hero.health, HERO_HEALTH);
-        // R113: the Death pass's remainder (its hook's tail too), then the paid-for ability.
+        // R113: the Death pass's remainder, then the paid-for ability.
         assert_eq!(
             paused
                 .work
@@ -1261,7 +1261,7 @@ mod r384_r752_b3_2_rule_10_activate_power_is_an_alias_of_activate {
 
     fn with_power(state: &mut GameState, lane: i32) -> CardInstance {
         let card = put_at(state, &heroic.id, back_slot(P1, lane));
-        // R754: "burn" is Steady Shot, "Deal {shot} damage to the enemy hero" for (1).
+        // R754: "burn" is Steady Shot, "Deal {shot} damage to the enemy hero".
         live_mut(state, &card.id)
             .memory
             .insert(POWER_KEY.to_string(), json!("burn"));
@@ -1278,7 +1278,7 @@ mod r384_r752_b3_2_rule_10_activate_power_is_an_alias_of_activate {
             .map(json_of)
             .filter(|body| body["instanceId"] == json!(card.id))
             .collect();
-        // The rolled power is the one ability, listed once by stored name (R103).
+        // The rolled power, listed once by stored name (R103).
         assert_eq!(
             Value::Array(listed),
             json!([{ "type": "activate", "instanceId": card.id, "ability": "burn" }])
@@ -1441,7 +1441,7 @@ mod r102_r384_a_fused_cards_abilities_each_in_its_ingredients_place {
             fuse_card_onto(&mut state, vec![other], &card).map(|fused| fused.id),
             Some(card.id.clone())
         );
-        // R77: the kept card is the last ingredient; its text's memory moved there.
+        // R77: the kept card is the last ingredient; its text's memory moved.
         let kept = &live(&state, &card.id);
         assert_eq!(
             kept.memory.get(&format!("{KEEPER_KEY}@1")).cloned(),
@@ -1577,7 +1577,7 @@ mod r102_r384_a_fused_cards_abilities_each_in_its_ingredients_place {
         let card = put_at(&mut state, &high_teller.id, back_slot(P1, 1));
         let low = in_hand(&mut state, &low_teller.id, P1, 1).remove(0);
         let outer = in_hand(&mut state, &spark.id, P1, 1).remove(0);
-        // Low Teller + High Teller, then a Spark fused on: High Teller's text runs at place 1.1.
+        // Low Teller + High Teller, then a Spark: High Teller's text runs at place 1.1.
         fuse_card_onto(&mut state, vec![low], &card);
         fuse_card_onto(&mut state, vec![outer], &card);
         assert_eq!(ability_ids(&state, &card.id), vec!["tell", "tell#2"]);
@@ -1779,7 +1779,7 @@ mod r1751000_fused_activates_have_separate_cooldowns {
 mod r3291000_each_ability_names_the_card_that_prints_it {
     use super::*;
 
-    /// Each ability the controller's view lists, with its `printed_on` definition if any.
+    /// Each ability p1's view lists, with its `printed_on`.
     fn sources(state: &GameState, id: &str) -> Vec<(String, Option<String>)> {
         jackioh_engine::subsystems::activate::activation_views_for(state, P1, &live(state, id))
             .expect("the card lists its abilities")
@@ -1847,7 +1847,7 @@ mod r3291000_each_ability_names_the_card_that_prints_it {
         );
     }
 
-    /// An ability `has` leaves out takes its source with it; the later ones keep theirs.
+    /// An ability `has` leaves out takes only its own source with it.
     #[test]
     fn r3291000_an_ability_the_card_lacks_leaves_the_others_sources_in_place() {
         let mut state = playing("r3291000-has");
@@ -1863,7 +1863,7 @@ mod r3291000_each_ability_names_the_card_that_prints_it {
         );
     }
 
-    /// View-only: the golden traces' view text omits it, so traces replay across it.
+    /// View-only: the golden view text omits it, so traces replay across it.
     #[test]
     fn r3291000_the_golden_view_text_leaves_it_out() {
         let mut state = playing("r3291000-golden");
@@ -1876,12 +1876,12 @@ mod r3291000_each_ability_names_the_card_that_prints_it {
         assert!(!p1.contains("printedOn") && !p2.contains("printedOn"));
     }
 
-    /// I6: the named card reads through the fused card, whose definition keeps `ingredients` (R468).
+    /// I6: the named card reads through the fused card's `ingredients` (R468).
     #[test]
     fn r3291000_the_card_it_names_is_no_secret_while_a_copy_waits_in_the_other_hand() {
         let mut state = playing("r3291000-i6");
         let card = put_at(&mut state, &keeper.id, back_slot(P1, 1));
-        // From the library: only the fused card p1 reads carries the zapper's definition.
+        // From the library: only the fused card carries the zapper's definition.
         set_library(&mut state, P1, &[zapper.id.as_str()]);
         let other = state.players[P1].library.remove(0);
         fuse_card_onto(&mut state, vec![other], &card);
@@ -2033,7 +2033,7 @@ mod r2246000_a_frozen_card_uses_no_activate {
     fn r2246000_once_it_thaws_it_activates_again_with_its_uses_untouched() {
         let mut state = playing("thaw");
         let unit = put_at(&mut state, &sentry.id, unit_slot(P1, 1));
-        // Frozen on its own turn, exertion unspent: thaws at this turn's cleanup (R1174000).
+        // Frozen on its own turn, unexerted: thaws at this turn's cleanup (R1174000).
         frost(&mut state, &unit.id, false);
         assert_eq!(live(&state, &unit.id).frozen, Some(state.turn));
         let state = end_turns(state, &["p1", "p2"]);
@@ -2085,7 +2085,7 @@ mod r3061000_an_activate_that_is_not_listed_says_why {
 
     use crate::rules::fixtures::activate::pairer;
 
-    /// p1's pairer in backrow 1; `ghosts` Ghosts in p2's lanes from 1 (2 discards each, R450); `held` spares.
+    /// p1's pairer in backrow 1; `ghosts` Ghosts in p2's lanes (2 discards each, R450); `held` spares.
     fn pair_board(seed: &str, ghosts: i32, held: i32) -> (GameState, String, Vec<String>) {
         let mut state = playing(seed);
         let pairer_card = put_at(&mut state, &pairer.id, back_slot(P1, 1));
@@ -2103,7 +2103,7 @@ mod r3061000_an_activate_that_is_not_listed_says_why {
         views.into_iter().next().expect("one ability")
     }
 
-    /// The view with the pairer's abilities rewritten, as a drifted `view_for` would.
+    /// The view as a drifted `view_for` would write it.
     fn doctor(view: &mut PlayerView, id: &str, usable: bool, reason: Option<&str>) {
         for top in view.you.backrow.iter_mut().flatten() {
             if let BackrowView::Public(shown) = top
@@ -2117,7 +2117,7 @@ mod r3061000_an_activate_that_is_not_listed_says_why {
         }
     }
 
-    /// I15's one finding on `view`, which must lead with `lead`.
+    /// I15's one finding, which must lead with `lead`.
     fn only_finding(state: &GameState, view: &PlayerView, id: &str, lead: &str) -> String {
         let found = activation_reason_violations(state, P1, view, &legal_actions(state, P1));
         assert_eq!(found.len(), 1, "{found:?}");
@@ -2132,7 +2132,7 @@ mod r3061000_an_activate_that_is_not_listed_says_why {
     fn r3061000_a_required_target_the_board_cannot_answer_is_unusable_and_says_why() {
         let (state, id, _) = pair_board("r3061000-bare", 0, 0);
         let said = "pairer (activate) cannot be played without 2 legal targets";
-        // Its own gate passes; only its targets keep it off the list (R703).
+        // Its own gate passes; only its targets unlist it (R703).
         assert_eq!(why_not(&state, P1, &id, Some("pair")), None);
         assert!(activate_actions_for(&state, P1, &live(&state, &id)).is_empty());
         assert!(listed_abilities(&state, &id).is_empty());

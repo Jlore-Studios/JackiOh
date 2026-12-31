@@ -1,15 +1,13 @@
 //! The recursion log (R4589000–R4589001, R4589004): what an Infinite Assault Recursion game remembers of
 //! plays and deaths, for IA #99 to #120.
 //!
-//! `RecursionLog`, per player beside `game_log`: `played`, every face-up play (casts count, R70; countered,
-//! R448, and face-down, R451, never) as a `FaceUpPlay`, and `deaths`, the Units that died under that player
-//! (R172's controller, tokens included) with face (R4577002) and player-turn.
+//! Per player: `played`, every face-up play (casts count, R70; countered, R448, and face-down, R451, never),
+//! and `deaths`, the Units that died under that player (R172's controller, tokens included).
 //!
-//! Kept only while the game holds an Infinite Assault card (`kept`), (R5237013) one tagged
-//! `RECURSION_LOG_TAGS`, or (R7087000) a Call to Chaos whose table casts those (`casts_log_readers`); no
-//! recorded game holds one, so no recorded hash moves (D14, R768). Not gated on `set_is_open`, never true for
-//! a single-player set. Public facts only, so no view redacts it. Read also for R4592000, R4594005 and
-//! R4594009.
+//! Kept only while the game holds an Infinite Assault card, (R5237013) one tagged `RECURSION_LOG_TAGS`, or
+//! (R7087000) a Call to Chaos whose table casts those; no recorded game holds one, so no recorded hash moves
+//! (D14, R768). Not gated on `set_is_open`, never true for a single-player set. Public facts only, so no view
+//! redacts it. Read also for R4592000, R4594005 and R4594009; faces are R4577002.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -18,10 +16,10 @@ use crate::state::{CardInstance, GameState, PlayRecord};
 use crate::wire::{CardType, GameEvent, PlayerId, Tag};
 use crate::zones::TokenFace;
 
-/// R4589001: "since your last turn" spans this player-turn and the one before (`config`, CLAUDE.md rule 9).
+/// R4589001: this player-turn and the one before (CLAUDE.md rule 9).
 pub use crate::config::SINCE_LAST_TURN;
 
-/// R4589000: one death: what, on which face (R4577002), on which player-turn.
+/// R4589000: one death: what, which face (R4577002), which player-turn.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -33,13 +31,13 @@ pub struct DeathRecord {
     pub def_id: String,
     pub radiant: bool,
     pub turn: i32,
-    /// R8817000: a token's summoned face, for a copy of it; out of every hash.
+    /// R8817000: a token's summoned face, for a copy; out of every hash.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub token_face: Option<TokenFace>,
 }
 
-/// R4589000, R4592000: one face-up play: what, face, type, Chinese (R1300), player-turn.
+/// R4589000, R4592000: one face-up play; `chinese` is R1300.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -55,14 +53,14 @@ pub struct FaceUpPlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub chinese: Option<bool>,
-    /// R8973000: the numbers printed on the played card (`CardInstance.stamped`), which a copy of it keeps.
+    /// R8973000: the played card's printed numbers (`CardInstance.stamped`), which a copy keeps.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub stamped: Option<IndexMap<String, i32>>,
     pub turn: i32,
 }
 
-/// R4589000: a player's per-game recursion record (`PlayerState.recursion`).
+/// R4589000: `PlayerState.recursion`, per game.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -77,9 +75,9 @@ pub struct RecursionLog {
     pub deaths: Vec<DeathRecord>,
 }
 
-/// R4589000: once either log is `Some` or an Infinite Assault card is anywhere (D14). R5237013: or a
-/// `RECURSION_LOG_TAGS` card (Plagiarized). R7087000: or a Call to Chaos whose table casts those
-/// (`casts_log_readers`), so a card it casts mid-game reads the whole game.
+/// R4589000: either log is `Some`, or an Infinite Assault card is anywhere (D14). R5237013: or a
+/// `RECURSION_LOG_TAGS` card. R7087000: or a Call to Chaos whose table casts those, so a card it casts
+/// mid-game reads the whole game.
 pub fn kept(state: &GameState) -> bool {
     if state.players.p1.recursion.is_some() || state.players.p2.recursion.is_some() {
         return true;
@@ -89,31 +87,31 @@ pub fn kept(state: &GameState) -> bool {
 
 /// Whether `card` alone has the log kept (`kept`).
 pub fn keeps_log(state: &GameState, card: &CardInstance) -> bool {
-    // R5237013: so a Plagiarized reprint (FV4) of a Recursion card reads the log with no Assault card.
+    // R5237013: a Plagiarized reprint (FV4) of a Recursion card reads the log too.
     crate::catalog::find_def(Some(state), &card.def_id).is_some_and(|def| {
         crate::config::RECURSION_LOG_SETS.contains(&def.set)
             || def
                 .tags
                 .iter()
                 .any(|tag| crate::config::RECURSION_LOG_TAGS.contains(tag))
-            // R7087000: the tag first (R5698000: it marks every chaos table), so the registry is read
-            // only for a Call to Chaos; through it a fold reads its kept script's table (R767000).
+            // R7087000: the tag first (R5698000: every chaos table has it), so only a Call to Chaos reads the
+            // registry; through it a fold reads its kept script's table (R767000).
             || (def.tags.contains(&Tag::CallToChaos)
                 && crate::subsystems::chaos_table_of(&card.def_id).is_some_and(casts_log_readers))
     })
 }
 
-/// R7087000: whether a Call to Chaos table holds an entry that casts `RECURSION_LOG_TAGS` cards
-/// (`RECURSION_LOG_CHAOS_ENTRIES`, by `ChaosEffectDef.name`); `kept` and the cards' cross-test both ask it.
+/// R7087000: an entry (`RECURSION_LOG_CHAOS_ENTRIES`, by name) casts `RECURSION_LOG_TAGS` cards; `kept` and
+/// the cards' cross-test both ask.
 pub fn casts_log_readers(table: &[crate::subsystems::ChaosEffectDef]) -> bool {
     table
         .iter()
         .any(|entry| crate::config::RECURSION_LOG_CHAOS_ENTRIES.contains(&entry.name))
 }
 
-/// R5237002, R5237005: keep `PlayerState.last_float` and `cardPlayed.fromHand` while an `FVH_KEPT_SET`
-/// card is anywhere; no recorded game holds one (D14, R768). R7186000: and once either `last_float` is
-/// `Some`, so the Float goes on being written after the game's last such card ceases (R11).
+/// R5237002, R5237005: keep `PlayerState.last_float` and `cardPlayed.fromHand` while an `FVH_KEPT_SET` card
+/// is anywhere; no recorded game holds one (D14, R768). R7186000: and once either `last_float` is `Some`, so
+/// it stays written after the game's last such card ceases (R11).
 pub fn fvh_kept(state: &GameState) -> bool {
     if state.players.p1.last_float.is_some() || state.players.p2.last_float.is_some() {
         return true;
@@ -134,8 +132,8 @@ fn open(state: &mut GameState) {
     }
 }
 
-/// R4589000: log a face-up play (`play_record_of`; R1300's `chinese`, R8973000's `stamped`). No `set_is_open`
-/// gate (the Assault's never opens).
+/// R4589000: logs a face-up play (R1300's `chinese`, R8973000's `stamped`). No `set_is_open` gate (the
+/// Assault's never opens).
 pub fn note_play(
     state: &mut GameState,
     player: PlayerId,
@@ -161,8 +159,7 @@ pub fn note_play(
     }
 }
 
-/// R4589000: log a Unit's death under its controller (R172), from a `Destroyed` (`query::is_unit_death`),
-/// with its face.
+/// R4589000: logs a Unit's death under its controller (R172), from a `Destroyed`.
 pub fn note_death(state: &mut GameState, died: &GameEvent) {
     let GameEvent::Destroyed {
         def_id,
@@ -197,7 +194,7 @@ pub fn played_this_game(state: &GameState, player: PlayerId) -> Vec<FaceUpPlay> 
         .unwrap_or_default()
 }
 
-/// R4592000: the newest `count` face-up plays, oldest first.
+/// R4592000: the newest `count`, oldest first.
 pub fn last_plays(state: &GameState, player: PlayerId, count: usize) -> Vec<FaceUpPlay> {
     let plays = played_this_game(state, player);
     let from = plays.len().saturating_sub(count);
@@ -212,7 +209,7 @@ pub fn last_unit_played(state: &GameState, player: PlayerId) -> Option<FaceUpPla
         .find(|play| play.type_ == CardType::Unit)
 }
 
-/// R5865309 (VG #81.4): the newest Spell or Unit played face-up.
+/// R5865309 (VG #81.4): played face-up.
 pub fn last_spell_or_unit_played(state: &GameState, player: PlayerId) -> Option<FaceUpPlay> {
     played_this_game(state, player)
         .into_iter()
@@ -247,7 +244,7 @@ pub fn units_played_by(state: &GameState, player: PlayerId) -> Vec<String> {
     seen
 }
 
-/// R4589000: every Unit that died under `player`, oldest first.
+/// R4589000: Units only, oldest first.
 pub fn deaths_this_game(state: &GameState, player: PlayerId) -> Vec<DeathRecord> {
     state.players[player]
         .recursion
@@ -272,8 +269,8 @@ pub fn deaths_since_last_turn(state: &GameState, player: PlayerId) -> Vec<DeathR
         .collect()
 }
 
-/// R4589004: returned through Reborn (`reborn_spent`, or a kept Reborn's marker, R4589003); `Summoned.via`
-/// never reaches a trigger (R2783001).
+/// R4589004: by `reborn_spent`, or a kept Reborn's marker (R4589003); `Summoned.via` never reaches a trigger
+/// (R2783001).
 pub fn returned_by_reborn(card: &CardInstance) -> bool {
     card.reborn_spent == Some(true) || card.memory.contains_key(crate::state_check::REBORN_KEPT_KEY)
 }

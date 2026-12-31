@@ -1,22 +1,21 @@
 //! R2783000: the marker a hook emits as it begins (`hookResolving`, §10.3), anchoring the card's animation.
 //! Presentation only: withheld from the trigger loop (R1361's way), unnumbered in R68's order, unhashed, and
-//! hidden from seats that could not read the card (`view_for`).
+//! hidden from seats that could not read the card.
 //!
-//! Each first run of a Cry, Death, turn hook, Whenever or Activate is marked once before its effects, fizzled
-//! or not; a post-prompt continuation is not. A Cloaked face-down card (R1040) marks nothing.
+//! Each Cry, Death, turn hook, Whenever or Activate is marked once, before its effects, fizzled or not; a
+//! post-prompt continuation is not. A Cloaked face-down card (R1040) marks nothing.
 //!
-//! R5189000 marks the rest: an `onPlayHook`, a start-of-game and an enters-hand clause by name here, an
-//! attack's five hooks in `combat::run_engine_hook`, and a delayed effect at its R62 point through
-//! `ResumeOptions.mark` (`turn::run_resume_for`). Their markers take no room in the loop cap's count
-//! (`loop_cap::leave_uncounted`), so a capped loop trips where it did before.
+//! R5189000 marks the rest: an `onPlayHook`, a start-of-game and an enters-hand clause here, an attack's five
+//! hooks in `combat::run_engine_hook`, a delayed effect at its R62 point through `ResumeOptions.mark`
+//! (`turn::run_resume_for`). Theirs take no room in the loop cap's count (`loop_cap::leave_uncounted`), so a
+//! capped loop trips where it did before.
 
 use crate::script::{ACTIVATION_HOOK_PREFIX, EngineSink};
 use crate::state::{CardInstance, GameState, every_instance, find_instance};
 use crate::wire::{GameEvent, HookKind, PLAYER_IDS, PlayerId};
 
-/// A `Resume`'s hook kind, or `None` for one no marker names (a prompt's re-entered step, `revealed`, …).
-/// R5189000: an attack's hooks are marked by `combat::run_engine_hook` (no `Resume`), a delayed effect
-/// through `ResumeOptions.mark`.
+/// `None` for a hook no marker names (a prompt's re-entered step, `revealed`, …). R5189000: attack hooks and
+/// delayed effects are marked elsewhere (module header).
 pub fn hook_kind_of(hook: &str) -> Option<HookKind> {
     match hook {
         "cry" => Some(HookKind::Cry),
@@ -31,8 +30,7 @@ pub fn hook_kind_of(hook: &str) -> Option<HookKind> {
     }
 }
 
-/// R5189000: whether `hook` is one of R2783000's six, whose markers the loop cap counts; those of the hooks
-/// R5189000 added take no room (`loop_cap::leave_uncounted`).
+/// R5189000: R2783000's six, the only markers the loop cap counts (`loop_cap::leave_uncounted`).
 pub fn first_marked(hook: HookKind) -> bool {
     matches!(
         hook,
@@ -45,8 +43,8 @@ pub fn first_marked(hook: HookKind) -> bool {
     )
 }
 
-/// Emit `card`'s marker, read as it stands (as it died, for a Death snapshot), recording unreadable seats
-/// (R177's `unreadable_by`). A card with dormant text (set by its Cloaked, R783004, R1040) marks nothing.
+/// Emits `card`'s marker, read as it stands (a Death's as it died), with its unreadable seats (R177's
+/// `unreadable_by`). Text its Cloaked made dormant (R783004, R1040) marks nothing.
 pub fn mark_hook(sink: &mut EngineSink<'_>, card: &CardInstance, controller: PlayerId, hook: HookKind) {
     if crate::alt_play::is_dormant(card) {
         return;
@@ -59,9 +57,9 @@ pub fn mark_hook(sink: &mut EngineSink<'_>, card: &CardInstance, controller: Pla
 
 /// R127: a hook with no card as `self` (a graveyard Cry, R467; an Activate whose cost took its card).
 /// R3182000: `sourceId` stays the hook's `card`, judged as its other events (R97); `""`, as on `rolled`
-/// (R2652001), only for a cardless hook. R5189000: that one (a rest-of-game effect's, R458) names its
-/// definition alone, so it is withheld from a seat for whom that is a hidden card's alone
-/// (`unread_definition`): the name would tell of the hidden card (R97).
+/// (R2652001), only for a cardless hook. R5189000: that one (a rest-of-game effect's, R458) names only its
+/// definition, so it is withheld from a seat for whom that would tell of a hidden card (`unread_definition`,
+/// R97).
 pub fn mark_cardless_hook(
     sink: &mut EngineSink<'_>,
     card: Option<&str>,
@@ -85,9 +83,8 @@ pub fn mark_cardless_hook(
     );
 }
 
-/// R5189000: the seats for whom `def_id` is a hidden card's alone: some card of it stands where the seat
-/// cannot read it (R177's `unreadable_by`), and none where it can. `view_for` asks again as the cards stand
-/// when the view is made.
+/// R5189000: the seats where some card of `def_id` stands unreadable (R177's `unreadable_by`) and none
+/// readable. `view_for` asks again when the view is made.
 pub fn unread_definition(state: &GameState, def_id: &str) -> Vec<PlayerId> {
     let (mut read, mut unread) = (Vec::new(), Vec::new());
     for card in every_instance(state).filter(|card| card.def_id == def_id) {
@@ -125,10 +122,10 @@ fn push_marker(
         hook,
         hidden_from: (!hidden.is_empty()).then_some(hidden),
     });
-    // R2783000: unanswerable, so off the frontier (R1361's way, as `rolled`'s).
+    // R2783000: unanswerable, so off the frontier (R1361's way).
     let at = sink.events.len() - 1;
     crate::triggers::withhold_report(sink, at);
-    // R5189000: and a marker of a hook it added leaves the loop cap's count as it was.
+    // R5189000: its added hooks leave the loop cap's count as it was.
     if !first_marked(hook) {
         crate::loop_cap::leave_uncounted(sink);
     }
@@ -154,8 +151,8 @@ mod tests {
         }
     }
 
-    /// R5189000: the three hooks a `Resume` runs by name are marked by it; an attack's hooks and a
-    /// delayed effect are marked where they run, and only R2783000's six are counted by the loop cap.
+    /// R5189000: a `Resume` marks the three hooks it runs by name; an attack's hooks and a delayed effect are
+    /// marked where they run, and the loop cap counts only R2783000's six.
     #[test]
     fn r5189000_names_the_hooks_a_resume_marks() {
         assert_eq!(hook_kind_of("onPlayHook"), Some(HookKind::OnPlayHook));
