@@ -1,13 +1,17 @@
 //! `cargo jackioh jlards-sim --games N [--a <policy>] [--b <policy>] [--seed S] [--threads T] [--json]`
-//! (#10374): whole games of Jlore Jlards between two policies, and what they say of the mode: how long a game
-//! is, how it is won, what Player 1's seat is worth, how each card of the shop does, and each side's mana, Valor
-//! and board turn by turn. Game `n` is of seed `S:n`, dealt as the mode deals; the policies change seats every
-//! other game, so a policy's share is free of the seat's. A run is a function of its flags: `--threads` changes
-//! only how long it takes.
+//! (#10374, #10633): whole games of Jlore Jlards between two policies, and what they say of the mode: how long
+//! a game is, how it is won, what Player 1's seat is worth, how each card of the shop does, and each side's
+//! mana, Valor and board turn by turn. Game `n` is of seed `S:n`, dealt as the mode deals; the policies change
+//! seats every other game, so a policy's share is free of the seat's. A run is a function of its flags:
+//! `--threads` changes only how long it takes.
 //!
 //! A policy is `random`, or a plan and a strength: `ai` (buys anything), `money` (Resources and Valor alone),
 //! `no-valor` or `board` (draft and Prophet cards alone), `@quick` (the cheap one, for hundreds of games a
 //! minute), `@easy`, `@medium` or `@hard` (the practice game's). Either half may be left out.
+//!
+//! `--cards IDS` plays only the games whose shops hold a named id, instead of the `--from` run: the forced
+//! screen for a change confined to one card's shop behavior (training/improve.md, the Jlards screen). An id
+//! no searched shop holds refuses the run before any game plays.
 //!
 //! A refusal, a panic or a decision that fell back is a fault: the run prints it and exits 1.
 //!
@@ -15,6 +19,7 @@
 //! cargo jackioh jlards-sim --games 400                          # the cheap AI against itself
 //! cargo jackioh jlards-sim --games 100 --a hard --b medium
 //! cargo jackioh jlards-sim --games 400 --b money --json
+//! cargo jackioh jlards-sim --games 400 --a hard --b money --cards jlorejlards-009 --json
 //! ```
 
 use std::collections::BTreeMap;
@@ -56,6 +61,10 @@ pub struct Args {
     /// The first game to play, to replay one a fault names.
     #[arg(long, default_value_t = 0)]
     from: usize,
+    /// Play only the games whose shops hold these card ids (comma-separated, repeatable), instead of
+    /// the `--from` run: the forced screen for a change confined to one card's shop behavior.
+    #[arg(long, value_name = "IDS", value_delimiter = ',', conflicts_with = "from")]
+    cards: Vec<String>,
     /// How many games are played at once: every core's worth when left out.
     #[arg(long)]
     threads: Option<usize>,
@@ -220,16 +229,72 @@ fn kind_name(kind: PileKind) -> &'static str {
     }
 }
 
-fn play_all(args: &Args) -> Vec<(usize, JlardsRecord)> {
+/// One game to play: its position in the report, the shop it deals, and the command replaying it.
+#[derive(Debug)]
+struct PlannedGame {
+    position: usize,
+    index: usize,
+    seed: String,
+}
+
+/// The games to play, and for a `--cards` run how many `<seed>:<n>` shops were searched. A card run
+/// plays the searched shops holding a named id in ascending order, renumbered from 0, so the same
+/// `--seed --cards --games` pairs game by game across builds (`jlards-compare` joins on `seed`).
+/// An id no searched shop holds refuses the run before any game plays.
+fn planned_games(args: &Args) -> anyhow::Result<(Vec<PlannedGame>, usize)> {
+    if args.cards.is_empty() {
+        return Ok((
+            (args.from..args.from + args.games)
+                .map(|game| PlannedGame {
+                    position: game,
+                    index: game,
+                    seed: format!("{}:{game}", args.seed),
+                })
+                .collect(),
+            0,
+        ));
+    }
+    let selection = crate::jlards_shops::select_card_games(
+        &args.seed,
+        &args.cards,
+        args.games,
+        crate::jlards_shops::CARD_SCAN_MAX,
+    );
+    if !selection.unheld.is_empty() {
+        bail!(
+            "--cards {}: no searched shop under --seed {} holds {}; searched {} shops (indices 0..{})",
+            args.cards.join(","),
+            args.seed,
+            selection.unheld.join(", "),
+            selection.scanned,
+            selection.scanned,
+        );
+    }
+    Ok((
+        selection
+            .picked
+            .into_iter()
+            .enumerate()
+            .map(|(position, index)| PlannedGame {
+                position,
+                index,
+                seed: format!("{}:{index}", args.seed),
+            })
+            .collect(),
+        selection.scanned,
+    ))
+}
+
+fn play_all(args: &Args, planned: &[PlannedGame]) -> Vec<(usize, JlardsRecord)> {
     jackioh_cards::register_all();
-    (args.from..args.from + args.games)
+    planned
         .into_par_iter()
         .map(|game| {
-            let policies = match seat_of_a(game) {
+            let policies = match seat_of_a(game.position) {
                 PlayerId::P1 => PerPlayer::new(*args.a, *args.b),
                 PlayerId::P2 => PerPlayer::new(*args.b, *args.a),
             };
-            (game, play_jlards(&format!("{}:{game}", args.seed), &policies))
+            (game.position, play_jlards(&game.seed, &policies))
         })
         .collect()
 }
@@ -545,13 +610,23 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     if args.games == 0 {
         bail!("--games must be at least 1");
     }
+    let (planned, scanned) = planned_games(&args)?;
+    if !args.cards.is_empty() {
+        eprintln!(
+            "cards {}: {} game(s) whose shops hold one, of {} {}:<n> shops scanned",
+            args.cards.join(","),
+            planned.len(),
+            scanned,
+            args.seed,
+        );
+    }
     let started = Instant::now();
     let records = match args.threads {
         Some(threads) => rayon::ThreadPoolBuilder::new()
             .num_threads(threads)
             .build()?
-            .install(|| play_all(&args)),
-        None => play_all(&args),
+            .install(|| play_all(&args, &planned)),
+        None => play_all(&args, &planned),
     };
     let report = report_of(&records, started.elapsed().as_secs_f64());
     if args.json {
@@ -568,11 +643,20 @@ pub fn run(args: Args) -> anyhow::Result<()> {
             .chain(fell_back)
             .map(move |fault| (*game, fault))
     });
+    let replay_at: BTreeMap<usize, usize> = planned.iter().map(|game| (game.position, game.index)).collect();
     for (game, fault) in faulty.take(FAULTS_SHOWN) {
-        eprintln!(
-            "game {game}: {fault} (again with --seed {} --from {game} --games 1)",
-            args.seed
-        );
+        let index = replay_at.get(&game).copied().unwrap_or(game);
+        if args.cards.is_empty() {
+            eprintln!(
+                "game {game}: {fault} (again with --seed {} --from {game} --games 1)",
+                args.seed
+            );
+        } else {
+            eprintln!(
+                "game {game} ({}:{index}): {fault} (again with --seed {} --from {index} --games 1)",
+                args.seed, args.seed
+            );
+        }
     }
     if report.faults > 0 {
         bail!("{} fault(s)", report.faults);
@@ -591,9 +675,14 @@ mod tests {
             b: Box::new(JlardsPolicy::Random),
             seed: "jlards-sim-test".to_string(),
             from: 0,
+            cards: Vec::new(),
             threads: None,
             json: false,
         }
+    }
+
+    fn planned(args: &Args) -> Vec<PlannedGame> {
+        planned_games(args).expect("no --cards: nothing to refuse").0
     }
 
     #[test]
@@ -644,8 +733,9 @@ mod tests {
     #[test]
     fn a_run_plays_whole_games_and_counts_every_one_once() {
         let games = 6;
-        let records = play_all(&args(games));
-        let again = play_all(&args(games));
+        let played = args(games);
+        let records = play_all(&played, &planned(&played));
+        let again = play_all(&played, &planned(&played));
         assert_eq!(records, again, "a run is a function of its flags");
         let report = report_of(&records, 1.0);
         assert_eq!(report.games, games);
@@ -671,7 +761,7 @@ mod tests {
     #[test]
     fn jlards_sim_json_lists_each_game_row() {
         let played = args(6);
-        let records = play_all(&played);
+        let records = play_all(&played, &planned(&played));
         let report = report_of(&records, 1.0);
         assert_eq!(report.game_rows.len(), 6);
         let mut games: Vec<usize> = report.game_rows.iter().map(|row| row.game).collect();
@@ -687,10 +777,77 @@ mod tests {
         let json = serde_json::to_value(&report).expect("report serializes");
         let rows = json.get("gameRows").expect("gameRows in --json");
         assert_eq!(rows.as_array().expect("rows array").len(), 6);
-        let again = report_of(&play_all(&played), 2.0);
+        let again = report_of(&play_all(&played, &planned(&played)), 2.0);
         let again_json = serde_json::to_value(&again).expect("report serializes");
         assert_eq!(
             json.get("gameRows"),
+            again_json.get("gameRows"),
+            "repeat runs agree"
+        );
+    }
+
+    #[test]
+    fn cards_refuses_an_id_no_searched_seed_holds() {
+        let mut refused = args(2);
+        refused.cards = vec!["no-such-card".to_string()];
+        let error = planned_games(&refused).expect_err("an id no shop holds must refuse");
+        for needed in ["--cards", "no-such-card", "jlards-sim-test"] {
+            assert!(error.to_string().contains(needed), "{error:#}");
+        }
+        // A real id held nowhere in a one-shop window refuses the same way, before any game plays.
+        let shops = crate::jlards_shops::shops_in("jlards-sim-cards-test", 0, 1);
+        let missing = crate::jlards_shops::sold_ids()
+            .into_iter()
+            .map(str::to_string)
+            .find(|id| !shops[0].1.contains(id))
+            .expect("one shop cannot hold the whole catalog");
+        let picked = crate::jlards_shops::select_card_games(
+            "jlards-sim-cards-test",
+            std::slice::from_ref(&missing),
+            2,
+            1,
+        );
+        assert!(picked.picked.is_empty());
+        assert_eq!(picked.unheld, [missing]);
+    }
+
+    #[test]
+    fn cards_two_game_quick_run_plays_holding_shops_only() {
+        let mut picked = args(2);
+        *picked.a = JlardsPolicy::parse("quick").expect("quick parses");
+        *picked.b = JlardsPolicy::parse("quick").expect("quick parses");
+        picked.seed = "jlards-sim-cards-test".to_string();
+        picked.cards = vec!["jlorejlards-001".to_string()];
+        let (planned, _) = planned_games(&picked).expect("a fixed pile is held everywhere");
+        assert_eq!(
+            planned
+                .iter()
+                .map(|game| (game.position, game.index))
+                .collect::<Vec<_>>(),
+            [(0, 0), (1, 1)],
+        );
+        let records = play_all(&picked, &planned);
+        let again = play_all(&picked, &planned);
+        assert_eq!(records, again, "a card run is a function of its flags");
+        let report = report_of(&records, 1.0);
+        assert_eq!(report.games, 2);
+        assert_eq!(report.faults, 0, "{records:?}");
+        for (game, record) in &records {
+            assert!(
+                record.piles.iter().any(|pile| pile.def_id == "jlorejlards-001"),
+                "game {game} plays a shop holding the named id: {record:?}"
+            );
+        }
+        let mut seeds: Vec<&str> = report.game_rows.iter().map(|row| row.seed.as_str()).collect();
+        seeds.sort_unstable();
+        assert_eq!(seeds, ["jlards-sim-cards-test:0", "jlards-sim-cards-test:1"]);
+        let games: Vec<usize> = report.game_rows.iter().map(|row| row.game).collect();
+        assert_eq!(games, [0, 1]);
+        let again_json = serde_json::to_value(report_of(&again, 2.0)).expect("report serializes");
+        assert_eq!(
+            serde_json::to_value(&report)
+                .expect("report serializes")
+                .get("gameRows"),
             again_json.get("gameRows"),
             "repeat runs agree"
         );

@@ -32,6 +32,7 @@ mod gate;
 mod gate_timing;
 mod golden;
 mod jlards_compare;
+mod jlards_shops;
 mod jlards_sim;
 mod json_layout;
 mod languages;
