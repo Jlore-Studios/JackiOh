@@ -19305,6 +19305,7 @@
       "run_id": "53010574404",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1940,
       "started_at": "2026-12-31T17:42:43Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76637,9 +76638,33 @@
         "status": "queued",
         "title": "Patch: the perf suite pins its Battlegrounds lobbies and Jlards games",
         "tries": 0
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "7440a36b94ff7e68d55c8847ebc049b5dd69e620",
+        "issue": 10600,
+        "merged_at": "2026-12-31T19:25:21Z",
+        "n": 1940,
+        "pr": 10610,
+        "queued_at": "2026-12-31T19:25:21Z",
+        "sha": "9b692c6001a819a6fb0ba5402fa516a24d429495",
+        "status": "queued",
+        "title": "Patch: a tile aura's touch press buzzes on the press gap, as every other tile press does",
+        "tries": 0
       }
     ],
-    "count": 1939
+    "count": 1940
   },
   "statistics": {
     "at": "2026-12-31T19:15:33Z"
