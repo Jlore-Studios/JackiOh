@@ -18,7 +18,7 @@ const PRICE: i32 = 2;
 const MIGHTY_PRICE: i32 = 5;
 const MANA: i32 = 10;
 const GARDEN_PREMIUM: i32 = 1;
-/// The text's own hit, then each option's: 1, 2 and 4, so a sum names the options run.
+/// The text's own hit, then each option's, so a sum names the options run.
 const TEXT_HIT: i32 = 8;
 const OPTIONS: [&str; 3] = ["one", "two", "four"];
 
@@ -194,7 +194,7 @@ mod r5865020_heroic {
         );
     }
 
-    /// R5865020: a normal play pays its price and runs its text, then the declared option.
+    /// R5865020: its text runs, then the declared option.
     #[test]
     fn r5865020_a_normal_play_runs_one_option() {
         let mut s = board("vg-heroic", json!([HERO]));
@@ -226,7 +226,7 @@ mod r5865020_heroic {
         assert!(hits(&s).is_empty());
     }
 
-    /// R5865020: a cast is never Mighty: a random cast runs one option at random, free.
+    /// R5865020: a cast is never Mighty; it is free, its option random.
     #[test]
     fn r5865020_a_random_cast_runs_one_option() {
         for seed in ["vg-heroic-a", "vg-heroic-b", "vg-heroic-c", "vg-heroic-d"] {
@@ -244,7 +244,7 @@ mod r5865020_heroic {
         }
     }
 
-    /// R5865020, R5109000: while Mountaintop Garden acts, the normal price plays it Embiggened, so Mighty.
+    /// R5865020, R5109000: the Garden plays it Embiggened, so Mighty.
     #[test]
     fn r5865020_mountaintop_garden_plays_it_mighty_at_its_normal_price() {
         let mut s = board_with("vg-heroic", json!([HERO]), json!([GARDEN]));

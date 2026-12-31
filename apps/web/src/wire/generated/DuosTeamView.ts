@@ -3,7 +3,7 @@ import type { DuosSideLife } from "./DuosSideLife";
 import type { Team } from "./Team";
 
 /**
- * One team as a seat sees it (B22, B23): `ended` and `passes_left` are its own team's alone.
+ * One team as a seat sees it (B22, B23).
  */
 export type DuosTeamView = { team: Team, pool: number, poolCap: number, 
 /**

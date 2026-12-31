@@ -45,19 +45,19 @@ import type { ZoneRef } from "./ZoneRef";
 
 export type GameState = { seed: string, rngCursor: number, 
 /**
- * Player-turn counter, 1-based, capped by TURN_CAP_PLAYER_TURNS (§2.5, R2).
+ * Player-turn counter, 1-based, at most TURN_CAP_PLAYER_TURNS (§2.5, R2).
  */
 turn: number, active: PlayerId, phase: Phase, players: PerPlayer<PlayerState>, pending: PendingChoice | null, triggerQueue: Array<QueuedTrigger>, 
 /**
- * The attack whose trap window is open, between declaration and damage (§4.2 step 4, R44).
+ * The attack whose trap window is open (§4.2 step 4, R44).
  */
 declaredAttack: DeclaredAttack | null, 
 /**
- * MD-D28, R1125: the verdict on the last judged play, stored as it began; never in a view (§10.8) (D14).
+ * MD-D28, R1125: the last judged play's verdict, stored as it began; never in a view (§10.8) (D14).
  */
 playJudgement?: PlayJudgement, 
 /**
- * Paused sequences waiting to continue, in order (§9.3, §10.6).
+ * Paused sequences, in order (§9.3, §10.6).
  */
 work: Array<WorkItem>, 
 /**
@@ -72,7 +72,7 @@ workCursor: number,
  */
 echoQueue: Array<EchoItem>, 
 /**
- * Events emitted but not yet dispatched to triggers (§10.3).
+ * Events not yet dispatched to triggers (§10.3).
  */
 dispatch: Array<DispatchItem>, delayed: Array<DelayedEffect>, 
 /**
@@ -84,17 +84,16 @@ counters: GameCounters, transientDefs: { [key in string]: CardDef },
  */
 reserved: Array<ZoneRef>, 
 /**
- * Players whose mulligan has resolved, in seat order (§2.1, R265).
+ * Players whose mulligan resolved, in seat order (§2.1, R265).
  */
 mulliganed: Array<PlayerId>, 
 /**
- * §2.1 step 3, R265: both seats' mulligans, present only while open (deal done, `pending` null, phase
- * `mulligan`), so a state past its mulligan hashes as before; `pending` stays §10.1's one prompt, the
- * mulligans one sealed-bid step.
+ * §2.1 step 3, R265: both seats' mulligans, only while open (deal done, `pending` null, phase
+ * `mulligan`) (D14); `pending` stays §10.1's one prompt, the mulligans one sealed-bid step.
  */
 mulligan?: PerPlayer<MulliganSeat>, result: GameResult | null, 
 /**
- * Next instance/choice/trigger id, so ids are deterministic under replay.
+ * Next instance/choice/trigger id, deterministic under replay.
  */
 nextId: number, 
 /**
@@ -102,22 +101,22 @@ nextId: number,
  */
 nextSeq: number, 
 /**
- * Nonce dedupe: the events each already-applied action produced (§9.3).
+ * Nonce dedupe: each applied action's events (§9.3).
  */
 applied: Array<AppliedAction>, 
 /**
- * R217: cards the running cast-on-draw chain has cast, its draws included, so R58's cap bounds it; kept
- * only while it runs.
+ * R217: cards the running cast-on-draw chain has cast, its draws included, so R58's cap bounds it; only
+ * while it runs.
  */
 castChain?: number, 
 /**
- * R9131024: Cries triggered since the last action that found nothing waiting, held to
- * `CRY_TRIGGER_ACTION_CAP`; kept only while a prompt or owed work waits.
+ * R9131024: Cries triggered since the last action that found nothing waiting, at most
+ * `CRY_TRIGGER_ACTION_CAP`; only while a prompt or owed work waits.
  */
 cryTriggers?: number, 
 /**
  * R174: the field's departures, counted, and each card's latest (`stays.rs`): a split sequence resumes
- * without its earlier events, so "has this card left the field since" reads this record.
+ * without its earlier events, so "has this card left the field since" reads this.
  */
 fieldExits?: FieldExits, 
 /**
@@ -131,16 +130,16 @@ killSnapshots?: { [key in string]: CardInstance },
  */
 homes?: Array<HomeZone>, 
 /**
- * play pipeline B (E12, R452): the casts being driven now that change how choices are made, innermost
- * last; present only while their steps run (`random_cast::with_cast_mode`), never at rest.
+ * E12, R452: the running casts that change how choices are made, innermost last; only while their steps
+ * run (`random_cast::with_cast_mode`), never at rest.
  */
 castsResolving?: Array<CastMode>, 
 /**
- * B5 E1, R448: the plays whose announce window is open, innermost last (`announce.rs`).
+ * B5 E1, R448: plays with an open announce window, innermost last (`announce.rs`).
  */
 announcing?: Array<AnnounceRecord>, 
 /**
- * B5 E4: the last Spell anyone played (Classic #57 Echo), overwritten by the next, never cleared.
+ * B5 E4: the last Spell anyone played (Classic #57 Echo), never cleared.
  */
 lastSpell?: PlayRecord, 
 /**
@@ -149,38 +148,38 @@ lastSpell?: PlayRecord,
  */
 heldDraws?: Array<string>, 
 /**
- * R437: marks for effects still to come (#50's steal), one per mark, tied to its delayed effect
- * (`marks.rs`), in both views; each goes, with a `marked` event, as its effect resolves or fizzles or
- * its card leaves (R174). Absent when no card is marked, so a game without marks hashes as before.
+ * R437: marks for effects still to come (#50's steal), each tied to its delayed effect (`marks.rs`), in
+ * both views; each goes, with a `marked` event, as its effect resolves or fizzles or its card leaves
+ * (R174) (D14).
  */
 marks?: Array<MarkRecord>, 
 /**
- * R417: each seat's last board, a frozen `create_game` input (`subsystems::last_boards`); absent with
- * none, so such a game hashes as before. `view_for` never sends it.
+ * R417: each seat's last board, a frozen `create_game` input (`subsystems::last_boards`) (D14).
+ * `view_for` never sends it.
  */
 lastBoards?: PerPlayerOpt<Array<LastBoardEntry>>, 
 /**
- * C+ #35, R419: the field at each of the last BOARD_HISTORY_DEPTH turn starts; never in a view (§10.8).
+ * C+ #35, R419: the field at the last BOARD_HISTORY_DEPTH turn starts; never in a view (§10.8).
  */
 boardHistory?: Array<BoardSnapshot>, 
 /**
- * R673: how many "… in the System" cards either player has played. Absent at 0, so a match without one hashes as before.
+ * R673: "… in the System" cards played by either player (D14).
  */
 systemPlays?: number, 
 /**
- * R676: the decks and dealt seats `create_game` began with, which a reset deals again. Never in a view.
+ * R676: the decks and dealt seats `create_game` began with, for a reset. Never in a view.
  */
 opening?: OpeningRecord, 
 /**
- * R676: how many times Glitch has reset the match; keys the reset's id numbering. Absent until the first.
+ * R676: Glitch resets so far; keys the reset's id numbering (D14).
  */
 resets?: number, 
 /**
- * R676: a Glitch reset owed once the drawing action settles (`subsystems::glitch`).
+ * R676: a reset owed once the drawing action settles (`subsystems::glitch`).
  */
 resetOwed?: true, 
 /**
- * R677: how many times Glitch has swapped the seats; odd means each account now holds the other seat.
+ * R677: Glitch seat swaps; odd means each account holds the other seat.
  */
 seatSwaps?: number, 
 /**
@@ -188,12 +187,12 @@ seatSwaps?: number,
  */
 glitchBoards?: PerPlayerOpt<Array<LastBoardEntry>>, 
 /**
- * R860: the hidden choices Mind Games kept; absent until the first (D14).
+ * R860: the hidden choices Mind Games kept (D14).
  */
 secrets?: Array<SecretRecord>, 
 /**
- * R923000: a practice sandbox, the only game taking its tools (`ActionBody::Sandbox`); a frozen
- * `create_game` input (D14).
+ * R923000: a practice sandbox, the only game taking `ActionBody::Sandbox`; a frozen `create_game` input
+ * (D14).
  */
 sandbox?: true, 
 /**
@@ -211,24 +210,23 @@ skirmish?: Skirmish,
  */
 held?: Array<HeldCard>, 
 /**
- * R1853000: the Marketplace, opened for both by the first Resource or Credits either gains (D14).
+ * R1853000: the Marketplace, opened for both by the first Resource or Credits gained (D14).
  */
 marketplace?: Marketplace, 
 /**
- * Jlore Jlards (§19): its shop and both sides; absent in every other game, which so hashes as before.
+ * Jlore Jlards (§19): its shop and both sides (D14).
  */
 jlards?: Jlards, 
 /**
- * R3548002: every Warhero Token's worth in Credits, game-wide; absent until the first is minted, so a
- * game without one hashes as before.
+ * R3548002: every Warhero Token's worth in Credits, game-wide, once one is minted (D14).
  */
 warheroWorth?: number, 
 /**
- * R3554000: the open Black Hole (S+ #77), if any. Absent until one opens (D14).
+ * R3554000: the open Black Hole (S+ #77) (D14).
  */
 blackHole?: BlackHole, 
 /**
- * R3554002: the lane the slash voided (S+ #78), if any. Absent until one slashes (D14).
+ * R3554002: the lane the slash voided (S+ #78) (D14).
  */
 slashedLane?: number, 
 /**
@@ -237,7 +235,7 @@ slashedLane?: number,
  */
 bothHalves?: Array<PlayerId>, 
 /**
- * R3554007: damage chains made so far (S+ #7), so the next gets a fresh id (D14).
+ * R3554007: damage chains made (S+ #7), so the next id is fresh (D14).
  */
 chainsMade?: number, 
 /**
@@ -245,13 +243,12 @@ chainsMade?: number,
  */
 spreadChains?: Array<number>, 
 /**
- * R3558002: hand card pairs that become Radiant when they meet, in order made; absent until the first,
- * so a game without one hashes as before.
+ * R3558002: hand card pairs that become Radiant when they meet, in order made (D14).
  */
 handMeets?: Array<HandMeet>, 
 /**
- * R3558001: each hand card's lent Radiance now, so the state check can take back what no longer sits
- * beside its lender. Absent while nothing is lent, so a game without a lend hashes as before.
+ * R3558001: each hand card's lent Radiance, so the state check can take back what no longer sits beside
+ * its lender (D14).
  */
 radianceLends?: Array<RadianceLend>, 
 /**
@@ -274,28 +271,28 @@ delayedHits?: Array<DelayedHit>,
  */
 generators?: { [key in string]: string }, 
 /**
- * R4672001: each Created card's maker and face (`generators::record_maker`), for the game record
- * (§9.11) and, R8748000, the views of the seats that could read it (`CardView.maker`): unread by rules,
- * unhashed (`replay::hash_state`), dropped by AI redaction.
+ * R4672001: each Created card's maker and face (`generators::record_maker`), for the game record (§9.11)
+ * and, R8748000, the views of seats that could read it (`CardView.maker`): unread by rules, unhashed
+ * (`replay::hash_state`), dropped by AI redaction.
  */
 makers?: { [key in string]: MakerRecord }, 
 /**
- * R7053001: each held win's card, by `win_conditions::ClaimKey`, for `gameOver`'s `wonBy`. Presentation
- * only: unread by rules, unhashed, in no view, dropped by AI redaction.
+ * R7053001: each held win's card, by `win_conditions::ClaimKey`, for `gameOver`'s `wonBy`: unread by
+ * rules, unhashed, in no view, dropped by AI redaction.
  */
 winCards?: { [key in string]: string }, 
 /**
- * R3049000: the win-rate snapshot handed in (`win_rates::kept_for_game`), for M #50 and M+ #2
- * (`win_rates::win_rates_of`), frozen so every pick reads one table; absent (D14), the catalog's frozen
- * table (R1266000). Never in a view.
+ * R3049000: the win-rate snapshot (`win_rates::kept_for_game`) for M #50 and M+ #2
+ * (`win_rates::win_rates_of`), frozen so every pick reads one table; absent (D14), the catalog's
+ * (R1266000). Never in a view.
  */
 winRates?: WinRateTable, 
 /**
- * R6369000: the format the game was set up in (§9.9), whose sets its random pools prefer
- * (`catalog::with_pool_hold`); absent, none (D14). A frozen `create_game` input.
+ * R6369000: the game's format (§9.9), whose sets its random pools prefer (`catalog::with_pool_hold`)
+ * (D14). A frozen `create_game` input.
  */
 format?: Format, 
 /**
- * R9234000: absent until a counted card dies, so other games hash as before.
+ * R9234000: absent until a counted card dies (D14).
  */
 namedDeaths?: { [key in string]: NamedDeaths }, };

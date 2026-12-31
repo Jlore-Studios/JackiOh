@@ -28,7 +28,7 @@ const MID_LANE: &str = "vg-lanes-mid-lane";
 const BRUTE: &str = "vg-lanes-brute";
 /// A Unit whose Cry raises a bulwark for 3 turn ends (VG #106's Bright Bulwark).
 const LYRA: &str = "vg-lanes-lyra";
-/// The same over the Units in the eight zones around it (R8846000), entering either row.
+/// The same over the Units in the eight zones around it (R8846000), in either row.
 const SQUARE: &str = "vg-lanes-square";
 const GIANT: &str = "vg-lanes-giant";
 /// VG #132's shape, and a GIGA that prints Flexible too.
@@ -590,7 +590,7 @@ mod r7770006_summoned_where_each_fits {
 mod r8974000_the_flexible_cards_come_last {
     use super::*;
 
-    /// Summons `def_ids` for P1 and returns them as `(def, row, lane)` in the order they arrived.
+    /// Summons `def_ids` for P1: `(def, row, lane)` in arrival order.
     fn summoned(
         s: &mut Scenario,
         def_ids: &[&str],
@@ -726,7 +726,7 @@ mod r7770007_a_linked_pair {
         s.expect_in_zone(c.id.as_str(), "field");
     }
 
-    /// R1839000: nothing reaches a Dormant partner, so it stays when the other dies.
+    /// R1839000: nothing reaches a Dormant partner, so it outlives the other.
     #[test]
     fn r7770007_r1839000_a_dormant_partner_stays() {
         let mut s = stack_board(
@@ -765,7 +765,7 @@ mod r7770007_a_linked_pair {
 mod r7770008_tripwires {
     use super::*;
 
-    /// P2's side wired across `rows`; P2 to play a Unit or a Field Spell.
+    /// P2's side wired across `rows`, P2 to play.
     fn wired(seed: &str, rows: Vec<Row>) -> Scenario {
         register();
         let library = json!([WALL, WALL, WALL, WALL, WALL, WALL]);
@@ -809,7 +809,7 @@ mod r7770008_tripwires {
         assert!(!locked(&s, P2, Row::Backrow, 3), "the backrow is not wired");
     }
 
-    /// P2 plays `def` in `lane` with both its rows wired: the lanes Locked in each row, and the `locked` events.
+    /// P2 plays `def` in `lane`, both rows wired: the lanes Locked in each, and the `locked` events.
     fn locked_by(def: &str, lane: i32) -> (Vec<i32>, Vec<i32>, usize) {
         let mut s = wired("r9304001-lanes", vec![Row::Units, Row::Backrow]);
         s.state_mut().players[P2].units = vec![None; 5];
@@ -863,7 +863,7 @@ mod r7770008_tripwires {
     }
 }
 
-/// One effect applied with `card` running it, as its controller's; no settle.
+/// One effect run by `card` for its controller; no settle.
 fn run_as_card(s: &mut Scenario, card: &CardInstance, effect: Effect) {
     let state = s.state_mut();
     let (mut events, mut rng) = events_and_rng(state);
@@ -1078,7 +1078,6 @@ mod r7770011_a_bulwark {
 mod r8846000_a_square_bulwark {
     use super::*;
 
-    /// The zones of `lanes` in `player`'s `row`.
     fn zones(player: PlayerId, row: Row, lanes: &[i32]) -> Vec<ZoneRef> {
         lanes
             .iter()

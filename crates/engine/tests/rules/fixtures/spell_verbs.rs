@@ -1,5 +1,5 @@
-//! Test-only cards for Stinkyscape's (S) spell verbs (#1848, R1848000–R1848006), each shaped like the
-//! set card that will use it. Ids `sv-…` from 18480 (#1868's from 18680), clear of other fixture files.
+//! Stinkyscape's (S) spell verbs (#1848, R1848000–R1848006), on cards shaped like the set's. Ids `sv-…` from
+//! 18480 (#1868's from 18680).
 
 #![expect(
     non_upper_case_globals,

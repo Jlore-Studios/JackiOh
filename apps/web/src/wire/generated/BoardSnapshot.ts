@@ -3,6 +3,6 @@ import type { PerPlayer } from "./PerPlayer";
 import type { SideSnapshot } from "./SideSnapshot";
 
 /**
- * R419: the field at the start of player-turn `turn` (`subsystems::board_history`).
+ * R419: the field as `turn` started (`subsystems::board_history`).
  */
 export type BoardSnapshot = { turn: number, sides: PerPlayer<SideSnapshot>, };

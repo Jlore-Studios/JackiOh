@@ -1,7 +1,7 @@
 //! Training Grounds #39 Call to Chaos (SPEC §8.11 row 39, R28, R87, R423, R436, R2200000–R2200004, R3135000):
 //! its ten effects, which Core #95's `call_to_chaos.rs` rolls and resolves, each built as it resolves
 //! (`lazy_part`, R87, R113). `CHAOS_TG_EFFECTS_V0_6_6H`, `_BEFORE_5347` and `_BEFORE_5700` are the tables
-//! before #4154 (R4154304), #5347 and #5700 (R5700055), for the kept scripts' replays (R767000).
+//! before #4154 (R4154304), #5347 and #5700 (R5700055), for kept scripts' replays (R767000).
 
 use indexmap::IndexMap;
 use serde_json::{Value, json};
@@ -85,7 +85,7 @@ fn summon_many(set: SetName, index: &str, count: i32) -> Vec<Effect> {
 }
 
 /// Entries 3 and 6 (R3135000): independent picks (R60), never this card (R387); a full hand burns the rest
-/// (§2.4). Then the mana (§2.3, past max), whatever the hand took.
+/// (§2.4). Then the mana (§2.3, past max) regardless.
 fn add_cards(name: &'static str, count: i32, radiant: bool, mana: i32) -> Effect {
     entry(name, move |_ctx| {
         vec![
@@ -139,8 +139,8 @@ pub fn alternate_effects_held(state: &GameState, player: PlayerId) -> i32 {
         .count() as i32
 }
 
-/// R2200002, R3135000: entry 9's step, adding when the turns begun since it was made are a positive multiple
-/// of `CHAOS_TG_EVERY` (the resolving turn not counted; extra turns, R846).
+/// R2200002, R3135000: entry 9's step, adding when the turns begun since it was made (not the resolving one;
+/// extra turns count, R846) are a positive multiple of `CHAOS_TG_EVERY`.
 pub fn alternate_step() -> Hook {
     hook(|ctx| {
         let now = ctx.state.players[ctx.controller].turns_started;
@@ -249,7 +249,7 @@ fn build_golem() -> Effect {
 }
 
 /// 9. R2200002, R3135000: a rest-of-game Call each turn of the caster's, none now, stacking to
-///    `CHAOS_TG_ALTERNATE_CAP`; at the cap it is nothing, no re-roll (R87's shape, as R1241).
+///    `CHAOS_TG_ALTERNATE_CAP`, then nothing, no re-roll (R87's shape, as R1241).
 fn alternate(radiant: bool) -> Effect {
     entry("alternate", move |ctx| {
         if alternate_effects_held(ctx.state, ctx.controller) >= CHAOS_TG_ALTERNATE_CAP {
@@ -352,8 +352,8 @@ fn build_alternate_before_5700() -> Effect {
     alternate(false)
 }
 
-/// §8.11 row 39's entries in print order; each `label` is what `chaosRolled` names to both players (R436).
-/// Cut by issues #4154 (R4154304), #5347 (R5347013) and #5700 (R5700055).
+/// §8.11 row 39's entries in print order; `chaosRolled` names each `label` to both players (R436). Cut by
+/// #4154 (R4154304), #5347 (R5347013) and #5700 (R5700055).
 pub const CHAOS_TG_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fortify",
@@ -418,7 +418,7 @@ pub const CHAOS_TG_EFFECTS: &[ChaosEffectDef] = &[
     },
 ];
 
-/// R5700055, R767000: the entries before issue #5700, for `script_before_5700`'s replays.
+/// R5700055, R767000: the entries before #5700, for `script_before_5700`'s replays.
 pub const CHAOS_TG_EFFECTS_BEFORE_5700: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fortify",
@@ -482,8 +482,7 @@ pub const CHAOS_TG_EFFECTS_BEFORE_5700: &[ChaosEffectDef] = &[
     },
 ];
 
-/// R5347013, R767000: §8.11 row 39's entries before issue #5347, over the `_BEFORE_5347` numbers, for
-/// `script_kept_5347`'s replays.
+/// R5347013, R767000: §8.11 row 39's entries before #5347, for `script_kept_5347`'s replays.
 pub const CHAOS_TG_EFFECTS_BEFORE_5347: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fortify",
@@ -547,8 +546,7 @@ pub const CHAOS_TG_EFFECTS_BEFORE_5347: &[ChaosEffectDef] = &[
     },
 ];
 
-/// R4154304, R767000: §8.11 row 39's entries through v0.6.6h, over the `_V0_6_6H` numbers, for
-/// `script_v0_6_6h`'s replays.
+/// R4154304, R767000: §8.11 row 39's entries through v0.6.6h, for `script_v0_6_6h`'s replays.
 pub const CHAOS_TG_EFFECTS_V0_6_6H: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fortify",

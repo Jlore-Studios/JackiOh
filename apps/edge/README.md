@@ -266,7 +266,9 @@ Supabase's data into Amplify's database at the server's next boot, once for each
 except while a site moves. `COPY_KEEP_ACCOUNTS`, a secret, lists the accounts that copy keeps (R9324008).
 `JLORE_LOGIN_URL` and `JLORE_ID_DOMAIN` (`vars`), with the secret `JLORE_MESSAGE_KEY`, join a site to the Jlore
 Studios login (R10222000). The address stays empty until the site uses it, and the key is put in place first.
-`JLORE_MOVE_PLAYERS` (`vars`) set to `yes` moves every player to that login at the server's next boot (R10222007).
+`JLORE_MOVE_PLAYERS` (`vars`) set to `yes` moves every player to that login at the server's next boot (R10222007), and to
+`list https://…`, the login's address, only prints who could not be moved. With the address set, the server doesn't start while Amplify still signs in
+by password, emailed code, Google or Roblox (R10222008).
 `DATABASE_POOL_MAX` is optional too (#9580): the most Postgres connections the server holds, 5 to 100,
 default 10. It is no secret, but is put as one so changing it needs no commit
 (`docs/deploy-cloudflare.md` section 5, A busy day).

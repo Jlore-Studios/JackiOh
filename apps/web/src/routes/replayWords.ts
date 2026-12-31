@@ -3,7 +3,8 @@
 
 import { parseAutomated } from "../bots/automated.ts";
 import { t } from "../i18n/i18n.ts";
-import type { OnlineReplayListing, QueueMode } from "../net/api.ts";
+import type { OnlineReplayListing } from "../net/api.ts";
+import { MODE_LABEL } from "../net/liveGame.ts";
 import type { PracticeReplayListing } from "../practice/protocol.ts";
 import { ReplayFailure, replayFailureText } from "../replay/source.ts";
 
@@ -24,12 +25,7 @@ export function resultText(row: OnlineReplayListing): string {
   return t((row.onValor === true ? VALOR_RESULT_WORDS : RESULT_WORDS)[row.result]);
 }
 
-export const MODE_WORDS: Readonly<Record<QueueMode, string>> = {
-  bo1: "Best of 1",
-  bo3: "Conquest",
-  random: "All random",
-  jlards: "Jlore Jlards",
-};
+export const MODE_WORDS = MODE_LABEL;
 
 /** R4621000, #3698: a player's username as a row or a board names them: "a deleted account" when it is empty. */
 export function playerName(username: string): string {

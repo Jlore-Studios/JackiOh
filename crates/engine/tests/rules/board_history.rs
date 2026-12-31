@@ -14,7 +14,7 @@ use crate::rules::fixtures::harness::{
     setup_catalog, slot,
 };
 
-/// p1's turn 1 main phase, fixtures registered, history emptied.
+/// p1's turn 1 main phase, history emptied.
 fn board(seed: &str) -> GameState {
     let mut state = playing(seed);
     register_board_history_fixtures();
@@ -223,7 +223,7 @@ mod e29_the_restore_r419 {
             card_at(&state, slot(P2, Row::Backrow, 3)).map(|card| card.id.clone()),
             Some(trap.id.clone())
         );
-        // Rebuilt; the trap beneath never left the field face-down, so keeps its id (R227).
+        // The trap beneath never left the field face-down, so keeps its id (R227).
         assert_eq!(
             ids_of(&zone_contents(&state, slot(P1, Row::Backrow, 2))),
             vec![over.id.clone(), under.id.clone()]
@@ -380,7 +380,7 @@ mod e29_the_restore_r419 {
         });
         state = act(&state, input(json!({ "type": "endTurn", "playerId": "p1" })));
         state = act(&state, input(json!({ "type": "endTurn", "playerId": "p2" })));
-        // Turn 3, p1's: recorded before R62's tick lowered the live count.
+        // p1's turn 3: recorded before R62's tick.
         assert_eq!(
             live(&state, &unit.id).brittle.map(|brittle| brittle.count),
             Some(2)
@@ -429,7 +429,7 @@ mod e29_the_restore_r419 {
             OffFieldZone::Hand,
             MoveToZoneOptions::default(),
         );
-        // Since, in hand (B3.4, §6.3): what R78 keeps on leaving, the restore takes back.
+        // Since, in hand (B3.4, §6.3): the restore takes back what R78 keeps on leaving.
         {
             let live = live_mut(&mut state, &unit.id);
             live.tuning = Some(json_as(json!({ "attack": -1, "health": -1 })));
@@ -457,7 +457,7 @@ mod e29_the_restore_r419 {
             PlaceOnFieldOptions::default(),
         );
         record_board_snapshot(&mut state);
-        // Since: both in hand, the carrier replayed (§10.5's resolving zone).
+        // Both in hand, the carrier replayed (§10.5's resolving zone).
         move_to_zone(
             &mut state,
             &mut rider,
@@ -711,8 +711,8 @@ mod e29_through_reduce_s9_3 {
 mod r227_e29_a_restore_into_a_void_zone {
     use super::*;
 
-    /// p2's face-down trap in backrow lane 3 at the snapshot, publicly exiled as lane 3 is voided (S+ #78's
-    /// slash, R3554002), then a turn's rollback (R419); `full_hand` first gives p2 10.
+    /// p2's face-down trap in backrow lane 3 at the snapshot, publicly exiled as the lane is voided (S+ #78's
+    /// slash, R3554002), then a rollback (R419); `full_hand` first gives p2 10.
     fn rolled_back_into_the_void(seed: &str, full_hand: bool) -> (GameState, String, Vec<GameEvent>) {
         let mut state = board(seed);
         if full_hand {

@@ -370,7 +370,7 @@ export const paths = {
   purchases: "/purchases",
   /** #2705, DR14: played offline. */
   dungeon: "/dungeon",
-  /** #2705: on the device. */
+  /** #2705: on the device. Kept, it goes to `statsPath("dungeon")` (R10561000). */
   dungeonStats: "/dungeon/stats",
   /** #4581: offline against the AI. Since #8350 (R8350001) a redirect to `towerInfiniteAssault`. */
   assault: "/assault",
@@ -581,6 +581,26 @@ export function loginPath(options: { reason?: LoginReason; mode?: LoginEntryMode
   if (options.mode === "forgot") query.set("mode", "forgot");
   const search = query.toString();
   return search.length === 0 ? paths.login : `${paths.login}?${search}`;
+}
+
+/** R10561000, R10561001: the games `/stats` and the Almanac have a part for, `cards` being the card game's own. */
+export type GameName = "cards" | "battlegrounds" | "jlards" | "infinite-assault" | "dungeon";
+
+/** The query key that names one; an address without it is the card game's. */
+export const GAME_PARAM = "game";
+
+function gamePath(path: string, game: GameName): string {
+  return game === "cards" ? path : `${path}?${GAME_PARAM}=${game}`;
+}
+
+/** R10561000 */
+export function statsPath(game: GameName): string {
+  return gamePath(paths.stats, game);
+}
+
+/** R10561001 */
+export function almanacPath(game: GameName): string {
+  return gamePath(paths.almanac, game);
 }
 
 /** #8361 */

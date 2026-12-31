@@ -17,6 +17,7 @@ import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { LINE_LABELS } from "../cards/inspect/VoicePreview.tsx";
 import { conquestText } from "../routes/conquestCopy.ts";
 import { AUTH_MESSAGES, AUTH_NOTICES } from "../net/auth.ts";
+import { MODE_LABEL } from "../net/liveGame.ts";
 import { Flavour, showsEasterEgg } from "../cards/inspect/Flavour.tsx";
 import { ANOMALIES } from "../cards/anomalies.ts";
 import { DEFAULT_ORDER } from "../cards/inspect/CardList.tsx";
@@ -24,6 +25,7 @@ import { MARK_WORDS, UNKNOWN_MARK_WORDS } from "../cards/marks.ts";
 import { CARD_SETTINGS_FIELDS } from "../cards/settings.ts";
 import { ACTION_UNCONFIRMED_ERROR, SOCKET_REFUSED_ERROR, NOT_CONNECTED_ERROR } from "../game/net.ts";
 import { DRAW_TEXT } from "../game/DrawOffer.tsx";
+import { HAND_EMPTY_TEXT } from "../game/placeWords.ts";
 import { MODE_TEXT, RADIANT_MODE_TEXT, modeText } from "../game/modeText.ts";
 import { BOARD_NAMES_OPTIONS } from "../settings/controls.tsx";
 import { SETTINGS_SLOTS } from "../settings/slots.ts";
@@ -137,6 +139,30 @@ function sentencesIn(path: string, text: string): { at: string; key: string }[] 
 
 function untranslated(sentences: readonly { at: string; key: string }[]): string[] {
   return sentences.filter(({ key }) => !Object.hasOwn(zhCN, key)).map(({ at, key }) => `${at}: ${JSON.stringify(key)}`);
+}
+
+/** Each string literal of the object literal a socket client is given as `words`, read from its source with its `file:line`. */
+function socketWordsIn(path: string, text: string): { at: string; name: string; key: string }[] {
+  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
+  // handed the file): the same calls, parsed in less time.
+  const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+  const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const out: { at: string; name: string; key: string }[] = [];
+  const visit = (node: ts.Node): void => {
+    // `words: { signedOut: "…", refused: "…" }`: the socket's own sentences, which reach `t()` through a variable.
+    if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === "words" && ts.isObjectLiteralExpression(node.initializer)) {
+      for (const prop of node.initializer.properties) {
+        if (!ts.isPropertyAssignment(prop) || (!ts.isIdentifier(prop.name) && !ts.isStringLiteral(prop.name))) continue;
+        for (const literal of literals(prop.initializer)) {
+          const line = file.getLineAndCharacterOfPosition(literal.getStart(file)).line + 1;
+          out.push({ at: `${relative(SRC, path)}:${String(line)}`, name: prop.name.text, key: literal.text });
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return out;
 }
 
 /** Every `label: "…"` of the engine's Call to Chaos clauses, bar those built with `format!` (out of reach). */
@@ -837,6 +863,51 @@ describe("R711000 internationalisation and reader language", () => {
     }
   });
 
+  it("#10546 the words the co-op and Battlegrounds sockets are given read in Chinese and Spanish", async () => {
+    // Each socket's own sentences reach `t()` through a variable (the duos error into `<Game error={match.error}>`,
+    // the Battlegrounds refusal mirroring the socket's error), which the literal scan below cannot see: read them from
+    // the `words` each client is given, so a reworded one fails here rather than falling back to English.
+    const clients = [join(SRC, "duos", "socket.ts"), join(SRC, "battlegrounds", "online.ts")];
+    const held = clients.flatMap((path) => {
+      const found = socketWordsIn(path, readFileSync(path, "utf8"));
+      expect(
+        found.map(({ name }) => name).sort(),
+        `${relative(SRC, path)} no longer gives its socket exactly signedOut and refused`,
+      ).toEqual(["refused", "signedOut"]);
+      return found;
+    });
+    expect(held).toHaveLength(4);
+    for (const { key } of held) expect(t(key)).toBe(key);
+    await setLocale("zh-CN");
+    const unread = held.flatMap(({ at, key }) => {
+      const shown = t(key);
+      return !HAN.test(shown) || ENGLISH_RUN.test(shown) ? [`${at}: ${JSON.stringify(key)}`] : [];
+    });
+    expect(unread).toEqual([]);
+    // A load that fails keeps Chinese in force, which differs from the English too, so the switch is asserted.
+    await expect(setLocale("es")).resolves.toBe("es");
+    const unspanish = held.filter(({ key }) => t(key) === key).map(({ at, key }) => `${at}: ${JSON.stringify(key)}`);
+    expect(unspanish).toEqual([]);
+  });
+
+  it("#10546 the socket words guard names the file and line of a sentence with no entry", () => {
+    const probe = join(SRC, "probe-words.ts");
+    const text = [
+      'createGameSocket({ words: { signedOut: "Your turn", refused: "Some new sentence" } });',
+      'createGameSocket({ words: { signedOut: "Victory", refused: "Another new sentence" } });',
+    ].join("\n");
+    expect(socketWordsIn(probe, text)).toEqual([
+      { at: "probe-words.ts:1", name: "signedOut", key: "Your turn" },
+      { at: "probe-words.ts:1", name: "refused", key: "Some new sentence" },
+      { at: "probe-words.ts:2", name: "signedOut", key: "Victory" },
+      { at: "probe-words.ts:2", name: "refused", key: "Another new sentence" },
+    ]);
+    expect(untranslated(socketWordsIn(probe, text))).toEqual([
+      'probe-words.ts:1: "Some new sentence"',
+      'probe-words.ts:2: "Another new sentence"',
+    ]);
+  });
+
   it("#10129 every series refusal a player can meet is still the server's words, and reads in Chinese and Spanish", async () => {
     // `routes/series.tsx` and `routes/play.tsx` hand the server's words to `t()` through a variable. Each is
     // looked for in the file that writes it, so a reworded one fails here rather than falling back to English.
@@ -924,6 +995,8 @@ describe("R711000 internationalisation and reader language", () => {
       fed.push({ table: "MARK_WORDS", value: words.text });
     }
     for (const text of Object.values(DRAW_TEXT)) fed.push({ table: "DRAW_TEXT", value: text });
+    // The empty hand's words reach `t()` through this constant (placeWords.ts), at the duel's outline, the result's notice and the shop's outline.
+    fed.push({ table: "placeWords.ts", value: HAND_EMPTY_TEXT });
     for (const field of CARD_SETTINGS_FIELDS) {
       fed.push({ table: "CARD_SETTINGS_FIELDS", value: field.label });
       fed.push({ table: "CARD_SETTINGS_FIELDS", value: field.description });
@@ -974,6 +1047,8 @@ describe("R711000 internationalisation and reader language", () => {
     // Jlore Jlards: the shop's captions, its setup's tier lines.
     for (const { caption } of SHOP_GROUPS) fed.push({ table: "SHOP_GROUPS", value: caption });
     for (const value of Object.values(JLARDS_TIER_TAGLINE)) fed.push({ table: "JLARDS_TIER_TAGLINE", value });
+    // The queue modes' words, read through `MODE_LABEL` (`net/liveGame.ts`).
+    for (const value of Object.values(MODE_LABEL)) fed.push({ table: "MODE_LABEL", value });
     const missing = [...new Set(fed.filter(({ value }) => !Object.hasOwn(zhCN, value)).map(({ table, value }) => `${table}: ${JSON.stringify(value)}`))];
     expect(missing).toEqual([]);
     expect(fed.length).toBeGreaterThan(100);
@@ -1916,8 +1991,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "id", "ko", "fr"]);
-    expect(HIDDEN).toEqual(["pt-BR", "zh-TW", "ja", "th", "vi", "tr"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "ko", "tr", "fr"]);
+    expect(HIDDEN).toEqual(["zh-TW", "ja", "th", "vi"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -1957,6 +2032,25 @@ describe("R9596000 a language that is not finished", () => {
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Ajustes", "es"]);
   });
 
+  it("R9596000 a Portuguese browser opens in Portuguese, and a reader of another picks it", async () => {
+    for (const tag of ["pt-BR", "pt-PT"]) {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(getLocale(), tag).toBe("pt-BR");
+      expect(document.documentElement.lang, tag).toBe("pt-BR");
+      expect([t("Settings"), t("{count} cards", { count: 3 })], tag).toEqual(["Configurações", "3 cartas"]);
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+    }
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("pt-BR")).resolves.toBe("pt-BR");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Configurações", "pt-BR"]);
+  });
+
   it("R9596000 an Indonesian browser opens in Indonesian, and a reader of another picks it", async () => {
     // Older Android browsers name Indonesian by its former code, `in`.
     for (const tag of ["id-ID", "in-ID"]) {
@@ -1991,6 +2085,22 @@ describe("R9596000 a language that is not finished", () => {
     expect(getLocale()).toBe("en");
     await expect(setLocale("ko")).resolves.toBe("ko");
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["설정", "ko"]);
+  });
+
+  it("R9596000 a Turkish browser opens in Turkish, and a reader of another picks it", async () => {
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["tr-TR", "en"]);
+    await initLocale();
+    expect(getLocale()).toBe("tr");
+    expect(document.documentElement.lang).toBe("tr");
+    expect([t("Settings"), t("{count} cards", { count: 3 })]).toEqual(["Ayarlar", "3 kart"]);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("tr")).resolves.toBe("tr");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Ayarlar", "tr"]);
   });
 
   it("R9596000 a French browser opens in French, and a reader of another picks it", async () => {
@@ -2040,8 +2150,9 @@ describe("R9596000 a language that is not finished", () => {
   it("#9670 a card has one name on the screens and in its language's card file", () => {
     // The interface's "Burn" is the counter, its "Exile" the zone and its "Duo" a mark, so a language may name the
     // card of the same English word apart (language-data.test.ts says why Traditional Chinese does).
-    // Its "Copper", "Silver" and "Gold" are the metals of a border or a tier; the Jlore Jlards cards are coins.
-    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "ko Copper", "ko Silver", "ko Gold"]);
+    // Korean's "Copper", "Silver" and "Gold" are the metals of a border or a tier; the Jlore Jlards cards are coins.
+    // Turkish writes the Undo button, the "Clockwork" card back and the "Second Wind" statistic in a sentence's small letters.
+    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;

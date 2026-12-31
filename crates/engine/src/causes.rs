@@ -1,8 +1,7 @@
 //! R8517000: each event's cause, stamped in the action's `Frontier` (never `GameState`) and handed to
-//! `AppliedAction.causes` as `reduce` ends. A frame opens and closes with the
-//! fuzz run record's spans (R5432000); its parent is the anchor its runner passes, else `open_card`'s
-//! fallback. Lazy: each open or close stamps the events pushed since with the top frame's cause. A dry run
-//! keeps none.
+//! `AppliedAction.causes` as `reduce` ends. Frames follow the fuzz run record's spans (R5432000); a frame's
+//! parent is the anchor its runner passes, else `open_card`'s fallback. Lazy: each open or close stamps the
+//! events since with the top frame's cause. A dry run keeps none.
 
 use indexmap::IndexMap;
 
@@ -19,7 +18,7 @@ struct Frame {
     forced_by: Option<String>,
 }
 
-/// What a `destroyed` answers and, for a Destroy's mark, whose it was (R8519005).
+/// What a `destroyed` answers and whose Destroy marked it (R8519005).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Doom {
     source: Option<String>,
@@ -117,7 +116,7 @@ fn push_frame(sink: &mut EngineSink<'_>, frame: Frame) -> Option<usize> {
     Some(frames.len() - 1)
 }
 
-/// A card's list begins; `anchor` is the event it answers, when its runner knows. `None` on a dry run.
+/// A card's list begins; `anchor` is the event it answers, if known. `None` on a dry run.
 pub fn open_card(sink: &mut EngineSink<'_>, source: Option<String>, anchor: Option<usize>) -> Option<usize> {
     if !keeps(sink) {
         return None;
@@ -230,7 +229,7 @@ fn anchor_as(sink: &mut EngineSink<'_>, anchor: Option<usize>, by: Option<String
     stamp_one(sink, at, source.or(by), parent);
 }
 
-/// Inside a Combat frame, the attack's later events answer its `attackDeclared` at `at`.
+/// The attack's later events in its Combat frame answer its `attackDeclared` at `at`.
 pub fn declared(sink: &mut EngineSink<'_>, at: usize) {
     if !keeps(sink) || at >= sink.events.len() {
         return;
@@ -441,8 +440,8 @@ pub fn take(sink: &mut EngineSink<'_>) -> Vec<EventCause> {
     stamped
 }
 
-/// R8517001: the causes of the events at `kept` (ascending) in `all`, parents moved into `kept`; an unreadable
-/// source goes with its parent, as does a parent not kept. Empty when all are roots.
+/// R8517001: the causes of the events at `kept` (ascending) in `all`, parents moved into `kept`; an
+/// unreadable source goes with its parent, as does a parent not kept. Empty when all are roots.
 pub fn view_causes(
     all: &[Option<EventCause>],
     kept: &[usize],

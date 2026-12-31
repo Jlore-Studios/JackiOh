@@ -17,15 +17,15 @@
 
 pub mod store;
 
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
 
 use crate::actor::contracts::one_tx;
-use crate::actor::rooms::start_lobby_room;
+use crate::actor::rooms::{CodeScript, ScriptedRoomCodes, mint_room, script_codes_in, start_lobby_room};
 use crate::api::collection::caller_profile;
-use crate::api::crypto::random_code;
 use crate::api::decks::{
     FrozenChoice, already_in_match, assert_free_to_play, format_at, freeze_choice, read_mode_choice,
     seat_refusal,
@@ -34,8 +34,8 @@ use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json
 use crate::api::queue::{new_seed, new_uuid, seat_coin_p1_first, seed_override_of};
 use crate::app::{App, now_ms};
 use crate::config::{
-    DUOS_ROOM_TTL_MS, LOBBY_READ_ATTEMPTS, MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_LENGTH,
-    ROOM_CODE_MINT_ATTEMPTS, ROOM_CODE_TTL_SECONDS,
+    DUOS_ROOM_TTL_MS, LOBBY_READ_ATTEMPTS, MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_MINT_ATTEMPTS,
+    ROOM_CODE_TTL_SECONDS,
 };
 use crate::db::store::QueueMode;
 use crate::duos::rooms::{
@@ -613,6 +613,16 @@ async fn host_ref(app: &App, host: &str, caller: &str) -> Result<Option<PlayerRe
 
 // ---- The routes ----
 
+thread_local! {
+    static SCRIPTED_CODES: CodeScript = const { RefCell::new(None) };
+}
+
+/// The codes the next private lobbies mint, in tests: `actor/rooms.rs`'s script for 1v1 rooms, as
+/// `duos/rooms.rs` keeps one for co-op rooms.
+pub fn script_lobby_codes(codes: &[&str]) -> ScriptedRoomCodes {
+    script_codes_in(&SCRIPTED_CODES, codes)
+}
+
 /// `POST /api/lobbies` (R3730000), `201 {code}`. R890000, R3730004: at most `MAX_OPEN_ROOMS_PER_HOST`
 /// unstarted lobbies of each format, counted apart from rooms.
 pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
@@ -630,8 +640,9 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
             "you have too many lobbies open; close one or let one expire",
         ));
     }
-    for _attempt in 0..ROOM_CODE_MINT_ATTEMPTS {
-        let code = random_code(ROOM_CODE_LENGTH);
+    // The attempt's block moves only shared references, so the closure stays callable.
+    let profile = &profile;
+    let minted = mint_room(&SCRIPTED_CODES, |code| async move {
         let lobby = Lobby {
             code: code.clone(),
             host: profile.id.clone(),
@@ -656,17 +667,18 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
                 && t.duos_rooms_get(&code).await?.is_none()
                 && t.lobbies_create(&lobby).await?
         })?;
-        if !created {
-            continue;
-        }
-        tracing::info!(event = "lobby.created", code = %code, hostProfileId = %profile.id, format = settings.format());
-        return Ok(json_response(201, json!({ "code": code })));
-    }
-    tracing::error!(event = "lobby.code.exhausted", attempts = ROOM_CODE_MINT_ATTEMPTS);
-    Err(ApiError::new(
-        ApiErrorCode::Unavailable,
-        "we couldn't make a lobby code; try again",
-    ))
+        Ok(if created { Some(code) } else { None })
+    })
+    .await?;
+    let Some(code) = minted else {
+        tracing::error!(event = "lobby.code.exhausted", attempts = ROOM_CODE_MINT_ATTEMPTS);
+        return Err(ApiError::new(
+            ApiErrorCode::Unavailable,
+            "we couldn't make a lobby code; try again",
+        ));
+    };
+    tracing::info!(event = "lobby.created", code = %code, hostProfileId = %profile.id, format = settings.format());
+    Ok(json_response(201, json!({ "code": code })))
 }
 
 /// `GET /api/lobbies` (R3730004): the caller's unstarted lobbies, newest first (R1075000).

@@ -74,6 +74,36 @@ describe("fetchWithTimeout", () => {
     expect(vi.getTimerCount(), "the timer is cleared").toBe(0);
   });
 
+  it("a stalled POST names POST and the URL", async () => {
+    hung();
+    const url = "https://example.test/decks";
+
+    const cause = rejects(fetchWithTimeout(url, { method: "POST" }, TIMEOUT_MS));
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS);
+    const error = (await cause) as FetchTimeoutError;
+
+    expect(error).toBeInstanceOf(FetchTimeoutError);
+    expect(error.message).toContain(`POST ${url}`);
+    expect(error.method).toBe("POST");
+    expect(error.timeoutMs).toBe(TIMEOUT_MS);
+    expect(error.url).toBe(url);
+  });
+
+  it("a stalled default names GET", async () => {
+    hung();
+    const url = "https://example.test/decks";
+
+    const cause = rejects(fetchWithTimeout(url, {}, TIMEOUT_MS));
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS);
+    const error = (await cause) as FetchTimeoutError;
+
+    expect(error).toBeInstanceOf(FetchTimeoutError);
+    expect(error.message).toContain(`GET ${url}`);
+    expect(error.method).toBe("GET");
+    expect(error.timeoutMs).toBe(TIMEOUT_MS);
+    expect(error.url).toBe(url);
+  });
+
   it("#7925 a stall rejects with FetchTimeoutError even when fetch rejects on abort", async () => {
     const signals = abortRejecting();
 

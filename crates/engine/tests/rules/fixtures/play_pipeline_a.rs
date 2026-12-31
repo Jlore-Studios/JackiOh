@@ -81,14 +81,14 @@ pub struct Pa {
     /// A Trap for the opponent to set, and a Field Trap.
     pub hidden_trap: CardDef,
     pub hidden_field_trap: CardDef,
-    /// Classic #33 Joro: from hand, intercepts targeting of your units.
+    /// Classic #33 Joro: from hand, intercepts targeting your units.
     pub joro: CardDef,
     /// Classic #89 Paul Allen's Ghost: 2 more cards to target it.
     pub ghost: CardDef,
     pub immune: CardDef,
-    /// Its Cry prompts for a unit (a card continuation), then deals 2 to it.
+    /// Its Cry prompts for a unit, then deals 2 to it.
     pub chooser: CardDef,
-    /// Echo 1, 1 to a declared unit: the repeat uses the pipeline's prompt.
+    /// Echo 1, 1 to a declared unit: the repeat prompts.
     pub echo_bolt: CardDef,
     /// Declarations with the filter fields.
     pub grave_raiser: CardDef,
@@ -96,14 +96,14 @@ pub struct Pa {
     pub medic: CardDef,
     pub plague_hunter: CardDef,
     pub lane_hunter: CardDef,
-    /// Classic #23 Devil's Pact: a Spell's modifier making plays Book of Flame.
+    /// Classic #23 Devil's Pact: a Spell's modifier makes plays Book of Flame.
     pub pact: CardDef,
     pub book: CardDef,
     /// Classic+ #68 Organic Produce: Fruits you play are Radiant.
     pub produce: CardDef,
     pub apple: CardDef,
     pub pear: CardDef,
-    /// Classic #57 Echo: records the last Spell played, not itself (R451).
+    /// Classic #57 Echo: records the last Spell played but itself (R451).
     pub echo_copy: CardDef,
     /// An AI generated card (B8): the face-up record skips it.
     pub ai_card: CardDef,
@@ -230,7 +230,7 @@ fn counter_instance(instance_id: &str) -> Effect {
     ))
 }
 
-/// Counter Traps' trigger: an opponent's `cardAnnounced`, with `when` (R99).
+/// Counter Traps' trigger, with `when` (R99).
 fn announced_by_the_opponent(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     matches!(event, GameEvent::CardAnnounced { player, .. } if *player != ctx.controller)
 }
@@ -496,7 +496,7 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // Its Cry would deal the enemy hero 5; an interception summon skips it.
+    // Its Cry deals the enemy hero 5; an interception summon skips it.
     table.insert(
         pa.joro.id.clone(),
         both(Script {
@@ -693,7 +693,7 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // R214: only its Radiant face targets, showing which face step 1 reads.
+    // R214: only its Radiant face targets, showing the face step 1 reads.
     table.insert(
         pa.apple.id.clone(),
         CardScripts {

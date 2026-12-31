@@ -1,6 +1,5 @@
-//! Fixtures for the field workstream (docs/classic-sets.md B3.1 Animated, B5 E20 Lock and Unlock, E21 backrow
-//! piles and carriers, E22 Flicker), each a Classic or Classic+ card's shape, cut to the test. Ids `fd-` from
-//! 9400 (BUILD §0).
+//! Classic and Classic+ card shapes for the field tests (docs/classic-sets.md B3.1 Animated, B5 E20 Lock and
+//! Unlock, E21 backrow piles and carriers, E22 Flicker). Ids `fd-` from 9400 (BUILD §0).
 
 #![expect(
     non_upper_case_globals,
@@ -196,7 +195,7 @@ pub static unlocker: LazyLock<CardDef> = LazyLock::new(|| def("unlocker", 9420, 
 /// Classic #14's Radiant move as a Spell: flicker a chosen Unit, then pause to ask.
 pub static blink: LazyLock<CardDef> = LazyLock::new(|| def("blink", 9421, "Spell", json!({})));
 
-/// Stat-less Animated Trap noting every enemy play: fires, stays face-up in its zone (R2280000).
+/// Stat-less Animated Trap noting every enemy play: stays face-up in its zone (R2280000).
 pub static mote: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "mote",
@@ -212,8 +211,8 @@ pub static mote: LazyLock<CardDef> = LazyLock::new(|| {
 /// Attack and Health per Plague Counter on `bloom`.
 pub const BLOOM_STATS: i32 = 3;
 
-/// Stinkyscape+ #87 Frontier Flora: stat-less Animated Field Spell with stats only while it carries a Plague
-/// Counter (R3542000).
+/// Stinkyscape+ #87 Frontier Flora: Animated Field Spell with stats only while it carries a Plague Counter
+/// (R3542000).
 pub static bloom: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "bloom",
@@ -257,7 +256,7 @@ pub static FIELD_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
 /// The running card's memory key `note` writes.
 pub const NOTES: &str = "fdNotes";
 
-/// Appends `name` to the running card's notes, in the state and the context's copy.
+/// Notes `name` on the card in the state and in the context's copy.
 pub fn note(name: impl Into<String>) -> Effect {
     let name: String = name.into();
     Effect::new("fd:note", move |ctx| {

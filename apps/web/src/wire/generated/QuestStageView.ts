@@ -2,7 +2,7 @@
 import type { QuestStageState } from "./QuestStageState";
 
 /**
- * R1854000, §10.8: one stage of a staged quest, public: name, state, goals (the drawn one once open, else
- * every candidate), reward text and, while the line waits on it, the turns left (R1854004).
+ * R1854000, §10.8: one stage of a staged quest, public: its goals (the drawn one once open, else every
+ * candidate), reward and, while the line waits on it, the turns left (R1854004).
  */
 export type QuestStageView = { name: string, state: QuestStageState, goals: Array<string>, reward: string, hearBack?: number, };

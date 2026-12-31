@@ -79,19 +79,19 @@ async fn new_person(app: &App, rating: f64) -> (String, String) {
     (id, token)
 }
 
-struct BotSpec {
+pub(super) struct BotSpec {
     rating: f64,
     schedule: Option<(i32, i32)>,
     decks: bool,
 }
 
 impl BotSpec {
-    fn rated(rating: f64) -> BotSpec {
+    pub(super) fn rated(rating: f64) -> BotSpec {
         BotSpec { rating, schedule: None, decks: true }
     }
 }
 
-async fn new_bot(app: &App, spec: BotSpec) -> String {
+pub(super) async fn new_bot(app: &App, spec: BotSpec) -> String {
     let id = next_id("bot");
     let (from_hour, hours) = spec.schedule.unwrap_or((0, 24));
     let new: NewBot = from(json!({
@@ -143,7 +143,7 @@ async fn unheard_ticket(app: &App, profile_id: &str, rating: f64, waited_ms: i64
     row
 }
 
-async fn give_trio(app: &App, bot: &str) -> FrozenTrio {
+pub(super) async fn give_trio(app: &App, bot: &str) -> FrozenTrio {
     let trio: FrozenTrio = from(json!({
         "name": "Conquest",
         "decks": [
@@ -212,7 +212,7 @@ async fn series_in_game_1(app: &Arc<App>) -> (String, String, String, String) {
     (person, token, bot, opened.id)
 }
 
-fn past_any_fallback() -> i64 {
+pub(super) fn past_any_fallback() -> i64 {
     (BOT_FALLBACK_MAX_SECONDS + 1) * MS_PER_SECOND
 }
 
@@ -243,7 +243,7 @@ async fn concede_bot_match(app: &Arc<App>, person_id: &str) -> (String, PlayerId
     (row.id, seat)
 }
 
-async fn pass(ms: i64) {
+pub(super) async fn pass(ms: i64) {
     tokio::time::sleep(Duration::from_millis(u64::try_from(ms.max(0)).unwrap_or(0))).await;
     for _ in 0..50 {
         tokio::task::yield_now().await;
