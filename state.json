@@ -75032,7 +75032,8 @@
       "2026-12-31T12:23:23Z,claude-3,stream,call,52962573337,93,2026-12-31T15:30:00Z,,,allowed_warning,,,"
     ],
     "runs": [
-      "2026-12-31T12:19:40Z,52957560884,muse-1,muse-spark-1.3-contributor,revise,10540,medium,built,,6.9,0,0,0,,,,,,10.3,claude-4,none,other,1,,,"
+      "2026-12-31T12:19:40Z,52957560884,muse-1,muse-spark-1.3-contributor,revise,10540,medium,built,,6.9,0,0,0,,,,,,10.3,claude-4,none,other,1,,,",
+      "2026-12-31T12:23:23Z,52962573337,claude-3,opus,plan,10565,hard,planned,,7,26,13038,1028426,1.2685,90,93,,,1.6,,none,,1,,,"
     ]
   },
   "version": 1
