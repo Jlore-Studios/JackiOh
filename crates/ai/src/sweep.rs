@@ -265,6 +265,16 @@ pub struct SweepFirstFailure {
     pub error: Option<ThrownError>,
 }
 
+/// A sweep line's first decision counted slow after its re-timing (R977000), in play order: its game, its turn
+/// and which of the AI seat's decisions in that game it was, from 1. Triage only, as `SweepFirstFailure`.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SweepFirstSlow {
+    pub seed: String,
+    pub turn: i32,
+    pub decision: i32,
+}
+
 /// One card at one tier. `unswept` (`never_swept`): never once affordable in hand, draw-cast (R6622000) nor
 /// played (R8153000), so its games say nothing about whether the AI can play it (a report, not a ban flag).
 /// Derefs to its flattened stats.
@@ -279,6 +289,9 @@ pub struct SweepResult {
     /// The first game that erred or timed out; absent when no game failed, and in an older slice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub first_failure: Option<SweepFirstFailure>,
+    /// Absent when no decision was still slow re-timed, and in an older slice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_slow: Option<SweepFirstSlow>,
 }
 
 impl Deref for SweepResult {
@@ -325,6 +338,9 @@ pub struct SweepPass2 {
     /// The first game that erred or timed out; absent when no game failed, and in an older slice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub first_failure: Option<SweepFirstFailure>,
+    /// Absent when no decision was still slow re-timed, and in an older slice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_slow: Option<SweepFirstSlow>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -673,6 +689,7 @@ struct SweepGame {
     capped_games: i32,
     /// The game's first error (`first_error_of`), or the panic that ended it before it was played.
     error: Option<ThrownError>,
+    first_slow: Option<SweepFirstSlow>,
 }
 
 /// R390: one play of a card by `seat`, counted in `plays`. A play from or into a finished game stays out of
@@ -931,6 +948,7 @@ fn play_sweep_game(
                     seat: subject_seat_of(n),
                     message: format!("dealing the game panicked: {}", panic_message(payload.as_ref())),
                 }),
+                first_slow: None,
             };
         }
     };
@@ -963,6 +981,7 @@ fn play_sweep_game(
     let mut marks = SweepMarks::default();
     let mut slow_decisions = 0;
     let mut raw_slow_decisions = 0;
+    let mut first_slow = None;
 
     let played = {
         let mut hooks = MatchHooks {
@@ -984,11 +1003,17 @@ fn play_sweep_game(
             let retime = options.retime;
             let slow = &mut slow_decisions;
             let raw = &mut raw_slow_decisions;
+            let first = &mut first_slow;
+            let mut decision = 0;
             hooks.time_decision = Some(Box::new(
                 move |state: &GameState, seat: PlayerId, rng: &Rng, run: &mut dyn FnMut()| {
                     let started = now();
                     run();
-                    if seat == ai_seat && now() - started > f64::from(AI_SWEEP.decision_ms) {
+                    if seat != ai_seat {
+                        return;
+                    }
+                    decision += 1;
+                    if now() - started > f64::from(AI_SWEEP.decision_ms) {
                         *raw += 1;
                         let position = SlowDecision {
                             state,
@@ -998,6 +1023,11 @@ fn play_sweep_game(
                         };
                         if retime.is_none_or(|retime| retime(&position)) {
                             *slow += 1;
+                            first.get_or_insert_with(|| SweepFirstSlow {
+                                seed: seed.to_string(),
+                                turn: state.turn,
+                                decision,
+                            });
                         }
                     }
                 },
@@ -1032,19 +1062,26 @@ fn play_sweep_game(
         raw_timeouts,
         capped_games,
         error,
+        first_slow,
     }
 }
 
-/// The first game of a sweep line that erred and the first that timed out, in play order.
+/// The first game of a sweep line that erred, the first that timed out and the first slow decision, in play
+/// order.
 #[derive(Default)]
 struct FirstFailure {
     erred: Option<SweepFirstFailure>,
     slow: Option<SweepFirstFailure>,
+    first_slow: Option<SweepFirstSlow>,
 }
 
 impl FirstFailure {
     /// Takes one game, in play order: the first that erred and the first that timed out are kept.
     fn note(&mut self, seed: &str, game: &SweepGame) {
+        // Before the branch on errors: an erred game can hold the first slow decision.
+        if self.first_slow.is_none() {
+            self.first_slow.clone_from(&game.first_slow);
+        }
         let held = if game.errors > 0 {
             &mut self.erred
         } else if game.timeouts > 0 {
@@ -1132,6 +1169,7 @@ pub fn sweep_card(def_id: &str, options: &SweepOptions) -> SweepResult {
         tier,
         flags,
         unswept,
+        first_slow: failure.first_slow.take(),
         first_failure: failure.into_failure(),
     }
 }
@@ -1219,6 +1257,7 @@ pub fn sweep_at_risk(
         games: seeds,
         cards: totals.into_values().collect(),
         suspects,
+        first_slow: failure.first_slow.take(),
         first_failure: failure.into_failure(),
     }
 }
@@ -1672,6 +1711,7 @@ mod tests {
             raw_timeouts: timeouts,
             capped_games: 0,
             error,
+            first_slow: None,
         }
     }
 
@@ -1730,5 +1770,41 @@ mod tests {
         assert_eq!(slow.seed, "sweep:easy:core-011:2");
         assert_eq!(slow.error, None);
         assert_eq!(play(&[clean(), clean()]), None);
+    }
+
+    #[test]
+    fn a_lines_first_slow_decision_is_its_first_games_in_play_order_whatever_else_failed() {
+        let play = |games: &[SweepGame]| {
+            let mut failure = FirstFailure::default();
+            for (n, played) in games.iter().enumerate() {
+                failure.note(&format!("sweep:easy:core-011:{}", n + 1), played);
+            }
+            (failure.first_slow.take(), failure.into_failure())
+        };
+        let slow_in = |n: i32, turn: i32| SweepFirstSlow {
+            seed: format!("sweep:easy:core-011:{n}"),
+            turn,
+            decision: turn * 2,
+        };
+        // Only past the action cap: a timeout with no slow decision.
+        let capped = || SweepGame {
+            capped_games: 1,
+            ..game(0, 1, None)
+        };
+        let erred = SweepGame {
+            first_slow: Some(slow_in(2, 7)),
+            ..game(1, 1, None)
+        };
+        let slow = SweepGame {
+            first_slow: Some(slow_in(3, 4)),
+            ..game(0, 1, None)
+        };
+        let (first_slow, failure) = play(&[capped(), erred, slow]);
+        assert_eq!(first_slow, Some(slow_in(2, 7)));
+        assert_eq!(
+            failure.map(|failure| failure.seed),
+            Some("sweep:easy:core-011:2".to_string())
+        );
+        assert_eq!(play(&[capped(), game(1, 0, Some(boom()))]).0, None);
     }
 }
