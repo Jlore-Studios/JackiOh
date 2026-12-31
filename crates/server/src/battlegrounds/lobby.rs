@@ -111,16 +111,10 @@ async fn load(app: &App, code: &str, caller: &str) -> Result<BgLobby, ApiError> 
     }
 }
 
-/// R9258000: of two members a block separates, the later to join is dropped here, while no game runs.
-async fn load_pass(app: &App, code: &str, caller: &str) -> Result<BgLobby, ApiError> {
-    let now = now_ms();
-    let (lobby, blocked) = one_tx!(app.db, |t| {
-        let lobby = t.bg_lobbies_get(code).await?.filter(|lobby| lobby.open_at(now));
-        let order = lobby
-            .as_ref()
-            .map(|lobby| with(lobby, caller))
-            .unwrap_or_default();
-        let mut pairs: Vec<(String, String)> = Vec::new();
+/// The block-separated (earlier, later) pairs among each `orders` entry, longest seated first.
+async fn blocked_among(t: &mut Tx<'_>, orders: &[Vec<&str>]) -> StoreResult<BTreeSet<(String, String)>> {
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    for order in orders {
         for (at, later) in order.iter().enumerate() {
             pairs.extend(
                 order[..at]
@@ -128,17 +122,25 @@ async fn load_pass(app: &App, code: &str, caller: &str) -> Result<BgLobby, ApiEr
                     .map(|earlier| (earlier.to_string(), later.to_string())),
             );
         }
-        let blocked: BTreeSet<(String, String)> = if pairs.is_empty() {
-            BTreeSet::new()
-        } else {
-            t.blocks_between_many(&pairs).await?
-        };
-        (lobby, blocked)
-    })?;
-    let lobby = lobby.ok_or_else(not_open)?;
+    }
+    if pairs.is_empty() {
+        Ok(BTreeSet::new())
+    } else {
+        t.blocks_between_many(&pairs).await
+    }
+}
+
+/// R9258000's drop, shared by the read door and the create/join door: of the `order`ed people,
+/// longest seated first, whoever a block separates from someone longer seated goes, while no game
+/// runs. Answers who stays and who goes; freeing the gone is the caller's job.
+fn split_blocked<'a>(
+    lobby: &BgLobby,
+    order: Vec<&'a str>,
+    blocked: &BTreeSet<(String, String)>,
+) -> (Vec<&'a str>, Vec<&'a str>) {
     let mut kept: Vec<&str> = Vec::new();
     let mut dropped: Vec<&str> = Vec::new();
-    for later in with(&lobby, caller) {
+    for later in order {
         let apart = kept
             .iter()
             .any(|earlier| blocked.contains(&(earlier.to_string(), later.to_string())));
@@ -148,6 +150,23 @@ async fn load_pass(app: &App, code: &str, caller: &str) -> Result<BgLobby, ApiEr
             kept.push(later);
         }
     }
+    (kept, dropped)
+}
+
+/// R9258000: of two members a block separates, the later to join is dropped here, while no game runs.
+async fn load_pass(app: &App, code: &str, caller: &str) -> Result<BgLobby, ApiError> {
+    let now = now_ms();
+    let (lobby, blocked) = one_tx!(app.db, |t| {
+        let lobby = t.bg_lobbies_get(code).await?.filter(|lobby| lobby.open_at(now));
+        let order = lobby
+            .as_ref()
+            .map(|lobby| with(lobby, caller))
+            .unwrap_or_default();
+        let blocked = blocked_among(&mut t, &[order]).await?;
+        (lobby, blocked)
+    })?;
+    let lobby = lobby.ok_or_else(not_open)?;
+    let (_, dropped) = split_blocked(&lobby, with(&lobby, caller), &blocked);
     let mut next = lobby.clone();
     for gone in &dropped {
         next.free(gone);
@@ -301,23 +320,64 @@ async fn view(app: &App, lobby: &BgLobby, caller: &str) -> ApiResult {
     ))
 }
 
-/// R9258000: refuses whoever is in an open lobby, deleting only their own expired ones first because
-/// the store's one-lobby-a-person check does not look at the time. A stranger's expired lobby lingers
-/// for the sweep.
+/// R9258000: refuses whoever is in an open lobby, healing a block's drop first and deleting only
+/// their own expired ones, because the store's one-lobby-a-person check does not look at the time.
+/// A stranger's expired lobby lingers for the sweep.
 async fn assert_in_none(app: &App, profile_id: &str) -> Result<(), ApiError> {
     let now = now_ms();
-    let open = one_tx!(app.db, |t| {
+    let (mut held, blocked) = one_tx!(app.db, |t| {
         let held = t.bg_lobbies_of(&[profile_id.to_string()]).await?;
-        if held.iter().any(|lobby| lobby.open_at(now)) {
-            true
-        } else {
-            for lobby in held.iter().filter(|lobby| !lobby.open_at(now)) {
-                t.bg_lobbies_delete(&lobby.code, lobby.rev).await?;
-            }
-            false
-        }
+        let orders: Vec<Vec<&str>> = held
+            .iter()
+            .filter(|lobby| lobby.open_at(now) && lobby.game_id.is_none())
+            .map(BgLobby::people)
+            .collect();
+        let blocked = blocked_among(&mut t, &orders).await?;
+        (held, blocked)
     })?;
-    if open { Err(in_lobby()) } else { Ok(()) }
+    for lobby in held
+        .iter_mut()
+        .filter(|lobby| lobby.open_at(now) && lobby.game_id.is_none())
+    {
+        let (_, dropped) = split_blocked(&*lobby, lobby.people(), &blocked);
+        if dropped.is_empty() {
+            continue;
+        }
+        let mut next = lobby.clone();
+        for gone in &dropped {
+            next.free(gone);
+        }
+        if next.seats == lobby.seats {
+            continue;
+        }
+        tracing::info!(event = "battlegrounds.lobby.dropped", code = %lobby.code, reason = "blocked");
+        match write(app, lobby, next).await {
+            // Another write came first: the next create or join retries on fresh state.
+            Ok(healed) => *lobby = healed,
+            Err(error) if changed(&error) => return Err(in_lobby()),
+            Err(error) => return Err(error),
+        }
+    }
+    let expired: Vec<(String, i64)> = held
+        .iter()
+        .filter(|lobby| !lobby.open_at(now))
+        .map(|lobby| (lobby.code.clone(), lobby.rev))
+        .collect();
+    if !expired.is_empty() {
+        one_tx!(app.db, |t| {
+            for (code, rev) in &expired {
+                t.bg_lobbies_delete(code, *rev).await?;
+            }
+        })?;
+    }
+    if held
+        .iter()
+        .any(|lobby| lobby.open_at(now) && lobby.seat_of(profile_id).is_some())
+    {
+        Err(in_lobby())
+    } else {
+        Ok(())
+    }
 }
 
 thread_local! {
