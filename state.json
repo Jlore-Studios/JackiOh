@@ -53937,12 +53937,8 @@
       }
     },
     "claude-3": {
-      "refused_until": "2026-12-31T10:30:00Z",
+      "refused_until": "2026-12-31T15:30:00Z",
       "spent": [
-        {
-          "at": "2026-12-28T15:25:31Z",
-          "minutes": 12.2
-        },
         {
           "at": "2026-12-28T15:36:33Z",
           "minutes": 21.0
@@ -54738,16 +54734,13 @@
         {
           "at": "2026-12-31T13:22:46Z",
           "minutes": 112.0
+        },
+        {
+          "at": "2026-12-31T13:31:29Z",
+          "minutes": 0.5
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-28T13:33:05Z",
-          "cache": 406124,
-          "cost": 0.8302,
-          "input": 12,
-          "output": 6092
-        },
         {
           "at": "2026-12-28T13:43:53Z",
           "cache": 624720,
@@ -56140,15 +56133,23 @@
           "cost": 27.1023,
           "input": 212,
           "output": 143683
+        },
+        {
+          "at": "2026-12-31T13:31:29Z",
+          "cache": 261447,
+          "cost": 1.0096,
+          "input": 6,
+          "output": 3407
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-31T15:30:00Z",
-          "utilization": 0.93
+          "utilization": 1.0
         },
-        "observed_at": "2026-12-31T13:22:46Z",
-        "status": "allowed_warning"
+        "observed_at": "2026-12-31T13:31:29Z",
+        "rejected_resets_at": "2026-12-31T15:30:00Z",
+        "status": "rejected"
       }
     },
     "claude-4": {
@@ -76578,6 +76579,13 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-31T13:29:11Z,claude-3,stream,call,52972954279,98,2026-12-31T15:30:00Z,,,allowed_warning,,,",
+      "2026-12-31T13:29:26Z,claude-3,stream,call,52972954279,99,2026-12-31T15:30:00Z,,,allowed_warning,,,",
+      "2026-12-31T13:29:27Z,claude-3,refusal,call,52972954279,100,2026-12-31T15:30:00Z,,,rejected,,,2026-12-31T15:30:00Z"
+    ]
   },
   "version": 1
 }
