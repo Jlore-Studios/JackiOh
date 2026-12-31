@@ -1,6 +1,6 @@
 //! R1487000: face-down lasting text sleeps until revealed or face-up (SPEC §3.2, §10.4 layer 5, §10.8; R33,
-//! R686, R1149000): the other seat sees what a textless Trap leaves. Fused onto a face-down Trap (R77, R102;
-//! C+ #31), text sleeps too; a kept script working face-down still works (R767000). Fixtures `fd-`, from
+//! R686, R1149000): the other seat sees what a textless Trap leaves. Text fused onto a face-down Trap (R77,
+//! R102; C+ #31) sleeps too; a kept script working face-down still works (R767000). Fixtures `fd-`, from
 //! 14871 (BUILD §0).
 
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
@@ -18,7 +18,7 @@ const AURA_DROP: i32 = 2;
 const LIMIT: i32 = 1;
 /// The firing fixture's damage to the enemy hero.
 const FIRE_DAMAGE: i32 = 2;
-/// The statics fixture's Tribute worth, discards to target it, Plague multiplier and revealed-Spell Echo.
+/// The statics fixture's numbers.
 const WORTH: i32 = 2;
 const DISCARDS: i32 = 1;
 const PLAGUE_TIMES: i32 = 2;
@@ -64,15 +64,15 @@ fn blank() -> CardDef {
 fn firing() -> CardDef {
     def("firing", 14876)
 }
-/// The aura as a kept script working face-down, like C #88's v0.3.7b (R767000).
+/// The aura as a kept script working face-down (C #88's, R767000).
 fn kept() -> CardDef {
     def("kept", 14877)
 }
 fn body() -> CardDef {
     unit_def(14878, json!({ "attack": 4, "health": 4 }))
 }
-/// More lasting texts read off the board: a carrier (R446), Tribute worth (§3.2), a targeting cost
-/// (Classic #89), Plague multiplier (Classic #27, R471), reveal Echo (R1045).
+/// More lasting texts read off the board: a carrier (R446), Tribute worth (§3.2), a targeting cost (Classic
+/// #89), Plague multiplier (Classic #27, R471), reveal Echo (R1045).
 fn statics() -> CardDef {
     def("statics", 14879)
 }
@@ -319,7 +319,7 @@ mod r1487000_a_face_down_cards_lasting_text_sleeps_until_it_is_revealed_or_face_
             },
         );
 
-        // R77: the Trap keeps its id; the Armor text sleeps while face-down.
+        // R77: the Trap keeps its id; the Armor text sleeps.
         assert_eq!(fused.map(|card| card.id), Some(trap.id.clone()));
         let live = find_instance(&state, &trap.id).expect("the fused trap is set");
         assert!(lasting_text_dormant(&state, live));

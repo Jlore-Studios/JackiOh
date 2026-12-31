@@ -1,6 +1,6 @@
-//! A cast-on-draw draw's completion point (SPEC §2.4, R58, R70; Classic #9 Income Tax's shape). R58: once the
-//! cast resolves. The cast's windows (announce, R448, and step 4) offer traps every event so far, so `drawn`
-//! waits out the cast's pipeline, even across its question.
+//! A cast-on-draw draw's completion point (SPEC §2.4, R58, R70; Classic #9's shape). R58: once the cast
+//! resolves. The cast's windows (announce, R448, and step 4) offer traps every event so far, so `drawn` waits
+//! out the cast's pipeline, even across its question.
 
 use jackioh_engine::draw::draw;
 use jackioh_engine::effects::damage;
@@ -35,7 +35,7 @@ fn aimed() -> CardDef {
     def("aimed", "Spell", 5602)
 }
 
-/// p2's trap on the opponent's draws (Classic #9's): 2 to the drawer's hero.
+/// p2's trap on the opponent's draws (Classic #9's): 2 to their hero.
 fn tax_trap() -> CardDef {
     def("tax", "Trap", 5603)
 }

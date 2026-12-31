@@ -37,7 +37,7 @@ fn refusal(result: &ReduceResult) -> String {
     result.error.clone().unwrap_or_default()
 }
 
-/// The refusal `no card .* in <player>'s hand`, the only non-literal pattern.
+/// The refusal `no card .* in <player>'s hand`.
 fn no_card_in_hand(text: &str, player: &str) -> bool {
     let head = "no card ";
     let tail = format!(" in {player}'s hand");
@@ -150,8 +150,7 @@ mod r454_e11_play_from_the_graveyard {
         assert_eq!(plays_json(&state, &spell.id, P1).len(), 1);
     }
 
-    /// A card is in its owner's graveyard when its zone says so and the pile holds it: a copy that lies elsewhere,
-    /// or a card the pile has let go, is not.
+    /// A card is in its owner's graveyard only when its zone says so and the pile holds it.
     #[test]
     fn r454_a_card_is_in_its_own_graveyard_by_zone_and_pile() {
         let mut state = pb_playing("r454-zone-and-pile");

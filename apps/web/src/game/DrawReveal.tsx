@@ -32,7 +32,7 @@ import { CardBack, CardFace } from "../cards/index.ts";
 import { TheirCopy } from "../cards/loadouts.ts";
 import { getFxSettings } from "../fx/settings.ts";
 import { useLocale } from "../i18n/i18n.ts";
-import type { AnimationQueue, RunnerSignal } from "./animations.ts";
+import { type AnimationQueue, animTestid, type RunnerSignal } from "./animations.ts";
 import { CatalogContext } from "./catalog.ts";
 import { DRAW_REVEAL_FAN_SHARE, DRAW_REVEAL_GAP_PX } from "./config.ts";
 import { testid } from "./contract.ts";
@@ -162,7 +162,7 @@ function handSpot(host: HTMLElement, instanceId: string): { x: number; y: number
     const box = own.getBoundingClientRect();
     return { x: box.left + box.width / 2, y: box.top + box.height / 2, height: own.offsetHeight || box.height };
   }
-  const hand = host.querySelector<HTMLElement>(`[data-testid="hand-you"]`);
+  const hand = host.querySelector<HTMLElement>(`[data-testid="${testid.hand("you")}"]`);
   if (hand === null) return null;
   const last = Array.from(hand.querySelectorAll<HTMLElement>(".card-hand")).at(-1);
   const box = (last ?? hand).getBoundingClientRect();
@@ -215,11 +215,11 @@ function FlyingCard({
     if (controls !== undefined && controls.width > 0 && controls.left > window.innerWidth / 2) {
       setVars(element, { "--draw-right": `${(window.innerWidth - controls.left + DRAW_REVEAL_GAP_PX).toFixed(1)}px` });
     }
-    const hand = host.querySelector<HTMLElement>(`[data-testid="hand-you"]`)?.getBoundingClientRect();
+    const hand = host.querySelector<HTMLElement>(`[data-testid="${testid.hand("you")}"]`)?.getBoundingClientRect();
     if (hand !== undefined && hand.height > 0) {
       setVars(element, { "--draw-bottom": `${(window.innerHeight - hand.top + DRAW_REVEAL_GAP_PX).toFixed(1)}px` });
     }
-    const pile = host.querySelector<HTMLElement>(`[data-testid="library-you"]`)?.getBoundingClientRect();
+    const pile = host.querySelector<HTMLElement>(`[data-testid="${animTestid.library("you")}"]`)?.getBoundingClientRect();
     if (pile === undefined || pile.width === 0) return;
     const from = toward(element, pile.left + pile.width / 2, pile.top + pile.height / 2, pile.height);
     if (from !== null) setVars(element, { "--from-x": from.x, "--from-y": from.y, "--from-s": from.scale });

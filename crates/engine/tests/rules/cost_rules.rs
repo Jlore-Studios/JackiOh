@@ -642,8 +642,8 @@ mod r396_an_x_card_on_the_field_costs_its_x {
     }
 }
 
-// R4577003: a Created-card price rule (Infinite Assault #18 Prompt Engineer) reaches Created cards, not dealt
-// ones; its floor ("but not less than (1)") holds however many apply; a card already below keeps its price.
+// R4577003: a Created-card price rule (IA #18) reaches Created cards, not dealt ones; its floor ("but not
+// less than (1)") holds however many apply; a card already below keeps its price.
 mod r4577003_a_rule_for_created_cards_and_its_floor {
     use super::*;
 

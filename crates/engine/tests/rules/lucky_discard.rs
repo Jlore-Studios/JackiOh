@@ -1,6 +1,6 @@
-//! R8487000: a `discardRandom` naming `luckyPrefers` draws each card at its source's net luck (§6.1) and keeps
-//! the better draw, a card that casts when discarded over one that does not. Without the field the discard
-//! reads no luck and draws once a card (R16), as it always did.
+//! R8487000: a `discardRandom` naming `luckyPrefers` draws each card at its source's net luck (§6.1) and
+//! keeps the better draw, a card that casts when discarded over one that does not. Without the field the
+//! discard reads no luck and draws once a card (R16).
 
 use jackioh_engine::effects::{self, discard_random};
 use jackioh_engine::resolve::make_context;
@@ -11,14 +11,14 @@ use jackioh_engine::testkit::*;
 use super::fixtures::combat::plain;
 use super::fixtures::harness::{in_hand, live_mut, new_game, run_effect, set_library};
 
-/// Seeds tried before a roll that lands the wanted way is given up on (no roll is pinned, #848).
+/// Seeds tried before giving up on a roll (no roll is pinned, #848).
 const SEARCH: usize = 400;
 /// The hand's size; the middle card holds Cast on Discard.
 const HAND: usize = 3;
 const CAST_AT: usize = 1;
 
-/// A game whose hand holds `HAND` cards, the middle one given Cast on Discard, and the source of the discard
-/// (a card in the library) given `lucky` net luck (negative: Unlucky).
+/// A hand of `HAND` cards, the middle one given Cast on Discard, and the discard's source, a library card
+/// given `lucky` net luck (negative: Unlucky).
 struct Rig {
     state: GameState,
     source: CardInstance,
@@ -72,7 +72,7 @@ impl Rig {
         self.state.rng_cursor = rng.cursor();
     }
 
-    /// The hand cards the next `n` plain picks would land on, from the cursor on, and the cursor after them.
+    /// The hand cards the next `n` plain picks would land on, and the cursor after them.
     fn picks(&self, n: usize) -> (Vec<String>, u32) {
         let mut rng = Rng::new(&self.state.seed, self.state.rng_cursor);
         let hand = &self.state.players.p1.hand;
@@ -93,7 +93,7 @@ impl Rig {
     }
 }
 
-/// The first rig, at `lucky`, whose three draws satisfy `accept` (given the draws and the cast card's id).
+/// The first rig at `lucky` whose draws satisfy `accept`, given the cast card's id.
 fn search(lucky: i32, accept: impl Fn(&[String], &str) -> bool) -> Rig {
     (0..SEARCH)
         .map(|n| rig(&format!("r8487000-{lucky}-{n}"), lucky))
@@ -141,7 +141,7 @@ fn r8487000_lucky_keeps_the_earlier_draw_on_a_tie() {
 
 #[test]
 fn r8487000_unlucky_keeps_a_card_without_cast_on_discard_when_one_landed() {
-    // The first draw is the cast card and a later one is not: Unlucky 2 keeps the one that is not.
+    // The cast card is drawn first, another later: Unlucky 2 keeps the other.
     let mut rig = search(-2, |picks, cast| {
         picks[0] == cast && picks[1..].iter().any(|id| id != cast)
     });

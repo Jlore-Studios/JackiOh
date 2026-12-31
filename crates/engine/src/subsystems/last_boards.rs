@@ -1,7 +1,7 @@
-//! Last boards (docs/classic-sets.md B5 E30; SPEC §8.7 C+ #29 Portal to the Past, §9.3, §10.1, R417, R564):
-//! "your last game" is a setup input per seat, frozen by `create_game` (`GameState.last_boards`) from catalog
-//! and id alone, so the match folds from its inputs (§9.3, `replay::ReplayInput.last_boards`). The server
-//! calls `last_board_for` at game end; no view sends it; the AI keeps its own (R185).
+//! Last boards (docs/classic-sets.md B5 E30; SPEC §8.7 C+ #29, §9.3, §10.1, R417, R564): "your last game" is
+//! a setup input per seat, frozen by `create_game` (`GameState.last_boards`) from catalog and id alone, so
+//! the match folds from its inputs (§9.3, `replay::ReplayInput.last_boards`). The server calls
+//! `last_board_for` at game end; no view sends it; the AI keeps its own (R185).
 
 use crate::catalog::{fused_id_specs, is_card, is_digest_id};
 // R77's smallest fusion (`FUSE_MIN_INGREDIENTS`).

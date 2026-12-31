@@ -1,7 +1,7 @@
 // Two additions of Classic #88 Siphon Squad (R403), via fixture scripts: §10.4 layer 5's "an aura that sets
 // attack to a value applies after every other layer" (`StatMod::set_attack`), and "When …, Tribute this"
-// (`Script::tribute_when`), read by every state check, including right after arrival and face-down. The aura
-// sleeps face-down, working once revealed (R1487000).
+// (`Script::tribute_when`), read by every state check, even right after arrival or face-down. The aura sleeps
+// until revealed (R1487000).
 
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -28,11 +28,11 @@ fn def(id: &str, type_: &str, index: u32) -> CardDef {
     }))
 }
 
-/// Radiant Siphon Squad's shape: enemy Units have 0 Attack; Tribute this when they have none.
+/// Radiant Siphon Squad: enemy Units have 0 Attack; Tribute this when they have none.
 fn zeroer() -> CardDef {
     def("st-zeroer", "Field Trap", 9601)
 }
-/// A +3 attack aura on its controller's Units: the set beats every other layer.
+/// +3 attack to its controller's Units: the set beats every other layer.
 fn booster() -> CardDef {
     def("st-booster", "Field Spell", 9602)
 }
@@ -149,7 +149,7 @@ mod r403_when_tribute_this_is_read_at_every_state_check_c88 {
         assert_eq!(destroyed, vec![json!(trap.id)]);
     }
 
-    /// R1839000 (fuzz seed 6449): a Dormant card's text is off, its self-Tribute too, until it awakens.
+    /// R1839000 (fuzz seed 6449): a Dormant card's text, self-Tribute too, is off until it awakens.
     #[test]
     fn r1839000_a_dormant_card_whose_condition_holds_stays_until_it_awakens() {
         let mut state = game("dormant");

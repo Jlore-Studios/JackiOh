@@ -67,7 +67,6 @@ pub fn grade_name(grade: i32) -> Grade {
         .unwrap_or(Grade::E)
 }
 
-/// The number a letter stands for.
 pub fn grade_value(name: Grade) -> i32 {
     match GRADES.iter().position(|grade| *grade == name) {
         Some(at) => at as i32 + 1,
@@ -85,8 +84,8 @@ pub fn is_terminal_grade(grade: i32) -> bool {
     clamp_grade(grade) >= LAST_GRADE
 }
 
-/// Cards played this turn a copy can still be made from: a gone one (R11) is dropped so E never fizzles at
-/// random (R86, R60's shape). R133: deduped by id in first-play order, so the pick replays.
+/// Cards played this turn that can still be copied: a gone one (R11) is dropped so E never fizzles at random
+/// (R86, R60's shape). R133: deduped by id in first-play order, so the pick replays.
 pub fn played_cards_this_turn(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let mut seen: Vec<&str> = Vec::new();
     let mut out: Vec<&CardInstance> = Vec::new();

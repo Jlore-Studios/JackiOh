@@ -62,7 +62,7 @@ function seatWords(view: BgView, seat: BgRivalView, last: BgResult | undefined, 
   return { who, lines };
 }
 
-/** The share of a full bar, in percent; what a hero gained past its first Health fills no more than the bar. */
+/** The share of a full bar, in percent. A hero never has more than its first Health; Armor has no cap, so it stops at full. */
 const share = (amount: number): string => `${String(Math.min(100, Math.max(0, (amount / bgConstants().heroHealth) * 100)))}%`;
 
 /** The seat's fight of the round just over: nothing while a combat has results still to come. */

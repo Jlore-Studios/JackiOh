@@ -1,6 +1,6 @@
-//! A Tribute can pay for its own zone (docs/classic-sets.md B4.5; SPEC §3.2, R391): on a full row, into a
-//! zone its Tribute empties (a one-unit pile, no Reborn, not Locked). `legal_actions` pairs zones with the
-//! sets that leave them open; the play's check reads the pair (R90, R101, R210).
+//! A Tribute can pay for its own zone (docs/classic-sets.md B4.5; SPEC §3.2, R391): on a full row, a zone it
+//! empties (a one-unit pile, no Reborn, not Locked). `legal_actions` pairs zones with the sets that leave
+//! them open; the play's check reads the pair (R90, R101, R210).
 
 use jackioh_engine::effects::{add_to_hand, chosen_options, discover_from_catalog, summon};
 use jackioh_engine::testkit::PlayerId::P1;
@@ -119,7 +119,7 @@ fn plays(state: &GameState, card: &CardInstance) -> Vec<Value> {
     plays_in(state, P1, &card.id).iter().map(play_json).collect()
 }
 
-/// `why_choices_refused` for p1's `card` into units `lane`, paying `tributes`.
+/// Why p1's `card` into units `lane`, paying `tributes`, is refused.
 fn refused_at(state: &GameState, card: &CardInstance, lane: i32, tributes: &[&str]) -> Option<String> {
     let play: PlayAction = json_as(json!({
         "type": "play",

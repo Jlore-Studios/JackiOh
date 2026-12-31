@@ -1,6 +1,6 @@
 // B5 E5 replacement windows, E8's heal conversion and E9's redirects (docs/classic-sets.md B5; SPEC §4.2,
-// §4.4, §4.5, §3.2; R460, R461, R462, R463, R4207000) via card-shaped fixtures. `reduce` scenarios replay
-// from their start (§9.3), paused ones via JSON; hidden cards are checked from the other seat (R97, R177).
+// §4.4, §4.5, §3.2; R460, R461, R462, R463, R4207000) on fixtures. `reduce` scenarios replay from their start
+// (§9.3), paused ones via JSON; hidden cards are checked from the other seat (R97, R177).
 
 use jackioh_engine::effects::{discard, exile, heal};
 use jackioh_engine::giga::covering;
@@ -132,7 +132,6 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
 
         // To p1's hero, a new instance from the same source (E9).
         assert_eq!(hero(&after, P1), 30 - 2);
-        // p2 took none, then healed 10 and drew 3 after combat.
         assert_eq!(hero(&after, P2), 2 + 10);
         assert_eq!(after.players.p2.hand.len(), hand_before + 3);
         assert_eq!(notes(&after), strings(&["gambit:after:p1"]));
@@ -190,7 +189,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
             serde_json::to_value(after.result).unwrap(),
             json!({ "winner": "p1", "reason": "hero-death" })
         );
-        // The game ended at the post-combat check: neither follow-up resolved.
+        // The game ended at the post-combat check, before either follow-up.
         assert!(notes(&after).is_empty());
         assert!(replays_to(&game.start, &game.log, &after));
     }
@@ -223,7 +222,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         let mut b = Bench::new(&state);
         deal(&mut b, &mut state, None, hero_target(P2), 4);
         assert_eq!(hero(&state, P2), 1);
-        // R18: losing health is not damage, so no replacement answers it.
+        // R18: losing health is not damage, so no replacement answers.
         lose_health(&mut b.sink(&mut state), P2, 3);
         assert_eq!(hero(&state, P2), -2);
         assert_eq!(
@@ -243,7 +242,7 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         draw_one(&mut b.sink(&mut state), P2, None);
         assert_eq!(hero(&state, P2), 1);
         assert_eq!(hero(&state, P1), 29);
-        // The follow-up is owed on `state.work` (R113, R462); the loop resolves it.
+        // The follow-up is owed on `state.work` (R113, R462) for the loop.
         let owed: Vec<String> = state.work.iter().map(|item| item.resume.step.clone()).collect();
         assert_eq!(owed, strings(&["after"]));
         settle(&mut b.sink(&mut state), Default::default());
@@ -340,7 +339,7 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
             "type": "play", "instanceId": first_mend.id, "targets": [{ "pick": "hero", "player": "p1" }], "playerId": "p1"
         })));
         let now = game.state().clone();
-        // Pierce: Armor 3 stops none of the 5; the damage is Blood Moon's.
+        // Pierce: Armor 3 stops none of the 5, dealt by Blood Moon.
         assert_eq!(hero(&now, P1), 25);
         assert_eq!(
             events_json(&first.events, GameEventType::Damage),
@@ -391,7 +390,7 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
         let sucker = put_at(&mut state, &leech.id, unit_slot(P1, 1));
         let target = put_at(&mut state, &wall.id, unit_slot(P2, 1));
         let mut b = Bench::new(&state);
-        // Lifesteal: 3 dealt heals p1 3, which Blood Moon turns into 3 Pierce.
+        // Lifesteal: 3 dealt heals p1 3, which Blood Moon makes 3 Pierce.
         let hit = DamageTarget::Unit {
             instance: live(&state, &target).clone(),
         };
@@ -432,7 +431,7 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
             ))],
         );
         assert_eq!(live(&state, &fresh).damage, 5);
-        // Heal to full on an undamaged unit heals nothing, so nothing converts.
+        // Heal to full on an undamaged unit heals and converts nothing.
         let whole = put_at(&mut state, &grunt.id, unit_slot(P1, 3));
         let before = b.events.len();
         apply(
@@ -523,7 +522,6 @@ mod e5_would_die {
         ));
         let after = game.state().clone();
 
-        // Back in their zones at once, reset and summoning sick.
         for (lane, unit) in mine.iter().enumerate() {
             let back = unit_in(&after, P1, lane + 1).expect("back in its zone");
             assert_eq!(back.id, unit.id);
@@ -670,7 +668,7 @@ mod e5_would_go_to_a_graveyard {
         dead.sort();
         assert_eq!(destroyed, dead);
         assert_eq!(after.counters.destroyed, 2);
-        // The Spell is exiled too: three exiles, the Reborn body's included.
+        // The Spell too: three exiles, the Reborn body's included.
         assert!(in_pile(&after, P1, ZoneName::Exile, &spell.id));
         assert_eq!(after.counters.exiled, exiled_before + 3);
         let mut exiled: Vec<String> = field_of(&result.events, GameEventType::Exiled, "instanceId")
@@ -868,7 +866,7 @@ mod e5_would_go_to_a_graveyard {
             .map(|e| json!([e["instanceId"], e["position"]]))
             .collect();
         assert_eq!(shuffled, vec![json!([spell.id, bottom])]);
-        // R311: it went in openly, so its owner's library list knows it.
+        // R311: it went in openly, so its owner's list knows it.
         assert_eq!(
             library.last().and_then(|c| c.known_as.clone()),
             Some(KnownAs {
@@ -894,7 +892,7 @@ mod e5_would_go_to_a_graveyard {
         };
         assert_ne!(position, Some(bottom as i32));
 
-        // Discarded from a hand: the same replacement, whatever sends it.
+        // Discarded from a hand: the same replacement.
         let mut second = playing("dc-pile-discard");
         let held = first_in_hand(&mut second, &pile_on.id, P1);
         let mut b = Bench::new(&second);
@@ -993,7 +991,7 @@ mod e5_a_friendly_unit_is_targeted_e9_attack_redirect {
             field_of(&result.events, GameEventType::AttackDeclared, "targetId").first(),
             Some(&json!(decoy.id))
         );
-        // The 2/2 killed the 1/1 Joro, taking 1; its chosen wall was never hit.
+        // The 2/2 killed the 1/1 Joro; its chosen wall was never hit.
         assert!(in_pile(&after, P2, ZoneName::Graveyard, &decoy.id));
         assert_eq!(find_instance(&after, &chosen.id).map(|c| c.damage), Some(0));
         assert_eq!(find_instance(&after, &attacker.id).map(|c| c.damage), Some(1));
@@ -1060,8 +1058,8 @@ mod e5_a_friendly_unit_is_targeted_e9_attack_redirect {
         );
     }
 
-    /// R4990000: walls in lanes 1, 3 and 5 leave no two open lanes side by side, the four free zones a GIGA
-    /// interposer needs.
+    /// R4990000: walls in lanes 1, 3 and 5 leave no two adjacent open lanes, the four zones a GIGA interposer
+    /// needs.
     #[test]
     fn r4990000_a_giga_interposer_with_no_fitting_anchor_stays_in_hand_and_the_attack_goes_on() {
         let mut state = playing("dc-joro-giga-none");
@@ -1166,7 +1164,7 @@ mod r97_r177_the_replacement_events_in_both_views {
                     json!({ "type": "redirected", "what": "damage", "fromId": "hero-p2", "toId": "hero-p1", "byInstanceId": trap.id })
                 ]
             );
-            // R2734000: `trapFired` names the trap, now in its owner's graveyard, to both seats.
+            // R2734000: `trapFired` names the trap, now in a graveyard, to both seats.
             let fired = gambit.id.clone();
             assert_eq!(
                 field_of(events, GameEventType::TrapFired, "defId"),
@@ -1208,7 +1206,7 @@ mod r97_r177_the_replacement_events_in_both_views {
             put_at(&mut state, trap_id, back_slot(P1, 1));
             let foe = put_at(&mut state, &rattle.id, unit_slot(P2, 1));
             live_mut(&mut state, &foe).marked_destroyed = Some(true);
-            // p1 heals its own hero (no enemy of p1's trap); p2's unit dies (none of p1's units).
+            // p1 heals its own hero (no enemy of p1's trap); p2's unit dies (none of p1's).
             let cure = first_in_hand(&mut state, &mend.id, P1);
             let mut game = recorder(&state);
             game.play(input(json!({

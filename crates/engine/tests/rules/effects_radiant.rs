@@ -471,8 +471,7 @@ mod r60_make_radiant_at_random_m3_t1 {
     }
 }
 
-/// R4817001, §5.2, §10.4: a Radiant face newly printing Divine Shield or Reborn restores a spent one, as a
-/// grant does; one on both faces stays spent.
+/// R4817001, §5.2, §10.4: as a grant does; one on both faces stays spent.
 mod r4817001_a_radiant_face_newly_printing_a_spent_keyword_puts_it_up {
     use super::*;
 

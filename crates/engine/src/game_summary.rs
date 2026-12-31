@@ -1,31 +1,29 @@
 //! A finished game's record for the card statistics (SPEC §9.11, R376), read off a replay of `(seed, decks,
-//! log)`. It reads unredacted events, so it runs only where the whole game is known.
+//! log)`: its unredacted events, so only where the whole game is known.
 //!
 //! Only a `cardPlayed` naming a card in its seat's followed hand is a play; a cast emits one too (§2.4, R70).
 //! A play countered in its announce window has none (§10.5, R448); a step-3 replacement (R449) is followed by
 //! `transformed`. A countered card its player's effect casts from hand (C #4 Palantir, R831001; S #139
 //! Wormhole) is a cast. Radiant placement (R1147000) counts step-3 Radiant (R0983, C+ #68).
 //!
-//! R2089000: a Created card (R943) is credited to its maker, not to `opening`, `drawn` or `played`
-//! (`creator`, else R1088's `sourceId`, else The Coin's seat), and used once, the first time it is played,
-//! cast, summoned, set or takes a card's place.
+//! R2089000: a Created card (R943) is credited to its maker (`creator`, else R1088's `sourceId`, else The
+//! Coin's seat), not to `opening`, `drawn` or `played`, and used once, when first played, cast, summoned, set
+//! or put in a card's place.
 //!
 //! R4279000: a dealt card an effect casts or summons from its seat's own deck or hand is `castOrSummoned`
-//! (§2.4's `onDraw`, §6.3; M #87 Tatches the Totem, a Recruit).
+//! (§2.4's `onDraw`, §6.3; M #87 Tatches the Totem).
 //!
-//! R4672000: each play keeps its variant: X, Embiggen, `modes`, and its own script's `mode` and `number`
-//! prompts its player answers (off `step`'s `action`). R4672001: Created cards name their maker
-//! (`GameState.makers`). R4672002: `discover` and `pick` prompts are picks, as catalog ids.
+//! R4672000: each play keeps its variant: X, Embiggen, `modes`, and its player's answers to its own script's
+//! `mode` and `number` prompts. R4672001: Created cards name their maker (`GameState.makers`). R4672002:
+//! `discover` and `pick` prompts are picks, as catalog ids.
 //!
-//! R4707000: a play's variant keeps its public rolls (`chaosRolled` places, `rolled` coins, dice by checked
-//! face or by face up to `ROLL_SPLIT_MAX_SIDES`) whenever they come; a Recursion's Call to Chaos joins its
-//! chain's first play (R28). R8850001: an effect's summon keeps its rolls too; a copied or stolen
-//! card's, or one's fused in play, join none.
+//! R4707000: a variant keeps its public rolls (`chaosRolled` places, `rolled` coins, dice) whenever they
+//! come; a Recursion's Call to Chaos joins its chain's first play (R28). R8850001: an effect's summon keeps
+//! its rolls too; a copied or stolen card's, or one's fused in play, join none.
 //!
-//! R9123000: a play's variant keeps the side it was played on, if its card may go on either (off the `play`
-//! action), and each use of its Activates by the seat that played it (off the `activate` action), with the
-//! options answered while the use resolves. R9809000: a card played fused or crafted has its composed
-//! script's Activates.
+//! R9123000: a variant keeps the side it was played on, if its card may go on either, and each use of its
+//! Activates by the seat that played it, with the options answered while the use resolves. R9809000: a card
+//! played fused or crafted has its composed script's Activates.
 
 use indexmap::{IndexMap, IndexSet};
 
@@ -47,14 +45,14 @@ type Hands = PerPlayer<IndexMap<String, String>>;
 /// R4279000: each seat's library by instance id.
 type Decks = PerPlayer<IndexSet<String>>;
 
-/// R2089000: credited seat and catalog id; R4672001: maker card, `None` for a rule.
+/// R2089000: the credited seat; R4672001: the maker card, `None` for a rule.
 struct Made {
     creator: PlayerId,
     card: String,
     source: Option<MadeBy>,
 }
 
-/// R4672000: a play's list entry, which its resolving choices extend.
+/// R4672000: a play's list entry, extended by its resolving choices.
 #[derive(Clone, Copy)]
 enum Slot {
     Played(PlayerId, usize),
@@ -71,7 +69,7 @@ struct SlotParts<'a> {
     variant: &'a mut Option<PlayVariant>,
 }
 
-/// R4672000: a play until `cardResolved`, with its script's steps answered so an Echo repeat adds nothing.
+/// R4672000: a play until `cardResolved`; `answered` steps keep an Echo repeat from adding any.
 struct OpenPlay {
     player: PlayerId,
     /// R4707000: what a Recursion's cast names as maker.
@@ -82,7 +80,7 @@ struct OpenPlay {
 
 struct Reading {
     hands: Hands,
-    /// R4279000: libraries as an action begins (`decks_of`).
+    /// R4279000: as an action begins (`decks_of`).
     decks: Decks,
     radiant: IndexSet<String>,
     /// The first turn's seat and both hands then.
@@ -92,21 +90,21 @@ struct Reading {
     played: PerPlayer<Vec<String>>,
     played_turns: PerPlayer<Vec<i32>>,
     played_radiant: PerPlayer<Vec<bool>>,
-    /// R5054000: dealt cards held Radiant in hand from the opening hand on, each once.
+    /// R5054000: dealt cards held Radiant from the opening hand on, each once.
     held_radiant: PerPlayer<IndexSet<String>>,
     /// R4672000: beside `played`.
     played_variants: PerPlayer<Vec<Option<PlayVariant>>>,
     /// R4672000: plays still resolving, by instance id.
     open: IndexMap<String, OpenPlay>,
-    /// R4707000: the entry each played card's rolls join: its play's last.
+    /// R4707000: the entry each played card's rolls join.
     rollers: IndexMap<String, Slot>,
     /// R4707000: a Recursion's Call to Chaos → its chain's first play.
     chains: IndexMap<String, String>,
-    /// R9123000: cards a `play` named, by the id they had in hand, and whether onto the other side.
+    /// R9123000: cards a `play` named, by their id in hand, and whether onto the other side.
     sides: IndexMap<String, bool>,
     /// R9123000: the options of the `activate` being read.
     activating: Vec<String>,
-    /// R9123000: a use still resolving, across its prompts: its card's id, its seat and its play's entry.
+    /// R9123000: a use still resolving, across its prompts: its card, seat and play's entry.
     using: Option<(String, PlayerId, Slot)>,
     /// R4672002: Discover-like picks.
     picks: PerPlayer<Vec<CardPick>>,
@@ -120,12 +118,12 @@ struct Reading {
     /// R3335001: Starship Pieces fused, and Starships launched.
     starship_pieces_fused: PerPlayer<i32>,
     starships_launched: PerPlayer<i32>,
-    /// R1256000: instances whose `radiantSet` already counted.
+    /// R1256000: whose `radiantSet` already counted.
     radiant_seen: IndexSet<String>,
     current_turn: i32,
     /// R2089000: Created instances seen.
     made: IndexMap<String, Made>,
-    /// R2089000: Created instances used, a face-down id (R227) beside its former one.
+    /// R2089000: Created instances used, a face-down card by both its ids (R227).
     used: IndexSet<String>,
     created_used: PerPlayer<Vec<CreatedUse>>,
     created_played: PerPlayer<Vec<CreatedUse>>,
@@ -178,7 +176,7 @@ impl Reading {
     }
 }
 
-/// Radiant cards in hand or resolving zone as an action begins.
+/// Those in hand or the resolving zone as an action begins.
 fn radiant_of(state: &GameState, hands: &Hands) -> IndexSet<String> {
     let mut radiant = IndexSet::new();
     for player in PLAYER_IDS {
@@ -203,8 +201,7 @@ fn mark_radiant(reading: &mut Reading, after: &GameState, id: &str) {
     }
 }
 
-/// R5054000: notes `id` as held Radiant if Radiant, dealt (R2089000) and the opening hand is dealt (a
-/// mulliganed card was never seen).
+/// R5054000: only a dealt card (R2089000), once the opening hand is dealt (a mulliganed card was never seen).
 fn hold_radiant(reading: &mut Reading, before: &GameState, after: &GameState, id: &str) {
     if reading.opening.is_none() || !reading.radiant.contains(id) || is_created(before, after, &[id]) {
         return;
@@ -255,7 +252,7 @@ fn decks_of(state: &GameState, following: Option<&Decks>) -> Decks {
     PerPlayer::new(deck(PlayerId::P1), deck(PlayerId::P2))
 }
 
-/// R4279000: lists a dealt card an effect cast or summoned; R4672000: a cast keeps its variant.
+/// R4279000: a dealt card an effect cast or summoned; R4672000: a cast keeps its variant.
 fn cast_or_summon(
     reading: &mut Reading,
     player: PlayerId,
@@ -274,7 +271,7 @@ fn cast_or_summon(
     cast.len() - 1
 }
 
-/// R4672000: what a `cardPlayed` says was chosen, if anything.
+/// R4672000: what a `cardPlayed` says was chosen.
 fn play_variant(modes: Option<&[String]>, x: Option<i32>, embiggened: Option<bool>) -> Option<PlayVariant> {
     let modes = modes.map(<[String]>::to_vec).unwrap_or_default();
     if modes.is_empty() && x.is_none() && embiggened.is_none() {
@@ -288,7 +285,7 @@ fn play_variant(modes: Option<&[String]>, x: Option<i32>, embiggened: Option<boo
     })
 }
 
-/// R4672000: an entry's seat, card, face and variant: the one place that knows which list a `Slot` indexes.
+/// R4672000: the one place that knows which list a `Slot` indexes.
 fn slot_parts(reading: &mut Reading, slot: Slot) -> Option<SlotParts<'_>> {
     let (player, entry) = match slot {
         Slot::Played(player, at) => {
@@ -312,8 +309,7 @@ fn slot_parts(reading: &mut Reading, slot: Slot) -> Option<SlotParts<'_>> {
 }
 
 /// R4672000: opens a play that listed entries; R4707000: its card's rolls join its last entry while it keeps
-/// its id.
-/// R8850001: a copier's (Classic #57 Echo) choices and rolls are another card's, so extend none.
+/// its id. R8850001: a copier's (Classic #57 Echo) choices and rolls are another card's, so extend none.
 fn open(
     reading: &mut Reading,
     state: &GameState,
@@ -351,8 +347,8 @@ fn is_call_to_chaos(state: &GameState, def_id: &str) -> bool {
     crate::catalog::find_def(Some(state), def_id).is_some_and(|def| def.tags.contains(&Tag::CallToChaos))
 }
 
-/// R4707000, R28: the chain a Call to Chaos cast by a Call to Chaos's Recursion joins: the maker's innermost
-/// resolving play, or that play's chain's first; `None` for any other cast.
+/// R4707000, R28: the chain a Call to Chaos cast by another's Recursion joins: the maker's innermost
+/// resolving play, or that play's chain's first.
 fn chain_root(reading: &Reading, state: &GameState, def_id: &str, maker: Option<&MadeBy>) -> Option<String> {
     let maker = maker?;
     if !is_call_to_chaos(state, def_id) || !is_call_to_chaos(state, &maker.card) {
@@ -366,7 +362,7 @@ fn chain_root(reading: &Reading, state: &GameState, def_id: &str, maker: Option<
     Some(reading.chains.get(parent).unwrap_or(parent).clone())
 }
 
-/// R4707000: a card's roll joins its play's entry or its chain's first play's, if (R8850001) that entry is
+/// R4707000: a roll joins its play's entry or its chain's first play's, if (R8850001) that entry is
 /// `player`'s and, outside a chain, the card's own.
 fn credit_roll(reading: &mut Reading, player: PlayerId, instance_id: &str, roll: RolledOutcome) {
     let chained = reading.chains.get(instance_id);
@@ -407,7 +403,7 @@ fn credit_roll(reading: &mut Reading, player: PlayerId, instance_id: &str, roll:
 }
 
 /// R8850001: a card an effect summoned or set rolls for its entry; R9123000: so do its Activates, none used
-/// yet. `state` is the step's end: a card fused or crafted in the step has its definition there alone.
+/// yet. `state` is the step's end, as only it defines a card fused or crafted in the step.
 fn rolls_for(reading: &mut Reading, state: &GameState, instance_id: &str, slot: Slot) {
     reading.rollers.insert(instance_id.to_string(), slot);
     if let Some(entry) = slot_parts(reading, slot)
@@ -421,14 +417,14 @@ fn rolls_for(reading: &mut Reading, state: &GameState, instance_id: &str, slot: 
     }
 }
 
-/// R9123000: whether the card's own script on that face has an Activate ability; R9809000: a fused or crafted
-/// card's is the one `state` composes.
+/// R9123000: by the card's own script on that face; R9809000: a fused or crafted card's is the one `state`
+/// composes.
 fn has_activates(state: &GameState, def_id: &str, radiant: bool) -> bool {
     !face_ref(state, def_id, radiant).activations.is_empty()
 }
 
-/// R9123000: whether `ability` is one the card's own script has (R9809000: as `has_activates`), on either
-/// face: not the engine's (a Cloaked Reveal, a Starship's launch, a pile's rotor).
+/// R9123000: whether `ability` is one of the card's own script (R9809000), on either face, not the engine's
+/// (a Cloaked Reveal, a Starship's launch, a pile's rotor).
 fn is_own_ability(state: &GameState, def_id: &str, ability: &str) -> bool {
     [false, true].into_iter().any(|radiant| {
         activation_decls(&face_ref(state, def_id, radiant))
@@ -437,8 +433,8 @@ fn is_own_ability(state: &GameState, def_id: &str, ability: &str) -> bool {
     })
 }
 
-/// R9123000: an Activate use joins its card's play when the seat that played it used an ability of the card's
-/// own, not a copied text's (R1850000).
+/// R9123000: an Activate use joins its card's play when the seat that played it used the card's own ability,
+/// not a copied text's (R1850000).
 fn credit_use(
     reading: &mut Reading,
     before: &GameState,
@@ -473,8 +469,8 @@ fn credit_use(
     }
 }
 
-/// R4707000: a `rolled` batch's outcome: coins' heads, dice by checked face, else by face up to
-/// `ROLL_SPLIT_MAX_SIDES`; otherwise none.
+/// R4707000: a `rolled` batch's outcome; none for dice with neither a check nor at most
+/// `ROLL_SPLIT_MAX_SIDES` sides.
 fn rolled_outcome(
     def_id: &str,
     kind: RollKind,
@@ -484,7 +480,7 @@ fn rolled_outcome(
     worst_kept: bool,
 ) -> Option<RolledOutcome> {
     let count = |n: usize| crate::capped_i32(n);
-    // One Lucky per batch, 1 + X draws each (R1440).
+    // Each roll of a batch draws 1 + X (R1440).
     let extra = rolls
         .first()
         .map_or(0, |roll| count(roll.faces.len()).saturating_sub(1));
@@ -536,8 +532,8 @@ fn answer_use(reading: &mut Reading, asker: Option<&str>, player: PlayerId, chos
     }
 }
 
-/// R9123000: what the step's action chose, read before its events: the side a card that goes on either was
-/// played on, and an Activate's options.
+/// R9123000: read before the step's events: the side a card that goes on either was played on, and an
+/// Activate's options.
 fn choose(reading: &mut Reading, before: &GameState, action: &Action) {
     match &action.body {
         ActionBody::Play {
@@ -558,9 +554,9 @@ fn choose(reading: &mut Reading, before: &GameState, action: &Action) {
     }
 }
 
-/// R4672000, R4672002: an answer to a card script's own prompt (`prompts::RESUME_HOOK`), read before the
-/// step's events: its player's `mode` or `number` joins the resolving play's variant once per step; an
-/// all-card `discover` or `pick` is the step seat's pick.
+/// R4672000, R4672002: an answer to a card script's own prompt, read before the step's events: its player's
+/// `mode` or `number` joins the resolving play's variant once per step; an all-card `discover` or `pick` is a
+/// pick.
 fn answer(reading: &mut Reading, before: &GameState, action: &Action) {
     let ActionBody::Answer { selection, .. } = &action.body else {
         return;
@@ -589,7 +585,7 @@ fn answer(reading: &mut Reading, before: &GameState, action: &Action) {
                 answer_use(reading, resume.instance_id.as_deref(), pending.player_id, &chosen);
                 return;
             };
-            // Classic #8 Pickle's question is another seat's, not the play's.
+            // Classic #8 Pickle's question is another seat's.
             if pending.player_id != play.player {
                 return;
             }
@@ -666,8 +662,8 @@ fn card_of<'a>(before: &'a GameState, after: &'a GameState, ids: &[&str]) -> Opt
         .or_else(|| ids.iter().find_map(|id| find_instance(before, id)))
 }
 
-/// R943: one neither state holds was made and gone within the step: every dealt card was in the state before
-/// the first action.
+/// R943: one neither state holds was made and gone within the step, as every dealt card was there before the
+/// first action.
 fn is_created(before: &GameState, after: &GameState, ids: &[&str]) -> bool {
     card_of(before, after, ids).is_none_or(|card| card.created == Some(true))
 }
@@ -676,7 +672,7 @@ fn is_radiant(before: &GameState, after: &GameState, ids: &[&str]) -> bool {
     card_of(before, after, ids).is_some_and(|card| card.radiant)
 }
 
-/// R4672001: as the step left the engine's record, else as it found it.
+/// R4672001: as the step left it, else as it found it.
 fn maker_of(before: &GameState, after: &GameState, ids: &[&str]) -> Option<MadeBy> {
     ids.iter()
         .find_map(|id| after.makers.get(*id))
@@ -687,7 +683,7 @@ fn maker_of(before: &GameState, after: &GameState, ids: &[&str]) -> Option<MadeB
         })
 }
 
-/// R2089000: kept the first time an event names it.
+/// R2089000: as first named by an event.
 fn make(reading: &mut Reading, id: &str, creator: PlayerId, card: &str, source: Option<MadeBy>) {
     reading.made.entry(id.to_string()).or_insert_with(|| Made {
         creator,
@@ -697,7 +693,7 @@ fn make(reading: &mut Reading, id: &str, creator: PlayerId, card: &str, source: 
 }
 
 /// R2089000: counted once for its maker (`maker` if new); `ids` add a face-down card's former id (R227).
-/// R4672001: names its maker card; R4672000: keeps `variant` when `maker` played it. Hands back the entry.
+/// R4672001: names its maker card; R4672000: keeps `variant` when `maker` played it.
 fn use_created(
     reading: &mut Reading,
     ids: &[&str],
@@ -731,8 +727,7 @@ fn use_created(
 }
 
 fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: &GameState) {
-    // A `cardPlayed` naming a card countered into a hand is the counterer's cast (R831001), even across a
-    // prompt.
+    // A play of a card countered into a hand is the counterer's cast (R831001), even across a prompt.
     let mut stolen: Vec<String> = std::mem::take(&mut reading.stolen);
     // R4279000: by both ids; their `summoned` is that play's.
     let mut announced: IndexSet<String> = IndexSet::new();
@@ -759,7 +754,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                     };
                     reading.opening =
                         Some(PerPlayer::new(dealt(&reading.hands.p1), dealt(&reading.hands.p2)));
-                    // R5054000: Radiant in the opening hand counts from the first turn.
+                    // R5054000: Radiant cards in the opening hand count from the first turn.
                     let held: Vec<String> = PLAYER_IDS
                         .iter()
                         .flat_map(|&player| reading.hands[player].keys().cloned().collect::<Vec<_>>())
@@ -837,7 +832,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                     .chain(former_id.as_deref())
                     .collect();
                 if is_created(before, after, &ids) {
-                    // The creator, else the summoning card's controller (R1088) as the step began.
+                    // Else the summoning card's controller (R1088) as the step began.
                     let maker = creator.unwrap_or_else(|| {
                         source_id
                             .as_deref()
@@ -855,8 +850,8 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                         rolls_for(reading, after, instance_id, Slot::CreatedUsed(creator, at));
                     }
                 } else if !ids.iter().any(|id| announced.contains(*id)) {
-                    // R4279000: from its deck or hand by its own trigger (M #87) or another's effect (a
-                    // Recruit); a play's step-4 summon is that play.
+                    // R4279000: by its own trigger (M #87) or another's effect (a Recruit); a play's step-4
+                    // summon is that play.
                     let id = former_id.as_deref().unwrap_or(instance_id.as_str());
                     if reading.decks[*player].contains(id) || reading.hands[*player].contains_key(id) {
                         let radiant = is_radiant(before, after, &ids);
@@ -883,8 +878,8 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
             GameEvent::RadiantSet { instance_id, .. } => {
                 reading.radiant.insert(instance_id.clone());
                 hold_radiant(reading, before, after, instance_id);
-                // R1256000: counts once, when the step made it Radiant; the engine also cues cards already
-                // Radiant (R177).
+                // R1256000: once, when the step made it Radiant; the engine also cues cards already Radiant
+                // (R177).
                 if reading.radiant_seen.insert(instance_id.clone())
                     && find_instance(before, instance_id).is_none_or(|card| !card.radiant)
                     && let Some(card) = find_instance(after, instance_id)
@@ -919,8 +914,8 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                 announced.insert(id.clone());
                 // R8850001: as in `open`.
                 let copier = crate::subsystems::copies_text_by_id(def_id);
-                // R4672000: its own prompts extend it.
                 // R8856002: a Heroic card's flag is its Mighty play, which its option already names.
+                // R4672000.
                 let embiggened = embiggened.filter(|_| {
                     crate::catalog::find_def(Some(after), def_id).is_none_or(crate::catalog::is_embiggen_card)
                 });
@@ -946,8 +941,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                     }
                 }
                 if !from_hand || on_draw {
-                    // R4279000: cast on draw from any deck (as `drawn` credits the drawer), or from its own
-                    // deck.
+                    // R4279000: cast on draw from any deck (as `drawn` credits the drawer), or from its own.
                     if !created && (on_draw || reading.decks[*player].contains(id)) {
                         let radiant = is_radiant(before, after, &ids);
                         let at = cast_or_summon(reading, *player, def_id, radiant, variant);
@@ -998,7 +992,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                 reading.hands[*player].shift_remove(id);
                 open(reading, after, instance_id, *player, def_id, slots);
             }
-            // R9123000: a countered use (R3550005) is one too: it was chosen and paid.
+            // R9123000: a countered use (R3550005) counts: it was chosen and paid.
             GameEvent::Activated {
                 player,
                 instance_id,
@@ -1092,7 +1086,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                     mark_radiant(reading, after, new_instance_id);
                     hold_radiant(reading, before, after, new_instance_id);
                 }
-                // R2089000: a Transform's new card is Created (a Vanilla keeps the card) and used.
+                // R2089000: a Transform's new card is Created and used (a Vanilla keeps the card).
                 let new = [new_instance_id.as_str()];
                 if new_instance_id != instance_id
                     && is_created(before, after, &new)
@@ -1126,7 +1120,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
             | GameEvent::EnteredGraveyard { instance_id, .. } => {
                 leave(&mut reading.hands, instance_id);
             }
-            // R3335001: each fusion (§6.1) and launch (§6.3), once.
+            // R3335001: each fusion (§6.1) and launch (§6.3).
             GameEvent::StarshipFused { player, .. } => {
                 reading.starship_pieces_fused[*player] += 1;
             }
@@ -1160,7 +1154,7 @@ fn seat_summary(reading: &Reading, deck: Vec<String>, player: PlayerId) -> SeatS
         .filter(|(id, made)| made.creator == player && !reading.used.contains(*id))
         .map(|(_, made)| made)
         .collect();
-    // R4672001: absent when no card made any; R4672000: likewise.
+    // R4672001, R4672000: absent when none.
     let unused_sources: Vec<Option<MadeBy>> = unused.iter().map(|made| made.source.clone()).collect();
     let unused: Vec<String> = unused.iter().map(|made| made.card.clone()).collect();
     let variants = &reading.played_variants[player];
@@ -1201,8 +1195,8 @@ fn seat_summary(reading: &Reading, deck: Vec<String>, player: PlayerId) -> SeatS
     }
 }
 
-/// R376: reads a game's record one `(before, events, after)` step at a time, as `summarize_game` does; tests
-/// read a `scenario()` through it.
+/// R376: reads a game's record one step at a time, as `summarize_game` does; tests read a `scenario()`
+/// through it.
 pub struct SummaryReader {
     reading: Reading,
 }
@@ -1218,7 +1212,7 @@ impl SummaryReader {
         }
     }
 
-    /// One step; `action` is `None` for the game's beginning.
+    /// `action` is `None` for the game's beginning.
     pub fn step(
         &mut self,
         before: &GameState,
@@ -1243,8 +1237,8 @@ impl SummaryReader {
     }
 }
 
-/// R376, R4552000: a recorded game's start, set up as played (`summarize_game` and `jackioh_ai::swing_turns`
-/// start here).
+/// R376, R4552000: a recorded game's start, set up as played, for `summarize_game` and
+/// `jackioh_ai::swing_turns`.
 pub fn recorded_start(input: &FoldArgs) -> GameState {
     create_recorded_game(&CreateGameOptions {
         seed: input.seed.clone(),
@@ -1270,8 +1264,8 @@ pub fn recorded_start(input: &FoldArgs) -> GameState {
     })
 }
 
-/// R376, R4552000: replays `log` from `start` (`recorded_start`), handing each step to `step`; returns the
-/// end state. `replay::fold` skips actions the engine refuses.
+/// R376, R4552000: replays `log` from `start` (`recorded_start`) and returns the end state. `replay::fold`
+/// skips actions the engine refuses.
 pub fn read_steps(
     start: &GameState,
     log: &[Action],
@@ -1280,7 +1274,7 @@ pub fn read_steps(
     read_acted_steps(start, log, |before, _, events, after| step(before, events, after))
 }
 
-/// R4672000: `read_steps`, plus each step's action for `SummaryReader::step`.
+/// R4672000: `read_steps`, plus each step's action.
 fn read_acted_steps(
     start: &GameState,
     log: &[Action],
@@ -1300,12 +1294,12 @@ fn read_acted_steps(
     state
 }
 
-/// R376: each seat's card record and the ending; `None` with no result. `replay::fold` skips refused actions.
+/// R376: `None` with no result.
 pub fn summarize_game(input: &FoldArgs) -> Option<GameSummary> {
     summarize_game_with(input, |_, _, _| {})
 }
 
-/// R4552000: `summarize_game`, also handing its fold's steps to `step`, so another reading
+/// R4552000: also hands its fold's steps to `step`, so another reading
 /// (`jackioh_ai::summarize_with_swing_turns`) shares it: a log is folded once.
 pub fn summarize_game_with(
     input: &FoldArgs,
@@ -1319,7 +1313,7 @@ pub fn summarize_game_with(
     });
 
     let outcome = state.result?;
-    // R7769024: each seat's packs as the final state holds them.
+    // R7769024: as the final state holds them.
     let seat = |player: PlayerId, deck: Vec<String>| SeatSummary {
         opened_packs: state.players[player].opened_packs.clone(),
         ..reader.seat(player, deck)
@@ -1352,7 +1346,7 @@ mod tests {
         )
     }
 
-    /// Every list holds an entry of its own at the same index, so a reader that crosses two of them fails.
+    /// Every list holds its own entry at the same index, so a reader that crosses two of them fails.
     #[test]
     fn each_slot_reads_its_own_list_entry() {
         let named = |mode: &str| {
@@ -1370,7 +1364,7 @@ mod tests {
         };
         let mut reading = reading();
         for (seat, name) in [(PlayerId::P1, "p1"), (PlayerId::P2, "p2")] {
-            // Index 0 is a decoy; each list's faces differ between its two entries and the seats.
+            // Index 0 is a decoy; each list's faces differ between its entries and the seats.
             for at in 0..2 {
                 let radiant = (at == 1) == (seat == PlayerId::P1);
                 reading.played[seat].push(format!("{name}-played-{at}"));
@@ -1459,7 +1453,7 @@ mod tests {
         assert_eq!(reading.radiant_upgrades.p1, 1);
     }
 
-    /// R5054000: `hand_card`'s card in hand, the opening hand dealt or not.
+    /// R5054000: `hand_card`'s hand, the opening hand dealt or not.
     fn holding(state: &GameState, dealt: bool) -> Reading {
         let card = &state.players[PlayerId::P1].hand[0];
         let mut reading = reading();

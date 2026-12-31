@@ -1187,13 +1187,19 @@ pub async fn upgrade_profile(app: &App, user: &AuthUser, path: &str) -> Result<O
         return Ok(None);
     };
     app.known_profiles.remember(&user.user_id, &profile.id);
-    let key = account_key(&profile.id);
-    let now = now_ms();
-    if !app.limiter.allow(&key, now) {
-        let wait = app.limiter.retry_after_ms(&key, now);
-        return Err(refuse_rate_limited(app, path, &key, now, wait));
-    }
+    count_upgrade(app, &profile.id, path)?;
     Ok(Some(profile))
+}
+
+/// R2478000: one socket upgrade against `profile_id`'s R109 budget.
+pub(crate) fn count_upgrade(app: &App, profile_id: &str, path: &str) -> Result<(), ApiError> {
+    let key = account_key(profile_id);
+    let now = now_ms();
+    if app.limiter.allow(&key, now) {
+        return Ok(());
+    }
+    let wait = app.limiter.retry_after_ms(&key, now);
+    Err(refuse_rate_limited(app, path, &key, now, wait))
 }
 
 /// R1717000: one key's refused requests inside `API_REJECTION_ALERT_WINDOW_MS`, at most

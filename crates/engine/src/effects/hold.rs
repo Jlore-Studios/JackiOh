@@ -4,7 +4,7 @@
 //! it at the state check after its holder leaves. R5347000: one held `at_death` returns only on its holder's
 //! Death. Nothing face-down is held.
 //!
-//! R1865000: a hand card set aside the same way (Stinkyscape #112) comes back by `return_held_to_hand`.
+//! R1865000: `return_held_to_hand` returns a hand card set aside the same way (Stinkyscape #112).
 
 use serde::{Deserialize, Serialize};
 
@@ -27,7 +27,7 @@ pub enum HoldRelease {
     ItsOwner,
 }
 
-/// A holder to summon (#135.1's Sack) for `player`, default the controller, at R64's placement.
+/// A holder to summon (#135.1's Sack) for `player`, default the controller, per R64.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -51,7 +51,7 @@ pub struct HoldArgs {
     /// R5347000: only the holder's Death returns it; else it stays exiled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at_death: Option<bool>,
-    /// R9966002: it waits and comes back with what it had, healed. What does not come back is reset (R78).
+    /// R9966002: it comes back with what it had, healed. What does not come back is reset (R78).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub as_it_was: Option<bool>,
 }
@@ -135,7 +135,7 @@ pub fn hold_beneath(args: HoldArgs) -> Effect {
     })
 }
 
-/// R9966002: what a stay did to a card and what it spent (R171) end with it; its gains, keywords and memory stay.
+/// R9966002: a stay's harm and what it spent (R171) end with it; its gains, keywords and memory stay.
 fn forget_the_fight(card: &mut CardInstance) {
     card.damage = 0;
     card.damaged_on_turn = None;
@@ -157,8 +157,8 @@ pub fn exile_held(sink: &mut EngineSink<'_>, mut card: CardInstance) {
 }
 
 /// R5347000: S #135.1 Sack's Death: every card held `at_death` beneath the running card, in the order taken,
-/// summoned for its returner at R64's placement, sick, no Cry (R1), or exiled with no zone, as
-/// `card_on_card::release_held` does. The holder is off the field by its Death, so this reads no stay.
+/// summoned for its returner per R64, sick, no Cry (R1), or exiled with no zone, as
+/// `card_on_card::release_held` does. Its Death took the holder off the field, so this reads no stay.
 pub fn summon_held_beneath() -> Effect {
     Effect::new("summonHeldBeneath", move |ctx| {
         let Some(me) = ctx.self_.as_ref().map(|me| me.id.clone()) else {
@@ -188,7 +188,7 @@ pub struct SetAsideArgs {
     pub target: Option<TargetSpec>,
 }
 
-/// R1865000: take `target`'s hand card as it was (no reset), held beneath the running card on its stay until
+/// R1865000: take `target`'s hand card as it was (no reset), held beneath the running card until
 /// `return_held_to_hand`, or exiled at the check after the holder leaves. In no pile, so both seats read it.
 pub fn set_aside_from_hand(args: SetAsideArgs) -> Effect {
     Effect::new("setAsideFromHand", move |ctx| {

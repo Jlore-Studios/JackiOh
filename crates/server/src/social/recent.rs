@@ -1,10 +1,10 @@
 //! Recently played (R3732000, issue #3732): `GET /api/friends/recent`, the people the caller lately
 //! played an unranked game with and has no friendship or block with.
 //!
-//! The store's read holds only games between people (R8805000): not ranked, so no opponent the ranked queue
-//! paired and no ladder bot (R1452: they fill only ranked tickets), and no seat driven by a bot token, on
-//! either side. A game the unranked queue paired two people in is one of them. Nothing here reads a name, a
-//! rating or a profile's kind to decide; a bot's profile that somehow sat in such a game is left out as well.
+//! The store's read holds no ranked game, so no opponent the ranked queue paired, and no game a bot token drove a
+//! seat of, on either side (R8805000). A Casual game is one of the rest, and a ladder bot met there is listed as a
+//! person is: one missing from the list would be known for what it is (R1452, R10418001). A device account is
+//! left out, since no friend request reaches it.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -31,7 +31,7 @@ pub struct RecentOpponent {
 
 /// `GET /api/friends/recent`: newest first, at most `RECENT_OPPONENTS_MAX`, from up to
 /// `RECENT_OPPONENTS_MAX_PAGES` pages of `RECENT_OPPONENTS_SCAN` games between people (R8805000). Left out:
-/// the caller, a friend, anyone a block stands between, and a bot, none of whom takes a place.
+/// the caller, a friend, anyone a block stands between, and a device account, none of whom takes a place.
 pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
 
@@ -43,7 +43,7 @@ pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
         .map(|row| row.other(&me).to_string())
         .collect();
 
-    // Newest first, one entry per opponent. A blocked one or a bot uses up no place; the next page starts
+    // Newest first, one entry per opponent. A blocked one or a device account uses up no place; the next page starts
     // after the page's last row.
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut found: Vec<(Profile, i64)> = Vec::new();
@@ -81,7 +81,7 @@ pub async fn get_recent(app: &Arc<App>, req: Req) -> ApiResult {
             found.extend(kept.into_iter().filter_map(|(id, ended_at)| {
                 let profile = profiles
                     .swap_remove(&id)
-                    .filter(|profile| profile.kind != ProfileKind::Bot)?;
+                    .filter(|profile| profile.kind != ProfileKind::Device)?;
                 Some((profile, ended_at))
             }));
         }

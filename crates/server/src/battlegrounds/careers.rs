@@ -86,7 +86,7 @@ pub async fn play(app: &Arc<App>, now: i64) -> Result<bool, ApiError> {
     if !is_open(app) || !app.env.ladder_bots {
         return Ok(false);
     }
-    if !one_tx!(app.db, |t| t.battlegrounds_tickets().await?)?.is_empty() {
+    if one_tx!(app.db, |t| t.battlegrounds_tickets_any().await?)? {
         return Ok(false);
     }
     let held = registry(app);

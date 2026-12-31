@@ -101,22 +101,22 @@ fn immutable() -> CardDef {
 }
 
 /// An enemy 2/2 destroying the Unit in a play's named zone at announce (§10.5 step 3a), so the host leaves
-/// first; the Equip's Cry cannot pick the dormant host (R13, R1086).
+/// first and the Equip's Cry cannot pick it (R13, R1086).
 fn sentry() -> CardDef {
     def_of_kind("sentry", 1905, json!({}))
 }
 
-/// Core #56 Jilliax's shape (R831013): a (1) 1/1, Equip at its embiggen price (2).
+/// Core #56's shape (R831013): a (1) 1/1, Equip at its embiggen price (2).
 fn paid() -> CardDef {
     def_of_kind("paid", 1906, json!({ "cost": { "base": 1, "embiggen": 2 } }))
 }
 
-/// Stinkyscape #16 Rod of Ages's shape (R1869000): a 2/2 lending Equip to any Unit card.
+/// Stinkyscape #16's shape (R1869000): a 2/2 lending Equip to any Unit card.
 fn lender() -> CardDef {
     def_of_kind("lender", 1907, json!({}))
 }
 
-/// Rod of Ages itself (#2280): a statless Animated Field Spell lending Equip from its backrow (R1869000,
+/// Rod of Ages itself (#2280): a statless Animated Field Spell lending Equip from the backrow (R1869000,
 /// R2280000).
 fn rod_shape() -> CardDef {
     def_of_kind(
@@ -514,8 +514,8 @@ mod r831013_an_equip_a_price_grants {
     }
 }
 
-// R1869000 (Stinkyscape #16 Rod of Ages): an unfused host lending Equip takes any of its controller's Unit
-// cards as an Equip play.
+// R1869000 (Stinkyscape #16): an unfused host lending Equip takes any of its controller's Unit cards as an
+// Equip.
 mod r1869000_a_host_that_lends_equip {
     use super::*;
 

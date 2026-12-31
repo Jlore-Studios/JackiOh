@@ -1,6 +1,6 @@
 // The rest-of-game play watcher (#1863, R1863000): "for the rest of the game, the first time you play each …"
 // is a `never` modifier on the caster (`watch_first_plays`) answering its owner's first resolved play of each
-// named card, casts included (R70). Via `fixtures/play_watch.rs`, for Stinkyscape #44 Great Paperclip Theory.
+// named card, casts included (R70). For Stinkyscape #44 Great Paperclip Theory.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -10,7 +10,7 @@ use crate::rules::fixtures::play_watch::{
     ALPHA, BETA, CASTER, GAMMA, LABEL, WATCH, register_play_watch_fixtures,
 };
 
-/// `p1`'s main phase, with plain cards to draw so no turn ends itself (§2.5).
+/// `p1`'s main phase, plain cards to draw so no turn ends itself (§2.5).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_play_watch_fixtures();
     let mut p1 = p1;
@@ -32,7 +32,7 @@ fn held(s: &Scenario, player: PlayerId, def_id: &str) -> Vec<bool> {
         .collect()
 }
 
-/// The defs each of `player`'s watches still names, in creation order.
+/// The defs `player`'s watches still name, in creation order.
 fn watched(s: &Scenario, player: PlayerId) -> Vec<Vec<String>> {
     s.state().players[player]
         .mods
@@ -90,7 +90,7 @@ fn r1863000_a_cast_counts_and_unwatched_or_enemy_plays_do_not() {
     assert_eq!(held(&s, P1, &BETA.id), vec![false], "the cast beta adds one");
     assert_eq!(watched(&s, P1), vec![vec![ALPHA.id.clone()]]);
 
-    // The opponent's alpha is not the watcher's play: no card gained; alpha stays.
+    // The opponent's alpha is not the watcher's play.
     s.end_turn();
     let before = s.hand(P1).len();
     s.play(ALPHA.id.as_str(), json!({}));

@@ -3,9 +3,8 @@
 //!
 //! 1. **Targets.** A resolving Spell notes its enemy targets (`TARGETED_KEY`): declared (§10.5 step 5), Echo
 //!    (step 6), prompts (§10.6); only while an answering card is held, so other games' hashes hold (D9).
-//! 2. **Answer.** At §10.5 step 7 `cardResolved` names the answering card (`answer`, hidden, so no view
-//!    forwards it, §10.8); its hand and deck triggers (R464) cast it at that enemy (`effects::cast` with
-//!    `aimOnly`).
+//! 2. **Answer.** At §10.5 step 7 `cardResolved` names the answering card (`answer`, hidden from views,
+//!    §10.8); its hand and deck triggers (R464) cast it at that enemy (`effects::cast` with `aimOnly`).
 //! 3. **Bound** (R1180006): a self-refilling deck could answer forever, so `answerChain` stops at
 //!    SPELL_ANSWER_CHAIN_CAP.
 
@@ -32,7 +31,7 @@ pub fn listens_for_targeted_spells(state: &GameState, player: PlayerId) -> bool 
         .any(|card| answers(state, card))
 }
 
-/// R1180005: `pick` is the opponent's hero or a Unit on their side now.
+/// R1180005: `pick` is the opponent's hero or a Unit now on their side.
 pub fn is_enemy_target(state: &GameState, player: PlayerId, pick: &Selection) -> bool {
     match pick {
         Selection::Hero { player: hero } => *hero != player,
@@ -43,7 +42,7 @@ pub fn is_enemy_target(state: &GameState, player: PlayerId, pick: &Selection) ->
     }
 }
 
-/// R1180005: note new enemies of `picks` on the resolving Spell `card_id`, if a Spell there.
+/// R1180005: note `picks`' new enemies on `card_id`, if a resolving Spell.
 pub fn note_spell_targets(state: &mut GameState, card_id: &str, picks: &[Selection]) {
     if picks.is_empty() {
         return;
@@ -114,7 +113,7 @@ pub fn spell_answer_for(
 }
 
 /// R1180005, R1180006: name the answer; the last-named card's resolution continues the chain, others restart
-/// it, capped at SPELL_ANSWER_CHAIN_CAP.
+/// it, up to SPELL_ANSWER_CHAIN_CAP.
 pub fn name_spell_answer(
     state: &mut GameState,
     player: PlayerId,

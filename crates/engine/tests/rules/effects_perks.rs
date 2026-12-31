@@ -1,5 +1,5 @@
-//! effects/perks.rs: C+ #46 Felinor Flagbearer's Armor for the rest of the game and C+ #49 Jay Fungus's
-//! discount on a random hand card, on fixture cards.
+//! C+ #46 Felinor Flagbearer's Armor for the rest of the game and C+ #49 Jay Fungus's discount on a random
+//! hand card.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -38,7 +38,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// One effect applied as p1's, rng from the state's cursor and written back; its events.
+/// One effect applied as p1's; its events.
 fn run(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
     run_effect(state, effect, P1)
 }
@@ -89,7 +89,7 @@ mod gain_hero_armor_c_plus_c46 {
         );
     }
 
-    /// R3857000: a gain of 0 or less changes and reports nothing; `player: enemy` names the other hero.
+    /// R3857000: a gain of 0 or less changes and reports nothing.
     #[test]
     fn r3857000_none_for_zero_or_less_and_player_enemy_names_the_other_hero() {
         let mut state = game("r3857000-none");
@@ -110,7 +110,7 @@ mod gain_hero_armor_c_plus_c46 {
         );
     }
 
-    /// R3857000: `armor` is the view's Armor (`hero_armor_of`, §10.8), with Armor Up's modifier.
+    /// R3857000: `armor` is the view's (`hero_armor_of`, §10.8), with Armor Up's modifier.
     #[test]
     fn r3857000_the_armor_after_counts_armor_up_s_modifier() {
         let mut state = game("r3857000-modifier");
@@ -142,8 +142,8 @@ mod gain_hero_armor_c_plus_c46 {
         assert_eq!(events_json(&events, GameEventType::ArmorGained).len(), 1);
     }
 
-    /// R3857000: the report takes no room in R168's floor (the view's window holds what it did, plus the
-    /// reports), and the golden texts leave it out: an older trace replays as it did (R2783000, R1956001).
+    /// R3857000: the report takes no room in R168's floor, and the golden texts leave it out: an older trace
+    /// replays as it did (R2783000, R1956001).
     #[test]
     fn r3857000_takes_no_room_in_the_views_window_and_the_golden_texts_leave_it_out() {
         let gain = GameEvent::ArmorGained {

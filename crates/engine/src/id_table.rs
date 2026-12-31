@@ -1,6 +1,5 @@
-//! #9284: where a registry's ids sit among its entries, read on nearly every rules read (the catalog's
-//! definitions, the script registry). An id is compared as four words, not hashed byte by byte and compared
-//! through its heap string.
+//! #9284: where a registry's ids sit among its entries, read on nearly every rules read. An id is compared as
+//! four words, not hashed byte by byte and compared through its heap string.
 
 use std::num::NonZeroU32;
 
@@ -10,8 +9,8 @@ use crate::catalog::PAST_ID_MARK;
 const MIN_LEN: usize = 8;
 const MAX_LEN: usize = 24;
 
-/// An id of `MIN_LEN` to `MAX_LEN` bytes, whole: its length and its first, middle and last eight bytes,
-/// which overlap and cover every byte up to `MAX_LEN`. Two such ids are equal exactly when their keys are.
+/// An id of `MIN_LEN` to `MAX_LEN` bytes, whole: its length and its first, middle and last eight bytes, which
+/// overlap and cover every byte. Two such ids are equal exactly when their keys are.
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct IdKey {
     words: [u64; 3],
@@ -71,7 +70,7 @@ struct Slot {
 pub(crate) enum Place {
     /// Its place among the entries. It is no past id (R3538002).
     At(usize),
-    /// No entry's, and no past id: a redacted card's placeholder, a short fused id.
+    /// No entry's, and no past id: a redacted placeholder, a short fused id.
     Nowhere,
     /// Not the table's to say: too short or long, or marked as a past id is.
     Unread,
@@ -80,7 +79,7 @@ pub(crate) enum Place {
 /// Open addressing, at most half full, so a probe ends soon.
 pub(crate) struct IdTable {
     slots: Vec<Slot>,
-    /// Each entry's key by its place; `None` for an id the table leaves to the registry's map.
+    /// Each entry's key; `None` for an id left to the registry's map.
     keys: Vec<Option<IdKey>>,
 }
 
@@ -139,7 +138,7 @@ impl IdTable {
 mod tests {
     use super::*;
 
-    /// #9284: every length the table reads is told apart at every byte, and the rest are left to the map.
+    /// #9284: every length read is told apart at every byte, the rest left to the map.
     #[test]
     fn an_id_is_found_at_its_place_and_no_other_id_is() {
         let ids: Vec<String> = (1..=30)

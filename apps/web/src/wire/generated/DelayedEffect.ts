@@ -14,24 +14,24 @@ seq: number, owner: PlayerId, at: DelayedAt,
  */
 notBefore?: number, 
 /**
- * A serializable continuation: script id, hook name, captured data (§10.6).
+ * A serializable continuation (§10.6).
  */
 resume: Resume, 
 /**
- * R174: the field instance this effect is aimed at (#50), dropped as it leaves the field
+ * R174: the field instance it is aimed at (#50), dropped as that leaves the field
  * (`zones::move_to_zone`), so a returning card is a new arrival and R76's fizzle holds.
  */
 watch?: string, 
 /**
  * R1140 (ME-HANDMARK, Meditative #76): the hand cards aimed at, in pick order, each dropped as it leaves
- * the hand (`zones::forget_hand_watch`); the step reads those left (D14).
+ * the hand (`zones::forget_hand_watch`) (D14).
  */
 handWatch?: Array<string>, 
 /**
- * R1181000 (Meditative+ #4): the `turns_started` count of `at.player` at which it comes due (D14).
+ * R1181000 (Meditative+ #4): `at.player`'s `turns_started` when it comes due (D14).
  */
 dueOwnTurn?: number, 
 /**
- * R1181000: the countdown badge's caption on its owner's side while it waits (R169); absent, none.
+ * R1181000: the countdown badge's caption on its owner's side (R169), if any.
  */
 label?: string, };

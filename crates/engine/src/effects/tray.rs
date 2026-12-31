@@ -1,5 +1,5 @@
-//! Stinkyscape's Resources (R1840000–R1840006; R2250000, R2250001): verbs over Resources and Credits fronting
-//! `crate::resources`, and `add_market_lot` (`crate::marketplace`).
+//! Stinkyscape's Resources (R1840000–R1840006; R2250000, R2250001): verbs over Resources and Credits
+//! (`crate::resources`), and the Marketplace's (`crate::marketplace`).
 
 use serde::{Deserialize, Serialize};
 
@@ -8,12 +8,11 @@ use crate::marketplace::add_fixed_market_lot;
 use crate::resources::{add_market_credits, gain_resource, is_resource_card};
 use crate::script::Effect;
 
-/// R1855002: memory key of a rider naming the card's own Resource pool (definition ids), replacing its
-/// text's.
+/// R1855002: memory key of a rider naming the card's own Resource pool, replacing its text's.
 pub const RESOURCE_POOL_KEY: &str = "resourcePool";
 
-/// `gainResources`' argument (hand default the controller's, pool every Resource); `fill` gains up to the
-/// hand's room, ignoring `count`; `repeats` lets one gain roll the same Resource twice (R7203011).
+/// Hand defaults to the controller's, pool to every Resource; `fill` gains up to the hand's room, ignoring
+/// `count`; `repeats` lets one gain roll the same Resource twice (R7203011).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -38,7 +37,7 @@ pub fn gain_resources(args: GainResourcesArgs) -> Effect {
     gain_resources_with(args, false)
 }
 
-/// R5382003 (Stinkyscape #64 to #66): `gain_resources` with each roll Lucky (`query::lucky_on`), keeping the
+/// R5382003 (Stinkyscape #64 to #66): `gain_resources` with Lucky rolls (`query::lucky_on`), keeping the
 /// rarest.
 pub fn gain_lucky_resources(args: GainResourcesArgs) -> Effect {
     gain_resources_with(args, true)
@@ -72,7 +71,7 @@ fn gain_resources_with(args: GainResourcesArgs, lucky: bool) -> Effect {
         for _ in 0..count.max(0) {
             let sink = &mut ctx.sink;
             // R3563000: through the run's tally, unique while `UNIQUE_RANDOM_DRAWS` holds; R7203011: a gain
-            // that repeats rolls each against an empty tally.
+            // that repeats uses an empty tally each roll.
             let mut fresh = crate::catalog::DrawTally::new();
             let tally = if repeats { &mut fresh } else { &mut ctx.draw_tally };
             let Some(def_id) =
@@ -85,8 +84,7 @@ fn gain_resources_with(args: GainResourcesArgs, lucky: bool) -> Effect {
     })
 }
 
-/// `discardResource`'s argument: allowed definitions (any Resource when empty), hand default the
-/// controller's.
+/// Allowed definitions (empty: any Resource); hand defaults to the controller's.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -97,8 +95,8 @@ pub struct DiscardResourceArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R1840004, R2250000: "Discard a Narcor": the longest-held match is discarded (`discarded`), paying its
-/// Credits (R2250001). No prompt; no match, no discard.
+/// R1840004, R2250000: "Discard a Narcor": the longest-held match is discarded, paying its Credits
+/// (R2250001). No prompt; no match, no discard.
 pub fn discard_resource(args: DiscardResourceArgs) -> Effect {
     Effect::new("discardResource", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -160,7 +158,7 @@ pub fn add_market_lot(args: AddMarketLotArgs) -> Effect {
     })
 }
 
-/// `addMarketSet`'s argument: the set, and whose Marketplace (default the controller's; `bothPlayers` both).
+/// The set, and whose Marketplace (default the controller's).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -184,7 +182,7 @@ pub fn add_market_set(args: AddMarketSetArgs) -> Effect {
     })
 }
 
-/// `rerollMarket`'s argument: whose offers (default the controller's; `bothPlayers` both).
+/// Whose offers (default the controller's).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -196,8 +194,8 @@ pub struct RerollMarketArgs {
 }
 
 /// R7769003: reroll an open Marketplace's offers now, as a turn start does (R2250002): the player's (or both
-/// players') rolled offers go and new ones come under the shape in force; fixed lots stay. Nothing while
-/// closed, and no quote moves.
+/// players') rolled offers are replaced under the shape in force; fixed lots stay. Nothing while closed, and
+/// no quote moves.
 pub fn reroll_market(args: RerollMarketArgs) -> Effect {
     Effect::new("rerollMarket", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));

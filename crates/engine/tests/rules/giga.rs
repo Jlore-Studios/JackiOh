@@ -24,7 +24,7 @@ use super::fixtures::harness::{
     Bench, act_result, cloak, live, live_mut, run_effect, run_on_sink as run, slot, tune,
 };
 
-/// p1's main phase, `p1` and `p2` as given, plain draws; tests end their own turns.
+/// p1's main phase, plain draws; tests end their own turns.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_giga_fixtures();
     let mut p1 = p1;
@@ -64,7 +64,6 @@ fn unit_lanes(s: &Scenario, id: &str) -> Vec<i32> {
     lanes
 }
 
-/// Whether `player`'s `attacker` is offered an attack on `target_id`.
 fn offers(s: &Scenario, player: PlayerId, attacker: &str, target_id: &str) -> bool {
     legal_actions(s.state(), player).iter().any(|action| {
         matches!(
@@ -75,7 +74,7 @@ fn offers(s: &Scenario, player: PlayerId, attacker: &str, target_id: &str) -> bo
     })
 }
 
-/// Declare `attacker`'s attack on unit `target`: refusal text or `None`.
+/// The refusal of `attacker`'s attack on unit `target`, or `None`.
 fn declare(state: &mut GameState, attacker: &str, target: &str) -> Option<String> {
     let attacker = live(state, attacker);
     let target = AttackTarget::Unit {
@@ -102,7 +101,6 @@ fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
     collect_events!(events, GameEvent::Damage { target_id, amount, .. } if target_id == id => *amount)
 }
 
-/// The damage on `id` now.
 fn damage_on(state: &GameState, id: &str) -> i32 {
     find_instance(state, id).map_or(0, |card| card.damage)
 }
@@ -122,7 +120,6 @@ fn lethal_damage(state: &mut GameState, id: &str) {
     live_mut(state, id).damage = max_health;
 }
 
-/// A card's place ("p2 units 5"), for readable assertions.
 fn where_is(state: &GameState, card: &CardInstance) -> String {
     match find_instance(state, &card.id).map(|found| &found.zone) {
         None => "gone".to_string(),
@@ -131,7 +128,6 @@ fn where_is(state: &GameState, card: &CardInstance) -> String {
     }
 }
 
-/// One `rotate_rings` over a fresh sink.
 fn rotate(state: &mut GameState, direction: &str) {
     let (mut events, mut rng) = events_and_rng(state);
     let args = json!({ "direction": direction, "perspective": "p1" });
@@ -765,7 +761,7 @@ mod r391_r3546000_tribute_a_giga {
         plays
     }
 
-    /// `reduce`'s refusal of p1's `id` into (`row`, `lane`) paying `tributes`, or `None`.
+    /// The refusal of p1's `id` into (`row`, `lane`) paying `tributes`, or `None`.
     fn refusal(s: &Scenario, id: &str, row: Row, lane: i32, tributes: &[&str]) -> Option<String> {
         let body = ActionBody::Play {
             instance_id: id.to_string(),
@@ -939,8 +935,8 @@ mod r391_r3546000_tribute_a_giga {
         );
     }
 
-    /// R391, R9699000: a Stack card enters either lane its own Tribute of a GIGA empties, as any card does;
-    /// with another Unit tributed it lands on neither.
+    /// R391, R9699000: a Stack card enters either lane its own Tribute of a GIGA empties; with another Unit
+    /// tributed it lands on neither.
     #[test]
     fn r9699000_a_stack_card_enters_either_lane_its_tributed_giga_filled() {
         let mut s = board(
@@ -991,7 +987,6 @@ fn fuse_into_kept(state: &mut GameState, ingredient: &str, kept: &str) -> (CardI
     (result.expect("the fusion is made"), events)
 }
 
-/// Whether `events` hold a `bounced` of `id`.
 fn bounced(events: &[GameEvent], id: &str) -> bool {
     events
         .iter()
@@ -1552,7 +1547,7 @@ mod r9762003_the_view_carries_the_size {
 mod r10308000_wide_is_a_keyword {
     use super::*;
 
-    /// A field or hand card's grant of Wide, as an effect gives any keyword.
+    /// Grants a field or hand card Wide, as an effect gives any keyword.
     fn give_wide(s: &mut Scenario, id: &str) {
         run_effect(
             s.state_mut(),

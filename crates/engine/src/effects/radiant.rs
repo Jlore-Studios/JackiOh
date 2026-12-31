@@ -1,5 +1,5 @@
-//! Make Radiant (SPEC §6.3, §5.2, R74): a flag, so the face swaps on the next read; damage and buffs stay and
-//! no Cry fires, as it is not an entry (R22).
+//! Make Radiant (SPEC §6.3, §5.2, R74): a flag, so the face swaps on the next read; damage and buffs stay
+//! and, as it is no entry, no Cry fires (R22).
 
 use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
@@ -14,7 +14,7 @@ use crate::state::{CardInstance, find_instance_mut};
 use crate::wire::{GameEvent, Keyword, KeywordKind, OneOrMany, PlayerId, Row, Zone, ZoneName};
 
 /// Which card: a pick (#26 Glowy Jelly Bean, R81), `{ of: "self" }` (Radiant Saintess, R22) or a captured id;
-/// plain data keeps card files pure (CLAUDE.md rule 5).
+/// plain data (CLAUDE.md rule 5).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -51,9 +51,9 @@ fn hidden_from_someone(ctx: &EffectContext<'_>, card: &CardInstance) -> bool {
     crate::catalog::TRAP_TYPES.contains(&card_type)
 }
 
-/// §5.2, §6.3: a Radiant card is untouched, but a hidden one is cued anyway (R97), else the cues would tell
-/// which of #29's hand or #26's pick was already Radiant, which R177 hides (random picks skip Radiant, R60).
-/// `card` is a snapshot.
+/// §5.2, §6.3: a Radiant card is untouched, but a hidden one is cued anyway (R97), else the cues tell which
+/// of #29's hand or #26's pick was already Radiant, which R177 hides (random picks skip Radiant, R60). `card`
+/// is a snapshot.
 pub(crate) fn make_radiant(ctx: &mut EffectContext<'_>, card: &CardInstance) -> bool {
     // R3558001: no longer a lend.
     crate::hand_order::forget_lend(ctx.state, &card.id);
@@ -87,8 +87,8 @@ pub(crate) fn make_radiant(ctx: &mut EffectContext<'_>, card: &CardInstance) -> 
     true
 }
 
-/// §5.2: "newly gained keywords apply at once": a Divine Shield (#20, #50, #89) or, R4817001, Reborn
-/// (#25, #56, C+ #6, …) only the radiant face prints comes up again (§10.4, `buff::grant_onto`).
+/// §5.2: "newly gained keywords apply at once": a Divine Shield (#20, #50, #89) or, R4817001, Reborn (#25,
+/// #56, C+ #6, …) only the radiant face prints comes up again (§10.4).
 fn gain_newly_printed(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     // A Vanilla unit prints nothing (§6.3).
     if card.zone.z() != ZoneName::Field || card.vanilla {
@@ -197,9 +197,9 @@ pub(crate) fn radiate_world(sink: &mut EngineSink<'_>) -> bool {
     changed
 }
 
-/// MD-D6 (§5.2's exception, Meditative #53 Prestige): Make Radiant reversed (`deradianted`): damage, buffs
-/// and tuning stay, Radiant-only keywords go, no Cry, Brittle follows the face (R4817000); a fused card
-/// returns to its fused base (R77).
+/// MD-D6 (§5.2's exception, Meditative #53 Prestige): Make Radiant reversed: damage, buffs and tuning stay,
+/// Radiant-only keywords go, no Cry, Brittle follows the face (R4817000); a fused card returns to its fused
+/// base (R77).
 pub fn clear_radiant(args: RadiantTarget) -> Effect {
     Effect::new("clearRadiant", move |ctx| {
         let Some(card) = instance_by_id_or_spec(ctx, args.instance_id.as_deref(), args.target.as_ref())
@@ -236,8 +236,8 @@ pub struct SetRadiantRandomArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// A random "becomes Radiant" (#23, #27, #28, #93 grade B): `count` different non-Radiant cards drawn
-/// uniformly, all when fewer (R60), split by who may read each (R242).
+/// A random "becomes Radiant" (#23, #27, #28, #93 grade B): `count` different non-Radiant cards, uniformly,
+/// all when fewer (R60), split by who may read each (R242).
 pub fn set_radiant_random(args: SetRadiantRandomArgs) -> Effect {
     Effect::new("setRadiantRandom", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -355,8 +355,7 @@ fn keep_success(a: bool, b: bool) -> bool {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct RadiantChanceArgs {
-    /// Which zones are rolled; singular as the card files spell it (`set_radiant_random`'s `zones` differs,
-    /// reported).
+    /// Which zones are rolled; singular as the card files spell it.
     pub zone: OneOrMany<RadiantZone>,
     /// Per-card probability: 0.3 for "30%".
     pub chance: f64,
@@ -367,9 +366,9 @@ pub struct RadiantChanceArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// A per-card chance (#42 Selective Breeding): one roll per card in `pool_of`'s order (§10.7). EVERY card is
-/// rolled, Radiant included (§8 #42 is not R60's pick), so the draw count never hangs on unreadable faces
-/// (R177, §9.1). Read as this applies, so an earlier exile is never rolled (§4.5, R59).
+/// A per-card chance (#42 Selective Breeding), rolled in `pool_of`'s order (§10.7). EVERY card is rolled,
+/// Radiant included (§8 #42 is not R60's pick), so the draw count never hangs on unreadable faces (R177,
+/// §9.1). Read as this applies, so an earlier exile is never rolled (§4.5, R59).
 pub fn radiant_chance(args: RadiantChanceArgs) -> Effect {
     Effect::new("radiantChance", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));

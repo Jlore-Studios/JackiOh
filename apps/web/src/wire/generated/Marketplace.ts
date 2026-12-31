@@ -3,15 +3,15 @@ import type { MarketOffer } from "./MarketOffer";
 import type { ResourceQuote } from "./ResourceQuote";
 
 /**
- * R1853000–R1853005, R2250002: the shared Marketplace (`marketplace.rs`): offers rolled each turn start,
- * lots effects added, and this turn's quotes.
+ * R1853000–R1853005, R2250002: the shared Marketplace (`marketplace.rs`): each turn start's rolled offers,
+ * lots effects added, this turn's quotes.
  */
 export type Marketplace = { 
 /**
- * The lots on offer by index, rolled and added, in the order made.
+ * Lots on offer, rolled and added, in the order made.
  */
 offers: Array<MarketOffer>, 
 /**
- * R1853002: what each catalog Resource sells for this turn; absent while the catalog holds none.
+ * R1853002: each catalog Resource's sale price this turn, if any.
  */
 quotes?: Array<ResourceQuote>, };

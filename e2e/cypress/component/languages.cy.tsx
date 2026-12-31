@@ -46,6 +46,7 @@ import koreanCards from "../../../crates/cards/languages/ko.json";
 import { heightFor } from "../../support/artPages.tsx";
 import { evidenceShot, SHOTS } from "../../support/evidence.ts";
 import { FIT_BOXES, FIT_SETTLE_TIMEOUT_MS, expectNoHorizontalOverflow, must } from "../../support/layout.ts";
+import { leftInEnglishForPortuguese, speakPortuguese } from "../../support/portuguese.ts";
 import { poolSettled } from "../../support/pool.ts";
 import { leftInEnglish, speakFrench } from "../../support/french.ts";
 import { expectRoomInStretched, roomProblems } from "../../support/room.ts";
@@ -342,6 +343,81 @@ describe("R9598000 the screens hold the stretched language", () => {
       cy.mount(<TopBar />);
       expectRoomInStretched(".screen-nav", speakStretched);
       expectNoHorizontalOverflow(viewport);
+    });
+  }
+});
+
+describe("R9596000 the language players read: Portuguese", () => {
+  /** For each type, the cards with the longest text a face prints whole, the longest name, and the longest text of all. */
+  function longestInPortuguese(): CardDef[] {
+    const face = (def: CardDef): ReturnType<typeof faceModel> => faceModel({ defId: def.id, def, radiant: false });
+    const by = (among: readonly CardDef[], size: (def: CardDef) => number): CardDef =>
+      must([...among].sort((a, b) => size(b) - size(a))[0], "a card");
+    return [
+      ...new Set(
+        TYPES.flatMap((type) => {
+          const ofType = DEFS.filter((def) => def.type === type);
+          const whole = ofType.filter((def) => !faceText(face(def)).less);
+          const text = (def: CardDef): number => face(def).text.full.length;
+          return [by(whole, text), by(whole, (def) => face(def).name.length), by(ofType, text)];
+        }),
+      ),
+    ];
+  }
+
+  for (const { width, clampAllowed } of FIT_BOXES) {
+    it(`R9596000 the longest Portuguese cards fit at ${String(width)} px`, () => {
+      cy.viewport(1280, 1200);
+      cy.wrap(null)
+        .then(() => speakPortuguese())
+        .then(() => {
+          const defs = longestInPortuguese();
+          cy.mount(<Faces defs={defs} width={width} />);
+          expectFacesFit(defs, width, clampAllowed);
+          evidenceShot(`languages/portuguese-cards-${String(width)}`);
+        });
+    });
+  }
+
+  /** A band centers its name, so a line too many cuts the first one's top by less than the room's measure allows for. */
+  function expectNamesInTheirBands(): void {
+    cy.get('.cf[data-layout="compact"] .card-name').should(($names) => {
+      const read = $names.toArray().map((name) => {
+        const words = name.ownerDocument.createRange();
+        words.selectNodeContents(name);
+        const lines = new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size;
+        const lineHeight = Number.parseFloat(must(name.ownerDocument.defaultView, "a window").getComputedStyle(name).lineHeight);
+        return { name: name.textContent, lines, spills: lines * lineHeight > name.getBoundingClientRect().height };
+      });
+      expect(Math.max(...read.map(({ lines }) => lines)), "the lines of the longest name").to.be.greaterThan(2);
+      expect(read.filter(({ spills }) => spills), "the names taller than their band").to.deep.eq([]);
+    });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    it(`R9596000 the board and the settings hold Portuguese on a ${viewport.label}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      cy.mount(
+        <CatalogContext.Provider value={lookupFromDefs(CATALOG)}>
+          <div className="app-shell app-shell--wide">
+            <Game view={fullBoardView()} legal={[]} onAction={() => undefined} />
+          </div>
+        </CatalogContext.Provider>,
+      );
+      cy.get(BOARD).should("be.visible");
+      expectRoomInStretched(BOARD, speakPortuguese, leftInEnglishForPortuguese);
+      expectNamesInTheirBands();
+      expectNoHorizontalOverflow(viewport);
+      evidenceShot(`languages/portuguese-board-${viewport.label}`, { capture: "viewport" });
+      for (const tab of ["gameplay", "visuals", "audio"] as const satisfies readonly SettingsSectionId[]) {
+        cy.wrap(null).then(() => {
+          resetLocaleForTests();
+        });
+        cy.mount(<SettingsPanel key={tab} onClose={() => undefined} initialTab={tab} />);
+        expectRoomInStretched('[role="dialog"]', speakPortuguese, leftInEnglishForPortuguese);
+        expectNoHorizontalOverflow(viewport);
+        evidenceShot(`languages/portuguese-settings-${tab}-${viewport.label}`, { capture: "viewport" });
+      }
     });
   }
 });

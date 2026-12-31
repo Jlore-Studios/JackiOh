@@ -1,6 +1,5 @@
-//! Script registry (M4-T2; test fixtures, BUILD §0): static data, not game state (SURFACE §3, §8). An
-//! unregistered fused or crafted id (R77, R179) is built from `state.transient_defs`, so lookups take the
-//! state.
+//! Script registry (M4-T2; test fixtures, BUILD §0): static data, not game state (SURFACE §3, §8). Lookups
+//! take the state, as an unregistered fused or crafted id (R77, R179) is built from `state.transient_defs`.
 
 use std::borrow::Cow;
 use std::sync::{Arc, OnceLock};
@@ -19,11 +18,11 @@ use crate::triggers::TriggerZone;
 use crate::wire::GameEventType;
 use crate::wire::catalog_types::FusedIngredient;
 
-/// The production registry (SURFACE §3: a set-once static).
+/// The production registry (SURFACE §3).
 static REGISTERED: OnceLock<Registry> = OnceLock::new();
 
-/// Each card's id and what builds its scripts (`jackioh_cards::REGISTRY`): a pure function that reads neither
-/// this registry nor the catalog.
+/// Each card's id and what builds its scripts (`jackioh_cards::REGISTRY`), reading neither this registry nor
+/// the catalog.
 pub type ScriptTable = &'static [(&'static str, fn() -> CardScripts)];
 
 /// A card's scripts and what they declare.
@@ -50,7 +49,7 @@ impl Entry {
     }
 }
 
-/// The scripts by id, hashed by `IdHasher`, and #9284's table of their places, read first.
+/// The scripts by id, and #9284's table of their places, read first.
 pub(crate) struct Registry {
     map: IndexMap<String, Entry, IdHash>,
     table: IdTable,
@@ -94,16 +93,16 @@ fn override_map() -> Option<&'static IndexMap<String, CardScripts>> {
     None
 }
 
-/// Set once (SURFACE §3); later calls are no-ops, for `jackioh_cards::register_all()`'s idempotence. It builds no
-/// script: `init()` on the page is one uninterrupted task (R9647001).
+/// Set once (SURFACE §3); later calls are no-ops, so `jackioh_cards::register_all()` is idempotent. It builds
+/// no script: `init()` on the page is one uninterrupted task (R9647001).
 pub fn register_scripts(scripts: ScriptTable) {
     let _ = REGISTERED.set(Registry::new(scripts));
 }
 
 /// The folding catalog's kept script (R767000), else the testkit's, else production; never a fused id.
-/// R3538002: a past id's version's kept script, else its card's.
+/// R3538002: a past id's kept script, else its card's.
 pub fn registered_entry(def_id: &str) -> Option<&'static CardScripts> {
-    // The build's own first, where nearly every read ends (#9284).
+    // First, as nearly every read ends here (#9284).
     if crate::catalog::folding().is_none()
         && override_map().is_none()
         && let Some(registry) = REGISTERED.get()
@@ -114,7 +113,7 @@ pub fn registered_entry(def_id: &str) -> Option<&'static CardScripts> {
             Place::Unread => {}
         }
     }
-    // R3538002: not the folding kept map; `kept` applies R767000's covering rule itself.
+    // R3538002: `kept` applies R767000's covering rule itself.
     if crate::catalog::split_past_id(def_id).is_some() {
         if let Some(kept) = crate::catalog::past_scripts(def_id) {
             return Some(kept);
@@ -134,7 +133,7 @@ pub fn registered_entry(def_id: &str) -> Option<&'static CardScripts> {
     }
 }
 
-/// The build's own registry, unless a replay's kept scripts (R767000) or a test's are read instead.
+/// Unless a replay's kept scripts (R767000) or a test's are read instead.
 pub(crate) fn own_registry() -> Option<&'static Registry> {
     if crate::catalog::folding().is_some() || override_map().is_some() {
         return None;
@@ -142,7 +141,7 @@ pub(crate) fn own_registry() -> Option<&'static Registry> {
     REGISTERED.get()
 }
 
-/// The place in the build's own registry of the card's own `def_id`.
+/// The card's own `def_id` in the build's own registry.
 fn own_place(card: &CardInstance) -> Option<(&'static Registry, usize)> {
     let registry = own_registry()?;
     match registry.table.place_of(&card.def_id) {
@@ -159,7 +158,7 @@ fn registered_card_entry(card: &CardInstance) -> Option<&'static CardScripts> {
     }
 }
 
-/// `read` of what the running face of `instance` (`instance_script`) declares.
+/// `read` of the running face's declarations.
 pub(crate) fn read_text<R>(
     state: &GameState,
     instance: &CardInstance,
@@ -181,18 +180,18 @@ pub(crate) fn read_text<R>(
     read(&FaceText::of(&instance_script(state, instance)))
 }
 
-/// Whether the running face of `instance` declares `feature`: `script_of(state, instance)`'s field is set.
+/// Whether the running face sets `feature`'s field.
 pub fn declares(state: &GameState, instance: &CardInstance, feature: Feature) -> bool {
     read_text(state, instance, |text| text.has(feature))
 }
 
-/// `declares`, true too of a fused card, whose ingredients may be read one by one (`texts_of`).
+/// `declares`, true too of a fused card, whose ingredients may be read singly (`texts_of`).
 pub(crate) fn may_declare(state: &GameState, instance: &CardInstance, feature: Feature) -> bool {
     declares(state, instance, feature)
         || (!instance.memory.is_empty() && crate::state::memory_of(instance, INGREDIENTS_KEY).is_some())
 }
 
-/// Whether the running face of `instance` prints a trigger answering `event` from `zone`.
+/// Whether the running face prints a trigger answering `event` from `zone`.
 pub(crate) fn prints_answer(
     state: &GameState,
     instance: &CardInstance,
@@ -202,7 +201,7 @@ pub(crate) fn prints_answer(
     read_text(state, instance, |text| text.answers(zone, event))
 }
 
-/// Joins to `into` what either face of `def_id` declares, and of each card fused into it (`texts_of`).
+/// Joins to `into` what either face of `def_id`, and of each card fused into it, declares.
 pub(crate) fn join_def_text(state: &GameState, def_id: &str, into: &mut FaceText) {
     if let Some(registry) = own_registry()
         && let Place::At(at) = registry.table.place_of(def_id)
@@ -241,7 +240,7 @@ pub(crate) fn join_card_text(state: &GameState, card: &CardInstance, into: &mut 
     }
 }
 
-/// Every entry, the testkit's or production's (empty before `register_scripts`); a copy, for tests to extend.
+/// Every entry (empty before `register_scripts`); a copy, for tests to extend.
 pub fn registered_scripts() -> IndexMap<String, CardScripts> {
     match override_map() {
         Some(over) => over.clone(),
@@ -258,7 +257,7 @@ pub fn registered_scripts() -> IndexMap<String, CardScripts> {
     }
 }
 
-/// R179, R468: a fused id's ingredient count (readable `+` parts or a digest's definition list), else `None`.
+/// R179, R468: from readable `+` parts or a digest's definition list; else `None`.
 fn fused_ingredient_count(state: &GameState, def_id: &str) -> Option<usize> {
     if crate::catalog::is_digest_id(def_id) {
         return state
@@ -270,7 +269,7 @@ fn fused_ingredient_count(state: &GameState, def_id: &str) -> Option<usize> {
     crate::catalog::spelled_ingredient_count(def_id)
 }
 
-/// The registry a composition read from, by address (R767000's kept first, the testkit's leaked box,
+/// The registry a composition read from, by address (R767000's kept first, then the testkit's, then
 /// production); 0 before any.
 fn registry_identity() -> usize {
     if let Some(shipped) = crate::catalog::folding() {
@@ -296,7 +295,7 @@ struct FusedEntry {
 /// R179: fused scripts, composed once and shared (per read, C+ #74 cost seconds per AI decision).
 ///
 /// Derived, never state: serde skips it, it compares equal, and `reduce` rebuilds it after JSON. An entry
-/// answers only while its definition, ingredients and registry are unchanged (R179).
+/// answers only while its definition, ingredients and registry are unchanged.
 #[derive(Clone, Default)]
 pub struct FusedScripts {
     registry: usize,
@@ -322,7 +321,7 @@ impl std::fmt::Debug for FusedScripts {
     }
 }
 
-/// R179: compose what `state.fused_scripts` lacks (`reduce` on entry, a Fuse minting); it changes no answer.
+/// R179: composes what `state.fused_scripts` lacks; it changes no answer.
 pub fn sync_fused_scripts(state: &mut GameState) {
     let registry = registry_identity();
     let fresh = state.fused_scripts.registry != registry;
@@ -360,8 +359,8 @@ pub fn sync_fused_scripts(state: &mut GameState) {
     };
 }
 
-/// R77, R179: the state's (`sync_fused_scripts`) or composed now; the entry is checked before parsing the id
-/// (same answer), so long fused ids are not re-walked on every read.
+/// R77, R179: the state's or composed now; the entry is checked before parsing the id (same answer), so long
+/// fused ids are not re-walked on every read.
 fn fused_scripts(state: &GameState, def_id: &str) -> Option<CardScripts> {
     let def = state.transient_defs.get(def_id)?;
     if let Some(entry) = state.fused_scripts.entry(def_id, &def.ingredients) {
@@ -376,7 +375,7 @@ fn fused_scripts(state: &GameState, def_id: &str) -> Option<CardScripts> {
     Some(crate::subsystems::fuse::compose_fused_scripts(state, def))
 }
 
-/// The state's own entry for a fused `def_id`, while its definition is unchanged.
+/// The state's own entry, while its definition is unchanged.
 fn fused_entry<'a>(state: &'a GameState, def_id: &str) -> Option<&'a FusedEntry> {
     let def = state.transient_defs.get(def_id)?;
     state.fused_scripts.entry(def_id, &def.ingredients)
@@ -402,7 +401,7 @@ pub fn scripts_for(state: &GameState, def_id: &str) -> CardScripts {
     scripts_ref(state, def_id).into_owned()
 }
 
-/// A looked-up script, borrowed from the registry or a fused card's (R77).
+/// Borrowed from the registry, or a fused card's (R77).
 #[derive(Clone)]
 pub enum ScriptRef {
     /// The registry's or the shared empty one.
@@ -422,7 +421,7 @@ impl std::ops::Deref for ScriptRef {
     }
 }
 
-/// Borrowed from the registry, built from the state (fused, crafted), or empty.
+/// From the registry, built from the state (fused, crafted), or empty.
 pub fn scripts_ref(state: &GameState, def_id: &str) -> Cow<'static, CardScripts> {
     if let Some(entry) = registered_entry(def_id) {
         return Cow::Borrowed(entry);
@@ -438,7 +437,7 @@ pub fn face_ref(state: &GameState, def_id: &str, radiant: bool) -> ScriptRef {
     face_in(state, registered_entry(def_id), def_id, radiant)
 }
 
-/// `face_ref`, with the registry's `entry` for `def_id` in hand.
+/// `face_ref`, with `def_id`'s registry `entry` in hand.
 fn face_in(state: &GameState, entry: Option<&'static CardScripts>, def_id: &str, radiant: bool) -> ScriptRef {
     if let Some(entry) = entry {
         return ScriptRef::Static(if radiant { &entry.radiant } else { &entry.base });
@@ -449,7 +448,7 @@ fn face_in(state: &GameState, entry: Option<&'static CardScripts>, def_id: &str,
     crafted_face(state, def_id, radiant).unwrap_or_else(|| ScriptRef::Static(shared_empty_script()))
 }
 
-/// R882 (ME-CRAFT): rebuilt from the recipe; uncached, as it walks at most eight effects.
+/// R882 (ME-CRAFT): uncached, as it walks at most eight effects.
 fn crafted_scripts(state: &GameState, def_id: &str) -> Option<CardScripts> {
     if !def_id.starts_with(crate::config::CRAFT_ID_PREFIX) {
         return None;
@@ -475,9 +474,9 @@ fn shared_empty_script() -> &'static Script {
     EMPTY.get_or_init(empty_script)
 }
 
-/// The running face: radiant once Radiant (§5.2). A Vanilla runs none (§6.3, R115): this is the one place a
-/// script is read off an instance; a continuation parked earlier resumes by def id (`prompts::run_resume`)
-/// and finishes. R1850000: a copier runs the copied text.
+/// The running face: radiant once Radiant (§5.2). A Vanilla runs none (§6.3, R115): only here is a script
+/// read off an instance; a continuation parked earlier resumes by def id (`prompts::run_resume`) and
+/// finishes. R1850000: a copier runs the copied text.
 fn instance_script(state: &GameState, instance: &CardInstance) -> ScriptRef {
     if instance.vanilla || crate::alt_play::is_dormant(instance) {
         return ScriptRef::Static(shared_empty_script());
@@ -528,12 +527,12 @@ impl ScriptKey for &mut CardInstance {
 }
 
 /// A catalog id's `CardScripts`, a fused/crafted one composed from the state (SURFACE §6.6), or an instance's
-/// running face (none if Vanilla).
+/// running face.
 pub fn script_of<K: ScriptKey>(state: &GameState, key: K) -> K::Scripts {
     key.scripts_in(state)
 }
 
-/// A looked-up script's static flags, read in place: `StaticFlags` is large and a caller reads a field or two.
+/// Read in place: `StaticFlags` is large and a caller reads a field or two.
 #[derive(Clone)]
 pub struct FlagsRef(ScriptRef);
 
@@ -545,14 +544,14 @@ impl std::ops::Deref for FlagsRef {
     }
 }
 
-/// The running face's static flags; none for a Vanilla card. R1850000: a copier's are the copied text's.
+/// None for a Vanilla card. R1850000: a copier's are the copied text's.
 pub fn flags_of(state: &GameState, instance: &CardInstance) -> FlagsRef {
     FlagsRef(instance_script(state, instance))
 }
 
-/// R77, R102: each ingredient's paid price on a kept fused card (§6.3 Embiggen, R65), in ingredient order, so
-/// a "paid 4" text (#46, #84, #59) reads its own; a fused ingredient's is its `parts`. Absent when all paid
-/// the kept card's (R77); memory, reset off the field (R78).
+/// R77, R102: each ingredient's paid price on a kept fused card (§6.3 Embiggen, R65), in order, so a "paid 4"
+/// text (#46, #84, #59) reads its own; a fused ingredient's is its `parts`. Absent when all paid the kept
+/// card's (R77); memory, reset off the field (R78).
 pub const INGREDIENTS_KEY: &str = "__ingredients";
 
 /// One ingredient's `INGREDIENTS_KEY` record.
@@ -602,7 +601,7 @@ pub fn ingredient_paid(instance: &CardInstance, path: &[usize]) -> bool {
     paid
 }
 
-/// R102: the card at ingredient `index`'s price and record, for a "this" hook (§10.4's aura).
+/// R102: with ingredient `index`'s price and record, for a "this" hook (§10.4's aura).
 pub fn as_ingredient(instance: &CardInstance, index: usize) -> CardInstance {
     let Some(record) = ingredients_of(instance).and_then(|list| list.get(index).cloned()) else {
         return instance.clone();

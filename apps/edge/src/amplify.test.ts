@@ -13,15 +13,22 @@ import { ROBLOX_PROFILE_PATH } from "./roblox.ts";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const read = (path: string): string => readFileSync(join(ROOT, path), "utf8");
 
+interface Site {
+  vars: { JLORE_LOGIN_URL: string };
+}
+
 interface Auth {
   trustedOrigins: string[];
   emailAndPassword: Record<string, unknown>;
   emailVerification: Record<string, unknown>;
+  user?: { changeEmail?: Record<string, unknown> };
   account: { accountLinking: Record<string, unknown> };
   plugins: { emailOtp: Record<string, unknown>; twoFactor?: unknown; genericOAuth?: { providers: Record<string, unknown>[] } };
   socialProviders: { google: { clientId: string } };
   platform: { customEmail: { smtp: Record<string, unknown> } };
 }
+
+type WaysIn = Pick<Auth, "emailAndPassword" | "plugins" | "user" | "account"> & { socialProviders: object };
 
 const source = read("infra/amplify/amplify.jsonc");
 const config = JSON5.parse(source) as {
@@ -40,6 +47,20 @@ const ROBLOX_APPS: Record<string, string> = {
   production: "4541366497264561706",
   staging: "8516697895454711891",
 };
+
+/** What besides the Jlore Studios login still opens an account, or could take one away from it (R10222008). */
+function otherWaysIn({ emailAndPassword, plugins, user, account, socialProviders }: WaysIn): string[] {
+  const settings = { emailAndPassword, emailOtp: plugins.emailOtp, changeEmail: user?.changeEmail };
+  return [
+    // Left out, a setting is Amplify's to decide.
+    ...Object.entries(settings).flatMap(([name, setting]) => (setting?.["enabled"] === false ? [] : [name])),
+    // A plugin we don't know may be a way in of its own, such as a mailed link or a passkey.
+    ...Object.keys(plugins).filter((name) => name !== "emailOtp" && name !== "genericOAuth"),
+    ...(account.accountLinking["allowDifferentEmails"] === undefined ? [] : ["allowDifferentEmails"]),
+    ...Object.keys(socialProviders),
+    ...(plugins.genericOAuth?.providers ?? []).map(({ providerId }) => String(providerId)).filter((id) => id !== "jlore"),
+  ];
+}
 
 describe("infra/amplify/amplify.jsonc", () => {
   it("#9324 has no settings an environment could inherit by accident", () => {
@@ -115,6 +136,27 @@ describe("infra/amplify/amplify.jsonc", () => {
       expect(auth.socialProviders.google.clientId).toBe(page);
     });
   }
+
+  it("R10222008 a site that uses the Jlore Studios login leaves no other way in open at Amplify", () => {
+    const sites = JSON5.parse(read("wrangler.jsonc")) as Site & { env: { staging: Site } };
+    for (const [name, site] of Object.entries({ production: sites, staging: sites.env.staging })) {
+      const auth = config.env[name]?.backend?.auth;
+      if (auth === undefined) throw new Error(`${name} has no backend`);
+      const open = otherWaysIn(auth);
+      if (site.vars.JLORE_LOGIN_URL !== "") expect(open, name).toEqual([]);
+      else expect(open, name).toEqual(["emailAndPassword", "emailOtp", "changeEmail", "google", "roblox"]);
+    }
+    const off = { enabled: false };
+    const plugins = { emailOtp: off, genericOAuth: { providers: [{ providerId: "jlore" }] } };
+    const account = { accountLinking: { enabled: true } };
+    const only = { emailAndPassword: off, user: { changeEmail: off }, socialProviders: {}, plugins, account };
+    expect(otherWaysIn(only)).toEqual([]);
+    expect(otherWaysIn({ ...only, user: {} })).toEqual(["changeEmail"]);
+    const more = { ...plugins, magicLink: { enabled: true } };
+    expect(otherWaysIn({ ...only, plugins: more })).toEqual(["magicLink"]);
+    const linking = { accountLinking: { enabled: true, allowDifferentEmails: true } };
+    expect(otherWaysIn({ ...only, account: linking })).toEqual(["allowDifferentEmails"]);
+  });
 
   it("R9324011 a backend asks only addresses that answer with no sign-in, and Access opens none for it", () => {
     // Amplify's backend carries no Access identity, so an address Access guards would send it to a sign-in page.

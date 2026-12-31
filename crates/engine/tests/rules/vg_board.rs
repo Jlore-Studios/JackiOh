@@ -283,7 +283,7 @@ mod r9699001_a_board_swap_and_a_wide_unit {
         assert!(is_open(s.state(), slot(P2, Row::Units, 1)));
     }
 
-    /// Gather game 39925738: a game begun before R9699000 may hold a wide Unit standing over another.
+    /// A game begun before R9699000 may hold a wide Unit standing over another.
     #[test]
     fn r9699001_a_unit_found_inside_its_span_goes_home_instead_of_stopping_the_game() {
         let (mut s, wide) = wide_alone("vg-board-swap-over");

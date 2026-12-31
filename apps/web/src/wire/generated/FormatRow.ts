@@ -3,6 +3,6 @@ import type { Format } from "./Format";
 import type { SetName } from "./SetName";
 
 /**
- * R6368000: a format's row, the sets a deck dealt in it draws from (§9.9).
+ * R6368000: a format, with the sets its decks draw from (§9.9).
  */
 export type FormatRow = { format: Format, name: string, sets: Array<SetName>, };

@@ -1,5 +1,5 @@
-//! Test-only cards for the Meditative riders part (docs/meditative-set.md M5, R1100–R1110; MD-D9's Activate
-//! card is #54's shape). Ids `rider-` from 4200.
+//! Test-only cards for the Meditative riders (docs/meditative-set.md M5, R1100–R1110; MD-D9's Activate card
+//! is #54's shape). Ids `rider-` from 4200.
 
 #![expect(
     non_upper_case_globals,
@@ -14,7 +14,7 @@ use jackioh_engine::effects::{fuse_generated, gain_mana, grant_ability};
 use jackioh_engine::grants::{grant_param, granter_of};
 use jackioh_engine::testkit::*;
 
-/// A (0) 2/2 Core Common Unit `rider-<name>` (Radiant doubled), `extra` over it.
+/// A (0) 2/2 Core Common Unit (Radiant doubled), `extra` over it.
 fn def(name: &str, index: i32, extra: Value) -> CardDef {
     let mut rest = if extra.is_object() { extra } else { json!({}) };
     let mut take = |key: &str| rest.as_object_mut().and_then(|object| object.remove(key));
@@ -111,8 +111,8 @@ pub fn note(entry: impl Into<String>) -> Effect {
 
 // The cards
 
-/// MD-D9: "Activate: Spend (price). Gain 1 mana", open to either player, priced by the declared `price` (2)
-/// so a tuning reaches the cost.
+/// MD-D9: "Activate: Spend (price). Gain 1 mana", open to either player, at the declared `price` (2) so a
+/// tuning reaches the cost.
 pub static open_mic: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "open",
@@ -173,7 +173,7 @@ fn waiting_script() -> Script {
     }
 }
 
-/// MD-D13: grants `rider-granter#noteDeath` ("notes `granted`") to the first unit chosen.
+/// MD-D13: grants `rider-granter#noteDeath` to the first unit chosen.
 pub static granter: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "granter",
@@ -187,7 +187,7 @@ pub static granter: LazyLock<CardDef> = LazyLock::new(|| {
 
 pub const GRANT_KEY: &str = "rider-granter#noteDeath";
 
-/// Two numbers and the grant `rider-teller#tell`, which notes its granter and its face's `told`.
+/// Grants `rider-teller#tell`, which notes its granter and its face's `told`.
 pub static teller: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "teller",

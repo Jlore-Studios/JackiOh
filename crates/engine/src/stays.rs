@@ -1,9 +1,11 @@
-//! A card's stay in a zone, off the event stream (SPEC §10.3, R174, R212): as every change emits an event
-//! (§10.3), later events say if a card left the field since (R174; only its `destroyed` tells, a Reborn
+//! A card's stay in a zone, off the event stream (SPEC §10.3, R174, R212): every change emits an event
+//! (§10.3), so later events say if a card left the field since (R174; only its `destroyed` tells, a Reborn
 //! body being back under its id by §4.5 step 4), or arrived or changed hands (R212).
 //!
-//! No instance field records a stay (https://github.com/Jlore-Studios/JackiOh/blob/2c11d3a71f9472aadf1f5d75be0ef3a601e8dc3b/docs/polish/reference.md), and a sequence a prompt splits resumes in a later
-//! action whose events begin after the pause, so R174 is also kept in state (`exit_mark`).
+//! No instance field records a stay
+//! (https://github.com/Jlore-Studios/JackiOh/blob/2c11d3a71f9472aadf1f5d75be0ef3a601e8dc3b/docs/polish/reference.md),
+//! and a sequence a prompt splits resumes in a later action whose events begin after the pause, so R174 is
+//! also kept in state (`exit_mark`).
 
 use indexmap::{IndexMap, IndexSet};
 use serde_json::Value;
@@ -18,7 +20,7 @@ pub fn exit_mark(state: &GameState) -> u32 {
     state.field_exits.as_ref().map_or(0, |exits| exits.count)
 }
 
-/// R174, R212: a play-pipeline event's stay, for a later response (R70); a card gone since is another (R83).
+/// R174, R212: a play event's stay, for a later response (R70); a card gone since is another (R83).
 pub fn event_mark(event: &GameEvent) -> Option<u32> {
     match event {
         GameEvent::CardPlayed { exits_from, .. }
@@ -39,7 +41,6 @@ const CARD_FIELDS: &[&str] = &[
     "byInstanceId",
 ];
 
-/// Every card id an event names.
 pub fn cards_named_by(event: &GameEvent) -> Vec<String> {
     let fields = serde_json::to_value(event).unwrap_or(Value::Null);
     let mut named: Vec<String> = CARD_FIELDS
@@ -60,7 +61,7 @@ pub fn event_stay_of(state: &GameState, event: &GameEvent) -> EventStay {
     }
 }
 
-/// R174: a card just left the field (`zones::move_to_zone`, `zones::cease_to_exist`).
+/// R174: a card just left the field.
 pub fn note_field_exit(state: &mut GameState, instance_id: &str) {
     let exits = state.field_exits.get_or_insert_with(FieldExits::default);
     exits.count += 1;
@@ -79,7 +80,7 @@ pub fn left_field_after(state: &GameState, mark: u32, instance_id: &str) -> bool
         > mark
 }
 
-/// §3.2, R153, R212: a card left the field and `resumed` tops its pile; unreported (R153), it is noted on the
+/// §3.2, R153, R212: a card left the field and `resumed` tops its pile; unreported (R153), so noted on the
 /// leaver for `uncovered_by` until reported (`note_reported`) and moved again (`note_moved`).
 pub fn note_uncovered(state: &mut GameState, removed_id: &str, resumed: Option<&str>) {
     note_moved(state, removed_id);
@@ -97,7 +98,7 @@ pub fn note_uncovered(state: &mut GameState, removed_id: &str, resumed: Option<&
     );
 }
 
-/// R212: a card moved again; its last removal's note goes now or with its report (`note_reported`).
+/// R212: a card moved again; its last removal's note goes now or with its report.
 pub fn note_moved(state: &mut GameState, instance_id: &str) {
     let Some(uncovered) = state
         .field_exits
@@ -171,7 +172,7 @@ fn removals_in(event: &GameEvent) -> Vec<String> {
     }
 }
 
-/// R212, §3.2: dormant cards its removals uncovered (`note_uncovered`).
+/// R212, §3.2: dormant cards its removals uncovered.
 pub fn uncovered_by(state: &GameState, event: &GameEvent) -> Vec<String> {
     let Some(uncovered) = state
         .field_exits
@@ -189,15 +190,15 @@ pub fn uncovered_by(state: &GameState, event: &GameEvent) -> Vec<String> {
 /// What events did to the cards they name (R212).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LaterMoves {
-    /// Cards moved, made or replaced, and (with a state) dormant ones uncovered (§3.2).
+    /// Cards moved, made or replaced, and (with a state) uncovered (§3.2).
     pub moved: IndexSet<String>,
-    /// Controllers before the first control change: the new one's opponent, since stealing your own does
-    /// nothing (R76).
+    /// Controllers before the first control change: the new one's opponent, as stealing your own does nothing
+    /// (R76).
     pub controller_before: IndexMap<String, PlayerId>,
 }
 
 /// Ids a zone-changing event moves: both of a `transformed` (§6.3 Replace), a Fuse's ingredients, not its
-/// target (R77); control changes, rotations and swaps are no moves (R171, R174).
+/// target (R77); control changes, rotations and swaps move none (R171, R174).
 pub(crate) fn moved_by(event: &GameEvent) -> Vec<String> {
     match event {
         GameEvent::CardPlayed { instance_id, .. }
@@ -293,8 +294,8 @@ pub fn stands_where_it_landed(
     !moves_in(since_landing, state).moved.contains(id)
 }
 
-/// R212: events after an event, oldest first; with `state`, a card resumed atop a pile (`uncovered_by`)
-/// counts as moved (§3.2, R153).
+/// R212: events after an event, oldest first; with `state`, a card resumed atop a pile counts as moved (§3.2,
+/// R153).
 pub fn moves_in<'a>(
     events: impl IntoIterator<Item = &'a GameEvent>,
     state: Option<&GameState>,

@@ -15,12 +15,12 @@ import type { WinRateTable } from "./WinRateTable";
  */
 export type CreateGameOptions = { seed: string, decks: [Array<string>, Array<string>], 
 /**
- * The catalog to validate decks against instead of the registered `OnceLock` (SURFACE §3; tests use the
+ * The catalog to validate decks against, not the registered `OnceLock` (SURFACE §3; tests use the
  * testkit's override, §8).
  */
 catalog?: { [key in string]: CardDef }, 
 /**
- * R180: per-seat handicaps. An omitted seat, or one equal to HUMAN_HANDICAP, stores nothing.
+ * R180: per seat; one omitted or equal to HUMAN_HANDICAP stores nothing.
  */
 handicaps?: PerPlayerOpt<Handicap>, 
 /**
@@ -29,43 +29,38 @@ handicaps?: PerPlayerOpt<Handicap>,
  */
 dealt?: Array<PlayerId>, 
 /**
- * R417: each seat's last board (C+ #29), passed again by a replay (`replay::ReplayInput.lastBoards`);
- * omitted, empty.
+ * R417: each seat's last board (C+ #29; `replay::ReplayInput.lastBoards`); omitted, empty.
  */
 lastBoards?: [Array<LastBoardEntry>, Array<LastBoardEntry>], 
 /**
- * R678: two other games' boards a Glitch may field, frozen as `lastBoards` (R564;
- * `replay::ReplayInput.glitchBoards`).
+ * R678: two other games' boards a Glitch may field, frozen (R564; `replay::ReplayInput.glitchBoards`).
  */
 glitchBoards?: [Array<LastBoardEntry>, Array<LastBoardEntry>], 
 /**
- * R923000: make the game a sandbox (`GameState.sandbox`; `replay::ReplayInput.sandbox`); never set by
- * the server.
+ * R923000: a sandbox (`replay::ReplayInput.sandbox`); never set by the server.
  */
 sandbox?: boolean, 
 /**
- * R2702000: each seat's deck marks, list cards dealt Radiant or Buffed
- * (`replay::ReplayInput.deckMarks`).
+ * R2702000: list cards dealt Radiant or Buffed (`replay::ReplayInput.deckMarks`).
  */
 deckMarks?: PerPlayerOpt<Array<DeckMark>>, 
 /**
- * R3049000: the win-rate snapshot M #50 and M+ #2 read, the server's cached stats
- * (`win_rates::win_rates_from_report`), kept as `GameState.winRates` (`replay::ReplayInput.winRates`);
- * omitted, the shipped frozen table.
+ * R3049000: the win rates M #50 and M+ #2 read, the server's cached stats
+ * (`win_rates::win_rates_from_report`; `replay::ReplayInput.winRates`); omitted, the shipped frozen
+ * table.
  */
 winRates?: WinRateTable, 
 /**
- * R4595000: per seat, the public sets its deck is dealt from, holding all of it, for determinization
+ * R4595000: per seat, the public sets that hold its whole deck, for determinization
  * (`replay::ReplayInput.deckSets`); omitted or empty, none.
  */
 deckSets?: PerPlayerOpt<Array<SetName>>, 
 /**
- * R6369000: the format the game plays in, whose sets its random pools prefer, kept as `GameState.format`
- * (`replay::ReplayInput.format`); omitted, none.
+ * R6369000: the game's format, whose sets its random pools prefer (`replay::ReplayInput.format`).
  */
 format?: Format, 
 /**
- * Makes the game Jlore Jlards (§19), whose decks the mode deals: `decks` are empty, and no option of a built
- * deck goes with it (`replay::ReplayInput.jlards`).
+ * Makes the game Jlore Jlards (§19), which deals the decks: `decks` are empty, and no built-deck option
+ * goes with it (`replay::ReplayInput.jlards`).
  */
 jlards?: JlardsSetup, };

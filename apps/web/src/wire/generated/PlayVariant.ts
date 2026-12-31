@@ -3,11 +3,11 @@ import type { AbilityUse } from "./AbilityUse";
 import type { RolledOutcome } from "./RolledOutcome";
 
 /**
- * R4672000: options in definition order, X paid (R65, R348), Embiggened (§6); each absent if not offered.
+ * R4672000: options in definition order, X paid (R65, R348), Embiggened (§6); absent if not offered.
  */
 export type PlayVariant = { modes?: Array<string>, x?: number, embiggened?: boolean, 
 /**
- * R9123000: whether it was played onto the opponent's side; absent for a card played on its own side alone.
+ * R9123000: played onto the opponent's side; absent for a card played only on its own side.
  */
 otherSide?: boolean, 
 /**
@@ -15,7 +15,7 @@ otherSide?: boolean,
  */
 rolled?: Array<RolledOutcome>, 
 /**
- * R9123000: each use of its Activate abilities while in play, in order; empty for a card with one never
- * used, absent for a card with none. No part of the label.
+ * R9123000: its Activate uses while in play, in order; empty if never used, absent for a card with none.
+ * No part of the label.
  */
 activated?: Array<AbilityUse>, };

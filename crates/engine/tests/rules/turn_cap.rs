@@ -1,6 +1,5 @@
 //! The turn cap doubled (docs/classic-sets.md B4.3, R389, rewriting R2): 60 player-turns, 30 each, then a
-//! draw. Two do-nothing 25-card decks fatigue out first: the cap backstops games that never fatigue (§2.4,
-//! R3).
+//! draw. Do-nothing 25-card decks fatigue out first: the cap backstops games that never fatigue (§2.4, R3).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -9,7 +8,7 @@ use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{act, act_result, new_game, put_at, slot};
 use crate::rules::fixtures::scripts::infinite_reserves;
 
-/// Past both mulligans, p1's main phase on turn 1; only End turn ends a turn.
+/// p1's main phase on turn 1; only End turn ends a turn.
 fn playing(seed: &str) -> GameState {
     let decks = (vanilla_deck(DECK_SIZE, 1), vanilla_deck(DECK_SIZE, 21));
     let mut state = begin_game(&new_game(&format!("turn-cap-{seed}"), Some(decks))).state;
@@ -45,7 +44,7 @@ mod r389_b4_3_the_turn_cap {
     fn r389_the_cap_is_60_player_turns_30_each_a_game_that_never_fatigues_is_a_draw_at_the_end_of_the_60th() {
         assert_eq!(TURN_CAP_PLAYER_TURNS, 60);
         let mut state = playing("reserves");
-        // #75 Infinite Reserves turns every empty-library draw into a card: no hero fatigues.
+        // #75 Infinite Reserves turns every empty-library draw into a card: no fatigue.
         put_at(&mut state, &infinite_reserves().id, slot(P1, Row::Backrow, 1));
         put_at(&mut state, &infinite_reserves().id, slot(P2, Row::Backrow, 1));
         let over = pass_until_over(state);

@@ -1,13 +1,9 @@
 //! Graveyard plays (docs/classic-sets.md B5 E11, R454): permissions, the plays `legal_actions` offers, §10.5
 //! step 1's refusal and Classic #74's Plague Token payment. R3560001: `graveyardPrice` grants its card the
-//! play (S+ #120).
-//!
-//! A permission is a field card saying so (Classic #28, #74, #90's reward L), asked through
+//! play (S+ #120). A field card gives permission (Classic #28, #74, #90's reward L) through
 //! `Script.graveyard_play`. Flashback (R783012, R783013) is self-granted, any type at any price in mana, and
-//! spent by a play only it allows.
-//!
-//! Otherwise it is a play: it leaves the graveyard at §10.5 step 4, with a hand card's choices (R81, R90),
-//! R65's prices and its Cry (R1).
+//! spent by a play only it allows. Otherwise it is a play: it leaves the graveyard at §10.5 step 4, with a
+//! hand card's choices (R81, R90), R65's prices and its Cry (R1).
 
 use serde::{Deserialize, Serialize};
 
@@ -29,7 +25,7 @@ pub struct GraveyardGrant {
     pub permission: GraveyardPlayPermission,
 }
 
-/// How a play pays besides mana: a graveyard play's Plague Counters (R454).
+/// What a play pays besides mana: Plague Counters (R454).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayPayment {
@@ -37,7 +33,7 @@ pub struct PlayPayment {
     pub plague: Option<PlagueSpend>,
 }
 
-/// E11: every permission from each card acting on the player's side (R446, R1824000), in `zones::acting_on`'s
+/// E11: every permission from cards acting on the player's side (R446, R1824000), in `zones::acting_on`'s
 /// order. None from a Vanilla (R115), a card dormant under a Stack (§3.2, R13) or a face-down one (R1487000).
 pub fn graveyard_grants_of(state: &GameState, player: PlayerId) -> Vec<GraveyardGrant> {
     let mut out: Vec<GraveyardGrant> = Vec::new();
@@ -78,7 +74,7 @@ pub fn in_own_graveyard(state: &GameState, player: PlayerId, card: &CardInstance
             .any(|held| held.id == card.id)
 }
 
-/// R783012: whether the card has Flashback now, through the layers (§10.4); gone once spent (R783013).
+/// R783012: Flashback now, through the layers (§10.4); gone once spent (R783013).
 pub fn has_flashback(state: &GameState, card: &CardInstance) -> bool {
     crate::layers::unit_has(state, card, KeywordKind::Flashback)
 }
@@ -92,7 +88,7 @@ fn field_admitting(state: &GameState, player: PlayerId, card: &CardInstance) -> 
         .collect()
 }
 
-/// The field's grants, then the card's own Flashback (R783012): any type at any price, in mana.
+/// The field's grants, then the card's own Flashback (R783012).
 fn admitting(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<GraveyardGrant> {
     let mut out = field_admitting(state, player, card);
     if has_flashback(state, card) {
@@ -127,7 +123,7 @@ pub fn spends_flashback(
 }
 
 /// R4285000: at least FLASHBACK_MIN_PRICE when the play is Flashback's (printed or lent, R1869003), else
-/// `price`. A field permission's play (C #28, C #74), `graveyardPrice` (R3560001) and a hand card take no
+/// `price`: a field permission's play (C #28, C #74), `graveyardPrice` (R3560001) and a hand card take no
 /// floor.
 pub fn flashback_floor(state: &GameState, card: &CardInstance, price: i32) -> i32 {
     let player = card.zone.player();
@@ -141,13 +137,13 @@ pub fn flashback_floor(state: &GameState, card: &CardInstance, price: i32) -> i3
     }
 }
 
-/// R4285000: the price before Flashback's floor, as a Plague permission's play spends no Flashback (a (0)
-/// Flashback card stays unpayable by counters). `card` carries the play's X and embiggen.
+/// R4285000: the price before Flashback's floor, as a Plague permission's play spends no Flashback (counters
+/// cannot pay for a (0) Flashback card). `card` carries the play's X and embiggen.
 pub fn plague_price(state: &GameState, card: &CardInstance, price: i32) -> i32 {
     price.min(crate::mana::play_cost_before_flashback_floor(state, card))
 }
 
-/// The price a grant's payment meets: `plague_price` for a Plague permission, else the play's.
+/// The price a grant's payment meets: `plague_price` for a Plague permission.
 fn price_for(grant: &GraveyardGrant, price: i32, plague_at: i32) -> i32 {
     if grant.permission.plague == Some(true) {
         plague_at
@@ -157,14 +153,14 @@ fn price_for(grant: &GraveyardGrant, price: i32, plague_at: i32) -> i32 {
 }
 
 /// R454, R65: whether a play may take this card from its graveyard now; it is then priced as a play
-/// everywhere (R65).
+/// everywhere.
 pub fn playable_from_graveyard(state: &GameState, card: &CardInstance) -> bool {
     let player = card.zone.player();
     in_own_graveyard(state, player, card) && !admitting(state, player, card).is_empty()
 }
 
-/// `playable_from_graveyard` for all of `player`'s graveyard, its cards in order: the field's permissions
-/// collected once, Flashback read through a sweep's table (#8928).
+/// `playable_from_graveyard` for all of `player`'s graveyard, in order: the field's permissions collected
+/// once, Flashback read through a sweep's table (#8928).
 pub fn playable_in_graveyard<'a>(auras: &AuraTable<'a>, player: PlayerId) -> Vec<&'a CardInstance> {
     let state = auras.state();
     let graveyard = &state.players[player].graveyard;
@@ -204,7 +200,7 @@ pub fn graveyard_payments_for(
     }
     let grants = admitting(state, player, card);
     let plague_at = plague_price(state, card, price);
-    // R1223, R3548004: a graveyard play may borrow too, or pay on infinite mana.
+    // R1223, R3548004: it may borrow too, or pay on infinite mana.
     let mut out: Vec<PlayPayment> = Vec::new();
     let priced: Vec<&GraveyardGrant> = grants
         .iter()
@@ -237,8 +233,8 @@ pub fn graveyard_payments_for(
     out
 }
 
-/// E11, R454: why this graveyard play is refused (§10.2), or `Ok`; mana is checked here as a Plague payment
-/// changes it. R4285000: `card` carries the play's X and embiggen.
+/// E11, R454: why this graveyard play is refused (§10.2); mana is checked here as a Plague payment changes
+/// it. R4285000: `card` carries the play's X and embiggen.
 pub fn why_graveyard_play_refused(
     state: &GameState,
     player: PlayerId,
@@ -266,7 +262,7 @@ pub fn why_graveyard_play_refused(
             "a card played from your graveyard must cost ({least}) or more"
         )));
     }
-    // R1223, R3548004: a graveyard play may borrow too, or pay on infinite mana.
+    // R1223, R3548004: it may borrow too, or pay on infinite mana.
     let Some(plague) = plague else {
         if !priced.iter().any(|grant| grant.permission.plague != Some(true)) {
             return Err(EngineError::new(
@@ -337,12 +333,12 @@ pub fn why_graveyard_price_unpaid(
         .map(|error| error.message)
 }
 
-/// R454: the mana a play pays once its Plague Counters have paid their part.
+/// R454: the mana a play owes after its Plague Counters.
 pub fn mana_due(price: i32, plague: Option<&PlagueSpend>) -> i32 {
     (price - plague.map_or(0, |spend| spend.tokens) * PLAGUE_TOKEN_MANA).max(0)
 }
 
-/// R454, §10.5 step 2: remove a play's Plague Counters, reported as `counterChanged` with no `placed` (E19).
+/// R454, §10.5 step 2: remove a play's Plague Counters, as `counterChanged` with no `placed` (E19).
 pub fn spend_plague_tokens(sink: &mut EngineSink, card: &CardInstance, tokens: i32) {
     let current =
         crate::state::find_instance(sink.state, &card.id).map_or_else(|| plague_on(card), plague_on);

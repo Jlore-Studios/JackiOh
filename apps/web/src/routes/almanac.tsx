@@ -8,14 +8,14 @@
 // R3838000: its "Show card text" button prints every face's words, no full art (cardText.tsx); R3838001: every card
 // with words opens a hover preview with its whole text beside it, and R3838002 a reference's tooltip does too
 // (`AlwaysFullText`).
-// R5131000: its shelf, set chips and tag chips can take in the Infinite Assault's single-player set (`ALMANAC_SETS`),
-// which R8851002's switch shows, hidden until the player asks (almanacAssault.tsx).
+// R10561001: a tab for each game with cards of its own, named by the address: the card game's, Jlore Jlards' and the
+// Infinite Assault's sets in the one browse pane, and Battlegrounds' in its own (battlegrounds/AlmanacCards.tsx).
 // R8656000: a dev account also gets an Easter eggs button, the list of cards only a rule or a rare roll makes
 // (EasterEggs.tsx).
 // R9231000: a card's detail is at its own address, `/almanac/<id>`, which this route also draws; a card with no page
 // keeps `?card=` (`almanacCardPath`).
 
-import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
 
 import { RULE_MADE_DEF_IDS } from "@jackioh/engine/config";
 import type { CardDef } from "@jackioh/shared";
@@ -26,36 +26,53 @@ import { currentCatalog } from "../game/currentCatalog.ts";
 import CardBrowser from "../game/deckbuilder/CardBrowser.tsx";
 import {
   ALMANAC_CHIP_TAGS,
-  ALMANAC_SHIPPED_CHIP_TAGS,
   DEFAULT_FILTER,
   DEFAULT_SORT,
   almanacPool,
-  almanacSets,
   keepOffered,
   type PoolFilter,
   type PoolSort,
 } from "../game/deckbuilder/filters.ts";
-import { almanacCardPath, hasCardPage, referencesOf } from "../game/deckbuilder/shelf.ts";
+import { almanacCardPath, almanacSets, hasCardPage, referencesOf, type CardTab } from "../game/deckbuilder/shelf.ts";
 import { useCardWinRates } from "../game/deckbuilder/useCardWinRates.ts";
+import { LoadFailed } from "../failed/LoadFailed.tsx";
+import { PanelErrorBoundary } from "../failed/PanelErrorBoundary.tsx";
 import { useLocale, t } from "../i18n/i18n.ts";
 import { useAccount } from "../net/gate.ts";
 import { cardTitle, notFoundTitle, registerMissingPath, registerTitleOverride } from "../net/head.ts";
-import { almanacCardIdOf, currentPath, navigate, paths, screenOf, usePathname, useSearch } from "../net/navigate.ts";
+import {
+  almanacCardIdOf,
+  almanacPath,
+  currentPath,
+  navigate,
+  paths,
+  screenOf,
+  usePathname,
+  useSearch,
+} from "../net/navigate.ts";
 import { writeHead } from "../net/writeHead.ts";
-import { AssaultButton, useAlmanacAssault } from "./almanacAssault.tsx";
+import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { useAlmanacOwnCopies } from "./almanacOwnership.ts";
+import { useAlmanacTabs } from "./almanacTabs.ts";
 import { CardTextButton, CardTextFaces, useCardText } from "./cardText.tsx";
 import { EasterEggsButton } from "./EasterEggs.tsx";
+import { GameTabs } from "./GameTabs.tsx";
 import { BackLink, followInApp } from "./nav.tsx";
 import { PAGE_TITLE_ID } from "./PageTitle.tsx";
+import { routeChunk } from "./routeChunk.tsx";
 
 import "../auth/tavern.css";
 import "../game/deckbuilder/deckbuilder.css";
 import "./almanac.css";
 
+const battlegroundsCards = routeChunk(() => import("../battlegrounds/AlmanacCards.tsx"));
+
 export const almanacTestid = {
   /** The page's root. */
   screen: "almanac",
+  /** R10561001: a tab of a mode the server has not answered for, and its failed answer. */
+  waiting: "almanac-waiting",
+  failed: "almanac-failed",
 } as const;
 
 /**
@@ -79,14 +96,15 @@ export type AlmanacRouteProps = {
 
 export default function AlmanacRoute({ notFound }: AlmanacRouteProps): ReactElement | null {
   const locale = useLocale();
-  const [filter, setFilter] = useState<PoolFilter>(DEFAULT_FILTER);
+  const [chosen, setFilter] = useState<PoolFilter>(DEFAULT_FILTER);
   const [sort, setSort] = useState<PoolSort>(DEFAULT_SORT);
   // R9231000: `/almanac/<id>`, or R630's `?card=<id>`, opens that card's detail and the URL follows the
   // detail, so a card's page can be shared; it follows the address on every move (R2118000: the command
   // menu opens a card there).
   const address = usePathname();
   const pathCardId = almanacCardIdOf(address);
-  const searched = new URLSearchParams(useSearch()).get("card");
+  const search = useSearch();
+  const searched = new URLSearchParams(search).get("card");
   const linked = pathCardId ?? searched;
   // #4180: the module's catalog (`game/currentCatalog.ts`); the page sits behind `EngineGate`.
   const catalog = currentCatalog();
@@ -106,13 +124,16 @@ export default function AlmanacRoute({ notFound }: AlmanacRouteProps): ReactElem
   const account = useAccount();
   const own = useAlmanacOwnCopies(account.kind === "ready" && account.me.profile.status === "active" ? account.token : null);
   const cardText = useCardText();
-  const assault = useAlmanacAssault();
-  const sets = almanacSets(assault.shown);
-  const tags = assault.shown ? ALMANAC_CHIP_TAGS : ALMANAC_SHIPPED_CHIP_TAGS;
+  const { tabs, shown, mode } = useAlmanacTabs(search, detailDef?.set ?? null, account.kind);
+  const tab: CardTab = shown === "battlegrounds" ? "cards" : shown;
+  const sets = almanacSets(tab);
+  const tags = ALMANAC_CHIP_TAGS[tab];
+  // The chips chosen on another tab are kept for it, and hide nothing here.
+  const filter = useMemo(() => keepOffered(chosen, sets, tags), [chosen, sets, tags]);
 
   const pool = useMemo(
-    () => almanacPool(catalog, filter, sort, winRates.rates ?? undefined, locale, assault.shown),
-    [catalog, filter, sort, winRates.rates, locale, assault.shown],
+    () => almanacPool(catalog, filter, sort, winRates.rates ?? undefined, locale, tab),
+    [catalog, filter, sort, winRates.rates, locale, tab],
   );
   // R9231000: a card reached by its other address moves to its own, in place.
   // Only on the Almanac's own screen: a move away (to `/stats?card=…`) is not a card's other address.
@@ -169,69 +190,86 @@ export default function AlmanacRoute({ notFound }: AlmanacRouteProps): ReactElem
           <div className="app-shell app-shell--wide tavern deckbuilder almanac" data-testid={almanacTestid.screen}>
             <header className="db-header">
               <BackLink title={t("Almanac")}>
-                <AssaultButton
-                  shown={assault.shown}
-                  onToggle={() => {
-                    // R8851002: what the hidden set alone offered leaves the filter with it.
-                    if (assault.shown) setFilter(keepOffered(filter, almanacSets(false), ALMANAC_SHIPPED_CHIP_TAGS));
-                    assault.toggle();
-                  }}
-                />
                 <CardTextButton shown={cardText.shown} onToggle={cardText.toggle} />
                 <EasterEggsButton account={account} cards={catalog.cards} onOpenCard={openDetail} />
               </BackLink>
             </header>
+            <GameTabs games={tabs} shown={shown} pathOf={almanacPath} />
             {/* R7363000 */}
             <section className="almanac-main" aria-labelledby={PAGE_TITLE_ID}>
-              <CardBrowser
-                catalog={catalog}
-                pool={pool}
-                filter={filter}
-                onFilter={setFilter}
-                sort={sort}
-                onSort={setSort}
-                winRates={winRates}
-                ownedControl={false}
-                tags={tags}
-                sets={sets}
-                onInspect={openDetail}
-                own={own ?? undefined}
-                // #2334: about 700 cards, of which a screen shows a dozen.
-                virtual
-                detail={
-                  detailCardId === null || detailDef === undefined
-                    ? null
-                    : {
-                        cardId: detailCardId,
-                        meta: (
-                          <>
-                            <span className="db-detail-meta">{almanacMeta(detailDef)}</span>
-                            {/* R9231000: every card its text names, as a link to that card's page. */}
-                            {named.length === 0 ? null : (
-                              <span className="almanac-refs">
-                                <span>{t("Reference cards")}</span>
-                                {named.map((other) => (
-                                  <a
-                                    key={other.id}
-                                    href={almanacCardPath(other)}
-                                    // In place, as every card change here: a pushed one reopened on Back.
-                                    onClick={followInApp(almanacCardPath(other), undefined, { replace: true })}
-                                  >
-                                    {readerName(other)}
-                                  </a>
-                                ))}
-                              </span>
-                            )}
-                          </>
-                        ),
-                      }
-                }
-                // R654: the deck builder's compact statistics block, from the public card aggregates.
-                showStats
-                onCloseDetail={() => {
-                  navigate(paths.almanac, { replace: true });
-                }}
-              />
+              {mode !== null && mode.failure !== null && mode.open === null ? (
+                <LoadFailed what={t("This page didn't load.")} failure={mode.failure} onRetry={mode.retry} testId={almanacTestid.failed} />
+              ) : mode?.open === null ? (
+                <Skeleton variant="grid" label={t("Loading…")} testId={almanacTestid.waiting} />
+              ) : shown === "battlegrounds" ? (
+                <PanelErrorBoundary
+                  load={battlegroundsCards.load}
+                  fallback={({ busy, outdated, retry }) => (
+                    <LoadFailed
+                      what={t("This page didn't load.")}
+                      busy={busy}
+                      // R9582000: an old page's chunk is gone from the site, and only a reload gets the new one.
+                      onRetry={outdated ? () => window.location.reload() : retry}
+                      testId={almanacTestid.failed}
+                    />
+                  )}
+                >
+                  <Suspense fallback={<Skeleton variant="grid" label={t("Loading…")} testId={almanacTestid.waiting} />}>
+                    <battlegroundsCards.Screen />
+                  </Suspense>
+                </PanelErrorBoundary>
+              ) : (
+                <CardBrowser
+                  key={tab}
+                  catalog={catalog}
+                  pool={pool}
+                  filter={filter}
+                  onFilter={setFilter}
+                  sort={sort}
+                  onSort={setSort}
+                  winRates={winRates}
+                  ownedControl={false}
+                  tags={tags}
+                  sets={sets}
+                  onInspect={openDetail}
+                  own={own ?? undefined}
+                  // #2334: about 700 cards, of which a screen shows a dozen.
+                  virtual
+                  detail={
+                    detailCardId === null || detailDef === undefined
+                      ? null
+                      : {
+                          cardId: detailCardId,
+                          meta: (
+                            <>
+                              <span className="db-detail-meta">{almanacMeta(detailDef)}</span>
+                              {/* R9231000: every card its text names, as a link to that card's page. */}
+                              {named.length === 0 ? null : (
+                                <span className="almanac-refs">
+                                  <span>{t("Reference cards")}</span>
+                                  {named.map((other) => (
+                                    <a
+                                      key={other.id}
+                                      href={almanacCardPath(other)}
+                                      // In place, as every card change here: a pushed one reopened on Back.
+                                      onClick={followInApp(almanacCardPath(other), undefined, { replace: true })}
+                                    >
+                                      {readerName(other)}
+                                    </a>
+                                  ))}
+                                </span>
+                              )}
+                            </>
+                          ),
+                        }
+                  }
+                  // R654: the deck builder's compact statistics block, from the public card aggregates.
+                  showStats
+                  onCloseDetail={() => {
+                    navigate(almanacPath(shown), { replace: true });
+                  }}
+                />
+              )}
             </section>
           </div>
         </AlwaysFullText>

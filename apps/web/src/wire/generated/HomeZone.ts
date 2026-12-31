@@ -2,6 +2,6 @@
 import type { ZoneRef } from "./ZoneRef";
 
 /**
- * B3.1 rule 6: an animated "Animated on your turn" card's backrow zone, held for its return (SPEC §10.1).
+ * B3.1 rule 6: an "Animated on your turn" card's backrow zone, held for its return (SPEC §10.1).
  */
 export type HomeZone = { instanceId: string, zone: ZoneRef, };

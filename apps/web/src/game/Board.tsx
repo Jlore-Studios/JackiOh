@@ -99,14 +99,6 @@ const FIELD_ROWS: readonly { side: Side; row: Row }[] = [
   { side: "you", row: "backrow" },
 ];
 
-/**
- * ASSUMPTION, recorded because `contract.ts` has no entry for them: the per-side pile, hand and
- * mana counters use the ids `e2e/support/testids.ts` already assumes, so the specs and the board agree.
- */
-function countId(pile: "library" | "graveyard" | "exile", side: Side): string {
-  return `${pile}-count-${side}`;
-}
-
 /** R1639000: the fatigue an empty deck has dealt so far, which it shows at rest; null while it holds cards or has dealt none. */
 function restingFatigue(count: number, fatigue: number | undefined): number | null {
   return count === 0 && fatigue !== undefined && fatigue > 0 ? fatigue : null;
@@ -199,7 +191,7 @@ function ManaTray({
   /** R5389000: the crystals the view says the next refresh will not fill, each a glint (fx/manaMarks.ts). */
   hindered: number;
 }): ReactElement {
-  const testId = `mana-${side}`;
+  const testId = testid.mana(side);
   const crystals = Math.max(mana.max, mana.current);
   // R1224: the instalment the last refresh took locks that many of the tray's top crystals.
   const locked = credit?.locked ?? 0;
@@ -258,7 +250,7 @@ function ManaTray({
       {credit !== undefined && (
         <span
           className="mana-credit"
-          data-testid={`credit-${side}`}
+          data-testid={testid.credit(side)}
           data-available={credit.available === undefined ? "none" : String(credit.available)}
           data-used={credit.used === undefined ? "none" : String(credit.used)}
         >
@@ -631,7 +623,7 @@ function SeatPlate({
         <Pile
           label={t("Deck")}
           regionId={animTestid.library(side)}
-          testId={countId("library", side)}
+          testId={testid.pileCount("library", side)}
           // R5705000: lit while a hand card with a listed Trade is dragged (only ever the viewer's own).
           glow={glowAttr(highlight, animTestid.library(side))}
           drop={highlight.dropPiles?.has(animTestid.library(side)) === true ? t("Trade") : undefined}
@@ -652,7 +644,7 @@ function SeatPlate({
         <Pile
           label={t("Graveyard")}
           regionId={animTestid.graveyard(side)}
-          testId={countId("graveyard", side)}
+          testId={testid.pileCount("graveyard", side)}
           count={seat.graveyard.length}
           drop={highlight.dropPiles?.has(animTestid.graveyard(side)) === true ? t("Disenchant") : undefined}
           animating={animating}
@@ -662,7 +654,7 @@ function SeatPlate({
         <Pile
           label={t("Exile")}
           regionId={animTestid.exile(side)}
-          testId={countId("exile", side)}
+          testId={testid.pileCount("exile", side)}
           count={seat.exile.length}
           animating={animating}
           browse={{ kind: "pile", title: exilePlace(side), cards: seat.exile, view }}

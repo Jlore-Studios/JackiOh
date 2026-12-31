@@ -32,7 +32,7 @@ use crate::languages::{
     stamped, unknown_cards, unknown_terms,
 };
 
-/// A small made-up language under a hidden tag; `apps/web/src/i18n/language-data.test.ts` reads its JSON.
+/// A small made-up language under a real one's tag; `apps/web/src/i18n/language-data.test.ts` reads its JSON.
 const MADE_UP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/language.yaml");
 const MADE_UP_TAG: &str = "pt-BR";
 

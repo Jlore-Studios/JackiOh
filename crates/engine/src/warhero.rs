@@ -18,15 +18,15 @@ pub fn is_warhero_token(def_id: &str) -> bool {
     [WARHERO_TOKEN_DEF_ID, WARHERO_TAG_DEF_ID].contains(&crate::catalog::identity_of(def_id))
 }
 
-/// R3548002: the first Warhero Token minted starts the game-wide worth at 0; a later mint changes nothing.
+/// R3548002: the first mint starts the game-wide worth at 0; a later one changes nothing.
 pub fn note_minted(state: &mut GameState, def_id: &str) {
     if is_warhero_token(def_id) && state.warhero_worth.is_none() {
         state.warhero_worth = Some(0);
     }
 }
 
-/// R3548002: this card's Credits: the worth, doubled on its Radiant face, 0 before any mint; `None` for a
-/// card that is no Warhero Token.
+/// R3548002: this card's Credits: the worth, doubled on its Radiant face, 0 before any mint; `None` for any
+/// other card.
 pub fn worth_of(state: &GameState, card: &CardInstance) -> Option<i32> {
     if !is_warhero_token(&card.def_id) {
         return None;
@@ -40,8 +40,7 @@ pub fn worth_of(state: &GameState, card: &CardInstance) -> Option<i32> {
 }
 
 /// R3548002: at each turn's end after the first mint, the worth grows by a random `WARHERO_GROWTH_MIN` to
-/// `WARHERO_GROWTH_MAX` from the match rng, reported as a `warhero` `counterChanged`; before it, nothing
-/// is drawn or reported.
+/// `WARHERO_GROWTH_MAX`, reported as a `warhero` `counterChanged`; before it, nothing is drawn or reported.
 pub fn grow_at_cleanup(sink: &mut EngineSink<'_>) {
     let Some(worth) = sink.state.warhero_worth else {
         return;

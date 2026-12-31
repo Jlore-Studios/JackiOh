@@ -91,8 +91,8 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   },
   {
     path: paths.almanac,
-    // R8851002: the sets the Almanac opens on, its Infinite Assault switch off.
-    description: fillWords(ALMANAC_DESCRIPTION, { sets: almanacSets(false).join(", ") }),
+    // R8851002: the sets the Almanac opens on.
+    description: fillWords(ALMANAC_DESCRIPTION, { sets: almanacSets("cards").join(", ") }),
   },
   {
     path: paths.stats,
@@ -804,7 +804,7 @@ const costText = (cost: CardCost, say: Say): string =>
 
 function almanacList(cards: CardDefs, tongue: Tongue): string {
   const entries: string[] = [];
-  for (const id of almanacShelf(cards, false)) {
+  for (const id of almanacShelf(cards, "cards")) {
     const def = cards[id];
     if (def === undefined) continue;
     const facts = `${tongue.say(def.set)} · ${tongue.type(def.type)} · ${tongue.rarity(def.rarity)} · ${costText(def.cost, tongue.say)}`;
@@ -874,7 +874,7 @@ function writeCardPages(template: string, cards: CardDefs, outDir: string, origi
   const shell = cardShell(template, origin);
   const almanacHref = tongue.href(paths.almanac);
   mkdirSync(join(outDir, almanacHref), { recursive: true });
-  for (const id of almanacShelf(cards, false)) {
+  for (const id of almanacShelf(cards, "cards")) {
     const def = cards[id];
     if (def === undefined) continue;
     const path = paths.almanacCard(id);
@@ -958,7 +958,7 @@ function patchList(patches: readonly Patch[], log: readonly TechnicalEntry[]): s
 /** `/almanac`'s description names its sets in the page's language; every other is one sentence. */
 function descriptionOf(page: PublicPage, say: Say): string {
   return page.path === paths.almanac
-    ? say(ALMANAC_DESCRIPTION, { sets: almanacSets(false).map((set) => say(set)).join(say(", ")) })
+    ? say(ALMANAC_DESCRIPTION, { sets: almanacSets("cards").map((set) => say(set)).join(say(", ")) })
     : say(page.description);
 }
 
@@ -1098,7 +1098,7 @@ export function writeStaticPages({
   mkdirSync(dirname(join(outDir, NOINDEX_FILE)), { recursive: true });
   writeFileSync(join(outDir, NOINDEX_FILE), noindexHtml(template, origin));
   writeFileSync(join(outDir, VERSION_FILE), `${JSON.stringify({ entry: versionEntryOf(template) })}\n`);
-  writeFileSync(join(outDir, "sitemap.xml"), sitemapXml(pages, origin, patches, almanacShelf(cards, false)));
+  writeFileSync(join(outDir, "sitemap.xml"), sitemapXml(pages, origin, patches, almanacShelf(cards, "cards")));
   if (snapshot !== undefined) {
     mkdirSync(join(outDir, RELEASE_ART_FOLDER), { recursive: true });
     for (const { path, svg } of releaseArtAssets(patches, snapshot)) writeFileSync(join(outDir, decodeURIComponent(path)), svg);

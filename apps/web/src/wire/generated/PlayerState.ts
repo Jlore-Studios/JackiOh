@@ -25,40 +25,38 @@ import type { WoozyCounter } from "./WoozyCounter";
 
 export type PlayerState = { hero: HeroState, mana: ManaState, hand: Array<CardInstance>, library: Array<CardInstance>, graveyard: Array<CardInstance>, exile: Array<CardInstance>, 
 /**
- * Cards mid-resolution: a Spell sits here between its play and its graveyard (§10.5).
+ * Cards mid-resolution: a Spell between its play and its graveyard (§10.5).
  */
 resolving: Array<CardInstance>, units: Array<Array<CardInstance> | null>, backrow: Array<CardInstance | null>, locks: RowFlags, mods: Array<PlayerModifier>, turnLog: TurnLog, drawOffer: DrawOfferState, fatigueCount: number, 
 /**
- * Turns this player has started, for the mana refresh (§2.3).
+ * Turns started, for the mana refresh (§2.3).
  */
 turnsStarted: number, 
 /**
- * R1223: instalments due at each coming refresh, next first, trailing zeros trimmed; `None` when empty,
- * so a game without credit hashes as before.
+ * R1223: instalments due at each coming refresh, next first, trailing zeros trimmed (D14).
  */
 owedInstalments?: Array<number>, 
 /**
- * My Pawn: the AI policy plays out the rest of this turn (R44).
+ * My Pawn: the AI policy plays out this turn (R44).
  */
 aiTurn: boolean, 
 /**
- * R180: this seat's handicap, never HUMAN_HANDICAP, so games without handicaps hash as before.
+ * R180: this seat's handicap, never HUMAN_HANDICAP (D14).
  */
 handicap?: Handicap, 
 /**
- * R4595000: the public sets this seat was dealt from, which determinization samples its unseen cards
- * from. Absent, it names none and samples as before, so no other game's hash moves.
+ * R4595000: the public sets this seat was dealt from, which determinization samples unseen cards from;
+ * absent, it names none (D14).
  */
 deckSets?: Array<SetName>, 
 /**
- * R345: `Some(false)` once R82's automatic turn end is off (`setAutoEndTurn`); turning it on deletes it,
- * so a game in which nobody touched the setting hashes as before.
+ * R345: `Some(false)` once R82's automatic turn end is off (`setAutoEndTurn`), deleted when back on
+ * (D14).
  */
 autoEndTurn?: false, 
 /**
- * B5 E21: the dormant cards beneath each backrow top, top first, by lane (index lane − 1); only the top,
- * in `backrow`, acts (§3.2, R13), these being face-down and buried (`zones::is_buried`). Absent while no
- * zone holds a pile, so a game that never builds one hashes as before.
+ * B5 E21: the dormant cards beneath each backrow top, top first, by lane (index lane − 1), face-down and
+ * buried (`zones::is_buried`); only the top, in `backrow`, acts (§3.2, R13). Absent with no pile (D14).
  */
 backrowPiles?: Array<Array<CardInstance>>, 
 /**
@@ -67,34 +65,31 @@ backrowPiles?: Array<Array<CardInstance>>,
  */
 carried?: Array<CardInstance | null>, 
 /**
- * B5 E4, R451: this player's lifetime play records (`play_counts.rs`): `playedByTag` (Classic+ #64, …),
- * casts included (R70), countered never; `lastFaceUpPlay` (AI Autocomplete). Absent until the first
- * play, so a game without one hashes as before.
+ * B5 E4, R451: lifetime play records (`play_counts.rs`): `playedByTag` (Classic+ #64, …), casts included
+ * (R70), countered never; `lastFaceUpPlay` (AI Autocomplete) (D14).
  */
 gameLog?: GameLog, 
 /**
- * R7771005 (VG #212 Boosting Session): the rank of the last card this player played while the rank system
- * stood (`ranks::remember_played`), absent before (D14).
+ * R7771005 (VG #212 Boosting Session): the rank of their last card played while the rank system stood
+ * (`ranks::remember_played`) (D14).
  */
 lastPlayedRank?: number, 
 /**
- * R4589000: this player's face-up plays and Units that died under them, for Recursion
- * (`recursion_log.rs`); only with an Infinite Assault (or, R5237013, Plagiarized) card in the game
- * (D14).
+ * R4589000: their face-up plays and Units that died under them, for Recursion (`recursion_log.rs`); only
+ * with an Infinite Assault (or, R5237013, Plagiarized) card in the game (D14).
  */
 recursion?: RecursionLog, 
 /**
- * B5 E3, E4, R457: this player's draws on turn `turn`, fatigue included, stopped ones not; an earlier
- * turn's count reads as 0, so nothing clears it (`draw::draws_this_turn`).
+ * B5 E3, E4, R457: draws on turn `turn`, fatigue included, stopped ones not; an earlier turn's count
+ * reads as 0, so nothing clears it (`draw::draws_this_turn`).
  */
 draws?: DrawCount, 
 /**
- * R1838000: this player's Trades on turn `turn`, kept as `draws` (`trade::trades_this_turn`) (D14).
+ * R1838000: Trades on turn `turn`, kept as `draws` (`trade::trades_this_turn`) (D14).
  */
 trades?: DrawCount, 
 /**
- * R1838000: this player's Trades per turn once set; absent, `TRADES_PER_TURN`
- * (`trade::trades_per_turn_of`) (D14).
+ * R1838000: Trades per turn once set, else `TRADES_PER_TURN` (`trade::trades_per_turn_of`) (D14).
  */
 tradesPerTurn?: number, 
 /**
@@ -108,34 +103,34 @@ deathWatchCasts?: DrawCount,
  */
 launchWatchCasts?: DrawCount, 
 /**
- * R1143: this player's hand size once an effect set one (Meditative #79), the latest winning
- * (`query::hand_cap_of`); absent, `HAND_CAP` (D14).
+ * R1143: hand size once an effect set one (Meditative #79), the latest winning (`query::hand_cap_of`),
+ * else `HAND_CAP` (D14).
  */
 handCap?: number, 
 /**
- * R5865300 (VG #31 VG Flare): this player's hand cards revealed to the opponent, each until it leaves the
- * hand (`revealed_hand::forget_revealed`); a card arriving later stays hidden (D14). R7599000: and each one
- * the opponent saw (`revealed_hand::mark_seen`).
+ * R5865300 (VG #31 VG Flare): hand cards revealed to the opponent or, R7599000, seen by them
+ * (`revealed_hand::mark_seen`), each until it leaves the hand (`revealed_hand::forget_revealed`); later
+ * arrivals stay hidden (D14).
  */
 revealedHandCards?: Array<string>, 
 /**
- * ME-JADE, R961: this player's public Jade Counter, which only rises (`effects::jade`) (D14).
+ * ME-JADE, R961: the public Jade Counter, which only rises (`effects::jade`) (D14).
  */
 jade?: number, 
 /**
- * R8190007: whether this player became a Jade Beauty at a Jade Counter of 100 (`effects::jade`); public,
- * only ever `Some(true)` (D14).
+ * R8190007: became a Jade Beauty at a Jade Counter of 100 (`effects::jade`); public, only `Some(true)`
+ * (D14).
  */
 jadeBeauty?: true, 
 /**
- * R844 (Meditative #18, #19): the `turns_started` index through which this player's refreshes give 0
- * mana. Absent while no loss covers a future refresh, so a game that never loses one hashes as before.
+ * R844 (Meditative #18, #19): the `turns_started` index through which refreshes give 0 mana. Absent
+ * while no loss covers a future refresh (D14).
  */
 lostRefreshThrough?: number, 
 /**
  * R1854003: crystals effects moved on this player's count (§2.3, inside the cap): negative once stolen
- * from, positive for a v0.6.9c-or-older steal (`mana::max_mana_for`; R4331001 counts later gains apart).
- * Never 0 stored (D3).
+ * from, positive for a v0.6.9c-or-older steal (`mana::max_mana_for`; R4331001 counts later gains apart)
+ * (D3).
  */
 manaCrystals?: number, 
 /**
@@ -144,104 +139,97 @@ manaCrystals?: number,
  */
 resourceMana?: number, 
 /**
- * R4331001: crystals this player stole (`mana::move_mana_crystals`), on top of the cap so a steal can
- * pass it; a steal from them takes these too. Never 0 stored (D3).
+ * R4331001: stolen crystals (`mana::move_mana_crystals`), on top of the cap so a steal can pass it; a
+ * steal from them takes these too (D3).
  */
 stolenManaCrystals?: number, 
 /**
- * R5237003 (FvH #18): this game's raises to this player's mana cap (`effects::mana::raise_mana_cap`),
- * added to `Handicap.mana_cap` (`mana::mana_cap_of`). Never 0 stored (D14).
+ * R5237003 (FvH #18): raises to the mana cap (`effects::mana::raise_mana_cap`), added to
+ * `Handicap.mana_cap` (`mana::mana_cap_of`) (D14).
  */
 manaCapBonus?: number, 
 /**
- * R7770008 (VG #127 Silvernail): the rows of this side a tripwire is stretched across, an opponent's;
- * a card this player plays into a zone of one Locks that zone after it lands
- * (`effects::lanes::trip_on_play`). Absent until stretched (D14).
+ * R7770008 (VG #127 Silvernail): rows of this side under an opponent's tripwire; a card this player
+ * plays into one Locks its zone after it lands (`effects::lanes::trip_on_play`) (D14).
  */
 tripwires?: Array<Row>, 
 /**
- * R7770010 (VG #106 Lyra): the lane sigils this player threw, pulsing at each turn's end. Absent with none
- * (D14).
+ * R7770010 (VG #106 Lyra): the lane sigils they threw, pulsing at each turn's end (D14).
  */
 laneSigils?: Array<LaneSigil>, 
 /**
- * R7770011 (VG #106 Lyra): the bulwarks this player's cards raised. Absent with none (D14).
+ * R7770011 (VG #106 Lyra): the bulwarks their cards raised (D14).
  */
 bulwarks?: Array<Bulwark>, 
 /**
- * R5237002 (FvH #16.2): mana unspent at this player's last turn end (last Float, R1563000), set at
- * cleanup (`query::float_last_turn`); only with a Felinors vs Humans card in the game
+ * R5237002 (FvH #16.2): mana unspent at their last turn end (last Float, R1563000), set at cleanup
+ * (`query::float_last_turn`); only with a Felinors vs Humans card in the game
  * (`recursion_log::fvh_kept`) (D14).
  */
 lastFloat?: number, 
 /**
- * R5865202: the last turn a hit dealt this hero 1 or more, kept while the game keeps the record (D14).
+ * R5865202: the last turn a hit dealt this hero 1 or more, while the game keeps the record (D14).
  */
 heroDamagedOnTurn?: number, 
 /**
- * R5865203: the health the hero's health auras lend it now (D14).
+ * R5865203: health the hero's auras lend it now (D14).
  */
 heroHealthLent?: number, 
 /**
- * R846 (Meditative #19.1): extra turns owed, taken by restarting their turn as it ends; never 0 stored,
- * so a game without one hashes as before.
+ * R846 (Meditative #19.1): extra turns owed, taken by restarting their turn as it ends (D14).
  */
 extraTurns?: number, 
 /**
- * R847 (Meditative #19.1): a Rift has granted this player an extra turn, so no later one does.
+ * R847 (Meditative #19.1): a Rift granted them an extra turn, so no later one does.
  */
 riftExtraTurn?: true, 
 /**
- * R850 (Meditative #8, #20): an effect won the game for this player outright (`win_game`).
+ * R850 (Meditative #8, #20): an effect won them the game outright (`win_game`).
  */
 wonByEffect?: true, 
 /**
- * #936 S3, B12: this seat's Duos life, only in a `DuosState` duel (B3); every `hero.health` write reads
- * it via `duos_life.rs`.
+ * #936 S3, B12: Duos life, only in a `DuosState` duel (B3); every `hero.health` write reads it via
+ * `duos_life.rs`.
  */
 duos?: DuosLife, 
 /**
- * R1183002: the autopilot plays the rest of this player's turn; absent outside that turn (D9).
+ * R1183002: the autopilot plays the rest of their turn; absent outside it (D9).
  */
 autopilot?: Autopilot, 
 /**
- * R1844001: the turn this player sees the Pareto hint for (the `pareto_hint` verb); absent otherwise, so
- * a game without it hashes as before.
+ * R1844001: the turn they see the Pareto hint for (the `pareto_hint` verb) (D14).
  */
 paretoHint?: number, 
 /**
- * R1180006: the answer chain under way against this player's Spells (R1180005) (D9).
+ * R1180006: the answer chain under way against their Spells (R1180005) (D9).
  */
 answerChain?: AnswerChain, 
 /**
- * R1840005: this player's public Credits, from playing or discarding Resources (R2250001) and selling
- * cards, spent at the Marketplace (`resources::add_market_credits`); not the credit line (R1223). Absent
- * until first gained, so a game without Credits hashes as before.
+ * R1840005: public Credits, from playing or discarding Resources (R2250001) and selling cards, spent at
+ * the Marketplace (`resources::add_market_credits`); not the credit line (R1223) (D14).
  */
 marketCredits?: number, 
 /**
- * R7769004 (VG #172 Crystal Miner): sets added to this player's Marketplace for the rest of the game, in
- * the order added (`market_auras::add_market_set`). Absent until one is, so a game without hashes as
- * before.
+ * R7769004 (VG #172 Crystal Miner): sets added to their Marketplace for the game, in order
+ * (`market_auras::add_market_set`) (D14).
  */
 marketSets?: Array<SetName>, 
 /**
- * R7769024 (VG #98 ICE): the card packs this player opened in game, in order, each slot's card and rolled
- * rarity (`card_pack::OpenedPack`), which the server grants them after a ranked win (R7769025). Absent until
- * one is opened, so a game without hashes as before.
+ * R7769024 (VG #98 ICE): card packs opened in game, in order, each slot's card and rolled rarity
+ * (`card_pack::OpenedPack`), which the server grants them after a ranked win (R7769025) (D14).
  */
 openedPacks?: Array<OpenedPack>, 
 /**
- * R1843000 (Stinkyscape #18): this turn's votes to remove this player (`effects::vote_out`) (D3).
+ * R1843000 (Stinkyscape #18): this turn's votes to remove them (`effects::vote_out`) (D3).
  */
 votes?: VoteTally, 
 /**
- * R1843002 (Stinkyscape #148.1): this player fled (`effects::flee`), leaving this to the other; the
- * game-end check ends the game on it (D3).
+ * R1843002 (Stinkyscape #148.1): they fled (`effects::flee`), leaving this to the other; the game-end
+ * check ends the game on it (D3).
  */
 fled?: FleeOpponent, 
 /**
- * R1847000: this player's public starscape map; absent until their first travel (D14).
+ * R1847000: their public starscape map, from their first travel (D14).
  */
 starscape?: StarscapeMap, 
 /**
@@ -250,26 +238,24 @@ starscape?: StarscapeMap,
  */
 anomalyMisses?: number, 
 /**
- * R3536004: this player's cards evolved this game (`evolution::begin`) (D3).
+ * R3536004: cards evolved this game (`evolution::begin`) (D3).
  */
 evolutions?: number, 
 /**
- * R3540000: the Burn on this player's hero (`afflictions::afflict`), ticking once at turn end (R4154000)
- * (D3).
+ * R3540000: the hero's Burn (`afflictions::afflict`), ticking once at turn end (R4154000) (D3).
  */
 heroBurn?: number, 
 /**
- * R3540000: the Toxic on this player's hero, as `hero_burn`.
+ * R3540000: the hero's Toxic, as `hero_burn`.
  */
 heroToxic?: number, 
 /**
- * R3548000: this player's public Woozy counter, stored under the old name, so a game filed before the
- * rename hashes as it was filed (R5181000).
+ * R3548000: the public Woozy counter, stored under the old name, so older games hash as filed
+ * (R5181000).
  */
 tipsy?: WoozyCounter, 
 /**
- * R3560000: the once-a-game firsts this player has used, by key (S+ #120, #121); absent until the first,
- * so a game without one hashes as before.
+ * R3560000: the once-a-game firsts used, by key (S+ #120, #121) (D14).
  */
 onceAGame?: Array<string>, 
 /**
@@ -277,12 +263,11 @@ onceAGame?: Array<string>,
  */
 unlucky?: number, 
 /**
- * R7759003: the Freezes and Vanillas this player's effects have put on enemy cards, kept only in a game
- * that counts them.
+ * R7759003: Freezes and Vanillas their effects put on enemy cards, only in a game that counts them.
  */
 subdued?: number, 
 /**
- * R9652003: Starships launched, in a game that counts them.
+ * R9652003: Starships launched, if the game counts them.
  */
 launches?: number, 
 /**

@@ -14,7 +14,7 @@ import type { Tag } from "./Tag";
 
 export type CardDef = { 
 /**
- * Catalog id, e.g. "core-043"; transient defs (Fuse, Craft a Card) use "t-<n>".
+ * E.g. "core-043"; transient defs (Fuse, Craft a Card) use "t-<n>".
  */
 id: string, 
 /**
@@ -22,25 +22,25 @@ id: string,
  */
 index: string, name: string, set: SetName, type: CardType, tags: Array<Tag>, rarity: Rarity, 
 /**
- * B2.5: a token's printed rarity, for the frame and summon sting only; its `rarity` stays "Token".
+ * B2.5: a token's, for the frame and summon sting only; its `rarity` stays "Token".
  */
 printedRarity?: PrintedRarity, 
 /**
- * R1437000: for animations only. None on a transient definition, so a state holding one serializes as
+ * R1437000: for animations only. None on a transient definition, so states holding one serialize as
  * before.
  */
 flavor?: Flavor, token: boolean, cost: CardCost, 
 /**
- * R279: the ids of the cards and tokens the text names (alone, plural or before its parenthesis), which
- * a client links. A fused definition's is its ingredients' union (R102).
+ * R279: ids of the cards and tokens the text names (alone, plural or before its parenthesis), for client
+ * links. A fused definition's is its ingredients' union (R102).
  */
 refs?: Array<string>, 
 /**
- * B3.4 rule 5: the card's tunable numbers.
+ * B3.4 rule 5.
  */
 params?: Array<Param>, 
 /**
- * R1748001: a damaging Spell or Field Spell, so a Buff may give it Pierce or Lifesteal
+ * R1748001: a damaging Spell or Field Spell: a Buff may give it Pierce or Lifesteal
  * (`TUNE_DAMAGE_KEYWORDS`). Only `Some(true)`.
  */
 dealsDamage?: boolean, 
@@ -49,48 +49,46 @@ dealsDamage?: boolean,
  */
 spellDamage?: Array<string>, 
 /**
- * R1748002: a Field Spell using its own Plague Counters, so a Buff places one and a Nerf removes one
+ * R1748002: a Field Spell using its own Plague Counters: a Buff places one, a Nerf removes one
  * (`TUNE_PLAGUE_STEP`). Only `Some(true)`.
  */
 usesPlague?: boolean, 
 /**
  * R1840000, R2250000: a Resource's rarity and prices (a (0) Spell token gained into hand); the roll
- * (R1840002) reads `resource.rarity`, `printedRarity` only the frame. Absent elsewhere, so a catalog
- * without Resources serializes as before.
+ * (R1840002) reads its `rarity`, only the frame `printedRarity`. Absent elsewhere, so a catalog without
+ * Resources serializes as before.
  */
 resource?: ResourceDef, 
 /**
  * E36, frozen gameplay data (SURFACE §7.5): the non-blank, non-comment, non-import lines of the card's
- * script, which C+ #44, C+ #45 and Classic #48 read. Public, in the card's patch history (B4.2); none
- * without a script.
+ * script, if any, which C+ #44, C+ #45 and Classic #48 read. Public, in its patch history (B4.2).
  */
 loc?: number, 
 /**
  * R349: no printed Radiant form (the Ghoul Token, §7): `radiant` and a summon's `statsOverride` double
- * the base attack and health. Never on a fused definition (R77 sums the ingredients' forms).
+ * the base stats. Never on a fused definition (R77 sums the ingredients' forms).
  */
 radiantFallback?: true, 
 /**
  * R179, R468, R469: a Fuse's ingredients in order, `radiant` when one went into both fused forms
- * Radiant. A short id spells them out; past `FUSED_ID_CAP` the id is a digest and this list rebuilds the
+ * Radiant. A short id spells them out; past `FUSED_ID_CAP` it is a digest and this list rebuilds the
  * scripts.
  */
 ingredients?: Array<FusedIngredient>, 
 /**
- * R882: a crafted definition's recipe (Meditative #17), which its scripts rebuild from. Absent outside
- * crafting, so a game that never crafts serializes, hashes and replays as before (D14: no golden trace
- * moves).
+ * R882: a crafted definition's recipe (Meditative #17), which its scripts rebuild from. Absent
+ * elsewhere, so a game that never crafts serializes, hashes and replays as before (D14).
  */
 craft?: CraftRecipe, 
 /**
  * R2195000, R2511001: the Core card a Training Grounds snapshot copied in the catalogs v0.5.5 to v0.5.7,
  * where a Discover offered at most one of the two (R2204001). No card sets it now (R2511001), but a
- * replay's carried catalog (R767000) does, so offers match. Absent elsewhere, so states serialize, hash
- * and replay as before (TG4 D11).
+ * replay's carried catalog (R767000) does, so offers match. Absent elsewhere, so states hash and replay
+ * as before (TG4 D11).
  */
 snapshotOf?: string, 
 /**
- * R9249053: the card a Battlegrounds rewrite rewrites, whose name it shares and whose picture, sounds,
- * effects and flavour line it wears. Presentation only, read by no rule. Absent elsewhere.
+ * R9249053: the card a Battlegrounds rewrite rewrites, whose name, picture, sounds, effects and flavour
+ * line it wears. Presentation only, read by no rule.
  */
 lookOf?: string, base: CardFace, radiant: CardFace, };

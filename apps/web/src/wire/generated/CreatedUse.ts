@@ -3,15 +3,14 @@ import type { MadeBy } from "./MadeBy";
 import type { PlayVariant } from "./PlayVariant";
 
 /**
- * R2089000: a Created card's use (id, turn §2.5, Radiant then R1147000), or R4279000's effect cast or
- * summon.
+ * R2089000: a Created card's use (turn §2.5, Radiant R1147000), or R4279000's cast or summon.
  */
 export type CreatedUse = { card: string, turn: number, radiant: boolean, 
 /**
- * R4672000: the choice made, if the card offered one and the listing seat played it.
+ * R4672000: the choice made, if one was offered and the listing seat played it.
  */
 variant?: PlayVariant, 
 /**
- * R4672001: its maker, on a `createdUsed` entry; absent for a rule's (The Coin) and on the other lists.
+ * R4672001: its maker, only in `createdUsed`; absent for a rule's (The Coin).
  */
 source?: MadeBy, };

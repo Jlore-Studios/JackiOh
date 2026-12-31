@@ -193,7 +193,7 @@ one; `test_notebooks.py` fails on a notebook that holds any), and `test_notebook
 |---|---|
 | `01-card-win-rates.ipynb` | R377's breakdowns for every card beside their games, by set and rarity, the 15 best and worst cards by in-deck win rate and by drawn delta, one patch against the one before it, and a development run against live games of the same patch (R378) |
 | `02-decks-and-play.ipynb` | Mana curves by mode and pilot, play rate and the cards most often drawn and not played, the turn cards are first played on, and the first player's win rate, how games end and the length of a game by mode and patch |
-| `03-ai-sweep-and-generations.ipynb` | A shadow-ban sweep's pass-1 lines per card, tier and face with its flags, its affordable-but-never-playable lines (cast-on-draw lines aside) and its played-but-never-Activated lines, its pass-2 verdicts (banned, watched, cleared, unswept), the AI's generations against random play and their parents, per lane, and a triage of the Duos gate's lines (each matchup's wins against its floor, the fallback, panic and replay-error games with the decisions that fell back, and the slowest AI-team decisions by seed) and of the 1v1 gate's lines (each matchup's wins against its needed count, the fallback, panic and replay-error games with the decisions that fell back, and the slowest subject decisions by seed; it decides nothing) |
+| `03-ai-sweep-and-generations.ipynb` | A shadow-ban sweep's pass-1 lines per card, tier and face with its flags, its affordable-but-never-playable lines (cast-on-draw lines aside) and its played-but-never-Activated lines, its pass-2 verdicts (banned, watched, cleared, unswept), the AI's generations against random play and their parents, per lane, a triage of the Duos gate's lines (each matchup's wins against its floor, the fallback, panic and replay-error games with the decisions that fell back, and the slowest AI-team decisions by seed) and of the 1v1 gate's lines (each matchup's wins against its needed count, the fallback, panic and replay-error games with the decisions that fell back, and the slowest subject decisions by seed; it decides nothing), and a triage of the Jlards screen's runs (each file's policy-a share with its interval, the decided split, the winner and reason breakdown, the mean buys by pile kind, the shop cards the winners bought and the faults; two files add the second file's edge over the first with its interval and the decided and diverged counts; `jlards-compare` stays the verdict of record) |
 
 Each one's first cell reads its inputs from the environment and defaults to the fixtures, saying so when it does:
 
@@ -204,6 +204,7 @@ Each one's first cell reads its inputs from the environment and defaults to the 
 | `JACKIOH_SWEEP` | 03 | sweep lines (pass 1's and pass 2's), comma-separated files | `fixtures/sweep-small.jsonl` |
 | `JACKIOH_DUOS` | 03 | the Duos gate's lines (`cargo jackioh gate --duos`), comma-separated files | `fixtures/duos-gate-small.jsonl` |
 | `JACKIOH_GATE` | 03 | the 1v1 gate's lines (`cargo jackioh gate`), comma-separated files | `fixtures/1v1-gate-small.jsonl` |
+| `JACKIOH_JLARDS` | 03 | the Jlards screen's runs (`cargo jackioh jlards-sim --json`), comma-separated files | `fixtures/jlards-small.json` |
 | `JACKIOH_REPO` | 03 | a repository root, for `crates/ai/generation.json` and `training/history/` | `fixtures/repo` |
 | `JACKIOH_SOURCE` | 01, 02 | `live`, `dev` or `all`: the games the figures read (R378: live unless asked) | `live` |
 | `JACKIOH_PATCH` | 01, 02 | the patch to read | the newest patch among the games read |
@@ -258,6 +259,7 @@ exactly, means to three places).
 | `fixtures/sweep-verdict.expected.json` | The Rust verdict for each card, tier and face of it (`flags`, `halfFlags` and `status`, hand-written from R390): `crates/ai/tests/ai/shadow_ban.rs`'s `r390_sweep_verdict_rows_match_the_analysis_fixture` holds it to `sweep_verdict`, and `test_load_sweep_pass2_holds_flags_half_flags_and_status_to_the_rust_verdict_rows` holds `load_sweep_pass2` to it; a card of two rows is held to its verdict by its rows together (their flags, and the first status of banned, watched, cleared and unswept they hold) |
 | `fixtures/duos-gate-small.jsonl` | `cargo jackioh gate --duos --games 1`'s output, as it wrote it: one game against each opponent team, each with its AI team's decisions, and each matchup's report line |
 | `fixtures/1v1-gate-small.jsonl` | `cargo jackioh gate --games 1`'s output, as it wrote it before R10153000: game 1 of each of the three matchups the gate then played (kept decisions included), each matchup's slowest line and its report line. Kept, not remade: it shows that an older file still loads |
+| `fixtures/jlards-small.json` | `cargo jackioh jlards-sim --a quick --b quick --seed jlards --games 12 --json`'s output, as it wrote it |
 | `fixtures/repo/` | The files `load_generations` reads under a repository root: `crates/ai/generation.json` and `training/history/*.jsonl`. **Made up**: three promotions on two lanes, so the charts have a line |
 
 To remake them (after a change to the record's shape or to R377's arithmetic, never to quiet a failing test):
@@ -273,6 +275,7 @@ cargo jackioh sweep --json core-002 core-011 classic-020 classicplus-005 > analy
 # then append the two hand-added core-001 pass-1 lines (nonzero drawCastGames, uses, landedUses), kept in git, not remade
 cargo jackioh sweep --pass2 analysis/fixtures/sweep-small.jsonl core-001 >> analysis/fixtures/sweep-small.jsonl   # minutes; any id in SHADOW_WATCH (an id that is not at risk plays nothing)
 cargo jackioh gate --duos --games 1 > analysis/fixtures/duos-gate-small.jsonl   # exits 1 when a one-game matchup is lost; the lines are written all the same
+cargo jackioh jlards-sim --a quick --b quick --seed jlards --games 12 --json > analysis/fixtures/jlards-small.json   # seconds; shape and nonzero buys are what the loader and the notebook need
 ```
 
 The fixture is a snapshot: it is a file, so a later change to the engine, the cards or the AI leaves it as it is,

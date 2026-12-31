@@ -10437,6 +10437,21 @@ mod battlegrounds {
         assert_eq!(q!(harness, battlegrounds_ticket_of(&a.id)), None, "it goes with the account");
     }
 
+    async fn r9257000_tickets_any_answers_whether_a_ticket_waits(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        assert!(!q!(harness, battlegrounds_tickets_any()), "nobody waits");
+        let ticket = BgTicketRow { id: id(), profile_id: a.id.clone(), rating: 1_012.5, enqueued_at: now };
+        assert!(q!(harness, battlegrounds_ticket_insert(&ticket)));
+        assert!(q!(harness, battlegrounds_tickets_any()), "one waits");
+        assert_eq!(q!(harness, battlegrounds_tickets_take(std::slice::from_ref(&ticket.id))), 1);
+        assert!(!q!(harness, battlegrounds_tickets_any()), "taken");
+        assert!(q!(harness, battlegrounds_ticket_insert(&ticket)));
+        assert!(q!(harness, battlegrounds_tickets_any()), "back again");
+        assert_eq!(q!(harness, battlegrounds_tickets_drop(&[a.id.clone(), b.id.clone()])), 1);
+        assert!(!q!(harness, battlegrounds_tickets_any()), "dropped");
+    }
+
     async fn r9939001_a_game_is_closed_to_who_sits_in_it_and_to_who_is_blocked_with_anyone_in_it(
         harness: &StoreHarness,
     ) {
@@ -10545,6 +10560,7 @@ mod battlegrounds {
         r9258000_a_lobby_is_written_over_the_revision_read_and_one_a_person,
         r9258003_r9258005_the_end_of_its_game_opens_a_lobby_again,
         r9257000_a_ticket_is_one_an_account_and_is_taken_once,
+        r9257000_tickets_any_answers_whether_a_ticket_waits,
         r9257000_a_ladder_bot_holds_its_live_seat_as_a_person_does,
         r9257001_ratings_are_locked_written_and_listed,
         r9256002_a_game_is_saved_only_by_the_server_that_last_held_it,

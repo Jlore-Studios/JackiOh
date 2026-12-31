@@ -245,7 +245,7 @@ function Hand(props: HandProps): ReactElement {
     <div
       ref={rootRef}
       className={`hand hand-${side}`}
-      data-testid={`hand-${side}`}
+      data-testid={testid.hand(side)}
       data-side={side}
       data-count={count}
       data-empty={count === 0 ? "true" : undefined}
@@ -258,7 +258,7 @@ function Hand(props: HandProps): ReactElement {
     >
       <span className="pile">
         <span className="pile-label">{t("Hand")}</span>
-        <span className="pile-n" data-testid={`hand-count-${side}`}>
+        <span className="pile-n" data-testid={testid.handCount(side)}>
           {formatNumber(count)}
         </span>
         {cap === undefined ? null : (
@@ -267,7 +267,7 @@ function Hand(props: HandProps): ReactElement {
           <BadgeBubble
             note={t("Hand size {cap} for the rest of the game", { cap: formatNumber(cap) })}
             className="pile-cap"
-            data-testid={`hand-cap-${side}`}
+            data-testid={testid.handCap(side)}
             title={t("Hand size {cap} for the rest of the game", { cap: formatNumber(cap) })}
           >
             /{formatNumber(cap)}
@@ -281,7 +281,7 @@ function Hand(props: HandProps): ReactElement {
               count: formatNumber(marked),
             })}
             className="pile-marked"
-            data-testid={`hand-marked-${side}`}
+            data-testid={testid.handMarked(side)}
             title={t("{count} marked: at the start of the caster's next turn, steal each marked card still in the hand", {
               count: formatNumber(marked),
             })}

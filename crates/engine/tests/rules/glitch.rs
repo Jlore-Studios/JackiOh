@@ -58,7 +58,7 @@ fn trap_def() -> CardDef {
     )
 }
 
-/// p1's turn 3 main phase, Glitch beside the fixture catalog.
+/// p1's turn 3 main phase, with Glitch in the catalog.
 fn game(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -90,7 +90,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// First seed whose Glitch draws `outcome` when p1 plays it (one rng draw, R676).
+/// First seed whose Glitch draws `outcome` for p1 (one rng draw, R676).
 fn seed_for(outcome: GlitchOutcome) -> String {
     for n in 0..200 {
         let seed = format!("glitch-{outcome}-{n}");
@@ -120,7 +120,7 @@ fn catalog_query(body: Value) -> Vec<CardDef> {
     query(&args).into_iter().cloned().collect()
 }
 
-/// The state as `pick_generated`'s odds, `system_plays` set.
+/// `pick_generated`'s odds, `system_plays` set.
 fn odds(state: &GameState, system_plays: Option<i32>) -> GameState {
     let mut odds = state.clone();
     odds.system_plays = system_plays;
@@ -377,8 +377,7 @@ mod r676_glitchs_outcome_and_the_reset {
 
     #[test]
     fn r676_i9_counts_fatigue_again_from_the_game_a_reset_deals() {
-        // p1 had 3 fatigue draws; the new game's 0 counts go unannounced. I9 re-reads them at the reset and
-        // counts on (#1902).
+        // p1's 3 fatigue draws return to 0 unannounced; I9 re-reads the counts at the reset (#1902).
         let mut start = game(&seed_for(GlitchOutcome::Reset));
         start.players.p1.fatigue_count = 3;
         let result = play_glitch(&mut start);
@@ -432,7 +431,7 @@ mod r677_the_seat_swap {
 mod r678_other_games_boards {
     use super::*;
 
-    /// R5700060: p1 holds lasting GIGA, as Call to Chaos grants it.
+    /// R5700060: p1 holds lasting GIGA, as from Call to Chaos.
     fn hold_lasting_giga(state: &mut GameState) {
         state.players.p1.mods.push(state::PlayerModifier {
             id: "lasting-giga".to_string(),
@@ -441,7 +440,7 @@ mod r678_other_games_boards {
         });
     }
 
-    /// p1's Glitch board frozen as `create_game` freezes it, p2's empty; the fixture Trap registered first.
+    /// p1's Glitch board frozen as `create_game` does, p2's empty; the fixture Trap registered first.
     fn freeze_p1_board(state: &mut GameState, seed: &str, entries: Value) {
         let mut catalog = registered_catalog().clone();
         catalog.insert(trap_def().id, trap_def());
@@ -605,7 +604,7 @@ mod r678_other_games_boards {
                 .collect::<Vec<_>>(),
             vec![json!(["fx-7", true, "p1"]), json!(["fx-8", false, "p1"])]
         );
-        // An entry this match cannot rebuild was dropped at freezing (R564): p2's field is empty.
+        // Freezing dropped an entry this match cannot rebuild (R564).
         assert!(units(P2).is_empty());
         assert_eq!(
             after
@@ -667,7 +666,7 @@ mod r679_the_void {
 mod r764_a_glitchs_reset_or_boards_leaves_no_public_trace_of_the_cards_it_took_unseen {
     use super::*;
 
-    /// `player`'s events p1's view names, as `[instanceId, defId]`, bar p1's Glitch.
+    /// `player`'s events p1's view names, bar p1's Glitch.
     fn named_by(state: &GameState, player: PlayerId, ty: &str) -> Vec<Value> {
         let view = json_of(view_for(state, P1));
         let event = view["events"]

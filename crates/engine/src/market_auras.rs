@@ -133,8 +133,7 @@ pub fn shaped_price(def: &CardDef, price: i32, shape: &MarketShape) -> i32 {
     }
 }
 
-/// R7769005: whether any card of the game answers `resourceGained`, a fused card by every text it runs
-/// (R9455000).
+/// R7769005: whether any card of the game answers `resourceGained`, a fused card by every text (R9455000).
 pub fn gains_watched(state: &GameState) -> bool {
     let answers = |script: &crate::script::Script| {
         [
@@ -185,8 +184,7 @@ impl CreditsTo {
     }
 }
 
-/// R9131003: the declared percent more of its own Credits a card gives its controller ("You gain X% more
-/// Credits from this card"), rounded down as R7769000's bonus is.
+/// R9131003: the X of "You gain X% more Credits from this card", rounded down as R7769000's bonus is.
 pub const OWN_CREDIT_BONUS_KEY: &str = "creditBonus";
 
 fn own_bonus(ctx: &crate::script::EffectContext<'_>, player: PlayerId, amount: i32, bonus: i32) -> i32 {
@@ -245,8 +243,8 @@ pub fn credits_at_turn_start_with_bonus(
     )
 }
 
-/// R7769002: who destroyed the card a `destroyed` reports: its killer's controller (R42), if any, as it died in
-/// the same check (R8974001), else as it is now.
+/// R7769002: who destroyed a `destroyed`'s card: its killer's controller (R42), if any, as it died in the
+/// same check (R8974001), else as it is now.
 pub fn destroyer_of(state: &GameState, event: &GameEvent) -> Option<PlayerId> {
     match event {
         GameEvent::Destroyed {

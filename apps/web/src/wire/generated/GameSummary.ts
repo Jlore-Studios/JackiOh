@@ -6,7 +6,7 @@ import type { SeatSummary } from "./SeatSummary";
 import type { Winner } from "./Winner";
 
 /**
- * R376: a finished game, read off its replay by `summarize_game`.
+ * R376: read off a replay by `summarize_game`.
  */
 export type GameSummary = { 
 /**

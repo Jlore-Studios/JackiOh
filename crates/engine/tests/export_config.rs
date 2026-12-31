@@ -1,10 +1,10 @@
 //! Writes `apps/web/src/wire/engineConfig.ts`, the engine constants the web imports as
 //! `@jackioh/engine/config` (docs/v0.3.0/SURFACE.md §5.1): SURFACE's twelve, `LIBRARY_CAP`, R768, R1382's
 //! `TRIBAL_TAGS`, Duos co-op's six, #936 S1, R1563006, #1843, R2652001, `SHIPPED_SETS` (R3114000),
-//! `FORMAT_TABLE` (R6368000) and others, generated from `crates/engine/src/config.rs` so the client never
-//! restates a rules number (CLAUDE.md rule 9). CI fails on a diff, as for `wire/generated/` (V20).
-//! Each constant is one line, `export const NAME<: type> = <JSON value>;`, sorted by name; the ts-rs type
-//! annotation keeps the client typechecking (`DIFFICULTIES` is `readonly Difficulty[]`).
+//! `FORMAT_TABLE` (R6368000) and others, from `crates/engine/src/config.rs`, so the client never restates a
+//! rules number (CLAUDE.md rule 9). CI fails on a diff, as for `wire/generated/` (V20). One line each,
+//! `export const NAME<: type> = <JSON value>;`, sorted by name; the ts-rs annotation keeps the client
+//! typechecking (`DIFFICULTIES` is `readonly Difficulty[]`).
 #![expect(
     clippy::disallowed_methods,
     reason = "a generator, not the rules: it writes the client's constants file, as build.rs writes the registry"
@@ -36,7 +36,6 @@ use jackioh_engine::config::{
 use jackioh_engine::{FORMAT_TABLE, RULE_MADE_DEF_IDS, SHIPPED_SETS};
 use serde::Serialize;
 
-/// Where the file goes, from this crate's manifest directory.
 const OUTPUT: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../apps/web/src/wire/engineConfig.ts"
@@ -64,7 +63,6 @@ export type { Difficulty, Handicap, CraftHatPrice, CraftKeywordPrice, CraftVerbP
 
 ";
 
-/// One constant: its name, its TypeScript annotation (if any), its JSON value.
 struct Constant {
     name: &'static str,
     annotation: Option<&'static str>,
@@ -85,7 +83,6 @@ fn constant<T: Serialize + ?Sized>(
     }
 }
 
-/// The file's text: the header, then one line per constant, sorted by name.
 fn engine_config_ts() -> String {
     let mut constants = vec![
         constant(
@@ -96,7 +93,7 @@ fn engine_config_ts() -> String {
         constant("AI_TUTORIAL", Some("Handicap"), &AI_TUTORIAL),
         constant("BACKROW_ZONES", None, &BACKROW_ZONES),
         constant("COIN_DEF_ID", None, COIN_DEF_ID),
-        // R9157001: what a Fused token's name opens with, which a Chinese face reads its word after.
+        // R9157001: what a Fused token's name opens with; a Chinese face reads its word after it.
         constant("FUSED_NAME_PREFIX", None, FUSED_NAME_PREFIX),
         constant("CRAFT_ADJECTIVES", Some("readonly string[]"), CRAFT_ADJECTIVES),
         constant(
@@ -112,7 +109,7 @@ fn engine_config_ts() -> String {
         constant("CRAFT_MAX_EFFECTS", None, &CRAFT_MAX_EFFECTS),
         constant("CRAFT_MAX_N", None, &CRAFT_MAX_N),
         constant("CRAFT_NOUNS", Some("readonly string[]"), CRAFT_NOUNS),
-        // R1563009: the verbs no craft prompt offers, which Scratch Pad's palette leaves out.
+        // R1563009: the verbs no craft prompt offers, left out of Scratch Pad's palette.
         constant(
             "CRAFT_RETIRED_VERBS",
             Some("readonly CraftVerb[]"),
@@ -134,15 +131,15 @@ fn engine_config_ts() -> String {
         constant("DUOS_PASS_COST", None, &DUOS_PASS_COST),
         constant("DUOS_POOL_HEALTH", None, &DUOS_POOL_HEALTH),
         constant("DUOS_POOL_HEALTH_HARD", None, &DUOS_POOL_HEALTH_HARD),
-        // R1705003: the deck size a game made before #1705 holds to, which a saved draft may still have.
+        // R1705003: the deck size before #1705, which a saved draft may still have.
         constant("EARLIER_DECK_SIZE", None, &EARLIER_DECK_SIZE),
-        // R1341, R643: the emote hand's size, voice lines and rate limit, read by the web's emote menu.
+        // R1341, R643: the emote hand's size, voice lines and rate limit, for the web's emote menu.
         constant("EMOTE_COOLDOWN_MS", None, &EMOTE_COOLDOWN_MS),
         constant("EMOTE_HAND_SIZE", None, &EMOTE_HAND_SIZE),
         constant("EMOTE_HAND_VOICE", None, &EMOTE_HAND_VOICE),
         constant("EMOTE_WINDOW_MAX", None, &EMOTE_WINDOW_MAX),
         constant("EMOTE_WINDOW_MS", None, &EMOTE_WINDOW_MS),
-        // R8656000: the easter eggs' cards and odds, which a dev account's Almanac prints (`routes/easterEggs.ts`).
+        // R8656000: the easter eggs' cards and odds, for a dev account's Almanac (`routes/easterEggs.ts`).
         constant("COSMIC_JADE_DEF_ID", None, COSMIC_JADE_DEF_ID),
         constant(
             "COSMIC_JADE_ODDS_DENOMINATOR",
@@ -232,9 +229,9 @@ fn engine_config_ts() -> String {
         constant("JLARDS_STARTING_COPPERS", None, &JLARDS_STARTING_COPPERS),
         constant("KY_COMPETITION_SECONDS", None, &KY_COMPETITION_SECONDS),
         constant("LIBRARY_CAP", None, &LIBRARY_CAP),
-        // §9.4 L1: the decks a trio holds, which the trio editor asks for.
+        // §9.4 L1: how many decks the trio editor asks for.
         constant("LOADOUT_DECKS", None, &LOADOUT_DECKS),
-        // R1843004: the endings whose winner's opponent draws, which the result reads for each seat.
+        // R1843004: the endings whose winner's opponent draws, for each seat's result.
         constant(
             "LOSER_DRAWS_REASONS",
             Some("readonly GameOverReason[]"),
@@ -244,8 +241,8 @@ fn engine_config_ts() -> String {
         constant("FORMAT_TABLE", Some("readonly FormatRow[]"), FORMAT_TABLE),
         constant("MAX_COPIES", None, &MAX_COPIES),
         constant("MAX_MANA", None, &MAX_MANA),
-        // SPEC §2.1: the opening draws, which the specs read for opening-hand sizes; the
-        // annotation keeps the tuple indexable (`SHIPPED_SETS` sets the non-empty precedent).
+        // SPEC §2.1: the opening draws, for the specs' opening-hand sizes; the annotation keeps the tuple
+        // indexable, as `SHIPPED_SETS`'s does.
         constant(
             "OPENING_DRAW",
             Some("readonly [number, ...number[]]"),
@@ -256,10 +253,10 @@ fn engine_config_ts() -> String {
         constant("RANDOM_ATTACK_TARGET", None, RANDOM_ATTACK_TARGET),
         constant("REPLAY_CHECKPOINT_EVERY", None, &REPLAY_CHECKPOINT_EVERY),
         constant("REPLAY_PAGE_STEPS", None, &REPLAY_PAGE_STEPS),
-        // R2652001: the faces a reported coin shows for heads and tails, read by the roll panel and the log.
+        // R2652001: a reported coin's faces for heads and tails, for the roll panel and the log.
         constant("ROLL_HEADS", None, &ROLL_HEADS),
         constant("ROLL_TAILS", None, &ROLL_TAILS),
-        // R674, R1857001, R5497000: the cards only a rule makes, which the deck builder's pool leaves out.
+        // R674, R1857001, R5497000: the cards only a rule makes, left out of the deck builder's pool.
         constant("RULE_MADE_DEF_IDS", Some("readonly string[]"), &RULE_MADE_DEF_IDS),
         constant("VERSIONS_SCHEME", None, &VERSIONS_SCHEME),
         // R923002: the practice sandbox panel's bounds.
@@ -267,14 +264,14 @@ fn engine_config_ts() -> String {
         constant("SANDBOX_DRAW_MAX", None, &SANDBOX_DRAW_MAX),
         constant("SANDBOX_HERO_HEALTH_MAX", None, &SANDBOX_HERO_HEALTH_MAX),
         constant("SANDBOX_MANA_MAX", None, &SANDBOX_MANA_MAX),
-        // R1420, R3114000: the sets that ship, in catalog order; never empty (Core ships), so
-        // `SHIPPED_SETS[0]` is a `SetName`.
+        // R1420, R3114000: the shipped sets, in catalog order; never empty, so `SHIPPED_SETS[0]` is a
+        // `SetName`.
         constant(
             "SHIPPED_SETS",
             Some("readonly [SetName, ...SetName[]]"),
             &SHIPPED_SETS,
         ),
-        // R1852004, R3333000: the names a Starship launches under, each given a hull design by its art.
+        // R1852004, R3333000: the names a Starship launches under, each with its own hull art.
         constant(
             "STARSHIP_NAMES",
             Some("readonly (readonly [string, Tag | null])[]"),
@@ -283,8 +280,8 @@ fn engine_config_ts() -> String {
         constant("TRIBAL_TAGS", Some("readonly Tag[]"), TRIBAL_TAGS),
         constant("TURN_CAP_PLAYER_TURNS", None, &TURN_CAP_PLAYER_TURNS),
         constant("UNIT_ZONES", None, &UNIT_ZONES),
-        // R1705005: the human seat's handicap in a lesson.
-        // R2533000: the cards the tutorial opponent plays, which a lesson's deck test reads.
+        // R1705005: the human seat's handicap in a lesson. R2533000: the tutorial opponent's cards, for a
+        // lesson's deck test.
         constant(
             "TUTORIAL_BARRED_RARITIES",
             Some("readonly Rarity[]"),
@@ -292,7 +289,7 @@ fn engine_config_ts() -> String {
         ),
         constant("TUTORIAL_CARD_SET", Some("SetName"), &TUTORIAL_CARD_SET),
         constant("TUTORIAL_HUMAN", Some("Handicap"), &TUTORIAL_HUMAN),
-        // R1843000: the votes in one turn that remove a player, which a vote's banner counts toward.
+        // R1843000: the votes in one turn that remove a player, for a vote's banner.
         constant("VOTE_TALLY_SIZE", None, &VOTE_TALLY_SIZE),
         constant("WIDE_LANES", None, &WIDE_LANES),
     ];

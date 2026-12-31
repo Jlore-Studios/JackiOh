@@ -1,6 +1,5 @@
 //! Copy a Unit's text (`subsystems/unit_text.rs`, R1850000; Stinkyscape #20 Tnack Trav): the copier runs the
-//! target's current text on its own stats, until it leaves the field. Via `fixtures/card_on_card.rs` (#2273);
-//! the real card's tests repeat the cases.
+//! target's current text on its own stats, until it leaves the field. Via `fixtures/card_on_card.rs` (#2273).
 
 use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
@@ -22,14 +21,14 @@ mod r1850000_copy_a_units_text {
         let played = play(&state, P1, &copier().id, false, at("units", 2, &legend.id));
         let state = played.state;
         let me = top(&state, P1, 2).expect("the copier in lane 2");
-        // Reported as a Vanilla is: an in-place `transformed`, same definition.
+        // Reported as a Vanilla is: `transformed` in place, same definition.
         assert!(played.events.iter().any(|event| matches!(
             event,
             GameEvent::Transformed { instance_id, new_instance_id, from_def_id, to_def_id, .. }
                 if *instance_id == me.id && *new_instance_id == me.id && from_def_id == to_def_id
         )));
         assert_eq!(me.def_id, copier().id);
-        // The Legendary's Taunt, on the copier's 2/2 (+1 from the Legendary's aura).
+        // The Legendary's Taunt, on the copier's 2/2 (+1 from its aura).
         assert!(has(&state, &me.id, KeywordKind::Taunt));
         let view = unit_view(&state, &me);
         assert_eq!((view.attack, view.max_health), (3, 2));
@@ -89,7 +88,7 @@ mod r1850000_copy_a_units_text {
         );
         let mut state = played.state;
         let me = top(&state, P1, 2).expect("the copier in lane 2");
-        // The Radiant text's Lifesteal, on the copier's base face: no Radiant card.
+        // The Radiant text's Lifesteal on the copier's base face.
         assert!(has(&state, &me.id, KeywordKind::Lifesteal));
         assert!(has(&state, &me.id, KeywordKind::Taunt));
         assert!(!me.radiant);
@@ -231,7 +230,7 @@ mod r4839000_a_copied_aura_draws_its_keywords_as_it_lands {
         (state, source, me)
     }
 
-    /// `me` copies `target`'s text (its Radiant text when `radiant`).
+    /// `me` copies `target`'s text, its Radiant text when `radiant`.
     fn copy(state: &mut GameState, me: &str, target: &str, radiant: bool) -> Vec<GameEvent> {
         let mut args = json!({ "target": instance(target) });
         if radiant {
@@ -249,7 +248,6 @@ mod r4839000_a_copied_aura_draws_its_keywords_as_it_lands {
             .collect()
     }
 
-    /// The keywords the card acts with.
     fn acting(state: &GameState, id: &str) -> Vec<KeywordKind> {
         let card = find_instance(state, id).cloned().expect("the card");
         keywords_of(state, &card).iter().map(Keyword::kind).collect()

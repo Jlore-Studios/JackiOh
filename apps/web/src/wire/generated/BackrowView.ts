@@ -3,8 +3,8 @@ import type { FaceDownBackrowView } from "./FaceDownBackrowView";
 import type { PublicBackrowView } from "./PublicBackrowView";
 
 /**
- * A backrow zone: a public card or a face-down trap (§3, §10.8); an empty zone is `None` (TS's `null`). A
- * public card names its `owner` and `controller`, because R33 keys readability on the controller and a
- * steal, swap or rotation can leave it in another's backrow. A face-down zone stays a marker (§10.8, R351).
+ * A backrow zone: a public card or a face-down trap (§3, §10.8, R351). A public card names its `owner` and
+ * `controller`, because R33 keys readability on the controller and a steal, swap or rotation can leave it in
+ * another's backrow.
  */
 export type BackrowView = PublicBackrowView | FaceDownBackrowView;

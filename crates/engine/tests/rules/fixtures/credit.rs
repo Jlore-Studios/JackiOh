@@ -1,5 +1,5 @@
-//! Fixtures for the credit line and Untributable (R1220–R1225, Meditative #89 Jlarna's systems). Ids `cr-*`
-//! from 8200, clear of others (BUILD §0).
+//! Fixtures for the credit line and Untributable (R1220–R1225, Meditative #89 Jlarna's systems). Ids: `cr-*`
+//! from 8200 (BUILD §0).
 
 use jackioh_engine::testkit::*;
 
@@ -39,7 +39,7 @@ fn unit(name: &str, attack: i32, health: i32, index: i32, extra: Value) -> CardD
     )
 }
 
-/// A lending Field Spell: `creditLine` 4, `creditInstalments` 4, `creditLapses` (Jlarna's base face).
+/// `creditLine` 4, `creditInstalments` 4, `creditLapses` (Jlarna's base face).
 pub fn lender() -> CardDef {
     def("lender", "Field Spell", 8200, json!({}))
 }
@@ -59,7 +59,7 @@ pub fn tapper() -> CardDef {
     def("tapper", "Field Spell", 8203, json!({}))
 }
 
-/// An Untributable Unit whose "Tribute this" activation is never usable (R1220).
+/// An Untributable Unit whose "Tribute this" Activate is never usable (R1220).
 pub fn safe() -> CardDef {
     unit(
         "safe",
@@ -87,7 +87,6 @@ pub fn safe_field() -> CardDef {
     )
 }
 
-/// A Unit with a Tribute 1 play cost.
 pub fn tribute_one() -> CardDef {
     unit("tribute-one", 2, 2, 8206, json!({}))
 }
@@ -185,7 +184,6 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// These fixtures over the shared catalog.
 pub fn register() {
     let mut catalog = registered_catalog().clone();
     for card in defs() {
@@ -197,7 +195,6 @@ pub fn register() {
     register_scripts(all);
 }
 
-/// p1's main phase, these fixtures registered, 4 mana.
 pub fn playing(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     state.phase = Phase::Main;

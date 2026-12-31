@@ -1,13 +1,12 @@
-//! Test-only cards for ME-CRAFT (Meditative #17, R880–R883) without `crates/cards`: `pm-crafter` runs the
-//! card's chain. Meditative+ (#1182): potion crafters open it in a potion frame (Jazakus and Jazakus Prime's
-//! Cry, R1182000, R1182001); `pm-scratch-crafter` sets the from-scratch flag (Scratch Pad's, R1182002).
+//! Cards for ME-CRAFT (Meditative #17, R880–R883) without `crates/cards`: `pm-crafter` runs the card's chain.
+//! Meditative+ (#1182): potion crafters open it in a potion frame (Jazakus and Jazakus Prime's Cry, R1182000,
+//! R1182001); `pm-scratch-crafter` sets the from-scratch flag (Scratch Pad's, R1182002).
 
 use std::sync::LazyLock;
 
 use jackioh_engine::effects::{choose_craft, choose_number, chosen_number, chosen_recipe, craft_card};
 use jackioh_engine::testkit::*;
 
-/// The card's script: cost prompt, craft prompt, mint.
 fn crafter_script(radiant: bool) -> Script {
     let open_editor: Hook = hook(move |ctx| match chosen_number(ctx) {
         Some(cost) => vec![choose_craft(json_as(json!({
@@ -38,7 +37,7 @@ fn crafter_script(radiant: bool) -> Script {
     }
 }
 
-/// A potion crafter's script: craft prompt in `mode`'s frame, mint (Meditative+ #16 and #16.1's Cry).
+/// A potion crafter: craft prompt in `mode`'s frame, mint (Meditative+ #16 and #16.1's Cry).
 fn potion_crafter_script(mode: &'static str, radiant: bool) -> Script {
     let mint: Hook = hook(move |ctx| match chosen_recipe(ctx) {
         Some(recipe) => vec![craft_card(json_as(json!({
@@ -77,7 +76,6 @@ fn scratch_crafter_script(radiant: bool) -> Script {
     Script { resume, ..crafter }
 }
 
-/// A fixture Spell `id` at `index`, like `pm-crafter`.
 fn fixture_spell(id: &str, index: &str, name: &str) -> CardDef {
     CardDef {
         id: id.to_string(),
@@ -87,7 +85,6 @@ fn fixture_spell(id: &str, index: &str, name: &str) -> CardDef {
     }
 }
 
-/// `pm-crafter`, the Spell the craft tests cast.
 pub fn crafter() -> CardDef {
     json_as(json!({
         "id": "pm-crafter",
@@ -104,8 +101,7 @@ pub fn crafter() -> CardDef {
     }))
 }
 
-/// `pm-crafter-qd`: it with Quickdraw, so a replay deals it in the opening hand (as `prompts.rs`'s
-/// `quickdraw_of`).
+/// `pm-crafter` with Quickdraw, so a replay deals it in the opening hand (as `prompts.rs`'s `quickdraw_of`).
 pub fn quickdraw_crafter() -> CardDef {
     CardDef {
         id: "pm-crafter-qd".to_string(),
@@ -115,7 +111,6 @@ pub fn quickdraw_crafter() -> CardDef {
     }
 }
 
-/// The crafter's script, `quickdraw` on both faces.
 fn quickdraw_crafter_script(radiant: bool) -> Script {
     let script = crafter_script(radiant);
     let mut flags = script.flags().clone();

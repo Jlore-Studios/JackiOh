@@ -4,7 +4,6 @@
 use std::sync::Arc;
 
 use axum::http::HeaderMap;
-use axum::http::header::SEC_WEBSOCKET_PROTOCOL;
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use jackioh_engine::GameState;
@@ -15,7 +14,7 @@ use jackioh_shared::bot_conduct::{BotPlayMode, BotStanding, admits};
 
 use super::people_store::PeopleSeatKind;
 
-use crate::actor::ws_server::{UpgradeFailure, WS_CLOSE};
+use crate::actor::ws_server::{UpgradeFailure, WS_CLOSE, offered_credential};
 use crate::api::http::{ApiErrorCode, assert_active, count_bot_upgrade};
 use crate::app::App;
 use crate::db::store::Profile;
@@ -30,19 +29,7 @@ pub fn bot_protocol(token: &str) -> String {
 
 /// R7859004: the offered bot token; empty when it does not decode, so it is still refused as a bot's.
 pub fn offered_bot_token(headers: &HeaderMap) -> Option<String> {
-    let encoded = headers
-        .get_all(SEC_WEBSOCKET_PROTOCOL)
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-        .flat_map(|value| value.split(','))
-        .find_map(|protocol| protocol.trim().strip_prefix(WS_BOT_PROTOCOL_PREFIX))?;
-    Some(
-        URL_SAFE_NO_PAD
-            .decode(encoded)
-            .ok()
-            .and_then(|bytes| String::from_utf8(bytes).ok())
-            .unwrap_or_default(),
-    )
+    offered_credential(headers, WS_BOT_PROTOCOL_PREFIX)
 }
 
 /// Who drives a seat's socket: a person's session, or a bot token of the seat's account.
@@ -277,6 +264,7 @@ fn had_a_play(state: &GameState, seat: PlayerId, legal: impl FnOnce() -> Vec<Act
 mod tests {
     use super::*;
     use axum::http::HeaderValue;
+    use axum::http::header::SEC_WEBSOCKET_PROTOCOL;
 
     fn bot(scopes: Vec<BotScope>, standing: BotStanding) -> SeatDriver {
         SeatDriver::Bot {

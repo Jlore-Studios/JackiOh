@@ -1,8 +1,8 @@
 //! ME-HANDCAP, R1143 (docs/meditative-set.md M5, Group E's systems; Meditative #79): a player's hand size for
 //! the rest of the game. `PlayerState.handCap` is absent until `set_hand_cap` sets it, so a game that never
 //! sets one hashes as before (D14). Every hand-cap reader asks `hand_cap_of`, not `HAND_CAP`, and every
-//! full-hand test asks `room_in`: a draw, an add, a take from the other hand. The latest setting holds, at
-//! most `HAND_CAP_MAX`; a hand above a lowered one keeps its cards, and both views show it.
+//! full-hand test asks `room_in`. The latest setting holds, at most `HAND_CAP_MAX`; a hand above a lowered
+//! one keeps its cards, and both views show it.
 
 use jackioh_engine::effects::{add_to_hand, give_from_hand, set_hand_cap};
 use jackioh_engine::testkit::*;
@@ -103,7 +103,7 @@ mod r1143_a_hand_size_for_the_rest_of_the_game {
         let added = run(&mut state, add_to_hand(json_as(json!({ "defId": plain.id }))), P1);
         assert_eq!(state.players[P1].hand.len(), 11);
         assert!(events_of_type(&added, GameEventType::Burned).is_empty());
-        // A card taken from the other hand meets the full hand and burns to the taker's graveyard.
+        // A taken card meets the full hand and burns to the taker's graveyard.
         let taken = run(
             &mut state,
             give_from_hand(json_as(json!({ "from": "enemy", "cards": "all" }))),

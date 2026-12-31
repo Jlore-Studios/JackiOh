@@ -1,4 +1,4 @@
-//! Plague Counters (B5 E19, R471, R689): "Place N" is N placements on one permanent a single prompt names;
+//! Plague Counters (B5 E19, R471, R689): "Place N" is N placements on one permanent named by one prompt;
 //! "Place N on X" is one.
 
 use std::collections::BTreeSet;
@@ -153,7 +153,7 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
         let first = run.state.pending.clone();
         assert_eq!(first.as_ref().map(|p| p.player_id), Some(P1));
         assert_eq!(first.as_ref().map(|p| p.kind), Some(PromptKind::Target));
-        // R68: placer's side first: p1's unit, p2's unit, p2's face-down trap.
+        // R68: placer's side first, then p2's unit and face-down trap.
         assert_eq!(
             first.map(|p| p
                 .options
@@ -166,7 +166,7 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
         assert_eq!(hero_health(&run.state, P2), enemy_before);
 
         run = answer(&run, pick(&trap), None);
-        // `reduce` works on a copy: read the card from the answer's state.
+        // `reduce` works on a copy: read the answer's state.
         let trap_now = run.state.players.p2.backrow[2].clone().expect("the trap");
         assert_eq!(plague_on(&trap_now), 2);
         assert!(run.state.pending.is_none());
@@ -492,7 +492,7 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
             ]
         );
 
-        // A Vanilla slime has no text: nothing multiplies (§6.3 Vanilla).
+        // A Vanilla slime multiplies nothing (§6.3 Vanilla).
         find_instance_mut(&mut *sink.state, &base.id)
             .expect("the slime")
             .vanilla = true;
@@ -777,7 +777,7 @@ mod e19_stats_per_token_auras_and_self_layers {
 
         run = advance(&run, play(&book));
         run = answer(&run, pick(&frail), None);
-        // Both land before any state check: the 1/1 goes once the effect ends.
+        // Both land before any state check: the 1/1 dies once the effect ends.
         assert!(run.state.pending.is_none());
         assert!(run.state.players.p2.units[3].is_none());
         assert_eq!(

@@ -1,6 +1,6 @@
 //! Test-only Activate cards (docs/classic-sets.md B3.2, R384) in Classic and Classic+ shapes, as the engine
 //! cannot depend on the cards crate; a fused card reads each ability in its ingredient's place (R102). Ids
-//! `act-` from 4100, clear of other fixtures.
+//! `act-` from 4100.
 
 #![expect(
     non_upper_case_globals,
@@ -17,7 +17,7 @@ use jackioh_engine::subsystems::hero_power::{
 };
 use jackioh_engine::testkit::*;
 
-/// A cost-0 Core Common, a Unit 2/2 by default (Radiant doubled); `extra`'s other keys overwrite the def.
+/// A cost-0 Core Common, a 2/2 if a Unit (Radiant doubled); `extra`'s other keys overwrite the def.
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let mut rest = if extra.is_object() { extra } else { json!({}) };
     let mut take = |key: &str| rest.as_object_mut().and_then(|object| object.remove(key));
@@ -79,7 +79,6 @@ pub fn notes(state: &GameState) -> Vec<String> {
     }
 }
 
-/// Appends `entry` to the note log, if any.
 pub fn note(entry: impl Into<String>) -> Effect {
     let entry: String = entry.into();
     Effect::new("act:note", move |ctx| {
@@ -262,7 +261,7 @@ pub static asker: LazyLock<CardDef> =
 pub static scepter: LazyLock<CardDef> = LazyLock::new(|| def("scepter", 4111, "Field Spell", json!({})));
 pub const SCEPTER_KEY: &str = "stored";
 
-/// Heroic Power's shape: a copy has its rolled ability (`memory.pick`) and fixed one.
+/// Heroic Power's shape: a rolled ability (`memory.pick`) and a fixed one.
 pub static chooser: LazyLock<CardDef> = LazyLock::new(|| def("chooser", 4112, "Field Spell", json!({})));
 pub const PICK_KEY: &str = "pick";
 
@@ -291,7 +290,7 @@ pub static heroic: LazyLock<CardDef> = LazyLock::new(|| {
 });
 
 /// Classic #7 for real (R102): usable once its text remembered something (`recalled`), noted to show whose
-/// memory each fused ability reads.
+/// memory a fused ability reads.
 pub static keeper: LazyLock<CardDef> = LazyLock::new(|| def("keeper", 4117, "Field Spell", json!({})));
 pub const KEEPER_KEY: &str = "kept";
 
@@ -317,7 +316,7 @@ pub static spark: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Two cards asking one step, each answering its own number: their fusion shows which ingredient a stored
+/// Two cards asking one step, each answering its own number: fused, they show which ingredient a stored
 /// question returns to (R102, R113).
 pub const LOW_TELL: i32 = 1;
 pub const HIGH_TELL: i32 = 5;
@@ -338,11 +337,11 @@ pub static high_teller: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// R3061000, R703: "Activate: Deal 1 damage to two enemy Units", both picks required (fewer offer nothing);
-/// two Ghosts (B5 E5, R450) cost 4 discards.
+/// R3061000, R703: "Activate: Deal 1 damage to two enemy Units", both picks required; two Ghosts (B5 E5,
+/// R450) cost 4 discards.
 pub static pairer: LazyLock<CardDef> = LazyLock::new(|| def("pairer", 4122, "Field Spell", json!({})));
 
-/// The tellers' script: "Activate: ask; the answer notes {tell}", read on re-entry.
+/// The tellers' script: "Activate: ask; the answer notes {tell}".
 fn teller() -> CardScripts {
     faces(Script {
         activations: vec![ability(
@@ -673,7 +672,6 @@ pub static ACTIVATE_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock:
     ])
 });
 
-/// Every Activate fixture over `base` (`CardDefs::new()` for the default).
 pub fn activate_catalog(base: CardDefs) -> CardDefs {
     let mut defs = base;
     for entry in ACTIVATE_DEFS.iter() {

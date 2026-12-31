@@ -1,6 +1,5 @@
-//! Card definitions and the shared vocabulary (SPEC §5, §6.1, §10.6), with the per-seat containers
-//! `PerPlayer` and `PerPlayerOpt` (SURFACE §4.3/§6.4). Script and Effect types need GameState, so live in
-//! `crate::script` (SURFACE §6.4).
+//! Card definitions and shared vocabulary (SPEC §5, §6.1, §10.6), with the per-seat containers (SURFACE
+//! §4.3/§6.4). Script and Effect types need GameState, so live in `crate::script` (SURFACE §6.4).
 
 use indexmap::IndexMap;
 use serde::de::Error as _;
@@ -16,7 +15,6 @@ string_union! {
     }
 }
 
-/// Both seats, in seat order.
 pub const PLAYER_IDS: [PlayerId; 2] = [PlayerId::P1, PlayerId::P2];
 
 pub fn opponent_of(player: PlayerId) -> PlayerId {
@@ -27,12 +25,10 @@ pub fn opponent_of(player: PlayerId) -> PlayerId {
 }
 
 impl PlayerId {
-    /// `opponent_of(self)`.
     pub fn opponent(self) -> PlayerId {
         opponent_of(self)
     }
 
-    /// 0 for p1, 1 for p2.
     pub fn seat(self) -> usize {
         match self {
             PlayerId::P1 => 0,
@@ -41,7 +37,7 @@ impl PlayerId {
     }
 }
 
-/// `Record<PlayerId, T>` (SURFACE §4.3, §6.4): one value per seat.
+/// `Record<PlayerId, T>` (SURFACE §4.3, §6.4).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -58,7 +54,6 @@ impl<T> PerPlayer<T> {
         PerPlayer { p1, p2 }
     }
 
-    /// Both seats' values, in seat order.
     pub fn iter(&self) -> impl Iterator<Item = (PlayerId, &T)> {
         [(PlayerId::P1, &self.p1), (PlayerId::P2, &self.p2)].into_iter()
     }
@@ -91,7 +86,7 @@ impl<T> std::ops::IndexMut<PlayerId> for PerPlayer<T> {
     }
 }
 
-/// `Partial<Record<PlayerId, T>>` (SURFACE §4.3). The serde `bound` keeps `#[serde(default)]` from asking `T:
+/// `Partial<Record<PlayerId, T>>` (SURFACE §4.3). The `bound` keeps `#[serde(default)]` from asking `T:
 /// Default`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[serde(bound(deserialize = "T: Deserialize<'de>"))]
@@ -130,7 +125,6 @@ impl<T> PerPlayerOpt<T> {
         }
     }
 
-    /// The seat's slot, to set or clear.
     pub fn slot(&mut self, player: PlayerId) -> &mut Option<T> {
         match player {
             PlayerId::P1 => &mut self.p1,
@@ -138,13 +132,12 @@ impl<T> PerPlayerOpt<T> {
         }
     }
 
-    /// No seat has a value.
     pub fn is_empty(&self) -> bool {
         self.p1.is_none() && self.p2.is_none()
     }
 }
 
-/// R2702000: a dungeon run's setup change to one deck-list card, by its `index` before the shuffle.
+/// R2702000: a dungeon run's change to one deck-list card, by its `index` before the shuffle.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -172,12 +165,12 @@ string_union! {
 string_union! {
     /// §5: tribes and tags. "Jlockeed" is Core #13 and #14's and Classic+'s (R278). Later ones are family
     /// tags no rule reads unless noted, each admitted by a server migration: Plague (Plague Counters), Wincon
-    /// (R1420's set of cards that win another way), Potion (R1178000), Jelly Bean (R1837000), Swarm
-    /// (R1857000), Legacy (frozen Core copies, R2511000), Starship (Flying and Ranged through the layers,
-    /// R3038000), Stinkyscape+'s (R3535002), the Infinite Assault's doctrines and Commander (R4577001),
-    /// Plagiarized (provenance, never a random deck's theme), Roblox-Tool and Golem (R5235002), Losecon
-    /// (Wincon's mirror; Golem on earlier sets' tokens, R5382000), Miner (S #62 to #66 and the
-    /// Stinkyscape++ Miners, the Miner pool's tag, R5680001), the Vainglorious Items and Heroes (R5865100).
+    /// (R1420's other ways to win), Potion (R1178000), Jelly Bean (R1837000), Swarm (R1857000), Legacy
+    /// (frozen Core copies, R2511000), Starship (Flying and Ranged through the layers, R3038000),
+    /// Stinkyscape+'s (R3535002), the Infinite Assault's doctrines and Commander (R4577001), Plagiarized
+    /// (provenance, never a random deck's theme), Roblox-Tool and Golem (R5235002), Losecon (Wincon's mirror;
+    /// Golem on earlier sets' tokens, R5382000), Miner (S #62 to #66 and the Stinkyscape++ Miners, the Miner
+    /// pool's tag, R5680001), the Vainglorious Items and Heroes (R5865100).
     pub enum Tag {
         Human = "Human",
         Felinor = "Felinor",
@@ -246,7 +239,7 @@ string_union! {
         RollLock = "Roll-Lock",
         /// R10226000: an animal or a monster. No tribal tag.
         Beast = "Beast",
-        /// R10226000: a ship, a Starship Piece or a drone of one. No tribal tag.
+        /// R10226000: a ship, Starship Piece or drone of one. No tribal tag.
         Fleet = "Fleet",
         Currency = "Currency",
         Valor = "Valor",
@@ -255,7 +248,7 @@ string_union! {
 }
 
 string_union! {
-    /// R980: a card's element (Meditative #40 Feng Shui), in Hetu (河图) order 1–5. No tag (R986).
+    /// R980: a card's element (Meditative #40 Feng Shui), in Hetu (河图) order. No tag (R986).
     pub enum CardElement {
         Water = "水",
         Fire = "火",
@@ -266,7 +259,7 @@ string_union! {
 }
 
 string_union! {
-    /// §8: Core's by mechanical complexity, the others' the designer's; every token carries "Token".
+    /// §8: Core's by mechanical complexity, the others' the designer's; every token's is "Token".
     pub enum Rarity {
         Common = "Common",
         Rare = "Rare",
@@ -278,7 +271,7 @@ string_union! {
 }
 
 string_union! {
-    /// Every rarity but Token: a token's printed rarity is display only (B2.5).
+    /// Every rarity but Token: a token's printed one is display only (B2.5).
     pub enum PrintedRarity {
         Common = "Common",
         Rare = "Rare",
@@ -289,8 +282,9 @@ string_union! {
 }
 
 string_union! {
-    /// R1437000: what kind of thing a card is, which picks its animations and nothing else
-    /// (`https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/8-flavor.md`). No rule, pool or AI reads it.
+    /// R1437000: what kind of thing a card is, for its animations only
+    /// (`https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/8-flavor.md`).
+    /// No rule, pool or AI reads it.
     pub enum Flavor {
         Physical = "Physical",
         Brute = "Brute",
@@ -310,40 +304,36 @@ string_union! {
     }
 }
 
-/// R3114000: where a set stands; the set lists are the table's rows at a stage, in order.
+/// R3114000: where a set stands; each set list is the table's rows at a stage, in order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SetStage {
-    /// Ships (R380, R1420): in the catalog order and every pool that names no set.
+    /// R380, R1420: in the catalog order and every pool that names no set.
     Shipped,
-    /// In the catalog order before it ships (R1420), but in no deck, no pool that names no set and no list a
-    /// player reads.
+    /// In the catalog order before it ships (R1420), but in no deck, set-less pool or list a player reads.
     Held,
     /// For single-player modes (R1846001): never shipped nor in the catalog order; only `everySet` reaches
     /// it.
     SinglePlayer,
-    /// A single-player set held while built card by card (R4577000, amending R1846001): only a pool naming
-    /// the set (`set`) or its cards (`defId`), or the testkit's `preview_sets`, reaches it, not `everySet`.
-    /// Opening its mode makes it `SinglePlayer`; the Puzzle Box (R8363000) and Battlegrounds (R9249052)
-    /// sets stay held for good.
+    /// A single-player set held while built (R4577000, amending R1846001): only a pool naming the set (`set`)
+    /// or its cards (`defId`), or the testkit's `preview_sets`, reaches it, not `everySet`. Opening its mode
+    /// makes it `SinglePlayer`; the Puzzle Box (R8363000) and Battlegrounds (R9249052) sets stay held for
+    /// good.
     HeldSinglePlayer,
 }
 
-/// R3114000: a set table row, every fact the code reads per set.
+/// R3114000: every fact the code reads per set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SetRow {
     pub set: SetName,
     pub stage: SetStage,
-    /// B2.2: the set's card id segment (`meditativeplus-011`); its scripts folder adds `_` between words
-    /// (`meditative_plus`).
+    /// B2.2: its card id segment (`meditativeplus-011`); its scripts folder adds `_` between words.
     pub segment: &'static str,
-    /// What `spec check` reads before a `#` as the set (`M+ #14`), besides its name.
+    /// The set as `spec check` reads it before a `#` (`M+ #14`), besides its name.
     pub abbreviation: Option<&'static str>,
-    /// R3114001: the share `(part, whole)` of the set's non-token cards the shadow ban may hold (§9.9,
-    /// R732000).
+    /// R3114001: the share `(part, whole)` of its non-token cards the shadow ban may hold (§9.9, R732000).
     pub shadow_ban_share: Option<(usize, usize)>,
 }
 
-/// Generates `SetName` and `SET_TABLE` from the set table's rows.
 macro_rules! set_table {
     ($( $variant:ident = $name:literal { stage: $stage:ident, segment: $segment:literal, abbreviation: $abbreviation:expr, shadow_ban_share: $share:expr $(,)? } ),+ $(,)?) => {
         string_union! {
@@ -354,7 +344,7 @@ macro_rules! set_table {
             pub enum SetName { $( $variant = $name ),+ }
         }
 
-        /// R3114000: every set's row, in `SetName`'s order (`set_row` indexes it).
+        /// R3114000: in `SetName`'s order (`set_row` indexes it).
         pub const SET_TABLE: &[SetRow] = &[
             $( SetRow {
                 set: SetName::$variant,
@@ -367,7 +357,7 @@ macro_rules! set_table {
     };
 }
 
-/// Whether `stage` is in `stages`; a `const fn`, so `as u8` stands in for `==`.
+/// A `const fn`, so `as u8` stands in for `==`.
 const fn stage_in(stage: SetStage, stages: &[SetStage]) -> bool {
     let mut at = 0;
     while at < stages.len() {
@@ -379,7 +369,6 @@ const fn stage_in(stage: SetStage, stages: &[SetStage]) -> bool {
     false
 }
 
-/// How many rows are at one of `stages`.
 const fn count_in(stages: &[SetStage]) -> usize {
     let mut count = 0;
     let mut at = 0;
@@ -392,7 +381,6 @@ const fn count_in(stages: &[SetStage]) -> usize {
     count
 }
 
-/// The sets of the rows at one of `stages`, in table order.
 const fn sets_in<const N: usize>(stages: &[SetStage]) -> [SetName; N] {
     let mut sets = [SetName::Core; N];
     let mut count = 0;
@@ -418,22 +406,20 @@ const HELD_SINGLE_PLAYER_STAGES: &[SetStage] = &[SetStage::HeldSinglePlayer];
 /// R2194000, Stinkyscape+ R3535000, Felinors vs Humans R5235000, R5222000, Stinkyscape++ R5680000, R5677000.
 pub const CATALOG_SETS: [SetName; count_in(CATALOG_STAGES)] = sets_in(CATALOG_STAGES);
 
-/// R1420: whether `SHIPPED_SETS` lists the set.
+/// R1420: `SHIPPED_SETS` lists it.
 pub fn set_ships(set: SetName) -> bool {
     SHIPPED_SETS.contains(&set)
 }
 
-/// R1846001: the `SinglePlayer` rows (R3114000): in no deck and no pool that names no set, but `everySet`
-/// reaches them.
+/// R1846001: the `SinglePlayer` rows (R3114000): in no deck or set-less pool, but `everySet` reaches them.
 pub const SINGLE_PLAYER_SETS: [SetName; count_in(SINGLE_PLAYER_STAGES)] = sets_in(SINGLE_PLAYER_STAGES);
 
-/// R4577000: the `HeldSinglePlayer` rows (R3114000), reached only by a pool naming the set or the testkit's
-/// preview.
+/// R4577000: the `HeldSinglePlayer` rows (R3114000), reached only by a pool naming the set or the testkit.
 pub const HELD_SINGLE_PLAYER_SETS: [SetName; count_in(HELD_SINGLE_PLAYER_STAGES)] =
     sets_in(HELD_SINGLE_PLAYER_STAGES);
 
 /// R1371: the last of `SHIPPED_SETS`, which "More cards from the newest set" (R1372, R1373) leans a random
-/// deck on at deal time; a testkit preview (R1420) never is.
+/// deck on when dealt; never a testkit preview (R1420).
 pub fn newest_shipped_set() -> SetName {
     SHIPPED_SETS[SHIPPED_SETS.len() - 1]
 }
@@ -443,22 +429,21 @@ pub const fn set_row(set: SetName) -> &'static SetRow {
     &SET_TABLE[set as usize]
 }
 
-/// R3114001: how many of a set's `cards` non-token cards the shadow ban may hold, rounded down.
+/// R3114001: how many of a set's `cards` non-tokens the shadow ban may hold, rounded down.
 pub fn shadow_ban_ceiling(set: SetName, cards: usize) -> Option<usize> {
     set_row(set)
         .shadow_ban_share
         .map(|(part, whole)| cards * part / whole)
 }
 
-/// The `Shipped` rows (R3114000), in catalog order: a pool that names no set draws only from them (R380,
-/// R1420).
+/// The `Shipped` rows (R3114000), in catalog order: all a pool that names no set draws from (R380, R1420).
 pub const SHIPPED_SETS: [SetName; count_in(SHIPPED_STAGES)] = sets_in(SHIPPED_STAGES);
 
 // The set table (R3114000). It sits directly under `SHIPPED_SETS` and ends in a `];` line: the sweep workflow
 // (`.github/workflows/sweep.yml`, R1678000) diffs this file from `pub const SHIPPED_SETS` to the first `];`
-// between a push's base and head to see whether a set shipped. Rows are only appended: a row's place is its
-// set's in `SetName`, the catalog order (R1420) and the deck codes' card numbers (R1410). A set is added
-// `Held` (single-player: `HeldSinglePlayer`) and ships as `Shipped` (opens as `SinglePlayer`, R4577000).
+// over a push to see whether a set shipped. Rows are only appended: a row's place is its set's in `SetName`,
+// the catalog order (R1420) and the deck codes' card numbers (R1410). A set is added `Held` (single-player:
+// `HeldSinglePlayer`) and ships as `Shipped` (opens as `SinglePlayer`, R4577000).
 set_table![
     Core = "Core" { stage: Shipped, segment: "core", abbreviation: None, shadow_ban_share: None },
     Classic = "Classic" { stage: Shipped, segment: "classic", abbreviation: Some("C"), shadow_ban_share: None },
@@ -481,28 +466,26 @@ set_table![
 ];
 
 /// R924000: what "More cards from" picks for a Random deck (R1372, R1373): the newest shipped set, resolved
-/// when dealt (R1371), or one shipped set (R1420). Written `"newest"` or the set's name; no wire struct
-/// carries it, so TS's `LeanPick` is hand-written (`apps/web/src/wire/catalog.ts`).
+/// when dealt (R1371), or one shipped set (R1420), written `"newest"` or its name. No wire struct carries it,
+/// so TS's `LeanPick` is hand-written (`apps/web/src/wire/catalog.ts`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum LeanPick {
-    /// The newest shipped set when the deck is dealt.
     Newest,
-    /// One shipped set.
     Set(SetName),
 }
 
-/// R924000: how `LeanPick::Newest` is written.
+/// R924000: `LeanPick::Newest`, written.
 pub const LEAN_NEWEST: &str = "newest";
 
 impl LeanPick {
-    /// R924000: the picker's choices after "none": "newest", then every shipped set.
+    /// R924000: the picker's choices after "none".
     pub fn choices() -> Vec<LeanPick> {
         std::iter::once(LeanPick::Newest)
             .chain(SHIPPED_SETS.iter().map(|set| LeanPick::Set(*set)))
             .collect()
     }
 
-    /// `"newest"` or a shipped set's name; anything else is `None`.
+    /// `"newest"` or a shipped set's name, else `None`.
     pub fn parse(text: &str) -> Option<LeanPick> {
         if text == LEAN_NEWEST {
             return Some(LeanPick::Newest);
@@ -513,7 +496,6 @@ impl LeanPick {
             .map(|set| LeanPick::Set(*set))
     }
 
-    /// `parse`'s inverse.
     pub fn as_str(self) -> &'static str {
         match self {
             LeanPick::Newest => LEAN_NEWEST,
@@ -521,7 +503,7 @@ impl LeanPick {
         }
     }
 
-    /// The set leaned on, asked when the deck is dealt.
+    /// Asked when the deck is dealt.
     pub fn resolve(self) -> SetName {
         match self {
             LeanPick::Newest => newest_shipped_set(),
@@ -529,7 +511,7 @@ impl LeanPick {
         }
     }
 
-    /// R6368000: `resolve` within `format`; a set outside it is `None`.
+    /// R6368000: `resolve`; a set outside `format` is `None`.
     pub fn resolve_in(self, format: Option<Format>) -> Option<SetName> {
         let Some(format) = format else {
             return Some(self.resolve());
@@ -541,7 +523,7 @@ impl LeanPick {
     }
 }
 
-/// R6368000: a format's row, the sets a deck dealt in it draws from (§9.9).
+/// R6368000: a format, with the sets its decks draw from (§9.9).
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -556,15 +538,14 @@ pub struct FormatRow {
     pub sets: &'static [SetName],
 }
 
-/// Generates `Format` and `FORMAT_TABLE` from the format table's rows.
 macro_rules! format_table {
     ($( $variant:ident = $id:literal { name: $name:literal, sets: [$( $set:ident ),+ $(,)?] } ),+ $(,)?) => {
         string_union! {
-            /// R6368000: a format, the sets one game's random decks deal from (§9.9), written by its id.
+            /// R6368000: the sets one game's random decks deal from (§9.9), written by its id.
             pub enum Format { $( $variant = $id ),+ }
         }
 
-        /// R6368000: every format's row, in `Format`'s order.
+        /// R6368000: in `Format`'s order.
         pub const FORMAT_TABLE: &[FormatRow] = &[
             $( FormatRow {
                 format: Format::$variant,
@@ -575,7 +556,7 @@ macro_rules! format_table {
     };
 }
 
-// The format table (R6368000). Rows are only appended: two `random` picks draw in this order.
+// R6368000. Rows are only appended: two `random` picks draw in this order.
 format_table![
     Core = "core" { name: "Core", sets: [Core] },
     Classic = "classic" { name: "Classic", sets: [Core, Classic, ClassicPlus] },
@@ -597,13 +578,13 @@ impl Format {
         self.sets().contains(&set)
     }
 
-    /// R1371 within a format: the last of `SHIPPED_SETS` it holds.
+    /// R1371 within a format: its last of `SHIPPED_SETS`.
     pub fn newest_set(self) -> Option<SetName> {
         SHIPPED_SETS.iter().rev().copied().find(|set| self.holds(*set))
     }
 }
 
-/// R6368000: a player's pick to be paired on: every shipped set (R380), any format or one.
+/// R6368000: a player's pairing pick: every shipped set (R380), any format or one.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -621,7 +602,7 @@ pub enum FormatPick {
 }
 
 impl FormatPick {
-    /// R6372000: the default pick, which a wire shape leaves off.
+    /// R6372000: the default, which a wire shape leaves off.
     pub fn is_all(&self) -> bool {
         *self == FormatPick::All
     }
@@ -659,14 +640,14 @@ impl<'de> Deserialize<'de> for LeanPick {
 pub enum CardCost {
     /// A printed number.
     Fixed(i32),
-    /// "X": the player chooses X (R348), or the card says what X is.
+    /// "X": the player's choice (R348), or what the card says.
     X,
-    /// Pay `base`, or `embiggen` for the embiggened play (R81).
+    /// `base`, or `embiggen` for the embiggened play (R81).
     Embiggen { base: i32, embiggen: i32 },
 }
 
 impl CardCost {
-    /// R5109000: the premium B - A, on top of the normal version's finished price.
+    /// R5109000: B - A, on top of the normal version's finished price.
     pub const fn embiggen_premium(&self) -> Option<i32> {
         match *self {
             CardCost::Embiggen { base, embiggen } => Some(embiggen - base),
@@ -731,7 +712,7 @@ pub enum Keyword {
     DivineShield,
     Trample,
     Cleave,
-    /// R346: its damage, a unit's or a spell's, ignores Armor (§4.4 step 2).
+    /// R346: its damage, unit's or spell's, ignores Armor (§4.4 step 2).
     Pierce,
     Indestructible,
     Immutable,
@@ -744,16 +725,16 @@ pub enum Keyword {
     Lucky {
         n: i32,
     },
-    /// R383: a Field Spell, Trap or Field Trap that steps into a unit zone as a Unit (B3.1).
+    /// R383: a Field Spell, Trap or Field Trap stepping into a unit zone as a Unit (B3.1).
     Animated,
-    /// R383: animated at its controller's start of turn, back in its backrow zone at their cleanup.
+    /// R383: animated from its controller's start of turn to their cleanup.
     #[serde(rename = "Animated on your turn")]
     AnimatedOnYourTurn,
-    /// R385: the count starts when the card enters the field (B3.3).
+    /// R385: counts from when the card enters the field (B3.3).
     Brittle {
         n: i32,
     },
-    /// §4.4: a Spell its controller casts deals N more damage per hit (E6). Printed "Spell Damage +N".
+    /// §4.4: a Spell its controller casts deals N more damage per hit (E6).
     #[serde(rename = "Spell Damage")]
     SpellDamage {
         n: i32,
@@ -768,44 +749,44 @@ pub enum Keyword {
     /// R636: a Unit may attack twice each turn.
     Windfury,
     /// R637: discarded from its owner's hand at the end of their turn; not temporary mana (§2.3). R2179001:
-    /// Temporary X counts down 1 each such end, discarded at 0; a plain Temporary is Temporary 1, unnumbered
-    /// so older catalogs and logs read and hash as before.
+    /// Temporary X counts down 1 each such end, discarded at 0; a plain one is Temporary 1, unnumbered so
+    /// older catalogs and logs read and hash as before.
     Temporary {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         n: Option<i32>,
     },
-    /// A Unit may attack and switch position in the same turn (R49).
+    /// May attack and switch position in the same turn (R49).
     Deft,
-    /// R1220: no Tribute cost may take this card, and every Sacrifice of it does nothing.
+    /// R1220: no Tribute cost may take it, and Sacrificing it does nothing.
     Untributable,
-    /// R1086: a Unit played onto one of its controller's Units, resolving on top before fusing (ME-EQUIP). In
-    /// no random keyword pool (R21); Magnetic still reads (R781000).
+    /// R1086: a Unit played onto one of its controller's, resolving on top before fusing (ME-EQUIP). In no
+    /// random keyword pool (R21); Magnetic still reads (R781000).
     #[serde(alias = "Magnetic")]
     Equip,
-    /// R783000: a Unit that takes no damage back when it attacks, unless the defender is Ranged.
+    /// R783000: takes no damage back when it attacks, unless the defender is Ranged.
     Ranged,
-    /// R783002: a Unit only a Flying or Ranged Unit may attack, unless it is in Defense Position.
+    /// R783002: only a Flying or Ranged Unit may attack it, unless it is in Defense Position.
     Flying,
-    /// R783004: a card that is not a Trap may be played face-down as one, and revealed by its Activate.
+    /// R783004: a non-Trap that may be played face-down as one, revealed by its Activate.
     Cloaked,
-    /// R783010: a Unit Locks its zone as it arrives, a Trap its backrow zone as it is revealed.
+    /// R783010: a Unit Locks its zone as it arrives, a Trap its own as it is revealed.
     Crater,
-    /// R783012: a card that may be played once from its owner's graveyard, at its cost.
+    /// R783012: may be played once from its owner's graveyard, at its cost.
     Flashback,
     /// R1838000: its owner may Trade it from hand in their main phase, up to their Trades a turn.
     Tradable,
-    /// R7760020: its owner may Disenchant it from hand in their main phase: it goes to their graveyard for its
-    /// effect and stays there (`disenchant.rs`).
+    /// R7760020: its owner may Disenchant it from hand in their main phase: it goes to their graveyard for
+    /// its effect and stays (`disenchant.rs`).
     Disenchant,
     /// R1852000: no rule until the card dies, when a copy fuses into its owner's Dormant Starship
     /// (`starship.rs`). An Equip does not pass it on (R1852001).
     #[serde(rename = "Starship Piece")]
     StarshipPiece,
-    /// R3038001: kept for the shipped catalog snapshots that print it on the Drone Battleships, and replays
-    /// folding under them (R767000). A launched Starship takes the tag instead (R3038000).
+    /// R3038001: kept for shipped catalog snapshots that print it on the Drone Battleships, and replays under
+    /// them (R767000). A launched Starship takes the tag instead (R3038000).
     Starship,
-    /// R2657000: never in Defense Position, replacing `StaticFlags::never_defense`.
+    /// R2657000: never in Defense Position.
     #[serde(rename = "Can't Defend")]
     CantDefend,
     /// R3535002 (SP3 E1): no rule yet.
@@ -818,28 +799,28 @@ pub enum Keyword {
     Toxic {
         n: i32,
     },
-    /// R3535002 (SP3 E4). R3546000: two lanes wide in both rows, four zones (`giga.rs`).
+    /// R3535002 (SP3 E4). R3546000: two lanes wide in both rows (`giga.rs`).
     #[serde(rename = "GIGA")]
     Giga,
-    /// R3535002 (SP3 E3). R3543000: a Unit's backrow placement, innate to Flying; R3828000: a Unit's alone.
+    /// R3535002 (SP3 E3). R3543000: backrow placement, innate to Flying; R3828000: a Unit's alone.
     Flexible,
-    /// R3535002 (SP3 E3). R3543003: after it attacks and destroys a Unit, it may attack again.
+    /// R3535002 (SP3 E3). R3543003: may attack again after its attack destroys a Unit.
     Frenzy,
-    /// R3535002 (SP3 E3). R3543002: "Can't be attacked" as a keyword, implying Can't Defend.
+    /// R3535002 (SP3 E3). R3543002: can't be attacked, implying Can't Defend.
     Evasive,
-    /// R3535002 (SP3 E5). R3548000: the Woozy counter; Tipsy still reads (R5181000).
+    /// R3535002 (SP3 E5). R3548000: a counter; Tipsy still reads (R5181000).
     #[serde(alias = "Tipsy")]
     Woozy {
         n: i32,
     },
-    /// R5236000: uses shared by every Activate on the card (`durability_left`); at 0 Activates are refused
+    /// R5236000: uses shared by all the card's Activates (`durability_left`); at 0 they are refused
     /// (R5236001) and a non-Unit goes to its graveyard (R5236002).
     Durability {
         n: i32,
     },
-    /// R5236010: a hit that lowers this Unit's Health destroys it, as if every source were Poisonous.
+    /// R5236010: any hit that lowers its Health destroys it, as if Poisonous.
     Fragile,
-    /// R5236020: each luck roll of the card counts this much less Lucky (`query::lucky_on`).
+    /// R5236020: the card's luck rolls each count this much less Lucky (`query::lucky_on`).
     Unlucky {
         n: i32,
     },
@@ -847,8 +828,8 @@ pub enum Keyword {
     Crit {
         n: i32,
     },
-    /// R10308000: a Unit stands in three unit zones, its whole side once GIGA (`giga.rs`), implying Can't
-    /// Defend (R10308001).
+    /// R10308000: stands in three unit zones, its whole side once GIGA (`giga.rs`), implying Can't Defend
+    /// (R10308001).
     Wide,
     /// R10343020: placed onto a Unit it stands at its left, in front.
     #[serde(rename = "Two-Man-L")]
@@ -859,7 +840,6 @@ pub enum Keyword {
 }
 
 string_union! {
-    /// `Keyword["kind"]`.
     pub enum KeywordKind {
         Taunt = "Taunt",
         Rush = "Rush",
@@ -893,15 +873,15 @@ string_union! {
         /// R1086 (ME-EQUIP); Magnetic reads as it, never written (R781000).
         #[serde(alias = "Magnetic")]
         Equip = "Equip",
-        /// #783's five keywords (R783000, R783002, R783004, R783010, R783012).
+        /// #783's five (R783000, R783002, R783004, R783010, R783012).
         Ranged = "Ranged",
         Flying = "Flying",
         Cloaked = "Cloaked",
         Crater = "Crater",
         Flashback = "Flashback",
-        /// R1838000: the Trade's keyword (`trade.rs`).
+        /// R1838000 (`trade.rs`).
         Tradable = "Tradable",
-        /// R7760020: the Disenchant's keyword (`disenchant.rs`).
+        /// R7760020 (`disenchant.rs`).
         Disenchant = "Disenchant",
         /// Stinkyscape's Starship (R1852000, R1852003).
         StarshipPiece = "Starship Piece",
@@ -909,18 +889,17 @@ string_union! {
         CantDefend = "Can't Defend",
         /// R3535002 (SP3 E1): no rule yet.
         Evolve = "Evolve",
-        /// R3535002 (SP3 E2): no rule yet. R3540001: its tick's hit's `via`; the counter is `Counters.burn`.
+        /// R3535002 (SP3 E2). R3540001: its tick's hit's `via`; the counter is `Counters.burn`.
         Burn = "Burn",
-        /// R3535002 (SP3 E2): no rule yet. R3540001: its tick's hit's `via`; the counter is `Counters.toxic`.
+        /// R3535002 (SP3 E2). R3540001: its tick's hit's `via`; the counter is `Counters.toxic`.
         Toxic = "Toxic",
-        /// R3535002 (SP3 E4). R3546000: two lanes wide in both rows, four zones (`giga.rs`).
+        /// R3535002 (SP3 E4), R3546000.
         Giga = "GIGA",
-        /// R3535002 (SP3 E3). R3543000: a Unit's backrow placement, innate to Flying; R3828000: a Unit's
-        /// alone.
+        /// R3535002 (SP3 E3), R3543000, R3828000.
         Flexible = "Flexible",
-        /// R3535002 (SP3 E3). R3543003: after it attacks and destroys a Unit, it may attack again.
+        /// R3535002 (SP3 E3), R3543003.
         Frenzy = "Frenzy",
-        /// R3535002 (SP3 E3). R3543002: "Can't be attacked" as a keyword, implying Can't Defend.
+        /// R3535002 (SP3 E3), R3543002.
         Evasive = "Evasive",
         /// R3535002 (SP3 E5); Tipsy reads as it, never written (R5181000).
         #[serde(alias = "Tipsy")]
@@ -929,9 +908,9 @@ string_union! {
         Durability = "Durability",
         /// R5236010: any hit that lowers its Health destroys it.
         Fragile = "Fragile",
-        /// R5236020: less Lucky on each luck roll (net luck may go below 0).
+        /// R5236020: net luck may go below 0.
         Unlucky = "Unlucky",
-        /// R5865000: the crit chance in percent.
+        /// R5865000: in percent.
         Crit = "Crit",
         /// R10308000: three unit zones, the whole side once GIGA, implying Can't Defend.
         Wide = "Wide",
@@ -947,11 +926,10 @@ impl KeywordKind {
     pub const RETIRED: &'static [KeywordKind] = &[KeywordKind::ImmuneToTribalHate];
 }
 
-/// Every keyword kind, retired ones included; R21's random pool is narrower (engine config).
+/// Retired ones included; R21's random pool is narrower (engine config).
 pub const KEYWORD_KINDS: &[KeywordKind] = KeywordKind::ALL;
 
 impl Keyword {
-    /// `keyword.kind`.
     pub fn kind(&self) -> KeywordKind {
         match self {
             Keyword::Taunt => KeywordKind::Taunt,
@@ -1013,7 +991,7 @@ impl Keyword {
     /// R2179001: Temporary 1, its number unwritten.
     pub const TEMPORARY: Keyword = Keyword::Temporary { n: None };
 
-    /// The keyword's number; a Temporary's only where printed or given (R2179001).
+    /// Its number; a Temporary's only where printed or given (R2179001).
     pub fn n(&self) -> Option<i32> {
         match *self {
             Keyword::Armor { n }
@@ -1031,7 +1009,6 @@ impl Keyword {
         }
     }
 
-    /// The keyword of `kind`, carrying `n` if numbered.
     pub fn of_kind(kind: KeywordKind, n: i32) -> Keyword {
         match kind {
             KeywordKind::Taunt => Keyword::Taunt,
@@ -1102,7 +1079,7 @@ pub fn has_keyword(keywords: &[Keyword], kind: KeywordKind) -> bool {
     keywords.iter().any(|k| k.kind() == kind)
 }
 
-/// Total Armor across every source (§10.4).
+/// Summed across every source (§10.4).
 pub fn armor_of(keywords: &[Keyword]) -> i32 {
     keywords.iter().fold(0, |sum, k| match k {
         Keyword::Armor { n } => sum + n,
@@ -1110,7 +1087,7 @@ pub fn armor_of(keywords: &[Keyword]) -> i32 {
     })
 }
 
-/// The shape of `CardFace.xStats`, `CardInstance.buffs` and `CardInstance.statsOverride`.
+/// `CardFace.xStats`, `CardInstance.buffs` and `CardInstance.statsOverride`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -1123,8 +1100,7 @@ pub struct AttackHealth {
     pub health: i32,
 }
 
-/// A card's base or radiant form (§5). Spells have no stats; an Animated backrow card (B3.1) prints its
-/// Unit's.
+/// A card's base or radiant form (§5). Spells have no stats; an Animated backrow card (B3.1) has its Unit's.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1133,8 +1109,8 @@ pub struct AttackHealth {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct CardFace {
-    /// B2.7: the face's type where it differs from the card's (Classic+ #22's Radiant face, a Field Trap); a
-    /// card's type is its running face's (§5.2).
+    /// B2.7: where it differs from the card's (Classic+ #22's Radiant face, a Field Trap); a card's type is
+    /// its running face's (§5.2).
     #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub type_: Option<CardType>,
@@ -1144,24 +1120,24 @@ pub struct CardFace {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub health: Option<i32>,
-    /// B2.7: "[3X/3X]" stats (Classic+ #69): these multiples of the X paid, on top of the printed
-    /// `attack` and `health` (R10343009).
+    /// B2.7: "[3X/3X]" stats (Classic+ #69): multiples of the X paid, on top of the printed `attack` and
+    /// `health` (R10343009).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub x_stats: Option<AttackHealth>,
     pub keywords: Vec<Keyword>,
-    /// The base face's §8 cell, or the Radiant one written out in full by §8's Conventions (R277). A tunable
-    /// number (`CardDef.params`, B3.4) is written `{key}` for `fill_params`.
+    /// The base face's §8 cell, or the Radiant one written out by §8's Conventions (R277). A tunable number
+    /// (`CardDef.params`, B3.4) is `{key}` for `fill_params`.
     pub text: String,
-    /// ME-GRANT (MD-D13): the Death abilities this face grants, by key, each its quoted text;
-    /// `grants::grant_texts` fills the view's text from the instance's data.
+    /// ME-GRANT (MD-D13): the quoted Death abilities this face grants, by key; `grants::grant_texts` fills
+    /// the view's text from the instance's data.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub grants: Option<IndexMap<String, String>>,
 }
 
 string_union! {
-    /// Which way a number is better for the card's controller.
+    /// Which way is better for the card's controller.
     pub enum ParamBetter {
         Up = "up",
         Down = "down",
@@ -1178,8 +1154,8 @@ string_union! {
 
 string_union! {
     /// When a number is read (R1748000, R3888001): only by a run-once line (Cry, Combo, Cast on draw, "When
-    /// awoken:", Evolve), in a hand or deck, or in a graveyard; R3888000's table says where a Buff or Nerf of
-    /// it is live.
+    /// awoken:", Evolve), in a hand or deck, or in a graveyard; R3888000's table says where tuning it is
+    /// live.
     pub enum ParamRead {
         Cry = "cry",
         Combo = "combo",
@@ -1192,15 +1168,14 @@ string_union! {
 }
 
 string_union! {
-    /// Which face of a card.
     pub enum FaceKind {
         Base = "base",
         Radiant = "radiant",
     }
 }
 
-/// B3.4 rule 5: a number Degrade, Upgrade and KY's Constant may move; texts write it `{key}`, scripts read
-/// `param(ctx, key)`.
+/// B3.4 rule 5: a number Degrade, Upgrade and KY's Constant may move: `{key}` in texts, `param(ctx, key)` in
+/// scripts.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1211,13 +1186,11 @@ string_union! {
 pub struct Param {
     /// Written `{key}` in texts; unique within the card.
     pub key: String,
-    /// Printed on the base face.
     pub base: i32,
-    /// Printed on the Radiant face.
     pub radiant: i32,
     /// An Upgrade moves it this way, a Degrade the other.
     pub better: ParamBetter,
-    /// How far one Degrade or Upgrade moves it (B3.4: 1 up to 5, 2 for 6–12, a quarter above).
+    /// How far one Degrade or Upgrade moves it (B3.4: 1 to 5, 2 for 6–12, a quarter above).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub step: Option<i32>,
@@ -1229,21 +1202,21 @@ pub struct Param {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub max: Option<i32>,
-    /// R749, R1431: the one face a tuning may move it on, when only that face prints it; absent, both.
+    /// R749, R1431: the one face a tuning may move it on, when only that one prints it; absent, both.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tuned_on: Option<ParamTunedOn>,
-    /// R1430: the Activate ability (by id, R103, R752) the number belongs to: a tuning reaches it only while
-    /// the card has it, and keeps while it has another. Absent, any.
+    /// R1430: the Activate ability (by id, R103, R752) it belongs to: a tuning reaches it only while the card
+    /// has it, and keeps while it has another. Absent, any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub power: Option<String>,
-    /// R3888001 (after R1748000's `cry`): the one kind of line that reads the number, so a Nerf or Buff draws
-    /// it only where R3888000's table calls that live; absent, the lasting text.
+    /// R3888001 (after R1748000's `cry`): the one kind of line that reads it, so a Nerf or Buff draws it only
+    /// where R3888000's table calls that live; absent, the lasting text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub read: Option<ParamRead>,
-    /// R3888001 (after R2261001): the one face `read` holds on, when the other face's lasting text reads the
+    /// R3888001 (after R2261001): the one face `read` holds on, when the other's lasting text reads the
     /// number too; absent, every face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -1251,7 +1224,6 @@ pub struct Param {
 }
 
 impl Param {
-    /// Its printed value on `face`.
     pub fn on(&self, face: FaceKind) -> i32 {
         match face {
             FaceKind::Base => self.base,
@@ -1259,7 +1231,7 @@ impl Param {
         }
     }
 
-    /// R3888001: `read` on the face `radiant` says, `None` if `read_on` names the other.
+    /// R3888001: `read` on that face, `None` if `read_on` names the other.
     pub fn read_on_face(&self, radiant: bool) -> Option<ParamRead> {
         match self.read_on {
             Some(FaceKind::Base) if radiant => None,
@@ -1269,12 +1241,12 @@ impl Param {
     }
 }
 
-// A tunable number in a face's text (B3.4 rule 5, R482): `{key}` alone, or `{key|singular|plural}` with its
-// agreeing words ("Draw {draw|card|cards}."), so a text reads right at any tuned value. `param_placeholders`
-// and `fill_params` hand-match the client's `PARAM_PLACEHOLDER` regex (a pure crate has no regex crate,
-// SURFACE §3).
+// A tunable number in a face's text (B3.4 rule 5, R482): `{key}`, or `{key|singular|plural}` with its
+// agreeing words ("Draw {draw|card|cards}."), right at any tuned value. `param_placeholders` and
+// `fill_params` hand-match the client's `PARAM_PLACEHOLDER` regex (a pure crate has no regex crate, SURFACE
+// §3).
 
-/// One placeholder: its key and, for the agreeing form, both wordings.
+/// Its key and, for the agreeing form, both wordings.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1292,14 +1264,13 @@ pub struct ParamPlaceholder {
     pub many: Option<String>,
 }
 
-/// One `PARAM_PLACEHOLDER` match: its end byte and groups.
 struct PlaceholderMatch<'t> {
     end: usize,
     key: &'t str,
     words: Option<(&'t str, &'t str)>,
 }
 
-/// `PARAM_PLACEHOLDER` at the `{` at `start`; the key class excludes `|` and `}`, so no backtracking.
+/// `PARAM_PLACEHOLDER` at `start`; the key class excludes `|` and `}`, so no backtracking.
 fn placeholder_at(text: &str, start: usize) -> Option<PlaceholderMatch<'_>> {
     let bytes = text.as_bytes();
     let mut at = start + 1;
@@ -1346,7 +1317,7 @@ fn placeholder_at(text: &str, start: usize) -> Option<PlaceholderMatch<'_>> {
     }
 }
 
-/// Every non-overlapping match, left to right (`matchAll`).
+/// Non-overlapping, left to right (`matchAll`).
 fn placeholders(text: &str) -> Vec<(usize, PlaceholderMatch<'_>)> {
     let mut out = Vec::new();
     let mut at = 0;
@@ -1363,7 +1334,6 @@ fn placeholders(text: &str) -> Vec<(usize, PlaceholderMatch<'_>)> {
     out
 }
 
-/// Every placeholder in `text`, in order.
 pub fn param_placeholders(text: &str) -> Vec<ParamPlaceholder> {
     placeholders(text)
         .into_iter()
@@ -1382,8 +1352,8 @@ pub fn param_placeholders(text: &str) -> Vec<ParamPlaceholder> {
         .collect()
 }
 
-/// A face's text filled from `values` (an instance's numbers) or the printed ones; unknown keys stay. Pure,
-/// so the client, tests and R277's diff fill alike.
+/// Fills from `values` (an instance's numbers) or the printed ones; unknown keys stay. Pure, so the client,
+/// tests and R277's diff fill alike.
 pub fn fill_params(def: &CardDef, face: FaceKind, values: Option<&IndexMap<String, i32>>) -> String {
     let text = match face {
         FaceKind::Base => &def.base.text,
@@ -1392,7 +1362,7 @@ pub fn fill_params(def: &CardDef, face: FaceKind, values: Option<&IndexMap<Strin
     fill_text(text, def, face, values)
 }
 
-/// ME-GRANT: `fill_params` over another text (a granted ability's).
+/// ME-GRANT: `fill_params` over a granted ability's text.
 pub fn fill_text(
     text: &str,
     def: &CardDef,
@@ -1436,7 +1406,7 @@ pub fn fill_text(
 )]
 #[serde(rename_all = "camelCase")]
 pub struct CardDef {
-    /// Catalog id, e.g. "core-043"; transient defs (Fuse, Craft a Card) use "t-<n>".
+    /// E.g. "core-043"; transient defs (Fuse, Craft a Card) use "t-<n>".
     pub id: String,
     /// §5: "43", token "51.1", shared token "T-rush".
     pub index: String,
@@ -1446,27 +1416,27 @@ pub struct CardDef {
     pub type_: CardType,
     pub tags: Vec<Tag>,
     pub rarity: Rarity,
-    /// B2.5: a token's printed rarity, for the frame and summon sting only; its `rarity` stays "Token".
+    /// B2.5: a token's, for the frame and summon sting only; its `rarity` stays "Token".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub printed_rarity: Option<PrintedRarity>,
-    /// R1437000: for animations only. None on a transient definition, so a state holding one serializes as
+    /// R1437000: for animations only. None on a transient definition, so states holding one serialize as
     /// before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub flavor: Option<Flavor>,
     pub token: bool,
     pub cost: CardCost,
-    /// R279: the ids of the cards and tokens the text names (alone, plural or before its parenthesis), which
-    /// a client links. A fused definition's is its ingredients' union (R102).
+    /// R279: ids of the cards and tokens the text names (alone, plural or before its parenthesis), for client
+    /// links. A fused definition's is its ingredients' union (R102).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub refs: Option<Vec<String>>,
-    /// B3.4 rule 5: the card's tunable numbers.
+    /// B3.4 rule 5.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub params: Option<Vec<Param>>,
-    /// R1748001: a damaging Spell or Field Spell, so a Buff may give it Pierce or Lifesteal
+    /// R1748001: a damaging Spell or Field Spell: a Buff may give it Pierce or Lifesteal
     /// (`TUNE_DAMAGE_KEYWORDS`). Only `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -1475,49 +1445,47 @@ pub struct CardDef {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub spell_damage: Option<Vec<String>>,
-    /// R1748002: a Field Spell using its own Plague Counters, so a Buff places one and a Nerf removes one
+    /// R1748002: a Field Spell using its own Plague Counters: a Buff places one, a Nerf removes one
     /// (`TUNE_PLAGUE_STEP`). Only `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub uses_plague: Option<bool>,
     /// R1840000, R2250000: a Resource's rarity and prices (a (0) Spell token gained into hand); the roll
-    /// (R1840002) reads `resource.rarity`, `printedRarity` only the frame. Absent elsewhere, so a catalog
-    /// without Resources serializes as before.
+    /// (R1840002) reads its `rarity`, only the frame `printedRarity`. Absent elsewhere, so a catalog without
+    /// Resources serializes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub resource: Option<ResourceDef>,
     /// E36, frozen gameplay data (SURFACE §7.5): the non-blank, non-comment, non-import lines of the card's
-    /// script, which C+ #44, C+ #45 and Classic #48 read. Public, in the card's patch history (B4.2); none
-    /// without a script.
+    /// script, if any, which C+ #44, C+ #45 and Classic #48 read. Public, in its patch history (B4.2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub loc: Option<i32>,
     /// R349: no printed Radiant form (the Ghoul Token, §7): `radiant` and a summon's `statsOverride` double
-    /// the base attack and health. Never on a fused definition (R77 sums the ingredients' forms).
+    /// the base stats. Never on a fused definition (R77 sums the ingredients' forms).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub radiant_fallback: Option<bool>,
     /// R179, R468, R469: a Fuse's ingredients in order, `radiant` when one went into both fused forms
-    /// Radiant. A short id spells them out; past `FUSED_ID_CAP` the id is a digest and this list rebuilds the
+    /// Radiant. A short id spells them out; past `FUSED_ID_CAP` it is a digest and this list rebuilds the
     /// scripts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub ingredients: Option<Vec<FusedIngredient>>,
-    /// R882: a crafted definition's recipe (Meditative #17), which its scripts rebuild from. Absent outside
-    /// crafting, so a game that never crafts serializes, hashes and replays as before (D14: no golden trace
-    /// moves).
+    /// R882: a crafted definition's recipe (Meditative #17), which its scripts rebuild from. Absent
+    /// elsewhere, so a game that never crafts serializes, hashes and replays as before (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub craft: Option<crate::wire::craft::CraftRecipe>,
     /// R2195000, R2511001: the Core card a Training Grounds snapshot copied in the catalogs v0.5.5 to v0.5.7,
     /// where a Discover offered at most one of the two (R2204001). No card sets it now (R2511001), but a
-    /// replay's carried catalog (R767000) does, so offers match. Absent elsewhere, so states serialize, hash
-    /// and replay as before (TG4 D11).
+    /// replay's carried catalog (R767000) does, so offers match. Absent elsewhere, so states hash and replay
+    /// as before (TG4 D11).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub snapshot_of: Option<String>,
-    /// R9249053: the card a Battlegrounds rewrite rewrites, whose name it shares and whose picture, sounds,
-    /// effects and flavour line it wears. Presentation only, read by no rule. Absent elsewhere.
+    /// R9249053: the card a Battlegrounds rewrite rewrites, whose name, picture, sounds, effects and flavour
+    /// line it wears. Presentation only, read by no rule.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub look_of: Option<String>,
@@ -1526,12 +1494,11 @@ pub struct CardDef {
 }
 
 impl CardDef {
-    /// §5.1: by the printed flag or the tag; §2.6 L3 bans both from a deck.
+    /// §5.1: by the flag or the tag; §2.6 L3 bans both from a deck.
     pub fn is_token(&self) -> bool {
         self.token || self.tags.contains(&Tag::Token)
     }
 
-    /// `def[face]`.
     pub fn face(&self, face: FaceKind) -> &CardFace {
         match face {
             FaceKind::Base => &self.base,
@@ -1540,7 +1507,7 @@ impl CardDef {
     }
 }
 
-/// R179, R469: one ingredient of a fused definition (`CardDef.ingredients`).
+/// R179, R469: one of `CardDef.ingredients`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -1550,18 +1517,18 @@ impl CardDef {
 #[serde(rename_all = "camelCase")]
 pub struct FusedIngredient {
     pub def_id: String,
-    /// Only ever `Some(true)`.
+    /// Only `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub radiant: Option<bool>,
-    /// R9157000: the kept card, whose identity the fusion has. Only ever `Some(true)`.
+    /// R9157000: the kept card, whose identity the fusion has. Only `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub kept: Option<bool>,
 }
 
-/// R1840001: a Resource face's prices: a sale fetches a uniform whole number from `sell_min` to `sell_max`;
-/// the Marketplace (#1853) asks `buy`.
+/// R1840001: a face's prices: a sale fetches a uniform whole number from `sell_min` to `sell_max`; the
+/// Marketplace (#1853) asks `buy`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -1575,7 +1542,7 @@ pub struct ResourcePrice {
     pub buy: i32,
 }
 
-/// R1840000–R1840002: `CardDef.resource`, the roll's rarity and each face's prices.
+/// R1840000–R1840002: the roll's rarity and each face's prices.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -1587,26 +1554,24 @@ pub struct ResourceDef {
     pub rarity: PrintedRarity,
     pub base: ResourcePrice,
     pub radiant: ResourcePrice,
-    /// R5680002: `Some(false)` keeps the Resource out of every roll over all Resources and the
-    /// Marketplace's quotes (`resources::resource_def_ids`), while a gain whose pool names it still gains
-    /// it (the Stinkyscape++ Waters, which only the Ice Miners make). Absent, it rolls, so a catalog
-    /// without it serializes as before.
+    /// R5680002: `Some(false)` keeps it out of every roll over all Resources and the Marketplace's quotes
+    /// (`resources::resource_def_ids`), while a pool naming it still gains it (the Stinkyscape++ Waters,
+    /// which only the Ice Miners make). Absent, it rolls, so a catalog without it serializes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub rolls: Option<bool>,
 }
 
 impl ResourceDef {
-    /// R5680002: whether a roll over every Resource may give it (`rolls` absent or `true`).
+    /// R5680002: a roll over every Resource may give it.
     pub fn rolls(&self) -> bool {
         self.rolls != Some(false)
     }
 }
 
-/// By catalog id, in catalog order.
 pub type CardDefs = IndexMap<String, CardDef>;
 
-/// One value or several (TS `T | T[]`).
+/// TS `T | T[]`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1620,7 +1585,6 @@ pub enum OneOrMany<T> {
 }
 
 impl<T: PartialEq> OneOrMany<T> {
-    /// The values as a list.
     pub fn as_slice(&self) -> &[T] {
         match self {
             OneOrMany::One(one) => std::slice::from_ref(one),
@@ -1628,13 +1592,11 @@ impl<T: PartialEq> OneOrMany<T> {
         }
     }
 
-    /// Whether `value` is among the values.
     pub fn includes(&self, value: &T) -> bool {
         self.as_slice().contains(value)
     }
 }
 
-/// `TargetFilter.costRange`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -1670,9 +1632,9 @@ string_union! {
         Cell = "cell",
         Reward = "reward",
         Pick = "pick",
-        /// ME-CRAFT (Meditative #17, R880): the block editor's answer, a `Selection::Craft`.
+        /// ME-CRAFT (Meditative #17, R880): answered by a `Selection::Craft`.
         Craft = "craft",
-        /// ME-MARKET (Meditative #42, R1000): a night market's deals, one buy, barter or Leave an answer.
+        /// ME-MARKET (Meditative #42, R1000): one buy, barter or Leave an answer.
         Market = "market",
     }
 }
@@ -1686,7 +1648,7 @@ string_union! {
 }
 
 string_union! {
-    /// `Zone["z"]`: a zone's name, without side, row or lane.
+    /// A zone's name, without side, row or lane.
     pub enum ZoneName {
         Hand = "hand",
         Library = "library",
@@ -1698,7 +1660,7 @@ string_union! {
     }
 }
 
-/// A zone a card can sit in. Field zones name a side, a row and a lane (§3).
+/// Field zones name a side, a row and a lane (§3).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -1727,14 +1689,13 @@ pub enum Zone {
     Resolving {
         player: PlayerId,
     },
-    /// R11: a unit token that left the field, or any card that ceased to exist (R86).
+    /// R11: a unit token that left the field, or a card that ceased to exist (R86).
     Gone {
         player: PlayerId,
     },
 }
 
 impl Zone {
-    /// `zone.z`.
     pub fn z(&self) -> ZoneName {
         match self {
             Zone::Hand { .. } => ZoneName::Hand,
@@ -1747,7 +1708,6 @@ impl Zone {
         }
     }
 
-    /// `zone.player`.
     pub fn player(&self) -> PlayerId {
         match *self {
             Zone::Hand { player }
@@ -1760,7 +1720,7 @@ impl Zone {
         }
     }
 
-    /// The pile zone of `z`; `None` for "field", which needs a row and lane.
+    /// `None` for "field", which needs a row and lane.
     pub fn pile(z: ZoneName, player: PlayerId) -> Option<Zone> {
         match z {
             ZoneName::Hand => Some(Zone::Hand { player }),
@@ -1788,7 +1748,6 @@ pub struct ZoneRef {
 }
 
 string_union! {
-    /// `TargetFilter.side`.
     pub enum FilterSide {
         Ally = "ally",
         Enemy = "enemy",
@@ -1797,7 +1756,7 @@ string_union! {
 }
 
 string_union! {
-    /// `TargetFilter.of`: what kind of thing a pick may be.
+    /// What kind of thing a pick may be.
     pub enum FilterOf {
         Unit = "unit",
         Hero = "hero",
@@ -1808,7 +1767,7 @@ string_union! {
     }
 }
 
-/// Which cards a declared choice may pick (§10.6, R81).
+/// What a declared choice may pick (§10.6, R81).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -1820,7 +1779,7 @@ pub struct TargetFilter {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub side: Option<FilterSide>,
-    /// `graveyard`: a card in a graveyard on the named side.
+    /// A card in a graveyard on the named side.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub of: Option<Vec<FilterOf>>,
@@ -1836,42 +1795,42 @@ pub struct TargetFilter {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub exclude_self: Option<bool>,
-    /// The card's cost as R65 reads it where it is now (a hand card at its hand cost).
+    /// As R65 reads it where the card is now (in hand, its hand cost).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cost_range: Option<CostRange>,
-    /// A unit with damage above 0 (Classic+ #32.1 Execute).
+    /// Damaged (Classic+ #32.1 Execute).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub damaged: Option<bool>,
-    /// A card with at least one Plague Counter on it (Classic #78 Mutate Spell).
+    /// With at least one Plague Counter (Classic #78 Mutate Spell).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub plague: Option<bool>,
-    /// A predicate in the script's `targetChecks`, for what no field above says; a name, so a declaration
-    /// stays JSON.
+    /// A predicate in the script's `targetChecks`, for what no field says; a name, so a declaration stays
+    /// JSON.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub check: Option<String>,
-    /// R8341005: a zone pick may name a filled zone too, never one in a hole (R3554000).
+    /// R8341005: a zone pick may be a filled zone too, never one in a hole (R3554000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub any_zone: Option<bool>,
-    /// R8389004 (VG #162 Joule's Jump): a `zone` pick may also be an empty Locked zone, as a move may enter.
+    /// R8389004 (VG #162 Joule's Jump): a `zone` pick may be an empty Locked zone, as a move may enter.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub locked_ok: Option<bool>,
 }
 
 string_union! {
-    /// `TargetDecl.aim`: whether a pick helps or harms.
+    /// Whether a pick helps or harms.
     pub enum TargetAim {
         Harm = "harm",
         Help = "help",
     }
 }
 
-/// What a card asks for as part of its own play (R81).
+/// What a card's own play asks for (R81).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1880,7 +1839,6 @@ string_union! {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct TargetDecl {
-    /// `Extract<PromptKind, "target" | "hand" | "zone" | "tribute">`.
     #[cfg_attr(feature = "ts", ts(type = "\"target\" | \"hand\" | \"zone\" | \"tribute\""))]
     pub kind: PromptKind,
     pub min: i32,
@@ -1888,7 +1846,7 @@ pub struct TargetDecl {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub filter: Option<TargetFilter>,
-    /// For Tribute: how many tributes the play costs (Sheep Tokens count 2, §6.3).
+    /// How many tributes the play costs (Sheep Tokens count 2, §6.3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub amount: Option<i32>,
@@ -1897,12 +1855,12 @@ pub struct TargetDecl {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub for_modes: Option<Vec<String>>,
-    /// Default "harm"; a random cast with `targetEnemies` aims a "help" pick at friendlies (R656).
+    /// Default "harm"; a random cast with `targetEnemies` aims "help" at friendlies (R656).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub aim: Option<TargetAim>,
-    /// With fewer than `min` options the play is refused and `legalActions` never offers it, rather than
-    /// fizzling under R90 (R703); a cast is never refused (R70).
+    /// With under `min` options the play is refused and `legalActions` never offers it, rather than fizzling
+    /// under R90 (R703); a cast is never refused (R70).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub required: Option<bool>,
@@ -1910,7 +1868,7 @@ pub struct TargetDecl {
 
 impl TargetDecl {
     /// `filter` is a TS object literal (`Value::Null` for none); panics, naming the JSON, if it is no
-    /// `TargetFilter` (a card file's mistake its tests find).
+    /// `TargetFilter` (a card's mistake its tests find).
     pub fn new(kind: PromptKind, min: i32, max: i32, filter: serde_json::Value) -> TargetDecl {
         let filter = if filter.is_null() {
             None
@@ -1932,28 +1890,25 @@ impl TargetDecl {
         }
     }
 
-    /// `{ kind: "target", min, max, filter }` (SURFACE §7.1).
+    /// SURFACE §7.1.
     pub fn target(min: i32, max: i32, filter: serde_json::Value) -> TargetDecl {
         TargetDecl::new(PromptKind::Target, min, max, filter)
     }
 
-    /// `{ kind: "hand", min, max, filter }`.
     pub fn hand(min: i32, max: i32, filter: serde_json::Value) -> TargetDecl {
         TargetDecl::new(PromptKind::Hand, min, max, filter)
     }
 
-    /// `{ kind: "zone", min, max, filter }`.
     pub fn zone(min: i32, max: i32, filter: serde_json::Value) -> TargetDecl {
         TargetDecl::new(PromptKind::Zone, min, max, filter)
     }
 
-    /// `{ kind: "tribute", min, max, filter }`.
     pub fn tribute(min: i32, max: i32, filter: serde_json::Value) -> TargetDecl {
         TargetDecl::new(PromptKind::Tribute, min, max, filter)
     }
 }
 
-/// A choice among fixed options that travels in the play (R81): a mode, a direction, or E18's number.
+/// A fixed option chosen in the play (R81): a mode, a direction, or E18's number.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1962,7 +1917,6 @@ impl TargetDecl {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct ModeDecl {
-    /// `Extract<PromptKind, "mode" | "direction" | "number">`.
     #[cfg_attr(feature = "ts", ts(type = "\"mode\" | \"direction\" | \"number\""))]
     pub kind: PromptKind,
     pub options: Vec<String>,
@@ -2105,7 +2059,7 @@ mod tests {
         );
     }
 
-    // R1437000: a def with no flavor (every transient one) reads and writes as before.
+    // R1437000: a def with no flavor (every transient one) serializes as before.
     #[test]
     fn r1437000_a_def_with_no_flavor_reads_and_writes_without_the_key() {
         let def = def_with("Draw a card.", vec![]);
@@ -2152,8 +2106,8 @@ mod tests {
         assert_eq!(segments.len(), SET_TABLE.len(), "two sets share a segment");
     }
 
-    // R1420, R3114000: the set lists keep every set's place (appending a row leaves these prefixes alone), so
-    // a seeded pick and an old replay stay the same.
+    // R1420, R3114000: every set keeps its place (appending a row leaves these prefixes alone), so seeded
+    // picks and old replays stay the same.
     #[test]
     fn r1420_r3114000_every_set_keeps_its_place_in_the_catalog_order() {
         use SetName::*;
@@ -2197,7 +2151,7 @@ mod tests {
         assert_eq!(SINGLE_PLAYER_SETS, [Boss, BossX, InfiniteAssault]);
     }
 
-    // R3535002: the new kinds and tags read and write their printed names (CLAUDE.md rule 3).
+    // R3535002 (CLAUDE.md rule 3).
     #[test]
     fn r3535002_the_new_kinds_and_tags_read_and_write_their_printed_names() {
         let kinds: Vec<Keyword> = vec![
@@ -2245,8 +2199,8 @@ mod tests {
         assert_eq!(Tag::AutomaZeta.as_str(), "Automa-ζ");
     }
 
-    // R4577000: the Infinite Assault, the row after Stinkyscape+'s, is single-player (#4597): in neither the
-    // catalog order nor the shipped sets; Felinors vs Humans (R5235000) follows it.
+    // R4577000: the row after Stinkyscape+'s, single-player (#4597): in neither the catalog order nor the
+    // shipped sets; Felinors vs Humans (R5235000) follows it.
     #[test]
     fn r4577000_infinite_assault_opens_as_a_single_player_set() {
         let row = set_row(SetName::InfiniteAssault);
@@ -2272,8 +2226,7 @@ mod tests {
         assert!(!set_ships(SetName::InfiniteAssault));
     }
 
-    // R4577001: the doctrine tags and Commander read and write their printed names, right after Paperclip;
-    // Token stays last.
+    // R4577001: they come right after Paperclip; Token stays last.
     #[test]
     fn r4577001_the_infinite_assault_tags_read_and_write_their_printed_names() {
         let tags = [

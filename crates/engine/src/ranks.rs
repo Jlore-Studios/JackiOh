@@ -1,4 +1,4 @@
-//! The Vainglorious rank system (R7771000 to R7771007), on while a ranked Field Spell (`Script.ranks`) stands.
+//! The Vainglorious ranks (R7771000 to R7771007), on while a ranked Field Spell (`Script.ranks`) stands.
 
 use crate::config::{
     NATURAL_RANK_MAX, NATURAL_RANK_MIN, RANK_BONUS_TOP, RANK_BONUS_TOP_FROM, RANK_BONUSES, RANK_MIN,
@@ -106,9 +106,9 @@ fn rank_under(state: &GameState, sources: &[RankSource], card: &CardInstance) ->
     Some(rank.max(RANK_MIN))
 }
 
-/// R7771000: a card's rank now, `None` while the system is off or before it is drawn.
+/// R7771000: a card's rank now, `None` while the system is off or before the rank is drawn.
 pub fn rank_of(state: &GameState, card: &CardInstance) -> Option<i32> {
-    // No card holds a natural rank until a ranked Field Spell has stood, so a game without one never scans.
+    // No card holds a natural rank until a ranked Field Spell has stood, so other games never scan.
     card.rank?;
     rank_under(state, &rank_sources(state), card)
 }
@@ -180,7 +180,6 @@ pub fn bonus_hit_cap(state: &GameState, card: &CardInstance) -> Option<i32> {
     bonus_of(state, card).and_then(|bonus| bonus.hit_cap)
 }
 
-/// The first source holding a rule.
 fn first_source(state: &GameState, holds: impl Fn(&RankText) -> bool) -> Option<CardInstance> {
     rank_sources(state)
         .into_iter()
@@ -228,7 +227,6 @@ fn make_always_radiant(sink: &mut EngineSink<'_>) {
     }
 }
 
-/// A context for a ranked Field Spell's text.
 fn source_context<'b>(sink: &'b mut EngineSink<'_>, source: &CardInstance) -> EffectContext<'b> {
     crate::resolve::make_context(
         sink,
@@ -289,7 +287,7 @@ pub fn allure_on_damage(sink: &mut EngineSink<'_>, source: &CardInstance, target
     crate::resolve::apply_effects(&[allure], &mut ctx);
 }
 
-/// R7771002: how VG #209's fight would end, read with no draw, for `fight` and the combat forecast.
+/// R7771002: how VG #209's fight would end, with no draw, for `fight` and the combat forecast.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FightCall {
     Unfought,
@@ -369,7 +367,7 @@ pub fn fight(sink: &mut EngineSink<'_>, attacker: &CardInstance, defender: &Card
     true
 }
 
-/// R7771005: whether a memory makes this play Radiant (§10.5 steps 1 and 3), by its unboosted rank.
+/// R7771005: whether a memory makes this play Radiant (§10.5 steps 1 and 3), by unboosted rank.
 pub fn memory_makes_radiant(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     let Some(last) = last_played_rank(state, player) else {
         return false;
@@ -388,7 +386,7 @@ pub fn memory_makes_radiant(state: &GameState, player: PlayerId, card: &CardInst
         })
 }
 
-/// R9131004: the rank `player`'s next play is judged against, `None` before a play while ranks stood.
+/// R9131004: the rank `player`'s next play is judged against; `None` before a play while ranks stood.
 pub fn last_played_rank(state: &GameState, player: PlayerId) -> Option<i32> {
     state.players[player].last_played_rank
 }

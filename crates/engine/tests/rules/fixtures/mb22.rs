@@ -1,6 +1,6 @@
-//! Meditative batch 22 fixtures (#538), each its user's shape: Mayor Medinamogger's random targets
-//! (ME-RANDOMTARGETS, R1200, R1201), Windfast's and Windfurious Prime's attack summons (ME-ATTACKSUMMON,
-//! R1202, R1203), Unan's lethal guard (ME-LETHALGUARD, R1204). Ids `mb22-…` from 9200.
+//! Meditative batch 22 fixtures (#538), each its user's shape: Mayor Medinamogger's random targets (R1200,
+//! R1201), Windfast's and Windfurious Prime's attack summons (R1202, R1203), Unan's lethal guard (R1204). Ids
+//! `mb22-…` from 9200.
 
 #![expect(
     non_upper_case_globals,
@@ -82,7 +82,7 @@ fn any_target() -> Vec<TargetDecl> {
 
 // ME-RANDOMTARGETS (R1200, R1201)
 
-/// Meditative #86: while this acts, declared targets, `target` prompts and attack targets are random.
+/// Meditative #86: declared targets, `target` prompts and attack targets are random.
 pub static mayor: LazyLock<CardDef> = LazyLock::new(|| {
     unit(
         "mayor",
@@ -100,10 +100,10 @@ pub static bolt: LazyLock<CardDef> = LazyLock::new(|| def("bolt", 9201, "Spell",
 /// 30 damage to a declared hero.
 pub static smite: LazyLock<CardDef> = LazyLock::new(|| def("smite", 9202, "Spell", json!({})));
 
-/// Cry: a `target` question (one "nothing" answer) to its controller, noted.
+/// Cry: a one-answer `target` question to its controller, noted.
 pub static asker: LazyLock<CardDef> = LazyLock::new(|| plain_unit("asker", 9203, 1, 1));
 
-/// A declared target, a hand pick and two modes; the last two stay choices under a Mayor.
+/// A declared target, a hand pick and two modes; a Mayor leaves the last two choices.
 pub static tricky: LazyLock<CardDef> = LazyLock::new(|| def("tricky", 9204, "Spell", json!({})));
 
 // ME-ATTACKSUMMON (R1202, R1203)
@@ -166,7 +166,7 @@ pub static guard2: LazyLock<CardDef> = LazyLock::new(|| {
 pub static ally: LazyLock<CardDef> = LazyLock::new(|| plain_unit("ally", 9210, 1, 4));
 /// An ally no 10-damage hit kills.
 pub static wall: LazyLock<CardDef> = LazyLock::new(|| plain_unit("wall", 9211, 1, 20));
-/// Only a Unit in its lane may attack it (E35), barring a substitute in another lane.
+/// Only a Unit in its lane may attack it (E35), not a substitute in another.
 pub static lane_locked: LazyLock<CardDef> = LazyLock::new(|| plain_unit("lane_locked", 9217, 1, 4));
 /// R2248000: a summon into a full unit row stands it in the backrow.
 pub static flier: LazyLock<CardDef> = LazyLock::new(|| {
@@ -253,7 +253,7 @@ pub static MB22_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
     ]
 });
 
-/// A one-answer `target` prompt answers at once, so the asker enters with no prompt open.
+/// A one-answer `target` prompt answers at once, so no prompt opens.
 fn ask_then_note() -> Script {
     Script {
         cry: Some(hook(move |ctx| {

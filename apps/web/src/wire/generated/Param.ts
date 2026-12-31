@@ -5,28 +5,20 @@ import type { ParamRead } from "./ParamRead";
 import type { ParamTunedOn } from "./ParamTunedOn";
 
 /**
- * B3.4 rule 5: a number Degrade, Upgrade and KY's Constant may move; texts write it `{key}`, scripts read
- * `param(ctx, key)`.
+ * B3.4 rule 5: a number Degrade, Upgrade and KY's Constant may move: `{key}` in texts, `param(ctx, key)` in
+ * scripts.
  */
 export type Param = { 
 /**
  * Written `{key}` in texts; unique within the card.
  */
-key: string, 
-/**
- * Printed on the base face.
- */
-base: number, 
-/**
- * Printed on the Radiant face.
- */
-radiant: number, 
+key: string, base: number, radiant: number, 
 /**
  * An Upgrade moves it this way, a Degrade the other.
  */
 better: ParamBetter, 
 /**
- * How far one Degrade or Upgrade moves it (B3.4: 1 up to 5, 2 for 6–12, a quarter above).
+ * How far one Degrade or Upgrade moves it (B3.4: 1 to 5, 2 for 6–12, a quarter above).
  */
 step?: number, 
 /**
@@ -38,21 +30,21 @@ min?: number,
  */
 max?: number, 
 /**
- * R749, R1431: the one face a tuning may move it on, when only that face prints it; absent, both.
+ * R749, R1431: the one face a tuning may move it on, when only that one prints it; absent, both.
  */
 tunedOn?: ParamTunedOn, 
 /**
- * R1430: the Activate ability (by id, R103, R752) the number belongs to: a tuning reaches it only while
- * the card has it, and keeps while it has another. Absent, any.
+ * R1430: the Activate ability (by id, R103, R752) it belongs to: a tuning reaches it only while the card
+ * has it, and keeps while it has another. Absent, any.
  */
 power?: string, 
 /**
- * R3888001 (after R1748000's `cry`): the one kind of line that reads the number, so a Nerf or Buff draws
- * it only where R3888000's table calls that live; absent, the lasting text.
+ * R3888001 (after R1748000's `cry`): the one kind of line that reads it, so a Nerf or Buff draws it only
+ * where R3888000's table calls that live; absent, the lasting text.
  */
 read?: ParamRead, 
 /**
- * R3888001 (after R2261001): the one face `read` holds on, when the other face's lasting text reads the
+ * R3888001 (after R2261001): the one face `read` holds on, when the other's lasting text reads the
  * number too; absent, every face.
  */
 readOn?: FaceKind, };

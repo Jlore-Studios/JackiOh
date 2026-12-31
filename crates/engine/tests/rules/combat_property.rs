@@ -74,7 +74,7 @@ struct Tally {
     hero_targets: i32,
     forced: i32,
     radiant_sides: i32,
-    /// R69's second sentence: on the field at ≤ 0 health, max health above 0.
+    /// R69's second sentence: fielded at ≤ 0 health, max health above 0.
     r69_survivors: i32,
     /// R69's first sentence: collected at max health ≤ 0.
     r69_collected: i32,
@@ -235,7 +235,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
         tally.hero_targets += 1;
     }
 
-    // Indestructible at the start (fixed mid-combat), the set §4.4 step 4 asks of.
+    // Indestructible at the start (fixed mid-combat), the set §4.4 step 4 reads.
     let indestructible_ids: IndexSet<String> = [P1, P2]
         .into_iter()
         .flat_map(|player| units_on_field(&state, player))
@@ -328,7 +328,7 @@ fn run_one_combat(index: i32, tally: &mut Tally) -> Vec<Violation> {
                 tally.r69_survivors += 1;
                 continue;
             }
-            // §4.5 step 2: the check stops at the hero check; a finished game may keep a body.
+            // §4.5 step 2: the check stops at the hero, so a finished game may keep a body.
             if state.result.is_some() {
                 continue;
             }
@@ -484,7 +484,7 @@ mod r69_and_r46_the_exception_invariant_2_carves_out {
         let mut state = new_game("r69-collected", None);
         state.turn = 4;
         let unit = put_at(&mut state, &indestructible.id, slot(P1, Row::Units, 1)); // 4/4 Indestructible
-        // Suppressive Aura as a layer-4 buff: max health to 0, no destroy.
+        // Suppressive Aura as a layer-4 buff: max health 0, no destroy.
         find_instance_mut(&mut state, &unit.id)
             .expect("on the field")
             .buffs

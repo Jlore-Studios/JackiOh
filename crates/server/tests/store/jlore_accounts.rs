@@ -10,7 +10,7 @@ use jackioh_server::aws::{AwsKey, Signer};
 use jackioh_server::db::Db;
 use jackioh_server::db::amplify::{Accounts, SeenAccount};
 use jackioh_server::db::store::PlayerStatsListOptions;
-use jackioh_server::jlore::moving::{Moved, move_players};
+use jackioh_server::jlore::moving::{Moved, ask_login, move_players, no_way_in};
 use jackioh_server::jlore::{Login, Person, Standing};
 use serde_json::{Value, json};
 
@@ -47,8 +47,11 @@ async fn r10222002_the_row_keeps_the_newest_word_and_goes_with_the_account() {
         None,
         "nobody we know"
     );
+    assert!(!accounts.is_from_login(auth_id).await.expect("the read"));
     accounts.link(&user_id, ID).await.expect("the write");
     accounts.link(&user_id, ID).await.expect("the same again");
+    assert!(accounts.is_from_login(auth_id).await.expect("the read"), "R10222008");
+    assert!(!accounts.is_from_login("zNobody").await.expect("the read"));
     assert_eq!(accounts.linked(ID).await.expect("the read"), None, "the login has not answered yet");
     assert_eq!(accounts.player_of(ID).await.expect("the read").as_deref(), Some(user_id.as_str()));
     assert_eq!(accounts.jlore_id_of(&user_id).await.expect("the read").as_deref(), Some(ID));
@@ -184,6 +187,8 @@ struct Elsewhere {
     /// What the login was asked to bring over, in order.
     asked: Arc<Mutex<Vec<Value>>>,
     amplify_answers: Arc<Mutex<bool>>,
+    /// Whose password was replaced, and with what.
+    passwords: Arc<Mutex<Vec<(String, String)>>>,
 }
 
 /// The last letter of a Jlore ID here says whose it is.
@@ -202,7 +207,11 @@ async fn login(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> (Sta
             } })),
         );
     }
-    assert_eq!(asked["action"], "person.import");
+    let finding = asked["action"] == "person.find";
+    assert!(finding || asked["action"] == "person.import");
+    if finding && asked["roblox"] == "12345" {
+        return (StatusCode::OK, Json(json!({ "sub": null })));
+    }
     let whose = match (asked["email"].as_str(), asked["roblox"].as_str()) {
         (Some("alice@example.test"), None) => 'b',
         (None, Some("12345")) => 'c',
@@ -211,9 +220,14 @@ async fn login(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> (Sta
         (Some("two@example.test"), None) => {
             return (StatusCode::CONFLICT, Json(json!({ "error": "two_accounts" })));
         }
+        (Some("žofie@example.test"), None) => {
+            return (StatusCode::BAD_REQUEST, Json(json!({ "error": "no_way_to_sign_in" })));
+        }
         other => panic!("{other:?}"),
     };
-    there.asked.lock().expect("the questions").push(asked);
+    if !finding {
+        there.asked.lock().expect("the questions").push(asked);
+    }
     (StatusCode::OK, Json(json!({ "sub": jlore_id(whose) })))
 }
 
@@ -232,8 +246,14 @@ async fn update_user(State(there): State<Elsewhere>, Json(asked): Json<Value>) -
     (StatusCode::OK, Json(json!({ "user": { "id": id } })))
 }
 
+async fn set_password(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> Json<Value> {
+    let text = |name: &str| asked[name].as_str().expect("a text").to_string();
+    there.passwords.lock().expect("the passwords").push((text("userId"), text("newPassword")));
+    Json(json!({ "status": true }))
+}
+
 #[tokio::test]
-async fn r10222007_everybody_with_a_way_in_moves_once_and_a_stopped_move_goes_on() {
+async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_move_goes_on() {
     let _one_at_a_time = PG_SERIAL.lock().await;
     let Some(url) = database_url().filter(|_| super::on_amplify()) else { return };
     not_in_amplify(&url, "zMove%").await;
@@ -249,7 +269,8 @@ async fn r10222007_everybody_with_a_way_in_moves_once_and_a_stopped_move_goes_on
         (3, "typed@example.test", false),
         (4, forged, false),
         (5, "two@example.test", true),
-        (6, "alice2@example.test", true),
+        (6, "žofie@example.test", true),
+        (7, "alice2@example.test", true),
     ] {
         let auth_id = format!("zMove{n:027}");
         in_amplify(&url, &auth_id).await;
@@ -278,10 +299,12 @@ async fn r10222007_everybody_with_a_way_in_moves_once_and_a_stopped_move_goes_on
         database: url.clone(),
         asked: Arc::default(),
         amplify_answers: Arc::new(Mutex::new(false)),
+        passwords: Arc::default(),
     };
     let routes = axum::Router::new()
         .route("/api/site/jackioh", axum::routing::post(login))
         .route("/auth/admin/update-user", axum::routing::post(update_user))
+        .route("/auth/admin/set-user-password", axum::routing::post(set_password))
         .with_state(there.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a port");
     let address = format!("http://{}", listener.local_addr().expect("the address"));
@@ -291,11 +314,38 @@ async fn r10222007_everybody_with_a_way_in_moves_once_and_a_stopped_move_goes_on
     let login = Login::new(&address, DOMAIN, vec![7; 32]);
     let go = async || move_players(&pool, &login, &admin, &["a key"]).await;
 
+    let nowhere = [players[2].clone(), players[3].clone()];
+    assert_eq!(no_way_in(&pool, None, &["a key"]).await.expect("the list"), nowhere, "before anybody moves");
+    let listed = async || {
+        let mut stay = Vec::new();
+        let say = |player: &str, why: &str| stay.push((player.to_string(), why.to_string()));
+        let asked = ask_login(&pool, &login, &["a key"], say).await.expect("the list");
+        (asked, stay)
+    };
+    let two = "two accounts at the login";
+    let staying = [(4, two), (5, "no way in at the login"), (6, two)];
+    let staying = staying.map(|(player, why)| (players[player].clone(), why.to_string())).to_vec();
+    assert_eq!(listed().await, (5, staying.clone()), "as the move finds them");
+    assert_eq!(there.asked.lock().expect("the questions").len(), 0, "and nobody was brought over");
     let stopped = go().await.expect_err("Amplify is down").to_string();
     assert!(stopped.contains(&players[0]) && !stopped.contains("alice"), "names no address: {stopped}");
     *there.amplify_answers.lock().expect("the switch") = true;
     let first = go().await.expect("the move");
-    assert_eq!(first, Moved { moved: 2, no_way_in: 2, two_accounts: 2 });
+    let stay = |moved| Moved {
+        moved,
+        no_way_in: [2, 3, 5].map(|player| players[player].clone()).to_vec(),
+        two_accounts: [4, 6].map(|player| players[player].clone()).to_vec(),
+    };
+    assert_eq!(first, stay(2));
+    // R10222008. Alice's twice, since the first try stopped at her address.
+    let passwords = std::mem::take(&mut *there.passwords.lock().expect("the passwords"));
+    let whose: Vec<&str> = passwords.iter().map(|(id, _)| &id[id.len() - 1..]).collect();
+    assert_eq!(whose, ["1", "1", "2"], "nobody's who stays behind");
+    let mut fresh: Vec<&String> = passwords.iter().map(|(_, password)| password).collect();
+    fresh.sort();
+    fresh.dedup();
+    assert_eq!(fresh.len(), 3, "a new one each time");
+    assert!(fresh.iter().all(|password| password.len() == 72), "as long as Amplify takes");
     let asked = std::mem::take(&mut *there.asked.lock().expect("the questions"));
     let brought = |email: Value, roblox: Value, roblox_name: Value, handle: Value, name: &str, age: bool| {
         json!({
@@ -331,7 +381,9 @@ async fn r10222007_everybody_with_a_way_in_moves_once_and_a_stopped_move_goes_on
             .expect("the names");
     assert_eq!(names, ["Named @h_b", "Named @h_c"]);
 
-    assert_eq!(go().await.expect("again"), Moved { moved: 0, no_way_in: 2, two_accounts: 2 });
+    assert_eq!(go().await.expect("again"), stay(0));
+    assert_eq!(no_way_in(&pool, Some(&login), &["a key"]).await.expect("the list"), nowhere);
+    assert_eq!(listed().await, (3, staying), "still, now that Alice has moved");
     not_in_amplify(&url, "zMove%").await;
     pool.close().await;
 }

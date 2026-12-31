@@ -6,7 +6,7 @@ import type { ReactElement } from "react";
 import type { JlardsSideView, JlardsView, PlayerView } from "@jackioh/shared";
 
 import { BadgeBubble } from "../game/badgeBubble.tsx";
-import type { AnimatingMap } from "../game/contract.ts";
+import { type AnimatingMap, testid } from "../game/contract.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { jlardsTestid } from "./testids.ts";
@@ -50,7 +50,7 @@ export function Purse({ view, jlards, side, animating }: PurseProps): ReactEleme
   useLocale();
   const seat = side === "you" ? jlards.you : jlards.opponent;
   const player = side === "you" ? view.you : view.opponent;
-  const manaId = `mana-${side}`;
+  const manaId = testid.mana(side);
   const prophetNote = t("Prophet buys from the Prophet Shop. Invoke gives it.");
   const buysNote = t("How many cards can still be bought this turn");
   const mana = player.infiniteMana === true ? "∞" : formatNumber(player.mana.current);

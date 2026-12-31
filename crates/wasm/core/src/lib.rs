@@ -2549,14 +2549,13 @@ mod host_body_tests {
 
     const NOW: i64 = 1_800_000_000_000;
 
-    /// A ranked match whose p2 is a ladder bot, at its mulligan.
+    /// A match whose p2 is a ladder bot, at its mulligan.
     fn duel_setup() -> DuelSetup {
         DuelSetup {
             match_id: "match".to_owned(),
             seed: "seed-boundary".to_owned(),
             created_at: NOW,
             game: begun("host"),
-            ranked: true,
             series_game: false,
             finished: false,
             next_seq: 1,

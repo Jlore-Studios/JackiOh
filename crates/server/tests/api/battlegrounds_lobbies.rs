@@ -2,6 +2,7 @@
 //! Ready, invites and Start. Whole games of them are `actor/battlegrounds.rs`'s.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::{Value, json};
 
@@ -10,13 +11,17 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::battlegrounds::lobby_store::BgLobby;
 use jackioh_server::battlegrounds::store::{BgGameRow, BgSave};
 use jackioh_server::battlegrounds::sweep;
-use jackioh_server::config::{BG_LIVE_GAMES_MAX, BG_LOBBY_TTL_MS, CHALLENGES_PER_HOUR};
+use jackioh_server::config::{BG_LIVE_GAMES_MAX, BG_LOBBY_TTL_MS, CHALLENGES_PER_HOUR, PRESENCE_TTL_MS};
+use jackioh_server::db::fake::{CallOutcome, FakeTables};
 use jackioh_server::seats::Seat;
 
 use crate::actor::duos::{PROMPTLY, serve};
-use crate::support::common::{api, api_expect, app_with_accounts, block, record_store_calls};
+use crate::support::common::{
+    api, api_expect, app_with_accounts, battlegrounds_game, battlegrounds_place, block, code_is, millis,
+    record_store_calls, start_live_match,
+};
 use crate::support::deps::{empty_test_app, record_logs};
-use crate::support::store::{Account, account, advance, befriend, fake, fake_lock, q};
+use crate::support::store::{Account, account, advance, befriend, fake, fake_lock, q, uuid};
 
 const LOBBIES: &str = "/api/battlegrounds/lobbies";
 
@@ -81,6 +86,11 @@ fn because(reason: &str) -> (u16, String) {
     (409, reason.to_string())
 }
 
+/// The friend's beat, so an invite reads them as online (B47): the friend makes no request of their own.
+async fn heartbeat(app: &Arc<App>, who: &Account) {
+    api_expect(204, app, "POST", "/api/presence", &who.token, Value::Null).await;
+}
+
 /// Who sits where: a name, a bot's strength or nothing.
 fn seats(view: &Value) -> Vec<Value> {
     let seats = view["seats"].as_array().expect("the seats");
@@ -96,6 +106,11 @@ fn readies(view: &Value) -> Vec<bool> {
 
 async fn lobby(app: &App, code: &str) -> BgLobby {
     q!(app, bg_lobbies_get(code)).expect("the lobby")
+}
+
+/// The code `GET /api/battlegrounds/lobbies` names for `who`, or null.
+async fn my_lobby(app: &Arc<App>, who: &Account) -> Value {
+    api_expect(200, app, "GET", LOBBIES, &who.token, Value::Null).await["lobby"].clone()
 }
 
 #[tokio::test(start_paused = true)]
@@ -242,6 +257,7 @@ async fn r9258000_a_blocked_person_cannot_be_invited_or_join() {
     let invite = async || act(&app, &host, &code, "invite", json!({ "profileId": friend.id })).await;
     assert_eq!(invite().await.0, 404, "a stranger");
     befriend(&app, &host, &friend).await;
+    heartbeat(&app, &friend).await;
     assert_eq!(invite().await.0, 204);
     block(&app, &friend, &member).await;
     assert_eq!(invite().await.0, 404);
@@ -280,6 +296,60 @@ async fn r9258000_a_later_block_drops_the_later_member() {
     assert_eq!(read(&app, &third, &code).await.0, 404);
     let shown = view(&app, &host, &code).await;
     assert_eq!(seats(&shown), [json!(host.name), json!(second.name), Value::Null]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_my_lobby_drops_the_later_member_a_block_separates() {
+    let (app, [host, guest, stranger]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
+    let code = make(&app, &host, json!({})).await;
+    ok_act(&app, &guest, &code, "join", Value::Null).await;
+    block(&app, &guest, &host).await;
+    // The first read since the block, so nothing else has dropped them.
+    assert_eq!(my_lobby(&app, &guest).await, Value::Null);
+    assert_eq!(lobby(&app, &code).await.seat_of(&guest.id), None);
+    assert_eq!(my_lobby(&app, &host).await, json!(code));
+    assert_eq!(my_lobby(&app, &stranger).await, Value::Null);
+
+    // The host's read drops the later member too, and still names the lobby.
+    let unblock = format!("/api/blocks/{}", host.id);
+    api_expect(204, &app, "DELETE", &unblock, &guest.token, Value::Null).await;
+    ok_act(&app, &guest, &code, "join", Value::Null).await;
+    block(&app, &guest, &host).await;
+    assert_eq!(my_lobby(&app, &host).await, json!(code));
+    assert_eq!(lobby(&app, &code).await.seat_of(&guest.id), None);
+    assert_eq!(my_lobby(&app, &guest).await, Value::Null);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_my_lobby_keeps_both_while_their_game_runs() {
+    let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
+    let people = [host.clone(), guest.clone()];
+    let code = filled(&app, &people, 2, "normal").await;
+    started(&app, &people, &code).await;
+    block(&app, &guest, &host).await;
+    let rev = lobby(&app, &code).await.rev;
+    assert_eq!(my_lobby(&app, &guest).await, json!(code));
+    assert_eq!(my_lobby(&app, &host).await, json!(code));
+    assert_eq!(lobby(&app, &code).await.rev, rev);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_my_lobby_is_null_for_one_removed_between_its_reads() {
+    let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
+    let code = make(&app, &host, json!({})).await;
+    ok_act(&app, &guest, &code, "join", Value::Null).await;
+    let fires = Arc::new(AtomicUsize::new(0));
+    let (fired, gone) = (Arc::clone(&fires), guest.id.clone());
+    fake_lock(&app).await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+        if method == "bgLobbies.get" && fired.fetch_add(1, Ordering::SeqCst) == 0 {
+            tables.battlegrounds.lobbies[0].free(&gone);
+        }
+        CallOutcome::Proceed
+    }));
+    let seen = my_lobby(&app, &guest).await;
+    fake_lock(&app).await.before_call = None;
+    assert_eq!(fires.load(Ordering::SeqCst), 1, "the removal ran");
+    assert_eq!(seen, Value::Null);
 }
 
 #[tokio::test(start_paused = true)]
@@ -449,6 +519,7 @@ async fn r9258000_only_the_host_changes_the_lobby() {
 async fn r9258000_an_invite_reaches_the_friends_social_socket() {
     let (app, [host, friend]) = app_with_accounts(["Ana", "Bo"]).await;
     befriend(&app, &host, &friend).await;
+    heartbeat(&app, &friend).await;
     let code = make(&app, &host, json!({})).await;
     let served = serve(&app);
     let (theirs, mine) =
@@ -487,6 +558,7 @@ async fn an_invite_into_a_full_lobby_is_refused() {
 async fn an_invite_past_the_hourly_allowance_is_refused_with_its_own_words() {
     let (app, [host, friend]) = app_with_accounts(["Ana", "Bo"]).await;
     befriend(&app, &host, &friend).await;
+    heartbeat(&app, &friend).await;
     let code = make(&app, &host, json!({})).await;
     let friend_id = json!({ "profileId": friend.id });
     // One that names no friend counts too: an attempt is counted before anything is read.
@@ -500,6 +572,89 @@ async fn an_invite_past_the_hourly_allowance_is_refused_with_its_own_words() {
     let challenge = json!({ "friendId": friend.id });
     let (status, body) = api(&app, "POST", "/api/challenges", &host.token, challenge).await;
     assert_eq!((status, &body["error"]["message"]), (429, &json!("too many challenges; try again later")));
+}
+
+#[tokio::test]
+async fn r10542000_an_invite_to_a_friend_in_a_live_match_is_409_busy() {
+    let (app, [host, friend]) = app_with_accounts(["Ana", "Bo"]).await;
+    let rival = account(&app, 3, "Rex").await;
+    befriend(&app, &host, &friend).await;
+    heartbeat(&app, &friend).await;
+    let code = make(&app, &host, json!({})).await;
+    start_live_match(&app, &uuid(600), &friend, &rival, false).await;
+    heartbeat(&app, &friend).await;
+
+    let served = serve(&app);
+    let theirs = served.connect(SOCIAL_PATH, &friend.token).await;
+    assert!(theirs.wait_for(0, PROMPTLY, |frame| frame["type"] == "social").await.is_some());
+    let from = theirs.received();
+    let (status, body) = act(&app, &host, &code, "invite", json!({ "profileId": friend.id })).await;
+    assert_eq!(status, 409, "{body}");
+    assert!(code_is(&body, "busy"), "{body}");
+    assert_eq!(body["error"]["message"], "They're playing a game right now.", "{body}");
+    assert!(
+        theirs.wait_for(from, PROMPTLY, |frame| frame["type"] == "battlegroundsInvite").await.is_none(),
+        "no invite frame: {:?}",
+        theirs.frames()
+    );
+}
+
+#[tokio::test]
+async fn r10542000_an_invite_to_a_friend_in_battlegrounds_is_409_busy() {
+    let (app, [host, friend]) = app_with_accounts(["Ana", "Bo"]).await;
+    befriend(&app, &host, &friend).await;
+    heartbeat(&app, &friend).await;
+    let code = make(&app, &host, json!({})).await;
+    let mut game = battlegrounds_game(&app, &[&friend]).await;
+
+    let (status, body) = act(&app, &host, &code, "invite", json!({ "profileId": friend.id })).await;
+    assert_eq!(status, 409, "{body}");
+    assert!(code_is(&body, "busy"), "{body}");
+    assert_eq!(body["error"]["message"], "They're playing a game right now.", "{body}");
+
+    battlegrounds_place(&app, &mut game, &friend).await;
+    ok_act(&app, &host, &code, "invite", json!({ "profileId": friend.id })).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10542000_an_invite_to_an_offline_friend_is_409_offline() {
+    let (app, [host, friend]) = app_with_accounts(["Ana", "Bo"]).await;
+    befriend(&app, &host, &friend).await;
+    heartbeat(&app, &friend).await;
+    let code = make(&app, &host, json!({})).await;
+    // The heartbeat lapses (B47): the friend is offline.
+    advance(millis(PRESENCE_TTL_MS) + 1).await;
+    heartbeat(&app, &host).await;
+
+    let (status, body) = act(&app, &host, &code, "invite", json!({ "profileId": friend.id })).await;
+    assert_eq!(status, 409, "{body}");
+    assert!(code_is(&body, "offline"), "{body}");
+    assert_eq!(body["error"]["message"], "They're not online.", "{body}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10542000_an_invite_to_an_online_idle_friend_sends_one_frame_and_spends_one_allowance() {
+    let (app, [host, friend]) = app_with_accounts(["Ana", "Bo"]).await;
+    befriend(&app, &host, &friend).await;
+    heartbeat(&app, &friend).await;
+    let code = make(&app, &host, json!({})).await;
+    let served = serve(&app);
+    let theirs = served.connect(SOCIAL_PATH, &friend.token).await;
+    assert!(theirs.wait_for(0, PROMPTLY, |frame| frame["type"] == "social").await.is_some());
+
+    let invited = json!({ "profileId": friend.id });
+    ok_act(&app, &host, &code, "invite", invited.clone()).await;
+    assert!(
+        theirs.wait_for(0, PROMPTLY, |frame| frame["type"] == "battlegroundsInvite").await.is_some(),
+        "no invite frame: {:?}",
+        theirs.frames()
+    );
+    assert_eq!(theirs.of_type("battlegroundsInvite").len(), 1, "{:?}", theirs.frames());
+    for _ in 1..CHALLENGES_PER_HOUR {
+        ok_act(&app, &host, &code, "invite", invited.clone()).await;
+    }
+    let (status, body) = act(&app, &host, &code, "invite", invited).await;
+    assert_eq!((status, &body["error"]["code"]), (429, &json!("rate_limited")), "{body}");
 }
 
 #[tokio::test(start_paused = true)]

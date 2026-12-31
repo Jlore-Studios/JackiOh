@@ -3,15 +3,11 @@ import type { TargetAim } from "./TargetAim";
 import type { TargetFilter } from "./TargetFilter";
 
 /**
- * What a card asks for as part of its own play (R81).
+ * What a card's own play asks for (R81).
  */
-export type TargetDecl = { 
+export type TargetDecl = { kind: "target" | "hand" | "zone" | "tribute", min: number, max: number, filter?: TargetFilter, 
 /**
- * `Extract<PromptKind, "target" | "hand" | "zone" | "tribute">`.
- */
-kind: "target" | "hand" | "zone" | "tribute", min: number, max: number, filter?: TargetFilter, 
-/**
- * For Tribute: how many tributes the play costs (Sheep Tokens count 2, §6.3).
+ * How many tributes the play costs (Sheep Tokens count 2, §6.3).
  */
 amount?: number, 
 /**
@@ -20,11 +16,11 @@ amount?: number,
  */
 forModes?: Array<string>, 
 /**
- * Default "harm"; a random cast with `targetEnemies` aims a "help" pick at friendlies (R656).
+ * Default "harm"; a random cast with `targetEnemies` aims "help" at friendlies (R656).
  */
 aim?: TargetAim, 
 /**
- * With fewer than `min` options the play is refused and `legalActions` never offers it, rather than
- * fizzling under R90 (R703); a cast is never refused (R70).
+ * With under `min` options the play is refused and `legalActions` never offers it, rather than fizzling
+ * under R90 (R703); a cast is never refused (R70).
  */
 required?: true, };

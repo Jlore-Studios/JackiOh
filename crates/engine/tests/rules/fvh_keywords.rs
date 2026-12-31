@@ -1,7 +1,7 @@
 //! E1 #5236's other keywords (docs/felinors-vs-humans-set.md FV2 "Fragile", "Unlucky X", "Endless Evolve",
 //! FV3 E1; R5236010 to R5236031), on `fvh-kw-` fixtures (from 5236200) through `scenario()`,
-//! `fixtures::evolution`'s Evolve cards and the match rng. The new keywords are printed as `Keyword` values,
-//! never given, and R21's pool never draws Fragile.
+//! `fixtures::evolution`'s Evolve cards and the match rng. The new keywords are printed, never given, and
+//! R21's pool never draws Fragile.
 
 use jackioh_engine::effects::{
     TuneDirection, damage, damage_all, evolve, gain_mana, grant_random_keywords, random_pool_keywords,
@@ -17,7 +17,7 @@ use crate::rules::fixtures::evolution::{
 };
 use crate::rules::fixtures::harness::{apply_now, both, by, json_of, live};
 
-/// A (0) 1/5 vanilla for libraries and hands: no turn ends itself.
+/// For libraries and hands: no turn ends itself.
 const PLAIN: &str = "fvh-kw-plain";
 /// A (0) 1/5 vanilla attacker.
 const POKER: &str = "fvh-kw-poker";
@@ -30,15 +30,15 @@ const ARMORED: &str = "fvh-kw-armored";
 const STURDY: &str = "fvh-kw-sturdy";
 /// `FRAGILE` plus the rest of R21's pool: a Buff's keyword row holds little but Fragile.
 const PACKED: &str = "fvh-kw-packed";
-/// 0/10 Units with (Lucky, Unlucky) (1, 0), (1, 1), (1, 2), (0, 2), (3, 1), each rolling "Activate: deal 1 or
-/// 2 damage to each enemy, at even odds" by net luck (`roller`).
+/// 0/10 Units with (Lucky, Unlucky) (1, 0), (1, 1), (1, 2), (0, 2), (3, 1), each with `roller`'s Activate: 1
+/// or 2 damage to each enemy, at even odds, by net luck.
 const LUCKY: &str = "fvh-kw-lucky";
 const JINXED: &str = "fvh-kw-jinxed";
 const CURSED: &str = "fvh-kw-cursed";
 const DOOMED: &str = "fvh-kw-doomed";
 const BLESSED: &str = "fvh-kw-blessed";
 const COIN: &str = "fvh-kw-coin";
-/// A 0/10 Unit: Durability 3, Fragile, Unlucky 2, "Activate: gain 1 mana".
+/// 0/10: Durability 3, Fragile, Unlucky 2, "Activate: gain 1 mana".
 const SHOWN: &str = "fvh-kw-shown";
 /// A Field Spell: Durability 2, "Activate: gain 1 mana".
 const SHOWN_FIELD: &str = "fvh-kw-shown-field";
@@ -63,10 +63,10 @@ const JINXED_LUCK: (i32, i32) = (1, 1);
 const CURSED_LUCK: (i32, i32) = (1, 2);
 const DOOMED_LUCK: (i32, i32) = (0, 2);
 const BLESSED_LUCK: (i32, i32) = (3, 1);
-/// A hit above a Divine Shield's need and `ARMOR`'s soak, below a wall's Health.
+/// Above a Divine Shield's need and `ARMOR`'s soak, below a wall's Health.
 const BIG_HIT: i32 = 5;
 const EVOLVES: i32 = 3;
-/// How many rng cursors `after_one` draws a Buff or Nerf at.
+/// The rng cursors `after_one` draws at.
 const SAMPLES: u32 = 120;
 const NERFS_IN_A_ROW: usize = 40;
 /// The rng tests' seed, cursors and roll.
@@ -205,7 +205,7 @@ fn ping() -> Effect {
     damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": EV_PING })))
 }
 
-/// "Evolve: ping", plus Endless Evolve when `endless` and "Evolves when you play a card" when `watches`.
+/// "Evolve: ping"; `watches`: "Evolves when you play a card".
 fn evolving(endless: bool, watches: bool) -> Script {
     let triggers = if watches {
         vec![TriggerDef::new(
@@ -236,8 +236,7 @@ fn evolving(endless: bool, watches: bool) -> Script {
     }
 }
 
-/// The luck fixtures' Activate: a weighted damage roll reading net luck as `damage_odds.rs`'s flak does, a
-/// luck roll on any reading.
+/// A weighted damage roll reading net luck as `damage_odds.rs`'s flak does, a luck roll on any reading.
 fn roller() -> Script {
     Script {
         activations: vec![ActivationDecl {
@@ -298,7 +297,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     all
 }
 
-/// `fixtures::evolution` over the engine's fixture catalog, plus this file's cards.
+/// `fixtures::evolution`'s catalog plus this file's cards.
 fn register() {
     register_evolution_fixtures();
     let mut catalog: CardDefs = registered_catalog().clone();
@@ -311,7 +310,7 @@ fn register() {
     register_scripts(merged);
 }
 
-/// p1's turn 9 main phase; setups as given, plain cards to draw and hold (R345).
+/// p1's turn 9 main phase, with plain cards to draw and hold (R345).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register();
     let mut p1 = p1;
@@ -331,7 +330,7 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     s
 }
 
-/// An Attack Position field entry, so no Defense Position lends Armor.
+/// In Attack Position, so no Defense Position lends Armor.
 fn attacking(def: &str) -> Value {
     json!({ "def": def, "position": "ATK" })
 }
@@ -374,7 +373,7 @@ fn unlucky_of(state: &GameState, card: &str) -> i32 {
         .sum()
 }
 
-/// The `via` of `card`'s `destroyed` event in `events`, or `None` if it lived.
+/// `None` if `card` lived.
 fn death_via(events: &[GameEvent], card: &str) -> Option<Option<KeywordKind>> {
     events.iter().find_map(|event| match event {
         GameEvent::Destroyed { instance_id, via, .. } if instance_id == card => Some(*via),
@@ -382,7 +381,7 @@ fn death_via(events: &[GameEvent], card: &str) -> Option<Option<KeywordKind>> {
     })
 }
 
-/// A sourceless `amount` hit on `card`, then a resolving effect's closing settle; its events.
+/// A sourceless hit, then a resolving effect's closing settle; its events.
 fn hit(s: &mut Scenario, card: &str, amount: i32) -> Vec<GameEvent> {
     let state = s.state_mut();
     let (mut events, mut rng) = events_and_rng(state);
@@ -402,7 +401,7 @@ fn hit(s: &mut Scenario, card: &str, amount: i32) -> Vec<GameEvent> {
     events
 }
 
-/// One Nerf or Buff on `card` for p1 as R386 draws it, cursor written back; its events.
+/// One Nerf or Buff for p1 as R386 draws it, cursor written back.
 fn tuned_once(state: &mut GameState, card: &str, direction: TuneDirection) -> Vec<GameEvent> {
     let target = live(state, card);
     let (mut events, mut rng) = events_and_rng(state);
@@ -415,7 +414,7 @@ fn tuned_once(state: &mut GameState, card: &str, direction: TuneDirection) -> Ve
     events
 }
 
-/// `read` after one Nerf or Buff at each of `SAMPLES` cursors from the current state.
+/// `read` after one Nerf or Buff at each of `SAMPLES` cursors.
 fn after_one<T>(
     s: &Scenario,
     card: &str,
@@ -531,8 +530,7 @@ mod r5236010_fragile_dies_to_any_hit_that_lowers_its_health {
         let fragile = s.unit_at(P2, 1).id;
         let events = hit(&mut s, &fragile, 1);
         s.expect_in_zone(fragile.as_str(), "field");
-        // §6.1: Indestructible "can't be destroyed or damaged": the hit lowers nothing (FV2 counts "an
-        // immunity" among hits dealing 0).
+        // §6.1: a hit on an Indestructible card lowers nothing (FV2 counts "an immunity" among hits dealing 0).
         s.expect_stats(fragile.as_str(), json!({ "health": WALL_HEALTH }));
         assert_eq!(death_via(&events, &fragile), None);
     }
@@ -689,7 +687,7 @@ mod r5236011_fragile_under_a_nerf_and_a_buff {
 mod r5236020_net_luck_and_the_worst_of_roll {
     use super::*;
 
-    /// `count` rolls of `ROLL_RANGE` from `cursor`, and the cursor they leave.
+    /// The rolls from `cursor`, and the cursor they leave.
     fn rolls(cursor: u32, count: usize) -> (Vec<i32>, u32) {
         let mut rng = Rng::new(RNG_SEED, cursor);
         let drawn: Vec<i32> = (0..count).map(|_| rng.int(ROLL_RANGE)).collect();
@@ -741,7 +739,7 @@ mod r5236020_net_luck_and_the_worst_of_roll {
             let higher_better = rng.lucky(NET_UNLUCKY, |rng| rng.int(ROLL_RANGE), Ord::max);
             assert_eq!(Some(&higher_better), drawn.iter().min(), "cursor {cursor}");
             assert_eq!(rng.cursor(), end, "1 + |net| draws, cursor {cursor}");
-            // The comparator's worst: where lower is better, the highest is kept.
+            // Where lower is better, the highest is kept.
             let mut rng = Rng::new(RNG_SEED, cursor);
             let lower_better = rng.lucky(NET_UNLUCKY, |rng| rng.int(ROLL_RANGE), Ord::min);
             assert_eq!(Some(&lower_better), drawn.iter().max(), "cursor {cursor}");
@@ -942,7 +940,7 @@ mod r5236030_endless_evolve {
         let health = hero_health(&s, P2);
         s.play(EVOLVER, pick::targets(pick::id(&id)));
         s.play(EVOLVER, pick::targets(pick::id(&id)));
-        // Two evolutions, each running its text twice (R3536003), counted once each.
+        // Two evolutions, each text run twice (R3536003), counted once each.
         s.expect_health(P2, health - 4 * EV_PING);
         assert_eq!(query::evolutions_of(s.state(), P1), 2);
     }

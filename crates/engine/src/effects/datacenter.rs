@@ -123,7 +123,7 @@ fn reader_unaffected_by(reader: &SweepReader<'_>, card: &CardInstance) -> bool {
 
 /// T-AI-6: what "destroy all (enemy) Field Spells" destroys now: each backrow zone's acting card (Ivory Tower
 /// under its Unit too, R418; not dormant, §3.2), bar Indestructible (R46) or unaffected (B5 E35); an animated
-/// one is a Unit (R383, R588); one lying on a unit zone comes last (R4665000). Pure (R280).
+/// one is a Unit (R383, R588); one on a unit zone comes last (R4665000). Pure (R280).
 pub fn field_spells_doomed(reader: SweepReader<'_>, side: FieldSpellSide) -> Vec<CardInstance> {
     let sides: Vec<PlayerId> = if side == FieldSpellSide::Enemy {
         vec![opponent_of(reader.controller)]

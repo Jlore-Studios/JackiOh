@@ -1,5 +1,5 @@
-//! Test-only cards for #1850's card-on-card verbs (R1850000–R1850006) until Stinkyscape uses them. Ids
-//! `coc-` from 18500, clear of other fixture files (BUILD §0).
+//! Test-only cards for #1850's card-on-card verbs (R1850000–R1850006) until Stinkyscape uses them. Ids `coc-`
+//! from 18500, unique among fixtures (BUILD §0).
 
 use std::sync::LazyLock;
 
@@ -12,10 +12,9 @@ use super::harness::{act_ok, both, in_hand, new_game, spread};
 
 /// The keywords Rod's fixtures turn Radiant at (R1850005).
 pub const ROD_KEYWORDS: i32 = 3;
-/// Legend's declared number: its end-of-turn and Death damage (base face).
+/// Legend's declared number: its end-of-turn and Death damage.
 pub const LEGEND_PING: i32 = 1;
 pub const LEGEND_RADIANT_PING: i32 = 2;
-/// Boost's +N/+N on its base face.
 pub const BOOST: i32 = 2;
 pub const RADIANT_BOOST: i32 = 4;
 /// The exile aura's cost cap: "cost (2) or less" (Stinkyscape #113).
@@ -98,7 +97,7 @@ pub fn legend() -> CardDef {
     )
 }
 
-/// An Immutable 2/2 copier (§6.1): its text can't change, so it copies nothing.
+/// An Immutable 2/2 copier (§6.1): its text can't change, so it copies none.
 pub fn immutable_copier() -> CardDef {
     unit(
         18503,
@@ -160,8 +159,8 @@ pub fn duo() -> CardDef {
 
 // Exile auras (R1850002)
 
-/// A (2) 4/4: "Aura: permanents costing (2) or less are exiled"; Radiant: enemy ones (Stinkyscape #113,
-/// at a cost its own aura reaches).
+/// A (2) 4/4: "Aura: permanents costing (2) or less are exiled", itself in reach; Radiant: enemy ones
+/// (Stinkyscape #113).
 pub fn cheap_exiler() -> CardDef {
     unit(18512, "cheap-exiler", EXILE_CAP, (4, 4), json!([]))
 }
@@ -198,12 +197,12 @@ pub fn sack() -> CardDef {
 // Cast it for yourself (R1850004)
 
 /// A (2) Trap: "Reveals when your opponent casts a beneficial Spell on their side. Cast it for yourself
-/// instead"; Radiant casts its Radiant version (Stinkyscape #139).
+/// instead"; Radiant casts it Radiant (Stinkyscape #139).
 pub fn wormhole() -> CardDef {
     def(18517, "wormhole", "Trap", 2, json!([]))
 }
 
-/// A (1) Spell: "Give a Unit +{boost}/+{boost}", aimed in its caster's favor.
+/// A (1) Spell: "Give a Unit +{boost}/+{boost}", in its caster's favor.
 pub fn boost() -> CardDef {
     def_with(
         18518,
@@ -285,7 +284,7 @@ fn ping(amount: i32) -> Effect {
     effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": amount })))
 }
 
-/// "Aura: your other Units have +1 Attack.", reading instance data only, as `applies` must.
+/// "Aura: your other Units have +1 Attack.", reading only instance data, as `applies` must.
 fn lend_attack() -> AuraHook {
     aura_hook(|a| {
         let me = a.self_.id.clone();
@@ -304,7 +303,6 @@ fn lend_attack() -> AuraHook {
     })
 }
 
-/// A copier's Cry: copy the chosen Unit's text, Radiant when `radiant`.
 fn copier_script(radiant: bool) -> CardScripts {
     both(Script {
         targets: vec![TargetDecl::target(
@@ -323,7 +321,7 @@ fn copier_script(radiant: bool) -> CardScripts {
 }
 
 /// Wormhole's answer: the opponent's beneficial Spell, countered to this player's hand and cast for their
-/// side, made Radiant first on the Radiant face.
+/// side, first made Radiant on the Radiant face.
 fn wormhole_trigger(radiant: bool) -> TriggerDef {
     TriggerDef::new(
         "coc-wormhole",
@@ -534,7 +532,6 @@ pub static COC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(
     table
 });
 
-/// Merges these cards into the catalog and scripts registered first.
 pub fn register_card_on_card() {
     let mut defs = registered_catalog().clone();
     for entry in COC_DEFS.iter() {
@@ -548,7 +545,7 @@ pub fn register_card_on_card() {
 
 // Board helpers for `card_on_card.rs` and `unit_text.rs` (two binaries)
 
-/// p1's first main phase, mulligans kept, ten mana a side, #1850's cards registered.
+/// p1's first main phase, ten mana a side, #1850's cards registered.
 pub fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(&format!("coc-{seed}"), None)).state;
     register_card_on_card();
@@ -572,7 +569,6 @@ pub fn playing(seed: &str) -> GameState {
     state
 }
 
-/// Put `def_id` in `player`'s hand and play it, `extra` merged into the action.
 pub fn play(state: &GameState, player: PlayerId, def_id: &str, radiant: bool, extra: Value) -> ReduceResult {
     let mut state = state.clone();
     let mut card = in_hand(&mut state, def_id, player, 1)
@@ -605,7 +601,6 @@ pub fn pass(state: &GameState) -> ReduceResult {
     act_ok(state, json!({ "type": "endTurn", "playerId": state.active }))
 }
 
-/// Applies one effect as `self_id`'s (none: no card) for `controller`, then settles.
 pub fn apply(
     state: &mut GameState,
     self_id: Option<&str>,

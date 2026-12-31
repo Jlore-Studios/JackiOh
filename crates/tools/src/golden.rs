@@ -1,10 +1,11 @@
 //! `cargo jackioh golden check [--file <path> [--seed K]…]`, `cargo jackioh golden record --seeds A..B
 //! [--force ids] [--start S] [--format F] [--endings] --out <path>`, `cargo jackioh golden record --duos --out
-//! <path>` and `cargo jackioh golden record --duos-seed K --out <path>` (SURFACE §12, §13; part 23).
+//! <path>` and `cargo jackioh golden record (--duos-seed | --jlards-seed) K --out <path>` (SURFACE §12, §13;
+//! part 23).
 //!
 //! `check` with no `--file` folds the hotseat fixture (`golden::HOTSEAT_HASH`) and each short pinned record of
 //! `tests/fixtures/*-golden.json`, one a kind of start, format, wave and channel (§13.7, #7646, #7751, #7930,
-//! #8559): each must replay identically and end on its `*_HASH`.
+//! #8559, #10521): each must replay identically and end on its `*_HASH`.
 //! `check --file <path>` replays a traces file against this build (`replay_game`, §13.3), checking each
 //! step's legal actions, hash, both seats' views and events, then the ending and length. A game's first
 //! mismatch names the seed, step, hash and action, and writes this build's canonical text to
@@ -34,6 +35,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use jackioh_cards::{CATALOG, register_all};
+use jackioh_engine::jlards::JlardsSetup;
 use jackioh_engine::replay::fnv1a32_utf16;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::subsystems::choose_action;
@@ -189,6 +191,18 @@ const ENDINGS_FIXTURE_SEED: u32 = 69;
 
 /// The state hash `ENDINGS_FIXTURE` ends on.
 pub(crate) const ENDINGS_HASH: &str = "f967897c";
+
+/// The pinned Jlards record: `golden record --jlards-seed JLARDS_SEED` (§19, #10521).
+const JLARDS_FIXTURE: &str = include_str!("../tests/fixtures/jlards-golden.json");
+
+/// The Jlards wave's seed `JLARDS_FIXTURE` records: of seeds 1..=240, 128 replay identically with every pool
+/// rotated (R380), all buying and playing a card; 215 is the shortest (81 steps) that ends on `valor`.
+pub(crate) const JLARDS_SEED: u32 = 215;
+
+/// The state hash `JLARDS_FIXTURE` ends on. Refresh it with the record on a deliberate change to the fold: a card
+/// added to `DRAFT_POOL` or `PROPHET_POOL`, a pooled card's cost or rarity, or `JLARDS_EDITION`
+/// (`cargo jackioh golden record --jlards-seed K --out crates/tools/tests/fixtures/jlards-golden.json`).
+pub(crate) const JLARDS_HASH: &str = "d82c1d4a";
 
 /// The co-op record's pinned setup, which `golden record --duos` plays: its seed, then a deck for each seat of
 /// `DUOS_SEATS`, `core-NNN` from `DUOS_RECORD_FIRST_CARD` on, `DUOS_RECORD_DECK_SIZE` cards a seat, in seat order.
@@ -479,6 +493,10 @@ fn check_endings() -> Result<String, String> {
     check_endings_text(ENDINGS_FIXTURE, ENDINGS_HASH)
 }
 
+fn check_jlards() -> Result<String, String> {
+    check_start_text("jlards", JLARDS_FIXTURE, JLARDS_HASH, &["jlards"])
+}
+
 /// The start and format fixtures' outcomes, in the order `golden check` prints them.
 fn check_start_fixtures() -> [Result<String, String>; 8] {
     [
@@ -506,14 +524,18 @@ const START_FIXTURE_LABELS: [&str; 8] = [
 ];
 
 /// The fixtures folded after the start ones, by label.
-fn check_shape_fixtures() -> [(&'static str, Result<String, String>); 2] {
-    [("duos-played", check_duos_played()), ("endings", check_endings())]
+fn check_shape_fixtures() -> [(&'static str, Result<String, String>); 3] {
+    [
+        ("duos-played", check_duos_played()),
+        ("endings", check_endings()),
+        ("jlards", check_jlards()),
+    ]
 }
 
-/// Each `GameSetup::with_drawn_*` shape and the Duos wave, with the fixtures pinning it; acceptance's
+/// Each `GameSetup::with_drawn_*` shape, the Duos wave and the Jlards wave, with the fixtures pinning it; acceptance's
 /// `every_gate_shape_holds_a_golden_fixture` holds it to the gate.
 #[cfg(test)]
-const GATE_SHAPE_FIXTURES: [(&str, &[&str]); 4] = [
+const GATE_SHAPE_FIXTURES: [(&str, &[&str]); 5] = [
     ("start", &["dealt", "last-boards", "glitch-boards", "run-start"]),
     (
         "format",
@@ -521,6 +543,7 @@ const GATE_SHAPE_FIXTURES: [(&str, &[&str]); 4] = [
     ),
     ("endings", &["endings"]),
     ("duos", &["duos", "duos-played"]),
+    ("jlards", &["jlards"]),
 ];
 
 /// Prints one fixture's line (`label: folds to {hash}` or `label: {message}`).
@@ -552,7 +575,7 @@ fn first_failure<'a>(fixtures: &[&'a Result<String, String>]) -> Option<&'a str>
 }
 
 /// `golden check [--file <path> [--seed K]…]`, `golden record --seeds A..B [--force ids] [--start S]
-/// [--format F] [--endings] --out <path>`, `golden record --duos | --duos-seed K --out <path>`.
+/// [--format F] [--endings] --out <path>`, `golden record --duos | --duos-seed K | --jlards-seed K --out <path>`.
 #[derive(clap::Args)]
 pub struct Args {
     #[command(subcommand)]
@@ -561,7 +584,7 @@ pub struct Args {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Fold the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op and endings fixtures; with --file, replay a recorded traces file too; exit 1 on a divergence.
+    /// Fold the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op, endings and Jlards fixtures; with --file, replay a recorded traces file too; exit 1 on a divergence.
     Check(CheckArgs),
     /// Retired with the 240 committed golden games (#2578).
     #[command(hide = true)]
@@ -572,7 +595,7 @@ enum Command {
 
 #[derive(clap::Args)]
 struct CheckArgs {
-    /// The traces to replay, as `golden record` writes them; without it, the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op and endings fixtures alone.
+    /// The traces to replay, as `golden record` writes them; without it, the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op, endings and Jlards fixtures alone.
     #[arg(long, value_name = "PATH")]
     file: Option<PathBuf>,
     /// Replay only this seed (a record's number, as `golden record --seeds` writes it); repeatable; needs --file, and fails if the file lacks it.
@@ -594,7 +617,7 @@ const BLESS_RETIRED: &str = "golden bless is retired with the 240 committed gold
 #[derive(clap::Args)]
 struct RecordArgs {
     /// The golden seeds to play, first..=last (each within 1–240).
-    #[arg(long, value_name = "A..B", required_unless_present_any = ["duos", "duos_seed"])]
+    #[arg(long, value_name = "A..B", required_unless_present_any = ["duos", "duos_seed", "jlards_seed"])]
     seeds: Option<String>,
     /// Write the co-op fixture's pinned record (`tests/fixtures/duos-golden.json`).
     #[arg(long, conflicts_with_all = ["seeds", "force", "radiant", "core"])]
@@ -606,6 +629,14 @@ struct RecordArgs {
         conflicts_with_all = ["seeds", "duos", "force", "radiant", "core", "start", "format", "endings"]
     )]
     duos_seed: Option<u32>,
+    /// Play the Jlards wave's seed K, without the set preview `fuzz --jlards` runs under, so its pools may draw
+    /// differently from the wave's game.
+    #[arg(
+        long = "jlards-seed",
+        value_name = "K",
+        conflicts_with_all = ["seeds", "duos", "duos_seed", "force", "radiant", "core", "start", "format", "endings"]
+    )]
+    jlards_seed: Option<u32>,
     /// Card ids to put into both decks; a token is forced through a card whose `refs` name it (R279).
     #[arg(long, value_name = "IDS", value_delimiter = ',')]
     force: Vec<String>,
@@ -900,6 +931,8 @@ pub(crate) struct GameSpec {
     pub(crate) last_boards: Option<LastBoardInput>,
     pub(crate) glitch_boards: Option<LastBoardInput>,
     pub(crate) format: Option<Format>,
+    /// §19: a game of Jlore Jlards, its decks and handicaps the mode's own.
+    pub(crate) jlards: Option<JlardsSetup>,
     /// The policy's stream (§10.7), apart from the game rng.
     pub(crate) policy: String,
     /// R265: picks which seat answers first while both mulligans are open.
@@ -927,6 +960,7 @@ fn spec_for_seed_from(k: u32, fuzz_pool: &[String], handicap_pool: &[String]) ->
             last_boards: None,
             glitch_boards: None,
             format: None,
+            jlards: None,
             policy: format!("jackioh-fuzz-handicap-policy-{k}"),
             order: format!("jackioh-fuzz-handicap-policy-order-{k}"),
             endings: None,
@@ -942,12 +976,51 @@ fn spec_for_seed_from(k: u32, fuzz_pool: &[String], handicap_pool: &[String]) ->
             last_boards: None,
             glitch_boards: None,
             format: None,
+            jlards: None,
             policy: format!("jackioh-fuzz-policy-{k}"),
             order: format!("jackioh-fuzz-policy-order-{k}"),
             endings: None,
         });
     }
     bail!("{}", not_a_golden_seed(k))
+}
+
+/// The Jlards wave's seed `k`: the gate's setup and streams (§19), no endings channel.
+fn jlards_spec(k: u32) -> GameSpec {
+    let setup = GameSetup::jlards(k);
+    let options = setup.create_options((Vec::new(), Vec::new()));
+    GameSpec {
+        seed: options.seed,
+        decks: options.decks,
+        handicaps: options.handicaps,
+        deck_marks: options.deck_marks,
+        dealt: options.dealt,
+        last_boards: options.last_boards,
+        glitch_boards: options.glitch_boards,
+        format: options.format,
+        jlards: options.jlards,
+        policy: setup.stream("policy-"),
+        order: setup.stream("policy-order-"),
+        endings: None,
+    }
+}
+
+/// `golden record --jlards-seed K`: that game, one line.
+fn run_record_jlards_seed(seed: u32, out: &Path) -> Result<()> {
+    let game = record_game(jlards_spec(seed), &[])?;
+    let mut text = serde_json::to_string(&game)?;
+    text.push('\n');
+    fs::write(out, text).with_context(|| format!("writing {}", out.display()))?;
+    let folded = game.steps.last().map_or("", |step| step.s.as_str());
+    println!(
+        "golden record: wrote Jlards seed {seed}'s record ({} steps, ends on {folded}) to {}",
+        game.steps.len(),
+        out.display()
+    );
+    if seed == JLARDS_SEED && folded != JLARDS_HASH {
+        println!("note: JLARDS_HASH is {JLARDS_HASH}; refresh it in golden.rs if this change is deliberate");
+    }
+    Ok(())
 }
 
 fn not_a_golden_seed(k: u32) -> String {
@@ -1021,6 +1094,7 @@ fn spec_for_start_with(
         last_boards: options.last_boards,
         glitch_boards: options.glitch_boards,
         format: options.format,
+        jlards: options.jlards,
         policy: plain.policy,
         order: plain.order,
         endings,
@@ -1053,6 +1127,8 @@ struct LineArgs {
     glitch_boards: Option<LastBoardInput>,
     #[serde(skip_serializing_if = "Option::is_none")]
     format: Option<Format>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    jlards: Option<JlardsSetup>,
 }
 
 #[derive(Serialize)]
@@ -1106,6 +1182,7 @@ pub(crate) fn play_game<B>(
         last_boards: spec.last_boards.clone(),
         glitch_boards: spec.glitch_boards.clone(),
         format: spec.format,
+        jlards: spec.jlards,
         ..CreateGameArgs::default()
     };
     let game = begin_game(&create_game(&args));
@@ -1193,6 +1270,7 @@ fn record_game(spec: GameSpec, steer: &[String]) -> Result<GameLine> {
             last_boards: spec.last_boards,
             glitch_boards: spec.glitch_boards,
             format: spec.format,
+            jlards: spec.jlards,
         },
         begin,
         end: Ending {
@@ -1530,10 +1608,13 @@ fn run_record(args: &RecordArgs) -> Result<()> {
     if let Some(seed) = args.duos_seed {
         return run_record_duos_seed(seed, &args.out);
     }
+    if let Some(seed) = args.jlards_seed {
+        return run_record_jlards_seed(seed, &args.out);
+    }
     let range = args
         .seeds
         .as_deref()
-        .context("golden record needs --seeds A..B, --duos or --duos-seed K")?;
+        .context("golden record needs --seeds A..B, --duos, --duos-seed K or --jlards-seed K")?;
     let seeds = parse_seed_range(range)?;
     let start = Start {
         kind: args.start.unwrap_or_default(),
@@ -1592,7 +1673,7 @@ mod tests {
     }
 
     /// #7130: a no-file fixture that answers a pick from a random pool is moved by the next card that joins the
-    /// pool in any set (R380), whatever its decks hold. Folding all fourteen with every pool rotated, as the pool
+    /// pool in any set (R380), whatever its decks hold. Folding all fifteen with every pool rotated, as the pool
     /// probe does, holds them to records that no such card moves, in every pull request.
     #[test]
     fn every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated() {
@@ -1614,6 +1695,46 @@ mod tests {
         assert_eq!(check_vainglorious(), Ok(VAINGLORIOUS_HASH.to_string()));
         assert_eq!(check_duos_played(), Ok(DUOS_PLAYED_HASH.to_string()));
         assert_eq!(check_endings(), Ok(ENDINGS_HASH.to_string()));
+        assert_eq!(check_jlards(), Ok(JLARDS_HASH.to_string()));
+    }
+
+    #[test]
+    fn the_jlards_fixture_replays_and_ends_on_its_pinned_hash() {
+        register_all();
+        assert_eq!(check_jlards(), Ok(JLARDS_HASH.to_string()));
+        let game: Value = serde_json::from_str(JLARDS_FIXTURE.trim()).expect("the fixture");
+        assert_eq!(
+            game["seed"].as_str(),
+            Some(format!("jackioh-fuzz-{JLARDS_SEED}").as_str())
+        );
+    }
+
+    #[test]
+    fn a_doctored_jlards_hash_fails_naming_seed_and_both_hashes() {
+        register_all();
+        let seed = format!("seed jackioh-fuzz-{JLARDS_SEED}");
+        let error = check_start_text("jlards", JLARDS_FIXTURE, "00000000", &["jlards"]).unwrap_err();
+        assert!(error.contains(&seed), "{error}");
+        assert!(error.contains(JLARDS_HASH), "{error}");
+        assert!(error.contains("not 00000000"), "{error}");
+
+        let mut game: Value = serde_json::from_str(JLARDS_FIXTURE.trim()).expect("the fixture");
+        game["steps"][4]["s"] = Value::from("00000000");
+        let error = check_start_text("jlards", &game.to_string(), JLARDS_HASH, &["jlards"]).unwrap_err();
+        assert!(error.contains(&format!("{seed} step 4")), "{error}");
+    }
+
+    #[test]
+    fn a_record_without_the_jlards_key_is_refused_as_the_jlards_fixture() {
+        register_all();
+        let mut game: Value = serde_json::from_str(JLARDS_FIXTURE.trim()).expect("the fixture");
+        game["args"].as_object_mut().expect("args").remove("jlards");
+        let error = check_start_text("jlards", &game.to_string(), JLARDS_HASH, &["jlards"]).unwrap_err();
+        assert!(error.contains("no jlards in its args"), "{error}");
+        assert!(
+            error.contains(&format!("seed jackioh-fuzz-{JLARDS_SEED}")),
+            "{error}"
+        );
     }
 
     #[test]

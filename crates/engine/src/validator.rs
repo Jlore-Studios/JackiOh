@@ -1,14 +1,14 @@
 //! The loadout rules L1–L6 (SPEC §9.4) and a saved deck's and trio's D1–D5, T1–T3 (R250, R252, R641).
 //!
-//! A trio (R250) is §9.4's loadout, three decks with no card in common, under L1–L6 (`validate_trio`); a
-//! Best-of-1 deck takes L2, L3, L5 and L6 (`validate_deck`, R253). Both are judged at queue; a save checks
-//! only a draft's structure (`check_deck_draft`, `check_trio_draft`).
+//! A trio (R250) is §9.4's loadout, three decks sharing no card, under L1–L6 (`validate_trio`); a Best-of-1
+//! deck takes L2, L3, L5 and L6 (`validate_deck`, R253). Both are judged at queue; a save checks only a
+//! draft's structure (`check_deck_draft`, `check_trio_draft`).
 //!
-//! §9.4's one validator for client and server, at save and again at queue (the web's SURFACE §10.1
-//! `validator`), so no second copy drifts. The client's verdict is UX, the server's law (§9.3); the queue
-//! re-checks as collection or catalog may have moved. Each error is a sentence naming deck and card (§9.4).
+//! One validator for client and server, at save and at queue (the web's SURFACE §10.1 `validator`), so no
+//! second copy drifts. The client's verdict is UX, the server's law (§9.3); the queue re-checks as collection
+//! or catalog may have moved.
 //!
-//! Pure: the caller passes in catalog and collection; the Unicode tables below are Node 22's (Unicode 16.0).
+//! Pure: the caller passes in catalog and collection; the Unicode tables are Node 22's (Unicode 16.0).
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -17,7 +17,7 @@ use crate::catalog::{made_by_a_rule, set_is_open};
 use crate::config::{DECK_SIZE, MAX_COPIES};
 use crate::wire::{CardDefs, is_js_space, string_union};
 
-// §9.4's decks per loadout is the engine config's (CLAUDE.md rule 9).
+// §9.4's, from the engine config (CLAUDE.md rule 9).
 pub use crate::config::LOADOUT_DECKS;
 
 /// R252: a trio is §9.4's loadout, so it holds `LOADOUT_DECKS` decks.
@@ -33,14 +33,14 @@ pub type CardId = String;
 )]
 #[serde(rename_all = "camelCase")]
 pub struct LoadoutDeck {
-    /// Optional builder label; messages fall back to `Deck <n>`.
+    /// Messages fall back to `Deck <n>`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub name: Option<String>,
     pub cards: Vec<CardId>,
 }
 
-/// The versioned catalog snapshot (§9.4) a loadout is checked against.
+/// The snapshot (§9.4) a loadout is checked against.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -56,7 +56,7 @@ pub struct CatalogSnapshot {
     pub banned: Option<Vec<CardId>>,
 }
 
-/// The profile's entitlements as quantities; an absent id is none owned.
+/// Quantities; an absent id is none owned.
 pub type Collection = IndexMap<CardId, i32>;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -93,7 +93,7 @@ string_union! {
 pub struct LoadoutError {
     pub rule: LoadoutRule,
     pub message: String,
-    /// 1-based deck index; absent on loadout-wide failures (L1, L4, L5).
+    /// 1-based; absent on loadout-wide failures (L1, L4, L5).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck: Option<usize>,
@@ -102,7 +102,7 @@ pub struct LoadoutError {
     pub card_id: Option<CardId>,
 }
 
-/// `ok` with no `errors` key, or not `ok` with at least one error; serialized exactly so.
+/// `errors` is absent when `ok`, else holds at least one; serialized exactly so.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -119,7 +119,7 @@ pub struct LoadoutResult {
 
 // --- Message helpers: each string exists once ---
 
-/// §9.4: a failure names the deck: its builder label, else its 1-based position.
+/// §9.4: the builder label, else the 1-based position.
 fn deck_label(deck: &LoadoutDeck, index: usize) -> String {
     match &deck.name {
         Some(name) => name.clone(),
@@ -127,7 +127,7 @@ fn deck_label(deck: &LoadoutDeck, index: usize) -> String {
     }
 }
 
-/// §9.4: a failure names the card: `"Name" (id)` when cataloged, else the bare id.
+/// §9.4: `"Name" (id)` when cataloged, else the bare id.
 fn card_label(card_id: &str, cards: &CardDefs) -> String {
     match cards.get(card_id) {
         None => format!("\"{card_id}\""),
@@ -155,8 +155,8 @@ fn join_labels(labels: &[String]) -> String {
 
 // --- L1–L6 (§9.4) ---
 
-/// Every loadout failure at once, for the deckbuilder to show; bad-but-typed input returns errors, never an
-/// exception. Catalog staleness is the endpoint's (BUILD M6-T2).
+/// Every failure at once; bad-but-typed input returns errors, never an exception. Catalog staleness is the
+/// endpoint's (BUILD M6-T2).
 pub fn validate_loadout(input: &LoadoutInput) -> LoadoutResult {
     validate_loadout_in(
         &input.decks,
@@ -167,7 +167,7 @@ pub fn validate_loadout(input: &LoadoutInput) -> LoadoutResult {
     )
 }
 
-/// `validate_loadout` on borrowed catalog data, without cloning its definitions.
+/// On borrowed catalog data, without cloning its definitions.
 pub fn validate_loadout_in(
     decks: &[LoadoutDeck],
     catalog_version: &str,
@@ -196,8 +196,8 @@ pub struct DeckInput {
     pub collection: Collection,
 }
 
-/// R253: a Best-of-1 deck's queue rules: L2 (`DECK_SIZE` cards), L3 (copies, Tokens), L5 (owned) and L6
-/// (cataloged, not banned). Errors name the deck as 1.
+/// R253: L2 (`DECK_SIZE` cards), L3 (copies, Tokens), L5 (owned) and L6 (cataloged, not banned). Errors name
+/// the deck as 1.
 pub fn validate_deck(input: &DeckInput) -> LoadoutResult {
     validate_deck_in(
         &input.deck,
@@ -233,7 +233,7 @@ enum Scope {
     Deck,
 }
 
-/// One pass over the decks; `Deck` skips L1 and L4, and its L5 sentence names the deck.
+/// `Deck` skips L1 and L4, and its L5 sentence names the deck.
 fn check(
     decks: &[LoadoutDeck],
     catalog_version: &str,
@@ -257,7 +257,7 @@ fn check(
     };
     let label = |card_id: &str| -> String { card_label(card_id, cards) };
 
-    // L1: exactly LOADOUT_DECKS decks; loadout-wide, so no `deck` field.
+    // L1: loadout-wide, so no `deck` field.
     if scope == Scope::Trio && decks.len() != LOADOUT_DECKS {
         errors.push(LoadoutError {
             rule: LoadoutRule::L1,
@@ -274,7 +274,7 @@ fn check(
     let mut order: Vec<CardId> = Vec::new();
     // Copies of each id across the loadout (L5).
     let mut totals: IndexMap<CardId, i32> = IndexMap::new();
-    // Which decks hold each id, in deck order, no repeats (L4).
+    // In deck order, no repeats (L4).
     let mut decks_holding: IndexMap<CardId, Vec<usize>> = IndexMap::new();
 
     // L1 does not stop the per-deck rules.
@@ -305,7 +305,7 @@ fn check(
             }
             deck_counts.insert(card_id.clone(), seen.unwrap_or(0) + 1);
 
-            // A card missing from the snapshot still counts for L2 to L5.
+            // A card not in the snapshot still counts for L2 to L5.
             let total = totals.get(card_id).copied();
             if total.is_none() {
                 order.push(card_id.clone());
@@ -328,7 +328,7 @@ fn check(
             let count = deck_counts.get(card_id).copied().unwrap_or(0);
             let def = cards.get(card_id);
 
-            // L3 (tokens): skipped for an unknown id, which L6 reports.
+            // L3 (tokens): L6 reports an unknown id.
             if let Some(def) = def
                 && def.is_token()
             {
@@ -345,7 +345,7 @@ fn check(
             } else if let Some(def) = def
                 && made_by_a_rule(def)
             {
-                // L3 (R1857001, R5497000): a card only a rule makes is in no deck.
+                // L3 (R1857001, R5497000): a card only a rule makes.
                 errors.push(LoadoutError {
                     rule: LoadoutRule::L3,
                     message: format!(
@@ -359,7 +359,7 @@ fn check(
             } else if let Some(def) = def
                 && !set_is_open(def.set)
             {
-                // L3 (R1420): a card of an unshipped set is in the catalog and in no deck.
+                // L3 (R1420): an unshipped set's card is cataloged but in no deck.
                 errors.push(LoadoutError {
                     rule: LoadoutRule::L3,
                     message: format!(
@@ -439,7 +439,7 @@ fn check(
         }
     }
 
-    // L5: copies across the loadout never exceed those owned (absent is 0).
+    // L5: across the loadout (absent is 0).
     for card_id in &order {
         let used = totals.get(card_id).copied().unwrap_or(0);
         let owned = collection.get(card_id).copied().unwrap_or(0);
@@ -479,7 +479,7 @@ fn check(
 
 // --- Trio conflicts (R251, R252) ---
 
-/// One card two or more decks of a trio hold, and which decks (0-based, in trio order).
+/// A card two or more decks hold, and which (0-based, in trio order).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -492,8 +492,8 @@ pub struct TrioConflict {
     pub decks: Vec<usize>,
 }
 
-/// Every card more than one of `decks` holds, in first-appearance order (the builder's highlight, L4's
-/// input). R251: a card is its catalog id; Radiant is a flag in play (§5.2).
+/// In first-appearance order (the builder's highlight, L4's input). R251: a card is its catalog id; Radiant
+/// is a flag in play (§5.2).
 pub fn trio_conflicts(decks: &[LoadoutDeck]) -> Vec<TrioConflict> {
     let mut holders: IndexMap<CardId, Vec<usize>> = IndexMap::new();
     let mut order: Vec<CardId> = Vec::new();
@@ -525,11 +525,11 @@ pub fn trio_conflicts(decks: &[LoadoutDeck]) -> Vec<TrioConflict> {
 // --- Draft rules: what a save checks (R250, R252) ---
 
 string_union! {
-    /// R250: a saved deck's structural rules, all a save checks; the rest is judged at queue (R253).
+    /// R250: all a save checks of a deck; the rest is judged at queue (R253).
     ///
-    ///  D1 — a name of 1 to `name_max_length` characters once trimmed, with no control characters;
+    ///  D1 — a name of 1 to `name_max_length` characters once trimmed, no control characters;
     ///  D2 — at most `DECK_SIZE` cards;
-    ///  D3 — every card a deckable card of the catalog (not a Token, nor a card only a rule makes, R5497000);
+    ///  D3 — every card deckable (cataloged, not a Token, nor a card only a rule makes, R5497000);
     ///  D4 — at most `MAX_COPIES` copies of a card;
     ///  D5 — `portrait` is `null` or a known portrait id (R641).
     pub enum DraftRule {
@@ -542,7 +542,7 @@ string_union! {
 }
 
 string_union! {
-    /// R252: a saved trio's rules. T1 a name as D1; T2 exactly `TRIO_DECKS` slots; T3 no deck twice.
+    /// R252: T1 a name as D1; T2 exactly `TRIO_DECKS` slots; T3 no deck twice.
     pub enum TrioDraftRule {
         T1 = "T1",
         T2 = "T2",
@@ -573,13 +573,13 @@ pub struct DraftIssue<Rule = DraftRule> {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct NameLimits {
-    /// The longest name, in characters, after trimming (the caller's config).
+    /// In characters, after trimming (the caller's config).
     pub name_max_length: usize,
 }
 
 /// Control characters barred from a name: `Cc` (C0, C1, DEL) and invisible `Cf`, whose bidirectional controls
 /// fake text (deck codes carry it to others, R255) and zero-width ones hide it. Three `Cf` kinds write text
-/// and stay legal: the zero-width non-joiner and joiner (Persian, Indic scripts, emoji) and flag tags.
+/// and stay legal: zero-width non-joiner and joiner (Persian, Indic scripts, emoji) and flag tags.
 fn is_writing_format_character(character: char) -> bool {
     matches!(character, '\u{200C}' | '\u{200D}' | '\u{E0020}'..='\u{E007F}')
 }
@@ -588,7 +588,7 @@ fn is_control_character(character: char) -> bool {
     in_ranges(CC, character) || in_ranges(CF, character)
 }
 
-/// Something a player can see: a name of only spaces, joiners and variation selectors is no name.
+/// A name of only spaces, joiners and variation selectors is no name.
 fn is_visible_character(character: char) -> bool {
     !in_ranges(WHITE_SPACE, character) && !in_ranges(DEFAULT_IGNORABLE, character)
 }
@@ -599,7 +599,7 @@ fn has_control_character(name: &str) -> bool {
         .any(is_control_character)
 }
 
-/// A name as stored: trimmed, each inner run of whitespace one space.
+/// Trimmed, each inner run of whitespace one space.
 pub fn normalize_name(raw: &str) -> String {
     let trimmed = raw.trim_matches(is_js_space);
     let mut out = String::with_capacity(trimmed.len());
@@ -618,7 +618,7 @@ pub fn normalize_name(raw: &str) -> String {
     out
 }
 
-/// The length a name limit counts: code points, so an emoji is one character.
+/// Code points, so an emoji is one character.
 fn name_length(name: &str) -> usize {
     name.chars().count()
 }
@@ -652,23 +652,23 @@ fn name_issue<Rule>(rule: Rule, what: &str, raw: &str, limits: NameLimits) -> Op
     None
 }
 
-/// The draft and two predicates the caller answers, so not wire data.
+/// Holds two predicates the caller answers, so not wire data.
 pub struct DeckDraftInput<'a> {
     pub name: String,
     pub cards: Vec<CardId>,
-    /// Whether an id is deckable (cataloged, neither a Token nor a card only a rule makes; R5497000); a
-    /// predicate, as the server has no definitions.
+    /// Cataloged, neither a Token nor a card only a rule makes (R5497000); a predicate, as the server has no
+    /// definitions.
     pub is_deckable: &'a dyn Fn(&str) -> bool,
-    /// R641's D5: the deck's hero portrait, `None` (the default, `vanilla`) or a known id.
+    /// R641's D5: `None` (the default, `vanilla`) or a known id.
     pub portrait: Option<String>,
-    /// Whether an id is a known portrait (`PORTRAIT_IDS`, the caller's: the validator names no roster);
-    /// absent, D5 takes the field as given.
+    /// Whether an id is in the caller's `PORTRAIT_IDS` (the validator names no roster); absent, D5 takes the
+    /// field as given.
     pub is_portrait: Option<&'a dyn Fn(&str) -> bool>,
     /// `NameLimits.name_max_length`.
     pub name_max_length: usize,
 }
 
-/// R250's D1–D4 and R641's D5, every failure at once; empty when the draft may be saved.
+/// R250's D1–D4 and R641's D5, every failure at once.
 pub fn check_deck_draft(input: &DeckDraftInput) -> Vec<DraftIssue> {
     let mut issues: Vec<DraftIssue> = Vec::new();
     let limits = NameLimits {
@@ -735,13 +735,13 @@ pub fn check_deck_draft(input: &DeckDraftInput) -> Vec<DraftIssue> {
 #[serde(rename_all = "camelCase")]
 pub struct TrioDraftInput {
     pub name: String,
-    /// Deck ids by slot; `None` is an empty slot, which a draft may have (R252).
+    /// By slot; a draft may have an empty one, `None` (R252).
     pub deck_ids: Vec<Option<String>>,
     /// `NameLimits.name_max_length`.
     pub name_max_length: usize,
 }
 
-/// R252's T1–T3, every failure at once; empty when the trio may be saved.
+/// R252's T1–T3, every failure at once.
 pub fn check_trio_draft(input: &TrioDraftInput) -> Vec<DraftIssue<TrioDraftRule>> {
     let mut issues: Vec<DraftIssue<TrioDraftRule>> = Vec::new();
     let limits = NameLimits {
@@ -774,7 +774,7 @@ pub fn check_trio_draft(input: &TrioDraftInput) -> Vec<DraftIssue<TrioDraftRule>
 
 // --- Room for an imported trio (R340) ---
 
-/// Deck and trio counts (TS `ImportRoomInput`'s inline type).
+/// TS `ImportRoomInput`'s inline type.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -787,8 +787,8 @@ pub struct SlotCounts {
     pub trios: i32,
 }
 
-/// R340: what a trio import would add to a profile, against its counts and caps (the caller's
-/// `MAX_SAVED_DECKS`, `MAX_SAVED_TRIOS`).
+/// R340: a trio import against a profile's counts and caps (the caller's `MAX_SAVED_DECKS`,
+/// `MAX_SAVED_TRIOS`).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -801,7 +801,7 @@ pub struct ImportRoomInput {
     pub saved: SlotCounts,
     /// The most it may keep.
     pub limits: SlotCounts,
-    /// What the import would make: the code's decks and the trio.
+    /// The code's decks and the trio.
     pub adding: SlotCounts,
 }
 
@@ -839,7 +839,7 @@ fn free(count: i32, what: &str) -> String {
     }
 }
 
-/// R340: whether an import fits under both caps, and the sentence if not.
+/// R340: under both caps, or the sentence why not.
 pub fn check_import_room(input: &ImportRoomInput) -> ImportRoom {
     let ImportRoomInput {
         saved,
@@ -886,9 +886,9 @@ pub fn check_import_room(input: &ImportRoomInput) -> ImportRoom {
     }
 }
 
-// --- The Unicode properties the TS regular expressions named ---
+// --- Unicode properties ---
 
-/// Whether `character` falls in one of `ranges` (sorted, inclusive, non-overlapping).
+/// `ranges` are sorted, inclusive, non-overlapping.
 fn in_ranges(ranges: &[(u32, u32)], character: char) -> bool {
     let code = character as u32;
     ranges

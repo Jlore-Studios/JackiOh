@@ -22,10 +22,9 @@ use crate::wire::{
 /// What every stand-in id starts with, and no catalog id.
 pub const STAND_IN_PREFIX: &str = "stand-in";
 
-/// The grammar a malformed id's panic gives.
 pub const STAND_IN_GRAMMAR: &str = "A stand-in id is `stand-in (<cost>) <attack>/<health>[ <keywords>][ R<attack>/<health>[ <keywords>]]` for a Unit (\"stand-in (3) 9/9\", \"stand-in (1) 4/4 R12/12\", \"stand-in (4) 7/7 Armor 7\", \"stand-in (1) 3/3 Rush, First Strike\"), its keywords joined by \", \" as `keyword_key` writes them, a Radiant face left out being R349's fallback and one with no keywords keeping the base face's; or `stand-in (<cost>) Spell`, `Field Spell`, `Trap` or `Field Trap`, a card with no text. Numbers are digits; `+ * # @ :` are refused.";
 
-/// Fused (`+`, `*`), digest (`#`), versioned (`@`) and crafted (`:`) ids' marks.
+/// The marks of other kinds of id (the header).
 const REFUSED: [char; 5] = ['+', '*', '#', '@', ':'];
 
 /// A word of this and a digit starts a Unit's Radiant part.
@@ -39,8 +38,8 @@ pub fn is_stand_in(def_id: &str) -> bool {
     def_id.starts_with(STAND_IN_PREFIX)
 }
 
-/// The card a stand-in id spells out, built and cached on this thread on first ask; `None` for a non-stand-in
-/// id. Panics with the grammar on a malformed one.
+/// The card a stand-in id spells out, cached on this thread; `None` for any other id. Panics with the grammar
+/// on a malformed one.
 pub fn stand_in_def(def_id: &str) -> Option<&'static CardDef> {
     if !is_stand_in(def_id) {
         return None;
@@ -104,7 +103,6 @@ pub fn parse_stand_in(def_id: &str) -> Result<CardDef, String> {
     }
 }
 
-/// A Unit's faces from the rest of its id.
 fn unit(def_id: &str, cost: i32, rest: &str) -> Result<CardDef, String> {
     let words: Vec<&str> = rest.split(' ').collect();
     let radiant_at = words.iter().position(|word| {
@@ -137,7 +135,6 @@ fn unit(def_id: &str, cost: i32, rest: &str) -> Result<CardDef, String> {
     Ok(card(def_id, cost, CardType::Unit, base, radiant, None))
 }
 
-/// One Unit face's stats and keywords from its words.
 fn unit_face(words: &[&str], which: &str) -> Result<((i32, i32), Vec<Keyword>), String> {
     let Some((stats, line)) = words.split_first() else {
         return Err(format!("{which} gives no stats"));

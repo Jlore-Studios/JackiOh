@@ -22,35 +22,33 @@ export type SideView = { player: PlayerId, hero: HeroView,
 /**
  * This seat's player modifiers in install order, public on BOTH seats: every Core modifier comes from a
  * face-up Cry (§10.5 step 4) and `modifierChanged` is unredacted, so the label repeats only the public
- * play (see `ModifierView`).
+ * play.
  */
 modifiers: Array<ModifierView>, mana: ManaView, 
 /**
- * Full cards for the viewer; a count only for the opponent (§10.8).
+ * §10.8: see `HandView`.
  */
 hand: HandView, libraryCount: number, 
 /**
- * R310: the viewer's own library, unordered, on their own side only; the opponent's is `libraryCount`
- * alone (§9.1, §10.8).
+ * R310: the viewer's own library, on their side only; the opponent's is `libraryCount` alone (§9.1,
+ * §10.8).
  */
 ownLibrary?: LibraryView, 
 /**
- * R8352003: in a puzzle game only, this side's library in order, the next draw first, to either seat
- * (§17.1); absent in every other game.
+ * R8352003: only in a puzzle, this side's library in order, the next draw first, to either seat (§17.1).
  */
 library?: Array<CardView>, graveyard: Array<CardView>, exile: Array<CardView>, 
 /**
- * Cards mid-resolution, a Spell between play and graveyard (§10.5 step 4): public, as playing is, and
- * still itself (R98), so a Spell that opened a prompt stays on the board.
+ * Cards mid-resolution, a Spell between play and graveyard (§10.5 step 4): public, and still itself
+ * (R98), so a Spell that opened a prompt stays on the board.
  */
 resolving: Array<CardView>, units: Array<UnitView | null>, backrow: Array<BackrowView | null>, 
 /**
- * B5 E21, R446: the Unit on each backrow carrier, by lane, public, neither attacking nor attacked;
- * absent when none.
+ * B5 E21, R446: the Unit on each backrow carrier, by lane, public, neither attacking nor attacked.
  */
 carried?: Array<UnitView | null>, 
 /**
- * R1143: this seat's hand size once an effect set one (Meditative #79), public; absent means `HAND_CAP`.
+ * R1143: this seat's hand size once an effect set one (Meditative #79), public; else `HAND_CAP`.
  */
 handCap?: number, 
 /**
@@ -60,8 +58,8 @@ handCap?: number,
  */
 handMarked?: number, 
 /**
- * R5865300: on the opponent's seat while their hand is a count, the cards in it revealed one at a time,
- * each with its place in that hand; R7599000: each card the viewer saw there too. Absent when none.
+ * R5865300, R7599000: on the opponent's seat while their hand is a count, its cards revealed one at a
+ * time or seen there by the viewer.
  */
 revealedHand?: Array<RevealedHandCard>, 
 /**
@@ -70,30 +68,29 @@ revealedHand?: Array<RevealedHandCard>,
  */
 credit?: CreditView, locks: RowFlags, 
 /**
- * R64: a zone held for a dying Reborn unit until it returns, taking no summon like a Locked zone though
- * `locks` shows it open. B3.1 rule 6: an "Animated on your turn" card's home zone is held so too.
+ * R64: a zone held for a dying Reborn unit until it returns, taking no summon though `locks` shows it
+ * open; B3.1 rule 6: so is an "Animated on your turn" card's home zone.
  */
 reserved: RowFlags, fatigueCount: number, 
 /**
- * ME-JADE, R961: this seat's Jade Counter, public; absent until it first rises (D14).
+ * ME-JADE, R961: its Jade Counter, public; absent until it first rises (D14).
  */
 jade?: number, 
 /**
- * R8190007: this seat became a Jade Beauty: the client draws Jade Beauty's portrait for its hero. Public.
+ * R8190007: this seat became a Jade Beauty, which the client draws as its hero. Public.
  */
 jadeBeauty?: true, 
 /**
- * R3548000: this seat's Woozy counter, public, absent at none; sent under the old name (R5181000).
+ * R3548000: its Woozy counter, public; under the old name (R5181000).
  */
 tipsy?: number, 
 /**
- * R3548004: while an infinite-mana card acts on this seat's field, costs spend no mana and the tray
- * shows infinity. Public; never `false`.
+ * R3548004: while an infinite-mana card acts on its field, costs spend no mana and the tray shows
+ * infinity. Public.
  */
 infiniteMana?: true, 
 /**
- * R1840005: this seat's Credits, public, absent until first gained (D14); not the credit line's `credit`
- * (R1223).
+ * R1840005: its Credits, public, absent until first gained (D14); not `credit` (R1223).
  */
 marketCredits?: number, 
 /**
@@ -101,12 +98,11 @@ marketCredits?: number,
  */
 extraTurns?: number, 
 /**
- * R847 (Meditative #19.1): this player's once-a-game Temporal Rift flag; never `false`.
+ * R847 (Meditative #19.1): this player's once-a-game Temporal Rift flag.
  */
 riftExtraTurn?: true, 
 /**
- * ME-SECRET, R860: this side's secrets, the choice only where the viewer may read it; absent at none
- * (D14).
+ * ME-SECRET, R860: this side's secrets; absent at none (D14).
  */
 secrets?: Array<SecretView>, 
 /**
@@ -119,18 +115,18 @@ luck?: number,
  */
 deckSets?: Array<SetName>, 
 /**
- * R1847000: this seat's starscape map, public; absent until the player first travels (D14).
+ * R1847000: absent until the player first travels (D14).
  */
 starscape?: StarscapeView, 
 /**
- * R7770008: the rows of this side a tripwire is stretched across, public; absent with none.
+ * R7770008: the rows of this side a tripwire is stretched across, public.
  */
 tripwires?: Array<Row>, 
 /**
- * R7770010: the lane sigils this side threw, public; absent with none.
+ * R7770010: the lane sigils this side threw, public.
  */
 laneSigils?: Array<LaneSigil>, 
 /**
- * R7770011: this side's standing bulwarks and the zones each covers, public; absent with none.
+ * R7770011: this side's standing bulwarks and the zones each covers, public.
  */
 bulwarks?: Array<BulwarkView>, };

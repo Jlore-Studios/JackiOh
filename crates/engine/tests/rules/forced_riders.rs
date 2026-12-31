@@ -1,9 +1,8 @@
 //! R53: a forced attack is a combat like a declared one, so every damage keyword and rider its Units carry
-//! applies to its hits: Lifesteal (§4.4 step 8), Poisonous (step 7), "damage also Burns N" and "Toxic N"
-//! (R3540002) and "damage dealt also Burns" (R4783001), on the attacker's blow and on the strike back alike.
-//! Each forced path is run: `force_attack` (a card's forced attack), `force_attacks_on` (Moths to the
-//! Flame), `force_attacks_random` (Classic #78), the melee (R1848005) and `attack_down_lane` (VG #149 The
-//! Kraken, VG #189 Blackclaw, R7770000) at both turns' ends.
+//! applies: Lifesteal (§4.4 step 8), Poisonous (step 7), "damage also Burns N" and "Toxic N" (R3540002) and
+//! "damage dealt also Burns" (R4783001), on the blow and the strike back alike. Each forced path is run:
+//! `force_attack`, `force_attacks_on` (Moths to the Flame), `force_attacks_random` (Classic #78), the melee
+//! (R1848005) and `attack_down_lane` (VG #149 The Kraken, VG #189 Blackclaw, R7770000) at both turns' ends.
 
 use jackioh_engine::effects::{AttackDownLaneArgs, TargetSpec, attack_down_lane};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -22,19 +21,19 @@ const HURT: i32 = 10;
 /// Each way a Unit is made to attack.
 #[derive(Clone, Copy, Debug)]
 enum Forced {
-    /// `force_attack`: a card's "this attacks that" (`forced_attack`, R5238012).
+    /// "This attacks that" (`forced_attack`, R5238012).
     One,
-    /// `force_attacks_on`: "your Units attack it" (Moths to the Flame).
+    /// "Your Units attack it" (Moths to the Flame).
     On,
-    /// `force_attacks_random` among enemy Units, the one there (Classic #78).
+    /// A random enemy Unit, the one there (Classic #78).
     Random,
-    /// `attack_down_lane`, the effect The Kraken and Blackclaw run (R7770000).
+    /// What The Kraken and Blackclaw run (R7770000).
     DownLane,
 }
 
 const EVERY_PATH: [Forced; 4] = [Forced::One, Forced::On, Forced::Random, Forced::DownLane];
 
-/// p1's turn, `mine` in p1's lane 1 and `theirs` in p2's lane 1, p1's hero at `HURT`; no turn ends itself.
+/// p1's turn, `mine` facing `theirs` in lane 1, p1's hero at `HURT`; no turn ends itself.
 fn duel(seed: &str, mine: &str, theirs: &str) -> Scenario {
     register_burn_toxic_fixtures();
     let mut s = scenario(json!({
@@ -178,7 +177,7 @@ fn r53_r3540003_a_forced_attackers_conversion_turns_its_hit_into_burn_or_toxic()
     }
 }
 
-/// The target of a forced attack still strikes back (R53), with its own keywords and riders.
+/// A forced attack's target strikes back (R53) with its own keywords and riders.
 #[test]
 fn r53_the_strike_back_on_a_forced_attacker_keeps_its_keywords_and_riders() {
     for path in EVERY_PATH {
@@ -209,7 +208,7 @@ fn r53_the_strike_back_on_a_forced_attacker_keeps_its_keywords_and_riders() {
     }
 }
 
-/// A forced attack on a hero: Lifesteal heals and the riders land on the hero, as a declared one's do.
+/// On a hero, Lifesteal heals and the riders land, as in a declared attack.
 #[test]
 fn r53_a_forced_attack_on_the_hero_keeps_lifesteal_and_the_riders() {
     for (mine, check) in [
@@ -258,15 +257,15 @@ fn r53_a_forced_attack_on_the_hero_keeps_lifesteal_and_the_riders() {
     }
 }
 
-/// R1848005's melee is forced attacks too: a Poisonous fighter destroys what it hits, and Lifesteal heals.
+/// R1848005's melee is forced attacks too: Poisonous destroys and Lifesteal heals.
 #[test]
 fn r53_r1848005_the_melees_forced_attacks_keep_lifesteal_and_poisonous() {
     let mut s = duel("r53-melee", LEECH, ADDER);
     let (leech, adder) = (id_at(&s, P1, 1), id_at(&s, P2, 1));
     let mut bench = Bench::new(s.state());
     bench.run(s.state_mut(), |sink| run_melee(sink, 1));
-    // One attack between the two, either way round: the Poisonous one's blow or strike back destroys the
-    // Lifesteal one, whose own blow heals p1 by 3.
+    // One attack, either way round: the Poisonous one's blow or strike back destroys the Lifesteal one, whose
+    // own blow heals p1 by 3.
     assert!(gone(&s, &leech), "Poisonous destroyed the Lifesteal fighter");
     assert_eq!(hero_health(&s, P1), HURT + 3, "and its Lifesteal healed p1");
     assert_eq!(s.card(&adder).damage, 3);

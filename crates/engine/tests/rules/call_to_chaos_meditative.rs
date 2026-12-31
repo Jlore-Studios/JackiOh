@@ -1,7 +1,7 @@
-//! Meditative #95's table (`subsystems/call_to_chaos_meditative.rs`) via Core #95's subsystem (R28, R87,
-//! R423, R436) on fixture pools: third edition pooled (R1240, R1420), rest-of-game entry and cap (R1241),
-//! hand fusion and `add_to_hand { copyOf }` (R1242), Acclaimed pool (R1243), Bounce then Nerf (R1244),
-//! `shuffle_into { memory }` via JSON (R1246), the Radiant's three entries and tuned numbers (R3135001).
+//! Meditative #95's table via Core #95's subsystem (R28, R87, R423, R436) on fixture pools: third edition
+//! pooled (R1240, R1420), rest-of-game entry and cap (R1241), hand fusion and `add_to_hand { copyOf }`
+//! (R1242), Acclaimed pool (R1243), Bounce then Nerf (R1244), `shuffle_into { memory }` via JSON (R1246), the
+//! Radiant's three entries and tuned numbers (R3135001).
 
 use jackioh_engine::catalog::query;
 use jackioh_engine::effects::add_to_hand::{AddToHandArgs, add_to_hand};
@@ -220,7 +220,7 @@ mod r1240_meditative_95s_table {
     }
 
     /// R4285005, R767000: through v0.6.7k entries 1-3 stay at (0), entry 4 at 4 and 4, the ten in order;
-    /// v0.6.6h's has the (0) prices too.
+    /// v0.6.6h has the (0) prices too.
     #[test]
     fn r4285005_the_v0_6_7k_table_keeps_the_old_prices_and_armor() {
         use jackioh_engine::config::{
@@ -706,7 +706,7 @@ mod the_other_entries {
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 3);
     }
 
-    /// R4154305, R767000: v0.6.6h's kept table still gives 5 Armor, heals 5.
+    /// R4154305, R767000: v0.6.6h's table still gives 5 Armor, heals 5.
     #[test]
     fn r4154305_the_v0_6_6h_table_s_entry_armor_gives_5_hero_armor_and_heals_5() {
         let mut state = game("armor-v0-6-6h", None, None);
@@ -783,7 +783,7 @@ mod the_other_entries {
             sorted(vec![unit.id.clone(), face_down.id.clone()])
         );
         assert_eq!(nerfed.len() as i32, 2 * CHAOS_MED_NERFS);
-        // Hidden in their hand (R177, R440): to the caster the Nerfs name no card.
+        // Hidden in their hand (R177, R440): the Nerfs name the caster no card.
         state.applied = vec![AppliedAction {
             nonce: "bounce".into(),
             events,

@@ -1,8 +1,8 @@
-//! The read-only board queries a card script asks with (BUILD M3-T1, SPEC §10.9), beside `zones.rs` and
+//! The read-only board queries a card script asks (BUILD M3-T1, SPEC §10.9), beside `zones.rs` and
 //! `layers.rs` (§10.4).
 //!
 //! §10.9 forbids a hook writing state, and BUILD M3-T1 bars card files from `state.players[…]`: every
-//! function returns a value or a fresh copy. `catalog::query` asks §5.1's card pool, this module the board.
+//! function returns a value or a fresh copy. `catalog::query` asks §5.1's card pool.
 
 use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
@@ -36,7 +36,7 @@ pub struct HeroView {
     pub armor: i32,
 }
 
-/// A card, its instance id, or no card (`played_earlier`, `was_played_this_turn`).
+/// Either form of a card, or none (`played_earlier`, `was_played_this_turn`).
 #[derive(Clone, Copy, Debug)]
 pub enum CardOrId<'a> {
     Card(&'a CardInstance),
@@ -71,7 +71,7 @@ impl<'a> From<Option<&'a CardInstance>> for CardOrId<'a> {
     }
 }
 
-/// §10.1's hero block (`health` is what §2.6's loss check reads; `armor` the field §4.4 step 2 subtracts).
+/// §10.1: §2.6's loss check reads `health`; §4.4 step 2 subtracts `armor`.
 pub fn hero_of(state: &GameState, player: PlayerId) -> HeroView {
     let hero = &state.players[player].hero;
     HeroView {
@@ -80,8 +80,8 @@ pub fn hero_of(state: &GameState, player: PlayerId) -> HeroView {
     }
 }
 
-/// R290, R180, R4831000: this hero's starting health: a Duos seat's own HP, else its handicap `heroHealth`,
-/// else HERO_HEALTH (R1866002; IA #71, R4587004); in Jlore Jlards JLARDS_HERO_HEALTH (R10379000).
+/// R290, R180, R4831000: a Duos seat's own HP, else its handicap `heroHealth`, else HERO_HEALTH (R1866002; IA
+/// #71, R4587004); in Jlore Jlards JLARDS_HERO_HEALTH (R10379000).
 pub fn starting_health_of(state: &GameState, player: PlayerId) -> i32 {
     if state.jlards.is_some() {
         return crate::config::JLARDS_HERO_HEALTH;
@@ -93,7 +93,7 @@ pub fn starting_health_of(state: &GameState, player: PlayerId) -> i32 {
     }
 }
 
-/// The live pile, private: a card file could `push` into it; every export copies.
+/// Private: a card file could `push` into the live pile; every export copies.
 fn pile_of(state: &GameState, player: PlayerId, zone: OffFieldZone) -> &Vec<CardInstance> {
     let side = &state.players[player];
     match zone {
@@ -104,7 +104,7 @@ fn pile_of(state: &GameState, player: PlayerId, zone: OffFieldZone) -> &Vec<Card
     }
 }
 
-/// A copy of a player's off-field pile, in zone order (`library[0]` the top, §3).
+/// A copy, in zone order (`library[0]` the top, §3).
 pub fn zone_cards(state: &GameState, player: PlayerId, zone: OffFieldZone) -> Vec<CardInstance> {
     pile_of(state, player, zone).clone()
 }
@@ -113,13 +113,13 @@ pub fn zone_count(state: &GameState, player: PlayerId, zone: OffFieldZone) -> i3
     pile_of(state, player, zone).len() as i32
 }
 
-/// §2.4, R4, R1143: the most cards this player's hand holds before an arrival is burned. Public (§10.8).
+/// §2.4, R4, R1143: the most cards this hand holds before an arrival is burned. Public (§10.8).
 pub fn hand_cap_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].hand_cap.unwrap_or(HAND_CAP)
 }
 
 /// §2.4, R4, R80, R1143: how many more cards `pile` takes before the next is burned or turned away, the one
-/// test of a full pile; never below 0 (R1143), `i32::MAX` for an uncapped pile. Public (§10.8).
+/// test of a full pile; `i32::MAX` if uncapped. Public (§10.8).
 pub fn room_in(state: &GameState, player: PlayerId, pile: OffFieldZone) -> i32 {
     let cap = match pile {
         OffFieldZone::Hand => hand_cap_of(state, player),
@@ -129,7 +129,7 @@ pub fn room_in(state: &GameState, player: PlayerId, pile: OffFieldZone) -> i32 {
     (cap - zone_count(state, player, pile)).max(0)
 }
 
-/// R5865303, R5865304: a number printed on the card as it was made (`CardInstance.stamped`).
+/// R5865303, R5865304: a number printed on the card as it was made.
 pub fn stamped_number(card: &CardInstance, key: &str) -> Option<i32> {
     card.stamped
         .as_ref()
@@ -143,8 +143,8 @@ pub fn improved_by_spell_damage(state: &GameState, player: PlayerId, base: i32) 
         .max(0)
 }
 
-/// R5865307 (VG #87.1 Reforger): the random pool of cards sharing a tag with `card` (any of its tags as it
-/// stands, given ones included), never its own definition; `None` for a card with no tag, which draws nothing.
+/// R5865307 (VG #87.1 Reforger): the random pool of cards sharing any tag `card` has now, given ones
+/// included, never its own definition; `None` for a card with no tag, which draws nothing.
 pub fn shares_a_tag_query(
     state: &GameState,
     card: &CardInstance,
@@ -160,13 +160,12 @@ pub fn shares_a_tag_query(
     })
 }
 
-/// R5865302 (VG #47, #48, #51): "per missing card in your hand": the hand size less the cards held, never
-/// below 0 (`room_in`'s hand).
+/// R5865302 (VG #47, #48, #51): "per missing card in your hand".
 pub fn missing_cards_in_hand(state: &GameState, player: PlayerId) -> i32 {
     room_in(state, player, OffFieldZone::Hand)
 }
 
-/// R2250000: whether this player's hand holds a card of one of these definitions.
+/// R2250000: whether this hand holds a card of one of these definitions.
 pub fn hand_holds_any(state: &GameState, player: PlayerId, def_ids: &[&str]) -> bool {
     state.players[player]
         .hand
@@ -174,7 +173,7 @@ pub fn hand_holds_any(state: &GameState, player: PlayerId, def_ids: &[&str]) -> 
         .any(|card| def_ids.contains(&crate::catalog::identity_of(&card.def_id)))
 }
 
-/// R2250000: copies of the Resources in this player's hand; ask it of a hook's own controller (§10.8).
+/// R2250000: copies of the Resources in this hand; ask it of a hook's own controller (§10.8).
 pub fn resources_in_hand_of(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     state.players[player]
         .hand
@@ -184,7 +183,7 @@ pub fn resources_in_hand_of(state: &GameState, player: PlayerId) -> Vec<CardInst
         .collect()
 }
 
-/// R3558000: which end of a hand an added card takes (§3). No player reorders a hand.
+/// R3558000: which end of a hand an added card takes (§3). No player reorders it.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -194,7 +193,7 @@ pub enum HandSide {
     Right,
 }
 
-/// R3558000: `id`'s owner and hand index (0 the leftmost, §3), or `None` when in no hand.
+/// R3558000: `id`'s owner and hand index (0 the leftmost, §3).
 pub fn hand_index(state: &GameState, id: &str) -> Option<(PlayerId, usize)> {
     for player in PLAYER_IDS {
         if let Some(at) = state.players[player].hand.iter().position(|card| card.id == id) {
@@ -209,7 +208,7 @@ pub fn is_leftmost_in_hand(state: &GameState, id: &str) -> bool {
     hand_index(state, id).is_some_and(|(_, at)| at == 0)
 }
 
-/// R5237005: where `id` sits in `player`'s hand, read as the announce takes the card out.
+/// R5237005: where `id` sits in `player`'s hand, read as the announce takes it out.
 pub fn hand_place_of(state: &GameState, player: PlayerId, id: &str) -> Option<crate::wire::HandPlace> {
     let hand = &state.players[player].hand;
     let index = hand.iter().position(|card| card.id == id)?;
@@ -219,7 +218,7 @@ pub fn hand_place_of(state: &GameState, player: PlayerId, id: &str) -> Option<cr
     })
 }
 
-/// R5237005 (FvH #60.2): whether a `cardPlayed` is a play of its hand's leftmost card (`fromHand`).
+/// R5237005 (FvH #60.2): whether a `cardPlayed` is its hand's leftmost (`fromHand`).
 pub fn played_leftmost(event: &GameEvent) -> bool {
     matches!(
         event,
@@ -242,14 +241,14 @@ pub fn played_rightmost(event: &GameEvent) -> bool {
 }
 
 /// R5237002 (FvH #16.2): the mana `player` left unspent at the end of their last turn; 0 before one.
-/// R7186000: before `last_float` is kept, the `turnLog.unspentAtEnd` every cleanup writes, so a Felinors
-/// card arriving mid-game reads the Float before it.
+/// R7186000: before `last_float` is kept, the `turnLog.unspentAtEnd` every cleanup writes, so a Felinors card
+/// arriving mid-game reads the Float before it.
 pub fn float_last_turn(state: &GameState, player: PlayerId) -> i32 {
     let side = &state.players[player];
     side.last_float.or(side.turn_log.unspent_at_end).unwrap_or(0)
 }
 
-/// R1881007: whether a card of these definitions is mid-resolution (§10.5's `resolving`) for this player.
+/// R1881007: whether this player has a card of these definitions mid-resolution (§10.5).
 pub fn is_resolving(state: &GameState, player: PlayerId, def_ids: &[&str]) -> bool {
     state.players[player]
         .resolving
@@ -257,40 +256,39 @@ pub fn is_resolving(state: &GameState, player: PlayerId, def_ids: &[&str]) -> bo
         .any(|card| def_ids.contains(&crate::catalog::identity_of(&card.def_id)))
 }
 
-/// R1861001: whether the card's Brittle count is spent, read off a Death snapshot taken before R78's reset
-/// (R441).
+/// R1861001: whether the Brittle count is spent, read off a Death snapshot taken before R78's reset (R441).
 pub fn brittle_spent(card: &CardInstance) -> bool {
     crate::brittle_count::active_brittle_count(card) == Some(0)
 }
 
-/// R385, R638: whether the Brittle count ticks at the start of its controller's turn `turn` (from t +
-/// `BRITTLE_FIRST_TICK_TURNS`); the AI asks it of the next start (R3793000).
+/// R385, R638: whether the Brittle count ticks at the start of its controller's turn `turn`; the AI asks it
+/// of the next start (R3793000).
 pub fn brittle_due_by(card: &CardInstance, turn: i32) -> bool {
     card.brittle
         .is_some_and(|brittle| turn >= brittle.since + BRITTLE_FIRST_TICK_TURNS)
 }
 
-/// R1840005: this player's Credits, 0 until first gained. Public (§10.8).
+/// R1840005: 0 until first gained. Public (§10.8).
 pub fn market_credits_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].market_credits.unwrap_or(0)
 }
 
-/// This player's unspent mana, as `turnEnded.unspentMana` records it (R62, R280). Public (§10.8).
+/// As `turnEnded.unspentMana` records it (R62, R280). Public (§10.8).
 pub fn unspent_mana_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].mana.current
 }
 
-/// §10.5 step 4's count of this player's plays this turn, the card being played included (§6.2, #38).
+/// §10.5 step 4's count, the card being played included (§6.2, #38).
 pub fn cards_played_this_turn(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].turn_log.cards_played
 }
 
-/// The ids this player has played this turn, in order (R98).
+/// In order (R98).
 pub fn played_ids_this_turn(state: &GameState, player: PlayerId) -> Vec<String> {
     state.players[player].turn_log.played_ids.clone()
 }
 
-/// R3800003: `played_ids_this_turn` as this turn's end began (§2.2), leaving off the end's own plays.
+/// R3800003: `played_ids_this_turn` as this turn's end began (§2.2), without the end's own plays.
 pub fn played_ids_before_this_end(state: &GameState, player: PlayerId) -> Vec<String> {
     let log = &state.players[player].turn_log;
     let before = log
@@ -299,8 +297,8 @@ pub fn played_ids_before_this_end(state: &GameState, player: PlayerId) -> Vec<St
     log.played_ids.iter().take(before).cloned().collect()
 }
 
-/// §6.2 Combo X: how many cards this player played this turn before this card's play (§10.5 step 4, §8 #10).
-/// A cast (R70) comes after; a twice-played card counts from its latest play; no card (R127) is the latest.
+/// §6.2 Combo X: how many cards this player played this turn before this card (§10.5 step 4, §8 #10). A cast
+/// (R70) comes after; a twice-played card counts from its latest play; no card (R127) is the latest.
 pub fn played_earlier<'a>(state: &GameState, player: PlayerId, card: impl Into<CardOrId<'a>>) -> i32 {
     let log = &state.players[player].turn_log;
     let (id, instance): (&str, Option<&CardInstance>) = match card.into() {
@@ -317,7 +315,7 @@ pub fn played_earlier<'a>(state: &GameState, player: PlayerId, card: impl Into<C
     }
 }
 
-/// Whether this player, owner or not, played this card this turn (§5.1's "add this back" spells, R68).
+/// Whether this player, owner or not, played it (§5.1's "add this back" spells, R68).
 pub fn was_played_this_turn<'a>(state: &GameState, player: PlayerId, card: impl Into<CardOrId<'a>>) -> bool {
     let id = match card.into() {
         CardOrId::Card(card) => card.id.as_str(),
@@ -331,7 +329,7 @@ pub fn was_played_this_turn<'a>(state: &GameState, player: PlayerId, card: impl 
         .any(|played| played == id)
 }
 
-/// R429, R766: the climb a `returnKeepsPrice` Spell has had from its returns (§10.5 step 7, R155); else 0.
+/// R429, R766: a `returnKeepsPrice` Spell's climb from its returns (§10.5 step 7, R155); else 0.
 pub fn return_price_of(card: &CardInstance) -> i32 {
     card.memory
         .get(crate::resolve::RETURN_PRICE_KEY)
@@ -339,8 +337,7 @@ pub fn return_price_of(card: &CardInstance) -> i32 {
         .map_or(0, |price| price as i32)
 }
 
-/// R427, R174: whether the card a `cardResolved` names has since left the field to an answer to the play
-/// (§10.3).
+/// R427, R174: whether a `cardResolved`'s card has since left the field to an answer to the play (§10.3).
 pub fn left_field_since_resolved(state: &GameState, event: &GameEvent) -> bool {
     match event {
         GameEvent::CardResolved {
@@ -352,7 +349,7 @@ pub fn left_field_since_resolved(state: &GameState, event: &GameEvent) -> bool {
     }
 }
 
-/// R2179002: whether a `cardPlayed` or `cardResolved` reports a cast on draw, which is no play.
+/// R2179002: whether the event reports a cast on draw, which is no play.
 pub fn cast_on_draw_event(event: &GameEvent) -> bool {
     matches!(
         event,
@@ -404,8 +401,8 @@ pub fn first_of_name_to_die(state: &GameState, name: &str, id: &str) -> bool {
     before.iter().all(|died| died == id)
 }
 
-/// R4423000: whether a `destroyed` is a Unit's death, by its face's type unless `diedAs` says otherwise
-/// (R3777000, R783008; an animated card in a unit zone, R383). Scripts read this, not `def_of`.
+/// R4423000: by its face's type unless `diedAs` says otherwise (R3777000, R783008; an animated card in a unit
+/// zone, R383). Scripts read this, not `def_of`.
 pub fn is_unit_death(state: &GameState, event: &GameEvent) -> bool {
     let GameEvent::Destroyed {
         def_id,
@@ -420,28 +417,28 @@ pub fn is_unit_death(state: &GameState, event: &GameEvent) -> bool {
         == CardType::Unit
 }
 
-/// R174, R2199007: the field's departures so far, a mark for `left_field_since_mark`.
+/// R174, R2199007: a mark for `left_field_since_mark`.
 pub fn field_exit_mark(state: &GameState) -> u32 {
     crate::stays::exit_mark(state)
 }
 
-/// R174: whether `instance_id` has left the field since `mark`, a Reborn body under the same id included.
+/// R174: a Reborn body under the same id has left too.
 pub fn left_field_since_mark(state: &GameState, mark: u32, instance_id: &str) -> bool {
     crate::stays::left_field_after(state, mark, instance_id)
 }
 
-/// What the running card remembers under `key` (§10.1): fused ingredients apart (R102), a Fuse's keeper where
-/// it moved (R77).
+/// The running card's memory under `key` (§10.1): fused ingredients apart (R102), a Fuse's keeper where it
+/// moved (R77).
 pub fn recalled(ctx: &EffectContext<'_>, key: &str) -> Option<Value> {
-    // The live `ctx.self`, so an earlier effect's write is read here.
+    // The live card, so an earlier effect's write is read here.
     let card = ctx.live_self()?;
     card.memory
         .get(&crate::work::part_memory_key(&ctx.data, key))
         .cloned()
 }
 
-/// R42, R361: the Unit that destroyed a card, from its last-known state (R78) keeping R42's credit, while a
-/// Unit atop its pile (R13). Read-only to card files (CLAUDE.md rule 5).
+/// R42, R361: the Unit that destroyed a card, from its last-known state (R78) keeping R42's credit, while
+/// atop its pile (R13). Read-only to card files (CLAUDE.md rule 5).
 pub fn killer_of<'a>(state: &'a GameState, card: Option<&CardInstance>) -> Option<&'a CardInstance> {
     let id = card?.last_damaged_by.as_ref()?;
     let killer = find_instance(state, id)?;
@@ -459,20 +456,19 @@ pub fn killer_of<'a>(state: &'a GameState, card: Option<&CardInstance>) -> Optio
     Some(killer)
 }
 
-// Board facts by workstream: generation (B5 E19, R471)
-// Plague Counters (`plague.rs`); permanents in R68's order, Dormant ones left out when unreachable
+// Plague Counters (B5 E19, R471); permanents in R68's order, Dormant ones left out when unreachable
 // (R4322000).
 pub use crate::plague::{
     permanents_on_field, plague_multiplier_of, plague_on, plague_on_field, reachable_permanents_on_field,
 };
 
-// Burn and Toxic (Stinkyscape+ E2, R3540000), ruled by `afflictions.rs`.
+// Burn and Toxic (Stinkyscape+ E2, R3540000).
 pub use crate::afflictions::{burn_on, converts_to, hero_burn_of, hero_toxic_of, riders_of, toxic_on};
 
 // Readers: play pipeline A (B5 E1 announces, E4 play counters, R448, R451)
 
-/// B5 E4: this turn's plays of these types by this player, as played (B2.7), casts included (R70), countered
-/// plays never (R448); a Field Trap is a Trap (§5.1).
+/// B5 E4: this turn's plays of these types, as played (B2.7), casts included (R70), countered plays never
+/// (R448); a Field Trap is a Trap (§5.1).
 pub fn played_this_turn_of_type(state: &GameState, player: PlayerId, types: &[CardType]) -> i32 {
     let counts = state.players[player].turn_log.played_by_type.as_ref();
     let wanted: IndexSet<CardType> = types.iter().copied().collect();
@@ -487,8 +483,8 @@ pub fn played_this_turn_of_type(state: &GameState, player: PlayerId, types: &[Ca
         .sum()
 }
 
-/// MD-B15, R923, R1176000: every tag a card instance carries: its definition's, then granted ones, then CN
-/// (R1300). Catalog pools never see a granted tag.
+/// MD-B15, R923, R1176000: the definition's tags, then granted ones, then CN (R1300). Catalog pools never see
+/// a granted tag.
 pub fn tags_of(state: &GameState, card: &CardInstance) -> Vec<Tag> {
     let mut tags: Vec<Tag> = crate::catalog::def_of(Some(state), &card.def_id).tags.clone();
     if let Some(granted) = card.granted_tags.as_deref() {
@@ -516,8 +512,8 @@ pub fn has_tag(state: &GameState, card: &CardInstance, tag: Tag) -> bool {
         || (card.chinese == Some(true) && tag == CHINESE_TAG)
 }
 
-/// §6.1, R1438: a card's Lucky X: its face's print (B3.4) plus every Lucky given (B5 E38). R5236020: less
-/// every Unlucky, so below 0 rolls as the worst of the extra rolls. R6554000: the two cancel.
+/// §6.1, R1438: a card's Lucky X: its face's print (B3.4) plus every Lucky given (B5 E38). R5236020: below 0
+/// rolls as the worst of the extra rolls. R6554000: Lucky and Unlucky cancel.
 pub fn lucky_on(state: &GameState, card: &CardInstance) -> i32 {
     // R5865312: infinite luck outweighs every Unlucky.
     if has_infinite_luck(state, card.controller) {
@@ -529,7 +525,7 @@ pub fn lucky_on(state: &GameState, card: &CardInstance) -> i32 {
     lucky - unlucky + player_lucky_of(state, card.controller)
 }
 
-/// R7783000: the Lucky the player's modifiers give their cards.
+/// R7783000: the Lucky the player gives their cards.
 pub fn player_lucky_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player]
         .mods
@@ -541,7 +537,7 @@ pub fn player_lucky_of(state: &GameState, player: PlayerId) -> i32 {
         .sum()
 }
 
-/// R5865312 (VG #80.5): whether the player has infinite luck for the game.
+/// R5865312 (VG #80.5): for the rest of the game.
 pub fn has_infinite_luck(state: &GameState, player: PlayerId) -> bool {
     state.players[player]
         .mods
@@ -550,7 +546,7 @@ pub fn has_infinite_luck(state: &GameState, player: PlayerId) -> bool {
 }
 
 /// §6.1, R1438: only the Lucky a card was given (B5 E38), added to a fixed roll that tuning never reaches
-/// (D14). R6554000: what is left of it after it cancelled any Unlucky.
+/// (D14). R6554000: what cancelling any Unlucky left of it.
 pub fn given_lucky_on(card: &CardInstance) -> i32 {
     crate::tuning::numbered_sum(&card.granted_keywords, KeywordKind::Lucky).unwrap_or(0)
 }
@@ -560,12 +556,12 @@ pub fn face_lucky_cancelled(card: &CardInstance) -> i32 {
     crate::luck::face_offsets(card).0
 }
 
-/// MD-B6, R943: whether the card was minted after the decks were built.
+/// MD-B6, R943: minted after the decks were built.
 pub fn is_created(card: &CardInstance) -> bool {
     card.created == Some(true)
 }
 
-/// MD-B6, R943: the ids of the Created cards in the player's library, top first.
+/// MD-B6, R943: the Created cards' ids, top first.
 pub fn created_in_library(state: &GameState, player: PlayerId) -> Vec<String> {
     state.players[player]
         .library
@@ -575,8 +571,7 @@ pub fn created_in_library(state: &GameState, player: PlayerId) -> Vec<String> {
         .collect()
 }
 
-/// B5 E4: this game's plays carrying `tag` by this player, casts included (R70), countered plays never
-/// (R448).
+/// B5 E4: this player's plays with `tag`, casts included (R70), countered plays never (R448).
 pub fn played_this_game_with_tag(state: &GameState, player: PlayerId, tag: Tag) -> i32 {
     state.players[player]
         .game_log
@@ -586,17 +581,17 @@ pub fn played_this_game_with_tag(state: &GameState, player: PlayerId, tag: Tag) 
         .unwrap_or(0)
 }
 
-/// R4593001 (IA #196): how many turns `player` has started this game, the current one included (R845).
+/// R4593001 (IA #196): this game, the current turn included (R845).
 pub fn turns_started_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].turns_started
 }
 
-/// B5 E4, R451: a copy of the last Spell either player played.
+/// B5 E4, R451: the last Spell either player played.
 pub fn last_spell_played(state: &GameState) -> Option<PlayRecord> {
     state.last_spell.clone()
 }
 
-/// B5 E4, R451: a copy of this player's last face-up play, less `LAST_FACE_UP_SKIPPED_TAGS`, or `None`.
+/// B5 E4, R451: this player's last face-up play, less `LAST_FACE_UP_SKIPPED_TAGS`.
 pub fn last_face_up_played(state: &GameState, player: PlayerId) -> Option<FaceUpRecord> {
     state.players[player]
         .game_log
@@ -604,8 +599,8 @@ pub fn last_face_up_played(state: &GameState, player: PlayerId) -> Option<FaceUp
         .and_then(|log| log.last_face_up_play.clone())
 }
 
-/// R1850003, R1865000, R2476000: copies of the cards held beneath `holder` this stay. Taken in public, so a
-/// preview may name them.
+/// R1850003, R1865000, R2476000: the cards held beneath `holder` this stay. Taken in public, so a preview may
+/// name them.
 pub fn held_beneath(state: &GameState, holder: &CardInstance) -> Vec<CardInstance> {
     state
         .held
@@ -624,24 +619,24 @@ pub fn anomaly_misses_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].anomaly_misses.unwrap_or(0)
 }
 
-/// R3536004: how many of `player`'s cards evolved this game.
+/// R3536004: this game.
 pub fn evolutions_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].evolutions.unwrap_or(0)
 }
 
-/// R1849004, R2476000: what `card`'s own-turn redirect may still take this turn, its `cap` (R386) less use.
+/// R1849004, R2476000: what `card`'s own-turn redirect may still take this turn, by its `cap` (R386).
 pub fn own_turn_redirect_left(state: &GameState, card: &CardInstance) -> Option<i32> {
     let redirect = crate::scripts::flags_of(state, card).own_turn_redirect?;
     let cap = crate::params::declared_or(state, card, "cap", redirect.cap).max(0);
     Some((cap - crate::damage::own_turn_redirect_moved(state, card)).max(0))
 }
 
-/// R3550004: what `card`'s damage pool may still soak this turn, its `pool` (R386) less use.
+/// R3550004: what `card`'s damage pool may still soak this turn (R386).
 pub fn damage_pool_left(state: &GameState, card: &CardInstance) -> Option<i32> {
     Some((damage_pool_cap(state, card)? - crate::damage::damage_pool_used(state, card)).max(0))
 }
 
-/// R3550004: `card`'s whole damage pool (R386), as it refills.
+/// R3550004: `card`'s whole damage pool (R386).
 fn damage_pool_cap(state: &GameState, card: &CardInstance) -> Option<i32> {
     let pool = crate::scripts::flags_of(state, card).damage_pool?;
     Some(crate::params::declared_or(state, card, "pool", pool).max(0))
@@ -662,13 +657,12 @@ pub fn damage_pool_of(state: &GameState, player: PlayerId, refilled: bool) -> i3
         .sum()
 }
 
-/// R3572002: the game-wide Warhero Token worth before doubling (R3548002). Public, so a preview hides
-/// nothing.
+/// R3572002: before doubling (R3548002). Public, so a preview hides nothing.
 pub fn warhero_worth(state: &GameState) -> i32 {
     state.warhero_worth.unwrap_or(0)
 }
 
-/// R3560000: whether this player has used the once-a-game first `key` (S+ #120, #121).
+/// R3560000: a once-a-game first (S+ #120, #121).
 pub fn once_a_game_used(state: &GameState, player: PlayerId, key: &str) -> bool {
     state.players[player]
         .once_a_game
@@ -687,14 +681,12 @@ pub fn exiling_summon_lands(state: &GameState, source: &CardInstance, slot: crat
         && !crate::zones::is_reserved(state, slot)
 }
 
-/// R4238000: the card a `recruit` of `args` would take now, by the verb's own scan ((X)-cost ones last,
-/// R690).
+/// R4238000: the card a `recruit` would take now, by the verb's own scan ((X)-cost ones last, R690).
 pub fn recruit_takes(ctx: &EffectContext<'_>, args: &crate::effects::RecruitArgs) -> Option<CardInstance> {
     crate::effects::summon::recruit_target(ctx, args)
 }
 
-/// R3560006: whether a card of `def_id` stands on either field; no `unit_view`, so `conditional_keywords` may
-/// call it.
+/// R3560006: on either field; no `unit_view`, so `conditional_keywords` may call it.
 pub fn def_on_field(state: &GameState, def_id: &str) -> bool {
     crate::wire::PLAYER_IDS.iter().any(|player| {
         crate::zones::active_units_of(state, *player)
@@ -717,7 +709,7 @@ pub fn enemy_unit_arrival(state: &GameState, controller: PlayerId, event: &GameE
             if *player == controller || exits_from.is_some() {
                 return None;
             }
-            // R1081000: a Unit summoned standing in a backrow zone is a summoned Unit too.
+            // R1081000: a Unit summoned standing in a backrow zone counts too.
             let unit = find_instance(state, instance_id)?;
             (*row == Row::Units || stands_in_backrow(state, unit)).then(|| instance_id.clone())
         }
@@ -726,7 +718,7 @@ pub fn enemy_unit_arrival(state: &GameState, controller: PlayerId, event: &GameE
             instance_id,
             ..
         } => {
-            // R783005: the play as it counts, so a Unit set face-down by its Cloaked is no arriving Unit.
+            // R783005: as it counts, so a Unit set face-down by its Cloaked is no arriving Unit.
             if !*permanent || played_type_of(state, event) != Some(CardType::Unit) {
                 return None;
             }
@@ -737,8 +729,8 @@ pub fn enemy_unit_arrival(state: &GameState, controller: PlayerId, event: &GameE
     }
 }
 
-/// R781004, R4991000: whether `event` brings the running card onto the field: a `summoned`, or a field
-/// Transform's `transformed` making it (R4816000).
+/// R781004, R4991000: whether `event` is the running card's `summoned`, or a field Transform's `transformed`
+/// making it (R4816000).
 pub fn self_arrived_on_field(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(me) = ctx.live_self() else {
         return false;
@@ -758,8 +750,8 @@ pub fn self_arrived_on_field(ctx: &EffectContext<'_>, event: &GameEvent) -> bool
     }
 }
 
-/// R3550009: every enemy permanent once: acting units, backrow, cards lying on unit zones (R4665000); no
-/// Dormant one (R4322000).
+/// R3550009: each once: acting units, backrow, cards lying on unit zones (R4665000); no Dormant one
+/// (R4322000).
 pub fn enemy_permanents(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     let enemy = opponent_of(player);
     let backrow: Vec<CardInstance> = crate::zones::slots_of(enemy, Row::Backrow)
@@ -774,7 +766,7 @@ pub fn enemy_permanents(state: &GameState, player: PlayerId) -> Vec<CardInstance
         .filter(|card| !permanents.iter().any(|unit| unit.id == card.id))
         .collect();
     permanents.extend(backrow);
-    // R4665000: then cards lying on their unit zones, after the backrow.
+    // R4665000: then cards lying on their unit zones.
     permanents.extend(
         crate::zones::lying_on_unit_zones_of(state, enemy)
             .into_iter()
@@ -791,7 +783,7 @@ pub enum SecretPickHit {
     OtherSeen,
 }
 
-/// R3550008: the opponent's announced play against the card's secret pick, if seen.
+/// R3550008: the opponent's announced play against the card's secret pick.
 pub fn secret_pick_hit(card: &CardInstance, event: &GameEvent) -> Option<SecretPickHit> {
     let GameEvent::CardAnnounced {
         player, instance_id, ..
@@ -812,7 +804,7 @@ pub fn secret_pick_hit(card: &CardInstance, event: &GameEvent) -> Option<SecretP
         .then_some(SecretPickHit::OtherSeen)
 }
 
-/// R3550002: whether the event is a `marked` adding Frozen on this Unit, a re-freeze included.
+/// R3550002: a `marked` adding Frozen on this Unit, a re-freeze included.
 pub fn is_frozen_event(event: &GameEvent, instance_id: &str) -> bool {
     matches!(
         event,
@@ -827,13 +819,12 @@ pub fn is_frozen_event(event: &GameEvent, instance_id: &str) -> bool {
 
 // Readers for the Classic #1–#45 cards (card-specific)
 
-/// §2.3's max mana, which the refresh fills current mana to (SPEC §8.6 row 36). Public (§10.8).
+/// §2.3: the refresh fills current mana to it (SPEC §8.6 row 36). Public (§10.8).
 pub fn max_mana_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].mana.max
 }
 
-/// R1064: every point of Armor on the field, Units' through the §10.4 layers, heroes' per §4.4 step 2 (R124).
-/// Public (§10.8).
+/// R1064: Units' Armor through the §10.4 layers, heroes' per §4.4 step 2 (R124). Public (§10.8).
 pub fn armor_on_field(state: &GameState) -> i32 {
     crate::wire::PLAYER_IDS
         .iter()
@@ -857,14 +848,14 @@ fn permanents_held_by(state: &GameState, player: PlayerId) -> Vec<CardInstance> 
         .collect()
 }
 
-/// R662: whether a card played now from this player's hand would take a granted Combo branch. §10.5 step 5
-/// resolves both after earlier plays, so one is in place and a card has been played.
+/// R662: whether a card played now from this hand would take a granted Combo branch. §10.5 step 5 resolves
+/// both after earlier plays, so one is in place and a card has been played.
 pub fn granted_combo_live(state: &GameState, player: PlayerId) -> bool {
     if cards_played_this_turn(state, player) < 1 {
         return false;
     }
     let granted = permanents_held_by(state, player).iter().any(|held| {
-        // R1487000: a face-down card's text sleeps until it is revealed or face-up.
+        // R1487000: a face-down card's text sleeps until revealed or face-up.
         if crate::preview::lasting_text_off(state, held) {
             return false;
         }
@@ -887,7 +878,7 @@ pub fn granted_combo_live(state: &GameState, player: PlayerId) -> bool {
     })
 }
 
-/// R662, R213: whether #64 would make this card Radiant if played now (§10.5 step 3, at today's cost, R56).
+/// R662, R213: whether #64 would, were it played now (§10.5 step 3, at today's cost, R56).
 pub fn gifted_would_make_radiant(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     if card.radiant {
         return false;
@@ -906,7 +897,7 @@ pub fn lethal_attackers_of(state: &GameState, player: PlayerId) -> Vec<CardInsta
         .collect()
 }
 
-/// R987: the player's Luck from "Luck X" auras on their side (§3.2, R386); 0 with none, as before (D14).
+/// R987: from "Luck X" auras on the player's side (§3.2, R386); 0 with none (D14).
 pub fn luck_of(state: &GameState, player: PlayerId) -> i32 {
     // R5865312: infinite luck.
     if has_infinite_luck(state, player) {
@@ -924,8 +915,8 @@ pub fn luck_of(state: &GameState, player: PlayerId) -> i32 {
     sum
 }
 
-/// R1180003: the factor of a heal of this player's side: `HEAL_MULTIPLIER` per text on their side (§3.2),
-/// multiplied; 1 with none (D9).
+/// R1180003: the factor of a heal of this player's side: `HEAL_MULTIPLIER` per text on it (§3.2), multiplied;
+/// 1 with none (D9).
 pub fn heal_multiplier_of(state: &GameState, player: PlayerId) -> i32 {
     let mut multiple: i32 = 1;
     for card in crate::damage::acting_texts_with(state, player, crate::texts::Feature::doubles_healing) {
@@ -938,8 +929,7 @@ pub fn heal_multiplier_of(state: &GameState, player: PlayerId) -> i32 {
     multiple
 }
 
-/// R662: the permanents #85 could fuse onto: every one acting for this player but `except`, not Immutable
-/// (R23).
+/// R662: the permanents #85 could fuse onto: every one acting for this player, not Immutable (R23).
 pub fn fusable_permanents_of(state: &GameState, player: PlayerId, except: Option<&str>) -> Vec<CardInstance> {
     permanents_held_by(state, player)
         .into_iter()
@@ -947,8 +937,8 @@ pub fn fusable_permanents_of(state: &GameState, player: PlayerId, except: Option
         .collect()
 }
 
-/// Whether a card acting for this player carries the picked static flag (face-down texts sleep, R33,
-/// R1487000), for MD-D28, MD-D29, R1125, R1127.
+/// Whether a card acting for this player carries the picked flag (face-down texts sleep, R33, R1487000), for
+/// MD-D28, MD-D29, R1125, R1127.
 pub fn acting_with_flag(
     state: &GameState,
     player: PlayerId,
@@ -960,7 +950,7 @@ pub fn acting_with_flag(
         .any(|card| pick(&crate::scripts::flags_of(state, card)) == Some(true))
 }
 
-/// MD-D29, R1127: whether an acting card of the opponent hears emotes, so an `Emote` action is legal.
+/// MD-D29, R1127: whether an acting opposing card does, so an `Emote` action is legal.
 pub fn emotes_heard(state: &GameState, player: PlayerId) -> bool {
     acting_with_flag(state, opponent_of(player), Feature::hears_emotes, |flags| {
         flags.hears_emotes
@@ -969,7 +959,7 @@ pub fn emotes_heard(state: &GameState, player: PlayerId) -> bool {
 
 /// MD-D19, R1122: the Units beside the attacker a redirect may re-aim it at: §4.2 step 2 applies, not step 3.
 pub fn redirect_neighbours(state: &GameState, attacker: &CardInstance) -> Vec<CardInstance> {
-    // R3546001: beside a GIGA in either of its lanes, in both; a GIGA beside the attacker is met once.
+    // R3546001: beside a GIGA in either of its lanes, in both; a GIGA is met once.
     let mut met: Vec<String> = vec![attacker.id.clone()];
     let mut out: Vec<CardInstance> = Vec::new();
     for slot in crate::giga::adjacent_slots(state, attacker) {
@@ -980,7 +970,7 @@ pub fn redirect_neighbours(state: &GameState, attacker: &CardInstance) -> Vec<Ca
             continue;
         }
         met.push(unit.id.clone());
-        // R1081000: beside a Unit standing in the backrow, only a Unit standing there is adjacent.
+        // R1081000: beside a Unit standing in the backrow, only another there is adjacent.
         if crate::zones::is_adjacent_card(state, attacker, &unit)
             && crate::zones::acts_on_field(state, &unit)
             && !crate::zones::is_carried(state, &unit)
@@ -999,13 +989,13 @@ pub fn redirect_neighbours(state: &GameState, attacker: &CardInstance) -> Vec<Ca
     out
 }
 
-/// §3.1, R2198003: the permanents beside `card` on the field in its row and side (R4665000, R3546001), for the
-/// effects and the AI (R6714002).
+/// §3.1, R2198003: the permanents beside `card` in its row and side (R4665000, R3546001), for the effects and
+/// the AI (R6714002).
 pub fn permanents_beside(state: &GameState, card: &CardInstance) -> Vec<CardInstance> {
     cards_beside(state, card, true)
 }
 
-/// `permanents_beside`, or with `permanents` false the Units beside `card` (R1081000).
+/// `permanents_beside`, or only the Units (R1081000).
 pub(crate) fn cards_beside(state: &GameState, card: &CardInstance, permanents: bool) -> Vec<CardInstance> {
     if card.zone.z() != ZoneName::Field {
         return Vec::new();
@@ -1034,7 +1024,7 @@ pub(crate) fn cards_beside(state: &GameState, card: &CardInstance, permanents: b
 
 /// §4.4 step 10, §3.1: the units an attack on `defender` strikes: it, then with Cleave each adjacent unit on
 /// its side, none dormant (R13) or Dormant (§3.2, R1839000, R4290000). R3546001: a GIGA is met once;
-/// R1081000: a backrow Unit's neighbour stands there. One walk for the forecast (R4290000) and AI (R4257000).
+/// R1081000: a backrow Unit's neighbour stands there. The forecast (R4290000) and AI (R4257000) share it.
 pub fn cleave_struck(
     state: &GameState,
     attacker: &CardInstance,
@@ -1043,7 +1033,7 @@ pub fn cleave_struck(
     cleave_struck_in(state, &unit_view(state, attacker).keywords, defender)
 }
 
-/// `cleave_struck` over the attacker's layered keywords, already read.
+/// `cleave_struck` over the attacker's keywords, already read.
 pub fn cleave_struck_in(
     state: &GameState,
     keywords: &[Keyword],
@@ -1052,7 +1042,7 @@ pub fn cleave_struck_in(
     if !has_keyword(keywords, KeywordKind::Cleave) {
         return vec![defender.clone()];
     }
-    // R3546001: beside a GIGA in either of its lanes, in both; a GIGA beside the target is met once.
+    // R3546001: beside a GIGA in either of its lanes, in both; a GIGA is met once.
     let mut struck = vec![defender.clone()];
     for slot in crate::giga::adjacent_slots(state, defender) {
         if let Some(card) = crate::giga::occupant_at(state, slot)
@@ -1066,7 +1056,7 @@ pub fn cleave_struck_in(
     struck
 }
 
-/// R901: the highest R396 `cost_now` among this player's acting permanents (R13, R1824000, R351), or `None`.
+/// R901: by R396's `cost_now`, over this player's acting permanents (R13, R1824000, R351).
 pub fn highest_permanent_cost(state: &GameState, player: PlayerId) -> Option<i32> {
     permanents_held_by(state, player)
         .iter()
@@ -1074,7 +1064,7 @@ pub fn highest_permanent_cost(state: &GameState, player: PlayerId) -> Option<i32
         .max()
 }
 
-/// R1181: §10.4 layer 1, the face's `statsOverride` (R349) or X or printed stats; `face_of` less tuning
+/// R1181: §10.4 layer 1, the face's `statsOverride` (R349) or X or printed stats: `face_of` less tuning
 /// (layer 4).
 pub fn base_stats_of(state: &GameState, card: &CardInstance) -> AttackHealth {
     let face = face_of(state, card);
@@ -1085,24 +1075,24 @@ pub fn base_stats_of(state: &GameState, card: &CardInstance) -> AttackHealth {
     }
 }
 
-/// R1220: whether this card carries Untributable, through the layers as the sacrifice sites read it.
+/// R1220: through the layers, as the sacrifice sites read it.
 pub fn is_untributable(state: &GameState, card: &CardInstance) -> bool {
     is_untributable_in(&AuraTable::lazy(state), card)
 }
 
-/// `is_untributable` read through a sweep's `AuraTable` (#892).
+/// Through a sweep's `AuraTable` (#892).
 pub fn is_untributable_in(auras: &AuraTable<'_>, card: &CardInstance) -> bool {
     auras.unit_has(card, KeywordKind::Untributable)
 }
 
-/// R1225: whether this player borrowed mana this turn (a spend went past their current mana).
+/// R1225: whether a spend this turn went past their current mana.
 pub fn credit_used_this_turn(state: &GameState, player: PlayerId) -> bool {
     state.players[player].turn_log.mana_borrowed.unwrap_or(0) > 0
 }
 
 /// R831008: whether both players' unit and backrow zones of this lane are empty; a face-down card fills one.
 pub fn lane_is_empty(state: &GameState, lane: i32) -> bool {
-    // R3546001: a lane a GIGA covers is no empty lane (`zones::is_empty` reads the cover).
+    // R3546001: a lane a GIGA covers is not empty (`zones::is_empty` reads the cover).
     [PlayerId::P1, PlayerId::P2].into_iter().all(|player| {
         BOTH_ROWS
             .into_iter()
@@ -1110,7 +1100,7 @@ pub fn lane_is_empty(state: &GameState, lane: i32) -> bool {
     })
 }
 
-/// R1850004: the Spell `event` announces when all its targets are its player's own side, else `None`.
+/// R1850004: the Spell `event` announces when all its targets are its player's own side.
 pub fn beneficial_on_own_side(state: &GameState, event: &GameEvent) -> Option<String> {
     let GameEvent::CardAnnounced {
         player,
@@ -1139,11 +1129,11 @@ pub fn beneficial_on_own_side(state: &GameState, event: &GameEvent) -> Option<St
     }
 }
 
-// The combat forecast: what each attack a seat may declare would do (SPEC §9.10, R3100000)
+// The combat forecast (SPEC §9.10, R3100000)
 
 /// One attack a seat may declare, as the board shows it (R3100000): `dealt` after §4.4's stops, `taken` the
-/// strike back (§4.3), `kills`, `survives`, `pops` a Divine Shield. A unit's size is Attack plus Health.
-/// R4290000: `splash` per Cleave (§4.4 step 10), `overflow` Trample (step 9).
+/// strike back (§4.3), `pops` a Divine Shield. A unit's size is Attack plus Health. R4290000: `splash` per
+/// Cleave (§4.4 step 10), `overflow` Trample (step 9).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1152,7 +1142,7 @@ pub fn beneficial_on_own_side(state: &GameState, event: &GameEvent) -> Option<St
 )]
 #[serde(rename_all = "camelCase")]
 pub struct AttackForecast {
-    /// The `attack` action's own ids, so a caller finds the entry of an action it holds.
+    /// The `attack` action's own ids, so a caller finds the entry of one it holds.
     pub attacker_id: String,
     pub target_id: String,
     pub dealt: i32,
@@ -1162,10 +1152,10 @@ pub struct AttackForecast {
     pub pops: bool,
     pub attacker_size: i32,
     pub target_size: i32,
-    /// R4290000: the Cleave hit on each unit beside the target, in the combat's order.
+    /// R4290000: one hit per unit beside the target, in the combat's order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub splash: Vec<SplashHit>,
-    /// R4290000: the attack's Trample excess on the target's hero, every hit's added up.
+    /// R4290000: every hit's excess added up.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub overflow: Option<TrampleOverflow>,
@@ -1200,7 +1190,7 @@ pub struct TrampleOverflow {
     pub kills: bool,
 }
 
-/// The forecast of one seat's turn so far: every attack, and whether those on the enemy hero finish it.
+/// The forecast of one seat's turn so far.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1209,7 +1199,7 @@ pub struct TrampleOverflow {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct CombatForecast {
-    /// One entry per `attack` in `legal_actions(state, seat)`, in its order.
+    /// One per `attack` in `legal_actions(state, seat)`, in its order.
     pub attacks: Vec<AttackForecast>,
     /// Whether the units that may attack the enemy hero deal it its whole life; unseen answers do not count.
     pub lethal: bool,
@@ -1223,7 +1213,7 @@ pub struct AttackDeaths {
 }
 
 impl AttackDeaths {
-    /// Every unit a pass takes off, in the passes' order.
+    /// Every pass's units, in order.
     pub fn gone(&self) -> impl Iterator<Item = &String> {
         self.passes.iter().flatten()
     }
@@ -1242,14 +1232,12 @@ struct Reached {
     exiled: bool,
 }
 
-/// R3100000: the forecast of every attack `seat` may declare now. It reads only what the board shows and
-/// changes nothing; each damage is the pipeline's own (§4.4 steps 1 to 4, `damage::project_hit`, R4032000),
-/// so it cannot disagree with the hit. `lethal` spends each enemy pool once. R4379000: kills count every pass
-/// of the state check; damage reads the board as it stands, since hits land before any check (R59), never a
-/// dormant card (R13).
+/// R3100000: the forecast of every attack `seat` may declare now, read only from what the board shows; each
+/// damage is the pipeline's own (§4.4 steps 1 to 4, `damage::project_hit`, R4032000), so it cannot disagree
+/// with the hit. `lethal` spends each enemy pool once. R4379000: kills count every pass of the state check;
+/// damage reads the board as it stands, since hits land before any check (R59), never a dormant card (R13).
 pub fn combat_forecast(state: &GameState, seat: PlayerId) -> CombatForecast {
-    // R5238001: the seat sees what it is shown, so a secret grant's target and decoys read alike (recurses
-    // once).
+    // R5238001: the seat sees what it is shown, so a secret grant's target and decoys read alike.
     if crate::effects::secret_grant::any_secret_grant(state) {
         let mut believed = state.clone();
         crate::effects::secret_grant::believe_secret_grants(&mut believed, seat);
@@ -1317,10 +1305,10 @@ fn forecast_attack(
     let attacker_size = mine.attack + mine.health;
     mine.attack += crate::items::next_ramp_bonus(state, attacker);
     let DamageTarget::Unit { instance: defender } = target else {
-        // A hero never strikes back: R44's projection of the blow is the whole of it.
+        // A hero never strikes back: R44's projection is the whole of it.
         let kills = is_lethal(state, attacker, target);
         let mut deaths = settle_deaths(state, &hero_sweep(state, attacker, target));
-        // §4.5 step 2: a blow that ends the game ends it after the check's first pass.
+        // §4.5 step 2: a blow that ends the game ends it after the first pass.
         if kills {
             deaths.passes.truncate(1);
         }
@@ -1340,7 +1328,7 @@ fn forecast_attack(
         return (forecast, deaths);
     };
     let theirs = unit_view(state, defender);
-    // R7771002: VG #209's fight by rank comes first; a loser that falls to it ends the attack.
+    // R7771002: VG #209's fight by rank comes first; its loser falling ends the attack.
     if let crate::ranks::FightCall::Loser(loser) = crate::ranks::fight_call(state, attacker, defender) {
         let view = if loser == attacker.id { &mine } else { &theirs };
         if !has_keyword(&view.keywords, KeywordKind::Indestructible) {
@@ -1390,13 +1378,13 @@ fn forecast_attack(
         dealt = dealt.min(theirs.health.max(0));
     }
     let poisons = bonus.poisonous || has_keyword(&mine.keywords, KeywordKind::Poisonous);
-    // R5236010: a Fragile defender falls to any hit that lowers its Health, as to a Poisonous one.
+    // R5236010: a Fragile defender falls to any hit that lowers its Health.
     let kills = dealt > 0
         && (poisons
             || has_keyword(&theirs.keywords, KeywordKind::Fragile)
             || exiles_on_damage(state, attacker)
             || dealt >= theirs.health);
-    // One First Strike attacker that destroys its target is not struck back (§4.3 step 1).
+    // §4.3 step 1: a First Strike attacker that destroys its target is not struck back.
     let strikes_first = has_keyword(&mine.keywords, KeywordKind::FirstStrike)
         && !has_keyword(&theirs.keywords, KeywordKind::FirstStrike);
     let taken = if !strikes_back || (strikes_first && kills) {
@@ -1415,11 +1403,12 @@ fn forecast_attack(
             && !exiles_on_damage(state, defender));
     let survives = front.is_some() || holds;
     let (mut splash, besides, overflow) = if falls {
-        // R176: an attacker that falls first strikes nothing, so its Cleave never runs.
+        // R176: an attacker that falls first strikes nothing, so no Cleave runs.
         (Vec::new(), Vec::new(), None)
     } else {
         let attack = mine.attack + bonus.attack;
-        // R7619006: its Cleave and sweep hits are raised as its strike is (R5865945), as the lethal sum reads.
+        // R7619006: its Cleave and sweep hits are raised as its strike is (R5865945), as the lethal sum
+        // reads.
         let attack = attack + crate::damage::strike_raise(state, attacker, attack);
         let (splash, besides) = splash_of(state, attacker, defender, attack, poisons);
         (splash, besides, overflow_of(state, attacker, target))
@@ -1442,7 +1431,7 @@ fn forecast_attack(
     ];
     reached.extend(besides);
     let mut deaths = settle_deaths(state, &reached);
-    // §4.5 step 2: a Trample excess that ends the game ends it after the check's first pass.
+    // §4.5 step 2: a Trample excess that ends the game ends it after the first pass.
     if overflow.as_ref().is_some_and(|overflow| overflow.kills) {
         deaths.passes.truncate(1);
     }
@@ -1465,9 +1454,9 @@ fn forecast_attack(
     (forecast, deaths)
 }
 
-/// R4290000, §4.4 step 10: the Cleave hit of `attack` beside `defender`, after the blow spent its pool
-/// (R4032000). It lands through a stopped blow (R63) and from a Ranged attacker (R783001), once on a GIGA
-/// (R3546001); `kills` counts a later sweep hit (R4290001). R4379000: every other unit reached.
+/// R4290000, §4.4 step 10: each Cleave hit of `attack` beside `defender`, after the blow spent its pool
+/// (R4032000): through a stopped blow (R63), from a Ranged attacker (R783001), once on a GIGA (R3546001);
+/// `kills` counts a later sweep hit (R4290001). R4379000: every other unit reached.
 fn splash_of(
     state: &GameState,
     attacker: &CardInstance,
@@ -1489,10 +1478,10 @@ fn splash_of(
         .map(|hit| {
             let view = unit_view(state, &hit.unit);
             let health = view.health;
-            // R5236010: a Fragile unit falls to any hit that lowers its Health, as to a Poisonous one.
+            // R5236010: a Fragile unit falls to any hit that lowers its Health.
             let fragile = has_keyword(&view.keywords, KeywordKind::Fragile);
             let destroys = |dealt: i32| dealt > 0 && (poisons || exiles || fragile);
-            // R4290001: a sweeping Cleaver's sweep hits the unit again after its Cleave hit (R3554008).
+            // R4290001: a sweeping Cleaver's sweep hits the unit again (R3554008).
             let after = swept
                 .iter()
                 .find(|swept| swept.unit.id == hit.unit.id)
@@ -1552,7 +1541,7 @@ fn hero_sweep(state: &GameState, attacker: &CardInstance, target: &AttackTarget)
         .collect()
 }
 
-/// The units on the field in R68's order, the active side first, as §4.5 step 1 walks them.
+/// In R68's order, the active side first, as §4.5 step 1 walks them.
 fn units_in_check_order(state: &GameState) -> Vec<CardInstance> {
     active_first(state)
         .into_iter()
@@ -1574,7 +1563,7 @@ fn layers_read_the_board(state: &GameState) -> bool {
         })
 }
 
-/// R4379000: `unit` off the scratch board with its pile: what it uncovers is not foretold (R13, R4221002).
+/// R4379000: with its pile, as what it uncovers is not foretold (R13, R4221002).
 fn take_off(after: &mut GameState, unit: &CardInstance) {
     if let Some(slot) = slot_of(after, unit)
         && card_at(after, slot).is_some_and(|top| top.id == unit.id)
@@ -1632,8 +1621,8 @@ fn settle_pass(after: &mut GameState, dying: &[CardInstance]) {
 
 /// R4379000: §4.5's check after an attack, settled on a scratch board until nothing changes: exiles (MD-D31),
 /// then units at 0 or marked destroyed, so a unit an aura held up, or a dead one's linked partner (R7770007),
-/// falls a pass later. No clone when nothing dies, or no layer reads the board and no dead unit is linked. Not
-/// modelled: hooks, traps, replacements, R403, R446.
+/// falls a pass later. No clone when nothing dies, or no layer reads the board and no dead unit is linked.
+/// Not modelled: hooks, traps, replacements, R403, R446.
 fn settle_deaths(state: &GameState, reached: &[Reached]) -> AttackDeaths {
     if !reached.iter().any(|hit| hit.destroyed) {
         return AttackDeaths::default();
@@ -1702,8 +1691,7 @@ fn settle_deaths(state: &GameState, reached: &[Reached]) -> AttackDeaths {
     deaths
 }
 
-/// R4290000, §4.4 step 9: an attack's Trample on to its hero by R44's projection (R176), net of Lifesteal;
-/// none from a strike back (R1750000).
+/// R4290000, §4.4 step 9: by R44's projection (R176), net of Lifesteal; none from a strike back (R1750000).
 fn overflow_of(state: &GameState, attacker: &CardInstance, target: &AttackTarget) -> Option<TrampleOverflow> {
     let dealt = projected_damage(state, attacker, target);
     (dealt > 0).then(|| TrampleOverflow {
@@ -1715,14 +1703,13 @@ fn overflow_of(state: &GameState, attacker: &CardInstance, target: &AttackTarget
     })
 }
 
-/// R1124, R4111000: whether `source`'s damage exiles the Unit it lands on, counted as Poisonous by the
-/// forecast and R44's First Strike projection (R4823000).
+/// R1124, R4111000: counted as Poisonous by the forecast and R44's First Strike projection (R4823000).
 pub(crate) fn exiles_on_damage(state: &GameState, source: &CardInstance) -> bool {
     crate::scripts::flags_of(state, source).exiles_on_damage == Some(true)
 }
 
-/// Whether a hit on `unit` pops its Divine Shield (§6.1): one immune to damage keeps it (R4591004), and so
-/// does one immune to a tag `source` carries, whose hit is no damage instance (R5237010, R5344003).
+/// Whether a hit on `unit` pops its Divine Shield (§6.1): one immune to damage keeps it (R4591004), as does
+/// one immune to a tag `source` carries, whose hit is no damage instance (R5237010, R5344003).
 fn is_shielded(state: &GameState, source: &CardInstance, unit: &CardInstance) -> bool {
     unit_has(state, unit, KeywordKind::DivineShield)
         && unit.divine_shield_spent != Some(true)
@@ -1730,10 +1717,9 @@ fn is_shielded(state: &GameState, source: &CardInstance, unit: &CardInstance) ->
         && !crate::restrictions::tag_cannot_reach(state, Some(source), unit)
 }
 
-/// §4.4 steps 1 to 4 on a unit, as `damage::project_hit` reads them (R4032000): a Divine Shield negates,
-/// Armor takes its part unless pierced (R346), then the unit's cap (R2179005), a conversion deals nothing
-/// (R3540003), the side's pool soaks (R3550004), and Indestructible takes nothing.
-/// R7772002.
+/// §4.4 steps 1 to 4 on a unit, by `damage::project_hit` (R4032000): a Divine Shield negates, Armor takes its
+/// part unless pierced (R346), then the unit's cap (R2179005), a conversion deals nothing (R3540003), the
+/// side's pool soaks (R3550004), and Indestructible takes nothing. R7772002.
 fn strike_on_unit(state: &GameState, attacker: &CardInstance, unit: &CardInstance, amount: i32) -> i32 {
     let target = DamageTarget::Unit {
         instance: unit.clone(),

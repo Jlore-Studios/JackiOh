@@ -1,9 +1,8 @@
 //! `src/query.rs`: the read-only board surface scripts ask with (BUILD M3-T1's "scripts never touch state",
 //! SPEC §10.9's "a hook may read state to compute an effect's arguments; it never writes").
 //!
-//! Each accessor is checked against a fact the ENGINE put in the state (a draw, a damage instance, a move to
-//! the graveyard, a play through `reduce`), never a test-assigned field. The copy tests are the other
-//! promise, the one the acceptance grep protects: a card file holds no reference to write the game through.
+//! Each accessor is checked against a fact the ENGINE put in the state, never a test-assigned field. The copy
+//! tests are the other promise: a card file holds no reference to write the game through.
 //!
 //! `put` and `in_hand` return copies: re-read a card with `live`.
 
@@ -29,7 +28,7 @@ fn playing(seed: &str) -> GameState {
         &state,
         input(json!({ "type": "mulligan", "keep": keep, "playerId": "p2" })),
     );
-    // Turn 1 refreshes 1 mana (§2.3); these tests play two 1-cost fixtures, and §2.3 lets current exceed max
+    // Turn 1 refreshes 1 mana (§2.3) and these tests play two 1-cost fixtures; §2.3 lets current exceed max
     // (#6 Mana Well).
     state.players.p1.mana.current = 4;
     state
@@ -76,8 +75,7 @@ mod the_card_facing_read_surface_build_m3_t1_spec_s10_9 {
         let mut state = board("hero-armor");
         assert_eq!(hero_of(&state, P1).armor, 0);
 
-        // Only `createPlayerState` writes this today (#84 awaits an engine verb), so the test stands in for
-        // its writer.
+        // Only `createPlayerState` writes this today (#84 awaits an engine verb), so the test sets it.
         state.players.p1.hero.armor = 3;
 
         assert_eq!(hero_of(&state, P1).armor, 3);
@@ -150,7 +148,7 @@ mod the_card_facing_read_surface_build_m3_t1_spec_s10_9 {
         assert_eq!(zone_count(&state, P1, OffFieldZone::Library), 2);
         assert_eq!(zone_count(&state, P1, OffFieldZone::Hand), 3);
 
-        // All four zone names answer: what #83 walks and #70's exile term counts.
+        // All four zone names answer: #83 walks them, #70 counts exile.
         let unit = put_at(&mut state, "fx-5", slot(P1, Row::Units, 1));
         let mut now = live(&state, &unit);
         move_to_zone(&mut state, &mut now, OffFieldZone::Graveyard, Default::default());
@@ -318,7 +316,7 @@ mod the_card_facing_read_surface_build_m3_t1_spec_s10_9 {
     #[test]
     fn r2179002_a_card_cast_on_draw_while_a_play_resolved_is_logged_as_no_play() {
         let mut state = playing("played-earlier-cast");
-        // Stockpile draws 2; p1's top card is Hinder, cast on draw (§2.4).
+        // Stockpile draws 2; the top card, Hinder, is cast on draw (§2.4).
         set_library(&mut state, P1, &["fx-hinder", "fx-5", "fx-6"]);
         let stockpile = must(
             in_hand(&mut state, "fx-stockpile", P1, 1).into_iter().next(),

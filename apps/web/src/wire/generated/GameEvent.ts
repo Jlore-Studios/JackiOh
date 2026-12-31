@@ -46,7 +46,7 @@ export type GameEvent = { "type": "cardPlayed", player: PlayerId, instanceId: st
  */
 modes?: Array<string>, formerId?: string, 
 /**
- * B5 E11, R454: played from the graveyard, not the hand. Public.
+ * B5 E11, R454: the graveyard, not the hand. Public.
  */
 from?: PlayedFrom, 
 /**
@@ -65,17 +65,17 @@ exitsFrom?: number,
  */
 onDraw?: true, 
 /**
- * R5237005: the card's `HandPlace`, only in a game holding a Felinors vs Humans card so no other
- * hash moves; rules read it (`query::played_leftmost`). Public.
+ * R5237005: only in a game holding a Felinors vs Humans card so no other hash moves; rules read it
+ * (`query::played_leftmost`). Public.
  */
 fromHand?: HandPlace, 
 /**
- * R7600000: the parts of the text the card gained off the field (a Smoothie's Fruits, R4440006), each
- * on its face (R469); hidden with the card (R97), outside the rules' read.
+ * R7600000: the parts of the text gained off the field (a Smoothie's Fruits, R4440006), each on its
+ * face (R469); hidden with the card (R97), outside the rules' read.
  */
 runs?: Array<PlayRecord>, } | { "type": "cardResolved", player: PlayerId, instanceId: string, defId: string, permanent: boolean, costPaid: number, radiant?: boolean, 
 /**
- * R119: permanents that arrived while this play resolved, which do not answer it. Never forwarded.
+ * R119: permanents that arrived while this play resolved, so do not answer it. Never forwarded.
  */
 arrivedDuring?: Array<string>, 
 /**
@@ -85,20 +85,19 @@ arrivedDuring?: Array<string>,
  */
 exitsFrom?: number, 
 /**
- * R1180005: the hand or deck card answering this enemy-targeting Spell, and the enemy; never
- * forwarded (a hidden card).
+ * R1180005: never forwarded (it may name a hidden card).
  */
 answer?: SpellAnswer, 
 /**
- * R2179002: a cast on draw or from its deck (R3920001), no play; never `false`.
+ * R2179002: as on `cardPlayed` (R3920001), no play; never `false`.
  */
 onDraw?: true, } | { "type": "summoned", player: PlayerId, instanceId: string, defId: string, row: Row, lane: number, 
 /**
- * `formerId` (R227): as on `cardPlayed`, when the summon put an existing card face-down.
+ * R227: as on `cardPlayed`, when the summon put an existing card face-down.
  */
 formerId?: string, 
 /**
- * R1088: the summoning card, for the client; no rule reads it.
+ * R1088: the summoning card, for the client only.
  */
 sourceId?: string, 
 /**
@@ -106,7 +105,7 @@ sourceId?: string,
  */
 arrivedDuring?: Array<string>, 
 /**
- * R174, R212: likewise, as on `cardPlayed`; never forwarded.
+ * R174, R212: likewise; never forwarded.
  */
 exitsFrom?: number, 
 /**
@@ -114,7 +113,7 @@ exitsFrom?: number,
  */
 creator?: PlayerId, 
 /**
- * R2783001: the client's cue (Reborn's return, §6.1), as on `damage`; hidden with the card (R97).
+ * R2783001: Reborn's return (§6.1), as on `damage`; hidden with the card (R97).
  */
 via?: KeywordKind, } | { "type": "damage", sourceId: string | null, targetId: string, amount: number, combat: boolean, absorbed?: number, 
 /**
@@ -127,26 +126,26 @@ via?: KeywordKind,
  */
 crit?: boolean, } | { "type": "healthLost", player: PlayerId, amount: number, } | { "type": "healed", targetId: string, amount: number, 
 /**
- * R2783001: the cue (Lifesteal's heal, §4.4 step 8), as on `damage`; hidden with the card (R97).
+ * R2783001: Lifesteal's heal (§4.4 step 8), as on `damage`; hidden with the card (R97).
  */
 via?: KeywordKind, } | { "type": "divineShieldLost", instanceId: string, } | { "type": "destroyed", instanceId: string, defId: string, owner: PlayerId, 
 /**
- * Its controller as it died (R172), though a stolen unit goes to its owner's graveyard.
+ * As it died (R172), though a stolen unit goes to its owner's graveyard.
  */
 controller: PlayerId, attack: number, maxHealth: number, killerId: string | null, 
 /**
- * R89: set when the unit died Radiant (C+ #12.8, R409); never `false`.
+ * R89: it died Radiant (C+ #12.8, R409); never `false`.
  */
 radiant?: true, 
 /**
- * R4395001: a Field Spell, Trap or Field Trap that died as an Animated Unit (R383); never `false`.
- * The trigger loop drops it, so a script reads the action's `events`.
+ * R4395001: a Field Spell, Trap or Field Trap died as an Animated Unit (R383); never `false`. The
+ * trigger loop drops it, so a script reads the action's `events`.
  */
 animated?: true, 
 /**
- * R4423000: the card's on-field type as it died, if not its printed one (a Trap or Field Trap for a
- * Cloaked set, R3777000, R783008; a Unit for an Animated one, R383). Rules read it; hidden with the
- * card (R97).
+ * R4423000: its on-field type as it died, if not its printed one (a Trap or Field Trap for a Cloaked
+ * set, R3777000, R783008; a Unit for an Animated one, R383). Rules read it; hidden with the card
+ * (R97).
  */
 diedAs?: CardType, 
 /**
@@ -155,8 +154,8 @@ diedAs?: CardType,
  */
 tokenFace?: TokenFace, 
 /**
- * R8974001: the killer's controller, set only when it died in the same check as a token or a stolen card
- * exiled (R1849002). In no view and no hash.
+ * R8974001: set only when the killer died in the same check as a token or a stolen card exiled
+ * (R1849002). In no view and no hash.
  */
 killerController?: PlayerId, 
 /**
@@ -164,13 +163,13 @@ killerController?: PlayerId,
  */
 fell?: DeathPlace, 
 /**
- * R2783001: the cue (Poisonous, else First Strike for §4.3's moved strike), as on `damage`; hidden
- * with the card (R97).
+ * R2783001: Poisonous, else First Strike for §4.3's moved strike, as on `damage`; hidden with the
+ * card (R97).
  */
 via?: KeywordKind, } | { "type": "enteredGraveyard", instanceId: string, defId: string, owner: PlayerId, } | { "type": "exiled", instanceId: string, defId: string, owner: PlayerId, } | { "type": "bounced", instanceId: string, defId: string, owner: PlayerId, } | { "type": "burned", instanceId: string, defId: string, owner: PlayerId, 
 /**
- * R5355000 (S #159): the burned card is Radiant, for the "Hand full" notice, as on R316's
- * `libraryOverflow`; hidden with the card (R97), never `false`.
+ * R5355000 (S #159): for the "Hand full" notice, as on R316's `libraryOverflow`; hidden with the
+ * card (R97), never `false`.
  */
 radiant?: true, } | { "type": "fatigue", player: PlayerId, count: number, amount: number, } | { "type": "libraryOverflow", player: PlayerId, instanceId: string, defId: string, outcome: LibraryOverflowOutcome, 
 /**
@@ -179,8 +178,8 @@ radiant?: true, } | { "type": "fatigue", player: PlayerId, count: number, amount
  */
 radiant?: true, 
 /**
- * R316: the card a `notCreated` copy copied, by which a view judges it so a face-down trap's copy
- * does not name it (R97); never forwarded.
+ * R316: what a `notCreated` copy copied, by which a view judges it so a face-down trap's copy does
+ * not name it (R97); never forwarded.
  */
 copyOf?: string, } | { "type": "discarded", instanceId: string, defId: string, owner: PlayerId, 
 /**
@@ -188,13 +187,13 @@ copyOf?: string, } | { "type": "discarded", instanceId: string, defId: string, o
  */
 byTemporary?: true, } | { "type": "drawn", player: PlayerId, instanceId: string, defId: string, turnDraw?: number, 
 /**
- * B5 E33: the draw took the drawer's last library card; never `false`. Public, as the library count
- * says as much.
+ * B5 E33: it was the drawer's last library card; never `false`. Public, as the library count says as
+ * much.
  */
 emptied?: true, } | { "type": "addedToHand", player: PlayerId, instanceId: string, defId: string, creator?: PlayerId, } | { "type": "shuffledIn", player: PlayerId, instanceId: string, defId: string, position: number, creator?: PlayerId, } | { "type": "buffed", instanceId: string, attack: number, health: number, } | { "type": "keywordGranted", instanceId: string, keyword: Keyword, 
 /**
  * R46: the unit loses the keyword instead (the Taunt an Indestructible unit's knock-down takes for
- * the turn), else no event (§10.3, R91); absent on a grant, never `false`.
+ * the turn), else no event (§10.3, R91); never `false`.
  */
 lost?: true, } | { "type": "counterChanged", instanceId: string, counter: CounterKind, value: number, placed?: number, } | { "type": "costChanged", instanceId: string, cost: number, hiddenFrom?: Array<PlayerId>, } | { "type": "modifierChanged", player: PlayerId, modifierId: string, added: boolean, } | { "type": "radiantSet", instanceId: string, defId: string, zone: Zone, } | { "type": "transformed", instanceId: string, fromDefId: string, toDefId: string, newInstanceId: string, hiddenFrom?: Array<PlayerId>, creator?: PlayerId, } | { "type": "fused", instanceIds: Array<string>, resultInstanceId: string, defId: string, } | { "type": "positionSwitched", instanceId: string, position: Position, } | { "type": "controlChanged", instanceId: string, controller: PlayerId, row: Row, lane: number, formerId?: string, how?: ControlHow, } | { "type": "rotated", direction: RotationDirection, } | { "type": "swapped", what: SwapWhat, } | { "type": "locked", player: PlayerId, row: Row, lane: number, } | { "type": "trapFired", instanceId: string, defId: string, controller: PlayerId, row: Row, lane: number, 
 /**
@@ -203,17 +202,17 @@ lost?: true, } | { "type": "counterChanged", instanceId: string, counter: Counte
  */
 again?: boolean, 
 /**
- * R4586007: the attacker the firing answers, for a Figment's reveal to copy; set only in a game
- * holding an Infinite Assault card (`recursion_log::kept`), so no other game's firing changes.
+ * R4586007: the attacker answered, for a Figment's reveal to copy; set only in a game holding an
+ * Infinite Assault card (`recursion_log::kept`), so no other game's firing changes.
  */
 attackerId?: string, } | { "type": "attackDeclared", attackerId: string, targetId: string, forced: boolean, 
 /**
- * ME-ATTACKSUMMON (R1202): on a summoned substitute's attack, the card whose attack it replaces.
+ * ME-ATTACKSUMMON (R1202): the card whose attack a summoned substitute's replaces.
  */
 insteadOf?: string, } | { "type": "attackCancelled", attackerId: string, targetId: string, byInstanceId: string, } | { "type": "manaChanged", player: PlayerId, current: number, max: number, } | { "type": "turnStarted", player: PlayerId, turn: number, 
 /**
- * R845 (Meditative #19.1): an extra turn's banner turn; never `false`, so a normal turn serializes
- * and hashes as before.
+ * R845 (Meditative #19.1): an extra turn's banner; never `false`, so a normal turn serializes and
+ * hashes as before.
  */
 extra?: true, } | { "type": "turnEnded", player: PlayerId, turn: number, unspentMana: number, } | { "type": "turnAutoEnded", player: PlayerId, turn: number, } | { "type": "promptOpened", player: PlayerId, choiceId?: string, kind?: PromptKind, } | { "type": "promptAnswered", player: PlayerId, choiceId?: string, } | { "type": "drawOffered", player: PlayerId, } | { "type": "drawAnswered", player: PlayerId, accept: boolean, } | { "type": "emoted", player: PlayerId, emote: EmoteId, } | { "type": "gameOver", winner: Winner, reason: GameOverReason, 
 /**
@@ -247,7 +246,7 @@ indices?: Array<number>,
  */
 tableSize?: number, } | { "type": "flickered", player: PlayerId, instanceId: string, defId: string, row: Row, lane: number, } | { "type": "drawLimited", player: PlayerId, } | { "type": "turnCutShort", player: PlayerId, byInstanceId: string | null, } | { "type": "glitched", player: PlayerId, outcome: GlitchOutcome, } | { "type": "fengShui", instanceId: string, sourceId: string, player: PlayerId, outcome: FengShuiOutcome, } | { "type": "marked", instanceId: string, mark: string, color: string, added: boolean, } | { "type": "translated", instanceId: string, } | { "type": "discardPrevented", player: PlayerId, count: number, } | { "type": "deradianted", instanceId: string, defId: string, zone: Zone, } | { "type": "manaSpent", player: PlayerId, amount: number, for: ManaSpentFor, } | { "type": "damageAbsorbed", sourceId: string | null, targetId: string, absorbed: number, combat: boolean, 
 /**
- * R2783001: the client's cue, as on `damage`, for the hit Armor took; hidden with the card (R97).
+ * R2783001: as on `damage`; hidden with the card (R97).
  */
 via?: KeywordKind, } | { "type": "damageNullified", instanceId: string, sourceId: string | null, targetId: string, amount: number, combat: boolean, } | { "type": "armorGained", player: PlayerId, amount: number, armor: number, } | { "type": "armorWorn", player: PlayerId, armor: number, } | { "type": "loopCapped", player: PlayerId, } | { "type": "jadeChanged", player: PlayerId, value: number, } | { "type": "secretChosen", player: PlayerId, secretId: string, } | { "type": "secretRevealed", player: PlayerId, secretId: string, choice: SecretChoice, } | { "type": "predicted", player: PlayerId, secretId: string, guess: SecretChoice, outcome: PredictOutcome, } | { "type": "curveDrawn", player: PlayerId, cells: Array<ZoneRef>, } | { "type": "lineDrawn", player: PlayerId, cells: Array<ZoneRef>, laser?: boolean, } | { "type": "autopilotEngaged", player: PlayerId, turn: number, } | { "type": "awakened", player: PlayerId, instanceId: string, defId: string, } | { "type": "evolved", player: PlayerId, instanceId: string, defId: string, } | { "type": "traded", player: PlayerId, } | { "type": "disenchanted", player: PlayerId, instanceId: string, defId: string, 
 /**
@@ -255,7 +254,7 @@ via?: KeywordKind, } | { "type": "damageNullified", instanceId: string, sourceId
  */
 leftmost?: true, } | { "type": "marketCreditsChanged", player: PlayerId, value: number, } | { "type": "marketBought", player: PlayerId, instanceId: string, defId: string, 
 /**
- * The card bought is Radiant (R1853001); hidden with the card (R97), never `false`.
+ * The card is Radiant (R1853001); hidden with it (R97), never `false`.
  */
 radiant?: true, credits: number, } | { "type": "marketSold", player: PlayerId, instanceId: string, defId: string, 
 /**
@@ -272,24 +271,22 @@ anomaly?: string, } | { "type": "rolled", player: PlayerId, instanceId: string, 
  */
 hit?: RollHit, 
 /**
- * R8850002: each roll kept its worst face; the game record's, never forwarded.
+ * R8850002: each roll kept its worst face; the record's, never forwarded.
  */
 worstKept?: true, } | { "type": "hookResolving", sourceId: string, defId: string, controller: PlayerId, hook: HookKind, 
 /**
- * R2783000, R177: the seats that could not read the card where it stood as the hook began; never
- * forwarded.
+ * R2783000, R177: the seats that could not read the card as the hook began; never forwarded.
  */
 hiddenFrom?: Array<PlayerId>, } | { "type": "heroicOption", player: PlayerId, instanceId: string, defId: string, option: string, mighty?: true, } | { "type": "optionTaken", player: PlayerId, instanceId: string, defId: string, option: string, random?: true, } | { "type": "unlucky", player: PlayerId, instanceId: string, defId: string, count: number, } | { "type": "critRolled", player: PlayerId, instanceId: string, defId: string, crit: boolean, 
 /**
- * R8850000: its chance to crit in `ROLL_EXPECTED_SCALE`ths, the game record's alone; absent when Crit X
- * can't miss.
+ * R8850000: in `ROLL_EXPECTED_SCALE`ths, the game record's alone; absent when Crit X can't miss.
  */
 odds?: number, } | { "type": "outcomeRolled", player: PlayerId, instanceId: string, defId: string, 
 /**
- * Which of the card's rolls, when it makes several.
+ * Which roll, when the card makes several.
  */
 roll?: string, landed: string, outcomes: Array<ChanceOutcome>, } | { "type": "unitMoved", instanceId: string, player: PlayerId, row: Row, fromLane: number, toLane: number, } | { "type": "bought", player: PlayerId, pile: string, instanceId: string, defId: string, radiant: boolean, 
 /**
- * What was paid: mana, or Prophet at a Prophet pile.
+ * In mana, or Prophet at a Prophet pile.
  */
 price: number, } | { "type": "valorChanged", player: PlayerId, amount: number, total: number, } | { "type": "prophetChanged", player: PlayerId, amount: number, total: number, } | { "type": "buysChanged", player: PlayerId, buys: number, } | { "type": "gloryReached", player: PlayerId, threshold: number, } | { "type": "pileLocked", pile: string, through: number, } | { "type": "libraryRecycled", player: PlayerId, count: number, } | { "type": "handCleared", player: PlayerId, instanceIds: Array<string>, } | { "type": "resourceGained", player: PlayerId, resource: GainedResource, amount: number, };

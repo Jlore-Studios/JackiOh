@@ -303,6 +303,8 @@ pub const AUTH_SESSION_OUTAGE_CACHE_SECONDS: i64 = 15;
 /// R3209000: how long R194's in-request session check (and tier 3's lookup by token) waits before the
 /// provider counts as unreachable. The sign-in grant keeps `AUTH_PROVIDER_TIMEOUT_SECONDS`. Server-only.
 pub const AUTH_SESSION_CHECK_TIMEOUT_SECONDS: i64 = 5;
+/// R10222008: the longest a start waits for Amplify to take questions again. Amplify counts them over this long.
+pub const AMPLIFY_BUSY_WAIT_SECONDS: u64 = 10;
 /// R9324000: how long after Amplify last called a session live its player is still known while Amplify does
 /// not answer. A session it was never asked about waits for an answer. Server-only.
 pub const AUTH_SESSION_OUTAGE_GRACE_SECONDS: i64 = 300;
@@ -1514,6 +1516,40 @@ pub const STARTER_CARDS: &[&str] = &[
     "core-056", "core-058", "core-061", "core-063", "core-066", "core-067", "core-068", "core-069",
     "core-070", "core-072", "core-073", "core-074", "core-077", "core-080", "core-081", "core-088",
     "core-089", "core-091",
+];
+
+/// R10418000: the ready-made decks, by id: what Practice offers and what anyone may bring to Casual, a visitor
+/// with no saved deck among them. `DECK_SIZE` distinct starter cards each, cheapest first; the client has their
+/// names (`apps/web/src/practice/decks.ts`).
+#[rustfmt::skip]
+pub const READY_DECKS: &[(&str, &[&str])] = &[
+    (
+        "humans",
+        &[
+            "core-004", "core-005", "core-008", "core-011", "core-015", "core-081", "core-003", "core-001",
+            "core-016", "core-020", "core-045", "core-061", "core-069", "core-077", "core-030", "core-002",
+            "core-091", "core-073", "core-013", "core-019", "core-053", "core-047", "core-025", "core-054",
+            "core-066",
+        ],
+    ),
+    (
+        "blitz",
+        &[
+            "core-010", "core-004", "core-008", "core-011", "core-015", "core-035", "core-044", "core-063",
+            "core-031", "core-074", "core-012", "core-020", "core-032", "core-045", "core-056", "core-058",
+            "core-068", "core-080", "core-002", "core-013", "core-070", "core-089", "core-014", "core-025",
+            "core-054",
+        ],
+    ),
+    (
+        "fortress",
+        &[
+            "core-005", "core-035", "core-036", "core-041", "core-044", "core-067", "core-003", "core-072",
+            "core-009", "core-016", "core-030", "core-037", "core-056", "core-073", "core-013", "core-019",
+            "core-047", "core-049", "core-053", "core-088", "core-034", "core-043", "core-025", "core-054",
+            "core-066",
+        ],
+    ),
 ];
 
 // ---- Dev accounts (SPEC §14.10) ----

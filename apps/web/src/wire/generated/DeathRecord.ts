@@ -2,10 +2,10 @@
 import type { TokenFace } from "./TokenFace";
 
 /**
- * R4589000: one death: what, on which face (R4577002), on which player-turn.
+ * R4589000: one death: what, which face (R4577002), which player-turn.
  */
 export type DeathRecord = { defId: string, radiant: boolean, turn: number, 
 /**
- * R8817000: a token's summoned face, for a copy of it; out of every hash.
+ * R8817000: a token's summoned face, for a copy; out of every hash.
  */
 tokenFace?: TokenFace, };

@@ -6,7 +6,7 @@ import type { PendingOption } from "./PendingOption";
 import type { PromptKind } from "./PromptKind";
 
 /**
- * The `forYou: true` member of `PendingView`: the prompt this viewer must answer.
+ * The prompt this viewer must answer.
  */
 export type PendingPromptView = { 
 /**
@@ -14,23 +14,21 @@ export type PendingPromptView = {
  */
 forYou: true, choiceId: string, kind: PromptKind, options: Array<PendingOption>, min: number, max: number, prompt: string, 
 /**
- * B5 E18: a `pick` prompt's budget, the most its options' `cost`s may sum to (Classic #44), or a
- * `market` prompt's yuan left (R1000).
+ * B5 E18: the most a `pick`'s option `cost`s may sum to (Classic #44), or a `market`'s yuan left
+ * (R1000).
  */
 budget?: number, 
 /**
  * A `craft` prompt's mode (R1182000 to R1182002): `scratch` a bare editor; `potion` and `hugePotion` the
- * potion frame. Absent elsewhere and on Meditative #17's crafter.
+ * potion frame. Absent on Meditative #17's.
  */
 craftMode?: CraftMode, 
 /**
- * R1563007: a `craft` prompt's offer, the blocks the editor shows and the answer may use; absent
- * elsewhere and on Scratch Pad's.
+ * R1563007: the blocks a `craft` prompt's editor shows and the answer may use; absent on Scratch Pad's.
  */
 craftOffer?: CraftOffer, 
 /**
- * R1184000: a sequence question's right answers so far (Meditative+ #20), for its chooser, who may then
- * Stop.
+ * R1184000: a sequence question's right answers so far (Meditative+ #20), whose chooser may then Stop.
  */
 streak?: number, 
 /**
@@ -43,6 +41,6 @@ money?: MarketMoney,
  */
 sourceDefId?: string, 
 /**
- * R2646000: whether the card asking is Radiant, present exactly when that card is named.
+ * R2646000: that card is Radiant; present exactly when it is named.
  */
 sourceRadiant?: boolean, };

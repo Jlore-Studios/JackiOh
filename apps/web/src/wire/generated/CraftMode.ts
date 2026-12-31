@@ -2,7 +2,7 @@
 
 /**
  * A `craft` prompt's mode beyond #17's crafter (none): `scratch` is Scratch Pad's canvas (R1182002), the
- * full budget where #17's has about 20% fewer points (R3043000), without presets, tooltips or hints;
- * `potion` and `hugePotion` the potion frame (R1182000, R1182001).
+ * full budget where #17's has about 20% fewer points (R3043000), without presets, tooltips or hints; the
+ * others are the potion frames (R1182000, R1182001).
  */
 export type CraftMode = "scratch" | "potion" | "hugePotion";

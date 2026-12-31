@@ -274,8 +274,12 @@ impl Bot<'_> {
     pub(super) fn weakest(&self, played: &BgCardView) -> Option<(i32, &BgCardView)> {
         let behind = played.flexible || self.steps_back().is_some();
         let front = |card: &BgCardView| self.own.board.iter().flatten().any(|held| held.uid == card.uid);
-        let gives_way = self.units().filter(|card| behind || front(card));
-        best(gives_way.map(|card| {
+        self.least_missed(|card| behind || front(card))
+    }
+
+    /// The Unit it would miss least of those that `may` go, and how much.
+    pub(super) fn least_missed(&self, may: impl Fn(&BgCardView) -> bool) -> Option<(i32, &BgCardView)> {
+        best(self.units().filter(|card| may(card)).map(|card| {
             let sold = Scene {
                 this: Some(card),
                 ..Scene::default()

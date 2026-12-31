@@ -1,4 +1,4 @@
-//! B5 E34, the perfect-hand scorer (SPEC §8.7 C+ #27, §10.7, R29, R387, R416, R1446): the Zephyrs dry run
+//! B5 E34, the perfect-hand scorer (SPEC §8.7 C+ #27, §10.7, R29, R387, R416, R1446): the Zephrys dry run
 //! (R29) on a state copy with its own seed, not the match rng; this adds the face, the order (score, then id:
 //! indices repeat across sets), playable cards first (R7407000) and the hand.
 
@@ -12,7 +12,6 @@ use crate::subsystems::judge::ask_cards;
 use crate::subsystems::scorer::{Scored, ScorerOptions, dry_run_base, perfect_pool, score_pool};
 use crate::wire::{PlayerId, Zone};
 
-/// `rank_perfect_hand`'s options.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -40,7 +39,6 @@ pub fn perfect_pick(
     .next()
 }
 
-/// `replace_hand_with_perfect`'s argument.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -69,8 +67,8 @@ pub fn rank_perfect_hand(
     ranked
 }
 
-/// R7407000: `rank_perfect_hand`, the cards playable after a Refresh (R364) first; off main, as ranked.
-/// Its top `count` cards: once as many are playable, no other is tried.
+/// R7407000: `rank_perfect_hand`'s top `count`, those playable after a Refresh (R364) first; off main, as
+/// ranked. Once `count` are playable, no other is tried.
 pub fn deal_perfect_hand(
     state: &GameState,
     viewer: PlayerId,
@@ -113,8 +111,8 @@ fn playable_now(base: &mut GameState, viewer: PlayerId, def_id: &str, radiant: b
     playable
 }
 
-/// R416: other hand cards to the graveyard (a replace; tokens cease, R11), then the top N (hand size),
-/// ranked first (R7407000's deal with `playableFirst`), at printed cost.
+/// R416: other hand cards to the graveyard (tokens cease, R11), then the top N (hand size), ranked first
+/// (R7407000's deal with `playableFirst`), at printed cost.
 pub fn replace_hand_with_perfect(args: ReplaceHandWithPerfectArgs) -> Effect {
     Effect::new("replaceHandWithPerfect", move |ctx| {
         let hand: Vec<CardInstance> = ctx.sink.state.players[ctx.controller].hand.clone();

@@ -56,7 +56,7 @@ fn owed(card: &CardInstance) -> Vec<String> {
     }
 }
 
-/// §10.5 step 7: an opponent's play or cast resolved (R70); never a countered one (R448).
+/// §10.5 step 7: an opponent's play or cast resolved (R70), never a countered one (R448).
 fn opponents_play(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<Resolved> {
     match event {
         GameEvent::CardResolved {

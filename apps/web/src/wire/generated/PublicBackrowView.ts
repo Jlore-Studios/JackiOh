@@ -20,20 +20,19 @@ import type { UnitView } from "./UnitView";
 import type { WoozyBlur } from "./WoozyBlur";
 
 /**
- * The public member of `BackrowView`: `CardView & { faceDown: false; type: CardType; … }`, with `CardView`'s
- * fields but the hand-only `embiggenCost` and `tribute`.
+ * The public member of `BackrowView`: `CardView`'s fields but the hand-only `embiggenCost` and `tribute`.
  */
 export type PublicBackrowView = { instanceId: string, defId: string, radiant: boolean, 
 /**
- * ME-CN, R1301: shown in Chinese; only on a card the viewer may read, never `false`.
+ * ME-CN, R1301: `CardView.chinese`.
  */
 chinese?: true, 
 /**
- * MD-B6, R943: minted after deckbuilding; only on a card the viewer may read, never `false`.
+ * MD-B6, R943: `CardView.created`.
  */
 created?: true, 
 /**
- * R1956001: on the viewer's own Created card, the catalog id of the generator it is dressed as.
+ * R1956001: `CardView.created_by`.
  */
 createdBy?: string, 
 /**
@@ -41,12 +40,11 @@ createdBy?: string,
  */
 maker?: string, 
 /**
- * R3536005: evolved or marked to enter evolved; only on a card the viewer may read, never `false`.
+ * R3536005: `CardView.evolved`.
  */
 evolved?: true, 
 /**
- * R3546004: fills four zones from here, the other three shown empty; public even face-down, never
- * `false`.
+ * R3546004: `UnitView.giga`.
  */
 giga?: true, 
 /**
@@ -66,24 +64,24 @@ spellDamage?: number,
  */
 faceDown: false, type: CardType, 
 /**
- * MD-B15, R923: the card's tags if not its definition's, granted ones included (R1176000).
+ * MD-B15, R923, R1176000: `CardView.tags`.
  */
 tags?: Array<Tag>, counters: BackrowCounters, owner: PlayerId, controller: PlayerId, 
 /**
- * R351, R371: `true` on the controller's own view of a still face-down Trap or Field Trap, which it
- * reads (R33) and the other player sees as a back. Absent on public cards and a fired Field Trap.
+ * R351, R371: on the controller's own view of a still face-down Trap or Field Trap, which it reads (R33)
+ * and the other player sees as a back. Absent once public or fired.
  */
 unrevealed?: true, 
 /**
- * ME-ALTPLAY (R1046): when a face-down play of yours reveals, on the controller's view only (D14).
+ * ME-ALTPLAY (R1046): when a face-down play of yours reveals, for its controller only (D14).
  */
 revealAt?: RevealAt, 
 /**
- * R243, §6.3 Vanilla: the backrow card's text is gone, stamped as a vanilla unit is.
+ * R243, §6.3 Vanilla: as `UnitView.vanilla`.
  */
 vanilla?: true, 
 /**
- * B5 E21: how many dormant cards lie beneath this one in a backrow pile (§3.2).
+ * B5 E21: the dormant cards beneath this one in a backrow pile (§3.2).
  */
 buried?: number, 
 /**
@@ -95,18 +93,14 @@ beneath?: Array<BackrowView>,
  */
 rears?: Array<UnitView>, 
 /**
- * R1081000: the Unit in this backrow zone when the public top card is one; Units are public in any zone,
- * so this hides nothing.
+ * R1081000: the Unit in this backrow zone when the public top card is one; Units are public in any zone.
  */
 unit?: UnitView, 
 /**
- * R1839000, R1839001, R3556000: Dormant, public: unable to attack or be attacked, targeted or reached by
- * an effect until it awakens, after `turns` of its controller's turn starts (absent: when an effect
- * wakes it).
+ * R1839000, R1839001, R3556000: `UnitView.slumber`.
  */
 slumber?: Slumber, 
 /**
- * R3548001: what the owner's Woozy stamp blurs, on their view alone, never face-down; sent under the old
- * name (R5181000).
+ * R3548001, R5181000: `CardView.woozy_blur`, never on a face-down card.
  */
 tipsyBlur?: WoozyBlur, };

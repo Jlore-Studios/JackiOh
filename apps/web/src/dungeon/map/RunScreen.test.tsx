@@ -1668,7 +1668,7 @@ describe("B31 the run-over screen settles the run", () => {
     fireEvent.click(screen.getByTestId(dungeonMapTestid.newRun));
     expect(abandon).toHaveBeenCalledTimes(1);
     const link = screen.getByTestId(dungeonMapTestid.statsLink);
-    expect(link).toHaveAttribute("href", "/dungeon/stats");
+    expect(link).toHaveAttribute("href", "/stats?game=dungeon");
     expectHud();
   });
 

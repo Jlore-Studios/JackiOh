@@ -1224,8 +1224,12 @@ describe("augment and hero power icons", () => {
     expect(within(at(bgTestid.power)).getByText("2 left").getAttribute("aria-hidden")).toBe("true");
     cleanup();
     const round = shopView().round;
+    // #10556: the badge counts down in rounds, never naming the absolute round.
     show(withHero("bg-hero-drake-breeder", { powerRound: round + 3 }));
-    expect(at(bgTestid.power).textContent).toContain(`Round ${String(round + 3)}`);
+    expect(at(bgTestid.power).querySelector(".bg-power__left")?.textContent).toBe("In 3 rounds");
+    cleanup();
+    show(withHero("bg-hero-drake-breeder", { powerRound: round + 1 }));
+    expect(at(bgTestid.power).querySelector(".bg-power__left")?.textContent).toBe("Next round");
   });
 
   it("the next opponent's power inspects from the standings", () => {

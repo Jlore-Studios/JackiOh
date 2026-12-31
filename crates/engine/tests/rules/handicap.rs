@@ -175,7 +175,6 @@ fn def_ids(cards: &[CardInstance]) -> Vec<String> {
     cards.iter().map(|card| card.def_id.clone()).collect()
 }
 
-/// Both mulligans kept whole: turn 1, p1's main phase.
 fn started(seed: &str, handicaps: Option<Handicaps>, decks: Option<(Vec<String>, Vec<String>)>) -> GameState {
     let mut state = begin_game(&game(seed, handicaps, decks)).state;
     // AI_TUTORIAL's seat plays no fixture Core card (R2533000): auto-end would pass its every turn.
@@ -208,7 +207,6 @@ fn advance_to(state: GameState, seat: PlayerId, turns: i32) -> GameState {
     panic!("{seat} never reached turn {turns}");
 }
 
-/// Each seat's mana.max at its turn starts, over `turns` player-turns.
 fn maxes_by_turn(seed: &str, handicaps: Option<Handicaps>, turns: usize) -> PerPlayer<Vec<i32>> {
     let mut state = started(seed, handicaps, None);
     let mut seen: PerPlayer<Vec<i32>> = PerPlayer::new(vec![state.players.p1.mana.max], vec![]);
@@ -255,7 +253,6 @@ fn play_random(seed: &str, handicaps: Handicaps, observe: Option<&mut dyn FnMut(
     play_from(seed, &created, decks, observe)
 }
 
-/// `play_random` from a game made over `decks`.
 fn play_from(
     seed: &str,
     created: &GameState,
@@ -298,7 +295,6 @@ fn fold_with(seed: &str, live: &Live, handicaps: Option<Handicaps>) -> FoldResul
     })
 }
 
-/// What a panic said, or `None` if `run` returned.
 fn refusal(run: impl FnOnce()) -> Option<String> {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)) {
         Ok(()) => None,
@@ -312,7 +308,6 @@ fn refusal(run: impl FnOnce()) -> Option<String> {
     }
 }
 
-/// Why `create_game` refused these options, or `None`.
 fn create_refusal(options: CreateGameOptions) -> Option<String> {
     refusal(move || {
         create_game(&options);
@@ -342,7 +337,6 @@ fn with_field(handicap: &Handicap, field: &str, value: Value) -> Value {
     json
 }
 
-/// A value `Handicap` cannot hold is refused on reading, else by `validate_handicap`.
 fn handicap_refused(value: Value, label: &str) -> bool {
     match serde_json::from_value::<Handicap>(value) {
         Err(_) => true,
@@ -550,7 +544,7 @@ mod r180_handicaps_the_table_the_default_and_replay {
             with_field(&HUMAN_HANDICAP, "manaBonus", json!(-1)),
             with_field(&HUMAN_HANDICAP, "manaCap", json!(4.5)),
             with_field(&HUMAN_HANDICAP, "extraOpeningCards", json!(-2)),
-            // JSON has no NaN or Infinity: serde_json writes null, which no count reads.
+            // JSON has no NaN or Infinity: serde_json writes null, no count.
             with_field(&HUMAN_HANDICAP, "extraDrawsPerTurn", json!(f64::NAN)),
             with_field(&HUMAN_HANDICAP, "manaBonus", json!(f64::INFINITY)),
             with_field(&HUMAN_HANDICAP, "deckSize", json!(0)),
@@ -753,7 +747,7 @@ mod r181_max_mana_under_a_handicap {
         let side = &mut state.players.p2;
         let cap = AI_DIFFICULTY.medium.mana_cap;
 
-        // §2.3 (task 4's reading): the next-turn rider moves one refresh, never max mana.
+        // §2.3: the next-turn rider moves one refresh, never max mana.
         side.turns_started = 9;
         side.mana.next_turn_mod = 2;
         assert_eq!(mana::max_mana_for(side), cap);
@@ -1475,7 +1469,7 @@ mod r184_deck_size_for_a_handicapped_seat {
 
 // R290: the tutorial's handicap, below Easy.
 
-/// Every handicap's five fields; `heroHealth` (R290) is the optional sixth.
+/// The five fields of every handicap; `heroHealth` (R290) is optional.
 const FIVE_FIELDS: &[&str] = &[
     "deckSize",
     "manaBonus",
@@ -1484,12 +1478,11 @@ const FIVE_FIELDS: &[&str] = &[
     "extraDrawsPerTurn",
 ];
 
-/// The tutorial hero's starting health, by the engine's rule.
 fn tutorial_health() -> i32 {
     state::starting_hero_health(Some(&AI_TUTORIAL))
 }
 
-/// AI_TUTORIAL minus heroHealth, as a fold that forgot the field would get it.
+/// AI_TUTORIAL minus heroHealth, as a fold that forgot it would read.
 fn without_hero_health(handicap: Handicap) -> Handicap {
     Handicap {
         hero_health: None,
@@ -1836,7 +1829,7 @@ mod r290_the_tutorial_handicap_ai_tutorial {
         for hero_health in [0, -1] {
             let message = create_refusal(options(
                 "r290-bad-health",
-                // The DECK_SIZE p2 deck is wrong too; the handicap is named first (R180).
+                // p2's DECK_SIZE deck is wrong too; the handicap is named first (R180).
                 (vanilla_deck(DECK_SIZE, 1), vanilla_deck(DECK_SIZE, 1)),
                 on_p2(Handicap {
                     hero_health: Some(hero_health),
@@ -2110,7 +2103,7 @@ mod r1705003_a_game_made_before_1705_folds_as_it_was_made {
         let message = create_refusal(options(Some(on_p2(EARLIER_HUMAN))));
         assert!(message.is_some_and(|m| m.contains("p1: deck must hold exactly 25 cards (§2.6 L2), got 20")));
 
-        // ...but a game made with them rebuilds as made, storing no handicap.
+        // ...but a game made with them rebuilds as made, with no handicap.
         let made = create_recorded_game(&options(None));
         assert_eq!(made.players.p1.library.len(), 20);
         assert!(made.players.p1.handicap.is_none() && made.players.p2.handicap.is_none());
@@ -2128,7 +2121,7 @@ mod r1705003_a_game_made_before_1705_folds_as_it_was_made {
             assert!(folded.state.players.p2.handicap.is_none(), "{label}");
         }
 
-        // Today's decks are held to today's size; the human handicap is not stored.
+        // Today's decks must have today's size; the human handicap is not stored.
         let today = create_recorded_game(&CreateGameOptions {
             seed: seed.to_string(),
             decks: decks_for(None),
@@ -2170,7 +2163,7 @@ mod r1705005_a_lessons_human_seat_under_tutorial_human {
         let decks = decks_for(Some(&handicaps));
         assert_eq!(decks.0.len(), 20);
         let created = game(seed, Some(handicaps.clone()), Some(decks.clone()));
-        // Human resources at a deck size other than DECK_SIZE are no human's handicap, so stored.
+        // Human resources at another deck size are no human's handicap, so stored.
         assert_eq!(created.players.p1.handicap, Some(TUTORIAL_HUMAN));
         assert_eq!(created.players.p2.handicap, Some(AI_TUTORIAL));
 
@@ -2181,7 +2174,7 @@ mod r1705005_a_lessons_human_seat_under_tutorial_human {
         assert_eq!(hash_state(&folded.state), hash_state(&live.state));
         assert_eq!(folded.state.players.p1.handicap, Some(TUTORIAL_HUMAN));
 
-        // Folded without the human's handicap, it is a pre-#1705 game (R1705003), so another hash.
+        // Folded without the human's handicap, it is a pre-#1705 game (R1705003): another hash.
         let forgot = fold_with(seed, &live, Some(on_p2(AI_TUTORIAL)));
         assert!(!(forgot.errors.is_empty() && hash_state(&forgot.state) == hash_state(&live.state)));
     }
@@ -2208,7 +2201,6 @@ mod r1866002_starting_health_of {
 mod r2433001_a_lessons_human_deck_may_hold_copies {
     use super::*;
 
-    /// A 20-card deck: `copies` of `fx-1`, then distinct vanilla Units.
     fn deck_with(copies: usize) -> Vec<String> {
         let mut deck = vec!["fx-1".to_string(); copies];
         deck.extend(vanilla_deck(EARLIER_DECK_SIZE - copies as i32, 2));
@@ -2268,7 +2260,6 @@ mod r2433001_a_lessons_human_deck_may_hold_copies {
         );
         assert_eq!(opponent.players.p2.handicap, Some(AI_TUTORIAL));
 
-        // One over: five copies.
         let over = create_refusal(options(
             "r2433001-over",
             (deck_with(TUTORIAL_DECK_COPIES as usize + 1), other.clone()),
@@ -2343,7 +2334,6 @@ mod r3582000_fewer_opening_cards_and_draw_every {
         }
     }
 
-    /// `seat`'s `turnsStarted` and draws at its next `turns` turn starts.
     fn turn_draws(mut state: GameState, seat: PlayerId, turns: usize) -> Vec<(i32, usize)> {
         let mut seen = Vec::new();
         while seen.len() < turns {

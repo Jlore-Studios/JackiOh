@@ -1,4 +1,4 @@
-//! The action union (SPEC §10.2); each carries playerId and a nonce the reducer dedupes (SURFACE §6.4).
+//! The action union (SPEC §10.2); the reducer dedupes each by its nonce (SURFACE §6.4).
 
 use serde::{Deserialize, Serialize};
 
@@ -18,13 +18,13 @@ use crate::wire::string_union;
 pub struct ZoneChoice {
     pub row: Row,
     pub lane: i32,
-    /// R5238002: the zone's side, absent the player's own; another only for a card playable on either side.
+    /// R5238002: absent the player's own; another only for a card playable on either side.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub player: Option<PlayerId>,
 }
 
-/// One selection in a play: an instance, a hero or a zone (R81).
+/// One selection in a play (R81).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -47,15 +47,15 @@ pub enum Selection {
     Mode {
         option: String,
     },
-    /// ME-CRAFT (Meditative #17, R880): a `craft` prompt's answer.
+    /// ME-CRAFT (Meditative #17, R880): answers a `craft` prompt.
     Craft {
         recipe: CraftRecipe,
     },
     None,
 }
 
-/// B5 E11, E19: Plague Counters paying part of a graveyard play (Classic #74): `tokens` off the card `from`,
-/// each paying (1).
+/// B5 E11, E19: Plague Counters paying part of a graveyard play (Classic #74): `tokens` off `from`, each
+/// paying (1).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -97,7 +97,7 @@ pub enum RevealAt {
 pub enum SpawnZone {
     /// Into the hand (§2.4: a full hand burns it).
     Hand,
-    /// Onto that open zone, as a summon puts it (a Trap face-down).
+    /// As a summon puts it (a Trap face-down).
     Field { row: Row, lane: i32 },
     /// Into the graveyard.
     Graveyard,
@@ -105,7 +105,7 @@ pub enum SpawnZone {
     LibraryTop,
 }
 
-/// R923000: one practice-sandbox tool, only in a sandbox game (`CreateGameOptions.sandbox`); never offered by
+/// R923000: a practice-sandbox tool, only in a sandbox game (`CreateGameOptions.sandbox`); never offered by
 /// `legalActions`, refused by the server's match actor.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
@@ -115,7 +115,7 @@ pub enum SpawnZone {
 )]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SandboxOp {
-    /// R923001: a fresh `def_id` card for `player` where `to` says: no Cry, no play counted, no cost.
+    /// R923001: a fresh `def_id` card where `to` says: no Cry, no play counted, no cost.
     Spawn {
         player: PlayerId,
         def_id: String,
@@ -125,8 +125,7 @@ pub enum SandboxOp {
         radiant: Option<bool>,
         to: SpawnZone,
     },
-    /// R923002: a hero's health (1 to `SANDBOX_HERO_HEALTH_MAX`) and Armor (0 to `SANDBOX_ARMOR_MAX`); absent
-    /// stays.
+    /// R923002: health (1 to `SANDBOX_HERO_HEALTH_MAX`) and Armor (0 to `SANDBOX_ARMOR_MAX`); absent stays.
     SetHero {
         player: PlayerId,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -136,7 +135,7 @@ pub enum SandboxOp {
         #[cfg_attr(feature = "ts", ts(optional))]
         armor: Option<i32>,
     },
-    /// R923002: a player's `current` and `max` mana (0 to `SANDBOX_MANA_MAX`); absent stays.
+    /// R923002: mana (0 to `SANDBOX_MANA_MAX`); absent stays.
     SetMana {
         player: PlayerId,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -146,16 +145,16 @@ pub enum SandboxOp {
         #[cfg_attr(feature = "ts", ts(optional))]
         max: Option<i32>,
     },
-    /// R923002: `count` §2.4 draws for `player` (1 to `SANDBOX_DRAW_MAX`).
+    /// R923002: §2.4 draws (1 to `SANDBOX_DRAW_MAX`).
     Draw { player: PlayerId, count: i32 },
-    /// R923003: destroy a field card as an effect does (its Death runs).
+    /// R923003: destroy as an effect does (its Death runs).
     Destroy { instance_id: String },
     /// R923003: exile a card from anywhere, its Death not run.
     Remove { instance_id: String },
 }
 
 impl RevealAt {
-    /// Every timing, in turn order; `Cloaked` and `Replaced` are none.
+    /// In turn order; `Cloaked` and `Replaced` are none.
     pub const ALL: [RevealAt; 3] = [
         RevealAt::EndOfThisTurn,
         RevealAt::StartOfNextTurn,
@@ -185,8 +184,7 @@ pub enum ActionBody {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         embiggen: Option<bool>,
-        /// R1086: play this Equip card onto one of its controller's Units (ME-EQUIP); old logs' `magnetic`
-        /// (R781000).
+        /// R1086: play this Equip card onto one's own Unit (ME-EQUIP); old logs' `magnetic` (R781000).
         #[serde(default, alias = "magnetic", skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         equip: Option<bool>,
@@ -200,12 +198,11 @@ pub enum ActionBody {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         modes: Option<Vec<String>>,
-        /// B5 E11, E19: Plague Counters paying part of the play (Classic #74).
+        /// B5 E11, E19 (Classic #74).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         plague: Option<PlagueSpend>,
-        /// R783004, R1040, R1044: play the card face-down into the backrow as a Trap (Cloaked); absent, as
-        /// printed.
+        /// R783004, R1040, R1044: play face-down as a Trap (Cloaked); absent, as printed.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         face_down: Option<RevealAt>,
@@ -217,8 +214,8 @@ pub enum ActionBody {
     SwitchPosition {
         instance_id: String,
     },
-    /// B3.2, R384: use a card's Activate ability (`ability` names one of several); targets and modes travel
-    /// as a play's (R81), `tributes` pays its Tribute cost.
+    /// B3.2, R384: a card's Activate ability (`ability` names one of several); targets and modes travel as a
+    /// play's (R81), `tributes` pays its Tribute cost.
     Activate {
         instance_id: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -234,7 +231,7 @@ pub enum ActionBody {
         #[cfg_attr(feature = "ts", ts(optional))]
         tributes: Option<Vec<String>>,
     },
-    /// R43, R384: Heroic Power's activation, an `activate` alias so old logs replay.
+    /// R43, R384: Heroic Power's activation, kept so old logs replay.
     ActivatePower {
         instance_id: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -249,24 +246,24 @@ pub enum ActionBody {
     AnswerDraw {
         accept: bool,
     },
-    /// MD-D29, R1127: an emote as a move, legal only while a card hears it (`query::emotes_heard`).
+    /// MD-D29, R1127: legal only while a card hears it (`query::emotes_heard`).
     Emote {
         emote: EmoteId,
     },
     Concede,
     EndTurn,
-    /// R1838000: shuffle a Tradable card from hand into the deck at random and draw, at `TRADE_COST`, within
-    /// the turn's Trades.
+    /// R1838000: shuffle a Tradable card from hand into the deck and draw, at `TRADE_COST`, within the turn's
+    /// Trades.
     Trade {
         instance_id: String,
     },
-    /// R7760020: drag a card with Disenchant from hand to the sender's graveyard for its effect, free, in their
+    /// R7760020: a hand card with Disenchant goes to the sender's graveyard for its effect, free, in their
     /// main phase.
     Disenchant {
         instance_id: String,
     },
-    /// R1853003: buy the sender's Marketplace lot `offer` (R2250002) for Credits, no mana, in their main
-    /// phase. R10343019: `radiant`, in Radiant mode: a contract at its Radiant price, Radiant.
+    /// R1853003: buy Marketplace lot `offer` (R2250002) for Credits, no mana, in the main phase. R10343019:
+    /// `radiant`, in Radiant mode: a contract at its Radiant price, Radiant.
     MarketBuy {
         offer: i32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -278,16 +275,14 @@ pub enum ActionBody {
     MarketSell {
         instance_id: String,
     },
-    /// Jlore Jlards (§19.3): buy a copy from the shop's pile `pile`, a Radiant one with `radiant`, in the
-    /// sender's main phase.
+    /// Jlore Jlards (§19.3): buy a copy from shop pile `pile`, in the sender's main phase.
     Buy {
         pile: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         radiant: Option<bool>,
     },
-    /// R345: the sender's setting for R82's automatic turn end, from either seat at any moment, never offered
-    /// by `legalActions`.
+    /// R345: sets R82's automatic turn end, from either seat at any moment, never offered by `legalActions`.
     SetAutoEndTurn {
         enabled: bool,
     },
@@ -361,7 +356,7 @@ impl ActionBody {
     }
 }
 
-/// `ActionBody & { playerId; nonce }`, flattened as TS writes it.
+/// Flattened, as TS writes it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -374,14 +369,14 @@ pub struct Action {
     pub body: ActionBody,
     pub player_id: PlayerId,
     pub nonce: String,
-    /// R9991001: what the judge decided as this was applied, in the order it was asked; the host that applied
-    /// it writes it, never a client. Absent when it decided nothing.
+    /// R9991001: the judge's decisions as this was applied, in the order asked; written by the host that
+    /// applied it, never a client.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(optional, as = "Option<Vec<JudgeVerdict>>"))]
     pub judged: Vec<JudgeVerdict>,
 }
 
-/// R9991001: one decision of §10.7's judge, as an action's log row keeps it.
+/// R9991001: one decision of §10.7's judge.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -394,11 +389,11 @@ pub enum JudgeVerdict {
     Cards { ids: Vec<String> },
     /// Whether the play was optimal (Meditative #71, R1125).
     Optimal { optimal: bool },
-    /// The hand cards a Scout revealed (R7774010), by instance id.
+    /// The hand cards a Scout revealed (R7774010).
     Scouted { ids: Vec<String> },
     /// The autopilot's next action (R1183003).
     Piloted { body: Option<Box<ActionBody>> },
-    /// Which of the attacks offered a forced attack took (R7780002), by its place among them.
+    /// Which offered attack a forced attack took (R7780002), by its place.
     Attack { at: Option<usize> },
 }
 
@@ -418,7 +413,7 @@ impl Action {
     }
 }
 
-/// `ActionBody & { playerId }`: an action without its nonce.
+/// An action without its nonce.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",

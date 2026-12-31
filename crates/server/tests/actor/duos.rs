@@ -131,7 +131,7 @@ impl Served {
         self.connect_offering(path, &[WS_SUBPROTOCOL, &bearer_protocol(token)]).await.0
     }
 
-    pub(super) async fn connect_offering(
+    pub(crate) async fn connect_offering(
         &self,
         path_and_query: &str,
         protocols: &[&str],
@@ -279,7 +279,7 @@ impl WsClient {
         }
     }
 
-    pub(super) async fn send_json(&self, value: Value) {
+    pub(crate) async fn send_json(&self, value: Value) {
         self.send_text(&value.to_string()).await;
     }
 

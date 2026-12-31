@@ -2,9 +2,9 @@
 //! randomly": uniform over `legal_actions`, ending the turn when nothing else is left or with
 //! AI_END_TURN_PROBABILITY.
 //!
-//! It draws on the seeded rng (§10.7), whose cursor `reduce` stores back, so a My Pawn turn replays (R44).
-//! `AI_PLAYOUT_STEP_CAP` (CLAUDE.md rule 9, SURFACE §6.4) stops a hand that keeps refilling. `work.rs` sends
-//! `"@aiTurn"` to `run_owed_ai_turn` (SURFACE §6.6).
+//! It draws on the seeded rng (§10.7), so a My Pawn turn replays (R44). `AI_PLAYOUT_STEP_CAP` (CLAUDE.md rule
+//! 9, SURFACE §6.4) stops a hand that keeps refilling. `work.rs` sends `"@aiTurn"` to `run_owed_ai_turn`
+//! (SURFACE §6.6).
 
 use indexmap::IndexMap;
 use serde_json::{Value, json};
@@ -17,8 +17,7 @@ use crate::state::{GameState, WorkItem};
 use crate::wire::{Action, ActionBody, ActionType, Phase, PlayerId, is_player_id};
 use crate::work::engine_resume;
 
-/// Never taken: as `legal_actions` always offers `concede`, §10.7's "only option" is read without these, so
-/// R44's AI plays out rather than resigns (R84).
+/// Never taken, nor counted for §10.7's "only option", so R44's AI plays out rather than resigns (R84).
 pub const AI_SKIPPED_ACTIONS: &[ActionType] = &[
     ActionType::Concede,
     ActionType::OfferDraw,
@@ -29,7 +28,7 @@ pub const AI_SKIPPED_ACTIONS: &[ActionType] = &[
 
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct PolicyOptions {
-    /// Replaces AI_SKIPPED_ACTIONS; `Some(vec![])` draws over all of `legal_actions`.
+    /// Replaces AI_SKIPPED_ACTIONS; `Some(vec![])` skips nothing.
     pub skip: Option<Vec<ActionType>>,
 }
 
@@ -42,13 +41,13 @@ pub fn policy_actions(state: &GameState, player: PlayerId, options: PolicyOption
         .collect()
 }
 
-/// One default policy step (§10.7), for the fuzz, golden recorder and training lanes (SURFACE §9, §10.1).
+/// The default policy (§10.7), for the fuzz, golden recorder and training lanes (SURFACE §9, §10.1).
 pub fn choose_action(state: &GameState, player: PlayerId, rng: &mut Rng) -> Option<ActionBody> {
     choose_action_with(state, player, rng, PolicyOptions::default())
 }
 
-/// One policy step (§10.7): end the turn if nothing else is offered, else with AI_END_TURN_PROBABILITY, else
-/// uniformly, prompts included (R211's concede skipped, R44).
+/// One step (§10.7): end the turn if nothing else is offered, else with AI_END_TURN_PROBABILITY, else
+/// uniform, prompts included (R211's concede skipped, R44).
 pub fn choose_action_with(
     state: &GameState,
     player: PlayerId,
@@ -76,7 +75,7 @@ pub fn choose_action_with(
     usize::try_from(at).ok().and_then(|at| others.get(at).cloned())
 }
 
-/// Why a playout stopped; all but `StepCap` and `Rejected` are ordinary.
+/// All but `StepCap` and `Rejected` are ordinary.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum PlayoutStop {
     TurnEnded,
@@ -92,7 +91,7 @@ pub struct PlayoutResult {
     /// The actions taken, in order.
     pub actions: Vec<Action>,
     pub stopped: PlayoutStop,
-    /// With `Rejected`: why the reducer refused an offered action.
+    /// With `Rejected`: the reducer's reason.
     pub error: Option<String>,
 }
 
@@ -106,7 +105,7 @@ impl PlayoutResult {
     }
 }
 
-/// A fresh nonce (§9.3's dedupe), from the state so replay stays exact.
+/// Fresh (§9.3's dedupe), from the state so replay stays exact.
 fn nonce_for(state: &GameState, player: PlayerId, step: usize) -> String {
     let base = format!("ai:{player}:t{}:s{step}", state.turn);
     let mut nonce = base.clone();
@@ -118,16 +117,16 @@ fn nonce_for(state: &GameState, player: PlayerId, step: usize) -> String {
     nonce
 }
 
-/// Adopts `reduce`'s state but `applied` (§9.3, §10.8): the playout's events reach the enclosing entry through
-/// the sink (R168), else each shows twice (§10.10).
+/// Adopts all but `applied` (§9.3, §10.8): the playout's events reach the enclosing entry through the sink
+/// (R168), else each shows twice (§10.10).
 fn adopt_state(sink: &mut EngineSink<'_>, next: GameState) {
     let applied = std::mem::take(&mut sink.state.applied);
     *sink.state = next;
     sink.state.applied = applied;
 }
 
-/// `reduce` rebuilds its rng from `(state.seed, state.rng_cursor)` (SURFACE §6.1), so the sink's cursor goes
-/// in and comes back; a side stream (a scorer's) stays put.
+/// `reduce` rebuilds its rng from the state (SURFACE §6.1), so the sink's cursor goes in and comes back; a
+/// side stream (a scorer's) stays put.
 fn reduce_on_sink_rng(sink: &mut EngineSink<'_>, action: &Action) -> ReduceResult {
     let own_stream = Rng::new(&sink.state.seed, sink.rng.cursor()) == *sink.rng;
     if own_stream {
@@ -148,11 +147,10 @@ fn reduce_on_sink_rng(sink: &mut EngineSink<'_>, action: &Action) -> ReduceResul
     result
 }
 
-/// Plays this player's turn out (R44), until it ends, another's prompt opens, the game ends or
-/// AI_PLAYOUT_STEP_CAP.
+/// Plays this turn out (R44), until it ends, another's prompt opens, the game ends or AI_PLAYOUT_STEP_CAP.
 pub fn play_out_turn(sink: &mut EngineSink<'_>, player: PlayerId, options: PolicyOptions) -> PlayoutResult {
     let mut actions: Vec<Action> = Vec::new();
-    // R44, R152: only THIS turn; R82 can hand the next straight back.
+    // R44, R152: only THIS turn; R82 can hand back the next.
     let turn = sink.state.turn;
 
     for step in 0..AI_PLAYOUT_STEP_CAP {
@@ -163,7 +161,7 @@ pub fn play_out_turn(sink: &mut EngineSink<'_>, player: PlayerId, options: Polic
             return PlayoutResult::stopped(actions, PlayoutStop::TurnEnded);
         }
         if let Some(pending) = &sink.state.pending {
-            // Another's prompt blocks us (§9.3); the owed turn resumes after it (R113, R44).
+            // Another's prompt blocks us (§9.3); the turn resumes after it (R113, R44).
             if pending.player_id != player {
                 if sink.state.players[player].ai_turn {
                     owe_ai_turn(sink, player, turn);
@@ -189,7 +187,7 @@ pub fn play_out_turn(sink: &mut EngineSink<'_>, player: PlayerId, options: Polic
             };
         }
 
-        // R3925000: `reduce` counted the action as an interaction; count on after its events.
+        // R3925000: `reduce` counted the action as an interaction; count on.
         crate::loop_cap::begin_interaction(sink, Some((player, action.action_type())));
         // R8517000: the step's own causes.
         let nested_causes = result
@@ -227,8 +225,8 @@ fn owe_ai_turn(sink: &mut EngineSink<'_>, player: PlayerId, turn: i32) {
     let _ = crate::work::owe(sink, engine_resume(AI_TURN_WORK, "turn", data));
 }
 
-/// `work.rs`'s handler for `AI_TURN_WORK`: the turn resumes once the answer's events and triggers resolve
-/// (§10.3); the enclosing work waits aside (R117), then comes back behind it.
+/// Resumes an `AI_TURN_WORK` turn once the answer's events and triggers resolve (§10.3); the enclosing work
+/// waits aside (R117), then comes back behind it.
 pub fn run_owed_ai_turn(sink: &mut EngineSink<'_>, item: &WorkItem) {
     let Some(player) = is_player_id(item.resume.data.get("player")) else {
         return;
@@ -253,7 +251,7 @@ fn continue_owed_ai_turn(sink: &mut EngineSink<'_>, player: PlayerId, turn: i32)
     if sink.state.result.is_some() {
         return;
     }
-    // Another's question waits; the playout answers the AI's (R44).
+    // Another's question waits; the AI's is answered (R44).
     if sink
         .state
         .pending

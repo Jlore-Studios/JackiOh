@@ -2,9 +2,6 @@
 import type { BoughtCard } from "./BoughtCard";
 import type { NextBuy } from "./NextBuy";
 
-/**
- * One player's side of the mode.
- */
 export type JlardsSide = { valor: number, prophet: number, 
 /**
  * The Buys left this turn; between turns, those of the next one, as its hand is already drawn.
@@ -17,11 +14,7 @@ glory: number,
 /**
  * How many of those rewards are paid.
  */
-gloryPaid: number, 
-/**
- * Every purchase, in order.
- */
-bought: Array<BoughtCard>, 
+gloryPaid: number, bought: Array<BoughtCard>, 
 /**
  * What the turn's next purchase with mana gets.
  */

@@ -1,5 +1,5 @@
-//! Stinkyscape+ E5 (issue #3548, R3548000–R3548004): Woozy X and its blur, the Warhero Token's worth,
-//! Refresh for Activates and infinite mana, on fixture scripts (`fixtures::woozy_warhero_refresh`).
+//! Stinkyscape+ E5 (issue #3548, R3548000–R3548004): Woozy X and its blur, the Warhero Token's worth, Refresh
+//! for Activates and infinite mana.
 
 use jackioh_engine::effects;
 use jackioh_engine::effects::{REFRESH_ABILITY_ID, is_refresh_ability};
@@ -13,7 +13,7 @@ use crate::rules::fixtures::woozy_warhero_refresh::*;
 
 use PlayerId::{P1, P2};
 
-/// The active side has started 5 turns, the other 4, each library four plain units, in `main`, no auto-end.
+/// The active side has started 5 turns, the other 4; no auto-end.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_e5_fixtures();
     let mut p1 = p1;
@@ -39,7 +39,6 @@ fn hand_id(s: &Scenario, player: PlayerId, def: &str) -> String {
         .clone()
 }
 
-/// Every card on `player`'s field: each pile's top, then the backrow.
 fn field_cards(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     let side = &state.players[player];
     side.units
@@ -63,7 +62,7 @@ fn woozy_count(s: &Scenario, player: PlayerId) -> Option<i32> {
     s.state().players[player].woozy.map(|counter| counter.count)
 }
 
-/// The Woozy `counterChanged` reports: each new value with what the play added.
+/// The Woozy `counterChanged` reports: new value, amount added.
 fn woozy_reports(s: &Scenario) -> Vec<(i32, Option<i32>)> {
     collect_events!(
         s.events(),
@@ -71,7 +70,7 @@ fn woozy_reports(s: &Scenario) -> Vec<(i32, Option<i32>)> {
     )
 }
 
-/// The Warhero `counterChanged` reports: each new worth with the growth that raised it.
+/// The Warhero `counterChanged` reports: new worth, growth.
 fn warhero_reports(s: &Scenario) -> Vec<(i32, Option<i32>)> {
     collect_events!(
         s.events(),
@@ -136,8 +135,8 @@ fn r3548000_the_counter_drops_at_its_owners_turn_start_and_is_absent_at_zero() {
     assert_eq!(woozy_reports(&s).last(), Some(&(0, None)));
 }
 
-/// R3548001: stamped with whose counter, how high and which turn; a sober card carries nothing. The
-/// played card reads the level before its own Woozy.
+/// R3548001: stamped with whose counter, how high and which turn; a sober card carries nothing. A played card
+/// reads the level before its own Woozy.
 #[test]
 fn r3548001_a_card_drawn_played_or_summoned_while_woozy_is_stamped() {
     let mut s = board(
@@ -206,7 +205,7 @@ fn board_on_turn(hand: &Value, turns: i32) -> Scenario {
     s
 }
 
-/// The first board, unplayed, whose played plain blurs (R5720002: keyed by the turn, so search turns).
+/// The first unplayed board whose played plain blurs (R5720002: keyed by the turn, so search turns).
 fn blurring_board_for(hand: Value) -> Scenario {
     for turns in 0..50 {
         let mut s = board_on_turn(&hand, turns);
@@ -236,7 +235,7 @@ fn r3548001_only_the_woozy_players_own_view_carries_the_blur() {
     }
 }
 
-/// R3548001: a view rebuilt from a reloaded state blurs the same; views never move the match rng.
+/// R3548001: a view from a reloaded state blurs the same; views never move the match rng.
 #[test]
 fn r3548001_a_reload_shows_the_same_blur_and_the_rng_is_untouched() {
     let mut s = blurring_board();
@@ -276,7 +275,7 @@ fn r5720002_two_states_differing_only_in_their_seed_show_the_same_blur() {
     assert_eq!(blurs_of(&other), blurs_of(s.state()));
 }
 
-/// Every Woozy blur either seat's view carries: whose view, which card, what blurs.
+/// Every Woozy blur in either seat's view.
 fn blurs_of(state: &GameState) -> Vec<(PlayerId, String, Option<WoozyBlur>)> {
     let mut out = Vec::new();
     for viewer in [P1, P2] {
@@ -314,8 +313,8 @@ fn r3548001_a_replay_folds_to_the_same_blur() {
         SLEEPY_REACTOR.to_string(),
     ];
     deck.extend(vanilla_deck(13, 31));
-    // The blur is seed-pinned and the counter is down by game end, so take the first seed whose playout
-    // blurs at some step and fold the log up to it.
+    // The blur is seed-pinned and the counter is down by game end, so take the first seed whose playout blurs
+    // and fold the log up to there.
     let live_game = |seed: &str| {
         // `play_random_game` would replace the registered catalog (`setup_catalog`), so the game is created
         // here, fixtures registered.
@@ -356,8 +355,8 @@ fn r3548001_a_replay_folds_to_the_same_blur() {
     assert_eq!(blurs_of(&folded.state), blurs_of(&at_step));
 }
 
-/// R3548001: from 2 to 1 only new cards' odds fall; at 0 every blur clears, and a risen counter blurs
-/// only what arrived since.
+/// R3548001: from 2 to 1 only new cards' odds fall; at 0 every blur clears, and a risen counter blurs only
+/// later arrivals.
 #[test]
 fn r3548001_two_to_one_keeps_the_blur_and_zero_clears_it() {
     let mut s = blurring_board_for(json!([WOOZY_SPELL, WOOZY_SPELL, PLAIN]));
@@ -387,7 +386,7 @@ fn r3548001_the_chance_grows_with_the_counter_and_stops_at_the_cap() {
     assert_eq!(blur_chance(20), 50);
 }
 
-/// R3548002: absent with no Warhero Token minted; the first one minted, anywhere, starts it at 0.
+/// R3548002: absent until the first Warhero Token is minted, anywhere, at 0.
 #[test]
 fn r3548002_the_worth_starts_at_zero_when_the_first_warhero_is_minted() {
     let mut s = board("r3548002-minted", json!({}), json!({}));
@@ -410,7 +409,7 @@ fn r3572002_warhero_worth_is_zero_until_a_token_is_printed_then_the_game_value()
     assert_eq!(warhero_worth(s.state()), 7);
 }
 
-/// R3548002: once a Token is minted, reported with its growth; with none it stays absent, drawing nothing.
+/// R3548002: reported with its growth once a Token is minted; until then absent, drawing nothing.
 #[test]
 fn r3548002_the_worth_grows_by_zero_to_ten_at_the_end_of_every_turn() {
     let mut s = board("r3548002-grows", json!({}), json!({}));
@@ -467,7 +466,7 @@ fn r3548002_playing_or_discarding_one_pays_its_worth_radiant_double() {
     assert_eq!(market_credits_of(s.state(), P1), 21);
 }
 
-/// R3548002: it quotes even with the Marketplace closed; no draw or requote touches it.
+/// R3548002: quoted even with the Marketplace closed; no draw or requote touches it.
 #[test]
 fn r3548002_the_hand_card_quotes_its_worth_and_joins_no_resource_pool() {
     let mut s = board("r3548002-quotes", json!({ "hand": [WARHERO] }), json!({}));
@@ -544,7 +543,7 @@ fn r9455000_a_fused_warhero_token_returning_to_hand_keeps_its_fusion() {
     assert!(!any_tag(&fused));
 }
 
-/// R3548003: the spent ability is listed whole again; the paying Refresh stays spent.
+/// R3548003: the paying Refresh stays spent.
 #[test]
 fn r3548003_refresh_gives_back_every_used_activate_but_refreshes() {
     let mut s = board(
@@ -590,8 +589,7 @@ fn r3548003_refresh_keeps_cooldowns_and_names_fused_refreshes() {
     assert!(!is_refresh_ability("zap"));
 }
 
-/// R3548004: while the awakened Reactor acts, any price and cost is 0 mana: playing a (9) and a mana-(3)
-/// ability spends nothing.
+/// R3548004: while the awakened Reactor acts, a (9) card and a mana-(3) ability spend nothing.
 #[test]
 fn r3548004_infinite_mana_pays_any_price_and_spends_none() {
     let mut s = board(
@@ -612,7 +610,7 @@ fn r3548004_infinite_mana_pays_any_price_and_spends_none() {
     assert_eq!(s.state().players[P1].mana.current, 0);
 }
 
-/// R3548004: a Dormant giver's flag sleeps, nothing free, until it awakens.
+/// R3548004: a Dormant giver's flag sleeps until it awakens.
 #[test]
 fn r3548004_a_dormant_card_gives_none_until_it_awakens() {
     let mut s = board(
@@ -665,8 +663,8 @@ fn r3548004_x_is_still_chosen_out_of_held_mana() {
     assert_eq!(legal_x_values(s.state(), P1, &spell), (1..=5).collect::<Vec<_>>());
 }
 
-// R5181000: Woozy was called Tipsy. Shipped snapshots spell the old name, which reads as the new one
-// and is never written; state, views and reports keep the old keys, so a filed game hashes as filed.
+// R5181000: Woozy was called Tipsy. Shipped snapshots spell the old name, read as the new one and never
+// written; state, views and reports keep the old keys, so a filed game hashes as filed.
 mod r5181000_the_old_name_reads_as_woozy {
     use super::*;
 
@@ -682,7 +680,7 @@ mod r5181000_the_old_name_reads_as_woozy {
         let kind: KeywordKind = serde_json::from_value(json!("Tipsy")).expect("the old kind reads");
         assert_eq!(kind, KeywordKind::Woozy);
         assert_eq!(kind.as_str(), "Woozy");
-        // The counter's kind on `counterChanged` keeps its old name too.
+        // The counter's kind keeps its old name too.
         let counter: CounterKind = serde_json::from_value(json!("tipsy")).expect("the counter kind reads");
         assert_eq!(counter, CounterKind::Woozy);
         assert_eq!(serde_json::to_value(counter).expect("writes"), json!("tipsy"));

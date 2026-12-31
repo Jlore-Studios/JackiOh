@@ -1,8 +1,7 @@
-//! R3539000–R3539004 (issue #3539), R8846001: card-made Starships, per-Starship launch prices, a random launch, a
-//! whole-board exile and a Starship yard, on `fixtures/starship_made.rs`.
-//!
-//! Hulls arrive by `put`, a real arrival: one written straight into a zone starts no Dormant slumber or
-//! memory, so a 0/0 hull dies in the setup check like any 0/0 Unit.
+//! R3539000–R3539004 (#3539), R8846001: card-made Starships, per-Starship launch prices, a random launch, a
+//! whole-board exile and a Starship yard, on `fixtures/starship_made.rs`. Hulls arrive by `put`, a real
+//! arrival: one written straight into a zone starts no Dormant slumber or memory, so a 0/0 hull dies in the
+//! setup check.
 
 use jackioh_engine::effects::summon_starships;
 use jackioh_engine::prelude::hull_def_of;
@@ -15,13 +14,12 @@ use crate::rules::fixtures::harness::{put, put_at, sink_for, slot};
 use crate::rules::fixtures::starship::*;
 use crate::rules::fixtures::starship_made::*;
 
-/// p1's or p2's main phase, the given hands and field cards, plain draws; no turn auto-ends, so a cast leaves
+/// `active`'s main phase with these hands and field cards, plain draws; no turn auto-ends, so a cast leaves
 /// its caster in main.
 fn board(active: &str, p1_hand: Value, p1_field: Value, p2_hand: Value, p2_field: Value) -> Scenario {
     board_with_backrow(active, p1_hand, p1_field, json!([]), p2_hand, p2_field)
 }
 
-/// `board`, p1's backrow as given.
 fn board_with_backrow(
     active: &str,
     p1_hand: Value,
@@ -44,12 +42,11 @@ fn board_with_backrow(
     s
 }
 
-/// A hull arriving in p1's lane, Dormant with memory, as a play or summon brings it.
+/// A hull arriving in p1's lane, Dormant with memory, as a play brings it.
 fn moor(s: &mut Scenario, def_id: &str, lane: i32) -> String {
     put_at(s.state_mut(), def_id, slot(P1, Row::Units, lane)).id
 }
 
-/// `moor`, on the card's Radiant face.
 fn moor_radiant(s: &mut Scenario, def_id: &str, lane: i32) -> String {
     put(
         s.state_mut(),
@@ -79,7 +76,6 @@ fn piece_defs(card: &CardInstance) -> Vec<String> {
         .collect()
 }
 
-/// One effect as `controller`'s, no card behind it.
 fn apply(s: &mut Scenario, effect: Effect, controller: PlayerId) {
     let mut events: Vec<GameEvent> = Vec::new();
     let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
@@ -179,9 +175,9 @@ fn r3539001_made_starships_stand_backrow_middle_first_holding_their_pieces() {
     }
 }
 
-/// R1852000, R1852005, issue #3800 (fuzz seed 5912, S+ #155 The Far Vagabond then Classic+ #35 Rollback):
-/// back in hand, a made Starship's fusions still name each piece's definition to both seats (a face-up
-/// fusion's public memory), a card of it waiting in the library. The piece's own card was never in a pile.
+/// R1852000, R1852005, #3800 (fuzz seed 5912, S+ #155 The Far Vagabond then Classic+ #35 Rollback): back in
+/// hand, a made Starship's fusions still name each piece's definition to both seats (a face-up fusion's
+/// public memory), a card of it waiting in the library. The piece's own card was never in a pile.
 #[test]
 fn r1852000_a_made_starships_fusions_name_their_pieces_once_it_is_back_in_a_hand() {
     register_starship_made_fixtures();
@@ -246,8 +242,8 @@ fn r3539001_made_starships_never_repeat_until_every_blueprint_is_out() {
     assert!(third == first || third == second, "the third repeats the round");
 }
 
-/// Two hulls summoned with `lighter` of them on their lighter loadout: (its hull, its pieces) in the order
-/// they landed. `yard_full` is the yard's full loadout; both hulls' lighter one is a cell A alone.
+/// Two hulls summoned, `lighter` of them on their lighter loadout (a cell A alone), as (hull, pieces) in
+/// landing order. `yard_full` is the yard's full loadout.
 fn lightened(yard_full: &[&str], lighter: i32) -> [(String, Vec<String>); 2] {
     let mut s = board("p1", json!([]), json!([]), json!([]), json!([]));
     apply(
@@ -383,8 +379,8 @@ fn r3539002_launch_random_starship_launches_only_a_named_hull() {
     let mut s = board("p1", json!([voyage.id]), json!([]), json!([]), json!([]));
     let sealed_id = moor(&mut s, &sealed.id, 1);
     let hull_id = moor(&mut s, &hull.id, 2);
-    // A launched pieceless hull dies at 0/0, awake and judged as any Unit (R3539003 judges only Dormant
-    // cards): fuse a piece into it first.
+    // A launched pieceless hull dies at 0/0 like any Unit (R3539003 judges only Dormant cards): fuse a piece
+    // into it first.
     {
         let mut sink = sink_for(s.state_mut());
         fuse_fresh_piece_into(&mut sink, &sealed_id, &cell_a.id, false, false);

@@ -1,5 +1,5 @@
-//! The Mighty terms #7760 adds (R7760030) on `vg-mt-` fixtures: Books played this game, a Flashback play, an
-//! empty deck and always, each opening the Mighty play at the normal price, then the only play (R8513000).
+//! The Mighty terms #7760 adds (R7760030): Books played this game, a Flashback play, an empty deck and
+//! always, each opening the Mighty play at the normal price, then the only play (R8513000).
 
 use jackioh_engine::heroic::{MIGHTY, heroic_modes};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -7,11 +7,11 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{both, setup_catalog};
 
-/// (3) Heroic Unit, Mighty once `BOOKS` Books were played this game, as Lyra #106.
+/// (3) Heroic Unit, Mighty after `BOOKS` Books this game, as Lyra #106.
 const READER: &str = "vg-mt-reader";
 /// (2) Heroic Unit with Flashback, Mighty when played by Flashback, as Malene #177.
 const FLASHER: &str = "vg-mt-flasher";
-/// (2) Heroic Unit, Mighty while its controller's deck is empty, its Radiant face always, as The Last Hero #96.1.
+/// (2) Heroic Unit, Mighty with its controller's deck empty, its Radiant face always, as The Last Hero #96.1.
 const LAST: &str = "vg-mt-last";
 /// (0) Spell tagged Book.
 const BOOK: &str = "vg-mt-book";
@@ -115,7 +115,7 @@ fn mighty_listed(s: &Scenario, id: &str) -> bool {
     })
 }
 
-/// R7760030: Books played this game open it, at the normal price, every option running.
+/// R7760030: Books played this game open it at the normal price, every option running.
 #[test]
 fn r7760030_books_played_this_game_open_the_mighty_play() {
     let mut s = board(json!({ "hand": [READER, BOOK, BOOK] }));
@@ -166,7 +166,7 @@ fn r7760030_an_empty_deck_opens_it_and_the_radiant_face_always() {
     assert!(!heroic_mighty(s.state(), P2, LAST));
 }
 
-/// Each listed play of `id`: its embiggen choice and modes, one of each.
+/// The distinct (embiggen, modes) of `id`'s listed plays.
 fn kinds(s: &Scenario, id: &str) -> Vec<(bool, Vec<String>)> {
     let mut out: Vec<(bool, Vec<String>)> = Vec::new();
     for action in legal_actions(s.state(), P1) {
@@ -199,7 +199,7 @@ fn only_normal(s: &Scenario, id: &str) -> bool {
     kinds(s, id) == normal
 }
 
-/// The refusal of a normal play once the Mighty play is the only one (R8513000).
+/// The refusal of a normal play once only the Mighty play is left (R8513000).
 const FORCED: &str = "is played Mighty now";
 
 /// A normal play declaring one option is refused, `embiggen` false or omitted.

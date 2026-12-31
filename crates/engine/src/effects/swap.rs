@@ -1,4 +1,4 @@
-//! Swap (§6.3, R73): Pocket Chaos (#87) exchanges health, the board or the libraries.
+//! Swap (§6.3, R73): #87 exchanges health, the board or the libraries.
 //!
 //! - Health: not damage, heal or loss (R18); only `swapped` (§10.3).
 //! - Board: no card leaves the field, so R78 never runs (R14). The new `controller` is an entry (R171):
@@ -26,7 +26,6 @@ pub use crate::wire::SwapWhat;
 
 const SWAP_WHATS: &[SwapWhat] = &[SwapWhat::Health, SwapWhat::Board, SwapWhat::Library];
 
-/// One zone's cards and their destination.
 struct SwapEntry {
     to: ZoneSlot,
     cards: Vec<CardInstance>,
@@ -217,7 +216,6 @@ fn chosen_what(ctx: &EffectContext<'_>) -> Option<SwapWhat> {
     None
 }
 
-/// `swap`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -245,7 +243,6 @@ pub fn swap_library() -> Effect {
     Effect::new("swapLibrary", swap_library_now)
 }
 
-/// `swapHands`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -376,8 +373,8 @@ pub(crate) fn swap_back(ctx: &mut EffectContext<'_>, effect: &crate::state::Dela
     }
 }
 
-/// R4586008 (Infinite Assault #48 Ego Death): the hands change holders at once (`ownership::change_owner`,
-/// R466), then taken cards carry `costMod`. No cap burns (§2.4's is a draw's), no `entersHand`.
+/// R4586008 (Infinite Assault #48): the hands change holders at once (`ownership::change_owner`, R466), then
+/// taken cards carry `costMod`. No cap burns (§2.4's is a draw's), no `entersHand`.
 pub fn swap_hands(args: SwapHandsArgs) -> Effect {
     Effect::new("swapHands", move |ctx| {
         let mine = ctx.controller;
@@ -390,8 +387,8 @@ pub fn swap_hands(args: SwapHandsArgs) -> Effect {
         }
         let mut mine_hand = std::mem::take(&mut ctx.state.players[mine].hand);
         let mut theirs_hand = std::mem::take(&mut ctx.state.players[theirs].hand);
-        // R5865401, R1140: every swapped card is taken into a new hand, so its Mighty stay ends, as any
-        // other steal's does (`take_into_hand` clears it through `remove_from_any_zone`).
+        // R5865401, R1140: every swapped card enters a new hand, so its Mighty stay ends, as at any steal
+        // (`take_into_hand`).
         for card in mine_hand.iter_mut().chain(theirs_hand.iter_mut()) {
             crate::heroic::end_hand_stay(card);
             // R226: nor is one swapped away mid-play still played.

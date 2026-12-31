@@ -37,8 +37,8 @@ pub fn plague(args: PlagueArgs) -> Effect {
     })
 }
 
-/// Which zones a Lock names: every one this card or a named card fills in its row (R9386000; #36 locks before
-/// its destroy), or the one zone of a lane (§3.1), whatever stands there.
+/// The zones a Lock names: every one this or a named card fills in its row (R9386000; #36 locks before its
+/// destroy), or the one zone of a lane (§3.1), whatever stands there.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "of", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -86,8 +86,8 @@ pub struct LockArgs {
     pub zone: ZoneSpec,
 }
 
-/// §3.2: each zone named takes no plays until `unlock` (B5 E20), though a summon, move or return enters (R688,
-/// R5380000).
+/// §3.2: each named zone takes no plays until `unlock` (B5 E20), though a summon, move or return enters
+/// (R688, R5380000).
 pub fn lock(args: LockArgs) -> Effect {
     Effect::new("lock", move |ctx| {
         let zones = zones_for(ctx, &args.zone);
@@ -110,7 +110,6 @@ pub fn unlock(args: UnlockArgs) -> Effect {
     })
 }
 
-/// `raiseTimesPlayed`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

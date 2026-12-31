@@ -53,7 +53,6 @@ fn attack_declared(events: &[GameEvent]) -> Vec<(String, String, bool)> {
     )
 }
 
-/// `declare_attack`, attacker and target read live.
 fn declare(sink: &mut EngineSink<'_>, attacker_id: &str, target: Option<&str>) -> Option<String> {
     let attacker = live(sink.state, attacker_id);
     let target = match target {
@@ -63,7 +62,6 @@ fn declare(sink: &mut EngineSink<'_>, attacker_id: &str, target: Option<&str>) -
     refusal(declare_attack(sink, &attacker, &target))
 }
 
-/// `force_attack`, both read live.
 fn force(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &str) {
     let attacker = live(sink.state, attacker_id);
     let target = on_unit(&live(sink.state, target_id));
@@ -452,7 +450,7 @@ mod r53_forced_attacks_m2_t4 {
             force_attacks_on(sink, &attackers, &on_target, None)
         });
 
-        // Two 3-attack hits finish a 5-health target: the third is never pulled in.
+        // Two 3-attack hits finish a 5-health target: the third never joins.
         let declared: Vec<String> = attack_declared(&events)
             .into_iter()
             .map(|(attacker, ..)| attacker)
@@ -470,8 +468,8 @@ mod r53_forced_attacks_m2_t4 {
         );
     }
 
-    /// R4665000 (fuzz seeds 22080 and 3942): a Field Spell lying on a unit zone is no Unit, so no forced
-    /// attack is made by it or on it.
+    /// R4665000 (fuzz seeds 22080 and 3942): a Field Spell on a unit zone is no Unit, so makes and takes no
+    /// forced attack.
     #[test]
     fn r4665000_a_card_lying_on_a_unit_zone_makes_and_takes_no_forced_attack() {
         for on_p1 in [true, false] {

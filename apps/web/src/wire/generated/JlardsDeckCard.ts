@@ -2,6 +2,6 @@
 import type { ZoneName } from "./ZoneName";
 
 /**
- * §19.6: the copies of one card, on one face, in one zone.
+ * §19.6: the copies of one card on one face in one zone.
  */
 export type JlardsDeckCard = { defId: string, radiant: boolean, zone: ZoneName, count: number, };

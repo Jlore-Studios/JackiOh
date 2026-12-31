@@ -5642,6 +5642,7 @@
   "Power icons": "英雄技能圖示",
   "{count} left": "剩餘{count}次",
   "Next round": "下一輪",
+  "In {count} rounds": "{count}輪後",
   "{count} use left": "還剩{count}次",
   "{count} uses left": "還剩{count}次",
   "Usable again next round": "下一輪可再次使用",

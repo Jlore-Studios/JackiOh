@@ -3,15 +3,15 @@ import type { CardInstance } from "./CardInstance";
 import type { PlayerId } from "./PlayerId";
 
 /**
- * R1850003: a permanent held beneath `holder_id` until it leaves after `holder_mark` (`stays::exit_mark`),
- * then summoned for `to`; `card` is reset per R78.
+ * R1850003: a permanent held beneath `holder_id` until that leaves after `holder_mark` (`stays::exit_mark`),
+ * then summoned for `to`; reset per R78.
  */
 export type HeldCard = { holderId: string, holderMark: number, to: PlayerId, card: CardInstance, 
 /**
- * R1865000: a hand card set aside beneath its holder, kept unreset and exiled once the holder leaves.
+ * R1865000: a hand card set aside beneath its holder, unreset, exiled once the holder leaves.
  */
 exileOnRelease?: true, 
 /**
- * R5347000: only its holder's Death brings it back (S #135.1); otherwise it is exiled.
+ * R5347000: only its holder's Death brings it back (S #135.1), else it is exiled.
  */
 atDeath?: true, };

@@ -1,6 +1,6 @@
 // Stinkyscape+ S24's riders and verbs for Call to Chaos (Mindustrial-Swarm Edition, issue #3570) on fixture
-// scripts, so the engine never imports `crates/cards`: Evolved (R3570001), GIGA (R3570002), keywords granted
-// on landing (R3570006), "summon or cast" (R3570003) and the capped launch watch (R3570004). Ids `s24-`.
+// scripts, as the engine never imports `crates/cards`: Evolved (R3570001), GIGA (R3570002), keywords granted
+// on landing (R3570006), "summon or cast" (R3570003) and the capped launch watch (R3570004).
 
 use jackioh_engine::config::{CHAOS_MS_LAUNCH_WATCH_ANSWERS_PER_TURN, CHAOS_MS_LAUNCH_WATCH_CAP};
 use jackioh_engine::effects;
@@ -15,8 +15,8 @@ use jackioh_engine::work::script_step_for;
 
 use crate::rules::fixtures::harness::{apply_now, run_effect, run_on_sink, setup_catalog};
 
-/// An Evolve-hooked Unit (granting itself Flying), a plain Unit, a vanilla Spell, a Unit whose Cry hands over
-/// the marker, and the marker.
+/// An Evolve-hooked Unit (granting itself Flying), a plain Unit, a vanilla Spell, a Unit whose Cry gives the
+/// marker, and the marker.
 const EVOLVER: &str = "s24-evolver";
 const PLAIN: &str = "s24-plain";
 const SPELL: &str = "s24-spell";
@@ -94,7 +94,7 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     s
 }
 
-/// A pool of just these (`defId`, "a pool a script names card by card").
+/// A pool of just these cards.
 fn pool(ids: &[&str]) -> Value {
     json!({ "defId": ids })
 }
@@ -200,7 +200,7 @@ mod r3570002_the_giga_rider {
             Some(true),
             "it prints no GIGA, the summon makes it so"
         );
-        // It covers lane 2 (R3546000): the next plain summon lands in lane 3.
+        // It covers lane 2 (R3546000), so the next summon lands in lane 3.
         apply_now(
             s.state_mut(),
             effects::summon_random(json_as(json!({ "query": pool(&[PLAIN]) }))),
@@ -221,7 +221,7 @@ mod r3570002_the_giga_rider {
             s.state_mut(),
             effects::summon_random_with(json_as(json!({ "query": pool(&[PLAIN]), "giga": true }))),
         );
-        // Lanes 1, 3 and 5 are open, none neighbouring: no summon, no draw (R129).
+        // Lanes 1, 3 and 5 are open, no two adjacent: no summon, no draw (R129).
         assert_eq!(s.state().rng_cursor, cursor);
         let units = (1..=5).filter(|lane| s.unit(P1, *lane).is_some()).count();
         assert_eq!(units, 2);
@@ -266,7 +266,7 @@ mod r3570003_summon_or_cast {
     #[test]
     fn r3570003_summon_or_cast_casts_the_spell_and_summons_the_unit_without_its_cry() {
         let mut s = board("s24-summon-or-cast", json!({}), json!({}));
-        // One run, its unique-draw tally (R3563000) holding both picks.
+        // One run, whose unique-draw tally (R3563000) holds both picks.
         let both = Effect::new("s24:both", |ctx| {
             for _ in 0..2 {
                 let one = effects::summon_or_cast_one_random(json_as(pool(&[SPELL, CRY_UNIT])));
@@ -288,7 +288,7 @@ mod r3570003_summon_or_cast {
         assert_eq!(s.unit_at(P1, 1).def_id, CRY_UNIT);
         // R1: a summon fires no Cry: no marker.
         assert!(s.hand(P1).iter().all(|card| card.def_id != MARKER));
-        // The cast Spell ends in its owner's graveyard (§10.5); the summoned Unit was no play.
+        // The cast Spell ends in its owner's graveyard (§10.5).
         assert!(
             s.state()
                 .players
@@ -383,7 +383,7 @@ mod r3570004_the_launch_watch {
         assert_eq!(launch_watches_held(s.state(), P1), 1);
         let queued = run_on_sink(s.state_mut(), |sink| dispatch_event(sink, &launched(P2))).0;
         assert!(queued.is_empty(), "{queued:?}");
-        // The holder's launch queues one answer, run as them, naming the ship.
+        // The holder's launch queues one answer, naming the ship.
         let queued = run_on_sink(s.state_mut(), |sink| dispatch_event(sink, &launched(P1))).0;
         assert_eq!(queued.len(), 1);
         assert_eq!(queued[0].hook, LAUNCH_WATCH);
@@ -457,7 +457,7 @@ mod r3570004_the_launch_watch {
             step(&mut ctx).len()
         };
         for answered in 1..=CHAOS_MS_LAUNCH_WATCH_ANSWERS_PER_TURN {
-            // A base cast, then the Weapon summon: two effects per answer.
+            // A base cast, then the Weapon summon: two effects an answer.
             assert_eq!(answer(state), 2);
             assert_eq!(launch_watch_answers_this_turn(state, P1), answered);
         }

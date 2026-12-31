@@ -1,5 +1,5 @@
-//! Mint a crafted card (ME-CRAFT, R882): a transient definition in `state.transient_defs`, like a Fuse's
-//! (R77), and a fresh instance in hand (§2.4, R4). R7768004: VG #95's Items.
+//! Mint a crafted card (ME-CRAFT, R882): a transient definition, like a Fuse's (R77), and a fresh instance in
+//! hand (§2.4, R4). R7768004: VG #95's Items.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -16,7 +16,6 @@ use crate::wire::{CraftItemKind, CraftMode, CraftRecipe, PromptKind, Selection, 
 
 use super::choose::{choose_mode, chosen_options};
 
-/// `craft_card`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -27,8 +26,8 @@ pub struct CraftCardArgs {
     pub radiant: Option<bool>,
 }
 
-/// An invalid recipe makes nothing (`prompts` refuses it first). R3043000: the guard holds it to the most any
-/// prompt grants: its frame's, or Scratch Pad's budget.
+/// An invalid recipe makes nothing (`prompts` refuses it first). R3043000: held to the most any prompt
+/// grants: its frame's, or Scratch Pad's budget.
 pub fn craft_card(args: CraftCardArgs) -> Effect {
     Effect::new("craftCard", move |ctx| {
         if validate_recipe(&args.recipe, args.recipe.cost, Some(CraftMode::Scratch)).is_err() {
@@ -60,7 +59,6 @@ pub const CRAFT_ITEM_PICK_STEP: &str = "craftItemPick";
 /// R7768004: the resume data key of the kind chosen.
 pub const CRAFT_ITEM_KIND_KEY: &str = "craftItemKind";
 
-/// `offer_crafted_items`' arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -75,7 +73,7 @@ pub struct OfferCraftedItemsArgs {
     pub prompt: Option<String>,
 }
 
-/// R7768004: mint `craft_item_offers` as transient definitions (R882) and Discover one, resuming at `step`.
+/// R7768004: mint `craft_item_offers` (R882) and Discover one, resuming at `step`.
 pub fn offer_crafted_items(args: OfferCraftedItemsArgs) -> Effect {
     Effect::new("offerCraftedItems", move |ctx| {
         let recipes = craft_item_offers(ctx.sink.rng, args.kind, args.cost);
@@ -132,7 +130,7 @@ pub fn picked_crafted_item(ctx: &EffectContext<'_>) -> Option<CraftRecipe> {
     def.craft.clone().filter(|recipe| recipe.item.is_some())
 }
 
-/// R7768004, R10343000: the Costs the cost step offers, up to the folding version's cap (R767000).
+/// R7768004, R10343000: the Costs offered, up to the folding version's cap (R767000).
 fn item_costs() -> Vec<i32> {
     let most = crate::subsystems::craft::most_cost();
     CRAFT_ITEM_COSTS
@@ -142,7 +140,7 @@ fn item_costs() -> Vec<i32> {
         .collect()
 }
 
-/// R7768004 (VG #95): a Cry asking a kind, then a Cost, then adding the Item picked to hand (R882).
+/// R7768004 (VG #95): a Cry asking a kind, then a Cost, then adding the Item picked (R882).
 pub fn craft_item_script(radiant: bool) -> Script {
     let kinds: Vec<&'static str> = CRAFT_ITEM_ROWS.iter().map(|row| row.kind.as_str()).collect();
     let kind_labels: IndexMap<String, String> = CRAFT_ITEM_ROWS

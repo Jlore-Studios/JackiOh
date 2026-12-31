@@ -1,7 +1,7 @@
-//! SPEC §10.3's event registry, trigger queue and resolution loop (BUILD M3-T2), per §10.3's diagram: apply →
-//! emit → traps fire → the rest queue in R68's order → state check → repeat.
+//! SPEC §10.3's event registry, trigger queue and resolution loop (BUILD M3-T2): apply → emit → traps fire →
+//! the rest queue in R68's order → state check → repeat.
 //!
-//! Echo's repeats live in `echo.rs` (`state.echo_queue`). Fixtures: `tg-` defs above 1400 (BUILD §0).
+//! Echo's repeats live in `echo.rs`. Fixtures: `tg-` defs above 1400 (BUILD §0).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -54,7 +54,7 @@ fn unit(name: &str, index: u32) -> CardDef {
     )
 }
 
-/// The note sink: a p1 backrow Field Spell whose memory records the order.
+/// A p1 backrow Field Spell whose memory records the order.
 fn log_card() -> CardDef {
     def("log", 1401, "Field Spell", json!({}))
 }
@@ -62,7 +62,7 @@ fn log_card() -> CardDef {
 fn closer() -> CardDef {
     unit("closer", 1402)
 }
-/// An ordinary summon trigger: no trap, so it waits its turn (§10.3).
+/// An ordinary summon trigger: no trap, so it waits (§10.3).
 fn watcher() -> CardDef {
     def("watcher", 1403, "Field Spell", json!({}))
 }
@@ -532,7 +532,7 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
             vec![waiting.id.clone()]
         );
         assert!(notes(&state).is_empty());
-        // §10.1 keeps the paused loop JSON: it survives a round trip.
+        // §10.1: the paused loop survives a JSON round trip.
         let round: GameState = round_trip(&state);
         assert_eq!(round.pending.as_ref().map(|p| p.player_id), Some(P2));
         assert_eq!(round.trigger_queue.len(), 1);
@@ -555,8 +555,8 @@ mod events_triggers_and_the_s10_3_resolution_loop_m3_t2 {
         assert_eq!(played.error, None);
 
         // p2's trap pauses §10.5 between step 4's `summoned` and step 5's Cry, answering the play first
-        // (§10.3, R17); p2's answer is drawn inside p1's play (R5710000).
-        // The trap's continuation, then the play: one Cry (§10.5, R113).
+        // (§10.3, R17); p2's answer is drawn inside p1's play (R5710000). Then the trap goes on, then the
+        // play: one Cry (§10.5, R113).
         let order = types_of(&played.events);
         let at = |kind: GameEventType| order.iter().position(|seen| *seen == kind);
         assert!(at(GameEventType::Summoned) < at(GameEventType::PromptAnswered));

@@ -13,7 +13,7 @@ import { createBattlegroundsLobby, getBattlegroundsRating, getMyBattlegroundsLob
 import { attempt, messageOf } from "../net/errors.ts";
 import { withSession } from "../net/gate.ts";
 import { queueEnded, rememberQueued, useWaiting } from "../net/liveGame.ts";
-import { navigate, paths } from "../net/navigate.ts";
+import { navigate, paths, statsPath } from "../net/navigate.ts";
 import { ArrowIcon } from "../routes/ArrowIcon.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { usePolled } from "../together/session.ts";
@@ -61,7 +61,7 @@ function Pages({ signedIn }: { signedIn: boolean }): ReactElement {
   const pages = [
     { to: paths.battlegroundsHowTo, name: t("How to play"), testid: bgTestid.howTo },
     ...(signedIn ? [{ to: paths.battlegroundsLeaderboard, name: t("Leaderboard"), testid: bgTestid.toLeaderboard }] : []),
-    { to: paths.battlegroundsStats, name: t("Statistics"), testid: bgTestid.toStats },
+    { to: statsPath("battlegrounds"), name: t("Statistics"), testid: bgTestid.toStats },
   ];
   return (
     <ul className="bg-door__pages">

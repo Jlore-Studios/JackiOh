@@ -1,5 +1,5 @@
 //! Generation-system fixtures (docs/classic-sets.md B5 E19, E23, E24, E25), Classic and Classic+ shapes in
-//! the smallest scripts, run through `reduce`. Ids `gen-*` from 4601.
+//! the smallest scripts. Ids `gen-*` from 4601.
 
 #![expect(
     non_upper_case_globals,
@@ -84,7 +84,7 @@ pub static toxins: LazyLock<CardDef> = LazyLock::new(|| def("toxins", 4604, "Fie
 pub static outbreak: LazyLock<CardDef> = LazyLock::new(|| def("outbreak", 4605, "Spell", json!({})));
 /// Classic #63: places 1 on each permanent.
 pub static dusting: LazyLock<CardDef> = LazyLock::new(|| def("dusting", 4606, "Spell", json!({})));
-/// Classic #42's Activate as a Spell: a token on each of 2 different random Units.
+/// Classic #42's Activate as a Spell: a token on 2 different random Units.
 pub static scatter: LazyLock<CardDef> = LazyLock::new(|| def("scatter", 4607, "Spell", json!({})));
 /// Classic #69's self layer: +2 attack per Plague Counter on this.
 pub static charger: LazyLock<CardDef> = LazyLock::new(|| unit("charger", 4608, 4, 2, json!({})));
@@ -139,9 +139,9 @@ pub static immutable: LazyLock<CardDef> = LazyLock::new(|| {
 /// A Field Trap and a Trap: one type for "of its type".
 pub static field_trap: LazyLock<CardDef> = LazyLock::new(|| def("field-trap", 4617, "Field Trap", json!({})));
 pub static plain_trap: LazyLock<CardDef> = LazyLock::new(|| def("plain-trap", 4618, "Trap", json!({})));
-/// Classic+ #31 Fusion Lab's Cry: fuse a random pool card into a declared hand card.
+/// Classic+ #31 Fusion Lab's Cry: fuse a random pool card into a hand card.
 pub static lab: LazyLock<CardDef> = LazyLock::new(|| def("lab", 4619, "Field Spell", json!({})));
-/// Fusion Lab's and the deck fusion's pool: the lab (never drawn, B4.1) and two cards.
+/// Both fusions' pool: the lab (never drawn, B4.1) and two cards.
 pub static LAB_POOL: LazyLock<Vec<String>> =
     LazyLock::new(|| vec![lab.id.clone(), fuse_a.id.clone(), fuse_b.id.clone()]);
 /// Classic+ #43 AI Slop: fuse 3 random AI cards into hand at (0).
@@ -172,7 +172,7 @@ pub static ai_spell: LazyLock<CardDef> = LazyLock::new(|| {
 /// Classic+ #73's deck fusion: the whole deck, at its costs.
 pub static deck_fusion: LazyLock<CardDef> =
     LazyLock::new(|| def("deck-fusion", 4623, "Spell", json!({ "cost": 4 })));
-/// Classic+ #30 Felinor Fuser: Discover two Felinors in turn, fuse both into this.
+/// Classic+ #30 Felinor Fuser: Discover two Felinors, fuse both into this.
 pub static fuser: LazyLock<CardDef> =
     LazyLock::new(|| unit("fuser", 4625, 3, 3, json!({ "tags": ["Felinor"], "cost": 3 })));
 pub static felinor_a: LazyLock<CardDef> =
@@ -201,7 +201,7 @@ pub static juhan: LazyLock<CardDef> = LazyLock::new(|| {
         }),
     )
 });
-/// Units for a Classic Golem's pool, and a Classic Spell in no Unit pool.
+/// A Classic Golem's pool, and a Classic Spell in no Unit pool.
 pub static classic_unit: LazyLock<CardDef> =
     LazyLock::new(|| unit("classic-unit", 4630, 2, 2, json!({ "set": "Classic" })));
 pub static classic_plus_unit: LazyLock<CardDef> =
@@ -266,8 +266,7 @@ fn placed_on_self(event: &GameEvent, me: Option<&CardInstance>) -> bool {
     }
 }
 
-/// Classic+ #30's chained Discovers (Stitching, R352): picks ride the next prompt's data; the second answer
-/// fuses both.
+/// Classic+ #30's chained Discovers (R352): picks ride the next prompt's data; the second answer fuses both.
 fn fuser_script() -> Script {
     fn discover(step: &str, picks: Vec<String>) -> Effect {
         discover_from_catalog(json_as(json!({
@@ -314,7 +313,7 @@ fn fuser_script() -> Script {
     }
 }
 
-/// Classic #42's aura: `per` × each Unit's Plague Counters, up on its side, down on the other.
+/// Classic #42's aura: `per` × each Unit's Plague Counters, down on the other side.
 fn toxins_aura<'a>(state: &'a GameState, me: &'a CardInstance, per: i32) -> Vec<AuraEntry<'a>> {
     let mut entries: Vec<AuraEntry<'a>> = Vec::new();
     for player in [P1, P2] {
@@ -689,7 +688,7 @@ pub fn refusal(run: &Run, input: impl serde::Serialize) -> Option<String> {
     reduce(&run.state, &next_action(input)).error
 }
 
-/// The log replayed from the frozen start, as a server folds it (§9.3).
+/// The log replayed from the frozen start (§9.3).
 pub fn replayed(run: &Run) -> GameState {
     let mut state: GameState = serde_json::from_str(&run.start).expect("a frozen run's start is a state");
     for action in &run.log {

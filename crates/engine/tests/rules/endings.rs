@@ -1,5 +1,4 @@
-//! #1843's two endings (SPEC §2.5, R1843000–R1843003): removal by a full vote tally, and fleeing, on fixture
-//! scripts (`fixtures/endings.rs`).
+//! #1843's two endings (SPEC §2.5, R1843000–R1843003): removal by a full vote tally, and fleeing.
 
 use jackioh_engine::effects::{FleeArgs, flee, vote_out, win_game};
 use jackioh_engine::resolve::{HookOptions, make_context};
@@ -32,7 +31,7 @@ fn brains() -> Value {
     json!([melchior.id, balthasar.id, casper.id])
 }
 
-/// Each run's effects as a resolving card's, unchecked; then one settle and game-end check.
+/// Each run's effects as a resolving card's; then one settle and game-end check.
 fn run(state: &mut GameState, runs: &[(Option<CardInstance>, PlayerId, Vec<Effect>)]) -> Vec<GameEvent> {
     let (mut events, mut rng) = events_and_rng(state);
     {
@@ -86,7 +85,7 @@ mod r1843000_the_vote {
 
     #[test]
     fn r1843000_three_cards_voting_at_their_controllers_start_of_turn_remove_them() {
-        // p1 has more Units (MELCHIOR), p2 is under half its starting life (BALTHASAR), CASPER always votes.
+        // p1 has more Units (MELCHIOR), p2 is under half its life (BALTHASAR), CASPER always votes.
         let mut s = table(
             json!({ "field": ["fx-1", "fx-2"], "hand": ["fx-3"] }),
             json!({ "backrow": brains(), "health": 10, "hand": ["fx-4"] }),
@@ -164,7 +163,7 @@ mod r1843000_the_vote {
         assert_eq!(tally.turn, s.state().turn);
         assert_eq!(defs(&tally.ballots), vec![melchior.id.clone(), casper.id.clone()]);
 
-        // p2's next turn start counts afresh: 1 and 2, never 3 and 4.
+        // p2's next turn start counts afresh, never 3 and 4.
         s.end_turn();
         s.end_turn();
         assert_eq!(s.state().active, P2);
@@ -187,7 +186,7 @@ mod r1843000_the_vote {
 
     #[test]
     fn r1843000_a_card_definition_votes_once_a_turn() {
-        // Two MELCHIORs and a CASPER are two votes: each Brain counts once.
+        // Each Brain counts once: two votes.
         let mut s = table(
             json!({ "field": ["fx-1", "fx-2"], "hand": ["fx-3"] }),
             json!({ "backrow": [melchior.id, melchior.id, casper.id], "hand": ["fx-4"] }),
@@ -241,7 +240,7 @@ mod r1843000_the_vote {
 
     #[test]
     fn r1843000_a_vote_once_the_game_is_over_counts_nothing() {
-        // DOOM, left of the Brains, ends the game first (R68's lane order): no vote.
+        // DOOM, left of the Brains, ends the game before a vote (R68's lane order).
         let mut s = table(
             json!({ "field": ["fx-1", "fx-2"], "hand": ["fx-3"] }),
             json!({ "backrow": [doom.id, melchior.id, balthasar.id, casper.id], "health": 10, "hand": ["fx-4"] }),
@@ -303,7 +302,7 @@ mod r1843000_the_vote {
 
     #[test]
     fn r1843000_the_new_state_is_absent_until_used() {
-        // D3: never voted or fled serializes neither field: no shipped state or hash moves.
+        // D3: absent until voted or fled, so no shipped state or hash moves.
         let fresh = serde_json::to_value(create_player_state()).expect("a player serializes");
         assert!(fresh.get("votes").is_none());
         assert!(fresh.get("fled").is_none());
@@ -391,7 +390,7 @@ mod r1843001_removed_from_the_game {
             (Winner::P1, GameOverReason::VotedOut)
         );
 
-        // A hero at 0 loses first (R850): p1 loses though p2's tally is full.
+        // A hero at 0 loses first (R850), though p2's tally is full.
         let mut state = s.state().clone();
         state.players.p1.hero.health = 0;
         let events = run(&mut state, &p2_votes(&s));
@@ -452,7 +451,7 @@ mod r1843002_fleeing {
 
     #[test]
     fn r1843002_the_other_hero_at_0_is_a_loss_for_them_not_a_draw() {
-        // It kills the enemy hero, then flees: hero check first, the other player loses.
+        // It kills the enemy hero, then flees: hero check first.
         let mut s = table(json!({ "hand": [parting_shot.id] }), json!({ "field": ["fx-1"] }));
         s.play(parting_shot.id.as_str(), json!({}));
         assert_eq!(result_of(&s), (Winner::P1, GameOverReason::HeroDeath));
@@ -530,7 +529,7 @@ mod r1843002_fleeing {
 mod r1843003_the_radiant_choice {
     use super::*;
 
-    /// p1 plays Edge of the Universe's Radiant face, asked what to leave p2.
+    /// p1 plays Edge of the Universe's Radiant face.
     fn asked() -> Scenario {
         let mut s = table(
             json!({ "hand": [{ "def": escape.id, "radiant": true }] }),
@@ -559,7 +558,7 @@ mod r1843003_the_radiant_choice {
         let offered = answers(state, P1);
         assert_eq!(offered.len(), 2);
         assert!(answers(state, P2).is_empty(), "the other seat answers nothing");
-        // The reducer refuses the other seat's answer; `legal_actions` offers none.
+        // The other seat may not answer; `legal_actions` offers it none.
         let refused = reduce(
             state,
             &Action::new(offered[0].clone(), P2, "p2-answers".to_string()),
@@ -675,7 +674,7 @@ mod r7053001_won_by {
         bare
     }
 
-    /// A card-won game ends with its `gameOver` in `dispatch`; its `wonBy` moves no hash.
+    /// A card-won game ends with its `gameOver` in `dispatch`; `wonBy` moves no hash.
     #[test]
     fn r7053001_the_card_that_won_moves_no_state_hash() {
         let mut s = table(json!({ "hand": [escape.id] }), json!({ "field": ["fx-1"] }));

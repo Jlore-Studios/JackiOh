@@ -1,6 +1,6 @@
 //! The effects library (SPEC §10.9): every verb a card script composes, reached as
 //! `jackioh_engine::effects::<verb>` or `jackioh_engine::prelude` (SURFACE §7.1, layout SURFACE §1). Names
-//! are distinct across modules, so the globs are unambiguous (SURFACE §4.2).
+//! are distinct across modules, so no glob is ambiguous (SURFACE §4.2).
 
 pub mod activations;
 pub mod add_to_hand;

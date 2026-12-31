@@ -1,8 +1,8 @@
 //! Tribute, an additional cost of a play (SPEC §6.3's Tribute row, §3.2, §10.5 steps 1-2, R81, R41).
 //!
-//! §6.3: Tribute X sacrifices X of your units; a card whose own text tributes (Carnivorous Cube) takes what
-//! it names, any other permanent of yours, backrow too (R41). The validator owns the cost; the choice rides
-//! in the play action (R81). `tb-` fixtures above index 1550 (BUILD §0); the Sheep is `T-sheep`.
+//! §6.3: Tribute X sacrifices X of your units; a card whose own text tributes (Carnivorous Cube) takes any
+//! other permanent of yours, backrow too (R41). The validator owns the cost; the choice rides in the play
+//! (R81). `tb-` fixtures above index 1550 (BUILD §0); the Sheep is `T-sheep`.
 
 use jackioh_engine::effects::{damage, sacrifice};
 use jackioh_engine::play_choices::equip_onto_at;
@@ -49,7 +49,7 @@ fn unit(name: &str, attack: i32, health: i32, index: i32, extra: Value) -> CardD
     )
 }
 
-/// §7's Sheep Token: "worth 2 Tributes while on the field" (§3.2) by `tributeWorth`; gone off it (R11).
+/// §7's Sheep Token: worth 2 Tributes on the field (§3.2) by `tributeWorth`; gone off it (R11).
 fn sheep() -> CardDef {
     unit(
         "sheep",
@@ -60,7 +60,7 @@ fn sheep() -> CardDef {
     )
 }
 
-/// C #82 Sheeople's shape: a declared `worth` 2 (Radiant 3) that Degrade/Upgrade move (B3.4 rule 5, R386).
+/// C #82 Sheeople's shape: `worth` 2 (Radiant 3), which Degrade/Upgrade move (B3.4 rule 5, R386).
 fn worthy() -> CardDef {
     unit(
         "worthy",
@@ -79,15 +79,15 @@ fn tribute_one() -> CardDef {
 fn tribute_two() -> CardDef {
     unit("tribute-two", 8, 8, 1554, json!({ "cost": 3 }))
 }
-/// #55 Lava Golem's shape: Tribute 3 that may pick enemy units.
+/// #55 Lava Golem's shape: may pick enemy units.
 fn lava_golem() -> CardDef {
     unit("lava-golem", 10, 5, 1555, json!({ "cost": 3 }))
 }
-/// A Death hook shows "the tribute counts as a death" (§6.3 Sacrifice).
+/// Its Death hook shows a tribute counts as a death (§6.3 Sacrifice).
 fn death_pinger() -> CardDef {
     unit("death-pinger", 2, 2, 1556, json!({}))
 }
-/// #22 Carnivorous Cube's shape: its text tributes a permanent, so no Tribute cost (R41).
+/// #22 Carnivorous Cube's shape: its text tributes, so no Tribute cost (R41).
 fn cube() -> CardDef {
     unit("cube", 4, 6, 1557, json!({ "cost": 3 }))
 }
@@ -96,15 +96,15 @@ fn field_card() -> CardDef {
     def("field-card", "Field Spell", 1558, json!({}))
 }
 
-/// #55's base face: paid with an enemy unit, it is summoned for the opponent (R360).
+/// #55's base face: paid with an enemy unit, it goes to the opponent (R360).
 fn hand_over_golem() -> CardDef {
     unit("hand-over-golem", 10, 5, 1559, json!({ "cost": 3 }))
 }
-/// §8 #52 Silly Silas's base face: always summoned for the opponent, no Tribute (R3837000).
+/// §8 #52 Silly Silas's base face: always the opponent's, no Tribute (R3837000).
 fn summoned_for_opponent() -> CardDef {
     unit("summoned-for-opponent", 2, 2, 1561, json!({ "cost": 1 }))
 }
-/// Reborn: its tributed body returns into the zone it reserved (§4.5 step 4, R64).
+/// Its tributed body returns into the zone it reserved (§4.5 step 4, R64).
 fn reborn_body() -> CardDef {
     unit(
         "reborn-body",
@@ -117,7 +117,7 @@ fn reborn_body() -> CardDef {
         }),
     )
 }
-/// S #16 Rod of Ages's lending (R1869000): lends Equip, so any Unit card of its controller's plays onto it.
+/// S #16 Rod of Ages's shape (R1869000): lends Equip, so its controller's Unit cards may play onto it.
 fn lender() -> CardDef {
     unit("lender", 2, 2, 1562, json!({ "cost": 1 }))
 }
@@ -143,14 +143,14 @@ fn flags(value: Value) -> Option<StaticFlags> {
     Some(json_as(value))
 }
 
-/// #55 "may tribute enemy units", the shape the engine reads.
+/// #55's "may tribute enemy units".
 fn lava_golem_flags() -> Option<StaticFlags> {
     flags(json!({ "tribute": 3, "tributeEnemies": true }))
 }
 
 fn scripts() -> IndexMap<String, CardScripts> {
     let mut scripts = IndexMap::new();
-    // §3.2, §7: the Sheep's worth is its face text, the flag its script declares.
+    // §3.2, §7: the Sheep's worth is a script flag.
     scripts.insert(
         sheep().id,
         CardScripts {
@@ -198,7 +198,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // R360: only the base face hands itself over; the Radiant keeps just the permission.
+    // R360: only the base face hands itself over; the Radiant keeps the permission.
     scripts.insert(
         hand_over_golem().id,
         CardScripts {
@@ -233,7 +233,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // #22: the Cube's text names its sacrifice: a target, not a Tribute.
+    // #22's sacrifice is a target, not a Tribute.
     scripts.insert(
         cube().id,
         both(Script {
@@ -303,7 +303,7 @@ fn unit_ids(state: &GameState, player: PlayerId) -> Vec<String> {
         .collect()
 }
 
-/// `why_choices_refused`'s message for p1's play of `card` into a units lane.
+/// For p1's play of `card` into a units lane.
 fn refused(
     state: &GameState,
     card: &CardInstance,
@@ -360,10 +360,10 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
         let card = hand_card(&mut state, &tribute_two().id, P1);
         assert_eq!(tribute_cost_of(&state, &card), 2);
 
-        // An empty board cannot pay Tribute 2: refused outright (§10.5 step 1).
+        // An empty board cannot pay: refused outright (§10.5 step 1).
         assert!(says(&refused(&state, &card, 3, &[], None), "needs Tribute 2"));
 
-        // One body pays 1 of 2: unpayable, whatever the play names.
+        // One body pays 1 of 2, whatever the play names.
         let one = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         assert!(says(&refused(&state, &card, 3, &[], None), "needs Tribute 2"));
         assert!(says(
@@ -377,12 +377,12 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
             &refused(&state, &card, 3, &[&one.id], None),
             "needs Tribute 2"
         ));
-        // One unit named twice is one: Tribute takes X separate units (§6.3).
+        // Tribute takes X separate units (§6.3).
         assert!(says(
             &refused(&state, &card, 3, &[&one.id, &one.id], None),
             "same unit twice"
         ));
-        // Exact cost: a third unit is not "sacrifice X of your units".
+        // Exact cost: no third unit.
         let three = put_at(&mut state, &plain.id, slot(P1, Row::Units, 4));
         assert!(says(
             &refused(&state, &card, 3, &[&one.id, &two.id, &three.id], None),
@@ -394,7 +394,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
             "cannot be tributed"
         ));
 
-        // No Tribute cost, no tributes (R90's "declared nothing" reading).
+        // No Tribute cost, no tributes (R90).
         let free = hand_card(&mut state, &death_pinger().id, P1);
         assert_eq!(tribute_cost_of(&state, &free), 0);
         assert!(says(
@@ -435,7 +435,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
 
         let card = hand_card(&mut state, &tribute_two().id, P1);
 
-        // One Sheep pays; Sheep plus body overpays; a body alone underpays.
+        // One Sheep pays; Sheep plus body overpays; a body underpays.
         assert_eq!(refused(&state, &card, 3, &[&woolly.id], None), None);
         assert!(says(
             &refused(&state, &card, 3, &[&ordinary.id], None),
@@ -452,15 +452,14 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
         let third = put_at(&mut state, &plain.id, slot(P1, Row::Units, 4));
         assert!(legal_tribute_sets(&state, P1, &card).contains(&vec![ordinary.id.clone(), third.id.clone()]));
 
-        // Tribute 1 takes the Sheep too: 2 is "at least 1", nothing smaller exists (§3.2).
+        // Tribute 1 takes the Sheep too: nothing smaller exists (§3.2).
         let cheap = hand_card(&mut state, &tribute_one().id, P1);
         assert_eq!(refused(&state, &cheap, 5, &[&woolly.id], None), None);
     }
 
     #[test]
     fn section_6_3_sacrifices_the_tributed_units_which_counts_as_a_death_rather_than_destroying_them() {
-        // §6.3: Tribute pays by Sacrifice, which "counts as a death": the counter, `destroyed` and the Death
-        // trigger (R78).
+        // §6.3: Tribute pays by Sacrifice, a death: the counter, `destroyed` and the Death trigger (R78).
         let mut direct = playing("tribute-sacrifice-primitive");
         let doomed = put_at(&mut direct, &death_pinger().id, slot(P1, Row::Units, 1));
         let before = direct.counters.destroyed;
@@ -562,7 +561,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
             assert!(why_choices_refused(&state, P1, &card, &as_play).is_ok());
         }
 
-        // §10.6: "No Core card opens an `x`, `embiggen`, `zone`, `tribute` or `direction` prompt".
+        // §10.6: no Core card opens a `tribute` prompt.
         let played = act_result(
             &state,
             json!({ "type": "play", "instanceId": card.id, "playerId": "p1", "zone": { "row": "units", "lane": 3 }, "tributes": [a.id, b.id] }),
@@ -586,7 +585,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
         let backrow = put_at(&mut state, &field_card().id, slot(P1, Row::Backrow, 1));
         let card = hand_card(&mut state, &cube().id, P1);
 
-        // #22 has no Tribute cost: the play takes a target, not `tributes`.
+        // #22's play takes a target, not `tributes`.
         assert_eq!(tribute_cost_of(&state, &card), 0);
         assert!(says(
             &refused(
@@ -599,7 +598,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
             "needs no Tribute"
         ));
 
-        // R41: the script reaches any other permanent of yours, backrow too; Tribute X is "X of your units".
+        // R41: the script reaches any other permanent of yours, backrow too; Tribute X only units.
         let rock = hand_card(&mut state, &tribute_one().id, P1);
         assert_eq!(
             legal_tribute_units(&state, P1, &rock)
@@ -639,7 +638,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
         );
         assert_eq!(eaten.error, None);
         assert_eq!(eaten.state.counters.destroyed, on_sheep.counters.destroyed + 1);
-        // R11: the token ceases to exist, no graveyard; the other unit stays.
+        // R11: the token ceases to exist, no graveyard.
         assert!(
             !eaten
                 .state
@@ -664,7 +663,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
         let card = hand_card(&mut state, &lava_golem().id, P1);
         assert_eq!(tribute_cost_of(&state, &card), 3);
 
-        // #55 counts both sides' units, the enemy Sheep worth 2 there too.
+        // #55 counts both sides' units, the enemy Sheep worth 2 too.
         let offered: Vec<String> = legal_tribute_units(&state, P1, &card)
             .iter()
             .map(|unit| unit.id.clone())
@@ -690,7 +689,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
             legal_tribute_sets(&state, P1, &card).contains(&vec![mine.id.clone(), their_sheep.id.clone()])
         );
 
-        // Other Tribute cards stay on their own side (§6.3: "X of *your* units").
+        // Other Tribute cards take only *your* units (§6.3).
         let ordinary = hand_card(&mut state, &tribute_two().id, P1);
         assert_eq!(
             legal_tribute_units(&state, P1, &ordinary)
@@ -870,7 +869,7 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
 mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
     use super::*;
 
-    /// A lender in p1's zone 1, two plain p1 Units (the Tribute's picks), #55's base face in hand.
+    /// A lender in p1's zone 1, two plain p1 Units to tribute, #55's base face in hand.
     fn lending(seed: &str) -> (GameState, CardInstance, [CardInstance; 2], CardInstance) {
         let mut state = playing(seed);
         let host = put_at(&mut state, &lender().id, slot(P1, Row::Units, 1));
@@ -921,7 +920,7 @@ mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
             &of_type(&result.events, GameEventType::Summoned),
             &json!([{ "player": "p2", "instanceId": card.id, "lane": 1 }])
         ));
-        // The lender still takes a plain Unit's Equip play (R1869000).
+        // The lender still takes a plain Unit's Equip (R1869000).
         let mut next = after.clone();
         let another = hand_card(&mut next, &plain.id, P1);
         assert_eq!(
@@ -978,7 +977,7 @@ mod r3837000_a_card_that_says_so_is_summoned_for_the_opponent {
         );
         assert_eq!(result.error, None);
         let after = &result.state;
-        // Not lane 3, the one named, as #55 takes (R360): p2's leftmost open one.
+        // Not the named lane 3, as #55 (R360): p2's leftmost open one.
         let landed = top(&after.players.p2.units[1]);
         assert_eq!(landed.map(|unit| unit.id.clone()), Some(card.id.clone()));
         assert_eq!(landed.map(|unit| unit.controller), Some(P2));
@@ -1029,7 +1028,7 @@ mod r3837000_a_card_that_says_so_is_summoned_for_the_opponent {
 mod r6383000_a_giga_card_summoned_for_the_opponent_needs_its_four_zones_there {
     use super::*;
 
-    /// R5700060's lasting GIGA on p1: every Unit p1 controls enters GIGA, the simplest way to make one so.
+    /// R5700060's lasting GIGA on p1: every Unit p1 controls enters GIGA.
     fn hold_lasting_giga(state: &mut GameState) {
         state.players.p1.mods.push(state::PlayerModifier {
             id: "lasting-giga".to_string(),
@@ -1038,7 +1037,7 @@ mod r6383000_a_giga_card_summoned_for_the_opponent_needs_its_four_zones_there {
         });
     }
 
-    /// p1 plays the handed-over card naming its own units lane 1.
+    /// Names p1's own units lane 1.
     fn play_naming_lane_one(state: &GameState, card: &CardInstance) -> ReduceResult {
         let result = act_result(
             state,
@@ -1080,7 +1079,7 @@ mod r6383000_a_giga_card_summoned_for_the_opponent_needs_its_four_zones_there {
 
     #[test]
     fn r6383000_with_no_four_zone_fit_on_their_side_it_lands_where_the_play_named() {
-        // Three open unit zones, none beside another; then a whole open unit row over a backrow with no fit.
+        // Three open unit zones, none adjacent; then an open unit row over a backrow with no fit.
         let boards: [&[(Row, i32)]; 2] = [
             &[(Row::Units, 1), (Row::Units, 3), (Row::Units, 5)],
             &[(Row::Backrow, 2), (Row::Backrow, 4)],

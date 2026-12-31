@@ -9,8 +9,7 @@ import type { ZoneChoice } from "./ZoneChoice";
 
 export type ActionBody = { "type": "mulligan", keep: Array<string>, } | { "type": "play", instanceId: string, zone?: ZoneChoice, x?: number, embiggen?: boolean, 
 /**
- * R1086: play this Equip card onto one of its controller's Units (ME-EQUIP); old logs' `magnetic`
- * (R781000).
+ * R1086: play this Equip card onto one's own Unit (ME-EQUIP); old logs' `magnetic` (R781000).
  */
 equip?: boolean, 
 /**
@@ -18,11 +17,10 @@ equip?: boolean,
  */
 tributes?: Array<string>, targets?: Array<Selection>, modes?: Array<string>, 
 /**
- * B5 E11, E19: Plague Counters paying part of the play (Classic #74).
+ * B5 E11, E19 (Classic #74).
  */
 plague?: PlagueSpend, 
 /**
- * R783004, R1040, R1044: play the card face-down into the backrow as a Trap (Cloaked); absent, as
- * printed.
+ * R783004, R1040, R1044: play face-down as a Trap (Cloaked); absent, as printed.
  */
 faceDown?: RevealAt, } | { "type": "attack", attackerId: string, targetId: string, } | { "type": "switchPosition", instanceId: string, } | { "type": "activate", instanceId: string, ability?: string, targets?: Array<Selection>, modes?: Array<string>, tributes?: Array<string>, } | { "type": "activatePower", instanceId: string, targets?: Array<Selection>, } | { "type": "answer", choiceId: string, selection: Array<Selection>, } | { "type": "offerDraw" } | { "type": "answerDraw", accept: boolean, } | { "type": "emote", emote: EmoteId, } | { "type": "concede" } | { "type": "endTurn" } | { "type": "trade", instanceId: string, } | { "type": "disenchant", instanceId: string, } | { "type": "marketBuy", offer: number, radiant?: true, } | { "type": "marketSell", instanceId: string, } | { "type": "buy", pile: string, radiant?: boolean, } | { "type": "setAutoEndTurn", enabled: boolean, } | { "type": "sandbox", op: SandboxOp, } | { "type": "timeout" } | { "type": "disconnectExpired", player: PlayerId, } | { "type": "ceilingReached" };

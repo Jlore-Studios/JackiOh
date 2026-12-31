@@ -62,13 +62,12 @@ fn refusal(pending: &PendingChoice, player: PlayerId, selection: Vec<Selection>)
         .map(|why| why.to_string())
 }
 
-/// `answer_keys` over owned keys.
 fn answer_all(state: &mut GameState, keys: &[String]) {
     let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
     answer_keys(state, &keys);
 }
 
-/// R81, R97: the other seat sees only whose prompt is open and, for a card picker, its `count` (R2739000).
+/// R81, R97: the other seat sees only whose prompt is open and a card picker's `count` (R2739000).
 fn expect_only_that_it_is_open(state: &GameState, viewer: PlayerId, holder: PlayerId, count: Option<usize>) {
     let view = view_for(state, viewer);
     let mut expected = json!({ "forYou": false, "pendingFor": holder });
@@ -112,7 +111,6 @@ fn at0(pending: &PendingChoice) -> Selection {
     pending.options.first().expect("a first option").selection.clone()
 }
 
-/// A unit pile's top card, if any.
 fn top_id(pile: &Option<Pile>) -> Option<String> {
     pile.as_ref()
         .and_then(|pile| pile.first())
@@ -170,7 +168,7 @@ mod e18_a_mode_prompt_the_other_player_holds_classic_8 {
                 .collect::<Vec<_>>()
         );
 
-        // "You draw" is the asking card's controller's, though the other player answered.
+        // "You" is the asking card's controller, though the other player answered.
         assert_eq!(answer_keys(&mut state, &["mode:draw"]).error, None);
         assert_eq!(state.players.p1.hand.len(), 1);
         assert_eq!(state.players.p2.hand.len(), 2);
@@ -345,7 +343,7 @@ mod r465_e18_the_answer_kind_classic_plus_42 {
         cast_now(&mut state, &quiz().id, P1, false);
         let pending = open_as(&state, PromptKind::Answer, P1);
         assert_eq!(pending.prompt, QUIZ.statement);
-        // Four lettered options, in match-rng order; the labels are the answers.
+        // Four lettered options in match-rng order, labeled with the answers.
         assert_eq!(
             keys(&pending.options),
             four_letters()
@@ -419,7 +417,7 @@ mod r465_e18_the_answer_kind_classic_plus_42 {
                 state.players.p1.hand.iter().any(|card| card.def_id == prize().id),
                 right
             );
-            // The heal after the question ran after the answer (R113), either way.
+            // The heal after the question ran after the answer (R113) either way.
             assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 1);
             assert_eq!(hash_state(&copy), hash_state(&state));
         }
@@ -496,7 +494,7 @@ mod e18_the_cell_kind_classic_plus_62 {
         cast_now(&mut state, &papaya().id, P1, false);
         let first = open_as(&state, PromptKind::Cell, P1);
         assert_eq!(first.options.len(), 20);
-        // The chooser's side from the hero out (backrow, units), then the other's units, backrow.
+        // The chooser's backrow and units, then the other's units and backrow.
         assert_eq!(
             keys(&first.options[0..2]),
             ["zone:p1:backrow:1", "zone:p1:backrow:2"]
@@ -641,7 +639,7 @@ mod e18_the_reward_kind_classic_90 {
         let mut copy = round_trip(&state);
         answer_keys(&mut copy, &["mode:A"]);
         assert_eq!(copy.players.p1.hero.health, HERO_HEALTH + 6);
-        // The non-active player's clock answers it (R79); the turn stays p2's.
+        // The non-active player's clock answers it (R79); it stays p2's turn.
         state = act(&state, input(json!({ "type": "timeout", "playerId": "p1" })));
         assert!(state.pending.is_none());
         assert_eq!(state.active, P2);
@@ -783,7 +781,7 @@ mod e18_the_pick_kind_an_up_to_pile_pick_classic_44 {
         grave_card(&mut state, P1, &glitch().id, None);
         cast_now(&mut state, &back_from_gy().id, P1, false);
         let pending = open_as(&state, PromptKind::Pick, P1);
-        // Units only (the filter), with costs; the budget is in the view.
+        // Only Units (the filter), with costs and the budget.
         assert_eq!(
             pending
                 .options
@@ -812,7 +810,7 @@ mod e18_the_pick_kind_an_up_to_pile_pick_classic_44 {
             assert!(spent <= BACK_BUDGET);
             assert_eq!(refusal(&pending, P1, selection_of(answer)), None);
         }
-        // 1+4 and 2+3 are the fullest fitting sets; empty answers too ("up to").
+        // 1+4 and 2+3 are the fullest sets; empty answers too ("up to").
         assert!(
             answers
                 .iter()
@@ -875,7 +873,7 @@ mod e18_the_pick_kind_an_up_to_pile_pick_classic_44 {
         let decks = game.decks;
         let mut log = game.log;
         let mut state = game.state;
-        // The mill puts three of p1's Units in the graveyard; Back from the GY returns two.
+        // The mill puts three of p1's Units in the graveyard; two return.
         let milling = hand_card(&state, P1, &mill_card).id.clone();
         state = act_logged(
             &state,
@@ -940,7 +938,7 @@ mod e18_a_pick_across_zones_classic_78s_radiant {
             P1,
             &[plain_id.as_str(), prize_id.as_str(), glitch_id.as_str()],
         );
-        // Library order reverses creation order: the options must not follow it.
+        // Library order reverses creation order; the options must not follow it.
         state.players.p1.library = deck.iter().rev().cloned().collect();
         cast_now(&mut state, &cross_pick().id, P1, false);
         let pending = open_as(&state, PromptKind::Pick, P1);
@@ -1101,7 +1099,6 @@ mod r81_r97_a_prompt_a_hidden_card_opens_in_each_seats_events {
     use super::*;
     use crate::rules::fixtures::prompts::{deck_asker, spark};
 
-    /// `viewer`'s newest event of this type, as JSON.
     fn newest(state: &GameState, viewer: PlayerId, type_: GameEventType) -> Value {
         events_of_type(&view_for(state, viewer).events, type_)
             .last()
@@ -1112,7 +1109,7 @@ mod r81_r97_a_prompt_a_hidden_card_opens_in_each_seats_events {
     #[test]
     fn r81_r97_the_holder_reads_its_prompts_kind_and_id_and_the_other_seat_only_whose_it_is() {
         let mut state = board("hidden-asker");
-        // A library card is nobody's to read (R97); its deck trigger asks as p1's Spell resolves.
+        // Nobody reads a library card (R97); its deck trigger asks as p1's Spell resolves.
         let asker = new_instance(&mut state, &deck_asker().id, P1, Zone::Library { player: P1 });
         state.players.p1.library = vec![asker];
         let card = in_hand(&mut state, &spark().id, P1, 1).remove(0);

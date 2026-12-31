@@ -3,9 +3,6 @@ import type { GameMode } from "./GameMode";
 import type { PilotFilter } from "./PilotFilter";
 import type { SourceFilter } from "./SourceFilter";
 
-/**
- * A match type, patch and pilot, over live data, development data or both.
- */
 export type CardStatsFilter = { source: SourceFilter, 
 /**
  * One mode, or null for all.

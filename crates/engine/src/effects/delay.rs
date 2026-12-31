@@ -1,9 +1,9 @@
 //! Delayed effects (SPEC §2.2's turn loop, §10.1, §10.6, R62, R68, R76): "at the start of your next turn" and
 //! "end of turn" are §2.2's points in the turn, not triggers, in R62's order; `modifiers` stores them (R68's
-//! order), `turn` re-enters them, this is the verb (scripts write no state, CLAUDE.md rule 5).
+//! order), `turn` re-enters them (scripts write no state, CLAUDE.md rule 5).
 //!
-//! WHAT IS STORED IS A `Resume`, NEVER A CLOSURE (§9.3, §10.6; §5.2), for JSON and replay; a card keeps what
-//! it needs in `data`, not `ctx.self`, as #50's steal fires after it died (R76).
+//! Stored is a `Resume`, never a closure (§9.3, §10.6; §5.2), for JSON and replay; a card keeps what it needs
+//! in `data`, not `ctx.self`, as #50's steal fires after it died (R76).
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -30,16 +30,16 @@ use crate::wire::{CardMark, GameEvent, Phase, PlayerId, Row, ZoneName, opponent_
 use crate::work::RUN_MARKS_KEY;
 use crate::zones::{card_at, slots_of, standing_units_of};
 
-/// The `Script` key a continuation lands on at its R62 point unless named (e.g. `RESUME_HOOK`).
+/// The default `Script` key a continuation lands on at its R62 point.
 pub const DELAYED_HOOK: &str = "delayed";
 
 /// R350: `DelayAt.player` for whoever's turn is running.
 pub const THIS_TURN: &str = "turn";
 
-/// R1140: the `ctx.data` key of a hand watch's still-watched cards, in pick order.
+/// R1140: a hand watch's still-watched cards, in pick order.
 pub const HAND_WATCH_KEY: &str = "handWatch";
 
-/// `DelayAt.player`: a `PlayerSpec`, or `"turn"` (`THIS_TURN`): whoever's turn runs as it is made.
+/// A `PlayerSpec`, or `"turn"` (`THIS_TURN`): whoever's turn runs as it is made.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum DelayPlayer {
@@ -61,7 +61,7 @@ impl DelayPlayer {
     }
 }
 
-/// When a delayed effect comes due (§2.2); `"turn"` is R350's "end of this turn", whoever's (#90.1).
+/// When it comes due (§2.2); `"turn"` is R350's "end of this turn", whoever's (#90.1).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -71,7 +71,7 @@ pub struct DelayAt {
     pub player: DelayPlayer,
 }
 
-/// The player a `DelayAt` waits for; in setup "turn" is p1's (§2.1).
+/// In setup "turn" is p1's (§2.1).
 fn delay_player(ctx: &EffectContext<'_>, at: &DelayAt) -> PlayerId {
     match at.player.spec() {
         None => ctx.sink.state.active,
@@ -85,7 +85,7 @@ fn delay_player(ctx: &EffectContext<'_>, at: &DelayAt) -> PlayerId {
 #[serde(rename_all = "camelCase")]
 pub struct DelayArgs {
     pub at: DelayAt,
-    /// The step the continuation re-enters (§10.6: "script id + step + captured data").
+    /// §10.6: "script id + step + captured data".
     pub step: String,
     /// The step's `Script` key; `DELAYED_HOOK` by default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -93,37 +93,35 @@ pub struct DelayArgs {
     /// What the continuation carries: its only storage.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub data: Option<IndexMap<String, Value>>,
-    /// R174: the field card this is aimed at; forgotten once it leaves, so never hitting a returner (#50).
+    /// R174: the field card aimed at; forgotten once it leaves, so never hitting a returner (#50).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub watch: Option<String>,
-    /// B5 E27, R458: "your *next* turn": skips this turn's boundary (`DelayedEffect.notBefore`; Classic #37
+    /// B5 E27, R458: "your *next* turn" skips this turn's boundary (`DelayedEffect.notBefore`; Classic #37
     /// Radiant); R241 keeps one made on the other's turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next: Option<bool>,
-    /// R437: the watched card's mark in both views while this waits (#50's purple `steal`); needs `watch` or
-    /// `handWatch`.
+    /// R437: the watched card's mark in both views (#50's purple `steal`); needs `watch` or `handWatch`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mark: Option<CardMark>,
     /// R1140 (ME-HANDMARK, Meditative #76): hand cards aimed at, each watched for its stay (R174): dropped as
-    /// it leaves, the effect with the last. Ones not in hand now are left out. `mark` marks each (R1141); the
-    /// step reads `HAND_WATCH_KEY`.
+    /// it leaves, the effect with the last. `mark` marks each (R1141); the step reads `HAND_WATCH_KEY`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hand_watch: Option<Vec<String>>,
     /// R1181000 (Meditative+ #4): "in N turns": `at.player`'s Nth own turn from now (extra turns count,
-    /// R846), skipping this one as `next` does; R241 keeps an end-of-turn one made on the other's turn.
+    /// R846), skipping this one; R241 keeps an end-of-turn one made on the other's turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turns: Option<i32>,
-    /// R1181000, R169: with `turns`, the controller's countdown badge caption, in both views.
+    /// R1181000, R169: with `turns`, the countdown badge's caption, in both views.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
 }
 
-/// §6.2's "start of your next turn" and "end of turn" (#39, #50, #78). `owner` runs it and orders it by R68's
+/// §6.2's "start of your next turn" and "end of turn" (#39, #50, #78). `owner` runs it, ordered by R68's
 /// `seq`. It never fizzles: the card may leave in the same list (#39) and the entry stays (R76, R86).
 pub fn delay(args: DelayArgs) -> Effect {
     Effect::new("delay", move |ctx| {
-        // R174, R76: aimed at the target's stay; one already gone (#52, #22) fizzles it, not its id's next
-        // card (R78, R83).
+        // R174, R76: aimed at the target's stay; one gone (#52, #22) fizzles it, not its id's next card (R78,
+        // R83).
         if let Some(watch) = &args.watch
             && !stands_since_script_began(ctx, watch)
         {
@@ -153,7 +151,7 @@ pub fn delay(args: DelayArgs) -> Effect {
             phase: args.at.phase,
             player: delay_player(ctx, &args.at),
         };
-        // R1181000: due at this many of `at.player`'s turns started.
+        // R1181000: due at this count of turns started.
         let due_own_turn = args
             .turns
             .map(|turns| ctx.sink.state.players[at.player].turns_started + turns);
@@ -181,7 +179,7 @@ pub fn delay(args: DelayArgs) -> Effect {
                 added: true,
             });
         }
-        // R437: the watched card wears the mark; R1141: each watched hand card too.
+        // R437: the watched card; R1141: each watched hand card.
         if let Some(mark) = &args.mark {
             match &hand_watch {
                 Some(ids) => sync_marks(ctx, &entry.id, mark, ids),
@@ -191,7 +189,7 @@ pub fn delay(args: DelayArgs) -> Effect {
     })
 }
 
-/// R1140: a due entry's `Resume`, with a hand watch's cards under `HAND_WATCH_KEY`.
+/// R1140: with a hand watch's cards under `HAND_WATCH_KEY`.
 pub fn due_resume(entry: &DelayedEffect) -> Resume {
     let mut resume = entry.resume.clone();
     if let Some(ids) = &entry.hand_watch {
@@ -225,7 +223,7 @@ fn next_turn_mark(ctx: &EffectContext<'_>) -> i32 {
     ctx.sink.state.turn + 1
 }
 
-/// R241: the controller's end-of-turn clause made on another's turn, or setup's (`active` is p1, §2.1).
+/// R241: an end-of-turn clause made on another's turn, or setup's (`active` is p1, §2.1).
 fn ends_other_players_turn(ctx: &EffectContext<'_>, at: &DelayAt) -> bool {
     // R350: "this turn" is whoever's runs; none is missed.
     let Some(spec) = at.player.spec() else {
@@ -236,9 +234,9 @@ fn ends_other_players_turn(ctx: &EffectContext<'_>, at: &DelayAt) -> bool {
         && !is_turn_of(ctx.sink.state, ctx.controller)
 }
 
-// Verbs: activate and turn (B5 E27 delayed kinds, E28 rest of the game).
+// Verbs: activate and turn (B5 E27, E28).
 
-/// B5 E27: hooks the engine resolves itself (`run_engine_delayed`); others re-enter their card's step (R126).
+/// B5 E27: hooks `run_engine_delayed` resolves; others re-enter their card's step (R126).
 pub const DELAYED_DESTROY_HOOK: &str = "@delayedDestroy";
 pub const DELAYED_DISCARD_HAND_HOOK: &str = "@delayedDiscardHand";
 /// R963, MD-C4 (Meditative #39.5): an Allure steal's hook.
@@ -246,12 +244,12 @@ pub const DELAYED_ALLURE_HOOK: &str = "@delayedAllure";
 /// R963: an Allured Unit's mark (R437).
 pub const ALLURE_MARK: &str = "allure";
 pub const ALLURE_MARK_COLOR: &str = "pink";
-/// R1850001 (Stinkyscape #110): a delayed Make Radiant's hook.
+/// R1850001 (Stinkyscape #110): a delayed Make Radiant.
 pub const DELAYED_RADIANT_HOOK: &str = "@delayedRadiant";
 /// R1850001: a Duo'd or Squad'd permanent's mark (R437).
 pub const DUO_MARK: &str = "duo";
 pub const DUO_MARK_COLOR: &str = "gold";
-/// R2321001: an end-of-turn destroy's mark (R437; TG #15's Rush Tokens, R2198002).
+/// R2321001: an end-of-turn destroy's (R437; TG #15's Rush Tokens, R2198002).
 pub const END_OF_TURN_MARK: &str = "endOfTurn";
 /// R2321001: its color, a fuse's ember.
 pub const END_OF_TURN_MARK_COLOR: &str = "orange";
@@ -262,7 +260,7 @@ pub const DEADLINE_MARK: &str = "deadline";
 /// R3550006: its color, a final warning's.
 pub const DEADLINE_MARK_COLOR: &str = "crimson";
 
-/// An engine delayed effect's def id and face, `ctx.def_id` first (B5 E14, R546).
+/// Def id and face, `ctx.def_id` first (B5 E14, R546).
 fn maker_of(ctx: &EffectContext<'_>) -> (String, bool) {
     let def_id = ctx
         .def_id
@@ -272,9 +270,9 @@ fn maker_of(ctx: &EffectContext<'_>) -> (String, bool) {
     (def_id, ctx.radiant)
 }
 
-/// `destroyAtNextTurnStart`'s argument: a unit, or a scope read on resolving. No card uses `Scope` since
-/// R8148000 (Classic #20's Radiant face now dooms each Unit there at activation, as `Target`); it stays for the
-/// replays of the versions before, and for the engine's own tests (R767000).
+/// A unit, or a scope read on resolving. No card uses `Scope` since R8148000 (Classic #20's Radiant face
+/// dooms each Unit at activation, as `Target`); it stays for earlier versions' replays and the engine's own
+/// tests (R767000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
@@ -292,8 +290,8 @@ pub enum DestroyAtNextTurnStartArgs {
 }
 
 /// B5 E27, R458, R174 (Classic #20): destroy `target`'s unit at its controller's next turn start (§6.3;
-/// Indestructible ignores it, R46; R59), watching its stay (R76, R83). A kept `scope` reads on resolving;
-/// R750: its Units wear `mark` (`refresh_scope_marks`).
+/// Indestructible ignores it, R46; R59), watching its stay (R76, R83). R750: a kept `scope`'s Units wear
+/// `mark` (`refresh_scope_marks`).
 pub fn destroy_at_next_turn_start(args: DestroyAtNextTurnStartArgs) -> Effect {
     Effect::new("destroyAtNextTurnStart", move |ctx| {
         let (def_id, radiant) = maker_of(ctx);
@@ -343,7 +341,7 @@ pub fn destroy_at_next_turn_start(args: DestroyAtNextTurnStartArgs) -> Effect {
                     data,
                 };
                 let entry = schedule_delayed(ctx, controller, at, resume, Some(unit.id.clone()), None);
-                // R437: the watched unit wears the mark (Classic #20's red aura).
+                // R437: Classic #20's red aura.
                 if let Some(mark) = mark {
                     mark_delayed(ctx, &entry, mark);
                 }
@@ -358,17 +356,17 @@ pub fn destroy_at_next_turn_start(args: DestroyAtNextTurnStartArgs) -> Effect {
 #[serde(rename_all = "camelCase")]
 pub struct KillDeadlineArgs {
     pub target: TargetSpec,
-    /// Radiant: this many The Coins to the owner's hand if it fails.
+    /// Radiant: The Coins to the owner's hand if it fails.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub coins_on_fail: Option<i32>,
-    /// R3557006: "They have N turns": the end of the controller's Nth turn. Absent or below 1: the next.
+    /// R3557006: "They have N turns": ends with the controller's Nth turn. Absent or below 1: the next.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turns: Option<i32>,
 }
 
 /// R3550006 (Stinkyscape+ #94): destroy `target`'s Unit at its controller's next turn end unless it kills
-/// first (`meet_kill_deadlines`; credited kills count, R42, R412). A destroy (§6.3; Indestructible ignores
-/// it, R46) watching its stay (R76, R83) with the `deadline` mark (R437); gone, it fails nothing (R174).
+/// first (`meet_kill_deadlines`; R42, R412). A destroy (§6.3; Indestructible ignores it, R46) watching its
+/// stay (R76, R83) with the `deadline` mark (R437); gone, it fails nothing (R174).
 pub fn kill_deadline(args: KillDeadlineArgs) -> Effect {
     Effect::new("killDeadline", move |ctx| {
         let (def_id, radiant) = maker_of(ctx);
@@ -397,7 +395,7 @@ pub fn kill_deadline(args: KillDeadlineArgs) -> Effect {
             data,
         };
         let owner = ctx.controller;
-        // R3557006: each turn past the first is one more round of both players' turns.
+        // R3557006: each turn past the first adds a round of both players' turns.
         let not_before = next_turn_mark(ctx) + 2 * (args.turns.unwrap_or(1).max(1) - 1);
         let entry = schedule_delayed(ctx, owner, at, resume, Some(unit.id.clone()), Some(not_before));
         mark_delayed(
@@ -411,7 +409,7 @@ pub fn kill_deadline(args: KillDeadlineArgs) -> Effect {
     })
 }
 
-/// R3550006: a kill credited to `killer_id` (R42, R412) drops its deadlines; the sweep takes their marks.
+/// R3550006: a kill credited to `killer_id` (R42, R412) drops its deadlines; the sweep their marks.
 pub fn meet_kill_deadlines(state: &mut GameState, killer_id: &str) {
     state.delayed.retain(|entry| {
         !(entry.resume.hook == DELAYED_KILL_DEADLINE_HOOK && entry.watch.as_deref() == Some(killer_id))
@@ -429,8 +427,8 @@ pub fn allure_enemy_units() -> Effect {
     })
 }
 
-/// R963: what `owner`'s Allure may mark: pile tops by lane, then backrow Units (R1081000); never Dormant
-/// (R1839000), nor, for a Spell's, Immune to Spells (S #150, R4453000).
+/// R963: pile tops by lane, then backrow Units (R1081000); never Dormant (R1839000), nor, for a Spell's,
+/// Immune to Spells (S #150, R4453000).
 fn allure_candidates(ctx: &EffectContext<'_>, owner: PlayerId) -> Vec<CardInstance> {
     let state: &GameState = &*ctx.state;
     let mut units: Vec<CardInstance> = slots_of(opponent_of(owner), Row::Units)
@@ -442,7 +440,7 @@ fn allure_candidates(ctx: &EffectContext<'_>, owner: PlayerId) -> Vec<CardInstan
     units
 }
 
-/// R963: one Allure: steal `unit_id` at `owner`'s next turn start (R174, R437), outliving the Allurer (R76).
+/// R963: steal `unit_id` at `owner`'s next turn start (R174, R437), outliving the Allurer (R76).
 fn schedule_allure(ctx: &mut EffectContext<'_>, owner: PlayerId, unit_id: &str) {
     let (def_id, radiant) = maker_of(ctx);
     let at = DelayedAt {
@@ -467,7 +465,7 @@ fn schedule_allure(ctx: &mut EffectContext<'_>, owner: PlayerId, unit_id: &str) 
     mark_delayed(ctx, &entry, &mark);
 }
 
-/// R8190007: `owner`'s Allure of `unit_id`, if `allure_enemy_units` would mark it now.
+/// R8190007: only if `allure_enemy_units` would mark it now.
 pub fn allure_arriving(ctx: &mut EffectContext<'_>, owner: PlayerId, unit_id: &str) {
     if allure_candidates(ctx, owner)
         .iter()
@@ -477,21 +475,20 @@ pub fn allure_arriving(ctx: &mut EffectContext<'_>, owner: PlayerId, unit_id: &s
     }
 }
 
-/// `allureUnit`'s argument: a Unit by id, or a random enemy.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct AllureUnitArgs {
-    /// The enemy Unit; one `allure_enemy_units` would not mark is not Allured.
+    /// One `allure_enemy_units` would not mark is not Allured.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instance_id: Option<String>,
-    /// No `instanceId`: a random one by match rng (none: no draw, R129).
+    /// No `instanceId`: one by match rng (none: no draw, R129).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub random_enemy: Option<bool>,
 }
 
-/// R5238008: Allure one Unit (named or random) as `allure_enemy_units` does (R963), its controller the
-/// Allurer (a granted hook's holder's controller).
+/// R5238008: Allure one Unit as `allure_enemy_units` does (R963), its controller the Allurer (a granted
+/// hook's holder's controller).
 pub fn allure_unit(args: AllureUnitArgs) -> Effect {
     Effect::new("allureUnit", move |ctx| {
         let owner = ctx.controller;
@@ -510,7 +507,7 @@ pub fn allure_unit(args: AllureUnitArgs) -> Effect {
     })
 }
 
-/// R5865600 (VG #16): the running card Allured by its controller's opponent.
+/// R5865600 (VG #16): the running card, by its controller's opponent.
 pub fn allured_by_enemy() -> Effect {
     Effect::new("alluredByEnemy", move |ctx| {
         let Some(me) = ctx.self_.as_ref().map(|card| card.id.clone()) else {
@@ -523,10 +520,9 @@ pub fn allured_by_enemy() -> Effect {
     })
 }
 
-/// R5238009: the `data` key of who placed a `watch_deaths`, as the step runs as the dead card's controller
-/// (R1882004).
+/// R5238009: who placed a `watch_deaths`, as the step runs as the dead card's controller (R1882004).
 pub const DEATH_WATCH_HOLDER_KEY: &str = "holder";
-/// R5238009: a watch placed with this `data` key gets the dead card's definition id under it.
+/// R5238009: a watch placed with this key gets the dead card's definition id under it.
 pub const DEATH_WATCH_DEF_KEY: &str = "defId";
 
 /// `watchDeaths`'s argument.
@@ -564,7 +560,7 @@ pub fn watch_deaths(args: WatchDeathsArgs) -> Effect {
     })
 }
 
-/// R1876002 (Stinkyscape #37): "Remove every Allure on the field": waiting Allures on field cards are
+/// R1876002 (Stinkyscape #37): "Remove every Allure on the field": those waiting on field cards are
 /// forgotten, marks going at the next sweep (R437); one on a hand card (R1140) stays.
 pub fn remove_allures() -> Effect {
     Effect::new("removeAllures", move |ctx| {
@@ -596,9 +592,8 @@ pub struct DuoRadiantArgs {
     pub target: Option<TargetSpec>,
 }
 
-/// R1850001: make a permanent Radiant at `owner`'s next turn start, watching its stay (R174), public `duo`
-/// mark (R437). Face-up Radiant is skipped; face-down is marked whatever its face, hidden from the other seat
-/// (R177).
+/// R1850001: Radiant at `owner`'s next turn start, watching the card's stay (R174), public `duo` mark (R437).
+/// Face-up Radiant is skipped; face-down is marked whatever its face, hidden from the other seat (R177).
 fn schedule_radiant(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     if card.radiant && !crate::preview::is_face_down(ctx.state, card) {
         return;
@@ -627,8 +622,7 @@ fn schedule_radiant(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     mark_delayed(ctx, &entry, &mark);
 }
 
-/// R1850001 (Stinkyscape #110): `schedule_radiant` for `target` on the field, either side, even after its
-/// maker left (R76).
+/// R1850001 (Stinkyscape #110): `target` on the field, either side, even after its maker left (R76).
 pub fn duo_radiant(args: DuoRadiantArgs) -> Effect {
     Effect::new("duoRadiant", move |ctx| {
         let Some(card) = instance_by_id_or_spec(ctx, None, args.target.as_ref()) else {
@@ -641,7 +635,7 @@ pub fn duo_radiant(args: DuoRadiantArgs) -> Effect {
     })
 }
 
-/// R1850001 (#110 Radiant): `schedule_radiant` for each of the controller's non-Dormant field permanents.
+/// R1850001 (#110 Radiant): each of the controller's non-Dormant field permanents.
 pub fn squad_radiant() -> Effect {
     Effect::new("squadRadiant", move |ctx| {
         let owner = ctx.controller;
@@ -657,7 +651,7 @@ pub fn squad_radiant() -> Effect {
     })
 }
 
-/// `discardHandAtTurnEnd`'s `turn`: this turn's end or the controller's next.
+/// This turn's end or the controller's next.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -676,7 +670,7 @@ impl DiscardHandTurn {
     }
 }
 
-/// R3134000: the `Resume.data` key of a delayed discard's count; absent (older entries), the whole hand.
+/// R3134000: a delayed discard's count; absent (older entries), the whole hand.
 pub const DISCARD_COUNT_KEY: &str = "count";
 
 /// `discardHandAtTurnEnd`'s argument.
@@ -685,13 +679,13 @@ pub const DISCARD_COUNT_KEY: &str = "count";
 #[serde(rename_all = "camelCase")]
 pub struct DiscardHandAtTurnEndArgs {
     pub turn: DiscardHandTurn,
-    /// R3134000: this many random cards (R682), all if fewer (Classic #37). Absent: the whole hand.
+    /// R3134000: random cards (R682), all if fewer (Classic #37). Absent: the whole hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count: Option<i32>,
 }
 
-/// B5 E27, R458, R3134000 (Classic #37): the controller discards their hand (or `count` random cards) at the
-/// end of `this` turn, whoever's (R350), or their `next` (Radiant): a discard (§6.3), seen card by card.
+/// B5 E27, R458, R3134000 (Classic #37): the controller discards their hand (or `count` random cards) at
+/// `this` turn's end, whoever's (R350), or their `next` (Radiant): a discard (§6.3), seen card by card.
 pub fn discard_hand_at_turn_end(args: DiscardHandAtTurnEndArgs) -> Effect {
     Effect::new("discardHandAtTurnEnd", move |ctx| {
         let (def_id, radiant) = maker_of(ctx);
@@ -746,10 +740,10 @@ fn mark_in(data: &IndexMap<String, Value>) -> Option<CardMark> {
     }
 }
 
-/// R750, R437: each waiting marked scoped destroy marks its scope's Units now, as `run_engine_delayed` reads
-/// them; before `marks::sweep_marks` (`triggers::collect_events`).
+/// R750, R437: each waiting marked scoped destroy marks its scope's Units now; before `marks::sweep_marks`
+/// (`triggers::collect_events`).
 pub fn refresh_scope_marks(sink: &mut EngineSink<'_>) {
-    // Read first: neither the context nor `sync_marks` touches `state.delayed`.
+    // Neither the context nor `sync_marks` touches `state.delayed`.
     let waiting: Vec<(String, PlayerId, BoardScope, CardMark)> = sink
         .state
         .delayed
@@ -771,7 +765,7 @@ pub fn refresh_scope_marks(sink: &mut EngineSink<'_>) {
                     ..HookOptions::default()
                 },
             );
-            // MD-B1, R940: harmful — an immune card in a tribal scope is skipped.
+            // MD-B1, R940: harmful: a tribal scope skips an immune card.
             cards_in_scope_aimed(&ctx, &scope, crate::wire::TargetAim::Harm)
                 .iter()
                 .map(|card| card.id.clone())
@@ -781,7 +775,7 @@ pub fn refresh_scope_marks(sink: &mut EngineSink<'_>) {
     }
 }
 
-/// Run an engine delayed kind as its owner; false for a card's step, re-entered by the caller (R126).
+/// False for a card's step, re-entered by the caller (R126).
 pub fn run_engine_delayed(sink: &mut EngineSink<'_>, effect: &DelayedEffect) -> bool {
     let mut ctx = make_context(
         sink,
@@ -805,8 +799,7 @@ pub fn run_engine_delayed(sink: &mut EngineSink<'_>, effect: &DelayedEffect) -> 
             true
         }
         DELAYED_DISCARD_HAND_HOOK => {
-            // R3134000: a count goes through `discard_random`, every "discard N"'s path (R682); none, the
-            // whole hand.
+            // R3134000: a count takes every "discard N"'s path (R682); none, the whole hand.
             let discard = match data.get(DISCARD_COUNT_KEY).and_then(Value::as_i64) {
                 Some(count) => discard_random(DiscardRandomArgs {
                     count: Some(crate::capped_i32(count)),
@@ -886,8 +879,8 @@ pub struct ForRestOfGameArgs {
 }
 
 /// B5 E28, R458 (Classic+ #52): "For the rest of the game: at the start of your turn, …": `step` at each of
-/// `player`'s turn starts from the next (R62's delayed stage, creation order); with `atEnd` (R1861002) at
-/// each end, this one's too if early enough. No `self` (R127); `label`: badge (R169).
+/// `player`'s turn starts from the next (R62's delayed stage); with `atEnd` (R1861002) at each end, this
+/// one's too if early enough. No `self` (R127); `label`: badge (R169).
 pub fn for_rest_of_game(args: ForRestOfGameArgs) -> Effect {
     Effect::new("forRestOfGame", move |ctx| {
         let mut resume = delayed_resume(
@@ -916,8 +909,8 @@ pub struct WatchLaneArgs {
     pub data: Option<IndexMap<String, Value>>,
 }
 
-/// MD-B22, R946 (Meditative #98 Radiant): a `thisTurn` watcher re-entering `step` (under `hook`, default
-/// `RESUME_HOOK`) after a play or summon puts a controller's card in `lane`.
+/// MD-B22, R946 (Meditative #98 Radiant): a `thisTurn` watcher re-entering `step` (under `hook`) after a play
+/// or summon puts a controller's card in `lane`.
 pub fn watch_lane_this_turn(args: WatchLaneArgs) -> Effect {
     Effect::new("watchLaneThisTurn", move |ctx| {
         let mut resume = delayed_resume(
@@ -949,8 +942,8 @@ pub struct WatchSummonsArgs {
 }
 
 /// R5237000 (FvH #4): "for the rest of the game, whenever you summon a Unit": `watch_lane_this_turn`'s
-/// watcher, `never` expiring and in every lane, after each controller's card entering a zone (Units only with
-/// `unitsOnly`); data `instanceId`, `watcher`. No `self` (R127); `label`: badge (R169).
+/// watcher, `never` expiring, in every lane (`unitsOnly`: Units only); data `instanceId`, `watcher`. No
+/// `self` (R127); `label`: badge (R169).
 pub fn watch_summons(args: WatchSummonsArgs) -> Effect {
     Effect::new("watchSummons", move |ctx| {
         let mut resume = delayed_resume(
@@ -982,7 +975,7 @@ pub struct WatchDisenchantsArgs {
     pub data: Option<IndexMap<String, Value>>,
 }
 
-/// R7783003: re-enters `step` after each of the controller's Disenchants.
+/// R7783003: after each of the controller's Disenchants.
 pub fn watch_disenchants(args: WatchDisenchantsArgs) -> Effect {
     Effect::new("watchDisenchants", move |ctx| {
         let mut resume = delayed_resume(
@@ -1011,8 +1004,8 @@ pub struct WatchFirstPlaysArgs {
     pub data: Option<IndexMap<String, Value>>,
 }
 
-/// R1863000 (Stinkyscape #44): "the first time you play each …": a `never` watcher after the controller's
-/// first resolved play (casts too, R70) of each of `def_ids`, `defId` in the data.
+/// R1863000 (Stinkyscape #44): "the first time you play each …": a `never` watcher of the controller's first
+/// resolved play (casts too, R70) of each of `def_ids`, `defId` in the data.
 pub fn watch_first_plays(args: WatchFirstPlaysArgs) -> Effect {
     Effect::new("watchFirstPlays", move |ctx| {
         let mut resume = delayed_resume(
@@ -1046,7 +1039,7 @@ pub struct WatchCritsArgs {
     pub data: Option<IndexMap<String, Value>>,
 }
 
-/// R7782009: a `never` crit watcher re-entering `step`, `sourceId` in its data.
+/// R7782009: a `never` crit watcher, `sourceId` in its data.
 pub fn watch_crits(args: WatchCritsArgs) -> Effect {
     Effect::new("watchCrits", move |ctx| {
         let mut resume = delayed_resume(

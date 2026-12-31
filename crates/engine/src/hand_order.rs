@@ -1,12 +1,12 @@
 //! Hand neighbours (Stinkyscape+ E8, R3558001, R3558002): a hand card's aura on the cards beside it, and the
 //! pairs that meet.
 //!
-//! A `handAura` lend goes to the lender's left neighbour when `Right`, its right one when `Left`; the lent
-//! card is Radiant while it holds and priced by its cost. A card that leaves the hand, or was made Radiant on
-//! its own, keeps its Radiance. Nothing here draws from the rng, so lends never move a game's hash.
+//! A `handAura` lends to the lender's left neighbour when `Right`, its right one when `Left`; the lent card
+//! is Radiant while it holds and priced by its cost. A card that leaves the hand, or was made Radiant on its
+//! own, keeps its Radiance. Nothing here draws from the rng, so lends never move a game's hash.
 //!
-//! A `HandMeet` pair waits until its two cards sit side by side in the hand (R3558002), then both become
-//! Radiant at once. Only the owner's view marks a waiting card (R97).
+//! A `HandMeet` pair waits until its cards sit side by side in the hand (R3558002), then both become Radiant.
+//! Only the owner's view marks a waiting card (R97).
 
 use indexmap::IndexMap;
 
@@ -17,12 +17,12 @@ use crate::state::{CardInstance, GameState, active_first, find_instance, find_in
 use crate::texts::Feature;
 use crate::wire::{GameEvent, PlayerId};
 
-/// R3558002: the mark a card of a waiting pair wears in its owner's hand view.
+/// R3558002: a waiting card's mark in its owner's hand view.
 pub const MEET_MARK: &str = "meet";
 /// R3558002: that mark's color.
 pub const MEET_MARK_COLOR: &str = "gold";
 
-/// R3558001: what `card`'s price moves by: the `cost` of every neighbour's `handAura` entry aimed at it.
+/// R3558001: the summed `cost` of every neighbour's `handAura` aimed at `card`.
 pub fn hand_aura_cost_delta(state: &GameState, card: &CardInstance) -> i32 {
     let Some((player, at)) = crate::query::hand_index(state, &card.id) else {
         return 0;
@@ -53,8 +53,8 @@ pub fn hand_aura_cost_delta(state: &GameState, card: &CardInstance) -> i32 {
     delta
 }
 
-/// R3558001: every card lent Radiance now, id to its side and lender, in walk order, the first lender kept. A
-/// cost-only lend (`radiant: false`) leaves no record.
+/// R3558001: every card lent Radiance now, id to its side and lender, the first lender kept. A cost-only lend
+/// (`radiant: false`) leaves no record.
 fn wanted_lends(state: &GameState) -> IndexMap<String, (PlayerId, String)> {
     let mut wanted: IndexMap<String, (PlayerId, String)> = IndexMap::new();
     if !state.may_have(Feature::hand_aura) {
@@ -91,8 +91,8 @@ fn wanted_lends(state: &GameState) -> IndexMap<String, (PlayerId, String)> {
     wanted
 }
 
-/// R3558001: bring the recorded lends up to the hands at the settled point. An unwanted lend's card loses the
-/// Radiance only if still in its side's hand; a wanted card becomes Radiant as a lend.
+/// R3558001: bring the recorded lends up to the hands. An unwanted lend's card loses the Radiance only if
+/// still in its side's hand; a wanted card becomes Radiant as a lend.
 pub fn sync_hand_auras(sink: &mut EngineSink<'_>) {
     let wanted = wanted_lends(sink.state);
     if wanted.is_empty() && sink.state.radiance_lends.is_none() {
@@ -103,7 +103,7 @@ pub fn sync_hand_auras(sink: &mut EngineSink<'_>) {
         if wanted.contains_key(&lend.card) {
             return true;
         }
-        // No longer wanted: a card still in its side's hand loses the lent Radiance.
+        // Only a card still in its side's hand loses the lent Radiance.
         let live = find_instance(sink.state, &lend.card).cloned();
         let owed_back = live.as_ref().is_some_and(|live| {
             live.radiant
@@ -162,7 +162,7 @@ pub fn sync_hand_auras(sink: &mut EngineSink<'_>) {
     sink.state.radiance_lends = if lends.is_empty() { None } else { Some(lends) };
 }
 
-/// R3558001: drop `card_id`'s lend; a card made Radiant on its own keeps the face.
+/// R3558001: a card made Radiant on its own keeps the face.
 pub fn forget_lend(state: &mut GameState, card_id: &str) {
     if let Some(lends) = state.radiance_lends.as_mut() {
         lends.retain(|lend| lend.card != card_id);
@@ -172,12 +172,12 @@ pub fn forget_lend(state: &mut GameState, card_id: &str) {
     }
 }
 
-/// R3558002: wait for `meet`'s two cards to sit side by side in its player's hand.
+/// R3558002: wait for `meet`'s cards to sit side by side.
 pub fn add_meet(state: &mut GameState, meet: crate::state::HandMeet) {
     state.hand_meets.get_or_insert_with(Vec::new).push(meet);
 }
 
-/// R3558002: the other card of a waiting pair holding `id`, while both sit in its player's hand.
+/// R3558002: `id`'s partner in a waiting pair, while both sit in its player's hand.
 pub fn meets_partner(state: &GameState, id: &str) -> Option<String> {
     for meet in state.hand_meets.iter().flatten() {
         let other = if meet.left == id {
@@ -197,8 +197,8 @@ pub fn meets_partner(state: &GameState, id: &str) -> Option<String> {
     None
 }
 
-/// R3558002: run every waiting pair in creation order. A pair with a card out of its player's hand is
-/// dropped; one side by side meets, leftmost card first, at the meet's price.
+/// R3558002: run every waiting pair in creation order. One with a card out of its player's hand is dropped;
+/// one side by side meets, leftmost card first, at the meet's price.
 pub fn meet_pairs(sink: &mut EngineSink<'_>) {
     let meets: Vec<crate::state::HandMeet> = sink.state.hand_meets.clone().unwrap_or_default();
     for meet in meets {

@@ -2,6 +2,6 @@
 
 export type LoadoutDeck = { 
 /**
- * Optional builder label; messages fall back to `Deck <n>`.
+ * Messages fall back to `Deck <n>`.
  */
 name?: string, cards: Array<string>, };

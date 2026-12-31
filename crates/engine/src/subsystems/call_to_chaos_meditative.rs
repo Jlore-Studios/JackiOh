@@ -1,5 +1,5 @@
 //! Meditative #95 Call to Chaos (SPEC §8.8 row 95, R28, R87, R423, R436, R1240–R1244, R3135001): its ten
-//! effects, which Core #95's `call_to_chaos.rs` rolls and resolves, each built as it resolves (`lazy_part`,
+//! effects, rolled and resolved by Core #95's `call_to_chaos.rs`, each built as it resolves (`lazy_part`,
 //! R87, R113). Entry 9 is the engine's own rest-of-game effect (R458, R1241), so the table never leans on a
 //! card file. `CHAOS_MED_EFFECTS_V0_6_6H` precedes #4154 (R4154305) and `CHAOS_MED_EFFECTS_V0_6_7K` #4285
 //! (R4285005), for the kept scripts' replays (R767000).
@@ -108,7 +108,7 @@ pub fn eternal_step() -> Hook {
 }
 
 /// 1. R1242, R3135001: the hand's non-Immutable cards (R23) fused into one (R77, R102, R469) plus
-///    `CHAOS_MED_FUSE_COPIES` copy (R57's riders), at `cost`; a lone card is priced and copied unfused.
+///    `CHAOS_MED_FUSE_COPIES` copy (R57's riders), at `cost`; a lone card is only priced and copied.
 ///    `fused` is hidden (R470).
 fn fuse_entry(cost: i32) -> Effect {
     entry("fuse", move |_ctx| {
@@ -281,8 +281,8 @@ fn build_acclaimed() -> Effect {
     })
 }
 
-/// 7. R1244: enemy permanents on the field bounced at once (R747, R11, R4), each in a hand Nerfed (a Degrade,
-///    R386), hidden (R177, R440).
+/// 7. R1244: enemy permanents bounced at once (R747, R11, R4), each in a hand Nerfed (a Degrade, R386),
+///    hidden (R177, R440).
 fn build_bounce() -> Effect {
     entry("bounce", |ctx| {
         let scope: BoardScope = json_as(json!({ "side": "enemy", "rows": ["units", "backrow"] }));
@@ -333,7 +333,7 @@ fn build_eternal() -> Effect {
 }
 
 /// §8.8 row 95's entries in print order; `chaosRolled` names each `label` to both players (R432, R373, R436).
-/// Cut by #4154 (R4154305), #4285 (R4285005) and #5700 (R5700054).
+/// Cut by #4154 (R4154305), #4285 (R4285005), #5700 (R5700054).
 pub const CHAOS_MED_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fuse",
@@ -398,7 +398,7 @@ pub const CHAOS_MED_EFFECTS: &[ChaosEffectDef] = &[
     },
 ];
 
-/// R767000, R5700054: the entries before issue #5700, for `script_before_5700`'s replays.
+/// R767000, R5700054: before issue #5700, for `script_before_5700`'s replays.
 pub const CHAOS_MED_EFFECTS_BEFORE_5700: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fuse",
@@ -463,7 +463,7 @@ pub const CHAOS_MED_EFFECTS_BEFORE_5700: &[ChaosEffectDef] = &[
     },
 ];
 
-/// R4285005, R767000: §8.8 row 95's entries through v0.6.7k, for `script_v0_6_7k`'s replays.
+/// R4285005, R767000: §8.8 row 95 through v0.6.7k, for `script_v0_6_7k`'s replays.
 pub const CHAOS_MED_EFFECTS_V0_6_7K: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fuse",
@@ -528,7 +528,7 @@ pub const CHAOS_MED_EFFECTS_V0_6_7K: &[ChaosEffectDef] = &[
     },
 ];
 
-/// R4154305, R767000: §8.8 row 95's entries through v0.6.6h, for `script_v0_6_6h`'s replays.
+/// R4154305, R767000: §8.8 row 95 through v0.6.6h, for `script_v0_6_6h`'s replays.
 pub const CHAOS_MED_EFFECTS_V0_6_6H: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fuse",

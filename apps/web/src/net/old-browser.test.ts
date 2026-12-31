@@ -22,6 +22,7 @@ const ENTRY_URL = `${ORIGIN}/assets/index-test.js`;
 const ENGLISH = "Your browser is too old for JackiOh. Update it, or try another one.";
 const CHINESE = "你的浏览器版本太旧，无法运行 JackiOh。请更新浏览器，或换一个试试。";
 const SPANISH = "Tu navegador es demasiado antiguo para JackiOh. Actualízalo o prueba con otro.";
+const PORTUGUESE = "Seu navegador é antigo demais para o JackiOh. Atualize-o ou tente outro.";
 const INDONESIAN = "Perambanmu terlalu lawas untuk JackiOh. Perbarui, atau coba peramban lain.";
 const KOREAN = "브라우저가 너무 오래되어 JackiOh를 실행할 수 없어요. 업데이트하거나 다른 브라우저를 써 보세요.";
 const TURKISH = "Tarayıcın JackiOh için çok eski. Onu güncelle veya başka bir tarayıcı dene.";
@@ -233,6 +234,27 @@ describe("public/old-browser.js (#9591)", () => {
       window.localStorage.clear();
       if (saved !== null) window.localStorage.setItem(LOCALE_STORAGE_KEY, saved);
       load({ modules: false, language, languages });
+      await vi.advanceTimersByTimeAsync(WAIT_MS);
+      expect(lines().map((line) => line.textContent), name).toEqual([expected]);
+      expect(lines().map((line) => line.getAttribute("lang")), name).toEqual([lang]);
+      lines()[0]?.remove();
+    }
+  });
+
+  it("R9591000 says it in Portuguese for a Portuguese browser, a saved choice of Portuguese and a Portuguese page", async () => {
+    const cases: [name: string, page: string, saved: string | null, languages: string[], expected: string, lang: string][] = [
+      ["a Portuguese page", "pt-BR", null, ["en-US"], PORTUGUESE, "pt-BR"],
+      ["a saved choice of Portuguese", "en", "pt-BR", ["en-US"], PORTUGUESE, "pt-BR"],
+      ["a Brazilian browser with nothing saved", "en", null, ["pt-BR", "en"], PORTUGUESE, "pt-BR"],
+      ["a browser from Portugal", "en", null, ["pt-PT"], PORTUGUESE, "pt-BR"],
+      ["a saved choice of English in a Portuguese browser", "en", "en", ["pt-BR"], ENGLISH, "en"],
+      ["a Spanish browser before Portuguese", "en", null, ["es", "pt-BR"], SPANISH, "es"],
+    ];
+    for (const [name, page, saved, languages, expected, lang] of cases) {
+      document.documentElement.setAttribute("lang", page);
+      window.localStorage.clear();
+      if (saved !== null) window.localStorage.setItem(LOCALE_STORAGE_KEY, saved);
+      load({ modules: false, languages });
       await vi.advanceTimersByTimeAsync(WAIT_MS);
       expect(lines().map((line) => line.textContent), name).toEqual([expected]);
       expect(lines().map((line) => line.getAttribute("lang")), name).toEqual([lang]);

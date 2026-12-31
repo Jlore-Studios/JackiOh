@@ -28,6 +28,7 @@ use crate::lobby::{changed, conflict};
 use crate::seats::Taken;
 use crate::social::friends::are_friends;
 use crate::social::live::{nudge_battlegrounds_lobby, send_battlegrounds_invite};
+use crate::social::presence::{Status, standings};
 use crate::social::{PlayerRef, no_content, not_found};
 
 /// Unknown, expired, blocked, and to a member's route not theirs: one answer (§9.4).
@@ -391,18 +392,25 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     ))
 }
 
-/// `GET /api/battlegrounds/lobbies`: `{lobby}`, the code of the caller's own or null.
+/// `GET /api/battlegrounds/lobbies`: `{lobby}`, the code of the caller's own or null, read as opening it is:
+/// a caller a block removed is dropped here and answered null (R9258000). No code is guessed, so none is claimed.
 pub async fn mine(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_profile(&req)?;
     let held = one_tx!(app.db, |t| t
         .bg_lobbies_of(std::slice::from_ref(&profile.id))
         .await?)?;
-    let code = held
-        .iter()
-        .find(|lobby| lobby.open_at(now_ms()))
-        .map(|lobby| lobby.code.as_str());
-    Ok(ok(json!({ "lobby": code })))
+    let found = held.iter().find(|lobby| lobby.open_at(now_ms()));
+    let lobby = match found {
+        None => None,
+        Some(found) => match load(app, &found.code, &profile.id).await {
+            // The host may have removed them since `held` was read.
+            Ok(lobby) => Some(lobby).filter(|lobby| lobby.seat_of(&profile.id).is_some()),
+            Err(error) if error.code == ApiErrorCode::NotFound => None,
+            Err(error) => return Err(error),
+        },
+    };
+    Ok(ok(json!({ "lobby": lobby.map(|lobby| lobby.code) })))
 }
 
 /// `GET /api/battlegrounds/lobbies/:code`, for whoever holds the code.
@@ -606,7 +614,8 @@ pub async fn ready(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `POST /api/battlegrounds/lobbies/:code/invite` `{profileId}`, any member's to a friend no member is blocked
-/// from, `204`: a frame over `/ws/social`, on the challenges' hourly allowance (R3730005).
+/// from, `204`: a frame over `/ws/social`, on the challenges' hourly allowance (R3730005). A friend in a
+/// game is refused `busy`, one offline `offline`, with a challenge's words (R10542000).
 pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_profile(&req)?;
@@ -619,8 +628,21 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
         .into_iter()
         .map(|member| (member.to_string(), friend_id.clone()))
         .collect();
-    let welcome = one_tx!(app.db, Some(&profile.id), |t| {
-        are_friends(&mut t, &profile.id, &friend_id).await? && t.blocks_between_many(&pairs).await?.is_empty()
+    let (welcome, status) = one_tx!(app.db, Some(&profile.id), |t| {
+        let welcome = are_friends(&mut t, &profile.id, &friend_id).await?
+            && t.blocks_between_many(&pairs).await?.is_empty();
+        let status = if welcome {
+            match t.profiles_get_by_id(&friend_id).await? {
+                Some(friend) => standings(&mut t, app, &profile.id, std::slice::from_ref(&friend))
+                    .await?
+                    .get(&friend_id)
+                    .map(|standing| standing.status),
+                None => None,
+            }
+        } else {
+            None
+        };
+        (welcome, status)
     })?;
     if !welcome {
         return Err(not_found("that player isn't your friend"));
@@ -630,6 +652,11 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     }
     if lobby.empty_seat().is_none() {
         return Err(full());
+    }
+    match status {
+        Some(Status::Online) => {}
+        Some(Status::InMatch) => return Err(conflict("busy", "They're playing a game right now.")),
+        _ => return Err(conflict("offline", "They're not online.")),
     }
     let from = serde_json::to_value(PlayerRef::of(&profile))
         .map_err(|error| ApiError::internal(error.to_string()))?;
