@@ -11876,6 +11876,7 @@
           "claude": "strong"
         }
       },
+      "waiting_comment": 8246081345,
       "wip": {
         "at": "2026-12-31T03:48:55Z",
         "provider": "claude-8",
