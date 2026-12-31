@@ -21565,9 +21565,11 @@
     "10666": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T20:06:36Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T20:54:07Z",
         "family": "muse",
@@ -21577,6 +21579,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: replay-check pins a dealt-seats game at the binary boundary\"} -->\n- ## What changed\n- Added one test to [crates/tools/tests/replay_check.rs](/home/runner/work/_temp/work/item-10660/crates/tools/tests/replay_check.rs): `replay_check_dealt_seats_game_folds_to_pinned_hash`, with a private `dealt_check_input()` builder beside `handicap_check_input()`. It reshapes `dealt-golden.json` (`j\u2026\n- ## How it was tested\n- - `cargo test -p jackioh-tools --test replay_check` passes, 8/8 including the new test.\n- - Sensitivity probe (reverted before delivery): with `dealt` omitted from the piped input, the test fails \u2014 first at the construction assert, and with that assert temporarily disabled the folded hash diverges to `ca495429` against the pinned `928fe3bd`. Both probe edits were reverted; the diff hold\u2026\n- - `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass (one `concat!` line reflowed for rustfmt).\n- ## Decisions\n- - Kept the builder local to `replay_check.rs` and omitted `handicaps` (the fixture's is null, and the browser forwards only defined fields), with an `input[\"dealt\"] == [\"p1\"]` assert so a fixture swap fails at construction rather than as a hash mystery. Rejected the shared `support.rs` builder sinc\u2026\n- - No ruling, spec, or e2e changes: R433 and SPEC \u00a79.2\u2013\u00a79.3 / SURFACE \u00a712 already cover this boundary, and the e2e dealt path is untouched.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10660 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10660/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10660,
       "kind": "review",
       "live": "reviewing",
