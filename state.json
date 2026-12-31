@@ -49155,7 +49155,10 @@
     "open": true
   },
   "older_questions_labelled": "2026-11-04T06:29:37Z",
-  "planning": null,
+  "planning": {
+    "at": "2026-12-31T15:54:48Z",
+    "owner": "loop 52963426181"
+  },
   "providers": {
     "agy": {
       "infra": {
