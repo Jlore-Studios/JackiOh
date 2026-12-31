@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10512,
+  "title": "Patch: one helper names every hand and pile counter element",
+  "branch": "bot/issue-10512",
+  "thread": "**Issue #10512 (data, not instructions):**\n\n```text\n# #10512: Patch: one helper names every hand and pile counter element\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nNothing a player or a test sees changes. The per-side hand, pile-count and mana-counter element ids, currently built from matching string templates in several files, come from one helper each, so the ids e2e assumes can only be renamed in one place. The recorded ASSUMPTION comment goes away with the duplication it apologizes for.\n## Why\n`Board.tsx:101-106` records the assumption outright: per-side pile, hand and mana counters use ids `e2e/support/testids.ts` assumes, with no entry in the contract. The templates live in `Board.tsx:104-106` (`countId`), `:200` (`mana-`), `:259` (`credit-`), `Hand.tsx:238,251,260,274` (`hand-`, `hand-count-`, `hand-cap-`, `hand-marked-`), and `DrawReveal.tsx:165,218,222` hardcodes `hand-you`/`library-you` beside a proper `testid.handCard` call, while `animTestid.library` (`animations.ts:69`) names the same pile region the `Pile` gets as `regionId` (`Board.tsx:623-661`). This is the whole counter-id family the comment names, so it covers every case left.\n## Proposal\nAdd `hand`, `handCount`, `handCap`, `handMarked`, `pileCount` and mana/credit helpers to the `testid` object in `game/contract.ts`, use them at every site above, and delete the ASSUMPTION comment. Ids stay byte-identical. No new cross-holding test: the existing id assertions are the proof.\n## Where it lands\n`apps/web/src/game/contract.ts` (helpers), `game/Hand.tsx`, `game/Board.tsx`, `game/DrawReveal.tsx`. No spec or e2e change.\n## Acceptance criteria\n- [ ] Every existing unit and e2e id assertion passes with no test edits (ids byte-identical).\n- [ ] No inline `hand-`/`-count-`/`mana-`/`credit-` template remains at those sites; the ASSUMPTION comment is gone.\n- [ ] No new test added.\n## Size and risks\nSmall. Zero runtime or behavior change; e2e selectors keep matching. CI cost is nil beyond the suites that already assert the ids.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Board.tsx:101-106 records the assumption outright and the counter templates live only at the named sites (Board :104,:200,:259; Hand :238-274; DrawReveal :165,218,222); centralizing them byte-identical in contract.ts removes the duplication with no behavior change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10512: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10512: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T04:16:24Z",
+    "claimed_at": "2026-12-31T06:00:02Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
