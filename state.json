@@ -12074,7 +12074,7 @@
         "provider": "claude-4",
         "round_tier": "strong",
         "rounds_on": 10454,
-        "rounds_used": 0,
+        "rounds_used": 2,
         "since": "2026-12-31T01:35:01Z",
         "source": "cross-review",
         "until": "2026-12-31T02:44:26Z"
