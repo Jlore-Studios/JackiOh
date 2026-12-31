@@ -2512,5 +2512,9 @@
   "{name}: choose twice (1 of 2)": "{name}：选择两次（第1次，共2次）",
   "{name}: choose twice (2 of 2)": "{name}：选择两次（第2次，共2次）",
   "{a} | {b}": "{a} | {b}",
-  "{card} {attack}/{health}": "{card} {attack}/{health}"
+  "{card} {attack}/{health}": "{card} {attack}/{health}",
+  "Lock a draft pile": "锁定一个轮选牌堆",
+  "Choose a draft pile to take from": "选择一个轮选牌堆来拿取",
+  "Choose cards in your graveyard to put on top of your deck": "选择你墓地中的牌置于你的牌库顶",
+  "number: buys": "购买次数"
 }

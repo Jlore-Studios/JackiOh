@@ -1053,7 +1053,7 @@ describe("R711000 internationalisation and reader language", () => {
     expect(failures).toEqual([]);
   });
 
-  it("R10100000 t() reads a finished engine sentence whole in Chinese, Spanish and Indonesian, and leaves a username alone", async () => {
+  it("R10100000 t() reads a finished engine sentence whole in every language that is on, and leaves a username alone", async () => {
     const sentences = [
       // A Heroic Power's label, a crafted Field Spell's two effects, a badge that is a card's printed text, a number's name.
       "Deal 2 damage to all enemies. Your hero gains 2 Armor",
@@ -1084,8 +1084,24 @@ describe("R711000 internationalisation and reader language", () => {
         "Sihir berikutnya mendapatkan Gema +1",
         "Jumlah kali (2)",
       ],
+      ko: [
+        "모든 적에게 피해 2 주기. 내 영웅이 방어도 2 얻기",
+        "죽음의 메아리: 무작위 책 2장을 내 손패에 넣습니다.",
+        "내 손패와 덱의 모든 카드를 두 번 버프하기",
+        "다음 주문이 잔상 +1 얻음",
+        "횟수 (2)",
+      ],
+      fr: [
+        "Inflige 2 dégâts à tous les ennemis. Ton héros gagne 2 Armure",
+        "Râle d'agonie\u00a0: ajoute 2 Livres au hasard à ta main.",
+        "Renforce deux fois chaque carte de ta main et de ton deck",
+        "Le prochain Sort gagne Écho +1",
+        "Fois (2)",
+      ],
     };
-    for (const locale of ["zh-CN", "es", "id"] as const) {
+    // A language turned on later owes its five here too.
+    expect(Object.keys(want).sort()).toEqual(SHOWN_LOCALES.filter((locale) => locale !== "en").sort());
+    for (const locale of Object.keys(want) as Locale[]) {
       await setLocale(locale);
       expect(sentences.map((sentence) => t(sentence)), locale).toEqual(want[locale]);
       // A player's own words are no sentence of the engine's.

@@ -3189,6 +3189,10 @@ sentences:
   "{name}: choose twice (2 of 2)": "{name}: pilih dua kali (2 dari 2)"
   "{a} | {b}": "{a} | {b}"
   "{card} {attack}/{health}": "{card} {attack}/{health}"
+  "Lock a draft pile": "Kunci satu tumpukan draft"
+  "Choose a draft pile to take from": "Pilih satu tumpukan draft untuk diambil kartunya"
+  "Choose cards in your graveyard to put on top of your deck": "Pilih kartu di kuburanmu untuk ditaruh di atas deckmu"
+  "number: buys": "pembelian"
 cards:
   core-001:
     from: "7f8c1af4-e93097b5"
