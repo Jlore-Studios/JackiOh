@@ -45193,10 +45193,7 @@
     "open": true
   },
   "older_questions_labelled": "2026-11-04T06:29:37Z",
-  "planning": {
-    "at": "2026-12-31T07:07:32Z",
-    "owner": "loop 52918544448"
-  },
+  "planning": null,
   "providers": {
     "agy": {
       "infra": {
