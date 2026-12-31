@@ -134,8 +134,9 @@
 //! `CHANGED_JLARDS_MAX_GAMES` Jlards games on seeds picked from `1..=CHANGED_JLARDS_SEARCH_SEEDS`, since a
 //! shop cannot be forced: every changed id is held once before any is held
 //! `CHANGED_JLARDS_DEALS_PER_CARD` times. A failure prints a `reproduce:` line with `--jlards`, and ids no
-//! played seed held print in a `changed jlards passed over:` line. A change with no Jlards id plays
-//! nothing new.
+//! played seed held print in a `changed jlards passed over:` line. Each of those seeds is then played again
+//! by the `quick` AI on both seats, its `reproduce:` line naming `jlards-sim`. A change with no Jlards id
+//! plays nothing new.
 //!
 //! # The daily run's size (#3113, R6079000)
 //!
@@ -161,6 +162,7 @@ use std::time::Instant;
 
 use anyhow::{Context, bail};
 use indexmap::{IndexMap, IndexSet};
+use jackioh_ai::{JlardsPolicy, JlardsRecord, play_jlards};
 use jackioh_cards::{CATALOG, register_all, shipped_versions};
 use jackioh_engine::config::JLARDS_EDITION;
 use jackioh_engine::jlards::JlardsSetup;
@@ -173,10 +175,11 @@ use jackioh_engine::{
     AI_DIFFICULTY, AI_PLAYOUT_STEP_CAP, Action, ActionBody, BACKROW_ZONES, CardDef, CardInstance, CardType,
     CreateGameOptions, DECK_SIZE, DeckMark, Difficulty, DuosActionBody, DuosDecks, DuosEvent, DuosSeat,
     DuosState, EARLIER_DECK_SIZE, FoldArgs, FoldError, FoldResult, Format, GameEvent, GameState,
-    HUMAN_HANDICAP, Handicap, LastBoardEntry, LastBoardInput, PLAYER_IDS, PerPlayerOpt, Phase, PlayerId,
-    ReduceResult, Rng, SetName, SetupKind, TURN_CAP_PLAYER_TURNS, UNIT_ZONES, begin_game, create_game,
-    create_recorded_game, find_instance, fold, has_standing_draw_offer, hash_state, legal_actions,
-    made_by_a_rule, mulligan_owed, opponent_of, reduce, seat_to_act, subsystems, validate_setup,
+    HUMAN_HANDICAP, Handicap, LastBoardEntry, LastBoardInput, PLAYER_IDS, PerPlayer, PerPlayerOpt, Phase,
+    PlayerId, ReduceResult, Rng, SetName, SetupKind, TURN_CAP_PLAYER_TURNS, UNIT_ZONES, begin_game,
+    create_game, create_recorded_game, find_instance, fold, has_standing_draw_offer, hash_state,
+    legal_actions, made_by_a_rule, mulligan_owed, opponent_of, reduce, seat_to_act, subsystems,
+    validate_setup,
 };
 use jackioh_run::battlegrounds::{BgContent, bg_content};
 use jackioh_run::config::{BG_HAND_MAX, RUN_ARTIFACT_LEVEL_MAX, RUN_DECK_MAX, RUN_STARTER_SIZE, RUN_TIERS};
@@ -191,6 +194,7 @@ use crate::changed;
 use crate::fused_pairs;
 use crate::gate::MS_PER_SECOND;
 use crate::golden::{carrier_or_refusal, force_into, resolve_force};
+use crate::jlards_sim::record_fault;
 
 /// `cargo jackioh fuzz [--from N] [--seeds N] [--handicap | --duos | --jlards | --regress] [--cards ids|set [--radiant]]`
 /// (SURFACE §12).
@@ -628,6 +632,9 @@ struct JlardsRotation {
     passed: usize,
     passed_over: Vec<String>,
     failed: Vec<String>,
+    ai_passed: usize,
+    /// Each failed AI game and its `reproduce:` line.
+    ai_faults: Vec<String>,
 }
 
 /// The changed-Jlards rotation (#10476). Prints the run, its `reproduce:` and passed-over lines, and which
@@ -650,6 +657,7 @@ fn play_changed_jlards_rotation(jlards_ids: &[String]) -> JlardsRotation {
     };
     if !rotation.seeds.is_empty() {
         play_jlards_rotation_seeds(&held, &mut rotation);
+        play_jlards_ai_seeds(&mut rotation, quick_jlards_game);
     }
     if let Some(line) = jlards_passed_over_line(&rotation.passed_over) {
         println!("{line}");
@@ -708,6 +716,68 @@ fn play_jlards_rotation_seeds(held: &[String], rotation: &mut JlardsRotation) {
         listed(&played),
         listed(&never)
     );
+}
+
+fn quick_jlards_game(seed: &str) -> JlardsRecord {
+    let quick = JlardsPolicy::parse("quick").expect("quick parses");
+    play_jlards(seed, &PerPlayer::new(quick, quick))
+}
+
+/// Plays the rotation seed `seed` again: `--join -` makes `jlards-sim` seed it as `GameSetup::stream` does.
+pub(crate) fn jlards_ai_replay(seed: u32) -> String {
+    format!("cargo jackioh jlards-sim --seed jackioh-fuzz --from {seed} --games 1 --join -")
+}
+
+/// Plays `rotation.seeds` with the AI (#10635), under no set preview, as the replay line does. `play` is a
+/// parameter so a test can plant a fault.
+fn play_jlards_ai_seeds(rotation: &mut JlardsRotation, play: fn(&str) -> JlardsRecord) {
+    record_panic_locations();
+    let started_at = Instant::now();
+    let seeds = rotation.seeds.clone();
+    let ran = u32::try_from(seeds.len()).unwrap_or(u32::MAX);
+    let played = seeds.clone();
+    let outcome = crate::seed_watch::watched(
+        "changed jlards AI, by index",
+        0,
+        ran,
+        |at| jlards_ai_replay(seeds[at as usize]),
+        move |at| {
+            let game = GameSetup::jlards(played[at as usize]).stream("");
+            // `play_jlards` catches the policy's panics only, not the engine's.
+            panic::catch_unwind(AssertUnwindSafe(|| play(&game))).map_or_else(
+                |payload| Some(format!("panicked: {}", panic_message(payload.as_ref()))),
+                |record| record_fault(&record),
+            )
+        },
+    );
+    for ((at, seed), result) in (0..).zip(&seeds).zip(outcome.results) {
+        let fault = match result {
+            Some(None) => {
+                rotation.ai_passed += 1;
+                continue;
+            }
+            Some(Some(fault)) => fault,
+            None if outcome.stalled.contains(&at) => "stalled".to_string(),
+            None => "was not run, for another game stalled".to_string(),
+        };
+        let lines = format!(
+            "jlards AI game of seed {seed} {fault}\n  reproduce: {}",
+            jlards_ai_replay(*seed)
+        );
+        println!("{lines}");
+        rotation.ai_faults.push(lines);
+    }
+    println!(
+        "  {} of {ran} passed with the AI; {}s",
+        rotation.ai_passed,
+        round(started_at.elapsed().as_secs_f64())
+    );
+    if !rotation.ai_faults.is_empty() {
+        rotation.failed.push(format!(
+            "the changed Jlards rotation: {} of {ran} AI games failed",
+            rotation.ai_faults.len()
+        ));
+    }
 }
 
 /// The sorted `bg_ids` the Battlegrounds rotation can force, and the ones no lobby can hold, with why.
@@ -11212,6 +11282,7 @@ pub(crate) mod tests {
             assert!(rotation.failed.is_empty(), "{:?}", rotation.failed);
             assert_eq!(rotation.seeds.len(), CHANGED_JLARDS_DEALS_PER_CARD as usize);
             assert_eq!(rotation.passed, rotation.seeds.len());
+            assert_eq!(rotation.ai_passed, rotation.seeds.len());
             assert_eq!(rotation.passed_over, ["no-such-card"]);
             assert_eq!(
                 jlards_passed_over_line(&rotation.passed_over).as_deref(),
@@ -11221,7 +11292,104 @@ pub(crate) mod tests {
             for seed in &rotation.seeds {
                 assert!(jlards_held_ids(*seed).contains("jlorejlards-009"), "seed {seed}");
             }
-            assert!(play_changed_jlards_rotation(&[]).seeds.is_empty());
+            let none = play_changed_jlards_rotation(&[]);
+            assert!(none.seeds.is_empty());
+            assert_eq!(none.ai_passed, 0);
+        }
+
+        #[test]
+        fn changed_jlards_ai_games_open_the_shop_that_holds_the_card() {
+            let changed = "jlorejlards-009";
+            let shops = jlards_shops();
+            let seed = jlards_rotation_seeds(&shops, &ids(&[changed]))[0];
+            let record = quick_jlards_game(&GameSetup::jlards(seed).stream(""));
+            let piles: Vec<&str> = record.piles.iter().map(|pile| pile.def_id.as_str()).collect();
+            assert!(piles.contains(&changed), "seed {seed}: {piles:?}");
+            let _preview = preview_every_set();
+            let setup = GameSetup::jlards(seed);
+            let state = create_game(&setup.create_options((Vec::new(), Vec::new())));
+            let dealt = state.jlards.expect("a Jlards game has a shop").piles;
+            assert_eq!(record.piles, dealt, "seed {seed}");
+        }
+
+        #[test]
+        fn changed_jlards_ai_faults_fail_the_rotation() {
+            fn clean(seed: &str) -> JlardsRecord {
+                JlardsRecord {
+                    seed: seed.to_string(),
+                    result: Some(GameResult {
+                        winner: Winner::Draw,
+                        reason: GameOverReason::TurnCap,
+                    }),
+                    turns: 1,
+                    piles: Vec::new(),
+                    bought: Default::default(),
+                    played: Default::default(),
+                    valor: Default::default(),
+                    health: Default::default(),
+                    rows: Vec::new(),
+                    log: Vec::new(),
+                    decisions: Default::default(),
+                    nodes: Default::default(),
+                    most_nodes: Default::default(),
+                    fallbacks: 0,
+                    faults: Vec::new(),
+                }
+            }
+            type Planted = fn(&str) -> JlardsRecord;
+            let cases: [(Planted, &str); 5] = [
+                (
+                    |seed| JlardsRecord {
+                        faults: vec!["1 panic(s) caught".to_string()],
+                        ..clean(seed)
+                    },
+                    "faulted: 1 panic(s)",
+                ),
+                (
+                    |seed| JlardsRecord {
+                        faults: vec!["refused EndTurn".to_string()],
+                        ..clean(seed)
+                    },
+                    "faulted: refused",
+                ),
+                (
+                    |seed| JlardsRecord {
+                        fallbacks: 1,
+                        ..clean(seed)
+                    },
+                    "fell back 1",
+                ),
+                (
+                    |seed| JlardsRecord {
+                        result: None,
+                        ..clean(seed)
+                    },
+                    "never finished",
+                ),
+                (|_| panic!("planted"), "panicked: planted"),
+            ];
+            let replayed = |play| {
+                let mut rotation = JlardsRotation {
+                    seeds: vec![3, 8],
+                    ..JlardsRotation::default()
+                };
+                play_jlards_ai_seeds(&mut rotation, play);
+                rotation
+            };
+            let passed = replayed(clean);
+            assert_eq!(passed.ai_passed, 2);
+            assert!(passed.failed.is_empty() && passed.ai_faults.is_empty());
+            for (play, said) in cases {
+                let rotation = replayed(play);
+                assert_eq!(rotation.ai_passed, 0, "{said}");
+                assert_eq!(rotation.failed.len(), 1, "{said}");
+                assert_eq!(rotation.ai_faults.len(), 2, "{said}");
+                for (lines, seed) in rotation.ai_faults.iter().zip([3, 8]) {
+                    assert!(lines.contains(said), "{lines}");
+                    let replay = format!("  reproduce: {}", jlards_ai_replay(seed));
+                    assert!(lines.ends_with(&replay), "{lines}");
+                }
+            }
         }
 
         #[test]
