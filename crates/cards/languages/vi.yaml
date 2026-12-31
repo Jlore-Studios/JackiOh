@@ -889,7 +889,7 @@ sentences:
   "{whose} backrow slot {lane} is closed for the rest of the fight": "Ô hàng sau {lane} {whose} bị đóng đến hết trận chiến"
   "{whose} graveyard is shuffled into a new deck": "Mộ địa {whose} được xáo thành bộ bài mới"
   "{whose} lane {lane} is closed for the rest of the fight": "Làn {lane} {whose} bị đóng đến hết trận chiến"
-  "{target} got {attack}/{health}": "{target} thành {attack}/{health}"
+  "{target} got {attack}/{health}": "{target} nhận {attack}/{health}"
   "{target} healed {amount}": "{target} hồi {amount} máu"
   "{target} lost its Divine Shield": "{target} mất Khiên Thánh"
   "{target} lost {keyword}": "{target} mất {keyword}"
@@ -1045,7 +1045,7 @@ sentences:
   "A counter on a Unit or a hero: at the start of its controller's turn it takes that much piercing damage, every turn": "Dấu trên Đơn Vị hay Anh Hùng: vào đầu lượt của người điều khiển nó, nó chịu từng đó sát thương Xuyên Giáp, mỗi lượt"
   "Give back spent mana, never above your max mana": "Trả lại mana đã dùng, không vượt quá mana tối đa của bạn"
   "You have that much less mana next turn": "Bạn có ít hơn từng đó mana trong lượt tiếp theo"
-  "A Bound card is chained in your hand and can't be played until its turns run out": "Lá Bị Trói bị xích trên tay bạn và không thể đánh ra cho đến khi hết lượt"
+  "A Bound card is chained in your hand and can't be played until its turns run out": "Lá Bị Trói bị xích trên tay bạn và không thể đánh ra cho đến khi hết số lượt bị Trói của nó"
   "Raise a card to its Radiant form. In hand or deck: cost unchanged, stats and text swap to the radiant form.": "Nâng lá lên dạng Rạng Rỡ. Trên tay hay trong bộ bài: chi phí không đổi, chỉ số và chữ đổi sang dạng Rạng Rỡ."
   "Cry: Rotate every card on the field one step left or right. Cards crossing to your opponent's side are Bounced and cost (0). Overload ({mana}).": "Khai Trận: Xoay mọi lá trên sân một bước sang trái hoặc phải. Lá sang phía đối thủ bị Trả Về và có chi phí (0). Quá Tải ({mana})."
   "Start of turn: Choose twice: Nothing, exile your deck's bottom card, lose {loss} Health or a Spikey Pillow.\nAfter {downsides|downside|downsides}, make your hand Radiant.": "Đầu lượt: Chọn hai lần: Không gì cả, Trục Xuất lá dưới cùng bộ bài, mất {loss} Máu hoặc một Gối Gai.\nSau {downsides} tác hại, biến cả tay bài thành Rạng Rỡ."
@@ -1234,8 +1234,8 @@ sentences:
   "Brittle 5\nAura: Your Start and End of turn effects trigger {extra|additional time|additional times}.\nActivate: Discover a Start or End of turn card.": "Mục Nát 5\nHào Quang: Đầu lượt và Cuối lượt của bạn phát động thêm {extra} lần.\nKích Hoạt: Khám Phá lá Đầu lượt hoặc Cuối lượt."
   "Brittle 5\nStart of turn: A random Starship Piece in your hand costs ({discount}) less. If you have none, add a random Radiant one.": "Mục Nát 5\nĐầu lượt: Chi phí của một Linh Kiện Phi Thuyền ngẫu nhiên trên tay bạn giảm ({discount}). Nếu không có, thêm một lá Rạng Rỡ ngẫu nhiên."
   "Durability 4\nEvery {kills} Units your Spells destroy: Spell Damage +{spellDamage}.\nActivate: Add a random Radiant damaging Spell to your hand.": "Độ Bền 4\nPhép của bạn tiêu diệt mỗi {kills} Đơn Vị: Sát Thương Phép +{spellDamage}.\nKích Hoạt: Thêm một Phép Rạng Rỡ ngẫu nhiên có gây sát thương."
-  "Durability 3\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random luck-based card to your hand.": "Độ Bền 3\nCứ mỗi {kills} Đơn Vị bạn tiêu diệt: bên bạn nhận May Mắn +{lucky}.\nKích Hoạt: Thêm một lá ngẫu nhiên dựa vào vận may vào tay bạn."
-  "Durability 4\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random Radiant luck-based card to your hand.": "Độ Bền 4\nBạn tiêu diệt mỗi {kills} Đơn Vị: bên bạn May Mắn +{lucky}.\nKích Hoạt: Thêm một lá Rạng Rỡ ngẫu nhiên dựa vào vận may."
+  "Durability 3\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random luck-based card to your hand.": "Độ Bền 3\nCứ mỗi {kills} Đơn Vị bạn tiêu diệt: bên bạn nhận May Mắn +{lucky}.\nKích Hoạt: Thêm một lá ngẫu nhiên thuộc loại may rủi vào tay bạn."
+  "Durability 4\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random Radiant luck-based card to your hand.": "Độ Bền 4\nBạn tiêu diệt mỗi {kills} Đơn Vị: bên bạn May Mắn +{lucky}.\nKích Hoạt: Thêm một lá Rạng Rỡ ngẫu nhiên thuộc loại may rủi."
   "Lucky 1\nCry: Flip {coins|coin|coins}. Summon a Radiant Minion on 0 heads, Crystal Miner on 1, Gold Miner on 2 or Minion Miner on 3.": "May Mắn 1\nKhai Trận: Tung {coins} đồng xu, triệu hồi bản Rạng Rỡ. 0 mặt ngửa: Tay Sai; 1: Thợ Mỏ Pha Lê; 2: Thợ Mỏ Vàng; 3: Thợ Mỏ Tay Sai."
   "Reveals when your Unit would die on their turn: Bounce it and make it Radiant. With Ranged, it can attack once from hand; then it's resummoned.": "Lật khi Đơn Vị của bạn sắp chết trong lượt của họ: Trả Về nó và biến nó thành Rạng Rỡ. Với Tầm Xa, nó có thể tấn công một lần từ trên tay; rồi được triệu hồi lại."
   "Ranged; hits apply Toxic.\nHeroic: Mercy Is Not Forgiveness, Caressing Moonlight, Twilight Trill or Gentle but Cruel.\nMighty at {instances} hits dealt.": "Tầm Xa; đòn gây Nhiễm Độc.\nAnh Dũng: Nhân Từ Không Phải Tha Thứ, Ánh Trăng Vuốt Ve, Tiếng Chiều Tà hoặc Dịu Dàng Nhưng Tàn Nhẫn.\nHùng Mạnh khi gây {instances} đòn."
@@ -3607,8 +3607,8 @@ cards:
   meditative-101:
     from: "4708c8bc-2e01305a"
     name: "Con Nghiện Gacha"
-    base: "Khai Trận: Thêm một lá ngẫu nhiên dựa vào vận may vào tay bạn. Cho nó May Mắn {lucky}."
-    radiant: "Kích Hoạt: Thêm một lá ngẫu nhiên dựa vào vận may vào tay bạn. Cho nó May Mắn {lucky}."
+    base: "Khai Trận: Thêm một lá ngẫu nhiên thuộc loại may rủi vào tay bạn. Cho nó May Mắn {lucky}."
+    radiant: "Kích Hoạt: Thêm một lá ngẫu nhiên thuộc loại may rủi vào tay bạn. Cho nó May Mắn {lucky}."
   meditative-102:
     from: "1d12e35b-4b8841b6"
     name: "Hầu Nam Mèo SSR+"
@@ -8598,8 +8598,8 @@ cards:
   vainglorious-105:
     from: "f225a93b-a1f856b7"
     name: "Tập Sự Cược Lớn"
-    base: "Khai Trận: Trong phần còn lại của trận, nhận May Mắn +{lucky}.\nTrăng Trối: Thêm {cards} lá ngẫu nhiên dựa vào vận may vào tay bạn."
-    radiant: "Khai Trận: Trong phần còn lại của trận, nhận May Mắn +{lucky}.\nTrăng Trối: Thêm {cards} lá Rạng Rỡ ngẫu nhiên dựa vào vận may vào tay bạn."
+    base: "Khai Trận: Trong phần còn lại của trận, nhận May Mắn +{lucky}.\nTrăng Trối: Thêm {cards} lá ngẫu nhiên thuộc loại may rủi vào tay bạn."
+    radiant: "Khai Trận: Trong phần còn lại của trận, nhận May Mắn +{lucky}.\nTrăng Trối: Thêm {cards} lá Rạng Rỡ ngẫu nhiên thuộc loại may rủi vào tay bạn."
   vainglorious-106:
     from: "4c1d33f7-c06b4372"
     name: "Lyra"
@@ -8949,8 +8949,8 @@ cards:
   vainglorious-170:
     from: "d05869a0-2574c0ec"
     name: "Hội Cai Nghiện Gacha"
-    base: "Độ Bền 3\nKích Hoạt: Thêm một lá ngẫu nhiên dựa vào vận may vào tay bạn. Cho nó Phân Giải và, nếu tung đồng xu trúng, May Mắn +{lucky}."
-    radiant: "Độ Bền 4\nKích Hoạt: Thêm một lá ngẫu nhiên dựa vào vận may vào tay bạn. Cho nó Phân Giải và, nếu tung đồng xu trúng, May Mắn từ +1 đến +{mostLucky}."
+    base: "Độ Bền 3\nKích Hoạt: Thêm một lá ngẫu nhiên thuộc loại may rủi vào tay bạn. Cho nó Phân Giải và, nếu tung đồng xu trúng, May Mắn +{lucky}."
+    radiant: "Độ Bền 4\nKích Hoạt: Thêm một lá ngẫu nhiên thuộc loại may rủi vào tay bạn. Cho nó Phân Giải và, nếu tung đồng xu trúng, May Mắn từ +1 đến +{mostLucky}."
   vainglorious-171:
     from: "e39aee48-831ca0fe"
     name: "Lời Thề Vai Trò"
@@ -9162,8 +9162,8 @@ cards:
   vainglorious-202:
     from: "37362ecc-1943255b"
     name: "Cục Chặn Giấy"
-    base: "Độ Bền 3\nMỗi khi bạn đã tiêu diệt thêm {kills} Đơn Vị, bên bạn nhận May Mắn +{lucky}.\nKích Hoạt: Thêm một lá ngẫu nhiên dựa vào vận may vào tay bạn."
-    radiant: "Độ Bền 4\nMỗi khi bạn đã tiêu diệt thêm {kills} Đơn Vị, bên bạn nhận May Mắn +{lucky}.\nKích Hoạt: Thêm một lá Rạng Rỡ ngẫu nhiên dựa vào vận may vào tay bạn."
+    base: "Độ Bền 3\nMỗi khi bạn đã tiêu diệt thêm {kills} Đơn Vị, bên bạn nhận May Mắn +{lucky}.\nKích Hoạt: Thêm một lá ngẫu nhiên thuộc loại may rủi vào tay bạn."
+    radiant: "Độ Bền 4\nMỗi khi bạn đã tiêu diệt thêm {kills} Đơn Vị, bên bạn nhận May Mắn +{lucky}.\nKích Hoạt: Thêm một lá Rạng Rỡ ngẫu nhiên thuộc loại may rủi vào tay bạn."
     previews:
       "Each time you have destroyed {kills} more Units": "Mỗi khi bạn đã tiêu diệt thêm {kills} Đơn Vị"
   vainglorious-203:

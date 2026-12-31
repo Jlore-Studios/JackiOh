@@ -2197,7 +2197,7 @@ describe("R9596000 a language that is not finished", () => {
     // each fits best" as "merged".
     const slips = [
       /(Phép|Môi Trường)( Rạng Rỡ)? gây sát thương (Rạng Rỡ )?ngẫu nhiên/,
-      /vận may (Rạng Rỡ|ngẫu nhiên)/,
+      /(vận may|may rủi) (Rạng Rỡ|ngẫu nhiên)/,
       /\p{L} (có )?Phóng Đại ngẫu nhiên/u,
       /(?<!mana )tối đa -\d/,
       /Trục Xuất lá của bạn/,
@@ -2210,6 +2210,19 @@ describe("R9596000 a language that is not finished", () => {
       "hoặc {mana} mana, tối đa -1 mỗi lượt.",
       "Khai Trận: Trục Xuất lá của bạn.",
       "mỗi lá vào chỗ hợp nhất.",
+    ].entries()) expect(bad).toMatch(slips[index]!);
+    const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
+    const wrong = files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slips.some((slip) => slip.test(line))));
+    expect(wrong).toEqual([]);
+  });
+  it("#9614 Vietnamese says a stat change is one, how long a card stays Bound, and which cards a random pick is from", () => {
+    // A review found "got -2/-3" as "became -2/-3", "until its turns run out" as "until the turn ends", and "a random
+    // luck-based card" as "a card at random, by luck".
+    const slips = [/thành \{attack\}\/\{health\}/, /cho đến khi hết lượt/, /ngẫu nhiên dựa vào/];
+    for (const [index, bad] of [
+      "{target} thành {attack}/{health}",
+      "không thể đánh ra cho đến khi hết lượt",
+      "Thêm một lá ngẫu nhiên dựa vào vận may vào tay bạn.",
     ].entries()) expect(bad).toMatch(slips[index]!);
     const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
     const wrong = files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slips.some((slip) => slip.test(line))));
