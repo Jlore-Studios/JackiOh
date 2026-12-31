@@ -14497,11 +14497,15 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10531,
           10507
         ],
         "building": [],
         "ends": "2026-12-31T08:09:02Z",
         "paths": [
+          "apps/web/src/game/Board.tsx",
+          "apps/web/src/game/Hand.tsx",
+          "apps/web/src/jlards/Purse.tsx",
           "apps/web/src/game/animations.ts"
         ],
         "since": "2026-12-31T06:09:02Z"
