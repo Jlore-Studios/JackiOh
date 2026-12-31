@@ -528,10 +528,12 @@ function faceTexts(cards: Readonly<Record<string, FrenchCard>>): Array<[string, 
 type TrCards = {
   readonly sentences: Readonly<Record<string, string>>;
   readonly terms: Readonly<Record<string, unknown>>;
-  readonly cards: Readonly<Record<string, { readonly name?: string }>>;
+  readonly cards: Readonly<Record<string, TrCard>>;
 };
 
-/** Every Turkish string the two files hold: the interface, the card sentences, the terms and the card names. */
+type TrCard = { readonly name?: string; readonly base?: string; readonly radiant?: string; readonly previews?: Readonly<Record<string, string>> };
+
+/** Every Turkish string the two files hold: the interface, the card sentences, the terms and the cards. */
 function turkishStrings(): string[] {
   const found: string[] = [];
   const take = (value: unknown): void => {
@@ -543,17 +545,38 @@ function turkishStrings(): string[] {
   const cards = trCards as unknown as TrCards;
   take(cards.sentences);
   take(cards.terms);
-  for (const entry of Object.values(cards.cards)) take(entry.name);
+  take(cards.cards);
   return found;
 }
+
+/** Every card face the Turkish file translates, its English first: [id and face, English, Turkish]. */
+function turkishFaces(): [where: string, english: string, turkish: string][] {
+  return Object.entries((trCards as unknown as TrCards).cards).flatMap(([id, entry]) =>
+    (["base", "radiant"] as const).flatMap((face): [string, string, string][] => {
+      const own = entry[face];
+      return own === undefined ? [] : [[`${id} ${face}`, card(id)[face].text, own]];
+    }),
+  );
+}
+
+/** Names the interface's file words another way: there the same English is a word of its own, not the card. */
+const TURKISH_OTHER_SENSES: ReadonlySet<string> = new Set([
+  "Second Wind", // the hero's breath, in a sentence's small letters
+  "Burn", // the counter, Yanık; the card is a verb
+  "Clockwork", // a card back, in a sentence's small letters
+  "Undo", // a button, in a sentence's small letters
+]);
+
+/** The faces that write one of the English's numbers as a word, and why. */
+const TURKISH_NUMBER_WORDS: ReadonlySet<string> = new Set([]);
 
 /**
  * A placeholder with an ending or a question particle hung on it. Turkish endings change with the filled-in
  * word, so nothing that changes may follow `}`, not even past a closing quote: `{name}'yi`, `"{name}"yi`,
- * `{name} mı`, `{name} da`. A capital stays allowed (`{damage}X`).
+ * `{name} mı`, `{name} da`, nor past the bracket of a cost, `({mana})'e`. A capital stays allowed (`{damage}X`).
  */
 function hangsEnding(text: string): boolean {
-  return /}(?:"|“|”)?('|’|[a-zçğıöşü])/.test(text) || /}(?:"|“|”)? (mı|mi|mu|mü|de|da)(?![a-zçğıöşü])/.test(text);
+  return /}\)?(?:"|“|”)?('|’|[a-zçğıöşü])/.test(text) || /}\)?(?:"|“|”)? (mı|mi|mu|mü|de|da)(?![a-zçğıöşü])/.test(text);
 }
 
 /** The interface lines whose `{name}` is a player, the only ones that may call it "oyuncu". */
@@ -576,9 +599,45 @@ const TURKISH_WORDS: readonly { readonly english: RegExp; readonly says: RegExp;
   { english: /\bpity\b/i, says: /garanti/i },
   { english: /\b[Cc]hallenge/, says: /meydan oku/i },
   { english: /\bpermanents?\b/, says: /kalıcı kart/i },
-  { english: /\bheads\b/, says: /tura/ },
-  { english: /\btails\b/, says: /yazı/ },
+  { english: /\bheads\b/, says: /tura/i },
+  { english: /\btails\b/, says: /yazı/i },
+  { english: /\bbusted\b/i, says: /[Çç]ığrından çıkmış|ÇIĞRINDAN ÇIKMIŞ/ },
+  { english: /\bGauntlet\b/, says: /Arena/ }, // lanes shut in to fight, never the glove (eldiven)
+  { english: /\bCreated\b(?! by)/, says: /Yaratılan/, never: /Yaratılmış/ }, // the tag, not "Created by {name}"
+  { english: /\bPareto Optimal\b/, says: /Pareto Optimal/ },
+  { english: /\bAyy tokens?\b/, says: /Ayy Jetonu/, never: /\} Jeton/ }, // the Tiny Asteroids beside it are no Tokens
+  { english: /\bthen its hero\b/, says: /tarafındaki kahraman/ }, // a bare "kahramanına" is the reader's own
+  // A bare "its" goes to the nearest noun, so what is this card's own says so (#10311's review).
+  { english: /\b(?:Death|End of turn|Start of turn): (?:Deal damage equal to|Double) (?:\{[^}]*\} )?its Attack\b/, says: /[Bb]u(?:nun| kartın) saldırısı/ },
+  { english: /\bSet its Attack to\b/, says: /[Bb]u kartın saldırısını/ },
+  { english: /(?:^|\n|\. )Costs \(\{discount\}\) less (?:for each|if)\b/, says: /[Bb]u kartın bedeli/ },
+  { english: /\bWhen you gain a non-mana resource, it costs\b/, says: /bu kartın bedeli/ },
+  { english: /\bcosts? \(\{\w+\}\) and (?:is|becomes) Radiant\b/, says: /Işıltılı hâle gelir/ }, // the card, not its cost
+  { english: /\bFreeze this\b/, says: /\bbu kartı dondur/i },
+  { english: /\bFuse\b[^.]* into this\b/, says: /(?:bu kartla|bununla) birleş/, never: /[Bb]u karta/ },
+  // A label inside a sentence is in quotes, or it says when to act: "at the end of the turn, trigger your effects".
+  { english: /\bEnd of turn (?:effects?|card)\b/, says: /“Tur sonunda”/, never: /(?<!“)Tur (?:başında|sonunda) (?:etki|ve|veya)/ },
+  { english: /\bAI plays .*\beach of your turns\b/, says: /Senin her turunu/ }, // else "its turn", the AI's own
+  { english: /\ball your Felinors\b/, says: /senin tüm Felinor kartların/ },
+  { english: /\byour (?:Drones \+|future Scanning Probes)/, says: /kendi Drone Birimlerin|senin sonraki Tarama Sondası/ },
+  { english: /\bInfuse this with none\b/, says: /ne kadar can aşılanacağını seç: hiç/, never: /[Hh]içbiri/ }, // it needs a negative verb
+  { english: /\bPlace \{smokes\b[^.]* on either side\b/, says: /her birini istediğin tarafa/ }, // each picks its own side, R9663034
 ];
+
+/** Names whose last vowel is said another way than it is written, so their endings follow the sound. */
+const TURKISH_SAID_OTHERWISE: ReadonlySet<string> = new Set([
+  "Allen", "API", "Claude", "Drone", "fender", "Gary", "iPad", "Jlore", "Joracle", "Max", "Rager", "Wagtoggle",
+]);
+
+/** The endings after an apostrophe whose vowel is not of its word's kind (a, ı, o, u or e, i, ö, ü): `Gemisi'nı`. */
+function clashingEndings(text: string): string[] {
+  return [...text.matchAll(/(?<![A-Za-zÇĞİÖŞÜçğıöşü])([A-Za-zÇĞİÖŞÜçğıöşü]+)['’]([a-zçğıöşü]+)/g)].flatMap(([whole, word = "", ending = ""]) => {
+    const last = word.toLocaleLowerCase("tr").match(/[aıoueiöü](?=[^aıoueiöü]*$)/)?.[0];
+    const first = ending.match(/[aıoueiöü]/)?.[0];
+    if (last === undefined || first === undefined || TURKISH_SAID_OTHERWISE.has(word)) return [];
+    return "aıou".includes(last) === "aıou".includes(first) ? [] : [whole];
+  });
+}
 
 /** The numbers written out in a sentence, its placeholders left out. */
 function writtenNumbers(text: string): string[] {
@@ -591,7 +650,10 @@ describe("R9596000 Turkish", () => {
     expect(hangsEnding("\u201c{name}\u201d'yi")).toBe(true);
     expect(hangsEnding("{name} m\u0131")).toBe(true);
     expect(hangsEnding("{name} da")).toBe(true);
+    expect(hangsEnding("({mana})'e")).toBe(true);
+    expect(hangsEnding("({mana}) da")).toBe(true);
     expect(hangsEnding("{damage}X")).toBe(false);
+    expect(hangsEnding("({mana}) bedelli")).toBe(false);
     expect(hangsEnding("{name} kart\u0131n\u0131")).toBe(false);
     const bad = turkishStrings().filter(hangsEnding);
     expect(bad).toEqual([]);
@@ -637,7 +699,8 @@ describe("R9596000 Turkish", () => {
 
   it("R9596000 Turkish keeps one word for each thing", () => {
     for (const { english, says, never } of TURKISH_WORDS) {
-      const lines = pairs().filter(([key]) => english.test(key));
+      const faces = turkishFaces().map(([, text, own]): [string, string] => [text, own]);
+      const lines = [...pairs(), ...faces].filter(([key]) => english.test(key));
       expect(lines.length, String(english)).toBeGreaterThan(0);
       const wrong = lines.filter(([, turkish]) => !says.test(turkish) || never?.test(turkish) === true);
       expect(wrong.filter(([key]) => key !== "A battle cry"), String(english)).toEqual([]);
@@ -650,6 +713,32 @@ describe("R9596000 Turkish", () => {
       const kept = writtenNumbers(turkish);
       return !/Best of 1|1st place/.test(english) && writtenNumbers(english).some((number) => !kept.includes(number));
     });
+    expect(wrong).toEqual([]);
+  });
+
+  it("R9596000 Turkish endings after an apostrophe agree with their word", () => {
+    expect(clashingEndings("Drone Savaş Gemisi'nı çağır")).toEqual(["Gemisi'nı"]);
+    expect(clashingEndings("Drone Savaş Gemisi'ni çağır, Drone'u ve Baku'nun")).toEqual([]);
+    expect(turkishStrings().flatMap(clashingEndings)).toEqual([]);
+  });
+
+  it("R9596000 Turkish cards keep every number the English writes", () => {
+    const faces = turkishFaces();
+    expect(faces.length).toBeGreaterThan(3000);
+    const lost = faces.filter(([where, english, turkish]) => {
+      const kept = writtenNumbers(turkish);
+      return !TURKISH_NUMBER_WORDS.has(where) && writtenNumbers(english).some((number) => !kept.includes(number));
+    });
+    expect(lost).toEqual([]);
+  });
+
+  it("R9596000 Turkish gives a card one name in both its files", () => {
+    const named = Object.entries((trCards as unknown as TrCards).cards).filter(([id]) => card(id).name in (trInterface as Dictionary));
+    expect(named.length).toBeGreaterThan(100);
+    const wrong = named
+      .filter(([id]) => !TURKISH_OTHER_SENSES.has(card(id).name))
+      .filter(([id, entry]) => (trInterface as Dictionary)[card(id).name] !== entry.name)
+      .map(([id, entry]) => [id, entry.name, (trInterface as Dictionary)[card(id).name]]);
     expect(wrong).toEqual([]);
   });
 });
