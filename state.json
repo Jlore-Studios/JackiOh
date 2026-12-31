@@ -17595,10 +17595,12 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "at": "2026-12-31T13:33:35Z",
+        "at": "2026-12-31T14:24:54Z",
         "built_by": "claude-7",
         "by": "`claude` (strong)",
-        "sha": "b797989634cd0cdb50afe7236246e421a9382ae2"
+        "carried_from": "b797989634cd0cdb50afe7236246e421a9382ae2",
+        "resolved_by": "`claude` (strong)",
+        "sha": "a2d545f47ff0f614d9eb6402a20655b20a178171"
       },
       "died": 0,
       "difficulty": "hard",
