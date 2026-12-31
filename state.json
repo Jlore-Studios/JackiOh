@@ -17150,7 +17150,8 @@
     "10562": {
       "owner": "muse-2",
       "owner_since": "2026-12-31T11:49:10Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10563": {
       "owner": "muse-2",
@@ -72127,13 +72128,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T23:26:59Z",
-        "number": 7120,
-        "title": "Patch: player statistics the device refused to keep say so, with Try again",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T19:11:35Z",
         "number": 7081,
         "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
@@ -73523,6 +73517,13 @@
         "at": "2026-12-31T11:48:22Z",
         "number": 10560,
         "title": "Patch: Battlegrounds bots sell to afford their tier-up on curve",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T11:49:21Z",
+        "number": 10562,
+        "title": "Patch: the perf suite pins its Battlegrounds lobbies and Jlards games",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
