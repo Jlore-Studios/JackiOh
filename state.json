@@ -18154,7 +18154,7 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": ""
       },
-      "interruptions": 0,
+      "interruptions": 1,
       "issue": 10423,
       "kind": "revise",
       "live": "fixing-ci",
