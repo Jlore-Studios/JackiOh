@@ -17877,6 +17877,8 @@
       }
     },
     "10576": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T11:43:53Z",
@@ -17890,8 +17892,11 @@
         "trail": "ds 20 > /tmp/i10533-fuzz.log 2>&1; echo \\\"fuzz exit $?\\\"; tail -5 /tmp/i10533-fuzz.log\\ncat /tmp/clau\u2026\n- Bash: {\"command\": \"timeout 115 bash -c 'until grep -qa \\\"Executable\\\\|^error\\\" /tmp/i10533-tests.log; do sleep 3; done'; grep -a \\\"Executable\\\\|error\\\\|Finished\\\" /tmp/i10533-tests.log; tail -6 /tmp/claude\u2026\n- Bash: {\"command\": \"head -c 1500 /tmp/i10533-fuzz.log\"}\n- said: Every tool check passes, and so do 20 fuzz seeds. The debug test build is still compiling.\n- Bash: {\"command\": \"timeout 115 bash -c 'until grep -qa \\\"Executable\\\\|^error\\\" /tmp/i10533-tests.log; do sleep 3; done'; grep -a \\\"Executable\\\\|error\\\\|Finished\\\" /tmp/i10533-tests.log; ps aux | grep -v gr\u2026\n- Bash: {\"command\": \"timeout 115 bash -c 'until grep -qa \\\"Executable\\\\|^error\\\" /tmp/i10533-tests.log; do sleep 2; done'; grep -a \\\"Executable\\\\|error\\\\|Finished\\\" /tmp/i10533-tests.log\"}\n- said: If the engine binaries are already linked, I can run them without waiting for the cards crate.\n- Bash: {\"command\": \"cd /home/runner/work/JackiOh/JackiOh/target/debug/build; ls -la --time-sort=yes -d jackioh-{engine,cards,ai}/*/out/* 2>/dev/null | grep -v \\\"\\\\.d$\\\\|rmeta\\\\|rlib\\\" | awk '{print $5,$8,$9\u2026\n- Bash: {\"command\": \"find /home/runner/work/JackiOh/JackiOh/target/debug/build -path \\\"*out/*\\\" -type f -executable -mmin -40 \\\\( -name \\\"rules*\\\" -o -name \\\"jackioh_*\\\" -o -name \\\"ai-*\\\" \\\\) -printf '%TT %s\u2026\n- said: Only the pre-fix `rules_3` binary is there, so there's nothing new to run yet. Restarting the build with more jobs would throw away the compiles in progress, so I'll keep waiting.\n- Bash: {\"command\": \"timeout 58 bash -c 'until grep -qa \\\"Executable\\\\|^error\\\" /tmp/i10533-tests.log; do sleep 2; done'; grep -a \\\"Executable\\\\|error\\\" /tmp/i10533-tests.log; find /home/runner/work/JackiOh/\u2026\n- said: The new `rules_3` is linked, so I can run it now, along with the engine and AI unit tests.\n- Bash: {\"command\": \"D=/home/runner/work/JackiOh/JackiOh/target/debug/build\\n( cd crates/engine && timeout 100 $D/jackioh-engine/584234a52e7bc847/out/rules_3-584234a52e7bc847 two_man combat taunt attack > /t\u2026\n- said: Both new tests now pass. Still to run: the whole rules suite, the cards tests, the AI tests and clippy.\n- Bash: {\"command\": \"echo \\\"- green: rules_3 two_man 13/13, engine lib 461; spec/comments/patches/catalog checks ok; fuzz 20 seeds ok. Left: rules, rules_2, cards, ai two_man, clippy\\\" >> .bot-notes.md\\nD=/h\u2026\n- Bash: {\"command\": \"timeout 110 bash -c 'until grep -qa \\\"Executable\\\\|^error\\\" /tmp/i10533-tests.log; do sleep 2; done'; grep -a \\\"Executable\\\\|error\\\" /tmp/i10533-tests.log; ps aux | grep -v grep | grep -\u2026\n- Bash: {\"command\": \"D=/home/runner/work/JackiOh/JackiOh/target/debug/build\\nR2=$(find $D/jackioh-engine -name 'rules_2-*' -type f -executable -mmin -10); echo $R2\\n( cd crates/engine && timeout 55 $R2 --tes\u2026\n- said: `rules_2` passes. There are now 2 idle cores and 8 GB free, so clippy can run in its own target directory. I'll replace my queued job with just the AI build so nothing runs twice.\n- Bash: {\"command\": \"P=$(pgrep -f \\\"cargo.* test --no-run .*--test ai$\\\" | head -1); PP=$(ps -o ppid= -p $P); ps -o pid,args -p $P,$PP | cut -c1-200; kill $PP $P; sleep 1; pgrep -af \\\"test --no-run\\\" | cut -\u2026\n- Bash: {\"command\": \"CARGO_TARGET_DIR=/tmp/i10533-clippy-target cargo clippy -j2 -p jackioh-engine --all-targets -- -D warnings > /tmp/i10533-clippy.log 2>&1; echo \\\"clippy exit $?\\\"; tail -5 /tmp/i10533-cli\u2026\n- Bash: {\"command\": \"cargo test --no-run -j2 -p jackioh-engine -p jackioh-cards -p jackioh-ai --features jackioh-engine/testkit --test ai > /tmp/i10533-ai.log 2>&1; echo \\\"ai build exit $?\\\"; grep -a Executa\u2026\n- Bash: {\"command\": \"timeout 100 bash -c 'until grep -qa \\\"Executable\\\\|^error\\\" /tmp/i10533-tests.log; do sleep 2; done'; grep -a \\\"Executable\\\\|error\\\" /tmp/i10533-tests.log; tail -2 /tmp/i10533-clippy.log\u2026\n- said: The queued job failed because I stopped it. The clippy error needs a look.\n- Bash: {\"command\": \"grep -a -v \\\"Compiling\\\\|Checking\\\\|Download\\\" /tmp/i10533-clippy.log | head -50\"}\n- Bash: {\"command\": \"grep -rn \\\"chooser_options\\\" crates --include=*.rs; git diff --stat; grep -n \\\"testkit\\\" crates/engine/src/lib.rs crates/*/Cargo.toml\"}\n- Bash: {\"command\": \"CARGO_TARGET_DIR=/tmp/i10533-clippy-target cargo clippy -j2 -p jackioh-engine --features testkit --all-targets -- -D warnings > /tmp/i10533-clippy.log 2>&1; echo \\\"clippy exit $?\\\"; tail\u2026\n- Bash: {\"command\": \"timeout 100 bash -c 'until grep -qa \\\"Executable\\\\|^error\\\" /tmp/i10533-tests.log; do sleep 2; done'; grep -a \\\"Executable\\\\|error\\\" /tmp/i10533-tests.log; tail -2 /tmp/i10533-clippy.log\u2026\n- said: Confirmed: the only caller is in `testkit/invariants.rs`, so that error was already on `main` and only shows up without the feature.\n- Bash: {\"command\": \"timeout 110 bash -c 'until grep -qa \\\"Executable\\\\|^error\\\" /tmp/i10533-tests.log; do sleep 2; done'; grep -a \\\"Executable\\\\|error\\\" /tmp/i10533-tests.log; tail -1 /tmp/i10533-clippy.log\u2026\n- Bash: {\"command\": \"timeout 110 bash -c 'until grep -qa \\\"Executable\\\\|^error\\\" /tmp/i10533-tests.log; do sleep 2; done'; grep -a \\\"Executable\\\\|error\\\" /tmp/i10533-tests.log; tail -1 /tmp/i10533-clippy.log\u2026\n- said: Clippy is clean and every binary in that build is linked. I'll run the rest side by side.\n- Bash: {\"command\": \"D=/home/runner/work/JackiOh/JackiOh/target/debug/build\\n(cd crates/engine && timeout 110 $D/jackioh-engine/4eab9990552d43f1/out/rules-4eab9990552d43f1 --test-threads=2 > /tmp/r1.log 2>&1\u2026\n- Bash: {\"command\": \"rm -rf /tmp/i10533-clippy-target; cargo fmt --check && echo fmt ok; git status --short; sed -i 's/^rules\\\\/two_man.rs (seen red.*/rules\\\\/two_man.rs (seen red before the fix, at the vali\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an attack that names a Two-Man rear is refused\"} --> The attack validator now refuses an attack that names the back card of a Two-Man pair, as R10343021 says. **No game is known to play differently.** The issue says such an order is accepted today, but \u2026"
       },
       "issue": 10533,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T12:56:47Z",
         "from_run": "52958541641",
         "gates": [
           {
@@ -18023,7 +18028,14 @@
         "source": "build",
         "until": "2026-12-31T13:23:11Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-31T12:53:11Z",
+      "run_id": "pending:805e20a9-1798721770",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T12:56:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46655,9 +46667,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T12:55:53Z",
+    "at": "2026-12-31T12:56:47Z",
     "url": "",
-    "what": "review #10577 on claude-3"
+    "what": "review #10576 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-31T12:30:45Z",
