@@ -22639,7 +22639,8 @@
     "10682": {
       "owner": "muse-3",
       "owner_since": "2026-12-31T23:02:12Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10683": {
       "owner": "muse-3",
@@ -77654,13 +77655,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -79050,6 +79044,13 @@
         "at": "2026-12-31T22:41:11Z",
         "number": 10678,
         "title": "Patch: one helper renders every field counter badge on a card",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T23:02:32Z",
+        "number": 10682,
+        "title": "Patch: the changed-Battlegrounds rotation forges refusals through the fuzz driver",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
