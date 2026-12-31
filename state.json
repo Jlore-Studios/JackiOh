@@ -77578,6 +77578,10 @@
       "10682": {
         "at": "2026-12-31T23:02:14Z",
         "why": "It closes the real gap where changed-BG lobbies run through play_forced (crates/tools/src/fuzz.rs:858) without the duel's forged probes (crates/tools/src/fuzz.rs:28), capped at 16 lobbies (crates/tools/src/fuzz.rs:1259)."
+      },
+      "10683": {
+        "at": "2026-12-31T23:02:21Z",
+        "why": "It files the only rotation triage misses: changed_failure covers Duos/fused/carried only (scripts/failures.py:176) and triage.rs never names Battlegrounds, while the rotation prints a battlegrounds sim replay (crates/tools/src/fuzz.rs:779)."
       }
     },
     "auto_approved": [
