@@ -13092,10 +13092,13 @@
         ],
         "building": [],
         "ends": "2026-12-31T03:55:43Z",
+        "lifted": true,
+        "lifted_at": "2026-12-31T03:58:14Z",
         "paths": [
           "spec/18-battlegrounds.md"
         ],
-        "since": "2026-12-31T01:55:43Z"
+        "since": "2026-12-31T01:55:43Z",
+        "why": "it waited 120 minutes behind #10505, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
