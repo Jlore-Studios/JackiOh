@@ -10278,10 +10278,12 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "at": "2026-12-31T11:50:43Z",
+        "at": "2026-12-31T14:00:23Z",
         "built_by": "claude-6",
         "by": "`claude` (strong)",
-        "sha": "080f3459c0f06b9f1de9f05e29459c7ee71b6b52"
+        "carried_from": "080f3459c0f06b9f1de9f05e29459c7ee71b6b52",
+        "resolved_by": "`claude` (strong)",
+        "sha": "794a09cb342cef608ca8afd74d2510708f32b49c"
       },
       "cross_rounds": 0,
       "died": 0,
