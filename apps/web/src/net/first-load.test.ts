@@ -336,6 +336,29 @@ it("#9059 the entry's static graph holds neither the inbox panel nor the match r
   }
 });
 
+it("#10510 the duel board's static graph holds no Jlards shop/queue module", () => {
+  // Board.tsx, Game.tsx, Hand.tsx and Zone.tsx draw the shop, the purse, the premove strip and marks
+  // and the deal layer through `jlardsChunks.ts` alone; a static importer would pull them back into
+  // the duel chunk.
+  const lazy = ["jlards/Shop.tsx", "jlards/Purse.tsx", "jlards/Premoves.tsx", "jlards/HandDeal.tsx"];
+  for (const entry of ["game/Board.tsx", "game/Game.tsx", "game/Hand.tsx", "game/Zone.tsx"]) {
+    const reachable = new Set([...staticGraph(join(SRC, entry))].map((path) => relative(SRC, path)));
+    for (const module of lazy) expect(reachable.has(module), `${entry} → ${module}`).toBe(false);
+  }
+  // The hooks stay static: the queue's state and the docked media query are no chunk.
+  const board = new Set([...staticGraph(join(SRC, "game/Board.tsx"))].map((path) => relative(SRC, path)));
+  for (const kept of ["jlards/usePremoves.ts", "jlards/useShopDocked.ts", "jlards/jlardsChunks.ts"]) {
+    expect(board).toContain(kept);
+  }
+  // The entry's static graph holds none of them either, and only the chunk module imports them dynamically.
+  const entry = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));
+  expect(entry.size).toBeGreaterThan(100);
+  for (const module of lazy) expect(entry.has(module), module).toBe(false);
+  const dynamicJlards = (specifier: string): boolean => lazy.some((module) => specifier.split("/").pop() === module.split("/").pop());
+  const holders = sources(SRC).filter((path) => [...readFileSync(path, "utf8").matchAll(/import\(\s*["']([^"']+)["']\s*\)/gu)].some((match) => dynamicJlards(match[1] ?? "")));
+  expect(holders.map((path) => relative(SRC, path))).toEqual(["jlards/jlardsChunks.ts"]);
+});
+
 it("#3499 the entry's static graph holds none of the showcase's stats", () => {
   // The record in words is drawn at once; the stats and their stage come through `PlayerStatsCard.tsx`'s `lazy()`.
   const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));

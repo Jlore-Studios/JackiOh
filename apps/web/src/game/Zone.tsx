@@ -1,7 +1,7 @@
 // Field zone view (SPEC §3; BUILD M5-T1). Play legality comes from the engine's `legalActions`.
 // DragLayer hit-tests zones by testid; no drag handler belongs here.
 
-import { memo, useContext, useMemo, type ReactElement } from "react";
+import { Suspense, memo, useContext, useMemo, type ReactElement } from "react";
 
 import type { PlayerView, Row } from "@jackioh/shared";
 
@@ -36,11 +36,35 @@ import { countedTestids, glowAttr } from "./glow.ts";
 import { useHoveredHandCard } from "./hoveredHandCard.tsx";
 import LockIcon from "./LockIcon.tsx";
 import { TileAura } from "../fx/aura/TileAura.tsx";
-import { PremoveMarks } from "../jlards/Premoves.tsx";
+import { PanelErrorBoundary, type PanelFailure } from "../failed/PanelErrorBoundary.tsx";
+import { premoveMarksChunk } from "../jlards/jlardsChunks.ts";
+import { usePremoveBoard } from "../jlards/usePremoves.ts";
 import { getLocale, t, useLocale, type Locale } from "../i18n/i18n.ts";
 import { zonePlace } from "./placeWords.ts";
 import { rearsOf } from "./twoMan.ts";
 import { ZoneFrame } from "./ZoneFrame.tsx";
+
+/** A marks chunk's rejection retry, over the zone the marks would have stood on (#10510). */
+function MarksRetry({ failure }: { failure: PanelFailure }): ReactElement {
+  return (
+    <span className="jl-marks" role="alert">
+      <button type="button" className="jl-mark" aria-label={t("Queued moves didn't load. Try again")} disabled={failure.busy} onClick={failure.retry} />
+    </span>
+  );
+}
+
+/** The queued moves' marks over one zone, fetched only where a queue board could mark them. */
+function ZoneMarks({ at }: { at: string }): ReactElement | null {
+  const board = usePremoveBoard();
+  if (board === null) return null;
+  return (
+    <PanelErrorBoundary load={premoveMarksChunk.load} fallback={(failure) => <MarksRetry failure={failure} />}>
+      <Suspense fallback={null}>
+        <premoveMarksChunk.Screen at={at} />
+      </Suspense>
+    </PanelErrorBoundary>
+  );
+}
 
 export type ZoneProps = {
   view: PlayerView;
@@ -210,7 +234,7 @@ function Zone(props: ZoneProps): ReactElement {
               {face}
             </div>
           ))}
-      {side === "you" && [testId, ...cardsIn(props).map(testid.card)].map((at) => <PremoveMarks key={at} at={at} />)}
+      {side === "you" && view.jlards !== undefined ? [testId, ...cardsIn(props).map(testid.card)].map((at) => <ZoneMarks key={at} at={at} />) : null}
     </ZoneFrame>
   );
 }

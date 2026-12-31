@@ -7,7 +7,7 @@
 // are ⋯'s menu rows (`MatchMenu.tsx`). A hovered or selected hand card rings the cards its preview names (#991, SPEC §10.10).
 // R1297000: the viewer's half wears the wearer's playmat and backdrop. R1834004: an online board's other half wears its seat's frozen loadout (`loadouts`, game/wearer.ts).
 
-import { memo, useCallback, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import { Suspense, memo, useCallback, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 
 import type { ActionBody, CardView, CreditView, GameEvent, GameEventType, LibraryView, PlayerId, PlayerView, Row } from "@jackioh/shared";
 
@@ -45,9 +45,9 @@ import SandSurface from "./SandSurface.tsx";
 import StarscapeMap from "./StarscapeMap.tsx";
 import { BurnNotice, PileNotice, noticesFrom, noticeTestid, type OverflowNotices } from "./OverflowNotices.tsx";
 import Zone from "./Zone.tsx";
-import { PremoveMarks, PremoveStrip } from "../jlards/Premoves.tsx";
-import { Purse } from "../jlards/Purse.tsx";
-import { DockedShop, ShopSheet } from "../jlards/Shop.tsx";
+import { PanelErrorBoundary, type PanelFailure } from "../failed/PanelErrorBoundary.tsx";
+import { dockedShopChunk, premoveMarksChunk, premoveStripChunk, purseChunk, shopSheetChunk } from "../jlards/jlardsChunks.ts";
+import { jlardsTestid } from "../jlards/testids.ts";
 import { usePremoveBoard } from "../jlards/usePremoves.ts";
 import { useShopDocked } from "../jlards/useShopDocked.ts";
 import { hasFace, listedFace, namedFace } from "./faces.ts";
@@ -616,7 +616,11 @@ function SeatPlate({
       {view.jlards === undefined ? (
         <ManaTray side={side} mana={seat.mana} credit={seat.credit} animating={animating} infinite={seat.infiniteMana === true} hindered={hinderedCrystals(seat)} />
       ) : (
-        <Purse view={view} jlards={view.jlards} side={side} animating={animating} />
+        <PanelErrorBoundary load={purseChunk.load} fallback={(failure) => <SlotRetry failure={failure} className="mana jl-purse" testId={`mana-${side}`} />}>
+          <Suspense fallback={<PurseFallback side={side} />}>
+            <purseChunk.Screen view={view} jlards={view.jlards} side={side} animating={animating} />
+          </Suspense>
+        </PanelErrorBoundary>
       )}
       {/* R1847000: the seat's starscape map, both seats' once its player has first traveled. */}
       {seat.starscape !== undefined && <StarscapeMap side={side} starscape={seat.starscape} />}
@@ -718,6 +722,53 @@ export function sameSeatProps(prev: Readonly<SeatProps>, next: Readonly<SeatProp
 }
 
 const Seat = memo(SeatPlate, sameSeatProps);
+
+/**
+ * #10510: the Jlards entries paint behind sized fallbacks while their chunks load: the same slot, the
+ * same classes and testids, `aria-hidden` and content-free, so opening one moves no other row. A
+ * chunk-load rejection shows the slot's retry UI instead, never a blank board.
+ */
+
+/** A seat's purse slot while its chunk loads. */
+function PurseFallback({ side }: { side: Side }): ReactElement {
+  return <span className="mana jl-purse" data-testid={`mana-${side}`} aria-hidden="true" />;
+}
+
+/** The shop's slot while its chunk loads: the dock beside the board, or the sheet's toggle in the bar. */
+function ShopFallback({ docked }: { docked: boolean }): ReactElement {
+  // The toggle's height is the stylesheet's own minimum (shop.css), inlined so the bar holds its row
+  // before the chunk's CSS arrives; the dock's column is sized by board.css's grid either way.
+  return docked ? (
+    <div className="jl-dock" aria-hidden="true" />
+  ) : (
+    <button type="button" className="jl-shop-toggle" data-testid={jlardsTestid.toggle} aria-hidden="true" disabled style={{ minHeight: 44 }} />
+  );
+}
+
+/** The premove strip's slot while its chunk loads: absolute over the field, so it holds no grid row. */
+function StripFallback(): ReactElement {
+  return <div className="jl-premoves" data-testid={jlardsTestid.premoves} aria-hidden="true" />;
+}
+
+/** A chunk-load rejection's retry in the slot the entry would have taken. */
+function SlotRetry({ failure, className, testId }: { failure: PanelFailure; className: string; testId?: string }): ReactElement {
+  return (
+    <div className={className} role="alert" {...(testId === undefined ? {} : { "data-testid": testId })}>
+      <button type="button" className="button-secondary" disabled={failure.busy} onClick={failure.retry}>
+        {t("Try again")}
+      </button>
+    </div>
+  );
+}
+
+/** A marks chunk's rejection retry, over the element the marks would have stood on. */
+function MarksRetry({ failure }: { failure: PanelFailure }): ReactElement {
+  return (
+    <span className="jl-marks" role="alert">
+      <button type="button" className="jl-mark" aria-label={t("Queued moves didn't load. Try again")} disabled={failure.busy} onClick={failure.retry} />
+    </span>
+  );
+}
 
 function ControlButton({
   control,
@@ -1033,7 +1084,13 @@ export default function Board({
               pressed={pressed}
               onPress={pressEndTurn}
             />
-            <PremoveMarks at={testid.endTurn} />
+            {view.jlards === undefined || premoves === null ? null : (
+              <PanelErrorBoundary load={premoveMarksChunk.load} fallback={(failure) => <MarksRetry failure={failure} />}>
+                <Suspense fallback={null}>
+                  <premoveMarksChunk.Screen at={testid.endTurn} />
+                </Suspense>
+              </PanelErrorBoundary>
+            )}
             {/* `false` leaves the slot empty; null or undefined draws the view's snapshot. */}
             {turnClock ?? (view.clockMs !== null && <span className="clock turn-mechanism-clock">{formatClock(view.clockMs)}</span>)}
             {/* #7906: a phone's result chip's place (Result.tsx): out of flow, over End turn. */}
@@ -1044,7 +1101,13 @@ export default function Board({
           )}
         </>
       )}
-      {shop === null || shopDocked ? null : <ShopSheet {...shop} open={shopOpen} onOpenChange={openShop} />}
+      {shop === null || shopDocked ? null : (
+        <PanelErrorBoundary load={shopSheetChunk.load} fallback={(failure) => <SlotRetry failure={failure} className="jl-shop-toggle" testId={jlardsTestid.toggle} />}>
+          <Suspense fallback={<ShopFallback docked={false} />}>
+            <shopSheetChunk.Screen {...shop} open={shopOpen} onOpenChange={openShop} />
+          </Suspense>
+        </PanelErrorBoundary>
+      )}
       {/* Phones only (board.css): the log's own place on the board is hidden there. */}
       <button
         type="button"
@@ -1164,7 +1227,13 @@ export default function Board({
             ))}
             {/* #4995: a selected GIGA hand card's offered placements, over the zones they would take. */}
             <GigaPlacement view={view} highlight={highlight} onClick={onClick} />
-            <PremoveStrip />
+            {view.jlards === undefined || premoves === null ? null : (
+              <PanelErrorBoundary load={premoveStripChunk.load} fallback={(failure) => <SlotRetry failure={failure} className="jl-premoves" testId={jlardsTestid.premoves} />}>
+                <Suspense fallback={<StripFallback />}>
+                  <premoveStripChunk.Screen />
+                </Suspense>
+              </PanelErrorBoundary>
+            )}
             {/* A group, so its name is allowed on a div that may hold no notice (axe aria-prohibited-attr, spec 38). */}
             <div className="board-notices" role="group" aria-label={t("Notices")}>
               {boardNotices}
@@ -1186,7 +1255,13 @@ export default function Board({
         ) : null}
 
         {transportBelow ? null : controlBar}
-        {shop !== null && shopDocked ? <DockedShop {...shop} /> : null}
+        {shop !== null && shopDocked ? (
+          <PanelErrorBoundary load={dockedShopChunk.load} fallback={(failure) => <SlotRetry failure={failure} className="jl-dock" />}>
+            <Suspense fallback={<ShopFallback docked />}>
+              <dockedShopChunk.Screen {...shop} />
+            </Suspense>
+          </PanelErrorBoundary>
+        ) : null}
 
         <Log view={view} revealed={logOpen} />
       </div>

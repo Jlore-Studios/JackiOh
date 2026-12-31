@@ -15,7 +15,7 @@
 // R7599000: while the game runs, each of the opponent's cards the viewer has seen (`SideView.revealedHand`) is
 // face up where it sits among the backs, read and never played, as R434's are.
 
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { Suspense, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 
 import type { CardView, PlayerId, PlayerView, RevealedHandCard } from "@jackioh/shared";
 
@@ -27,7 +27,8 @@ import type { HandHint, HintView } from "./handHints.ts";
 import { testid, type AnimatingMap, type ClickTarget, type Highlight, type Side } from "./contract.ts";
 import { useLanding } from "./drag/landing.ts";
 import { FOCUS_HOME } from "./focusKeeper.ts";
-import { PremoveMarks } from "../jlards/Premoves.tsx";
+import { PanelErrorBoundary, type PanelFailure } from "../failed/PanelErrorBoundary.tsx";
+import { premoveMarksChunk } from "../jlards/jlardsChunks.ts";
 import { usePremoveBoard } from "../jlards/usePremoves.ts";
 import { useHandSpring } from "./handSpring.ts";
 import { revealTestid } from "./reveal.ts";
@@ -63,6 +64,15 @@ export type HandProps = {
 
 export function handCount(hand: CardView[] | { count: number }): number {
   return Array.isArray(hand) ? hand.length : hand.count;
+}
+
+/** A marks chunk's rejection retry, over the card the marks would have stood on (#10510). */
+function MarksRetry({ failure }: { failure: PanelFailure }): ReactElement {
+  return (
+    <span className="jl-marks" role="alert">
+      <button type="button" className="jl-mark" aria-label={t("Queued moves didn't load. Try again")} disabled={failure.busy} onClick={failure.retry} />
+    </span>
+  );
 }
 
 export const HAND_EMPTY_TEXT = "Hand empty";
@@ -147,7 +157,9 @@ function Hand(props: HandProps): ReactElement {
   // coming back later does not come back lifted.
   if (tapped !== null && !tappedInHand) setTapped(null);
   // Jlore Jlards (JJ9): a queued card stays in the hand, and goes back down among the others.
-  const queued = usePremoveBoard()?.queue.moves.length ?? 0;
+  // #10510: the marks ride the premoves chunk, drawn only where a queue board could mark them.
+  const premoves = usePremoveBoard();
+  const queued = premoves?.queue.moves.length ?? 0;
   const [queuedSeen, setQueuedSeen] = useState(queued);
   if (queuedSeen !== queued) {
     setQueuedSeen(queued);
@@ -225,7 +237,13 @@ function Hand(props: HandProps): ReactElement {
             hintView={yours && view !== undefined ? hintView : undefined}
             hints={yours && view !== undefined ? props.hints : undefined}
           />
-          {yours ? <PremoveMarks at={handTestid} /> : null}
+          {yours && view?.jlards !== undefined && premoves !== null ? (
+            <PanelErrorBoundary load={premoveMarksChunk.load} fallback={(failure) => <MarksRetry failure={failure} />}>
+              <Suspense fallback={null}>
+                <premoveMarksChunk.Screen at={handTestid} />
+              </Suspense>
+            </PanelErrorBoundary>
+          ) : null}
         </div>
       );
     });
