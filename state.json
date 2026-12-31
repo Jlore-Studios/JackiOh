@@ -21575,6 +21575,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10670": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-31T20:48:09Z",
+      "issue": 10641,
+      "kind": "revise"
+    },
     "8286": {
       "action": "build",
       "died": 1,
