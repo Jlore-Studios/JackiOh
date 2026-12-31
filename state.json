@@ -20981,6 +20981,13 @@
       "stop_requested": false,
       "suggestion": true
     },
+    "10651": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-31T17:43:43Z",
+      "issue": 10632,
+      "kind": "revise"
+    },
     "8286": {
       "action": "build",
       "died": 1,
