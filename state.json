@@ -11690,11 +11690,6 @@
         "tier": "medium",
         "why": "UI-only change on one component path plus a small badge and tests; touches none of the hard lines (engine rules, AI, cross-crate design, migration, 40+ files)"
       },
-      "escalated": {
-        "at": "2026-12-31T03:13:45Z",
-        "consult": true,
-        "why": "`claude-8` (claude, opus) rejected it: `apps/web/src/battlegrounds/tableBadges.css:41`: The badge's \"+n\" button gets the global 44x44 px invisible hit band, centered on the chip and stacked above the ; `claude-4` (claude, opus) rejected it: `apps/web/src/battlegrounds/tableBadges.css:29`: On a phone about 360 px wide or less, a Unit with three chips (or two and a \"+n\") draws its third mark past its ; `muse-4` (muse, muse-spark-1.3-contributor) rejected it: `e2e/cypress/component/zz-review.cy.tsx`: Leftover scratch/debug spec committed: it must be deleted."
-      },
       "failures": 0,
       "file_wait": {
         "behind": [
