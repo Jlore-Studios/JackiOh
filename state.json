@@ -20174,8 +20174,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "muse-4",
-      "owner_since": "2026-12-31T17:37:34Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "owner_since": "2026-12-31T21:49:15Z",
+      "owner_why": "its turn came (it conflicts with `main` now), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-31T19:00:22Z",
       "planned_by": "`muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
@@ -20661,16 +20661,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10633,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "pending_request": false,
       "provider": "muse-4",
-      "queued_at": "2026-12-31T19:00:55Z",
+      "queued_at": "2026-12-31T21:49:15Z",
       "run_id": "53021834047",
       "runs_on": "ubuntu-latest",
+      "source": "conflict",
       "started_at": "2026-12-31T19:02:22Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-4",
+        "since": "2026-12-31T21:49:15Z",
+        "until": "2026-12-31T22:19:15Z",
+        "why": "it conflicts with `main` now"
+      },
       "votes": {
         "approvals": [
           "muse"
@@ -20690,18 +20698,6 @@
         "tiers": {
           "muse": "medium"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          10649,
-          10647
-        ],
-        "ends": "2026-12-31T22:41:50Z",
-        "from_run": "53021834047",
-        "head": "1e8cfe8ddf09106d3ac28aee3192e12529f0f91f",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-4",
-        "since": "2026-12-31T20:41:50Z"
       }
     },
     "10649": {
