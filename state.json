@@ -12844,7 +12844,7 @@
       "taken_asks": []
     },
     "10482": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-30T23:40:21Z",
@@ -12864,32 +12864,24 @@
         "reason": "planned on opus",
         "trail": "- said: Rating: medium. This is one test in `crates/run`, and none of the hard lines apply. I'll read the code next.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10482/crates/run/src/battlegrounds/bot/worth.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10482/crates/run/src/config.rs\", \"offset\": 1060, \"limit\": 130}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10482/crates/run/src/battlegrounds/content_tests.rs\", \"limit\": 420}\n- Grep: {\"pattern\": \"SKIRMISH_KEYWORD_POOL|BG_BOT_KEYWORDS|BG_BOT_PIECE|SHOP_KEYWORD\", \"path\": \"/home/runner/work/_temp/work/item-10482/crates\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd crates; grep -n \\\"enum KeywordKind\\\" -A45 -r engine/src | head -80; grep -n \\\"enum Keyword\\\\b\\\" -A50 -r engine/src | head -80; ls run/src/battlegrounds run/src/battlegrounds/content r\u2026\n- Grep: {\"pattern\": \"(?i)keyword\", \"path\": \"/home/runner/work/_temp/work/item-10482/crates/run/src/battlegrounds/bot_tests.rs\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"pwd; sed -n 2375,2450p engine/src/config.rs; sed -n 40,130p engine/src/effects/buff.rs; grep -n \\\"is_unused\\\\|with_keywords\\\\|extra_keywords\\\\|fn words_of\\\\|SKIRMISH_LACKS\\\\|radiant_keyw\u2026\n- Bash: {\"command\": \"sed -n 1,75p run/src/battlegrounds/bot_tests.rs; echo -----; sed -n 215,260p run/src/battlegrounds/bot_tests.rs; echo ----; sed -n 1700,1800p run/src/battlegrounds/shop_tests.rs; echo; s\u2026\n- Bash: {\"command\": \"cd ..; ls spec | head -50; grep -rln \\\"BG_BOT_KEYWORDS\\\\|worth.*keyword\\\\|keyword.*worth\\\" spec/*.md spec/rulings | head -20; grep -n \\\"18.11\\\" -r spec/*.md | cut -c1-200| head; ls spec/\u2026\n- Bash: {\"command\": \"sed -n 1045,1180p crates/run/src/battlegrounds/content.rs; grep -n \\\"fn keyword\\\\b\\\\|fn keyword(\\\" -A35 -r crates/run/src/battlegrounds/bot* ; grep -n \\\"enum BgEffect\\\" -A60 crates/run/s\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,glob\\ncat=None\\np=[x for x in glob.glob('**/catalog.json',recursive=True) if 'node_modules' not in x and 'target' not in x]\\nprint(p)\\nc=json.load(open('crat\u2026\n- Bash: {\"command\": \"sed -n 322,360p crates/run/src/battlegrounds/content.rs; grep -n \\\"effects: Vec<BgEffect>\\\\|keywords\\\" crates/run/src/battlegrounds/content.rs; sed -n 835,860p crates/engine/src/wire/cat\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,glob\\nkinds={}\\ndef walk(v,src):\\n if isinstance(v,dict):\\n if v.get('type')=='buff':\\n for k in v.get('keywords',[]): kinds.setdefault(k['kind'],set()).add(\u2026\n- tool error: Exit code 2 {'Divine Shield': {'plagiarized.json', 'augments.json', 'human.json'}, 'Armor': {'augments.json', 'heroes.json'}, 'Cleave': {'spells.json', 'augments.json'}, 'Taunt': {'spells.json', 'hum\u2026\n- Bash: {\"command\": \"grep -rn \\\"macro_rules! string_union\\\" -A32 crates/engine/src | grep -n \\\"derive\\\\|macro_rules\\\\|as_str\\\"; grep -n \\\"Equip\\\" crates/run/src/battlegrounds/bot/*.rs crates/run/src/battlegr\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-10482/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's picture of what is reachable is off in three ways, and the test follows the code:\\n\\n- Face ke\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"no hard line holds: one test added in crates/run/src/battlegrounds/content_tests.rs, with no engine rule, AI crate, cross-crate design, migration or large file count\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-31T00:31:02Z",
-        "lifted": "2026-12-31T00:32:20Z",
-        "owner": "claude-3",
-        "since": "2026-12-31T00:11:02Z",
-        "until": "2026-12-31T00:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-30T23:33:18Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-1",
+      "owner_since": "2026-12-31T00:38:43Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-30T23:40:25Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "muse-1",
       "queued_at": "2026-12-30T23:29:47Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52862864144",
+      "run_id": "pending:31300f03-1798677470",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-30T23:33:18Z",
+      "started_at": "2026-12-31T00:38:43Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -41494,9 +41486,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T00:37:36Z",
+    "at": "2026-12-31T00:38:43Z",
     "url": "",
-    "what": "revise #10340 on claude-7"
+    "what": "build #10482 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-31T00:03:16Z",
