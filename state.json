@@ -21796,6 +21796,8 @@
       "taken_asks": []
     },
     "10674": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T21:55:10Z",
@@ -21809,8 +21811,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Worker's probe filter reads the decoded path, as the server does\"} -->\n- Changed `isRoutedRequest` in [routing.ts](/home/runner/work/_temp/work/item-10671/apps/edge/src/routing.ts) to test `PROBE_PATH` against the once-decoded pathname (reusing the existing `decodeName`, raw on bad encoding) and to refuse a decoded NUL in the same gate, so encoded probes 404 at the edge\u2026\n- How I tested it:\n- - `pnpm exec vitest run --project edge`: 9 files, 397 tests passed, including the three new cases in [routing.test.ts](/home/runner/work/_temp/work/item-10671/apps/edge/src/routing.test.ts) \u2014 encoded probes refused (`x%2Ephp`, `%2Eenv`, `%2E%2E` in both hex cases, rooms `%2E%65nv` join), legit name\u2026\n- - `cargo jackioh spec check`: 4880 rulings, 10915 proofs, ok (no spec change; R6003000/R6416000/R5160000 notes already exist).\n- - `eslint` on both touched files and `pnpm --dir apps/edge typecheck`: clean.\n- Decisions the issue left open: I followed the plan's single-decode pass and rejected a loop-until-fixed-point decode because it would refuse `%2500` at the edge while the server routes it; I used literal pathname strings in tests (never `new URL(...)`) because the URL parser normalizes a full `%2E%\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10671 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10671/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10671,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T22:22:04Z",
         "from_run": "53044481260",
         "gates": [
           {
@@ -21929,7 +21934,14 @@
         "source": "build",
         "until": "2026-12-31T22:51:02Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-31T22:21:02Z",
+      "run_id": "pending:7cdaac80-1798755701",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T22:22:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -50454,9 +50466,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T22:14:35Z",
+    "at": "2026-12-31T22:22:04Z",
     "url": "",
-    "what": "spot-check #10666 on claude-8"
+    "what": "review #10674 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-31T22:13:39Z",
