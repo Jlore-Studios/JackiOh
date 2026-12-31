@@ -506,6 +506,45 @@ describe("R268 the mulligan clock beside End turn", () => {
     }
   });
 
+  it("R79 counts an open engine prompt down in its dialog off the clock frame, whatever the device's clock says", () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "performance", "Date"] });
+    try {
+      const leftMs = 23_000;
+      // The server's frames: a prompt on its holder's own turn is under the turn clock, one off turn has its own.
+      const cases = (["p1", "p2"] as const).flatMap((active) => [-600_000, 0, 600_000].map((skewMs) => ({ active, skewMs })));
+      for (const { active, skewMs } of cases) {
+        const where = `${active}'s turn, device clock ${String(skewMs)} ms off`;
+        render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+        const now = Date.now() - skewMs;
+        const pending = pendingFor("discover", [{ key: "mode:core-043", label: "Flood", defId: "core-043" }]);
+        act(() => {
+          live().onopen?.({});
+          live().onmessage?.({ data: JSON.stringify({ type: "view", view: baseView({ viewer: "p1", active, pending }), legal: [] }) });
+          live().onmessage?.({
+            data: JSON.stringify({
+              type: "clock",
+              now,
+              clocks: {
+                turnDeadline: active === "p1" ? now + leftMs : null,
+                promptDeadline: active === "p1" ? null : now + leftMs,
+                graceDeadline: { p1: null, p2: null },
+                ceilingAt: now + 3_600_000,
+              },
+            }),
+          });
+        });
+        expect(screen.getByTestId("prompt-countdown"), where).toHaveTextContent(formatClock(leftMs));
+        act(() => {
+          vi.advanceTimersByTime(5_000);
+        });
+        expect(screen.getByTestId("prompt-countdown"), where).toHaveTextContent(formatClock(leftMs - 5_000));
+        cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("once the window closes, the clock is the active player's turn clock again", () => {
     render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
     act(() => {
