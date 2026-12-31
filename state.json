@@ -18070,7 +18070,7 @@
         "provider": "claude-4",
         "round_tier": "strong",
         "rounds_on": 10379,
-        "rounds_used": 0,
+        "rounds_used": 2,
         "since": "2026-12-31T13:13:33Z",
         "source": "build",
         "until": "2026-12-31T18:50:19Z"
