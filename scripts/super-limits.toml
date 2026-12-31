@@ -45,7 +45,9 @@ wasm = 30
 fuzz = 90
 gate-shard = 90
 gate = 10
-coverage = 90
+# Ran out of its 90 on 2026-12-31 (run 52988760293, #10622), compiling with two jobs since 2026-12-24. It has no
+# count, and no one AI test is most of its time. 120 is a judgment, not a measured run.
+coverage = 120
 e2e = 20
 component = 40
 web-extra = 30
