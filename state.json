@@ -14801,7 +14801,7 @@
       }
     },
     "10519": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -14827,16 +14827,16 @@
           "where": "apps/web/src/game/Prompt.test.tsx:2022"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-31T07:00:03Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52918450797",
+      "run_id": "pending:8d686548-1798700652",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-31T06:47:45Z",
+      "started_at": "2026-12-31T07:04:55Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -43741,9 +43741,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T07:03:56Z",
+    "at": "2026-12-31T07:04:55Z",
     "url": "",
-    "what": "revise #10367 on claude-6"
+    "what": "revise #10519 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-31T06:49:03Z",
