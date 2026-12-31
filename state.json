@@ -77587,6 +77587,10 @@
       "10683": {
         "at": "2026-12-31T23:02:21Z",
         "why": "It files the only rotation triage misses: changed_failure covers Duos/fused/carried only (scripts/failures.py:176) and triage.rs never names Battlegrounds, while the rotation prints a battlegrounds sim replay (crates/tools/src/fuzz.rs:779)."
+      },
+      "10684": {
+        "at": "2026-12-31T23:02:27Z",
+        "why": "No binary test runs jlards-sim, jlards-compare, or battlegrounds sim/fuzz (crates/tools/tests/ invocation list), though notebook 03, training/improve.md and analysis/tests/test_jlards.py:15 read them; keep it to one quick game each."
       }
     },
     "auto_approved": [
