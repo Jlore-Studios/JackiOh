@@ -8,20 +8,19 @@ package work
 
 import (
 	"fmt"
-	"regexp"
-	"strconv"
+	"path/filepath"
 	"strings"
 
-	"github.com/Jlore-Studios/JackiOh/bot/go/internal/events"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/alerts"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/git"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/prompts"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/providers"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/verdicts"
 )
-
-// alertMark is `codeql_report.py`'s MARKER.
-var alertMark = regexp.MustCompile(`<!-- codeql-alert: (\d+) -->`)
 
 // AlertHelpChars is how much of a rule's own help the model is given.
 const AlertHelpChars = 6000
@@ -38,27 +37,24 @@ const AlertRules = "## The code scanning alert this issue is about\n\n" +
 	"alert too. A reviewer's finding says what must change, not what goes wrong until it does.\n" +
 	"- Fix the cause where it lives, with a test that fails without the fix. Never silence the scanner, with a " +
 	"comment, an exclusion or a rewrite that only hides the pattern from it.\n" +
-	"- CodeQL can be wrong. When the code is safe as it stands, change nothing: only a person can dismiss an alert. " +
-	"End `blocked` with `\"human_required\": true`, and let the question say only that the alert looks like a false " +
-	"positive to dismiss in Security -> Code scanning."
+	"- CodeQL can be wrong. When the code the alert points to is safe as it stands on `main`, whatever a branch now " +
+	"changes, change nothing for it and say so with `\"alert\": \"false_positive\"` in the JSON of the HTML comment " +
+	"your final message opens with. A planner writes no plan and answers `<!-- bot: {\"alert\": \"false_positive\"} -->`; " +
+	"a builder answers `<!-- bot: {\"status\": \"blocked\", \"human_required\": true, \"alert\": \"false_positive\", " +
+	"\"question\": \"Its alert looks like a false positive.\"} -->`; a reviewer adds the key beside its `verdict`, " +
+	"also when the change itself is harmless, since merging one that misses the alert closes its issue with the alert " +
+	"still open. Say it only when you read the code and are sure: another model then reads the alert apart from you, " +
+	"and when it agrees the alert is dismissed with no person asked. Unsure, and nothing you can fix: end `blocked` " +
+	"with `\"human_required\": true` and no `alert` key, the question saying only that a person must judge the alert."
 
 // alertNumber is the alert this run's issue is about, or 0. The mark counts only in an issue a workflow
 // opened: anyone may write one into an issue of their own, and would get the alert's words into a public run.
 func (x *Worker) alertNumber() int {
-	if x.GH == nil || !alertMark.MatchString(py.OrStr(x.Plan.Get("thread"), "")) {
+	if x.GH == nil || !alerts.Marked(py.OrStr(x.Plan.Get("thread"), "")) {
 		return 0
 	}
 	number := py.Or(x.Plan.Get("issue_number"), x.Plan.Get("number"))
-	issue := x.GH.GetIssue(py.MustInt(number))
-	if issue.Obj("user").Get("login") != events.ActionsBot {
-		return 0
-	}
-	found := alertMark.FindAllStringSubmatch(py.OrStr(issue.Get("body"), ""), -1)
-	if len(found) != 1 {
-		return 0 // an issue that lists many alerts is a person's to sort (`codeql_report.py`'s CAP)
-	}
-	n, _ := strconv.Atoi(found[0][1])
-	return n
+	return alerts.Number(x.GH.GetIssue(py.MustInt(number)))
 }
 
 // readAlert puts the alert this run's issue is about, if any, into the system prompt. It says whether the run
@@ -93,6 +89,7 @@ func (x *Worker) readAlert() bool {
 	redact.Remember([]string{py.OrStr(rule.Get("id"), ""), py.OrStr(rule.Get("name"), ""),
 		py.OrStr(rule.Get("description"), ""), message})
 	x.Alert, x.AlertOpen = number, alert.Get("state") == "open"
+	x.alertSeverity = py.OrStr(rule.Get("security_severity_level"), "")
 	lines := []string{
 		fmt.Sprintf("Alert %d, %s, state: %s", number, py.OrStr(rule.Get("security_severity_level"), "no severity"),
 			py.OrStr(alert.Get("state"), "unknown")),
@@ -115,10 +112,81 @@ func (x *Worker) needPersonForAlert(question, reason string) {
 	x.Result.Set("reason", reason)
 }
 
-// dismissAlert ends a run whose builder found nothing to change while its alert is still open. Closing the
-// issue would leave the alert open for good, since the scan files each alert once, and would post the evidence.
-func (x *Worker) dismissAlert() {
-	x.needPersonForAlert(fmt.Sprintf("Code scanning alert %d looks like a false positive: nothing in the code needs "+
-		"changing for it. Read it in Security -> Code scanning, dismiss it there with a reason if you agree, and "+
-		"close this.", x.Alert), "its alert looks like a false positive, which only a person can dismiss")
+// AlertReads is how many times a second read is asked before an answer nobody can read counts as unsure.
+const AlertReads = 2
+
+// falsePositive ends a run one of whose calls, `role`'s, found that its open alert is a false positive
+// (#10608). A second call then reads the alert on its own (`readAgain`): when it agrees, the run ends
+// `alerts.Status` with who read it, and once deliver keeps that verdict `code-alerts.yml` dismisses the alert.
+// When it does not, or no model here may read a critical alert, the item goes to people. Closing the issue here
+// would leave the alert open for good, since the scan files each alert once.
+func (x *Worker) falsePositive(role string) {
+	first := x.SeatFor(role)
+	x.cameOfIt("its alert looks like a false positive")
+	x.alertSeat = x.readerSeat()
+	if x.alertSeat == nil {
+		x.needPersonForAlert(fmt.Sprintf("Code scanning alert %d looks like a false positive to one model, and no "+
+			"strong model on its subscription could read a critical alert again. %s", x.Alert, alertAsk),
+			"its alert looks like a false positive, and no strong model here can confirm it")
+		return
+	}
+	switch x.readAgain() {
+	case verdicts.FalsePositive:
+		x.Result.Set("status", alerts.Status)
+		x.Result.Set("reason", "two separate reads found its alert to be a false positive")
+		x.Result.Set("alert", pyjson.New("number", x.Alert, "reads", []any{
+			pyjson.New("model", first.Model), pyjson.New("model", x.alertSeat.Model)}))
+	case "real":
+		x.needPersonForAlert(fmt.Sprintf("Two reads of code scanning alert %d disagree: one found it a false positive, "+
+			"the other found it real. %s", x.Alert, alertAsk), "two reads of its alert disagree")
+	default:
+		x.needPersonForAlert(fmt.Sprintf("Code scanning alert %d looks like a false positive to one model, and a "+
+			"second read was not sure. %s", x.Alert, alertAsk), "a second read of its alert was not sure")
+	}
+}
+
+// alertAsk is what a person does about an alert the bot could not settle.
+const alertAsk = "Read it in Security -> Code scanning, then fix it, or dismiss it there with a reason: this closes " +
+	"by itself once the alert is closed."
+
+// readerSeat is the model the second read runs on: the subscription's strongest that reviews, and nil for a
+// critical alert when that is not a strong one.
+func (x *Worker) readerSeat() *providers.Seat {
+	fits := []*providers.Seat{}
+	for _, seat := range x.Cfg.Pool.Seats(x.Provider) {
+		if seat.Does("review") {
+			fits = append(fits, seat)
+		}
+	}
+	if len(fits) == 0 {
+		return nil
+	}
+	seat := strongestSeat(fits)
+	if x.alertSeverity == alerts.Critical && !providers.TierAtLeast(seat.Tier, alerts.Strong) {
+		return nil
+	}
+	return seat
+}
+
+// readAgain is the second read: a fresh session, in a worktree of its own at `main` as this run started from
+// it, told the alert and its rules and nothing of the first read, the branch or the issue's thread. It returns
+// "false_positive", "real" or "unsure", which an answer nobody can read is too.
+func (x *Worker) readAgain() string {
+	x.Check()
+	wt := git.WorktreeAdd(x.Repo, filepath.Join(x.WorkDir, "alert"), "bot-alert-read", x.BaseSHA)
+	prompt := x.Render("alert", pyjson.New("number", x.Alert, "repo", x.Cfg.Repo, "base", x.BaseSHA))
+	for attempt := 1; attempt <= AlertReads; attempt++ {
+		why := "read its alert again, apart from the first read"
+		if attempt > 1 {
+			why += ": the last answer could not be read"
+		}
+		result := x.Call("alert", prompt, wt.Cwd, true, why, false)
+		if found := verdicts.AlertRead(result.Text); result.OK && found != "" {
+			x.cameOfIt(strings.ReplaceAll(found, "_", " "))
+			return found
+		}
+		x.cameOfIt("no verdict to read")
+		x.Check()
+	}
+	return "unsure"
 }
