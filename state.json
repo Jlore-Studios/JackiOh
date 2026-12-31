@@ -10100,7 +10100,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "10367": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -10125,19 +10125,19 @@
       "issue": 9608,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-8",
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-30T23:48:46Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52859936466",
+      "run_id": "pending:e08bf5ef-1798678027",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-30T23:13:28Z",
+      "started_at": "2026-12-31T00:47:52Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -32050,9 +32050,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2026-12-30T23:48:46Z",
-      "owner_why": "its approval shipped `e033db9f028d`, and the last approver owns the merge, so it resolves the conflict",
+      "owner": "claude-6",
+      "owner_since": "2026-12-31T00:47:52Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` 5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T02:30:00Z; it can start again only in 1h 42m, more than the 20 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2026-12-30T04:47:02Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -41547,9 +41547,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T00:46:52Z",
+    "at": "2026-12-31T00:47:52Z",
     "url": "",
-    "what": "revise #10340 on claude-6"
+    "what": "revise #10367 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-31T00:18:11Z",
