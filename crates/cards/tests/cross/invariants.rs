@@ -1480,6 +1480,45 @@ mod r1062_fiery_waraxe_reanimated {
         ];
         assert_eq!(monitor.after(&events, g.state()), no_violations());
     }
+
+    /// Fuzz seed 25974: a set Trap fused with Bonesaw fires on a Unit its controller's Brittle tick crumbles, and that
+    /// turn start's own stage then animates it: on its side since before the turn, it enters nothing.
+    #[test]
+    fn r1062_a_trap_fired_in_the_brittle_tick_then_animated_at_the_turn_s_start_enters_nothing() {
+        let mut g = scenario(json!({
+            "p1": { "hand": [VANILLA], "library": [VANILLA, VANILLA], "mana": 10 },
+            "p2": { "library": [VANILLA, VANILLA] },
+        }));
+        let set_on = g.state().turn;
+        let unit = g.state().players.p1.hand[0].id.clone();
+        let trap = craft_fused(&mut g, PlayerId::P1, &["felinorsvshumans-133", "vainglorious-023"]);
+        let mut monitor = create_invariant_monitor(g.state());
+        let mut step = |g: &mut Scenario, action: ActionBody, player: PlayerId| {
+            assert_eq!(monitor.before(g.state(), player, &action), no_violations());
+            g.act(action, player, "a turn start that fires the trap");
+            assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
+        };
+        for id in [&unit, &trap.id] {
+            let play = legal_actions(g.state(), PlayerId::P1)
+                .into_iter()
+                .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if instance_id == id))
+                .expect("it can be played");
+            step(&mut g, play, PlayerId::P1);
+        }
+        find_instance_mut(g.state_mut(), &unit).expect("the Unit").brittle =
+            Some(BrittleCounter { count: 1, since: set_on, printed: None });
+        let trap = g.state().players.p1.backrow.iter().flatten().next().expect("the set trap").id.clone();
+        step(&mut g, ActionBody::EndTurn, PlayerId::P1);
+        step(&mut g, ActionBody::EndTurn, PlayerId::P2);
+
+        let at = |wanted: &dyn Fn(&GameEvent) -> bool| g.last_events().iter().position(wanted);
+        let fired =
+            at(&|event| matches!(event, GameEvent::TrapFired { instance_id, .. } if *instance_id == trap));
+        let animated =
+            at(&|event| matches!(event, GameEvent::Animated { instance_id, .. } if *instance_id == trap));
+        assert!(fired.is_some() && fired < animated, "it fires, then animates: {:?}", g.last_events());
+        assert_eq!(g.card(&trap).summoned_turn, Some(set_on));
+    }
 }
 
 /// R1126: Pareto Optimality's attack animates The Cane on the other player's turn, an entry (R383), unlike a start-of-turn animation (R1062).

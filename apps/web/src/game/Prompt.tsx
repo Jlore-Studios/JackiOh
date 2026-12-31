@@ -100,13 +100,13 @@ import {
 import { CraftEditor } from "./craft/CraftEditor.tsx";
 import { closeSequence, useSequenceSecondsLeft } from "./sequenceClock.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
-import { PromptCountdown } from "./PromptCountdown.tsx";
+import { PromptClockWords, PromptCountdown } from "./PromptCountdown.tsx";
 import { faceModelIn, liveFace, sameFaceInfo, useLiveFace } from "./faces.ts";
 import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
 import { lastInputWasKey } from "./focusKeeper.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, cardsPerRow, sideOf, testid } from "./contract.ts";
-import { budgetWord, minuteSecondText, plagueCounterWord, readyBackWord } from "./countWords.ts";
+import { budgetWord, plagueCounterWord, readyBackWord } from "./countWords.ts";
 import {
   backrowPlace,
   exilePlace,
@@ -975,7 +975,7 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
       const lanePick = needLaneOptions(need) !== null;
       const discover = !lanePick && !numbers && !isDirection(need.options) && need.options.length <= DISCOVER_OPTION_LIMIT;
       // R7203050: the board each choice leaves, from the engine; a number that names one is listed with it.
-      const boards = new Map((played?.card.modePreview ?? []).map((entry) => [modesKey(entry.modes), entry.board]));
+      const boards = new Map((played?.card.modePreview ?? []).map((entry) => [modesKey(entry.modes), t(entry.board)]));
       const picker: Picker = {
         ...common,
         chrome: numbers && boards.size === 0 ? "number" : isDirection(need.options) ? "direction" : discover ? "discover" : "mode",
@@ -1055,14 +1055,14 @@ function priceLine(face: FaceModel): string {
   return face.cost.text === UNKNOWN_PRICE ? t("Pay the Embiggened cost") : t("Pay ({cost})", { cost: face.cost.text });
 }
 
-/** R1563006: the seconds a question sequence has left, ticking; at 0 its host answers Stop. */
+/** R1563006: the seconds a question sequence has left, ticking; at 0 its host answers Stop. It reads through the prompt clock's shape. */
 function SequenceCountdown(props: { choiceId: string; streak: number }) {
   useLocale();
   const left = useSequenceSecondsLeft(props.choiceId, props.streak);
   if (left === null) return null;
   return (
-    <p className="prompt-sequence-clock" data-testid="prompt-sequence-clock" data-seconds={left} aria-live="off">
-      {t("Time left: {seconds}", { seconds: minuteSecondText(left) })}
+    <p className="prompt-clock" data-testid="prompt-sequence-clock" data-seconds={left} role="timer" aria-label={t("Time left")}>
+      <PromptClockWords seconds={left} />
     </p>
   );
 }
@@ -1310,6 +1310,15 @@ function arrowFocus(columns: number) {
   };
 }
 
+/**
+ * R2646000: `title` without the asking card's name, which some engine prompts open with ("Pickle: choose one"),
+ * so it is said once. A Chinese prompt writes its colon full-width and with no space.
+ */
+function askOf(title: string, name: string): string {
+  const colon = [": ", "："].find((mark) => title.startsWith(name + mark));
+  return colon === undefined ? title : title.slice(name.length + colon.length);
+}
+
 function PickerTitle(props: { title: string; sourceDefId: string | undefined; sourceCard: CardView | undefined }) {
   const info = useCardInfo(props.sourceDefId ?? "", props.sourceCard?.radiant === true);
   // #8678: the asking card's face memoized on what it draws, as the options are (#4511): typing in
@@ -1321,8 +1330,7 @@ function PickerTitle(props: { title: string; sourceDefId: string | undefined; so
   if (props.sourceDefId === undefined) return <p className="prompt-title">{props.title}</p>;
   // R711000: the asking card's name as a reader of Chinese reads it.
   const name = nameOf(props.sourceDefId, info, false);
-  // R2646000: an engine prompt that names its card already ("Pickle: choose one") says it once.
-  const ask = props.title.startsWith(`${name}: `) ? props.title.slice(name.length + 2) : props.title;
+  const ask = askOf(props.title, name);
   return (
     <p className="prompt-title">
       {shown === null ? (
@@ -1347,7 +1355,7 @@ function useAskLabel(picker: Picker): string {
   if (picker.chrome === "reward") return `${t(QUEST_COMPLETE)} ${picker.title}`;
   if (picker.sourceDefId === undefined) return picker.title;
   const name = nameOf(picker.sourceDefId, info, false);
-  return picker.title.startsWith(`${name}: `) ? picker.title : `${name}: ${picker.title}`;
+  return askOf(picker.title, name) === picker.title ? `${name}: ${picker.title}` : picker.title;
 }
 
 /**
