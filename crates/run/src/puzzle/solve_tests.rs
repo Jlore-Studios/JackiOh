@@ -2,13 +2,14 @@
 //! answer, and its keys over hand-changed states.
 
 use super::*;
-use crate::config::{SOLVER_NODES_EASY, SOLVER_ORDER_SAMPLES, SOLVER_SOLUTION_CAP};
+use crate::config::{SOLVER_LANE_KEYWORDS, SOLVER_NODES_EASY, SOLVER_ORDER_SAMPLES, SOLVER_SOLUTION_CAP};
 use jackioh_engine::catalog::catalog_version;
 use jackioh_engine::puzzle::{PuzzleStop, build_puzzle_game};
 use jackioh_engine::reduce::{legal_actions, reduce};
 use jackioh_engine::state::GameState;
-use jackioh_engine::wire::{ActionBody, PlayerId};
+use jackioh_engine::wire::{ActionBody, KeywordKind, PlayerId};
 use serde_json::json;
+use std::collections::BTreeSet;
 
 /// Core #8, Mr. Vanilla: a 1-cost 4/4 with no text.
 const VANILLA: &str = "core-008";
@@ -652,6 +653,82 @@ fn r10481000_given_unlucky_keeps_lanes_apart() {
     ));
     assert_finished(&report);
     assert_eq!(report.tree.end_states, 4 * 2 + 1, "{report:?}");
+}
+
+/// R8353001, R10343020: the solver's lane-aware keyword list is held to its §17.4 row. The
+/// constant, the restated list here and the row name the same set, so adding or removing a keyword
+/// on one side without the others fails the build. Order is not behavior (`solve.rs` only calls
+/// `contains`), so a reorder alone stays green; whole strings are compared, never substrings
+/// (`Starship` is in `Starship Piece`, `Animated` in `Animated on your turn`, `Lucky` in `Unlucky`).
+#[test]
+fn solver_lane_keywords_match_the_spec_row() {
+    /// The `SOLVER_LANE_KEYWORDS` row restated, one kind per line in the constant's order: an engine
+    /// change that is not a spec change fails here (`tune_live.rs` strikes the same bargain).
+    const EXPECTED: [KeywordKind; 18] = [
+        KeywordKind::Cleave,
+        KeywordKind::Giga,
+        KeywordKind::Wide,
+        KeywordKind::TwoManL,
+        KeywordKind::TwoManR,
+        KeywordKind::Crater,
+        KeywordKind::Stack,
+        KeywordKind::Animated,
+        KeywordKind::AnimatedOnYourTurn,
+        KeywordKind::Flexible,
+        KeywordKind::Flying,
+        KeywordKind::Ranged,
+        KeywordKind::StarshipPiece,
+        KeywordKind::Starship,
+        KeywordKind::Lucky,
+        KeywordKind::Unlucky,
+        KeywordKind::Crit,
+        KeywordKind::Evolve,
+    ];
+    /// SPEC §17.4 read at compile time (`include_str!`: CLAUDE.md rule 4).
+    const NOTE: &str = include_str!("../../../../spec/17-puzzles.md");
+    let held: BTreeSet<KeywordKind> = EXPECTED.into_iter().collect();
+    let constant: BTreeSet<KeywordKind> = SOLVER_LANE_KEYWORDS.into_iter().collect();
+    assert_eq!(
+        held.len(),
+        EXPECTED.len(),
+        "the restated list names no keyword twice"
+    );
+    assert_eq!(
+        constant.len(),
+        SOLVER_LANE_KEYWORDS.len(),
+        "the constant names no keyword twice"
+    );
+    assert_eq!(
+        held, constant,
+        "the constant and the restated list name the same keywords"
+    );
+    let row = NOTE
+        .lines()
+        .find(|line| line.starts_with("| `SOLVER_LANE_KEYWORDS` |"))
+        .expect("the §17.4 SOLVER_LANE_KEYWORDS row");
+    let after_colon = row
+        .split_once(':')
+        .expect("the row names keywords after a colon")
+        .1;
+    let cell = after_colon
+        .split_once('|')
+        .expect("the row's keyword cell ends")
+        .0;
+    let rowed: BTreeSet<&str> = cell
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .collect();
+    let expected: BTreeSet<&str> = EXPECTED.iter().map(|kind| kind.as_str()).collect();
+    assert_eq!(
+        expected.len(),
+        EXPECTED.len(),
+        "no two kinds share a display spelling"
+    );
+    assert_eq!(
+        rowed, expected,
+        "the row and the restated list name the same keywords"
+    );
 }
 
 #[test]
