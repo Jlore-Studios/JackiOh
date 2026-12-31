@@ -5,6 +5,7 @@ import cards from "../../crates/cards/languages/tr.json";
 import { setLocaleForTests, type Dictionary } from "../../apps/web/src/i18n/i18n.ts";
 import { loadLanguage } from "../../apps/web/src/i18n/languages.ts";
 import sentences from "../../apps/web/src/i18n/tr.json";
+import { unsaidIn } from "./room.ts";
 
 /** Has the page speak Turkish, its cards included. */
 export async function speakTurkish(): Promise<void> {
@@ -15,3 +16,6 @@ export async function speakTurkish(): Promise<void> {
   setLocaleForTests("tr", loaded satisfies Dictionary);
   document.documentElement.lang = "tr";
 }
+
+/** Whether an English sentence of the client, shown on a Turkish screen, was left in English. */
+export const englishInTurkish = unsaidIn(sentences, cards.terms);

@@ -98,8 +98,9 @@ pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
             "opened": opened.opened,
             "dryRun": options.dry_run,
             "reset": serde_json::to_value(&opened.reset)?,
-            // R2778000: the All Random ladder's reset, apart.
+            // R2778000, R10375000: the other ladders' resets, apart.
             "randomReset": serde_json::to_value(&opened.random_reset)?,
+            "jlardsReset": serde_json::to_value(&opened.jlards_reset)?,
         })
     );
     let outcome = if options.dry_run {

@@ -337,7 +337,7 @@ describe("QA v0.2.0, Global Cosmetic", () => {
     });
     vi.mocked(getDecks).mockResolvedValue(decks);
     vi.mocked(getCollection).mockResolvedValue({ catalogVersion: "v1", entries: ids.map((cardId) => ({ cardId, quantity: 1 })) });
-    vi.mocked(getPopulation).mockResolvedValue({ gamesLastHour: 97, expectedWaitSeconds: { bo1: 50, bo3: null, random: null } });
+    vi.mocked(getPopulation).mockResolvedValue({ gamesLastHour: 97, expectedWaitSeconds: { bo1: 50, bo3: null, random: null, jlards: null } });
     vi.mocked(getOwnRank).mockRejectedValue(new Error("the rank is not this spec's subject"));
     vi.mocked(enqueue).mockResolvedValue({ ticketId: "tk", status: "open", matchId: null, seriesId: null, mode: "bo1" });
     vi.mocked(dequeue).mockResolvedValue({ cancelled: true });

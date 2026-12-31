@@ -81,7 +81,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_HEALTH` | A point of the hero's Health or Armor: 6 | [[§18.11]] |
 | `BG_BOT_TRAP` | A Trap in a close fight: 20 | [[§18.11]] |
 | `BG_BOT_CLOSE` | How far apart two seats' streaks and tiers are for their fight to be called close: 4 | [[§18.11]] |
-| `BG_BOT_GIANT` | The Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it: [5, 6, 8, 10, 12, 15, 17, 23, 30, 38, 48, 59, 73, 88, 105, 129] | [[§18.11]] |
+| `BG_BOT_GIANT` | The Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it (from round 17, lobbies whose heroes have 80 more Armor): [5, 6, 8, 10, 12, 15, 17, 23, 30, 38, 48, 59, 73, 88, 105, 129, 129, 144, 169, 196, 224, 256, 291, 328, 368, 398, 437, 480, 545, 564] | [[§18.11]] |
 | `BG_BOT_POISON` | Of that Unit, the percent a Poisonous one destroys: 45 | [[§18.11]] |
 | `BG_BOT_BEHIND` | In percent, what a trick for one fight is worth to a seat that is behind: 125 | [[§18.11]] |
 | `BG_BOT_LEADS_SMALL_FROM` | The weakest strength that sends its smallest Unit first when it is ahead: 4 | [[§18.11]] |
@@ -110,7 +110,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 ### 18.2 The shop and the pool
 
 - **A shop** holds `BG_SHOP_UNITS` Units by tavern tier, one tavern spell and one backrow card, each of the player's tier or lower. A refresh costs `BG_REFRESH_PRICE` and deals a new one. A frozen shop is kept for the next round, its empty places filled.
-- **A Unit** costs `BG_UNIT_PRICE` and sells for `BG_SELL_PRICE`. A bought card goes to the hand (`BG_HAND_MAX`) and is played from it. A Field Spell sells for `BG_SELL_PRICE` too, from the hand or the backrow ([[R9941000]]).
+- **A Unit** costs `BG_UNIT_PRICE` and sells for `BG_SELL_PRICE`. A bought card goes to the hand (`BG_HAND_MAX`) and is played from it; an empty hand keeps its place with one card-sized "Hand empty" outline ([[R10443000]]). A Field Spell sells for `BG_SELL_PRICE` too, from the hand or the backrow ([[R9941000]]).
 - **The tavern tier** goes up by one for gold (`BG_TIER_COST`), `BG_TIER_COST_STEP` less for each round it waits. Players read "tier up": "upgrade" is the old word for Buff ([[R1320]]).
 - **One pool for the lobby** ([[R9249001]]): `BG_POOL_COPIES` copies of each Unit by tier, whatever the number of players. A copy is in the pool, a shop, a find, a hand or on a board, and goes back when it is sold, passed over or its player goes out. Tavern spells and backrow cards are not counted.
 
@@ -230,7 +230,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - Each player's cosmetics, on their cards, the tavern, the fight and the final screen ([[R9962000]], [[R9962002]]) (issue #9962).
 - Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.
 - Ten cards that beat a bigger warband by a trick, how often the smaller side wins ([[R9966000]]), and the bots that play them ([[R9966001]]) (issue #9966).
-- The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.
+- The switch `BATTLEGROUNDS` ([[R9249050]]), on at both sites since the owner opened production ([[R10449000]]). The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked
 

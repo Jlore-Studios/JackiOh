@@ -38,8 +38,9 @@ import { resetLocaleForTests } from "../../../apps/web/src/i18n/i18n.ts";
 import { speakStretched } from "../../../apps/web/src/test/stretched.ts";
 import { evidenceShot } from "../../support/evidence.ts";
 import { expectNoHorizontalOverflow, must } from "../../support/layout.ts";
-import { expectRoomIn, expectRoomInStretched } from "../../support/room.ts";
-import { speakTurkish } from "../../support/turkish.ts";
+import { leftInEnglish, speakFrench } from "../../support/french.ts";
+import { expectRoomInStretched } from "../../support/room.ts";
+import { englishInTurkish, speakTurkish } from "../../support/turkish.ts";
 import { eachPoolCard, poolSettled, revealPoolCard } from "../../support/pool.ts";
 import {
   INSPECT_CLOSE,
@@ -683,7 +684,7 @@ describe("R9598000 the deck builder in a longer language", () => {
       cy.viewport(viewport.width, viewport.height);
       mountWorkshop(FULL_DECKS, DECK_NAMES);
       poolWindowed();
-      expectRoomIn(ts(WORKSHOP), speakTurkish);
+      expectRoomInStretched(ts(WORKSHOP), speakTurkish, englishInTurkish);
       // A field's hint overflows inside the field, where the room check cannot see it.
       cy.get(".db-search").should(($search) => {
         const field = $search[0] as HTMLInputElement;
@@ -695,6 +696,28 @@ describe("R9598000 the deck builder in a longer language", () => {
       });
       expectNoHorizontalOverflow(viewport);
       evidenceShot(`languages/tr-decks-${viewport.label}`, { capture: "viewport" });
+    });
+  }
+});
+
+// The shipped French files: French runs longer than English and is on.
+describe("#9673 the deck builder in French", () => {
+  before(() => {
+    cy.wrap(loadWasm(), { timeout: 30_000 });
+  });
+
+  afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  for (const viewport of VIEWPORTS) {
+    it(`#9673 the deck builder holds French on a ${viewport.label} at ${String(viewport.width)}x${String(viewport.height)}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      mountWorkshop(FULL_DECKS, DECK_NAMES);
+      poolWindowed();
+      expectRoomInStretched(ts(WORKSHOP), speakFrench, leftInEnglish);
+      expectNoHorizontalOverflow(viewport);
+      evidenceShot(`languages/fr-decks-${viewport.label}`, { capture: "viewport" });
     });
   }
 });

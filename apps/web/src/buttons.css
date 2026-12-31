@@ -152,6 +152,14 @@ button,
   color: color-mix(in srgb, var(--text) 52%, var(--pal-stone-500));
 }
 
+/* End turn on the opponent's turn where it may be queued (Jlore Jlards, JJ9): dashed, as nothing queued is done yet. */
+.board .control.control-end-turn[data-turn-state="queue"] {
+  border: 2px dashed var(--selected);
+  background: var(--bg-raised);
+  color: var(--text);
+  box-shadow: none;
+}
+
 /* ---- danger -------------------------------------------------------------------------------- */
 
 .button-danger {

@@ -11562,3 +11562,138 @@ cards:
     name: "Lanetli Domuz"
     base: "Çekildiğinde yapılır: {valor} Yiğitlik kaybet."
     radiant: "Çekildiğinde yapılır: {valor} Yiğitlik kaybet."
+  jlorejlards-014:
+    from: "a3536b91-78029565"
+    name: "Pazar"
+    base: "{draw} kart çek. {buys} Alım Hakkı ve {mana} mana kazan."
+    radiant: "{draw} kart çek. {buys} Alım Hakkı ve {mana} mana kazan."
+  jlorejlards-015:
+    from: "e6d42354-8e5e697d"
+    name: "Bol Keseden"
+    base: "Savaş Narası: {draw} kart çek. {buys} Alım Hakkı ve {mana} mana kazan."
+    radiant: "Savaş Narası: {draw} kart çek. {buys} Alım Hakkı ve {mana} mana kazan."
+  jlorejlards-016:
+    from: "7a8fa84c-803a26b1"
+    name: "Temkinli Yatırım"
+    base: "{draw} kart çek. Gelecek tur {mana} mana kazan."
+    radiant: "{draw} kart çek. Gelecek tur {mana} mana kazan."
+  jlorejlards-017:
+    from: "3e793216-c032e494"
+    name: "ISDA Sözleşmesi"
+    base: "{buys} Alım Hakkı kazan. Bu kartı sürgüne gönder."
+    radiant: "{buys} Alım Hakkı kazan."
+  jlorejlards-018:
+    from: "b938459b-b22ff0d9"
+    name: "Hızlı Kargo"
+    base: "Bu tur satın alacağın bir sonraki kart eline gelir. {mana} mana kazan."
+    radiant: "Bu tur satın alacağın bir sonraki kart eline gelir. {mana} mana kazan."
+  jlorejlards-019:
+    from: "2885dc7f-f70f6cf9"
+    name: "Mucize Hazırlığı"
+    base: "Bu tur satın alacağın bir sonraki kartın bedeli ({discount}) azalır."
+    radiant: "Bu tur satın alacağın bir sonraki kartın bedeli ({discount}) azalır."
+  jlorejlards-020:
+    from: "c5a0fa68-a5565e6b"
+    name: "Karartma"
+    base: "Bir seçme kart yığınını gelecek turunun sonuna dek kilitle. {draw} kart çek."
+    radiant: "Her seçme kart yığınını gelecek turunun sonuna dek kilitle. {draw} kart çek."
+  jlorejlards-021:
+    from: "7273259b-6182419a"
+    name: "Basit Arıtma"
+    base: "Mezarlığındaki {count} Bakır kartını Gümüş kartına dönüştür."
+    radiant: "Mezarlığındaki {count} Bakır kartını Gümüş kartına dönüştür."
+  jlorejlards-022:
+    from: "1c385897-d95b0333"
+    name: "Gelişmiş Arıtma"
+    base: "Mezarlığındaki {count} Bakır kartını Gümüş kartına, {count} Gümüş kartını Altın kartına ve {count} Altın kartını Elmaslar kartına dönüştür."
+    radiant: "Mezarlığındaki {count} Bakır kartını Gümüş kartına, {count} Gümüş kartını Altın kartına ve {count} Altın kartını Elmaslar kartına dönüştür."
+  jlorejlards-023:
+    from: "2b224a89-76ae97f5"
+    name: "Gün Işığı Satıcısı"
+    base: "Savaş Narası: Elindeki bir kartı sürgüne gönder. Gönderirsen {mana} mana kazan."
+    radiant: "Savaş Narası: Elindeki bir kartı sürgüne gönder. Gönderirsen {mana} mana kazan."
+  jlorejlards-024:
+    from: "320215a8-8687c849"
+    name: "Ay Işığı Satıcısı"
+    base: "Savaş Narası: Elindeki bir kartı sürgüne gönder. Gönderirsen {draw} kart çek."
+    radiant: "Savaş Narası: Elindeki bir kartı sürgüne gönder. Gönderirsen {draw} kart çek."
+  jlorejlards-025:
+    from: "0ff9fdfb-6fb5b2a6"
+    name: "Gün İçi Borsacı"
+    base: "Savaş Narası: Mezarlığındaki her Gümüş için {mana} mana kazan."
+    radiant: "Savaş Narası: Mezarlığındaki her Gümüş için {mana} mana kazan."
+  jlorejlards-026:
+    from: "f308a0cb-e9f51a50"
+    name: "Goldoron"
+    base: "Savaş Narası: Mezarlığına bir Altın koy."
+    radiant: "Savaş Narası: Mezarlığına bir Işıltılı Altın koy."
+  jlorejlards-027:
+    from: "f2d95579-24bd7846"
+    name: "Sanal Banka Soygunu"
+    base: "Mezarlığına bir Robux ve bir Tix koy. Bu kartı sürgüne gönder."
+    radiant: "Mezarlığına bir Işıltılı Robux ve bir Işıltılı Tix koy. Bu kartı sürgüne gönder."
+  jlorejlards-028:
+    from: "d0a41e02-827edc44"
+    name: "Bebek Cadı"
+    base: "Savaş Narası: Rakibinin mezarlığına {copies} Lanetli Domuz koy."
+    radiant: "Savaş Narası: Rakibinin mezarlığına {copies} Lanetli Domuz koy."
+  jlorejlards-029:
+    from: "ba442bf5-f03d8e20"
+    name: "Anne Cadı"
+    base: "Savaş Narası: Rakibinin elindeki rastgele {cards} kartı Lanetli Domuz kartına dönüştür. Rakibinin mezarlığına {copies} tane daha koy."
+    radiant: "Savaş Narası: Rakibinin elindeki rastgele {cards} kartı Lanetli Domuz kartına dönüştür. Rakibinin mezarlığına {copies} tane daha koy."
+  jlorejlards-030:
+    from: "08e88330-7a1570c1"
+    name: "Tarikat Davetçisi"
+    base: "Savaş Narası: {buys} Alım Hakkı kazan."
+    radiant: "Savaş Narası: {buys} Alım Hakkı kazan."
+  jlorejlards-031:
+    from: "39fb0782-3580a35d"
+    name: "Tarikat Lideri"
+    base: "Savaş Narası: Bedelini ödeyebileceğin bir seçme kart yığını seç. Ondan eline bedava {copies} kopya al. Yığın böylece boşalırsa rakibinin elindeki, destesindeki ve mezarlığındaki her kopyayı çal."
+    radiant: "Savaş Narası: Bedelini ödeyebileceğin bir seçme kart yığını seç. Ondan eline bedava {copies} kopya al. Yığın böylece boşalırsa rakibinin elindeki, destesindeki ve mezarlığındaki her kopyayı çal."
+  jlorejlards-032:
+    from: "29d0680b-e457c571"
+    name: "Kwzki Tarikatçısı"
+    base: "Savaş Narası: Sahip olduğun her Kwzki Tarikatçısı için {valor} Yiğitlik kazan."
+    radiant: "Savaş Narası: Sahip olduğun her Kwzki Tarikatçısı için {valor} Yiğitlik kazan."
+  jlorejlards-033:
+    from: "fdfc8aed-a90400ad"
+    name: "Haberci"
+    base: "Savaş Narası: Mezarlığından {cards} kartı destenin üstüne koy."
+    radiant: "Savaş Narası: Mezarlığından {cards} kartı destenin üstüne koy."
+  jlorejlards-034:
+    from: "17eca8a3-66181d35"
+    name: "Eğik Kuleler"
+    base: "Kışkırtma, Yeniden Doğuş\nSon Nefes: {valor} Yiğitlik kazan."
+    radiant: "Kışkırtma, Yeniden Doğuş\nSon Nefes: {valor} Yiğitlik kazan."
+  jlorejlards-035:
+    from: "0ef4e7cb-5d8ae805"
+    name: "Gece Yarısı Baskını"
+    base: "{valor} Yiğitlik çal."
+    radiant: "{valor} Yiğitlik çal."
+  jlorejlards-036:
+    from: "19f60e3e-ee483b7e"
+    name: "Pusu Teklifi"
+    base: "Rakibin mana ile bir kart satın aldığında açılır: Kendi mezarlığına onun bir kopyasını koy."
+    radiant: "Rakibin mana ile bir kart satın aldığında açılır: Kendi mezarlığına onun Işıltılı bir kopyasını koy."
+  jlorejlards-037:
+    from: "90052330-75393b22"
+    name: "Kırpık Kanatlar"
+    base: "Rakibin ({price}) veya daha yüksek bedelle bir kart satın aldığında açılır: Rakibinin mezarlığına {copies} Lanetli Domuz koy."
+    radiant: "Rakibin ({price}) veya daha yüksek bedelle bir kart satın aldığında açılır: Rakibinin mezarlığına {copies} Lanetli Domuz koy."
+  jlorejlards-038:
+    from: "5b2a0cbf-2ee39139"
+    name: "Tapınak Pazarı"
+    base: "Tur başında: {buys} Alım Hakkı kazan. {prophet} Kehanet kazan."
+    radiant: "Tur başında: {buys} Alım Hakkı kazan. {prophet} Kehanet kazan."
+  jlorejlards-039:
+    from: "7644385c-6dcd72cf"
+    name: "Kehanetteki Jlore"
+    base: "Çekildiğinde yapılır: {valor} Yiğitlik kazan."
+    radiant: "Çekildiğinde yapılır: {valor} Yiğitlik kazan."
+  jlorejlards-040:
+    from: "74deb63a-f91bfc61"
+    name: "Umursamaz Aslan"
+    base: "Savaş Narası: {draw} kart çek."
+    radiant: "Savaş Narası: {draw} kart çek."

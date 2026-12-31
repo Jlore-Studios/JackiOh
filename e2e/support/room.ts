@@ -158,10 +158,28 @@ export function roomProblems(root: Element): Map<string, string> {
 }
 
 /** The sentences `root` still shows in English: a screen that never took the language up would have room for anything. */
-function unspoken(root: Element): string[] {
+function unspoken(root: Element, untranslated: (words: string) => boolean): string[] {
   return textsIn(root)
     .map(({ words }) => words)
-    .filter((words) => Object.hasOwn(sentences, words) && stretch(words) !== words);
+    .filter((words) => Object.hasOwn(sentences, words) && untranslated(words));
+}
+
+const formsOf = (entry: string | { readonly other: string }): string[] => (typeof entry === "string" ? [entry] : Object.values(entry));
+
+/**
+ * Tells an English sentence left as it was from a word the language spells the same way: French's "Sort" is a Spell,
+ * "Exile" its verb. `dictionary` and `terms` are the two files the language ships.
+ */
+export function unsaidIn(
+  dictionary: Readonly<Record<string, string | { readonly other: string }>>,
+  terms: { readonly types: Readonly<Record<string, string>>; readonly spellings: Readonly<Record<string, readonly string[]>> },
+): (words: string) => boolean {
+  const said: ReadonlySet<string> = new Set([
+    ...Object.values(dictionary).flatMap(formsOf),
+    ...Object.values(terms.types),
+    ...Object.values(terms.spellings).flat(),
+  ]);
+  return (words) => !said.has(words);
 }
 
 /** What `now` holds that `before` does not, a line each. */
@@ -195,20 +213,22 @@ async function settledProblems(selector: string, doc: Document): Promise<Map<str
   return read;
 }
 
-/** That `selector`, drawn in English, has as much room for its words once `speak` puts the stretched language in force. */
-export function expectRoomInStretched(selector: string, speak: () => Promise<void>): void {
-  expectRoomIn(selector, speak, unspoken);
-}
-
-/** The same for `speak`'s language, `english` finding what is still said in English; a real language shares words with it. */
-export function expectRoomIn(selector: string, speak: () => Promise<void>, english: (root: Element) => string[] = () => []): void {
+/**
+ * That `selector`, drawn in English, has as much room for its words once `speak` puts the stretched language in force, or
+ * a real one, in which `untranslated` tells an English sentence left as it was.
+ */
+export function expectRoomInStretched(
+  selector: string,
+  speak: () => Promise<void>,
+  untranslated: (words: string) => boolean = (words) => stretch(words) !== words,
+): void {
   cy.get(selector).should("be.visible");
   cy.document().then(async (doc) => {
     const before = await settledProblems(selector, doc);
     await speak();
     const problems = newProblems(before, await settledProblems(selector, doc));
     const root = doc.querySelector(selector);
-    expect(root === null ? ["the screen itself"] : english(root), `what ${selector} still says in English`).to.deep.eq([]);
+    expect(root === null ? ["the screen itself"] : unspoken(root, untranslated), `what ${selector} still says in English`).to.deep.eq([]);
     expect(problems.join("\n"), `what ${selector} has no room for`).to.eq("");
   });
 }

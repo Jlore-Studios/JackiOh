@@ -19974,6 +19974,248 @@ jlorejlards-013: # Cursed Pig
     name: 诅咒之猪
     base: 抽到时施放：失去{valor}点勇武。
     radiant: 抽到时施放：失去{valor}点勇武。
+jlorejlards-014: # Market
+  flavour: Everything has a price. Most of it is negotiable.
+  voice:
+    cast: "Step right up, friend."
+  zh:
+    name: 集市
+    base: 抽{draw}张牌。获得{buys}次购买次数和{mana}点法力值。
+    radiant: 抽{draw}张牌。获得{buys}次购买次数和{mana}点法力值。
+jlorejlards-015: # Big Spenda
+  flavour: The tab is open. So is every other tab.
+  voice:
+    play: Drinks on me!
+    attack: Keep the change.
+    death: Put it... on credit.
+  zh:
+    name: 豪掷大佬
+    base: 战吼：抽{draw}张牌。获得{buys}次购买次数和{mana}点法力值。
+    radiant: 战吼：抽{draw}张牌。获得{buys}次购买次数和{mana}点法力值。
+jlorejlards-016: # Careful Investment
+  flavour: Past performance is no promise. Read that part twice.
+  voice:
+    cast: Patience pays interest.
+  zh:
+    name: 稳健投资
+    base: 抽{draw}张牌。在下个回合获得{mana}点法力值。
+    radiant: 抽{draw}张牌。在下个回合获得{mana}点法力值。
+jlorejlards-017: # ISDA Agreement
+  flavour: Fourteen pages of definitions, then one signature.
+  voice:
+    cast: Fourteen pages. Enjoy.
+  zh:
+    name: ISDA协议
+    base: 获得{buys}次购买次数。放逐这张牌。
+    radiant: 获得{buys}次购买次数。
+jlorejlards-018: # Express Shipping
+  flavour: It arrived before you were sure you wanted it.
+  voice:
+    cast: Package for you!
+  zh:
+    name: 特快专递
+    base: 你在本回合购买的下一张牌置入你的手牌。获得{mana}点法力值。
+    radiant: 你在本回合购买的下一张牌置入你的手牌。获得{mana}点法力值。
+jlorejlards-019: # Miracle Prep
+  flavour: They studied for eleven minutes. It was enough.
+  voice:
+    cast: "Somehow, I'm ready."
+  zh:
+    name: 奇迹备战
+    base: 你在本回合购买的下一张牌的费用减少({discount})。
+    radiant: 你在本回合购买的下一张牌的费用减少({discount})。
+jlorejlards-020: # Blackout
+  flavour: The lights go out. The shutters come down.
+  voice:
+    cast: Who turned that off?
+  zh:
+    name: 大停电
+    base: 锁定一个轮选牌堆，直到你的下个回合结束。抽{draw}张牌。
+    radiant: 锁定所有轮选牌堆，直到你的下个回合结束。抽{draw}张牌。
+jlorejlards-021: # Simple Refining
+  flavour: Heat it, skim it, call it something nicer.
+  voice:
+    cast: Out with the dross.
+  zh:
+    name: 初级精炼
+    base: 将你的墓地中的{count}张铜币变形成为银币。
+    radiant: 将你的墓地中的{count}张铜币变形成为银币。
+jlorejlards-022: # Advanced Refining
+  flavour: Pressure makes diamonds. The invoice makes more pressure.
+  voice:
+    cast: Nearly perfect purity.
+  zh:
+    name: 高级精炼
+    base: 在你的墓地中，将{count}张铜币变形成为银币，{count}张银币变形成为金币，{count}张金币变形成为钻石。
+    radiant: 在你的墓地中，将{count}张铜币变形成为银币，{count}张银币变形成为金币，{count}张金币变形成为钻石。
+jlorejlards-023: # Daylight Salesman
+  flavour: Sells umbrellas in the sun and means every word.
+  voice:
+    play: Everything must go!
+    attack: Limited time offer!
+    death: No... refunds...
+  zh:
+    name: 日光推销员
+    base: 战吼：放逐一张手牌。如果放逐了，获得{mana}点法力值。
+    radiant: 战吼：放逐一张手牌。如果放逐了，获得{mana}点法力值。
+jlorejlards-024: # Moonlight Salesman
+  flavour: Nobody asks what is in the coat. Everybody buys it.
+  voice:
+    play: Come closer. Quietly.
+    attack: You saw nothing.
+    death: Shop's closed...
+  zh:
+    name: 月光推销员
+    base: 战吼：放逐一张手牌。如果放逐了，抽{draw}张牌。
+    radiant: 战吼：放逐一张手牌。如果放逐了，抽{draw}张牌。
+jlorejlards-025: # Day Trader
+  flavour: Three screens, two phones and one very bad feeling.
+  voice:
+    play: Buy the dip!
+    attack: "Sell, sell, sell!"
+    death: Margin... called.
+  zh:
+    name: 日内交易员
+    base: 战吼：你的墓地中每有一张银币，获得{mana}点法力值。
+    radiant: 战吼：你的墓地中每有一张银币，获得{mana}点法力值。
+jlorejlards-026: # Goldoron
+  flavour: It eats rocks and leaves rent.
+  voice:
+    play: GOLD. FOR. YOU.
+    attack: HEAVY HANDS.
+    death: Melting... down...
+  zh:
+    name: 黄金巨怪
+    base: 战吼：将一张金币置入你的墓地。
+    radiant: 战吼：将一张光辉金币置入你的墓地。
+jlorejlards-027: # Virtual Bank Robbery
+  flavour: Nobody was hurt. Several avatars were embarrassed.
+  voice:
+    cast: Hands off the keyboard!
+  zh:
+    name: 虚拟银行劫案
+    base: 将一张罗宝币和一张门票币置入你的墓地。放逐这张牌。
+    radiant: 将一张光辉罗宝币和一张光辉门票币置入你的墓地。放逐这张牌。
+jlorejlards-028: # Baby Witch
+  flavour: She is six. The pig was her idea.
+  voice:
+    play: Made you a pig!
+    attack: Hex! Hex! Tag!
+    death: Telling my mother!
+  zh:
+    name: 小女巫
+    base: 战吼：将{copies}张诅咒之猪置入你对手的墓地。
+    radiant: 战吼：将{copies}张诅咒之猪置入你对手的墓地。
+jlorejlards-029: # Mother Witch
+  flavour: You used to have a lovely hand.
+  voice:
+    play: Something here should squeal.
+    attack: Mind your manners, piglet.
+    death: My daughter... will... finish.
+  zh:
+    name: 女巫之母
+    base: 战吼：将你对手手牌中的{cards}张随机牌变形为诅咒之猪。再将{copies}张诅咒之猪置入其墓地。
+    radiant: 战吼：将你对手手牌中的{cards}张随机牌变形为诅咒之猪。再将{copies}张诅咒之猪置入其墓地。
+jlorejlards-030: # Cult Recruiter
+  flavour: We have cookies. We counted how many you took.
+  voice:
+    play: Welcome! We have cookies!
+    attack: Sign here, please!
+    death: Take... a pamphlet...
+  zh:
+    name: 教团招募者
+    base: 战吼：获得{buys}次购买次数。
+    radiant: 战吼：获得{buys}次购买次数。
+jlorejlards-031: # Cult Leader
+  flavour: He does not ask for much. He asks for it often.
+  voice:
+    play: Yours was always mine.
+    attack: Kneel, then pay.
+    death: The flock... will remember.
+  zh:
+    name: 教团首领
+    base: 战吼：选择一个你的法力值足以支付的轮选牌堆。免费将其中的{copies}张牌置入你的手牌。如果该牌堆因此变空，则夺取你对手手牌、牌库和墓地中所有同名牌。
+    radiant: 战吼：选择一个你的法力值足以支付的轮选牌堆。免费将其中的{copies}张牌置入你的手牌。如果该牌堆因此变空，则夺取你对手手牌、牌库和墓地中所有同名牌。
+jlorejlards-032: # Kwzki Cultist
+  flavour: He joined for the robe. Now there are nine of him.
+  voice:
+    play: One of us! Several!
+    attack: For the holy vowel!
+    death: Another me... will come.
+  zh:
+    name: Kwzki教徒
+    base: 战吼：你每拥有一张Kwzki教徒，便获得{valor}点勇武。
+    radiant: 战吼：你每拥有一张Kwzki教徒，便获得{valor}点勇武。
+jlorejlards-033: # Harbinger
+  flavour: Everyone hears it. Only this one writes it down.
+  voice:
+    play: Hear its call!
+    attack: It already happened!
+    death: Told you so.
+  zh:
+    name: 先兆使者
+    base: 战吼：将你墓地中的{cards}张牌置于你的牌库顶。
+    radiant: 战吼：将你墓地中的{cards}张牌置于你的牌库顶。
+jlorejlards-034: # Tilted Towers
+  flavour: Every bus in the sky is headed here.
+  voice:
+    play: Everyone lands here.
+    attack: Mind the falling floor.
+    death: We rebuild by morning.
+  zh:
+    name: 斜塔镇
+    base: "嘲讽，复生\n亡语：获得{valor}点勇武。"
+    radiant: "嘲讽，复生\n亡语：获得{valor}点勇武。"
+jlorejlards-035: # Midnight Raid
+  flavour: Nobody guards a medal at midnight.
+  voice:
+    cast: Quietly. The shiny ones.
+  zh:
+    name: 午夜突袭
+    base: 夺取{valor}点勇武。
+    radiant: 夺取{valor}点勇武。
+jlorejlards-036: # Ambush Bid
+  flavour: Going once, going twice, going home with me.
+  voice:
+    cast: I'll take the same!
+  zh:
+    name: 伏击竞价
+    base: 当你的对手用法力值购买一张牌时揭示：将该牌的一张复制置入你的墓地。
+    radiant: 当你的对手用法力值购买一张牌时揭示：将该牌的一张光辉复制置入你的墓地。
+jlorejlards-037: # Clipped Wings
+  flavour: He bought the sun. The delivery was a pig.
+  voice:
+    cast: Too high. Come down.
+  zh:
+    name: 折翼
+    base: 当你的对手以({price})或更高的价格购买一张牌时揭示：将{copies}张诅咒之猪置入其墓地。
+    radiant: 当你的对手以({price})或更高的价格购买一张牌时揭示：将{copies}张诅咒之猪置入其墓地。
+jlorejlards-038: # Temple Marketplace
+  flavour: The gods take ten percent and all of the parking.
+  voice:
+    cast: Offerings on the left.
+  zh:
+    name: 神殿集市
+    base: 回合开始时：获得{buys}次购买次数。祈求{prophet}。
+    radiant: 回合开始时：获得{buys}次购买次数。祈求{prophet}。
+jlorejlards-039: # Prophesized Jlore
+  flavour: The prophecy was mostly about money.
+  voice:
+    cast: It was all written.
+  zh:
+    name: 预言中的Jlore
+    base: 抽到时施放：获得{valor}点勇武。
+    radiant: 抽到时施放：获得{valor}点勇武。
+jlorejlards-040: # The Unconcerned Lion
+  flavour: He has seen the bill. He is asleep on it.
+  voice:
+    play: Hm? Oh. A battle.
+    attack: If I must.
+    death: Wake me... after lunch.
+  zh:
+    name: 满不在乎的狮子
+    base: 战吼：抽{draw}张牌。
+    radiant: 战吼：抽{draw}张牌。
 emotes:
   vanilla:
     greetings: Hello. I'm Mr. Vanilla. That's it.

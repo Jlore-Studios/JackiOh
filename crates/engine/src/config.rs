@@ -2926,10 +2926,15 @@ pub const JLARDS_DRAFT_PILES: usize =
     JLARDS_DRAFT_CHEAP_PILES + JLARDS_DRAFT_MIDDLING_PILES + JLARDS_DRAFT_DEAR_PILES;
 pub const JLARDS_CHEAP_COST_MAX: i32 = 2;
 pub const JLARDS_MIDDLING_COST_MAX: i32 = 4;
+/// How many draft piles are the mode's own cards at least; a card counts for each minimum it meets.
+pub const JLARDS_DRAFT_OWN_MIN: usize = 2;
 pub const JLARDS_DRAFT_PERMANENT_MIN: usize = 1;
 pub const JLARDS_DRAFT_UNIT_MIN: usize = 4;
 pub const JLARDS_DRAFT_SPELL_MIN: usize = 2;
 pub const JLARDS_PROPHET_PILES: usize = 2;
+/// Of the Prophet piles, so many cost up to `JLARDS_PROPHET_LOW_PRICE_MAX`; the rest cost more.
+pub const JLARDS_PROPHET_LOW_PILES: usize = 1;
+pub const JLARDS_PROPHET_LOW_PRICE_MAX: i32 = 5;
 
 /// R9023000: a longer list of names shows its count alone, to fit a small card face.
 pub const PREVIEW_NAMES_LIMIT: usize = 90;

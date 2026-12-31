@@ -21,6 +21,11 @@ export function waitWords(seconds: number): string {
   return t("Usually under {n} min", { n: formatNumber(Math.ceil(seconds / SECONDS_PER_MINUTE)) });
 }
 
+/** R3792000: the wait's unreachable notice, one sentence for `/play` and the shell banner alike. */
+export function queueUnreachableWords(): string {
+  return t("Can't reach the server. Still trying…");
+}
+
 /**
  * R3729001: the population readout, read once when the caller mounts, then every
  * `QUEUE_POPULATION_POLL_SECONDS` while `active` (a hidden tab reads nothing: the read holds no ticket, R3205000).
