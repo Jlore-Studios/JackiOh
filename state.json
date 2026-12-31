@@ -17817,6 +17817,7 @@
         "why": "a person with write access should dismiss Alert 1323 in Security -> Code scanning, then close this issue. Only a person can dismiss an alert, and this one needs no code change."
       },
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-31T13:20:30Z",
         "difficulty": "medium",
@@ -17824,9 +17825,12 @@
         "tier": "medium",
         "why": "No hard line fires: outside crates/engine and crates/ai, single-crate validation helper, no migration or scale, so medium."
       },
+      "forced": false,
+      "interruptions": 0,
       "last_findings": [],
       "live": "building",
       "owner": "",
+      "pending_request": false,
       "planned_at": "2026-12-31T13:20:33Z",
       "planned_by": "`muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-2",
