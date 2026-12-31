@@ -191,12 +191,21 @@ const MISREAD: &[(&str, &str, &[&str])] = &[
     // A step up or down from the card's own cost, not a limit: "กว่าเดิม".
     ("th", "ค่าร่ายสูงกว่า ({step})", &[]),
     ("th", "ค่าร่ายต่ำกว่า ({step})", &[]),
+    // A discount or an increase on the new card, not a card of another Cost: "กว่าเดิม" again.
+    ("th", "ที่ค่าร่ายเพิ่มขึ้น ({step})", &[]),
+    ("th", "ที่ค่าร่ายลดลง ({step})", &[]),
+    // "ทีละ" misspelled, and that is "at a time": so many from each place is "แห่งละ".
+    ("th", "ที่ละ {", &[]),
+    // The turn after the next one is "ในเทิร์นถัดจากนั้น".
+    ("th", "}) ในเทิร์นถัดไป", &["next turn"]),
     // Short forms: the card alone is Indestructible, the Unit is given Ranged, and only the Frostburn is Radiant.
     ("th", "และทำลายไม่ได้ถ้ามี", &[]),
     ("th", "ถ้ามีระยะไกล", &[]),
     ("th", "ฮริมเธอร์ {giants} ตัวแบบเรืองรอง", &[]),
-    // Both added cards deal damage, not the Spell alone.
-    ("th", "ที่สร้างความเสียหายแบบสุ่มหนึ่งใบและ", &[]),
+    // The damage reads as random, not the card: "แบบสุ่ม" goes before the clause.
+    ("th", "ที่สร้างความเสียหายแบบสุ่ม", &[]),
+    ("th", "เวทมนตร์สร้างความเสียหายแบบสุ่ม", &[]),
+    ("th", "พอร่ายแบบสุ่ม", &[]),
     // Any damage counts, not an attack's alone.
     ("th", "โจมตีโดน", &[]),
 ];
@@ -701,6 +710,54 @@ fn a_wording_that_said_another_rule_is_caught() {
             FaceKind::Base,
             "เพิ่มเวทมนตร์ที่สร้างความเสียหายแบบสุ่มหนึ่งใบและเวทมนตร์สนามแบบสุ่มหนึ่งใบเข้ามือ",
             true,
+        ),
+        (
+            "meditative-069",
+            FaceKind::Base,
+            "เนรเทศการ์ดแบบสุ่มที่ละ {exiles} ใบ",
+            true,
+        ),
+        (
+            "felinorsvshumans-061",
+            FaceKind::Base,
+            "เป็นตัวที่ค่าร่ายลดลง ({step})",
+            true,
+        ),
+        (
+            "stinkyscapeplus-103",
+            FaceKind::Base,
+            "เป็นใบที่ค่าร่ายเพิ่มขึ้น ({step})",
+            true,
+        ),
+        (
+            "meditative-019",
+            FaceKind::Base,
+            "แล้ว ({lossAfter}) ในเทิร์นถัดไป",
+            true,
+        ),
+        (
+            "meditative-019",
+            FaceKind::Base,
+            "แล้ว ({lossAfter}) ในเทิร์นถัดจากนั้น",
+            false,
+        ),
+        (
+            "vainglorious-201",
+            FaceKind::Base,
+            "เพิ่มเวทมนตร์สร้างความเสียหายแบบสุ่มหนึ่งใบเข้ามือ",
+            true,
+        ),
+        (
+            "felinorsvshumans-103",
+            FaceKind::Base,
+            "เพิ่มเวทมนตร์ที่คุณมีมานาพอร่ายแบบสุ่มหนึ่งใบเข้ามือ",
+            true,
+        ),
+        (
+            "stinkyscape-136",
+            FaceKind::Base,
+            "เพิ่มเวทมนตร์แบบสุ่ม {spells} ใบที่สร้างความเสียหายได้เข้ามือ",
+            false,
         ),
     ] {
         let english = &CATALOG[card].face(face).text;
