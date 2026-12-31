@@ -19532,6 +19532,7 @@
         "resolved_by": "`claude` (strong)",
         "sha": "460b70bd7656c73ccda55e265a48ed9a6031b24a"
       },
+      "closed_at": "2026-12-31T20:42:01Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -19544,6 +19545,7 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-8",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
