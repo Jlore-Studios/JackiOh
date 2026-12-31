@@ -16554,42 +16554,32 @@
     "10551": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-31T09:38:59Z",
+      "feedback_since": "2026-12-31T11:26:44Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10542,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The server's contract for this route is now wrong: the row for `/api/battlegrounds/lobbies/...` lists every `details.reason` a refusal can carry, and the new `offline` reason is not in it, nor does its `invite {profileId}` text say a busy or offline friend is refused.",
-          "evidence": "The row reads: \"A refusal is `409 conflict` with `details.reason`: `full`, `started`, `in_lobby`, `not_host`, `too_few_seats`, `taken`, `already_in`, `not_ready`, `busy`, `changed`, `server_full`.\" `lobby.rs:652` now returns `conflict(\"offline\", ...)`, a reason no Battlegrounds lobby route returned before, and `busy` (until now only from `start`, `lobby.rs:718`) now also comes from `invite`. The diff does not touch the README, which CLAUDE.md calls the crate's contract. Fix: add `offline` to the list, and say in the `invite` clause that a friend in a game is refused `busy` and one not online `offline` (R10542000).",
-          "severity": "blocking",
-          "where": "crates/server/README.md:362"
-        },
-        {
-          "claim": "The ruling states something false as its reason: that the Battlegrounds lobby invite \"was the only remaining friend-invite path without that check\". The private lobby invite, `POST /api/lobbies/:code/invite`, has no availability check either.",
-          "evidence": "`crates/server/src/lobby/mod.rs` `invite` (from about line 1008) checks only friendship, blocks, `already_in` and `full`, then calls `send_lobby_invite` and `notify`; it never reads a friend's standing. R3730005 defines that route for 1v1, co-op and 2v2 lobbies. The claim was copied from the issue, which wrongly says private lobbies are joined by code and not invited. The spec is the binding source of rules, so a later reader would take this as fact. Fix: drop the sentence from Why, and add to Leaves alone that the private lobby's invite (R3730005) still sends whatever the friend's standing, and is kept in the friend's feed while the lobby is open (R4039000), so it can be answered later. Do not widen the code change to that route: the task does not ask for it.",
-          "severity": "blocking",
-          "where": "spec/rulings/R10542000.md:9"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-31T11:25:28Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52956216786",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-31T11:26:44Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
