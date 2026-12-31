@@ -108,6 +108,23 @@ describe("R10561000 every game's statistics are on /stats", TEST, () => {
     expect(document.title).toBe("Statistics · JackiOh");
   });
 
+  it("R10561000 a press in the moment a game's statistics open isn't undone by the address they write", async () => {
+    serve(OPEN);
+    at("/stats");
+    render(<App />);
+    await found(gameTabsTestid.game("battlegrounds"));
+    // As soon as it is on the page, before React runs what it left for later.
+    const quick = new MutationObserver(() => {
+      if (screen.queryByTestId(bgTestid.stats) === null) return;
+      quick.disconnect();
+      press("dungeon");
+    });
+    quick.observe(document.body, { childList: true, subtree: true });
+    screen.getByTestId(gameTabsTestid.game("battlegrounds")).click();
+    await found(dungeonStatsTestid.root);
+    expect(address()).toBe("/stats?game=dungeon");
+  });
+
   it("R10561000 the old addresses open the same view, with what they named", async () => {
     serve(OPEN);
     at("/battlegrounds/stats?tab=units&tier=2&sort=games&dir=desc");

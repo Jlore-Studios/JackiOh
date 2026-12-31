@@ -10374,6 +10374,28 @@ mod battlegrounds {
         assert!(q!(harness, bg_lobbies_delete(&other.code, 0)));
     }
 
+    async fn r9258000_a_lobby_is_read_with_its_peoples_names(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        r1434_usernames::claim(harness, &a.id, "Max", now).await;
+        assert_eq!(r1434_usernames::claim(harness, &b.id, "Max", now).await, Some(1));
+        let mut held = lobby(&a, now);
+        held.seats[1] = seated(&b, 1);
+        assert_eq!(q!(harness, bg_lobbies_create(&held)), BgLobbyWrite::Done);
+        let names = |pairs: &[(&Profile, &str)]| -> BTreeMap<String, String> {
+            pairs.iter().map(|(who, name)| (who.id.clone(), name.to_string())).collect()
+        };
+        let both = names(&[(&a, "Max"), (&b, "Max#1")]);
+        assert_eq!(q!(harness, bg_lobbies_get_named(&held.code)), Some((held.clone(), both)));
+        assert_eq!(q!(harness, bg_lobbies_get_named("no-such")), None);
+
+        assert!(q!(harness, profiles_remove(&b.id)));
+        held.free(&b.id);
+        let left = names(&[(&a, "Max")]);
+        assert_eq!(q!(harness, bg_lobbies_get_named(&held.code)), Some((held.clone(), left)));
+        assert!(q!(harness, bg_lobbies_delete(&held.code, held.rev)));
+    }
+
     async fn r9258003_r9258005_the_end_of_its_game_opens_a_lobby_again(harness: &StoreHarness) {
         let [a, b] = active_profiles(harness).await;
         let now = harness.now();
@@ -10558,6 +10580,7 @@ mod battlegrounds {
 
     both_stores!(
         r9258000_a_lobby_is_written_over_the_revision_read_and_one_a_person,
+        r9258000_a_lobby_is_read_with_its_peoples_names,
         r9258003_r9258005_the_end_of_its_game_opens_a_lobby_again,
         r9257000_a_ticket_is_one_an_account_and_is_taken_once,
         r9257000_tickets_any_answers_whether_a_ticket_waits,

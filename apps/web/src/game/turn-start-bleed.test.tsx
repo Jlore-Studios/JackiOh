@@ -177,6 +177,48 @@ describe("R3910000 the turn banner says when a turn was cut short or the AI took
     expect(banner()).toHaveTextContent("Opponent's turn");
   });
 
+  it("R3910000 reads The AI takes the turn until the next turnStarted, though a step shows the board past it", () => {
+    const before = withEvents(baseView({ active: "p1", turn: 3 }), [started]);
+    const played = withEvents(baseView({ active: "p2", turn: 4 }), [started, engaged, mana, ended, theirs]);
+    const mine = { active: "p1", turn: 3 } as const;
+    const after: PlayerView = { ...played, trail: [{ at: 2, undo: {} }, { at: 3, undo: { set: mine } }] };
+    const { rerender } = render(<Game view={before} legal={[]} onAction={vi.fn()} />);
+    rerender(<Game view={after} legal={[]} onAction={vi.fn()} />);
+
+    expect(queue()).toBe("autopilotEngaged");
+    expect(banner()).toHaveTextContent(FX_TEXT.autopilot);
+    for (const [over, next] of [["autopilotEngaged", "manaChanged"], ["manaChanged", "turnEnded"]] as const) {
+      advance(ANIMATIONS[over].durationMs);
+      expect(queue()).toBe(next);
+      expect(banner(), next).toHaveTextContent(FX_TEXT.autopilot);
+    }
+
+    advance(ANIMATIONS.turnEnded.durationMs);
+    expect(queue()).toBe("turnStarted");
+    expect(banner()).toHaveTextContent("Opponent's turn");
+
+    advance(ANIMATIONS.turnStarted.durationMs);
+    expect(queue()).toBeNull();
+    expect(banner()).toHaveTextContent("Opponent's turn");
+  });
+
+  it("R3925000 reads Loop stopped until the burst ends, though a step shows the board past it", () => {
+    const capped: GameEvent = { type: "loopCapped", player: "p1" };
+    const before = withEvents(baseView({ active: "p1", turn: 3 }), [started]);
+    const after: PlayerView = { ...withEvents(baseView({ active: "p1", turn: 3 }), [started, capped, mana]), trail: [{ at: 2, undo: {} }] };
+    const { rerender } = render(<Game view={before} legal={[]} onAction={vi.fn()} />);
+    rerender(<Game view={after} legal={[]} onAction={vi.fn()} />);
+    expect(queue()).toBe("loopCapped");
+
+    advance(ANIMATIONS.loopCapped.durationMs);
+    expect(queue()).toBe("manaChanged");
+    expect(banner()).toHaveTextContent(FX_TEXT.loopCapped);
+
+    advance(ANIMATIONS.manaChanged.durationMs);
+    expect(queue()).toBeNull();
+    expect(banner()).toHaveTextContent("Your turn");
+  });
+
   it("R3925000 reads Loop stopped while its entry plays and the turn's words after the burst", () => {
     const capped: GameEvent = { type: "loopCapped", player: "p1" };
     const before = withEvents(baseView({ active: "p1", turn: 3 }), [started]);

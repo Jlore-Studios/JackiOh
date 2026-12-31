@@ -1,0 +1,14 @@
+/* The guest screen (`auth/GuestScreen.tsx`, R10420001), in the tavern's frame as the consent screen is. */
+
+/* Cloudflare's widget is 300 by 65 px; the room is kept, so nothing moves when it is drawn. */
+.activate-screen__check {
+  display: flex;
+  justify-content: center;
+  min-height: 65px;
+}
+
+.guest-ways-out {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-7);
+}

@@ -194,6 +194,8 @@ struct Elsewhere {
     late: Arc<Mutex<bool>>,
     /// Whose password was replaced, and with what.
     passwords: Arc<Mutex<Vec<(String, String)>>>,
+    /// Whose sessions were to end.
+    signed_out: Arc<Mutex<Vec<String>>>,
 }
 
 /// The last letter of a Jlore ID here says whose it is.
@@ -311,6 +313,17 @@ async fn set_password(State(there): State<Elsewhere>, Json(asked): Json<Value>) 
     Json(json!({ "status": true }))
 }
 
+/// Ends everybody's sessions but Roblox's player's, whose stay as when Amplify refuses.
+async fn end_sessions(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> (StatusCode, Json<Value>) {
+    let id = asked["userId"].as_str().expect("an id").to_string();
+    let refused = id.ends_with('2');
+    there.signed_out.lock().expect("the sessions").push(id);
+    if refused {
+        return (StatusCode::FORBIDDEN, Json(json!({ "code": "FORBIDDEN" })));
+    }
+    (StatusCode::OK, Json(json!({ "success": true })))
+}
+
 #[tokio::test]
 async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_move_goes_on() {
     let _one_at_a_time = PG_SERIAL.lock().await;
@@ -364,6 +377,7 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
         asked: Arc::default(),
         amplify_answers: Arc::new(Mutex::new(false)),
         passwords: Arc::default(),
+        signed_out: Arc::default(),
     };
     signs_in_early(&there, EARLY, 'b').await;
     let routes = axum::Router::new()
@@ -372,6 +386,7 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
         .route("/auth/admin/update-user", axum::routing::post(update_user))
         .route("/auth/admin/remove-user", axum::routing::post(remove_user))
         .route("/auth/admin/set-user-password", axum::routing::post(set_password))
+        .route("/auth/admin/revoke-user-sessions", axum::routing::post(end_sessions))
         .with_state(there.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a port");
     let address = format!("http://{}", listener.local_addr().expect("the address"));
@@ -423,8 +438,16 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
         moved,
         no_way_in: [2, 3, 5].map(|player| players[player].clone()).to_vec(),
         two_accounts: [4, 6, 7].map(|player| players[player].clone()).to_vec(),
+        still_signed_in: Vec::new(),
     };
-    assert_eq!(first, stay(2));
+    assert_eq!(
+        first,
+        Moved { still_signed_in: vec![players[1].clone()], ..stay(2) },
+        "a refusal stops nobody's move"
+    );
+    let signed_out = std::mem::take(&mut *there.signed_out.lock().expect("the sessions"));
+    let moved = [1, 1, 2].map(|n| format!("zMove{n:027}"));
+    assert_eq!(signed_out, moved, "Alice's twice, and nobody's who stays behind");
     // R10222008. Alice's twice, since the first try stopped at her address.
     let passwords = std::mem::take(&mut *there.passwords.lock().expect("the passwords"));
     let whose: Vec<&str> = passwords.iter().map(|(id, _)| &id[id.len() - 1..]).collect();

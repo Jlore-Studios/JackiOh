@@ -33,6 +33,8 @@ export const lobbyTestid = {
   rejoin: "lobby-rejoin",
   closed: "lobby-closed",
   removed: "lobby-removed",
+  /** R10419000: what a guest is told of a lobby, or a mode, that needs an account. */
+  needsAccount: "lobby-needs-account",
   joinCard: "lobby-join-card",
   joinRoom: "lobby-join-room",
   panel: "lobby-panel",

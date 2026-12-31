@@ -199,7 +199,10 @@ never state, so a hidden card cannot be named by it.
   tag chips (each in its tag's short form on a row of two or more, its whole word in `full`, R5375000), keyword words, state badges and their sentences, the tuning chips and tooltips, the glossary
   entries (none for a term whose `tip` is false), a Heroic Power's rolled power and a Quest's stage. The translations of those strings are
   `data/zh-CN.json` (English sentence to words; a key with `{name}` tokens also matches a finished sentence,
-  as the engine's quest texts arrive); the web's UI strings stay in `apps/web/src/i18n/`. Any other language's are its `Language`'s (`face/language.rs`,
+  as the engine's quest texts arrive), and it is the one home of every sentence the engine or a card's script writes: `Words::said` (`face/words.rs`)
+  reads a finished one in the reader's words where every value in it is known (`face/known.rs`), and nothing where one is not, such as a
+  username. The screens ask it through `FaceCall::Sentence`, `tests/sentences.rs` plays the cards and lists what has no words, and
+  `crates/scans` holds every language that is on to the same keys (R10100000). The web's UI strings stay in `apps/web/src/i18n/`. Any other language's are its `Language`'s (`face/language.rs`,
   R9596000), whose missing words read in English, a face's text or a sentence at a time.
 - **What the rules box prints** is decided here too: `text` (the whole), `short` (a card's short form, issues
   #814 and #1017: `data/short-forms.json`, whose `names` say which card each shortened name links, R9650000), `summit` (the Summit's header and the next Ascent line), `questBox`
