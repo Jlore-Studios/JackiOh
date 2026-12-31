@@ -19068,6 +19068,17 @@
         "why": "no hard line holds: one crate (jackioh-server), four files, no engine rules, AI, cross-crate design or migration, only one joined store read and its tests"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10583
+        ],
+        "building": [],
+        "ends": "2026-12-31T17:55:18Z",
+        "paths": [
+          "crates/server/tests/store/contract.rs"
+        ],
+        "since": "2026-12-31T15:55:18Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-31T15:48:41Z",
