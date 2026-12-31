@@ -14358,6 +14358,7 @@
       "review_notes": "",
       "run_id": "52865334605",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1880,
       "started_at": "2026-12-30T23:50:34Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -75508,9 +75509,33 @@
         "title": "Patch: dungeon-run and assault walks name every content id and kind no walk reached",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "6ada9d382e99169e663480c304bfbcfb8d82097b",
+        "issue": 10466,
+        "merged_at": "2026-12-31T00:18:51Z",
+        "n": 1880,
+        "pr": 10471,
+        "queued_at": "2026-12-31T00:18:51Z",
+        "sha": "827b05d9450e3663221c7f4a46885b9b45ed2420",
+        "status": "queued",
+        "title": "Patch: Battlegrounds lobby create and join stop reaping expired lobbies on the hot path",
+        "tries": 0
       }
     ],
-    "count": 1879
+    "count": 1880
   },
   "statistics": {
     "at": "2026-12-31T00:11:04Z"
