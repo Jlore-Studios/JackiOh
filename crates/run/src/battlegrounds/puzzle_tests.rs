@@ -18,22 +18,22 @@ use crate::config::{
 };
 
 /// A hero with a certain power and nothing in combat.
-const HERO: &str = "bg-hero-mr-vanilla";
+pub(super) const HERO: &str = "bg-hero-mr-vanilla";
 /// Units with no text, by strength.
-const WHELP: &str = "bg-a-wee-whelp";
-const OGRE: &str = "bg-boulder-fist-ogre";
-const KRUL: &str = "bg-krul";
-const GARGANTUAR: &str = "bg-gargantuar";
-const WOLF: &str = "bg-direwolf";
-const COIN: &str = "bg-the-coin";
-const TRAP: &str = "bg-plagiarized-false-positive";
+pub(super) const WHELP: &str = "bg-a-wee-whelp";
+pub(super) const OGRE: &str = "bg-boulder-fist-ogre";
+pub(super) const KRUL: &str = "bg-krul";
+pub(super) const GARGANTUAR: &str = "bg-gargantuar";
+pub(super) const WOLF: &str = "bg-direwolf";
+pub(super) const COIN: &str = "bg-the-coin";
+pub(super) const TRAP: &str = "bg-plagiarized-false-positive";
 
-fn content() -> BgContent {
+pub(super) fn content() -> BgContent {
     jackioh_cards::register_all();
     bg_content()
 }
 
-fn card(id: &str) -> BgPuzzleCard {
+pub(super) fn card(id: &str) -> BgPuzzleCard {
     BgPuzzleCard {
         id: id.into(),
         ..BgPuzzleCard::default()
@@ -48,13 +48,13 @@ fn radiant(id: &str) -> BgPuzzleCard {
 }
 
 /// Cards on lanes 1 and on.
-fn row(cards: &[&str]) -> Vec<Option<BgPuzzleCard>> {
+pub(super) fn row(cards: &[&str]) -> Vec<Option<BgPuzzleCard>> {
     let mut row: Vec<Option<BgPuzzleCard>> = cards.iter().map(|id| Some(card(id))).collect();
     row.resize(BG_LANES, None);
     row
 }
 
-fn side(tier: i32, board: &[&str]) -> BgPuzzleSide {
+pub(super) fn side(tier: i32, board: &[&str]) -> BgPuzzleSide {
     BgPuzzleSide {
         tier,
         health: BG_HERO_HEALTH,
@@ -65,7 +65,7 @@ fn side(tier: i32, board: &[&str]) -> BgPuzzleSide {
     }
 }
 
-fn shop(units: &[&str]) -> BgPuzzleShop {
+pub(super) fn shop(units: &[&str]) -> BgPuzzleShop {
     let offer = |id: &&str| BgPuzzleOffer {
         id: (*id).into(),
         ..BgPuzzleOffer::default()
@@ -77,7 +77,7 @@ fn shop(units: &[&str]) -> BgPuzzleShop {
 }
 
 /// Round 6, 10 gold, a Tier 2 tavern: an Ogre against a Whelp.
-fn position() -> BgPuzzlePosition {
+pub(super) fn position() -> BgPuzzlePosition {
     BgPuzzlePosition {
         round: 6,
         gold: 10,
@@ -88,7 +88,7 @@ fn position() -> BgPuzzlePosition {
     }
 }
 
-fn puzzle_on(content: &BgContent, position: BgPuzzlePosition, goal: BgPuzzleGoal) -> BgPuzzle {
+pub(super) fn puzzle_on(content: &BgContent, position: BgPuzzlePosition, goal: BgPuzzleGoal) -> BgPuzzle {
     BgPuzzle {
         version: bg_puzzle_version(content),
         position,
@@ -118,7 +118,7 @@ fn judge(
     verdict
 }
 
-fn play(uid: u32, lane: i32) -> BgAction {
+pub(super) fn play(uid: u32, lane: i32) -> BgAction {
     BgAction::Play {
         uid,
         lane: Some(lane),

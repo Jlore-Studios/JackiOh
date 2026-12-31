@@ -8,8 +8,8 @@
 // (R243). The language is the reader's (R711000): a face is rebuilt where it is drawn, never kept across a
 // language switch. Type definitions are the generated ones (`wire/generated`, ts-rs).
 
-import { getLocale, type Locale } from "../i18n/i18n.ts";
-import { face } from "../wasm/index.ts";
+import { getLocale, lookUpSentencesWith, type Locale } from "../i18n/i18n.ts";
+import { face, whenWasmLoaded } from "../wasm/index.ts";
 import type { FaceModel as DrawnFace } from "../wire/generated/FaceModel.ts";
 import type { FaceSource } from "../wire/generated/FaceSource.ts";
 import type { MarketUpgradeView } from "../wire/generated/MarketUpgradeView.ts";
@@ -75,3 +75,14 @@ export function upgradeLines(upgrades: readonly MarketUpgradeView[]): string[] {
   if (answer.answer !== "lines") throw new Error(`the face model answered ${answer.answer} for a Buff`);
   return answer.lines;
 }
+
+/** R10100000: a finished sentence of the engine's or of a card's script in the reader's words; null where they lack it. */
+function engineSentence(text: string): string | null {
+  const answer = face({ call: "sentence", text, locale: getLocale() });
+  if (answer.answer !== "said") throw new Error(`the face model answered ${answer.answer} for a sentence`);
+  return answer.text;
+}
+
+whenWasmLoaded(() => {
+  lookUpSentencesWith(engineSentence);
+});

@@ -15,11 +15,12 @@ pub mod fused;
 pub mod glitch;
 pub mod glossary;
 pub mod heroic;
+pub(crate) mod known;
 pub mod language;
 pub mod live;
 pub mod long;
 pub mod model;
-mod pattern_keys;
+mod patterns;
 pub mod power;
 pub mod quest;
 pub mod refs;
@@ -107,6 +108,13 @@ pub enum FaceCall {
         #[serde(default)]
         locale: Locale,
     },
+    /// R10100000: a sentence the engine or a card's script wrote, finished: what `t()` asks for one it has no
+    /// words for itself.
+    Sentence {
+        text: String,
+        #[serde(default)]
+        locale: Locale,
+    },
     /// R277, R388: what a newer text adds and an older loses.
     WordDiff { before: String, after: String },
     /// R7580003: a Buffed Marketplace offer's Buffs (`MarketOfferView.upgrades`), a line each.
@@ -133,6 +141,8 @@ pub enum FaceAnswer {
     Faces { faces: IndexMap<String, FaceModel> },
     /// `text`.
     Rich { text: RichText },
+    /// `sentence`: `None` where the language lacks the sentence or a part of it.
+    Said { text: Option<String> },
     Diff {
         added: Vec<Utf16Range>,
         removed: Vec<Utf16Range>,
@@ -167,6 +177,7 @@ impl FaceCall {
             | FaceCall::View { locale, .. }
             | FaceCall::Named { locale, .. }
             | FaceCall::Text { locale, .. }
+            | FaceCall::Sentence { locale, .. }
             | FaceCall::Upgrades { locale, .. } => Some(*locale),
             FaceCall::WordDiff { .. } => None,
         }
@@ -219,6 +230,9 @@ pub fn apply_in(call: &FaceCall, language: Option<&Language>) -> FaceAnswer {
         },
         FaceCall::Text { text, locale } => FaceAnswer::Rich {
             text: spans::rich_words(text, words(locale)),
+        },
+        FaceCall::Sentence { text, locale } => FaceAnswer::Said {
+            text: words(locale).said(text),
         },
         FaceCall::Upgrades { upgrades, locale } => FaceAnswer::Lines {
             lines: tuning::upgrade_lines(words(locale), upgrades),

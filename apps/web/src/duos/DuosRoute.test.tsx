@@ -1064,6 +1064,25 @@ describe("R6224000 the co-op round clock's last 30 seconds", () => {
     expect(commits - settled).toBeLessThanOrEqual(10);
   });
 
+  it("the duos clocks stop repainting once their deadlines reach zero", () => {
+    let commits = 0;
+    render(
+      <Profiler id="duos-clocks" onRender={() => (commits += 1)}>
+        <DuosRoute matchId="dm-1" token="tok-duos" />
+      </Profiler>,
+    );
+    open();
+    push(a1(3, {}));
+    teammateDown();
+    clockFrame(3 * MS_PER_SECOND, 3 * MS_PER_SECOND);
+    run(5 * MS_PER_SECOND);
+    expect(screen.getByTestId(duosTestid.clock)).toHaveAttribute("data-ms", "0");
+    expect(screen.queryByTestId(duosTestid.teammateGrace)).toBeNull();
+    const stopped = commits;
+    run(5 * MS_PER_SECOND);
+    expect(commits).toBe(stopped);
+  });
+
   it("each repaint shows the whole seconds left at that moment", () => {
     render(<DuosRoute matchId="dm-1" token="tok-duos" />);
     open();

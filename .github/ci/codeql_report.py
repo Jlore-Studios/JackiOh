@@ -14,8 +14,9 @@ are all of:
   own issues count, since anyone may open one here with a marker in it and hide an alert.
 
 Each is an issue of its own, queued for the night bot (BOT_LABELS): its model job reads the alert with its
-own token and keeps it to itself (bot/README.md, Code scanning alerts). More than CAP in one run are one
-issue that links them all, for a person (PERSON_LABELS) to sort.
+own token and keeps it to itself (bot/README.md, Code scanning alerts). A critical one is
+`difficulty:hard` (CRITICAL_LABELS). code-alerts.yml closes the issue once its alert is closed. More than
+CAP in one run are one issue that links them all, for a person (PERSON_LABELS) to sort.
 
 The repository, its issues and its runs' logs and summaries are public, and the alerts are not. So
 this writes an alert's number, its severity and its link, which only people with write access can
@@ -51,6 +52,9 @@ CAP = 10
 # the rest.
 LISTED = 300
 BOT_LABELS = ("architecture", "bot:build")
+# A critical alert's too: only strong models work it, and a strong one must confirm it when it is a false
+# positive (#10608, `work.Worker.readerSeat`).
+CRITICAL_LABELS = ("difficulty:hard",)
 PERSON_LABELS = ("architecture", "human")
 # Who opens these issues: codeql.yml's GITHUB_TOKEN, as REST's `user.login`.
 AUTHOR = "github-actions[bot]"
@@ -191,7 +195,8 @@ def issue_text(repo: str, alerts: list[Alert], run_url: str) -> tuple[str, str]:
         *(f"- [Alert {a.number}]({link(repo, a)}), {a.severity}" for a in alerts), "",
         "Only people with write access can open an alert, and this issue is public: do not write here what is wrong "
         "or where until the fix is on `main`.", "",
-        "Fix each alert, or dismiss it there with a reason, then close this. An alert is filed once, so closing this is final.", "",
+        "Fix each alert, or dismiss it there with a reason: this then closes by itself. An alert is filed once, so do not close "
+        "this while one is open.", "",
         *(MARKER % a.number for a in alerts), "", "---",
         f"_Filed by `.github/ci/codeql_report.py` ([the scan's run]({run_url}), #9289)._"])
 
@@ -213,7 +218,10 @@ def report(run: Run, repo: str, run_url: str) -> list[str]:
     for group in groups:
         title, body = issue_text(repo, group, run_url)
         many = len(group) > 1
-        labels = [arg for label in (PERSON_LABELS if many else BOT_LABELS) for arg in ("--label", label)]
+        names = PERSON_LABELS if many else BOT_LABELS
+        if not many and group[0].severity == "critical":
+            names += CRITICAL_LABELS
+        labels = [arg for label in names for arg in ("--label", label)]
         who = assignees() if many else []
         url = run("issue", "create", "--repo", repo, "--title", title, "--body", body, *labels, *who)
         lines.append(f"Opened {url.strip()} for {len(group)} new alert(s).")
