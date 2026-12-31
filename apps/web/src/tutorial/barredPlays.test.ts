@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { beginGame, createGame, type GameState } from "@jackioh/engine";
 import type { Action, ActionBody, GameEvent, PlayerId } from "@jackioh/shared";
 
-import { lessonById, lessonHandicaps } from "../lessons.ts";
-import { barredPlaysIn, type Step } from "./testkit.ts";
+import { barredPlaysIn, type Step } from "./barredPlays.ts";
+import { lessonById, lessonHandicaps } from "./lessons.ts";
 
 const HUMAN: PlayerId = "p1";
 const AI: PlayerId = "p2";
