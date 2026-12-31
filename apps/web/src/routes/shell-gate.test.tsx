@@ -102,7 +102,7 @@ describe("B40 one gate per screen", () => {
     await waitFor(() => {
       expect(turnstile.drawn).toHaveLength(1);
     }, SLOW);
-    turnstile.pass();
+    await turnstile.pass();
     await waitFor(() => {
       expect(window.location.pathname).toBe(paths.play);
     }, SLOW);
@@ -536,7 +536,7 @@ describe("B35 #479 a sign-in lands on the main menu, whichever screen sent the p
       }, SLOW);
       expect(window.location.pathname).toBe(paths.activate);
       expect(window.sessionStorage.getItem(ROOM_LINK_STORAGE_KEY)).not.toBeNull();
-      turnstile.pass();
+      await turnstile.pass();
 
       // Active now: the gate opens the lobby, once.
       await waitFor(() => {
@@ -673,7 +673,7 @@ describe("the activation screen when the device moves to another account", () =>
     await waitFor(() => {
       expect(turnstile.drawn).toHaveLength(1);
     }, SLOW);
-    turnstile.pass();
+    await turnstile.pass();
     await screen.findByTestId(activateTestid.rateLimited);
 
     // B is signed in over A: one storage event here.

@@ -1,13 +1,19 @@
 // R1379000: a socket's sign-in travels as an offered WebSocket subprotocol, never in its address: every
 // socket offers `jackioh.v1` and `jackioh.bearer.<base64url of the token's UTF-8, no padding>`, which keeps
 // any token a valid protocol name. Must match `crates/server/src/actor/ws_server.rs` (`WS_SUBPROTOCOL`,
-// `WS_BEARER_PROTOCOL_PREFIX`, `bearer_protocol`).
+// `WS_BEARER_PROTOCOL_PREFIX`, `bearer_protocol`). A guest's device key goes under a prefix of its own (R10418003,
+// `WS_DEVICE_PROTOCOL_PREFIX` in `crates/server/src/device_accounts/mod.rs`), which `/ws/match` alone reads.
+
+import { isDeviceKey } from "./guest.ts";
 
 /** The one subprotocol the server echoes; a browser fails a handshake whose offer gets no name back. */
 export const WS_SUBPROTOCOL = "jackioh.v1";
 
 /** The offered subprotocol that carries the token, read by the server and never echoed. */
 export const WS_BEARER_PROTOCOL_PREFIX = "jackioh.bearer.";
+
+/** R10418003: the same for a guest's device key. */
+export const WS_DEVICE_PROTOCOL_PREFIX = "jackioh.device.v1.";
 
 function base64url(text: string): string {
   let binary = "";
@@ -19,7 +25,8 @@ function base64url(text: string): string {
 
 /** `jackioh.v1` first, then the credential. */
 export function socketProtocols(token: string): string[] {
-  return [WS_SUBPROTOCOL, WS_BEARER_PROTOCOL_PREFIX + base64url(token)];
+  const prefix = isDeviceKey(token) ? WS_DEVICE_PROTOCOL_PREFIX : WS_BEARER_PROTOCOL_PREFIX;
+  return [WS_SUBPROTOCOL, prefix + base64url(token)];
 }
 
 /** The token `protocols` carry, as the server's `upgrade_token` reads it: the first credential, or null. */

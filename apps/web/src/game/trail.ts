@@ -33,11 +33,15 @@ export function applyPatch(value: unknown, patch: ViewPatch): unknown {
 
 /**
  * `view` as a board on the way to a newer one: it asks nothing and ends nothing, whoever its prompt or result is
- * for, since only the newest view may be answered.
+ * for, since only the newest view may be answered. Nor does it offer a premove, whose face-down targets
+ * `hiddenTargets` alone places (R10370006).
  */
 export function passingView(view: PlayerView): PlayerView {
   const { trail: _trail, hiddenTargets: _targets, ...rest } = view;
-  return { ...rest, pending: null, result: null };
+  const passing = { ...rest, pending: null, result: null };
+  if (rest.jlards === undefined) return passing;
+  const { premoves: _premoves, ...jlards } = rest.jlards;
+  return { ...passing, jlards };
 }
 
 /**

@@ -15,6 +15,7 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const EXCEPTIONS: Readonly<Record<string, string>> = {
   "shell/Loading.tsx": "a wait, a few lines tall",
+  "auth/GuestScreen.tsx": "a prompt, a few lines tall",
   "auth/ConsentPrompt.tsx": "a prompt, a few lines tall",
   "auth/UsernamePrompt.tsx": "a prompt, a few lines tall",
   "game/deckbuilder/WorkshopFrame.tsx": "sized by deckbuilder.css and workshop.css",

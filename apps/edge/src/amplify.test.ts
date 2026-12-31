@@ -24,7 +24,7 @@ interface Auth {
   user?: { changeEmail?: Record<string, unknown> };
   account: { accountLinking: Record<string, unknown> };
   plugins: { emailOtp: Record<string, unknown>; twoFactor?: unknown; genericOAuth?: { providers: Record<string, unknown>[] } };
-  socialProviders: { google: { clientId: string } };
+  socialProviders: { google?: { clientId: string } };
   platform: { customEmail: { smtp: Record<string, unknown> } };
 }
 
@@ -35,6 +35,14 @@ const config = JSON5.parse(source) as {
   deploy?: unknown;
   backend?: { auth?: unknown };
   env: Record<string, { backend?: { auth: Auth } }>;
+};
+
+const wrangler = JSON5.parse(read("wrangler.jsonc")) as Site & { env: { staging: Site } };
+
+/** The Jlore Studios login a site signs its players in through, or "" while it has its own sign-in (R10222000). */
+const LOGINS: Record<string, string> = {
+  production: wrangler.vars.JLORE_LOGIN_URL,
+  staging: wrangler.env.staging.vars.JLORE_LOGIN_URL,
 };
 
 const PAGES: Record<string, string> = {
@@ -82,10 +90,44 @@ describe("infra/amplify/amplify.jsonc", () => {
   for (const [name, { backend }] of Object.entries(config.env)) {
     if (backend === undefined) continue;
     const { auth } = backend;
+    const login = LOGINS[name];
 
     it(`#9324 ${name} trusts its own page and no other`, () => {
       expect(auth.trustedOrigins).toEqual([PAGES[name]]);
     });
+
+    it(`#2629 ${name} joins no account by an unconfirmed address, and asks for no second step of Amplify's`, () => {
+      // A provider trusted here could join an account by an address it never confirmed.
+      expect(auth.account.accountLinking).toEqual({ enabled: true });
+      // R9324002: Amplify's own second step would hold back a session our server never hears about.
+      expect(auth.plugins.twoFactor).toBeUndefined();
+    });
+
+    it(`#9324 ${name} mails as jackioh.com through Amazon SES, over TLS, with SES's own login`, () => {
+      expect(auth.platform.customEmail.smtp).toEqual({
+        host: "email-smtp.us-east-2.amazonaws.com",
+        port: 465,
+        username: "${env:SES_SMTP_USERNAME}",
+        password: "${env:SES_SMTP_PASSWORD}",
+        from: "JackiOh <no-reply@jackioh.com>",
+      });
+    });
+
+    if (login !== "") {
+      it(`R10222000 ${name} signs in through the Jlore Studios login its server and its pages name`, () => {
+        expect(auth.plugins.genericOAuth?.providers).toEqual([
+          {
+            providerId: "jlore",
+            name: "Jlore Studios",
+            clientId: "jackioh",
+            clientSecret: "${env:JLORE_CLIENT_SECRET}",
+            discoveryUrl: `${login}/api/auth/.well-known/openid-configuration`,
+            scopes: ["openid", "profile", "email"],
+          },
+        ]);
+      });
+      continue;
+    }
 
     it(`#2629 ${name} keeps the password and address rules the server and the pages state`, () => {
       expect(auth.emailAndPassword).toEqual({
@@ -94,11 +136,7 @@ describe("infra/amplify/amplify.jsonc", () => {
         minPasswordLength: AUTH_PASSWORD_MIN_LENGTH,
         maxPasswordLength: AUTH_PASSWORD_MAX_LENGTH,
       });
-      // A provider trusted here could join an account by an address it never confirmed.
-      expect(auth.account.accountLinking).toEqual({ enabled: true });
       expect(auth.plugins.emailOtp.disableSignUp).toBe(true);
-      // R9324002: Amplify's own second step would hold back a session our server never hears about.
-      expect(auth.plugins.twoFactor).toBeUndefined();
     });
 
     it(`R9324004 ${name} asks our Worker who a Roblox player is, and never mails one at sign-up`, () => {
@@ -114,16 +152,6 @@ describe("infra/amplify/amplify.jsonc", () => {
       });
     });
 
-    it(`#9324 ${name} mails as jackioh.com through Amazon SES, over TLS, with SES's own login`, () => {
-      expect(auth.platform.customEmail.smtp).toEqual({
-        host: "email-smtp.us-east-2.amazonaws.com",
-        port: 465,
-        username: "${env:SES_SMTP_USERNAME}",
-        password: "${env:SES_SMTP_PASSWORD}",
-        from: "JackiOh <no-reply@jackioh.com>",
-      });
-    });
-
     it(`R666 ${name}'s page offers only the providers its backend has`, () => {
       const offered = /^VITE_AUTH_OAUTH_PROVIDERS=(.+)$/mu.exec(read(`apps/web/.env.${name}`))?.[1]?.split(",") ?? [];
       const custom = (auth.plugins.genericOAuth?.providers ?? []).map(({ providerId }) => `custom:${String(providerId)}`);
@@ -133,17 +161,16 @@ describe("infra/amplify/amplify.jsonc", () => {
 
     it(`#9324 ${name} uses the Google client its page draws the button with`, () => {
       const page = /^VITE_GOOGLE_CLIENT_ID=(.+)$/mu.exec(read(`apps/web/.env.${name}`))?.[1];
-      expect(auth.socialProviders.google.clientId).toBe(page);
+      expect(auth.socialProviders.google?.clientId).toBe(page);
     });
   }
 
   it("R10222008 a site that uses the Jlore Studios login leaves no other way in open at Amplify", () => {
-    const sites = JSON5.parse(read("wrangler.jsonc")) as Site & { env: { staging: Site } };
-    for (const [name, site] of Object.entries({ production: sites, staging: sites.env.staging })) {
+    for (const [name, login] of Object.entries(LOGINS)) {
       const auth = config.env[name]?.backend?.auth;
       if (auth === undefined) throw new Error(`${name} has no backend`);
       const open = otherWaysIn(auth);
-      if (site.vars.JLORE_LOGIN_URL !== "") expect(open, name).toEqual([]);
+      if (login !== "") expect(open, name).toEqual([]);
       else expect(open, name).toEqual(["emailAndPassword", "emailOtp", "changeEmail", "google", "roblox"]);
     }
     const off = { enabled: false };
@@ -165,7 +192,7 @@ describe("infra/amplify/amplify.jsonc", () => {
     expect(guarded).toContain(new URL(PAGES["staging"] ?? "").host);
     const asked = Object.values(config.env)
       .flatMap(({ backend }) => backend?.auth.plugins.genericOAuth?.providers ?? [])
-      .map((provider) => new URL(String(provider["userInfoUrl"])));
+      .map((provider) => new URL(String(provider["userInfoUrl"] ?? provider["discoveryUrl"])));
     expect(asked.length).toBeGreaterThan(0);
     for (const { host } of asked) expect(guarded).not.toContain(host);
     expect(access.applications.map(({ domain }) => domain).filter((domain) => domain.endsWith(ROBLOX_PROFILE_PATH))).toEqual([]);

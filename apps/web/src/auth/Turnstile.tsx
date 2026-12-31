@@ -1,5 +1,5 @@
-// Cloudflare's widget (R10423000), drawn once for as long as it is mounted; a new `key` is a new check. A token works
-// once and is handed up once; everything that ends the check without one is `onFailed` (R10423001).
+// Cloudflare's widget (R10420001, R10423000), drawn once for as long as it is mounted; a new `key` is a new check. A token works
+// once and is handed up once; everything that ends the check without one is `onFailed` (R10420002, R10423001).
 
 import { useEffect, useEffectEvent, useRef, type ReactElement } from "react";
 

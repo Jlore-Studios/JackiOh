@@ -982,8 +982,6 @@
   "Cloudflare is checking that you're not a program. Online play opens by itself once it passes.": "A Cloudflare está verificando se você não é um programa. O jogo on-line abre sozinho quando a verificação passar.",
   "New sign-ups are paused right now. Your account is saved; try again later.": "Novos cadastros estão pausados agora. Sua conta está salva; tente de novo mais tarde.",
   "We couldn't run the check right now. Your account is saved; try again in a moment.": "Não foi possível fazer a verificação agora. Sua conta está salva; tente de novo daqui a pouco.",
-  "The check didn't finish. Try again.": "A verificação não terminou. Tente de novo.",
-  "The check didn't pass. Try it again.": "A verificação não passou. Faça de novo.",
   "Too many new accounts from this network. Your account is saved; try again later.": "Contas novas demais a partir desta rede. Sua conta está salva; tente de novo mais tarde.",
   "Confirm your email address to finish signing up.": "Confirme seu endereço de e-mail para concluir o cadastro.",
   "This account changed. Reload the page.": "Esta conta mudou. Recarregue a página.",
@@ -6565,5 +6563,17 @@
   "They happen in order as your turn starts. If one can't happen, or a card asks you something, the rest are dropped and you're told why.": "Elas acontecem em ordem quando seu turno começa. Se uma não puder acontecer, ou se uma carta pedir uma escolha, as demais são descartadas e você fica sabendo por quê.",
   "Won on Valor": "Vitória por Valor",
   "Lost on Valor": "Derrota por Valor",
-  "Draw on Valor": "Empate por Valor"
+  "Draw on Valor": "Empate por Valor",
+  "Before you play": "Antes de jogar",
+  "You don't need an account. This device is asked once.": "Você não precisa de uma conta. Este dispositivo só responde uma vez.",
+  "Cloudflare checks that you're not a program.": "A Cloudflare confere se você não é um programa.",
+  "Playing as a guest isn't available right now. Try again later.": "Não dá para jogar como convidado agora. Tente de novo mais tarde.",
+  "Too many people on this network are starting to play. Try again in {wait}.": "Muita gente nesta rede está começando a jogar. Tente de novo em {wait}.",
+  "Practice against the AI": "Treinar contra a IA",
+  "Send a friend the link or the code to play them here.": "Envie o link ou o código a um amigo para jogar aqui contra ele.",
+  "The match didn't load.": "A partida não carregou.",
+  "This lobby needs an account.": "Esta sala precisa de uma conta.",
+  "This mode needs an account. Ask the host for Best of 1 or All random.": "Este modo precisa de uma conta. Peça ao anfitrião Melhor de 1 ou Tudo aleatório.",
+  "The check didn't finish. Try again.": "A verificação não terminou. Tente de novo.",
+  "The check didn't pass. Try it again.": "A verificação não passou. Faça de novo."
 }

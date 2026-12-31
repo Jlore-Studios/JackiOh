@@ -139,6 +139,7 @@ export const resetTestid = {
 export const activateTestid = {
   /** R10222003: the Jlore Studios account's page, to add an address on. */
   jlore: "activate-jlore",
+  /** Cloudflare's check, wherever it is drawn (`Turnstile.tsx`). */
   widget: "activate-widget",
   progress: "activate-progress",
   error: "activate-error",
@@ -195,6 +196,18 @@ export const consentTestid = {
   changed: "consent-changed",
   submit: "consent-submit",
   error: "consent-error",
+} as const;
+
+/** A visitor's one screen before their first game (R10420000). */
+export const guestTestid = {
+  screen: "guest-screen",
+  submit: "guest-submit",
+  error: "guest-error",
+  retry: "guest-retry",
+  rateLimited: "guest-rate-limited",
+  unavailable: "guest-unavailable",
+  signIn: "guest-sign-in",
+  practice: "guest-practice",
 } as const;
 
 export const shellTestid = {

@@ -120,7 +120,7 @@ const IMMUTABLE: Header[] = [{ key: "Cache-Control", value: "public, max-age=315
 
 /**
  * The CSP, exactly: `wasm-unsafe-eval` for WebAssembly (SURFACE.md §10.3); Google's button (R2983000)
- * needs its script, styles, frames and requests; Cloudflare's check (R10423001) its script and frame; Roblox headshots (R3507000) one image host.
+ * needs its script, styles, frames and requests; Cloudflare's check (R10420002, R10423001) its script and frame; Roblox headshots (R3507000) one image host.
  */
 const CSP =
   "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client https://challenges.cloudflare.com/turnstile/v0/; worker-src 'self'; " +
@@ -232,7 +232,7 @@ describe("public/_headers", () => {
     expect(GOOGLE_IDENTITY_SOURCE).toBe("https://accounts.google.com/gsi/");
   });
 
-  it("R10423001 widens the CSP by Turnstile's script and frame alone", () => {
+  it("R10420002 R10423001 widens the CSP by Turnstile's script and frame alone", () => {
     const named = csp()
       .split("; ")
       .flatMap((part) => part.split(" ").slice(1).map((source) => [part.split(" ")[0], source]))

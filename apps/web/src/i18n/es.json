@@ -978,8 +978,6 @@
   "Cloudflare is checking that you're not a program. Online play opens by itself once it passes.": "Cloudflare está comprobando que no eres un programa. El juego en línea se abre solo cuando termine.",
   "New sign-ups are paused right now. Your account is saved; try again later.": "Los registros nuevos están en pausa ahora mismo. Tu cuenta está guardada; inténtalo más tarde.",
   "We couldn't run the check right now. Your account is saved; try again in a moment.": "No pudimos hacer la comprobación ahora mismo. Tu cuenta está guardada; inténtalo de nuevo en un momento.",
-  "The check didn't finish. Try again.": "La comprobación no terminó. Inténtalo de nuevo.",
-  "The check didn't pass. Try it again.": "No se pasó la comprobación. Inténtala de nuevo.",
   "Too many new accounts from this network. Your account is saved; try again later.": "Demasiadas cuentas nuevas desde esta red. Tu cuenta está guardada; inténtalo más tarde.",
   "Confirm your email address to finish signing up.": "Confirma tu correo para terminar de registrarte.",
   "This account changed. Reload the page.": "Esta cuenta cambió. Recarga la página.",
@@ -6392,5 +6390,17 @@
   "Frames": "Marcos",
   "From cosmetic packs, duplicate cards or a full Chase Shard bar. No token buys one.": "De sobres de aspectos, cartas repetidas o una barra completa de Fragmentos de joya. Ningún vale lo compra.",
   "From cosmetic packs, duplicate cards, a Legendary cosmetic token or a full Chase Shard bar.": "De sobres de aspectos, cartas repetidas, un vale de aspecto Legendario o una barra completa de Fragmentos de joya.",
-  "From cosmetic packs, duplicate cards, or an Epic or Legendary cosmetic token.": "De sobres de aspectos, cartas repetidas o un vale de aspecto Épico o Legendario."
+  "From cosmetic packs, duplicate cards, or an Epic or Legendary cosmetic token.": "De sobres de aspectos, cartas repetidas o un vale de aspecto Épico o Legendario.",
+  "Before you play": "Antes de jugar",
+  "You don't need an account. This device is asked once.": "No necesitas una cuenta. A este dispositivo se le pregunta una sola vez.",
+  "Cloudflare checks that you're not a program.": "Cloudflare comprueba que no eres un programa.",
+  "Playing as a guest isn't available right now. Try again later.": "Ahora mismo no se puede jugar como invitado. Inténtalo más tarde.",
+  "Too many people on this network are starting to play. Try again in {wait}.": "Demasiadas personas de esta red están empezando a jugar. Inténtalo de nuevo en {wait}.",
+  "Practice against the AI": "Practicar contra la IA",
+  "Send a friend the link or the code to play them here.": "Envía el enlace o el código a un amigo para jugar aquí contra él.",
+  "The match didn't load.": "La partida no cargó.",
+  "This lobby needs an account.": "Esta sala necesita una cuenta.",
+  "This mode needs an account. Ask the host for Best of 1 or All random.": "Este modo necesita una cuenta. Pídele al anfitrión Al mejor de 1 o Todo al azar.",
+  "The check didn't finish. Try again.": "La comprobación no terminó. Inténtalo de nuevo.",
+  "The check didn't pass. Try it again.": "No se pasó la comprobación. Inténtala de nuevo."
 }

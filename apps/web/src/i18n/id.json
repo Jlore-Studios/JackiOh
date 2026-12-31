@@ -978,8 +978,6 @@
   "Cloudflare is checking that you're not a program. Online play opens by itself once it passes.": "Cloudflare sedang memeriksa bahwa kamu bukan program. Main daring terbuka sendiri begitu lolos.",
   "New sign-ups are paused right now. Your account is saved; try again later.": "Pendaftaran baru sedang dijeda. Akunmu tersimpan; coba lagi nanti.",
   "We couldn't run the check right now. Your account is saved; try again in a moment.": "Kami tak bisa menjalankan pemeriksaan sekarang. Akunmu tersimpan; coba lagi sebentar lagi.",
-  "The check didn't finish. Try again.": "Pemeriksaan tidak selesai. Coba lagi.",
-  "The check didn't pass. Try it again.": "Pemeriksaan tidak lolos. Coba sekali lagi.",
   "Too many new accounts from this network. Your account is saved; try again later.": "Terlalu banyak akun baru dari jaringan ini. Akunmu tersimpan; coba lagi nanti.",
   "Confirm your email address to finish signing up.": "Konfirmasi alamat emailmu untuk menyelesaikan pendaftaran.",
   "This account changed. Reload the page.": "Akun ini berubah. Muat ulang halaman.",
@@ -6341,5 +6339,17 @@
   "You start each combat with a Starship of 1/1 per tavern tier. It launches when your last Unit dies.": "Kamu memulai tiap tempur dengan Kapal Bintang 1/1 per tingkat kedai. Kapal itu meluncur saat Unit terakhirmu mati.",
   "In combat, the Unit in your middle lane has Cleave and +{n}/+{n}. Grows with your tavern's tier.": "Dalam tempur, Unit di jalur tengahmu memiliki Tebasan Lebar dan +{n}/+{n}. Naik seiring tingkat kedaimu.",
   "In combat, when the Unit in your leftmost lane dies, the leftmost Unit in your hand takes its place.": "Dalam tempur, saat Unit di jalur paling kirimu mati, Unit paling kiri di tanganmu menggantikan tempatnya.",
-  "Choose a Unit on your board. Discover a Unit of its tribe.": "Pilih satu Unit di papanmu. Temukan satu Unit seras."
+  "Choose a Unit on your board. Discover a Unit of its tribe.": "Pilih satu Unit di papanmu. Temukan satu Unit seras.",
+  "Before you play": "Sebelum bermain",
+  "You don't need an account. This device is asked once.": "Kamu tak perlu akun. Perangkat ini hanya ditanya sekali.",
+  "Cloudflare checks that you're not a program.": "Cloudflare memeriksa bahwa kamu bukan program.",
+  "Playing as a guest isn't available right now. Try again later.": "Bermain sebagai tamu belum tersedia saat ini. Coba lagi nanti.",
+  "Too many people on this network are starting to play. Try again in {wait}.": "Terlalu banyak orang di jaringan ini yang mulai bermain. Coba lagi dalam {wait}.",
+  "Practice against the AI": "Latihan melawan AI",
+  "Send a friend the link or the code to play them here.": "Kirim tautan atau kodenya ke teman untuk melawannya di sini.",
+  "The match didn't load.": "Pertandingan gagal dimuat.",
+  "This lobby needs an account.": "Lobi ini butuh akun.",
+  "This mode needs an account. Ask the host for Best of 1 or All random.": "Mode ini butuh akun. Minta tuan rumah memilih Terbaik dari 1 atau Semua acak.",
+  "The check didn't finish. Try again.": "Pemeriksaan tidak selesai. Coba lagi.",
+  "The check didn't pass. Try it again.": "Pemeriksaan tidak lolos. Coba sekali lagi."
 }

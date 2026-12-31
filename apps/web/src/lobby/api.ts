@@ -1,12 +1,13 @@
 // The client's door onto the private lobbies (§9.5, §13.9; R3730000 to R3730006, R3731000), one wrapper
 // per route. Rule 7: the seats, teams, picks, Ready and the Start are the server's; a refusal is an
-// `ApiRequestError`, its reason in `details.reason`. `sessionRequest` reads the tab's session at each call (R194).
+// `ApiRequestError`, its reason in `details.reason`. `sessionRequest` reads the tab's session at each call (R194);
+// `playerRequest` is for what a guest may do too (R10419000).
 
 import type { Difficulty } from "@jackioh/engine/config";
 import { formatField, type FormatPick, type LeanPick } from "@jackioh/shared";
 
 import type { ModeChoice, QueueMode } from "../net/api.ts";
-import { sessionRequest } from "../net/gate.ts";
+import { playerRequest, sessionRequest } from "../net/gate.ts";
 import type { PlayerRef } from "../net/social.ts";
 
 /**
@@ -39,8 +40,8 @@ export type LobbySeat = {
 /** A co-op pick: a saved deck or a random one, with its lean (R924000). */
 export type CoopPick = { deckId: string } | { random: true; leanSet?: LeanPick };
 
-/** A 1v1 pick is the queue's choice. */
-export type LobbyPick = ModeChoice;
+/** A 1v1 pick is the queue's choice, or a ready-made deck (R10418000), which is what a guest brings to a Best of 1. */
+export type LobbyPick = ModeChoice | { mode: "bo1"; readyDeck: string };
 
 /** `GET /api/lobbies/:code` for a lobby (R3730000). */
 export type LobbyView = {
@@ -81,7 +82,7 @@ function lobbyPath(code: string, verb?: string): string {
 }
 
 function post<T>(path: string, body: unknown = {}): Promise<T> {
-  return sessionRequest<T>(path, { method: "POST", body });
+  return playerRequest<T>(path, { method: "POST", body });
 }
 
 /** `POST /api/lobbies`: `201 {code}`. */
@@ -95,7 +96,7 @@ export function getMyLobbies(): Promise<{ lobbies: MyLobby[] }> {
 
 /** 404 for a lobby closed, full, started or blocked, and for a code nothing holds. */
 export function getLobby(code: string): Promise<LobbyRead> {
-  return sessionRequest<LobbyRead>(lobbyPath(code));
+  return playerRequest<LobbyRead>(lobbyPath(code));
 }
 
 export async function enterLobby(code: string): Promise<void> {
@@ -129,7 +130,7 @@ export async function moveInLobby(code: string, profileId: string, seat: LobbyMo
 }
 
 /** R3730001: a 1v1 lobby takes the queue's choice, a co-op lobby or a 2v2 a co-op room's (R3731000). */
-export async function pickLobby(code: string, pick: ModeChoice | CoopPick): Promise<void> {
+export async function pickLobby(code: string, pick: LobbyPick | CoopPick): Promise<void> {
   await post<unknown>(lobbyPath(code, "pick"), pick);
 }
 

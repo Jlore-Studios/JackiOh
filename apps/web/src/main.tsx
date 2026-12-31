@@ -66,6 +66,7 @@ import { t, useLocale } from "./i18n/i18n.ts";
 import { bootLocale } from "./net/addressLanguage.ts";
 import { installClientErrorReports, isChunkLoadFailure, reportClientError } from "./net/clientErrors.ts";
 import { useAccount, type Account } from "./net/gate.ts";
+import { readGuest } from "./net/guest.ts";
 import { useBattlegroundsOpen } from "./net/battlegroundsOpen.ts";
 import { useJlardsOpen } from "./net/jlardsOpen.ts";
 import { startLanguageOffer } from "./net/languageOffer.ts";
@@ -183,6 +184,8 @@ const GlitchPath = routeChunk(() => importNotFound().then((m) => ({ default: m.G
 const NotFoundPlay = routeChunk(() => importNotFound().then((m) => ({ default: m.NotFoundPlay }))).Screen;
 // #9647: few accounts owe the terms (R757000), so the screen that asks rides its own chunk, as the 404's game does.
 const ConsentPrompt = routeChunk(() => import("./auth/ConsentPrompt.tsx")).Screen;
+// R10420000: nor does a first visit load the way in for a visitor with no account, or the engine wait for it.
+const GuestGate = routeChunk(() => import("./auth/GuestGate.tsx")).Screen;
 
 /** A path the client serves nothing at: shown, never followed. #3119, R3119000: the path glitches and settles, a lost card says its line, three cards turn into ways out. */
 function NotFound({ path }: { path: string }): ReactElement {
@@ -379,6 +382,11 @@ export type GatedProps = {
   consentExempt?: boolean;
   /** R2630001: the screen calls the engine (its children open with `EngineGate`), so the gate asks for the module as it mounts, beside `/api/auth/me`, with the screen's code. */
   engine?: boolean;
+  /**
+   * R10420000: a visitor with no session may be here as a guest while the server lets them (`auth/GuestGate.tsx`):
+   * `ask` makes the device an account when it has none, `resume` lets in only one that has. Without it, they sign in.
+   */
+  guests?: "ask" | "resume";
   children: (account: ReadyAccount) => ReactElement;
 };
 
@@ -411,7 +419,7 @@ export function resetUsernamePromptForTests(): void {
   consentAnswered.clear();
 }
 
-export function Gated({ allowPending = false, consentExempt = false, engine = false, children }: GatedProps): ReactElement {
+export function Gated({ allowPending = false, consentExempt = false, engine = false, guests, children }: GatedProps): ReactElement {
   const account = useAccount();
   // R2630001: the screen's code, and the engine when it calls it, start beside the account read (whose effect
   // `useAccount` has already queued), not once it answers; no session, nothing starts. Keyed by path, a gate mounts
@@ -422,6 +430,13 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
       startFirstRead(currentPath());
     }
   }, [engine]);
+  /** R10420000: the server lets no guest play here, so the visitor signs in. */
+  const [noGuests, setNoGuests] = useState(false);
+  const asGuest =
+    account.kind === "anonymous" &&
+    account.reason === undefined &&
+    !noGuests &&
+    (guests === "ask" || (guests === "resume" && readGuest() !== null));
   // R757001: this gate has shown its screen to an active account that owed nothing: a later read finding the terms owed
   // leaves it up, and the next screen asks. Per gate, since each screen mounts its own (ONE GATE PER SCREEN).
   const [screenShown] = useState(() => new Set<string>());
@@ -433,7 +448,7 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
   useProficiencyAccountSync(account);
   // R767, R3730006: a link kept through the sign-in opens its lobby once this account is active.
   useKeptLinkOpensLobby(account);
-  const target = redirectFor(account, allowPending);
+  const target = asGuest ? null : redirectFor(account, allowPending);
   // R1435: renders the gate again once the prompt is answered here, since the page-wide set renders nothing by changing.
   const [, setAnswered] = useState(0);
 
@@ -445,6 +460,18 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
   }, [target]);
 
   if (account.kind === "loading") return <Loading what="Checking your account…" slow skeleton="panel" />;
+  if (asGuest) {
+    return (
+      <GuestGate
+        ask={guests === "ask"}
+        onSignIn={() => {
+          setNoGuests(true);
+        }}
+      >
+        {children}
+      </GuestGate>
+    );
+  }
   if (account.kind === "anonymous") return <Loading what="Sign in to continue." />;
   if (account.kind === "error") return <GateError account={account} />;
 
@@ -771,7 +798,7 @@ export function App(): ReactElement {
     const matchId = matchIdOf(path);
     if (matchId !== null) {
       return (
-        <Gated key={path} engine>
+        <Gated key={path} engine guests="resume">
           {(account) => (
             <EngineGate>
               <MatchRoute key={sessionKeyOf(account.token)} matchId={matchId} token={account.token} />
@@ -816,11 +843,12 @@ export function App(): ReactElement {
       );
     }
 
-    // R3730000: a private lobby, 1v1 or co-op, behind the gate; a signed-out visitor's code waits through the sign-in (R3730006).
+    // R3730000: a private lobby, 1v1 or co-op, behind the gate; a signed-out visitor's code waits through the sign-in (R3730006), or they go in
+    // as a guest (R10420000).
     const lobbyCode = lobbyCodeOf(path);
     if (lobbyCode !== null) {
       return (
-        <Gated key={path} engine>
+        <Gated key={path} engine guests="ask">
           {(account) => (
             <EngineGate>
               <LobbyScreen key={sessionKeyOf(account.token)} token={account.token} code={lobbyCode.toUpperCase()} />

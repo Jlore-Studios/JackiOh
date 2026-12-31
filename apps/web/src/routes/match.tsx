@@ -49,6 +49,7 @@ import { AutomatedSeatsLine } from "../bots/AutomatedBadge.tsx";
 import { ReportBot, useReportBot } from "../bots/ReportBot.tsx";
 import { getMatchRanks, type MatchRanksResponse } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
+import { isDeviceKey } from "../net/guest.ts";
 import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
 import OpenedReplay from "../replay/OpenedReplay.tsx";
@@ -169,13 +170,15 @@ function recorded(ranks: MatchRanksResponse): boolean {
  * Both seats' ranks and win streaks for the match bar (R604, R612, R2101000), by username, never profile id (R1436).
  * Read when the match opens, so a promotion mid-match shows on the next one, and again once its result has come while a
  * ranked read carries no move (R2388000). An answer that is not a ranks body leaves no banner rather than breaking the board.
- * `spent`: those reads after this match's result have run out, so no move is still on its way.
+ * No token, a guest's (R10420003), reads nothing. `spent`: those reads after this match's result have run out, so no move is still on its way.
  */
-function useMatchRanks(token: string, matchId: string, gameOver: boolean): { ranks: MatchRanksResponse | null; spent: boolean } {
+function useMatchRanks(token: string | null, matchId: string, gameOver: boolean): { ranks: MatchRanksResponse | null; spent: boolean } {
   const [ranks, setRanks] = useState<MatchRanksResponse | null>(null);
   // Which match's reads ran out, not whether some did: a rematch keeps this route mounted.
   const [spentFor, setSpentFor] = useState<string | null>(null);
   useEffect(() => {
+    if (token === null) return undefined;
+    const account = token;
     let canceled = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
     function scheduleRetry(reads: number): void {
@@ -190,7 +193,7 @@ function useMatchRanks(token: string, matchId: string, gameOver: boolean): { ran
     }
     function read(reads: number): void {
       if (canceled) return;
-      getMatchRanks(token, matchId).then(
+      getMatchRanks(account, matchId).then(
         (answer) => {
           if (canceled) return;
           const body = asMatchRanks(answer);
@@ -227,9 +230,12 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
     token,
     ...(socketFactory === undefined ? {} : { socketFactory }),
   });
-  const { ranks, spent: rankReadsSpent } = useMatchRanks(token, matchId, match.view?.result != null);
+  // R10420003: a guest has no rank, series or kept replay, and the server refuses them the reads.
+  const guest = isDeviceKey(token);
+  const accountToken = guest ? null : token;
+  const { ranks, spent: rankReadsSpent } = useMatchRanks(accountToken, matchId, match.view?.result != null);
   // R336: a Conquest game shows its series' score and won decks, and once it is over the way to the next game.
-  const series = useMatchSeries(token, matchId, match.view?.result != null, match.series);
+  const series = useMatchSeries(accountToken, matchId, match.view?.result != null, match.series);
   // #8768: held here, above the result panel, which unmounts its actions when folded or behind the replay.
   const botReport = useReportBot(token, matchId);
   const lookup = currentCatalogLookup();
@@ -584,7 +590,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
             />
           ) : null}
           <SeriesContinue series={series} matchId={matchId} />
-          {voided ? null : (
+          {voided || guest ? null : (
             <>
               <button type="button" data-testid={matchTestid.watchReplay} onClick={() => setWatching({ share: false })}>
                 {t("Watch the replay")}
@@ -598,7 +604,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
               R8804000: after the replay, since the panel's first action wears the primary. */}
           <ReportBot
             over={view.result !== null && !voided}
-            opponentAutomated={match.automated?.[opponent] === true}
+            opponentAutomated={!guest && match.automated?.[opponent] === true}
             report={botReport}
           />
           <MainMenuButton testid="result-back" route={paths.play} onClick={() => navigate(paths.play)} />

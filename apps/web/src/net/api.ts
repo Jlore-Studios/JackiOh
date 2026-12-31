@@ -21,6 +21,7 @@ import type { RolledKind } from "../wire/generated/RolledKind.ts";
 import type { StatsFace } from "../wire/generated/StatsFace.ts";
 import type { VariantKind } from "../wire/generated/VariantKind.ts";
 import { fetchWithTimeout } from "./fetchWithTimeout.ts";
+import { isDeviceKey } from "./guest.ts";
 import { stripTrailingSlashes } from "./navigate.ts";
 import {
   expireRead,
@@ -105,7 +106,7 @@ export class ApiUnreachableError extends Error {
 
 export type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "DELETE";
-  /** The bearer token. Omitted for the two `auth: "none"` routes. */
+  /** The bearer token, or a guest's device key (`guest.ts`). Omitted for the `auth: "none"` routes. */
   token?: string | null;
   body?: unknown;
   signal?: AbortSignal;
@@ -166,7 +167,8 @@ export function onSignedInRequest(listener: () => void): () => void {
 async function send<T>(path: string, options: RequestOptions): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.token !== undefined && options.token !== null && options.token.length > 0) {
-    headers.authorization = `Bearer ${options.token}`;
+    // R10417000: a device's key goes by its own scheme, which reaches only what a guest may do.
+    headers.authorization = `${isDeviceKey(options.token) ? "Device" : "Bearer"} ${options.token}`;
     for (const listener of signedInListeners) listener();
   }
   if (options.body !== undefined) headers["content-type"] = "application/json";
@@ -430,6 +432,20 @@ export function getProfile(token: string): Promise<ProfileResponse> {
 /** `PUT /api/profile/face` (`active`, R10039001): a key left out keeps its pick; 400 for an id of another kind or one not owned. */
 export async function putProfileFace(token: string, change: { picture?: string; frame?: string }): Promise<FacePicks> {
   return (await apiRequest<{ face: FacePicks }>("/api/profile/face", { method: "PUT", token, body: change })).face;
+}
+
+/** `GET /api/device-accounts` (R10417002): a 404 while guest play is off, and a null key while no account can be made. */
+export type DeviceAccountsResponse = { open: boolean; siteKey: string | null };
+
+export function getDeviceAccounts(): Promise<DeviceAccountsResponse> {
+  return apiRequest<DeviceAccountsResponse>("/api/device-accounts");
+}
+
+export type DeviceAccountRequest = { termsVersion: string; birthYear: number; birthMonth: number; turnstileToken: string };
+
+/** R10417000: makes this device's account; the key is shown this once. */
+export function createDeviceAccount(body: DeviceAccountRequest): Promise<{ key: string; username: string }> {
+  return apiRequest<{ key: string; username: string }>("/api/device-accounts", { method: "POST", body });
 }
 
 export function getMe(token: string): Promise<MeResponse> {

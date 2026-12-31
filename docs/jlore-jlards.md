@@ -193,6 +193,8 @@ What the client does with that list (`apps/web/src/jlards/premoves.ts`, one queu
 
 - **What a queued move uses up leaves the list**: the card it plays, trades or Tributes, the lane it takes, the unit's attack or
   switch, the ability's use, a pile's last copy, and after End turn everything.
+- **While the other player's action plays out**, the boards on the way to the newest view offer nothing to queue (R10440001); what is
+  queued stands, and can still be taken back.
 - **Mana and Buys**: past what is left, nothing more can be queued, unless a queued play, attack or activation might give the rest
   (The Coin, a card with a Buy). Then it may, unlit, and the count goes below zero; the engine refuses it if nothing did.
 - **Only what the board shows now can be queued.** An attack by a unit queued to be played, or on a hero whose Taunt a queued attack

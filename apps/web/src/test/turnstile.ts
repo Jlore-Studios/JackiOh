@@ -1,6 +1,6 @@
-// Cloudflare's widget in a test (R10423000): its script counts as loaded, and the test answers for it.
+// Cloudflare's widget in a test (R10420001, R10423000): its script counts as loaded, and the test answers for it.
 
-import { act } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 
 import type { TurnstileOptions } from "../auth/turnstile.ts";
@@ -12,21 +12,23 @@ export type TurnstileStub = {
   /** Every widget drawn, in order. */
   drawn: TurnstileOptions[];
   removed: string[];
-  /** The last widget passes with `token`. */
-  pass: (token?: string) => void;
-  /** The last widget ends without a token. */
-  fail: () => void;
+  /** The widget on the screen, once it is drawn, passes with `token`. */
+  pass: (token?: string) => Promise<void>;
+  /** The widget on the screen, once it is drawn, ends without a token. */
+  fail: () => Promise<void>;
 };
 
 /** `vi.unstubAllGlobals()` takes it away again. */
 export function stubTurnstile(): TurnstileStub {
   const drawn: TurnstileOptions[] = [];
   const removed: string[] = [];
-  const last = (): TurnstileOptions => {
-    const widget = drawn.at(-1);
-    if (widget === undefined) throw new Error("no widget was drawn");
-    return widget;
-  };
+  // The page draws it a moment after the screen, when the script's promise settles.
+  const live = (): Promise<TurnstileOptions> =>
+    waitFor(() => {
+      const widget = drawn.at(-1);
+      if (widget === undefined || removed.includes(`widget-${String(drawn.length)}`)) throw new Error("no widget is drawn");
+      return widget;
+    });
   vi.stubGlobal("turnstile", {
     render: (_parent: HTMLElement, options: TurnstileOptions): string => {
       drawn.push(options);
@@ -39,14 +41,16 @@ export function stubTurnstile(): TurnstileStub {
   return {
     drawn,
     removed,
-    pass: (token = GOOD_TOKEN) => {
+    pass: async (token = GOOD_TOKEN) => {
+      const widget = await live();
       act(() => {
-        last().callback(token);
+        widget.callback(token);
       });
     },
-    fail: () => {
+    fail: async () => {
+      const widget = await live();
       act(() => {
-        last()["error-callback"]();
+        widget["error-callback"]();
       });
     },
   };

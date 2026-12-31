@@ -85,7 +85,7 @@ describe("a pending account that owes nothing", () => {
     const announced = vi.fn();
     window.addEventListener("jackioh:account-changed", announced);
 
-    turnstile.pass();
+    await turnstile.pass();
     expect(await screen.findByTestId(activateTestid.done)).toBeInTheDocument();
     window.removeEventListener("jackioh:account-changed", announced);
     expect(vi.mocked(activateAccount).mock.calls).toEqual([[TOKEN, GOOD_TOKEN]]);
@@ -114,7 +114,7 @@ describe("a check that does not pass", () => {
   ])("R10423001 %s is said in the server's words, and Try again is a new check", async (_what, cause) => {
     vi.mocked(activateAccount).mockRejectedValueOnce(cause);
     await mount();
-    turnstile.pass("spent");
+    await turnstile.pass("spent");
     expect(await screen.findByTestId(activateTestid.error)).toHaveTextContent(cause.message);
     await flushMicrotasks();
     expect(turnstile.drawn, "never by itself").toHaveLength(1);
@@ -123,14 +123,14 @@ describe("a check that does not pass", () => {
     fireEvent.click(screen.getByTestId(activateTestid.retry));
     await flushMicrotasks();
     expect(turnstile.drawn).toHaveLength(2);
-    turnstile.pass("fresh");
+    await turnstile.pass("fresh");
     expect(await screen.findByTestId(activateTestid.done)).toBeInTheDocument();
     expect(vi.mocked(activateAccount).mock.calls.map(([, token]) => token)).toEqual(["spent", "fresh"]);
   });
 
   it("R10423001 a widget that fails sends nothing and offers another try", async () => {
     await mount();
-    turnstile.fail();
+    await turnstile.fail();
     expect(screen.getByTestId(activateTestid.error)).toHaveTextContent("The check didn't finish. Try again.");
     expect(activateAccount).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId(activateTestid.retry));
@@ -164,7 +164,7 @@ describe("a check that does not pass", () => {
         refusal(429, "rate_limited", "Too many new accounts from this network.", { retryAfterMs: 3_600_000 }),
       );
       await mount();
-      turnstile.pass();
+      await turnstile.pass();
       await flushMicrotasks();
       expect(screen.getByTestId(activateTestid.error)).toHaveTextContent("Too many new accounts from this network.");
       expect(screen.getByTestId(activateTestid.rateLimited)).toHaveTextContent("about an hour");
@@ -185,7 +185,7 @@ describe("a check that does not pass", () => {
   ] as const)("R10423003 sign-ups paused %s say so, not an outage", async (_when, arrange, drawn) => {
     arrange();
     await mount();
-    if (drawn > 0) turnstile.pass();
+    if (drawn > 0) await turnstile.pass();
     expect(await screen.findByTestId(activateTestid.paused)).toHaveTextContent("New sign-ups are paused right now.");
     expect(turnstile.drawn).toHaveLength(drawn);
     expect(screen.queryByTestId(activateTestid.error)).toBeNull();
@@ -200,7 +200,7 @@ describe("a check that does not pass", () => {
       const announced = vi.fn();
       window.addEventListener("jackioh:account-changed", announced);
       await mount();
-      turnstile.pass();
+      await turnstile.pass();
       await waitFor(() => {
         expect(announced).toHaveBeenCalledTimes(1);
       });
@@ -235,7 +235,7 @@ describe("R194 an activation the API refuses as unauthorized", () => {
   it("R194 renews the session once and sends the same token again with the new one", async () => {
     const refreshes = signedInWithRefresh(200, { access_token: "new", refresh_token: "r-new", expires_at: 2_000_000_000 });
     await mount(PENDING, "old");
-    turnstile.pass();
+    await turnstile.pass();
     await screen.findByTestId(activateTestid.done);
     expect(vi.mocked(activateAccount).mock.calls).toEqual([
       ["old", GOOD_TOKEN],
@@ -248,7 +248,7 @@ describe("R194 an activation the API refuses as unauthorized", () => {
   it("R194 a renewal the provider refuses ends the session and says so on the sign-in screen", async () => {
     signedInWithRefresh(400, { error_code: "refresh_token_not_found" });
     await mount(PENDING, "old");
-    turnstile.pass();
+    await turnstile.pass();
     await waitFor(() => {
       expect(window.location.pathname).toBe(paths.login);
     });
@@ -337,7 +337,7 @@ describe("an account whose email is not confirmed", () => {
     vi.mocked(activateAccount).mockRejectedValueOnce(refusal(403, "email_unverified", "Confirm your email address."));
     vi.mocked(getMe).mockResolvedValue(PENDING);
     await mount();
-    turnstile.pass();
+    await turnstile.pass();
     expect(await screen.findByTestId(activateTestid.unverified)).toBeInTheDocument();
     fireEvent.click(screen.getByTestId(activateTestid.checkAgain));
     await waitFor(() => {

@@ -159,11 +159,15 @@ export type LobbyData = {
 
 type LobbyLoad = { kind: "loading" } | { kind: "ready"; data: LobbyData } | { kind: "failed"; failure: ReadFailure };
 
-/** A collection failure skips only the client verdict; the catalog is the one the client ships (game/currentCatalog.ts). */
-export function useLobbyData(token: string): [LobbyLoad, () => void] {
+/**
+ * A collection failure skips only the client verdict; the catalog is the one the client ships (game/currentCatalog.ts).
+ * No token, a guest's (R10420003), reads nothing: a guest has neither decks nor a collection.
+ */
+export function useLobbyData(token: string | null): [LobbyLoad, () => void] {
   const [load, setLoad] = useState<LobbyLoad>({ kind: "loading" });
   const [round, setRound] = useState(0);
   useEffect(() => {
+    if (token === null) return undefined;
     let canceled = false;
     Promise.all([
       attempt(() => getDecks(token)),

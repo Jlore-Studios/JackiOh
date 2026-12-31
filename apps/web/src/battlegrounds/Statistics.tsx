@@ -2,7 +2,7 @@
 // and a signed-in player's own (YourStatistics.tsx). Rule 7: every figure is the server's; the page filters and sorts them.
 // One read is one patch's, so the tabs, the filters and the sort ask for nothing more.
 
-import { useEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
 
 import { CATALOG } from "@jackioh/cards";
 
@@ -380,7 +380,8 @@ export default function Statistics({ signedIn, games }: { signedIn: boolean; gam
   useLocale();
   const [asked, setAsked] = useState<Asked>(() => askedOf(window.location.search, signedIn));
   const address = addressOf(asked);
-  useEffect(() => {
+  // Before anybody can press another game's tab: a later effect would write this page's address over that one's.
+  useLayoutEffect(() => {
     if (window.location.pathname !== paths.stats) return;
     window.history.replaceState(window.history.state, "", address);
   }, [address]);

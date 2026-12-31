@@ -22,7 +22,7 @@ Every number is a constant of `crates/run/src/config.rs`; a position's bounds an
 | `SOLVER_NEAR_MISS_CAP` | The near misses a report counts up to: 99 | [[§17.4]], [[R9269001]] |
 | `SOLVER_LANE_WORDS` | The words that make a card's text lane-aware, so no lanes merge while it can act: lane, adjacent, neighbo, beside, left, right, opposite, across, middle, random, zone | [[§17.4]], [[R8353001]] |
 | `SOLVER_LANE_KEYWORDS` | The keywords that make a card lane-aware: Cleave, GIGA, Wide, Two-Man-L, Two-Man-R, Crater, Stack, Animated, Animated on your turn, Flexible, Flying, Ranged, Starship Piece, Starship, Lucky, Unlucky, Crit, Evolve | [[§17.4]], [[R8353001]], [[R10343020]], [[R10481000]] |
-| `SOLVER_PLAIN_UNIT_KEYWORDS` | The keywords a plain Unit may hold, each one the bound reads | [[§17.4]], [[R8445000]] |
+| `SOLVER_PLAIN_UNIT_KEYWORDS` | The keywords a plain Unit may hold, each one the bound reads: Taunt, Armor, Divine Shield, Lifesteal, Pierce, Rush, Charge, First Strike, Immune to Spells, Can't attack, Can't Defend, Cleave, Stack | [[§17.4]], [[R8445000]] |
 | `SOLVER_PLAIN_ENEMY_KEYWORDS` | The keywords the enemy's plain Units may hold beside those: Frenzy | [[§17.4]], [[R8445000]] |
 | `SOLVER_PLAIN_SPELL_KEYWORDS` | The keywords a plain Spell may hold: Pierce, Lifesteal | [[§17.4]], [[R8445000]] |
 | `DEFENSE_ARMOR` | The Armor Defense Position adds ([[§4.1]]), as the bound reads it: 1 | [[§17.4]], [[R8445001]] |
