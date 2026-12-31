@@ -44,7 +44,7 @@ pub enum Checker {
         verify_url: String,
         /// The tokens asked about while each could still pass, by hash: Cloudflare may pass one twice when both
         /// asks come at once.
-        asked: RateLimiter,
+        asked: Box<RateLimiter>,
     },
     /// The end-to-end server's, which `app::build` gives no other: it passes `E2E_TURNSTILE_TOKEN` alone and
     /// reaches nobody.
@@ -61,7 +61,7 @@ impl Checker {
                 .build()
                 .expect("a client"),
             verify_url: verify_url.into(),
-            asked: create_rate_limiter(1, TURNSTILE_TOKEN_LIFE_MS),
+            asked: Box::new(create_rate_limiter(1, TURNSTILE_TOKEN_LIFE_MS)),
         }
     }
 
