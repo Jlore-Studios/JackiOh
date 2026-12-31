@@ -295,7 +295,7 @@ var Looked func(ctx *hctx.Context, view *View)
 // until the first. A body that would not change is not written. Without `stats`
 // (bot-commands.yml's rewrite after a sweep) nothing is counted and the block is kept while it
 // fits. A count reads which set's cards win most from production once a day
-// (`cardsets.section`). A nil `statsExtra` is no other bot's record.
+// (`cardsets.section`). The same loop keeps the needs issue (`keepNeeds`, #10499). A nil `statsExtra` is no other bot's record.
 func update(ctx *hctx.Context, extra []string /* = () */, withStats bool /* = False */, statsExtra func() []string /* = tuple */, forceStats bool /* = False */, readCards cardsets.Fetch /* = None */) string {
 	if statsExtra == nil {
 		statsExtra = func() []string { return nil }
@@ -318,6 +318,10 @@ func update(ctx *hctx.Context, extra []string /* = () */, withStats bool /* = Fa
 	}
 	kept := stats.Kept(bodyNow) // "" is None: a kept block is never empty
 	note := ""
+	needed := ""
+	if withStats { // the status loop alone keeps the needs issue, so two rewrites never open two
+		needed = keepNeeds(ctx, view, extra)
+	}
 
 	count := func() (string, string) {
 		return counted(ctx, view, extra, statsExtra,
@@ -384,7 +388,7 @@ func update(ctx *hctx.Context, extra []string /* = () */, withStats bool /* = Fa
 			return nil
 		}, "dashboard issue")
 	}
-	return done + note
+	return done + note + needed
 }
 
 func counted(ctx *hctx.Context, view *View, extra []string, statsExtra func() []string,
