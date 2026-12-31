@@ -47768,13 +47768,9 @@
     "what": "revise #10585 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-31T15:42:48Z",
+    "at": "2026-12-31T15:54:03Z",
     "notes": [
-      "delivered build #10568 on muse-1 (run 52984949541): built",
-      "started review #10601 on muse-1 (run 52993458714)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 74%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-31T16:30:00Z; it can start a build or a plan again in 42m; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "#10600: typed it Task",
-      "runner gate: started 1 of 1 waiting run(s) (run 52993261864 on bot/issue-10568, 20 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (57 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -48497,7 +48493,7 @@
     "52993458714": "2026-12-31T15:46:54Z",
     "52993912107": "2026-12-31T15:50:03Z"
   },
-  "loop_tick": "2026-12-31T15:42:48Z",
+  "loop_tick": "2026-12-31T15:54:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
