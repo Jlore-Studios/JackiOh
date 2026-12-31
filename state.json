@@ -9417,30 +9417,17 @@
     "10327": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 2,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-31T07:51:01Z",
+      "feedback_since": "2026-12-31T09:37:02Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9612,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The generated Thai file was not regenerated after the last merge of main, so it still ships the old Thai rules text of 46 cards whose English has since changed, and the required export test will fail. Fix: run `cargo test -p jackioh-tools --test export_card_text` twice and commit the rewritten th.json, after retranslating the cards as the next finding says.",
-          "evidence": "I recomputed `fingerprint` (crates/tools/src/languages.rs:98) for every th.yaml entry against catalog.json at HEAD: 1,951 match their `from` and 46 do not, and all 46 still have `base`/`radiant` in th.json. `render` (languages.rs:167) drops both for any entry that is not `Age::Current`; es, id, ko and fr.json correctly hold only the name for the ones I looked at. `r9596000_every_languages_card_words_are_exported` (crates/tools/tests/language_data/mod.rs:481) compares th.json with `render` and must fail. Merge 882a7adc8 changed 96 lines of ko.json for this but only 4 of th.json. Examples of wrong rules shown: traininggrounds-038 English is `Death: Add ...`, Thai still says Cry and Death; stinkyscapeplus-024 Thai still has the removed Embiggened line; traininggrounds-031 Thai lacks the new `+{stats}/+{stats}` Aura; vaingloriousplus-t-smoke Thai lacks Two-Man-L and Brittle's new line-up and still prints an Activate that is gone.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/th.json"
-        },
-        {
-          "claim": "At this head Thai is not complete, though the issue's first done-when item and the PR both say nothing is missing or outdated: 46 cards are outdated, 8 cards have no entry, and 50 interface sentences and 17 written short forms have no Thai. Fix: retranslate the 46 (delete each `from`), add the 8 cards, the 50 sentences in apps/web/src/i18n/th.json and the short forms under `sentences`, then export.",
-          "evidence": "Outdated: classicplus-027, -065-5, -069; stinkyscape-065, -066, -095, -159 to -162; traininggrounds-031, -038; stinkyscapeplus-024, -030, -080, -089, -096, -097, -165 and 12 stinkyscapeplus-t-terminus-starship-* (red-giant-requiem, nightfall-covenant, last-light, ashen-skiff, final-ferry, dusk-tender, cinder-barge, grave-horizon, long-goodbye, cold-sun, final-harvest, starless-hymn); stinkyscapeplusplus-014; vainglorious-050, -069, -087-1, -089, -118, -163 to -167, -190; vaingloriousplus-004, -008, -t-smoke. Missing: stinkyscape-t-{cheap,professional,elite,supreme}-contract and vainglorious-t-{cheap,professional,elite,supreme}-covenant. Interface: 50 keys of zh-CN.json are not in th.json, mostly Jlore Jlards screens, premoves and Two-Man prompts (`How to play Jlore Jlards`, `Valor and Glory`, `Premoves`). Short forms absent from `sentences`: stinkyscape-095, -159; stinkyscapeplus-080 and three terminus starships; vainglorious-163 to -167, -190, -087-1; vaingloriousplus-004.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/th.yaml"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-1",
@@ -9451,7 +9438,7 @@
       "round_tier": "strong",
       "run_id": "52940976052",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-31T09:37:02Z",
       "stop_requested": false,
       "taken_asks": [],
