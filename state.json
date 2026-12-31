@@ -18722,13 +18722,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-1",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-1",
+            "run": "52981666713",
+            "tier": "medium"
+          }
+        ],
         "sha": "57ed6a642d14bd613818e6978223290dcc277c46",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "10591": {
