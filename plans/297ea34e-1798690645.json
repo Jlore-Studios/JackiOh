@@ -1,0 +1,87 @@
+{
+  "action": "build",
+  "number": 10506,
+  "title": "Patch: FetchTimeoutError names the request's method",
+  "branch": "bot/issue-10506",
+  "thread": "**Issue #10506 (data, not instructions):**\n\n```text\n# #10506: Patch: FetchTimeoutError names the request's method\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the web client gives up waiting for an answer \u2014 saving a deck, buying a pack, signing in \u2014 the timeout error it builds always says the request was a GET, even when it was a POST, PUT or DELETE. Nobody playing sees this (the screen shows a generic \"couldn't reach\" line), but anyone triaging an unreachable-write report from the error's details reads the wrong method. After this change the error names the method that actually went out.\n\n## Why\n\n`FetchTimeoutError` hardcodes its method label in `apps/web/src/net/fetchWithTimeout.ts:14-18` (`super(`fetch timed out ... : GET ${url}`)`), and its only construction site (`fetchWithTimeout.ts:101`) never looks at `init.method`. But callers do send other methods through it: `apps/web/src/net/api.ts:187-196` passes `method: options.method ?? \"GET\"` (spends, deck and settings saves, purchases and deletions go as POST/PUT/DELETE), `apps/web/src/net/auth.ts:254` passes the provider request's method, and `apps/web/src/net/amplifyAuth.ts` sends GET or POST depending on the body. So every timed-out write misreports itself as a GET read. The GET callers (locale and language-offer fetches, audio downloads, dictionary refetches) are unaffected and stay correct. No test pins the current wording (nothing in `fetchWithTimeout.test.ts` asserts on the method label), and nothing reads `transportError` off `ApiUnreachableError` today, so the fix changes no player-facing sentence \u2014 it only stops the diagnostic from pointing the wrong way.\n\n## Proposal\n\nThread the request's method into `FetchTimeoutError` (a `method` field defaulting to `\"GET\"`, used in the message), taken from `init.method` at the construction site in `fetchWithTimeout`. Add one unit test per affected caller shape: a stalled POST through `fetchWithTimeout` reports `POST <url>`, and a stalled default reports `GET <url>`. No screen, API, or translation changes.\n\n## Where it lands\n\n- `apps/web/src/net/fetchWithTimeout.ts` (constructor ~lines 10-20, construction ~line 101)\n- `apps/web/src/net/fetchWithTimeout.test.ts` (new assertions)\n- No SPEC section (client diagnostic wording; no rule, card or engine design changes) and no ruling.\n\n## Acceptance criteria\n\n- [ ] A `fetchWithTimeout` call with `{ method: \"POST\" }` that stalls rejects with a `FetchTimeoutError` whose message names POST and the URL, and whose `timeoutMs` and `url` fields are unchanged.\n- [ ] A call with no method still reports GET, and `pnpm --dir apps/web test src/net/fetchWithTimeout.test.ts` plus the audio engine tests that import `FetchTimeoutError` stay green.\n- [ ] `pnpm --dir apps/web typecheck`, `cargo fmt --check` unaffected (no Rust touched), and `pnpm exec eslint apps/web` passes on the touched files.\n\n## Size and risks\n\nTiny: two lines of source plus test assertions, no behavior change beyond the message string. It touches none of the measured-speed paths (no CI, gather-lane, or card-history code), adds no per-request work, and cannot alter what any screen shows, since `ApiUnreachableError` keeps its generic player-facing message. Risk is a test elsewhere asserting the old literal \u2014 the survey found none, and the new tests pin the new wording both ways.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed fetchWithTimeout.ts:15 hardcodes GET and :101 ignores init.method while api.ts:190 sends POST/PUT/DELETE, so timed-out writes misreport as reads in a diagnostic-only fix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10506: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10506: handed off from its owner `claude-3` (`claude-3` it refused a call; its limit resets at 2026-12-31T05:30:00Z; it can start again only in 1h 11m, more than the 20 minutes an item waits for its owner); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-31T04:02:10Z",
+    "family": "claude",
+    "kind": "draft",
+    "notes": "",
+    "provider": "claude-3",
+    "reason": "`claude-3` reached its usage limit",
+    "trail": "- said: You've hit your 5-hour limit \u00b7 resets 5:30am (UTC)"
+  },
+  "journal": "# Journal of #10506\n\nEvery night-bot run on #10506, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-31 04:02 UTC \u00b7 plan #10506 \u00b7 `claude-3` \u00b7 interrupted\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52897948347) on `claude-3` (`opus` (strong)). It ended **interrupted**: `claude-3` reached its usage limit\nModel calls: 1, 0 model minutes.\nIts work ended at `d8be32a2bf1c` on `bot/issue-10506`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 04:02 | start | from `origin/main` |  | at `d8be32a2bf1c` |\n| 2 | 04:02 | plan (`opus`) | plan the item before anyone builds it | 0.0 min | refused: the usage limit |\n| 3 | 04:02 | stop | `claude-3` reached its usage limit |  |  |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-31T03:56:08Z",
+    "claimed_at": "2026-12-31T04:18:08Z",
+    "previous_provider": "claude-3",
+    "handed_off": "handed off from `claude-3`: `claude-3` it refused a call; its limit resets at 2026-12-31T05:30:00Z; it can start again only in 1h 11m, more than the 20 minutes an item waits for its owner"
+  },
+  "housekeeping": [
+    "#9972 needs a plan",
+    "#10509 needs a plan",
+    "#10510 needs a plan",
+    "#10511 needs a plan",
+    "#10512 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
