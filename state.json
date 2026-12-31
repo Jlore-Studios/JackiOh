@@ -75870,7 +75870,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10650": {
+        "at": "2026-12-31T19:12:15Z",
+        "why": "Confirmed two Time-left shapes in one dialog (Prompt.tsx:1064 vs PromptCountdown.tsx:19), both ticking 1/s with ceil rounding; no open work or ruling fixes the shape."
+      }
+    },
     "auto_approved": [
       "2026-12-30T19:19:25Z",
       "2026-12-30T19:20:32Z",
