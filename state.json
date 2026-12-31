@@ -9880,11 +9880,6 @@
       "kind": "revise",
       "last_findings": [],
       "live": "revising",
-      "paused": {
-        "at": "2026-12-30T23:53:14Z",
-        "interrupt": "usage",
-        "provider": "claude-8"
-      },
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
