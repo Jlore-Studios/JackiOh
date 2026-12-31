@@ -18961,10 +18961,13 @@
         ],
         "building": [],
         "ends": "2026-12-31T17:55:18Z",
+        "lifted": true,
+        "lifted_at": "2026-12-31T16:13:39Z",
         "paths": [
           "crates/server/tests/store/contract.rs"
         ],
-        "since": "2026-12-31T15:55:18Z"
+        "since": "2026-12-31T15:55:18Z",
+        "why": "#10583, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
