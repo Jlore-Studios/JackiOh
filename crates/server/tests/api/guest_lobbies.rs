@@ -9,16 +9,16 @@ use serde_json::{Value, json};
 
 use jackioh_engine::{PlayerId, deal_emote_hand};
 use jackioh_server::app::{App, now_ms};
-use jackioh_server::config::{DEVICE_ACCOUNTS_IN_GAMES_MAX, READY_DECKS};
+use jackioh_server::config::{DEVICE_ACCOUNTS_IN_GAMES_MAX, READY_DECKS, VISITORS_PER_NETWORK_IN_GAMES_MAX};
 use jackioh_server::db::store::MatchRow;
-use jackioh_server::seats::Seat;
 
 use crate::actor::duos::{PROMPTLY, serve};
 use crate::api::casual::{
-    Guest, agrees, app_on, as_guest, concedes, game_of, guest, guest_connects, guest_queues, ready,
-    sees_the_game,
+    Guest, agrees, app_on, as_guest, concedes, fill_every_place, frees, game_of, guest, guest_connects,
+    guest_queues, network_of, ready, seat_visitors, sees_the_game,
 };
 use crate::support::common::{api, code_is, seeded};
+use crate::support::deps::DEFAULT_TEST_IP;
 use crate::support::store::{Account, account, fake_lock, q, uuid};
 use crate::support::test_app::{TestAppOptions, test_app_with};
 
@@ -280,11 +280,7 @@ async fn r10419000_a_full_cap_gives_the_start_back() {
     let device = guest(&app, 1).await;
     let ada = account(&app, 1, "Ada").await;
     let code = both_ready(&app, [(Person(&ada), random()), (Device(&device), random())], "random").await;
-    let seated: Vec<String> = (0..DEVICE_ACCOUNTS_IN_GAMES_MAX).map(|n| format!("seated-{n}")).collect();
-    app.seats.note_devices(seated.iter().map(String::as_str));
-    for id in &seated {
-        app.seats.reserve(&[id], Seat::Match(format!("m-{id}"))).expect("a seat").commit();
-    }
+    let seated = fill_every_place(&app);
     let path = format!("{LOBBIES}/{code}/start");
     let (status, answer) = ask(&app, Person(&ada), "POST", &path, json!({})).await;
     assert!(status == 503 && code_is(&answer, "unavailable"), "{status} {answer}");
@@ -292,8 +288,63 @@ async fn r10419000_a_full_cap_gives_the_start_back() {
     assert!(seen["startedAt"].is_null(), "{seen}");
     assert_eq!((&seen["seats"][0]["state"], &seen["seats"][1]["state"]), (&json!("ready"), &json!("ready")));
 
-    app.seats.release(&seated[0], &Seat::Match(format!("m-{}", seated[0])));
+    frees(&app, &seated[0]);
     start(&app, Person(&ada), &code).await;
+}
+
+const PLACES_FULL: &str =
+    "Guest places are full right now. Try again soon, or sign in to play with an account.";
+
+#[tokio::test]
+async fn r10639000_a_start_past_the_share_is_refused_and_given_back() {
+    let app = app_on(true, false).await;
+    let device = guest(&app, 1).await;
+    let ada = account(&app, 1, "Ada").await;
+    let code = both_ready(&app, [(Person(&ada), random()), (Device(&device), random())], "random").await;
+    let seated = seat_visitors(&app, &network_of(&app, DEFAULT_TEST_IP), VISITORS_PER_NETWORK_IN_GAMES_MAX);
+    let path = format!("{LOBBIES}/{code}/start");
+    let (status, answer) = ask(&app, Person(&ada), "POST", &path, json!({})).await;
+    assert!(status == 503 && code_is(&answer, "unavailable"), "{status} {answer}");
+    assert_eq!(answer["error"]["message"], json!(PLACES_FULL));
+    let seen = view(&app, Device(&device), &code).await;
+    assert!(seen["startedAt"].is_null(), "{seen}");
+    assert_eq!((&seen["seats"][0]["state"], &seen["seats"][1]["state"]), (&json!("ready"), &json!("ready")));
+
+    // A server that has not heard from the guest since it started still seats them as a visitor.
+    app.seats.forget_visitor(&device.id);
+    frees(&app, &seated[0]);
+    start(&app, Person(&ada), &code).await;
+    let counted = VISITORS_PER_NETWORK_IN_GAMES_MAX - 1;
+    for far in 1..DEVICE_ACCOUNTS_IN_GAMES_MAX / VISITORS_PER_NETWORK_IN_GAMES_MAX {
+        seat_visitors(&app, &format!("far-{far}"), VISITORS_PER_NETWORK_IN_GAMES_MAX);
+    }
+    app.seats.hear_visitor("one-more", "new", now_ms());
+    assert!(!app.seats.have_room_for(&["one-more"]), "{counted} on the network and the guest make its ten");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10639000_a_rematch_past_the_share_is_refused() {
+    let app = app_on(true, false).await;
+    let [one, two] = [guest(&app, 1).await, guest(&app, 2).await];
+    let sides = [(Device(&one), random()), (Device(&two), random())];
+    let code = both_ready(&app, sides, "random").await;
+    let row = start(&app, Device(&one), &code).await;
+    let served = serve(&app);
+    let loser = guest_connects(&served, "/ws/match", &one.key).await;
+    sees_the_game(&loser).await;
+    concedes(&app, &loser).await;
+
+    let seated =
+        seat_visitors(&app, &network_of(&app, DEFAULT_TEST_IP), VISITORS_PER_NETWORK_IN_GAMES_MAX - 1);
+    let path = format!("/api/matches/{}/rematch", row.id);
+    let offer = json!({ "stakes": 1 });
+    fine(&app, Device(&one), "POST", &path, offer.clone()).await;
+    let (status, answer) = ask(&app, Device(&two), "POST", &path, offer.clone()).await;
+    assert_eq!((status, &answer["error"]["message"]), (503, &json!(PLACES_FULL)), "{answer}");
+
+    frees(&app, &seated[0]);
+    let made = fine(&app, Device(&two), "POST", &path, offer).await;
+    assert!(made["matchId"].is_string(), "{made}");
 }
 
 #[tokio::test]

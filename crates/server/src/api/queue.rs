@@ -1087,7 +1087,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
             if !qualifies(a, b, now, casual) || !meet(a, b) {
                 continue;
             }
-            // R10418001: past the cap on device accounts in games the start would fail after the claim, and
+            // R10418001: past a cap on visitors in games (R10639000) the start would fail after the claim, and
             // cost the other side their ticket. Both wait instead.
             if !app.seats.have_room_for(&[&a.profile_id, &b.profile_id]) {
                 continue;
@@ -1106,6 +1106,10 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
             // §9.5: "both tickets are claimed in one atomic statement". Everything before this is a
             // guess; only a `true` here gives this process the right to create a match.
             let claimed: Result<bool, ApiError> = async {
+                // R10639000: before the claim, so a failure leaves both tickets open.
+                if [a, b].iter().any(|ticket| people.get(&ticket.id).is_some_and(|side| side.visitor)) {
+                    crate::seats::admit_visitors(app, &[&a.profile_id, &b.profile_id]).await?;
+                }
                 let mut tx = app.db.begin(None).await?;
                 // R1523000: a server a newer one has fenced claims nothing; both stay open for its sweep.
                 tx.seats_fence(app.seats.epoch()).await?;
@@ -1322,6 +1326,10 @@ async fn pair_with_bots(
             .matches
             .starting(&match_id, &[&ticket.profile_id, &bot.profile_id]);
         let claimed: Result<bool, ApiError> = async {
+            // R10639000, as for a pair.
+            if visitor {
+                crate::seats::admit_visitors(app, &[&ticket.profile_id]).await?;
+            }
             let mut tx = app.db.begin(None).await?;
             tx.seats_fence(app.seats.epoch()).await?;
             let won = tx
