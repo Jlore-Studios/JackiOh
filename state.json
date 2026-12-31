@@ -12655,7 +12655,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-30T16:02:23Z",
+      "feedback_since": "2026-12-30T23:12:24Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9610,
@@ -12667,14 +12667,14 @@
       "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-30T21:28:41Z",
-      "round_tier": "",
+      "round_tier": "strong",
       "run_id": "52859776505",
       "runs_on": "ubuntu-latest",
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-30T23:12:24Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [
           "claude"
