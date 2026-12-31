@@ -285,6 +285,20 @@ fn planned_games(args: &Args) -> anyhow::Result<(Vec<PlannedGame>, usize)> {
     ))
 }
 
+/// The command replaying a faulted game. A plain run's game sits at its own index, so `--from`
+/// replays it as played. A card run's game sits at `position` in the renumbered report while dealing
+/// `<seed>:<index>`: when their parities differ the seats swap, so the replay swaps `--a`/`--b` back.
+fn fault_replay(args: &Args, game: &PlannedGame) -> String {
+    if args.cards.is_empty() || seat_of_a(game.position) == seat_of_a(game.index) {
+        format!("--seed {} --from {} --games 1", args.seed, game.index)
+    } else {
+        format!(
+            "--seed {} --from {} --games 1 with --a/--b swapped",
+            args.seed, game.index
+        )
+    }
+}
+
 fn play_all(args: &Args, planned: &[PlannedGame]) -> Vec<(usize, JlardsRecord)> {
     jackioh_cards::register_all();
     planned
@@ -643,18 +657,20 @@ pub fn run(args: Args) -> anyhow::Result<()> {
             .chain(fell_back)
             .map(move |fault| (*game, fault))
     });
-    let replay_at: BTreeMap<usize, usize> = planned.iter().map(|game| (game.position, game.index)).collect();
+    let replay_at: BTreeMap<usize, &PlannedGame> = planned.iter().map(|game| (game.position, game)).collect();
     for (game, fault) in faulty.take(FAULTS_SHOWN) {
-        let index = replay_at.get(&game).copied().unwrap_or(game);
+        let planned_game = replay_at.get(&game).copied();
+        let replay = planned_game.map_or_else(
+            || format!("--seed {} --from {game} --games 1", args.seed),
+            |game| fault_replay(&args, game),
+        );
         if args.cards.is_empty() {
-            eprintln!(
-                "game {game}: {fault} (again with --seed {} --from {game} --games 1)",
-                args.seed
-            );
+            eprintln!("game {game}: {fault} (again with {replay})");
         } else {
+            let index = planned_game.map_or(game, |game| game.index);
             eprintln!(
-                "game {game} ({}:{index}): {fault} (again with --seed {} --from {index} --games 1)",
-                args.seed, args.seed
+                "game {game} ({}:{index}): {fault} (again with {replay})",
+                args.seed
             );
         }
     }
@@ -787,6 +803,78 @@ mod tests {
     }
 
     #[test]
+    fn card_fault_replay_swaps_policies_only_when_parity_differs() {
+        let mut carded = args(2);
+        carded.cards = vec!["jlorejlards-001".to_string()];
+        let replay = |position: usize, index: usize| {
+            fault_replay(
+                &carded,
+                &PlannedGame {
+                    position,
+                    index,
+                    seed: format!("{}:{index}", carded.seed),
+                },
+            )
+        };
+        assert_eq!(replay(0, 0), "--seed jlards-sim-test --from 0 --games 1");
+        assert_eq!(replay(1, 17), "--seed jlards-sim-test --from 17 --games 1");
+        assert_eq!(
+            replay(0, 17),
+            "--seed jlards-sim-test --from 17 --games 1 with --a/--b swapped"
+        );
+        assert_eq!(
+            replay(1, 2),
+            "--seed jlards-sim-test --from 2 --games 1 with --a/--b swapped"
+        );
+        // A plain run seats by its own index, so its replay never swaps.
+        let plain = args(2);
+        assert_eq!(
+            fault_replay(
+                &plain,
+                &PlannedGame {
+                    position: 3,
+                    index: 3,
+                    seed: "jlards-sim-test:3".to_string(),
+                },
+            ),
+            "--seed jlards-sim-test --from 3 --games 1"
+        );
+    }
+
+    #[test]
+    fn card_fault_replay_with_swapped_policies_replays_the_game() {
+        // Position 1 seats `a` at P2, while `--from 2` seats `a` at P1: the parities differ.
+        let mut carded = args(1);
+        *carded.a = JlardsPolicy::parse("quick").expect("quick parses");
+        *carded.b = JlardsPolicy::Random;
+        carded.seed = "jlards-sim-replay-test".to_string();
+        carded.cards = vec!["jlorejlards-001".to_string()];
+        let game = PlannedGame {
+            position: 1,
+            index: 2,
+            seed: format!("{}:2", carded.seed),
+        };
+        assert_eq!(
+            fault_replay(&carded, &game),
+            format!("--seed {} --from 2 --games 1 with --a/--b swapped", carded.seed)
+        );
+        assert_ne!(
+            seat_of_a(game.position),
+            seat_of_a(game.index),
+            "the test needs the mismatched seats it claims"
+        );
+        let played = play_all(&carded, std::slice::from_ref(&game));
+        // The printed replay seats by `seat_of_a(2)` with `a`/`b` swapped, which seats both
+        // policies back where the card run sat them.
+        let replayed = play_jlards(&game.seed, &PerPlayer::new(*carded.b, *carded.a));
+        assert_eq!(played.len(), 1);
+        assert_eq!(
+            played[0].1, replayed,
+            "the swapped replay plays the faulted game again"
+        );
+    }
+
+    #[test]
     fn cards_refuses_an_id_no_searched_seed_holds() {
         let mut refused = args(2);
         refused.cards = vec!["no-such-card".to_string()];
@@ -813,36 +901,66 @@ mod tests {
 
     #[test]
     fn cards_two_game_quick_run_plays_holding_shops_only() {
+        // A card shop 0 does not hold but two of the first 64 shops do: a plain `--from 0` run
+        // then plays different seeds, so this test cannot pass with the filter bypassed.
+        let seed = "jlards-sim-cards-test";
+        let shops = crate::jlards_shops::shops_in(seed, 0, 64);
+        let mut candidates: Vec<String> = crate::jlards_shops::sold_ids()
+            .into_iter()
+            .map(str::to_string)
+            .collect();
+        candidates.sort_unstable();
+        let id = candidates
+            .into_iter()
+            .find(|id| {
+                !shops[0].1.contains(id) && shops.iter().filter(|(_, held)| held.contains(id)).count() >= 2
+            })
+            .expect("some sold card is missed by shop 0 but held twice in the first 64 shops");
         let mut picked = args(2);
         *picked.a = JlardsPolicy::parse("quick").expect("quick parses");
         *picked.b = JlardsPolicy::parse("quick").expect("quick parses");
-        picked.seed = "jlards-sim-cards-test".to_string();
-        picked.cards = vec!["jlorejlards-001".to_string()];
-        let (planned, _) = planned_games(&picked).expect("a fixed pile is held everywhere");
-        assert_eq!(
-            planned
-                .iter()
-                .map(|game| (game.position, game.index))
-                .collect::<Vec<_>>(),
-            [(0, 0), (1, 1)],
+        picked.seed = seed.to_string();
+        picked.cards = vec![id.clone()];
+        let (selected, _) = planned_games(&picked).expect("the id is held in the scanned shops");
+        assert_eq!(selected.len(), 2);
+        let indices: Vec<usize> = selected.iter().map(|game| game.index).collect();
+        assert!(
+            !indices.contains(&0),
+            "the filter mattered: shop 0 holds no {id}, yet the run plays {indices:?}"
         );
-        let records = play_all(&picked, &planned);
-        let again = play_all(&picked, &planned);
+        let positions: Vec<usize> = selected.iter().map(|game| game.position).collect();
+        assert_eq!(positions, [0, 1], "a card run renumbers its games from 0");
+        let records = play_all(&picked, &selected);
+        let again = play_all(&picked, &selected);
         assert_eq!(records, again, "a card run is a function of its flags");
         let report = report_of(&records, 1.0);
         assert_eq!(report.games, 2);
         assert_eq!(report.faults, 0, "{records:?}");
         for (game, record) in &records {
             assert!(
-                record.piles.iter().any(|pile| pile.def_id == "jlorejlards-001"),
+                record.piles.iter().any(|pile| pile.def_id == id),
                 "game {game} plays a shop holding the named id: {record:?}"
             );
         }
-        let mut seeds: Vec<&str> = report.game_rows.iter().map(|row| row.seed.as_str()).collect();
-        seeds.sort_unstable();
-        assert_eq!(seeds, ["jlards-sim-cards-test:0", "jlards-sim-cards-test:1"]);
-        let games: Vec<usize> = report.game_rows.iter().map(|row| row.game).collect();
-        assert_eq!(games, [0, 1]);
+        assert_eq!(report.game_rows.len(), 2);
+        for row in &report.game_rows {
+            assert_eq!(row.seed, format!("{seed}:{}", indices[row.game]));
+            assert_eq!(row.a_seat, seat_of_a(row.game));
+            assert!(row.actions > 0);
+        }
+        // The plain `--from 0` run plays shops 0 and 1, which cannot both hold the id.
+        let mut plain = args(2);
+        plain.seed = seed.to_string();
+        let plain_records = play_all(&plain, &planned(&plain));
+        let plain_seeds: Vec<&str> = plain_records
+            .iter()
+            .map(|(_, record)| record.seed.as_str())
+            .collect();
+        let card_seeds: Vec<&str> = records.iter().map(|(_, record)| record.seed.as_str()).collect();
+        assert_ne!(
+            plain_seeds, card_seeds,
+            "a filter bypass would play the plain run's seeds"
+        );
         let again_json = serde_json::to_value(report_of(&again, 2.0)).expect("report serializes");
         assert_eq!(
             serde_json::to_value(&report)
