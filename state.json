@@ -17328,6 +17328,13 @@
     "10568": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T15:45:16Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Tests-only pin under crates/ai/tests plus one fixture: no engine-rules, AI-source, cross-crate, migration, or large-scale change, so no hard rule fires."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
