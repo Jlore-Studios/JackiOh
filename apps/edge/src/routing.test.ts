@@ -134,6 +134,33 @@ describe("R6003000 only a path the server routes is handed on", () => {
     }
   });
 
+  it("R6003000 refuses a percent-encoded probe under a parameterized route, in either hex case", () => {
+    for (const path of [
+      "/api/catalog/x%2Ephp",
+      "/api/catalog/x%2ephp",
+      "/api/catalog/%2Eenv",
+      "/api/catalog/%2eenv",
+      "/api/catalog/%2E%2E",
+      "/api/catalog/%2e%2e",
+    ]) {
+      expect(isRoutedRequest("GET", path, false), path).toBe(false);
+    }
+    for (const path of ["/api/rooms/%2E%65nv/join", "/api/rooms/%2e%65nv/join"]) {
+      expect(isRoutedRequest("POST", path, false), path).toBe(false);
+    }
+  });
+
+  it("R6003000 still routes a legit percent-encoded name, decoding once as the server does", () => {
+    expect(isRoutedRequest("GET", "/api/catalog/v0%2E10%2E4", false)).toBe(true);
+    // `%2500` decodes once to `%00`, which holds no NUL, so it still routes, as on the server.
+    expect(isRoutedRequest("GET", "/api/catalog/%2500", false)).toBe(true);
+  });
+
+  it("R5160000 refuses a :name decoding to NUL at the edge, the same 404 the server's router gives", () => {
+    expect(isRoutedRequest("GET", "/api/catalog/%00", false)).toBe(false);
+    expect(isRoutedRequest("POST", "/api/rooms/%00/join", false)).toBe(false);
+  });
+
   it("R6003000 takes a probe by its dotfile or its ending, and never a shipped version's name", () => {
     for (const path of ["/api/.env", "/api/x/.git/config", "/api/a.php", "/api/a.ENV", "/api/b.sql"]) {
       expect(PROBE_PATH.test(path), path).toBe(true);
