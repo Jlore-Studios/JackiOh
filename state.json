@@ -17067,6 +17067,13 @@
     "10559": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T12:01:39Z",
+        "difficulty": "hard",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Rule 1 Engine rules (crates/engine/src/): change adds pair-shape judge in crates/engine/src/testkit/invariants.rs over Two-Man zone/damage/trigger paths"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
