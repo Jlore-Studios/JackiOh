@@ -14526,12 +14526,9 @@
           10340,
           10328,
           10327,
-          10311,
-          9671
+          10311
         ],
-        "building": [
-          9671
-        ],
+        "building": [],
         "ends": "2026-12-31T00:55:35Z",
         "paths": [
           "apps/web/src/i18n/ko.json",
@@ -14540,8 +14537,7 @@
           "apps/web/src/i18n/pt-BR.json",
           "apps/web/src/i18n/vi.json",
           "apps/web/src/i18n/th.json",
-          "apps/web/src/i18n/tr.json",
-          "apps/web/src/i18n/ja.json"
+          "apps/web/src/i18n/tr.json"
         ],
         "since": "2026-12-30T22:55:35Z"
       },
