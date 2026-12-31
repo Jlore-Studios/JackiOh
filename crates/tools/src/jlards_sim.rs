@@ -218,6 +218,39 @@ fn play_all(args: &Args) -> Vec<(usize, JlardsRecord)> {
         .collect()
 }
 
+/// Game `index` of `seed` between two `quick` policies, and how many actions it played. The cards are
+/// assumed registered (`perf::run` does it). A broken-off game would look fast, so it is an error.
+pub(crate) fn perf_game_actions(seed: &str, index: usize) -> Result<usize, String> {
+    let quick =
+        JlardsPolicy::parse("quick").map_err(|error| format!("the perf policy parses no more: {error}"))?;
+    let record = play_jlards(&format!("{seed}:{index}"), &PerPlayer::new(quick, quick));
+    check_perf_record(&record, seed, index)?;
+    Ok(record.log.len())
+}
+
+/// A record with a fault, a fallback or no result is refused, each on its own, naming the game and its
+/// replay. Split from the play so a test can refuse a record without playing it.
+pub(crate) fn check_perf_record(record: &JlardsRecord, seed: &str, index: usize) -> Result<(), String> {
+    let replay = format!("jlards-sim --seed {seed} --from {index} --games 1");
+    if let Some(fault) = record.faults.first() {
+        return Err(format!(
+            "jlards game {index} ({seed}:{index}) faulted: {fault} (again with {replay})"
+        ));
+    }
+    if record.fallbacks > 0 {
+        return Err(format!(
+            "jlards game {index} ({seed}:{index}) fell back {} time(s) (again with {replay})",
+            record.fallbacks
+        ));
+    }
+    if record.result.is_none() {
+        return Err(format!(
+            "jlards game {index} ({seed}:{index}) never finished (again with {replay})"
+        ));
+    }
+    Ok(())
+}
+
 fn card_rows(records: &[(usize, JlardsRecord)]) -> Vec<CardRow> {
     let mut rows: BTreeMap<String, (CardRow, Vec<f64>, usize)> = BTreeMap::new();
     for (_, record) in records {
@@ -525,6 +558,51 @@ mod tests {
             from: 0,
             threads: None,
             json: false,
+        }
+    }
+
+    #[test]
+    fn a_perf_game_counts_the_same_actions_twice() {
+        jackioh_cards::register_all();
+        let first = perf_game_actions("jlards-sim-perf", 0).unwrap_or_else(|error| panic!("{error}"));
+        assert!(first > 0, "a perf game plays no action");
+        let second = perf_game_actions("jlards-sim-perf", 0).unwrap_or_else(|error| panic!("{error}"));
+        assert_eq!(second, first, "the same seed plays the same game twice");
+    }
+
+    #[test]
+    fn a_broken_perf_game_is_an_error() {
+        jackioh_cards::register_all();
+        let quick = JlardsPolicy::parse("quick").expect("quick parses");
+        let record = play_jlards("jlards-sim-perf:9", &PerPlayer::new(quick, quick));
+        assert_eq!(
+            check_perf_record(&record, "jlards-sim-perf", 9),
+            Ok(()),
+            "{record:?}"
+        );
+        for broken in [
+            JlardsRecord {
+                faults: vec!["boom".to_string()],
+                ..record.clone()
+            },
+            JlardsRecord {
+                fallbacks: record.fallbacks + 1,
+                ..record.clone()
+            },
+            JlardsRecord {
+                result: None,
+                ..record.clone()
+            },
+        ] {
+            let Err(error) = check_perf_record(&broken, "jlards-sim-perf", 9) else {
+                panic!("a broken perf game must fail: {broken:?}");
+            };
+            for needed in [
+                "jlards game 9",
+                "jlards-sim --seed jlards-sim-perf --from 9 --games 1",
+            ] {
+                assert!(error.contains(needed), "{error:?} lacks {needed:?}");
+            }
         }
     }
 
