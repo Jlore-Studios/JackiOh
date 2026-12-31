@@ -9,7 +9,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::geometry::BlackHole;
 use crate::jlards::{BoughtCard, NextBuy, PileKind};
-use crate::state::{BoardPlace, DuosLife, Slumber, StarshipMemory};
+use crate::state::{BoardPlace, DuosLife, MarketShop, Slumber, StarshipMemory};
 use crate::wire::actions::{ActionBody, RevealAt};
 use crate::wire::catalog_types::{
     CardDef, CardElement, CardType, Keyword, KeywordKind, PlayerId, PromptKind, Rarity, Row, Tag, ZoneName,
@@ -1850,6 +1850,18 @@ pub struct MarketOfferView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub card: Option<CardView>,
+    /// R10343017: the shop whose contract it is, the page the client draws it on; absent on a lot a card adds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub shop: Option<MarketShop>,
+    /// R10343019: what it asks in Radiant mode, whose buy adds it Radiant; absent where it has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub radiant_price: Option<i32>,
+    /// R10343019: `reason`, for its Radiant buy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub radiant_reason: Option<String>,
     /// Why the viewer may not buy it now, only while they may act and `legal_actions` lists no `marketBuy` of
     /// it.
     #[serde(default, skip_serializing_if = "Option::is_none")]

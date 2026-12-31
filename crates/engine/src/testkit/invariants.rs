@@ -4886,15 +4886,19 @@ fn unlisted_forged(
     }
     let offers = state.marketplace.as_ref().map_or(0, |market| market.offers.len());
     for offer in 0..offers as i32 {
-        if accepts(ActionBody::MarketBuy { offer }) {
+        for radiant in [None, Some(true)] {
+            if !accepts(ActionBody::MarketBuy { offer, radiant }) {
+                continue;
+            }
             let lot = state
                 .marketplace
                 .as_ref()
                 .and_then(|market| crate::marketplace::offered_to(market, player).nth(offer as usize))
                 .map_or("no such offer", |(_, lot)| lot.def_id.as_str());
             found.push(format!(
-                "I8 unlisted marketBuy accepted: {actor} may buy offer {offer} ({lot}) on turn {}, though \
-                 {listing} does not list it (§10.2, R1853003, R2250002)",
+                "I8 unlisted marketBuy accepted: {actor} may buy offer {offer} ({lot}, Radiant {}) on turn {}, though \
+                 {listing} does not list it (§10.2, R1853003, R2250002, R10343019)",
+                radiant.is_some(),
                 state.turn
             ));
         }

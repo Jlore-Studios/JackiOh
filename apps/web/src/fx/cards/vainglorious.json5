@@ -282,4 +282,8 @@
   "vainglorious-218": { cast: { motif: "conjure" } }, // Weighted Trace
   "vainglorious-219": { cast: { motif: "conjure" } }, // Sovereigns Rise
   "vainglorious-220": { death: { motif: "conjure" } }, // The Forgotten
+  "vainglorious-t-cheap-covenant": { cast: { motif: "conjure" } }, // Cheap Covenant
+  "vainglorious-t-professional-covenant": { cast: { motif: "conjure" } }, // Professional Covenant
+  "vainglorious-t-elite-covenant": { cast: { motif: "conjure" } }, // Elite Covenant
+  "vainglorious-t-supreme-covenant": { cast: { motif: "conjure" } }, // Supreme Covenant
 }
