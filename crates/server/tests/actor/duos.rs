@@ -349,7 +349,7 @@ impl WsClient {
         }
     }
 
-    pub(super) async fn hang_up(&self) {
+    pub(crate) async fn hang_up(&self) {
         self.reader.abort();
         *self.writer.lock().await = None;
         settle().await;

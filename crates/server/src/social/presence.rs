@@ -35,7 +35,8 @@ use crate::api::http::{ApiResult, Req, log_warn, now_ms};
 use crate::app::App;
 use crate::battlegrounds;
 use crate::config::{PRESENCE_TOUCH_EVERY_MS, PRESENCE_TTL_MS, SPECTATORS_PER_MATCH};
-use crate::db::store::{Profile, ProfileStatus, StoreError, Tx};
+use crate::db::store::{Profile, StoreError, Tx};
+use crate::device_accounts::assert_plays;
 use crate::social::no_content;
 use crate::social::watch::watcher_count;
 
@@ -121,10 +122,10 @@ impl PresenceTouches {
 }
 
 /// R3210000: the router's touch, for a request that passed auth, the rate limit and the gate. An active
-/// account is here now (B47); a pending or banned one never is. A failed write is logged, refuses
-/// nothing, and the next request tries again.
+/// account is here now (B47), and a visitor while `GUEST_PLAY` is on (R10419002); a banned one never is. A failed
+/// write is logged, refuses nothing, and the next request tries again.
 pub async fn touch_on_request(app: &App, profile: &Profile) {
-    if !matches!(profile.status, ProfileStatus::Active) {
+    if assert_plays(app, profile).is_err() {
         return;
     }
     let now = now_ms();

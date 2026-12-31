@@ -1248,18 +1248,38 @@ fn freeze(deck: &SavedDeck) -> FrozenDeck {
     }
 }
 
-/// What a ticket of the card game's queue asks for: a mode's own choice, or for Casual a ready-made deck
-/// (R10418000), which no room, lobby, challenge or bot token takes.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// What a queue ticket or a 1v1 lobby's pick asks for: a mode's own choice, or for Casual and a lobby
+/// `{ mode: "bo1", readyDeck }` (R10418000, R10419000), which no room, challenge or bot token takes. A lobby stores
+/// it so; one stored before ready-made decks reads as the mode's.
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(untagged)]
 pub enum TicketChoice {
-    Mode(ModeChoiceInput),
     Ready {
-        id: &'static str,
-        cards: &'static [&'static str],
+        mode: QueueMode,
+        #[serde(rename = "readyDeck")]
+        id: String,
     },
+    Mode(ModeChoiceInput),
 }
 
-/// R10418000: `POST /api/queue`'s choice: [`read_mode_choice`]'s, or `{ mode: "bo1", readyDeck }` with the id of one
+impl TicketChoice {
+    pub(crate) fn mode(&self) -> QueueMode {
+        match self {
+            TicketChoice::Ready { mode, .. } => *mode,
+            TicketChoice::Mode(choice) => choice.mode(),
+        }
+    }
+}
+
+fn ready_cards(id: &str) -> Result<&'static [&'static str], ApiError> {
+    READY_DECKS
+        .iter()
+        .find(|(ready, _)| *ready == id)
+        .map(|(_, cards)| *cards)
+        .ok_or_else(|| bad_request("\"readyDeck\" must be the id of a ready-made deck"))
+}
+
+/// R10418000: `POST /api/queue`'s choice, and a 1v1 lobby's (R10419000, never `ranked`): [`read_mode_choice`]'s, or `{ mode: "bo1", readyDeck }` with the id of one
 /// of `READY_DECKS`. A 400 in ranked, where a deck's cards are ones the player owns, beside a `deckId`, and for an
 /// id that names none.
 pub fn read_ticket_choice(app: &App, body: &Value, ranked: bool) -> Result<TicketChoice, ApiError> {
@@ -1270,21 +1290,24 @@ pub fn read_ticket_choice(app: &App, body: &Value, ranked: bool) -> Result<Ticke
     };
     no_format(body, "Best of 1")?;
     if ranked {
-        return Err(bad_request("a ready-made deck is only for Casual"));
+        return Err(bad_request(
+            "a ready-made deck is only for Casual and private lobbies",
+        ));
     }
     if named("deckId").is_some() {
         return Err(bad_request(
             "Best of 1 takes \"deckId\" or \"readyDeck\", not both",
         ));
     }
-    READY_DECKS
-        .iter()
-        .find(|(id, _)| ready.as_str() == Some(*id))
-        .map(|&(id, cards)| TicketChoice::Ready { id, cards })
-        .ok_or_else(|| bad_request("\"readyDeck\" must be the id of a ready-made deck"))
+    let id = ready.as_str().unwrap_or_default();
+    ready_cards(id)?;
+    Ok(TicketChoice::Ready {
+        mode: QueueMode::Bo1,
+        id: id.to_string(),
+    })
 }
 
-/// [`freeze_choice`] for a ticket. A ready-made deck is held to the same rules but L5: whoever brings it need not own
+/// [`freeze_choice`] for a ticket or a 1v1 lobby's pick. A ready-made deck is held to the same rules but L5: whoever brings it need not own
 /// its cards.
 pub async fn freeze_ticket(
     app: &App,
@@ -1293,7 +1316,7 @@ pub async fn freeze_ticket(
 ) -> Result<FrozenChoice, ApiError> {
     let (id, cards) = match choice {
         TicketChoice::Mode(choice) => return freeze_choice(app, profile_id, choice).await,
-        TicketChoice::Ready { id, cards } => (*id, *cards),
+        TicketChoice::Ready { id, .. } => (id, ready_cards(id)?),
     };
     let deck = validator::LoadoutDeck {
         name: Some(id.to_string()),
