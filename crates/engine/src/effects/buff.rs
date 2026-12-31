@@ -275,7 +275,7 @@ pub fn grant_keyword(args: GrantKeywordArgs) -> Effect {
     Effect::new("grantKeyword", move |ctx| grant_keyword_on(ctx, &args, true))
 }
 
-/// R5113000: a summon's rider, which Immutable lets through.
+/// R5113000: `grant_keyword` as a summon's rider, which Immutable lets through.
 pub(crate) fn grant_arriving_keyword(args: GrantKeywordArgs) -> Effect {
     Effect::new("grantKeyword", move |ctx| grant_keyword_on(ctx, &args, false))
 }
@@ -591,7 +591,7 @@ pub fn grant_random_keywords(args: GrantRandomKeywordsArgs) -> Effect {
     })
 }
 
-/// R5113000: a summon's roll, which Immutable lets through.
+/// R5113000: `grant_random_keywords` as a summon's roll, which Immutable lets through.
 pub(crate) fn grant_arriving_random_keywords(args: GrantRandomKeywordsArgs) -> Effect {
     Effect::new("grantRandomKeywords", move |ctx| {
         grant_random_on(ctx, &args, false)

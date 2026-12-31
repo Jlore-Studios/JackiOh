@@ -240,7 +240,7 @@ impl std::fmt::Debug for Effect {
     }
 }
 
-/// Effects and what a rebuild reads.
+/// What a part of a composed list builds (`Effect.expand`): its effects and what a rebuild reads.
 #[derive(Clone, Debug, Default)]
 pub struct EffectPart {
     pub effects: Vec<Effect>,
@@ -527,7 +527,7 @@ pub struct StaticFlags {
     /// R5238002 (FvH #42): its play may also name an open zone on the opponent's side, in their control.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plays_on_either_side: Option<bool>,
-    /// At ANTI_ONESHOT_CAP, each hit on this player's hero (§4.4 step 3).
+    /// Anti-oneshot Armor: caps each hit on this player's hero at ANTI_ONESHOT_CAP (§4.4 step 3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anti_oneshot: Option<bool>,
     /// #84: in a backrow, `HERO_ARMOR` Armor for that hero (§4.4 step 2). R124: sources add, so its numbers
@@ -558,7 +558,7 @@ pub struct StaticFlags {
     /// B5 E14, Classic #57, R399, R545–R547: "This has the text of the last Spell either player played".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copies_last_spell: Option<bool>,
-    /// R3048000, Classic #57: what it copies before any Spell (R399).
+    /// R3048000, Classic #57: what `copiesLastSpell` copies before any Spell, and the play records (R399).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_fallback: Option<String>,
     // Static flags: damage and combat (E5, E6, E8, E35)
@@ -571,7 +571,7 @@ pub struct StaticFlags {
     /// B5 E35: declared or forced.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cant_attack_or_be_attacked: Option<bool>,
-    /// R4591002 (IA #152): while it acts, on enemy Units' declared attacks a turn; the lowest holds.
+    /// R4591002 (IA #152): while it acts, at most this many enemy Units declare attacks a turn; lowest holds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opponent_attack_limit: Option<i32>,
     /// MD-B1, R940: on the field, no harmful tribal-tag filter or defender-tag combat bonus reaches it.
@@ -613,14 +613,14 @@ pub struct StaticFlags {
     /// MD-D31, R1124: a Unit it damages is exiled before deaths at the next check (§4.4 step 7, §4.5 step 1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exiles_on_damage: Option<bool>,
-    /// MD-F12, R1281: its controller may play any Unit onto it as onto a Stack.
+    /// MD-F12, R1281: its controller may play any Unit onto its zone as if it had Stack.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack_base: Option<bool>,
     /// R4665000 (S #9): "Stack this on a permanent anywhere": it lands atop its target's pile, either side or
     /// row, in that side's control (§3.2); on a unit zone it is no Unit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stacks_on_target: Option<bool>,
-    /// MD-F12, R1281: the Unit's Upgrades as it lands, read through `buffs`.
+    /// MD-F12, R1281: how many times the Unit is Upgraded as it lands, read through `buffs`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack_base_buffs: Option<i32>,
     /// R7770001 (VG #149, #189): its End of turn also runs at the opponent's, on the field or in the backrow
@@ -635,8 +635,8 @@ pub struct StaticFlags {
     /// through `burn`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stacked_attacked_burn: Option<i32>,
-    /// R7770005 (VG #188 Ghostwing, #189 Blackclaw): the lanes its play may name
-    /// (`play_choices::bound_lanes`); a summon or a move goes anywhere.
+    /// R7770005 (VG #188 Ghostwing, #189 Blackclaw): "can only be played in lane N": the lanes its play may
+    /// name, read where the card is (`play_choices::bound_lanes`); a summon or a move goes anywhere.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plays_in_lanes: Option<Vec<i32>>,
     /// MD-F13, R1282: may tribute any permanent costing at most this, either side, read through `cheap`.
@@ -752,7 +752,7 @@ pub struct StaticFlags {
     /// R1849005 (Stinkyscape #157): while it acts, Units in `GAUNTLET_LANES` fight only one another.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gauntlet: Option<bool>,
-    /// R1849006 (Stinkyscape #23): a state check returns a Unit in Defense Position to Attack.
+    /// R1849006 (Stinkyscape #23): no Unit may go to Defense Position; a state check returns one to Attack.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub units_never_defense: Option<bool>,
     /// R1849009 (Stinkyscape #174, #22): the chance, rolled per firing, a face-down trap fires when its
@@ -853,7 +853,7 @@ pub struct StaticFlags {
     /// R3550005: every enemy Ranged attack or Activate.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub counters_ranged_all: Option<bool>,
-    /// R3560001 (S+ #120): any number of times.
+    /// R3560001 (S+ #120): "May be played from your graveyard for (N)", any number of times.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub graveyard_price: Option<i32>,
     /// R3560007 (S+ #121 Toxopid): no Taunt binds it (§4.2 step 3).
@@ -863,7 +863,7 @@ pub struct StaticFlags {
     /// more times; N the declared `spellEcho` (R386).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spell_echo_aura: Option<SpellEchoAura>,
-    /// R8566009: +N to its side's, N the declared `activateUses` (R386).
+    /// R8566009: "Your Activates +N", N the declared `activateUses` (R386).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub activate_uses_aura: Option<i32>,
     /// R8566013: its side may Disenchant a Unit token too (R7760021).
@@ -905,7 +905,7 @@ pub struct StaticFlags {
     /// R5865206: on its side's heals, rounded down (declared `healBonus`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub heal_bonus_percent: Option<i32>,
-    /// R5865207: catalog rarities.
+    /// R5865207: only an attacker of one of these catalog rarities may attack it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attackable_only_by: Option<Vec<Rarity>>,
     /// R5865202: the damaged-on-turn record.
@@ -931,7 +931,7 @@ pub struct StaticFlags {
     /// R5865218: a Unit its crit damages is Frozen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub crits_freeze: Option<bool>,
-    /// R5865219: its hits are raised by its controller's, as a Spell's are.
+    /// R5865219: its hits are raised by its controller's Spell Damage, as a Spell's are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub affected_by_spell_damage: Option<bool>,
     /// R5865215: in three neighbouring unit zones (`giga::is_wide`). R10308000: the keyword Wide's now; only
@@ -955,10 +955,10 @@ pub struct StaticFlags {
     /// R7772001.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane_ward: Option<bool>,
-    /// R9131000: a Field Spell's makes it Immutable too, as a Unit's does (R4353000).
+    /// R9131000: a Field Spell's Indestructible makes it Immutable too, as a Unit's does (R4353000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub indestructible_is_immutable: Option<bool>,
-    /// R9663010 (VG+ #22.3): other friendly Units', gaining this many times it as stats.
+    /// R9663010 (VG+ #22.3): it takes other friendly Units' damage, gaining this many times it as stats.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub takes_friendly_damage: Option<i32>,
     /// R767000: no cap on its gain, as before R9966009.
@@ -1057,8 +1057,8 @@ pub struct SlumberText {
     pub wakes_by: Option<String>,
 }
 
-/// R1180000 (Meditative+ #9): to its controller and the opponent when `both`; the declared `spellDamage`
-/// (R386).
+/// R1180000 (Meditative+ #9): an aura's Spell Damage, `amount` to its controller and the opponent when
+/// `both`; the declared `spellDamage`, moved by Nerfs and Buffs (R386).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1384,7 +1384,8 @@ pub struct Script {
     pub preview: Option<PreviewHook>,
     /// R8855000, R9023000: it may tell what is hidden, so its controller alone reads it.
     pub preview_private: bool,
-    /// R7203050: `view_for`'s, on the viewer's own hand card (§10.8).
+    /// R7203050: the board each set of choices declared with the play would leave, which `view_for` shows on
+    /// the viewer's own hand card as `modePreview` (§10.8).
     pub mode_preview: Option<ModePreviewHook>,
     /// R2321000: its counts, shown on the field's Units (§10.8).
     pub tallies: Option<TallyHook>,
@@ -1997,8 +1998,8 @@ impl ReplacedEvent {
 }
 
 string_union! {
-    /// Where the card must stand: on the field, in its controller's hand (Classic #33), or anywhere for an
-    /// event about itself (Classic #60).
+    /// Where the card must stand to replace: acting on the field, in its controller's hand (Classic #33), or
+    /// anywhere for an event about itself (Classic #60).
     pub enum ReplacementWhere {
         Field = "field",
         Hand = "hand",
@@ -2133,7 +2134,7 @@ pub type TargetedReplacement = ReplacementDef;
 
 /// What completes a quest:
 ///
-/// - `draws`: draws that took a card, burned or cast on draw included; a stopped draw never happened, a
+/// - `draws`: your draws that took a card, burned or cast on draw included; a stopped draw never happened, a
 ///   fatigue draw takes none (R541).
 /// - `enemyPermanentsDestroyed`: your opponent's as they were destroyed.
 /// - `unspentManaAtTurnEnd`: your turn ended with at least `mana` unspent (goal 1).
@@ -2143,7 +2144,7 @@ pub type TargetedReplacement = ReplacementDef;
 /// - board: `permanentsControlled` (your pile tops and backrow cards, this one included), `unitTotals` (your
 ///   Units' total attack and health both at least `total`), `unitsInGraveyard`.
 ///
-/// R1854002, the staged quests' (Stinkyscape #7, #112):
+/// R1854002, the staged quests' goals (Stinkyscape #7, #112):
 ///
 /// - `unitsMadeRadiant`: your Units with `tag` (any when absent), wherever they are.
 /// - `unitsDied`: Units with `tag` (any when absent) under your control (R172), judged as on the field
@@ -2151,10 +2152,10 @@ pub type TargetedReplacement = ReplacementDef;
 /// - `cardsStolen`: enemy cards, into your hand or onto your side.
 /// - `playCosting`: your card played paying `cost` (R56, a cast's 0 included, R70), or the number it
 ///   remembers under `remembered` (goal 1).
-/// - `differentCostsInTurn`: your cards played in one turn, by costs paid.
-/// - `damageInstance`: one of at least `amount` your hero took or your side dealt (goal 1).
-/// - `byEffect`: only an effect completes it (R1854001), goal 1; `counted`: the card's count towards it, for
-///   the view alone (R9022000).
+/// - `differentCostsInTurn`: your cards played in one turn at `count` different costs paid.
+/// - `damageInstance`: one damage instance of at least `amount` your hero took or your side dealt (goal 1).
+/// - `byEffect`: only an effect completes it (R1854001), goal 1; `counted`: the count the card keeps towards
+///   it, for the view alone (R9022000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]

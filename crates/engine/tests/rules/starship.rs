@@ -738,7 +738,7 @@ mod r1852003_the_launch {
         let mine = id_at(&s, P1, 1);
         bolt_at(&mut s, &mine);
         s.play(booster.id.as_str(), json!({ "zone": 2 }));
-        // The booster's (1) leaves p1 short of the launch.
+        // The booster's (1) leaves p1 short of the launch, so p1 refills.
         s.state_mut().players.p1.mana.current = STARSHIP_LAUNCH_COST;
         let p2_health = health_of(&s, P2);
         let ship = ship_of(&s, P1);
@@ -1421,7 +1421,7 @@ mod r6300000_a_dormant_starship_never_enters_the_black_holes_lane {
         }
     }
 
-    /// For p1, in either row.
+    /// Nothing of p1's stands in the hole's lane, in either row.
     fn hole_lane_empty(s: &Scenario) {
         assert!(s.unit(P1, BLACK_HOLE_LANE).is_none(), "unit lane 3 is empty");
         assert!(

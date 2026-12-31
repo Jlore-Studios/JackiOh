@@ -75,8 +75,8 @@ pub const FLYER: &str = "sv-flyer";
 pub const PLAIN: &str = "sv-plain";
 /// A Trap: when one of your Units would die in combat, give it +10 Health (as Stinkyscape #138, R1875006).
 pub const REPRIEVE: &str = "sv-reprieve";
-/// R1884001: a never-spent Field Spell replacement bolting the dying Unit, whose state check would ask it
-/// again.
+/// R1884001: a never-spent Field Spell replacement bolting the dying Unit, which the bolt's state check
+/// would ask again.
 pub const ENDLESS_REPRIEVE: &str = "sv-endless-reprieve";
 /// R1884001: the same, its bolt aimed by its controller's pick.
 pub const ASKING_REPRIEVE: &str = "sv-asking-reprieve";

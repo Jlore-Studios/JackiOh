@@ -25,7 +25,7 @@ catalog?: { [key in string]: CardDef },
 handicaps?: PerPlayerOpt<Handicap>, 
 /**
  * R433: seats dealt a deck, not built (All Random's, R258; practice): no shown record (R311), so unknown
- * until a card leaves (R312) (`replay::ReplayInput.dealt`).
+ * until a card leaves (R312); a replay passes the same (`replay::ReplayInput.dealt`).
  */
 dealt?: Array<PlayerId>, 
 /**

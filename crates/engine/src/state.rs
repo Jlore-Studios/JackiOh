@@ -593,7 +593,7 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub started_in: Option<PlayerId>,
-    /// R4591000: read after every layer (`effects::firewall::attack_set_this_turn`).
+    /// R4591000: a set Attack this turn (`effects::firewall::attack_set_this_turn`), read after every layer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attack_this_turn: Option<TurnAttack>,
@@ -661,8 +661,9 @@ fn copy_of_memory(memory: &IndexMap<String, Value>) -> IndexMap<String, Value> {
     }
 }
 
-/// R783004, R1040, R1044: what a face-down set Trap carries until revealed: its set turn, `echo` (R1045) and
-/// `revealing`, its Spell text resolving now (face-up, or under Meditative #99, R3806000).
+/// R783004, R1040, R1044: what a face-down set Trap carries until revealed: `cloaked`, set turn, Echo (none
+/// since v0.3.7, R1045), and `revealing`, its Spell text resolving now (face-up, or under Meditative #99,
+/// R3806000).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -740,7 +741,7 @@ pub enum ModifierExpiry {
     Used,
     Never,
     /// R5865305 (VG #82 DC Glitch): through the cleanup of `player`'s turn once their `turns_started` reaches
-    /// this.
+    /// `turns_started`.
     ThroughOwnTurn {
         player: PlayerId,
         turns_started: i32,
@@ -966,8 +967,8 @@ pub enum ModifierKind {
     },
     // ---- Stinkyscape's drones (issue #1863) ----
     /// R1863000 (Stinkyscape #44): "the first time you play each …": after the first resolved play (casts
-    /// too, R70) of each of `def_ids`, `resume` re-enters with that `defId`, then removed; `label` is its
-    /// badge (R169).
+    /// too, R70) of each of `def_ids`, `resume` re-enters with its `defId`, removed from `def_ids`; `label`
+    /// is its badge (R169).
     PlayWatch {
         def_ids: Vec<String>,
         resume: Resume,
@@ -983,7 +984,7 @@ pub enum ModifierKind {
     },
     // ---- Stinkyscape+'s Calls to Chaos (issue #3570) ----
     /// R3570004 (Stinkyscape+ #142, entry 8): "when you launch a Starship, …": after each `starshipLaunched`
-    /// of its holder. Expiry `never`; `label` is its badge (R169).
+    /// of its holder, `resume` re-enters as the holder. Expiry `never`; `label` is its badge (R169).
     LaunchWatch {
         resume: Resume,
         label: String,
@@ -1458,8 +1459,8 @@ pub struct TurnLog {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_locked: Option<i32>,
     /// R3800003: `playedIds`' length as this turn's end began (§2.2), set by the first play during it
-    /// (absent, all came before, R767000), so Classic+ #37 casts only from earlier plays; cleared by
-    /// `startTurn` and game over.
+    /// (absent, every play came before it, so a game with none hashes as before, R767000), so Classic+ #37
+    /// casts only from earlier plays; cleared by `startTurn` and game over.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub played_before_end: Option<i32>,
@@ -1864,8 +1865,8 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_crystals: Option<i32>,
-    /// Jlore Jlards (§19.2): the mana this turn's Currency cards in hand gave, standing for the crystals in
-    /// `mana.max`.
+    /// Jlore Jlards (§19.2): the mana the Currency cards of this turn's hand gave, which stands for the crystals
+    /// in `mana.max`; absent in every other game.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub resource_mana: Option<i32>,
@@ -2258,7 +2259,7 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub chains_made: Option<u32>,
-    /// R8389007: the chains that spread a hit.
+    /// R8389007: the chains that spread a hit, absent until the first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub spread_chains: Option<Vec<u32>>,
@@ -2696,7 +2697,7 @@ pub struct HeldCard {
     pub at_death: Option<bool>,
 }
 
-/// B5 E4: a played card's definition and face.
+/// B5 E4: a card as a play record names it — the definition and the face it was played with.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -2886,7 +2887,7 @@ pub struct CreateGameOptions {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub handicaps: Option<PerPlayerOpt<Handicap>>,
     /// R433: seats dealt a deck, not built (All Random's, R258; practice): no shown record (R311), so unknown
-    /// until a card leaves (R312) (`replay::ReplayInput.dealt`).
+    /// until a card leaves (R312); a replay passes the same (`replay::ReplayInput.dealt`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub dealt: Option<Vec<PlayerId>>,

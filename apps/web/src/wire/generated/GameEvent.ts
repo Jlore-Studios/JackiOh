@@ -173,7 +173,8 @@ via?: KeywordKind, } | { "type": "enteredGraveyard", instanceId: string, defId: 
  */
 radiant?: true, } | { "type": "fatigue", player: PlayerId, count: number, amount: number, } | { "type": "libraryOverflow", player: PlayerId, instanceId: string, defId: string, outcome: LibraryOverflowOutcome, 
 /**
- * R316: so the board shows that face; hidden with the card (R97), never `false`.
+ * R316: the refused card is Radiant, so the board shows that face; hidden with the card (R97),
+ * never `false`.
  */
 radiant?: true, 
 /**
@@ -257,7 +258,7 @@ leftmost?: true, } | { "type": "marketCreditsChanged", player: PlayerId, value: 
  */
 radiant?: true, credits: number, } | { "type": "marketSold", player: PlayerId, instanceId: string, defId: string, 
 /**
- * The card sold is; never `false`.
+ * The card sold is Radiant; never `false`.
  */
 radiant?: true, credits: number, } | { "type": "starshipFused", player: PlayerId, instanceId: string, pieceId: string, defId: string, pieces: number, fresh?: true, } | { "type": "starshipLaunched", player: PlayerId, instanceId: string, defId: string, name: string, pieces: Array<string>, } | { "type": "voteCast", player: PlayerId, instanceId: string, defId: string, votes: number, needed: number, } | { "type": "votedOut", player: PlayerId, ballots: Array<Ballot>, } | { "type": "fled", player: PlayerId, opponent: FleeOpponent, } | { "type": "starscapeTravelled", player: PlayerId, node: number, reward: StarscapeReward, } | { "type": "held", player: PlayerId, instanceId: string, defId: string, holderId: string, } | { "type": "boardReplaced", player: PlayerId, 
 /**

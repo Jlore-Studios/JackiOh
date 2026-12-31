@@ -141,7 +141,7 @@ pub static APPLICATION_STAGES: LazyLock<Vec<QuestStage>> = LazyLock::new(|| {
     ]))
 });
 
-/// Job Application's Activates: send (stage 1), claim (stage 3), reapply (stage 3 to 1).
+/// Job Application's Activates: send (stage 1), claim (stage 3), reapply (back to stage 1).
 pub const SEND: &str = "send";
 pub const CLAIM: &str = "claim";
 pub const REAPPLY: &str = "reapply";

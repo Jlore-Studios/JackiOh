@@ -722,7 +722,7 @@ mod r4290000_splash_and_overflow {
     }
 
     /// Fuzz seeds 129, 201, 267, 472, 483, 559, 777 and 884: nothing reaches a Dormant card (§3.1, R1839000),
-    /// Cleave and Trample included.
+    /// so Cleave and Trample send it nothing.
     #[test]
     fn r4290000_a_dormant_unit_beside_the_target_takes_no_splash() {
         let (mut state, striker, target, left, right) =
@@ -1149,7 +1149,7 @@ mod r4379000_the_forecast_settles_the_state_check {
         );
     }
 
-    /// The destroyed units are the whole check.
+    /// With no aura and no board-set stats, the destroyed units are the whole check.
     #[test]
     fn r4379000_a_board_with_no_aura_settles_in_one_pass() {
         let mut state = board("r4379000-no-aura");

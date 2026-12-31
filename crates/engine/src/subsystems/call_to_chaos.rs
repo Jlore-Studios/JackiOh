@@ -2,7 +2,7 @@
 //!
 //! Base: one effect; Radiant: three different ones in list order (R423, as Classic+ #73), each reading the
 //! board as it resolves (R58). The chain length rides the cast instance's `memory` (§10.1); `chaosRolled`
-//! shows the roll first (R436). CLAUDE.md rule 9, SURFACE §6.4.
+//! shows the roll first (R436). Numbers: `crate::config` (CLAUDE.md rule 9, SURFACE §6.4).
 
 use serde_json::{Value, json};
 

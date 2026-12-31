@@ -1,8 +1,9 @@
-//! Targeting and the keywords since Stinkyscape+ Balance Changes V (#4353). Evasive (R4353002): in play, no
-//! Spell or Field Spell may target it (R450's choosing), its controller's own included; a Unit's choice, a
-//! Trap, Field Trap or non-card source still may. Immutable bars no targeting (R4353001, superseding
-//! R781001): it stops the change, not the aim. Every Indestructible card is innately Immutable (R4353000);
-//! another card's lasting keyword gift is kept off too (#5226, R5226000).
+//! Targeting and the keywords since Stinkyscape+ Balance Changes V (#4353). Evasive (R4353002): in play,
+//! no Spell or Field Spell may target it (R450's choosing), its controller's own included; a Unit's
+//! choice, a Trap, Field Trap or non-card source still may. Face-down, Evasive is dormant. Immutable bars
+//! no targeting (R4353001, superseding R781001): it stops the change, not the aim. Every Indestructible
+//! card is innately Immutable (R4353000); another card's lasting keyword gift is kept off too (#5226,
+//! R5226000).
 
 use jackioh_engine::restrictions::{evasive_bars, evasive_in_play, immutable_in_play, targeting_type_of};
 use jackioh_engine::testkit::*;

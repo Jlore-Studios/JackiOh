@@ -52,7 +52,7 @@ pub fn targeting_discards_of(state: &GameState, card: &CardInstance) -> i32 {
     face_cost(&crate::scripts::script_of(state, card), state, card)
 }
 
-/// R450: `chooser` can pay outside `leaving` (the played card).
+/// R450: `chooser` can pay outside `leaving` (the played card); binds both players.
 pub fn can_pay_to_target(
     state: &GameState,
     chooser: PlayerId,

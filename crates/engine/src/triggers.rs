@@ -138,8 +138,9 @@ fn registered_triggers(script: &Script, zone: TriggerZone) -> &[TriggerDef] {
 /// R153: all a graveyard card answers is §5.1's return.
 const GRAVEYARD_HOOK: HookName = HookName::EndOfTurn;
 
-/// §5.1, R68: an "End of turn: add this back to your hand" spell answers only the turn it was played, by
-/// R155's flag (§10.5 step 7): a turn log cannot tell it from a dead Unit's hook (R153).
+/// §5.1, R68: an "End of turn: add this back to your hand" spell answers from the graveyard only the turn it
+/// was played; R155's flag (§10.5 step 7) is the gate, as a turn log cannot tell it from a dead Unit's hook.
+/// Nothing else there registers (R153).
 fn flagged_for_return(card: &CardInstance) -> bool {
     card.return_to_hand_at_end_of_turn == Some(true)
 }
@@ -951,7 +952,7 @@ fn events_after_dispatched(sink: &EngineSink<'_>, at: Option<usize>) -> Vec<Game
 }
 
 /// Offer one event to the traps, then queue the other triggers it wakes in R68's order (§10.3 steps C, D);
-/// queueing never pauses.
+/// queueing never pauses, so the frontier may flush whenever a prompt opens.
 ///
 /// R212: the event meets the board as it stood then (§4.5): a card moved since is on a stay that missed it
 /// (R174; §8 #89) and answers for its controller then.
@@ -1233,9 +1234,9 @@ fn offer_to_summon_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<
     queued
 }
 
-/// R1863000: one `PLAY_WATCH` entry per watcher of the event's player, in watch order: an owner's
-/// `cardResolved` of a definition it names strikes that off (once per card). R9455000: matched and answered
-/// (`defId`) by the card it is.
+/// R1863000: offer one event to its player's play watchers: a match on its owner's `cardResolved` of a
+/// definition it names strikes that off (once per card); one `PLAY_WATCH` entry each, watch order.
+/// R9455000: matched and answered (`defId`) by the card it is.
 fn offer_to_play_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<QueuedTrigger> {
     let GameEvent::CardResolved {
         player,
@@ -1619,7 +1620,7 @@ pub fn run_queued_trigger(sink: &mut EngineSink<'_>, entry: &QueuedTrigger) {
         {
             return;
         }
-        // R153, re-read: the card may now be in a hand or graveyard.
+        // R153, re-read: a card now in a hand or graveyard no longer registers it.
         if !zone_registers_hook(sink.state, &holder, hook) {
             return;
         }

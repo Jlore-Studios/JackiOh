@@ -2,6 +2,6 @@
 
 /**
  * `ok`, or how many decks and trios the profile must delete, with the sentence the workshop and server show
- * (R340: an import over a cap makes nothing). The three are `Some` only when not `ok`.
+ * (R340: an import over a cap makes nothing). The three are `Some` exactly when not `ok`.
  */
 export type ImportRoom = { ok: boolean, decksShort?: number, triosShort?: number, message?: string, };

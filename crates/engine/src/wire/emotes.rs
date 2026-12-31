@@ -573,8 +573,9 @@ mod tests {
 
         #[test]
         fn r642_deals_the_two_all_random_seats_independently_p1_p2_agree_about_one_match_in_six() {
-            // Fixed strings, no RNG: without avalanche the seats got the same portrait ~95% of the time. Six
-            // hundred matches put the ~1/6 agreement at 100 ± 27 (3σ), so [50, 200] proves independence.
+            // Fixed strings, no RNG: a hash with no avalanche dealt the seats the same portrait ~95% of the
+            // time. Six hundred matches put the ~1/6 agreement at 100 ± 27 (3σ), so [50, 200] proves
+            // independence.
             let matches = 600;
             let mut same = 0;
             for i in 0..matches {

@@ -112,7 +112,7 @@ fn keyword_price(kind: KeywordKind) -> Option<&'static CraftKeywordPrice> {
     CRAFT_KEYWORD_PRICES.iter().find(|row| row.kind == kind)
 }
 
-/// R883; a kind with no row is no block (#4827).
+/// R883; a kind with no row is no block. Saturating (#4827).
 fn keyword_points(kind: KeywordKind, n: Option<i32>) -> i32 {
     keyword_price(kind).map_or(CRAFT_UNPRICED_POINTS, |row| {
         row.points
@@ -965,8 +965,8 @@ fn reveal_trigger(hat: CraftHatKind, compiled: Vec<CompiledEffect>) -> TriggerDe
     })
 }
 
-/// Both faces share all hooks but Echo (R883). A Potion's Activate costs the card itself, once per turn,
-/// targets in the `activate` action (R1182000, R384).
+/// Both faces share the hooks but Echo, a face number (R883). A Potion's Activate costs the card itself, once
+/// per turn, targets in the `activate` action (R1182000, R384).
 fn compile_face(recipe: &CraftRecipe, numbered: &[(usize, usize, String)], radiant: bool) -> Script {
     let mut targets: Vec<TargetDecl> = Vec::new();
     let mut activation_targets: Vec<TargetDecl> = Vec::new();
@@ -1115,7 +1115,7 @@ fn fitting_n(verb: CraftVerb, multiplier: i32, budget: i32) -> Option<i32> {
         .find(|n| multiplier * price_at(verb, *n) <= budget)
 }
 
-/// At its least, aiming allowed (R883) (a granted keyword is the player's pick).
+/// At its least, aiming allowed (R883), needing only its number (a granted keyword is the player's pick).
 fn fits_alone(verb: CraftVerb, hat: CraftHatKind, budget: i32) -> bool {
     let row = verb_price(verb);
     let aims_ok = !row.targeted || matches!(hat, CraftHatKind::Cry | CraftHatKind::WhenCast);

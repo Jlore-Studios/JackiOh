@@ -2409,7 +2409,7 @@ mod spec_11_rulings_r43_r84_m3_gate {
         // `crates/server/src/config.rs` (BUILD §2, M6/M7).
     }
 
-    /// R79 (#3514): at most `TIMEOUT_ANSWER_CAP` per card.
+    /// R79 (#3514): a timeout answers a card's first `TIMEOUT_ANSWER_CAP` prompts, the turn on; the next too.
     #[test]
     fn r79_one_timeout_answers_at_most_timeout_answer_cap_prompts_and_the_next_carries_on() {
         let mut state = playing("r79-cap");

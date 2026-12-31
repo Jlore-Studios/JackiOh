@@ -335,7 +335,8 @@ mod r1174000_a_frozen_unit_loses_its_next_attack_or_switch_and_thaws_after_it {
         s.attack(unit.as_str(), "hero");
         s.play(chill.id.as_str(), pick::targets(pick::id(&unit)));
         assert_eq!(thaw_of(&s, &unit), Some(10));
-        // After a fresh exertion, a freeze now would thaw after this turn; its later thaw stands.
+        // A fresh exertion leaves an action that a freeze now would thaw after this turn; its later thaw
+        // stands.
         s.play(rally.id.as_str(), pick::targets(pick::id(&unit)));
         assert!(
             !offers_attack(&s, &unit),

@@ -89,8 +89,8 @@ pub fn effect_is_from_spell(ctx: &EffectContext<'_>) -> bool {
     }
 }
 
-/// E35: "doesn't affect it", for every named card and field walk (R4453000). R1839000: every effect passes a
-/// Dormant card by; only `effects::awaken` names it.
+/// E35: "doesn't affect it", for every named card and field walk (R4453000): a Spell's effects pass an immune
+/// field unit by. R1839000: every effect passes a Dormant card by; only `effects::awaken` names it.
 pub fn unaffected_by(ctx: &EffectContext<'_>, card: &CardInstance) -> bool {
     if crate::slumber::is_slumbering(card) {
         return true;
@@ -183,7 +183,7 @@ fn harm_ignores_tag_in(state: &GameState, card: &CardInstance, tags: Option<&[cr
         .is_some_and(|ignored| named.iter().any(|tag| ignored.contains(tag)))
 }
 
-/// Either side's (§3.2; not one asleep face-down, R1487000, or Dormant, R1839000).
+/// A card acting on either side (§3.2; asleep face-down, R1487000, or Dormant, R1839000) has the flag.
 fn any_acting_flag(
     state: &GameState,
     feature: crate::texts::Feature,

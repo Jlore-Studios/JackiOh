@@ -27,7 +27,7 @@ createdPlayed?: Tally,
  */
 createdNotPlayed?: Tally, 
 /**
- * R2089000: of those, Radiant at first use.
+ * R2089000: of `created_played`, a copy was Radiant at its first use.
  */
 createdPlayedRadiant?: Tally, 
 /**

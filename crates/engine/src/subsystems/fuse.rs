@@ -1311,8 +1311,9 @@ fn combine_quests(records: &[Script]) -> Option<QuestBook> {
 /// (`combine_hooks`), auras at once; lists concatenate; objects combine key by key; flags any-true, numbers
 /// the larger, amounts summed (`summed_count`).
 ///
-/// What `script_record` clears, `cry` and `aura` combine apart; `targetingDiscards` and `recordsPlayAs` ride
-/// no fusion, read per ingredient.
+/// `cost`, `setStat`, `conditionMet`, `tributeWhen`, `plagueMultiplier`, `wouldCounter`, `wouldAllure`,
+/// `attackMods`, `echoX`, `cry` and `aura` combine apart (`script_record`); `targetingDiscards` and
+/// `recordsPlayAs` ride no fusion, read per ingredient.
 fn combine_objects(records: &[Script]) -> Script {
     let hooks = |read: fn(&Script) -> Option<Hook>, key: &str| {
         combine_hooks(records.iter().map(read).collect(), key, "")
@@ -1440,7 +1441,7 @@ fn combine_objects(records: &[Script]) -> Script {
         // R1487000, R767000: when any ingredient's did.
         live_face_down: records.iter().any(|s| s.live_face_down),
         preview_private: records.iter().any(|s| s.preview_private),
-        // R1850002, R1850005: the first keyword count.
+        // R1850002, R1850005: every exile aura; the first keyword count.
         exile_auras: concat(records.iter().map(|s| s.exile_auras.clone())),
         radiant_at_keywords: records.iter().find_map(|s| s.radiant_at_keywords),
         // R1864004: the most Trades a turn.
@@ -2382,7 +2383,7 @@ fn craft_in_hand(
     }
     // R102, B3.4 rule 4, R443
     carry_instance_data(&mut card, ingredients);
-    // ME-CN, R1300: when any ingredient was.
+    // ME-CN, R1300: Chinese when any ingredient was.
     if ingredients
         .iter()
         .any(|ingredient| ingredient.chinese == Some(true))
@@ -2535,7 +2536,7 @@ pub fn fuse(sink: &mut EngineSink<'_>, args: FuseArgs) -> Option<CardInstance> {
     }
 
     let state: &GameState = sink.state;
-    // R2280001: read first, so a fusion giving stats and Animated owes it that.
+    // R2280001: whether it stood ready to animate, so a fusion giving stats and Animated owes it that.
     let was = target
         .as_ref()
         .is_some_and(|target| crate::animated::ready_to_animate(state, &target.id));

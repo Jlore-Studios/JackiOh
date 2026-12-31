@@ -124,7 +124,7 @@ pub fn replace_board(args: ReplaceBoardArgs) -> Effect {
                 let radiant = entry.radiant == Some(true);
                 let card_type = card_type_of_face(at.state, &entry.def_id, radiant);
                 let is_unit = card_type == CardType::Unit;
-                // R1879001: a Flexible Unit may stand there (Flying innately, R3543000).
+                // R1879001: a Flexible Unit may stand in the backrow (Flying innately, R3543000).
                 let stands =
                     entry.row == Row::Backrow && is_unit && prints_flying(at.state, &entry.def_id, radiant);
                 if row_of(card_type) != Some(entry.row) && !stands {

@@ -483,8 +483,8 @@ fn hide(card: &mut CardInstance, def_id: &str) {
     card.enchantments = None;
 }
 
-/// R222, §9.1, §10.8: libraries, the opponent's hand bar Ground Truth (R4592003) and cards revealed one at a
-/// time (R5865300, R7599000), and the hidden backrow (R33, R686) are hidden.
+/// R222, §9.1, §10.8: libraries, the opponent's hand bar Ground Truth (R4592003) and the hidden backrow
+/// (R33, R686) become stand-ins. R5865300, R7599000: cards revealed one at a time keep their faces.
 fn conceal_from(base: &mut GameState, viewer: PlayerId) {
     let opponent = opponent_of(viewer);
     // R4592003, R5865300: read before anything is blanked.
@@ -654,7 +654,7 @@ fn scored(def: &CardDef, lethal: bool, score: f64) -> Scored {
 }
 
 /// Whether a Charge body's printed hits, with the board's, finish the enemy hero. R2201000: never on a seat
-/// that cannot lose. R5183000: one series against Armor; the body must add damage.
+/// that cannot lose. R5183000: board and Charge hits are one series against Armor; the body must add damage.
 fn charge_lethal(auras: &AuraTable<'_>, viewer: PlayerId, def: &CardDef, face: &CardFace) -> bool {
     let state = auras.state();
     let enemy = opponent_of(viewer);

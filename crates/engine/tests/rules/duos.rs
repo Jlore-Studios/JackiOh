@@ -1239,7 +1239,7 @@ mod b7_turn_ended_by_an_effect {
         let state = begun("b7-wait");
         let state = cast(state, A1, TEMPO).state;
         assert_eq!(state.duels[0].active, P2);
-        // Duel 0 alone would let B1 play.
+        // Duel 0 alone would let B1 play; the round is still team A's.
         assert!(
             acting_moves(&state, B1).is_empty(),
             "{:?}",
@@ -1252,7 +1252,8 @@ mod b7_turn_ended_by_an_effect {
         assert!(!duos_seats_to_act(&state).contains(&B1));
     }
 
-    /// It must not open round 1 on the new active player while the other duel mulligans.
+    /// A first turn ending as it begins, the other duel's mulligans open, must not open round 1 on the new
+    /// active player.
     #[test]
     fn b7_a_first_turn_ended_before_round_1_opens_is_still_round_1s_and_its_seat_has_ended() {
         setup();
@@ -2750,7 +2751,7 @@ mod b24_fold {
         assert_eq!(json_of(&replayed.state), state_json);
     }
 
-    /// The hash leaves out only the makers' readers.
+    /// The hash counted each maker before its readers were kept, so it leaves out only those.
     #[test]
     fn r8748000_a_makers_readers_move_no_duos_hash() {
         let mut state = Live::begin("makers").state;

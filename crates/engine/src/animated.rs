@@ -160,10 +160,10 @@ pub(crate) fn unit_zone_for(state: &GameState, player: PlayerId, lane: i32) -> O
     }
 }
 
-/// B3.1 rules 2, 4 and 5 (R383): a card with stats (R2280000) leaves its backrow as a face-up, summoning sick
-/// Unit; an "on your turn" card's zone is held (rule 6). Emits `animated` (R445). True when it stands in a
-/// unit zone (rule 4) or is a Unit in its backrow zone (R1728000); false, changing nothing, when it cannot
-/// (rule 2).
+/// B3.1 rules 2, 4 and 5 (R383): animate a card with stats (R2280000) from its backrow as a face-up,
+/// summoning sick Unit; an "on your turn" card's zone is held (rule 6). Emits `animated` (R445). True when it
+/// stands in a unit zone (rule 4) or is a Unit in its backrow zone (R1728000); false, changing nothing, when
+/// it cannot (rule 2).
 pub fn animate_card(sink: &mut FieldSink<'_>, card: &CardInstance, options: AnimateOptions) -> bool {
     step_into_units(sink, card, options, true)
 }

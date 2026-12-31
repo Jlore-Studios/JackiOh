@@ -45,7 +45,7 @@ pub struct CastHow {
     /// R453: a resolved Spell goes to exile, not its graveyard.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub afterward: Option<CastAfterward>,
-    /// R1850004 (Stinkyscape #139): only the caster's hero or field cards; none passes.
+    /// R1850004 (Stinkyscape #139): only the caster's hero or field cards; none passes the declaration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub friends_only: Option<bool>,
     /// R7767008 (VG #142, #215.7): `castNew`'s caster, relative to the running card's controller ("enemy":
@@ -400,7 +400,8 @@ fn cast_one_random(asked: CatalogQueryArgs, radiant: bool, how: CastHow) -> Effe
 }
 
 /// R3570003 (S+ #142 entry 4): a random pick, a Spell cast as `castRandom`'s (R452), a permanent summoned
-/// without Cry (R1); picked as `cast_one_random` (R387, R3563000), nothing if no zone is free (R64).
+/// without Cry (R1); picked as `cast_one_random` (R387, R3563000), a permanent finding no zone lands nowhere
+/// (R64).
 pub fn summon_or_cast_one_random(asked: CatalogQueryArgs) -> Effect {
     Effect::new("summonOrCastRandom:one", move |ctx| {
         if !may_cast_now(ctx.sink.state, ctx.controller) {

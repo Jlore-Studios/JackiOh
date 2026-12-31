@@ -252,7 +252,7 @@ pub fn why_graveyard_play_refused(
         .filter(|grant| price_for(grant, price, plague_at) >= grant.permission.min_price.unwrap_or(0))
         .collect();
     if priced.is_empty() {
-        // `grants` is not empty here (SURFACE §4.4.4's Math.min guard).
+        // `grants` is not empty here, so the least is a number (SURFACE §4.4.4's Math.min guard).
         let least = grants
             .iter()
             .map(|grant| grant.permission.min_price.unwrap_or(0))

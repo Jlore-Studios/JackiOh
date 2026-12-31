@@ -62,7 +62,8 @@ pub struct ImmediateDispatch {
     pub mark: u32,
 }
 
-/// R113: a paused window's `resume.hook`; `work::run_work_item` panics on an unknown one.
+/// R113: a paused window's `resume.hook`; no `Script`'s name (`work::run_work_item` panics on an unknown
+/// one).
 pub const TRAP_WINDOW_WORK: &str = "@trapWindow";
 
 /// The window's one step, for readers of `state.work`.
@@ -135,7 +136,7 @@ pub fn traps_in_order(state: &GameState) -> Vec<CardInstance> {
 }
 
 fn trap_triggers_of(state: &GameState, trap: &CardInstance) -> Vec<TrapTrigger> {
-    // R783006, R1040, R1044: a set card reveals by its Reveal alone.
+    // R783006, R1040, R1044: a set card reveals by its Reveal alone, not its printed triggers.
     if trap.set_as.is_some() {
         return crate::alt_play::reveal_triggers(trap);
     }
@@ -738,7 +739,7 @@ pub fn fire_traps_for(sink: &mut EngineSink<'_>, event: &GameEvent) -> TrapDispa
             paused: true,
         };
     }
-    // The rest parks ahead of the trigger queue; with nothing owed, the event meets its own board.
+    // The rest parks ahead of the trigger queue (traps respond); nothing owed, the event meets its own board.
     let matches = traps_watching(sink.state, event);
     let mark = crate::stays::exit_mark(sink.state);
     let controllers = controllers_of(&matches, None);
@@ -805,8 +806,8 @@ pub fn owed_window_of(resume: &Resume) -> Option<OwedWindow> {
     })
 }
 
-/// Park the rest of the window (R113) at `state.work_cursor`, behind what a trap's effects parked. R117: only
-/// as it pauses, so a `settle` inside a trap's effects cannot take its traps.
+/// Park the rest of the window (R113) at `state.work_cursor`, behind what a trap's effects parked and ahead
+/// of the rest. R117: only as it pauses, so a `settle` inside a trap's effects cannot take its traps.
 fn owe_window(
     sink: &mut EngineSink<'_>,
     event: &GameEvent,

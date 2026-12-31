@@ -1,6 +1,6 @@
-//! Echo and Twinspell (SPEC §6.3's Echo row, §10.5 step 6, §2.2's cleanup line, R30, R70; #79, §8): repeats
-//! queue in `state.echoQueue`, a prompt in one pausing the rest; Echo X (R3048001); kept targets (R3048002).
-//! Fixtures: `ec-`, 1500 up (BUILD §0).
+//! Echo and Twinspell (SPEC §6.3's Echo row, §10.5 step 6, §2.2's cleanup line, R30, R70): repeats queue in
+//! `state.echoQueue`, a prompt in one pausing the rest; R30, Twinspell lasts until a spell is played (#79,
+//! §8); R3048001, Echo X reads the mana left; R3048002, kept targets. Fixtures: `ec-`, 1500 up (BUILD §0).
 
 use jackioh_engine::effects::add_to_hand as add_to_hand_effect;
 use jackioh_engine::effects::{chosen_options, damage, discover_from_catalog};
@@ -632,7 +632,7 @@ mod r30_r70_echo_and_twinspell_s6_3_s10_5_step_6 {
             vec![json!(card.id)]
         );
         assert_eq!(state.counters.played, before + 1);
-        // The Cry has one owner (R1, R117).
+        // Once, not twice: the Cry has one owner (R1, R117).
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 2);
     }
 

@@ -1,4 +1,4 @@
-//! Summon verbs that make a card from more than a fixed def id; fixtures live here (BUILD §0).
+//! Summon verbs that make a card from something other than a fixed def id; fixtures live here (BUILD §0).
 
 use jackioh_engine::effects::{damage, summon, summon_copy, summon_random};
 use jackioh_engine::testkit::PlayerId::P1;

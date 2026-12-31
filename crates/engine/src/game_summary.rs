@@ -123,7 +123,7 @@ struct Reading {
     current_turn: i32,
     /// R2089000: Created instances seen.
     made: IndexMap<String, Made>,
-    /// R2089000: a face-down card by both its ids (R227).
+    /// R2089000: Created instances used, a face-down card by both its ids (R227).
     used: IndexSet<String>,
     created_used: PerPlayer<Vec<CreatedUse>>,
     created_played: PerPlayer<Vec<CreatedUse>>,
@@ -234,7 +234,7 @@ fn hands_of(state: &GameState, following: Option<&Hands>) -> Hands {
 }
 
 /// R4279000: each library as an action begins, plus cards of `following` a cast took and has not announced,
-/// since its choices precede `cardPlayed` (R453).
+/// since its choices precede `cardPlayed` (R453) and a prompt can hold them.
 fn decks_of(state: &GameState, following: Option<&Decks>) -> Decks {
     let deck = |player: PlayerId| -> IndexSet<String> {
         let mut ids: IndexSet<String> = state.players[player]
@@ -754,7 +754,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                     };
                     reading.opening =
                         Some(PerPlayer::new(dealt(&reading.hands.p1), dealt(&reading.hands.p2)));
-                    // R5054000: the opening hand's count from the first turn.
+                    // R5054000: Radiant cards in the opening hand count from the first turn.
                     let held: Vec<String> = PLAYER_IDS
                         .iter()
                         .flat_map(|&player| reading.hands[player].keys().cloned().collect::<Vec<_>>())
@@ -1247,7 +1247,7 @@ pub fn recorded_start(input: &FoldArgs) -> GameState {
         handicaps: input.handicaps.clone(),
         // R9988001: or a cost read off what a seat was shown (FvH #82) asks for more, and a play is refused.
         dealt: input.dealt.clone(),
-        // R417, R678: or the fold is not the game played.
+        // R417, R678: setup inputs, so the fold is the game played.
         last_boards: input.last_boards.clone(),
         glitch_boards: input.glitch_boards.clone(),
         // R2702000: or the fold deals other cards.

@@ -61,7 +61,7 @@ mod r1143_a_hand_size_for_the_rest_of_the_game {
         assert_eq!(state.players[P1].hand_cap, None);
         assert_eq!(hand_cap_of(&state, P1), HAND_CAP);
         assert_eq!(hand_cap_of(&state, P2), HAND_CAP);
-        // D14: no key until one is set.
+        // D14: no key, so a game that never sets one hashes as before.
         let side = serde_json::to_value(&state.players[P1]).expect("a player serializes");
         assert!(side.get("handCap").is_none());
         assert_eq!(view_for(&state, P1).you.hand_cap, None);

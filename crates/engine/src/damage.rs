@@ -47,8 +47,8 @@ impl<'a> From<&'a DamageTarget> for StrikeAim<'a> {
     }
 }
 
-/// `trample` (E6), `ignore_armor` (Pierce, R346) and `lifesteal` (R85) are the effect's own: Classic #83's
-/// survives a sourceless repeat.
+/// `trample` (E6): the effect's damage has Trample (as `ignore_armor` Pierce, R346, `lifesteal` Lifesteal,
+/// R85), so Classic #83's survives a sourceless repeat.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct DamageFlags {
@@ -782,7 +782,7 @@ fn land(
 
     // Step 2: Armor unless pierced (R346), a hero's `hero_armor_of` (#84, R124); Fatigue pays it (R125), lose
     // health skips it (R18). Step 3 on a hero: `hero_hit_amount` (E6). R1360: `absorbed` is step 2's part.
-    // R1841001: `struck`. R2783001: `pierced`.
+    // R1841001: `struck`, halved on a hero. R2783001: `pierced`.
     let mut struck = amount_in;
     let mut amount = amount_in;
     let mut absorbed = 0;
@@ -847,7 +847,7 @@ fn land(
         });
 
     // R3540003, §4.4 step 3a: a "Damage dealt Burns" (or "is Toxic") hit becomes Burn (or Toxic), skipping
-    // steps 4 to 9.
+    // steps 4 to 9; not on an Indestructible, nor from 0.
     if amount > 0
         && let Some(kind) = source.and_then(|source| crate::afflictions::converts_to(sink.state, source))
     {
@@ -1351,7 +1351,7 @@ fn adjacent_units_of(
     struck: &CardInstance,
     source: Option<&CardInstance>,
 ) -> Vec<CardInstance> {
-    // R3546001: a GIGA is beside both its lanes' neighbors, and met once.
+    // R3546001: beside a GIGA in either of its lanes, in both; a GIGA beside the struck is met once.
     let mut met: Vec<String> = vec![struck.id.clone()];
     let mut out: Vec<CardInstance> = Vec::new();
     for slot in crate::giga::adjacent_slots(state, struck) {

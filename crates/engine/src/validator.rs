@@ -20,7 +20,7 @@ use crate::wire::{CardDefs, is_js_space, string_union};
 // §9.4's, from the engine config (CLAUDE.md rule 9).
 pub use crate::config::LOADOUT_DECKS;
 
-/// R252: a trio is §9.4's loadout.
+/// R252: a trio is §9.4's loadout, so it holds `LOADOUT_DECKS` decks.
 pub const TRIO_DECKS: usize = LOADOUT_DECKS;
 
 pub type CardId = String;
@@ -139,7 +139,7 @@ fn copy_word(count: i32) -> &'static str {
     if count == 1 { "copy" } else { "copies" }
 }
 
-/// A deckbuilder reaches "1 card" by deleting.
+/// A deckbuilder reaches "1 card" by deleting, so L2's count is pluralised.
 fn card_word(count: usize) -> &'static str {
     if count == 1 { "card" } else { "cards" }
 }
@@ -713,7 +713,7 @@ pub fn check_deck_draft(input: &DeckDraftInput) -> Vec<DraftIssue> {
         }
     }
 
-    // D5 (R641): `null` reads as `vanilla`.
+    // D5 (R641): no portrait (`null`, read as `vanilla`) or one the caller knows.
     if let (Some(portrait), Some(is_portrait)) = (input.portrait.as_deref(), input.is_portrait)
         && !is_portrait(portrait)
     {
@@ -806,7 +806,7 @@ pub struct ImportRoomInput {
 }
 
 /// `ok`, or how many decks and trios the profile must delete, with the sentence the workshop and server show
-/// (R340: an import over a cap makes nothing). The three are `Some` only when not `ok`.
+/// (R340: an import over a cap makes nothing). The three are `Some` exactly when not `ok`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",

@@ -780,7 +780,7 @@ pub struct TokenFace {
 
 const TOKEN_FACE_MEMORY_KEY: &str = "__tokenFace";
 
-/// The token's summoned face, not a later Set Stats'.
+/// The token's summoned face, not a later Set Stats': the saved one, else its override.
 pub(crate) fn summoned_token_face(state: &GameState, instance: &CardInstance) -> Option<TokenFace> {
     if !is_unit_token(state, instance) {
         return None;
@@ -850,7 +850,7 @@ pub fn lies_on_unit_zone(state: &GameState, card: &CardInstance) -> bool {
         && !is_unit_face(state, card)
 }
 
-/// R4665000: drop a non-Unit card's position, so it lies there.
+/// R4665000: drop a non-Unit card's position atop a unit zone, so it lies there.
 pub fn lie_down(state: &mut GameState, instance_id: &str) {
     let Some(card) = find_instance(state, instance_id).cloned() else {
         return;
@@ -1498,7 +1498,7 @@ pub fn remove_from_any_zone(state: &mut GameState, instance: &mut CardInstance) 
                 continue;
             };
             pile.remove(at);
-            // R212: ends the Stack note of the removal that uncovered it.
+            // R212: moving a card that left a pile's top ends that removal's Stack note.
             note_moved(state, &instance.id);
             // R1140: leaving a hand ends the stay a hand watch aimed at.
             if zone == OffFieldZone::Hand {
@@ -1533,7 +1533,7 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.damage = 0;
     instance.buffs = AttackHealth { attack: 0, health: 0 };
     instance.granted_keywords = Vec::new();
-    // R6554000: a given Lucky or Unlucky's cancelling goes with it.
+    // R6554000: what a given Lucky or Unlucky cancelled goes with it.
     instance.given_luck_cancelled = None;
     // ME-GRANT (MD-D13): granted Death abilities (R78).
     instance.grants = None;
@@ -1591,9 +1591,9 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.became = None;
     // R1839000: a printing card starts Dormant again on its next entry.
     instance.slumber = None;
-    // R1852000: its hull restarts it on its next entry.
+    // R1852000: its hull restarts a Starship's memory on its next entry.
     instance.starship = None;
-    // R1040, R1045: it is its printed card again.
+    // R1040, R1045: a card set as a Trap is its printed card again.
     instance.set_as = None;
     // R3554003, R3554007: its slash half and damage chains.
     instance.half = None;
@@ -1887,8 +1887,8 @@ pub fn move_to_zone(
     let to_graveyard_or_exile = zone == OffFieldZone::Graveyard || zone == OffFieldZone::Exile;
     let pile_to_pile = (from == ZoneName::Hand || from == ZoneName::Library) && to_graveyard_or_exile;
     let landed = from == ZoneName::Resolving;
-    // R3920000: a card evolved in a pile (R3566004) reaches a hand or library printed; so does one holding
-    // gains marked there (R7619005).
+    // R3920000: a card evolved in a pile (R3566004) reaches a hand or library printed, without its Evolve;
+    // so does one holding gains it marked there (R7619005).
     let evolved_back = (from == ZoneName::Graveyard || from == ZoneName::Exile)
         && (zone == OffFieldZone::Hand || zone == OffFieldZone::Library)
         && holds_pile_gains(instance);
@@ -1949,7 +1949,7 @@ pub fn move_to_zone(
 /// standing in its backrow (R1081000). A Dormant card (R1839000) fills its zone, unseen here.
 pub fn active_units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let mut units = units_on_field_of(state, player);
-    // R1839000: the one walk dropping Dormant cards.
+    // R1839000: the one walk dropping Dormant cards, only when the board has one.
     if units.iter().any(|unit| unit.slumber.is_some()) {
         units.retain(|unit| unit.slumber.is_none());
     }
@@ -2083,7 +2083,8 @@ pub enum StandingAt {
 
 /// R68, R446, R1081000, R1824000: every card acting on `player`'s side once: unit zone tops in lane order,
 /// carried Units, then backrow tops, a standing Unit where `standing` says, each pile's Two-Man rears after its
-/// top (R10343020); never a dormant card (§3.2, R13). `layers::aura_sources` walks the same `ItsLane` order.
+/// top (R10343020); never a dormant card (§3.2, R13).
+/// Reads no text; `layers::aura_sources` walks the same `ItsLane` order.
 pub fn acting_on(state: &GameState, player: PlayerId, standing: StandingAt) -> Vec<&CardInstance> {
     let side = &state.players[player];
     let among_units = standing == StandingAt::AmongUnits;
@@ -2184,7 +2185,7 @@ pub fn fill_board_zones(state: &GameState, player: PlayerId) -> Vec<ZoneSlot> {
 }
 
 /// R2248000, R6299000: a flier's "fill your board" backrow pass takes every backrow zone a move may, Locked
-/// included, outside the Black Hole's lane, as `fill_board_zones` does (R3554000, R4985000).
+/// included, left to right, outside the Black Hole's lane, as `fill_board_zones` does (R3554000, R4985000).
 pub fn fill_backrow_zones(state: &GameState, player: PlayerId) -> Vec<ZoneSlot> {
     slots_of(player, Row::Backrow)
         .into_iter()

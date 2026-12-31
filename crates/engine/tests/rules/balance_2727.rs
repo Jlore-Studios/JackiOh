@@ -1,7 +1,7 @@
 //! In hand a Buff and a Nerf move Cloaked and Crater oppositely. R2727000: a Buff's keyword row may add
 //! Cloaked, last, to a Unit, Spell or Field Spell in hand lacking it; a Nerf's removes the card's own, never
-//! a lent one. R2727001: in hand a Buff's row may also remove the card's own Crater. Cards:
-//! `fixtures/keywords_783.rs`, and `fx-` from 27270 (BUILD §0).
+//! a lent one. R2727001: in hand a Buff's row may also remove the card's own Crater. Cloaked and Crater
+//! cards: `fixtures/keywords_783.rs`; this file's `fx-` from 27270 (BUILD §0).
 
 use jackioh_engine::alt_play::is_cloaked;
 use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes, tune_once};

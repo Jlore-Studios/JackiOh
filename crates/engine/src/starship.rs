@@ -611,9 +611,9 @@ pub fn launch_names(tags: &[Tag]) -> Vec<&'static str> {
         .collect()
 }
 
-/// R1852003: an awakened hull takes a random name (R1852004), its fused Cries run as a triggered Cry's
-/// (R467), then "When launched" answers `starshipLaunched` (R113: work drains first). R3038001: no keyword is
-/// given (R3038000).
+/// R1852003: an awakened hull launches: a random name (R1852004), fused Cries as a triggered Cry's (R467),
+/// then "When launched" answers `starshipLaunched` (R113: work drains first). R3038001: no keyword; the
+/// layers read its tag as Flying and Ranged (R3038000).
 pub fn launch(sink: &mut EngineSink<'_>, instance_id: &str) {
     let Some(card) = find_instance(sink.state, instance_id).cloned() else {
         return;

@@ -162,8 +162,8 @@ mod r382_the_fruit_pool_holds_the_grapes_and_only_a_pool_that_takes_every_token_
         );
     }
 
-    /// R382: such as S+ #6.1 Fine Fermented Grape, T-AI-1 (#3836: the Grape check's `&&` as `||` let every
-    /// Fruit token in).
+    /// R382: a non-Grape Fruit token (S+ #6.1 Fine Fermented Grape, T-AI-1) stays out (#3836: the Grape
+    /// check's `&&` as `||` let every Fruit token in).
     #[test]
     fn r382_a_fruit_token_that_is_no_grape_stays_out_of_the_fruit_pool() {
         let mut defs = defs();

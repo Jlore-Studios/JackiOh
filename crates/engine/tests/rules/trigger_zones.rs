@@ -595,7 +595,7 @@ mod r3806002_a_fused_spell_returns_by_its_end_of_turn_hook_only_when_it_is_a_spe
             strings(&["wanderer:end"])
         );
 
-        // Beside a Field Spell's end-of-turn text, neither runs from the graveyard.
+        // Beside a Field Spell's end-of-turn text one hook runs both, so neither runs from the graveyard.
         let (mixed, fused) = fuse_and_play("tz-fused-mixed", &[wanderer().id, shown_hook().id]);
         assert_eq!(in_graveyard(&mixed, &fused).return_to_hand_at_end_of_turn, None);
         assert!(notes(&act(&mixed, json!({ "type": "endTurn", "playerId": "p1" }))).is_empty());

@@ -188,8 +188,8 @@ string_union! {
 }
 
 string_union! {
-    /// R1843002: what fleeing leaves the other player (`fled.opponent`): a loss on Stinkyscape #148.1's
-    /// Radiant face (`fled-decisive`).
+    /// R1843002: what fleeing leaves the other player (`fled.opponent`): a draw, or a loss on Stinkyscape
+    /// #148.1's Radiant face (`fled-decisive`).
     pub enum FleeOpponent {
         Draw = "draw",
         Loss = "loss",
@@ -264,7 +264,7 @@ impl RollResult {
             .unwrap_or(0)
     }
 
-    /// R2652001: a coin's (`ROLL_HEADS`).
+    /// Whether a coin landed heads (R2652001: `ROLL_HEADS`).
     pub fn heads(&self) -> bool {
         self.kept_face() == crate::config::ROLL_HEADS
     }
@@ -587,7 +587,8 @@ pub enum GameEvent {
         instance_id: String,
         def_id: String,
         outcome: LibraryOverflowOutcome,
-        /// R316: so the board shows that face; hidden with the card (R97), never `false`.
+        /// R316: the refused card is Radiant, so the board shows that face; hidden with the card (R97),
+        /// never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         radiant: Option<bool>,
@@ -885,7 +886,7 @@ pub enum GameEvent {
         row: Row,
         lane: i32,
     },
-    /// B3.2, R384: `ability` is `"activate"` if the card has one.
+    /// B3.2, R384: a card's Activate ability was used; `ability` names it (`"activate"` if it has one).
     Activated {
         player: PlayerId,
         instance_id: String,
@@ -1205,7 +1206,7 @@ pub enum GameEvent {
         player: PlayerId,
         instance_id: String,
         def_id: String,
-        /// The card sold is; never `false`.
+        /// The card sold is Radiant; never `false`.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         radiant: Option<bool>,
@@ -1895,7 +1896,7 @@ impl GameEvent {
                 indices: None,
                 table_size: None,
             },
-            // R5355000: drops `radiant`.
+            // R5355000: `radiant` is the "Hand full" notice's; no rule reads it.
             GameEvent::Burned {
                 instance_id,
                 def_id,
@@ -2145,7 +2146,8 @@ mod tests {
         );
     }
 
-    /// R1360, D14: an Armor-free hit reads as before and a line without `absorbed` reads 0.
+    /// R1360, D14: `absorbed` is on the wire only when Armor took part of the hit, so an Armor-free hit reads
+    /// as before and a line without it reads 0.
     #[test]
     fn r1360_absorbed_rides_the_damage_event_only_when_armor_took_part() {
         let event = GameEvent::Damage {

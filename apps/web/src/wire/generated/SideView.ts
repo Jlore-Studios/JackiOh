@@ -52,9 +52,9 @@ carried?: Array<UnitView | null>,
  */
 handCap?: number, 
 /**
- * R1141: on the opponent's seat, how many of their hand cards carry a mark, never which, bar those in
- * `revealed_hand` (R7599000). Absent when none, on the viewer's own seat and after the game (hands
- * revealed, R434).
+ * R1141: on the opponent's seat, how many of their hand cards carry a mark, never which, a card in
+ * `revealed_hand` left out (R7599000). Absent when none, on the viewer's own seat and after the game
+ * (hands revealed, R434).
  */
 handMarked?: number, 
 /**
@@ -63,7 +63,8 @@ handMarked?: number,
  */
 revealedHand?: Array<RevealedHandCard>, 
 /**
- * R1223: this seat's credit line; absent with no line, debt or locked instalment.
+ * R1223: this seat's credit line; absent with no line, debt or locked instalment, so a creditless game
+ * views as before.
  */
 credit?: CreditView, locks: RowFlags, 
 /**
@@ -93,7 +94,7 @@ infiniteMana?: true,
  */
 marketCredits?: number, 
 /**
- * R846 (Meditative #19.1): extra turns owed.
+ * R846 (Meditative #19.1): extra turns owed to this player; absent at none, so it serializes as before.
  */
 extraTurns?: number, 
 /**
@@ -105,7 +106,8 @@ riftExtraTurn?: true,
  */
 secrets?: Array<SecretView>, 
 /**
- * R987, Meditative #40: the side's Luck for best-of rolls (`query::luck_of`); absent at 0 (D14).
+ * R987, Meditative #40: the side's Luck for best-of rolls (`query::luck_of`); absent at 0, so a game
+ * without Feng Shui looks as before (D14).
  */
 luck?: number, 
 /**

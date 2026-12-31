@@ -299,7 +299,7 @@ pub fn play_made_radiant(
         || crate::ranks::memory_makes_radiant(state, player, card)
 }
 
-/// R831005, by a live `radiantNextPlay`.
+/// R831005: a live `radiantNextPlay` modifier makes the next play Radiant.
 pub fn radiant_next_play(state: &GameState, player: PlayerId) -> bool {
     state.players[player].mods.iter().any(|modifier| {
         matches!(modifier.kind, ModifierKind::RadiantNextPlay)
@@ -982,7 +982,7 @@ pub fn legal_embiggen_choices(state: &GameState, card: &CardInstance) -> Vec<boo
         // R5865401: a Mighty its terms keep shut.
         vec![false]
     } else if crate::heroic::mighty_forced(state, card) {
-        // R8513000: met terms asking no premium.
+        // R8513000: met terms asking no premium leave only the Mighty play.
         vec![true]
     } else {
         vec![false, true]
@@ -999,7 +999,8 @@ pub const TRIBUTE_SET_KEY: &str = "tributeSet";
 /// R5382004: added with no Overload (Stinkyscape+ #129).
 pub const NO_OVERLOAD_KEY: &str = "noOverload";
 
-/// R5382004: its "Overload (X)" pays nothing; kept like `TRIBUTE_SET_KEY` (R78, R215).
+/// R5382004: added with no Overload, so its "Overload (X)" pays nothing; kept like `TRIBUTE_SET_KEY` (R78,
+/// R215).
 pub fn overload_waived_on(card: &CardInstance) -> bool {
     card.memory.get(NO_OVERLOAD_KEY).and_then(Value::as_bool) == Some(true)
 }
@@ -2018,7 +2019,7 @@ pub fn listed_play_choices(
         Some(declared) => declared.modes.clone(),
         None => declared_modes(state, card),
     };
-    // R1851000: a failed play gate.
+    // R1851000: a failed play gate leaves no combination.
     if declared.is_none() && !play_allowed(state, player, card) {
         return ListedChoices {
             combos: Vec::new(),
@@ -2491,7 +2492,8 @@ fn why_unplayable(
     }
     // (e) Choices: the cheapest price's resolving face declares what the board cannot answer (R703, R831008,
     // R1851000); probing the listing's default (this price, zone, first Tribute set, no picks) gives §10.5
-    // step 1's refusal. R3546002: embiggened here too.
+    // step 1's refusal.
+    // R3546002: stamped, so embiggened here too.
     let stamped = stamped_for_play(state, card, cheapest.x, cheapest.embiggen);
     let face = resolving_face(state, player, &stamped, cheapest.cost);
     let combos = play_choice_combinations(state, player, &face, None);
@@ -2944,7 +2946,7 @@ fn refuse_zone(
             row: zone.row,
             lane: zone.lane,
         };
-        // R7770002: a stack base takes any Unit its controller plays.
+        // R7770002: a backrow stack base takes any Unit its controller plays.
         if !plays_on_stack(state, card) && onto_stack_base(state, player, card, &slot) {
             return Ok(());
         }
@@ -3379,7 +3381,7 @@ pub fn why_choices_refused(
         &stamped_for_play(state, card, action.x, action.embiggen),
         cost_with(state, card, action.x, action.embiggen),
     );
-    // R1851000: whatever the play carried.
+    // R1851000: a failed play gate refuses whatever the play carried.
     if !play_allowed(state, player, &face) {
         return refuse(format!(
             "{} cannot be played without something to act on",

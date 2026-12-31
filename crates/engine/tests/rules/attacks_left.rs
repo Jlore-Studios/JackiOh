@@ -116,7 +116,7 @@ fn may_attack(s: &Scenario) -> bool {
 mod r9659000_a_refresh_gives_one_attack_back {
     use super::*;
 
-    /// Two attacks: one on the hero, one on a kill.
+    /// Two attacks: one on the hero, one on a kill, which gives itself back and not the first.
     #[test]
     fn r9659000_windfurys_kill_gives_back_the_kills_attack_and_not_the_one_before_it() {
         let mut s = board("r9659000-windfury", WINDFURY);

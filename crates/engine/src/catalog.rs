@@ -760,7 +760,7 @@ pub fn pool_format() -> Option<Format> {
     pool_hold().format
 }
 
-/// R6369000: every set, with no format.
+/// R6369000: whether `def`'s set is in the step's format (every set with none).
 pub fn in_pool_format(def: &CardDef) -> bool {
     pool_format().is_none_or(|format| format.holds(def.set))
 }
@@ -1475,7 +1475,7 @@ fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -
 }
 
 /// R77, R102: the ids a definition stands for when it generates: its own, or a fused one's every ingredient
-/// (R179), so it never generates what made it (B4.1 rule 2).
+/// (R179), so it never generates what it was made from (B4.1 rule 2).
 pub fn self_def_ids(state: Option<&GameState>, def_id: &str) -> Vec<String> {
     match fused_id_parts(state, def_id) {
         None => vec![def_id.to_string()],
@@ -1954,7 +1954,7 @@ pub fn pick_generated_unique<'a>(
 }
 
 /// R673: a hand or deck pick becomes Glitch at n/10000, n the match's System plays; drawn only when n > 0, so
-/// other matches draw alike.
+/// other matches draw as before.
 pub fn glitch_or_not<'a>(rng: &mut Rng, def: &'a CardDef, glitch: &GlitchOdds) -> &'a CardDef {
     let plays = glitch.system_plays.unwrap_or(0);
     if plays <= 0 {

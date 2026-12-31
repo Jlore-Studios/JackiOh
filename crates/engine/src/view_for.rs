@@ -2125,7 +2125,7 @@ fn option_view(state: &GameState, viewer: PlayerId, option: &PromptOption) -> Pe
                 if card.radiant {
                     base.radiant = Some(true);
                 }
-                // ME-CN, R1301: the chooser reads its language.
+                // ME-CN, R1301: the chooser reads it, so its language travels.
                 if card.chinese == Some(true) {
                     base.chinese = Some(true);
                 }
@@ -2867,7 +2867,7 @@ fn redact_event(
             }
             rebuild(shown)
         }
-        // As above; R2089000's `creator` is the game record's.
+        // As above; R2089000's `creator` is the game record's, which no view forwards.
         GameEventType::AddedToHand => {
             shown.remove("creator");
             if hidden(&instance) {
@@ -3456,8 +3456,8 @@ pub(crate) fn withheld_rolls(state: &GameState, viewer: PlayerId) -> IndexSet<us
     withheld
 }
 
-/// R2652000: how many of `state.applied`'s newest `fresh` events `viewer` sees, so a host slicing by a step's
-/// count (the server's bot personas, R645) reads that step's alone.
+/// R2652000: how many of `state.applied`'s newest `fresh` events `viewer` sees (all but `withheld_rolls`), so
+/// a host slicing by a step's count (the server's bot personas, R645) reads that step's alone.
 pub fn viewed_of_newest(state: &GameState, viewer: PlayerId, fresh: usize) -> usize {
     let total: usize = state.applied.iter().map(|entry| entry.events.len()).sum();
     let from = total.saturating_sub(fresh);

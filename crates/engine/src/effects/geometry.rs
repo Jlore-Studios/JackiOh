@@ -94,7 +94,7 @@ pub struct SlashBoardArgs {
 }
 
 /// R3554002 (S+ #78): exile the lane's permanents, Dormant too, and void it for good; a second slash or a
-/// lane off `SLASH_LANES` does nothing. R7867007: `clear_zone`.
+/// lane off `SLASH_LANES` does nothing. R7867007: one that can't be exiled is Bounced.
 pub fn slash_board(args: SlashBoardArgs) -> Effect {
     Effect::new("slashBoard", move |ctx| {
         if ctx.state.slashed_lane.is_some() {
@@ -206,8 +206,8 @@ pub fn chosen_slash_lane(ctx: &EffectContext<'_>) -> Option<i32> {
         .find(|lane| SLASH_LANES.contains(lane))
 }
 
-/// R5482004 (S+ #78 Radiant): for good: a slashed board's Spell cast on one half is cast on both, Left first
-/// (`play_steps::cast_half_chosen`). Idempotent.
+/// R5482004 (S+ #78 Radiant): mark the controller for good: a slashed board's Spell cast on one half is cast
+/// on both, Left first (`play_steps::cast_half_chosen`). Idempotent.
 pub fn duplicate_across_halves() -> Effect {
     Effect::new("duplicateAcrossHalves", move |ctx| {
         let player = ctx.controller;

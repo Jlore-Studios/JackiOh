@@ -357,7 +357,7 @@ mod r676_glitchs_outcome_and_the_reset {
     #[test]
     fn r676_i9_reads_no_turn_or_mana_an_action_announced_in_the_game_its_reset_took() {
         // The play pays p1's mana (0 of 2) and R82 passes the turn to p2 (2 of 2) before the reset deals a
-        // manaless turn 0.
+        // manaless turn 0: announcements of the old game.
         let mut start = game(&seed_for(GlitchOutcome::Reset));
         let result = play_glitch(&mut start);
         assert_eq!(result.state.resets, Some(1));

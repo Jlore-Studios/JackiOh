@@ -57,6 +57,7 @@ pub struct ReplacementRecord {
     pub flickered: Option<Vec<FlickeredCard>>,
 }
 
+/// The key of a follow-up's `ReplacementRecord`.
 pub const REPLACED_KEY: &str = "replaced";
 /// R1704001: the turn a card canceled a lethal hit.
 pub const CANCELED_MEMORY_KEY: &str = "cancelledTurn";
@@ -81,6 +82,7 @@ enum CandidateZone {
     Elsewhere,
 }
 
+/// A card that could replace, as the walk began.
 #[derive(Clone, Debug)]
 struct Candidate {
     card: CardInstance,
@@ -734,7 +736,7 @@ pub fn would_die_window(
         }
         // R460: these units no longer die.
         left.retain(|card| !theirs.iter().any(|theirs| theirs.id == card.id));
-        // R460, R1884001: so an unspent card does not flicker a unit on every pass.
+        // R460, R1884001: once a check, so an unspent card does not flicker a unit on every pass.
         resolved_first.push(cand.card.id.clone());
         let record = ReplacementRecord {
             event,

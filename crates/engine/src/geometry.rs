@@ -318,7 +318,7 @@ pub fn swallow_standing(sink: &mut EngineSink<'_>) -> bool {
     swallowed_any
 }
 
-/// Nearest the hole first, the lower lanes before the higher.
+/// Nearest the hole first: `hole - 1` down to 1, then `hole + 1` up to 5.
 fn pull_order(hole: i32) -> Vec<i32> {
     let mut lanes: Vec<i32> = (1..hole).rev().collect();
     lanes.extend((hole + 1)..=UNIT_ZONES);

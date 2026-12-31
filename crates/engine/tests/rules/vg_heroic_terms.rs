@@ -951,7 +951,7 @@ mod r8907000_failed_rolls {
         assert!(unlucky_events(&s).is_empty());
     }
 
-    /// R767000: the count a standing tails left does not open the failed rolls' gate.
+    /// R767000: the count a tails left standing does not open the failed rolls' gate.
     #[test]
     fn r8907000_rolled_only_terms_count_coins_but_no_failed_roll() {
         let mut s = board(

@@ -229,7 +229,7 @@ pub struct RepeatRecord {
     pub exits_from: Option<u32>,
 }
 
-/// Absent is `None`, `null` is `Some(None)`.
+/// Absent is `None`, `null` is `Some(None)` (serde would read both as `None`).
 fn present<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
 where
     D: Deserializer<'de>,
@@ -299,13 +299,13 @@ pub struct PlayRun {
     /// R983: Feng Shui's verdicts (Meditative #40), fixed at step 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub feng_shui: Option<Vec<FengShuiVerdict>>,
-    /// Step 4 re-enters at its loop (§10.3, R17).
+    /// Step 4 placed the card; re-entered at its loop (§10.3, R17).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub placed: Option<bool>,
     /// R90, R102: `targets` per declaration (`play_choices::DECLARATION_SLICES_KEY`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_slices: Option<Vec<usize>>,
-    /// R174: departures at the choices' check (a cast's, R70).
+    /// R174: departures at the choices' check (step 1, or a cast's, R70).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exits_from: Option<u32>,
     /// R174: departures at step 3's `hookIds`.
@@ -320,7 +320,7 @@ pub struct PlayRun {
     pub standing: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub standing_from: Option<u32>,
-    /// R119: modifiers as the play began; its own answer neither it nor its Echo (§10.5 step 6).
+    /// R119: modifiers as the play began; one it installs answers neither it nor its Echo (§10.5 step 6).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mods_before: Option<Vec<String>>,
     /// R360: the Tribute took an opponent's unit (#55), read at step 4.
@@ -379,10 +379,10 @@ pub struct PlayRun {
     /// R58: a cast-on-draw card's draw id; its `drawn` is held until it resolves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub drawn_as: Option<String>,
-    /// R3920001: a deck cast (`deck_cast.rs`).
+    /// R3920001: a deck cast (`deck_cast.rs`), as a cast on draw.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_deck: Option<bool>,
-    /// R5865010: a Cast on Discard (`discard_cast.rs`).
+    /// R5865010: a Cast on Discard (`discard_cast.rs`), as a cast on draw.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_discard: Option<bool>,
     /// R5237005: only with a Felinors vs Humans card (`recursion_log::fvh_kept`, D14).
@@ -584,22 +584,22 @@ pub fn validate_play(
             action.instance_id, player
         )));
     };
-    // R2533000: a tutorial-only seat's limit.
+    // R2533000: a tutorial-only seat plays, sets and casts no other card.
     if crate::state::barred_from_play(sink.state, player, &card) {
         return Err(EngineError::new(format!(
             "{player} plays only Training Grounds cards that are not Legendary or Mythic (R2533000), and {} is not one",
             card.def_id
         )));
     }
-    // R454: only a permitted graveyard play.
+    // R454: Plague Counters pay only for a permitted graveyard play.
     if from != PlayFrom::Graveyard && action.plague.is_some() {
         return Err(EngineError::new(
             "only a play from your graveyard can spend Plague Counters",
         ));
     }
 
-    // R1200: targets a Mayor, a random-targets modifier or Jailbreaker (R4590001) makes random are drawn
-    // before payment (MD-E9); a face-down play (ME-ALTPLAY, R1044) draws none.
+    // R1200: under a Mayor, or for a Spell a random-targets modifier or Jailbreaker (R4590001), targets are
+    // drawn before payment (MD-E9); a face-down play (ME-ALTPLAY, R1044) draws none.
     let mut owned = action.clone();
     // R348: before R1200's draw reads the X-stamped face (S #99 multiplies by X); Plague's below.
     crate::play_choices::refuse_x(sink.state, player, &card, owned.x)?;
@@ -671,16 +671,16 @@ pub fn validate_play(
     why_play_banned(state, player, &card, cost)?;
     if from == PlayFrom::Graveyard {
         why_graveyard_play_refused(state, player, &card, cost, action.plague.as_ref())?;
-    // R1223: as `legal_actions` refuses.
+    // R1223: refused by the one affordability function, as `legal_actions` is.
     } else {
         // R979000: so reducer and view refuse alike.
         crate::credit::why_unaffordable(state, &card, cost)?;
     }
 
-    // The leftmost free zone, or one its own Tribute empties (R391); none for R4665000's stackers.
+    // Unnamed: the leftmost free zone, or one its own Tribute empties (R391); none for R4665000's stackers.
     let tributes: Vec<String> = action.tributes.clone().unwrap_or_default();
     let mut zone: Option<ZoneSlot> = None;
-    // R10232002: and the backrow zone it lands in.
+    // R10232002: the replacement, and the backrow zone it lands in.
     let mut replacement = None;
     if action.face_down == Some(RevealAt::Replaced) {
         replacement = crate::play_rules::offered_replacement(state, player, &card);
@@ -758,7 +758,7 @@ pub fn validate_play(
     }
     if from == PlayFrom::Graveyard {
         run.source = Some(PlaySource::Graveyard);
-        // R783013: read now, as a step-2 Tribute may end the permission.
+        // R783013: a Flashback-only play spends it; read now, as a step-2 Tribute may end the permission.
         if crate::graveyard_play::spends_flashback(state, player, &card, cost, action.plague.as_ref()) {
             run.flashback = Some(true);
         }
@@ -837,8 +837,8 @@ fn handed_over_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Op
     let zone = run.zone?;
     let flags = crate::scripts::flags_of(state, card);
     let opponent = opponent_of(run.player);
-    // R6383000: their leftmost fit at its size, never the named lane first (R3837000), else it stays where
-    // the play named (R3837001), its step-1 anchor still in `run.zone`.
+    // R6383000: a hand-over takes their leftmost fit at its size, never the named lane first (R3837000); with
+    // none it stays where the play named (R3837001), its step-1 anchor still in `run.zone`.
     if flags.summon_for_opponent == Some(true) {
         return crate::giga::open_anchor(state, opponent, card, Row::Units);
     }
@@ -1726,7 +1726,7 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     }
 
     // §3.2/§6.2 Stack: a Stack card builds the pile (R13); others need the zone empty, which R210 keeps, so a
-    // refusal is a broken invariant, graveyarded at step 7 as R138's (§10.1).
+    // refusal is a broken invariant, the card graveyarded at step 7 as R138's (§10.1).
     let base = if run.cast != Some(true) {
         run.zone
             .as_ref()
@@ -1785,12 +1785,12 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
         sink.state.players[run.player].resolving.push(card.clone());
     }
     let card = live_or(sink.state, &card);
-    // R453: a zoneless cast fizzles; a cast permanent drops Classic #56's Spell rider.
+    // R453: a zoneless cast (Field) Spell or Trap fizzles; a cast permanent drops Classic #56's Spell rider.
     if run.cast == Some(true) {
         settle_cast_placement(sink.state, run, &card);
     }
 
-    // R119: a run owed from before the marks.
+    // R119: a run owed from before the marks reads the announce's board.
     if run.standing.is_none() {
         run.standing = Some(field_card_ids(sink.state));
         run.standing_from = Some(exit_mark(sink.state));
@@ -1909,13 +1909,13 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
         );
     }
     let card = live_or(sink.state, &card);
-    // B3.1 rule 4 (R383): Animated Field Spells ("on your turn", on its turn) animate on entry.
+    // B3.1 rule 4 (R383): Animated Field Spells, and "Animated on your turn" on its turn, animate on entry.
     animate_on_entry(sink, &card);
     // §6.2 Echo, R30: granted as played, not at step 6 (#87's Twinspell swap would take none).
     run.echo_queued = true;
     let card = live_or(sink.state, &card);
     queue_play_echo(sink, run, &card);
-    // E39 (Classic+ #14): "the next Spell you play gains …", like Echo (R178).
+    // E39 (Classic+ #14): "the next Spell you play gains …" as played, like Echo (R178).
     let card = live_or(sink.state, &card);
     stamp_next_spell(sink, &card, run.player);
     // R1848002: so is Poisonous for the next Spell.
@@ -1983,7 +1983,7 @@ pub fn take_from_play_source(state: &mut GameState, run: &PlayRun, card: &mut Ca
     true
 }
 
-/// R453: with no zone it fizzles; placed, it drops the Spell rider.
+/// R453: a cast permanent fizzles with no zone and drops the Spell rider.
 fn settle_cast_placement(state: &mut GameState, run: &mut PlayRun, card: &CardInstance) {
     if run.zone.is_some() {
         if let Some(placed) = find_instance_mut(state, &card.id) {
@@ -2091,7 +2091,7 @@ fn give_next_card_lucky(sink: &mut EngineSink<'_>, card: &CardInstance, player: 
 
 // Step 5 — resolve the card (§10.5 step 5)
 
-/// `None` once transformed, countered or ceased (R11), its Cry lost (R17).
+/// The card as step 4 left it, else `None`: transformed, countered or ceased (R11), its Cry lost (R17).
 fn still_resolving(state: &GameState, run: &PlayRun) -> Option<CardInstance> {
     let card = find_instance(state, &run.instance_id)?;
     if card.def_id != run.def_id {
@@ -2145,7 +2145,7 @@ fn quickstriker_grants(state: &GameState, run: &PlayRun, played: &CardInstance) 
 }
 
 /// #38 Quickstriker's Combo off the field, as a cast's events wait for its caster (R70). R281: each grant is
-/// ONE damage instance (§4.4), board order; `quickstrikerDamage` adds a grant of X.
+/// ONE damage instance of X times its multiple (§4.4), board order; `quickstrikerDamage` adds a grant of X.
 fn quickstriker_combo(sink: &mut EngineSink<'_>, run: &PlayRun, card: &CardInstance) {
     let amount = played_earlier(sink.state, run.player, &run.instance_id);
     if amount <= 0 {
@@ -2260,12 +2260,12 @@ fn resolve_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
             ResolvePart::ComboDraw => combo_draw_step(sink, run),
             // R783004, R3806000: a set Trap runs no Cry; a Paranoia Spell resolves, staying set.
             ResolvePart::Script if card.set_as.is_some() => crate::alt_play::resolve_at_set(sink, &card),
-            // R5239006: "without its Cry" Flashback (R783013); a Spell's isn't one (R822).
+            // R5239006: a "without its Cry" Flashback play (R783013) runs no Cry; a Spell's isn't one (R822).
             ResolvePart::Script if flashback_skips_cry(sink.state, run, &card) => {}
             ResolvePart::Script => {
                 // B5 E14, R399: a copier runs the copied script as "this".
                 let face = text_face_of(sink.state, &card);
-                // R822, R823: only a permanent's reruns; a Spell's is no Cry.
+                // R822, R823: a permanent's Cry reruns under a Cry multiplier; a Spell's is no Cry.
                 if is_permanent(sink.state, &card)
                     && crate::scripts::script_of(sink.state, &face).cry.is_some()
                 {
@@ -2906,8 +2906,8 @@ fn ask_repeat_modes(
     true
 }
 
-/// §10.5 step 6: `state.echoQueue`'s repeats one at a time (§6.1), then §4.5's check (R59), so step 7's
-/// `cardResolved` (#60, #85) sees kills settled and an asking Death hook pauses this step.
+/// §10.5 step 6: `state.echoQueue`'s repeats one at a time (§6.1), then §4.5's check (R59) so step 7's
+/// `cardResolved` (#60, #85) sees kills settled; here, as an asking Death hook pauses this step.
 fn echo_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     resolve_echo_repeats(sink, run);
     if paused(sink) {
@@ -3222,7 +3222,7 @@ const STEP_TABLE: &[Step] = &[
 /// drains `state.work`, so a pipeline parked in advance would run steps 5 to 8 twice (R1); R113: a Cry's tail
 /// resumes before step 6. True when finished.
 fn drive(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
-    // R452: held while its steps run.
+    // R452: a random or enemy-targeting cast holds while its steps run.
     let mode = cast_mode_of(run);
     let finished = with_cast_mode(sink, mode, |sink| drive_steps(sink, run));
     // R58: a resolved cast on draw completes its draw.

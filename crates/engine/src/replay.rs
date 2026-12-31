@@ -178,7 +178,7 @@ fn holds_a_token_face(state: &GameState) -> bool {
             .any(|log| log.deaths.iter().any(|death| death.token_face.is_some()))
 }
 
-/// R8817000: from `dispatch`'s deaths and both recursion logs; the copy that wears it is hashed.
+/// R8817000: `dispatch`'s deaths and both recursion logs without `tokenFace`; the copy that wears it is hashed.
 pub fn strip_token_faces(state: &mut Value) {
     if let Some(Value::Array(items)) = state.get_mut("dispatch") {
         for item in items {

@@ -611,7 +611,7 @@ fn r5865217_windfast_keeps_no_bonus_when_a_substitute_attacks() {
 
 #[test]
 fn r1202_r831006_several_units_ask_nothing_a_random_one_makes_the_attack_and_seeds_reach_each() {
-    // The match rng's, not the controller's pick (R831006).
+    // The Unit is the match rng's, not the controller's pick (R831006).
     let mut seen: Vec<String> = Vec::new();
     for n in 0..12 {
         let mut state = playing(&format!("mb22-pick-{n}"));
@@ -1337,7 +1337,7 @@ fn r4599005_a_guard_immune_to_spells_never_takes_a_spell_s_hit_and_still_catches
             .granted_keywords
             .push(Keyword::ImmuneToSpells);
     };
-    // A Spell's lethal hit is not guarded (§6.1, R4453000).
+    // A guard Immune to Spells takes no Spell's lethal hit: it stays on the ally (§6.1, R4453000).
     let mut state = playing("r4599005-spell");
     let guard = put_at(&mut state, &fx::guard.id, unit_slot(P1, 1));
     immune(&mut state, &guard.id);
@@ -1404,7 +1404,7 @@ mod r113_a_question_mid_attack_summon_owes_the_rest {
         state
     }
 
-    /// R1202, R113, R5710000: until its drawn answer.
+    /// R1202, R113, R5710000: an asking Death holds the bounce until its drawn answer.
     #[test]
     fn r1202_r113_r5710000_a_question_in_the_substitutes_combat_owes_its_bounce() {
         let mut state = noting("mb22-bounce-owed");

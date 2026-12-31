@@ -237,7 +237,7 @@ pub fn stands_across(state: &GameState, a: &CardInstance, b: &CardInstance) -> b
     let Some(b_slot) = crate::zones::slot_of(state, b) else {
         return false;
     };
-    // R1081000: a backrow zone's Unit is in its lane; R3546001: a GIGA is in both of its.
+    // R1081000: a backrow zone's Unit is in its lane; R3546001: a GIGA is in both its lanes.
     crate::zones::in_units_row_or_standing(state, a)
         && crate::zones::in_units_row_or_standing(state, b)
         && a_slot.player != b_slot.player
@@ -514,7 +514,7 @@ pub fn why_cannot_declare_in(auras: &AuraTable<'_>, attacker: &CardInstance) -> 
     if is_asleep(state, attacker, &view.keywords) {
         return Err(EngineError::new("that unit is summoning sick"));
     }
-    // R7: printed or dragged there (§10.4).
+    // R7: a 0-attack unit cannot declare an attack, printed or dragged there (§10.4).
     if view.attack <= 0 {
         return Err(EngineError::new("a unit with 0 attack cannot attack"));
     }
@@ -1869,7 +1869,7 @@ fn fight_forced_after(sink: &mut EngineSink<'_>, owed: &OwedWhenAttacks) {
     fight(sink, &attacker, &target, true, None);
 }
 
-/// §4.2 step 2: forced or not (R173).
+/// §4.2 step 2: an attack is made on an enemy unit or the enemy hero, forced or not (R173).
 pub(crate) fn is_enemy_of(attacker: &CardInstance, target: &AttackTarget) -> bool {
     let enemy = opponent_of(attacker.controller);
     match target {
@@ -2904,7 +2904,7 @@ struct OwedAfterAttacked {
     /// Judged beside it: still where it attacked from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     attacker_survived: Option<bool>,
-    /// R4591003: only above 0, so no new JSON (D14).
+    /// R4591003: damage taken, judged as the hook first runs; only above 0, so no new JSON (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     damage_taken: Option<i32>,
     /// Only its check is owed. Only ever `Some(true)`.
@@ -3234,7 +3234,7 @@ const DESTROYED_ENEMY_KEY: &str = "destroyedEnemy";
 const FOLLOWING_FACT: &str = "following";
 const TARGET_GONE_FACT: &str = "targetGone";
 
-/// R3951000: since `from`, with `attacker` its R42 killer.
+/// R3951000: an opposing Unit died since `from` with `attacker` its R42 killer.
 fn destroyed_an_enemy(sink: &EngineSink<'_>, attacker: &CardInstance, from: usize) -> bool {
     sink.events
         .get(from.min(sink.events.len())..)

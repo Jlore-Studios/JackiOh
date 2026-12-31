@@ -44,8 +44,8 @@ pub struct MightyTerms {
     /// R7760030: always.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub always: Option<bool>,
-    /// R8513000, R767000: met terms only open the Mighty play, as before #8513; only `Some(true)`, in scripts
-    /// kept for then (`optional_mighty`).
+    /// R8513000, R767000: met terms only open the Mighty play, as before #8513; only ever `Some(true)`, set by
+    /// the scripts kept for the versions before it (`optional_mighty`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub optional: Option<bool>,
     /// R8907000, R767000: `unlucky` counts no failed chance roll; only `Some(true)`, in kept scripts.
@@ -54,7 +54,7 @@ pub struct MightyTerms {
 }
 
 impl MightyTerms {
-    /// R7760010, R7760030: such terms open the Mighty play.
+    /// R7760010, R7760030: terms that open the Mighty play in a hand.
     pub fn open_in_hand(&self) -> bool {
         self.unlucky.is_some()
             || self.letters.is_some()
@@ -397,7 +397,7 @@ pub fn mighty_tribute(state: &GameState, card: &CardInstance) -> i32 {
         .max(0)
 }
 
-/// R5865400: a Mighty-stamped card's play does.
+/// R5865400: whether a Mighty-stamped card's play discards its player's hand.
 pub fn mighty_discards_hand(state: &GameState, card: &CardInstance) -> bool {
     card.embiggened == Some(true)
         && mighty_terms(state, card).and_then(|terms| terms.discard_hand) == Some(true)
@@ -501,7 +501,7 @@ pub(crate) fn count_unlucky_in_hand(state: &mut GameState, player: PlayerId) {
     }
 }
 
-/// In hand, on either face (R5865402's gate).
+/// Whether any card of the game counts Unlucky outcomes in hand, on either face (R5865402's gate).
 pub fn game_counts_unlucky(state: &GameState) -> bool {
     any_unlucky_terms(state, |_| true)
 }

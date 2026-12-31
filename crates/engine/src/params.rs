@@ -8,7 +8,7 @@
 //! A fused card (R77, R102) runs each ingredient's text on its own declaration (`work::PART_KEY`); its own
 //! numbers are its ingredients' (first of each key, on its face: R469, R4334000) under one tuning record. An
 //! undeclared number panics (SURFACE's §4.4.9); a digest id's ingredients come from `state.transient_defs`
-//! (SURFACE's §6.6).
+//! (SURFACE's §6.6: no digest table).
 
 use indexmap::IndexMap;
 use serde_json::Value;

@@ -697,7 +697,8 @@ mod the_state_check_m2_t5 {
         );
     }
 
-    /// Fuzz seed 17303 (#7619): it stays a Unit, not lying in its unit zone (R4665000).
+    /// Fuzz seed 17303 (#7619): an animated Field Spell token's Reborn body lands in Attack Position, a Unit
+    /// as it was, not lying in its unit zone (R4665000).
     #[test]
     fn r7619008_an_animated_field_spell_token_returns_through_reborn_in_attack_position() {
         let mut state = game("reborn-animated-token");

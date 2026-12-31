@@ -180,7 +180,7 @@ fn attack(
     declare_attack(sink, &attacker, &target).map(|_| ())
 }
 
-/// §4.1 (R20 is the effect's).
+/// §4.1: the player's own switch, spending exertion (R20 is the effect's).
 fn switch_action(sink: &mut EngineSink<'_>, player: PlayerId, instance_id: &str) -> Result<(), EngineError> {
     let Some(unit) = attacker_of(sink.state, player, instance_id) else {
         return Err(EngineError::new(format!("no unit {instance_id} you control")));

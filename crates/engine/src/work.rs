@@ -59,7 +59,7 @@ impl WorkPlan {
 /// The data key of a parked effect list's control block.
 pub const PAUSE_KEY: &str = "__paused";
 
-/// A parked effect list's control block, as JSON.
+/// A parked effect list's control block, JSON so the tail survives the answer.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PausedStep {
@@ -77,7 +77,7 @@ pub struct PausedStep {
     /// R174: the field's departures when the list began.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exits_from: Option<u32>,
-    /// R174, §10.6: those when the list's `targets` were picked, if later.
+    /// R174, §10.6: the field's departures when the list's `targets` were picked, if later.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chosen_from: Option<u32>,
     /// R136: units summoned before the pause, whose events are in the paused action.
@@ -149,7 +149,7 @@ pub fn run_marks_of(data: &IndexMap<String, Value>) -> Option<RunMarks> {
     })
 }
 
-/// A scope must then park the rest.
+/// Whether a scope must park the rest: a prompt is open, or the game is over.
 pub fn paused(sink: &EngineSink<'_>) -> bool {
     sink.state.pending.is_some() || sink.state.result.is_some()
 }
@@ -237,7 +237,7 @@ fn noted_keys(memory: &IndexMap<String, Value>) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// R102: under its ingredient's key, noted.
+/// R102: writes a card text's memory under its ingredient's key, noting the key.
 pub fn remember_on(
     memory: &mut IndexMap<String, Value>,
     data: &IndexMap<String, Value>,
@@ -521,7 +521,7 @@ fn trigger_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
     }))
 }
 
-/// R384: re-entered likewise.
+/// R384: an Activate ability's list, re-entered by id like a trigger's.
 fn activation_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
     let id = resume.hook.strip_prefix(ACTIVATION_HOOK_PREFIX)?;
     activation_decls(script)
@@ -569,7 +569,7 @@ pub fn script_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
     if resume.hook == crate::effects::trade::TRADE_OFFER_HOOK {
         return crate::effects::trade::trade_offer_step(&resume.step);
     }
-    // R1841002: whatever card asked.
+    // R1841002: an Equip pick's answer is the engine's own step, whatever card asked.
     if resume.hook == "resume" && resume.step == crate::effects::fuse::EQUIP_PICK_STEP {
         return Some(crate::effects::fuse::equip_pick_step());
     }
@@ -774,8 +774,8 @@ pub fn run_next_work(sink: &mut EngineSink<'_>) -> bool {
     true
 }
 
-/// Continue the interrupted sequences in R113's order until all are done (true) or one opens a prompt.
-/// `triggers::settle` drains here before popping a trigger (§10.3, R59).
+/// Continue the interrupted sequences in R113's order until all are done or one opens a prompt; returns
+/// whether none is owed. `triggers::settle` drains here before popping a trigger (§10.3, R59).
 pub fn drain_work(sink: &mut EngineSink<'_>) -> bool {
     begin_work_cascade(sink);
     for step in 0..MAX_WORK_STEPS {

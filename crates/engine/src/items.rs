@@ -121,7 +121,7 @@ pub fn last_damaged_turn(state: &GameState, target: &DamageTarget) -> Option<i32
     }
 }
 
-/// "Since your last turn": this turn or the one before.
+/// Whether `target` has taken no damage this turn or the one before ("since your last turn").
 pub fn undamaged_since_last_turn(state: &GameState, target: &DamageTarget) -> bool {
     last_damaged_turn(state, target).is_none_or(|turn| turn < state.turn - SINCE_LAST_TURN)
 }

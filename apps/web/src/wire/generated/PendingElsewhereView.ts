@@ -12,6 +12,6 @@ forYou: false, pendingFor: PlayerId,
 /**
  * R2739000: how many cards the other seat's picker offers, drawn as backs, never which. Only for a
  * `discover`, or a `mode`, `reward` or `answer` of at most `PROMPT_CARD_OPTION_LIMIT` options whose card
- * and options this viewer may read; never for the mulligan (R265).
+ * and options this viewer may read; never for the mulligan (R265). A view field: no hash moves.
  */
 optionCount?: number, };

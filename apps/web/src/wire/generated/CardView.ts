@@ -93,7 +93,7 @@ perfectTarget?: string,
 /**
  * R979000, §10.8: why the viewer's own hand card (R1571000: or a graveyard card a permission admits)
  * cannot be played now, like `UnitView.attack_reason` (R849000). Only while they may act and
- * `legal_actions` lists no play of it; never empty.
+ * `legal_actions` lists no play of it; never empty, so other views are unchanged.
  */
 playReason?: string, 
 /**

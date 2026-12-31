@@ -193,7 +193,7 @@ fn own_options(view: &PlayerView) -> PendingPromptView {
     }
 }
 
-/// Both public (§10.8).
+/// Straight into `graveyard` or `exile`, both public (§10.8).
 fn put_in_pile(state: &mut GameState, def_id: &str, player: PlayerId, pile: ZoneName) -> CardInstance {
     let zone = Zone::pile(pile, player).expect("a pile zone");
     let card = new_instance(state, def_id, player, zone);
@@ -1737,7 +1737,7 @@ mod r2739000_the_other_seats_option_count {
         );
     }
 
-    /// R7962000: six options show as backs; a seventh makes a list.
+    /// R7962000: six options are still cards, so the other seat sees six backs; a seventh makes a list.
     #[test]
     fn r7962000_six_options_show_the_other_seat_six_and_seven_none() {
         let d = defs();

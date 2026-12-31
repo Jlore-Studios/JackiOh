@@ -25,7 +25,7 @@ struct HandRiders {
     cost_override: Option<i32>,
     /// R1181003 (Meditative+ #23 through v0.6.8d).
     embiggen_cost_override: Option<i32>,
-    /// R4350000 (Meditative+ #23).
+    /// R4350000: no Embiggen premium (Meditative+ #23).
     no_embiggen_premium: Option<bool>,
     cost_mod: Option<i32>,
     /// R1704003: a raise's cap; an X-cost card takes none.
@@ -272,7 +272,7 @@ pub struct AddToHandArgs {
     /// R1181003: in hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub embiggen_cost_override: Option<i32>,
-    /// R4350000: in hand.
+    /// R4350000: no Embiggen premium in hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_embiggen_premium: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -433,7 +433,7 @@ pub struct AddRandomFromCatalogArgs {
     /// R1181003: in hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub embiggen_cost_override: Option<i32>,
-    /// R4350000: in hand.
+    /// R4350000: no Embiggen premium in hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_embiggen_premium: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -204,7 +204,7 @@ mod r5865020_heroic {
         assert_eq!(mana(&s), MANA - PRICE);
     }
 
-    /// R5865020: it pays the dearer price.
+    /// R5865020: a Mighty play pays the dearer price and runs every option, in the order printed.
     #[test]
     fn r5865020_a_mighty_play_runs_every_option_in_order() {
         let mut s = board("vg-heroic", json!([HERO]));

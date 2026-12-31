@@ -402,8 +402,8 @@ const SINGLE_PLAYER_STAGES: &[SetStage] = &[SetStage::SinglePlayer];
 const HELD_SINGLE_PLAYER_STAGES: &[SetStage] = &[SetStage::HeldSinglePlayer];
 
 /// The `Shipped` and `Held` rows (R3114000) in catalog order (B2.2): a set keeps its place when it ships, so
-/// a seeded pick replays the same (R1420). R1178000, R1857000, R2194000, R3535000, R5235000, R5222000,
-/// R5680000, R5677000.
+/// a seeded pick replays the same (R1420). Meditative+ R1178000, Stinkyscape R1857000, Training Grounds
+/// R2194000, Stinkyscape+ R3535000, Felinors vs Humans R5235000, R5222000, Stinkyscape++ R5680000, R5677000.
 pub const CATALOG_SETS: [SetName; count_in(CATALOG_STAGES)] = sets_in(CATALOG_STAGES);
 
 /// R1420: `SHIPPED_SETS` lists it.
@@ -1145,7 +1145,7 @@ string_union! {
 }
 
 string_union! {
-    /// The one face a tuning may move a number on: Radiant (R749) or base (R1431).
+    /// The one face a tuning may move a number only it prints on: Radiant (R749) or base (R1431).
     pub enum ParamTunedOn {
         Radiant = "radiant",
         Base = "base",
@@ -1850,8 +1850,8 @@ pub struct TargetDecl {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub amount: Option<i32>,
-    /// Asked only when a chosen mode is listed (R90), if not always; #24's target belongs to its damage and
-    /// heal modes (§8 Conventions).
+    /// The modes this declaration belongs to, if not all: asked only when a chosen mode is listed
+    /// (R90); #24's target belongs to its damage and heal modes (§8 Conventions).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub for_modes: Option<Vec<String>>,

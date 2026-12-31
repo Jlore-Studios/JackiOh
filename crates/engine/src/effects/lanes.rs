@@ -223,7 +223,8 @@ fn linked_card(ctx: &crate::script::EffectContext<'_>, card: &LinkedCard) -> Opt
     }
 }
 
-/// R7770007 (VG #169): either Unit's death destroys the other (§4.5, R46); R78's reset ends it.
+/// R7770007 (VG #169): link two Units on the field so either's death destroys the other (§4.5, R46); R78's
+/// reset ends it.
 pub fn link_deaths(args: LinkDeathsArgs) -> Effect {
     Effect::new("linkDeaths", move |ctx| {
         let (Some(a), Some(b)) = (linked_card(ctx, &args.a), linked_card(ctx, &args.b)) else {

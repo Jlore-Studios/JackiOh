@@ -2381,12 +2381,12 @@ mod spec_11_r113_the_work_cursor_m3_gate {
     }
 }
 
-// R114 (§4.4 steps 5 to 9, R63).
+// R114: Trample into a unit with no health left (§4.4 steps 5 to 9, R63).
 
 mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
     use super::*;
 
-    /// Trample applies only to an attacker's own hit (R1750000).
+    /// An attacker's own hit, which Trample applies to (R1750000).
     fn attacking() -> Option<DamageFlags> {
         Some(DamageFlags {
             attacking: Some(true),

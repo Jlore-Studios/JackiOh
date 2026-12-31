@@ -433,7 +433,7 @@ fn a_held_pool_shift_rotates_the_marketplaces_set_lots() {
 fn r1853002_the_price_rule_and_an_offer_moves_within_a_tenth_as_it_is_rolled() {
     register();
     let price = |id: &str, radiant: bool| market_card_price(def_of(None, id), radiant);
-    // R3951003: each up to 108% of the designer's, to the nearest Credit.
+    // R3951003: each marked up to 108% of the designer's, to the nearest Credit.
     assert_eq!(price(FREE, false), 9, "a (0) card's 8 (R3047000)");
     assert_eq!(price(CHAOS, false), 16, "15");
     assert_eq!(price(FOUR, false), 49, "45");
@@ -905,7 +905,7 @@ fn r4410000_r1861000_a_card_that_pays_credits_is_quoted_after_the_resources_and_
     );
     credits(&mut state, P1, 10);
 
-    // After every Resource, each face in its range, every turn (R1861000's order).
+    // Quoted after every Resource, each face in its range, every turn (R1861000's order).
     let mut expected = resource_ids();
     expected.sort();
     expected.push(PAYS_CREDITS);
@@ -1098,7 +1098,7 @@ fn unlisted_of(state: &GameState) -> Vec<String> {
     unlisted_accepted(state, P1, &legal_actions(state, P1))
 }
 
-/// The oracle reads a list missing it.
+/// `legal` less `left_out`, as the oracle reads a list missing it.
 fn without_deal(legal: Vec<ActionBody>, left_out: &ActionBody) -> Vec<ActionBody> {
     assert!(legal.contains(left_out), "{left_out:?} was listed");
     legal.into_iter().filter(|body| body != left_out).collect()
@@ -1355,7 +1355,7 @@ fn r3047002_a_price_compounds_each_step_and_rounds_down_once() {
     assert_eq!(tuned_price(8, 3), 13);
     // Radiant first, then the percent: a Radiant (5) lot, 120, Buffed once.
     assert_eq!(tuned_price(2 * 60, 1), 144);
-    // A Buffed lot never falls below its price nor overflows.
+    // Within the bound a Buffed lot never falls below its price nor overflows.
     for base in MARKETPLACE_ZERO_COST_PRICE..=2 * market_card_price(&COST_DEFS[8], false) {
         for steps in 0..=MARKETPLACE_TUNE_MAX {
             assert!(tuned_price(base, steps) >= base, "{base} after {steps} Buffs");

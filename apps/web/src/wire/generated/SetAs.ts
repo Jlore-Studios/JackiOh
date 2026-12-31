@@ -2,8 +2,9 @@
 import type { RevealAt } from "./RevealAt";
 
 /**
- * R783004, R1040, R1044: what a face-down set Trap carries until revealed: its set turn, `echo` (R1045) and
- * `revealing`, its Spell text resolving now (face-up, or under Meditative #99, R3806000).
+ * R783004, R1040, R1044: what a face-down set Trap carries until revealed: `cloaked`, set turn, Echo (none
+ * since v0.3.7, R1045), and `revealing`, its Spell text resolving now (face-up, or under Meditative #99,
+ * R3806000).
  */
 export type SetAs = { reveal: RevealAt, setTurn: number, 
 /**

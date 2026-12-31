@@ -37,7 +37,7 @@ streak?: number,
 money?: MarketMoney, 
 /**
  * R2646000: the asking card's definition, to title the choice, only while the chooser may read it where
- * it is (`sourceId`'s test, R1088).
+ * it is (`sourceId`'s test, R1088). A view field: no hash moves.
  */
 sourceDefId?: string, 
 /**

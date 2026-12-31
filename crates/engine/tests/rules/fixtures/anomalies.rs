@@ -20,6 +20,7 @@ use super::resources::{ASTEROID, MYTHIC, RESOURCE_SCRIPTS, resources_catalog};
 pub const AIM_DAMAGE: i32 = 1;
 pub const ASK_DAMAGE: i32 = 4;
 pub const WARD_DAMAGE: i32 = 5;
+/// What the modal's Cry deals the enemy hero, by mode.
 pub const MODE_TWO: i32 = 2;
 pub const MODE_THREE: i32 = 3;
 pub const PROBE_LUCKY: i32 = 30;

@@ -1318,7 +1318,7 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
             .or_else(|| ctx.def_id.clone());
         // R9722000: set or absent, never `Some(false)`.
         let radiant = args.radiant.filter(|radiant| *radiant);
-        // R5239008: past versions are keyed by place.
+        // R5239008: with past versions, the whole offer is keyed by place.
         if let Some(past) = args.past_options.filter(|past| *past > 0) {
             let count = args.count.unwrap_or(DISCOVER_OPTIONS).max(0) as usize;
             let offered = past_mixed_offer(ctx, &asked, generating.as_deref(), count, past as usize);

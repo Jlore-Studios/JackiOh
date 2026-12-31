@@ -1047,8 +1047,8 @@ pub fn upgrade(args: TuneArgs) -> Effect {
 
 // KY's Constant: a number set outright (Classic+ #41)
 
-/// Classic+ #41: set a number as `tuning` (B3.4 rule 4): stats by the delta reaching `value` now, others by
-/// `tuning.set` (a Brittle count in force itself).
+/// Classic+ #41: set a number to `value` as `tuning` (B3.4 rule 4): stats by the delta reaching it now,
+/// others by `tuning.set` (a Brittle count in force set itself).
 fn write_number(ctx: &mut EffectContext<'_>, card_id: &str, number: &NumberRef, value: i32) {
     let Some(card) = find_instance(ctx.state, card_id).cloned() else {
         return;
@@ -1169,7 +1169,7 @@ pub struct SetNumberArgs {
     pub instance_id: Option<String>,
     pub which: NumberWhich,
     pub value: i32,
-    /// R8854002: `"random"` draws among `settable_numbers` alone, not every number not yet `value`.
+    /// R8854002: `"random"` draws among `settable_numbers` alone; absent, every number not yet `value`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub settable: bool,
 }
@@ -1375,7 +1375,7 @@ pub fn gain_keyword_for_good(args: GainKeywordForGoodArgs) -> Effect {
         let Some(target) = find_instance(ctx.state, &card_id).cloned() else {
             return;
         };
-        // R5226000, R5113000; its own text lands (R23).
+        // R5226000, R5113000: another Immutable card; its own lands (R23).
         if crate::restrictions::immutable_keeps_off(ctx, &target) {
             return;
         }

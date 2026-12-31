@@ -402,8 +402,8 @@ pub fn numbers_on(state: &GameState, card: &CardInstance) -> Vec<NumberOnCard> {
     out
 }
 
-/// R8854002: the numbers setting to `value` would change: live where the card is (R3888000), and not already
-/// at `value` within bounds.
+/// R8854002: `numbers_on` a set to `value` would change: live where the card is (R3888000), and not already
+/// what the set comes to within the number's bounds.
 pub fn settable_numbers(state: &GameState, card: &CardInstance, value: i32) -> Vec<NumberOnCard> {
     let Some(zone) = tune_zone_of(state, card) else {
         return Vec::new();

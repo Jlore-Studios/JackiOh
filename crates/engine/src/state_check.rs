@@ -1,4 +1,5 @@
-//! Deaths and the state check (SPEC §4.5, SURFACE §4), never run between one effect's hits (R59).
+//! Deaths and the state check (SPEC §4.5, SURFACE §4), run after each action, effect, trigger, cast-on-draw
+//! cast and combat, never between one effect's hits (R59).
 //!
 //! A Death hook (§4.5 step 3) can open a prompt (§9.3), so the pass resumes through `state.work` alone
 //! (R113): the hook's tail and the pass's rest (R68's order, reserved zones, report) park in one item of
@@ -409,9 +410,9 @@ fn prepare_body(card: &mut CardInstance, keeps: bool, face: Option<RebornFace>) 
 }
 
 /// §4.5 step 4: each collected Reborn unit returns to its reserved zone (Locked too: no play, R688) at 1
-/// health, reset (R78), its Cry unfired, summoning sick (R83).
+/// health without Reborn, reset (R78), Cry unfired, summoning sick (R83).
 fn reborn_step(sink: &mut EngineSink<'_>, pass: &DeathPass) {
-    // All return before any is set to 1 health, as layers read the others (R116, R89).
+    // All return before any is set to 1 health, so layers reading others (R116) leave each at 1 (R89).
     let mut back: Vec<(String, ZoneRef)> = Vec::new();
     for entry in &pass.reborn {
         // R563: a C+ #35 let the zone go: no return.
@@ -624,7 +625,8 @@ fn run_death_pass(sink: &mut EngineSink<'_>, pass: &mut DeathPass, at: Option<Pa
         );
 
         // A fused Death runs every ingredient's list (R77, R102). A pause parks the hook's rest with the
-        // pass, or the pass alone if its last effect asked; only the status tells which (R156).
+        // pass, or the pass alone if its last effect asked; the status tells which, as a nested pass parks
+        // its own item (R156).
         let first_event = sink.events.len();
         let status = {
             let mut ctx = make_context(
@@ -673,7 +675,7 @@ fn run_death_pass(sink: &mut EngineSink<'_>, pass: &mut DeathPass, at: Option<Pa
         return false;
     }
 
-    // These ask nothing. R3925000: at the cap only the zones go free.
+    // These ask nothing. R3925000: at the loop cap neither runs and the held zones go free.
     if crate::loop_cap::capped(sink) {
         release_reborn_zones(sink, pass);
         graveyard_step(sink, pass);
@@ -794,8 +796,8 @@ fn note_named_deaths(sink: &mut EngineSink<'_>, read: &[ReadCard]) {
     }
 }
 
-/// R4423000: the type it dies as when not its printed one (a set Cloaked card, R3777000; one in a unit zone a
-/// Unit, R383), read before any leaves (R89).
+/// R4423000: the type it dies as when not its printed one (a set Cloaked card a Trap or Field Trap, R3777000;
+/// one in a unit zone a Unit, R383), read before any leaves (R89).
 fn died_as(state: &GameState, card: &CardInstance) -> Option<CardType> {
     let now = crate::faces::card_type_of(state, card);
     (now != crate::faces::card_type_of_face(state, &card.def_id, card.radiant)).then_some(now)
@@ -831,12 +833,12 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
                 at: crate::zones::slot_of(sink.state, &unit),
                 token: crate::zones::is_unit_token(sink.state, &unit),
                 standing: crate::zones::stands_in_backrow(sink.state, &unit),
-                // R4665000: a card lying on a unit zone is not Animated.
+                // R4665000: a card lying on a unit zone dies as a backrow card.
                 animated: matches!(unit.zone, Zone::Field { row: Row::Units, .. })
                     && crate::faces::card_type_of_face(sink.state, &unit.def_id, unit.radiant)
                         != crate::CardType::Unit
                     && !crate::zones::lies_on_unit_zone(sink.state, &unit),
-                // R1849002: judged before any moves, so a dying aura card exiles itself.
+                // R1849002: judged before any moves, so a dying aura card exiles itself; not a Sacrifice.
                 exiled: cause == DeathCause::Collected
                     && crate::replacements::destroy_exiles(sink.state, &unit),
                 died_as: died_as(sink.state, &unit),
@@ -1208,7 +1210,7 @@ pub fn state_check(sink: &mut EngineSink<'_>) {
 }
 
 fn state_check_now(sink: &mut EngineSink<'_>) {
-    // R6554000: no card holds both Lucky and Unlucky.
+    // R6554000: no card holds both Lucky and Unlucky, whatever changed its face since it was last settled.
     crate::luck::settle_all(sink.state);
     // R7771000: natural ranks, while a ranked Field Spell stands; R7771003: Always Radiant.
     crate::ranks::settle_ranks(sink);
@@ -1223,7 +1225,7 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
         if sink.state.result.is_some() {
             return;
         }
-        // R3925000: the trip judged the board.
+        // R3925000: a check still going at the loop cap stops; the trip judged the board.
         if crate::loop_cap::halted(sink, pass) {
             capped_check(sink);
             return;
@@ -1314,7 +1316,8 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             if hero_check(sink) || crate::win_conditions::win_check(sink) {
                 return;
             }
-            // R3569000: Tears of the Kwzki Tree; R3908000: that can change what dies.
+            // R3569000: Tears of the Kwzki Tree turns every card Radiant; R3908000: that can change what
+            // dies, so the check restarts.
             if crate::effects::radiant::radiate_world(sink) {
                 continue;
             }

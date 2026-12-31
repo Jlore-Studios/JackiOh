@@ -11,8 +11,8 @@ export type TargetDecl = { kind: "target" | "hand" | "zone" | "tribute", min: nu
  */
 amount?: number, 
 /**
- * Asked only when a chosen mode is listed (R90), if not always; #24's target belongs to its damage and
- * heal modes (§8 Conventions).
+ * The modes this declaration belongs to, if not all: asked only when a chosen mode is listed
+ * (R90); #24's target belongs to its damage and heal modes (§8 Conventions).
  */
 forModes?: Array<string>, 
 /**

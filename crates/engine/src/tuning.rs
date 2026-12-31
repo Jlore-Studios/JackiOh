@@ -4,9 +4,9 @@
 //!
 //! `attack`/`health` are deltas beside the layer-4 buffs (max health on the field, the entering face
 //! elsewhere, B3.4 rule 6); `x` and `numbers` count steps per keyword, X or declared number (each
-//! `TUNE_X_STEP` or the number's own); `set` is KY's Constant's; `taken` is a countdown's (R4828000,
-//! `taken_of`). Number keys are camelCase, keyword keys capitalized, so never shared. The cost change is
-//! `costMod` (R65).
+//! `TUNE_X_STEP` or the number's own); `set` is KY's Constant's; `taken` what End Times' countdown took off
+//! its price since last use (R4828000). Number keys are camelCase, keyword keys capitalised, so never shared.
+//! The cost change is `costMod` (R65).
 
 use indexmap::IndexMap;
 

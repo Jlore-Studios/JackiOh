@@ -124,7 +124,7 @@ grants?: Array<string>,
  */
 hasDeath?: true, 
 /**
- * R9659001: only on a Unit with more than one attack a turn.
+ * R9659001: only on a Unit with more than one attack a turn, on both seats.
  */
 attacks?: AttacksView, 
 /**
@@ -171,6 +171,7 @@ trackedPlays?: Array<FaceUpPlay>,
  */
 heroic?: HeroicView, 
 /**
- * R7771000 (VG #209 to #213): `CardView.rank`.
+ * R7771000: its rank (VG #209 to #213), while a ranked Field Spell stands and once drawn; only on a card the
+ * viewer may read, a Unit's with its BOOSTs and shifts. The client draws it as a badge.
  */
 rank?: number, };

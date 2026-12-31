@@ -255,7 +255,7 @@ fn i6_a_hook_marker_naming_a_readable_card_s_former_definition_hides_nothing() {
 }
 
 /// R9157001: Units fused together are a token, so S #135 taking it beneath a Sack ends it (R11), in sight of
-/// both seats.
+/// both seats. It is judged by what it left as, not by the card it was before the Fuse.
 #[test]
 fn r9157001_a_fused_token_taken_beneath_a_card_was_public_as_it_went() {
     let mut state = playing("i6-held-token");
@@ -298,7 +298,8 @@ fn r9157001_a_fused_token_taken_beneath_a_card_was_public_as_it_went() {
     );
 }
 
-/// R1852005, R11: public as it went, whatever pieces its `starshipFused` events name.
+/// R1852005, R11: a Starship token a full library turned away was public as it went, whatever pieces its
+/// `starshipFused` events name beside its id.
 #[test]
 fn i6_a_starship_that_ceased_at_a_full_library_is_judged_by_itself_not_by_its_pieces() {
     let mut state = playing("i6-overflowed-starship");
@@ -339,8 +340,8 @@ fn i6_a_starship_that_ceased_at_a_full_library_is_judged_by_itself_not_by_its_pi
     );
 }
 
-/// R9157001, R11: one crushed beneath a Stack card (R5238003) vanishes with no event; the view judges it by
-/// its last Fuse too (R97).
+/// R9157001, R11: a Fused token that vanishes with no event of its own, as one crushed beneath a Stack card
+/// does (R5238003), is judged by what its last Fuse made it, as the view judges it (R97).
 #[test]
 fn r9157001_a_fused_token_that_vanished_unreported_is_judged_by_what_its_fuse_made_it() {
     let mut state = playing("i6-vanished-fused");
@@ -390,7 +391,8 @@ fn exertion_state(seed: &str, attacker_def: &str) -> (GameState, String, String)
     (state, attacker.id, defender.id)
 }
 
-/// I2/I12 hold `def_id`'s kill credit speculative until the settled state proves a refresh.
+/// `def_id`'s no-refresh `afterAttack`: I2/I12 hold its kill credit speculative until the settled state
+/// proves a refresh.
 fn register_no_refresh_after_attack(def_id: &str) {
     let mut scripts = registered_scripts().clone();
     scripts.insert(
@@ -590,7 +592,7 @@ fn i12_effect_switches_and_forced_attacks_spend_nothing() {
     );
 }
 
-/// #7276: forced attacks past the allowance count none.
+/// Fuzz seed 18 (#7276): forced attacks past the allowance count none, so a later Windfury leaves one.
 #[test]
 fn r7167000_i2_forced_attacks_past_the_allowance_leave_a_later_windfurys_attack() {
     let (mut state, attacker_id, defender_id) = exertion_state("i2-forced-past", "fx-1");
@@ -1742,7 +1744,8 @@ fn r9157007_i16_a_play_the_games_end_cut_off_leaves_its_choices_on_its_card() {
     only(&i16(&state), &id, &["R78", "damage"]);
 }
 
-/// R3566004: kept there for Flashback; field damage stays a leftover (R78).
+/// R3566004: a card evolved in its graveyard keeps its Evolve's buff, keywords and stats there for Flashback;
+/// field damage stays a leftover (R78).
 #[test]
 fn r3566004_i16_a_card_evolved_in_its_graveyard_keeps_what_its_evolve_gave() {
     let mut state = playing("i16-evolved");
@@ -1759,7 +1762,8 @@ fn r3566004_i16_a_card_evolved_in_its_graveyard_keeps_what_its_evolve_gave() {
     only(&i16(&state), &id, &["R78", "damage"]);
 }
 
-/// R3920000: S+ #6.2, returned to hand by TG #55.
+/// R3920000: a card evolved in a graveyard or exile pile drops its Evolve on reaching a hand or library
+/// (handicapped fuzz seed 2788: S+ #6.2, back in hand by TG #55).
 #[test]
 fn r3920000_a_card_evolved_in_a_pile_reaches_a_hand_or_a_library_as_its_printed_card() {
     for from in [ZoneName::Graveyard, ZoneName::Exile] {
@@ -1888,7 +1892,7 @@ fn i16_a_hand_card_holding_giga_a_half_a_damage_chain_or_evolved_is_one_leftover
 }
 
 /// R3548001: a Woozy draw is stamped before the hand and may carry the stamp, unread, into a library; R78's
-/// reset drops it elsewhere.
+/// reset drops it off the field and in a graveyard or exile pile.
 #[test]
 fn i16_a_hand_or_library_card_may_hold_a_woozy_stamp_but_a_graveyard_or_exile_card_may_not() {
     let stamp = WoozyStamp {
@@ -2702,7 +2706,7 @@ fn r5453000_i18_would_die_replacement_is_skipped_only_where_it_answers() {
     );
 }
 
-/// It answers only a blow lethal to its own hero.
+/// The 5/10's cancel answers only a blow lethal to its own hero, never an attack on it.
 #[test]
 fn r5453000_i18_lethal_hit_replacement_is_skipped_only_where_it_answers() {
     assert_i18_by_run(
@@ -2838,7 +2842,8 @@ fn r5453000_i18_ally_attack_is_skipped_only_where_it_runs() {
     );
 }
 
-/// R3543003: "this may attack again" uses the "After this attacks" runner with no card text.
+/// R3543003: a Frenzy kill's "this may attack again" goes through the "After this attacks" runner with no
+/// card text, so no run is reported and I18 judges the attack.
 #[test]
 fn r5453000_i18_a_frenzy_kill_reports_no_run_and_is_judged() {
     use super::fixtures::flexible_evasive_frenzy::{FRAIL, FRENZIED, GRUNT, register_fef_fixtures};
@@ -3010,8 +3015,8 @@ fn r4555001_i18_an_attack_on_a_unit_by_a_reflector_is_not_judged() {
     );
 }
 
-/// R5865854: damage set aside (Vainglorious #66 Baron, R5865213), or a side that chains its Units
-/// (Vainglorious #61 Churnwalker, R5865211, R5865212).
+/// R5865854: an attack whose damage is set aside (Vainglorious #66 Baron, R5865213) is not judged by I18,
+/// nor one on a side that chains its Units (Vainglorious #61 Churnwalker, R5865211, R5865212).
 #[test]
 fn r5865854_i18_an_attack_on_new_vg_combat_is_not_judged() {
     for flags in [
@@ -3112,9 +3117,10 @@ fn r4318000_r4379000_i18_an_attack_whose_settled_deaths_bring_a_card_in_is_not_j
     }
 }
 
-/// R4379000: a Cleave neighbour's hit (§4.4 step 10) or a sweep's (R3554008, on a Unit or the hero) kills the
-/// Unit whose aura holds the target up, or that Unit is out of reach: the forecast settles the post-combat
-/// state check, foretelling the target's fall a pass later.
+/// R4379000 (fuzz seed 6180): an attack whose other hit (a Cleave neighbour's, §4.4 step 10; a sweep's,
+/// R3554008, on a Unit or the hero) kills the Unit whose aura holds its target up is still judged, as is one
+/// with that Unit out of reach: the forecast settles the post-combat state check, foretelling the target's
+/// fall a pass later.
 #[test]
 fn r4379000_i18_judges_an_attack_whose_other_hits_take_away_a_combatant_s_aura() {
     for (seed, sweeps, aimed_at_hero) in [
@@ -3265,7 +3271,7 @@ fn r4111000_played_attack_reads_a_return_and_an_exile_as_gone_and_an_alternative
     let read = PlayedAttack::read(&[hit(&defender, 3)], &exiled, &attacker, &defender, &[]);
     assert!(read.kills, "{read}");
 
-    // A game won another way over a standing hero (R850).
+    // A game won another way over a standing hero is no kill (R850).
     let mut alt_win = state.clone();
     alt_win.players[P2].hero.health = 5;
     alt_win.result = Some(GameResult {
@@ -3678,7 +3684,8 @@ mod i19 {
         events
     }
 
-    /// R4454000: only in the list that made the move (a card hook's, which the record spans, R5500000).
+    /// R4454000: a board swap or rotation carries a Dormant card whole, in the list that made it (a card
+    /// hook's, which the record spans, R5500000).
     #[test]
     fn r4454000_a_board_swap_and_a_rotation_carry_a_dormant_card_and_i19_allows_it() {
         let (before, id) = dormant_board("r4454000-swap");
@@ -4162,8 +4169,9 @@ mod i19 {
         (before, id, swept, exiled)
     }
 
-    /// R5500000: I19 reads which list pushed each change off the run record, not the markers: another card's
-    /// unmarked list (a delayed effect, a prompt's continuation) reaches, and a game step is no card's.
+    /// R5500000: I19 reads which card's list pushed each change off the run record, not the markers: an exile
+    /// inside a sweep's marker window from another card's unmarked list (a delayed effect, a prompt's
+    /// continuation) is that card's reach, and one from a game step no card's.
     #[test]
     fn r5500000_an_exile_another_list_pushes_inside_a_sweep_s_marker_window_is_a_reach() {
         let (before, id, swept, exiled) = swept_board("r5500000-window");
@@ -4185,8 +4193,8 @@ mod i19 {
         );
     }
 
-    /// R5500000: lawful once the record names the sweep (a continuation, a standing trigger), else a reach by
-    /// no card.
+    /// R5500000: a sweep's exile in a list no `hookResolving` marks (a continuation, a standing trigger) is
+    /// lawful once the record names the sweep, else a reach by no card.
     #[test]
     fn r5500000_a_sweep_s_exile_in_a_list_no_marker_opens_is_lawful() {
         let (before, id, swept, exiled) = swept_board("r5500000-unmarked");
@@ -4490,7 +4498,9 @@ mod i19 {
         );
     }
 
-    /// R4524001: the snapshot may hold it awake (R4454002); not before the restore or on an unrestored side.
+    /// R4524001: after a restore, a card Dormant on a restored side may be reached for the rest of the step,
+    /// as the snapshot may hold it awake (R4454002; handicapped seed 1573); not before the restore or on an
+    /// unrestored side.
     #[test]
     fn r4524001_after_a_restore_its_sides_dormant_cards_may_be_reached_for_the_rest_of_the_step() {
         let (before, id) = dormant_board("r4524001");
@@ -6366,9 +6376,10 @@ mod i21 {
         );
     }
 
-    /// R5344007: FvH #100 casts a card Meditative #40 Feng Shui punishes, its hit landing after the
-    /// `cardResolved` (R983). The record names the judge for it (`rules::feng_shui`'s `r5344007_…`); one left
-    /// in the Spell's list is the Spell's.
+    /// R5344007 (fuzz seed 11575): FvH #100 casts a card Meditative #40 Feng Shui punishes, whose hit after
+    /// the `cardResolved` (R983) lands on a Unit Immune to Spells. The record names the judge for it
+    /// (`rules::feng_shui`'s `r5344007_…`), so it is the Field Spell's; one left in the Spell's list is the
+    /// Spell's.
     #[test]
     fn r5344007_a_feng_shui_s_hit_after_a_punished_play_resolves_is_no_spell_s() {
         let (state, id) = immune_board("r5344007");
@@ -6422,8 +6433,9 @@ mod i21 {
         only(&i21(&state, &punished, &state), &id, &["I21", "damage", SPELL]);
     }
 
-    /// R5928000: the fatigue hit (§2.4, from no source) is redirected onto an immune Shield Layer; the
-    /// `fatigue` before it is still the Spell's list's.
+    /// R5928000 (fuzz seed 14243): a Spell draws from an empty library, and the fatigue hit (§2.4, from no
+    /// source) is redirected onto an immune Shield Layer. The record names no card for the hit, so I21 never
+    /// reads it as the Spell's; the `fatigue` before it is still the Spell's list's.
     #[test]
     fn r5928000_a_fatigue_hit_a_spell_s_draw_deals_is_no_card_s_in_the_run_record() {
         use jackioh_engine::effects::{DrawArgs, draw};
@@ -6626,8 +6638,9 @@ mod i21 {
         );
     }
 
-    /// R4604012: Meditative #49.1's Cry Nerfs the immunity away. Without it, or by a Spell's own Nerf, it is
-    /// a reach.
+    /// R4604012 (handicapped fuzz seed 3928): a Nerf in a Unit's run (Meditative #49.1's Cry) takes an immune
+    /// Unit's Immune to Spells away, so a Spell's exile after is no reach. Without the Nerf the exile is a
+    /// reach, and so is a Spell's own Nerf.
     #[test]
     fn r4604012_once_a_nerf_takes_a_unit_s_immune_to_spells_away_a_spell_s_later_reach_is_lawful() {
         let (state, id) = immune_board("r4604012");
@@ -6658,7 +6671,8 @@ mod i21 {
         );
     }
 
-    /// R9157004: Catherine (VG #44) Vanilla'd it in place. A Spell's own Vanilla of it is a reach.
+    /// R9157004 (handicapped fuzz seed 18430): Catherine (VG #44) Vanilla'd an immune Unit, in place, so a
+    /// Spell's exile after is no reach. A Spell's own Vanilla of it is.
     #[test]
     fn r9157004_once_an_immune_unit_is_vanilla_d_a_spell_s_later_reach_is_lawful() {
         let (state, id) = immune_board("r9157004");
@@ -6685,7 +6699,8 @@ mod i21 {
         );
     }
 
-    /// R9157006: Lyra's Bright Bulwark. Before her Cry, or outside her zones, the reach is still a finding.
+    /// R9157006 (handicapped fuzz seed 23078): Lyra's Bright Bulwark made an immune Unit beside her Vanilla,
+    /// so a later Spell destroyed it. Before her Cry, or outside her zones, the reach is still a finding.
     #[test]
     fn r9157006_once_a_bulwark_makes_an_immune_unit_vanilla_a_spell_s_later_reach_is_lawful() {
         let (state, id) = immune_board("r9157006");
@@ -6752,8 +6767,8 @@ mod i21 {
         );
     }
 
-    /// R5575004: FvH #7 Whimsy!'s grant. Before the turn start, or on a Unit immune by its own keyword, it is
-    /// a reach.
+    /// R5575004 (handicapped fuzz seed 2603): a Spell after the turn start ending a timed grant of Immune to
+    /// Spells (FvH #7 Whimsy!) is no reach; before it, or on a Unit immune by its own keyword, it is.
     #[test]
     fn r5575004_once_a_turn_s_start_ends_a_timed_grant_of_immune_to_spells_a_spell_s_reach_is_lawful() {
         let immune = || vec![Keyword::ImmuneToSpells];
@@ -6860,8 +6875,8 @@ mod i21 {
         );
     }
 
-    /// R5560001 (#5560): even if a grant makes it immune again by the step's end; while one aura card stands,
-    /// a reach is a finding.
+    /// R5560001 (#5560): a Unit Immune to Spells through aura cards alone is free once every one has left the
+    /// field, though a grant makes it immune again by the step's end; while one stands, a reach is a finding.
     #[test]
     fn r5560001_once_every_aura_card_giving_a_unit_its_immunity_leaves_a_spell_s_later_reach_is_lawful() {
         let mut state = playing("r5560001");
@@ -8305,8 +8320,9 @@ mod i23 {
         }
     }
 
-    /// R7619010: VG #37 Ardan in The Gauntlet is judged by its own keywords in the exile, where the "while"
-    /// does not hold. One printing Indestructible is still judged.
+    /// R7619010 (fuzz seed 17260): a Unit Indestructible only "while" it stands somewhere (VG #37 Ardan in The
+    /// Gauntlet) and Nerfed after that lapsed, then exiled, is judged by its own keywords in the exile, where
+    /// the "while" does not hold: lawful. One printing Indestructible, Nerfed and exiled alike, is still judged.
     #[test]
     fn r7619010_a_card_immutable_only_while_on_the_field_nerfed_then_exiled_is_judged_where_it_now_is() {
         use jackioh_engine::zones::{MoveToZoneOptions, OffFieldZone, move_to_zone};
@@ -8351,9 +8367,10 @@ mod i23 {
         }
     }
 
-    /// R7619010: VG #37 Ardan in The Gauntlet, transformed after its gate was, is judged on the end state,
-    /// where the "while" does not hold. Judged still: with its gate standing at the end, or printing
-    /// Indestructible.
+    /// R7619010 (handicapped fuzz seed 16724): a Unit Indestructible only "while" another card stands (VG #37
+    /// Ardan in The Gauntlet), transformed away in the step that first transformed that card away, is judged
+    /// on the end state, where the "while" does not hold: lawful. Judged still: the same card with its gate
+    /// standing at the end, and one printing Indestructible.
     #[test]
     fn r7619010_a_card_immutable_only_while_its_gate_stands_transformed_away_after_it_is_lawful() {
         use jackioh_engine::zones::remove_from_any_zone;
@@ -9249,7 +9266,7 @@ mod i23 {
         }
     }
 
-    /// Nor does a cardless run's, as I21 reads it.
+    /// I21's reading: an event no span covers, a game step's and a cardless run's are no card's own.
     #[test]
     fn r6620000_an_event_no_span_covers_or_a_game_step_pushed_backs_nothing() {
         let (state, ids) = holders("r6620000-uncovered");
@@ -9282,7 +9299,8 @@ mod i23 {
                 &["I23 Immutable record changed", "buffs", by],
             );
         }
-        // The innermost span decides.
+        // The innermost span decides: its own run inside a game step's backs, a game step inside its own
+        // does not.
         let own_inside = [RunSpan::game(0..3, GameStep::Combat), run_by(1..2, id, &def)];
         let three = [buffed(&ids[1], 0, 0), buffed(id, 1, 1), buffed(&ids[1], 0, 0)];
         assert_eq!(i23_in(&state, &three, &after, &own_inside), Vec::<String>::new());
@@ -10803,7 +10821,7 @@ mod i14_branch_listing {
         }
     }
 
-    // Duos: each duel a branch changes is held to it in its own name.
+    // Duos: each duel a branch changes is held to the same branch listing in its own name.
     mod duos_branches {
         use super::super::*;
         use super::{clear_play_reasons, inject_usable_activation, stray_play_reason};

@@ -19,7 +19,7 @@ use crate::wire::{
 
 /// §2.6, R1705000
 pub const DECK_SIZE: i32 = 25;
-/// R1705003: §2.6's, for refolding older games.
+/// R1705003: §2.6's earlier deck size, for refolding older games.
 pub const EARLIER_DECK_SIZE: i32 = 20;
 /// R1705000: for an AI seat (§9.9).
 pub const MEDIUM_EXTRA_DECK_CARDS: i32 = 5;
@@ -98,8 +98,8 @@ pub const BUSTED_CODE_LINES: usize = 100;
 /// R1846000: complicated past this (S #111); `crates/cards/build.rs` reads this line.
 pub const COMPLICATED_CODE_LINES: usize = 60;
 
-/// R5558000: a Simple card's most (`catalog::Complexity`), counted as `COMPLICATED_CODE_LINES`;
-/// `crates/tools/src/card_lists.rs` reads this line.
+/// R5558000: a Simple card's most script code lines (`catalog::Complexity`), counted as
+/// `COMPLICATED_CODE_LINES` counts them. `crates/tools/src/card_lists.rs` reads this line.
 pub const SIMPLE_LEVEL_CODE_LINES: usize = 20;
 
 /// R5558000: a Standard card's most. Involved runs to `COMPLICATED_CODE_LINES`, Complicated to
@@ -189,7 +189,7 @@ pub const GLITCH_OUTCOMES: &[GlitchOutcome] = &[
 
 /// R5 (decide): any unit may attack any enemy unit or hero, subject to Taunt.
 pub const LANE_RESTRICTED_ATTACKS: bool = false;
-/// R1 (decide): played from hand or cast by an effect.
+/// R1 (decide): Cry fires only when played from hand or cast by an effect.
 pub const CRY_ON_PLAY_ONLY: bool = true;
 /// R14 (decide): units and backrow, independent.
 pub const ROTATION_RING: &str = "two-rings";
@@ -400,7 +400,7 @@ pub struct Handicap {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hero_health: Option<i32>,
-    /// R2201000: a health floor, set only by `TUTORIAL_HUMAN`.
+    /// R2201000: this seat's hero's health floor, set only by `TUTORIAL_HUMAN`; absent, hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hero_floor: Option<i32>,
@@ -410,11 +410,12 @@ pub struct Handicap {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub pool_hold: Option<bool>,
     /// R2533000 (replacing R2433000's `coreOnly`): plays, sets or casts only TUTORIAL_CARD_SET cards outside
-    /// TUTORIAL_BARRED_RARITIES, however obtained; the tutorial opponent's.
+    /// TUTORIAL_BARRED_RARITIES, however obtained; the tutorial opponent's; absent, hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tutorial_cards_only: Option<bool>,
-    /// R2433001: replaces MAX_COPIES on a lesson's seats (`TUTORIAL_HUMAN`, `AI_TUTORIAL` since R2533001).
+    /// R2433001: copies per card id, for MAX_COPIES; a lesson's seats' (`TUTORIAL_HUMAN`, `AI_TUTORIAL` since
+    /// R2533001); absent, hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_copies: Option<i32>,
@@ -795,7 +796,7 @@ pub const RANK_BONUSES: [RankBonus; 10] = [
         ..NO_RANK_BONUS
     },
 ];
-/// R1160 (Meditative #84, ME-TUNEMULT): each row moves once.
+/// R1160 (Meditative #84, ME-TUNEMULT): no multiplier, each row moves once.
 pub const TUNE_MULTIPLIER_NONE: i32 = 1;
 /// R1160: the base face's, on Buffs and Nerfs.
 pub const VOLATILITY_TUNE_MULTIPLIER: i32 = 2;
@@ -1151,8 +1152,9 @@ pub const MONEY_MACHINE_ODDS: &[RollOdds] = &[
     },
 ];
 
-/// R5680002 (Stinkyscape++ #17 and #18): what an Ice Miner gains; config, not params, adding to 100. Neither
-/// rolls over all Resources (`ResourceDef.rolls`), so only this table gives one.
+/// R5680002 (Stinkyscape++ #17 and #18, the Ice Miners): the Water or Heavy Water an Ice Miner gains, worst to
+/// best, so a positive net luck keeps Heavy Water; config, not params, adding to 100. Neither rolls over all
+/// Resources (`ResourceDef.rolls`), so this table is the only roll that gives one.
 pub const ICE_MINER_ODDS: &[RollOdds] = &[
     RollOdds {
         def_id: "stinkyscapeplusplus-t-water",
@@ -1164,8 +1166,9 @@ pub const ICE_MINER_ODDS: &[RollOdds] = &[
     },
 ];
 
-/// R7776000 (Vainglorious #180.1 to #180.4): every "random Minion" summon, the designer's odds (Stabby,
-/// Shooty, Big, Captain); config, not params, adding to 100.
+/// R7776000 (Vainglorious #180.1 to #180.4, the Minions): the Minion every "random Minion" summons, the designer's
+/// odds, worst to best (Stabby, Shooty, Big, Captain), so a positive net luck keeps the rarer; config, not
+/// params, adding to 100.
 pub const MINION_ODDS: &[RollOdds] = &[
     RollOdds {
         def_id: "vainglorious-180-1",
@@ -1203,7 +1206,7 @@ pub const JADE_ASCEND_AT: i32 = 10;
 /// R962: what ME-JADE summons and ascends (Meditative #39.5).
 pub const JADE_BEAUTY_DEF_ID: &str = "meditative-039-5";
 
-/// R382: in percent (Rotten < … < Mythic).
+/// R382: each Grape's chance in percent, worst to best (Rotten < … < Mythic), so Lucky keeps the later.
 pub const GRAPE_ODDS: &[GrapeOdds] = &[
     GrapeOdds {
         def_id: "classicplus-065-1",
@@ -1287,7 +1290,7 @@ pub const CHAOS_STINKY_DEATH_WATCH_CAP: i32 = 3;
 /// §8.10 row 150 entry 8, R2176001: per player, its terminator (REVIEW A3.6): R28 caps each cast, but each
 /// Acclaimed kill starts another.
 pub const CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN: i32 = 5;
-/// §8.10 row 150 entry 6, R5700057: random Stinkyscape Units summoned.
+/// §8.10 row 150 entry 6, R5700057: random Human Stinkyscape Units summoned.
 pub const CHAOS_STINKY_HUMANS: i32 = 5;
 /// §8.10 row 150 entry 8, R5700057: Siva 1s (S #87), before the watch.
 pub const CHAOS_STINKY_SIVAS: i32 = 2;
@@ -1373,7 +1376,7 @@ pub const CHAOS_MS_CARD_COST: i32 = 0;
 pub const CHAOS_MS_PAPERCLIP_REPLENISH: i32 = 2;
 /// §8.12 row 142 entry 3: random Radiant ones, made GIGA.
 pub const CHAOS_MS_GIGA_UNITS: i32 = 2;
-/// §8.12 row 142 entry 3, R5700056: printed (any before #5700).
+/// §8.12 row 142 entry 3, R5700056: the least printed cost of those Units (any before #5700).
 pub const CHAOS_MS_GIGA_MIN_COST: i32 = 3;
 /// §8.12 row 142 entry 5: mana, after the Terminus cards (§6.3 Refresh, R364), absent a `replenish`
 /// (R4783032).
@@ -1442,10 +1445,10 @@ pub const CHAOS_UNIT_COUNT: i32 = 3;
 pub const CHAOS_UNIT_COST: i32 = 3;
 /// §8 #95: since #7203 (R7203008); a hero heal has no cap (§6.3 Heal).
 pub const CHAOS_HEAL: i32 = 35;
-/// R7203008: before #7203 (`CHAOS_EFFECTS_BEFORE_7203`).
+/// R7203008: its 50 before #7203 (`CHAOS_EFFECTS_BEFORE_7203`), as the Rush Tokens' 3.
 pub const CHAOS_HEAL_BEFORE_7203: i32 = 50;
 pub const CHAOS_RUSH_TOKENS_BEFORE_7203: i32 = 3;
-/// R5700053: before #5700 (`CHAOS_EFFECTS_BEFORE_5700`).
+/// R5700053: its 30 before #5700 (`CHAOS_EFFECTS_BEFORE_5700`), as the next.
 pub const CHAOS_HEAL_BEFORE_5700: i32 = 30;
 pub const CHAOS_RUSH_TOKENS_BEFORE_5700: i32 = 5;
 /// §8 #95: after "draw your whole library".
@@ -1793,7 +1796,7 @@ pub const MARKETPLACE_ADDED_SET_LOT_COUNT: i32 = 4;
 pub const MARKETPLACE_OFFER_STOCK: i32 = 1;
 /// R1853002, R3047000: up to `MARKETPLACE_FULL_PRICE_MANA`.
 pub const MARKETPLACE_CREDITS_PER_MANA: i32 = 10;
-/// R1853002: priced at `MARKETPLACE_CREDITS_PER_MANA`.
+/// R1853002: the cost through which mana is priced at `MARKETPLACE_CREDITS_PER_MANA`.
 pub const MARKETPLACE_FULL_PRICE_MANA: i32 = 4;
 /// R1853002, R3047000: past `MARKETPLACE_FULL_PRICE_MANA`.
 pub const MARKETPLACE_CREDITS_PER_MANA_PAST: i32 = 15;
@@ -1807,7 +1810,7 @@ pub const MARKETPLACE_MARKUP_PERCENT: i32 = 108;
 pub const MARKETPLACE_BOUGHT_COST: i32 = 0;
 /// R1853001: per lot.
 pub const MARKETPLACE_RADIANT_CHANCE: f64 = 0.2;
-/// R1853002: a multiple of the base face's price.
+/// R1853002: a Radiant lot's price, as a multiple of its base face's.
 pub const MARKETPLACE_RADIANT_PRICE_MULTIPLIER: i32 = 2;
 /// R1853002: the per-turn drift is the base over this, rounded down.
 pub const MARKETPLACE_PRICE_SPREAD_DIVISOR: i32 = 10;
@@ -2530,7 +2533,7 @@ pub const ADJUSTED_WIN_RATE_CENTER: f64 = 0.5;
 /// under half at ~100 games seen and 100 not, nearly all at thousands.
 pub const ADJUSTED_WIN_RATE_PRIOR_SPREAD: f64 = 0.05;
 
-/// R3022000: what a field's centre and spread are read from; below it R2777000's centre and prior
+/// R3022000: fewest cards a field's centre and spread are read from; below it R2777000's centre and prior
 /// (`ADJUSTED_WIN_RATE_PRIOR_SPREAD`) hold.
 pub const ADJUSTED_FIELD_MIN_CARDS: usize = 30;
 

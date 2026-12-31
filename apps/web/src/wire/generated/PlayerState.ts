@@ -134,8 +134,8 @@ lostRefreshThrough?: number,
  */
 manaCrystals?: number, 
 /**
- * Jlore Jlards (§19.2): the mana this turn's Currency cards in hand gave, standing for the crystals in
- * `mana.max`.
+ * Jlore Jlards (§19.2): the mana the Currency cards of this turn's hand gave, which stands for the crystals
+ * in `mana.max`; absent in every other game.
  */
 resourceMana?: number, 
 /**

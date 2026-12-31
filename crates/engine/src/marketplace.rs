@@ -266,8 +266,8 @@ pub fn roll_offers(
         for (_, ids) in lots.iter_mut() {
             ids.retain(|id| offers.iter().all(|offer| offer.def_id != *id));
         }
-        // R6369000: a format game draws from lots with an unoffered fit while any is left, then from every
-        // remaining id, as other games do.
+        // R6369000: a format game rolls among the lots with an unoffered fit and offers a fit, while any is
+        // left; then every remaining id, as other games do.
         let fits = |id: &&'static str| find_def(Some(state), id).is_some_and(crate::catalog::in_pool_format);
         let preferring =
             crate::catalog::pool_format().is_some() && lots.iter().any(|(_, ids)| ids.iter().any(fits));
@@ -488,7 +488,7 @@ fn item_offers(
     offers
 }
 
-/// R3047001: the card a buy adds to hand, costing (0).
+/// R3047001: the card a buy adds: `def_id` for `player`, in their hand, Radiant as the lot, costing (0).
 fn bought_card(ids: &mut impl NextId, def_id: &str, player: PlayerId, radiant: bool) -> CardInstance {
     let mut card = new_instance(ids, def_id, player, Zone::Hand { player });
     card.radiant = radiant;
@@ -663,7 +663,8 @@ pub fn sell_quote(state: &GameState, card: &CardInstance) -> Option<i32> {
     Some(if card.radiant { quote.radiant } else { quote.base })
 }
 
-/// R2250002: with market places; `marketBuy { offer }` indexes this list, so hidden lots never move it.
+/// R2250002: `player`'s lots with market places; `marketBuy { offer }` indexes this list, so others' hidden
+/// lots never move it.
 pub fn offered_to(market: &Marketplace, player: PlayerId) -> impl Iterator<Item = (usize, &MarketOffer)> {
     market
         .offers
@@ -746,7 +747,7 @@ fn land_offer_tuning(sink: &mut EngineSink<'_>, instance_id: &str, lot: &MarketO
     // R6554000: Lucky and Unlucky settle as each Upgrade did.
     crate::luck::settle(sink.state, instance_id);
     for change in upgrades {
-        // As in `tune_once`: no news on a card every seat reads.
+        // As in `tune_once`: a change that moved nothing on a card every seat reads goes unreported.
         if *change == TuningChange::None && hidden_from.is_empty() {
             continue;
         }

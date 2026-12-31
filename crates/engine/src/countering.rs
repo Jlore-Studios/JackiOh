@@ -20,8 +20,8 @@ pub fn countered_this_turn(state: &crate::state::GameState, card: &CardInstance)
         .unwrap_or(0)
 }
 
-/// The first trap countering `against`, in R68's order: another side's, its `perTurn` unspent (R386) or
-/// unlimited (`counters_ranged_all`).
+/// The first trap countering for anyone but `against`, in R68's order: another side's, its `perTurn` unspent
+/// (R386) or unlimited (`counters_ranged_all`).
 fn counter_for(state: &crate::state::GameState, against: PlayerId) -> Option<CardInstance> {
     crate::traps::traps_in_order(state)
         .into_iter()

@@ -581,7 +581,7 @@ fn side_without(side: &mut SideSnapshot, self_id: &str) {
     }
 }
 
-/// R3550007: Bogos Binted's Cry, noting its side for its Death.
+/// R3550007: Bogos Binted's Cry: its side without itself, for its Death.
 pub fn snapshot_side() -> Effect {
     Effect::new("snapshotSide", move |ctx: &mut EffectContext<'_>| {
         let controller = ctx.controller;

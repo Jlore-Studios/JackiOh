@@ -1880,7 +1880,7 @@ mod r1160_tune_multiplier {
     }
 }
 
-/// #1748: a permanent in play paid its price.
+/// #1748: a permanent in play paid its price: only in hand does a Nerf or Buff draw the cost row.
 mod r1748000_in_play {
     use super::*;
 

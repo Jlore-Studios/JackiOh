@@ -272,8 +272,8 @@ pub fn attack(state: &mut GameState, attacker_id: &str, target_id: &str) -> Resu
     })
 }
 
-/// R9253000: `player`'s Starship launches now: no Unit left and pieces enough (R9264002), a card asked, or it
-/// needs no more pieces; and a zone is free.
+/// R9253000: `player`'s Starship launches now: no Unit left and pieces enough (R9264002), a card asked, or
+/// a Unit's own launch number is reached; and a zone is free for it.
 fn launch_is_due(state: &GameState, player: PlayerId) -> bool {
     let Some(waiting) = state
         .skirmish

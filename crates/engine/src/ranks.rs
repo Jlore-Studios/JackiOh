@@ -106,7 +106,7 @@ fn rank_under(state: &GameState, sources: &[RankSource], card: &CardInstance) ->
     Some(rank.max(RANK_MIN))
 }
 
-/// R7771000: a card's rank now, `None` while the system is off or before a draw.
+/// R7771000: a card's rank now, `None` while the system is off or before the rank is drawn.
 pub fn rank_of(state: &GameState, card: &CardInstance) -> Option<i32> {
     // No card holds a natural rank until a ranked Field Spell has stood, so other games never scan.
     card.rank?;

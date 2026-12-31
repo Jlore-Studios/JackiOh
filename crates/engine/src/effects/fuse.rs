@@ -322,7 +322,7 @@ fn fuse_random_ingredient(
     let Some(picked) = ctx.sink.rng.pick(&pool).cloned() else {
         return;
     };
-    // A library pick's phantom keeps these.
+    // A library pick's phantom keeps radiant flag, tuning and enchantments.
     let ingredient = match picked.zone {
         Zone::Library { player } => {
             let mut phantom = new_instance(

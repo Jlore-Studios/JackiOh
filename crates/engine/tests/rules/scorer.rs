@@ -695,7 +695,7 @@ mod r5183000_the_armor_wears_hit_by_hit {
     #[test]
     fn r5183000_a_charge_body_is_lethal_once_the_boards_hit_wears_the_armor() {
         for main in [false, true] {
-            // No dry run reads the printed Charge body; in the main phase the dry run plays it.
+            // Without a dry run the printed Charge body is read; in the main phase the dry run plays it.
             let at = |health: i32| {
                 let mut state = game("r5183000-charge", &[costly_charger()]);
                 if main {
@@ -1269,7 +1269,7 @@ mod r636_windfury_hits_in_the_scorer {
     #[test]
     fn r636_a_charge_windfury_body_counts_two_hits() {
         for main in [false, true] {
-            // No dry run reads the printed face; in the main phase the dry run plays it.
+            // Without a dry run the printed face is read; in the main phase the dry run plays it.
             let at = |health: i32| {
                 let mut state = game("r636-charge-windfury", &[duelist()]);
                 if main {

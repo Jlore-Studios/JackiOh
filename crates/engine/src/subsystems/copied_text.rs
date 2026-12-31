@@ -180,7 +180,8 @@ pub fn copied_casts_on_draw(state: &GameState, card: &CardInstance) -> bool {
         == Some(true)
 }
 
-/// R545: whether a play chooses X for an X-cost copied Spell no `cost` hook fixes (§2.3, R43).
+/// R545: whether a play chooses X for an X-cost copied Spell no `cost` hook fixes (§2.3, R43); the copier
+/// pays its own price.
 pub fn copied_chooses_x(state: &GameState, card: &CardInstance) -> bool {
     let Some(copy) = copied_text_of(state, card) else {
         return false;

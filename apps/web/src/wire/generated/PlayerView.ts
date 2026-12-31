@@ -64,8 +64,8 @@ emotesHeard?: true,
  */
 trades?: TradesView, 
 /**
- * R1853000, R1853003: the open Marketplace, the viewer's own lots only (CLAUDE.md rule 7); absent while
- * closed.
+ * R1853000, R1853003: the open Marketplace as the viewer reads it: the public offering and prices and
+ * their own stock and sales (CLAUDE.md rule 7); absent while closed.
  */
 marketplace?: MarketplaceView, 
 /**

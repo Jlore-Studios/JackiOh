@@ -1020,7 +1020,7 @@ mod r8688000_place_keyed_faces {
         assert_eq!(past_faces, 1, "the past option draws with its own stats");
     }
 
-    /// R9534000: which place is the past one is the question.
+    /// R9534000: which place is the past one is the question, so no option's key, label or face says a version.
     #[test]
     fn r9534000_a_place_keyed_offer_says_no_version() {
         let s = offered("r9534000-places");

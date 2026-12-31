@@ -127,8 +127,8 @@ pub fn delay(args: DelayArgs) -> Effect {
         {
             return;
         }
-        // R241: "End of turn" is this turn's, the controller's (§6.2, #39, #78): one made on the other's turn
-        // (R70; R155) is not scheduled.
+        // R241: "End of turn" is the controller's end of this turn (§6.2, #39, #78): one made on the other's
+        // turn (R70; R155) is not scheduled.
         if args.next != Some(true) && args.turns.is_none() && ends_other_players_turn(ctx, &args.at) {
             return;
         }
@@ -200,8 +200,8 @@ pub fn due_resume(entry: &DelayedEffect) -> Resume {
     resume
 }
 
-/// R127: this script's step re-enters as what is left of its card, minus a Death snapshot (R89), run marks
-/// (`RUN_MARKS_KEY`; see `watch`, R174) and random choices (R1855001).
+/// This script's step as a delayed run. R127: re-enters as what is left of its card, minus a Death snapshot
+/// (R89), run marks (`RUN_MARKS_KEY`; see `watch`, R174) and random choices (R1855001).
 pub(crate) fn delayed_resume(
     ctx: &EffectContext<'_>,
     step: &str,
@@ -417,7 +417,7 @@ pub fn meet_kill_deadlines(state: &mut GameState, killer_id: &str) {
 }
 
 /// R963, MD-C4 (Meditative #39.5): "Allure every enemy Unit" (pile tops, R446, R13), one entry each (R174,
-/// R437, R76); a Spell's skips R4453000's.
+/// R437, R76); a Spell's skips the Immune to Spells (R4453000).
 pub fn allure_enemy_units() -> Effect {
     Effect::new("allureEnemyUnits", move |ctx| {
         let owner = ctx.controller;
@@ -544,8 +544,8 @@ pub struct WatchDeathsArgs {
 
 /// R5238009: "for the rest of the game, after a <tag> card dies, …": a lasting `ModifierKind::DeathWatch`
 /// (R1882004) queuing `step` (under `hook`) after each `destroyed` card printing `tag`, either side's, once
-/// its Death ran. Runs as the dead card's controller with `instanceId`, `watcher`, `DEATH_WATCH_HOLDER_KEY`
-/// and, asked for, `DEATH_WATCH_DEF_KEY`; no `self` (R127). Several stack.
+/// its check has run (its Death first). Runs as the dead card's controller with `instanceId`, `watcher`,
+/// `DEATH_WATCH_HOLDER_KEY` and, asked for, `DEATH_WATCH_DEF_KEY`; no `self` (R127). Several stack.
 pub fn watch_deaths(args: WatchDeathsArgs) -> Effect {
     Effect::new("watchDeaths", move |ctx| {
         let player = ctx.controller;
@@ -873,7 +873,7 @@ pub struct ForRestOfGameArgs {
     pub data: Option<IndexMap<String, Value>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// R1861002: at each turn end instead (Stinkyscape #39).
+    /// R1861002: at each of your turn ends instead (Stinkyscape #39).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at_end: Option<bool>,
 }

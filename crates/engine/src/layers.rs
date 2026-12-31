@@ -823,7 +823,7 @@ struct Layered {
     position: Position,
 }
 
-// R39 (`FIENDER_STATS_MODE`): the mode `compute_layers` plays.
+// R39 (`FIENDER_STATS_MODE`): each Fiender sum floored at 0, the mode `compute_layers` plays.
 const _: () = assert!(
     matches!(FIENDER_STATS_MODE.as_bytes(), b"printed-plus-sum"),
     "R39: layers.rs's layer 2 plays Felinor Fiender as its printed stats plus the sum of your Felinors"
@@ -901,7 +901,7 @@ fn compute_layers_on(
     for modifier in &auras {
         listed.extend(modifier.keywords.iter().flatten().cloned());
     }
-    // R7771003: an aura's (VG #210).
+    // R7771003: a rank's bonus keywords, an aura's (VG #210), so not on an Immutable or Dormant card.
     if !immutable && !asleep {
         listed.extend(crate::ranks::bonus_keywords(state, instance));
     }
@@ -1070,7 +1070,7 @@ pub fn grants_flexible(kind: KeywordKind) -> bool {
     matches!(kind, KeywordKind::Flexible | KeywordKind::Flying)
 }
 
-/// R3543000: its Unit may stand in the backrow.
+/// R3543000: prints Flexible (Flying has it innately), so the Unit may stand in the backrow.
 pub fn prints_flexible(def: &CardDef) -> bool {
     [&def.base, &def.radiant].iter().any(|face| {
         face.keywords

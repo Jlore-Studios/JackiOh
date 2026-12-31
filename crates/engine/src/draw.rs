@@ -348,7 +348,7 @@ fn into_library(
         position,
         creator: None,
     });
-    // R151: R43 names a library too.
+    // R151: R43 names a library too, so a card shuffled back rolls.
     run_arrival_hooks(sink, instance);
     ShuffleInOutcome::Library
 }

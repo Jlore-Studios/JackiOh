@@ -1,6 +1,6 @@
 //! A declared attack's projected damage to the defending hero, for My Pawn's trap window (SPEC §4.2 step 4,
-//! BUILD M3-T7, R44), read through §4.4's readers; `damage::project_hit` (R4032000) spends a pool once across
-//! one attack's hits.
+//! BUILD M3-T7, R44: after Armor and the cap, Trample excess included, ≥ health), read through §4.4's
+//! readers, never the state; `damage::project_hit` (R4032000) spends a pool once across one attack's hits.
 
 use crate::combat::AttackTarget;
 use crate::damage::{DamageTarget, ProjectedPools, project_hit};

@@ -76,7 +76,7 @@ struct DueEntry {
 
 enum Due {
     Delayed(Box<DelayedEffect>),
-    /// The `startOfTurnEffect` modifier's id.
+    /// The `startOfTurnEffect` modifier's id, found again on the player as it runs.
     Recurring {
         id: String,
     },
@@ -403,7 +403,7 @@ fn begin_turn_now(sink: &mut EngineSink, player: PlayerId, extra: bool) {
 
     // R3548000: the Woozy decay, before the stages below.
     crate::woozy::decay_at_turn_start(sink, player);
-    // R62: only the delayed effects existing as the turn begins are due.
+    // R62: the delayed effects due are those existing as the turn begins, so the mark is taken here.
     let due_before = sink.state.next_seq;
     start_of_turn_brittle(sink, player, due_before);
 }
@@ -484,7 +484,8 @@ fn start_of_turn_delayed(sink: &mut EngineSink, player: PlayerId, due_before: u3
     start_of_turn_settle(sink, player);
 }
 
-/// §10.3 between R62's delayed effects and triggers (§6.2, R68): what the effects wake resolves first.
+/// §10.3 between R62's delayed effects and triggers (§6.2, R68): what the effects wake resolves first, not
+/// behind every start-of-turn hook.
 fn start_of_turn_settle(sink: &mut EngineSink, player: PlayerId) {
     crate::triggers::settle(sink, crate::triggers::SettleOptions::default());
     if sink.state.result.is_some() {
@@ -501,7 +502,7 @@ fn start_of_turn_settle(sink: &mut EngineSink, player: PlayerId) {
 /// R62's start-of-turn triggers, from R68's four zones; queued, so a prompt keeps the rest in state.
 fn start_of_turn_triggers(sink: &mut EngineSink, player: PlayerId) {
     let _ = crate::triggers::queue_hooks_in_trigger_order(sink, HookName::StartOfTurn, Some(player));
-    // R68: then the opponent's cards.
+    // R68: then the opponent's cards, which answer a turn not theirs.
     let _ = crate::triggers::queue_hooks_in_trigger_order(
         sink,
         HookName::StartOfOpponentTurn,
@@ -607,7 +608,7 @@ pub fn run_owed_start_of_turn(sink: &mut EngineSink, item: &WorkItem) {
 /// lockout ends with its turn; `start_turn` is the backstop.
 pub fn clear_return_flags(state: &mut GameState) {
     // Both turn logs: a Spell cast on the other's turn is over too (§6.2, R155). A cast on draw logs no play
-    // (R2179002), so flagged graveyard cards clear too.
+    // (R2179002), so flagged graveyard cards are cleared too; all left are this turn's.
     for player in PLAYER_IDS {
         let mut ids: IndexSet<String> = state.players[player]
             .turn_log
@@ -764,8 +765,8 @@ fn end_of_turn_after_triggers(sink: &mut EngineSink, player: PlayerId) {
     end_of_turn_window_settle(sink, player);
 }
 
-/// §10.3 after the window: what its traps wake resolves before R62's delayed effects; a trigger finishing the
-/// opponent wins now (§4.5 step 2).
+/// §10.3 after the window: what its traps wake resolves before R62's delayed effects, not behind the next
+/// turn's hooks; a trigger finishing the opponent wins now (§4.5 step 2).
 fn end_of_turn_window_settle(sink: &mut EngineSink, player: PlayerId) {
     crate::triggers::settle(sink, crate::triggers::SettleOptions::default());
     if sink.state.result.is_some() {
@@ -1013,7 +1014,8 @@ pub fn standing_draw_offer(state: &GameState) -> Option<PlayerId> {
 pub fn answer_draw(sink: &mut EngineSink, player: PlayerId, accept: bool) {
     sink.events.push(GameEvent::DrawAnswered { player, accept });
     let offering = opponent_of(player);
-    // §2.5, R36: answered once; needs no record, as a decline blocks this turn and an accept ends the game.
+    // §2.5, R36: answered once; the per-turn limit needs no record, as a decline blocks this turn and an
+    // accept ends the game.
     sink.state.players[offering].draw_offer.offered_turn = None;
     if accept {
         end_game(sink, Winner::Draw, GameOverReason::DrawAccepted);

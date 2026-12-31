@@ -989,10 +989,10 @@ mod issue_2521_resource_and_faction_follow_legacy {
     }
 }
 
-/// R2194000: Training Grounds (issue #2193), like R1857000's set: seventh, after Stinkyscape, and in no
-/// set-less pool, deck or lean (R1420) until its release (#2204). Its pools reach it like any shipped set's
-/// (R2194001). Newest (R1371) until Stinkyscape+ (#3573, R3535000); Stinkyscape++ (#5677, R5677000) is now
-/// the newest.
+/// R2194000: Training Grounds (issue #2193) was the fourth set R1420's gate held, like R1857000's: seventh in
+/// catalog order, after Stinkyscape, and in no set-less pool, deck or lean until its release (#2204) listed
+/// it. It was the newest set (R1371) until Stinkyscape+ (#3573, R3535000) and its pools reach it like any
+/// shipped set's (R2194001); Stinkyscape++ (#5677, R5677000) is now the newest.
 mod r2194000_the_training_grounds_set_ships_after_stinkyscape {
     use super::*;
 

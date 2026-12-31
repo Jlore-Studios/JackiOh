@@ -621,7 +621,7 @@ fn summon_fresh_in_backrow(
     summon_fresh_standing(ctx, def_id, player, at)
 }
 
-/// `stands` (R1081000), or `set` by its Cloaked (R4327000).
+/// A fresh card in `slot`, standing if `stands` (R1081000), set by its Cloaked if `set` (R4327000).
 pub(super) fn summon_fresh_into(
     ctx: &mut EffectContext<'_>,
     def_id: &str,

@@ -18,7 +18,7 @@ pub fn cast_modes_of(state: &GameState) -> &[CastMode] {
     state.casts_resolving.as_deref().unwrap_or(&[])
 }
 
-/// Run `body` under a cast's mode, popped even on a pause.
+/// Run `body` under a cast's mode, popped even on a pause, so the stack is empty at rest.
 pub fn with_cast_mode<'a, T>(
     sink: &mut EngineSink<'a>,
     mode: Option<CastMode>,

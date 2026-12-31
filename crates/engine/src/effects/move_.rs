@@ -816,7 +816,7 @@ pub fn counter_play(args: CounterPlayArgs) -> Effect {
             }
             CounterDestination::Exile => exile_card(ctx, &card),
             CounterDestination::Graveyard => {
-                // B5 E5: or where a replacement sends it (R460).
+                // B5 E5: its graveyard, or where a replacement sends it (R460).
                 let moved = move_to_zone(ctx.state, &mut card, OffFieldZone::Graveyard, Default::default());
                 report_graveyard_landing(ctx, &card, moved);
             }

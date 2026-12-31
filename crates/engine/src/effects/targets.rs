@@ -253,7 +253,8 @@ pub struct BoardScope {
     /// Spare the running card (#100 "all *other* permanents").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exclude_self: Option<bool>,
-    /// R3538007 (S+ #164 KPIs): only cards with a lower rate than this card's (`win_rates::lower_win_rate`).
+    /// R3538007 (S+ #164 KPIs): only cards with a lower rate than the named card's
+    /// (`win_rates::lower_win_rate`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub win_rate_below: Option<String>,
 }
@@ -409,8 +410,8 @@ pub fn adjacent_to(ctx: &EffectContext<'_>, spec: &TargetSpec, scope: &BoardScop
     adjacent_to_with(ctx, spec, scope, TargetAim::Help, Beside::Units)
 }
 
-/// §3.1, R2198003: "the permanents beside": adds a card lying on a unit zone (R4665000; Core #34's Radiant, a
-/// Spell's Cleave, C+ #65.4 Golden Grape).
+/// §3.1, R2198003: "the permanents beside": `adjacent_to` plus a card lying on a unit zone (R4665000;
+/// Core #34's Radiant, a Spell's Cleave, C+ #65.4 Golden Grape).
 pub fn adjacent_permanents_to(
     ctx: &EffectContext<'_>,
     spec: &TargetSpec,

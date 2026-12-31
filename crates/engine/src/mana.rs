@@ -15,7 +15,7 @@ use crate::wire::{CardCost, CardType, GameEvent, GameEventType, ManaSpentFor, PL
 /// `nextTurnMod` is the refresh's rider, never max. R1854003: moved crystals count in the cap; R4331001:
 /// stolen ones above it. R7372001: no ceiling.
 pub fn max_mana_for(side: &PlayerState) -> i32 {
-    // §19.2: in Jlore Jlards the drawn Currency.
+    // §19.2: in Jlore Jlards the drawn Currency stands for the crystals.
     let base = side
         .resource_mana
         .unwrap_or_else(|| mana_crystal_count(side).min(mana_cap_of(side)));
@@ -315,7 +315,7 @@ pub fn printed_cost(state: &GameState, instance: &CardInstance) -> i32 {
         CardCost::X => instance.x.or(instance.fixed_x).unwrap_or(0).max(0),
         CardCost::Fixed(n) => n,
         CardCost::Embiggen { base, embiggen } => {
-            // R4350000: the Embiggened version at the normal price.
+            // R4350000: no Embiggen premium prices the Embiggened version at the normal price.
             if instance.embiggened == Some(true) && instance.no_embiggen_premium != Some(true) {
                 embiggen
             } else {

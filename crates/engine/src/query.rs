@@ -134,7 +134,7 @@ pub fn stamped_number(card: &CardInstance, key: &str) -> Option<i32> {
 }
 
 /// R5865308 (VG #59, #60, #65): a number "Improved by Spell Damage" that is not damage (a cost step, a cost
-/// limit, a count), by §4.4 step 0's sum.
+/// limit, a count): `base` plus its player's Spell Damage (§4.4 step 0's sum), never below 0.
 pub fn improved_by_spell_damage(state: &GameState, player: PlayerId, base: i32) -> i32 {
     base.saturating_add(crate::damage::spell_damage_of(state, player))
         .max(0)
@@ -200,7 +200,7 @@ pub fn hand_index(state: &GameState, id: &str) -> Option<(PlayerId, usize)> {
     None
 }
 
-/// R3558000: in any hand.
+/// R3558000: whether `id` is the leftmost card of its hand.
 pub fn is_leftmost_in_hand(state: &GameState, id: &str) -> bool {
     hand_index(state, id).is_some_and(|(_, at)| at == 0)
 }
@@ -667,7 +667,8 @@ pub fn once_a_game_used(state: &GameState, player: PlayerId, key: &str) -> bool 
         .is_some_and(|used| used.iter().any(|seen| seen == key))
 }
 
-/// R3560005: whether an `exileBelow` (E7) summon may land on `slot` (no void, Dormant pile or reserved zone).
+/// R3560005: whether an `exileBelow` (E7) summon may land on `slot` (its slashed half, no void, Dormant pile
+/// or reserved zone).
 pub fn exiling_summon_lands(state: &GameState, source: &CardInstance, slot: crate::zones::ZoneSlot) -> bool {
     crate::geometry::lane_in_half(state, slot.lane, crate::geometry::half_of_card(state, source))
         && !crate::geometry::is_void(state, slot)
@@ -1086,7 +1087,7 @@ pub fn credit_used_this_turn(state: &GameState, player: PlayerId) -> bool {
     state.players[player].turn_log.mana_borrowed.unwrap_or(0) > 0
 }
 
-/// R831008: both players' unit and backrow zones of it; a face-down card fills one.
+/// R831008: whether both players' unit and backrow zones of this lane are empty; a face-down card fills one.
 pub fn lane_is_empty(state: &GameState, lane: i32) -> bool {
     // R3546001: a lane a GIGA covers is not empty (`zones::is_empty` reads the cover).
     [PlayerId::P1, PlayerId::P2].into_iter().all(|player| {

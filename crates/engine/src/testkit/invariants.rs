@@ -644,8 +644,8 @@ const KEPT_IN_EVERY_PILE: [&str; 3] = ["controller", "memory", "brittle"];
 
 /// What a hand or library card may hold but not a graveyard or exile one: Buff and grant state (B5 E38,
 /// R215), a copy's `statsOverride` and `armorOverride` (R57, R1242, R2198001; R175 reads them before R78's
-/// reset), the Woozy stamp `tipsy` (R3548001, R5181000), and what a given Lucky or Unlucky cancelled
-/// (R6554000).
+/// reset), the Woozy stamp `tipsy` (R3548001, R5181000), and what a given Lucky or Unlucky cancelled, which
+/// goes with the given keywords (R6554000).
 const KEPT_IN_HAND_OR_LIBRARY: [&str; 9] = [
     "buffs",
     "grantedKeywords",
@@ -1673,7 +1673,7 @@ struct ImmuneMark {
     label: String,
     /// Its own keywords hold the immunity (`layers::card_keywords`), so it is judged off the field too.
     own: bool,
-    /// R4604005: the side it starts on, which a `rolledBack` may restore.
+    /// R4604005: the side it stands on as the step begins, which a `rolledBack` may restore.
     side: PlayerId,
     /// R5575004: the turn starts ending its immunity.
     lapses: Vec<Lapse>,
@@ -1727,7 +1727,7 @@ fn immunity_lapses(state: &GameState, unit: &CardInstance) -> Vec<Lapse> {
 struct ImmuneStep {
     marks: IndexMap<String, ImmuneMark>,
     set: IndexSet<String>,
-    /// R5865909: where each aura card giving a mark stood then.
+    /// R5865909: where each aura card giving a mark stood as the step began.
     aura_slots: IndexMap<String, (PlayerId, Row, i32)>,
 }
 

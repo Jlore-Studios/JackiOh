@@ -239,7 +239,7 @@ bothHalves?: Array<PlayerId>,
  */
 chainsMade?: number, 
 /**
- * R8389007: the chains that spread a hit.
+ * R8389007: the chains that spread a hit, absent until the first.
  */
 spreadChains?: Array<number>, 
 /**

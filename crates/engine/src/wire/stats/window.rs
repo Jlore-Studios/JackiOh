@@ -488,7 +488,7 @@ pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> Windowe
         (games + part.games, decks + part.decks)
     });
 
-    // One with no figure in its window gets no row.
+    // Every card any of them holds; one with no figure in its window gets no row.
     let mut ids: Vec<&str> = totals
         .cards
         .iter()

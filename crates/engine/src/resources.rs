@@ -32,8 +32,8 @@ fn rolling_resource_ids() -> Vec<String> {
     ids
 }
 
-/// R5680002: those that never roll included, sorted: what a gain whose pool names its Resources draws on, so
-/// one naming a Water still gains it.
+/// R5680002: every Resource id, one that never rolls (`rolls: Some(false)`) included, sorted: what a gain
+/// whose pool names its Resources draws on, so a pool that names a Water still gains it.
 fn pooled_resource_def_ids() -> Vec<String> {
     let mut ids: Vec<String> = registered_catalog()
         .values()
@@ -249,7 +249,8 @@ pub const fn hand_sale_price(radiant: bool) -> ResourcePrice {
     }
 }
 
-/// R2250001: when played or discarded from hand, as does a `pays_credits` card (R4410000).
+/// R2250001: a Resource played or discarded from hand pays `sell_price`, as does a `pays_credits` card
+/// (R4410000).
 pub fn pay_resource_credits(sink: &mut EngineSink<'_>, player: PlayerId, card: &CardInstance) {
     if !is_resource_card(sink.state, card) && !pays_credits_like_a_resource(card) {
         return;

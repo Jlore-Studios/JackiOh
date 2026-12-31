@@ -1012,7 +1012,7 @@ mod prompts_s10_6_m3_t3 {
         });
         let owed = state.work[0].clone();
 
-        // The tail's hook is the card's (`cry`): R113 raises on an unresumable item.
+        // The tail's hook is the card's (`cry`): R113 raises on an unresumable item, so assert the wiring.
         assert!(can_resume(&state, &owed.resume));
         let mut nobody = owed.resume.clone();
         nobody.hook = "__noSuchHook".to_string();
@@ -1204,7 +1204,8 @@ mod prompts_s10_6_m3_t3 {
             PromptKind::Mulligan
         );
 
-        // R81: no Core card opens these five, all play choices. The effects library cannot either.
+        // R81: "No Core card opens an `x`, `embiggen`, `zone`, `tribute` or `direction` prompt, since all
+        // five are play choices." The effects library cannot either.
         for kind in [
             PromptKind::X,
             PromptKind::Embiggen,

@@ -42,7 +42,7 @@ const COIN: &str = "fvh-kw-coin";
 const SHOWN: &str = "fvh-kw-shown";
 /// A Field Spell: Durability 2, "Activate: gain 1 mana".
 const SHOWN_FIELD: &str = "fvh-kw-shown-field";
-/// A (0) 2/2 with "Evolve: deal 1 damage to the enemy hero."
+/// A (0) 2/2 Unit with Endless Evolve: "Evolve: deal 1 damage to the enemy hero."
 const ENDLESS: &str = "fvh-kw-endless";
 /// The same, plus "Evolves when you play a card."
 const ENDLESS_WATCH: &str = "fvh-kw-endless-watch";
@@ -530,7 +530,7 @@ mod r5236010_fragile_dies_to_any_hit_that_lowers_its_health {
         let fragile = s.unit_at(P2, 1).id;
         let events = hit(&mut s, &fragile, 1);
         s.expect_in_zone(fragile.as_str(), "field");
-        // §6.1: an Indestructible card's hit lowers nothing (FV2 counts "an immunity" among hits dealing 0).
+        // §6.1: a hit on an Indestructible card lowers nothing (FV2 counts "an immunity" among hits dealing 0).
         s.expect_stats(fragile.as_str(), json!({ "health": WALL_HEALTH }));
         assert_eq!(death_via(&events, &fragile), None);
     }

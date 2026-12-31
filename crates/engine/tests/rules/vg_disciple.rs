@@ -194,7 +194,7 @@ fn r7760010_on_the_field_when_it_resolved_mighty_and_nowhere_else() {
     assert!(heroic_mighty(s.state(), P1, HERO));
 }
 
-/// R7760011: though the graveyard holds one too.
+/// R7760011: from the deck first, its topmost copy, though the graveyard holds one too.
 #[test]
 fn r7760011_add_takes_the_topmost_copy_from_the_deck_first() {
     let mut s = board(json!({

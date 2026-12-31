@@ -278,7 +278,7 @@ splitChain?: number,
  */
 startedIn?: PlayerId, 
 /**
- * R4591000: read after every layer (`effects::firewall::attack_set_this_turn`).
+ * R4591000: a set Attack this turn (`effects::firewall::attack_set_this_turn`), read after every layer.
  */
 attackThisTurn?: TurnAttack, 
 /**

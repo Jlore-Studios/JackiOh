@@ -736,7 +736,7 @@ fn why_ability_unusable(
             EngineError::new(format!("that ability has been used {allowed} times this turn"))
         });
     }
-    // R1841000: the extra turn.
+    // R1841000: the extra turn cooldown.
     if cooling_down(state, card, &decl.id, cooldown_sits_out(state, card, decl)) {
         return Err("that ability is cooling down this turn".into());
     }
@@ -1382,7 +1382,7 @@ pub fn activate_ability(
         def_id: card.def_id.clone(),
         ability: decl.id.clone(),
     });
-    // R5236000: before any pause or counter (R5236003).
+    // R5236000: before any pause or counter (R5236003); the engine's own spend none.
     if !is_engine_ability(&card, &decl) {
         spend_durability_by(sink, &card.id, durability_per_use(&decl));
     }

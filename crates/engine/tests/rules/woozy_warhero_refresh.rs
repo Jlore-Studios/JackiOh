@@ -316,7 +316,8 @@ fn r3548001_a_replay_folds_to_the_same_blur() {
     // The blur is seed-pinned and the counter is down by game end, so take the first seed whose playout blurs
     // and fold the log up to there.
     let live_game = |seed: &str| {
-        // `play_random_game` would replace the registered catalog (`setup_catalog`) and its fixtures.
+        // `play_random_game` would replace the registered catalog (`setup_catalog`), so the game is created
+        // here, fixtures registered.
         let created = create_game(&CreateGameOptions {
             seed: seed.to_string(),
             decks: (deck.clone(), deck.clone()),

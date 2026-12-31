@@ -2,7 +2,7 @@
 
 /**
  * R4673000: the face a card's figures read, each against its own field: `all` every seat (R2777000,
- * R3022000), `normal` seats that never played it Radiant (R1147000), `radiant` those that did; a Created
- * card's, its used copies' (R2089000).
+ * R3022000), `normal` seats that played it never Radiant (R1147000), `radiant` those that played it
+ * Radiant; a Created card's, its used copies' (R2089000).
  */
 export type StatsFace = "all" | "normal" | "radiant";

@@ -29,7 +29,7 @@ extraDrawsPerTurn: number,
  */
 heroHealth?: number, 
 /**
- * R2201000: a health floor, set only by `TUTORIAL_HUMAN`.
+ * R2201000: this seat's hero's health floor, set only by `TUTORIAL_HUMAN`; absent, hashes as before.
  */
 heroFloor?: number, 
 /**
@@ -39,11 +39,12 @@ heroFloor?: number,
 poolHold?: boolean, 
 /**
  * R2533000 (replacing R2433000's `coreOnly`): plays, sets or casts only TUTORIAL_CARD_SET cards outside
- * TUTORIAL_BARRED_RARITIES, however obtained; the tutorial opponent's.
+ * TUTORIAL_BARRED_RARITIES, however obtained; the tutorial opponent's; absent, hashes as before.
  */
 tutorialCardsOnly?: boolean, 
 /**
- * R2433001: replaces MAX_COPIES on a lesson's seats (`TUTORIAL_HUMAN`, `AI_TUTORIAL` since R2533001).
+ * R2433001: copies per card id, for MAX_COPIES; a lesson's seats' (`TUTORIAL_HUMAN`, `AI_TUTORIAL` since
+ * R2533001); absent, hashes as before.
  */
 deckCopies?: number, 
 /**

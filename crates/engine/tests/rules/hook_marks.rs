@@ -84,7 +84,7 @@ fn watcher() -> CardDef {
 fn picky() -> CardDef {
     def("picky", 27837, "Field Spell", json!({}))
 }
-/// A Trap answering the summon, marked by `trapFired` instead (R2734000).
+/// A Trap answering the summon: `trapFired` marks it, not `hookResolving` (R2734000).
 fn snap() -> CardDef {
     def("snap", 27838, "Trap", json!({}))
 }
@@ -1083,7 +1083,7 @@ const SUMMONED_AS: TokenFace = TokenFace {
     armor_override: None,
 };
 
-/// R8817000: that death, of a token summoned as `token_face`.
+/// R8817000: `died_as_applied`'s death, of a token summoned as `token_face`.
 fn token_face_applied(state: &mut GameState, card: &CardInstance, face: Option<TokenFace>) {
     died_as_applied(state, card, None);
     if let Some(GameEvent::Destroyed { token_face, .. }) = state
@@ -1152,7 +1152,7 @@ fn r8817000_the_hash_leaves_out_the_token_face() {
     }
 }
 
-/// R8974001: that death, its killer controlled by `player`.
+/// R8974001: `died_as_applied`'s death, its killer controlled by `player`.
 fn killer_controller_applied(state: &mut GameState, card: &CardInstance, player: Option<PlayerId>) {
     died_as_applied(state, card, None);
     if let Some(GameEvent::Destroyed {

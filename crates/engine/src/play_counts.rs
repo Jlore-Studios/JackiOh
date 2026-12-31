@@ -182,7 +182,7 @@ pub fn record_discount(state: &mut GameState, player: PlayerId, card: &CardInsta
     log.mana_discounted = Some(log.mana_discounted.unwrap_or(0).saturating_add(discount));
 }
 
-/// R7619003: by `player`'s plays from a hand; 0 where none is logged.
+/// R7619003: the mana `player`'s plays from a hand were discounted this game; 0 where none is logged.
 pub fn mana_discounted_this_game(state: &GameState, player: PlayerId) -> i32 {
     state.players[player]
         .game_log

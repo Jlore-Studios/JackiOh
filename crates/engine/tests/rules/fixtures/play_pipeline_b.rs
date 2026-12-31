@@ -595,7 +595,7 @@ pub static PB_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
         both(Script {
             cry: Some(hook(|_ctx| {
                 vec![
-                    // An enemy-targeting random cast picks from every unit and hero.
+                    // A prompt over every unit and hero: an enemy-targeting random cast picks theirs.
                     Effect::new("pb:askTarget", |ctx| {
                         let heroes = [P1, P2]
                             .into_iter()

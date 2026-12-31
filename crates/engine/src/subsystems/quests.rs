@@ -65,7 +65,7 @@ pub fn quest_goal_of(quest: &QuestDef) -> i32 {
     }
 }
 
-/// The running face's (none if Vanilla, R115; SURFACE §6.6); R1854000: stages use their compiled book.
+/// The running face's tree (none if Vanilla, R115; SURFACE §6.6); R1854000: stages use their compiled book.
 pub fn quest_book_of(state: &GameState, card: &CardInstance) -> Option<QuestBook> {
     if !crate::scripts::read_text(state, card, |text| {
         text.has(Feature::quests) || text.has(Feature::stages)
@@ -126,7 +126,7 @@ pub struct HearBack {
     pub stage: u32,
 }
 
-/// R1854002: a `differentCostsInTurn` quest's.
+/// R1854002: a `differentCostsInTurn` quest's costs and their turn.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct TurnCosts {
@@ -263,7 +263,7 @@ fn permanents_controlled(state: &GameState, player: PlayerId) -> i32 {
     (units.len() + backrow) as i32
 }
 
-/// Quest 6: the lower of its Units' total attack and health (§10.4).
+/// Quest 6: the lower of `player`'s Units' total attack and health (§10.4).
 fn unit_totals(state: &GameState, player: PlayerId) -> i32 {
     let mut attack = 0;
     let mut health = 0;
@@ -1130,7 +1130,7 @@ pub fn notice_quests(sink: &mut EngineSink<'_>) {
 
 // The view (§10.8)
 
-/// R1854000, hear-back turns too (R1854004).
+/// R1854000: each stage's state (hear-back turns too, R1854004).
 fn stages_view(
     state: &GameState,
     card: &CardInstance,

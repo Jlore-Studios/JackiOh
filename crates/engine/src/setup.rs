@@ -150,8 +150,8 @@ const MULLIGAN_STEP: &str = "mulligan";
 const START_OF_GAME_STEP: &str = "startOfGame";
 const SUSPENDED_STEP: &str = "suspended";
 
-/// R748: marks a cast-on-draw card dealt uncast, in memory no view carries (§9.1), so its `drawn` shows
-/// nothing (R225).
+/// R748: marks a cast-on-draw card dealt uncast, in memory no view carries (§9.1), so it adds nothing to its
+/// `drawn` (R225).
 const SUSPENDED_CAST_KEY: &str = "@suspendedCast";
 
 /// §2.1: deal, then open both mulligans (R265).

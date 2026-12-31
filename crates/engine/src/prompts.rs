@@ -851,7 +851,8 @@ pub(crate) fn self_snapshot_of(data: &IndexMap<String, Value>) -> Option<CardIns
     serde_json::from_value::<CardInstance>(raw.clone()).ok()
 }
 
-/// `parked` on `state.work` by a prompt; `asked` at its last effect, nothing parked; `over` (R216).
+/// How an effect list ended: `done`; `parked` on `state.work` by a prompt; `asked` at its last effect,
+/// nothing parked; `over` (R216).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ListStatus {
     Done,

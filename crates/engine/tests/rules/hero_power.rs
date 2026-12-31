@@ -550,7 +550,7 @@ mod heroic_power_the_thirteen_powers_and_their_abilities_r103_r752 {
     }
 }
 
-// R753–R758.
+// The powers that need nothing from the catalog (R753–R758).
 
 mod heroic_power_the_powers_r753_r758 {
     use super::*;
@@ -782,7 +782,7 @@ mod heroic_power_the_powers_r753_r758 {
         assert_eq!(name_of(power.name), "armor");
         assert_eq!(uses_this_turn(&after, &changed), 1);
         assert!(used_this_turn(&after, &changed));
-        // Kept into the next turn (R757).
+        // Tank Up's Armor is the hero's, kept into the next turn (R757).
         let later = act_result(
             &act_result(&after, json!({ "type": "endTurn", "playerId": "p1" })).state,
             json!({ "type": "endTurn", "playerId": "p2" }),

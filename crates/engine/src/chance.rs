@@ -156,7 +156,7 @@ pub(crate) fn tell_chance(
     crate::heroic::push_cue(sink, event);
 }
 
-/// `tell_chance` of the running card, from an effect that rolls.
+/// `tell_chance` of the running card, from an effect that rolls as it applies.
 pub(crate) fn tell_own_chance(ctx: &mut EffectContext<'_>, rolled: ChanceRoll) {
     if let Some(card) = ctx.live_self().cloned() {
         tell_chance(&mut ctx.sink, ctx.controller, &card, rolled);

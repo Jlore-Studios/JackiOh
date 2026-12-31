@@ -1,13 +1,14 @@
-//! C+ #74 Twice Forward One Step Backwards (SPEC §8.7 row 74, R425): an Animated Field Trap; every `plays`-th
-//! opponent's play since set, once resolved, fuses a copy into it (R831011, not R589's card) and gives it
-//! Brittle.
+//! C+ #74 Twice Forward One Step Backwards (SPEC §8.7 row 74, R425): an Animated Field Trap; on every
+//! `plays`-th opponent's play since set, once it resolves, fuses a copy into itself (R831011, not R589's
+//! card) and gains Brittle.
 //!
 //! The count (`memory.plays`, §10.1) survives the Fuse (R77; no `remember` note, so `work::reroot_remembered`
 //! skips it). The predicate keeps it via `&mut`: §10.3 offers a trap each event once (`traps::fire_trap`,
 //! R99) and only the predicate runs face-down (R33). Plays (`cardPlayed`, §10.5 step 4), as a cast resolves
 //! first (R70).
 //!
-//! A watch-without-firing trigger kind in traps.rs would replace this shortcut.
+//! A predicate writing its own counter is the shortcut here; a watch-without-firing trigger kind in traps.rs
+//! would replace it.
 
 use std::sync::Arc;
 

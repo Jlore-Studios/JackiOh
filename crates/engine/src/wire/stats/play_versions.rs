@@ -1193,7 +1193,7 @@ mod tests {
         versions.iter().map(|version| version.id.as_str()).collect()
     }
 
-    /// R9533000: each cut to the lines asked for.
+    /// R9533000: closed versions too, each cut to the lines asked for; the newest line is never one.
     #[test]
     fn r9533000_the_past_lines_are_the_majors_before_the_newest_and_hold_closed_versions() {
         let mut history = two_majors();
@@ -1470,7 +1470,7 @@ mod tests {
         }
     }
 
-    // R8340001: the server's folding load drops both.
+    // R8340001: the server's folding load drops the choices and the made cards' turns; no figure moves.
     #[test]
     fn r8340001_the_figures_read_neither_the_choices_nor_the_made_cards_turns() {
         let versions = [version(A, &["v1"], true), version(B, &["v1"], true)];

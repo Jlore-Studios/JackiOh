@@ -931,7 +931,7 @@ pub fn close_game_span(sink: &EngineSink<'_>, from: Option<usize>, step: GameSte
     });
 }
 
-/// I32: of the `cardPlayed` `sink` pushes next (R70, R1040, R5865401).
+/// I32: the facts of the `cardPlayed` `sink` pushes next (R70, R1040, R5865401).
 pub fn record_play_facts(sink: &EngineSink<'_>, card: &CardInstance, cast: bool) {
     if !recording() {
         return;
@@ -1028,7 +1028,8 @@ pub fn forget_spared_marks(sink: &EngineSink<'_>) {
     });
 }
 
-/// R5646000: as `combat::declare_attack` judges the declaration legal, where its events begin.
+/// R5646000: `declarer`'s `combat::attacks_per_turn` as `combat::declare_attack` judges its declaration
+/// legal, where the declaration's events begin on `sink`'s step, for I2, and its Deft and Frenzy then.
 pub fn record_attack_allowance(sink: &EngineSink<'_>, declarer: &CardInstance) {
     if !recording() {
         return;

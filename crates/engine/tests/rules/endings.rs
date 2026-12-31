@@ -434,7 +434,7 @@ mod r1843002_fleeing {
 
     #[test]
     fn r1843002_fleeing_with_the_hero_at_0_loses_first() {
-        // It kills its caster, then flees: hero check first (R850).
+        // It kills its caster, then flees: hero check first (R850); the held flight ends nothing.
         let mut s = table(
             json!({ "hand": [doomed_escape.id] }),
             json!({ "field": ["fx-1"] }),
