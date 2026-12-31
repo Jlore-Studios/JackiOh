@@ -9419,7 +9419,7 @@
       "verdict_rounds": 1
     },
     "10327": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 2,
@@ -9445,7 +9445,7 @@
           "where": "crates/cards/languages/th.yaml"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
@@ -9453,10 +9453,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52938824876",
+      "run_id": "pending:a64ab5d4-1798709763",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-31T09:21:44Z",
+      "started_at": "2026-12-31T09:37:02Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -44905,9 +44905,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T09:30:37Z",
+    "at": "2026-12-31T09:37:02Z",
     "url": "",
-    "what": "review #10531 on claude-7"
+    "what": "revise #10327 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-31T09:22:42Z",
