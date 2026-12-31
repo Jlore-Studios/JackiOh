@@ -10176,6 +10176,16 @@
       "started_at": "2026-12-30T13:07:16Z",
       "stop_requested": false
     },
+    "10379": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-31T01:16:28Z",
+      "requested_by": "jgoetzmann",
+      "stop_requested": false
+    },
     "10381": {
       "owner": "muse-2",
       "owner_since": "2026-12-30T12:58:21Z",
