@@ -87,8 +87,8 @@ export type FxDirector = {
   cut(): void;
   /** Removes a pending or active turn banner and its rays once the player acts. */
   dismissBanner(): void;
-  /** Clears stand-ins, concealment and lunges for a newer board view (B46–B48). */
-  release(): void;
+  /** Clears stand-ins, concealment and lunges for a newer board view (B46–B48), but the lunges of the attackers in `homing` (R10440001). */
+  release(homing?: readonly string[]): void;
   /** Freezes visual time without changing the animation queue or game clock. */
   pause(): void;
   /** Resumes a hit-stop, shifting visual deadlines by the frozen span. */
@@ -113,7 +113,8 @@ type FxEffectCue = Exclude<FxCue, FxStageCue>;
 type Landing = { at?: FxBox; from?: FxBox; to?: FxBox };
 /** R4493001: `screens`, the layers it holds (layers.ts `cueScreens`). */
 type MountedEffect = { effect: DomEffect; expiresAt: number; kind: FxDomCue["kind"]; screens: number; tone?: string; key?: string };
-type StagedEffect = { undo(): void; track?: () => void; expiresAt: number };
+/** `lunger`: the attacker a lunge aims. */
+type StagedEffect = { undo(): void; track?: () => void; expiresAt: number; lunger?: string };
 
 function defaultViewport(): FxViewportEvents {
   return {
@@ -478,6 +479,7 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
               attacker.style.removeProperty("--fx-lunge-turn");
             },
             expiresAt,
+            lunger: cue.attacker,
           });
         };
         // #1442: a Ranged attacker rears and flashes where it stands, its shot doing the traveling.
@@ -531,9 +533,11 @@ export function createFxDirector(options: FxDirectorOptions): FxDirector {
     }
   };
 
-  const releaseStaged = (): void => {
-    const undone = staged;
-    staged = [];
+  const releaseStaged = (homing: readonly string[] = []): void => {
+    const kept: StagedEffect[] = [];
+    const undone: StagedEffect[] = [];
+    for (const item of staged) (item.lunger !== undefined && homing.includes(item.lunger) ? kept : undone).push(item);
+    staged = kept;
     for (const item of undone) item.undo();
   };
 

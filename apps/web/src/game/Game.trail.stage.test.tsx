@@ -5,6 +5,7 @@ import type { GameEvent, PlayerView } from "@jackioh/shared";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FX_LUNGE_CONTACT_AT } from "../fx/constants.ts";
 import { resetFxSettingsForTests } from "../fx/settings.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { withCatalog } from "../test/board.tsx";
@@ -21,6 +22,7 @@ const CARD = card({ instanceId: "h1" });
 const healed: GameEvent = { type: "healed", targetId: "hero-p1", amount: 1 };
 const attack = (attackerId: string): GameEvent => ({ type: "attackDeclared", attackerId, targetId: "e1", forced: false });
 const hit: GameEvent = { type: "damage", sourceId: "a1", targetId: "e1", amount: 1, combat: true };
+const hook: GameEvent = { type: "hookResolving", sourceId: "a1", defId: MINE.defId, controller: "p1", hook: "whenAttacks" };
 const played: GameEvent = { type: "cardPlayed", player: "p1", instanceId: "h1", defId: CARD.defId, costPaid: 1 };
 const lands: GameEvent = { type: "summoned", player: "p1", instanceId: "h1", defId: CARD.defId, row: "units", lane: 3 };
 
@@ -103,5 +105,30 @@ describe("R10440001 a board that steps on leaves the next entry's stage effects 
     });
     expect(container.querySelectorAll(".fx-hold")).toHaveLength(0);
     expect(screen.getByTestId(testid.card("h1"))).toBeInTheDocument();
+  });
+
+  it.each([
+    ["the hit", [attack("a1"), hit], 1],
+    ["a hook's marker before the hit", [attack("a1"), hook, hit], 2],
+  ] as const)("R10440001 a lunge still flying home as a step shows under %s keeps its aim until it is home", (_, events, at) => {
+    const after = { ...board(STANDING, [...events]), trail: [{ at, undo: {} }] };
+    drawn([board(STANDING, []), after], 0);
+    const attacker = screen.getByTestId(testid.card("a1"));
+    const lunging = (): boolean => attacker.getAttribute("data-animating") === "attackDeclared";
+    const aim = aimOf("a1");
+    for (const part of aim) expect(part).toMatch(/^-?\d+\.\dpx$/);
+    let ms = 0;
+    for (; lunging() && ms < 2_000; ms += 10) {
+      expect(aimOf("a1"), `${String(ms)} ms in`).toEqual(aim);
+      act(() => {
+        vi.advanceTimersByTime(10);
+      });
+    }
+    expect(ms).toBeGreaterThan(Math.round(FX_LUNGE_CONTACT_AT * ANIMATIONS.attackDeclared.durationMs));
+    expect(lunging()).toBe(false);
+    act(() => {
+      vi.advanceTimersByTime(5_000);
+    });
+    expect(attacker.style.getPropertyValue("--fx-lunge-x")).toBe("");
   });
 });

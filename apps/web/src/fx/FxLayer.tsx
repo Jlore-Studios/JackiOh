@@ -418,8 +418,9 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
   // A newer view on the board ends every stage effect (stage.ts). A LAYOUT effect, so the swap and
   // the release land in the same paint and no frame shows both, or neither. At the mount the director is
   // new (the layout effect above) and holds none, so the first view's release lets go of nothing.
+  // R10440001: but a lunge that handed over to the entry in flight (R10182000) is still flying home, and ends on its own time.
   useLayoutEffect(() => {
-    director.current?.release();
+    director.current?.release(played.current.at(-2)?.handover);
   }, [view]);
 
   // R502: the crystals the next refresh will not fill, from the shown view. A LAYOUT effect, after
