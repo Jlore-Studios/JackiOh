@@ -21111,6 +21111,7 @@
     "10658": {
       "action": "review",
       "asks": [],
+      "audit_waits": "411a60432c0bd68700319cdb8b6abdbea4ae1ef8",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -21142,6 +21143,7 @@
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-31T20:50:45Z",
+      "review_floor": "strong",
       "run_id": "53036469766",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T20:51:55Z",
