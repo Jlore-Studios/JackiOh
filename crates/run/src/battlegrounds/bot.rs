@@ -243,7 +243,10 @@ impl Bot<'_> {
             .or_else(|| good(BG_BOT_LOOK).map(|(_, action)| action))
             .or_else(|| self.sell_to_afford())
             .or_else(|| self.sell_to_use())
-            .or_else(|| self.refresh(BG_UNIT_PRICE))
+            .or_else(|| {
+                let refresh = self.refresh(BG_UNIT_PRICE)?;
+                Some(self.keep_wanted().unwrap_or(refresh))
+            })
             .or_else(|| good(1).map(|(_, action)| action))
             .or_else(|| self.cast(true))
             .or_else(|| self.order())
@@ -276,6 +279,26 @@ impl Bot<'_> {
             lane: None,
             target,
         })
+    }
+
+    /// R9254004: a keep on a Unit worth buying that costs more than its gold, cast before a refresh loses the Unit.
+    /// No other: on a Unit it passed over, a keep holds a place in its next shop for nothing.
+    fn keep_wanted(&self) -> Option<BgAction> {
+        let keeps = |card: &&BgCardView| {
+            let spell = self.content.spells.get(id(card));
+            spell.is_some_and(|spell| spell.rules.iter().any(|rule| rule.in_shop))
+        };
+        let wanted = |uid: u32| {
+            self.own.shop.units.iter().any(|unit| {
+                unit.uid == uid
+                    && unit.gold > self.own.gold
+                    && self.gain(unit).is_some_and(|gain| gain >= BG_BOT_LOOK)
+            })
+        };
+        let casts = self.own.hand.iter().filter(keeps);
+        casts
+            .filter_map(|card| self.cast_of(card, 1))
+            .find(|action| matches!(action, BgAction::Play { target: Some(uid), .. } if wanted(*uid)))
     }
 
     fn play_unit(&self) -> Option<BgAction> {
