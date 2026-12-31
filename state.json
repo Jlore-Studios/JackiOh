@@ -9636,7 +9636,7 @@
       "started_at": "2026-12-31T08:16:03Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 3,
+      "verdict_rounds": 4,
       "votes": {
         "approvals": [],
         "builder": "claude",
