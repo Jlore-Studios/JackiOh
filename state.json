@@ -13098,6 +13098,13 @@
       "stop_requested": false,
       "taken_asks": []
     },
+    "10487": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-30T23:31:16Z",
+      "issue": 10468,
+      "kind": "revise"
+    },
     "8286": {
       "action": "build",
       "died": 1,
