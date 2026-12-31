@@ -76941,6 +76941,10 @@
       "10677": {
         "at": "2026-12-31T22:40:21Z",
         "why": "Confirmed on main: match.tsx:383-394 and DuosRoute.tsx:280-290 run the same title effect line for line, differing only in inputs; one hook in net/head.ts removes the copy with no visible change."
+      },
+      "10678": {
+        "at": "2026-12-31T22:40:28Z",
+        "why": "Confirmed on main: Card.tsx:542,687,694,707,713 share one badge shape and the excluded lookalikes differ as claimed; one helper covers every case left with byte-identical DOM."
       }
     },
     "auto_approved": [
