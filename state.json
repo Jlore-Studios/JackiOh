@@ -15314,21 +15314,28 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9671,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
-      "queued_at": "2026-12-31T19:38:49Z",
+      "queued_at": "2026-12-31T21:28:12Z",
       "round_tier": "strong",
       "run_id": "53026981581",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-31T19:39:56Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-12-31T21:28:12Z",
+        "until": "2026-12-31T21:58:12Z",
+        "why": "it conflicts with `main` now"
+      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -15349,17 +15356,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          10328
-        ],
-        "ends": "2026-12-31T22:03:39Z",
-        "from_run": "53026981581",
-        "head": "2334c4f0f80a780897407f3024108cee0264c5b2",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-31T20:03:39Z"
       }
     },
     "10531": {
@@ -42018,8 +42014,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-3",
-      "owner_since": "2026-12-31T18:41:53Z",
-      "owner_why": "handed off from `claude-1`: `claude-1` 5-hour usage is 42%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-31T19:10:00Z; it can start again only in 28m, more than the 20 minutes an item waits for its owner",
+      "owner_since": "2026-12-31T21:28:12Z",
+      "owner_why": "its turn came (it conflicts with `main` now), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-30T14:44:45Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
