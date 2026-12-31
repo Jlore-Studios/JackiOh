@@ -46363,12 +46363,24 @@
     "what": "review #10530 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-31T12:21:18Z",
+    "at": "2026-12-31T12:30:45Z",
     "notes": [
-      "delivered revise #10540 on muse-1 (run 52957560884): built",
-      "started review #10540 on muse-1 (run 52964024830)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 89%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T12:30:00Z; it can start a build or a plan again in 5m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10543 behind #10418 (being built now), #10423 (being built now) and #10551 (`crates/server/src/battlegrounds/lobby.rs`, `crates/server/tests/api/battlegrounds_lobbies.rs`, `crates/server/README.md` and 1 more), until 07:05 at most; #10544 behind #10327, #10328, #10367, #10418 (being built now), #10448, #10507 and #10530 (`apps/web/README.md`, `docs/implicit-states.md`), until 07:05 at most; #10546 behind #10327, #10328, #10367, #10379 (being built now), #10448 and #10530 (`apps/web/src/i18n/i18n.test.ts`, `apps/web/src/i18n/zh-CN.json`), until 07:05 at most; #10556 behind #10327, #10328, #10367, #10379 (being built now), #10448 and #10530 (`apps/web/src/i18n/ja.json`, `apps/web/src/i18n/fr.json`, `apps/web/src/battlegrounds/screens.test.tsx` and 4 more), until 07:53 at most; #10557 behind #10327, #10328, #10367, #10448, #10507 and #10530 (`apps/web/README.md`), until 07:53 at most",
-      "pruned 1 plan file(s) older than 7 days"
+      "#10551: approved and green, so its strikes are cleared",
+      "delivered revise #10530 on claude-6 (run 52957404279): built",
+      "delivered revise #10537 on claude-4 (run 52954916628): built",
+      "started review #10537 on claude-4 (run 52966241399)",
+      "started review #10530 on claude-6 (run 52966374704)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10543 behind #10418 (being built now), #10423 (being built now) and #10551 (`crates/server/src/battlegrounds/lobby.rs`, `crates/server/tests/api/battlegrounds_lobbies.rs`, `crates/server/README.md` and 1 more), until 07:05 at most; #10544 behind #10327, #10328, #10367, #10418 (being built now), #10448, #10507 and #10530 (`apps/web/README.md`, `docs/implicit-states.md`), until 07:05 at most; #10546 behind #10327, #10328, #10367, #10379 (being built now), #10448 and #10530 (`apps/web/src/i18n/i18n.test.ts`, `apps/web/src/i18n/zh-CN.json`), until 07:05 at most; #10556 behind #10327, #10328, #10367, #10379 (being built now), #10448, #10530 and #10575 (`apps/web/src/battlegrounds/screens.test.tsx`, `apps/web/src/i18n/ja.json`, `apps/web/src/i18n/fr.json` and 4 more), until 07:53 at most; #10557 behind #10327, #10328, #10367, #10448, #10507 and #10530 (`apps/web/README.md`), until 07:53 at most",
+      "pruned 2 plan file(s) older than 7 days",
+      "#10574: typed it Task",
+      "#10573: typed it Task",
+      "#10572: typed it Task",
+      "#10571: typed it Task",
+      "#10570: typed it Task",
+      "#10569: typed it Task",
+      "#10568: typed it Feature",
+      "#10567: typed it Feature",
+      "runner gate: started 1 of 2 waiting run(s) (run 52965920853 on claude/intelligent-rubin-axstvp, 19 job(s)); 1 wait for room (52 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -47094,7 +47106,7 @@
     "52966241399": "2026-12-31T12:39:47Z",
     "52966374704": "2026-12-31T12:40:41Z"
   },
-  "loop_tick": "2026-12-31T12:21:18Z",
+  "loop_tick": "2026-12-31T12:30:45Z",
   "machine_disk": {
     "issue": null,
     "reading": {
