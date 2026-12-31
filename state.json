@@ -42027,14 +42027,15 @@
     "what": "review #10492 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-31T01:39:00Z",
+    "at": "2026-12-31T01:50:21Z",
     "notes": [
-      "delivered review #10490 on muse-3 (run 52878881977): approved",
-      "started review #10490 on claude-1 (run 52880540936)",
-      "started build #10477 on muse-3 (run 52880636964)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T02:30:00Z; it can start a build or a plan again in 47m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "delivered review #10492 on muse-1 (run 52879854488): approved",
+      "delivered build #10475 on muse-2 (run 52876117558): built",
+      "started review #10493 on muse-2 (run 52882144203)",
+      "started review #10492 on claude-1 (run 52882250289)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 59%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-31T06:30:00Z; it can start a build or a plan again in 4h 34m; `claude-8` 5-hour usage is 88%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T02:30:00Z; it can start a build or a plan again in 34m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is idle, but nothing queued is for it; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10483 behind #9971 (being built now) (`spec/18-battlegrounds.md`), until 21:55 at most",
       "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 1 of 5 waiting run(s) (run 52877673461 on bot/issue-9610, 39 job(s)); 4 wait for room (78 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 4 waiting run(s); 4 wait for room (87 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42752,7 +42753,7 @@
     "52882144203": "2026-12-31T01:54:15Z",
     "52882250289": "2026-12-31T01:55:07Z"
   },
-  "loop_tick": "2026-12-31T01:39:00Z",
+  "loop_tick": "2026-12-31T01:50:21Z",
   "machine_disk": {
     "issue": null,
     "reading": {
