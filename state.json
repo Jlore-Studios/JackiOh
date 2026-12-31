@@ -19223,6 +19223,8 @@
       }
     },
     "10610": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T15:43:49Z",
@@ -19236,8 +19238,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a tile aura's touch press buzzes on the press gap, as every other tile press does\"} -->\n- Changed `touch()` in [haptics.ts](/home/runner/work/_temp/work/item-10600/apps/web/src/haptics/haptics.ts) to fire on the press slot (`buzz(\"touch\")`) instead of the event slot (`play(\"touch\")`), so a tile-aura tap no longer eats or is eaten by a drop, hit, or turn buzz within the 120 ms gap. Added\u2026\n- How I checked it:\n- - `pnpm --dir apps/web test src/haptics/haptics.test.ts src/fx/aura/TileAura.test.tsx` \u2014 40 passed (29 haptics + 11 TileAura).\n- - `pnpm --dir apps/web typecheck` \u2014 passed (needed `NODE_OPTIONS=--max-old-space-size=8192`; the default heap OOMs on this machine regardless of the change).\n- - `cargo jackioh spec check` \u2014 ok (4864 rulings, 10869 proofs).\n- - `eslint` on both touched files \u2014 clean; `git status` shows only the two intended files.\n- Decisions: I followed the plan exactly and routed `touch()` through the press slot rather than rewiring `TileAura.tsx` to `tapHaptic`, since both give identical runtime behavior and the call-site rewrite would only churn the component and its mocked test. I kept the existing quiet-condition asserti\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10600 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10600/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10600,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T16:26:18Z",
         "from_run": "52993017031",
         "gates": [
           {
@@ -19356,7 +19361,14 @@
         "source": "build",
         "until": "2026-12-31T16:55:12Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-31T16:25:12Z",
+      "run_id": "pending:a40bdbe0-1798734348",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T16:26:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47831,9 +47843,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T16:18:35Z",
+    "at": "2026-12-31T16:26:18Z",
     "url": "",
-    "what": "review #10580 on claude-8"
+    "what": "review #10610 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-31T16:18:06Z",
