@@ -14766,9 +14766,11 @@
     "10518": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T04:48:57Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T05:39:12Z",
         "family": "muse",
@@ -14778,6 +14780,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: mint every room and lobby code through one helper\"} -->\n- All four code-minting doors now share one bounded-mint helper, with no behavior change.\n- What changed:\n- - `crates/server/src/actor/rooms.rs`: added `pub(crate) async fn mint_room`, which draws a code from the door's `CodeScript` cell up to `ROOM_CODE_MINT_ATTEMPTS` times and runs the door's whole attempt per code \u2014 `Some` ends it, `None` retries, `Err` ends it at once. `open_room` uses it, and `mint_\u2026\n- - `crates/server/src/duos/rooms.rs`: `create` uses `mint_room` with its own taken-checks (`lobbies_get`/`rooms_get`/`duos_rooms_create`) inside one transaction per attempt.\n- - `crates/server/src/lobby/mod.rs`: `create` uses `mint_room`; added its own `SCRIPTED_CODES` cell and `pub fn script_lobby_codes`, mirroring the 1v1/co-op scripts.\n- - `crates/server/src/battlegrounds/lobby.rs`: `create` uses `mint_room`; added `SCRIPTED_CODES` and `pub fn script_lobby_codes`. Each attempt clones the base lobby with the new code; `Changed` retries with the tx dropped uncommitted, `InLobby` still ends through `written(outcome)?` as a 409 with no\u2026\n- - Five new proving tests: private lobbies skip taken room/co-op/lobby codes and report `unavailable` when exhausted; Battlegrounds lobbies skip a taken code and report `unavailable` (refused host ends in no lobby); co-op rooms report `unavailable` when exhausted. Each checks the 503, the exact mess\u2026\n- - `spec/rulings/R0149.md`: the three api test files added to `proven_in`. No new ruling.\n- How I tested it (all on the final tree): `cargo test -p jackioh-server --test server r149` (8 passed), `r3730006` (3 passed, unchanged), `lobbies` (76 passed), `rooms` (108 passed); `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `cargo jackioh spec check` (4845 \u2026\n- Decisions the issue left open: helper lives in `actor/rooms.rs` rather than `api/crypto.rs` because two doors draw from the `CodeScript` cell there; the bound is `FnMut(String) -> F` rather than `AsyncFnMut` since the async-trait form isn't general enough for `Send` (each attempt block moves only s\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10502 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10502/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10502,
       "kind": "review",
       "live": "reviewing",
