@@ -71351,6 +71351,10 @@
       "10544": {
         "at": "2026-12-31T09:42:34Z",
         "why": "Both clients wire the same lifecycle today (apps/web/src/game/net.ts:972 and apps/web/src/game/gameSocket.ts:115), and commit 28f3523c4 changed both files for one behaviour, so move transport only and keep all timing constants and 1v1 frames."
+      },
+      "10545": {
+        "at": "2026-12-31T09:42:39Z",
+        "why": "Three identical four-word tables exist today (apps/web/src/net/liveGame.ts:43 with matches in together/words.tsx:10 and routes/replayWords.ts:27) and Jlards touched all three, so keep one table and add its values to the table-fed walk with no dictionary edits."
       }
     },
     "auto_approved": [
