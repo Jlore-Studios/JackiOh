@@ -40,13 +40,13 @@ fn unit_def_of(name: &str, index: u32, overrides: Value) -> CardDef {
     json_as(def)
 }
 
-/// #2 Speciesist's radiant destroys every *non-Human* enemy unit: the scope needs both halves.
+/// #2's radiant destroys every *non-Human* enemy unit: the scope needs both halves.
 const HUMAN: &str = "bw-human";
-/// #43 Big Felinor spares Felinors, its own token included (t-felinor).
+/// #43 spares Felinors, its own token included (t-felinor).
 const FELINOR: &str = "bw-felinor";
 /// An untagged body: what `notTags` keeps and `tags` rejects.
 const BEAST: &str = "bw-beast";
-/// #88 Twisting Nether and #100 Ceaseless Void reach the backrow, which has no unit stats.
+/// #88 and #100 reach the backrow, which has no unit stats.
 const FIELD_SPELL: &str = "bw-field-spell";
 
 fn defs() -> Vec<CardDef> {
@@ -142,7 +142,7 @@ impl Runner {
         self.context_apply(&[effect], target, options);
     }
 
-    // #16 Hit Job, #34 Collateral Damage: a single-target and an adjacency verb, one state check (R59).
+    // #16, #34: a single-target and an adjacency verb, one state check (R59).
     fn apply_all(&mut self, effects: Vec<Effect>, target: Option<&CardInstance>, options: RunOptions<'_>) {
         self.context_apply(&effects, target, options);
     }
@@ -287,7 +287,7 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
         assert_eq!(run.id_at(P2, Row::Units, 2), Some(enemy_human.id.clone()));
         assert_eq!(run.id_at(P1, Row::Units, 1), Some(ally.id.clone()));
         assert_eq!(run.id_at(P1, Row::Units, 2), Some(ally_human.id.clone()));
-        // R2618000: all three died on p2's side, so are in its graveyard, p1's own one too; p1's untouched.
+        // R2618000: all three died on p2's side, so are in its graveyard; p1's is untouched.
         assert_eq!(
             sorted(run.graveyard(P2)),
             sorted(vec![

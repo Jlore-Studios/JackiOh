@@ -122,6 +122,12 @@ pub struct Held {
     pub(super) links: IndexMap<String, super::jlore::HeldLink>,
 }
 
+impl Held {
+    pub(super) fn id_of(&self, auth_id: &str) -> Option<&String> {
+        self.ids.get(auth_id)
+    }
+}
+
 struct HeldFactor {
     secret: Vec<u8>,
     on: bool,

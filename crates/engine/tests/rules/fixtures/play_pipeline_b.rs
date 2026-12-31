@@ -1,5 +1,5 @@
-//! Cards for play pipeline B (docs/classic-sets.md B5 E11, E12, E15, B4.5; R391, R396, R452–R455), each a
-//! Classic or Classic+ card's shape. Ids `pb-…` from 4520, unique (BUILD §0).
+//! Cards for play pipeline B (docs/classic-sets.md B5 E11, E12, E15, B4.5; R391, R396, R452–R455), in Classic
+//! and Classic+ shapes. Ids `pb-…` from 4520 (BUILD §0).
 
 use std::sync::{Arc, LazyLock};
 
@@ -47,12 +47,12 @@ pub fn second_wind() -> CardDef {
     def(4521, "second-wind", "Field Spell", json!({ "cost": 0 }))
 }
 
-/// Classic #74 Corpse Plantation: graveyard Units, paid in Plague Counters.
+/// Classic #74 Corpse Plantation: graveyard Units for Plague Counters.
 pub fn plantation() -> CardDef {
     def(4522, "plantation", "Field Spell", json!({ "cost": 2 }))
 }
 
-/// Classic #90 In Too Deep's reward L: that permission once earned (its memory).
+/// Classic #90 In Too Deep's reward L: that permission once earned.
 pub fn quest_card() -> CardDef {
     def(4523, "quest", "Field Spell", json!({ "cost": 1 }))
 }
@@ -133,7 +133,7 @@ pub const RANDOM_POOL: &[&str] = &[
     "pb-ask-target",
 ];
 
-/// Classic+ #47 Jogg's Box: cast 3 random `RANDOM_POOL` Spells, not itself.
+/// Classic+ #47 Jogg's Box: casts 3 random other `RANDOM_POOL` Spells.
 pub fn jogg_box() -> CardDef {
     def(4537, "jogg-box", "Spell", json!({ "cost": 4 }))
 }
@@ -143,7 +143,7 @@ pub fn solarius() -> CardDef {
     unit(4538, "solarius", 9, 5, json!({ "cost": 4 }), json!([]))
 }
 
-/// A random caster pooling itself and Jogg's Box: recursive random casts (R452).
+/// Pools itself and Jogg's Box: recursive random casts (R452).
 pub fn chain_caster() -> CardDef {
     def(4539, "chain-caster", "Spell", json!({ "cost": 1 }))
 }
@@ -235,7 +235,7 @@ pub fn tribute_field() -> CardDef {
     def(4555, "tribute-field", "Field Spell", json!({ "cost": 1 }))
 }
 
-/// A Reborn body: its zone is held for its return, so Tribute frees nothing.
+/// Reborn holds its zone for its return, so Tribute frees nothing.
 pub fn reborn_body() -> CardDef {
     unit(
         4556,
@@ -668,7 +668,7 @@ pub static PB_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     table.insert(
         chain_caster().id,
         both(Script {
-            // Pool: itself (excluded, B4.1) and Jogg's Box, whose casts chain.
+            // Pool: itself (excluded, B4.1) and Jogg's Box, which chains.
             cry: Some(hook(|_ctx| {
                 vec![cast_random_of(
                     vec![chain_caster().id, jogg_box().id],

@@ -1,5 +1,5 @@
-//! Test-only cards for Stinkyscape's staged Quests (issue #1854, R1854000–R1854004) in set cards' shapes,
-//! through the prelude so the engine never imports `crates/cards`. Ids are `sq-`, indexed from 18540.
+//! Test-only cards for Stinkyscape's staged Quests (#1854, R1854000–R1854004) in set cards' shapes, through
+//! the prelude so the engine never imports `crates/cards`. Ids `sq-`, from 18540.
 
 #![expect(
     non_upper_case_globals,
@@ -103,7 +103,7 @@ pub static application: LazyLock<CardDef> =
 
 /// The turns a resume hears back in (S10's card evaluates it).
 pub const HEAR_BACK_TURNS: i32 = 2;
-/// The resume's cost, as S10's card will read it off the card sent in.
+/// The resume's cost, as the card reads it off the one sent in.
 pub const RESUME_COST: i32 = 2;
 /// Where `remember` keeps it, for the Interview's first goal.
 pub const RESUME_KEY: &str = "resumeCost";
@@ -242,7 +242,7 @@ fn instant_script() -> Script {
 /// A goal kind, as `QuestGoal`'s `kind` writes it.
 pub type GoalKind = &'static str;
 
-/// Each new goal (R1854002, and `byEffect`, R1854001) with its numbers.
+/// Each new goal (R1854002, and `byEffect`, R1854001), numbered.
 pub static GOALS: LazyLock<IndexMap<GoalKind, QuestGoal>> = LazyLock::new(|| {
     let goals: [(GoalKind, Value); 7] = [
         (
@@ -271,10 +271,9 @@ pub static GOALS: LazyLock<IndexMap<GoalKind, QuestGoal>> = LazyLock::new(|| {
         .collect()
 });
 
-/// Each goal card's one goal's id.
 pub const ONLY_GOAL: &str = "goal";
 
-/// A Quest Field Spell per new goal: one stage, that goal, a no-op reward.
+/// A one-stage Quest Field Spell per new goal, with a no-op reward.
 pub static GOAL_CARDS: LazyLock<IndexMap<GoalKind, CardDef>> = LazyLock::new(|| {
     GOALS
         .keys()
@@ -312,17 +311,17 @@ fn goal_stages(kind: GoalKind) -> Vec<QuestStage> {
 
 // Ending a line (R4331000)
 
-/// Single-use: one stage an effect completes, its reward 1 mana and the line's end.
+/// Single-use: one stage an effect completes, rewarding 1 mana and ending the line.
 pub static spent: LazyLock<CardDef> =
     LazyLock::new(|| def(18569, "spent", "Field Spell", 1, json!(["Quest"]), None));
 /// The same, its reward an Aura (`hold_quest_aura`) first.
 pub static lasting: LazyLock<CardDef> =
     LazyLock::new(|| def(18570, "lasting", "Field Spell", 1, json!(["Quest"]), None));
-/// Two stages, the first's reward opening the second, then ending the line: not over.
+/// Two stages; the first's reward opens the second, then ends the line: not over.
 pub static unfinished: LazyLock<CardDef> =
     LazyLock::new(|| def(18571, "unfinished", "Field Spell", 1, json!(["Quest"]), None));
 
-/// R9022000: a `byEffect` goal counted under `COUNT_KEY` to its declared `COUNT_PARAM`, which nothing completes.
+/// R9022000: a `byEffect` goal counting `COUNT_KEY` to its declared `COUNT_PARAM`, which nothing completes.
 pub static counter: LazyLock<CardDef> = LazyLock::new(|| CardDef {
     params: Some(json_as(json!([
         { "key": COUNT_PARAM, "base": 3, "radiant": 3, "better": "down", "step": 1, "min": 1 },
@@ -394,7 +393,7 @@ pub static tylannt: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Tylannt's Radiant Cry, on a Spell: it summons The Greatest Heist first.
+/// Tylannt's Radiant Cry on a Spell: it summons The Greatest Heist first.
 pub static radiant_tylannt: LazyLock<CardDef> = LazyLock::new(|| spell(18545, "radiant-tylannt", 0));
 
 // The goals' drivers

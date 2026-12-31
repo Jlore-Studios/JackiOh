@@ -2,23 +2,23 @@
 import type { StarshipPieceRecord } from "./StarshipPieceRecord";
 
 /**
- * R1852000, R1852005: a Starship's memory (`starship.rs`): its Pieces in fusing order and, once launched
- * (R1852003), its name and when. A status R78's reset clears (D14).
+ * R1852000, R1852005: a Starship's memory (`starship.rs`): its Pieces and, once launched (R1852003), its
+ * name and when. R78 clears it (D14).
  */
 export type StarshipMemory = { 
 /**
- * R1852005: each piece a copy of which fused into it, oldest first.
+ * R1852005: each piece fused into it, oldest first.
  */
 pieces: Array<StarshipPieceRecord>, 
 /**
- * R1852004: the name it took as it launched; absent while it is Dormant.
+ * R1852004: taken at launch; absent while Dormant.
  */
 name?: string, 
 /**
- * R1852005: its launch order (`GameState.next_seq` then), so "the launched Starship" is the latest.
+ * R1852005: `GameState.next_seq` at launch, so "the launched Starship" is the latest.
  */
 launched?: number, 
 /**
- * R3539000 (S+ #155): its launch price by hand, set by the card that made it; absent, `launch_cost`.
+ * R3539000 (S+ #155): its launch price by hand, set by its maker; absent, `launch_cost`.
  */
 price?: number, };

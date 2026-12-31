@@ -1,5 +1,5 @@
-//! Stinkyscape+ E8's hand, deck and fuse verbs (#3558) on the `hand_deck_fuse` fixture scripts, pinned before
-//! a card uses them, so the engine never imports `crates/cards`; the cards' tests play the real scripts.
+//! Stinkyscape+ E8's hand, deck and fuse verbs (#3558) on the `hand_deck_fuse` fixture scripts, so the engine
+//! never imports `crates/cards`; the cards' tests play the real scripts.
 
 use jackioh_engine::config::DECK_CAST_ACTION_CAP;
 use jackioh_engine::effects;
@@ -34,7 +34,7 @@ fn exile_count(state: &GameState, player: PlayerId) -> usize {
     state.players[player].exile.len()
 }
 
-/// R3558000: index 0 is the leftmost card; an add takes the named end.
+/// R3558000: index 0 is the leftmost card.
 #[test]
 fn r3558000_hand_reads_and_adds_at_either_end() {
     let mut s = board(json!({ "hand": [ESSENCE, PAIR_L, PAIR_R] }), json!({}));
@@ -99,7 +99,7 @@ fn r3558001_a_lent_card_played_stays_radiant() {
     )));
 }
 
-/// R3558001: made Radiant on its own, a lent card is no longer lent.
+/// R3558001: made Radiant on its own, a card is no longer lent.
 #[test]
 fn r3558001_make_radiant_keeps_a_lent_card_radiant() {
     let mut s = board(json!({ "hand": [ESSENCE, PAIR_L] }), json!({}));
@@ -168,7 +168,7 @@ fn r3558002_leaving_the_hand_ends_the_meeting_and_only_the_owner_sees_the_mark()
     let ids = hand_ids(s.state(), P1);
     let (left, mid, right) = (ids[0].clone(), ids[1].clone(), ids[2].clone());
     assert_eq!(s.card(&mid).def_id, ESSENCE);
-    // The owner's view marks both waiting cards; the opponent reads no marked count.
+    // The owner sees both marks; the opponent no marked count.
     let marks_of = |view: PlayerView, id: &str| -> Vec<CardMark> {
         match view.you.hand {
             HandView::Cards(cards) => cards
@@ -193,7 +193,7 @@ fn r3558002_leaving_the_hand_ends_the_meeting_and_only_the_owner_sees_the_mark()
     assert!(!s.card(&left).radiant);
 }
 
-/// `id`'s marks while `hand` lists its cards; `None` for a count or a missing card.
+/// `None` for a count or a missing card.
 fn listed_marks(hand: &HandView, id: &str) -> Option<Vec<CardMark>> {
     match hand {
         HandView::Cards(cards) => cards
@@ -211,8 +211,8 @@ fn wears_meet(marks: &[CardMark]) -> bool {
         .any(|mark| mark.mark == MEET_MARK && mark.color == MEET_MARK_COLOR)
 }
 
-/// R3558002, R4592003: a hand the opponent reads, through Ground Truth or once the game ends, lists its
-/// cards without the meet mark; its owner's own view still marks the waiting pair gold.
+/// R3558002, R4592003: a hand the opponent reads, through Ground Truth or once the game ends, lists no meet
+/// mark; its owner's view still marks the pair gold.
 #[test]
 fn r3558002_a_hand_the_opponent_reads_shows_no_meet_mark() {
     let mut s = board(
@@ -220,7 +220,7 @@ fn r3558002_a_hand_the_opponent_reads_shows_no_meet_mark() {
         json!({ "hand": [BOLT], "field": [GROUND_TRUTH] }),
     );
     s.play(SHIP, json!({}));
-    // P2 waits on a pair of its own, for P1 to read once the game ends (`apply_now`'s controller is P1).
+    // P2's own pair, for P1 to read once the game ends (`apply_now`'s controller is P1).
     apply_now(
         s.state_mut(),
         effects::add_meeting_pair(json_as(
@@ -264,7 +264,7 @@ fn r3558002_a_hand_the_opponent_reads_shows_no_meet_mark() {
     assert!(!hand_revealed_to(s.state(), P1, P2));
     assert!(matches!(s.view(P2).opponent.hand, HandView::Count { count: 3 }));
 
-    // Once the game ends both hands are listed to both seats, neither with the mark; each owner keeps its own.
+    // The game over, both seats read both hands; only owners see their marks.
     s.state_mut().result = Some(GameResult {
         winner: Winner::P1,
         reason: GameOverReason::HeroDeath,
@@ -306,7 +306,7 @@ fn r3558003_smoothie_holds_two_fruits_keeps_instance_and_cost_and_asks_both_targ
     }
     assert_eq!(effective_cost(s.state(), s.card(&id), Default::default()), 3);
 
-    // Each Fruit asks its own target: hero and unit each take 1.
+    // Each Fruit asks its own target.
     let before = hero_health(s.state(), P2);
     s.play(&id, json!({ "targets": [hero_pick(P2), instance_pick(&target)] }));
     assert_eq!(hero_health(s.state(), P2), before - 1);
@@ -366,7 +366,7 @@ fn r3558004_fuses_until_printed_costs_reach_5_and_costs_2() {
     assert_eq!(effective_cost(s.state(), &fused, Default::default()), 2);
 }
 
-/// R3558004: 0-cost cards never reach the cost, so the fuse stops at the cards cap.
+/// R3558004: 0-cost cards never reach the cost, so the cards cap stops the fuse.
 #[test]
 fn r3558004_a_0_cost_pool_stops_at_fused_cards_cap() {
     let mut s = board(json!({}), json!({}));
@@ -525,7 +525,7 @@ fn r3558006_no_bottom_starter_deals_as_before() {
         dealt.sort();
         want.sort();
         assert_eq!(dealt, want, "no card lost or doubled");
-        // The opening draw, then turn 1's draw (§2.1 step 5, R10).
+        // The opening draw, then turn 1's (§2.1 step 5, R10).
         assert_eq!(done.players[P1].hand.len() as i32, OPENING_DRAW[0] + 1);
     }
 }
@@ -594,8 +594,8 @@ fn r3558007_fifth_exiled_card_casts_it_from_deep_in_the_deck() {
     );
 }
 
-/// R3920001: a deck cast is a cast, not a play, like a cast on draw (R2179002): no play count takes it, and
-/// its `cardPlayed` and `cardResolved` carry `onDraw` (handicapped fuzz seed 4517).
+/// R3920001: a deck cast is no play, like a cast on draw (R2179002): no play count takes it, and its
+/// `cardPlayed` and `cardResolved` carry `onDraw` (handicapped fuzz seed 4517).
 #[test]
 fn r3920001_a_deck_cast_is_no_play() {
     let mut s = animosity_board();
@@ -708,7 +708,7 @@ fn r3558007_four_exiled_cast_nothing() {
     );
 }
 
-/// R3558007: a JSON round trip between exiles gives the same fifth cast.
+/// R3558007: also through JSON between exiles.
 #[test]
 fn r3558007_round_trip_casts_the_same() {
     let mut s = animosity_board();
@@ -730,7 +730,7 @@ fn r3558007_round_trip_casts_the_same() {
     );
 }
 
-/// R3558008: one card cast N times, each asking its own target.
+/// R3558008: one card cast N times.
 #[test]
 fn r3558008_each_cast_asks_its_own_target_first_resolving_before_the_second_asks() {
     let mut s = board(
@@ -796,7 +796,7 @@ mod r671_a_book_swaps_in_hand_at_its_controllers_end_of_turn {
                 radiant: swap,
             },
         );
-        // Each other Book prints its own hand trigger, which the granted swap joins (R671).
+        // Each other Book's own hand trigger, which the granted swap joins (R671).
         let own = Script {
             hand_triggers: vec![TriggerDef::new(
                 "bs-own",
@@ -822,7 +822,7 @@ mod r671_a_book_swaps_in_hand_at_its_controllers_end_of_turn {
         s
     }
 
-    /// The Book the swap started on: Wildfire, or the Book carrying Wildfire's swap.
+    /// Wildfire, or the Book carrying its swap.
     fn the_book(s: &Scenario) -> String {
         s.hand(P1)
             .iter()
@@ -886,7 +886,7 @@ mod r5560000_random_fuses_draw_the_simplest_cards {
 
     const FRUITS: [&str; 4] = [RED_GRAPE, GREEN_GRAPE, APPLE, ZERO_FRUIT];
 
-    /// Each list's cards on its level; an unlisted card has none. After `board`.
+    /// An unlisted card has no level. After `board`.
     fn levels(simple: &[&str], standard: &[&str], involved: &[&str]) {
         let at = |ids: &[&str], lines: usize| -> Vec<(String, usize)> {
             ids.iter().map(|id| (id.to_string(), lines)).collect()
@@ -897,7 +897,7 @@ mod r5560000_random_fuses_draw_the_simplest_cards {
         register_code_lines(lines.iter().map(|(id, count)| (id.as_str(), *count)).collect());
     }
 
-    /// The ingredients of the card `fuseGenerated` adds, taken back out of the hand.
+    /// The ingredients of the card `fuseGenerated` adds, taken back out of hand.
     fn generate(s: &mut Scenario, args: Value) -> Option<Vec<String>> {
         let before = hand_ids(s.state(), P1);
         apply_now(s.state_mut(), effects::fuse_generated(json_as(args)));
@@ -1089,7 +1089,7 @@ mod r5560000_random_fuses_draw_the_simplest_cards {
     }
 }
 
-/// Four exiled, one exile to come, `DECK_UNIT` in the library, `field_lanes` held; `giga`: R5966000.
+/// Four exiled, one exile to come, `DECK_UNIT` in the library; `giga`: R5966000.
 fn deck_unit_board(field_lanes: &[i32], giga: bool) -> Scenario {
     let field: Vec<Value> = field_lanes
         .iter()

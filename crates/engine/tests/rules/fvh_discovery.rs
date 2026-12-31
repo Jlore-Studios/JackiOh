@@ -1,8 +1,7 @@
 //! Felinors vs Humans E4 (#5239; docs/felinors-vs-humans-set.md FV2, FV3) via fixture scripts: hand adds
 //! (R5239000), a Dormant random summon (R5239001), catalog filters (R5239002), a split over both sides
 //! (R5239003), keyword Discover (R5239004), dearest first (R5239005), a Cry-less Flashback (R5239006), Toxic
-//! damage (R5239007), past versions (R5239008), simple cards (R5239009). `install` registers each test's
-//! catalog: (0) fillers, then its cards; ids are `fvhd-…`.
+//! damage (R5239007), past versions (R5239008), simple cards (R5239009). Ids are `fvhd-…`.
 
 use jackioh_engine::effects;
 use jackioh_engine::prelude::*;
@@ -11,11 +10,11 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::run_effect;
 
-/// The script-less (0) Spell in every library, so no turn ends itself or fatigues.
+/// A (0) Spell in every library, so no turn ends itself or fatigues.
 const FILLER: &str = "fvhd-filler-0";
 /// A sturdy vanilla field Unit.
 const WALL: &str = "stand-in (0) 1/9";
-/// A script-less (0) Spell a resume step adds to its player's hand, holding the step's read in memory.
+/// A (0) Spell a resume step adds to its player's hand, holding the step's read in memory.
 const MARKER: &str = "fvhd-marker";
 /// The marker's memory key for the read.
 const READ_KEY: &str = "read";
@@ -58,8 +57,7 @@ fn spell(id: &str, index: u32) -> CardDef {
     def(id, index, "Spell", 0, None, json!([]))
 }
 
-/// This test thread's catalog: `DECK_SIZE` script-less (0) Spells, the marker, then `cards`, scripted on both
-/// faces.
+/// This thread's catalog: `DECK_SIZE` (0) Spells, the marker, then `cards`, scripted on both faces.
 fn install(cards: Vec<(CardDef, Script)>) {
     let mut catalog: CardDefs = IndexMap::new();
     for n in 0..DECK_SIZE {
@@ -144,7 +142,7 @@ mod r5239000_added_to_hand_so_far {
         ]
     }
 
-    /// One run as p1's `source`: adds of `defs` to p1's hand, then the run's list.
+    /// Adds `defs` to p1's hand in one run of `source`, then reads the run's list.
     fn listed_after(s: &mut Scenario, source: &CardInstance, defs: &[&str]) -> Vec<String> {
         let mut events: Vec<GameEvent> = Vec::new();
         let state = s.state_mut();
@@ -853,8 +851,8 @@ mod r5239008_past_options {
         s
     }
 
-    /// What `discovered_card` read per option, each answered in turn on one board: the read names the pick,
-    /// telling a past version from the card itself whatever its label.
+    /// What `discovered_card` read per option, each answered in turn on one board: it tells a past version
+    /// from the card itself whatever its label.
     fn reads(seed: &str, discoverer: &str) -> Vec<String> {
         let options = offered(seed, discoverer).prompt_modes().len();
         assert!(options > 0, "an offer is open");
@@ -943,8 +941,8 @@ mod r5239008_past_options {
     }
 }
 
-/// R8688000 (FvH #113): a place-keyed option reaches its chooser as the card behind its place, under the
-/// card's own id, so a past version draws with its own stats and nothing names its version.
+/// R8688000 (FvH #113): a place-keyed option reaches its chooser under the card's own id, so a past version
+/// draws with its own stats and nothing names its version.
 mod r8688000_place_keyed_faces {
     use super::*;
 
@@ -1033,8 +1031,7 @@ mod r8688000_place_keyed_faces {
         }
     }
 
-    /// R9534000: an option keyed by a past id says its version by that key, which the client reads; its label
-    /// and its face's name stay the plain one.
+    /// R9534000: the client reads the key; the label and the face's name stay the plain one.
     #[test]
     fn r9534000_an_option_keyed_by_a_past_id_says_its_version() {
         const BROWSER: &str = "fvhf-browser";

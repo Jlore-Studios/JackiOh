@@ -234,12 +234,19 @@ describe("the static pages", () => {
   it.each([
     ["the real catalog", CATALOG],
     ["the fixture catalog", fixtureCatalog()],
-  ])("R630 R8851002 list on /almanac exactly the shelf the almanac opens on, in catalog order, both faces filled in (%s)", (_name, cards) => {
+  ])("R630 list on /almanac exactly the shelf the almanac opens on, in catalog order, both faces filled in (%s)", (_name, cards) => {
     const { doc } = build(cards, [])(paths.almanac);
     const ids = [...doc.querySelectorAll("article")].map((article) => article.id);
-    expect(ids).toEqual(almanacShelf(cards, false));
+    expect(ids).toEqual(almanacShelf(cards, "cards"));
     expect([...ids].sort()).toEqual([...almanacPool({ version: "test", cards }, DEFAULT_FILTER, DEFAULT_SORT)].sort());
     for (const article of doc.querySelectorAll("article")) expect(article.textContent, article.id).not.toContain("{");
+  });
+
+  it("R8851002 leave the Infinite Assault's cards off /almanac", () => {
+    const { doc } = build(CATALOG, [])(paths.almanac);
+    const listed = [...doc.querySelectorAll("article")].map((article) => CATALOG[article.id]?.set);
+    expect(listed).toContain("Core");
+    expect(listed).not.toContain("Infinite Assault");
   });
 
   it("R674 R1420 put a card added to a shipped set on /almanac with no other edit, and never Glitch or an unshipped set's card", () => {
@@ -371,7 +378,7 @@ describe("the static pages", () => {
           .filter((page) => page.path !== paths.login)
           .map((page) => page.path),
         // R9231000: then every card's page.
-        ...almanacShelf(CATALOG, false).map((id) => paths.almanacCard(id)),
+        ...almanacShelf(CATALOG, "cards").map((id) => paths.almanacCard(id)),
       ];
       // R9232000: then each Chinese twin.
       const twins = english.filter(hasChineseTwin).map(chinesePathOf);
@@ -671,7 +678,7 @@ describe("R9229000 what each page tells a search engine", () => {
         expect(blocks.map((block) => block["@type"])).toEqual(["VideoGame", "WebSite"]);
         const [game] = blocks;
         expect(game?.image).toBe(`${SITE_ORIGIN}/og.png`);
-        expect(game?.inLanguage).toEqual(["en", "zh-CN", "es", "id", "ko", "tr", "fr"]);
+        expect(game?.inLanguage).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "ko", "tr", "fr"]);
         expect(game?.genre).toBe("Card game");
         expect(game?.offers?.price).toBe(0);
         continue;
@@ -712,7 +719,7 @@ describe("R9229000 what each page tells a search engine", () => {
 });
 
 describe("R9231000 each card's own page", () => {
-  const SHELF = almanacShelf(CATALOG, false);
+  const SHELF = almanacShelf(CATALOG, "cards");
   const cardOf = (id: string) => {
     const def = CATALOG[id];
     if (def === undefined) throw new Error(`the catalog has no ${id}`);
@@ -1114,7 +1121,7 @@ describe("R3127000 the 404 page", () => {
 });
 
 describe("R9232000 the Chinese pages", () => {
-  const SHELF = almanacShelf(CATALOG, false);
+  const SHELF = almanacShelf(CATALOG, "cards");
   const TWINNED = PUBLIC_PAGES.filter((page) => hasChineseTwin(page.path));
   const HAN = /\p{Script=Han}/u;
   /** Words that read the same in both languages: the game's name, and the cards Chinese keeps the English name of. */

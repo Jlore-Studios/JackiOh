@@ -23,6 +23,9 @@ use crate::db::store::{ActivateInput, ActivateResult, ProfileStatus};
 use crate::device_accounts::turnstile;
 use crate::economy::rewards::pay_starting_rewards;
 
+/// R757000, R757001: the account owes the age screen or the terms box.
+pub(crate) const CONSENT_OWED_MESSAGE: &str = "Finish setting up your account first.";
+
 fn active() -> ApiResult {
     Ok(ok(json!({ "status": "active" })))
 }
@@ -83,10 +86,7 @@ pub async fn post_activate(app: &Arc<App>, req: Req) -> ApiResult {
     let enabled = tx.new_accounts_enabled().await?;
     tx.commit().await?;
     if consent_owed(profile, &consent) {
-        return Err(ApiError::new(
-            ApiErrorCode::ConsentOwed,
-            "Finish setting up your account first.",
-        ));
+        return Err(ApiError::new(ApiErrorCode::ConsentOwed, CONSENT_OWED_MESSAGE));
     }
     if !enabled {
         return Err(paused());

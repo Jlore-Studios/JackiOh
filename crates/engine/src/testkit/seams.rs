@@ -1,18 +1,18 @@
 //! Test seams under the `testkit` feature alone, in the spirit of SURFACE §8's registry override:
-//! thread-locals the engine reads only under that feature (each `#[test]` is its own thread, so none leaks).
-//! `holding_off_turn` keeps an off-turn prompt open (R5710000).
-//! `register_work_handler` adds a test-made sequence `work.rs` consults, before a card's own continuation,
-//! when no built-in one owns the hook; the `mock_` functions double `turn.rs`'s three stages.
+//! thread-locals the engine reads only under it (each `#[test]` is its own thread, so none leaks).
+//! `holding_off_turn` keeps an off-turn prompt open (R5710000). `register_work_handler` adds a test-made
+//! sequence `work.rs` consults before a card's own continuation, when no built-in one owns the hook; the
+//! `mock_` functions double `turn.rs`'s three stages.
 //!
 //! For the fuzz monitor: `record_target_draw` keeps random `target` picks made with no prompt open (R452,
-//! R1200), for I22; the run record, what pushed each event (a card's effect list or a game step, innermost
-//! winning) and which lists marked a killerless `destroyed`'s card, for I19 and I21 (R5432000, R5500000), and
-//! each declaration's allowance, for I2 (R5646000), each Unit let attack again by name (R9689002), for
-//! I2 and I12, and each `cardPlayed`'s facts, for I32;
-//! `record_hook_run`, the attack hooks, `wouldDie` and `lethalHit` replacements and Tributes run, which no
-//! event marks, for I18 (R5453000). A record keeps anything only while the monitor's `before` has it open,
-//! so with no monitor (`cargo jackioh gate`, an AI search: `jackioh-tools` links the testkit) a call is one
-//! thread-local read. A dry run, or a sink over a list not its step's own, records no run.
+//! R1200), for I22; the run record keeps what pushed each event (a card's effect list or a game step,
+//! innermost winning) and which lists marked a killerless `destroyed`'s card, for I19 and I21 (R5432000,
+//! R5500000), each declaration's allowance, for I2 (R5646000), each Unit let attack again by name (R9689002),
+//! for I2 and I12, and each `cardPlayed`'s facts, for I32; `record_hook_run` keeps the attack hooks,
+//! `wouldDie` and `lethalHit` replacements and Tributes run, which no event marks, for I18 (R5453000). A
+//! record keeps anything only while the monitor's `before` has it open, so with no monitor (`cargo jackioh
+//! gate`, an AI search: `jackioh-tools` links the testkit) a call is one thread-local read. A dry run, or a
+//! sink over a list not its step's own, records no run.
 
 use std::cell::Cell;
 use std::ops::Range;
@@ -45,7 +45,7 @@ thread_local! {
 /// Called as each `view_for` starts.
 pub type ViewProbe = fn(&GameState, PlayerId);
 
-/// Holds this thread's view probe until dropped (a panic included).
+/// Put back on drop, by a panic too.
 #[must_use = "the probe is put back when the hold is dropped"]
 pub struct ViewProbeHold(Option<ViewProbe>);
 
@@ -55,7 +55,7 @@ impl Drop for ViewProbeHold {
     }
 }
 
-/// Runs `probe` on this thread's views until the hold drops: a test counts them or makes one throw.
+/// For a test to count this thread's views or make one throw.
 pub fn hold_view_probe(probe: ViewProbe) -> ViewProbeHold {
     ViewProbeHold(VIEW_PROBE.replace(Some(probe)))
 }
@@ -66,7 +66,7 @@ pub(crate) fn probe_view(state: &GameState, viewer: PlayerId) {
     }
 }
 
-/// R5710000: runs `run` with the off-turn answer held back. Play never sets it.
+/// R5710000: runs `run` with the off-turn answer held back; play never does.
 pub fn holding_off_turn<T>(run: impl FnOnce() -> T) -> T {
     let was = OFF_TURN_HELD.replace(true);
     let out = run();
@@ -79,7 +79,7 @@ pub fn off_turn_held() -> bool {
     OFF_TURN_HELD.get()
 }
 
-/// What drew a random `target` pick with nobody asked: a random cast (R452) or a Mayor (R1200).
+/// What drew a `target` pick with nobody asked: a random cast (R452) or a Mayor (R1200).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TargetDrawBy {
     RandomCast,
@@ -99,11 +99,11 @@ pub struct TargetDraw {
     pub picks: Vec<Selection>,
 }
 
-/// What the engine ran that the forecast leaves out and no event marks (R5453000): an attack hook, a
-/// `wouldDie` (§4.5) or `lethalHit` (R1704001) replacement, a "When …, Tribute this" (R403).
+/// What the forecast leaves out and no event marks (R5453000): an attack hook, a `wouldDie` (§4.5) or
+/// `lethalHit` (R1704001) replacement, a "When …, Tribute this" (R403).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HookRunKind {
-    /// By its `OwedHook::WORK` (`combat::WHEN_ATTACKS_WORK`, …).
+    /// By its `OwedHook::WORK`.
     AttackHook(&'static str),
     WouldDie,
     LethalHit,
@@ -177,7 +177,6 @@ pub fn mock_brittle_tick(double: impl Fn(&mut EngineSink<'_>, PlayerId) + 'stati
     set_double(&BRITTLE_TICK, Rc::new(double));
 }
 
-/// Replaces `animated::animate_at_turn_start` on this thread.
 pub fn mock_animate_at_turn_start(double: impl Fn(&mut EngineSink<'_>, PlayerId) + 'static) {
     set_double(&ANIMATE_AT_TURN_START, Rc::new(double));
 }
@@ -212,7 +211,6 @@ pub fn take_target_draws() -> Vec<TargetDraw> {
     TARGET_DRAWS.with(|cell| cell.take().unwrap_or_default())
 }
 
-/// Keeps one random `target` draw on `state` while a record is open.
 pub fn record_target_draw(
     state: &GameState,
     source: Option<&CardInstance>,
@@ -238,18 +236,18 @@ pub fn record_target_draw(
     });
 }
 
-/// What pushed an event when no card's list ran inside it (R5432000).
+/// What pushed an event outside a card's list (R5432000).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GameStep {
     /// §4.5's state check and its owed `@deaths`.
     StateCheck,
-    /// An attack, forced ones included, and its owed items (§4.2, §4.4).
+    /// An attack, even forced, and its owed items (§4.2, §4.4).
     Combat,
     /// A turn's start or end and its owed stages (§2.2, R62).
     Turn,
-    /// A turn played out inside the step (the autopilot's, R1183002; the AI's, R44).
+    /// A turn played out inside the step (autopilot, R1183002; AI, R44).
     Playout,
-    /// A Black Hole swallowing Dormant piles exiles a zone (R7905000).
+    /// Exiling a zone's Dormant piles (R7905000).
     BlackHole,
 }
 
@@ -259,12 +257,12 @@ pub enum GameStep {
 pub struct RunCard {
     /// The running instance; `None` for a gone continuation's.
     pub instance_id: Option<String>,
-    /// The definition run; `""` for an engine delayed effect (`make_context(sink, None)`).
+    /// `""` for an engine delayed effect (`make_context(sink, None)`).
     pub def_id: String,
     pub radiant: bool,
-    /// Set face-down as its list ended (`set_as`): a Trap's run (R3806000).
+    /// Set face-down as its list ended: a Trap's run (R3806000).
     pub face_down: bool,
-    /// R399, R546 (#7345): a copier's copy as it ran, `Some(None)` for none; `None` for other cards.
+    /// R399, R546 (#7345): a copier's copy as it ran, `Some(None)` for none; `None` for others.
     pub copied: Option<Option<String>>,
 }
 
@@ -274,7 +272,7 @@ fn copy_as_run(state: &crate::state::GameState, card: &crate::state::CardInstanc
 }
 
 impl RunCard {
-    /// The card `ctx` runs, as `restrictions::effect_is_from_spell` reads it.
+    /// As `restrictions::effect_is_from_spell` reads it.
     pub fn of(ctx: &EffectContext<'_>) -> RunCard {
         match ctx.live_self() {
             Some(card) => RunCard {
@@ -294,7 +292,7 @@ impl RunCard {
         }
     }
 
-    /// A test's card: `instance_id` running `def_id` face-up, base face.
+    /// A test's card, face-up, base face.
     pub fn named(instance_id: &str, def_id: &str) -> RunCard {
         RunCard {
             instance_id: Some(instance_id.to_string()),
@@ -313,7 +311,7 @@ pub enum SpanBy {
     Game(GameStep),
 }
 
-/// Events pushed while `by` ran; spans nest, the innermost winning.
+/// Events pushed while `by` ran; the innermost span wins.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunSpan {
     pub from: usize,
@@ -347,8 +345,8 @@ impl RunSpan {
     }
 }
 
-/// An effect list's Destroy mark (§6.3) on a card at event `at`, for the killerless `destroyed` its state
-/// check pushes (R5432000).
+/// A Destroy mark (§6.3) an effect list left at event `at`, for the killerless `destroyed` its state check
+/// pushes (R5432000).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DestroyMark {
     pub instance_id: String,
@@ -373,8 +371,8 @@ impl DestroyMark {
     }
 }
 
-/// The `damage` at event `at` left `instance_id` doomed (lethal, Poisonous, Fragile): what its `destroyed`
-/// answers, where a hit it survived is only what a later mark's list may answer (R8517000, R8519005).
+/// The `damage` at `at` left `instance_id` doomed (lethal, Poisonous, Fragile): its `destroyed` answers that;
+/// a hit it survived is only what a later mark's list may answer (R8517000, R8519005).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DoomingHit {
     pub instance_id: String,
@@ -397,9 +395,9 @@ impl DoomingHit {
     }
 }
 
-/// The attacks a turn (`combat::attacks_per_turn`) `declarer` held as `combat::declare_attack` judged its
-/// declaration legal, where the declaration's events begin at event `at`, for I2 (R5646000), and its Deft
-/// (I12, R49, #7377) and Frenzy (R9131026) then.
+/// `declarer`'s attacks a turn (`combat::attacks_per_turn`) as `combat::declare_attack` judged the
+/// declaration whose events begin at `at`, for I2 (R5646000), and its Deft (I12, R49, #7377) and Frenzy
+/// (R9131026) then.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AttackAllowance {
     pub declarer_id: String,
@@ -436,8 +434,8 @@ impl AttackAllowance {
     }
 }
 
-/// R9689002, R9659000: a Unit an effect that names it (PB #26 War Drum's) let attack again at event `at`, which
-/// no event says.
+/// R9689002, R9659000: a Unit an effect naming it (PB #26) let attack again at event `at`, which no event
+/// says.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Refresh {
     pub instance_id: String,
@@ -457,8 +455,8 @@ impl Refresh {
     }
 }
 
-/// What a `cardPlayed` at event `at` does not say (I32, R5865401): whether it was a cast (R70), set as a
-/// Trap (R1040) and Radiant.
+/// What the `cardPlayed` at event `at` does not say (I32, R5865401): a cast (R70), set as a Trap (R1040),
+/// Radiant.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PlayFacts {
     pub at: usize,
@@ -476,8 +474,7 @@ impl PlayFacts {
     }
 }
 
-/// One step's record: the events `reduce` or `begin_game` returned for game `seed`, with spans, marks,
-/// dooming hits, allowances, refreshes and plays.
+/// One step's events, as `reduce` or `begin_game` returned them, and what ran.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunStream {
     pub seed: String,
@@ -504,7 +501,7 @@ impl RunStream {
         }
     }
 
-    /// `inner` ahead of its spans, so each wins a tie over the same events.
+    /// `inner` ahead of its spans, so each wins a tie.
     pub fn with_spans(mut self, inner: &[RunSpan]) -> RunStream {
         self.spans.splice(0..0, inner.iter().cloned());
         self
@@ -526,8 +523,8 @@ impl RunStream {
     }
 
     /// A test's record of a fabricated list, read off its markers: a `hookResolving` opens its card's span, a
-    /// `trapFired` its card's, marked face-down; a turn edge or the autopilot's start closes it, and a
-    /// `cardPlayed` closes it until its `cardResolved` reopens it (if the play shows, R4604003).
+    /// `trapFired` its card's, face-down; a turn edge or the autopilot's start closes it, as does a
+    /// `cardPlayed` until its `cardResolved` reopens it (if the play shows, R4604003).
     pub fn from_markers(seed: &str, events: &[GameEvent]) -> RunStream {
         let mut spans: Vec<RunSpan> = Vec::new();
         let mut open: Option<(usize, RunCard)> = None;
@@ -585,7 +582,6 @@ impl RunStream {
     }
 }
 
-/// A step's spans, marks, allowances and refreshes over the monitor's list.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RunLog {
     pub spans: Vec<RunSpan>,
@@ -598,7 +594,7 @@ pub struct RunLog {
 
 impl RunLog {
     /// The innermost span over event `at`, by place in `spans`: latest begun, then first ended, then first
-    /// recorded (spans are recorded as they close, inner first).
+    /// recorded (inner spans close first).
     pub fn span_at(&self, at: usize) -> Option<usize> {
         let mut best: Option<(usize, &RunSpan)> = None;
         for (index, span) in self.spans.iter().enumerate() {
@@ -615,7 +611,7 @@ impl RunLog {
         best.map(|(index, _)| index)
     }
 
-    /// The marks on `instance_id` left by event `at`, in order.
+    /// In order, those left by event `at`.
     pub fn marks_before<'a>(
         &'a self,
         instance_id: &'a str,
@@ -626,15 +622,13 @@ impl RunLog {
             .filter(move |mark| mark.instance_id == instance_id && mark.at <= at)
     }
 
-    /// Whether the `damage` at event `at` doomed `instance_id`.
     pub fn hit_doomed(&self, instance_id: &str, at: usize) -> bool {
         self.hits
             .iter()
             .any(|hit| hit.at == at && hit.instance_id == instance_id)
     }
 
-    /// R5646000: the allowance `declarer`'s declaration at event `at` was judged with: its latest recorded at
-    /// or before `at`.
+    /// R5646000: `declarer`'s allowance at event `at`: its latest recorded at or before it.
     pub fn allowance_for(&self, declarer: &str, at: usize) -> Option<i32> {
         self.declaration_of(declarer, at)
             .map(|declaration| declaration.allowed)
@@ -647,7 +641,7 @@ impl RunLog {
             .max_by_key(|allowance| allowance.at)
     }
 
-    /// R49: `declarer`'s Deft as its declaration at event `at` was judged, as `allowance_for` reads.
+    /// R49: `declarer`'s Deft at event `at`, as `allowance_for` reads.
     pub fn deft_for(&self, declarer: &str, at: usize) -> Option<bool> {
         self.declaration_of(declarer, at)
             .map(|declaration| declaration.deft)
@@ -660,7 +654,7 @@ impl RunLog {
     }
 }
 
-/// A step under way; `events` (never read through) tells its sink from others.
+/// `events`, never read through, tells its sink from others.
 #[derive(Clone, Debug)]
 struct OpenStream {
     seed: String,
@@ -674,7 +668,7 @@ struct OpenStream {
     child: Option<Nested>,
 }
 
-/// A step reduced inside another (`ai_policy::play_out_turn`).
+/// A step inside another (`ai_policy::play_out_turn`).
 #[derive(Clone, Debug)]
 struct Nested {
     len: usize,
@@ -686,7 +680,7 @@ struct Nested {
     plays: Vec<PlayFacts>,
 }
 
-/// This thread's open run record: kept streams and steps under way, innermost last.
+/// Kept streams and steps under way, innermost last.
 #[derive(Clone, Debug, Default)]
 pub struct RunRecord {
     pub streams: Vec<RunStream>,
@@ -696,8 +690,8 @@ pub struct RunRecord {
 impl RunRecord {
     /// The record of `events`, game `seed`'s step list as the monitor holds it (a Duos duel's share, the
     /// pass's own events between): each of the game's streams, latest first, is laid at the last place before
-    /// those laid where its events stand whole, spans, marks and allowances offset there; a stream found
-    /// nowhere (a probe's, an earlier step's) adds nothing.
+    /// those laid where its events stand whole, its record offset there; a stream found nowhere (a probe's,
+    /// an earlier step's) adds nothing.
     pub fn log_for(&self, seed: &str, events: &[GameEvent]) -> RunLog {
         let mut log = RunLog::default();
         let mut end = events.len();
@@ -742,7 +736,7 @@ fn with_record<R>(f: impl FnOnce(&mut RunRecord) -> R) -> Option<R> {
     })
 }
 
-/// `f` on the step under way whose own list `sink` writes, `None` for any other list.
+/// `None` for a list that is not a step's own.
 fn with_stream<R>(sink: &EngineSink<'_>, f: impl FnOnce(&mut OpenStream) -> R) -> Option<R> {
     let at: *const Vec<GameEvent> = &*sink.events;
     with_record(|record| {
@@ -771,8 +765,7 @@ pub fn take_run_record() -> Option<RunRecord> {
     })
 }
 
-/// Opens a step of game `seed` over the list at `events` (never read through); returns its depth for
-/// `close_stream`.
+/// Opens a step of game `seed` over `events` (never read through); returns its depth for `close_stream`.
 pub fn open_stream(seed: &str, events: *const Vec<GameEvent>) -> Option<usize> {
     with_record(|record| {
         record.stack.push(OpenStream {
@@ -790,8 +783,8 @@ pub fn open_stream(seed: &str, events: *const Vec<GameEvent>) -> Option<usize> {
     })
 }
 
-/// Ends the step `open_stream` opened at `depth`, with any a panic left open above it: a refused one keeps
-/// nothing, a nested one waits for `adopt_nested_stream`, any other is kept if it recorded anything.
+/// Ends the step opened at `depth` and any a panic left open above it: a refused one keeps nothing, a nested
+/// one waits for `adopt_nested_stream`, any other is kept if it recorded anything.
 pub fn close_stream(depth: Option<usize>, events: &[GameEvent], accepted: bool) {
     let Some(depth) = depth else {
         return;
@@ -838,8 +831,7 @@ pub fn close_stream(depth: Option<usize>, events: &[GameEvent], accepted: bool) 
     });
 }
 
-/// The step last nested in `sink`'s joins its record where its events will be appended
-/// (`ai_policy::play_out_turn`), as a turn played out.
+/// The step last nested in `sink`'s joins its record as a turn played out (`ai_policy::play_out_turn`).
 pub fn adopt_nested_stream(sink: &EngineSink<'_>) {
     let at = sink.events.len();
     with_stream(sink, |open| {
@@ -861,8 +853,7 @@ pub fn adopt_nested_stream(sink: &EngineSink<'_>) {
     });
 }
 
-/// Drops what was recorded past `events_at`, where the sink's list was cut back (`reduce::autopilot_step`'s
-/// refused action).
+/// Drops what was recorded past `events_at`, where `reduce::autopilot_step` cut the list back.
 pub fn truncate_run(sink: &EngineSink<'_>, events_at: usize) {
     with_stream(sink, |open| {
         open.spans.retain(|span| span.to <= events_at);
@@ -875,7 +866,7 @@ pub fn truncate_run(sink: &EngineSink<'_>, events_at: usize) {
     });
 }
 
-/// Where a span over `sink`'s next events would begin; `None` while no recorded step runs on it.
+/// Where `sink`'s next span would begin; `None` while no recorded step runs on it.
 pub fn open_span(sink: &EngineSink<'_>) -> Option<usize> {
     if !recording() {
         return None;
@@ -883,7 +874,7 @@ pub fn open_span(sink: &EngineSink<'_>) -> Option<usize> {
     with_stream(sink, |_| sink.events.len())
 }
 
-/// `ctx`'s effect list ends: the events since `from` were its card's (`EffectContext`'s drop).
+/// `ctx`'s list ends: the events since `from` were its card's.
 pub fn close_card_span(ctx: &EffectContext<'_>, from: usize) {
     let to = ctx.sink.events.len();
     if to <= from {
@@ -894,9 +885,9 @@ pub fn close_card_span(ctx: &EffectContext<'_>, from: usize) {
     });
 }
 
-/// An effect a card deals with no effect list of its own ends (R5344007: a Feng Shui's hit on a play it
-/// punished, R983; R5928000: a fatigue hit a Spell's draw deals): the events since `from` were `source`'s,
-/// the card the engine's own immunity check reads as their source, or no card's when it has none.
+/// An effect a card deals with no list of its own ends (R5344007: a Feng Shui's hit on a play it punished,
+/// R983; R5928000: a fatigue hit a Spell's draw deals): the events since `from` were `source`'s, the card the
+/// engine's immunity check reads, or no card's when `None`.
 pub fn close_source_span(sink: &EngineSink<'_>, from: Option<usize>, source: Option<&CardInstance>) {
     let Some(from) = from else {
         return;
@@ -926,7 +917,7 @@ pub fn close_source_span(sink: &EngineSink<'_>, from: Option<usize>, source: Opt
     });
 }
 
-/// The game step begun at `from` (`open_span`) ends: the events since were `step`'s.
+/// The events since `from` (`open_span`) were `step`'s.
 pub fn close_game_span(sink: &EngineSink<'_>, from: Option<usize>, step: GameStep) {
     let Some(from) = from else {
         return;
@@ -940,7 +931,7 @@ pub fn close_game_span(sink: &EngineSink<'_>, from: Option<usize>, step: GameSte
     });
 }
 
-/// I32: the facts of the `cardPlayed` `sink` pushes next, for `card` (R70, R1040, R5865401).
+/// I32: the facts of the `cardPlayed` `sink` pushes next (R70, R1040, R5865401).
 pub fn record_play_facts(sink: &EngineSink<'_>, card: &CardInstance, cast: bool) {
     if !recording() {
         return;
@@ -954,7 +945,7 @@ pub fn record_play_facts(sink: &EngineSink<'_>, card: &CardInstance, cast: bool)
     with_stream(sink, |open| open.plays.push(facts));
 }
 
-/// `ctx`'s effect list marked `instance_id` destroyed (§6.3 Destroy).
+/// §6.3 Destroy.
 pub fn record_destroy_mark(ctx: &EffectContext<'_>, instance_id: &str) {
     if !recording() {
         return;
@@ -966,8 +957,8 @@ pub fn record_destroy_mark(ctx: &EffectContext<'_>, instance_id: &str) {
     });
 }
 
-/// The state check dropped `instance_id`'s mark unspent (R46, Indestructible): no later death is the mark's. One an
-/// earlier death in the step spent stays (R8519005).
+/// The state check dropped `instance_id`'s mark unspent (R46): no later death is the mark's. One an earlier
+/// death in the step spent stays (R8519005).
 pub fn forget_destroy_mark(sink: &EngineSink<'_>, instance_id: &str) {
     if !recording() {
         return;
@@ -979,7 +970,7 @@ pub fn forget_destroy_mark(sink: &EngineSink<'_>, instance_id: &str) {
     });
 }
 
-/// The `damage` at event `at` doomed `instance_id` (`damage`'s step 7).
+/// `damage`'s step 7.
 pub fn record_dooming_hit(sink: &EngineSink<'_>, instance_id: &str, at: usize) {
     if !recording() {
         return;
@@ -987,7 +978,6 @@ pub fn record_dooming_hit(sink: &EngineSink<'_>, instance_id: &str, at: usize) {
     with_stream(sink, |open| open.hits.push(DoomingHit::new(instance_id, at)));
 }
 
-/// Whether `events` hold a `destroyed` of `instance_id` at or after `at`.
 fn died_since(events: &[GameEvent], instance_id: &str, at: usize) -> bool {
     events
         .iter()
@@ -999,8 +989,8 @@ fn stands_marked(state: &GameState, instance_id: &str) -> bool {
     find_instance(state, instance_id).is_some_and(|card| card.marked_destroyed == Some(true))
 }
 
-/// The state check spared `instance_id`, or every card it leaves unmarked when `None` (a Flicker answering its
-/// death reset it, R78): a hit or a Destroy's mark on one, with no `destroyed` since, dooms it no more.
+/// The state check spared `instance_id`, or with `None` every card it leaves unmarked (a Flicker answering
+/// its death reset it, R78): a hit or mark on one, with no `destroyed` since, dooms it no more.
 pub fn forget_dooms(sink: &EngineSink<'_>, instance_id: Option<&str>) {
     if !recording() {
         return;
@@ -1023,8 +1013,8 @@ pub fn forget_dooms(sink: &EngineSink<'_>, instance_id: Option<&str>) {
     });
 }
 
-/// R8519005: the state check spared every card it leaves unmarked (C #14 Shadowstep's Flicker): a mark on one,
-/// with no `destroyed` since, names no later death. A spent mark stays: the monitor reads it after the step.
+/// R8519005: the state check spared every card it leaves unmarked (C #14's Flicker): a mark on one, with no
+/// `destroyed` since, names no later death. A spent mark stays: the monitor reads it after the step.
 pub fn forget_spared_marks(sink: &EngineSink<'_>) {
     if !recording() {
         return;
@@ -1074,7 +1064,7 @@ pub fn push_stream(stream: RunStream) {
     with_record(|record| record.streams.push(stream));
 }
 
-/// Opens this thread's record of hook runs (in the monitor's `before`, after its forecast).
+/// Opens this thread's hook-run record (in the monitor's `before`, after its forecast).
 pub fn start_hook_runs() {
     HOOK_RUNS.with(|cell| cell.set(Some(Vec::new())));
 }
@@ -1084,7 +1074,7 @@ pub fn take_hook_runs() -> Vec<HookRun> {
     HOOK_RUNS.with(|cell| cell.take().unwrap_or_default())
 }
 
-/// Keeps a run of `card_id`'s `kind` text while a record is open and `sink` is not dry running.
+/// Never a dry run's.
 pub fn record_hook_run(sink: &EngineSink<'_>, card_id: &str, kind: HookRunKind) {
     if sink.dry_running {
         return;
@@ -1126,7 +1116,7 @@ mod tests {
 
     const HOOK: &str = "__seam";
 
-    /// The real catalog by override (this crate cannot link `jackioh_cards`); a unit a side so `reduce` never
+    /// The real catalog by override (`jackioh_cards` cannot be linked here); a unit a side so `reduce` never
     /// auto-ends a turn (§2.5), a library so draws take no fatigue (§2.4).
     fn board() -> Scenario {
         if catalog_override().is_none() {
@@ -1144,7 +1134,7 @@ mod tests {
         engine_resume(HOOK, "seam", Default::default())
     }
 
-    /// A test sequence's step: one off its owner's hero, so the run shows.
+    /// Off its owner's hero, so the run shows.
     fn hit_owner(sink: &mut EngineSink<'_>, item: &WorkItem) {
         sink.state.players[item.owner].hero.health -= 1;
     }
@@ -1191,7 +1181,7 @@ mod tests {
         });
         let p1 = s.state().players[PlayerId::P1].hero.health;
         let p2 = s.state().players[PlayerId::P2].hero.health;
-        // p1's cleanup runs the return double; p2's start runs the Brittle and the Animated doubles.
+        // p1's cleanup runs the return double; p2's start the Brittle and Animated ones.
         s.end_turn();
         assert_eq!(s.state().players[PlayerId::P1].hero.health, p1 - 4);
         assert_eq!(s.state().players[PlayerId::P2].hero.health, p2 - 3);
@@ -1205,7 +1195,7 @@ mod tests {
         assert_eq!(s.state().players[PlayerId::P2].hero.health, p2 - 3);
     }
 
-    /// A `reduce`-like step: p1's Unit's list destroys p2's Unit and the state check collects the mark.
+    /// A `reduce`-like step: p1's Unit's list destroys p2's Unit; the state check collects the mark.
     fn destroy_step(state: &mut GameState, mine: &CardInstance, target: &str) -> Vec<GameEvent> {
         let seed = state.seed.clone();
         let mut events: Vec<GameEvent> = Vec::new();
@@ -1256,7 +1246,7 @@ mod tests {
             face_down: false,
             copied: None,
         };
-        // Every event lies in the Unit's list, the state check's `destroyed` too.
+        // The state check's `destroyed` too.
         assert!(
             log.spans.contains(&RunSpan::card(0..events.len(), card.clone())),
             "{:?}",
@@ -1296,7 +1286,7 @@ mod tests {
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let by = RunCard::named("c-by", "core-056");
-            // `spared` died once, by the mark at 0, and came back before the mark at 1.
+            // `spared` died by the mark at 0 and came back before the mark at 1.
             let marks = [(&*spared, 0), (&*spared, 1), (&*held, 1), ("c-dead", 1)];
             with_stream(&sink, |open| {
                 open.marks
@@ -1344,8 +1334,8 @@ mod tests {
         assert_eq!(kept, [0]);
     }
 
-    /// #10333, handicapped fuzz seed 2602: a Radiant Shadowstep's Flicker resets a Unit one Spell marked, and
-    /// the next Spell of the same step destroys it.
+    /// #10333, handicapped fuzz seed 2602: a Radiant Shadowstep's Flicker resets a Unit one Spell marked; the
+    /// step's next Spell destroys it.
     #[test]
     fn r5432000_a_mark_the_state_check_spares_is_not_a_later_death_s() {
         let mut state = board().state().clone();
@@ -1403,7 +1393,7 @@ mod tests {
         };
         let by = |at: usize| RunSpan::game(at..at + 1, GameStep::Turn);
         start_run_record();
-        // A probe's stream, another game's and the step's two, which a Duos pass parts with its own event.
+        // A probe's stream, another game's and the step's two, parted by a Duos pass's own event.
         push_stream(RunStream::new(&start.seed, &[event(9)]).with_spans(&[by(0)]));
         push_stream(RunStream::new("another game", &[event(1)]).with_spans(&[by(0)]));
         push_stream(RunStream::new(&start.seed, &[event(1), event(2)]).with_spans(&[by(1)]));
@@ -1416,8 +1406,8 @@ mod tests {
         assert_eq!(log.span_at(2), None);
     }
 
-    /// R5646000: an attack's declaration keeps the allowance it was judged with, at its event, only while a
-    /// record is open.
+    /// R5646000: a declaration keeps the allowance it was judged with, at its event, only while a record is
+    /// open.
     #[test]
     fn r5646000_the_run_record_keeps_each_declaration_s_allowance_at_its_event() {
         for (windfury, allowed) in [(false, 1), (true, crate::config::WINDFURY_ATTACKS)] {
@@ -1467,7 +1457,7 @@ mod tests {
         }
     }
 
-    /// R5453000: runs count in order while a record is open; the take, like `clear_seams`, closes it.
+    /// R5453000: runs in order while a record is open; the take, like `clear_seams`, closes it.
     #[test]
     fn r5453000_hook_runs_are_kept_in_order_only_while_a_record_is_open() {
         let mut state = board().state().clone();
@@ -1494,7 +1484,7 @@ mod tests {
         assert!(take_hook_runs().is_empty());
     }
 
-    /// R5453000: an autopilot's or a scorer's trial line is no run of the step.
+    /// R5453000: an autopilot's or scorer's trial line is no run.
     #[test]
     fn r5453000_a_dry_run_records_no_hook_run() {
         let mut state = board().state().clone();

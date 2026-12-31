@@ -1,5 +1,5 @@
-//! Stinkyscape+ E6 (R3550000–R3550009): the set's small combat and reaction verbs on fixtures
-//! (`fixtures::combat_reactions`, via `scenario()`); R4022000: a pool meets a lethal guard and cancel.
+//! Stinkyscape+ E6 (R3550000–R3550009): the set's small combat and reaction verbs
+//! (`fixtures::combat_reactions`); R4022000: a pool meets a lethal guard and cancel.
 
 use jackioh_engine::effects;
 use jackioh_engine::subsystems::activate::{ability_uses_this_turn, activation_views_for};
@@ -162,8 +162,7 @@ mod r3550001_n_attacks_a_turn_and_only_across {
         assert_eq!(attack_targets_offered(&s, &id_at(&s, P1, 1)), vec![big]);
     }
 
-    /// R636 (issue #7232): the scorer's board damage counts a hit per attack left only for a Unit that may
-    /// attack the hero, so N attacks across add none.
+    /// R636 (issue #7232): a hit counts per attack left only for a Unit that may attack the hero.
     #[test]
     fn r3550001_n_attacks_across_add_no_hit_to_the_scorers_board_damage() {
         for across in [json!({ "field": [BIG] }), json!({})] {
@@ -349,7 +348,7 @@ mod r5045000_a_pools_soak_is_reported {
         run(&mut sink)
     }
 
-    /// A non-combat hit of `amount` from `source` on `target` (a Unit, `None` for p1's hero).
+    /// A non-combat hit; no `target` is p1's hero.
     fn hit(sink: &mut EngineSink, source: Option<&str>, target: Option<&str>, amount: i32) -> i32 {
         let source = source.map(|id| find_instance(sink.state, id).expect("a source").clone());
         let target = match target {
@@ -593,7 +592,7 @@ mod r4022000_a_pool_is_spent_only_by_a_hit_that_lands {
         damage_pool_left(s.state(), s.card(id))
     }
 
-    /// A sourceless hit of `amount` on `to`, from p1's resolving effect.
+    /// A sourceless hit from p1's resolving effect.
     fn hit(s: &mut Scenario, to: Value, amount: i32) {
         apply_now(
             s.state_mut(),
@@ -642,7 +641,7 @@ mod r4022000_a_pool_is_spent_only_by_a_hit_that_lands {
 
     #[test]
     fn r4022000_a_lethal_hit_no_replacement_answers_still_spends_the_pool() {
-        // The cancel guards its own hero only: on the ally nothing answers.
+        // The cancel guards its own hero only.
         let mut s = board(
             "r4022000-unanswered",
             json!({
@@ -876,8 +875,7 @@ mod r3550007_a_side_snapshot_and_its_restore {
         assert!(s.card(kept.as_str()).radiant, "the rebuilt side is Radiant");
     }
 
-    /// R227: the snapshot names the trap's old id; under a fresh id it is the same card, returned once by the
-    /// Death.
+    /// R227: the snapshot names the trap's old id.
     #[test]
     fn r227_r3550007_a_trap_set_again_under_a_fresh_id_after_the_cry_goes_back_as_itself_not_as_a_second_copy()
      {
@@ -1081,8 +1079,7 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
         );
     }
 
-    /// `play_random_game` keeping the fixtures: `new_game` resets the thread-local catalog to the base one
-    /// (no `e6-` def).
+    /// `play_random_game` keeping the fixtures, which `new_game` drops from the thread-local catalog.
     fn e6_random_game(seed: &str, decks: (Vec<String>, Vec<String>)) -> RandomGame {
         register_e6_fixtures();
         let catalog = registered_catalog().clone();

@@ -1,8 +1,8 @@
 //! A backrow card that carries a Unit (docs/classic-sets.md B5 E21, Classic+ #33; R446).
 //!
 //! The Unit counts as one (`zones::active_units_of`) but neither attacks nor is attacked; backrow effects
-//! find the carrier (`zones::card_at`). Once uncarried, the Unit steps down into a unit zone or is destroyed
-//! for want of one, first in every §4.5 pass.
+//! find the carrier (`zones::card_at`). Once uncarried, it steps down into a unit zone or, for want of one,
+//! is destroyed, first in every §4.5 pass.
 
 use serde_json::Value;
 

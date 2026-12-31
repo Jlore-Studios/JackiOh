@@ -15,7 +15,6 @@ use crate::state::{find_instance, find_instance_mut};
 
 use super::targets::{PlayerSpec, player_of};
 
-/// `shuffleCardInto`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

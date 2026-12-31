@@ -168,6 +168,16 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("ECONOMY_LIVE", json!(c::ECONOMY_LIVE)),
         // Going live: the starter cards a new account owns (R1310000).
         ("STARTER_CARDS", json!(c::STARTER_CARDS)),
+        // The ready-made decks of Practice and Casual (R10418000).
+        (
+            "READY_DECKS",
+            json!(
+                c::READY_DECKS
+                    .iter()
+                    .map(|(id, cards)| json!({ "id": id, "cards": cards }))
+                    .collect::<Vec<_>>()
+            ),
+        ),
         ("GLOBAL_PACK_NAME", json!(c::GLOBAL_PACK_NAME)),
         // The tiered roll (R1339000).
         ("PACK_FLOOR_RARITY", json!(c::PACK_FLOOR_RARITY)),
@@ -281,6 +291,7 @@ fn every_name_is_listed_once() {
             + 1
             + 1
             + 1
+            + 1
             - 9,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
@@ -316,7 +327,7 @@ fn every_name_is_listed_once() {
          WS_CLOSE_ACCOUNT_FULL and WS_CLOSE_ADDRESS_FULL (R9577001), and #9324's \
          AUTH_PLACEHOLDER_EMAIL_DOMAIN (R9324004), and #9265's BG_ACTIONS_PER_SECOND (R9265002), \
          and #9855's IPV6_RATE_LIMIT_PREFIX_BITS (R190), and #10375's JLARDS_ACTIONS_PER_SECOND (R10375004), \
-         less the invite code's nine (R10423000)"
+         and #10418's READY_DECKS (R10418000), less the invite code's nine (R10423000)"
     );
 }
 

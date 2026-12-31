@@ -4,19 +4,19 @@ import type { TrampleOverflow } from "./TrampleOverflow";
 
 /**
  * One attack a seat may declare, as the board shows it (R3100000): `dealt` after §4.4's stops, `taken` the
- * strike back (§4.3), `kills`, `survives`, `pops` a Divine Shield. A unit's size is Attack plus Health.
- * R4290000: `splash` per Cleave (§4.4 step 10), `overflow` Trample (step 9).
+ * strike back (§4.3), `pops` a Divine Shield. A unit's size is Attack plus Health. R4290000: `splash` per
+ * Cleave (§4.4 step 10), `overflow` Trample (step 9).
  */
 export type AttackForecast = { 
 /**
- * The `attack` action's own ids, so a caller finds the entry of an action it holds.
+ * The `attack` action's own ids, so a caller finds the entry of one it holds.
  */
 attackerId: string, targetId: string, dealt: number, taken: number, kills: boolean, survives: boolean, pops: boolean, attackerSize: number, targetSize: number, 
 /**
- * R4290000: the Cleave hit on each unit beside the target, in the combat's order.
+ * R4290000: one hit per unit beside the target, in the combat's order.
  */
 splash?: Array<SplashHit>, 
 /**
- * R4290000: the attack's Trample excess on the target's hero, every hit's added up.
+ * R4290000: every hit's excess added up.
  */
 overflow?: TrampleOverflow, };

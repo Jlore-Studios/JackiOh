@@ -42,25 +42,25 @@ fn def(index: u32, name: &str, type_: &str) -> CardDef {
     }))
 }
 
-/// A Spell: "Give every enemy Unit +1/+1", past Immune to Spells.
+/// "Give every enemy Unit +1/+1", past Immune to Spells.
 pub static reach: LazyLock<CardDef> = LazyLock::new(|| def(54321, "reach", "Spell"));
-/// A Spell: "At the end of your turn, give every enemy Unit +1/+1".
+/// "At the end of your turn, give every enemy Unit +1/+1".
 pub static later: LazyLock<CardDef> = LazyLock::new(|| def(54322, "later", "Spell"));
-/// A Spell: "Whenever you play a card, give every enemy Unit +1/+1".
+/// "Whenever you play a card, give every enemy Unit +1/+1".
 pub static on_play: LazyLock<CardDef> = LazyLock::new(|| def(54323, "on-play", "Spell"));
-/// A Spell: "Choose the enemy hero, then give every enemy Unit +1/+1".
+/// "Choose the enemy hero, then give every enemy Unit +1/+1".
 pub static ask: LazyLock<CardDef> = LazyLock::new(|| def(54324, "ask", "Spell"));
-/// A Spell: "In your hand, at the end of your turn, give every enemy Unit +1/+1".
+/// "In your hand, at the end of your turn, give every enemy Unit +1/+1".
 pub static hand: LazyLock<CardDef> = LazyLock::new(|| def(54325, "hand", "Spell"));
-/// A Spell: "Destroy every enemy Unit", marking past Immune to Spells.
+/// "Destroy every enemy Unit", marking past Immune to Spells.
 pub static mark: LazyLock<CardDef> = LazyLock::new(|| def(54326, "mark", "Spell"));
-/// A 1/1 Unit: "Cry: destroy every enemy Unit", the same mark from a Unit.
+/// A 1/1: "Cry: destroy every enemy Unit", the same mark.
 pub static mark_unit: LazyLock<CardDef> = LazyLock::new(|| def(54327, "mark-unit", "Unit"));
-/// A Spell: "Crush the enemy zone 1" with R5117000's fix undone.
+/// "Crush the enemy zone 1", R5117000's fix undone.
 pub static crush: LazyLock<CardDef> = LazyLock::new(|| def(54328, "crush", "Spell"));
-/// A Spell: "Switch every enemy Unit to Attack Position" with R4599000's fix undone.
+/// "Switch every enemy Unit to Attack Position", R4599000's fix undone.
 pub static switch: LazyLock<CardDef> = LazyLock::new(|| def(54329, "switch", "Spell"));
-/// A Field Spell: "Aura: your Units are Immune to Spells" (R5560001).
+/// "Aura: your Units are Immune to Spells" (R5560001).
 pub static shield: LazyLock<CardDef> = LazyLock::new(|| def(54330, "shield", "Field Spell"));
 
 fn enemy_units(ctx: &EffectContext<'_>) -> Vec<String> {
@@ -70,7 +70,7 @@ fn enemy_units(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// A `buffed` of every enemy Unit, never asking `restrictions::unaffected_by`.
+/// `buffed` on every enemy Unit, never asking `restrictions::unaffected_by`.
 fn reach_past_immunity() -> Effect {
     Effect::new("rr-reach", |ctx| {
         for id in enemy_units(ctx) {
@@ -81,7 +81,7 @@ fn reach_past_immunity() -> Effect {
     })
 }
 
-/// §6.3 Destroy's mark on every enemy Unit (with `lane`, those `effects::crush` takes there), never asking
+/// §6.3 Destroy's mark on every enemy Unit (with `lane`, those `effects::crush` takes), never asking
 /// `restrictions::unaffected_by`; the state check collects them.
 fn mark_past_immunity(lane: Option<i32>) -> Effect {
     Effect::new("rr-mark", move |ctx| {
@@ -110,7 +110,7 @@ fn mark_past_immunity(lane: Option<i32>) -> Effect {
     })
 }
 
-/// Every enemy Defense Position Unit switched to Attack, never asking `restrictions::unaffected_by`.
+/// Every enemy Unit switched to Attack, never asking `restrictions::unaffected_by`.
 fn switch_past_immunity() -> Effect {
     Effect::new("rr-switch", |ctx| {
         for id in enemy_units(ctx) {
@@ -247,7 +247,7 @@ pub static RUN_RECORD_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
     ]
 });
 
-/// The fixture catalog (`harness::setup_catalog`) plus these cards and scripts.
+/// `harness::setup_catalog` plus these cards and scripts.
 pub fn register_run_record_fixtures() {
     super::harness::setup_catalog();
     let mut defs: CardDefs = registered_catalog().clone();

@@ -4,7 +4,7 @@ import type { PerPlayer } from "./PerPlayer";
 import type { Pile } from "./Pile";
 
 /**
- * `GameState.jlards`. All of it is public but where a player's own cards are, which the state's piles hold.
+ * All of it is public but where a player's own cards are, which the state's piles hold.
  */
 export type Jlards = { edition: number, 
 /**

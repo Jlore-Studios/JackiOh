@@ -107,8 +107,7 @@ pub(crate) fn set_counter(sink: &mut EngineSink<'_>, target: &DamageTarget, kind
     });
 }
 
-/// R3540000: add `amount` to `target`'s count, reported with `placed`; returns what went on (0 if nothing
-/// could).
+/// R3540000: add `amount` to `target`'s count, reported with `placed`; returns what went on.
 pub fn afflict(sink: &mut EngineSink<'_>, target: &DamageTarget, kind: Affliction, amount: i32) -> i32 {
     if amount <= 0 || sink.state.result.is_some() {
         return 0;
@@ -322,8 +321,8 @@ pub fn tick_burn_at_turn_end(sink: &mut EngineSink<'_>, active: PlayerId) {
     }
 }
 
-/// `player`'s hero and acting Units (R68's order) carrying `kind`, read before a tick; a Dormant card's waits
-/// (§6.1 Dormant, R1839000, R4454004).
+/// `player`'s hero and acting Units (R68's order) carrying `kind`; a Dormant card's waits (§6.1 Dormant,
+/// R1839000, R4454004).
 fn carrying(state: &GameState, player: PlayerId, kind: Affliction) -> Vec<DamageTarget> {
     let mut targets = vec![DamageTarget::Hero { player }];
     targets.extend(

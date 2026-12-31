@@ -3,7 +3,6 @@
 import { beforeAll, expect, it } from "vitest";
 
 import { aiToAct } from "@jackioh/ai";
-import { TUTORIAL_BARRED_RARITIES, TUTORIAL_CARD_SET } from "@jackioh/engine/config";
 import {
   beginGame,
   combatForecast,
@@ -16,19 +15,17 @@ import {
   viewFor,
   type GameState,
 } from "@jackioh/engine";
-import { opponentOf, type Action, type GameEvent, type PlayerId, type PlayerView } from "@jackioh/shared";
+import { opponentOf, type PlayerId, type PlayerView } from "@jackioh/shared";
 
 import { newEventsSince } from "../../game/animations.ts";
 import { sweep } from "../../test/daily.ts";
+import { barredPlaysIn, type Step } from "../barredPlays.ts";
 import { coachAck, coachDisplay, coachObserve, coachStart, isBubble, type CoachCtx } from "../coach.ts";
 import { TUTORIAL_BUBBLES_PER_MOVE_MAX } from "../config.ts";
 import { LESSON_GAME_TIMEOUT_MS, RANDOM_GAME_MS, playLesson, type LessonPolicy, type LessonRun } from "../harness.ts";
 import { lessonById } from "../lessons.ts";
 
 const catalog = registeredCatalog();
-
-/** One accepted action and everything it emitted, unredacted, with the states around it. */
-export type Step = { action: Action; events: GameEvent[]; before: GameState; after: GameState };
 
 /** Keeps every event: the test may read what the page may not. */
 export function stepsOf(run: LessonRun): Step[] {
@@ -126,20 +123,9 @@ type SuiteOptions = {
   randomRuns: number;
 };
 
-/** R2533000: the tutorial opponent may play Training Grounds cards, neither Legendary nor Mythic, a token by its printed rarity. */
-function isTutorialCard(defId: string): boolean {
-  const def = catalog[defId];
-  if (def === undefined) return false;
-  const rarity = def.rarity === "Token" ? def.printedRarity : def.rarity;
-  return def.set === TUTORIAL_CARD_SET && !TUTORIAL_BARRED_RARITIES.some((barred) => barred === rarity);
-}
-
-/** R2533000: the AI seat's barred plays in a run, with where. */
+/** R2533000: `barredPlaysIn` over a whole run. */
 export function barredPlays(run: LessonRun): string[] {
-  const ai = opponentOf(run.humanSeat);
-  return stepsOf(run)
-    .flatMap((step) => step.events)
-    .flatMap((event) => (event.type === "cardPlayed" && event.player === ai && !isTutorialCard(event.defId) ? [event.defId] : []));
+  return barredPlaysIn(stepsOf(run), opponentOf(run.humanSeat));
 }
 
 const OTHER_POLICIES: readonly LessonPolicy[] = ["coach-passive", "autopilot", "reckless"];

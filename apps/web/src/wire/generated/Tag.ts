@@ -3,11 +3,11 @@
 /**
  * §5: tribes and tags. "Jlockeed" is Core #13 and #14's and Classic+'s (R278). Later ones are family
  * tags no rule reads unless noted, each admitted by a server migration: Plague (Plague Counters), Wincon
- * (R1420's set of cards that win another way), Potion (R1178000), Jelly Bean (R1837000), Swarm
- * (R1857000), Legacy (frozen Core copies, R2511000), Starship (Flying and Ranged through the layers,
- * R3038000), Stinkyscape+'s (R3535002), the Infinite Assault's doctrines and Commander (R4577001),
- * Plagiarized (provenance, never a random deck's theme), Roblox-Tool and Golem (R5235002), Losecon
- * (Wincon's mirror; Golem on earlier sets' tokens, R5382000), Miner (S #62 to #66 and the
- * Stinkyscape++ Miners, the Miner pool's tag, R5680001), the Vainglorious Items and Heroes (R5865100).
+ * (R1420's other ways to win), Potion (R1178000), Jelly Bean (R1837000), Swarm (R1857000), Legacy
+ * (frozen Core copies, R2511000), Starship (Flying and Ranged through the layers, R3038000),
+ * Stinkyscape+'s (R3535002), the Infinite Assault's doctrines and Commander (R4577001), Plagiarized
+ * (provenance, never a random deck's theme), Roblox-Tool and Golem (R5235002), Losecon (Wincon's mirror;
+ * Golem on earlier sets' tokens, R5382000), Miner (S #62 to #66 and the Stinkyscape++ Miners, the Miner
+ * pool's tag, R5680001), the Vainglorious Items and Heroes (R5865100).
  */
 export type Tag = "Human" | "Felinor" | "KY" | "CN" | "Fruit" | "Call to Chaos" | "Quickdraw" | "Jlockeed" | "Book" | "Pancake" | "AI" | "Plague" | "Catalyst" | "Prime" | "Acclaimed" | "Wincon" | "Potion" | "Terminus" | "Quest" | "Otherworldly" | "Other-Origins" | "Jelly Bean" | "Drone Core" | "Weapon" | "War Doctrine" | "Swarm" | "Legacy" | "Resource" | "Faction" | "Starship" | "Mindustrial" | "Mineral" | "Automa-α" | "Automa-β" | "Automa-γ" | "Automa-δ" | "Automa-Ω" | "Automa-ζ" | "Paperclip" | "Hallucination" | "Overclock" | "Batch" | "Recursion" | "Jailbreak" | "Firewall" | "Scraper" | "Singularity" | "Commander" | "Plagiarized" | "Roblox-Tool" | "Golem" | "Losecon" | "Miner" | "Item" | "Defense-Item" | "Power-Item" | "Crystal-Item" | "Utility-Item" | "Consumable-Item" | "Heroic" | "Disciple" | "Minion" | "Trace" | "Roll-Lock" | "Beast" | "Fleet" | "Currency" | "Valor" | "Token";

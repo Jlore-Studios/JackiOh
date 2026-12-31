@@ -60,7 +60,7 @@ fn crier() -> CardDef {
 fn fizzler() -> CardDef {
     unit("fizzler", 27831)
 }
-/// A Cry asking first, then hitting the enemy hero (§10.6, R113).
+/// A Cry that asks, then hits the enemy hero (§10.6, R113).
 fn asker() -> CardDef {
     unit("asker", 27832)
 }
@@ -99,7 +99,7 @@ fn hidden() -> CardDef {
 fn body() -> CardDef {
     unit("body", 27841)
 }
-/// An empty end-of-turn hook on a public card: only its queue entry is numbered (R68).
+/// An empty end-of-turn hook: only its queue entry is numbered (R68).
 fn quiet() -> CardDef {
     unit("quiet", 27842)
 }
@@ -111,7 +111,7 @@ fn recaller() -> CardDef {
 fn chooser() -> CardDef {
     unit("chooser", 27890)
 }
-/// R3182000: a Unit token whose Activate's cost tributes it (R11): the ability resolves with no card.
+/// R3182000: a token whose Activate's cost tributes it (R11), so the ability resolves with no card.
 fn spent() -> CardDef {
     def(
         "spent",
@@ -126,11 +126,11 @@ fn spent() -> CardDef {
     )
 }
 
-/// R5189000: a Unit whose "When this attacks" and "After this attacks" each hit the enemy hero for 1.
+/// R5189000: "When this attacks" and "After this attacks" each hit the enemy hero for 1.
 fn charger() -> CardDef {
     unit("charger", 27845)
 }
-/// R5189000: a Unit whose "After this is attacked" hits the enemy hero for 1.
+/// R5189000: "After this is attacked" hits the enemy hero for 1.
 fn bulwark() -> CardDef {
     unit("bulwark", 27846)
 }
@@ -138,7 +138,7 @@ fn bulwark() -> CardDef {
 fn rallier() -> CardDef {
     def("rallier", 27847, "Field Spell", json!({}))
 }
-/// R5189000: a Unit with Frenzy and no "After this attacks" of its own (R3543003).
+/// R5189000: Frenzy with no "After this attacks" of its own (R3543003).
 fn frenzied() -> CardDef {
     def(
         "frenzied",
@@ -150,7 +150,7 @@ fn frenzied() -> CardDef {
         }),
     )
 }
-/// R5189000: an `onPlayHook` (§10.5 step 3) that hits the enemy hero for 1.
+/// R5189000: an `onPlayHook` (§10.5 step 3) hit for 1.
 fn opener() -> CardDef {
     def("opener", 27849, "Field Spell", json!({}))
 }
@@ -158,20 +158,20 @@ fn opener() -> CardDef {
 fn herald() -> CardDef {
     unit("herald", 27850)
 }
-/// R5189000: a Cry that delays a hit on the enemy hero to the start of its controller's next turn (R62).
+/// R5189000: a Cry delaying a hit to its controller's next turn start (R62).
 fn waiter() -> CardDef {
     unit("waiter", 27851)
 }
-/// R5189000: a Cry that hits the enemy hero at each of its controller's turn starts for good (R458).
+/// R5189000: a Cry hitting at each of its controller's turn starts for good (R458).
 fn forever() -> CardDef {
     unit("forever", 27852)
 }
-/// R5189000: a "When this attacks" that asks its controller first, then hits the enemy hero (R113).
+/// R5189000: a "When this attacks" that asks, then hits the enemy hero (R113).
 fn stalling() -> CardDef {
     unit("stalling", 27853)
 }
 
-/// A Call to Chaos of one entry, so what the roll takes is fixed.
+/// One entry, so what the roll takes is fixed.
 static PING: [ChaosEffectDef; 1] = [ChaosEffectDef {
     name: "ping",
     group: ChaosGroup::Other,
@@ -466,7 +466,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
     ]
 }
 
-/// p1's main phase past the mulligans, with this file's fixtures.
+/// p1's main phase, with this file's fixtures.
 fn playing(seed: &str) -> GameState {
     let state = new_game(&format!("hook-marks-{seed}"), None);
     let mut catalog = registered_catalog().clone();
@@ -530,7 +530,7 @@ fn hit_at(events: &[GameEvent], source_id: &str) -> usize {
         .unwrap_or_else(|| panic!("no hit from {source_id}"))
 }
 
-/// R5189000: where the first hit `source_id`'s hook dealt stands in `events`, past its combat's.
+/// R5189000: the first hit `source_id`'s hook dealt, past its combat's.
 fn hook_hit_at(events: &[GameEvent], source_id: &str) -> usize {
     events
         .iter()
@@ -758,7 +758,7 @@ fn r2783000_a_face_down_traps_hook_reaches_its_controller_alone() {
         GameEvent::HookResolving { hidden_from: Some(hidden), .. } if *hidden == vec![P2]
     ));
 
-    // Its controller reads it, minus the engine's `hiddenFrom`.
+    // Its controller's view drops the engine's `hiddenFrom`.
     assert_eq!(
         view_markers(&ended.state, P1),
         vec![
@@ -791,7 +791,7 @@ fn r2783000_a_face_down_cloaked_card_is_never_named_to_the_other_seat() {
             "playerId": "p1",
         }),
     );
-    // Set by its Cloaked, its text is inert (R1040): no marker for either seat.
+    // Set by its Cloaked, its text is inert (R1040): no marker.
     assert_eq!(markers(&played.events), vec![]);
     let mut state = played.state;
     let set = state.players.p1.backrow[1].clone().expect("the set card");
@@ -802,7 +802,7 @@ fn r2783000_a_face_down_cloaked_card_is_never_named_to_the_other_seat() {
         &state,
         json!({ "type": "activate", "instanceId": set.id, "ability": "reveal", "playerId": "p1" }),
     );
-    // It asks for a target first; the answer runs the Cry, marked.
+    // It asks for a target first; the answer runs the Cry.
     assert_eq!(markers(&revealed.events), vec![]);
     let pending = revealed
         .state
@@ -832,7 +832,7 @@ fn r2783000_a_face_down_cloaked_card_is_never_named_to_the_other_seat() {
     );
     assert_eq!(view_markers(&answered.state, P2).len(), 1);
 
-    // A Cloaked card's hook in hand, unreadable to the other seat.
+    // In hand, unreadable to the other seat.
     let held = new_instance(&mut state, &cloaked_unit().id, P1, Zone::Hand { player: P1 });
     state.players.p1.hand.push(held.clone());
     let (_, events) = run_on_sink(&mut state, |sink| mark_hook(sink, &held, P1, HookKind::Whenever));
@@ -886,7 +886,7 @@ fn r2783000_a_marker_names_its_card_as_the_card_itself_is() {
 fn r2783000_a_marker_brings_no_match_made_definition_into_the_view() {
     let mut state = playing("defs");
     let card = put_at(&mut state, &crier().id, slot(P1, Row::Units, 1));
-    // A match-made definition (R243) no card now names: the card's when the hook began, before a fusion.
+    // A match-made definition (R243) no card now names: the card's before a fusion.
     let made = "t-9:hm-crier";
     let mut def = crier();
     def.id = made.to_string();
@@ -1067,7 +1067,7 @@ fn r4423000_golden_texts_leave_out_a_destroyed_events_died_as() {
     let mut bare = state.clone();
     died_as_applied(&mut state, &shown, Some(CardType::FieldTrap));
     died_as_applied(&mut bare, &shown, None);
-    // Premise: both seats read the card, so the view keeps the field.
+    // Both seats read the card, so the view keeps the field.
     for player in [P1, P2] {
         assert_eq!(seen_destroyed(&state, player)["diedAs"], "Field Trap");
     }
@@ -1234,13 +1234,13 @@ fn r2783000_a_round_tripped_state_replays_its_markers_and_they_take_no_number() 
     );
     assert_eq!(live.events, replayed.events);
     assert_eq!(hash_state(&live.state), hash_state(&replayed.state));
-    // The entry takes a number, its marker none (R68's one counter).
+    // The entry takes a number, its marker none (R68).
     assert_eq!(live.state.next_seq, bare.next_seq + 1);
 }
 
 // R3182000: a hook run with no `self` still names its card.
 
-/// `trigger_cry` on `card` for p1, as Rewind's list runs it (R467), its events one action.
+/// As Rewind's list runs it (R467), its events one action.
 fn trigger_cry_for_p1(state: &mut GameState, card: &CardInstance) -> Vec<GameEvent> {
     let ((), events) = run_on_sink(state, |sink| {
         {
@@ -1271,7 +1271,7 @@ fn r3182000_a_graveyard_crys_marker_names_its_card_and_is_hidden_once_the_cry_re
     state.players.p1.graveyard.push(card.clone());
 
     let events = trigger_cry_for_p1(&mut state, &card);
-    // From the graveyard "this" finds nothing (R467), yet the marker is the card's, not `""`.
+    // From the graveyard "this" finds nothing (R467), yet the marker names the card.
     assert_eq!(
         markers(&events),
         vec![(card.id.clone(), recaller().id, P1, HookKind::Cry)]
@@ -1279,7 +1279,7 @@ fn r3182000_a_graveyard_crys_marker_names_its_card_and_is_hidden_once_the_cry_re
     let back = find_instance(&state, &card.id).expect("the card is still in the game");
     assert_eq!(back.zone.z(), ZoneName::Hand);
 
-    // Its owner reads it; the other seat that a hook began, not whose (R97): `addedToHand` hides it.
+    // Its owner reads it; the other seat only that a hook began (R97): `addedToHand` hides it.
     assert_eq!(
         view_markers(&state, P1),
         vec![
@@ -1296,8 +1296,8 @@ fn r3182000_a_graveyard_crys_marker_names_its_card_and_is_hidden_once_the_cry_re
     assert!(!names_anywhere(&view_events(&state, P2), &card.id));
 }
 
-/// R9131025 (fuzz seed 23469): a Cry triggered from a graveyard names its card in the option and Call to Chaos
-/// cues it pushes, so the seat that can't read the card once it is back in a hand reads neither.
+/// R9131025: the option and Call to Chaos cues name the Cry's card, so a seat that can't read it once it is
+/// back in a hand reads neither.
 #[test]
 fn r9131025_a_graveyard_crys_option_and_chaos_cues_name_its_card_and_hide_with_it() {
     let mut state = playing("grave-cues");
@@ -1459,7 +1459,7 @@ fn r5189000_frenzy_alone_marks_no_after_attack() {
     let defender = put_at(&mut state, &body().id, slot(P2, Row::Units, 1));
     let attacked = attack(&state, &attacker.id, &defender.id);
     assert!(find_instance(&attacked.state, &defender.id).is_none_or(|card| card.zone.z() != ZoneName::Field));
-    // Frenzy's step ran (the kill freed another attack), and no hook of the card's ran with it.
+    // Frenzy's step ran (the kill freed another attack), and no hook of the card's.
     let live = find_instance(&attacked.state, &attacker.id).expect("the attacker survived");
     assert!(!live.exertion.attacked);
     assert_eq!(markers(&attacked.events), vec![]);
@@ -1485,7 +1485,7 @@ fn r5189000_a_when_attacks_paused_by_its_prompt_is_marked_once() {
             player_id: P1,
         },
     );
-    // The parked rest is the same run continued: no second marker, and its hit lands.
+    // The parked rest continues the same run: no second marker.
     assert_eq!(markers(&answered.events), vec![]);
     hook_hit_at(&answered.events, &card.id);
 }
@@ -1587,7 +1587,7 @@ fn r5189000_a_rest_of_game_effect_is_marked_with_no_card() {
         vec![(String::new(), forever().id, P1, HookKind::Delayed)]
     );
     assert_eq!(back.state.players.p2.hero.health, HERO_HEALTH - 1);
-    // It names its definition alone, to both seats, which both read the Unit on the field.
+    // It names its definition alone, to both seats.
     for viewer in [P1, P2] {
         let delayed: Vec<Value> = view_markers(&back.state, viewer)
             .into_iter()
@@ -1609,7 +1609,7 @@ fn r5189000_a_cardless_marker_hides_its_definition_once_only_a_hidden_card_holds
     let played = play_unit(&state, &card.id, 1);
     let theirs = act(&played.state, json!({ "type": "endTurn", "playerId": "p1" }));
     let mut back = act_ok(&theirs, json!({ "type": "endTurn", "playerId": "p2" })).state;
-    // The Unit goes back to p1's hand after the marker: p1 reads its definition there, p2 no longer can.
+    // The Unit returns to p1's hand after the marker: p1 reads its definition there, p2 no longer can.
     let unit = find_instance(&back, &card.id)
         .cloned()
         .expect("the Unit on the field");
@@ -1647,12 +1647,12 @@ fn r5189000_a_cardless_marker_is_withheld_where_only_a_hidden_card_holds_its_def
     // No card holds it: the definition is no one's secret.
     let mut state = playing("cardless-none");
     assert_eq!(marked(&mut state), None);
-    // A copy in p1's hand alone: p2 reads no card of it, so p2's view withholds the marker.
+    // A copy in p1's hand alone: p2 reads no card of it.
     in_hand(&mut state, &forever().id, P1);
     assert_eq!(marked(&mut state), Some(vec![P2]));
     put_at(&mut state, &forever().id, slot(P1, Row::Units, 2));
     assert_eq!(marked(&mut state), None);
-    // A copy in p1's library alone: neither seat reads it there (§9.1).
+    // In p1's library alone neither seat reads it (§9.1).
     let mut state = playing("cardless-library");
     let card = new_dealt_instance(&mut state, &forever().id, P1, Zone::Library { player: P1 });
     state.players.p1.library.insert(0, card);
@@ -1687,7 +1687,7 @@ fn r5189000_a_new_marker_replays_from_a_round_trip_and_takes_no_number() {
     assert_eq!(markers(&live.events).len(), 2);
     assert_eq!(live.events, replayed.events);
     assert_eq!(hash_state(&live.state), hash_state(&replayed.state));
-    // The hits take numbers (R68's one counter), the markers none: a hookless attacker's number alike.
+    // The hits take numbers (R68's one counter), the markers none, as for a hookless attacker.
     let hits = |events: &[GameEvent]| {
         events
             .iter()

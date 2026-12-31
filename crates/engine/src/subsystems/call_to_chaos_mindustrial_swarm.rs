@@ -1,9 +1,7 @@
 //! Stinkyscape+ #142 Call to Chaos (Mindustrial-Swarm Edition) (SPEC §8.12 row 142, R28, R87, R423, R436,
 //! R3570000–R3570005): its ten effects, which Core #95's `call_to_chaos.rs` rolls and resolves, each built as
-//! it resolves (`lazy_part`, R87, R113).
-//!
-//! Entry 8 is the engine's own rest-of-game rule (R3570004), as S #150's death watcher is (R1882004), so the
-//! table never leans on a card file; its per-turn cap terminates it.
+//! it resolves (`lazy_part`, R87, R113). Entry 8 is the engine's own rest-of-game rule (R3570004), like S
+//! #150's death watcher (R1882004), so the table never leans on a card file; its per-turn cap terminates it.
 
 use serde_json::{Value, json};
 
@@ -31,15 +29,14 @@ const TOXOPID_INDEX: &str = "121";
 const MINDUSTRIAL_GOLEM_INDEX: &str = "142.1";
 const SWARM_GOLEM_INDEX: &str = "142.2";
 
-/// The card's declared numbers (`params` in `catalog.json`), read with `param` as the entry resolves (rule
-/// 9).
+/// The card's declared numbers (`params` in `catalog.json`), read by `param` as the entry resolves (rule 9).
 const PAPERCLIP_COUNT_KEY: &str = "card";
 const SWARM_COUNT_KEY: &str = "card2";
 const JLOCKEED_COUNT_KEY: &str = "card3";
 const TERMINUS_COUNT_KEY: &str = "card4";
 const TOXIC_KEY: &str = "toxic";
 const BURN_KEY: &str = "burn";
-/// R4783032: declared since #4783; a definition through v0.6.13h declares neither and reads
+/// R4783032: a definition through v0.6.13h (before #4783) declares neither and reads
 /// `CHAOS_MS_TERMINUS_REPLENISH` and `CHAOS_MS_CARD_COST` (`param_or`, R2657006).
 const TERMINUS_REPLENISH_KEY: &str = "replenish";
 const TOXOPID_COST_KEY: &str = "toxopidCost";
@@ -116,7 +113,7 @@ fn build_swarm() -> Effect {
 }
 
 /// 2. R7619004: since #7619, random (2) Cost Units of any set (R1420) costing (0), each Buffed (Upgraded,
-///    R1320) twice once in hand; a card burned by a full hand (§2.4) is never Buffed.
+///    R1320) twice once in hand; one a full hand burns (§2.4) is never Buffed.
 fn build_units() -> Effect {
     entry("units", |ctx| {
         let count = param(&*ctx, SWARM_COUNT_KEY);
@@ -252,7 +249,7 @@ pub fn launch_watch_answers_this_turn(state: &GameState, player: PlayerId) -> i3
 }
 
 /// R3570004: entry 8's step after each holder's Starship launch: a base Call to Chaos with no `self`, a new
-/// chain (R28's cap), then a random Weapon (R129); capped per turn (R2176001's shape).
+/// chain (R28's cap), then a random Weapon (R129); capped per turn (as R2176001).
 pub fn launch_watch_step() -> Hook {
     hook(|ctx| {
         let player = ctx.controller;
@@ -260,8 +257,8 @@ pub fn launch_watch_step() -> Hook {
         if count >= CHAOS_MS_LAUNCH_WATCH_ANSWERS_PER_TURN {
             return vec![];
         }
-        // Rule 5 binds card files, not this step, so it writes the count as it reads it: the cast and every
-        // launch it causes see this answer.
+        // Rule 5 binds card files, not this step, so it writes the count at once: the cast and every launch
+        // it causes see it.
         let turn = ctx.state.turn;
         ctx.state.players[player].launch_watch_casts = Some(DrawCount {
             turn,
@@ -322,7 +319,7 @@ fn build_recast() -> Effect {
 
 /// §8.12 row 142's entries in print order; `chaosRolled` names each `label` to both players (R436), unchanged
 /// by a tuned `param` (R3570000). Cut by #3996 (R3996200), #4154 (R4154303), #4783 (R4783032) and #5700
-/// (R5700056), declared numbers a replay reads from its own catalog, but for #5700's GIGA cost.
+/// (R5700056): numbers a replay reads from its own catalog, but for #5700's GIGA cost.
 pub const CHAOS_MS_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "paperclips",
@@ -450,7 +447,7 @@ pub const CHAOS_MS_EFFECTS_BEFORE_7619: &[ChaosEffectDef] = &[
     },
 ];
 
-/// R5700056, R767000: the entries before issue #5700, for `script_before_5700`'s replays.
+/// R5700056, R767000: the entries before #5700, for `script_before_5700`'s replays.
 pub const CHAOS_MS_EFFECTS_BEFORE_5700: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "paperclips",

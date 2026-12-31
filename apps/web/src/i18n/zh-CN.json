@@ -4377,7 +4377,7 @@
   "All replays": "全部回放",
   "We keep your account, your matches and your replays for as long as the account exists, and delete them with it.": "只要账户存在，我们就会保存你的账户、对局和回放，并在账户删除时一并删除。",
   "Show card text": "显示卡牌文本",
-  "Show Infinite Assault": "显示无限突袭",
+  "Card game": "卡牌对战",
   "Every card prints its text on its face, with no full art": "每张卡牌都在牌面印出文本，不显示全画",
   "You face {name}.": "你的对手是{name}。",
   "You face {name}, {rank}.": "你的对手是{name}，{rank}。",

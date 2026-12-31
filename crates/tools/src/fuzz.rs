@@ -2208,7 +2208,7 @@ impl GameSetup {
     }
 
     /// A game of Jlore Jlards (`--jlards`).
-    fn jlards(seed: u32) -> GameSetup {
+    pub(crate) fn jlards(seed: u32) -> GameSetup {
         GameSetup {
             start: StartKind::Jlards,
             ..GameSetup::plain(seed)

@@ -1,5 +1,5 @@
-//! Heroic's Mighty terms (R5865400, R5865401, R7759000), Unlucky outcomes (R5865402, R8907000) and kept options
-//! (R5865403) on `vg-heroic-` fixtures.
+//! Heroic's Mighty terms (R5865400, R5865401, R7759000), Unlucky outcomes (R5865402, R8907000) and kept
+//! options (R5865403).
 
 use jackioh_engine::effects;
 use jackioh_engine::heroic::{
@@ -34,8 +34,7 @@ const FAILS: &str = "vg-heroic-fails";
 /// (0) Spells named "Mouse Squeak" and "Plain Card".
 const MOUSE: &str = "vg-heroic-mouse";
 const PLAIN: &str = "vg-heroic-plain";
-/// (0) Spell "Wordy" whose name and Radiant text spell `LETTERS` together, and whose base text does not
-/// (R7759000).
+/// (0) Spell "Wordy" whose name and Radiant text together spell `LETTERS`; its base text does not (R7759000).
 const WORDY: &str = "vg-heroic-wordy";
 const WORDY_TEXT: &str = "Draw a card.";
 const WORDY_RADIANT_TEXT: &str = "Muse.";
@@ -341,7 +340,7 @@ fn unlucky_events(s: &Scenario) -> Vec<(PlayerId, i32)> {
 mod r5865400_mighty_premiums {
     use super::*;
 
-    /// R5865400: Mighty Tribute 3 lists only with three Units to tribute, at the normal mana price.
+    /// R5865400: Mighty Tribute 3 lists only with three Units to tribute, at the normal price.
     #[test]
     fn r5865400_a_tribute_premium_lists_only_when_payable() {
         let s = board(
@@ -468,7 +467,7 @@ mod r5865401_mighty_unlocks {
         );
     }
 
-    /// R5865401: the Radiant face opens after 1; the count is the card's, kept only while it is in hand.
+    /// R5865401: the Radiant face opens after 1; the card keeps its count only while in hand.
     #[test]
     fn r5865401_the_radiant_face_needs_one_and_leaving_the_hand_forgets_the_count() {
         let mut s = board(
@@ -486,8 +485,8 @@ mod r5865401_mighty_unlocks {
         assert_eq!(card.heroic, None);
     }
 
-    /// R5865401, R7782008: the Mighty mark an added card carries is a hand card's, so leaving the hand
-    /// (a Trade's shuffle into the library, #8245's fuzz seed 4034) forgets it with the count.
+    /// R5865401, R7782008: an added card's Mighty mark is a hand card's, so leaving the hand (a Trade's
+    /// shuffle into the library, #8245's fuzz seed 4034) forgets it with the count.
     #[test]
     fn r5865401_leaving_the_hand_forgets_a_mighty_mark() {
         let s = board("r5865401-mark", "p1", json!({ "hand": [GAMBLER] }), json!({}));
@@ -505,8 +504,8 @@ mod r5865401_mighty_unlocks {
         assert_eq!(card.heroic, None);
     }
 
-    /// R7782008 (handicapped fuzz seed 4034): the Mighty mark is a hand card's, so a marked card leaving the
-    /// hand (a Trade into the deck) keeps none, and its Mighty play is shut again where it lands.
+    /// R7782008 (handicapped fuzz seed 4034): a marked card leaving the hand (a Trade into the deck) keeps no
+    /// Mighty mark, and its Mighty play is shut again where it lands.
     #[test]
     fn r7782008_the_mighty_mark_ends_with_the_hand_stay() {
         let s = board("r7782008-mark", "p1", json!({ "hand": [GAMBLER] }), json!({}));
@@ -547,8 +546,8 @@ mod r5865401_mighty_unlocks {
         assert_eq!(s.state().players[P1].mana.current, MANA - PRICE);
     }
 
-    /// R7759000: the letters are read in the played card's name and played face's text together: "Wordy"
-    /// with "Draw a card." spells nothing, "Wordy" with "Muse." spells them all.
+    /// R7759000: the letters are read in the card's name and played face's text together: "Wordy" with "Draw
+    /// a card." spells nothing, with "Muse." all of them.
     #[test]
     fn r7759000_the_letters_are_read_in_the_name_and_the_played_faces_text_together() {
         assert!(!spells(&format!("Wordy {WORDY_TEXT}"), LETTERS));
@@ -599,7 +598,7 @@ mod r5865401_mighty_unlocks {
 mod r8513000_forced_mighty {
     use super::*;
 
-    /// The refusal of a normal play once the Mighty play is the only one.
+    /// The refusal of a normal play once only the Mighty play is left.
     const FORCED: &str = "is played Mighty now";
 
     /// `listed`, one of each (a play is listed once per zone).
@@ -633,7 +632,7 @@ mod r8513000_forced_mighty {
         );
     }
 
-    /// `id` in P1's hand marked Mighty (`forced` as given) with both prices (0), as Call to Chaos's entry 1.
+    /// `id` in P1's hand marked Mighty with both prices (0), as Call to Chaos's entry 1.
     fn mark(s: &mut Scenario, id: &str, forced: bool) {
         let card = find_instance_mut(s.state_mut(), id).expect("in hand");
         card.heroic = Some(HeroicMemory {
@@ -724,7 +723,7 @@ mod r8513000_forced_mighty {
             let id = in_hand(&s, P1, def_id);
             assert!(both_plays(&s, &id), "{def_id}: {:?}", listed(&s, &id));
         }
-        // A forced mark leaves a Tribute or a discarded hand a premium all the same.
+        // A forced mark still leaves a Tribute or a discarded hand a premium.
         for def_id in [TRIBUTER, DISCARDER] {
             let id = in_hand(&s, P1, def_id);
             mark(&mut s, &id, true);
@@ -735,8 +734,8 @@ mod r8513000_forced_mighty {
         assert_eq!(hits(&s), vec![option_hit("two")]);
     }
 
-    /// R767000: the scripts kept for the versions before #8513 mark their terms `optional`, so met terms
-    /// only open the Mighty play there.
+    /// R767000: the scripts kept for versions before #8513 mark their terms `optional`, so met terms only
+    /// open the Mighty play there.
     #[test]
     fn r8513000_the_kept_scripts_flag_keeps_the_choice() {
         let mut s = board(
@@ -899,7 +898,7 @@ mod r5865403_options_kept {
         assert_eq!(s.state().players[P1].mana.current, MANA - GRANTER_MIGHTY);
     }
 
-    /// R5865403, R78: the options are the stay's; a card back in hand has none.
+    /// R5865403, R78: the options last the stay; a card back in hand has none.
     #[test]
     fn r5865403_leaving_the_field_clears_the_options() {
         let (mut s, id) = granter_board("r5865403-reset");
