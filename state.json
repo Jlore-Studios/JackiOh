@@ -72794,41 +72794,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-23T17:35:20Z",
-        "every": 5,
-        "findings": 0,
-        "head": "ae07359e2b53e2bbb99823741cdaadcc2697990f",
-        "issue": 8947,
-        "merged_at": "2026-12-23T17:30:00Z",
-        "n": 1445,
-        "pr": 8956,
-        "queued_at": "2026-12-23T17:30:00Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51395163497",
-        "sha": "ab635132491baf95ed7d8aeacc74591b39ca699b",
-        "started_at": "2026-12-23T17:31:05Z",
-        "status": "done",
-        "title": "Patch: searching and filtering cards no longer stalls on every keystroke in the deck builder, Almanac and Collection",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -76313,7 +76278,9 @@
           "provider": "muse-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-31T20:49:42Z",
         "every": 5,
+        "findings": 0,
         "head": "d97784ed205df2ad513721518593b2d0c5ab605e",
         "issue": 10630,
         "merged_at": "2026-12-31T20:40:13Z",
@@ -76326,12 +76293,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:60c90e4b-1798749756",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53035359889",
         "sha": "83da4031ec2d5664556a7e17931241731e30bf83",
         "started_at": "2026-12-31T20:43:17Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the solver's plain-card lists and its Defense armor are held to their spec rows",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1946
