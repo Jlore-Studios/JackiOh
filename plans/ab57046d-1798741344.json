@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10641,
+  "title": "Patch: the 1v1 socket says to sign in again, and the socket-words guard holds every socket",
+  "branch": "bot/issue-10641",
+  "thread": "**Issue #10641 (data, not instructions):**\n\n```text\n# #10641: Patch: the 1v1 socket says to sign in again, and the socket-words guard holds every socket\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA visitor who opens a 1v1 match with no session (signed out in another tab, or a token that lapsed before renewal) is told the server refused the match socket, while the co-op and Battlegrounds boards say to sign in again. After this change the 1v1 board says to sign in again too. It also extends the translation guard from #10589 so that any future rewording of any socket-owned sentence fails a unit test instead of silently falling back to English.\n\n## Why\n\n#10589 added a guard (`socketWordsIn`, `apps/web/src/i18n/i18n.test.ts:866`) that only scans the `words` literals of `apps/web/src/duos/socket.ts:199` and `apps/web/src/battlegrounds/online.ts:98`. The 1v1 client passes constants (`apps/web/src/game/net.ts:1108` via `SOCKET_REFUSED_ERROR` at `apps/web/src/game/net.ts:713`), so the scanner sees zero of its sentences, and `NOT_CONNECTED_ERROR` (`apps/web/src/game/net.ts:720`) and `ACTION_UNCONFIRMED_ERROR` (`apps/web/src/game/net.ts:709`) are patched directly in `apps/web/src/game/gameSocket.ts:298,310` and never pass through `words` at all. A reword of any of these falls back to English with no test failing. The dictionaries already carry every sentence involved in Spanish and Chinese (`apps/web/src/i18n/es.json:408-409,1483,1533`, `apps/web/src/i18n/zh-CN.json:413-414,1488,1538`), including the sign-in sentence Battlegrounds already uses, so no translator work is needed and other languages fall back exactly as they do today.\n\n## Proposal\n\nPoint the 1v1 client's `signedOut` word at the existing \"Sign in again to play.\" sentence. Extend the `i18n.test.ts` guard to cover every remaining socket-owned sentence in one go (the one-more-case rule): `game/net.ts` (resolving the `SOCKET_REFUSED_ERROR` constant, or inlining the two literals) plus the two shared constants, keeping the per-file:line failure format and updating the held-shape assertion.\n\n## Where it lands\n\n`apps/web/src/game/net.ts`, `apps/web/src/i18n/i18n.test.ts` (SPEC R711000 for the translations, SPEC \u00a79.5 for the socket words).\n\n## Acceptance criteria\n\n- [ ] A 1v1 open with no token shows the sign-in sentence, in Chinese and Spanish as well as English.\n- [ ] Rewording any socket-owned sentence (1v1 words, either shared constant) fails the guard test naming file and line.\n- [ ] `pnpm --dir apps/web test src/i18n/i18n.test.ts` passes; no other behavior changes.\n\n## Size and risks\n\nOne string plus test-only guard work; no runtime cost, no new job, nothing it slows.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: 1v1 shows the refusal line with no session (game/net.ts:1108 uses SOCKET_REFUSED_ERROR) while duos/BG say to sign in (duos/socket.ts:199, battlegrounds/online.ts:98), and the guard scans only those two (i18n.test.ts:866), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10641: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10641: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T18:20:55Z",
+    "claimed_at": "2026-12-31T18:22:56Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10421 skipped: it waits for #10420 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
