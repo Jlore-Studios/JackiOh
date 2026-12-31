@@ -70543,23 +70543,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10532": {
-        "at": "2026-12-31T07:49:04Z",
-        "why": "Confirmed the drift: config lists 18 keywords with Two-Man-L/R (crates/run/src/config.rs:444) while the \u00a717.4 row names 16 without them (spec/17-puzzles.md:24); the restated-list test repeats a twice-needed repair at one line per keyword."
-      },
-      "10533": {
-        "at": "2026-12-31T07:49:09Z",
-        "why": "Confirmed the hole: why_cannot_aim (crates/engine/src/combat.rs:592) never checks is_rear (crates/engine/src/zones.rs:289) though R10343021 names only the front, while I8 forges attacks over every field card (crates/engine/src/testkit/invariants.rs:4825); one predicate closes a wrong game result."
-      },
-      "10534": {
-        "at": "2026-12-31T07:49:14Z",
-        "why": "Confirmed the hole: a Nerf removes from the card's own keywords minus TUNE_HARMFUL_KEYWORDS (crates/engine/src/effects/tune.rs:254), which lacks Two-Man (crates/engine/src/config.rs:601) though the \u00a76.1 row forbids it; two list entries close a spec violation at zero runtime cost."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-30T06:54:01Z",
-      "2026-12-30T06:54:01Z",
       "2026-12-30T09:09:40Z",
       "2026-12-30T09:09:40Z",
       "2026-12-30T09:09:40Z",
@@ -70601,7 +70586,10 @@
       "2026-12-31T04:15:53Z",
       "2026-12-31T06:29:25Z",
       "2026-12-31T06:29:25Z",
-      "2026-12-31T06:52:15Z"
+      "2026-12-31T06:52:15Z",
+      "2026-12-31T07:49:16Z",
+      "2026-12-31T07:49:16Z",
+      "2026-12-31T07:49:16Z"
     ],
     "decided": [
       {
