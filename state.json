@@ -43160,7 +43160,7 @@
     "what": "review #10515 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-31T05:20:16Z",
+    "at": "2026-12-31T05:27:14Z",
     "notes": [
       "#9671 is held for `claude-3` until 23:30 (it refused a call)",
       "#10252 is held for `claude-3` until 23:30 (it refused a call)",
@@ -43884,7 +43884,7 @@
     "52907248219": "2026-12-31T05:16:06Z",
     "52907768176": "2026-12-31T05:20:24Z"
   },
-  "loop_tick": "2026-12-31T05:20:16Z",
+  "loop_tick": "2026-12-31T05:27:14Z",
   "machine_disk": {
     "issue": null,
     "reading": {
