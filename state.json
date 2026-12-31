@@ -49721,9 +49721,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T20:43:17Z",
+    "at": "2026-12-31T20:44:09Z",
     "url": "",
-    "what": "spot-check #10652 on claude-3"
+    "what": "suggestions (rules) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-31T20:35:41Z",
@@ -78818,9 +78818,9 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2026-12-31T20:35:56Z",
-    "last_area": "battlegrounds",
-    "last_run": "2026-12-31T20:35:56Z",
+    "idle_since": "2026-12-31T20:44:09Z",
+    "last_area": "rules",
+    "last_run": "2026-12-31T20:44:09Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -78833,9 +78833,18 @@
         "rejudge": [],
         "run_id": "53034420786",
         "taken_asks": []
+      },
+      "2": {
+        "area": "rules",
+        "count": 4,
+        "last_run": "2026-12-31T20:44:09Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:e84273f0-1798749810",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-31T20:35:56Z",
+    "survey_on_at": "2026-12-31T20:44:09Z",
     "taken_asks": []
   },
   "usage": null,
