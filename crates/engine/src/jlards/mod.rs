@@ -194,6 +194,7 @@ pub(crate) fn open(state: &mut GameState, setup: JlardsSetup) {
         sides: PerPlayer::new(side.clone(), side),
     });
     for player in PLAYER_IDS {
+        state.players[player].hero.health = crate::config::JLARDS_HERO_HEALTH;
         state.players[player].resource_mana = Some(0);
         state.players[player].mana.max = crate::mana::max_mana_for(&state.players[player]);
     }
