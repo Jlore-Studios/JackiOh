@@ -22039,7 +22039,8 @@
     "10678": {
       "owner": "muse-4",
       "owner_since": "2026-12-31T22:40:25Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8286": {
       "action": "build",
@@ -77016,13 +77017,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -78412,6 +78406,13 @@
         "at": "2026-12-31T22:40:43Z",
         "number": 10677,
         "title": "Patch: one hook sets the your-move tab title on the 1v1 and Duos routes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T22:41:11Z",
+        "number": 10678,
+        "title": "Patch: one helper renders every field counter badge on a card",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
