@@ -12563,6 +12563,8 @@
       "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-31T03:38:45Z",
+      "review_floor": "",
+      "review_notes": "",
       "round_tier": "strong",
       "run_id": "52896751091",
       "runs_on": "ubuntu-latest",
