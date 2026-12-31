@@ -10,7 +10,7 @@
 # `report` job files an issue for the night bot (`architecture`, `bot:build`) for each new critical or high
 # alert outside test code, once (#9289); a run that finds too many files one, for a person (`human`). The
 # issue and the run's log are public, so they give the alert's number, severity and link and never what it
-# found; .github/ci/codeql_report.py has the rules.
+# found; .github/ci/codeql_report.py has the rules. code-alerts.yml closes the issue once its alert is closed.
 #
 # The daily run waits at the runner gate (`gate`; bot/README.md, "The runner gate"), behind every CI
 # run, holding no runner; a person's dispatch does not wait.

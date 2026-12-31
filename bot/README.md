@@ -185,8 +185,24 @@ download.
 - **Nothing public says what is wrong.** The model is told so (`work.AlertRules`), and `redact` drops the
   rule's id, name and description and the alert's message, word for word, from all a run writes. A model that
   puts the flaw in its own words is not caught, and the pull request's diff shows the fix while CI runs.
-- **A false positive goes to people** (`human required`), since the bot cannot dismiss an alert. A builder that
-  finds nothing to change never closes the issue while its alert is open: the scan files each alert once.
+- **A false positive is read twice, then dismissed.** Any call of a run on an open alert (planner, builder,
+  reviewer or final auditor, so also one reading the bot's own fix) may say the alert is false. A fresh session
+  then reads the alert at `main`, told nothing of the first read ([`prompts/alert.md`](prompts/alert.md)), on the
+  subscription's strongest reviewing model; for a critical alert that must be a strong one, so a critical alert's
+  issue is `difficulty:hard`. When both agree, deliver keeps the verdict on the state branch (`alert_verdict`),
+  lets go of the item and starts [`code-alerts.yml`](../.github/workflows/code-alerts.yml).
+- **They disagree, one is unsure, or no strong model can read a critical one**: people get it (`human required`).
+  So they do when somebody reopened the issue, or when a dismissal keeps failing for 24 hours. A comment that
+  arrives during the run is answered first, and its verdict is not kept.
+- **The job that dismisses runs no model.** `code-alerts.yml` (hourly, and by dispatch;
+  [`go/internal/alerts`](go/internal/alerts/alerts.go)) has two jobs. `dismiss` alone may write to alerts and
+  may write nothing else: it dismisses the one alert an open workflow-opened issue names, on the kept verdict and
+  no label, comment or marker, never for an issue that is people's, queued or was reopened. `close` closes an
+  issue only once GitHub says each of its alerts is dismissed or fixed, whoever did that, and the bot's own open
+  pull request for a dismissed one. So a failed dismissal leaves the issue open. Both obey a halt, and print
+  numbers and HTTP statuses alone.
+- **To have a dismissed alert looked at again**, reopen it under Security -> Code scanning, then its issue. The bot
+  dismisses nothing of a reopened issue. An issue reopened while its alert is still closed closes again.
 - **An alert the run may not read** (403, 404) goes to people too; any other failure to read it sends the item
   back to the queue.
 
@@ -1637,7 +1653,7 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
   `--allowed-tools`), so no session has Workflow, the scheduling tools or the web.
 - **The model never holds a GitHub write token.** The `work` job has one model secret
   (`secrets[...]`) and a read-only Actions token (which also reads [code scanning
-  alerts](#code-scanning-alerts)), and the model's environment has neither GitHub
+  alerts](#code-scanning-alerts) and may dismiss none), and the model's environment has neither GitHub
   token nor another subscription's login. Pushing, commenting and labelling happen in `plan` and
   `deliver`, which run no model, on GitHub's runners, and see only whether each secret is set.
 - **Each subscription is walled off on the machine**: a Linux user whose home no other can read, no
@@ -2091,6 +2107,7 @@ the deciding job fails (#1455). The prompts in `bot/prompts/`: `system` (pointin
 | `go/internal/stepup/` | strikes, the escalation, the block after it and the rebuild (#317, #8718) |
 | `go/internal/spotcheck/` | the after-merge spot-check: every 5th medium or hard merge reviewed by Opus, verdicts recorded |
 | `go/internal/mergegate/` | what a migration or lock must not hold to merge itself (#2986); `deliver/mergegate.go` uses it |
+| `go/internal/alerts/` | a code scanning alert the bot found false, and an issue whose alert is closed (#10608) |
 | `go/internal/human/` | work only a person can do (#793) and the `human required` summary |
 | `go/internal/declined/` | declined suggestions no survey offers again (#797), and the judge's decision log ([Suggestions that approve themselves](#suggestions-that-approve-themselves)) |
 | `go/internal/memory/` | the machine's memory, for the status issue (#312), and a hosted run's, for its result and log |

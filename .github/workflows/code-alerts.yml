@@ -1,0 +1,73 @@
+# What becomes of a code scanning alert's issue once its alert is a false positive, or is closed (#10608,
+# bot/README.md "Code scanning alerts"). codeql.yml files one issue for each new critical or high alert and
+# the night bot takes it. A run whose two separate reads both find a false positive dismisses nothing: deliver
+# keeps the verdict on the state branch, where only the bots and people with write access write, and starts
+# this workflow.
+#
+# - `dismiss` dismisses the alert of an open issue codeql.yml's job opened, on that kept verdict alone: no
+#   label, comment or marker counts. It runs no model, reads no artifact of the model job's, and its token
+#   can write to nothing but alerts.
+# - `close` closes an issue only when GitHub says its alert is closed, whoever closed it: the job above, a
+#   person or a fix. So a failed dismissal leaves the issue open, and the next run tries again.
+#
+# The run's log is public, so it gives an issue's and an alert's number and no more (`internal/alerts`).
+name: code-alerts
+
+on:
+  schedule:
+    # For a person's dismissal, a fix the daily scan saw, and a dismissal to try again.
+    - cron: "52 * * * *"
+  workflow_dispatch: {}
+
+permissions: {}
+
+# One at a time, never cancelled half-way; one that waits reads the state as it is when it starts.
+concurrency:
+  group: code-alerts
+  cancel-in-progress: false
+
+jobs:
+  dismiss:
+    if: vars.RELEASE_LINE_OWNER == 'true'
+    name: dismiss false positives
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # the harness, and the verdicts on the state branch
+      issues: read
+      security-events: write # the one job of the bot's that may dismiss an alert
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch || 'main' }}
+          persist-credentials: false
+      - uses: ./.github/actions/harness
+      - name: dismiss each alert its two reads found false
+        working-directory: bot
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: harness alerts dismiss
+
+  close:
+    # After a failed dismissal too: it reads each alert for itself.
+    if: vars.RELEASE_LINE_OWNER == 'true' && (!cancelled())
+    name: close settled issues
+    needs: dismiss
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: read # whether the alert is closed
+      issues: write
+      pull-requests: write # the bot's own pull request for a dismissed alert
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch || 'main' }}
+          persist-credentials: false
+      - uses: ./.github/actions/harness
+      - name: close each issue whose alert is closed
+        working-directory: bot
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: harness alerts close

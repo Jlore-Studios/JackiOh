@@ -21,6 +21,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/alerts"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/cardsets"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/cigate"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
@@ -143,6 +144,8 @@ type Args struct {
 
 	UsageCommand string
 	Since        string
+
+	Step string
 }
 
 func argsOf(ns map[string]any) *Args {
@@ -159,6 +162,7 @@ func argsOf(ns map[string]any) *Args {
 		Sweep: b("sweep"), Stats: b("stats"), Companions: b("companions"), Controller: b("controller"),
 		SectionOnly: b("section_only"), Offline: b("offline"), Work: b("work"),
 		RepoSettings: b("repo_settings"), UsageCommand: s("usage_command"), Since: s("since"),
+		Step: s("step"),
 	}
 	if q, ok := ns["quiet_ok"].(string); ok {
 		a.QuietOK = &q
@@ -1667,6 +1671,29 @@ func CmdTriage(cfg *config.Config, args *Args) int {
 	return 0
 }
 
+// CmdAlerts is code-alerts.yml's two jobs (#10608), `dismiss` and `close`, each on its job's own token. It exits
+// 1 when anything it tried failed, so the run shows it; what it prints is public (`alerts.Outcome`).
+func CmdAlerts(cfg *config.Config, args *Args) int {
+	steps := map[string]func(*hctx.Context) *alerts.Outcome{"dismiss": alerts.Dismiss, "close": alerts.Close}
+	step := steps[args.Step]
+	if step == nil {
+		sayErr("alerts: say `dismiss` or `close`")
+		return 2
+	}
+	out := step(Ctx(cfg, true))
+	if len(out.Lines) == 0 {
+		out.Lines = []string{"Nothing to do."}
+	}
+	for _, line := range out.Lines {
+		say("alerts: " + line)
+	}
+	Summary(fmt.Sprintf("### Alerts: %s\n\n- ", args.Step) + strings.Join(out.Lines, "\n- "))
+	if out.Failed {
+		return 1
+	}
+	return 0
+}
+
 func CmdForget(cfg *config.Config, args *Args) int {
 	ctx := Ctx(cfg, true)
 	number := py.MustInt(args.Number)
@@ -1762,6 +1789,9 @@ func Parser() *ArgumentParser {
 	p.option("--plan", "", "the plan file, for the provider to check")
 	p = sub.addParser(top, "setup", "create or update the labels, and create the state branch")
 	p.flag("--repo-settings", "also allow auto-merge and protect the default branch (needs admin)")
+	p = sub.addParser(top, "alerts", "dismiss the code scanning alerts the bot read twice as false positives, "+
+		"or close the issues whose alerts are closed (code-alerts.yml)")
+	p.positional("step", nargsOne)
 	p = sub.addParser(top, "triage", "label, type and assign a new issue or pull request, an "+
 		"issue labelled human, or one a person called it on")
 	p.option("--payload", nil, "the event's payload file").required = true
@@ -1801,6 +1831,7 @@ var Commands = map[string]func(cfg *config.Config, args *Args) int{
 	"setup":      CmdSetup,
 	"forget":     CmdForget,
 	"triage":     CmdTriage,
+	"alerts":     CmdAlerts,
 	"usage":      CmdUsage,
 }
 

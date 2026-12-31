@@ -1,6 +1,7 @@
 // A code scanning alert's issue (`.github/ci/codeql_report.py`) is public and its alert is not: the work job
 // reads the alert with its own token and tells the model alone, nothing of the alert's words reaches GitHub or
-// the run's artifact, and a false positive goes to people instead of closing an issue the scan never files again.
+// the run's artifact. An alert two separate reads find false is dismissed by a job with no model, and its issue
+// closes only once GitHub says the alert is closed (#10608, `internal/alerts`).
 package tests
 
 import (
@@ -102,9 +103,12 @@ func TestCodeAlert_OnlyAWorkflowsIssueWithOneMarkIsReadFor(t *testing.T) {
 	}
 }
 
+// A builder that finds nothing to change and says no more has read the alert once: a second read that does not
+// agree leaves the issue open and people's, as any answer of the first read's alone did before #10608.
 func TestCodeAlert_ABuilderThatChangesNothingHandsItToPeopleAndLeavesTheIssueOpen(t *testing.T) {
 	h, _ := codeAlertWorld(t, "github-actions[bot]", codeAlertBody, 0)
-	_, result := h.night(workFake(map[string]runner.Handler{"build": workBuilder(map[string]string{}, codeAlertClose)}))
+	_, result := h.night(workFake(map[string]runner.Handler{"build": workBuilder(map[string]string{}, codeAlertClose),
+		"alert": workReviewer(codeAlertSecond("unsure"))}))
 	assertEqual(t, result.Get("status"), "blocked", result.Get("reason"))
 	assertEqual(t, h.gh.GetIssue(12).Get("state"), "open")
 	assertIn(t, config.LabelHumanRequired, h.gh.LabelNames(12))
@@ -140,6 +144,27 @@ func TestCodeAlert_OnlyTheModelJobMayReadAlertsAndItMayNotDismissThem(t *testing
 	night := workflowsRead(t, "bot-night.yml")
 	assertIn(t, "      security-events: read\n", workflowsJob(t, night, "work"))
 	assertEqual(t, strings.Count(night, "security-events:"), 1)
+	// The job that may dismiss one is not that workflow's: it runs no model and may write nothing else (#10608).
+	dismissing := workflowsRead(t, "code-alerts.yml")
+	assertEqual(t, strings.Count(dismissing, "security-events: write"), 1)
+	dismiss := workflowsJob(t, dismissing, "dismiss")
+	assertIn(t, "      security-events: write", dismiss)
+	assertEqual(t, strings.Count(dismiss, ": write"), 1)
+	assertIn(t, "run: harness alerts dismiss", dismiss)
+	assertIn(t, "run: harness alerts close", workflowsJob(t, dismissing, "close"))
+	for _, not := range []string{"secrets.", "harness work", "download-artifact", "self-hosted", "inputs"} {
+		assertNotIn(t, not, dismissing)
+	}
+	files, err := filepath.Glob(filepath.Join(workflowsDir, "*.yml"))
+	assertTrue(t, err == nil && len(files) > 10, err)
+	may := map[string]bool{}
+	for _, file := range files {
+		if strings.Contains(readText(t, file), "security-events: write") {
+			may[filepath.Base(file)] = true
+		}
+	}
+	// Beside it only the scans may, to upload what they find.
+	assertEqual(t, may, setOf("code-alerts.yml", "codeql.yml", "zap-baseline.yml"))
 	// The mark this package looks for is the one the report writes.
 	assertIn(t, `MARKER = "<!-- codeql-alert: %d -->"`,
 		readText(t, filepath.Join(config.RepoRoot, ".github", "ci", "codeql_report.py")))
