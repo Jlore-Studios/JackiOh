@@ -15313,10 +15313,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-3",
         "rejections": [],
         "reviews": [],
-        "sha": "7c61fa093e1a754c431cf5275c9e8880a996fe21",
+        "sha": "2334c4f0f80a780897407f3024108cee0264c5b2",
         "tiers": {}
       }
     },
