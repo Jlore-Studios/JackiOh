@@ -17714,17 +17714,25 @@
       "interruptions": 1,
       "issue": 10534,
       "kind": "revise",
+      "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-6",
+      "paused": {
+        "at": "2026-12-31T14:17:43Z",
+        "interrupt": "usage",
+        "provider": "claude-6"
+      },
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-31T13:37:14Z",
+      "round_tier": "strong",
       "run_id": "52975332450",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
       "started_at": "2026-12-31T13:43:37Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "claude"
