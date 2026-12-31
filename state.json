@@ -45124,19 +45124,18 @@
     "what": "review #10531 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-31T08:58:27Z",
+    "at": "2026-12-31T09:22:42Z",
     "notes": [
-      "delivered review #10535 on claude-8 (run 52935864026): reviewed",
-      "delivered review #10538 on muse-1 (run 52933379190): approved",
-      "delivered build #10512 on muse-4 (run 52929176862): built",
-      "delivered build #10532 on muse-2 (run 52926662469): built",
-      "started review #10539 on muse-4 (run 52937182361)",
-      "started review #10540 on muse-2 (run 52937331479)",
-      "started review #10538 on claude-1 (run 52937477555)",
-      "started build #9972 on claude-1 (run 52937620020)",
-      "started suggest on muse-1 (run 52937773494)",
-      "started suggest on muse-3 (run 52937928869)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 79%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T12:30:00Z; it takes reviews only; it can start a build or a plan again in 2h 13m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10533 behind #10537 (`crates/engine/src/combat.rs`), until 05:01 at most; #10534 behind #10507 and #10537 (`crates/engine/src/config.rs`), until 05:01 at most"
+      "#10311: approved and green, so its strikes are cleared",
+      "delivered review #10531 on claude-7 (run 52938685107): interrupted",
+      "delivered review #10539 on muse-4 (run 52937182361): approved",
+      "delivered review #10328 on claude-7 (run 52929823120): interrupted",
+      "delivered revise #10448 on claude-7 (run 52920801232): built",
+      "started review #10328 on claude-7 (run 52939802648)",
+      "started review #10448 on claude-7 (run 52939916517)",
+      "started review #10531 on claude-7 (run 52940072410)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T12:30:00Z; it can start a build or a plan again in 1h 58m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10533 behind #10537 (`crates/engine/src/combat.rs`), until 05:01 at most; #10534 behind #10507 and #10537 (`crates/engine/src/config.rs`), until 05:01 at most",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -45859,7 +45858,7 @@
     "52939916517": "2026-12-31T09:29:44Z",
     "52940072410": "2026-12-31T09:30:47Z"
   },
-  "loop_tick": "2026-12-31T08:58:27Z",
+  "loop_tick": "2026-12-31T09:22:42Z",
   "machine_disk": {
     "issue": null,
     "reading": {
