@@ -625,14 +625,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* R1563006: the seconds the sequence has left, beside its streak. */
-.prompt > .prompt-sequence-clock {
-  margin: 0;
-  color: var(--pal-slate-100);
-  font-size: var(--type-md);
-  font-variant-numeric: tabular-nums;
-}
-
 .prompt .prompt-answers > .prompt-answer-stop {
   justify-content: center;
   min-height: 44px;
@@ -1298,7 +1290,7 @@
 }
 
 /* The lines a bare picker keeps carry state the cards do not show, so they read over the dim. */
-.prompt[data-prompt-layout="cards"][data-bare] > :is(.prompt-budget, .mulligan-status, .prompt-streak, .prompt-sequence-clock, .prompt-clock),
+.prompt[data-prompt-layout="cards"][data-bare] > :is(.prompt-budget, .mulligan-status, .prompt-streak, .prompt-clock),
 .prompt[data-prompt-layout="cards"][data-bare] > .prompt-actions > .prompt-count-tap {
   text-align: center;
   text-shadow: 0 1px 3px color-mix(in srgb, var(--pal-black) 85%, transparent);
