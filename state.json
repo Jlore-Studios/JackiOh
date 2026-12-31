@@ -9410,7 +9410,7 @@
       "verdict_rounds": 1
     },
     "10327": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "cross_rounds": 2,
@@ -9432,7 +9432,7 @@
       "issue": 9612,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
@@ -9440,10 +9440,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52952867424",
+      "run_id": "pending:4c29ecdb-1798730559",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-31T11:02:49Z",
+      "started_at": "2026-12-31T15:23:09Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 5,
@@ -38173,9 +38173,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-31T13:41:27Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-1` 5-hour usage is 84%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-31T14:10:00Z; it can start again only in 28m, more than the 20 minutes an item waits for its owner",
+      "owner": "claude-1",
+      "owner_since": "2026-12-31T15:23:09Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-1` 5-hour usage is 84%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-31T14:10:00Z; it can start again only in 28m, more than the 20 minutes an item waits for its own",
       "pending_request": false,
       "planned_at": "2026-12-29T16:11:15Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -47499,9 +47499,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T15:22:25Z",
+    "at": "2026-12-31T15:23:09Z",
     "url": "",
-    "what": "build #10419 on claude-4"
+    "what": "revise #10327 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-31T15:12:47Z",
