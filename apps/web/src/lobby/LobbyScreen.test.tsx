@@ -137,6 +137,16 @@ describe("the lobby screen", () => {
     expect(server.to("POST", `/api/lobbies/${CODE}/settings`)).toHaveLength(0);
   });
 
+  it("R10222006 a seat's portrait is the first character of the name, an emoji whole", async () => {
+    const family = "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}";
+    const guest = seat({ role: "guest", player: { ...BO, username: `${family} Bo @bo` } });
+    serve([lobby({ seats: [seat(), guest] })]);
+    show();
+    await screen.findByTestId(lobbyTestid.settings, undefined, SLOW);
+    const portraits = [...document.querySelectorAll(".lobby-seat__portrait")].map((portrait) => portrait.textContent);
+    expect(portraits).toEqual(["A", family]);
+  });
+
   it("R3730001 Ready sends the pick shown first when the server holds none, then Ready", async () => {
     const server = serve([lobby()]);
     show();
