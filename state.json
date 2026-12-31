@@ -17826,6 +17826,15 @@
         "why": "No hard line fires: outside crates/engine and crates/ai, single-crate validation helper, no migration or scale, so medium."
       },
       "forced": false,
+      "handoff": {
+        "at": "2026-12-31T13:06:52Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "# Plan (muse-spark-1.3-contributor, medium)\n\n**Human required:** a person with write access should dismiss Alert 1323 in Security -> Code scanning, then close this issue. Only a person can dismiss an alert, and this one needs no code change.\n\n## Goal\n\nNo code change. The flagged literal feeds only deterministic game-state draws used while validating a puzzle setup, so the alert looks like a false positive and the fix is a dismissal, not a patch.\n\n## Decisions\n\n- The flagged value is consumed only by the mode's deterministic, state-seeded game RNG (SPEC \u00a710.7 and \u00a79.3; CLAUDE.md rule 4 keeps these crates free of clocks and OS randomness, with every draw replayed from the state's seed and cursor). Its implementation is a small string hash plus a counter-based generator, with no clock, OS randomness, or I/O dependency anywhere in the owning crates, so the scanner's premise does not match this use. I rejected swapping in a generated or per-call value because it would perturb replayable draws for no benefit, and I rejected any rewrite aimed only at quieting the scanner, which the task forbids.\n- No ruling and no spec edit: nothing behaves differently, so there is no new decision to record, no proving test to name, and no pending paragraph.\n\n## Acceptance\n\nThe alert reads dismissed in code scanning and this issue closes with an empty diff. There is no proving test because nothing changes, and no suite needs a run for a dismissal with no code in it.\n\n# Notes\n\n",
+        "provider": "muse-2",
+        "reason": "its plan leaves nothing the bot may do",
+        "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line fires: outside crates/engine and crates/ai, single-crate validation helper, no migration or scale, so medium.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10573 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10573/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "last_findings": [],
       "live": "building",
