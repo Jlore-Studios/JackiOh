@@ -15,6 +15,7 @@ fn person(owner: &str, ranked: bool, opted_in: bool) -> PeopleTicket {
         ip_hashes: Vec::new(),
         ranked,
         match_player_bots: opted_in,
+        visitor: false,
     }
 }
 
@@ -25,6 +26,7 @@ fn token(owner: &str, token: &str, ranked: bool, hashes: &[&str]) -> PeopleTicke
         ip_hashes: hashes.iter().map(|hash| hash.to_string()).collect(),
         ranked,
         match_player_bots: false,
+        visitor: false,
     }
 }
 
@@ -81,6 +83,18 @@ fn r7862003_a_person_meets_a_bot_in_unranked_only_opted_in_and_r7862004_ranked_h
     assert!(!may_meet(&person("p", true, true), &bot));
     assert!(!may_meet(&person("p", true, false), &person("q", false, false)));
     assert!(may_meet(&person("p", false, false), &person("q", false, false)));
+}
+
+#[test]
+fn r10418001_a_visitor_meets_people_and_never_a_token() {
+    let bot = token("b", "t", false, &[]);
+    for opted_in in [false, true] {
+        let visitor = PeopleTicket { visitor: true, ..person("v", false, opted_in) };
+        assert!(!may_meet(&visitor, &bot) && !may_meet(&bot, &visitor), "opted in: {opted_in}");
+        assert!(may_meet(&visitor, &person("p", false, false)));
+        assert!(may_meet(&visitor, &PeopleTicket { visitor: true, ..person("w", false, false) }));
+        assert!(!may_meet(&visitor, &person("p", true, false)), "never a ranked ticket");
+    }
 }
 
 #[test]

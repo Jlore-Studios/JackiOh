@@ -242,6 +242,9 @@ pub const SLUMBER_REFUSAL: &str = "that card is Dormant";
 /// R4665000: why a card lying on a unit zone may neither attack, be attacked nor switch.
 pub const NOT_A_UNIT_REFUSAL: &str = "that card is no Unit";
 
+/// R10343021: the reason the back card of a Two-Man pair may not be attacked.
+pub const REAR_REFUSAL: &str = "only the front card of a pair can be attacked";
+
 /// R3554003: why a Unit may not attack across the slash.
 pub const SLASH_REFUSAL: &str = "that unit is across the slash";
 

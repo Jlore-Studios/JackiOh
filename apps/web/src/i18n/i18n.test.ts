@@ -141,6 +141,30 @@ function untranslated(sentences: readonly { at: string; key: string }[]): string
   return sentences.filter(({ key }) => !Object.hasOwn(zhCN, key)).map(({ at, key }) => `${at}: ${JSON.stringify(key)}`);
 }
 
+/** Each string literal of the object literal a socket client is given as `words`, read from its source with its `file:line`. */
+function socketWordsIn(path: string, text: string): { at: string; name: string; key: string }[] {
+  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
+  // handed the file): the same calls, parsed in less time.
+  const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+  const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const out: { at: string; name: string; key: string }[] = [];
+  const visit = (node: ts.Node): void => {
+    // `words: { signedOut: "…", refused: "…" }`: the socket's own sentences, which reach `t()` through a variable.
+    if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === "words" && ts.isObjectLiteralExpression(node.initializer)) {
+      for (const prop of node.initializer.properties) {
+        if (!ts.isPropertyAssignment(prop) || (!ts.isIdentifier(prop.name) && !ts.isStringLiteral(prop.name))) continue;
+        for (const literal of literals(prop.initializer)) {
+          const line = file.getLineAndCharacterOfPosition(literal.getStart(file)).line + 1;
+          out.push({ at: `${relative(SRC, path)}:${String(line)}`, name: prop.name.text, key: literal.text });
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return out;
+}
+
 /** Every `label: "…"` of the engine's Call to Chaos clauses, bar those built with `format!` (out of reach). */
 function chaosLabels(): string[] {
   const dir = join(SRC, "../../../crates/engine/src/subsystems");
@@ -837,6 +861,51 @@ describe("R711000 internationalisation and reader language", () => {
       expect(t(sentence)).not.toBe(sentence);
       expect(HAN.test(t(sentence))).toBe(true);
     }
+  });
+
+  it("#10546 the words the co-op and Battlegrounds sockets are given read in Chinese and Spanish", async () => {
+    // Each socket's own sentences reach `t()` through a variable (the duos error into `<Game error={match.error}>`,
+    // the Battlegrounds refusal mirroring the socket's error), which the literal scan below cannot see: read them from
+    // the `words` each client is given, so a reworded one fails here rather than falling back to English.
+    const clients = [join(SRC, "duos", "socket.ts"), join(SRC, "battlegrounds", "online.ts")];
+    const held = clients.flatMap((path) => {
+      const found = socketWordsIn(path, readFileSync(path, "utf8"));
+      expect(
+        found.map(({ name }) => name).sort(),
+        `${relative(SRC, path)} no longer gives its socket exactly signedOut and refused`,
+      ).toEqual(["refused", "signedOut"]);
+      return found;
+    });
+    expect(held).toHaveLength(4);
+    for (const { key } of held) expect(t(key)).toBe(key);
+    await setLocale("zh-CN");
+    const unread = held.flatMap(({ at, key }) => {
+      const shown = t(key);
+      return !HAN.test(shown) || ENGLISH_RUN.test(shown) ? [`${at}: ${JSON.stringify(key)}`] : [];
+    });
+    expect(unread).toEqual([]);
+    // A load that fails keeps Chinese in force, which differs from the English too, so the switch is asserted.
+    await expect(setLocale("es")).resolves.toBe("es");
+    const unspanish = held.filter(({ key }) => t(key) === key).map(({ at, key }) => `${at}: ${JSON.stringify(key)}`);
+    expect(unspanish).toEqual([]);
+  });
+
+  it("#10546 the socket words guard names the file and line of a sentence with no entry", () => {
+    const probe = join(SRC, "probe-words.ts");
+    const text = [
+      'createGameSocket({ words: { signedOut: "Your turn", refused: "Some new sentence" } });',
+      'createGameSocket({ words: { signedOut: "Victory", refused: "Another new sentence" } });',
+    ].join("\n");
+    expect(socketWordsIn(probe, text)).toEqual([
+      { at: "probe-words.ts:1", name: "signedOut", key: "Your turn" },
+      { at: "probe-words.ts:1", name: "refused", key: "Some new sentence" },
+      { at: "probe-words.ts:2", name: "signedOut", key: "Victory" },
+      { at: "probe-words.ts:2", name: "refused", key: "Another new sentence" },
+    ]);
+    expect(untranslated(socketWordsIn(probe, text))).toEqual([
+      'probe-words.ts:1: "Some new sentence"',
+      'probe-words.ts:2: "Another new sentence"',
+    ]);
   });
 
   it("#10129 every series refusal a player can meet is still the server's words, and reads in Chinese and Spanish", async () => {

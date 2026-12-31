@@ -6,6 +6,7 @@
 //! where this one stopped.
 
 use anyhow::{anyhow, bail, ensure};
+use indexmap::IndexMap;
 use sqlx::PgPool;
 
 use crate::auth::amplify::{Admin, Backend, Unsure, roblox_id_of};
@@ -14,17 +15,17 @@ use crate::db::amplify::{Accounts, SeenAccount};
 use crate::db::jlore::Player;
 use crate::db::kind::{self, DatabaseKind};
 use crate::env::{ENGINE_SECRET_KEY, ENGINE_SECRET_KEYS_OLD};
-use crate::jlore::{Import, JLORE_LOGIN_URL, Login};
+use crate::jlore::{Import, JLORE_LOGIN_URL, Login, Whose};
 use crate::username::is_named_by_login;
 
-/// `yes` moves every player not moved yet at each start. `list` only prints who has no way in at the login.
-/// Anything else does neither.
+/// `yes` moves every player not moved yet at each start. `list` only prints who could not be moved. On a site that
+/// does not use the login yet, `list https://…` names the one to ask. Anything else does neither.
 pub const JLORE_MOVE_PLAYERS: &str = "JLORE_MOVE_PLAYERS";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Moved {
     pub moved: usize,
-    /// Players with no confirmed address and no Roblox account: nothing would let them in at the login.
+    /// Players with no confirmed address the login can read and no Roblox account: nothing would let them in there.
     pub no_way_in: Vec<String>,
     /// Players whose ways to sign in belong to two people at the login, or whose person has another player here.
     pub two_accounts: Vec<String>,
@@ -82,16 +83,17 @@ fn each(keys: &str) -> Vec<&str> {
 
 /// `release`'s step. `None` when nobody was to be moved.
 pub async fn run() -> anyhow::Result<Option<Moved>> {
-    let asked = read(JLORE_MOVE_PLAYERS);
-    let asked = asked.as_deref().map(str::trim);
-    if asked == Some("list") {
-        // It only informs, so nothing in it keeps the site down.
-        match list().await {
-            Ok(stay) => println!("jlore: nobody moved; no way in at the login: {stay:?}"),
-            Err(problem) => println!("jlore: nobody moved, and no list: {problem:#}"),
-        }
+    let asked = read(JLORE_MOVE_PLAYERS).unwrap_or_default();
+    if let Some(address) = listed_at(&asked) {
+        let address = address.to_string();
+        // Beside the start, since it only informs: nothing in it keeps the site down.
+        tokio::spawn(async move {
+            if let Err(problem) = list(&address).await {
+                println!("jlore: the list stopped: {problem:#}");
+            }
+        });
     }
-    let moving = asked == Some("yes");
+    let moving = asked.trim() == "yes";
     if kind::current() == DatabaseKind::Supabase {
         ensure!(
             !moving,
@@ -120,16 +122,34 @@ pub async fn run() -> anyhow::Result<Option<Moved>> {
     Ok(Some(moved))
 }
 
-async fn list() -> anyhow::Result<Vec<String>> {
+/// The login's address after `list`, empty when it gives none.
+fn listed_at(asked: &str) -> Option<&str> {
+    let rest = asked.trim().strip_prefix("list")?;
+    (rest.is_empty() || rest.starts_with(' ')).then(|| rest.trim())
+}
+
+async fn list(address: &str) -> anyhow::Result<()> {
     ensure!(
         kind::current() != DatabaseKind::Supabase,
         "the server is not on Amplify"
     );
-    let login = Login::from_env(read).map_err(problems)?;
-    let pool = connect().await?;
-    let stay = no_way_in(&pool, login.as_ref(), &each(&held_keys())).await;
+    let login = Login::from_env(|name| match name {
+        JLORE_LOGIN_URL if !address.is_empty() => Some(address.to_string()),
+        _ => read(name),
+    })
+    .map_err(problems)?;
+    let (pool, held) = (connect().await?, held_keys());
+    let keys = each(&held);
+    let nowhere = no_way_in(&pool, login.as_ref(), &keys).await?;
+    println!("jlore: nobody moved; no way in at the login: {nowhere:?}");
+    if let Some(login) = login {
+        // Each as it is found: a quiet site's container can stop before the end.
+        let say = |player: &str, why: &str| println!("jlore: player {player} would stay: {why}");
+        let asked = ask_login(&pool, &login, &keys, say).await?;
+        println!("jlore: the list is done: asked about {asked} players");
+    }
     pool.close().await;
-    stay
+    Ok(())
 }
 
 /// The confirmed address or the Roblox id a player signs in with. Anyone can type an address that is not theirs,
@@ -150,6 +170,46 @@ pub async fn no_way_in(pool: &PgPool, login: Option<&Login>, keys: &[&str]) -> a
         .filter(|player| way_in(player, keys) == (None, None))
         .map(|player| player.user_id)
         .collect())
+}
+
+/// Asks the login, which has to be open for the import, about every player `no_way_in` does not name, and tells
+/// `stays` of each one `move_players` would leave behind, and why. Answers how many it asked about.
+pub async fn ask_login(
+    pool: &PgPool,
+    login: &Login,
+    keys: &[&str],
+    mut stays: impl FnMut(&str, &str),
+) -> anyhow::Result<usize> {
+    let accounts = Accounts::Pg(pool.clone());
+    let mut whose: IndexMap<String, String> = IndexMap::new();
+    let mut asked = 0;
+    for player in Player::all(pool).await? {
+        let (email, roblox) = way_in(&player, keys);
+        if login.is_stand_in(&player.email) || (email, roblox) == (None, None) {
+            continue;
+        }
+        let user_id = player.user_id.as_str();
+        let found = login
+            .find(email, roblox)
+            .await
+            .map_err(|_| anyhow!("the login did not say whose player {user_id} is, after {asked} players"))?;
+        asked += 1;
+        match found {
+            Whose::Nobody => {}
+            Whose::NoWayIn => stays(user_id, "no way in at the login"),
+            Whose::Two => stays(user_id, "two accounts at the login"),
+            Whose::One(id) => {
+                let first = match accounts.player_of(&id).await? {
+                    Some(player) => player,
+                    None => whose.entry(id).or_insert_with(|| user_id.to_string()).clone(),
+                };
+                if first != user_id {
+                    stays(user_id, "two accounts at the login");
+                }
+            }
+        }
+    }
+    Ok(asked)
 }
 
 /// Safe to run again: the login answers the same person for the same ways to sign in, and a player whose
@@ -183,13 +243,17 @@ pub async fn move_players(
             done.no_way_in.push(user_id.clone());
             continue;
         }
-        let Some(jlore_id) = login
-            .import(&import)
-            .await
-            .map_err(|_| stopped("the login did not take them"))?
-        else {
-            done.two_accounts.push(user_id.clone());
-            continue;
+        let brought = login.import(&import).await;
+        let jlore_id = match brought.map_err(|_| stopped("the login did not take them"))? {
+            Whose::One(jlore_id) => jlore_id,
+            Whose::NoWayIn => {
+                done.no_way_in.push(user_id.clone());
+                continue;
+            }
+            Whose::Two | Whose::Nobody => {
+                done.two_accounts.push(user_id.clone());
+                continue;
+            }
         };
         accounts.link(user_id, &jlore_id).await?;
         if accounts.jlore_id_of(user_id).await?.as_deref() != Some(jlore_id.as_str()) {
@@ -224,4 +288,24 @@ pub async fn move_players(
         done.moved += 1;
     }
     Ok(done)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn r10222007_a_list_may_name_the_login_to_ask() {
+        let address = "https://login.example.test";
+        for (asked, listed) in [
+            ("list", Some("")),
+            (" list ", Some("")),
+            ("list https://login.example.test ", Some(address)),
+            ("listed", None),
+            ("yes", None),
+            ("", None),
+        ] {
+            assert_eq!(listed_at(asked), listed, "{asked:?}");
+        }
+    }
 }

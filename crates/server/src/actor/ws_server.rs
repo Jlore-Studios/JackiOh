@@ -47,6 +47,7 @@ use crate::config::{
     WS_OUTBOX_MAX_FRAMES, WS_PING_INTERVAL_SECONDS, WS_READ_BUFFER_BYTES,
 };
 use crate::db::store::{MatchStatus, Profile};
+use crate::device_accounts::{assert_plays, authenticate_device_upgrade, offered_device_key};
 use crate::seats::Seat;
 
 /// SPEC §9.2: one WebSocket per player, upgraded on the API's listener.
@@ -420,35 +421,49 @@ fn query_pairs(uri: &Uri) -> Vec<(String, String)> {
     }
 }
 
-/// R1379000, §7: bearer token from the offered subprotocol alone; the address is never read (#7257).
-fn upgrade_token(headers: &HeaderMap) -> Option<String> {
-    headers
+/// The credential offered after `prefix` in base64url; empty when it does not decode, `None` when none is offered.
+pub(crate) fn offered_credential(headers: &HeaderMap, prefix: &str) -> Option<String> {
+    let encoded = headers
         .get_all(SEC_WEBSOCKET_PROTOCOL)
         .iter()
         .filter_map(|value| value.to_str().ok())
         .flat_map(|value| value.split(','))
-        .find_map(|protocol| protocol.trim().strip_prefix(WS_BEARER_PROTOCOL_PREFIX))
-        .and_then(|encoded| URL_SAFE_NO_PAD.decode(encoded).ok())
-        .and_then(|bytes| String::from_utf8(bytes).ok())
-        .filter(|token| !token.is_empty())
+        .find_map(|protocol| protocol.trim().strip_prefix(prefix))?;
+    Some(
+        URL_SAFE_NO_PAD
+            .decode(encoded)
+            .ok()
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+            .unwrap_or_default(),
+    )
 }
 
-/// A `/ws/match` upgrade's credential: a bearer (R1379000) or a bot token and its address (R7859004).
+/// R1379000, §7: bearer token from the offered subprotocol alone; the address is never read (#7257).
+fn upgrade_token(headers: &HeaderMap) -> Option<String> {
+    offered_credential(headers, WS_BEARER_PROTOCOL_PREFIX).filter(|token| !token.is_empty())
+}
+
+/// A `/ws/match` upgrade's credential: a bearer (R1379000), a bot token and its address (R7859004) or a device
+/// key (R10418003).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MatchCredential {
     Bearer(Option<String>),
     Bot { token: String, address: String },
+    Device { key: String },
 }
 
 /// R7859004: a bot credential offered at all makes the upgrade a bot's, and the bearer beside it is never
-/// read, so a token that fails never becomes a person's seat.
+/// read, so a token that fails never becomes a person's seat. R10418003: so does a device key a device's.
 fn match_credential(headers: &HeaderMap, address: &str) -> MatchCredential {
     match crate::bot_api::seat::offered_bot_token(headers) {
         Some(token) => MatchCredential::Bot {
             token,
             address: address.to_string(),
         },
-        None => MatchCredential::Bearer(upgrade_token(headers)),
+        None => match offered_device_key(headers) {
+            Some(key) => MatchCredential::Device { key },
+            None => MatchCredential::Bearer(upgrade_token(headers)),
+        },
     }
 }
 
@@ -486,13 +501,26 @@ async fn holds_arena_seat(app: &Arc<App>, match_id: &str, profile_id: &str) -> R
     Ok(found.is_some_and(|row| row.finished_at.is_none() && row.holds(profile_id)))
 }
 
-/// The account behind an upgrade's token (R1379000): no token, one the auth refuses or no profile is 4401
-/// "sign in first", past the account's R109 budget 4429 (R2478000), §9.4's gate 4403 with its own words.
-/// It is then counted as the account's (R9577000). `path` names the socket in the log lines; `/ws/duos`,
-/// `/ws/watch` and `/ws/social` use it too.
+/// The account behind an upgrade's token, past §9.4's gate (4403 with its own words) and counted as the
+/// account's (R9577000). `path` names the socket in the log lines; `/ws/duos`, `/ws/watch` and `/ws/social` use
+/// it too.
 pub(crate) async fn authenticate_upgrade(
     app: &Arc<App>,
     socket: &Socket,
+    token: Option<String>,
+    path: &str,
+) -> Result<Profile, UpgradeFailure> {
+    let profile = upgrade_account(app, token, path).await?;
+    // §9.4's gate, from the same function the HTTP router uses.
+    assert_active(&profile).map_err(|error| UpgradeFailure::api(&error))?;
+    socket.sign_in(&profile.id, path)?;
+    Ok(profile)
+}
+
+/// The account behind an upgrade's token (R1379000), whatever its status: no token, one the auth refuses or no
+/// profile is 4401 "sign in first", past the account's R109 budget 4429 (R2478000).
+async fn upgrade_account(
+    app: &Arc<App>,
     token: Option<String>,
     path: &str,
 ) -> Result<Profile, UpgradeFailure> {
@@ -510,19 +538,14 @@ pub(crate) async fn authenticate_upgrade(
     };
 
     // SPEC §11 R2478000: the upgrade is one request against the account's R109 budget.
-    let profile = match upgrade_profile(app, &user, path).await {
-        Ok(Some(profile)) => profile,
-        Ok(None) => return Err(UpgradeFailure::refused(WS_CLOSE.unauthorized, "sign in first")),
+    match upgrade_profile(app, &user, path).await {
+        Ok(Some(profile)) => Ok(profile),
+        Ok(None) => Err(UpgradeFailure::refused(WS_CLOSE.unauthorized, "sign in first")),
         Err(error) if error.code == ApiErrorCode::RateLimited => {
-            return Err(UpgradeFailure::refused(WS_CLOSE.rate_limited, &error.message));
+            Err(UpgradeFailure::refused(WS_CLOSE.rate_limited, &error.message))
         }
-        Err(error) => return Err(UpgradeFailure::Threw(error.message)),
-    };
-
-    // §9.4's gate, from the same function the HTTP router uses.
-    assert_active(&profile).map_err(|error| UpgradeFailure::api(&error))?;
-    socket.sign_in(&profile.id, path)?;
-    Ok(profile)
+        Err(error) => Err(UpgradeFailure::Threw(error.message)),
+    }
 }
 
 async fn upgrade_socket(
@@ -532,10 +555,17 @@ async fn upgrade_socket(
     credential: MatchCredential,
 ) -> Result<(), UpgradeFailure> {
     let (profile, driver) = match credential {
-        MatchCredential::Bearer(token) => (
-            authenticate_upgrade(app, socket, token, WS_PATH).await?,
-            SeatDriver::Person,
-        ),
+        MatchCredential::Bearer(token) => {
+            let profile = upgrade_account(app, token, WS_PATH).await?;
+            assert_plays(app, &profile).map_err(|error| UpgradeFailure::api(&error))?;
+            socket.sign_in(&profile.id, WS_PATH)?;
+            (profile, SeatDriver::Person)
+        }
+        MatchCredential::Device { key } => {
+            let profile = authenticate_device_upgrade(app, &key, WS_PATH).await?;
+            socket.sign_in(&profile.id, WS_PATH)?;
+            (profile, SeatDriver::Person)
+        }
         MatchCredential::Bot { token, address } => {
             let bot = crate::bot_api::seat::authenticate_bot_upgrade(app, &token, &address, WS_PATH).await?;
             socket.sign_in(&bot.0.id, WS_PATH)?;
