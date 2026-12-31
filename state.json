@@ -22434,7 +22434,16 @@
       "failures": 0,
       "feedback_since": "2026-12-31T21:05:50Z",
       "issue": 10668,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "8c58202060df9aeed6c346959a912635020eb9c8",
+        "tiers": {}
+      }
     },
     "8286": {
       "action": "build",
