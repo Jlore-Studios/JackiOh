@@ -15265,13 +15265,17 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          10448
+          10448,
+          10406
         ],
-        "building": [],
+        "building": [
+          10406
+        ],
         "ends": "2026-12-31T08:57:39Z",
         "paths": [
           "crates/scans/tests/acceptance.rs",
-          "docs/ADDING_CARDS.md"
+          "docs/ADDING_CARDS.md",
+          "crates/tools/README.md"
         ],
         "since": "2026-12-31T06:57:39Z"
       },
