@@ -49416,9 +49416,12 @@
         "behind": [
           10658,
           10652,
-          10628
+          10628,
+          10639
         ],
-        "building": [],
+        "building": [
+          10639
+        ],
         "ends": "2026-12-31T21:35:44Z",
         "paths": [
           "crates/server/src/battlegrounds/mod.rs",
