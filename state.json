@@ -15038,9 +15038,11 @@
     "10485": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-30T22:55:56Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-30T23:54:31Z",
         "family": "muse",
@@ -15050,6 +15052,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Jlards wave's summary counts its Jlards starts\"} -->\n- The Jlards wave's summary and `--json` output now count Jlards games instead of printing five zeroes.\n- **What changed** (only [crates/tools/src/fuzz.rs](/home/runner/work/_temp/work/item-10478/crates/tools/src/fuzz.rs)): `Wave::start_counts` still yields the five `START_KINDS` names first in `START_KINDS` order, then chains any extra key present in `Wave.starts` (i.e. `jlards`) in map insertion orde\u2026\n- **How I tested it:**\n- - `cargo test -p jackioh-tools fuzz` \u2014 221 passed, 0 failed, including the new test and the unchanged gate/handicap assertions (`a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave`, `a_failure_names_its_start_in_the_report_and_the_json_and_the_summary_counts_every_start`).\n- - `cargo fmt --check` clean (after one `cargo fmt` pass) and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean.\n- - `cargo run --release -p jackioh-tools -- fuzz --jlards --from 1 --seeds 1` prints `seeds 1..1: 1 passed, 0 failed` and `starts: plain=0 dealt=0 last-boards=0 glitch-boards=0 run=0 jlards=1`.\n- **Decisions:** I followed the plan as written because the code matched it \u2014 no `START_KINDS` change (that would have added `jlards=0` to every gate line), no separate JSON change, no lifetime or type change, and no spec change or ruling since this is tool-owned reporting, not game rules. I rejected\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10478 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10478/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10478,
       "kind": "review",
       "live": "reviewing",
