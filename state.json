@@ -15713,10 +15713,13 @@
         ],
         "building": [],
         "ends": "2026-12-31T11:01:43Z",
+        "lifted": true,
+        "lifted_at": "2026-12-31T11:02:36Z",
         "paths": [
           "crates/engine/src/combat.rs"
         ],
-        "since": "2026-12-31T09:01:43Z"
+        "since": "2026-12-31T09:01:43Z",
+        "why": "it waited 120 minutes behind #10537, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
