@@ -20,6 +20,7 @@ use crate::support::store::{account, q, sleep_settled, uuid};
 const CONSTANTS: &str = "/api/battlegrounds/constants";
 const ME: &str = "/api/auth/me";
 const DEV_GAMES: &str = "/api/battlegrounds/dev/games";
+const PUZZLES: &str = "/api/battlegrounds/puzzles";
 const SOCKET: &str = "/ws/battlegrounds";
 
 /// An app with `BATTLEGROUNDS` as given, in end-to-end mode or not.
@@ -233,4 +234,48 @@ async fn r9256005_me_names_the_live_game() {
     let (status, _, body) = call(&app, "POST", DEV_GAMES, Some(&who.token), json!({})).await;
     assert_eq!(status, 201, "{body}");
     assert_eq!(me().await["currentBattlegroundsGameId"], body["gameId"]);
+}
+
+/// §18.15: one deterministic Easy puzzle with no answer beside it.
+#[tokio::test(start_paused = true)]
+async fn bg_puzzles_serve_one_deterministic_puzzle_with_no_answer() {
+    let app = app_with(Some("on"), false).await;
+    let easy = format!("{PUZZLES}?tier=easy");
+    let (status, _, first) = call(&app, "GET", &easy, None, Value::Null).await;
+    assert_eq!(status, 200, "{first}");
+    let (status, _, second) = call(&app, "GET", &easy, None, Value::Null).await;
+    assert_eq!(status, 200, "{second}");
+    assert_eq!(first, second, "the same puzzle every time");
+    let keys: Option<Vec<&str>> = first.as_object().map(|body| body.keys().map(String::as_str).collect());
+    assert_eq!(keys, Some(vec!["puzzle"]), "{first}");
+    let puzzle = &first["puzzle"];
+    for key in ["solution", "told", "lessons", "why", "proof"] {
+        assert_eq!(puzzle.get(key), None, "no {key}: {puzzle}");
+    }
+    assert!(puzzle["seeds"].as_array().is_some_and(|seeds| !seeds.is_empty()), "{puzzle}");
+    assert!(puzzle.get("goal").is_some(), "{puzzle}");
+    let version = jackioh_run::battlegrounds::bg_content_version(jackioh_server::battlegrounds::content());
+    assert_eq!(puzzle["version"]["content"], json!(version), "{puzzle}");
+}
+
+/// §18.15: bad tiers are 400, guests read like accounts, and a closed mode is 404.
+#[tokio::test(start_paused = true)]
+async fn bg_puzzles_refuse_bad_tiers_guests_may_read_closed_mode_is_404() {
+    let app = app_with(Some("on"), false).await;
+    for query in ["", "?tier=bogus", "?tier=", "?tier=hallOfFame"] {
+        let (status, _, body) = call(&app, "GET", &format!("{PUZZLES}{query}"), None, Value::Null).await;
+        assert_eq!(status, 400, "{query}: {body}");
+    }
+    let who = account(&app, 1, "Player").await;
+    for token in [None, Some(who.token.as_str())] {
+        let (status, _, body) = call(&app, "GET", &format!("{PUZZLES}?tier=easy"), token, Value::Null).await;
+        assert_eq!(status, 200, "{body}");
+    }
+
+    let closed = app_with(Some("off"), false).await;
+    let shut = account(&closed, 1, "Player").await;
+    let unknown = call(&closed, "GET", "/api/battlegrounds/nothing", Some(&shut.token), Value::Null).await;
+    let (status, _, body) =
+        call(&closed, "GET", &format!("{PUZZLES}?tier=easy"), Some(&shut.token), Value::Null).await;
+    assert_eq!((status, &body), (404, &unknown.2));
 }

@@ -10,6 +10,7 @@ pub mod e2e;
 pub mod lobby;
 pub mod lobby_store;
 pub mod protocol;
+pub mod puzzles;
 pub mod queue;
 pub mod ranked_store;
 pub mod ratings;

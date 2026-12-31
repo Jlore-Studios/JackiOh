@@ -6,6 +6,7 @@
 import type { BgLobbyView } from "../wire/generated/BgLobbyView.ts";
 import type { BgMyStatsView } from "../wire/generated/BgMyStatsView.ts";
 import type { BgPace } from "../wire/generated/BgPace.ts";
+import type { BgPuzzle } from "../wire/generated/BgPuzzle.ts";
 import type { BgStatsView } from "../wire/generated/BgStatsView.ts";
 import { ApiRequestError, apiRequest, keptGet } from "./api.ts";
 import { noteBattlegroundsOpen } from "./battlegroundsOpen.ts";
@@ -99,6 +100,16 @@ export type BgOwnGame = {
 
 export function getBattlegroundsGame(gameId: string): Promise<BgOwnGame> {
   return sessionRequest<BgOwnGame>(`/api/battlegrounds/games/${encodeURIComponent(gameId)}`);
+}
+
+// Puzzles (§18.15): practice, so no rating comes back and nothing is stored.
+
+/** The tiers the server generates. */
+export type BattlegroundsPuzzleTier = "easy" | "medium" | "hard";
+
+/** `GET /api/battlegrounds/puzzles?tier=`: the puzzle alone, never its answer. */
+export function getBattlegroundsPuzzle(tier: BattlegroundsPuzzleTier): Promise<{ puzzle: BgPuzzle }> {
+  return sessionRequest<{ puzzle: BgPuzzle }>(`/api/battlegrounds/puzzles?tier=${tier}`);
 }
 
 // Custom lobbies (R9258000)

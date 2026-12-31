@@ -64,6 +64,7 @@ const NOTHING_TO_INDEX = [
   paths.battlegroundsHowTo,
   paths.battlegroundsLeaderboard,
   paths.battlegroundsStats,
+  paths.battlegroundsPuzzles,
   paths.battlegroundsLobby(":id"),
   paths.battlegroundsGame(":id"),
 ];

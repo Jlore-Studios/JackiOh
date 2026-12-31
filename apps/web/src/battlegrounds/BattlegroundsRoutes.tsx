@@ -7,10 +7,10 @@ import { sessionKeyOf } from "../auth/redirect.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t } from "../i18n/i18n.ts";
 import type { GatedProps } from "../main.tsx";
-import { askBattlegroundsOpen } from "../net/battlegrounds.ts";
+import { askBattlegroundsOpen, type BattlegroundsPuzzleTier } from "../net/battlegrounds.ts";
 import { useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { useModeOpen } from "../net/modeOpen.ts";
-import { battlegroundsGameIdOf, battlegroundsLobbyCodeOf, paths, statsPath } from "../net/navigate.ts";
+import { battlegroundsGameIdOf, battlegroundsLobbyCodeOf, paths, statsPath, useSearch } from "../net/navigate.ts";
 import { keepBattlegroundsLink } from "../net/roomLinkShare.ts";
 import { KeptAddress } from "../routes/KeptAddress.tsx";
 import { routeChunk } from "../routes/routeChunk.tsx";
@@ -19,10 +19,40 @@ import { shellTestid } from "../auth/testids.ts";
 import CustomLobby from "./CustomLobby.tsx";
 import Door from "./Door.tsx";
 import HowToPlay from "./HowToPlay.tsx";
+import PuzzleList from "./PuzzleList.tsx";
+import PuzzlePlay from "./PuzzlePlay.tsx";
 
 /** The board's code comes with a game alone. */
 const game = routeChunk(() => import("./BattlegroundsRoute.tsx"));
 const leaderboard = routeChunk(() => import("./Leaderboard.tsx"));
+
+/** The `?tier=` the puzzles play screen is of, or null for the list. */
+function puzzleTierOf(search: string): BattlegroundsPuzzleTier | null {
+  const tier = new URLSearchParams(search).get("tier");
+  return tier === "easy" || tier === "medium" || tier === "hard" ? tier : null;
+}
+
+/** §18.15: the list draws without the engine (R9337000); one tier's play waits on it. */
+function PuzzlesBranch({
+  Gated,
+  EngineGate,
+}: {
+  Gated: ComponentType<GatedProps>;
+  EngineGate: ComponentType<{ children: ReactNode }>;
+}): ReactElement {
+  const search = useSearch();
+  const tier = puzzleTierOf(search);
+  if (tier === null) return <Gated>{() => <PuzzleList />}</Gated>;
+  return (
+    <Gated engine>
+      {(account) => (
+        <EngineGate key={sessionKeyOf(account.token)}>
+          <PuzzlePlay tier={tier} />
+        </EngineGate>
+      )}
+    </Gated>
+  );
+}
 
 export type BattlegroundsRoutesProps = {
   path: string;
@@ -71,6 +101,7 @@ export default function BattlegroundsRoutes({ path, signedIn, Gated, EngineGate,
   }
   if (path === paths.battlegroundsStats) return <KeptAddress to={statsPath("battlegrounds")} />;
   if (path === paths.battlegroundsLeaderboard) return <Gated>{() => <leaderboard.Screen />}</Gated>;
+  if (path === paths.battlegroundsPuzzles) return <PuzzlesBranch Gated={Gated} EngineGate={EngineGate} />;
   if (path === paths.battlegrounds && !signedIn) return <Door signedIn={false} />;
   return (
     <Gated engine>

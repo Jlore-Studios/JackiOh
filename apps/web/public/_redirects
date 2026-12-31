@@ -102,6 +102,8 @@
 /battlegrounds/lobby/:id/ /noindex/ 200
 /battlegrounds/game/:id /noindex/ 200
 /battlegrounds/game/:id/ /noindex/ 200
+/battlegrounds/puzzles /noindex/ 200
+/battlegrounds/puzzles/ /noindex/ 200
 /jlards /noindex/ 200
 /jlards/ /noindex/ 200
 /jlards/how-to-play /noindex/ 200

@@ -1115,6 +1115,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::battlegrounds::board::get_own_game),
     ),
+    // §18.15: one generated puzzle of the tier, practice that stores nothing.
+    (
+        "GET",
+        "/api/battlegrounds/puzzles",
+        AuthLevel::ActiveOrGuest,
+        h!(crate::battlegrounds::puzzles::get_puzzle),
+    ),
     (
         "GET",
         "/api/puzzles/next",
