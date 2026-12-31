@@ -19670,6 +19670,13 @@
     "10612": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T17:22:15Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Not engine rules, AI, cross-crate design, migration, or 40+ files: client copy-only across three web source files plus locale entries and tests."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
