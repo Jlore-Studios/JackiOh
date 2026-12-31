@@ -1039,6 +1039,17 @@ describe("#9671 Japanese cards", () => {
     expect(written.filter(([, text]) => notJapanese(text).length > 0)).toEqual([]);
   });
 
+  it("#9671 a Japanese card says who plays, discards or disenchants where its English says you do", () => {
+    const names = (english: string, japanese: string): boolean =>
+      !/\b(?:when|whenever|after|once|cards?|units?|spells?) you (?:play|cast|discard|draw|disenchant|launch|trade|summon|set|sell)\b(?! this)/i.test(english) ||
+      /自分[がは]/.test(japanese);
+    expect(names("When you Disenchant a card, gain 1 Credit.", "カードを分解したとき、クレジットを1獲得する。")).toBe(false);
+    expect(names("The first card you play each turn becomes Radiant.", "毎ターン最初にプレイするカードはレディアントになる。")).toBe(false);
+    expect(names("When you Disenchant a card, gain 1 Credit.", "自分がカードを分解したとき、クレジットを1獲得する。")).toBe(true);
+    expect(JA_LINES.filter(({ english, japanese }) => !names(english, japanese))).toEqual([]);
+    expect(Object.entries(jaCards.sentences).filter(([english, japanese]) => !names(english, japanese))).toEqual([]);
+  });
+
   // Each of these four readings was once on a card or in the log, and said something the English does not.
   it("#9671 a Japanese card's unless covers both of its conditions", () => {
     // In "AであるかBでない限り" the negative reaches B alone, so A reads as what the rule asks for.
