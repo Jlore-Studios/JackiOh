@@ -21669,6 +21669,13 @@
     "10671": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T22:20:41Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "one line: touches only apps/edge routing plus its tests, so none of the hard triggers (engine rules, AI, cross-crate design, migration, ~40 files) holds"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
