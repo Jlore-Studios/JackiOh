@@ -15403,12 +15403,15 @@
           10406
         ],
         "ends": "2026-12-31T08:57:39Z",
+        "lifted": true,
+        "lifted_at": "2026-12-31T08:59:49Z",
         "paths": [
           "crates/scans/tests/acceptance.rs",
           "docs/ADDING_CARDS.md",
           "crates/tools/README.md"
         ],
-        "since": "2026-12-31T06:57:39Z"
+        "since": "2026-12-31T06:57:39Z",
+        "why": "it waited 120 minutes behind #10406 and #10448, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
