@@ -22940,6 +22940,8 @@
       }
     },
     "10686": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T22:45:25Z",
@@ -22953,8 +22955,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the prompt scrims' and series picker's opponent-wait words read from one place\"} -->\n- All six waiting notices now read one helper's words.\n- What changed:\n- - New `apps/web/src/game/opponentWords.ts` with `opponentChoosingWords()`, which calls `t(\"Your opponent is choosing\u2026\")` at render time and imports only `i18n`, mirroring `turnWords.ts`.\n- - `Prompt.tsx` (mid-game `Waiting` sub, `OpponentMulliganStatus`, mulligan-waiting title), `OpponentChoice.tsx` (dialog aria-label), and `SeriesPicker.tsx` (`OpponentStatus`, play-search spinner) call the helper. Neither literal remains in those files.\n- - New `opponentWords.test.ts`: helper returns the choosing line, reads the locale at call time (zh-CN check), plus an exact-`t()`-literal scan holding both wordings to the helper alone.\n- - Updated waiting expectations to the choosing line in `MulliganConcurrent.test.tsx`, `series.test.tsx`, and `practice.test.tsx`.\n- How I tested it (all passing):\n- - `pnpm --dir apps/web test src/game/opponentWords.test.ts` (3 passed)\n- - `... test src/game/MulliganConcurrent.test.tsx src/routes/series.test.tsx` (40 passed)\n- - `... test src/game/OpponentChoice.test.tsx src/game/Prompt.test.tsx src/game/Prompt.pending.test.tsx` (99 passed)\n- - `... test src/game/PromptE18.test.tsx src/replay/ReplayPlayer.test.tsx src/i18n/i18n.test.ts` (151 passed)\n- - `... test src/routes/practice.test.tsx` (198 passed)\n- - `cargo fmt --check` clean; `tsc -p tsconfig.json` clean (needed a 4GB heap here \u2014 the default-heap run OOM-aborted in this box, unrelated to the change); `eslint` clean on all touched files.\n- Decisions the issue left open:\n- - Standardised on `Your opponent is choosing\u2026` because four of the six sites already said it, so only two change; standardising on `Waiting\u2026` would have rewritten four. Either way no dictionary work was needed.\n- - Helper is a function, not a constant, so the locale resolves at call time and the literal stays visible to the `sentencesIn` scan with no guard changes. Rejected `countWords.ts` (unrelated domain) and `conquestCopy.ts` (series-scoped) as homes.\n- - `Rematch.tsx`'s combined offer sentences, the replay line, and `ready`/`has picked` states stay untouched as the issue scopes them out; the new scan matches exact `t()` literals so the Rematch keys can't false-positive.\n- No ruling: SPEC \u00a71 consistency only, no rule change.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10676 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10676/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10676,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T23:19:26Z",
         "from_run": "53050558938",
         "gates": [
           {
@@ -23073,7 +23078,14 @@
         "source": "build",
         "until": "2026-12-31T23:48:27Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-31T23:18:27Z",
+      "run_id": "pending:c42618eb-1798759141",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T23:19:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -51607,9 +51619,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T23:16:40Z",
+    "at": "2026-12-31T23:19:26Z",
     "url": "",
-    "what": "review #10685 on claude-8"
+    "what": "review #10686 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-31T23:07:00Z",
