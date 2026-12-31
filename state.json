@@ -9952,11 +9952,11 @@
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "52886531803",
+            "run": "52906919126",
             "tier": "strong"
           }
         ],
-        "sha": "ba0a4687031357c7556414670de24b9b04d2921f",
+        "sha": "b9754a83887d0f2052117904c898a870f739b00a",
         "tiers": {
           "claude": "strong"
         }
