@@ -17428,6 +17428,22 @@
       "stop_requested": false,
       "taken_asks": []
     },
+    "10570": {
+      "action": "build",
+      "asks": [],
+      "kind": "build",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-31T12:34:02Z",
+      "owner_why": "it took it up",
+      "pending_request": false,
+      "provider": "claude-8",
+      "run_id": "pending:6535a423-1798720405",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T12:34:02Z",
+      "stop_requested": false,
+      "taken_asks": []
+    },
     "10575": {
       "action": "review",
       "asks": [],
@@ -46045,9 +46061,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T12:33:11Z",
+    "at": "2026-12-31T12:34:02Z",
     "url": "",
-    "what": "build #10569 on muse-4"
+    "what": "build #10570 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-31T12:21:18Z",
