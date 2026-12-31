@@ -1078,6 +1078,23 @@ describe("#9671 Japanese cards", () => {
     expect(pairs.filter(({ whole, short }) => losesOwner(whole, short))).toEqual([]);
   });
 
+  it("#9671 Japanese says the letters are those of a card's English name, and that static is electric", () => {
+    const wrong = (english: string, japanese: string): boolean =>
+      (/M, O, U, S and E|letter of MOUSE/.test(english) && !japanese.includes("英語")) || (/\bStatic\b/.test(english) && !japanese.includes("静電気"));
+    expect(wrong("Exile a permanent with M, O, U, S and E in its name.", "名前にM、O、U、S、Eを含む場のカード1枚を除外する。")).toBe(true);
+    expect(wrong("Static Lullaby", "静寂の子守唄")).toBe(true);
+    expect(wrong("Static Lullaby", "静電気の子守唄")).toBe(false);
+    const screens = JSON.parse(readFileSync(join(HERE, "ja.json"), "utf8")) as Readonly<Record<string, unknown>>;
+    const said = [
+      ...JA_LINES.map(({ english, japanese }) => [english, japanese] as const),
+      ...Object.entries(jaCards.sentences),
+      ...Object.entries(jaCards.cards).map(([id, { name }]) => [CATALOG[id]?.name ?? "", name ?? ""] as const),
+      ...Object.entries(screens).map(([english, japanese]) => [english, JSON.stringify(japanese)] as const),
+    ];
+    expect(said.filter(([english]) => /M, O, U, S and E|letter of MOUSE/.test(english)).length).toBeGreaterThan(4);
+    expect(said.filter(([english, japanese]) => wrong(english, japanese))).toEqual([]);
+  });
+
   it("#9671 Japanese says Ranged is given and Burn is damage dealt", () => {
     const said = Object.entries(jaCards.sentences);
     const ranged = said.filter(([english]) => english.includes("With Ranged, it can attack once from hand"));

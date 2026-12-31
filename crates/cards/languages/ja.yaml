@@ -1139,8 +1139,8 @@ sentences:
   "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Add {notes} random Notes.": "ヒロイック：旋律の調べ、調和、不協和音、パワーバラード。\n強力：デッキを捨てる。\n雄叫び：ランダムな音符{notes}枚を加える。"
   "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Add 4 ({setCost}) Cost Notes.": "ヒロイック：旋律の調べ、調和、不協和音、パワーバラード。\n強力：デッキを捨てる。\n雄叫び：コスト({setCost})の音符4枚を加える。"
   "Armor 4\nAura: Chain enemy Units: a hit is dealt {chainSpread|time|times} again, split among them. Chain yours to split it, Armored first.": "装甲 4\nオーラ：敵ユニットを鎖でつなぐ：受けたダメージを{chainSpread}回再度、分けて与える。自分側もつなぎ分担、装甲持ちが先。"
-  "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once you play a card holding M, O, U, S and E.": "ヒロイック：荒廃のフレイル、狼の顎、圧倒、鉄の指令。\nM・O・U・S・Eを含むカードを自分がプレイすると強力。"
-  "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once either player plays a card holding M, O, U, S and E.": "ヒロイック：荒廃のフレイル、狼の顎、圧倒、鉄の指令。\nM・O・U・S・Eを含むカードをどちらかがプレイすると強力。"
+  "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once you play a card holding M, O, U, S and E.": "ヒロイック：荒廃のフレイル、狼の顎、圧倒、鉄の指令。\n英語でM・O・U・S・Eを全て含むカードを自分がプレイすると強力。"
+  "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once either player plays a card holding M, O, U, S and E.": "ヒロイック：荒廃のフレイル、狼の顎、圧倒、鉄の指令。\n英語でM・O・U・S・Eを全て含むカードをどちらかがプレイすると強力。"
   "Durability 4\nCan be Tributed like a Unit.\nActivate: Add a random Radiant Tribute card.\nActivate: Summon a Radiant Sheep Token.": "耐久度 4\nユニットのようにリリースできる。\n起動：ランダムなレディアントのリリースカード1枚を加える。\n起動：レディアント羊トークンを召喚。"
   "Ranged, Crit 25\nAttacks {attacks|time|times} a turn; its crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\"": "遠距離、会心 25\n毎ターン{attacks}回攻撃。会心は凍結させる。\n超盛り(+1)：耐久度 1、「起動：弱い敵1体に火傷 {burn}。」"
   "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; its crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\"": "急襲、遠距離、会心 25\n毎ターン{attacks}回攻撃。会心は凍結させる。\n超盛り(+1)：耐久度 1、「起動：弱い敵1体に火傷 {burn}。」"
@@ -1157,8 +1157,8 @@ sentences:
   "Tradable\nAbuse the glitch: {ban}% you lose, {nothing}% nothing, {immune}% your hero is immune for {turns|turn|turns}.\nEmbiggened (+3): Lucky 3.": "交換可能\nグリッチを悪用：{ban}%で敗北、{nothing}%で何もなし、{immune}%でヒーローは{turns}ターン無敵。\n超盛り(+3)：幸運 3。"
   "Indestructible\nCry: Add an Epic Disciple.\nQuest: Play its Heroic card.\nReward: Add an Epic, then a Legendary Disciple, then The Last Hero.": "破壊不能\n雄叫び：エピックの弟子を加える。\nクエスト：そのヒロイックカードをプレイ。\n報酬：エピック、次にレジェンドの弟子、最後に最後の英雄。"
   "Indestructible\nCry: Add a Radiant Epic Disciple.\nQuest: Play its Heroic card.\nReward: Radiant Epic, Legendary, The Last Hero.": "破壊不能\n雄叫び：レディアントのエピックの弟子を加える。\nクエスト：そのヒロイックカードをプレイ。\n報酬：レディアントのエピック、レジェンド、レディアント最後の英雄。"
-  "Indestructible\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nMighty at an empty deck.\nCry: Exile all your cards.": "破壊不能\nヒロイック：緑のアリア、星光ソナタ、鉄のレクイエム、静寂の子守唄。\nデッキが空なら強力。\n雄叫び：自分のカードをすべて除外。"
-  "Indestructible\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nAlways Mighty.\nCry: Exile all your cards.": "破壊不能\nヒロイック：緑のアリア、星光ソナタ、鉄のレクイエム、静寂の子守唄。\n常に強力。\n雄叫び：自分のカードをすべて除外。"
+  "Indestructible\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nMighty at an empty deck.\nCry: Exile all your cards.": "破壊不能\nヒロイック：緑のアリア、星光ソナタ、鉄のレクイエム、静電気の子守唄。\nデッキが空なら強力。\n雄叫び：自分のカードをすべて除外。"
+  "Indestructible\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nAlways Mighty.\nCry: Exile all your cards.": "破壊不能\nヒロイック：緑のアリア、星光ソナタ、鉄のレクイエム、静電気の子守唄。\n常に強力。\n雄叫び：自分のカードをすべて除外。"
   "Indestructible\nCry: {damage} Pierce damage to all enemy Units.\nActivate: Discover and fuse two ({humanCost}) or less Humans. Costs (0), Temporary {temporary}.": "破壊不能\n雄叫び：すべての敵ユニットに貫通{damage}ダメージ。\n起動：コスト({humanCost})以下の人間2体を発見し融合。コスト(0)、一時的 {temporary}。"
   "Indestructible\nCry: {damage} Pierce damage to all enemy Units.\nActivate: Discover, fuse two ({humanCost}) or less Radiant Humans. It's (0), Temporary {temporary}.": "破壊不能\n雄叫び：すべての敵ユニットに貫通{damage}ダメージ。\n起動：コスト({humanCost})以下のレディアント人間2体を発見し融合。コスト(0)、一時的 {temporary}。"
   "Durability 2\nActivate: Discover a ({spellCost}) Cost Spell and fuse it into a Scout Mine or Scout Trap, which casts it on reveal.": "耐久度 2\n起動：コスト({spellCost})の呪文を発見し、スカウトマインかスカウトトラップに融合。表向きになるとそれを使う。"
@@ -1758,7 +1758,7 @@ cards:
       "+{mana} mana per Plague Counter": "疫病カウンター1個につきマナ+{mana}"
   core-092:
     from: "3220d063-d04b13b3"
-    name: "猫族嫌い"
+    name: "猫族狂い"
     base: "重ね置き\nさらに、重ね置きの下にあるものを含む、自分のすべての猫族のステータスを持つ。"
     radiant: "重ね置き\nさらに、重ね置きの下にあるものを含む、自分のすべての猫族のステータスの{felinorTimes}倍を持つ。"
   core-093:
@@ -3960,8 +3960,8 @@ cards:
   stinkyscape-018:
     from: "22862f7a-a9b335bd"
     name: "模造された補完計画"
-    base: "リリース 1\nメルキオール、バルタザール、カスパーを召喚する。大きな戦略的価値をもたらすが、自分の追放に投票することもできる。"
-    radiant: "リリース 1\nレディアントメルキオール、レディアントバルタザール、レディアントカスパーを召喚する。大きな戦略的価値をもたらすが、自分の追放に投票することもできる。"
+    base: "リリース 1\nメルキオール、バルタザール、カスパーを召喚する。大きな戦略的価値をもたらすが、投票で自分（プレイヤー）を追放することもある。"
+    radiant: "リリース 1\nレディアントメルキオール、レディアントバルタザール、レディアントカスパーを召喚する。大きな戦略的価値をもたらすが、投票で自分（プレイヤー）を追放することもある。"
   stinkyscape-018-1:
     from: "f74a83c0-39ef093b"
     name: "メルキオール"
@@ -5340,8 +5340,8 @@ cards:
   stinkyscapeplus-004-1:
     from: "aea2ea00-af2f8601"
     name: "プライムプロフェ・イェーツ"
-    base: "雄叫び：名前とテキストにM、O、U、S、Eを含む場のカード1枚を除外する（中国カードには効かない）。その後、ランダムな罠1枚を召喚する。"
-    radiant: "雄叫び：名前とテキストにM、O、U、S、Eを含む場のカード1枚を除外する（中国カードには効かない）。その後、ランダムな罠{traps}枚を召喚する。"
+    base: "雄叫び：英語の名前とテキストにM、O、U、S、Eをすべて含む場のカード1枚を除外する（中国カードには効かない）。その後、ランダムな罠1枚を召喚する。"
+    radiant: "雄叫び：英語の名前とテキストにM、O、U、S、Eをすべて含む場のカード1枚を除外する（中国カードには効かない）。その後、ランダムな罠{traps}枚を召喚する。"
   stinkyscapeplus-005:
     from: "84837c8c-7dc925b4"
     name: "ディングルベリー・ドロート"
@@ -5841,7 +5841,7 @@ cards:
     radiant: "自在、遠距離、薙ぎ払い\nダメージを与えた対象を凍結もさせる。"
   stinkyscapeplus-092:
     from: "a0cf139a-7d0cd907"
-    name: "結晶の甲殻"
+    name: "結晶のヒザラガイ"
     base: "このカードが初めてダメージを受けて生き残ったとき、翡翠を{jade}得る。"
     radiant: "このカードが初めてダメージを受けて生き残ったとき、翡翠を{jade}得る。"
     previews:
@@ -6829,7 +6829,7 @@ cards:
     radiant: "雄叫び：場の敵のカードのうち、人間でないものをすべて破壊する。"
   felinorsvshumans-064:
     from: "6f87c905-5c3518c2"
-    name: "猫族嫌いの芸術家"
+    name: "猫族狂いの芸術家"
     base: "雄叫び：コスト(3)以上のユニット1体を発見する。それに猫族タグと猫耳を与える。"
     radiant: "雄叫び：コスト(3)以上のレディアントユニット1体を発見する。それに猫族タグと猫耳を与える。"
   felinorsvshumans-065:
@@ -8313,8 +8313,8 @@ cards:
   vainglorious-069:
     from: "d6697a8d-d2834a19"
     name: "イェーツ"
-    base: "ヒロイック：荒廃のフレイル、狼の顎、圧倒、鉄の指令。\nこのカードが手札にある間に、名前とテキストにM、O、U、S、Eの文字を含むカードを自分がプレイすると、強力になる。\n荒廃のフレイル：「1ターンに{attacks}回ユニットを攻撃できる。ヒーローを攻撃すると、このターンの攻撃は終わる。」を得る。\n狼の顎：「起動：敵ユニット1体をこのカードの正面に引き寄せ、守備表示にする。このターン、その攻撃力は0になる。」を得る。\n圧倒：すべての敵ユニットを凍結させ、{damage}ダメージ（このレーンの敵ユニットには代わりに{laneDamage}ダメージ）を与える。\n鉄の指令：「起動：自分のユニット1体とツーマンになる。1回だけ使用できる。」を得る。"
-    radiant: "ヒロイック：荒廃のフレイル、狼の顎、圧倒、鉄の指令。\nこのカードが手札にある間に、名前とテキストにM、O、U、S、Eの文字を含むカードをどちらかのプレイヤーがプレイすると、強力になる。\n荒廃のフレイル：「1ターンに{attacks}回ユニットを攻撃できる。ヒーローを攻撃すると、このターンの攻撃は終わる。」を得る。\n狼の顎：「起動：敵ユニット1体をこのカードの正面に引き寄せ、守備表示にする。このターン、その攻撃力は0になる。」を得る。\n圧倒：すべての敵ユニットを凍結させ、{damage}ダメージ（このレーンの敵ユニットには代わりに{laneDamage}ダメージ）を与える。\n鉄の指令：「起動：自分のユニット1体とツーマンになり、そのユニットをレディアントにする。1回だけ使用できる。」を得る。"
+    base: "ヒロイック：荒廃のフレイル、狼の顎、圧倒、鉄の指令。\nこのカードが手札にある間に、英語の名前とテキストにM、O、U、S、Eの文字をすべて含むカードを自分がプレイすると、強力になる。\n荒廃のフレイル：「1ターンに{attacks}回ユニットを攻撃できる。ヒーローを攻撃すると、このターンの攻撃は終わる。」を得る。\n狼の顎：「起動：敵ユニット1体をこのカードの正面に引き寄せ、守備表示にする。このターン、その攻撃力は0になる。」を得る。\n圧倒：すべての敵ユニットを凍結させ、{damage}ダメージ（このレーンの敵ユニットには代わりに{laneDamage}ダメージ）を与える。\n鉄の指令：「起動：自分のユニット1体とツーマンになる。1回だけ使用できる。」を得る。"
+    radiant: "ヒロイック：荒廃のフレイル、狼の顎、圧倒、鉄の指令。\nこのカードが手札にある間に、英語の名前とテキストにM、O、U、S、Eの文字をすべて含むカードをどちらかのプレイヤーがプレイすると、強力になる。\n荒廃のフレイル：「1ターンに{attacks}回ユニットを攻撃できる。ヒーローを攻撃すると、このターンの攻撃は終わる。」を得る。\n狼の顎：「起動：敵ユニット1体をこのカードの正面に引き寄せ、守備表示にする。このターン、その攻撃力は0になる。」を得る。\n圧倒：すべての敵ユニットを凍結させ、{damage}ダメージ（このレーンの敵ユニットには代わりに{laneDamage}ダメージ）を与える。\n鉄の指令：「起動：自分のユニット1体とツーマンになり、そのユニットをレディアントにする。1回だけ使用できる。」を得る。"
   vainglorious-070:
     from: "f4a9ec55-23742c20"
     name: "風車"
@@ -8388,31 +8388,31 @@ cards:
   vainglorious-080:
     from: "0cb6f7f2-3b5fbe96"
     name: "機械異常イール"
-    base: "雄叫び：メカ故障mk1を1枚手札に加える。\n断末魔：プライム機械異常イール1枚をデッキに混ぜて切る。"
-    radiant: "雄叫び：レディアントメカ故障mk1を1枚手札に加える。\n断末魔：レディアントプライム機械異常イール1枚をデッキに混ぜて切る。"
+    base: "雄叫び：メカニクス破壊mk1を1枚手札に加える。\n断末魔：プライム機械異常イール1枚をデッキに混ぜて切る。"
+    radiant: "雄叫び：レディアントメカニクス破壊mk1を1枚手札に加える。\n断末魔：レディアントプライム機械異常イール1枚をデッキに混ぜて切る。"
   vainglorious-080-1:
     from: "cabd9755-2a79ae53"
     name: "プライム機械異常イール"
-    base: "雄叫び：メカ故障mk2を1枚手札に加える。\n断末魔：プライムプライム機械異常イール1枚をデッキに混ぜて切る。"
-    radiant: "雄叫び：レディアントメカ故障mk2を1枚手札に加える。\n断末魔：レディアントプライムプライム機械異常イール1枚をデッキに混ぜて切る。"
+    base: "雄叫び：メカニクス破壊mk2を1枚手札に加える。\n断末魔：プライムプライム機械異常イール1枚をデッキに混ぜて切る。"
+    radiant: "雄叫び：レディアントメカニクス破壊mk2を1枚手札に加える。\n断末魔：レディアントプライムプライム機械異常イール1枚をデッキに混ぜて切る。"
   vainglorious-080-2:
     from: "2a6f8f82-c2b8e825"
     name: "プライムプライム機械異常イール"
-    base: "雄叫び：メカ故障mk3を1枚手札に加える。"
-    radiant: "雄叫び：レディアントメカ故障mk3を1枚手札に加える。"
+    base: "雄叫び：メカニクス破壊mk3を1枚手札に加える。"
+    radiant: "雄叫び：レディアントメカニクス破壊mk3を1枚手札に加える。"
   vainglorious-080-3:
     from: "db73818f-4725f8d3"
-    name: "メカ故障mk1"
+    name: "メカニクス破壊mk1"
     base: "以下の1つ（作成時にランダムで固定）：ユニット1体に挑発無視を与える；どちらかのプレイヤーの除外ゾーンからカード1枚を発見し、それをレディアントにする；自分のヒーローは下げられることのない装甲を+{armor}得る；またはゲーム内のあらゆる場所からカード1枚を、希少なものを優先して手札に加える。"
     radiant: "選択：ユニット1体に挑発無視を与える；どちらかのプレイヤーの除外ゾーンからカード1枚を発見し、それをレディアントにする；自分のヒーローは下げられることのない装甲を+{armor}得る；またはゲーム内のあらゆる場所からカード1枚を、希少なものを優先して手札に加える。"
   vainglorious-080-4:
     from: "dc738322-fdb802e9"
-    name: "メカ故障mk2"
+    name: "メカニクス破壊mk2"
     base: "以下の1つ（作成時にランダムで固定）：ユニット1体を「自分のターンに活性化」を持つフィールド呪文に変身させる；ユニット1体に「ターン終了時：このカードの攻撃力と体力を2倍にする」を与える；ユニット1体に呪文耐性、破壊不能、回避を与える；またはクレジットを{credits}獲得する。"
     radiant: "選択：ユニット1体を「自分のターンに活性化」を持つフィールド呪文に変身させる；ユニット1体に「ターン終了時：このカードの攻撃力と体力を2倍にする」を与える；ユニット1体に呪文耐性、破壊不能、回避を与える；またはクレジットを{credits}獲得する。"
   vainglorious-080-5:
     from: "dd7384b5-1665339e"
-    name: "メカ故障mk3"
+    name: "メカニクス破壊mk3"
     base: "以下の1つ（作成時にランダムで固定）：ゲームの現状とザ・ロックを守備表示で召喚し、その挑発は有効である；APIキー釣りと破滅のダイスを手札に加え、このゲーム中、無限の運を持つ；フューザトロン3000を1体召喚し、その雄叫びを再発動する；または自分の場を最も強いユニットで埋める。"
     radiant: "選択：ゲームの現状とザ・ロックを守備表示で召喚し、その挑発は有効である；APIキー釣りと破滅のダイスを手札に加え、このゲーム中、無限の運を持つ；フューザトロン3000を1体召喚し、その雄叫びを再発動する；または自分の場を最も強いユニットで埋める。"
   vainglorious-080-6:
@@ -8540,8 +8540,8 @@ cards:
   vainglorious-096-1:
     from: "d2c112ac-e85fd233"
     name: "最後の英雄"
-    base: "破壊不能\nヒロイック：緑のアリア、星光ソナタ、鉄のレクイエム、静寂の子守唄。\n自分のデッキが空になると、強力になる。\n雄叫び：自分の手札、デッキ、墓地、場をすべて除外する。\n緑のアリア：翡翠の美女を召喚する。\n星光ソナタ：ドローン戦艦を、すべてのパーツごと召喚する。\n鉄のレクイエム：トクソピッドを召喚し、その雄叫びを再発動する。\n静寂の子守唄：ランダムな終着点トークン{tokens}枚を手札に加える。"
-    radiant: "破壊不能\nヒロイック：緑のアリア、星光ソナタ、鉄のレクイエム、静寂の子守唄。\n常に強力。\n雄叫び：自分の手札、デッキ、墓地、場をすべて除外する。\n緑のアリア：翡翠の美女を召喚する。\n星光ソナタ：ドローン戦艦を、すべてのパーツごと召喚する。\n鉄のレクイエム：トクソピッドを召喚し、その雄叫びを再発動する。\n静寂の子守唄：ランダムな終着点トークン{tokens}枚を手札に加える。"
+    base: "破壊不能\nヒロイック：緑のアリア、星光ソナタ、鉄のレクイエム、静電気の子守唄。\n自分のデッキが空になると、強力になる。\n雄叫び：自分の手札、デッキ、墓地、場をすべて除外する。\n緑のアリア：翡翠の美女を召喚する。\n星光ソナタ：ドローン戦艦を、すべてのパーツごと召喚する。\n鉄のレクイエム：トクソピッドを召喚し、その雄叫びを再発動する。\n静電気の子守唄：ランダムな終着点トークン{tokens}枚を手札に加える。"
+    radiant: "破壊不能\nヒロイック：緑のアリア、星光ソナタ、鉄のレクイエム、静電気の子守唄。\n常に強力。\n雄叫び：自分の手札、デッキ、墓地、場をすべて除外する。\n緑のアリア：翡翠の美女を召喚する。\n星光ソナタ：ドローン戦艦を、すべてのパーツごと召喚する。\n鉄のレクイエム：トクソピッドを召喚し、その雄叫びを再発動する。\n静電気の子守唄：ランダムな終着点トークン{tokens}枚を手札に加える。"
   vainglorious-096-2:
     from: "87c21f37-5c066119"
     name: "最後の光の継承者"
