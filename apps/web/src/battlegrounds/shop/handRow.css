@@ -42,6 +42,29 @@
   z-index: var(--z-raised);
 }
 
+/* R10443000: what an empty hand draws in its row instead of cards: one card-sized dashed outline,
+   worded "Hand empty" (HandRow.tsx). It is not `.bg-heard`, so the sizing above (`--card` off the
+   row's height, a card's `flex` and height) dresses it as a card; this rule adds the outline, and the
+   width a card's `.bg-card` gives its place: beside the hero the row is as wide as what it holds.
+   It never shrinks, as the last card does not: the heard line after it is the `:last-child`.
+   Nothing in it takes a press (`pointer-events: none`, as the duel's `.hand-empty`). */
+.bg-hand > li.bg-hand-empty {
+  display: grid;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--card);
+  place-items: center;
+  border: 1px dashed color-mix(in srgb, var(--text-dim) 40%, transparent);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--pal-white) 2%, transparent);
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .bg-hand > li:hover {
     z-index: var(--z-raised);
@@ -55,6 +78,12 @@
   }
 
   .bg-hand > li:last-child {
+    margin-inline-end: auto;
+  }
+
+  /* R10443000: the empty hand's outline is the row's first child, but the heard line after it is
+     the last, so the outline takes the last child's centering too and stands in the middle. */
+  .bg-hand > li.bg-hand-empty {
     margin-inline-end: auto;
   }
 }

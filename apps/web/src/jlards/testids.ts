@@ -11,4 +11,9 @@ export const jlardsTestid = {
   prophet: (side: "you" | "opponent"): string => `jlards-prophet-${side}`,
   buys: (side: "you" | "opponent"): string => `jlards-buys-${side}`,
   flights: "jlards-flights",
+  premoves: "jlards-premoves",
+  premoveNote: "jlards-premove-note",
+  premove: (n: number): string => `jlards-premove-${String(n)}`,
+  premoveMark: (n: number): string => `jlards-premove-mark-${String(n)}`,
+  premoveClear: "jlards-premove-clear",
 } as const;

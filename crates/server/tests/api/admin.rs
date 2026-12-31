@@ -528,7 +528,7 @@ async fn r3074001_a_hand_set_rating_keeps_the_earned_one_and_a_reset_puts_it_bac
     assert_eq!(earned["rating"], json!(RATING_START));
     let order: Vec<&Value> =
         start["ladders"].as_array().expect("ladders").iter().map(|row| &row["ladder"]).collect();
-    assert_eq!(order, [&json!("constructed"), &json!("random")]);
+    assert_eq!(order, [&json!("constructed"), &json!("random"), &json!("jlards")]);
 
     let set = expect(
         &app,
@@ -1481,7 +1481,7 @@ async fn r6023000_queues_count_open_tickets_by_mode_and_online_counts_the_presen
         .iter()
         .map(|queue| (queue["mode"].as_str().unwrap_or("?"), queue["depth"].as_i64().unwrap_or(-1)))
         .collect();
-    assert_eq!(modes, [("bo1", 2), ("bo3", 0), ("random", 1)]);
+    assert_eq!(modes, [("bo1", 2), ("bo3", 0), ("random", 1), ("jlards", 0)]);
     let longest = |index: usize| queues[index]["longestWaitMs"].as_i64().expect("a wait");
     assert!((9_000..=9_000 + after - now).contains(&longest(0)), "{body}");
     assert_eq!(queues[1]["longestWaitMs"], Value::Null);

@@ -629,7 +629,8 @@ fn clocked<'a>(
     }
 }
 
-/// `ai_decide`'s options: the AI's own stream, where it stands, and the budget (default `AI_BUDGET`).
+/// `ai_decide`'s options: the AI's own stream, where it stands, the budget (default `AI_BUDGET`) and, in
+/// Jlore Jlards, the strength.
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct DecideOptions {
@@ -637,6 +638,9 @@ struct DecideOptions {
     rng_cursor: u32,
     #[serde(default)]
     budget: Option<jackioh_ai::SearchBudget>,
+    /// R10374003: in Jlore Jlards, the strength to play at, whose budget it is.
+    #[serde(default)]
+    difficulty: Option<jackioh_engine::config::Difficulty>,
 }
 
 /// `{ decision: Decision | null, rngCursor }`. The AI draws only from its own stream, rebuilt from
@@ -665,7 +669,12 @@ pub fn ai_decide(
         should_stop,
         wrap_up,
     };
-    let decision = jackioh_ai::decide(&state, seat, &mut options);
+    let decision = match request.difficulty {
+        Some(difficulty) if state.jlards.is_some() => {
+            jackioh_ai::decide_jlards(&state, seat, &mut options, difficulty)
+        }
+        _ => jackioh_ai::decide(&state, seat, &mut options),
+    };
     to_json(&json!({ "decision": decision, "rngCursor": options.rng.cursor() }))
 }
 

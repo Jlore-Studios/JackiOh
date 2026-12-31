@@ -114,7 +114,9 @@ const CARD_VISUALS: &str = "apps/web/src/cards/";
 /// R3944000: the claim no longer makes a patch; the system ships as a micro.
 /// The Bot API (#7857) is named by its part 8, #7865, which a person merges.
 /// Puzzles (#8351) is named by the owner's tracker, which has its part 16 (#8367) claim it.
-pub(crate) const SYSTEM_RELEASES: &[(u32, &str)] = &[(7857, "The Bot API"), (8351, "Puzzles")];
+/// Battlegrounds (#9248) comes with its opening, which the owner asked for (R10449000).
+pub(crate) const SYSTEM_RELEASES: &[(u32, &str)] =
+    &[(7857, "The Bot API"), (8351, "Puzzles"), (9248, "Battlegrounds")];
 
 pub(crate) fn system_named(issue: u32) -> bool {
     SYSTEM_RELEASES.iter().any(|(named, _)| *named == issue)

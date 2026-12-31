@@ -3540,7 +3540,12 @@ fn stall_failure(setup: &GameSetup, forcing: &Forcing) -> Failure {
     let forced = forcing.for_seed(setup.seed);
     let message = stall_message(
         setup.seed,
-        &reproduce_command(setup.seed, setup.rotation.is_some(), forcing),
+        &reproduce_command(
+            setup.seed,
+            setup.rotation.is_some(),
+            setup.start == StartKind::Jlards,
+            forcing,
+        ),
     );
     Failure {
         seed: setup.seed,
@@ -3560,11 +3565,12 @@ fn stall_failure(setup: &GameSetup, forcing: &Forcing) -> Failure {
 }
 
 /// The command that plays `seed` of this wave alone.
-fn reproduce_command(seed: u32, handicapped: bool, forcing: &Forcing) -> String {
+fn reproduce_command(seed: u32, handicapped: bool, jlards: bool, forcing: &Forcing) -> String {
     let forced = forcing.for_seed(seed);
     format!(
-        "cargo jackioh fuzz --from {seed} --seeds 1{}{}{}",
+        "cargo jackioh fuzz --from {seed} --seeds 1{}{}{}{}",
         if handicapped { " --handicap" } else { "" },
+        if jlards { " --jlards" } else { "" },
         if forced.is_empty() {
             String::new()
         } else {
@@ -3788,10 +3794,15 @@ fn report(failures: &[Failure], ran: u32, elapsed_ms: f64) -> String {
     ordered.sort_by_key(|group| std::cmp::Reverse(group.1.len()));
 
     let handicapped = failures.first().is_some_and(|failure| failure.rotation.is_some());
+    let jlards = failures.iter().any(|failure| failure.start == StartKind::Jlards);
     let mut lines: Vec<String> = Vec::new();
     lines.push(format!(
         "{}: {} of {ran} seeds failed ({} distinct failure signature(s), {}s).",
-        wave_name(handicapped),
+        if jlards {
+            JLARDS_WAVE
+        } else {
+            wave_name(handicapped)
+        },
         failures.len(),
         ordered.len(),
         round(elapsed_ms / MS_PER_SECOND)
@@ -3872,9 +3883,14 @@ fn report(failures: &[Failure], ran: u32, elapsed_ms: f64) -> String {
         if !first.forced.is_empty() {
             lines.push(format!("  forced: {}", first.forced.join(", ")));
             lines.push(format!(
-                "  reproduce: cargo jackioh fuzz --from {} --seeds 1{} --cards {}{}",
+                "  reproduce: cargo jackioh fuzz --from {} --seeds 1{}{} --cards {}{}",
                 first.seed,
                 if handicapped { " --handicap" } else { "" },
+                if first.start == StartKind::Jlards {
+                    " --jlards"
+                } else {
+                    ""
+                },
                 first.forced.join(","),
                 if first.radiant > 0 { " --radiant" } else { "" }
             ));
@@ -4288,6 +4304,7 @@ fn run_seed_with_options(
 
 struct Wave {
     handicapped: bool,
+    jlards: bool,
     from: u32,
     ran: u32,
     failures: Vec<Failure>,
@@ -4332,7 +4349,7 @@ fn play_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
 }
 
 fn play_wave_at(strides: Strides, from: u32, ran: u32, forcing: &Forcing) -> Wave {
-    play_seeds(strides, false, from, ran, forcing, GameSetup::gate)
+    play_seeds(strides, false, false, from, ran, forcing, GameSetup::gate)
 }
 
 fn play_handicap_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
@@ -4340,7 +4357,7 @@ fn play_handicap_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
 }
 
 fn play_handicap_wave_at(strides: Strides, from: u32, ran: u32, forcing: &Forcing) -> Wave {
-    play_seeds(strides, true, from, ran, forcing, GameSetup::handicapped)
+    play_seeds(strides, true, false, from, ran, forcing, GameSetup::handicapped)
 }
 
 /// Games of Jlore Jlards, §19: their decks are their own, so no card is forced.
@@ -4348,6 +4365,7 @@ fn play_jlards_wave(from: u32, ran: u32) -> Wave {
     play_seeds(
         Strides::FUZZ,
         false,
+        true,
         from,
         ran,
         &Forcing::default(),
@@ -4357,7 +4375,7 @@ fn play_jlards_wave(from: u32, ran: u32) -> Wave {
 
 fn play_radiant_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
     let dealt = forcing.clone();
-    play_seeds(Strides::FUZZ, false, from, ran, forcing, move |seed| {
+    play_seeds(Strides::FUZZ, false, false, from, ran, forcing, move |seed| {
         GameSetup::radiant(seed, dealt.for_seed(seed).len())
     })
 }
@@ -4365,6 +4383,7 @@ fn play_radiant_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
 fn play_seeds(
     strides: Strides,
     handicapped: bool,
+    jlards: bool,
     from: u32,
     ran: u32,
     forcing: &Forcing,
@@ -4379,10 +4398,14 @@ fn play_seeds(
     };
     let (played, owned) = (setup_of.clone(), forcing.clone());
     let outcome = crate::seed_watch::watched(
-        wave_name(handicapped),
+        if jlards {
+            JLARDS_WAVE
+        } else {
+            wave_name(handicapped)
+        },
         from,
         ran,
-        |at| reproduce_command(at, handicapped, forcing),
+        |at| reproduce_command(at, handicapped, jlards, forcing),
         move |seed| play_setup(&played(seed), &owned),
     );
     // #7192: a seed past the bound is a stall; one the stall stopped short of it is not run.
@@ -4403,6 +4426,7 @@ fn play_seeds(
     let elapsed_ms = started_at.elapsed().as_secs_f64() * MS_PER_SECOND;
     let mut wave = Wave {
         handicapped,
+        jlards,
         from,
         ran,
         failures: Vec::new(),
@@ -4461,10 +4485,15 @@ impl Wave {
     }
 
     fn start_counts(&self) -> impl Iterator<Item = (&'static str, usize)> + '_ {
-        START_KINDS.into_iter().map(|start| {
-            let name = start.as_str();
-            (name, self.starts.get(name).copied().unwrap_or(0))
-        })
+        START_KINDS
+            .into_iter()
+            .map(|start| {
+                let name = start.as_str();
+                (name, self.starts.get(name).copied().unwrap_or(0))
+            })
+            .chain(self.starts.iter().filter_map(|(name, n)| {
+                (!START_KINDS.iter().any(|kind| kind.as_str() == *name)).then_some((*name, *n))
+            }))
     }
 
     /// The seeds that finished clean: neither failed nor stopped by a stall (#7192).
@@ -4487,7 +4516,14 @@ impl Wave {
         } else {
             0
         };
-        let (label, full, wave, command) = if self.handicapped {
+        let (label, full, wave, command) = if self.jlards {
+            (
+                JLARDS_WAVE,
+                "FULL JLARDS WAVE",
+                "the Jlards wave",
+                "cargo jackioh fuzz --jlards",
+            )
+        } else if self.handicapped {
             (
                 "fuzz-handicap",
                 "FULL HANDICAP WAVE",
@@ -4972,7 +5008,7 @@ struct Regress {
 fn regress_reproduce((name, record): &NamedRecord) -> String {
     format!(
         "crates/tools/fuzz-corpus/{name}: {}",
-        reproduce_command(record.seed, record.handicapped, &Forcing::default())
+        reproduce_command(record.seed, record.handicapped, false, &Forcing::default())
     )
 }
 
@@ -5358,6 +5394,7 @@ pub(crate) mod tests {
         fn a_wave_of_at_least_the_gates_seeds_reports_as_the_full_gate() {
             let wave = |ran| Wave {
                 handicapped: false,
+                jlards: false,
                 from: 5001,
                 ran,
                 failures: Vec::new(),
@@ -5387,6 +5424,7 @@ pub(crate) mod tests {
         fn a_handicapped_wave_reports_under_its_own_name_and_command() {
             let wave = |ran| Wave {
                 handicapped: true,
+                jlards: false,
                 from: 1,
                 ran,
                 failures: Vec::new(),
@@ -5418,6 +5456,77 @@ pub(crate) mod tests {
                 "{short}"
             );
             assert!(short.contains("cargo jackioh fuzz --handicap)"), "{short}");
+        }
+
+        #[test]
+        fn jlards_summary_names_the_jlards_wave() {
+            let wave = |ran| Wave {
+                handicapped: false,
+                jlards: true,
+                from: 1,
+                ran,
+                failures: Vec::new(),
+                reasons: IndexMap::new(),
+                actions_total: 0,
+                actions_max: 0,
+                turn_max: 0,
+                heaviest: Heaviest::default(),
+                elapsed_ms: 0.0,
+                checkpoint_paused: 0,
+                checkpoint_mid: 0,
+                checkpoint_max_ms: 0,
+                starts: IndexMap::new(),
+                endings: 0,
+                formats: IndexMap::new(),
+                forcing: Forcing::default(),
+                coverage: Coverage::default(),
+                not_run: Vec::new(),
+                strides: Strides::FUZZ,
+            };
+            assert!(
+                wave(WAVE_SEEDS)
+                    .summary()
+                    .starts_with("[fuzz-jlards] FULL JLARDS WAVE\n")
+            );
+            let short = wave(200).summary();
+            assert!(
+                short.starts_with("[fuzz-jlards] SHORT WAVE (the Jlards wave is"),
+                "{short}"
+            );
+            assert!(short.contains("cargo jackioh fuzz --jlards)"), "{short}");
+            assert!(!short.contains("M4 fuzz"), "{short}");
+        }
+
+        #[test]
+        fn jlards_report_header_says_fuzz_jlards() {
+            let failure = Failure {
+                seed: 12,
+                rotation: None,
+                start: StartKind::Jlards,
+                endings: false,
+                stage: FailureStage::Invariant,
+                signature: signature_of(FailureStage::Invariant, "I21 planted"),
+                message: "I21 planted".into(),
+                decks: Box::new((Vec::new(), Vec::new())),
+                forced: Vec::new(),
+                radiant: 0,
+                turn: 2,
+                actions: 7,
+                trace: None,
+            };
+            let text = report(std::slice::from_ref(&failure), 1, 0.0);
+            assert!(
+                text.lines()
+                    .next()
+                    .is_some_and(|header| header.starts_with("fuzz-jlards:")),
+                "{text}"
+            );
+            let header = failures_py_pattern("FUZZ_HEADER");
+            let first = text.lines().next().expect("a header line");
+            assert!(
+                header.is_match(first),
+                "FUZZ_HEADER rejects the Jlards header: {first}"
+            );
         }
 
         #[test]
@@ -6584,6 +6693,7 @@ pub(crate) mod tests {
 
             let wave = Wave {
                 handicapped: false,
+                jlards: false,
                 from: 1,
                 ran: 7,
                 failures: Vec::new(),
@@ -7368,6 +7478,7 @@ pub(crate) mod tests {
             register_all();
             Wave {
                 handicapped: true,
+                jlards: false,
                 from: 1,
                 ran,
                 failures: Vec::new(),
@@ -8972,6 +9083,7 @@ pub(crate) mod tests {
             assert!(text.contains("\n  start: glitch-boards\n"), "{text}");
             let wave = Wave {
                 handicapped: false,
+                jlards: false,
                 from: 3,
                 ran: 1,
                 failures: vec![failure],
@@ -9484,6 +9596,27 @@ pub(crate) mod tests {
         }
 
         #[test]
+        fn a_jlards_seed_played_alone_is_counted_as_jlards() {
+            register_all();
+            let wave = play_jlards_wave(1, 1);
+            assert!(wave.failures.is_empty(), "{}", report(&wave.failures, 1, 0.0));
+            let counts: Vec<(&str, usize)> = wave.start_counts().collect();
+            assert_eq!(
+                counts,
+                [
+                    ("plain", 0),
+                    ("dealt", 0),
+                    ("last-boards", 0),
+                    ("glitch-boards", 0),
+                    ("run", 0),
+                    ("jlards", 1)
+                ]
+            );
+            assert!(wave.summary().contains("jlards=1"), "{}", wave.summary());
+            assert_eq!(wave.json()["starts"]["jlards"], json!(1));
+        }
+
+        #[test]
         fn a_run_failure_prints_its_handicaps_and_marks_in_the_report_and_the_json() {
             register_all();
             let _preview = preview_every_set();
@@ -9505,6 +9638,7 @@ pub(crate) mod tests {
             };
             let wave_of = |failure: Failure| Wave {
                 handicapped: false,
+                jlards: false,
                 from: seed,
                 ran: 1,
                 failures: vec![failure],
@@ -10103,27 +10237,41 @@ pub(crate) mod tests {
         #[test]
         fn a_stalled_seeds_command_names_its_wave_and_forced_cards() {
             assert_eq!(
-                reproduce_command(12, false, &Forcing::default()),
+                reproduce_command(12, false, false, &Forcing::default()),
                 "cargo jackioh fuzz --from 12 --seeds 1"
             );
             assert_eq!(
-                reproduce_command(12, true, &Forcing::default()),
+                reproduce_command(12, true, false, &Forcing::default()),
                 "cargo jackioh fuzz --from 12 --seeds 1 --handicap"
+            );
+            assert_eq!(
+                reproduce_command(12, false, true, &Forcing::default()),
+                "cargo jackioh fuzz --from 12 --seeds 1 --jlards"
             );
             let _preview = preview_every_set();
             let token = forcing_of(&["core-t-felinor"]).unwrap();
             assert_eq!(
-                reproduce_command(12, true, &token),
+                reproduce_command(12, true, false, &token),
                 "cargo jackioh fuzz --from 12 --seeds 1 --handicap --cards classic-032"
             );
             let set = forcing_of(&["Training Grounds"]).unwrap();
             assert_eq!(
-                reproduce_command(12, false, &set),
+                reproduce_command(12, false, false, &set),
                 format!(
                     "cargo jackioh fuzz --from 12 --seeds 1 --cards {}",
                     set.for_seed(12).join(",")
                 )
             );
+        }
+
+        #[test]
+        fn jlards_stall_reproduce_carries_jlards() {
+            let command = reproduce_command(12, false, true, &Forcing::default());
+            assert!(command.ends_with("--from 12 --seeds 1 --jlards"), "{command}");
+            let stalled = stall_failure(&GameSetup::jlards(12), &Forcing::default());
+            assert_eq!(stalled.start, StartKind::Jlards);
+            assert!(stalled.message.contains(&command), "{}", stalled.message);
+            assert!(stalled.message.contains("--jlards"), "{}", stalled.message);
         }
 
         #[test]
@@ -10892,9 +11040,9 @@ pub(crate) mod tests {
                 ..args()
             }));
             let forcing = Forcing::from_changed(&ids(&["core-090"]));
-            assert!(reproduce_command(3, false, &forcing).ends_with("--cards core-090"));
+            assert!(reproduce_command(3, false, false, &forcing).ends_with("--cards core-090"));
             assert!(
-                reproduce_command(3, false, &forcing.pinned_radiant())
+                reproduce_command(3, false, false, &forcing.pinned_radiant())
                     .ends_with("--cards core-090 --radiant")
             );
             assert!(forcing.json().get("radiant").is_none());

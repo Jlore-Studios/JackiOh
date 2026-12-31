@@ -68,6 +68,7 @@ pub mod held_plays;
 pub mod hidden_card_reads;
 pub mod hidden_nerfs;
 pub mod infinite_mana;
+pub mod jlards;
 pub mod kept_sick;
 pub mod keyword_costs;
 pub mod ky_competition;
