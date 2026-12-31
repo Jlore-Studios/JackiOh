@@ -1,9 +1,17 @@
 //! Battlegrounds puzzles (§18.15): one shop turn from a written position, then its fight over a fixed list of seeds,
 //! judged by a goal. The turn is the mode's own (`Table`), with everything it would draw written down (`Fixed`).
 
+mod generate;
 mod judge;
+mod lessons;
 mod luck;
 mod position;
+mod solve;
+
+#[cfg(test)]
+mod generate_tests;
+#[cfg(test)]
+mod solve_tests;
 
 use std::collections::VecDeque;
 
@@ -11,10 +19,13 @@ use jackioh_engine::catalog::catalog_version;
 use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
+pub use generate::{BgGenerated, BgPuzzleProof, BgPuzzleRefused, bg_puzzle_generate};
 pub use judge::{BgPuzzleVerdict, bg_puzzle_judge};
+pub use lessons::{BgLessonKind, BgPuzzleLesson, bg_puzzle_told};
+pub use solve::{BgSolveAnswer, BgSolveBudget, BgSolveEnd, BgSolveReport, bg_puzzle_solve};
 
 use super::rules::Table;
-use super::{BgAction, BgContent, BgState, bg_content_version, is_zero};
+use super::{BgAction, BgContent, BgSeat, BgState, bg_content_version, is_zero};
 use crate::config::{BG_ACTIONS_MAX, BG_BACKROW_UNITS, BG_LANES, BG_PUZZLE_FIGHTS};
 use crate::puzzle::under_version;
 
@@ -301,10 +312,46 @@ impl Fixed {
 }
 
 /// A puzzle being played: the mode's state, and what it still deals.
+#[derive(Clone)]
 pub(super) struct Turn<'c> {
     content: &'c BgContent,
     pub(super) state: BgState,
     fixed: Fixed,
+}
+
+impl<'c> Turn<'c> {
+    /// The solver's side of it, for a search that copies it at every step. The shop goes by the same rules without the
+    /// pool, which only a draw reads, and without the enemy.
+    fn alone(&self) -> Turn<'c> {
+        let mut turn = self.clone();
+        turn.state.pool.clear();
+        // Nobody's statistics: what a bot is offered is not counted.
+        turn.state.seats[SOLVER].bot = Some(1);
+        turn.state.seats[ENEMY] = BgSeat {
+            tier: self.state.seats[ENEMY].tier,
+            ..BgSeat::default()
+        };
+        turn
+    }
+
+    /// The turn after one step, this one left as it is.
+    fn after<T>(
+        &self,
+        run: impl FnOnce(&mut Table<'_>) -> Result<T, String>,
+    ) -> Result<(T, Turn<'c>), String> {
+        let mut table = Table::new(&self.state, self.content, self.state.steps + 1, "");
+        table.fixed = Some(self.fixed.clone());
+        let out = run(&mut table)?;
+        if table.drew() {
+            return Err("That leaves something to luck, which no puzzle does.".into());
+        }
+        let after = Turn {
+            content: self.content,
+            fixed: table.fixed.take().unwrap_or_default(),
+            state: table.done(),
+        };
+        Ok((out, after))
+    }
 }
 
 impl Turn<'_> {
@@ -326,14 +373,8 @@ impl Turn<'_> {
         &mut self,
         run: impl FnOnce(&mut Table<'_>) -> Result<T, String>,
     ) -> Result<T, String> {
-        let mut table = Table::new(&self.state, self.content, self.state.steps + 1, "");
-        table.fixed = Some(self.fixed.clone());
-        let out = run(&mut table)?;
-        if table.drew() {
-            return Err("That leaves something to luck, which no puzzle does.".into());
-        }
-        self.fixed = table.fixed.take().unwrap_or_default();
-        self.state = table.done();
+        let (out, after) = self.after(run)?;
+        *self = after;
         Ok(out)
     }
 

@@ -9,7 +9,7 @@
 //! pool, the shop and what a seat does in it, `lobby` the phases, pairing, damage and places, `offers` heroes and
 //! augments, `record` what a placed seat leaves its host to keep, `fights` the bridge to `combat`, `view` what a
 //! seat sees and `bot` the bots. `combat` is one round's fight between two boards, played by the engine alone
-//! (`jackioh_engine::skirmish`). `puzzle` is one shop turn with a goal, and its judge. `saved` is what a host asks of a state it kept from another build, and `call` all
+//! (`jackioh_engine::skirmish`). `puzzle` is one shop turn with a goal, its judge, its solver and its generator. `saved` is what a host asks of a state it kept from another build, and `call` all
 //! of it as one call for a client that crosses by JSON.
 
 pub mod bot;
@@ -93,8 +93,10 @@ pub use glue::{BgGain, BgGainTo};
 pub use lobby::{bg_all_ready, bg_create, bg_fold, bg_step};
 pub use offers::{bg_offer_of_tier, bg_offer_stands};
 pub use puzzle::{
-    BgPuzzle, BgPuzzleCard, BgPuzzleFind, BgPuzzleGoal, BgPuzzleOffer, BgPuzzlePosition, BgPuzzleShop,
-    BgPuzzleSide, BgPuzzleVerdict, BgPuzzleVersion, bg_puzzle_judge, bg_puzzle_seeds, bg_puzzle_turn,
+    BgGenerated, BgLessonKind, BgPuzzle, BgPuzzleCard, BgPuzzleFind, BgPuzzleGoal, BgPuzzleLesson,
+    BgPuzzleOffer, BgPuzzlePosition, BgPuzzleProof, BgPuzzleRefused, BgPuzzleShop, BgPuzzleSide,
+    BgPuzzleVerdict, BgPuzzleVersion, BgSolveAnswer, BgSolveBudget, BgSolveEnd, BgSolveReport,
+    bg_puzzle_generate, bg_puzzle_judge, bg_puzzle_seeds, bg_puzzle_solve, bg_puzzle_told, bg_puzzle_turn,
     bg_puzzle_version,
 };
 pub use record::{BgCardCount, BgSeatRecord, BgStatKind, bg_record};

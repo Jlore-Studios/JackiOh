@@ -1038,6 +1038,85 @@ pub const BG_COMBAT_SEEDS: i32 = 1_000_000_000;
 pub const BG_PUZZLE_FIGHTS: usize = 100;
 /// The most gold, Armor, tavern spells cast or gained stats a puzzle's position may write (R9971000).
 pub const BG_PUZZLE_NUMBER_MAX: i32 = 999;
+/// R9972000: what the Battlegrounds solver searches a puzzle with unless told otherwise: the moves of the longest
+/// answer it looks for, the actions it tries and the fights it fights.
+pub const BG_PUZZLE_SOLVE_MOVES: usize = 9;
+pub const BG_PUZZLE_SOLVE_STEPS: u64 = 1_000_000;
+pub const BG_PUZZLE_SOLVE_FIGHTS: u64 = 200_000;
+/// R9972000: the answers a solver's report writes out.
+pub const BG_PUZZLE_ANSWERS_SHOWN: usize = 10;
+/// R9972001: the bots of a lobby a puzzle is taken from, and the fewest Units an enemy of one fields.
+pub const BG_PUZZLE_LOBBY_SEATS: usize = 4;
+pub const BG_PUZZLE_UNITS_LEAST: usize = 2;
+/// R9972001: the rounds an enemy's warband is taken from, the position's own first.
+pub const BG_PUZZLE_ENEMY_ROUNDS: i32 = 2;
+/// R9972001: an enemy is searched only when the strongest bot's own turn wins so many of its first fights with it, at
+/// least and at most: a shop that is never or always enough holds few puzzles.
+pub const BG_PUZZLE_CLOSE_FIGHTS: usize = 20;
+pub const BG_PUZZLE_CLOSE: (usize, usize) = (1, 19);
+/// R9972002: the most different warbands that may answer a generated puzzle in the fewest moves.
+pub const BG_PUZZLE_ANSWERS_MOST: usize = 3;
+/// R9972002: of the swaps of two Units in the answer, the percent that must miss for its lanes to matter.
+pub const BG_PUZZLE_LANES_PERCENT: usize = 50;
+/// R9972003: what a generated puzzle's rating is made of, over its band's lowest: a move past the tier's fewest, a
+/// doubling of the states walked, and a different answer past the first, which takes off.
+pub const BG_PUZZLE_RATING_PER_MOVE: i32 = 100;
+pub const BG_PUZZLE_RATING_PER_DOUBLING: i32 = 25;
+pub const BG_PUZZLE_RATING_PER_ANSWER: i32 = 50;
+
+/// R9972003: how a tier's Battlegrounds puzzles are made.
+#[derive(Clone, Copy, Debug)]
+pub struct BgPuzzleDeal {
+    /// The fewest and the most moves of the shortest answer.
+    pub moves: (usize, usize),
+    /// The rounds a position is taken from.
+    pub rounds: (i32, i32),
+    /// The refreshes a position lists.
+    pub refreshes: usize,
+    /// The Units a shop shows and the cards in hand, at most: the first of them.
+    pub shop: usize,
+    pub hand: usize,
+    /// The lobbies one seed looks through.
+    pub lobbies: u32,
+    /// The actions tried in one position, and in all of a seed's.
+    pub walk: u64,
+    pub steps: u64,
+    /// The fights of a seed.
+    pub fights: u64,
+}
+pub const BG_PUZZLE_DEAL_EASY: BgPuzzleDeal = BgPuzzleDeal {
+    moves: (2, 3),
+    rounds: (3, 5),
+    refreshes: 1,
+    shop: 5,
+    hand: 4,
+    lobbies: 20,
+    walk: 30_000,
+    steps: 300_000,
+    fights: 20_000,
+};
+pub const BG_PUZZLE_DEAL_MEDIUM: BgPuzzleDeal = BgPuzzleDeal {
+    moves: (4, 6),
+    rounds: (2, 4),
+    refreshes: 1,
+    shop: 4,
+    hand: 3,
+    lobbies: 20,
+    walk: 100_000,
+    steps: 1_000_000,
+    fights: 60_000,
+};
+pub const BG_PUZZLE_DEAL_HARD: BgPuzzleDeal = BgPuzzleDeal {
+    moves: (7, 9),
+    rounds: (2, 3),
+    refreshes: 1,
+    shop: 2,
+    hand: 1,
+    lobbies: 40,
+    walk: 200_000,
+    steps: 4_000_000,
+    fights: 200_000,
+};
 
 // ---- Battlegrounds: the bots (`battlegrounds::bot`), tuned in lobbies against each other. A worth is in tenths of
 // a point of Attack or Health. ----

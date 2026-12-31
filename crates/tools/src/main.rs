@@ -151,7 +151,8 @@ enum Command {
     /// The Bot API's reference bot: `bot-play --server <url> --mode qualify|arena|solo`, its token in `JACKIOH_BOT_TOKEN` (#7864, R7864001).
     BotPlay(bot_play::Args),
     /// `puzzle solve <file>`: one turn of a puzzle position searched in full, and the solver's report (§17.4);
-    /// `puzzle gen`: generated puzzles and their reports (§17.5).
+    /// `puzzle gen`: generated puzzles and their reports (§17.5); `puzzle bg-solve` and `puzzle bg-gen`: the same of
+    /// Battlegrounds puzzles (§18.15).
     Puzzle(puzzle::Args),
     /// The legibility scenarios: `legibility record` (#8518), `legibility streams` (#8520).
     Legibility(legibility::Args),

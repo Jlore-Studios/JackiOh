@@ -136,18 +136,23 @@ impl<'c> Walk<'c> {
         faces.into_iter().find_map(|rules| self.rules(name, rules))
     }
 
+    fn hero(&mut self, id: &str) -> Option<&'c str> {
+        let hero = self.content.heroes.get(id)?;
+        self.rules(&hero.name, &hero.power.rules)
+    }
+
+    fn augment(&mut self, id: &str) -> Option<&'c str> {
+        let augment = self.content.augments.get(id)?;
+        self.rules(&augment.name, &augment.rules)
+    }
+
     fn side(&mut self, side: &BgPuzzleSide) -> Option<&'c str> {
-        let content = self.content;
-        let hero = content.heroes.get(&side.hero);
-        let hero = hero.and_then(|hero| self.rules(&hero.name, &hero.power.rules));
-        hero.or_else(|| {
-            let mut held = side.augments.iter().filter_map(|id| content.augments.get(id));
-            held.find_map(|augment| self.rules(&augment.name, &augment.rules))
-        })
-        .or_else(|| {
-            let mut fielded = side.board.iter().chain(&side.backrow).flatten();
-            fielded.find_map(|card| self.card(&card.id))
-        })
+        let hero = self.hero(&side.hero);
+        hero.or_else(|| side.augments.iter().find_map(|id| self.augment(id)))
+            .or_else(|| {
+                let mut fielded = side.board.iter().chain(&side.backrow).flatten();
+                fielded.find_map(|card| self.card(&card.id))
+            })
     }
 
     fn shop(&mut self, shop: &BgPuzzleShop) -> Option<&'c str> {
@@ -176,4 +181,16 @@ pub(super) fn left_to_luck<'c>(position: &BgPuzzlePosition, content: &'c BgConte
             found.find_map(|id| own.card(id))
         })
         .or_else(|| walk(false).side(&position.enemy))
+}
+
+/// Whether the card, hero or augment `id` leaves nothing in the shop to luck by itself, on the solver's side or the
+/// enemy's (R9972001).
+pub(super) fn is_certain(content: &BgContent, id: &str, solver: bool) -> bool {
+    let mut walk = Walk {
+        content,
+        solver,
+        seen: BTreeSet::new(),
+    };
+    let left = walk.hero(id).or_else(|| walk.augment(id));
+    left.or_else(|| walk.card(id)).is_none()
 }
