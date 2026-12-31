@@ -16207,7 +16207,8 @@
       "started_at": "2026-12-31T09:46:42Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 8251023710
     },
     "10545": {
       "failures": 0,
