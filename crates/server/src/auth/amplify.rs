@@ -525,7 +525,7 @@ impl AmplifyAuth {
                     .as_deref()
                     .is_some_and(|email| is_of(email, &self.login_domain)) =>
                 {
-                    return self.moved_account(account).await;
+                    return self.moved_account(account, began).await;
                 }
                 _ => account,
             },
@@ -602,7 +602,7 @@ impl AmplifyAuth {
     /// R10222007: an account of the login's, on a site that does not use it yet or was put back to a server from
     /// before it did. One let in before plays on. A player made for another now would keep out the one the move
     /// brings over.
-    async fn moved_account(&self, mut account: SeenAccount) -> Verified {
+    async fn moved_account(&self, mut account: SeenAccount, began: i64) -> Verified {
         if !self.accounts.has(&account.auth_id).await.map_err(unread)? {
             return Err(AuthError::Invalid);
         }
@@ -611,7 +611,7 @@ impl AmplifyAuth {
         let held = self.accounts.linked(jlore_id).await.map_err(unread)?;
         if held
             .as_ref()
-            .is_some_and(|held| held.standing != Standing::Active)
+            .is_some_and(|held| held.standing != Standing::Active || began < held.signed_out_at)
         {
             return Err(AuthError::Invalid);
         }

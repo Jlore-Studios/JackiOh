@@ -383,15 +383,18 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
     let go = async || move_players(&pool, &login, &admin, &["a key"]).await;
 
     // The server on the day before, which does not use the login yet.
-    let before = AmplifyAuth::new(AmplifyAuthInput {
-        backend: Backend { url: address.clone(), publishable_key: "hpk".to_string() },
-        signer,
-        accounts: Accounts::Pg(pool.clone()),
-        keys: super::test_only_engine_keys().as_ref().clone(),
-        login: None,
-        login_domain: DOMAIN.to_string(),
-        now: None,
-    });
+    let without_login = || {
+        AmplifyAuth::new(AmplifyAuthInput {
+            backend: Backend { url: address.clone(), publishable_key: "hpk".to_string() },
+            signer: signer.clone(),
+            accounts: Accounts::Pg(pool.clone()),
+            keys: super::test_only_engine_keys().as_ref().clone(),
+            login: None,
+            login_domain: DOMAIN.to_string(),
+            now: None,
+        })
+    };
+    let before = without_login();
     assert!(
         matches!(before.verify(EARLY).await, Err(AuthError::Invalid)),
         "no player for an account of the login's"
@@ -476,6 +479,22 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
     assert_eq!(go().await.expect("again"), stay(0));
     assert_eq!(no_way_in(&pool, Some(&login), &["a key"]).await.expect("the list"), nowhere);
     assert_eq!(listed().await, (4, staying), "still, now that Alice has moved");
+
+    // What the login said of them holds there too. Amplify gives this session no time, so it began at 0.
+    let moved = format!("zMove{:027}", 1);
+    for (version, (standing, signed_out_at, plays)) in (2..).zip([
+        (Standing::Locked, 0, false),
+        (Standing::Closed, 0, false),
+        (Standing::Banned, 0, false),
+        (Standing::Active, 0, true),
+        (Standing::Active, 1, false),
+    ]) {
+        let said = Person { jlore_id: jlore_id('b'), signed_out_at, ..person(standing, version) };
+        accounts.heard(&said).await.expect("the write").expect("a player");
+        let let_in = without_login().verify(&moved).await;
+        let as_said = if plays { let_in.is_ok() } else { matches!(let_in, Err(AuthError::Invalid)) };
+        assert!(as_said, "{standing:?}, signed out everywhere at {signed_out_at}");
+    }
     not_in_amplify(&url, "zMove%").await;
     pool.close().await;
 }
