@@ -122,3 +122,22 @@
     font-size: var(--type-lg);
   }
 }
+
+/* R10561000: a page's switch between games, a row of its own under the header. */
+.game-tabs {
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.game-tabs > .segmented__item {
+  flex: none;
+}
+
+@media (max-width: 600px) {
+  /* Written to outweigh the tavern's button size, as `.bg-stats__tabs` is. A row too long for the screen scrolls. */
+  .tavern.app-shell .segmented.game-tabs > button.segmented__item[aria-pressed] {
+    padding-inline: var(--space-3);
+    font-size: var(--type-md);
+  }
+}
