@@ -784,6 +784,68 @@ fn r9250001_a_shop_ends_within_its_budget() {
     assert!(bg_bot_step(&lobby.state, &lobby.content).is_some());
 }
 
+/// Whether the best bot plays Rain Check on the one Unit shown before it first refreshes, with 4 gold and `STRONG` on
+/// its lanes.
+fn keeps_before_refreshing(shown: &str, price: Option<i32>) -> bool {
+    let mut lobby = bare("keeps before a refresh", 5, 4);
+    lobby.field_strong(0);
+    lobby.content.units.get_mut(shown).expect("a Unit").price = price;
+    let unit = lobby.show(0, shown);
+    let spell = lobby.give(0, "bg-rain-check");
+    let done = plays(&mut lobby, BEST);
+    let refresh = lobby.refresh();
+    let first = done.iter().position(|action| *action == refresh);
+    let first = first.unwrap_or_else(|| panic!("no refresh: {done:?}"));
+    let keep = BgAction::Play {
+        uid: spell,
+        lane: None,
+        target: Some(unit),
+    };
+    done[..first].contains(&keep)
+}
+
+/// A Unit worth buying that costs more than its gold is kept while the shop still shows it.
+#[test]
+fn a_bot_keeps_a_unit_it_cannot_pay_for_before_it_refreshes() {
+    assert!(keeps_before_refreshing("bg-gargantuar", Some(5)));
+}
+
+/// A Unit it does not want is not kept first, within its gold or past it.
+#[test]
+fn a_bot_keeps_no_unit_it_passed_over_before_it_refreshes() {
+    assert!(!keeps_before_refreshing("bg-sheep-token", None));
+    assert!(!keeps_before_refreshing("bg-sheep-token", Some(5)));
+}
+
+/// With no refresh coming the shop stays, so the keep waits until the cheaper buys are made.
+#[test]
+fn a_bot_with_no_refresh_coming_buys_before_it_keeps() {
+    let mut lobby = bare("no refresh coming", 5, 3);
+    lobby.field_strong(0);
+    let hero = lobby.content.heroes.get_mut(QUIET_HERO).expect("a hero");
+    hero.power.price = Some(1);
+    let rule = serde_json::json!({
+        "on": "power", "effects": [{"type": "buff", "to": {"who": "board"}, "attack": 1}]
+    });
+    hero.power.rules = vec![serde_json::from_value(rule).expect("a rule")];
+    lobby
+        .content
+        .units
+        .get_mut("bg-gargantuar")
+        .expect("a Unit")
+        .price = Some(5);
+    let unit = lobby.show(0, "bg-gargantuar");
+    let spell = lobby.give(0, "bg-rain-check");
+    let power = lobby.power(None);
+    let keep = BgAction::Play {
+        uid: spell,
+        lane: None,
+        target: Some(unit),
+    };
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done[..2], [power, keep], "{done:?}");
+}
+
 /// Every effect the backrow's part added has a worth: a bot with nothing better to do uses each card that has one.
 #[test]
 fn a_bot_uses_what_the_rest_of_the_backrow_brought() {

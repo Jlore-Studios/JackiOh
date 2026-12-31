@@ -7,7 +7,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::brittle_count::active_brittle_count;
 use crate::catalog::def_of;
-use crate::config::{BACKROW_ZONES, FIENDER_STATS_MODE, RADIANT_FALLBACK_FACTOR, UNIT_ZONES};
+use crate::config::{
+    BACKROW_ZONES, DEFENSE_POSITION_ARMOR, FIENDER_STATS_MODE, RADIANT_FALLBACK_FACTOR, UNIT_ZONES,
+};
 use crate::script::{AuraEntry, AuraHook, HookArgs, Log2Utility, StatMod};
 use crate::state::{CardInstance, GameState, ModifierKind, Position};
 use crate::texts::Feature;
@@ -935,7 +937,9 @@ fn compute_layers_on(
     // Position grants: Defense adds Taunt and Armor +1 (§4.1).
     if position == Position::Def {
         keywords.push(Keyword::Taunt);
-        keywords.push(Keyword::Armor { n: 1 });
+        keywords.push(Keyword::Armor {
+            n: DEFENSE_POSITION_ARMOR,
+        });
     }
 
     // R3038000: through the layers, so `view_for` lists them.

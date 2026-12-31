@@ -74,7 +74,8 @@ pub(crate) struct Fight {
     /// The target's strike back; nothing when none reaches the attacker (R783000).
     pub(crate) back: Blow,
     pub(crate) kills: bool,
-    /// Whether the strike back destroys who takes it (or exiles it, R4065001).
+    /// Whether the attacker itself falls (or is exiled, R4065001), not the front that takes the strike back
+    /// for it (R10343021): that one falls when `back.kills`.
     pub(crate) dies: bool,
     /// R10343021: the front that takes the strike back for a Two-Man rear.
     pub(crate) front: Option<CardInstance>,
@@ -168,7 +169,7 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
         t,
         combat,
         kills: out.kills,
-        dies: back.kills,
+        dies: back.kills && front.is_none(),
         front,
         out,
         back,
@@ -382,7 +383,7 @@ fn trade_value_as(
     }
     // R5229000, §4.4 step 7 (`fight` empties a blow that never lands).
     value += riders_price(state, target, out.dealt, out.rider_burn, out.rider_toxic, prices);
-    if dies {
+    if dies || back.kills {
         value -= removed(&t, struck);
     }
     if let Some(kind) = t.converts

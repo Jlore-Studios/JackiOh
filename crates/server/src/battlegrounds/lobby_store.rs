@@ -1,6 +1,8 @@
 //! `public.battlegrounds_lobbies` and `public.battlegrounds_lobby_seats` (migration 0133), on Postgres and in the
 //! fake.
 
+use std::collections::BTreeMap;
+
 use jackioh_run::battlegrounds::BgPace;
 
 use crate::config::BG_LOBBY_TTL_MS;
@@ -91,6 +93,9 @@ impl BgLobby {
     }
 }
 
+/// A lobby and its people's usernames, by profile id.
+pub type NamedLobby = (BgLobby, BTreeMap<String, String>);
+
 /// How a write came out. After any but `Done` the transaction is not to be committed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BgLobbyWrite {
@@ -116,7 +121,13 @@ impl Tx<'_> {
     }
 
     pub async fn bg_lobbies_get(&mut self, code: &str) -> StoreResult<Option<BgLobby>> {
-        lobby_dispatch!(self, get(code))
+        Ok(self.bg_lobbies_get_named(code).await?.map(|(lobby, _)| lobby))
+    }
+
+    /// Seats and names of one instant: one statement, since under READ COMMITTED two could see an account
+    /// go between them.
+    pub async fn bg_lobbies_get_named(&mut self, code: &str) -> StoreResult<Option<NamedLobby>> {
+        lobby_dispatch!(self, get_named(code))
     }
 
     /// The lobbies those people are in, by code.
@@ -157,23 +168,31 @@ pub fn remove_lobby_seats(lobbies: &mut [BgLobby], profile_id: &str) {
 }
 
 mod pg {
+    use std::collections::BTreeMap;
+
     use serde_json::Value;
     use sqlx::Row;
     use sqlx::postgres::PgRow;
 
-    use super::{BgLobby, BgLobbySeat, BgLobbyWrite};
+    use super::{BgLobby, BgLobbySeat, BgLobbyWrite, NamedLobby};
     use crate::auth::is_uuid;
     use crate::db::pg::{PgTx, ms_of, run_as, uuid_text_or_null};
     use crate::db::store::StoreError;
+    use crate::username::render_username;
 
     macro_rules! lobbies_where {
         ($which:literal) => {
+            lobbies_where!("", "", $which)
+        };
+        ($columns:literal, $join:literal, $which:literal) => {
             concat!(
                 "select l.code, l.seats, l.pace, l.rev, l.created_at, l.expires_at, l.game_id,
-                        s.seat, s.profile_id, s.bot, s.ready, s.joined_rev
-                   from public.battlegrounds_lobbies l
-                   left join public.battlegrounds_lobby_seats s on s.code = l.code
-                  where ",
+                        s.seat, s.profile_id, s.bot, s.ready, s.joined_rev",
+                $columns,
+                "  from public.battlegrounds_lobbies l
+                   left join public.battlegrounds_lobby_seats s on s.code = l.code ",
+                $join,
+                " where ",
                 $which,
                 " order by l.code, s.seat"
             )
@@ -297,13 +316,27 @@ mod pg {
         seat_all(t, lobby).await
     }
 
-    pub async fn get(t: &mut PgTx<'_>, code: &str) -> Result<Option<BgLobby>, StoreError> {
+    pub async fn get_named(t: &mut PgTx<'_>, code: &str) -> Result<Option<NamedLobby>, StoreError> {
         run_as(t, None).await?;
-        let rows = sqlx::query(lobbies_where!("l.code = $1::text"))
-            .bind(code)
-            .fetch_all(&mut **t)
-            .await?;
-        Ok(lobbies_of(&rows)?.pop())
+        let rows = sqlx::query(lobbies_where!(
+            ", p.username_base, p.username_tag",
+            "left join public.profiles p on p.id = s.profile_id",
+            "l.code = $1::text"
+        ))
+        .bind(code)
+        .fetch_all(&mut **t)
+        .await?;
+        let mut names = BTreeMap::new();
+        for row in &rows {
+            // A bot's seat and an empty one join no profile.
+            if let Some(base) = row.try_get::<Option<String>, _>("username_base")?
+                && let Some(id) = uuid_text_or_null(row, "profile_id")?
+            {
+                let tag = row.try_get::<Option<i32>, _>("username_tag")?.map(i64::from);
+                names.insert(id, render_username(&base, tag));
+            }
+        }
+        Ok(lobbies_of(&rows)?.pop().map(|lobby| (lobby, names)))
     }
 
     pub async fn of(t: &mut PgTx<'_>, profile_ids: &[String]) -> Result<Vec<BgLobby>, StoreError> {
@@ -414,7 +447,7 @@ mod pg {
 }
 
 mod fake {
-    use super::{BgLobby, BgLobbyWrite};
+    use super::{BgLobby, BgLobbyWrite, NamedLobby};
     use crate::db::fake::FakeTx;
     use crate::db::store::StoreError;
 
@@ -443,9 +476,20 @@ mod fake {
         Ok(BgLobbyWrite::Done)
     }
 
-    pub fn get(f: &mut FakeTx<'_>, code: &str) -> Result<Option<BgLobby>, StoreError> {
+    pub fn get_named(f: &mut FakeTx<'_>, code: &str) -> Result<Option<NamedLobby>, StoreError> {
         let lobbies = call(f, "bgLobbies.get")?;
-        Ok(lobbies.iter().find(|lobby| lobby.code == code).cloned())
+        let Some(lobby) = lobbies.iter().find(|lobby| lobby.code == code).cloned() else {
+            return Ok(None);
+        };
+        let people = lobby.people();
+        let names = f
+            .tables()
+            .profiles
+            .iter()
+            .filter(|profile| people.contains(&profile.id.as_str()))
+            .map(|profile| (profile.id.clone(), profile.username()))
+            .collect();
+        Ok(Some((lobby, names)))
     }
 
     pub fn of(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<Vec<BgLobby>, StoreError> {
