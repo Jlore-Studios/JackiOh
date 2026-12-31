@@ -13439,7 +13439,16 @@
       "failures": 0,
       "feedback_since": "2026-12-31T01:08:00Z",
       "issue": 10475,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "1451c9c302da8a0dba28abb0c72b4cabea72e43e",
+        "tiers": {}
+      }
     },
     "8286": {
       "action": "build",
