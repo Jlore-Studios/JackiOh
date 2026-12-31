@@ -806,6 +806,27 @@ mod tests {
         assert_eq!(drawn(&words, &catalog), ("D grande".into(), "Tres.".into()));
     }
 
+    #[test]
+    fn r10100000_a_language_file_that_writes_a_key_twice_is_refused() {
+        for (twice, key) in [
+            (
+                "sentences:\n  \"{card} left\": a\n  \"{card} left\": b\n",
+                "{card} left",
+            ),
+            (
+                "cards:\n  core-001:\n    name: a\n  core-001:\n    name: b\n",
+                "core-001",
+            ),
+            ("terms:\n  types:\n    Unit: a\n    Unit: b\n", "Unit"),
+        ] {
+            let error = parse("es", twice).err().unwrap_or_default();
+            assert!(
+                error.starts_with("es.yaml: ") && error.contains(key),
+                "R10100000: {key} written twice: {error:?}"
+            );
+        }
+    }
+
     /// `.github/hygiene/translations.py` reads this text (#9617); `bot/tests/test_translations.py` holds the same.
     #[test]
     fn r9599000_the_listing_is_as_the_weekly_job_reads_it() {
