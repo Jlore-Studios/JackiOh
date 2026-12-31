@@ -609,6 +609,10 @@ def test_the_sweep_notebook_marks_held_on_purpose_cards_in_pass_1_triage(monkeyp
     # The neverPlayed prose carries the R10405000 exception in each triage view.
     markdown = ["".join(cell.source) for cell in executed.cells if cell.cell_type == "markdown"]
     assert sum(source.count("R10405000") for source in markdown) >= 4
+    # The intro lists every flag before it states the exception, which is `neverPlayed`'s alone.
+    intro = markdown[0]
+    flags = intro[intro.index("A card is flagged") : intro.index("A card the AI holds back on purpose")]
+    assert re.findall(r"`(\w+)` \(", flags) == ["error", "timeout", "neverPlayed", "selfHarm", "selfKill"]
     affordable = next(source for source in markdown if source.startswith("### Affordable but never playable"))
     assert "(held on purpose)" in affordable and "R10405000" in affordable
 
