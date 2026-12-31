@@ -13759,6 +13759,13 @@
     "10501": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T03:12:51Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one comparison and its tests inside crates/server, with no engine rules, AI, cross-crate design or migration, and 6 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
