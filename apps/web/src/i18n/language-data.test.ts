@@ -614,6 +614,12 @@ const TURKISH_WORDS: readonly { readonly english: RegExp; readonly says: RegExp;
   { english: /\bcosts? \(\{\w+\}\) and (?:is|becomes) Radiant\b/, says: /Işıltılı hâle gelir/ }, // the card, not its cost
   { english: /\bFreeze this\b/, says: /\bbu kartı dondur/i },
   { english: /\bFuse\b[^.]* into this\b/, says: /(?:bu kartla|bununla) birleş/, never: /[Bb]u karta/ },
+  // A label inside a sentence is in quotes, or it says when to act: "at the end of the turn, trigger your effects".
+  { english: /\bEnd of turn (?:effects?|card)\b/, says: /“Tur sonunda”/, never: /(?<!“)Tur (?:başında|sonunda) (?:etki|ve|veya)/ },
+  { english: /\bAI plays .*\beach of your turns\b/, says: /Senin her turunu/ }, // else "its turn", the AI's own
+  { english: /\ball your Felinors\b/, says: /senin tüm Felinor kartların/ },
+  { english: /\byour (?:Drones \+|future Scanning Probes)/, says: /kendi Drone Birimlerin|senin sonraki Tarama Sondası/ },
+  { english: /\bInfuse this with none\b/, says: /ne kadar can aşılanacağını seç: hiç/, never: /[Hh]içbiri/ }, // it needs a negative verb
   { english: /\bPlace \{smokes\b[^.]* on either side\b/, says: /her birini istediğin tarafa/ }, // each picks its own side, R9663034
 ];
 

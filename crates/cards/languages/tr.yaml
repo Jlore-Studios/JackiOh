@@ -1275,8 +1275,8 @@ sentences:
   "{whose} graveyard is shuffled into a new deck": "{whose}: mezarlık karıştırılıp yeni deste oldu"
   "Durability 3\nActivate: Deal {damage} damage, your opponent discards {discards|random card|random cards}, or a Unit is destroyed at the start of your next turn.": "Dayanıklılık 3\nEtkinleştir: {damage} hasar ver, rakibin rastgele {discards} kart atar ya da bir Birim senin gelecek turunun başında yok edilir."
   "Durability 4\nActivate: Deal {damage} damage, your opponent discards {discards|random card|random cards}, or all enemy Units are destroyed at the start of your next turn.": "Dayanıklılık 4\nEtkinleştir: {damage} hasar ver, rakibin rastgele {discards} kart atar ya da tüm düşman Birimler senin gelecek turunun başında yok edilir."
-  "Brittle 3\nAura: Your Start and End of turn effects trigger {extra|additional time|additional times}.\nActivate: Discover a Start or End of turn card.": "Çürüme 3\nAura: Tur başında ve Tur sonunda etkilerin {extra} kez daha tetiklenir.\nEtkinleştir: Tur başında veya Tur sonunda etkili bir kart keşfet."
-  "Brittle 5\nAura: Your Start and End of turn effects trigger {extra|additional time|additional times}.\nActivate: Discover a Start or End of turn card.": "Çürüme 5\nAura: Tur başında ve Tur sonunda etkilerin {extra} kez daha tetiklenir.\nEtkinleştir: Tur başında veya Tur sonunda etkili bir kart keşfet."
+  "Brittle 3\nAura: Your Start and End of turn effects trigger {extra|additional time|additional times}.\nActivate: Discover a Start or End of turn card.": "Çürüme 3\nAura: “Tur başında” ve “Tur sonunda” etkilerin {extra} kez daha tetiklenir.\nEtkinleştir: “Tur başında” veya “Tur sonunda” etkili bir kart keşfet."
+  "Brittle 5\nAura: Your Start and End of turn effects trigger {extra|additional time|additional times}.\nActivate: Discover a Start or End of turn card.": "Çürüme 5\nAura: “Tur başında” ve “Tur sonunda” etkilerin {extra} kez daha tetiklenir.\nEtkinleştir: “Tur başında” veya “Tur sonunda” etkili bir kart keşfet."
   "Brittle 3\nCry: Print The Coin or Warhero Tokens.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand.": "Çürüme 3\nSavaş Narası: Madeni Para ya da Savaş Kahramanı Jetonu bas.\nTur sonunda: Onu iki desteye de karıştır; turada seninki eline gelir."
   "Lucky 1, Brittle 5\nCry: Print a Radiant The Coin or Warhero Token.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand.": "Şanslı 1, Çürüme 5\nSavaş Narası: Bir Işıltılı Madeni Para ya da Savaş Kahramanı Jetonu bas.\nTur sonunda: Onu iki desteye de karıştır; turada seninki eline gelir."
   "Brittle 5\nStart of turn: A random Starship Piece in your hand costs ({discount}) less. If you have none, add a random Radiant one.": "Çürüme 5\nTur başında: Elindeki rastgele bir Yıldız Gemisi Parçasının bedeli ({discount}) azalır. Yoksa eline rastgele bir Işıltılı Parça ekle."
@@ -1789,8 +1789,8 @@ cards:
   core-092:
     from: "3220d063-d04b13b3"
     name: "Felinor Düşmanı"
-    base: "Üst Üste\nÜst Üste ile altta kalanlar dahil, tüm Felinor kartlarının değerlerini de taşır."
-    radiant: "Üst Üste\nÜst Üste ile altta kalanlar dahil, tüm Felinor kartlarının değerlerinin {felinorTimes} katını da taşır."
+    base: "Üst Üste\nÜst Üste ile altta kalanlar dahil, senin tüm Felinor kartlarının değerlerini de taşır."
+    radiant: "Üst Üste\nÜst Üste ile altta kalanlar dahil, senin tüm Felinor kartlarının değerlerinin {felinorTimes} katını da taşır."
   core-093:
     from: "72a01ac0-c98f7843"
     name: "Kombo Endeksi"
@@ -3009,8 +3009,8 @@ cards:
   meditative-009:
     from: "b64ab754-fb986fcf"
     name: "Ortak Beyan"
-    base: "Çürüme 3\nAura: Tur başında ve Tur sonunda etkilerin {extra} kez daha tetiklenir.\nEtkinleştir: Tur başında veya Tur sonunda etkisi olan bir kart keşfet."
-    radiant: "Çürüme 5\nAura: Tur başında ve Tur sonunda etkilerin {extra} kez daha tetiklenir.\nEtkinleştir: Tur başında veya Tur sonunda etkisi olan bir kart keşfet."
+    base: "Çürüme 3\nAura: “Tur başında” ve “Tur sonunda” etkilerin {extra} kez daha tetiklenir.\nEtkinleştir: “Tur başında” veya “Tur sonunda” etkisi olan bir kart keşfet."
+    radiant: "Çürüme 5\nAura: “Tur başında” ve “Tur sonunda” etkilerin {extra} kez daha tetiklenir.\nEtkinleştir: “Tur başında” veya “Tur sonunda” etkisi olan bir kart keşfet."
   meditative-010:
     from: "117d33e1-aa0a4fb3"
     name: "Çift Sayım"
@@ -3026,8 +3026,8 @@ cards:
   meditative-012:
     from: "d500c796-8e82e70a"
     name: "Korku Taciri"
-    base: "Savaş Narası: Tur sonunda etkilerini tetikle."
-    radiant: "Savaş Narası: Tur sonunda etkilerini {times} kez tetikle."
+    base: "Savaş Narası: “Tur sonunda” etkilerini tetikle."
+    radiant: "Savaş Narası: “Tur sonunda” etkilerini {times} kez tetikle."
   meditative-013:
     from: "2f130d71-b74d2027"
     name: "Gatling Bezelye"
@@ -4151,15 +4151,15 @@ cards:
   stinkyscape-046:
     from: "f2abe15e-0f661bd2"
     name: "Sirkadiyen Yarım Döngü"
-    base: "Aura: YZ her turunun ilk 3 eylemini oynar.\nTur sonunda: 1 ile {most} arası Drone Önleyici çağır."
-    radiant: "Aura: YZ her turunun ilk 3 eylemini oynar.\nTur sonunda: 1 ile {most} arası Işıltılı Drone Önleyici çağır."
+    base: "Aura: Senin her turunun ilk 3 eylemini YZ oynar.\nTur sonunda: 1 ile {most} arası Drone Önleyici çağır."
+    radiant: "Aura: Senin her turunun ilk 3 eylemini YZ oynar.\nTur sonunda: 1 ile {most} arası Işıltılı Drone Önleyici çağır."
     previews:
       "actions of each of your turns": "her turunun ilk 3 eylemi"
   stinkyscape-047:
     from: "74d768f6-c7ad9869"
     name: "Sirkadiyen Tam Döngü"
-    base: "Çürüme 3\nAura: YZ her turunu oynar.\nTur sonunda: Bir Drone Korveti çağır."
-    radiant: "Çürüme 3\nAura: YZ her turunu oynar.\nTur sonunda: Bir Işıltılı Drone Korveti çağır."
+    base: "Çürüme 3\nAura: Senin her turunu YZ oynar.\nTur sonunda: Bir Drone Korveti çağır."
+    radiant: "Çürüme 3\nAura: Senin her turunu YZ oynar.\nTur sonunda: Bir Işıltılı Drone Korveti çağır."
   stinkyscape-048:
     from: "269c0c97-a09cd549"
     name: "Ultra Hafif Şasi"
@@ -4822,16 +4822,16 @@ cards:
   stinkyscape-166:
     from: "0d3fdfeb-56995424"
     name: "Tarama Sondası mk1"
-    base: "Eline bir Işıltılı Anomali Bulundu! (%5 şans) veya normal bir tane (%20 şans) ekle.\nİkisi de olmazsa sonraki Tarama Sondası kartlarında bu şanslar +%1 ve +%4 artar."
-    radiant: "Şanslı 1\nEline bir Işıltılı Anomali Bulundu! (%5 şans) veya normal bir tane (%20 şans) ekle.\nİkisi de olmazsa sonraki Tarama Sondası kartlarında bu şanslar +%1 ve +%4 artar."
+    base: "Eline bir Işıltılı Anomali Bulundu! (%5 şans) veya normal bir tane (%20 şans) ekle.\nİkisi de olmazsa senin sonraki Tarama Sondası kartlarında bu şanslar +%1 ve +%4 artar."
+    radiant: "Şanslı 1\nEline bir Işıltılı Anomali Bulundu! (%5 şans) veya normal bir tane (%20 şans) ekle.\nİkisi de olmazsa senin sonraki Tarama Sondası kartlarında bu şanslar +%1 ve +%4 artar."
     previews:
       "5% chance": "%5 şans"
       "20% chance": "%20 şans"
   stinkyscape-167:
     from: "0e3fe17e-5659086f"
     name: "Tarama Sondası mk2"
-    base: "Şanslı 1\nEline bir Işıltılı Anomali Bulundu! (%5 şans) veya normal bir tane (%20 şans) ekle.\nİkisi de olmazsa sonraki Tarama Sondası kartlarında bu şanslar +%1 ve +%4 artar."
-    radiant: "Şanslı 3\nEline bir Işıltılı Anomali Bulundu! (%5 şans) veya normal bir tane (%20 şans) ekle.\nİkisi de olmazsa sonraki Tarama Sondası kartlarında bu şanslar +%1 ve +%4 artar."
+    base: "Şanslı 1\nEline bir Işıltılı Anomali Bulundu! (%5 şans) veya normal bir tane (%20 şans) ekle.\nİkisi de olmazsa senin sonraki Tarama Sondası kartlarında bu şanslar +%1 ve +%4 artar."
+    radiant: "Şanslı 3\nEline bir Işıltılı Anomali Bulundu! (%5 şans) veya normal bir tane (%20 şans) ekle.\nİkisi de olmazsa senin sonraki Tarama Sondası kartlarında bu şanslar +%1 ve +%4 artar."
     previews:
       "5% chance": "%5 şans"
       "20% chance": "%20 şans"
@@ -9085,8 +9085,8 @@ cards:
   vainglorious-191:
     from: "ce144cf9-f205c46a"
     name: "Kibirli Kristal"
-    base: "Saldıramaz\nSavaş Narası: Bu karta kahramanının canının hiçbirini, %40 kadarını veya tamamını aşıla.\nSon Nefes: Kahramanın o kadar can kaybeder.\nHiçbiri: 3/8. Etkinleştir gücü Yırtılma Çağlayanı veya Huzur Füzeleri yapar.\n%40: 5/16, Büyü Bağışıklığı. Etkinleştir gücü ikisini de yapar.\nTamamı: 7/18, Büyü Bağışıklığı. Etkinleştir gücü ikisini de yapar, turda iki kez.\nEtkinleştir: Aşısının Büyülerini yap."
-    radiant: "Saldıramaz\nSavaş Narası: Bu karta kahramanının canının hiçbirini, %40 kadarını veya tamamını aşıla.\nSon Nefes: Kahramanın o kadar can kaybeder.\nHiçbiri: 6/16. Etkinleştir gücü bir Işıltılı Yırtılma Çağlayanı veya bir Işıltılı Huzur Füzeleri yapar.\n%40: 10/32, Büyü Bağışıklığı. Etkinleştir gücü ikisinin de Işıltılı hâlini yapar.\nTamamı: 14/36, Büyü Bağışıklığı. Etkinleştir gücü ikisinin de Işıltılı hâlini yapar, turda iki kez.\nEtkinleştir: Aşısının Büyülerini yap."
+    base: "Saldıramaz\nSavaş Narası: Bu karta ne kadar can aşılanacağını seç: hiç, kahramanının canının %40 kadarı veya tamamı.\nSon Nefes: Kahramanın o kadar can kaybeder.\nHiç: 3/8. Etkinleştir gücü Yırtılma Çağlayanı veya Huzur Füzeleri yapar.\n%40: 5/16, Büyü Bağışıklığı. Etkinleştir gücü ikisini de yapar.\nTamamı: 7/18, Büyü Bağışıklığı. Etkinleştir gücü ikisini de yapar, turda iki kez.\nEtkinleştir: Aşısının Büyülerini yap."
+    radiant: "Saldıramaz\nSavaş Narası: Bu karta ne kadar can aşılanacağını seç: hiç, kahramanının canının %40 kadarı veya tamamı.\nSon Nefes: Kahramanın o kadar can kaybeder.\nHiç: 6/16. Etkinleştir gücü bir Işıltılı Yırtılma Çağlayanı veya bir Işıltılı Huzur Füzeleri yapar.\n%40: 10/32, Büyü Bağışıklığı. Etkinleştir gücü ikisinin de Işıltılı hâlini yapar.\nTamamı: 14/36, Büyü Bağışıklığı. Etkinleştir gücü ikisinin de Işıltılı hâlini yapar, turda iki kez.\nEtkinleştir: Aşısının Büyülerini yap."
     previews:
       "that much Health": "o kadar can"
   vainglorious-191-1:
@@ -9393,8 +9393,8 @@ cards:
   infiniteassault-015:
     from: "0be4d4a4-1a5f3f0d"
     name: "Drone Dökümhanesi"
-    base: "Tur başında: Bir Drone çağır. Sonra {drones} veya daha fazla Drone'un varsa Drone Birimlerine +{buff}/+{buff} ver."
-    radiant: "Tur başında: {summons} Drone çağır. Sonra {drones} veya daha fazla Drone'un varsa Drone Birimlerine +{buff}/+{buff} ver."
+    base: "Tur başında: Bir Drone çağır. Sonra {drones} veya daha fazla Drone'un varsa kendi Drone Birimlerine +{buff}/+{buff} ver."
+    radiant: "Tur başında: {summons} Drone çağır. Sonra {drones} veya daha fazla Drone'un varsa kendi Drone Birimlerine +{buff}/+{buff} ver."
     previews:
       "or more Drones": "veya daha fazla Drone'un"
   infiniteassault-016:
