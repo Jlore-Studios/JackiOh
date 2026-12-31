@@ -11158,14 +11158,6 @@
         "reason": "`claude-7` stops mid-call: 5-hour usage is 101%, at or over its 100% cap outside its hours; it resets at 2026-12-31T01:30:00Z",
         "trail": "/tmp/trim/edits/crates__engine__tests__rules__invariants.rs <<'EOF'\\n@@7\\nI23 (#4609): nothing changes a card's text while it is Immutable, by the keyword or by Indestructible on \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; sed -n 1130,1480p crates/engine/src/state_check.rs\", \"description\": \"Read state_check.rs part 3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; python3 /tmp/trim/trim.py show crates/engine/src/mana.rs\", \"description\": \"Show mana.rs comments\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; cat > /tmp/trim/dropid_g8.py <<'E'\\nimport sys,re\\nf,ids=sys.argv[1],set(sys.argv[2:]); o=[];skip=False\\nfor l in open(f):\\n m=re.match(r'^@@\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; python3 /tmp/trim/trim.py show crates/engine/src/wire/emotes.rs; python3 /tmp/trim/trim.py show crates/engine/tests/rules/fixtures/damage_comb\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; for f in mb22 effects_delay loop_cap; do python3 /tmp/trim/trim.py show crates/engine/tests/rules/$f.rs; done\", \"description\": \"Show the last \u2026\n- Bash: {\"command\": \"cat > /tmp/trim/edits/crates__engine__src__testkit__invariants.rs <<'EOF'\\n@@0\\nFuzz-level invariants: zones, summoning sickness, exertion, game over, hidden information, owed work (SPEC\u2026\n- Bash: {\"command\": \"tail -c +116001 /tmp/trim/show_invariants.rs.txt | head -c 29000\", \"description\": \"Show invariants blocks, part 5\"}\n- Bash: {\"command\": \"tail -c +145001 /tmp/trim/show_invariants.rs.txt\", \"description\": \"Show invariants blocks, part 6\"}\n- Bash: {\"command\": \"cat >> /tmp/trim/edits/crates__engine__src__config.rs <<'EOF'\\n@@580\\nR4707000, R8850002: a larger die is not recorded by its raw face when its card checks none (`RollHit`).\\n@@591\\nR455\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; cat >> /tmp/trim/edits/crates__engine__src__wire__stats__swing.rs <<'EOF'\\n@@3\\n`swing_report`'s play term `b` and board term `a` are means be\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; cat > /tmp/trim/edits/crates__engine__tests__rules__rulings_c.rs <<'EOF'\\n@@0\\nM3's third rulings file (BUILD.md): a test per SPEC \\u00a711 ro\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; \\ncat > /tmp/trim/edits/crates__engine__src__game_summary.rs <<'EOF'\\n@@0\\nA finished game's record for the card statistics (SPEC \\u00a79.11, \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; cat >> /tmp/trim/edits/crates__engine__src__wire__events.rs <<'EOF'\\n@@117\\nR676\\u2013R679: public, naming no card: `reset` restarts the match\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; python3 /tmp/trim/trim.py show crates/engine/src/testkit/seams.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; python3 /tmp/trim/trim.py show crates/engine/src/wire/catalog_types.rs 136 400\", \"description\": \"Show second half of catalog_types.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; python3 /tmp/trim/trim.py show crates/engine/src/marketplace.rs;python3 /tmp/trim/trim.py show crates/engine/src/effects/lanes.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; cat >> /tmp/trim/edits/crates__engine__tests__rules__rulings_c.rs <<'EOF'\\n@@1\\n`extra` may hold \\u00a78's `text`.\\n@@7\\nR94: a layer-5 aura o\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; tail -c +28900 /tmp/trim/st; python3 /tmp/trim/short4.py crates/engine/src/wire/stats.rs > /tmp/trim/stshort; wc /tmp/trim/stshort\", \"descript\u2026\n- Bash: {\"command\": \"head -c 29000 /tmp/trim/stshort\", \"description\": \"Show the short stats.rs comment blocks\"}\n- Bash: {\"command\": \"cd /tmp/trim/edits\\npython3 /tmp/trim/fix.py crates__engine__src__zones.rs 9 133 191 <<'EOF'\\nEOF\\ncat > crates__engine__src__prompts.rs <<'EOF'\\n@@0\\nPrompts (BUILD M3-T3; SURFACE \\u00a\u2026\n- Bash: {\"command\": \"cat >> /tmp/trim/edits/crates__engine__src__config.rs <<'EOF'\\n@@580\\nR4707000, R8850002: for a die to be recorded by its raw face when its card checks none (`RollHit`).\\n@@678\\nA shop's\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; for f in src/subsystems/quests src/replay; do python3 /tmp/trim/trim.py show crates/engine/$f.rs; done\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; for f in tests/rules/tribute tests/rules/statecheck tests/rules/board_geometry; do python3 /tmp/trim/trim.py show crates/engine/$f.rs; done\"}\n- Bash: {\"command\": \"cat >> /tmp/trim/edits/crates__engine__src__damage.rs <<'EOF'\\n@@0\\nSPEC \\u00a74.4's ten steps for one damage instance, plus heal and lose health; M2-T3 tests each, Cleave is combat.rs's\u2026\n- Bash: {\"command\": \"cat /tmp/g5/combat_forecast.rs.txt /tmp/g5/marketplace.rs.txt\", \"description\": \"Show combat_forecast and marketplace comments\"}\n- Bash: {\"command\": \"cat /tmp/g5/handicap.rs.txt /tmp/g5/modifiers.rs.txt\", \"description\": \"Show handicap and modifiers comments\"}\n- said: You've hit your 5-hour limit \u00b7 resets 1:30am (UTC)\n- Bash: {\"command\": \"cat >> /tmp/trim/edits/crates__engine__src__subsystems__fuse.rs <<'EOF'\\n@@18\\nR9157001: \\\"Fused Felinor\\\", the first ingredient's first tag all share, else the type (\\\"Fused Unit\\\").\\n@\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; sed -n 50,700p crates/engine/src/effects/tune.rs\", \"description\": \"Read tune.rs first part\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; sed -n 700,1420p crates/engine/src/effects/tune.rs\", \"description\": \"Read tune.rs second part\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10429; sed -n 1,900p crates/engine/src/effects/move_.rs\", \"description\": \"Read move_.rs\"}\n- said: You've hit your 5-hour limit \u00b7 resets 1:30am (UTC)\n- tool error: Exit code 137 This command was cut off: it was killed while Claude Code was shutting down, so any exit code comes from the kill, not from the command. It will not be rerun automatically and may be ha\u2026"
       },
-      "hold": {
-        "ends": "2026-12-31T01:30:41Z",
-        "lifted": "2026-12-31T01:30:17Z",
-        "owner": "claude-7",
-        "since": "2026-12-31T01:10:41Z",
-        "until": "2026-12-31T01:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -11187,9 +11179,9 @@
       "queued_at": "2026-12-31T00:08:38Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "52871670003",
+      "run_id": "pending:b474b0e2-1798680587",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-31T00:35:35Z",
+      "started_at": "2026-12-31T01:30:32Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -41806,9 +41798,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T01:29:33Z",
+    "at": "2026-12-31T01:30:32Z",
     "url": "",
-    "what": "revise #10311 on claude-1"
+    "what": "build #10429 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-31T01:15:30Z",
