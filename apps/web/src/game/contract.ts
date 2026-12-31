@@ -25,6 +25,7 @@ import type { DeckCosmetics } from "../cards/cosmetics.ts";
 import type { SeatLoadouts } from "../cards/loadouts.ts";
 import type { EmoteShow } from "../emotes/session.ts";
 import type { HoveredAttack } from "./attackOutcome.ts";
+import { unitsShown } from "./twoMan.ts";
 
 /** Viewer-relative sides. `viewFor` already orients the view, so the DOM says "you"/"opponent". */
 export type Side = "you" | "opponent";
@@ -240,7 +241,7 @@ export function sideView(view: PlayerView, side: Side) {
 export function defIdOfInstance(view: PlayerView, instanceId: string): string | undefined {
   for (const side of ["you", "opponent"] as const) {
     const sv = side === "you" ? view.you : view.opponent;
-    for (const unit of sv.units) {
+    for (const unit of unitsShown(sv)) {
       if (unit !== null && unit.instanceId === instanceId) return unit.defId;
     }
     for (const unit of sv.carried ?? []) {

@@ -1300,10 +1300,6 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vaingloriousplus-003",
         "Hard plays it: sweep-2026-12-28.md pass 1, 2 plays in 4 playable turns (Radiant 5 in 5, its Activate used once)",
     ),
-    (
-        "vaingloriousplus-t-smoke",
-        "token placed onto the field only (VG+ #7, #8), never played from a hand",
-    ),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -1578,6 +1574,14 @@ pub const WAIVED_KEYWORDS: &[(KeywordKind, &str)] = &[
         KeywordKind::Wide,
         "no worth of its own: its zones (R10308000) and its missing Defense Position (R10308001) are read off the \
          board and `legal_actions`",
+    ),
+    (
+        KeywordKind::TwoManL,
+        "no worth of its own: the pair it makes (R10343020) is read off the board and `legal_actions`",
+    ),
+    (
+        KeywordKind::TwoManR,
+        "no worth of its own: the pair it makes (R10343020) is read off the board and `legal_actions`",
     ),
 ];
 
