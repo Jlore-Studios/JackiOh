@@ -19048,6 +19048,13 @@
     "10599": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T15:52:42Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one crate (jackioh-server), four files, no engine rules, AI, cross-crate design or migration, only one joined store read and its tests"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
