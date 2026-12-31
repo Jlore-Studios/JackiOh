@@ -66989,42 +66989,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-22T22:39:43Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 8828,
-        "head": "d98232700747540f0a22fc37870615fa7abcfe04",
-        "issue": 8786,
-        "merged_at": "2026-12-22T22:17:48Z",
-        "n": 1400,
-        "pr": 8827,
-        "queued_at": "2026-12-22T22:17:48Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51187320336",
-        "sha": "a488e8b429b60ce3f7698553a0bdb207d4867f11",
-        "started_at": "2026-12-22T22:32:20Z",
-        "status": "done",
-        "title": "Patch: the AI's search tells apart the target of a containment, a granted ability and a Heroic option, so it stops missing a one-card win",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -70507,7 +70471,9 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-31T07:48:24Z",
         "every": 5,
+        "findings": 0,
         "head": "76e06e370afaf264eb1128407ce3d0d6f50bfd87",
         "issue": 10497,
         "merged_at": "2026-12-31T07:41:01Z",
@@ -70520,12 +70486,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:f5a7836e-1798702877",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52925390912",
         "sha": "7b5a11ea0bffbfd55c87e0d34aa23a0d18b9f88a",
         "started_at": "2026-12-31T07:41:59Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Jlards AI changes take a Jlards screen",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1900
