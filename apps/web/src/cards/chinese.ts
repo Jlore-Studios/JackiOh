@@ -19,7 +19,7 @@
 
 import type { CardDef, CardType, KeywordKind, Rarity, Tag } from "@jackioh/shared";
 
-import { getLocale, isZhCn, type Locale } from "../i18n/i18n.ts";
+import { getLocale, isZhCn, readsChinese, type Locale } from "../i18n/i18n.ts";
 import { importsOrFetches } from "../i18n/importOrFetch.ts";
 import type { Loader } from "../patches/loaders.ts";
 import { registeredCatalog } from "../wasm/index.ts";
@@ -317,5 +317,5 @@ export function readerKeyword(text: string): string {
   if (found === undefined) return text;
   const [term, word] = found;
   const rest = text.slice(term.length);
-  return `${word}${isZhCn() ? rest.trim() : rest}`;
+  return `${word}${readsChinese() ? rest.trim() : rest}`;
 }

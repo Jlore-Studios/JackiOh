@@ -336,6 +336,8 @@ async fn r10222003_a_mail_goes_where_the_login_says_now() {
     assert_eq!(site.app.auth.mail_to(&stand_in).await, None);
     site.login.says(None);
     assert_eq!(site.app.auth.mail_to(&stand_in).await, None, "never to the stand-in");
+    let without = app_with(site.amplify.auth_without_login(&site.clock)).await;
+    assert_eq!(without.auth.mail_to(&stand_in).await, None, "nor from a site put back to before the login");
 }
 
 #[tokio::test]
