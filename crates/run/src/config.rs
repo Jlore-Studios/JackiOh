@@ -439,8 +439,9 @@ pub const SOLVER_LANE_WORDS: [&str; 11] = [
     "lane", "adjacent", "neighbo", "beside", "left", "right", "opposite", "across", "middle", "random",
     "zone",
 ];
-/// R8353001: keywords that read where a card stands (§6.1) or roll at random, which make a card lane-aware.
-pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 14] = [
+/// R8353001, R10481000: keywords that read where a card stands (§6.1) or roll at random, which make a
+/// card lane-aware.
+pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 16] = [
     KeywordKind::Cleave,
     KeywordKind::Giga,
     KeywordKind::Wide,
@@ -454,6 +455,8 @@ pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 14] = [
     KeywordKind::StarshipPiece,
     KeywordKind::Starship,
     KeywordKind::Lucky,
+    KeywordKind::Unlucky,
+    KeywordKind::Crit,
     KeywordKind::Evolve,
 ];
 

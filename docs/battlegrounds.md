@@ -285,7 +285,7 @@ actions, since the shop's actions are free to repeat. Custom lobbies pay nothing
 | New cards and rewrites | the `Battlegrounds` set: `crates/cards/src/scripts/battlegrounds/` |
 | The lobby, the socket `/ws/battlegrounds`, the queue, ratings, statistics | `crates/server/src/battlegrounds/`, tables `battlegrounds_*` |
 | The screens | `apps/web/src/battlegrounds/`, a lazy chunk |
-| The simulator | `cargo jackioh battlegrounds sim` |
+| The simulator, and its fuzz driver | `cargo jackioh battlegrounds sim`, `cargo jackioh battlegrounds fuzz` |
 
 A lobby is one in-memory actor holding one `BgState`, as a match is. Its state is saved as each phase ends and at the server's drain, so a
 deploy resumes it from there; if the new build no longer has a card it holds, the game is voided and rates nobody.

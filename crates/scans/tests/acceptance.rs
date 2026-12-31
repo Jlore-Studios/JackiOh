@@ -13,7 +13,7 @@
 //!    other; so does a file included, or read at run time (a literal joined to a root or the crate's
 //!    manifest directory, #5723), from outside its crate's directory;
 //!  - CI scope, db (#8554): every file under `crates/server/src` that runs SQL through sqlx turns on
-//!    `db_store`, the store suite against Postgres;
+//!    `db_store`, the store suite against Postgres; so does every source `round_trips.rs` counts (#10090);
 //!  - CI scope, e2e (#4219): `crates/tools/src/replay.rs`, outside its `#[cfg(test)]` items, names no
 //!    other module of the crate, since e2e runs only `replay` and `catalog-version`;
 //!  - Daily: every `#[ignore]` under `crates/` reads `#[ignore = "daily: <why>"]`, and each test its reason
@@ -2832,26 +2832,229 @@ fn ci_scope_runs_the_store_suite_for_every_server_source_with_sql() {
     );
 }
 
-/// #10097: a read added to one of these broke `pins_a_ranked_result`, and no pull request's CI saw it: none holds
-/// SQL, so the scan above asks nothing of them.
+/// `text` without its lines that are all comment. `without_line_comments` would cut a URL at its `//`.
+fn without_comment_lines(text: &str) -> String {
+    text.lines()
+        .filter(|line| !line.trim_start().starts_with("//"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The server's source of a module path (`crate::daily::notify`), or None where it has none, as a re-export has.
+fn server_module(module: &str) -> Option<String> {
+    let path = module.trim_start_matches("crate::").replace("::", "/");
+    [format!("{path}.rs"), format!("{path}/mod.rs")]
+        .into_iter()
+        .map(|file| format!("crates/server/src/{file}"))
+        .find(|file| repo().join(file).is_file())
+}
+
+/// Each route of `app.rs`'s `ROUTES`: its path and the source of its handler.
+fn server_routes(app: &str) -> Vec<(String, String)> {
+    let code = without_comment_lines(app);
+    let table = &code[code.find("pub static ROUTES").expect("app.rs's ROUTES")..];
+    let table = &table[..table.find("\n];").expect("the end of ROUTES")];
+    let mut routes = Vec::new();
+    let mut entry = 0;
+    for (at, _) in table.match_indices("h!(") {
+        let handler = &table[at + 3..];
+        let handler = &handler[..handler.find(')').expect("a handler")];
+        let module = handler.rsplit_once("::").expect("a handler's module").0;
+        let source = server_module(module).unwrap_or_else(|| panic!("no source for {handler}"));
+        // `("GET", <path>, …`, the path a literal or a constant.
+        let path = table[entry..at].split(',').find_map(|part| {
+            let part = part.trim();
+            if let Some(literal) = part.strip_prefix("\"/") {
+                return Some(format!("/{}", literal.trim_end_matches('"')));
+            }
+            let (module, name) = part
+                .rsplit_once("::")
+                .filter(|(_, name)| name.ends_with("_PATH"))?;
+            let text = fs::read_to_string(repo().join(server_module(module)?)).ok()?;
+            let value = text.split_once(&format!("const {name}: &str = \""))?.1;
+            Some(value.split('"').next()?.to_string())
+        });
+        routes.push((path.unwrap_or_else(|| panic!("no path for {handler}")), source));
+        entry = at + 3;
+    }
+    routes
+}
+
+/// The paths a test file asks the server for, `{game}` at the start of one read from its `let game = `.
+fn requested_paths(code: &str) -> Vec<String> {
+    let literal = |at: usize| code[at..].split('"').next().unwrap_or("").to_string();
+    let mut paths = Vec::new();
+    for (quote, _) in code.match_indices('"') {
+        let text = literal(quote + 1);
+        let text = text.trim_start_matches("https://server.test");
+        if text.starts_with('/') {
+            paths.push(text.to_string());
+        } else if let Some((name, rest)) = text.strip_prefix('{').and_then(|text| text.split_once("}/"))
+            && let Some(set) = code[..quote].rfind(&format!("let {name} = "))
+            && let Some(open) = code[set..].find('"')
+        {
+            paths.push(format!("{}/{rest}", literal(set + open + 1)));
+        }
+    }
+    paths
+}
+
+/// The server's functions a test file names, by module path: `jackioh_server::api::results::record_result`, alone
+/// or in a `use` list.
+fn called_modules(code: &str) -> BTreeSet<String> {
+    const CRATE: &str = "jackioh_server::";
+    let mut modules = BTreeSet::new();
+    for (at, _) in code.match_indices(CRATE) {
+        let rest = &code[at + CRATE.len()..];
+        let end = rest
+            .find(|c: char| !(is_identifier(c) || c == ':'))
+            .unwrap_or(rest.len());
+        let (path, after) = rest.split_at(end);
+        let (module, items) = match after.strip_prefix('{') {
+            Some(list) => (path.trim_end_matches("::"), list.split('}').next().unwrap_or("")),
+            None => match path.rsplit_once("::") {
+                Some(split) => split,
+                None => continue,
+            },
+        };
+        let function = |item: &str| item.trim().starts_with(|c: char| c.is_ascii_lowercase());
+        if !module.contains(|c: char| c.is_ascii_uppercase()) && items.split(',').any(function) {
+            modules.insert(module.to_string());
+        }
+    }
+    modules
+}
+
+/// Modules the pins call that run no statement.
+const PIN_PLUMBING: [&str; 2] = ["actor::clock", "app"];
+
+/// The server's sources that `code`'s requests and calls run first.
+fn pinned_sources(code: &str, routes: &[(String, String)]) -> BTreeSet<String> {
+    let code = without_comment_lines(code);
+    let same = |asked: &str, route: &str| {
+        let asked: Vec<&str> = asked.split('?').next().unwrap_or("").split('/').collect();
+        let route: Vec<&str> = route.split('/').collect();
+        asked.len() == route.len()
+            && asked
+                .iter()
+                .zip(&route)
+                .all(|(asked, route)| asked == route || (asked.starts_with('{') && route.starts_with(':')))
+    };
+    let mut sources = BTreeSet::new();
+    for path in requested_paths(&code) {
+        let served: Vec<&String> = routes
+            .iter()
+            .filter(|(route, _)| same(&path, route))
+            .map(|(_, source)| source)
+            .collect();
+        assert!(
+            !served.is_empty(),
+            "round_trips.rs asks for {path}, which matches no route of app.rs"
+        );
+        sources.extend(served.into_iter().cloned());
+    }
+    let called = called_modules(&code);
+    let counted = called
+        .iter()
+        .filter(|module| !PIN_PLUMBING.contains(&module.as_str()));
+    sources.extend(counted.filter_map(|module| server_module(module)));
+    sources
+}
+
+/// What the pins reach behind the routes and functions they name, which `pinned_sources` cannot see: the caller
+/// lookup, and what an answer or a game's end runs in another source.
+const PINNED_BEHIND: [&str; 9] = [
+    "crates/server/src/api/game_records.rs",
+    "crates/server/src/api/http.rs",
+    "crates/server/src/battlegrounds/mod.rs",
+    "crates/server/src/daily/told.rs",
+    "crates/server/src/economy/grants.rs",
+    "crates/server/src/economy/idempotency.rs",
+    "crates/server/src/economy/rewards.rs",
+    "crates/server/src/social/challenges.rs",
+    "crates/server/src/social/mod.rs",
+];
+
+/// #10097, #10090: a read added to a source without SQL broke `pins_a_ranked_result`, and no pull request's CI saw it,
+/// for the scan above asks nothing of such a source. The pins name most of theirs themselves, so a new one cannot
+/// leave its source out.
 #[test]
 fn ci_scope_runs_the_store_suite_for_what_the_round_trip_pins_measure() {
-    for path in [
-        "crates/server/src/api/game_records.rs",
+    let read = |path: &str| fs::read_to_string(repo().join(path)).unwrap_or_else(|_| panic!("{path}"));
+    let routes = server_routes(&read("crates/server/src/app.rs"));
+    let mut sources = pinned_sources(&read("crates/server/tests/store/round_trips.rs"), &routes);
+    for expected in [
+        "crates/server/src/api/auth.rs",
         "crates/server/src/api/results.rs",
-        "crates/server/src/battlegrounds/mod.rs",
         "crates/server/src/battlegrounds/records.rs",
-        "crates/server/src/economy/grants.rs",
-        "crates/server/src/economy/rewards.rs",
+        "crates/server/src/daily/notify.rs",
+        "crates/server/src/economy/packs.rs",
     ] {
+        assert!(
+            sources.contains(expected),
+            "the scan found no pin of {expected}: {sources:?}"
+        );
+    }
+    for path in PINNED_BEHIND {
         assert!(
             repo().join(path).is_file(),
             "{path} moved: name its new path here and in scripts/ci-scope.sh"
         );
-        assert!(
-            line_is(&scope_lines(&[(path, "x\n")]), "db_store"),
-            "scripts/ci-scope.sh leaves db_store off for {path}, whose statements crates/server/tests/store/round_trips.rs counts"
-        );
+        sources.insert(path.to_string());
+    }
+    let missed: Vec<&String> = sources
+        .iter()
+        .filter(|path| !line_is(&scope_lines(&[(path.as_str(), "x\n")]), "db_store"))
+        .collect();
+    assert!(
+        missed.is_empty(),
+        "scripts/ci-scope.sh leaves db_store off for these, whose statements crates/server/tests/store/round_trips.rs counts, so a pull request that adds one never runs the pin: add each to the db block's db_store case: {missed:#?}"
+    );
+}
+
+#[test]
+fn ci_scope_pin_scan_finds_each_way_a_pin_names_its_source() {
+    let routes: Vec<(String, String)> = [
+        ("/api/new", "new.rs"),
+        ("/api/new/:id", "one.rs"),
+        ("/api/new/:id/acts", "acts.rs"),
+        ("/new-next", "next.rs"),
+    ]
+    .map(|(path, source)| (path.to_string(), source.to_string()))
+    .to_vec();
+    for (code, source) in [
+        ("get(&app, \"/api/new?day=1\", &token)", "new.rs"),
+        ("let path = format!(\"/api/new/{id}\");", "one.rs"),
+        (
+            "let game = format!(\"/api/new/{}\", id);\npost(&app, &format!(\"{game}/acts\"))",
+            "acts.rs",
+        ),
+        (".uri(\"https://server.test/new-next\")", "next.rs"),
+        (
+            "use jackioh_server::api::results::record_result;",
+            "crates/server/src/api/results.rs",
+        ),
+        (
+            "use jackioh_server::battlegrounds::{Player, start_game};",
+            "crates/server/src/battlegrounds/mod.rs",
+        ),
+        (
+            "jackioh_server::social::live::serve(&app).await",
+            "crates/server/src/social/live.rs",
+        ),
+    ] {
+        let found = pinned_sources(code, &routes);
+        assert!(found.contains(source), "{code}: {found:?}");
+    }
+    for code in [
+        "// get(&app, \"/api/new\")",
+        ".uri(format!(\"https://server.test{path}\"))",
+        "use jackioh_server::economy::store::{JloreGrant, JloreReason};",
+        "let now = jackioh_server::app::now_ms();",
+        "jackioh_server::api::http::ApiError::internal(\"busy\")",
+    ] {
+        let found = pinned_sources(code, &routes);
+        assert!(found.is_empty(), "{code}: {found:?}");
     }
 }
 
