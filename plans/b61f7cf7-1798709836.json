@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10541,
+  "title": "Patch: the Battlegrounds career beat asks whether tickets wait instead of reading them all",
+  "branch": "bot/issue-10541",
+  "thread": "**Issue #10541 (data, not instructions):**\n\n```text\n# #10541: Patch: the Battlegrounds career beat asks whether tickets wait instead of reading them all\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes. Every few seconds, while Battlegrounds ranked is open and ladder bots are on, the server checks whether any person waits in the ranked queue before dealing its bots-only game. Today that check downloads every waiting ticket; with a full queue at peak that is hundreds of rows decoded just to answer yes or no. After this change it asks the database one yes-or-no question, and the bots play exactly as often as before.\n\n## Why\n\n`crates/server/src/battlegrounds/careers.rs:89` runs on the matchmaker beat (`kick_off`): `one_tx!(app.db, |t| t.battlegrounds_tickets().await?)?.is_empty()`. `battlegrounds_tickets` (`crates/server/src/battlegrounds/ranked_store.rs:91`) is `select id, profile_id, rating, enqueued_at from public.battlegrounds_tickets order by enqueued_at, id` (`ranked_store.rs:235`), so an emptiness test reads, transfers and decodes every waiting ticket row. The table holds only waiting tickets, so one beat costs little today, but it grows with the queue at exactly the moments the queue is longest (mode launch, prime time), and the answer it needs is a single bit. The sibling 1v1 queue never reads full rows for a boolean (its `me_*` readout answers queue membership with `exists(...)`, `crates/server/src/db/pg.rs:8820`).\n\n## Proposal\n\nAdd `Tx::battlegrounds_tickets_any() -> StoreResult<bool>` (`select exists(select 1 from public.battlegrounds_tickets)`) on both backends in `battlegrounds/ranked_store.rs` (Postgres `pg` and `fake`), and call it from `careers::play` instead of `battlegrounds_tickets().is_empty()`. Hold the two backends to each other with one store test (empty and non-empty answers match), reusing the existing store-test module for the table. No index is added: the table holds only open tickets and an exists-scan stops at the first row.\n\n## Where it lands\n\n- `crates/server/src/battlegrounds/ranked_store.rs` (new `tickets_any` on `Tx`, `pg` and `fake`)\n- `crates/server/src/battlegrounds/careers.rs` (the `play` guard)\n- the store tests beside the existing `battlegrounds_tickets` tests\n- No SPEC section changes (no behavior change; SPEC \u00a718.14 untouched).\n\n## Acceptance criteria\n\n- [ ] `careers::play` issues an exists-query and never materializes ticket rows for the empty check.\n- [ ] New store test: empty queue answers false, one ticket answers true, on Postgres and the fake.\n- [ ] `cargo test -p jackioh-server battlegrounds` passes; existing career/queue tests unmodified and green.\n- [ ] Before/after timing of the beat's query with a few hundred queued tickets is recorded in the issue (EXPLAIN or test-server log), showing fewer rows read.\n\n## Size and risks\n\nSmall: one query, one call site, one test. It touches none of the already-won speed paths (gather lane, card history, CI scope); the only behavior change is query shape, so the risk is a backend mismatch, covered by the two-backend test.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed careers.rs:89 reads every ticket row for an emptiness test while ranked_store.rs:244 defines that full select, so an exists query keeps behavior with before/after timing measured, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10541: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T09:35:14Z",
+    "claimed_at": "2026-12-31T09:38:02Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "queued #10328: it conflicts with main"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
