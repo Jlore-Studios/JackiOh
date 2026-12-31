@@ -14344,36 +14344,32 @@
     "10503": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-31T02:32:57Z",
+      "feedback_since": "2026-12-31T04:12:40Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10498,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The R10405000 note is spliced into the middle of the intro's list of flags, so the sentence defining `selfHarm` and `selfKill` is broken and reads as if held cards are exempt from those flags too, which the ruling denies.",
-          "evidence": "Cell 0 on the base reads: 'A card is flagged `error` (...), `timeout` (...), `neverPlayed` (..., R2425000), `selfHarm` (...) or `selfKill` (...).' It now reads: '`neverPlayed` (..., R2425000). A card the AI holds back on purpose is never flagged `neverPlayed` ...: the hold lists (...) exempt it (R10405000),\\n`selfHarm` (plays that lowered ...) or\\n`selfKill` (enough plays on which the AI lost the game).' The list ends at `neverPlayed`, and `selfHarm` and `selfKill` hang off 'exempt it (R10405000),'. spec/rulings/R10405000.md, 'Leaves alone', says `error`, `timeout`, `selfHarm` and `selfKill` are unchanged for held cards. Fix: restore the comma after 'R2425000)' so the original list is intact, and move the whole 'A card the AI holds back on purpose ... exempt it (R10405000).' sentence to after '`selfKill` (enough plays on which the AI lost the game).' and before 'A card that was never affordable'. Keep one R10405000 in the cell, since the new test counts at least 4 across the markdown.",
-          "severity": "blocking",
-          "where": "analysis/notebooks/03-ai-sweep-and-generations.ipynb:8"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-31T04:08:44Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52899529508",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-31T04:12:40Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
