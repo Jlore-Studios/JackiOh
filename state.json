@@ -14492,7 +14492,8 @@
     "10511": {
       "owner": "muse-3",
       "owner_since": "2026-12-31T04:15:44Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10512": {
       "owner": "muse-3",
@@ -69371,13 +69372,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -70767,6 +70761,13 @@
         "at": "2026-12-31T04:16:04Z",
         "number": 10510,
         "title": "Patch: the duel board loads the Jlards shop and queue UI only in a Jlards game",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T04:16:12Z",
+        "number": 10511,
+        "title": "Patch: the three Hand empty wordings read from one place",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
