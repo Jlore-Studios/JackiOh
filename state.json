@@ -17840,6 +17840,7 @@
         "tier": "medium",
         "why": "No hard line holds: single-crate deterministic puzzle path, not engine rules, AI, cross-crate design, migration, or big, so medium."
       },
+      "last_findings": [],
       "live": "building",
       "owner": "",
       "planned_at": "2026-12-31T13:19:27Z",
