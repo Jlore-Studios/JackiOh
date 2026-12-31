@@ -50,6 +50,7 @@ pub mod economy;
 // Duos co-op (Fullsend SPEC S6).
 pub mod duos;
 pub mod env;
+pub mod jlore;
 pub mod loadout;
 pub mod lobby;
 pub mod loops;

@@ -1,4 +1,4 @@
--- §9.4, migration 0146 (R10417000, R10417004, #10417): a device account is named Guest#n and stays apart from
+-- §9.4, migration 0147 (R10417000, R10417004, #10417): a device account is named Guest#n and stays apart from
 -- people's names, its key is stored as a hash only, one key opens one account, no client role reaches the table,
 -- and it goes with its profile.
 \set ON_ERROR_STOP on

@@ -516,7 +516,8 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
     section(
       "AI opponents",
       "<p>When no one near your rank is available, ranked or a Rush battle may match you against an AI " +
-        "opponent. Nothing in the game marks which opponents are AI.</p>",
+        "opponent. A ranked Battlegrounds lobby may fill its empty seats with AI opponents. Nothing in the game " +
+        "marks which opponents are AI.</p>",
     ) +
     section(
       "No guarantees",

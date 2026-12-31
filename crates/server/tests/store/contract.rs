@@ -19059,7 +19059,7 @@ mod r8984000_own_games {
     );
 }
 
-/// Device accounts (migration 0146, #10417).
+/// Device accounts (migration 0147, #10417).
 mod r10417000_device_accounts {
     use super::*;
     use jackioh_server::device_accounts::store::DeviceAccount;
