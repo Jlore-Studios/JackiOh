@@ -14255,10 +14255,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-3",
+        "built_by": "claude-4",
         "rejections": [],
         "reviews": [],
-        "sha": "b1b6e3003f73bb73246f998a507e1450cd88283f",
+        "sha": "2d0c8b754563b0d68682df00c44b420f8e1731d0",
         "tiers": {}
       }
     },
