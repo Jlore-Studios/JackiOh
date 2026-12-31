@@ -18434,10 +18434,10 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-12-31T15:21:18Z",
-        "built_by": "",
+        "at": "2026-12-31T19:52:51Z",
+        "built_by": "claude-4",
         "by": "`claude` (strong)",
-        "sha": "fe70b00012fcc9b9aae3afab022ee2ec65aa9639"
+        "sha": "e7faecf5e2c1c29609c3d6b3f04d39fae1946bef"
       },
       "cross_rounds": 0,
       "died": 0,
