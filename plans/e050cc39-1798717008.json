@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10556,
+  "title": "Patch: a Battlegrounds hero-power cooldown badge counts down instead of naming its round",
+  "branch": "bot/issue-10556",
+  "thread": "**Issue #10556 (data, not instructions):**\n\n```text\n# #10556: Patch: a Battlegrounds hero-power cooldown badge counts down instead of naming its round\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen your hero power is recharging, the little badge under its icon says something like \u201cRound 6\u201d \u2014 an absolute round number. The same screen's header says \u201cRound 4\u201d for the current round, and opening the power's details says \u201cUsable again in 2 rounds\u201d. So one badge, one header and one note use three phrasings for a single fact, and the badge's \u201cRound 6\u201d reads as if it means now. After this change the badge counts down like the note does (\u201cNext round\u201d, otherwise \u201cIn 2 rounds\u201d), and both badge spots share one piece of code so they can never drift apart again.\n\n## Why\nThe shop badge ([HeroSeat.tsx](/home/runner/work/_temp/work/suggest/apps/web/src/battlegrounds/shop/HeroSeat.tsx), lines 36\u201344) and the fight badge ([FightStrip.tsx](/home/runner/work/_temp/work/suggest/apps/web/src/battlegrounds/fight/FightStrip.tsx), lines 32\u201340) render the identical ternary: `rounds === 1 ? \u201cNext round\u201d : \u201cRound {powerRound}\u201d`, where `powerRound` is the absolute future round. The relative figure already exists beside it: `ownPowerShowing` ([bgIcons.tsx](/home/runner/work/_temp/work/suggest/apps/web/src/battlegrounds/bgIcons.tsx), line 247) computes `roundsLeft = powerRound \u2212 round`, and the overlay/note ([bgIcons.tsx](/home/runner/work/_temp/work/suggest/apps/web/src/battlegrounds/bgIcons.tsx), lines 260\u2013264, and `powerWords` lines 226\u2013230) says \u201cUsable again next round\u201d / \u201cUsable again in {count} rounds\u201d. Meanwhile the fight header ([FightScreen.tsx](/home/runner/work/_temp/work/suggest/apps/web/src/battlegrounds/FightScreen.tsx), line 198) uses the very same `t(\"Round {round}\")` key for the *current* round, so translators cannot even tell the two meanings apart. This is distinct from #10448 (which covers whether labels/badges are translated, not what the badge says) and from the shop-clock work (#10474, #10479).\n\n## Proposal\nAdd one shared badge component (next to `ownPowerShowing` in `bgIcons.tsx`) that takes `roundsLeft` and renders nothing when it is 0 with no uses left, \u201cNext round\u201d when it is 1, and a relative \u201cIn {count} rounds\u201d otherwise; render it from both `HeroSeat.tsx` and `FightStrip.tsx`, deleting the duplicated ternary. Keep the overlay/note wording as the reference phrasing.\n\n## Where it lands\n- `apps/web/src/battlegrounds/bgIcons.tsx` (new shared badge; `ownPowerShowing` already computes `roundsLeft`)\n- `apps/web/src/battlegrounds/shop/HeroSeat.tsx` (use it)\n- `apps/web/src/battlegrounds/fight/FightStrip.tsx` (use it)\n- Unit tests beside each (badge text per `roundsLeft` 0/1/N; both sites render the shared badge)\n- SPEC \u00a718 if it names the badge (check; change spec only if it does)\n\n## Acceptance criteria\n- [ ] With a power ready in 2 rounds, the shop badge and the fight badge both read relatively (no absolute \u201cRound N\u201d on either)\n- [ ] With a power ready next round, both badges read \u201cNext round\u201d\n- [ ] The header's current-round \u201cRound N\u201d is untouched and no longer collides with a badge\n- [ ] The icon's note/overlay wording is unchanged\n- [ ] `pnpm --dir apps/web test` files touched pass; `cargo jackioh spec check` passes if a ruling/spec line was cited\n\n## Size and risks\nSmall: two call sites, one new component, unit tests only. No new bundle chunk, no lazy boundary moved, no timer or repaint cadence changed, so none of the measured wins (CI scope, gather lane, card history) are touched. Overlap risk is #10448 (open, badges i18n): that work translates badge strings, this one changes the English source phrasing \u2014 if both land, the translation follows the new source string in the usual pass.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Both badges render absolute Round N (HeroSeat.tsx:41 and FightStrip.tsx:38) while bgIcons.tsx:227 keeps the relative count, so one shared countdown unifies them, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10556: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10556: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T11:29:48Z",
+    "claimed_at": "2026-12-31T11:37:37Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
