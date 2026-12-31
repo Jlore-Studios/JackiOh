@@ -22939,9 +22939,11 @@
         "by": "`claude` (strong)",
         "sha": "01494a3e7c9d46505d86c0475e19eb42369556d5"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T23:04:39Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T23:43:43Z",
         "family": "claude",
@@ -22951,6 +22953,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; cat scripts/failures.py; ls crates/tools/tests\"}\n- Bash: {\"command\": \"wc -l crates/tools/tests/triage.rs; sed -n 1,140p crates/tools/tests/triage.rs; grep -n \\\"fn \\\\|duos\\\\|jlards\\\" crates/tools/tests/triage.rs\"}\n- Bash: {\"command\": \"grep -n \\\"changed_bg\\\\|changed battlegrounds\\\\|reproduce\\\\|changed-bg\\\\|failures_py_pattern\\\\|a_pair_report\\\" crates/tools/src/fuzz.rs; grep -n \\\"fn play_forced\\\\|named\\\\|changed-bg\\\" -A\u2026\n- Bash: {\"command\": \"sed -n 1,300p scripts/failures.py\"}\n- Bash: {\"command\": \"sed -n 300,700p scripts/failures.py\"}\n- Bash: {\"command\": \"sed -n 120,135p crates/tools/src/fuzz.rs; sed -n 770,870p crates/tools/src/fuzz.rs; sed -n 5470,5520p crates/tools/src/fuzz.rs; sed -n 10880,10990p crates/tools/src/fuzz.rs; grep -n \\\"a_\u2026\n- Bash: {\"command\": \"sed -n 425,572p crates/tools/tests/triage.rs; sed -n 280,352p crates/tools/tests/triage.rs\"}\n- Bash: {\"command\": \"grep -n \\\"let named\\\\|named = |\\\\|fn pool_error\\\" -B3 -A8 crates/tools/src/battlegrounds.rs | sed -n 1,80p; grep -n \\\"catch_unwind\\\" crates/tools/src/battlegrounds.rs; grep -n \\\"fn play_\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='scripts/failures.py'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nrep(\\\"\\\"\\\" (`seed N: \\u2026`), fused pairs and carried\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test triage 2>&1 | tail -50; cargo test -p jackioh-tools --bin jackioh changed_bg_rotation_is_bounded_and_folds 2>&1 | tail -8; cargo test -p jackioh-tools \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='scripts/failures.py'\\ns=open(p).read()\\na=s.index(\\\"Each failure carries the command\\\");b=s.index(\\\"A job that ran out of time ends\\\")\\ns=s[:a]+\\\"\\\"\\\"Each failure c\u2026\n- said: The change is built and its tests and checks pass. I'm saving the notes, then writing the report.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDone: plan implemented in scripts/failures.py, triage.rs, fuzz.rs (test pin). All checks run are green. Nothing left.\\n\\n## Log\\n- Implemented p\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the failure triage files the changed-Battlegrounds rotation's lobbies\"} --> `scripts/failures.py` now files each failed lobby of the changed-Battlegrounds rotation, with that lobby's own `battlegrounds sim` command as its replay. Before, a red fuzz gate\u2026"
       },
+      "interruptions": 0,
       "issue": 10683,
       "kind": "review",
       "live": "reviewing",
