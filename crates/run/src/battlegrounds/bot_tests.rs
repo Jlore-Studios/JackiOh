@@ -11,7 +11,7 @@ use super::{
 };
 use crate::config::{
     BG_BOT_GIANT, BG_BOT_GOLD, BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_BOT_STAT, BG_BOT_TASTE_TRIBE,
-    BG_BOT_TIER_ROUNDS, BG_HAND_MAX, BG_LANES, BG_ROUNDS_MAX,
+    BG_BOT_TIER_ROUNDS, BG_HAND_MAX, BG_LANES, BG_ROUNDS_MAX, BG_TIER_MAX,
 };
 
 const BEST: usize = BG_BOT_NOISE.len();
@@ -375,10 +375,11 @@ fn a_bot_prices_a_power_on_the_board_after_the_sale() {
     assert!(sells(worth(BG_LANES - 2)));
 }
 
-/// The gold a sale brings would go to the next tier first, and the power still wait.
+/// The gold a sale brings goes to the next tier first, and the power still waits: due, the sale pays for
+/// the tier.
 #[test]
-fn a_bot_does_not_sell_into_its_next_tier() {
-    let first = |round: i32| {
+fn a_bot_sells_for_its_next_tier_before_its_power() {
+    let play_out = |round: i32| {
         let mut lobby = bare("tier", 1, 0);
         lobby.state.round = round;
         let view = bg_view(&lobby.state, &lobby.content, 0);
@@ -386,11 +387,121 @@ fn a_bot_does_not_sell_into_its_next_tier() {
         let (mut lobby, token) = short_of_a_power("tier", 1, price, feast("power"));
         lobby.state.round = round;
         let first = bg_bot_action(&lobby.state, &lobby.content, 0, BEST);
-        first == Some(BgAction::Sell { uid: token })
+        let done = plays(&mut lobby, BEST);
+        (first == Some(BgAction::Sell { uid: token }), done)
     };
     let due = BG_BOT_TIER_ROUNDS[0];
-    assert!(first(due - 1), "not due yet, so the power is next");
-    assert!(!first(due));
+    let (sold, done) = play_out(due - 1);
+    assert!(sold, "not due yet, so the power is next");
+    assert!(
+        done.iter()
+            .any(|action| matches!(action, BgAction::HeroPower { .. })),
+        "{done:?}"
+    );
+    assert!(
+        !done
+            .iter()
+            .any(|action| matches!(action, BgAction::TierUp { .. })),
+        "{done:?}"
+    );
+    let (sold, done) = play_out(due);
+    assert!(sold, "due, so the tier is next");
+    assert_eq!(done[1], BgAction::TierUp { tier: 2 }, "{done:?}");
+}
+
+/// Seat 0 at `tier` on `round` with a full board, an empty shop and no usable power: the lobby and its token.
+fn tier_lobby(seed: &str, tier: i32, round: i32, gold: i32) -> (Lobby, u32) {
+    let mut lobby = bare(seed, tier, gold);
+    lobby.state.round = round;
+    lobby.seat_mut(0).hero = Some("bg-hero-big-d-fender".into());
+    for (id, lane) in STRONG.into_iter().take(BG_LANES - 1).zip(1..) {
+        lobby.field(0, id, lane);
+    }
+    let token = lobby.field(0, "bg-sheep-token", BG_LANES as i32);
+    lobby.with(|table| {
+        let units = std::mem::take(&mut table.seat_mut(0).shop.units);
+        let spell = table.seat_mut(0).shop.spell.take();
+        let backrow = table.seat_mut(0).shop.backrow.take();
+        for card in units.iter().chain(spell.as_ref()).chain(backrow.as_ref()) {
+            table.give_back(card);
+        }
+    });
+    (lobby, token)
+}
+
+#[test]
+fn a_bot_sells_its_weakest_to_stay_on_its_tier_curve() {
+    let due = BG_BOT_TIER_ROUNDS[1];
+    let (mut lobby, token) = tier_lobby("tier-curve", 2, due, 0);
+    let view = bg_view(&lobby.state, &lobby.content, 0);
+    let price = view.own.shop.tier_up_price.expect("a next tier");
+    let sale = view
+        .own
+        .board
+        .iter()
+        .flatten()
+        .find(|card| card.uid == token)
+        .expect("token")
+        .gold;
+    lobby.seat_mut(0).gold = price - sale;
+    let first = bg_bot_action(&lobby.state, &lobby.content, 0, BEST);
+    assert_eq!(
+        first,
+        Some(BgAction::Sell { uid: token }),
+        "one short of a due tier"
+    );
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done[0], BgAction::Sell { uid: token }, "{done:?}");
+    assert!(done.contains(&BgAction::TierUp { tier: 3 }), "{done:?}");
+}
+
+#[test]
+fn a_bot_does_not_sell_for_a_tier_before_it_is_due() {
+    let due = BG_BOT_TIER_ROUNDS[1];
+    let (mut lobby, token) = tier_lobby("tier-early", 2, due - 1, 0);
+    let view = bg_view(&lobby.state, &lobby.content, 0);
+    let price = view.own.shop.tier_up_price.expect("a next tier");
+    let sale = view
+        .own
+        .board
+        .iter()
+        .flatten()
+        .find(|card| card.uid == token)
+        .expect("token")
+        .gold;
+    lobby.seat_mut(0).gold = price - sale;
+    let first = bg_bot_action(&lobby.state, &lobby.content, 0, BEST);
+    assert!(!matches!(first, Some(BgAction::Sell { .. })), "{first:?}");
+}
+
+#[test]
+fn a_bot_does_not_sell_for_a_tier_at_top_or_when_no_sale_bridges() {
+    let (lobby, _) = tier_lobby("tier-top", BG_TIER_MAX, BG_BOT_TIER_ROUNDS[4], 0);
+    assert!(
+        bg_view(&lobby.state, &lobby.content, 0)
+            .own
+            .shop
+            .tier_up_price
+            .is_none()
+    );
+    let first = bg_bot_action(&lobby.state, &lobby.content, 0, BEST);
+    assert!(!matches!(first, Some(BgAction::Sell { .. })), "{first:?}");
+
+    let due = BG_BOT_TIER_ROUNDS[1];
+    let (mut lobby, _) = tier_lobby("tier-far", 2, due, 0);
+    let view = bg_view(&lobby.state, &lobby.content, 0);
+    let price = view.own.shop.tier_up_price.expect("a next tier");
+    let sale = view
+        .own
+        .board
+        .iter()
+        .flatten()
+        .map(|card| card.gold)
+        .min()
+        .expect("a board");
+    lobby.seat_mut(0).gold = price - sale - 1;
+    let first = bg_bot_action(&lobby.state, &lobby.content, 0, BEST);
+    assert!(!matches!(first, Some(BgAction::Sell { .. })), "{first:?}");
 }
 
 /// Field Spells on every slot, so no Unit has room there.

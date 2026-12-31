@@ -242,6 +242,7 @@ impl Bot<'_> {
             .or_else(|| self.tier_up())
             .or_else(|| good(BG_BOT_LOOK).map(|(_, action)| action))
             .or_else(|| self.sell_to_afford())
+            .or_else(|| self.sell_to_tier())
             .or_else(|| self.sell_to_use())
             .or_else(|| self.refresh(BG_UNIT_PRICE))
             .or_else(|| good(1).map(|(_, action)| action))
@@ -611,12 +612,30 @@ impl Bot<'_> {
         self.content.heroes.get(self.seat.hero.as_ref()?)?.power.price
     }
 
+    /// Whether the next tier is due by the curve, a round later for a hero about to go out.
+    fn tier_due(&self) -> bool {
+        let Some(due) = BG_BOT_TIER_ROUNDS.get(self.seat.tier as usize - 1) else {
+            return false;
+        };
+        let late = self.of(&BG_BOT_TIER_LAG) + i32::from(self.in_danger());
+        self.view.round >= due + late
+    }
+
+    /// A gold short of a due tier: the Unit it would miss least pays for it.
+    fn sell_to_tier(&self) -> Option<BgAction> {
+        let price = self.own.shop.tier_up_price?;
+        if !self.tier_due() {
+            return None;
+        }
+        let (_, unit) = self.least_missed(|_| true)?;
+        (price > self.own.gold && price <= self.own.gold + unit.gold)
+            .then_some(BgAction::Sell { uid: unit.uid })
+    }
+
     /// By the curve, a round later for a hero about to go out.
     fn tier_up(&self) -> Option<BgAction> {
         let price = self.own.shop.tier_up_price?;
-        let due = BG_BOT_TIER_ROUNDS.get(self.seat.tier as usize - 1)?;
-        let late = self.of(&BG_BOT_TIER_LAG) + i32::from(self.in_danger());
-        (self.view.round >= due + late && self.own.gold >= price).then_some(BgAction::TierUp {
+        (self.tier_due() && self.own.gold >= price).then_some(BgAction::TierUp {
             tier: self.seat.tier + 1,
         })
     }
