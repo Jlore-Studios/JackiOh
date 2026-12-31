@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10633,
+  "title": "Patch: jlards-sim plays the shops that hold the named cards",
+  "branch": "bot/issue-10633",
+  "thread": "**Issue #10633 (data, not instructions):**\n\n```text\n# #10633: Patch: jlards-sim plays the shops that hold the named cards\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTuning how one card behaves in the Jlards shop \u2014 what it is worth buying, and when \u2014 is guesswork today: the tuner plays 400 full games and hopes the card's pile shows up often enough to read. After this change, the tuner names the card and both builds play only games whose shops hold it, and the existing compare tool judges the two builds head to head.\n\n## Why\n\n- Forced single-card screening exists only for duel games: `stats --force` (training/improve.md:48), while a Jlards-confined change takes none of the duel screens (training/improve.md:54) and gets the 400-game Jlards screen (training/improve.md:166-200), where the control won 298 of 400 \u2014 about 100 games left for a better build to flip \u2014 so a card held in few shops reads `inconclusive`.\n- The fuzz already computes exactly the seeds this needs: `jlards_shops`/`jlards_rotation_seeds` (crates/tools/src/fuzz.rs:573-614) pick shops holding each changed id (`CHANGED_JLARDS_DEALS_PER_CARD`, crates/tools/src/fuzz.rs:1266), but serve them to random-policy games only (crates/tools/src/fuzz.rs:215), whose policy may never buy the card (crates/tools/src/fuzz.rs:634).\n- `jlards-sim` takes `--seed`/`--from`/`--games` only (training/improve.md:188-194); it has no card picker. This is not #5534 reworded: that was duel forced pairs, which exist (R1284000). The shop economy is the case left \u2014 Duos needs none, since its seats play builder-dealt duel decks (crates/ai/src/duos.rs:1292) and the builder already forces includes (crates/ai/src/deck.rs:99).\n- No open issue or pull request does this (checked the full list: shop-aware screening appears only as the fuzz's random-policy rotation, #10494).\n\n## Proposal\n\n- Share the holding-seed picker out of the fuzz (a helper both callers use) and add `--cards` to `jlards-sim`: it plays the rotation seeds holding the named ids instead of a `--from` run, erroring when an id is held nowhere.\n- Document it in training/improve.md's Jlards screen section as the forced screen for a change confined to one card's shop behavior, read with `jlards-compare` across builds like a code change's run.\n- Cover it with unit tests for the seed picking (a small id set over the first search seeds) and a 2-game end-to-end run at `@quick` policies.\n\n## Where it lands\n\n- crates/tools/src/jlards_sim.rs (the flag and the run), crates/tools/src/fuzz.rs (the shared picker), training/improve.md (the screen doc), crates/ai untouched (policies already parse per-card weights).\n- SPEC \u00a719 (Jlards mode) and \u00a79.9 (the practice AI and its screens, \u00a719.7).\n\n## Acceptance criteria\n\n- [ ] `jlards-sim --cards <id> --games N` plays only seeds whose shops hold `<id>`, and refuses an id no searched seed holds.\n- [ ] The same `--seed` plays identical shops on both builds, so `jlards-compare` pairs them game by game.\n- [ ] training/improve.md names this run as the screen for a one-card shop change, with its keep rule.\n- [ ] New unit tests pass; `cargo test -p jackioh-tools jlards` is green.\n\n## Size and risks\n\n- Medium: a flag, a moved picker, docs, tests. It slows nothing on any pull request: screens run on demand, never per pull request (training/improve.md:199), and the picker scans shops without playing games.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed on main: jlards-sim takes only --seed/--from/--games (jlards_sim.rs:44-65) while the fuzz already picks holding seeds (fuzz.rs:581-614), so a forced --cards screen fills a real gap with no overlap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10633: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T17:37:55Z",
+    "claimed_at": "2026-12-31T17:44:30Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10420 skipped: it waits for #10419 to close first",
+    "#10421 skipped: it waits for #10419, #10420 to close first"
+  ]
+}
