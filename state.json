@@ -72078,16 +72078,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10562": {
-        "at": "2026-12-31T11:49:12Z",
-        "why": "Confirmed perf.rs:19-20 times live bg_content() and seed-quick Jlards games with no frozen record (4 lobbies, 2 games at :94-99); pin reuses the corpus README flow with the same re-pin upkeep as card records."
-      },
-      "10563": {
-        "at": "2026-12-31T11:49:17Z",
-        "why": "Confirmed forge() in battlegrounds/fuzz.rs:346-532 never forges unknown-uid PickFind, unknown-target Play/HeroPower, or TierUp at/below current while lobby.rs refuses each; it completes the duel malformed-action family in the existing driver with no new job."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-30T12:18:31Z",
       "2026-12-30T13:12:50Z",
@@ -72141,7 +72132,9 @@
       "2026-12-31T11:29:42Z",
       "2026-12-31T11:29:42Z",
       "2026-12-31T11:47:28Z",
-      "2026-12-31T11:48:19Z"
+      "2026-12-31T11:48:19Z",
+      "2026-12-31T11:49:19Z",
+      "2026-12-31T11:49:19Z"
     ],
     "decided": [
       {
