@@ -74251,6 +74251,10 @@
       "10612": {
         "at": "2026-12-31T16:28:28Z",
         "why": "Confirmed on main: turnWords.ts:14 says Opponent's turn while clockUrgency.ts:120 and countWords.ts:44 say Their turn, and R439 pins no wording, so unify behind the board's words with t() still at render."
+      },
+      "10613": {
+        "at": "2026-12-31T16:28:33Z",
+        "why": "Confirmed the duplication on main: ShopClock.tsx:11-29 and RushClock.tsx:13-22 both render Time left off the same ceiling math via useVisibleNow, so share one readout keeping each caller's tick and urgent threshold unchanged."
       }
     },
     "auto_approved": [
