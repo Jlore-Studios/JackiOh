@@ -61,6 +61,8 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   // R10420007: play without an account: what a device's account keeps, Cloudflare's check, and the AI opponents of
   // Casual and of an unranked Battlegrounds lobby.
   "2026-12-31/2026-12-31": "b29474851831ed00b747079ec4d33e3d3e30922c8b5913dc2f357b97c1a7e45b",
+  // R10222000: players sign in with a Jlore Studios account, whose own terms and policy both pages name.
+  "2027-01-01/2027-01-01": "f720cc1180a8712bdd4a561610c74589e1e301db952e8154cebaf01702510521",
 };
 
 /**
@@ -132,6 +134,18 @@ describe("the privacy policy", () => {
     expect(page.textContent).not.toMatch(/date of birth|month and year/);
   });
 
+  it("R10222000 R10222004 both pages lead to the Jlore Studios login's own, and the policy says what each deletion takes", () => {
+    render(<TermsRoute />);
+    const terms = screen.getByRole("link", { name: "its terms" });
+    expect(terms).toHaveAttribute("href", "https://account.jlorestudios.com/terms");
+    cleanup();
+    render(<PrivacyRoute />);
+    const policy = within(region("What we collect")).getByRole("link", { name: "privacy policy" });
+    expect(policy).toHaveAttribute("href", "https://account.jlorestudios.com/privacy");
+    expect(region("How long")).toHaveTextContent("is kept free for you until December 31, 2027");
+    expect(region("Your choices")).toHaveTextContent("deletes that account and your data on all our sites, two weeks later");
+  });
+
   it("R757001 R970001 TERMS_VERSION is the terms' date, then the privacy policy's, each with a letter for a second change that day", () => {
     // A change to either page's text changes its date, so every account is asked to agree again.
     const [terms, privacy] = TERMS_VERSION.split("/");
@@ -165,7 +179,7 @@ describe("the privacy policy", () => {
     expect(region("Your browser")).toHaveTextContent("We store your settings and sign-in in your browser.");
     expect(region("How long")).toHaveTextContent("We keep your data while you have an account.");
     expect(region("How long")).toHaveTextContent("Card statistics that don’t identify you may be kept indefinitely.");
-    expect(region("Your choices")).toHaveTextContent("Delete your account at any time from the Account page.");
+    expect(region("Your choices")).toHaveTextContent("“Delete my account” on the Account page here deletes your JackiOh data, at any time, and your Jlore Studios account stays.");
     expect(region("Your choices")).toHaveTextContent("Email us for a copy of your data.");
     expect(region("Changes")).toHaveTextContent("we’ll update the date and ask you to agree again");
     // The owner left the providers, the retention periods and how it works inside out of the words, but for what a
@@ -236,7 +250,7 @@ describe("the privacy policy", () => {
     );
     expect(region("What we collect")).toHaveTextContent("its ratings, and its standing and the changes to it.");
     expect(region("Who sees it")).toHaveTextContent(
-      "Your bot is shown as a bot, with its name and your username, to the players it meets and on the leaderboards, and the Bot Arena’s leaderboard shows its rating to anyone.",
+      "Your bot is shown as a bot, with its name and yours, to the players it meets and on the leaderboards, and the Bot Arena’s leaderboard shows its rating to anyone.",
     );
     expect(region("How long")).toHaveTextContent(
       "A bot token, revoked or expired, is kept with its ratings and standing until you delete your account, which deletes them.",
