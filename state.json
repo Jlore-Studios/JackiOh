@@ -11945,6 +11945,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-30T22:34:15Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
