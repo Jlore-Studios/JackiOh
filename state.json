@@ -15169,6 +15169,8 @@
       }
     },
     "10486": {
+      "action": "build",
+      "asks": [],
       "difficulty_by": {
         "at": "2026-12-31T00:12:22Z",
         "difficulty": "medium",
@@ -15180,11 +15182,20 @@
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "live": "building",
+      "owner": "muse-3",
+      "owner_since": "2026-12-31T00:21:10Z",
+      "owner_why": "it took it up",
       "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-31T00:12:22Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:94c3513d-1798676429",
+      "runs_on": "ubuntu-latest",
       "spot_check_of": 10407,
-      "stop_requested": false
+      "started_at": "2026-12-31T00:21:10Z",
+      "stop_requested": false,
+      "taken_asks": []
     },
     "7962": {
       "action": "build",
@@ -49123,9 +49134,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T00:20:14Z",
+    "at": "2026-12-31T00:21:10Z",
     "url": "",
-    "what": "spot-check #10471 on claude-6"
+    "what": "build #10486 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-31T00:03:16Z",
