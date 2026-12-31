@@ -73067,41 +73067,6 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
-        "done_at": "2026-12-23T14:20:48Z",
-        "every": 5,
-        "findings": 0,
-        "head": "187fdcdc83f4d6c1f9f1650804d7846683895f35",
-        "issue": 8892,
-        "merged_at": "2026-12-23T14:14:41Z",
-        "n": 1435,
-        "pr": 8933,
-        "queued_at": "2026-12-23T14:14:41Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51353636715",
-        "sha": "3c6a5f67ea9ea282db133392f3ba45787b0614d6",
-        "started_at": "2026-12-23T14:16:10Z",
-        "status": "done",
-        "title": "Patch: a setting changed on the Dungeon, Tower or other open screens, or while signed out, is saved to the account",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "medium",
         "done_at": "2026-12-23T17:19:29Z",
         "every": 5,
         "findings": 0,
@@ -76577,7 +76542,9 @@
           "provider": "claude-3"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-31T19:36:36Z",
         "every": 5,
+        "findings": 0,
         "head": "b0b0e369a46b763e2f10644b9f11f0571aa24267",
         "issue": 10562,
         "last_why": "interrupted: `claude-6` stops before it starts: 5-hour usage is 77%, at or over its 70% cap; it resets at 2026-12-31T20:00:00Z",
@@ -76591,12 +76558,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:054744be-1798745319",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53025535018",
         "sha": "9201c8d2eeab90b383cd2112e8732e9472d7cd93",
         "started_at": "2026-12-31T19:29:14Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the perf suite pins its Battlegrounds lobbies and Jlards games",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       },
       {
         "approver": {
