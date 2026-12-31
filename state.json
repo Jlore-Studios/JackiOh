@@ -76692,7 +76692,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10667": {
+        "at": "2026-12-31T21:01:47Z",
+        "why": "Confirmed on main: \u00a76.3 Nerf row (spec/06-keywords/6.3-actions-and-verbs.md:97) matches config.rs:577-656 yet rulings_config.rs pins no TUNE_* and tune tests use them symbolically, and #10578 shipped this drift once."
+      }
+    },
     "auto_approved": [
       "2026-12-30T20:30:09Z",
       "2026-12-30T20:44:20Z",
