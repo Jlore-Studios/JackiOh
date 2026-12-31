@@ -74260,6 +74260,10 @@
       "10613": {
         "at": "2026-12-31T16:28:33Z",
         "why": "Confirmed the duplication on main: ShopClock.tsx:11-29 and RushClock.tsx:13-22 both render Time left off the same ceiling math via useVisibleNow, so share one readout keeping each caller's tick and urgent threshold unchanged."
+      },
+      "10614": {
+        "at": "2026-12-31T16:28:38Z",
+        "why": "Confirmed the triplication in DuosRoute.tsx:61-106: useRoundLeft, useRoundAlarmLeft and useTeammateGraceLeft tick one deadline to zero, so fold them into one hook with identical paces and update the hidden-tab row from 2 to 1."
       }
     },
     "auto_approved": [
