@@ -72,6 +72,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::testing::*;
     use jackioh_engine::catalog::{CatalogQueryArgs, query_cost, query_whole};
+    use jackioh_engine::testkit::with_pool_shift;
 
     const GAMES: usize = 60;
 
@@ -148,7 +149,7 @@ pub(crate) mod tests {
     fn r10343018_the_odds_name_cards_the_pools_hold() {
         crate::register_all();
         let ids = |query: Value| -> Vec<String> {
-            query_whole(&json_as::<CatalogQueryArgs>(query))
+            with_pool_shift(0, || query_whole(&json_as::<CatalogQueryArgs>(query)))
                 .into_iter()
                 .map(|def| def.id.clone())
                 .collect()
