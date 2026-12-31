@@ -79076,7 +79076,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-12-31T19:55:09Z",
     "last_area": "tests",
     "last_run": "2026-12-31T19:41:44Z",
     "provider": null,
