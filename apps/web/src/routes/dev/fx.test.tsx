@@ -105,7 +105,8 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // R9997000: the Glitch's signature, which was `none`: 1558.
     // R9983001: the Puzzle Box's twelve that bend the board, each with its row: 1570.
     // #10370: Jlore Jlards' first 13: 1583.
-    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1583);
+    // #10371, #10372: and 27 from the document: 1610.
+    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1610);
     expect(cards).toContain("classic-071");
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });
     fireEvent.change(screen.getByTestId(fxGalleryTestid.palette), { target: { value: "Tech/rocket" } });

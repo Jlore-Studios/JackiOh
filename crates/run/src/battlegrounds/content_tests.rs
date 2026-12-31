@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use jackioh_engine::Tag;
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::config::SKIRMISH_LACKS;
+use jackioh_engine::effects::buff::skirmish_pool_keywords;
 use jackioh_engine::state::GameState;
 use jackioh_engine::wire::{
     AttackHealth, CardType, FaceKind, Keyword, KeywordKind, PLAYER_IDS, SetName, Winner, fill_params,
@@ -16,7 +17,9 @@ use super::content::{
     BACKROW_FILE, BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgPassive, BgRule, BgTribe, BgTrigger,
     BgUnit, UNIT_FILES, bg_content, is_unused, with_keywords, words_of, written,
 };
-use crate::config::{BG_ACTIONS_MAX, BG_AUGMENT_ROUNDS, BG_HERO_OPTIONS, BG_POOL_COPIES, BG_TIER_MAX};
+use crate::config::{
+    BG_ACTIONS_MAX, BG_AUGMENT_ROUNDS, BG_BOT_KEYWORDS, BG_HERO_OPTIONS, BG_POOL_COPIES, BG_TIER_MAX,
+};
 
 fn content() -> BgContent {
     jackioh_cards::register_all();
@@ -794,4 +797,56 @@ fn every_fleet_and_beast_unit_of_the_brief_is_here() {
         let brief: BTreeSet<&str> = brief.split(", ").collect();
         assert!(brief.is_subset(&here), "{:?} missing", brief.difference(&here));
     }
+}
+
+/// SPEC §18.11: a bot reads a Unit's worth off the keywords it has, through `BG_BOT_KEYWORDS`. Every keyword
+/// the mode can show therefore needs a priced entry there, or a reason beside it for being priced elsewhere.
+/// Wide is in neither: no Unit of the mode has it (`r9251002_no_unit_of_the_mode_is_giga_or_wide`), so leaving
+/// it out makes this fail the moment one ever does.
+#[test]
+fn bg11_every_keyword_the_mode_shows_has_a_worth_to_the_bots() {
+    let content = content();
+    let mut shown: BTreeSet<KeywordKind> = BTreeSet::new();
+    for unit in content.units.values() {
+        for keyword in unit.keywords.iter().chain(&unit.radiant_keywords) {
+            shown.insert(keyword.kind());
+        }
+    }
+    for (_, rule) in every_rule(&content) {
+        for effect in effects_of(std::slice::from_ref(rule)) {
+            if let BgEffect::Buff { keywords, .. } = effect {
+                for keyword in keywords {
+                    shown.insert(keyword.kind());
+                }
+            }
+        }
+    }
+    for keyword in skirmish_pool_keywords() {
+        shown.insert(keyword.kind());
+    }
+    // Each with its reason: Starship Piece is priced through `launched` and `carries` (SPEC §18.11,
+    // R9253000), and Equip adds no worth of its own (`unit_gain` reads it for where the card can go).
+    let exempt: BTreeSet<KeywordKind> = [KeywordKind::StarshipPiece, KeywordKind::Equip]
+        .into_iter()
+        .collect();
+    let priced: BTreeSet<KeywordKind> = BG_BOT_KEYWORDS.iter().map(|(kind, ..)| *kind).collect();
+    for kind in &exempt {
+        assert!(
+            shown.contains(kind),
+            "{kind:?} is exempt but nothing shows it any more: drop the exemption"
+        );
+        assert!(
+            !priced.contains(kind),
+            "{kind:?} is exempt but has a BG_BOT_KEYWORDS entry: drop the exemption"
+        );
+    }
+    let missing: Vec<KeywordKind> = shown
+        .iter()
+        .filter(|kind| !priced.contains(kind) && !exempt.contains(kind))
+        .copied()
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "price each in BG_BOT_KEYWORDS, or exempt it with a reason: {missing:?}"
+    );
 }

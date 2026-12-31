@@ -992,6 +992,8 @@ pub enum ModeChoiceInput {
         #[serde(default, skip_serializing_if = "every_set")]
         format: FormatPick,
     },
+    /// R10375000: nothing to pick.
+    Jlards,
 }
 
 /// R6370000: whether a pick is `all`, which a stored choice leaves out.
@@ -1005,6 +1007,7 @@ impl ModeChoiceInput {
             ModeChoiceInput::Bo1 { .. } => QueueMode::Bo1,
             ModeChoiceInput::Bo3 { .. } => QueueMode::Bo3,
             ModeChoiceInput::Random { .. } => QueueMode::Random,
+            ModeChoiceInput::Jlards => QueueMode::Jlards,
         }
     }
 }
@@ -1027,6 +1030,8 @@ pub enum FrozenChoice {
         #[serde(default, skip_serializing_if = "every_set")]
         format: FormatPick,
     },
+    /// R10375000: nothing to freeze.
+    Jlards,
 }
 
 /// R6370000: a body's `format`, the All Random format pick: `"all"` (also absent or `null`, so an older
@@ -1105,10 +1110,17 @@ pub fn lean_of(body: &Value) -> Result<Option<LeanPick>, ApiError> {
 
 /// R257: `{ mode: "bo1", deckId } | { mode: "bo3", trioId } | { mode: "random", leanSet?, format? }`. Only
 /// the fields the mode needs are read; a malformed one is a 400, and so is a body with no `mode` (R257's
-/// legacy `deckIndex` form too). R6370000: a `format` on Best of 1 or Conquest is a 400 too.
-pub fn read_mode_choice(body: &Value) -> Result<ModeChoiceInput, ApiError> {
+/// legacy `deckIndex` form too). R6370000: a `format` on Best of 1 or Conquest is a 400 too. R10375003:
+/// `{ mode: "jlards" }` while Jlore Jlards is open, else a mode the server does not know.
+pub fn read_mode_choice(app: &App, body: &Value) -> Result<ModeChoiceInput, ApiError> {
+    mode_choice_of(body, crate::jlards::is_open(app))
+}
+
+/// [`read_mode_choice`], told whether Jlore Jlards is open.
+pub fn mode_choice_of(body: &Value, jlards_open: bool) -> Result<ModeChoiceInput, ApiError> {
     let mode = body.get("mode").and_then(Value::as_str);
     match mode {
+        Some("jlards") if jlards_open => Ok(ModeChoiceInput::Jlards),
         Some("random") => Ok(ModeChoiceInput::Random {
             lean: lean_of(body)?,
             format: format_of(body)?,
@@ -1132,7 +1144,7 @@ pub fn read_mode_choice(body: &Value) -> Result<ModeChoiceInput, ApiError> {
                 None => Err(bad_request("\"deckId\" must be the id of one of your decks")),
             }
         }
-        _ => Err(bad_request("\"mode\" must be \"bo1\", \"bo3\" or \"random\"")),
+        _ => Err(crate::jlards::unknown_mode(jlards_open)),
     }
 }
 
@@ -1238,7 +1250,8 @@ fn freeze(deck: &SavedDeck) -> FrozenDeck {
 
 /// Loads the chosen deck or trio, checks it by R253 and returns the frozen copy the ticket or room keeps,
 /// so editing it while queued cannot change the game (§9.8: "Deck swapped after matchmaking"). An empty
-/// trio slot is not skipped, so a two-deck trio fails L1. All Random freezes only the lean (R258, R1372).
+/// trio slot is not skipped, so a two-deck trio fails L1. All Random freezes only the lean (R258, R1372)
+/// and Jlore Jlards nothing (R10375000).
 pub async fn freeze_choice(
     app: &App,
     profile_id: &str,
@@ -1251,6 +1264,7 @@ pub async fn freeze_choice(
                 format: *format,
             });
         }
+        ModeChoiceInput::Jlards => return Ok(FrozenChoice::Jlards),
         ModeChoiceInput::Bo1 { deck_id } => (Some(deck_id), None),
         ModeChoiceInput::Bo3 { trio_id } => (None, Some(trio_id)),
     };

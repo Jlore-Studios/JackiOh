@@ -19,6 +19,8 @@ export function waitingLines(mode: WaitingIn): readonly string[] {
       return [t("Dusting off the crown…"), t("Asking your decks to get along…"), t("Reminding the last deck it matters too…")];
     case "random":
       return [t("Shaking the dice…"), t("Dealing something questionable…"), t("Pretending this was the plan…")];
+    case "jlards":
+      return [t("Shaking the dice…"), t("Practicing a poker face…"), t("Pretending this was the plan…")];
     case "battlegrounds":
       return [t("Wiping down the table…"), t("Pulling up more chairs…"), t("Counting the gold twice…")];
   }

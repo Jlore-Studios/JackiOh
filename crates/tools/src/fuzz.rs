@@ -4485,10 +4485,15 @@ impl Wave {
     }
 
     fn start_counts(&self) -> impl Iterator<Item = (&'static str, usize)> + '_ {
-        START_KINDS.into_iter().map(|start| {
-            let name = start.as_str();
-            (name, self.starts.get(name).copied().unwrap_or(0))
-        })
+        START_KINDS
+            .into_iter()
+            .map(|start| {
+                let name = start.as_str();
+                (name, self.starts.get(name).copied().unwrap_or(0))
+            })
+            .chain(self.starts.iter().filter_map(|(name, n)| {
+                (!START_KINDS.iter().any(|kind| kind.as_str() == *name)).then_some((*name, *n))
+            }))
     }
 
     /// The seeds that finished clean: neither failed nor stopped by a stall (#7192).
@@ -9588,6 +9593,27 @@ pub(crate) mod tests {
                 assert!(wave.summary().contains("run=1"), "{}", wave.summary());
                 assert_eq!(wave.json()["starts"]["run"], json!(1));
             }
+        }
+
+        #[test]
+        fn a_jlards_seed_played_alone_is_counted_as_jlards() {
+            register_all();
+            let wave = play_jlards_wave(1, 1);
+            assert!(wave.failures.is_empty(), "{}", report(&wave.failures, 1, 0.0));
+            let counts: Vec<(&str, usize)> = wave.start_counts().collect();
+            assert_eq!(
+                counts,
+                [
+                    ("plain", 0),
+                    ("dealt", 0),
+                    ("last-boards", 0),
+                    ("glitch-boards", 0),
+                    ("run", 0),
+                    ("jlards", 1)
+                ]
+            );
+            assert!(wave.summary().contains("jlards=1"), "{}", wave.summary());
+            assert_eq!(wave.json()["starts"]["jlards"], json!(1));
         }
 
         #[test]

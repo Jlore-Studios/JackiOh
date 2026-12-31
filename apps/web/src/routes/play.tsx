@@ -19,7 +19,6 @@ import {
 import { QUEUE_POPULATION_POLL_SECONDS } from "@jackioh/server-config";
 import {
   ApiRequestError,
-  ApiUnreachableError,
   dequeue,
   enqueue,
   getCollection,
@@ -45,9 +44,11 @@ import { readPlayLean, writePlayLean } from "../game/LeanNewest.tsx";
 import { readPlayFormat, writePlayFormat } from "../game/playFormat.ts";
 import { useScreenAwake } from "../game/screenAwake.ts";
 import {
+  LOBBY_UNREACHABLE_AFTER_READS,
   MATCH_FOUND_STATUS,
   MODE_LABEL,
   forgetQueued,
+  isUnreachableRead,
   markLeaveTooLate,
   readLeaveMark,
   liveGameOf,
@@ -60,6 +61,7 @@ import {
   useQueued,
   type QueueTicketRead,
 } from "../net/liveGame.ts";
+export { LOBBY_UNREACHABLE_AFTER_READS };
 import { FORMAT_ALL, FORMAT_RANDOM, type FormatPick } from "@jackioh/shared";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import { ModeArt } from "../modes/ModeArt.tsx";
@@ -81,7 +83,7 @@ import { playTestid, playWaitTestid } from "./playTestids.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { recentGamesWord } from "../game/countWords.ts";
 import { attempt, messageOf } from "../net/errors.ts";
-import { waitWords } from "../net/queueReadout.ts";
+import { queueUnreachableWords, waitWords } from "../net/queueReadout.ts";
 import { readStoredJson, setStored } from "../net/storage.ts";
 import { useSocialReads } from "../together/socialPoll.ts";
 import { choiceOf, pickDeck, pickTrio } from "../together/challengeChoice.ts";
@@ -92,12 +94,6 @@ import "./play-hub.css";
 /** Unit conversion, not configuration. */
 const MS_PER_SECOND = 1000;
 
-/** R3792000: account reads of a wait failing in a row (the server unreachable, or answering 5xx, R3846000) before the screen says so; at SERIES_POLL_SECONDS apart it is inside the server's ticket timeout (R897000). */
-export const LOBBY_UNREACHABLE_AFTER_READS = 3;
-
-/** R3846000: the first status of an answer that says the server was not reached: in production the edge Worker answers for a server that is down with a 500, 502, 503 or 504 (`apps/edge/src/index.ts`, `containerFetch`). */
-const FIRST_UNREACHABLE_STATUS = 500;
-
 /** Browser-test contract (`playTestids.ts`, which has no imports); `e2e/support/testids.ts` mirrors these strings. */
 export { playTestid, playWaitTestid };
 
@@ -107,6 +103,7 @@ const MODE_TESTID: Readonly<Record<QueueMode, string>> = {
   bo1: playTestid.modeBo1,
   bo3: playTestid.modeBo3,
   random: playTestid.modeRandom,
+  jlards: playTestid.modeJlards,
 };
 
 export function playModeTestid(mode: QueueMode): string {
@@ -283,14 +280,6 @@ export function pairTargetOf(me: {
 }
 
 export { MATCH_FOUND_STATUS, Verdict };
-
-/** R3846000: a read that did not reach the game server: a transport failure or timeout, or the edge's 5xx answer for a server that is down. A 4xx proves the server was reached. */
-function isUnreachableRead(cause: unknown): boolean {
-  return (
-    cause instanceof ApiUnreachableError ||
-    (cause instanceof ApiRequestError && cause.status >= FIRST_UNREACHABLE_STATUS)
-  );
-}
 
 /**
  * R897000: explicit `false` only (`undefined` never ends a wait), and only of a wait this tab remembers (R765)
@@ -478,10 +467,15 @@ function statusWords(status: Status): string {
   }
 }
 
-/** Both ladders, whose ranks the hub's cards show (R2778000). */
+/** The hub's card a mode's art comes off: Jlore Jlards, whose own card is issue #10378's, shows All random's. */
+function cardOf(mode: QueueMode): PlayCardId {
+  return mode === "jlards" ? "random" : mode;
+}
+
+/** The ladders whose ranks the hub's cards show (R2778000). */
 const LADDERS: readonly Ladder[] = ["constructed", "random"];
 
-const NO_RANKS: Readonly<Record<Ladder, OwnRankResponse | null>> = { constructed: null, random: null };
+const NO_RANKS: Readonly<Record<Ladder, OwnRankResponse | null>> = { constructed: null, random: null, jlards: null };
 
 /** A refusal, in the server's words, with the way to the series or the co-op game it names. */
 function Refusal({ error }: { error: LobbyError }): ReactElement {
@@ -856,7 +850,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
       {/* One place for the status through the wait and the pairing, so a screen reader hears it change (R10049001). */}
       {statusLine === null ? null : (
         <div className="play-wait" data-testid={playTestid.wait} data-mode={waitingMode ?? undefined}>
-          {waitingMode === null ? null : <ModeArt mode={waitingMode} />}
+          {waitingMode === null ? null : <ModeArt mode={cardOf(waitingMode)} />}
           <div className="play-wait__words">
             {waitingMode === null ? null : <WaitingLine mode={waitingMode} />}
             {statusLine}
@@ -865,7 +859,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
       )}
       {unreachable ? (
         <p className="notice" data-testid={playTestid.unreachable} role="status">
-          {t("Can't reach the server. Still trying…")}
+          {queueUnreachableWords()}
         </p>
       ) : null}
       {panel === null ? refusal : null}
@@ -943,7 +937,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           busy={busy}
           noChoice={noChoice}
           notice={refusal}
-          art={artOf(panel)}
+          art={artOf(cardOf(panel))}
           about={wide ? null : <AboutMode cards={cards} mode={panel} wait={expectedWait?.[panel] ?? null} />}
           onDeck={(id) => {
             setDeckId(id);

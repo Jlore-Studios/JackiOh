@@ -24,6 +24,7 @@ const CHINESE = "你的浏览器版本太旧，无法运行 JackiOh。请更新�
 const SPANISH = "Tu navegador es demasiado antiguo para JackiOh. Actualízalo o prueba con otro.";
 const PORTUGUESE = "Seu navegador é antigo demais para o JackiOh. Atualize-o ou tente outro.";
 const INDONESIAN = "Perambanmu terlalu lawas untuk JackiOh. Perbarui, atau coba peramban lain.";
+const KOREAN = "브라우저가 너무 오래되어 JackiOh를 실행할 수 없어요. 업데이트하거나 다른 브라우저를 써 보세요.";
 const FRENCH = "Ton navigateur est trop ancien pour JackiOh. Mets-le à jour ou essaies-en un autre.";
 
 /** What the browser under the script has: all of it, or one thing missing. */
@@ -184,7 +185,7 @@ describe("public/old-browser.js (#9591)", () => {
     }
   });
 
-  it("R9591000 says it in Spanish, Indonesian or French for a browser, a saved choice and a page in it", async () => {
+  it("R9591000 says it in Spanish, Indonesian, Korean or French for a browser, a saved choice and a page in it", async () => {
     const cases: [name: string, page: string, saved: string | null, language: string, languages: string[] | undefined, expected: string, lang: string][] = [
       ["a Spanish page", "es", null, "en-US", undefined, SPANISH, "es"],
       ["a saved choice of Spanish", "en", "es", "en-US", undefined, SPANISH, "es"],
@@ -197,6 +198,9 @@ describe("public/old-browser.js (#9591)", () => {
       ["a saved choice of Indonesian", "en", "id", "en-US", undefined, INDONESIAN, "id"],
       ["an Indonesian browser", "en", null, "id-ID", undefined, INDONESIAN, "id"],
       ["an Indonesian browser with the older tag", "en", null, "in-ID", undefined, INDONESIAN, "id"],
+      ["a Korean page", "ko", null, "en-US", undefined, KOREAN, "ko"],
+      ["a saved choice of Korean", "en", "ko", "en-US", undefined, KOREAN, "ko"],
+      ["a Korean browser", "en", null, "ko-KR", undefined, KOREAN, "ko"],
       ["a French page", "fr", null, "en-US", undefined, FRENCH, "fr"],
       ["a saved choice of French", "en", "fr", "en-US", undefined, FRENCH, "fr"],
       ["a French browser in Canada with nothing saved", "en", null, "fr-CA", undefined, FRENCH, "fr"],

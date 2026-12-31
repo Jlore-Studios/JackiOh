@@ -326,6 +326,7 @@ terms:
     "Bind": ["Acorrente", "acorrente"]
     "Bounce": ["Devolva", "devolva", "devolvida", "devolvidas"]
     "Buff": ["Fortaleça", "bônus", "fortalecidas", "fortaleça"]
+    "Buy": ["Aquisição"]
     "Can't attack": ["não pode atacar", "não podem atacar"]
     "Choose one": ["Escolha um", "Escolha:", "escolha uma"]
     "Combat keyword": ["palavra-chave de combate", "palavras-chave de combate"]
@@ -11562,3 +11563,138 @@ cards:
     name: "Porco Amaldiçoado"
     base: "Lançado ao ser comprado: Perca {valor} de Valor."
     radiant: "Lançado ao ser comprado: Perca {valor} de Valor."
+  jlorejlards-014:
+    from: "a3536b91-78029565"
+    name: "Feira"
+    base: "Compre {draw}. Ganhe {buys|Aquisição|Aquisições} e {mana} de mana."
+    radiant: "Compre {draw}. Ganhe {buys|Aquisição|Aquisições} e {mana} de mana."
+  jlorejlards-015:
+    from: "e6d42354-8e5e697d"
+    name: "Mão Aberta"
+    base: "Grito de Guerra: Compre {draw}. Ganhe {buys|Aquisição|Aquisições} e {mana} de mana."
+    radiant: "Grito de Guerra: Compre {draw}. Ganhe {buys|Aquisição|Aquisições} e {mana} de mana."
+  jlorejlards-016:
+    from: "7a8fa84c-803a26b1"
+    name: "Investimento Cauteloso"
+    base: "Compre {draw}. Ganhe {mana} de mana no próximo turno."
+    radiant: "Compre {draw}. Ganhe {mana} de mana no próximo turno."
+  jlorejlards-017:
+    from: "3e793216-c032e494"
+    name: "Acordo ISDA"
+    base: "Ganhe {buys|Aquisição|Aquisições}. Exile esta carta."
+    radiant: "Ganhe {buys|Aquisição|Aquisições}."
+  jlorejlards-018:
+    from: "b938459b-b22ff0d9"
+    name: "Entrega Expressa"
+    base: "A próxima carta que você adquirir neste turno vai para a sua mão. Ganhe {mana} de mana."
+    radiant: "A próxima carta que você adquirir neste turno vai para a sua mão. Ganhe {mana} de mana."
+  jlorejlards-019:
+    from: "2885dc7f-f70f6cf9"
+    name: "Preparação Milagrosa"
+    base: "A próxima carta que você adquirir neste turno custa ({discount}) a menos."
+    radiant: "A próxima carta que você adquirir neste turno custa ({discount}) a menos."
+  jlorejlards-020:
+    from: "c5a0fa68-a5565e6b"
+    name: "Apagão"
+    base: "Bloqueie uma pilha da Seleção até o fim do seu próximo turno. Compre {draw}."
+    radiant: "Bloqueie todas as pilhas da Seleção até o fim do seu próximo turno. Compre {draw}."
+  jlorejlards-021:
+    from: "7273259b-6182419a"
+    name: "Refino Simples"
+    base: "Transforme {count|Cobre|Cobres} do seu cemitério em Prata."
+    radiant: "Transforme {count|Cobre|Cobres} do seu cemitério em Prata."
+  jlorejlards-022:
+    from: "1c385897-d95b0333"
+    name: "Refino Avançado"
+    base: "No seu cemitério, transforme {count|Cobre|Cobres} em Prata, {count|Prata|Pratas} em Ouro e {count|Ouro|Ouros} em Diamantes."
+    radiant: "No seu cemitério, transforme {count|Cobre|Cobres} em Prata, {count|Prata|Pratas} em Ouro e {count|Ouro|Ouros} em Diamantes."
+  jlorejlards-023:
+    from: "2b224a89-76ae97f5"
+    name: "Vendedor à Luz do Dia"
+    base: "Grito de Guerra: Exile uma carta da sua mão. Se fizer isso, ganhe {mana} de mana."
+    radiant: "Grito de Guerra: Exile uma carta da sua mão. Se fizer isso, ganhe {mana} de mana."
+  jlorejlards-024:
+    from: "320215a8-8687c849"
+    name: "Vendedor ao Luar"
+    base: "Grito de Guerra: Exile uma carta da sua mão. Se fizer isso, compre {draw}."
+    radiant: "Grito de Guerra: Exile uma carta da sua mão. Se fizer isso, compre {draw}."
+  jlorejlards-025:
+    from: "0ff9fdfb-6fb5b2a6"
+    name: "Day Trader"
+    base: "Grito de Guerra: Ganhe {mana} de mana para cada Prata no seu cemitério."
+    radiant: "Grito de Guerra: Ganhe {mana} de mana para cada Prata no seu cemitério."
+  jlorejlards-026:
+    from: "f308a0cb-e9f51a50"
+    name: "Goldoron"
+    base: "Grito de Guerra: Coloque um Ouro no seu cemitério."
+    radiant: "Grito de Guerra: Coloque um Ouro Radiante no seu cemitério."
+  jlorejlards-027:
+    from: "f2d95579-24bd7846"
+    name: "Assalto Virtual a Banco"
+    base: "Coloque um Robux e um Tix no seu cemitério. Exile esta carta."
+    radiant: "Coloque um Robux Radiante e um Tix Radiante no seu cemitério. Exile esta carta."
+  jlorejlards-028:
+    from: "d0a41e02-827edc44"
+    name: "Bruxa Bebê"
+    base: "Grito de Guerra: Coloque {copies|cópia|cópias} de Porco Amaldiçoado no cemitério do seu oponente."
+    radiant: "Grito de Guerra: Coloque {copies|cópia|cópias} de Porco Amaldiçoado no cemitério do seu oponente."
+  jlorejlards-029:
+    from: "ba442bf5-f03d8e20"
+    name: "Bruxa Mãe"
+    base: "Grito de Guerra: Transforme {cards|carta aleatória|cartas aleatórias} da mão do seu oponente em um Porco Amaldiçoado. Coloque mais {copies} no cemitério dele."
+    radiant: "Grito de Guerra: Transforme {cards|carta aleatória|cartas aleatórias} da mão do seu oponente em cópias de Porco Amaldiçoado. Coloque mais {copies} no cemitério dele."
+  jlorejlards-030:
+    from: "08e88330-7a1570c1"
+    name: "Recrutador do Culto"
+    base: "Grito de Guerra: Ganhe {buys|Aquisição|Aquisições}."
+    radiant: "Grito de Guerra: Ganhe {buys|Aquisição|Aquisições}."
+  jlorejlards-031:
+    from: "39fb0782-3580a35d"
+    name: "Líder do Culto"
+    base: "Grito de Guerra: Escolha uma pilha da Seleção que você possa pagar. Pegue {copies|cópia|cópias} para a sua mão, de graça. Se isso esvaziar a pilha, roube todas as cópias da mão, do deck e do cemitério do seu oponente."
+    radiant: "Grito de Guerra: Escolha uma pilha da Seleção que você possa pagar. Pegue {copies|cópia|cópias} para a sua mão, de graça. Se isso esvaziar a pilha, roube todas as cópias da mão, do deck e do cemitério do seu oponente."
+  jlorejlards-032:
+    from: "29d0680b-e457c571"
+    name: "Cultista Kwzki"
+    base: "Grito de Guerra: Ganhe {valor} de Valor para cada Cultista Kwzki que você tem."
+    radiant: "Grito de Guerra: Ganhe {valor} de Valor para cada Cultista Kwzki que você tem."
+  jlorejlards-033:
+    from: "fdfc8aed-a90400ad"
+    name: "Arauto"
+    base: "Grito de Guerra: Coloque {cards|carta|cartas} do seu cemitério no topo do seu deck."
+    radiant: "Grito de Guerra: Coloque {cards|carta|cartas} do seu cemitério no topo do seu deck."
+  jlorejlards-034:
+    from: "17eca8a3-66181d35"
+    name: "Torres Tortas"
+    base: "Provocar, Renascer\nÚltimo Suspiro: Ganhe {valor} de Valor."
+    radiant: "Provocar, Renascer\nÚltimo Suspiro: Ganhe {valor} de Valor."
+  jlorejlards-035:
+    from: "0ef4e7cb-5d8ae805"
+    name: "Incursão da Meia-Noite"
+    base: "Roube {valor} de Valor."
+    radiant: "Roube {valor} de Valor."
+  jlorejlards-036:
+    from: "19f60e3e-ee483b7e"
+    name: "Lance de Emboscada"
+    base: "Revela-se quando seu oponente adquire uma carta com mana: Coloque uma cópia dela no seu cemitério."
+    radiant: "Revela-se quando seu oponente adquire uma carta com mana: Coloque uma cópia Radiante dela no seu cemitério."
+  jlorejlards-037:
+    from: "90052330-75393b22"
+    name: "Asas Cortadas"
+    base: "Revela-se quando seu oponente adquire uma carta por ({price}) ou mais: Coloque {copies|cópia|cópias} de Porco Amaldiçoado no cemitério dele."
+    radiant: "Revela-se quando seu oponente adquire uma carta por ({price}) ou mais: Coloque {copies|cópia|cópias} de Porco Amaldiçoado no cemitério dele."
+  jlorejlards-038:
+    from: "5b2a0cbf-2ee39139"
+    name: "Mercado do Templo"
+    base: "No início do turno: Ganhe {buys|Aquisição|Aquisições}. Invoque {prophet}."
+    radiant: "No início do turno: Ganhe {buys|Aquisição|Aquisições}. Invoque {prophet}."
+  jlorejlards-039:
+    from: "7644385c-6dcd72cf"
+    name: "Jlore Profetizado"
+    base: "Lançado ao ser comprado: Ganhe {valor} de Valor."
+    radiant: "Lançado ao ser comprado: Ganhe {valor} de Valor."
+  jlorejlards-040:
+    from: "74deb63a-f91bfc61"
+    name: "O Leão Despreocupado"
+    base: "Grito de Guerra: Compre {draw}."
+    radiant: "Grito de Guerra: Compre {draw}."

@@ -42,8 +42,8 @@ use crate::loops::FailingStreak;
 
 const PERCENT: i64 = 100;
 
-/// The modes a day's games are split by, `daily` and `other` after the queue's three.
-pub const GAME_MODES: [&str; 5] = ["bo1", "bo3", "random", "daily", "other"];
+/// The modes a day's games are split by, `daily` and `other` after the queue's four.
+pub const GAME_MODES: [&str; 6] = ["bo1", "bo3", "random", "jlards", "daily", "other"];
 
 /// The UTC day (`YYYY-MM-DD`) of `at`, epoch milliseconds.
 pub fn day_of(at: i64) -> String {

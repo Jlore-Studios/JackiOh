@@ -46,7 +46,9 @@ pub use crate::heroic::{
     optional_mighty, rolled_only_mighty, spells,
 };
 pub use crate::items::*;
-pub use crate::jlards::{buys_of, is_jlards, owned_cards_of, prophet_of, valor_of};
+pub use crate::jlards::{
+    PileKind, buys_of, draft_piles_of, is_jlards, mana_purchase, owned_cards_of, prophet_of, valor_of,
+};
 pub use crate::kill_credit::*;
 pub use crate::layers::*;
 pub use crate::mana::*;

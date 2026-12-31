@@ -18,6 +18,7 @@ use crate::jlards::side_mut;
 use crate::prompts::{OpenPromptArgs, ResumeOptions, open_prompt, resume_self, run_resume};
 use crate::resolve::CastAfterward;
 use crate::script::{Effect, EffectContext, EngineSink, Hook, hook};
+use crate::slumber::is_slumbering;
 use crate::state::{GameState, PromptOption, Resume, find_instance_mut};
 use crate::subsystems::call_to_chaos::CHAOS_TAG;
 use crate::wire::{PlayerId, PromptKind, Selection};
@@ -190,11 +191,18 @@ fn take(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })]
 }
 
+/// Nothing reaches a Dormant card (R1839000), so its price ends with the first turn it ends awake.
 pub(crate) fn end_free_costs(state: &mut GameState, player: PlayerId) {
     let ids = side_mut(state, player).map(|side| std::mem::take(&mut side.free));
+    let mut kept = Vec::new();
     for id in ids.unwrap_or_default() {
-        if let Some(card) = find_instance_mut(state, &id) {
-            card.cost_override = None;
+        match find_instance_mut(state, &id) {
+            Some(card) if is_slumbering(card) => kept.push(id),
+            Some(card) => card.cost_override = None,
+            None => {}
         }
+    }
+    if let Some(side) = side_mut(state, player) {
+        side.free = kept;
     }
 }

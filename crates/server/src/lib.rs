@@ -20,7 +20,8 @@
 //! - `admin`: the dev dashboard's store (SPEC §14.10, §14.13): the audit, the hand-set ratings and their
 //!   ledger, and the news posts (R3074000, R3074001, R3074003).
 //! - `notifications`: the in-game feed, pushed over `/ws/social` (SPEC §9.4, §9.13; R4039000).
-//! - `battlegrounds`: the Battlegrounds mode, behind `BATTLEGROUNDS` (R9249050).
+//! - `battlegrounds`: the Battlegrounds mode, behind `BATTLEGROUNDS` (R9249050). `jlards`: what is Jlore
+//!   Jlards' alone, behind `JLARDS` (R10375003).
 //! - `bot_api`: bot tokens and the `/api/bot/v1` facade (SPEC §9.14, R7858000 to R7858006).
 
 #![warn(clippy::large_futures)]
@@ -47,6 +48,7 @@ pub mod economy;
 // Duos co-op (Fullsend SPEC S6).
 pub mod duos;
 pub mod env;
+pub mod jlards;
 pub mod jlore;
 pub mod loadout;
 pub mod lobby;

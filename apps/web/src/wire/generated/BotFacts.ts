@@ -3,4 +3,8 @@ import type { BotCosmetics } from "./BotCosmetics";
 import type { BotDeck } from "./BotDeck";
 import type { FrozenTrio } from "./FrozenTrio";
 
-export type BotFacts = { profileId: string, createdAt: number, retiredAt: number | null, grinding: boolean, rating: number, randomRating: number, activeFromHour: number, activeHours: number, inMatchId: string | null, decks: Array<BotDeck>, decksCatalogVersion: string | null, trio: FrozenTrio | null, trioCatalogVersion: string | null, cosmetics?: BotCosmetics, };
+export type BotFacts = { profileId: string, createdAt: number, retiredAt: number | null, grinding: boolean, rating: number, randomRating: number, 
+/**
+ * R10375000.
+ */
+jlardsRating: number, activeFromHour: number, activeHours: number, inMatchId: string | null, decks: Array<BotDeck>, decksCatalogVersion: string | null, trio: FrozenTrio | null, trioCatalogVersion: string | null, cosmetics?: BotCosmetics, };

@@ -982,7 +982,8 @@ shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay or
 shell/FinishRow.tsx     R9712000: the row that finishes a screen, pinned to the foot of what scrolls (finish-row.css)
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
                         ticking clock, the expected wait (net/queueReadout.ts) and Cancel, disabled while a
-                        Cancel that canceled nothing waits to learn its ticket's fate (R9565000)
+                        Cancel that canceled nothing waits to learn its ticket's fate (R9565000);
+                        R3792000's unreachable notice when the follow's reads cannot reach the server
 toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's mark, a title, one line of
                         body, any field, its answers and a ✕ named Dismiss; an error an `alert`, the rest a
                         `status`) in one stack (`stack.ts`, made at boot by `main.tsx`): at the window's
@@ -1032,7 +1033,8 @@ net/liveGame.ts         R765: the player's online game, read off /api/auth/me: t
                         banner offers (R1566000), or the game the player's bot is in (R8982000), read every
                         LIVE_GAME_POLL_SECONDS (R3207001); an ended
                         queue is forgotten after QUEUE_ENDED_AFTER_READS reads (R897000); it holds the
-                        pressed-Leave mark (R9565000)
+                        pressed-Leave mark (R9565000) and counts unreachable reads toward
+                        R3792000's notice, which useQueueUnreachable reads
 net/steadyInterval.ts   R8986000: the interval a long-hidden tab does not slow, its ticks from one shared worker
                         (steadyInterval.worker.ts), or the page's setInterval where there is none: the queue
                         wait, the series pick and the lobby's read while the social socket is down use it
@@ -1984,6 +1986,10 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   the shop's pack reveal do; `routes/engine-gate.test.tsx` holds the landing to it with a played game's stats.
   A failed load shows `EngineFailedNotice` in the face's place, whose Try again asks again in every reader
   (`useEngineLoad`, #7429); a reader with a plain stand-in (`useEngineReady`) keeps it.
+  A failed load at `EngineGate` keeps a public page's own words (R10434000): `main.tsx` takes the static page's text out of
+  `#root` before the first render (`net/staticPage.ts`), the gate draws it around the notice (`shell/StaticPageText.tsx`),
+  and lets it go once the engine is in. Google's renderer depends on it: Googlebot documents a 2 MB limit on each file it
+  fetches, far under the module, so never put a public page's title or text behind the engine alone.
   The scene kits and both recipe tables load in a chunk beside the module (#4222:
   `src/cards/art/sceneLoader.ts`), and with them the painters of the Stinkyscape, Stinkyscape+ and Training Grounds
   pictures and of the Starships (#9112: `svg.ts` reads them through `scene.ts`'s `scenePainters`) and the Mythics' dioramas
@@ -2061,7 +2067,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id` and `fr` are on, and `zh-TW`, `ja`, `ko`, `th`, `vi` and `tr` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `ko` and `fr` are on, and `zh-TW`, `ja`, `th`, `vi` and `tr` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.

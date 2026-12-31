@@ -234,6 +234,10 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     expect(worker.vars.BATTLEGROUNDS).toBe("on");
   });
 
+  it("R10375003 opens Jlore Jlards on staging and keeps it closed in production", () => {
+    expect(worker.vars.JLARDS).toBe(label === "production" ? "off" : "on");
+  });
+
   // #4005 (R190): more trusted hops would hand the rate limits' key back to the caller's header.
   it("trusts exactly as many X-Forwarded-For entries as the Worker writes", () => {
     const spoofed = new Request(`${origin}/api/catalog`, {

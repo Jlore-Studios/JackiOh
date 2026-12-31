@@ -95,7 +95,7 @@ pub(crate) fn read_difficulty(body: &Value) -> Result<Difficulty, ApiError> {
 }
 
 /// S6: exactly one of `deckId` or `random: true` (with lean, R924000, R1372); a lobby's pick too (R3730001).
-pub(crate) fn read_choice(body: &Value) -> Result<ModeChoiceInput, ApiError> {
+pub(crate) fn read_choice(app: &App, body: &Value) -> Result<ModeChoiceInput, ApiError> {
     let deck_id = body.get("deckId").filter(|value| !value.is_null());
     let random = match body.get("random") {
         None | Some(Value::Null) => false,
@@ -103,7 +103,7 @@ pub(crate) fn read_choice(body: &Value) -> Result<ModeChoiceInput, ApiError> {
         Some(_) => return Err(bad_request(r#""random" must be true or false"#)),
     };
     match (deck_id, random) {
-        (Some(deck_id), false) => read_mode_choice(&json!({ "mode": "bo1", "deckId": deck_id })),
+        (Some(deck_id), false) => read_mode_choice(app, &json!({ "mode": "bo1", "deckId": deck_id })),
         // R6370000: co-op has no All Random mode to pair formats in; its random deck deals from every set.
         (None, true) => Ok(ModeChoiceInput::Random {
             lean: lean_of(body)?,
@@ -131,7 +131,9 @@ pub(crate) fn duos_choice_of(frozen: FrozenChoice, catalog_version: &str) -> Res
             catalog_version: catalog_version.to_string(),
         }),
         FrozenChoice::Random { lean, .. } => Ok(DuosChoice::Random { lean }),
-        FrozenChoice::Bo3 { .. } => Err(ApiError::internal("a trio reached a co-op room")),
+        FrozenChoice::Bo3 { .. } | FrozenChoice::Jlards => {
+            Err(ApiError::internal("a 1v1 mode's choice reached a co-op room"))
+        }
     }
 }
 
@@ -168,7 +170,7 @@ async fn room_of(app: &App, req: &Req, caller: &str) -> Result<DuosRoom, ApiErro
 pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let difficulty = read_difficulty(&req.body)?;
-    let choice = read_choice(&req.body)?;
+    let choice = read_choice(app, &req.body)?;
     // R143: read before any work, so a production caller gets its 400 without a room being made.
     let seed = seed_override_of(app, &req.body)?;
     assert_free_to_play(app, &profile.id).await?;
@@ -463,7 +465,7 @@ async fn run_coop_start(
 /// `409 full`; the host's own room `409 own_room`.
 pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
-    let choice = read_choice(&req.body)?;
+    let choice = read_choice(app, &req.body)?;
     let joiner_seed = seed_override_of(app, &req.body)?;
     let room = app
         .code_guesses

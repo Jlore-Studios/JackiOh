@@ -944,6 +944,15 @@
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
     ],
+    "70-engine-not-loaded.cy.ts": [
+      "apps/web/src/auth/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/net/",
+      "apps/web/src/shell/",
+      "apps/web/src/wasm/",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
     "70-wardrobe.cy.ts": [
       "apps/web/src/collection/",
       "apps/web/src/game/deckbuilder/",

@@ -439,8 +439,9 @@ pub const SOLVER_LANE_WORDS: [&str; 11] = [
     "lane", "adjacent", "neighbo", "beside", "left", "right", "opposite", "across", "middle", "random",
     "zone",
 ];
-/// R8353001: keywords that read where a card stands (§6.1) or roll at random, which make a card lane-aware.
-pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 14] = [
+/// R8353001, R10481000: keywords that read where a card stands (§6.1) or roll at random, which make a
+/// card lane-aware.
+pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 16] = [
     KeywordKind::Cleave,
     KeywordKind::Giga,
     KeywordKind::Wide,
@@ -454,6 +455,8 @@ pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 14] = [
     KeywordKind::StarshipPiece,
     KeywordKind::Starship,
     KeywordKind::Lucky,
+    KeywordKind::Unlucky,
+    KeywordKind::Crit,
     KeywordKind::Evolve,
 ];
 
@@ -1080,8 +1083,12 @@ pub const BG_BOT_HEALTH: i32 = 6;
 pub const BG_BOT_TRAP: i32 = 20;
 /// How far apart two seats' streaks and tiers are for their fight to be called close.
 pub const BG_BOT_CLOSE: i32 = 4;
-/// R9966001: the Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it.
-pub const BG_BOT_GIANT: [i32; 16] = [5, 6, 8, 10, 12, 15, 17, 23, 30, 38, 48, 59, 73, 88, 105, 129];
+/// R9966001: the Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it;
+/// from round 17, lobbies whose heroes have 80 more Armor, so games last that long.
+pub const BG_BOT_GIANT: [i32; 30] = [
+    5, 6, 8, 10, 12, 15, 17, 23, 30, 38, 48, 59, 73, 88, 105, 129, 129, 144, 169, 196, 224, 256, 291, 328,
+    368, 398, 437, 480, 545, 564,
+];
 /// Of that Unit, the percent a Poisonous one destroys: it hits any of them.
 pub const BG_BOT_POISON: i32 = 45;
 /// In percent, what a trick for one fight is worth to a seat that is behind.

@@ -1371,6 +1371,9 @@ pub const BG_LOBBY_PATH: &str = "/battlegrounds/lobby/";
 pub const BG_LIVE_GAMES_MAX: i64 = 50;
 /// R9265002: a seat's actions a second on `/ws/battlegrounds`, in place of `MATCH_ACTIONS_PER_SECOND`.
 pub const BG_ACTIONS_PER_SECOND: usize = 10;
+/// R10375004: a seat's actions a second in a match of Jlore Jlards, in place of `MATCH_ACTIONS_PER_SECOND`: a turn
+/// of queued moves sent one after another as the turn starts.
+pub const JLARDS_ACTIONS_PER_SECOND: usize = 20;
 /// How many of a seat's latest accepted nonces its actor knows again: over six seconds of the fastest seat's.
 pub const BG_NONCES_KEPT: usize = 64;
 /// R9257003: the rows a page of the leaderboard holds.

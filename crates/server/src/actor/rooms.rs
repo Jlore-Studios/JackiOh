@@ -141,6 +141,7 @@ fn mode_refusal(mode: QueueMode) -> &'static str {
         QueueMode::Bo1 => "This lobby plays Best of 1: pick one of your decks.",
         QueueMode::Bo3 => "This lobby plays Conquest: pick one of your trios.",
         QueueMode::Random => "This lobby plays All random: join it without a deck.",
+        QueueMode::Jlards => "This lobby plays Jlore Jlards: join it without a deck.",
     }
 }
 
@@ -149,6 +150,7 @@ fn frozen_mode(frozen: &FrozenChoice) -> QueueMode {
         FrozenChoice::Bo1 { .. } => QueueMode::Bo1,
         FrozenChoice::Bo3 { .. } => QueueMode::Bo3,
         FrozenChoice::Random { .. } => QueueMode::Random,
+        FrozenChoice::Jlards => QueueMode::Jlards,
     }
 }
 
@@ -234,6 +236,7 @@ impl HostSide {
         match choice {
             FrozenChoice::Bo1 { deck } => Some(side(QueueMode::Bo1, Some(deck), None, FormatPick::All)),
             FrozenChoice::Random { lean, format } => Some(side(QueueMode::Random, None, *lean, *format)),
+            FrozenChoice::Jlards => Some(side(QueueMode::Jlards, None, None, FormatPick::All)),
             FrozenChoice::Bo3 { .. } => None,
         }
     }
@@ -300,6 +303,24 @@ pub(crate) fn seats_of_sides(
                 ),
                 deck_slots: None,
             },
+        ));
+    }
+    if host.mode == QueueMode::Jlards {
+        // R10375001: no deck, and R642's dealt portraits.
+        let seat = |profile_id: &str, player: PlayerId| MatchSeat {
+            profile_id: profile_id.to_string(),
+            player,
+            deck: Vec::new(),
+            portrait: Some(
+                pick_portrait_from_seed(&format!("{seed}:portrait:{}", player.as_str()))
+                    .as_str()
+                    .to_string(),
+            ),
+            deck_slots: None,
+        };
+        return Ok((
+            seat(&host.profile_id, host_player),
+            seat(joiner_id, joiner_player),
         ));
     }
     let FrozenChoice::Bo1 { deck } = joiner else {
@@ -396,7 +417,7 @@ pub struct OpenedRoom {
 pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, ApiError> {
     let profile_id = caller_of(req)?.profile.id.clone();
     // R257, R264: the queue's choice.
-    let choice = read_mode_choice(&req.body)?;
+    let choice = read_mode_choice(app, &req.body)?;
     // R143, R1989000: e2e seed and seat, read first so a refused one makes no room.
     let seed = seed_override_of(app, &req.body)?;
     let seat = seat_override_of(app, &req.body)?;
@@ -462,7 +483,7 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
 /// (`app::spawn_start`), so a request cut off midway still ends with the game started or the join undone.
 pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     let profile_id = caller_of(&req)?.profile.id.clone();
-    let choice = read_mode_choice(&req.body)?;
+    let choice = read_mode_choice(app, &req.body)?;
     let joiner_seed = seed_override_of(app, &req.body)?;
     let joiner_seat = seat_override_of(app, &req.body)?;
     assert_free_to_play(app, &profile_id).await?;
@@ -545,6 +566,8 @@ pub(crate) async fn claim_and_start(
     joiner_seat: Option<PlayerId>,
     refusal: impl FnOnce(&Taken) -> ApiError,
 ) -> Result<RoomStarted, ApiError> {
+    // R10375003: a room of a mode closed since it was opened starts nothing.
+    crate::jlards::ensure_may_start(app, room.mode)?;
     let profile_id = joiner_id.to_string();
     // R5351000: the statistics first (R3049000, R6004001's one row): no seat is held, no room claimed and
     // no flag set while they are read, so the room stays open and nobody is told of a game that does not

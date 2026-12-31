@@ -68,6 +68,141 @@
       "name": "Cursed Pig",
       "status": "todo",
       "brief": "Cursed Pig: a black pig on the counter with coins between its teeth, its shadow on the awning much larger and horned."
+    },
+    "jlorejlards-014": {
+      "name": "Market",
+      "status": "todo",
+      "brief": "Market: one stall seen square on from the buyer's side, a full scale swinging in the seller's hand, fruit and brass sharing one basket."
+    },
+    "jlorejlards-015": {
+      "name": "Big Spenda",
+      "status": "todo",
+      "brief": "Big Spenda: a shopper in a top hat and fur collar at the counter, bags up both arms, throwing coins over one shoulder without looking."
+    },
+    "jlorejlards-016": {
+      "name": "Careful Investment",
+      "status": "todo",
+      "brief": "Careful Investment: one coin in a glass jar on the counter, a green sprout already pushing up through the lid."
+    },
+    "jlorejlards-017": {
+      "name": "ISDA Agreement",
+      "status": "todo",
+      "brief": "ISDA Agreement: a contract that runs the whole length of the counter and off its end, a quill standing in the last line, a red wax seal still wet."
+    },
+    "jlorejlards-018": {
+      "name": "Express Shipping",
+      "status": "todo",
+      "brief": "Express Shipping: a parcel coming down through the market's awning on a small parachute, the buyer's hands already up to catch it."
+    },
+    "jlorejlards-019": {
+      "name": "Miracle Prep",
+      "status": "todo",
+      "brief": "Miracle Prep: a student asleep on a heap of open books at the back of a stall, one shaft of light falling exactly on the page that matters."
+    },
+    "jlorejlards-020": {
+      "name": "Blackout",
+      "status": "todo",
+      "brief": "Blackout: a shuttered stall under a dead streetlamp, a heavy padlock on it and one candle burning in the dark street behind."
+    },
+    "jlorejlards-021": {
+      "name": "Simple Refining",
+      "status": "todo",
+      "brief": "Simple Refining: a small crucible tipped over a mold, dull copper going in at the top and a bright silver line coming out."
+    },
+    "jlorejlards-022": {
+      "name": "Advanced Refining",
+      "status": "todo",
+      "brief": "Advanced Refining: a great brass press closing on a lump of gold, the edge of a cut diamond already showing between its jaws."
+    },
+    "jlorejlards-023": {
+      "name": "Daylight Salesman",
+      "status": "todo",
+      "brief": "Daylight Salesman: a grinning hawker standing on a crate in full sun, coat covered in price tags, holding out something that was yours a moment ago."
+    },
+    "jlorejlards-024": {
+      "name": "Moonlight Salesman",
+      "status": "todo",
+      "brief": "Moonlight Salesman: a thin seller in an alley off the market, long coat held open on rows of vials and keys, moonlight on one gold tooth."
+    },
+    "jlorejlards-025": {
+      "name": "Day Trader",
+      "status": "todo",
+      "brief": "Day Trader: a wild-haired trader behind a counter of stacked silver, a ribbon of ticker tape around their neck, a telephone at each ear."
+    },
+    "jlorejlards-026": {
+      "name": "Goldoron",
+      "status": "todo",
+      "brief": "Goldoron: a broad giant of raw gold ore bent under the awning, coins crumbling off its shoulders into the buyer's open sack."
+    },
+    "jlorejlards-027": {
+      "name": "Virtual Bank Robbery",
+      "status": "todo",
+      "brief": "Virtual Bank Robbery: a blocky masked figure climbing out of a vault door made of pixels, a sack spilling bright chips and ticket stubs."
+    },
+    "jlorejlards-028": {
+      "name": "Baby Witch",
+      "status": "todo",
+      "brief": "Baby Witch: a six-year-old witch in her mother's hat, very proud, holding up a wriggling black piglet over a small cauldron."
+    },
+    "jlorejlards-029": {
+      "name": "Mother Witch",
+      "status": "todo",
+      "brief": "Mother Witch: a tall witch behind the counter smiling at the buyer, whose fan of cards is curling into pink snouts and tails."
+    },
+    "jlorejlards-030": {
+      "name": "Cult Recruiter",
+      "status": "todo",
+      "brief": "Cult Recruiter: a cheerful recruiter behind a folding table at the end of the street, one hand offering a plate of cookies and the other a pen."
+    },
+    "jlorejlards-031": {
+      "name": "Cult Leader",
+      "status": "todo",
+      "brief": "Cult Leader: a hooded leader seated high on a throne of stacked crates, arms wide, coins and wares rising toward the open hands."
+    },
+    "jlorejlards-032": {
+      "name": "Kwzki Cultist",
+      "status": "todo",
+      "brief": "Kwzki Cultist: three identical robed cultists in a row at the counter, the middle one waving, each with one candle."
+    },
+    "jlorejlards-033": {
+      "name": "Harbinger",
+      "status": "todo",
+      "brief": "Harbinger: a wild-eyed bell-ringer on a standing stone above the stalls, a crow landing with a letter, the sun going dark behind."
+    },
+    "jlorejlards-034": {
+      "name": "Tilted Towers",
+      "status": "todo",
+      "brief": "Tilted Towers: two tall towers leaning against each other over a crater, cranes and scaffolds already mending the taller one."
+    },
+    "jlorejlards-035": {
+      "name": "Midnight Raid",
+      "status": "todo",
+      "brief": "Midnight Raid: a gloved hand lifting medals out of a lit strongbox at midnight, the watchman asleep against the counter."
+    },
+    "jlorejlards-036": {
+      "name": "Ambush Bid",
+      "status": "todo",
+      "brief": "Ambush Bid: an auction paddle shooting up from behind a crate, two eyes above it, just as the hammer falls on another buyer's parcel."
+    },
+    "jlorejlards-037": {
+      "name": "Clipped Wings",
+      "status": "todo",
+      "brief": "Clipped Wings: a proud white bird on a perch with one wing freshly cut, shears and long feathers on the counter below."
+    },
+    "jlorejlards-038": {
+      "name": "Temple Marketplace",
+      "status": "todo",
+      "brief": "Temple Marketplace: a small temple whose steps are all market stalls, a priest weighing an offering on a brass balance at the door."
+    },
+    "jlorejlards-039": {
+      "name": "Prophesized Jlore",
+      "status": "todo",
+      "brief": "Prophesized Jlore: one vast gold coin hanging over the market like an eclipse, its stern face lit from behind, the whole street kneeling."
+    },
+    "jlorejlards-040": {
+      "name": "The Unconcerned Lion",
+      "status": "todo",
+      "brief": "The Unconcerned Lion: a huge lion asleep across the whole counter, a long unpaid bill under one paw, buyers tiptoeing around it."
     }
   }
 }

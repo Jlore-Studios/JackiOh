@@ -10,7 +10,7 @@ import {
 } from "@jackioh/server-config";
 import { FORMAT_ALL, isFormatPick, type FormatPick } from "@jackioh/shared";
 import { announceBotGamePaid, announceGamePaid } from "../economy/wallet.ts";
-import { getMe, isQueueMode, type MeResponse, type QueueMode } from "./api.ts";
+import { ApiRequestError, ApiUnreachableError, getMe, isQueueMode, type MeResponse, type QueueMode } from "./api.ts";
 import { pageWake, pollWhileVisible } from "../game/net.ts";
 import { callWithRenewal, type Account } from "./gate.ts";
 import { paths } from "./navigate.ts";
@@ -23,6 +23,20 @@ import { attempt } from "./errors.ts";
 /** Unit conversion, not configuration. */
 const MS_PER_SECOND = 1000;
 
+/** R3792000: account reads of a wait failing in a row (the server unreachable, or answering 5xx, R3846000) before the screen says so; at SERIES_POLL_SECONDS apart it is inside the server's ticket timeout (R897000). */
+export const LOBBY_UNREACHABLE_AFTER_READS = 3;
+
+/** R3846000: the first status of an answer that says the server was not reached: in production the edge Worker answers for a server that is down with a 500, 502, 503 or 504 (`apps/edge/src/index.ts`, `containerFetch`). */
+export const FIRST_UNREACHABLE_STATUS = 500;
+
+/** R3846000: a read that did not reach the game server: a transport failure or timeout, or the edge's 5xx answer for a server that is down. A 4xx proves the server was reached. */
+export function isUnreachableRead(cause: unknown): boolean {
+  return (
+    cause instanceof ApiUnreachableError ||
+    (cause instanceof ApiRequestError && cause.status >= FIRST_UNREACHABLE_STATUS)
+  );
+}
+
 export const MATCH_FOUND_STATUS = "Match found! Taking you to your game…";
 
 /** R330: wire mode `bo3` is Conquest (R3728002). */
@@ -30,6 +44,7 @@ export const MODE_LABEL: Readonly<Record<QueueMode, string>> = {
   bo1: "Best of 1",
   bo3: "Conquest",
   random: "All random",
+  jlards: "Jlore Jlards",
 };
 
 /** A running match, a Conquest series between games, a live co-op game (R1566000) or one of Battlegrounds (R9256005). */
@@ -246,11 +261,34 @@ export function rememberQueued(mode: WaitingIn, now: number = Date.now(), format
   setStored(QUEUE_FORMAT_KEY, format, store);
   setStored(QUEUE_SINCE_KEY, String(Math.trunc(now)), store);
   leaveMark = null;
+  unreachableReads = 0;
+  queueUnreachable = false;
   changed();
 }
 
 /** Whether the last wait ended with its ticket gone (R897000), which the door says; not kept past the page. */
 let ended = false;
+
+/** R3792000: consecutive account reads of the follow that could not reach the server. */
+let unreachableReads = 0;
+
+/** R3792000: whether the follow's wait has failed unreachable `LOBBY_UNREACHABLE_AFTER_READS` times in a row. */
+let queueUnreachable = false;
+
+function readQueueUnreachable(): boolean {
+  return queueUnreachable;
+}
+
+function setQueueUnreachable(value: boolean): void {
+  if (value === queueUnreachable) return;
+  queueUnreachable = value;
+  changed();
+}
+
+/** R3792000: whether the queue follow's wait cannot reach the server; false on `/play` for a card-game wait, which the lobby watches for itself. */
+export function useQueueUnreachable(): boolean {
+  return useSyncExternalStore(subscribeQueued, readQueueUnreachable, readQueueUnreachable);
+}
 
 export function queueEnded(): boolean {
   return ended;
@@ -264,6 +302,8 @@ export function forgetQueued(expired = false): void {
   removeStored(QUEUE_SINCE_KEY, store);
   removeStored(QUEUE_FORMAT_KEY, store);
   leaveMark = null;
+  unreachableReads = 0;
+  queueUnreachable = false;
   changed();
 }
 
@@ -384,6 +424,18 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
   // `/play` watches its own queues; Battlegrounds' door leaves its to this.
   const watching = queued !== null && (path !== paths.play || queued === "battlegrounds") && found === null;
 
+  // R3792000: a notice the follow raises, cleared when the wait stops, not only on an answer.
+  useEffect(() => {
+    if (!watching) {
+      unreachableReads = 0;
+      setQueueUnreachable(false);
+    }
+    return () => {
+      unreachableReads = 0;
+      setQueueUnreachable(false);
+    };
+  }, [watching]);
+
   useQueueTicketWait(
     watching,
     (isCurrent) => {
@@ -396,6 +448,9 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
       return attempt(() => callWithRenewal(session.accessToken, (token) => reader.current(token))).then(
         (answer) => {
           if (!isCurrent()) return "ignore" as QueueTicketRead;
+          // R3792000: an answer of any kind proves the server was reached.
+          unreachableReads = 0;
+          setQueueUnreachable(false);
           if (answer.kind !== "ok") {
             if (answer.kind === "signedOut") {
               forgetQueued();
@@ -416,7 +471,18 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
           settleLeaveMark(mark, kept);
           return (kept === false ? "gone" : "live") as QueueTicketRead;
         },
-        () => "ignore" as QueueTicketRead,
+        (cause: unknown) => {
+          if (!isCurrent()) return "ignore" as QueueTicketRead;
+          if (isUnreachableRead(cause)) {
+            unreachableReads += 1;
+            if (unreachableReads >= LOBBY_UNREACHABLE_AFTER_READS) setQueueUnreachable(true);
+          } else {
+            // The server answered (a refusal: 4xx): reached, so the count starts again.
+            unreachableReads = 0;
+            setQueueUnreachable(false);
+          }
+          return "ignore" as QueueTicketRead;
+        },
       );
     },
     () => {

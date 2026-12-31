@@ -28,6 +28,8 @@
 //! cargo jackioh battlegrounds sim --games 2000 --deal --lean 80 --weigh 20
 //! cargo jackioh battlegrounds sim --games 1000 --from 1000 --deal --lean 80 --save b.jsonl
 //! cargo jackioh battlegrounds add a.jsonl b.jsonl
+//! cargo jackioh battlegrounds fuzz --seeds 40
+//! cargo jackioh battlegrounds fuzz --seed tune --from 7 --seeds 1
 //! ```
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -52,6 +54,7 @@ use serde_json::Value;
 
 mod comps;
 mod daily;
+mod fuzz;
 mod lopsided;
 mod saved;
 mod springs;
@@ -88,6 +91,8 @@ enum Command {
     Add(AddArgs),
     /// The days `.github/workflows/battlegrounds.yml` has played, together: what is broken, how sure and since when.
     Daily(DailyArgs),
+    /// Random-action lobbies, forged refusals among them, and the fold, pool, places and views after every step.
+    Fuzz(fuzz::FuzzArgs),
 }
 
 #[derive(clap::Args, Debug)]
@@ -350,6 +355,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
         Command::Sim(args) => sim(&args),
         Command::Add(args) => add(&args),
         Command::Daily(args) => daily(&args),
+        Command::Fuzz(args) => fuzz::run(&args),
     }
 }
 
