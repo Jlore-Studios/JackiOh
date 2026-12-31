@@ -20195,6 +20195,17 @@
     "10640": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          10448
+        ],
+        "building": [],
+        "ends": "2026-12-31T20:41:37Z",
+        "paths": [
+          "crates/shared/README.md"
+        ],
+        "since": "2026-12-31T18:41:37Z"
+      },
       "handoff": {
         "at": "2026-12-31T18:28:26Z",
         "family": "claude",
