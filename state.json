@@ -14297,6 +14297,7 @@
       "run_id": "52912300928",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1900,
       "started_at": "2026-12-31T05:58:27Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -70622,9 +70623,33 @@
         "title": "Patch: the perf suite holds a Jlards game to a time budget",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "76e06e370afaf264eb1128407ce3d0d6f50bfd87",
+        "issue": 10497,
+        "merged_at": "2026-12-31T07:41:01Z",
+        "n": 1900,
+        "pr": 10508,
+        "queued_at": "2026-12-31T07:41:01Z",
+        "sha": "7b5a11ea0bffbfd55c87e0d34aa23a0d18b9f88a",
+        "status": "queued",
+        "title": "Patch: Jlards AI changes take a Jlards screen",
+        "tries": 0
       }
     ],
-    "count": 1899
+    "count": 1900
   },
   "statistics": {
     "at": "2026-12-31T07:39:41Z"
