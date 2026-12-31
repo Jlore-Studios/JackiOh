@@ -949,6 +949,7 @@ impl Bot<'_> {
         BG_UNIT_PRICE * BG_BOT_GOLD + BG_BOT_CARD.0 + BG_BOT_CARD.1 * above
     }
 
+    /// A pick of one of several is an option over them, so never worth less than nothing (R10483000).
     fn pick_worth(&self, pick: &BgPick) -> i32 {
         let tier = match pick.tiers {
             BgTiers::Tavern => self.seat.tier,
@@ -960,6 +961,7 @@ impl Bot<'_> {
             BgKind::Unit => self.drawn(tier) + perfect,
             BgKind::Spell | BgKind::Backrow => self.drawn(tier) / 2,
         }
+        .max(0)
     }
 
     /// What `card` gives its neighbor on `side`: the shop's closing gifts, a Taunt's most as it is hit first.
