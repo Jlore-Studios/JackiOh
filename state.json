@@ -20076,6 +20076,13 @@
     "10629": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T18:25:23Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: one-crate test plus spec row, not engine rules, AI, cross-crate design, migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
