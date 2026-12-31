@@ -43101,3 +43101,6 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-31T23:05:50Z,claude-8,stream,call,53044930161,4,2027-01-01T03:30:00Z,,,allowed,85,,
 2026-12-31T23:06:05Z,claude-8,stream,call,53044930161,5,2027-01-01T03:30:00Z,,,allowed,85,,
 2026-12-31T23:11:45Z,claude-8,stream,call,53044930161,6,2027-01-01T03:30:00Z,,,allowed,85,,
+2026-12-31T22:48:12Z,claude-1,ping,before,53050711398,9,2027-01-01T00:10:00Z,,,allowed,40,,
+2026-12-31T22:49:17Z,claude-1,stream,call,53050711398,10,2027-01-01T00:10:00Z,,,allowed,40,,
+2026-12-31T23:07:03Z,claude-1,stream,call,53050711398,11,2027-01-01T00:10:00Z,,,allowed,40,,
