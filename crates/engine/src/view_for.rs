@@ -786,8 +786,12 @@ fn with_trade_reason(
 }
 
 /// R3777001: face-down cards a listed play, activation or Heroic Power targets, by bare id (R177, R227) and
-/// back's zone (R821000); skipped when none is face-down to the viewer.
-fn hidden_targets_of(state: &GameState, viewer: PlayerId) -> Option<Vec<HiddenTargetView>> {
+/// back's zone (R821000); skipped when none is face-down to the viewer. R10370006: and those `premoves` target.
+fn hidden_targets_of(
+    state: &GameState,
+    viewer: PlayerId,
+    premoves: &[ActionBody],
+) -> Option<Vec<HiddenTargetView>> {
     let any_face_down = PLAYER_IDS.iter().any(|&side| {
         slots_of(side, Row::Backrow)
             .into_iter()
@@ -798,10 +802,10 @@ fn hidden_targets_of(state: &GameState, viewer: PlayerId) -> Option<Vec<HiddenTa
         return None;
     }
     let mut out: Vec<HiddenTargetView> = Vec::new();
-    for action in crate::reduce::legal_actions(state, viewer) {
+    for action in crate::reduce::legal_actions(state, viewer).iter().chain(premoves) {
         let (ActionBody::Play { targets, .. }
         | ActionBody::Activate { targets, .. }
-        | ActionBody::ActivatePower { targets, .. }) = &action
+        | ActionBody::ActivatePower { targets, .. }) = action
         else {
             continue;
         };
@@ -3550,6 +3554,9 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
     let auras = AuraTable::lazy(state);
     let judging = crate::subsystems::feng_shui::judging(state);
     let (events, causes) = recent_events(state, player_id);
+    let jlards = crate::jlards::view::jlards_view(state, player_id);
+    let premoves = jlards.as_ref().and_then(|jlards| jlards.premoves.as_deref());
+    let hidden_targets = hidden_targets_of(state, player_id, premoves.unwrap_or_default());
     let mut view = PlayerView {
         viewer: player_id,
         turn: state.turn,
@@ -3592,7 +3599,7 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
         // R1853000, R1853003: the open Marketplace, as the viewer reads it.
         marketplace: crate::marketplace::marketplace_view(state, player_id),
         // §19.6.
-        jlards: crate::jlards::view::jlards_view(state, player_id),
+        jlards,
         // R3554000, R3554002: the hole and the slash, public on both seats.
         black_hole: state
             .black_hole
@@ -3600,7 +3607,7 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
             .map(|hole| BlackHoleView::of(hole, hole.closes_at())),
         slashed_lane: state.slashed_lane,
         // R3777001: face-down cards the viewer's actions target, with zones.
-        hidden_targets: hidden_targets_of(state, player_id),
+        hidden_targets,
         // R8517001: index for index with `events`.
         causes,
     };

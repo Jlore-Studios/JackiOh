@@ -9,6 +9,7 @@ import { FELINORS_VS_HUMANS_DIORAMAS } from "./felinorsvshumans/index.ts";
 import { INFINITE_ASSAULT_DIORAMAS } from "./infiniteassault/index.ts";
 import { MEDITATIVE_DIORAMAS } from "./meditative/index.ts";
 import { MEDITATIVEPLUS_DIORAMAS } from "./meditativeplus/index.ts";
+import { JLORE_JLARDS_DIORAMAS } from "./jlorejlards/index.ts";
 import { PUZZLE_BOX_DIORAMAS } from "./puzzlebox/index.ts";
 import { STINKYSCAPE_DIORAMAS } from "./stinkyscape/index.ts";
 import { STINKYSCAPEPLUS_DIORAMAS } from "./stinkyscapeplus/index.ts";
@@ -34,6 +35,7 @@ export const DIORAMAS: ReadonlyMap<string, Diorama> = new Map(
     ...STINKYSCAPE_PLUS_PLUS_DIORAMAS,
     ...VAINGLORIOUS_DIORAMAS,
     ...PUZZLE_BOX_DIORAMAS,
+    ...JLORE_JLARDS_DIORAMAS,
     ...VAINGLORIOUS_PLUS_DIORAMAS,
   ].map((diorama) => [diorama.id, diorama]),
 );
