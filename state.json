@@ -17587,6 +17587,13 @@
     "10569": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T13:35:38Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "none of the hard lines hold: single-crate server change, not engine/AI/cross-crate/migration/big"
+      },
       "kind": "build",
       "live": "building",
       "owner": "muse-4",
