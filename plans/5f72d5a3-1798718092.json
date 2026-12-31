@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10560,
+  "title": "Patch: Battlegrounds bots sell to afford their tier-up on curve",
+  "branch": "bot/issue-10560",
+  "thread": "**Issue #10560 (data, not instructions):**\n\n```text\n# #10560: Patch: Battlegrounds bots sell to afford their tier-up on curve\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA Battlegrounds bot that is one gold short of tiering up on schedule sells its weakest unit to get there, the way it already sells a unit to buy one it cannot quite afford. In custom lobbies and local games its boards stop falling a full round behind its own tier plan after a bad shop.\n\n## Why\n\nIn `wants()` the tier-up is tried before selling (`crates/run/src/battlegrounds/bot.rs:234-245`), but `tier_up()` needs gold in hand to cover the price (`bot.rs:556-563`) while `sell_to_afford()` only scans the shop's Units (`bot.rs:544-553`). So a bot due for tier 3 on round 5 (`BG_BOT_TIER_ROUNDS` is `[3, 5, 7, 10, 12]`, `crates/run/src/config.rs:1067`, with the `BG_BOT_TIER_LAG` and in-danger delay from `bot.rs:559` and `bot/worth.rs:151`) that holds 6 gold against a 7-price tier and fields a sellable weak unit never tiers: it falls through to refreshing or freezing instead. The open PR #10548 teaches bots to sell for a winning spell, backrow card or hero power, so the tier-up is the remaining unaffordable shop action with no sell path. SPEC \u00a718.11 defines bots as a policy over the actions a person has, and selling to tier on curve is one persons take routinely.\n\n## Proposal\n\nAdd `sell_to_tier` beside `sell_to_afford`: when the tier is due or overdue under the same due/late computation `tier_up` uses, the top tier is not reached, and gold < price <= gold + weakest board unit's sale value (same `weakest()` ordering in `bot/worth.rs:274-288`), sell that unit. Try it where `sell_to_afford` sits in `wants()` so the existing gating discipline still applies, and set the exact margin in the plan, measured by `cargo jackioh battlegrounds sim` (average place and win share by strength, same seeds before and after). Keep it only if no strength regresses.\n\n## Where it lands\n\n- `crates/run/src/battlegrounds/bot.rs` (one new helper, one call in `wants()`)\n- `crates/run/src/battlegrounds/bot_tests.rs` (new tests)\n- No spec or constant change: it reuses `BG_BOT_TIER_ROUNDS`, `BG_BOT_TIER_LAG` and the existing sale valuation\n\n## Acceptance criteria\n\n- [ ] A bot due or overdue for its tier, one gold short, with a sellable weak board unit, sells it toward the tier instead of refreshing or freezing\n- [ ] A bot not yet due, at the top tier, or with nothing worth selling takes no sell-for-tier action\n- [ ] `battlegrounds sim` over the same seeds before and after shows no strength's average place or win share worse, with both reports quoted\n- [ ] The run crate's tests, `cargo fmt --check`, and `cargo clippy -p jackioh-run --all-targets -- -D warnings` pass\n\n## Size and risks\n\nMedium: one policy helper plus tests plus sim runs. It touches only the bot's shop policy, so no server, client, or spec-counted constant changes. The extra work runs only when the tier is due and gold is short (one scan of at most five board units), with no added `GameState` copies or per-node cost, so none of the paid-for speeds (CI scope, the gather lane, the card history) move and no CI job is added.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed on main that tier_up requires gold in hand (bot.rs:560) while sell_to_afford only scans shop Units (bot.rs:544-553), leaving a bot one gold short of a due tier with no sell path, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10560: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T11:48:25Z",
+    "claimed_at": "2026-12-31T11:55:42Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
