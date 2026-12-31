@@ -17122,7 +17122,8 @@
     "10559": {
       "owner": "muse-4",
       "owner_since": "2026-12-31T11:47:23Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8286": {
       "action": "build",
@@ -72090,13 +72091,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -73486,6 +73480,13 @@
         "at": "2026-12-31T11:30:01Z",
         "number": 10558,
         "title": "Patch: an overhealed Battlegrounds hero's bar admits it is over full",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T11:47:30Z",
+        "number": 10559,
+        "title": "Patch: the fuzz holds Two-Man pairs to their shape",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
