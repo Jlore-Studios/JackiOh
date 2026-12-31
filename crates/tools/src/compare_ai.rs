@@ -71,6 +71,9 @@ const COMPARE_SERIES: &str = "compare-ai";
 /// way less than 5% of the time (2 in 64); fewer could agree by chance and leave the interval no width.
 const COMPARE_MIN_DECIDED: usize = 6;
 
+/// R10153001: decided deals the report lists, so triage replays those seeds.
+const DECIDED_SHOWN: usize = 60;
+
 /// The share of runs in which the decline the report names shows, and its normal quantile.
 const DETECT_POWER_PERCENT: i32 = 80;
 const DETECT_POWER_Z: f64 = 0.8416;
@@ -247,6 +250,49 @@ fn edges_of(deals: &[Deal]) -> Vec<f64> {
     deal_edges(&games)
 }
 
+/// One game from today's seat: won, lost or drawn with its reason, or unfinished.
+fn game_mark(result: Option<GameResult>, seat: PlayerId) -> String {
+    match result {
+        None => "unfinished".to_string(),
+        Some(result) if won_by(Some(result), seat) => {
+            format!("won ({})", result.reason.as_str())
+        }
+        Some(result) if won_by(Some(result), seat.opponent()) => {
+            format!("lost ({})", result.reason.as_str())
+        }
+        Some(result) => format!("drawn ({})", result.reason.as_str()),
+    }
+}
+
+/// One line per decided deal in deal order, capped with a `+N more` note.
+fn decided_table(deals: &[Deal], edges: &[f64]) -> String {
+    let mut lines: Vec<String> = deals
+        .iter()
+        .zip(edges.iter())
+        .filter(|(_, edge)| **edge != 0.0)
+        .map(|(deal, _)| {
+            let marks: Vec<String> = deal
+                .results
+                .iter()
+                .copied()
+                .zip(deal.seats.iter().copied())
+                .map(|(result, seat)| format!("{} {}", seat.as_str(), game_mark(result, seat)))
+                .collect();
+            format!("[compare-ai] deal {}: {}", deal.deal, marks.join(" | "))
+        })
+        .collect();
+    if lines.len() > DECIDED_SHOWN {
+        let rest = lines.len() - DECIDED_SHOWN;
+        lines.truncate(DECIDED_SHOWN);
+        lines.push(format!("[compare-ai] +{rest} more decided"));
+    }
+    if lines.is_empty() {
+        String::new()
+    } else {
+        lines.join("\n") + "\n"
+    }
+}
+
 impl Outcome {
     fn header(&self) -> &Header {
         match self {
@@ -307,6 +353,7 @@ impl Outcome {
                         win_percent(-shown)
                     )
                 };
+                let table = decided_table(deals, &edges);
                 format!(
                     "[compare-ai] {who}\n\
                      [compare-ai] {} games on {} deals: {} won, {} lost, {} drawn; {decided} deals decided, \
@@ -314,7 +361,7 @@ impl Outcome {
                      [compare-ai] edge {edge:.3}, 95% interval [{low:.3}, {high:.3}]: it wins {:.1}% \
                      [{:.1}%, {:.1}%]\n\
                      [compare-ai] {shows}\n\
-                     [compare-ai] verdict: {}",
+                     {table}[compare-ai] verdict: {}",
                     games.len(),
                     deals.len(),
                     count(&won_by),
@@ -911,6 +958,134 @@ mod tests {
         assert!(text.contains("0 deals decided"), "{text}");
         assert!(text.contains("fewer than 6 deals decided"), "{text}");
         assert!(!text.contains("shows a decline to"), "{text}");
+    }
+
+    fn decided_deal(
+        deal: i32,
+        first: Option<GameResult>,
+        second: Option<GameResult>,
+        seats: [PlayerId; 2],
+    ) -> Deal {
+        Deal {
+            deal,
+            results: vec![first, second],
+            seats: vec![seats[0], seats[1]],
+            faults: Vec::new(),
+        }
+    }
+
+    fn won(seat: PlayerId, reason: GameOverReason) -> Option<GameResult> {
+        Some(GameResult {
+            winner: Winner::from(seat),
+            reason,
+        })
+    }
+
+    #[test]
+    fn r10153001_decided_deals_listed_before_the_verdict() {
+        let outcome = Outcome::Compared {
+            header: header(6),
+            deals: vec![
+                decided_deal(
+                    1,
+                    won(PlayerId::P1, GameOverReason::HeroDeath),
+                    won(PlayerId::P2, GameOverReason::Concede),
+                    [PlayerId::P1, PlayerId::P2],
+                ),
+                decided_deal(
+                    2,
+                    won(PlayerId::P2, GameOverReason::TurnCap),
+                    won(PlayerId::P1, GameOverReason::Concede),
+                    [PlayerId::P1, PlayerId::P2],
+                ),
+                decided_deal(
+                    3,
+                    won(PlayerId::P1, GameOverReason::HeroDeath),
+                    won(PlayerId::P1, GameOverReason::HeroDeath),
+                    [PlayerId::P1, PlayerId::P2],
+                ),
+                decided_deal(
+                    4,
+                    Some(GameResult {
+                        winner: Winner::Draw,
+                        reason: GameOverReason::TurnCap,
+                    }),
+                    Some(GameResult {
+                        winner: Winner::Draw,
+                        reason: GameOverReason::TurnCap,
+                    }),
+                    [PlayerId::P1, PlayerId::P2],
+                ),
+                decided_deal(
+                    5,
+                    won(PlayerId::P1, GameOverReason::HeroDeath),
+                    None,
+                    [PlayerId::P1, PlayerId::P2],
+                ),
+                decided_deal(
+                    6,
+                    Some(GameResult {
+                        winner: Winner::Draw,
+                        reason: GameOverReason::TurnCap,
+                    }),
+                    won(PlayerId::P1, GameOverReason::Concede),
+                    [PlayerId::P1, PlayerId::P2],
+                ),
+            ],
+        };
+        let text = outcome.text();
+        let lines: Vec<&str> = text.lines().collect();
+        let verdict_at = lines
+            .iter()
+            .position(|line| line.starts_with("[compare-ai] verdict: "))
+            .expect("verdict line");
+        assert_eq!(verdict_at, lines.len() - 1, "{text}");
+        let table = &lines[..verdict_at].join("\n");
+        for deal in [1, 2, 5, 6] {
+            assert!(table.contains(&format!("[compare-ai] deal {deal}:")), "{text}");
+        }
+        for deal in [3, 4] {
+            assert!(!table.contains(&format!("[compare-ai] deal {deal}:")), "{text}");
+        }
+        // Deal order, with today's seats and both games' results and reasons.
+        let deal_lines: Vec<&&str> = lines
+            .iter()
+            .filter(|line| line.starts_with("[compare-ai] deal "))
+            .collect();
+        assert_eq!(deal_lines.len(), 4, "{text}");
+        assert!(deal_lines[0].contains("deal 1:"), "{text}");
+        assert!(deal_lines[0].contains("p1 won (hero-death)"), "{text}");
+        assert!(deal_lines[0].contains("p2 won (concede)"), "{text}");
+        assert!(deal_lines[1].contains("p1 lost (turn-cap)"), "{text}");
+        assert!(deal_lines[1].contains("p2 lost (concede)"), "{text}");
+        assert!(deal_lines[2].contains("unfinished"), "{text}");
+        assert!(deal_lines[3].contains("drawn (turn-cap)"), "{text}");
+        // Parser-safe: neither the verdict nor the progress shape.
+        for line in deal_lines {
+            assert!(!line.contains("verdict:"), "{line}");
+            assert!(!line.starts_with("compare-ai:"), "{line}");
+        }
+    }
+
+    #[test]
+    fn r10153001_decided_table_is_capped() {
+        let deals: Vec<Deal> = (1..=200).map(|deal| dealt(deal, 0)).collect();
+        let outcome = Outcome::Compared {
+            header: header(200),
+            deals,
+        };
+        let text = outcome.text();
+        assert!(text.ends_with("verdict: worse"), "{text}");
+        let deal_lines: Vec<&str> = text
+            .lines()
+            .filter(|line| line.starts_with("[compare-ai] deal "))
+            .collect();
+        assert_eq!(deal_lines.len(), DECIDED_SHOWN, "{text}");
+        assert!(deal_lines[0].contains("deal 1:"), "{text}");
+        assert!(deal_lines[DECIDED_SHOWN - 1].contains(&format!("deal {DECIDED_SHOWN}:")));
+        assert!(text.contains("[compare-ai] +140 more decided"), "{text}");
+        let tail = &text[text.find("[compare-ai] deal ").expect("table")..];
+        assert!(tail.len() <= 10_000, "tail is {} chars", tail.len());
     }
 
     #[test]

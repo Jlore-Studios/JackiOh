@@ -316,9 +316,10 @@ async fn r9258000_one_lobby_a_person_and_an_expired_one_frees_them() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn r9258000_only_a_caller_whose_own_lobby_ran_out_reaps_on_a_create_or_join() {
-    let (app, [host, guest, third]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
-    let expired = make(&app, &third, json!({})).await;
+async fn r9258000_a_create_or_join_reaps_nothing_and_leaves_strangers_expired_lobbies_for_the_sweep() {
+    let (app, [host, guest, third, fourth]) = app_with_accounts(["Ana", "Bo", "Cy", "De"]).await;
+    let first = make(&app, &third, json!({})).await;
+    let second = make(&app, &fourth, json!({})).await;
     advance(BG_LOBBY_TTL_MS).await;
     let calls = record_store_calls(&app).await;
     let reaps = || {
@@ -329,22 +330,38 @@ async fn r9258000_only_a_caller_whose_own_lobby_ran_out_reaps_on_a_create_or_joi
             .filter(|method| method.as_str() == "bgLobbies.reap")
             .count()
     };
-    // A create and a join by people in no lobby write nothing, even with an expired lobby stored.
+    // A create and a join by people in no lobby reap nothing, even with expired lobbies stored.
     let fresh = make(&app, &host, json!({})).await;
     ok_act(&app, &guest, &fresh, "join", Value::Null).await;
     assert_eq!(reaps(), 0, "a clean create and join reap nothing");
-    assert!(
-        q!(app, bg_lobbies_get(expired.as_str())).is_some(),
-        "another person's expired lobby lingers for the sweep"
-    );
-    let before = reaps();
+    for code in [&first, &second] {
+        assert!(
+            q!(app, bg_lobbies_get(code.as_str())).is_some(),
+            "another person's expired lobby lingers for the sweep"
+        );
+    }
+    // One whose own lobby ran out creates at once, deleting only their own expired lobby.
     let (status, renewed) = api(&app, "POST", LOBBIES, &third.token, json!({})).await;
     assert_eq!(status, 201, "{renewed}");
-    assert_eq!(reaps(), before + 1, "an expired one of theirs reaps once");
-    assert!(q!(app, bg_lobbies_get(expired.as_str())).is_none(), "the reap freed them");
+    assert_eq!(reaps(), 0, "an expired one of theirs reaps nothing");
     assert!(
         q!(app, bg_lobbies_get(renewed["code"].as_str().expect("a code"))).is_some(),
         "their new lobby is stored"
+    );
+    assert!(
+        q!(app, bg_lobbies_get(first.as_str())).is_none(),
+        "their own expired lobby is gone with their create"
+    );
+    assert!(
+        q!(app, bg_lobbies_get(second.as_str())).is_some(),
+        "a stranger's expired lobby still lingers for the sweep"
+    );
+    // Another whose own lobby ran out joins at once the same way.
+    ok_act(&app, &fourth, &fresh, "join", Value::Null).await;
+    assert_eq!(reaps(), 0, "an expired one of theirs reaps nothing on a join either");
+    assert!(
+        q!(app, bg_lobbies_get(second.as_str())).is_none(),
+        "their own expired lobby is gone with their join"
     );
     fake_lock(&app).await.on_call = None;
 }
