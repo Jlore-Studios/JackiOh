@@ -17410,7 +17410,16 @@
       "failures": 0,
       "feedback_since": "2026-12-31T11:53:34Z",
       "issue": 10558,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "049aae6294a9c55922b3910b0a8538cccf889a24",
+        "tiers": {}
+      }
     },
     "8286": {
       "action": "build",
