@@ -20854,6 +20854,7 @@
         "resolved_by": "`muse` (medium)",
         "sha": "b342310a4d10687c046282e19fb578ed65ad7de0"
       },
+      "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
