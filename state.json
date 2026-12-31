@@ -9585,10 +9585,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-8",
+        "built_by": "claude-1",
         "rejections": [],
         "reviews": [],
-        "sha": "9970acda9765d654642cb354adb8dbf88fa55338",
+        "sha": "9595cd9eb91d0e0e0b74f5e2b825988b1b8858f4",
         "tiers": {}
       },
       "waiting_comment": 8234923463
