@@ -22126,7 +22126,7 @@
       "started_at": "2026-12-31T22:03:42Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "10674": {
       "action": "review",
