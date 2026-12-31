@@ -762,10 +762,11 @@ describe("B28 forgot password", () => {
     expect(form()).toHaveAttribute("data-mode", "forgot");
   });
 
-  it("B28 loginModeOf reads exactly forgot, and nothing else", () => {
+  it("B28 R10420005 loginModeOf reads exactly forgot and signUp, and nothing else", () => {
     expect(loginModeOf("?mode=forgot")).toBe("forgot");
     expect(loginModeOf("?mode=FORGOT")).toBeNull();
-    expect(loginModeOf("?mode=signUp")).toBeNull();
+    expect(loginModeOf("?mode=signUp")).toBe("signUp");
+    expect(loginModeOf("?mode=signup")).toBeNull();
     expect(loginModeOf("?mode=forgotten")).toBeNull();
     expect(loginModeOf("")).toBeNull();
   });

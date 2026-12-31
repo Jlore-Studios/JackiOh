@@ -8,7 +8,7 @@
 
 import type { ReactElement } from "react";
 
-import { MIN_ACCOUNT_AGE_YEARS } from "@jackioh/server-config";
+import { DEVICE_ACCOUNT_UNUSED_DAYS, MIN_ACCOUNT_AGE_YEARS } from "@jackioh/server-config";
 
 import { DEFAULT_LOCALE, formatDay, t, useLocale } from "../i18n/i18n.ts";
 import { CONTACT_EMAIL, CONTACT_URL } from "./SiteFooter.tsx";
@@ -55,6 +55,14 @@ export default function PrivacyRoute(): ReactElement {
             IP address and browser.
           </p>
           <p>
+            If you play online without an account, we make one for your device: a random name like Guest#12, a hash
+            of the key your browser keeps (never the key itself), confirmation that you&rsquo;re{" "}
+            {MIN_ACCOUNT_AGE_YEARS} or older, the Terms you agreed to, when it was made and last used, and your
+            matches and how you play. We don&rsquo;t ask for your name or email. During a game we also keep a hash
+            of the IP address you play from, so that one network can&rsquo;t take every place, and delete it soon
+            after the game. We do the same for an account that isn&rsquo;t active yet.
+          </p>
+          <p>
             For daily games, your notification settings (email on or off, and when we last emailed you or sent a
             push) and, for each device you turn notifications on for, its push subscription: its push
             service&rsquo;s address and keys.
@@ -85,8 +93,8 @@ export default function PrivacyRoute(): ReactElement {
             shows its rating to anyone.
           </p>
           <p>
-            When you make an account, Cloudflare checks that you&rsquo;re not a program. To do that, it sees your IP
-            address and details of your browser.
+            When you make an account, or before you first play online without one, Cloudflare checks that you&rsquo;re
+            not a program. To do that, it sees your IP address and details of your browser.
           </p>
           <p>
             We don&rsquo;t sell your data, show ads or use third-party trackers. We don&rsquo;t track you across
@@ -96,7 +104,10 @@ export default function PrivacyRoute(): ReactElement {
 
         <section aria-labelledby="privacy-browser">
           <h2 className="section-heading" id="privacy-browser">Your browser</h2>
-          <p>We store your settings and sign-in in your browser.</p>
+          <p>
+            We store your settings and sign-in in your browser. If you play online without an account, it keeps your
+            device&rsquo;s key too.
+          </p>
         </section>
 
         <section aria-labelledby="privacy-keep">
@@ -104,6 +115,11 @@ export default function PrivacyRoute(): ReactElement {
           <p>
             We keep your data while you have an account. Card statistics that don&rsquo;t identify you may be kept
             indefinitely.
+          </p>
+          <p>
+            A device&rsquo;s account is deleted {DEVICE_ACCOUNT_UNUSED_DAYS} days after it was last used. The matches
+            it played stay, without its name. If you clear this site&rsquo;s data in your browser, nobody can get back into it, and
+            it&rsquo;s deleted the same way.
           </p>
           <p>
             A device&rsquo;s push subscription is kept until you turn its notifications off, sign out on it, or its
@@ -124,8 +140,8 @@ export default function PrivacyRoute(): ReactElement {
         <section aria-labelledby="privacy-children">
           <h2 className="section-heading" id="privacy-children">Children</h2>
           <p>
-            You must be {MIN_ACCOUNT_AGE_YEARS} or older to have an account. We delete any account we learn belongs
-            to someone younger.
+            You must be {MIN_ACCOUNT_AGE_YEARS} or older to have an account. The same goes for playing online without
+            one. We delete any account we learn belongs to someone younger.
           </p>
         </section>
 

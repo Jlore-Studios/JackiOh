@@ -420,7 +420,7 @@ pub const TRUNCATE: &str = "truncate
   public.account_activations, public.bots, public.profiles, auth.users
   restart identity cascade";
 
-/// Migration 0150 seeds it `true`; `app.activate_account` answers `paused` when false.
+/// Migration 0151 seeds it `true`; `app.activate_account` answers `paused` when false.
 pub const NEW_ACCOUNTS_ENABLED_SQL: &str =
     "update app.settings set value = to_jsonb($1::boolean) where key = 'new_accounts_enabled'";
 
@@ -12726,8 +12726,8 @@ mod cosmetic_loadouts {
         );
     }
 
-    /// R3015005: within migration 0079's check; the route holds ownership and offer, not the store.
-    async fn r3015005_card_picks_keep_every_level_id(harness: &StoreHarness) {
+    /// R3015105: within migration 0079's check; the route holds ownership and offer, not the store.
+    async fn r3015105_card_picks_keep_every_level_id(harness: &StoreHarness) {
         use jackioh_server::cosmetics::registry;
         let profile = active_profile(harness, None).await;
         let mut at = harness.now();
@@ -12995,7 +12995,7 @@ mod cosmetic_loadouts {
         r2655000_card_picks_keep_a_full_art_id,
         r2715000_card_picks_keep_an_animated_art_id,
         r2725000_card_picks_keep_augments,
-        r3015005_card_picks_keep_every_level_id,
+        r3015105_card_picks_keep_every_level_id,
         r1834002_frozen_slots_and_loadouts_round_trip,
         r1834005_bots_keep_their_cosmetics,
         r1834005_cosmetic_owners_count_people_and_their_first_grant,

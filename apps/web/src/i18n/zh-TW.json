@@ -6574,5 +6574,17 @@
   "This lobby needs an account.": "這個大廳需要帳號。",
   "This mode needs an account. Ask the host for Best of 1 or All random.": "這個模式需要帳號。請房主改為單局或全隨機。",
   "The check didn't finish. Try again.": "檢查沒有完成。請重試。",
-  "The check didn't pass. Try it again.": "檢查沒有通過。請再檢查一次。"
+  "The check didn't pass. Try it again.": "檢查沒有通過。請再檢查一次。",
+  "Play now": "立即遊玩",
+  "Casual": "休閒對戰",
+  "Nobody's counting.": "輸贏沒人在算。",
+  "No rank at stake": "不影響段位",
+  "No rank is at stake, win or lose.": "無論輸贏，都不影響段位。",
+  "An account": "帳號",
+  "Needs an account": "需要帳號",
+  "Play someone right now, with no account. Both of you get a random deck, and no rank is at stake.": "不用帳號，現在就能與人對戰。雙方都使用隨機牌組，而且不影響段位。",
+  "An account keeps your rank, decks and cards.": "帳號會保留你的段位、牌組與卡牌。",
+  "Play right away, no account needed. Make an account to make progress and earn skins.": "不用帳號就能立即遊玩。建立帳號即可累積進度並獲得外觀。",
+  "Make an account": "建立帳號",
+  "Online play didn't load.": "線上遊玩未能載入。"
 }

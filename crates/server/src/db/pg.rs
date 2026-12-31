@@ -1822,7 +1822,7 @@ pub struct PostgresStoreOptions {
     pub max: Option<u32>,
 }
 
-/// Exactly the strings `app.activate_account` returns (0150), the port's, as both stores answer them.
+/// Exactly the strings `app.activate_account` returns (0151), the port's, as both stores answer them.
 const ACTIVATE_RESULTS: &[&str] = &[
     "ok",
     "not_pending",
@@ -1839,7 +1839,7 @@ fn to_activate_result(value: Option<String>) -> Result<ActivateResult, StoreErro
         return from_literal(text);
     }
     Err(StoreError::from(format!(
-        "app.activate_account returned {}, which is not one of {} (migration 0150)",
+        "app.activate_account returned {}, which is not one of {} (migration 0151)",
         stringify(&value),
         ACTIVATE_RESULTS.join(", ")
     )))
@@ -1968,7 +1968,7 @@ pub(crate) fn assert_postgres_url(connection_string: &str) -> Result<(), StoreEr
 
 // Activation (SPEC §9.4): one `app.*` call.
 
-/// `app.activate_account` (0150) holds the profile's row lock and the address's, and never raises for an
+/// `app.activate_account` (0151) holds the profile's row lock and the address's, and never raises for an
 /// expected refusal.
 pub async fn activate(t: &mut PgTx<'_>, input: &ActivateInput) -> Result<ActivateResult, StoreError> {
     run_as(t, Some(input.profile_id.as_str())).await?;
@@ -1986,7 +1986,7 @@ pub async fn activate(t: &mut PgTx<'_>, input: &ActivateInput) -> Result<Activat
     to_activate_result(get(&row, "activate_account")?)
 }
 
-/// One call to `app.purge_expired_rows` (0013, 0029 for R1442, 0041 for R1044001, 0150);
+/// One call to `app.purge_expired_rows` (0013, 0029 for R1442, 0041 for R1044001, 0151);
 /// `code_attempts` is the activations' old name.
 pub async fn purge_expired(
     t: &mut PgTx<'_>,
@@ -2619,7 +2619,7 @@ pub async fn activations_clusters(t: &mut PgTx<'_>, since: i64) -> Result<Vec<In
         .collect()
 }
 
-/// A missing `app.settings` row is an error: 0150 seeds it, so the database was never migrated.
+/// A missing `app.settings` row is an error: 0151 seeds it, so the database was never migrated.
 pub async fn new_accounts_enabled(t: &mut PgTx<'_>) -> Result<bool, StoreError> {
     run_as(t, None).await?;
     let row = sqlx::query("select value from app.settings where key = 'new_accounts_enabled'")

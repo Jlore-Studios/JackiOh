@@ -28,6 +28,10 @@ export const playTestid = {
   challenge: "play-challenge",
   tutorial: "play-tutorial",
   signIn: "play-sign-in",
+  /** R10420005: a guest's Play now, the Casual card, and its panel's mode. */
+  playNow: "play-now",
+  casual: "play-casual",
+  casualMode: "play-casual-mode",
   modeBo1: "play-mode-bo1",
   modeBo3: "play-mode-bo3",
   modeRandom: "play-mode-random",

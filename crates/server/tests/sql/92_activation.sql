@@ -1,4 +1,4 @@
--- An account becomes active without a code (migration 0150, SPEC §9.4; #10423): app.activate_account's answers, its
+-- An account becomes active without a code (migration 0151, SPEC §9.4; #10423): app.activate_account's answers, its
 -- grant, the limit on one address and the operator's pause. Runs after every migration.
 \set ON_ERROR_STOP on
 

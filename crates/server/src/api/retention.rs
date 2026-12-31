@@ -1,7 +1,7 @@
 //! The retention purge (SURFACE §11.2: `api::retention::run_purge(app)`, boot + hourly; no R-row): rows
 //! nothing reads any more are deleted once old, so the privacy policy can say how long each is kept
 //! (windows: `config.rs`). In Postgres it is one call to `app.purge_expired_rows` (migrations 0013, 0029,
-//! 0041, 0150). It deletes:
+//! 0041, 0151). It deletes:
 //!
 //!  - an account activation's row past `ACTIVATION_RETENTION_DAYS`;
 //!  - a finished match's action log (its replay then answers 410, a daily game opens as its result: §9.13,
@@ -17,7 +17,8 @@
 //!    token's conduct and hour rows, old or of a token gone with its account (`purge_bot_records`, R7865001),
 //!    with the closed arena tickets and the address hashes of closed tickets in that step (R8776000);
 //!  - a finished Battlegrounds game and its seats (`purge_battlegrounds`, R9259005);
-//!  - a device account nobody used for a while (`purge_device_accounts`, R10417004).
+//!  - a device account nobody used for a while (`purge_device_accounts`, R10417004);
+//!  - the kept ban of a player who left long ago (`db::kept_bans`, R10222009).
 //!
 //! It also empties an old puzzle attempt's log and keeps the row (`purge_puzzle_logs`, R9094000).
 
@@ -31,6 +32,7 @@ use crate::api::http::{log_info, log_warn, now_ms};
 use crate::api::practice::Swept;
 use crate::api::stats::{RolledUp, roll_up_totals};
 use crate::app::App;
+use crate::auth::Auth;
 use crate::bot_api::store::BotRecordsPurged;
 use crate::config::{
     ACTIVATION_RETENTION_DAYS, BOT_CONDUCT_RETENTION_DAYS, BOT_HOUR_COUNTS_RETENTION_DAYS,
@@ -230,6 +232,7 @@ pub async fn run_purge(app: Arc<App>) {
     let mut puzzling = FailingStreak::new("puzzles.logs.purge");
     let mut lobbies_over = FailingStreak::new("battlegrounds.purge");
     let mut leaving = FailingStreak::new("device_accounts.purge");
+    let mut forgetting = FailingStreak::new("kept_bans.purge");
     let mut expiring = FailingStreak::new("idempotency.sweep");
     let mut lobbying = FailingStreak::new("lobbies.sweep");
     let mut settling = FailingStreak::new("practice.sweep");
@@ -346,6 +349,14 @@ pub async fn run_purge(app: Arc<App>) {
                 "device_accounts.purge_failed",
                 json!({ "message": error.to_string() }),
             ),
+        }
+        // R10222009: the bans of players who left long ago.
+        if let Auth::Amplify(auth) = &app.auth {
+            match forgetting.track(auth.accounts.purge_bans(now_ms()).await) {
+                Ok(0) => {}
+                Ok(purged) => log_info("kept_bans.purged", json!({ "marks": purged })),
+                Err(error) => log_warn("kept_bans.purge_failed", json!({ "message": error.to_string() })),
+            }
         }
         // R2124000: the spends' idempotency keys.
         match expiring.track(crate::economy::idempotency::sweep_expired(&app).await) {

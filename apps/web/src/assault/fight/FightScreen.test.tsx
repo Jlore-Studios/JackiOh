@@ -568,8 +568,11 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
       expect(proceed).toBeEnabled();
     });
 
-    // Held, sent to nothing yet: the board's end stays until Continue.
-    expect(onHold).toHaveBeenCalledTimes(1);
+    // Held, sent to nothing yet: the board's end stays until Continue. The hold is an effect of the draw that lights
+    // Continue, so it can come a moment after it.
+    await waitFor(() => {
+      expect(onHold).toHaveBeenCalledTimes(1);
+    });
     expect(onHold).toHaveBeenCalledWith(LOST);
     expect(onAction).not.toHaveBeenCalled();
     expect(proceed).toBeEnabled();

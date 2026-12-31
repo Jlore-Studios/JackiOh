@@ -192,6 +192,16 @@ async fn r10418000_casual_is_open_with_guest_play_and_no_bot_api() {
 }
 
 #[tokio::test]
+async fn r10420004_the_account_read_says_whether_guest_play_is_on() {
+    for (guest_play, bot_api) in [(true, false), (false, true)] {
+        let app = app_on(guest_play, bot_api).await;
+        let ada = account(&app, 1, "Ada").await;
+        let (status, me) = api(&app, "GET", "/api/auth/me", &ada.token, json!({})).await;
+        assert_eq!((status, &me["guestPlay"]), (200, &json!(guest_play)), "{me}");
+    }
+}
+
+#[tokio::test]
 async fn r10418000_a_visitor_is_refused_ranked_conquest_jlards_and_a_saved_deck() {
     let app = casual_app().await;
     let guest = guest(&app, 1).await;

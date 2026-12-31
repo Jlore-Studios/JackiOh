@@ -394,6 +394,8 @@ export type MeResponse = {
    * page asks `GET /api/jlards/constants`, a 404 while closed.
    */
   jlardsOpen?: boolean;
+  /** R10420004: whether Casual and guest play are open. Missing: closed. */
+  guestPlay?: boolean;
   /** R9256005: the live Battlegrounds game this profile still plays in, or null. */
   currentBattlegroundsGameId?: string | null;
   /** R9257000: whether this profile waits in Battlegrounds' ranked queue. Missing never ends a wait. */
@@ -1477,7 +1479,10 @@ export type EnqueueResponse = {
   mode: QueueMode;
 };
 
-export function enqueue(token: string, choice: ModeChoice): Promise<EnqueueResponse> {
+/** What a search brings: R10418000's Casual says `ranked: false`, where a ready-made deck may stand for a saved one. */
+export type QueueChoice = ModeChoice | ((ModeChoice | { mode: "bo1"; readyDeck: string }) & { ranked: false });
+
+export function enqueue(token: string, choice: QueueChoice): Promise<EnqueueResponse> {
   return apiRequest<EnqueueResponse>("/api/queue", { method: "POST", token, body: choice });
 }
 

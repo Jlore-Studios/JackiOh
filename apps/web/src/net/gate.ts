@@ -22,7 +22,8 @@ import {
 } from "./api.ts";
 import { AuthError, authConfig, refreshSession, revokeSession, sessionNearExpiry } from "./auth.ts";
 import { noteBattlegroundsOpen } from "./battlegroundsOpen.ts";
-import { readGuest } from "./guest.ts";
+import { isDeviceKey, readGuest } from "./guest.ts";
+import { noteGuestPlay } from "./guestPlay.ts";
 import { noteJlardsOpen } from "./jlardsOpen.ts";
 import { cachedRead, forgetRead, freshRead, keepRead } from "./readCache.ts";
 import { clearSession, isSessionStorageKey, readSession, writeSession, type Session } from "./session.ts";
@@ -303,6 +304,8 @@ export async function callWithRenewal<T>(token: string, call: (token: string) =>
     return { kind: "ok", value: await call(token) };
   } catch (cause) {
     if (!isUnauthorized(cause)) throw cause;
+    // A guest's key has nothing to renew it with (R10417000).
+    if (isDeviceKey(token)) return { kind: "signedOut", expired: false };
     const renewal = await renewAfterUnauthorized(token);
     if (renewal.kind === "signedOut") return { kind: "signedOut", expired: renewal.expired };
     if (renewal.kind === "failed") throw cause;
@@ -457,6 +460,7 @@ export function useAccount(): Account {
     // R9249051: a server that does not say has it closed.
     noteBattlegroundsOpen(account.me.battlegroundsOpen === true);
     noteJlardsOpen(account.me.jlardsOpen === true);
+    noteGuestPlay(account.me.guestPlay === true);
     if (cachedRead(account.token, ME_PATH) !== account.me) keepRead(account.token, ME_PATH, account.me);
   }, [account]);
 

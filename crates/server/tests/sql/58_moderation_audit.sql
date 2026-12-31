@@ -2,7 +2,7 @@
 -- 57_notifications.sql; profile 1 (11111111-…) is active by then (03 activated it). Each lever of
 -- `jackioh-server moderate` that changes something writes one public.admin_actions row with no profile,
 -- named by one of five exact routes (src/admin/store.rs's MODERATE_ROUTES); 0096 widens 0080's
--- admin_actions_route_check by four names, 0150 by `CLI moderate new-accounts`, and neither by any other.
+-- admin_actions_route_check by four names, 0151 by `CLI moderate new-accounts`, and neither by any other.
 \set ON_ERROR_STOP on
 
 -- Same rules as 01-57: every check raises on failure (`raise exception 'FAIL (…): …'`), every expected

@@ -149,8 +149,8 @@
         // (JLORE_MESSAGE_KEY, a secret), or the server does not start.
         "JLORE_LOGIN_URL": "https://account-staging.jlorestudios.com",
         "JLORE_ID_DOMAIN": "id-staging.jlorestudios.com",
-        // R10222007: moves the players to it at the server's next boot. Emptied once they have moved.
-        "JLORE_MOVE_PLAYERS": "yes",
+        // R10222007: `yes` moved the players to it on 2026-12-31. Empty since: nobody is left to move.
+        "JLORE_MOVE_PLAYERS": "",
         // R9324007: a label here copies Supabase's data into Amplify's database at the server's next boot, once
         // for each label. It is set with DATABASE_KIND, and emptied once the site has moved.
         "COPY_SUPABASE_DATA": "staging-1"

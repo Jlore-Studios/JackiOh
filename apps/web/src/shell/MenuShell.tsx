@@ -24,6 +24,7 @@ import { useAccount } from "../net/gate.ts";
 import { useLanguageOffer } from "../net/languageOffer.ts";
 import { useLiveGame, useWaiting, type BannerGame, type WaitingIn } from "../net/liveGame.ts";
 import { isBoardPath, isLivePath, paths, seriesIdOf } from "../net/navigate.ts";
+import { readGuest } from "../net/guest.ts";
 import { readSession } from "../net/session.ts";
 import { modeTag } from "../routes/playModes.ts";
 import { DevButton } from "../routes/DevButton.tsx";
@@ -183,7 +184,8 @@ export function MenuShell({ path, children }: { path: string; children: ReactNod
   const game = useLiveGame(account);
   const queued = useWaiting();
   const board = useBoardShown();
-  const token = account.kind === "ready" ? account.token : null;
+  // R10420005: a guest's search follows them from screen to screen too.
+  const token = account.kind === "ready" ? account.token : account.kind === "anonymous" ? (readGuest()?.key ?? null) : null;
   // A board on screen owns it: its rail's bar gets no status row.
   const status = board ? null : <ShellStatus game={game} queued={queued} token={token} path={path} />;
   // DevButton decides who sees it.

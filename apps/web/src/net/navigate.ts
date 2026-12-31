@@ -576,12 +576,13 @@ export function isLivePath(path: string): boolean {
 
 /** `passwordSaved`: a reset that signed nobody in (R9324005). */
 export type LoginReason = "expired" | "passwordSaved";
-export type LoginEntryMode = "forgot";
+/** `signUp` opens "Create account" (R10420005). */
+export type LoginEntryMode = "forgot" | "signUp";
 
 export function loginPath(options: { reason?: LoginReason; mode?: LoginEntryMode } = {}): string {
   const query = new URLSearchParams();
   if (options.reason !== undefined) query.set("reason", options.reason);
-  if (options.mode === "forgot") query.set("mode", "forgot");
+  if (options.mode !== undefined) query.set("mode", options.mode);
   const search = query.toString();
   return search.length === 0 ? paths.login : `${paths.login}?${search}`;
 }
@@ -675,5 +676,6 @@ export function loginReasonOf(search: string): LoginReason | null {
 }
 
 export function loginModeOf(search: string): LoginEntryMode | null {
-  return queryValue(search, "mode") === "forgot" ? "forgot" : null;
+  const mode = queryValue(search, "mode");
+  return mode === "forgot" || mode === "signUp" ? mode : null;
 }

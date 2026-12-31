@@ -6578,5 +6578,17 @@
   "This lobby needs an account.": "此大厅需要账户。",
   "This mode needs an account. Ask the host for Best of 1 or All random.": "此模式需要账户。请房主改为单局或全随机。",
   "The check didn't finish. Try again.": "检查没有完成。请重试。",
-  "The check didn't pass. Try it again.": "检查没有通过。请再检查一次。"
+  "The check didn't pass. Try it again.": "检查没有通过。请再检查一次。",
+  "Play now": "立即游玩",
+  "Casual": "休闲对战",
+  "Nobody's counting.": "输赢没人在算。",
+  "No rank at stake": "不影响段位",
+  "No rank is at stake, win or lose.": "无论输赢，都不影响段位。",
+  "An account": "账户",
+  "Needs an account": "需要账户",
+  "Play someone right now, with no account. Both of you get a random deck, and no rank is at stake.": "无需账户，现在就能与人对战。双方都用随机卡组，而且不影响段位。",
+  "An account keeps your rank, decks and cards.": "账户会保留你的段位、卡组和卡牌。",
+  "Play right away, no account needed. Make an account to make progress and earn skins.": "无需账户即可立即游玩。创建账户即可积累进度并获得外观。",
+  "Make an account": "创建账户",
+  "Online play didn't load.": "在线游玩未能加载。"
 }

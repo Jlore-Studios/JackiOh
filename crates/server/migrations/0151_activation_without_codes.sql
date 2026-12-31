@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0150: an account becomes active without an invite code (SPEC §9.4,
+-- Migration 0151: an account becomes active without an invite code (SPEC §9.4,
 -- §9.8; R10423000, R10423002, R10423003; issue #10423)
 -- ============================================================================
 -- 1. public.code_attempts becomes public.account_activations: one row for each
@@ -20,7 +20,7 @@
 -- keep their RLS, with no policy and no client grant, and the latter its `on delete set null` (0012) and the 30-day
 -- purge. Only service_role may call app.activate_account().
 --
--- Apply order: 0001 -> ... -> 0012 -> 0029 -> ... -> 0149 -> 0150 (this file).
+-- Apply order: 0001 -> ... -> 0012 -> 0029 -> ... -> 0150 -> 0151 (this file).
 -- Runs once: it drops what it reads.
 -- ============================================================================
 
@@ -104,7 +104,7 @@ end;
 $$;
 
 comment on function app.purge_expired_rows(timestamptz, timestamptz, timestamptz) is
-  'Migration 0013, extended by 0029 and 0150: deletes the account_activations '
+  'Migration 0013, extended by 0029 and 0151: deletes the account_activations '
   'made before the first cutoff (counted as code_attempts, the table''s old '
   'name), the action log of every match that ended before the second, and the '
   'play telemetry of every match that ended before the third (R1442). '
@@ -224,6 +224,6 @@ drop function app.redeem_invite_code(uuid, text, text);
 delete from public.invite_codes where uses = 0;
 
 comment on table public.invite_codes is
-  'Retired by migration 0150 (R10423000): the invite codes accounts were made '
+  'Retired by migration 0151 (R10423000): the invite codes accounts were made '
   'active with, kept as a record. Nothing reads or writes it. Server-only: RLS '
   'enabled, no client policy.';

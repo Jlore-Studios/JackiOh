@@ -6083,5 +6083,17 @@
   "This lobby needs an account.": "Sảnh này cần có tài khoản.",
   "This mode needs an account. Ask the host for Best of 1 or All random.": "Chế độ này cần có tài khoản. Hãy nhờ chủ sảnh chọn Một ván duy nhất hoặc Toàn ngẫu nhiên.",
   "The check didn't finish. Try again.": "Bước kiểm tra chưa hoàn tất. Hãy thử lại.",
-  "The check didn't pass. Try it again.": "Không qua được bước kiểm tra. Hãy làm lại."
+  "The check didn't pass. Try it again.": "Không qua được bước kiểm tra. Hãy làm lại.",
+  "Play now": "Chơi ngay",
+  "Casual": "Chơi thường",
+  "Nobody's counting.": "Chẳng ai tính điểm.",
+  "No rank at stake": "Không ảnh hưởng hạng",
+  "No rank is at stake, win or lose.": "Dù thắng hay thua, hạng vẫn không đổi.",
+  "An account": "Tài khoản",
+  "Needs an account": "Cần có tài khoản",
+  "Play someone right now, with no account. Both of you get a random deck, and no rank is at stake.": "Đấu với người khác ngay bây giờ, không cần tài khoản. Cả hai nhận bộ bài ngẫu nhiên và không ảnh hưởng đến hạng.",
+  "An account keeps your rank, decks and cards.": "Tài khoản sẽ lưu hạng, bộ bài và thẻ bài của bạn.",
+  "Play right away, no account needed. Make an account to make progress and earn skins.": "Chơi ngay, không cần tài khoản. Tạo tài khoản để có tiến trình và nhận món trang trí.",
+  "Make an account": "Tạo tài khoản",
+  "Online play didn't load.": "Không tải được phần chơi trực tuyến."
 }
