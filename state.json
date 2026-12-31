@@ -9415,10 +9415,12 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "at": "2026-12-31T21:58:00Z",
+        "at": "2026-12-31T23:36:48Z",
         "built_by": "claude-7",
         "by": "`claude` (strong)",
-        "sha": "96bd3425d1893bb04e3c31feaaa531f6728ecfac"
+        "carried_from": "96bd3425d1893bb04e3c31feaaa531f6728ecfac",
+        "resolved_by": "`claude` (strong)",
+        "sha": "58e876295f53852a73626edd4feb33b45d9c5464"
       },
       "cross_rounds": 0,
       "died": 0,
