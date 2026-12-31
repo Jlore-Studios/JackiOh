@@ -5,12 +5,13 @@ use jackioh_engine::wire::Keyword;
 
 use super::bot::chosen;
 use super::content::{BgEffect, BgTrigger};
-use super::testing::{Lobby, STRONG, botted};
+use super::testing::{Lobby, QUIET_HERO, STRONG, botted};
 use super::{
     BgAction, BgAugmentTier, BgCard, BgPhase, BgState, bg_bot_action, bg_bot_lean, bg_bot_step, bg_view,
 };
 use crate::config::{
-    BG_BOT_GIANT, BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_LANES, BG_ROUNDS_MAX,
+    BG_BOT_GIANT, BG_BOT_GOLD, BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_BOT_STAT, BG_BOT_TASTE_TRIBE,
+    BG_BOT_TIER_ROUNDS, BG_HAND_MAX, BG_LANES, BG_ROUNDS_MAX,
 };
 
 const BEST: usize = BG_BOT_NOISE.len();
@@ -264,6 +265,132 @@ fn a_bot_sells_its_weakest_for_a_better_unit() {
             .flatten()
             .any(|card| card.uid == better)
     );
+}
+
+/// Seat 0 with four of `STRONG` and a token, a gold short of a hero power of `price` with that rule: the lobby and the
+/// token.
+fn short_of_a_power(seed: &str, tier: i32, price: i32, rule: serde_json::Value) -> (Lobby, u32) {
+    let (mut lobby, token) = four_and_a_token(seed, tier, price - 1);
+    let hero = lobby.content.heroes.get_mut(QUIET_HERO).expect("a hero");
+    hero.power.price = Some(price);
+    hero.power.rules = vec![serde_json::from_value(rule).expect("a rule")];
+    (lobby, token)
+}
+
+fn four_and_a_token(seed: &str, tier: i32, gold: i32) -> (Lobby, u32) {
+    let mut lobby = bare(seed, tier, gold);
+    for (id, lane) in STRONG.into_iter().take(BG_LANES - 1).zip(1..) {
+        lobby.field(0, id, lane);
+    }
+    let token = lobby.field(0, "bg-sheep-token", BG_LANES as i32);
+    (lobby, token)
+}
+
+/// +5/+5 for the whole board, `on` a use.
+fn feast(on: &str) -> serde_json::Value {
+    serde_json::json!({
+        "on": on, "effects": [{"type": "buff", "to": {"who": "board"}, "attack": 5, "health": 5}]
+    })
+}
+
+#[test]
+fn a_bot_sells_its_weakest_for_a_hero_power() {
+    let (mut lobby, token) = short_of_a_power("sells-power", 6, 3, feast("power"));
+    let power = lobby.power(None);
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done[..2], [BgAction::Sell { uid: token }, power], "{done:?}");
+}
+
+/// Sells `token`, then buys the card and plays it.
+fn sells_then_plays(done: &[BgAction], token: u32, card: u32) {
+    assert_eq!(
+        done[..2],
+        [BgAction::Sell { uid: token }, BgAction::Buy { uid: card }],
+        "{done:?}"
+    );
+    assert!(
+        matches!(done[2], BgAction::Play { uid, .. } if uid == card),
+        "{done:?}"
+    );
+}
+
+#[test]
+fn a_bot_sells_its_weakest_for_a_tavern_spell() {
+    let id = "bg-book-of-stats";
+    let (mut lobby, token) = four_and_a_token("sells-spell", 6, 2);
+    let entry = lobby.content.spells.get_mut(id).expect("a spell");
+    entry.price = 3;
+    entry.rules = vec![serde_json::from_value(feast("cast")).expect("a rule")];
+    let spell = lobby.with(|table| {
+        let card = table.take(0, id);
+        let uid = card.uid;
+        table.seat_mut(0).shop.spell = Some(card);
+        uid
+    });
+    sells_then_plays(&plays(&mut lobby, BEST), token, spell);
+}
+
+#[test]
+fn a_bot_sells_its_weakest_for_a_backrow_card() {
+    let id = "bg-double-counting";
+    let (mut lobby, token) = four_and_a_token("sells-backrow", 6, 0);
+    lobby.seat_mut(0).gold = lobby.content.backrow[id].price - 1;
+    let field = lobby.with(|table| {
+        let card = table.take(0, id);
+        let uid = card.uid;
+        table.seat_mut(0).shop.backrow = Some(card);
+        uid
+    });
+    sells_then_plays(&plays(&mut lobby, BEST), token, field);
+}
+
+/// What the power is good for is the Unit that would pay for it.
+#[test]
+fn a_bot_keeps_the_unit_its_power_needs() {
+    let rule = serde_json::json!({
+        "on": "power", "target": {"tierMax": 1},
+        "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 20, "health": 20}]
+    });
+    let (lobby, token) = short_of_a_power("keeps", 6, 3, rule);
+    let targets = bg_view(&lobby.state, &lobby.content, 0).own.power_targets;
+    assert_eq!(targets, Some(vec![token]));
+    let first = bg_bot_action(&lobby.state, &lobby.content, 0, BEST);
+    assert!(!matches!(first, Some(BgAction::Sell { .. })), "{first:?}");
+}
+
+/// It counts the board the sale leaves: a power worth its price on five Units and not on four is not sold for.
+#[test]
+fn a_bot_prices_a_power_on_the_board_after_the_sale() {
+    let sells = |price: i32| {
+        let rule = serde_json::json!({
+            "on": "power", "effects": [{"type": "buff", "to": {"who": "board"}, "attack": 6, "health": 6}]
+        });
+        let (lobby, token) = short_of_a_power("counts", 6, price, rule);
+        let first = bg_bot_action(&lobby.state, &lobby.content, 0, BEST);
+        first == Some(BgAction::Sell { uid: token })
+    };
+    // What 12 points on each of so many Units are worth in gold.
+    let worth = |units: usize| 12 * units as i32 * BG_BOT_STAT / BG_BOT_GOLD;
+    assert!(!sells(worth(BG_LANES - 1)), "a wash on the four that stay");
+    assert!(sells(worth(BG_LANES - 2)));
+}
+
+/// The gold a sale brings would go to the next tier first, and the power still wait.
+#[test]
+fn a_bot_does_not_sell_into_its_next_tier() {
+    let first = |round: i32| {
+        let mut lobby = bare("tier", 1, 0);
+        lobby.state.round = round;
+        let view = bg_view(&lobby.state, &lobby.content, 0);
+        let price = view.own.shop.tier_up_price.expect("a next tier");
+        let (mut lobby, token) = short_of_a_power("tier", 1, price, feast("power"));
+        lobby.state.round = round;
+        let first = bg_bot_action(&lobby.state, &lobby.content, 0, BEST);
+        first == Some(BgAction::Sell { uid: token })
+    };
+    let due = BG_BOT_TIER_ROUNDS[0];
+    assert!(first(due - 1), "not due yet, so the power is next");
+    assert!(!first(due));
 }
 
 /// Field Spells on every slot, so no Unit has room there.
