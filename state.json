@@ -22667,7 +22667,8 @@
     "10684": {
       "owner": "muse-3",
       "owner_since": "2026-12-31T23:02:25Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8286": {
       "action": "build",
@@ -77672,13 +77673,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T23:26:59Z",
-        "number": 7120,
-        "title": "Patch: player statistics the device refused to keep say so, with Try again",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T19:11:35Z",
         "number": 7081,
         "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
@@ -79068,6 +79062,13 @@
         "at": "2026-12-31T23:02:42Z",
         "number": 10683,
         "title": "Patch: the failure triage files the changed-Battlegrounds rotation's lobbies",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T23:02:53Z",
+        "number": 10684,
+        "title": "Patch: the sim CLIs a workflow and the analysis read hold their wiring on every pull request",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
