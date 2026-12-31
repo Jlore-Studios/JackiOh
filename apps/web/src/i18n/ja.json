@@ -6528,6 +6528,7 @@
   "a card": "カード1枚",
   "you can't queue this": "これは予約できません",
   "Queued moves": "予約した行動",
+  "Queued moves didn't load. Try again": "予約した行動を読み込めませんでした。もう一度試す",
   "Queued for your turn": "自分のターンに予約済み",
   "Opponent's turn: moves you make now are queued": "相手のターン：今の行動は予約されます",
   "Your queue is running": "予約した行動を実行中",

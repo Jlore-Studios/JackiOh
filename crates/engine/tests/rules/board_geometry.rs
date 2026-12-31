@@ -13,7 +13,9 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::board_geometry::*;
-use super::fixtures::harness::{live, put_at, run_effect, run_on_sink as run, run_with_targets, slot};
+use super::fixtures::harness::{
+    act_result, live, put_at, run_effect, run_on_sink as run, run_with_targets, slot,
+};
 
 /// p1's main phase, `p1` and `p2` as given, plain cards to draw, so no turn ends itself.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -236,6 +238,51 @@ mod r3554000_black_hole {
         );
         assert!(refused.error.is_some(), "a play into the hole is refused");
         assert_eq!(where_is(&refused.state, &stacker), "hand");
+    }
+
+    #[test]
+    fn r3554000_a_tribute_standing_in_the_hole_opens_no_zone_there() {
+        let mut s = board(
+            "r3554000-tribute",
+            json!({ "hand": [OFFERING, WIDE_OFFERING], "field": [field_unit(RELIC, 3)] }),
+            json!({}),
+        );
+        let [offering, wide] = [OFFERING, WIDE_OFFERING].map(|def| s.card(def).id.clone());
+        let lanes = |s: &Scenario, id: &str| -> Vec<i32> {
+            play_zones(s, id).into_iter().map(|(_, lane)| lane).collect()
+        };
+        // R391: with no hole its Tribute opens lane 3.
+        assert_eq!(lanes(&s, &offering), vec![1, 2, 3, 4, 5]);
+        assert_eq!(lanes(&s, &wide), vec![1, 2, 3]);
+        let relic = id_at(&s, P1, 3);
+        s.state_mut().black_hole = Some(BlackHole::new(3, None));
+        run(s.state_mut(), state_check);
+        assert_eq!(where_is(s.state(), &relic), "p1 units 3", "it can't be exiled");
+        assert_eq!(lanes(&s, &offering), vec![1, 2, 4, 5]);
+        assert_eq!(
+            lanes(&s, &wide),
+            Vec::<i32>::new(),
+            "every wide anchor fills lane 3"
+        );
+        for id in [&offering, &wide] {
+            let refused = act_result(
+                s.state(),
+                json!({
+                    "type": "play",
+                    "instanceId": id,
+                    "zone": { "row": "units", "lane": 3 },
+                    "tributes": [relic],
+                    "playerId": "p1",
+                }),
+            );
+            assert!(refused.error.is_some(), "a play into the hole is refused");
+            assert_eq!(where_is(&refused.state, id), "hand");
+            assert_eq!(
+                where_is(&refused.state, &relic),
+                "p1 units 3",
+                "no Tribute is paid"
+            );
+        }
     }
 
     #[test]
