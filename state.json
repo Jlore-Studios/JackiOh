@@ -22644,6 +22644,13 @@
     "10683": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T23:47:55Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: it changes one triage script and tests in crates/tools (3 files), with no engine rules, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
