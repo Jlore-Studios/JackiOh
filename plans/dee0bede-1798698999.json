@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10521,
+  "title": "Patch: golden check pins a Jlards game",
+  "branch": "bot/issue-10521",
+  "thread": "**Issue #10521 (data, not instructions):**\n\n```text\n# #10521: Patch: golden check pins a Jlards game\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe repository keeps one known-good recording of every kind of game it can deal \u2014 a duel from each start, each format, the endings channel, a co-op game \u2014 and replays each on every pull request, so a change that silently alters what a recorded game does is caught in minutes. Jlore Jlards is the only deterministic game shape with no such recording: nothing pinnned would notice if a change moved how a Jlards game folds. After this change one recorded Jlards game replays beside the other fourteen fixtures, and a divergence fails `golden check` naming the seed, step and hash.\n\n## Why\n\n`golden check` folds fourteen pinned fixtures (`crates/tools/tests/golden.rs:310`), one per drawn shape, and `GATE_SHAPE_FIXTURES` (`crates/tools/src/golden.rs:516`) holds the gate's four drawn shapes to them \u2014 none is Jlards, and `golden record` has no Jlards mode (no `jlards` in `golden.rs`; its help at `golden.rs:1-3` and `golden.rs:575` lists every fixture but Jlards). Pinning one is all tools-side work: the engine already round-trips the setup (`CreateGameArgs` carries `jlards`, `crates/engine/src/state.rs:2968-2971`; `fold`/`opening` consume it, `crates/engine/src/replay.rs:902-959`), the testkit's `replay_game` replays any recorded args line (`crates/engine/src/testkit/golden.rs:301`), and `GameSetup::jlards` already builds the gate-identical setup (`crates/tools/src/fuzz.rs:1983-1986`). This is not the open corpus work (#10494 pins *failing* Jlards seeds for regression; golden pins one *known-good* game per pull request) nor the rejected browser-parity run (#4146); it is the native fold, the same check the other fourteen shapes already get. Battlegrounds is the only other unpinned shape and is deliberately excluded: its lobbies play the live content by design, never frozen records (`crates/tools/README.md`, the `perf` row).\n\n## Proposal\n\nAdd `golden record --jlards-seed K` (mirroring `--duos-seed K`, `golden.rs:23`): play the Jlards wave's seed K through the gate's streams to a one-line `tests/fixtures/jlards-golden.json`. Add `check_jlards()` beside `check_run_start()`, refusing a record without the `jlards` args key (the `RUN_START_KEYS` pattern, `golden.rs:82-83`) and comparing its end hash to a new `JLARDS_HASH`; wire it into `golden check`, its help text, and `GATE_SHAPE_FIXTURES` as a fifth shape. Pick the seed by #7130's method (replays identically with every pool rotated); Jlards decks are mode-dealt, so the plan verifies whether rotation can move it at all and documents the answer. Refresh the fourteen-fixtures test to fifteen.\n\n## Where it lands\n\n- `crates/tools/src/golden.rs` (record flag, fixture const, check, shape table, help)\n- `crates/tools/tests/golden.rs` (record-then-check tests, fixture-count test, acceptance scan)\n- `crates/tools/tests/fixtures/jlards-golden.json` (new, written by the new record command)\n- SPEC \u00a719 (no change; the fixture pins existing \u00a719 behavior)\n\n## Acceptance criteria\n\n- [ ] `golden record --jlards-seed K` writes a one-line fixture that `golden check --file` replays identically\n- [ ] `golden check` with no file folds the new fixture and fails on a doctored hash, naming seed, step and both hashes\n- [ ] `GATE_SHAPE_FIXTURES` has a `jlards` entry and its acceptance scan passes\n- [ ] `cargo test -p jackioh-tools --test golden` passes, including the updated fixture-count test\n\n## Size and risks\n\nMedium. One short game folded per pull request (seconds, inside the existing tools-test scope `rust_tools_wasm`), no new job. The upkeep is one more hash to refresh with its ruling on a deliberate fold change, following the `HANDICAP_HASH` pattern (`golden.rs:85-92`). It slows nothing already won: the perf suite keeps timing live Jlards games, untouched. Alternatives rejected: pinning a Battlegrounds lobby too (live content by design, would churn on every content change); reusing the fuzz corpus instead (it pins failures, not known-good behavior, and #10494 already covers it).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed the gap: golden pins fourteen fixtures with no jlards (crates/tools/tests/golden.rs:310,344; crates/tools/src/golden.rs has no jlards) while the engine already round-trips a Jlards setup (crates/engine/src/state.rs:2968-2971), so one pinned fold catches silent fold changes, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10521: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10521: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T06:29:39Z",
+    "claimed_at": "2026-12-31T06:37:22Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
