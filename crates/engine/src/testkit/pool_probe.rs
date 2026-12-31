@@ -1,12 +1,13 @@
 //! The pool probe (#3117) finds tests that pin where a random pool's roll lands, which one more card in the
-//! pool would move (R380). Under the `pool-probe` feature every pool `catalog::query` returns, and each of the
-//! Marketplace's catalog-order lots (`marketplace::shifted_pool_ids`), is rotated `POOL_PROBE_SHIFT` places, as
-//! if a card had joined it; `sh scripts/pool-probe.sh` runs the suites under it. The shift is thread-local and 0 without the feature, so no game, replay or hash changes. A rotation,
-//! unlike an extra card, changes no definition, script or deck.
+//! pool would move (R380). Under the `pool-probe` feature every pool `catalog::query` returns, and each of
+//! the Marketplace's catalog-order lots (`marketplace::shifted_pool_ids`), is rotated `POOL_PROBE_SHIFT`
+//! places, as if a card had joined it; `sh scripts/pool-probe.sh` runs the suites so. The shift is
+//! thread-local and 0 without the feature, so no game, replay or hash changes. Unlike an extra card, a
+//! rotation changes no definition, script or deck.
 //!
 //! A failed test either reads a pool's content or order under `with_pool_shift(0, …)`, or finds its roll with
-//! `seed_where` or `cursor_where`. Out of reach: one-card pools (rotation moves none) and
-//! `roll_weighted`'s fixed tables (`GRAPE_ODDS`, `ICE_MINER_ODDS`).
+//! `seed_where` or `cursor_where`. Out of reach: one-card pools (no rotation) and `roll_weighted`'s fixed
+//! tables (`GRAPE_ODDS`, `ICE_MINER_ODDS`).
 
 use std::cell::Cell;
 
@@ -17,7 +18,7 @@ thread_local! {
     static SHIFT: Cell<usize> = const { Cell::new(if cfg!(feature = "pool-probe") { POOL_PROBE_SHIFT } else { 0 }) };
 }
 
-/// This thread's rotation: `POOL_PROBE_SHIFT` under `pool-probe` unless scoped otherwise, else 0.
+/// This thread's rotation: unless scoped, `POOL_PROBE_SHIFT` under `pool-probe`, else 0.
 pub fn pool_shift() -> usize {
     SHIFT.with(Cell::get)
 }
@@ -28,7 +29,7 @@ pub(crate) fn shift_pool(pool: &mut [&'static CardDef]) {
     pool.rotate_left(by);
 }
 
-/// Holds this thread's pool shift until dropped (a panic included), for a test that cannot run in a closure.
+/// Holds this thread's pool shift until dropped (a panic included), for tests that cannot use a closure.
 #[must_use = "the shift is put back when the hold is dropped"]
 pub struct PoolShiftHold(usize);
 
@@ -43,7 +44,7 @@ pub fn hold_pool_shift(shift: usize) -> PoolShiftHold {
     PoolShiftHold(SHIFT.with(|cell| cell.replace(shift)))
 }
 
-/// `run` with this thread's pools rotated `shift` places, put back after (a panic included).
+/// `run` with this thread's pools rotated `shift` places, then put back (a panic included).
 pub fn with_pool_shift<T>(shift: usize, run: impl FnOnce() -> T) -> T {
     let _hold = hold_pool_shift(shift);
     run()
@@ -141,7 +142,7 @@ mod tests {
         assert_eq!(pool_shift(), expected);
     }
 
-    /// A pinned roll is what the probe must fail; a searched one still lands.
+    /// The probe must fail a pinned roll; a searched one still lands.
     #[test]
     fn a_test_that_pins_where_a_pool_roll_lands_fails_under_the_probe() {
         load_catalog();

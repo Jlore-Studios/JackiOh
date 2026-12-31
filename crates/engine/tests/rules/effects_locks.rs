@@ -1,8 +1,7 @@
 //! Lock variants and Unlock (B5 E20; SPEC §3.2 Lock): a lane (Classic #71 Lane Eater), the zone a permanent
-//! was just played into (Classic #84 Lockdown, Classic+ #34 Memory Leak), a random unLocked zone
-//! (Classic+ #34), the firing trap's zone (Classic+ #1 Doom Shroom), Unlock (Classic+ #77
-//! Anti-Softlock) and a random Locked zone's (Meditative #27 Clip-Farming Lawyer, R900), on
-//! `fixtures/field.rs`.
+//! was just played into (Classic #84 Lockdown, Classic+ #34 Memory Leak), a random unLocked zone (Classic+
+//! #34), the firing trap's zone (Classic+ #1 Doom Shroom), Unlock (Classic+ #77 Anti-Softlock) and a random
+//! Locked zone's (Meditative #27 Clip-Farming Lawyer, R900).
 
 use jackioh_engine::effects::counters::{lock, unlock};
 use jackioh_engine::effects::locks::{
@@ -22,7 +21,7 @@ struct Played {
     id: String,
 }
 
-/// `def_id` played from p1's hand (Radiant if asked, mana flushed) via `reduce`, into `zone` if named.
+/// `def_id` played from p1's hand, into `zone` if named.
 fn play(state: &mut GameState, def_id: &str, zone: Option<(Row, i32)>, radiant: bool) -> Played {
     let Some(card) = in_hand(state, def_id, P1, 1).into_iter().next() else {
         panic!("no card");
@@ -194,14 +193,14 @@ mod b5_e20_lock_the_zone_a_permanent_was_just_played_into {
 mod r9386000_the_played_zones {
     use super::*;
 
-    /// `new_game` registers the shared catalog, so the GIGA cards go in after it.
+    /// `new_game` registers the shared catalog, so the GIGA cards go in after.
     fn giga_game(seed: &str) -> GameState {
         let state = new_game(seed, None);
         register_giga_fixtures();
         state
     }
 
-    /// The zones `event`'s Lock takes, checked against its `locked` events, which come in the same order.
+    /// The zones `event`'s Lock takes, checked against its `locked` events, in the same order.
     fn locked_by(state: &mut GameState, event: Value) -> Vec<String> {
         let mut sink = Bench::new(state);
         let event: GameEvent = json_as(event);
@@ -256,7 +255,7 @@ mod r9386000_the_played_zones {
                 };
                 assert_eq!(locked_by(&mut state, event), zones, "{def_id}, a play: {by_play}");
             }
-            // It stands elsewhere now: the zone it was summoned into, alone.
+            // It moved: the zone it was summoned into, alone.
             let mut state = giga_game("lock-moved-giga");
             let id = put_at(&mut state, def_id, at).id;
             assert_eq!(
@@ -398,8 +397,8 @@ mod b5_e20_unlock {
 mod r900_unlock_a_random_locked_zone_meditative_27 {
     use super::*;
 
-    /// The Locked zones after one `unlock_random_zone` over `scope` (p1's unit zone 2, p2's backrow zone 5
-    /// and unit zone 4 Locked), its events and rng draws.
+    /// One `unlock_random_zone` over `scope` (p1's unit zone 2, p2's backrow zone 5 and unit zone 4 Locked):
+    /// what stays Locked, events, rng draws.
     fn unlock_once(seed: &str, scope: Value) -> (Vec<String>, Vec<GameEvent>, u32) {
         let mut state = playing(seed);
         state.players[P1].locks.units[1] = true;
@@ -438,7 +437,7 @@ mod r900_unlock_a_random_locked_zone_meditative_27 {
                 opened.push(open[0].to_string());
             }
         }
-        // Uniform over both sides and rows: some seed picks every Locked zone.
+        // Some seed picks every Locked zone.
         opened.sort();
         assert_eq!(opened, vec!["p1:units:2", "p2:backrow:5", "p2:units:4"]);
     }

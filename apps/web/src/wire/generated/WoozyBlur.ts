@@ -2,7 +2,6 @@
 import type { KeywordKind } from "./KeywordKind";
 
 /**
- * R3548001: what of a Woozy-stamped card its owner's view blurs (a word of its name, its cost, attack,
- * health or a keyword kind), for the client to render (CLAUDE.md rule 7).
+ * R3548001: what of a Woozy-stamped card its owner's view blurs; the client renders it (CLAUDE.md rule 7).
  */
 export type WoozyBlur = { "kind": "name", word: number, } | { "kind": "cost" } | { "kind": "attack" } | { "kind": "health" } | { "kind": "keyword", keyword: KeywordKind, };

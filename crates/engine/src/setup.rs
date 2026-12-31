@@ -38,8 +38,8 @@ pub fn opening_draw_for(player: PlayerId) -> i32 {
         .unwrap_or_default()
 }
 
-/// §2.1, R182: table entry plus handicap cards, less `fewerOpeningCards` (R3582000), at least
-/// MIN_OPENING_HAND; Quickdraw counts within it.
+/// §2.1, R182: table entry plus handicap, less `fewerOpeningCards` (R3582000), at least MIN_OPENING_HAND;
+/// Quickdraw counts within it.
 pub fn opening_hand_size(state: &GameState, player: PlayerId) -> i32 {
     let handicap = handicap_of(&state.players[player]);
     (opening_draw_for(player) + handicap.extra_opening_cards)
@@ -79,8 +79,7 @@ fn mulligan_prompt(sink: &EngineSink, player: PlayerId) -> PendingChoice {
     }
 }
 
-/// §2.1 step 3, R265: both prompts, in seat order, once nothing waits (not `state.pending`, §10.1's one
-/// prompt).
+/// §2.1 step 3, R265: both prompts, in seat order, once nothing waits (not `state.pending`, §10.1's one).
 fn open_mulligans(sink: &mut EngineSink) {
     if sink.state.pending.is_some() || sink.state.mulligan.is_some() {
         return;
@@ -122,7 +121,7 @@ pub fn mulligan_prompt_for(state: &GameState, player: PlayerId) -> Option<&Pendi
     Some(&seat.prompt)
 }
 
-/// R265, R266: why the answer is refused (SURFACE §4.4.9), for the reducer and `legal_actions`.
+/// R265, R266: the refusal (SURFACE §4.4.9), for the reducer and `legal_actions`.
 pub fn why_mulligan_refused(state: &GameState, player: PlayerId, keep: &[String]) -> Result<(), EngineError> {
     if state.pending.is_some() || state.mulligan.is_none() {
         return Err(EngineError::new("no mulligan is open"));
@@ -144,7 +143,7 @@ pub fn why_mulligan_refused(state: &GameState, player: PlayerId, keep: &[String]
 /// §10.1).
 pub const SETUP_WORK: &str = "@setup";
 
-/// Owed parts of setup, each with the seats after it: deal, Quickdraw, mulligan end (R265).
+/// Owed parts, each with the seats after it (R265).
 const DEAL_STEP: &str = "deal";
 const QUICKDRAW_STEP: &str = "quickdraw";
 const MULLIGAN_STEP: &str = "mulligan";
@@ -157,7 +156,7 @@ const SUSPENDED_CAST_KEY: &str = "@suspendedCast";
 
 /// §2.1: deal, then open both mulligans (R265).
 pub fn begin_setup(sink: &mut EngineSink) {
-    // §19.1: no mulligan, and the hands cast what casts on draw at once.
+    // §19.1: no mulligan, and hands cast what casts on draw at once.
     if crate::jlards::is_jlards(sink.state) {
         crate::jlards::turn::deal_opening(sink);
         deal_coins(sink);
@@ -172,7 +171,7 @@ fn is_quickdraw(state: &GameState, card: &CardInstance) -> bool {
     flags_of(state, card).quickdraw == Some(true)
 }
 
-/// R635: setup's drawable count, set-aside cards excluded, so it never casts by drawing nor fatigues (R3).
+/// R635: set-aside cards excluded, so setup never casts by drawing nor fatigues (R3).
 fn drawable_count(state: &GameState, player: PlayerId) -> i32 {
     state.players[player]
         .library
@@ -185,7 +184,7 @@ fn drawable_count(state: &GameState, player: PlayerId) -> i32 {
 ///
 /// R225, R640: each Quickdraw card replaces one of the last opening draws (§2.1, §6.2), arriving as that draw
 /// (R55's counter), so nothing public (#100's price, events, counts while a clause asks, R224, hand size,
-/// §9.1) reveals one. R635: cast-on-draw cards wait just above them, out of reach.
+/// §9.1) reveals one. R635: cast-on-draw cards wait just above, out of reach.
 fn deal_from(sink: &mut EngineSink, seat: usize) {
     for (at, &player) in PLAYER_IDS.iter().enumerate().skip(seat) {
         let size = opening_hand_size(sink.state, player);
@@ -217,7 +216,7 @@ fn deal_from(sink: &mut EngineSink, seat: usize) {
         };
         let quickdraw_count = quickdraw.len() as i32;
         let drawable_len = drawable.len() as i32;
-        // R3558006: bottom starters below every other dealt card, in shuffle order.
+        // R3558006: bottom starters go below the rest, in shuffle order.
         let mut library: Vec<CardInstance> = Vec::with_capacity(drawable.len());
         let mut bottom: Vec<CardInstance> = Vec::new();
         for card in drawable {
@@ -250,7 +249,7 @@ fn deal_from(sink: &mut EngineSink, seat: usize) {
     open_mulligans(sink);
 }
 
-/// R225, R640: the Quickdraw cards at the library's bottom, read off it so the owed step (R113) names none in
+/// R225, R640: the library's bottom Quickdraw cards, read off it so the owed step (R113) names none in
 /// `state.work` (R185).
 fn dealt_quickdraw(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     let library = &state.players[player].library;
@@ -299,7 +298,7 @@ fn deal_quickdraw(sink: &mut EngineSink, player: PlayerId) {
     }
 }
 
-/// R748: `count` set-aside cards (no Quickdraw, R635), dealt uncast as draws (R225), marked to cast at start.
+/// R748: `count` set-aside cards (no Quickdraw, R635), dealt uncast as draws (R225), to cast at start.
 fn deal_suspended(sink: &mut EngineSink, player: PlayerId, count: i32) {
     if count <= 0 {
         return;
@@ -324,7 +323,7 @@ fn deal_suspended(sink: &mut EngineSink, player: PlayerId, count: i32) {
     }
 }
 
-/// R265, R266: sealed until both answers are in; the second resolves both.
+/// R265, R266: sealed until the second answer resolves both.
 pub fn answer_mulligan(sink: &mut EngineSink, player: PlayerId, keep: &[String]) {
     let Some(open) = sink.state.mulligan.as_mut() else {
         return;
@@ -333,7 +332,7 @@ pub fn answer_mulligan(sink: &mut EngineSink, player: PlayerId, keep: &[String])
     if seat.keep.is_some() {
         return;
     }
-    // A set in the prompt's order (R221): two spellings, one state.
+    // In the prompt's order (R221): two spellings, one state.
     let chosen: IndexSet<&str> = keep.iter().map(String::as_str).collect();
     let kept: Vec<String> = seat
         .prompt
@@ -355,8 +354,8 @@ pub fn answer_mulligan(sink: &mut EngineSink, player: PlayerId, keep: &[String])
     resolve_mulligans(sink);
 }
 
-/// R267: offered, unkept cards still in hand when the seat resolves; one the other seat's resolution added
-/// was never offered.
+/// R267: offered, unkept cards still in hand at resolution; one the other seat's resolution added was never
+/// offered.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct SealedMulligan {
@@ -397,8 +396,7 @@ const _: () = assert!(
     "R9: setup.rs draws the mulligan's replacements, then shuffles the returned cards back"
 );
 
-/// R9: draw replacements, then shuffle the returned back ("without replacement"); seat by seat, then the
-/// game.
+/// R9: draw replacements, then shuffle the returned back ("without replacement"), seat by seat.
 fn resolve_from(sink: &mut EngineSink, sealed: &[SealedMulligan]) {
     let Some((next, rest)) = sealed.split_first() else {
         finish_setup(sink);
@@ -427,7 +425,7 @@ fn resolve_from(sink: &mut EngineSink, sealed: &[SealedMulligan]) {
     let others = returned_count.min(drawable_count(sink.state, next.player));
     deal_suspended(sink, next.player, returned_count - others);
     draw(sink, next.player, others);
-    // R224: an arrival clause asks; the rest waits in the owed item with the returned cards, in no pile.
+    // R224: an arrival clause asks; the owed item holds the returned cards, in no pile.
     if paused(sink) {
         if sink.state.result.is_none() {
             owe_setup(
@@ -486,8 +484,7 @@ fn finish_mulligan(
     resolve_from(sink, rest);
 }
 
-/// R224, §9.1: returned cards awaiting shuffle-back, in no pile; §10.8 treats them as library cards nobody
-/// reads (§3).
+/// R224, §9.1: returned cards in no pile yet; §10.8 treats them as library cards nobody reads (§3).
 pub fn returned_awaiting_shuffle(state: &GameState) -> Vec<String> {
     state
         .work
@@ -613,7 +610,7 @@ fn sealed_in(raw: Option<&Value>) -> Vec<SealedMulligan> {
 
 /// §2.1 step 3's close, R244: `OPENING_COINS` each, after the mulligans so a Coin is never returned, redrawn
 /// or shuffled in (R9), whatever the handicap (R182). An add to hand (§6.3), not a draw (§2.4, R4, R55), with
-/// no rng draw, so the fold is exact (§9.3, R187). None without The Coin in the catalog.
+/// no rng draw, so the fold is exact (§9.3, R187). None if the catalog lacks The Coin.
 pub fn deal_coins(sink: &mut EngineSink) {
     if sink.state.result.is_some() {
         return;
@@ -656,7 +653,7 @@ fn shuffle_in_set_aside(sink: &mut EngineSink) {
     }
 }
 
-/// R3558006: after each setup shuffle, bottom starters sink back below the rest (a stable partition).
+/// R3558006: after each setup shuffle, bottom starters sink below the rest (a stable partition).
 fn sink_bottom_starters(sink: &mut EngineSink) {
     for player in PLAYER_IDS {
         let mut top: Vec<CardInstance> = Vec::new();
@@ -674,7 +671,7 @@ fn sink_bottom_starters(sink: &mut EngineSink) {
     }
 }
 
-/// R635's shuffle-in, R244's Coin, start-of-game effects, R748's casts, then turn 1 (§2.1, R10).
+/// R635's shuffle-in, R244's Coin, start-of-game effects, R748's casts, turn 1 (§2.1, R10).
 pub fn finish_setup(sink: &mut EngineSink) {
     shuffle_in_set_aside(sink);
     sink_bottom_starters(sink);
@@ -718,7 +715,7 @@ fn start_of_game_from(sink: &mut EngineSink, ids: &[String]) {
     cast_suspended(sink);
 }
 
-/// R748: the next card waiting to be cast, Player 1's hand first.
+/// R748: the next card to cast, Player 1's hand first.
 fn next_suspended(state: &GameState) -> Option<CardInstance> {
     for player in PLAYER_IDS {
         let card = state.players[player]
@@ -755,7 +752,7 @@ fn cast_suspended(sink: &mut EngineSink) {
     start_turn(sink, PLAYER_IDS[0]);
 }
 
-/// R748: an asking cast resolved: state check (R59), then go on.
+/// R748: after an asking cast resolves (R59).
 fn resume_suspended(sink: &mut EngineSink) {
     state_check(sink);
     if paused(sink) {

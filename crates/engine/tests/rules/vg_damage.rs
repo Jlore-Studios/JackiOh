@@ -1,5 +1,5 @@
-//! Vainglorious engine I's damage rules (#7772, E30; R7772000 to R7772003) on `vg-dmg-` fixtures, each called the
-//! way its card (VG #132, #162, #185, #189, #194, #208) will call it.
+//! Vainglorious engine I's damage rules (#7772, E30; R7772000 to R7772003) on `vg-dmg-` fixtures, each called
+//! as its card (VG #132, #162, #185, #189, #194, #208) calls it.
 
 use jackioh_engine::damage::{
     DamageArgs, DamageFlags, DamageTarget, TrampleOnto, deal_damage, unit_damage_cap,
@@ -404,7 +404,7 @@ mod r7772003_a_spells_excess_rolls_onto_the_unit_to_the_right {
     }
 }
 
-/// VG #132 Turret: Armor while no enemy Unit stands across (`no_enemy_unit_across` in `conditional_keywords`).
+/// VG #132: Armor while no enemy Unit stands across.
 #[test]
 fn vg132_armor_holds_while_the_zone_across_is_empty() {
     let mut s = board(
@@ -422,8 +422,8 @@ fn vg132_armor_holds_while_the_zone_across_is_empty() {
     assert_eq!(hit(state, unit(state, &turret), 8), 8);
 }
 
-/// VG #189 Blackclaw's "Damage dealt also burns" is R4783001's rider: its strike and its strike back each add
-/// what they dealt in Burn to a target they leave standing.
+/// VG #189's "Damage dealt also burns" (R4783001): its strike and strike back each add what they dealt in
+/// Burn to a target they leave standing.
 #[test]
 fn r4783001_a_units_strike_and_strike_back_burn_by_what_they_dealt() {
     let mut s = board("r4783001-vg189", json!([CLAW]), json!([]), json!([WALL]));

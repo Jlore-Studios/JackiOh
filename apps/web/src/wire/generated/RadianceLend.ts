@@ -2,6 +2,6 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * R3558001: a hand card's Radiance lent to its neighbour, taken back by the state check when the pair parts.
+ * R3558001: Radiance lent to a neighbour in hand, taken back by the state check when they part.
  */
 export type RadianceLend = { player: PlayerId, lender: string, card: string, };

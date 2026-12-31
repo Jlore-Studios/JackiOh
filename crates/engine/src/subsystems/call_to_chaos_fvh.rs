@@ -1,10 +1,9 @@
-//! FvH #100 Call to Chaos (SPEC §8.14 row 100, FV2 #100, R28, R87, R423, R436, R5262000): its ten-effect
-//! table for `call_to_chaos.rs`, entries built as they resolve (`lazy_part`, R87, R113), numbers via `param`
-//! (CLAUDE.md rule 9).
+//! FvH #100 Call to Chaos (SPEC §8.14 row 100, FV2 #100, R28, R87, R423, R436, R5262000): effects built as
+//! they resolve (`lazy_part`, R87, R113), numbers by `param` (CLAUDE.md rule 9).
 //!
-//! Pools: every set's non-token cards, held sets too (`CATALOG_SETS`, as R3570000's); each summon its own
-//! draw (R60), fewer with fewer zones (R129), no Cry (R1). `_before_5700`: before R5700060; `_before_6216`:
-//! before R6216003.
+//! Pools: every set's non-tokens, held too (`CATALOG_SETS`, as R3570000's); each summon its own draw (R60),
+//! fewer with fewer zones (R129), no Cry (R1). `_before_5700`: before R5700060; `_before_6216`: before
+//! R6216003.
 
 use serde_json::{Value, json};
 
@@ -161,7 +160,7 @@ fn build_radiant_humans() -> Effect {
     entry("radiantHumans", |_ctx| fill_both_boards(Tag::Human, Tag::Felinor))
 }
 
-/// R5359000, R5700061: each enemy GIGA top it can reach grows in place, Bouncing what it covers.
+/// R5359000, R5700061: each enemy GIGA top in reach grows in place, Bouncing what it covers.
 fn grow_enemy_tops(ctx: &mut EffectContext<'_>) {
     let enemy = ctx.controller.opponent();
     let slots = [(Row::Units, UNIT_ZONES), (Row::Backrow, BACKROW_ZONES)]
@@ -288,8 +287,8 @@ fn build_recast() -> Effect {
     cast_random_other_call_to_chaos()
 }
 
-/// §8.14 row 100's entries in printed order, each `label` the printed clause `chaosRolled` names (R436),
-/// untouched by tuning (as R3570000's).
+/// §8.14 row 100's entries in printed order, each `label` the clause `chaosRolled` names (R436), untouched by
+/// tuning (as R3570000's).
 pub const CHAOS_FVH_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "felinors",

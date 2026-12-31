@@ -1,6 +1,6 @@
 //! The Meditative riders' engine rules (docs/meditative-set.md M5): ME-STATS's leader (R1100), De-Radiant
-//! (R1102), the either-player Activate (R1105), granted Deaths (R1107), multi-pool fusion (R1108) and
-//! `manaSpent` (R1109), via the part's fixtures.
+//! (R1102), the either-player Activate (R1105), granted Deaths (R1107), multi-pool fusion (R1108),
+//! `manaSpent` (R1109).
 
 use jackioh_engine::effects::summon::{SummonCopyArgs, clone_of};
 use jackioh_engine::effects::targets::TargetSpec;
@@ -34,7 +34,6 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Past both mulligans, p1's main phase on turn 1, the note log in p2's backrow.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
     for player in [P1, P2] {
@@ -58,7 +57,6 @@ fn activate(player: PlayerId, instance_id: &str) -> ActionInput {
     input(json!({ "type": "activate", "instanceId": instance_id, "playerId": player }))
 }
 
-/// One action's events as a player's view sends them.
 fn sent(state: &mut GameState, events: Vec<GameEvent>, viewer: PlayerId) -> Value {
     state.applied = vec![AppliedAction {
         nonce: "t".to_string(),
@@ -94,7 +92,7 @@ fn r1100_leader_by_exact_rate_then_games_then_id() {
         (&ear.id, 15, 30),
         (&bearer.id, 10, 20),
     ]));
-    // 30/40 beats every .5 row on rate; 3/4 never qualifies (under 20 games).
+    // 30/40 beats every .5 row; 3/4 never qualifies (under 20 games).
     let leader = |exclude: &str| leader_of(registered_win_rates(), WinRateRanking::Rate, &[exclude]);
     assert_eq!(leader("meditative-050"), Some(open_mic.id.clone()));
     // Without the leader the .5 rows tie on rate; two of 30 games beat 10/20 and tie, so the id decides.
@@ -136,7 +134,7 @@ fn r1100_empty_table_no_leader() {
     }
 }
 
-/// R1102 (MD-D6): damage, buffs and tuning stay, and it reports `deradianted`.
+/// R1102 (MD-D6): damage, buffs and tuning stay; `deradianted` is reported.
 #[test]
 fn r1102_deradiant_swaps_face_keeps_damage_and_buffs() {
     let mut state = playing("deradiant");
@@ -208,7 +206,7 @@ fn r1105_opponent_activates_paying_own_mana() {
     let p1_mana = state.players.p1.mana.current;
     state = act(&state, input(json!({ "type": "endTurn", "playerId": "p1" })));
     assert_eq!(state.active, P2);
-    // Start of turn refreshes mana to max, so the price money is set after the pass.
+    // Start of turn refreshes mana to max, so set the price money after the pass.
     state.players.p2.mana.max = 5;
     state.players.p2.mana.current = 5;
     let listed: Vec<Option<String>> = legal_actions(&state, P2)
@@ -265,7 +263,7 @@ fn r1105_both_views_list_it() {
     assert!(activation_views_for(&state, P2, &live(&state, &shy.id)).is_none());
 }
 
-/// R1107 (MD-D13): granted while p1 holds it, then stolen, it fires for p2.
+/// R1107 (MD-D13): granted while p1's, then stolen, it fires for p2.
 #[test]
 fn r1107_granted_death_runs_after_own_for_controller_at_death() {
     let mut state = playing("grant");

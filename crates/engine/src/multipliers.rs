@@ -1,8 +1,7 @@
 //! Trigger multipliers (docs/meditative-set.md M5, ME-TRIG; R820–R823, R3536003): extra runs of a player's
 //! hooks of one kind, read off cards acting on their field: `TurnHooks` (Meditative #9, R821), `CryAndDeath`
-//! (Meditative #10, R822, R823), `Evolutions` (replays before issue #7619, R3536003), and the hand buffs of
-//! Stinkyscape+ #3 (R7619002). The highest holds, never stacking (R820), as Drakkari Enchanter and Brann
-//! Bronzebeard.
+//! (Meditative #10, R822, R823), `Evolutions` (replays before issue #7619, R3536003), and Stinkyscape+ #3's
+//! hand buffs (R7619002). The highest holds, never stacking (R820), as Brann Bronzebeard.
 
 use crate::config::TRIGGER_EXTRA_NONE;
 use crate::script::{HookArgs, Script, TriggerExtraHook};
@@ -52,8 +51,8 @@ impl Multiplied {
     }
 }
 
-/// R820: the highest extra runs a card acting on `player`'s side gives (`zones::acting_on`: backrow Units,
-/// R1081000, R1824000; not face-down, R1487000), else `TRIGGER_EXTRA_NONE`.
+/// R820: the highest extra runs a card acting on `player`'s side gives (backrow Units, R1081000, R1824000;
+/// not face-down, R1487000), else `TRIGGER_EXTRA_NONE`.
 pub fn extra_runs(state: &GameState, player: PlayerId, kind: Multiplied) -> i32 {
     let standing = crate::zones::StandingAt::AmongUnits;
     let cards = crate::zones::acting_with(state, player, standing, kind.feature());

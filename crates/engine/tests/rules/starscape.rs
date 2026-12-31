@@ -1,7 +1,7 @@
-// The starscape map (#1847, R1847000–R1847002) of Stinkyscape #148 Alteran Reach, on a fixture Field Spell
-// (`fixtures/starscape.rs`): one map per player, charted from the match rng at first travel, public
-// (R1847000); a travel is one node and its reward, the edge adds the named card and ends it (R1847001); a
-// travel costs (1), Radiant's first each turn free, `legal_actions`, reducer and view agreeing (R1847002).
+// The starscape map (#1847, R1847000–R1847002) of Stinkyscape #148 Alteran Reach, on a fixture Field Spell:
+// one map per player, charted from the match rng at first travel, public (R1847000); a travel is one node and
+// its reward, the edge adds the named card and ends it (R1847001); a travel costs (1), Radiant's first each
+// turn free, `legal_actions`, reducer and view agreeing (R1847002).
 
 use jackioh_engine::subsystems::starscape::{
     STARSCAPE_FREE_TRAVEL_ABILITY, STARSCAPE_TRAVEL_ABILITY, starscape_amount,
@@ -262,7 +262,7 @@ fn r1847001_each_reward_does_what_its_node_says() {
 #[test]
 fn r1847001_twenty_travels_reach_the_edge_and_no_travel_goes_past_it() {
     let mut s = board("starscape-edge", false);
-    // Each travel starts with its own price in mana, so mana never runs out.
+    // Each travel starts with its price in mana, so mana never runs out.
     for _ in 0..STARSCAPE_EDGE_TRAVELS {
         s.state_mut().players.p1.mana.current = STARSCAPE_TRAVEL_MANA;
         travel(&mut s);

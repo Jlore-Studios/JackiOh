@@ -2,6 +2,6 @@
 import type { ActionBody } from "./ActionBody";
 
 /**
- * R9991001: one decision of §10.7's judge, as an action's log row keeps it.
+ * R9991001: one decision of §10.7's judge.
  */
 export type JudgeVerdict = { "kind": "cards", ids: Array<string>, } | { "kind": "optimal", optimal: boolean, } | { "kind": "scouted", ids: Array<string>, } | { "kind": "piloted", body: ActionBody | null, } | { "kind": "attack", at: number | null, };

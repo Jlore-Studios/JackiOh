@@ -1,11 +1,11 @@
 //! Trap matching and immediate resolution (SPEC §5.1, §10.3, §2.2's end-of-turn window; BUILD M3-T2). Traps
-//! are responses, checked before other triggers, resolving whole before the answered action goes on (§10.3);
-//! the end-of-turn window is the scheduled exception (R62).
+//! are checked before other triggers and resolve whole before the answered action goes on (§10.3); the
+//! end-of-turn window is the scheduled exception (R62).
 //!
 //! Matching is in R68 order; a Field Trap stays face-up (R33); what a window, a firing or the immediate path
-//! (`OWED_TO_TRAPS`) still owes is state (§9.3, R113). `triggers.rs` offers each fresh event before ordinary
-//! triggers, `turn.rs` runs the window (R100), and R17's two moments (R61's `permanent`) are §10.5's;
-//! `work.rs` calls the `run_owed_*` arms (SURFACE §6.6).
+//! (`OWED_TO_TRAPS`) owes is state (§9.3, R113). `triggers.rs` offers each fresh event before ordinary
+//! triggers, `turn.rs` runs the window (R100), §10.5 has R17's two moments (R61's `permanent`), and `work.rs`
+//! calls the `run_owed_*` arms (SURFACE §6.6).
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -21,11 +21,10 @@ use crate::stays::LaterMoves;
 use crate::wire::{GameEvent, GameEventType, PlayerId, Row, ZoneName, is_player_id};
 use crate::work::engine_resume;
 
-/// A trap trigger. R99: it fires when `on` matches and `when` admits. R61: `run` returning `[]` still
-/// consumes it, so a condition to stay armed belongs in `when`.
+/// R99: fires when `on` matches and `when` admits. R61: `run` returning `[]` still consumes the trap, so a
+/// condition to stay armed belongs in `when`.
 pub type TrapTrigger = TriggerDef;
 
-/// One trap and the triggers of its own script that this event woke.
 #[derive(Clone, Debug)]
 pub struct TrapMatch {
     pub trap: CardInstance,
@@ -41,7 +40,7 @@ pub struct TrapDispatch {
     pub paused: bool,
 }
 
-/// A dispatch as the module reads it; `owed`: traps a pause kept from the event (a declining `when` saw it).
+/// `owed`: traps a pause kept from the event (a declining `when` saw it).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct TrapRun {
     fired: Vec<String>,
@@ -49,11 +48,11 @@ struct TrapRun {
     owed: Vec<String>,
 }
 
-/// R212: whom each offered trap answers for: its controller at the event, kept over a pause, so one stolen
-/// meanwhile (R70, R62) answers for its holder then (R52).
+/// R212: whom each offered trap answers for: its controller at the event, kept over a pause even if stolen
+/// meanwhile (R70, R62, R52).
 pub type TrapControllers = IndexMap<String, PlayerId>;
 
-/// An immediate dispatch as `triggers.rs` parks it: owed traps (R68 order), whom each answers for, and its
+/// An immediate dispatch as `triggers.rs` parks it: owed traps (R68 order), their controllers and its
 /// starting stays (R174).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ImmediateDispatch {
@@ -70,28 +69,27 @@ pub const TRAP_WINDOW_WORK: &str = "@trapWindow";
 /// The window's one step, for readers of `state.work`.
 const TRAP_WINDOW_STEP: &str = "window";
 
-/// A parked window: the event it delivers, and who has not seen it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct OwedWindow {
     pub event: GameEvent,
     /// The traps still to be offered the event, in R68 order.
     pub owed: Vec<String>,
-    /// R212: whom each answers for: its controller when the window opened.
+    /// R212: read when the window opened.
     pub controllers: Option<TrapControllers>,
-    /// R174: the field's departures when the window opened (`stays::exit_mark`).
+    /// R174: `stays::exit_mark` when the window opened.
     pub mark: Option<u32>,
 }
 
-/// R100: events the end-of-turn window owns, kept from the immediate check so turn-end traps fire once, on
-/// both sides; R62's order needs this whole.
+/// R100: kept from the immediate check so turn-end traps fire once, on both sides; R62's order needs this
+/// whole.
 pub const TRAP_WINDOW_EVENTS: &[GameEventType] = &[GameEventType::TurnEnded];
 
 pub fn is_trap_window_event(event: &GameEvent) -> bool {
     TRAP_WINDOW_EVENTS.contains(&event.event_type())
 }
 
-/// §5.1: a Field Trap stays after firing; both are "a Trap" (R61). Read off the running face (B2.7): an
-/// animated Field Trap (R383) still fires.
+/// §5.1: a Field Trap stays after firing; both are "a Trap" (R61). Reads the running face (B2.7): an animated
+/// Field Trap (R383) still fires.
 pub fn is_trap_type(state: &GameState, instance: &CardInstance) -> bool {
     let face = crate::animated::face_type_of(state, instance);
     crate::catalog::TRAP_TYPES.contains(&face)
@@ -105,14 +103,14 @@ fn is_on_field(instance: &CardInstance) -> bool {
     instance.zone.z() == ZoneName::Field
 }
 
-/// §3.2, R447: a trap acts only atop its zone; one a Stack card buried since its match never fires.
+/// §3.2, R447: a trap acts only atop its zone; one buried since its match never fires.
 fn acts_as_trap(state: &GameState, instance: &CardInstance) -> bool {
     is_on_field(instance) && crate::zones::acts_on_field(state, instance)
 }
 
-/// Every trap on the field in R68 order (active side first; unit lanes 1–5, then backrow). An animated Field
-/// Trap fires from its unit zone (R383, B3.1 rule 3). Only the card acting in a zone is one (§3.2): a trap
-/// under a backrow pile never fires (R447), nor a Frozen one until it thaws (R9131001).
+/// R68 order (active side first; unit lanes 1–5, then backrow). An animated Field Trap fires from its unit
+/// zone (R383, B3.1 rule 3). Only the card acting in a zone counts (§3.2): a trap under a backrow pile never
+/// fires (R447), nor a Frozen one until it thaws (R9131001).
 pub fn traps_in_order(state: &GameState) -> Vec<CardInstance> {
     let sides = active_first(state);
     let mut out: Vec<CardInstance> = Vec::new();
@@ -145,8 +143,8 @@ fn trap_triggers_of(state: &GameState, trap: &CardInstance) -> Vec<TrapTrigger> 
     crate::scripts::script_of(state, trap).triggers.clone()
 }
 
-/// R119: events saying a card arrived; no trap is offered one naming itself (§10.5 step 4), or one watching
-/// R17's moments would answer its own arrival.
+/// R119: no trap is offered an arrival naming itself (§10.5 step 4), or one watching R17's moments would
+/// answer its own.
 const ARRIVAL_EVENTS: &[GameEventType] = &[
     GameEventType::CardPlayed,
     GameEventType::Summoned,
@@ -174,7 +172,7 @@ fn is_own_arrival(trap: &CardInstance, event: &GameEvent) -> bool {
     arrived_during_play(event).contains(&trap.id)
 }
 
-/// R119: the arrivals a play's events name, which do not answer it.
+/// R119: arrivals a play's events name do not answer it.
 pub fn arrived_during_play(event: &GameEvent) -> &[String] {
     match event {
         GameEvent::CardPlayed { arrived_during, .. }
@@ -184,8 +182,8 @@ pub fn arrived_during_play(event: &GameEvent) -> &[String] {
     }
 }
 
-/// The traps this event woke, by trigger event type (`when` runs at firing); `cardResolved` (R17) only on the
-/// immediate path (R100).
+/// The traps this event's type woke (`when` runs at firing); `cardResolved` (R17) only on the immediate path
+/// (R100).
 pub fn traps_watching(state: &GameState, event: &GameEvent) -> Vec<TrapMatch> {
     let wakes = event.event_type();
     traps_in_order(state)
@@ -210,22 +208,21 @@ pub fn traps_watching(state: &GameState, event: &GameEvent) -> Vec<TrapMatch> {
         .collect()
 }
 
-/// §5.1: only a Field Trap fires again. A Trap is face-down until it fires (R33), so a face-up backrow one is
+/// §5.1: only a Field Trap fires again. A Trap is face-down until it fires (R33), so a face-up one is
 /// mid-firing (#96) and answers nothing.
 pub fn is_spent(state: &GameState, trap: &CardInstance) -> bool {
     trap.face_up == Some(true) && !is_field_trap(state, trap)
 }
 
-/// §3.2, R2618000: to its controller's graveyard, as theirs, as its effect ends: a Trap its owner no longer
-/// controls lands with the player holding it, as `zones::move_to_zone` picks it. A face-up Field Trap stays
-/// (R33); R61: whatever it did.
+/// §3.2, R2618000: to its controller's graveyard as its effect ends, even when the owner no longer controls
+/// it (`zones::move_to_zone` picks). A face-up Field Trap stays (R33); R61: whatever it did.
 pub fn consume_trap(sink: &mut EngineSink<'_>, instance: &CardInstance) {
     let mut card = crate::zones::live_or(sink.state, instance);
     card.face_up = Some(true);
     if let Some(live) = find_instance_mut(sink.state, &instance.id) {
         live.face_up = Some(true);
     }
-    // R783006: a Field Spell set by its Cloaked has revealed in place as itself.
+    // R783006: a Field Spell set by its Cloaked has revealed in place.
     if card.set_as.is_some()
         && crate::faces::card_type_of_face(sink.state, &card.def_id, card.radiant)
             == crate::wire::CardType::FieldSpell
@@ -238,19 +235,18 @@ pub fn consume_trap(sink: &mut EngineSink<'_>, instance: &CardInstance) {
     if is_field_trap(sink.state, &card) {
         return;
     }
-    // ME-ALTPLAY, R1041: a revealed set Unit is a Unit and stays on the field.
+    // ME-ALTPLAY, R1041: a revealed set Unit stays on the field.
     if crate::animated::face_type_of(sink.state, &card) == crate::wire::CardType::Unit {
         return;
     }
-    // R383 (B3.1 rules 2, 4): firing animates an Animated Trap; with no unit zone open it stays face-up,
-    // spent.
+    // R383 (B3.1 rules 2, 4): firing animates it; with no unit zone open it stays, face-up and spent.
     if crate::animated::is_animated(sink.state, &card)
         || crate::animated::animated_kind_of(sink.state, &card).is_some()
     {
         return;
     }
 
-    // B5 E5: its graveyard, or a replacement's zone (Classic #50's exile).
+    // B5 E5: or a replacement's zone (Classic #50's exile).
     let result = crate::zones::move_to_zone(
         sink.state,
         &mut card,
@@ -262,7 +258,7 @@ pub fn consume_trap(sink: &mut EngineSink<'_>, instance: &CardInstance) {
 }
 
 /// R152, §3.2, §5.1: #96's effect lasts the turn it handed the AI, so the Trap goes at that turn's cleanup
-/// (#37 must find it); one its AI turn moved off the field is left.
+/// (#37 must find it), unless it already left the field.
 pub fn end_handed_over_turn(sink: &mut EngineSink<'_>) {
     for trap in traps_in_order(sink.state) {
         if is_spent(sink.state, &trap) {
@@ -271,15 +267,15 @@ pub fn end_handed_over_turn(sink: &mut EngineSink<'_>) {
     }
 }
 
-/// Fire one trap: `trapFired`, its woken triggers, the state check, consumption (R17, R61). False if no
-/// `when` admitted the event, leaving it armed (R99).
+/// `trapFired`, the woken triggers, the state check, consumption (R17, R61). False if no `when` admitted the
+/// event, leaving it armed (R99).
 pub fn fire_trap(
     sink: &mut EngineSink<'_>,
     trap_match: &TrapMatch,
     event: &GameEvent,
     controller: Option<PlayerId>,
 ) -> bool {
-    // R3925000: at the loop cap card text is off, so no trap fires.
+    // R3925000: at the loop cap card text is off.
     if crate::loop_cap::capped(sink) {
         return false;
     }
@@ -304,16 +300,16 @@ pub fn fire_trap(
     if armed.is_empty() {
         return false;
     }
-    // R1849009: a chance trap rolls once per admitted firing; a miss is a declining `when` (R99).
+    // R1849009: a chance trap rolls once per admitted firing; a miss declines like `when` (R99).
     if !chance_admits(sink, trap, controller) {
         return false;
     }
 
-    // R154: the zone is read first: consuming a Trap leaves no slot to report.
+    // R154: read first: consuming a Trap leaves no slot to report.
     let at = crate::zones::slot_of(sink.state, trap);
-    // `controller` is the trap's seat (R154); its identity follows R97 on both seats (R2734000), and one
-    // stolen since flips on its new side. R4586007: the attacker, for Infinite Assault's Figment, only in a
-    // game holding one, so no other game's events, views or traces move (D14).
+    // `controller` is the trap's seat (R154); its identity follows R97 on both seats (R2734000); one stolen
+    // since flips on its new side. R4586007: the attacker, for Infinite Assault's Figment, only in a game
+    // holding one, so no other game's events, views or traces move (D14).
     let attacker_id = match event {
         GameEvent::AttackDeclared { attacker_id, .. } if crate::recursion_log::kept(sink.state) => {
             Some(attacker_id.clone())
@@ -322,7 +318,7 @@ pub fn fire_trap(
     };
     // R8517000: the firing answers the event it fired on.
     let answered = crate::causes::latest(sink, |listed| listed == event || listed.as_rules_read() == *event);
-    // R2657001: a face-up Field Trap firing again reveals nothing (`again`).
+    // R2657001: a face-up Field Trap reveals nothing (`again`).
     sink.events.push(GameEvent::TrapFired {
         instance_id: trap.id.clone(),
         def_id: trap.def_id.clone(),
@@ -334,11 +330,11 @@ pub fn fire_trap(
     });
     crate::causes::anchor_last(sink, answered);
 
-    // §5.1: face-up from now (R33), out of every dispatch its own effects start.
+    // §5.1: face-up from now (R33), so its own effects' dispatches skip it.
     if let Some(live) = find_instance_mut(sink.state, &trap.id) {
         live.face_up = Some(true);
     }
-    // R783011: a Crater Trap Locks its backrow zone before its effects.
+    // R783011: a Crater Trap Locks its zone before its effects.
     crate::crater::lock_on_firing(sink, trap, at);
     run_armed_triggers(
         sink,
@@ -354,7 +350,7 @@ pub fn fire_trap(
     true
 }
 
-/// R2657001: `Some(true)` when a face-up Field Trap fires again; `None` for a reveal (`trapFired.again`).
+/// R2657001: `Some(true)` when a face-up Field Trap fires again; `None` for a reveal.
 pub fn fires_again(state: &GameState, trap: &CardInstance) -> Option<bool> {
     let live = find_instance(state, &trap.id).unwrap_or(trap);
     (live.face_up == Some(true) && is_field_trap(state, live)).then_some(true)
@@ -372,7 +368,7 @@ fn chance_admits(sink: &mut EngineSink<'_>, trap: &CardInstance, controller: Pla
     };
     let percent = crate::params::declared_or(sink.state, trap, "chance", printed).clamp(0, PERCENT);
     let chance = f64::from(percent) / f64::from(PERCENT);
-    // R5236020: net luck, which an Unlucky may take below 0 (the worst roll kept).
+    // R5236020: net luck; Unlucky may take it below 0 (the worst roll kept).
     let lucky = crate::query::lucky_on(sink.state, trap) + crate::query::luck_of(sink.state, controller);
     let reveals = sink.rng.lucky(lucky, |rng| rng.chance(chance), |a, b| a || b);
     let told = ChanceRoll::of(reveals, chance, lucky, "Revealed", "Stayed hidden");
@@ -380,7 +376,7 @@ fn chance_admits(sink: &mut EngineSink<'_>, trap: &CardInstance, controller: Pla
     reveals
 }
 
-/// The rest of one trap's firing (§10.3), parked on `state.work` (`TRAP_FIRING_WORK`, R113).
+/// Parked on `state.work` (`TRAP_FIRING_WORK`, §10.3, R113).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct TrapFiring {
@@ -391,12 +387,12 @@ struct TrapFiring {
     event: GameEvent,
 }
 
-/// R113: a prompt-interrupted firing's `resume.hook`; as a trap resolves whole (§10.3), this item, behind the
+/// R113: an interrupted firing's `resume.hook`: a trap resolves whole (§10.3), so this item, behind the
 /// effects parked after an asking one, owes the rest.
 pub const TRAP_FIRING_WORK: &str = "@trapFiring";
 
-/// A firing's armed triggers from `firing.at` ("you" is its controller, R52), then its end; at a pause it
-/// owes the rest (R117).
+/// Armed triggers from `firing.at` ("you" is its controller, R52), then the end; a pause owes the rest
+/// (R117).
 fn run_armed_triggers(sink: &mut EngineSink<'_>, firing: TrapFiring) {
     for at in firing.at..firing.triggers.len() {
         if sink.state.result.is_some() {
@@ -464,9 +460,9 @@ fn run_armed_triggers(sink: &mut EngineSink<'_>, firing: TrapFiring) {
     end_firing(sink, &firing.trap_id);
 }
 
-/// The end of a firing: consume the trap and run the state check (§3.2, §10.3), unless the game is over
-/// (R216). Found by id (#96 replaces every instance), consumed only on the field: one its effects moved stays
-/// (§6.3), a turn-long one went at cleanup (R152).
+/// Consume the trap and run the state check (§3.2, §10.3), unless the game is over (R216). Found by id (#96
+/// replaces every instance), consumed only on the field: one its effects moved stays (§6.3), a turn-long one
+/// went at cleanup (R152).
 fn end_firing(sink: &mut EngineSink<'_>, trap_id: &str) {
     if sink.state.result.is_some() {
         return;
@@ -489,8 +485,8 @@ fn owe_firing(sink: &mut EngineSink<'_>, firing: TrapFiring) {
     crate::work::owe(sink, resume);
 }
 
-/// `work.rs`'s arm for a prompt-interrupted firing (R113), read defensively: only `owe_firing`'s object,
-/// every field typed.
+/// `work.rs`'s arm for an interrupted firing (R113), read defensively: only `owe_firing`'s object, every
+/// field typed.
 pub fn run_owed_firing(sink: &mut EngineSink<'_>, item: &WorkItem) {
     let Some(raw) = item.resume.data.get("firing").filter(|raw| raw.is_object()) else {
         return;
@@ -501,9 +497,9 @@ pub fn run_owed_firing(sink: &mut EngineSink<'_>, item: &WorkItem) {
     run_armed_triggers(sink, firing);
 }
 
-/// §4.2 step 4, §6.3 "Cancel an attack": a declaration's window answers it only while it stands; canceled
-/// (R44), closed (#96), or its attacker or target gone or stolen (R220), a later trap stays armed (R99). A
-/// forced attack opens no window (R121).
+/// §4.2 step 4, §6.3 "Cancel an attack": a declaration is answered only while it stands; canceled (R44),
+/// closed (#96), or its attacker or target gone or stolen (R220), later traps stay armed (R99). A forced
+/// attack opens no window (R121).
 fn declaration_stands(state: &GameState, event: &GameEvent) -> bool {
     let GameEvent::AttackDeclared {
         attacker_id,
@@ -548,9 +544,9 @@ fn live_match(state: &GameState, trap_match: &TrapMatch, event: &GameEvent) -> O
     }
 }
 
-/// R174, R61: the event as a later trap in the dispatch meets it: a `cardResolved` whose `permanent` an
-/// earlier trap removed is out of play (R83). `dispatch_mark`: departures as the dispatch began; a play's
-/// event has its own (R212).
+/// R174, R61: the event as a later trap meets it: a `cardResolved` whose `permanent` an earlier trap removed
+/// is out of play (R83). `dispatch_mark`: departures as the dispatch began; a play's event has its own
+/// (R212).
 pub fn standing_event(sink: &EngineSink<'_>, event: &GameEvent, dispatch_mark: u32) -> Option<GameEvent> {
     let state: &GameState = &*sink.state;
     // B5 E1, R448: an announce is answered only while counterable; once Countered, a later trap stays set
@@ -562,7 +558,7 @@ pub fn standing_event(sink: &EngineSink<'_>, event: &GameEvent, dispatch_mark: u
             None
         };
     }
-    // R212: the event's own stay; a late dispatch must not move its mark forward.
+    // R212: a late dispatch must not move the event's own mark forward.
     let mark = dispatch_mark.min(crate::stays::event_mark(event).unwrap_or(dispatch_mark));
     match event {
         GameEvent::CardPlayed { instance_id, .. } | GameEvent::Summoned { instance_id, .. } => {
@@ -603,7 +599,7 @@ fn dispatch(
 ) -> TrapRun {
     let mut fired: Vec<String> = Vec::new();
     for (index, trap_match) in matches.iter().enumerate() {
-        // §9.3: a prompt is state; the traps from here on are owed the event (R113).
+        // §9.3: a prompt is state; the remaining traps are owed the event (R113).
         if crate::work::paused(sink) {
             return TrapRun {
                 fired,
@@ -611,14 +607,14 @@ fn dispatch(
                 owed: matches[index..].iter().map(|rest| rest.trap.id.clone()).collect(),
             };
         }
-        // A trap removed by the previous never fires (R61); a called-off attack is offered no more (§6.3).
+        // A trap the previous removed never fires (R61); a called-off attack is offered no more (§6.3).
         if !declaration_stands(sink.state, event) {
             continue;
         }
         let Some(live) = live_match(sink.state, trap_match, event) else {
             continue;
         };
-        // R174, R212: a trap that left and returned since the dispatch began missed the event.
+        // R174, R212: a trap that left and returned since the dispatch missed the event.
         if crate::stays::left_field_after(sink.state, mark, &live.trap.id) {
             continue;
         }
@@ -640,7 +636,7 @@ fn dispatch(
     }
 }
 
-/// R212: whom each trap answers for, read as a dispatch begins, before any fires.
+/// R212: whom each trap answers for, read before any fires.
 fn controllers_of(matches: &[TrapMatch], later: Option<&LaterMoves>) -> TrapControllers {
     let mut out: TrapControllers = IndexMap::new();
     for trap_match in matches {
@@ -654,7 +650,7 @@ fn controllers_of(matches: &[TrapMatch], later: Option<&LaterMoves>) -> TrapCont
 }
 
 /// §10.3: offer one event to the traps as the loop dispatches it. R212: they answer as the board stood then
-/// (`later`: the events owed behind it), so a trap fielded since is not offered it and one that changed sides
+/// (`later`: the events owed behind it): a trap fielded since is not offered it, one that changed sides
 /// answers for its holder then. A prompt returns the rest owed, in order (R68, R113). `later` takes the sink
 /// so no borrow spans the dispatch.
 pub fn offer_event_to_traps(
@@ -696,9 +692,8 @@ pub fn offer_event_to_traps(
     }
 }
 
-/// Finish an immediate dispatch a prompt interrupted: its owed traps in its order (R113; a fresh scan would
-/// reorder a moved one), each for its player (R212), on the board as it is (R174); a decliner is not asked
-/// again (R99).
+/// Finish an interrupted dispatch: its owed traps in its order (R113; a fresh scan would reorder a moved
+/// one), each for its player (R212), on the board as it is (R174); a decliner is not asked again (R99).
 pub fn resume_event_to_traps(
     sink: &mut EngineSink<'_>,
     event: &GameEvent,
@@ -729,9 +724,8 @@ pub fn resume_event_to_traps(
     }
 }
 
-/// §10.3: offer a fresh event to the traps before ordinary triggers queue; each resolves whole, forced
-/// attacks included (R53), a prompt stopping the dispatch (BUILD M3-T2). R62's window events wait for
-/// `run_trap_window`.
+/// §10.3: offer a fresh event before ordinary triggers queue; each trap resolves whole, forced attacks
+/// included (R53), a prompt stopping the dispatch (BUILD M3-T2). R62's events wait for `run_trap_window`.
 pub fn fire_traps_for(sink: &mut EngineSink<'_>, event: &GameEvent) -> TrapDispatch {
     if is_trap_window_event(event) {
         return TrapDispatch {
@@ -756,9 +750,9 @@ pub fn fire_traps_for(sink: &mut EngineSink<'_>, event: &GameEvent) -> TrapDispa
     }
 }
 
-// The end-of-turn window, and the remainder it owes (§2.2, R62, R100, R113)
+// The end-of-turn window and what it owes (§2.2, R62, R100, R113)
 
-/// A parked window's event, read back defensively from JSON (§10.1).
+/// From JSON, defensively (§10.1).
 fn window_event_of(data: &IndexMap<String, Value>) -> Option<GameEvent> {
     let captured = data.get("event")?;
     if !captured.is_object() {
@@ -780,7 +774,7 @@ fn owed_traps_of(data: &IndexMap<String, Value>) -> Vec<String> {
     }
 }
 
-/// R212: a parked dispatch's `controllers`, read defensively from JSON.
+/// R212: from JSON, defensively.
 pub fn trap_controllers_of(raw: Option<&Value>) -> TrapControllers {
     let mut out: TrapControllers = IndexMap::new();
     let Some(Value::Object(entries)) = raw else {
@@ -794,7 +788,6 @@ pub fn trap_controllers_of(raw: Option<&Value>) -> TrapControllers {
     out
 }
 
-/// What a `TRAP_WINDOW_WORK` item owes; `None` for any other item.
 pub fn owed_window_of(resume: &Resume) -> Option<OwedWindow> {
     if resume.hook != TRAP_WINDOW_WORK {
         return None;
@@ -846,14 +839,13 @@ fn owe_window(
     );
     data.insert("mark".to_string(), Value::from(mark));
     let resume = engine_resume(TRAP_WINDOW_WORK, TRAP_WINDOW_STEP, data);
-    // R177: it exists only if an owed trap watches, which a face-down one's controller alone knows (R33): no
-    // number.
+    // R177: no number, as only a face-down trap's controller knows it watches (R33).
     crate::work::owe_unnumbered(sink, resume, None);
 }
 
-/// §2.2, R62: the end-of-turn trap window, between end-of-turn triggers and delayed effects, both sides in
-/// R68 order (ending player's first), each its controller's (R52). A prompt stops it, owing the event to
-/// traps yet to see it (not a fired Field Trap, R100).
+/// §2.2, R62: between end-of-turn triggers and delayed effects, both sides in R68 order (ending player's
+/// first), each its controller's (R52). A prompt stops it, owing the event to traps yet to see it (not a
+/// fired Field Trap, R100).
 pub fn run_trap_window(sink: &mut EngineSink<'_>, event: &GameEvent) -> TrapDispatch {
     if sink.state.result.is_some() {
         return TrapDispatch {
@@ -862,11 +854,11 @@ pub fn run_trap_window(sink: &mut EngineSink<'_>, event: &GameEvent) -> TrapDisp
         };
     }
     let matches = traps_watching(sink.state, event);
-    // R212: each answers for its controller now, even if an earlier trap of the window steals it.
+    // R212: each answers for its controller now, even if an earlier trap steals it.
     let controllers = controllers_of(&matches, None);
     let mark = crate::stays::exit_mark(sink.state);
 
-    // A prompt already open: every matched trap is owed the event, or the window is lost.
+    // A prompt already open: every match is owed the event, or the window is lost.
     if sink.state.pending.is_some() {
         let owed: Vec<String> = matches
             .iter()
@@ -889,8 +881,8 @@ pub fn run_trap_window(sink: &mut EngineSink<'_>, event: &GameEvent) -> TrapDisp
     }
 }
 
-/// Finish a window a prompt interrupted; the owed list stops a fired Field Trap firing twice (§5.1, R33,
-/// R100), the board re-read only to drop one that left (R61).
+/// Finish an interrupted window; the owed list stops a fired Field Trap firing twice (§5.1, R33, R100), the
+/// board re-read only to drop one that left (R61).
 fn resume_window(sink: &mut EngineSink<'_>, parked: OwedWindow) {
     let OwedWindow {
         event,
@@ -899,7 +891,7 @@ fn resume_window(sink: &mut EngineSink<'_>, parked: OwedWindow) {
         mark,
     } = parked;
     let watching = traps_watching(sink.state, &event);
-    // The owed order, fixed at opening (R62), not a fresh scan's, whose R68 sides follow `state.active`.
+    // The order fixed at opening (R62): a fresh scan's R68 sides follow `state.active`.
     let matches: Vec<TrapMatch> = owed
         .iter()
         .filter_map(|id| {
