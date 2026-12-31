@@ -71576,24 +71576,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10541": {
-        "at": "2026-12-31T09:34:56Z",
-        "why": "Confirmed careers.rs:89 reads every ticket row for an emptiness test while ranked_store.rs:244 defines that full select, so an exists query keeps behavior with before/after timing measured."
-      },
-      "10542": {
-        "at": "2026-12-31T09:35:01Z",
-        "why": "Confirmed lobby.rs:610-639 invites with no standing check while challenges.rs:86-94 refuses busy/offline friends, so mirroring it fixes dead invites players hit in normal use."
-      },
-      "10543": {
-        "at": "2026-12-31T09:35:06Z",
-        "why": "Confirmed mine at lobby.rs:395-405 returns the lobby as-is while load_pass at lobby.rs:114-160 drops a block-separated later joiner, so routing mine through load makes both answers agree."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-30T09:09:40Z",
-      "2026-12-30T09:09:40Z",
-      "2026-12-30T09:09:40Z",
       "2026-12-30T12:18:31Z",
       "2026-12-30T13:12:50Z",
       "2026-12-30T13:12:50Z",
@@ -71635,7 +71619,10 @@
       "2026-12-31T06:52:15Z",
       "2026-12-31T07:49:16Z",
       "2026-12-31T07:49:16Z",
-      "2026-12-31T07:49:16Z"
+      "2026-12-31T07:49:16Z",
+      "2026-12-31T09:35:09Z",
+      "2026-12-31T09:35:09Z",
+      "2026-12-31T09:35:09Z"
     ],
     "decided": [
       {
