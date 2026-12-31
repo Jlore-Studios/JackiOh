@@ -9429,7 +9429,6 @@
       "last_findings": [],
       "live": "reviewing",
       "own_review": {
-        "claimed": true,
         "claimed_at": "2026-12-31T18:12:40Z",
         "from_run": "52989939725",
         "gates": [
@@ -9560,7 +9559,7 @@
         "rounds_used": 6,
         "since": "2026-12-31T17:17:20Z",
         "source": "conflict",
-        "until": "2026-12-31T18:03:49Z"
+        "until": "2026-12-31T18:17:23Z"
       },
       "pending_request": false,
       "provider": "claude-1",
