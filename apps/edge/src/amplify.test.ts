@@ -28,7 +28,7 @@ interface Auth {
   platform: { customEmail: { smtp: Record<string, unknown> } };
 }
 
-type WaysIn = Pick<Auth, "emailAndPassword" | "plugins" | "user"> & { socialProviders: object };
+type WaysIn = Pick<Auth, "emailAndPassword" | "plugins" | "user" | "account"> & { socialProviders: object };
 
 const source = read("infra/amplify/amplify.jsonc");
 const config = JSON5.parse(source) as {
@@ -49,11 +49,14 @@ const ROBLOX_APPS: Record<string, string> = {
 };
 
 /** What besides the Jlore Studios login still opens an account, or could take one away from it (R10222008). */
-function otherWaysIn({ emailAndPassword, plugins, user, socialProviders }: WaysIn): string[] {
+function otherWaysIn({ emailAndPassword, plugins, user, account, socialProviders }: WaysIn): string[] {
   const settings = { emailAndPassword, emailOtp: plugins.emailOtp, changeEmail: user?.changeEmail };
   return [
     // Left out, a setting is Amplify's to decide.
     ...Object.entries(settings).flatMap(([name, setting]) => (setting?.["enabled"] === false ? [] : [name])),
+    // A plugin we don't know may be a way in of its own, such as a mailed link or a passkey.
+    ...Object.keys(plugins).filter((name) => name !== "emailOtp" && name !== "genericOAuth"),
+    ...(account.accountLinking["allowDifferentEmails"] === undefined ? [] : ["allowDifferentEmails"]),
     ...Object.keys(socialProviders),
     ...(plugins.genericOAuth?.providers ?? []).map(({ providerId }) => String(providerId)).filter((id) => id !== "jlore"),
   ];
@@ -145,9 +148,14 @@ describe("infra/amplify/amplify.jsonc", () => {
     }
     const off = { enabled: false };
     const plugins = { emailOtp: off, genericOAuth: { providers: [{ providerId: "jlore" }] } };
-    const only = { emailAndPassword: off, user: { changeEmail: off }, socialProviders: {}, plugins };
+    const account = { accountLinking: { enabled: true } };
+    const only = { emailAndPassword: off, user: { changeEmail: off }, socialProviders: {}, plugins, account };
     expect(otherWaysIn(only)).toEqual([]);
     expect(otherWaysIn({ ...only, user: {} })).toEqual(["changeEmail"]);
+    const more = { ...plugins, magicLink: { enabled: true } };
+    expect(otherWaysIn({ ...only, plugins: more })).toEqual(["magicLink"]);
+    const linking = { accountLinking: { enabled: true, allowDifferentEmails: true } };
+    expect(otherWaysIn({ ...only, account: linking })).toEqual(["allowDifferentEmails"]);
   });
 
   it("R9324011 a backend asks only addresses that answer with no sign-in, and Access opens none for it", () => {

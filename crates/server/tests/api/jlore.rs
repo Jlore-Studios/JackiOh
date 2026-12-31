@@ -16,8 +16,10 @@ use tower::ServiceExt as _;
 
 use jackioh_server::app::{App, now_ms, router};
 use jackioh_server::auth::AuthError;
+use jackioh_server::auth::amplify::Backend;
 use jackioh_server::config::{AUTH_SESSION_LIVE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS};
 use jackioh_server::jlore::Login;
+use jackioh_server::jlore::moving::only_way_in;
 
 use super::amplify_auth::{ALICE, Amplify, TOKEN, live};
 use super::auth::{Clock, app_with, raw};
@@ -354,4 +356,64 @@ async fn r10222004_a_login_that_is_down_stops_no_deletion() {
     assert_eq!(site.me().await.0, 200);
     site.login.says(None);
     assert_eq!(raw(&site.app, "DELETE", "/api/account", Some(TOKEN), None).await.0, 204);
+}
+
+/// Amplify's sign-in with only these ways on. It answers as the real one did on 2026-12-31.
+async fn amplify_with(on: &'static [&'static str]) -> Backend {
+    let answer = async move |request: Request| {
+        assert_eq!(request.headers()["apikey"], "public");
+        let path = request.uri().path().to_string();
+        let body = axum::body::to_bytes(request.into_body(), 4096).await.expect("a body");
+        let body: Value = serde_json::from_slice(&body).expect("JSON");
+        let way = match path.as_str() {
+            "/auth/sign-in/social" => body["provider"].as_str().expect("a provider"),
+            "/auth/sign-in/email" => "password",
+            "/auth/sign-in/email-otp" => "emailed code",
+            other => panic!("{other}"),
+        };
+        let (status, code) = match (way, on.contains(&way)) {
+            _ if on.contains(&"trouble") => (500, "INTERNAL"),
+            ("password", true) => (401, "INVALID_EMAIL_OR_PASSWORD"),
+            ("password", false) => (400, "EMAIL_PASSWORD_DISABLED"),
+            ("emailed code", true) => (400, "INVALID_OTP"),
+            ("emailed code", false) => return StatusCode::NOT_FOUND.into_response(),
+            (_, true) => {
+                return Json(json!({ "url": "https://provider.test", "redirect": false })).into_response();
+            }
+            (_, false) => (404, "PROVIDER_NOT_FOUND"),
+        };
+        (StatusCode::from_u16(status).expect("a status"), Json(json!({ "code": code }))).into_response()
+    };
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a port");
+    let url = format!("http://{}", listener.local_addr().expect("the address"));
+    tokio::spawn(async move { axum::serve(listener, axum::Router::new().fallback(answer)).await });
+    Backend { url, publishable_key: "public".to_string() }
+}
+
+#[tokio::test]
+async fn r10222008_no_start_goes_on_while_amplify_has_another_way_in() {
+    let only = amplify_with(&["jlore"]).await;
+    assert_eq!(only.other_ways_in().await, Ok(vec![]));
+    for moving in [true, false] {
+        only_way_in(&only, moving).await.expect("nothing else is open");
+    }
+    for (on, way) in [
+        (&["jlore", "google"] as &[_], "google"),
+        (&["jlore", "roblox"], "roblox"),
+        (&["jlore", "password"], "password"),
+        (&["jlore", "emailed code"], "emailed code"),
+        // The settings of before the login.
+        (&["google", "roblox", "password", "emailed code"], "google, roblox, password, emailed code"),
+    ] {
+        let backend = amplify_with(on).await;
+        for moving in [true, false] {
+            let stopped = only_way_in(&backend, moving).await.expect_err(way).to_string();
+            assert!(stopped.contains(&format!("signs in by {way}:")), "{stopped}");
+        }
+    }
+    let silent = Backend { url: "http://127.0.0.1:1".to_string(), publishable_key: "public".to_string() };
+    for unclear in [silent, amplify_with(&["trouble"]).await, amplify_with(&[]).await] {
+        only_way_in(&unclear, true).await.expect_err("nobody is moved on a guess");
+        only_way_in(&unclear, false).await.expect("those signed in play on");
+    }
 }

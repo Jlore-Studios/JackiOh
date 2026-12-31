@@ -5,7 +5,7 @@
 //! account, so a login or an Amplify that does not answer stops the start, and the next start goes on from
 //! where this one stopped.
 
-use anyhow::{Context as _, anyhow, bail};
+use anyhow::{Context as _, anyhow, bail, ensure};
 use sqlx::PgPool;
 
 use crate::auth::amplify::{Admin, Backend, roblox_id_of};
@@ -17,7 +17,8 @@ use crate::env::{ENGINE_SECRET_KEY, ENGINE_SECRET_KEYS_OLD};
 use crate::jlore::{Import, JLORE_LOGIN_URL, Login};
 use crate::username::is_named_by_login;
 
-/// `yes` moves every player not moved yet at each start. Anything else moves nobody.
+/// `yes` moves every player not moved yet at each start. `list` only prints who has no way in at the login.
+/// Anything else does neither.
 pub const JLORE_MOVE_PLAYERS: &str = "JLORE_MOVE_PLAYERS";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -29,21 +30,51 @@ pub struct Moved {
     pub two_accounts: Vec<String>,
 }
 
-/// `release`'s step. `None` while the setting is not `yes`.
+/// R10222008: refuses to go on while Amplify has another way in. One that does not say stops the move, but no
+/// other start: whoever is signed in can play on.
+pub async fn only_way_in(backend: &Backend, moving: bool) -> anyhow::Result<()> {
+    match backend.other_ways_in().await {
+        Ok(open) => ensure!(
+            open.is_empty(),
+            "{JLORE_LOGIN_URL} is set, and Amplify still signs in by {}: deploy infra/amplify/amplify.jsonc first",
+            open.join(", ")
+        ),
+        Err(problem) if moving => bail!("{JLORE_MOVE_PLAYERS}: {problem}"),
+        // Printed, since the log starts with `serve`.
+        Err(problem) => println!("jlore: not known whether the login is the only way in: {problem}"),
+    }
+    Ok(())
+}
+
+/// `release`'s step. `None` when nobody was to be moved.
 pub async fn run() -> anyhow::Result<Option<Moved>> {
     let read = |name: &str| std::env::var(name).ok().filter(|held| !held.trim().is_empty());
-    if read(JLORE_MOVE_PLAYERS).as_deref().map(str::trim) != Some("yes") {
+    let asked = read(JLORE_MOVE_PLAYERS);
+    let (moving, listing) = match asked.as_deref().map(str::trim) {
+        Some("yes") => (true, false),
+        Some("list") => (false, true),
+        _ => (false, false),
+    };
+    if kind::current() == DatabaseKind::Supabase {
+        ensure!(
+            !moving && !listing,
+            "{JLORE_MOVE_PLAYERS}: the server is not on Amplify, which the login needs"
+        );
         return Ok(None);
     }
-    if kind::current() == DatabaseKind::Supabase {
-        bail!("{JLORE_MOVE_PLAYERS}: the server is not on Amplify, which the login needs");
-    }
     let problems = |held: Vec<String>| anyhow!(held.join("\n"));
-    let login = Login::from_env(read)
-        .map_err(problems)?
-        .with_context(|| format!("{JLORE_MOVE_PLAYERS} needs {JLORE_LOGIN_URL}"))?;
+    let login = Login::from_env(read).map_err(problems)?;
+    if login.is_none() && !listing {
+        ensure!(!moving, "{JLORE_MOVE_PLAYERS} needs {JLORE_LOGIN_URL}");
+        return Ok(None);
+    }
     let backend = Backend::from_env(read).map_err(problems)?;
-    let admin = Admin::new(&backend.url, Signer::from_env(read).map_err(problems)?);
+    if login.is_some() {
+        only_way_in(&backend, moving).await?;
+    }
+    if !moving && !listing {
+        return Ok(None);
+    }
     let old_keys = read(ENGINE_SECRET_KEYS_OLD).unwrap_or_default();
     let current = read(ENGINE_SECRET_KEY);
     let keys: Vec<&str> = current
@@ -57,6 +88,14 @@ pub async fn run() -> anyhow::Result<Option<Moved>> {
         .max_connections(1)
         .connect_with(options)
         .await?;
+    if listing {
+        let stay = no_way_in(&pool, login.as_ref(), &keys).await;
+        pool.close().await;
+        println!("jlore: nobody moved; no way in at the login: {:?}", stay?);
+        return Ok(None);
+    }
+    let login = login.context("a move has the login's address")?;
+    let admin = Admin::new(&backend.url, Signer::from_env(read).map_err(problems)?);
     let moved = move_players(&pool, &login, &admin, &keys).await;
     pool.close().await;
     let moved = moved?;
@@ -65,6 +104,26 @@ pub async fn run() -> anyhow::Result<Option<Moved>> {
         moved.moved, moved.no_way_in, moved.two_accounts
     );
     Ok(Some(moved))
+}
+
+/// The confirmed address or the Roblox id a player signs in with. Anyone can type an address that is not theirs,
+/// so an unconfirmed one is no way in.
+fn way_in<'a>(player: &'a Player, keys: &[&str]) -> (Option<&'a str>, Option<&'a str>) {
+    let roblox = roblox_id_of(&player.email, keys);
+    (
+        (player.verified && roblox.is_none()).then_some(player.email.as_str()),
+        roblox,
+    )
+}
+
+/// Whom `move_players` would leave with no way in, asked of nobody but the database.
+pub async fn no_way_in(pool: &PgPool, login: Option<&Login>, keys: &[&str]) -> anyhow::Result<Vec<String>> {
+    let players = Player::all(pool).await?.into_iter();
+    Ok(players
+        .filter(|player| !login.is_some_and(|login| login.is_stand_in(&player.email)))
+        .filter(|player| way_in(player, keys) == (None, None))
+        .map(|player| player.user_id)
+        .collect())
 }
 
 /// Safe to run again: the login answers the same person for the same ways to sign in, and a player whose
@@ -83,10 +142,9 @@ pub async fn move_players(
         }
         let user_id = &player.user_id;
         let stopped = |what: &str| anyhow!("{JLORE_MOVE_PLAYERS}: stopped at player {user_id}: {what}");
-        let roblox = roblox_id_of(&player.email, keys);
-        // Anyone can type an address that is not theirs, so an unconfirmed one is no way in.
+        let (email, roblox) = way_in(&player, keys);
         let import = Import {
-            email: (player.verified && roblox.is_none()).then_some(player.email.as_str()),
+            email,
             roblox,
             roblox_name: roblox.map(|_| player.provider_name.as_str()),
             // R1434: with a tag, somebody else has the bare name.

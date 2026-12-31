@@ -72,6 +72,10 @@ pub(crate) fn http_client() -> reqwest::Client {
 }
 const USER_NOT_FOUND: &str = "USER_NOT_FOUND";
 const LOCKED: &str = "ACCOUNT_TEMPORARILY_LOCKED";
+const PROVIDER_PATH: &str = "/auth/sign-in/social";
+const CODE_PATH: &str = "/auth/sign-in/email-otp";
+/// No account has it, and no mail reaches it.
+const NOBODY: &str = "nobody@jackioh.invalid";
 /// What refuses a password sign-in for the player's own reasons. Anything else is a fault of ours or
 /// Amplify's: a wrong publishable key is a 401 too.
 const REFUSALS: [&str; 6] = [
@@ -111,6 +115,83 @@ impl Backend {
         } else {
             Err(problems)
         }
+    }
+
+    /// Every way to sign in this backend has besides the Jlore Studios login (R10222008), asked of the backend
+    /// itself, since a person deploys its settings by hand. An error when it does not say, or has no such login.
+    pub async fn other_ways_in(&self) -> Result<Vec<&'static str>, String> {
+        let provider = |id: &str| json!({ "provider": id, "disableRedirect": true });
+        let no_provider = (404, "PROVIDER_NOT_FOUND");
+        let password = json!({ "email": NOBODY, "password": NOBODY });
+        let code = json!({ "email": NOBODY, "otp": "00000000" });
+        let (login, google, roblox, password, code) = tokio::join!(
+            self.has("jlore", PROVIDER_PATH, provider("jlore"), (200, ""), no_provider),
+            self.has(
+                "google",
+                PROVIDER_PATH,
+                provider("google"),
+                (200, ""),
+                no_provider
+            ),
+            self.has(
+                "roblox",
+                PROVIDER_PATH,
+                provider("roblox"),
+                (200, ""),
+                no_provider
+            ),
+            self.has(
+                "password",
+                PASSWORD_PATH,
+                password,
+                (401, "INVALID_EMAIL_OR_PASSWORD"),
+                (400, "EMAIL_PASSWORD_DISABLED"),
+            ),
+            // Off, the path is gone.
+            self.has("emailed code", CODE_PATH, code, (400, "INVALID_OTP"), (404, "")),
+        );
+        let others = [google, roblox, password, code];
+        let open: Vec<&str> = others
+            .iter()
+            .flatten()
+            .filter_map(|(way, on)| on.then_some(*way))
+            .collect();
+        if !open.is_empty() {
+            return Ok(open);
+        }
+        for answer in others {
+            answer?;
+        }
+        if !login?.1 {
+            return Err("Amplify has no provider called jlore".to_string());
+        }
+        Ok(open)
+    }
+
+    /// Whether the backend has this way in, by the status and code it answers with when it does and when it does not.
+    async fn has(
+        &self,
+        way: &'static str,
+        path: &str,
+        body: Value,
+        on: (u16, &str),
+        off: (u16, &str),
+    ) -> Result<(&'static str, bool), String> {
+        let answer = http_client()
+            .post(format!("{}{path}", trim_trailing_slash(&self.url)))
+            .header("apikey", &self.publishable_key)
+            .json(&body)
+            .timeout(Duration::from_secs(AUTH_PROVIDER_TIMEOUT_SECONDS as u64))
+            .send()
+            .await
+            .map_err(|_| format!("Amplify did not answer about {way}"))?;
+        let status = answer.status().as_u16();
+        let body = answer.json::<Value>().await.unwrap_or(Value::Null);
+        let told = (status, body["code"].as_str().unwrap_or_default());
+        if told == on || told == off {
+            return Ok((way, told == on));
+        }
+        Err(format!("Amplify did not say whether it has {way}: {told:?}"))
     }
 }
 

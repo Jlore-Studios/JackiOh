@@ -10,7 +10,7 @@ use jackioh_server::aws::{AwsKey, Signer};
 use jackioh_server::db::Db;
 use jackioh_server::db::amplify::{Accounts, SeenAccount};
 use jackioh_server::db::store::PlayerStatsListOptions;
-use jackioh_server::jlore::moving::{Moved, move_players};
+use jackioh_server::jlore::moving::{Moved, move_players, no_way_in};
 use jackioh_server::jlore::{Login, Person, Standing};
 use serde_json::{Value, json};
 
@@ -304,13 +304,16 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
     let login = Login::new(&address, DOMAIN, vec![7; 32]);
     let go = async || move_players(&pool, &login, &admin, &["a key"]).await;
 
+    let nowhere = [players[2].clone(), players[3].clone()];
+    assert_eq!(no_way_in(&pool, None, &["a key"]).await.expect("the list"), nowhere, "before anybody moves");
+    assert_eq!(there.asked.lock().expect("the questions").len(), 0);
     let stopped = go().await.expect_err("Amplify is down").to_string();
     assert!(stopped.contains(&players[0]) && !stopped.contains("alice"), "names no address: {stopped}");
     *there.amplify_answers.lock().expect("the switch") = true;
     let first = go().await.expect("the move");
     let stay = |moved| Moved {
         moved,
-        no_way_in: vec![players[2].clone(), players[3].clone()],
+        no_way_in: nowhere.to_vec(),
         two_accounts: vec![players[4].clone(), players[5].clone()],
     };
     assert_eq!(first, stay(2));
@@ -359,6 +362,7 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
     assert_eq!(names, ["Named @h_b", "Named @h_c"]);
 
     assert_eq!(go().await.expect("again"), stay(0));
+    assert_eq!(no_way_in(&pool, Some(&login), &["a key"]).await.expect("the list"), nowhere);
     not_in_amplify(&url, "zMove%").await;
     pool.close().await;
 }
