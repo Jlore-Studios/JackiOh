@@ -16652,9 +16652,11 @@
     "10551": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T09:38:59Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T10:46:00Z",
         "family": "muse",
@@ -16664,6 +16666,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Battlegrounds lobby invite is refused while the friend cannot play, as a challenge is\"} -->\n- ## What changed\n- `POST /api/battlegrounds/lobbies/:code/invite` now reads the friend's standing and refuses `409 busy` (\"They're playing a game right now.\") when they're in a game and `409 offline` (\"They're not online.\") when they're not online \u2014 the same codes and words a challenge uses. The refusal goes through \u2026\n- New ruling [R10542000](/home/runner/work/_temp/work/item-10542/spec/rulings/R10542000.md) beside B48, with its pending paragraph in [spec/pending/10542.md](/home/runner/work/_temp/work/item-10542/spec/pending/10542.md); no section-note edits. Four proving tests in [crates/server/tests/api/battlegro\u2026\n- ## How I tested it\n- - `cargo test -p jackioh-server --test server api::battlegrounds_lobbies` \u2014 22 passed (first run: 21 passed, 1 failed because the online-idle test counted the frame before async delivery; fixed by waiting with `wait_for` first).\n- - `cargo test -p jackioh-server --test server api::challenges` \u2014 26 passed.\n- - Full `cargo test -p jackioh-server --test server api::` \u2014 2350 passed, 0 failed.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `cargo jackioh spec check` (ok; `spec next 10542` now gives R10542001, confirming R10542000 was the lowest free), `cargo jackioh comments check` \u2014 all clean.\n- ## Decisions the issue left open\n- - Refused via the lobby's own `conflict` rather than `social::refused`, keeping the route's envelope; rejected `refused` because it would change this route's error contract.\n- - Checked availability last, so `already_in`/`full` keep precedence; rejected checking first, which would shadow them with `busy`/`offline`.\n- - Covered busy through 1v1 and Battlegrounds only, since co-op, series, and Duos all surface as the same `Status::InMatch` arm; rejected a per-mode matrix as adding nothing.\n- - No client changes: the two sentences already have translations via the challenges strings, and no new numbers were introduced.\n- A reviewer should look twice at the widened `one_tx` closure in `invite` (friends check plus profile fetch plus `standings` in one transaction) and at the offline test's reliance on lapsed heartbeats under `start_paused`.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10542 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10542/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10542,
       "kind": "review",
       "live": "reviewing",
