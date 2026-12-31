@@ -19120,6 +19120,13 @@
     "10600": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T16:24:41Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Two web haptic files, no engine/AI/cross-crate/migration/40-file rule applies, so medium."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
