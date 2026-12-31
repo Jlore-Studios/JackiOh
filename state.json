@@ -17728,6 +17728,13 @@
     "10571": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T12:42:12Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "no line of the rule holds: no engine, AI, cross-crate, migration or large change; the alert looks like a false positive for a person to dismiss, so no file changes"
+      },
       "kind": "build",
       "live": "building",
       "owner": "claude-8",
