@@ -22912,6 +22912,8 @@
       "suggestion": true
     },
     "10689": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T23:04:39Z",
@@ -22925,8 +22927,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; cat scripts/failures.py; ls crates/tools/tests\"}\n- Bash: {\"command\": \"wc -l crates/tools/tests/triage.rs; sed -n 1,140p crates/tools/tests/triage.rs; grep -n \\\"fn \\\\|duos\\\\|jlards\\\" crates/tools/tests/triage.rs\"}\n- Bash: {\"command\": \"grep -n \\\"changed_bg\\\\|changed battlegrounds\\\\|reproduce\\\\|changed-bg\\\\|failures_py_pattern\\\\|a_pair_report\\\" crates/tools/src/fuzz.rs; grep -n \\\"fn play_forced\\\\|named\\\\|changed-bg\\\" -A\u2026\n- Bash: {\"command\": \"sed -n 1,300p scripts/failures.py\"}\n- Bash: {\"command\": \"sed -n 300,700p scripts/failures.py\"}\n- Bash: {\"command\": \"sed -n 120,135p crates/tools/src/fuzz.rs; sed -n 770,870p crates/tools/src/fuzz.rs; sed -n 5470,5520p crates/tools/src/fuzz.rs; sed -n 10880,10990p crates/tools/src/fuzz.rs; grep -n \\\"a_\u2026\n- Bash: {\"command\": \"sed -n 425,572p crates/tools/tests/triage.rs; sed -n 280,352p crates/tools/tests/triage.rs\"}\n- Bash: {\"command\": \"grep -n \\\"let named\\\\|named = |\\\\|fn pool_error\\\" -B3 -A8 crates/tools/src/battlegrounds.rs | sed -n 1,80p; grep -n \\\"catch_unwind\\\" crates/tools/src/battlegrounds.rs; grep -n \\\"fn play_\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='scripts/failures.py'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nrep(\\\"\\\"\\\" (`seed N: \\u2026`), fused pairs and carried\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test triage 2>&1 | tail -50; cargo test -p jackioh-tools --bin jackioh changed_bg_rotation_is_bounded_and_folds 2>&1 | tail -8; cargo test -p jackioh-tools \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='scripts/failures.py'\\ns=open(p).read()\\na=s.index(\\\"Each failure carries the command\\\");b=s.index(\\\"A job that ran out of time ends\\\")\\ns=s[:a]+\\\"\\\"\\\"Each failure c\u2026\n- said: The change is built and its tests and checks pass. I'm saving the notes, then writing the report.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDone: plan implemented in scripts/failures.py, triage.rs, fuzz.rs (test pin). All checks run are green. Nothing left.\\n\\n## Log\\n- Implemented p\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the failure triage files the changed-Battlegrounds rotation's lobbies\"} --> `scripts/failures.py` now files each failed lobby of the changed-Battlegrounds rotation, with that lobby's own `battlegrounds sim` command as its replay. Before, a red fuzz gate\u2026"
       },
       "issue": 10683,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T23:49:28Z",
         "from_run": "53052770245",
         "gates": [
           {
@@ -23045,7 +23050,14 @@
         "source": "build",
         "until": "2027-01-01T00:18:17Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-31T23:48:17Z",
+      "run_id": "pending:4d0b52cb-1798760939",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T23:49:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -51579,9 +51591,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T23:45:08Z",
+    "at": "2026-12-31T23:49:28Z",
     "url": "",
-    "what": "revise #10686 on claude-1"
+    "what": "review #10689 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-31T23:31:59Z",
