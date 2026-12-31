@@ -21190,6 +21190,8 @@
       }
     },
     "10652": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T17:34:31Z",
@@ -21203,8 +21205,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the solver's plain-card lists and its Defense armor are held to their spec rows\"} -->\n- What changed and why: the solver's three plain-card keyword lists and both Defense Armor 1s were held only by code comments, so silent drift would mistune puzzles. The lists and the Armor number are now pinned to the spec's \u00a717.4 rows, and the engine's bare `Armor { n: 1 }` literal is named.\n- - [engine config](/home/runner/work/_temp/work/item-10630/crates/engine/src/config.rs): added `DEFENSE_POSITION_ARMOR: i32 = 1` beside the zone constants, documented as the \u00a74.1 Defense Position grant stacking with printed Armor and auras.\n- - [engine layers](/home/runner/work/_temp/work/item-10630/crates/engine/src/layers.rs): the Defense grant uses the new constant; no behavior change.\n- - [spec \u00a717.4](/home/runner/work/_temp/work/item-10630/spec/17-puzzles.md): the `SOLVER_PLAIN_UNIT_KEYWORDS` row now enumerates all 13 keywords in constant order.\n- - [plain tests](/home/runner/work/_temp/work/item-10630/crates/run/src/puzzle/plain_tests.rs): three tests hold each keyword constant against a restated list and the spec row's keyword cell (set-compared, so reorder stays green and duplicates fail), plus a test asserting `DEFENSE_ARMOR == PUZZLE_LA\u2026\n- - [scans acceptance](/home/runner/work/_temp/work/item-10630/crates/scans/tests/acceptance.rs): `plain_tests.rs` joins `STRUCTURAL_READERS` for its compile-time `include_str!` of the spec.\n- How I tested it and what it printed:\n- - `cargo test -p jackioh-run puzzle::plain_tests`: 7 passed.\n- - `cargo test -p jackioh-run puzzle::`: 102 passed, 7 ignored.\n- - `cargo test -p jackioh-engine --features testkit`: green, including the 1395-test rules binary.\n- - `cargo jackioh spec check`: ok (4866 rulings, 10877 proofs, 114672 citations).\n- - `cargo fmt --check`: clean; `cargo clippy --workspace --all-targets -- -D warnings`: clean; `cargo test -p jackioh-scans --test acceptance v23`: 2 passed; `cargo jackioh comments check`: 11 units under ceilings.\n- - Mutation probes, each reverted after: renaming a keyword in the restated list fails the unit test; setting `DEFENSE_ARMOR` to 2 fails the armor test; swapping two keywords in the restated list stays green.\n- Decisions the issue left open: I kept the run's two Armor constants at their use sites and tested equality with the engine grant instead of substituting, because substitution would couple the solver's runtime to the engine config and rewrite two spec rows for no behavioral gain. I put all tests in \u2026\n- One thing a reviewer should look at twice: the issue's scoped clippy line (`-p jackioh-engine -p jackioh-run --all-targets`) fails on a pre-existing dead-code error for `chooser_options` in `view_for.rs`, which is only called from feature-gated `testkit` code and which this change doesn't touch. Th\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10630 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10630/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10630,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T19:17:19Z",
         "from_run": "53009400937",
         "gates": [
           {
@@ -21332,7 +21337,14 @@
         "source": "build",
         "until": "2026-12-31T19:45:15Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-31T19:15:15Z",
+      "run_id": "pending:5e39f921-1798744604",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T19:17:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -49802,9 +49814,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T19:16:31Z",
+    "at": "2026-12-31T19:17:19Z",
     "url": "",
-    "what": "review #10651 on claude-7"
+    "what": "review #10652 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-31T18:54:42Z",
