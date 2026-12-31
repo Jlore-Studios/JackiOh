@@ -70,7 +70,7 @@ async function openAt(path: string, testid: string): Promise<HTMLElement> {
 /** The one screen, answered. */
 async function passScreen(): Promise<void> {
   await screen.findByTestId(guestTestid.screen, undefined, SLOW);
-  check.pass();
+  await check.pass();
   fireEvent.change(screen.getByTestId(consentTestid.birthMonth), { target: { value: "1" } });
   fireEvent.change(screen.getByTestId(consentTestid.birthYear), { target: { value: String(utcToday().year - MIN_ACCOUNT_AGE_YEARS - 1) } });
   fireEvent.click(screen.getByTestId(consentTestid.agree));
