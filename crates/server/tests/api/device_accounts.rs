@@ -33,9 +33,25 @@ const SITE_KEY: &str = "0x-a-site-key";
 const SECRET: &str = "0x-a-secret";
 const OUR_HOST: &str = "play.jackioh.test";
 
-/// Every signed-in route a device account may reach, written out here so that opening one changes this test.
-const OPEN_TO_DEVICES: [(&str, &str); 3] =
-    [("GET", "/api/auth/me"), ("POST", "/api/queue"), ("DELETE", "/api/queue")];
+/// Every signed-in route a device account may reach, written out here so that opening one changes this test, and
+/// what the walk below is answered there: it names no lobby or match that exists and sends an empty body.
+const OPEN_TO_DEVICES: [(&str, &str, u16); 15] = [
+    ("GET", "/api/auth/me", 200),
+    ("POST", "/api/queue", 200),
+    ("DELETE", "/api/queue", 200),
+    ("POST", "/api/lobbies", 400),
+    ("GET", "/api/lobbies", 200),
+    ("GET", "/api/lobbies/:code", 404),
+    ("POST", "/api/lobbies/:code/enter", 404),
+    ("POST", "/api/lobbies/:code/leave", 404),
+    ("POST", "/api/lobbies/:code/remove", 400),
+    ("POST", "/api/lobbies/:code/settings", 404),
+    ("POST", "/api/lobbies/:code/pick", 404),
+    ("POST", "/api/lobbies/:code/ready", 400),
+    ("POST", "/api/lobbies/:code/start", 404),
+    ("POST", "/api/matches/:matchId/rematch", 400),
+    ("GET", "/api/matches/:matchId/rematch", 404),
+];
 
 /// What the stand-in for `siteverify` was asked, and whether it is up.
 #[derive(Default)]
@@ -283,8 +299,7 @@ async fn r10417001_a_device_account_reaches_only_the_listed_routes() {
         if status == 403 && code_is(&body, "device_forbidden") {
             continue;
         }
-        assert_eq!(status, 200, "{method} {path}: {body}");
-        reached.push((method, path));
+        reached.push((method, path, status));
     }
     reached.sort_unstable();
     let mut open = OPEN_TO_DEVICES;

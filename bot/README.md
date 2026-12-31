@@ -1532,8 +1532,8 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
      groups of the crates the diff does not touch get only that long once the touched ones passed,
      and the rest is left to CI the same way (#148): before it, every bot pull request's tests ran
      the whole 15 minutes then allowed, nearly all of it on groups CI runs again. Of those, the groups
-     whose crates a touched group already compiled go first (`Group.Warm`, #8277): any other mostly
-     compiles past the 3 minutes. The server's groups drop CI's opt-level flags
+     whose crates a touched group already compiled run (`Group.Warm`, #8277), and any other is left to
+     CI without being started (`Group.Cold`): it mostly compiled past the 3 minutes. The server's groups drop CI's opt-level flags
      (`OneBuild`), so its crates compile once here, not once per flag. The `checks` step records a check
      left to CI as `left to CI: <name>`, not red. Each delivery counts the rest, and a check that ran
      out of time in most of its last twenty builds (11) gets one

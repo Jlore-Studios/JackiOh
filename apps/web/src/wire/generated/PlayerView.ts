@@ -14,6 +14,7 @@ import type { Phase } from "./Phase";
 import type { PlayerId } from "./PlayerId";
 import type { SideView } from "./SideView";
 import type { TradesView } from "./TradesView";
+import type { ViewStep } from "./ViewStep";
 
 export type PlayerView = { viewer: PlayerId, turn: number, active: PlayerId, phase: Phase, you: SideView, opponent: SideView, pending: PendingView | null, 
 /**
@@ -90,4 +91,9 @@ hiddenTargets?: Array<HiddenTargetView>,
  * source the viewer may not read is withheld with its parent (the event shows as a root). Empty, and off
  * the wire, when every cause is a root's `{}` (D14), so read a missing entry as `{}`.
  */
-causes?: Array<EventCause>, };
+causes?: Array<EventCause>, 
+/**
+ * R10440000: the board at moments along the newest action, oldest first, for a client to draw as its
+ * events play. Absent when the host recorded none, or none shows this seat anything (D14).
+ */
+trail?: Array<ViewStep>, };
