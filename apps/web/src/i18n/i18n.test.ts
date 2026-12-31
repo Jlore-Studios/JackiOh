@@ -24,6 +24,7 @@ import { MARK_WORDS, UNKNOWN_MARK_WORDS } from "../cards/marks.ts";
 import { CARD_SETTINGS_FIELDS } from "../cards/settings.ts";
 import { ACTION_UNCONFIRMED_ERROR, SOCKET_REFUSED_ERROR, NOT_CONNECTED_ERROR } from "../game/net.ts";
 import { DRAW_TEXT } from "../game/DrawOffer.tsx";
+import { HAND_EMPTY_TEXT } from "../game/placeWords.ts";
 import { MODE_TEXT, RADIANT_MODE_TEXT, modeText } from "../game/modeText.ts";
 import { BOARD_NAMES_OPTIONS } from "../settings/controls.tsx";
 import { SETTINGS_SLOTS } from "../settings/slots.ts";
@@ -924,6 +925,8 @@ describe("R711000 internationalisation and reader language", () => {
       fed.push({ table: "MARK_WORDS", value: words.text });
     }
     for (const text of Object.values(DRAW_TEXT)) fed.push({ table: "DRAW_TEXT", value: text });
+    // The empty hand's words reach `t()` through this constant (placeWords.ts), at the duel's outline, the result's notice and the shop's outline.
+    fed.push({ table: "placeWords.ts", value: HAND_EMPTY_TEXT });
     for (const field of CARD_SETTINGS_FIELDS) {
       fed.push({ table: "CARD_SETTINGS_FIELDS", value: field.label });
       fed.push({ table: "CARD_SETTINGS_FIELDS", value: field.description });
