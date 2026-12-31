@@ -75162,7 +75162,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10641": {
+        "at": "2026-12-31T18:20:38Z",
+        "why": "1v1 shows the refusal line with no session (game/net.ts:1108 uses SOCKET_REFUSED_ERROR) while duos/BG say to sign in (duos/socket.ts:199, battlegrounds/online.ts:98), and the guard scans only those two (i18n.test.ts:866)."
+      }
+    },
     "auto_approved": [
       "2026-12-30T19:19:25Z",
       "2026-12-30T19:20:32Z",
