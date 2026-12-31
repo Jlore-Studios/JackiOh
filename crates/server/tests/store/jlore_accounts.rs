@@ -10,7 +10,7 @@ use jackioh_server::aws::{AwsKey, Signer};
 use jackioh_server::db::Db;
 use jackioh_server::db::amplify::{Accounts, SeenAccount};
 use jackioh_server::db::store::PlayerStatsListOptions;
-use jackioh_server::jlore::moving::{Moved, move_players, no_way_in};
+use jackioh_server::jlore::moving::{Moved, move_players, no_way_in, two_accounts};
 use jackioh_server::jlore::{Login, Person, Standing};
 use serde_json::{Value, json};
 
@@ -207,7 +207,11 @@ async fn login(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> (Sta
             } })),
         );
     }
-    assert_eq!(asked["action"], "person.import");
+    let finding = asked["action"] == "person.find";
+    assert!(finding || asked["action"] == "person.import");
+    if finding && asked["roblox"] == "12345" {
+        return (StatusCode::OK, Json(json!({ "sub": null })));
+    }
     let whose = match (asked["email"].as_str(), asked["roblox"].as_str()) {
         (Some("alice@example.test"), None) => 'b',
         (None, Some("12345")) => 'c',
@@ -218,7 +222,9 @@ async fn login(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> (Sta
         }
         other => panic!("{other:?}"),
     };
-    there.asked.lock().expect("the questions").push(asked);
+    if !finding {
+        there.asked.lock().expect("the questions").push(asked);
+    }
     (StatusCode::OK, Json(json!({ "sub": jlore_id(whose) })))
 }
 
@@ -306,16 +312,15 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
 
     let nowhere = [players[2].clone(), players[3].clone()];
     assert_eq!(no_way_in(&pool, None, &["a key"]).await.expect("the list"), nowhere, "before anybody moves");
-    assert_eq!(there.asked.lock().expect("the questions").len(), 0);
+    let two = [players[4].clone(), players[5].clone()];
+    let listed = async || two_accounts(&pool, &login, &["a key"]).await.expect("the list");
+    assert_eq!(listed().await, two, "as the move finds them");
+    assert_eq!(there.asked.lock().expect("the questions").len(), 0, "and nobody was brought over");
     let stopped = go().await.expect_err("Amplify is down").to_string();
     assert!(stopped.contains(&players[0]) && !stopped.contains("alice"), "names no address: {stopped}");
     *there.amplify_answers.lock().expect("the switch") = true;
     let first = go().await.expect("the move");
-    let stay = |moved| Moved {
-        moved,
-        no_way_in: nowhere.to_vec(),
-        two_accounts: vec![players[4].clone(), players[5].clone()],
-    };
+    let stay = |moved| Moved { moved, no_way_in: nowhere.to_vec(), two_accounts: two.to_vec() };
     assert_eq!(first, stay(2));
     // R10222008. Alice's twice, since the first try stopped at her address.
     let passwords = std::mem::take(&mut *there.passwords.lock().expect("the passwords"));
@@ -363,6 +368,7 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
 
     assert_eq!(go().await.expect("again"), stay(0));
     assert_eq!(no_way_in(&pool, Some(&login), &["a key"]).await.expect("the list"), nowhere);
+    assert_eq!(listed().await, two, "still, now that Alice has moved");
     not_in_amplify(&url, "zMove%").await;
     pool.close().await;
 }

@@ -134,6 +134,15 @@ pub struct Import<'a> {
     pub age_passed: bool,
 }
 
+/// Whose account an import would open.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Whose {
+    Nobody,
+    One(String),
+    /// Two people's, or nobody's we may have.
+    Two,
+}
+
 /// The login did not answer, or not with what was asked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Silent;
@@ -327,6 +336,20 @@ impl Login {
         }
         let id = answer["sub"].as_str().filter(|id| is_id(id)).ok_or(Silent)?;
         Ok(Some(id.to_string()))
+    }
+
+    /// What `import` would find for these ways to sign in. It makes nobody.
+    pub async fn find(&self, email: Option<&str>, roblox: Option<&str>) -> Result<Whose, Silent> {
+        let asked = json!({ "action": "person.find", "email": email, "roblox": roblox });
+        let answer = self.send("person.find", asked).await?;
+        if answer["error"] == TWO_ACCOUNTS {
+            return Ok(Whose::Two);
+        }
+        match answer.get("sub") {
+            Some(Value::Null) => Ok(Whose::Nobody),
+            Some(Value::String(id)) if is_id(id) => Ok(Whose::One(id.clone())),
+            _ => Err(Silent),
+        }
     }
 
     /// Tells the login that this person deleted their JackiOh account.
