@@ -16573,11 +16573,14 @@
           10423
         ],
         "ends": "2026-12-31T13:05:14Z",
+        "lifted": true,
+        "lifted_at": "2026-12-31T13:06:17Z",
         "paths": [
           "crates/server/README.md",
           "docs/implicit-states.md"
         ],
-        "since": "2026-12-31T11:05:14Z"
+        "since": "2026-12-31T11:05:14Z",
+        "why": "it waited 120 minutes behind #10423 and #10577, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
