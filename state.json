@@ -18394,6 +18394,7 @@
       "review_notes": "",
       "run_id": "52978157281",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1920,
       "started_at": "2026-12-31T14:03:30Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -73756,9 +73757,33 @@
         "title": "Patch: a Battlegrounds lobby invite is refused while the friend cannot play, as a challenge is",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-4",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "8f78f3c04143486ddfaba7872e7d977badcf4805",
+        "issue": 10543,
+        "merged_at": "2026-12-31T14:31:59Z",
+        "n": 1920,
+        "pr": 10586,
+        "queued_at": "2026-12-31T14:31:59Z",
+        "sha": "1d86274c0e80e0a9408ee178572b13e512448fa5",
+        "status": "queued",
+        "title": "Patch: my Battlegrounds lobby answer drops a member a block removed, as opening it does",
+        "tries": 0
       }
     ],
-    "count": 1919
+    "count": 1920
   },
   "statistics": {
     "at": "2026-12-31T14:27:46Z"
