@@ -16913,6 +16913,8 @@
           10546
         ],
         "ends": "2026-12-31T13:53:15Z",
+        "lifted": true,
+        "lifted_at": "2026-12-31T13:55:05Z",
         "paths": [
           "apps/web/src/i18n/es.json",
           "apps/web/src/i18n/fr.json",
@@ -16927,7 +16929,8 @@
           "apps/web/src/i18n/zh-TW.json",
           "apps/web/src/battlegrounds/screens.test.tsx"
         ],
-        "since": "2026-12-31T11:53:15Z"
+        "since": "2026-12-31T11:53:15Z",
+        "why": "it waited 120 minutes behind #10327, #10328, #10367, #10448, #10530, #10546, #10575, #10581 and #10583, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
