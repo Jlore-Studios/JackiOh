@@ -16866,7 +16866,7 @@
       "taken_asks": []
     },
     "10557": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-31T11:45:28Z",
@@ -16911,22 +16911,22 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-31T11:38:39Z",
-      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-2",
+      "owner_since": "2026-12-31T14:37:23Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` it refused a call; its limit resets at 2026-12-31T15:30:00Z; it can start again only in 52m, more than the 20 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2026-12-31T11:45:31Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "muse-2",
       "queued_at": "2026-12-31T11:29:56Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52957834828",
+      "run_id": "pending:052bec93-1798727806",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-31T11:38:39Z",
+      "started_at": "2026-12-31T14:37:23Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -47413,9 +47413,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T14:34:10Z",
+    "at": "2026-12-31T14:37:23Z",
     "url": "",
-    "what": "revise #10580 on claude-8"
+    "what": "build #10557 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-31T14:28:58Z",
