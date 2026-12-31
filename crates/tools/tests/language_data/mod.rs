@@ -208,6 +208,12 @@ const MISREAD: &[(&str, &str, &[&str])] = &[
     ("th", "พอร่ายแบบสุ่ม", &[]),
     // Any damage counts, not an attack's alone.
     ("th", "โจมตีโดน", &[]),
+    // With no subject, "not by itself" can be the ship's own launch: it is the player who has none by hand (R3539000).
+    ("th", "ปล่อยยาน ปล่อยเองไม่ได้", &[]),
+    // A space alone between the options reads as "do not infuse 40%".
+    ("th", "ไม่ถ่าย 40%", &[]),
+    // The complexity level, by the name the client gives it: "ง่าย".
+    ("th", "แบบเรียบง่าย", &[]),
 ];
 
 /// Each `MISREAD` wording `own` holds without its English beside it.
@@ -758,6 +764,25 @@ fn a_wording_that_said_another_rule_is_caught() {
             FaceKind::Base,
             "เพิ่มเวทมนตร์แบบสุ่ม {spells} ใบที่สร้างความเสียหายได้เข้ามือ",
             false,
+        ),
+        (
+            "stinkyscapeplus-t-terminus-starship-ark-of-ashes",
+            FaceKind::Base,
+            "จำศีลจนกว่าจะปล่อยยาน ปล่อยเองไม่ได้",
+            true,
+        ),
+        (
+            "stinkyscapeplus-t-terminus-starship-ark-of-ashes",
+            FaceKind::Base,
+            "จำศีลจนกว่าจะปล่อยยาน คุณสั่งปล่อยเองไม่ได้",
+            false,
+        ),
+        ("vainglorious-191", FaceKind::Base, "ไม่ถ่าย 40% หรือทั้งหมด", true),
+        (
+            "felinorsvshumans-114",
+            FaceKind::Base,
+            "การ์ดมนุษย์และเผ่าแมวแบบเรียบง่ายทุกใบ",
+            true,
         ),
     ] {
         let english = &CATALOG[card].face(face).text;
