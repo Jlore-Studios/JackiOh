@@ -28,7 +28,7 @@ use crate::support::test_app::{TestAppOptions, test_app_with};
 
 const QUEUE: &str = "/api/queue";
 
-async fn app_on(guest_play: bool, bot_api: bool) -> Arc<App> {
+pub(crate) async fn app_on(guest_play: bool, bot_api: bool) -> Arc<App> {
     let on = |name: &str, on: bool| (name.to_string(), if on { "on" } else { "off" }.to_string());
     let mut app = test_app_with(TestAppOptions {
         env: vec![on("GUEST_PLAY", guest_play), on("LADDER_BOTS", true), on("BATTLEGROUNDS", true)],
@@ -44,13 +44,13 @@ async fn casual_app() -> Arc<App> {
     app_on(true, true).await
 }
 
-struct Guest {
-    id: String,
-    key: String,
+pub(crate) struct Guest {
+    pub(crate) id: String,
+    pub(crate) key: String,
 }
 
 /// A device account as its route stores one; `device_accounts.rs` has the route.
-async fn guest(app: &App, n: u32) -> Guest {
+pub(crate) async fn guest(app: &App, n: u32) -> Guest {
     let (id, key) = (uuid(9_000 + n), format!("jkd_{n}"));
     let account = DeviceAccount {
         profile_id: id.clone(),
@@ -62,7 +62,13 @@ async fn guest(app: &App, n: u32) -> Guest {
     Guest { id, key }
 }
 
-async fn as_guest(app: &Arc<App>, guest: &Guest, method: &str, path: &str, body: Value) -> (u16, Value) {
+pub(crate) async fn as_guest(
+    app: &Arc<App>,
+    guest: &Guest,
+    method: &str,
+    path: &str,
+    body: Value,
+) -> (u16, Value) {
     let mut request = json_request(method, path, &body, None, None);
     let header = format!("Device {}", guest.key).parse().expect("a header");
     request.headers_mut().insert("authorization", header);
@@ -74,11 +80,11 @@ fn random() -> Value {
     json!({ "mode": "random", "ranked": false })
 }
 
-fn ready(id: &str) -> Value {
+pub(crate) fn ready(id: &str) -> Value {
     json!({ "mode": "bo1", "readyDeck": id, "ranked": false })
 }
 
-async fn guest_queues(app: &Arc<App>, guest: &Guest, body: Value) -> Value {
+pub(crate) async fn guest_queues(app: &Arc<App>, guest: &Guest, body: Value) -> Value {
     let (status, body) = as_guest(app, guest, "POST", QUEUE, body).await;
     assert_eq!(status, 200, "{body}");
     body
@@ -102,7 +108,7 @@ async fn rate(app: &App, who: &str, rating: f64) {
     (profile.rating, profile.random_rating) = (rating, rating);
 }
 
-async fn game_of(app: &App, who: &str) -> Option<MatchRow> {
+pub(crate) async fn game_of(app: &App, who: &str) -> Option<MatchRow> {
     let data = fake_lock(app).await;
     data.tables.matches.iter().find(|row| row.players.0 == who || row.players.1 == who).cloned()
 }
@@ -124,7 +130,7 @@ async fn sweep(app: &Arc<App>) -> usize {
     report.made
 }
 
-async fn agrees(app: &App, who: &str) {
+pub(crate) async fn agrees(app: &App, who: &str) {
     q!(app, consent_record_age(who, MIN_ACCOUNT_AGE_YEARS, now_ms()));
     q!(app, consent_record_terms(who, TERMS_VERSION, TermsSource::Signup, now_ms()));
 }
@@ -135,18 +141,18 @@ fn device_offer(key: &str) -> String {
     format!("{WS_DEVICE_PROTOCOL_PREFIX}{encoded}")
 }
 
-async fn guest_connects(served: &Served, path: &str, key: &str) -> WsClient {
+pub(crate) async fn guest_connects(served: &Served, path: &str, key: &str) -> WsClient {
     let (client, echoed) = served.connect_offering(path, &[WS_SUBPROTOCOL, &device_offer(key)]).await;
     assert_eq!(echoed.as_deref(), Some(WS_SUBPROTOCOL), "the key is never echoed");
     client
 }
 
-async fn sees_the_game(client: &WsClient) {
+pub(crate) async fn sees_the_game(client: &WsClient) {
     let seen = client.wait_for(0, PROMPTLY, |frame| frame["type"] == "view").await;
     assert!(seen.is_some(), "{:?}", client.frames());
 }
 
-async fn concedes(app: &App, client: &WsClient) {
+pub(crate) async fn concedes(app: &App, client: &WsClient) {
     client.send_json(json!({ "type": "action", "action": { "type": "concede", "nonce": "gg" } })).await;
     for _ in 0..200 {
         if !fake_lock(app).await.tables.results.is_empty() {

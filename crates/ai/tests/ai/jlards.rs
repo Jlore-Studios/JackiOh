@@ -83,6 +83,14 @@ fn states(count: usize) -> Vec<GameState> {
 }
 
 #[test]
+fn play_jlards_on_the_dealt_piles_is_play_jlards() {
+    let dealt = played();
+    let policies = PerPlayer::new(quick(), quick());
+    let again = play_jlards_on("jlards-shared", Some(&dealt.piles), &policies);
+    assert_eq!(&again, dealt);
+}
+
+#[test]
 fn r10374000_a_game_of_two_ais_ends_with_no_refusal_and_folds_from_its_log() {
     let record = played();
     assert_eq!(record.faults, Vec::<String>::new());

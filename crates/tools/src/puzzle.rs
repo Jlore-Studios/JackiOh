@@ -1,5 +1,8 @@
 //! `cargo jackioh puzzle solve`: the solver's report as pretty JSON (§17.4; a puzzle under its catalog, R767000).
 //! `cargo jackioh puzzle gen`: generated puzzles and their reports, one JSON line each (§17.5, R8354000).
+//! `cargo jackioh puzzle bg-solve` and `puzzle bg-gen`: the same of Battlegrounds puzzles (§18.15, `puzzle/bg.rs`).
+
+mod bg;
 
 use std::fs;
 use std::path::PathBuf;
@@ -46,6 +49,10 @@ pub enum PuzzleCommand {
         #[arg(long, default_value_t = 1)]
         count: u32,
     },
+    /// Search a Battlegrounds puzzle's shop turn for its shortest answers and print the report (§18.15).
+    BgSolve(bg::SolveArgs),
+    /// Generate Battlegrounds puzzles and print each with its answer, or why its seed made none (§18.15).
+    BgGen(bg::GenArgs),
 }
 
 pub fn run(args: Args) -> Result<()> {
@@ -81,6 +88,8 @@ pub fn run(args: Args) -> Result<()> {
             }
             Ok(())
         }
+        PuzzleCommand::BgSolve(args) => bg::solve(&args),
+        PuzzleCommand::BgGen(args) => bg::generate(&args),
     }
 }
 
