@@ -18083,6 +18083,8 @@
     "10584": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -18090,15 +18092,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10569,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The change does not touch the expression alert 1315 points to, so merging it would close #10569 with the alert still open. That code looks safe as it stands: revert both hunks, change nothing, and end `blocked` with `human_required: true`, asking only that the alert, which looks like a false positive, be dismissed in Security -> Code scanning.",
+          "evidence": "I compared the place the alert gives, at the commit it names, with the diff: that expression is identical before and after, and the edit is to a later statement outside the alert's range. Issue #10569 says an alert is filed once and closing it is final, so nothing would raise it again. I read this from the source; the scanner was not run.",
+          "severity": "blocking",
+          "where": "task"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-31T13:59:12Z",
+      "queued_at": "2026-12-31T14:23:51Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52979669234",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-31T14:13:44Z",
       "stop_requested": false,
       "taken_asks": [],
