@@ -69842,7 +69842,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10520": {
+        "at": "2026-12-31T06:29:16Z",
+        "why": "Confirmed the hole: scripts/fuzz-slice.sh:42 plays only plain/handicap/duos and no workflow runs --jlards, while the Jlards wave and its --jlards replay already exist (crates/tools/src/fuzz.rs:4364,3568-3573) with triage parsing fuzz-jlards (scripts/failures.py:126)."
+      }
+    },
     "auto_approved": [
       "2026-12-30T06:54:01Z",
       "2026-12-30T06:54:01Z",
