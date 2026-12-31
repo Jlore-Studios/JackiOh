@@ -19991,6 +19991,13 @@
       "stop_requested": false,
       "taken_asks": []
     },
+    "10623": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-31T16:31:37Z",
+      "issue": 10614,
+      "kind": "revise"
+    },
     "8286": {
       "action": "build",
       "died": 1,
