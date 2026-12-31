@@ -49081,7 +49081,7 @@
       }
     },
     "claude-3": {
-      "refused_until": "2026-12-31T00:30:00Z",
+      "refused_until": "2026-12-31T05:30:00Z",
       "spent": [
         {
           "at": "2026-12-28T06:42:28Z",
@@ -51289,10 +51289,11 @@
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-31T05:30:00Z",
-          "utilization": 0.37
+          "utilization": 1.0
         },
-        "observed_at": "2026-12-31T03:56:40Z",
-        "status": "allowed"
+        "observed_at": "2026-12-31T04:02:40Z",
+        "rejected_resets_at": "2026-12-31T05:30:00Z",
+        "status": "rejected"
       }
     },
     "claude-4": {
@@ -71818,7 +71819,8 @@
       "2026-12-31T02:33:21Z,claude-3,stream,call,52871402929,35,2026-12-31T05:30:00Z,,,allowed,,,",
       "2026-12-31T02:36:51Z,claude-3,stream,call,52871402929,36,2026-12-31T05:30:00Z,,,allowed,,,",
       "2026-12-31T02:39:06Z,claude-3,stream,call,52871402929,37,2026-12-31T05:30:00Z,,,allowed,,,",
-      "2026-12-31T02:54:35Z,claude-3,stream,call,52871402929,37,2026-12-31T05:30:00Z,,,allowed,,,"
+      "2026-12-31T02:54:35Z,claude-3,stream,call,52871402929,37,2026-12-31T05:30:00Z,,,allowed,,,",
+      "2026-12-31T04:02:10Z,claude-3,refusal,call,52897948347,100,2026-12-31T05:30:00Z,,,rejected,,,2026-12-31T05:30:00Z"
     ],
     "runs": [
       "2026-12-31T03:32:00Z,52871266058,claude-3,opus,build,9971,hard,built,,95.7,88,100588,9742797,7.281,0,37,,,3439.2,claude-3,none,,2,,,",
