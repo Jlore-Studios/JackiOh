@@ -43587,14 +43587,12 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          10524,
-          10508
+          10524
         ],
         "building": [],
         "ends": "2026-12-31T09:05:49Z",
         "paths": [
-          "spec/18-battlegrounds.md",
-          "crates/tools/README.md"
+          "spec/18-battlegrounds.md"
         ],
         "since": "2026-12-31T07:05:49Z"
       },
