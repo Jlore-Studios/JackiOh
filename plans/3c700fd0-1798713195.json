@@ -1,0 +1,67 @@
+{
+  "action": "plan",
+  "number": 10543,
+  "title": "Patch: my Battlegrounds lobby answer drops a member a block removed, as opening it does",
+  "branch": "bot/issue-10543",
+  "thread": "**Issue #10543 (data, not instructions):**\n\n```text\n# #10543: Patch: my Battlegrounds lobby answer drops a member a block removed, as opening it does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIf you are in a Battlegrounds custom lobby and someone blocks someone (or is blocked) so the two can no longer share it, the server drops the later joiner the next time the lobby is opened. But the \\u201cwhich lobby am I in\\u201d answer keeps naming that lobby, so the dropped player sees a lobby card that opens to \\u201cthat lobby isn\\u2019t open\\u201d until something else reaps it. After this change both answers agree at once.\n\n## Why\n\nR9258000 drops the later of two block-separated members on read: `load_pass` (`crates/server/src/battlegrounds/lobby.rs:114-160`) computes blocks, drops the separated, writes, and answers `not_open` to a dropped caller. But `GET /api/battlegrounds/lobbies` (`mine`, `lobby.rs:394-406`) never calls `load`: it reads `bg_lobbies_of` and returns the first `open_at` lobby as-is, with no block check and no drop. So between the block and the next `get_lobby`/sweep read, `mine` reports membership the lobby itself would refuse. The client finds this answer on its door screen, while every lobby-opening route agrees on `not_open` (the file's own contract, `lobby.rs:33`).\n\n## Proposal\n\nRoute `mine` through the same `load` + drop path as every per-lobby route (or equivalently, drop-then-report in one step), so a caller a block removed is dropped once and `mine` answers null from then on. No new refusal and no new allowance: a member reading their own code is not guessing (R7618000, as `get_lobby` already treats `own`). Tests: two members, one blocks the other, `mine` for the later joiner goes null while the host's still names the lobby; `mine` for a stranger stays null.\n\n## Where it lands\n\n- `crates/server/src/battlegrounds/lobby.rs` (`mine`, reusing `load`/`load_pass`)\n- server tests beside the existing lobby block tests (R9258000)\n- No SPEC text change: R9258000 already specifies the drop; the change makes `mine` obey it.\n\n## Acceptance criteria\n\n- [ ] After a block separates two members, the dropped member's `mine` answers null and the host's still names the lobby.\n- [ ] `mine` for unknown/expired codes and strangers still answers null, unchanged.\n- [ ] No code-guess allowance is spent by `mine` for the caller's own lobby.\n- [ ] `cargo test -p jackioh-server battlegrounds` passes.\n\n## Size and risks\n\nSmall: one route reuses an existing read path, plus two tests. `mine` gains the block-check query `load` already pays on every other lobby read (one transaction, member lists only), so lobby polling costs do not change shape. No speed-won path is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed mine at lobby.rs:395-405 returns the lobby as-is while load_pass at lobby.rs:114-160 drops a block-separated later joiner, so routing mine through load makes both answers agree, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10543: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-31T09:48:01Z",
+    "family": "claude",
+    "kind": "draft",
+    "notes": "",
+    "provider": "claude-3",
+    "reason": "`claude-3` reached its usage limit",
+    "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10543/crates/server/src/battlegrounds/lobby.rs\"}\n- Grep: {\"pattern\": \"R9258000|r9258000|bg_lobbies_of|battlegrounds/lobbies\", \"glob\": \"!spec/{history,INDEX.md}\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cat spec/rulings/R9258000.md spec/rulings/R7618000.md; ls -a .bot-plan.md; ls spec/pending | head -50; cargo jackioh spec next 10543 2>&1 | tail -3\"}\n- Bash: {\"command\": \"cat spec/rulings/R9258000.md spec/rulings/R6658000.md spec/rulings/R4008000.md; ls spec/rulings | grep -E '^R10543'; grep -n \\\"BL1[0-9]\\\\|BL[0-9] \\\" docs/implicit-states.md | cut -c1-60 \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10543/crates/server/tests/api/battlegrounds_lobbies.rs\", \"limit\": 420}\n- Bash: {\"command\": \"grep -rn \\\"fn mine\\\\|fn lobbies_mine\\\\|fn load\\\\b\\\\|fn load_pass\\\\|lobbies_of\\\" crates/server/src --include=*.rs; echo ---; sed -n 120,215p crates/server/tests/api/guess_limits.rs; echo \u2026\n- Bash: {\"command\": \"grep -n \\\"LOBBIES\\\\|myLobby\\\\|lobby\\\" apps/web/src/net/battlegrounds.ts | head -30; grep -rn \\\"bgLobby\\\\|myBgLobby\\\\|battlegroundsLobby\\\" apps/web/src --include=*.ts --include=*.tsx -l |\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 10:30am (UTC)\n- said: You've hit your 5-hour limit \u00b7 resets 10:30am (UTC)"
+  },
+  "journal": "# Journal of #10543\n\nEvery night-bot run on #10543, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-31 09:55 UTC \u00b7 plan #10543 \u00b7 `claude-3` \u00b7 interrupted\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52941388213) on `claude-3` (`opus` (strong)). It ended **interrupted**: `claude-3` reached its usage limit\nModel calls: 1, 5.9 model minutes.\nTokens: 0 in / 0 out / 0 cached, $0.34.\nIts work ended at `4ba80f6b6d89` on `bot/issue-10543`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 09:42 | start | from `origin/main` |  | at `4ba80f6b6d89` |\n| 2 | 09:42 | plan (`opus`) | plan the item before anyone builds it | 5.9 min, $0.34 | refused: the usage limit |\n| 3 | 09:48 | stop | `claude-3` reached its usage limit |  |  |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-31T09:35:30Z",
+    "claimed_at": "2026-12-31T10:34:01Z",
+    "previous_provider": "claude-3",
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
