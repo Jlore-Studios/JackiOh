@@ -70319,7 +70319,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10526": {
+        "at": "2026-12-31T06:52:06Z",
+        "why": "Confirmed on main: Bot::over prices unlisted triggers at 0 (worth.rs:641-646) and gift filters to the table (worth.rs:972), while 21 BgTrigger variants (content.rs:123-161) face 15 priced entries (config.rs:1117-1133) with no test like the keywords one (content_tests.rs:807-852)."
+      }
+    },
     "auto_approved": [
       "2026-12-30T06:54:01Z",
       "2026-12-30T06:54:01Z",
