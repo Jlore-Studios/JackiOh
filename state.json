@@ -14359,6 +14359,7 @@
       "review_notes": "",
       "run_id": "52902664000",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1895,
       "started_at": "2026-12-31T04:37:48Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -69431,9 +69432,33 @@
         "title": "Patch: the bot's keyword table is held to the keywords Battlegrounds can show",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "063770b7124fbdc195ff5ac59d6b5590766e8a48",
+        "issue": 10477,
+        "merged_at": "2026-12-31T04:59:10Z",
+        "n": 1895,
+        "pr": 10504,
+        "queued_at": "2026-12-31T04:59:10Z",
+        "sha": "f5a7de152b1d07c0aa1cdd4427831d25075bd919",
+        "status": "queued",
+        "title": "Patch: the perf suite holds a Jlards game to a time budget",
+        "tries": 0
       }
     ],
-    "count": 1894
+    "count": 1895
   },
   "statistics": {
     "at": "2026-12-31T04:56:25Z"
