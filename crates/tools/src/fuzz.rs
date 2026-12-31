@@ -130,6 +130,12 @@
 //! `changed battlegrounds passed over:` line, so the duel line never changes. A change with no `bg-*` id
 //! plays nothing new.
 //!
+//! Then the changed-Jlards rotation (#10476): when the change touches Jlards cards, one bounded run of
+//! Jlards games over seeds `1..=n`, where `n` is the fewest seeds holding every holdable changed Jlards
+//! id in `CHANGED_JLARDS_DEALS_PER_CARD` games, at most `CHANGED_JLARDS_MAX_SEEDS`. A failure prints a
+//! `reproduce:` line with `--jlards`, and ids no played seed held print in a `changed jlards passed over:`
+//! line. A change with no Jlards id plays nothing new.
+//!
 //! # The daily run's size (#3113, R6079000)
 //!
 //! The daily run deals each pool card `DAILY_DEALS_PER_CARD` deck slots (`daily_seeds(pool)`). super.yml
@@ -155,6 +161,7 @@ use std::time::Instant;
 use anyhow::{Context, bail};
 use indexmap::{IndexMap, IndexSet};
 use jackioh_cards::{CATALOG, register_all, shipped_versions};
+use jackioh_engine::config::JLARDS_EDITION;
 use jackioh_engine::jlards::JlardsSetup;
 use jackioh_engine::testkit::{
     I6_GATE_STRIDE, I8_GATE_STRIDE, I14_GATE_STRIDE, ListedFinding, create_invariant_monitor,
@@ -320,8 +327,9 @@ fn play_changed_cards(root: &Path) -> Vec<String> {
     }
     println!("changed by this pull request: {}", changed.notes.join("; "));
     let mut failed = Vec::new();
-    if !changed.ids.is_empty() {
-        let forcing = Forcing::from_changed(&changed.ids);
+    let (duel_ids, jlards_ids) = split_changed_jlards_ids(&changed.ids);
+    if !duel_ids.is_empty() {
+        let forcing = Forcing::from_changed(&duel_ids);
         if forcing.cards.is_empty() {
             println!("changed cards: none a deck can hold, so no wave or Radiant rotation");
             if let Some(line) = forcing.passed_over_line() {
@@ -360,6 +368,8 @@ fn play_changed_cards(root: &Path) -> Vec<String> {
             failed.extend(play_changed_duos_rotation(&forcing));
             failed.extend(play_changed_handicap_rotation(&forcing));
         }
+    }
+    if !changed.ids.is_empty() {
         if let Err(error) = fused_pairs::play_changed(&changed.ids) {
             failed.push(format!("{error:#}"));
         }
@@ -367,10 +377,36 @@ fn play_changed_cards(root: &Path) -> Vec<String> {
             failed.push(format!("{error:#}"));
         }
     }
+    if !jlards_ids.is_empty() {
+        failed.extend(play_changed_jlards_rotation(&jlards_ids));
+    }
     if !changed.bg_ids.is_empty() {
         failed.extend(play_changed_bg_rotation(&changed.bg_ids));
     }
     failed
+}
+
+/// Changed ids of Jlards cards, by catalog set, from the rest; Core and other cards the shop also sells
+/// stay with the duel rotations.
+fn split_changed_jlards_ids(ids: &[String]) -> (Vec<String>, Vec<String>) {
+    let _preview = preview_every_set();
+    let mut duel = Vec::new();
+    let mut jlards = Vec::new();
+    for id in ids {
+        if CATALOG
+            .get(id.as_str())
+            .is_some_and(|def| def.set == SetName::JloreJlards)
+        {
+            jlards.push(id.clone());
+        } else {
+            duel.push(id.clone());
+        }
+    }
+    duel.sort();
+    duel.dedup();
+    jlards.sort();
+    jlards.dedup();
+    (duel, jlards)
 }
 
 /// The changed cards' Radiant rotation (#4161). Returns the failures; which cards resolved Radiant is
@@ -492,6 +528,150 @@ fn play_changed_handicap_rotation(forcing: &Forcing) -> Vec<String> {
             "the changed cards' handicap rotation: {} of {seeds} seeds failed",
             wave.failures.len()
         ));
+    }
+    failed
+}
+
+/// The shop and starting deck of one Jlards seed: its piles' ids and what it deals. Creating a game is
+/// cheap, so the rotation counts from `create_game` rather than copying the shop's dealing rules.
+fn jlards_held_ids(seed: u32) -> IndexSet<String> {
+    let _preview = preview_every_set();
+    register_all();
+    let setup = GameSetup::jlards(seed);
+    let state = create_game(&setup.create_options((Vec::new(), Vec::new())));
+    let mut held = IndexSet::new();
+    if let Some(jlards) = &state.jlards {
+        held.extend(jlards.piles.iter().map(|pile| pile.def_id.clone()));
+    }
+    held.extend(jackioh_engine::jlards::deal::starting_deck());
+    held
+}
+
+/// The fewest seeds from seed 1 after which every changed Jlards id a shop can hold was held in
+/// `CHANGED_JLARDS_DEALS_PER_CARD` games, at most `CHANGED_JLARDS_MAX_SEEDS`. Ids no seed of the cap
+/// holds are left out (Cursed Pig among them); 0 when none can be held.
+fn jlards_rotation_seeds(ids: &[String]) -> u32 {
+    if ids.is_empty() {
+        return 0;
+    }
+    let held_per_seed: Vec<IndexSet<String>> = (1..=CHANGED_JLARDS_MAX_SEEDS).map(jlards_held_ids).collect();
+    let mut ever: IndexSet<String> = IndexSet::new();
+    for held in &held_per_seed {
+        for id in ids {
+            if held.contains(id) {
+                ever.insert(id.clone());
+            }
+        }
+    }
+    if ever.is_empty() {
+        return 0;
+    }
+    let mut counts: IndexMap<String, u32> = IndexMap::new();
+    for (index, held) in held_per_seed.iter().enumerate() {
+        for id in &ever {
+            if held.contains(id) {
+                *counts.entry(id.clone()).or_insert(0) += 1;
+            }
+        }
+        if ever
+            .iter()
+            .all(|id| counts.get(id).copied().unwrap_or(0) >= CHANGED_JLARDS_DEALS_PER_CARD)
+        {
+            return u32::try_from(index + 1).unwrap_or(CHANGED_JLARDS_MAX_SEEDS);
+        }
+    }
+    CHANGED_JLARDS_MAX_SEEDS
+}
+
+/// The summary's passed-over line for the Jlards rotation, if any.
+fn jlards_passed_over_line(passed_over: &[PassedOver]) -> Option<String> {
+    if passed_over.is_empty() {
+        return None;
+    }
+    let entries: Vec<String> = passed_over
+        .iter()
+        .map(|passed| format!("{} ({})", passed.id, passed.reason))
+        .collect();
+    Some(format!("changed jlards passed over: {}", shown_ids(&entries)))
+}
+
+/// Why the Jlards rotation passes over `id`: Cursed Pig is never made, anything else was simply never held.
+fn jlards_passed_over(id: &str) -> PassedOver {
+    PassedOver {
+        id: id.to_string(),
+        reason: if id == JLARDS_UNMADE_ID {
+            PASSED_OVER_JLARDS_UNMADE
+        } else {
+            PASSED_OVER_JLARDS_UNHELD
+        },
+    }
+}
+
+/// The changed-Jlards rotation (#10476): one bounded run of Jlards games holding the changed Jlards ids.
+/// Returns the messages of what failed; prints the run, its `reproduce:` and passed-over lines, and which
+/// changed ids the games played and which they never did (information only: the policy may not buy one).
+/// Nothing when no seed can hold an id.
+fn play_changed_jlards_rotation(jlards_ids: &[String]) -> Vec<String> {
+    if jlards_ids.is_empty() {
+        return Vec::new();
+    }
+    let seeds = jlards_rotation_seeds(jlards_ids);
+    if seeds == 0 {
+        let passed_over: Vec<PassedOver> = jlards_ids
+            .iter()
+            .map(String::as_str)
+            .map(jlards_passed_over)
+            .collect();
+        if let Some(line) = jlards_passed_over_line(&passed_over) {
+            println!("{line}");
+        }
+        return Vec::new();
+    }
+    println!(
+        "changed jlards: {} held over seeds 1..{seeds}: {}",
+        jlards_ids.len(),
+        shown_ids(jlards_ids)
+    );
+    let wave = play_jlards_wave(1, seeds);
+    print!("{}", wave.summary());
+    let mut failed = Vec::new();
+    if !wave.failures.is_empty() {
+        println!("{}", report(&wave.failures, seeds, wave.elapsed_ms));
+        failed.push(format!(
+            "the changed Jlards rotation: {} of {seeds} seeds failed",
+            wave.failures.len()
+        ));
+    }
+    let (played, never): (Vec<String>, Vec<String>) = jlards_ids
+        .iter()
+        .cloned()
+        .partition(|id| wave.coverage.played.contains(id));
+    let listed = |ids: &[String]| {
+        if ids.is_empty() {
+            "none".to_string()
+        } else {
+            shown_ids(ids)
+        }
+    };
+    println!(
+        "changed jlards played: {}; never: {}",
+        listed(&played),
+        listed(&never)
+    );
+    let mut held: IndexSet<String> = IndexSet::new();
+    for seed in 1..=seeds {
+        held.extend(jlards_held_ids(seed));
+    }
+    let mut passed_over: Vec<PassedOver> = jlards_ids
+        .iter()
+        .filter(|id| !held.contains(*id))
+        .map(String::as_str)
+        .map(jlards_passed_over)
+        .collect();
+    passed_over.sort();
+    passed_over.dedup();
+    if let Some(line) = jlards_passed_over_line(&passed_over) {
+        println!("{line}");
     }
     failed
 }
@@ -1044,8 +1224,24 @@ pub const CHANGED_BG_DEALS_PER_ID: u32 = 4;
 /// The most lobbies the changed-Battlegrounds rotation plays, in the same budget as the other rotations.
 pub const CHANGED_BG_MAX_SEEDS: u32 = 16;
 
+/// Jlards games holding each changed Jlards card, or `CHANGED_JLARDS_MAX_SEEDS` seeds if fewer: a shop
+/// cannot be forced, so the rotation plays the fewest seeds holding each holdable id often enough.
+pub const CHANGED_JLARDS_DEALS_PER_CARD: u32 = 4;
+
+/// The most seeds the changed-Jlards rotation plays, in the same budget as the other rotations.
+pub const CHANGED_JLARDS_MAX_SEEDS: u32 = 16;
+
 /// One lobby of the capped Battlegrounds rotation forces at most this many pieces: a hand holds no more.
 pub const CHANGED_BG_WINDOW_CEILING: usize = BG_HAND_MAX;
+
+/// What the Jlards rotation says of an id no played seed held.
+const PASSED_OVER_JLARDS_UNHELD: &str = "no played seed held it";
+
+/// What it says of Cursed Pig (`jlorejlards-013`): no pile sells it and no card makes it yet.
+const PASSED_OVER_JLARDS_UNMADE: &str = "no pile sells it and no card makes it yet";
+
+/// The one Jlards id no pile sells and no card makes.
+const JLARDS_UNMADE_ID: &str = "jlorejlards-013";
 
 /// What the Battlegrounds rotation passes over of an id unknown to the content.
 const PASSED_OVER_UNKNOWN_BG: &str = "unknown to Battlegrounds content";
@@ -3494,7 +3690,9 @@ impl Failure {
     /// The optional setup inputs the wave drew from this seed and decks; `start` and `endings` come from
     /// the failure, so the text report is record-ready.
     fn start_options(&self) -> CreateGameOptions {
-        let drawn = if self.rotation.is_some() {
+        let drawn = if self.start == StartKind::Jlards {
+            GameSetup::jlards(self.seed)
+        } else if self.rotation.is_some() {
             GameSetup::handicapped(self.seed)
         } else {
             GameSetup::gate(self.seed)
@@ -3854,7 +4052,10 @@ fn report(failures: &[Failure], ran: u32, elapsed_ms: f64) -> String {
         }
         lines.push(format!("  \"start\": {},", json!(first.start)));
         match first.start {
-            StartKind::Plain | StartKind::Jlards => {}
+            StartKind::Plain => {}
+            StartKind::Jlards => {
+                lines.push(format!("  \"jlards\": {},", json!(start_options.jlards)));
+            }
             StartKind::Dealt => lines.push(format!("  \"dealt\": {},", json!(start_options.dealt))),
             StartKind::LastBoards => {
                 lines.push(format!("  \"lastBoards\": {},", json!(start_options.last_boards)))
@@ -3880,20 +4081,24 @@ fn report(failures: &[Failure], ran: u32, elapsed_ms: f64) -> String {
             lines.push(format!("  \"format\": {},", json!(format)));
         }
         lines.push(format!("  \"endings\": {},", first.endings));
-        if !first.forced.is_empty() {
-            lines.push(format!("  forced: {}", first.forced.join(", ")));
-            lines.push(format!(
-                "  reproduce: cargo jackioh fuzz --from {} --seeds 1{}{} --cards {}{}",
-                first.seed,
-                if handicapped { " --handicap" } else { "" },
-                if first.start == StartKind::Jlards {
-                    " --jlards"
-                } else {
-                    ""
-                },
-                first.forced.join(","),
-                if first.radiant > 0 { " --radiant" } else { "" }
-            ));
+        if !first.forced.is_empty() || first.start == StartKind::Jlards {
+            if !first.forced.is_empty() {
+                lines.push(format!("  forced: {}", first.forced.join(", ")));
+            }
+            let mut reproduce = format!("  reproduce: cargo jackioh fuzz --from {} --seeds 1", first.seed);
+            if handicapped {
+                reproduce.push_str(" --handicap");
+            }
+            if first.start == StartKind::Jlards {
+                reproduce.push_str(" --jlards");
+            }
+            if !first.forced.is_empty() {
+                reproduce.push_str(&format!(" --cards {}", first.forced.join(",")));
+            }
+            if first.radiant > 0 {
+                reproduce.push_str(" --radiant");
+            }
+            lines.push(reproduce);
         }
         lines.push(format!("  message: {}", first.message));
         if let Some(trace) = &first.trace {
@@ -4217,6 +4422,12 @@ fn fuzz_radiant_deal(
     probe: Reducer,
 ) -> Result<Passed, Failure> {
     run_seed(&GameSetup::radiant(seed, pinned), decks, probe)
+}
+
+/// One seed of a Jlards game with a planted probe reducer.
+#[cfg(test)]
+fn fuzz_jlards_deal(seed: u32, decks: (Vec<String>, Vec<String>), probe: Reducer) -> Result<Passed, Failure> {
+    run_seed(&GameSetup::jlards(seed), decks, probe)
 }
 
 fn run_seed(setup: &GameSetup, decks: (Vec<String>, Vec<String>), probe: Reducer) -> Result<Passed, Failure> {
@@ -4710,6 +4921,9 @@ pub struct CorpusRecord {
     /// R2702000: both dungeon-fight decks' marks (`Run`).
     #[serde(default)]
     pub deck_marks: Option<PerPlayerOpt<Vec<DeckMark>>>,
+    /// §19: the pinned shop edition (`Jlards`); required for a Jlards start, refused elsewhere.
+    #[serde(default)]
+    pub jlards: Option<JlardsSetup>,
     #[serde(default)]
     pub endings: bool,
     /// Whether the failure came from the handicapped wave (`--handicap`, R180): the record replays
@@ -4750,6 +4964,7 @@ impl CorpusRecord {
             glitch_boards: self.glitch_boards.clone(),
             deck_marks: self.deck_marks.clone(),
             format: self.format,
+            jlards: self.jlards,
             ..CreateGameOptions::default()
         }
     }
@@ -4794,10 +5009,12 @@ fn lint_record(record: &CorpusRecord) -> Vec<String> {
         ("glitchBoards", record.glitch_boards.is_some()),
         ("handicaps", record.handicaps.is_some()),
         ("deckMarks", record.deck_marks.is_some()),
+        ("jlards", record.jlards.is_some()),
     ];
     for (name, present) in inputs {
         let by_start = match record.start {
-            StartKind::Plain | StartKind::Jlards => false,
+            StartKind::Plain => false,
+            StartKind::Jlards => name == "jlards",
             StartKind::Dealt => name == "dealt",
             StartKind::LastBoards => name == "lastBoards",
             StartKind::GlitchBoards => name == "glitchBoards",
@@ -4811,6 +5028,9 @@ fn lint_record(record: &CorpusRecord) -> Vec<String> {
         } else if !by_start && !by_wave && present {
             problems.push(format!("{} start cannot set {name}", record.start.as_str()));
         }
+    }
+    if record.start == StartKind::Jlards && record.handicapped {
+        problems.push("a Jlards record is never handicapped".to_string());
     }
     // R180, R183: outside a dungeon fight, the handicapped wave handicaps its rotation's seat alone.
     let rotation_seat = handicap_for_seed(record.seed).seat;
@@ -4852,7 +5072,16 @@ fn lint_record(record: &CorpusRecord) -> Vec<String> {
     }
 
     let decks = [("p1", &record.decks.0), ("p2", &record.decks.1)];
-    if record.start == StartKind::Run {
+    if record.start == StartKind::Jlards {
+        for (label, deck) in decks {
+            if !deck.is_empty() {
+                problems.push(format!(
+                    "{label} deck holds {} ids, not 0 (a Jlards game deals its own decks)",
+                    deck.len()
+                ));
+            }
+        }
+    } else if record.start == StartKind::Run {
         for (label, deck) in decks {
             let size = i32::try_from(deck.len()).unwrap_or(i32::MAX);
             if !(RUN_START_DECK_MIN..=RUN_START_DECK_MAX).contains(&size) {
@@ -4916,12 +5145,13 @@ fn lint_record(record: &CorpusRecord) -> Vec<String> {
         .map(|entry| entry.def_id.as_str())
         .filter(|def_id| !subsystems::last_boards::rebuildable_from_id(def_id, &CATALOG))
         .collect();
+    let edition_stale = record.jlards.is_some_and(|setup| setup.edition != JLARDS_EDITION);
     match &record.retired {
         Some(why) if why.trim().is_empty() => {
             problems.push("retired is empty: say which ids left the catalog".to_string());
         }
         Some(_) => {
-            if gone_ids.is_empty() && gone_boards.is_empty() {
+            if gone_ids.is_empty() && gone_boards.is_empty() && !edition_stale {
                 problems.push("retired but every id still resolves: drop the marker".to_string());
             }
         }
@@ -4939,7 +5169,10 @@ fn lint_record(record: &CorpusRecord) -> Vec<String> {
         }
     }
     if let Err(problem) = validate_record_setup(record) {
-        problems.push(problem);
+        let edition_report = problem.contains("edition");
+        if !(record.retired.is_some() && edition_stale && edition_report) {
+            problems.push(problem);
+        }
     }
     problems
 }
@@ -5003,7 +5236,12 @@ struct Regress {
 fn regress_reproduce((name, record): &NamedRecord) -> String {
     format!(
         "crates/tools/fuzz-corpus/{name}: {}",
-        reproduce_command(record.seed, record.handicapped, false, &Forcing::default())
+        reproduce_command(
+            record.seed,
+            record.handicapped,
+            record.start == StartKind::Jlards,
+            &Forcing::default()
+        )
     )
 }
 
@@ -7906,11 +8144,21 @@ pub(crate) mod tests {
                 glitch_boards: None,
                 handicaps: None,
                 deck_marks: None,
+                jlards: None,
                 endings: false,
                 handicapped: false,
                 format: None,
                 found: "a test's record".to_string(),
                 retired: None,
+            }
+        }
+
+        fn sound_jlards(seed: u32) -> CorpusRecord {
+            CorpusRecord {
+                decks: (Vec::new(), Vec::new()),
+                start: StartKind::Jlards,
+                jlards: Some(JlardsSetup::default()),
+                ..sound(seed)
             }
         }
 
@@ -8042,6 +8290,90 @@ pub(crate) mod tests {
                     "{expected}: {problems:?}"
                 );
             }
+        }
+
+        #[test]
+        fn a_jlards_record_replays_the_jlards_wave_s_own_game() {
+            /// Picked for a short game.
+            const SEED: u32 = 1;
+            register_all();
+            let record = sound_jlards(SEED);
+            assert_eq!(lint_record(&record), Vec::<String>::new());
+            let replayed = replay_record(&record).unwrap_or_else(|failure| panic!("{}", failure.message));
+            assert_eq!(replayed.start, StartKind::Jlards);
+            let live = run_seed(&GameSetup::jlards(SEED), (Vec::new(), Vec::new()), reduce)
+                .unwrap_or_else(|failure| panic!("{}", failure.message));
+            assert_eq!(replayed.hash, live.hash);
+            let options = record.create_options();
+            assert_eq!(options.jlards, Some(JlardsSetup::default()));
+            assert!(options.decks.0.is_empty() && options.decks.1.is_empty());
+        }
+
+        #[test]
+        fn a_jlards_record_lints_its_edition_and_empty_decks() {
+            register_all();
+            let missing = CorpusRecord {
+                jlards: None,
+                ..sound_jlards(1)
+            };
+            assert!(
+                lint_record(&missing)
+                    .iter()
+                    .any(|problem| problem.contains("jlards start requires jlards")),
+                "{:?}",
+                lint_record(&missing)
+            );
+            let misplaced = CorpusRecord {
+                jlards: Some(JlardsSetup::default()),
+                ..sound(1)
+            };
+            assert!(
+                lint_record(&misplaced)
+                    .iter()
+                    .any(|problem| problem.contains("plain start cannot set jlards")),
+                "{:?}",
+                lint_record(&misplaced)
+            );
+            let dealt = CorpusRecord {
+                decks: decks_for_seed(1),
+                ..sound_jlards(1)
+            };
+            assert!(
+                lint_record(&dealt)
+                    .iter()
+                    .any(|problem| problem.contains("deals its own decks")),
+                "{:?}",
+                lint_record(&dealt)
+            );
+            let handicapped = CorpusRecord {
+                handicapped: true,
+                ..sound_jlards(1)
+            };
+            assert!(
+                lint_record(&handicapped)
+                    .iter()
+                    .any(|problem| problem.contains("never handicapped")),
+                "{:?}",
+                lint_record(&handicapped)
+            );
+            let stale = CorpusRecord {
+                jlards: Some(JlardsSetup {
+                    edition: JLARDS_EDITION + 1,
+                }),
+                ..sound_jlards(1)
+            };
+            assert!(
+                lint_record(&stale)
+                    .iter()
+                    .any(|problem| problem.contains("edition")),
+                "{:?}",
+                lint_record(&stale)
+            );
+            let retired = CorpusRecord {
+                retired: Some("edition 1 retired".to_string()),
+                ..stale
+            };
+            assert_eq!(lint_record(&retired), Vec::<String>::new());
         }
 
         #[test]
@@ -8448,6 +8780,9 @@ pub(crate) mod tests {
             handicapped.handicapped = true;
             let line = regress_reproduce(&(name.clone(), handicapped.clone()));
             assert!(line.ends_with(&format!("--from {} --seeds 1 --handicap", handicapped.seed)));
+            let jlards = sound_jlards(3);
+            let line = regress_reproduce(&("seed-3-jlards.json".to_string(), jlards));
+            assert!(line.ends_with("--from 3 --seeds 1 --jlards"), "{line}");
         }
 
         #[test]
@@ -9134,8 +9469,12 @@ pub(crate) mod tests {
                 (StartKind::Dealt, false, Some("dealt")),
                 (StartKind::LastBoards, true, Some("lastBoards")),
                 (StartKind::GlitchBoards, false, Some("glitchBoards")),
+                (StartKind::Jlards, false, Some("jlards")),
             ] {
-                let failure = failure(start, endings);
+                let mut failure = failure(start, endings);
+                if start == StartKind::Jlards {
+                    *failure.decks = (Vec::new(), Vec::new());
+                }
                 let options = failure.start_options();
                 let text = report(std::slice::from_ref(&failure), 1, 0.0);
                 assert!(
@@ -10727,6 +11066,106 @@ pub(crate) mod tests {
             assert_eq!(again.message, failure.message);
             assert_eq!(again.forced, failure.forced);
             assert_eq!(again.rotation, failure.rotation);
+        }
+
+        #[test]
+        fn changed_jlards_rotation_holds_each_card_within_its_cap() {
+            register_all();
+            const {
+                assert!(CHANGED_JLARDS_DEALS_PER_CARD <= CHANGED_DEALS_PER_CARD);
+                assert!(CHANGED_JLARDS_MAX_SEEDS <= CHANGED_WAVE_MAX_SEEDS);
+            }
+            assert_eq!(jlards_rotation_seeds(&ids(&["jlorejlards-001"])), 4);
+            let all: Vec<String> = (1..=13).map(|n| format!("jlorejlards-{n:03}")).collect();
+            let seeds = jlards_rotation_seeds(&all);
+            assert!(seeds > 0 && seeds <= CHANGED_JLARDS_MAX_SEEDS, "{seeds}");
+            let mut held: IndexMap<String, u32> = IndexMap::new();
+            for seed in 1..=seeds {
+                for id in jlards_held_ids(seed) {
+                    *held.entry(id).or_insert(0) += 1;
+                }
+            }
+            for id in [
+                "jlorejlards-008",
+                "jlorejlards-009",
+                "jlorejlards-010",
+                "jlorejlards-011",
+                "jlorejlards-012",
+            ] {
+                assert!(
+                    held.get(id).copied().unwrap_or(0) >= CHANGED_JLARDS_DEALS_PER_CARD,
+                    "{id}: {held:?}"
+                );
+            }
+            assert_eq!(jlards_rotation_seeds(&ids(&["jlorejlards-013"])), 0);
+            assert_eq!(jlards_rotation_seeds(&[]), 0);
+        }
+
+        #[test]
+        fn changed_jlards_ids_leave_the_duel_passed_over_line() {
+            register_all();
+            let (duel, jlards) =
+                split_changed_jlards_ids(&ids(&["core-090", "jlorejlards-009", "no-such-card"]));
+            assert_eq!(duel, ids(&["core-090", "no-such-card"]));
+            assert_eq!(jlards, ids(&["jlorejlards-009"]));
+            let forcing = Forcing::from_changed(&duel);
+            assert_eq!(forcing.cards, ["core-090"]);
+            assert!(
+                forcing
+                    .passed_over
+                    .iter()
+                    .any(|passed| passed.id == "no-such-card")
+            );
+            assert!(
+                !forcing
+                    .passed_over
+                    .iter()
+                    .any(|passed| passed.id == "jlorejlards-009")
+            );
+            let (duel, jlards) = split_changed_jlards_ids(&ids(&["core-090"]));
+            assert_eq!(duel, ids(&["core-090"]));
+            assert!(jlards.is_empty());
+            let (duel, jlards) = split_changed_jlards_ids(&ids(&["jlorejlards-999"]));
+            assert_eq!(duel, ids(&["jlorejlards-999"]));
+            assert!(jlards.is_empty());
+            assert_eq!(
+                Forcing::from_changed(&duel).passed_over_line().as_deref(),
+                Some("changed cards passed over: jlorejlards-999 (unknown to the catalog)")
+            );
+        }
+
+        #[test]
+        fn changed_jlards_rotation_plays_and_passes() {
+            register_all();
+            assert!(play_changed_jlards_rotation(&ids(&["jlorejlards-009"])).is_empty());
+            assert!(play_changed_jlards_rotation(&[]).is_empty());
+        }
+
+        #[test]
+        fn a_jlards_failure_prints_a_reproduce_line_that_replays_it() {
+            register_all();
+            let play = |seed: u32| fuzz_jlards_deal(seed, (Vec::new(), Vec::new()), seatless);
+            let (seed, failure) = (1..=SWEEP_SEEDS)
+                .find_map(|seed| play(seed).err().map(|failure| (seed, failure)))
+                .expect("a Jlards seed must fail under the seatless probe reducer");
+            assert_eq!(failure.start, StartKind::Jlards);
+            assert!(failure.forced.is_empty());
+            let text = report(std::slice::from_ref(&failure), 1, 0.0);
+            assert!(
+                text.contains(&format!(
+                    "  reproduce: cargo jackioh fuzz --from {seed} --seeds 1 --jlards"
+                )),
+                "{text}"
+            );
+            assert!(!text.contains("--cards"), "{text}");
+            assert!(
+                text.contains("Reproduce one seed with: cargo jackioh fuzz --from <seed> --seeds 1 --jlards"),
+                "{text}"
+            );
+            assert!(text.contains("\n  \"jlards\": "), "{text}");
+            let again = play(seed).err().expect("the reproduce line replays the failure");
+            assert_eq!(again.message, failure.message);
+            assert_eq!(again.start, StartKind::Jlards);
         }
 
         #[test]
