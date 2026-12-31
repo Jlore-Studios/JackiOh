@@ -20353,6 +20353,8 @@
       "suggestion": true
     },
     "10643": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T17:33:47Z",
@@ -20366,8 +20368,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pin the solver's lane-word list to its spec row\"} -->\n- The lane-word list is now pinned to the spec, mirroring the keyword guard from #10540.\n- **What changed**\n- - [spec/17-puzzles.md](/home/runner/work/_temp/work/item-10629/spec/17-puzzles.md): the `SOLVER_LANE_WORDS` \u00a717.4 row now enumerates the 11 words after a colon: lane, adjacent, neighbo, beside, left, right, opposite, across, middle, random, zone.\n- - [config.rs](/home/runner/work/_temp/work/item-10629/crates/run/src/config.rs): doc comment on `SOLVER_LANE_WORDS` points at the \u00a717.4 row and the pinning test; values byte-identical.\n- - [solve_tests.rs](/home/runner/work/_temp/work/item-10629/crates/run/src/puzzle/solve_tests.rs): new `solver_lane_words_match_the_spec_row` test beside the keywords test \u2014 constant, restated list, and row compared as sets with duplicate guards, whole-string comparison.\n- **How I tested it**\n- - `cargo test -p jackioh-run solver_lane_` \u2014 both lane tests pass.\n- - `cargo test -p jackioh-run puzzle::` \u2014 99 passed, 0 failed.\n- - `cargo jackioh spec check` \u2014 ok (4866 rulings). `cargo fmt --check` \u2014 clean.\n- - Mutation probes: renaming a restated word fails the test; swapping first/last words stays green (tree restored after each).\n- **Decisions** (all per the plan, no departures): kept `neighbo` verbatim as a deliberate substring stem; order-insensitive `BTreeSet` comparison; a copied ~45-line test instead of a shared helper; no behavioral or ruling changes.\n- **Reviewer note**: `cargo clippy -p jackioh-run --all-targets -- -D warnings` fails on a pre-existing dead-code error (`chooser_options` never used, [view_for.rs](/home/runner/work/_temp/work/item-10629/crates/engine/src/view_for.rs:2321)). I reproduced it on the clean base via `git stash`, so it's\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10629 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10629/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10629,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T18:26:55Z",
         "from_run": "53009291620",
         "gates": [
           {
@@ -20491,7 +20496,14 @@
         "source": "build",
         "until": "2026-12-31T18:55:44Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-31T18:25:44Z",
+      "run_id": "pending:9accb9f5-1798741584",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T18:26:55Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48966,9 +48978,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T18:22:56Z",
+    "at": "2026-12-31T18:26:55Z",
     "url": "",
-    "what": "plan #10641 on claude-3"
+    "what": "review #10643 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-31T18:13:59Z",
