@@ -16228,6 +16228,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T09:38:59Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-6` (claude, opus) rejected it: `crates/server/README.md:362`: The server's contract for this route is now wrong: the row for `/api/battlegrounds/lobbies/...` lists every `details.reason` a ref"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
