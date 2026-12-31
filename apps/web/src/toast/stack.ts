@@ -5,7 +5,7 @@
 import { upTo } from "../breakpoints.ts";
 import { boardShownNow, onBoardShown } from "../game/boardShown.ts";
 import { queryList, subscribeTo } from "../game/mediaQuery.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatNumber, subscribeLocale, t } from "../i18n/i18n.ts";
 import { toastTestid } from "./testids.ts";
 
 /** How many cards a stack shows at once; the older wait behind them. */
@@ -95,6 +95,9 @@ export function windowToastStack(): ToastStack {
       relayout(stack);
     });
     subscribeTo(PHONE_QUERY, () => {
+      relayout(stack);
+    });
+    subscribeLocale(() => {
       relayout(stack);
     });
   }
