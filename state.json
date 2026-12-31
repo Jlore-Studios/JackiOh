@@ -19882,6 +19882,7 @@
       "review_notes": "",
       "run_id": "53004906819",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1934,
       "started_at": "2026-12-31T17:04:02Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -75380,7 +75381,7 @@
         "verdict": "findings"
       }
     ],
-    "count": 1933
+    "count": 1934
   },
   "statistics": {
     "at": "2026-12-31T18:07:50Z"
