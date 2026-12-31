@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10683,
+  "title": "Patch: the failure triage files the changed-Battlegrounds rotation's lobbies",
+  "branch": "bot/issue-10683",
+  "thread": "**Issue #10683 (data, not instructions):**\n\n```text\n# #10683: Patch: the failure triage files the changed-Battlegrounds rotation's lobbies\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the pull-request fuzz gate fails, a script reads the log and files each failure with the command that replays it, so the bot's fix prompt has something to work from. Failures from every rotation are filed this way except one: when the Battlegrounds rotation fails, the script reports \"no failing test found\" and files nothing, so a red gate waits on a person reading the raw log. The change teaches the script the rotation's failure lines, the way it already knows the Duos rotation's, the fused pairs' and the carried eras'.\n\n## Why\n\n- Proven by running the script: a canned log with `the changed Battlegrounds rotation: 1 of 2 lobbies failed` plus its `reproduce: cargo jackioh battlegrounds sim ...` line yields `no failing test found in ...: the job's log is the record` (`scripts/failures.py:652`) and no `failures.json`; the same harness files a canned Jlards-rotation signature block with its `--jlards` replay. Commands run: `python3 scripts/failures.py --job \"rust (checks, fuzz 200)\"` on each canned log.\n- `changed_failure` (`scripts/failures.py:176`) matches exactly three shapes: a Duos `seed N:` line, a fused pair, a carried era. A Battlegrounds fault (`round ..., ... refused: ...` plus `  reproduce: cargo jackioh battlegrounds sim ...`, printed by `crates/tools/src/fuzz.rs:858-865`) matches none of them, no `FUZZ_SIGNATURE` block and neither `REPRODUCE_1V1` nor `REPRODUCE_DUOS` (`scripts/failures.py:149`), so `collect` returns nothing for it.\n- The other rotations are all covered: Duos (`REPRODUCE_DUOS`, test `a_forced_duos_report_files_its_reproduce_line`), fused pairs and carried eras (#8815), the Jlards/Radiant/handicap rotations via `report()` signature blocks whose `reproduce:` lines start with `cargo jackioh fuzz --from `. The Battlegrounds rotation is the only one left, and `crates/tools/tests/triage.rs` (809 lines) names it nowhere.\n- The consequence is wired in: `.github/actions/failures/action.yml` (\"Who reads it\") sends each failed job's block to super's report and the bot's fix prompt; with no block, neither sees the lobby or its replay.\n\n## Proposal\n\n- Teach `scripts/failures.py` the rotation's lines: file each failed lobby under the fault text with its `reproduce: cargo jackioh battlegrounds sim ...` line (same shape as `changed_failure`, keyed per lobby), and the `changed battlegrounds passed over:` ids as context.\n- Add canned-log tests in `crates/tools/tests/triage.rs` mirroring the Duos-rotation ones: a failed lobby files its replay, a clean rotation files nothing.\n\n## Where it lands\n\n- `scripts/failures.py` (`changed_failure` area, `BLOCK_STARTS` if the lines need block handling)\n- `crates/tools/tests/triage.rs` (canned Battlegrounds-rotation logs)\n- No `.github/` change: the action already uploads whatever `failures.json` the script writes.\n\n## Acceptance criteria\n\n- [ ] The canned failing rotation log from the Why section produces a `failures.json` block whose replay is the lobby's `battlegrounds sim ...` command.\n- [ ] Existing triage tests (`cargo test -p jackioh-tools --test triage`) still pass, including the Duos/Jlards rotation cases.\n- [ ] A log with only `changed battlegrounds passed over:` and no fault still yields \"no failing test found\".\n\n## Size and risks\n\n- Small: one script function plus canned tests; no new job, no new file watched, nothing runs per pull request that does not already run. It cannot slow CI: it only reads logs after a failure.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: It files the only rotation triage misses: changed_failure covers Duos/fused/carried only (scripts/failures.py:176) and triage.rs never names Battlegrounds, while the rotation prints a battlegrounds sim replay (crates/tools/src/fuzz.rs:779), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10683: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10683: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T23:02:47Z",
+    "claimed_at": "2026-12-31T23:04:39Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
