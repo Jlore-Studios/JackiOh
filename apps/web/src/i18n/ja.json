@@ -1939,7 +1939,6 @@
   "Numbers": "数字",
   "Answers": "答え",
   "Right answers in a row: {count}": "連続正解：{count}",
-  "Time left: {seconds}": "残り時間：{seconds}",
   "Stop": "止める",
   "Choose {range}: {count} chosen": "{range}個を選ぶ：{count}個選択済み",
   "The board this leaves: {board}": "この選択で残る盤面：{board}",

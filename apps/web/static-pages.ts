@@ -450,7 +450,9 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
         "<p>If you play online without an account, we make one for your device: a random name like Guest#12, a " +
         "hash of the key your browser keeps (never the key itself), confirmation that you&rsquo;re " +
         `${String(MIN_ACCOUNT_AGE_YEARS)} or older, the Terms you agreed to, when it was made and last used, and ` +
-        "your matches and how you play. We don&rsquo;t ask for your name or email.</p>" +
+        "your matches and how you play. We don&rsquo;t ask for your name or email. During a game we also keep a " +
+        "hash of the IP address you play from, so that one network can&rsquo;t take every place, and delete it " +
+        "soon after the game. We do the same for an account that isn&rsquo;t active yet.</p>" +
         "<p>For daily games, your notification settings (email on or off, and when we last emailed you or " +
         "sent a push) and, for each device you turn notifications on for, its push subscription: its push " +
         "service&rsquo;s address and keys.</p>" +

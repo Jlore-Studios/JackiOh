@@ -60,7 +60,7 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   "2026-12-30/2026-12-28": "db999e36e6af0efc5728473adc871b728d70ac94fd87b337bcc198187121e986",
   // R10420007: play without an account: what a device's account keeps, Cloudflare's check, and the AI opponents of
   // Casual and of an unranked Battlegrounds lobby.
-  "2026-12-31/2026-12-31": "e02403baaf705b8e0eb8b2a6e815f809d115789f7bd099d8e8627360108ec6a4",
+  "2026-12-31/2026-12-31": "b29474851831ed00b747079ec4d33e3d3e30922c8b5913dc2f357b97c1a7e45b",
 };
 
 /**
@@ -179,7 +179,7 @@ describe("the privacy policy", () => {
   it("R10420007 the policy says what a device's account keeps, for how long, and that Cloudflare runs the check", () => {
     render(<PrivacyRoute />);
     expect(region("What we collect")).toHaveTextContent(
-      `If you play online without an account, we make one for your device: a random name like Guest#12, a hash of the key your browser keeps (never the key itself), confirmation that you’re ${String(MIN_ACCOUNT_AGE_YEARS)} or older, the Terms you agreed to, when it was made and last used, and your matches and how you play. We don’t ask for your name or email.`,
+      `If you play online without an account, we make one for your device: a random name like Guest#12, a hash of the key your browser keeps (never the key itself), confirmation that you’re ${String(MIN_ACCOUNT_AGE_YEARS)} or older, the Terms you agreed to, when it was made and last used, and your matches and how you play. We don’t ask for your name or email. During a game we also keep a hash of the IP address you play from, so that one network can’t take every place, and delete it soon after the game. We do the same for an account that isn’t active yet.`,
     );
     expect(region("Who sees it")).toHaveTextContent(
       "Before you first play online without an account, Cloudflare checks that you’re not a program. To do that, it sees your IP address and details of your browser.",

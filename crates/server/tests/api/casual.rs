@@ -8,11 +8,14 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use jackioh_server::actor::ws_server::{WS_CLOSE, WS_SUBPROTOCOL};
+use jackioh_server::api::codes::{MintDeps, MintInput, mint_invite_code};
+use jackioh_server::api::crypto::hashes_for_pepper;
 use jackioh_server::api::queue::try_pair;
 use jackioh_server::app::{App, SOCKET_PATHS, now_ms};
 use jackioh_server::bot_api::token_hash;
 use jackioh_server::config::{
     DEVICE_ACCOUNTS_IN_GAMES_MAX, MAX_FAIR_GAP, MIN_ACCOUNT_AGE_YEARS, READY_DECKS, TERMS_VERSION,
+    VISITOR_NETWORK_KEEP_MS, VISITORS_PER_NETWORK_IN_GAMES_MAX,
 };
 use jackioh_server::db::store::{MatchRow, ProfileStatus, QueueMode, TermsSource, TicketStatus};
 use jackioh_server::device_accounts::{WS_DEVICE_PROTOCOL_PREFIX, store::DeviceAccount};
@@ -22,7 +25,7 @@ use crate::actor::duos::{PROMPTLY, Served, WsClient, serve};
 use crate::api::bot_people::{admit, bot_of, bot_queue, opt_in, relink, save_trio};
 use crate::api::bots::{BotSpec, give_trio, new_bot, pass, past_any_fallback};
 use crate::support::common::{api, api_expect, code_is, seeded};
-use crate::support::deps::{json_request, send};
+use crate::support::deps::{DEFAULT_TEST_IP, json_request, send};
 use crate::support::store::{Account, account, fake_lock, q, uuid};
 use crate::support::test_app::{TestAppOptions, test_app_with};
 
@@ -69,7 +72,18 @@ pub(crate) async fn as_guest(
     path: &str,
     body: Value,
 ) -> (u16, Value) {
-    let mut request = json_request(method, path, &body, None, None);
+    as_guest_from(app, guest, DEFAULT_TEST_IP, method, path, body).await
+}
+
+pub(crate) async fn as_guest_from(
+    app: &Arc<App>,
+    guest: &Guest,
+    ip: &str,
+    method: &str,
+    path: &str,
+    body: Value,
+) -> (u16, Value) {
+    let mut request = json_request(method, path, &body, None, Some(ip));
     let header = format!("Device {}", guest.key).parse().expect("a header");
     request.headers_mut().insert("authorization", header);
     let (status, _, body) = send(app, request).await;
@@ -444,20 +458,185 @@ async fn r10418001_no_ai_opponent_in_casual_while_guest_play_is_off() {
 #[tokio::test]
 async fn r10418001_a_full_cap_leaves_the_device_account_waiting_and_the_person_queued() {
     let app = casual_app().await;
-    let seated: Vec<String> = (0..DEVICE_ACCOUNTS_IN_GAMES_MAX).map(|n| format!("seated-{n}")).collect();
-    app.seats.note_devices(seated.iter().map(String::as_str));
-    for id in &seated {
-        app.seats.reserve(&[id], Seat::Match(format!("m-{id}"))).expect("a seat").commit();
-    }
+    let seated = fill_every_place(&app);
     let guest = guest(&app, 1).await;
     let ada = account(&app, 1, "Ada").await;
     guest_queues(&app, &guest, random()).await;
     queues(&app, &ada, random()).await;
     assert!(waits(&app, &guest.id).await && waits(&app, &ada.id).await, "neither lost their place");
 
-    app.seats.release(&seated[0], &Seat::Match(format!("m-{}", seated[0])));
+    frees(&app, &seated[0]);
     assert_eq!(sweep(&app).await, 1);
     assert_eq!(met(&app, &guest.id).await, Some(ada.id.clone()));
+}
+
+/// The network the server hashes `ip` to.
+pub(crate) fn network_of(app: &App, ip: &str) -> String {
+    hashes_for_pepper(&app.env.code_pepper).ip(ip)
+}
+
+/// Seats `count` visitors of `network`, each in a game of its own that is in the ledger alone; their ids.
+pub(crate) fn seat_visitors(app: &App, network: &str, count: usize) -> Vec<String> {
+    let ids: Vec<String> = (0..count).map(|n| format!("seated-{network}-{n}")).collect();
+    for id in &ids {
+        app.seats.hear_visitor(id, network, now_ms());
+        app.seats.reserve(&[id], Seat::Match(format!("m-{id}"))).expect("a seat").commit();
+    }
+    ids
+}
+
+/// Every guest place taken, by networks nobody else here is on.
+pub(crate) fn fill_every_place(app: &App) -> Vec<String> {
+    let mut left = DEVICE_ACCOUNTS_IN_GAMES_MAX;
+    let mut seated = Vec::new();
+    while left > 0 {
+        let count = left.min(VISITORS_PER_NETWORK_IN_GAMES_MAX);
+        seated.extend(seat_visitors(app, &format!("far-{left}"), count));
+        left -= count;
+    }
+    seated
+}
+
+pub(crate) fn frees(app: &App, id: &str) {
+    app.seats.release(id, &Seat::Match(format!("m-{id}")));
+}
+
+const ELSEWHERE: &str = "198.51.100.9";
+
+async fn guest_queues_from(app: &Arc<App>, guest: &Guest, ip: &str) {
+    let (status, body) = as_guest_from(app, guest, ip, "POST", QUEUE, random()).await;
+    assert_eq!(status, 200, "{body}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10639000_a_network_at_its_share_waits_and_holds_nobody_up() {
+    let app = casual_app().await;
+    new_bot(&app, BotSpec::rated(1000.0)).await;
+    let seated = seat_visitors(&app, &network_of(&app, DEFAULT_TEST_IP), VISITORS_PER_NETWORK_IN_GAMES_MAX);
+    let [oldest, away] = [guest(&app, 1).await, guest(&app, 2).await];
+    let ada = account(&app, 1, "Ada").await;
+    guest_queues(&app, &oldest, random()).await;
+    pass(10).await;
+    queues(&app, &ada, random()).await;
+    assert!(waits(&app, &oldest.id).await && waits(&app, &ada.id).await, "neither lost their place");
+
+    // The ones behind it meet, and it gets no AI opponent either.
+    guest_queues_from(&app, &away, ELSEWHERE).await;
+    assert_eq!(met(&app, &away.id).await, Some(ada.id.clone()));
+    waited(&app, &oldest.id, past_any_fallback()).await;
+    assert_eq!(sweep(&app).await, 0);
+    assert!(waits(&app, &oldest.id).await);
+
+    frees(&app, &seated[0]);
+    assert_eq!(sweep(&app).await, 1, "the last place of its network");
+    assert!(game_of(&app, &oldest.id).await.is_some());
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10639000_a_pending_account_is_counted_and_an_active_one_is_not() {
+    let app = casual_app().await;
+    seat_visitors(&app, &network_of(&app, DEFAULT_TEST_IP), VISITORS_PER_NETWORK_IN_GAMES_MAX - 1);
+    let pat = seeded(&app, 1, "Pat", "pending").await;
+    agrees(&app, &pat.id).await;
+    let guest = guest(&app, 1).await;
+    let people = [account(&app, 2, "Ada").await, account(&app, 3, "Bea").await, account(&app, 4, "Cy").await];
+
+    // Pat takes the network's last place, so the guest waits, and two people on that network do not.
+    queues(&app, &pat, random()).await;
+    queues(&app, &people[0], random()).await;
+    assert_eq!(met(&app, &pat.id).await, Some(people[0].id.clone()));
+    guest_queues(&app, &guest, random()).await;
+    queues(&app, &people[1], random()).await;
+    assert!(waits(&app, &guest.id).await && waits(&app, &people[1].id).await);
+    queues(&app, &people[2], random()).await;
+    assert_eq!(met(&app, &people[1].id).await, Some(people[2].id.clone()));
+
+    // Pat redeems a code in the middle of the game, which frees the place.
+    let minted = mint_invite_code(
+        MintDeps { db: &app.db, code_pepper: &app.env.code_pepper },
+        MintInput { max_uses: None, expires_at: None },
+    )
+    .await
+    .expect("a code");
+    let body = json!({ "code": minted.formatted });
+    api_expect(200, &app, "POST", "/api/codes/redeem", &pat.token, body).await;
+    assert!(app.seats.of(&pat.id).is_some(), "still in the game");
+    let dee = account(&app, 5, "Dee").await;
+    queues(&app, &dee, random()).await;
+    assert_eq!(met(&app, &guest.id).await, Some(dee.id.clone()));
+
+    // An account activated while a request of its own named it a visitor is held out by nothing either.
+    let [eve, flo] = [account(&app, 6, "Eve").await, account(&app, 7, "Flo").await];
+    app.seats.hear_visitor(&eve.id, &network_of(&app, DEFAULT_TEST_IP), now_ms());
+    assert!(!app.seats.have_room_for(&[&eve.id]));
+    queues(&app, &eve, random()).await;
+    queues(&app, &flo, random()).await;
+    assert_eq!(met(&app, &eve.id).await, Some(flo.id.clone()));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10639000_a_restart_counts_each_networks_places_again() {
+    let app = casual_app().await;
+    let pat = seeded(&app, 1, "Pat", "pending").await;
+    agrees(&app, &pat.id).await;
+    queues(&app, &pat, random()).await;
+    for n in 1..VISITORS_PER_NETWORK_IN_GAMES_MAX as u32 {
+        guest_queues(&app, &guest(&app, n).await, random()).await;
+    }
+    let kept = fake_lock(&app).await.tables.guest_places.clone();
+    assert_eq!(kept.len(), VISITORS_PER_NETWORK_IN_GAMES_MAX, "every place, Pat's included");
+    let network = network_of(&app, DEFAULT_TEST_IP);
+    assert!(kept.iter().all(|place| place.network == network && place.network != DEFAULT_TEST_IP));
+
+    let again = test_app_with(TestAppOptions {
+        env: vec![("GUEST_PLAY".to_string(), "on".to_string())],
+        db: Some(app.db.clone()),
+        ..TestAppOptions::default()
+    })
+    .await;
+    jackioh_server::seats::boot(&again).await.expect("the ledger boots");
+    let [next, away] = [guest(&again, 50).await, guest(&again, 51).await];
+    let ada = account(&again, 2, "Ada").await;
+    guest_queues(&again, &next, random()).await;
+    queues(&again, &ada, random()).await;
+    assert!(waits(&again, &next.id).await && waits(&again, &ada.id).await, "the network is still full");
+    guest_queues_from(&again, &away, ELSEWHERE).await;
+    assert_eq!(met(&again, &away.id).await, Some(ada.id.clone()), "and another gets in");
+    assert!(waits(&again, &next.id).await);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10639000_a_network_is_forgotten_once_its_place_is_free() {
+    let app = casual_app().await;
+    let [one, two, starting] = [guest(&app, 1).await, guest(&app, 2).await, guest(&app, 3).await];
+    guest_queues(&app, &one, random()).await;
+    guest_queues(&app, &two, random()).await;
+    let held = async || -> Vec<String> {
+        let data = fake_lock(&app).await;
+        data.tables.guest_places.iter().map(|place| place.profile_id.clone()).collect()
+    };
+    pass(10).await;
+    jackioh_server::seats::reconcile(&app).await;
+    assert_eq!(held().await.len(), 2, "both are in the game");
+
+    let id = game_of(&app, &one.id).await.expect("the match").id;
+    app.matches.stop(&id).await;
+    q!(app, matches_finish(&id, now_ms()));
+    for who in [&one, &two] {
+        q!(app, profiles_set_in_match(&who.id, None));
+    }
+    // One whose game is about to be recorded: kept after the tick's read began.
+    q!(app, guest_places_keep(&starting.id, &network_of(&app, DEFAULT_TEST_IP), now_ms() + 1));
+    jackioh_server::seats::reconcile(&app).await;
+    assert_eq!(held().await, std::slice::from_ref(&starting.id));
+
+    // In memory no longer than it is of use.
+    let share = seat_visitors(&app, &network_of(&app, DEFAULT_TEST_IP), VISITORS_PER_NETWORK_IN_GAMES_MAX);
+    assert!(!app.seats.have_room_for(&[&one.id]) && share.len() == VISITORS_PER_NETWORK_IN_GAMES_MAX);
+    pass(VISITOR_NETWORK_KEEP_MS + 1_000).await;
+    jackioh_server::seats::reconcile(&app).await;
+    assert!(app.seats.have_room_for(&[&one.id]), "met again, the store says who they are");
+    assert!(held().await.is_empty());
 }
 
 #[tokio::test(start_paused = true)]
