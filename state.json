@@ -17810,6 +17810,13 @@
     "10573": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T13:20:30Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line fires: outside crates/engine and crates/ai, single-crate validation helper, no migration or scale, so medium."
+      },
       "kind": "build",
       "live": "building",
       "owner": "muse-2",
