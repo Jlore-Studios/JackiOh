@@ -19820,7 +19820,16 @@
       "failures": 0,
       "feedback_since": "2026-12-31T15:35:06Z",
       "issue": 10598,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "50b2c953ecbd13899c6304f6cd0619c19a5dce59",
+        "tiers": {}
+      }
     },
     "8286": {
       "action": "build",
