@@ -21229,6 +21229,8 @@
       "taken_asks": []
     },
     "10662": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T19:19:48Z",
@@ -21242,8 +21244,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the prompt dialog's two Time-left clocks read one way\"} -->\n- The prompt dialog now has one Time-left clock shape: the sequence question's streak clock reads through the prompt clock's presentation.\n- What changed and why:\n- - [PromptCountdown.tsx](/home/runner/work/_temp/work/item-10650/apps/web/src/game/PromptCountdown.tsx) gained a small shared readout, `PromptClockWords`, that takes whole seconds and renders the label/value spans. `PromptCountdown` converts its `endsAt` to seconds (`Math.ceil`, identical to today's\u2026\n- - [Prompt.tsx](/home/runner/work/_temp/work/item-10650/apps/web/src/game/Prompt.tsx): `SequenceCountdown` keeps its `prompt-sequence-clock` testid and `data-seconds` but adopts `prompt-clock`, `role=\"timer\"`, `aria-label`, and the shared readout. Same window and host-answered Stop at 0; dropped the\u2026\n- - [prompt.css](/home/runner/work/_temp/work/item-10650/apps/web/src/game/prompt.css): deleted the old `.prompt > .prompt-sequence-clock` rule and its bare-layout `:is()` entry; the existing `.prompt .prompt-clock` rule (with `tabular-nums`) covers the element.\n- - Deleted `\"Time left: {seconds}\"` from all 11 locale tables; one `Time left` key covers the dialog.\n- - Tests: updated the R1563006 tick wording and en/zh-CN wording assertions, and added a parity test holding that a sequence clock and a deadline clock with equal seconds render identical label, value, role, and shape.\n- How I tested it (commands I ran, what they printed):\n- - `pnpm --dir apps/web test src/game/Prompt.test.tsx` \u2014 86 passed, including the new parity test.\n- - `pnpm --dir apps/web test src/game/PromptE18.test.tsx src/game/DeadlineCountdown.test.tsx src/game/Clock.test.tsx src/typography.test.ts` \u2014 157 passed, no changes needed to Deadline/Clock suites.\n- - `pnpm --dir apps/web test src/i18n/locale-format.test.ts src/i18n/language-data.test.ts src/i18n/i18n.test.ts` \u2014 194 passed.\n- - `pnpm --dir apps/web typecheck` \u2014 passed, but only with `NODE_OPTIONS=--max-old-space-size=8192`; the default ~2GB heap OOMs and core-dumps on this box, which is an environment quirk rather than a code problem.\n- - `pnpm exec eslint` on the five touched TS/TSX/test files \u2014 clean; `cargo fmt --check` \u2014 clean; `cargo jackioh spec check` \u2014 ok (4873 rulings, 10885 proofs).\n- Decisions the issue left open, and what I rejected:\n- - Kept the distinct `prompt-sequence-clock` testid (same attribute structure, different value): the two clocks never render together, and distinct testids keep the R79 and R1563006 assertions separable.\n- - Shared one presentational fragment in `PromptCountdown.tsx` instead of duplicating markup in `Prompt.tsx`, matching the maintainers' pattern behind #10538/#10539/#10613.\n- - Removed `.prompt-sequence-clock` from the bare-layout `:is()` list too, not just the deleted rule, so no dead selector stays behind.\n- - Left `locale-format.test.ts`'s hardcoded `handRolledSeconds` fixtures alone: they test the scanner, not the dialog.\n- - zh-CN now renders `\u5269\u4f59\u65f6\u95f4 1:00` (label plus JSX space plus value) instead of `\u5269\u4f59\u65f6\u95f4\uff1a1:00`; the E18 test asserts the label span and the exact joined string, verified by running it.\n- - No SPEC or ruling change: R1563006/R268/R79 semantics are untouched.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10650 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10650/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10650,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T20:13:47Z",
         "from_run": "53024256510",
         "gates": [
           {
@@ -21362,7 +21367,14 @@
         "source": "build",
         "until": "2026-12-31T20:39:43Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-31T20:09:43Z",
+      "run_id": "pending:363f45a8-1798747989",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T20:13:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -49888,9 +49900,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T20:06:36Z",
+    "at": "2026-12-31T20:13:47Z",
     "url": "",
-    "what": "build #10660 on muse-1"
+    "what": "review #10662 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-31T19:48:46Z",
