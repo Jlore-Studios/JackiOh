@@ -14919,6 +14919,15 @@
     },
     "10520": {
       "action": "build",
+      "archived": {
+        "at": "2026-12-31T07:43:48Z",
+        "branch": "bot/issue-10520",
+        "head": "55b4ab3a8651f5479354f10fedf11e7821daf5e8",
+        "issue": 10520,
+        "item": 10529,
+        "pr": 10529,
+        "why": "Mirror the jlards wave into bot/tests/test_fuzz_slice.py (bot/ is forbidden to the night bot, so this needs a person): in FAKE, classify the wave as jlards when --jlards is in args (line 39) and read FAKE_FAILS[\"jlards\"]; do the same in played() (line 91); update test_the_shards_play_every_seed_of_each_wave_once_for_any_count with the jlards leg (1..DUOS_SEEDS over the shards) and test_a_clean_shard_says_so_and_never_needs_the_base to expect the fourth run (\"jlards\", 51, 50); add a blamed case (jlards seed fails head, passes base, judge fails with cargo jackioh fuzz --jlards --from N --seeds 1) and an excused case (fails both with the same signature, judge passes as main's). Then run cd bot && python3 -m unittest discover -s tests -t . -p test_fuzz_slice.py until 12/12 green. Still a person's follow-up per issue #10520: the daily super run's full Jlards share under .github/ (super.yml plays only fuzz, fuzz --handicap, fuzz --duos)."
+      },
       "asks": [],
       "died": 0,
       "difficulty_by": {
@@ -14928,8 +14937,6 @@
         "tier": "medium",
         "why": "Only two files change and neither is engine rules, the AI, a cross-crate design, a migration, or a 40-file change, so no hard line holds."
       },
-      "failures": 0,
-      "forced": false,
       "handoff": {
         "at": "2026-12-31T07:11:57Z",
         "family": "muse",
@@ -14940,13 +14947,9 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the merge queue's fuzz slice plays the Jlards wave\"} -->\n- The merge queue's fuzz slice now plays a fourth `jlards` wave at Duos scale, so a change that breaks Jlards fails the queue with a `--jlards` replay instead of reddening the next daily run.\n- Changed:\n- - [scripts/fuzz-slice.sh](/home/runner/work/_temp/work/item-10520/scripts/fuzz-slice.sh): `WAVES` gains `jlards`, `wave_args` maps it to `--jlards`, and its leg uses `DUOS_SEEDS` (50\u2013100 seeds a shard over 4 shards). The `judge` loop needed no change: it already routes through `wave_args`, and repr\u2026\n- - [scripts/ci-shards.toml](/home/runner/work/_temp/work/item-10520/scripts/ci-shards.toml): `[fuzz]` comment only \u2014 per-shard shape is now 400 + 400 + 50 + 50.\n- How I tested it:\n- - Scratch suite in `$TMPDIR` (extended copy of the committed stand-in with a `jlards` wave, never in `bot/`): 3/3 green \u2014 4 shards cover 1..`DUOS_SEEDS` of Jlards exactly once, a Jlards seed the base passes on fails `judge` with `cargo jackioh fuzz --jlards --from 9 --seeds 1`, and one the base fai\u2026\n- - `cargo test -p jackioh-tools --test triage`: 20 passed, 0 failed, unchanged.\n- - `bash -n`, `shellcheck`, and `cargo fmt --check`: clean. No other file pins the wave list, and the shard count stays 4 so the matrix pin is unaffected.\n- Decisions: reused `DUOS_SEEDS` instead of a new env var because a new var would need forbidden `.github/` changes, for no gain; kept the `<wave> <seed>` line format so triage's `fuzz-jlards` flow stays compatible. I skipped a local release per-seed timing because no built binary exists here and loc\u2026\n- A person still needs to mirror the stand-in into `bot/tests/test_fuzz_slice.py` (FAKE and `played()` learn `jlards`, shard expectations updated, blamed + excused Jlards cases added) \u2014 `bot/` is forbidden to me. Until then 5 of its tests fail, and I verified every one is just the old stand-in misrea\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10520 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10520/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "interruptions": 0,
-      "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "muse-4",
-      "owner_since": "2026-12-31T06:29:13Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-31T07:15:13Z",
       "planned_by": "`muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-4",
@@ -14954,16 +14957,11 @@
       "pr": 10529,
       "provider": "muse-4",
       "question": "",
-      "queued_at": "2026-12-31T06:29:31Z",
-      "requested_by": "jgoetzmann-bot",
-      "round_tier": "medium",
       "run_id": "52917026900",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T06:36:24Z",
-      "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [],
-      "verdict_rounds": 0
+      "taken_asks": []
     },
     "10521": {
       "action": "plan",
@@ -15283,9 +15281,16 @@
     },
     "10529": {
       "action": "review",
+      "archived": {
+        "at": "2026-12-31T07:43:48Z",
+        "branch": "bot/issue-10520",
+        "head": "55b4ab3a8651f5479354f10fedf11e7821daf5e8",
+        "issue": 10520,
+        "pr": 10529,
+        "why": "Mirror the jlards wave into bot/tests/test_fuzz_slice.py (bot/ is forbidden to the night bot, so this needs a person): in FAKE, classify the wave as jlards when --jlards is in args (line 39) and read FAKE_FAILS[\"jlards\"]; do the same in played() (line 91); update test_the_shards_play_every_seed_of_each_wave_once_for_any_count with the jlards leg (1..DUOS_SEEDS over the shards) and test_a_clean_shard_says_so_and_never_needs_the_base to expect the fourth run (\"jlards\", 51, 50); add a blamed case (jlards seed fails head, passes base, judge fails with cargo jackioh fuzz --jlards --from N --seeds 1) and an excused case (fails both with the same signature, judge passes as main's). Then run cd bot && python3 -m unittest discover -s tests -t . -p test_fuzz_slice.py until 12/12 green. Still a person's follow-up per issue #10520: the daily super run's full Jlards share under .github/ (super.yml plays only fuzz, fuzz --handicap, fuzz --duos)."
+      },
       "asks": [],
       "difficulty": "medium",
-      "failures": 0,
       "feedback_since": "2026-12-31T06:36:24Z",
       "handoff": {
         "at": "2026-12-31T07:11:57Z",
@@ -15297,15 +15302,12 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the merge queue's fuzz slice plays the Jlards wave\"} -->\n- The merge queue's fuzz slice now plays a fourth `jlards` wave at Duos scale, so a change that breaks Jlards fails the queue with a `--jlards` replay instead of reddening the next daily run.\n- Changed:\n- - [scripts/fuzz-slice.sh](/home/runner/work/_temp/work/item-10520/scripts/fuzz-slice.sh): `WAVES` gains `jlards`, `wave_args` maps it to `--jlards`, and its leg uses `DUOS_SEEDS` (50\u2013100 seeds a shard over 4 shards). The `judge` loop needed no change: it already routes through `wave_args`, and repr\u2026\n- - [scripts/ci-shards.toml](/home/runner/work/_temp/work/item-10520/scripts/ci-shards.toml): `[fuzz]` comment only \u2014 per-shard shape is now 400 + 400 + 50 + 50.\n- How I tested it:\n- - Scratch suite in `$TMPDIR` (extended copy of the committed stand-in with a `jlards` wave, never in `bot/`): 3/3 green \u2014 4 shards cover 1..`DUOS_SEEDS` of Jlards exactly once, a Jlards seed the base passes on fails `judge` with `cargo jackioh fuzz --jlards --from 9 --seeds 1`, and one the base fai\u2026\n- - `cargo test -p jackioh-tools --test triage`: 20 passed, 0 failed, unchanged.\n- - `bash -n`, `shellcheck`, and `cargo fmt --check`: clean. No other file pins the wave list, and the shard count stays 4 so the matrix pin is unaffected.\n- Decisions: reused `DUOS_SEEDS` instead of a new env var because a new var would need forbidden `.github/` changes, for no gain; kept the `<wave> <seed>` line format so triage's `fuzz-jlards` flow stays compatible. I skipped a local release per-seed timing because no built binary exists here and loc\u2026\n- A person still needs to mirror the stand-in into `bot/tests/test_fuzz_slice.py` (FAKE and `played()` learn `jlards`, shard expectations updated, blamed + excused Jlards cases added) \u2014 `bot/` is forbidden to me. Until then 5 of its tests fail, and I verified every one is just the old stand-in misrea\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10520 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10520/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10520,
-      "kind": "review",
       "live": "reviewing",
-      "pending_request": false,
       "provider": "muse-4",
-      "queued_at": "2026-12-31T07:15:34Z",
+      "question": "Mirror the jlards wave into bot/tests/test_fuzz_slice.py (bot/ is forbidden to the night bot, so this needs a person): in FAKE, classify the wave as jlards when --jlards is in args (line 39) and read FAKE_FAILS[\"jlards\"]; do the same in played() (line 91); update test_the_shards_play_every_seed_of_each_wave_once_for_any_count with the jlards leg (1..DUOS_SEEDS over the shards) and test_a_clean_shard_says_so_and_never_needs_the_base to expect the fourth run (\"jlards\", 51, 50); add a blamed case (jlards seed fails head, passes base, judge fails with cargo jackioh fuzz --jlards --from N --seeds 1) and an excused case (fails both with the same signature, judge passes as main's). Then run cd bot && python3 -m unittest discover -s tests -t . -p test_fuzz_slice.py until 12/12 green. Still a person's follow-up per issue #10520: the daily super run's full Jlards share under .github/ (super.yml plays only fuzz, fuzz --handicap, fuzz --duos).",
       "run_id": "52922199798",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T07:17:04Z",
-      "stop_requested": false,
       "taken_asks": [],
       "votes": {
         "approvals": [],
