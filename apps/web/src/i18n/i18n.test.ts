@@ -1180,6 +1180,13 @@ describe("R711000 internationalisation and reader language", () => {
         "Sonraki Büyü Yankı +1 kazanır",
         "Kez (2)",
       ],
+      vi: [
+        "Gây 2 sát thương lên mọi kẻ địch. Anh Hùng của bạn nhận 2 Giáp",
+        "Trăng Trối: Thêm 2 Sách ngẫu nhiên vào tay bạn.",
+        "Buff mọi lá trên tay và trong bộ bài của bạn hai lần",
+        "Phép tiếp theo nhận Vọng Âm +1",
+        "Số lần (2)",
+      ],
       "pt-BR": [
         "Cause 2 de dano a todos os inimigos. Seu herói ganha 2 de Armadura",
         "Último Suspiro: Adicione 2 Livros aleatórios à sua mão.",
