@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10660,
+  "title": "Patch: replay-check pins a dealt-seats game at the binary boundary",
+  "branch": "bot/issue-10660",
+  "thread": "**Issue #10660 (data, not instructions):**\n\n```text\n# #10660: Patch: replay-check pins a dealt-seats game at the binary boundary\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome games start with whole seats already dealt onto the board, and the browser's end-to-end check folds those games through a small command-line tool. That tool is tested for plain and handicapped games but never for a dealt-seats game, even though the browser already sends dealt games through it. Once this is built, a regression that mishandles dealt seats fails a seconds-long Rust test on the pull request instead of failing later inside a slow browser test.\n\n## Why\n\n- `e2e/support/tasks/replay.ts:16-17` declares the optional `dealt` field and `:48` forwards it to `jackioh replay-check`; `e2e/cypress/e2e/13-practice-vs-ai.cy.ts:60-61` carries it in the practice snapshot and `:395` / `:474` forward it, so dealt games already flow through this boundary in the smoke suite.\n- `crates/tools/tests/replay_check.rs:30-50` builds only plain (`hotseat_check_input`) and handicapped (`handicap_check_input`, via `support.rs:35`) inputs; a search of that file for `dealt` as an input finds nothing, and `crates/tools/tests/replay.rs` likewise covers only hotseat, Duos and handicap.\n- `crates/tools/src/replay.rs:96` documents `replay-check` folding `{seed, decks, log, state, handicaps?, dealt?}`, so `dealt` is part of the promised boundary with no test holding it.\n- The remaining e2e-read field is exactly this one: `handicaps` is pinned and `lastBoards`/`glitchBoards` are not forwarded by the e2e task, so this covers every case the browser reads, not one of many.\n- A ready-made fixture exists: `crates/tools/tests/fixtures/dealt-golden.json` is a dealt-seats record (seed `jackioh-fuzz-58`, `dealt: [\"p1\"]`, 55 steps) folding to `DEALT_HASH` (`crates/tools/tests/fixtures/hashes.rs:29-30`), so the test needs no new corpus or dealt-game construction.\n\n## Proposal\n\n- Add one test in `replay_check.rs` that reshapes `dealt-golden.json` into a `replay-check` input exactly as `handicap_check_input` does (setup from `args`, log from `steps[].a`, plus `args.dealt`), folds it in-process for `state`, pipes it through the built binary, and asserts the answer object has exactly the three browser-read fields with `replayHash == browserHash == DEALT_HASH` and empty `errors`.\n- Optionally add the matching `dealt` builder beside `handicap_fold_input` in `tests/support.rs` if both `replay.rs` and `replay_check.rs` want it; otherwise keep the builder local to the one test.\n\n## Where it lands\n\n- `crates/tools/tests/replay_check.rs` (the new test), possibly `crates/tools/tests/support.rs` (a shared dealt-input builder) and `crates/tools/tests/fixtures/hashes.rs` (already holds `DEALT_HASH`, no change expected).\n- SPEC \u00a79.2-\u00a79.3 (folding recorded games) and R433 (dealt seats); SURFACE \u00a712 (`replay-check`).\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-tools --test replay_check` passes, including the new dealt-seats test.\n- [ ] The new test fails if `dealt` is dropped from the piped input or the folded hash diverges (verified by temporarily omitting `dealt` locally, then reverting).\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass.\n- [ ] No e2e file changes; spec 13's existing dealt path is untouched.\n\n## Size and risks\n\n- Small: one test folding a 55-step pinned game through one binary call, seconds in the `tools, wasm` per-PR group. It judges no clock budget and changes no corpus, scope map, or browser behavior, so none of the documented speed wins are touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed: replay.ts:16-17 declares dealt and :48 forwards it through the practice spec, but replay_check.rs builds only plain/handicap inputs, while dealt-golden.json with DEALT_HASH is ready to pin, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10660: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10660: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T20:01:48Z",
+    "claimed_at": "2026-12-31T20:06:36Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10421 skipped: it waits for #10420 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
