@@ -76959,12 +76959,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10678": {
-        "at": "2026-12-31T22:40:28Z",
-        "why": "Confirmed on main: Card.tsx:542,687,694,707,713 share one badge shape and the excluded lookalikes differ as claimed; one helper covers every case left with byte-identical DOM."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-30T23:28:40Z",
       "2026-12-30T23:29:41Z",
@@ -77021,7 +77016,8 @@
       "2026-12-31T21:02:55Z",
       "2026-12-31T21:52:17Z",
       "2026-12-31T22:40:30Z",
-      "2026-12-31T22:40:30Z"
+      "2026-12-31T22:40:30Z",
+      "2026-12-31T22:41:09Z"
     ],
     "decided": [
       {
