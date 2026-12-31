@@ -472,7 +472,8 @@ async fn r10418002_a_casual_game_moves_no_rating_rank_or_season_record_and_pays_
     let visitor = guest_connects(&served, &path, &guest.key).await;
     sees_the_game(&person).await;
     sees_the_game(&visitor).await;
-    // The person gives up, so the guest has won: what a win would pay is what is not there.
+    // The person gives up at once, so the guest has won: what a win would pay is what is not there. Nor is the
+    // person paid, for a game left this early (R10640000).
     concedes(&app, &person).await;
     pass(1_000).await;
 
@@ -483,7 +484,7 @@ async fn r10418002_a_casual_game_moves_no_rating_rank_or_season_record_and_pays_
     let data = fake_lock(&app).await;
     assert!(data.tables.season_ranks.is_empty() && data.tables.rated_games.is_empty());
     let books = format!("{:?}", data.tables.economy);
-    assert!(books.contains(&ada.id), "the person is paid as in any unranked game");
+    assert!(!books.contains(&ada.id), "the person is paid for a game left at once: {books}");
     assert!(!books.contains(&guest.id), "a wallet, track, quest or card of a guest's: {books}");
     drop(data);
     // Free to queue again.
