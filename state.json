@@ -9423,21 +9423,14 @@
         "reason": "`claude-1` stops mid-call: 5-hour usage is 40%, at or over its 40% cap outside its hours; it resets at 2026-12-31T19:10:00Z",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -c 9000; git diff --name-only --diff-filter=U; git diff | head -c 15000; grep -rnE '^(<<<<<<<|>>>>>>>|\\\\|\\\\|\\\\|\\\\|\\\\|\\\\|\\\\|)' apps/web crates docs --\u2026\n- Bash: {\"command\": \"cat > /tmp/res.py <<'E'\\nimport re\\nS={\\n'apps/web/README.md':lambda o,t:t.replace('`zh-TW`, `ko`, `tr` and `fr` are on, and `ja`, `th` and `vi` are','`zh-TW`, `ko`, `th`, `tr` and `fr` \u2026\n- Bash: {\"command\": \"git diff HEAD --stat | cat; git diff HEAD -- crates/tools/tests crates/cards/languages/th.yaml apps/web/src/i18n/th.json | head -c 12000\"}\n- said: Conflicts are resolved and Thai has nothing missing. Next I'll run the proving checks, in parallel where they don't depend on each other.\n- Bash: {\"command\": \"nproc; free -g | head -2; echo '- translations --lang th clean, all 4 conflicts resolved. Running in parallel: tools test build + export, fast checks, wasm build then web tests (/tmp/h-*\u2026\n- Bash: {\"command\": \"git diff HEAD -- e2e/cypress/component/languages.cy.tsx | head -120; grep -rnE \\\"hidden\\\" docs/i18n.md | head; git diff 1808e79a -- apps/web/src/patches/releases.ts apps/web/src/i18n/i18\u2026\n- Bash: {\"command\": \"tail -n 6 /tmp/h-*.log; uptime; ps aux --sort=-%cpu | grep -E 'rustc|cargo|wasm' | cut -c1-170 | head -8\", \"description\": \"Check progress of the running checks\"}\n- Bash: {\"command\": \"for i in $(seq 110); do pgrep -f 'build-wasm.sh|export_card_text' >/dev/null || break; sleep 5; done; tail -n 4 /tmp/h-wasm.log; grep -E 'test result|FAILED|failed|panicked' /tmp/h-expor\u2026\n- tool error: Exit code 137 This command was cut off: it was killed while Claude Code was shutting down, so any exit code comes from the kill, not from the command. It will not be rerun automatically and may be ha\u2026"
       },
-      "hold": {
-        "ends": "2026-12-31T18:24:58Z",
-        "lifted": "2026-12-31T18:12:31Z",
-        "owner": "claude-1",
-        "since": "2026-12-31T18:04:58Z",
-        "until": "2026-12-31T18:10:00Z",
-        "why": "5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 30%)"
-      },
       "interruptions": 0,
       "issue": 9612,
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-12-31T17:19:06Z",
+        "claimed": true,
+        "claimed_at": "2026-12-31T18:12:40Z",
         "from_run": "52989939725",
         "gates": [
           {
@@ -9576,10 +9569,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "53007137360",
+      "run_id": "pending:218276f1-1798740722",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-31T17:19:06Z",
+      "started_at": "2026-12-31T18:12:40Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 6,
@@ -48854,9 +48847,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T18:05:55Z",
+    "at": "2026-12-31T18:12:40Z",
     "url": "",
-    "what": "revise #10620 on claude-8"
+    "what": "review #10327 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-31T18:05:15Z",
