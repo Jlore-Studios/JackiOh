@@ -11551,13 +11551,16 @@
         ],
         "building": [],
         "ends": "2026-12-31T09:05:58Z",
+        "lifted": true,
+        "lifted_at": "2026-12-31T09:09:48Z",
         "paths": [
           "crates/shared/src/host/duel.rs",
           "crates/shared/tests/duel.rs",
           "docs/v0.3.0/SURFACE.md",
           "crates/shared/README.md"
         ],
-        "since": "2026-12-31T07:05:58Z"
+        "since": "2026-12-31T07:05:58Z",
+        "why": "it waited 120 minutes behind #10448 and #10507, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
