@@ -7,6 +7,7 @@ pub mod amplify_auth;
 pub mod auth;
 pub mod battlegrounds;
 pub mod battlegrounds_lobbies;
+pub mod battlegrounds_puzzles;
 pub mod battlegrounds_ranked;
 pub mod battlegrounds_stats;
 pub mod bot_api_v1;

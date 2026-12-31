@@ -87,11 +87,13 @@ pub async fn purge_tickets(app: &App) -> Result<i64, StoreError> {
     Ok(purged)
 }
 
-/// R9094000: empties the log of every puzzle attempt past `PUZZLE_LOG_RETENTION_DAYS`; the row stays.
+/// R9094000: empties the log of every puzzle attempt past `PUZZLE_LOG_RETENTION_DAYS`, Battlegrounds' too (R9973002);
+/// the row stays.
 pub async fn purge_puzzle_logs(app: &App) -> Result<u64, StoreError> {
     let before = now_ms() - PUZZLE_LOG_RETENTION_DAYS * MS_PER_DAY;
     let mut tx = app.db.begin(None).await?;
-    let purged = tx.puzzle_attempts_purge_logs(before).await?;
+    let purged =
+        tx.puzzle_attempts_purge_logs(before).await? + tx.bg_puzzle_attempts_purge_logs(before).await?;
     tx.commit().await?;
     Ok(purged)
 }

@@ -9,7 +9,8 @@
 //! retention loop sweeps expired keys ([`sweep_expired`]); deleting an account takes its keys.
 //!
 //! An account's puzzle attempt (`POST /api/puzzles/attempts`, R9529000) is no spend and takes its key
-//! the same way, under the player's `puzzle_profiles` row lock in place of the economy lock; and a daily
+//! the same way, under the player's `puzzle_profiles` row lock in place of the economy lock; so does one at
+//! Battlegrounds (`POST /api/battlegrounds/puzzles/attempts`, R9973002) under its own profile row's; and a daily
 //! seek (`POST /api/daily/seeks`, R9566000) under the account's daily lock, answering 201 ([`keep_as`]).
 //!
 //! The body is kept only as a keyed hash ([`RequestKey::of`]) under `CODE_PEPPER`'s `:body` domain, so

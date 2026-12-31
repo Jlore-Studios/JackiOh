@@ -12,6 +12,7 @@ use jackioh_server::api::retention::{
     purge_shares, purge_tickets, run_purge, sweep_lobbies,
 };
 use jackioh_server::app::{App, now_ms};
+use jackioh_server::battlegrounds::puzzles::BgAttemptRow;
 use jackioh_server::config::{
     CODE_ATTEMPT_RETENTION_DAYS, DEVICE_ACCOUNT_UNUSED_DAYS, GAME_RECORD_RAW_RETENTION_DAYS,
     IDEMPOTENCY_KEY_TTL_HOURS, MATCH_ACTION_RETENTION_DAYS, MS_PER_SECOND, PLAY_TELEMETRY_RETENTION_DAYS,
@@ -27,6 +28,7 @@ use jackioh_server::seats::Seat;
 use jackioh_shared::bot_conduct::BotStanding;
 
 use crate::api::bot_arena::{Owner, bench, enqueue, set_standing};
+use crate::support::bg_puzzles::bg_seed;
 use crate::support::common::bot_call;
 use crate::support::deps::{call, record_logs, test_app};
 use crate::support::puzzles::{line_of, seed};
@@ -595,6 +597,35 @@ mod the_retention_purge {
         assert_eq!(purged.len(), 1);
         assert_eq!(purged[0].data["data"], json!({ "attempts": 1 }));
         assert!(fake_lock(&app).await.tables.puzzles.attempts[0].log.is_empty());
+    }
+
+    /// R9973002: the same step empties a Battlegrounds attempt's log, by the same window.
+    #[tokio::test(start_paused = true)]
+    async fn r9973002_the_puzzle_step_empties_a_battlegrounds_log_past_its_window_too() {
+        let app = test_app().await;
+        let who = account(&app, 66, "Solver").await;
+        let row = bg_seed(&app, Tier::Easy, 950.0).await;
+        let window = PUZZLE_LOG_RETENTION_DAYS * DAY_MS;
+        let attempt = |n: u32, at: i64| BgAttemptRow {
+            id: uuid(n),
+            profile_id: who.id.clone(),
+            puzzle_id: row.id.clone(),
+            rated: false,
+            solved: true,
+            counted: false,
+            solution_seen: false,
+            log: row.solution.clone(),
+            client_ms: 5_000,
+            at,
+        };
+        let mut old = attempt(67, now_ms() - window - MINUTE_MS);
+        let kept = attempt(68, now_ms() - window + MINUTE_MS);
+        assert!(!old.log.is_empty());
+        fake_lock(&app).await.tables.battlegrounds.puzzles.attempts.extend([old.clone(), kept.clone()]);
+
+        assert_eq!(purge_puzzle_logs(&app).await.expect("the puzzle step"), 1);
+        old.log.clear();
+        assert_eq!(fake_lock(&app).await.tables.battlegrounds.puzzles.attempts, [old, kept]);
     }
 
     /// A device account last used at `at`, its id answered.

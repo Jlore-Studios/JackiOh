@@ -103,7 +103,7 @@ Every number is a constant of `crates/run/src/config.rs`; a position's bounds an
 
 ### 17.1 What a puzzle is
 
-A puzzle of Battlegrounds, a shop turn and its fight, is [[§18.15]]'s and shares none of what follows.
+A puzzle of Battlegrounds, a shop turn and its fight, is [[§18.15]]'s and shares none of what follows but the server's ways of [[§17.8]] to [[§17.10]], over a pool, a Daily and a rating of its own ([[R9973000]], [[R9973002]]).
 
 - **A position** ([[R8352000]]) is what the game is built from: each side's hand, field (each card's lane and row, position, damage, counters, Radiant face, stats override, face up, and whether it is summoning sick or has attacked; a field unit is ready unless its entry says otherwise), backrow, library in order (the next draw first), graveyard, exile, hero health and Armor, and the mana each side holds, up to `PUZZLE_MANA_MAX`, past `MAX_MANA` as temporary mana is, and the unit and backrow zones that start Locked ([[R9983000]]); then the turn, the active player (the solver), the seed and the rng cursor. Cards are named by catalog id. The build starts in the main phase, skipping the mulligan and the opening start of turn: it draws nothing and fires no trigger.
 - **A refused position.** The engine refuses, with a reason, a position holding a card the catalog it runs under does not know (a carried catalog's, [[R767000]]), a lane out of range, a card's or a Lock's, or two cards in one zone, more than `HAND_CAP` cards in a hand, a hero's health outside 1 to `PUZZLE_HEALTH_MAX`, mana outside 0 to `PUZZLE_MANA_MAX`, negative Armor, or a turn before the first or at the turn cap ([[§2.5]]).
