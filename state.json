@@ -20976,6 +20976,7 @@
       "review_notes": "",
       "run_id": "53027101013",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1945,
       "started_at": "2026-12-31T19:40:47Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76208,9 +76209,33 @@
         "title": "Patch: a tile aura's touch press buzzes on the press gap, as every other tile press does",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "d97784ed205df2ad513721518593b2d0c5ab605e",
+        "issue": 10630,
+        "merged_at": "2026-12-31T20:40:13Z",
+        "n": 1945,
+        "pr": 10652,
+        "queued_at": "2026-12-31T20:40:13Z",
+        "sha": "83da4031ec2d5664556a7e17931241731e30bf83",
+        "status": "queued",
+        "title": "Patch: the solver's plain-card lists and its Defense armor are held to their spec rows",
+        "tries": 0
       }
     ],
-    "count": 1944
+    "count": 1945
   },
   "statistics": {
     "at": "2026-12-31T20:34:39Z"
