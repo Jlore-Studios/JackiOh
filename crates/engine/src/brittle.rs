@@ -1,5 +1,5 @@
-//! Brittle X (docs/classic-sets.md B3.3, R385): the count, its tick and its crumbling. `turn.rs` runs
-//! `brittle_tick` after the mana refresh (§2.2, R62) and settles after it.
+//! Brittle X (docs/classic-sets.md B3.3, R385). `turn.rs` runs `brittle_tick` after the mana refresh (§2.2,
+//! R62) and settles after it.
 //!
 //! Counts tick on the field only (R638). Hidden information (R440): a count the other player may not read
 //! ticks silently; a crumble never does.

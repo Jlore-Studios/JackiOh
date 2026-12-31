@@ -1,5 +1,5 @@
-//! Battlegrounds' automatic combat between two boards (R9249020), stepped by `jackioh_run::battlegrounds::combat`.
-//! It is all one turn, `SKIRMISH_TURN`, whose end never runs.
+//! Battlegrounds' automatic combat (R9249020), stepped by `jackioh_run::battlegrounds::combat`. It is all one
+//! turn, `SKIRMISH_TURN`, whose end never runs.
 
 use std::collections::BTreeMap;
 
@@ -45,7 +45,7 @@ pub struct FaceNumbers {
 /// `FaceNumbers` by card id.
 pub type SkirmishNumbers = BTreeMap<String, FaceNumbers>;
 
-/// R9253000: a side's Starship while it waits off the board.
+/// R9253000: a side's Starship off the board.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -56,12 +56,12 @@ pub type SkirmishNumbers = BTreeMap<String, FaceNumbers>;
 pub struct WaitingStarship {
     /// Oldest first.
     pub pieces: Vec<StarshipPieceRecord>,
-    /// A card asked for a copy to launch at the next step (R9264003).
+    /// A card asked for a copy at the next step (R9264003).
     pub asked: bool,
-    /// It waited before the skirmish began, so it needs no more pieces (R9264002).
+    /// It waited before the skirmish, so it needs no more pieces (R9264002).
     pub ready: bool,
     pub launched: bool,
-    /// What it has over its pieces, those of a copy too (R9965002).
+    /// Beyond its pieces, those of a copy too (R9965002).
     #[serde(skip_serializing_if = "is_nothing")]
     #[cfg_attr(feature = "ts", ts(as = "Option<AttackHealth>", optional))]
     pub gained: AttackHealth,
@@ -86,7 +86,7 @@ pub struct Skirmish {
     #[serde(default, skip_serializing_if = "none_waits")]
     #[cfg_attr(feature = "ts", ts(as = "Option<PerPlayer<WaitingStarship>>", optional))]
     pub starships: PerPlayer<WaitingStarship>,
-    /// R9255003: by instance id, what a Unit counts as beside what its card is. Only scripts read the names.
+    /// R9255003: by instance id, what a Unit also counts as. Only scripts read the names.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<BTreeMap<String, Vec<String>>>", optional))]
     pub kin: BTreeMap<String, Vec<String>>,
@@ -104,12 +104,12 @@ pub fn is_skirmish(state: &GameState) -> bool {
     state.skirmish.is_some()
 }
 
-/// R9948000: whether one more Unit may stand in `player`'s backrow: always, but in a skirmish.
+/// R9948000: one more Unit may stand in `player`'s backrow; only a skirmish limits it.
 pub(crate) fn backrow_has_room(state: &GameState, player: PlayerId) -> bool {
     !is_skirmish(state) || standing_units_of(state, player).len() < SKIRMISH_BACKROW_UNITS
 }
 
-/// Whether the skirmish counts `instance_id` as a `name` (`Skirmish::kin`).
+/// `Skirmish::kin` counts `instance_id` as a `name`.
 pub fn is_kin(state: &GameState, instance_id: &str, name: &str) -> bool {
     state
         .skirmish
@@ -118,7 +118,7 @@ pub fn is_kin(state: &GameState, instance_id: &str, name: &str) -> bool {
         .is_some_and(|names| names.iter().any(|known| known == name))
 }
 
-/// R9944000: whether no card of this game has `kind`, a skirmish's three.
+/// R9944000: no card of a skirmish has `SKIRMISH_LACKS`.
 pub fn lacks(state: &GameState, kind: KeywordKind) -> bool {
     is_skirmish(state) && SKIRMISH_LACKS.contains(&kind)
 }
@@ -131,13 +131,13 @@ pub(crate) fn had_here(state: &GameState, mut keywords: Vec<Keyword>) -> Vec<Key
     keywords
 }
 
-/// R9251000: `def_id`'s Attack and Health on a face, where the skirmish names them.
+/// R9251000: `def_id`'s stats on a face, where the skirmish names them.
 pub(crate) fn numbers_of(state: &GameState, def_id: &str, radiant: bool) -> Option<AttackHealth> {
     let faces = state.skirmish.as_ref()?.numbers.get(def_id)?;
     Some(if radiant { faces.radiant } else { faces.base })
 }
 
-/// `position` as a skirmish not yet begun, its cards at `numbers`.
+/// A skirmish not yet begun, its cards at `numbers`.
 pub fn build_skirmish(position: &GamePosition, numbers: SkirmishNumbers) -> Result<GameState, String> {
     let mut position = position.clone();
     position.turn = SKIRMISH_TURN;
@@ -159,8 +159,7 @@ pub fn build_skirmish(position: &GamePosition, numbers: SkirmishNumbers) -> Resu
     Ok(state)
 }
 
-/// The Units of `player` that fight, by lane, the unit row before the backrow (R1081000): none Dormant
-/// (R1839000) or carried (R446).
+/// By lane, the unit row before the backrow (R1081000): none Dormant (R1839000) or carried (R446).
 pub fn fighters_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let mut units: Vec<&CardInstance> = active_units_of(state, player)
         .into_iter()
@@ -184,7 +183,7 @@ pub fn unit_targets(state: &GameState, attacker_id: &str) -> Vec<String> {
         .collect()
 }
 
-/// One step. `run` refuses before it writes, so a refused step changes nothing.
+/// `run` refuses before it writes, so a refused step changes nothing.
 fn step(
     state: &mut GameState,
     player: PlayerId,
@@ -245,7 +244,7 @@ pub fn refresh_attacks(state: &mut GameState, attacker_id: &str) {
     }
 }
 
-/// R9249021: a Frozen Unit spends its turn thawing. False when it is not Frozen, or for good (R1848000).
+/// R9249021: a Frozen Unit spends its turn thawing. False if not Frozen, or for good (R1848000).
 pub fn thaw(state: &mut GameState, unit_id: &str) -> bool {
     let Some(player) = find_instance(state, unit_id)
         .filter(|unit| unit.frozen.is_some() && !crate::freeze::frozen_forever(unit))
@@ -273,8 +272,8 @@ pub fn attack(state: &mut GameState, attacker_id: &str, target_id: &str) -> Resu
     })
 }
 
-/// R9253000: whether `player`'s Starship launches now: no Unit left and pieces enough (R9264002), a card asked, or
-/// one that needs no more pieces than it has; and there is a zone for it.
+/// R9253000: `player`'s Starship launches now: no Unit left and pieces enough (R9264002), a card asked, or
+/// a Unit's own launch number is reached; and a zone is free for it.
 fn launch_is_due(state: &GameState, player: PlayerId) -> bool {
     let Some(waiting) = state
         .skirmish
@@ -301,7 +300,7 @@ fn launch_is_due(state: &GameState, player: PlayerId) -> bool {
             || (fighters.is_empty() && crate::starship::may_top_a_full_board(state, player)))
 }
 
-/// R9253000: whether `player` has a Starship to launch: a piece waits, and none has launched.
+/// R9253000: a piece waits, and none has launched.
 pub fn starship_waits(state: &GameState, player: PlayerId) -> bool {
     state.skirmish.as_ref().is_some_and(|skirmish| {
         let waiting = &skirmish.starships[player];
@@ -309,10 +308,10 @@ pub fn starship_waits(state: &GameState, player: PlayerId) -> bool {
     })
 }
 
-/// The declared number of `StaticFlags.launches_starship_at`.
+/// `StaticFlags.launches_starship_at`'s declared number.
 const LAUNCH_PARAM: &str = "threshold";
 
-/// R9253000: launches `player`'s waiting Starship if it is due, once a skirmish. Whether it did.
+/// R9253000: launches a due Starship, once a skirmish. Whether it did.
 pub fn launch_waiting(state: &mut GameState, player: PlayerId) -> bool {
     launch_is_due(state, player)
         && step(state, player, ActionType::Activate, |sink| {
@@ -322,7 +321,7 @@ pub fn launch_waiting(state: &mut GameState, player: PlayerId) -> bool {
         .is_ok()
 }
 
-/// R9254000: `player` casts a new Spell, free, every choice of it made by the seed (R452).
+/// R9254000: casts a new Spell, free, the seed making every choice (R452).
 pub fn cast(state: &mut GameState, player: PlayerId, def_id: &str, radiant: bool) -> Result<(), EngineError> {
     if !find_def(Some(&*state), def_id).is_some_and(|def| def.type_ == CardType::Spell) {
         return Err(EngineError::new(format!("no Spell {def_id}")));
@@ -339,7 +338,7 @@ pub fn cast(state: &mut GameState, player: PlayerId, def_id: &str, radiant: bool
     })
 }
 
-/// R9253001: `player`'s burning Units take their Burn. Whether any burned.
+/// R9253001: `player`'s Units take their Burn. Whether any burned.
 pub fn burn_side(state: &mut GameState, player: PlayerId) -> bool {
     fighters_of(state, player)
         .iter()
@@ -351,7 +350,7 @@ pub fn burn_side(state: &mut GameState, player: PlayerId) -> bool {
         .is_ok()
 }
 
-/// R9255000: `effects` for `player`, with no card as their source.
+/// R9255000: `effects` with no source card.
 pub fn act(state: &mut GameState, player: PlayerId, effects: &[Effect]) -> Result<(), EngineError> {
     step(state, player, ActionType::Activate, |sink| {
         apply_effects(effects, &mut make_context(sink, None, by(player)));
@@ -374,7 +373,7 @@ pub fn death_again(state: &mut GameState, card: &CardInstance, times: usize) -> 
     })
 }
 
-/// A copy of `card`, as it stood, for its controller, on the leftmost empty zone.
+/// A copy of `card`, as it stood, on its controller's leftmost empty zone.
 pub fn summon_again(state: &mut GameState, card: &CardInstance) -> Result<(), EngineError> {
     step(state, card.controller, ActionType::Activate, |sink| {
         let mut ctx = make_context(sink, None, by(card.controller));
@@ -391,8 +390,8 @@ pub fn summon_again(state: &mut GameState, card: &CardInstance) -> Result<(), En
     })
 }
 
-/// R9255000: a Field Trap that has revealed is face down again where it stands, as if it never had. `was` is the card
-/// before it did, whose memory it has back.
+/// R9255000: a revealed Field Trap is face down again where it stands, with the memory of `was`, the card
+/// before it revealed.
 pub fn set_down(state: &mut GameState, was: &CardInstance) -> Result<(), EngineError> {
     let id = &was.id;
     let Some(player) = find_instance(state, id)

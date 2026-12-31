@@ -1,5 +1,5 @@
-//! Jlarna's credit line (R1223–R1225, Meditative #89): borrowing past current mana to the limit, repayment
-//! with forgiveness (R1224), the shared line.
+//! Jlarna's credit line (R1223–R1225, Meditative #89): borrowing past current mana, repayment with
+//! forgiveness (R1224), the shared line.
 
 use jackioh_engine::subsystems::activate::why_cannot_activate_ability;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -55,7 +55,7 @@ mod r1223_borrowing {
         assert_eq!(credit_available(&after, P1), 1);
         assert_eq!(spendable_mana(&after, P1), 1);
 
-        // The second body needs 3, 1 spendable: unlisted, refused by the reducer.
+        // The second body needs 3, 1 spendable: unlisted and refused.
         let second = after
             .players
             .p1
@@ -113,7 +113,7 @@ mod r1223_borrowing {
         );
         assert_eq!(after.players.p1.mana.current, 0);
         assert_eq!(after.players.p1.owed_instalments, Some(vec![1]));
-        // An X may be chosen from borrowed mana: 0 current + 3 credit left.
+        // X may be chosen from borrowed mana: 0 current + 3 credit left.
         assert!(why_x_refused(&after, P1, 3, None).is_ok());
         assert!(why_x_refused(&after, P1, 4, None).is_err());
     }
@@ -154,7 +154,7 @@ mod r1224_repayment {
         let mut state = playing("credit-forgiven");
         put_at(&mut state, &lender().id, slot(P1, Row::Backrow, 1));
         state.players.p1.owed_instalments = Some(vec![3, 1, 1, 1]);
-        // A refresh giving nothing forgives the instalment: mana stays 0.
+        // A refresh giving nothing forgives the instalment.
         refresh_for(&mut state, P1, 0);
         assert_eq!(state.players.p1.mana.current, 0);
         assert_eq!(state.players.p1.owed_instalments, Some(vec![1, 1, 1]));
@@ -237,7 +237,7 @@ mod r1224_repayment {
         pay_mana(state, player, amount)
     }
 
-    /// A refresh giving `given` mana, as `refresh_mana` does past the max math.
+    /// A refresh giving `given` mana, past `refresh_mana`'s max math.
     fn refresh_for(state: &mut GameState, player: PlayerId, given: i32) {
         let side = &mut state.players[player];
         side.mana.current = given;

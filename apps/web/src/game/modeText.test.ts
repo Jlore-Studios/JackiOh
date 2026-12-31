@@ -231,8 +231,8 @@ describe("#2646 every short choice card has its words", () => {
       text.split("\n").some((line) => [line, line.replace(/^\(.+?\) /u, ""), line.replace(/^.*?(Choose one|Chọn một): /u, "")].some((rest) => rest.startsWith(`${name}:`)));
     expect(names("({endTimes}) Thời Khắc Tận Thế: Khám Phá.", "Tận Thế")).toBe(false);
     expect(names("({endTimes}) Thời Khắc Tận Thế: Khám Phá.", "Thời Khắc Tận Thế")).toBe(true);
-    // Words other screens share: None and All, which Vain Crystal's face prints as "0%" and "Toàn bộ", and the stat Attack.
-    const shared = ["vainglorious-191 None", "vainglorious-191 All", "meditative-022 Attack"];
+    // A word other screens share: the stat Attack.
+    const shared = ["meditative-022 Attack"];
     const named = (["base", "radiant"] as const).flatMap((face) =>
       Object.keys(MODE_TEXT).flatMap((id) =>
         Object.keys({ ...MODE_TEXT[id], ...RADIANT_MODE_TEXT[id] })

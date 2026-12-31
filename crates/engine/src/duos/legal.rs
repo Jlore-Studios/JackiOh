@@ -1,6 +1,6 @@
 //! What a Duos seat may send (#936 B2, B4, B6, B9, B10, B19), sharing checks with `duos_reduce` (§9.3): its
-//! duel's `legal_actions`, answers and mulligans always (B2, B6), main-phase actions as unended round seat
-//! (B4), never a draw offer, the duel's concede or R82's setting (B9, B10); the wrapper applies R82 (§13.3).
+//! duel's answers and mulligans always (B2, B6), main-phase actions as unended round seat (B4), never a draw
+//! offer, the duel's concede or R82's setting (B9, B10); the wrapper applies R82 (§13.3).
 
 use std::ops::ControlFlow;
 
@@ -12,7 +12,7 @@ use crate::zones::OffFieldZone;
 
 use super::state::DuosState;
 
-/// R82's "nothing left but ending the turn" (B9); R82 counts no emote.
+/// R82's "nothing left but ending the turn" (B9), emotes not counted.
 const NOTHING_LEFT: &[ActionType] = &[
     ActionType::EndTurn,
     ActionType::Concede,
@@ -21,7 +21,7 @@ const NOTHING_LEFT: &[ActionType] = &[
     ActionType::Emote,
 ];
 
-/// What `seat` may send: duel actions, passes, then concede unless its offer stands (B11).
+/// Duel actions, passes, then concede unless `seat`'s offer stands (B11).
 pub fn duos_legal_actions(state: &DuosState, seat: DuosSeat) -> Vec<DuosActionBody> {
     if state.result.is_some() {
         return Vec::new();
@@ -55,7 +55,7 @@ pub fn duos_seats_to_act(state: &DuosState) -> Vec<DuosSeat> {
     DUOS_SEATS
         .into_iter()
         .filter(|&seat| {
-            // A pass is offered only where End turn is, so the duel's walk decides alone.
+            // A pass is offered only where End turn is, so the duel's walk decides.
             let game = &state.duels[seat.duel()];
             let walk = each_legal_action(game, seat.player(), &mut |body| {
                 if offered(state, seat, &body) {
@@ -69,7 +69,7 @@ pub fn duos_seats_to_act(state: &DuosState) -> Vec<DuosSeat> {
         .collect()
 }
 
-/// Whether Duos offers `seat` this action; R79's clocks are the server's.
+/// Whether Duos offers this action; R79's clocks are the server's.
 fn offered(state: &DuosState, seat: DuosSeat, body: &ActionBody) -> bool {
     body.action_type() != ActionType::CeilingReached && why_duel_refused(state, seat, body).is_ok()
 }
@@ -109,7 +109,7 @@ pub(super) fn why_duel_refused(
     }
 }
 
-/// B2, B4, B6: main-phase actions need the round begun and `seat` its unended round seat.
+/// B2, B4, B6: the round must have begun and `seat` be its unended round seat.
 fn may_take_turn_actions(state: &DuosState, seat: DuosSeat) -> Result<(), EngineError> {
     if state.result.is_some() {
         return Err(EngineError::new("the game is over"));
@@ -146,7 +146,7 @@ fn may_act_in_main_phase(state: &DuosState, seat: DuosSeat) -> Result<(), Engine
     Ok(())
 }
 
-/// B19: a pass needs a main-phase round seat holding the card, the pass cost, pass cap room and teammate hand
+/// B19: a pass needs a main-phase round seat holding the card, its cost, pass cap room and teammate hand
 /// room.
 pub(super) fn why_pass_refused(
     state: &DuosState,

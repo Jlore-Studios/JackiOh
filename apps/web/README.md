@@ -379,8 +379,8 @@ An `<a>` to a screen of the app (`href={paths.…}` or an address starting with 
 
 **The command menu** (R2118000): Ctrl+K (⌘K) opens a modal menu on every menu screen —
 `routes/CommandMenu.tsx` (the shortcut and the dialog, `commandMenuTestid` and
-`commandEntryTestid`), `routes/commandEntries.ts` (the actions, the pages and the Almanac
-shelf's cards, each a `navigate` move) and `routes/command-menu.css` (no animation). It is never
+`commandEntryTestid`), `routes/commandEntries.ts` (the actions, the pages and the Almanac's
+cards, Battlegrounds' aside, each a `navigate` move) and `routes/command-menu.css` (no animation). It is never
 mounted on a board route, nor over a board sharing a menu's path, which `game/boardShown.ts`
 marks; New deck goes through `newDeckPath` (`net/navigate.ts`), which the workshop makes and
 opens, and a card opens its inspect detail at its own address, `/almanac/<id>` (`?card=` for a card with no page, R9231000). Presentation only (rule 7).
@@ -1686,10 +1686,10 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
 - `Door.tsx` is `/battlegrounds`: ranked, custom lobbies and the way to `HowToPlay.tsx`. Its queue is `net/liveGame.ts`'s, followed by
   the shell on every screen (R9262002). `CustomLobby.tsx` shares `lobby/shared.tsx` with the private lobby.
 - `online.ts` is the `/ws/battlegrounds` client. The connection itself (backoff, nonces, close codes, another tab, coming back) is
-  `game/gameSocket.ts`, which Duos' socket uses too. `BattlegroundsRoute.tsx` holds it for `/battlegrounds/game/:id`, with the way out
+  `game/gameSocket.ts`, which the 1v1 board's and Duos' sockets use too. `BattlegroundsRoute.tsx` holds it for `/battlegrounds/game/:id`, with the way out
   (R9262004) and the rating at the end (R9262001).
 - `Leaderboard.tsx` is `/battlegrounds/leaderboard`, with the reader's own row above every page (R9263000). `Statistics.tsx` is
-  `/battlegrounds/stats`: one read holds a patch's figures for every tab (R9263002), `statsRows.ts` names, filters and sorts them and
+  its tab of `/stats` (`routes/statsRoute.tsx`, R10561000): one read holds a patch's figures for every tab (R9263002), `statsRows.ts` names, filters and sorts them and
   leaves a row with too few games its count alone (R9263001), and `YourStatistics.tsx` is the player's own tab, by its own read. Each
   page is a chunk of its own. They say where their numbers come from as "players' ranked games".
 - No screen of a ranked game, nor any page about ranked games, may tell a bot from a person (R9262003): draw "Bot" only from `seat.bot`, which the server leaves out there.
@@ -2074,7 +2074,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `id`, `ko`, `vi`, `tr` and `fr` are on, and `pt-BR`, `zh-TW`, `ja` and `th` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `ko`, `vi`, `tr` and `fr` are on, and `zh-TW`, `ja` and `th` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.

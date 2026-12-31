@@ -1,6 +1,5 @@
-//! Cards between the players' piles (docs/classic-sets.md B5 E16, E2), changing owner for good
-//! (`crate::ownership`), the taker's hand cap burning the overflow (§2.4). A deck swap is R73's; field cards:
-//! R1185003, `take_to_hand`.
+//! Cards between the players' piles (docs/classic-sets.md B5 E16, E2), changing owner for good, the taker's
+//! hand cap burning the overflow (§2.4). A deck swap is R73's; field cards: R1185003, `take_to_hand`.
 
 use serde::{Deserialize, Serialize};
 
@@ -13,8 +12,8 @@ use crate::state::{CardInstance, find_instance_mut};
 use crate::wire::{PlayerId, Selection, Zone, ZoneName, opponent_of};
 use crate::zones::{OffFieldZone, live_or, move_to_zone, report_graveyard_landing};
 
-/// A taken card's riders (`costOverride`, `costMod`, Radiant face). As with `addToHand`, the face goes first
-/// (R74: Radiant wherever it ends), the price only in hand, a burned card being plain (R4).
+/// A taken card's riders. As with `addToHand`, the face goes first (R74: Radiant wherever it ends), the price
+/// only in hand, a burned card being plain (R4).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -48,8 +47,7 @@ fn take_with(ctx: &mut EffectContext<'_>, card: &CardInstance, taker: PlayerId, 
     }
 }
 
-/// R7760011: `card` (in a deck or graveyard) to `taker`'s hand as theirs, Radiant when `radiant`, for
-/// `disciple::add_wherever`.
+/// R7760011: `card` (in a deck or graveyard) to `taker`'s hand as theirs, for `disciple::add_wherever`.
 pub fn take_wherever(card: CardInstance, taker: PlayerId, radiant: bool) -> Effect {
     Effect::new("takeWherever", move |ctx| {
         let riders = TakenRiders {
@@ -71,7 +69,6 @@ fn chosen_ids(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// `giveFromHand`'s `cards`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -82,7 +79,6 @@ pub enum GiveFromHandCards {
     Random,
 }
 
-/// `giveFromHand`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -101,8 +97,8 @@ pub struct GiveFromHandArgs {
 }
 
 /// B5 E16: cards from `from`'s hand (default the enemy's) to the other player, as theirs: `"unchosen"` the
-/// rest after their pick, `"random"` `count` distinct (R60), `ids` (R1140). Snapshotted in hand order, so the
-/// cap burns the last.
+/// rest after their pick, `"random"` `count` distinct (R60), `ids` (R1140). Read in hand order, so the cap
+/// burns the last.
 pub fn give_from_hand(args: GiveFromHandArgs) -> Effect {
     Effect::new("giveFromHand", move |ctx| {
         let from = player_of(ctx, args.from.unwrap_or(PlayerSpec::Enemy));
@@ -134,7 +130,6 @@ pub fn give_from_hand(args: GiveFromHandArgs) -> Effect {
     })
 }
 
-/// `takeFromLibrary`'s `pick`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -145,7 +140,6 @@ pub enum TakeFromLibraryPick {
     Chosen,
 }
 
-/// `takeFromLibrary`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -163,8 +157,7 @@ pub struct TakeFromLibraryArgs {
 }
 
 /// B5 E2, E16: cards from `from`'s library to the other player's hand, as theirs (`"random"`: `count`
-/// distinct, R60), `filter` narrowing as a library reveal does (R218); the owner learns only that cards left
-/// (R466).
+/// distinct, R60), `filter` as a library reveal's (R218); the owner learns only that cards left (R466).
 pub fn take_from_library(args: TakeFromLibraryArgs) -> Effect {
     Effect::new("takeFromLibrary", move |ctx| {
         let from = player_of(ctx, args.from.unwrap_or(PlayerSpec::Enemy));
@@ -199,7 +192,6 @@ pub fn take_from_library(args: TakeFromLibraryArgs) -> Effect {
     })
 }
 
-/// `stealToPiles`' argument.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -209,8 +201,8 @@ pub struct StealToPilesArgs {
 }
 
 /// R9663075 (VG+ #14 Mysterious Portal): `count` random cards (R60) of the opponent's deck shuffled into the
-/// controller's (R80's cap), then as many of their graveyard into the controller's graveyard, theirs for good
-/// (E2). A deck card is hidden from the player who lost it (R466).
+/// controller's (R80's cap), then as many of their graveyard into the controller's, theirs for good (E2). A
+/// deck card is hidden from the player who lost it (R466).
 pub fn steal_to_piles(args: StealToPilesArgs) -> Effect {
     Effect::new("stealToPiles", move |ctx| {
         let thief = ctx.controller;
@@ -244,7 +236,6 @@ pub fn steal_to_piles(args: StealToPilesArgs) -> Effect {
     })
 }
 
-/// `drawFromOpponent`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -285,7 +276,6 @@ pub fn draw_from_opponent(args: DrawFromOpponentArgs) -> Effect {
     })
 }
 
-/// `takeToHand`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -295,8 +285,8 @@ pub struct TakeToHandArgs {
     pub riders: TakenRiders,
 }
 
-/// R1185003 (M+ #24): `target`'s card goes to this controller's hand as theirs, leaving the field as a Bounce
-/// does (R747, R78, R13; a token ceases, R11); a full hand burns it (§2.4).
+/// R1185003 (M+ #24): `target`'s card to this controller's hand as theirs, leaving the field as a Bounce does
+/// (R747, R78, R13; a token ceases, R11); a full hand burns it (§2.4).
 pub fn take_to_hand(args: TakeToHandArgs) -> Effect {
     Effect::new("takeToHand", move |ctx| {
         let Some(card) = instance_of(ctx, &args.target) else {

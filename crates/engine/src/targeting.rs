@@ -1,11 +1,10 @@
-//! Who may be targeted, at what cost (docs/classic-sets.md B5 E5, E35; R450): pure reads that declarations,
-//! prompts and attack interception (§4.2 step 2) share, so greying and refusal are one rule (§10.2).
+//! Who may be targeted, at what cost (docs/classic-sets.md B5 E5, E35; R450): pure reads shared by
+//! declarations, prompts and attack interception (§4.2 step 2), so greying and refusal are one rule (§10.2).
 //!
 //! Targeting is choosing (R450): a declared `target` or a `target` prompt's answer; random, "all", Tribute,
 //! hand and zone picks are not.
 //!
-//! These reads take the state (SURFACE §4), which scripts are looked up through (`scripts::script_of`,
-//! SURFACE §6.6).
+//! Scripts are looked up through the state (SURFACE §4, §6.6; `scripts::script_of`).
 
 use crate::script::{HookArgs, ReplacementMoment, ReplacementWhere, Script, TargetedReplacement};
 use crate::state::{CardInstance, EngineError, GameState, find_instance};
@@ -36,8 +35,8 @@ fn fused_cost(state: &GameState, self_: &CardInstance, def_id: &str, radiant: bo
         .fold(0, i32::max)
 }
 
-/// B5 E5, Classic #89: discards to target this field card now; Vanilla (§6.3, R115) and face-down (R1487000)
-/// cost none.
+/// B5 E5, Classic #89: discards to target this field card; Vanilla (§6.3, R115) and face-down (R1487000) cost
+/// none.
 pub fn targeting_discards_of(state: &GameState, card: &CardInstance) -> i32 {
     if card.vanilla
         || !crate::zones::acts_on_field(state, card)
@@ -72,7 +71,7 @@ pub fn can_pay_to_target(
     others >= cost
 }
 
-/// R450, E35: whether `source` may target `candidate` at all.
+/// R450, E35: `source` may target `candidate` at all.
 pub fn may_target(
     state: &GameState,
     chooser: PlayerId,
@@ -98,7 +97,7 @@ fn hand_interpositions(state: &GameState, card: &CardInstance) -> Vec<TargetedRe
         .collect()
 }
 
-/// Classic #33 Joro, R450: answers from hand (§4.2 step 2 reads it too).
+/// Classic #33 Joro, R450: answers from hand (§4.2 step 2 too).
 pub fn interposes_from_hand(state: &GameState, card: &CardInstance) -> bool {
     !hand_interpositions(state, card).is_empty()
 }
@@ -110,8 +109,8 @@ fn answers_source(state: &GameState, card: &CardInstance, source: Option<CardTyp
         .any(|def| def.by.is_none() || source == Some(CardType::Spell))
 }
 
-/// Classic #33 Joro, R450: the first hand card answering this source (R651) when `targeted` is the opponent's
-/// field unit, with room (`giga::summon_anchor`, R4990000).
+/// Classic #33 Joro, R450: the first hand card answering this source (R651) for the opponent's targeted field
+/// unit, with room (`giga::summon_anchor`, R4990000).
 pub fn interceptor_for<'a>(
     state: &'a GameState,
     chooser: PlayerId,

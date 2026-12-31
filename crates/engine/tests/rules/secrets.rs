@@ -1,5 +1,5 @@
 //! ME-SECRET's verbs (Meditative MB05, R860–R865; docs/meditative-set.md, group A): `keep_secret` files the
-//! choice as a secret, tells both players only that one exists and arms its reward at the caster's next turn;
+//! choice, tells both players only that one exists and arms its reward at the caster's next turn;
 //! `guess_secret` judges a Fortify Mind's guess as rock, paper, scissors; `resolve_secret` resolves it away,
 //! revealing it once.
 
@@ -141,7 +141,7 @@ fn r864_a_winning_guess_cancels_the_reward_and_reveals() {
     let secret_id = kept_id(&state);
     assert_eq!(state.delayed.len(), 1);
     let events = run(&mut state, guess(&secret_id, "attack"));
-    // The reveal comes first, naming owner and choice; the prediction is public.
+    // The reveal comes first, naming owner and choice.
     assert_eq!(events.len(), 2);
     assert!(matches!(
         &events[0],
@@ -178,7 +178,7 @@ fn r864_a_tie_or_a_loss_reveals_and_keeps_the_reward() {
         view_for(&tied, P2).opponent.secrets.expect("revealed to both")[0].choice,
         Some(SecretChoice::Attack)
     );
-    // A loss (Greed against Attack) takes the penalty side and still reveals.
+    // A loss (Greed against Attack) takes the penalty and still reveals.
     let mut lost = game("secret-r864-lost");
     run(&mut lost, keep("attack"));
     let secret_id = kept_id(&lost);
@@ -235,8 +235,8 @@ fn r861_resolve_secret_reveals_once_and_removes_the_record() {
 }
 
 /// R862, R212: a card's graveyard trigger answers the discard that put it there: the `enteredGraveyard`
-/// report (B5 E5) is that same move, so the card is on the discard's stay (`stays::stands_where_it_landed`).
-/// Meditative #22.1's discard clause needs it.
+/// report (B5 E5) is that same move, so the card is on the discard's stay (`stays::stands_where_it_landed`),
+/// as Meditative #22.1 needs.
 mod r862_a_discard_clause_answers_its_own_discard {
     use super::*;
     use crate::rules::fixtures::catalog::spell_def;
@@ -245,7 +245,7 @@ mod r862_a_discard_clause_answers_its_own_discard {
 
     const ARMOR: i32 = 3;
 
-    /// p1 holds a Spell whose graveyard trigger answers its own `discarded` with 3 Armor; returns its id too.
+    /// p1 holds a Spell whose graveyard trigger answers its own `discarded` with 3 Armor.
     fn clause_game(seed: &str) -> (GameState, String) {
         let mut state = game(seed);
         let def = spell_def(

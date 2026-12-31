@@ -2,6 +2,6 @@
 import type { Row } from "./Row";
 
 /**
- * R9983002: the row and the lanes a card filled as it died, `first` to `last` (a GIGA's two, R3546001).
+ * R9983002: where a card died; `first` to `last` are the lanes it filled (a GIGA's two, R3546001).
  */
 export type DeathPlace = { row: Row, first: number, last: number, };

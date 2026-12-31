@@ -3,11 +3,11 @@ import type { EventCause } from "./EventCause";
 import type { GameEvent } from "./GameEvent";
 
 /**
- * Nonce dedupe: one already-applied action and the events it produced (§9.3, `GameState.applied`).
+ * Nonce dedupe: an applied action and its events (§9.3, `GameState.applied`).
  */
 export type AppliedAction = { nonce: string, events: Array<GameEvent>, 
 /**
- * R8517000: each event's cause, index for index; empty for an entry recorded with none (an older state,
- * a search's copy of a view), and off the wire then, so such an entry serializes as before (D14).
+ * R8517000: each event's cause, index for index; empty, and off the wire, for an entry recorded with
+ * none (an older state, a search's copy of a view) (D14).
  */
 causes?: Array<EventCause>, };

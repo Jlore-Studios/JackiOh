@@ -1,6 +1,6 @@
 //! ME-MARKET (Meditative #42 CN Flea Market, R1000–R1002) via `nm-market`, a fixture Spell running the card's
-//! market (`fixtures/night_market.rs`): stall, yuan prices, the `market` prompt, barter, and a timeout.
-//! `crates/cards` proves the card again.
+//! market: stall, yuan prices, the `market` prompt, barter, and a timeout. `crates/cards` proves the card
+//! again.
 
 use jackioh_engine::subsystems::ai_policy::choose_action;
 use jackioh_engine::subsystems::night_market::{MARKET_STALL_KEY, yuan_price};
@@ -25,7 +25,6 @@ fn opened(seed: &str, radiant: bool) -> GameState {
     state
 }
 
-/// The open market's stall, off its resume data.
 fn stall_of(state: &GameState) -> Vec<String> {
     let pending = must(state.pending.as_ref(), "a market prompt");
     json_as(must(
@@ -34,7 +33,6 @@ fn stall_of(state: &GameState) -> Vec<String> {
     ))
 }
 
-/// The open prompt's option keys.
 fn keys_of(state: &GameState) -> Vec<String> {
     must(state.pending.as_ref(), "a prompt")
         .options
@@ -43,7 +41,6 @@ fn keys_of(state: &GameState) -> Vec<String> {
         .collect()
 }
 
-/// Answer the open prompt with any selection.
 fn answer_with(state: &mut GameState, selection: Selection) -> AnswerResult {
     let pending = must(state.pending.clone(), "an open prompt");
     let (mut events, mut rng) = events_and_rng(state);

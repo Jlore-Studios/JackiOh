@@ -26,12 +26,12 @@ import type { Tuning } from "./Tuning";
 import type { WoozyBlur } from "./WoozyBlur";
 
 /**
- * `CardView & { … }`: a unit on the field, with `CardView`'s fields but the hand-only `embiggenCost` and
- * `tribute`, and `attack`, `health` and `keywords` required.
+ * A unit on the field: `CardView`'s fields but the hand-only `embiggenCost` and `tribute`, with `attack`,
+ * `health` and `keywords` required.
  */
 export type UnitView = { instanceId: string, defId: string, radiant: boolean, cost: number, power?: string, conditionActive?: true, counteredOnPlay?: true, preview?: Array<PreviewValue>, type?: CardType, 
 /**
- * MD-B15, R923: the card's tags if not its definition's, granted ones included (R1176000).
+ * MD-B15, R923, R1176000: `CardView.tags`.
  */
 tags?: Array<Tag>, brittle?: number, element?: CardElement, params?: { [key in string]: number }, tuning?: Tuning, enchantments?: Array<Enchantment>, marks?: Array<CardMark>, activations?: Array<ActivationView>, 
 /**
@@ -39,12 +39,12 @@ tags?: Array<Tag>, brittle?: number, element?: CardElement, params?: { [key in s
  */
 modeCards?: { [key in string]: ModeCardView }, quest?: QuestView, copies?: CopiedTextView, owner: PlayerId, controller: PlayerId, attack: number, maxHealth: number, health: number, keywords: Array<Keyword>, armor: number, position: Position, counters: Counters, 
 /**
- * How many dormant cards lie under this one in its Stack pile (§3.2, R13).
+ * The dormant cards under this one in its Stack pile (§3.2, R13).
  */
 buried: number, 
 /**
- * R10178000: those `buried` cards, top first, each a card the viewer may read or a bare back; absent when
- * none, and on an entry of this list.
+ * R10178000: those `buried` cards, top first, each one the viewer may read or a bare back; absent on an
+ * entry of this list.
  */
 beneath?: Array<BackrowView>, 
 /**
@@ -52,52 +52,51 @@ beneath?: Array<BackrowView>,
  */
 rears?: Array<UnitView>, canAct: boolean, 
 /**
- * R243, §6.3 Vanilla, R115: the unit's text, printed keywords and scripts are gone; never `false`.
+ * R243, §6.3 Vanilla, R115: the unit's text, printed keywords and scripts are gone.
  */
 vanilla?: true, 
 /**
- * B3.1, R383: a Field Spell, Trap or Field Trap standing in a unit zone as a Unit; `home` is the backrow
- * lane an "Animated on your turn" card returns to at cleanup, reserved meanwhile (`SideView.reserved`).
+ * B3.1, R383: a Field Spell, Trap or Field Trap in a unit zone as a Unit; `home` is the backrow lane an
+ * "Animated on your turn" card returns to at cleanup, meanwhile `SideView.reserved`.
  */
 animated?: AnimatedView, 
 /**
- * B5 E35: the unit has gone Berserk, a status lost when it leaves the field; never `false`.
+ * B5 E35: gone Berserk, a status lost on leaving the field.
  */
 berserk?: true, 
 /**
- * R1174000: Frozen, public: it cannot attack, switch position or (R2246000) Activate until it thaws;
- * never `false`.
+ * R1174000: Frozen, public: it cannot attack, switch position or (R2246000) Activate until it thaws.
  */
 frozen?: true, 
 /**
- * R1839000, R1839001: Dormant, public: unable to attack or be attacked, targeted or reached by an effect
+ * R1839000, R1839001: Dormant, public: cannot attack or be attacked, targeted or reached by an effect
  * until it awakens, after `turns` of its controller's turn starts (absent: when an effect wakes it).
  */
 slumber?: Slumber, 
 /**
- * R1848000: Frozen forever (Stinkyscape #2), public as `frozen` is; never `false`.
+ * R1848000: Frozen forever (Stinkyscape #2), public.
  */
 frozenForever?: true, 
 /**
- * R1852000, R1852005: a Starship, public: the `pieces` fused into it, oldest first, and the `name` it
- * took on launch.
+ * R1852000, R1852005: a Starship, public: the `pieces` fused in, oldest first, and its `name` from
+ * launch.
  */
 starship?: StarshipMemory, 
 /**
- * ME-CN, R1301: shown in Chinese; only on a card the viewer may read, never `false`.
+ * ME-CN, R1301: `CardView.chinese`.
  */
 chinese?: true, 
 /**
- * MD-D5, R1121: the enemy Units an `attack_mods` entry would apply to if this Unit attacked them now,
- * the drag layer's yellow (R195); only on the viewer's own attackers that may act, never empty.
+ * MD-D5, R1121: the enemy Units an `attack_mods` entry would apply to if attacked now, the drag layer's
+ * yellow (R195); only on the viewer's own attackers that may act, never empty.
  */
 conditionTargets?: Array<string>, 
 /**
- * MD-B6, R943: minted after deckbuilding; only on a card the viewer may read, never `false`.
+ * MD-B6, R943: `CardView.created`.
  */
 created?: true, 
 /**
- * R1956001: on the viewer's own Created card, the catalog id of the generator it is dressed as.
+ * R1956001: `CardView.created_by`.
  */
 createdBy?: string, 
 /**
@@ -105,24 +104,23 @@ createdBy?: string,
  */
 maker?: string, 
 /**
- * R3536005: evolved or marked to enter evolved; only on a card the viewer may read, never `false`.
+ * R3536005: `CardView.evolved`.
  */
 evolved?: true, 
 /**
- * R3546004: fills four zones from here, the other three shown empty; public even face-down, never
- * `false`.
+ * R3546004: fills four zones from here, the other three shown empty; public even face-down.
  */
 giga?: true, 
 /**
- * R5865215: stands in three unit zones from here, the other two shown empty; never `false`.
+ * R5865215: stands in three unit zones from here, the other two shown empty.
  */
 wide?: true, 
 /**
- * ME-GRANT (MD-D13): the Death abilities other cards granted this Unit, as its lines read them.
+ * ME-GRANT (MD-D13): Deaths other cards granted this Unit, as its lines read.
  */
 grants?: Array<string>, 
 /**
- * R8394000: its text has a Death ability, printed or granted; never `false`.
+ * R8394000: its text has a Death ability, printed or granted.
  */
 hasDeath?: true, 
 /**
@@ -130,7 +128,7 @@ hasDeath?: true,
  */
 attacks?: AttacksView, 
 /**
- * §4.1, R849000: summoning sick with neither Rush nor Charge, on both seats; never `false`.
+ * §4.1, R849000: summoning sick with neither Rush nor Charge, on both seats.
  */
 sick?: true, 
 /**
@@ -139,34 +137,33 @@ sick?: true,
  */
 attackReason?: string, 
 /**
- * R3821000: why the viewer's own unit cannot switch position now, like `attack_reason`; only in its
- * controller's main phase with no prompt open, so a spent unit says it has acted.
+ * R3821000: why the viewer's own unit cannot switch position now; only in its controller's main phase
+ * with no prompt open, so a spent unit says it has acted.
  */
 switchReason?: string, 
 /**
- * R2321000: the counts readable field cards keep on this Unit, in R68's order of their keepers; absent
- * when none.
+ * R2321000: the counts readable field cards keep on this Unit, in R68's order of the keepers.
  */
 tallies?: Array<TallyView>, 
 /**
- * R3548001: what the owner's Woozy stamp blurs, on their view alone; sent under the old name (R5181000).
+ * R3548001, R5181000: `CardView.woozy_blur`.
  */
 tipsyBlur?: WoozyBlur, 
 /**
- * R3554007: the shared damage chain this Unit is in, on both seats. Absent otherwise (D14).
+ * R3554007: the shared damage chain it is in, on both seats. Absent with none (D14).
  */
 sharedChain?: number, 
 /**
- * R3554007: the split damage chain this Unit is in, on both seats. Absent otherwise (D14).
+ * R3554007: `shared_chain` for a split chain (D14).
  */
 splitChain?: number, 
 /**
- * R8389010: the chain an aura holds this Unit in (VG #61 Churnwalker's), on both seats: `spread` or
- * `shared` from an enemy's, `split` from its own side's. Absent otherwise.
+ * R8389010: the chain an aura holds it in (VG #61 Churnwalker's), on both seats: `spread` or `shared`
+ * from an enemy's, `split` from its own side's.
  */
 auraChain?: ChainKind, 
 /**
- * R5865314 (VG #54 Viola): the plays this Unit tracks, oldest first, on both seats. Absent with none.
+ * R5865314 (VG #54 Viola): the plays it tracks, oldest first, on both seats.
  */
 trackedPlays?: Array<FaceUpPlay>, 
 /**

@@ -1,5 +1,5 @@
 // One on/off choice a page keeps on this device under a localStorage key of its own ("1" or "0", off when it keeps
-// nothing), the Almanac's Show card text (R3838000) and Show Infinite Assault (R8851002). R6984000: a choice storage
+// nothing), the Almanac's Show card text (R3838000). R6984000: a choice storage
 // refused holds for the page, and `useKeptNotice` says so beside the switch.
 
 import { useState } from "react";

@@ -48,7 +48,7 @@ fn at(turn: i32, active: PlayerId) -> GameState {
     state
 }
 
-/// Run `player`'s tick at `turn`, as their turn's start does; settle.
+/// As `player`'s turn start does; settles.
 fn tick_at(state: &mut GameState, turn: i32, player: PlayerId) -> Vec<GameEvent> {
     state.turn = turn;
     state.active = player;
@@ -60,7 +60,7 @@ fn tick_at(state: &mut GameState, turn: i32, player: PlayerId) -> Vec<GameEvent>
     sink.events.clone()
 }
 
-/// Give `card` a count of `count` as of `turn`, writing it and its live copy in `state`, if any.
+/// A `count` as of `turn`, on `card` and its live copy, if any.
 fn given(state: &mut GameState, card: &mut CardInstance, count: i32, turn: i32) {
     let now = state.turn;
     state.turn = turn;
@@ -96,7 +96,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
             json_as(json!({ "radiant": true })),
         );
         assert_eq!(count_of(&state, &radiant.id), Some(4));
-        // R687: a face-down Field Trap entered unrevealed: no count (Classic+ #74).
+        // R687: a face-down Field Trap has no count (Classic+ #74).
         let trap = put_at(&mut state, &brittle_trap.id, slot(P1, Row::Backrow, 1));
         assert_eq!(live(&state, &trap.id).brittle, None);
         let trap = live(&state, &trap.id);
@@ -160,7 +160,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
         assert_eq!(BRITTLE_FIRST_TICK_TURNS, 2);
         let mut state = at(5, P1);
         let mut mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
-        // Given on p1's turn 5: lives through 5 and p2's 6, ticks at 7, crumbles at 9.
+        // Given on p1's turn 5: ticks at 7, crumbles at 9.
         given(&mut state, &mut mine, 2, 5);
         tick_at(&mut state, 5, P1);
         assert_eq!(count_of(&state, &mine.id), Some(2));
@@ -175,7 +175,7 @@ mod r385_b3_3_where_a_brittle_count_lives_and_when_it_starts {
         let mut state = at(6, P2);
         let mut mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         given(&mut state, &mut mine, 2, 6);
-        // p1's turn 7 is one player-turn on: no tick; 9 is the first.
+        // p1's turn 7 is one player-turn on: 9 is the first tick.
         tick_at(&mut state, 7, P1);
         assert_eq!(count_of(&state, &mine.id), Some(2));
         tick_at(&mut state, 9, P1);
@@ -308,7 +308,7 @@ mod r385_b3_3_a_crumble {
             json_of(events_of_type(&events, GameEventType::Crumbled))[0],
             json!({ "type": "crumbled", "instanceId": unit.id, "defId": plain.id, "owner": "p1", "zone": "field" })
         );
-        // R441: the crumbling count is spent, gone with R78's reset.
+        // R441: the spent count goes with R78's reset.
         assert_eq!(live(&state, &unit.id).brittle, None);
     }
 
@@ -466,7 +466,7 @@ mod r385_r441_b3_3_rule_5_vanilla_and_the_count {
         assert_eq!(zone_of(&state, &unit.id), ZoneName::Graveyard);
     }
 
-    /// A running count keeps its number; its cycle restarts at the Flicker: the first tick waits a round.
+    /// A running count keeps its number; its cycle restarts, so the first tick waits a round.
     #[test]
     fn r441_a_flickered_card_keeps_a_running_count_and_its_cycle_restarts() {
         let mut state = at(7, P1);
@@ -595,7 +595,7 @@ mod r113_b3_3_a_crumble_that_pauses_the_settle_after_the_tick_9_3 {
             instance_ids(events_of_type(sink.events, GameEventType::Crumbled)),
             vec![unit.id.clone(), other.id.clone()]
         );
-        // Both crumbled in one check (R59); the asker's Death is asking.
+        // Both crumbled in one check (R59); the asker's Death asks.
         assert_eq!(zone_of(&state, &unit.id), ZoneName::Graveyard);
         assert_eq!(zone_of(&state, &other.id), ZoneName::Graveyard);
         let pending = state.pending.clone();
@@ -631,7 +631,7 @@ mod r113_b3_3_a_crumble_that_pauses_the_settle_after_the_tick_9_3 {
     }
 }
 
-/// A second vanilla fixture unit, so the deck is not one card.
+/// A second vanilla unit, so the deck is not one card.
 fn body() -> String {
     "fx-2".to_string()
 }
@@ -676,7 +676,7 @@ mod r3996100_a_fill_with_brittle_renews_it_on_the_reborn_copies {
         for id in &ids {
             assert_eq!(live(&state, id).brittle, Some(counter(1, 5, false)));
         }
-        // p1's turn 7: each crumbles (R385); Reborn returns its body with Brittle 1, started now.
+        // p1's turn 7: each crumbles (R385); Reborn returns it with Brittle 1, started now.
         tick_at(&mut state, 7, P1);
         assert_eq!(row(&state), ids);
         for id in &ids {
@@ -684,7 +684,7 @@ mod r3996100_a_fill_with_brittle_renews_it_on_the_reborn_copies {
             assert_eq!(body.reborn_spent, Some(true));
             assert_eq!(body.brittle, Some(counter(1, 7, false)));
         }
-        // The Reborn copies, Reborn-less, crumble at p1's turn 9 for good.
+        // The Reborn-less copies crumble at turn 9 for good.
         tick_at(&mut state, 9, P1);
         for id in &ids {
             assert_eq!(zone_of(&state, id), ZoneName::Graveyard);
@@ -748,14 +748,14 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
         tick_at(&mut state, 9, P1);
         assert_eq!(zone_of(&state, &sack.id), ZoneName::Graveyard);
 
-        // R687: a face-down Trap starts no count, whatever its face.
+        // R687: a face-down Trap starts no count on any face.
         let mut state = at(7, P1);
         let trap = put_at(&mut state, &brittle_set_trap.id, slot(P1, Row::Backrow, 1));
         make_radiant(&mut state, &trap.id);
         assert!(live(&state, &trap.id).radiant);
         assert_eq!(live(&state, &trap.id).brittle, None);
 
-        // Off the field nothing starts: a printed Brittle starts on entry (R385).
+        // Off the field nothing starts: only on entry (R385).
         let held = in_hand(&mut state, &brittle_radiant_only.id, P1, 1)
             .into_iter()
             .next()
@@ -765,7 +765,7 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
         assert_eq!(live(&state, &held.id).brittle, None);
     }
 
-    /// S #9's case: Brittle 3 on the base face only, so the Radiant face holds (R1875001).
+    /// S #9's case: only the base face has Brittle 3 (R1875001).
     #[test]
     fn r4817000_a_count_its_printed_brittle_started_ends_when_the_new_face_prints_none() {
         let mut state = at(7, P1);
@@ -786,7 +786,7 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
         make_radiant(&mut state, &given_to.id);
         assert_eq!(count_of(&state, &given_to.id), Some(2));
 
-        // A count kept in hand (R766) goes too: no crumble once played.
+        // A count kept in hand (R766) goes too.
         let held = in_hand(&mut state, &brittle_base_only.id, P1, 1)
             .into_iter()
             .next()
@@ -795,8 +795,8 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
         make_radiant(&mut state, &held.id);
         assert_eq!(live(&state, &held.id).brittle, None);
 
-        // A Vanilla switches the count off only while on the field (R78), so the new Radiant face decides:
-        // none printed, it goes.
+        // A Vanilla switches the count off only on the field (R78), so the new Radiant face decides: none
+        // printed, it goes.
         let mut state = at(7, P1);
         let plain_now = put_at(&mut state, &brittle_base_only.id, slot(P1, Row::Units, 3));
         make_vanilla(&mut state, &plain_now.id);
@@ -805,7 +805,7 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
         assert_eq!(live(&state, &plain_now.id).brittle, None);
     }
 
-    /// The mirror: De-Radiant restores the base face, starting its Brittle; a Radiant-only count goes.
+    /// De-Radiant starts the base face's Brittle; a Radiant-only count goes.
     #[test]
     fn r4817000_de_radiant_starts_the_base_faces_brittle_and_ends_the_radiant_faces_count() {
         let mut state = at(7, P1);
@@ -833,8 +833,8 @@ mod r4817000_a_face_swap_where_the_card_stands_refits_its_brittle {
         assert_eq!(zone_of(&state, &sack.id), ZoneName::Field);
     }
 
-    /// B3.3 rule 5: a Brittle printed on both faces does not restart: the count keeps number and cycle (Core
-    /// #89's 1 against 3), even switched off by a Vanilla.
+    /// B3.3 rule 5: a Brittle printed on both faces keeps number and cycle (Core #89's 1 against 3), even
+    /// switched off by a Vanilla.
     #[test]
     fn r4817000_a_count_in_force_keeps_its_number_and_cycle_across_both_swaps() {
         let mut state = at(5, P1);

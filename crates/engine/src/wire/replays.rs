@@ -1,7 +1,6 @@
-//! What a replay shows (SPEC §9.2, §9.3, §10.8, R768): a finished game folded once, then any seat's view at
-//! any step, a page at a time. `replay::replay_open` checks the log's catalog version and final hash;
-//! `replay::replay_page` reads steps from the `ReplayCheckpoints`. Step k is `view_for(state_k, seat)` after
-//! the k-th accepted action and nothing else (R97).
+//! What a replay shows (SPEC §9.2, §9.3, §10.8, R768): `replay::replay_open` folds a finished game once and
+//! checks it, then `replay::replay_page` reads any seat's view at any step, a page at a time. Step k is
+//! `view_for(state_k, seat)` after the k-th accepted action and nothing else (R97).
 
 use serde::{Deserialize, Serialize};
 
@@ -29,15 +28,13 @@ string_union! {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayRecord {
-    /// The catalog version the game was played on.
     pub catalog_version: String,
     /// `hash_state` of the game's final state.
     pub final_hash: String,
 }
 
-/// R768: an opened replay's folded log; `states[i]` is step `i * REPLAY_CHECKPOINT_EVERY`, so any step is
-/// that many `reduce` calls away at most. It holds hidden cards: only the server or the practice worker may
-/// hold one (CLAUDE.md rule 7).
+/// R768: an opened replay's folded log, any step at most `REPLAY_CHECKPOINT_EVERY` `reduce` calls away. It
+/// holds hidden cards: only the server or the practice worker may hold one (CLAUDE.md rule 7).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -46,7 +43,6 @@ pub struct ReplayRecord {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayCheckpoints {
-    /// The accepted actions, in order.
     pub accepted: Vec<Action>,
     /// The state every `REPLAY_CHECKPOINT_EVERY` accepted actions, from step 0.
     pub states: Vec<GameState>,
@@ -85,7 +81,6 @@ pub enum ReplayOpen {
 pub struct ReplayStep {
     /// 0 after `begin_game`, k after the k-th accepted action.
     pub step: usize,
-    /// The step's state's turn.
     pub turn: i32,
     /// `view_for(state_k, seat)`.
     pub view: PlayerView,
@@ -100,7 +95,6 @@ pub struct ReplayStep {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayPage {
-    /// The first step asked for.
     pub from: usize,
     /// At most `REPLAY_PAGE_STEPS`, fewer at the last step or the `reduce` budget.
     pub steps: Vec<ReplayStep>,

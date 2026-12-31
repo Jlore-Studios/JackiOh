@@ -10,7 +10,7 @@ use crate::wire::{GameEvent, HeroicView, Keyword, ModeDecl, PlayerId, PromptKind
 
 pub const MIGHTY: &str = "mighty";
 
-/// R5865400, R5865401: a face's Mighty terms beyond a mana premium (`StaticFlags.mighty`).
+/// R5865400, R5865401: Mighty terms beyond a mana premium (`StaticFlags.mighty`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -19,7 +19,7 @@ pub struct MightyTerms {
     pub tribute: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discard_hand: Option<bool>,
-    /// R9131002 (VG #54 Viola): the play discards its player's deck.
+    /// R9131002 (VG #54 Viola): the play discards the deck.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discard_deck: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -32,7 +32,7 @@ pub struct MightyTerms {
     /// R7760030: Books its controller played this game.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub books: Option<i32>,
-    /// R9663050: hits of 1 or more damage its controller's cards have dealt this game.
+    /// R9663050: hits of 1+ damage its controller's cards have dealt this game.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hits: Option<i32>,
     /// R7760030: played by Flashback, from its graveyard.
@@ -48,7 +48,7 @@ pub struct MightyTerms {
     /// the scripts kept for the versions before it (`optional_mighty`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub optional: Option<bool>,
-    /// R8907000, R767000: `unlucky` counts no failed chance roll; only ever `Some(true)`, in kept scripts.
+    /// R8907000, R767000: `unlucky` counts no failed chance roll; only `Some(true)`, in kept scripts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rolled_only: Option<bool>,
 }
@@ -65,7 +65,7 @@ impl MightyTerms {
     }
 }
 
-/// R5865401, R5865403: a Heroic card's progress in hand, then the options it resolved with.
+/// R5865401, R5865403: progress in hand, then the options it resolved with.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -86,8 +86,8 @@ pub struct HeroicMemory {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub mighty: Option<bool>,
-    /// R8513000: the Mighty mark (`mighty`, in hand) forces the Mighty play when it asks no premium; a mark
-    /// without it, which the scripts kept for before #8513 give (R767000), only opens it.
+    /// R8513000: the mark (`mighty`, in hand) forces a Mighty play asking no premium; without this, as in
+    /// scripts kept for before #8513 (R767000), it only opens it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub forced: Option<bool>,
@@ -105,7 +105,7 @@ pub fn heroic_modes(options: &[&str]) -> ModeDecl {
     }
 }
 
-/// `MIGHTY` alone when embiggened, the rest otherwise; a declaration without it is unchanged.
+/// `MIGHTY` alone when embiggened, else the rest; a declaration without it is unchanged.
 pub fn as_declared(decl: ModeDecl, card: &CardInstance) -> ModeDecl {
     if !decl.options.iter().any(|option| option == MIGHTY) {
         return decl;
@@ -121,12 +121,12 @@ pub fn as_declared(decl: ModeDecl, card: &CardInstance) -> ModeDecl {
     }
 }
 
-/// Embiggened, Mountaintop Garden's stamp included (R5109000).
+/// Mountaintop Garden's stamp included (R5109000).
 pub fn mighty(ctx: &EffectContext<'_>) -> bool {
     ctx.embiggened
 }
 
-/// Every option when Mighty, else the one declared, in printed order.
+/// All when Mighty, else the one declared, in printed order.
 pub fn heroic_options(ctx: &EffectContext<'_>, options: &[&str]) -> Vec<String> {
     let mighty = mighty(ctx);
     options
@@ -136,7 +136,7 @@ pub fn heroic_options(ctx: &EffectContext<'_>, options: &[&str]) -> Vec<String> 
         .collect()
 }
 
-/// R5865403: `heroic_options`' effects, each option's after its `heroicOption` cue.
+/// R5865403: each option's effects after its `heroicOption` cue.
 pub fn heroic_option_effects(
     ctx: &EffectContext<'_>,
     options: &[&str],
@@ -188,7 +188,7 @@ pub fn option_taken_cue(option: &str, random: bool) -> Effect {
     })
 }
 
-/// A client cue: withheld from the trigger loop and the loop cap's count (R2652001, R5189000).
+/// Withheld from the trigger loop and the loop cap's count (R2652001, R5189000).
 pub(crate) fn push_cue(sink: &mut EngineSink<'_>, event: GameEvent) {
     sink.events.push(event);
     let at = sink.events.len() - 1;
@@ -196,7 +196,7 @@ pub(crate) fn push_cue(sink: &mut EngineSink<'_>, event: GameEvent) {
     crate::loop_cap::leave_uncounted(sink);
 }
 
-/// Whether the card resolved with `option` (Mighty: every one).
+/// Resolved with `option` (Mighty: every one).
 pub fn has_option(card: &CardInstance, option: &str) -> bool {
     card.heroic
         .as_ref()
@@ -209,7 +209,7 @@ pub fn granted_by(option: &'static str) -> HasHook {
     std::sync::Arc::new(move |args: HookArgs<'_>| has_option(args.self_, option))
 }
 
-/// `conditional_keywords` for keywords options grant, each `(option, keywords)`.
+/// `conditional_keywords` from each option's `(option, keywords)`.
 pub fn keywords_by_option(table: Vec<(&'static str, Vec<Keyword>)>) -> ConditionalKeywordsHook {
     std::sync::Arc::new(move |args: HookArgs<'_>| {
         table
@@ -220,7 +220,7 @@ pub fn keywords_by_option(table: Vec<(&'static str, Vec<Keyword>)>) -> Condition
     })
 }
 
-/// §10.5 step 5: a Heroic face's options run now, kept on the card as it resolves (R5865403).
+/// §10.5 step 5: the options run now, kept on the card as it resolves (R5865403).
 pub(crate) fn record_options(state: &mut GameState, instance_id: &str, modes: &[String]) {
     let Some(card) = crate::state::find_instance(state, instance_id) else {
         return;
@@ -260,14 +260,14 @@ const MIGHTY_BOOKS_KEY: &str = "books";
 const MIGHTY_HITS_KEY: &str = "instances";
 const MIGHTY_TRIBUTE_KEY: &str = "tribute";
 
-/// R5865754: the Unlucky count its terms ask, moved as tunes moved its `unlucky`.
+/// R5865754: the Unlucky count asked, moved as tunes moved its `unlucky`.
 pub fn mighty_unlucky_needed(state: &GameState, card: &CardInstance) -> Option<i32> {
     mighty_terms(state, card)?
         .unlucky
         .map(|flag| declared_or(state, card, MIGHTY_UNLUCKY_KEY, flag))
 }
 
-/// R5865401: whether its terms leave the Mighty play open now (none: open); R7782008 for a marked one.
+/// R5865401: its terms leave the Mighty play open now (none: open); R7782008 for a marked one.
 pub fn mighty_open(state: &GameState, card: &CardInstance) -> bool {
     let Some(terms) = mighty_terms(state, card) else {
         return true;
@@ -289,9 +289,9 @@ pub fn mighty_open(state: &GameState, card: &CardInstance) -> bool {
         && (terms.flashback != Some(true) || matches!(card.zone, crate::wire::Zone::Graveyard { .. }))
 }
 
-/// R8513000: whether the Mighty play is its only one: its terms a condition now met (R5865401,
-/// R7760030) or a forced Mighty mark in hand (R7782008), and the Mighty play asking nothing the
-/// normal one does not (no Tribute, no discarded hand or deck, no more mana). A Garden's Radiant price is no Mighty.
+/// R8513000: whether the Mighty play is its only one: its terms a condition now met (R5865401, R7760030) or a
+/// forced Mighty mark in hand (R7782008), and it asks nothing the normal one does not (no Tribute, no
+/// discarded hand or deck, no more mana). A Garden's Radiant price is no Mighty.
 pub fn mighty_forced(state: &GameState, card: &CardInstance) -> bool {
     let terms = mighty_terms(state, card);
     if terms.is_none() && !crate::play_choices::has_embiggen_price(state, card) {
@@ -320,8 +320,7 @@ pub fn mighty_forced(state: &GameState, card: &CardInstance) -> bool {
         && crate::mana::play_cost(state, &mighty) <= crate::mana::play_cost(state, &normal)
 }
 
-/// R8513000, R767000: `scripts` with every face's Mighty terms marked `optional`, for the scripts kept for
-/// the versions before #8513.
+/// R8513000, R767000: every face's terms marked `optional`, for scripts kept for before #8513.
 pub fn optional_mighty(mut scripts: crate::script::CardScripts) -> crate::script::CardScripts {
     for face in [&mut scripts.base, &mut scripts.radiant] {
         if let Some(terms) = face.static_flags.as_mut().and_then(|flags| flags.mighty.as_mut()) {
@@ -331,7 +330,7 @@ pub fn optional_mighty(mut scripts: crate::script::CardScripts) -> crate::script
     scripts
 }
 
-/// R8907000, R767000: `scripts` marked `rolled_only`, for versions before #8907.
+/// R8907000, R767000: marked `rolled_only`, for versions before #8907.
 pub fn rolled_only_mighty(mut scripts: crate::script::CardScripts) -> crate::script::CardScripts {
     for face in [&mut scripts.base, &mut scripts.radiant] {
         if let Some(terms) = face.static_flags.as_mut().and_then(|flags| flags.mighty.as_mut()) {
@@ -387,7 +386,7 @@ pub(crate) fn note_hit(state: &mut GameState, source: &CardInstance) {
     }
 }
 
-/// R5865400: the Tribute a Mighty-stamped card adds, else 0; R5865754: tuned `tribute`.
+/// R5865400: what a Mighty-stamped card adds; R5865754: tuned.
 pub fn mighty_tribute(state: &GameState, card: &CardInstance) -> i32 {
     if card.embiggened != Some(true) {
         return 0;
@@ -410,7 +409,7 @@ pub fn mighty_discards_deck(state: &GameState, card: &CardInstance) -> bool {
         && mighty_terms(state, card).and_then(|terms| terms.discard_deck) == Some(true)
 }
 
-/// R5865400: §10.5 step 2's discard, every hand card but those the play keeps, in hand order (R31).
+/// R5865400: §10.5 step 2's discard, every hand card but those kept, in hand order (R31).
 pub(crate) fn pay_mighty_discard(sink: &mut EngineSink<'_>, player: PlayerId, keep: &[String]) {
     let hand: Vec<CardInstance> = sink.state.players[player]
         .hand
@@ -423,8 +422,7 @@ pub(crate) fn pay_mighty_discard(sink: &mut EngineSink<'_>, player: PlayerId, ke
     }
 }
 
-/// R5865401: leaving a hand ends what it counted there, and R7782008's Mighty mark, a hand card's; R9686001:
-/// and its Bind.
+/// R5865401: leaving a hand ends its counts there, R7782008's Mighty mark and, R9686001, its Bind.
 pub(crate) fn end_hand_stay(card: &mut CardInstance) {
     crate::bind::unbind(card);
     if let Some(memory) = card.heroic.as_mut() {
@@ -447,8 +445,8 @@ pub fn spells(text: &str, letters: &str) -> bool {
         .all(|letter| text.contains(letter.to_ascii_lowercase()))
 }
 
-/// R7759000: the words a play spells letters with, as R4154100 reads Profe Yates's: its name and its played
-/// face's printed text (numbers filled at their printed values), read together.
+/// R7759000: the words a play spells letters with, as R4154100 reads Profe Yates's: its name and played
+/// face's printed text (numbers at their printed values).
 pub fn played_words(state: &GameState, card: &CardInstance) -> String {
     let face = if card.radiant {
         crate::wire::FaceKind::Radiant
@@ -487,7 +485,7 @@ pub(crate) fn note_play(state: &mut GameState, player: PlayerId, card: &CardInst
     }
 }
 
-/// R5865401: an Unlucky outcome of `player`'s counts on each of their hand cards counting them.
+/// R5865401: an Unlucky outcome of `player`'s counts on each hand card counting them.
 pub(crate) fn count_unlucky_in_hand(state: &mut GameState, player: PlayerId) {
     let counting: Vec<String> = state.players[player]
         .hand
@@ -508,12 +506,12 @@ pub fn game_counts_unlucky(state: &GameState) -> bool {
     any_unlucky_terms(state, |_| true)
 }
 
-/// R8907000: `game_counts_unlucky`, failed chance rolls included.
+/// R8907000: failed chance rolls included.
 pub fn game_counts_failed_rolls(state: &GameState) -> bool {
     any_unlucky_terms(state, |terms| terms.rolled_only != Some(true))
 }
 
-/// Whether a card of the game has `unlucky` terms `keep` passes, on either face.
+/// Some card's `unlucky` terms pass `keep`, on either face.
 fn any_unlucky_terms(state: &GameState, keep: fn(&MightyTerms) -> bool) -> bool {
     crate::state::every_instance(state).any(|card| {
         let scripts = crate::scripts::scripts_ref(state, &card.def_id);
@@ -527,7 +525,7 @@ fn any_unlucky_terms(state: &GameState, keep: fn(&MightyTerms) -> bool) -> bool 
     })
 }
 
-/// R5865401, R5865403: its Heroic state as `viewer` sees it; progress in hand to its holder alone.
+/// R5865401, R5865403: progress in hand is for its holder alone.
 pub fn heroic_view(state: &GameState, card: &CardInstance, viewer: PlayerId) -> Option<HeroicView> {
     let memory = card.heroic.clone().unwrap_or_default();
     let mut view = HeroicView {

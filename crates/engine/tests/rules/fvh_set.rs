@@ -1,7 +1,7 @@
 //! F #5235's set (docs/felinors-vs-humans-set.md FV0, FV1, FV4; R5235000 to R5235002), shipped by wave 1
 //! (#5222, R5222000): its row, share and pools; the Plagiarized reprints FvH #116 to #197, each its own card;
-//! three new tags. Pool and deck tests use this file's fixtures; catalog tests read the real catalog and
-//! scripts (`jackioh_cards::register_all`).
+//! three new tags. Pool and deck tests use fixtures here; catalog tests read the real catalog and scripts
+//! (`jackioh_cards::register_all`).
 
 use std::collections::BTreeSet;
 
@@ -38,7 +38,6 @@ const WINCON: &str = "Wincon";
 const ROBLOX_TOOL: &str = "Roblox-Tool";
 const GOLEM: &str = "Golem";
 
-/// A Felinor Unit of the set.
 const FVH_CARD: &str = "felinorsvshumans-001";
 /// A set Felinor token, sub-numbered as FV1 does.
 const FVH_TOKEN: &str = "felinorsvshumans-016-1";
@@ -71,7 +70,6 @@ fn set_fixture(id: &str, set: &str, index: &str, token: bool) -> CardDef {
     }))
 }
 
-/// The fixture catalog plus the set's two fixtures and the Core Felinor.
 fn register() {
     setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();
@@ -89,7 +87,6 @@ fn pool_ids(args: Value) -> Vec<String> {
     query(&json_as(args)).iter().map(|def| def.id.clone()).collect()
 }
 
-/// The set's cards among `ids`.
 fn of_the_set(ids: &[String]) -> Vec<String> {
     ids.iter()
         .filter(|id| id.starts_with(&format!("{SEGMENT}-")))
@@ -137,8 +134,8 @@ fn tag_named(name: &str) -> Option<Tag> {
     serde_json::from_value(json!(name)).ok()
 }
 
-/// R5235000, R5222000: the set's row, held in wave 1 and shipped by #5222: pools naming no set reach its
-/// cards, a deck holds them, a preview changes nothing.
+/// R5235000, R5222000: the set's row, held in wave 1, shipped by #5222: pools naming no set reach its cards,
+/// a deck holds them, a preview changes nothing.
 mod r5235000_r5222000_the_set_held_then_shipped {
     use super::*;
 
@@ -162,7 +159,6 @@ mod r5235000_r5222000_the_set_held_then_shipped {
         serde_json::from_value(json!(name)).ok()
     }
 
-    /// Where `set` stands in `sets`.
     fn place(sets: &[SetName], set: SetName) -> Option<usize> {
         sets.iter().position(|listed| *listed == set)
     }
@@ -185,8 +181,8 @@ mod r5235000_r5222000_the_set_held_then_shipped {
         assert_eq!(shadow_ban_ceiling(FVH, NON_TOKEN_CARDS), Some(SHADOW_BAN_CEILING));
     }
 
-    /// It was the newest set (R1371) until Stinkyscape++ (#5677, R5677000) and Vainglorious (#8144, R8144000)
-    /// shipped after it.
+    /// The newest set (R1371) until Stinkyscape++ (#5677, R5677000) and Vainglorious (#8144, R8144000)
+    /// shipped.
     #[test]
     fn r5222000_it_ships_open_three_before_the_newest_set() {
         assert!(set_ships(FVH));

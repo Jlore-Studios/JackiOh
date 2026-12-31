@@ -817,6 +817,34 @@ describe("choice hovers", () => {
     expect(idle.socket().sent).toEqual([]);
     expect(idle.client.snapshot().error).toBeNull();
   });
+
+  it("R738 R2739001 a dropped or replaced socket clears the relayed aim and hover", () => {
+    const aim = {
+      source: { at: "hand", player: "p2", index: 2 },
+      target: { at: "zone", player: "p1", row: "units", lane: 1 },
+    } as const;
+    const h = connected();
+    h.socket().deliver({ type: "aim", from: "p2", aim });
+    h.socket().deliver({ type: "choiceHover", from: "p2", index: 0 });
+    expect(h.client.snapshot().aim).toEqual({ from: "p2", aim });
+    expect(h.client.snapshot().choiceHover).toEqual({ from: "p2", index: 0 });
+
+    // A drop forgets both.
+    h.socket().drop();
+    expect(h.client.snapshot().aim).toBeNull();
+    expect(h.client.snapshot().choiceHover).toBeNull();
+
+    // So does a silent socket the woken page replaces.
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver({ type: "aim", from: "p2", aim });
+    h.socket().deliver({ type: "choiceHover", from: "p2", index: 1 });
+    h.now(SILENCE_MS + 1);
+    h.wake();
+    h.runTimers();
+    expect(h.client.snapshot().aim).toBeNull();
+    expect(h.client.snapshot().choiceHover).toBeNull();
+  });
 });
 
 // Loadouts (R1834003)
@@ -1751,6 +1779,22 @@ describe("a socket refused for its sign-in", () => {
       expect(h.client.snapshot().connection).toBe(connection);
       expect(h.pending()).toBe(0);
     }
+  });
+
+  it("R1115000 a renewed token after a 4401 clears the refusal's line as it opens the next socket", () => {
+    const h = connected();
+    h.socket().drop(4401, "sign in first");
+    expect(h.client.snapshot()).toMatchObject({ connection: "refused", error: "sign in first" });
+
+    h.client.setToken("new");
+    expect(h.sockets).toHaveLength(2);
+    expect(handshakeToken(h.socket())).toBe("new");
+    expect(h.client.snapshot()).toMatchObject({ connection: "connecting", error: null, errorCode: null });
+
+    h.socket().open();
+    expect(h.socket().frames()).toEqual([{ type: "hello", token: "new", matchId: "m-1" }]);
+    h.socket().deliver({ type: "view", view: baseView() });
+    expect(h.client.snapshot()).toMatchObject({ connection: "open", error: null });
   });
 });
 

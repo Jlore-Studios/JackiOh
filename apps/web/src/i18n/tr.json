@@ -5646,6 +5646,7 @@
   "Power icons": "Güç simgeleri",
   "{count} left": "Kalan: {count}",
   "Next round": "Gelecek raunt",
+  "In {count} rounds": "{count} raunt sonra",
   "{count} use left": "Kalan kullanım: {count}",
   "{count} uses left": "Kalan kullanım: {count}",
   "Usable again next round": "Gelecek raunt yeniden kullanılabilir",

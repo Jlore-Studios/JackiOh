@@ -19,13 +19,14 @@ use super::{
     ACCOUNT_DELETION_RETRY_MESSAGE, AuthError, AuthUser, Flights, PasswordGrant, PasswordGrantOutcome,
     ProviderClock, SESSION_CHECK_UNAVAILABLE_MESSAGE, trim_trailing_slash,
 };
+use crate::api::crypto::random_code;
 use crate::api::http::RateLimiter;
 use crate::aws::{Post, Signer};
 use crate::config::{
-    AUTH_PLACEHOLDER_EMAIL_DOMAIN, AUTH_PROVIDER_TIMEOUT_SECONDS, AUTH_SESSION_CHECK_TIMEOUT_SECONDS,
-    AUTH_SESSION_LIVE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS,
-    AUTH_SESSION_TOKEN_MAX_LENGTH, MS_PER_SECOND, NANOS_PER_MS, SECOND_FACTOR_TRIES_PER_WINDOW,
-    SECOND_FACTOR_WINDOW_MS,
+    AMPLIFY_BUSY_WAIT_SECONDS, AUTH_PASSWORD_MAX_LENGTH, AUTH_PLACEHOLDER_EMAIL_DOMAIN,
+    AUTH_PROVIDER_TIMEOUT_SECONDS, AUTH_SESSION_CHECK_TIMEOUT_SECONDS, AUTH_SESSION_LIVE_CACHE_SECONDS,
+    AUTH_SESSION_OUTAGE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS, AUTH_SESSION_TOKEN_MAX_LENGTH,
+    MS_PER_SECOND, NANOS_PER_MS, SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS,
 };
 use crate::db::amplify::{Accounts, SeenAccount, SessionHash};
 use crate::db::jlore::Linked;
@@ -46,6 +47,9 @@ const SESSION_PATH: &str = "/auth/get-session?disableCookieCache=true&disableRef
 const PASSWORD_PATH: &str = "/auth/sign-in/email";
 const REMOVE_USER_PATH: &str = "/auth/admin/remove-user";
 const CREATE_USER_PATH: &str = "/auth/admin/create-user";
+/// As long as Amplify takes one.
+const SCRAPPED_PASSWORD_LENGTH: usize = AUTH_PASSWORD_MAX_LENGTH;
+const SET_PASSWORD_PATH: &str = "/auth/admin/set-user-password";
 const UPDATE_USER_PATH: &str = "/auth/admin/update-user";
 /// `apps/edge/src/roblox.ts`, `placeholderAddress`: keeps that use of `ENGINE_SECRET_KEY` apart from the seals.
 const PLACEHOLDER_LABEL: &str = "jackioh:roblox-placeholder:";
@@ -68,6 +72,10 @@ pub(crate) fn http_client() -> reqwest::Client {
 }
 const USER_NOT_FOUND: &str = "USER_NOT_FOUND";
 const LOCKED: &str = "ACCOUNT_TEMPORARILY_LOCKED";
+const PROVIDER_PATH: &str = "/auth/sign-in/social";
+const CODE_PATH: &str = "/auth/sign-in/email-otp";
+/// No account has it, and no mail reaches it.
+const NOBODY: &str = "nobody@jackioh.invalid";
 /// What refuses a password sign-in for the player's own reasons. Anything else is a fault of ours or
 /// Amplify's: a wrong publishable key is a 401 too.
 const REFUSALS: [&str; 6] = [
@@ -85,6 +93,35 @@ pub struct Backend {
     pub url: String,
     pub publishable_key: String,
 }
+
+/// Why a backend's ways in are not known.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Unsure {
+    /// It is up, and still took no question after a wait. A server started over and over brings this on.
+    TooMany,
+    Silent(String),
+}
+
+/// What a way in answers with, as a status and a code, when it is on and when it is off.
+struct Answers {
+    on: &'static [(u16, &'static str)],
+    off: (u16, &'static str),
+}
+
+const PROVIDER: Answers = Answers {
+    on: &[(200, "")],
+    off: (404, "PROVIDER_NOT_FOUND"),
+};
+const PASSWORD: Answers = Answers {
+    // Our own tries lock the address, and only a sign-in that is on can say so.
+    on: &[(401, "INVALID_EMAIL_OR_PASSWORD"), (403, LOCKED)],
+    off: (400, "EMAIL_PASSWORD_DISABLED"),
+};
+/// Off, the path is gone.
+const CODE: Answers = Answers {
+    on: &[(400, "INVALID_OTP")],
+    off: (404, ""),
+};
 
 impl Backend {
     /// From the environment; every problem comes back at once.
@@ -107,6 +144,88 @@ impl Backend {
         } else {
             Err(problems)
         }
+    }
+
+    /// Every way to sign in this backend has besides the Jlore Studios login (R10222008), asked of the backend
+    /// itself, since a person deploys its settings by hand. An error when it does not say, or has no such login.
+    pub async fn other_ways_in(&self) -> Result<Vec<&'static str>, Unsure> {
+        let provider = |id: &str| json!({ "provider": id, "disableRedirect": true });
+        let password = json!({ "email": NOBODY, "password": NOBODY });
+        let code = json!({ "email": NOBODY, "otp": "00000000" });
+        let (login, google, roblox, password, code) = tokio::join!(
+            self.has("jlore", PROVIDER_PATH, provider("jlore"), PROVIDER),
+            self.has("google", PROVIDER_PATH, provider("google"), PROVIDER),
+            self.has("roblox", PROVIDER_PATH, provider("roblox"), PROVIDER),
+            self.has("password", PASSWORD_PATH, password, PASSWORD),
+            self.has("emailed code", CODE_PATH, code, CODE),
+        );
+        let others = [google, roblox, password, code];
+        let open: Vec<&str> = others
+            .iter()
+            .flatten()
+            .filter_map(|(way, on)| on.then_some(*way))
+            .collect();
+        if !open.is_empty() {
+            return Ok(open);
+        }
+        if others
+            .iter()
+            .chain([&login])
+            .any(|answer| *answer == Err(Unsure::TooMany))
+        {
+            return Err(Unsure::TooMany);
+        }
+        for answer in others {
+            answer?;
+        }
+        if !login?.1 {
+            return Err(Unsure::Silent("Amplify has no provider called jlore".to_string()));
+        }
+        Ok(open)
+    }
+
+    /// Whether the backend has this way in. One that is asked too much is asked again once.
+    async fn has(
+        &self,
+        way: &'static str,
+        path: &str,
+        body: Value,
+        answers: Answers,
+    ) -> Result<(&'static str, bool), Unsure> {
+        for waited in [false, true] {
+            let answer = http_client()
+                .post(format!("{}{path}", trim_trailing_slash(&self.url)))
+                .header("apikey", &self.publishable_key)
+                .json(&body)
+                .timeout(Duration::from_secs(AUTH_SESSION_CHECK_TIMEOUT_SECONDS as u64))
+                .send()
+                .await
+                .map_err(|_| Unsure::Silent(format!("Amplify did not answer about {way}")))?;
+            if answer.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
+                if !waited {
+                    let asked = answer
+                        .headers()
+                        .get("x-retry-after")
+                        .and_then(|held| held.to_str().ok());
+                    let seconds = asked
+                        .and_then(|held| held.parse().ok())
+                        .unwrap_or(AMPLIFY_BUSY_WAIT_SECONDS);
+                    tokio::time::sleep(Duration::from_secs(seconds.min(AMPLIFY_BUSY_WAIT_SECONDS))).await;
+                }
+                continue;
+            }
+            let status = answer.status().as_u16();
+            let body = answer.json::<Value>().await.unwrap_or(Value::Null);
+            let told = (status, body["code"].as_str().unwrap_or_default());
+            let on = answers.on.contains(&told);
+            if on || told == answers.off {
+                return Ok((way, on));
+            }
+            return Err(Unsure::Silent(format!(
+                "Amplify did not say whether it has {way}: {told:?}"
+            )));
+        }
+        Err(Unsure::TooMany)
     }
 }
 
@@ -386,6 +505,16 @@ impl AmplifyAuth {
                         .is_some_and(|email| login.is_stand_in(email)) =>
                 {
                     return self.jlore_account(login, account, began).await;
+                }
+                // R10222008: read before `seen` files the address, which mail would then go to.
+                Some(_)
+                    if self
+                        .accounts
+                        .is_from_login(&account.auth_id)
+                        .await
+                        .map_err(unread)? =>
+                {
+                    return Err(AuthError::Invalid);
                 }
                 _ => account,
             },
@@ -735,7 +864,17 @@ impl Admin {
     /// Gives an account the login's stand-in address (R10222007). Its sessions stay, and it is mailed nothing.
     pub async fn set_address(&self, id: &str, email: &str) -> Result<(), String> {
         let body = json!({ "userId": id, "data": { "email": email, "emailVerified": true } });
-        match self.post(UPDATE_USER_PATH, &body).await {
+        self.told(UPDATE_USER_PATH, &body).await
+    }
+
+    /// Puts a password nobody knows in place of the account's own (R10222008). Its sessions stay.
+    pub async fn scrap_password(&self, id: &str) -> Result<(), String> {
+        let body = json!({ "userId": id, "newPassword": random_code(SCRAPPED_PASSWORD_LENGTH) });
+        self.told(SET_PASSWORD_PATH, &body).await
+    }
+
+    async fn told(&self, path: &str, body: &Value) -> Result<(), String> {
+        match self.post(path, body).await {
             None => Err("Amplify did not answer".to_string()),
             Some((status, _)) if status.is_success() => Ok(()),
             Some((status, body)) => Err(refusal(status, &body)),

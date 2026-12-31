@@ -6,21 +6,21 @@ import type { Tuning } from "./Tuning";
 import type { TuningChange } from "./TuningChange";
 
 /**
- * R1853005, R2250002, R3047002: a Marketplace lot: a `def_id` card at `price` Credits (`base` before moves)
- * for `owner` alone, its `stock` and copies bought.
+ * R1853005, R2250002, R3047002: a lot: a `def_id` card at `price` Credits (`base` before moves) for `owner`
+ * alone, its `stock` and copies bought.
  */
 export type MarketOffer = { defId: string, 
 /**
- * R1853001: a Radiant lot, sold on its Radiant face. Only ever `Some(true)`.
+ * R1853001: sold on its Radiant face. Only `Some(true)`.
  */
 radiant?: true, base: number, price: number, stock: number, bought: PerPlayer<number>, 
 /**
- * R2250002, R1853005: the one player the lot is offered to, whom it was rolled or added for.
+ * R2250002, R1853005: the one player it is offered to.
  */
 owner?: PlayerId, 
 /**
- * R1853005: a lot an effect added for the game, fixed price, renewed each owner turn start; absent, a
- * rolled offer.
+ * R1853005: added by an effect for the game, at a fixed price, renewed each owner turn start; absent,
+ * rolled.
  */
 fixed?: true, 
 /**
@@ -28,11 +28,11 @@ fixed?: true,
  */
 buffs?: number, 
 /**
- * R7580002: each Buff's Upgrade, drawn as the offer was rolled, in order: what the buy reports.
+ * R7580002: each Buff's Upgrade, in the order drawn as the offer rolled: what the buy reports.
  */
 upgrades?: Array<TuningChange>, 
 /**
- * R7580002: what those Upgrades write on the card's `tuning`, which the buy lands.
+ * R7580002: what those Upgrades write on the bought card's `tuning`.
  */
 tuning?: Tuning, 
 /**
@@ -41,7 +41,7 @@ tuning?: Tuning,
  */
 shop?: MarketShop, 
 /**
- * R8190004: a free Glitch hovers over the lot until its owner buys one or their next roll; a buy of the
- * lot then adds Glitch for 0 Credits. Only ever `Some(true)`.
+ * R8190004: a free Glitch hovers over the lot until its owner buys one or their next roll; buying the
+ * lot then adds Glitch for 0 Credits. Only `Some(true)`.
  */
 glitch?: true, };

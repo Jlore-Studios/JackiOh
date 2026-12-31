@@ -9073,8 +9073,8 @@ cards:
   vainglorious-191:
     from: "ce144cf9-f205c46a"
     name: "Pha Lê Hư Vinh"
-    base: "Không Thể Tấn Công\nKhai Trận: Truyền vào lá này 0%, 40% hoặc toàn bộ Máu của Anh Hùng của bạn.\nTrăng Trối: Anh Hùng của bạn mất lượng Máu đó.\n0%: 3/8. Kích Hoạt của nó thi triển Thác Vỡ hoặc Tên Lửa Halcyon.\n40%: 5/16, Miễn Phép. Kích Hoạt của nó thi triển cả hai.\nToàn bộ: 7/18, Miễn Phép. Kích Hoạt của nó thi triển cả hai, hai lần mỗi lượt.\nKích Hoạt: Thi triển các Phép theo mức đã truyền."
-    radiant: "Không Thể Tấn Công\nKhai Trận: Truyền vào lá này 0%, 40% hoặc toàn bộ Máu của Anh Hùng của bạn.\nTrăng Trối: Anh Hùng của bạn mất lượng Máu đó.\n0%: 6/16. Kích Hoạt của nó thi triển một Thác Vỡ Rạng Rỡ hoặc một Tên Lửa Halcyon Rạng Rỡ.\n40%: 10/32, Miễn Phép. Kích Hoạt của nó thi triển cả hai, đều Rạng Rỡ.\nToàn bộ: 14/36, Miễn Phép. Kích Hoạt của nó thi triển cả hai, đều Rạng Rỡ, hai lần mỗi lượt.\nKích Hoạt: Thi triển các Phép theo mức đã truyền."
+    base: "Không Thể Tấn Công\nKhai Trận: Truyền vào lá này 0%, 40% hoặc tất cả Máu của Anh Hùng của bạn.\nTrăng Trối: Anh Hùng của bạn mất lượng Máu đó.\nKhông có: 3/8. Kích Hoạt của nó thi triển Thác Vỡ hoặc Tên Lửa Halcyon.\n40%: 5/16, Miễn Phép. Kích Hoạt của nó thi triển cả hai.\nTất cả: 7/18, Miễn Phép. Kích Hoạt của nó thi triển cả hai, hai lần mỗi lượt.\nKích Hoạt: Thi triển các Phép theo mức đã truyền."
+    radiant: "Không Thể Tấn Công\nKhai Trận: Truyền vào lá này 0%, 40% hoặc tất cả Máu của Anh Hùng của bạn.\nTrăng Trối: Anh Hùng của bạn mất lượng Máu đó.\nKhông có: 6/16. Kích Hoạt của nó thi triển một Thác Vỡ Rạng Rỡ hoặc một Tên Lửa Halcyon Rạng Rỡ.\n40%: 10/32, Miễn Phép. Kích Hoạt của nó thi triển cả hai, đều Rạng Rỡ.\nTất cả: 14/36, Miễn Phép. Kích Hoạt của nó thi triển cả hai, đều Rạng Rỡ, hai lần mỗi lượt.\nKích Hoạt: Thi triển các Phép theo mức đã truyền."
     previews:
       "that much Health": "lượng Máu đó"
   vainglorious-191-1:

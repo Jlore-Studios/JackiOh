@@ -1,6 +1,6 @@
-//! Degrade and Upgrade's lasting changes to a card (B3.4, R386), written by `effects::tune` and kept through
-//! every zone (R78 leaves them). Echo, Activate, Tribute and X are read through `tuned_count`, the numbered
-//! `Keyword`s in the layers (§10.4, `tuned_keywords`).
+//! Degrade and Upgrade's lasting changes to a card (B3.4, R386), written by `effects::tune` and kept in every
+//! zone (R78 leaves them). `tuned_count` reads Echo, Activate, Tribute and X; the layers read the numbered
+//! `Keyword`s (§10.4, `tuned_keywords`).
 //!
 //! `attack`/`health` are deltas beside the layer-4 buffs (max health on the field, the entering face
 //! elsewhere, B3.4 rule 6); `x` and `numbers` count steps per keyword, X or declared number (each
@@ -68,7 +68,6 @@ pub fn tuned_count(instance: &CardInstance, key: &str, printed: i32) -> i32 {
     tuned_count_with_min(instance, key, printed, TUNED_FLOOR)
 }
 
-/// `tuned_count` with the floor given.
 pub fn tuned_count_with_min(instance: &CardInstance, key: &str, printed: i32, min: i32) -> i32 {
     if printed <= 0 {
         return printed;
@@ -99,8 +98,8 @@ pub fn x_of(instance: &CardInstance) -> i32 {
     }
 }
 
-/// §10.4 layer 1 with B3.4 on top: a face's printed keywords as tuned; one kind's entries (a fused Armor 7
-/// and 3) tune as their sum, printing as one.
+/// §10.4 layer 1, then B3.4: a face's printed keywords as tuned; one kind's entries (a fused Armor 7 and 3)
+/// tune and print as their sum.
 pub fn tuned_keywords(keywords: Vec<Keyword>, instance: &CardInstance) -> Vec<Keyword> {
     let Some(tuning) = instance.tuning.as_ref() else {
         return keywords;
@@ -151,7 +150,6 @@ pub fn tuned_keywords(keywords: Vec<Keyword>, instance: &CardInstance) -> Vec<Ke
     out
 }
 
-/// The sum of a numbered keyword's entries in a list, if any.
 pub fn numbered_sum(keywords: &[Keyword], kind: KeywordKind) -> Option<i32> {
     let mut found = false;
     let mut sum = 0;
@@ -168,7 +166,7 @@ pub fn numbered_sum(keywords: &[Keyword], kind: KeywordKind) -> Option<i32> {
     if found { Some(sum) } else { None }
 }
 
-/// B3.4: whether the card carries any tuning; a cancellation alone (R6554000) is none.
+/// B3.4: a cancellation alone (R6554000) is no tuning.
 pub fn is_tuned(instance: &CardInstance) -> bool {
     let Some(tuning) = instance.tuning.as_ref() else {
         return false;

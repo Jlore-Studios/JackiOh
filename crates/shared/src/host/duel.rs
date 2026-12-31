@@ -65,8 +65,6 @@ pub struct DuelSetup {
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub created_at: i64,
     pub game: GameState,
-    /// §9.5: whether the match is ranked (a ranked one offers a bot's rematch and a double-or-nothing).
-    pub ranked: bool,
     /// R641000: the match is a game of a Conquest series, which offers no rematch (R672).
     pub series_game: bool,
     pub finished: bool,
@@ -133,7 +131,7 @@ enum Origin {
     },
 }
 
-/// A bot's plan for the end of a ranked match and when its linger ends (R639000).
+/// A bot's plan for the end of a match and when its linger ends (R639000).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -204,7 +202,6 @@ pub struct DuelHost {
     match_id: String,
     seed: String,
     game: GameState,
-    ranked: bool,
     series_game: bool,
     bots: PerPlayer<Option<BotSeat>>,
     /// R7859002: the homes a bot token drives.
@@ -331,7 +328,6 @@ impl DuelHost {
             seed,
             created_at,
             game,
-            ranked,
             series_game,
             finished,
             next_seq,
@@ -345,7 +341,6 @@ impl DuelHost {
         let mut host = DuelHost {
             match_id,
             seed,
-            ranked,
             series_game,
             // R1452: a bot's seat is never away, so R744's grace never starts for it.
             attached_once: PerPlayer::new(bots.p1.is_some(), bots.p2.is_some()),
@@ -607,7 +602,7 @@ impl DuelHost {
     }
 
     /// R672, R1452, R639000: seats with an open socket; a bot's seat is present during play and, after a
-    /// ranked game, until its plan or pending reply finishes.
+    /// game outside a series, until its plan or pending reply finishes.
     pub fn presence(&self, now: i64) -> PerPlayer<bool> {
         let playing_on = !self.finished && !self.voided;
         let lingering = |home: PlayerId| {
@@ -1514,10 +1509,11 @@ impl DuelHost {
         self.emit(DuelOutput::CeilingDraw { at: now });
     }
 
-    /// R639000, R672: plans a bot's rematch and linger in ranked games; dropped if the result fails to land.
+    /// R639000, R672: plans a bot's rematch and linger, in a ranked or an unranked game alike (R10418001);
+    /// dropped if the result fails to land.
     fn plan_bot_rematches(&mut self, at: i64) {
         // R641000: a series game offers no rematch; R1555000: nor do two bots offer each other one.
-        if !self.ranked || self.series_game || PLAYER_IDS.iter().all(|home| self.bots[*home].is_some()) {
+        if self.series_game || PLAYER_IDS.iter().all(|home| self.bots[*home].is_some()) {
             return;
         }
         // R1452: a bot that does not pass for a person stays for none.

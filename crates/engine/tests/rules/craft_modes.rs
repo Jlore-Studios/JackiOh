@@ -1,6 +1,6 @@
-//! ME-CRAFT's Meditative+ modes via `fixtures/craft.rs`'s Spells: Jazakus's potion frame
-//! (`pm-potion-crafter`, `pm-huge-potion-crafter`; R1182000, R1182001; a statless Spell, R1563008), Scratch
-//! Pad's canvas (`pm-scratch-crafter`, R1182002), the offer (R1563007) and the retired Armor verb (R1563009).
+//! ME-CRAFT's Meditative+ modes via `fixtures/craft.rs`'s Spells: Jazakus's potion frame (R1182000, R1182001;
+//! a statless Spell, R1563008), Scratch Pad's canvas (R1182002), the offer (R1563007) and the retired Armor
+//! verb (R1563009).
 
 use jackioh_engine::subsystems::craft::{
     compile_crafted_def, compile_crafted_scripts, craft_id, craft_potion_presets, craft_presets,
@@ -17,7 +17,7 @@ fn action(literal: Value) -> Action {
     json_as(literal)
 }
 
-/// A Potion recipe in `frame` at `cost`: a statless Spell casting `effects`.
+/// A Potion recipe in `frame` at `cost`, casting `effects`.
 fn potion(frame: &str, cost: i32, effects: Value) -> Value {
     json!({
         "cost": cost, "type": "Spell", "adjective": "Pure", "noun": "Closure",
@@ -58,7 +58,6 @@ fn presets(state: &GameState) -> Vec<CraftRecipe> {
         .collect()
 }
 
-/// The craft prompt answered with `recipe` as the editor sends it.
 fn answered(state: &GameState, recipe: Value) -> ReduceResult {
     let pending = must(state.pending.clone(), "a craft prompt");
     reduce(
@@ -116,7 +115,7 @@ fn r1182000_r1563007_r1563008_a_potion_crafter_opens_a_potion_prompt_at_cost_1_w
         assert_eq!(pending.craft_mode, Some(CraftMode::Potion));
         let offer = must(pending.craft_offer.clone(), "a potion prompt's offer");
         assert_eq!(offer.hats, vec![CraftHatKind::WhenCast], "a Potion's one hat");
-        // Four of the table: a Potion takes a Spell's only, but a granted keyword may be any.
+        // A Potion takes only a Spell's keywords, but may grant any.
         assert_eq!(offer.keywords.len(), CRAFT_OFFER_KEYWORDS, "{offer:?}");
         assert!(!offer.verbs.is_empty() && offer.verbs.len() <= CRAFT_OFFER_VERBS);
         assert!(!offer.verbs.contains(&CraftVerb::GainArmor));
@@ -283,7 +282,6 @@ fn r1563007_a_block_the_offer_lacks_is_refused() {
     assert_eq!(result.error, None, "an offered verb crafts");
 }
 
-/// Whether a verb takes a number, per the price table.
 fn verb_takes_n(verb: CraftVerb) -> bool {
     CRAFT_VERB_PRICES
         .iter()
@@ -497,7 +495,7 @@ fn r1182002_from_scratch_is_the_free_crafters_chain_with_its_flag() {
     let pending = open_as(&state, PromptKind::Craft, P1);
     assert_eq!(pending.budget, Some(2));
     assert_eq!(pending.craft_mode, Some(CraftMode::Scratch));
-    // R1563007: from scratch draws no offer and codes from the whole palette.
+    // R1563007: from scratch draws no offer: the whole palette.
     assert_eq!(pending.craft_offer, None);
     // Meditative #17's four presets still roll from the match rng (R881).
     let mut rng = Rng::new(&seed, cursor);
@@ -728,7 +726,7 @@ fn r1182002_the_random_policy_and_a_timeout_answer_from_scratch_with_a_preset() 
 fn r1563008_r1563009_a_potion_crafted_before_1563_still_compiles_as_it_did() {
     use jackioh_engine::subsystems::craft::{compile_crafted_def, compile_crafted_scripts};
 
-    // An Activate gaining Armor: no prompt takes it, but an older game's recipe still builds.
+    // An Activate gaining Armor: no prompt takes it, but an older recipe still builds.
     let old: CraftRecipe = json_as(json!({
         "cost": 1, "type": "Unit", "adjective": "Pure", "noun": "Closure",
         "attack": 2, "health": 2, "keywords": [], "echo": 0,

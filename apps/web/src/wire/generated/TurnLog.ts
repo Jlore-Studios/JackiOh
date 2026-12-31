@@ -3,8 +3,8 @@ import type { CardType } from "./CardType";
 
 export type TurnLog = { playedIds: Array<string>, cardsPlayed: number, unspentAtEnd?: number, 
 /**
- * The cost each play this turn paid (R56), beside `playedIds`, casts' 0 included (R70); #64's "first
- * card costing 1 or less" counts per player (R213). `startTurn` clears it.
+ * The cost of each play this turn (R56), beside `playedIds`, casts' 0 included (R70); #64's "first card
+ * costing 1 or less" counts per player (R213). `startTurn` clears it.
  */
 costsPaid?: Array<number>, 
 /**
@@ -13,15 +13,15 @@ costsPaid?: Array<number>,
  */
 playedByType?: { [key in CardType]?: number }, 
 /**
- * R1223: mana borrowed this turn, one debt; above 0 is "used the credit line" (R1225).
+ * R1223: mana borrowed this turn; above 0 is "used the credit line" (R1225).
  */
 manaBorrowed?: number, 
 /**
- * R1223: how many instalments this turn's debt is split into. Cleared with the log.
+ * R1223: this turn's debt's instalment count. Cleared with the log.
  */
 borrowedParts?: number, 
 /**
- * R1224: the instalment taken off this turn's refresh after forgiveness (the locked crystals).
+ * R1224: the instalment off this turn's refresh, after forgiveness (the locked crystals).
  */
 manaLocked?: number, 
 /**
@@ -31,12 +31,12 @@ manaLocked?: number,
  */
 playedBeforeEnd?: number, 
 /**
- * R4591002 (IA #152): Units that attacked this turn under an attack limit, in first-attack order, gone
- * ones included; a counted one may attack again (D14).
+ * R4591002 (IA #152): Units that attacked this turn under an attack limit, in order, gone ones included;
+ * a counted one may attack again (D14).
  */
 attackers?: Array<string>, 
 /**
- * R9686002: the Units summoned to this side this turn, in order, gone ones included
+ * R9686002: Units summoned to this side this turn, in order, gone ones included
  * (`play_rules::note_summoned`).
  */
 summonedUnits?: Array<string>, };

@@ -10,8 +10,9 @@ use jackioh_engine::{PerPlayer, Rng, WinRateRow, WinRateSource, WinRateTable, de
 use jackioh_shared::bots::boundary::{BotAnswer, BotCall, GameFacts, TicketFacts, apply};
 use jackioh_shared::bots::cosmetics::{CosmeticOwners, Holding, eligible, redraw};
 use jackioh_shared::bots::fallback::{
-    BotMode, bot_match_gap_passed, bot_matches, choose_bot, choose_bot_pair, fallback_due_keyed,
-    fallback_seconds_keyed, holds_deck_size, holds_decks, holds_trio, hour_of, on_schedule,
+    BotMode, bot_match_gap_passed, bot_matches, choose_bot, choose_bot_pair, choose_easiest_bot,
+    fallback_due_keyed, fallback_seconds_keyed, holds_deck_size, holds_decks, holds_trio, hour_of,
+    on_schedule,
 };
 use jackioh_shared::bots::pool::{
     BotDeck, BotFacts, BotLadder, draw_decks, draw_new_bot, draw_trio, plan_grind, plan_pool, pool_target,
@@ -392,6 +393,32 @@ fn r1453_the_closest_rated_bot_pairs_and_a_recent_opponent_is_passed_over() {
     assert_eq!(choose(&both, &["above".to_string()]), Some("below".to_string()));
 }
 
+/// R10418001: a visitor's rating picks nothing, and what bars a bot from a person's ticket bars it here.
+#[test]
+fn r10418001_the_easier_bot_is_the_lowest_rated_free_one() {
+    let bots = [bot("near", 1500.0), bot("easy", 900.0), bot("easier", 700.0), bot("easiest", 600.0)];
+    let choose = |bots: &[BotFacts], rating: f64, recent: &[&str], busy: &[&str]| {
+        let recent: Vec<String> = recent.iter().map(|id| id.to_string()).collect();
+        let busy: IndexSet<String> = busy.iter().map(|id| id.to_string()).collect();
+        let ticket = ticket("t", BotMode::Random, rating);
+        choose_easiest_bot(&ticket, bots, &recent, &busy, hour_of(NOW), "v")
+            .map(|chosen| chosen.profile_id.clone())
+    };
+    for rating in [600.0, 1500.0, 9000.0] {
+        assert_eq!(choose(&bots, rating, &[], &[]), Some("easiest".to_string()), "a ticket at {rating}");
+    }
+    assert_eq!(choose(&bots, 1500.0, &["easiest"], &["easier"]), Some("easy".to_string()));
+    let retired = BotFacts { retired_at: Some(1), ..bot("easiest", 600.0) };
+    let playing = BotFacts { in_match_id: Some("m".to_string()), ..bot("easier", 700.0) };
+    assert_eq!(choose(&[retired, playing, bot("near", 1500.0)], 1500.0, &[], &[]), Some("near".to_string()));
+    assert_eq!(choose(&[], 1500.0, &[], &[]), None);
+    // Best of 1 takes only a bot holding decks for this catalog.
+    let bo1 = ticket("t", BotMode::Bo1, 1500.0);
+    let held = [bot("deckless", 600.0), decked("decked", 1400.0)];
+    let chosen = choose_easiest_bot(&bo1, &held, &[], &IndexSet::new(), hour_of(NOW), "v");
+    assert_eq!(chosen.map(|bot| bot.profile_id.as_str()), Some("decked"));
+}
+
 /// A bot that may play a match between bots (R1705001): Best-of-1 decks of DECK_SIZE cards for catalog "v".
 fn decked(id: &str, rating: f64) -> BotFacts {
     let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
@@ -484,7 +511,6 @@ fn the_bot_seats_decision_runs_from_the_machine_as_json() {
         seed: "seed-boundary".to_string(),
         created_at: NOW,
         game: begun.state,
-        ranked: true,
         series_game: false,
         finished: false,
         next_seq: 1,

@@ -4,7 +4,8 @@
 //! - `store`: `public.device_accounts`. `turnstile`: the check that a visitor is no program (R10417002).
 //!
 //! One is a pending profile of kind `device` and a random key the device keeps, sent as `Authorization: Device
-//! <key>`; only its SHA-256 is stored (R10417000). It reaches [`DEVICE_ROUTES`] and nothing else (R10417001).
+//! <key>`; only its SHA-256 is stored (R10417000). It reaches [`DEVICE_ROUTES`] (R10417001) and `/ws/match`
+//! ([`authenticate_device_upgrade`], R10418003) and nothing else.
 
 pub mod store;
 pub mod turnstile;
@@ -14,12 +15,17 @@ use std::sync::Arc;
 use axum::http::HeaderMap;
 use serde_json::json;
 
+use crate::actor::ws_server::{UpgradeFailure, WS_CLOSE, offered_credential};
 use crate::api::auth::ME_PATH;
-use crate::api::consent::{BIRTH_REQUIRED_MESSAGE, agreed_to_current_terms, birth_of, old_enough, under_age};
+use crate::api::codes::CONSENT_OWED_MESSAGE;
+use crate::api::consent::{
+    BIRTH_REQUIRED_MESSAGE, agreed_to_current_terms, birth_of, consent_owed, old_enough, under_age,
+};
 use crate::api::crypto::{hex, random_bytes};
 use crate::api::http::{
-    ApiError, ApiErrorCode, ApiResult, Caller, RateLimiter, Req, address_key, bad_request,
-    create_rate_limiter, json, now_ms, ok, rate_limited, refuse_rate_limited, spent_account, str,
+    ApiError, ApiErrorCode, ApiResult, Caller, RateLimiter, Req, address_key, assert_active, bad_request,
+    count_upgrade, create_rate_limiter, json, now_ms, ok, rate_limited, refuse_rate_limited, spent_account,
+    str,
 };
 use crate::api::queue::PresenceHold;
 use crate::app::App;
@@ -29,14 +35,21 @@ use crate::config::{
     DEVICE_ACCOUNT_TOUCH_EVERY_MS, DEVICE_ACCOUNTS_PER_ADDRESS_PER_HOUR, DEVICE_KEY_PREFIX,
     DEVICE_KEY_RANDOM_BYTES, MIN_ACCOUNT_AGE_YEARS, MS_PER_HOUR, TERMS_VERSION, TURNSTILE_TOKEN_MAX_BYTES,
 };
-use crate::db::store::{Profile, ProfileStatus, TermsSource};
+use crate::db::store::{Profile, ProfileKind, ProfileStatus, TermsSource};
 use crate::env::{TURNSTILE_SECRET_KEY, TURNSTILE_SITE_KEY};
 use store::DeviceAccount;
 use turnstile::Verdict;
 
 /// R10417001: every signed-in route a device account reaches, as `ROUTES` spells it. While `GUEST_PLAY` is on, a
 /// pending account passes the gate on one that is `Active` too.
-pub const DEVICE_ROUTES: [(&str, &str); 1] = [("GET", ME_PATH)];
+pub const DEVICE_ROUTES: [(&str, &str); 3] = [("GET", ME_PATH), ("POST", QUEUE_PATH), ("DELETE", QUEUE_PATH)];
+
+/// R10418000: what [`DEVICE_ROUTES`] opens to a visitor.
+const QUEUE_PATH: &str = "/api/queue";
+
+/// R10418003: the offered subprotocol that carries a device key to `/ws/match`, base64url without padding after
+/// this prefix; read, never echoed.
+pub const WS_DEVICE_PROTOCOL_PREFIX: &str = "jackioh.device.v1.";
 
 /// One per `App`.
 pub struct DeviceAccounts {
@@ -210,6 +223,35 @@ pub fn device_forbidden() -> ApiError {
     )
 }
 
+/// R10418000: a visitor, who plays Casual and nothing else: a device account, or an account that signed up and has
+/// not redeemed a code.
+pub fn is_visitor(profile: &Profile) -> bool {
+    profile.kind == ProfileKind::Device || profile.status == ProfileStatus::Pending
+}
+
+/// R10418000: what a visitor is told at a door that is not theirs, by who they are.
+pub fn visitor_refused(profile: &Profile) -> ApiError {
+    match assert_active(profile) {
+        Err(refused) if profile.kind != ProfileKind::Device => refused,
+        _ => device_forbidden(),
+    }
+}
+
+/// R10418000: a signed-up visitor owing the age check or the terms gives them before a game. A device account gave
+/// both when it was made.
+pub async fn assert_visitor_agreed(app: &App, profile: &Profile) -> Result<(), ApiError> {
+    if !is_visitor(profile) || profile.kind == ProfileKind::Device {
+        return Ok(());
+    }
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let consent = tx.consent_get(&profile.id).await?;
+    tx.commit().await?;
+    if consent_owed(profile, &consent) {
+        return Err(ApiError::new(ApiErrorCode::ConsentOwed, CONSENT_OWED_MESSAGE));
+    }
+    Ok(())
+}
+
 /// R10417001: whether a route is one a device account reaches.
 pub fn is_listed(method: &str, pattern: &str) -> bool {
     DEVICE_ROUTES.contains(&(method, pattern))
@@ -261,6 +303,44 @@ pub async fn resolve_device<'a>(
     app.seats.note_devices([profile.id.as_str()]);
     let hold = held.unwrap_or_else(|| app.queue_presence.hold(&profile.id));
     Ok((device_caller(profile, me), hold))
+}
+
+/// R10418003: the device key a socket upgrade offers; empty when it does not decode, so it is still refused as a
+/// device's.
+pub fn offered_device_key(headers: &HeaderMap) -> Option<String> {
+    offered_credential(headers, WS_DEVICE_PROTOCOL_PREFIX)
+}
+
+/// R10418003: the account behind an offered device key: 4401 for one that names nobody and for any while
+/// `GUEST_PLAY` is off, 4429 past the account's budget (R2478000), 4403 for a banned one.
+pub(crate) async fn authenticate_device_upgrade(
+    app: &App,
+    key: &str,
+    path: &str,
+) -> Result<Profile, UpgradeFailure> {
+    if !app.env.guest_play {
+        return Err(UpgradeFailure::refused(WS_CLOSE.unauthorized, "sign in first"));
+    }
+    let refused = |error: ApiError| match error.code {
+        ApiErrorCode::Unauthorized => UpgradeFailure::refused(WS_CLOSE.unauthorized, &error.message),
+        ApiErrorCode::RateLimited => UpgradeFailure::refused(WS_CLOSE.rate_limited, &error.message),
+        _ => UpgradeFailure::Threw(error.message),
+    };
+    let (caller, hold) = resolve_device(app, key, path).await.map_err(refused)?;
+    // A person's upgrade keeps no ticket either.
+    hold.end_unheard();
+    count_upgrade(app, &caller.profile.id, path).map_err(refused)?;
+    assert_plays(app, &caller.profile).map_err(|error| UpgradeFailure::api(&error))?;
+    Ok(caller.profile)
+}
+
+/// R10418003: §9.4's gate as `/ws/match` asks it: while `GUEST_PLAY` is on a visitor passes, as on a listed route.
+pub fn assert_plays(app: &App, profile: &Profile) -> Result<(), ApiError> {
+    if passes_pending(app.env.guest_play, true, profile.status) {
+        Ok(())
+    } else {
+        assert_active(profile)
+    }
 }
 
 /// A device account's `Caller`: its `AuthUser` fails closed, as `bot_api::bot_caller`'s does.

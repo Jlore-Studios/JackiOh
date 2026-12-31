@@ -1,5 +1,5 @@
-//! Test-only cards for Stinkyscape+ E8 (#3558, R3558000–R3558008), the hand, deck and fuse verbs, via the
-//! engine's verbs and flags (it never imports `crates/cards`). Ids `e8-` from 35580.
+//! Test-only cards for Stinkyscape+ E8 (#3558, R3558000–R3558008), the hand, deck and fuse verbs (the engine
+//! never imports `crates/cards`). Ids `e8-` from 35580.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
@@ -10,7 +10,6 @@ use super::harness::both;
 const ESSENCE_RIGHT_COST: i32 = -1;
 /// ESSENCE's lend to the left, and each lend's price step.
 const ESSENCE_LEFT_COST: i32 = -1;
-/// The total cost DROAT fuses Fruits up to (`untilCost`).
 pub const FRUIT_COST_CAP: i32 = 5;
 
 /// Sweet Essence: (0) Spell lending its neighbours while leftmost.
@@ -37,7 +36,6 @@ pub const APPLE: &str = "e8-apple";
 pub const ZERO_FRUIT: &str = "e8-zero-fruit";
 /// A bottom starter: (1) textless Spell.
 pub const BOTTOM_A: &str = "e8-bottom-a";
-/// Another bottom starter.
 pub const BOTTOM_B: &str = "e8-bottom-b";
 /// Animosity: (2) Spell, 2 to the enemy hero, cast from the deck at 5 exiled.
 pub const ANIMOSITY_FX: &str = "e8-animosity";
@@ -45,7 +43,6 @@ pub const ANIMOSITY_FX: &str = "e8-animosity";
 pub const DECK_LOOP: &str = "e8-loop";
 /// (2) 2/2 Unit, deck-cast and Cry as `ANIMOSITY_FX` (R6630000).
 pub const DECK_UNIT: &str = "e8-deck-unit";
-/// The owner's exile size at which Animosity casts itself.
 pub const EXILE_TO_CAST: i32 = 5;
 /// (1) Spell exiling a random card of its owner's graveyard.
 pub const EXILER: &str = "e8-exiler";
@@ -130,7 +127,6 @@ fn essence() -> Script {
     }
 }
 
-/// The pair to the hand's two ends, meeting at 0.
 fn ship() -> Script {
     Script {
         cry: Some(hook(|_ctx| {
@@ -144,7 +140,6 @@ fn ship() -> Script {
     }
 }
 
-/// Two random Fruits fused in on arrival, never again.
 fn smoothie() -> Script {
     Script {
         enters_hand: Some(hook(|_ctx| {
@@ -174,7 +169,6 @@ fn droat() -> Script {
     }
 }
 
-/// At its controller's End of Turn, fuse a different Grape in.
 fn fermented() -> Script {
     Script {
         hand_triggers: vec![
@@ -192,7 +186,6 @@ fn fermented() -> Script {
     }
 }
 
-/// 2 to the enemy hero; cast from the deck once the owner's exile holds 5.
 fn animosity() -> Script {
     Script {
         cry: Some(hook(|_ctx| {
@@ -208,7 +201,6 @@ fn animosity() -> Script {
     }
 }
 
-/// Animosity's gate and Cry on a Unit.
 fn deck_unit() -> Script {
     Script {
         cast_from_deck_when: animosity().cast_from_deck_when,
@@ -245,7 +237,6 @@ fn exiler() -> Script {
     }
 }
 
-/// Each cast asks its own target.
 fn twice() -> Script {
     Script {
         cry: Some(hook(|_ctx| {
@@ -342,7 +333,6 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// `harness::setup_catalog` plus these.
 pub fn register_e8_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

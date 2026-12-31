@@ -68,7 +68,7 @@ fn hand(state: &mut GameState, player: PlayerId, def_id: &str, radiant: bool) ->
     held.clone()
 }
 
-/// Plays a Spell from p1's hand at p2's hero (a bolt) or choiceless.
+/// Plays a Spell from hand at p2's hero (a bolt) or choiceless.
 fn play_spell(mut state: GameState, def_id: &str, radiant: bool, player: PlayerId) -> GameState {
     let card = hand(&mut state, player, def_id, radiant);
     let mut body = json!({ "type": "play", "instanceId": card.id });
@@ -345,7 +345,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
 
     #[test]
     fn r2975000_a_copier_with_no_mana_at_all_keeps_the_reason_it_gave() {
-        // Mana alone refuses its X first, in the pre-R2975000 view's words.
+        // Mana alone refuses its X first, in pre-R2975000 words.
         let mut state = game("ct-x-zero", 2);
         let x_bolt = hand(&mut state, P1, &CT.x_bolt.id, false);
         state = act_as(
@@ -549,7 +549,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
             json_of(last_spell_played(&state)),
             json!({ "defId": CT.ping.id, "radiant": false })
         );
-        // A caster leaves its ping as last Spell; set the record a non-caster leaves, for a Radiant copier.
+        // A caster leaves its ping as last Spell, so set the record by hand, for a Radiant copier.
         state.last_spell = Some(PlayRecord {
             def_id: CT.caster.id.clone(),
             radiant: false,
@@ -558,7 +558,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
         let ReduceResult {
             state: after, events, ..
         } = act_as(&state, P1, json!({ "type": "play", "instanceId": echo.id }));
-        // Each resolution casts a ping (1) then deals 5, twice, though the ping is last after one.
+        // Each resolution pings (1) then deals 5, twice, though the ping is last after one.
         assert_eq!(hero_hits(&events, P2), vec![1, 5, 1, 5]);
         assert_eq!(
             json_of(last_spell_played(&after)),
@@ -638,7 +638,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
             json_of(last_spell_played(&state)),
             json!({ "defId": CT.ping.id, "radiant": false })
         );
-        // The trap spent, a second counters p2's copier, recording nothing.
+        // A second trap counters p2's copier, recording nothing.
         put_at(&mut state, &CT.counter.id, slot(P1, Row::Backrow, 2));
         let echo = hand(&mut state, P2, &CT.echo.id, false);
         assert_eq!(
