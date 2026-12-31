@@ -19814,9 +19814,11 @@
         "by": "`claude` (strong)",
         "sha": "edacf0870ccd7274ef4f149f8d662caea085abb5"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T16:30:49Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T16:53:35Z",
         "family": "claude",
@@ -19826,6 +19828,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; git status --short; cat apps/web/src/battlegrounds/ShopClock.tsx apps/web/src/puzzles/RushClock.tsx apps/web/src/puzzles/RushClock.test.tsx apps/web/src/gam\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10613/apps/web/src && grep -rn \\\"secondsLeft\\\\|RushClock\\\\|minuteSecondText\\\\|puzzle-clock\\\\|bg-clock\\\" --include=*.ts --include=*.tsx --include=*.cs\u2026\n- Bash: {\"command\": \"sed -n 250,270p puzzles/BattleScreen.tsx; sed -n 310,350p puzzles/puzzles.css; grep -n \\\"weight-bold\\\" styles/*.css *.css 2>/dev/null | head -5; grep -n \\\"MS_PER_SECOND\\\" game/clockConst\u2026\n- Bash: {\"command\": \"grep -n -A14 \\\"\\\\.bg-clock\\\" battlegrounds/shop/shop.css battlegrounds/spectator.css; grep -rn \\\"clock.*span\\\\|span.*clock\\\" battlegrounds/*.css battlegrounds/shop/*.css puzzles/*.css\"}\n- Bash: {\"command\": \"cat > game/DeadlineCountdown.tsx <<'EOF'\\n// The time left until a deadline, as the shop and a Rush show it (#10613). It only shows: whoever\\n// owns the deadline ends the phase, and the\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10613; grep -rn \\\"puzzle-clock\\\\|bg-clock\\\\|rush-clock\\\\|rushClock\\\" e2e --include=*.ts --include=*.tsx | grep -v node_modules; pnpm --dir apps/web t\u2026\n- said: The tests for the shared countdown and the two clocks pass (236 of 236). One of the last checks ran out of memory, so I'm rerunning typecheck and lint separately to see which.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10613; pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo tc=$?; tail -5 /tmp/tc.log; NODE_OPTIONS=--max-old-space-size=8192 pnpm exec eslint app\u2026\n- said: Lint is clean on the changed files. The typecheck ran out of Node's default heap, so it gave no result. I'm running it again with more memory.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10613; free -g; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo tc=$?; tail -15 /tmp/tc.log\\ncat >> .bo\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one Time left countdown behind the Battlegrounds shop and the Rush clock\"} --> The Battlegrounds shop clock and the puzzle Rush clock now draw from one readout, `apps/web/src/game/DeadlineCountdown.tsx`. `ShopClock` and `RushClock` are thin wrappers wit\u2026"
       },
+      "interruptions": 0,
       "issue": 10613,
       "kind": "review",
       "live": "reviewing",
