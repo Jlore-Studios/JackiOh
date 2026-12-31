@@ -14296,11 +14296,14 @@
         ],
         "building": [],
         "ends": "2026-12-31T05:22:11Z",
+        "lifted": true,
+        "lifted_at": "2026-12-31T04:25:15Z",
         "paths": [
           "crates/server/src/lobby/mod.rs",
           "crates/server/src/battlegrounds/lobby.rs"
         ],
-        "since": "2026-12-31T03:22:11Z"
+        "since": "2026-12-31T03:22:11Z",
+        "why": "#10473, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
