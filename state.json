@@ -16754,11 +16754,14 @@
           10379
         ],
         "ends": "2026-12-31T13:05:29Z",
+        "lifted": true,
+        "lifted_at": "2026-12-31T13:06:22Z",
         "paths": [
           "apps/web/src/i18n/i18n.test.ts",
           "apps/web/src/i18n/zh-CN.json"
         ],
-        "since": "2026-12-31T11:05:29Z"
+        "since": "2026-12-31T11:05:29Z",
+        "why": "it waited 120 minutes behind #10327, #10328, #10367, #10379, #10448 and #10530, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
