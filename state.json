@@ -8993,7 +8993,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-31T03:00:29Z",
+      "feedback_since": "2026-12-31T07:31:39Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-31T06:46:38Z",
@@ -9019,11 +9019,11 @@
       "round_tier": "strong",
       "run_id": "52924075346",
       "runs_on": "ubuntu-latest",
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-31T07:31:39Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 4,
+      "verdict_rounds": 5,
       "votes": {
         "approvals": [
           "claude"
