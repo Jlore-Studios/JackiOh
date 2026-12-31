@@ -15749,6 +15749,8 @@
       "taken_asks": []
     },
     "10535": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T06:57:53Z",
@@ -15762,8 +15764,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: hold the bot's trigger table to the mode's triggers\"} -->\n- ## What changed\n- - [content_tests.rs](/home/runner/work/_temp/work/item-10526/crates/run/src/battlegrounds/content_tests.rs): new test `bg11_every_trigger_has_a_worth_to_the_bots` beside the keywords test. It lists all 21 `BgTrigger` variants explicitly, guards the list with an exhaustive match (no wildcard, so a 2\u2026\n- - [spec/18-battlegrounds.md](/home/runner/work/_temp/work/item-10526/spec/18-battlegrounds.md): one line added to the \u00a718.11 Worth bullet \u2014 every trigger is either priced in `BG_BOT_TRIGGERS` or directly handled where it fires, as the test lists. No ruling, no behavior change.\n- ## How I tested it\n- - `cargo test -p jackioh-run --lib battlegrounds`: 469 passed, 0 failed.\n- - New test alone passes; `cargo fmt --check` clean; `cargo clippy --workspace --all-targets -- -D warnings` clean; `cargo jackioh spec check` ok (4854 rulings, 10848 proofs).\n- - Negative probe: temporarily dropped the Death exemption and the test failed with `price each in BG_BOT_TRIGGERS, or exempt it with a reason: [Death]`, then I restored it and re-verified green.\n- ## Decisions the issue left open\n- - Kept membership checks on `Vec`s, not `BTreeSet`s as the plan assumed, because `BgTrigger` derives neither `Ord` nor `Hash`. Same shape, same messages.\n- - Reasons live as `(trigger, &str)` tuples in the exempt set and appear in the stale-exemption failure message, so they can't silently rot.\n- - Left the `clippy -p jackioh-run` scoped failure alone: it reports engine `chooser_options` as dead code because only its testkit-gated caller is compiled out at that scope. It's pre-existing, untouched by this diff, and the harness's workspace-scope clippy passes.\n- A reviewer should look twice at the six one-line reasons against `bot/worth.rs` \u2014 each names its direct path (`cry`/`played`, `card_worth`/`spell`, `weakest`, `augment_worth`, `power`/`hero_worth`, `words`/`again`).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10526 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10526/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10526,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T08:00:02Z",
         "from_run": "52919702272",
         "gates": [
           {
@@ -15887,7 +15892,14 @@
         "source": "build",
         "until": "2026-12-31T08:26:06Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-31T07:56:06Z",
+      "run_id": "pending:d73df220-1798703953",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T08:00:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -44511,9 +44523,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T07:58:58Z",
+    "at": "2026-12-31T08:00:02Z",
     "url": "",
-    "what": "review #10537 on claude-8"
+    "what": "review #10535 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-31T07:38:35Z",
