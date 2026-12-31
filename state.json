@@ -71539,7 +71539,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10541": {
+        "at": "2026-12-31T09:34:56Z",
+        "why": "Confirmed careers.rs:89 reads every ticket row for an emptiness test while ranked_store.rs:244 defines that full select, so an exists query keeps behavior with before/after timing measured."
+      }
+    },
     "auto_approved": [
       "2026-12-30T09:09:40Z",
       "2026-12-30T09:09:40Z",
