@@ -6257,6 +6257,9 @@ cards:
     name: "KPI"
     base: "このカードより勝率の低いカードをすべて破壊する。"
     radiant: "このカードより勝率の低い敵のカードをすべて破壊する。"
+    previews:
+      "every card with a lower win rate than this": "このカードより勝率の低いカード"
+      "every enemy card with a lower win rate than this": "このカードより勝率の低い敵のカード"
   stinkyscapeplus-165:
     from: "c65a0f94-baf4c6c4"
     name: "シャディリス"

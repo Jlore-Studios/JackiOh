@@ -5681,6 +5681,7 @@
   "Power icons": "パワーアイコン",
   "{count} left": "残り{count}回",
   "Next round": "次のラウンド",
+  "In {count} rounds": "{count}ラウンド後",
   "{count} use left": "残り{count}回",
   "{count} uses left": "残り{count}回",
   "Usable again next round": "次のラウンドにまた使用可",

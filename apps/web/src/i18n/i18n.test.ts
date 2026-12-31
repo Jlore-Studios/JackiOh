@@ -1991,12 +1991,12 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "ja", "ko", "tr", "fr"]);
-    expect(HIDDEN).toEqual(["zh-TW", "th", "vi"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ja", "ko", "tr", "fr"]);
+    expect(HIDDEN).toEqual(["th", "vi"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
-      expect(bestLocale([tag]), tag).toBe(tag === "zh-TW" ? "zh-CN" : "en");
+      expect(bestLocale([tag]), tag).toBe("en");
 
       await expect(setLocale(tag), tag).resolves.toBe("en");
       expect(getLocaleSwitch(), tag).toEqual({ switching: null, failed: null });
@@ -2090,6 +2090,26 @@ describe("R9596000 a language that is not finished", () => {
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["設定", "ja"]);
   });
 
+  it("R9596000 a Traditional Chinese browser opens in Traditional, and a reader of another picks it", async () => {
+    const opens = async (tag: string): Promise<Locale> => {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+      return getLocale();
+    };
+    for (const tag of ["zh-TW", "zh-HK", "zh-Hant"]) {
+      expect(await opens(tag), tag).toBe("zh-TW");
+      expect(document.documentElement.lang, tag).toBe("zh-TW");
+      expect([t("Settings"), t("{count} cards", { count: 3 })], tag).toEqual(["設定", "3張牌"]);
+    }
+    for (const tag of ["zh-CN", "zh"]) expect(await opens(tag), tag).toBe("zh-CN");
+
+    expect(await opens("en-US")).toBe("en");
+    await expect(setLocale("zh-TW")).resolves.toBe("zh-TW");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["設定", "zh-TW"]);
+  });
+
   it("#9610 a Korean browser opens in Korean, and a reader of another picks it", async () => {
     vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["ko-KR", "en"]);
     await initLocale();
@@ -2149,8 +2169,6 @@ describe("R9596000 a language that is not finished", () => {
     expect(["fr", "fr-FR", "fr-CA"].map(best)).toEqual(["fr", "fr", "fr"]);
     expect(best("est"), "a tag is matched by its parts").toBe("en");
     expect(bestLocale(["de", "vi", "en"], all), "the browser's order holds").toBe("vi");
-    // Until Traditional is on, its readers get Simplified, as they do today.
-    expect(bestLocale(["zh-TW"])).toBe("zh-CN");
   });
 
   it("#9670 no space stands between two Chinese or Japanese sentences", () => {
@@ -2168,10 +2186,10 @@ describe("R9596000 a language that is not finished", () => {
   // screen that says another one names a card there is none of.
   it("#9670 a card has one name on the screens and in its language's card file", () => {
     // The interface's "Burn" is the counter, its "Exile" the zone and its "Duo" a mark, so a language may name the
-    // card of the same English word apart (language-data.test.ts says why Traditional Chinese does).
-    // Korean's "Copper", "Silver" and "Gold" are the metals of a border or a tier; the Jlore Jlards cards are coins.
+    // card of the same English word apart (language-data.test.ts says why Traditional Chinese does). Its "Copper" is a border
+    // and its "Silver" and "Gold" are ranks, where the cards of those names are coins.
     // Turkish writes the Undo button, the "Clockwork" card back and the "Second Wind" statistic in a sentence's small letters.
-    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "ja Copper", "ja Silver", "ja Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
+    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ja Copper", "ja Silver", "ja Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;

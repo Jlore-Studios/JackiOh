@@ -963,15 +963,24 @@ pub fn replay_open(input: &ReplayInput, record: &ReplayRecord, build_version: &s
             accepted: Vec::new(),
             states: vec![state.clone()],
             catalog_version: shipped.map(|shipped| shipped.version().to_string()),
+            trails: vec![None],
         };
         for action in &input.log {
-            let result = crate::reduce::reduce(&state, action);
+            // R10440000: a page reads a checkpoint's own step off its state, so its trail is kept here.
+            let checkpoint = (checkpoints.accepted.len() + 1).is_multiple_of(REPLAY_CHECKPOINT_EVERY);
+            let watched = if checkpoint {
+                &crate::wire::PLAYER_IDS[..]
+            } else {
+                &[]
+            };
+            let result = crate::reduce::reduce_watched(&state, action, watched);
             if result.error.is_some() {
                 continue;
             }
             state = result.state;
             checkpoints.accepted.push(action.clone());
             if checkpoints.accepted.len().is_multiple_of(REPLAY_CHECKPOINT_EVERY) {
+                checkpoints.trails.push(state.trail.kept());
                 checkpoints.states.push(state.clone());
             }
         }
@@ -1046,7 +1055,16 @@ fn page_of(
         reduces: 0,
     };
     let mut at = from - from % REPLAY_CHECKPOINT_EVERY;
-    let Some(mut state) = checkpoints.states.get(at / REPLAY_CHECKPOINT_EVERY).cloned() else {
+    // R10440000: with its action's steps, which its JSON leaves out.
+    let kept_at = |step: usize| {
+        let place = step / REPLAY_CHECKPOINT_EVERY;
+        let mut state = checkpoints.states.get(place)?.clone();
+        if let Some(Some(kept)) = checkpoints.trails.get(place) {
+            state.trail = crate::trail::Trail::of(kept.clone());
+        }
+        Some(state)
+    };
+    let Some(mut state) = kept_at(at) else {
         return page;
     };
     let mut page_seat = None;
@@ -1067,12 +1085,12 @@ fn page_of(
         }
         let next = at + 1;
         let saved = if next.is_multiple_of(REPLAY_CHECKPOINT_EVERY) {
-            checkpoints.states.get(next / REPLAY_CHECKPOINT_EVERY)
+            kept_at(next)
         } else {
             None
         };
         if let Some(saved) = saved {
-            state = saved.clone();
+            state = saved;
         } else {
             let Some(action) = checkpoints.accepted.get(at) else {
                 break;
@@ -1080,7 +1098,10 @@ fn page_of(
             if page.reduces == REPLAY_CHECKPOINT_EVERY {
                 break;
             }
-            let result = crate::reduce::reduce(&state, action);
+            // R10440000: a shown step moves its board along with its events.
+            let seat = [seat_at(&state)];
+            let watched = if next >= from { &seat[..] } else { &[] };
+            let result = crate::reduce::reduce_watched(&state, action, watched);
             page.reduces += 1;
             if result.error.is_some() {
                 break;

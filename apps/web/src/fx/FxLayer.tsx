@@ -298,6 +298,15 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
   // Stryker disable next-line ArrayDeclaration: the first view effect, at the mount, where no result can play, takes this first value and drops it unread
   const drained = useRef<readonly AnimationEntry[]>([]);
 
+  /**
+   * R10440001: a board shown mid-chain commits only after the next entry has started, and that commit ends the
+   * stage effects. So from the `show` signal to the commit, what an entry begins waits here: it opens on the
+   * board it was planned against, and the release takes only what played before it.
+   */
+  const boardDue = useRef(false);
+  // Stryker disable next-line ArrayDeclaration: nothing is kept before the first signal, and the first view effect runs an empty list
+  const onBoard = useRef<(() => void)[]>([]);
+
   // Runner signals. Declared after the director so a first `start` already has one to play into.
   useLayoutEffect(() => {
     // R2789000: under reduced motion an entry shows its keyword callouts, held still;
@@ -315,8 +324,15 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
         ...planAnomalyStill(entry, entry.view, env),
       ]);
     };
+    const whenShown = (begin: () => void): void => {
+      if (boardDue.current) onBoard.current.push(begin);
+      else begin();
+    };
     const onSignal = (signal: RunnerSignal): void => {
       switch (signal.kind) {
+        case "show":
+          boardDue.current = true;
+          return;
         case "start": {
           const entry = signal.entry;
           played.current.push(entry);
@@ -332,8 +348,10 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
           if (entry.type === "attackDeclared" && table > 0) squeeze.current?.set(LUNGE_SQUEEZE, (motionMs / table).toFixed(3));
           const reached = riderSides(entry);
           if (reached.length > 0) {
-            for (const side of reached) riderReached.current.add(side);
-            markMana();
+            whenShown(() => {
+              for (const side of reached) riderReached.current.add(side);
+              markMana();
+            });
           }
           // R8519000: a cause beat plays no event: the marks and the showcase hold it.
           if (entry.events.length === 0) return;
@@ -345,7 +363,8 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
           }
           const env = planEnv();
           env.memory.remember(entry.events);
-          target.play([...planFx(entry, entry.view, env), ...planCauseLinks(entry, env.intensity), ...planStage(entry, entry.view, env)]);
+          const cues = [...planFx(entry, entry.view, env), ...planCauseLinks(entry, env.intensity), ...planStage(entry, entry.view, env)];
+          whenShown(() => director.current?.play(cues));
           return;
         }
         case "still":
@@ -362,6 +381,7 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
           return;
         case "drain": {
           removeSqueezes();
+          onBoard.current = [];
           director.current?.clear();
           // Stryker disable next-line OptionalChaining: memory.current is set in the first render, before any signal can come
           memory.current?.clear();
@@ -373,10 +393,12 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
         case "skip":
           // R2785000: a skipped set piece cuts to its end; the next entry's start plays on as ever.
           removeSqueeze();
+          onBoard.current = [];
           director.current?.cut();
           return;
         case "reset":
           removeSqueezes();
+          onBoard.current = [];
           director.current?.clear();
           // Stryker disable next-line OptionalChaining: memory.current is set in the first render, before any signal can come
           memory.current?.clear();
@@ -396,8 +418,9 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
   // A newer view on the board ends every stage effect (stage.ts). A LAYOUT effect, so the swap and
   // the release land in the same paint and no frame shows both, or neither. At the mount the director is
   // new (the layout effect above) and holds none, so the first view's release lets go of nothing.
+  // R10440001: but a lunge that handed over to the entry in flight (R10182000) is still flying home, and ends on its own time.
   useLayoutEffect(() => {
-    director.current?.release();
+    director.current?.release(played.current.at(-2)?.handover);
   }, [view]);
 
   // R502: the crystals the next refresh will not fill, from the shown view. A LAYOUT effect, after
@@ -406,6 +429,11 @@ export function FxLayer({ queue, view, latest, paused = false, execute = false, 
     riderReached.current.clear();
     markMana();
     // `markMana` reads refs only, so the effect depends on the view alone.
+  }, [view]);
+  // R10440001: after the two above, so neither undoes what the entry in flight begins.
+  useLayoutEffect(() => {
+    boardDue.current = false;
+    for (const begin of onBoard.current.splice(0)) begin();
   }, [view]);
   useLayoutEffect(
     () => () => {

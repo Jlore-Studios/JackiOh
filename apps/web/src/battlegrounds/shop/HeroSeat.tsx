@@ -8,7 +8,7 @@ import type { BgHero } from "@jackioh/run";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { HeroPortrait } from "../HeroPortrait.tsx";
 import { lastOf } from "../Standings.tsx";
-import { AugmentIcon, HeroPowerIcon, ownPowerShowing } from "../bgIcons.tsx";
+import { AugmentIcon, HeroPowerIcon, PowerLeft, ownPowerShowing } from "../bgIcons.tsx";
 import { entryName } from "../face.ts";
 import { readHealth, seatState } from "../heroState.ts";
 import { powerMove } from "../moves.ts";
@@ -19,8 +19,6 @@ import "./heroSeat.css";
 function Power({ hero }: { hero: BgHero }): ReactElement {
   const { view, own, aim, make } = useShop();
   const showing = ownPowerShowing(view);
-  const left = showing?.usesLeft ?? null;
-  const rounds = showing?.roundsLeft ?? 0;
   return (
     <HeroPowerIcon
       hero={hero.id}
@@ -33,15 +31,7 @@ function Power({ hero }: { hero: BgHero }): ReactElement {
       aiming={aim?.on === "power"}
       testId={bgTestid.power}
     >
-      {(rounds > 0 || left !== null) && (
-        <span className="bg-power__left" aria-hidden="true">
-          {rounds === 0
-            ? t("{count} left", { count: formatNumber(left ?? 0) })
-            : rounds === 1
-              ? t("Next round")
-              : t("Round {round}", { round: formatNumber(own.powerRound) })}
-        </span>
-      )}
+      <PowerLeft usesLeft={showing?.usesLeft ?? null} roundsLeft={showing?.roundsLeft ?? 0} />
     </HeroPowerIcon>
   );
 }

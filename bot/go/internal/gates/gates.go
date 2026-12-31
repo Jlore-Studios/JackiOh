@@ -15,6 +15,7 @@ package gates
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -54,7 +55,8 @@ type GateResult struct {
 	// running out of time (`NoteTimeouts`).
 	LeftToCI bool
 	// Rested: `LeftToCI` because the groups of crates the change does not touch had their
-	// `rest_minutes` (`config.Gate.RestMinutes`, #148), not because the gate's whole time ran out.
+	// `rest_minutes` (`config.Gate.RestMinutes`, #148) or are Cold (`config.GatePart`, #8277), not because
+	// the gate's whole time ran out.
 	Rested bool
 }
 
@@ -105,7 +107,8 @@ var RunGate = runGate
 // gate's time: `timeout_minutes`, or `timeoutS` when that is less. The parts share that one budget:
 // the first to fail ends the gate with its exit code, and when the time runs out the part that was
 // running and those after it are the result's `Unfit`. When at least one part finished and none of
-// the unfit ones tests a crate the change touches, the result is `LeftToCI`.
+// the unfit ones tests a crate the change touches, the result is `LeftToCI`. A Cold part is never
+// started: it and those after it are left to CI (#8277).
 func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int /* = None */) *GateResult {
 	started := time.Now()
 	limit := gate.TimeoutMinutes * 60
@@ -133,6 +136,12 @@ func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int
 				left, resting = rest, true
 			}
 		}
+		if part.Cold {
+			output += "\n(the groups of crates the change does not touch that need their own compile are left to CI)"
+			code, leftToCI, rested = TimedOut, true, true
+			unfit = append(unfit, names(parts[i:])...)
+			break
+		}
 		var proc completed
 		if left > 0 {
 			proc = run([]string{"bash", "-c", part.Run}, cwd, env, left)
@@ -148,23 +157,15 @@ func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int
 				fmt.Sprintf("\n(the groups of crates the change does not touch had their %d minute(s), `rest_minutes`)",
 					*gate.RestMinutes)
 			code, leftToCI, rested = TimedOut, true, true
-			for _, later := range parts[i:] {
-				if later.Name != "" {
-					unfit = append(unfit, later.Name)
-				}
-			}
+			unfit = append(unfit, names(parts[i:])...)
 			break
 		}
 		if proc.timedOut {
 			output += py.DecodeReplace(proc.stdout) + "\n" + py.DecodeReplace(proc.stderr) + fmt.Sprintf("\n(timed out after %ds)", limit)
 			code = TimedOut
 			leftToCI = len(gate.Parts) > 0 && i > 0
-			for _, later := range parts[i:] {
-				if later.Name != "" {
-					unfit = append(unfit, later.Name)
-				}
-				leftToCI = leftToCI && !later.Touched
-			}
+			unfit = append(unfit, names(parts[i:])...)
+			leftToCI = leftToCI && !slices.ContainsFunc(parts[i:], func(p config.GatePart) bool { return p.Touched })
 			break
 		}
 		output += py.Universal(py.DecodeReplace(proc.stdout))
@@ -186,6 +187,17 @@ func runGate(gate *config.Gate, cwd string, env map[string]string, timeoutS *int
 		LeftToCI: leftToCI,
 		Rested:   rested,
 	}
+}
+
+// names are the names of `parts`; a gate that runs as one command has a part with none.
+func names(parts []config.GatePart) []string {
+	var out []string
+	for _, p := range parts {
+		if p.Name != "" {
+			out = append(out, p.Name)
+		}
+	}
+	return out
 }
 
 // RunAll is every gate in order. A gate with no time left is recorded as skipped, never as passed; a
@@ -243,8 +255,8 @@ func Table(results []*GateResult) string {
 		case r.OK:
 			verdict = "pass"
 		case r.Inconclusive && r.Rested:
-			verdict = "passed every group of the crates the change touches; the others had their `rest_minutes` " +
-				"and the rest is left to CI (not run: " + strings.Join(r.Unfit, ", ") + ")"
+			verdict = "passed every group of the crates the change touches; the rest is left to CI " +
+				"(not run: " + strings.Join(r.Unfit, ", ") + ")"
 		case r.Inconclusive && r.LeftToCI:
 			verdict = "passed every group of the crates the change touches; out of time for the rest, left to CI" +
 				" (did not fit: " + strings.Join(r.Unfit, ", ") + ")"

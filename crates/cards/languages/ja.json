@@ -1562,7 +1562,7 @@
     "stinkyscapeplus-161": {"base":"自分のターンが初めて開始したとき、このカードのコピー1体を召喚する。","name":"スペースインベーダー","previews":{"The first time your turn starts":"自分のターンが初めて開始したとき"},"radiant":"宇宙船のパーツ\n自分のターンが初めて開始したとき、このカードのコピー1体を召喚する。"},
     "stinkyscapeplus-162": {"base":"コンボX：+{comboTimes}X/+{comboTimes}Xを得る。","name":"エドウィン・ヴァン・スペースチーフ","previews":{"+2X":"+2X","+4X":"+4X"},"radiant":"コンボX：+{comboTimes}X/+{comboTimes}Xを得る。"},
     "stinkyscapeplus-163": {"base":"このゲーム中に自分がプレイしたカードで節約したマナ1につき、+{buff}/+{buff}を持つ。","name":"加速主義者","radiant":"このゲーム中に自分がプレイしたカードで節約したマナ1につき、+{buff}/+{buff}を持つ。"},
-    "stinkyscapeplus-164": {"base":"このカードより勝率の低いカードをすべて破壊する。","name":"KPI","radiant":"このカードより勝率の低い敵のカードをすべて破壊する。"},
+    "stinkyscapeplus-164": {"base":"このカードより勝率の低いカードをすべて破壊する。","name":"KPI","previews":{"every card with a lower win rate than this":"このカードより勝率の低いカード","every enemy card with a lower win rate than this":"このカードより勝率の低い敵のカード"},"radiant":"このカードより勝率の低い敵のカードをすべて破壊する。"},
     "stinkyscapeplus-165": {"base":"雄叫び：シャディリスの幻視を{casts}回使う。","name":"シャディリス","radiant":"雄叫び：レディアントシャディリスの幻視を{casts}回使う。"},
     "stinkyscapeplus-166": {"base":"このゲーム中、今すぐ、そして毎回の自分のターン開始時に、ランダムなマインダストリアルカード1枚を手札に加える。","name":"マインダストリアル革命","radiant":"このゲーム中、今すぐ、そして毎回の自分のターン開始時に、ランダムなレディアントのマインダストリアルカード1枚を手札に加える。コストが(1)下がる。"},
     "stinkyscapeplus-t-ai-01": {"base":"ふらふら 1\n1枚引く。","name":"幻覚のキウイ","radiant":"2枚引く。"},

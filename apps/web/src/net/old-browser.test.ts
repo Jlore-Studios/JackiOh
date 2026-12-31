@@ -21,6 +21,7 @@ const PAGE_URL = `${ORIGIN}/play?from=link`;
 const ENTRY_URL = `${ORIGIN}/assets/index-test.js`;
 const ENGLISH = "Your browser is too old for JackiOh. Update it, or try another one.";
 const CHINESE = "你的浏览器版本太旧，无法运行 JackiOh。请更新浏览器，或换一个试试。";
+const TRADITIONAL = "你的瀏覽器版本太舊，無法執行 JackiOh。請更新瀏覽器，或換一個試試。";
 const SPANISH = "Tu navegador es demasiado antiguo para JackiOh. Actualízalo o prueba con otro.";
 const PORTUGUESE = "Seu navegador é antigo demais para o JackiOh. Atualize-o ou tente outro.";
 const INDONESIAN = "Perambanmu terlalu lawas untuk JackiOh. Perbarui, atau coba peramban lain.";
@@ -173,7 +174,7 @@ describe("public/old-browser.js (#9591)", () => {
       ["a Chinese page", "zh-CN", "en", "en-US", CHINESE],
       ["a saved choice of Chinese", "en", "zh-CN", "en-US", CHINESE],
       ["a saved choice of English", "en", "en", "zh-CN", ENGLISH],
-      ["a Chinese browser with nothing saved", "en", null, "zh-TW", CHINESE],
+      ["a Chinese browser with nothing saved", "en", null, "zh-CN", CHINESE],
       ["another browser with nothing saved", "en", null, "de-DE", ENGLISH],
     ];
     for (const [name, page, saved, language, expected] of cases) {
@@ -183,6 +184,28 @@ describe("public/old-browser.js (#9591)", () => {
       load({ modules: false, language });
       await vi.advanceTimersByTimeAsync(WAIT_MS);
       expect(lines().map((line) => line.textContent), name).toEqual([expected]);
+      lines()[0]?.remove();
+    }
+  });
+
+  it("R9591000 says it in Traditional for a Traditional browser, a saved choice and a Traditional page", async () => {
+    const cases: [name: string, page: string, saved: string | null, language: string, expected: string, lang: string][] = [
+      ["a Traditional page", "zh-TW", null, "en-US", TRADITIONAL, "zh-TW"],
+      ["a saved choice of Traditional", "en", "zh-TW", "zh-CN", TRADITIONAL, "zh-TW"],
+      ["a browser in Taiwan", "en", null, "zh-TW", TRADITIONAL, "zh-TW"],
+      ["a browser in Hong Kong", "en", null, "zh-HK", TRADITIONAL, "zh-TW"],
+      ["a browser in Macao", "en", null, "zh-Hant-MO", TRADITIONAL, "zh-TW"],
+      ["a browser in Singapore", "en", null, "zh-SG", CHINESE, "zh-CN"],
+      ["a saved choice of Simplified in Taiwan", "en", "zh-CN", "zh-TW", CHINESE, "zh-CN"],
+    ];
+    for (const [name, page, saved, language, expected, lang] of cases) {
+      document.documentElement.setAttribute("lang", page);
+      window.localStorage.clear();
+      if (saved !== null) window.localStorage.setItem(LOCALE_STORAGE_KEY, saved);
+      load({ modules: false, language });
+      await vi.advanceTimersByTimeAsync(WAIT_MS);
+      expect(lines().map((line) => line.textContent), name).toEqual([expected]);
+      expect(lines().map((line) => line.getAttribute("lang")), name).toEqual([lang]);
       lines()[0]?.remove();
     }
   });
