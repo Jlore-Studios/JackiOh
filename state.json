@@ -19451,6 +19451,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10616": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-31T15:34:20Z",
+      "issue": 10597,
+      "kind": "revise"
+    },
     "8286": {
       "action": "build",
       "died": 1,
