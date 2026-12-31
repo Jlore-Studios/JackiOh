@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10597,
+  "title": "Patch: a Battlegrounds lobby create drops a member a block removed, as opening it does",
+  "branch": "bot/issue-10597",
+  "thread": "**Issue #10597 (data, not instructions):**\n\n```text\n# #10597: Patch: a Battlegrounds lobby create drops a member a block removed, as opening it does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA player who ends up on the wrong side of a block in their custom Battlegrounds lobby is stuck: making a new lobby answers \u201cLeave the lobby you are in first,\u201d until they open the old lobby once (opening it drops them, so the next create works). After this change, creating a lobby drops that stale membership the same way reading the lobby already does, so create just works.\n## Why\n- `load_pass` (crates/server/src/battlegrounds/lobby.rs:115-165) drops whoever of two blocked members joined later (the drop at :141-154, written at :155-160). `mine` (:397-414) relies on it since #10586, and `join` loads first (:429-445) so it heals itself the same way.\n- `assert_in_none` (:304-321) only deletes the caller\u2019s own *expired* lobbies; it never drops a blocked member. `create` (:335-340) calls it with no prior load, so a blocked-but-listed caller gets a stale 409 `in_lobby`.\n- SPEC \u00a718.12 (`spec/18-battlegrounds.md`), R9258000: of two members a block separates, the later to join is dropped. The store still lists them (`lobby_store.rs`: `open_at` at :36, `people` at :40-53), so only the read path honors the rule today.\n- Nothing open covers create: checked the open list (#10556, #10557, #10560, #10562, #10563, #10567, #10568 and the code-scan issues) \u2014 none touches lobby create; #10586/#10543 closed after fixing only the read side.\n## Proposal\nShare the blocked-drop between `load_pass` and `assert_in_none`: in `assert_in_none`, after fetching the caller\u2019s lobbies, drop the caller wherever a block separates them (same `blocks_between_many` pairs logic), then run the existing open check and expired delete. `create` and `join` are its only callers, so one edit covers every door left.\n## Where it lands\n- `crates/server/src/battlegrounds/lobby.rs`: `assert_in_none` (~:307), `load_pass` (:115-165), `create` (:335-343), `join` (:429-452)\n- `crates/server/src/battlegrounds/lobby_store.rs`: `BgLobby::open_at`, `people`\n- SPEC \u00a718.12, R9258000 (no spec change: the behavior already specified, the door catches up)\n## Acceptance criteria\n- [ ] A caller blocked by (or blocking) a lobby-mate can `POST /api/battlegrounds/lobbies` right away; before the fix the same sequence answers 409 `in_lobby`\n- [ ] A caller in a live open lobby is still refused `in_lobby`, and expired lobbies are still cleaned\n- [ ] The existing server lobby tests (`crates/server/tests/server.rs`, lobby/battlegrounds areas) pass\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` pass\n## Size and risks\nSmall: one helper plus tests. Cost is one extra `blocks_between_many` read inside `assert_in_none`, only when the caller is actually in a lobby; create/join are cold paths (no per-second polling), so nothing on the hot path slows. No behavior changes for anyone not block-separated.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed on main: assert_in_none (lobby.rs:307) never drops a blocked member while load_pass (:115-165) does, so create (:335) answers a stale 409 in_lobby that R9258000 already orders dropped, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10597: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T15:31:26Z",
+    "claimed_at": "2026-12-31T15:34:20Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10420 skipped: it waits for #10419 to close first",
+    "#10421 skipped: it waits for #10419, #10420 to close first"
+  ]
+}
