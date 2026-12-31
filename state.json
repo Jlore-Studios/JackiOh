@@ -76923,7 +76923,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10676": {
+        "at": "2026-12-31T22:40:15Z",
+        "why": "Confirmed on main: SeriesPicker.tsx:106 and :52 show both wordings in one wait, and Prompt.tsx:2172,2193,2254 plus OpponentChoice.tsx:44 split the same way; one leaf helper covers all six with no behavior change."
+      }
+    },
     "auto_approved": [
       "2026-12-30T22:02:11Z",
       "2026-12-30T22:02:31Z",
