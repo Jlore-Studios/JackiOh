@@ -16627,21 +16627,19 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10577,
           10530,
           10507,
           10448,
           10367,
           10328,
-          10327,
-          10418
+          10327
         ],
-        "building": [
-          10418
-        ],
+        "building": [],
         "ends": "2026-12-31T13:05:25Z",
         "paths": [
-          "apps/web/README.md",
-          "docs/implicit-states.md"
+          "docs/implicit-states.md",
+          "apps/web/README.md"
         ],
         "since": "2026-12-31T11:05:25Z"
       },
