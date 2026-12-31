@@ -18,8 +18,10 @@ use indexmap::IndexMap;
 use jackioh_cards::CATALOG;
 use jackioh_engine::{CardDef, FaceKind, fill_params, param_placeholders};
 use jackioh_shared::config::TAG_SHORT_MAX_CHARS;
+use jackioh_shared::face::data::ShortForm;
 use jackioh_shared::face::glossary::entry;
 use jackioh_shared::face::refs::{RADIANT_WORD, RefStyle, find_refs};
+use jackioh_shared::face::short::short_form_of;
 use jackioh_shared::face::spans::terms_marked;
 use jackioh_shared::face::{
     FaceAnswer, FaceCall, FaceModel, Language, Locale, RichText, Tongue, apply, apply_in,
@@ -189,6 +191,12 @@ const MISREAD: &[(&str, &str, &[&str])] = &[
     // A step up or down from the card's own cost, not a limit: "กว่าเดิม".
     ("th", "ค่าร่ายสูงกว่า ({step})", &[]),
     ("th", "ค่าร่ายต่ำกว่า ({step})", &[]),
+    // Short forms: the card alone is Indestructible, the Unit is given Ranged, and only the Frostburn is Radiant.
+    ("th", "และทำลายไม่ได้ถ้ามี", &[]),
+    ("th", "ถ้ามีระยะไกล", &[]),
+    ("th", "ฮริมเธอร์ {giants} ตัวแบบเรืองรอง", &[]),
+    // Any damage counts, not an attack's alone.
+    ("th", "โจมตีโดน", &[]),
 ];
 
 /// Each `MISREAD` wording `own` holds without its English beside it.
@@ -199,6 +207,55 @@ fn misread(tag: &str, english: &str, own: &str) -> Vec<&'static str> {
         .filter(|(_, _, beside)| !beside.iter().any(|word| english.contains(word)))
         .map(|(_, wording, _)| *wording)
         .collect()
+}
+
+/// Short forms that name a card in other words all the same: the language and the card. Each declines the name ("two
+/// Coins") or says a word two names share once ("Scout Mine or Trap").
+const SHORTENED: &[(&str, &str)] = &[
+    ("es", "meditativeplus-024"),
+    ("es", "stinkyscape-121"),
+    ("es", "vainglorious-081"),
+    ("es", "vainglorious-116"),
+    ("fr", "meditativeplus-024"),
+    ("fr", "stinkyscape-121"),
+    ("fr", "vainglorious-081"),
+    ("id", "stinkyscape-121"),
+    ("id", "vainglorious-081"),
+    ("id", "vainglorious-116"),
+    ("ko", "stinkyscapeplusplus-042"),
+];
+
+/// Each card a written short form names by its whole name and its translation does not, by the name the language gives
+/// that card: a line a problem.
+fn short_name_problems(tag: &str, source: &Source) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (id, card) in CATALOG.iter() {
+        if SHORTENED.contains(&(tag, id.as_str())) {
+            continue;
+        }
+        for face in FACES {
+            let Some(ShortForm::Written { en, .. }) = short_form_of(id, face == FaceKind::Radiant) else {
+                continue;
+            };
+            let Some(own) = source.sentences.get(en) else {
+                continue;
+            };
+            let ids = |links: BTreeSet<(String, bool)>| -> BTreeSet<String> {
+                links.into_iter().map(|(named, _)| named).collect()
+            };
+            let told = ids(linked(card, own, face, Some(source)));
+            for named in ids(linked(card, en, face, None)).difference(&told) {
+                if let Some(name) = source.cards.get(named).and_then(|entry| entry.name.as_deref()) {
+                    problems.push(format!(
+                        "{tag} {id} {face}: its short form names {} but not as {:?}",
+                        CATALOG[named.as_str()].name,
+                        bare(name)
+                    ));
+                }
+            }
+        }
+    }
+    problems
 }
 
 /// What is wrong with a language's file, a line a problem.
@@ -552,6 +609,26 @@ fn r9602000_a_face_links_no_card_its_english_does_not_name() {
     assert!(inside.contains("links Felinor Token"), "{inside}");
 }
 
+#[test]
+fn a_short_form_names_cards_as_the_language_does() {
+    let mut problems = Vec::new();
+    for (tag, path) in sources() {
+        let source = parse(&tag, &read(&path)).expect("a language");
+        problems.extend(short_name_problems(&tag, &source));
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+
+    let english = "Costs ({discount}) less each turn.\nSummon {turrets|Radiant Turret|Radiant Turrets}, {armories|Radiant Armory|Radiant Armories}, a Radiant Vain Crystal, Blackclaw and Ghostwing where each fits best.";
+    let of = |own: &str| {
+        let sentences = json!({ english: own });
+        let yaml = format!("sentences: {sentences}\ncards:\n  vainglorious-188:\n    name: ปีกผี\n");
+        short_name_problems("th", &parse("th", &yaml).expect("a language"))
+    };
+    assert_eq!(of("อัญเชิญปีกผี"), Vec::<String>::new());
+    let [other] = of("อัญเชิญปีกวิญญาณ").try_into().expect("one problem");
+    assert!(other.contains("names Ghostwing but not as"), "{other}");
+}
+
 /// Wordings a review of the Thai corrected stay corrected, and stand where the English does say them.
 #[test]
 fn a_wording_that_said_another_rule_is_caught() {
@@ -604,6 +681,18 @@ fn a_wording_that_said_another_rule_is_caught() {
             FaceKind::Base,
             "ที่ค่าร่ายต่ำกว่าเดิม ({step})",
             false,
+        ),
+        (
+            "vainglorious-185",
+            FaceKind::Base,
+            "ยูนิตมีเกราะ +{armor} และทำลายไม่ได้ถ้ามีเพื่อนในเลน",
+            true,
+        ),
+        (
+            "vaingloriousplus-006",
+            FaceKind::Radiant,
+            "ถ้ามีระยะไกล มันโจมตีจากมือได้หนึ่งครั้ง",
+            true,
         ),
     ] {
         let english = &CATALOG[card].face(face).text;
