@@ -105,7 +105,9 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // R9997000: the Glitch's signature, which was `none`: 1558.
     // R9983001: the Puzzle Box's twelve that bend the board, each with its row: 1570.
     // #10370: Jlore Jlards' first 13: 1583.
-    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1583);
+    // #10371, #10372: and 27 from the document: 1610.
+    // R10343017: the Marketplace's four contracts and four covenants: 1618.
+    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1618);
     expect(cards).toContain("classic-071");
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });
     fireEvent.change(screen.getByTestId(fxGalleryTestid.palette), { target: { value: "Tech/rocket" } });
@@ -386,7 +388,8 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // R2801000: the pass's 83 and the Starship part's six; R3336000: Propagation layer is none; R3334004: the
     // Starship's three signatures. R3407000: four signatures join them (xxFreshJack, Megabase, Edge of the
     // Universe, the Stinkyscape Golem). R8566018: Drone Core XXX's battleship warp joins them.
-    expectGalleryPlays(new Set(parseFxCardTable(file.file, file.raw).keys()), 96);
+    // R10343017: and the four contracts.
+    expectGalleryPlays(new Set(parseFxCardTable(file.file, file.raw).keys()), 100);
   });
 
   it("R2784000 #2799 the gallery has a play for every Training Grounds entry other than none, and each plays its motif or recipe", () => {

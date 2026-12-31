@@ -10,8 +10,8 @@ import { FormatBadge } from "../game/FormatPicker.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
 import { dequeue } from "../net/api.ts";
 import { attempt, messageOf } from "../net/errors.ts";
-import { MODE_LABEL, forgetQueued, markLeaveTooLate, readQueuedFormat, readQueuedSince, useLeaveTooLate, type WaitingIn } from "../net/liveGame.ts";
-import { useQueueReadout, waitWords } from "../net/queueReadout.ts";
+import { MODE_LABEL, forgetQueued, markLeaveTooLate, readQueuedFormat, readQueuedSince, useLeaveTooLate, useQueueUnreachable, type WaitingIn } from "../net/liveGame.ts";
+import { queueUnreachableWords, useQueueReadout, waitWords } from "../net/queueReadout.ts";
 import { t } from "../i18n/i18n.ts";
 import { GameBanner } from "../routes/GameBanner.tsx";
 import { menuShellTestid } from "./testids.ts";
@@ -41,6 +41,8 @@ export function QueueBanner({ mode, token }: { mode: WaitingIn; token: string })
   const readout = useQueueReadout(token, cards !== null);
   const expected = cards === null ? null : (readout?.expectedWaitSeconds?.[cards] ?? null);
   const tooLate = useLeaveTooLate();
+  // R3792000: the follow's wait cannot reach the server; the queue line, the clock and the expected wait stay.
+  const unreachable = useQueueUnreachable();
 
   const onPress = (): void => {
     if (leaving) return;
@@ -78,6 +80,14 @@ export function QueueBanner({ mode, token }: { mode: WaitingIn; token: string })
           <span data-testid={menuShellTestid.queueWait}>{waitWords(expected)}</span>
         </>
       )}
+      {unreachable ? (
+        <>
+          {" "}
+          <span className="game-banner__failed" data-testid={menuShellTestid.queueUnreachable} role="status">
+            {queueUnreachableWords()}
+          </span>
+        </>
+      ) : null}
       {failure === null ? null : (
         <>
           {" "}

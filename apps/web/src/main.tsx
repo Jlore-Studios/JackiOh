@@ -71,6 +71,8 @@ import { useJlardsOpen } from "./net/jlardsOpen.ts";
 import { startLanguageOffer } from "./net/languageOffer.ts";
 import { battlegroundsGameOf, useQueueFollow, useWaiting } from "./net/liveGame.ts";
 import { adoptCoopLink, adoptRoomLink, readRoomLink, useKeptLinkOpensLobby } from "./net/roomLink.ts";
+import { registerTitleOverride } from "./net/head.ts";
+import { dropStaticPage, keepStaticPage, staticPageAt } from "./net/staticPage.ts";
 import { writeHead } from "./net/writeHead.ts";
 import { recordSettingsChanges, useSettingsAccountSync } from "./settings/accountSync.ts";
 import {
@@ -112,6 +114,7 @@ import { windowToastStack } from "./toast/stack.ts";
 import { MenuShell, menuShellOn } from "./shell/MenuShell.tsx";
 import { NoTranslate } from "./shell/NoTranslate.tsx";
 import { HomeLink, Loading, ShellPanel, SignOutButton } from "./shell/Loading.tsx";
+import { StaticPageText } from "./shell/StaticPageText.tsx";
 import { loadCardTables } from "./cards/chinese.ts";
 import { startEngineAtBoot } from "./wasm/engineStart.ts";
 import { engineLoaded, startEngineLoad } from "./wasm/loadGate.ts";
@@ -128,7 +131,7 @@ const PuzzleDevRoute = routeChunks.puzzleDev?.Screen ?? null;
 const BattlegroundsDevRoute = routeChunks.battlegroundsDev?.Screen ?? null;
 const BattlegroundsRoutes = routeChunks.battlegrounds.Screen;
 const JlardsDevRoute = routeChunks.jlardsDev?.Screen ?? null;
-const JlardsRoutes = routeChunks.jlardsPractice.Screen;
+const JlardsRoutes = routeChunks.jlards.Screen;
 const DuosRoute = routeChunks.duos.Screen;
 const LobbyScreen = routeChunks.lobby.Screen;
 const ReplaysRoute = routeChunks.replays.Screen;
@@ -294,6 +297,7 @@ type EngineLoad = "loading" | "ready" | "failed";
  * #4180, R1301: the Chinese card tables load beside it, best-effort: readiness is the module alone, and a flagged card falls back to English until they arrive.
  * #4222: the scene tables load beside it too and the gate waits for both, failing closed on a scene-chunk failure: a painter fallback would draw the wrong picture and cache it.
  * The module-and-tables download is `startEngineLoad` (`wasm/loadGate.ts`), shared with `useEngineLoad`.
+ * R10434000: on a failure, a public page keeps the text its static page was served with, the notice beside it, and a card's page its title throughout.
  */
 function EngineGate({ children }: { children: ReactNode }): ReactElement {
   const [load, setLoad] = useState<EngineLoad>(() => (engineLoaded() ? "ready" : "loading"));
@@ -310,11 +314,22 @@ function EngineGate({ children }: { children: ReactNode }): ReactElement {
     );
     return cancel;
   }, [load]);
+  const path = usePathname();
+  const page = staticPageAt(path);
+  useEffect(() => {
+    if (load === "ready") {
+      dropStaticPage();
+      return;
+    }
+    // R9231000: only the Almanac, which waits here, knows a card's name; every other title is `documentTitleFor`'s.
+    if (page === null || almanacCardIdOf(path) === null) return;
+    return registerTitleOverride(() => page.title);
+  }, [load, page, path]);
 
   if (load === "loading") return <Loading what="Loading…" slow skeleton="panel" testId={shellTestid.engineLoading} />;
   if (load === "failed") {
-    return (
-      <ShellPanel testId={shellTestid.engineFailed}>
+    const notice = (
+      <>
         <p className="notice" role="alert">
           {t("The game didn't load. Check your connection, then try again.")}
         </p>
@@ -332,7 +347,14 @@ function EngineGate({ children }: { children: ReactNode }): ReactElement {
           <HomeLink testId={shellTestid.home} />
           {readSession() === null ? null : <SignOutButton />}
         </div>
-      </ShellPanel>
+      </>
+    );
+    return page === null ? (
+      <ShellPanel testId={shellTestid.engineFailed}>{notice}</ShellPanel>
+    ) : (
+      <StaticPageText page={page} testId={shellTestid.engineFailed}>
+        {notice}
+      </StaticPageText>
     );
   }
   return <>{children}</>;
@@ -822,7 +844,7 @@ export function App(): ReactElement {
     }
 
     // #10376: as Battlegrounds', a missing page while the server has the mode closed.
-    if (isJlardsPath(path)) return <JlardsRoutes key={path} path={path} EngineGate={EngineGate} NotFound={NotFound} />;
+    if (isJlardsPath(path)) return <JlardsRoutes key={path} path={path} signedIn={signedIn} Gated={Gated} EngineGate={EngineGate} NotFound={NotFound} />;
 
     if (path === paths.hotseat) {
       if (HotseatRoute === null) return <NotFound path={path} />;
@@ -924,6 +946,8 @@ if (import.meta.env.MODE !== "test") {
   windowToastStack();
   // R757000: a sign-up's held birth answer past its time leaves this browser.
   dropStaleSignUpConsent();
+  // R10434000: before `bootLocale`, which may drop the address's prefix, and the render, which empties `host`.
+  keepStaticPage(host);
   // The language's dictionary is in before the first paint, so a Chinese reader never sees English flash by (#711).
   // R1916000: one more boot on this device's language, unless a Chinese twin's address chose it (R9232000).
   const localeReady = bootLocale();

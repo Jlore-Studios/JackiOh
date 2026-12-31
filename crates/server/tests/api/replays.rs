@@ -522,6 +522,23 @@ mod r768_the_list {
     use super::*;
     use std::sync::Mutex;
 
+    #[tokio::test]
+    async fn r10378001_the_list_says_when_valor_decided_the_game() {
+        let (app, tokens) = app_with_players().await;
+        let played = played_game("replay-valor", 4);
+        let end = now_ms();
+        for (id, reason) in [("m-valor", "valor"), ("m-hero", "hero-death")] {
+            let finish = Finish { result: json!({ "reason": reason }), ..Finish::new(id, &played, end) };
+            seed_finished(&app, finish, &played).await;
+        }
+        let (status, body) = get(&app, "/api/replays", &tokens.a).await;
+        assert_eq!(status, 200, "{body}");
+        let rows = body["replays"].as_array().expect("rows");
+        let said = |id: &str| rows.iter().find(|row| row["matchId"] == id).expect("listed").get("onValor");
+        assert_eq!(said("m-valor"), Some(&json!(true)));
+        assert_eq!(said("m-hero"), None, "every other row keeps its fields");
+    }
+
     /// R6370000: the list names a format game's format, and none for a game of every set.
     #[tokio::test]
     async fn r6370000_the_replays_list_names_the_format() {

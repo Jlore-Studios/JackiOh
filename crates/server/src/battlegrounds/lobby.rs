@@ -14,7 +14,7 @@ use jackioh_shared::host::battlegrounds::{BgLobbySeatView, BgLobbyView};
 use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
 use crate::api::crypto::random_code;
-use crate::api::decks::assert_free_to_play;
+use crate::api::decks::{assert_free_to_play, seat_refusal};
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as json_response, ok, str};
 use crate::app::{App, now_ms};
 use crate::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
@@ -664,6 +664,9 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
     let players = players.ok_or_else(lost_race)?;
     let host = profile.id.clone();
     let busy = move |taken: Taken| {
+        if taken.seat.is_none() {
+            return seat_refusal(&taken);
+        }
         let message = match names.iter().find(|(id, _)| *id == taken.profile) {
             Some((id, name)) if *id != host => format!("{name} is playing another game right now."),
             _ => "Finish your current game first.".to_string(),

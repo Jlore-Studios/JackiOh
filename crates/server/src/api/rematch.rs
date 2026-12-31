@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 use crate::actor::contracts::one_tx;
 use crate::actor::protocol::automated_of;
 use crate::api::collection::caller_profile;
-use crate::api::decks::{already_in_match, lean_of};
+use crate::api::decks::{already_in_match, lean_of, pair_refusal};
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, json};
 use crate::api::queue::{discard_open, forget_e2e_holds, new_seed, new_uuid};
 use crate::app::{App, now_ms};
@@ -214,9 +214,11 @@ async fn create_rematch(
                     .portraits
                     .as_ref()
                     .map(|portraits| (portraits.0.to_string(), portraits.1.to_string())),
+                // R10375001: a Jlore Jlards rematch replays its empty decks, on the accounts' own slots.
                 slots: finished
                     .loadouts
                     .as_ref()
+                    .filter(|_| !mode.deckless())
                     .map(|loadouts| (loadouts.0.seat.deck_slots(), loadouts.1.seat.deck_slots())),
             },
             random,
@@ -236,7 +238,7 @@ async fn create_rematch(
             &[&seats.0.profile_id, &seats.1.profile_id],
             Seat::Match(match_id.to_string()),
         )
-        .map_err(|_| already_in_match())?;
+        .map_err(|taken| pair_refusal(&taken))?;
     let mut bots = Vec::new();
     {
         let mut tx = app.db.begin(None).await?;
@@ -406,6 +408,8 @@ async fn make_game(
     claim: Creating,
 ) -> Result<(), ApiError> {
     let mode = rematch_mode(&app, &finished).await?;
+    // R10375003: the switch may have closed since the game started.
+    crate::jlards::ensure_may_start(&app, mode)?;
     create_rematch(&app, &finished, mode, stakes, leans, &new_id).await?;
     claim.made(&new_id);
     crate::actor::telemetry::note_rematch(&app, &finished.id, seat, true).await;
@@ -571,6 +575,7 @@ async fn rematch_status_route(app: &App, req: Req) -> ApiResult {
     let seen = offers(app).seen(&match_row.id, seat, now_ms());
     let presence = app.matches.presence_of(&match_row.id);
     let mode = rematch_mode(app, &match_row).await?;
+    crate::jlards::ensure_may_start(app, mode)?;
     let status = RematchStatusBody {
         you_offered: seen.you_offered,
         opponent_offer: seen.opponent_offer,

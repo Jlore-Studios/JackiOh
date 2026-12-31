@@ -992,6 +992,8 @@ pub enum ModeChoiceInput {
         #[serde(default, skip_serializing_if = "every_set")]
         format: FormatPick,
     },
+    /// R10375000: nothing to pick.
+    Jlards,
 }
 
 /// R6370000: whether a pick is `all`, which a stored choice leaves out.
@@ -1005,6 +1007,7 @@ impl ModeChoiceInput {
             ModeChoiceInput::Bo1 { .. } => QueueMode::Bo1,
             ModeChoiceInput::Bo3 { .. } => QueueMode::Bo3,
             ModeChoiceInput::Random { .. } => QueueMode::Random,
+            ModeChoiceInput::Jlards => QueueMode::Jlards,
         }
     }
 }
@@ -1027,6 +1030,8 @@ pub enum FrozenChoice {
         #[serde(default, skip_serializing_if = "every_set")]
         format: FormatPick,
     },
+    /// R10375000: nothing to freeze.
+    Jlards,
 }
 
 /// R6370000: a body's `format`, the All Random format pick: `"all"` (also absent or `null`, so an older
@@ -1105,10 +1110,17 @@ pub fn lean_of(body: &Value) -> Result<Option<LeanPick>, ApiError> {
 
 /// R257: `{ mode: "bo1", deckId } | { mode: "bo3", trioId } | { mode: "random", leanSet?, format? }`. Only
 /// the fields the mode needs are read; a malformed one is a 400, and so is a body with no `mode` (R257's
-/// legacy `deckIndex` form too). R6370000: a `format` on Best of 1 or Conquest is a 400 too.
-pub fn read_mode_choice(body: &Value) -> Result<ModeChoiceInput, ApiError> {
+/// legacy `deckIndex` form too). R6370000: a `format` on Best of 1 or Conquest is a 400 too. R10375003:
+/// `{ mode: "jlards" }` while Jlore Jlards is open, else a mode the server does not know.
+pub fn read_mode_choice(app: &App, body: &Value) -> Result<ModeChoiceInput, ApiError> {
+    mode_choice_of(body, crate::jlards::is_open(app))
+}
+
+/// [`read_mode_choice`], told whether Jlore Jlards is open.
+pub fn mode_choice_of(body: &Value, jlards_open: bool) -> Result<ModeChoiceInput, ApiError> {
     let mode = body.get("mode").and_then(Value::as_str);
     match mode {
+        Some("jlards") if jlards_open => Ok(ModeChoiceInput::Jlards),
         Some("random") => Ok(ModeChoiceInput::Random {
             lean: lean_of(body)?,
             format: format_of(body)?,
@@ -1132,7 +1144,7 @@ pub fn read_mode_choice(body: &Value) -> Result<ModeChoiceInput, ApiError> {
                 None => Err(bad_request("\"deckId\" must be the id of one of your decks")),
             }
         }
-        _ => Err(bad_request("\"mode\" must be \"bo1\", \"bo3\" or \"random\"")),
+        _ => Err(crate::jlards::unknown_mode(jlards_open)),
     }
 }
 
@@ -1238,7 +1250,8 @@ fn freeze(deck: &SavedDeck) -> FrozenDeck {
 
 /// Loads the chosen deck or trio, checks it by R253 and returns the frozen copy the ticket or room keeps,
 /// so editing it while queued cannot change the game (§9.8: "Deck swapped after matchmaking"). An empty
-/// trio slot is not skipped, so a two-deck trio fails L1. All Random freezes only the lean (R258, R1372).
+/// trio slot is not skipped, so a two-deck trio fails L1. All Random freezes only the lean (R258, R1372)
+/// and Jlore Jlards nothing (R10375000).
 pub async fn freeze_choice(
     app: &App,
     profile_id: &str,
@@ -1251,6 +1264,7 @@ pub async fn freeze_choice(
                 format: *format,
             });
         }
+        ModeChoiceInput::Jlards => return Ok(FrozenChoice::Jlards),
         ModeChoiceInput::Bo1 { deck_id } => (Some(deck_id), None),
         ModeChoiceInput::Bo3 { trio_id } => (None, Some(trio_id)),
     };
@@ -1333,6 +1347,27 @@ pub fn already_in_match() -> ApiError {
     ApiError::new(ApiErrorCode::AlreadyInMatch, "finish your current match first")
 }
 
+/// R10417003: a door's answer when the cap on device accounts in games holds one of its players out.
+pub fn device_accounts_full() -> ApiError {
+    ApiError::new(
+        ApiErrorCode::Unavailable,
+        "Too many guests are playing right now. Try again in a few minutes.",
+    )
+}
+
+/// The player's own refused seat: the game they are in, or R10417003's cap.
+pub fn seat_refusal(taken: &Taken) -> ApiError {
+    taken.seat.as_ref().map_or_else(device_accounts_full, in_game)
+}
+
+/// [`already_in_match`], unless R10417003's cap refused the seat.
+pub fn pair_refusal(taken: &Taken) -> ApiError {
+    match taken.seat {
+        Some(_) => already_in_match(),
+        None => device_accounts_full(),
+    }
+}
+
 /// R1065000: a join refused because the room's host holds a game (matched since the room opened).
 pub fn host_busy() -> ApiError {
     ApiError::new(
@@ -1343,8 +1378,8 @@ pub fn host_busy() -> ApiError {
 
 /// R1065000, R1523000: a room's join whose seats the ledger refused: the joiner's own game or the host's.
 pub fn join_refusal(joiner: &str, taken: &Taken) -> ApiError {
-    if taken.profile == joiner {
-        in_game(&taken.seat)
+    if taken.profile == joiner || taken.seat.is_none() {
+        seat_refusal(taken)
     } else {
         host_busy()
     }
@@ -1394,12 +1429,28 @@ mod tests {
     fn a_refused_join_names_the_joiners_game_or_the_hosts() {
         let taken = |profile: &str| Taken {
             profile: profile.to_string(),
-            seat: Seat::Duos("d-1".to_string()),
+            seat: Some(Seat::Duos("d-1".to_string())),
         };
         assert_eq!(
             said(&join_refusal("guest", &taken("guest"))),
             said(&in_game(&Seat::Duos("d-1".to_string())))
         );
         assert_eq!(said(&join_refusal("guest", &taken("host"))), said(&host_busy()));
+    }
+
+    #[test]
+    fn r10417003_a_full_cap_is_never_told_as_a_game_somebody_is_in() {
+        let taken = Taken {
+            profile: "host".to_string(),
+            seat: None,
+        };
+        for refused in [
+            join_refusal("host", &taken),
+            join_refusal("guest", &taken),
+            seat_refusal(&taken),
+            pair_refusal(&taken),
+        ] {
+            assert_eq!(said(&refused), said(&device_accounts_full()));
+        }
     }
 }

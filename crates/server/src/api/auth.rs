@@ -26,6 +26,7 @@ use crate::api::sign_in_limits::SignInRefusal;
 use crate::api::username::own_username;
 use crate::app::App;
 use crate::auth::{ACCOUNT_DELETION_UNAVAILABLE_MESSAGE, AuthError, PasswordGrantOutcome, Session};
+use crate::bot_api::Via;
 use crate::config::USERNAME_SIGN_IN_WINDOW_MS;
 use crate::cosmetics::{CosmeticKind, PickRefusal, check_pick, check_picture_pick, registry};
 use crate::db::store::{FacePatch, MeReads, Profile};
@@ -424,7 +425,9 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         battlegrounds_queued,
         bot,
     } = reads;
-    let needs_invite_code = matches!(profile.status, crate::db::store::ProfileStatus::Pending);
+    // R10417000: a device account has no code to redeem.
+    let device = caller.via == Via::Device;
+    let needs_invite_code = !device && matches!(profile.status, crate::db::store::ProfileStatus::Pending);
     // R8982000: a game the caller's bot token plays is not one they can join (R7859004), so it is told by
     // the bot's name alone.
     let (match_id, series) = if bot.is_some() {
@@ -466,9 +469,14 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
             battlegrounds_game_id.filter(|_| crate::battlegrounds::is_open(app)),
         // R9257000
         "battlegroundsQueued": battlegrounds_queued && crate::battlegrounds::is_open(app),
+        // R10375003
+        "jlardsOpen": crate::jlards::is_open(app),
     });
     if let Some(name) = bot {
         body["botGame"] = json!({ "name": name });
+    }
+    if device {
+        body["deviceAccount"] = json!(true);
     }
     Ok(json(200, body))
 }

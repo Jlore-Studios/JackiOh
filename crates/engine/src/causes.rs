@@ -326,7 +326,10 @@ pub fn forget_all_doomed(sink: &mut EngineSink<'_>) {
         crate::state::find_instance(state, id).is_some_and(|card| card.marked_destroyed == Some(true))
     });
     #[cfg(feature = "testkit")]
-    crate::testkit::seams::forget_dooms(sink, None);
+    {
+        crate::testkit::seams::forget_dooms(sink, None);
+        crate::testkit::seams::forget_spared_marks(sink);
+    }
 }
 
 pub fn truncate(sink: &mut EngineSink<'_>, at: usize) {

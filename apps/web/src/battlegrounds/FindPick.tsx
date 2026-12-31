@@ -9,6 +9,7 @@ import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, sentenceGap, t, useLocale } from "../i18n/i18n.ts";
 import { BgCard, InspectCardButton } from "./BgCard.tsx";
 import { bgFace } from "./face.ts";
+import { ShopClock } from "./ShopClock.tsx";
 import { useShop } from "./shop/table.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -27,7 +28,7 @@ function FindWords({ card }: { card: BgCardView }): ReactElement | null {
 
 export function FindPick({ finds, onClose }: { finds: readonly BgFindView[]; onClose: () => void }): ReactElement | null {
   useLocale();
-  const { send, refused } = useShop();
+  const { send, refused, deadline } = useShop();
   const [find] = finds;
   if (find === undefined) return null;
   const words = [
@@ -37,6 +38,7 @@ export function FindPick({ finds, onClose }: { finds: readonly BgFindView[]; onC
   return (
     <Dialog
       role="dialog"
+      header={<ShopClock deadline={deadline} />}
       title={find.to === "cast" ? t("Pick a card to cast now") : t("Pick a card for your hand")}
       description={words.length > 0 ? words.join(sentenceGap()) : undefined}
       onClose={onClose}

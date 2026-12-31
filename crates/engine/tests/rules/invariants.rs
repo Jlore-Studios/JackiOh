@@ -6982,6 +6982,46 @@ mod i21 {
         );
     }
 
+    /// R5865909 (fuzz seed 30483): an aura card stolen in the step gives its former side's Units nothing, so a
+    /// Spell then reaches the Unit it alone made immune. Before the steal, or once both stand on one side
+    /// again, the reach is a finding; so is a Spell's own steal of the Unit.
+    #[test]
+    fn r5865909_an_aura_card_on_the_other_side_gives_a_unit_nothing() {
+        let mut state = playing("r5865909-side");
+        register_run_record_fixtures();
+        let shield = run_record::shield.id.as_str();
+        let aura = put_at(&mut state, shield, back_slot(P2, 1)).id;
+        let id = put_at(&mut state, PLAIN, unit_slot(P2, 1)).id;
+        let to_p1 = |card: &str, row: &str| -> GameEvent {
+            json_as(json!({
+                "type": "controlChanged", "instanceId": card, "controller": "p1", "row": row, "lane": 1,
+            }))
+        };
+        // Immune again by a grant at the step's end, so the Unit is judged.
+        let mut after = state.clone();
+        find_instance_mut(&mut after, &id)
+            .expect("the Unit")
+            .granted_keywords
+            .push(Keyword::ImmuneToSpells);
+        let steals_aura = || to_p1(&aura, "backrow");
+        let steals_unit = || to_p1(&id, "units");
+        for reaches in [buffed(&id), steals_unit()] {
+            assert_eq!(
+                i21(&state, &[marker(SPELL), steals_aura(), reaches], &after),
+                Vec::<String>::new(),
+                "the aura card had changed sides"
+            );
+        }
+        for (events, named) in [
+            (vec![buffed(&id), steals_aura()], "buffed"),
+            (vec![steals_aura(), steals_unit(), buffed(&id)], "buffed"),
+            (vec![steals_unit(), steals_aura()], "controlChanged"),
+        ] {
+            let list: Vec<GameEvent> = std::iter::once(marker(SPELL)).chain(events).collect();
+            only(&i21(&state, &list, &after), &id, &["I21", named]);
+        }
+    }
+
     // R5432000 (#5432): I21 reads the engine's run record, judging runs no marker opens, and a destroy a
     // Spell's list marks is the Spell's though the state check pushes it. Each `fixtures::run_record` card
     // gets past the engine's own immunity check.

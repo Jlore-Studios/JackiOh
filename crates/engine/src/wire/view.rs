@@ -9,7 +9,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::geometry::BlackHole;
 use crate::jlards::{BoughtCard, NextBuy, PileKind};
-use crate::state::{BoardPlace, DuosLife, Slumber, StarshipMemory};
+use crate::state::{BoardPlace, DuosLife, MarketShop, Slumber, StarshipMemory};
 use crate::wire::actions::{ActionBody, RevealAt};
 use crate::wire::catalog_types::{
     CardDef, CardElement, CardType, Keyword, KeywordKind, PlayerId, PromptKind, Rarity, Row, Tag, ZoneName,
@@ -703,6 +703,10 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub beneath: Option<Vec<BackrowView>>,
+    /// R10343025: the Two-Man cards acting from behind this one, left to right, not in `buried`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rears: Option<Vec<UnitView>>,
     pub can_act: bool,
     /// R243, §6.3 Vanilla, R115: the unit's text, printed keywords and scripts are gone; never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -996,6 +1000,10 @@ pub struct PublicBackrowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub beneath: Option<Vec<BackrowView>>,
+    /// R10343025: `UnitView.rears`, for a backrow pile.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rears: Option<Vec<UnitView>>,
     /// R1081000: the Unit in this backrow zone when the public top card is one; Units are public in any zone,
     /// so this hides nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1850,6 +1858,18 @@ pub struct MarketOfferView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub card: Option<CardView>,
+    /// R10343017: the shop whose contract it is, the page the client draws it on; absent on a lot a card adds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub shop: Option<MarketShop>,
+    /// R10343019: what it asks in Radiant mode, whose buy adds it Radiant; absent where it has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub radiant_price: Option<i32>,
+    /// R10343019: `reason`, for its Radiant buy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub radiant_reason: Option<String>,
     /// Why the viewer may not buy it now, only while they may act and `legal_actions` lists no `marketBuy` of
     /// it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1927,6 +1947,16 @@ impl SideView {
                 .map(|shown| &shown.card)
                 .collect(),
         }
+    }
+
+    /// R10343025: this side's Two-Man rears, unit zones then backrow.
+    pub fn rears(&self) -> impl Iterator<Item = &UnitView> {
+        let units = self.units.iter().flatten().filter_map(|unit| unit.rears.as_ref());
+        let backrow = self.backrow.iter().flatten().filter_map(|entry| match entry {
+            BackrowView::Public(card) => card.rears.as_ref(),
+            BackrowView::FaceDown(_) => None,
+        });
+        units.chain(backrow).flatten()
     }
 }
 
@@ -2021,8 +2051,8 @@ pub struct PlayerView {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub slashed_lane: Option<i32>,
     /// R3777001: each unreadable card one of the viewer's actions names as a declared target, with its back's
-    /// zone for a client to light; the id is `legalActions`' own (R177). Only the viewer's own (CLAUDE.md
-    /// rule 7).
+    /// zone for a client to light; the id is `legalActions`' own (R177) or a premove's (R10370006). Only the
+    /// viewer's own (CLAUDE.md rule 7).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hidden_targets: Option<Vec<HiddenTargetView>>,

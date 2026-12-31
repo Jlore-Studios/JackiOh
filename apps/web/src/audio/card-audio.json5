@@ -3830,6 +3830,18 @@
     "stinkyscape-t-anomaly-found": { // Anomaly Found!
       cast: { voice: "alien", effect: "morphRelease" },
     },
+    "stinkyscape-t-cheap-contract": { // Cheap Contract
+      cast: { voice: "hustler", effect: "coinClink" },
+    },
+    "stinkyscape-t-professional-contract": { // Professional Contract
+      cast: { voice: "snob", effect: "coinClink" },
+    },
+    "stinkyscape-t-elite-contract": { // Elite Contract
+      cast: { voice: "posh", effect: "coinClink" },
+    },
+    "stinkyscape-t-supreme-contract": { // Supreme Contract
+      cast: { voice: "announcer", effect: "coinClink" },
+    },
     "stinkyscape-t-ai-01": { // Escort Protocol
       play: { voice: "sapi-synth" },
       attack: { voice: "sapi-synth" },
@@ -7864,6 +7876,18 @@
       attack: { voice: "storyteller" },
       death: { voice: "storyteller" },
     },
+    "vainglorious-t-cheap-covenant": { // Cheap Covenant
+      cast: { voice: "goof", effect: "coinClink" },
+    },
+    "vainglorious-t-professional-covenant": { // Professional Covenant
+      cast: { voice: "prof", effect: "coinClink" },
+    },
+    "vainglorious-t-elite-covenant": { // Elite Covenant
+      cast: { voice: "diva", effect: "coinClink" },
+    },
+    "vainglorious-t-supreme-covenant": { // Supreme Covenant
+      cast: { voice: "elder", effect: "coinClink" },
+    },
     "infiniteassault-001": { // Seed Drone
       play: { voice: "robot" },
       attack: { voice: "robot" },
@@ -9680,6 +9704,127 @@
     },
     "jlorejlards-013": { // Cursed Pig
       cast: { voice: "goof", effect: "shadowRelease" },
+    },
+    "jlorejlards-014": { // Market
+      cast: { voice: "hustler", effect: ["bell", "coinClink"] },
+    },
+    "jlorejlards-015": { // Big Spenda
+      play: { voice: "hustler", effect: ["coinClink", "pop", "sparkleTail"] },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler", effect: "discardRelease" },
+      hurt: { effect: "coinClink" },
+    },
+    "jlorejlards-016": { // Careful Investment
+      cast: { voice: "snob", effect: ["calmWind", "tickTock"] },
+    },
+    "jlorejlards-017": { // ISDA Agreement
+      cast: { voice: "sapi-bureaucrat", effect: ["drawRelease", "stoneThud", "lockRelease"] },
+    },
+    "jlorejlards-018": { // Express Shipping
+      cast: { voice: "announcer", effect: ["engineRev", "zip", "bell"] },
+    },
+    "jlorejlards-019": { // Miracle Prep
+      cast: { voice: "zoomer", effect: ["surgeWind", "holyRelease"] },
+    },
+    "jlorejlards-020": { // Blackout
+      cast: { voice: "whisper", effect: ["powerDown", "lockRelease"] },
+    },
+    "jlorejlards-021": { // Simple Refining
+      cast: { voice: "digger", effect: ["sizzle", "morphRelease"] },
+    },
+    "jlorejlards-022": { // Advanced Refining
+      cast: { voice: "prof", effect: ["fireWind", "morphRelease", "crystalHum"] },
+    },
+    "jlorejlards-023": { // Daylight Salesman
+      play: { voice: "sapi-announcer", effect: ["bell", "coinClink"] },
+      attack: { voice: "sapi-announcer" },
+      death: { voice: "sapi-announcer" },
+      hurt: { effect: "sharpCrack" },
+    },
+    "jlorejlards-024": { // Moonlight Salesman
+      play: { voice: "whisper", effect: ["hushTail", "drawRelease"] },
+      attack: { voice: "whisper" },
+      death: { voice: "whisper" },
+      hurt: { effect: "sharpCrack" },
+    },
+    "jlorejlards-025": { // Day Trader
+      play: { voice: "zoomer", effect: ["dataBlips", "coinClink"] },
+      attack: { voice: "zoomer" },
+      death: { voice: "zoomer", effect: "alarm" },
+      hurt: { effect: "refusal" },
+    },
+    "jlorejlards-026": { // Goldoron
+      play: { voice: "brute-golem", effect: ["heavyStomp", "coinClink", "ringTail"] },
+      attack: { voice: "brute-golem" },
+      death: { voice: "brute-golem", effect: "crumble" },
+      hurt: { effect: "metalClank" },
+    },
+    "jlorejlards-027": { // Virtual Bank Robbery
+      cast: { voice: "zoomer", effect: ["dataBlips", "alarm", "stealRelease"] },
+    },
+    "jlorejlards-028": { // Baby Witch
+      play: { voice: "kid", effect: "squelch" },
+      attack: { voice: "kid" },
+      death: { voice: "kid", effect: "pop" },
+      hurt: { effect: "hiss" },
+    },
+    "jlorejlards-029": { // Mother Witch
+      play: { voice: "crone", effect: "morphRelease" },
+      attack: { voice: "crone" },
+      death: { voice: "crone", effect: "shadowRelease" },
+      hurt: { effect: "hiss" },
+    },
+    "jlorejlards-030": { // Cult Recruiter
+      play: { voice: "hustler", effect: "coinClink" },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler" },
+      hurt: { effect: "sharpCrack" },
+    },
+    "jlorejlards-031": { // Cult Leader
+      play: { voice: "sapi-villain", effect: ["dreadWind", "stealRelease"] },
+      attack: { voice: "sapi-villain" },
+      death: { voice: "sapi-villain", effect: "shadowRelease" },
+      hurt: { effect: "sharpCrack" },
+    },
+    "jlorejlards-032": { // Kwzki Cultist
+      play: { voice: "sapi-rasp", effect: "holyRelease" },
+      attack: { voice: "sapi-rasp" },
+      death: { voice: "sapi-rasp" },
+      hurt: { effect: "hiss" },
+    },
+    "jlorejlards-033": { // Harbinger
+      play: { voice: "sapi-mystic", effect: ["bell", "revealRelease"] },
+      attack: { voice: "sapi-mystic" },
+      death: { voice: "sapi-mystic" },
+      hurt: { effect: "sharpCrack" },
+    },
+    "jlorejlards-034": { // Tilted Towers
+      play: { voice: "announcer", effect: "stoneThud" },
+      attack: { voice: "announcer" },
+      death: { voice: "announcer", effect: "crumble" },
+      hurt: { effect: "crumble" },
+    },
+    "jlorejlards-035": { // Midnight Raid
+      cast: { voice: "whisper", effect: ["twistWind", "stealRelease"] },
+    },
+    "jlorejlards-036": { // Ambush Bid
+      cast: { voice: "announcer", effect: ["gong", "stealRelease"] },
+    },
+    "jlorejlards-037": { // Clipped Wings
+      cast: { voice: "sapi-trickster", effect: ["bladeSwish", "debuffRelease"] },
+    },
+    "jlorejlards-038": { // Temple Marketplace
+      cast: { voice: "storyteller", effect: ["bell", "holyRelease"] },
+      startOfTurn: { effect: "coinClink" },
+    },
+    "jlorejlards-039": { // Prophesized Jlore
+      cast: { voice: "elder", effect: ["surgeWind", "holyRelease", "sparkleTail"] },
+    },
+    "jlorejlards-040": { // The Unconcerned Lion
+      play: { voice: "sapi-cat", effect: ["bigCatPounce", "drawRelease"] },
+      attack: { voice: "sapi-cat" },
+      death: { voice: "sapi-cat" },
+      hurt: { effect: "hiss" },
     },
   },
   emotes: {

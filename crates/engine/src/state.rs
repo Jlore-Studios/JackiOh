@@ -431,6 +431,11 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub brittle: Option<BrittleCounter>,
+    /// R10343020: this card is the right card of a Two-Man pair: beneath the card it stands behind, and acting
+    /// (`zones::acting_in`). Off the field and atop a pile it is unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub two_man: Option<bool>,
     /// R5236000, R5236004: the Durability spent this stay (`subsystems::activate::spend_durability`), one
     /// counter for all Activates; R78's reset clears it, Refresh never does (R5236003) (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -654,7 +659,7 @@ impl Clone for CardInstance {
             set_as, granted_tags, grants, fixed_x, stamped, tracked_plays, hidden_nerfs,
             shown_to_opponent, evolved, enters_evolved, giga, wide, woozy, half, shared_chain,
             split_chain, started_in, attack_this_turn, contained, heroic, given_luck_cancelled,
-            rank, rank_shift,
+            rank, rank_shift, two_man,
         )
     }
 }
@@ -1613,11 +1618,29 @@ pub struct MarketOffer {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tuning: Option<Tuning>,
+    /// R10343017: the shop whose contract this is, sold at `price` or, in Radiant mode, at twice it; absent on
+    /// any other lot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub shop: Option<MarketShop>,
     /// R8190004: a free Glitch hovers over the lot until its owner buys one or their next roll; a buy of the
     /// lot then adds Glitch for 0 Credits. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub glitch: Option<bool>,
+}
+
+/// R10343017: a shop of the Marketplace, a page of its own in the client.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum MarketShop {
+    Stinkyscape,
+    Vainglorious,
 }
 
 /// R1853002: what a Resource of `def_id` sells for at the Marketplace this turn, on each face.
@@ -3458,6 +3481,7 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         known_as: None,
         tuning: None,
         brittle: None,
+        two_man: None,
         durability_spent: None,
         crit_spent: None,
         damaged_on_turn: None,

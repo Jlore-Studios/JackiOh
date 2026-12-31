@@ -966,13 +966,16 @@ pub fn record_destroy_mark(ctx: &EffectContext<'_>, instance_id: &str) {
     });
 }
 
-/// The state check dropped `instance_id`'s mark unspent (R46, Indestructible): no later death is the mark's.
+/// The state check dropped `instance_id`'s mark unspent (R46, Indestructible): no later death is the mark's. One an
+/// earlier death in the step spent stays (R8519005).
 pub fn forget_destroy_mark(sink: &EngineSink<'_>, instance_id: &str) {
     if !recording() {
         return;
     }
+    let events = &sink.events;
     with_stream(sink, |open| {
-        open.marks.retain(|mark| mark.instance_id != instance_id);
+        open.marks
+            .retain(|mark| mark.instance_id != instance_id || died_since(events, instance_id, mark.at));
     });
 }
 
@@ -982,6 +985,18 @@ pub fn record_dooming_hit(sink: &EngineSink<'_>, instance_id: &str, at: usize) {
         return;
     }
     with_stream(sink, |open| open.hits.push(DoomingHit::new(instance_id, at)));
+}
+
+/// Whether `events` hold a `destroyed` of `instance_id` at or after `at`.
+fn died_since(events: &[GameEvent], instance_id: &str, at: usize) -> bool {
+    events
+        .iter()
+        .skip(at)
+        .any(|event| matches!(event, GameEvent::Destroyed { instance_id: died, .. } if died == instance_id))
+}
+
+fn stands_marked(state: &GameState, instance_id: &str) -> bool {
+    find_instance(state, instance_id).is_some_and(|card| card.marked_destroyed == Some(true))
 }
 
 /// The state check spared `instance_id`, or every card it leaves unmarked when `None` (a Flicker answering its
@@ -1005,6 +1020,21 @@ pub fn forget_dooms(sink: &EngineSink<'_>, instance_id: Option<&str>) {
     with_stream(sink, |open| {
         open.hits.retain(|hit| stands(&hit.instance_id, hit.at));
         open.marks.retain(|mark| stands(&mark.instance_id, mark.at));
+    });
+}
+
+/// R8519005: the state check spared every card it leaves unmarked (C #14 Shadowstep's Flicker): a mark on one,
+/// with no `destroyed` since, names no later death. A spent mark stays: the monitor reads it after the step.
+pub fn forget_spared_marks(sink: &EngineSink<'_>) {
+    if !recording() {
+        return;
+    }
+    let state = &*sink.state;
+    let events = &sink.events;
+    with_stream(sink, |open| {
+        open.marks.retain(|mark| {
+            stands_marked(state, &mark.instance_id) || died_since(events, &mark.instance_id, mark.at)
+        });
     });
 }
 
@@ -1239,6 +1269,79 @@ mod tests {
         let mut state = start.clone();
         destroy_step(&mut state, &mine, &target);
         assert!(take_run_record().is_none());
+    }
+
+    /// R8519005 (handicap fuzz seed 2602): a state check forgets the mark of a card it leaves standing
+    /// unmarked, and keeps one still to be collected and one a `destroyed` spent.
+    #[test]
+    fn r8519005_a_mark_the_state_check_spared_is_forgotten_and_a_spent_one_kept() {
+        let mut state = board().state().clone();
+        let unit = |player: PlayerId| crate::zones::active_units_of(&state, player)[0].id.clone();
+        let (spared, held) = (unit(PlayerId::P1), unit(PlayerId::P2));
+        crate::state::find_instance_mut(&mut state, &held)
+            .expect("p2's Unit")
+            .marked_destroyed = Some(true);
+        let destroyed = |id: &str| -> GameEvent {
+            serde_json::from_value(json!({
+                "type": "destroyed", "instanceId": id, "defId": "core-056", "controller": "p1", "owner": "p1",
+                "attack": 1, "maxHealth": 1,
+            }))
+            .expect("a destroyed event")
+        };
+        let seed = state.seed.clone();
+        let mut events = vec![destroyed(&spared), destroyed("c-dead")];
+        let mut rng = Rng::new(&seed, 0);
+        start_run_record();
+        let stream = open_stream(&seed, &events);
+        {
+            let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
+            let by = RunCard::named("c-by", "core-056");
+            // `spared` died once, by the mark at 0, and came back before the mark at 1.
+            let marks = [(&*spared, 0), (&*spared, 1), (&*held, 1), ("c-dead", 1)];
+            with_stream(&sink, |open| {
+                open.marks
+                    .extend(marks.map(|(id, at)| DestroyMark::new(id, at, by.clone())));
+            });
+            crate::causes::forget_all_doomed(&mut sink);
+        }
+        close_stream(stream, &events, true);
+        let record = take_run_record().expect("the record was open");
+        let kept: Vec<(&str, usize)> = record.streams[0]
+            .marks
+            .iter()
+            .map(|mark| (mark.instance_id.as_str(), mark.at))
+            .collect();
+        assert_eq!(kept, [(&*spared, 0), (&*held, 1), ("c-dead", 1)]);
+    }
+
+    /// R8519005 (handicapped fuzz seed 118): a card destroyed in the step, back on the field and Indestructible keeps
+    /// the mark its death spent when the state check drops a new one.
+    #[test]
+    fn r8519005_a_mark_indestructible_dropped_is_forgotten_and_one_its_death_spent_kept() {
+        let mut state = board().state().clone();
+        let back = crate::zones::active_units_of(&state, PlayerId::P1)[0].id.clone();
+        let seed = state.seed.clone();
+        let mut events: Vec<GameEvent> = vec![serde_json::from_value(json!({
+            "type": "destroyed", "instanceId": back, "defId": "core-056", "controller": "p1", "owner": "p1",
+            "attack": 1, "maxHealth": 1,
+        }))
+        .expect("a destroyed event")];
+        let mut rng = Rng::new(&seed, 0);
+        start_run_record();
+        let stream = open_stream(&seed, &events);
+        {
+            let sink = EngineSink::new(&mut state, &mut events, &mut rng);
+            let by = RunCard::named("c-by", "core-056");
+            with_stream(&sink, |open| {
+                open.marks
+                    .extend([0, 1].map(|at| DestroyMark::new(&back, at, by.clone())));
+            });
+            forget_destroy_mark(&sink, &back);
+        }
+        close_stream(stream, &events, true);
+        let record = take_run_record().expect("the record was open");
+        let kept: Vec<usize> = record.streams[0].marks.iter().map(|mark| mark.at).collect();
+        assert_eq!(kept, [0]);
     }
 
     /// #10333, handicapped fuzz seed 2602: a Radiant Shadowstep's Flicker resets a Unit one Spell marked, and

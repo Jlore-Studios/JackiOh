@@ -38,9 +38,11 @@ import { speakStretched, stretch } from "../../../apps/web/src/test/stretched.ts
 import DeckWorkshop from "../../../apps/web/src/game/deckbuilder/DeckWorkshop.tsx";
 import { DB_RESULT_COUNT } from "../../../apps/web/src/game/deckbuilder/testids.ts";
 import indonesian from "../../../apps/web/src/i18n/id.json";
+import korean from "../../../apps/web/src/i18n/ko.json";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
 import frenchCards from "../../../crates/cards/languages/fr.json";
 import indonesianCards from "../../../crates/cards/languages/id.json";
+import koreanCards from "../../../crates/cards/languages/ko.json";
 import { heightFor } from "../../support/artPages.tsx";
 import { evidenceShot, SHOTS } from "../../support/evidence.ts";
 import { FIT_BOXES, FIT_SETTLE_TIMEOUT_MS, expectNoHorizontalOverflow, must } from "../../support/layout.ts";
@@ -603,9 +605,15 @@ describe("#9673 the screens in French", () => {
   }
 });
 
-// #9606: the finished language's own words, for a person to look at. Only a run asked for its pictures plays these.
-if (SHOTS) {
-  describe("R9596000 the screens in Indonesian", () => {
+/** The finished languages looked at here, each with its own words. */
+const FINISHED = [
+  { tag: "id", name: "Indonesian", dictionary: indonesian, table: indonesianCards },
+  { tag: "ko", name: "Korean", dictionary: korean, table: koreanCards },
+] as const;
+
+// #9606, #9610: a finished language's own words, for a person to look at. Only a run asked for its pictures plays these.
+for (const { tag, name: language, dictionary, table } of SHOTS ? FINISHED : []) {
+  describe(`R9596000 the screens in ${language}`, () => {
     before(() => {
       cy.wrap(loadWasm(), { timeout: 30_000 });
     });
@@ -613,8 +621,8 @@ if (SHOTS) {
     // Imported whole: this server serves a lazy `.json` as a script, which Chrome refuses.
     beforeEach(() => {
       cy.wrap(null).then(async () => {
-        await loadLanguage("id", { sentences: {}, cards: { id: () => Promise.resolve(indonesianCards) } });
-        setLocaleForTests("id", indonesian);
+        await loadLanguage(tag, { sentences: {}, cards: { [tag]: () => Promise.resolve(table) } });
+        setLocaleForTests(tag, dictionary);
       });
     });
 
@@ -638,7 +646,7 @@ if (SHOTS) {
         );
         cy.get(BOARD).should("be.visible");
         expectNoHorizontalOverflow(viewport);
-        evidenceShot(`languages/id-board-${viewport.label}`, { capture: "viewport" });
+        evidenceShot(`languages/${tag}-board-${viewport.label}`, { capture: "viewport" });
 
         cy.mount(
           <DeckWorkshop
@@ -659,24 +667,24 @@ if (SHOTS) {
         cy.get(ts(DB_RESULT_COUNT)).should("be.visible");
         poolSettled();
         expectNoHorizontalOverflow(viewport);
-        evidenceShot(`languages/id-deckbuilder-${viewport.label}`, { capture: "viewport" });
+        evidenceShot(`languages/${tag}-deckbuilder-${viewport.label}`, { capture: "viewport" });
 
         for (const tab of ["gameplay", "visuals", "audio"] as const satisfies readonly SettingsSectionId[]) {
           cy.mount(<SettingsPanel key={tab} onClose={() => undefined} initialTab={tab} />);
           cy.get('[role="dialog"]').should("be.visible");
           expectNoHorizontalOverflow(viewport);
-          evidenceShot(`languages/id-settings-${tab}-${viewport.label}`, { capture: "viewport" });
+          evidenceShot(`languages/${tag}-settings-${tab}-${viewport.label}`, { capture: "viewport" });
         }
       });
     }
 
     for (const { width, clampAllowed } of FIT_BOXES) {
       it(`R9596000 the longest cards at ${String(width)} px`, () => {
-        const defs = longestIn(indonesianCards.cards);
+        const defs = longestIn(table.cards);
         cy.viewport(1280, 1200);
         cy.mount(<Faces defs={defs} width={width} />);
         expectFacesFit(defs, width, clampAllowed);
-        evidenceShot(`languages/id-cards-${String(width)}`);
+        evidenceShot(`languages/${tag}-cards-${String(width)}`);
       });
     }
   });

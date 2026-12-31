@@ -96,7 +96,7 @@ describe("R1853003 the Marketplace's shop", () => {
     expect(screen.queryByTestId(testid.marketplacePanel)).toBeNull();
     const panel = openShop();
     expect(panel).toHaveTextContent("45 Credits");
-    expect(panel).toHaveTextContent("New offers at the start of each of your turns");
+    expect(panel).toHaveTextContent("Restocks at the start of each of your turns");
     const buy = button(testid.marketBuy(0));
     expect(buy.disabled).toBe(false);
     expect(buy.getAttribute("aria-disabled")).toBeNull();
@@ -479,5 +479,106 @@ describe("R8190004 a Glitch hovering over a lot", () => {
     openShop();
     expect(screen.queryByTestId(testid.marketGlitch(0))).toBeNull();
     expect(button(testid.marketBuy(0)).closest("li")?.getAttribute("data-glitch")).toBeNull();
+  });
+});
+
+describe("R10343017 R10343019 the shops' contracts, their pages and Radiant mode", () => {
+  const RADIANT_REASON = "Cheap Contract costs 36 Credits and you have 20";
+  const contract = (offer: number, shop: "stinkyscape" | "vainglorious", kind: string): MarketplaceView["offers"][number] => ({
+    offer,
+    defId: `${shop}-t-${kind}`,
+    price: 18,
+    left: 1,
+    shop,
+    radiantPrice: 36,
+    radiantReason: RADIANT_REASON,
+  });
+  /** Two pages of contracts and a lot of its own between them. */
+  const SHOPS: MarketplaceView = {
+    offers: [
+      contract(0, "stinkyscape", "cheap-contract"),
+      { offer: 1, defId: "core-008", price: 20, left: 1, fixed: true },
+      contract(2, "vainglorious", "cheap-covenant"),
+    ],
+    sales: [],
+  };
+  const PLAIN: ActionBody = { type: "marketBuy", offer: 0 };
+  const RADIANT: ActionBody = { type: "marketBuy", offer: 0, radiant: true };
+
+  const shownLots = (panel: HTMLElement): (string | null)[] =>
+    [...panel.querySelectorAll(".marketplace-offer")].map((lot) => lot.getAttribute("data-offer"));
+  const press = (id: string): void => {
+    fireEvent.click(screen.getByTestId(id));
+  };
+
+  it("R10343017 Cycle shops turns through each shop's contracts, then the other lots, and round again", () => {
+    renderGame(marketView(SHOPS), [END_TURN]);
+    const panel = openShop();
+    const pages: [string, string[]][] = [
+      ["Stinkyscape shop", ["0"]],
+      ["Vainglorious shop", ["2"]],
+      ["Other offers", ["1"]],
+      ["Stinkyscape shop", ["0"]],
+    ];
+    for (const [name, lots] of pages) {
+      expect(screen.getByTestId(testid.marketShop)).toHaveTextContent(name);
+      expect(shownLots(panel)).toEqual(lots);
+      press(testid.marketCycle);
+    }
+  });
+
+  it("R10343017 one page has nothing to turn, and a page gone shows the first", () => {
+    const only: MarketplaceView = { offers: SHOPS.offers.slice(0, 1), sales: [] };
+    const onAction = vi.fn<(body: ActionBody) => void>();
+    const { rerender } = render(gameTree(marketView(SHOPS), [END_TURN], onAction));
+    const panel = openShop();
+    press(testid.marketCycle);
+    expect(shownLots(panel)).toEqual(["2"]);
+    rerender(gameTree(marketView(only), [END_TURN], onAction));
+    expect(shownLots(panel)).toEqual(["0"]);
+    expect(screen.queryByTestId(testid.marketCycle)).toBeNull();
+    expect(screen.queryByTestId(testid.marketShop)).toBeNull();
+  });
+
+  it("R10343019 Radiant mode shows the Radiant price and face, and Buy sends the listed Radiant buy", () => {
+    const onAction = renderGame(marketView(SHOPS), [PLAIN, RADIANT, END_TURN]);
+    const panel = openShop();
+    const mode = button(testid.marketRadiant);
+    expect(mode).toHaveAttribute("aria-pressed", "false");
+    expect(panel).toHaveTextContent("18 Credits");
+    fireEvent.click(button(testid.marketBuy(0)));
+    fireEvent.click(mode);
+    expect(mode).toHaveAttribute("aria-pressed", "true");
+    expect(panel).toHaveTextContent("36 Credits");
+    expect(panel.querySelector('[data-radiant-face="true"]')).not.toBeNull();
+    fireEvent.click(button(testid.marketBuy(0)));
+    expect(marketSent(onAction)).toEqual([PLAIN, RADIANT]);
+    fireEvent.click(mode);
+    expect(panel).toHaveTextContent("18 Credits");
+  });
+
+  it("R10343019 a Radiant buy the engine refuses is greyed with the Radiant reason, the plain one still live", () => {
+    const onAction = renderGame(marketView(SHOPS), [PLAIN, END_TURN]);
+    openShop();
+    expect(button(testid.marketBuy(0))).toHaveAttribute("data-legal", "true");
+    press(testid.marketRadiant);
+    const buy = button(testid.marketBuy(0));
+    expect(buy).toHaveAttribute("data-legal", "false");
+    fireEvent.click(buy);
+    expect(screen.getByTestId(testid.marketReason(0))).toHaveTextContent(RADIANT_REASON);
+    expect(marketSent(onAction)).toEqual([]);
+  });
+
+  it("R10343019 a lot with no Radiant price keeps its own in Radiant mode, on a page without the button", () => {
+    const lot: ActionBody = { type: "marketBuy", offer: 1 };
+    const onAction = renderGame(marketView(SHOPS), [lot, END_TURN]);
+    const panel = openShop();
+    press(testid.marketRadiant);
+    press(testid.marketCycle);
+    press(testid.marketCycle);
+    expect(screen.queryByTestId(testid.marketRadiant)).toBeNull();
+    expect(panel).toHaveTextContent("20 Credits");
+    fireEvent.click(button(testid.marketBuy(1)));
+    expect(marketSent(onAction)).toEqual([lot]);
   });
 });

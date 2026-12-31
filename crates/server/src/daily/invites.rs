@@ -56,14 +56,14 @@ fn daily_mode(choice: &ModeChoiceInput) -> Option<QueueMode> {
     match choice {
         ModeChoiceInput::Bo1 { .. } => Some(QueueMode::Bo1),
         ModeChoiceInput::Random { .. } => Some(QueueMode::Random),
-        ModeChoiceInput::Bo3 { .. } => None,
+        ModeChoiceInput::Bo3 { .. } | ModeChoiceInput::Jlards => None,
     }
 }
 
 type Asked = (ModeChoiceInput, QueueMode, i32);
 
-fn asked(body: &Value, timed: bool) -> Result<Result<Asked, ApiResult>, ApiError> {
-    let choice = read_mode_choice(body)?;
+fn asked(app: &App, body: &Value, timed: bool) -> Result<Result<Asked, ApiResult>, ApiError> {
+    let choice = read_mode_choice(app, body)?;
     let Some(mode) = daily_mode(&choice) else {
         return Ok(Err(refused(
             422,
@@ -131,7 +131,7 @@ pub(crate) fn stored_choice(row: &DailyInviteRow) -> Result<FrozenChoice, ApiErr
 pub(crate) fn format_pick_of(choice: &FrozenChoice) -> FormatPick {
     match choice {
         FrozenChoice::Random { format, .. } => *format,
-        FrozenChoice::Bo1 { .. } | FrozenChoice::Bo3 { .. } => FormatPick::All,
+        FrozenChoice::Bo1 { .. } | FrozenChoice::Bo3 { .. } | FrozenChoice::Jlards => FormatPick::All,
     }
 }
 
@@ -179,7 +179,7 @@ pub async fn challenge(app: &Arc<App>, req: Req) -> ApiResult {
     // §9.8: counted with the live challenges, on every attempt, before anything is read.
     app.social
         .count_challenge(&me, now_ms(), "too many challenges; try again later")?;
-    let (choice, mode, days) = match asked(&req.body, true)? {
+    let (choice, mode, days) = match asked(app, &req.body, true)? {
         Ok(asked) => asked,
         Err(refusal) => return refusal,
     };
@@ -291,7 +291,7 @@ pub async fn accept(app: &Arc<App>, req: Req) -> ApiResult {
     let invite = open_of(row, now, |row| {
         row.kind == DailyInviteKind::Challenge && row.to_profile.as_deref() == Some(me.as_str())
     })?;
-    let (choice, mode, _) = match asked(&req.body, false)? {
+    let (choice, mode, _) = match asked(app, &req.body, false)? {
         Ok(asked) => asked,
         Err(refusal) => return refusal,
     };
@@ -451,7 +451,7 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
             return kept.answer();
         }
     }
-    let (choice, mode, days) = match asked(&req.body, true)? {
+    let (choice, mode, days) = match asked(app, &req.body, true)? {
         Ok(asked) => asked,
         Err(refusal) => return refusal,
     };

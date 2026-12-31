@@ -25,6 +25,7 @@ import type { DeckCosmetics } from "../cards/cosmetics.ts";
 import type { SeatLoadouts } from "../cards/loadouts.ts";
 import type { EmoteShow } from "../emotes/session.ts";
 import type { HoveredAttack } from "./attackOutcome.ts";
+import { unitsShown } from "./twoMan.ts";
 
 /** Viewer-relative sides. `viewFor` already orients the view, so the DOM says "you"/"opponent". */
 export type Side = "you" | "opponent";
@@ -169,6 +170,11 @@ export const testid = {
   matchMenuPanel: "match-menu-panel",
   /** R1853003: "Buy" under the Marketplace's lot `offer` (its index, which `marketBuy` names). */
   marketBuy: (offer: number): string => `market-buy-${offer}`,
+  /** R10343019: the Marketplace's Radiant mode button. */
+  marketRadiant: "market-radiant",
+  /** R10343017: the button that turns the Marketplace's pages, and the page shown. */
+  marketCycle: "market-cycle",
+  marketShop: "market-shop",
   /** R3768000: the line a press on a greyed "Buy" shows above it, the view's `reason` for lot `offer`. */
   marketReason: (offer: number): string => `market-reason-${offer}`,
   /** R8190007: the Jade Beauty portrait over the `side` hero's own. */
@@ -235,7 +241,7 @@ export function sideView(view: PlayerView, side: Side) {
 export function defIdOfInstance(view: PlayerView, instanceId: string): string | undefined {
   for (const side of ["you", "opponent"] as const) {
     const sv = side === "you" ? view.you : view.opponent;
-    for (const unit of sv.units) {
+    for (const unit of unitsShown(sv)) {
       if (unit !== null && unit.instanceId === instanceId) return unit.defId;
     }
     for (const unit of sv.carried ?? []) {

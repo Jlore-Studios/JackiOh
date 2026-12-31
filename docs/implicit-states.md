@@ -216,7 +216,9 @@ the card game's or `battlegrounds`; `unstored` holds the latter in memory when t
 the moment it queued (`QUEUE_SINCE_KEY`, `sessionStorage["jackioh.play.queuedSince"]`, the banner's clock)
 and the Format pick it queued with (`QUEUE_FORMAT_KEY`, R6371000, `all` when none is kept),
 whether the path is `/play`, `found` (a pairing being announced), `endedReads` (R897000's reads in a row
-that say the ticket is gone) and `reading` (a read out), and `ended` (whether the last wait ended with its ticket gone, in memory, for Battlegrounds' door); the banner's (`useLiveGame`): the account read,
+that say the ticket is gone), `unreachableReads` (R3792000's consecutive reads that could not reach the server)
+and `queueUnreachable` (whether the banner says so, read by `useQueueUnreachable`), and `reading` (a read out),
+and `ended` (whether the last wait ended with its ticket gone, in memory, for Battlegrounds' door); the banner's (`useLiveGame`): the account read,
 `polled` (the last poll's game or bot's game, paired with the account read it followed) and `watched` (the game polled).
 
 **What moves it:** `rememberQueued` and `forgetQueued` (`/play`'s Find a match and Leave queue; each writes
@@ -238,7 +240,7 @@ the banner's.
 | L5 | `endedReads` reaches `QUEUE_ENDED_AFTER_READS` | Reachable: two gone reads in a row | The queue is forgotten and the follow stops (R897000) | › "R897000 a queue the server no longer names twice in a row is forgotten, and the follower stops" |
 | L6 | `found` set | Reachable: a read naming a match or a series | "Match found!" for `MATCH_FOUND_NAV_DELAY_MS`, then the game (R765) | the L3 test, › "R765 a Conquest pairing goes to the series screen" |
 | L7 | queued, a read naming only a co-op game | Reachable: the account is in a co-op game while queued | No pairing: neither announced nor followed (R1566000) | › "R1566000 a co-op game is no pairing: the queue follow neither announces it nor goes there" |
-| L8 | queued, a read that fails | Reachable: the network drops | Ignored and read again (R897000: "a failed read … keeps the wait") | › "R765 a read that fails is ignored and retried; a tab with no session forgets the queue" |
+| L8 | queued, a read that fails | Reachable: the network drops | Ignored and read again (R897000: "a failed read … keeps the wait"); `LOBBY_UNREACHABLE_AFTER_READS` unreachable ones in a row raise the banner's notice until an answered read clears it, the wait ends, or the follow stops (`/play` for a card-game wait), one read per tick either way (R3792000) | › "R765 a read that fails is ignored and retried; a tab with no session forgets the queue", › "R3792000 the follow counts unreachable reads in a row and one answered read clears them", › "R3792000 failed reads between two gone reads still end the wait" |
 | L9 | queued, no session | Reachable: the tab signed out elsewhere in it | **Unspecified** (R765 does not say); the follow forgets the queue | the same test's second half |
 | L10 | a new wait with `endedReads` 1 left by the last | Reachable: one gone read away from `/play`; back on `/play`, leave the queue and join it again; leave `/play` | Each wait counts its own reads in a row (R897000; `/play`'s watch starts each wait from nothing, `play.tsx`) | **#3899: was a mismatch, fixed**: the count outlived its wait, so the new wait's first gone read ended it. The effect now starts each wait at 0. › "R897000 a new wait counts its own reads: a gone read the last wait left never ends it early" (new; failed before the fix: "the new wait's first gone read is its first: expected null to be 'bo1'") |
 | L11 | a gone read, a failed read, a gone read | Reachable: as it says | **Unspecified** (R897000 says a failed read keeps the wait, not whether it breaks the row); as `/play`'s watch, it neither counts nor breaks it, so the third read ends the wait | › "R897000 a failed read between two gone reads does not break the row" (new) |

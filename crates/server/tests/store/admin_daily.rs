@@ -315,7 +315,7 @@ fn quiet() -> Value {
     json!({
         "games": {
             "total": 0, "ranked": 0,
-            "byMode": { "bo1": 0, "bo3": 0, "random": 0, "daily": 0, "other": 0 },
+            "byMode": { "bo1": 0, "bo3": 0, "random": 0, "jlards": 0, "daily": 0, "other": 0 },
             "bySeats": { "personVsPerson": 0, "personVsAi": 0, "botVsBot": 0 },
             "abandoned": 0, "lostOnTime": 0,
         },

@@ -58,7 +58,7 @@ use jackioh_engine::wire::{Action, ReplayRefusal};
 use serde::{Deserialize, Serialize};
 
 /// R767000: under `version`.
-fn under_version<T>(version: &str, run: impl FnOnce() -> T) -> Result<T, ReplayRefusal> {
+pub(crate) fn under_version<T>(version: &str, run: impl FnOnce() -> T) -> Result<T, ReplayRefusal> {
     if version == catalog_version() {
         return Ok(run());
     }

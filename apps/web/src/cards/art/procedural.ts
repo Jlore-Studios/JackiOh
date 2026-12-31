@@ -254,6 +254,11 @@ const BATTLEGROUNDS_REDRAWS: Readonly<Record<string, number>> = {
 const PUZZLE_BOX_REDRAWS: Readonly<Record<string, number>> = {
   "puzzlebox-025": 1,
 };
+/** R503, §8.20: the Jlore Jlards cards' redraws, found as the Felinors vs Humans table's are. */
+const JLORE_JLARDS_REDRAWS: Readonly<Record<string, number>> = {
+  "jlorejlards-014": 1,
+  "jlorejlards-026": 1,
+};
 /** What a redraw adds to the salt, per draw it moves. */
 const REDRAW_STEP = 0x9e3779b1;
 /** Salt the motif's and the family twist's own streams, so neither moves anything else. */
@@ -1777,7 +1782,9 @@ export function varietySalt(defId: string): number {
               ? BATTLEGROUNDS_REDRAWS
               : Object.hasOwn(PUZZLE_BOX_REDRAWS, defId)
                 ? PUZZLE_BOX_REDRAWS
-                : INFINITE_ASSAULT_REDRAWS;
+                : Object.hasOwn(JLORE_JLARDS_REDRAWS, defId)
+                  ? JLORE_JLARDS_REDRAWS
+                  : INFINITE_ASSAULT_REDRAWS;
   const redraws = Object.hasOwn(table, defId) ? (table[defId] ?? 0) : 0;
   return redraws === 0 ? salt : (salt + Math.imul(redraws, REDRAW_STEP)) >>> 0;
 }

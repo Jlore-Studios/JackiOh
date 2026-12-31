@@ -13,7 +13,7 @@
 //!    other; so does a file included, or read at run time (a literal joined to a root or the crate's
 //!    manifest directory, #5723), from outside its crate's directory;
 //!  - CI scope, db (#8554): every file under `crates/server/src` that runs SQL through sqlx turns on
-//!    `db_store`, the store suite against Postgres;
+//!    `db_store`, the store suite against Postgres; so does every source `round_trips.rs` counts (#10090);
 //!  - CI scope, e2e (#4219): `crates/tools/src/replay.rs`, outside its `#[cfg(test)]` items, names no
 //!    other module of the crate, since e2e runs only `replay` and `catalog-version`;
 //!  - Daily: every `#[ignore]` under `crates/` reads `#[ignore = "daily: <why>"]`, and each test its reason
@@ -39,6 +39,8 @@
 //!    "plan of record" in its first ten lines, and every brief there is in `SET_BRIEFS`.
 //!  - Dungeon (DR14 B33, #2709): the tables of constants of spec §15 to §18 together have one row per
 //!    `pub const` of `crates/run/src/config.rs`, and `spec/README.md` maps the four notes (#4584);
+//!  - Jlore Jlards' pools (#10373): spec §19.3 lists `crates/engine/src/jlards/pool.rs`'s draft and Prophet
+//!    pools, and a row's comment there starts with its card's name;
 //!  - Discards (#3914): no test under the card scripts or `crates/engine/tests` drops a noted value
 //!    with a bare `let _ = <identifier>;`;
 //!  - Shared tests (#4610): every Rust file directly under `crates/shared/tests` is declared by its
@@ -109,6 +111,8 @@
 //!    which spec 50 folds with, before the client, and builds nothing on a busy port.
 //!  - Drone lights (#10194): no brief in `docs/art-direction/groups/drones.json` says red, crimson or
 //!    scarlet, as that swarm's lights are cyan and the red eyes are the war machines' (CLAUDE.md rule 15).
+//!  - Spec tables (#10473): every run of table rows under `spec/` opens with its header and dash rows, so no
+//!    row sits outside its table (CLAUDE.md rule 15).
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -739,6 +743,96 @@ fn the_row_cost_scan_finds_a_stale_cost() {
     let (read, gaps) = row_cost_gaps("Core", notes, &catalog);
     assert_eq!(read, 2);
     assert_eq!(gaps, ["Core #1 One: its row says 4, its card costs 5"]);
+}
+
+/// §19.3's table as `pool` (jlards/pool.rs) and the catalog give it: the draft pool by set, then the Prophet pool.
+/// No cost is listed, so a balance patch leaves the table alone. Second, the rows whose comment does not start with their card's name.
+fn jlards_pool_lines(pool: &str, catalog: &Value) -> (Vec<String>, Vec<String>) {
+    let mut sets: Vec<(String, Vec<String>)> = Vec::new();
+    let mut prophets = Vec::new();
+    let mut unnamed = Vec::new();
+    let (_, tables) = pool.split_once("pub const DRAFT_POOL").expect("the draft pool");
+    let mut in_draft = true;
+    for line in tables.lines() {
+        in_draft &= !line.starts_with("];");
+        let (row, comment) = line.split_once("//").unwrap_or((line, ""));
+        let (row, comment) = (row.trim(), comment.trim());
+        let Some(id) = row.split('"').nth(1) else {
+            continue;
+        };
+        let card = &catalog[id];
+        let (name, set) = (
+            card["name"].as_str().unwrap_or_default(),
+            card["set"].as_str().unwrap_or_default(),
+        );
+        if name.is_empty() || !(comment.is_empty() || comment.starts_with(name)) {
+            unnamed.push(format!("{id}: \"{comment}\", for {name}"));
+        }
+        if in_draft && row.starts_with('"') {
+            match sets.iter_mut().find(|(known, _)| known == set) {
+                Some((_, cards)) => cards.push(name.to_string()),
+                None => sets.push((set.to_string(), vec![name.to_string()])),
+            }
+        } else if let Some(args) = row.strip_prefix("prophet(") {
+            let price = args
+                .trim_end_matches([')', ','])
+                .rsplit(' ')
+                .next()
+                .unwrap_or_default();
+            prophets.push(format!("{name} [{price}]"));
+        }
+    }
+    let mut lines = vec!["| Pool | Cards |".to_string(), "| --- | --- |".to_string()];
+    for (set, cards) in sets {
+        lines.push(format!("| {set} ({}) | {} |", cards.len(), cards.join(", ")));
+    }
+    lines.push(format!(
+        "| Prophet ({}) | {} |",
+        prophets.len(),
+        prophets.join(", ")
+    ));
+    (lines, unnamed)
+}
+
+#[test]
+fn jlards_pools_are_listed_in_the_spec() {
+    let root = repo();
+    let read = |path: &str| fs::read_to_string(root.join(path)).unwrap_or_else(|_| panic!("{path}"));
+    let catalog: Value = serde_json::from_str(&read("crates/cards/catalog.json")).expect("catalog.json");
+    let (lines, unnamed) = jlards_pool_lines(&read("crates/engine/src/jlards/pool.rs"), &catalog);
+    assert!(
+        unnamed.is_empty(),
+        "pool.rs rows whose comment is not their card's name:\n{}",
+        unnamed.join("\n")
+    );
+    assert!(lines.len() > 12, "the pools were not read: {lines:?}");
+    let spec = read("spec/19-jlore-jlards.md");
+    let (_, section) = spec.split_once("\n**The pools**").expect("§19.3's pools");
+    let (section, _) = section.split_once("\n### ").expect("§19.4");
+    let listed: Vec<&str> = section.lines().filter(|line| line.starts_with('|')).collect();
+    assert!(
+        listed == lines,
+        "spec §19.3 does not list the pools of jlards/pool.rs; its table is:\n{}",
+        lines.join("\n")
+    );
+}
+
+#[test]
+fn the_jlards_pool_scan_reads_both_pools_and_finds_a_misnamed_row() {
+    let catalog = serde_json::json!({
+        "core-001": { "set": "Core", "name": "One", "cost": 5 },
+        "core-002": { "set": "Core", "name": "Two", "cost": { "base": 2, "embiggen": 4 } },
+        "classic-001": { "set": "Classic", "name": "Three", "cost": 1 },
+    });
+    let pool = "pub const DRAFT_POOL: &[&str] = &[\n    // Core.\n    \"core-001\", // One: why\n    \
+                \"core-002\", // Too\n];\npub const PROPHET_POOL: &[ProphetCard] = &[\n    \
+                prophet(\"classic-001\", 7), // Three\n];";
+    let (lines, unnamed) = jlards_pool_lines(pool, &catalog);
+    assert_eq!(
+        lines[2..],
+        ["| Core (2) | One, Two |", "| Prophet (1) | Three [7] |"]
+    );
+    assert_eq!(unnamed, ["core-002: \"Too\", for Two"]);
 }
 
 /// Every token's index in `catalog.json`, §7's keys: R1177001 pairs each with a §7 row. A test reading
@@ -2740,26 +2834,229 @@ fn ci_scope_runs_the_store_suite_for_every_server_source_with_sql() {
     );
 }
 
-/// #10097: a read added to one of these broke `pins_a_ranked_result`, and no pull request's CI saw it: none holds
-/// SQL, so the scan above asks nothing of them.
+/// `text` without its lines that are all comment. `without_line_comments` would cut a URL at its `//`.
+fn without_comment_lines(text: &str) -> String {
+    text.lines()
+        .filter(|line| !line.trim_start().starts_with("//"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The server's source of a module path (`crate::daily::notify`), or None where it has none, as a re-export has.
+fn server_module(module: &str) -> Option<String> {
+    let path = module.trim_start_matches("crate::").replace("::", "/");
+    [format!("{path}.rs"), format!("{path}/mod.rs")]
+        .into_iter()
+        .map(|file| format!("crates/server/src/{file}"))
+        .find(|file| repo().join(file).is_file())
+}
+
+/// Each route of `app.rs`'s `ROUTES`: its path and the source of its handler.
+fn server_routes(app: &str) -> Vec<(String, String)> {
+    let code = without_comment_lines(app);
+    let table = &code[code.find("pub static ROUTES").expect("app.rs's ROUTES")..];
+    let table = &table[..table.find("\n];").expect("the end of ROUTES")];
+    let mut routes = Vec::new();
+    let mut entry = 0;
+    for (at, _) in table.match_indices("h!(") {
+        let handler = &table[at + 3..];
+        let handler = &handler[..handler.find(')').expect("a handler")];
+        let module = handler.rsplit_once("::").expect("a handler's module").0;
+        let source = server_module(module).unwrap_or_else(|| panic!("no source for {handler}"));
+        // `("GET", <path>, …`, the path a literal or a constant.
+        let path = table[entry..at].split(',').find_map(|part| {
+            let part = part.trim();
+            if let Some(literal) = part.strip_prefix("\"/") {
+                return Some(format!("/{}", literal.trim_end_matches('"')));
+            }
+            let (module, name) = part
+                .rsplit_once("::")
+                .filter(|(_, name)| name.ends_with("_PATH"))?;
+            let text = fs::read_to_string(repo().join(server_module(module)?)).ok()?;
+            let value = text.split_once(&format!("const {name}: &str = \""))?.1;
+            Some(value.split('"').next()?.to_string())
+        });
+        routes.push((path.unwrap_or_else(|| panic!("no path for {handler}")), source));
+        entry = at + 3;
+    }
+    routes
+}
+
+/// The paths a test file asks the server for, `{game}` at the start of one read from its `let game = `.
+fn requested_paths(code: &str) -> Vec<String> {
+    let literal = |at: usize| code[at..].split('"').next().unwrap_or("").to_string();
+    let mut paths = Vec::new();
+    for (quote, _) in code.match_indices('"') {
+        let text = literal(quote + 1);
+        let text = text.trim_start_matches("https://server.test");
+        if text.starts_with('/') {
+            paths.push(text.to_string());
+        } else if let Some((name, rest)) = text.strip_prefix('{').and_then(|text| text.split_once("}/"))
+            && let Some(set) = code[..quote].rfind(&format!("let {name} = "))
+            && let Some(open) = code[set..].find('"')
+        {
+            paths.push(format!("{}/{rest}", literal(set + open + 1)));
+        }
+    }
+    paths
+}
+
+/// The server's functions a test file names, by module path: `jackioh_server::api::results::record_result`, alone
+/// or in a `use` list.
+fn called_modules(code: &str) -> BTreeSet<String> {
+    const CRATE: &str = "jackioh_server::";
+    let mut modules = BTreeSet::new();
+    for (at, _) in code.match_indices(CRATE) {
+        let rest = &code[at + CRATE.len()..];
+        let end = rest
+            .find(|c: char| !(is_identifier(c) || c == ':'))
+            .unwrap_or(rest.len());
+        let (path, after) = rest.split_at(end);
+        let (module, items) = match after.strip_prefix('{') {
+            Some(list) => (path.trim_end_matches("::"), list.split('}').next().unwrap_or("")),
+            None => match path.rsplit_once("::") {
+                Some(split) => split,
+                None => continue,
+            },
+        };
+        let function = |item: &str| item.trim().starts_with(|c: char| c.is_ascii_lowercase());
+        if !module.contains(|c: char| c.is_ascii_uppercase()) && items.split(',').any(function) {
+            modules.insert(module.to_string());
+        }
+    }
+    modules
+}
+
+/// Modules the pins call that run no statement.
+const PIN_PLUMBING: [&str; 2] = ["actor::clock", "app"];
+
+/// The server's sources that `code`'s requests and calls run first.
+fn pinned_sources(code: &str, routes: &[(String, String)]) -> BTreeSet<String> {
+    let code = without_comment_lines(code);
+    let same = |asked: &str, route: &str| {
+        let asked: Vec<&str> = asked.split('?').next().unwrap_or("").split('/').collect();
+        let route: Vec<&str> = route.split('/').collect();
+        asked.len() == route.len()
+            && asked
+                .iter()
+                .zip(&route)
+                .all(|(asked, route)| asked == route || (asked.starts_with('{') && route.starts_with(':')))
+    };
+    let mut sources = BTreeSet::new();
+    for path in requested_paths(&code) {
+        let served: Vec<&String> = routes
+            .iter()
+            .filter(|(route, _)| same(&path, route))
+            .map(|(_, source)| source)
+            .collect();
+        assert!(
+            !served.is_empty(),
+            "round_trips.rs asks for {path}, which matches no route of app.rs"
+        );
+        sources.extend(served.into_iter().cloned());
+    }
+    let called = called_modules(&code);
+    let counted = called
+        .iter()
+        .filter(|module| !PIN_PLUMBING.contains(&module.as_str()));
+    sources.extend(counted.filter_map(|module| server_module(module)));
+    sources
+}
+
+/// What the pins reach behind the routes and functions they name, which `pinned_sources` cannot see: the caller
+/// lookup, and what an answer or a game's end runs in another source.
+const PINNED_BEHIND: [&str; 9] = [
+    "crates/server/src/api/game_records.rs",
+    "crates/server/src/api/http.rs",
+    "crates/server/src/battlegrounds/mod.rs",
+    "crates/server/src/daily/told.rs",
+    "crates/server/src/economy/grants.rs",
+    "crates/server/src/economy/idempotency.rs",
+    "crates/server/src/economy/rewards.rs",
+    "crates/server/src/social/challenges.rs",
+    "crates/server/src/social/mod.rs",
+];
+
+/// #10097, #10090: a read added to a source without SQL broke `pins_a_ranked_result`, and no pull request's CI saw it,
+/// for the scan above asks nothing of such a source. The pins name most of theirs themselves, so a new one cannot
+/// leave its source out.
 #[test]
 fn ci_scope_runs_the_store_suite_for_what_the_round_trip_pins_measure() {
-    for path in [
-        "crates/server/src/api/game_records.rs",
+    let read = |path: &str| fs::read_to_string(repo().join(path)).unwrap_or_else(|_| panic!("{path}"));
+    let routes = server_routes(&read("crates/server/src/app.rs"));
+    let mut sources = pinned_sources(&read("crates/server/tests/store/round_trips.rs"), &routes);
+    for expected in [
+        "crates/server/src/api/auth.rs",
         "crates/server/src/api/results.rs",
-        "crates/server/src/battlegrounds/mod.rs",
         "crates/server/src/battlegrounds/records.rs",
-        "crates/server/src/economy/grants.rs",
-        "crates/server/src/economy/rewards.rs",
+        "crates/server/src/daily/notify.rs",
+        "crates/server/src/economy/packs.rs",
     ] {
+        assert!(
+            sources.contains(expected),
+            "the scan found no pin of {expected}: {sources:?}"
+        );
+    }
+    for path in PINNED_BEHIND {
         assert!(
             repo().join(path).is_file(),
             "{path} moved: name its new path here and in scripts/ci-scope.sh"
         );
-        assert!(
-            line_is(&scope_lines(&[(path, "x\n")]), "db_store"),
-            "scripts/ci-scope.sh leaves db_store off for {path}, whose statements crates/server/tests/store/round_trips.rs counts"
-        );
+        sources.insert(path.to_string());
+    }
+    let missed: Vec<&String> = sources
+        .iter()
+        .filter(|path| !line_is(&scope_lines(&[(path.as_str(), "x\n")]), "db_store"))
+        .collect();
+    assert!(
+        missed.is_empty(),
+        "scripts/ci-scope.sh leaves db_store off for these, whose statements crates/server/tests/store/round_trips.rs counts, so a pull request that adds one never runs the pin: add each to the db block's db_store case: {missed:#?}"
+    );
+}
+
+#[test]
+fn ci_scope_pin_scan_finds_each_way_a_pin_names_its_source() {
+    let routes: Vec<(String, String)> = [
+        ("/api/new", "new.rs"),
+        ("/api/new/:id", "one.rs"),
+        ("/api/new/:id/acts", "acts.rs"),
+        ("/new-next", "next.rs"),
+    ]
+    .map(|(path, source)| (path.to_string(), source.to_string()))
+    .to_vec();
+    for (code, source) in [
+        ("get(&app, \"/api/new?day=1\", &token)", "new.rs"),
+        ("let path = format!(\"/api/new/{id}\");", "one.rs"),
+        (
+            "let game = format!(\"/api/new/{}\", id);\npost(&app, &format!(\"{game}/acts\"))",
+            "acts.rs",
+        ),
+        (".uri(\"https://server.test/new-next\")", "next.rs"),
+        (
+            "use jackioh_server::api::results::record_result;",
+            "crates/server/src/api/results.rs",
+        ),
+        (
+            "use jackioh_server::battlegrounds::{Player, start_game};",
+            "crates/server/src/battlegrounds/mod.rs",
+        ),
+        (
+            "jackioh_server::social::live::serve(&app).await",
+            "crates/server/src/social/live.rs",
+        ),
+    ] {
+        let found = pinned_sources(code, &routes);
+        assert!(found.contains(source), "{code}: {found:?}");
+    }
+    for code in [
+        "// get(&app, \"/api/new\")",
+        ".uri(format!(\"https://server.test{path}\"))",
+        "use jackioh_server::economy::store::{JloreGrant, JloreReason};",
+        "let now = jackioh_server::app::now_ms();",
+        "jackioh_server::api::http::ApiError::internal(\"busy\")",
+    ] {
+        let found = pinned_sources(code, &routes);
+        assert!(found.is_empty(), "{code}: {found:?}");
     }
 }
 
@@ -8079,26 +8376,35 @@ fn r8359003_the_terms_name_rush_battles_before_puzzles_open() {
     ));
 }
 
-/// R9257005: production's `BATTLEGROUNDS` in `wrangler.jsonc`; from `"env"` on the file is staging's.
-fn production_battlegrounds(wrangler: &str) -> Option<&str> {
+/// R9257005, R10375003: production's `switch` in `wrangler.jsonc`; from `"env"` on the file is staging's.
+fn production_switch<'a>(wrangler: &'a str, switch: &str) -> Option<&'a str> {
     let (production, _) = wrangler.split_once("\n  \"env\": {")?;
     production
         .lines()
         .map(str::trim)
         .filter(|line| !line.starts_with("//"))
-        .find_map(|line| line.strip_prefix("\"BATTLEGROUNDS\": \""))
+        .find_map(|line| line.strip_prefix(&format!("\"{switch}\": \"")))
         .and_then(|value| value.split_once('"'))
         .map(|(value, _)| value)
 }
 
-/// R9257005: whether production opens Battlegrounds while the Terms' "AI opponents" section does not name it.
-fn battlegrounds_undisclosed(wrangler: &str, terms: &str) -> bool {
-    let open = production_battlegrounds(wrangler) != Some("off");
+fn production_battlegrounds(wrangler: &str) -> Option<&str> {
+    production_switch(wrangler, "BATTLEGROUNDS")
+}
+
+/// R9257005, R10375003: whether production's `switch` opens `mode` while the Terms' "AI opponents" section
+/// does not name it.
+fn mode_undisclosed(wrangler: &str, terms: &str, switch: &str, mode: &str) -> bool {
+    let open = production_switch(wrangler, switch) != Some("off");
     let disclosed = terms
         .split_once("id=\"terms-ai\"")
         .and_then(|(_, rest)| rest.split_once("</section>"))
-        .is_some_and(|(section, _)| section.contains("Battlegrounds"));
+        .is_some_and(|(section, _)| section.contains(mode));
     open && !disclosed
+}
+
+fn battlegrounds_undisclosed(wrangler: &str, terms: &str) -> bool {
+    mode_undisclosed(wrangler, terms, "BATTLEGROUNDS", "Battlegrounds")
 }
 
 #[test]
@@ -8130,6 +8436,30 @@ fn r9257005_the_terms_name_battlegrounds_before_it_opens() {
     let staging = "{\n  \"vars\": {\n    \"BATTLEGROUNDS\": \"off\"\n  },\n  \"env\": {\n    \"BATTLEGROUNDS\": \"on\"\n";
     assert!(!battlegrounds_undisclosed(staging, silent));
     assert!(battlegrounds_undisclosed("", silent));
+}
+
+#[test]
+fn r10375003_the_terms_name_jlore_jlards_before_it_opens() {
+    let root = repo();
+    let wrangler = fs::read_to_string(root.join("wrangler.jsonc")).expect("wrangler.jsonc");
+    let terms = fs::read_to_string(root.join("apps/web/src/routes/terms.tsx")).expect("terms.tsx");
+    let undisclosed =
+        |wrangler: &str, terms: &str| mode_undisclosed(wrangler, terms, "JLARDS", "Jlore Jlards");
+    assert!(
+        matches!(production_switch(&wrangler, "JLARDS"), Some("on" | "off")),
+        "the scan reads production's JLARDS"
+    );
+    assert!(
+        !undisclosed(&wrangler, &terms),
+        "production's JLARDS is on in wrangler.jsonc and apps/web/src/routes/terms.tsx's AI opponents section does not name Jlore Jlards: say that an opponent in its ranked queue may be an AI, and move the Terms' version (docs/jlore-jlards.md JJ14, R10375003)"
+    );
+
+    let opened = wrangler.replacen("\"JLARDS\": \"off\"", "\"JLARDS\": \"on\"", 1);
+    let silent = "<h2 id=\"terms-ai\">AI opponents</h2><p>Battlegrounds.</p></section><p>Jlore Jlards</p>";
+    let told = "<h2 id=\"terms-ai\">AI opponents</h2><p>Ranked or Jlore Jlards.</p></section>";
+    assert_eq!(production_switch(&opened, "JLARDS"), Some("on"));
+    assert!(undisclosed(&opened, silent));
+    assert!(!undisclosed(&opened, told));
 }
 
 /// R9265001: whether the mode's patch note stands in the wrong place: it waits in `held` while production is
@@ -12371,6 +12701,7 @@ const MEMORY_WITH_NO_PREVIEW: &[(&str, &str)] = &[
         "vainglorious/c054_viola.rs",
         "its keywords and its list of Notes show it",
     ),
+    ("vainglorious/c069_yates.rs", "its Activate button goes with it"),
     (
         "vainglorious/c080_3_mechanic_break_v1.rs",
         "its face prints the one effect",
@@ -13378,4 +13709,60 @@ fn the_red_light_scan_finds_a_planted_red_eye() {
     let mut found = red_briefs(&group);
     found.sort();
     assert_eq!(found, ["eye", "glow", "hot", "nebula"]);
+}
+
+/// The first line of each run of `|` rows in `text`, outside code fences, whose second line is not the
+/// dash row: Markdown shows those rows as raw text.
+fn stray_table_rows(text: &str) -> Vec<usize> {
+    let is_dash_row = |line: &str| line.contains('-') && line.chars().all(|c| "|-: ".contains(c));
+    let lines: Vec<&str> = text.lines().map(str::trim_end).collect();
+    let mut stray = Vec::new();
+    let (mut fenced, mut in_rows) = (false, false);
+    for (at, line) in lines.iter().enumerate() {
+        fenced ^= line.trim_start().starts_with("```");
+        let row = !fenced && line.starts_with('|');
+        if row && !in_rows && !lines.get(at + 1).is_some_and(|next| is_dash_row(next)) {
+            stray.push(at + 1);
+        }
+        in_rows = row;
+    }
+    stray
+}
+
+#[test]
+fn every_spec_table_row_sits_in_its_table() {
+    let root = repo();
+    let (mut dirs, mut read) = (vec![root.join("spec")], 0);
+    let mut stray: Vec<String> = Vec::new();
+    while let Some(dir) = dirs.pop() {
+        for entry in fs::read_dir(&dir).expect("a spec folder").flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                dirs.push(path);
+            } else if path.extension().is_some_and(|ext| ext == "md") {
+                let text = fs::read_to_string(&path).expect("a spec note");
+                let name = path.strip_prefix(&root).unwrap_or(&path).display();
+                stray.extend(
+                    stray_table_rows(&text)
+                        .iter()
+                        .map(|line| format!("{name}:{line}")),
+                );
+                read += 1;
+            }
+        }
+    }
+    assert!(read > 100, "only {read} notes found under spec/");
+    assert!(
+        stray.is_empty(),
+        "table rows outside their table, which show as raw text; move each up into it: {stray:?}"
+    );
+}
+
+#[test]
+fn the_spec_table_scan_finds_a_row_after_the_closing_paragraph() {
+    let table = "| Threat | Mitigation |\n| --- | :-: |\n| a | b |\n";
+    let fence = "```\n| x | y |\n```\n";
+    assert!(stray_table_rows(&format!("{table}\nClosing.\n{fence}")).is_empty());
+    assert_eq!(stray_table_rows(&format!("{table}\nClosing.\n| c | d |\n")), [6]);
+    assert_eq!(stray_table_rows(&format!("{table}\n| c | d |\n")), [5]);
 }

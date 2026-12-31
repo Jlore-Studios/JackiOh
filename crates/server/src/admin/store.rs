@@ -432,7 +432,7 @@ mod pg {
             "select profile_id, format, earned_rating, earned_deviation, earned_volatility, set_at
                from public.hand_set_ratings
               where profile_id = $1::uuid
-              order by case format when 'constructed' then 0 else 1 end",
+              order by case format when 'constructed' then 0 when 'random' then 1 else 2 end",
         )
         .bind(profile_id)
         .fetch_all(&mut **t)

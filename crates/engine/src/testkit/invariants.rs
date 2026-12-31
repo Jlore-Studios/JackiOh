@@ -1470,7 +1470,7 @@ pub fn cause_findings(events: &[GameEvent], state: &GameState, log: &RunLog) -> 
 }
 
 /// I34's source of a state check's event: a `destroyed`'s first mark since the unit last died, unless a hit
-/// doomed it (R8519005). `None`: not judged.
+/// doomed it first (R8519005), its parent or, from an earlier interaction, none. `None`: not judged.
 fn mark_source<'a>(
     events: &'a [GameEvent],
     causes: &[crate::wire::EventCause],
@@ -1493,8 +1493,13 @@ fn mark_source<'a>(
     let mark = log
         .marks_before(dead, at)
         .find(|mark| since.is_none_or(|died| mark.at > died));
+    let hit_first = mark.is_some_and(|mark| {
+        log.hits
+            .iter()
+            .any(|hit| hit.instance_id == *dead && hit.at < mark.at && since.is_none_or(|died| hit.at > died))
+    });
     match mark {
-        Some(mark) if !hit => mark.by.instance_id.as_deref().map(Some),
+        Some(mark) if !hit && !hit_first => mark.by.instance_id.as_deref().map(Some),
         _ => Some(None),
     }
 }
@@ -1920,7 +1925,8 @@ fn field_move_to(event: &GameEvent) -> Option<(&str, (PlayerId, Row, i32))> {
 ///
 /// A card announced face-down or fired in the step runs as a Trap (R4599002). A Unit is free once moved off
 /// the field (R4599015), Nerfed out of its immunity (R4604012), past its grants' turn start (R5575004) or
-/// every aura card giving it left (R5560001) or was summoned onto where it stood then (R5865909); a
+/// every aura card giving it left (R5560001) or was summoned onto where it stood then (R5865909), and while
+/// each one that did neither stands on the other side, as both stood before the event (R5865909); a
 /// `rolledBack` releases its sides' Units off the field at the end (R4604005, R4524001). Judged only if still
 /// on the field and immune after the step, or gone with its own keywords immune; nothing without a `before`.
 /// Draws nothing.
@@ -1997,7 +2003,13 @@ fn immune_reach_findings(
         .iter()
         .map(|(aura, slot)| (aura.as_str(), *slot))
         .collect();
+    // R5865909: the side each card that arrived or moved in the step stood on before the event judged, so a
+    // Spell's own steal of an immune Unit is still a reach.
+    let mut stood: IndexMap<&str, PlayerId> = IndexMap::new();
     for (at, event) in events.iter().enumerate() {
+        if let Some((moved, (side, ..))) = at.checked_sub(1).and_then(|last| field_move_to(&events[last])) {
+            stood.insert(moved, side);
+        }
         // R5865909: a card arriving on an aura card's zone, where it stands now, stacks on it (R13), which
         // stops it acting.
         if let GameEvent::Summoned {
@@ -2149,9 +2161,21 @@ fn immune_reach_findings(
                 continue;
             };
             let id = id.as_str();
+            // R5865909: every aura giving Immune to Spells is its controller's Units' alone.
+            let side = stood.get(id).copied().unwrap_or(mark.side);
+            let apart = |aura: &str| {
+                stood
+                    .get(aura)
+                    .copied()
+                    .or_else(|| step.aura_slots.get(aura).map(|(side, ..)| *side))
+                    .is_some_and(|stands| stands != side)
+            };
             let unaura = !mark.own
                 && !mark.auras.is_empty()
-                && mark.auras.iter().all(|aura| left.contains(aura.as_str()));
+                && mark
+                    .auras
+                    .iter()
+                    .all(|aura| left.contains(aura.as_str()) || apart(aura));
             if released.contains(id) || !judged.contains(id) || unaura {
                 continue;
             }
@@ -3617,26 +3641,41 @@ fn strings_of(values: &[Option<&Value>]) -> Vec<String> {
         .collect()
 }
 
-/// Whether `at` is `view.pending.options[<n>].instanceId`, by hand (no regex crate, SURFACE §8).
-fn is_pending_option_instance_id(at: &str) -> bool {
-    let Some(rest) = at.strip_prefix("view.pending.options[") else {
-        return false;
-    };
-    let Some((index, tail)) = rest.split_once(']') else {
-        return false;
-    };
-    !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()) && tail == ".instanceId"
+/// What follows `prefix` and an index `<n>]` in `at`, by hand (no regex crate, SURFACE §8).
+fn past_index<'a>(at: &'a str, prefix: &str) -> Option<&'a str> {
+    let (index, tail) = at.strip_prefix(prefix)?.split_once(']')?;
+    (!index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit())).then_some(tail)
 }
 
-/// Whether `at` is `view.hiddenTargets[<n>].instanceId` (R3777001), by hand as the one above.
+/// Whether `at` is `view.pending.options[<n>].instanceId`.
+fn is_pending_option_instance_id(at: &str) -> bool {
+    past_index(at, "view.pending.options[") == Some(".instanceId")
+}
+
+/// Whether `at` is `view.hiddenTargets[<n>].instanceId` (R3777001).
 fn is_hidden_target_instance_id(at: &str) -> bool {
-    let Some(rest) = at.strip_prefix("view.hiddenTargets[") else {
+    past_index(at, "view.hiddenTargets[") == Some(".instanceId")
+}
+
+/// Whether `at` is `view.jlards.premoves[<n>].targets[<m>].instanceId` (R10370006).
+fn is_premove_target_instance_id(at: &str) -> bool {
+    past_index(at, "view.jlards.premoves[").and_then(|tail| past_index(tail, ".targets["))
+        == Some(".instanceId")
+}
+
+/// R10370006: `view.hiddenTargets` names `id` once, with the backrow zone it is the top card of.
+fn is_placed_hidden_target(state: &GameState, view: &PlayerView, id: &str) -> bool {
+    let mut entries = view
+        .hidden_targets
+        .iter()
+        .flatten()
+        .filter(|entry| entry.instance_id == id);
+    let (Some(entry), None) = (entries.next(), entries.next()) else {
         return false;
     };
-    let Some((index, tail)) = rest.split_once(']') else {
-        return false;
-    };
-    !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()) && tail == ".instanceId"
+    let crate::wire::ZoneRef { player, row, lane } = entry.zone;
+    row == Row::Backrow
+        && crate::zones::card_at(state, ZoneSlot { player, row, lane }).is_some_and(|card| card.id == id)
 }
 
 /// §19.6: `at` names a pile or a card of the Jlore Jlards shop, or a card bought from it: public, wherever a copy
@@ -3654,7 +3693,7 @@ fn is_declared_mode_card(at: &str) -> bool {
 }
 
 /// I6 for one seat and state: `view_for` and `legal_actions` name no card it may not read (§10.8) but a
-/// face-down trap's bare id `legal` offers (R177), also in `hiddenTargets` (R3777001).
+/// face-down trap's bare id `legal` offers (R177), also in `hiddenTargets` (R3777001) or a premove targets (R10370006).
 pub fn hidden_information_violations(
     state: &GameState,
     viewer: PlayerId,
@@ -3747,6 +3786,24 @@ fn information_violations_against(
         },
         &mut |_| {},
     );
+    let mut premoved: IndexSet<String> = IndexSet::new();
+    if let Some(premoves) = scanned.pointer("/jlards/premoves")
+        && state.active != viewer
+    {
+        walk(
+            premoves,
+            "view.jlards.premoves",
+            &mut |text, at| {
+                if bare.contains(text)
+                    && is_premove_target_instance_id(at)
+                    && is_placed_hidden_target(state, view, text)
+                {
+                    premoved.insert(text.to_string());
+                }
+            },
+            &mut |_| {},
+        );
+    }
     let mut named: IndexMap<String, String> = IndexMap::new();
     walk(
         &scanned,
@@ -3758,6 +3815,12 @@ fn information_violations_against(
             }
             // R3777001: the view names the zone of a face-down card `legal` offers as a target, by its bare id.
             if bare.contains(text) && offered.contains_key(text) && is_hidden_target_instance_id(at) {
+                return;
+            }
+            // R10370006: so does a premove, only beside the entry with its true zone.
+            if premoved.contains(text)
+                && (is_premove_target_instance_id(at) || is_hidden_target_instance_id(at))
+            {
                 return;
             }
             // R8688001: a card a script declares for its modes is script data, not the hidden card.
@@ -4823,15 +4886,19 @@ fn unlisted_forged(
     }
     let offers = state.marketplace.as_ref().map_or(0, |market| market.offers.len());
     for offer in 0..offers as i32 {
-        if accepts(ActionBody::MarketBuy { offer }) {
+        for radiant in [None, Some(true)] {
+            if !accepts(ActionBody::MarketBuy { offer, radiant }) {
+                continue;
+            }
             let lot = state
                 .marketplace
                 .as_ref()
                 .and_then(|market| crate::marketplace::offered_to(market, player).nth(offer as usize))
                 .map_or("no such offer", |(_, lot)| lot.def_id.as_str());
             found.push(format!(
-                "I8 unlisted marketBuy accepted: {actor} may buy offer {offer} ({lot}) on turn {}, though \
-                 {listing} does not list it (§10.2, R1853003, R2250002)",
+                "I8 unlisted marketBuy accepted: {actor} may buy offer {offer} ({lot}, Radiant {}) on turn {}, though \
+                 {listing} does not list it (§10.2, R1853003, R2250002, R10343019)",
+                radiant.is_some(),
                 state.turn
             ));
         }
@@ -5628,6 +5695,9 @@ fn field_cards(state: &GameState) -> Vec<&CardInstance> {
         let side = &state.players[player];
         out.extend(side.units.iter().flatten().flatten());
         out.extend(side.backrow.iter().flatten());
+        // R10343020: a backrow pair's rears.
+        let piles = side.backrow_piles.iter().flatten();
+        out.extend(piles.flat_map(|pile| crate::zones::rears_among(pile)));
     }
     out
 }
@@ -5670,23 +5740,20 @@ fn standing_zones(state: &GameState) -> IndexMap<String, (PlayerId, Row, i32)> {
         .collect()
 }
 
-/// R1829000: the cards dormant beneath the top of a unit pile or a backrow pile (§3.2, R13).
+/// R1829000: the cards dormant beneath the top of a unit pile or a backrow pile (§3.2, R13), a Two-Man rear not one
+/// (R10343020).
 fn dormant_cards(state: &GameState) -> IndexSet<String> {
     let mut out = IndexSet::new();
     for player in PLAYER_IDS {
         let side = &state.players[player];
+        let units = side.units.iter().flatten();
+        let backrow = side.backrow_piles.iter().flatten();
+        let beneath = units
+            .map(|pile| pile.get(1..).unwrap_or(&[]))
+            .chain(backrow.map(Vec::as_slice));
         out.extend(
-            side.units
-                .iter()
-                .flatten()
-                .flat_map(|pile| pile.iter().skip(1))
-                .map(|card| card.id.clone()),
-        );
-        out.extend(
-            side.backrow_piles
-                .iter()
-                .flatten()
-                .flatten()
+            beneath
+                .flat_map(|cards| &cards[crate::zones::rears_among(cards).len()..])
                 .map(|card| card.id.clone()),
         );
     }
@@ -11246,7 +11313,7 @@ mod tests {
         .into_iter()
         .map(|event| serde_json::from_value(event).expect("an event"))
         .collect();
-        let judged = |hits: Vec<DoomingHit>, source: Option<&str>| {
+        let judged_under = |parent: Option<u32>, hits: Vec<DoomingHit>, source: Option<&str>| {
             let log = RunLog {
                 spans: vec![
                     RunSpan::card(0..1, RunCard::named("c8", "core-001")),
@@ -11256,9 +11323,11 @@ mod tests {
                 hits,
                 ..RunLog::default()
             };
-            let causes = vec![i34_cause(Some("c8"), None, 0), i34_cause(source, Some(0), 1)];
+            let depth = parent.map_or(0, |_| 1);
+            let causes = vec![i34_cause(Some("c8"), None, 0), i34_cause(source, parent, depth)];
             i34_only(cause_findings(&events, &i34_state(&events, causes), &log)).len()
         };
+        let judged = |hits: Vec<DoomingHit>, source: Option<&str>| judged_under(Some(0), hits, source);
         let doomed = || vec![DoomingHit::new("c1", 0)];
         assert_eq!(
             judged(Vec::new(), Some("c9")),
@@ -11276,6 +11345,14 @@ mod tests {
             judged(vec![DoomingHit::new("c2", 0)], Some("c9")),
             0,
             "another unit's hit"
+        );
+        // Fuzz seed 282: the mark's card was cast in a later interaction, so the death has no parent.
+        assert_eq!(judged_under(None, doomed(), None), 0, "the hit did it first");
+        assert_eq!(judged_under(None, doomed(), Some("c9")), 1, "not the later mark");
+        assert_eq!(
+            judged_under(None, vec![DoomingHit::new("c1", 1)], None),
+            1,
+            "the mark was first"
         );
     }
 

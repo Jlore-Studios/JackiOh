@@ -21,6 +21,8 @@ use crate::series::SeriesView;
 pub enum RematchMode {
     Bo1,
     Random,
+    /// R10375001.
+    Jlards,
 }
 
 /// R3213000: one post-game frame for one seat.

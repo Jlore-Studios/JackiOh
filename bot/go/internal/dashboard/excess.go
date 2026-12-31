@@ -123,22 +123,20 @@ var NoneIdle = "✅ **No lane is idle**: each is working, or switched off."
 // NeedsWork is the issue's first word (#148): in capitals, how many more hard and how many more
 // medium issues the night bot's spare lanes want (`ExcessSection`'s count: a strong seat's spare
 // lanes want hard work, which it takes as well as medium, and a medium model's want medium), or
-// that it has enough. Nothing when nothing may start (halted, or no plan to read).
+// that it has enough. While the needs issue is open (#10499), both are its one line, with its number.
+// Nothing when nothing may start (halted, or no plan to read).
 func NeedsWork(ctx *hctx.Context, state *pyjson.Object, explained *waiting.Explained, others []string) []string {
-	if explained.Halted != "" || explained.After == nil {
-		return nil
-	}
-	after := *explained.After
-	after.Shared = othersOnGitHub(others)
-	spare := plan.Spare(ctx, state, &after, false)
-	hard := 0
-	for _, s := range spare {
-		if s.Hard {
-			hard += s.Lanes
+	if number := needsOpen(state); number > 0 {
+		if short, _, known := wanted(ctx, state, explained, others); known && !short.none() {
+			return []string{"> [!IMPORTANT]", fmt.Sprintf(NeedsBoth, short.text(), number), ""}
 		}
 	}
-	medium := plan.SpareTotal(spare) - hard
-	if hard == 0 && medium == 0 {
+	short, known := spareWork(ctx, state, explained, others)
+	if !known {
+		return nil
+	}
+	hard, medium := short.Hard, short.Medium
+	if short.none() {
 		return []string{NeedsNone, ""}
 	}
 	lines := []string{"> [!IMPORTANT]"}

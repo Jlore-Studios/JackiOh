@@ -26,7 +26,7 @@ use crate::api::collection::caller_profile;
 use crate::api::crypto::SystemIds;
 use crate::api::decks::{
     FrozenChoice, ModeChoiceInput, already_in_match, assert_free_to_play, format_played, freeze_choice,
-    read_mode_choice,
+    pair_refusal, read_mode_choice,
 };
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json, lock};
 use crate::api::series::start_series;
@@ -467,6 +467,15 @@ pub(crate) async fn enqueue_ticket(
         FrozenChoice::Random { lean, format } => {
             (QueueMode::Random, Vec::new(), None, None, None, lean, format)
         }
+        FrozenChoice::Jlards => (
+            QueueMode::Jlards,
+            Vec::new(),
+            None,
+            None,
+            None,
+            None,
+            FormatPick::All,
+        ),
     };
     // R2778000: the mode's ladder; R7862004: a token's own rating on it.
     let rating = match &terms.token_id {
@@ -641,7 +650,7 @@ async fn start_paired_series(
             if let Err(cleanup) = discard_open(app, match_id).await {
                 tracing::error!(event = "queue.pair_cleanup_failed", matchId = %match_id, message = %cleanup.message);
             }
-            return Err(already_in_match());
+            return Err(pair_refusal(&taken));
         }
     };
     // R143, R259: the server mints the series seed (each game's is `{seed_base}:{n}`) unless an end-to-end
@@ -737,8 +746,8 @@ async fn held_win_rates(app: &App, held: &mut Option<WinRateTable>) -> WinRateTa
 }
 
 /// Creates the paired match, or for Conquest the series, from two claimed tickets. Best of 1 plays the
-/// frozen decks and portraits (R642); All Random (R258) deals both from the seed and each ticket's lean
-/// (R1372, R924000), so `(seed, decks, log)` replays it.
+/// frozen decks and portraits (R642), Jlore Jlards no deck and dealt portraits (R10375001); All Random (R258)
+/// deals both from the seed and each ticket's lean (R1372, R924000), so `(seed, decks, log)` replays it.
 async fn start_paired_match(
     app: &Arc<App>,
     a: &Ticket,
@@ -765,7 +774,7 @@ async fn start_paired_match(
         Err(taken) => {
             tracing::info!(event = "queue.seat_taken", matchId = %match_id, profileId = %taken.profile);
             cleanup_pair_start(app, &a.profile_id, &b.profile_id, match_id).await;
-            return Err(already_in_match());
+            return Err(pair_refusal(&taken));
         }
     };
     let seed = take_seed_for_pair(a, b).unwrap_or_else(new_seed);
@@ -777,6 +786,8 @@ async fn start_paired_match(
         (younger, older)
     };
     let random = a.mode == QueueMode::Random;
+    // R10375000: a Jlore Jlards seat brings no deck either, and is dealt none: its ticket's is empty.
+    let deckless = a.mode.deckless();
     let format = format_played(resolve_format(a.format, b.format, &seed));
     let seats = (
         MatchSeat {
@@ -787,13 +798,13 @@ async fn start_paired_match(
             } else {
                 p1.deck.clone()
             },
-            portrait: if random {
+            portrait: if deckless {
                 dealt_portrait(&seed, "p1")
             } else {
                 p1.portrait.clone().flatten()
             },
-            // R1834002: an All Random seat plays no deck, so it wears the account's slots.
-            deck_slots: if random { None } else { p1.deck_slots.clone() },
+            // R1834002: a seat of a deckless mode plays no deck, so it wears the account's slots.
+            deck_slots: if deckless { None } else { p1.deck_slots.clone() },
         },
         MatchSeat {
             profile_id: p2.profile_id.clone(),
@@ -803,12 +814,12 @@ async fn start_paired_match(
             } else {
                 p2.deck.clone()
             },
-            portrait: if random {
+            portrait: if deckless {
                 dealt_portrait(&seed, "p2")
             } else {
                 p2.portrait.clone().flatten()
             },
-            deck_slots: if random { None } else { p2.deck_slots.clone() },
+            deck_slots: if deckless { None } else { p2.deck_slots.clone() },
         },
     );
 
@@ -937,9 +948,10 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     // R5159000: a ticket enqueued under another catalog version waited through a card patch, its frozen
     // deck checked against cards no longer played: canceled before any pair or bot start. The cancel takes
     // the claims' fence (R1523000): a draining older server must not cancel the newer server's tickets.
-    let (current, outdated): (Vec<Ticket>, Vec<Ticket>) = open
-        .into_iter()
-        .partition(|ticket| ticket.catalog_version == app.catalog.version);
+    // R10375003: so is a ticket for a mode closed since, which nothing may start.
+    let (current, outdated): (Vec<Ticket>, Vec<Ticket>) = open.into_iter().partition(|ticket| {
+        ticket.catalog_version == app.catalog.version && crate::jlards::may_start(app, ticket.mode)
+    });
     open = current;
     if !outdated.is_empty() {
         // The listing read commits first: each cancel is its own transaction.
@@ -954,6 +966,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
                     profileId = %ticket.profile_id,
                     ticketId = %ticket.id,
                     catalogVersion = %ticket.catalog_version,
+                    mode = ticket.mode.as_str(),
                 );
             }
         }
@@ -1410,6 +1423,7 @@ async fn start_bot_match(
         (jackioh_engine::PlayerId::P2, jackioh_engine::PlayerId::P1)
     };
     let random = ticket.mode == QueueMode::Random;
+    let deckless = ticket.mode.deckless();
     // R1452, R6370000: the ticket's pick alone, on the seed: a `random` one draws a format as two would.
     let format = format_played(resolve_format(ticket.format, ticket.format, &seed));
     let human = MatchSeat {
@@ -1420,12 +1434,12 @@ async fn start_bot_match(
         } else {
             ticket.deck.clone()
         },
-        portrait: if random {
+        portrait: if deckless {
             dealt_portrait(&seed, human_player.as_str())
         } else {
             ticket.portrait.clone().flatten()
         },
-        deck_slots: if random { None } else { ticket.deck_slots.clone() },
+        deck_slots: if deckless { None } else { ticket.deck_slots.clone() },
     };
     // Everything after the claim lets both go if it fails, as the claim already seated the bot; else only
     // the stale-start release (R1454) or the open-row sweep (R1450) would. The player's seat is
@@ -1458,11 +1472,15 @@ async fn start_bot_match(
     }
 
     let started = async {
-        let bot_seat = if random {
+        let bot_seat = if deckless {
             MatchSeat {
                 profile_id: bot.profile_id.clone(),
                 player: bot_player,
-                deck: dealt_deck(&seed, bot_player.as_str(), None, format),
+                deck: if random {
+                    dealt_deck(&seed, bot_player.as_str(), None, format)
+                } else {
+                    Vec::new()
+                },
                 portrait: dealt_portrait(&seed, bot_player.as_str()),
                 deck_slots: None,
             }
@@ -1830,7 +1848,7 @@ pub async fn enqueue(app: &Arc<App>, req: Req) -> ApiResult {
 
 async fn enqueue_route(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
-    let choice = read_mode_choice(&req.body)?;
+    let choice = read_mode_choice(app, &req.body)?;
     let seed = seed_override_of(app, &req.body)?;
     let seat = seat_override_of(app, &req.body)?;
     // R7862003: `ranked: false` is the unranked queue, open only while the Bot API is live.
@@ -1963,6 +1981,7 @@ async fn population_route(app: &App) -> ApiResult {
         bo1: expected_wait_seconds(&by_mode.bo1),
         bo3: expected_wait_seconds(&by_mode.bo3),
         random: expected_wait_seconds(&by_mode.random),
+        jlards: expected_wait_seconds(&by_mode.jlards),
     };
     let body = json!({ "gamesLastHour": readout.games, "expectedWaitSeconds": expected });
     app.queue_readout.keep(now, body.clone());

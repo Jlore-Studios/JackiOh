@@ -94,7 +94,7 @@ export function challengeKindTestid(kind: "live" | "daily" | "rush"): string {
   return `together-challenge-kind-${kind}`;
 }
 
-export function challengeModeTestid(mode: "bo1" | "bo3" | "random"): string {
+export function challengeModeTestid(mode: "bo1" | "bo3" | "random" | "jlards"): string {
   return `together-challenge-mode-${mode}`;
 }
 

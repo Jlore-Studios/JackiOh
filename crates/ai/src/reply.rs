@@ -27,7 +27,7 @@ use crate::candidates::{
     Blow, Exchange, Side, blow, candidate_actions_in, cleaved_neighbours, exchange, front_value, side_of,
     wall_switches,
 };
-use crate::config::{AI_EVAL, AI_GUESS_SEED, AI_REPLY, EvalWeights};
+use crate::config::{AI_ACTIVATION_PROBE_ANSWERS, AI_EVAL, AI_GUESS_SEED, AI_REPLY, EvalWeights};
 use crate::crits::{StrikeRead, chance_crit_odds, doubled, pending_rider_keywords};
 use crate::evaluate::{
     NextSwing, Prices, coming_mana, evaluate_priced, float_credit, heal_converted, heal_worth,
@@ -74,8 +74,10 @@ pub(crate) struct Fight {
     /// The target's strike back; nothing when none reaches the attacker (R783000).
     pub(crate) back: Blow,
     pub(crate) kills: bool,
-    /// Whether the strike back destroys the attacker (or exiles it, R4065001).
+    /// Whether the strike back destroys who takes it (or exiles it, R4065001).
     pub(crate) dies: bool,
+    /// R10343021: the front that takes the strike back for a Two-Man rear.
+    pub(crate) front: Option<CardInstance>,
     pub(crate) lands: bool,
 }
 
@@ -116,6 +118,7 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
             a.view.keywords.push(keyword);
         }
     }
+    let front = jackioh_engine::zones::front_of(state, attacker).cloned();
     // R1120, R1283: the bonus and the lane multiplier included.
     let combat = exchange(state, attacker, &a.view, target, &t.view, critted);
     a.pierce |= combat.strike.main_crits();
@@ -131,6 +134,7 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
                 combat,
                 kills: !dies,
                 dies,
+                front: None,
                 out: Blow::default(),
                 back: Blow::default(),
                 lands: false,
@@ -142,17 +146,20 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
     } else {
         blow(&a, combat.hit, combat.poisonous, &t)
     };
-    let mut back = if takes_strike_back(state, attacker, target) && !unreached(state, target, attacker) {
-        blow(&t, combat.strike_back, t.poisonous, &a)
-    } else {
-        Blow::default()
+    // R10343021: a front that is no Unit takes nothing.
+    let mut back = match jackioh_engine::zones::taker_of(state, attacker) {
+        Some(taker) if takes_strike_back(state, attacker, target) && !unreached(state, target, taker) => {
+            let shield = front.as_ref().map(|front| side_of(state, front));
+            blow(&t, combat.strike_back, t.poisonous, shield.as_ref().unwrap_or(&a))
+        }
+        _ => Blow::default(),
     };
     // §4.3 step 1: a First Strike attacker that destroys its target first takes no strike back.
     if a.first_strike && !t.first_strike && out.kills {
         back = Blow::default();
     }
     // §4.3 step 1, R4171000: an attacker a First Strike defender destroys first strikes nothing at all.
-    let lands = !(t.first_strike && !a.first_strike && back.kills);
+    let lands = !(t.first_strike && !a.first_strike && back.kills && front.is_none());
     if !lands {
         out = Blow::default();
     }
@@ -162,6 +169,7 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
         combat,
         kills: out.kills,
         dies: back.kills,
+        front,
         out,
         back,
         lands,
@@ -306,9 +314,10 @@ fn trade_value_as(
         back,
         kills,
         dies,
+        front,
         lands,
-        ..
     } = fought;
+    let struck = front.as_ref().unwrap_or(attacker);
     // §4.4 step 5: a Trample hit counts on a unit only up to its health; the rest is step 9's on the hero.
     let trample = has_keyword(&a.view.keywords, KeywordKind::Trample);
     let on_unit = |dealt: i32, to: &Side| {
@@ -374,16 +383,16 @@ fn trade_value_as(
     // R5229000, §4.4 step 7 (`fight` empties a blow that never lands).
     value += riders_price(state, target, out.dealt, out.rider_burn, out.rider_toxic, prices);
     if dies {
-        value -= removed(&t, attacker);
+        value -= removed(&t, struck);
     }
     if let Some(kind) = t.converts
         && !(a.first_strike && !t.first_strike && kills)
     {
-        value -= counter_price(state, attacker, kind, back.converted, prices);
+        value -= counter_price(state, struck, kind, back.converted, prices);
     }
     value -= riders_price(
         state,
-        attacker,
+        struck,
         back.dealt,
         back.rider_burn,
         back.rider_toxic,
@@ -880,8 +889,8 @@ fn best_try(
     best_try_answering(state, opp, tries, at_close, false, counter, prices)
 }
 
-/// `best_try`, and with `answer_own` (R5678000) a try that leaves `opp`'s own prompt open is judged at
-/// its best answer (`best_auto_answer`, one node an answer).
+/// `best_try`, and with `answer_own` (R5678000) a try that leaves `opp`'s own prompt open is judged at its best
+/// answers (`best_auto_answer`, one node an answer), up to `AI_ACTIVATION_PROBE_ANSWERS` prompts one after another.
 fn best_try_answering(
     state: &GameState,
     opp: PlayerId,
@@ -904,23 +913,23 @@ fn best_try_answering(
         if surcharge > 0 && counter.used() + 1 + surcharge > counter.limit() {
             return Known::Cut;
         }
-        let next = match simulate(state, opp, action, counter, prices) {
+        let mut step = simulate(state, opp, action, counter, prices);
+        for _ in 0..if answer_own {
+            AI_ACTIVATION_PROBE_ANSWERS
+        } else {
+            0
+        } {
+            let Some(Ok(open)) = &step else { break };
+            let asked = open.pending.as_ref().map(|pending| pending.player_id);
+            if asked != Some(opp) {
+                break;
+            }
+            step = best_auto_answer(open, opp, AnswersTried::Drawn, counter, "probe", prices);
+        }
+        let next = match step {
             None => return Known::Cut,
             Some(Err(_)) => continue,
             Some(Ok(next)) => next,
-        };
-        let own_prompt = next
-            .pending
-            .as_ref()
-            .is_some_and(|pending| pending.player_id == opp);
-        let next = if answer_own && own_prompt {
-            match best_auto_answer(&next, opp, AnswersTried::Drawn, counter, "probe", prices) {
-                None => return Known::Cut,
-                Some(Err(_)) => continue,
-                Some(Ok(answered)) => answered,
-            }
-        } else {
-            next
         };
         if next
             .result

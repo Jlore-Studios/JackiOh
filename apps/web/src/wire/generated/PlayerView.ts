@@ -87,8 +87,8 @@ blackHole?: BlackHoleView,
 slashedLane?: number, 
 /**
  * R3777001: each unreadable card one of the viewer's actions names as a declared target, with its back's
- * zone for a client to light; the id is `legalActions`' own (R177). Only the viewer's own (CLAUDE.md
- * rule 7).
+ * zone for a client to light; the id is `legalActions`' own (R177) or a premove's (R10370006). Only the
+ * viewer's own (CLAUDE.md rule 7).
  */
 hiddenTargets?: Array<HiddenTargetView>, 
 /**
