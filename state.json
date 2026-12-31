@@ -16994,6 +16994,7 @@
       "run_id": "52961921615",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1915,
       "started_at": "2026-12-31T12:08:51Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -72828,9 +72829,33 @@
         "title": "Patch: bots sell their weakest Unit to afford a winning spell, backrow card or hero power",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "962b77151b102c837458db239fbd2b348d56d682",
+        "issue": 10542,
+        "merged_at": "2026-12-31T12:47:01Z",
+        "n": 1915,
+        "pr": 10551,
+        "queued_at": "2026-12-31T12:47:01Z",
+        "sha": "8a5ed6ee32d2e84c702d1f47e03a4ca85bca416f",
+        "status": "queued",
+        "title": "Patch: a Battlegrounds lobby invite is refused while the friend cannot play, as a challenge is",
+        "tries": 0
       }
     ],
-    "count": 1914
+    "count": 1915
   },
   "statistics": {
     "at": "2026-12-31T12:45:50Z"
