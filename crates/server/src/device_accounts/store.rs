@@ -1,4 +1,4 @@
-//! `public.device_accounts` (migration 0147) over Postgres (`pg`) or the fake (`FakeTables::device_accounts`), as
+//! `public.device_accounts` (migration 0148) over Postgres (`pg`) or the fake (`FakeTables::device_accounts`), as
 //! `bot_api::store` is shaped: each method is a `Tx` method `device_accounts_<verb>`. Times are epoch ms.
 
 use crate::db::store::{Profile, StoreError, StoreResult, Tx};

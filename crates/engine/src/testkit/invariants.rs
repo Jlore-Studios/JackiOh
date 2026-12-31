@@ -3636,26 +3636,41 @@ fn strings_of(values: &[Option<&Value>]) -> Vec<String> {
         .collect()
 }
 
-/// Whether `at` is `view.pending.options[<n>].instanceId`, by hand (no regex crate, SURFACE §8).
-fn is_pending_option_instance_id(at: &str) -> bool {
-    let Some(rest) = at.strip_prefix("view.pending.options[") else {
-        return false;
-    };
-    let Some((index, tail)) = rest.split_once(']') else {
-        return false;
-    };
-    !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()) && tail == ".instanceId"
+/// What follows `prefix` and an index `<n>]` in `at`, by hand (no regex crate, SURFACE §8).
+fn past_index<'a>(at: &'a str, prefix: &str) -> Option<&'a str> {
+    let (index, tail) = at.strip_prefix(prefix)?.split_once(']')?;
+    (!index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit())).then_some(tail)
 }
 
-/// Whether `at` is `view.hiddenTargets[<n>].instanceId` (R3777001), by hand as the one above.
+/// Whether `at` is `view.pending.options[<n>].instanceId`.
+fn is_pending_option_instance_id(at: &str) -> bool {
+    past_index(at, "view.pending.options[") == Some(".instanceId")
+}
+
+/// Whether `at` is `view.hiddenTargets[<n>].instanceId` (R3777001).
 fn is_hidden_target_instance_id(at: &str) -> bool {
-    let Some(rest) = at.strip_prefix("view.hiddenTargets[") else {
+    past_index(at, "view.hiddenTargets[") == Some(".instanceId")
+}
+
+/// Whether `at` is `view.jlards.premoves[<n>].targets[<m>].instanceId` (R10370006).
+fn is_premove_target_instance_id(at: &str) -> bool {
+    past_index(at, "view.jlards.premoves[").and_then(|tail| past_index(tail, ".targets["))
+        == Some(".instanceId")
+}
+
+/// R10370006: `view.hiddenTargets` names `id` once, with the backrow zone it is the top card of.
+fn is_placed_hidden_target(state: &GameState, view: &PlayerView, id: &str) -> bool {
+    let mut entries = view
+        .hidden_targets
+        .iter()
+        .flatten()
+        .filter(|entry| entry.instance_id == id);
+    let (Some(entry), None) = (entries.next(), entries.next()) else {
         return false;
     };
-    let Some((index, tail)) = rest.split_once(']') else {
-        return false;
-    };
-    !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()) && tail == ".instanceId"
+    let crate::wire::ZoneRef { player, row, lane } = entry.zone;
+    row == Row::Backrow
+        && crate::zones::card_at(state, ZoneSlot { player, row, lane }).is_some_and(|card| card.id == id)
 }
 
 /// §19.6: `at` names a pile or a card of the Jlore Jlards shop, or a card bought from it: public, wherever a copy
@@ -3673,7 +3688,7 @@ fn is_declared_mode_card(at: &str) -> bool {
 }
 
 /// I6 for one seat and state: `view_for` and `legal_actions` name no card it may not read (§10.8) but a
-/// face-down trap's bare id `legal` offers (R177), also in `hiddenTargets` (R3777001).
+/// face-down trap's bare id `legal` offers (R177), also in `hiddenTargets` (R3777001) or a premove targets (R10370006).
 pub fn hidden_information_violations(
     state: &GameState,
     viewer: PlayerId,
@@ -3766,6 +3781,24 @@ fn information_violations_against(
         },
         &mut |_| {},
     );
+    let mut premoved: IndexSet<String> = IndexSet::new();
+    if let Some(premoves) = scanned.pointer("/jlards/premoves")
+        && state.active != viewer
+    {
+        walk(
+            premoves,
+            "view.jlards.premoves",
+            &mut |text, at| {
+                if bare.contains(text)
+                    && is_premove_target_instance_id(at)
+                    && is_placed_hidden_target(state, view, text)
+                {
+                    premoved.insert(text.to_string());
+                }
+            },
+            &mut |_| {},
+        );
+    }
     let mut named: IndexMap<String, String> = IndexMap::new();
     walk(
         &scanned,
@@ -3777,6 +3810,12 @@ fn information_violations_against(
             }
             // R3777001: the view names the zone of a face-down card `legal` offers as a target, by its bare id.
             if bare.contains(text) && offered.contains_key(text) && is_hidden_target_instance_id(at) {
+                return;
+            }
+            // R10370006: so does a premove, only beside the entry with its true zone.
+            if premoved.contains(text)
+                && (is_premove_target_instance_id(at) || is_hidden_target_instance_id(at))
+            {
                 return;
             }
             // R8688001: a card a script declares for its modes is script data, not the hidden card.

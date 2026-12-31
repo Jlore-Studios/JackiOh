@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0147: device accounts (SPEC §9.4, §9.8; R10417000, R10417004;
+-- Migration 0148: device accounts (SPEC §9.4, §9.8; R10417000, R10417004;
 -- issue #10417)
 -- ============================================================================
 -- A device account is a visitor's account with no sign-up: a random key kept
@@ -16,7 +16,7 @@
 -- TRUST BOUNDARY: public.device_accounts is server-only: RLS on, NO policy, no
 -- grant to anon or authenticated.
 --
--- Apply order: 0001 (profiles) -> ... -> 0136 -> ... -> 0146 -> 0147 (this file).
+-- Apply order: 0001 (profiles) -> ... -> 0136 -> ... -> 0147 -> 0148 (this file).
 -- Safe to re-apply: every statement is `if not exists`, `or replace` or a drop
 -- and an add.
 -- ============================================================================

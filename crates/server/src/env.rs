@@ -105,6 +105,8 @@ pub struct Env {
     pub turnstile_site_key: Option<String>,
     /// R10417002: `TURNSTILE_SECRET_KEY`, which checks the widget's tokens. Secret.
     pub turnstile_secret_key: Option<String>,
+    /// R10375003: `JLARDS=on`, which opens Jlore Jlards.
+    pub jlards: bool,
     /// `CREATE_ISSUES_TOKEN`: a token that may open issues in `github_issues_repo`, with which the
     /// server files a report of a match its own log does not reproduce (`bug_reports.rs`); unset, a
     /// finding is only logged. Secret.
@@ -178,6 +180,7 @@ impl std::fmt::Debug for Env {
                 "turnstile_secret_key",
                 &self.turnstile_secret_key.as_ref().map(|_| REDACTED),
             )
+            .field("jlards", &self.jlards)
             .field(
                 "github_issues_token",
                 &self.github_issues_token.as_ref().map(|_| REDACTED),
@@ -287,6 +290,7 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
     "DEPLOYED_COMMIT",
     "LADDER_BOTS",
     "BATTLEGROUNDS",
+    "JLARDS",
     "GUEST_PLAY",
     TURNSTILE_SITE_KEY,
     TURNSTILE_SECRET_KEY,
@@ -487,8 +491,8 @@ fn parse_ladder_bots(value: Option<&str>, problems: &mut Vec<String>) -> bool {
     }
 }
 
-/// R9249050: unset or blank is `off`.
-fn parse_battlegrounds(value: Option<&str>, problems: &mut Vec<String>) -> bool {
+/// R9249050, R10375003: a mode's switch `name`, `on` or `off`; unset or blank is `off`.
+fn parse_mode_switch(name: &str, mode: &str, value: Option<&str>, problems: &mut Vec<String>) -> bool {
     let Some(raw) = value.filter(|text| is_non_empty(Some(text))) else {
         return false;
     };
@@ -497,7 +501,7 @@ fn parse_battlegrounds(value: Option<&str>, problems: &mut Vec<String>) -> bool 
         "off" => false,
         _ => {
             problems.push(format!(
-                "BATTLEGROUNDS: whether players can open the Battlegrounds mode (R9249050). Must be 'on' or 'off' (got {}). Optional; defaults to 'off'.",
+                "{name}: whether players can open the {mode} mode. Must be 'on' or 'off' (got {}). Optional; defaults to 'off'.",
                 quoted(raw)
             ));
             false
@@ -818,7 +822,13 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
     let public_origins = parse_public_origins(read("PUBLIC_ORIGINS"), &mut problems);
     let trusted_proxy_hops = parse_trusted_proxy_hops(read("TRUSTED_PROXY_HOPS"), &mut problems);
     let ladder_bots = parse_ladder_bots(read("LADDER_BOTS"), &mut problems);
-    let battlegrounds = parse_battlegrounds(read("BATTLEGROUNDS"), &mut problems);
+    let battlegrounds = parse_mode_switch(
+        "BATTLEGROUNDS",
+        "Battlegrounds",
+        read("BATTLEGROUNDS"),
+        &mut problems,
+    );
+    let jlards = parse_mode_switch("JLARDS", "Jlore Jlards", read("JLARDS"), &mut problems);
     let guest_play = parse_guest_play(read("GUEST_PLAY"), &mut problems);
     // R10417002: never a problem, since a missing one closes device accounts and nothing else.
     let turnstile_site_key = parse_optional_secret(read(TURNSTILE_SITE_KEY));
@@ -891,6 +901,7 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
         guest_play,
         turnstile_site_key,
         turnstile_secret_key,
+        jlards,
         github_issues_token,
         github_issues_repo,
         dev_profile_ids,

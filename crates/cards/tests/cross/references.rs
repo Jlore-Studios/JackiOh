@@ -71,6 +71,8 @@ const RULES_PHRASES: &[&str] = &[
     "Jade Comet",
     // R9251003: they hold FvH #5 Reanimator's name.
     "Felinor Reanimators",
+    // JJ #33's name is inside FvH #78's.
+    "Human Harbinger",
 ];
 
 /// R5235001: a Plagiarized reprint makes the token its Infinite Assault card makes: each reprint by that token.

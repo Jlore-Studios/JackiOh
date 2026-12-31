@@ -989,6 +989,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(crate::battlegrounds::get_constants),
     ),
+    // R10375003
+    (
+        "GET",
+        "/api/jlards/constants",
+        AuthLevel::None,
+        h!(crate::jlards::get_constants),
+    ),
     (
         "POST",
         "/api/battlegrounds/dev/games",
@@ -2424,6 +2431,7 @@ pub async fn serve(env: Env) -> anyhow::Result<()> {
             opened = ?opened.opened,
             reset = ?opened.reset,
             random_reset = ?opened.random_reset,
+            jlards_reset = ?opened.jlards_reset,
         ),
         Err(error) => tracing::error!(event = "season.open_failed", message = %format!("{error:?}")),
     }

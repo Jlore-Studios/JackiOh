@@ -534,6 +534,8 @@ export const SERVER_VARS = [
   // R10417000: device accounts, and the public key of the Turnstile widget a visitor passes to get one.
   "GUEST_PLAY",
   "TURNSTILE_SITE_KEY",
+  // R10375003
+  "JLARDS",
   "GITHUB_ISSUES_REPO",
   "DEV_STRICT",
   // R8150003 (#8150): the site's development statistics files; empty sends nothing.

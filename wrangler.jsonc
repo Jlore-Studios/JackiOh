@@ -67,6 +67,8 @@
     // puts its public key here and its secret on the Worker (docs/deploy-cloudflare.md section 3).
     "GUEST_PLAY": "off",
     "TURNSTILE_SITE_KEY": "",
+    // R10375003: Jlore Jlards is closed here until the owner opens it (docs/jlore-jlards.md JJ14).
+    "JLARDS": "off",
     // R3074000: the dev dashboard is strict here: a hand-set rating is off the public ladder until it
     // is reset.
     "DEV_STRICT": "on",
@@ -127,6 +129,7 @@
         // R10417000, as production's.
         "GUEST_PLAY": "off",
         "TURNSTILE_SITE_KEY": "",
+        "JLARDS": "on",
         // R3074000: staging may skip the dashboard's two-step code, and a hand-set rating stays on
         // its ladder (SPEC §14.10).
         "DEV_STRICT": "off",
