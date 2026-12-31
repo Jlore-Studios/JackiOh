@@ -434,7 +434,7 @@ pub const SOLVER_SOLUTION_CAP: usize = 4;
 pub const SOLVER_ORDER_SAMPLES: u32 = 32;
 /// R8353001: words whose presence in a card's text (either face, lowercased) makes the card lane-aware, so
 /// no two lanes merge while it can act: its text reads where a card stands, or a random pick that a lane
-/// order feeds.
+/// order feeds. Held to the §17.4 row by `solver_lane_words_match_the_spec_row`.
 pub const SOLVER_LANE_WORDS: [&str; 11] = [
     "lane", "adjacent", "neighbo", "beside", "left", "right", "opposite", "across", "middle", "random",
     "zone",
