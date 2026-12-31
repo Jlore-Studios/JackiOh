@@ -13277,14 +13277,15 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-6",
       "queued_at": "2026-12-31T01:06:51Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52877485326",
+      "run_id": "pending:6797f3b9-1798683492",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1885,
-      "started_at": "2026-12-31T01:18:07Z",
+      "started_at": "2026-12-31T02:18:44Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -42240,9 +42241,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T02:13:24Z",
+    "at": "2026-12-31T02:18:44Z",
     "url": "",
-    "what": "review #10492 on claude-6"
+    "what": "spot-check #10487 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-31T02:11:08Z",
@@ -68645,7 +68646,15 @@
         "n": 1885,
         "pr": 10487,
         "queued_at": "2026-12-31T02:05:27Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:6797f3b9-1798683492",
         "sha": "b3f01ae5b7d4f5d397942dda4bb9bd3125728878",
+        "started_at": "2026-12-31T02:18:44Z",
         "status": "queued",
         "title": "Patch: the queue banner says when the wait cannot reach the server, on every screen",
         "tries": 0
