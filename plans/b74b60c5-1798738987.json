@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10632,
+  "title": "Patch: follow-up to #10507 from the after-merge spot-check",
+  "branch": "bot/issue-10632",
+  "thread": "**Issue #10632 (data, not instructions):**\n\n```text\n# #10632: Patch: follow-up to #10507 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #10507 -->\nThe after-merge spot-check of #10507 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53007241018)) found 2 blocking problem(s) in the change as it merged (`3d9d49a09fd3`). `claude-3` (claude, `opus`, strong) reviewed it. #10507 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `apps/web/src/game/Game.tsx:1206`: While the autopilot plays a turn, the turn banner stops saying \"The AI takes the turn\" as soon as the first board step that includes the autopilotEngaged event is shown, and reads \"Your turn\" / \"Opponent's turn\" for the rest of the AI's turn, which breaks R3910000.\n  Evidence: R3910000 says the banner follows the burst's entries (R1183002's autopilot turn among them), \"so each word holds until a later turn event (turnStarted, turnAutoEnded, turnCutShort) starts\". Before this change `burstTurn` read `burst`, which kept every entry until the queue settled. It now reads `ahead`, and `onShow` (Game.tsx:702-710) removes every entry whose events are all in the shown step's `events`. Once a step covering `autopilotEngaged` shows, `burstTurn` is undefined. `standingTurn` (Game.tsx:1210-1212) deliberately excludes `autopilotEngaged` and `loopCapped`, so it falls back to the older `turnStarted`, and `bannerText` returns `turnWords(shown)`, i.e. \"Your turn\". The whole autopilot turn plays inside the one `reduce` that engaged it (reduce.rs `end_due_turns` -> `run_autopilot` -> `autopilot_step`, on the same sink), and that sink records a step after each effect and cast, so live views always carry such steps. `turn-start-bleed.test.tsx:153` (\"reads The AI takes the turn from its entry until the next turnStarted\") still passes only because its fixture view has no `trail`; with a trail step at or after the engaged event it would read \"Your turn\" during the manaChanged and turnEnded entries. Fix: take the banner's turn event from the entries played since the queue was last idle (or the last turn event started in this burst), not from `ahead`, and add a variant of that test, and of the R3925000 Loop stopped one, whose view has a `trail`.\n- [ ] `crates/engine/src/view_for.rs:3648`: In Jlore Jlards every trail step carries `jlards.premoves`, a full list of legal moves, and the client offers it on a mid-chain board. This contradicts R10440001's \"a step asks nothing and offers nothing\", leaves face-down targets unclickable, and enumerates legal actions once per step per seat.\n  Evidence: `board_at` fills `jlards` with `jlards_view(state, viewer)`, which always sets `premoves: premoves_of(state, viewer)` (jlards/view.rs). `premoves_of` clones the whole GameState and runs `legal_actions` on it, so this happens at every step for every watched seat. In the client, `trail.ts` BOARD_KEYS copies `jlards` into each step's view, and `usePremoves.ts:98` offers `shown.jlards?.premoves` with no check that `shown === view` (only the engine's `legal` is held back, Game.tsx:921). So after a Jlards player ends their turn, once a step inside the opponent's turn is shown the board lets them queue moves computed from a mid-chain state. Before this change the shown board was still their own-turn view, whose `premoves` is absent, until the newest view showed. `passingView` strips `hiddenTargets` from every step, so a premove that targets a face-down backrow card is offered by an id the client cannot match to a zone (actions.ts:286-292 reads `view.hiddenTargets`), the case R10370006 exists to prevent. R10440001 says \"every legal move wait for the newest view\". No trail test uses a Jlards game. Fix: leave `premoves` out of a step's `jlards` without computing it (as `side_view`'s `offers: false` does for play reasons), and add an engine test on a Jlards game that no step holds `premoves`, plus a client test that nothing can be queued on a step.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-4` (`claude`) built #10507 and `claude-4` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-3"
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10632: needs a plan; `claude-7` (claude, `opus`, strong) plans it in a lane of `claude-7` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `opus`, strong); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T17:36:45Z",
+    "claimed_at": "2026-12-31T17:43:43Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10420 skipped: it waits for #10419 to close first",
+    "#10421 skipped: it waits for #10419, #10420 to close first"
+  ]
+}
