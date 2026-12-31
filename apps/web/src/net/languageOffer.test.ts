@@ -155,6 +155,18 @@ describe("R9600000 the country's offer", () => {
     expect(getLocale()).toBe("en");
   });
 
+  it("R9600000 an English browser in Japan is offered Japanese", async () => {
+    const server = from("JP");
+    const tag = offered();
+    await act(() => initLocale());
+    await ask();
+    await waitFor(() => {
+      expect(tag()).toBe("ja");
+    });
+    expect(server.to("GET", COUNTRY_PATH)).toHaveLength(1);
+    expect(getLocale()).toBe("en");
+  });
+
   it("R9600000 a browser whose language the game lacks is offered the country's too", async () => {
     from("CN");
     browser("de-DE");

@@ -1916,8 +1916,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "id", "ko", "fr"]);
-    expect(HIDDEN).toEqual(["pt-BR", "zh-TW", "ja", "th", "vi", "tr"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "id", "ja", "ko", "fr"]);
+    expect(HIDDEN).toEqual(["pt-BR", "zh-TW", "th", "vi", "tr"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -1975,6 +1975,25 @@ describe("R9596000 a language that is not finished", () => {
     expect(getLocale()).toBe("en");
     await expect(setLocale("id")).resolves.toBe("id");
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Pengaturan", "id"]);
+  });
+
+  it("R9596000 a Japanese browser opens in Japanese, and a reader of another picks it", async () => {
+    for (const tag of ["ja", "ja-JP"]) {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(getLocale(), tag).toBe("ja");
+      expect(document.documentElement.lang, tag).toBe("ja");
+      expect([t("Settings"), t("{count} cards", { count: 1 }), t("{count} cards", { count: 3 })], tag).toEqual(["設定", "1枚", "3枚"]);
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+    }
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("ja")).resolves.toBe("ja");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["設定", "ja"]);
   });
 
   it("#9610 a Korean browser opens in Korean, and a reader of another picks it", async () => {
@@ -2041,7 +2060,7 @@ describe("R9596000 a language that is not finished", () => {
     // The interface's "Burn" is the counter, its "Exile" the zone and its "Duo" a mark, so a language may name the
     // card of the same English word apart (language-data.test.ts says why Traditional Chinese does).
     // Its "Copper", "Silver" and "Gold" are the metals of a border or a tier; the Jlore Jlards cards are coins.
-    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "ko Copper", "ko Silver", "ko Gold"]);
+    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "ja Copper", "ja Silver", "ja Gold", "ko Copper", "ko Silver", "ko Gold"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;

@@ -23,6 +23,7 @@ const ENGLISH = "Your browser is too old for JackiOh. Update it, or try another 
 const CHINESE = "你的浏览器版本太旧，无法运行 JackiOh。请更新浏览器，或换一个试试。";
 const SPANISH = "Tu navegador es demasiado antiguo para JackiOh. Actualízalo o prueba con otro.";
 const INDONESIAN = "Perambanmu terlalu lawas untuk JackiOh. Perbarui, atau coba peramban lain.";
+const JAPANESE = "お使いのブラウザは古いため、JackiOhを実行できません。更新するか、別のブラウザをお試しください。";
 const KOREAN = "브라우저가 너무 오래되어 JackiOh를 실행할 수 없어요. 업데이트하거나 다른 브라우저를 써 보세요.";
 const FRENCH = "Ton navigateur est trop ancien pour JackiOh. Mets-le à jour ou essaies-en un autre.";
 
@@ -184,7 +185,7 @@ describe("public/old-browser.js (#9591)", () => {
     }
   });
 
-  it("R9591000 says it in Spanish, Indonesian, Korean or French for a browser, a saved choice and a page in it", async () => {
+  it("R9591000 says it in Spanish, Indonesian, Japanese, Korean or French for a browser, a saved choice and a page in it", async () => {
     const cases: [name: string, page: string, saved: string | null, language: string, languages: string[] | undefined, expected: string, lang: string][] = [
       ["a Spanish page", "es", null, "en-US", undefined, SPANISH, "es"],
       ["a saved choice of Spanish", "en", "es", "en-US", undefined, SPANISH, "es"],
@@ -200,6 +201,10 @@ describe("public/old-browser.js (#9591)", () => {
       ["a Korean page", "ko", null, "en-US", undefined, KOREAN, "ko"],
       ["a saved choice of Korean", "en", "ko", "en-US", undefined, KOREAN, "ko"],
       ["a Korean browser", "en", null, "ko-KR", undefined, KOREAN, "ko"],
+      ["a Japanese page", "ja", null, "en-US", undefined, JAPANESE, "ja"],
+      ["a saved choice of Japanese", "en", "ja", "en-US", undefined, JAPANESE, "ja"],
+      ["a Japanese browser", "en", null, "ja-JP", undefined, JAPANESE, "ja"],
+      ["jam is not Japanese", "en", null, "jam", undefined, ENGLISH, "en"],
       ["a French page", "fr", null, "en-US", undefined, FRENCH, "fr"],
       ["a saved choice of French", "en", "fr", "en-US", undefined, FRENCH, "fr"],
       ["a French browser in Canada with nothing saved", "en", null, "fr-CA", undefined, FRENCH, "fr"],
