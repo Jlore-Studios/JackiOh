@@ -14930,14 +14930,12 @@
       "file_wait": {
         "behind": [
           10508,
-          10494,
           10448
         ],
         "building": [],
         "ends": "2026-12-31T08:57:39Z",
         "paths": [
           "crates/tools/README.md",
-          "crates/tools/src/fuzz.rs",
           "crates/scans/tests/acceptance.rs",
           "docs/ADDING_CARDS.md"
         ],
