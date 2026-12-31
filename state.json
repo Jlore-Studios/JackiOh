@@ -77950,7 +77950,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2026-12-31T17:58:04Z",
+    "idle_since": null,
     "last_area": "client",
     "last_run": "2026-12-31T17:58:04Z",
     "provider": null,
