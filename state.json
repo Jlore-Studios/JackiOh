@@ -14510,7 +14510,7 @@
       "verdict_rounds": 1
     },
     "10507": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_fixed_head": "2073cddae0669cb83c244b0e545a33c61c9b979f",
@@ -14537,21 +14537,22 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10440,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-31T13:37:08Z",
       "round_tier": "strong",
-      "run_id": "52977126016",
+      "run_id": "pending:fe312f3d-1798737561",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1930,
-      "started_at": "2026-12-31T13:56:17Z",
+      "started_at": "2026-12-31T17:19:51Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 5,
@@ -48586,9 +48587,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T17:19:06Z",
+    "at": "2026-12-31T17:19:51Z",
     "url": "",
-    "what": "review #10327 on claude-1"
+    "what": "spot-check #10507 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-31T17:02:50Z",
@@ -75009,7 +75010,15 @@
         "n": 1930,
         "pr": 10507,
         "queued_at": "2026-12-31T16:57:44Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:fe312f3d-1798737561",
         "sha": "3d9d49a09fd37b7e498aba214b043404ad0e5212",
+        "started_at": "2026-12-31T17:19:51Z",
         "status": "queued",
         "title": "Patch: life totals, decks, graveyards and the board keep up with each cast of a long chain, such as The Enigmata's Jogg's Boxes",
         "tries": 0
