@@ -50176,18 +50176,16 @@
     "what": "suggestions (tests) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-31T19:11:57Z",
+    "at": "2026-12-31T19:32:41Z",
     "notes": [
-      "#9973 needs a plan",
-      "#10601: approved and green, so its strikes are cleared",
-      "#10327: approved and green, so its strikes are cleared",
-      "delivered build #10631 on claude-8 (run 53009513017): built",
-      "delivered build #10622 on claude-8 (run 53002971463): built",
-      "started review #10656 on claude-8 (run 53024916608)",
-      "started review #10655 on claude-8 (run 53025039491)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 77%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-31T20:00:00Z; it can start a build or a plan again in 33m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10640 behind #10448 (`crates/shared/README.md`), until 14:41 at most; #10641 behind #10327, #10328, #10448 and #10530 (`apps/web/src/i18n/i18n.test.ts`), until 14:46 at most",
-      "#10650: typed it Task",
-      "runner gate: started 0 of 12 waiting run(s); 12 wait for room (56 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #10621 on claude-1 (run 53025535018): reviewed",
+      "delivered review #10652 on muse-3 (run 53023923265): approved",
+      "delivered revise #10530 on claude-3 (run 53018989750): built",
+      "started review #10530 on claude-3 (run 53026981581)",
+      "started review #10652 on claude-1 (run 53027101013)",
+      "started suggest on muse-3 (run 53027224725)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 77%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-31T20:00:00Z; it can start a build or a plan again in 17m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9973 behind #10628, #10643 and #10652 (`spec/17-puzzles.md`, `crates/server/tests/store/contract.rs`), until 15:35 at most; #10640 behind #10448 (`crates/shared/README.md`), until 14:41 at most; #10641 behind #10327, #10328, #10448 and #10530 (`apps/web/src/i18n/i18n.test.ts`), until 14:46 at most",
+      "runner gate: started 0 of 12 waiting run(s); 12 wait for room (55 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50907,7 +50905,7 @@
     "53027101013": "2026-12-31T19:41:01Z",
     "53027224725": "2026-12-31T19:41:53Z"
   },
-  "loop_tick": "2026-12-31T19:11:57Z",
+  "loop_tick": "2026-12-31T19:32:41Z",
   "machine_disk": {
     "issue": null,
     "reading": {
