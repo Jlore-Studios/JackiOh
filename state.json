@@ -14281,6 +14281,7 @@
       "run_id": "52977126016",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1930,
       "started_at": "2026-12-31T13:56:17Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -75061,9 +75062,33 @@
         "title": "Patch: notebook 03 triages the Jlards screen's runs",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "2090e541118cef17eeb769e505f3ad4a4c2df4b2",
+        "issue": 10440,
+        "merged_at": "2026-12-31T16:57:44Z",
+        "n": 1930,
+        "pr": 10507,
+        "queued_at": "2026-12-31T16:57:44Z",
+        "sha": "3d9d49a09fd37b7e498aba214b043404ad0e5212",
+        "status": "queued",
+        "title": "Patch: life totals, decks, graveyards and the board keep up with each cast of a long chain, such as The Enigmata's Jogg's Boxes",
+        "tries": 0
       }
     ],
-    "count": 1929
+    "count": 1930
   },
   "statistics": {
     "at": "2026-12-31T16:55:34Z"
