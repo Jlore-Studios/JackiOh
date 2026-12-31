@@ -10,7 +10,7 @@ use jackioh_engine::testkit::*;
 use super::fixtures::flexible_evasive_frenzy::*;
 use super::fixtures::harness::{events_of_type, live, live_mut, run_effect, run_on_sink as run, tune};
 
-/// p1's main phase, `p1` and `p2` as given, plain draws; no turn ends by itself, so each test ends its own.
+/// p1's main phase, plain draws; each test ends its own turns.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_fef_fixtures();
     let mut p1 = p1;
@@ -48,7 +48,7 @@ fn offers(s: &Scenario, player: PlayerId, attacker: &str, target_id: &str) -> bo
     })
 }
 
-/// Declare `attacker`'s attack on the unit `target`; the refusal's text, or `None`.
+/// The refusal of `attacker`'s attack on the unit `target`, or `None`.
 fn declare(state: &mut GameState, attacker: &str, target: &str) -> Option<String> {
     let attacker = live(state, attacker);
     let target = AttackTarget::Unit {
@@ -597,8 +597,8 @@ mod r3543002_evasive {
 
     #[test]
     fn r5721000_an_evasive_unit_still_cant_be_attacked() {
-        // R5721000 restates R3543002's proof: Evasive is the only printed term for it, so an Evasive
-        // unit still can't be attacked, declared or forced.
+        // R5721000 restates R3543002's proof: Evasive is its only printed term, so an Evasive unit still
+        // can't be attacked, declared or forced.
         let mut s = board(
             "r5721000-evasive",
             json!({ "field": [field_unit(GRUNT, 1)] }),

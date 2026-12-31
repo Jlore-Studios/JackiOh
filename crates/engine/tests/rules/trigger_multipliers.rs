@@ -67,7 +67,7 @@ fn on_field(s: &Scenario, player: PlayerId, def_id: &str) -> usize {
         .count()
 }
 
-/// R1107: grant `unit` the fixture Death `tm-giver#hit` (1 to the enemy hero).
+/// R1107: grant the fixture Death (1 to the enemy hero).
 fn grant_hit(s: &mut Scenario, unit: &CardInstance) {
     s.card_mut(unit).grants = Some(vec![Grant {
         grant: format!("{GIVER}#hit"),

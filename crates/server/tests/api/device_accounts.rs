@@ -34,7 +34,8 @@ const SECRET: &str = "0x-a-secret";
 const OUR_HOST: &str = "play.jackioh.test";
 
 /// Every signed-in route a device account may reach, written out here so that opening one changes this test.
-const OPEN_TO_DEVICES: [(&str, &str); 1] = [("GET", "/api/auth/me")];
+const OPEN_TO_DEVICES: [(&str, &str); 3] =
+    [("GET", "/api/auth/me"), ("POST", "/api/queue"), ("DELETE", "/api/queue")];
 
 /// What the stand-in for `siteverify` was asked, and whether it is up.
 #[derive(Default)]
@@ -137,7 +138,9 @@ async fn made(app: &Arc<App>, token: &str) -> String {
 }
 
 async fn device_call(app: &Arc<App>, method: &str, path: &str, key: &str) -> (u16, Value) {
-    let mut request = json_request(method, path, &json!({}), None, None);
+    // The queue is open to a device account for Casual alone (R10418000).
+    let body = if path == "/api/queue" { json!({ "mode": "random", "ranked": false }) } else { json!({}) };
+    let mut request = json_request(method, path, &body, None, None);
     request.headers_mut().insert("authorization", format!("Device {key}").parse().expect("a header"));
     let (status, _, body) = send(app, request).await;
     (status, body)
@@ -283,7 +286,10 @@ async fn r10417001_a_device_account_reaches_only_the_listed_routes() {
         assert_eq!(status, 200, "{method} {path}: {body}");
         reached.push((method, path));
     }
-    assert_eq!(reached, OPEN_TO_DEVICES);
+    reached.sort_unstable();
+    let mut open = OPEN_TO_DEVICES;
+    open.sort_unstable();
+    assert_eq!(reached, open);
     assert!(signed_in.len() > 130, "the walk tried {} routes", signed_in.len());
 
     // Refused before any lookup, so a key that names nobody is told the same.

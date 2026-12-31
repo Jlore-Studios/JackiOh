@@ -1,12 +1,12 @@
-//! The card catalog: static client data (§9.4) in a `OnceLock` registry set once by `register_catalog`
-//! (SURFACE §3, §6.6, §8), since a mutable static would leak cards across the tools' threads. A state's
-//! `transient_defs` win over it, and a digest id's ingredients (R468) come from its fused definition.
+//! The card catalog: static client data (§9.4) set once by `register_catalog` (SURFACE §3, §6.6, §8), since a
+//! mutable static would leak cards across the tools' threads. A state's `transient_defs` win over it, and a
+//! digest id's ingredients (R468) come from its fused definition.
 //!
-//! R767000: a replay folds under its shipped catalog (`with_shipped`, for one call on the calling thread),
-//! which every reader here and `scripts::registered_entry` answer from first. R1329000: so do the compiled
-//! tables, except code blocks (no final hash holds them) and code lines (no card reads a count). R2173000
-//! (R1846003's obligation): the BUSTED and complicated lists (R1846000) are the shipped catalog's when it
-//! kept them, else the build's, which no game on it could read.
+//! R767000: a replay folds under its shipped catalog (`with_shipped`), which every reader here and
+//! `scripts::registered_entry` answer from first. R1329000: so do the compiled tables, except code blocks (no
+//! final hash holds them) and code lines (no card reads a count). R2173000 (R1846003's obligation): the
+//! BUSTED and complicated lists (R1846000) are the shipped catalog's when it kept them, else the build's,
+//! which no game on it could read.
 
 use std::borrow::Cow;
 use std::cell::Cell;
@@ -31,8 +31,8 @@ use crate::wire::{
     string_union,
 };
 
-/// A fast hasher for card ids: SipHash's defense against chosen keys buys nothing on the catalog's own keys,
-/// and map order stays insertion order.
+/// A fast hasher: the catalog's own keys need no defense against chosen keys, and map order stays insertion
+/// order.
 #[derive(Default, Clone, Copy)]
 pub struct IdHasher(u64);
 
@@ -87,7 +87,7 @@ struct Registered {
     lists: Lists,
 }
 
-/// What rules draw from again and again and the catalog alone decides, each worked out when first asked.
+/// What rules draw from repeatedly and the catalog alone decides, each worked out when first asked.
 #[derive(Default)]
 pub(crate) struct Lists {
     /// The catalog in `query`'s total order.
@@ -96,11 +96,11 @@ pub(crate) struct Lists {
     pub(crate) resources: OnceLock<Vec<String>>,
     /// `marketplace::credit_paying_def_ids`.
     pub(crate) paying: OnceLock<Vec<String>>,
-    /// `marketplace::family_of` each pool the Marketplace rolls from.
+    /// `marketplace::family_of` each Marketplace pool.
     pub(crate) market: OnceLock<Vec<(crate::config::MarketPool, Vec<&'static CardDef>)>>,
 }
 
-/// R1183004 (Meditative+ #25): each card's code block by catalog id, sorted.
+/// R1183004 (Meditative+ #25): card code blocks by catalog id, sorted.
 pub type CodeBlocks = &'static [(&'static str, &'static str)];
 
 static REGISTERED: OnceLock<Registered> = OnceLock::new();
@@ -108,7 +108,7 @@ static REGISTERED: OnceLock<Registered> = OnceLock::new();
 /// What `registered_catalog` answers unregistered.
 static EMPTY: OnceLock<CardDefs> = OnceLock::new();
 
-/// SURFACE §8: the testkit's thread-local catalog, if set.
+/// SURFACE §8.
 #[cfg(feature = "testkit")]
 fn test_override() -> Option<&'static CardDefs> {
     crate::testkit::scenario::catalog_override()
@@ -119,7 +119,7 @@ fn test_override() -> Option<&'static CardDefs> {
     None
 }
 
-/// The searched catalog: a replay's shipped one (R767000), a test's override, or the registered one.
+/// A replay's shipped catalog (R767000), a test's, or the registered one.
 fn registered() -> &'static CardDefs {
     if let Some(shipped) = folding() {
         return &shipped.defs;
@@ -134,7 +134,7 @@ fn registered() -> &'static CardDefs {
 }
 
 /// Registers the catalog and code blocks (R1183004; no win-rate table, R3049000), once (SURFACE §3); tests
-/// use the testkit's override (SURFACE §8).
+/// override it instead (SURFACE §8).
 pub fn register_catalog(defs: CardDefs, catalog_version: &str, code_blocks: CodeBlocks) {
     let index = defs.keys().enumerate().map(|(at, id)| (id.clone(), at)).collect();
     let table = IdTable::new(defs.keys().map(String::as_str));
@@ -148,7 +148,7 @@ pub fn register_catalog(defs: CardDefs, catalog_version: &str, code_blocks: Code
     });
 }
 
-/// The build's own catalog's lists; `None` while a replay's catalog (R767000) or a test's is read instead.
+/// `None` while a replay's (R767000) or a test's catalog is read.
 pub(crate) fn own_lists() -> Option<&'static Lists> {
     if folding().is_some() || test_override().is_some() {
         return None;
@@ -156,8 +156,7 @@ pub(crate) fn own_lists() -> Option<&'static Lists> {
     REGISTERED.get().map(|registered| &registered.lists)
 }
 
-/// R1183004: a card's code block: the testkit's override, else the compiled table, never a shipped catalog's
-/// (R1329000).
+/// R1183004: a card's code block: the testkit's, else the compiled one, never a shipped catalog's (R1329000).
 pub fn code_block_of(def_id: &str) -> Option<&'static str> {
     #[cfg(feature = "testkit")]
     if let Some(blocks) = crate::testkit::scenario::code_blocks_override() {
@@ -192,19 +191,19 @@ pub fn registered_catalog() -> &'static CardDefs {
     registered()
 }
 
-/// A card by its §5 index within its set, where alone it is unique (B2.2).
+/// A card by its §5 index, unique only within its set (B2.2).
 pub fn def_by_index(set: SetName, index: &str) -> Option<&'static CardDef> {
     registered()
         .values()
         .find(|def| def.set == set && def.index == index)
 }
 
-/// The id at `index` in `set`, for a token summon (R103: none if missing).
+/// For a token summon (R103).
 pub fn def_id_by_index(set: SetName, index: &str) -> Option<String> {
     def_by_index(set, index).map(|def| def.id.clone())
 }
 
-/// The catalog's version: "0" unregistered, "test" under an override, a replay's while folding (R767000).
+/// "0" unregistered, "test" under an override, a replay's while folding (R767000).
 pub fn catalog_version() -> &'static str {
     if let Some(shipped) = folding() {
         return &shipped.version;
@@ -229,7 +228,7 @@ pub fn find_def<'a>(state: Option<&'a GameState>, def_id: &str) -> Option<&'a Ca
     catalog_def(def_id).or_else(|| stand_in(def_id))
 }
 
-/// Up to this many transient definitions are compared one by one, cheaper than hashing the id (#9284).
+/// Up to this many transient definitions, comparing each is cheaper than hashing the id (#9284).
 const TRANSIENT_SCAN: usize = 8;
 
 fn transient_def<'a>(state: &'a GameState, def_id: &str) -> Option<&'a CardDef> {
@@ -251,9 +250,9 @@ fn stand_in(_def_id: &str) -> Option<&'static CardDef> {
     None
 }
 
-/// `find_def`'s catalog lookup: a past id's def (R3538002), else the searched catalog.
+/// R3538002: past ids too.
 fn catalog_def(def_id: &str) -> Option<&'static CardDef> {
-    // The build's own catalog first, where nearly every read ends (#9284).
+    // Nearly every read ends here (#9284).
     if folding().is_none()
         && test_override().is_none()
         && let Some(registered) = REGISTERED.get()
@@ -280,7 +279,7 @@ fn catalog_def(def_id: &str) -> Option<&'static CardDef> {
 
 // R767000: the shipped catalogs a replay folds under.
 
-/// R767000: a shipped catalog version: its definitions, index and kept scripts (`<id>@<version>`, R388).
+/// R767000: a shipped version's definitions, index and kept scripts (`<id>@<version>`, R388).
 pub struct ShippedCatalog {
     version: String,
     defs: Cow<'static, CardDefs>,
@@ -288,7 +287,7 @@ pub struct ShippedCatalog {
     scripts: IndexMap<String, CardScripts, IdHash>,
     /// R1266000: this version's win-rate table.
     win_rates: crate::win_rates::WinRateTable,
-    /// R2173000: this version's lists, if any; its folds read them. R5558000: its level lists too.
+    /// R2173000, R5558000: for its folds, if kept.
     card_lists: Option<CardLists>,
     /// R8973000: its games ran before a copy kept the numbers printed on its card.
     copies_drop_numbers: bool,
@@ -304,27 +303,26 @@ pub struct ShippedCatalog {
     offers_any_price: bool,
     /// R10343017: its games' Marketplace rolled cards, not contracts.
     rolls_market_cards: bool,
-    /// R10343000: the most a Nerf, a fusion or a craft could make a card cost in its games, if less than now.
+    /// R10343000: its cost cap on a Nerf, a fusion or a craft, if less than now.
     card_cost_cap: Option<i32>,
 }
 
-/// R2173000: a shipped version's BUSTED and complicated lists (R1846000), sorted. R5558000: and, where its
-/// file kept them, its Involved, Standard and simple (R5239009) cards; Simple is every card in none of the
-/// four.
+/// R2173000: a shipped version's BUSTED and complicated lists (R1846000), sorted. R5558000: and its Involved,
+/// Standard and simple (R5239009) ones, where kept; Simple is every card in none of the four.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CardLists {
     pub busted: Vec<&'static str>,
     pub complicated: Vec<&'static str>,
-    /// R5558000: the Involved cards; none when the version's file kept none.
+    /// R5558000: `None` when not kept.
     pub involved: Option<Vec<&'static str>>,
     /// R5558000: the Standard cards; likewise.
     pub standard: Option<Vec<&'static str>>,
-    /// R5558000: the simple cards (`is_simple`, R5239009); likewise.
+    /// R5558000, R5239009: likewise.
     pub simple: Option<Vec<&'static str>>,
 }
 
 impl CardLists {
-    /// R2173000, R5558000: these lists, each sorted by id, so the engine finds an id by binary search.
+    /// R2173000, R5558000: sorted by id, for binary search.
     pub fn sorted(mut self) -> CardLists {
         self.busted.sort_unstable();
         self.complicated.sort_unstable();
@@ -339,12 +337,12 @@ impl CardLists {
 }
 
 impl ShippedCatalog {
-    /// R767000: `version`'s catalog with an empty win-rate table (R1266000).
+    /// R767000: with an empty win-rate table (R1266000).
     pub fn new(version: &str, defs: CardDefs, scripts: IndexMap<String, CardScripts>) -> ShippedCatalog {
         ShippedCatalog::over(version, Cow::Owned(defs), scripts)
     }
 
-    /// R767000: as `new`, over definitions already kept for the whole run, borrowed rather than copied.
+    /// R767000: as `new`, borrowing definitions already kept.
     pub fn borrowing(
         version: &str,
         defs: &'static CardDefs,
@@ -487,7 +485,7 @@ impl std::fmt::Debug for ShippedCatalog {
     }
 }
 
-/// R767000: the shipped-catalog finder, set once by `jackioh_cards::register_all()`.
+/// R767000: set once by `jackioh_cards::register_all()`.
 static SHIPPED: OnceLock<fn(&str) -> Option<&'static ShippedCatalog>> = OnceLock::new();
 
 /// R767000: set the shipped-catalog finder, once.
@@ -500,23 +498,21 @@ pub fn register_shipped(find: fn(&str) -> Option<&'static ShippedCatalog>) {
 /// R3538002: the mark in a past id (`<card>@<version>`).
 pub const PAST_ID_MARK: char = '@';
 
-/// R3538000, R3538002: the compiled winrate of record and past versions, set once by
-/// `jackioh_cards::register_all()`.
+/// R3538000, R3538002: past versions and their winrates, set once by `jackioh_cards::register_all()`.
 #[derive(Clone, Copy)]
 pub struct PastVersions {
-    /// Past ids before `version`, oldest first; `past` when asked for the past id `<card>@<version>`
-    /// (R8459000).
+    /// Past ids before `version`, oldest first; `past` when asked for `<card>@<version>` (R8459000).
     pub ids: fn(card: &str, version: &str, past: bool) -> Vec<String>,
     /// A past id's definition, its `id` the past id.
     pub def: fn(past_id: &str) -> Option<&'static CardDef>,
-    /// The definitions of `ids` for a card (not a past id) at `version`, in that order, when they are worked
-    /// out already, as the build's own version's are; `None` leaves it to `ids` and `def` (#9555).
+    /// The definitions of `ids` for a card (not a past id) at `version`, in order, when already worked out,
+    /// as the build's own version's are; `None` leaves it to `ids` and `def` (#9555).
     pub defs: fn(card: &str, version: &str) -> Option<&'static [&'static CardDef]>,
-    /// The script kept for a past id (R767000's covering rule).
+    /// R767000's covering rule.
     pub kept: fn(past_id: &str) -> Option<&'static CardScripts>,
-    /// The winrate row for `card` at or before `version`: `(wins, games)`.
+    /// `(wins, games)` at or before `version`.
     pub record: fn(card: &str, version: &str) -> Option<(i32, i32)>,
-    /// R5558000, R2173000: `version`'s kept lists, sorted, without building its catalog.
+    /// R5558000, R2173000: sorted, without building the catalog.
     pub lists: fn(version: &str) -> Option<&'static CardLists>,
 }
 
@@ -529,8 +525,8 @@ pub fn register_past_versions(versions: PastVersions) {
 
 /// R3538002: split a past id into card and version; `None` otherwise.
 pub fn split_past_id(def_id: &str) -> Option<(&str, &str)> {
-    // Every lookup asks this and nearly no id has the mark, so all its bytes are read at once, with no early
-    // exit, which the compiler turns into a few vector steps.
+    // Every lookup asks this and nearly no id has the mark, so all bytes are read with no early exit, which
+    // the compiler vectorizes.
     let marked = def_id
         .bytes()
         .fold(false, |marked, byte| marked | (byte == PAST_ID_MARK as u8));
@@ -548,18 +544,18 @@ pub fn past_card_of(def_id: &str) -> &str {
     }
 }
 
-/// R9534000: the version of its card a past id is, a fused one's the card it still is (R9157000); `None` for
-/// a card that is up to date.
+/// R9534000: a past id's version, a fused one's being the card it still is (R9157000); `None` for an
+/// up-to-date card.
 pub fn past_version_of(def_id: &str) -> Option<&str> {
     split_past_id(identity_of(def_id)).map(|(_, version)| version)
 }
 
-/// R9534000: a past version's name as the game prints it, its version after it: "Grog [v0.6.7b]".
+/// R9534000: a past version's name as printed: "Grog [v0.6.7b]".
 pub fn versioned_name(name: &str, version: &str) -> String {
     format!("{name} [{version}]")
 }
 
-/// R3538002: the past ids of `def_id`'s card, oldest first (a past id lists earlier ones only).
+/// R3538002: `def_id`'s card's past ids, oldest first (for a past id, only earlier ones).
 pub fn past_ids_of(def_id: &str) -> Vec<String> {
     let (card, version, past) = match split_past_id(def_id) {
         Some((card, version)) => (card, version, true),
@@ -585,7 +581,7 @@ pub fn past_ids_of(def_id: &str) -> Vec<String> {
     }
 }
 
-/// R3538002: the definitions of `past_ids_of(card)`, in its order, for a card's own id.
+/// R3538002: `past_ids_of(card)`'s, in order, for a card's own id.
 fn past_defs_of(card: &str) -> Cow<'static, [&'static CardDef]> {
     #[cfg(feature = "testkit")]
     let overridden = crate::testkit::scenario::past_defs_override().is_some();
@@ -609,7 +605,7 @@ pub fn past_def(def_id: &str) -> Option<&'static CardDef> {
     PAST_VERSIONS.get().and_then(|versions| (versions.def)(def_id))
 }
 
-/// R3538002: the script kept for a past id; none under the testkit's override.
+/// R3538002: none under the testkit's override.
 pub(crate) fn past_scripts(def_id: &str) -> Option<&'static CardScripts> {
     #[cfg(feature = "testkit")]
     if crate::testkit::scenario::past_defs_override().is_some() {
@@ -618,15 +614,15 @@ pub(crate) fn past_scripts(def_id: &str) -> Option<&'static CardScripts> {
     PAST_VERSIONS.get().and_then(|versions| (versions.kept)(def_id))
 }
 
-/// R3538000: the winrate row for `card` at or before `version`, if a provider is registered.
+/// R3538000: at or before `version`.
 pub(crate) fn past_record(card: &str, version: &str) -> Option<(i32, i32)> {
     PAST_VERSIONS
         .get()
         .and_then(|versions| (versions.record)(card, version))
 }
 
-/// R5558000: the card lists `version` kept, for a past id's level: a test's shipped catalog's while one is
-/// set (as `shipped_catalog` reads), else the provider's, which never builds the version's catalog.
+/// R5558000: the lists `version` kept, for a past id's level: a test's shipped catalog's while set (as
+/// `shipped_catalog` reads), else the provider's, which never builds the version's catalog.
 fn kept_lists(version: &str) -> Option<&'static CardLists> {
     if let Some(catalogs) = shipped_override() {
         return catalogs
@@ -648,7 +644,7 @@ fn shipped_override() -> Option<&'static [ShippedCatalog]> {
     None
 }
 
-/// R767000: `version`'s shipped catalog: a test's while set, else the build's.
+/// R767000: a test's while set, else the build's.
 pub fn shipped_catalog(version: &str) -> Option<&'static ShippedCatalog> {
     if let Some(catalogs) = shipped_override() {
         return catalogs.iter().find(|catalog| catalog.version == version);
@@ -656,7 +652,7 @@ pub fn shipped_catalog(version: &str) -> Option<&'static ShippedCatalog> {
     SHIPPED.get().and_then(|find| find(version))
 }
 
-// CLAUDE.md rule 4's scoped exception (R767000): this thread's fold catalog, set for one `with_shipped` call.
+// CLAUDE.md rule 4's scoped exception (R767000): this thread's fold catalog, set for one `with_shipped`.
 thread_local! {
     static FOLDING: Cell<Option<&'static ShippedCatalog>> = const { Cell::new(None) };
 }
@@ -671,18 +667,17 @@ pub(crate) fn folding_script(def_id: &str) -> Option<&'static CardScripts> {
     folding()?.scripts.get(def_id)
 }
 
-/// R8973000: whether a copy keeps the numbers printed on its card, as every game but an older version's fold
-/// (R767000) has it.
+/// R8973000: a copy keeps its card's printed numbers, except in an older version's fold (R767000).
 pub(crate) fn copies_keep_numbers() -> bool {
     !folding().is_some_and(|shipped| shipped.copies_drop_numbers)
 }
 
-/// R9280000: §2.3's cap: `MAX_MANA`, or the folding version's (R767000).
+/// R9280000: §2.3's cap, or the folding version's (R767000).
 pub fn standard_mana_cap() -> i32 {
     folding().map_or(MAX_MANA, |shipped| shipped.mana_cap)
 }
 
-/// R10343000: `cap` (`FUSE_COST_CAP`, `TUNE_COST_CAP` or `CRAFT_MAX_COST`), or the folding version's if lower
+/// R10343000: `cap` (`FUSE_COST_CAP`, `TUNE_COST_CAP`, `CRAFT_MAX_COST`), or the folding version's if lower
 /// (R767000).
 pub fn standard_cost_cap(cap: i32) -> i32 {
     folding()
@@ -695,17 +690,18 @@ pub fn standard_launch_cost() -> i32 {
     folding().map_or(STARSHIP_LAUNCH_COST, |shipped| shipped.launch_cost)
 }
 
-/// R9686003: whether a played card's rank is remembered with its BOOST; not in an older version's fold (R767000).
+/// R9686003: a played card's rank is remembered with its BOOST, except in an older version's fold (R767000).
 pub(crate) fn remembers_boosts() -> bool {
     !folding().is_some_and(|shipped| shipped.remembers_unboosted)
 }
 
-/// R9659000: whether "may attack again" gives back every attack of the turn, as in an older version's fold (R767000).
+/// R9659000: "may attack again" gives back every attack of the turn, only in an older version's fold
+/// (R767000).
 pub(crate) fn refreshes_every_attack() -> bool {
     folding().is_some_and(|shipped| shipped.refreshes_every_attack)
 }
 
-/// R10232001: whether the Marketplace offers cards at any price, as in an older version's fold (R767000).
+/// R10232001: the Marketplace offers cards at any price, only in an older version's fold (R767000).
 pub(crate) fn offers_any_price() -> bool {
     folding().is_some_and(|shipped| shipped.offers_any_price)
 }
@@ -715,8 +711,8 @@ pub(crate) fn rolls_market_cards() -> bool {
     folding().is_some_and(|shipped| shipped.rolls_market_cards)
 }
 
-/// R767000: `run` under `shipped` (`None`: the build's) on this thread, the previous one restored after, even
-/// on panic.
+/// R767000: `run` under `shipped` (`None`: the build's) on this thread; the previous one is restored, even on
+/// panic.
 pub fn with_shipped<T>(shipped: Option<&'static ShippedCatalog>, run: impl FnOnce() -> T) -> T {
     struct Restore(Option<&'static ShippedCatalog>);
     impl Drop for Restore {
@@ -728,12 +724,12 @@ pub fn with_shipped<T>(shipped: Option<&'static ShippedCatalog>, run: impl FnOnc
     run()
 }
 
-// CLAUDE.md rule 4's scoped exception (R2201001, R6369000): this step's hold, set by `with_pool_hold`.
+// CLAUDE.md rule 4's scoped exception (R2201001, R6369000): this step's hold.
 thread_local! {
     static POOL_HOLD: Cell<PoolHold> = const { Cell::new(PoolHold { rarity: false, format: None }) };
 }
 
-/// R2201001, R6369000: a step's pools hold out Legendary and Mythic cards (`rarity`) and prefer `format`.
+/// R2201001, R6369000: leave out Legendary and Mythic (`rarity`); prefer `format`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PoolHold {
     pub rarity: bool,
@@ -769,7 +765,7 @@ pub fn in_pool_format(def: &CardDef) -> bool {
     pool_format().is_none_or(|format| format.holds(def.set))
 }
 
-/// R6369000: the members of `pool` that `fits` when any does, else all of it; untouched with no format.
+/// R6369000: `pool`'s members that `fits`, or all of it when none does or there is no format.
 pub fn prefer_format_by<T>(pool: Vec<T>, fits: impl Fn(&T) -> bool) -> Vec<T> {
     if pool_format().is_none() || !pool.iter().any(&fits) {
         return pool;
@@ -782,13 +778,13 @@ pub fn prefer_format(pool: Vec<&CardDef>) -> Vec<&CardDef> {
     prefer_format_by(pool, |def| in_pool_format(def))
 }
 
-/// R6369000: `pool`'s in-format members, then the rest, in order.
+/// R6369000: in-format first, each in order.
 pub fn split_by_format<'a>(pool: &[&'a CardDef]) -> (Vec<&'a CardDef>, Vec<&'a CardDef>) {
     pool.iter().copied().partition(|def| in_pool_format(def))
 }
 
-/// R6369000: `rng.shuffle(pool)` (then `order`), in a format game each part of `split_by_format` on its own,
-/// fits first, so the front holds every fit before any other card.
+/// R6369000: `rng.shuffle(pool)` (then `order`); in a format game each part of `split_by_format` on its own,
+/// so every fit comes before any other card.
 pub fn shuffle_preferring<'a>(
     rng: &mut Rng,
     pool: &[&'a CardDef],
@@ -818,13 +814,12 @@ pub fn held_out(def: &CardDef) -> bool {
 
 /// R2201001, R6369000: `run` with pools held per `state`'s handicaps and format, the previous hold restored
 /// after (even on panic), so a nested step (the AI's search, the autopilot) reads its own game's. Every
-/// stepping entry point runs under it, and so does the view's Pareto hint (`pareto::pareto_hint_ids`,
-/// R1844001).
+/// stepping entry point runs under it, as does the view's Pareto hint (`pareto::pareto_hint_ids`, R1844001).
 pub fn with_pool_hold<T>(state: &GameState, run: impl FnOnce() -> T) -> T {
     holding(PoolHold::of(state), run)
 }
 
-/// R6369000: `run` with no format, for a pool that is not the catalog's (R4594009's played copies).
+/// R6369000: `run` with no format, for a pool not the catalog's (R4594009's played copies).
 pub fn without_format<T>(run: impl FnOnce() -> T) -> T {
     holding(
         PoolHold {
@@ -858,15 +853,15 @@ pub fn def_of<'a>(state: Option<&'a GameState>, def_id: &str) -> &'a CardDef {
 
 /// "Field Trap counts as Trap" (SPEC §8 #51, #85/R61, R35, R761): the types a pool, filter or query saying
 /// "Trap" reads, lest #18 and #71 drop out. The pure crates' one list: acceptance.rs's
-/// `trap_types_no_pure_crate_spells_out_the_trap_pair` fails on a hand-written pair.
+/// `trap_types_no_pure_crate_spells_out_the_trap_pair` holds it.
 pub const TRAP_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap];
-/// The types standing in a backrow, a Field Trap a Trap too (SPEC §8 #51, #85/R61, R35, R5865704), read as a
-/// set; the order is the badge's "Trap or Field Spell". acceptance.rs's
+/// The backrow's types, a Field Trap a Trap too (SPEC §8 #51, #85/R61, R35, R5865704), read as a set; the
+/// order is the badge's "Trap or Field Spell". acceptance.rs's
 /// `backrow_types_no_pure_crate_spells_out_the_backrow_triple` fails on a hand-written triple.
 pub const BACKROW_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap, CardType::FieldSpell];
 
-/// R65 outside play: an embiggen card costs its base price, an X-cost card 0. Every pool and filter on a
-/// *definition* reads this; in play, `mana::effective_cost`.
+/// R65 outside play: an embiggen card costs its base price, an X-cost card 0. Pools and filters on a
+/// *definition* read this; in play, `mana::effective_cost`.
 pub fn query_cost(def: &CardDef) -> i32 {
     match def.cost {
         CardCost::X => 0,
@@ -876,7 +871,7 @@ pub fn query_cost(def: &CardDef) -> i32 {
 }
 
 /// §5.1's `catalog.query({type, cost, costRange, tags, notTags, rarity, set, excludeDefId})` plus identity
-/// fields, each narrowing; `{}` is every non-token card (R380).
+/// fields, each narrowing; `{}` is every non-token (R380).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -897,7 +892,7 @@ pub struct CatalogQueryArgs {
     /// R1444: only Luck-based cards (Meditative #101).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub luck_based: Option<bool>,
-    /// R1178001: `true` asks for embiggen cards only, `false` forbids them (Meditative+ #22, #23).
+    /// R1178001: embiggen cards only, or none (Meditative+ #22, #23).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub embiggen: Option<bool>,
     /// R1080: the printed base attack and health asked for.
@@ -917,57 +912,55 @@ pub struct CatalogQueryArgs {
     /// Catalog ids named card by card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub def_id: Option<OneOrMany<String>>,
-    /// §5.1: `true` asks for tokens only, `false` forbids them.
+    /// §5.1: tokens only, or none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token: Option<bool>,
-    /// R1221: `true` asks for Tribute-cost cards only, `false` forbids them.
+    /// R1221: Tribute-cost cards only, or none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tribute: Option<bool>,
-    /// R1846000: `true` asks for BUSTED cards only (`is_busted`), `false` forbids them. R5558000: `true`
-    /// is `complexity: "Busted"`.
+    /// R1846000: BUSTED cards only, or none. R5558000: `true` is `complexity: "Busted"`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub busted: Option<bool>,
-    /// R1846000: likewise for complicated cards (`is_complicated`). R5558000: `true` is
-    /// `complexity: ["Complicated", "Busted"]`.
+    /// R1846000: likewise for `is_complicated`. R5558000: `true` is `complexity: ["Complicated", "Busted"]`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub complicated: Option<bool>,
-    /// R5558000: only cards whose level (`complexity_of`) is one of these; a card with none (fused,
-    /// crafted, unlisted) never matches.
+    /// R5558000: only these levels (`complexity_of`); a card with none (fused, crafted, unlisted) never
+    /// matches.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub complexity: Option<OneOrMany<Complexity>>,
-    /// R1846001: `true` widens a set-less pool to every set (R380, R1420), single-player ones too.
+    /// R1846001: `true` widens a set-less pool to every set (R380, R1420), single-player too.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub every_set: Option<bool>,
-    /// R1859005: `true` asks for `dealsDamage` cards only (R1748001), `false` forbids them.
+    /// R1859005: `dealsDamage` cards only (R1748001), or none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deals_damage: Option<bool>,
-    /// R1878000: prints all these keywords on its base face (R1080); gained ones do not count.
+    /// R1878000: its base face prints all these keywords (R1080); gained ones do not count.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keywords: Option<Vec<KeywordKind>>,
-    /// R3134001: only cards whose base face has this turn hook (`has_turn_hook`; Meditative #9).
+    /// R3134001: the base face has this hook (Meditative #9).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turn_hook: Option<TurnHookFilter>,
-    /// R3538001: only cards whose tier of record is one of these.
+    /// R3538001: only these tiers of record.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tier: Option<OneOrMany<CardTier>>,
-    /// R3538002: `also` adds past versions; `only` draws them alone.
+    /// R3538002: `also` adds past versions; `only` draws just them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub past: Option<PastPool>,
-    /// R3558005: only cards whose English name holds this, case-insensitively.
+    /// R3558005: case-insensitive, in the English name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name_contains: Option<String>,
-    /// R3566007: `true` asks for cast-on-draw cards, `false` forbids them.
+    /// R3566007: cast-on-draw cards only, or none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cast_on_draw: Option<bool>,
-    /// R3869003: only cards whose first declared target has this aim outright (Stinkyscape #143); an unset
-    /// aim (R656) matches neither.
+    /// R3869003: the first declared target has this aim outright (Stinkyscape #143); an unset aim (R656)
+    /// never matches.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aim: Option<TargetAim>,
-    /// R5239002 (FvH #100): only cards with one of these hooks (`has_hook`).
+    /// R5239002 (FvH #100): any of these hooks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hooks: Option<Vec<HookFilter>>,
-    /// R5239002: the card must also match one of these queries, each by its own fields (`sub_query_matches`);
-    /// empty matches nothing.
+    /// R5239002: must also match one of these, each by its own fields (`sub_query_matches`); empty matches
+    /// nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub any_of: Option<Vec<CatalogQueryArgs>>,
 }
@@ -996,7 +989,7 @@ fn has_hook(def: &CardDef, which: HookFilter) -> bool {
     })
 }
 
-/// R5239002: whether a card the outer query passed matches one `anyOf` entry by the fields it names.
+/// R5239002: a card the outer query passed matches this `anyOf` entry by the fields it names.
 fn sub_query_matches(def: &CardDef, sub: &CatalogQueryArgs) -> bool {
     if sub.set.is_some() {
         return matches_query(def, sub, true);
@@ -1017,9 +1010,8 @@ string_union! {
 }
 
 string_union! {
-    /// R5558000: a card's complexity level by R1846000's code lines (`complexity_of`), simplest first, each
-    /// up to its `*_CODE_LINES` bound, a card on a bound on the lower level. Not `CardTier`, the win-rate
-    /// tier (R3538001).
+    /// R5558000: a card's level by R1846000's code lines, simplest first; a card on a `*_CODE_LINES` bound is
+    /// on the lower level. Not `CardTier`, the win-rate tier (R3538001).
     pub enum Complexity {
         Simple = "Simple",
         Standard = "Standard",
@@ -1055,7 +1047,7 @@ fn has_turn_hook(def: &CardDef, which: TurnHookFilter) -> bool {
     })
 }
 
-/// R1221: whether the base face's `tribute` flag is set, or R7203032's Tribute X.
+/// R1221: the base face's `tribute` flag, or R7203032's Tribute X.
 fn has_tribute_cost(def: &CardDef) -> bool {
     crate::scripts::registered_entry(&def.id)
         .map(|entry| {
@@ -1068,7 +1060,7 @@ fn has_tribute_cost(def: &CardDef) -> bool {
         .unwrap_or(false)
 }
 
-/// R3869003: the aim the base face's first target declares outright (`TargetDecl.aim`), if any.
+/// R3869003: the base face's first target's.
 fn declared_aim(def: &CardDef) -> Option<TargetAim> {
     crate::scripts::registered_entry(&def.id)
         .and_then(|entry| entry.base.targets.first().and_then(|target| target.aim))
@@ -1092,7 +1084,7 @@ fn as_list<T: PartialEq>(value: &Option<OneOrMany<T>>) -> &[T] {
     }
 }
 
-/// §5.1: random pools hold no tokens unless the card names the pool (Token tag or rarity, `token: true`,
+/// §5.1: random pools hold no tokens unless the card names them (Token tag or rarity, `token: true`,
 /// `defId`); `withTokens` (R382) adds them beside cards.
 fn asks_for_tokens(args: &CatalogQueryArgs) -> bool {
     if let Some(token) = args.token {
@@ -1111,7 +1103,7 @@ fn asks_for_tokens(args: &CatalogQueryArgs) -> bool {
 }
 
 /// R382: a Fruit pool holds the five Grapes (`GRAPE_ODDS`) and the Tokens made "to be generated by any Fruit
-/// card", no other Fruit token. A `POOL_TOKEN_TAGS` pool holds its tag's tokens (R1421).
+/// card", no other Fruit token. A `POOL_TOKEN_TAGS` pool holds its tag's (R1421).
 fn tag_pool_takes_token(args: &CatalogQueryArgs, def: &CardDef) -> bool {
     let asked = args
         .tags
@@ -1128,25 +1120,25 @@ fn tag_pool_takes_token(args: &CatalogQueryArgs, def: &CardDef) -> bool {
 /// R1444: the text that flips a coin, lower-cased.
 pub const COIN_FLIP_WORDS: &str = "flip a coin";
 
-/// MD-G1, R1444: prints Lucky on a face (§6.1) or flips a coin (R1440); granted Lucky (R1438) never counts.
+/// MD-G1, R1444: prints Lucky on a face (§6.1) or flips a coin (R1440), never granted Lucky (R1438).
 pub fn is_luck_based(def: &CardDef) -> bool {
     [&def.base, &def.radiant].into_iter().any(|face| {
         has_keyword(&face.keywords, KeywordKind::Lucky) || face.text.to_lowercase().contains(COIN_FLIP_WORDS)
     })
 }
 
-/// R1178001: whether the printed cost has two prices (`CardCost::Embiggen`), whatever an instance costs.
+/// R1178001: the printed cost has two prices, whatever an instance costs.
 pub fn is_embiggen_card(def: &CardDef) -> bool {
     matches!(def.cost, CardCost::Embiggen { .. })
 }
 
-/// R5694001: the text that offers a pick of outcomes (R81), lower-cased.
+/// R5694001: the text offering a pick of outcomes (R81), lower-cased.
 pub const CHOOSE_ONE_WORDS: &str = "choose one";
 
 /// R5694001: the text that rolls a die, lower-cased.
 pub const DIE_ROLL_WORDS: &str = "-sided die";
 
-/// R5694001: what a sentence of a card's text that casts a Call to Chaos names, lower-cased.
+/// R5694001: what a sentence casting a Call to Chaos names, lower-cased.
 pub const CAST_WORD: &str = "cast";
 pub const CALL_TO_CHAOS_WORDS: &str = "call to chaos";
 
@@ -1174,7 +1166,7 @@ pub fn rolls_dice_or_coins(def: &CardDef) -> bool {
     is_luck_based(def) || rolls_a_die(def)
 }
 
-/// R5694001: whether the card is a Call to Chaos (its tag) or a sentence of either face's text casts one.
+/// R5694001: a Call to Chaos by tag, or a sentence of either face casts one.
 pub fn casts_call_to_chaos(def: &CardDef) -> bool {
     def.tags.contains(&Tag::CallToChaos)
         || face_texts(def).iter().any(|text| {
@@ -1190,7 +1182,7 @@ pub fn prints_crit(def: &CardDef) -> bool {
         .any(|face| has_keyword(&face.keywords, KeywordKind::Crit))
 }
 
-/// R8856001: the cards whose own printed chance, range or random list the record is told of, with no Call to
+/// R8856001: cards whose own printed chance, range or random list the record is told of, with no Call to
 /// Chaos, coin, "-sided die" or Crit in their words.
 pub const CHANCE_DEF_IDS: [&str; 48] = [
     "battlegrounds-050",
@@ -1243,7 +1235,7 @@ pub const CHANCE_DEF_IDS: [&str; 48] = [
     "vainglorious-206",
 ];
 
-/// R8850003: whether the definition rolls outcomes the statistics read.
+/// R8850003: outcomes the statistics read.
 pub fn rolls_outcomes(def: &CardDef) -> bool {
     CHANCE_DEF_IDS.contains(&def.id.as_str())
         || def.tags.contains(&Tag::CallToChaos)
@@ -1261,8 +1253,8 @@ pub fn has_several_outcomes(def: &CardDef) -> bool {
         || rolls_outcomes(def)
 }
 
-/// R674, R1857001: cards only a rule makes, in no deck or unnamed pool: Glitch (R673) and the Dormant
-/// Starship (R1852000); the rare rolls' (R8190008, R8566018).
+/// R674, R1857001: only a rule makes these, in no deck or unnamed pool: Glitch (R673), the Dormant Starship
+/// (R1852000), the rare rolls' (R8190008, R8566018).
 pub const RULE_MADE_DEF_IDS: [&str; 6] = [
     GLITCH_DEF_ID,
     DORMANT_STARSHIP_DEF_ID,
@@ -1277,8 +1269,8 @@ pub fn made_by_a_rule(def: &CardDef) -> bool {
     RULE_MADE_DEF_IDS.contains(&def.id.as_str())
 }
 
-/// R3538002, R9157000: whether a query's `entry` names `def_id`: the id itself, or the card it is
-/// (`identity_of`), a past id's included.
+/// R3538002, R9157000: `entry` names `def_id`: the id itself, or the card it is (`identity_of`), a past id's
+/// too.
 fn names_card(entry: &str, def_id: &str) -> bool {
     let own = identity_of(def_id);
     entry == def_id
@@ -1287,7 +1279,7 @@ fn names_card(entry: &str, def_id: &str) -> bool {
             && (entry == own || (split_past_id(entry).is_none() && past_card_of(own) == entry)))
 }
 
-/// The plain fields `matches_query` compares, asked first: most of the catalog falls here.
+/// The plain fields, asked first: most of the catalog falls here.
 fn may_match(def: &CardDef, args: &CatalogQueryArgs) -> bool {
     fn holds<T: PartialEq>(asked: &Option<OneOrMany<T>>, own: &T) -> bool {
         let asked = as_list(asked);
@@ -1303,11 +1295,11 @@ fn may_match(def: &CardDef, args: &CatalogQueryArgs) -> bool {
 }
 
 fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -> bool {
-    // R674: Glitch is in no pool, even one taking every token (R673). R1857001: nor the Dormant Starship.
+    // R674, R673: Glitch is in no pool, even of every token. R1857001: nor the Dormant Starship.
     if made_by_a_rule(def) && !as_list(&args.def_id).contains(&def.id) {
         return false;
     }
-    // R2201001: held pools leave out Legendary and Mythic; a one-card `defId` lookup is not held.
+    // R2201001: held pools leave out Legendary and Mythic; a one-card `defId` lookup does not.
     if held_out(def) && as_list(&args.def_id).len() != 1 {
         return false;
     }
@@ -1330,7 +1322,7 @@ fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -
     }
     let sets = as_list(&args.set);
     if sets.is_empty() {
-        // R1420: a pool naming no set or `defId` draws from shipping sets. R1846001: `everySet` adds the
+        // R1420: a pool naming no set or `defId` draws from shipping sets. R1846001: `everySet` adds
         // single-player ones.
         if as_list(&args.def_id).is_empty() && !set_is_open(def.set) && !every_set_takes(args, def.set) {
             return false;
@@ -1339,7 +1331,7 @@ fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -
         return false;
     }
 
-    // R3538002: a card id in `defId` names its past ids too, and R9157000 the card with others fused in.
+    // R3538002: `defId` names a card's past ids too, and R9157000 the card with others fused in.
     let def_ids = as_list(&args.def_id);
     if !def_ids.is_empty() && !def_ids.iter().any(|entry| names_card(entry, &def.id)) {
         return false;
@@ -1394,7 +1386,7 @@ fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -
     {
         return false;
     }
-    // R5558000: `busted` and `complicated` alias levels of `complexity_of`; `false` forbids them.
+    // R5558000: `busted` and `complicated` alias `complexity_of` levels; `false` forbids them.
     if let Some(wanted) = args.busted
         && is_busted(&def.id) != wanted
     {
@@ -1494,8 +1486,8 @@ pub fn self_def_ids(state: Option<&GameState>, def_id: &str) -> Vec<String> {
     }
 }
 
-/// R179: the ingredient ids a fused id names, split at top-level `+`, Radiant marks dropped (R469);
-/// `fuse::fused_ingredients` adds R77's minimum.
+/// R179: the ingredient ids a fused id names, Radiant marks dropped (R469); `fuse::fused_ingredients` adds
+/// R77's minimum.
 pub fn fused_id_parts(state: Option<&GameState>, def_id: &str) -> Option<Vec<String>> {
     fused_id_specs(state, def_id).map(|specs| specs.into_iter().map(|spec| spec.def_id).collect())
 }
@@ -1503,7 +1495,7 @@ pub fn fused_id_parts(state: Option<&GameState>, def_id: &str) -> Option<Vec<Str
 /// R468: the mark after `t-<n>:` in a digest id.
 pub const FUSED_DIGEST_MARK: &str = "#";
 
-/// R469: the mark of a Radiant ingredient in a readable fused id.
+/// R469: marks a Radiant ingredient in a readable fused id.
 pub const RADIANT_INGREDIENT_MARK: &str = "*";
 
 /// `/^t-\d+:/`'s length, or `None` for a non-fused id.
@@ -1516,7 +1508,7 @@ pub fn fused_head_len(def_id: &str) -> Option<usize> {
     Some("t-".len() + digits + 1)
 }
 
-/// R9157000: marks a readable fused id's kept ingredient, and precedes a digest id's identity.
+/// R9157000: marks a readable fused id's kept ingredient; precedes a digest id's identity.
 pub const KEPT_INGREDIENT_MARK: &str = "!";
 
 /// R468: whether a fused id is a digest.
@@ -1536,7 +1528,6 @@ pub(crate) fn copy_spec(entry: &FusedIngredient) -> FusedIngredient {
     }
 }
 
-/// One part of a readable fused id, bare of parentheses and marks.
 #[derive(Clone, Copy)]
 struct SpelledIngredient<'a> {
     def_id: &'a str,
@@ -1544,8 +1535,8 @@ struct SpelledIngredient<'a> {
     kept: bool,
 }
 
-/// R179, R469, R9157000: a readable fused id's parts, split at top-level `+`; `None` for a digest, an
-/// empty part or an id no Fuse minted.
+/// R179, R469, R9157000: a readable fused id split at top-level `+`; `None` for a digest, an empty part or an
+/// id no Fuse minted.
 fn spelled_ingredients(def_id: &str) -> Option<Vec<SpelledIngredient<'_>>> {
     let head = fused_head_len(def_id)?;
     if is_digest_id(def_id) {
@@ -1589,8 +1580,8 @@ fn spelled_ingredients(def_id: &str) -> Option<Vec<SpelledIngredient<'_>>> {
     Some(parts)
 }
 
-/// R179, R468, R469: a fused id's ingredients in order, marks kept; a digest reads its definition's
-/// `ingredients` (`None` without one).
+/// R179, R468, R469: a fused id's ingredients in order, marks kept; a digest reads its definition's (`None`
+/// without one).
 pub fn fused_id_specs(state: Option<&GameState>, def_id: &str) -> Option<Vec<FusedIngredient>> {
     if is_digest_id(def_id) {
         let known = find_def(state, def_id)?.ingredients.as_ref()?;
@@ -1636,7 +1627,7 @@ pub fn identity_of(def_id: &str) -> &str {
     }
 }
 
-/// R9157000: whether `def_id` is card `wanted`, fused into or not. A fused `wanted` names itself alone.
+/// R9157000: `def_id` is card `wanted`, fused into or not. A fused `wanted` names only itself.
 pub fn is_card(def_id: &str, wanted: &str) -> bool {
     def_id == wanted || identity_of(def_id) == wanted
 }
@@ -1667,7 +1658,7 @@ pub fn excluding_def_id(
     }
 }
 
-/// §5's index as a number (SURFACE §4.4.4), token indexes last.
+/// §5's index as a number (SURFACE §4.4.4), tokens last.
 pub(crate) fn index_rank(index: &str) -> f64 {
     match index.parse::<f64>() {
         Ok(parsed) if parsed.is_finite() => parsed,
@@ -1675,7 +1666,7 @@ pub(crate) fn index_rank(index: &str) -> f64 {
     }
 }
 
-/// B2.2: a set's place in `CATALOG_SETS` (R1420); unnamed sets last.
+/// B2.2: `CATALOG_SETS` order (R1420); unnamed sets last.
 fn set_rank(set: SetName) -> usize {
     CATALOG_SETS
         .iter()
@@ -1693,25 +1684,24 @@ fn previewed(_set: SetName) -> bool {
     false
 }
 
-/// R1420: whether set-less pools and decks take `set`: shipping, or a testkit preview.
+/// R1420: shipping, or a testkit preview.
 pub fn set_is_open(set: SetName) -> bool {
     set_ships(set) || previewed(set)
 }
 
-/// R1420, §2.6, §9.4 L3: whether a definition may be in a deck: a non-Token card of an open set, not
-/// rule-made (R1857001).
+/// R1420, §2.6, §9.4 L3: may be in a deck: a non-Token card of an open set, not rule-made (R1857001).
 pub fn deckable(def: &CardDef) -> bool {
     !def.is_token() && !made_by_a_rule(def) && set_is_open(def.set)
 }
 
-/// R1420: the given catalog's `deckable` definitions in its own order, unsorted (R767000).
+/// R1420, R767000: in `catalog`'s own order.
 pub fn deckable_pool(catalog: &CardDefs) -> impl Iterator<Item = &CardDef> {
     catalog.values().filter(|def| deckable(def))
 }
 
 /// R2204001, R2511001: the key a catalog Discover offers once; a definition naming its Core original
 /// (`CardDef.snapshot_of`) shares it, as the v0.5.5–v0.5.7 catalogs do for Training Grounds #41–#60, so their
-/// replays (R767000) offer what their games did. Decks hold both (R2511001).
+/// replays (R767000) offer the same. Decks hold both (R2511001).
 pub fn pair_key(def: &CardDef) -> &str {
     def.snapshot_of.as_deref().unwrap_or(&def.id)
 }
@@ -1730,7 +1720,7 @@ fn pool_order(a: &CardDef, b: &CardDef) -> Ordering {
     if set_a != set_b {
         return set_a.cmp(&set_b);
     }
-    // Compared, not subtracted: `Infinity - Infinity` is NaN, breaking the total order (R58, R60, §9.3).
+    // Compared, not subtracted: `Infinity - Infinity` is NaN, breaking the order (R58, R60, §9.3).
     let rank_a = index_rank(&a.index);
     let rank_b = index_rank(&b.index);
     if rank_a != rank_b {
@@ -1746,7 +1736,7 @@ fn pool_order(a: &CardDef, b: &CardDef) -> Ordering {
     a.id.cmp(&b.id)
 }
 
-/// R6369000: `query` before the format is preferred, for a draw that tops up past it or filters first.
+/// R6369000: before `prefer_format`, for a draw that tops up past it or filters first.
 pub fn query_whole(args: &CatalogQueryArgs) -> Vec<&'static CardDef> {
     let tokens_allowed = asks_for_tokens(args);
     let mut pool: Vec<&'static CardDef> = if args.past == Some(PastPool::Only) {
@@ -1791,8 +1781,7 @@ pub fn query_whole(args: &CatalogQueryArgs) -> Vec<&'static CardDef> {
 
 // Grapes (C+ #65, #66; R382)
 
-/// R960: one weighted match-rng roll over `table`; `lucky` extra rolls (§6.1 Lucky X) keep the later, better
-/// entry.
+/// R960: one weighted match-rng roll; `lucky` extra rolls (§6.1 Lucky X) keep the later, better entry.
 pub fn roll_weighted(rng: &mut Rng, table: &[RollOdds], lucky: i32) -> String {
     // R2201001: a held game drops held entries and rolls the rest.
     let mut kept: Vec<RollOdds>;
@@ -1809,7 +1798,7 @@ pub fn roll_weighted(rng: &mut Rng, table: &[RollOdds], lucky: i32) -> String {
     } else {
         table
     };
-    // R6369000: then entries outside the format, unless none is left.
+    // R6369000: in-format entries, unless none is left.
     let table = if pool_format().is_some() {
         kept = prefer_format_by(table.to_vec(), |entry| {
             find_def(None, entry.def_id).is_some_and(in_pool_format)
@@ -1844,8 +1833,8 @@ pub fn roll_grape(rng: &mut Rng, lucky: i32) -> String {
     roll_weighted(rng, GRAPE_ODDS, lucky)
 }
 
-/// R7776000: one random Minion's id, a weighted roll of `MINION_ODDS` at net luck `lucky` (worst to best, so
-/// luck above 0 keeps the rarer; R960, R987).
+/// R7776000: a random Minion's id off `MINION_ODDS`, worst to best, so net luck above 0 keeps the rarer
+/// (R960, R987).
 pub fn roll_minion(rng: &mut Rng, lucky: i32) -> String {
     roll_weighted(rng, MINION_ODDS, lucky)
 }
@@ -1903,7 +1892,7 @@ pub fn least_drawn<'a>(pool: &[&'a CardDef], tally: &DrawTally) -> Vec<&'a CardD
         .collect()
 }
 
-/// R6369000: the least-drawn fits, unless a card outside the format is drawn fewer times.
+/// R6369000: the least-drawn fits, unless a card outside the format is drawn less.
 pub fn least_drawn_preferring<'a>(pool: &[&'a CardDef], tally: &DrawTally) -> Vec<&'a CardDef> {
     if pool_format().is_none() {
         return least_drawn(pool, tally);
@@ -1918,8 +1907,8 @@ pub fn least_drawn_preferring<'a>(pool: &[&'a CardDef], tally: &DrawTally) -> Ve
     }
 }
 
-/// R3563000: draw one card, evenly among the least-drawn with unique draws, else `rng.pick`. R6369000: the
-/// format's fits first (`least_drawn_preferring`), so a run tops up past them once they are drawn.
+/// R3563000: one card, evenly among the least-drawn with unique draws, else `rng.pick`. R6369000: the
+/// format's fits first, so a run tops up past them once they are drawn.
 pub fn pick_unique<'a>(rng: &mut Rng, pool: &[&'a CardDef], tally: &mut DrawTally) -> Option<&'a CardDef> {
     if !unique_draws() {
         if pool_format().is_some() {
@@ -1933,8 +1922,8 @@ pub fn pick_unique<'a>(rng: &mut Rng, pool: &[&'a CardDef], tally: &mut DrawTall
     Some(picked)
 }
 
-/// R382: `rng.pick`, a Grape re-rolled on `GRAPE_ODDS` (one extra draw); a hand or deck caller passes
-/// `glitch` for R673.
+/// R382: `rng.pick`, a Grape re-rolled on `GRAPE_ODDS` (one extra draw); hand and deck callers pass `glitch`
+/// (R673).
 pub fn pick_generated<'a>(
     rng: &mut Rng,
     pool: &[&'a CardDef],
@@ -1943,7 +1932,7 @@ pub fn pick_generated<'a>(
     pick_generated_unique(rng, pool, glitch, &mut DrawTally::new())
 }
 
-/// R3563000: `pick_generated` through the tally, counting the pick before R382's and R673's rolls.
+/// R3563000: the tally counts the pick before R382's and R673's rolls.
 pub fn pick_generated_unique<'a>(
     rng: &mut Rng,
     pool: &[&'a CardDef],
@@ -1978,15 +1967,15 @@ pub fn glitch_or_not<'a>(rng: &mut Rng, def: &'a CardDef, glitch: &GlitchOdds) -
     find_def(None, GLITCH_DEF_ID).unwrap_or(def)
 }
 
-/// R8190000: whether the engine's rare rolls draw: only under a catalog holding Cosmic Jade.
+/// R8190000: only under a catalog holding Cosmic Jade.
 pub fn rare_rolls_open(state: &GameState) -> bool {
     find_def(Some(state), crate::config::COSMIC_JADE_DEF_ID).is_some()
 }
 
 // R1846000: card metrics (Stinkyscape #109, #111).
 
-/// R1846000: the compiled card metrics: each script's code lines (code above its tests), the two lists and
-/// the extra-turn cards (#3116), sorted by id.
+/// R1846000: the compiled metrics: each script's code lines (above its tests), the two lists and the
+/// extra-turn cards (#3116), sorted by id.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CardMetrics {
     /// Each script's code lines, by catalog id.
@@ -1995,20 +1984,19 @@ pub struct CardMetrics {
     pub busted: &'static [&'static str],
     /// Complicated: over `COMPLICATED_CODE_LINES`.
     pub complicated: &'static [&'static str],
-    /// #3116, R846: cards whose script owes an extra turn (the AI prices them).
+    /// #3116, R846: the AI prices them.
     pub extra_turn_cards: &'static [&'static str],
 }
 
 /// R1846000: the compiled card metrics.
 static METRICS: OnceLock<CardMetrics> = OnceLock::new();
 
-/// R1846000: register the compiled metrics, once; tests use `testkit::register_code_lines`.
+/// R1846000: tests use `testkit::register_code_lines`.
 pub fn register_card_metrics(metrics: CardMetrics) {
     let _ = METRICS.set(metrics);
 }
 
-/// R1846000: the card metrics, the testkit's first. R2173000: a fold's lists are its shipped catalog's when
-/// kept.
+/// R1846000: the testkit's first. R2173000: a fold's lists are its shipped catalog's when kept.
 pub fn card_metrics() -> CardMetrics {
     let build = build_card_metrics();
     match folding().and_then(|shipped| shipped.card_lists.as_ref()) {
@@ -2045,7 +2033,7 @@ pub fn is_busted(def_id: &str) -> bool {
     complexity_of(def_id) == Some(Complexity::Busted)
 }
 
-/// R1846000: whether the script is over `COMPLICATED_CODE_LINES`; R5558000's Complicated or Busted.
+/// R1846000, R5558000: BUSTED too.
 pub fn is_complicated(def_id: &str) -> bool {
     matches!(
         complexity_of(def_id),
@@ -2053,7 +2041,7 @@ pub fn is_complicated(def_id: &str) -> bool {
     )
 }
 
-/// R5558000: the level of `lines` code lines; a script on a bound is on the lower level.
+/// R5558000: a script on a bound is on the lower level.
 pub fn complexity_of_lines(lines: usize) -> Complexity {
     use crate::config::{
         BUSTED_CODE_LINES, COMPLICATED_CODE_LINES, SIMPLE_LEVEL_CODE_LINES, STANDARD_LEVEL_CODE_LINES,
@@ -2071,9 +2059,9 @@ pub fn complexity_of_lines(lines: usize) -> Complexity {
     }
 }
 
-/// R5558000: the level `lists` give `def_id`. Lists holding only the BUSTED and complicated two (a version
-/// before the levels) say only that a card in neither is at most Involved, so `fallback` is capped there;
-/// with no `fallback` (a fused or crafted id) there is none.
+/// R5558000: the level `lists` give `def_id`. Lists of only the BUSTED and complicated two (a version before
+/// the levels) say only that a card in neither is at most Involved, so `fallback` is capped there; with no
+/// `fallback` (a fused or crafted id) there is none.
 fn level_in(lists: &CardLists, def_id: &str, fallback: Option<Complexity>) -> Option<Complexity> {
     let holds = |list: &[&str]| list.binary_search(&def_id).is_ok();
     if holds(&lists.busted) {
@@ -2090,8 +2078,8 @@ fn level_in(lists: &CardLists, def_id: &str, fallback: Option<Complexity>) -> Op
     }
 }
 
-/// R5558000: a definition's level by R1846000's code lines; `None` where `code_lines_of` is. Under a fold
-/// (R2173000), the kept lists' level; a past id (R3538002), its version's kept level, else its card's now.
+/// R5558000: a level by R1846000's code lines; `None` where `code_lines_of` is. Under a fold (R2173000), the
+/// kept lists'; a past id (R3538002), its version's kept level, else its card's now.
 pub fn complexity_of(def_id: &str) -> Option<Complexity> {
     if let Some((card, version)) = split_past_id(def_id) {
         let current = complexity_of(card);
@@ -2118,8 +2106,8 @@ pub fn simplest_level(pool: &[&CardDef]) -> Option<Complexity> {
         .or_else(|| levels.iter().min().copied())
 }
 
-/// R5239009 (FvH #114): whether the script is at most `SIMPLE_CODE_LINES` (R1846000); unlisted is not.
-/// R5558000: under a fold whose version kept its simple list, that list's.
+/// R5239009 (FvH #114): at most `SIMPLE_CODE_LINES` (R1846000); unlisted is not. R5558000: a fold reads its
+/// version's simple list, if kept.
 pub fn is_simple(def_id: &str) -> bool {
     if let Some(simple) = folding()
         .and_then(ShippedCatalog::card_lists)
@@ -2130,7 +2118,7 @@ pub fn is_simple(def_id: &str) -> bool {
     code_lines_of(def_id).is_some_and(|lines| lines <= crate::config::SIMPLE_CODE_LINES)
 }
 
-/// #3116, R846: whether the script owes an extra turn (the build's list, even folding).
+/// #3116, R846: the build's list, even folding.
 pub fn is_extra_turn_card(def_id: &str) -> bool {
     build_card_metrics()
         .extra_turn_cards
@@ -2158,7 +2146,7 @@ mod tests {
     use crate::win_rates::{WinRateRow, WinRateTable, win_rate_of_record};
     use crate::wire::{CardDef, CardDefs};
 
-    /// The providers' one card and version, unique in this binary.
+    /// Unique in this binary.
     const CARD: &str = "provided-card";
     const SHIPPED_VERSION: &str = "provided-v1";
 
@@ -2300,8 +2288,7 @@ mod tests {
         assert_eq!(hashes.len(), ids.len());
     }
 
-    /// `finish` spreads every byte: a thousand ids fill as many of 1024 buckets as a random hash (632; these
-    /// 634).
+    /// A thousand ids fill as many of 1024 buckets as a random hash (632; these 634).
     #[test]
     fn the_id_hasher_spreads_ids_over_a_tables_low_bits() {
         let mut buckets: Vec<u64> = (0..1000)
@@ -2312,7 +2299,7 @@ mod tests {
         assert!(buckets.len() >= 550, "{} buckets", buckets.len());
     }
 
-    /// Each write folds in, remainder length too, so `ab` and `ab` plus a zero byte differ.
+    /// The remainder's length folds in too, so `ab` and `ab` plus a zero byte differ.
     #[test]
     fn every_write_of_the_id_hasher_folds_its_value_in() {
         assert_ne!(hash_of(1u8), hash_of(2u8));

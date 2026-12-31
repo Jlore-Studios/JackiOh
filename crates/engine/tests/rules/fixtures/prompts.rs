@@ -1,5 +1,4 @@
-//! Prompt and movement fixtures, Classic and Classic+ engine halves (docs/classic-sets.md B5 E13, E16, E17,
-//! E18, E26).
+//! Classic and Classic+ prompt and movement fixtures (docs/classic-sets.md B5 E13, E16, E17, E18, E26).
 
 use std::sync::LazyLock;
 
@@ -65,7 +64,7 @@ pub fn prize() -> CardDef {
     unit(3101, "prize", 1, 1, json!({}))
 }
 
-/// Classic #8 Pickle: the opponent picks thrice, from their hand for "discard".
+/// Classic #8: the opponent picks thrice, from their hand for "discard".
 pub fn pickle() -> CardDef {
     def(3102, "pickle", "Spell", json!({ "cost": 1 }))
 }
@@ -221,7 +220,7 @@ fn quiz_script() -> Script {
     }
 }
 
-/// Classic+ #62 KY's Papaya's cell half: a cell a lane, "done" after the first.
+/// Classic+ #62's cell half: a cell a lane, "done" after the first.
 pub fn papaya() -> CardDef {
     def(3106, "papaya", "Spell", json!({ "cost": 1 }))
 }
@@ -290,7 +289,7 @@ fn papaya_script() -> Script {
     }
 }
 
-/// Classic #90 In Too Deep's reward half: asked on the opponent's draw.
+/// Classic #90's reward half: asked on the opponent's draw.
 pub fn quest() -> CardDef {
     def(3107, "quest", "Field Spell", json!({ "cost": 1 }))
 }
@@ -387,7 +386,7 @@ pub fn acquire_scripts() -> CardScripts {
     }
 }
 
-/// Classic #44 Back from the GY: graveyard Units costing (5) or less in all, summoned.
+/// Classic #44: graveyard Units costing (5) or less in all, summoned.
 pub fn back_from_gy() -> CardDef {
     def(3109, "back-from-gy", "Spell", json!({ "cost": 1 }))
 }
@@ -422,7 +421,7 @@ fn back_script() -> Script {
 
 // E17: the opponent's hand as options
 
-/// Classic #11 Mind Melt (SPEC §8.6): exiles a picked card of their hand; Radiant, all of a picked cost.
+/// Classic #11 (SPEC §8.6): exiles a picked card of their hand; Radiant, all of a picked cost.
 pub fn mind_melt() -> CardDef {
     def(3110, "mind-melt", "Spell", json!({ "cost": 1 }))
 }
@@ -466,7 +465,7 @@ pub fn mind_melt_scripts() -> CardScripts {
 
 // E16, E2: cards between players' piles
 
-/// Classic #9 Income Tax: the drawing opponent keeps one, giving you the rest.
+/// Classic #9: the drawing opponent keeps one, giving you the rest.
 pub fn income_tax() -> CardDef {
     def(3111, "income-tax", "Trap", json!({ "cost": 2 }))
 }
@@ -500,7 +499,7 @@ fn income_tax_script(radiant: bool) -> Script {
     }
 }
 
-/// Classic+ #12.3 Fluffy Grip: a random Unit of their deck to your hand at (0).
+/// Classic+ #12.3: a random Unit of their deck to your hand at (0).
 pub fn fluffy_grip() -> CardDef {
     def(3112, "fluffy-grip", "Spell", json!({ "cost": 1 }))
 }
@@ -531,7 +530,7 @@ pub fn fluffy_grip_scripts() -> CardScripts {
     }
 }
 
-/// Classic #58 Common Resources: draws their deck's bottom card at turn start.
+/// Classic #58: draws their deck's bottom card at turn start.
 pub fn common_resources() -> CardDef {
     def(3113, "common-resources", "Field Spell", json!({ "cost": 2 }))
 }
@@ -693,8 +692,8 @@ fn tribute_crier_script() -> Script {
     }
 }
 
-/// Classic #54 Rewind: base, your Unit on the field, declared with the play (the graveyard form picks on
-/// resolving); Radiant twice, each its own run.
+/// Classic #54: base, your Unit on the field, declared with the play (the graveyard form picks on resolving);
+/// Radiant twice, each its own run.
 pub fn rewind() -> CardDef {
     def(3120, "rewind", "Spell", json!({ "cost": 0 }))
 }
@@ -774,7 +773,7 @@ fn type_of(ctx: &EffectContext<'_>, def_id: &str) -> CardType {
     catalog::def_of(Some(&*ctx.state), def_id).type_
 }
 
-/// Classic #66 EU Striker: from hand, summons itself after your Unit (its Cry would ping).
+/// Classic #66: from hand, summons itself after your Unit (its Cry would ping).
 pub fn striker() -> CardDef {
     unit(3122, "striker", 5, 4, json!({ "cost": 2 }))
 }
@@ -805,7 +804,7 @@ fn striker_script() -> Script {
     }
 }
 
-/// Classic+ #37 Wardrum: from hand or deck, summons itself after your Spell.
+/// Classic+ #37: from hand or deck, summons itself after your Spell.
 pub fn wardrum() -> CardDef {
     unit(3123, "wardrum", 5, 5, json!({ "cost": 5 }))
 }
@@ -889,7 +888,7 @@ fn deck_watcher_script() -> Script {
     }
 }
 
-/// Classic #47 Recurring Felinor: returns from your graveyard when your Trap fires.
+/// Classic #47: returns from your graveyard when your Trap fires.
 pub fn recurring() -> CardDef {
     unit(3126, "recurring", 3, 2, json!({ "cost": 2 }))
 }

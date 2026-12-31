@@ -325,7 +325,7 @@ What the machine decides:
   `(seed, log)` still folds; a mulligan expiry times out each seat still owing, in seat order.
 - **The flow of a change**: the order every view, prompt and clock goes out in, the `prompt` frames a
   change in who owes an answer sends (§10.6, R266), a Glitch's swap and the grace that moves with it
-  (R677), the end of the game (R679, R1253000) and what a ranked game with a bot does after it (R639000).
+  (R677), the end of the game (R679, R1253000) and what a game with a bot does after it (R639000).
 - **Who is here** (R744, R147, R1452): a bot's seat is never away; an account that has never attached is
   away from the first attach; a rebuilt host reads no stored grace deadline back, so each gets a fresh window
   (R9584000).
@@ -667,7 +667,7 @@ the machine's (above); these are the modules the machine and the queue are made 
 | `persona` | its emotes: rolls, caps and the rate limit, as data the machine keeps (`EmotePersona` takes its draws as an argument); the practice page's too, with the stream it rolls on (`PersonaStream`) | R645, R1344, R5269000 |
 | `aim` | the arrow a person's client would show | R738 |
 | `pick` | its sealed picks in a Conquest series | R641000 |
-| `fallback` | the empty-queue pairing: a ticket's fallback time, which bot it pairs with, two bots' kickoff | R1453, R641000, R1555000 |
+| `fallback` | the empty-queue pairing: a ticket's fallback time, which bot it pairs with (a visitor's the easiest, `choose_easiest_bot`), two bots' kickoff | R1453, R641000, R1555000, R10418001 |
 | `pool` | the pool's size, who retires, returns and grinds, a new bot, its decks and trio | R1454, R750000, R1555000, R3049002 |
 | `names` | a new bot's username shapes and word lists; what a name may be is the host's (`draw_username`'s `accepts`) | R1454 |
 | `cosmetics` | the loadout it wears: which cosmetics people own widely and long enough for a bot to hold (`eligible`), its wardrobe from the pool's seed (`draw_wardrobe`) at the share of people of its account age that own each (`fit_for`), its account's picks, each deck's slots and its cards' own picks (`draw_account`, `draw_slots`, `draw_card_picks`), and what a refresh changes of all that (`redraw`) | R1834005, R2755000 |
@@ -896,8 +896,8 @@ arena ladder, a house bot fixed at its strength's seed rating and `BOT_ARENA_HOU
 The pure rules of a token's human-facing play, which the server feeds its rows and applies
 (`crates/server/src/bot_api/people.rs`). `entry_refusal` is the entry bar (`BOT_HUMAN_QUEUE_MIN_ARENA_GAMES`,
 `BOT_HUMAN_QUEUE_MIN_RATING`, R7862000); `PeopleTicket` and `may_meet` the pairing of the ranked and unranked
-queues by queue, account, IP cluster and the `matchPlayerBots` opt-in (`MATCH_PLAYER_BOTS_GROUP`,
-`MATCH_PLAYER_BOTS_KEY`; R7862001, R7862003); `best_finish` an account's best finish among its own row and its
+queues by queue, account, IP cluster, the `matchPlayerBots` opt-in (`MATCH_PLAYER_BOTS_GROUP`,
+`MATCH_PLAYER_BOTS_KEY`; R7862001, R7862003) and whether a side is a visitor, who meets no token (R10418001); `best_finish` an account's best finish among its own row and its
 tokens' (R7862006); `report_refusal` Report bot's rules (R7862007). `PeopleQueue` names a queue. Tests:
 `tests/bot_people.rs`.
 

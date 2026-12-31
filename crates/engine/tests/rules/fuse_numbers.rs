@@ -1,7 +1,6 @@
 //! #5359's numbered keywords in fusions and grants (§6.1, §6.3 Fuse and Tribute X, R77, R102): a fusion sums
 //! each of Armor, Lucky, Unlucky and Durability (R5359002) and Tribute X (R5359003); a granted Durability
-//! adds to the card's (R5359004). Fixtures `fuse-num-` from 5359100; Tribute X is `staticFlags.tribute`
-//! (R391).
+//! adds to the card's (R5359004). Fixtures from 5359100; Tribute X is `staticFlags.tribute` (R391).
 
 use jackioh_engine::effects::grant_keyword;
 use jackioh_engine::float::TRIBUTE_LOWERED_KEY;
@@ -107,7 +106,6 @@ fn scripts() -> IndexMap<String, CardScripts> {
     all
 }
 
-/// The fixture catalog (`harness::setup_catalog`) plus this file's cards.
 fn register() {
     setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();
@@ -120,7 +118,7 @@ fn register() {
     register_scripts(merged);
 }
 
-/// p1's main phase; setup as given, plain draws, no self-ending turn.
+/// p1's main phase, plain draws, no self-ending turn.
 fn board(seed: &str, p1: Value) -> Scenario {
     register();
     let mut p1 = p1;
@@ -135,7 +133,6 @@ fn board(seed: &str, p1: Value) -> Scenario {
     s
 }
 
-/// Two `def` Units in p1's lanes 1 and 2.
 fn pair_on_field(seed: &str, def: &str) -> (Scenario, String, String) {
     let s = board(
         seed,
@@ -146,8 +143,7 @@ fn pair_on_field(seed: &str, def: &str) -> (Scenario, String, String) {
     (s, kept, other)
 }
 
-/// Fuse `ingredient` into `kept`, on the field (`target`, R77) or in hand (`into`, R470): the kept card
-/// after.
+/// Fuse `ingredient` into `kept`, on the field (`target`, R77) or in hand (`into`, R470).
 fn fuse_into(state: &mut GameState, ingredient: &str, kept: &str) -> CardInstance {
     let ingredient = live(state, ingredient);
     let kept = live(state, kept);
@@ -166,12 +162,10 @@ fn fuse_into(state: &mut GameState, ingredient: &str, kept: &str) -> CardInstanc
     result.expect("the fusion is made")
 }
 
-/// The card's fused definition.
 fn fused_def(state: &GameState, card: &CardInstance) -> CardDef {
     catalog::def_of(Some(state), &card.def_id).clone()
 }
 
-/// `keywords`' `kind` entries.
 fn of_kind(keywords: &[Keyword], kind: KeywordKind) -> Vec<Keyword> {
     keywords
         .iter()
@@ -289,7 +283,7 @@ mod r5359002_a_fusion_sums_its_numbered_keywords {
     }
 }
 
-/// R6554000: the fused face still sums both (R5359002); the instance reads their difference.
+/// R6554000: the face sums both (R5359002); the instance reads their difference.
 #[test]
 fn r6554000_a_fusion_of_lucky_2_and_unlucky_1_is_lucky_1() {
     let s = board(
@@ -321,7 +315,7 @@ fn r6554000_a_fusion_of_lucky_2_and_unlucky_1_is_lucky_1() {
 mod r5359003_a_fusions_tribute_x_sums {
     use super::*;
 
-    /// p1 holds `first` and `second`, with three plain field Units to Tribute.
+    /// p1 holds both cards, with three plain Units to Tribute.
     fn hand_pair(seed: &str, first: &str, second: &str) -> (Scenario, String, String) {
         let s = board(
             seed,

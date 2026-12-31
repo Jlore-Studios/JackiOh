@@ -1,6 +1,6 @@
 //! Meditative+ #20 KY's Competition's questions (SPEC §8.9 row 20, R1184000, R1184001), the AI's worked
-//! answer (R1184002) and `summon`'s X (R1184003), on `fixtures/ky_competition.rs`; `crates/cards` proves the
-//! real cards (`c020_kys_competition.rs`, `c020_1_lil_kenny.rs`).
+//! answer (R1184002) and `summon`'s X (R1184003), on fixtures; `crates/cards` proves the real cards
+//! (`c020_kys_competition.rs`, `c020_1_lil_kenny.rs`).
 
 use jackioh_engine::subsystems::ai_policy::choose_action;
 use jackioh_engine::subsystems::ky_competition::{
@@ -16,7 +16,7 @@ use crate::rules::fixtures::ky_competition::{
 };
 use crate::rules::fixtures::prompt_harness::{answer_keys, board, cast_now, open_as, round_trip};
 
-/// p1's main phase, the Competition cast and its first question open.
+/// The Competition cast in p1's main phase, its first question open.
 fn asked(seed: &str, radiant: bool) -> GameState {
     let mut state = board(seed);
     register_ky_competition_fixtures();
@@ -24,7 +24,7 @@ fn asked(seed: &str, radiant: bool) -> GameState {
     state
 }
 
-/// The open question's right letter, read where only the engine reads it.
+/// The open question's right letter, which only the engine reads.
 fn key(state: &GameState) -> String {
     must(
         answer_key_of(&open_as(state, PromptKind::Answer, P1).resume.data),
@@ -92,7 +92,7 @@ fn parts(statement: &str) -> (i32, String, i32) {
 mod m_plus_20_the_questions_r1184000 {
     use super::*;
 
-    /// 300 seeds' questions on one face hold to its operands and misses.
+    /// 300 seeds' questions on one face keep to its operands and misses.
     fn holds(easy: bool, operands: IntRange, misses: &[i32]) -> IndexSet<String> {
         let mut operations: IndexSet<String> = IndexSet::new();
         for n in 0..300 {
@@ -522,7 +522,7 @@ mod m_plus_20_a_timeout_stops_the_sequence_r1184001 {
 mod summon_with_an_x_r1184003 {
     use super::*;
 
-    /// One effect for p1, no running card, as in `effects_summon.rs`.
+    /// One effect for p1, with no running card.
     fn run(state: &mut GameState, effect: Effect) {
         run_effect(state, effect, P1);
     }
@@ -557,7 +557,7 @@ mod summon_with_an_x_r1184003 {
     }
 }
 
-/// R1563006: what a host's sequence clock reads: the open question, holder, streak and prompt id.
+/// R1563006: what a host's sequence clock reads.
 mod m_plus_20_the_sequence_clock_reads_the_open_question_r1563006 {
     use super::*;
 
@@ -570,7 +570,7 @@ mod m_plus_20_the_sequence_clock_reads_the_open_question_r1563006 {
         let second = must(sequence_question_of(&state), "the second question");
         assert_eq!((second.player, second.streak), (P1, 1));
         assert_ne!(second.prompt_id, first.prompt_id);
-        // Stop, as a host sends on timeout: the sequence ends, nothing open.
+        // Stop, as a host sends on timeout, ends the sequence.
         stop(&mut state);
         assert_eq!(sequence_question_of(&state), None);
         assert_eq!(the_kenny(&state).0, 1);

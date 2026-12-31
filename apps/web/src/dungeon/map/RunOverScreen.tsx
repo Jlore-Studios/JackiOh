@@ -8,7 +8,7 @@ import type { RunContent, RunState, RunStats } from "@jackioh/run";
 
 import { MainMenuButton } from "../../game/MainMenuButton.tsx";
 import { formatNumber, t } from "../../i18n/i18n.ts";
-import { navigate, paths } from "../../net/navigate.ts";
+import { navigate, paths, statsPath } from "../../net/navigate.ts";
 import { followInApp } from "../../routes/nav.tsx";
 import { FinishRow } from "../../shell/FinishRow.tsx";
 import { runEmbers, runScore } from "../../wasm/index.ts";
@@ -126,7 +126,7 @@ export function RunOverScreen({ dungeon, run, content, won }: RunOverScreenProps
         >
           {t("Start a new run")}
         </button>
-        <a href={paths.dungeonStats} data-testid={dungeonMapTestid.statsLink} onClick={followInApp(paths.dungeonStats)}>
+        <a href={statsPath("dungeon")} data-testid={dungeonMapTestid.statsLink} onClick={followInApp(statsPath("dungeon"))}>
           {t("Statistics")}
         </a>
         {/* #4742, R4742000: the run stays saved, as only Start a new run abandons it. */}

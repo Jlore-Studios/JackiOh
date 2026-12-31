@@ -137,7 +137,7 @@ mod r1185002_set_stats_sets_attack_and_health_outright_its_damage_and_buffs_gone
         assert_eq!(stats_of(&s, &token), (SET_TO, SET_TO, SET_TO));
     }
 
-    /// R175, R444: it wears its doubled X/X again, no tuning left from the set that made it 3/3.
+    /// R175, R444: no tuning is left from the set that made it 3/3.
     #[test]
     fn r1185002_a_set_radiant_ghoul_flickered_wears_its_doubled_summoned_face() {
         let mut s = board(

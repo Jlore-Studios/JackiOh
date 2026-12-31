@@ -1,6 +1,6 @@
-//! Test-only cards for card-made Starships (SPEC §6.3 Summon Starships, Launch a random Starship, Exile a
-//! whole board; R3539000–R3539004): sealed and priced hulls, a shipyard, two Stinkyscape pieces and spells
-//! that summon, launch and exile them. Ids `sm-…` from 35390, clear of other fixtures'.
+//! Cards for card-made Starships (SPEC §6.3 Summon Starships, Launch a random Starship, Exile a whole board;
+//! R3539000–R3539004): sealed and priced hulls, a shipyard, two Stinkyscape pieces and spells that summon,
+//! launch and exile them. Ids `sm-…` from 35390.
 
 #![expect(
     non_upper_case_globals,
@@ -102,8 +102,8 @@ pub static cell_b: LazyLock<CardDef> = LazyLock::new(|| {
         json!([]),
     )
 });
-/// An Immutable Starship Piece, (1, 1), as S #177 Cloaking Module (R5344000). Core, so the shipyard's random
-/// Stinkyscape piece is never it; its index clears the `sm-…` run and `burn_toxic.rs`'s 35400 on.
+/// An Immutable Starship Piece, (1, 1), as S #177 Cloaking Module (R5344000). Core, so never the shipyard's
+/// random Stinkyscape piece; its index clears the `sm-…` run and `burn_toxic.rs`'s 35400 on.
 pub static cell_immutable: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "sm-cell-immutable",

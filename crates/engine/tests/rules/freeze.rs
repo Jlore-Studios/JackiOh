@@ -1,6 +1,6 @@
 // R1174000 (#1174): a Frozen Unit (SPEC §6.1, §6.3) loses its next attack or switch, thawing at the end of
-// the turn it could have made one. `combat::has_exertion_in` is false for it, so `legal_actions` and the
-// reducer agree (BUILD M2-T1); `freeze::thaw_turn` stamps the thaw, `freeze::thaw_at_cleanup` does it.
+// the turn it could have made one. `combat::has_exertion_in` is false, so `legal_actions` and the reducer
+// agree (BUILD M2-T1); `freeze::thaw_turn` stamps the thaw, `thaw_at_cleanup` does it.
 
 mod r1174000_a_frozen_unit_loses_its_next_attack_or_switch_and_thaws_after_it {
     use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -49,7 +49,7 @@ mod r1174000_a_frozen_unit_loses_its_next_attack_or_switch_and_thaws_after_it {
         )
     }
 
-    /// The last step's `marked` events freezing (`true`) or thawing (`false`) `id`.
+    /// The `marked` events freezing (`true`) or thawing (`false`) `id`.
     fn frost_marks(events: &[GameEvent], id: &str) -> Vec<bool> {
         events
             .iter()
@@ -127,7 +127,7 @@ mod r1174000_a_frozen_unit_loses_its_next_attack_or_switch_and_thaws_after_it {
             "fz-switch",
         );
 
-        // Both seats see it; its controller sees why it cannot attack.
+        // Both seats see it; its controller sees why.
         let mine = s.view(P1).you.units[0].clone().expect("p1's unit");
         assert_eq!(
             (mine.frozen, mine.can_act, mine.attack_reason.as_deref()),
@@ -571,7 +571,7 @@ mod r9131001_a_frozen_backrow_card_neither_activates_nor_reveals {
         s.backrow(player, lane).expect("a backrow card")
     }
 
-    /// p1's Unit in `lane` attacks; whether p2's trap fired and Froze it.
+    /// p1's Unit in `lane` attacks; whether p2's trap Froze it.
     fn trapped(s: &mut Scenario, lane: i32) -> bool {
         let unit = s.unit(P1, lane).expect("a Unit").id;
         s.attack(unit.as_str(), "hero");
@@ -657,7 +657,7 @@ mod r9243000_a_freeze_of_two_turns_changes_sides_at_its_full_length {
     use crate::rules::fixtures::combat::plain;
     use crate::rules::fixtures::freeze::{chill, grab, hush, long_winter, recall, register_freeze_fixtures};
 
-    /// P1's turn 9 main phase, `hand` in P1's hand, against one plain Unit; its id.
+    /// P1's turn 9 main phase, `hand` held, against one plain Unit; its id.
     fn against_one_unit(hand: &[&CardDef]) -> (Scenario, String) {
         register_freeze_fixtures();
         let hand: Vec<&str> = hand.iter().map(|card| card.id.as_str()).collect();
@@ -748,7 +748,7 @@ mod r9243000_a_freeze_of_two_turns_changes_sides_at_its_full_length {
     #[test]
     fn r9243000_a_later_thaw_brings_its_own_count() {
         let (mut s, unit) = against_one_unit(&[&chill, &grab, &plain]);
-        // A two-turn freeze about to thaw: the plain one landing now outlasts it.
+        // A two-turn freeze about to thaw: the plain one outlasts it.
         let live = s.card_mut(unit.as_str());
         live.frozen = Some(9);
         live.frozen_turns = Some(2);

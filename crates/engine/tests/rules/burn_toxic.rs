@@ -1,6 +1,5 @@
-//! Burn and Toxic (R3540000–R3540005, R4154000, R4154001, R4783001, R7203000, R7203001): the verbs'
-//! counters, their ticks, the riders, a hit's conversion, a Vanilla's clearing and the view
-//! (`fixtures/burn_toxic.rs`).
+//! Burn and Toxic (R3540000–R3540005, R4154000, R4154001, R4783001, R7203000, R7203001): counters, ticks,
+//! riders, a hit's conversion, a Vanilla's clearing and the view.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -8,7 +7,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::burn_toxic::*;
 use crate::rules::fixtures::harness::id_at;
 
-/// p1's turn 9 main phase, sides as given, plain cards to draw; no turn ends itself (R345).
+/// p1's turn 9 main phase, plain cards to draw; no turn ends itself (R345).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_burn_toxic_fixtures();
     let mut p1 = p1;
@@ -57,7 +56,7 @@ mod r3540000_counters {
     use crate::rules::fixtures::harness::sink_for;
     use jackioh_engine::afflictions::{Affliction, afflict};
 
-    /// What `afflict` returns for `target`, and its `counterChanged` count.
+    /// What `afflict` returns, and its `counterChanged` count.
     fn afflicted(state: &mut GameState, target: &DamageTarget, amount: i32) -> (i32, usize) {
         let mut sink = sink_for(state);
         let placed = afflict(&mut sink, target, Affliction::Burn, amount);
@@ -72,8 +71,8 @@ mod r3540000_counters {
     }
 
     /// R3540000: a count goes on only for an amount above 0, in a running game, on a Unit acting in a unit
-    /// zone (or standing in the backrow); a Dormant Unit does not act (R1839000). Otherwise the result is 0,
-    /// nothing set or reported.
+    /// zone (or standing in the backrow); a Dormant Unit does not act (R1839000). Otherwise 0, nothing set or
+    /// reported.
     #[test]
     fn r3540000_a_count_goes_on_only_for_an_amount_above_0_on_an_acting_unit_in_a_game_still_going() {
         let s = board("r3540000-afflict", json!({}), json!({ "field": [PLAIN, PLAIN] }));
@@ -231,7 +230,7 @@ mod r3540001_tick {
         assert_eq!(s.card(&armored).damage, 3);
         assert_eq!(s.card(&own).damage, 0);
 
-        // p2's turn ends and p1's own Toxic ticks; a cycle later p2's has not faded.
+        // p1's own Toxic ticks; a cycle later p2's has not faded.
         s.end_turn();
         assert_eq!(s.card(&own).damage, 3);
         s.end_turn();
@@ -309,7 +308,7 @@ mod r4154000_burn_at_turn_end {
         let armored = id_at(&s, P2, 1);
         let own = id_at(&s, P1, 1);
 
-        // p1's turn ends: only p1's side ticks; p2's Burns wait for p2's own turn end.
+        // Only p1's side ticks; p2's Burns wait for p2's own turn end.
         s.end_turn();
         assert_eq!(
             hits(s.last_events()),
@@ -321,7 +320,7 @@ mod r4154000_burn_at_turn_end {
         assert_eq!(burn(&s, &armored), 8);
         assert_eq!(s.card(&armored).damage, 0);
 
-        // p2's turn ends: its hero, then its Unit, the whole 8 through Armor 2 (R7203000: Burn pierces).
+        // p2's hero, then its Unit, the whole 8 through Armor 2 (R7203000: Burn pierces).
         s.end_turn();
         assert_eq!(
             hits(s.last_events()),
@@ -517,7 +516,7 @@ mod r3540002_riders {
     fn r3540002_no_rider_on_a_hero_the_hit_leaves_at_0() {
         let mut s = board("r3540002-hero-0", json!({ "field": [MACE] }), json!({}));
         let mace = id_at(&s, P1, 1);
-        // The Mace's hit takes the hero to exactly 0, so no Burn follows.
+        // The Mace's hit takes the hero to exactly 0: no Burn follows.
         let attack = unit_view(s.state(), s.card(&mace)).attack;
         s.state_mut().players[P2].hero.health = attack;
         s.attack(&mace, "hero");
@@ -782,7 +781,7 @@ mod r5229000_the_rider_read {
     use jackioh_engine::afflictions::Riders;
 
     /// R5229000: `riders_of` reads the riders a source's hits carry (R3540002, R4783001), `Riders::after`
-    /// what one hit adds to a target left standing.
+    /// what a hit adds to a survivor.
     #[test]
     fn r5229000_riders_of_reads_what_a_hit_adds_to_a_survivor() {
         let s = board(

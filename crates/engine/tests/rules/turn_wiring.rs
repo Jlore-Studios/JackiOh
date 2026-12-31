@@ -22,7 +22,7 @@ use crate::rules::fixtures::turn::{
     turn_catalog, write,
 };
 
-/// The log card answers the doubles' prompts and holds their delayed step.
+/// Answers the doubles' prompts and holds their delayed step.
 fn log_scripts() -> CardScripts {
     let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();
     resume.insert("brittled", hook(|_ctx| vec![note("brittle:answered")]));
@@ -46,8 +46,8 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// A double's prompt for `player`, answered into the log card's `step`. Each stage gets the whole sink; the
-/// Animated ones declare only `FieldSink`.
+/// A double's prompt, answered into the log card's `step`. Each stage gets the whole sink; the Animated ones
+/// declare only `FieldSink`.
 fn ask(sink: &mut EngineSink<'_>, player: PlayerId, step: &str) {
     open_prompt(
         sink,
@@ -90,7 +90,7 @@ fn recording_doubles() -> StageCalls {
     StageCalls { brittle, returned }
 }
 
-/// Past both mulligans, p1's turn-1 main phase, the note log in p2's backrow.
+/// p1's turn-1 main phase, the note log in p2's backrow.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(&format!("turn-wiring-{seed}"), None)).state;
     register();
@@ -107,8 +107,8 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// p1 has a clock (start and end-of-turn hooks), a reminder for their next start and a cast-on-draw card on
-/// top: each stage of p1's next start leaves a note.
+/// p1's clock (start and end-of-turn hooks), reminder and cast-on-draw card make each stage of p1's next
+/// start leave a note.
 fn staged(seed: &str) -> GameState {
     let mut state = playing(seed);
     put_at(&mut state, &clock().id, slot(P1, Row::Backrow, 1));

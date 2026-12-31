@@ -1,8 +1,7 @@
-//! Saved decks, saved trios and the Best-of-1 deck check (SPEC §9.4, R250–R253, R641).
-//!
-//! A saved deck or trio is a draft: saving checks structure (D1–D5, T1–T3), queueing legality (L2,
-//! L3, L5, L6 for a Best-of-1 deck, L1–L6 for a trio). Callers pass their limits (`nameMaxLength`)
-//! and D5's roster (the wire's `is_portrait_id`); the tests pass theirs.
+//! Saved decks, saved trios and the Best-of-1 deck check (SPEC §9.4, R250–R253, R641). A saved deck or trio
+//! is a draft: saving checks structure (D1–D5, T1–T3), queueing legality (L2, L3, L5, L6 for a Best-of-1
+//! deck, L1–L6 for a trio). Callers pass their limits (`nameMaxLength`) and D5's roster (the wire's
+//! `is_portrait_id`).
 
 use std::sync::Arc;
 
@@ -29,8 +28,8 @@ fn owned() -> Value {
     serde_json::to_value(collection()).expect("the fixture collection serializes")
 }
 
-/// R250 D3, R5497000: in the snapshot, no Token (flag or tag) and not a card only a rule makes (the
-/// engine's `RULE_MADE_DEF_IDS`), as the server's deckable test is.
+/// R250 D3, R5497000: in the snapshot, no Token (flag or tag) and no card only a rule makes
+/// (`RULE_MADE_DEF_IDS`), as the server tests it.
 fn is_deckable() -> Arc<dyn Fn(&str) -> bool + Send + Sync> {
     let snapshot = snapshot();
     Arc::new(move |card_id: &str| match snapshot["cards"].get(card_id) {
@@ -48,13 +47,12 @@ fn is_deckable() -> Arc<dyn Fn(&str) -> bool + Send + Sync> {
 /// A draft check's roster predicate.
 type PortraitCheck = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
-/// D5's roster predicate: the wire's `is_portrait_id`, reading any JSON value.
+/// D5's roster predicate, the wire's `is_portrait_id`.
 fn is_portrait() -> PortraitCheck {
     Arc::new(|portrait: &str| is_portrait_id(&json!(portrait)))
 }
 
-/// Issues with `is_deckable` and `NAME_MAX`, built here as the input borrows its predicates
-/// (`DeckDraftInput<'a>`).
+/// Issues with `is_deckable` and `NAME_MAX`, built here as the input borrows its predicates.
 fn draft_issues(
     name: &str,
     cards: &[String],
@@ -177,7 +175,7 @@ mod r250_a_saved_deck_is_a_draft_d1_d4_are_all_a_save_checks {
         };
         let control = Some("A deck name cannot contain control characters.".to_string());
         // Bidi controls make a name display text it lacks ("Aggro" + RLO + "orez" reads "Aggrozero");
-        // zero-width ones hide characters.
+        // zero-width ones hide.
         assert_eq!(refused_as("Aggro\u{202e}orez"), control);
         assert_eq!(refused_as("Ag\u{2066}gro\u{2069}"), control);
         assert_eq!(refused_as("Aggro\u{200f}"), control);
@@ -190,7 +188,7 @@ mod r250_a_saved_deck_is_a_draft_d1_d4_are_all_a_save_checks {
             refused_as("\u{fe0f}\u{200d}\u{fe0f}"),
             Some("A deck needs a name.".to_string())
         );
-        // Joiners emoji and some scripts use stay legal, as does a flag.
+        // Joiners that emoji and some scripts use stay legal.
         assert_eq!(
             draft(&[], "\u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467} family"),
             json!([])
@@ -239,7 +237,7 @@ mod r250_a_saved_deck_is_a_draft_d1_d4_are_all_a_save_checks {
 
     #[test]
     fn r5497000_d3_refuses_a_card_only_a_rule_makes_as_l3_does() {
-        // The hull is cataloged with `token: false` and no Token tag: only the rule-made half refuses it.
+        // The hull is cataloged with no Token flag or tag: only the rule-made half refuses it.
         assert_eq!(
             rules_and_cards(&draft(&strings(&[HULL]), "Aggro")),
             json!([["D3", HULL]])
@@ -370,7 +368,7 @@ mod r252_a_saved_trio_is_three_slots_naming_three_different_decks_any_of_them_em
     #[test]
     fn r252_t1_names_t2_counts_the_slots_t3_refuses_one_deck_twice() {
         assert_eq!(trio(json!(["a", "b", "c"]), ""), vec!["T1"]);
-        // T1 is "a name as D1": invisible controls are refused in a trio's name.
+        // T1 is "a name as D1": a trio's name refuses invisible controls.
         assert_eq!(trio(json!(["a", "b", "c"]), "Ladder\u{202e}"), vec!["T1"]);
         assert_eq!(trio(json!(["a", "b"]), "Ladder"), vec!["T2"]);
         assert_eq!(trio(json!(["a", "a", null]), "Ladder"), vec!["T3"]);
@@ -458,7 +456,7 @@ mod r253_what_may_be_queued_a_best_of_1_deck_passes_l2_l3_l5_and_l6 {
 
     #[test]
     fn r253_checks_a_trio_with_l1_l6_a_trio_is_s9_4s_loadout() {
-        // Compared by the two functions' answers, on a legal trio and a short one.
+        // The two functions' answers on a legal trio and a short one.
         let all: Vec<Value> = legal_decks()
             .iter()
             .map(|cards| json!({ "cards": cards }))
@@ -588,7 +586,7 @@ mod r1705001_a_deck_saved_at_the_earlier_size_is_a_draft {
     fn r1705001_a_saved_twenty_card_deck_is_a_draft_d2_keeps_and_l2_refuses() {
         let earlier = EARLIER_DECK_SIZE as usize;
         let today = DECK_SIZE as usize;
-        // D2 is "at most": a 20-card deck from before #1705 still saves, as does a 25.
+        // D2 is "at most": a 20-card deck from before #1705 still saves.
         assert_eq!(draft(&POOL_IDS[..earlier], "Old Aggro"), json!([]));
         assert_eq!(draft(&POOL_IDS[..today], "Aggro"), json!([]));
         assert_eq!(rule_list(&draft(&POOL_IDS[..today + 1], "Aggro")), vec!["D2"]);

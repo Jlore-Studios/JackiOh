@@ -7,35 +7,35 @@ import type { OneOrMany } from "./OneOrMany";
 import type { Tag } from "./Tag";
 
 /**
- * Which cards a declared choice may pick (§10.6, R81).
+ * What a declared choice may pick (§10.6, R81).
  */
 export type TargetFilter = { side?: FilterSide, 
 /**
- * `graveyard`: a card in a graveyard on the named side.
+ * A card in a graveyard on the named side.
  */
 of?: Array<FilterOf>, type?: OneOrMany<CardType>, tags?: Array<Tag>, notTags?: Array<Tag>, excludeSelf?: boolean, 
 /**
- * The card's cost as R65 reads it where it is now (a hand card at its hand cost).
+ * As R65 reads it where the card is now (in hand, its hand cost).
  */
 costRange?: CostRange, 
 /**
- * A unit with damage above 0 (Classic+ #32.1 Execute).
+ * Damaged (Classic+ #32.1 Execute).
  */
 damaged?: boolean, 
 /**
- * A card with at least one Plague Counter on it (Classic #78 Mutate Spell).
+ * With at least one Plague Counter (Classic #78 Mutate Spell).
  */
 plague?: boolean, 
 /**
- * A predicate in the script's `targetChecks`, for what no field above says; a name, so a declaration
- * stays JSON.
+ * A predicate in the script's `targetChecks`, for what no field says; a name, so a declaration stays
+ * JSON.
  */
 check?: string, 
 /**
- * R8341005: a zone pick may name a filled zone too, never one in a hole (R3554000).
+ * R8341005: a zone pick may be a filled zone too, never one in a hole (R3554000).
  */
 anyZone?: boolean, 
 /**
- * R8389004 (VG #162 Joule's Jump): a `zone` pick may also be an empty Locked zone, as a move may enter.
+ * R8389004 (VG #162 Joule's Jump): a `zone` pick may be an empty Locked zone, as a move may enter.
  */
 lockedOk?: boolean, };

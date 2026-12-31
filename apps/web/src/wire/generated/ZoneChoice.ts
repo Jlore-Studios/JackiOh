@@ -7,6 +7,6 @@ import type { Row } from "./Row";
  */
 export type ZoneChoice = { row: Row, lane: number, 
 /**
- * R5238002: the zone's side, absent the player's own; another only for a card playable on either side.
+ * R5238002: absent the player's own; another only for a card playable on either side.
  */
 player?: PlayerId, };

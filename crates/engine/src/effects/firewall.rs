@@ -22,7 +22,7 @@ pub struct SetAttackThisTurnArgs {
     pub attack: i32,
 }
 
-/// R4591000 (IA #148): `target`'s Unit has `attack` Attack this turn, read after every Attack layer
+/// R4591000 (IA #148): the Unit has `attack` Attack this turn, read after every Attack layer
 /// (`layers::compute_layers_on`) so it beats buffs and aura sets. Skips the Immune to Spells (`instance_of`)
 /// and the Immutable (R5113000): it changes stats, not status.
 pub fn set_attack_this_turn(args: SetAttackThisTurnArgs) -> Effect {
@@ -48,7 +48,7 @@ fn set_attack_this_turn_on(ctx: &mut EffectContext<'_>, target: &TargetSpec, att
     }
 }
 
-/// R4591000: the set Attack, `Some` only in the set's turn, so it leaves with the turn or the Unit (R78).
+/// R4591000: the set Attack, `Some` only in the set's turn; it leaves with the turn or the Unit (R78).
 pub fn attack_set_this_turn(state: &GameState, unit: &CardInstance) -> Option<i32> {
     unit.attack_this_turn
         .filter(|set| set.turn == state.turn)
@@ -63,9 +63,8 @@ pub struct ContainArgs {
     pub target: TargetSpec,
 }
 
-/// R4591001 (IA #157): `target`'s Unit can't attack or be attacked, declared or forced (E35), until its
-/// caster's next turn (`is_contained`). Immune to Spells skips it (`instance_of`); Immutable does not: status
-/// is not text.
+/// R4591001 (IA #157): the Unit can't attack or be attacked, declared or forced (E35), until its caster's
+/// next turn (`is_contained`). Skips Immune to Spells (`instance_of`), not Immutable: status is not text.
 pub fn contain_until_next_turn(args: ContainArgs) -> Effect {
     Effect::new("containUntilNextTurn", move |ctx| {
         let Some(unit) = instance_of(ctx, &args.target) else {
@@ -76,7 +75,7 @@ pub fn contain_until_next_turn(args: ContainArgs) -> Effect {
         {
             return;
         }
-        // Stamped as a freeze's thaw (R49): one turn on from another's turn, two from the caster's own.
+        // As a freeze's thaw (R49): one turn on from another's turn, two from the caster's own.
         let cleanups = if ctx.state.active == ctx.controller { 2 } else { 1 };
         let until_turn = ctx.state.turn + cleanups;
         if let Some(live) = find_instance_mut(ctx.state, &unit.id) {
@@ -85,7 +84,7 @@ pub fn contain_until_next_turn(args: ContainArgs) -> Effect {
     })
 }
 
-/// R4591001: stamped, and its caster's next turn not yet begun.
+/// R4591001: its caster's next turn has not begun.
 pub fn is_contained(state: &GameState, unit: &CardInstance) -> bool {
     unit.contained.is_some_and(|held| state.turn < held.until_turn)
 }
@@ -95,12 +94,12 @@ pub fn is_contained(state: &GameState, unit: &CardInstance) -> bool {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct MakeUnitsImmuneArgs {
-    /// Whose Units, relative to the controller; default "self".
+    /// Relative to the controller; default "self".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
 }
 
-/// R4591004 (IA #168): this player's Units are damage-immune until their next turn, expiring as R757's Armor
+/// R4591004 (IA #168): the player's Units are damage-immune until their next turn, expiring as R757's Armor
 /// Up.
 pub fn make_units_immune(args: MakeUnitsImmuneArgs) -> Effect {
     Effect::new("makeUnitsImmune", move |ctx| {
@@ -110,7 +109,7 @@ pub fn make_units_immune(args: MakeUnitsImmuneArgs) -> Effect {
     })
 }
 
-/// R4591004: whether `unit` takes no damage: on the field under its controller's `UnitsImmune`; R7772001.
+/// R4591004: `unit` takes no damage: on the field under its controller's `UnitsImmune`; R7772001.
 pub fn units_immune_now(state: &GameState, unit: &CardInstance) -> bool {
     crate::zones::acts_on_field(state, unit)
         && (state.players[unit.controller].mods.iter().any(|modifier| {
@@ -119,8 +118,8 @@ pub fn units_immune_now(state: &GameState, unit: &CardInstance) -> bool {
         }) || crate::damage_rules::lane_ward_immune(state, unit))
 }
 
-/// R4591002 (IA #152): the cap on Units `player`'s opponent attacks with this turn (the least acting
-/// `opponent_attack_limit`), or `None`. Face-down texts sleep (R1487000), Dormant ones are off (R1839000).
+/// R4591002 (IA #152): the most Units `player`'s opponent may attack with this turn (the least acting
+/// `opponent_attack_limit`). Face-down texts sleep (R1487000), Dormant ones are off (R1839000).
 pub fn attack_limit_against(state: &GameState, player: PlayerId) -> Option<i32> {
     let enemy = opponent_of(player);
     acting_with(
@@ -139,7 +138,7 @@ pub fn attack_limit_against(state: &GameState, player: PlayerId) -> Option<i32> 
 }
 
 /// R4591002: who attacked this turn under a limit: the log's `attackers` (kept after they leave) and
-/// `player`'s exerted Units, deduplicated.
+/// `player`'s exerted Units.
 pub fn attackers_this_turn(state: &GameState, player: PlayerId) -> Vec<String> {
     let mut attackers: Vec<String> = state.players[player]
         .turn_log
@@ -154,11 +153,11 @@ pub fn attackers_this_turn(state: &GameState, player: PlayerId) -> Vec<String> {
     attackers
 }
 
-/// R4591002: the attack limit's refusal, shared by `legal_actions`, the reducer and the view.
+/// R4591002: shared by `legal_actions`, the reducer and the view.
 pub const ATTACK_LIMIT_REFUSAL: &str = "no more of your Units may attack this turn";
 
-/// R4591002: whether `attacker` may still attack under its side's limit. Only declared attacks are refused; a
-/// counted Unit may attack again (Windfury).
+/// R4591002: `attacker` may still attack under its side's limit. Only declared attacks are refused; a counted
+/// Unit may attack again (Windfury).
 pub fn attack_limit_refusal(state: &GameState, attacker: &CardInstance) -> Result<(), EngineError> {
     let Some(limit) = attack_limit_against(state, attacker.controller) else {
         return Ok(());
@@ -173,7 +172,7 @@ pub fn attack_limit_refusal(state: &GameState, attacker: &CardInstance) -> Resul
     Ok(())
 }
 
-/// R4591002: count `attacker` only while a limit acts, so a limitless game never writes the log (D14).
+/// R4591002: counts only while a limit acts, so a limitless game never writes the log (D14).
 pub fn note_limited_attacker(state: &mut GameState, attacker: &CardInstance) {
     if attack_limit_against(state, attacker.controller).is_none() {
         return;

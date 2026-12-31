@@ -73,7 +73,6 @@ pub struct CtDefs {
     pub counter: CardDef,
     /// Embiggen: 1 to the enemy hero at base price, 5 embiggened.
     pub bigger: CardDef,
-    /// A Unit to target.
     pub dummy: CardDef,
     /// R3048000: Echo's shape, with `ping` until a Spell is played.
     pub echo_fallback: CardDef,
@@ -329,7 +328,6 @@ pub fn register_copied_text() {
     register_scripts(merged);
 }
 
-/// `register_copied_text` for a just-made game.
 pub fn with_copied_text(state: GameState) -> GameState {
     register_copied_text();
     state

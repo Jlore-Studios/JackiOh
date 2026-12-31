@@ -38,7 +38,7 @@ fn zones_in_scope(ctx: &EffectContext<'_>, scope: &ZoneScope) -> Vec<ZoneSlot> {
         .collect()
 }
 
-/// Locks each of `slots` in order, one `locked` event each; a zone Locked already gives none.
+/// In order, one `locked` event each; a zone already Locked gives none.
 pub(crate) fn lock_slots(sink: &mut EngineSink<'_>, slots: &[ZoneSlot]) {
     for slot in slots {
         if is_locked(sink.state, slot) {
@@ -53,7 +53,7 @@ pub(crate) fn lock_slots(sink: &mut EngineSink<'_>, slots: &[ZoneSlot]) {
     }
 }
 
-/// Unlocks each of `slots` in order, one `unlocked` event each; an open zone gives none.
+/// In order, one `unlocked` event each; an open zone gives none.
 pub(crate) fn unlock_slots(sink: &mut EngineSink<'_>, slots: &[ZoneSlot]) {
     for slot in slots {
         if !is_locked(sink.state, slot) {
@@ -93,7 +93,6 @@ fn lane_of(ctx: &EffectContext<'_>, spec: &LaneSpec) -> Vec<i32> {
     card.map(|card| crate::giga::lanes_of(&card)).unwrap_or_default()
 }
 
-/// `lockLane`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -157,7 +156,6 @@ pub fn fills_a_zone(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     !zones_played_into(ctx, event).is_empty()
 }
 
-/// `lockPlayedZone`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

@@ -3,7 +3,6 @@
 //!
 //! A cast enters §10.5 at step 3 (`resolve.castCard`): free, a play (R70), choices its caster's or the rng's
 //! (R452). Past RANDOM_CAST_CHAIN_CAP in a random cast's chain it is nothing (R452), like R28's cap.
-//! Context-function arguments are enums; a struct holding a function derives `Clone` only.
 
 use std::sync::Arc;
 
@@ -37,10 +36,10 @@ pub struct CastHow {
     /// R452, R656: picks aim by declaration (harm at enemies, help at home).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_enemies: Option<bool>,
-    /// MD-B22, R946: the first declaration's named pick (Meditative #98): an id or a prompt key, R1180005.
+    /// MD-B22, R946: the first declaration's pick (Meditative #98): an id or a prompt key, R1180005.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aim_at: Option<String>,
-    /// R1180005 (Meditative+ #17): cast nothing unless the aim is a legal first pick as the cast begins.
+    /// R1180005 (Meditative+ #17): cast nothing unless the aim is a legal first pick then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aim_only: Option<bool>,
     /// R453: a resolved Spell goes to exile, not its graveyard.
@@ -49,8 +48,8 @@ pub struct CastHow {
     /// R1850004 (Stinkyscape #139): only the caster's hero or field cards; none passes the declaration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub friends_only: Option<bool>,
-    /// R7767008 (VG #142, #215.7): `castNew`'s caster, relative to the running card's controller ("enemy": a
-    /// Cast for the opponent, its card theirs and its choices theirs); absent, the controller.
+    /// R7767008 (VG #142, #215.7): `castNew`'s caster, relative to the running card's controller ("enemy":
+    /// the card and its choices are the opponent's); absent, the controller.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caster: Option<PlayerSpec>,
     /// R7782007: the modes the cast chooses, asked of no one.
@@ -100,7 +99,6 @@ fn options_of(how: &CastHow) -> CastOptions {
     }
 }
 
-/// `cast`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -164,15 +162,13 @@ fn aim_is_legal(
 /// `castEach`'s set: card ids, read once.
 pub type CastEachCards = Arc<dyn Fn(&mut EffectContext<'_>) -> Vec<String> + Send + Sync>;
 
-/// `castEach`'s argument.
 #[derive(Clone)]
 pub struct CastEachArgs {
     pub cards: CastEachCards,
     pub how: CastHow,
 }
 
-/// E12, R453: `cast` each card of a set read once (`forEachCard`, R113), passing one gone by its turn
-/// (Classic #56).
+/// E12, R453: `cast` each card of a set read once (R113), passing one gone by its turn (Classic #56).
 pub fn cast_each(args: CastEachArgs) -> Effect {
     let how = args.how.clone();
     for_each_card(ForEachCardArgs {
@@ -188,7 +184,6 @@ pub fn cast_each(args: CastEachArgs) -> Effect {
     })
 }
 
-/// What `castNew` casts.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -198,7 +193,7 @@ pub struct CastDef {
     pub radiant: Option<bool>,
 }
 
-/// `castNew`'s `def`: an id, a `CastDef`, or a Rust-only context read (#7), `None` casting nothing.
+/// `castNew`'s `def`: an id, a `CastDef`, or a Rust-only context read (#7); `None` casts nothing.
 #[derive(Clone, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
@@ -212,10 +207,9 @@ pub enum CastNewDef {
     Copy(CopiedCardReader),
 }
 
-/// `CastNewDef::Read`'s function.
 pub type CastDefReader = Arc<dyn Fn(&mut EffectContext<'_>) -> Option<CastDef> + Send + Sync>;
 
-/// R8973000: a card a cast copies: its definition, its face and the numbers printed on it.
+/// R8973000: a card a cast copies, with the numbers printed on it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CopiedCard {
@@ -244,7 +238,6 @@ impl CopiedCard {
     }
 }
 
-/// `CastNewDef::Copy`'s function.
 pub type CopiedCardReader = Arc<dyn Fn(&mut EffectContext<'_>) -> Option<CopiedCard> + Send + Sync>;
 
 impl From<&str> for CastNewDef {
@@ -265,7 +258,6 @@ impl From<CastDef> for CastNewDef {
     }
 }
 
-/// `castNew`'s argument.
 #[derive(Clone, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -277,8 +269,8 @@ pub struct CastNewArgs {
     pub how: CastHow,
 }
 
-/// E12, R453: cast a new card (Classic #47) for the running card's controller, or (R7767008) the player
-/// `caster` names, into their graveyard (R87); `radiant` is the face if `def` gives none.
+/// E12, R453: cast a new card (Classic #47) for the controller, or (R7767008) the player `caster` names, into
+/// their graveyard (R87); `radiant` is the face if `def` gives none.
 pub fn cast_new(args: CastNewArgs) -> Effect {
     Effect::new("castNew", move |ctx| {
         let mut numbers = None;
@@ -334,8 +326,8 @@ pub fn cast_new(args: CastNewArgs) -> Effect {
     })
 }
 
-/// R8973000: `cast_new` of a copy of the card `read` names, with the numbers printed on it: a stamped cost is
-/// its X (R1848003), asked of no one.
+/// R8973000: `cast_new` of a copy of the card `read` names, its printed numbers kept: a stamped cost is its X
+/// (R1848003), asked of no one.
 pub fn cast_copy(
     how: CastHow,
     read: impl Fn(&mut EffectContext<'_>) -> Option<CopiedCard> + Send + Sync + 'static,
@@ -347,13 +339,11 @@ pub fn cast_copy(
     })
 }
 
-/// R3558008: `times` `castNew` effects (Shadiris), each asking and resolving before the next (R113), pausing
-/// on its own (R113).
+/// R3558008: `times` `castNew` effects (Shadiris), each asking, pausing and resolving before the next (R113).
 pub fn cast_new_times(args: CastNewArgs, times: i32) -> Vec<Effect> {
     (0..times.max(0)).map(|_| cast_new(args.clone())).collect()
 }
 
-/// `helpful_cast`'s argument.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -362,9 +352,8 @@ pub struct HelpfulCastArgs {
     pub radiant: Option<bool>,
 }
 
-/// R1844002 (Stinkyscape #147.2): `castNew` of the perfect pool's top card for the caster
-/// (`rank_perfect_hand`, own ids out, R387), Radiant with `radiant`; off its main phase, printed data only
-/// (§10.7).
+/// R1844002 (Stinkyscape #147.2): `castNew` of the perfect pool's top card for the caster (own ids out,
+/// R387), Radiant with `radiant`; off its main phase, printed data only (§10.7).
 pub fn helpful_cast(args: HelpfulCastArgs) -> Effect {
     let radiant = args.radiant == Some(true);
     cast_new(CastNewArgs {
@@ -387,7 +376,7 @@ pub fn helpful_cast(args: HelpfulCastArgs) -> Effect {
     })
 }
 
-/// One random cast, drawn as it applies.
+/// Drawn as it applies.
 fn cast_one_random(asked: CatalogQueryArgs, radiant: bool, how: CastHow) -> Effect {
     Effect::new("castRandom:one", move |ctx| {
         if !may_cast_now(ctx.sink.state, ctx.controller) {
@@ -441,14 +430,14 @@ pub fn summon_or_cast_one_random(asked: CatalogQueryArgs) -> Effect {
     })
 }
 
-/// R7769023: `def_id` cast for the controller at random (R452), as a random pick is (`cast_generated`).
+/// R7769023: `def_id` cast for the controller as a random pick is (R452).
 pub(crate) fn cast_generated_at_random(ctx: &mut EffectContext<'_>, def_id: &str) {
     let chaos = crate::catalog::find_def(Some(&*ctx.sink.state), def_id)
         .is_some_and(|def| def.tags.contains(&CHAOS_TAG));
     cast_generated(ctx, def_id, chaos, false, &CastHow::default());
 }
 
-/// A random pick cast for the controller (R452), a real generated card (R60) §10.5 graveyards.
+/// A random pick cast for the controller (R452), a real card (R60) §10.5 graveyards.
 fn cast_generated(ctx: &mut EffectContext<'_>, def_id: &str, chaos: bool, radiant: bool, how: &CastHow) {
     let controller = ctx.controller;
     let mut card = new_instance(
@@ -459,7 +448,7 @@ fn cast_generated(ctx: &mut EffectContext<'_>, def_id: &str, chaos: bool, radian
     );
     card.radiant = radiant;
     crate::generators::record_generator(ctx, &card);
-    // R28: one level deeper in the chain (Classic+ #47), counting against CALL_TO_CHAOS_CHAIN_CAP.
+    // R28: one deeper in the chain (Classic+ #47), counting against CALL_TO_CHAOS_CHAIN_CAP.
     if chaos {
         let depth = chaos_chain_of(ctx.self_.as_ref()) + 1;
         card.memory.insert(CHAOS_CHAIN_KEY.to_string(), json!(depth));
@@ -471,7 +460,7 @@ fn cast_generated(ctx: &mut EffectContext<'_>, def_id: &str, chaos: bool, radian
     cast_card(&mut sink_of(ctx), &card, options);
 }
 
-/// `castRandom`'s `query`: fixed (boxed: far larger) or a Rust-only context read.
+/// Fixed (boxed: far larger) or a Rust-only context read.
 #[derive(Clone, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
@@ -487,7 +476,7 @@ impl From<CatalogQueryArgs> for CastRandomQuery {
     }
 }
 
-/// `castRandom`'s `count`: fixed, or a Rust-only context read.
+/// Fixed, or a Rust-only context read.
 #[derive(Clone, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
@@ -503,7 +492,6 @@ impl From<i32> for CastRandomCount {
     }
 }
 
-/// `castRandom`'s argument.
 #[derive(Clone, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -572,7 +560,7 @@ fn cast_random_with(args: CastRandomArgs, aim_at: Option<String>) -> Effect {
 
 // Price rules on a player (E15, E39, R455)
 
-/// How long a price rule lasts: to its play, this turn, the named player's next turn (R48), or the game.
+/// How long a price rule lasts: to its play, this turn, the player's next turn (R48), or the game.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -597,7 +585,6 @@ fn expiry_of(ctx: &EffectContext<'_>, span: CostRuleSpan, player: PlayerId) -> M
     }
 }
 
-/// `addCostRule`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -625,7 +612,6 @@ pub fn add_cost_rule(args: AddCostRuleArgs) -> Effect {
     })
 }
 
-/// `enchantNextSpell`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

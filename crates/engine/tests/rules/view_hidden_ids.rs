@@ -1,19 +1,17 @@
-//! R1447: a view names no card its viewer may not read (SPEC §9.1, §10.8, R97), on the two paths the
-//! fuzz's I6 found:
+//! R1447: a view names no card its viewer may not read (SPEC §9.1, §10.8, R97), on the two paths the fuzz's
+//! I6 found:
 //!
 //!   - a preview value's `ids` (R372, R280) keep only the cards the viewer reads where
-//!     they lie (R466's readers); the number still counts them all, since the other seat sees backs;
-//!   - a Heroic Power (#98, R43, R752) on a face-down card, which has no ability to use, is not
-//!     listed in its hero's `powers` for either seat until the card is face-up.
-//!
-//! Test-only definitions, registered over the fixture catalog.
+//!     they lie (R466's readers); the number counts them all, since the other seat sees backs;
+//!   - a Heroic Power (#98, R43, R752) on a face-down card, which has no ability to use, is in
+//!     neither seat's `powers` until the card is face-up.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{new_game, put_at, slot};
 
-/// A test-only definition; `index` is its catalog index (3711 on).
+/// `index` is its catalog index (3711 on).
 fn def(name: &str, type_: &str, index: i32) -> CardDef {
     json_as(json!({
         "id": format!("vh-{name}"),
@@ -36,8 +34,7 @@ fn trap() -> CardDef {
 fn field_spell() -> CardDef {
     def("field-spell", "Field Spell", 3712)
 }
-/// A Field Spell whose preview counts every backrow card on the field and names them, as Classic+ #44's
-/// "all permanents" names what it counts.
+/// Its preview counts and names every backrow card on the field, as Classic+ #44's "all permanents".
 fn counter() -> CardDef {
     def("counter", "Field Spell", 3713)
 }
@@ -84,7 +81,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// The preview a public backrow entry carries, failing on a back or an empty zone.
+/// A public backrow entry's preview, failing on a back or an empty zone.
 fn preview_on(entry: Option<&Option<BackrowView>>) -> Vec<PreviewValue> {
     match entry {
         Some(Some(BackrowView::Public(card))) => card.preview.clone().expect("the card previews"),
@@ -92,7 +89,7 @@ fn preview_on(entry: Option<&Option<BackrowView>>) -> Vec<PreviewValue> {
     }
 }
 
-/// Gives `id` the power #98 rolls, as a fusion with #98 carries it in its memory (R43).
+/// Gives `id` the power #98 rolls, as a fusion with #98 has it (R43).
 fn give_power(state: &mut GameState, id: &str) {
     find_instance_mut(state, id)
         .expect("the card is on the field")
@@ -111,7 +108,7 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
         let theirs = put_at(&mut state, &trap().id, slot(P2, Row::Backrow, 1));
         let open = put_at(&mut state, &field_spell().id, slot(P2, Row::Backrow, 2));
 
-        // The controller reads its own face-down trap, never the other seat's.
+        // Its own face-down trap, never the other seat's.
         let own = preview_on(view_for(&state, P1).you.backrow.first());
         assert_eq!(own.len(), 1);
         assert_eq!(own[0].value, 4);
@@ -120,8 +117,7 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
             Some(&[count.id.clone(), mine.id.clone(), open.id.clone()][..])
         );
 
-        // The other seat reads the count's card, its own trap and the open Field Spell: the count is
-        // the same, and the controller's face-down trap is not named.
+        // The count is the same, but the controller's face-down trap is not named.
         let other = preview_on(view_for(&state, P2).opponent.backrow.first());
         assert_eq!(other[0].value, 4);
         assert_eq!(
@@ -159,7 +155,7 @@ mod r1447_a_view_names_no_card_its_viewer_may_not_read {
             }
         }
 
-        // Face-up, the card's power is its controller's again, and public (R43).
+        // Face-up, the power is its controller's again, and public (R43).
         find_instance_mut(&mut state, &hidden.id)
             .expect("on the field")
             .face_up = Some(true);

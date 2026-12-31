@@ -1,5 +1,4 @@
-// Silly Silas's rotation (SPEC §3.1's rotation-topology ruling, R14, §8 #52; BUILD M3-T7), on this
-// file's own fixtures (CLAUDE.md, BUILD §0).
+// Silly Silas's rotation (SPEC §3.1, R14, §8 #52; BUILD M3-T7), on this file's own fixtures (BUILD §0).
 
 use jackioh_engine::subsystems::rotation::{RotationResult, rotate_rings};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -76,7 +75,6 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// One `rotate_rings` over a fresh sink.
 fn rotate(state: &mut GameState, direction: &str, options: Value) -> (Vec<GameEvent>, RotationResult) {
     let (mut events, mut rng) = events_and_rng(state);
     let mut args = json!({
@@ -90,7 +88,6 @@ fn rotate(state: &mut GameState, direction: &str, options: Value) -> (Vec<GameEv
     (events, result)
 }
 
-/// A card's place, as "p2 units 5".
 fn where_is(state: &GameState, card: &CardInstance) -> String {
     match find_instance(state, &card.id).map(|found| &found.zone) {
         None => "gone".to_string(),

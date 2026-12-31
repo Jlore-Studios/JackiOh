@@ -1,5 +1,4 @@
-//! Board geometry (R3554000–R3554004): the Black Hole, the slashed board and its halves, on
-//! `fixtures/board_geometry.rs`.
+//! Board geometry (R3554000–R3554004): the Black Hole, the slashed board and its halves.
 
 use jackioh_engine::effects;
 use jackioh_engine::geometry::BlackHole;
@@ -17,7 +16,7 @@ use super::fixtures::harness::{
     act_result, live, put_at, run_effect, run_on_sink as run, run_with_targets, slot,
 };
 
-/// p1's main phase, `p1` and `p2` as given, plain cards to draw, so no turn ends itself.
+/// p1's main phase, plain cards to draw, so no turn ends itself.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_geometry_fixtures();
     let mut p1 = p1;
@@ -87,7 +86,7 @@ fn offers_attack(s: &Scenario, player: PlayerId, attacker: &str, target_id: &str
     })
 }
 
-/// Declare `attacker` on unit `target`: the refusal's text or `None`.
+/// Declare `attacker` on unit `target`: any refusal's text.
 fn declare(state: &mut GameState, attacker: &str, target: &str) -> Option<String> {
     let attacker = live(state, attacker);
     let target = AttackTarget::Unit {
@@ -367,7 +366,7 @@ mod r3554001_pull {
         );
         s.end_turn();
         s.end_turn();
-        // p1's turn began again: lanes 2 and 4 swallowed, 1 stepped to 2, 5 to 4.
+        // p1's turn began again: lanes 2 and 4 swallowed, 1 and 5 stepped in.
         assert_eq!(where_is(s.state(), &two), "exile");
         assert_eq!(where_is(s.state(), &four), "exile");
         assert_eq!(where_is(s.state(), &one), "p1 units 2");
@@ -389,7 +388,7 @@ mod r3554001_pull {
         let mine = id_at(&s, P1, 2);
         let (near, far) = (id_at(&s, P2, 1), id_at(&s, P2, 4));
         s.end_turn();
-        // The opponent's turn began: only theirs stepped, lane 1 up, lane 4 swallowed.
+        // The opponent's turn began: only theirs stepped, lane 4 swallowed.
         assert_eq!(where_is(s.state(), &mine), "p1 units 2");
         assert_eq!(where_is(s.state(), &near), "p2 units 2");
         assert_eq!(where_is(s.state(), &far), "exile");
@@ -417,12 +416,12 @@ mod r3554001_pull {
         let (one, five) = (id_at(&s, P1, 1), id_at(&s, P1, 5));
         let theirs = id_at(&s, P2, 4);
         s.end_turn();
-        // p1's turn ended: theirs stepped; p2's began, pulling nothing.
+        // p1's turn ended: theirs stepped; p2's start pulled nothing.
         assert_eq!(where_is(s.state(), &one), "p1 units 2");
         assert_eq!(where_is(s.state(), &five), "p1 units 4");
         assert_eq!(where_is(s.state(), &theirs), "p2 units 4");
         s.end_turn();
-        // p2's turn ended: its lane 4 unit swallowed; p1's began, pulling nothing.
+        // p2's turn ended: its lane 4 unit swallowed; p1's start pulled nothing.
         assert_eq!(where_is(s.state(), &theirs), "exile");
         assert_eq!(where_is(s.state(), &one), "p1 units 2");
         assert_eq!(where_is(s.state(), &five), "p1 units 4");
@@ -457,8 +456,8 @@ mod r3554001_pull {
         );
     }
 
-    /// R4524000: a Stack card may top a Dormant one (R1839003); a hole opened without `swallowsDormant`, as
-    /// `HOLE` and every replay before R7905000 open, passes that pile by untouched and swallows the lane beyond.
+    /// R4524000: a Stack card may top a Dormant one (R1839003); a hole without `swallowsDormant`, as `HOLE`
+    /// and every replay before R7905000 open, passes that pile by untouched and swallows the lane beyond.
     #[test]
     fn r4524000_pull_passes_a_pile_holding_a_dormant_card_by() {
         let mut s = board(
@@ -469,7 +468,7 @@ mod r3554001_pull {
             }),
             json!({}),
         );
-        // A Dormant card in lane 2 (Slumber stamped by hand), topped by a Stack card.
+        // A Dormant card in lane 2 (stamped by hand), topped by a Stack card.
         let at = slot(P1, Row::Units, 2);
         let dormant = put_at(s.state_mut(), PLAIN, at);
         find_instance_mut(s.state_mut(), &dormant.id)
@@ -524,12 +523,12 @@ mod r3554001_pull {
 }
 
 /// R7905000: a hole opened `swallowsDormant` (S+ #77's since) swallows and pulls piles holding a Dormant card
-/// like any other; the fixture's `HOLE` opens one without it, which passes them by (R4524000).
+/// like any other; the fixture's `HOLE` lacks it and passes them by (R4524000).
 mod r7905000_dormant {
     use super::*;
     use jackioh_engine::geometry::pull_at_turn_start;
 
-    /// A plain card at `at`, Slumber stamped by hand (white-box), `turns` its countdown.
+    /// A plain card at `at`, Slumber stamped by hand (white-box) for `turns`.
     fn dormant(s: &mut Scenario, at: ZoneSlot, turns: i32) -> String {
         let id = put_at(s.state_mut(), PLAIN, at).id;
         find_instance_mut(s.state_mut(), &id).expect("the unit").slumber =
@@ -545,7 +544,7 @@ mod r7905000_dormant {
         top.id
     }
 
-    /// Opens a hole that swallows Dormant piles, pulling at turn starts, with `args` beside the flag.
+    /// Opens a hole that swallows Dormant piles, pulling at turn starts, with `args` besides.
     fn open(s: &mut Scenario, args: Value) {
         let mut args = args;
         args["swallowsDormant"] = json!(true);
@@ -726,8 +725,7 @@ mod r3554002_slash {
         assert_eq!(s.state().slashed_lane, Some(3));
     }
 
-    /// R4221001: a Stack card, though it may enter an occupied zone (§6.1), is offered no voided zone
-    /// (`zones::accepts_stack_card`).
+    /// R4221001: a Stack card, though it may enter an occupied zone (§6.1), is offered no voided zone.
     #[test]
     fn r4221001_a_stack_card_is_offered_no_zone_the_slash_voided() {
         let mut s = board("r4221001-stack", json!({ "hand": [SLASH, PLAIN] }), json!({}));
@@ -842,7 +840,7 @@ mod r3554002_slash {
 mod r3554003_halves {
     use super::*;
 
-    /// Force `attacker` onto unit `target`: the damage events (none across the slash).
+    /// Force `attacker` onto unit `target`: the damage events.
     fn force(state: &mut GameState, attacker: &str, target: &str) -> Vec<GameEvent> {
         let attacker = live(state, attacker);
         let target = AttackTarget::Unit {
@@ -1055,7 +1053,7 @@ mod r3554003_halves {
         }
         let foe_right = id_at(&s, P2, 5);
         assert!(activation_targets(s.state(), &power).contains(&instance(&foe_right)));
-        // A Unit holding a power (a fused one, R102) still keeps to its half.
+        // A Unit holding a power (fused, R102) still keeps to its half.
         assert!(!activation_targets(s.state(), &pinger).contains(&instance(&foe_right)));
         let hit = activate_on(s.state(), &power, instance(&foe_right));
         assert_eq!(hit.error, None);
@@ -1088,7 +1086,7 @@ mod r3554003_halves {
         pending.options.iter().map(|option| option.key.clone()).collect()
     }
 
-    /// `effect` run as p1's, its source `source` (none for a halfless one).
+    /// `effect` run as p1's from `source` (none for a halfless one).
     fn run_from(s: &mut Scenario, source: Option<&str>, effect: Effect) {
         let me = source.map(|id| live(s.state(), id));
         run_with_targets(s.state_mut(), effect, me.as_ref(), vec![], P1);
@@ -1147,7 +1145,7 @@ mod r3554003_halves {
         let near = vec![format!("instance:{pinger}"), format!("instance:{foe_left}")];
         assert_eq!(option_keys(s.state()), near);
         let start = s.state().clone();
-        // A prompt that offers the far card anyway (an older one) closes on it with nothing placed.
+        // A prompt that still offers the far card (an older one) closes on it with nothing placed.
         let far = PromptOption {
             key: format!("instance:{foe_right}"),
             label: "far".to_string(),

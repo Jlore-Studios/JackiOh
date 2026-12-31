@@ -222,7 +222,8 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - The fight played back, its damage and the final places in the browser, on the same page (issue #9261).
 - The online mode in the browser (issue #9262): its door, the ranked queue and its result, custom lobbies, the live game and how to play, shown only where the server says the mode is on ([[R9262000]]).
 - A portrait of their own for each of the 16 heroes, whose face follows their seat ([[R9951000]]) (issue #9951).
-- The leaderboard's page ([[R9263000]]) and the statistics' page with its Yours tab ([[R9263001]], [[R9263002]]), under the same switch (issue #9263).
+- The leaderboard's page ([[R9263000]]) and the statistics, on their tab of `/stats` with the player's own ([[R9263001]], [[R9263002]], [[R10561000]]), under the same switch (issues #9263 and #10561).
+- The mode's cards, heroes and augments in the Almanac, on a tab of their own ([[R10561001]], [[R10561002]], issue #10561).
 - The whole path in a browser against the real server, on an end-to-end server's own clocks ([[R9265000]]), and a load test of the live lobbies on production's half a CPU, which holds the cap on them ([[R9258005]]) (issue #9265).
 - The balance pass (issue #9264): the numbers, and the daily check that holds the mode to its targets ([[R9264004]]), and the second one, which adds what a comp is held to ([[R9957000]], issue #9957).
 - Watching the players who are left, once out ([[R9939000]]), and a friend's game from the friends tab ([[R9939001]], issue #9939), in the online mode.

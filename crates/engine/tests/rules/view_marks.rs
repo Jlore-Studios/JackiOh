@@ -40,7 +40,7 @@ fn field_trap() -> CardDef {
 fn field_spell() -> CardDef {
     def("field-spell", "Field Spell", 3703)
 }
-/// A Field Spell whose preview names its value by a word, as #93's grade does.
+/// Its preview names its value by a word, as #93's grade does.
 fn worded() -> CardDef {
     def("worded", "Field Spell", 3704)
 }
@@ -103,7 +103,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// The public half of `BackrowView`, failing on a back or an empty zone.
+/// Fails on a back or an empty zone.
 fn public_card(entry: Option<&Option<BackrowView>>) -> PublicBackrowView {
     match entry {
         Some(Some(BackrowView::Public(card))) => card.clone(),

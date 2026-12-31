@@ -1,10 +1,10 @@
 //! `golden record` then `golden check` on the built `jackioh` (#1641, #2578): five recorded games replay
 //! clean, and a state hash doctored in the first is named by seed, step, hash and action, with exit 1;
 //! `--force` puts the cards named in both decks of every game recorded (#559); `golden check` with no file
-//! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op and endings fixtures alone; `--start` and `--format` record a dungeon
+//! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op, endings and Jlards fixtures alone; `--start` and `--format` record a dungeon
 //! fight, dealt seats, last boards, Glitch boards or a format game that replays clean and names a doctored hash
 //! (#7332); `--endings` and `--duos-seed` regenerate the endings-channel and played co-op fixtures byte for
-//! byte (#8559); `--radiant` needs `--force`, and `check --seed` fails naming each seed the file lacks
+//! byte (#8559), `--jlards-seed` the Jlards one (#10521); `--radiant` needs `--force`, and `check --seed` fails naming each seed the file lacks
 //! (#8781); and `golden bless`, retired, fails pointing to `golden record`.
 
 use std::fs;
@@ -22,9 +22,9 @@ pub mod support;
 
 use hashes::{
     CLASSIC_HASH, CORE_HASH, DEALT_HASH, DUOS_PLAYED_HASH, DUOS_PLAYED_SEED, ENDINGS_HASH, ENDINGS_SEED,
-    GLITCH_BOARDS_HASH, HANDICAP_HASH, HANDICAP_SEED, LAST_BOARDS_HASH, MEDITATIVE_HASH, RUN_START_HASH,
-    RUN_START_SEED, START_FIXTURE_SEED, STINKYSCAPE_FIXTURE_SEED, STINKYSCAPE_HASH,
-    VAINGLORIOUS_FIXTURE_SEED, VAINGLORIOUS_HASH,
+    GLITCH_BOARDS_HASH, HANDICAP_HASH, HANDICAP_SEED, JLARDS_HASH, JLARDS_SEED, LAST_BOARDS_HASH,
+    MEDITATIVE_HASH, RUN_START_HASH, RUN_START_SEED, START_FIXTURE_SEED, STINKYSCAPE_FIXTURE_SEED,
+    STINKYSCAPE_HASH, VAINGLORIOUS_FIXTURE_SEED, VAINGLORIOUS_HASH,
 };
 use support::{DUOS, HANDICAP, jackioh, scratch, stderr, stdout};
 
@@ -307,7 +307,7 @@ fn golden_check_names_a_record_outside_the_golden_seed_range_and_exits_1() {
 }
 
 #[test]
-fn golden_check_with_no_file_folds_the_fourteen_pinned_fixtures_alone_and_exits_0() {
+fn golden_check_with_no_file_folds_the_fifteen_pinned_fixtures_alone_and_exits_0() {
     let output = jackioh(&["golden", "check"]);
     let out = stdout(&output);
     assert!(output.status.success(), "{out}{}", stderr(&output));
@@ -341,7 +341,11 @@ fn golden_check_with_no_file_folds_the_fourteen_pinned_fixtures_alone_and_exits_
         out.contains(&format!("endings fixture: folds to {ENDINGS_HASH}")),
         "{out}"
     );
-    assert_eq!(out.matches(" fixture: folds to ").count(), 14, "{out}");
+    assert!(
+        out.contains(&format!("jlards fixture: folds to {JLARDS_HASH}")),
+        "{out}"
+    );
+    assert_eq!(out.matches(" fixture: folds to ").count(), 15, "{out}");
     assert!(!out.contains("games replayed"), "{out}");
 }
 
@@ -979,6 +983,104 @@ fn golden_record_duos_seed_and_endings_conflict_with_the_other_shapes_flags() {
         vec!["--duos", "--endings"],
     ] {
         let mut args = vec!["golden", "record", "--out", out];
+        args.extend(stray.iter());
+        let output = jackioh(&args);
+        assert!(!output.status.success(), "{stray:?}: {}", stdout(&output));
+        assert!(
+            stderr(&output).contains("cannot be used with"),
+            "{stray:?}: {}",
+            stderr(&output)
+        );
+    }
+    assert!(!file.exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// The pinned Jlards record (#10521).
+const JLARDS_FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/jlards-golden.json");
+
+#[test]
+fn golden_check_file_replays_the_jlards_fixture_identically() {
+    let output = jackioh(&["golden", "check", "--file", JLARDS_FIXTURE]);
+    let out = stdout(&output);
+    assert!(output.status.success(), "{out}{}", stderr(&output));
+    assert!(out.contains("1 of 1 games replayed identically"), "{out}");
+    assert!(
+        out.contains(&format!("jlards fixture: folds to {JLARDS_HASH}")),
+        "{out}"
+    );
+    let game: Value = serde_json::from_str(fs::read_to_string(JLARDS_FIXTURE).unwrap().trim()).unwrap();
+    assert!(game["args"]["jlards"].is_object(), "{}", game["args"]);
+    assert_eq!(game["args"]["decks"], serde_json::json!([[], []]));
+    let steps = game["steps"].as_array().unwrap();
+    assert!(
+        steps.iter().any(|step| step["a"]["type"].as_str() == Some("buy")),
+        "the Jlards record buys no card"
+    );
+    assert!(!game["end"]["reason"].is_null(), "the Jlards record does not end");
+}
+
+#[test]
+fn golden_record_jlards_seed_regenerates_the_jlards_fixture_byte_for_byte() {
+    let dir = scratch("golden", "jlards-record");
+    let file = dir.join("jlards.json");
+    let output = jackioh(&[
+        "golden",
+        "record",
+        "--jlards-seed",
+        JLARDS_SEED,
+        "--out",
+        file.to_str().unwrap(),
+    ]);
+    assert!(output.status.success(), "{}{}", stdout(&output), stderr(&output));
+    assert!(!stdout(&output).contains("note:"), "{}", stdout(&output));
+    let recorded = fs::read_to_string(&file).unwrap();
+    assert_eq!(recorded.lines().count(), 1);
+    assert_eq!(
+        recorded,
+        fs::read_to_string(JLARDS_FIXTURE).unwrap(),
+        "regenerate with: cargo jackioh golden record --jlards-seed {JLARDS_SEED} --out crates/tools/tests/fixtures/jlards-golden.json"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn golden_check_names_the_seed_step_hash_and_action_of_a_doctored_hash_in_the_jlards_record() {
+    let dir = scratch("golden", "doctor-jlards");
+    let file = dir.join("jlards.json");
+    let mut game: Value = serde_json::from_str(fs::read_to_string(JLARDS_FIXTURE).unwrap().trim()).unwrap();
+    let seed = game["seed"].as_str().unwrap().to_string();
+    let hash = game["steps"][2]["s"].as_str().unwrap().to_string();
+    game["steps"][2]["s"] = Value::from("00000000");
+    let action = game["steps"][2]["a"].to_string();
+    fs::write(&file, serde_json::to_string(&game).unwrap() + "\n").unwrap();
+
+    let output = jackioh(&["golden", "check", "--file", file.to_str().unwrap()]);
+    let out = stdout(&output);
+    assert_eq!(output.status.code(), Some(1), "{out}{}", stderr(&output));
+    let named = format!("seed {seed} step 2: `s` expected 00000000, Rust has {hash}\n    action: {action}\n");
+    assert!(out.contains(&named), "{out}");
+    assert!(out.contains("1 diverged"), "{out}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn golden_record_jlards_seed_conflicts_with_the_other_shapes_flags() {
+    let dir = scratch("golden", "jlards-conflicts");
+    let file = dir.join("x.json");
+    let out = file.to_str().unwrap();
+    for stray in [
+        vec!["--seeds", "1..1"],
+        vec!["--duos"],
+        vec!["--duos-seed", "2"],
+        vec!["--force", "core-001"],
+        vec!["--core"],
+        vec!["--radiant"],
+        vec!["--start", "dealt"],
+        vec!["--format", "core"],
+        vec!["--endings"],
+    ] {
+        let mut args = vec!["golden", "record", "--jlards-seed", "2", "--out", out];
         args.extend(stray.iter());
         let output = jackioh(&args);
         assert!(!output.status.success(), "{stray:?}: {}", stdout(&output));

@@ -27,10 +27,8 @@ use crate::wire::{
 };
 use crate::zones::{active_units_of, card_at, slots_of};
 
-// The tree
-
-// Counted goals (R404) move on events (stopped or fatigue draws count nothing, R541); board goals are read at
-// state checks.
+// Counted goals (R404) move on events (not stopped or fatigue draws, R541); board goals are read at state
+// checks.
 pub use crate::script::{
     QuestBook, QuestDef, QuestGoal, QuestRewardDef, QuestStage, QuestStageGoal, QuestStageReward, staged_book,
 };
@@ -140,15 +138,14 @@ pub struct TurnCosts {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct QuestMemory {
-    /// Open quests, in order.
+    /// In order.
     pub active: Vec<String>,
     /// Counts, capped at goal.
     pub progress: IndexMap<String, i32>,
-    /// Completed quests.
     pub done: Vec<String>,
     /// Held auras (rewards L and M).
     pub auras: Vec<String>,
-    /// Reward-opened quests awaiting their opening report.
+    /// Reward-opened, awaiting their opening report.
     pub waiting: Vec<String>,
     /// R1854000: a staged line's stage.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -159,7 +156,7 @@ pub struct QuestMemory {
     /// R1854001: quests an effect completed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub met: Vec<String>,
-    /// R1854002: costs this turn per `differentCostsInTurn` quest.
+    /// R1854002: per `differentCostsInTurn` quest.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub costs: IndexMap<String, TurnCosts>,
 }
@@ -181,7 +178,7 @@ fn finite_count(value: &Value) -> Option<i32> {
         .map(|number| number as i32)
 }
 
-/// The card's quest line, read defensively.
+/// Read defensively.
 pub fn quest_memory_of(card: &CardInstance) -> Option<QuestMemory> {
     let raw = card.memory.get(QUEST_MEMORY_KEY)?;
     // An object, or an array (no named fields).
@@ -241,14 +238,12 @@ fn store_memory(state: &mut GameState, card_id: &str, memory: &QuestMemory) {
     }
 }
 
-/// Held auras (for `aura` and `graveyard_play`).
+/// For `aura` and `graveyard_play`.
 pub fn held_quest_auras(card: &CardInstance) -> Vec<String> {
     quest_memory_of(card)
         .map(|memory| memory.auras)
         .unwrap_or_default()
 }
-
-// Board goals
 
 fn backrow_cards_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     slots_of(player, Row::Backrow)
@@ -306,7 +301,7 @@ fn costs_this_turn(state: &GameState, memory: &QuestMemory, id: &str) -> i32 {
         .map_or(0, |record| record.costs.len() as i32)
 }
 
-/// Progress now (count or board), capped at the goal.
+/// Count or board, capped at the goal.
 pub fn quest_progress_of(state: &GameState, card: &CardInstance, quest: &QuestDef) -> i32 {
     let goal = quest_goal_of(quest);
     let value = if is_board_goal(&quest.goal) {
@@ -321,7 +316,7 @@ pub fn quest_progress_of(state: &GameState, card: &CardInstance, quest: &QuestDe
     goal.min(value).max(0)
 }
 
-/// R1854002: a `playCosting` cost: `remembered` memory, else the goal's.
+/// R1854002: a `playCosting` goal's: `remembered` memory, else its own.
 pub fn quest_cost_of(card: &CardInstance, goal: &QuestGoal) -> Option<i32> {
     let QuestGoal::PlayCosting { cost, remembered } = goal else {
         return None;
@@ -333,9 +328,9 @@ pub fn quest_cost_of(card: &CardInstance, goal: &QuestGoal) -> Option<i32> {
     Some(held.unwrap_or(*cost))
 }
 
-// What the card shows of a goal (R9022000)
+// What the card shows (R9022000)
 
-/// R9022000, R102: `card` as the text declaring quest `id` reads it: a fused card's ingredient at each level,
+/// R9022000, R102: `card` as the text declaring quest `id` reads it: per level a fused card's ingredient,
 /// with its definition, face and memory.
 fn quest_text_of(state: &GameState, card: &CardInstance, id: &str) -> CardInstance {
     let (def_id, radiant) = crate::subsystems::unit_text::text_def_of(card);
@@ -362,7 +357,7 @@ fn quest_text_of(state: &GameState, card: &CardInstance, id: &str) -> CardInstan
     }
 }
 
-/// R9022000: quest `id`'s words with the card's numbers now.
+/// R9022000: `words` with the card's numbers now.
 fn quest_words_now(state: &GameState, card: &CardInstance, id: &str, words: &str) -> String {
     if !words.contains('{') {
         return words.to_string();
@@ -377,8 +372,8 @@ fn quest_words_now(state: &GameState, card: &CardInstance, id: &str, words: &str
     fill_text(words, def, face, params_view(state, &text).as_ref())
 }
 
-/// R9022000: the progress and goal the card shows; a counted `byEffect` goal's are its own count, capped, and
-/// its number, which complete nothing (`complete` reads `quest_goal_of`). R9126000: the AI reads it too.
+/// R9022000: what the card shows; for a counted `byEffect` goal its own capped count and number, which
+/// complete nothing (`complete` reads `quest_goal_of`). R9126000: the AI reads it too.
 pub fn shown_progress_of(state: &GameState, card: &CardInstance, quest: &QuestDef) -> (i32, i32) {
     let QuestGoal::ByEffect {
         counted: Some(counted),
@@ -397,8 +392,6 @@ pub fn shown_progress_of(state: &GameState, card: &CardInstance, quest: &QuestDe
         .unwrap_or(0);
     (goal.min(count).max(0), goal)
 }
-
-// Opening
 
 fn report(sink: &mut EngineSink<'_>, card: &CardInstance, quest: &QuestDef, progress: i32) {
     sink.events.push(GameEvent::QuestProgressed {
@@ -443,8 +436,8 @@ fn open_on(sink: &mut EngineSink<'_>, card_id: &str, id: &str, live: bool) {
     report(sink, &card, &quest, progress);
 }
 
-/// R1854000: open stage `stage`: open quests close, a hear-back wait ends, its old goals are forgotten, and
-/// one opens (match rng if several).
+/// R1854000: open quests close, a hear-back wait ends, the stage's old goals are forgotten, and one opens
+/// (match rng if several).
 fn open_stage_on(sink: &mut EngineSink<'_>, card_id: &str, stage: u32, live: bool) {
     let Some(card) = find_instance(sink.state, card_id).cloned() else {
         return;
@@ -476,7 +469,7 @@ fn open_stage_on(sink: &mut EngineSink<'_>, card_id: &str, stage: u32, live: boo
     }
 }
 
-/// A field card without a line opens its first quest or stage (R1854000).
+/// A field card without a line opens its first (R1854000).
 fn open_first_if_new(sink: &mut EngineSink<'_>, card_id: &str) {
     let Some(card) = find_instance(sink.state, card_id).cloned() else {
         return;
@@ -495,8 +488,7 @@ fn open_first_if_new(sink: &mut EngineSink<'_>, card_id: &str) {
     }
 }
 
-/// Open the running card's quest `id`, counting from now (R404, `QuestMemory.waiting`), unless it left the
-/// field (R174, R78).
+/// Counts from now (R404, `QuestMemory.waiting`), unless the card left the field (R174, R78).
 pub fn open_quest(id: impl Into<String>) -> Effect {
     let id: String = id.into();
     Effect::new("openQuest", move |ctx| {
@@ -507,7 +499,7 @@ pub fn open_quest(id: impl Into<String>) -> Effect {
     })
 }
 
-/// Hold a reward's aura on the running card until it leaves (R78).
+/// Held on the running card until it leaves (R78).
 pub fn hold_quest_aura(reward_id: impl Into<String>) -> Effect {
     let reward_id: String = reward_id.into();
     Effect::new("holdQuestAura", move |ctx| {
@@ -525,7 +517,7 @@ pub fn hold_quest_aura(reward_id: impl Into<String>) -> Effect {
     })
 }
 
-/// R4331000: a line with nothing open, waiting, met or heard back with, and no aura held.
+/// R4331000: nothing open, waiting, met or heard back with, and no aura held.
 pub(crate) fn line_spent(memory: &QuestMemory) -> bool {
     memory.active.is_empty()
         && memory.waiting.is_empty()
@@ -534,7 +526,7 @@ pub(crate) fn line_spent(memory: &QuestMemory) -> bool {
         && memory.auras.is_empty()
 }
 
-/// The running quest card, if still on its run's stay (R174).
+/// If still on its run's stay (R174).
 pub(crate) fn quest_card_of(ctx: &EffectContext<'_>) -> Option<CardInstance> {
     let on_stay = crate::effects::targets::self_on_its_stay(ctx)?;
     let self_ = find_instance(ctx.sink.state, &on_stay.id)?.clone();
@@ -545,7 +537,7 @@ pub(crate) fn quest_card_of(ctx: &EffectContext<'_>) -> Option<CardInstance> {
     Some(self_)
 }
 
-// Moving a staged line on (R1854000, R1854004), for the reward effects.
+// Staged lines (R1854000, R1854004), for the reward effects.
 
 pub(crate) fn current_stage_of(card: &CardInstance) -> Option<u32> {
     quest_memory_of(card).and_then(|memory| memory.stage)
@@ -559,7 +551,7 @@ pub(crate) fn open_stage_now(ctx: &mut EffectContext<'_>, stage: u32) {
     open_stage_on(ctx, &card.id, stage, false);
 }
 
-/// R1854004: hear back with `stage` after `turns` turn starts (≤0: now), replacing an earlier wait.
+/// R1854004: hear back after `turns` turn starts (≤0: now), replacing an earlier wait.
 pub(crate) fn hear_back_on(ctx: &mut EffectContext<'_>, turns: i32, stage: u32) {
     let Some(card) = quest_card_of(ctx) else {
         return;
@@ -576,8 +568,7 @@ pub(crate) fn hear_back_on(ctx: &mut EffectContext<'_>, turns: i32, stage: u32) 
     store_memory(ctx.sink.state, &card.id, &memory);
 }
 
-/// R1854004: at `player`'s turn start (R62's Brittle stage), waiting lines count down in R68's order, opening
-/// at 0.
+/// R1854004: at `player`'s turn start (R62's Brittle stage), waits count down in R68's order, opening at 0.
 pub fn hear_back_at_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
     for card in quest_cards_in_order(sink.state) {
         if card.controller != player || !crate::zones::acts_on_field(sink.state, &card) {
@@ -601,7 +592,7 @@ pub fn hear_back_at_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
 }
 
-/// R1854000: the stage the running card's own `questCompleted` names; `None` for others.
+/// R1854000: the stage the card's own `questCompleted` names; `None` for others.
 pub fn completed_stage_of(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<u32> {
     let GameEvent::QuestCompleted {
         instance_id, quest, ..
@@ -618,7 +609,7 @@ pub fn completed_stage_of(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<
 
 // Completing by an effect (R1854001)
 
-/// R1854001: mark `card_id`'s open quests met for `notice_quests` (opening its first if lineless).
+/// R1854001: mark its open quests met for `notice_quests` (opening its first if lineless).
 fn complete_open_on(sink: &mut EngineSink<'_>, card_id: &str) {
     open_first_if_new(sink, card_id);
     let Some(card) = find_instance(sink.state, card_id).cloned() else {
@@ -639,8 +630,8 @@ fn complete_open_on(sink: &mut EngineSink<'_>, card_id: &str) {
     }
 }
 
-/// R9126000: mark `card_id`'s open quest `quest_id` alone met, for `notice_quests`; nothing if it is not open.
-/// No card does this: the AI prices one quest's reward with it.
+/// R9126000: mark that open quest alone met, for `notice_quests`; nothing if not open. No card does this: the
+/// AI prices one quest's reward with it.
 pub fn complete_quest(sink: &mut EngineSink<'_>, card_id: &str, quest_id: &str) {
     let Some(mut memory) = find_instance(sink.state, card_id).and_then(quest_memory_of) else {
         return;
@@ -653,8 +644,8 @@ pub fn complete_quest(sink: &mut EngineSink<'_>, card_id: &str, quest_id: &str) 
     store_memory(sink.state, card_id, &memory);
 }
 
-/// R1854001 (Stinkyscape #6 Tylannt): `player`'s face-up Quest-tagged quest cards acting on the field, in
-/// lane order: the Quests `player` is on (R7867000).
+/// R1854001 (Stinkyscape #6 Tylannt): the Quests `player` is on (R7867000): face-up Quest-tagged quest cards
+/// acting on the field, in lane order.
 pub fn quests_of(state: &GameState, player: PlayerId) -> Vec<String> {
     quest_cards_in_order(state)
         .into_iter()
@@ -668,7 +659,7 @@ pub fn quests_of(state: &GameState, player: PlayerId) -> Vec<String> {
         .collect()
 }
 
-/// R1854001: each of `quests_of(player)` completes what it has open.
+/// R1854001: each completes what it has open.
 pub(crate) fn complete_quests_of(sink: &mut EngineSink<'_>, player: PlayerId) {
     let cards = quests_of(sink.state, player);
     for id in cards {
@@ -676,7 +667,7 @@ pub(crate) fn complete_quests_of(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
 }
 
-/// R1854001: the running card's open quests, any tags (`byEffect`, Job Application).
+/// R1854001: any tags (`byEffect`, Job Application).
 pub(crate) fn complete_this_quest_now(ctx: &mut EffectContext<'_>) {
     let Some(card) = quest_card_of(ctx) else {
         return;
@@ -684,9 +675,7 @@ pub(crate) fn complete_this_quest_now(ctx: &mut EffectContext<'_>) {
     complete_open_on(ctx, &card.id);
 }
 
-// Counting
-
-/// Quest cards on the field in R68's order.
+/// In R68's order.
 fn quest_cards_in_order(state: &GameState) -> Vec<CardInstance> {
     if !state.may_have(Feature::quests) && !state.may_have(Feature::stages) {
         return Vec::new();
@@ -757,7 +746,7 @@ fn entered_exile(state: &GameState, def_id: &str) -> bool {
     !(def.token && def.type_ == CardType::Unit)
 }
 
-/// R1854002: a Unit with `tag` (any if none), now or by def once gone (R11).
+/// R1854002: a Unit with `tag` (or any), now or by def once gone (R11).
 fn is_unit_tagged(state: &GameState, instance_id: &str, def_id: &str, tag: Option<Tag>) -> bool {
     let card_type = match find_instance(state, instance_id) {
         Some(card) => card_type_of(state, card),
@@ -777,7 +766,7 @@ fn has_tag(state: &GameState, instance_id: &str, def_id: &str, tag: Option<Tag>)
     }
 }
 
-/// One event's credit to a `goal` quest of `me`'s; `after`: later events.
+/// One event's credit to `me`'s `goal`; `after`: later events.
 fn credit_of(
     state: &GameState,
     card: &CardInstance,
@@ -828,7 +817,7 @@ fn credit_of(
                 0
             }
         }
-        // R1854002: a tagged Unit of yours made Radiant, in any zone.
+        // R1854002: in any zone.
         (
             QuestGoal::UnitsMadeRadiant { tag, .. },
             GameEvent::RadiantSet {
@@ -837,7 +826,7 @@ fn credit_of(
                 zone,
             },
         ) => i32::from(zone.player() == me && is_unit_tagged(state, instance_id, def_id, *tag)),
-        // R1854002, R172: a tagged Unit died yours; R4423000: as it was (`byPrint`, R767000).
+        // R1854002, R172: died yours; R4423000: as it was (`byPrint`, R767000).
         (
             QuestGoal::UnitsDied { tag, by_print, .. },
             GameEvent::Destroyed {
@@ -854,7 +843,7 @@ fn credit_of(
             };
             i32::from(*controller == me && unit)
         }
-        // R1854002, R56, R70: your play or cast at the goal's cost.
+        // R1854002, R56, R70: your play or cast.
         (
             QuestGoal::PlayCosting { .. },
             GameEvent::CardPlayed {
@@ -884,7 +873,6 @@ fn credit_of(
     }
 }
 
-/// The events counted goals read.
 const COUNTED_EVENTS: [GameEventType; 8] = [
     GameEventType::Drawn,
     GameEventType::Destroyed,
@@ -897,7 +885,7 @@ const COUNTED_EVENTS: [GameEventType; 8] = [
     GameEventType::Disenchanted,
 ];
 
-/// R1854002: a play's cost joins `differentCostsInTurn` quests; `Some(progress)` if moved.
+/// R1854002: `Some(progress)` if a `differentCostsInTurn` quest moved.
 fn count_play_cost(
     state: &GameState,
     memory: &mut QuestMemory,
@@ -928,8 +916,8 @@ fn count_play_cost(
     Some(record.costs.len() as i32)
 }
 
-/// §10.3, R404: an event reaching the loop, before traps and triggers, moves the open quests it counts for
-/// (`questProgressed`); `after` is read first, so a card moved since missed it (R212).
+/// §10.3, R404: an event reaching the loop moves the open quests it counts for (`questProgressed`), before
+/// traps and triggers; `after` is read first, so a card moved since missed it (R212).
 pub fn observe_quest_event(
     sink: &mut EngineSink<'_>,
     event: &GameEvent,
@@ -1024,8 +1012,8 @@ pub fn observe_quest_event(
     }
 }
 
-/// R1854002: steals move `thief`'s `cardsStolen` quests here; the loop strips `how`
-/// (`GameEvent::as_rules_read`, R1366).
+/// R1854002: steals move `cardsStolen` quests here, as the loop strips `how` (`GameEvent::as_rules_read`,
+/// R1366).
 pub fn note_steal(sink: &mut EngineSink<'_>, thief: PlayerId) {
     for card in quest_cards_in_order(sink.state) {
         if card.controller != thief || !crate::zones::acts_on_field(sink.state, &card) {
@@ -1059,8 +1047,6 @@ pub fn note_steal(sink: &mut EngineSink<'_>, thief: PlayerId) {
         }
     }
 }
-
-// Completion
 
 fn complete(state: &GameState, card: &CardInstance, quest: &QuestDef, memory: &QuestMemory) -> bool {
     // R1854001.

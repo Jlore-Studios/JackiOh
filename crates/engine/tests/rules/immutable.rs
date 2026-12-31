@@ -218,7 +218,7 @@ mod r4353002_spells_and_field_spells_cant_target_an_evasive_card_in_play {
         assert!(!evasive_in_play(&state, &held));
         assert!(!evasive_bars(&state, Some(&spell), &held));
 
-        // A face-down card's text is dormant: its Evasive would reveal it.
+        // Face-down, its text is dormant: Evasive would reveal it.
         let set = put(
             &mut state,
             &PA.hidden_trap.id,
@@ -358,7 +358,7 @@ mod r4353000_an_indestructible_card_is_immutable_innately {
 }
 
 /// R5113000 (#5113): Immutable keeps other cards' buffs, debuffs, keywords, auras and lends off (an
-/// Indestructible Unit card's too); its own text still applies.
+/// Indestructible Unit's too); its own text still applies.
 mod r5113000_immutable_takes_no_other_cards_buff_grant_aura_or_lend {
     use jackioh_engine::effects::{
         buff, buff_this_turn, grant_keyword, grant_keywords, grant_random_keywords, set_attack_this_turn,
@@ -369,8 +369,7 @@ mod r5113000_immutable_takes_no_other_cards_buff_grant_aura_or_lend {
     use crate::rules::fixtures::combat::big_body;
     use crate::rules::fixtures::harness::{live, run_with_targets};
 
-    /// Each change R5113000 keeps off, at the chosen card: buff, debuff, keyword, random keywords, buff this
-    /// turn, set Attack this turn.
+    /// Each change R5113000 keeps off, at the chosen card.
     fn changes() -> Vec<Effect> {
         vec![
             buff(json_as(
@@ -390,7 +389,7 @@ mod r5113000_immutable_takes_no_other_cards_buff_grant_aura_or_lend {
         ]
     }
 
-    /// Every change at `card` as `source`'s (none: no card); the events.
+    /// Every change at `card` as `source`'s (none: no card).
     fn change(state: &mut GameState, card: &CardInstance, source: Option<&CardInstance>) -> Vec<GameEvent> {
         let mut events = Vec::new();
         for effect in changes() {
@@ -415,7 +414,7 @@ mod r5113000_immutable_takes_no_other_cards_buff_grant_aura_or_lend {
         })
     }
 
-    /// `card` as it was: no buff, no keyword but `kept`, nothing this turn.
+    /// `card` as it was: no buff, no keyword but `kept`.
     fn untouched(state: &GameState, card: &CardInstance, kept: &[Keyword]) {
         let now = live(state, card);
         assert_eq!(now.buffs, AttackHealth { attack: 0, health: 0 }, "{}", card.id);
@@ -544,7 +543,7 @@ mod r5226000_a_keyword_another_card_gives_for_good_passes_an_immutable_card_by {
     use super::*;
     use crate::rules::fixtures::harness::{live, run_with_targets, set_library};
 
-    /// Gives `card` Flashback for good by id, as in `change`; the events.
+    /// Gives `card` Flashback for good by id, as in `change`.
     fn gift(state: &mut GameState, card: &CardInstance, source: Option<&CardInstance>) -> Vec<GameEvent> {
         run_with_targets(
             state,
@@ -574,7 +573,7 @@ mod r5226000_a_keyword_another_card_gives_for_good_passes_an_immutable_card_by {
         let mut state = game("r5226000-elsewhere");
         let source = one(&mut state, PlayerId::P1, "fx-1");
         let on_field = unit_with(&mut state, PlayerId::P2, 1, Keyword::Immutable);
-        // R4353000: an Indestructible Unit card is Immutable in hand too.
+        // R4353000: an Indestructible Unit is Immutable in hand too.
         let held = one(&mut state, PlayerId::P2, "fx-1");
         let in_hand = grant(&mut state, &held, Keyword::Indestructible);
         let dealt = set_library(&mut state, PlayerId::P2, &["fx-1"]);
@@ -593,7 +592,7 @@ mod r5226000_a_keyword_another_card_gives_for_good_passes_an_immutable_card_by {
             }
         }
 
-        // Flashback lands on a non-Immutable card, on the field or in hand.
+        // Flashback lands on any other card, on the field or in hand.
         let plain_unit = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 2), json!({}));
         let plain_card = one(&mut state, PlayerId::P2, "fx-1");
         for card in [&plain_unit, &plain_card] {
@@ -635,7 +634,7 @@ mod r5653000_another_cards_granted_ability_passes_an_immutable_card_by {
     use super::*;
     use crate::rules::fixtures::harness::{live, run_with_targets};
 
-    /// Grants `card` an ability by id as `source`'s (none: no card): a Death, or an End of turn if `at_end`.
+    /// Grants `card` a Death, or an End of turn if `at_end`, as `source`'s (none: no card).
     fn gift(state: &mut GameState, card: &CardInstance, source: Option<&CardInstance>, at_end: bool) {
         let mut args = json!({ "instanceId": card.id, "grant": "fx-1#gift" });
         if at_end {
