@@ -9471,7 +9471,7 @@
     "10328": {
       "action": "review",
       "asks": [],
-      "audit_tier": "",
+      "audit_tier": "strong",
       "ci_early": true,
       "ci_fixed_head": "bcd593b5b3d9bdec41c4d896c245bae44e9dc9a7",
       "ci_fixes": 1,
@@ -9490,7 +9490,7 @@
         "by": "`claude` (strong)",
         "sha": "d59e37689ead77e42f29794fa3e232c783e6be9f"
       },
-      "cross_rounds": 1,
+      "cross_rounds": 2,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -9507,21 +9507,34 @@
       },
       "interruptions": 0,
       "issue": 9614,
-      "kind": "review",
-      "last_findings": [],
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "KY's Pocket Galaxy (felinorsvshumans-003, base and Radiant, lines 8404-8405) reads as a standing rule in Vietnamese, but the card is a one-time change.",
+          "evidence": "English: 'Every card in your hand and deck now costs ({setCost})'. Vietnamese: 'T\u1eeb gi\u1edd, chi ph\u00ed c\u1ee7a m\u1ecdi l\u00e1 tr\u00ean tay v\u00e0 trong b\u1ed9 b\u00e0i c\u1ee7a b\u1ea1n l\u00e0 ({setCost})'. A leading 'T\u1eeb gi\u1edd,' means 'from now on', so it covers cards drawn or created later. spec/08-catalog/8.14-felinors-vs-humans.md row 3 says 'cards that reach the hand or deck later keep theirs', and vi.yaml:4447 uses 'T\u1eeb gi\u1edd tr\u1edf \u0111i' for an effect that does last. This fails the issue's 'The rules text says what the English says'. Fix both faces: '\u0110\u1eb7t chi ph\u00ed c\u1ee7a m\u1ecdi l\u00e1 \u0111ang \u1edf tr\u00ean tay v\u00e0 trong b\u1ed9 b\u00e0i c\u1ee7a b\u1ea1n th\u00e0nh ({setCost}).', keeping the Radiant's ' H\u1ed3i L\u1ea1i mana c\u1ee7a b\u1ea1n.'",
+          "severity": "blocking",
+          "where": "crates/cards/languages/vi.yaml:8404"
+        },
+        {
+          "claim": "The set name Infinite Assault is written with the exact word for the keyword Rush, so on infiniteassault-024, -235-1 and -236 (both faces) the set name is bolded as Rush, and 'a random Infinite Assault Unit' reads as 'a random Unit with endless Rush'.",
+          "evidence": "terms.glossary.Rush is '\u0110\u1ed9t K\u00edch' and the set is '\u0110\u1ed9t K\u00edch V\u00f4 T\u1eadn'. Line 11404 reads 'Tri\u1ec7u h\u1ed3i m\u1ed9t \u0110\u01a1n V\u1ecb \u0110\u1ed9t K\u00edch V\u00f4 T\u1eadn ng\u1eabu nhi\u00ean ... Ch\u00fang c\u00f3 \u0110\u1ed9t K\u00edch.'; lines 12593 and 12598 have the same clash. The English of these three cards marks Rush, so Tongue::spellings (crates/shared/src/face/language.rs) enables '\u0110\u1ed9t K\u00edch', and own_match_at (crates/shared/src/face/glossary.rs) matches every occurrence bounded by spaces, including the one in the set name. The English bolds only the real Rush. Adding 'thu\u1ed9c b\u1ed9' would not stop the bolding. Fix: give the set a name with no keyword in it, for example 'C\u00f4ng K\u00edch V\u00f4 T\u1eadn' (unused today), on all 36 lines of vi.yaml and 7 of apps/web/src/i18n/vi.json, then re-export. Add a check that the Vietnamese set name contains no glossary label (CLAUDE.md rule 15).",
+          "severity": "blocking",
+          "where": "crates/cards/languages/vi.yaml:11404"
+        }
+      ],
       "live": "reviewing",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
-      "queued_at": "2026-12-31T21:10:29Z",
+      "queued_at": "2026-12-31T21:18:16Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "53038910779",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "cross-review",
       "started_at": "2026-12-31T21:10:47Z",
       "stop_requested": false,
       "taken_asks": [],
