@@ -26,6 +26,7 @@ import type { BgAnswer } from "../wire/generated/BgAnswer.ts";
 import type { BgCall } from "../wire/generated/BgCall.ts";
 import type { BotAnswer } from "../wire/generated/BotAnswer.ts";
 import type { BotCall } from "../wire/generated/BotCall.ts";
+import type { Difficulty } from "../wire/generated/Difficulty.ts";
 import type { Complexity } from "../wire/generated/Complexity.ts";
 import type { CraftPreview } from "../wire/generated/CraftPreview.ts";
 import type { CraftRecipe } from "../wire/generated/CraftRecipe.ts";
@@ -802,7 +803,8 @@ export function aiToAct(state: GameState, seat: PlayerId): boolean {
 
 export type StreamAt = { rngSeed: string; rngCursor: number };
 
-export type DecideRequest = StreamAt & { budget?: SearchBudget };
+/** `difficulty`: in Jlore Jlards, the strength to play at, whose budget it is (R10374003). */
+export type DecideRequest = StreamAt & { budget?: SearchBudget; difficulty?: Difficulty };
 
 export type DecideResult = { decision: Decision | null; rngCursor: number };
 

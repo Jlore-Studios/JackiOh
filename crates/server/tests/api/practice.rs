@@ -238,6 +238,7 @@ fn play_unless(
                         rng_seed: format!("{seed}:human"),
                         rng_cursor: human_cursor,
                         clock_ms: 0,
+                        difficulty: None,
                     };
                     let moved = host.decide(&ask, AI_BUDGET);
                     human_cursor = moved.rng_cursor;

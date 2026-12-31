@@ -157,11 +157,11 @@ export function roomProblems(root: Element): Map<string, string> {
   return problems;
 }
 
-/** The sentences `root` still shows in English, by what `say` makes of each: a screen that never took the language up would have room for anything. */
-function unspoken(root: Element, say: (words: string) => string): string[] {
+/** The sentences `root` still shows in English: a screen that never took the language up would have room for anything. */
+function unspoken(root: Element, untranslated: (words: string) => boolean): string[] {
   return textsIn(root)
     .map(({ words }) => words)
-    .filter((words) => Object.hasOwn(sentences, words) && say(words) !== words);
+    .filter((words) => Object.hasOwn(sentences, words) && untranslated(words));
 }
 
 /** What `now` holds that `before` does not, a line each. */
@@ -196,17 +196,21 @@ async function settledProblems(selector: string, doc: Document): Promise<Map<str
 }
 
 /**
- * That `selector`, drawn in English, has as much room for its words once `speak` puts another language in force: the
- * stretched one, or the one whose sentence for each English one is `say`'s.
+ * That `selector`, drawn in English, has as much room for its words once `speak` puts the stretched language in force, or
+ * a real one, in which `untranslated` tells an English sentence left as it was.
  */
-export function expectRoomInStretched(selector: string, speak: () => Promise<void>, say: (words: string) => string = stretch): void {
+export function expectRoomInStretched(
+  selector: string,
+  speak: () => Promise<void>,
+  untranslated: (words: string) => boolean = (words) => stretch(words) !== words,
+): void {
   cy.get(selector).should("be.visible");
   cy.document().then(async (doc) => {
     const before = await settledProblems(selector, doc);
     await speak();
     const problems = newProblems(before, await settledProblems(selector, doc));
     const root = doc.querySelector(selector);
-    expect(root === null ? ["the screen itself"] : unspoken(root, say), `what ${selector} still says in English`).to.deep.eq([]);
+    expect(root === null ? ["the screen itself"] : unspoken(root, untranslated), `what ${selector} still says in English`).to.deep.eq([]);
     expect(problems.join("\n"), `what ${selector} has no room for`).to.eq("");
   });
 }
