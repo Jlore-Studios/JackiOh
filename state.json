@@ -13942,7 +13942,7 @@
       }
     },
     "10494": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "ci_early": true,
@@ -13998,7 +13998,7 @@
           "where": "crates/tools/src/fuzz.rs:1241"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-4",
@@ -14008,10 +14008,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "52904194118",
+      "run_id": "pending:90a324ea-1798692967",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-31T04:50:38Z",
+      "started_at": "2026-12-31T04:56:38Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -43045,9 +43045,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T04:51:25Z",
+    "at": "2026-12-31T04:56:38Z",
     "url": "",
-    "what": "build #10379 on claude-4"
+    "what": "revise #10494 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-31T04:44:56Z",
