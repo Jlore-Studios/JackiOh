@@ -9,6 +9,7 @@ use jackioh_engine::{
     Action, ActionBody, CreateGameOptions, GameEvent, GameResult, GameState, PerPlayer, PlayerId, Rng,
     active_units_of, begin_game, create_game, find_def, reduce, seat_to_act, unit_view,
 };
+use serde::Serialize;
 
 use crate::baselines::random_action;
 use crate::jlards::{JLARDS_QUICK, JlardsPlan, JlardsTier, decide_jlards_at, jlards_tier};
@@ -24,9 +25,11 @@ const MAX_TURN_ACTIONS: usize = 100;
 #[derive(Default)]
 struct Move {
     action: Option<ActionBody>,
+    reason: Option<DecisionReason>,
     fell_back: bool,
     panics: usize,
     nodes: usize,
+    determinizations: usize,
 }
 
 /// Who plays a seat.
@@ -100,9 +103,11 @@ impl JlardsPolicy {
                 match decision {
                     Some(decision) => Move {
                         action: Some(decision.action),
+                        reason: Some(decision.reason),
                         fell_back: decision.reason == DecisionReason::Fallback,
                         panics: decision.stats.sim_panics,
                         nodes: decision.stats.nodes,
+                        determinizations: decision.stats.determinizations,
                     },
                     None => Move {
                         fell_back: true,
@@ -130,6 +135,40 @@ pub struct JlardsTurnRow {
     pub deck: usize,
 }
 
+/// R10634000: one decision of a game, for tuning; no count or verdict reads it.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct JlardsDecisionRow {
+    /// `GameState.turn`, which counts both players' turns, as `BoughtCard.turn` does.
+    pub turn: i32,
+    pub seat: PlayerId,
+    /// What the policy chose, refused or not; None when it answered nothing.
+    pub action: Option<ActionBody>,
+    /// None for random play, the runner's own End turn and a policy that answered nothing. A skill miss (R747000)
+    /// reads `search` with no nodes.
+    pub reason: Option<DecisionReason>,
+    pub nodes: usize,
+    pub determinizations: usize,
+    pub fallback: bool,
+    /// The panics its search caught.
+    pub sim_panics: usize,
+}
+
+impl JlardsDecisionRow {
+    fn of(turn: i32, seat: PlayerId, moved: &Move) -> JlardsDecisionRow {
+        JlardsDecisionRow {
+            turn,
+            seat,
+            action: moved.action.clone(),
+            reason: moved.reason,
+            nodes: moved.nodes,
+            determinizations: moved.determinizations,
+            fallback: moved.fell_back,
+            sim_panics: moved.panics,
+        }
+    }
+}
+
 /// One game, as the simulation counts it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct JlardsRecord {
@@ -149,6 +188,8 @@ pub struct JlardsRecord {
     pub decisions: PerPlayer<usize>,
     pub nodes: PerPlayer<usize>,
     pub most_nodes: PerPlayer<usize>,
+    /// Every decision of both sides, in order.
+    pub decision_rows: Vec<JlardsDecisionRow>,
     /// Decisions that fell back, and refusals and panics, which a sound AI has none of.
     pub fallbacks: usize,
     pub faults: Vec<String>,
@@ -177,6 +218,7 @@ pub fn play_jlards(seed: &str, policies: &PerPlayer<JlardsPolicy>) -> JlardsReco
     let mut decisions: PerPlayer<usize> = PerPlayer::default();
     let mut nodes: PerPlayer<usize> = PerPlayer::default();
     let mut most_nodes: PerPlayer<usize> = PerPlayer::default();
+    let mut decision_rows: Vec<JlardsDecisionRow> = Vec::new();
     let mut fallbacks = 0;
     let mut faults: Vec<String> = Vec::new();
     let mut in_turn = 0;
@@ -207,6 +249,7 @@ pub fn play_jlards(seed: &str, policies: &PerPlayer<JlardsPolicy>) -> JlardsReco
                 ..Move::default()
             }
         });
+        decision_rows.push(JlardsDecisionRow::of(turn, seat, &moved));
         decisions[seat] += 1;
         nodes[seat] += moved.nodes;
         most_nodes[seat] = most_nodes[seat].max(moved.nodes);
@@ -261,6 +304,7 @@ pub fn play_jlards(seed: &str, policies: &PerPlayer<JlardsPolicy>) -> JlardsReco
         decisions,
         nodes,
         most_nodes,
+        decision_rows,
         fallbacks,
         faults,
     }
@@ -287,5 +331,45 @@ fn row_of(state: &GameState) -> JlardsTurnRow {
                 view.attack + view.health
             })
             .sum(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn r10634000_a_decision_that_fell_back_keeps_its_row() {
+        jackioh_cards::register_all();
+        let mut starved = JLARDS_QUICK;
+        starved.budget.nodes = 0;
+        starved.budget.lethal_nodes = 0;
+        let starved = JlardsPolicy::Ai(starved);
+        let record = play_jlards("jlards-starved", &PerPlayer::new(starved, starved));
+        let fell_back: Vec<_> = record.decision_rows.iter().filter(|row| row.fallback).collect();
+        assert!(!fell_back.is_empty(), "no node to search with falls back");
+        assert_eq!(fell_back.len(), record.fallbacks);
+        for row in fell_back {
+            assert_eq!(row.reason, Some(DecisionReason::Fallback));
+            assert!(row.action.is_some());
+        }
+    }
+
+    #[test]
+    fn r10634000_a_policy_that_answered_nothing_keeps_its_row() {
+        let nothing = Move {
+            fell_back: true,
+            ..Move::default()
+        };
+        let row = JlardsDecisionRow::of(7, PlayerId::P2, &nothing);
+        assert_eq!(
+            serde_json::to_value(row).expect("a row serializes"),
+            json!({
+                "turn": 7, "seat": "p2", "action": null, "reason": null, "nodes": 0, "determinizations": 0,
+                "fallback": true, "simPanics": 0,
+            })
+        );
     }
 }

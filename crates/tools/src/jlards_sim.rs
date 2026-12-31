@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 use anyhow::bail;
-use jackioh_ai::{JlardsPolicy, JlardsRecord, play_jlards};
+use jackioh_ai::{JlardsDecisionRow, JlardsPolicy, JlardsRecord, play_jlards};
 use jackioh_engine::jlards::PileKind;
 use jackioh_engine::{PLAYER_IDS, PerPlayer, PlayerId, Winner, find_def};
 use rayon::prelude::*;
@@ -157,6 +157,8 @@ struct GameRow {
     winner: String,
     reason: String,
     actions: usize,
+    /// R10634000: its decisions in order, which `jlards-compare` ignores.
+    decisions: Vec<JlardsDecisionRow>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -434,6 +436,7 @@ fn report_of(records: &[(usize, JlardsRecord)], seconds: f64) -> Report {
                 winner,
                 reason,
                 actions: record.log.len(),
+                decisions: record.decision_rows.clone(),
             }
         })
         .collect();
@@ -665,6 +668,42 @@ mod tests {
             (first.turn, first.sides),
             (1, games * 2),
             "each side's first turn"
+        );
+    }
+
+    #[test]
+    fn r10634000_each_game_row_lists_its_decisions() {
+        let quick = JlardsPolicy::parse("quick").expect("quick parses");
+        let played = Args {
+            a: Box::new(quick),
+            b: Box::new(JlardsPolicy::Random),
+            ..args(1)
+        };
+        let json = |report: &Report| serde_json::to_value(report).expect("report serializes");
+        let report = json(&report_of(&play_all(&played), 1.0));
+        let rows = report["gameRows"][0]["decisions"].as_array().expect("decisions");
+        assert_eq!(report["decisions"], rows.len());
+        for row in rows {
+            let keys: Vec<&str> = row
+                .as_object()
+                .expect("a row")
+                .keys()
+                .map(String::as_str)
+                .collect();
+            assert_eq!(keys.len(), 8, "{keys:?}");
+            assert!(row["turn"].is_i64() && row["nodes"].is_u64() && row["determinizations"].is_u64());
+            assert!(row["action"]["type"].is_string(), "{row}");
+            assert_eq!(
+                row["reason"].is_null(),
+                row["seat"] == "p2",
+                "random play has no reason"
+            );
+            assert_eq!((&row["fallback"], &row["simPanics"]), (&false.into(), &0.into()));
+        }
+        let again = json(&report_of(&play_all(&played), 2.0));
+        assert_eq!(
+            report["gameRows"], again["gameRows"],
+            "a run is a function of its flags"
         );
     }
 

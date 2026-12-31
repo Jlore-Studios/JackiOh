@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 
 use jackioh_ai::*;
 use jackioh_engine::jlards::deal::starting_deck;
-use jackioh_engine::jlards::{JlardsSetup, owned_cards_of, valor_of};
+use jackioh_engine::jlards::{BoughtCard, JlardsSetup, owned_cards_of, valor_of};
 use jackioh_engine::testkit::*;
 use jackioh_engine::{ReplayInput, fold, seat_to_act};
 
@@ -105,6 +105,33 @@ fn r10374000_a_game_of_two_ais_ends_with_no_refusal_and_folds_from_its_log() {
         PerPlayer::new(valor_of(&folded, P1), valor_of(&folded, P2)),
         record.valor
     );
+}
+
+#[test]
+fn r10634000_a_game_keeps_a_row_per_decision() {
+    let record = played();
+    let rows = &record.decision_rows;
+    for seat in [P1, P2] {
+        let own: Vec<_> = rows.iter().filter(|row| row.seat == seat).collect();
+        assert_eq!(own.len(), record.decisions[seat]);
+        assert_eq!(own.iter().map(|row| row.nodes).sum::<usize>(), record.nodes[seat]);
+        let buys: Vec<BoughtCard> = own
+            .iter()
+            .filter_map(|row| match &row.action {
+                Some(ActionBody::Buy { pile, radiant }) => Some(BoughtCard {
+                    def_id: pile.clone(),
+                    radiant: *radiant == Some(true),
+                    turn: row.turn,
+                }),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(buys, record.bought[seat], "the rows hold {seat}'s purchases");
+    }
+    assert!(rows.iter().all(|row| !row.fallback && row.sim_panics == 0));
+    assert!(rows.iter().any(|row| {
+        row.reason == Some(DecisionReason::Search) && row.nodes > 0 && row.determinizations > 0
+    }));
 }
 
 #[test]
