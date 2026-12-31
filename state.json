@@ -14298,16 +14298,26 @@
         ],
         "builder": "claude",
         "built_by": "claude-4",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/engine/src/reduce.rs",
+            "crates/engine/src/triggers.rs",
+            "crates/engine/src/view_for.rs"
+          ],
+          "from": "2073cddae0669cb83c244b0e545a33c61c9b979f",
+          "main": "358d57e7b3e5cfcdfca507427b822e5654a1dbea"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "52928270410",
+            "run": "52977126016",
             "tier": "strong"
           }
         ],
-        "sha": "2073cddae0669cb83c244b0e545a33c61c9b979f",
+        "sha": "2090e541118cef17eeb769e505f3ad4a4c2df4b2",
         "tiers": {
           "claude": "strong"
         }
