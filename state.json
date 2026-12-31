@@ -20304,17 +20304,25 @@
       "interruptions": 0,
       "issue": 10599,
       "kind": "revise",
+      "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-6",
+      "paused": {
+        "at": "2026-12-31T18:10:33Z",
+        "interrupt": "usage",
+        "provider": "claude-6"
+      },
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-31T18:04:33Z",
+      "round_tier": "",
       "run_id": "53013749424",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
       "started_at": "2026-12-31T18:05:10Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "claude"
