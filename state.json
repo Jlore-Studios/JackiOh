@@ -17294,6 +17294,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T12:33:11Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-1` (claude, opus) rejected it: `task`: The change does not touch the expression alert 1315 points to, so merging it would close #10569 with the alert still open. That code looks s"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 1
     },
