@@ -13518,9 +13518,11 @@
     "10493": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T01:08:00Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T01:50:18Z",
         "family": "muse",
@@ -13530,6 +13532,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one wording for the watch delay on every screen\"} -->\n- What changed: one helper now owns the watch delay. New [watchDelay.ts](/home/runner/work/_temp/work/item-10475/apps/web/src/game/watchDelay.ts) exports `watchDelayBadge()`, `watchDelayHint()` and `watchedNote()`, all reading the one number from `SPECTATE_DELAY_MS`. The live badge and loading line i\u2026\n- How I proved it: the plan's web set passes, 441 tests across 14 files, including the new `watchDelay.test.ts` (literal English at the constant's value, reader's digits, every dictionary holds the new key and none holds the old) and a digits test at each of the four sites asserting literal words. `p\u2026\n- Decisions the issue left open: the private number function returns a number while each `t()` fills `{ seconds: formatNumber(\u2026) }`, because the locale-format scan only passes values starting with `formatNumber(`. I kept the English sentence whole inside each `t()` rather than sharing a fragment, sin\u2026\n- One environment note: typecheck runs out of memory at the default 2 GB heap in this worktree, so I ran it with `NODE_OPTIONS=--max-old-space-size=8192`.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10475 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10475/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10475,
       "kind": "review",
       "live": "reviewing",
