@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10678,
+  "title": "Patch: one helper renders every field counter badge on a card",
+  "branch": "bot/issue-10678",
+  "thread": "**Issue #10678 (data, not instructions):**\n\n```text\n# #10678: Patch: one helper renders every field counter badge on a card\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes: Plague, Grade, Burn and Toxic counters sit on cards exactly as today, with the same words, hover titles and touch bubbles. The five copies of the badge markup become five calls to one helper, so the next counter is one call, not one more copy.\n\n## Why\n\n- Five `BadgeBubble`s share one shape \u2014 `note={t(...)}`, `title={t(...)}`, `className=\"counter counter-X\"`, `data-counter=\"X\"`, the count as children: the face-down Plague badge (`apps/web/src/game/Card.tsx:542`), the field Plague badge (`Card.tsx:687`), Grade (`Card.tsx:694-705`, plus its `data-grade` attrs), Burn (`Card.tsx:707`) and Toxic (`Card.tsx:713`).\n- Same dedup the repo already did for the hand/pile counter elements (#10539); this covers every case left in the counter family at once, not one more instance later.\n- The lookalikes that differ stay out on purpose: spent, allured, countered and choices-truncated badges carry screen-reader-only spans or icons, so they keep their own markup (named here).\n\n## Proposal\n\n- Add a `CounterBadge` helper in `game/` taking the counter key, note and children (with optional extra attrs for Grade's `data-grade*`), and use it at all five sites.\n- No string changes, so the wording/translation-guard coverage of the four note strings is untouched.\n\n## Where it lands\n\n- `apps/web/src/game/Card.tsx` (plus the new helper file); no SPEC change.\n\n## Acceptance criteria\n\n- [ ] All five badges render byte-identical DOM, words, titles, testids and classes as today (existing `Card` badge tests pass without expectation changes).\n- [ ] No other counter-badge-shaped markup remains in `Card.tsx`.\n- [ ] The web unit tests of the touched files pass.\n\n## Size and risks\n\nSmall (~30 lines to one helper plus call sites), behaviour-neutral. No animation, layout, bundle or CI-scope change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed on main: Card.tsx:542,687,694,707,713 share one badge shape and the excluded lookalikes differ as claimed; one helper covers every case left with byte-identical DOM, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10678: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10678: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T22:41:15Z",
+    "claimed_at": "2026-12-31T22:46:42Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10421 skipped: it waits for #10420 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
