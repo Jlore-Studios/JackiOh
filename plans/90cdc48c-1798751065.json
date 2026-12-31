@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10667,
+  "title": "Patch: the Nerf/Buff tuning numbers and keyword tables are held to their spec rows",
+  "branch": "bot/issue-10667",
+  "thread": "**Issue #10667 (data, not instructions):**\n\n```text\n# #10667: Patch: the Nerf/Buff tuning numbers and keyword tables are held to their spec rows\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the design of Nerf and Buff changes (how much a stat moves, which keywords one can add or remove, where each change is allowed), the game code and the design text can drift apart without any test noticing, because every existing test reads the code's own numbers back. After this change, one test reads the design's numbers and fails if the code's copies differ. Players notice nothing new, except that the next tuning mistake is caught before it ships instead of after, the way a Nerf wrongly stripping Two-Man off a card was.\n\n## Why\n\nSPEC \u00a76.3's Nerf row (`spec/06-keywords/6.3-actions-and-verbs.md:97`) spells out every literal: cost +1 never above (5), the stats split of 4, the X step of 1, the floors, and every keyword list (never removes Can't attack, Brittle, Untributable, Can't Defend, Wide, Crater, Durability, Fragile, Unlucky, Two-Man-L or Two-Man-R; adds Crater then Fragile; a Buff adds Flashback, Cloaked, Pierce, Lifesteal, Indestructible or Immutable and removes Can't attack, Can't Defend, Fragile or Crater; the acts-from-hand, acts-at-play, acts-on-entry-turn and acts-from-graveyard sets). The engine's copies live in `crates/engine/src/config.rs:577-656` (`TUNE_HARMFUL_KEYWORDS`, `TUNE_BUFF_REMOVES`, `TUNE_NERF_UNIT_KEYWORDS`, `TUNE_BUFF_ANY_KEYWORDS`, `TUNE_NERF_HAND_KEYWORDS`, `TUNE_BUFF_HAND_KEYWORDS`, `TUNE_BUFF_HAND_REMOVES`, `TUNE_ACTS_IN_HAND`, `TUNE_ACTS_AT_PLAY`, `TUNE_ACTS_ON_ENTRY_TURN`, `TUNE_ACTS_FROM_GRAVEYARD`, `TUNE_FIELD_SPELL_KEYWORDS`, `TUNE_DAMAGE_KEYWORDS`) and `:684-804` (the scalar steps, floors and caps). Nothing pins their literal values: `crates/engine/tests/rules/rulings_config.rs` names no `TUNE_*` constant, and the behavior tests (`effects_tune.rs`, `effects_buff.rs`, `params.rs`) use the constants symbolically, so a changed literal stays green. This exact drift already shipped once: #10578 fixed a Nerf taking Two-Man off a card, and the table carries both Two-Man kinds only because that fix put them there. It mirrors the approved solver-list pins (#10540, #10652), which hold the solver's lane, keyword and plain-card lists and its Defense armor to their spec rows the same way. No open issue or pull request pins these tables.\n\n## Proposal\n\nAdd one cross test beside `crates/cards/tests/cross/tune_audit.rs` asserting every `TUNE_*` scalar and keyword table equals the \u00a76.3 row's literal contents, citing the R-ids the row cites (R386, R65, R1220, R2436000, R2657005, R2727000, R2727001, R3888000, R5236005, R5236011, R5236021, R10308002, R10343000, R10343020, R1748000, R1748001, R1748002). Exact-content assertions also hold Two-Man-L/R (and Wide, Cloaked, Can't attack, Can't Defend) out of every add-list they do not belong in. If the test finds the row and a table disagreeing somewhere, fix the side the row and its ruling support and say so, as #10578 did.\n\n## Where it lands\n\n- `crates/cards/tests/cross/` (new test file next to `tune_audit.rs`; read-only references to `crates/engine/src/config.rs:577-656,684-688,804`)\n- `spec/06-keywords/6.3-actions-and-verbs.md:97` (the row; unchanged unless the new test finds drift)\n\n## Acceptance criteria\n\n- [ ] The new test fails when any pinned `TUNE_*` literal is edited to a different value, and passes otherwise.\n- [ ] Every `TUNE_*` scalar and keyword table in `config.rs` is pinned, or the test names why one is exempt.\n- [ ] The `jackioh-cards` cross suite passes where `tune_audit.rs` runs, plus `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings`.\n\n## Size and risks\n\nMedium: one test file of pinned literals, no engine change, so no runtime cost and none of the gather-lane speeds are touched. Upkeep is the point and the cost is small: when a \u00a76.3 rule change moves a number or list, the same pull request updates the pinned literal, one line per changed item, exactly as the solver-list pins require.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed on main: \u00a76.3 Nerf row (spec/06-keywords/6.3-actions-and-verbs.md:97) matches config.rs:577-656 yet rulings_config.rs pins no TUNE_* and tune tests use them symbolically, and #10578 shipped this drift once, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10667: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T21:02:01Z",
+    "claimed_at": "2026-12-31T21:04:59Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10421 skipped: it waits for #10420 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
