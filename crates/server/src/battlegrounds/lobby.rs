@@ -301,8 +301,9 @@ async fn view(app: &App, lobby: &BgLobby, caller: &str) -> ApiResult {
     ))
 }
 
-/// R9258000: refuses whoever is in an open lobby, deleting an expired one of theirs first because the
-/// store's one-lobby-a-person check does not look at the time.
+/// R9258000: refuses whoever is in an open lobby, deleting only their own expired ones first because
+/// the store's one-lobby-a-person check does not look at the time. A stranger's expired lobby lingers
+/// for the sweep.
 async fn assert_in_none(app: &App, profile_id: &str) -> Result<(), ApiError> {
     let now = now_ms();
     let open = one_tx!(app.db, |t| {
@@ -310,8 +311,8 @@ async fn assert_in_none(app: &App, profile_id: &str) -> Result<(), ApiError> {
         if held.iter().any(|lobby| lobby.open_at(now)) {
             true
         } else {
-            if !held.is_empty() {
-                t.bg_lobbies_reap(now).await?;
+            for lobby in held.iter().filter(|lobby| !lobby.open_at(now)) {
+                t.bg_lobbies_delete(&lobby.code, lobby.rev).await?;
             }
             false
         }

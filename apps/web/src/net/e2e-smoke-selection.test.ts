@@ -700,6 +700,20 @@ describe("e2e-smoke-selection", () => {
     expect(parts.sort(), "each part has one file").toEqual(Array.from({ length: count }, (_, part) => part));
   });
 
+  it("#10457 spec 36's three files play every card once between them", () => {
+    const files = every.filter((name) => name.startsWith("36-"));
+    const parts = files.map((name) => {
+      const calls = [...readFileSync(join(E2E, "cypress/e2e", name), "utf8").matchAll(/^meditativePlayThrough\((\d+)\);$/gm)];
+      expect(calls, `${name} plays one part`).toHaveLength(1);
+      return Number(calls[0]?.[1]);
+    });
+    const support = readFileSync(join(E2E, "support/meditativePlayThrough.ts"), "utf8");
+    const count = Number(/^const PARTS = (\d+);$/m.exec(support)?.[1]);
+    expect(support, "the cards are dealt by their place in the set").toContain("set.filter((_, at) => at % PARTS === part)");
+    expect(count, "PARTS").toBe(3);
+    expect(parts.sort(), "each part has one file").toEqual([0, 1, 2]);
+  });
+
   it("#5562 edited specs 46 and 47 never join", () => {
     const banned = ["46-menus-fit-one-screen.cy.ts", "47-tap-areas.cy.ts"];
     const res = select([], banned);

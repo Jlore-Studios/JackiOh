@@ -18,8 +18,11 @@ export async function speakPortuguese(): Promise<void> {
   setLocaleForTests(TAG, SENTENCES);
 }
 
-/** What Portuguese says for a screen's English `words`. A sentence that counts has two answers, so it gives its English. */
-export function inPortuguese(words: string): string {
+/**
+ * Whether an English sentence of the client, shown on a Portuguese screen, was left in English: Portuguese says something
+ * else for it. A sentence that counts has two answers, so it is let be.
+ */
+export function leftInEnglishForPortuguese(words: string): boolean {
   const said = SENTENCES[words];
-  return typeof said === "string" ? said : words;
+  return typeof said === "string" && said !== words;
 }

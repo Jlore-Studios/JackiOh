@@ -288,6 +288,9 @@ function captureAnimating(options: ActOptions): void {
 // waiting: BUILD M8 forbids fixed waits, so everything below is a retried assertion
 
 Cypress.Commands.add("settled", () => {
+  // React commits a view the dev handle dispatched a microtask later, so a read before it sees the old board, on which
+  // nothing animates (#10457). A promise, not a timer: `cy.clock()` freezes timers.
+  cy.wrap(null, { log: false }).then(() => Promise.resolve());
   cy.get(ANIMATING, { timeout: timeouts.settle, log: false }).should("not.exist");
 });
 
