@@ -19092,6 +19092,8 @@
       "taken_asks": []
     },
     "10601": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T14:49:41Z",
@@ -19105,8 +19107,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pin a Hard-tier Jlards decision beside the Duos pin\"} -->\n- Pinned one Hard-tier Jlards mid-game decision so the mode's own decision path is held deterministic, legal, within budget and blind to hidden cards on every pull request.\n- **What changed**\n- - New fixture [pinned-jlards-1v1-hard.json](/home/runner/work/_temp/work/item-10568/crates/ai/tests/fixtures/pinned-jlards-1v1-hard.json): turn 22, p2 to act, folded from a real quick-vs-quick `play_jlards` game log with both sides heavily bought (10 and 8) and 19 piles open. The pinned decision is\u2026\n- - [pinned.rs](/home/runner/work/_temp/work/item-10568/crates/ai/tests/ai/pinned.rs): `PINNED_JLARDS_1V1_HARD` const, `jlards_pinned()` loader and `decide_jlards_on` helper beside the Duos pin, with `all()` untouched, plus two tests: `pinned_jlards_position_decides_deterministically_legally_and_with\u2026\n- **How I tested it**\n- - `cargo test -p jackioh-ai` passes (2098 passed, 0 failed), including the two new tests and all 19 pinned tests.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-ai --all-targets -- -D warnings` and `cargo jackioh spec check` (4864 rulings, existing only) all pass.\n- - Before pinning, a scratch probe over three game logs confirmed every candidate decides deterministically, legally, within budget and blind; the probe file was removed afterward.\n- **Decisions the issue left open**\n- - Pinned the turn-22 radiant Gold Buy over earlier smaller Buys because it exercises the purchase path (`ranked_buys`, per-decision `JlardsPrices`) mid-game with both sides heavily bought.\n- - The twin test asserts actions equal rather than full decisions equal, because `JlardsPrices::root` reads the true hidden cards, so scores can differ microscopically while the blind decision must still match.\n- - Added a `seat_to_act == Some(seat)` assert to document the fixture's shape.\n- - Rejected synthetic `scenario` states and Medium/Easy tiers, per the plan: only Hard is deterministic.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10568 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10568/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10568,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T15:46:45Z",
         "from_run": "52984949541",
         "gates": [
           {
@@ -19234,7 +19239,14 @@
         "source": "build",
         "until": "2026-12-31T16:15:38Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-31T15:45:38Z",
+      "run_id": "pending:375ecc23-1798731976",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T15:46:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47709,9 +47721,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T15:43:49Z",
+    "at": "2026-12-31T15:46:45Z",
     "url": "",
-    "what": "build #10600 on muse-4"
+    "what": "review #10601 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-31T15:26:02Z",
