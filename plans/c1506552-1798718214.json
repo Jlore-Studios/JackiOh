@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10563,
+  "title": "Patch: the Battlegrounds fuzz forges the refusals its target-carrying actions owe",
+  "branch": "bot/issue-10563",
+  "thread": "**Issue #10563 (data, not instructions):**\n\n```text\n# #10563: Patch: the Battlegrounds fuzz forges the refusals its target-carrying actions owe\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Battlegrounds fuzz drives random shop play and forges some illegal steps, but it never forges the illegal forms of the actions that carry targets: answering a find that was never offered, playing a card at a target no shop holds, firing a hero power at nobody, or taking a tavern tier at or below the current one. Once built, those forgeries run in every fuzz lobby and a missing refusal fails the seed with a replay line, the way the duel wave's malformed-action family already works.\n\n## Why\n\n- The target carriers are `Play { uid, lane, target }`, `HeroPower { round, target }`, `PickFind { uid }` and `TierUp { tier }` (`crates/run/src/battlegrounds/mod.rs:718-780`).\n- `forge()` in `crates/tools/src/battlegrounds/fuzz.rs:346-532` never forges their refused forms: arm 3 forges unknown uids only for Buy, Play, Sell and Move; every forged Play and HeroPower carries `target: None` (`:395`, `:433`, `:474`, `:482`); arm 9 forges a valid `PickFind` for a hand-full seat (`:499-505`); arm 8 forges `TierUp` only at `tier + 9`, never at or below the current tier.\n- The duel wave forges exactly this family and holds each to a refusal with no events (`malformed-action`, #1694, `crates/tools/src/fuzz.rs` header). BG got the legal-action driving (#10470) but not the malformed-target family, so these refusal paths are reachable by players yet never driven by the fuzz.\n- No open issue or pull request covers BG target forgeries (#10527 covered puzzle positions, not lobby action targets).\n\n## Proposal\n\n- Add `forge()` arms for every remaining refused class in one patch: unknown-uid `PickFind`; `Play` with an unknown target; `HeroPower` with an unknown target (and a stale round with a target); `TierUp` at and below the current tier. Each must be refused with no events and no state change, under the mode's known wording.\n- Add unit tests beside the existing forge tests (`:738-763`) that draw `forge()` under fixed `Rng` seeds, see every new class at least once, and replay each to the same refusal.\n\n## Where it lands\n\n- `crates/tools/src/battlegrounds/fuzz.rs` (new forge arms and tests)\n- Read-only: `crates/run/src/battlegrounds/mod.rs` (`BgAction`), `crates/run/src/battlegrounds/lobby.rs` (refusal paths)\n\n## Acceptance criteria\n\n- [ ] Every new forgery class fires at least once in the unit tests and is refused with no events and no state change\n- [ ] A planted fault in each class prints with a working `reproduce:` line, as the existing tests show\n- [ ] `cargo jackioh battlegrounds fuzz --seeds 40` passes on main\n- [ ] `cargo test -p jackioh-tools battlegrounds::fuzz` passes\n\n## Size and risks\n\nSmall-medium: one driver file plus its tests. No engine or hot-path change (the driver only), no new CI job, and nothing it touches is one of the measured gather or release paths.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed forge() in battlegrounds/fuzz.rs:346-532 never forges unknown-uid PickFind, unknown-target Play/HeroPower, or TierUp at/below current while lobby.rs refuses each; it completes the duel malformed-action family in the existing driver with no new job, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10563: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10563: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T11:49:34Z",
+    "claimed_at": "2026-12-31T11:57:37Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
