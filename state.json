@@ -15200,6 +15200,7 @@
         "why": "Mirror the jlards wave into bot/tests/test_fuzz_slice.py (bot/ is forbidden to the night bot, so this needs a person): in FAKE, classify the wave as jlards when --jlards is in args (line 39) and read FAKE_FAILS[\"jlards\"]; do the same in played() (line 91); update test_the_shards_play_every_seed_of_each_wave_once_for_any_count with the jlards leg (1..DUOS_SEEDS over the shards) and test_a_clean_shard_says_so_and_never_needs_the_base to expect the fourth run (\"jlards\", 51, 50); add a blamed case (jlards seed fails head, passes base, judge fails with cargo jackioh fuzz --jlards --from N --seeds 1) and an excused case (fails both with the same signature, judge passes as main's). Then run cd bot && python3 -m unittest discover -s tests -t . -p test_fuzz_slice.py until 12/12 green. Still a person's follow-up per issue #10520: the daily super run's full Jlards share under .github/ (super.yml plays only fuzz, fuzz --handicap, fuzz --duos)."
       },
       "asks": [],
+      "closed_at": "2026-12-31T16:56:54Z",
       "died": 0,
       "difficulty": "medium",
       "feedback_since": "2026-12-31T06:36:24Z",
@@ -15216,6 +15217,7 @@
       "interruptions": 0,
       "issue": 10520,
       "live": "reviewing",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-4",
       "question": "Mirror the jlards wave into bot/tests/test_fuzz_slice.py (bot/ is forbidden to the night bot, so this needs a person): in FAKE, classify the wave as jlards when --jlards is in args (line 39) and read FAKE_FAILS[\"jlards\"]; do the same in played() (line 91); update test_the_shards_play_every_seed_of_each_wave_once_for_any_count with the jlards leg (1..DUOS_SEEDS over the shards) and test_a_clean_shard_says_so_and_never_needs_the_base to expect the fourth run (\"jlards\", 51, 50); add a blamed case (jlards seed fails head, passes base, judge fails with cargo jackioh fuzz --jlards --from N --seeds 1) and an excused case (fails both with the same signature, judge passes as main's). Then run cd bot && python3 -m unittest discover -s tests -t . -p test_fuzz_slice.py until 12/12 green. Still a person's follow-up per issue #10520: the daily super run's full Jlards share under .github/ (super.yml plays only fuzz, fuzz --handicap, fuzz --duos).",
