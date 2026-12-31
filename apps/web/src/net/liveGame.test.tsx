@@ -68,7 +68,6 @@ function me(
 ): MeResponse {
   return {
     profile: { id: "p1", status: "active" },
-    needsInviteCode: false,
     emailVerified: true,
     currentMatchId,
     currentSeriesId,

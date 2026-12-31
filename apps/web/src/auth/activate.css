@@ -1,0 +1,92 @@
+/* `/activate` (R10423000), scoped under `.activate-screen`. Its top bar is BackLink's nav: Back, then who is signed
+   in and Sign out as its extras, then the gear (routes/top-bar.css places the slots). */
+
+.activate-screen__account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3) var(--space-6);
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: var(--type-md);
+}
+
+/* The address is the point of the line, so it is never cut: a long one wraps, anywhere. */
+.activate-screen__who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.activate-screen__email {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.activate-screen .activate-screen__account .link-button {
+  align-self: center;
+}
+
+/* Cloudflare's widget is 300 by 65 px; the room is kept, so nothing moves when it is drawn. */
+.activate-screen__check {
+  display: flex;
+  justify-content: center;
+  min-height: 65px;
+}
+
+.activate-screen__progress,
+.activate-screen__practice {
+  font-size: var(--type-md);
+  line-height: 1.5;
+}
+
+/* "play against the AI" is one link: never broken over two lines. */
+.activate-screen__practice a {
+  white-space: nowrap;
+}
+
+/* An unconfirmed address: what to do, and the two ways on (check again, resend). */
+.activate-screen__unverified {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.activate-screen__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-7);
+}
+
+.tavern.app-shell .activate-screen__account {
+  color: var(--tavern-text-dim);
+}
+
+.tavern.app-shell .activate-screen__email {
+  color: var(--tavern-gold-pale);
+  font-weight: var(--weight-semibold);
+}
+
+.tavern.app-shell .activate-screen__practice {
+  padding-top: var(--space-7);
+  border-top: 1px solid color-mix(in srgb, var(--pal-brass-500) 22%, transparent);
+  color: color-mix(in srgb, var(--tavern-parchment) 66%, transparent);
+}
+
+/* A phone: who is signed in and Sign out take their own row under Back and the gear (top-bar.css). */
+@media (max-width: 600px) {
+  .activate-screen__account {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+
+  .activate-screen__who {
+    flex: 1 1 auto;
+  }
+
+  .activate-screen .activate-screen__account .link-button {
+    flex: none;
+  }
+}

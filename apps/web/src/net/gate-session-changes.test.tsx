@@ -3,13 +3,12 @@
 // whatever access token came with it; and a page restored from the back/forward cache must not keep
 // showing an account that has since signed out. Real modules over a stubbed `fetch`.
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AUTH_SESSION_REFRESH_MARGIN_SECONDS } from "@jackioh/server-config";
-import { inviteTestid, shellTestid } from "../auth/testids.ts";
+import { activateTestid, shellTestid } from "../auth/testids.ts";
 import { signOut } from "../auth/signOut.ts";
-import InviteRoute from "../routes/invite.tsx";
 import { jsonResponse } from "../test/stubServer.ts";
 import { ApiRequestError } from "./api.ts";
 import { callWithRenewal, renewAfterUnauthorized } from "./gate.ts";
@@ -38,7 +37,6 @@ function tokenFor(sub: string, tag: string): string {
 function me(status: "pending" | "active", email = "player@example.test") {
   return {
     profile: { id: "profile-1", status },
-    needsInviteCode: status === "pending",
     emailVerified: true,
     currentMatchId: null,
     email,
@@ -197,7 +195,7 @@ describe("R194 a renewal must hand back the same account", SLOW_TEST, () => {
         return Promise.resolve(jsonResponse(404, {}));
       }),
     );
-    window.history.replaceState(null, "", paths.invite);
+    window.history.replaceState(null, "", paths.activate);
     render(<App />);
 
     await waitFor(() => {
@@ -210,7 +208,7 @@ describe("R194 a renewal must hand back the same account", SLOW_TEST, () => {
     await waitFor(() => {
       expect(logouts).toContain(attacker);
     });
-    expect(screen.queryByTestId(inviteTestid.accountEmail)).toBeNull();
+    expect(screen.queryByTestId(activateTestid.accountEmail)).toBeNull();
   });
 });
 
@@ -222,15 +220,15 @@ describe("R194 a page restored from the back/forward cache", SLOW_TEST, () => {
       vi.fn((input: unknown) => {
         const url = String(input);
         if (url === `${API}/api/auth/me`) return Promise.resolve(jsonResponse(200, me("pending")));
-        if (url === `${API}/api/codes/status`) {
-          return Promise.resolve(jsonResponse(200, { redemptionEnabled: true, retryAfterMs: 0, attemptsRemaining: 6 }));
+        if (url === `${API}/api/account/activation`) {
+          return Promise.resolve(jsonResponse(200, { siteKey: null, paused: false }));
         }
         return Promise.resolve(jsonResponse(404, {}));
       }),
     );
-    window.history.replaceState(null, "", paths.invite);
+    window.history.replaceState(null, "", paths.activate);
     render(<App />);
-    await screen.findByTestId(inviteTestid.accountEmail, undefined, SLOW);
+    await screen.findByTestId(activateTestid.accountEmail, undefined, SLOW);
 
     // Back restores this page from its cache: frozen, it heard no storage event.
     clearSession();
@@ -241,12 +239,12 @@ describe("R194 a page restored from the back/forward cache", SLOW_TEST, () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe(paths.login);
     }, SLOW);
-    expect(screen.queryByTestId(inviteTestid.submit)).toBeNull();
+    expect(screen.queryByTestId(activateTestid.accountEmail)).toBeNull();
   });
 });
 
-describe("R194 the code screen's own status read", SLOW_TEST, () => {
-  it("R194 a status read the API refuses as unauthorised is renewed and retried, and 'No tries left' is shown", async () => {
+describe("R194 the activation screen's own read", SLOW_TEST, () => {
+  it("R194 R10423003 a read the API refuses as unauthorised is renewed and retried, and the pause is shown", async () => {
     const old = tokenFor("user-p", "old");
     const renewed = tokenFor("user-p", "new");
     store(old, "rt-1", Date.now() + 3_600_000);
@@ -257,10 +255,10 @@ describe("R194 the code screen's own status read", SLOW_TEST, () => {
         const url = String(input);
         const bearer = new Headers(init?.headers).get("authorization");
         if (url === `${API}/api/auth/me`) return Promise.resolve(jsonResponse(200, me("pending")));
-        if (url === `${API}/api/codes/status`) {
+        if (url === `${API}/api/account/activation`) {
           return Promise.resolve(
             bearer === `Bearer ${renewed}`
-              ? jsonResponse(200, { redemptionEnabled: true, retryAfterMs: 0, attemptsRemaining: 0, attemptsRetryAfterMs: 600_000 })
+              ? jsonResponse(200, { siteKey: null, paused: true })
               : UNAUTHORIZED,
           );
         }
@@ -271,17 +269,16 @@ describe("R194 the code screen's own status read", SLOW_TEST, () => {
         return Promise.resolve(jsonResponse(404, {}));
       }),
     );
-    render(<InviteRoute />);
+    window.history.replaceState(null, "", paths.activate);
+    render(<App />);
 
-    const attempts = await screen.findByTestId(inviteTestid.attempts, undefined, SLOW);
-    expect(attempts).toHaveAttribute("data-remaining", "0");
+    expect(await screen.findByTestId(activateTestid.paused, undefined, SLOW)).toBeInTheDocument();
     expect(refreshes).toHaveLength(1);
-    expect(screen.getByTestId(inviteTestid.submit)).toBeDisabled();
   });
 });
 
-describe("the code screen reads the account once", SLOW_TEST, () => {
-  it("inside the app it uses the gate's read, so a slow second read cannot leave Redeem dead", async () => {
+describe("the activation screen reads the account once", SLOW_TEST, () => {
+  it("inside the app it uses the gate's read, so a slow second read cannot hold the check", async () => {
     window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ accessToken: "tok" }));
     let meCalls = 0;
     vi.stubGlobal(
@@ -293,19 +290,19 @@ describe("the code screen reads the account once", SLOW_TEST, () => {
           // The gate's read answers; any further read would hang on a stalled network.
           return meCalls === 1 ? Promise.resolve(jsonResponse(200, me("pending"))) : new Promise<Response>(() => {});
         }
-        if (url === `${API}/api/codes/status`) {
-          return Promise.resolve(jsonResponse(200, { redemptionEnabled: true, retryAfterMs: 0, attemptsRemaining: 6 }));
+        if (url === `${API}/api/account/activation`) {
+          return Promise.resolve(jsonResponse(200, { siteKey: null, paused: false }));
         }
         return new Promise<Response>(() => {});
       }),
     );
-    window.history.replaceState(null, "", paths.invite);
+    window.history.replaceState(null, "", paths.activate);
     render(<App />);
 
-    expect(await screen.findByTestId(inviteTestid.accountEmail, undefined, SLOW)).toHaveTextContent(
+    expect(await screen.findByTestId(activateTestid.accountEmail, undefined, SLOW)).toHaveTextContent(
       "player@example.test",
     );
-    expect(await screen.findByTestId(inviteTestid.attempts, undefined, SLOW)).toHaveAttribute("data-remaining", "6");
+    expect(await screen.findByTestId(activateTestid.error, undefined, SLOW)).toBeInTheDocument();
     expect(meCalls).toBe(1);
   });
 });
@@ -480,7 +477,7 @@ describe("R194 a re-read in the background keeps the open screen", SLOW_TEST, ()
     }, SLOW);
   });
 
-  it("R194 a re-read that fails after the session changed leaves the code screen, and the typed code, in place", async () => {
+  it("R194 a re-read that fails after the session changed leaves the sign-up check in place", async () => {
     const first = sessionToken("user-x", "session-1", "first");
     store(first, "rt-1", Date.now() + 3_600_000);
     let meCalls = 0;
@@ -497,20 +494,18 @@ describe("R194 a re-read in the background keeps the open screen", SLOW_TEST, ()
               : jsonResponse(502, { error: { code: "internal", message: "bad gateway" } }),
           );
         }
-        if (url === `${API}/api/codes/status`) {
-          return Promise.resolve(jsonResponse(200, { redemptionEnabled: true, retryAfterMs: 0, attemptsRemaining: 6 }));
+        if (url === `${API}/api/account/activation`) {
+          return Promise.resolve(jsonResponse(200, { siteKey: null, paused: false }));
         }
         return Promise.resolve(jsonResponse(404, {}));
       }),
     );
-    window.history.replaceState(null, "", paths.invite);
+    window.history.replaceState(null, "", paths.activate);
     render(<App />);
-    const field = await screen.findByTestId(inviteTestid.input, undefined, SLOW);
+    const field = await screen.findByTestId(activateTestid.retry, undefined, SLOW);
     act(() => {
       field.focus();
     });
-    fireEvent.change(field, { target: { value: "ABCDEFGHJKMN" } });
-    expect(screen.getByTestId(inviteTestid.input)).toHaveValue("ABCD-EFGH-JKMN");
 
     store(sessionToken("user-x", "session-1", "renewed"), "rt-2", Date.now() + 3_600_000);
     act(() => {
@@ -523,7 +518,8 @@ describe("R194 a re-read in the background keeps the open screen", SLOW_TEST, ()
 
     expect(meCalls).toBe(2);
     expect(screen.queryByTestId(shellTestid.error)).toBeNull();
-    expect(screen.getByTestId(inviteTestid.input)).toHaveValue("ABCD-EFGH-JKMN");
+    expect(screen.getByTestId(activateTestid.retry), "the same screen, its focus kept").toBe(field);
+    expect(document.activeElement).toBe(field);
   });
 
   it("R194 a re-read that fails after the device moved to ANOTHER account does not keep the old account's screen", async () => {
@@ -541,15 +537,15 @@ describe("R194 a re-read in the background keeps the open screen", SLOW_TEST, ()
               : jsonResponse(502, { error: { code: "internal", message: "bad gateway" } }),
           );
         }
-        if (url === `${API}/api/codes/status`) {
-          return Promise.resolve(jsonResponse(200, { redemptionEnabled: true, retryAfterMs: 0, attemptsRemaining: 6 }));
+        if (url === `${API}/api/account/activation`) {
+          return Promise.resolve(jsonResponse(200, { siteKey: null, paused: false }));
         }
         return Promise.resolve(jsonResponse(404, {}));
       }),
     );
-    window.history.replaceState(null, "", paths.invite);
+    window.history.replaceState(null, "", paths.activate);
     render(<App />);
-    await screen.findByTestId(inviteTestid.input, undefined, SLOW);
+    await screen.findByTestId(activateTestid.accountEmail, undefined, SLOW);
 
     store(sessionToken("user-y", "session-9", "someone-else"), "rt-9", Date.now() + 3_600_000);
     act(() => {
@@ -557,7 +553,7 @@ describe("R194 a re-read in the background keeps the open screen", SLOW_TEST, ()
     });
 
     expect(await screen.findByTestId(shellTestid.error, undefined, SLOW)).toBeInTheDocument();
-    expect(screen.queryByTestId(inviteTestid.input)).toBeNull();
+    expect(screen.queryByTestId(activateTestid.accountEmail)).toBeNull();
   });
 });
 

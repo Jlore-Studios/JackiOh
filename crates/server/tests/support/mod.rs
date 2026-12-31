@@ -9,3 +9,4 @@ pub mod socket;
 pub mod solved_puzzle;
 pub mod store;
 pub mod test_app;
+pub mod turnstile;

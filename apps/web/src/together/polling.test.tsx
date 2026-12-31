@@ -71,7 +71,6 @@ function serve(
         status: 200,
         body: {
           profile: { id: "profile-1", status: "active" },
-          needsInviteCode: false,
           emailVerified: true,
           currentMatchId: currentMatchId(),
           email: null,

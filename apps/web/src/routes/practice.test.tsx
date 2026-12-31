@@ -152,7 +152,6 @@ function readyAccount(status: "active" | "pending" | "banned"): Account {
     token: "tok-1",
     me: {
       profile: { id: "u1", status },
-      needsInviteCode: status === "pending",
       emailVerified: true,
       currentMatchId: null,
       email: "player@example.com",

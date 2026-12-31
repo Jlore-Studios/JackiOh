@@ -603,7 +603,7 @@ async fn granting_app() -> Arc<App> {
             is_banned: Arc::new(move |card_id: &str| bans.is_banned(card_id)),
         },
         now: Arc::new(now_ms),
-        redemption: None,
+        new_accounts: None,
     });
     Arc::new(App { db, ..app })
 }

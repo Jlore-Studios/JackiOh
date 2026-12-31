@@ -149,7 +149,7 @@ describe("06 room code — a networked match between a browser and a Node client
         for (const character of roomCode) {
           expect(
             CODE_ALPHABET.includes(character),
-            `R104: "${character}" is in the invite-code alphabet ${CODE_ALPHABET}`,
+            `R104: "${character}" is in the code alphabet ${CODE_ALPHABET}`,
           ).to.eq(true);
         }
         expect(created.body.mode, "R264: the room plays the mode it was made with").to.eq("bo1");

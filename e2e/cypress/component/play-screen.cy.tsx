@@ -72,7 +72,6 @@ function serveFixtures(): void {
     },
     "/api/auth/me": {
       profile: { id: "profile-1", status: "active" },
-      needsInviteCode: false,
       emailVerified: true,
       currentMatchId: null,
       currentSeriesId: null,

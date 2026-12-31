@@ -21,7 +21,6 @@ const EDGE_SLACK_PX = 1;
 const SINCE = "2026-11-01T00:00:00.000Z";
 const ME = {
   profile: { id: "p-me", status: "active" },
-  needsInviteCode: false,
   emailVerified: true,
   currentMatchId: null,
   email: "me@example.test",

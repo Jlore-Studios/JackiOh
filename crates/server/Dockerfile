@@ -139,6 +139,6 @@ EXPOSE 8787
 # `release` is the container's start, on every boot (each deploy, and each wake from sleep): migrate
 # (the ledger, the checksums, one advisory lock per file), seed the catalog at the compiled-in
 # catalog version, then serve. Any other subcommand of the binary runs in its place:
-# `docker run <image> migrate`, `docker run <image> mint-code`, ….
+# `docker run <image> migrate`, `docker run <image> moderate`, ….
 ENTRYPOINT ["/usr/bin/tini", "--", "/app/jackioh-server"]
 CMD ["release"]

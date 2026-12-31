@@ -426,7 +426,7 @@ begin
   end if;
   perform app.upsert_deck('55555555-5555-5555-5555-555555555555', 'a1000000-0000-4000-8000-0000000000e1',
                           'Early', '[]', 'core-1', now(), 10);
-  raise exception 'FAIL (R250): a pending profile saved a deck — §9.4 gives it nothing but the code screen';
+  raise exception 'FAIL (R250): a pending profile saved a deck — §9.4 gives it nothing but the sign-up screen';
 exception when others then
   if sqlerrm like 'FAIL%' then raise; end if;
   if sqlerrm not like 'deck: profile % is not active (status=pending)' then

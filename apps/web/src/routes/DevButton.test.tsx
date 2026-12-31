@@ -26,7 +26,6 @@ const SLOW = { timeout: 8_000 } as const;
 function me(isDev: boolean | undefined): MeResponse {
   return {
     profile: { id: "d0000000-0000-4000-8000-000000003156", status: "active" },
-    needsInviteCode: false,
     emailVerified: true,
     currentMatchId: null,
     email: "dev@example.test",

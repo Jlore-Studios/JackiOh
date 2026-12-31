@@ -28,7 +28,7 @@ describe("B36 no raw HTML", () => {
       "routes/login.tsx",
       "routes/landing.tsx",
       "routes/reset-password.tsx",
-      "routes/invite.tsx",
+      "routes/activate.tsx",
       "CodeField.tsx",
       "redirect.ts",
       "net/auth.ts",

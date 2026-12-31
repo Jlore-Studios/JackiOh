@@ -52,7 +52,6 @@ function serve(answers: Record<string, Answer>, accounts: Record<string, string>
         return Promise.resolve(
           Response.json({
             profile: { id: "profile-1", status: "active" },
-            needsInviteCode: false,
             emailVerified: true,
             currentMatchId: null,
             email,

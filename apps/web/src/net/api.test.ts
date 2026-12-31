@@ -26,9 +26,9 @@ import {
   openPack,
   putPlayerSettings,
   redeemCardToken,
-  redeemCode,
   redeemCosmeticToken,
   replaceQuest,
+  retryAfterMsOf,
   saveUsername,
   syncDecks,
   type DeckSyncInput,
@@ -199,7 +199,6 @@ describe("R2124000 a spend runs once", () => {
   it("R2124000 every spend sends a key and a read sends none", async () => {
     const sent = stubFetch([]);
 
-    await redeemCode(TOKEN, "HJKM-NPQR-STUV-WXYZ");
     await buyPack(TOKEN, "r2124000-every");
     await openPack(TOKEN, "r2124000-every");
     await redeemCardToken(TOKEN, "r2124000-every");
@@ -209,7 +208,6 @@ describe("R2124000 a spend runs once", () => {
     await getPacks(TOKEN);
 
     expect(sent.map((call) => call.path)).toEqual([
-      "/api/codes/redeem",
       "/api/packs/buy",
       "/api/packs/open",
       "/api/tokens/redeem-card",
@@ -513,5 +511,23 @@ describe("send shares one wait for headers and body", () => {
     await expect(
       apiRequest("/api/decks/sync", { method: "POST", token: TOKEN, body: { decks: [] }, keepalive: true }),
     ).resolves.toEqual({ decks: [] });
+  });
+});
+
+describe("R192 retryAfterMsOf", () => {
+  const refusal = (code: string, details?: unknown): ApiRequestError =>
+    new ApiRequestError(429, { code, message: "slow down", ...(details === undefined ? {} : { details }) });
+
+  it.each([
+    ["a stated wait", refusal("rate_limited", { retryAfterMs: 3_600_000 }), 3_600_000],
+    ["a wait already over", refusal("rate_limited", { retryAfterMs: 0 }), 0],
+    ["another refusal's details", refusal("unavailable", { retryAfterMs: 5 }), null],
+    ["no details", refusal("rate_limited"), null],
+    ["a wait that is no number", refusal("rate_limited", { retryAfterMs: "soon" }), null],
+    ["another error", new Error("rate_limited"), null],
+    ["an object of the same shape", { code: "rate_limited", details: { retryAfterMs: 5 } }, null],
+    ["nothing", undefined, null],
+  ] as const)("R192 B22 reads %s", (_what, cause, wait) => {
+    expect(retryAfterMsOf(cause)).toBe(wait);
   });
 });

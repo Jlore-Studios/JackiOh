@@ -356,7 +356,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
   public.trios, public.decks,
   public.loadout_deck_cards, public.loadout_decks, public.loadouts,
   public.collection_grants, public.collection,
-  public.code_attempts, public.invite_codes, public.profiles, auth.users
+  public.account_activations, public.profiles, auth.users
   restart identity cascade";
 
     /// The harness's fixture catalog: 80 playable ids and two tokens.

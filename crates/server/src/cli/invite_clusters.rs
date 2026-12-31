@@ -4,9 +4,9 @@
 //! jackioh-server invite-clusters [--window=<seconds>] [--min-accounts=<N>]
 //! ```
 //!
-//! Reads `public.code_attempts` through the store (DATABASE_URL) and prints, as Markdown, every IP hash
-//! that at least `--min-accounts` distinct accounts made redemption attempts from in the last `--window`
-//! seconds: several invite-gated accounts behind one address is the cheapest way to farm the ranked ladder.
+//! Reads `public.account_activations` through the store (DATABASE_URL) and prints, as Markdown, every IP hash
+//! that at least `--min-accounts` distinct accounts became active from in the last `--window`
+//! seconds (R10423002): several accounts behind one address is the cheapest way to farm the ranked ladder.
 //!
 //! It is advisory and read-only: a campus, household or carrier's NAT puts many honest players behind one
 //! hash, so it bans nothing. It prints counts and the first `INVITE_CLUSTER_HASH_PREFIX_LEN` characters of
@@ -17,7 +17,7 @@ use anyhow::bail;
 use crate::app::now_ms;
 use crate::cli::{connect_one, database_url};
 use crate::config::{
-    CODE_ATTEMPT_RETENTION_DAYS, INVITE_CLUSTER_HASH_PREFIX_LEN, INVITE_CLUSTER_MIN_ACCOUNTS,
+    ACTIVATION_RETENTION_DAYS, INVITE_CLUSTER_HASH_PREFIX_LEN, INVITE_CLUSTER_MIN_ACCOUNTS,
     INVITE_CLUSTER_WINDOW_SECONDS,
 };
 use crate::db::store::{Db, StoreError};
@@ -28,7 +28,7 @@ fn usage() -> String {
         "Usage: jackioh-server invite-clusters [options]
 
   --window=<seconds>    How far back to look. Default: {INVITE_CLUSTER_WINDOW_SECONDS}; at most {MAX_WINDOW_SECONDS}, the
-                        {CODE_ATTEMPT_RETENTION_DAYS} days code_attempts rows are kept.
+                        {ACTIVATION_RETENTION_DAYS} days account_activations rows are kept.
   --min-accounts=<N>    List an IP hash behind at least N distinct accounts. Default: {INVITE_CLUSTER_MIN_ACCOUNTS}.
 
 Advisory and read-only: it prints counts and shortened hashes for a person to review, and
@@ -38,8 +38,8 @@ changes nothing."
 
 const SECONDS_PER_DAY: i64 = 24 * 60 * 60;
 
-/// The longest `--window` worth reading: older `code_attempts` rows are purged.
-const MAX_WINDOW_SECONDS: i64 = CODE_ATTEMPT_RETENTION_DAYS * SECONDS_PER_DAY;
+/// The longest `--window` worth reading: older `account_activations` rows are purged.
+const MAX_WINDOW_SECONDS: i64 = ACTIVATION_RETENTION_DAYS * SECONDS_PER_DAY;
 
 const MAX_MIN_ACCOUNTS: i64 = i32::MAX as i64;
 
@@ -53,7 +53,7 @@ pub struct InviteClustersOptions {
 pub struct ClusterRow {
     pub ip_hash_prefix: String,
     pub accounts: i64,
-    pub attempts: i64,
+    pub activations: i64,
 }
 
 /// `--name=value` with a lowercase-and-hyphen name and a non-empty value.
@@ -98,13 +98,13 @@ pub async fn invite_clusters_report(
 ) -> Result<Vec<ClusterRow>, StoreError> {
     let since = now_ms() - options.window_seconds * 1000;
     let mut tx = db.begin(None).await?;
-    let mut clusters = tx.codes_invite_clusters(since).await?;
+    let mut clusters = tx.activations_clusters(since).await?;
     tx.commit().await?;
     clusters.retain(|cluster| cluster.accounts >= options.min_accounts);
     clusters.sort_by(|a, b| {
         b.accounts
             .cmp(&a.accounts)
-            .then(b.attempts.cmp(&a.attempts))
+            .then(b.activations.cmp(&a.activations))
             .then_with(|| a.ip_hash.cmp(&b.ip_hash))
     });
     Ok(clusters
@@ -116,7 +116,7 @@ pub async fn invite_clusters_report(
                 .take(INVITE_CLUSTER_HASH_PREFIX_LEN)
                 .collect(),
             accounts: cluster.accounts,
-            attempts: cluster.attempts,
+            activations: cluster.activations,
         })
         .collect())
 }
@@ -134,11 +134,11 @@ pub fn render_invite_clusters(rows: &[ClusterRow], options: &InviteClustersOptio
         "IP hashes behind at least {} distinct accounts in the last {} seconds.\n\n",
         options.min_accounts, options.window_seconds
     ));
-    out.push_str("| IP hash (prefix) | Accounts | Attempts |\n| --- | ---: | ---: |\n");
+    out.push_str("| IP hash (prefix) | Accounts | Activations |\n| --- | ---: | ---: |\n");
     for row in rows {
         out.push_str(&format!(
             "| `{}` | {} | {} |\n",
-            row.ip_hash_prefix, row.accounts, row.attempts
+            row.ip_hash_prefix, row.accounts, row.activations
         ));
     }
     out.push_str(

@@ -1,19 +1,23 @@
-//! R10417002: a visitor's Turnstile token, checked with Cloudflare by the server itself. Neither the token nor
-//! the secret is ever logged, and the visitor's address is not sent.
+//! R10417002, R10423001: a visitor's Turnstile token, checked with Cloudflare by the server itself, for a device
+//! account and for a new account's activation (`api::activation`). It fails closed. Neither the token nor the
+//! secret is ever logged, and the visitor's address is not sent.
 
 use std::time::Duration;
 
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
+use crate::api::e2e::{E2E_TURNSTILE_SITE_KEY, E2E_TURNSTILE_TOKEN};
+use crate::api::http::{ApiError, ApiErrorCode, bad_request, str};
 use crate::app::App;
-use crate::config::TURNSTILE_TIMEOUT_MS;
+use crate::config::{TURNSTILE_TIMEOUT_MS, TURNSTILE_TOKEN_MAX_BYTES};
+use crate::env::{TURNSTILE_SECRET_KEY, TURNSTILE_SITE_KEY};
 
 /// Cloudflare's codes for a token that is wrong, old or used. Any other names a fault of ours or its own.
 const VISITOR_CODES: [&str; 2] = ["invalid-input-response", "timeout-or-duplicate"];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Verdict {
+enum Verdict {
     Passed,
     /// The token is no good, or was made on another site.
     Refused,
@@ -31,31 +35,119 @@ struct Answer {
     error_codes: Vec<String>,
 }
 
-/// No redirect: the body holds the secret.
-pub fn client() -> reqwest::Client {
-    reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_millis(TURNSTILE_TIMEOUT_MS))
-        .build()
-        .expect("a client")
+/// Who is asked about a token.
+pub enum Checker {
+    Cloudflare {
+        http: reqwest::Client,
+        /// `config::TURNSTILE_VERIFY_URL`; a test's own.
+        verify_url: String,
+    },
+    /// The end-to-end server's, which `app::build` gives no other: it passes `E2E_TURNSTILE_TOKEN` alone and
+    /// reaches nobody.
+    Fixture,
 }
 
-/// Asks once: Cloudflare spends the token on the first ask, so a second would read as a reuse.
-pub async fn check(app: &App, secret: &str, token: &str) -> Verdict {
-    let asked = app
-        .device_accounts
-        .http
-        .post(&app.device_accounts.verify_url)
-        .json(&json!({ "secret": secret, "response": token }))
-        .send()
-        .await;
-    let answer = match asked {
-        Ok(response) => response.json::<Answer>().await,
-        Err(error) => Err(error),
-    };
-    match answer {
-        Ok(answer) => judge(&answer, &app.env.public_origins),
-        Err(error) => Verdict::Unanswered(error.without_url().to_string()),
+impl Checker {
+    /// No redirect: the body holds the secret.
+    pub fn cloudflare(verify_url: impl Into<String>) -> Checker {
+        Checker::Cloudflare {
+            http: reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .timeout(Duration::from_millis(TURNSTILE_TIMEOUT_MS))
+                .build()
+                .expect("a client"),
+            verify_url: verify_url.into(),
+        }
+    }
+
+    /// Asks once: Cloudflare spends the token on the first ask, so a second would read as a reuse.
+    async fn check(&self, secret: &str, token: &str, origins: &[String]) -> Verdict {
+        let (http, verify_url) = match self {
+            Checker::Cloudflare { http, verify_url } => (http, verify_url),
+            Checker::Fixture if token == E2E_TURNSTILE_TOKEN => return Verdict::Passed,
+            Checker::Fixture => return Verdict::Refused,
+        };
+        let asked = http
+            .post(verify_url)
+            .json(&json!({ "secret": secret, "response": token }))
+            .send()
+            .await;
+        let answer = match asked {
+            Ok(response) => response.json::<Answer>().await,
+            Err(error) => Err(error),
+        };
+        match answer {
+            Ok(answer) => judge(&answer, origins),
+            Err(error) => Verdict::Unanswered(error.without_url().to_string()),
+        }
+    }
+}
+
+/// The widget's public key and the secret that checks its tokens.
+#[derive(Clone, Copy)]
+pub struct Keys<'a> {
+    pub site: &'a str,
+    secret: &'a str,
+}
+
+/// Both keys, or none while either is missing. `GUEST_PLAY` has no say: sign-up needs them too (R10423001).
+pub fn keys(app: &App) -> Option<Keys<'_>> {
+    if matches!(app.device_accounts.checker, Checker::Fixture) {
+        return Some(Keys {
+            site: E2E_TURNSTILE_SITE_KEY,
+            secret: "",
+        });
+    }
+    Some(Keys {
+        site: app.env.turnstile_site_key.as_deref()?,
+        secret: app.env.turnstile_secret_key.as_deref()?,
+    })
+}
+
+/// R10423001: says at boot why no new account can become active.
+pub fn log_if_closed(app: &App) {
+    if keys(app).is_some() {
+        return;
+    }
+    let missing: Vec<&str> = [
+        (TURNSTILE_SITE_KEY, &app.env.turnstile_site_key),
+        (TURNSTILE_SECRET_KEY, &app.env.turnstile_secret_key),
+    ]
+    .into_iter()
+    .filter(|(_, value)| value.is_none())
+    .map(|(name, _)| name)
+    .collect();
+    tracing::error!(event = "sign_up.closed", missing = %missing.join(", "));
+}
+
+/// The body's `turnstileToken`, no longer than one Cloudflare makes.
+pub fn token_of(body: &Value) -> Result<String, ApiError> {
+    let token = str(body, "turnstileToken")?;
+    if token.len() > TURNSTILE_TOKEN_MAX_BYTES {
+        return Err(bad_request("\"turnstileToken\" is too long"));
+    }
+    Ok(token)
+}
+
+/// `Ok` only for a token Cloudflare passed: 403 `check_failed` for a refused one, and `unavailable()` when it
+/// did not say.
+pub async fn pass(
+    app: &App,
+    keys: Keys<'_>,
+    token: &str,
+    unavailable: impl Fn() -> ApiError,
+) -> Result<(), ApiError> {
+    let checker = &app.device_accounts.checker;
+    match checker.check(keys.secret, token, &app.env.public_origins).await {
+        Verdict::Passed => Ok(()),
+        Verdict::Refused => Err(ApiError::new(
+            ApiErrorCode::CheckFailed,
+            "The check didn't pass. Try it again.",
+        )),
+        Verdict::Unanswered(reason) => {
+            tracing::warn!(event = "turnstile.unanswered", reason = %reason);
+            Err(unavailable())
+        }
     }
 }
 
@@ -69,7 +161,7 @@ fn judge(answer: &Answer, origins: &[String]) -> Verdict {
                     .is_some_and(|host| host.eq_ignore_ascii_case(&answer.hostname))
             });
         if !ours {
-            tracing::warn!(event = "device_accounts.other_host", hostname = %answer.hostname);
+            tracing::warn!(event = "turnstile.other_host", hostname = %answer.hostname);
         }
         return if ours { Verdict::Passed } else { Verdict::Refused };
     }

@@ -16,7 +16,7 @@
 //!   Stinkyscape (§14.15, `jackioh_shared::economy::fleet`, [[R3335001]]).
 //!
 //! Nothing here checks `ECONOMY_LIVE` (§14.12): a caller pays only while it is on (the two above, and
-//! `api::codes`'s redemption for the starting rewards).
+//! `api::activation` for the starting rewards).
 
 pub use jackioh_shared::economy::rewards::{
     GameEconomy, GameMode, GamePayout, GameRecords, GameSummary, LevelReached, QuestPaid,

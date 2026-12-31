@@ -9,7 +9,7 @@
 
 import {
   consentTestid,
-  inviteTestid,
+  activateTestid,
   landingTestid,
   loginTestid,
   resetTestid,
@@ -838,18 +838,18 @@ export function menusFitOneScreen(part: MenusFitPart): void {
             expectOnScreen(viewport, ONE_SCREEN);
           });
 
-          it("R1581000 R3218000 /invite, the code screen", () => {
+          it("R1581000 R3218000 /activate, the check", () => {
             asPending();
-            cy.visitAs(SPARE(), routes.invite());
-            cy.get(ts(inviteTestid.input), { timeout: timeouts.view }).should("be.visible");
+            cy.visitAs(SPARE(), routes.activate());
+            cy.get(ts(activateTestid.widget), { timeout: timeouts.view }).should("be.visible");
             expectBackLinkBarOrder();
             expectShellNav(true);
             expectOnScreen(viewport, ONE_SCREEN);
           });
 
-          it("R1581000 /invite, the consent screen", () => {
+          it("R1581000 /activate, the consent screen", () => {
             asPending({ ageCheckOwed: true, termsOwed: true });
-            cy.visitAs(SPARE(), routes.invite());
+            cy.visitAs(SPARE(), routes.activate());
             cy.get(ts(consentTestid.birthMonth), { timeout: timeouts.view }).should("be.visible");
             expectOnScreen(viewport, ONE_SCREEN);
           });

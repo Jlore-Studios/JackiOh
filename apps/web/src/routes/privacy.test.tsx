@@ -58,6 +58,8 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   "2026-12-27/2026-12-28": "36648bd090f148d04acdd0210129de3aa53f592402b952800cfed0793705fa7a",
   // R10449000: Battlegrounds opens in production: "AI opponents" says a ranked lobby may seat them.
   "2026-12-30/2026-12-28": "db999e36e6af0efc5728473adc871b728d70ac94fd87b337bcc198187121e986",
+  // R10423000: the policy says Cloudflare checks a new account, and what it sees.
+  "2026-12-30/2026-12-31": "8457798832c2a2e7278a64ef93ea8642246579b6cb76b646feeffe6a3183d976",
 };
 
 /**
@@ -113,7 +115,7 @@ describe("the privacy policy", () => {
     const updated = screen.getByTestId(privacyTestid.updated);
     expect(updated).toHaveTextContent(`Last updated ${formatDay(PRIVACY_LAST_UPDATED)}`);
     expect(updated.querySelector("time")).toHaveAttribute("datetime", PRIVACY_LAST_UPDATED);
-    expect(PRIVACY_LAST_UPDATED).toBe("2026-12-28");
+    expect(PRIVACY_LAST_UPDATED).toBe("2026-12-31");
   });
 
   it("R757000 R3110000 both pages name the minimum age, and the policy keeps only confirmation of it", () => {
@@ -165,8 +167,10 @@ describe("the privacy policy", () => {
     expect(region("Your choices")).toHaveTextContent("Delete your account at any time from the Account page.");
     expect(region("Your choices")).toHaveTextContent("Email us for a copy of your data.");
     expect(region("Changes")).toHaveTextContent("we’ll update the date and ask you to agree again");
-    // The owner left the providers, the retention periods and how it works inside out of the words.
-    expect(page.textContent).not.toMatch(/Supabase|Cloudflare|Render|Vercel|Do Not Track.*days/);
+    // The owner left the providers, the retention periods and how it works inside out of the words, but for who runs
+    // the sign-up check (R10423000).
+    expect(page.textContent).not.toMatch(/Supabase|Render|Vercel|Do Not Track.*days/);
+    expect(page.textContent?.match(/Cloudflare/g)).toHaveLength(1);
     expect(within(region("Who we are")).getByRole("link", { name: CONTACT_EMAIL })).toHaveAttribute("href", CONTACT_URL);
   });
 
@@ -176,6 +180,13 @@ describe("the privacy policy", () => {
     expect(sees).toHaveTextContent("We don’t sell your data, show ads or use third-party trackers.");
     expect(sees).toHaveTextContent(
       "We don’t track you across sites, so a browser’s “Do Not Track” setting changes nothing here.",
+    );
+  });
+
+  it("R10423000 the policy says Cloudflare checks a new account, and what it sees", () => {
+    render(<PrivacyRoute />);
+    expect(region("Who sees it")).toHaveTextContent(
+      "When you make an account, Cloudflare checks that you’re not a program. To do that, it sees your IP address and details of your browser.",
     );
   });
 
@@ -407,7 +418,7 @@ describe("the tab title and the canonical link", () => {
     expect(documentTitleFor(paths.decks)).toBe("Decks · JackiOh");
     expect(documentTitleFor(paths.play)).toBe("Play · JackiOh");
     expect(documentTitleFor(paths.account)).toBe("Account · JackiOh");
-    expect(documentTitleFor(paths.invite)).toBe("Invite code · JackiOh");
+    expect(documentTitleFor(paths.activate)).toBe("Finish signing up · JackiOh");
     expect(documentTitleFor(paths.privacy)).toBe("Privacy policy · JackiOh");
     expect(documentTitleFor(paths.terms)).toBe("Terms of service · JackiOh");
     expect(documentTitleFor(paths.copyright)).toBe("Copyright · JackiOh");

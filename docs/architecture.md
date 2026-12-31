@@ -50,7 +50,7 @@ deployment decision that can be made later without touching the code.
 | Supabase Auth | Supabase | Managed | Signup, password hashing, email verification, sessions, JWTs |
 | Supabase Postgres | Supabase | Yes (durable) | The 13 tables of BUILD M6 plus `decks`, `trios` and `series` (R250–R263, R330–R341), `tutorial_progress` (R320) and `game_records` (R376), Play together's tables (0038: friends, blocks, presence, challenges, chat, replay shares; SPEC §9.4, §9.5) and the co-op tables (0039: rooms, matches, their logs; SPEC §13), RLS, the private `app` schema |
 | Supabase Data API | Supabase | No | Read-only projections to the browser, RLS-enforced |
-| `jackioh-server` HTTP routes | One process (a Docker image in a Cloudflare container behind the site's Worker) | No | Redemption, collection reads, deck and trio saves and trio imports, enqueue in three modes and the empty-queue fallback to a ladder bot (R1453), room create/join, the Conquest series and its sweeper, the tutorial's account copy (R320), the ladder bots' pool (R1454), Play together's friends, blocks, presence, friend challenges, chat and replay shares (SPEC §9.4, §9.5), and co-op rooms (SPEC §13.9) |
+| `jackioh-server` HTTP routes | One process (a Docker image in a Cloudflare container behind the site's Worker) | No | Activation, collection reads, deck and trio saves and trio imports, enqueue in three modes and the empty-queue fallback to a ladder bot (R1453), room create/join, the Conquest series and its sweeper, the tutorial's account copy (R320), the ladder bots' pool (R1454), Play together's friends, blocks, presence, friend challenges, chat and replay shares (SPEC §9.4, §9.5), and co-op rooms (SPEC §13.9) |
 | `jackioh-server` match actor | The same process | **Yes (in memory)** | `GameState`, two WebSockets (one, when a ladder bot holds the other seat: the pure host machine plays it as a seat, its pace, aim and emotes included, and the actor only runs the AI's search when asked, R1452, #3103), the turn clock (its deadlines decided by the pure host machine of `crates/shared`, #3101), the action log, and the watchers of a friend's live match, ranked or unranked, each fed the friend's seat's views late (SPEC §9.5) |
 | `jackioh-server` co-op actor | The same process | **Yes (in memory)** | One per co-op match (SPEC §13): a `DuosState` (two 1v1 duels and the team life between them), the two human seats' WebSockets, the AI seats it plays itself, the round clock (decided by the pure host machine of `crates/shared`, #3101), the co-op action log, the team pings it relays, and the watchers of a person's seat (§5.4, R2881000) |
 | `crates/engine` + `crates/cards` | Linked into both of the above | No (pure) | Every rule, `reduce`, `view_for`, `fold` |
@@ -66,7 +66,7 @@ SPEC §9.1, restated as channels rather than domains:
 | --- | --- | --- |
 | Browser → Supabase Auth | publishable key (`sb_publishable_…`) | signup, login (password, an emailed link or code, an OAuth provider), email verification, an authenticator app's enrolment and codes, token refresh (R664–R666) |
 | Browser → Data API | publishable key + the user's JWT | **reads only**: own profile row, own collection, own decks and trios, own tickets, own results, own tutorial progress, the `cards` projection |
-| Browser → server HTTP | the user's JWT as `Authorization: Bearer` | intent: "redeem this code", "save this deck", "enqueue Conquest with this trio", "pick this deck for game 2", "import this trio", "create a room", "join ABC234", "merge this device's tutorial progress" |
+| Browser → server HTTP | the user's JWT as `Authorization: Bearer` | intent: "activate my account", "save this deck", "enqueue Conquest with this trio", "pick this deck for game 2", "import this trio", "create a room", "join ABC234", "merge this device's tutorial progress" |
 | Browser → server HTTP, no token | none | a sign-in by username: the server passes the password to Supabase Auth with the account's address, which never comes back, and the caller's network, which Auth limits sign-ins by (R1443) |
 | Browser → server WebSocket | the user's JWT, offered as the `jackioh.bearer.` subprotocol (R1379000) | intent: one `Action` at a time; receives `viewFor` and nothing else |
 | Browser → server WebSocket `/ws/duos` | the user's JWT, as `/ws/match` | intent: one `DuosActionBody` at a time, and team pings; receives its seat's Duos view with its legal actions, and its teammate's pings (SPEC §13.6, §13.10) |
@@ -95,7 +95,7 @@ the enforcement is missing.
 | # | Boundary | What crosses | Enforced by | Failure mode if absent |
 | --- | --- | --- | --- | --- |
 | 1 | Browser → Supabase Auth | credentials | Supabase Auth | password handling done badly by us instead of them (SPEC §9.4: "managed auth provider") |
-| 2 | Browser → Data API | read queries as `authenticated` | **RLS on every table**, default deny | a player reads another player's collection, or any invite code |
+| 2 | Browser → Data API | read queries as `authenticated` | **RLS on every table**, default deny | a player reads another player's collection |
 | 3 | Browser → server HTTP | intent + a JWT | JWKS signature verification; the profile id is the verified `sub` and never a request field | account takeover by claiming someone else's id |
 | 4 | Browser → server WS | `Action` objects | `reduce` itself (SPEC §9.3: "`reduce` refuses illegal actions itself"); actor-side nonce dedupe and rate limit | illegal plays, action flooding (SPEC §9.8) |
 | 5 | Server → Postgres | SQL as `service_role` / `postgres` | the secret key and `DATABASE_URL` are server-only env; the private `app` schema is not exposed | a leaked secret key bypasses every policy in the project |
@@ -123,8 +123,7 @@ the policy in the third column. `service_role` bypasses RLS and is the only writ
 | Table | Client read | Policy | Client write |
 | --- | --- | --- | --- |
 | `profiles` | own row, but never `kind` | `id = auth.uid()` | **none** — identity is server-owned (§9.1); `kind` (0032), which marks a ladder bot's profile, is in no client grant (R1452) |
-| `invite_codes` | **none** | no policy | none — a readable code row defeats the gate (§9.8) |
-| `code_attempts` | **none** | no policy | none |
+| `account_activations` | **none** | no policy | none |
 | `cards` | all rows | `true` | none — the catalog is static data (§9.4) |
 | `collection` | own rows | `profile_id = auth.uid()` | **none** — §9.4: "no client path writes either" |
 | `collection_grants` | own rows | `profile_id = auth.uid()` | none; append-only by trigger |
@@ -175,22 +174,22 @@ Three Supabase-specific traps this schema avoids on purpose:
   `create view … with (security_invoker = true)`.
 - **`SECURITY DEFINER` functions in an exposed schema are reachable over HTTP.** Every one of ours
   lives in the private `app` schema, which is not in the Data API's exposed schema list, so
-  `app.redeem_invite_code`, `app.upsert_deck`, `app.upsert_trio` and `app.merge_tutorial_progress` have **no HTTP path at all** — they are reachable
+  `app.activate_account`, `app.upsert_deck`, `app.upsert_trio` and `app.merge_tutorial_progress` have **no HTTP path at all** — they are reachable
   only over `DATABASE_URL`.
 - **`user_metadata` is user-editable** and can appear in `auth.jwt()`. No policy or function reads it.
   Authorization comes from `profiles.status`, which only the server writes.
 
 ### 3.3 The gate
 
-SPEC §9.4: `profiles.status ∈ pending | active | banned`, and "a pending account can log in, verify
-its email and see the code screen, and nothing else: no collection, loadout, queue or match."
+SPEC §9.4: `profiles.status ∈ pending | active | banned`, and a pending account can log in, confirm
+its address, give its age, agree to the terms and see `/activate`, and nothing else.
 
 Two layers, both required:
 
 - **Database.** `app.profile_is_active()` guards the write functions; a `pending` profile simply has no
   `collection` rows yet, because the launch grant (the starter cards, R1310000) fires on the
   `pending → active` transition.
-- **API.** Every route but `/api/codes/redeem` and `/api/me` asserts `status = 'active'` and returns
+- **API.** Every route but the ones a pending account needs (`/api/auth/me`, the consent and `/api/account/activate` among them) asserts `status = 'active'` and returns
   403 otherwise (BUILD M6-T1 acceptance).
 
 ---
@@ -414,7 +413,7 @@ They do not have to. They are stateless and could be Edge Functions. They share 
 
 - They call `jackioh_engine::validator` and the engine, crates of the same workspace that one binary
   links, so the server and the actor always run the same rules.
-- A deck's capped upsert, the redemption transaction, the ticket claim and a series' compare-and-set
+- A deck's capped upsert, the activation transaction, the ticket claim and a series' compare-and-set
   need multi-statement transactions over `DATABASE_URL`, which is a server-only credential either way.
 - Matchmaking's opportunistic pairing on enqueue (SPEC §9.5) wants to hand the paired match straight
   to a local actor.
@@ -587,11 +586,11 @@ whole of what it can reach. Legacy `anon` JWT keys still work and are compatibil
 | --- | --- | --- | --- |
 | `SUPABASE_URL` | yes | project URL for admin auth calls and the JWKS default | Dashboard → Project Settings → Data API |
 | `SUPABASE_SECRET_KEY` | yes | `sb_secret_…`; maps to `service_role` and **bypasses every RLS policy** | Dashboard → Project Settings → API Keys → Secret key |
-| `DATABASE_URL` | yes | direct Postgres; the transactions the Data API cannot express (§9.4 redemption, `saveLoadout`, §9.5 ticket claim) | Dashboard → Project Settings → Database → Connection string → URI |
+| `DATABASE_URL` | yes | direct Postgres; the transactions the Data API cannot express (§9.4 activation, `saveLoadout`, §9.5 ticket claim) | Dashboard → Project Settings → Database → Connection string → URI |
 | `DATABASE_POOL_MAX` | no (`10`) | #9580: the most connections the server's Postgres pool holds, 5 to 100; anything else refuses the boot | `docs/deploy-cloudflare.md` section 5, A busy day |
 | `SUPABASE_JWKS_URL` | no | defaults to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`; verifies browser JWTs (RS256/ES256) | derived |
 | `SUPABASE_JWT_SECRET` | no | legacy HS256 fallback; discouraged | Dashboard → Project Settings → JWT Keys |
-| `CODE_PEPPER` | yes, ≥32 chars | HMAC pepper for `invite_codes.code_hash` and `code_attempts.ip_hash` | `openssl rand -base64 48`; rotating it invalidates unredeemed codes |
+| `CODE_PEPPER` | yes, ≥32 chars | HMAC pepper for `account_activations.ip_hash` and the idempotency keys' bodies | `openssl rand -base64 48`; rotating it starts the per-address counts over |
 | `PORT` | no (8787) | listen port | — |
 | `PUBLIC_ORIGINS` | yes | comma-separated allowed origins for CORS and the WebSocket `Origin` check | your web host |
 | `NODE_ENV` | no (`development`) | `development \| test \| production` | — |
@@ -602,7 +601,7 @@ whole of what it can reach. Legacy `anon` JWT keys still work and are compatibil
 | `LADDER_BOTS` | no (`off`) | R1453, R1454, R1452, R641000: `on` seats a ladder bot, which this process plays itself, against a ranked ticket of any mode that waited past its fallback time with no person inside its window (a Conquest ticket's in a series), and sizes the bot pool at boot and hourly. Off unless `on`: unset or `off` seats no bot and keeps no pool, and any other value refuses the boot | the operator; turning it on wants a host with room for the AI's search beside the matches, such as the container's `basic` instance (`wrangler.jsonc`) |
 | `BATTLEGROUNDS` | no (`off`) | R9249050: `on` opens the Battlegrounds mode; closed, its every route is a 404. `on` in production and in staging (wrangler.jsonc); end-to-end mode has it on |
 | `GUEST_PLAY` | no (`off`) | R10417000: `on` lets a visitor get a device account with no sign-up; off, its routes are 404 | `wrangler.jsonc`, `off` on both sites |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | with `GUEST_PLAY` | R10417002: the Turnstile widget's public key and its secret; with one missing the server starts and makes no device account | Cloudflare → Turnstile, a widget for each site (`docs/deploy-cloudflare.md` §3) |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | yes, to take new accounts | R10423001, R10417002: the Turnstile widget's public key and its secret; with one missing the server starts, no account becomes active and no device account is made | Cloudflare → Turnstile, a widget for each site (`docs/deploy-cloudflare.md` §3) |
 | `JLARDS` | no (`off`) | R10375003: `on` opens Jlore Jlards; closed, `jlards` is a mode the server does not know. `off` in production and `on` in staging (wrangler.jsonc); end-to-end mode has it on |
 | `PLAYER_RESEND_API_KEY` | no | SPEC §9.13, #3727: a Resend key with Sending access for jackioh.com, apart from the alerts' `ALERT_RESEND_API_KEY`, for the daily games' "your move" emails; unset, no player is emailed | Resend → API Keys, once its domain is verified; `wrangler secret put` per environment (`docs/deploy-cloudflare.md` §3) |
 | `VAPID_PRIVATE_KEY` | no | SPEC §9.13, #3727: the daily games' Web Push signing key (RFC 8292), the raw P-256 private scalar in base64url; unset, or no pair with `VAPID_PUBLIC_KEY`, no push is sent | generated once per environment (`docs/deploy-cloudflare.md` §3); rotating it orphans every device's subscription |
@@ -627,8 +626,8 @@ Two things that are **not** env vars, deliberately:
   (R1453, R1454, R1452); `LADDER_BOTS` only switches the bots on. They are gameplay, so they are named constants in `crates/server/src/config.rs` and
   change only with a code change and a review. BUILD §2 requires exactly that.
 - **The code pepper in Postgres.** Hashing happens in the server, so the pepper never reaches the
-  database and `invite_codes` only ever holds `code_hash`. A database dump therefore does not yield a
-  single redeemable code.
+  database and `account_activations` only ever holds `ip_hash`. A database dump therefore does not yield
+  a single address.
 
 ---
 
@@ -642,18 +641,18 @@ The same four SQL files, the same server, two connection strings.
 | API URL | `http://127.0.0.1:54321` | `https://<ref>.supabase.co` |
 | `DATABASE_URL` | `postgresql://postgres:postgres@127.0.0.1:54322/postgres` | Project Settings → Database → URI |
 | Studio | `http://127.0.0.1:54323` | the dashboard |
-| Outgoing email | captured locally at `http://127.0.0.1:54324`, nothing is actually sent | your SMTP provider; configure it before inviting anyone, because §9.4 requires a verified email before redemption |
+| Outgoing email | captured locally at `http://127.0.0.1:54324`, nothing is actually sent | your SMTP provider; configure it before anyone signs up, because §9.4 requires a confirmed address before an account becomes active |
 | Keys | printed by `supabase start` | Project Settings → API Keys |
 | `jackioh-server` | `cargo run --release -p jackioh-server`, with the environment exported | the Docker image in a Cloudflare container, behind the site's Worker |
 | `apps/web` | `pnpm --dir apps/web dev` (Vite, :5173) | static bundle on a CDN |
 
 Notes:
 
-- **The email step is the one real local/hosted difference.** SPEC §9.4 requires a verified email
-  before redemption, which means a hosted project needs working SMTP before the first invite goes
-  out. Locally, click the link in the captured mail UI. `[auth.email] enable_confirmations` in
-  `supabase/config.toml` controls it; leave it **on**, because turning it off locally makes the gate's
-  step 1 untestable.
+- **The email step is the one real local/hosted difference.** SPEC §9.4 requires a confirmed address
+  before an account becomes active, which means a hosted project needs working SMTP before the first
+  sign-up. Locally, click the link in the captured mail UI. `[auth.email] enable_confirmations` in
+  `supabase/config.toml` controls it; leave it **on**, because turning it off locally makes that
+  condition untestable.
 - **Connection modes.** `migrate` takes its advisory lock with `pg_advisory_xact_lock` inside
   each migration's transaction, never as a session lock, so it runs over either a **session-mode**
   connection (the direct `:5432` URI, or Supavisor's session port) or a transaction-mode pooler.
@@ -699,8 +698,8 @@ step that is not yet implemented says which BUILD task delivers it.
    publishable key and the secret key. Confirm Project Settings → Data API exposes `public` and
    `graphql_public` only.
 2. **Enable email/password auth with confirmations.** Auth → Providers → Email: enabled,
-   "Confirm email" on. Hosted: configure SMTP now. SPEC §9.4 makes a verified email a precondition of
-   redemption, so this is not optional. Supabase refuses a password over 72 bytes, counted in bytes as
+   "Confirm email" on. Hosted: configure SMTP now. SPEC §9.4 makes a confirmed address a condition of
+   becoming active, so this is not optional. Supabase refuses a password over 72 bytes, counted in bytes as
    bcrypt reads them, which is the client's own limit (`AUTH_PASSWORD_MAX_LENGTH`; #4000). Leave SSO
    (SAML 2.0) off: nothing here uses it, and both projects had it off on 2026-11-16 (#4001).
    Then Auth → URL Configuration, which decides where every emailed link lands:
@@ -763,7 +762,7 @@ step that is not yet implemented says which BUILD task delivers it.
      Keep those two scopes: Roblox names an address only for its `email` scope, so with `openid profile`
      alone its sign-in carries none and never matches an account by one (#4002; asking for `email` would
      let automatic linking join a Roblox sign-in to the account holding that address):
-     a Roblox sign-up is a new pending account with no address, which adds one on the code screen
+     a Roblox sign-up is a new pending account with no address, which adds one on `/activate`
      (R3147001), and a player who already has an account links Roblox from `/account` (R3147002).
      Both projects have it (#3147).
    - **Google's own button (R2983000).** So that Google's sign-in screen names the site
@@ -910,15 +909,10 @@ step that is not yet implemented says which BUILD task delivers it.
    (R1295000), into `public.cosmetics`: `select count(*) from public.cosmetics;` → 12. Before its
    stamp it writes the starter cards (`STARTER_CARDS`, R1310000) into `app.settings`:
    `select jsonb_array_length(value) from app.settings where key = 'starter_cards';` → 39.
-7. **Mint an invite code.** `target/release/jackioh-server mint-code`. It generates 16 characters
-   from `CODE_ALPHABET`, formats them `XXXX-XXXX-XXXX-XXXX`, HMACs with `CODE_PEPPER` and inserts
-   only the hash (§9.4). The plaintext goes to stdout **once** — the database cannot give it back —
-   and the metadata to stderr, so `jackioh-server mint-code > code.txt` captures the code alone. `--max-uses=N`
-   (default 1, R161) and `--expires-in-days=N` (default never) are the options; for two accounts on
-   one code, `--max-uses=2`. Check `select count(*) from public.invite_codes;` → 1.
-   `mint-code` (`crates/server/src/cli/mint_code.rs`) validates the whole environment through
-   `load_env` rather than the two variables it reads, because a `CODE_PEPPER` that differs from the server's mints a well-formed
-   code that nobody can ever redeem.
+7. **Set the Turnstile keys.** No account becomes active without them (R10423001). Export
+   `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` from a widget whose hostnames list the host of
+   `PUBLIC_ORIGINS` (Cloudflare → Turnstile). With one missing the server starts and logs which.
+   `jackioh-server seed-accounts` makes active accounts without them.
 8. **Start the server and the client.** `target/release/jackioh-server` and
    `pnpm --dir apps/web dev`. The server must refuse to start with a missing env var, naming it.
    Behind a proxy (the site's Worker), calibrate `TRUSTED_PROXY_HOPS` (R190) from the `api.forwarded_for` log
@@ -932,7 +926,7 @@ step that is not yet implemented says which BUILD task delivers it.
       Worker replaces the header with the one address Cloudflare saw, which gives 1; if the
       container's own ingress appends an entry, it is 2. `wrangler.jsonc`'s 1 is only the safe
       starting point: with 2 hops and 1 trusted, every caller shares the ingress's per-IP bucket,
-      so §9.4 step 3's limit could refuse strangers.
+      so §9.4's limit on new accounts could refuse strangers.
    3. Keep an eye on later lines. A `fewestEntries` below the configured count means a path with
       fewer proxies (lower the setting to it). A higher count on its own proves nothing: a caller can
       write extra entries, so never set the hops above the lowest count any request has shown, since
@@ -940,12 +934,12 @@ step that is not yet implemented says which BUILD task delivers it.
 9. **Sign up two accounts** (BUILD M6-T1). Each gets a `profiles` row at `pending` from the
    `auth.users` trigger. Verify both emails. Confirm a pending account gets 403 from
    `/api/collection`, `/api/decks` and `/api/queue`.
-10. **Redeem a code on each** (BUILD M6-T1). `status` flips to `active`, the activation trigger fires
+10. **Activate each.** Sign in, give an age, agree to the terms, and `/activate` passes Cloudflare's
+    check by itself (R10423000). `status` flips to `active`, the activation trigger fires
     the launch grant, and `select profile_id, count(*) from public.collection group by 1;` shows
     the 50 starter cards for each profile (R111, R1310000, R1705002), and `select profile_id, jlore from
-    public.wallets;` 100 Jlore each, the newest set's track's first level, which the redemption pays
-    (§14.7). Confirm the three failure kinds — missing, expired, exhausted — return the
-    identical message.
+    public.wallets;` 100 Jlore each, the newest set's track's first level, which the activation pays
+    (§14.7).
 11. **Build a deck on each** in `/decks` (R250). It saves as you go, whether or not it is finished;
     `/play` shows whether it can be queued and, if not, the validator's reason, naming the deck and
     the card: a deck of cards outside the starter cards saves, and its queue is refused under L5.

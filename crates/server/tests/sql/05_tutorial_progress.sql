@@ -208,7 +208,7 @@ begin
     raise exception 'FAIL (R320): profile 6 is not pending, so the gate below is not exercised';
   end if;
   perform app.merge_tutorial_progress('66666666-6666-6666-6666-666666666666', '{basics}', null, null, now(), 32);
-  raise exception 'FAIL (R320): a pending profile wrote tutorial progress — §9.4 gives it nothing but the code screen';
+  raise exception 'FAIL (R320): a pending profile wrote tutorial progress — §9.4 gives it nothing but the sign-up screen';
 exception when others then
   if sqlerrm like 'FAIL%' then raise; end if;
   if sqlerrm not like 'tutorial: profile % is not active (status=pending)' then

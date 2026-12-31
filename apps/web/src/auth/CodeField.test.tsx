@@ -1,5 +1,5 @@
-// The segmented invite-code field (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, B15-B19) and R191: `CODE_INPUT_CASES` is the
-// table the server's parity test redeems, so a row the server accepts is a row this field fills.
+// The segmented code field (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, B15-B19) and R191: `CODE_INPUT_CASES` is the
+// table the server's parity test reads, so a row the server accepts is a row this field fills.
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -10,50 +10,47 @@ import { findCodeInText, type CodeFormat, type CodeInputProblem } from "@jackioh
 
 import {
   CODE_ALPHABET,
-  CODE_ATTEMPT_WINDOW_SECONDS,
-  INVITE_CODE_FORMAT,
-  INVITE_CODE_GROUP_SIZE,
-  INVITE_CODE_LENGTH,
-  INVITE_CODE_SEPARATOR,
   TOTP_CODE_FORMAT,
 } from "@jackioh/server-config";
 import codeInputCases from "../../../../crates/engine/tests/fixtures/code-input-cases.json";
 import CodeField from "./CodeField.tsx";
 import {
-  INVITE_CODE_GROUPS,
-  INVITE_CODE_PLACEHOLDER,
-  attemptsText,
   codeProblemMessage,
   codeProgressText,
+  groupCount,
   pastedText,
+  placeholderFor,
   waitInWords,
 } from "./codeInput.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
-import { codeFieldSegmentTestid, codeFieldTestid, inviteTestid } from "./testids.ts";
+import { LETTERED_CODE_FORMAT } from "../test/letteredCode.ts";
+import { codeFieldSegmentTestid, codeFieldTestid } from "./testids.ts";
 
 afterEach(cleanup);
 
 type CodeInputCase = {
   readonly name: string;
   readonly input: string;
-  /** canonicalCode(input, INVITE_CODE_FORMAT). The server must redeem a code minted as this. */
+  /** canonicalCode(input, LETTERED_CODE_FORMAT). The server reads the same. */
   readonly canonical: string | null;
   readonly formatted: string;
   readonly problem: CodeInputProblem["kind"] | null;
   readonly character?: string;
-  /** findCodeInText(input, INVITE_CODE_FORMAT) !== null: the paste handler fills the field. */
+  /** findCodeInText(input, LETTERED_CODE_FORMAT) !== null: the paste handler fills the field. */
   readonly foundInText: boolean;
 };
 
 const CODE_INPUT_CASES = codeInputCases as readonly CodeInputCase[];
 
 
-const G = INVITE_CODE_GROUP_SIZE;
+const FIELD_TESTID = "lettered-code-input";
+const { groupSize: G, length: LENGTH, separator: SEPARATOR } = LETTERED_CODE_FORMAT;
+const GROUPS = groupCount(LETTERED_CODE_FORMAT);
 
 /** R104's letters only. */
 const LETTERS = CODE_ALPHABET.replace(/[0-9]/g, "");
 
-const FULL = LETTERS.slice(0, INVITE_CODE_LENGTH);
+const FULL = LETTERS.slice(0, LENGTH);
 
 /** ASCII [0-9A-Z] minus the alphabet: R104's 0, 1, I and O, computed here, not imported. */
 const EXCLUDED = [..."0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"].filter(
@@ -65,7 +62,7 @@ function grouped(characters: string): string {
   for (let index = 0; index < characters.length; index += G) {
     groups.push(characters.slice(index, index + G));
   }
-  return groups.join(INVITE_CODE_SEPARATOR);
+  return groups.join(SEPARATOR);
 }
 
 function caretAfter(characterCount: number): number {
@@ -89,18 +86,18 @@ function Harness({
   initial = "",
   describedBy,
   disabled,
-  testId,
+  testId = FIELD_TESTID,
   log,
-  format,
+  format = LETTERED_CODE_FORMAT,
   inputMode,
   autoComplete,
 }: HarnessProps): ReactElement {
   const [value, setValue] = useState(initial);
   return (
     <div>
-      <label htmlFor="invite-code">Invite code</label>
+      <label htmlFor="code">Code</label>
       <CodeField
-        id="invite-code"
+        id="code"
         value={value}
         describedBy={describedBy}
         disabled={disabled}
@@ -118,7 +115,7 @@ function Harness({
 }
 
 function field(): HTMLInputElement {
-  return screen.getByTestId(inviteTestid.input) as HTMLInputElement;
+  return screen.getByTestId(FIELD_TESTID) as HTMLInputElement;
 }
 
 function root(): HTMLElement {
@@ -159,7 +156,7 @@ function letterAndDigitCount(text: string): number {
 }
 
 function codeFilledBy(row: CodeInputCase): string {
-  const code = row.canonical ?? findCodeInText(row.input, INVITE_CODE_FORMAT);
+  const code = row.canonical ?? findCodeInText(row.input, LETTERED_CODE_FORMAT);
   expect(code, `${row.name}: premise, the row names a code`).not.toBeNull();
   return code ?? "";
 }
@@ -185,15 +182,15 @@ describe("the shared table", () => {
         `a row with problem ${kind}`,
       ).toBe(true);
     }
-    expect(LETTERS.length).toBeGreaterThanOrEqual(INVITE_CODE_LENGTH);
+    expect(LETTERS.length).toBeGreaterThanOrEqual(LENGTH);
     expect(EXCLUDED.length).toBeGreaterThan(0);
   });
 });
 
 describe("B15 the field's DOM", () => {
-  it("B15 is one text input with the invite testid, no maxLength, and the input attributes", () => {
+  it("B15 is one text input with its testid, no maxLength, and the input attributes", () => {
     const { container } = render(<Harness />);
-    expect(screen.getAllByTestId(inviteTestid.input)).toHaveLength(1);
+    expect(screen.getAllByTestId(FIELD_TESTID)).toHaveLength(1);
     expect(container.querySelectorAll("input")).toHaveLength(1);
 
     const input = field();
@@ -204,13 +201,13 @@ describe("B15 the field's DOM", () => {
     expect(input).toHaveAttribute("autocapitalize", "characters");
     expect(input).toHaveAttribute("autocorrect", "off");
     expect(input).toHaveAttribute("spellcheck", "false");
-    expect(input).toHaveAttribute("placeholder", INVITE_CODE_PLACEHOLDER);
+    expect(input).toHaveAttribute("placeholder", placeholderFor(LETTERED_CODE_FORMAT));
     expect(input).toHaveValue("");
   });
 
   it("B15 is labeled through its id, and sits inside div.code-field", () => {
     render(<Harness />);
-    expect(screen.getByLabelText("Invite code")).toBe(field());
+    expect(screen.getByLabelText("Code")).toBe(field());
     const host = root();
     expect(host.tagName).toBe("DIV");
     expect(host).toHaveClass("code-field");
@@ -219,16 +216,16 @@ describe("B15 the field's DOM", () => {
     expect(host).not.toHaveAttribute("data-problem");
   });
 
-  it("B15 draws INVITE_CODE_GROUPS aria-hidden segments, all empty, and no hint", () => {
+  it("B15 draws GROUPS aria-hidden segments, all empty, and no hint", () => {
     render(<Harness />);
-    expect(INVITE_CODE_GROUPS).toBe(INVITE_CODE_LENGTH / G);
-    for (let index = 0; index < INVITE_CODE_GROUPS; index += 1) {
+    expect(GROUPS).toBe(LENGTH / G);
+    for (let index = 0; index < GROUPS; index += 1) {
       const part = segment(index);
       expect(part).toHaveAttribute("aria-hidden", "true");
       expect(part).toHaveAttribute("data-state", "empty");
       expect(["true", "false"]).toContain(part.getAttribute("data-active"));
     }
-    expect(screen.queryByTestId(codeFieldSegmentTestid(INVITE_CODE_GROUPS))).toBeNull();
+    expect(screen.queryByTestId(codeFieldSegmentTestid(GROUPS))).toBeNull();
     expect(hint()).toBeNull();
   });
 
@@ -237,7 +234,7 @@ describe("B15 the field's DOM", () => {
     const line = progress();
     expect(line.tagName).toBe("P");
     expect(line).toHaveAttribute("aria-live", "polite");
-    expect(line.textContent).toContain(`0 of ${String(INVITE_CODE_LENGTH)}`);
+    expect(line.textContent).toContain(`0 of ${String(LENGTH)}`);
   });
 
   it("B15 segments go empty, partial, complete as the groups fill, and progress counts", () => {
@@ -247,7 +244,7 @@ describe("B15 the field's DOM", () => {
     fireEvent.change(input, { target: { value: FULL.slice(0, 2) } });
     expect(segment(0)).toHaveAttribute("data-state", "partial");
     expect(segment(1)).toHaveAttribute("data-state", "empty");
-    expect(progress().textContent).toContain(`2 of ${String(INVITE_CODE_LENGTH)}`);
+    expect(progress().textContent).toContain(`2 of ${String(LENGTH)}`);
 
     fireEvent.change(input, { target: { value: FULL.slice(0, G) } });
     expect(segment(0)).toHaveAttribute("data-state", "complete");
@@ -256,16 +253,16 @@ describe("B15 the field's DOM", () => {
     fireEvent.change(input, { target: { value: FULL.slice(0, G + 2) } });
     expect(segment(0)).toHaveAttribute("data-state", "complete");
     expect(segment(1)).toHaveAttribute("data-state", "partial");
-    expect(progress().textContent).toContain(`${String(G + 2)} of ${String(INVITE_CODE_LENGTH)}`);
+    expect(progress().textContent).toContain(`${String(G + 2)} of ${String(LENGTH)}`);
     expect(root()).toHaveAttribute("data-complete", "false");
 
     fireEvent.change(input, { target: { value: FULL } });
-    for (let index = 0; index < INVITE_CODE_GROUPS; index += 1) {
+    for (let index = 0; index < GROUPS; index += 1) {
       expect(segment(index)).toHaveAttribute("data-state", "complete");
     }
     expect(root()).toHaveAttribute("data-complete", "true");
     expect(progress().textContent).toContain(
-      `${String(INVITE_CODE_LENGTH)} of ${String(INVITE_CODE_LENGTH)}`,
+      `${String(LENGTH)} of ${String(LENGTH)}`,
     );
   });
 
@@ -274,29 +271,29 @@ describe("B15 the field's DOM", () => {
     render(<Harness log={log} />);
     fireEvent.change(field(), { target: { value: FULL.slice(0, 5) } });
     expect(field()).toHaveValue(grouped(FULL.slice(0, 5)));
-    expect(progress().textContent).toContain(`5 of ${String(INVITE_CODE_LENGTH)}`);
+    expect(progress().textContent).toContain(`5 of ${String(LENGTH)}`);
     expect(progress().textContent).toBe(
       codeProgressText({
         characters: FULL.slice(0, 5),
         formatted: grouped(FULL.slice(0, 5)),
         complete: false,
         problem: null,
-      }),
+      }, LETTERED_CODE_FORMAT),
     );
   });
 
   it("B15 reports complete to its parent only when every character is in", () => {
     const log: Change[] = [];
     render(<Harness log={log} />);
-    fireEvent.change(field(), { target: { value: FULL.slice(0, INVITE_CODE_LENGTH - 1) } });
-    expect(log.at(-1)).toEqual({ formatted: grouped(FULL.slice(0, INVITE_CODE_LENGTH - 1)), complete: false });
+    fireEvent.change(field(), { target: { value: FULL.slice(0, LENGTH - 1) } });
+    expect(log.at(-1)).toEqual({ formatted: grouped(FULL.slice(0, LENGTH - 1)), complete: false });
     fireEvent.change(field(), { target: { value: FULL } });
     expect(log.at(-1)).toEqual({ formatted: grouped(FULL), complete: true });
   });
 
   it("B15 honors testId, disabled and describedBy", () => {
     render(<Harness testId="room-code-input" disabled describedBy="extra-help" />);
-    expect(screen.queryByTestId(inviteTestid.input)).toBeNull();
+    expect(screen.queryByTestId(FIELD_TESTID)).toBeNull();
     const input = screen.getByTestId("room-code-input");
     expect(input).toBeDisabled();
     const ids = (input.getAttribute("aria-describedby") ?? "").split(/\s+/);
@@ -316,7 +313,7 @@ describe("B16 typing", () => {
 
     await user.type(input, "efgh");
     expect(input).toHaveValue(grouped("ABCDEFGH"));
-    expect(input.value.charAt(G)).toBe(INVITE_CODE_SEPARATOR);
+    expect(input.value.charAt(G)).toBe(SEPARATOR);
     await waitFor(() => {
       expect(input.selectionStart).toBe(input.value.length);
       expect(input.selectionEnd).toBe(input.value.length);
@@ -328,7 +325,7 @@ describe("B16 typing", () => {
     render(<Harness />);
     const input = field();
     await user.type(input, "abcde");
-    expect(input).toHaveValue(`ABCD${INVITE_CODE_SEPARATOR}E`);
+    expect(input).toHaveValue(`ABCD${SEPARATOR}E`);
     await waitFor(() => {
       expect(input.selectionStart).toBe(caretAfter(G + 1));
     });
@@ -337,7 +334,7 @@ describe("B16 typing", () => {
   it("B16 a character typed mid-code lands where it was typed and the caret follows it", async () => {
     render(<Harness initial={grouped(FULL.slice(0, 2 * G))} />);
     const input = field();
-    const raw = `${FULL.slice(0, 2)}X${FULL.slice(2, G)}${INVITE_CODE_SEPARATOR}${FULL.slice(G, 2 * G)}`;
+    const raw = `${FULL.slice(0, 2)}X${FULL.slice(2, G)}${SEPARATOR}${FULL.slice(G, 2 * G)}`;
     changeAt(input, raw, 3);
     const characters = `${FULL.slice(0, 2)}X${FULL.slice(2, 2 * G)}`;
     expect(input).toHaveValue(grouped(characters));
@@ -350,7 +347,7 @@ describe("B16 typing", () => {
   it("B16 a character typed just before a separator moves the caret past the new one", async () => {
     render(<Harness initial={grouped(FULL.slice(0, 2 * G))} />);
     const input = field();
-    const raw = `${FULL.slice(0, G)}X${INVITE_CODE_SEPARATOR}${FULL.slice(G, 2 * G)}`;
+    const raw = `${FULL.slice(0, G)}X${SEPARATOR}${FULL.slice(G, 2 * G)}`;
     changeAt(input, raw, G + 1);
     expect(input).toHaveValue(grouped(`${FULL.slice(0, G)}X${FULL.slice(G, 2 * G)}`));
     await waitFor(() => {
@@ -406,15 +403,15 @@ describe("R191 B17 pasting", () => {
         row.input.length > 1 &&
         row.problem !== "tooLong" &&
         row.formatted.length < grouped(FULL).length &&
-        letterAndDigitCount(row.input) <= INVITE_CODE_LENGTH;
+        letterAndDigitCount(row.input) <= LENGTH;
       expect(input, "nothing is dropped, mapped or shifted").toHaveValue(keeps ? row.formatted : "");
       const shown = hint();
       expect(shown).not.toBeNull();
       expect(shown).toHaveAttribute("data-kind", row.problem ?? "");
       expect(shown).toHaveAttribute("role", "status");
-      const message = codeProblemMessage(problemOf(row));
+      const message = codeProblemMessage(problemOf(row), LETTERED_CODE_FORMAT);
       expect(shown?.textContent).toBe(
-        keeps || row.input.length <= 1 ? message : `${message} ${pastedText(row.input)}`,
+        keeps || row.input.length <= 1 ? message : `${message} ${pastedText(row.input, LETTERED_CODE_FORMAT)}`,
       );
       expect(root()).toHaveAttribute("data-problem", row.problem ?? "");
       expect(root()).toHaveAttribute("data-complete", "false");
@@ -447,7 +444,7 @@ describe("R191 B17 pasting", () => {
     // Keeping its first 16 would hand the player a code they never had.
     expect(input).toHaveValue("");
     expect(hint()).toHaveAttribute("data-kind", "tooLong");
-    expect(hint()?.textContent).toContain(pastedText(pasted));
+    expect(hint()?.textContent).toContain(pastedText(pasted, LETTERED_CODE_FORMAT));
     expect(hint()?.textContent).toContain(pasted);
   });
 
@@ -457,11 +454,11 @@ describe("R191 B17 pasting", () => {
     const input = field();
     await user.type(input, "0");
     expect(input).toHaveValue(grouped(FULL.slice(0, 3)));
-    expect(hint()?.textContent).toBe(codeProblemMessage({ kind: "excluded", character: "0" }));
+    expect(hint()?.textContent).toBe(codeProblemMessage({ kind: "excluded", character: "0" }, LETTERED_CODE_FORMAT));
   });
 
   it.each([
-    ["a refused code", grouped(LETTERS.slice(LETTERS.length - INVITE_CODE_LENGTH))],
+    ["a refused code", grouped(LETTERS.slice(LETTERS.length - LENGTH))],
     ["a partial code", grouped(FULL.slice(0, G))],
   ] as const)("R191 B17 a code inserted without a paste event after %s replaces it, as a paste does", (_name, initial) => {
     render(<Harness initial={initial} />);
@@ -476,7 +473,7 @@ describe("R191 B17 pasting", () => {
   it("R191 B17 a paste with padding and spaced dashes is never cut short", () => {
     render(<Harness />);
     const input = field();
-    const padded = `  ${grouped(FULL).split(INVITE_CODE_SEPARATOR).join(` ${INVITE_CODE_SEPARATOR} `).toLowerCase()}  `;
+    const padded = `  ${grouped(FULL).split(SEPARATOR).join(` ${SEPARATOR} `).toLowerCase()}  `;
     expect(padded.length, "premise: longer than the formatted code").toBeGreaterThan(grouped(FULL).length);
 
     expect(paste(input, padded)).toBe(false);
@@ -486,7 +483,7 @@ describe("R191 B17 pasting", () => {
   it("R191 B17 the same padded text typed or dropped in (no paste event) still reads whole", () => {
     render(<Harness />);
     const input = field();
-    const padded = `\t ${grouped(FULL).toLowerCase().split(INVITE_CODE_SEPARATOR).join("  ")} \n`;
+    const padded = `\t ${grouped(FULL).toLowerCase().split(SEPARATOR).join("  ")} \n`;
     fireEvent.change(input, { target: { value: padded } });
     expect(input).toHaveValue(grouped(FULL));
     expect(root()).toHaveAttribute("data-complete", "true");
@@ -495,7 +492,7 @@ describe("R191 B17 pasting", () => {
   it("R191 B17 a pasted code replaces a half-typed one", () => {
     render(<Harness initial={grouped(FULL.slice(0, 3))} />);
     const input = field();
-    const other = LETTERS.slice(LETTERS.length - INVITE_CODE_LENGTH);
+    const other = LETTERS.slice(LETTERS.length - LENGTH);
     expect(paste(input, grouped(other))).toBe(false);
     expect(input).toHaveValue(grouped(other));
   });
@@ -503,7 +500,7 @@ describe("R191 B17 pasting", () => {
 
 describe("R191 B18 excluded characters", () => {
   it.each(EXCLUDED.map((character) => [character] as const))(
-    "R191 B18 typing %s leaves the value unchanged and names it and the excluded set",
+    "R191 B18 typing %s leaves the value unchanged and names it and the characters a code uses",
     async (character) => {
       const user = userEvent.setup();
       render(<Harness initial={grouped(FULL.slice(0, G))} />);
@@ -515,9 +512,9 @@ describe("R191 B18 excluded characters", () => {
       const shown = hint();
       expect(shown).not.toBeNull();
       expect(shown).toHaveAttribute("data-kind", "excluded");
-      expect(shown?.textContent).toBe(codeProblemMessage({ kind: "excluded", character }));
+      expect(shown?.textContent).toBe(codeProblemMessage({ kind: "excluded", character }, LETTERED_CODE_FORMAT));
       expect(shown?.textContent).toContain(character);
-      for (const excluded of EXCLUDED) expect(shown?.textContent).toContain(excluded);
+      expect(shown?.textContent).toContain("the letters A–Z except I and O, and the digits 2–9");
       expect(input).toHaveAttribute("aria-invalid", "true");
       expect(root()).toHaveAttribute("data-problem", "excluded");
     },
@@ -533,7 +530,7 @@ describe("R191 B18 excluded characters", () => {
       expect(input).toHaveValue(grouped(FULL.slice(0, 2)));
       expect(hint()).toHaveAttribute("data-kind", "excluded");
       expect(hint()?.textContent).toBe(
-        codeProblemMessage({ kind: "excluded", character: character.toUpperCase() }),
+        codeProblemMessage({ kind: "excluded", character: character.toUpperCase() }, LETTERED_CODE_FORMAT),
       );
     },
   );
@@ -564,7 +561,7 @@ describe("R191 B18 excluded characters", () => {
     expect(input).toHaveValue(FULL.slice(0, G));
     expect(input).not.toHaveValue(shifted);
     expect(hint()).toHaveAttribute("data-kind", "excluded");
-    expect(hint()?.textContent).toBe(codeProblemMessage({ kind: "excluded", character: "0" }));
+    expect(hint()?.textContent).toBe(codeProblemMessage({ kind: "excluded", character: "0" }, LETTERED_CODE_FORMAT));
   });
 
   it("R191 B18 a foreign character is refused and named as foreign", async () => {
@@ -574,7 +571,7 @@ describe("R191 B18 excluded characters", () => {
     await user.type(input, "#");
     expect(input).toHaveValue(grouped(FULL.slice(0, 3)));
     expect(hint()).toHaveAttribute("data-kind", "foreign");
-    expect(hint()?.textContent).toBe(codeProblemMessage({ kind: "foreign", character: "#" }));
+    expect(hint()?.textContent).toBe(codeProblemMessage({ kind: "foreign", character: "#" }, LETTERED_CODE_FORMAT));
   });
 
   it("R191 B18 a character past a complete code is refused as tooLong", async () => {
@@ -584,7 +581,7 @@ describe("R191 B18 excluded characters", () => {
     await user.type(input, LETTERS.charAt(LETTERS.length - 1).toLowerCase());
     expect(input).toHaveValue(grouped(FULL));
     expect(hint()).toHaveAttribute("data-kind", "tooLong");
-    expect(hint()?.textContent).toBe(codeProblemMessage({ kind: "tooLong" }));
+    expect(hint()?.textContent).toBe(codeProblemMessage({ kind: "tooLong" }, LETTERED_CODE_FORMAT));
   });
 });
 
@@ -611,15 +608,15 @@ describe("B19 Backspace", () => {
     const before = 3 * G; // the caret right after the last separator
     const caret = caretAfter(before) + 1;
     expect(input.value.charAt(caret - 1), "premise: the caret follows a separator").toBe(
-      INVITE_CODE_SEPARATOR,
+      SEPARATOR,
     );
     input.focus();
     input.setSelectionRange(caret, caret);
 
     for (let remaining = before; remaining > 0; remaining -= 1) {
-      const length = input.value.replaceAll(INVITE_CODE_SEPARATOR, "").length;
+      const length = input.value.replaceAll(SEPARATOR, "").length;
       await user.keyboard("{Backspace}");
-      expect(input.value.replaceAll(INVITE_CODE_SEPARATOR, "").length, "one character per press").toBe(
+      expect(input.value.replaceAll(SEPARATOR, "").length, "one character per press").toBe(
         length - 1,
       );
     }
@@ -639,8 +636,8 @@ describe("B19 Backspace", () => {
     }
 
     expect(input).toHaveValue("");
-    expect(progress().textContent).toContain(`0 of ${String(INVITE_CODE_LENGTH)}`);
-    for (let index = 0; index < INVITE_CODE_GROUPS; index += 1) {
+    expect(progress().textContent).toContain(`0 of ${String(LENGTH)}`);
+    for (let index = 0; index < GROUPS; index += 1) {
       expect(segment(index)).toHaveAttribute("data-state", "empty");
     }
   });
@@ -693,11 +690,11 @@ describe("B19 Delete and the arrows at a group boundary", () => {
 });
 
 describe("R191 B17 text dropped or inserted by a keyboard's clipboard chip", () => {
-  it("R191 B17 fills the field from an invite sentence inserted in one change", () => {
+  it("R191 B17 fills the field from a sentence inserted in one change", () => {
     render(<Harness />);
     const input = field();
-    const text = "Your invite: abcd-efgh-jkmn-pqrs.";
-    const code = findCodeInText(text, INVITE_CODE_FORMAT);
+    const text = "Your code: abcd-efgh-jkmn-pqrs.";
+    const code = findCodeInText(text, LETTERED_CODE_FORMAT);
     expect(code, "premise: the sentence holds one code").not.toBeNull();
 
     changeAt(input, text, text.length);
@@ -760,7 +757,7 @@ describe("R191 a keyboard that types through IME composition (Android's Gboard)"
 
 describe("R191 B17 a whole chat message pasted", () => {
   it.each([
-    ["my invite code is abcd efgh jkmn pqrs"],
+    ["my code is abcd efgh jkmn pqrs"],
     ["hey, my code is abcd efgh jkmn pqrs"],
     ["abcd efgh jkmn pqrs thanks"],
     ["MY CODE IS ABCD EFGH JKMN PQRS"],
@@ -777,12 +774,12 @@ describe("R191 B17 a whole chat message pasted", () => {
     const input = field();
     // The code in it holds a 0, so there is no code to find, and its "good part" would be "MYC".
     const message = "my code: abcd-efgh-jkmn-pqr0";
-    expect(findCodeInText(message, INVITE_CODE_FORMAT), "premise: nothing is found").toBeNull();
+    expect(findCodeInText(message, LETTERED_CODE_FORMAT), "premise: nothing is found").toBeNull();
     expect(paste(input, message)).toBe(true);
     changeAt(input, `${grouped(FULL.slice(0, 3))}${message}`, grouped(FULL.slice(0, 3)).length + message.length);
 
     expect(input).toHaveValue(grouped(FULL.slice(0, 3)));
-    expect(hint()?.textContent).toContain(pastedText(message));
+    expect(hint()?.textContent).toContain(pastedText(message, LETTERED_CODE_FORMAT));
   });
 });
 
@@ -795,7 +792,7 @@ describe("a selection in the code field", () => {
     input.setSelectionRange(0, input.value.length);
     fireEvent.select(input);
 
-    for (let index = 0; index < INVITE_CODE_GROUPS; index += 1) {
+    for (let index = 0; index < GROUPS; index += 1) {
       const cells = segment(index).querySelectorAll("[data-cell]");
       const marked = segment(index).querySelectorAll('[data-cell][data-selected="true"]');
       expect(marked.length, `segment ${String(index)}`).toBe(cells.length);
@@ -821,27 +818,27 @@ describe("the hint for a letter from another keyboard", () => {
     // The key that is "A" on a Latin layout types "ф" on a Russian one; upper-cased it is "Ф".
     changeAt(field(), "ABCф", 4);
     const shown = hint()?.textContent ?? "";
-    expect(shown).toBe(codeProblemMessage({ kind: "foreign", character: "Ф" }));
+    expect(shown).toBe(codeProblemMessage({ kind: "foreign", character: "Ф" }, LETTERED_CODE_FORMAT));
     expect(shown).not.toMatch(/capital letters/);
     expect(shown).toMatch(/letters A–Z except I and O, and the digits 2–9/);
     expect(shown).toMatch(/keyboard is set to Latin letters/);
   });
 
   it("a symbol is told what codes use, with nothing about keyboards", () => {
-    expect(codeProblemMessage({ kind: "foreign", character: "#" })).toBe(
-      "“#” isn't used in invite codes. They use the letters A–Z except I and O, and the digits 2–9.",
+    expect(codeProblemMessage({ kind: "foreign", character: "#" }, LETTERED_CODE_FORMAT)).toBe(
+      "“#” isn't used in two-step codes. They use the letters A–Z except I and O, and the digits 2–9.",
     );
   });
 });
 
 describe("R192 a stated wait in words", () => {
-  it("R192 reads the hour-long redemption window as an hour, never 'about 60 minutes'", () => {
-    expect(waitInWords(CODE_ATTEMPT_WINDOW_SECONDS * 1000)).toBe("about an hour");
+  it("R192 reads an hour as an hour, never 'about 60 minutes'", () => {
+    expect(waitInWords(60 * 60_000)).toBe("about an hour");
     expect(waitInWords(30_000)).toBe("about a minute");
     expect(waitInWords(12 * 60_000)).toBe("about 12 minutes");
     expect(waitInWords(59 * 60_000)).toBe("about 59 minutes");
     expect(waitInWords(2 * 3_600_000)).toBe("about 2 hours");
-    expect(`Wait ${waitInWords(CODE_ATTEMPT_WINDOW_SECONDS * 1000)}, then try again.`).not.toMatch(/60 minutes/);
+    expect(`Wait ${waitInWords(60 * 60_000)}, then try again.`).not.toMatch(/60 minutes/);
   });
 });
 
@@ -873,7 +870,7 @@ describe("R4669000 the two-step code's digits field", () => {
       />,
     );
     expect(container.querySelectorAll("input")).toHaveLength(1);
-    expect(screen.queryByTestId(inviteTestid.input)).toBeNull();
+    expect(screen.queryByTestId(FIELD_TESTID)).toBeNull();
     const input = screen.getByTestId(DIGITS_TESTID);
     expect(input).toHaveAttribute("type", "text");
     expect(input).toHaveAttribute("inputmode", "numeric");
@@ -929,7 +926,6 @@ describe("R4669000 the two-step code's digits field", () => {
       codeProblemMessage({ kind: "excluded", character: "A" }, TOTP_CODE_FORMAT),
     );
     expect(shown?.textContent).toContain("digits");
-    expect(shown?.textContent).not.toContain("Invite codes never use");
     expect(shown?.textContent).not.toContain("I and O");
   });
 
@@ -950,16 +946,15 @@ describe("R4669000 the two-step code's digits field", () => {
 });
 
 describe("R711000 the setup, series and code-field counts read in the reader's digits", () => {
-  it("R711000 the progress, the try counts and the wait print in the reader's digits", () => {
+  it("R711000 the progress and the wait print in the reader's digits", () => {
     const restore = writeArabicDigits();
     try {
       expect(
-        codeProgressText({ characters: "AB", formatted: "AB", complete: false, problem: null }, INVITE_CODE_FORMAT),
-      ).toBe(`${arabicDigits(2)} of ${arabicDigits(INVITE_CODE_LENGTH)} characters`);
-      expect(attemptsText(12)).toBe(`${arabicDigits(12)} tries left this hour`);
+        codeProgressText({ characters: "AB", formatted: "AB", complete: false, problem: null }, LETTERED_CODE_FORMAT),
+      ).toBe(`${arabicDigits(2)} of ${arabicDigits(LENGTH)} characters`);
       expect(waitInWords(2 * 60 * 60 * 1000)).toBe(`about ${arabicDigits(2)} hours`);
-      expect(codeProblemMessage({ kind: "tooLong" })).toBe(
-        `That's longer than an invite code, which has ${arabicDigits(INVITE_CODE_LENGTH)} characters.`,
+      expect(codeProblemMessage({ kind: "tooLong" }, LETTERED_CODE_FORMAT)).toBe(
+        `That's longer than a two-step code, which has ${arabicDigits(LENGTH)} characters.`,
       );
     } finally {
       restore();

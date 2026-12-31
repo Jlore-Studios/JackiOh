@@ -122,7 +122,6 @@ const BODIES: Record<string, unknown> = {
   "/api/daily/settings": { emailOn: true, hasEmail: true, vapidPublicKey: null, pushDevices: 0 },
   "/api/auth/me": {
     profile: { id: "p-me", status: "active" },
-    needsInviteCode: false,
     emailVerified: true,
     currentMatchId: null,
     email: "me@example.test",

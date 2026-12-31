@@ -80,10 +80,9 @@ function fixturePortraitDefs(): Readonly<Record<PortraitId, { defId: string; def
   ) as Record<PortraitId, { defId: string; def: CardDef }>;
 }
 
-function meBody(status: "pending" | "active" | "banned", needsInviteCode: boolean) {
+function meBody(status: "pending" | "active" | "banned") {
   return {
     profile: { id: PROFILE, status },
-    needsInviteCode,
     emailVerified: true,
     currentMatchId: null,
     email: "player@example.test",
@@ -101,7 +100,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.localStorage.setItem(E2E_SESSION_STORAGE_KEY, JSON.stringify({ accessToken: TOKEN }));
   window.history.replaceState(null, "", "/decks");
-  vi.mocked(getMe).mockResolvedValue(meBody("active", false));
+  vi.mocked(getMe).mockResolvedValue(meBody("active"));
   vi.mocked(currentCatalog).mockReturnValue(catalog);
   vi.mocked(portraitDefs).mockReturnValue(fixturePortraitDefs());
   vi.mocked(getCollection).mockResolvedValue(collectionBody());
@@ -142,11 +141,11 @@ const SWITCH_WAIT_MS = 10_000;
 const SWITCH_TEST_TIMEOUT_MS = 30_000;
 
 describe("the gate (§9.4)", () => {
-  it("sends a pending account to the code screen", async () => {
-    vi.mocked(getMe).mockResolvedValue(meBody("pending", true));
+  it("sends a pending account to the sign-up check", async () => {
+    vi.mocked(getMe).mockResolvedValue(meBody("pending"));
     render(<DecksRoute />);
     await waitFor(() => {
-      expect(window.location.pathname).toBe("/invite");
+      expect(window.location.pathname).toBe("/activate");
     });
     expect(getDecks, "and the gated reads are never attempted").not.toHaveBeenCalled();
   });
@@ -175,7 +174,7 @@ describe("the gate (§9.4)", () => {
   });
 
   it("R3207003 a screen handed the gate's account reads no /api/auth/me and loads the workshop", async () => {
-    render(<DecksRoute account={{ token: TOKEN, me: meBody("active", false) }} />);
+    render(<DecksRoute account={{ token: TOKEN, me: meBody("active") }} />);
     await waitFor(() => {
       expect(screen.getByTestId("workshop")).toBeInTheDocument();
     });
@@ -185,18 +184,18 @@ describe("the gate (§9.4)", () => {
     expect(window.location.pathname).toBe("/decks");
   });
 
-  it("R3207003 a handed account that still needs a code goes to the code screen and loads nothing", async () => {
-    render(<DecksRoute account={{ token: TOKEN, me: meBody("pending", true) }} />);
+  it("R3207003 a handed account that is not active yet goes to the sign-up check and loads nothing", async () => {
+    render(<DecksRoute account={{ token: TOKEN, me: meBody("pending") }} />);
     await waitFor(() => {
-      expect(window.location.pathname).toBe("/invite");
+      expect(window.location.pathname).toBe("/activate");
     });
     expect(getMe).not.toHaveBeenCalled();
     expect(getDecks).not.toHaveBeenCalled();
   });
 
-  it("does not send a banned account to the code screen", async () => {
-    // A banned account cannot redeem a code.
-    vi.mocked(getMe).mockResolvedValue(meBody("banned", false));
+  it("does not send a banned account to the sign-up check", async () => {
+    // A banned account cannot be activated.
+    vi.mocked(getMe).mockResolvedValue(meBody("banned"));
     render(<DecksRoute />);
     await waitFor(() => {
       expect(screen.getByTestId("deckbuilder-error")).toBeInTheDocument();
@@ -496,7 +495,7 @@ describe("when another account signs in under an open workshop", () => {
   it("R256 never sends one profile's unsaved work with the next profile's token, and keeps it on this device", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
     vi.mocked(getMe).mockImplementation(async (token) => ({
-      ...meBody("active", false),
+      ...meBody("active"),
       profile: { id: token === OTHER_TOKEN ? OTHER_PROFILE : PROFILE, status: "active" },
     }));
     await mount();

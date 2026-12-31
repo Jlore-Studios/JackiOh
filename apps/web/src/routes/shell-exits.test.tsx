@@ -11,7 +11,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { notFoundHtml } from "../../static-pages.ts";
-import { inviteTestid, landingTestid, shellTestid } from "../auth/testids.ts";
+import { activateTestid, landingTestid, shellTestid } from "../auth/testids.ts";
 import { resetProficiencySyncForTests } from "../cards/proficiencySync.ts";
 import { SITE_ORIGIN, paths } from "../net/navigate.ts";
 import { E2E_SESSION_STORAGE_KEY, SESSION_STORAGE_KEY } from "../net/session.ts";
@@ -46,7 +46,7 @@ function meReply(): Promise<Response> {
       return Promise.resolve(jsonResponse(401, { error: { code: "unauthorized", message: "sign in first" } }));
     default:
       return Promise.resolve(
-        jsonResponse(200, meBody({ profile: { id: "profile-1", status: meAnswer }, needsInviteCode: meAnswer === "pending" })),
+        jsonResponse(200, meBody({ profile: { id: "profile-1", status: meAnswer } })),
       );
   }
 }
@@ -60,9 +60,9 @@ function serve(): void {
         meCalls += 1;
         return meReply();
       }
-      if (url.endsWith("/api/codes/status")) {
+      if (url.endsWith("/api/account/activation")) {
         return Promise.resolve(
-          jsonResponse(200, { redemptionEnabled: true, retryAfterMs: 0, attemptsRemaining: 5 }),
+          jsonResponse(200, { siteKey: null, paused: false }),
         );
       }
       if (url.endsWith("/api/catalog")) return Promise.resolve(jsonResponse(200, { version: "v1", defs: {} }));
@@ -204,16 +204,16 @@ describe("B40 the gate's error panel", () => {
   it("B40 through the route table, a retry that succeeds opens the gated screen at the same URL", async () => {
     signIn(TOKEN);
     meAnswer = "failing";
-    at(paths.invite);
+    at(paths.activate);
     render(<App />);
     await screen.findByTestId(shellTestid.error, undefined, SLOW);
 
     meAnswer = "pending";
     fireEvent.click(screen.getByTestId(shellTestid.retry));
 
-    expect(await screen.findByTestId(inviteTestid.input, undefined, SLOW)).toBeInTheDocument();
+    expect(await screen.findByTestId(activateTestid.accountEmail, undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByTestId(shellTestid.error)).toBeNull();
-    expect(window.location.pathname).toBe(paths.invite);
+    expect(window.location.pathname).toBe(paths.activate);
   });
 
   it("B40 gate-home leads to the landing page", async () => {

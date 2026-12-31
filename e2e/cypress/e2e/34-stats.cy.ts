@@ -16,7 +16,6 @@ import { NAV_BACK, SITE_FOOTER, SITE_FOOTER_ALMANAC, SITE_FOOTER_STATS, ts } fro
 /** R7324000: `/api/auth/me` for a dev account (R1300000), the one reader the Experimental tab is offered to. */
 const DEV_ME = {
   profile: { id: "e2e-dev", status: "active" },
-  needsInviteCode: false,
   emailVerified: true,
   currentMatchId: null,
   email: null,

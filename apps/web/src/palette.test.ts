@@ -76,7 +76,6 @@ const BOARD_SHEETS = SHEETS.filter(
 
 /** Every other sheet's own colors: one that loses some lowers its number, an art sheet that gains some raises it. */
 const UNMIGRATED: Record<string, number> = {
-  "auth/code-field.css": 2,
   "auth/consent.css": 3,
   "auth/tavern.css": 10,
   "cards/art/art.css": 7,

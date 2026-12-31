@@ -1,6 +1,6 @@
 // R3147002: "Already have a JackiOh account?" removes the new account a provider made, so the provider can
-// be linked to the account the player had. The component alone, over a stubbed `fetch`; the code screen
-// and the consent screen that show it are `invite-feedback.test.tsx`'s and `ConsentPrompt.test.tsx`'s.
+// be linked to the account the player had. The component alone, over a stubbed `fetch`; the sign-up check
+// and the consent screen that show it are `activate.test.tsx`'s and `ConsentPrompt.test.tsx`'s.
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

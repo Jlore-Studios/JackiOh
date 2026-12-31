@@ -441,7 +441,7 @@ describe("the static pages", () => {
       "face down in the backrow",
       "Radiant face",
       "tutorial",
-      "invite code",
+      "play friends online",
       "almanac",
       "patch notes",
       ...SHIPPED_SETS,

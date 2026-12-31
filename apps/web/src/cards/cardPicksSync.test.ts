@@ -300,7 +300,7 @@ describe("R1834000 each card's picks live on the account", () => {
     const ready = (status: "active" | "pending"): Account => ({
       kind: "ready",
       token: "tok-u1",
-      me: { profile: { id: "u1", status }, needsInviteCode: status === "pending", emailVerified: true, currentMatchId: null, email: "u1@example.com" },
+      me: { profile: { id: "u1", status }, emailVerified: true, currentMatchId: null, email: "u1@example.com" },
     });
 
     const pending = renderHook(() => useCardPicksAccountSync(ready("pending"), account));
@@ -378,7 +378,7 @@ function ready(profileId: string): Account {
   return {
     kind: "ready",
     token: `tok-${profileId}`,
-    me: { profile: { id: profileId, status: "active" }, needsInviteCode: false, emailVerified: true, currentMatchId: null, email: `${profileId}@example.com` },
+    me: { profile: { id: profileId, status: "active" }, emailVerified: true, currentMatchId: null, email: `${profileId}@example.com` },
   };
 }
 

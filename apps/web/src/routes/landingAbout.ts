@@ -17,7 +17,7 @@ export type LandingAbout = {
 };
 
 export function landingDescription(): string {
-  return "JackiOh is a 1v1 card game where you summon Units into lanes and set Traps face down. Play the AI in your browser with no account, or play friends online with an invite code.";
+  return "JackiOh is a 1v1 card game where you summon Units into lanes and set Traps face down. Play the AI in your browser with no account, or create an account to play friends online.";
 }
 
 export function landingAbout(say: Say = fillWords): LandingAbout {
@@ -41,7 +41,7 @@ export function landingAbout(say: Say = fillWords): LandingAbout {
         heading: say("Ways to play"),
         paragraphs: [
           say(
-            "Play the AI in your browser with no account, at the difficulty you choose, or learn the game in the tutorial. Create an account and redeem an invite code to build decks and play friends online. Look up any card in the almanac, and read what each patch changed in the patch notes.",
+            "Play the AI in your browser with no account, at the difficulty you choose, or learn the game in the tutorial. Create an account to build decks and play friends online. Look up any card in the almanac, and read what each patch changed in the patch notes.",
           ),
         ],
       },

@@ -24,7 +24,7 @@ export const privacyTestid = {
 } as const;
 
 /** The date the text below last changed, as the page shows it. */
-export const PRIVACY_LAST_UPDATED = "2026-12-28";
+export const PRIVACY_LAST_UPDATED = "2026-12-31";
 
 export default function PrivacyRoute(): ReactElement {
   const locale = useLocale();
@@ -83,6 +83,10 @@ export default function PrivacyRoute(): ReactElement {
             to stop that. Your player stats are public. Your bot is shown as a bot, with its name and your
             username, to the players it meets and on the leaderboards, and the Bot Arena&rsquo;s leaderboard
             shows its rating to anyone.
+          </p>
+          <p>
+            When you make an account, Cloudflare checks that you&rsquo;re not a program. To do that, it sees your IP
+            address and details of your browser.
           </p>
           <p>
             We don&rsquo;t sell your data, show ads or use third-party trackers. We don&rsquo;t track you across

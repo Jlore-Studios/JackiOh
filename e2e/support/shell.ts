@@ -9,6 +9,7 @@ import { menuShellTestid } from "../../apps/web/src/shell/testids.ts";
 import { timeouts } from "./config.ts";
 import { ts } from "./testids.ts";
 import { friendsTestid } from "../../apps/web/src/together/testids.ts";
+import { TURNSTILE_SITE_KEY, stubTurnstile } from "./turnstile.ts";
 
 /** A box's edge may sit this far past the window's (a sub-pixel border) and still be inside it. */
 const EDGE_SLACK_PX = 1;
@@ -34,15 +35,16 @@ export function expectShellNav(signedIn: boolean): void {
   });
 }
 
-/** Answers `/api/auth/me` as a signed-in account still pending its invite code, `owes` over the rest. */
+/** Answers `/api/auth/me` as a signed-in account not active yet, `owes` over the rest; its check is drawn and never ends. */
 export function asPending(owes: Record<string, boolean> = {}): void {
+  stubTurnstile("never");
+  cy.intercept("GET", "**/api/account/activation", { statusCode: 200, body: { siteKey: TURNSTILE_SITE_KEY, paused: false } });
   cy.intercept("GET", "**/api/auth/me", (req) => {
     req.continue((res) => {
       const body = res.body as Record<string, unknown> & { profile: Record<string, unknown> };
       res.body = {
         ...body,
         profile: { ...body.profile, status: "pending" },
-        needsInviteCode: true,
         currentMatchId: null,
         currentSeriesId: null,
         ...owes,

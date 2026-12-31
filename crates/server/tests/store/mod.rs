@@ -1,6 +1,7 @@
 //! Store contract, migrations and CLI tests.
 //! Written once by part 1 (SURFACE §1).
 
+pub mod activation_race;
 pub mod admin_daily;
 pub mod admin_daily_plans;
 pub mod admin_plans;
@@ -16,7 +17,6 @@ pub mod invite_clusters;
 pub mod jlore_accounts;
 pub mod match_export;
 pub mod migrations_pinned;
-pub mod mint_code;
 pub mod moderate;
 pub mod notifications_plans;
 pub mod payout_race;
@@ -25,7 +25,6 @@ pub mod postgres;
 pub mod puzzle_boards_plans;
 pub mod quest_plans;
 pub mod ranked_race;
-pub mod redeem_race;
 pub mod round_trips;
 pub mod season_start;
 pub mod seed_accounts;

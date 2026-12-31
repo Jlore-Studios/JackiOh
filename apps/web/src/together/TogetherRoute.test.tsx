@@ -122,7 +122,7 @@ function serve(state: World, special?: Handler): StubServer {
     const { method, path } = call;
     if (path === "/api/auth/me") {
       const profile = { id: ME.profileId, status: state.status };
-      return { status: 200, body: meBody({ profile, needsInviteCode: state.status === "pending", email: "me@example.test" }) };
+      return { status: 200, body: meBody({ profile, email: "me@example.test" }) };
     }
     if (method === "GET" && path === "/api/friends") {
       return {
@@ -435,7 +435,7 @@ describe("B54 /together is gated as /play is", () => {
     at("/together");
     render(<App />);
     await waitFor(() => {
-      expect(window.location.pathname).toBe("/invite");
+      expect(window.location.pathname).toBe("/activate");
     }, SLOW);
     expect(screen.queryByTestId(TESTID.addInput)).toBeNull();
   });

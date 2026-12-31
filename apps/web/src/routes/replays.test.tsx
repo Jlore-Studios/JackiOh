@@ -142,7 +142,6 @@ function signIn(owed: { termsOwed?: boolean } = {}): void {
   window.localStorage.setItem(E2E_SESSION_STORAGE_KEY, JSON.stringify({ accessToken: TOKEN }));
   vi.mocked(getMe).mockResolvedValue({
     profile: { id: "profile-p1", status: "active" },
-    needsInviteCode: false,
     emailVerified: true,
     currentMatchId: null,
     email: "player@example.test",
@@ -184,7 +183,6 @@ type ReplayList = Awaited<ReturnType<typeof getReplays>>;
 function switchSession(token: string, profileId: string): void {
   vi.mocked(getMe).mockResolvedValue({
     profile: { id: profileId, status: "active" },
-    needsInviteCode: false,
     emailVerified: true,
     currentMatchId: null,
     email: "player@example.test",
@@ -1522,7 +1520,6 @@ describe("R8984000 /replays marks a bot's side", () => {
     signIn();
     vi.mocked(getMe).mockResolvedValue({
       profile: { id: "profile-p1", status: "active" },
-      needsInviteCode: false,
       emailVerified: true,
       currentMatchId: null,
       email: "player@example.test",

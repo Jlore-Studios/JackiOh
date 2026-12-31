@@ -121,7 +121,6 @@ const QUEUED = "We'll take you to your game from any screen.";
 function me(currentMatchId: string | null, currentSeriesId: string | null = null) {
   return {
     profile: { id: "p1", status: "active" as const },
-    needsInviteCode: false,
     emailVerified: true,
     currentMatchId,
     currentSeriesId,
@@ -555,7 +554,7 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
 
     expect(screen.getByTestId(playTestid.screen)).toBeInTheDocument();
     const online = screen.getByTestId(playTestid.online);
-    expect(online).toHaveTextContent("Online play is invite-only for now");
+    expect(online).toHaveTextContent("Sign in or create an account to play online.");
     expect(within(online).getByTestId(playTestid.signIn)).toHaveAttribute("href", paths.login);
     expect(paths.login).toBe("/login");
     expect(screen.queryByTestId(playTestid.queue)).toBeNull();

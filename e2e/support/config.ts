@@ -34,7 +34,7 @@ export function hotseatUrl(seed: string, a: string, b: string): string {
 /** A6: routes for the specs M8 points at features rather than URLs. */
 export const routes = {
   login: () => env("loginRoute", "/login"),
-  invite: () => env("inviteRoute", "/invite"),
+  activate: () => env("activateRoute", "/activate"),
   deckbuilder: () => env("deckbuilderRoute", "/decks"),
   play: () => env("playRoute", "/play"),
   match: (matchId: string) => `${env("matchRoute", "/match")}/${matchId}`,
@@ -77,7 +77,7 @@ export function bearerHeaders(token: string): Record<string, string> {
   return { authorization: `Bearer ${token}` };
 }
 
-/** R144: the `E2E=1` server's reseed (`POST`, no token): the fixture accounts and invite codes as a boot leaves them. */
+/** R144: the `E2E=1` server's reseed (`POST`, no token): the fixture accounts as a boot leaves them. */
 export const E2E_RESEED_PATH = "/api/e2e/reseed";
 
 /** A10: specs seed the session key before load; it must survive spec 05's mid-match reload. */
@@ -107,26 +107,24 @@ export const TUTORIAL_HANDICAP = {
 export type E2EAccount = { email: string; password: string; token: string };
 
 /**
- * A6: `pending` waits at the spec-10 invite gate; `p1`/`p2` own every card, as do `p3`/`p4`, a 2v2 lobby's
- * other two people (spec 55, R3731000). R1310004: `econ` waits there too, for spec 45 to redeem (R1310000);
+ * A6: `new` signs up in spec 10 and still owes the age check and the terms (R10423000); `pending` has given both and
+ * is not active yet; `p1`/`p2` own every card, as do `p3`/`p4`, a 2v2 lobby's
+ * other two people (spec 55, R3731000). R1310004: `econ` is as `pending`, for spec 45 to activate (R1310000);
  * the E2E server counts it alone as a dev account.
  */
-export const accounts: Record<"p1" | "p2" | "p3" | "p4" | "pending" | "econ", () => E2EAccount> = {
+export const accounts: Record<"p1" | "p2" | "p3" | "p4" | "new" | "pending" | "econ", () => E2EAccount> = {
   p1: () => ({ email: env("p1Email", "e2e-p1@jackioh.test"), password: env("p1Password", "e2e-p1-password"), token: env("p1Token", "e2e-token-p1") }),
   p2: () => ({ email: env("p2Email", "e2e-p2@jackioh.test"), password: env("p2Password", "e2e-p2-password"), token: env("p2Token", "e2e-token-p2") }),
   p3: () => ({ email: env("p3Email", "e2e-p3@jackioh.test"), password: env("p3Password", "e2e-p3-password"), token: env("p3Token", "e2e-token-p3") }),
   p4: () => ({ email: env("p4Email", "e2e-p4@jackioh.test"), password: env("p4Password", "e2e-p4-password"), token: env("p4Token", "e2e-token-p4") }),
+  new: () => ({ email: env("newEmail", "e2e-new@jackioh.test"), password: env("newPassword", "e2e-new-password"), token: env("newToken", "e2e-token-new") }),
   pending: () => ({ email: env("pendingEmail", "e2e-pending@jackioh.test"), password: env("pendingPassword", "e2e-pending-password"), token: env("pendingToken", "e2e-token-pending") }),
   econ: () => ({ email: env("econEmail", "e2e-econ@jackioh.test"), password: env("econPassword", "e2e-econ-password"), token: env("econToken", "e2e-token-econ") }),
 };
 
-/** A6: seeded invite codes cover each §9.4 failure mode and success. */
-export const inviteCodes = {
-  good: () => env("goodCode", "ABCD-EFGH-JKMN-PQRS"),
-  missing: () => env("missingCode", "ZZZZ-ZZZZ-ZZZZ-ZZZZ"),
-  expired: () => env("expiredCode", "XPRD-XPRD-XPRD-XPRD"),
-  exhausted: () => env("exhaustedCode", "XHST-XHST-XHST-XHST"),
-};
+/** The server's fixture Turnstile widget (R10423001): its public key, and the one token it passes. */
+export const TURNSTILE_SITE_KEY = "e2e-turnstile-site";
+export const TURNSTILE_PASS = "e2e-turnstile-pass";
 
 /** `prefers-reduced-motion: reduce`: the board draws every view as it arrives (BUILD M5-T4). */
 export function preferReducedMotion(win: Cypress.AUTWindow): void {

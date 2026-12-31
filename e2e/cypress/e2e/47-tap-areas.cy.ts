@@ -10,7 +10,7 @@
 
 import {
   consentTestid,
-  inviteTestid,
+  activateTestid,
   landingTestid,
   loginTestid,
   resetTestid,
@@ -72,9 +72,9 @@ const SERIES_ID = "00000000-0000-4000-8000-000000002122";
 const DECKS = accounts.p2;
 /** p1 opens `/account`, `/replays` and the Collection's Cards, Cosmetics and Progress tabs, none of which it writes to. */
 const COLLECTOR = accounts.p1;
-/** p4 opens the inbox, `/account`'s Match history, `/shop`, its Card Packs and `/invite`'s code screen. */
+/** p4 opens the inbox, `/account`'s Match history, `/shop`, its Card Packs and `/activate`'s check. */
 const SHOPPER = accounts.p4;
-/** p3 opens `/leaderboard`, `/together`, `/series` and `/invite`'s consent screen. */
+/** p3 opens `/leaderboard`, `/together`, `/series` and `/activate`'s consent screen. */
 const SOCIAL = accounts.p3;
 /**
  * `GET /api/daily` as the inbox reads it (`DailyList`, apps/web/src/net/daily.ts): one game on the player's
@@ -484,16 +484,16 @@ describe(`47 — every control under a finger takes a tap across ${String(HIT_MI
           expectMenuHitAreas(size);
         });
 
-        it("R2122000 /invite, the code screen", () => {
+        it("R2122000 /activate, the check", () => {
           asPending();
-          cy.visitAs(SHOPPER(), routes.invite());
-          cy.get(ts(inviteTestid.input), { timeout: timeouts.view }).should("be.visible");
+          cy.visitAs(SHOPPER(), routes.activate());
+          cy.get(ts(activateTestid.widget), { timeout: timeouts.view }).should("be.visible");
           expectMenuHitAreas(size);
         });
 
-        it("R2122000 /invite, the consent screen", () => {
+        it("R2122000 /activate, the consent screen", () => {
           asPending({ ageCheckOwed: true, termsOwed: true });
-          cy.visitAs(SOCIAL(), routes.invite());
+          cy.visitAs(SOCIAL(), routes.activate());
           cy.get(ts(consentTestid.birthMonth), { timeout: timeouts.view }).should("be.visible");
           expectMenuHitAreas(size);
         });

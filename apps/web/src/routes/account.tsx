@@ -2,7 +2,7 @@
 // screen (§9.4 gives an account a status, §9.5 a results history, §9.12 a visible rank). The record
 // and win rate are counted by `GET /api/profile`, so the rate cannot disagree with the counts. A
 // pending account, which that route refuses (403 `account_pending`), is shown from the gate's
-// `/api/auth/me` read, with the way on: an invite code. The username is R1435's and R1436's; the
+// `/api/auth/me` read, with the way on, `/activate`. The username is R1435's and R1436's; the
 // shop lives on `/shop` (#1580, R1580000); this screen links no other menu (R1646000).
 // R3733000 (#3733): the screen is a profile header over a settings list, laid out like iPadOS Settings: six
 // sections, each at its own `/account?section=` URL, the list beside the open one on a wide window and,
@@ -140,7 +140,7 @@ export const accountTestid = {
   /** #1568: a failed read offers Try again. */
   retry: "account-retry",
   loading: "account-loading",
-  redeem: "account-redeem",
+  finish: "account-finish",
   deleteStart: "account-delete",
   deleteInput: "account-delete-input",
   deleteConfirm: "account-delete-confirm",
@@ -161,7 +161,7 @@ export const DELETE_CONFIRM_WORD = "DELETE";
 export function statusWords(status: MeResponse["profile"]["status"]): string {
   switch (status) {
     case "pending":
-      return t("Waiting for an invite code");
+      return t("Not active yet");
     case "active":
       return t("Active");
     case "banned":
@@ -637,20 +637,20 @@ function Overview({
   );
 }
 
-/** A pending account has no record (§9.4): who it is, and the way on, an invite code. */
+/** A pending account has no record (§9.4): who it is, and the way on. */
 function PendingOverview({ me }: { me: MeResponse }): ReactElement {
   return (
     <div className="account-section__stack">
       <AccountIdentity email={me.email} status={me.profile.status} />
-      <p>{t("Online play opens once this account has redeemed an invite code.")}</p>
+      <p>{t("Online play opens once you finish signing up.")}</p>
       <div className="account-actions">
         <a
           className="button-primary"
-          href={paths.invite}
-          data-testid={accountTestid.redeem}
-          onClick={followInApp(paths.invite)}
+          href={paths.activate}
+          data-testid={accountTestid.finish}
+          onClick={followInApp(paths.activate)}
         >
-          {t("Redeem an invite code")}
+          {t("Finish signing up")}
         </a>
       </div>
     </div>

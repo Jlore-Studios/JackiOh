@@ -1,4 +1,4 @@
-// Client view of §9.4's server gate (rule 7): pending accounts to `/invite`, anonymous to `/login`.
+// Client view of §9.4's server gate (rule 7): pending accounts to `/activate`, anonymous to `/login`.
 // R194 renews near expiry or after a 401 and tries a failed renewal again; R632 re-reads after storage or
 // bfcache changes; R2630000 opens on the last answer and reads again, R3206000 not at all inside
 // `READ_CACHE_FRESH_MS`.

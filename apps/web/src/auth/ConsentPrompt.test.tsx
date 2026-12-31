@@ -9,7 +9,7 @@ import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
 import { at, jsonResponse, signIn } from "../test/stubServer.ts";
 import { holdSignUpConsent, heldSignUpConsent, refuseSignUpHere, signUpRefusedHere, utcToday } from "./consent.ts";
 import { CONSENT_TERMS_CHANGED } from "./ConsentPrompt.tsx";
-import { consentTestid, inviteTestid, shellTestid, usernameTestid } from "./testids.ts";
+import { consentTestid, activateTestid, shellTestid, usernameTestid } from "./testids.ts";
 
 const { App, Gated, resetUsernamePromptForTests } = await import("../main.tsx");
 
@@ -42,7 +42,6 @@ function serveAs(initial: Me, consent: { status: number; body: unknown } = { sta
         return Promise.resolve(
           jsonResponse(200, {
             profile: { id: "profile-1", status: me.status },
-            needsInviteCode: me.status === "pending",
             emailVerified: true,
             currentMatchId: null,
             email: EMAIL,
@@ -55,8 +54,8 @@ function serveAs(initial: Me, consent: { status: number; body: unknown } = { sta
         if (consent.status === 200) me = { ...me, owed: NOTHING };
         return Promise.resolve(jsonResponse(consent.status, consent.body));
       }
-      if (path === "/api/codes/status") {
-        return Promise.resolve(jsonResponse(200, { redemptionEnabled: true, retryAfterMs: 0 }));
+      if (path === "/api/account/activation") {
+        return Promise.resolve(jsonResponse(200, { siteKey: null, paused: false }));
       }
       return Promise.resolve(jsonResponse(404, { error: { code: "not_found", message: `no stub for ${path}` } }));
     }),
@@ -90,14 +89,14 @@ afterEach(() => {
 });
 
 describe("R757000 the age screen at the gate", () => {
-  it("R757000 pending meets the consent screen before the code screen", async () => {
+  it("R757000 pending meets the consent screen before the activation screen", async () => {
     signIn();
     const server = serveAs({ status: "pending", owed: BOTH });
-    at("/invite");
+    at("/activate");
     render(<App />);
 
     const prompt = await screen.findByTestId(consentTestid.prompt, undefined, SLOW);
-    expect(screen.queryByTestId(inviteTestid.input), "no code screen yet").toBeNull();
+    expect(screen.queryByTestId(activateTestid.accountEmail), "no activation yet").toBeNull();
     expect(screen.queryByTestId(consentTestid.changed), "a first agreement, not a changed one").toBeNull();
     expect(within(prompt).getByTestId<HTMLSelectElement>(consentTestid.birthYear).value).toBe("");
     expect(within(prompt).getByTestId(consentTestid.agree)).not.toBeChecked();
@@ -120,7 +119,7 @@ describe("R757000 the age screen at the gate", () => {
       birthYear: OLD_ENOUGH,
       birthMonth: 1,
     });
-    expect(await screen.findByTestId(inviteTestid.input, undefined, SLOW)).toBeInTheDocument();
+    expect(await screen.findByTestId(activateTestid.accountEmail, undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByTestId(consentTestid.prompt)).toBeNull();
   });
 
@@ -128,10 +127,10 @@ describe("R757000 the age screen at the gate", () => {
     signIn();
     holdSignUpConsent({ email: EMAIL, birthYear: OLD_ENOUGH, birthMonth: 6, termsVersion: TERMS_VERSION });
     const server = serveAs({ status: "pending", owed: BOTH });
-    at("/invite");
+    at("/activate");
     render(<App />);
 
-    expect(await screen.findByTestId(inviteTestid.input, undefined, SLOW)).toBeInTheDocument();
+    expect(await screen.findByTestId(activateTestid.accountEmail, undefined, SLOW)).toBeInTheDocument();
     expect(consentPosts(server.calls)).toHaveLength(1);
     expect(consentPosts(server.calls)[0]?.body).toEqual({
       termsVersion: TERMS_VERSION,
@@ -145,7 +144,7 @@ describe("R757000 the age screen at the gate", () => {
     signIn();
     holdSignUpConsent({ email: "other@example.test", birthYear: OLD_ENOUGH, birthMonth: 6, termsVersion: TERMS_VERSION });
     const server = serveAs({ status: "pending", owed: BOTH });
-    at("/invite");
+    at("/activate");
     render(<App />);
 
     expect(await screen.findByTestId(consentTestid.prompt, undefined, SLOW)).toHaveAttribute("data-outcome", "asking");
@@ -159,7 +158,7 @@ describe("R757000 the age screen at the gate", () => {
       { status: "pending", owed: BOTH },
       { status: 403, body: { error: { code: "under_age", message: "We can't create an account for you." } } },
     );
-    at("/invite");
+    at("/activate");
     render(<App />);
 
     await screen.findByTestId(consentTestid.prompt, undefined, SLOW);
@@ -181,7 +180,7 @@ describe("R757000 the age screen at the gate", () => {
     signIn();
     refuseSignUpHere();
     const server = serveAs({ status: "pending", owed: BOTH });
-    at("/invite");
+    at("/activate");
     render(<App />);
 
     const prompt = await screen.findByTestId(consentTestid.prompt, undefined, SLOW);
@@ -251,7 +250,6 @@ describe("R757001 the terms at the gate", () => {
         Promise.resolve(
           jsonResponse(200, {
             profile: { id: "profile-1", status: "active" },
-            needsInviteCode: false,
             emailVerified: true,
             currentMatchId: null,
             email: EMAIL,
@@ -330,7 +328,7 @@ describe("R3147002 the consent screen offers a new account's way back to an olde
   it("R3147002 before the age is asked, a pending Roblox sign-up may go back to the account it meant", async () => {
     signIn(ROBLOX);
     serveAs({ status: "pending", owed: BOTH, extra: { email: null, emailVerified: false } });
-    at("/invite");
+    at("/activate");
     render(<App />);
     const prompt = await screen.findByTestId(consentTestid.prompt, undefined, SLOW);
     expect(within(prompt).getByTestId("move-to-existing-open")).toHaveTextContent("Already have a JackiOh account?");

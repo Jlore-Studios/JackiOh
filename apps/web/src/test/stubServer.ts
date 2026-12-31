@@ -115,7 +115,6 @@ export function signIn(token = "e2e-token"): void {
 export function meBody(over: Partial<MeResponse> = {}): MeResponse {
   return {
     profile: { id: "profile-1", status: "active" },
-    needsInviteCode: false,
     emailVerified: true,
     currentMatchId: null,
     email: "player@example.test",

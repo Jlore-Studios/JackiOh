@@ -155,7 +155,6 @@ export const WEIGHTS: Readonly<Record<string, number>> = {
   "apps/web/src/routes/dev/fx.test.tsx": 10,
   "apps/web/src/routes/engine-gate.test.tsx": 5,
   "apps/web/src/routes/gate.test.tsx": 6,
-  "apps/web/src/routes/invite-feedback.test.tsx": 4,
   "apps/web/src/routes/landing.test.tsx": 10,
   "apps/web/src/routes/landingFan.test.ts": 6,
   "apps/web/src/routes/login-flows.test.tsx": 3,

@@ -72,7 +72,7 @@ export function commandActions(): CommandEntry[] {
   ];
 }
 
-/** Not listed: the Collection's sections and the sign-in, reset, invite and dev screens. */
+/** Not listed: the Collection's sections and the sign-in, reset, activation and dev screens. */
 export function commandPages(): CommandEntry[] {
   return [
     { id: "page-home", kind: "page", label: t("Home"), path: paths.landing },

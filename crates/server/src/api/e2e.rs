@@ -1,10 +1,11 @@
-//! BUILD M8's `E2E=1` test server: the fixture accounts, invite codes and R144's reseed, at boot and on
+//! BUILD M8's `E2E=1` test server: the fixture accounts and R144's reseed, at boot and on
 //! `POST /api/e2e/reseed`; `crate::auth::E2eAuth` (SURFACE §11.1), built from `E2E_ACCOUNTS`, honors the
-//! fixture tokens. `e2e-p1` to `e2e-p4` are active and own every card (a redemption grants only the
-//! starter cards, R1310000; spec 55, R3731000), `e2e-pending` is pending, and R1310004's `e2e-econ` is a
-//! dev account in end-to-end mode alone ([`is_e2e_dev`]).
+//! fixture tokens. `e2e-p1` to `e2e-p4` are active and own every card (an activation grants only the
+//! starter cards, R1310000; spec 55, R3731000), `e2e-pending` is pending, `e2e-new` is too and owes the age
+//! check and the terms (R10423000), and R1310004's `e2e-econ` is a dev account in end-to-end mode alone
+//! ([`is_e2e_dev`]).
 //!
-//! SPEC §11 R144: the reseed makes a spec that activates the pending account or spends a code repeatable
+//! SPEC §11 R144: the reseed makes a spec that activates a pending account repeatable
 //! with no restart. The values are a contract with `e2e/support/config.ts`. Nothing here is reachable in
 //! production: `app.rs` builds it only under `env.e2e`, and `env.rs` refuses `E2E` with
 //! `NODE_ENV=production`:
@@ -20,11 +21,10 @@ use serde::Serialize;
 use serde_json::json;
 
 use crate::api::collection::grant_entire_catalog;
-use crate::api::crypto::{hashes_for_pepper, is_well_formed_code, normalize_code, system_ids};
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, log_info, now_ms, ok_of};
 use crate::app::App;
-use crate::config::{INVITE_CODE_LENGTH, MIN_ACCOUNT_AGE_YEARS, RATING_START, TERMS_VERSION};
-use crate::db::store::{Db, InviteCode, ProfileCreateInput, ProfileStatus, TermsSource};
+use crate::config::{MIN_ACCOUNT_AGE_YEARS, RATING_START, TERMS_VERSION};
+use crate::db::store::{Db, ProfileCreateInput, ProfileStatus, TermsSource};
 
 // ---- Fixture accounts (`e2e/support/config.ts`, `accounts`) ----
 
@@ -46,6 +46,8 @@ pub struct E2EAccount {
     /// R1310004: whether the server counts the account as a dev account (§14.10) in end-to-end mode, as
     /// `DEV_PROFILE_IDS` would (profile ids are drawn afresh at every reseed).
     pub dev: bool,
+    /// Whether it still owes the age check and the terms (R757000, R757001), as a sign-up through Google does.
+    pub owes_consent: bool,
 }
 
 /// R5715000: never prints the password.
@@ -59,12 +61,12 @@ impl std::fmt::Debug for E2EAccount {
             .field("status", &self.status)
             .field("username", &self.username)
             .field("dev", &self.dev)
+            .field("owes_consent", &self.owes_consent)
             .finish()
     }
 }
 
-/// §9.4 makes a verified email a precondition of redemption and spec 10 asserts `emailVerified === true` on
-/// the pending account, so every fixture is verified; `profiles.status` tells them apart.
+/// §9.4 makes a verified email a precondition of becoming active, so every fixture is verified; `profiles.status` tells them apart.
 pub const E2E_ACCOUNTS: &[E2EAccount] = &[
     E2EAccount {
         user_id: "e2e-p1",
@@ -74,6 +76,7 @@ pub const E2E_ACCOUNTS: &[E2EAccount] = &[
         status: E2EAccountStatus::Active,
         username: "e2e_p1",
         dev: false,
+        owes_consent: false,
     },
     E2EAccount {
         user_id: "e2e-p2",
@@ -83,6 +86,7 @@ pub const E2E_ACCOUNTS: &[E2EAccount] = &[
         status: E2EAccountStatus::Active,
         username: "e2e_p2",
         dev: false,
+        owes_consent: false,
     },
     E2EAccount {
         user_id: "e2e-p3",
@@ -92,6 +96,7 @@ pub const E2E_ACCOUNTS: &[E2EAccount] = &[
         status: E2EAccountStatus::Active,
         username: "e2e_p3",
         dev: false,
+        owes_consent: false,
     },
     E2EAccount {
         user_id: "e2e-p4",
@@ -101,6 +106,7 @@ pub const E2E_ACCOUNTS: &[E2EAccount] = &[
         status: E2EAccountStatus::Active,
         username: "e2e_p4",
         dev: false,
+        owes_consent: false,
     },
     E2EAccount {
         user_id: "e2e-pending",
@@ -110,8 +116,20 @@ pub const E2E_ACCOUNTS: &[E2EAccount] = &[
         status: E2EAccountStatus::Pending,
         username: "e2e_pending",
         dev: false,
+        owes_consent: false,
     },
-    // R1310004: the economy loop's (spec 45): the good code (R1310000), the dev tools (R1310003).
+    // R10423000: signs up in spec 10.
+    E2EAccount {
+        user_id: "e2e-new",
+        email: "e2e-new@jackioh.test",
+        password: "e2e-new-password",
+        token: "e2e-token-new",
+        status: E2EAccountStatus::Pending,
+        username: "e2e_new",
+        dev: false,
+        owes_consent: true,
+    },
+    // R1310004: the economy loop's (spec 45): the starting rewards (R1310000), the dev tools (R1310003).
     E2EAccount {
         user_id: "e2e-econ",
         email: "e2e-econ@jackioh.test",
@@ -120,6 +138,7 @@ pub const E2E_ACCOUNTS: &[E2EAccount] = &[
         status: E2EAccountStatus::Pending,
         username: "e2e_econ",
         dev: true,
+        owes_consent: false,
     },
 ];
 
@@ -131,70 +150,12 @@ pub fn is_e2e_dev(user_id: &str) -> bool {
         .any(|account| account.dev && account.user_id == user_id)
 }
 
-// ---- Fixture invite codes (`e2e/support/config.ts`, `inviteCodes`) ----
+// ---- The fixture Turnstile check (`e2e/support/config.ts`) ----
 
-/// One code per §9.4 failure mode plus one that works. `missing` must NOT exist, or spec 10's "missing"
-/// sample would become an "already used" one.
-#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[serde(rename_all = "camelCase")]
-pub enum E2EInviteCodeKind {
-    Good,
-    Missing,
-    Expired,
-    Exhausted,
-}
-
-impl E2EInviteCodeKind {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            E2EInviteCodeKind::Good => "good",
-            E2EInviteCodeKind::Missing => "missing",
-            E2EInviteCodeKind::Expired => "expired",
-            E2EInviteCodeKind::Exhausted => "exhausted",
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct E2EInviteCodes {
-    pub good: &'static str,
-    pub missing: &'static str,
-    pub expired: &'static str,
-    pub exhausted: &'static str,
-}
-
-impl E2EInviteCodes {
-    pub fn of(&self, kind: E2EInviteCodeKind) -> &'static str {
-        match kind {
-            E2EInviteCodeKind::Good => self.good,
-            E2EInviteCodeKind::Missing => self.missing,
-            E2EInviteCodeKind::Expired => self.expired,
-            E2EInviteCodeKind::Exhausted => self.exhausted,
-        }
-    }
-
-    pub fn entries(&self) -> [(E2EInviteCodeKind, &'static str); 4] {
-        [
-            (E2EInviteCodeKind::Good, self.good),
-            (E2EInviteCodeKind::Missing, self.missing),
-            (E2EInviteCodeKind::Expired, self.expired),
-            (E2EInviteCodeKind::Exhausted, self.exhausted),
-        ]
-    }
-}
-
-pub const E2E_INVITE_CODES: E2EInviteCodes = E2EInviteCodes {
-    good: "ABCD-EFGH-JKMN-PQRS",
-    missing: "ZZZZ-ZZZZ-ZZZZ-ZZZZ",
-    expired: "XPRD-XPRD-XPRD-XPRD",
-    exhausted: "XHST-XHST-XHST-XHST",
-};
-
-/// No R-row: any past instant makes the code expired; the rule exercised is §9.4 step 5's rejection.
-const EXPIRED_CODE_AGE_MS: i64 = 60 * 60 * 1000;
-
-/// R161's default: `max_uses` of one matches `DEFAULT_INVITE_CODE_MAX_USES` in `codes.rs`.
-const FIXTURE_CODE_MAX_USES: i64 = 1;
+/// What `GET /api/account/activation` names as the widget's key in end-to-end mode.
+pub const E2E_TURNSTILE_SITE_KEY: &str = "e2e-turnstile-site";
+/// The one token `turnstile::Checker::Fixture` passes, which the specs' stand-in for Cloudflare's script hands out.
+pub const E2E_TURNSTILE_TOKEN: &str = "e2e-turnstile-pass";
 
 // ---- R144: the reseed ----
 
@@ -203,39 +164,19 @@ const FIXTURE_CODE_MAX_USES: i64 = 1;
 pub struct E2ESeedSummary {
     pub profiles: IndexMap<String, String>,
     pub granted_cards: usize,
-    pub codes: Vec<E2EInviteCodeKind>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct E2ESeedOptions {
-    pub accounts: &'static [E2EAccount],
-    pub codes: E2EInviteCodes,
-}
-
-impl Default for E2ESeedOptions {
-    fn default() -> E2ESeedOptions {
-        E2ESeedOptions {
-            accounts: E2E_ACCOUNTS,
-            codes: E2E_INVITE_CODES,
-        }
-    }
 }
 
 /// R144 with the contract's fixtures: what `app.rs` runs at boot under `E2E=1` (and `post_reseed`), before
 /// the port opens, so no request lands on half a fixture set.
 pub async fn seed_e2e_fixtures(app: &App) -> Result<E2ESeedSummary, ApiError> {
-    seed_e2e_fixtures_with(app, E2ESeedOptions::default()).await
+    seed_e2e_fixtures_with(app, E2E_ACCOUNTS).await
 }
 
 /// R144. Wipes every row and rewrites the fixtures, so running it twice leaves what once does. Accounts are
 /// created `pending` and flipped with `profiles_set_status`, where the in-memory store carries R111's
 /// trigger, so an active fixture holds a starter grant (R1310000); R1310004 grants the rest.
-pub async fn seed_e2e_fixtures_with(app: &App, options: E2ESeedOptions) -> Result<E2ESeedSummary, ApiError> {
-    let accounts = options.accounts;
-    let codes = options.codes;
+pub async fn seed_e2e_fixtures_with(app: &App, accounts: &[E2EAccount]) -> Result<E2ESeedSummary, ApiError> {
     let now = now_ms();
-
-    assert_fixture_codes_are_redeemable(&codes)?;
 
     let Db::Fake(store) = &app.db else {
         return Err(ApiError::internal(
@@ -265,10 +206,12 @@ pub async fn seed_e2e_fixtures_with(app: &App, options: E2ESeedOptions) -> Resul
             tx.profiles_set_status(&profile.id, ProfileStatus::Active).await?;
         }
         // R757000, R757001: signed up through the age screen and the terms box.
-        tx.consent_record_age(&profile.id, MIN_ACCOUNT_AGE_YEARS, now)
-            .await?;
-        tx.consent_record_terms(&profile.id, TERMS_VERSION, TermsSource::Signup, now)
-            .await?;
+        if !account.owes_consent {
+            tx.consent_record_age(&profile.id, MIN_ACCOUNT_AGE_YEARS, now)
+                .await?;
+            tx.consent_record_terms(&profile.id, TERMS_VERSION, TermsSource::Signup, now)
+                .await?;
+        }
         tx.commit().await?;
         // R1435: a fixed name.
         store.lock().await.name_fixture(&profile.id, account.username);
@@ -280,35 +223,17 @@ pub async fn seed_e2e_fixtures_with(app: &App, options: E2ESeedOptions) -> Resul
         profiles.insert(account.user_id.to_string(), profile.id.clone());
     }
 
-    let mut written: Vec<E2EInviteCodeKind> = Vec::new();
-    for kind in [
-        E2EInviteCodeKind::Good,
-        E2EInviteCodeKind::Expired,
-        E2EInviteCodeKind::Exhausted,
-    ] {
-        let code = invite_code_for(app, kind, codes.of(kind), now);
-        let mut tx = app.db.begin(None).await?;
-        tx.codes_insert(&code).await?;
-        tx.commit().await?;
-        written.push(kind);
-    }
-
     log_info(
         "e2e.fixtures.seeded",
         json!({
             "profiles": profiles,
             "grantedCards": granted_cards,
-            "codes": written,
-            "missingCodeIsAbsent": true,
         }),
     );
-    // A fixture code's plaintext is in `e2e/support/config.ts`, no secret, but still never logged, so
-    // nothing teaches an operator that logging one is normal.
 
     Ok(E2ESeedSummary {
         profiles,
         granted_cards,
-        codes: written,
     })
 }
 
@@ -354,54 +279,4 @@ pub async fn post_daily_clock(app: &Arc<App>, req: Req) -> ApiResult {
         .ok_or_else(|| ApiError::new(ApiErrorCode::BadRequest, "\"offsetMs\" must be a whole number"))?;
     app.daily.set_offset(offset_ms);
     ok_of(&serde_json::json!({ "offsetMs": offset_ms }))
-}
-
-fn invite_code_for(app: &App, kind: E2EInviteCodeKind, plain: &str, now: i64) -> InviteCode {
-    // §9.4: "stored hashed". `Hashes::code` normalizes before hashing, as redemption in codes.rs does, so a
-    // typed `abcd efgh jkmn pqrs` finds the row `ABCD-EFGH-JKMN-PQRS` does.
-    let base = InviteCode {
-        id: system_ids.uuid(),
-        code_hash: hashes_for_pepper(&app.env.code_pepper).code(plain),
-        max_uses: FIXTURE_CODE_MAX_USES,
-        uses: 0,
-        revoked: false,
-        expires_at: None,
-        created_at: now,
-    };
-    match kind {
-        E2EInviteCodeKind::Expired => InviteCode {
-            expires_at: Some(now - EXPIRED_CODE_AGE_MS),
-            ..base
-        },
-        E2EInviteCodeKind::Exhausted => InviteCode {
-            uses: FIXTURE_CODE_MAX_USES,
-            ..base
-        },
-        E2EInviteCodeKind::Good | E2EInviteCodeKind::Missing => base,
-    }
-}
-
-/// A fixture code `codes.rs` would reject as *malformed* would still answer §9.4's identical error, so spec
-/// 10 would pass testing nothing. Checked at boot against redemption's predicate.
-fn assert_fixture_codes_are_redeemable(codes: &E2EInviteCodes) -> Result<(), ApiError> {
-    let mut seen: IndexMap<String, E2EInviteCodeKind> = IndexMap::new();
-    for (kind, plain) in codes.entries() {
-        let normalized = normalize_code(plain);
-        if !is_well_formed_code(&normalized, INVITE_CODE_LENGTH) {
-            return Err(ApiError::internal(format!(
-                "the {} end-to-end invite code is not a code §9.4 would mint: {} characters from CODE_ALPHABET (R104) are required",
-                kind.as_str(),
-                INVITE_CODE_LENGTH
-            )));
-        }
-        if let Some(clash) = seen.get(&normalized) {
-            return Err(ApiError::internal(format!(
-                "the {} and {} end-to-end invite codes are the same code; spec 10 needs four distinct ones",
-                kind.as_str(),
-                clash.as_str()
-            )));
-        }
-        seen.insert(normalized, kind);
-    }
-    Ok(())
 }

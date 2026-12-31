@@ -38,7 +38,7 @@ const BOARD_SHEETS = SHEETS.filter(
 const UNMIGRATED: Record<string, number> = {
   "audio/audio.css": 11,
   "auth/auth.css": 8,
-  "auth/code-field.css": 29,
+  "auth/code-field.css": 14,
   "auth/consent.css": 17,
   "auth/tavern.css": 66,
   "auth/two-step.css": 4,

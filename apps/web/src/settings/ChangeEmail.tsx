@@ -48,7 +48,7 @@ async function sendChange(email: string): Promise<void> {
 export type ChangeEmailProps = {
   /**
    * R3147001: the account has no address yet (a Roblox sign-up, R3147000), so this adds one: the same
-   * change, worded as an addition, and its link answered by the code screen's Check again.
+   * change, worded as an addition, and its link answered by `/activate`'s Check again.
    */
   adding?: boolean;
 };

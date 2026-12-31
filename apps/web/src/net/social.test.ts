@@ -185,7 +185,7 @@ describe("B43 B44 B45 friend requests", () => {
   });
 
   it("B55 a refused read of the friends list rejects with the server's status, never resolves empty", async () => {
-    const error = await refused(() => getFriends(), refusal(403, "account_pending", "Redeem an invite code first."));
+    const error = await refused(() => getFriends(), refusal(403, "account_pending", "finish signing up to activate this account"));
     expect(error.status).toBe(403);
     expect(error.code).toBe("account_pending");
   });
@@ -402,7 +402,7 @@ describe("B52 replay shares", () => {
   });
 
   it("B52 a refused read of the shared replays rejects rather than resolving empty", async () => {
-    const error = await refused(() => getSharedReplays(), refusal(403, "account_pending", "Redeem an invite code first."));
+    const error = await refused(() => getSharedReplays(), refusal(403, "account_pending", "finish signing up to activate this account"));
     expect(error.status).toBe(403);
     expect(error.code).toBe("account_pending");
   });

@@ -329,7 +329,6 @@ describe("QA v0.2.0, Global Cosmetic", () => {
     };
     vi.mocked(getMe).mockResolvedValue({
       profile: { id: "p1", status: "active" },
-      needsInviteCode: false,
       emailVerified: true,
       currentMatchId: null,
       currentSeriesId: null,

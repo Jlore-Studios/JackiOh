@@ -4,7 +4,7 @@
 
 -- Same rules as 01-06: every check raises on failure and runs inside a rolled-back transaction.
 
-\echo '=== 0013: app.purge_expired_rows deletes old attempts and old logs, and nothing newer ==='
+\echo '=== 0013: app.purge_expired_rows deletes old activations and old logs, and nothing newer ==='
 begin;
 do $$
 declare
@@ -17,9 +17,9 @@ declare
   v_row  record;
   n      int;
 begin
-  insert into public.code_attempts (profile_id, ip_hash, succeeded, at)
-  values (p1, 'ip-0013-old', false, now() - interval '31 days'),
-         (p1, 'ip-0013-new', false, now() - interval '29 days');
+  insert into public.account_activations (profile_id, ip_hash, at)
+  values (p1, 'ip-0013-old', now() - interval '31 days'),
+         (p1, 'ip-0013-new', now() - interval '29 days');
 
   -- A match that ended 91 days ago, one that ended 89 days ago, and a live one.
   insert into public.matches (id, status, seed, p1_profile_id, p2_profile_id, p1_deck, p2_deck,
@@ -48,13 +48,13 @@ begin
     raise exception 'FAIL (0013): the purge reports % actions, expected the old match''s 2', v_row.match_actions;
   end if;
   if v_row.code_attempts < 1 then
-    raise exception 'FAIL (0013): the purge reports % attempts, expected the 31-day-old one at least', v_row.code_attempts;
+    raise exception 'FAIL (0013): the purge reports % activations, expected the 31-day-old one at least', v_row.code_attempts;
   end if;
-  if exists (select 1 from public.code_attempts where ip_hash = 'ip-0013-old') then
-    raise exception 'FAIL (0013): a 31-day-old attempt survived';
+  if exists (select 1 from public.account_activations where ip_hash = 'ip-0013-old') then
+    raise exception 'FAIL (0013): a 31-day-old activation survived';
   end if;
-  if not exists (select 1 from public.code_attempts where ip_hash = 'ip-0013-new') then
-    raise exception 'FAIL (0013): a 29-day-old attempt was purged';
+  if not exists (select 1 from public.account_activations where ip_hash = 'ip-0013-new') then
+    raise exception 'FAIL (0013): a 29-day-old activation was purged';
   end if;
   select count(*) into n from public.match_actions where match_id in (new_m, live_m);
   if n <> 2 then
