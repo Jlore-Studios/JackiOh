@@ -16003,6 +16003,18 @@
         "why": "Rule 1 (engine rules): it edits TUNE_HARMFUL_KEYWORDS in crates/engine/src/config.rs, which changes what a Nerf may remove"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10537,
+          10507
+        ],
+        "building": [],
+        "ends": "2026-12-31T11:01:51Z",
+        "paths": [
+          "crates/engine/src/config.rs"
+        ],
+        "since": "2026-12-31T09:01:51Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-31T07:57:53Z",
