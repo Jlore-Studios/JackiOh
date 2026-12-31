@@ -15276,7 +15276,7 @@
       }
     },
     "10530": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "died": 0,
@@ -15295,10 +15295,12 @@
       },
       "interruptions": 0,
       "issue": 9671,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T19:39:56Z",
         "from_run": "53018989750",
         "gates": [
           {
@@ -15437,10 +15439,10 @@
       "question": "",
       "queued_at": "2026-12-31T19:38:49Z",
       "round_tier": "strong",
-      "run_id": "53018989750",
+      "run_id": "pending:65bfda74-1798745961",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-31T18:41:53Z",
+      "started_at": "2026-12-31T19:39:56Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -50169,9 +50171,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T19:34:58Z",
+    "at": "2026-12-31T19:39:56Z",
     "url": "",
-    "what": "spot-check #10610 on claude-7"
+    "what": "review #10530 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-31T19:11:57Z",
