@@ -86,11 +86,11 @@
 //!      R4609001, R4353003, R4609002, R4609003, R6620001, R7767009 (`immutable_text_findings`); Radiant is never read
 //!      (R23). Never via `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
 //!   I24 an option captioned as a lane or zone has a place (R5718000, `prompt_place_findings`).
-//!   I25 no listed play names a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
+//!   I25 no listed play fills a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
 //!   I26 a settled board holds no live card in an open Black Hole's lane, either row, either seat, a GIGA
 //!      met once: only a pile holding a Dormant card, under a hole that does not swallow them, stands there
 //!      (R3554000, R4524000, R7905000, `hole_standing_findings`).
-//!   I27 no listed play names a zone in the slashed void lane (R3554002, `void_play_findings`).
+//!   I27 no listed play fills a zone in the slashed void lane (R3554002, `void_play_findings`).
 //!   I28 a settled board holds no card in the slashed void lane, a Dormant one included (R3554002,
 //!      `void_standing_findings`).
 //!   I29 a card lying on a unit zone, no Unit, is no attacker or target, takes no combat damage and switches
@@ -4056,8 +4056,43 @@ fn concealed_copy_findings_of(
     found
 }
 
-/// The play walk I25 and I27 share: one finding per card and zone for each `play` in `legal` naming a zone in
-/// `lane`, either side. `label` opens the finding (id and name), `tail` closes it after "though ".
+/// Whether a listed play anchored left of `lane` fills it, sized as the listing sizes it: at the X and embiggen it
+/// names (R3546002), in the row it names (R5865855), set where it is Cloaked. An Equip play joins its host's zone
+/// (R1086) and a replaced one never lands (R10232002), so each fills only the zone it names.
+fn spans_lane(
+    state: &GameState,
+    viewer: PlayerId,
+    (instance_id, zone): (&str, &ZoneChoice),
+    (x, embiggen): (Option<i32>, Option<bool>),
+    (equip, face_down): (Option<bool>, Option<RevealAt>),
+    lane: i32,
+) -> bool {
+    // A span runs right from its anchor.
+    if zone.lane > lane || equip == Some(true) || face_down == Some(RevealAt::Replaced) {
+        return false;
+    }
+    let Some(card) = find_instance(state, instance_id) else {
+        return false;
+    };
+    let mut probe = match face_down {
+        Some(reveal) => crate::alt_play::face_down_form(state, card, reveal),
+        None => card.clone(),
+    };
+    probe.x = x.or(card.x);
+    probe.embiggened = embiggen.or(card.embiggened);
+    let anchor = crate::zones::ZoneSlot {
+        player: zone.player.unwrap_or(viewer),
+        row: zone.row,
+        lane: zone.lane,
+    };
+    crate::giga::entry_size(state, &probe, zone.row)
+        .slots(anchor)
+        .is_some_and(|span| span.iter().any(|slot| slot.lane == lane))
+}
+
+/// The play walk I25 and I27 share: one finding per card and zone for each `play` in `legal` filling a zone in
+/// `lane`, named or spanned (`spans_lane`), either side. `label` opens the finding (id and name), `tail`
+/// closes it after "though ".
 fn sealed_lane_play_findings(
     state: &GameState,
     viewer: PlayerId,
@@ -4071,17 +4106,36 @@ fn sealed_lane_play_findings(
         let ActionBody::Play {
             instance_id,
             zone: Some(zone),
+            x,
+            embiggen,
+            equip,
+            face_down,
             ..
         } = body
         else {
             continue;
         };
-        if zone.lane != lane {
+        let named = zone.lane == lane;
+        if !named
+            && !spans_lane(
+                state,
+                viewer,
+                (instance_id, zone),
+                (*x, *embiggen),
+                (*equip, *face_down),
+                lane,
+            )
+        {
             continue;
         }
+        let span = if named {
+            String::new()
+        } else {
+            format!(", filling lane {lane},")
+        };
         let def_id = find_instance(state, instance_id).map_or("?", |card| card.def_id.as_str());
         found.insert(format!(
-            "{label}: {viewer} is offered {instance_id} ({def_id}) in {} lane {}{} on turn {}, though {tail}",
+            "{label}: {viewer} is offered {instance_id} ({def_id}) in {} lane {}{}{span} on turn {}, though {tail}",
             zone.row,
             zone.lane,
             zone.player
@@ -4124,8 +4178,8 @@ fn sealed_lane_standing_findings(
     found
 }
 
-/// I25 (R3554000): no `play` in `legal` names a zone in an open Black Hole's lane, either side; one finding per
-/// card and zone. Reads `state.black_hole` and the listing only.
+/// I25 (R3554000): no `play` in `legal` fills a zone in an open Black Hole's lane, either side; one finding per
+/// card and zone. Reads `state.black_hole`, the listing and each listed card's size.
 pub fn hole_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
     let Some(hole) = state.black_hole else {
         return Vec::new();
@@ -4270,8 +4324,8 @@ pub fn lying_listing_findings(state: &GameState, viewer: PlayerId, legal: &[Acti
     found.into_iter().collect()
 }
 
-/// I27 (R3554002): no `play` in `legal` names a zone in the slashed void lane, either side; one finding per
-/// card and zone. Reads `state.slashed_lane` and the listing only.
+/// I27 (R3554002): no `play` in `legal` fills a zone in the slashed void lane, either side; one finding per
+/// card and zone. Reads `state.slashed_lane`, the listing and each listed card's size.
 pub fn void_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
     let Some(void) = state.slashed_lane else {
         return Vec::new();
