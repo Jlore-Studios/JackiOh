@@ -17255,6 +17255,13 @@
     "10563": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T12:10:39Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: one driver file and its tests in crates/tools change, with no engine rules, AI, cross-crate design or migration, and far fewer than 40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
