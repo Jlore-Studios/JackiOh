@@ -992,6 +992,12 @@ const UNMARKED: &[(&str, &str, &str, &str)] = &[
         "a stat point is taken, not control of a card (R1303)",
     ),
     (
+        "zh-TW",
+        "stinkyscapeplus-086",
+        "Steal",
+        "a stat point is taken, not control of a card (R1303)",
+    ),
+    (
         "es",
         "meditativeplus-004",
         "Choose one",

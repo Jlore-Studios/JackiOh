@@ -5701,6 +5701,7 @@
   "Power icons": "ไอคอนพลัง",
   "{count} left": "เหลือ {count}",
   "Next round": "รอบหน้า",
+  "In {count} rounds": "ในอีก {count} รอบ",
   "{count} use left": "ใช้ได้อีก {count} ครั้ง",
   "{count} uses left": "ใช้ได้อีก {count} ครั้ง",
   "Usable again next round": "ใช้ได้อีกครั้งในรอบหน้า",

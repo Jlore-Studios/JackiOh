@@ -542,6 +542,12 @@ the runner (`game/animations.ts`) plays the beats as entries of their own, with 
 `fx/motifs/causeLink.ts` draws the links, which alone go with the effects off or under reduced motion. The constants are in `causes.ts`, and
 `game/legibility.rules.test.ts` holds the plan of the recorded streams to its three legibility rules on every pull request (#8520, `e2e/README.md`).
 
+**The board keeps up with a chain** (R10440000, R10440001). `game/trail.ts` rebuilds the boards of `view.trail` from the view
+back; `Game.tsx` hands them to the runner with the batch, and `showSteps` (`game/animations.ts`) gives each entry the board to
+show as it ends, which `onShow` puts in `shown`. A board on the way asks nothing and `legal` stays held back until `shown` is
+`view`. `Game.tsx` keeps two lists of played entries: `popping`, whose numbers stay up, and `ahead`, what the shown board does
+not hold yet.
+
 **A match just paired may still be starting** (R9575000). A 4403 or 4404 before `/match/<id>` has shown a view reads the
 account, and while it still names the match `game/net.ts` opens the socket again on its backoff, `MATCH_JOIN_RETRIES`
 times at most, still "Joining the match…"; `match-refused` shows once it does not.
@@ -1747,7 +1753,8 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   at 44 pixels, and draws `docs/heroes/` with `--expose shots=1`.
 - `fight/Finale.tsx` tells the damage on the fight's board (R9952001). `finale.ts` turns the host's parts into stars and beats, and
   timers alone tell the count; `flight.ts` only draws what flies. Nothing is added up: the parts are the crate's (R9261001).
-  `FightResult.tsx` is the sum where there is no board. `next()` says the fight was seen, once. With no time left it is all there at
+  `FightResult.tsx` is the sum where there is no board; both draw the damage through `DamageCount.tsx`, so a watched fight and a
+  skipped one read the same (#10557). `next()` says the fight was seen, once. With no time left it is all there at
   once (R10353000).
 - Every motion of the mode starts through `animate` in `moving.ts`, which leaves out one the browser refuses (R10353000):
   `fight/ending.test.tsx` fails on an `Element.animate` anywhere else.
@@ -2074,7 +2081,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `ko`, `th`, `tr` and `fr` are on, and `zh-TW`, `ja` and `vi` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `zh-TW`, `ko`, `th`, `tr` and `fr` are on, and `ja` and `vi` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.

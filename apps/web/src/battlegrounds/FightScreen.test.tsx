@@ -514,4 +514,82 @@ describe("the damage", () => {
     show({ view, fight: ghost });
     expect(at(bgTestid.battle).textContent).toContain(`${name}'s ghost`);
   });
+
+  it("#10557 the damage reads the same on the fight's board and where there is none, won and lost", () => {
+    const cases = [
+      fightWhere((one) => one.result.winner === one.side && one.parts?.left !== undefined && one.damage > 0),
+      fightWhere((one) => one.result.winner !== one.side && one.result.winner !== "draw" && one.parts?.left !== undefined && one.damage > 0),
+    ];
+    const strongOf = (): HTMLElement => {
+      const digits = at(bgTestid.damage);
+      const strong = digits.parentElement;
+      if (strong === null || strong.tagName !== "STRONG") throw new Error("no strong around the damage");
+      return strong;
+    };
+    const expectDamage = (damage: number): void => {
+      expect(at(bgTestid.damage).textContent).toBe(String(damage));
+      const strong = strongOf();
+      expect(strong.textContent).toBe(`−${String(damage)}`);
+      expect(strong.querySelector('span[aria-hidden="true"]')?.textContent).toBe("−");
+    };
+    for (const watched of cases) {
+      const { view, fight } = watched;
+      // Watched to its end by the timers.
+      show(watched);
+      for (let ms = 0; ms < bgConstants().combatSecondsMax * 1000 && screen.queryByTestId(bgTestid.fight) === null; ms += TICK_MS) wait(TICK_MS);
+      expectDamage(fight.damage);
+      cleanup();
+      // Ended by Skip: the board stays, and the finale tells it whole.
+      show(watched);
+      fireEvent.click(at(bgTestid.skip));
+      expect(screen.queryByTestId(bgTestid.battle)).not.toBeNull();
+      expectDamage(fight.damage);
+      cleanup();
+      // Where there is no board: already seen, after a reload.
+      show({ view: { ...view, own: { ...view.own, ready: true } }, fight });
+      expect(screen.queryByTestId(bgTestid.battle)).toBeNull();
+      expectDamage(fight.damage);
+      cleanup();
+    }
+  });
+
+  it("#10557 the count has no sign until it lands", () => {
+    const { view, fight } = fightWhere((one) => one.damage > 5 && one.result.attacks < 6 && one.parts?.left !== undefined && one.result.winner !== one.side);
+    show({ view, fight });
+    const strongOf = (): HTMLElement | null => {
+      const digits = screen.queryByTestId(bgTestid.damage)?.parentElement ?? null;
+      return digits?.tagName === "STRONG" ? digits : null;
+    };
+    let counted = false;
+    for (let ms = 0; ms < bgConstants().combatSecondsMax * 1000 && screen.queryByTestId(bgTestid.fight) === null; ms += 40) {
+      const strong = strongOf();
+      if (strong !== null) {
+        counted = true;
+        expect(strong.textContent).not.toContain("−");
+      }
+      wait(40);
+    }
+    expect(counted).toBe(true);
+    expect(strongOf()?.textContent).toBe(`−${String(fight.damage)}`);
+  });
+
+  it("#10557 a tie shows no damage figure in either telling", () => {
+    const wall = { units: [{ card: "core-008", lane: 1, stats: { attack: 5, health: 5 } }] };
+    const tied = fightFrom({ seed: "even", p1: wall, p2: wall });
+    const view = everyFight()[0]?.view ?? shopView();
+    show({ view, fight: tied });
+    expect(screen.queryByTestId(bgTestid.battle)).not.toBeNull();
+    fireEvent.click(at(bgTestid.skip));
+    expect(screen.queryByTestId(bgTestid.damage)).toBeNull();
+    cleanup();
+
+    const ready = fightWhere((one) => one.parts !== undefined && one.result.winner === one.side);
+    show({
+      view: { ...ready.view, own: { ...ready.view.own, ready: true } },
+      fight: { ...ready.fight, damage: 0, parts: undefined, result: { ...ready.fight.result, winner: "draw" } },
+    });
+    expect(screen.queryByTestId(bgTestid.battle)).toBeNull();
+    expect(screen.queryByTestId(bgTestid.damage)).toBeNull();
+    cleanup();
+  });
 });

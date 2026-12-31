@@ -16,6 +16,7 @@ What the other crates call:
 | `create_recorded_game(&CreateGameOptions) -> GameState` | `create_game` for a game already made (a fold, a replay, a summary): a seat with no handicap holds the deck size the game was made under, so a game dealt 20-card decks before #1705 folds as it was played (R1705003) |
 | `begin_game(&GameState) -> ReduceResult` | setup run (§2.1): the opening draws and the mulligan prompts |
 | `reduce(&GameState, &Action) -> ReduceResult` | the next state and its events, or `error: Some(reason)` with the input state unchanged and no events |
+| `reduce_watched(&GameState, &Action, &[PlayerId]) -> ReduceResult` | `reduce` for a host those seats' people watch: the same game, whose next `view_for` tells each the boards it passed through (R10440000) |
 | `reduce_unpiloted(&GameState, &Action) -> ReduceResult` | `reduce` for a search's world (`crates/ai`): a turn the autopilot owes (R1183002) is left owed, not played; a game's turns never go through it |
 | `legal_actions(&GameState, PlayerId) -> Vec<ActionBody>` | every action that player may send now |
 | `legal_actions_truncated(&GameState, PlayerId) -> bool` | whether a bound cut that list (R8353002): an open prompt's answers at `MAX_PROMPT_ANSWERS`, a mulligan past `MAX_MULLIGAN_SUBSETS`, or a hand or graveyard play or an Activate whose combinations R90 cut; the puzzle solver reads it (§17.4) |
@@ -90,6 +91,13 @@ unit, a mark with the card that left it as the source; a forced attack's `attack
 name the card whose list they run in (R8519005). `reduce` hands the list to `AppliedAction.causes`, `view_for`
 redacts it into `PlayerView.causes` (R8517001), and the fuzz monitor's I34 holds it to the run record.
 A dry run keeps none.
+
+The boards along a long action (R10440000) ride the `Frontier` too: `reduce_watched(state, action, seats)` is
+`reduce` for a host those seats' people watch, and `trail.rs` calls `view_for::board_at` for each after every effect,
+state check, queued trigger and `cardResolved`. `GameState.trail` holds them until the next action, outside every JSON,
+hash and comparison, and `view_for` sends them as `PlayerView.trail`, patches from the next step back.
+`TRAIL_EFFECT_STEPS` caps the effects' steps, never a cast's or a turn's. A code path that emits an effect's events
+outside those loops needs its own `trail::note`.
 
 `GameState.searched` marks a world the AI's search stepped (`reduce_unpiloted`, `reduce_searching`; never
 serialized): there the §10.7 scorer reads an even sample of the pool it ranks (`scorer::dry_runs_in`,
