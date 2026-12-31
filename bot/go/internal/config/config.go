@@ -561,7 +561,7 @@ type Gate struct {
 	// `{group}` in `run` being the group's `test`, all inside `timeout_minutes`. Empty runs it always.
 	Scope string
 	// RestMinutes (`rest_minutes`): once a `rust` gate has passed every group of the crates the change
-	// touches, the groups of the others get at most this many minutes, inside `timeout_minutes`, and
+	// touches, the warm groups of the others get at most this many minutes, inside `timeout_minutes`, and
 	// what does not fit is left to CI, which runs them all (#148). Nil gives them the gate's whole time.
 	RestMinutes *int
 	// Skip is set by `gates.ForChange` on a scoped gate the change leaves off: it is recorded as
@@ -574,10 +574,12 @@ type Gate struct {
 
 // GatePart is one command of a gate that runs in parts: a group's name and its command. Touched: it
 // tests a crate the change touches (`gates.Order`), or it is the one command that tests every crate.
+// Cold: it tests none and needs a compile of its own, so the gate leaves it to CI without starting it (#8277).
 type GatePart struct {
 	Name    string
 	Run     string
 	Touched bool
+	Cold    bool
 }
 
 func NewGate(name, run string, timeoutMinutes int) *Gate {
