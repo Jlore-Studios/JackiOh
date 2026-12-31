@@ -11517,3 +11517,138 @@ cards:
     name: "詛咒之豬"
     base: "抽到時施放：失去{valor}點勇武。"
     radiant: "抽到時施放：失去{valor}點勇武。"
+  jlorejlards-014:
+    from: "a3536b91-78029565"
+    name: "市集"
+    base: "抽{draw}張牌。購買次數增加{buys}次，並獲得{mana}點法力。"
+    radiant: "抽{draw}張牌。購買次數增加{buys}次，並獲得{mana}點法力。"
+  jlorejlards-015:
+    from: "e6d42354-8e5e697d"
+    name: "豪擲大佬"
+    base: "戰吼：抽{draw}張牌。購買次數增加{buys}次，並獲得{mana}點法力。"
+    radiant: "戰吼：抽{draw}張牌。購買次數增加{buys}次，並獲得{mana}點法力。"
+  jlorejlards-016:
+    from: "7a8fa84c-803a26b1"
+    name: "穩健投資"
+    base: "抽{draw}張牌。下回合獲得{mana}點法力。"
+    radiant: "抽{draw}張牌。下回合獲得{mana}點法力。"
+  jlorejlards-017:
+    from: "3e793216-c032e494"
+    name: "ISDA協議"
+    base: "購買次數增加{buys}次。放逐這張牌。"
+    radiant: "購買次數增加{buys}次。"
+  jlorejlards-018:
+    from: "b938459b-b22ff0d9"
+    name: "快捷配送"
+    base: "你本回合購買的下一張牌置入你的手牌。獲得{mana}點法力。"
+    radiant: "你本回合購買的下一張牌置入你的手牌。獲得{mana}點法力。"
+  jlorejlards-019:
+    from: "2885dc7f-f70f6cf9"
+    name: "奇蹟備戰"
+    base: "你本回合購買的下一張牌消耗減少({discount})點。"
+    radiant: "你本回合購買的下一張牌消耗減少({discount})點。"
+  jlorejlards-020:
+    from: "c5a0fa68-a5565e6b"
+    name: "大停電"
+    base: "鎖定一個選牌供應堆，直到你的下回合結束。抽{draw}張牌。"
+    radiant: "鎖定每個選牌供應堆，直到你的下回合結束。抽{draw}張牌。"
+  jlorejlards-021:
+    from: "7273259b-6182419a"
+    name: "初級精煉"
+    base: "使你墓地中的{count}張銅幣變形為銀幣。"
+    radiant: "使你墓地中的{count}張銅幣變形為銀幣。"
+  jlorejlards-022:
+    from: "1c385897-d95b0333"
+    name: "高級精煉"
+    base: "在你的墓地中，使{count}張銅幣變形為銀幣，{count}張銀幣變形為金幣，{count}張金幣變形為鑽石。"
+    radiant: "在你的墓地中，使{count}張銅幣變形為銀幣，{count}張銀幣變形為金幣，{count}張金幣變形為鑽石。"
+  jlorejlards-023:
+    from: "2b224a89-76ae97f5"
+    name: "日光推銷員"
+    base: "戰吼：放逐你手牌中的一張牌。若你這麼做，獲得{mana}點法力。"
+    radiant: "戰吼：放逐你手牌中的一張牌。若你這麼做，獲得{mana}點法力。"
+  jlorejlards-024:
+    from: "320215a8-8687c849"
+    name: "月光推銷員"
+    base: "戰吼：放逐你手牌中的一張牌。若你這麼做，抽{draw}張牌。"
+    radiant: "戰吼：放逐你手牌中的一張牌。若你這麼做，抽{draw}張牌。"
+  jlorejlards-025:
+    from: "0ff9fdfb-6fb5b2a6"
+    name: "當沖客"
+    base: "戰吼：你的墓地中每有一張銀幣，便獲得{mana}點法力。"
+    radiant: "戰吼：你的墓地中每有一張銀幣，便獲得{mana}點法力。"
+  jlorejlards-026:
+    from: "f308a0cb-e9f51a50"
+    name: "黃金巨怪"
+    base: "戰吼：將一張金幣置入你的墓地。"
+    radiant: "戰吼：將一張光輝金幣置入你的墓地。"
+  jlorejlards-027:
+    from: "f2d95579-24bd7846"
+    name: "虛擬銀行搶案"
+    base: "將一張Robux和一張Tix置入你的墓地。放逐這張牌。"
+    radiant: "將一張光輝Robux和一張光輝Tix置入你的墓地。放逐這張牌。"
+  jlorejlards-028:
+    from: "d0a41e02-827edc44"
+    name: "小女巫"
+    base: "戰吼：將{copies}張詛咒之豬置入你對手的墓地。"
+    radiant: "戰吼：將{copies}張詛咒之豬置入你對手的墓地。"
+  jlorejlards-029:
+    from: "ba442bf5-f03d8e20"
+    name: "女巫之母"
+    base: "戰吼：使你對手手牌中的{cards}張隨機牌變形為詛咒之豬。再將{copies}張詛咒之豬置入其墓地。"
+    radiant: "戰吼：使你對手手牌中的{cards}張隨機牌變形為詛咒之豬。再將{copies}張詛咒之豬置入其墓地。"
+  jlorejlards-030:
+    from: "08e88330-7a1570c1"
+    name: "教團招募員"
+    base: "戰吼：購買次數增加{buys}次。"
+    radiant: "戰吼：購買次數增加{buys}次。"
+  jlorejlards-031:
+    from: "39fb0782-3580a35d"
+    name: "教團首領"
+    base: "戰吼：選擇一個你負擔得起的選牌供應堆。免費將其中的{copies}張牌置入你的手牌。若該供應堆因此變空，奪取你對手手牌、牌堆和墓地中的每張同名牌。"
+    radiant: "戰吼：選擇一個你負擔得起的選牌供應堆。免費將其中的{copies}張牌置入你的手牌。若該供應堆因此變空，奪取你對手手牌、牌堆和墓地中的每張同名牌。"
+  jlorejlards-032:
+    from: "29d0680b-e457c571"
+    name: "Kwzki教徒"
+    base: "戰吼：你每擁有一張Kwzki教徒，便獲得{valor}點勇武。"
+    radiant: "戰吼：你每擁有一張Kwzki教徒，便獲得{valor}點勇武。"
+  jlorejlards-033:
+    from: "fdfc8aed-a90400ad"
+    name: "先兆使者"
+    base: "戰吼：將你墓地中的{cards}張牌置於你的牌堆頂。"
+    radiant: "戰吼：將你墓地中的{cards}張牌置於你的牌堆頂。"
+  jlorejlards-034:
+    from: "17eca8a3-66181d35"
+    name: "斜塔鎮"
+    base: "嘲諷，重生\n死亡之聲：獲得{valor}點勇武。"
+    radiant: "嘲諷，重生\n死亡之聲：獲得{valor}點勇武。"
+  jlorejlards-035:
+    from: "0ef4e7cb-5d8ae805"
+    name: "午夜劫掠"
+    base: "奪取{valor}點勇武。"
+    radiant: "奪取{valor}點勇武。"
+  jlorejlards-036:
+    from: "19f60e3e-ee483b7e"
+    name: "伏擊競標"
+    base: "當你的對手用法力購買一張牌時揭示：將該牌的一張複製品置入你的墓地。"
+    radiant: "當你的對手用法力購買一張牌時揭示：將該牌的一張光輝複製品置入你的墓地。"
+  jlorejlards-037:
+    from: "90052330-75393b22"
+    name: "折翼"
+    base: "當你的對手以({price})或更高的價格購買一張牌時揭示：將{copies}張詛咒之豬置入其墓地。"
+    radiant: "當你的對手以({price})或更高的價格購買一張牌時揭示：將{copies}張詛咒之豬置入其墓地。"
+  jlorejlards-038:
+    from: "5b2a0cbf-2ee39139"
+    name: "神殿市集"
+    base: "回合開始時：購買次數增加{buys}次。祈求{prophet}。"
+    radiant: "回合開始時：購買次數增加{buys}次。祈求{prophet}。"
+  jlorejlards-039:
+    from: "7644385c-6dcd72cf"
+    name: "預言中的Jlore"
+    base: "抽到時施放：獲得{valor}點勇武。"
+    radiant: "抽到時施放：獲得{valor}點勇武。"
+  jlorejlards-040:
+    from: "74deb63a-f91bfc61"
+    name: "滿不在乎的獅子"
+    base: "戰吼：抽{draw}張牌。"
+    radiant: "戰吼：抽{draw}張牌。"
