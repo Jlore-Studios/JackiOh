@@ -16703,15 +16703,6 @@
       "failures": 0,
       "feedback_since": "2026-12-31T11:26:44Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-31T12:06:20Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nCross-review revision of #10551: README row (`offline`, invite clause) and R10542000's Why / Leaves alone corrected; both findings held. No code changed. Left: nothing once checks below are green.\n## Log\n- running spec check, scans, api::battlegrounds_lobbies\n",
-        "provider": "claude-6",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git diff 8825d81ea63d484f0169e5266f9d3a555af1ccf5...HEAD; sed -n 362p crates/server/README.md; cat spec/rulings/R3730005.md spec/rulings/R4039000.md; sed -n 1000,1090p\u2026\n- said: Both findings hold. I'm checking the ruling's other claim (join is refused mid-game) and any other docs that describe this invite.\n- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-journal.md | head -80; sed -n 2125,2160p docs/implicit-states.md | cut -c1-500; grep -n \\\"in_lobby\\\\|busy\\\\|in_match\\\\|InMatch\\\\|pub async fn join\\\" cr\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/README.md';s=open(p).read()\\na=\\\"a `battlegroundsInvite` frame counted against `CHALLENGES_PER_HOUR`. The host's: `remove\\\"\\nassert s.count(a)==1\\ns=s.r\u2026\n- Bash: {\"command\": \"sed -i \\\"s/An invite sent to a friend mid-game could never be accepted: the join is refused once they open it, so the friend was nudged for nothing\\\\./An invite sent to a friend mid-game\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server --test server api::battlegrounds_lobbies 2>&1 | tail -30; git status --short\", \"timeout\": 3000000, \"run_in_background\": true}\n- said: The server tests are still building in the background. I'll queue the sibling challenge tests alongside them: they use the same test binary, so they add no second build.\n- Bash: {\"command\": \"cargo test -p jackioh-server --test server api::challenges 2>&1 | tail -30\", \"description\": \"Run the challenge API tests on the shared build\", \"timeout\": 3000000, \"run_in_background\": tr\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-10551/f7635377-767c-4442-a92f-ce109b198f3d/tasks/bin3hfpqh.output; nproc; uptime; git status --short\", \"description\": \"Check interi\u2026\n- Bash: {\"command\": \"D=/tmp/claude-1001/-home-runner-work--temp-work-item-10551/f7635377-767c-4442-a92f-ce109b198f3d/tasks\\nfor i in $(seq 1 115); do [ -s $D/bin3hfpqh.output ] && [ -s $D/bga3orlvt.output ] \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Battlegrounds lobby invite is refused while the friend cannot play, as a challenge is\"} --> Both blocking findings were right, and both are fixed. Only the server README and the ruling note changed; the code and tests are as they were. **Findings** 1.\u2026"
-      },
       "interruptions": 0,
       "issue": 10542,
       "kind": "review",
