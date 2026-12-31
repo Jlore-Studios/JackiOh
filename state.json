@@ -12517,9 +12517,11 @@
       "action": "revise",
       "asks": [],
       "audit_tier": "",
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T02:40:03Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T01:47:07Z",
         "family": "claude",
