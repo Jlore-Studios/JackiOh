@@ -1173,6 +1173,20 @@ describe("R711000 internationalisation and reader language", () => {
         "Le prochain Sort gagne Écho +1",
         "Fois (2)",
       ],
+      tr: [
+        "Tüm düşmanlara 2 hasar ver. Kahramanın 2 Zırh kazanır",
+        "Son Nefes: Eline rastgele 2 Kitap ekle.",
+        "Elindeki ve destendeki her kartı iki kez güçlendir",
+        "Sonraki Büyü Yankı +1 kazanır",
+        "Kez (2)",
+      ],
+      "pt-BR": [
+        "Cause 2 de dano a todos os inimigos. Seu herói ganha 2 de Armadura",
+        "Último Suspiro: Adicione 2 Livros aleatórios à sua mão.",
+        "Fortaleça duas vezes todas as cartas na sua mão e no seu deck",
+        "O próximo Feitiço ganha Eco +1",
+        "Vezes (2)",
+      ],
     };
     // A language turned on later owes its five here too.
     expect(Object.keys(want).sort()).toEqual(SHOWN_LOCALES.filter((locale) => locale !== "en").sort());
