@@ -19148,3 +19148,78 @@ mod r8984000_own_games {
         r8984000_the_replay_list_carries_the_mark,
     );
 }
+
+/// Device accounts (migration 0148, #10417).
+mod r10417000_device_accounts {
+    use super::*;
+    use jackioh_server::device_accounts::store::DeviceAccount;
+
+    fn row(n: u32, last_used_at: i64) -> DeviceAccount {
+        DeviceAccount {
+            profile_id: format!("10417000-0000-4000-8000-{n:012}"),
+            key_hash: format!("{n:064x}"),
+            created_at: 1_700_000_000_000,
+            last_used_at,
+        }
+    }
+
+    async fn r10417000_a_device_account_is_named_guest_and_found_by_its_hash(harness: &StoreHarness) {
+        let first = row(1, 1_700_000_000_000);
+        let made = q!(harness, device_accounts_create(&first));
+        assert_eq!(made.id, first.profile_id, "{}", harness.name);
+        assert_eq!(
+            (made.kind, made.status),
+            (ProfileKind::Device, ProfileStatus::Pending),
+            "{}",
+            harness.name
+        );
+        assert_eq!((made.username().as_str(), made.username_prompted), ("Guest#1", true), "{}", harness.name);
+        let person = active_profile(harness, None).await;
+        assert!(person.username().starts_with("Player#"), "{}: {}", harness.name, person.username());
+        let second = row(2, 1_700_000_000_005);
+        assert_eq!(q!(harness, device_accounts_create(&second)).username(), "Guest#2", "{}", harness.name);
+
+        let found = q!(harness, device_accounts_by_hash(&first.key_hash));
+        assert_eq!(found, Some(first.clone()), "{}", harness.name);
+        assert_eq!(q!(harness, device_accounts_by_hash(&"f".repeat(64))), None, "{}", harness.name);
+
+        let taken = DeviceAccount { key_hash: first.key_hash.clone(), ..row(3, 0) };
+        assert!(
+            call!(harness, device_accounts_create(&taken)).is_err(),
+            "{}: one key, one account",
+            harness.name
+        );
+
+        let asked = [person.id.clone(), second.profile_id.clone(), first.profile_id.clone()];
+        assert_eq!(
+            q!(harness, device_accounts_among(&asked)),
+            [first.profile_id.clone(), second.profile_id.clone()],
+            "{}",
+            harness.name
+        );
+        assert!(q!(harness, device_accounts_among(&[person.id])).is_empty(), "{}", harness.name);
+    }
+
+    async fn r10417004_a_device_account_is_deleted_only_while_unused(harness: &StoreHarness) {
+        let [old, used, newer] = [row(1, 100), row(2, 50), row(3, 200)];
+        for account in [&old, &used, &newer] {
+            q!(harness, device_accounts_create(account));
+        }
+        q!(harness, consent_record_age(&old.profile_id, 13, 1));
+        let listed = q!(harness, device_accounts_unused(200));
+        assert_eq!(listed, [used.profile_id.clone(), old.profile_id.clone()], "{}", harness.name);
+
+        assert!(q!(harness, device_accounts_touch(&used.profile_id, 300)), "{}", harness.name);
+        assert!(!q!(harness, device_accounts_delete_unused(&used.profile_id, 200)), "{}", harness.name);
+        assert!(q!(harness, device_accounts_delete_unused(&old.profile_id, 200)), "{}", harness.name);
+        assert_eq!(q!(harness, profiles_get_by_id(&old.profile_id)), None, "{}", harness.name);
+        assert_eq!(q!(harness, device_accounts_by_hash(&old.key_hash)), None, "{}", harness.name);
+        assert!(!q!(harness, device_accounts_touch(&old.profile_id, 300)), "{}: it is gone", harness.name);
+        assert!(q!(harness, device_accounts_unused(200)).is_empty(), "{}", harness.name);
+    }
+
+    both_stores!(
+        r10417000_a_device_account_is_named_guest_and_found_by_its_hash,
+        r10417004_a_device_account_is_deleted_only_while_unused,
+    );
+}

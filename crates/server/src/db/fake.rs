@@ -28,8 +28,8 @@ use crate::bots::cosmetics::BotCosmetics;
 use crate::config::PersonaName;
 use crate::config::{
     CODE_ATTEMPT_WINDOW_SECONDS, CODE_ATTEMPTS_PER_IP_PER_HOUR, CODE_ATTEMPTS_PER_PROFILE_PER_HOUR,
-    MIN_ACCOUNT_AGE_YEARS, RATING_DEVIATION_START, RATING_START, RATING_VOLATILITY_START, STARTER_CARDS,
-    TERMS_VERSION, USERNAME_DEFAULT_BASE,
+    DEVICE_USERNAME_BASE, MIN_ACCOUNT_AGE_YEARS, RATING_DEVIATION_START, RATING_START,
+    RATING_VOLATILITY_START, STARTER_CARDS, TERMS_VERSION, USERNAME_DEFAULT_BASE,
 };
 use crate::db::store::{
     ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CardRowsByKey,
@@ -220,6 +220,8 @@ pub struct FakeTables {
     pub runs: crate::runs::RunTables,
     /// R8356000: migration 0124's puzzles, attempts and players; store methods in `crate::puzzles::store`.
     pub puzzles: crate::puzzles::store::PuzzleTables,
+    /// R10417000: `public.device_accounts`; store methods in `crate::device_accounts::store`.
+    pub device_accounts: Vec<crate::device_accounts::store::DeviceAccount>,
     /// SPEC §9.14: `public.bot_tokens`; store methods in `crate::bot_api::store`.
     pub bot_tokens: Vec<crate::bot_api::store::BotToken>,
     /// What Postgres keeps as each ledger row's `bot_token_id`: rows a token's transactions wrote.
@@ -452,6 +454,10 @@ impl FakeData {
             .get("status")
             .map(|value| serde_json::from_value::<ProfileStatus>(value.clone()).expect("a profile status"))
             .unwrap_or(ProfileStatus::Active);
+        let kind = input
+            .get("kind")
+            .map(|value| serde_json::from_value::<ProfileKind>(value.clone()).expect("a profile kind"))
+            .unwrap_or_default();
         let (username_base, key, tag) = match text("username") {
             Some(base) => {
                 let key = match base.split_once(" @") {
@@ -464,12 +470,8 @@ impl FakeData {
                 };
                 (base, key, tag)
             }
-            None => default_username(&self.tables.profiles),
+            None => default_username(&self.tables.profiles, kind),
         };
-        let kind = input
-            .get("kind")
-            .map(|value| serde_json::from_value::<ProfileKind>(value.clone()).expect("a profile kind"))
-            .unwrap_or_default();
         let profile = Profile {
             id: id.clone(),
             kind,
@@ -796,10 +798,15 @@ fn username_tag_for(profiles: &[Profile], profile_id: &str, key: &str) -> Option
 }
 
 /// R1434: a new account's lowest free `Player#n`, as `app.assign_default_username`; not in `profiles` yet.
-fn default_username(profiles: &[Profile]) -> (String, String, Option<i64>) {
-    let key = username_key(USERNAME_DEFAULT_BASE);
+/// R10417000: a device account's `Guest#n`.
+fn default_username(profiles: &[Profile], kind: ProfileKind) -> (String, String, Option<i64>) {
+    let base = match kind {
+        ProfileKind::Device => DEVICE_USERNAME_BASE,
+        ProfileKind::Human | ProfileKind::Bot => USERNAME_DEFAULT_BASE,
+    };
+    let key = username_key(base);
     let tag = lowest_free_tag(profiles, "", &key);
-    (USERNAME_DEFAULT_BASE.to_string(), key, Some(tag))
+    (base.to_string(), key, Some(tag))
 }
 
 fn collection_row<'t>(
@@ -972,35 +979,50 @@ pub fn profiles_create(f: &mut FakeTx<'_>, input: &ProfileCreateInput) -> Result
     }
     // §9.4: an account exists once auth says so, pending until it redeems a code (`resolve_caller`).
     let n = f.guard.next_profile;
-    let (username_base, key, tag) = default_username(&f.tables().profiles);
     let profile = Profile {
-        id: format!("profile-{n}"),
-        kind: ProfileKind::Human,
         user_id: input.user_id.clone(),
         email: input.email.clone(),
+        ..new_profile(
+            f,
+            &format!("profile-{n}"),
+            ProfileKind::Human,
+            input.rating,
+            input.at,
+        )
+    };
+    f.guard.next_profile += 1;
+    f.tables().profiles.push(profile.clone());
+    Ok(profile)
+}
+
+/// A new account's row, not yet in the table: pending, named, with no email.
+pub(crate) fn new_profile(f: &mut FakeTx<'_>, id: &str, kind: ProfileKind, rating: f64, at: i64) -> Profile {
+    let (username_base, key, tag) = default_username(&f.tables().profiles, kind);
+    Profile {
+        id: id.to_string(),
+        kind,
+        user_id: id.to_string(),
+        email: String::new(),
         username_base,
         username_key: key,
         username_tag: tag,
         username_changed_at: None,
         username_prompted: false,
         status: ProfileStatus::Pending,
-        rating: input.rating,
+        rating,
         rating_deviation: RATING_DEVIATION_START,
         rating_volatility: RATING_VOLATILITY_START,
-        random_rating: input.rating,
+        random_rating: rating,
         random_rating_deviation: RATING_DEVIATION_START,
         random_rating_volatility: RATING_VOLATILITY_START,
-        jlards_rating: input.rating,
+        jlards_rating: rating,
         jlards_rating_deviation: RATING_DEVIATION_START,
         jlards_rating_volatility: RATING_VOLATILITY_START,
         in_match_id: None,
-        created_at: input.at,
+        created_at: at,
         picture: None,
         frame: None,
-    };
-    f.guard.next_profile += 1;
-    f.tables().profiles.push(profile.clone());
-    Ok(profile)
+    }
 }
 
 pub fn profiles_set_face(f: &mut FakeTx<'_>, profile_id: &str, patch: &FacePatch) -> Result<(), StoreError> {
@@ -3796,6 +3818,7 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     if keep_only(&mut tables.profiles, |row| row.id != profile_id) == 0 {
         return false;
     }
+    keep_only(&mut tables.device_accounts, |row| row.profile_id != profile_id);
     // A bot's row too.
     keep_only(&mut tables.ladder_bots, |row| row.profile_id != profile_id);
     let tokens: Vec<String> = tables
@@ -4356,7 +4379,7 @@ pub fn bots_create(f: &mut FakeTx<'_>, bot: &NewBot) -> Result<(), StoreError> {
             bot.profile_id
         )));
     }
-    let (username_base, key, tag) = default_username(&tables.profiles);
+    let (username_base, key, tag) = default_username(&tables.profiles, ProfileKind::Bot);
     tables.profiles.push(Profile {
         id: bot.profile_id.clone(),
         kind: ProfileKind::Bot,

@@ -99,6 +99,12 @@ pub struct Env {
     pub ladder_bots: bool,
     /// R9249050: `BATTLEGROUNDS=on`.
     pub battlegrounds: bool,
+    /// R10417000: `GUEST_PLAY=on` opens device accounts.
+    pub guest_play: bool,
+    /// R10417002: `TURNSTILE_SITE_KEY`, the widget's public key.
+    pub turnstile_site_key: Option<String>,
+    /// R10417002: `TURNSTILE_SECRET_KEY`, which checks the widget's tokens. Secret.
+    pub turnstile_secret_key: Option<String>,
     /// R10375003: `JLARDS=on`, which opens Jlore Jlards.
     pub jlards: bool,
     /// `CREATE_ISSUES_TOKEN`: a token that may open issues in `github_issues_repo`, with which the
@@ -168,6 +174,12 @@ impl std::fmt::Debug for Env {
             .field("deployed_commit", &self.deployed_commit)
             .field("ladder_bots", &self.ladder_bots)
             .field("battlegrounds", &self.battlegrounds)
+            .field("guest_play", &self.guest_play)
+            .field("turnstile_site_key", &self.turnstile_site_key)
+            .field(
+                "turnstile_secret_key",
+                &self.turnstile_secret_key.as_ref().map(|_| REDACTED),
+            )
             .field("jlards", &self.jlards)
             .field(
                 "github_issues_token",
@@ -279,6 +291,9 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
     "LADDER_BOTS",
     "BATTLEGROUNDS",
     "JLARDS",
+    "GUEST_PLAY",
+    TURNSTILE_SITE_KEY,
+    TURNSTILE_SECRET_KEY,
     "CREATE_ISSUES_TOKEN",
     "GITHUB_ISSUES_REPO",
     DEV_PROFILE_IDS,
@@ -293,6 +308,8 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
     ENGINE_SECRET_KEYS_OLD,
 ];
 
+pub const TURNSTILE_SITE_KEY: &str = "TURNSTILE_SITE_KEY";
+pub const TURNSTILE_SECRET_KEY: &str = "TURNSTILE_SECRET_KEY";
 pub const ENGINE_SECRET_KEY: &str = "ENGINE_SECRET_KEY";
 /// R8150003: the development lanes' statistics files (`Env::dev_totals_url`).
 pub const DEV_TOTALS_URL: &str = "DEV_TOTALS_URL";
@@ -485,6 +502,24 @@ fn parse_mode_switch(name: &str, mode: &str, value: Option<&str>, problems: &mut
         _ => {
             problems.push(format!(
                 "{name}: whether players can open the {mode} mode. Must be 'on' or 'off' (got {}). Optional; defaults to 'off'.",
+                quoted(raw)
+            ));
+            false
+        }
+    }
+}
+
+/// R10417000: unset or blank is `off`.
+fn parse_guest_play(value: Option<&str>, problems: &mut Vec<String>) -> bool {
+    let Some(raw) = value.filter(|text| is_non_empty(Some(text))) else {
+        return false;
+    };
+    match js_trim(raw) {
+        "on" => true,
+        "off" => false,
+        _ => {
+            problems.push(format!(
+                "GUEST_PLAY: whether a visitor can get a device account without signing up (R10417000). Must be 'on' or 'off' (got {}). Optional; defaults to 'off'.",
                 quoted(raw)
             ));
             false
@@ -794,6 +829,10 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
         &mut problems,
     );
     let jlards = parse_mode_switch("JLARDS", "Jlore Jlards", read("JLARDS"), &mut problems);
+    let guest_play = parse_guest_play(read("GUEST_PLAY"), &mut problems);
+    // R10417002: never a problem, since a missing one closes device accounts and nothing else.
+    let turnstile_site_key = parse_optional_secret(read(TURNSTILE_SITE_KEY));
+    let turnstile_secret_key = parse_optional_secret(read(TURNSTILE_SECRET_KEY));
     let github_issues_token = parse_optional_secret(read("CREATE_ISSUES_TOKEN"));
     let github_issues_repo = parse_github_issues_repo(read("GITHUB_ISSUES_REPO"), &mut problems);
     let dev_profile_ids = parse_dev_profile_ids(read(DEV_PROFILE_IDS)).unwrap_or_else(|problem| {
@@ -859,6 +898,9 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
         deployed_commit: parse_deployed_commit(read("DEPLOYED_COMMIT")),
         ladder_bots,
         battlegrounds,
+        guest_play,
+        turnstile_site_key,
+        turnstile_secret_key,
         jlards,
         github_issues_token,
         github_issues_repo,
