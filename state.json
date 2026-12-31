@@ -19195,10 +19195,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T15:43:49Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-8` (claude, opus) rejected it: `apps/web/src/haptics/haptics.ts:149`: Moving touch() onto pressGap makes the aura's buzz swallow the tile's own press buzz from the same tap, so a legal tile un"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
