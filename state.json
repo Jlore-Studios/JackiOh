@@ -11825,11 +11825,16 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "claude-3",
+      "paused": {
+        "at": "2026-12-31T06:41:12Z",
+        "interrupt": "usage",
+        "provider": "claude-8"
+      },
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-31T00:45:45Z",
       "requested_by": "jgoetzmann-bot",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "52916518886",
       "runs_on": "ubuntu-latest",
       "source": "ci",
