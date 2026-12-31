@@ -10277,24 +10277,31 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9608,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
-      "queued_at": "2026-12-31T08:32:33Z",
+      "queued_at": "2026-12-31T12:12:27Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "52932272841",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-31T08:34:00Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-6",
+        "since": "2026-12-31T12:12:27Z",
+        "until": "2026-12-31T12:42:27Z",
+        "why": "#10340, which it waited behind, closed"
+      },
       "verdict_rounds": 8,
       "votes": {
         "approvals": [
@@ -10315,17 +10322,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          10340
-        ],
-        "ends": "2026-12-31T13:50:47Z",
-        "from_run": "52932272841",
-        "head": "080f3459c0f06b9f1de9f05e29459c7ee71b6b52",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-31T11:50:47Z"
       }
     },
     "10368": {
@@ -36230,8 +36226,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-6",
-      "owner_since": "2026-12-31T05:32:56Z",
-      "owner_why": "its approval shipped `30cab30d85c1`, and the last approver owns the merge, so it fixes what CI found",
+      "owner_since": "2026-12-31T12:12:27Z",
+      "owner_why": "its turn came (#10340, which it waited behind, closed), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-30T04:47:02Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
