@@ -514,7 +514,8 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
         return;
       }
       // R3407002: nor is an entry that plays nothing (a hook's marker).
-      if (signal.kind === "pass") return;
+      // R10440001: nor does a board shown mid-chain end anything.
+      if (signal.kind === "pass" || signal.kind === "show") return;
       if (signal.kind === "start") {
         // R10019000: each entry ends the pop-up before it, so none ever overlaps.
         const [cue] = cuesOf([signal.entry]);

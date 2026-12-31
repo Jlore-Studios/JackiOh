@@ -239,7 +239,10 @@ impl<'a> Tongue<'a> {
     pub fn keyword(self, keyword: &Keyword) -> String {
         match (self, keyword.n()) {
             (Tongue::Chinese, _) => chinese::chinese_keyword(keyword),
-            (Tongue::Other(_), Some(n)) => format!("{} {n}", self.keyword_kind(keyword.kind())),
+            (Tongue::Other(own), Some(n)) => {
+                let space = own.locale.number_space();
+                format!("{}{space}{n}", self.keyword_kind(keyword.kind()))
+            }
             (Tongue::Other(_), None) => self.keyword_kind(keyword.kind()).to_string(),
             (Tongue::English, _) => keyword_key(keyword),
         }

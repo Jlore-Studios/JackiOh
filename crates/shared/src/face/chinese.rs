@@ -206,7 +206,7 @@ pub fn reader_keyword(words: Words, text: &str) -> String {
             .map(|(id, word)| (id.as_str(), word.as_str()))
             .collect(),
     };
-    let space = if words.language.is_some() { " " } else { "" };
+    let space = words.language.map_or("", |own| own.locale.number_space());
     let mut best: Option<(&str, &str)> = None;
     for (id, word) in candidates {
         let named = text == id || text.strip_prefix(id).is_some_and(|rest| rest.starts_with(' '));

@@ -147,6 +147,14 @@ pub enum Whose {
     NoWayIn,
 }
 
+/// Whether `address` is of the stand-ins' `domain`, which is empty where none is set.
+pub fn is_of(address: &str, domain: &str) -> bool {
+    !domain.is_empty()
+        && address
+            .rsplit_once('@')
+            .is_some_and(|(_, of)| of.eq_ignore_ascii_case(domain))
+}
+
 fn whose(answer: &Value) -> Result<Whose, Silent> {
     match (answer["error"].as_str(), answer.get("sub")) {
         (Some(TWO_ACCOUNTS), _) => Ok(Whose::Two),
@@ -235,9 +243,7 @@ impl Login {
 
     /// Whether `address` is in the stand-ins' domain at all, which no person's own address is.
     pub fn is_stand_in(&self, address: &str) -> bool {
-        address
-            .rsplit_once('@')
-            .is_some_and(|(_, domain)| domain.eq_ignore_ascii_case(&self.domain))
+        is_of(address, &self.domain)
     }
 
     /// The address the login signs this person in with.

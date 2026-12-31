@@ -155,6 +155,20 @@ describe("R9600000 the country's offer", () => {
     expect(getLocale()).toBe("en");
   });
 
+  it("R9600000 an English browser in Taiwan, Hong Kong or Macao is offered Traditional Chinese", async () => {
+    await act(() => initLocale());
+    for (const country of ["TW", "HK", "MO"]) {
+      resetLanguageOfferForTests();
+      from(country);
+      const tag = offered();
+      await ask();
+      await waitFor(() => {
+        expect(tag(), country).toBe("zh-TW");
+      });
+    }
+    expect(getLocale()).toBe("en");
+  });
+
   it("R9600000 an English browser in Vietnam is offered Vietnamese", async () => {
     from("VN");
     const tag = offered();
