@@ -76708,7 +76708,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10668": {
+        "at": "2026-12-31T21:02:51Z",
+        "why": "Spec 18.12 (spec/18-battlegrounds.md:253) says puzzle commands exist with no screen yet, and the gap is real: call.rs:57-68 has PuzzleVerdict, battlegrounds.test.ts:39 holds it, with no server puzzle route and no puzzle screen under apps/web/src/battlegrounds/."
+      }
+    },
     "auto_approved": [
       "2026-12-30T22:02:11Z",
       "2026-12-30T22:02:31Z",
