@@ -15293,6 +15293,8 @@
       }
     },
     "10530": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T05:31:25Z",
@@ -15306,8 +15308,11 @@
         "trail": "\\nn=0\\nfor\u2026\n- Bash: {\"command\": \"cat > /tmp/w/jb.py <<'E'\\nimport json\\nP=json.load(open('/tmp/w/pairs.json'))\\nR={285:('\\u30d7\\u30ec\\u30a4\\u3057\\u3066\\u3044\\u305f\\u306a\\u3089','\\u81ea\\u5206\\u304c\\u30d7\\u30ec\\u30a4\\u305\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='e2e/cypress/component/languages.cy.tsx'; t=open(p).read()\\ndef s(a,b):\\n global t; assert t.count(a)==1,(a,t.count(a)); t=t.replace(a,b)\\ns('import korean from \\\"../.\u2026\n- Bash: {\"command\": \"F=crates/cards/languages/ja.yaml\\nsed -i 's/\\u30af\\u30a8\\u30b9\\u30c8\\u306b\\u65c5\\u7acb\\u3061\\u3001/\\u30af\\u30a8\\u30b9\\u30c8\\u306b\\u4e57\\u308a\\u51fa\\u3057\\u3001/g; s/\\uff1a1\\u30bf\\u30fc\\u\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/cards/languages/ja.yaml'; t=open(p).read()\\nfor a,b in [(\\\"\\u3053\\u306e\\u30bf\\u30fc\\u30f3\\u306b\\u30d7\\u30ec\\u30a4\\u3057\\u305f\\u30e6\\u30cb\\u30c3\\u30c8\\u4ee5\\u59\u2026\n- Bash: {\"command\": \"sed -n '/## What Japanese taught/,/## What Portuguese/p' docs/i18n.md | tail -8; grep -n \\\"Inside\\\\|a runner with no Japanese\\\" docs/i18n.md; git -C . status --short\"}\n- said: The export check now passes twice with no diff, and all 39 picture specs pass with a Japanese font installed. Next I'll look at the pictures themselves.\n- Bash: {\"command\": \"cd e2e/artifacts/component/screenshots/languages.cy.tsx/languages && python3 -c \\\"\\nfrom PIL import Image\\nims=[Image.open(f'ja-{n}-phone.png') for n in('board','deckbuilder','settings-g\u2026\n- Read: {\"file_path\": \"/tmp/w/ja-board-desktop.png\"}\n- Read: {\"file_path\": \"/tmp/w/ja-cards-270.png\"}\n- Read: {\"file_path\": \"/tmp/w/ja-deckbuilder-desktop.png\"}\n- Read: {\"file_path\": \"/tmp/w/ja-settings-visuals-desktop.png\"}\n- Read: {\"file_path\": \"/tmp/w/ja-cards-170.png\"}\n- Bash: {\"command\": \"F=crates/cards/languages/ja.yaml\\ngrep -oP '.{6}\\u6bb5\\u968e.{6}' $F | sort | uniq -c | sort -rn | head -40; grep -oP '(\\u30af\\u30a8\\u30b9\\u30c8\\uff1a)?\\u30b9\\u30c6\\u30fc\\u30b8.{3}' $F |\u2026\n- Read: {\"file_path\": \"/tmp/w/shape.png\"}\n- Read: {\"file_path\": \"/tmp/w/ja-board-phone.png\"}\n- Read: {\"file_path\": \"/tmp/w/ja-deckbuilder-phone.png\"}\n- Read: {\"file_path\": \"/tmp/w/ja-settings-gameplay-phone.png\"}\n- said: The shapes differ as they should (compare \u76f4 and \u9aa8 in the ja and zh-CN rows). One thing is cut on the phone: the deck builder's search hint. I'll shorten it, then finish the docs.\n- Bash: {\"command\": \"F=crates/cards/languages/ja.yaml\\nsed -i 's/\\u30af\\u30a8\\u30b9\\u30c8\\uff1a\\u6bb5\\u968e/\\u30af\\u30a8\\u30b9\\u30c8\\uff1a\\u30b9\\u30c6\\u30fc\\u30b8/g; s/\\u30af\\u30a8\\u30b9\\u30c8\\u306e\\u73fe\\u5\u2026\n- Bash: {\"command\": \"sed -i 's/\\\"\\u540d\\u524d\\u30fb\\u30c6\\u30ad\\u30b9\\u30c8\\u30fb\\u30ad\\u30fc\\u30ef\\u30fc\\u30c9\\u30fb\\u30bf\\u30b0\\u3067\\u691c\\u7d22\\u2026\\\"/\\\"\\u540d\\u524d\\u30fb\\u30c6\\u30ad\\u30b9\\u30c8\\u30fb\\\u2026\n- Bash: {\"command\": \"(pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo web-tc $?) & (pnpm --dir e2e typecheck:component > /tmp/tc2.log 2>&1; echo e2e-tc $?) & (pnpm exec eslint apps/web/src/i18n apps/w\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport sys,re;sys.path.insert(0,'/tmp/w')\\nfrom pairs import *\\nC=y['cards']\\n# list names to pick replaced jokes from\\nfor i,o in E.items():\\n if i in C and '-t-' not i\u2026\n- Bash: {\"command\": \"tail -4 /tmp/tc.log | cut -c1-200; pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo web-tc $?; tail -3 /tmp/tc.log\", \"timeout\": 400000}\n- Bash: {\"command\": \"(pnpm --dir apps/web exec vitest run > /tmp/vt.log 2>&1; grep -E \\\"FAIL|Tests |Test Files|Duration\\\" /tmp/vt.log | head -30)\", \"timeout\": 600000}\n- Bash: {\"command\": \"f=$(ls -t /home/runner/work/_temp/work/.logins/claude-3/claude/projects/*/*/tool-results/bunzv3c2c.txt | head -1); python3 - \\\"$f\\\" <<'E'\\nimport sys,re\\nt=open(sys.argv[1]).read().split\u2026\n- Bash: {\"command\": \"grep -n \\\"heap\\\\|FATAL\\\\|GCs\\\" /tmp/tc.log | cut -c1-220; grep -n '\\\"typecheck' apps/web/package.json; grep -rn \\\"max-old-space\\\" .github/workflows/*.yml apps/web/package.json package.js\u2026\n- Bash: {\"command\": \"cp .bot-notes.md /tmp/w/n; echo \\\"- (run 3) all checks green except web tsc (heap OOM on this runner, retry with NODE_OPTIONS=--max-old-space-size=6144) and full vitest running.\\\" >> .bo\u2026\n- Bash: {\"command\": \"for i in $(seq 1 55); do pgrep -f \\\"vitest run\\\" >/dev/null || break; sleep 10; done; grep -E \\\"FAIL|Tests |Test Files|Duration\\\" /tmp/vt.log | sort | uniq -c | head -30\", \"timeout\": 590\u2026\n- Bash: {\"command\": \"sed -n 1,60p bot/web-gate.mjs; tail -c 400 /tmp/vt.log; grep -c \\\"\\u2713\\\" /tmp/vt.log; grep -E \\\"\\u2717|\\u00d7 |FAIL\\\" /tmp/vt.log | head; grep -n \\\"shard\\\" .github/workflows/ci.yml | h\u2026\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=6144 pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo web-tc $?; tail -3 /tmp/tc.log\", \"timeout\": 500000}\n- Bash: {\"command\": \"node bot/web-gate.mjs --list $(git diff --name-only origin/main; ) > /tmp/w/list.txt 2>&1; wc -l /tmp/w/list.txt; head -5 /tmp/w/list.txt\\n(cd apps/web && grep -rlE \\\"setLocale|LOCALES|l\u2026\n- Bash: {\"command\": \"(node bot/web-gate.mjs origin/main > /tmp/wg.log 2>&1; echo \\\"exit $?\\\" >> /tmp/wg.log)\", \"timeout\": 2700000, \"run_in_background\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9671/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/ja-deckbuilder-phone.png\"}\n- Bash: {\"command\": \"sleep 540; tail -3 /tmp/wg.log | cut -c1-200\", \"timeout\": 590000}\n- Bash: {\"command\": \"for i in $(seq 1 57); do grep -q '^exit' /tmp/wg.log && break; sleep 10; done; grep -E \\\"FAIL|Tests |Test Files|^exit|AssertionError\\\" /tmp/wg.log | head -20; ps aux | grep -c \\\"[v]itest\u2026\n- Bash: {\"command\": \"for i in $(seq 1 57); do grep -q '^exit' /tmp/wg.log && break; sleep 10; done; grep -E \\\"FAIL|Tests |Test Files|^exit|AssertionError\\\" /tmp/wg.log | head -20; ps -o etime,args -C node | \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Japanese, every card, and the language goes live\"} --> Japanese is now on. All 2,005 cards and tokens have a Japanese name and, where they have rules text, both faces. A browser set to Japanese opens in it, and anyone else can pick \u65e5\u672c\u8a9e from the list. Fl\u2026"
       },
       "issue": 9671,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T07:29:47Z",
         "from_run": "52909118284",
         "gates": [
           {
@@ -15442,7 +15447,14 @@
         "source": "build",
         "until": "2026-12-31T07:58:21Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-31T07:28:21Z",
+      "run_id": "pending:f1cc983c-1798702142",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T07:29:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43903,9 +43915,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T07:18:06Z",
+    "at": "2026-12-31T07:29:47Z",
     "url": "",
-    "what": "suggestions (rules) on muse-2"
+    "what": "review #10530 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-31T07:17:56Z",
