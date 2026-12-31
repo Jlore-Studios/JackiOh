@@ -21088,6 +21088,8 @@
       }
     },
     "10658": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T19:57:33Z",
@@ -21101,8 +21103,11 @@
         "trail": "- Bash: {\"command\": \"sed -n '/## State/,$p' .bot-notes.md | head -40; tail -60 .bot-journal.md; git status --short; git diff 8344102a1 -- crates/server/src crates/server/migrations\"}\n- Bash: {\"command\": \"cat crates/server/src/seats.rs; ls crates/server/migrations | tail -4; cat spec/rulings/R10639000.md spec/pending/10639.md\"}\n- Bash: {\"command\": \"git diff 8344102a1 -- crates/server/src/seats.rs | head -c 28000\"}\n- Bash: {\"command\": \"git diff 8344102a1 -- crates/server/src crates/server/migrations ':!crates/server/src/seats.rs' | head -c 29000\"}\n- Bash: {\"command\": \"cat spec/rulings/R10639000.md spec/pending/10639.md; tail -5 crates/server/src/db/migrate.rs; git log --oneline -3; git fetch -q origin main 2>/dev/null; git log --oneline HEAD..origin/m\u2026\n- Bash: {\"command\": \"grep -rn \\\"\\\\.reserve(\\\\|admit_visitors\\\" crates/server/src | grep -v \\\"^crates/server/src/seats.rs:1[2-9]\\\"; sed -n 1085,1175p crates/server/src/api/queue.rs; echo =======; sed -n 1235,\u2026\n- Bash: {\"command\": \"(cargo test --color never -p jackioh-server --lib --test server --test server_store -- r10639000 r10417 r10418 r10419 r1523000 migrations 2>&1 | grep -E \\\"^test |^error|test result|panic\u2026\n- Bash: {\"command\": \"git diff 8344102a1 -- crates/server/tests/api crates/server/tests/store docs crates/server/README.md spec crates/server/tests/sql| head -c 29500\"}\n- Bash: {\"command\": \"sed -n 1645,1668p crates/server/src/api/queue.rs; sed -n 165,195p crates/server/src/api/series.rs; grep -n -i \\\"visitor\\\\|casual\\\" crates/server/src/api/queue.rs | head -60; git diff 834\u2026\n- said: The branch matches the plan, and I found no defect in the diff. It has since merged `main`, so I'm re-running the checks on the merged tree.\n- Bash: {\"command\": \"O=/tmp/claude-1001/-home-runner-work--temp-work-item-10639/ad9dfb3d-1506-4289-bbf7-6fbddddc58a9/tasks/bwsb1n146.output; for i in $(seq 1 115); do grep -q \\\"fmt ok\\\" $O && break; sleep 5;\u2026\n- Bash: {\"command\": \"for c in \\\"spec check\\\" \\\"comments check\\\" \\\"patches check\\\" \\\"catalog check\\\"; do cargo run -q --release -p jackioh-tools -- $c 2>&1 | tail -2; echo \\\"$c -> ${PIPESTATUS[0]}\\\"; done; ca\u2026\n- Bash: {\"command\": \"(cargo test --color never -p jackioh-scans 2>&1 | grep -E \\\"test result|FAILED|panicked\\\"; sh crates/server/tests/sql/run.sh >/tmp/sql.log 2>&1; echo \\\"sql $?\\\"; grep R10639000 /tmp/sql.\u2026\n- said: Noted. I ran clippy alongside the scans build, so they probably waited on the same cargo lock. I'll check where each one is before starting anything else.\n- Bash: {\"command\": \"T=/tmp/claude-1001/-home-runner-work--temp-work-item-10639/ad9dfb3d-1506-4289-bbf7-6fbddddc58a9/tasks; tail -5 $T/b3iwuv7r5.output; echo ---; cat $T/bph803cnd.output; echo ---; tail -3 /\u2026\n- Bash: {\"command\": \"pkill -f \\\"cargo test --color never -p jackioh-scans\\\"; sleep 1; pgrep -af \\\"sql/run.sh|db/run.sh|jackioh-scans\\\" ; docker ps -a --format '{{.Names}} {{.Status}}'; grep -nE \\\"CONTAINER=|\u2026\n- said: The containers and ports differ, and clippy has finished, so the cargo lock is free. I'll run all three at once.\n- Bash: {\"command\": \"T=/tmp/claude-1001/-home-runner-work--temp-work-item-10639/ad9dfb3d-1506-4289-bbf7-6fbddddc58a9/tasks; tail -3 $T/b3iwuv7r5.output\\n(sh crates/server/tests/sql/run.sh >/tmp/sql.log 2>&1;\u2026\n- Bash: {\"command\": \"for i in $(seq 1 115); do [ \\\"$(cat /tmp/sql.log /tmp/db.log /tmp/scans.log 2>/dev/null | grep -cE '^(sql|db|scans) exit')\\\" = 3 ] && break; sleep 5; done; T=/tmp/claude-1001/-home-runne\u2026\n- said: SQL and scans pass. The output has no `db exit` line and no clippy result though, so I need to see both before counting them as passed.\n- Bash: {\"command\": \"T=/tmp/claude-1001/-home-runner-work--temp-work-item-10639/ad9dfb3d-1506-4289-bbf7-6fbddddc58a9/tasks; grep -aE \\\"Finished|^clippy|^error|^warning\\\" $T/b3iwuv7r5.output | cut -c1-200; ec\u2026\n- Bash: {\"command\": \"cargo clippy --color never -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -3; echo \\\"clippy ${PIPESTATUS[0]}\\\"\", \"timeout\": 600000}\n- said: Clippy is clean. The database script runs its shards once per database kind, and the second kind is on its last shard.\n- Bash: {\"command\": \"docker rm -f jackioh-pg-test >/dev/null; for i in $(seq 1 110); do grep -aq '^db exit' /tmp/db.log && break; sleep 5; done; grep -aE \\\"^db exit|FAILED|panicked|^!!!\\\" /tmp/db.log; grep -\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: guest places in games are shared fairly between networks\"} --> Everyone who plays as a visitor now takes one of the 40 guest places: device accounts, and signed-up accounts that aren't active yet. One network can hold at most 10 of them. The new ruling \u2026"
       },
       "issue": 10639,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T20:51:55Z",
         "from_run": "53029295715",
         "gates": [
           {
@@ -21221,7 +21226,14 @@
         "source": "build",
         "until": "2026-12-31T21:20:45Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-31T20:50:45Z",
+      "run_id": "pending:0f9e11c9-1798750276",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T20:51:55Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50033,9 +50045,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T20:48:09Z",
+    "at": "2026-12-31T20:51:55Z",
     "url": "",
-    "what": "build #10641 on claude-3"
+    "what": "review #10658 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-31T20:43:44Z",
