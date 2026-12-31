@@ -16399,6 +16399,28 @@
         "why": "no line of the rule holds: three entries in two web dictionaries and a test guard, 3 files, with no engine, AI, cross-crate or migration change"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10553,
+          10530,
+          10448,
+          10367,
+          10340,
+          10328,
+          10327,
+          10379
+        ],
+        "building": [
+          10379
+        ],
+        "ends": "2026-12-31T13:05:29Z",
+        "paths": [
+          "apps/web/src/i18n/i18n.test.ts",
+          "apps/web/src/i18n/es.json",
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-31T11:05:29Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-31T10:47:13Z",
