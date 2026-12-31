@@ -13792,6 +13792,13 @@
     "10502": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T03:17:33Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: a refactor inside crates/server only (4 source files, 3 test files, 1 ruling note), with no engine, AI, cross-crate or migration change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
