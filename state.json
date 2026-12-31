@@ -44628,17 +44628,13 @@
     "what": "review #10531 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-31T07:50:33Z",
+    "at": "2026-12-31T08:07:58Z",
     "notes": [
-      "delivered build #10526 on muse-3 (run 52919702272): built",
-      "delivered build #10429 on claude-8 (run 52916366129): built",
-      "started review #10537 on claude-8 (run 52927528009)",
-      "started review #10535 on muse-3 (run 52927657505)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` it refused a call; its limit resets at 2026-12-31T09:10:00Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9972 behind #10535 (`spec/18-battlegrounds.md`), until 03:05 at most; #10418 behind #10448 and #10507 (`crates/shared/src/host/duel.rs`, `crates/shared/tests/duel.rs`, `docs/v0.3.0/SURFACE.md` and 1 more), until 03:05 at most; #10423 behind #10311, #10327, #10328, #10340, #10367 and #10530 (`apps/web/index.html`), until 03:06 at most; #10511 behind #10311, #10327, #10328, #10340, #10367, #10448, #10530 and #10531 (`apps/web/src/game/Hand.tsx`, `apps/web/src/i18n/i18n.test.ts`), until 02:08 at most; #10512 behind #10507 and #10531 (`apps/web/src/game/Board.tsx`, `apps/web/src/game/Hand.tsx`, `apps/web/src/jlards/Purse.tsx` and 1 more), until 02:09 at most; #10521 behind #10448 (`crates/scans/tests/acceptance.rs`, `docs/ADDING_CARDS.md`), until 02:57 at most",
-      "#10534: typed it Task",
-      "#10533: typed it Task",
-      "#10532: typed it Task",
-      "runner gate: started 1 of 1 waiting run(s) (run 52927314162 on bot/issue-10429, 44 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #10519 on claude-7 (run 52924521058): approved",
+      "delivered revise #10328 on claude-7 (run 52920932085): built",
+      "started review #10328 on claude-7 (run 52929823120)",
+      "started review #10531 on claude-7 (run 52929962555)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` it refused a call; its limit resets at 2026-12-31T09:10:00Z; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9972 behind #10535 (`spec/18-battlegrounds.md`), until 03:05 at most; #10418 behind #10448 and #10507 (`crates/shared/src/host/duel.rs`, `crates/shared/tests/duel.rs`, `docs/v0.3.0/SURFACE.md` and 1 more), until 03:05 at most; #10423 behind #10311, #10327, #10328, #10340, #10367 and #10530 (`apps/web/index.html`), until 03:06 at most; #10521 behind #10448 (`crates/scans/tests/acceptance.rs`, `docs/ADDING_CARDS.md`), until 02:57 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -45362,7 +45358,7 @@
     "52929823120": "2026-12-31T08:16:14Z",
     "52929962555": "2026-12-31T08:17:15Z"
   },
-  "loop_tick": "2026-12-31T07:50:33Z",
+  "loop_tick": "2026-12-31T08:07:58Z",
   "machine_disk": {
     "issue": null,
     "reading": {
