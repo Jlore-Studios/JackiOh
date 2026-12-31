@@ -2,9 +2,8 @@
 //! Classic+ #27's shape: "replace your hand with the perfect hand, then replenish your mana".
 //!
 //! The pool is pinned to this file's cards and the vanilla Core units, so each ranking states a fixed state
-//! and pool, not the scorer's weights. It spans every shipping set (R1446): seven Core, Classic and Classic+
-//! cards, a radiant-only body per `SHIPPED_SETS` entry, and an unshipped set's giant, kept out. Core #97's
-//! scorer is reused. Defs are `ph-`, from 4901.
+//! and pool, not the scorer's weights. It spans every shipping set (R1446), an unshipped set's giant kept
+//! out. Core #97's scorer is reused. Defs are `ph-`, from 4901.
 
 use std::cmp::Ordering;
 

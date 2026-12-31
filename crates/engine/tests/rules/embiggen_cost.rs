@@ -1,8 +1,8 @@
 //! #492, R81: the view's `embiggenCost` is what a play at the embiggen price then charges.
 //!
 //! An "A embiggen B" card in the viewer's hand carries `cost` and `embiggenCost` from the play's pricing
-//! function, so the client never prices (CLAUDE.md rule 7); `crates/cards/tests/cross/embiggen_choices.rs`
-//! proves the real cards.
+//! function, so the client never prices (CLAUDE.md rule 7). Real cards:
+//! `crates/cards/tests/cross/embiggen_choices.rs`.
 //!
 //! R5109000: the Embiggened price is the normal finished price plus the premium (B − A): every rung of R65
 //! and R455 moves both.
@@ -18,7 +18,6 @@ use crate::rules::fixtures::play_pipeline_b::{embiggen_field, only, pb_playing};
 const BASE: i32 = 2;
 const EMBIGGEN: i32 = 4;
 
-/// A case's price changes: `cost_override`, `cost_mod` and p1's player modifiers.
 struct Prices {
     name: &'static str,
     cost_override: Option<i32>,
@@ -102,7 +101,7 @@ fn cases() -> Vec<Prices> {
     ]
 }
 
-/// p1's main phase, the fixture in hand on the asked face with the case's prices, and `mana`.
+/// p1's main phase with `mana`, the fixture in hand at the case's prices.
 fn holding(prices: &Prices, radiant: bool, mana: i32) -> (GameState, String) {
     let mut state = pb_playing("embiggen-cost");
     let card = only(&in_hand(&mut state, &embiggen_field().id, P1, 1));
@@ -151,7 +150,6 @@ fn play(state: &GameState, id: &str, embiggen: bool) -> ReduceResult {
     )
 }
 
-/// An accepted play's charge: its `cardPlayed`'s `costPaid`, and the mana it took.
 fn charged(before: &GameState, result: &ReduceResult) -> (i32, i32) {
     assert_eq!(result.error, None, "the play is accepted");
     let paid = result
@@ -166,7 +164,6 @@ fn charged(before: &GameState, result: &ReduceResult) -> (i32, i32) {
     (paid, spent)
 }
 
-/// The prices `legal_actions` offers the card at, as its plays' `embiggen` flags.
 fn offered(state: &GameState, id: &str) -> Vec<Option<bool>> {
     let mut flags: Vec<Option<bool>> = plays_in(state, P1, id)
         .into_iter()
@@ -179,7 +176,7 @@ fn offered(state: &GameState, id: &str) -> Vec<Option<bool>> {
     flags
 }
 
-/// R5109000's drift cases: each rung's Embiggened price is the normal plus EMBIGGEN − BASE.
+/// R5109000: each rung's Embiggened price is the normal plus EMBIGGEN − BASE.
 fn r5109000_cases() -> Vec<Prices> {
     const PREMIUM: i32 = EMBIGGEN - BASE;
     let set_to = |price: i32| ModifierKind::CostRule {
@@ -325,7 +322,7 @@ fn r81_embiggen_cost_rides_only_the_viewers_own_hand_cards_with_an_embiggen_pric
     ));
     assert_eq!(shown(&state, P2, &id), None);
 
-    // R434: at game over p2 reads p1's hand in full, still without embiggenCost.
+    // R434: at game over p2 reads p1's whole hand, still without embiggenCost.
     let over = act(&state, json!({ "type": "concede", "playerId": "p2" }));
     assert!(over.result.is_some());
     let revealed = shown(&over, P2, &id).expect("the hand is revealed at the end");

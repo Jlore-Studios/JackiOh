@@ -2,6 +2,7 @@
 //! joined, set, readied and started over HTTP, each change told to its people over `/ws/social`. Every write is a
 //! compare-and-set on the revision it read, and a member's own refusal is `409 conflict` with `details.reason`.
 
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -12,23 +13,22 @@ use jackioh_run::config::{BG_BOT_NOISE, BG_SEATS_MAX, BG_SEATS_MIN};
 use jackioh_shared::host::battlegrounds::{BgLobbySeatView, BgLobbyView};
 
 use crate::actor::contracts::one_tx;
+use crate::actor::rooms::{CodeScript, ScriptedRoomCodes, mint_room, script_codes_in};
 use crate::api::collection::caller_profile;
-use crate::api::crypto::random_code;
 use crate::api::decks::{assert_free_to_play, seat_refusal};
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as json_response, ok, str};
 use crate::app::{App, now_ms};
 use crate::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
 use crate::battlegrounds::store::BgSeatRow;
 use crate::battlegrounds::{Player, bot_names, ensure_open, start_lobby};
-use crate::config::{
-    BG_LOBBY_PATH, BG_LOBBY_TTL_MS, LOBBY_READ_ATTEMPTS, ROOM_CODE_LENGTH, ROOM_CODE_MINT_ATTEMPTS,
-};
+use crate::config::{BG_LOBBY_PATH, BG_LOBBY_TTL_MS, LOBBY_READ_ATTEMPTS, ROOM_CODE_MINT_ATTEMPTS};
 use crate::db::store::{StoreResult, Tx};
 use crate::duos::rooms::code_of;
 use crate::lobby::{changed, conflict};
 use crate::seats::Taken;
 use crate::social::friends::are_friends;
 use crate::social::live::{nudge_battlegrounds_lobby, send_battlegrounds_invite};
+use crate::social::presence::{Status, standings};
 use crate::social::{PlayerRef, no_content, not_found};
 
 /// Unknown, expired, blocked, and to a member's route not theirs: one answer (§9.4).
@@ -320,6 +320,16 @@ async fn assert_in_none(app: &App, profile_id: &str) -> Result<(), ApiError> {
     if open { Err(in_lobby()) } else { Ok(()) }
 }
 
+thread_local! {
+    static SCRIPTED_CODES: CodeScript = const { RefCell::new(None) };
+}
+
+/// The codes the next Battlegrounds lobbies mint, in tests: `actor/rooms.rs`'s script for 1v1 rooms,
+/// as `duos/rooms.rs` keeps one for co-op rooms and `lobby` one for private lobbies.
+pub fn script_lobby_codes(codes: &[&str]) -> ScriptedRoomCodes {
+    script_codes_in(&SCRIPTED_CODES, codes)
+}
+
 /// `POST /api/battlegrounds/lobbies` `{seats?, pace?}`, `201 {code, link}`: `BG_SEATS_MAX` seats and the normal
 /// pace unless it says.
 pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
@@ -343,27 +353,42 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
         ready: false,
         joined: 0,
     });
-    for _attempt in 0..ROOM_CODE_MINT_ATTEMPTS {
-        lobby.code = random_code(ROOM_CODE_LENGTH);
+    // Each attempt builds its lobby from the base with the new code, so a taken code leaves the
+    // caller's lobby untouched; the block moves only shared references, so the closure stays callable.
+    let base = &lobby;
+    let minted = mint_room(&SCRIPTED_CODES, |code| async move {
+        let mut lobby = base.clone();
+        lobby.code = code;
         let mut tx = app.db.begin(None).await?;
         match tx.bg_lobbies_create(&lobby).await? {
-            BgLobbyWrite::Changed => continue,
-            outcome => written(outcome)?,
+            // Taken: the transaction drops, uncommitted.
+            BgLobbyWrite::Changed => Ok(None),
+            BgLobbyWrite::Done => {
+                tx.commit().await?;
+                Ok(Some(lobby))
+            }
+            // A refusal, not a taken code: `written` ends the request, with no retry.
+            outcome => {
+                written(outcome)?;
+                Ok(None)
+            }
         }
-        tx.commit().await?;
-        tracing::info!(event = "battlegrounds.lobby.created", code = %lobby.code, hostProfileId = %profile.id);
-        return Ok(json_response(
-            201,
-            json!({ "code": lobby.code, "link": link_of(&lobby.code) }),
+    })
+    .await?;
+    let Some(lobby) = minted else {
+        tracing::error!(
+            event = "battlegrounds.lobby.code.exhausted",
+            attempts = ROOM_CODE_MINT_ATTEMPTS
+        );
+        return Err(ApiError::new(
+            ApiErrorCode::Unavailable,
+            "we couldn't make a lobby code; try again",
         ));
-    }
-    tracing::error!(
-        event = "battlegrounds.lobby.code.exhausted",
-        attempts = ROOM_CODE_MINT_ATTEMPTS
-    );
-    Err(ApiError::new(
-        ApiErrorCode::Unavailable,
-        "we couldn't make a lobby code; try again",
+    };
+    tracing::info!(event = "battlegrounds.lobby.created", code = %lobby.code, hostProfileId = %profile.id);
+    Ok(json_response(
+        201,
+        json!({ "code": lobby.code, "link": link_of(&lobby.code) }),
     ))
 }
 
@@ -582,7 +607,8 @@ pub async fn ready(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `POST /api/battlegrounds/lobbies/:code/invite` `{profileId}`, any member's to a friend no member is blocked
-/// from, `204`: a frame over `/ws/social`, on the challenges' hourly allowance (R3730005).
+/// from, `204`: a frame over `/ws/social`, on the challenges' hourly allowance (R3730005). A friend in a
+/// game is refused `busy`, one offline `offline`, with a challenge's words (R10542000).
 pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_profile(&req)?;
@@ -595,8 +621,21 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
         .into_iter()
         .map(|member| (member.to_string(), friend_id.clone()))
         .collect();
-    let welcome = one_tx!(app.db, Some(&profile.id), |t| {
-        are_friends(&mut t, &profile.id, &friend_id).await? && t.blocks_between_many(&pairs).await?.is_empty()
+    let (welcome, status) = one_tx!(app.db, Some(&profile.id), |t| {
+        let welcome = are_friends(&mut t, &profile.id, &friend_id).await?
+            && t.blocks_between_many(&pairs).await?.is_empty();
+        let status = if welcome {
+            match t.profiles_get_by_id(&friend_id).await? {
+                Some(friend) => standings(&mut t, app, &profile.id, std::slice::from_ref(&friend))
+                    .await?
+                    .get(&friend_id)
+                    .map(|standing| standing.status),
+                None => None,
+            }
+        } else {
+            None
+        };
+        (welcome, status)
     })?;
     if !welcome {
         return Err(not_found("that player isn't your friend"));
@@ -606,6 +645,11 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     }
     if lobby.empty_seat().is_none() {
         return Err(full());
+    }
+    match status {
+        Some(Status::Online) => {}
+        Some(Status::InMatch) => return Err(conflict("busy", "They're playing a game right now.")),
+        _ => return Err(conflict("offline", "They're not online.")),
     }
     let from = serde_json::to_value(PlayerRef::of(&profile))
         .map_err(|error| ApiError::internal(error.to_string()))?;

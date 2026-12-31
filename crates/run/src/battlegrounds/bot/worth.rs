@@ -274,8 +274,12 @@ impl Bot<'_> {
     pub(super) fn weakest(&self, played: &BgCardView) -> Option<(i32, &BgCardView)> {
         let behind = played.flexible || self.steps_back().is_some();
         let front = |card: &BgCardView| self.own.board.iter().flatten().any(|held| held.uid == card.uid);
-        let gives_way = self.units().filter(|card| behind || front(card));
-        best(gives_way.map(|card| {
+        self.least_missed(|card| behind || front(card))
+    }
+
+    /// The Unit it would miss least of those that `may` go, and how much.
+    pub(super) fn least_missed(&self, may: impl Fn(&BgCardView) -> bool) -> Option<(i32, &BgCardView)> {
+        best(self.units().filter(|card| may(card)).map(|card| {
             let sold = Scene {
                 this: Some(card),
                 ..Scene::default()
@@ -949,6 +953,7 @@ impl Bot<'_> {
         BG_UNIT_PRICE * BG_BOT_GOLD + BG_BOT_CARD.0 + BG_BOT_CARD.1 * above
     }
 
+    /// A pick of one of several is an option over them, so never worth less than nothing (R10483000).
     fn pick_worth(&self, pick: &BgPick) -> i32 {
         let tier = match pick.tiers {
             BgTiers::Tavern => self.seat.tier,
@@ -960,6 +965,7 @@ impl Bot<'_> {
             BgKind::Unit => self.drawn(tier) + perfect,
             BgKind::Spell | BgKind::Backrow => self.drawn(tier) / 2,
         }
+        .max(0)
     }
 
     /// What `card` gives its neighbor on `side`: the shop's closing gifts, a Taunt's most as it is hit first.

@@ -303,6 +303,8 @@ pub const AUTH_SESSION_OUTAGE_CACHE_SECONDS: i64 = 15;
 /// R3209000: how long R194's in-request session check (and tier 3's lookup by token) waits before the
 /// provider counts as unreachable. The sign-in grant keeps `AUTH_PROVIDER_TIMEOUT_SECONDS`. Server-only.
 pub const AUTH_SESSION_CHECK_TIMEOUT_SECONDS: i64 = 5;
+/// R10222008: the longest a start waits for Amplify to take questions again. Amplify counts them over this long.
+pub const AMPLIFY_BUSY_WAIT_SECONDS: u64 = 10;
 /// R9324000: how long after Amplify last called a session live its player is still known while Amplify does
 /// not answer. A session it was never asked about waits for an answer. Server-only.
 pub const AUTH_SESSION_OUTAGE_GRACE_SECONDS: i64 = 300;

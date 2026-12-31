@@ -15,7 +15,7 @@
 // R7599000: while the game runs, each of the opponent's cards the viewer has seen (`SideView.revealedHand`) is
 // face up where it sits among the backs, read and never played, as R434's are.
 
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { Suspense, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 
 import type { CardView, PlayerId, PlayerView, RevealedHandCard } from "@jackioh/shared";
 
@@ -27,13 +27,17 @@ import type { HandHint, HintView } from "./handHints.ts";
 import { testid, type AnimatingMap, type ClickTarget, type Highlight, type Side } from "./contract.ts";
 import { useLanding } from "./drag/landing.ts";
 import { FOCUS_HOME } from "./focusKeeper.ts";
-import { PremoveMarks } from "../jlards/Premoves.tsx";
+import { PanelErrorBoundary } from "../failed/PanelErrorBoundary.tsx";
+import { premoveMarksChunk } from "../jlards/jlardsChunks.ts";
+import { MarksRetry } from "../jlards/slots.tsx";
 import { usePremoveBoard } from "../jlards/usePremoves.ts";
 import { useHandSpring } from "./handSpring.ts";
 import { revealTestid } from "./reveal.ts";
 import { useSetting } from "../settings/index.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
-import { handPlace } from "./placeWords.ts";
+import { HAND_EMPTY_TEXT, handPlace } from "./placeWords.ts";
+
+export { HAND_EMPTY_TEXT };
 
 export type HandProps = {
   side: Side;
@@ -64,8 +68,6 @@ export type HandProps = {
 export function handCount(hand: CardView[] | { count: number }): number {
   return Array.isArray(hand) ? hand.length : hand.count;
 }
-
-export const HAND_EMPTY_TEXT = "Hand empty";
 
 export function handEmptyTestid(side: Side): string {
   return `hand-empty-${side}`;
@@ -147,7 +149,9 @@ function Hand(props: HandProps): ReactElement {
   // coming back later does not come back lifted.
   if (tapped !== null && !tappedInHand) setTapped(null);
   // Jlore Jlards (JJ9): a queued card stays in the hand, and goes back down among the others.
-  const queued = usePremoveBoard()?.queue.moves.length ?? 0;
+  // #10510: the marks ride the premoves chunk, drawn only where a queue board could mark them.
+  const premoves = usePremoveBoard();
+  const queued = premoves?.queue.moves.length ?? 0;
   const [queuedSeen, setQueuedSeen] = useState(queued);
   if (queuedSeen !== queued) {
     setQueuedSeen(queued);
@@ -225,7 +229,13 @@ function Hand(props: HandProps): ReactElement {
             hintView={yours && view !== undefined ? hintView : undefined}
             hints={yours && view !== undefined ? props.hints : undefined}
           />
-          {yours ? <PremoveMarks at={handTestid} /> : null}
+          {yours && view?.jlards !== undefined && premoves !== null ? (
+            <PanelErrorBoundary load={premoveMarksChunk.load} fallback={(failure) => <MarksRetry failure={failure} />}>
+              <Suspense fallback={null}>
+                <premoveMarksChunk.Screen at={handTestid} />
+              </Suspense>
+            </PanelErrorBoundary>
+          ) : null}
         </div>
       );
     });
@@ -235,7 +245,7 @@ function Hand(props: HandProps): ReactElement {
     <div
       ref={rootRef}
       className={`hand hand-${side}`}
-      data-testid={`hand-${side}`}
+      data-testid={testid.hand(side)}
       data-side={side}
       data-count={count}
       data-empty={count === 0 ? "true" : undefined}
@@ -248,7 +258,7 @@ function Hand(props: HandProps): ReactElement {
     >
       <span className="pile">
         <span className="pile-label">{t("Hand")}</span>
-        <span className="pile-n" data-testid={`hand-count-${side}`}>
+        <span className="pile-n" data-testid={testid.handCount(side)}>
           {formatNumber(count)}
         </span>
         {cap === undefined ? null : (
@@ -257,7 +267,7 @@ function Hand(props: HandProps): ReactElement {
           <BadgeBubble
             note={t("Hand size {cap} for the rest of the game", { cap: formatNumber(cap) })}
             className="pile-cap"
-            data-testid={`hand-cap-${side}`}
+            data-testid={testid.handCap(side)}
             title={t("Hand size {cap} for the rest of the game", { cap: formatNumber(cap) })}
           >
             /{formatNumber(cap)}
@@ -271,7 +281,7 @@ function Hand(props: HandProps): ReactElement {
               count: formatNumber(marked),
             })}
             className="pile-marked"
-            data-testid={`hand-marked-${side}`}
+            data-testid={testid.handMarked(side)}
             title={t("{count} marked: at the start of the caster's next turn, steal each marked card still in the hand", {
               count: formatNumber(marked),
             })}

@@ -15,22 +15,26 @@
   var WAIT_MS = 3000;
   /** `LOCALE_STORAGE_KEY` (i18n/i18n.ts). */
   var LOCALE_KEY = "jackioh.locale";
-  // The English and Chinese sentences, and the Spanish, Indonesian, Korean and French ones (R9591000): zh-CN.json reaches only a
-  // browser that runs the client, so every language the game has switched on (`SHOWN_LOCALES` in i18n/i18n.ts)
+  // The English and Chinese sentences, and the Spanish, Portuguese, Indonesian, Korean, Turkish and French ones (R9591000):
+  // zh-CN.json reaches only a browser that runs the client, so every language the game has switched on (`SHOWN_LOCALES` in i18n/i18n.ts)
   // keeps its line here, with its tag and the starts of the browser's tags that mean it. Whoever switches the
   // next one on adds its line; net/old-browser.test.ts fails on one with none. English is first: it is the fallback.
   var ENGLISH = "Your browser is too old for JackiOh. Update it, or try another one.";
   var CHINESE = "你的浏览器版本太旧，无法运行 JackiOh。请更新浏览器，或换一个试试。";
   var SPANISH = "Tu navegador es demasiado antiguo para JackiOh. Actualízalo o prueba con otro.";
+  var PORTUGUESE = "Seu navegador é antigo demais para o JackiOh. Atualize-o ou tente outro.";
   var INDONESIAN = "Perambanmu terlalu lawas untuk JackiOh. Perbarui, atau coba peramban lain.";
   var KOREAN = "브라우저가 너무 오래되어 JackiOh를 실행할 수 없어요. 업데이트하거나 다른 브라우저를 써 보세요.";
+  var TURKISH = "Tarayıcın JackiOh için çok eski. Onu güncelle veya başka bir tarayıcı dene.";
   var FRENCH = "Ton navigateur est trop ancien pour JackiOh. Mets-le à jour ou essaies-en un autre.";
   var LANGUAGES = [
     { tag: "en", starts: ["en"], text: ENGLISH },
     { tag: "zh-CN", starts: ["zh"], text: CHINESE },
     { tag: "es", starts: ["es"], text: SPANISH },
+    { tag: "pt-BR", starts: ["pt"], text: PORTUGUESE },
     { tag: "id", starts: ["id", "in"], text: INDONESIAN },
     { tag: "ko", starts: ["ko"], text: KOREAN },
+    { tag: "tr", starts: ["tr"], text: TURKISH },
     { tag: "fr", starts: ["fr"], text: FRENCH }
   ];
 

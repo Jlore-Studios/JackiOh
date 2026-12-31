@@ -1,7 +1,7 @@
 //! `view_for`, a player's one window onto a match (SPEC §10.8, BUILD M3-T6).
 //!
-//! The centerpiece: p1's view of p2's full hand, library and face-down traps names none of them, by a
-//! forbidden list taken from the state. The fixtures live here (BUILD §0).
+//! The centerpiece: p1's view names nothing in p2's full hand, library and face-down traps, by a forbidden
+//! list taken from the state. The fixtures live here (BUILD §0).
 
 use jackioh_engine::effects::steal::steal;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -55,7 +55,7 @@ struct Defs {
     /// The two backrow types §10.8 calls "unknown".
     secret_trap: CardDef,
     secret_field_trap: CardDef,
-    /// Under a Stack: dormant (R13, §3.2), and read by both players (R10178000).
+    /// Dormant under a Stack (R13, §3.2), read by both (R10178000).
     buried_unit: CardDef,
     /// In the backrow, public by §10.8.
     public_field: CardDef,
@@ -133,7 +133,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Its rng starts at the state's cursor; the cursor is not written back.
+/// The rng cursor is not written back.
 fn with_sink<T>(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>) -> T) -> T {
     let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
@@ -205,7 +205,7 @@ fn put_in_pile(state: &mut GameState, def_id: &str, player: PlayerId, pile: Zone
     card
 }
 
-/// Nothing services it: this file is about the view (§10.6).
+/// Nothing services it (§10.6).
 fn inert_resume() -> Resume {
     Resume {
         def_id: String::new(),
@@ -256,7 +256,7 @@ mod view_for_10_8_m3_t6 {
         let their_unit = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let their_field = put_at(&mut state, &d.public_field.id, slot(P2, Row::Backrow, 3));
 
-        // §10.3's events are filtered like the zones: a `drawn` of a card now in p2's hand hides it from p1
+        // §10.3's events are filtered like the zones: a `drawn` card now in p2's hand is hidden from p1
         // (§9.1, §10.8's "last N events").
         let drawn = their_hand[0].clone();
         state.applied = vec![AppliedAction {
@@ -310,7 +310,7 @@ mod view_for_10_8_m3_t6 {
         assert_eq!(view.opponent.hand, HandView::Count { count: HAND_CAP });
         assert_eq!(view.you.library_count, state.players.p1.library.len() as i32);
         assert_eq!(view.opponent.library_count, their_library.len() as i32);
-        // Units are public; traps are markers, the Field Spell is not.
+        // Traps are markers, the Field Spell is not.
         let v = json_of(&view);
         expect_match(
             &v["opponent"]["units"][0],
@@ -404,8 +404,7 @@ mod view_for_10_8_m3_t6 {
             view_for(&state, P1).opponent.library_count,
             their_library.len() as i32
         );
-        // Library order is hidden from both: the owner's library is an unordered list (R310); the opponent's
-        // never ships.
+        // Library order is hidden from both: the owner gets an unordered list (R310), the opponent none.
         for card in &my_library {
             assert!(!mine.contains(&quoted(&card.id)));
             assert!(!theirs.contains(&quoted(&card.id)));
@@ -479,7 +478,7 @@ mod view_for_10_8_m3_t6 {
             &theirs["you"]["backrow"][0],
             json!({ "faceDown": false, "cost": cost, "unrevealed": true }),
         );
-        // The card's own number: a costMod moves it for both (R65).
+        // A costMod moves it for both (R65).
         live_mut(&mut state, &trap.id).cost_mod = 2;
         let cost = effective_cost(&state, &live(&state, &trap.id), Default::default());
         assert_eq!(
@@ -491,7 +490,7 @@ mod view_for_10_8_m3_t6 {
             json!({ "cost": cost }),
         );
 
-        // A fired Field Trap is public, read in full by both (R33).
+        // A fired Field Trap is public (R33).
         expect_match(&theirs["you"]["backrow"][1], json!({ "unrevealed": true }));
         live_mut(&mut state, &field_trap.id).face_up = Some(true);
         assert!(
@@ -532,8 +531,7 @@ mod view_for_10_8_m3_t6 {
                 "type": "Field Spell",
             }),
         );
-        // Both trap types are "unknown": §10.8 grants the non-controller only that the zone is occupied and
-        // its cost (R351).
+        // §10.8 gives the non-controller only that the zone is occupied and its cost (R351).
         assert_eq!(
             mine_json["opponent"]["backrow"][1],
             json!({ "faceDown": true, "cost": 1 })
@@ -601,7 +599,7 @@ mod view_for_10_8_m3_t6 {
             },
         );
 
-        // R33: control moved, ownership did not; the view follows control.
+        // R33: the view follows control, not ownership.
         let stolen = live(&state, &hidden.id);
         assert_eq!(stolen.controller, P1);
         assert_eq!(stolen.owner, P2);
@@ -711,7 +709,7 @@ mod view_for_10_8_m3_t6 {
         assert!(!text.contains("Put a card from your library into your hand"));
     }
 
-    /// p2's pile in unit lane 1: `defs` bottom first, under a Stack Unit; returns the pile, top first.
+    /// In p2's unit lane 1: `defs` bottom first, under a Stack Unit; returned top first.
     fn unit_pile(state: &mut GameState, def_ids: &[&str]) -> Vec<CardInstance> {
         let at = slot(P2, Row::Units, 1);
         let mut pile = vec![put_at(state, def_ids[0], at)];
@@ -801,7 +799,7 @@ mod view_for_10_8_m3_t6 {
             live_mut(&mut state, &card.id).summoned_turn = Some(state.turn);
         }
         let top = p2_unit_seen_by(&state, P2);
-        // On its controller's own turn the top says it is sick; the card beneath says nothing of acting.
+        // On its controller's turn the top is sick; the card beneath says nothing of acting.
         assert_eq!(top["sick"], json!(true));
         let entry = &top["beneath"][0];
         assert_eq!(entry["unit"]["canAct"], json!(false));
@@ -869,7 +867,7 @@ mod view_for_10_8_m3_t6 {
         assert!(!view.opponent.locks.backrow[0]);
         assert!(view.result.is_none());
 
-        // R79: the engine has no clock; the caller passes the server's.
+        // R79: the caller passes the server's clock.
         assert_eq!(
             view_for_with_clock(&state, P1, Some(75_000)).clock_ms,
             Some(75_000)
@@ -931,8 +929,8 @@ mod view_for_10_8_m3_t6 {
     fn r168_section_10_8s_n_is_a_floor_one_actions_own_event_burst_is_never_truncated() {
         let mut state = game("burst");
 
-        // §10.8's window is the client's only animation channel (BUILD M5-T4), so an action over
-        // `VIEW_EVENT_LIMIT` keeps its front: #96 My Pawn's cancel plus the §10.7 AI turn is 38 events.
+        // §10.8's window is the client's only animation channel (BUILD M5-T4), so an action over the limit
+        // keeps its front: #96 My Pawn's cancel plus the §10.7 AI turn is 38 events.
         let head: Vec<GameEvent> = vec![
             event(
                 json!({ "type": "attackDeclared", "attackerId": "atk", "targetId": "hero-p2", "forced": false }),
@@ -957,7 +955,7 @@ mod view_for_10_8_m3_t6 {
         assert!(types.contains(&GameEventType::AttackDeclared));
         assert!(types.contains(&GameEventType::AttackCancelled));
 
-        // Older actions are still trimmed (§9.3's `NONCE_HISTORY`).
+        // Older actions are still trimmed (§9.3).
         state.applied = vec![
             AppliedAction {
                 nonce: "old".to_string(),
@@ -996,7 +994,7 @@ mod view_for_10_8_m3_t6 {
     #[test]
     fn r97_redacts_an_event_that_names_a_card_the_viewer_may_not_read_rather_than_dropping_it() {
         let mut state = game("r97-redaction");
-        // §11 names the sentinel: the string is part of the ruling.
+        // §11 names the sentinel.
         assert_eq!(HIDDEN_ID, "hidden");
 
         let theirs = in_hand(&mut state, &plain.id, P2, 1).remove(0);
@@ -1153,7 +1151,7 @@ mod view_for_10_8_m3_t6 {
 mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
     use super::*;
 
-    /// As a card script installs it, so the id is the engine's.
+    /// As a script would, so the id is the engine's.
     fn install(state: &mut GameState, player: PlayerId, literal: Value) -> PlayerModifier {
         let mut kind = literal;
         let expiry = kind
@@ -1168,7 +1166,7 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
     #[test]
     fn r169_carries_both_seats_modifiers_as_id_label_in_order_and_nothing_else() {
         let mut state = game("modifiers-both-seats");
-        // #77 Professor Curvature, live: discounts the controller's next turn (R48).
+        // #77 Professor Curvature: discounts the next turn (R48).
         let curvature = install(
             &mut state,
             P1,
@@ -1225,7 +1223,7 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
                 },
             ]
         );
-        // §10.8: `modifierChanged` is public both ways, so the opponent's list travels too.
+        // §10.8: `modifierChanged` is public, so the opponent's list travels too.
         assert_eq!(
             view.opponent.modifiers,
             vec![ModifierView {
@@ -1255,7 +1253,7 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
     #[test]
     fn r169_r48_say_so_on_the_badge_while_the_modifier_is_installed_but_not_yet_live() {
         let mut state = game("modifiers-dormant");
-        // #77's own turn: `modifier_is_live` is false, no discount yet.
+        // #77's own turn: no discount yet.
         let turn = state.turn;
         install(
             &mut state,
@@ -1350,7 +1348,7 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
     }
 }
 
-// R2646000: the card asking a prompt reaches its chooser only while the chooser may read it
+// R2646000: the asking card reaches its chooser only while the chooser may read it
 
 mod r2646000_prompt_source {
     use super::*;
@@ -1396,7 +1394,7 @@ mod r2646000_prompt_source {
         let own = own_options(&view_for(&state, P1));
         assert_eq!(own.source_def_id, Some(d.public_field.id.clone()));
         assert_eq!(own.source_radiant, Some(true));
-        // The other seat learns only that a prompt is open (§10.6), not who asks.
+        // The other seat learns only that a prompt is open (§10.6).
         let other = serialized(&view_for(&state, P2));
         assert!(!other.contains("sourceDefId"));
         assert!(!other.contains("sourceRadiant"));
@@ -1417,7 +1415,7 @@ mod r2646000_prompt_source {
     fn r2646000_a_hidden_asking_card_is_not_named() {
         let d = defs();
         let mut state = game("source-hidden");
-        // The asker is in the other seat's hand, hidden from the chooser (§9.1).
+        // In the other seat's hand, hidden from the chooser (§9.1).
         let card = in_hand(&mut state, &d.secret_hand[0].id, P2, 1).remove(0);
         ask(&mut state, P1, asked_by(&card));
         let own = own_options(&view_for(&state, P1));
@@ -1464,7 +1462,7 @@ mod r2739000_the_other_seats_option_count {
     use jackioh_engine::config::PROMPT_CARD_OPTION_LIMIT;
     use jackioh_engine::prompts::ANSWER_STOP_KEY;
 
-    /// A `kind` prompt for `player` from `resume`'s card, offering `options`.
+    /// From `resume`'s card.
     fn ask(
         state: &mut GameState,
         player: PlayerId,
@@ -1566,7 +1564,7 @@ mod r2739000_the_other_seats_option_count {
             json!({ "forYou": false, "pendingFor": "p1", "optionCount": 2 })
         );
 
-        // A quest's rewards are a card picker like a Choose one (R404).
+        // A card picker like a Choose one (R404).
         let mut state = game("count-reward");
         let card = public_asker(&mut state, &d);
         ask(
@@ -1593,7 +1591,7 @@ mod r2739000_the_other_seats_option_count {
         let d = defs();
         let bare = json!({ "forYou": false, "pendingFor": "p1" });
 
-        // The asker is in the chooser's hand, hidden from the other seat (R81).
+        // In the chooser's hand, hidden from the other seat (R81).
         let mut state = game("count-hidden-asker");
         let card = in_hand(&mut state, &d.secret_hand[0].id, P1, 1).remove(0);
         ask(
@@ -1605,7 +1603,7 @@ mod r2739000_the_other_seats_option_count {
         );
         assert_eq!(seen_by_p2(&state), bare);
 
-        // A Discover from the chooser's library: the match count is secret (§10.8).
+        // From the chooser's library: the match count is secret (§10.8).
         let mut state = game("count-library");
         let card = public_asker(&mut state, &d);
         let ids: Vec<String> = d.secret_library[..2].iter().map(|def| def.id.clone()).collect();
@@ -1659,7 +1657,7 @@ mod r2739000_the_other_seats_option_count {
         );
         assert_eq!(seen_by_p2(&state), bare);
 
-        // A script reading options off a hidden zone says so; no count.
+        // A script reading a hidden zone says so; no count.
         let mut state = game("count-secret-script");
         let card = public_asker(&mut state, &d);
         let mut scripts = registered_scripts();
@@ -1683,7 +1681,7 @@ mod r2739000_the_other_seats_option_count {
         );
         assert_eq!(seen_by_p2(&state), bare);
 
-        // Cards both seats read (the chooser's graveyard) show the count.
+        // Both seats read the graveyard: the count shows.
         let mut state = game("count-graveyard");
         let card = public_asker(&mut state, &d);
         let piles: Vec<CardInstance> = d.secret_library[..2]

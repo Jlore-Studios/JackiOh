@@ -1,14 +1,13 @@
 //! Heroic Power (SPEC §8 #98, R43, R103, R352, R752–R761, R3551002, R4828000): the fourteen powers, the roll
-//! and each power's Activate ability; v0.5.13g's script plays thirteen (`PowerEdition::Thirteen`), the new
-//! face adds End Times and prices the thirteen (1) less (`PowerEdition::EndTimes`).
+//! and each power's Activate ability; v0.5.13g's script plays thirteen, the new face adds End Times and
+//! prices the thirteen (1) less (`PowerEdition`).
 //!
 //! R43 keeps it all on the instance (`memory.power`), so two copies share nothing and a saved game resumes
-//! (§10.1); the match rng replays the roll (§9.3). R3134002: the Cry Discovers the power (`discover_power`);
-//! a Cry-less arrival rolls (R151, `roll_power_on_field`).
+//! (§10.1); the match rng replays the roll (§9.3). R3134002: the Cry Discovers the power; a Cry-less arrival
+//! rolls (R151).
 //!
 //! R752: the card costs (0); each power is a once-per-turn "Activate: Spend (X)" (R384, R81) the card has
-//! only when rolled (`ActivationDecl.has`). Discovers pause as a `PendingChoice` (§6.3, §10.6). Numbers:
-//! SURFACE §6.4.
+//! only when rolled. Discovers pause as a `PendingChoice` (§6.3, §10.6). Numbers: SURFACE §6.4.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -35,20 +34,20 @@ use crate::subsystems::activate::{
 };
 use crate::wire::{CardType, SetName, TargetDecl, ZoneName, opponent_of};
 
-/// R43: where the rolled power lives on the instance.
+/// R43: the rolled power's key in memory.
 pub const POWER_KEY: &str = "power";
 
-/// The resume step a power's Discover comes back to (§10.6), wired in #98's script:
+/// A power's Discover resumes here (§10.6), wired in #98's script:
 ///
 /// ```ignore
 /// resume: IndexMap::from([(POWER_RESUME, hook(subsystems::hero_power))]),
 /// ```
 pub const POWER_RESUME: &str = "heroPower";
 
-/// Names the power a paused activation is finishing.
+/// The power a paused activation is finishing.
 pub const POWER_DATA_KEY: &str = "power";
 
-/// R3134002: the `POWER_DATA_KEY` of the power Discover itself, no stored name (R103).
+/// R3134002: the `POWER_DATA_KEY` of the power Discover, no stored name (R103).
 pub const POWER_PICK: &str = "pick";
 
 /// R3134002: the power Discover's prompt.
@@ -61,12 +60,11 @@ pub const GHOUL_TOKEN_INDEX: &str = "T-ghoul";
 /// B2.2: an index is unique only within its set.
 const TOKEN_SET: SetName = SetName::Core;
 
-/// R754: Steady Shot's declared number, its power's own (R1430).
+/// R754: Steady Shot's declared number (R1430).
 pub const STEADY_SHOT_PARAM: &str = "shot";
 
-/// B3.4 rule 5 (#493): #98's other numbers, tuned (`power_number`); each names its power (R1430), so tuning
-/// reaches only the current one, another keeping its own for a reroll (R757). Life Tap's damage is base-only
-/// (R1431).
+/// B3.4 rule 5 (#493): #98's other numbers; each names its power (R1430), so tuning reaches only the current
+/// one, another keeping its own for a reroll (R757). Life Tap's damage is base-only (R1431).
 pub const LIFE_TAP_DRAW_PARAM: &str = "tapDraw";
 pub const LIFE_TAP_DAMAGE_PARAM: &str = "tapDamage";
 pub const PING_PARAM: &str = "ping";
@@ -76,14 +74,14 @@ pub const BRAINSTORM_PARAM: &str = "discount";
 pub const PLUCK_PARAM: &str = "fruitCost";
 pub const STITCHING_PARAM: &str = "stitchCost";
 
-/// A power's number as tuned (#493, `params::declared_or`); `printed` when undeclared.
+/// A power's number as tuned (#493); `printed` when undeclared.
 fn power_number(ctx: &EffectContext<'_>, key: &str, printed: i32) -> i32 {
     match ctx.live_self() {
         Some(card) => crate::params::declared_or(&*ctx.sink.state, card, key, printed),
         None => printed,
     }
 }
-/// A paused Stitching's Discover picks (§10.6).
+/// A paused Stitching's picks (§10.6).
 const STITCHING_PICKS_KEY: &str = "picks";
 
 /// R756: any unit or hero, declared with the activation (R81).
@@ -95,7 +93,7 @@ fn ping_targets() -> Vec<TargetDecl> {
     )]
 }
 
-/// R103: the stored power names: state, so stable, a new one added at the end.
+/// R103: the stored power names: state, so stable; a new one goes at the end.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
 pub enum HeroPowerName {
@@ -134,7 +132,7 @@ impl HeroPowerName {
         HeroPowerName::EndTimes,
     ];
 
-    /// The stored name (the ability's id).
+    /// The stored name and ability id.
     pub fn as_str(self) -> &'static str {
         match self {
             HeroPowerName::Recruit => "recruit",
@@ -161,23 +159,23 @@ impl std::fmt::Display for HeroPowerName {
     }
 }
 
-/// One activation's effects; `radiant` picks the face (§5.2).
+/// `radiant` picks the face (§5.2).
 pub type HeroPowerBuild = fn(&mut EffectContext<'_>, bool) -> Vec<Effect>;
 
 #[derive(Clone, Copy)]
 pub struct HeroPower {
     pub name: HeroPowerName,
-    /// The power's name per face (§8 #98): Armor Up is Tank Up on the Radiant one.
+    /// The name per face (§8 #98): Armor Up is Tank Up on the Radiant one.
     pub title: &'static str,
     pub radiant_title: &'static str,
     /// "Activate: Spend (X)" (R752).
     pub x: i32,
-    /// R3551002: the declared number a moving price is read off (End Times'); `None` for the table's `x`.
+    /// R3551002: the declared number of a moving price (End Times'); `None` for the table's `x`.
     pub x_param: Option<&'static str>,
     /// The §8 #98 words, base and Radiant.
     pub label: &'static str,
     pub radiant_label: &'static str,
-    /// Declared targets (R81); a builder, so the table stays `const`.
+    /// Declared targets (R81); a builder keeps the table `const`.
     pub targets: Option<fn() -> Vec<TargetDecl>>,
     pub build: HeroPowerBuild,
 }
@@ -201,7 +199,7 @@ fn token_def_id(index: &str) -> Option<String> {
     crate::catalog::def_id_by_index(TOKEN_SET, index)
 }
 
-/// R103: by catalog index, fizzling silently without it.
+/// R103: fizzles silently without the index.
 fn summon_token(index: &str, radiant: bool) -> Vec<Effect> {
     match token_def_id(index) {
         None => vec![],
@@ -216,12 +214,12 @@ fn summon_token(index: &str, radiant: bool) -> Vec<Effect> {
     }
 }
 
-/// Expedition Map. R43: §6.3's Recruit, Radiant on the Radiant face.
+/// R43: §6.3's Recruit, Radiant on the Radiant face.
 fn expedition_map(_ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     vec![crate::effects::recruit(json_as(json!({ "radiant": radiant })))]
 }
 
-/// Life Tap (R753): draw {tapDraw}, take {tapDamage}; Radiant, as many again off the opponent's deck.
+/// R753: Radiant draws as many again off the opponent's deck.
 fn life_tap(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let draws = power_number(ctx, LIFE_TAP_DRAW_PARAM, LIFE_TAP_DRAW);
     let own = crate::effects::draw(json_as(json!({ "count": draws })));
@@ -241,7 +239,7 @@ fn life_tap(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     ]
 }
 
-/// Steady Shot (R754): {shot} to the enemy hero; Radiant, then {shot} +2 for good.
+/// R754: {shot} to the enemy hero; Radiant, then {shot} +2 for good.
 fn steady_shot(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let shot = crate::params::param(ctx, STEADY_SHOT_PARAM);
     let hit = crate::effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": shot })));
@@ -263,7 +261,7 @@ fn ranching(_ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     summon_token(RUSH_TOKEN_INDEX, radiant)
 }
 
-/// Cat Cafe (R755): a Felinor Token; Radiant, a random non-token Felinor of every set.
+/// R755: a Felinor Token; Radiant, a random non-token Felinor of every set.
 fn cat_cafe(_ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     if radiant {
         return vec![crate::effects::summon_random(json_as(json!({
@@ -274,9 +272,8 @@ fn cat_cafe(_ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     summon_token(FELINOR_TOKEN_INDEX, false)
 }
 
-/// Ping (R756): Pierce, {ping} to the declared target. Radiant: if the unit then left the field (R59;
-/// `leftFieldAfter` the activation's mark, R174), a Ghoul Token of its attack and undamaged health before the
-/// hit.
+/// R756: Pierce, {ping} to the declared target. Radiant: if the unit then left the field (R59; after the
+/// activation's mark, R174), a Ghoul Token of its attack and undamaged health before the hit.
 fn ping(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let hit = crate::effects::damage(json_as(json!({
         "to": { "of": "chosen" },
@@ -313,7 +310,7 @@ fn ping(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     ]
 }
 
-/// Witness Value: §6.3 Discover a Unit, Radiant with the power (R103).
+/// §6.3 Discover a Unit, Radiant with the power (R103).
 fn witness_value(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     if let Some(picked) = crate::effects::chosen_options(ctx).first().cloned() {
         return vec![crate::effects::add_to_hand(json_as(json!({
@@ -381,7 +378,7 @@ fn write_memory(ctx: &mut EffectContext<'_>, id: &str, key: &str, value: Value) 
     }
 }
 
-/// R4828000: End Times' bank (`Tuning.taken` under `END_TIMES_PRICE_PARAM`), written as `write_memory`.
+/// R4828000: End Times' bank, written as `write_memory` does.
 fn write_taken(ctx: &mut EffectContext<'_>, id: &str, value: i32) {
     if let Some(card) = crate::state::find_instance_mut(&mut *ctx.sink.state, id) {
         crate::tuning::set_taken(card, END_TIMES_PRICE_PARAM, value);
@@ -391,14 +388,14 @@ fn write_taken(ctx: &mut EffectContext<'_>, id: &str, value: i32) {
     }
 }
 
-/// R3551002: End Times' price now: its declared `endTimes` as tuned.
+/// R3551002: the declared `endTimes` as tuned.
 fn end_times_price(state: &GameState, card: &CardInstance) -> i32 {
     let live = crate::state::find_instance(state, &card.id).unwrap_or(card);
     crate::params::declared_or(state, live, END_TIMES_PRICE_PARAM, END_TIMES_COST)
 }
 
-/// R757: rerolls among the other twelve (match rng), giving back this use for the new power's own X.
-/// R3551002: by edition (Tank Up never lands on End Times).
+/// R757: rerolls among the other twelve, giving back this use for the new power's own X. R3551002: by edition
+/// (Tank Up never lands on End Times).
 pub fn refresh_power() -> Effect {
     Effect::new("refreshPower", |ctx| {
         let Some(mut card) = ctx.live_self().cloned() else {
@@ -426,7 +423,7 @@ pub fn refresh_power() -> Effect {
     })
 }
 
-/// Armor Up (R757, R5183001): kept hero Armor, worn by each hit (R5183000); Tank Up gives more, no refresh.
+/// R757, R5183001: kept hero Armor, worn by each hit (R5183000); Tank Up gives more, no refresh.
 fn armor_up(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let printed = if radiant { TANK_UP_ARMOR } else { ARMOR_UP_ARMOR };
     let armor = power_number(ctx, ARMOR_PARAM, printed);
@@ -434,7 +431,7 @@ fn armor_up(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     vec![gain]
 }
 
-/// R5183001: Armor Up's older label, for folding old games (`armor_up_kept_5183`).
+/// R5183001: Armor Up's older label, for folding old games.
 pub const ARMOR_UP_LABEL_KEPT_5183: &str = "Your hero gains {armor} Armor until your next turn.";
 /// R5183001: Tank Up's, likewise.
 pub const TANK_UP_LABEL_KEPT_5183: &str = "Your hero gains {armor} Armor, then this power refreshes.";
@@ -491,7 +488,7 @@ fn better_insect_pick(state: &GameState) -> impl Fn(InsectPick, InsectPick) -> I
     }
 }
 
-/// Die Insect (R758): {insect} to a random acting enemy Unit or the enemy hero; Radiant is Lucky 1.
+/// Die Insect (R758): a random acting enemy Unit or the enemy hero; Radiant is Lucky 1.
 fn die_insect(radiant: bool, amount: i32) -> Effect {
     Effect::new("dieInsect", move |ctx| {
         let mut pool: Vec<InsectPick> =
@@ -501,7 +498,7 @@ fn die_insect(radiant: bool, amount: i32) -> Effect {
                 .collect();
         pool.push(None);
         let roll = |rng: &mut Rng| -> InsectPick { rng.pick(&pool).cloned().flatten() };
-        // R987: Luck rolls on top of the Radiant face's Lucky.
+        // R987: Luck adds to the Radiant face's Lucky.
         let luck = crate::query::luck_of(&*ctx.sink.state, ctx.controller);
         let lucky = if radiant { DIE_INSECT_LUCKY } else { 0 } + luck;
         let pick = if lucky != 0 {
@@ -520,7 +517,7 @@ fn die_insect(radiant: bool, amount: i32) -> Effect {
     })
 }
 
-/// A named builder, so the table stays `const`.
+/// Named, so the table stays `const`.
 fn die_insect_power(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     vec![die_insect(
         radiant,
@@ -528,7 +525,7 @@ fn die_insect_power(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     )]
 }
 
-/// R759: the Spells (not Field Spells) in hand, read once.
+/// R759: Spells (not Field Spells), read once.
 fn spells_in_hand(ctx: &EffectContext<'_>) -> Vec<String> {
     let state: &GameState = &*ctx.sink.state;
     state.players[ctx.controller]
@@ -539,8 +536,7 @@ fn spells_in_hand(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// KY Brainstorm (R759): a random KY card of every set (R380), then each Spell in hand costs ({discount})
-/// less.
+/// R759: a random KY card of every set (R380), then each Spell in hand costs ({discount}) less.
 fn ky_brainstorm(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let discount = power_number(ctx, BRAINSTORM_PARAM, BRAINSTORM_DISCOUNT);
     let add = if radiant {
@@ -563,7 +559,7 @@ fn ky_brainstorm(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     ]
 }
 
-/// Pluck (R760): a random Fruit (R382, a Grape rerolled) costing ({fruitCost}).
+/// R760: a random Fruit (R382, a Grape rerolled) costing ({fruitCost}).
 fn pluck(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let cost = power_number(ctx, PLUCK_PARAM, PLUCK_COST);
     let args = if radiant {
@@ -574,8 +570,7 @@ fn pluck(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     vec![crate::effects::add_random_from_catalog(json_as(args))]
 }
 
-/// Terminus Tricks (R761): Discover a Trap, summoned face-down to your leftmost free backrow zone (§3.2,
-/// R64), or fizzle (R47).
+/// R761: Discover a Trap, summoned face-down to your leftmost free backrow zone (§3.2, R64), or fizzle (R47).
 fn terminus_tricks(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     if let Some(picked) = crate::effects::chosen_options(ctx).first().cloned() {
         let args = if radiant {
@@ -594,18 +589,17 @@ fn terminus_tricks(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     })))]
 }
 
-/// R3551002: End Times (S01): "Discover a Terminus card", never Radiant, after `end_times_reset` gives back
-/// the cuts.
+/// R3551002 (S01): "Discover a Terminus card", never Radiant, after `end_times_reset` gives back the cuts.
 fn end_times(ctx: &mut EffectContext<'_>, _radiant: bool) -> Vec<Effect> {
     discover_terminus(ctx, end_times_reset)
 }
 
-/// R4828000: End Times as `script_v0_6_14` ran it (`end_times_reset_v0_6_14`).
+/// R4828000: as `script_v0_6_14` ran it.
 pub fn end_times_v0_6_14(ctx: &mut EffectContext<'_>, _radiant: bool) -> Vec<Effect> {
     discover_terminus(ctx, end_times_reset_v0_6_14)
 }
 
-/// R3551002: End Times' use: `reset`, then the Discover, its answer to hand.
+/// R3551002: `reset`, then the Discover, its answer to hand.
 fn discover_terminus(ctx: &mut EffectContext<'_>, reset: fn() -> Effect) -> Vec<Effect> {
     if let Some(picked) = crate::effects::chosen_options(ctx).first().cloned() {
         return vec![crate::effects::add_to_hand(json_as(json!({
@@ -624,8 +618,8 @@ fn discover_terminus(ctx: &mut EffectContext<'_>, reset: fn() -> Effect) -> Vec<
     ]
 }
 
-/// R3551002, R4828000: End Times' End of Turn (its controller's): the face's cut (1, Radiant 2) off the next
-/// price, floor 0, banked in `Tuning.taken` so the use gives it back wherever the card went.
+/// R3551002, R4828000: at its controller's End of Turn, the face's cut (1, Radiant 2) off the next price,
+/// floor 0, banked in `Tuning.taken` so the use gives it back wherever the card went.
 pub fn end_times_tick() -> Effect {
     Effect::new("endTimesTick", |ctx| {
         let Some(card) = ctx.live_self().cloned() else {
@@ -651,7 +645,7 @@ pub fn end_times_tick() -> Effect {
             "value": price - step
         })));
         (lower.apply)(ctx);
-        // An Immutable card's number does not move (B3.4 rule 2): nothing banked.
+        // An Immutable card's number does not move (B3.4 rule 2).
         let moved = price - end_times_price(&*ctx.sink.state, &card);
         if moved > 0 {
             let taken = crate::tuning::taken_of(&card, END_TIMES_PRICE_PARAM);
@@ -660,7 +654,7 @@ pub fn end_times_tick() -> Effect {
     })
 }
 
-/// R3551002, R4828000: the price back up by the bank (`Tuning.taken`): (10) again.
+/// R3551002, R4828000: the price back up by the bank: (10) again.
 fn end_times_reset() -> Effect {
     Effect::new("endTimesReset", |ctx| {
         let Some(card) = ctx.live_self().cloned() else {
@@ -904,7 +898,7 @@ pub const HERO_POWERS: &[HeroPower] = &[
     },
 ];
 
-/// R3551002: End Times' declared price (R1430), and its End of Turn's cut, (1) base, (2) Radiant.
+/// R3551002: End Times' declared price (R1430), and its End of Turn cut, (1) base, (2) Radiant.
 pub const END_TIMES_PRICE_PARAM: &str = "endTimes";
 pub const END_TIMES_CUT_PARAM: &str = "endTimesCut";
 
@@ -918,7 +912,7 @@ pub const END_TIMES_PROMPT: &str = "Discover a Terminus card";
 pub const THIRTEEN_POWERS: &[HeroPower] = HERO_POWERS.split_at(POWERS_THROUGH_V0_5_13G).0;
 pub const THIRTEEN_POWER_NAMES: &[HeroPowerName] = HeroPowerName::ALL.split_at(POWERS_THROUGH_V0_5_13G).0;
 
-/// R3551002: the card's power set (S01): `EndTimes` new face, `Thirteen` v0.5.13g's, by its declarations.
+/// R3551002: the card's power set (S01): `EndTimes` new face, `Thirteen` v0.5.13g's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PowerEdition {
     Thirteen,
@@ -926,7 +920,7 @@ pub enum PowerEdition {
 }
 
 impl PowerEdition {
-    /// The edition's powers, priced (`HERO_POWER_DISCOUNT` off the thirteen on the new face).
+    /// Priced: `HERO_POWER_DISCOUNT` off the thirteen on the new face.
     pub fn powers(self) -> &'static [HeroPower] {
         match self {
             PowerEdition::Thirteen => THIRTEEN_POWERS,
@@ -974,7 +968,7 @@ pub fn power_by_name(name: &str) -> Option<&'static HeroPower> {
 
 // The power on the instance (R43).
 
-/// The rolled power, or none yet.
+/// `None` before the roll.
 pub fn power_of(instance: &CardInstance) -> Option<&'static HeroPower> {
     instance
         .memory
@@ -1002,7 +996,7 @@ pub fn ensure_power(sink: &mut EngineSink<'_>, instance: &mut CardInstance) -> O
     Some(rolled)
 }
 
-/// R43's roll as an effect, for #98's `startOfGame` (CLAUDE.md rule 5).
+/// R43's roll, for #98's `startOfGame` (CLAUDE.md rule 5).
 pub fn roll_power() -> Effect {
     Effect::new("rollPower", |ctx| {
         let Some(mut card) = ctx.live_self().cloned() else {
@@ -1016,7 +1010,7 @@ pub fn roll_power() -> Effect {
     })
 }
 
-/// R3134002: sets the power to `name`, keeping the uses record: a played card is a fresh instance (R78).
+/// R3134002: keeps the uses record: a played card is a fresh instance (R78).
 pub fn set_power(name: HeroPowerName) -> Effect {
     Effect::new("setPower", move |ctx| {
         let Some(card) = ctx.live_self() else {
@@ -1027,8 +1021,8 @@ pub fn set_power(name: HeroPowerName) -> Effect {
     })
 }
 
-/// R3134002: "Cry: Discover one of 13 powers": `DISCOVER_OPTIONS` without replacement (R60), titled per face
-/// (R757), answered at `POWER_RESUME`, read by the controller alone (§10.6). R3551002: by edition.
+/// R3134002: "Cry: Discover one of 13 powers": without replacement (R60), titled per face (R757), read by the
+/// controller alone (§10.6). R3551002: by edition.
 pub fn discover_power() -> Effect {
     Effect::new("discoverPower", |ctx| {
         let radiant = ctx.radiant;
@@ -1082,8 +1076,8 @@ pub fn roll_power_on_field() -> Effect {
     })
 }
 
-/// R752: the edition's abilities on face `radiant`, priced (R3551002), targeted (R81), held while rolled
-/// (`has`); ids are stored names (R103), shared by fusions (R102).
+/// R752: the edition's abilities, priced (R3551002), targeted (R81), held while rolled (`has`); ids are
+/// stored names (R103), shared by fusions (R102).
 pub fn power_abilities(radiant: bool, edition: PowerEdition) -> Vec<ActivationDecl> {
     edition
         .powers()
@@ -1115,8 +1109,7 @@ pub fn power_abilities(radiant: bool, edition: PowerEdition) -> Vec<ActivationDe
         .collect()
 }
 
-/// A Discover's resume step (§10.6): the power's builder finishes, or the pick is written (R3134002,
-/// `POWER_PICK`).
+/// A Discover's resume step (§10.6): the power's builder finishes, or the pick is written (R3134002).
 pub fn hero_power(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let tag = ctx.data.get(POWER_DATA_KEY).and_then(Value::as_str);
     if tag == Some(POWER_PICK) {
@@ -1137,7 +1130,7 @@ pub fn hero_power(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     (power.build)(ctx, radiant)
 }
 
-/// The rolled power's ability, `<name>#n` on a fusion (R102).
+/// `<name>#n` on a fusion (R102).
 pub fn power_ability_of(state: &GameState, card: &CardInstance) -> Option<ActivationDecl> {
     let power = power_of(card)?;
     abilities_of(state, card)
@@ -1145,7 +1138,7 @@ pub fn power_ability_of(state: &GameState, card: &CardInstance) -> Option<Activa
         .find(|decl| decl.id.split('#').next() == Some(power.name.as_str()))
 }
 
-/// R3551002: the power's current price: `endTimes` as moved, else the edition's.
+/// R3551002: `endTimes` as moved, else the edition's.
 pub fn power_price(state: &GameState, card: &CardInstance) -> Option<i32> {
     let decl = power_ability_of(state, card)?;
     decl.cost

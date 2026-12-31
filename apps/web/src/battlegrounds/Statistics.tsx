@@ -1,8 +1,8 @@
-// `/battlegrounds/stats` (#9263, R9259003): how heroes, cards, augments and tribes do in ranked games, a patch at a time,
+// Battlegrounds' part of `/stats` (#9263, R9259003, R10561000): how heroes, cards, augments and tribes do in ranked games, a patch at a time,
 // and a signed-in player's own (YourStatistics.tsx). Rule 7: every figure is the server's; the page filters and sorts them.
 // One read is one patch's, so the tabs, the filters and the sort ask for nothing more.
 
-import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
 
 import { CATALOG } from "@jackioh/cards";
 
@@ -13,17 +13,17 @@ import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { getBattlegroundsStats, type BgStatsView } from "../net/battlegrounds.ts";
-import { paths } from "../net/navigate.ts";
+import { GAME_PARAM, paths } from "../net/navigate.ts";
 import { useRead, type Read } from "../puzzles/useRead.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { TableScroll } from "../stats/TableScroll.tsx";
 import { Tabs } from "../tabs/index.ts";
-import type { BgStatKind } from "../wire/generated/BgStatKind.ts";
 import { augmentTierWord } from "./bgIcons.tsx";
 import { AugmentIcon, HeroPowerIcon } from "./bgIcons.tsx";
 import { powerPrice } from "./HeroPick.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
+import { Filters, tierWord } from "./TierTribeFilters.tsx";
 import YourStatistics from "./YourStatistics.tsx";
 import { augmentText } from "./augmentText.ts";
 import { bgContent, bgEntry } from "./content.ts";
@@ -34,16 +34,15 @@ import {
   FIRST_SORT,
   linesOf,
   NO_FILTER,
-  NO_TRIBE,
   sorted,
   STAT_COLUMNS,
-  tiersIn,
-  tribesIn,
+  tableName,
+  TABLES,
   type StatColumn,
   type StatFilter,
   type StatLine,
   type StatSort,
-  type StatTier,
+  type TableTab,
 } from "./statsRows.ts";
 import { bgTestid } from "./testids.ts";
 import { placeText, rateText } from "./words.ts";
@@ -52,31 +51,10 @@ import "./battlegrounds.css";
 import "./places.css";
 import "./pages.css";
 
-const TABLES = { heroes: "hero", units: "unit", backrow: "backrow", spells: "spell", augments: "augment", tribes: "tribe" } as const satisfies Record<string, BgStatKind>;
-type TableTab = keyof typeof TABLES;
 type Tab = TableTab | "yours";
 const TABLE_TABS = Object.keys(TABLES) as readonly TableTab[];
 
 const ID_PREFIX = "bg-stats";
-
-function tabName(tab: Tab): string {
-  switch (tab) {
-    case "heroes":
-      return t("Heroes");
-    case "units":
-      return t("Units");
-    case "backrow":
-      return t("Backrow");
-    case "spells":
-      return t("Tavern Spells");
-    case "augments":
-      return t("Augments");
-    case "tribes":
-      return t("Tribes");
-    case "yours":
-      return t("Yours");
-  }
-}
 
 function columnName(column: StatColumn): string {
   switch (column) {
@@ -95,10 +73,6 @@ function columnName(column: StatColumn): string {
   }
 }
 
-function tierWord(tier: StatTier): string {
-  return typeof tier === "number" ? t("Tier {tier}", { tier: formatNumber(tier) }) : augmentTierWord(tier);
-}
-
 /** What the page shows, kept in its address so a link and a reload open the same. */
 type Asked = { tab: Tab; patch: string | null; filter: StatFilter; sort: StatSort };
 
@@ -115,7 +89,7 @@ function askedOf(search: string, signedIn: boolean): Asked {
 }
 
 function addressOf({ tab, patch, filter, sort }: Asked): string {
-  const query = new URLSearchParams();
+  const query = new URLSearchParams({ [GAME_PARAM]: "battlegrounds" });
   if (tab !== "heroes") query.set("tab", tab);
   if (patch !== null) query.set("patch", patch);
   if (filter.tier !== "") query.set("tier", filter.tier);
@@ -124,8 +98,7 @@ function addressOf({ tab, patch, filter, sort }: Asked): string {
     query.set("sort", sort.column);
     query.set("dir", sort.down ? "desc" : "asc");
   }
-  const search = query.toString();
-  return search === "" ? paths.battlegroundsStats : `${paths.battlegroundsStats}?${search}`;
+  return `${paths.stats}?${query.toString()}`;
 }
 
 /** A hero's power, or what an augment does. */
@@ -292,52 +265,6 @@ function Table({ tab, lines, sort, onSort, onAbout }: { tab: TableTab; lines: re
   );
 }
 
-function Filters({ lines, filter, onFilter }: { lines: readonly StatLine[]; filter: StatFilter; onFilter: (filter: StatFilter) => void }): ReactElement {
-  const tiers = tiersIn(lines);
-  const tribes = tribesIn(lines);
-  return (
-    <>
-      {tiers.length > 0 && (
-        <select
-          className="stats-select"
-          data-testid={bgTestid.statsTier}
-          aria-label={t("Filter by tier")}
-          value={filter.tier}
-          onChange={(event) => {
-            onFilter({ ...filter, tier: event.currentTarget.value });
-          }}
-        >
-          <option value="">{t("All tiers")}</option>
-          {tiers.map((tier) => (
-            <option key={tier} value={String(tier)}>
-              {tierWord(tier)}
-            </option>
-          ))}
-        </select>
-      )}
-      {tribes.length > 0 && (
-        <select
-          className="stats-select"
-          data-testid={bgTestid.statsTribe}
-          aria-label={t("Filter by tribe")}
-          value={filter.tribe}
-          onChange={(event) => {
-            onFilter({ ...filter, tribe: event.currentTarget.value });
-          }}
-        >
-          <option value="">{t("All tribes")}</option>
-          {tribes.map((tribe) => (
-            <option key={tribe} value={tribe}>
-              {tribeWord(tribe)}
-            </option>
-          ))}
-          <option value={NO_TRIBE}>{t("No tribe")}</option>
-        </select>
-      )}
-    </>
-  );
-}
-
 type Change = (change: Partial<Asked>) => void;
 
 function Figures({ lines, asked, onChange }: { lines: readonly StatLine[]; asked: Asked & { tab: TableTab }; onChange: Change }): ReactElement {
@@ -449,12 +376,12 @@ function PatchFigures({ asked, held: { read, gone, patches }, onChange }: { aske
 }
 
 /** `signedIn` false is a visitor, who has every tab but their own. */
-export default function Statistics({ signedIn }: { signedIn: boolean }): ReactElement {
+export default function Statistics({ signedIn, games }: { signedIn: boolean; games: ReactNode }): ReactElement {
   useLocale();
   const [asked, setAsked] = useState<Asked>(() => askedOf(window.location.search, signedIn));
   const address = addressOf(asked);
   useEffect(() => {
-    if (window.location.pathname !== paths.battlegroundsStats) return;
+    if (window.location.pathname !== paths.stats) return;
     window.history.replaceState(window.history.state, "", address);
   }, [address]);
   const [change] = useState(() => (next: Partial<Asked>): void => {
@@ -468,7 +395,8 @@ export default function Statistics({ signedIn }: { signedIn: boolean }): ReactEl
   const tabs: readonly Tab[] = signedIn ? [...TABLE_TABS, "yours"] : TABLE_TABS;
   return (
     <div className="app-shell tavern bg-pages one-screen" data-testid={bgTestid.stats}>
-      <BackLink to={paths.battlegrounds} title={t("Battlegrounds statistics")} />
+      <BackLink to={paths.battlegrounds} title={t("Statistics")} />
+      {games}
       <Tabs
         label={t("Statistics views")}
         idPrefix={ID_PREFIX}
@@ -481,7 +409,7 @@ export default function Statistics({ signedIn }: { signedIn: boolean }): ReactEl
         tablistClassName="bg-stats__tabs"
         items={tabs.map((tab) => ({
           id: tab,
-          label: tabName(tab),
+          label: tab === "yours" ? t("Yours") : tableName(tab),
           testId: bgTestid.statsTab(tab),
           panelClassName: "bg-stats__panel one-screen__body",
           panel: tab === "yours" ? <YourStatistics /> : <PatchFigures asked={{ ...asked, tab }} held={held} onChange={change} />,

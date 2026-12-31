@@ -124,8 +124,8 @@ pub fn fix_copied_text(state: &mut GameState, card_id: &str, record: Option<Opti
     }
 }
 
-/// R399, R546: a copier with a copy as its own instance under the copied definition and face, as every
-/// declaration, target check, `preview` and `conditionMet` reads it; else itself.
+/// R399, R546: a copier with a copy, as every play check and preview reads it: its own instance under the
+/// copied definition and face; else itself.
 pub fn text_face_of(state: &GameState, card: &CardInstance) -> CardInstance {
     match copied_text_of(state, card) {
         None => card.clone(),

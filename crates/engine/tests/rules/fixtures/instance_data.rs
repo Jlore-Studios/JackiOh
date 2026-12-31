@@ -67,7 +67,7 @@ pub static brittle_trap: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// The same as a plain Trap: set face-down, its Brittle counts only once revealed (R687).
+/// The same as a plain Trap: its Brittle counts only once revealed (R687).
 pub static brittle_set_trap: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "brittle-set-trap",
@@ -186,7 +186,7 @@ pub static billy: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Deals X to the enemy hero, so its tuned X shows at resolution (B3.4 rule 3).
+/// Deals X to the enemy hero, showing its tuned X (B3.4 rule 3).
 pub static x_bolt: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "x-bolt",
@@ -335,7 +335,7 @@ pub static withering: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Classic+ #70 Chaos Machine: each start and end of your turn, Upgrade one of yours, Degrade one of theirs.
+/// Classic+ #70 Chaos Machine: at your start and end of turn, Upgrade one of yours, Degrade one of theirs.
 pub static chaos_machine: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "chaos-machine",
@@ -444,7 +444,7 @@ pub static greeter: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// MD-B18, R925: a Unit remembering being dealt: its start-of-game clause runs on arrival (R151).
+/// MD-B18, R925: a Unit remembering being dealt; its start-of-game clause runs on arrival (R151).
 pub static opener: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "opener",
@@ -457,7 +457,7 @@ pub static opener: LazyLock<CardDef> = LazyLock::new(|| {
 });
 
 /// MD-B18, R925: Meditative #37, a Spell replacing itself in hand with a random Radiant (0) Chinese card,
-/// which runs its own arrival hooks.
+/// whose own arrival hooks run.
 pub static bottle: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "bottle",
@@ -534,9 +534,7 @@ pub static INSTANCE_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
 
 /// `asker`'s Death step, re-entered by the answer.
 pub const ASKER_STEP: &str = "asked";
-/// `nerfer`'s target-prompt step.
 pub const NERF_STEP: &str = "nerf";
-/// `constant`'s Radiant Discover step.
 pub const CONSTANT_STEP: &str = "picked";
 
 fn to_enemy_hero(amount: i32) -> Effect {
@@ -706,7 +704,7 @@ pub static INSTANCE_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock:
                             })))],
                         }),
                     )]),
-                    // R2739000: as C+ #41's, the numbers and their count are read off a hand card.
+                    // R2739000: as C+ #41's, the options are read off a hand card.
                     secret_option_counts: true,
                     ..Script::default()
                 },
@@ -885,7 +883,6 @@ pub fn instance_game(seed: &str, decks: Option<(Vec<String>, Vec<String>)>) -> G
     })
 }
 
-/// p1's turn-5 main phase of `instance_game`, where the effect tests start.
 pub fn instance_main_phase(seed: &str) -> GameState {
     let mut state = instance_game(seed, None);
     state.turn = 5;
@@ -894,7 +891,6 @@ pub fn instance_main_phase(seed: &str) -> GameState {
     state
 }
 
-/// A DECK_SIZE deck of these fixtures and vanilla fillers for the replay games.
 pub fn instance_deck(player: PlayerId) -> Vec<String> {
     let mut own: Vec<String> = [
         &*brittle_unit,

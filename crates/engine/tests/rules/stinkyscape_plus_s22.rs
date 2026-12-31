@@ -1,7 +1,7 @@
-// Stinkyscape+ S22's verbs (issue #3569) on fixture scripts: every card Radiant for good (R3569000), a scope
-// reaching graveyards and exile (R3569001), the board fused into a fresh card (R3569002) and max mana lost
-// for good (R3569008), pinned so the engine never imports `crates/cards`. Ids are `s22-`. R3908000: the
-// sweep's state check judges the board the sweep leaves.
+// Stinkyscape+ S22's verbs (#3569) on `s22-` fixture scripts, so the engine never imports `crates/cards`:
+// every card Radiant for good (R3569000), a scope reaching graveyards and exile (R3569001), the board fused
+// into a fresh card (R3569002) and max mana lost for good (R3569008). R3908000: the sweep's state check
+// judges the board the sweep leaves.
 
 use jackioh_engine::effects::{self, FuseBoardIntoArgs, LoseMaxManaArgs};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -152,7 +152,6 @@ fn board_seeded(seed: &str, p1: Value, p2: Value) -> Scenario {
     s
 }
 
-/// Every card of `player`, in piles and lanes.
 fn every_card(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
     let mut cards: Vec<CardInstance> = Vec::new();
     for pile in ["hand", "library", "graveyard", "exile"] {

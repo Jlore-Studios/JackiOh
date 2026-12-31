@@ -1,13 +1,13 @@
-//! The Meditative+ spell-power systems (issue #1180, docs/meditative-plus-set.md MP5), on fixture cards
-//! (`fixtures::spell_power`):
+//! The Meditative+ spell-power systems (issue #1180, docs/meditative-plus-set.md MP5), on
+//! `fixtures::spell_power`:
 //!
 //! - R1180000: Spell Damage is one sum (Units' keyword, auras, "this turn" modifiers), read per Spell hit,
 //!   never a Field Spell's or Trap's.
 //! - R1180001: "Spell Damage +N this turn" lasts until cleanup.
 //! - R1180002: "Your Spells have Lifesteal": resolving Spells only.
-//! - R1180003: the healing multiplier: every heal of its controller's hero and Units.
+//! - R1180003: the healing multiplier: every heal of its controller's side.
 //! - R1180004: health as the next Spell's price.
-//! - R1180005: a Spell's targets kept, and the one card in hand or deck that answers it.
+//! - R1180005: a Spell's kept targets, and the one card in hand or deck that answers it.
 //! - R1180006: an answer chain names at most SPELL_ANSWER_CHAIN_CAP.
 
 use jackioh_engine::config::SPELL_ANSWER_CHAIN_CAP;
@@ -24,8 +24,8 @@ use crate::rules::fixtures::spell_power::{
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// Both sides get a pawn and a stocked library, so no turn auto-ends (§2.5) or fatigues; `p1` and `p2`
-/// override the defaults.
+/// Each side gets a pawn and a stocked library, so no turn auto-ends (§2.5) or fatigues; `p1` and `p2`
+/// override.
 fn game(seed: &str, p1: Value, p2: Value) -> Scenario {
     register();
     let mut sides = json!({
@@ -91,7 +91,7 @@ fn health_prices(s: &Scenario, player: PlayerId) -> usize {
     mods_of(s, player, |kind| matches!(kind, ModifierKind::HealthPrice { .. }))
 }
 
-/// Apply `effects` as `source`, under `player`, then settle so the state check collects the dead (§10.3).
+/// Apply `effects`, then settle so the state check collects the dead (§10.3).
 fn apply_as(s: &mut Scenario, source: Option<&CardInstance>, player: PlayerId, effects: &[Effect]) {
     let mut sink = sink_for(s.state_mut());
     {
@@ -193,7 +193,7 @@ mod r1180000_spell_damage_is_one_sum {
     fn r1180000_face_down_or_gone_it_gives_nothing() {
         let mut s = game("sp-amp-gone", json!({ "backrow": [AMP] }), json!({}));
         let amp = s.backrow(P1, 1).expect("the amplifier");
-        // Face-down, it is a hidden Trap and acts for nobody (R33).
+        // A hidden Trap acts for nobody (R33).
         s.card_mut(&amp.id).set_as = Some(SetAs {
             reveal: RevealAt::Cloaked,
             set_turn: 1,
@@ -222,7 +222,7 @@ mod r1180000_spell_damage_is_one_sum {
         let mut s = game("sp-amp-declared", json!({ "backrow": [AMP_DECLARED] }), json!({}));
         assert_eq!(spell_damage_of(s.state(), P1), 4);
         let amp = s.backrow(P1, 1).expect("the amplifier").id.clone();
-        // A Buff, Nerf or KY's Constant moves the number and aura (R386).
+        // A Buff, Nerf or KY's Constant moves both (R386).
         set_param(s.card_mut(&amp), "spellDamage", 6);
         assert_eq!(spell_damage_of(s.state(), P1), 6);
         assert_eq!(spell_damage_of(s.state(), P2), 6);
@@ -236,13 +236,13 @@ mod r1180000_spell_damage_is_one_sum {
     }
 }
 
-// R7985001: a backrow card with no definition lends no Spell Damage
+// R7985001: a card with no definition lends no Spell Damage
 
 mod r7985001_a_card_with_no_definition_lends_no_spell_damage {
     use super::*;
     use jackioh_engine::damage::spell_damage_before_auras;
 
-    /// The AI's redacted copy of a state names a hidden card by a placeholder id no catalog holds.
+    /// The AI's redacted state names a hidden card by an id no catalog holds.
     const PLACEHOLDER: &str = "ai:hidden";
 
     #[test]
@@ -703,7 +703,7 @@ mod r1180005_after_a_spell_targeting_an_enemy {
         assert_eq!(graveyard_count(&s, P1, PILER), 1);
     }
 
-    /// P2 has only a 1/9 body and its hero: every pick is an enemy that survives 3.
+    /// P2 has only a 1/9 body and its hero, both surviving 3.
     fn sturdy_enemies(seed: &str, mut p1: Value) -> Scenario {
         register();
         p1["library"] = json!([PAWN, PAWN, PAWN, PAWN]);
@@ -775,7 +775,7 @@ mod r1180005_after_a_spell_targeting_an_enemy {
             json!({ "field": [BODY] }),
         );
         s.play(ECHO_BOLT, json!({ "targets": pick::hero(P2) }));
-        // The repeat asks again; with the body picked, the answer is the first enemy targeted.
+        // The repeat asks again; the answer is the first enemy targeted.
         let body = s.unit_at(P2, 1);
         s.answer(pick::instance(&body));
         assert_eq!(answers(&s)[0].1.at, Selection::Hero { player: P2 });
@@ -912,7 +912,7 @@ mod r1180006_the_answer_chain_is_bounded {
             .count()
     }
 
-    /// More answering cards than the chain names, aimed at an unkillable Unit.
+    /// More answering cards than the chain names; the Unit is unkillable.
     fn deep_deck(seed: &str) -> Scenario {
         let pilers = vec![json!(PILER); 25];
         game(
@@ -940,7 +940,7 @@ mod r1180006_the_answer_chain_is_bounded {
         let body = s.unit_at(P2, 1);
         s.play(BOLT, json!({ "targets": pick::instance(&body) }));
         s.play(BOLT, json!({ "targets": pick::instance(&body) }));
-        // The rest answers the second Bolt: its chain counts afresh.
+        // The rest answers the second Bolt: a fresh chain.
         let cap = usize::try_from(SPELL_ANSWER_CHAIN_CAP).unwrap_or(0);
         assert_eq!(named(s.last_events()), 25 - cap);
         assert_eq!(library_pilers(&s), 0);

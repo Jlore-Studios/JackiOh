@@ -2,7 +2,7 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * The `forYou: false` member of `PendingView`: someone else is answering.
+ * Someone else is answering.
  */
 export type PendingElsewhereView = { 
 /**

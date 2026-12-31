@@ -3,20 +3,20 @@ import type { ActivationSource } from "./ActivationSource";
 
 /**
  * B3.2, R384: one Activate ability for its controller's client: `usesLeft` this turn, null for Activate ♾️
- * (capped by `ACTIVATE_UNLIMITED_CAP`); `usable` is `legalActions`' answer, `reason` why not.
+ * (capped by `ACTIVATE_UNLIMITED_CAP`); `usable` by `legalActions`, else the `reason`.
  */
 export type ActivationView = { ability: string, label: string, usesLeft: number | null, usable: boolean, reason?: string, 
 /**
- * R3550003: the user's turns the ability still sits out; absent when not cooling down.
+ * R3550003: the user's turns the ability still sits out; absent when none.
  */
 cooldownTurnsLeft?: number, 
 /**
- * R3291000: the fused ingredient whose text prints the ability, whose art the picker wears; absent for
- * the card's own or the engine's abilities.
+ * R3291000: the fused ingredient printing the ability, whose art the picker wears; absent for the card's
+ * own or the engine's.
  */
 printedOn?: ActivationSource, 
 /**
- * R5236001: the Durability left, one counter all its Activates share, `Some(0)` once spent and the
- * ability refused. Absent without Durability and on engine abilities (R5236000).
+ * R5236001: the Durability left, one counter all its Activates share, refused at `Some(0)`. Absent
+ * without Durability and on engine abilities (R5236000).
  */
 durabilityLeft?: number, };

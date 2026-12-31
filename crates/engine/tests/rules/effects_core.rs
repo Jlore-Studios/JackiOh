@@ -1,6 +1,6 @@
-//! Cross-cutting items and core verbs without a file (BUILD M3-T1, SPEC §6.3): R70's cast, R78's reset, draw,
-//! addToHand, shuffleInto, loseHealth, mana, memory, position. Steal (R15), summon (R64), fuse (R77), bounce,
-//! Immutable (R23) and recruit have files.
+//! Cross-cutting items and core verbs without their own file (BUILD M3-T1, SPEC §6.3): R70's cast, R78's
+//! reset, draw, addToHand, shuffleInto, loseHealth, mana, memory, position. Not Steal (R15), summon (R64),
+//! fuse (R77), bounce, Immutable (R23) or recruit.
 
 use jackioh_engine::effects::{
     TargetSpec, add_random_from_graveyard, add_to_hand, damage, draw, gain_mana, lose_health, next_turn_mana,
@@ -45,7 +45,7 @@ fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     json_as(def)
 }
 
-/// A 3-cost Spell dealing 2 to the enemy hero: both its cost and script show.
+/// Both its cost and its script show.
 fn castable() -> CardDef {
     def("castable", "Spell", 1701, json!({ "cost": 3 }))
 }
@@ -104,7 +104,7 @@ impl RunOptions {
     }
 }
 
-/// A context over a fresh sink, lent to `f`: it borrows the state, so it cannot be returned.
+/// Takes `f`: the context borrows the state, so cannot be returned.
 fn with_context<R>(
     state: &mut GameState,
     options: RunOptions,
@@ -214,12 +214,12 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
             "{first} does not match {expected}"
         );
 
-        // "Counts as a play": the Combo counter, the played list and Ceaseless Void's game counter (R55).
+        // "Counts as a play": Combo, the played list and Ceaseless Void's game counter (R55).
         assert_eq!(state.players.p1.turn_log.cards_played, 1);
         assert_eq!(state.players.p1.turn_log.played_ids, vec![card.id.clone()]);
         assert_eq!(state.counters.played, played_before + 1);
 
-        // "It fires the card's Cry or spell script"; then to the graveyard (§10.5).
+        // "It fires the card's Cry or spell script"; then the graveyard (§10.5).
         assert_eq!(state.players.p2.hero.health, 30 - 2);
         let graveyard: Vec<String> = state
             .players
@@ -872,7 +872,7 @@ mod s10_1_memory_what_a_card_remembers_r43_m3_t1 {
             ],
             as_self(),
         );
-        // Beside them, the texts' remembered keys, moved by a Fuse keeping the card (R102, `REMEMBERED_KEY`).
+        // Beside them, the texts' remembered keys, moved by a Fuse keeping the card (R102).
         assert_eq!(
             json_of(&live(&state, &self_card).memory),
             json!({ "meal": "eaten", "grade": 2, (REMEMBERED_KEY): ["meal", "grade"] })
@@ -1093,7 +1093,7 @@ mod s6_3_the_effects_barrel_m3_t1 {
             let _: &EffectApply = &effect.apply;
             assert!(!effect.kind.is_empty());
         }
-        // Each names itself, so logs and stack traces read as §6.3's verb list.
+        // Each names itself, so logs and stack traces read as §6.3's verbs.
         assert_eq!(
             built
                 .iter()
@@ -1102,7 +1102,7 @@ mod s6_3_the_effects_barrel_m3_t1 {
                 .len(),
             built.len()
         );
-        // Building an effect changes nothing until applied (CLAUDE.md rule 5).
+        // Building an effect changes nothing (CLAUDE.md rule 5).
         assert_eq!(state.players.p2.hero.health, 30);
     }
 }
