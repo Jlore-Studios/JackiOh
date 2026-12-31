@@ -13921,9 +13921,11 @@
     "10504": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T01:42:15Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T03:22:19Z",
         "family": "muse",
@@ -13933,6 +13935,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the perf suite holds a Jlards game to a time budget\"} -->\n- ## What changed\n- The daily perf run now times quick Jlards games and holds the median to a budget, the way it already holds duel steps, Duos steps and Battlegrounds lobby steps. Per-PR smoke runs are untouched: same twelve measures, no Jlards content loaded.\n- - [perf.rs](/absolute/path/to/crates/tools/src/perf.rs) (placeholder link; file: `crates/tools/src/perf.rs`): new `Measure::Jlards` (last in `MEASURES`), unit `us/action`, judged in the daily run and excluded from `--smoke` by both the `reported` filter and a new `jlards` switch in `timed_pass` so \u2026\n- - [jlards_sim.rs](crates/tools/src/jlards_sim.rs): new `perf_game_actions` (two `quick` policies, seed `{seed}:{index}`) plus `check_perf_record`, which turns a fault, a fallback or a missing result into an error naming the game and its `jlards-sim --seed \u2026 --from <n> --games 1` replay. Two unit te\u2026\n- - [tests/perf.rs](crates/tools/tests/perf.rs): the daily `perf_holds_every_budget` also finds a `jlards` row in `us/action`; the smoke pin list is unchanged.\n- - [README.md](crates/tools/README.md): the `perf` row covers the Jlards sample, the smoke exclusion and the fourteen-measure daily verdict.\n- ## How I tested it\n- - `cargo test -p jackioh-tools --bin jackioh perf::`: 32 passed, including the two new/renamed tests and the unedited `MEASURES` walkers (every-measure-over-budget now covers Jlards too).\n- - `cargo test -p jackioh-tools --bin jackioh jlards_sim`: 3 passed.\n- - `cargo test -p jackioh-tools --bin jackioh` (full crate suite): 1122 passed, 0 failed, 26 ignored (dailies).\n- - `cargo test -p jackioh-tools --test perf perf_smoke_times_the_corpus_once`: passed, still exactly twelve measures.\n- - `cargo test -p jackioh-tools --test perf perf_holds_every_budget -- --ignored`: passed, with the new jlards assertion (median 8929.9 us/action vs 48,000 budget).\n- - At release, `cargo jackioh perf` exits 0 and prints `jlards us/action 5847.7 5915.6 30000.0`.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings`, `cargo jackioh comments check` (11 units under ceilings) and `cargo jackioh spec check` (4806 rulings ok) all pass. No engine code touched, no ruling.\n- ## Baseline\n- Twelve full runs per profile, one at a time on a 4-vCPU Azure VM (AMD EPYC 7763), reading each run's Jlards row; budget = 5x the largest median, rounded up to two significant figures. Test medians 8933.5\u20139549.3 \u2192 48,000; release medians 5753.4\u20135966.7 \u2192 30,000. Full twelve per profile, so no count c\u2026\n- ## Decisions\n- None beyond the plan \u2014 every plan choice held (per-action unit, `quick` both seats, broken game = error, serial play, helper in `jlards_sim.rs`, two games, smoke exclusion by row plus switch, Jlards last in `MEASURES`).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10477 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10477/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10477,
       "kind": "review",
       "live": "reviewing",
