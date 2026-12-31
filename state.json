@@ -21534,6 +21534,13 @@
     "10667": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T21:53:06Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "no hard line holds: one new cross-suite test pinning constants, no engine-rules, AI, cross-crate, migration, or 40-file change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
