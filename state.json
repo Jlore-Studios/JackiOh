@@ -77805,7 +77805,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10688": {
+        "at": "2026-12-31T23:47:04Z",
+        "why": "Confirmed BattlegroundsRoute.tsx has no registerTitleOverride while match.tsx:387 and DuosRoute.tsx:280 set Your turn, so a waiting shop keeps a static title; the plan should copy that pattern for all Battlegrounds waits."
+      }
+    },
     "auto_approved": [
       "2026-12-30T23:28:40Z",
       "2026-12-30T23:29:41Z",
