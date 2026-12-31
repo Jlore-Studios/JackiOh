@@ -31,6 +31,7 @@ mod fx_census;
 mod gate;
 mod gate_timing;
 mod golden;
+mod jlards_compare;
 mod jlards_sim;
 mod json_layout;
 mod languages;
@@ -115,6 +116,8 @@ enum Command {
     Gate(gate::Args),
     /// Two `gate --duos` runs compared: the Duos screen (R8199000).
     DuosCompare(duos_compare::Args),
+    /// Two `jlards-sim --json` runs compared: the Jlards screen (training/improve.md, R4319000).
+    JlardsCompare(jlards_compare::Args),
     /// The engine's and the replay fold's speed on a frozen corpus, each median held to its budget (#3429).
     Perf(perf::Args),
     /// R186's shadow-ban sweep (part 22).
@@ -178,6 +181,7 @@ fn main() -> ExitCode {
         Command::Patches(args) => patches::run(args),
         Command::Gate(args) => gate::run(args),
         Command::DuosCompare(args) => duos_compare::run(args),
+        Command::JlardsCompare(args) => jlards_compare::run(args),
         Command::Perf(args) => perf::run(args),
         Command::Sweep(args) => sweep::run(args),
         Command::Declined(args) => declined::run(args),
