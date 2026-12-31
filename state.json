@@ -20094,6 +20094,13 @@
     "10631": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T19:21:21Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "No hard line holds: one gated ordering step in the rule-of-thumb Battlegrounds bot (crates/run) plus two tests, two files, nothing in crates/engine or crates/ai, no cross-crate design and no migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
