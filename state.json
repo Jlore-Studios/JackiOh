@@ -19299,17 +19299,18 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-31T17:39:09Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "53010574404",
+      "run_id": "pending:d9d29b09-1798745662",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1940,
-      "started_at": "2026-12-31T17:42:43Z",
+      "started_at": "2026-12-31T19:34:58Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -50150,9 +50151,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T19:29:14Z",
+    "at": "2026-12-31T19:34:58Z",
     "url": "",
-    "what": "spot-check #10621 on claude-1"
+    "what": "spot-check #10610 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-31T19:11:57Z",
@@ -76606,7 +76607,15 @@
         "n": 1940,
         "pr": 10610,
         "queued_at": "2026-12-31T19:25:21Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:d9d29b09-1798745662",
         "sha": "9b692c6001a819a6fb0ba5402fa516a24d429495",
+        "started_at": "2026-12-31T19:34:58Z",
         "status": "queued",
         "title": "Patch: a tile aura's touch press buzzes on the press gap, as every other tile press does",
         "tries": 0
