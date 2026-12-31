@@ -9014,10 +9014,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-8",
+        "built_by": "claude-1",
         "rejections": [],
         "reviews": [],
-        "sha": "b95451e8e22bb5ea6c02eee1a91637ab38175ed5",
+        "sha": "a13973c162ebea8749c088f2b5daa68f1dcd16b9",
         "tiers": {}
       },
       "waiting_comment": 8242076688
