@@ -18502,6 +18502,8 @@
       }
     },
     "10585": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T12:03:09Z",
@@ -18515,8 +18517,11 @@
         "trail": "crates/engine/tests/rules/two_man.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"use jackioh_engine::state_check::state_check;\\n\\\"\\\"\\\",\\\"\\\"\\\"use jackioh_engine::state_check\u2026\n- said: All 16 Two-Man tests pass. Next, in parallel: the full engine suite followed by clippy, and the release build with the repo checks and fuzz waves.\n- Bash: {\"command\": \"mkdir -p /tmp/i35; (cargo test -p jackioh-engine --features testkit > /tmp/i35/test.log 2>&1; echo \\\"exit $?\\\" >> /tmp/i35/test.log) ; cargo clippy -p jackioh-engine --all-targets --feat\u2026\n- Bash: {\"command\": \"cargo build --release -p jackioh-tools > /tmp/i35/b.log 2>&1; echo \\\"built $?\\\"; cp $CARGO_TARGET_DIR/release/jackioh /tmp/i35/with; J=/tmp/i35/with; for c in \\\"spec check\\\" \\\"comments c\u2026\n- Bash: {\"command\": \"git status --short; git diff crates/engine/src crates/tools | head -150\"}\n- said: Everything's running. The timing comparison needs a build without the hook, so I'll prepare that tree now and only build it once the CPU is free.\n- Bash: {\"command\": \"mkdir -p /tmp/i35/base && git archive HEAD Cargo.toml Cargo.lock rust-toolchain.toml .cargo crates spec apps docs scripts e2e | tar x -C /tmp/i35/base; timeout 110 sh -c 'until grep -q \\\u2026\n- Bash: {\"command\": \"timeout 55 sh -c 'until grep -q \\\"^exit\\\" /tmp/i35/test.log; do sleep 2; done'; grep -E \\\"test result|FAILED|failed\\\" /tmp/i35/test.log | cut -c1-150; tail -1 /tmp/i35/b.log\"}\n- Bash: {\"command\": \"timeout 55 sh -c 'until grep -q \\\"^exit\\\" /tmp/i35/test.log; do sleep 2; done'; tail -1 /tmp/i35/test.log | cut -c1-150; tail -1 /tmp/i35/b.log\"}\n- Bash: {\"command\": \"timeout 55 sh -c 'until grep -q \\\"^exit\\\" /tmp/i35/test.log; do sleep 2; done'; tail -1 /tmp/i35/test.log | cut -c1-150; tail -1 /tmp/i35/b.log\"}\n- said: The full engine suite passes. Clippy and the release build are still running.\n- Bash: {\"command\": \"echo \\\"- engine suite green; clippy, release build, fuzz (with hook) running; then baseline build in /tmp/i35/base for the wave time\\\" >> .bot-notes.md; grep -E \\\"test result|FAILED\\\" /t\u2026\n- Bash: {\"command\": \"timeout 55 sh -c 'until test -s /tmp/i35/f1.log; do sleep 2; done'; tail -2 /tmp/i35/clippy.log; tail -1 /tmp/i35/b.log\"}\n- Bash: {\"command\": \"timeout 55 sh -c 'until test -s /tmp/i35/f1.log; do sleep 2; done'; tail -2 /tmp/i35/clippy.log; tail -1 /tmp/i35/b.log\"}\n- Bash: {\"command\": \"timeout 55 sh -c 'until test -s /tmp/i35/f1.log; do sleep 2; done'; tail -1 /tmp/i35/b.log\"}\n- said: Clippy has finished, so the baseline build can use the spare cores while the main one links.\n- Bash: {\"command\": \"cd /tmp/i35/base && CARGO_TARGET_DIR=/tmp/i35/target cargo build --release -p jackioh-tools > ../b0.log 2>&1; echo \\\"built $?\\\" >> ../b0.log; tail -1 ../b0.log\", \"timeout\": 3000000, \"run\u2026\n- Bash: {\"command\": \"tail -3 /tmp/i35/clippy.log | cut -c1-200; timeout 55 sh -c 'until grep -q \\\"^exit\\\" /tmp/i35/f3.log 2>/dev/null; do sleep 2; done'; tail -1 /tmp/i35/b.log; ls /tmp/i35\"}\n- Bash: {\"command\": \"timeout 58 sh -c 'until grep -q \\\"^exit\\\" /tmp/i35/f3.log 2>/dev/null; do sleep 2; done'; tail -1 /tmp/i35/b.log | cut -c1-120; ls /tmp/i35\"}\n- Bash: {\"command\": \"timeout 58 sh -c 'until grep -q \\\"^exit\\\" /tmp/i35/f3.log 2>/dev/null; do sleep 2; done'; tail -1 /tmp/i35/b.log | cut -c1-120; ls /tmp/i35\"}\n- Bash: {\"command\": \"timeout 58 sh -c 'until grep -q \\\"^exit\\\" /tmp/i35/f1.log && grep -q \\\"^exit\\\" /tmp/i35/f2.log && grep -q \\\"^exit\\\" /tmp/i35/f3.log; do sleep 2; done'; cat /tmp/claude-1001/-home-runner-\u2026\n- Bash: {\"command\": \"timeout 58 sh -c 'until grep -q \\\"^exit\\\" /tmp/i35/f1.log && grep -q \\\"^exit\\\" /tmp/i35/f2.log && grep -q \\\"^exit\\\" /tmp/i35/f3.log; do sleep 2; done'; cat /tmp/claude-1001/-home-runner-\u2026\n- said: The repo checks all pass. The three fuzz waves are sharing the cores with the baseline build.\n- Bash: {\"command\": \"timeout 55 sh -c 'until grep -q \\\"^exit\\\" /tmp/i35/f1.log && grep -q \\\"^exit\\\" /tmp/i35/f2.log && grep -q \\\"^exit\\\" /tmp/i35/f3.log; do sleep 2; done'; for f in 1 2 3; do grep -E \\\"seeds\u2026\n- Bash: {\"command\": \"timeout 58 sh -c 'until grep -q \\\"^exit\\\" /tmp/i35/f1.log && grep -q \\\"^exit\\\" /tmp/i35/f2.log && grep -q \\\"^built\\\" /tmp/i35/b0.log; do sleep 2; done'; for f in 1 2 3; do grep -E \\\"seed\u2026\n- Bash: {\"command\": \"timeout 58 sh -c 'until grep -q \\\"^built\\\" /tmp/i35/b0.log; do sleep 2; done'; tail -1 /tmp/i35/b0.log\"}\n- Bash: {\"command\": \"timeout 58 sh -c 'until grep -q \\\"^built\\\" /tmp/i35/b0.log; do sleep 2; done'; tail -1 /tmp/i35/b0.log\"}\n- Bash: {\"command\": \"timeout 58 sh -c 'until grep -q \\\"^built\\\" /tmp/i35/b0.log; do sleep 2; done'; tail -1 /tmp/i35/b0.log\"}\n- Bash: {\"command\": \"cat > /tmp/i35/time.sh <<'E'\\nuntil grep -q \\\"^built\\\" /tmp/i35/b0.log; do sleep 1; done\\nB=/tmp/i35/target/release/jackioh; W=/tmp/i35/with\\nfor r in \\\"$B base\\\" \\\"$W with\\\" \\\"$W with\\\"\u2026\n- Bash: {\"command\": \"timeout 58 sh -c 'until [ $(grep -c wall /tmp/i35/time.log) = 4 ]; do sleep 2; done'; cat /tmp/i35/time.log; tail -1 /tmp/i35/b0.log\"}\n- Bash: {\"command\": \"timeout 58 sh -c 'until [ $(grep -c wall /tmp/i35/time.log) = 4 ]; do sleep 2; done'; cat /tmp/i35/time.log; tail -1 /tmp/i35/b0.log\"}\n- Bash: {\"command\": \"timeout 58 sh -c 'until [ $(grep -c wall /tmp/i35/time.log) = 4 ]; do sleep 2; done'; cat /tmp/i35/time.log; tail -1 /tmp/i35/b0.log\"}\n- Bash: {\"command\": \"timeout 58 sh -c 'until [ $(grep -c wall /tmp/i35/time.log) = 4 ]; do sleep 2; done'; cat /tmp/i35/time.log; tail -1 /tmp/i35/b0.log\"}\n- said: The hook's cost is within noise. Last, the repository scans and cleanup.\n- Bash: {\"command\": \"rm -rf /tmp/i35; timeout 300 cargo test -p jackioh-scans 2>&1 | grep -E \\\"test result|FAILED|panicked\\\"; echo \\\"- all green; wave time in noise; done, only the report left\\\" >> .bot-note\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz holds Two-Man pairs to their shape\"} --> The fuzz monitor now checks that every Two-Man pair on the board is well formed. The new invariant is I35, `pair_shape_findings` in `crates/engine/src/testkit/invariants.rs`. It only reads state, so no g\u2026"
       },
       "issue": 10559,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T13:42:44Z",
         "from_run": "52961128310",
         "gates": [
           {
@@ -18643,7 +18648,14 @@
         "source": "build",
         "until": "2026-12-31T14:07:50Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-31T13:37:50Z",
+      "run_id": "pending:a62b3701-1798724522",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T13:42:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47114,9 +47126,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T13:41:49Z",
+    "at": "2026-12-31T13:42:44Z",
     "url": "",
-    "what": "review #10584 on muse-4"
+    "what": "review #10585 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-31T13:06:04Z",
