@@ -16972,6 +16972,23 @@
         "why": "no hard line holds: one small presentational component shared by two apps/web call sites, with unit tests and a README clause; no engine, AI, cross-crate design or migration, and about 5 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10530,
+          10507,
+          10448,
+          10367,
+          10340,
+          10328,
+          10327
+        ],
+        "building": [],
+        "ends": "2026-12-31T13:53:26Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-31T11:53:26Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-31T11:41:28Z",
