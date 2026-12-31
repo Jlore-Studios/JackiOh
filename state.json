@@ -21503,6 +21503,7 @@
       "review_notes": "",
       "run_id": "53040281629",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1955,
       "started_at": "2026-12-31T21:21:18Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76644,9 +76645,33 @@
         "title": "Patch: the fuzz holds Two-Man pairs to their shape",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "1d34a97620a3df2596e2ae38d77bb4349145e2cd",
+        "issue": 10660,
+        "merged_at": "2026-12-31T22:13:29Z",
+        "n": 1955,
+        "pr": 10666,
+        "queued_at": "2026-12-31T22:13:29Z",
+        "sha": "f27a036bee3171d31d680c3e8498558d96170b5a",
+        "status": "queued",
+        "title": "Patch: replay-check pins a dealt-seats game at the binary boundary",
+        "tries": 0
       }
     ],
-    "count": 1954
+    "count": 1955
   },
   "statistics": {
     "at": "2026-12-31T22:05:41Z"
