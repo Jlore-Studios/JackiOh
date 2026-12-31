@@ -74242,7 +74242,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10612": {
+        "at": "2026-12-31T16:28:28Z",
+        "why": "Confirmed on main: turnWords.ts:14 says Opponent's turn while clockUrgency.ts:120 and countWords.ts:44 say Their turn, and R439 pins no wording, so unify behind the board's words with t() still at render."
+      }
+    },
     "auto_approved": [
       "2026-12-30T16:00:54Z",
       "2026-12-30T17:21:58Z",
