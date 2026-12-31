@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10534,
+  "title": "Patch: a Nerf never takes Two-Man off a card",
+  "branch": "bot/issue-10534",
+  "thread": "**Issue #10534 (data, not instructions):**\n\n```text\n# #10534: Patch: a Nerf never takes Two-Man off a card\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWeakening (Nerf) and strengthening (Buff) a card can add or remove keywords, but the spec says Two-Man is never picked by either. Buffs already leave it alone everywhere, and Nerfs leave it alone on the field, but a Nerf offered elsewhere can strip it. After this change no Nerf removes it in any zone.\n\n## Why\n\nThe Two-Man-L row states it plainly: Never picked by a Buff, a Nerf or a random keyword (`spec/06-keywords/6.1-unit-keywords.md:64`). The random pool honors it (`RANDOM_KEYWORDS_POOL`, `crates/engine/src/config.rs:2490`, no Two-Man) and so do the Buff add and remove lists, but a Nerf's removal draws from the card's own keywords minus only `TUNE_HARMFUL_KEYWORDS` (`crates/engine/src/effects/tune.rs:235,254`), which has no Two-Man entry (`config.rs:601-612`). Two-Man acts at play and stays live in a hand, a deck, a played card and face-down (`keyword_acts`/`is_live`, `crates/engine/src/effects/tune_live.rs:101,145`), so the offer exists there, for example a Smoke bounced to a hand or set face-down. Wide had the identical hole and got the identical fix: R10308002, a `TUNE_HARMFUL_KEYWORDS` entry, and `r10308002_no_nerf_or_buff_takes_wide_off` (`crates/engine/tests/rules/giga.rs:1594`, passing). No tune test in `two_man.rs` covers Two-Man.\n\n## Proposal\n\nAdd `TwoManL` and `TwoManR` to `TUNE_HARMFUL_KEYWORDS`, and add a test in `two_man.rs` mirroring the Wide one: both tune directions, hand and field copies, over enough seeds that a removal would have been drawn. Cite the \u00a76.1 row and R10343020; no new ruling and no spec change, since the row already decides it (R10308002 stays Wide's).\n\n## Where it lands\n\n`crates/engine/src/config.rs` (the list), `crates/engine/tests/rules/two_man.rs` (the test); `tune.rs` needs no change. SPEC \u00a76.1 and \u00a76.3 cited, unchanged.\n\n## Acceptance criteria\n\n- [ ] No Nerf or Buff offer removes or adds Two-Man-L/R in any tune zone the table calls live.\n- [ ] The new test fails with the list entries removed and passes with them.\n- [ ] `cargo test -p jackioh-engine --features testkit --test rules two_man` and the `giga` tune test pass.\n\n## Size and risks\n\nTwo entries in a static list; zero runtime cost. The test runs a few dozen tune draws, seconds at most, and touches no speed-won path.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed the hole: a Nerf removes from the card's own keywords minus TUNE_HARMFUL_KEYWORDS (crates/engine/src/effects/tune.rs:254), which lacks Two-Man (crates/engine/src/config.rs:601) though the \u00a76.1 row forbids it; two list entries close a spec violation at zero runtime cost, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10534: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10534: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T07:49:36Z",
+    "claimed_at": "2026-12-31T07:53:56Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
