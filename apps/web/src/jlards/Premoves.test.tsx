@@ -5,10 +5,11 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { useState, useSyncExternalStore, type ReactElement } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ActionBody, PlayerView } from "@jackioh/shared";
+import type { ActionBody, GameEvent, PlayerView } from "@jackioh/shared";
 
 import { withCatalog } from "../test/board.tsx";
 import { card, fullBoardView, jlardsPile, jlardsSide, jlardsView, pendingFor, resetIds, unit } from "../test/fixtures.ts";
+import { ANIMATIONS } from "../game/animations.ts";
 import { testid } from "../game/contract.ts";
 import { dockedShopChunk, handDealChunk, premoveMarksChunk, premoveStripChunk, purseChunk, shopSheetChunk } from "./jlardsChunks.ts";
 import { loadEnginePort, type EnginePort } from "../game/engine.ts";
@@ -219,6 +220,65 @@ describe("JJ9 the queue on views of its own", () => {
     letRun();
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(note()).toHaveTextContent(/^Queue stopped after move 1, Play .+: a question opened\. 2 later moves were dropped\.$/u);
+  });
+
+  /** p1's board as p2 acts, with Copper queued: `views` arrive at once, and the first event's entry has ended. */
+  function between(views: (theirs: PlayerView) => PlayerView[]) {
+    setReducedMotion(false);
+    const onAction = vi.fn();
+    const emit = vi.fn();
+    const played = (view: PlayerView): ReactElement => withCatalog(<Game view={view} legal={[]} onAction={onAction} aim={{ emit, opponent: null }} />);
+    const base = game({ active: "p2" }, PREMOVES);
+    const theirs: PlayerView = { ...base, jlards: { ...jlardsView({ piles: base.jlards?.piles ?? [] }), you: jlardsSide({ buys: 2 }), premoves: PREMOVES } };
+    const { rerender } = render(played(theirs));
+    press(jlardsTestid.pile(COPPER));
+    expect(strip()).toHaveAttribute("data-count", "1");
+    for (const view of views(theirs)) rerender(played(view));
+    act(() => {
+      vi.advanceTimersByTime(ANIMATIONS.healed.durationMs);
+    });
+    expect(at("animation-queue"), "the last event is still to play").toHaveAttribute("data-animating", "manaChanged");
+    return { onAction, emit };
+  }
+
+  const HEALED: GameEvent = { type: "healed", targetId: "hero-p2", amount: 1 };
+  const MANA: GameEvent = { type: "manaChanged", player: "p2", current: 1, max: 1 };
+
+  function queuesNothing({ onAction, emit }: ReturnType<typeof between>): void {
+    const stands = (): void => {
+      expect(strip()).toHaveAttribute("data-state", "queuing");
+      expect(strip()).toHaveAttribute("data-count", "1");
+      expect(note()).toHaveTextContent("Queued for your turn");
+      expect(at(jlardsTestid.buys("you")), "what the queue leaves").toHaveTextContent("1");
+    };
+    stands();
+    for (const id of [testid.handCard("h1"), LANE_3, jlardsTestid.pile(COPPER), testid.endTurn]) {
+      fireEvent.click(at(id));
+      stands();
+    }
+    expect(emit.mock.calls.filter(([aim]) => aim !== null), "an aim shown to the opponent").toEqual([]);
+    // The newest view offers again.
+    letRun();
+    press(jlardsTestid.pile(COPPER));
+    expect(strip()).toHaveAttribute("data-count", "2");
+    expect(onAction).not.toHaveBeenCalled();
+  }
+
+  it("R10440001 nothing can be queued on a step, and the queue stands", () => {
+    queuesNothing(
+      between((theirs) => [
+        { ...theirs, events: [...theirs.events, HEALED, MANA], trail: [{ at: theirs.events.length + 1, undo: { within: { jlards: { gone: ["premoves"] } } } }] },
+      ]),
+    );
+  });
+
+  it("R10440001 nothing can be queued on the board between two queued views", () => {
+    queuesNothing(
+      between((theirs) => {
+        const first: PlayerView = { ...theirs, events: [...theirs.events, HEALED] };
+        return [first, { ...first, events: [...first.events, MANA] }];
+      }),
+    );
   });
 
   it("JJ9 is nowhere in a duel on the opponent's turn", () => {
