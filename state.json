@@ -15863,14 +15863,15 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-4",
       "queued_at": "2026-12-31T08:57:27Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52935864026",
+      "run_id": "pending:fa07f828-1798715333",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1905,
-      "started_at": "2026-12-31T09:00:51Z",
+      "started_at": "2026-12-31T11:09:36Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -45724,9 +45725,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T11:08:39Z",
+    "at": "2026-12-31T11:09:36Z",
     "url": "",
-    "what": "review #10550 on claude-6"
+    "what": "spot-check #10535 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-31T10:48:33Z",
@@ -72146,7 +72147,15 @@
         "n": 1905,
         "pr": 10535,
         "queued_at": "2026-12-31T09:45:42Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:fa07f828-1798715333",
         "sha": "8664368ed6b1505acf49b5ed9fe6e15dce5d10b2",
+        "started_at": "2026-12-31T11:09:36Z",
         "status": "queued",
         "title": "Patch: hold the bot's trigger table to the mode's triggers",
         "tries": 0
