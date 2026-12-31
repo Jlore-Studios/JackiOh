@@ -10251,7 +10251,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "10367": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -10282,7 +10282,7 @@
       "issue": 9608,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
@@ -10292,19 +10292,12 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52932272841",
+      "run_id": "pending:33665f21-1798720251",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-31T08:34:00Z",
+      "started_at": "2026-12-31T12:31:28Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-31T12:12:27Z",
-        "until": "2026-12-31T12:42:27Z",
-        "why": "#10340, which it waited behind, closed"
-      },
       "verdict_rounds": 8,
       "votes": {
         "approvals": [
@@ -46036,9 +46029,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T12:30:36Z",
+    "at": "2026-12-31T12:31:28Z",
     "url": "",
-    "what": "review #10575 on muse-2"
+    "what": "revise #10367 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-31T12:21:18Z",
