@@ -45406,19 +45406,17 @@
     "what": "suggestions (rules) on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-31T10:48:33Z",
+    "at": "2026-12-31T11:12:40Z",
     "notes": [
-      "delivered plan #10546 on claude-3 (run 52950292616): planned",
-      "delivered review #10550 on muse-1 (run 52949730034): approved",
-      "delivered plan #10543 on claude-3 (run 52948924894): planned",
-      "delivered build #10545 on muse-2 (run 52946852165): built",
-      "delivered build #10521 on muse-3 (run 52943836138): built",
-      "delivered revise #10327 on claude-1 (run 52940976052): built",
-      "started review #10327 on claude-1 (run 52952867424)",
-      "started review #10553 on muse-2 (run 52952980224)",
-      "started review #10554 on muse-3 (run 52953100296)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 77%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-31T11:30:00Z; it can start a build or a plan again in 24m; `claude-8` 5-hour usage is 89%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T12:30:00Z; it can start a build or a plan again in 1h 24m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is idle, but nothing queued is for it; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10543 behind #10418 (being built now), #10423 (being built now) and #10551 (`crates/server/src/battlegrounds/lobby.rs`, `crates/server/tests/api/battlegrounds_lobbies.rs`, `crates/server/README.md` and 1 more), until 07:05 at most; #10544 behind #10327, #10328, #10340, #10367, #10418 (being built now), #10448, #10507 and #10530 (`apps/web/README.md`, `docs/implicit-states.md`), until 07:05 at most; #10546 behind #10327, #10328, #10340, #10367, #10379 (being built now), #10448, #10530 and #10553 (`apps/web/src/i18n/i18n.test.ts`, `apps/web/src/i18n/es.json`, `apps/web/src/i18n/zh-CN.json`), until 07:05 at most",
-      "pruned 1 plan file(s) older than 7 days"
+      "#10548: approved and green, so its strikes are cleared",
+      "delivered review #10554 on muse-3 (run 52953100296): approved",
+      "delivered review #10553 on muse-2 (run 52952980224): approved",
+      "started suggest on muse-2 (run 52955520051)",
+      "started suggest on muse-3 (run 52955658957)",
+      "started suggest on muse-4 (run 52955777713)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 77%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-31T11:30:00Z; it can start a build or a plan again in 5m; `claude-8` 5-hour usage is 89%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T12:30:00Z; it can start a build or a plan again in 1h 05m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10543 behind #10418 (being built now), #10423 (being built now) and #10551 (`crates/server/src/battlegrounds/lobby.rs`, `crates/server/tests/api/battlegrounds_lobbies.rs`, `crates/server/README.md` and 1 more), until 07:05 at most; #10544 behind #10327, #10328, #10340, #10367, #10418 (being built now), #10448, #10507 and #10530 (`apps/web/README.md`, `docs/implicit-states.md`), until 07:05 at most; #10546 behind #10327, #10328, #10340, #10367, #10379 (being built now), #10448, #10530 and #10553 (`apps/web/src/i18n/i18n.test.ts`, `apps/web/src/i18n/es.json`, `apps/web/src/i18n/zh-CN.json`), until 07:05 at most",
+      "pruned 2 plan file(s) older than 7 days",
+      "runner gate: started 0 of 1 waiting run(s); run 52955731858 on claude/beautiful-davinci-cgfgy1: it waits on nothing this account may approve; run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46138,7 +46136,7 @@
     "52955658957": "2026-12-31T11:22:48Z",
     "52955777713": "2026-12-31T11:23:40Z"
   },
-  "loop_tick": "2026-12-31T10:48:33Z",
+  "loop_tick": "2026-12-31T11:12:40Z",
   "machine_disk": {
     "issue": null,
     "reading": {
