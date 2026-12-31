@@ -13944,7 +13944,7 @@
     "10494": {
       "action": "review",
       "asks": [],
-      "audit_tier": "",
+      "audit_tier": "strong",
       "ci_early": true,
       "ci_fixed_head": "afb516d09ebca72cdf6d2f2b58f4daf750ddc006",
       "ci_fixes": 1,
@@ -13963,7 +13963,7 @@
         "by": "`muse` (medium), `claude` (strong)",
         "sha": "5ae33989579e0e124e90a482e9c64e3b0c149d56"
       },
-      "cross_rounds": 0,
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -13971,21 +13971,46 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10476,
-      "kind": "review",
-      "last_findings": [],
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "A pull request that changes only one of 10 of the 32 Jlards draft/Prophet cards plays no Jlards game at all, and the card is only listed under `changed jlards passed over:`, which is the hole #10476 asks to close. In a mixed change those cards are likewise never held.",
+          "evidence": "`jlards_rotation_seeds` looks only at seeds 1..=16 and returns 0 when none holds the id; `play_changed_jlards_rotation` then prints the passed-over line and returns before `play_jlards_wave`. The merge brought in #10400, which grew DRAFT_POOL to 241 ids, so the plan's measurement (all of -009 to -012 reach 4 deals by seed 16) no longer holds. The branch's own test asserts that `jlards_rotation_seeds` is 0 for -009 and -010. I ported `Rng`, `deal_draft` and `deal_prophets` to a scratch script; it agrees with that test and shows that seeds 1-16 never hold -009, -010, -014, -021, -022, -024, -028, -034, -035, -036, although all are in DRAFT_POOL. Only -015 reaches 4 deals through the shop (-008 does through the starting deck). The first seeds holding the missed ids are 17, 69, 43, 25, 37, 18, 23, 18, 21, 44. Fix: choose seeds that hold the changed ids by searching further with `create_game`, bound the number of games PLAYED rather than the seed searched, and play each chosen seed (or contiguous run) through `play_jlards_wave(seed, 1)`, so slot = seed and `--from` stay right. Every sellable id should get at least one game.",
+          "severity": "blocking",
+          "where": "crates/tools/src/fuzz.rs:553"
+        },
+        {
+          "claim": "`changed_jlards_rotation_plays_and_passes` plays no game, so no test runs the new rotation's play path, although the pull request reports it as 'rotation plays and passes'.",
+          "evidence": "It calls `play_changed_jlards_rotation(&ids(&[\"jlorejlards-009\"]))` and asserts only that the result is empty. The test at line 11132 asserts `jlards_rotation_seeds` is 0 for that same id, so the call takes the `seeds == 0` early return, which always gives an empty Vec. It would pass with the wave, summary, report and played/never code deleted. Fix: use an id that is really held, and assert that games were played (for example have the rotation expose its chosen seeds or its wave, and check that a seed count above 0 ran and the id was held).",
+          "severity": "blocking",
+          "where": "crates/tools/src/fuzz.rs:11173"
+        },
+        {
+          "claim": "The revision changed the seed-math test to assert the coverage gap instead of the plan's acceptance rule that every card of the set that can be held reaches its deals within the cap.",
+          "evidence": "Commit afb516d09 removed -009 to -012 from the list that must reach CHANGED_JLARDS_DEALS_PER_CARD and added assertions that -009 and -010 are held 0 times and get 0 seeds. The test also covers only ids 001 to 013 (`(1..=13)`), while the set now has 40 cards, so the misses among 014 to 040 are not visible anywhere. Fix together with the first finding: take the sellable ids from the live pools (RESOURCE_PILES, VALOR_PILES, DRAFT_POOL, PROPHET_POOL, filtered to the Jlards set), and assert each is held in at least one played game and reaches the deals wherever the game budget allows.",
+          "severity": "blocking",
+          "where": "crates/tools/src/fuzz.rs:11106"
+        },
+        {
+          "claim": "The gate prints a false reason for Cursed Pig: `no pile sells it and no card makes it yet`. Three cards on this branch make it, so a change to its script is wrongly reported as unplayable and gets no game.",
+          "evidence": "crates/cards/src/scripts/jlore_jlards/c028_baby_witch.rs, c029_mother_witch.rs and c037_clipped_wings.rs each declare `CURSED_PIG = \"jlorejlards-013\"`; Baby Witch's and Clipped Wings' scripts, which I read, gain it to the enemy with `gain_cards`. The `JLARDS_UNMADE_ID` constant, its doc comment, the doc of `jlards_rotation_seeds` and the test's 0-seed assertion for -013 all rest on the stale claim. Fix: count a seed as holding -013 when its shop holds one of its makers (seed 10 holds -029, and two of seeds 1-16 hold -037), and drop the hardcoded id and reason.",
+          "severity": "blocking",
+          "where": "crates/tools/src/fuzz.rs:1241"
+        }
+      ],
       "live": "reviewing",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
-      "queued_at": "2026-12-31T04:47:01Z",
+      "queued_at": "2026-12-31T04:55:35Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
       "run_id": "52904194118",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "cross-review",
       "started_at": "2026-12-31T04:50:38Z",
       "stop_requested": false,
       "taken_asks": [],
