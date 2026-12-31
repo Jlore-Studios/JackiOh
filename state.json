@@ -9460,10 +9460,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-8",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "882a7adc835b636420348dfa2525dbe3c466a924",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 8234923463
     },
