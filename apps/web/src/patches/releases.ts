@@ -167,6 +167,7 @@ export const RELEASES: readonly Release[] = [
       "A Heroic card's ability pops up with its name and words as it is used, one at a time when Mighty.",
       "The Shop is one wood and brass cabinet: round section buttons, packs that stand out of their tiles, and a row for each set.",
       "A pack's page in the Shop stands the packs you are buying on a stage in the set's colors, up to five.",
+      "The whole game reads in Thai: every card and every screen. A browser set to Thai opens in it, and Settings switches the language.",
     ],
   },
 ];
