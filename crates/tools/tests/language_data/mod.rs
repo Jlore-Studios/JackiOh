@@ -156,8 +156,8 @@ fn linked(
 /// Words that once said another rule than their English: the language, its wording, and the English words of which one
 /// must stand beside it. With none, the wording is wrong wherever it stands.
 const MISREAD: &[(&str, &str, &[&str])] = &[
-    // The Rare rarity's own word, not "uncommon".
-    ("th", "หายาก", &["Rare"]),
+    // The Rare rarity's own word, not "uncommon", and "rarity" itself is "ความหายาก".
+    ("th", "หายาก", &["Rare", "number: rare", "rarity"]),
     ("th", "ต่อรอง", &["haggle"]),
     ("th", "กับคุณ", &["and you", "for you"]),
     (
