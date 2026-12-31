@@ -16269,6 +16269,8 @@
       }
     },
     "10549": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T08:51:07Z",
@@ -16282,8 +16284,11 @@
         "trail": "- Bash: {\"command\": \"head -c 3000 .bot-notes.md | head -40; grep -n \\\"slow\\\\|first_failure\\\\|FirstFailure\\\\|SweepGame\\\\b\\\" crates/ai/src/sweep.rs; echo; grep -n \\\"first_failure\\\\|failure_line\\\\|first failing\u2026\n- Bash: {\"command\": \"sed -n 195,420p crates/ai/src/sweep.rs; echo -------; sed -n 860,1330p crates/ai/src/sweep.rs\"}\n- Bash: {\"command\": \"sed -n 1640,1790p crates/ai/src/sweep.rs; echo ------; grep -n \\\"first_failure\\\\|SweepFirstFailure\\\\|SweepResult\\\\|SweepPass2\\\" -r crates --include=*.rs | grep -v \\\"^crates/ai/src/sweep.\u2026\n- Bash: {\"command\": \"f=crates/tools/src/sweep.rs; sed -n 25,60p $f; sed -n 235,290p $f; sed -n 1580,1735p $f; sed -n 1795,1830p $f; sed -n 2040,2085p $f; sed -n 2440,2590p $f; sed -n 3670,3790p $f; sed -n 38\u2026\n- Bash: {\"command\": \"sed -n 1698,1770p crates/ai/src/sweep.rs; echo ------; grep -n \\\"first_failure\\\\|SweepFirstFailure\\\\|SweepResult\\\\b\\\\|SweepPass2\\\\b\\\" -r crates --include=*.rs | cut -c1-200| grep -v \\\"^c\u2026\n- Bash: {\"command\": \"sed -n 1040,1060p crates/ai/README.md; grep -n \\\"first failing\\\\|sweep.*replay\\\\|--replay\\\" crates/tools/README.md | cut -c1-3000; grep -rn \\\"slow decision:\\\" crates --include=*.rs | cut\u2026\n- Bash: {\"command\": \"sed -n 1405,1545p crates/ai/tests/ai/shadow_ban.rs; echo -----; sed -n 1735,1832p crates/ai/tests/ai/shadow_ban.rs; grep -o \\\"the report names[^;]*;\\\\|with the .slow decision.*\\\" crates/\u2026\n- Bash: {\"command\": \"cat > /tmp/e.py <<'E'\\nimport re\\ndef sub(p, prs):\\n s=open(p).read()\\n for a,b,n in prs:\\n assert s.count(a)==n,(p,a,s.count(a)); s=s.replace(a,b)\\n open(p,'w').write(s)\\nsub('crates/ai\u2026\n- said: The edits from the plan are in and everything compiles. Next I'm running the AI and tools suites, clippy and the text checks side by side from the finished build.\n- Bash: {\"command\": \"nproc; free -g | sed -n 2p; mkdir -p /tmp/o\\nt(){ n=$1; shift; s=$(date +%s); \\\"$@\\\" >/tmp/o/$n.log 2>&1; echo \\\"$n exit $? $(( $(date +%s)-s ))s\\\"; }\\nt fmt cargo fmt --check\\nt ai carg\u2026\n- Bash: {\"command\": \"t(){ n=$1; shift; s=$(date +%s); \\\"$@\\\" >/tmp/o/$n.log 2>&1; echo \\\"$n exit $? $(( $(date +%s)-s ))s\\\"; }\\nt clippy cargo clippy -p jackioh-ai -p jackioh-tools --all-targets -- -D warnin\u2026\n- said: Clippy caught one real problem: `crates/ai` bans `RefCell`, in tests too. I'll switch my new test to `Cell`, which the neighbouring test already uses.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/tests/ai/shadow_ban.rs'; s=open(p).read()\\nfor a,b in [('use std::cell::{Cell, RefCell};','use std::cell::Cell;'),\\n(' let handed = RefCell::new(Vec::new())\u2026\n- Bash: {\"command\": \"t(){ n=$1; shift; s=$(date +%s); \\\"$@\\\" >/tmp/o/$n.log 2>&1; echo \\\"$n exit $? $(( $(date +%s)-s ))s\\\"; }\\nt fmt cargo fmt --check\\nt build cargo test -p jackioh-ai -p jackioh-tools --te\u2026\n- Bash: {\"command\": \"B=/home/runner/work/JackiOh/JackiOh/target/debug/jackioh; ls -la $B\\nt(){ n=$1; shift; s=$(date +%s); \\\"$@\\\" >/tmp/o/$n.log 2>&1; echo \\\"$n exit $? $(( $(date +%s)-s ))s\\\"; }\\nt shadow c\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='.bot-notes.md'; s=open(p).read(); i=s.rindex('## State')\\nopen(p,'w').write(s[:i]+'''## State\\nDone: every edit of the plan, tests, clippy, fmt, catalog/patches/spec/\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep's timeout flag names the slow decision it re-timed\"} --> ## What changed When a sweep line has a decision that is still slow after re-timing, the line now says where the first one was: the game's seed, the turn, and which of the AI seat's deci\u2026"
       },
       "issue": 10406,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T10:17:22Z",
         "from_run": "52934573858",
         "gates": [
           {
@@ -16414,7 +16419,14 @@
         "source": "build",
         "until": "2026-12-31T10:45:53Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-31T10:15:53Z",
+      "run_id": "pending:b2896103-1798712199",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T10:17:22Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44881,9 +44893,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T10:09:58Z",
+    "at": "2026-12-31T10:17:22Z",
     "url": "",
-    "what": "build #10379 on claude-4"
+    "what": "review #10549 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-31T10:05:50Z",
