@@ -14226,7 +14226,7 @@
       }
     },
     "10470": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -14252,16 +14252,16 @@
           "where": "crates/tools/src/battlegrounds/fuzz.rs:252"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-30T23:56:57Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52865471571",
+      "run_id": "pending:972d4831-1798675265",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-30T23:51:35Z",
+      "started_at": "2026-12-31T00:01:51Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -49103,9 +49103,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T00:00:51Z",
+    "at": "2026-12-31T00:01:51Z",
     "url": "",
-    "what": "review #10485 on muse-1"
+    "what": "revise #10470 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-30T23:48:03Z",
