@@ -44803,7 +44803,7 @@
     "what": "review #10448 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-31T10:12:33Z",
+    "at": "2026-12-31T10:26:41Z",
     "notes": [
       "#10418 is held for `claude-3` until 04:30 (it refused a call)",
       "#10423 is held for `claude-3` until 04:30 (it refused a call)",
@@ -45531,7 +45531,7 @@
     "52946852165": "2026-12-31T10:19:19Z",
     "52948109168": "2026-12-31T10:28:23Z"
   },
-  "loop_tick": "2026-12-31T10:12:33Z",
+  "loop_tick": "2026-12-31T10:26:41Z",
   "machine_disk": {
     "issue": null,
     "reading": {
