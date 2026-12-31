@@ -123,7 +123,7 @@ def failure(test: str, lines: list[str], replay: str, keys: list[str] | None = N
 # fuzz
 # ---------------------------------------------------------------------------------------------
 
-FUZZ_HEADER = re.compile(r"^(M4 fuzz gate|fuzz-handicap): \d+ of \d+ seeds failed")
+FUZZ_HEADER = re.compile(r"^(M4 fuzz gate|fuzz-handicap|fuzz-jlards): \d+ of \d+ seeds failed")
 FUZZ_SIGNATURE = re.compile(r"^--- signature \d+/\d+ ")
 DUOS_SEED = re.compile(r"^seed (\d+): (.*)$")
 #: A Duos invariant failure's id, read off the error its `seed N: ` line leads with: after the step, and
@@ -209,7 +209,12 @@ def fuzz(lines: list[str], duos: bool) -> list[dict]:
     while i < len(lines):
         header = FUZZ_HEADER.match(lines[i])
         if header:
-            wave, flag = ("handicap", " --handicap") if header.group(1) == "fuzz-handicap" else ("plain", "")
+            if header.group(1) == "fuzz-handicap":
+                wave, flag = ("handicap", " --handicap")
+            elif header.group(1) == "fuzz-jlards":
+                wave, flag = ("jlards", " --jlards")
+            else:
+                wave, flag = ("plain", "")
         if FUZZ_SIGNATURE.match(lines[i]):
             signature = lines[i + 1].strip() if i + 1 < len(lines) else ""
             message, seeds, reproduce = "", [], ""

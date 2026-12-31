@@ -70,3 +70,13 @@ The first time a player's Valor reaches a threshold they are owed its reward, pa
 ### 19.6 What a player sees
 
 `PlayerView.jlards` holds the shop, each pile with what the viewer pays now and why they cannot buy, and both sides' Valor, Prophet, Buys, purchases and rewards. The viewer's own side also lists their whole deck, by card and by where it is; the opponent's list is absent, as their hand and library are hidden. `premoves` on that view holds what the viewer could do now were it their turn (plays, attacks, Activates, purchases, End turn), for a client that lets them line moves up. It is computed from the viewer's own view, so it shows nothing the view does not, and it binds nobody: each move is checked when it is made.
+
+### 19.7 The AI
+
+The AI plays the mode with the search it plays the duel with ([[§9.9]], [[R185]]), on the redacted state, buying among its moves.
+
+- **What it weighs.** The board, the heroes and the tempo as in a duel, plus each side's Valor, Prophet and rewards and what its whole deck gives over the turns the game is taken to have left. A card is worth what it adds to that, so a purchase is weighed against what the same mana plays ([[R10374000]]).
+- **What it knows.** The opponent's hidden cards are taken from the deck their purchases show ([[R10374001]]), and the luck of its own next hand does not count ([[R10374002]]).
+- **Strengths.** Easy, Medium and Hard differ in how well the AI searches and buys. None has a handicap ([[R10374003]]).
+
+`cargo jackioh jlards-sim` plays the mode between two policies and prints game lengths, win reasons, seat shares and how each card of the shop does.

@@ -61,8 +61,8 @@
     "GITHUB_ISSUES_REPO": "Jlore-Studios/JackiOh",
     "TRUSTED_PROXY_HOPS": "1",
     "LADDER_BOTS": "on",
-    // R9249050: Battlegrounds is closed here until the owner has played it on staging and opens it.
-    "BATTLEGROUNDS": "off",
+    // R10449000: the owner opened Battlegrounds here on 2026-12-30.
+    "BATTLEGROUNDS": "on",
     // R3074000: the dev dashboard is strict here: a hand-set rating is off the public ladder until it
     // is reset.
     "DEV_STRICT": "on",

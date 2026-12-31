@@ -23,6 +23,7 @@ const ENGLISH = "Your browser is too old for JackiOh. Update it, or try another 
 const CHINESE = "你的浏览器版本太旧，无法运行 JackiOh。请更新浏览器，或换一个试试。";
 const SPANISH = "Tu navegador es demasiado antiguo para JackiOh. Actualízalo o prueba con otro.";
 const INDONESIAN = "Perambanmu terlalu lawas untuk JackiOh. Perbarui, atau coba peramban lain.";
+const FRENCH = "Ton navigateur est trop ancien pour JackiOh. Mets-le à jour ou essaies-en un autre.";
 
 /** What the browser under the script has: all of it, or one thing missing. */
 type Browser = { lookbehind?: boolean; findLast?: boolean; modules?: boolean; language?: string; languages?: string[] };
@@ -169,7 +170,7 @@ describe("public/old-browser.js (#9591)", () => {
       ["a saved choice of Chinese", "en", "zh-CN", "en-US", CHINESE],
       ["a saved choice of English", "en", "en", "zh-CN", ENGLISH],
       ["a Chinese browser with nothing saved", "en", null, "zh-TW", CHINESE],
-      ["another browser with nothing saved", "en", null, "fr-FR", ENGLISH],
+      ["another browser with nothing saved", "en", null, "de-DE", ENGLISH],
     ];
     for (const [name, page, saved, language, expected] of cases) {
       document.documentElement.setAttribute("lang", page);
@@ -182,12 +183,12 @@ describe("public/old-browser.js (#9591)", () => {
     }
   });
 
-  it("R9591000 says it in Spanish or Indonesian for a browser, a saved choice and a page in it", async () => {
+  it("R9591000 says it in Spanish, Indonesian or French for a browser, a saved choice and a page in it", async () => {
     const cases: [name: string, page: string, saved: string | null, language: string, languages: string[] | undefined, expected: string, lang: string][] = [
       ["a Spanish page", "es", null, "en-US", undefined, SPANISH, "es"],
       ["a saved choice of Spanish", "en", "es", "en-US", undefined, SPANISH, "es"],
       ["a Spanish browser with nothing saved", "en", null, "es-MX", undefined, SPANISH, "es"],
-      ["a Spanish browser behind French", "en", null, "en-US", ["fr-FR", "es-MX"], SPANISH, "es"],
+      ["a Spanish browser behind German", "en", null, "en-US", ["de-DE", "es-MX"], SPANISH, "es"],
       ["a saved choice of English in a Spanish browser", "en", "en", "es-MX", undefined, ENGLISH, "en"],
       ["an English browser first", "en", null, "en-US", ["en-US", "es"], ENGLISH, "en"],
       ["est is not Spanish", "en", null, "est", undefined, ENGLISH, "en"],
@@ -195,6 +196,10 @@ describe("public/old-browser.js (#9591)", () => {
       ["a saved choice of Indonesian", "en", "id", "en-US", undefined, INDONESIAN, "id"],
       ["an Indonesian browser", "en", null, "id-ID", undefined, INDONESIAN, "id"],
       ["an Indonesian browser with the older tag", "en", null, "in-ID", undefined, INDONESIAN, "id"],
+      ["a French page", "fr", null, "en-US", undefined, FRENCH, "fr"],
+      ["a saved choice of French", "en", "fr", "en-US", undefined, FRENCH, "fr"],
+      ["a French browser in Canada with nothing saved", "en", null, "fr-CA", undefined, FRENCH, "fr"],
+      ["fry is not French", "en", null, "fry", undefined, ENGLISH, "en"],
     ];
     for (const [name, page, saved, language, languages, expected, lang] of cases) {
       document.documentElement.setAttribute("lang", page);
@@ -214,7 +219,7 @@ describe("public/old-browser.js (#9591)", () => {
       document.documentElement.setAttribute("lang", "en");
       window.localStorage.clear();
       window.localStorage.setItem(LOCALE_STORAGE_KEY, tag);
-      load({ modules: false, language: "fr-FR" });
+      load({ modules: false, language: "de-DE" });
       await vi.advanceTimersByTimeAsync(WAIT_MS);
       expect(lines().map((line) => line.getAttribute("lang")), tag).toEqual([tag]);
       sentences.set(tag, lines()[0]?.textContent ?? "");
@@ -226,7 +231,7 @@ describe("public/old-browser.js (#9591)", () => {
       document.documentElement.setAttribute("lang", "en");
       window.localStorage.clear();
       window.localStorage.setItem(LOCALE_STORAGE_KEY, tag);
-      load({ modules: false, language: "fr-FR" });
+      load({ modules: false, language: "de-DE" });
       await vi.advanceTimersByTimeAsync(WAIT_MS);
       expect(lines().map((line) => line.textContent), tag).toEqual([ENGLISH]);
       expect(lines().map((line) => line.getAttribute("lang")), tag).toEqual(["en"]);
