@@ -22312,6 +22312,13 @@
     "10678": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T23:22:09Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "no hard line holds: a behavior-neutral refactor of one web component into a small helper plus its test, 3 files, no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
