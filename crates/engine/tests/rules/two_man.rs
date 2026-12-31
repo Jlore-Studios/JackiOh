@@ -1,8 +1,10 @@
 //! Two-Man (#10343, R10343020 to R10343025), on `fixtures/two_man.rs`.
 
 use jackioh_engine::burn_on;
+use jackioh_engine::combat::{declare_attack, why_cannot_attack};
 use jackioh_engine::effects::{TwoManWithArgs, two_man_with};
 use jackioh_engine::query::combat_forecast;
+use jackioh_engine::restrictions::REAR_REFUSAL;
 use jackioh_engine::state_check::state_check;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -64,6 +66,38 @@ fn aims(s: &Scenario, player: PlayerId, attacker: &str) -> Vec<String> {
             _ => None,
         })
         .collect()
+}
+
+/// An attack by `player` that names `rear` is refused by the validator, by `declare_attack` and by the
+/// reducer (which finds no such target), and none of them changes anything.
+fn refuses_the_rear(s: &mut Scenario, player: PlayerId, attacker: &str, rear: &str) {
+    assert!(is_rear(s.state(), &live(s.state(), rear)));
+    let before = hash_state(s.state());
+    let unit = live(s.state(), attacker);
+    let target = AttackTarget::Unit {
+        instance: live(s.state(), rear),
+    };
+    let refusal = why_cannot_attack(s.state(), &unit, &target).expect_err("the validator refuses");
+    assert_eq!(refusal.message, REAR_REFUSAL);
+
+    let (declared, events) = run_on_sink(s.state_mut(), |sink| declare_attack(sink, &unit, &target));
+    let refusal = declared.expect_err("the declaration is refused");
+    assert_eq!(refusal.message, REAR_REFUSAL);
+    assert!(events.is_empty(), "{events:?}");
+    assert_eq!(live(s.state(), attacker).exertion, unit.exertion);
+    assert_eq!(hash_state(s.state()), before);
+
+    let action = ActionInput {
+        body: ActionBody::Attack {
+            attacker_id: attacker.into(),
+            target_id: rear.into(),
+        },
+        player_id: player,
+    };
+    let result = reduce(s.state(), &action.with_nonce("names the rear"));
+    assert_eq!(result.error, Some(format!("no target {rear}")));
+    assert!(result.events.is_empty(), "{:?}", result.events);
+    assert_eq!(hash_state(&result.state), before);
 }
 
 fn damage_on(s: &Scenario, id: &str) -> i32 {
@@ -227,6 +261,21 @@ fn r10343021_the_front_is_aimed_at_and_takes_the_hits_and_strike_backs_of_both()
 }
 
 #[test]
+fn r10343021_an_attack_that_names_the_back_unit_is_refused() {
+    const TAUNT_MATE: &str = "stand-in (0) 1/5 Stack, Two-Man-L, Taunt";
+    for front in [SHIELD_MATE, TAUNT_MATE] {
+        let mut s = board(json!({ "field": [FIGHTER] }), json!({ "field": [WALL] }));
+        let me = fighter(&s, P1);
+        let mate = land(&mut s, front, P1, 1);
+        let enemy = fighter(&s, P2);
+        s.end_turn();
+        refuses_the_rear(&mut s, P2, &enemy, &me);
+        s.attack(enemy.as_str(), mate.as_str());
+        assert_eq!((damage_on(&s, &mate), damage_on(&s, &me)), (2, 0), "{front}");
+    }
+}
+
+#[test]
 fn r10343021_a_front_falling_on_its_own_turn_leaves_the_back_unit_awake() {
     let mut s = board(json!({ "field": [FIGHTER] }), json!({ "field": [WALL] }));
     let me = fighter(&s, P1);
@@ -276,6 +325,24 @@ fn r10343023_a_unit_behind_a_field_spell_attacks_and_nothing_reaches_it() {
     s.end_turn();
     assert_eq!(aims(&s, P2, &wall), ["hero-p1"], "neither card can be attacked");
     assert!(jackioh_engine::zones::active_units_of(s.state(), P1).is_empty());
+}
+
+#[test]
+fn r10343023_an_attack_that_names_a_unit_behind_a_field_spell_is_refused() {
+    const BIRD: &str = "stand-in (0) 2/3 Flying";
+    for row in [Row::Units, Row::Backrow] {
+        // The attacker flies, so that it reaches the backrow too.
+        let mut s = board(json!({}), json!({ "field": [BIRD] }));
+        let me = land_at(&mut s, BIRD, slot(P1, row, 1));
+        let enemy = fighter(&s, P2);
+        s.end_turn();
+        assert!(
+            aims(&s, P2, &enemy).contains(&me),
+            "{row:?}: alone, it is a target"
+        );
+        land_at(&mut s, HAZE, slot(P1, row, 1));
+        refuses_the_rear(&mut s, P2, &enemy, &me);
+    }
 }
 
 #[test]
