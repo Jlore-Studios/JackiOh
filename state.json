@@ -19921,15 +19921,17 @@
       "audit_tier": "",
       "cleared": {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-1",
+          "tier": "medium"
         },
-        "at": "2026-12-31T17:47:43Z",
-        "built_by": "claude-6",
+        "at": "2026-12-31T18:54:58Z",
+        "built_by": "muse-1",
         "by": "`claude` (strong)",
-        "sha": "7b27ec5303f994de1780d22ad7c6f13cea8a632e"
+        "carried_from": "7b27ec5303f994de1780d22ad7c6f13cea8a632e",
+        "resolved_by": "`muse` (medium)",
+        "sha": "fda414bd3f760cd8e8c3addedbcf139426f368d4"
       },
       "died": 0,
       "difficulty": "medium",
@@ -19941,7 +19943,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-6",
+      "merge_owner": "muse-1",
       "pending_request": false,
       "provider": "muse-1",
       "question": "",
