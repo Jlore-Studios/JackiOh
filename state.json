@@ -19120,6 +19120,7 @@
     "10600": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-31T16:24:41Z",
         "difficulty": "medium",
