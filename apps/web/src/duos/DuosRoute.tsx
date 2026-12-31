@@ -35,7 +35,6 @@ import { BackLink, followInApp } from "../routes/nav.tsx";
 import { useSetting } from "../settings/index.ts";
 import { useSideline } from "../sideline/useSideline.ts";
 import { useCatalogLookup } from "../together/catalog.ts";
-import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import { DUOS_ALARM_TICK_MS, DUOS_CLOCK_TICK_MS } from "./config.ts";
 import { DuosChromeContext, type DuosChrome, type DuosPlayAgain } from "./context.ts";
 import { DuosBoard } from "./DuosBoard.tsx";
@@ -55,12 +54,11 @@ const CONNECTION_TESTIDS: ConnectionLineTestids = {
 };
 
 /**
- * The milliseconds left on the round clock's deadline, re-read every `everyMs`; null without one, and
+ * The milliseconds left on a deadline of the clock frame, re-read every `everyMs`; null without one, and
  * the tick stops at zero.
  */
-function useRoundLeft(clock: DuosClockReading | null, everyMs: number = DUOS_CLOCK_TICK_MS): number | null {
+function useDeadlineLeft(deadline: number | null, clock: DuosClockReading | null, everyMs: number): number | null {
   const [, setTick] = useState(0);
-  const deadline = clock?.roundDeadline ?? null;
   const left = clock === null ? null : remainingMs(deadline, clock);
   const done = left !== null && left <= 0;
   useEffect(() => {
@@ -84,31 +82,13 @@ function useRoundAlarmLeft(clock: DuosClockReading | null): number | null {
   const probe = clock === null ? null : remainingMs(clock.roundDeadline, clock);
   const everyMs =
     probe !== null && probe <= TURN_CLOCK_FINAL_MS + TURN_CLOCK_LEAD_MS ? DUOS_ALARM_TICK_MS : DUOS_CLOCK_TICK_MS;
-  return useRoundLeft(clock, everyMs);
-}
-
-/** R6428000: ms left on the teammate's disconnect grace; null without one, and the tick stops at zero. Only the teammate's seat key is read (§13.8). */
-function useTeammateGraceLeft(clock: DuosClockReading | null, seat: DuosSeat | null): number | null {
-  const [, setTick] = useState(0);
-  const deadline = clock === null || seat === null ? null : clock.graceDeadlines[teammateOf(seat)];
-  const left = clock === null ? null : remainingMs(deadline, clock);
-  const done = left !== null && left <= 0;
-  useEffect(() => {
-    if (deadline === null || done) return undefined;
-    const timer = window.setInterval(() => {
-      setTick((count) => count + 1);
-    }, DUOS_CLOCK_TICK_MS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [deadline, done]);
-  return left;
+  return useDeadlineLeft(clock?.roundDeadline ?? null, clock, everyMs);
 }
 
 /** B38: the round clock beside End turn while a round runs on one. R6224000: R439's last 30 seconds read
  * (`data-urgency`) on every seat that sees it, as 1v1's turn clock does. */
 function RoundClock({ clock }: { clock: DuosClockReading | null }): ReactElement | null {
-  const left = useRoundLeft(clock);
+  const left = useDeadlineLeft(clock?.roundDeadline ?? null, clock, DUOS_CLOCK_TICK_MS);
   const reduced = useReducedMotion();
   if (left === null) return null;
   const seconds = Math.ceil(left / MS_PER_SECOND);
@@ -333,7 +313,9 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
     sideline.receive(watcherEmote.watcher, watcherEmote.emote);
   }, [watcherEmote, sideline]);
 
-  const graceMs = useTeammateGraceLeft(clock, view === null ? null : view.seat);
+  // R6428000: ms left on the teammate's disconnect grace. Only the teammate's seat key is read (§13.8).
+  const graceDeadline = clock === null || view === null ? null : clock.graceDeadlines[teammateOf(view.seat)];
+  const graceMs = useDeadlineLeft(graceDeadline, clock, DUOS_CLOCK_TICK_MS);
 
   const chrome: DuosChrome = useMemo(() => {
     // `locale`: words follow a language switch (#711).
