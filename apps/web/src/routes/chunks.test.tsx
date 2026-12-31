@@ -185,7 +185,7 @@ describe("R2116000 prefetching a screen on intent", () => {
 
   it("B13 intent toward the Dungeon run and its stats starts their chunks and loadWasm()", () => {
     const dungeon = vi.spyOn(routeChunks.dungeon, "load").mockResolvedValue(stubModule);
-    const stats = vi.spyOn(routeChunks.dungeonStats, "load").mockResolvedValue(stubModule);
+    const stats = vi.spyOn(routeChunks.stats, "load").mockResolvedValue(stubModule);
     render(
       <>
         <a href="/dungeon">Dungeon</a>

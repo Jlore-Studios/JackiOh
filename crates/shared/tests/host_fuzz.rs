@@ -585,7 +585,6 @@ struct DuelBase {
     seed: String,
     decks: (Vec<String>, Vec<String>),
     bots: PerPlayer<Option<BotSeat>>,
-    ranked: bool,
 }
 
 struct DuelRig {
@@ -651,7 +650,6 @@ impl DuelBase {
             seed: self.seed.clone(),
             created_at: EPOCH,
             game: self.fold_rows(rows).0,
-            ranked: self.ranked,
             series_game: false,
             finished: store.finished,
             next_seq: rows.iter().fold(0, |highest, (seq, _)| highest.max(*seq)) + 1,
@@ -1076,12 +1074,7 @@ impl Rig for DuelRig {
         let seats_a_bot = n.is_multiple_of(HOST_FUZZ_BOT_EVERY);
         let bot =
             BotSeat { strength: 2, speed: 1.0, persona: PersonaName::Balanced, hidden: n.is_multiple_of(2) };
-        let base = DuelBase {
-            seed,
-            decks,
-            bots: PerPlayer::new(None, seats_a_bot.then_some(bot)),
-            ranked: seats_a_bot && (n / HOST_FUZZ_BOT_EVERY).is_multiple_of(2),
-        };
+        let base = DuelBase { seed, decks, bots: PerPlayer::new(None, seats_a_bot.then_some(bot)) };
         let store = DuelStore { rows: Vec::new(), clocks: initial_clocks(EPOCH), finished: false };
         let setup = base.setup(&store);
         let shadow = (setup.game.clone(), 0);
@@ -2013,7 +2006,6 @@ fn r5710000_the_silent_probe_meets_a_board_that_once_asked_the_seat_not_on_turn_
             seed: "seed-silent".to_string(),
             created_at: EPOCH,
             game: built.state().clone(),
-            ranked: false,
             series_game: false,
             finished: false,
             next_seq: 1,

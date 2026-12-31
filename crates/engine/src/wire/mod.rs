@@ -57,10 +57,10 @@ macro_rules! string_union {
         }
 
         impl $name {
-            /// Every literal of the union, in the TS declaration order.
+            /// Every literal, in the TS declaration order.
             pub const ALL: &'static [$name] = &[ $( $name::$variant ),+ ];
 
-            /// The literal as TS writes it (and error messages interpolate it).
+            /// The literal as TS writes it.
             pub fn as_str(self) -> &'static str {
                 match self {
                     $( $name::$variant => $text ),+

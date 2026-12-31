@@ -33,7 +33,7 @@ use crate::languages::{
     stamped, unknown_cards, unknown_terms,
 };
 
-/// A small made-up language under a hidden tag; `apps/web/src/i18n/language-data.test.ts` reads its JSON.
+/// A small made-up language under a real one's tag; `apps/web/src/i18n/language-data.test.ts` reads its JSON.
 const MADE_UP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/language.yaml");
 const MADE_UP_TAG: &str = "pt-BR";
 
@@ -240,6 +240,10 @@ const SHORTENED: &[(&str, &str)] = &[
     ("id", "vainglorious-081"),
     ("id", "vainglorious-116"),
     ("ko", "stinkyscapeplusplus-042"),
+    ("pt-BR", "meditativeplus-024"),
+    ("pt-BR", "stinkyscape-121"),
+    ("pt-BR", "vainglorious-081"),
+    ("pt-BR", "vaingloriousplus-004-2"),
 ];
 
 /// Each card a written short form names by its whole name and its translation does not, by the name the language gives

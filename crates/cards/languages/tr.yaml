@@ -9118,8 +9118,8 @@ cards:
   vainglorious-191:
     from: "ce144cf9-f205c46a"
     name: "Kibirli Kristal"
-    base: "Saldıramaz\nSavaş Narası: Bu karta ne kadar can aşılanacağını seç: hiç, kahramanının canının %40 kadarı veya tamamı.\nSon Nefes: Kahramanın o kadar can kaybeder.\nHiç: 3/8. Etkinleştir gücü Yırtılma Çağlayanı veya Huzur Füzeleri yapar.\n%40: 5/16, Büyü Bağışıklığı. Etkinleştir gücü ikisini de yapar.\nTamamı: 7/18, Büyü Bağışıklığı. Etkinleştir gücü ikisini de yapar, turda iki kez.\nEtkinleştir: Aşısının Büyülerini yap."
-    radiant: "Saldıramaz\nSavaş Narası: Bu karta ne kadar can aşılanacağını seç: hiç, kahramanının canının %40 kadarı veya tamamı.\nSon Nefes: Kahramanın o kadar can kaybeder.\nHiç: 6/16. Etkinleştir gücü bir Işıltılı Yırtılma Çağlayanı veya bir Işıltılı Huzur Füzeleri yapar.\n%40: 10/32, Büyü Bağışıklığı. Etkinleştir gücü ikisinin de Işıltılı hâlini yapar.\nTamamı: 14/36, Büyü Bağışıklığı. Etkinleştir gücü ikisinin de Işıltılı hâlini yapar, turda iki kez.\nEtkinleştir: Aşısının Büyülerini yap."
+    base: "Saldıramaz\nSavaş Narası: Bu karta ne kadar can aşılanacağını seç: hiç, kahramanının canının %40 kadarı veya tamamı.\nSon Nefes: Kahramanın o kadar can kaybeder.\nYok: 3/8. Etkinleştir gücü Yırtılma Çağlayanı veya Huzur Füzeleri yapar.\n%40: 5/16, Büyü Bağışıklığı. Etkinleştir gücü ikisini de yapar.\nTümü: 7/18, Büyü Bağışıklığı. Etkinleştir gücü ikisini de yapar, turda iki kez.\nEtkinleştir: Aşısının Büyülerini yap."
+    radiant: "Saldıramaz\nSavaş Narası: Bu karta ne kadar can aşılanacağını seç: hiç, kahramanının canının %40 kadarı veya tamamı.\nSon Nefes: Kahramanın o kadar can kaybeder.\nYok: 6/16. Etkinleştir gücü bir Işıltılı Yırtılma Çağlayanı veya bir Işıltılı Huzur Füzeleri yapar.\n%40: 10/32, Büyü Bağışıklığı. Etkinleştir gücü ikisinin de Işıltılı hâlini yapar.\nTümü: 14/36, Büyü Bağışıklığı. Etkinleştir gücü ikisinin de Işıltılı hâlini yapar, turda iki kez.\nEtkinleştir: Aşısının Büyülerini yap."
     previews:
       "that much Health": "o kadar can"
   vainglorious-191-1:

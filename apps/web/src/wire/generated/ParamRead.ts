@@ -2,7 +2,7 @@
 
 /**
  * When a number is read (R1748000, R3888001): only by a run-once line (Cry, Combo, Cast on draw, "When
- * awoken:", Evolve), in a hand or deck, or in a graveyard; R3888000's table says where a Buff or Nerf of
- * it is live.
+ * awoken:", Evolve), in a hand or deck, or in a graveyard; R3888000's table says where tuning it is
+ * live.
  */
 export type ParamRead = "cry" | "combo" | "castOnDraw" | "awaken" | "evolve" | "handOrDeck" | "graveyard";

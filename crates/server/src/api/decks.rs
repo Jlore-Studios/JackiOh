@@ -29,7 +29,7 @@ use crate::api::http::{
 use crate::app::App;
 use crate::config::{
     DECK_NAME_MAX_LENGTH, DECK_SYNC_ITEMS_MAX, DECK_VERSION_DEBOUNCE_MS, DECK_VERSIONS_KEPT,
-    DRAFT_ISSUES_REPORTED_MAX, MAX_SAVED_DECKS, MAX_SAVED_TRIOS,
+    DRAFT_ISSUES_REPORTED_MAX, MAX_SAVED_DECKS, MAX_SAVED_TRIOS, READY_DECKS,
 };
 use crate::cosmetics::{self, CosmeticKind};
 use crate::db::store::{
@@ -1181,7 +1181,7 @@ enum LoadoutScope {
 fn assert_legal(
     app: &App,
     owned: &IndexMap<String, i64>,
-    decks: &[SavedDeck],
+    decks: &[validator::LoadoutDeck],
     scope: LoadoutScope,
 ) -> Result<(), ApiError> {
     let banned: Vec<validator::CardId> = app
@@ -1195,13 +1195,6 @@ fn assert_legal(
         .iter()
         .map(|(card_id, quantity)| (card_id.clone(), i32::try_from(*quantity).unwrap_or(i32::MAX)))
         .collect();
-    let decks: Vec<validator::LoadoutDeck> = decks
-        .iter()
-        .map(|deck| validator::LoadoutDeck {
-            name: Some(deck.name.clone()),
-            cards: deck.cards.clone(),
-        })
-        .collect();
     let result = match scope {
         LoadoutScope::Deck => {
             let deck = decks.first().cloned().unwrap_or_default();
@@ -1214,7 +1207,7 @@ fn assert_legal(
             )
         }
         LoadoutScope::Trio => validator::validate_loadout_in(
-            &decks,
+            decks,
             &app.catalog.version,
             &app.catalog.defs,
             &banned,
@@ -1238,6 +1231,13 @@ fn assert_legal(
     ))
 }
 
+fn listed(deck: &SavedDeck) -> validator::LoadoutDeck {
+    validator::LoadoutDeck {
+        name: Some(deck.name.clone()),
+        cards: deck.cards.clone(),
+    }
+}
+
 fn freeze(deck: &SavedDeck) -> FrozenDeck {
     // R642: the portrait freezes with the deck. R1834002: and its slots, judged when the match begins.
     FrozenDeck {
@@ -1246,6 +1246,69 @@ fn freeze(deck: &SavedDeck) -> FrozenDeck {
         portrait: Some(deck.portrait.clone()),
         slots: DeckSlots::of_deck(deck),
     }
+}
+
+/// What a ticket of the card game's queue asks for: a mode's own choice, or for Casual a ready-made deck
+/// (R10418000), which no room, lobby, challenge or bot token takes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TicketChoice {
+    Mode(ModeChoiceInput),
+    Ready {
+        id: &'static str,
+        cards: &'static [&'static str],
+    },
+}
+
+/// R10418000: `POST /api/queue`'s choice: [`read_mode_choice`]'s, or `{ mode: "bo1", readyDeck }` with the id of one
+/// of `READY_DECKS`. A 400 in ranked, where a deck's cards are ones the player owns, beside a `deckId`, and for an
+/// id that names none.
+pub fn read_ticket_choice(app: &App, body: &Value, ranked: bool) -> Result<TicketChoice, ApiError> {
+    let named = |key: &str| body.get(key).filter(|value| !value.is_null());
+    let ready = named("readyDeck").filter(|_| body.get("mode").and_then(Value::as_str) == Some("bo1"));
+    let Some(ready) = ready else {
+        return Ok(TicketChoice::Mode(read_mode_choice(app, body)?));
+    };
+    no_format(body, "Best of 1")?;
+    if ranked {
+        return Err(bad_request("a ready-made deck is only for Casual"));
+    }
+    if named("deckId").is_some() {
+        return Err(bad_request(
+            "Best of 1 takes \"deckId\" or \"readyDeck\", not both",
+        ));
+    }
+    READY_DECKS
+        .iter()
+        .find(|(id, _)| ready.as_str() == Some(*id))
+        .map(|&(id, cards)| TicketChoice::Ready { id, cards })
+        .ok_or_else(|| bad_request("\"readyDeck\" must be the id of a ready-made deck"))
+}
+
+/// [`freeze_choice`] for a ticket. A ready-made deck is held to the same rules but L5: whoever brings it need not own
+/// its cards.
+pub async fn freeze_ticket(
+    app: &App,
+    profile_id: &str,
+    choice: &TicketChoice,
+) -> Result<FrozenChoice, ApiError> {
+    let (id, cards) = match choice {
+        TicketChoice::Mode(choice) => return freeze_choice(app, profile_id, choice).await,
+        TicketChoice::Ready { id, cards } => (*id, *cards),
+    };
+    let deck = validator::LoadoutDeck {
+        name: Some(id.to_string()),
+        cards: cards.iter().map(|card| (*card).to_string()).collect(),
+    };
+    let lent: IndexMap<String, i64> = deck.cards.iter().map(|card| (card.clone(), 1)).collect();
+    assert_legal(app, &lent, std::slice::from_ref(&deck), LoadoutScope::Deck)?;
+    Ok(FrozenChoice::Bo1 {
+        deck: FrozenDeck {
+            name: id.to_string(),
+            cards: deck.cards,
+            portrait: Some(None),
+            slots: None,
+        },
+    })
 }
 
 /// Loads the chosen deck or trio, checks it by R253 and returns the frozen copy the ticket or room keeps,
@@ -1274,7 +1337,7 @@ pub async fn freeze_choice(
     if let Some(deck_id) = deck_id {
         let deck = chosen_deck(&mut tx, profile_id, deck_id).await?;
         tx.commit().await?;
-        assert_legal(app, &owned, std::slice::from_ref(&deck), LoadoutScope::Deck)?;
+        assert_legal(app, &owned, &[listed(&deck)], LoadoutScope::Deck)?;
         return Ok(FrozenChoice::Bo1 { deck: freeze(&deck) });
     }
 
@@ -1298,7 +1361,8 @@ pub async fn freeze_choice(
         }
     }
     tx.commit().await?;
-    assert_legal(app, &owned, &filled, LoadoutScope::Trio)?;
+    let decks: Vec<validator::LoadoutDeck> = filled.iter().map(listed).collect();
+    assert_legal(app, &owned, &decks, LoadoutScope::Trio)?;
 
     let [first, second, third] = filled.as_slice() else {
         return Err(ApiError::internal(format!(

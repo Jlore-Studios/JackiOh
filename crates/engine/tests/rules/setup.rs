@@ -40,7 +40,7 @@ mod setup_m1_t5 {
         assert_eq!(state.players.p1.library.len() as i32, DECK_SIZE - OPENING_DRAW[0]);
         assert_eq!(state.players.p2.library.len() as i32, DECK_SIZE - OPENING_DRAW[1]);
         assert_eq!(state.phase, Phase::Mulligan);
-        // §10.1's one prompt stays free: the mulligans are their own step.
+        // §10.1's one prompt stays free: mulligans are their own step.
         assert!(state.pending.is_none());
         assert_eq!(mulligan_owed(&state), vec![P1, P2]);
         for player in [P1, P2] {
@@ -102,7 +102,7 @@ mod setup_m1_t5 {
                 "{seed}"
             );
             assert_eq!(state.players.p1.hand.len() as i32, OPENING_DRAW[0], "{seed}");
-            // It waits under every drawable card until the mulligans end (all-cast-on-draw fallback:
+            // It waits under every drawable card until the mulligans end (all-cast-on-draw:
             // `setup_aside.rs`).
             let library: Vec<String> = state
                 .players
@@ -119,7 +119,7 @@ mod setup_m1_t5 {
     fn r9_replacements_are_drawn_before_the_returned_cards_are_shuffled_back() {
         for i in 0..100 {
             let state = started(&format!("mull-{i}"), None);
-            // p2's mulligan, so turn 1's draw (p1's) leaves the tested hand alone.
+            // p2's mulligan, as turn 1's draw (p1's) leaves that hand alone.
             let hand = &state.players.p2.hand;
             let keep = vec![hand[0].id.clone()];
             let returned: Vec<String> = hand[1..].iter().map(|c| c.id.clone()).collect();
@@ -141,7 +141,7 @@ mod setup_m1_t5 {
             for id in &returned {
                 assert!(after.state.players.p2.library.iter().any(|c| c.id == *id));
             }
-            // R9's order: every replacement drawn before the first shuffle-back.
+            // R9: every replacement is drawn before the first shuffle-back.
             let own: Vec<GameEventType> = after
                 .events
                 .iter()
@@ -173,7 +173,7 @@ mod setup_m1_t5 {
     fn r10_r265_waits_for_both_mulligans_then_starts_turn_1_with_a_draw() {
         let state = started("flow", None);
         let first = reduce(&state, &mulligan(hand_ids(&state, P1), P1, "m1")).state;
-        // p1's answer is sealed: nothing moves until p2 answers too (R266).
+        // p1's answer is sealed: nothing moves until p2 answers (R266).
         assert!(first.pending.is_none());
         assert_eq!(first.phase, Phase::Mulligan);
         assert_eq!(mulligan_owed(&first), vec![P2]);
@@ -222,7 +222,7 @@ mod setup_m1_t5 {
         deck.extend(vanilla_deck(DECK_SIZE - 1, 1));
         let mut state = started("mulliganed-power", Some((deck, vanilla_deck(DECK_SIZE, 21))));
 
-        // Quickdraw put it in the opening hand; return it to the library.
+        // Quickdraw put it in the opening hand; return it.
         let keep: Vec<String> = state
             .players
             .p1
@@ -252,7 +252,7 @@ mod setup_m1_t5 {
 mod the_coin_r244 {
     use super::*;
 
-    /// Stands in for The Coin: the engine deals the id and reads nothing else.
+    /// Stands in for The Coin: the engine reads only its id.
     fn coin() -> CardDef {
         json_as(json!({
             "id": COIN_DEF_ID,
@@ -361,8 +361,8 @@ mod the_coin_r244 {
         assert_eq!(state.players.p2.hand.len() as i32, OPENING_DRAW[1]);
     }
 
-    // #8780: the fixture cards are built once for the process, and a test that patches a card registers its own
-    // copy. The engine's tests start no thread (clippy.toml), so this stands on the same thread.
+    // #8780: the fixture cards are built once per process, and a test patching a card registers its own copy.
+    // The engine's tests start no thread (clippy.toml), so this stands on the same thread.
     #[test]
     fn setup_catalog_shares_one_catalog_and_a_patched_card_leaves_it_printed() {
         setup_catalog();

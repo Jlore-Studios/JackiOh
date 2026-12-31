@@ -43,11 +43,11 @@ fn cards() -> [CardDef; 4] {
 }
 
 thread_local! {
-    /// The last Cry run's markers, in order; each `#[test]` has its own thread.
+    /// The last Cry run's markers; each `#[test]` has its own thread.
     static SEEN: Cell<Vec<String>> = const { Cell::new(Vec::new()) };
 }
 
-/// A Cry recording its card, showing the concatenated hook's ingredients.
+/// A Cry recording its card.
 fn marked(name: &str) -> Script {
     let name = name.to_string();
     Script {
@@ -135,7 +135,7 @@ fn only_fused(state: &GameState) -> String {
     ids[0].clone()
 }
 
-/// `def_id`'s scripts now: the ingredient markers its Cry applies on a copy of `state`.
+/// The ingredient markers `def_id`'s Cry applies on a copy of `state`.
 fn markers(state: &GameState, def_id: &str) -> Vec<String> {
     let Some(cry) = script_of(state, def_id).base.cry.clone() else {
         return vec![];
@@ -162,7 +162,7 @@ fn markers(state: &GameState, def_id: &str) -> Vec<String> {
     SEEN.with(|seen| seen.take())
 }
 
-/// The registry minus these entries, as re-registering a catalog's scripts leaves it.
+/// The registry minus these, as after re-registering a catalog.
 fn drop_scripts(def_ids: &[&str]) {
     let mut rest = registered_scripts().clone();
     for def_id in def_ids {
@@ -213,8 +213,8 @@ mod fused_scripts_belong_to_the_state_that_fused_them {
         let mut copy: GameState =
             serde_json::from_value(serde_json::to_value(&first).expect("a state serializes")).expect("JSON");
         let id = only_fused(&copy);
-        // The def holds a card's fields and the ingredient list its id spells out (R468); the readable id
-        // alone rebuilds it.
+        // The def holds a card's fields and the ingredient list its id spells out (R468), so the id alone
+        // rebuilds it.
         let mut keys: Vec<String> = serde_json::to_value(&copy.transient_defs[&id])
             .expect("a def serializes")
             .as_object()
@@ -297,7 +297,7 @@ mod fused_scripts_belong_to_the_state_that_fused_them {
         // A digest id's list comes off the state's definition; a readable id needs none.
         let state = new_game("fuse-registry-ids", None);
         let parts = |ids: &[&str]| Some(ids.iter().map(|id| id.to_string()).collect::<Vec<_>>());
-        // `t-1:a+b` fused with c and d, and `t-1:a+b+c` fused with d, are different cards.
+        // `t-1:a+b` with c and d, and `t-1:a+b+c` with d, are different cards.
         assert_eq!(
             fused_ingredients(&state, "t-2:(t-1:a+b)+c+d"),
             parts(&["t-1:a+b", "c", "d"])
@@ -310,7 +310,7 @@ mod fused_scripts_belong_to_the_state_that_fused_them {
             fused_ingredients(&state, "t-3:(t-2:(t-1:a+b)+c)+(t-1:d+e)"),
             parts(&["t-2:(t-1:a+b)+c", "t-1:d+e"])
         );
-        // Nothing a Fuse did not mint: a catalog id, a bare count, one ingredient.
+        // Nothing a Fuse did not mint.
         assert_eq!(fused_ingredients(&state, "core-085"), None);
         assert_eq!(fused_ingredients(&state, "t-1"), None);
         assert_eq!(fused_ingredients(&state, "t-1:a"), None);
@@ -326,7 +326,7 @@ mod fused_scripts_belong_to_the_state_that_fused_them {
             ScriptRef::Static(_) => panic!("a fused id's script is composed"),
         };
 
-        // Composed as the id was minted, one script for every lookup.
+        // One script for every lookup.
         assert!(Arc::ptr_eq(&composed(&first), &composed(&first)));
         assert_eq!(markers(&first, &id), marker_list(&[&alpha, &beta]));
 
@@ -339,7 +339,7 @@ mod fused_scripts_belong_to_the_state_that_fused_them {
         assert_eq!(next.error, None);
         assert!(Arc::ptr_eq(&composed(&next.state), &composed(&next.state)));
 
-        // A wholesale-replaced registry is not theirs: the lookup composes anew.
+        // A replaced registry is not theirs: the lookup composes anew.
         drop_scripts(&[&id]);
         assert!(!Arc::ptr_eq(&composed(&next.state), &composed(&next.state)));
     }

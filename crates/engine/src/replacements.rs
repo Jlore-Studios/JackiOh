@@ -2,16 +2,16 @@
 //! §4.5; R460–R463).
 //!
 //! Unlike a trap window (R44), each moment sits inside a rule that cannot pause to ask: `lethalHit` (§4.4
-//! before step 5, R44; Classic #52), `healed` (E7, R462; Classic+ #22), `wouldDie` (§4.5 step 1; Classic
-//! #14), `toGraveyard` (Classic #28, #50, #60), `targeted` (§4.2 step 2, §10.5 step 1; Classic #33). So
+//! before step 5; Classic #52), `healed` (E7, R462; Classic+ #22), `wouldDie` (§4.5 step 1; Classic #14),
+//! `toGraveyard` (Classic #28, #50, #60), `targeted` (§4.2 step 2, §10.5 step 1; Classic #33). So
 //! `Script.replacements` is data, never effects that could ask; anything more is its `then`, a `resume` step
 //! (R113).
 //!
 //! R460: one event's replacements apply one at a time in R68's order, each card once, each re-checking the
 //! changed event.
 //!
-//! A replacing Trap or Field Trap fires (`trapFired`; a Trap is spent, §5.1, R33, R61); none into a graveyard
-//! does (`move_to_zone` has no event list), so a face-down Trap offers none there.
+//! A replacing Trap or Field Trap fires (a Trap is spent, §5.1, R33, R61); none into a graveyard does
+//! (`move_to_zone` has no event list), so a face-down Trap offers none there.
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -59,7 +59,7 @@ pub struct ReplacementRecord {
 
 /// The key of a follow-up's `ReplacementRecord`.
 pub const REPLACED_KEY: &str = "replaced";
-/// R1704001: the turn a card canceled a lethal hit (one a turn).
+/// R1704001: the turn a card canceled a lethal hit.
 pub const CANCELED_MEMORY_KEY: &str = "cancelledTurn";
 
 /// The record a follow-up was handed (Classic #14's copies read `flickered`), read defensively.
@@ -108,8 +108,8 @@ fn add_candidate<'a>(
     });
 }
 
-/// Cards whose text could replace at `moment`, in R68's order: active side first, each side's units then
-/// backrow by lane, hand, then `about` (the event's card if elsewhere). No graveyard card replaces.
+/// In R68's order: active side first, each side's units then backrow by lane, hand, then `about` (the event's
+/// card if elsewhere). No graveyard card replaces.
 fn candidates(state: &GameState, about: Option<&CardInstance>, moment: ReplacementMoment) -> Vec<Candidate> {
     // Most cards replace nothing, so only one whose text might is copied (#9284).
     let may_answer = |card: &CardInstance| {
@@ -140,7 +140,7 @@ fn candidates(state: &GameState, about: Option<&CardInstance>, moment: Replaceme
             .into_iter()
             .chain(crate::zones::rear_cards_of(state, player))
         {
-            // R1839000: a Dormant Unit replaces nothing until it awakens.
+            // R1839000: a Dormant Unit replaces nothing.
             if !crate::slumber::is_slumbering(card) {
                 add_candidate(
                     &mut out,
@@ -183,12 +183,11 @@ fn is_trap_card(state: &GameState, card: &CardInstance) -> bool {
     crate::catalog::TRAP_TYPES.contains(&card_type)
 }
 
-/// A backrow Trap still hidden (R33), its text asleep (R1487000).
+/// Still hidden (R33), its text asleep (R1487000).
 fn face_down_trap(state: &GameState, cand: &Candidate) -> bool {
     cand.zone == CandidateZone::Backrow && crate::preview::lasting_text_dormant(state, &cand.card)
 }
 
-/// Whether the event is about this card ("self").
 fn event_names(event: &ReplacedEvent, id: &str) -> bool {
     match event {
         ReplacedEvent::LethalHit { .. } => false,
@@ -202,8 +201,8 @@ fn event_names(event: &ReplacedEvent, id: &str) -> bool {
     }
 }
 
-/// Whether the card stands where its replacement says: a backrow Trap face-down (it fires, §5.1), a Field
-/// Trap either way, into a graveyard (no firing) only face-up.
+/// A backrow Trap replaces face-down (it fires, §5.1), a Field Trap either way, into a graveyard (no firing)
+/// only face-up.
 fn stands_where(
     state: &GameState,
     cand: &Candidate,
@@ -245,7 +244,7 @@ fn targeted_source_matches(def: &TargetedReplacement, event: &ReplacedEvent) -> 
     )
 }
 
-/// The card's first replacement here whose place and `when` hold.
+/// The first replacement whose place and `when` hold.
 fn answering(
     state: &GameState,
     cand: &Candidate,
@@ -278,7 +277,7 @@ fn answering(
     })
 }
 
-/// A backrow Trap fires as it replaces (§5.1, R33); returns whether it did.
+/// A backrow Trap fires as it replaces (§5.1, R33).
 fn fire(sink: &mut EngineSink<'_>, cand: &mut Candidate) -> bool {
     if cand.zone != CandidateZone::Backrow || !is_trap_card(sink.state, &cand.card) {
         return false;
@@ -295,7 +294,7 @@ fn fire(sink: &mut EngineSink<'_>, cand: &mut Candidate) -> bool {
         // R4586007: answers no attack.
         attacker_id: None,
     });
-    // R783011: a Crater Trap Locks its zone, as `traps::fire_trap` does.
+    // R783011: a Crater Trap Locks its zone, as in `traps::fire_trap`.
     crate::crater::lock_on_firing(sink, &cand.card, at);
     cand.card.face_up = Some(true);
     if let Some(card) = find_instance_mut(sink.state, &cand.card.id) {
@@ -359,10 +358,9 @@ fn spend(
 
 // §4.4: would take lethal damage (E5, E9)
 
-/// What `lethal_hit_window`'s replacement did with the hit.
 #[derive(Clone, Debug, PartialEq)]
 pub enum LethalHitTo {
-    /// The hit goes here instead, a new instance from the same source.
+    /// A new instance from the same source.
     Target(Box<DamageTarget>),
     /// R1704001: canceled; deals nothing.
     Canceled,
@@ -400,8 +398,8 @@ pub fn lethal_hit_window(
         let Some(def) = answering(sink.state, &cand, ReplacementMoment::LethalHit, &event) else {
             continue;
         };
-        // R1704001: only for its own hero, and once a turn from a card that stays (a Field Trap, a fusion),
-        // lest its follow-up's own fatigue be canceled for ever.
+        // R1704001: only for its own hero, and once a turn from a card that stays, lest its follow-up's own
+        // fatigue be canceled for ever.
         if def.instead.cancel == Some(true) {
             let turn = sink.state.turn;
             let canceled_this_turn = live_or(sink.state, &cand.card)
@@ -500,7 +498,7 @@ fn healed_ref_of(target: &DamageTarget) -> HealedRef {
     }
 }
 
-/// E8: converts heals by its text now (a Trap face-up, R1487000).
+/// E8: by its text now (a Trap face-up, R1487000).
 fn converts_by_text(state: &GameState, cand: &Candidate) -> bool {
     if crate::scripts::flags_of(state, &cand.card).heal_to_damage != Some(true) {
         return false;
@@ -511,12 +509,11 @@ fn converts_by_text(state: &GameState, cand: &Candidate) -> bool {
     !face_down_trap(state, cand)
 }
 
-/// E8: the heal becomes Pierce damage from the converter.
+/// E8: Pierce damage from the converter.
 fn convert(sink: &mut EngineSink<'_>, converter: Option<CardInstance>, target: &DamageTarget, amount: i32) {
     sink.converting += 1;
-    // R7346000: the hit is the converter's in the fuzz monitor's run record, a Trap's or a Field Spell's,
-    // not the effect list of the Spell whose heal it replaced.
-    // R8517000
+    // R7346000: in the fuzz monitor's run record the hit is the converter's, not the effect list's of the
+    // Spell whose heal it replaced. R8517000
     let frame = crate::causes::open_card(sink, converter.as_ref().map(|card| card.id.clone()), None);
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);
@@ -540,9 +537,9 @@ fn convert(sink: &mut EngineSink<'_>, converter: Option<CardInstance>, target: &
     sink.converting -= 1;
 }
 
-/// E5's "would be healed" and E8's conversion, asked by every heal (`damage.rs`): true when replaced by its
-/// stated amount as damage. A conversion in force first (active player's, then the other's), then the R68
-/// walk over the target's enemies, by text or replacing now (a `lasting` may convert the rest of the turn).
+/// E5's "would be healed" and E8's conversion, asked by every heal: true when replaced by its stated amount
+/// as damage. A conversion in force first (active player's, then the other's), then the R68 walk over the
+/// target's enemies, by text or replacing now (a `lasting` may convert the rest of the turn).
 pub fn healing_replaced(sink: &mut EngineSink<'_>, target: &DamageTarget, amount: i32) -> bool {
     if amount <= 0 || sink.converting >= DAMAGE_REDIRECT_CAP {
         return false;
@@ -633,7 +630,7 @@ fn in_unit_zone(state: &GameState, card: &CardInstance) -> bool {
     crate::zones::in_units_row_or_standing(state, card)
 }
 
-/// R1875006 (Stinkyscape #138): `card` was killed (R42's credit) by combat damage, Cleave's included, in this
+/// R1875006 (Stinkyscape #138): killed (R42's credit) by combat damage, Cleave's included, in this
 /// interaction (R5762001).
 fn killed_in_combat(sink: &EngineSink<'_>, card: &CardInstance) -> bool {
     card.last_damaged_by.is_some()
@@ -649,17 +646,16 @@ fn killed_in_combat(sink: &EngineSink<'_>, card: &CardInstance) -> bool {
             .unwrap_or(false)
 }
 
-/// What the would-die window leaves the state check.
 pub enum WouldDie {
     /// The cards that still die.
     Die(Vec<CardInstance>),
-    /// R1875006: a `resolveFirst` follow-up resolved first; the check starts over (R460).
+    /// R1875006: a `resolveFirst` follow-up resolved; the check starts over (R460).
     StartOver,
 }
 
 /// §4.5 step 1, before any card moves: a `wouldDie` replacement takes its controller's dying units in one
 /// firing, flickering them (Classic #14's Radiant face) or resolving its follow-up first (`resolveFirst`,
-/// Stinkyscape #138, R1875006), once a check (`resolved_first`, R460). R462: no Sacrifice (§6.3).
+/// Stinkyscape #138, R1875006), once a check (R460). R462: no Sacrifice (§6.3).
 pub fn would_die_window(
     sink: &mut EngineSink<'_>,
     dying: &[CardInstance],
@@ -752,9 +748,8 @@ pub fn would_die_window(
     WouldDie::Die(left)
 }
 
-/// R1849002 (Stinkyscape #105): whether this collected card is exiled instead, still destroyed (R4207000), by
-/// a card acting on either side or, Radiant, its opponent's. Read before any card moves: a dying aura card
-/// exiles itself too.
+/// R1849002 (Stinkyscape #105): exiled instead, still destroyed (R4207000), by a card acting on either side
+/// or, Radiant, its opponent's. Read before any card moves: a dying aura card exiles itself too.
 pub fn destroy_exiles(state: &GameState, card: &CardInstance) -> bool {
     if !state.may_have(crate::texts::Feature::destroyed_exiled)
         && !state.may_have(crate::texts::Feature::enemy_destroyed_exiled)
@@ -850,7 +845,7 @@ pub fn answer_targeting(
         let seen = crate::revealed_hand::is_marked(sink.state, defender, &card.id);
         crate::zones::remove_from_any_zone(sink.state, &mut card);
         if !crate::zones::place_on_field(sink.state, &mut card, slot, Default::default()) {
-            // R4990000: a refused placement answers nothing; a card from the hand goes back.
+            // R4990000: a refused placement answers nothing.
             if let Some(at) = held_at {
                 // R7599000: seen where it was, it stays seen.
                 if seen {

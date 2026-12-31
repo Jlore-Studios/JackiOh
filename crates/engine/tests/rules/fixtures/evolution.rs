@@ -468,7 +468,6 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// `harness::setup_catalog` plus these.
 pub fn register_evolution_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

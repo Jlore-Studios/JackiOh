@@ -1,6 +1,6 @@
-//! Windfury (SPEC §6.1, R636): a Unit may attack twice each turn. The second attack is a full one, the
-//! first spends the exertion a switch needs, and `legalActions` and the reducer's refusal agree on it
-//! because both ask `combat.hasExertion` (BUILD M2-T1).
+//! Windfury (SPEC §6.1, R636): a Unit may attack twice each turn. The second attack is a full one, the first
+//! spends the exertion a switch needs, and `legalActions` and the reducer agree because both ask
+//! `combat.hasExertion` (BUILD M2-T1).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -54,7 +54,7 @@ fn attack_hero(state: &GameState, lane: i32) -> GameState {
     act(state, attack_body(state, lane))
 }
 
-/// Whether `legalActions` offers an attack by this unit (and so the reducer must accept it).
+/// Whether `legalActions` offers this unit an attack.
 fn offers_attack(state: &GameState, unit: &CardInstance) -> bool {
     legal_actions(state, P1)
         .iter()
@@ -148,7 +148,8 @@ mod r636_windfury {
             &state,
             player_input(ActionBody::SwitchPosition { instance_id }, P1),
         );
-        // An effect flips it back to Attack Position (R20, no exertion): the switch it made already spent the turn's.
+        // An effect flips it back to Attack Position (R20, no exertion): its own switch already spent the
+        // turn's.
         let card = unit_in(&state, P1, 1).clone();
         let flipped = with_sink(&mut state, |sink| {
             switch_position(
@@ -221,7 +222,7 @@ mod r636_windfury {
         state = attack_hero(&state, 1);
         assert!(!offers_attack(&state, unit_in(&state, P1, 1)));
 
-        // The other unit loses its Windfury (here: it is Vanilla'd, which takes the printed keyword) after one attack.
+        // The other unit loses its printed Windfury (Vanilla'd) after one attack.
         unit_at_mut(&mut state, P1, 2).vanilla = true;
         assert_eq!(attacks_per_turn(&state, unit_in(&state, P1, 2)), 1);
         assert!(!offers_attack(&state, unit_in(&state, P1, 2)));

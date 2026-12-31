@@ -1,12 +1,12 @@
 //! A play's choices (Zone, X, embiggen, Tribute, targets, modes), built and checked here alone so `reduce`
 //! and `legal_actions` agree (SPEC §10.5 step 1, §10.6, R81, R90).
 //!
-//! R90: declarations read the flat `targets` list in order, each its minimum, the last the rest; one may not
-//! name a card twice, two may. An unsatisfiable one fizzles, or if `required` bars the play (R703) like a
-//! failed play gate (R1851000). §9.1: a `hand` pick offers the chooser's hand only; R13: a unit pick a pile's
-//! top. §6.2: a Stack card enters any unlocked, unreserved unit zone (R64).
+//! R90: declarations read the flat `targets` list in order; one may not name a card twice, two may. An
+//! unsatisfiable one fizzles, or if `required` bars the play (R703), like a failed play gate (R1851000).
+//! §9.1: a `hand` pick is the chooser's; R13: a unit pick a pile's top. §6.2, R64: a Stack card enters any
+//! unlocked, unreserved unit zone.
 //!
-//! Script readers take the state first (SURFACE §6.6); refusal text: SURFACE §4.4.9.
+//! State comes first (SURFACE §6.6); refusal text: SURFACE §4.4.9.
 
 use std::cell::OnceCell;
 
@@ -31,7 +31,7 @@ use crate::zones::ZoneSlot;
 // §7's Sheep Tribute values (rule 9).
 pub use crate::config::{RADIANT_SHEEP_TRIBUTE_VALUE, SHEEP_TRIBUTE_VALUE};
 
-/// `ActionBody::Play` less `playerId` and `nonce`; serializes as that body.
+/// `ActionBody::Play` less `playerId` and `nonce`; serializes as it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Default)]
 #[serde(into = "ActionBody", try_from = "ActionBody")]
 pub struct PlayAction {
@@ -113,7 +113,7 @@ impl TryFrom<ActionBody> for PlayAction {
     }
 }
 
-/// One answer to everything a card's script declared (R81).
+/// One answer to all a card's script declared (R81).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayChoices {
@@ -124,12 +124,12 @@ pub struct PlayChoices {
 }
 
 // R90's bound, `MAX_CHOICE_COMBINATIONS` (BUILD §2), drops combinations, never a pick; Tribute sets (the
-// price) are listed whole.
+// price) are uncut.
 
-/// §7: the Sheep Token, worth 2 Tributes on the field (§3.2, §6.3).
+/// §7: worth 2 Tributes on the field (§3.2, §6.3).
 pub const SHEEP_TOKEN_INDEX: &str = "T-sheep";
 
-/// `TargetFilter.of`'s pick kinds, in offer order.
+/// `TargetFilter.of`'s kinds, in offer order.
 const PICK_KIND_ORDER: [FilterOf; 6] = [
     FilterOf::Unit,
     FilterOf::Backrow,
@@ -149,12 +149,12 @@ fn at_most(n: i32, count: usize) -> usize {
 
 // What the card asked for
 
-/// The `targets` a card's running face declares (§10.9, R81).
+/// §10.9, R81: read off the running face.
 pub fn declared_targets(state: &GameState, card: &CardInstance) -> Vec<TargetDecl> {
     crate::scripts::script_of(state, card).targets.clone()
 }
 
-/// The `modes` a card's running face declares (R81); a Heroic declaration as its price offers it (R5865020).
+/// R81, off the running face; a Heroic declaration as its price offers it (R5865020).
 pub fn declared_modes(state: &GameState, card: &CardInstance) -> Vec<ModeDecl> {
     crate::scripts::script_of(state, card)
         .modes
@@ -163,7 +163,7 @@ pub fn declared_modes(state: &GameState, card: &CardInstance) -> Vec<ModeDecl> {
         .collect()
 }
 
-/// R831008: whether this player may choose this mode option now (Meditative #98).
+/// R831008: whether the option may be chosen now (Meditative #98).
 pub fn mode_option_allowed(state: &GameState, player: PlayerId, card: &CardInstance, option: &str) -> bool {
     crate::scripts::script_of(state, card)
         .mode_allowed
@@ -171,8 +171,8 @@ pub fn mode_option_allowed(state: &GameState, player: PlayerId, card: &CardInsta
         .is_none_or(|allowed| allowed(state, player, option))
 }
 
-/// R1851000 (Meditative #53): the play gate on the resolving face (a copier's copied one, R399, R1851002),
-/// read by listing and refusal, never a cast (R70, R1851001).
+/// R1851000 (Meditative #53): the resolving face's play gate (a copier's copied one, R399, R1851002), read by
+/// listing and refusal, never a cast (R70, R1851001).
 pub fn play_allowed(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     crate::scripts::script_of(state, card)
         .play_allowed
@@ -180,8 +180,8 @@ pub fn play_allowed(state: &GameState, player: PlayerId, card: &CardInstance) ->
         .is_none_or(|allowed| allowed(state, player))
 }
 
-/// The declarations a play with these modes answers (R90, §8 Conventions): unchosen modes' (`forModes`) take
-/// no slot; a chosen mode's asks its minimum, so a damage mode names somebody when it can.
+/// The declarations these modes answer (R90, §8 Conventions): unchosen modes' (`forModes`) take no slot; a
+/// chosen mode's asks its minimum, so a damage mode names somebody when it can.
 pub fn active_target_decls(decls: &[TargetDecl], modes: &[String]) -> Vec<TargetDecl> {
     decls
         .iter()
@@ -193,14 +193,14 @@ pub fn active_target_decls(decls: &[TargetDecl], modes: &[String]) -> Vec<Target
         .collect()
 }
 
-/// Whether any declaration depends on the modes, which are then chosen first.
+/// Then the modes are chosen first.
 pub fn targets_follow_modes(decls: &[TargetDecl]) -> bool {
     decls.iter().any(|decl| decl.for_modes.is_some())
 }
 
 // The face a play resolves with (§10.5 step 3, R213, R214)
 
-/// This player's acting permanents (§3.2), face-down ones excluded (R1487000).
+/// §3.2: acting permanents, no face-down ones (R1487000).
 fn permanents_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let mut out: Vec<&CardInstance> = Vec::new();
     for row in BOTH_ROWS {
@@ -215,7 +215,7 @@ fn permanents_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     out
 }
 
-/// §8 #64, §10.5 step 3: whether a play paying `cost_paid` (R56; a cast 0, R70) is made Radiant; R213: by the
+/// §8 #64, §10.5 step 3: whether paying `cost_paid` (R56; a cast 0, R70) makes a play Radiant; R213: by the
 /// player's plays (`costsPaid`), not the Field Spell's history, own side only (§8 Conventions), never its own
 /// (step 3 precedes step 4, R119).
 pub fn gifted_makes_radiant(state: &GameState, player: PlayerId, cost_paid: i32) -> bool {
@@ -232,15 +232,14 @@ pub fn gifted_makes_radiant(state: &GameState, player: PlayerId, cost_paid: i32)
     })
 }
 
-/// #64: whether `player` has paid `limit` or less for a play this turn.
+/// #64: a play this turn cost `limit` or less.
 pub fn paid_at_most(state: &GameState, player: PlayerId, limit: i32) -> bool {
     let earlier = state.players[player].turn_log.costs_paid.as_deref();
     earlier.unwrap_or(&[]).iter().any(|paid| *paid <= limit)
 }
 
-/// R214: the face a play's choices (no cast's, R9067000) answer: §10.5 step 3 may make it Radiant (#64) after
-/// step 1 reads them, and Radiant faces may declare others (#87, #48), so step 1 and `legal_actions` read step
-/// 5's face.
+/// R214: the face a play's choices (no cast's, R9067000) answer: §10.5 step 3 may make it Radiant (#64), and
+/// Radiant faces may declare others (#87, #48), so step 1 and `legal_actions` read step 5's face.
 pub fn resolving_face(
     state: &GameState,
     player: PlayerId,
@@ -260,7 +259,7 @@ pub fn resolving_face(
 }
 
 /// Classic+ #68, R449: a permanent on this side makes this card Radiant by tag (`radiantPlaysTagged`), casts
-/// included (R70), never its own play (R119).
+/// included (R70), never itself (R119).
 pub fn tagged_play_radiant(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     // MD-B15, R923: granted tags count.
     let tags: Vec<Tag> = crate::query::tags_of(state, card);
@@ -281,7 +280,7 @@ pub fn tagged_play_radiant(state: &GameState, player: PlayerId, card: &CardInsta
 
 /// §10.5 step 3: Radiant by #64 (R213), a tag rule (Classic+ #68), Meditative #40 (R983), #53's next play
 /// (R831005), VG #190's first plays (R9994005; until then every play, R9067000, no `cast`) or Meditative+
-/// #22's dearer price (R1181002, embiggen-stamped). Step 1 reads it for the face (R214), step 3 applies it.
+/// #22's dearer price (R1181002, embiggen-stamped). Step 1 reads it for the face (R214); step 3 applies it.
 pub fn play_made_radiant(
     state: &GameState,
     player: PlayerId,
@@ -308,15 +307,15 @@ pub fn radiant_next_play(state: &GameState, player: PlayerId) -> bool {
     })
 }
 
-/// R9067000: whether a live `radiantPlays` modifier makes each of the player's plays Radiant.
+/// R9067000: a live `radiantPlays` makes every play Radiant.
 pub fn radiant_plays(state: &GameState, player: PlayerId) -> bool {
     state.players[player].mods.iter().any(|modifier| {
         matches!(modifier.kind, ModifierKind::RadiantPlays) && crate::mana::modifier_is_live(state, modifier)
     })
 }
 
-/// R9994005: a live `radiantFirstPlays` modifier makes a play Radiant while fewer than its `plays` cards were
-/// played this turn (`cards_played_this_turn`, which counts a play at §10.5 step 4).
+/// R9994005: Radiant while fewer than `plays` cards were played this turn (`cards_played_this_turn` counts a
+/// play at §10.5 step 4).
 pub fn radiant_first_plays(state: &GameState, player: PlayerId) -> bool {
     let played = crate::query::cards_played_this_turn(state, player);
     state.players[player].mods.iter().any(|modifier| {
@@ -330,7 +329,7 @@ fn cost_with(state: &GameState, card: &CardInstance, x: Option<i32>, embiggen: O
     crate::mana::play_cost(state, &stamped_for_play(state, card, x, embiggen))
 }
 
-/// The card stamped with the embiggen choice (§10.5 step 1); R214, R1181002: choices answer its face.
+/// §10.5 step 1: choices answer the face the embiggen choice gives (R214, R1181002).
 fn stamped_with_embiggen(state: &GameState, card: &CardInstance, embiggen: Option<bool>) -> CardInstance {
     if has_dearer_price(state, card) {
         CardInstance {
@@ -342,7 +341,7 @@ fn stamped_with_embiggen(state: &GameState, card: &CardInstance, embiggen: Optio
     }
 }
 
-/// R1868000: the card stamped with embiggen and X (§10.5 step 1) for named checks (Stinkyscape #99); a set X
+/// R1868000: stamped with embiggen and X (§10.5 step 1) for named checks (Stinkyscape #99); a set X
 /// (R1848003) is already on it.
 fn stamped_for_play(
     state: &GameState,
@@ -362,7 +361,7 @@ fn stamped_for_play(
     }
 }
 
-/// #492, R81: the embiggen price as paid, or None (R1181002): the view's `embiggenCost` (§10.8), so the
+/// #492, R81: the embiggen price as paid, or None (R1181002), the view's `embiggenCost` (§10.8), so the
 /// client never prices (rule 7).
 pub fn embiggen_play_cost(state: &GameState, card: &CardInstance) -> Option<i32> {
     legal_embiggen_choices(state, card)
@@ -372,7 +371,7 @@ pub fn embiggen_play_cost(state: &GameState, card: &CardInstance) -> Option<i32>
 
 // Zone, X and embiggen
 
-/// §5.1: Units in the unit row, other permanents in the backrow.
+/// §5.1: the row, by type.
 pub fn row_for_card(state: &GameState, card: &CardInstance) -> Row {
     if crate::faces::card_type_of(state, card) == CardType::Unit {
         Row::Units
@@ -381,26 +380,26 @@ pub fn row_for_card(state: &GameState, card: &CardInstance) -> Row {
     }
 }
 
-/// §10.5 step 4: permanents take a zone, Spells none; R4665000: nor a card stacking on its target (S #9).
+/// §10.5 step 4: Spells take no zone; R4665000: nor a card stacking on its target (S #9).
 pub fn needs_zone(state: &GameState, card: &CardInstance) -> bool {
     crate::faces::card_type_of(state, card) != CardType::Spell && !stacks_on_target(state, card)
 }
 
-/// R4665000: whether the play lands on its target's pile (S #9), read in hand; never a face-down set.
+/// R4665000: the play lands on its target's pile (S #9), read in hand; never a face-down set.
 pub fn stacks_on_target(state: &GameState, card: &CardInstance) -> bool {
     card.set_as.is_none() && crate::scripts::flags_of(state, card).stacks_on_target == Some(true)
 }
 
-/// R4835000: whether a target-stacking card (S #9) may name `candidate`, whose zone must take a Stack card
-/// (`zones::accepts_stack_card`): no GIGA (R3546000), wide Unit (R9699000), Locked zone's permanent (R688) or
-/// carrier with a Unit or its Unit (R446). `legal_selections_for` asks it.
+/// R4835000: whether a target-stacking card (S #9) may name `candidate`, whose zone must take a Stack card:
+/// no GIGA (R3546000), wide Unit (R9699000), Locked zone's permanent (R688) or carrier with a Unit or its
+/// Unit (R446).
 fn stackable_target(state: &GameState, candidate: &CardInstance) -> bool {
     crate::zones::slot_of(state, candidate)
         .is_some_and(|slot| crate::zones::accepts_stack_card(state, slot, Default::default()))
 }
 
-/// §6.2 Stack: "may be played onto an occupied zone" (§3.2), read where the card is (§10.4, B5 E38), backrow
-/// too (B5 E21, R447).
+/// §6.2 Stack: occupied zones too (§3.2), read where the card is (§10.4, B5 E38), backrow included (B5 E21,
+/// R447).
 pub fn plays_on_stack(state: &GameState, card: &CardInstance) -> bool {
     // ME-ALTPLAY: face-down plays never stack.
     if card.set_as.is_some() {
@@ -412,19 +411,19 @@ pub fn plays_on_stack(state: &GameState, card: &CardInstance) -> bool {
     crate::layers::unit_has(state, card, KeywordKind::Stack)
 }
 
-/// §3.2: zones a Stack card may enter, occupied or not; never Locked, reserved for a dying Reborn unit (R64)
-/// or a backrow zone carrying a Unit (R446).
+/// §3.2: occupied or not; never Locked, reserved for a dying Reborn unit (R64) or a backrow zone carrying a
+/// Unit (R446).
 fn accepts_stack(state: &GameState, slot: &ZoneSlot) -> bool {
     crate::zones::accepts_stack_card(state, slot, Default::default())
 }
 
-/// R391, R9699000: `accepts_stack`, or a zone its own Tribute empties, a big Unit's span among them.
+/// R391, R9699000: or a zone its own Tribute empties, a big Unit's span among them.
 fn takes_stack_play(state: &GameState, slot: &ZoneSlot, tributes: &[String]) -> bool {
     accepts_stack(state, slot) || freed_by_tribute(state, slot, tributes)
 }
 
-/// R1081000: a face-up Flexible Unit (Flying grants it, R3543000) may take a backrow zone (§10.4); R3828000:
-/// only if played as a Unit.
+/// R1081000, R3828000: a Flexible Unit (Flying grants it, R3543000) played face-up as a Unit may take a
+/// backrow zone (§10.4).
 fn flies(state: &GameState, card: &CardInstance) -> bool {
     if card.set_as.is_some() {
         return false;
@@ -438,8 +437,7 @@ fn flies(state: &GameState, card: &CardInstance) -> bool {
     crate::layers::is_flexible(state, card)
 }
 
-/// R10014000: whether a face-up Flexible Field Spell's play may take this unit zone: open or Tribute-freed, an
-/// occupied one under Stack.
+/// R10014000: open or Tribute-freed, an occupied one under Stack.
 fn lies_in_unit_zone(state: &GameState, card: &CardInstance, slot: &ZoneSlot, tributes: &[String]) -> bool {
     if slot.row != Row::Units
         || !needs_zone(state, card)
@@ -454,8 +452,7 @@ fn lies_in_unit_zone(state: &GameState, card: &CardInstance, slot: &ZoneSlot, tr
     }
 }
 
-/// R1081000: whether a Flexible Unit (R3543000) may stand in this backrow zone: open or Tribute-freed, any
-/// under Stack, a carrier only as its Unit (R446, R653).
+/// R1081000, R3543000: open or Tribute-freed, any under Stack, a carrier only as its Unit (R446, R653).
 fn flying_takes_backrow(
     state: &GameState,
     card: &CardInstance,
@@ -473,12 +470,12 @@ fn flying_takes_backrow(
     }
 }
 
-/// R446: whether this zone's acting card is a carrier (a Unit enters only as its Unit).
+/// R446: the acting card is a carrier (a Unit enters only as its Unit).
 fn holds_carrier(state: &GameState, slot: &ZoneSlot) -> bool {
     crate::zones::card_at(state, slot).is_some_and(|top| crate::zones::is_carrier(state, top))
 }
 
-/// MD-F12, R1281: whether this Unit may be played onto a stack base.
+/// MD-F12, R1281: a Unit may be played onto it.
 fn onto_stack_base(state: &GameState, player: PlayerId, card: &CardInstance, slot: &ZoneSlot) -> bool {
     card.set_as.is_none()
         && row_for_card(state, card) == Row::Units
@@ -496,9 +493,8 @@ pub fn plays_equip(state: &GameState, card: &CardInstance) -> bool {
     crate::layers::unit_has(state, card, KeywordKind::Equip)
 }
 
-/// R1086: the host of an Equip play onto `slot`: the top card, a Unit its controller acts with, not Immutable
-/// (R23), Dormant (R2260000, R1839000) or tributed now; R1869000: a lender hosts in the backrow too, Unit or
-/// not.
+/// R1086: the top card, a Unit its controller acts with, not Immutable (R23), Dormant (R2260000, R1839000) or
+/// tributed now; R1869000: a lender hosts in the backrow too, Unit or not.
 pub fn equip_host_at(
     state: &GameState,
     player: PlayerId,
@@ -533,12 +529,12 @@ pub fn equip_host_at(
     Some(top.id.clone())
 }
 
-/// R1869000: a Unit card needing a zone, which a lending host takes as Equip.
+/// R1869000: what a lending host takes as Equip.
 fn plays_as_unit(state: &GameState, card: &CardInstance) -> bool {
     needs_zone(state, card) && row_for_card(state, card) == Row::Units
 }
 
-/// R1869000: `slot`'s top lends Equip (`staticFlags.lendsEquip`, Stinkyscape #16) and is no fusion.
+/// R1869000: the top lends Equip (`staticFlags.lendsEquip`, Stinkyscape #16) and is no fusion.
 fn lends_equip_at(state: &GameState, slot: &ZoneSlot) -> bool {
     crate::zones::card_at(state, slot).is_some_and(|top| {
         crate::scripts::flags_of(state, top).lends_equip == Some(true)
@@ -560,7 +556,7 @@ fn equip_host_for(
     equip_host_at(state, player, slot, tributes)
 }
 
-/// R1086, R1869000: `card`'s host as Equip onto `slot`: any for an Equip card, a lender for another Unit.
+/// R1086, R1869000: any host for an Equip card, a lender for another Unit.
 pub fn equip_onto_at(
     state: &GameState,
     player: PlayerId,
@@ -598,11 +594,9 @@ pub fn legal_equip_zones_for(
         .collect()
 }
 
-/// §3.2 "the player picks the zone": empty, unlocked, unreserved zones of the row, occupied ones for a Stack
-/// card (§6.2, B5 E21), a carrier's for a Unit (R446), Tribute-emptied ones (R391, B4.5: paid at §10.5 step
-/// 2, placed at step 4); `refuse_zone` agrees.
-/// R7770005: the lanes `card`'s play is bound to, read where it is (`StaticFlags.plays_in_lanes`); `None`:
-/// any lane.
+/// §3.2: the row's empty, unlocked, unreserved zones, occupied ones for a Stack card (§6.2, B5 E21), a
+/// carrier's for a Unit (R446), Tribute-emptied ones (R391, B4.5: paid at §10.5 step 2, placed at step 4);
+/// `refuse_zone` agrees. R7770005: the lanes the play is bound to, read where the card is; `None`: any.
 pub fn bound_lanes(state: &GameState, card: &CardInstance) -> Option<Vec<i32>> {
     crate::scripts::flags_of(state, card)
         .plays_in_lanes
@@ -610,7 +604,7 @@ pub fn bound_lanes(state: &GameState, card: &CardInstance) -> Option<Vec<i32>> {
         .filter(|lanes| !lanes.is_empty())
 }
 
-/// Whether `card`'s play may name `lane` (R7770005).
+/// Whether R7770005 allows `lane`.
 pub fn plays_in_lane(state: &GameState, card: &CardInstance, lane: i32) -> bool {
     bound_lanes(state, card).is_none_or(|lanes| lanes.contains(&lane))
 }
@@ -622,7 +616,7 @@ pub fn legal_zones_for(
     tributes: &[String],
 ) -> Vec<ZoneChoice> {
     let mut zones = legal_zones_unbound(state, player, card, tributes);
-    // R7770005: a lane-bound card keeps to its lanes.
+    // R7770005: its own lanes only.
     zones.retain(|zone| plays_in_lane(state, card, zone.lane));
     zones
 }
@@ -637,8 +631,8 @@ fn legal_zones_unbound(
         return Vec::new();
     }
     let row = row_for_card(state, card);
-    // R3546000, R5865215, R9762000: a GIGA or a wide Unit gets only anchors with every zone it fills open; no
-    // Stack, carrier or Flexible zone.
+    // R3546000, R5865215, R9762000: a GIGA or a wide Unit needs every zone it fills open; no Stack, carrier
+    // or Flexible zone.
     let size = crate::giga::entry_size(state, card, row);
     if size != Size::One {
         return crate::zones::slots_of(player, row)
@@ -683,7 +677,7 @@ fn legal_zones_unbound(
             }
         }
     }
-    // R1081000: a Flexible Unit (R3543000) then its backrow zones.
+    // R1081000: then a Flexible Unit's backrow zones (R3543000).
     if flies(state, card) {
         for slot in crate::zones::slots_of(player, Row::Backrow) {
             if flying_takes_backrow(state, card, &slot, tributes) && !slots.contains(&slot) {
@@ -708,14 +702,13 @@ fn legal_zones_unbound(
         .collect()
 }
 
-/// R5238002 (FvH #42): may name an other-side zone, read in hand; never a face-down set.
+/// R5238002 (FvH #42): may name an other-side zone, in hand; never a face-down set.
 pub fn plays_on_either_side(state: &GameState, card: &CardInstance) -> bool {
     card.set_as.is_none() && crate::scripts::flags_of(state, card).plays_on_either_side == Some(true)
 }
 
-/// R5238002: the other side's zones an either-side card may name, lane order, `player` that side: open ones
-/// of its row, Stack-taking ones for a Stack card, none for a GIGA or a wide Unit. `refuse_other_side` and play_steps'
-/// landing read it.
+/// R5238002: `player` is the other side: open zones of the row, lane order, Stack-taking ones for a Stack
+/// card, none for a GIGA or a wide Unit.
 pub fn other_side_zones_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<ZoneChoice> {
     if !plays_on_either_side(state, card)
         || !needs_zone(state, card)
@@ -727,7 +720,7 @@ pub fn other_side_zones_for(state: &GameState, player: PlayerId, card: &CardInst
     let stack = plays_on_stack(state, card);
     crate::zones::slots_of(side, row_for_card(state, card))
         .into_iter()
-        // R7770005: a lane-bound card keeps to its lanes there too.
+        // R7770005: its own lanes there too.
         .filter(|slot| plays_in_lane(state, card, slot.lane))
         .filter(|slot| {
             if stack {
@@ -744,8 +737,7 @@ pub fn other_side_zones_for(state: &GameState, player: PlayerId, card: &CardInst
         .collect()
 }
 
-/// R5238002: refused but for a plain play (no Equip or face-down set) of an either-side card into a listed
-/// zone (`other_side_zones_for`).
+/// R5238002: only a plain play (no Equip or face-down set) into a listed zone passes.
 fn refuse_other_side(
     state: &GameState,
     player: PlayerId,
@@ -781,10 +773,10 @@ fn immutable_fuser(state: &GameState, slot: &ZoneSlot) -> bool {
     }
 }
 
-/// R391 (B4.5): whether the play's Tribute empties this zone: a one-card pile (R13), tributed, no Reborn
-/// (R64), the zone neither Locked nor reserved. R3546000: a tributed GIGA empties its zones, read at its
-/// anchor, Lock and reservation at the zone entered. Never in the hole, where no play is offered whatever left
-/// (R3554000). Backrow too; an Activate cost needs no zone (B3.2).
+/// R391 (B4.5): whether the play's Tribute empties this zone: a one-card pile (R13), tributed, no Reborn (R64),
+/// the zone neither Locked nor reserved. R3546000: a tributed GIGA empties its zones, read at its anchor, Lock
+/// and reservation at the zone entered. Never in the hole, where no play is offered whatever left (R3554000).
+/// Backrow too; an Activate cost needs no zone (B3.2).
 pub fn freed_by_tribute(state: &GameState, slot: &ZoneSlot, tributes: &[String]) -> bool {
     if tributes.is_empty() {
         return false;
@@ -795,7 +787,7 @@ pub fn freed_by_tribute(state: &GameState, slot: &ZoneSlot, tributes: &[String])
     {
         return false;
     }
-    // R3546000: a GIGA-covered zone holds no card; read the GIGA where it stands.
+    // R3546000: a covered zone holds no card; read its GIGA.
     let (held, at) = match crate::zones::card_at(state, slot) {
         Some(held) => (held, *slot),
         None => {
@@ -823,9 +815,8 @@ pub fn freed_by_tribute(state: &GameState, slot: &ZoneSlot, tributes: &[String])
     !crate::layers::unit_has(state, held, KeywordKind::Reborn)
 }
 
-/// R64, R391: a play naming no zone takes the leftmost open in its row, else Tribute-emptied; R1081000: then
-/// the backrow alike for a Flexible Unit (R3543000, Units-only, R3828000). `refuse_zone` and §10.5 step 4
-/// share it.
+/// R64, R391: the leftmost open in its row, else Tribute-emptied; R1081000: then the backrow alike for a
+/// Flexible Unit (R3543000, Units-only, R3828000). `refuse_zone` and §10.5 step 4 share it.
 pub fn default_zone_for(
     state: &GameState,
     player: PlayerId,
@@ -833,7 +824,7 @@ pub fn default_zone_for(
     tributes: &[String],
 ) -> Option<ZoneSlot> {
     let row = row_for_card(state, card);
-    // R7770005: a lane-bound card's first zone it may name.
+    // R7770005: the first it may name.
     if bound_lanes(state, card).is_some() {
         return legal_zones_for(state, player, card, tributes)
             .into_iter()
@@ -844,7 +835,7 @@ pub fn default_zone_for(
                 lane: zone.lane,
             });
     }
-    // R3546000: the leftmost fit at its size, else with R391's Tribute-emptied zones counting.
+    // R3546000: the leftmost fit at its size, else counting R391's Tribute-emptied zones.
     let size = crate::giga::entry_size(state, card, row);
     let own = crate::giga::open_anchor(state, player, card, row).or_else(|| {
         size.first_anchor(player, row, |slot| {
@@ -872,7 +863,7 @@ pub fn default_zone_for(
     })
 }
 
-/// §2.3: whether the player chooses X (no `cost` hook fixes it, #98, R43, R65).
+/// §2.3: no `cost` hook fixes X (#98, R43, R65).
 pub fn chooses_x(state: &GameState, instance: &CardInstance) -> bool {
     // B5 E14, R545: a copier pays its own price and chooses its copied text's X.
     if crate::subsystems::copied_text::copies_text(instance) {
@@ -884,7 +875,7 @@ pub fn chooses_x(state: &GameState, instance: &CardInstance) -> bool {
         && crate::scripts::script_of(state, instance).cost.is_none()
 }
 
-/// R348, R5482005: the least X: `MIN_CHOSEN_X`, or `LEAST_X_CAN_BE_ZERO` if its face allows 0 (FvH #112).
+/// R348, R5482005: 0 if its face allows it (FvH #112).
 pub fn least_x(state: &GameState, card: &CardInstance) -> i32 {
     if crate::scripts::flags_of(state, card).x_can_be_zero == Some(true) {
         LEAST_X_CAN_BE_ZERO
@@ -893,8 +884,7 @@ pub fn least_x(state: &GameState, card: &CardInstance) -> i32 {
     }
 }
 
-/// §2.3, R348, R1223, R7372001: why this X is refused: 1 ≤ X ≤ spendable mana (credit included) and
-/// `X_CEILING`; `legal_x_values` and `refuse_x` share it.
+/// §2.3, R348, R1223, R7372001: refused unless 1 ≤ X ≤ spendable mana (credit included) and `X_CEILING`.
 pub fn why_x_refused(
     state: &GameState,
     player: PlayerId,
@@ -904,7 +894,7 @@ pub fn why_x_refused(
     why_x_refused_from(state, player, value, most, MIN_CHOSEN_X)
 }
 
-/// `why_x_refused` from `least` (`least_x`, R5482005).
+/// From `least` up (`least_x`, R5482005).
 pub fn why_x_refused_from(
     state: &GameState,
     player: PlayerId,
@@ -935,7 +925,7 @@ pub fn why_x_refused_from(
     Ok(())
 }
 
-/// Most X: spendable mana (R1223), or what a copier's price leaves (B5 E14, R545); capped by `why_x_refused`
+/// Spendable mana (R1223), or what a copier's price leaves (B5 E14, R545); `why_x_refused` caps it
 /// (R7372001).
 fn most_x(state: &GameState, player: PlayerId, card: &CardInstance) -> i32 {
     // R1223: credit counts.
@@ -946,7 +936,7 @@ fn most_x(state: &GameState, player: PlayerId, card: &CardInstance) -> i32 {
     mana - crate::mana::play_cost(state, card)
 }
 
-/// §2.3, R348: every X `why_x_refused` passes, lowest first.
+/// §2.3, R348: lowest first.
 pub fn legal_x_values(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<i32> {
     if !chooses_x(state, card) {
         return Vec::new();
@@ -958,18 +948,18 @@ pub fn legal_x_values(state: &GameState, player: PlayerId, card: &CardInstance) 
         .collect()
 }
 
-/// R7203032: whether the play picks a Tribute X (S #86).
+/// R7203032: a Tribute X (S #86).
 pub fn chooses_tribute_x(state: &GameState, card: &CardInstance) -> bool {
     crate::scripts::flags_of(state, card).tribute_x == Some(true)
 }
 
-/// R7203032: the payable Tribute Xs, at most `X_CEILING`.
+/// R7203032: the payable ones.
 pub fn tribute_x_values(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<i32> {
     let worth = tribute_total(state, &legal_tribute_units(state, player, card));
     (MIN_CHOSEN_X..=worth.min(X_CEILING)).collect()
 }
 
-/// §2.3: an "A embiggen B" card offers two prices, others none.
+/// §2.3: an "A embiggen B" card offers two prices.
 pub fn has_embiggen_price(state: &GameState, card: &CardInstance) -> bool {
     matches!(
         crate::catalog::def_of(Some(state), &card.def_id).cost,
@@ -977,8 +967,8 @@ pub fn has_embiggen_price(state: &GameState, card: &CardInstance) -> bool {
     )
 }
 
-/// R1563004: a dearer price, by embiggen or Mountaintop Garden's Radiant price; named by `embiggen: true`.
-/// R5865400: or a Heroic card's Mighty terms.
+/// R1563004: by embiggen or Mountaintop Garden's Radiant price, named by `embiggen: true`. R5865400: or a
+/// Heroic card's Mighty terms.
 pub fn has_dearer_price(state: &GameState, card: &CardInstance) -> bool {
     has_embiggen_price(state, card)
         || crate::heroic::has_mighty_terms(state, card)
@@ -1007,11 +997,10 @@ pub fn legal_embiggen_choices(state: &GameState, card: &CardInstance) -> Vec<boo
 
 // #55 may tribute enemy units, no other Tribute card (R101).
 
-/// R3565000: the `memory` key for a hand-adding effect's Tribute X (Stinkyscape #129, #138), replacing the
-/// printed one.
+/// R3565000: the Tribute X a hand-adding effect set (Stinkyscape #129, #138), replacing the printed one.
 pub const TRIBUTE_SET_KEY: &str = "tributeSet";
 
-/// R5382004: the `memory` key for added with no Overload (Stinkyscape+ #129).
+/// R5382004: added with no Overload (Stinkyscape+ #129).
 pub const NO_OVERLOAD_KEY: &str = "noOverload";
 
 /// R5382004: added with no Overload, so its "Overload (X)" pays nothing; kept like `TRIBUTE_SET_KEY` (R78,
@@ -1020,7 +1009,7 @@ pub fn overload_waived_on(card: &CardInstance) -> bool {
     card.memory.get(NO_OVERLOAD_KEY).and_then(Value::as_bool) == Some(true)
 }
 
-/// R3565000: the Tribute X an adding effect set, kept until a graveyard, exile or field reset (R78, R215).
+/// R3565000: kept until a graveyard, exile or field reset (R78, R215).
 pub fn tribute_set_on(card: &CardInstance) -> Option<i32> {
     card.memory
         .get(TRIBUTE_SET_KEY)
@@ -1028,8 +1017,8 @@ pub fn tribute_set_on(card: &CardInstance) -> Option<i32> {
         .map(|set| i32::try_from(set).unwrap_or(0).max(0))
 }
 
-/// §6.3 "Tribute X": units sacrificed (0 for none), after Nerf or Buff (R386) less its owner's Floats
-/// (R1841003); R3565000: an adding effect may replace the printed X.
+/// §6.3 "Tribute X": units sacrificed, after Nerf or Buff (R386) less its owner's Floats (R1841003);
+/// R3565000: an adding effect may replace the printed X.
 pub fn tribute_cost_of(state: &GameState, card: &CardInstance) -> i32 {
     let declared = declared_targets(state, card)
         .into_iter()
@@ -1064,7 +1053,7 @@ pub fn tribute_value_of(state: &GameState, unit: &CardInstance) -> i32 {
     } else {
         crate::scripts::script_of(state, unit).flags().tribute_worth
     };
-    // B3.4 rule 5, R386: a declared `worth` (C #82) as Degrade, Upgrade and KY's Constant left it.
+    // B3.4 rule 5, R386: a declared `worth` (C #82) after Degrade, Upgrade and KY's Constant.
     let worth = if flag.is_some() && crate::params::param_decl_of(state, &unit.def_id, "worth").is_some() {
         Some(crate::params::param_value(
             state,
@@ -1081,7 +1070,7 @@ pub fn tribute_value_of(state: &GameState, unit: &CardInstance) -> i32 {
     }
 }
 
-/// R9280004: `side`'s permanents Tributed like a Unit; never Dormant (R1839000) nor Untributable (R1220).
+/// R9280004: never Dormant (R1839000) nor Untributable (R1220).
 pub fn tributed_like_units(state: &GameState, side: PlayerId) -> Vec<&CardInstance> {
     crate::zones::backrow_and_lying_of(state, side)
         .into_iter()
@@ -1105,8 +1094,8 @@ fn sides_paid(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<P
     }
 }
 
-/// §6.3, R1282: own units, the enemy's if the card says so (#55), cheap permanents anywhere for a wide
-/// Tribute (#97.4, R1282: up to 20); never under a pile (R13) or Dormant (R1839000, R4555000).
+/// §6.3: own units, the enemy's if the card says so (#55), cheap permanents anywhere for a wide Tribute
+/// (#97.4, R1282: up to 20); never under a pile (R13) or Dormant (R1839000, R4555000).
 pub fn legal_tribute_units<'a>(
     state: &'a GameState,
     player: PlayerId,
@@ -1128,7 +1117,7 @@ pub fn legal_tribute_units<'a>(
                 .filter(|c| c.id != card.id),
         );
     }
-    // R9663143: its player's own backrow, face-down cards among it.
+    // R9663143: its player's backrow, face-down cards too.
     if crate::scripts::script_of(state, card).flags().tribute_backrow == Some(true) {
         for c in crate::zones::backrow_and_lying_of(state, player) {
             if c.id != card.id
@@ -1174,8 +1163,8 @@ fn tribute_total(state: &GameState, units: &[&CardInstance]) -> i32 {
     units.iter().map(|unit| tribute_value_of(state, unit)).sum()
 }
 
-/// Every set paying the Tribute exactly, enough and minimal (a Sheep's 2 may overshoot). R90, R1282: uncut,
-/// as an unlisted set is unpayable (clients and the §10.7 policy play only listed actions, rule 7).
+/// Every set paying the Tribute, enough and minimal (a Sheep's 2 may overshoot). R90, R1282: uncut, as an
+/// unlisted set is unpayable (clients and the §10.7 policy play only listed actions, rule 7).
 pub fn legal_tribute_sets(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<Vec<String>> {
     let need = tribute_cost_of(state, card);
     if need == 0 {
@@ -1221,8 +1210,8 @@ fn is_minimal_tribute(state: &GameState, units: &[&CardInstance], need: i32) -> 
 
 // Declared targets: the options one declaration admits
 
-/// The sides a declaration reaches, the chooser's first for a stable order: a Tribute's own (§6.3 "*your*
-/// units"), others both (§10.6); `legal_selections_for` holds `hand` to the chooser (§9.1).
+/// The chooser's side first for a stable order: a Tribute's own only (§6.3 "*your* units"), others both
+/// (§10.6); `legal_selections_for` holds `hand` to the chooser (§9.1).
 fn sides_for(player: PlayerId, decl: &TargetDecl) -> Vec<PlayerId> {
     let side =
         decl.filter
@@ -1240,7 +1229,7 @@ fn sides_for(player: PlayerId, decl: &TargetDecl) -> Vec<PlayerId> {
     }
 }
 
-/// §10.6: what a declaration picks: `of`, else its own kind.
+/// §10.6: `of`, else its own kind.
 fn pick_kinds_for(decl: &TargetDecl) -> Vec<FilterOf> {
     if let Some(named) = decl.filter.as_ref().and_then(|filter| filter.of.as_ref())
         && !named.is_empty()
@@ -1256,7 +1245,7 @@ fn pick_kinds_for(decl: &TargetDecl) -> Vec<FilterOf> {
     if decl.kind == PromptKind::Zone {
         return vec![FilterOf::Zone];
     }
-    // R90: "a card that declared nothing takes nothing"; a bare `target` or `tribute` means a unit.
+    // R90: declaring nothing takes nothing; a bare `target` or `tribute` means a unit.
     vec![FilterOf::Unit]
 }
 
@@ -1340,8 +1329,7 @@ fn card_allowed(
     )
 }
 
-/// §10.6: a filter's named predicate (`TargetFilter.check`) on the candidate (`None` for a hero or zone); a
-/// misspelt name admits nothing.
+/// §10.6: `TargetFilter.check` on the candidate (`None` for a hero or zone); a misspelt name admits nothing.
 fn check_allows(
     state: &GameState,
     filter: Option<&TargetFilter>,
@@ -1383,7 +1371,7 @@ fn hero_allowed(
             return false;
         }
     }
-    // R5865204: a Spell never picks a hero Immune to Spells.
+    // R5865204: never one Immune to Spells.
     if let Selection::Hero { player: hero } = selection
         && crate::items::spell_cannot_reach_hero(state, Some(self_), *hero)
     {
@@ -1392,9 +1380,9 @@ fn hero_allowed(
     check_allows(state, filter, self_, player, None, selection)
 }
 
-/// B5 E5, E35, R450: whether a declaration may pick a field card past its filter: a Spell not one Immune to
-/// Spells, a `target` not one whose targeting cost (Classic #89) the rest of the hand cannot pay, and
-/// (R3554003) on a slashed board none across the slash from a source with a half, as resolution drops it.
+/// B5 E5, E35, R450: past the filter, a Spell picks none Immune to Spells, a `target` none whose targeting
+/// cost (Classic #89) the rest of the hand cannot pay, and (R3554003) on a slashed board a source with a half
+/// none across the slash.
 fn reachable(
     state: &GameState,
     player: PlayerId,
@@ -1410,14 +1398,14 @@ fn reachable(
         // R1220: no Untributable card.
         return !crate::query::is_untributable(state, candidate);
     }
-    // R3554003: an effect's pick stops at the slash, as `effects::targets` drops it at resolution.
+    // R3554003: `effects::targets` drops it at resolution.
     if !crate::geometry::reaches(state, Some(card), candidate) {
         return false;
     }
     if crate::restrictions::spell_cannot_reach(state, Some(card), candidate) {
         return false;
     }
-    // R4353002: a Spell's or Field Spell's `target` never offers an Evasive card in play.
+    // R4353002: a Spell or Field Spell never targets an Evasive card in play.
     if decl.kind == PromptKind::Target && crate::restrictions::evasive_bars(state, Some(card), candidate) {
         return false;
     }
@@ -1435,9 +1423,8 @@ fn reachable(
         || crate::targeting::can_pay_to_target(state, player, candidate, Some(card.id.as_str()))
 }
 
-/// Every selection the declaration admits now: chooser's side first, units by lane, backrow, hand, zones,
-/// hero. R90: a unit pick offers a pile's top, never a dormant card (R13) or the card played. None: the play
-/// fizzles.
+/// The chooser's side first, units by lane, backrow, hand, zones, hero. R90: a unit pick offers a pile's top,
+/// never a dormant card (R13) or the card played. None: the play fizzles.
 pub fn legal_selections_for(
     state: &GameState,
     player: PlayerId,
@@ -1453,7 +1440,7 @@ pub fn legal_selections_for(
         }
     };
 
-    // R4835000: a target-stacking card names only a permanent it can land on.
+    // R4835000: only a permanent it can land on.
     let stacks = stacks_on_target(state, card);
     let on_field = |held: &CardInstance| -> bool {
         card_allowed(state, filter, held, card, player)
@@ -1570,8 +1557,7 @@ pub fn legal_selections_for(
 }
 
 /// B5 E5, R450: each flat `targets` pick's declaration if a `target` one (only these owe a cost or are
-/// intercepted), else `None` (R90); `declared` defaults to the card's, an activation's ability's (B3.2,
-/// R384).
+/// intercepted), else `None` (R90); `declared` is an activation's ability's (B3.2, R384), else the card's.
 pub fn targeting_decls_of(
     state: &GameState,
     player: PlayerId,
@@ -1610,7 +1596,7 @@ pub fn targeting_decls_of(
         .collect()
 }
 
-/// B5 E5, R450: discards a play's targets cost (Classic #89), against the resolving face (R214) or an
+/// B5 E5, R450: the discards its targets cost (Classic #89), against the resolving face (R214) or an
 /// activation's ability.
 pub fn targeting_discards_required(
     state: &GameState,
@@ -1620,7 +1606,7 @@ pub fn targeting_discards_required(
     modes: &[String],
     declared: Option<&[TargetDecl]>,
 ) -> i32 {
-    // Each pick's cost first: nearly every one costs nothing, and then no declaration needs listing.
+    // Costs first: nearly every pick costs nothing, and then no declaration needs listing.
     let costs: Vec<i32> = selections
         .iter()
         .map(|selection| match selection {
@@ -1642,8 +1628,8 @@ pub fn targeting_discards_required(
         .sum()
 }
 
-/// Classic #33, R450: whether `interceptor`, as summoned at `giga::summon_anchor` (R4990000), legally fits
-/// `decl`, or the pick stays.
+/// Classic #33, R450: whether `interceptor`, as summoned at `giga::summon_anchor` (R4990000), fits, or the
+/// pick stays.
 pub fn interceptor_fits_decl(
     state: &GameState,
     player: PlayerId,
@@ -1683,20 +1669,19 @@ pub fn interceptor_fits_decl(
 
 // R90: reading the flat list, and enumerating it
 
-/// R90: a declaration's take: its minimum, or the board's offer if less (an unsatisfiable one takes none; the
-/// next keeps its slot); the last takes the rest.
+/// R90: its minimum, or the board's offer if less (an unsatisfiable one takes none; the next keeps its slot);
+/// the last takes the rest.
 fn take_for(decl: &TargetDecl, offered: usize) -> usize {
     at_most(decl.min, offered)
 }
 
-/// R703: an unsatisfiable `required` declaration bars listing (`subsets_for`) and acceptance
-/// (`refuse_targets`) instead of fizzling (R90).
+/// R703: bars listing (`subsets_for`) and acceptance (`refuse_targets`) instead of fizzling (R90).
 pub(crate) fn unmet_requirement(decl: &TargetDecl, offered: usize) -> bool {
     decl.required == Some(true) && (offered as i64) < i64::from(decl.min)
 }
 
-/// R90: a flat `targets` list as one slice per declaration, in order, against what each is offered now; a
-/// fused card's per ingredient (R102).
+/// R90: one slice per declaration, in order, against what each is offered now; a fused card's per ingredient
+/// (R102).
 pub fn selections_per_declaration(
     state: &GameState,
     player: PlayerId,
@@ -1711,11 +1696,11 @@ pub fn selections_per_declaration(
     split_selections(decls, &offered, selections)
 }
 
-/// R90, R102: the Cry `data` key for the play's split, so a fused card's ingredients resolve with §10.5 step
-/// 1's slices, not step 5's board (which may offer the played card).
+/// R90, R102: the play's split in Cry `data`, so a fused card's ingredients resolve with §10.5 step 1's
+/// slices, not step 5's board (which may offer the played card).
 pub const DECLARATION_SLICES_KEY: &str = "__declarationSlices";
 
-/// Each active declaration's take off the flat list now (R90).
+/// Each active declaration's take now (R90).
 pub fn declaration_slices(
     state: &GameState,
     player: PlayerId,
@@ -1734,7 +1719,7 @@ pub fn declaration_slices(
         .collect()
 }
 
-/// The lengths under `DECLARATION_SLICES_KEY`, each a number back through JSON (SURFACE §4.4.10).
+/// The lengths, each a number back through JSON (SURFACE §4.4.10).
 pub fn stored_declaration_slices(data: &IndexMap<String, Value>) -> Option<Vec<usize>> {
     let raw = data.get(DECLARATION_SLICES_KEY)?.as_array()?;
     raw.iter()
@@ -1742,8 +1727,8 @@ pub fn stored_declaration_slices(data: &IndexMap<String, Value>) -> Option<Vec<u
         .collect()
 }
 
-/// R221, R90: a play's picks per declaration in offer order (step 1 accepts any listing of an offered set,
-/// `subsets_for`), unnamed picks last; `target_decls` defaults to the card's own.
+/// R221, R90: picks per declaration in offer order (step 1 accepts any listing of an offered set), unnamed
+/// picks last; `target_decls` defaults to the card's own.
 pub fn in_declared_order(
     state: &GameState,
     player: PlayerId,
@@ -1831,7 +1816,7 @@ fn tribute_picks_agree(
     })
 }
 
-/// Whether the card declares a Tribute in both lists (R123).
+/// A Tribute in both lists (R123).
 fn declares_bound_tribute(state: &GameState, card: &CardInstance) -> bool {
     declared_targets(state, card)
         .iter()
@@ -1859,8 +1844,8 @@ fn split_selections(
     out
 }
 
-/// Subsets of `options` a declaration may answer, by size then index, to R90's bound, and whether any
-/// dropped; none for an unsatisfiable needed pick (R703).
+/// Subsets by size then index, to R90's bound, and whether any dropped; none for an unsatisfiable needed pick
+/// (R703).
 fn subsets_for(options: &[Selection], decl: &TargetDecl, is_last: bool) -> (Vec<Vec<Selection>>, bool) {
     // R90's bound plus one, to see a drop.
     const SEEN: usize = MAX_CHOICE_COMBINATIONS + 1;
@@ -1914,9 +1899,8 @@ fn subsets_for(options: &[Selection], decl: &TargetDecl, is_last: bool) -> (Vec<
     (out, truncated)
 }
 
-/// The cross of lists, first varying slowest, capped at `cap` (R90), and whether it dropped any. Capping
-/// drops combinations, never a pick: the first offer every item of every list (rule 7: clients play only
-/// listed actions).
+/// The cross of lists, first varying slowest, and whether `cap` dropped any (R90): combinations, never a
+/// pick, as the first offer every item of every list (rule 7: clients play only listed actions).
 fn cross_product<T: Clone>(lists: &[Vec<T>], cap: usize) -> (Vec<Vec<T>>, bool) {
     if lists.iter().any(Vec::is_empty) {
         return (Vec::new(), false);
@@ -1975,8 +1959,8 @@ fn cross_product<T: Clone>(lists: &[Vec<T>], cap: usize) -> (Vec<Vec<T>>, bool) 
     (out, total > cap)
 }
 
-/// R90: answer groups (each `forModes` choice's combinations) under one bound: all if they fit, else
-/// round-robin so every mode choice keeps some; and whether any dropped.
+/// R90: answer groups (one per `forModes` choice) under one bound: all if they fit, else round-robin so every
+/// mode choice keeps some; and whether any dropped.
 fn interleaved<T: Clone>(groups: &[Vec<T>], cap: usize) -> (Vec<T>, bool) {
     let total: usize = groups.iter().map(Vec::len).sum();
     if total <= cap {
@@ -2004,18 +1988,17 @@ fn interleaved<T: Clone>(groups: &[Vec<T>], cap: usize) -> (Vec<T>, bool) {
     (out, true)
 }
 
-/// Listed combinations and whether R90's bound dropped any.
+/// Combinations under R90's bound.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct ListedChoices {
     /// The combinations, in order.
     pub combos: Vec<PlayChoices>,
-    /// The bound dropped one; the first `combos` still offer every pick (R90). False when `combos` is empty.
+    /// The first `combos` still offer every pick (R90). False when `combos` is empty.
     pub truncated: bool,
 }
 
-/// R90: "`legalActions` enumerates every legal combination, bounded by `MAX_CHOICE_COMBINATIONS`"; the first
-/// declaration varies slowest; declaring nothing yields one empty answer, so the card is offered. `declared`
-/// defaults to the card's own.
+/// R90: every legal combination up to `MAX_CHOICE_COMBINATIONS`, the first declaration slowest; declaring
+/// nothing yields one empty answer, so the card is offered. `declared` defaults to the card's own.
 pub fn play_choice_combinations(
     state: &GameState,
     player: PlayerId,
@@ -2025,7 +2008,7 @@ pub fn play_choice_combinations(
     listed_play_choices(state, player, card, declared).combos
 }
 
-/// `play_choice_combinations` plus whether R90's bound cut it, seen at the cut.
+/// `play_choice_combinations`, and whether R90's bound cut it.
 pub fn listed_play_choices(
     state: &GameState,
     player: PlayerId,
@@ -2079,7 +2062,7 @@ pub fn listed_play_choices(
             truncated,
         )
     };
-    // R831008: own modes offer only options their check allows now; one left with none drops the card.
+    // R831008: only options allowed now; a mode left with none drops the card.
     let mode_option_lists: Vec<Vec<String>> = mode_decls
         .iter()
         .map(|decl| {
@@ -2093,7 +2076,7 @@ pub fn listed_play_choices(
     let (mode_combos, modes_cut) = cross_product(&mode_option_lists, MAX_CHOICE_COMBINATIONS);
 
     if targets_follow_modes(&target_decls) {
-        // `forModes`: each mode choice with its own targets, under the bound (R90).
+        // `forModes`: each mode choice with its own targets (R90).
         let mode_choices: Vec<Vec<String>> = if mode_decls.is_empty() {
             vec![Vec::new()]
         } else {
@@ -2166,14 +2149,14 @@ pub fn listed_play_choices(
     }
 }
 
-/// Every legal `play` of a hand card: R81's five choice kinds crossed, unpayable prices skipped.
+/// R81's five choice kinds crossed, unpayable prices skipped.
 pub fn play_actions_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<PlayAction> {
-    // R2533000: a seat playing only the tutorial's cards lists no other.
+    // R2533000: only the tutorial's cards for a seat held to them.
     if crate::state::barred_from_play(state, player, card) {
         return Vec::new();
     }
-    // R1223, R3548004: credit or infinite mana affords; R1180004: health-priced Spells need no mana, so
-    // health-only prices list, never face-down (a Trap's).
+    // R1223, R3548004: credit or infinite mana affords; R1180004: health-priced Spells need no mana, except
+    // face-down (a Trap's).
     let health = crate::mana::health_priced(state, card);
     let mut out = priced_play_actions(state, player, card, |_, cost| {
         if health || crate::credit::can_pay(state, player, cost) {
@@ -2192,8 +2175,8 @@ pub fn play_actions_for(state: &GameState, player: PlayerId, card: &CardInstance
     out
 }
 
-/// #992, R90, §10.8: whether R90's bound cut this hand card's listed plays (the view's `choicesTruncated`):
-/// plays listed (§10.2, R211, R265), at a payable price, one face-up.
+/// #992, R90, §10.8: the view's `choicesTruncated`: R90's bound cut this card's plays, while plays list
+/// (§10.2, R211, R265), at a payable price, one face-up.
 pub fn hand_play_choices_truncated(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     if state.result.is_some()
         || state.pending.is_some()
@@ -2203,7 +2186,7 @@ pub fn hand_play_choices_truncated(state: &GameState, player: PlayerId, card: &C
     {
         return false;
     }
-    // R1180004, R3548004: a health price or infinite mana pays.
+    // R1180004, R3548004: health or infinite mana pays.
     let health = crate::mana::health_priced(state, card);
     let cut_prices: Vec<PlayPrice> = play_prices(state, player, card)
         .into_iter()
@@ -2233,8 +2216,8 @@ pub fn hand_play_choices_truncated(state: &GameState, player: PlayerId, card: &C
         })
 }
 
-/// R90, R8353002: whether R90's bound cut a graveyard card's listed plays (E11, R454): a card listing some
-/// play, at any of its prices, payable or not, so a cut is never missed.
+/// R90, R8353002: whether the bound cut a graveyard card's plays (E11, R454): one listing some play, at any
+/// price, payable or not, so a cut is never missed.
 pub fn graveyard_play_choices_truncated(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     if graveyard_play_actions_for(state, player, card).is_empty() {
         return false;
@@ -2255,9 +2238,8 @@ pub fn graveyard_play_choices_truncated(state: &GameState, player: PlayerId, car
     })
 }
 
-/// R783004: face-down `play`s of a Cloaked hand card per price, payment, tribute set and open backrow zone,
-/// no targets or modes; a Spell resolving as set (R3806000) needs its picks (R703). R10232002: and of one an aura
-/// may replace.
+/// R783004: `play`s of a Cloaked hand card, no targets or modes; a Spell resolving as set (R3806000) needs
+/// its picks (R703). R10232002: and of one an aura may replace.
 fn face_down_play_actions(
     state: &GameState,
     player: PlayerId,
@@ -2310,8 +2292,8 @@ fn face_down_play_actions(
     out
 }
 
-/// R3806000, R703: this Spell set at this X and embiggen would resolve as set with a needed declaration
-/// unpickable or its gate failing: neither listed nor accepted.
+/// R3806000, R703: resolving as set at this X and embiggen, a needed declaration would be unpickable or its
+/// gate fail: neither listed nor accepted.
 fn set_resolution_blocked(
     state: &GameState,
     player: PlayerId,
@@ -2327,8 +2309,7 @@ fn set_resolution_blocked(
         )
 }
 
-/// E11, R454: listed `play`s of a card in the player's graveyard, crossed as a hand card's, per way a
-/// permission pays.
+/// E11, R454: crossed as a hand card's, per way a permission pays.
 pub fn graveyard_play_actions_for(
     state: &GameState,
     player: PlayerId,
@@ -2355,7 +2336,7 @@ struct PlayPrice {
     cost: i32,
 }
 
-/// R65: every X and embiggen price now, X outermost, banned (R455) included.
+/// R65: X outermost, banned (R455) included.
 fn every_play_price(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<PlayPrice> {
     let x_values: Vec<Option<i32>> = if chooses_x(state, card) {
         legal_x_values(state, player, card)
@@ -2406,7 +2387,7 @@ fn play_prices(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<
         .collect()
 }
 
-/// R667: costs a hand play could pay now, whatever mana is left.
+/// R667: costs payable now, whatever mana is left.
 pub fn offered_play_costs(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<i32> {
     play_prices(state, player, card)
         .into_iter()
@@ -2418,11 +2399,10 @@ pub fn offered_play_costs(state: &GameState, player: PlayerId, card: &CardInstan
 
 /// R979000, §10.8: why a hand card cannot be played now, as `UnitView.attack_reason` (R849000) for attacks;
 /// `None` if a play lists or nothing refuses. Branches read what `legal_actions` and §10.5 step 1 call, so
-/// reason and listing agree (`reduce.rs`'s header). First of: ban (R455), price, zone, Tribute, choices,
-/// choices' costs (R2975000); price first, since refused at every price is refused whatever the board.
+/// reason and listing agree. First of: ban (R455), price, zone, Tribute, choices, choices' costs (R2975000);
+/// price first, since refused at every price is refused whatever the board.
 pub fn why_hand_card_unplayable(state: &GameState, player: PlayerId, card: &CardInstance) -> Option<String> {
-    // R1223, R3548004: credit and infinite mana pay; R1180004: a Spell its health price reaches needs no
-    // mana.
+    // R1223, R3548004: credit and infinite mana pay; R1180004: a health-priced Spell needs no mana.
     let health = crate::mana::health_priced(state, card);
     why_unplayable(
         state,
@@ -2437,8 +2417,8 @@ pub fn why_hand_card_unplayable(state: &GameState, player: PlayerId, card: &Card
     )
 }
 
-/// R979000, R1571000: that order for any source; `payable` tests a payment, `refuse_price` refuses an
-/// unpayable price, given the stamped probe and price.
+/// R979000, R1571000: that order for any source; `refuse_price` words an unpayable price, given the stamped
+/// probe and price.
 fn why_unplayable(
     state: &GameState,
     player: PlayerId,
@@ -2459,8 +2439,8 @@ fn why_unplayable(
     if !every.is_empty() && banned == every.len() {
         return ban_message;
     }
-    // (b) Price: nothing unbanned. An X card without legal X names its smallest refusal (R348); else the
-    // cheapest unpayable price; none unbanned means no legal X (#7162).
+    // (b) Price: an X card without legal X names its smallest refusal (R348); else the cheapest unpayable
+    // price; none unbanned means no legal X (#7162).
     let prices = play_prices(state, player, card);
     if prices.is_empty() && chooses_tribute_x(state, card) {
         // R7203032: no Tribute X is payable (R979000).
@@ -2469,8 +2449,8 @@ fn why_unplayable(
         }
     }
     if prices.is_empty() {
-        // R2975000: held to the play's most X (step 1's refuse_x), a copier's being what its price leaves
-        // (B5 E14, R545).
+        // R2975000: held to the most X, as step 1's refuse_x; a copier's is what its price leaves (B5 E14,
+        // R545).
         let least = least_x(state, card);
         return why_x_refused_from(state, player, least, None, least)
             .and_then(|()| why_x_refused_from(state, player, least, Some(most_x(state, player, card)), least))
@@ -2487,7 +2467,7 @@ fn why_unplayable(
     };
     let tribute_sets = legal_tribute_sets(state, player, card);
     // (c) Zone: no payable Tribute set leaves an open, emptied (R391) or Equip host zone (R1086, on this
-    // price's probe, as listed).
+    // price's probe).
     if needs_zone(state, card) {
         let sets: Vec<&[String]> = if tribute_sets.is_empty() {
             vec![&[]]
@@ -2503,7 +2483,7 @@ fn why_unplayable(
                 && other_side_zones_for(state, player, &cheapest.probe).is_empty()
         });
         if nowhere {
-            // R3546002: at the price's own size, so a card payable only as an embiggened GIGA says why.
+            // R3546002: so a card payable only as an embiggened GIGA says why.
             return refuse_zone(state, player, &cheapest.probe, None, &[])
                 .err()
                 .map(|error| error.message);
@@ -2523,9 +2503,9 @@ fn why_unplayable(
     let face = resolving_face(state, player, &stamped, cheapest.cost);
     let combos = play_choice_combinations(state, player, &face, None);
     let paid: &[String] = tribute_sets.first().map(Vec::as_slice).unwrap_or(&[]);
-    // R979000 (#7334): a zone the listing offers, as (c) found one: the default, else the first listed plain
-    // zone (a Stack card's occupied one, a carrier's, §6.2, R446), Equip host (R1086) or other-side zone
-    // (R5238002), so a full row's Stack unit is not probed zoneless.
+    // R979000 (#7334): a listed zone, as (c) found one: the default, else the first plain zone (a Stack
+    // card's occupied one, a carrier's, §6.2, R446), Equip host (R1086) or other-side zone (R5238002), so a
+    // full row's Stack unit is not probed zoneless.
     let (zone, equip) = if needs_zone(state, card) {
         default_zone_for(state, player, &stamped, paid)
             .map(|slot| ZoneChoice {
@@ -2573,8 +2553,7 @@ fn why_unplayable(
             .map(|error| error.message);
     }
     // (f) Choice costs (R2975000): the listing drops combinations whose discards the hand cannot pay (R682)
-    // or whose Tribute pick is untributed (R123); unless §10.5 step 1 accepts one, refuse as it does the
-    // first.
+    // or whose Tribute pick is untributed (R123); unless §10.5 step 1 accepts one, give the first's refusal.
     let mut refusal: Option<String> = None;
     for choices in &combos {
         let picked = PlayAction {
@@ -2592,8 +2571,7 @@ fn why_unplayable(
     refusal
 }
 
-/// R1571000, §10.8: R979000's refusal for a permitted card in the player's own graveyard, priced as
-/// `graveyard_play_actions_for`; else `None`.
+/// R1571000, §10.8: R979000's refusal for a permitted card in the player's own graveyard; else `None`.
 pub fn why_graveyard_card_unplayable(
     state: &GameState,
     player: PlayerId,
@@ -2611,7 +2589,7 @@ pub fn why_graveyard_card_unplayable(
     )
 }
 
-/// R1200 (ME-RANDOMTARGETS): the face §10.5 step 1 reads a play's choices against.
+/// R1200 (ME-RANDOMTARGETS): the face §10.5 step 1 reads.
 pub fn face_for_action(
     state: &GameState,
     player: PlayerId,
@@ -2650,7 +2628,7 @@ pub fn without_target_picks(
     if kept.is_empty() { None } else { Some(kept) }
 }
 
-/// R1200 (ME-RANDOMTARGETS): rebuild a stripped play's targets, each `target` declaration's picks drawn at
+/// R1200 (ME-RANDOMTARGETS): refill a stripped play's targets, each `target` declaration's picks drawn at
 /// random within `subsets_for`'s bounds so it splits as listed, others taking their slice of the given picks;
 /// leftovers refuse (no named target while a Mayor acts).
 pub fn with_drawn_target_picks(
@@ -2688,7 +2666,7 @@ pub fn with_drawn_target_picks(
                 high,
                 crate::targeting::target_aim(decl),
             );
-            // I22: the fuzz monitor checks this draw (`testkit::seams`).
+            // I22: the fuzz monitor checks this draw.
             #[cfg(feature = "testkit")]
             crate::testkit::seams::record_target_draw(
                 state,
@@ -2716,9 +2694,9 @@ pub fn with_drawn_target_picks(
     Ok(out)
 }
 
-/// R81, R90's enumeration, the caller pricing payment: `payments` maps a stamped probe and price to ways to
-/// pay (none: unoffered; `{}`: mana alone; maybe Plague Counters, `graveyard_play.rs`). R455: no banned
-/// price. R391: a Tribute set pairs only with zones it leaves open.
+/// R81, R90's enumeration: `payments` maps a stamped probe and price to ways to pay (none: unoffered; `{}`:
+/// mana alone; maybe Plague Counters, `graveyard_play.rs`). R455: no banned price. R391: a Tribute set pairs
+/// only with zones it leaves open.
 pub fn priced_play_actions(
     state: &GameState,
     player: PlayerId,
@@ -2742,10 +2720,10 @@ pub fn priced_play_actions(
         if paid.is_empty() {
             continue;
         }
-        // R214: step 5's face, decided by this price (#64, R1181002).
+        // R214: step 5's face at this price (#64, R1181002).
         let face = resolving_face(state, player, &stamped_for_play(state, card, x, embiggen), cost);
         let bound = declares_bound_tribute(state, &face);
-        // #1889: payable choices ignore Tribute set and zone, so list once per price that offers a zone.
+        // #1889: payable choices ignore Tribute set and zone, so list once per price with a zone.
         let mut payable: Option<Vec<PlayChoices>> = None;
         // R5865400: a Mighty Tribute premium pays its own sets.
         let premium_sets;
@@ -2866,8 +2844,8 @@ fn refuse(message: String) -> Result<(), EngineError> {
     Err(EngineError::new(message))
 }
 
-/// R1086: an Equip play's refusal (`equip: false` is plain): the card must play or be lent Equip (R1869000),
-/// onto a host `equip_onto_at` finds.
+/// R1086: `equip: false` is plain; the card must play or be lent Equip (R1869000), onto a host
+/// `equip_onto_at` finds.
 fn refuse_equip(
     state: &GameState,
     player: PlayerId,
@@ -2914,9 +2892,9 @@ fn refuse_zone(
             return Ok(());
         }
         let row = row_for_card(state, card);
-        // §3.2: a permanent needs an open or Tribute-emptied zone in its row (R391).
+        // §3.2: it needs an open or Tribute-emptied zone (R391).
         if default_zone_for(state, player, card, tributes).is_none() {
-            // R3546000, R9762000: a GIGA needs every zone it fills free.
+            // R3546000, R9762000: it needs every zone it fills free.
             return refuse(match crate::giga::entry_size(state, card, row) {
                 Size::Giga => format!("{name} is GIGA: it needs two lanes side by side free in both rows"),
                 Size::Side => format!("{name} is GIGA: it needs every zone on its side free"),
@@ -2928,7 +2906,7 @@ fn refuse_zone(
     if !needs {
         return refuse(format!("{name} takes no zone"));
     }
-    // R7770005: a lane-bound card names only its lanes.
+    // R7770005: only its own lanes.
     if let Some(lanes) = bound_lanes(state, card)
         && !lanes.contains(&zone.lane)
     {
@@ -2977,8 +2955,7 @@ fn refuse_zone(
         if !plays_on_stack(state, card) && onto_stack_base(state, player, card, &slot) {
             return Ok(());
         }
-        // R1081000: a Flying Unit may stand in a backrow zone it takes; a carrier's only as its Unit (R446
-        // below, R653).
+        // R1081000: a Flying Unit's backrow zones; a carrier's only as its Unit (R446 below, R653).
         if flies(state, card) {
             if flying_takes_backrow(state, card, &slot, tributes) {
                 return Ok(());
@@ -3014,7 +2991,7 @@ fn refuse_zone(
         return refuse(format!("there is no {row} zone {}", zone.lane));
     }
 
-    // §6.2 Stack waives only occupancy; `takes_stack_play` still refuses Locked or reserved zones (R64).
+    // §6.2 Stack waives only occupancy, never a Lock or reservation (R64).
     let slot = ZoneSlot {
         player,
         row: zone.row,
@@ -3041,7 +3018,7 @@ pub(crate) fn refuse_x(
     x: Option<i32>,
 ) -> Result<(), EngineError> {
     let name = name_of(state, &card.def_id);
-    // B5 E14, R545: a copier's X, up to the mana its own price leaves.
+    // B5 E14, R545: up to the mana a copier's own price leaves.
     if crate::subsystems::copied_text::copies_text(card) {
         if !chooses_x(state, card) {
             return match x {
@@ -3065,14 +3042,14 @@ pub(crate) fn refuse_x(
             Some(_) => refuse(format!("{name} does not cost X")),
         };
     }
-    // R1848003: a set X is the play's; the action names it or nothing.
+    // R1848003: the action names a set X or nothing.
     if let Some(fixed) = card.fixed_x {
         return match x {
             Some(other) if other != fixed => refuse(format!("{name}'s X is set at {fixed}")),
             _ => Ok(()),
         };
     }
-    // R43: an X fixed by the cost hook (#98) is not the player's; the action's is ignored.
+    // R43: an X the cost hook fixes (#98) ignores the action's.
     if !chooses_x(state, card) {
         return Ok(());
     }
@@ -3123,7 +3100,7 @@ fn refuse_tributes(
         .into_iter()
         .map(|unit| (unit.id.clone(), unit))
         .collect();
-    // §6.3: Tribute is an additional *cost*, so an unpayable board refuses the play (#66).
+    // §6.3: Tribute is an additional *cost*, so an unpayable one refuses the play (#66).
     let every: Vec<&CardInstance> = legal.values().copied().collect();
     if tribute_total(state, &every) < need {
         return refuse(format!("{name} needs Tribute {need}"));
@@ -3323,7 +3300,7 @@ fn why_face_down_refused(
             name_of(state, &card.def_id)
         ));
     }
-    // R1086 beside R1044: face-down, an open backrow zone, never a host.
+    // R1086 beside R1044: face-down never takes a host.
     if action.equip == Some(true) {
         return refuse(format!(
             "{} is not played Equip face-down",
@@ -3337,7 +3314,7 @@ fn why_face_down_refused(
             name_of(state, &card.def_id)
         ));
     }
-    // R1181002: Mountaintop Garden misses a face-down set, so prices read off the card stamped set.
+    // R1181002: Mountaintop Garden misses a face-down set, so prices read the card as set.
     let set = crate::alt_play::face_down_form(state, card, reveal);
     refuse_embiggen(state, &set, action.embiggen)?;
     let tributed = CardInstance {
@@ -3360,8 +3337,7 @@ fn why_face_down_refused(
     crate::targeting::why_targeting_discards_unpayable(state, player, required, &play_uses(card, &[]))
 }
 
-/// §10.5 step 1, R90: the play's choices against declarations and board; `reduce` refuses with state
-/// untouched (§9.3); affordability is §10.5 step 2's.
+/// §10.5 step 1, R90: `reduce` refuses with state untouched (§9.3); affordability is §10.5 step 2's.
 pub fn why_choices_refused(
     state: &GameState,
     player: PlayerId,
@@ -3388,8 +3364,7 @@ pub fn why_choices_refused(
         return why_face_down_refused(state, player, card, action);
     }
     let tributes: &[String] = action.tributes.as_deref().unwrap_or(&[]);
-    // R831013: Equip and (R1181002) the face off the embiggen-stamped card, like the listing's probe
-    // (Core #56).
+    // R831013: Equip and (R1181002) the face read the embiggen-stamped card, as listed (Core #56).
     let stamped = stamped_with_embiggen(state, card, action.embiggen);
     if action.equip == Some(true) {
         refuse_equip(state, player, &stamped, action.zone.as_ref(), tributes)?;
@@ -3425,7 +3400,7 @@ pub fn why_choices_refused(
     let modes: &[String] = action.modes.as_deref().unwrap_or(&[]);
     refuse_targets(state, player, &face, targets, modes, None)?;
     refuse_modes(state, player, &face, modes, None)?;
-    // R123: an amount-Tribute names the same units in `targets` and `tributes`.
+    // R123: an amount-Tribute names the same units in both lists.
     if !tribute_picks_agree(state, player, &face, targets, modes, tributes) {
         return refuse(format!(
             "{}'s Tribute pick must be a unit it tributes",
@@ -3438,7 +3413,7 @@ pub fn why_choices_refused(
     crate::targeting::why_targeting_discards_unpayable(state, player, required, &play_uses(card, targets))
 }
 
-/// R450: the hand cards a play uses (the card and its picks), which pay no cost.
+/// R450: the card and its hand picks, which pay no cost.
 pub fn play_uses(card: &CardInstance, targets: &[Selection]) -> Vec<String> {
     let mut out: Vec<String> = vec![card.id.clone()];
     for selection in targets {
@@ -3451,16 +3426,15 @@ pub fn play_uses(card: &CardInstance, targets: &[Selection]) -> Vec<String> {
 
 // Activate and turn (B3.2 activation choices, R384)
 
-/// An Activate ability's `targets` and `modes` (B3.2 rule 5, R384), carried in `activate` as a play's in
-/// `play` (R81), same rules (R90).
+/// An Activate ability's choices (B3.2 rule 5, R384), carried in `activate` as a play's in `play` (R81), same
+/// rules (R90).
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct DeclaredChoices {
     pub targets: Vec<TargetDecl>,
     pub modes: Vec<ModeDecl>,
 }
 
-/// R384, R90: an `activate` action's targets and modes, checked as a play's, so refusals cannot drift;
-/// `excludeSelf` reads `card`, the ability's owner.
+/// R384, R90: checked as a play's, so refusals cannot drift; `excludeSelf` reads `card`, the ability's owner.
 pub fn why_declared_choices_refused(
     state: &GameState,
     player: PlayerId,

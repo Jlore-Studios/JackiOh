@@ -188,7 +188,7 @@ mod summon_with_random_keywords_r21_s7_80 {
             );
             assert_ne!(*kind, KeywordKind::Rush);
         }
-        // The layers see them (§10.4): the grant is on the summoned instance.
+        // §10.4: the layers see the grant on the summoned instance.
         let token = token.expect("the summoned token");
         let view = unit_view(&state, &token);
         assert!(view.keywords.len() >= 3);
@@ -279,12 +279,12 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
             vec![KeywordKind::Taunt, KeywordKind::Armor]
         );
 
-        // §10.4: the copy reads through the same layers: override as base, buffs on top.
+        // §10.4: the copy reads through the layers: override as base, buffs on top.
         let view = unit_view(&state, &copy);
         assert_eq!(view.attack, 9);
         assert_eq!(view.max_health, 12);
 
-        // The copy's state is its own: later writes to the source miss it.
+        // Later writes to the source miss the copy.
         {
             let card = live_mut(&mut state, &source.id);
             card.buffs = AttackHealth { attack: 0, health: 0 };
@@ -391,7 +391,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
         assert_eq!(copy.buffs, AttackHealth { attack: 0, health: 0 });
         assert!(copy.radiant);
         assert_eq!(copy.damage, 0);
-        // The source keeps its text and keyword; only the copy is textless (R23).
+        // Only the copy is textless (R23).
         let source = live(&state, &source.id);
         assert!(!source.vanilla);
         assert_eq!(kinds_of(&source.granted_keywords), vec![KeywordKind::Taunt]);
@@ -511,7 +511,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
         for pick in &picks {
             assert!([Some(pool_a().id), Some(pool_b().id)].contains(pick));
         }
-        // A draw, not the pool's first entry: both come up across seeds.
+        // A draw, not the pool's first entry: both come up.
         assert_eq!(picks.iter().collect::<IndexSet<_>>().len(), 2);
     }
 
@@ -572,7 +572,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
         );
         assert_eq!(occupied.next_id, before);
 
-        // A Lock refuses plays, not summons: the summon lands, the lock stays.
+        // A Lock refuses plays, not summons, and stays.
         let mut locked = game("random-locked");
         lock_zone(&mut locked, slot(P1, Row::Backrow, 2));
         assert!(

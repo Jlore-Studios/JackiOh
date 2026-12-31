@@ -27,8 +27,8 @@ pub enum AimEnd {
     Hand { player: PlayerId, index: usize },
 }
 
-/// One aim: where it starts and what it is over now. `target` is null while over nothing it may land on,
-/// so the opponent sees what is aimed with, not yet at what.
+/// `target` is null while the aim is over nothing it may land on, so the opponent sees what is aimed with,
+/// not yet at what.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -46,7 +46,7 @@ fn is_record(value: &Value) -> Option<&Map<String, Value>> {
     value.as_object()
 }
 
-/// `"p1"` or `"p2"`; the server's socket parsers read a seat with it too.
+/// `"p1"` or `"p2"`; the server's socket parsers use it too.
 pub fn is_player_id(value: Option<&Value>) -> Option<PlayerId> {
     match value.and_then(Value::as_str) {
         Some("p1") => Some(PlayerId::P1),
@@ -55,7 +55,7 @@ pub fn is_player_id(value: Option<&Value>) -> Option<PlayerId> {
     }
 }
 
-/// `"units"` or `"backrow"`; the server's socket parser reads a row with it too.
+/// `"units"` or `"backrow"`; the server's socket parser uses it too.
 pub fn is_row(value: Option<&Value>) -> Option<Row> {
     match value.and_then(Value::as_str) {
         Some("units") => Some(Row::Units),
@@ -74,8 +74,8 @@ fn is_index(value: Option<&Value>, least: i64) -> Option<i64> {
     }
 }
 
-/// One end, rebuilt field by field so nothing else on the wire survives; `None` if not one of the three
-/// handles. Lanes count from 1.
+/// Rebuilt field by field so nothing else on the wire survives; `None` if not one of the three handles. Lanes
+/// count from 1.
 pub fn parse_aim_end(value: &Value) -> Option<AimEnd> {
     let record = is_record(value)?;
     let player = is_player_id(record.get("player"))?;

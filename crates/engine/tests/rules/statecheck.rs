@@ -1,6 +1,5 @@
 //! SPEC §4.5's state check (BUILD M2-T5): collect the dying, check heroes, fire Deaths in R68 order, return
-//! Reborn units to reserved zones, repeat until stable. Fixtures over the shared catalog (CLAUDE.md,
-//! BUILD §0).
+//! Reborn units to reserved zones, repeat until stable. Fixtures: BUILD §0.
 
 use jackioh_engine::effects::health::set_stats_all;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -23,7 +22,7 @@ fn instance_ids(events: &[GameEvent], kind: GameEventType) -> Vec<String> {
         .collect()
 }
 
-/// One effect hitting every unit: the Big Felinor / Jlockeed Shredder case (R59).
+/// The Big Felinor / Jlockeed Shredder case (R59).
 fn smite_every_unit(amount: i32) -> Effect {
     Effect::new("statecheck:smiteEveryUnit", move |ctx| {
         for player in PLAYER_IDS {
@@ -124,7 +123,7 @@ fn spell_def_of(name: &str, index: u32) -> CardDef {
 fn pinger() -> CardDef {
     unit_def_of("pinger", 901, 1, 1, json!([]))
 }
-/// Reborn and a summoning Death: R8, R64 and R47's zone logic in one card.
+/// Reborn and a summoning Death in one card: R8, R64, R47.
 fn reborn_summoner() -> CardDef {
     unit_def_of("reborn-summoner", 902, 2, 2, json!([{ "kind": "Reborn" }]))
 }
@@ -164,7 +163,7 @@ fn warded_pinger() -> CardDef {
 fn suppressor() -> CardDef {
     unit_def_of("suppressor", 908, 1, 5, json!([]))
 }
-/// A Death's summon, plain so R11's token test stays about the token.
+/// A plain summon, so R11's token test stays about the token.
 fn spawn() -> CardDef {
     unit_def_of("spawn", 909, 1, 1, json!([]))
 }
@@ -173,7 +172,7 @@ fn mass_smite() -> CardDef {
     spell_def_of("mass-smite", 910)
 }
 
-/// A backrow Field Spell, for §4.5 step 1's "and backrow cards marked destroyed".
+/// For §4.5 step 1's "and backrow cards marked destroyed".
 fn field_spell() -> CardDef {
     CardDef {
         type_: CardType::FieldSpell,
@@ -474,8 +473,8 @@ mod the_state_check_m2_t5 {
         state_check(&mut sink.sink(&mut state));
         let events = sink.events;
 
-        // The locker's Death fired after the Reborn unit's collection, Locking its reserved zone before step
-        // 4 returns it; it stands there anyway.
+        // The locker's Death Locked the reserved zone before step 4 returned the Reborn unit, which stands
+        // there anyway.
         assert!(is_locked(&state, slot(P1, Row::Units, 1)));
         assert_eq!(
             card_at(&state, slot(P1, Row::Units, 1)).map(|c| c.id.clone()),
@@ -535,8 +534,8 @@ mod the_state_check_m2_t5 {
         state.turn = 2;
         state.active = P1;
         let dying = put_at(&mut state, &warded_pinger().id, slot(P1, Row::Units, 1));
-        // A -4 max health debuff from before Indestructible: Indestructible is Immutable (R4353000), so no
-        // other debuff or aura reaches it now (R5113000).
+        // A -4 max health debuff from before Indestructible, which is Immutable (R4353000): no other debuff
+        // or aura reaches it now (R5113000).
         live_mut(&mut state, &dying.id).buffs.health = -4;
         let survivor = put_at(&mut state, &warded_pinger().id, slot(P2, Row::Units, 1));
         // Damage from before Indestructible: health negative, max health not.
@@ -1054,8 +1053,8 @@ mod the_pass_cap_s4_5_step_5 {
         let mut state = game("never-settles");
         state.active = P1;
 
-        // A unit whose Death summons another, each arriving dead: §4.5 step 5 would loop forever, so the loop
-        // cap stops it (R3925000), well before the pass cap asserted behind it (STATE_CHECK_PASS_CAP).
+        // Each unit's Death summons another that arrives dead: §4.5 step 5 would loop forever, so the loop
+        // cap stops it (R3925000), well before the pass cap asserted behind it.
         let mut catalog = registered_catalog().clone();
         catalog.insert(endless().id, endless());
         register_catalog(catalog);

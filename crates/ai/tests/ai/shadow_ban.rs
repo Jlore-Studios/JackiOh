@@ -1491,6 +1491,65 @@ mod a_slow_decision_timed_again_r977000 {
     }
 
     #[test]
+    fn a_line_names_its_first_re_timed_slow_decision_by_seed_turn_and_decision() {
+        jackioh_cards::register_all();
+        let clock = Cell::new(0.0_f64);
+        let count = Cell::new(0);
+        let handed = Cell::new(Vec::new());
+        // Slow until the re-timer has had three decisions, of which it finds only the first fast.
+        let now = || {
+            if count.get() < 3 {
+                clock.set(clock.get() + f64::from(AI_SWEEP.decision_ms) + 1.0);
+            }
+            clock.get()
+        };
+        let retime = |slow: &SlowDecision<'_>| {
+            let mut positions = handed.take();
+            positions.push((slow.state.seed.clone(), slow.state.turn));
+            handed.set(positions);
+            count.set(count.get() + 1);
+            count.get() > 1
+        };
+        let result = sweep_card(
+            "core-011",
+            &SweepOptions {
+                seeds: Some(1),
+                now: Some(&now),
+                retime: Some(&retime),
+                tier: Some(Difficulty::Easy),
+                first: Some(SHORT_SWEEP_GAME),
+                ..SweepOptions::default()
+            },
+        );
+        let handed = handed.into_inner();
+        assert_eq!(result.errors, 0);
+        assert_eq!(handed.len(), 3);
+        assert_eq!((result.timeouts, result.raw_timeouts), (2, 3));
+        let (seed, turn) = handed[1].clone();
+        assert_eq!(seed, format!("sweep:easy:core-011:{SHORT_SWEEP_GAME}"));
+        assert_eq!(
+            result.first_slow,
+            Some(SweepFirstSlow {
+                seed: seed.clone(),
+                turn,
+                decision: 2
+            })
+        );
+        assert_eq!(
+            js(&result)["firstSlow"],
+            json!({ "seed": seed, "turn": turn, "decision": 2 })
+        );
+        assert_eq!(
+            sweep_verdict(&[result], &[]).reason,
+            Some(format!(
+                "timeout: easy: 2 decision(s) re-timed over {} ms, 0 game(s) past {} actions",
+                retime_limit_ms(),
+                AI_SWEEP.max_actions
+            ))
+        );
+    }
+
+    #[test]
     fn r977000_pass_2_charges_both_counts_to_the_forced_card() {
         jackioh_cards::register_all();
         let (pass2, handed, _) = with_one_slow_decision(false, |options| {
@@ -1499,6 +1558,8 @@ mod a_slow_decision_timed_again_r977000 {
         assert_eq!(handed, 1);
         assert_eq!(pass2.cards[0].def_id, "core-011");
         assert_eq!((pass2.cards[0].timeouts, pass2.cards[0].raw_timeouts), (0, 1));
+        assert_eq!(pass2.first_slow, None);
+        assert!(js(&pass2).get("firstSlow").is_none());
         assert_eq!(
             pass2_stats(&[pass2], "core-011", Difficulty::Easy, SweepFace::Base).raw_timeouts,
             1
@@ -1785,6 +1846,35 @@ mod the_retime_margin_and_capped_games_r5248000 {
             verdict(std::slice::from_ref(&pass1), std::slice::from_ref(&pass2)),
             verdict(&[pass1_with], &[pass2_with])
         );
+    }
+
+    #[test]
+    fn first_slow_is_triage_only_and_older_lines_read_without_it() {
+        let slow = json!({ "firstSlow": { "seed": "sweep:easy:core-011:3", "turn": 9, "decision": 14 } });
+        let pass1 = result(json!({ "affordableTurns": 4, "plays": 2, "evalDeltaCount": 2, "timeouts": 1 }));
+        let pass1_with = spread(pass1.clone(), Some(&slow));
+        let pass2 = pass2_of("core-011", "easy", vec![json!({ "timeouts": 1 })], json!([]));
+        let pass2_with = spread(pass2.clone(), Some(&slow));
+        let (plain1, shown1): (SweepResult, SweepResult) =
+            (json_as(pass1.clone()), json_as(pass1_with.clone()));
+        let (plain2, shown2): (SweepPass2, SweepPass2) =
+            (json_as(pass2.clone()), json_as(pass2_with.clone()));
+        let want = SweepFirstSlow {
+            seed: "sweep:easy:core-011:3".to_string(),
+            turn: 9,
+            decision: 14,
+        };
+        assert_eq!(
+            (plain1.first_slow.clone(), shown1.first_slow),
+            (None, Some(want.clone()))
+        );
+        assert_eq!((plain2.first_slow.clone(), shown2.first_slow), (None, Some(want)));
+        assert!(js(&plain1).get("firstSlow").is_none());
+        assert!(js(&plain2).get("firstSlow").is_none());
+
+        let judged = verdict(std::slice::from_ref(&pass1), std::slice::from_ref(&pass2));
+        assert!(reason_of(&judged).is_some_and(|reason| reason.starts_with("timeout: ")));
+        assert_eq!(judged, verdict(&[pass1_with], &[pass2_with]));
     }
 
     #[test]

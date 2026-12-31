@@ -66,11 +66,11 @@ import { unitsShown } from "./twoMan.ts";
  */
 export const animTestid = {
   /** The hand as a region: an opponent hand is a `count` only (§10.8), so it has no card ids. */
-  hand: (side: Side): string => `hand-${side}`,
+  hand: (side: Side): string => testid.hand(side),
   library: (side: Side): string => `library-${side}`,
   graveyard: (side: Side): string => `graveyard-${side}`,
   exile: (side: Side): string => `exile-${side}`,
-  mana: (side: Side): string => `mana-${side}`,
+  mana: (side: Side): string => testid.mana(side),
   /** The player-modifier badge list beside the hero (§6.4). */
   modifiers: (side: Side): string => `modifiers-${side}`,
   /** The backrow as a region: a face-down `BackrowView` carries no `instanceId` (§10.8). */

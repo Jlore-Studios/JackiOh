@@ -1,9 +1,6 @@
-//! Rotate as a verb (SPEC §6.3, §3.1, §3.2; R14, R88, R831000; §8.3 #52).
-//!
-//! A wrapper of `subsystems/rotation.rs`, which holds the topology (R13, R12, R14, R88, R4, R11,
-//! R831000; #52's radiant face), since `rotate_rings` mutates the board, which a script may not
-//! (CLAUDE.md rule 5).
-//! §3.1 reads left and right from the rotating player's seat.
+//! Rotate as a verb (SPEC §6.3, §3.1, §3.2; R14, R88, R831000; §8.3 #52). Wraps `subsystems/rotation.rs`,
+//! which holds the topology (R13, R12, R14, R88, R4, R11, R831000), since `rotate_rings` mutates the board,
+//! which a script may not (CLAUDE.md rule 5).
 
 use serde::{Deserialize, Serialize};
 
@@ -14,13 +11,12 @@ use crate::wire::{GameEvent, RotationDirection, Row};
 
 use super::targets::{PlayerSpec, player_of};
 
-/// `rotate`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct RotateArgs {
     pub direction: RotationDirection,
-    /// Whose seat left and right are read from (§3.1); default the controller.
+    /// Whose left and right (§3.1); default the controller's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub perspective: Option<PlayerSpec>,
     /// #52's radiant bounce; default the running face (§5.2).
@@ -28,8 +24,8 @@ pub struct RotateArgs {
     pub radiant: Option<bool>,
 }
 
-/// §6.3 Rotate: every field card steps around its ring in the declared direction (R81: a play choice). An
-/// empty board still emits `rotated` (§10.10).
+/// §6.3 Rotate: every field card steps around its ring in the declared direction (R81). An empty board still
+/// emits `rotated` (§10.10).
 pub fn rotate(args: RotateArgs) -> Effect {
     Effect::new("rotate", move |ctx| {
         let rotation = RotationArgs {
@@ -41,14 +37,14 @@ pub fn rotate(args: RotateArgs) -> Effect {
     })
 }
 
-/// R5865992: the memory key marking a card Iron Mandate gave "Activate: Rotate this pile and gain Charge".
+/// R5865992: marks a card Iron Mandate gave "Activate: Rotate this pile and gain Charge".
 pub const PILE_ROTOR_KEY: &str = "pileRotor";
 /// R5865992: that Activate's id.
 pub const ROTATE_PILE_ABILITY: &str = "rotatePile";
 pub const ROTOR_BARS_HERO_KEY: &str = "pileRotorBarsHero";
 pub const NO_HERO_ATTACK_TURN_KEY: &str = "noHeroAttackTurn";
 
-/// `stackOnto`'s argument: the friendly Unit whose pile the running card tops.
+/// The friendly Unit whose pile the running card tops.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -157,7 +153,7 @@ pub fn two_man_with(args: TwoManWithArgs) -> Effect {
     })
 }
 
-/// R5865992: the running card's pile turns once, its top to the bottom; `rotatePileDecl` adds the Charge.
+/// R5865992: turns the running card's pile once, top to bottom; `rotatePileDecl` adds the Charge.
 pub fn rotate_pile() -> Effect {
     Effect::new("rotatePile", move |ctx| {
         let id = ctx.self_.as_ref().map(|card| card.id.clone()).unwrap_or_default();
@@ -182,7 +178,7 @@ pub fn rotate_pile() -> Effect {
     })
 }
 
-/// R5865992: a rotor on top of a pile of two or more has "Activate: Rotate this pile and gain Charge", once a
+/// R5865992: a rotor atop a pile of two or more has "Activate: Rotate this pile and gain Charge", once a
 /// turn: the next card tops the pile with Charge.
 pub fn rotate_pile_decl(state: &GameState, card: &CardInstance) -> Option<ActivationDecl> {
     if !card.memory.contains_key(PILE_ROTOR_KEY) {
@@ -205,7 +201,7 @@ pub fn rotate_pile_decl(state: &GameState, card: &CardInstance) -> Option<Activa
     })
 }
 
-/// R5865992: the rotor Activate's list, the engine's step for its hook (`work::script_step_for`).
+/// R5865992: the rotor Activate's step (`work::script_step_for`).
 pub fn rotate_pile_step() -> crate::script::Hook {
     crate::script::hook(|ctx| {
         let id = ctx.self_.as_ref().map(|card| card.id.clone()).unwrap_or_default();

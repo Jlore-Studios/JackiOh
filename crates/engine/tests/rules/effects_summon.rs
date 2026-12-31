@@ -1,5 +1,4 @@
-//! Summon, Recruit and "fill your board" (SPEC §6.3, §3.2, §7, R64, BUILD M3-T1); local fixtures over the
-//! shared catalog (CLAUDE.md, BUILD §0).
+//! Summon, Recruit and "fill your board" (SPEC §6.3, §3.2, §7, R64, BUILD M3-T1). Fixtures: BUILD §0.
 
 use jackioh_engine::effects::{
     damage, fill_board, fill_board_random, recruit, recruit_all, summon, summon_random_from_hand,
@@ -87,7 +86,7 @@ fn flier() -> CardDef {
     )
 }
 
-/// The fixture catalog's Rush Token (`fx-token-<name>`), registered by `new_game`.
+/// The fixture catalog's Rush Token, registered by `new_game`.
 const RUSH_TOKEN: &str = "fx-token-rush";
 
 fn defs() -> Vec<CardDef> {
@@ -836,8 +835,8 @@ mod r1080_fill_board_random {
             RunOptions::default(),
         );
 
-        // Lanes 2, 4 and 5 drew a pick each, left to right: a printed 1/1 Unit of the whole catalog's (the
-        // shared fixtures' beside `uno` and `dos`), read off its face.
+        // Lanes 2, 4 and 5 drew a pick each, left to right: any printed 1/1 Unit of the whole catalog, not
+        // only `uno` and `dos`.
         assert_eq!(summoned_lanes(&events), vec![2, 4, 5]);
         let catalog = registered_catalog();
         for def_id in summoned_def_ids(&events) {
@@ -1302,7 +1301,7 @@ mod r6299000_a_flying_fill_skips_the_black_holes_lane_in_both_rows {
 mod r3541002_a_summon_names_its_dormant_turns {
     use super::*;
 
-    /// This file's fixtures, a plain card in each hand and library so no turn ends by itself.
+    /// A plain card in each hand and library, so no turn ends by itself.
     fn board() -> Scenario {
         let _ = game();
         let plain = crier().id;

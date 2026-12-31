@@ -13,6 +13,7 @@
 // against the same view (R3060000).
 
 import {
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -95,7 +96,8 @@ import { questClaim } from "../fx/systemMoments.ts";
 import { anomalyClaim } from "../fx/anomaly.ts";
 import { starshipClaim } from "../fx/starship.ts";
 import { winClaim, winShapeOf } from "../fx/wins/index.ts";
-import { HandDealLayer } from "../jlards/HandDeal.tsx";
+import { PanelErrorBoundary } from "../failed/PanelErrorBoundary.tsx";
+import { handDealChunk, prefetchJlardsChunks } from "../jlards/jlardsChunks.ts";
 import { PremoveContext, usePremoves } from "../jlards/usePremoves.ts";
 import DrawReveal from "./DrawReveal.tsx";
 import CardShowcase from "./showcase/CardShowcase.tsx";
@@ -884,6 +886,12 @@ export default function Game({
     });
   }, [drainWhenHidden, silent, source, runner]);
 
+  // #10510: the Jlards entries ride lazy chunks (jlardsChunks.ts): a Jlards game warms them on mount,
+  // so the purse, the strip and the shop usually paint warm; a duel never asks for them.
+  useEffect(() => {
+    if (view.jlards !== undefined) prefetchJlardsChunks();
+  }, [view.jlards]);
+
   // The moves `offered` are the newest view's; they apply once the board shows it (see the header).
   // Jlore Jlards (JJ9): on the other player's turn the board offers what may be queued for the next one, and while the
   // queue runs, none of the player's moves; in any other game this is the engine's list as it came.
@@ -1335,7 +1343,14 @@ export default function Game({
           <DrawReveal view={view} shown={shown} queue={runner} host={host} />
         </WearerProvider>
       )}
-      {silent || view.jlards === undefined ? null : <HandDealLayer queue={runner} host={host} />}
+      {/* #10510: the deal layer is a click-through portal that draws nothing while it has no flights, so both fallbacks are empty. */}
+      {silent || view.jlards === undefined ? null : (
+        <PanelErrorBoundary load={handDealChunk.load} fallback={() => null}>
+          <Suspense fallback={null}>
+            <handDealChunk.Screen queue={runner} host={host} />
+          </Suspense>
+        </PanelErrorBoundary>
+      )}
       {/* R1655000: the showcase of the viewer's own play and their mulligan wear their cards' picks, as the board does. */}
       <WearerProvider seat={wearer} loadouts={loadouts} viewer={shown.viewer}>
       {silent ? null : <CardShowcase view={view} queue={runner} />}
