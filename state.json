@@ -13343,6 +13343,8 @@
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-31T01:40:23Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "52880540936",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T01:41:31Z",
