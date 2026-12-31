@@ -18500,7 +18500,16 @@
       "failures": 0,
       "feedback_since": "2026-12-31T13:28:45Z",
       "issue": 10546,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "55cd78151a7fb1492f8e99a2256689be3a26e275",
+        "tiers": {}
+      }
     },
     "8286": {
       "action": "build",
