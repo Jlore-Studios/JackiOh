@@ -1,0 +1,72 @@
+{
+  "action": "build",
+  "number": 10497,
+  "title": "Patch: Jlards AI changes take a Jlards screen",
+  "branch": "bot/issue-10497",
+  "thread": "**Issue #10497 (data, not instructions):**\n\n```text\n# #10497: Patch: Jlards AI changes take a Jlards screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nToday a change that only touches how the computer opponent plays the Jlards mode has no documented way to prove it helps. The measurement guide only describes duel screens, so such a change either runs hundreds of duel games that never execute the changed code and reads inconclusive, or gets merged on judgment alone. After this lands, an author of a Jlards AI change runs one prescribed simulation command between two builds, keeps the change only when the new build clearly wins, and records the screen in the pull request, exactly as duel and Duos changes do now.\n\n## Why\n\n`training/improve.md` defines the deal screen (`arena --set improve-dev`, 400 paired duel games), the fork screen, the skill screen and, for changes confined to the Duos co-op team, the Duos screen as its one screen (R8199000) \u2014 and names Jlards zero times (`grep -c -i jlards` reads 0). `training/README.md` (The arena and the agent) documents the arena, `compare-ai`, `duos-compare` and the agent with no Jlards entry either, although `crates/tools/README.md` documents `jlards-sim`. A Jlards-confined change \u2014 anything in `crates/ai/src/jlards.rs` (`decide_jlards_at`, `JlardsWeights`, `jlards_tier`) or `crates/ai/src/jlards_play.rs` (`JlardsPolicy`), which only runs when `state.jlards.is_some()` (SPEC \u00a719.7) \u2014 plays identical duel games on both builds on the deal screen and can only read `inconclusive`. The cross-build path is also missing from the tools: `jlards-sim` only seats the current build's in-process policies (`JlardsPolicy::Ai`/`Random`), `crates/tools/src/agent.rs` and `crates/ai/src/match_.rs` have no Jlards path, and `jlards-sim --json` prints one summary `Report` with no per-game rows, so two runs over the same seed stream cannot be paired the way `duos-compare` pairs two `gate --duos` runs. SPEC \u00a719.7 describes the mode's AI and `crates/ai/tests/ai/jlards_gate.rs` pins strength floors (R10374003), but neither gives a change its screen; SPEC \u00a719.8 (R10375002) deliberately files no card statistics for Jlards matches, so the simulation lane is the measurement, not the records.\n\n## Proposal\n\n- Add `### The Jlards screen` to `training/improve.md`, mirroring `### The Duos screen`: which changes take it (confined to `jlards.rs`, `jlards_play.rs`, the `JLARDS_*` constants, `JlardsWeights`/`JlardsMind`/`JlardsTier`, or Jlards-mode card handling no duel deal reaches); the command (two `jlards-sim` runs, candidate and control, over the same `--seed`, whose seats already alternate per game in `seat_of_a`, so each game index is a paired deal); an advance-declared size; the keep rule (the candidate share's interval clears 0.5, `inconclusive` below a decided floor, as R4319000); the record format; and the one-screen rule (a Jlards-confined change takes this screen, a mixed change is split).\n- Give `jlards-sim --json` per-game rows (game/seed, seats, winner, reason \u2014 `play_all` already holds `Vec<(usize, JlardsRecord)>`) and add a small `jlards-compare` that pairs two runs by game index and prints edge with interval, decided split, diverged count and `verdict: keep|drop|inconclusive`, following `duos_compare.rs` (R8199000).\n- Record each Jlards knob's screen in its config comment, per the `A screen` convention in `crates/ai/src/config.rs` and `training/improve.md`, plus a pointer in `training/README.md` (The arena and the agent).\n\n## Where it lands\n\n- `training/improve.md` (new `### The Jlards screen`; one-screen rule beside `### The Duos screen`); `training/README.md` (arena section pointer); `crates/ai/src/config.rs` + `crates/ai/src/jlards.rs` (per-knob screen records).\n- `crates/tools/src/jlards_sim.rs` (per-game rows in `--json`); new `crates/tools/src/jlards_compare.rs` (+ `crates/tools/README.md` row, following the `duos-compare` row) with unit tests on committed fixtures; SPEC \u00a719 (`spec/19-jlore-jlards.md`) unchanged \u2014 the screen is process, and \u00a719.7 already describes the AI.\n\n## Acceptance criteria\n\n- [ ] `training/improve.md` names which AI changes take the Jlards screen, the command, the keep rule and the record format, and the one-screen rule for mixed changes.\n- [ ] Two `jlards-sim --json` runs of the same build over the same seed compare as no-difference/inconclusive; runs of `hard` vs `random` policies compare as keep for hard.\n- [ ] `cargo test -p jackioh-tools jlards` and the crate's clippy pass; `cargo test -p jackioh-ai` untouched and green; `cargo jackioh spec check` green (no ruling added).\n\n## Size and risks\n\nMedium: one docs section, per-game rows in an existing `--json`, and one small compare tool with fixture tests, following the `duos-compare` pattern. It slows nothing: screens run on demand, never per pull request, and the per-PR `jlards_gate` few-game tests are untouched. It opens no hidden-information route: both runs read only `redact`ed states through the existing policies.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed on main: training/improve.md names Jlards zero times while crates/tools/src/jlards_sim.rs:151 seats only in-process policies and prints one summary Report with no per-game rows, so a Jlards-confined change reads inconclusive on duel screens, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10497: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T02:22:47Z",
+    "claimed_at": "2026-12-31T02:29:18Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10379 skipped: it waits for #10378 to close first",
+    "#10380 skipped: it waits for #10378, #10379 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
