@@ -14,6 +14,7 @@ import { useKept } from "../game/useKept.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { ariaKeyshortcuts, SHORTCUTS } from "../shortcuts/shortcuts.ts";
+import { PremoveMarks } from "./Premoves.tsx";
 import { jlardsTestid } from "./testids.ts";
 
 export type BuyAction = Extract<ActionBody, { type: "buy" }>;
@@ -52,6 +53,7 @@ export function ShopPile({
   pile,
   radiant,
   waiting,
+  short = false,
   listed,
   onBuy,
   onRefused,
@@ -60,6 +62,8 @@ export function ShopPile({
   radiant: boolean;
   /** Not the viewer's turn: every pile is refused, so none is greyed and the shop stays readable to plan by. */
   waiting: boolean;
+  /** Listed to be queued, at more than the queue leaves to spend. */
+  short?: boolean;
   /** The buy `legal` lists for this face; absent while the engine refuses it or the board is catching up. */
   listed: BuyAction | undefined;
   onBuy: (action: BuyAction) => void;
@@ -83,11 +87,12 @@ export function ShopPile({
         className="jl-pile-buy"
         data-testid={jlardsTestid.pile(pile.id)}
         data-legal={listed === undefined ? "false" : "true"}
-        data-refused={reason === undefined || waiting ? undefined : "true"}
+        data-refused={reason === undefined || waiting || listed !== undefined ? undefined : "true"}
+        data-short={short ? "true" : undefined}
         data-radiant={radiant ? "true" : undefined}
         data-locked={pile.lockedThrough === undefined ? undefined : "true"}
         data-empty={pile.left <= 0 ? "true" : undefined}
-        aria-disabled={reason === undefined ? undefined : "true"}
+        aria-disabled={reason === undefined || listed !== undefined ? undefined : "true"}
         aria-label={labelOf(pile, name, price)}
         aria-keyshortcuts={ariaKeyshortcuts(SHORTCUTS.inspect)}
         onClick={() => {
@@ -117,6 +122,7 @@ export function ShopPile({
           {pile.lockedThrough === undefined ? `×${formatNumber(pile.left)}` : <Icon name="lock" size="sm" />}
         </span>
       </button>
+      <PremoveMarks at={jlardsTestid.pile(pile.id)} />
       {inspect.overlay}
     </li>
   );

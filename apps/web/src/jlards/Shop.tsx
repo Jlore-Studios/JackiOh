@@ -15,6 +15,7 @@ import { BackLayer } from "../net/backLayers.ts";
 import { boughtCards, deckCards, sourceOf, totalOf, type CountedCard } from "./cardLists.ts";
 import { ShopPile, type BuyAction } from "./ShopPile.tsx";
 import { jlardsTestid } from "./testids.ts";
+import { usePremoveBoard } from "./usePremoves.ts";
 import "./shop.css";
 
 /** The groups in the shop's order, and the caption of each. */
@@ -92,6 +93,8 @@ function ShopPanel({ view, jlards, legal, onAction, onClose }: ShopProps & { onC
   useLocale();
   const lookup = useContext(CatalogContext);
   const titleId = useId();
+  const premoves = usePremoveBoard();
+  const queuing = premoves?.queuing === true;
   // The switch is for the turn it was thrown on, so a Radiant price never waits for the next turn's first click.
   const [radiantOn, setRadiantOn] = useState<number | null>(null);
   const radiant = radiantOn === view.turn;
@@ -106,7 +109,8 @@ function ShopPanel({ view, jlards, legal, onAction, onClose }: ShopProps & { onC
   const { you, opponent } = jlards;
   const mine = useMemo(() => deckCards(you.deck ?? [], lookup), [you.deck, lookup]);
   const theirs = useMemo(() => boughtCards(opponent.bought), [opponent.bought]);
-  const onRefused = useCallback((said: string) => setRefused({ reason: said, view }), [view]);
+  // While the player queues, the engine's reason is only that the turn is not theirs.
+  const onRefused = useCallback((said: string) => setRefused({ reason: queuing ? "you can't queue this" : said, view }), [view, queuing]);
 
   return (
     <section className="jl-shop" data-testid={jlardsTestid.shop} aria-labelledby={titleId}>
@@ -147,9 +151,21 @@ function ShopPanel({ view, jlards, legal, onAction, onClose }: ShopProps & { onC
                 {t(caption)}
               </h3>
               <ul className="jl-piles">
-                {piles.map((pile) => (
-                  <ShopPile key={pile.id} pile={pile} radiant={radiant} waiting={view.active !== view.viewer} listed={buys.get(buyKey(pile.id, radiant))} onBuy={onAction} onRefused={onRefused} />
-                ))}
+                {piles.map((pile) => {
+                  const listed = buys.get(buyKey(pile.id, radiant));
+                  return (
+                    <ShopPile
+                      key={pile.id}
+                      pile={pile}
+                      radiant={radiant}
+                      waiting={view.active !== view.viewer && !queuing}
+                      short={listed !== undefined && premoves?.short(listed) === true}
+                      listed={listed}
+                      onBuy={onAction}
+                      onRefused={onRefused}
+                    />
+                  );
+                })}
               </ul>
             </div>
           );
