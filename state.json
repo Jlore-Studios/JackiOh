@@ -18340,6 +18340,8 @@
       }
     },
     "10584": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T12:33:11Z",
@@ -18353,8 +18355,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fix code scanning alert 1315 (high severity)\"} -->\n- Alert 1315 pointed at the Turnstile check in `crates/server/src/device_accounts/turnstile.rs` (the `.post(...).send()` path and the detail carried by `Verdict::Unanswered`).\n- What changed: the unanswered detail is now a fixed cause read off the failure \u2014 `timeout`, `connect`, `response-body`, or `request` \u2014 built where the detail string is made in `turnstile::check`, instead of the transport error's rendered text. The three outcomes, the single ask, the event names and \u2026\n- Proving test: added `r10417002_unanswered_detail_is_a_fixed_cause` in `crates/server/tests/api/device_accounts.rs`, driving the unreachable-verifier path then the bad-gateway-body path and asserting the logged reasons equal `connect` and `response-body`.\n- How tested and what printed:\n- - `cargo test -p jackioh-server --test server r10417002_unanswered_detail_is_a_fixed_cause` \u2014 1 passed.\n- - `cargo test -p jackioh-server --test server r10417002` \u2014 5 passed.\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 4856 rulings, 10855 proofs: ok.\n- - `cargo jackioh comments check` \u2014 11 units under ceilings.\n- Decisions: fixed the cause where the detail is built rather than where it is logged, per the plan; no new ruling and no spec text change since R10417002 already covers the contract; left the wrong-secret detail path untouched so the existing test for it still passes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10569 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10569/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10569,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T13:41:49Z",
         "from_run": "52965344138",
         "gates": [
           {
@@ -18473,7 +18478,14 @@
         "source": "build",
         "until": "2026-12-31T14:06:15Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-31T13:36:15Z",
+      "run_id": "pending:d5de6536-1798724441",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T13:41:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47097,9 +47109,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T13:29:51Z",
+    "at": "2026-12-31T13:41:49Z",
     "url": "",
-    "what": "build #10563 on claude-4"
+    "what": "review #10584 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-31T13:06:04Z",
