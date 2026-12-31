@@ -1,0 +1,17 @@
+{
+  "title": "Patch: Battlegrounds table portraits move their keyword marks off the face on a phone held upright",
+  "sources": "#10444",
+  "notes": "On a phone held upright, a Battlegrounds portrait's keyword marks and Durability stand in the corner of its cell, not on its face, as a duel field card's do (R8394000). It is a card patch for how cards look: the marks' size is in the cards' own style sheet. No printed text, number or rule changes.",
+  "player": {
+    "title": "Clearer Battlegrounds cards on a phone",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [
+      "On a phone held upright, a card's keyword marks on the Battlegrounds table stand in the corner of its space, as they do in a duel. Hold the card to read them all."
+    ],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

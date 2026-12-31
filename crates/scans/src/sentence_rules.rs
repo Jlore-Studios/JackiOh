@@ -44,6 +44,11 @@ pub const RULES: Rules<'static> = Rules {
             "the tuning audit's headings",
         ),
         (
+            "crates/engine/src/trail.rs",
+            &["fmt"],
+            "the type's name in Rust's own debug print",
+        ),
+        (
             "crates/engine/src/wire/catalog_types.rs",
             &["string_union!", "set_table!", "format_table!"],
             "tags, types and keywords, whose words are each language's `terms`",

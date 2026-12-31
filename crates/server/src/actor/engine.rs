@@ -151,6 +151,12 @@ pub fn reduce(pinned: Pinned, state: &EngineState, action: &Action) -> ReduceRes
     pinned.run(|| jackioh_engine::reduce(state, action))
 }
 
+/// R10440000: `reduce` for a seat whose person reads the view it leaves.
+pub fn reduce_watched(pinned: Pinned, state: &EngineState, action: &Action, seat: PlayerId) -> ReduceResult {
+    registered();
+    pinned.run(|| jackioh_engine::reduce_watched(state, action, &[seat]))
+}
+
 pub fn legal_actions(pinned: Pinned, state: &EngineState, player: PlayerId) -> Vec<ActionBody> {
     registered();
     pinned.run(|| jackioh_engine::legal_actions(state, player))
