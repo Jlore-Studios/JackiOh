@@ -11559,11 +11559,6 @@
       "owner": "claude-3",
       "owner_since": "2026-12-30T16:56:26Z",
       "owner_why": "it plans it",
-      "paused": {
-        "at": "2026-12-31T00:09:12Z",
-        "interrupt": "usage",
-        "provider": "claude-3"
-      },
       "pending_request": false,
       "planned_at": "2026-12-30T17:13:21Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
