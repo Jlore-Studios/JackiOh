@@ -5723,6 +5723,7 @@
   "Power icons": "英雄技能图标",
   "{count} left": "剩余{count}次",
   "Next round": "下一轮",
+  "In {count} rounds": "{count}轮后",
   "{count} use left": "还剩{count}次",
   "{count} uses left": "还剩{count}次",
   "Usable again next round": "下一轮可再次使用",
