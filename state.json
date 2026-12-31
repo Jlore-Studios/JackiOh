@@ -20107,6 +20107,13 @@
     "10633": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T19:00:19Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Not engine rules, AI decisions/search, cross-crate design, migration, or ~40 files: one tools crate plus docs."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
