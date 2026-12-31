@@ -10,6 +10,7 @@ import { formatNumber, t } from "../i18n/i18n.ts";
 import { practiceTestid } from "../practice/testids.ts";
 import { TierPicker } from "../practice/TierPicker.tsx";
 import { useToastClearance } from "../toast/Toast.tsx";
+import "./door.css";
 
 /** Both seats play by the same rules here, so a tier is how well the AI plays. */
 export const JLARDS_TIER_TAGLINE: Readonly<Record<Difficulty, string>> = {
@@ -45,7 +46,7 @@ export function JlardsSetup({
   return (
     <form id={formId} className="practice-setup" data-testid={practiceTestid.setup} onSubmit={submit}>
       <TierPicker difficulty={difficulty} onPick={setDifficulty} taglines={JLARDS_TIER_TAGLINE} />
-      <p className="practice-setup__hint">
+      <p className="practice-setup__hint jl-setup__hint">
         {t("You both start with the same small deck and buy the rest from a shared shop as you play. First to {goal} Valor wins, or bring the enemy hero down.", {
           goal: formatNumber(JLARDS_GOAL),
         })}

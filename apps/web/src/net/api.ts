@@ -1151,7 +1151,7 @@ const NEWS_REWARD_READS: Readonly<Record<NewsReward["kind"], readonly string[]>>
 /**
  * R3206000: what a game's payout (Jlore, XP, a level's or a quest's reward) and its ladder move change,
  * which no answer carries: the wallet, the quests, the tracks, the packs held, the tokens, the owned
- * cosmetics (a Fleet level pays one, R3335001; R4780000) and both ladders' boards. Dropped when a paid
+ * cosmetics (a Fleet level pays one, R3335001; R4780000) and every ladder's board. Dropped when a paid
  * result arrives (`economy/wallet.ts` `announceWallet`).
  */
 export function forgetPaidReads(token: string): void {
@@ -1164,6 +1164,7 @@ export function forgetPaidReads(token: string): void {
     keptPaths.cosmetics,
     ladderPath(keptPaths.leaderboard, "constructed"),
     ladderPath(keptPaths.leaderboard, "random"),
+    ladderPath(keptPaths.leaderboard, "jlards"),
   ]);
 }
 
@@ -1592,6 +1593,11 @@ export type GrapeTier = "rotten" | "normal" | "large" | "golden" | "mythic";
  */
 export type Ladder = "constructed" | "random" | "jlards";
 
+/** Whether a player brings a deck or a trio: All random (R258) and Jlore Jlards (R10375000) deal their own. */
+export function bringsDeck(mode: QueueMode): boolean {
+  return mode === "bo1" || mode === "bo3";
+}
+
 /** R2778000: the ladder a queue mode's ranked games move. */
 export function ladderOfMode(mode: QueueMode): Ladder {
   return mode === "random" || mode === "jlards" ? mode : "constructed";
@@ -1701,6 +1707,8 @@ export type OnlineReplayListing = {
   /** The seat the caller began in, whose view is step 0. */
   seat: PlayerId;
   result: "win" | "loss" | "draw";
+  /** R10378001: Valor decided the game; left out otherwise (and by an older server). */
+  onValor?: boolean;
   turns: number;
   /** Step 0 and one per logged action. */
   steps: number;

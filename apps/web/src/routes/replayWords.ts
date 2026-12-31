@@ -13,6 +13,17 @@ export const RESULT_WORDS: Readonly<Record<PracticeReplayListing["result"], stri
   draw: "Draw",
 };
 
+const VALOR_RESULT_WORDS: typeof RESULT_WORDS = {
+  win: "Won on Valor",
+  loss: "Lost on Valor",
+  draw: "Draw on Valor",
+};
+
+/** R10378001: a listed online game's result, which says when Valor decided it. */
+export function resultText(row: OnlineReplayListing): string {
+  return t((row.onValor === true ? VALOR_RESULT_WORDS : RESULT_WORDS)[row.result]);
+}
+
 export const MODE_WORDS: Readonly<Record<QueueMode, string>> = {
   bo1: "Best of 1",
   bo3: "Conquest",

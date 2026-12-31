@@ -28,6 +28,7 @@ describe("R10049000 the modes' art", () => {
     expect(sceneOf(paths.tower)).toBe("assault");
     expect(sceneOf(paths.puzzlesDaily)).toBe("puzzles");
     expect(sceneOf(paths.battlegroundsHowTo)).toBe("battlegrounds");
+    expect(sceneOf(paths.jlardsHowTo)).toBe("jlards");
     for (const path of [paths.landing, paths.play, paths.decks, paths.almanac, `${paths.daily}-other`]) expect(sceneOf(path), path).toBeNull();
     render(<ModeScene mode="assault" />);
     expect(screen.getByTestId("mode-scene").querySelector("[data-mode-art]")).toHaveAttribute("data-mode-art", "assault");

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WaitingIn } from "../net/liveGame.ts";
 import { WAITING_LINE_MS, WaitingLine, waitingLines } from "./WaitingLine.tsx";
 
-const QUEUES: readonly WaitingIn[] = ["bo1", "bo3", "random", "battlegrounds"];
+const QUEUES: readonly WaitingIn[] = ["bo1", "bo3", "random", "jlards", "battlegrounds"];
 
 describe("R10049001 the wait's lines", () => {
   beforeEach(() => {

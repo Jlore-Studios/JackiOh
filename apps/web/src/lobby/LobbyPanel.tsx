@@ -32,6 +32,8 @@ export type LobbyPanelProps = {
   format: LobbyPanelFormat;
   /** A 1v1 lobby's first mode: the one the Play screen has chosen. */
   mode?: QueueMode;
+  /** Drawn as a mode's door draws its other panels, for a screen whose picture lies behind it. */
+  boxed?: boolean;
 };
 
 /** R6371000: a new 1v1 lobby's settings; an All random one starts on the device's Format pick. */
@@ -39,7 +41,7 @@ function duelSettings(mode: QueueMode): LobbySettings {
   return { format: "duel", mode, ...(mode === "random" ? cardFormatField(readPlayFormat()) : {}) };
 }
 
-export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
+export function LobbyPanel({ format, mode, boxed = false }: LobbyPanelProps): ReactElement {
   useLocale();
   const headingId = useId();
   const [busy, setBusy] = useState(false);
@@ -95,7 +97,7 @@ export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
 
   const shown = mine.filter((lobby) => lobby.settings.format === format || (format === "coop" && lobby.settings.format === "2v2"));
   return (
-    <section className="lobby-card lobby-panel" aria-labelledby={headingId} data-testid={lobbyTestid.panel} data-format={format}>
+    <section className={`lobby-card lobby-panel${boxed ? " play-panel bg-door__panel" : ""}`} aria-labelledby={headingId} data-testid={lobbyTestid.panel} data-format={format}>
       <h2 id={headingId} className="play-panel__heading">
         {format === "duel" ? t("Play a friend") : t("Co-op with a friend")}
       </h2>

@@ -88,6 +88,14 @@
   border: 0;
 }
 
+/* Jlore Jlards docks its shop at this strip's usual side, where a press buys: the strip stands in the
+   bottom corner beside your hand instead (docs/jlore-jlards.md, JJ12). */
+.board[data-shop="docked"] ~ .sideline-strip:not([data-phone]) {
+  inset-inline: max(8px, env(safe-area-inset-left)) auto;
+  inset-block: auto max(8px, env(safe-area-inset-bottom));
+  translate: none;
+}
+
 .sideline-strip[data-phone] {
   inset-block-start: max(4px, env(safe-area-inset-top));
   inset-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));

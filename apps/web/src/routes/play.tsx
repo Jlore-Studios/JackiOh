@@ -69,6 +69,7 @@ import { WaitingLine } from "../modes/WaitingLine.tsx";
 import { isFreshAccount, readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { matchIdOf, paths, wardrobePath } from "../net/navigate.ts";
+import { offeredMode, useOfferedModes } from "../net/queueModes.ts";
 import { useFoundNavigation } from "../net/useFoundNavigation.ts";
 import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
 import { useMenuShell } from "../shell/context.ts";
@@ -96,8 +97,6 @@ const MS_PER_SECOND = 1000;
 
 /** Browser-test contract (`playTestids.ts`, which has no imports); `e2e/support/testids.ts` mirrors these strings. */
 export { playTestid, playWaitTestid };
-
-export const QUEUE_MODES: readonly QueueMode[] = ["bo1", "bo3", "random"];
 
 const MODE_TESTID: Readonly<Record<QueueMode, string>> = {
   bo1: playTestid.modeBo1,
@@ -467,12 +466,7 @@ function statusWords(status: Status): string {
   }
 }
 
-/** The hub's card a mode's art comes off: Jlore Jlards, whose own card is issue #10378's, shows All random's. */
-function cardOf(mode: QueueMode): PlayCardId {
-  return mode === "jlards" ? "random" : mode;
-}
-
-/** The ladders whose ranks the hub's cards show (R2778000). */
+/** The ladders whose ranks the hub's cards show (R2778000): Jlore Jlards' is on its door. */
 const LADDERS: readonly Ladder[] = ["constructed", "random"];
 
 const NO_RANKS: Readonly<Record<Ladder, OwnRankResponse | null>> = { constructed: null, random: null, jlards: null };
@@ -540,7 +534,7 @@ function SignedOutPlay(): ReactElement {
           </a>
         </section>
         <PlayHub
-          cards={playCards({ signedIn: false, dailyWaiting: 0, battlegrounds: false })}
+          cards={playCards({ signedIn: false, dailyWaiting: 0 })}
           lastMode={null}
           ranks={NO_RANKS}
           expectedWait={undefined}
@@ -601,7 +595,8 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   // #3727: the social read's count of the daily games waiting on the player (none signed out).
   const { dailyWaiting } = useSocialReads();
   const battlegroundsOpen = useBattlegroundsOpen() === true;
-  const cards = playCards({ signedIn: true, dailyWaiting, battlegrounds: battlegroundsOpen });
+  const modes = useOfferedModes();
+  const cards = playCards({ signedIn: true, dailyWaiting, battlegrounds: battlegroundsOpen, jlards: modes.includes("jlards") });
   // R9987000: with no panel beside the cards, the queue's dialog says what the mode is.
   const wide = useWideHub();
 
@@ -850,7 +845,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
       {/* One place for the status through the wait and the pairing, so a screen reader hears it change (R10049001). */}
       {statusLine === null ? null : (
         <div className="play-wait" data-testid={playTestid.wait} data-mode={waitingMode ?? undefined}>
-          {waitingMode === null ? null : <ModeArt mode={cardOf(waitingMode)} />}
+          {waitingMode === null ? null : <ModeArt mode={waitingMode} />}
           <div className="play-wait__words">
             {waitingMode === null ? null : <WaitingLine mode={waitingMode} />}
             {statusLine}
@@ -920,7 +915,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           onClose={closePanel}
           actions={[]}
         >
-          <LobbyPanel format="duel" mode={mode} />
+          <LobbyPanel format="duel" mode={offeredMode(mode, modes)} />
           <LobbyPanel format="coop" />
         </Dialog>
       ) : null}
@@ -937,7 +932,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           busy={busy}
           noChoice={noChoice}
           notice={refusal}
-          art={artOf(cardOf(panel))}
+          art={artOf(panel)}
           about={wide ? null : <AboutMode cards={cards} mode={panel} wait={expectedWait?.[panel] ?? null} />}
           onDeck={(id) => {
             setDeckId(id);

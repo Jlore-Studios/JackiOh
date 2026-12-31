@@ -38,10 +38,11 @@ function battlegroundsName(path: string): string | null {
   return battlegroundsLobbyCodeOf(path) === null ? "Battlegrounds" : "Battlegrounds lobby";
 }
 
-/** As `battlegroundsName`; a dev build has the mode open whatever a server says (`jlards/JlardsRoutes.tsx`). */
-function jlardsName(): string | null {
-  const open = import.meta.env.MODE !== "production" || jlardsOpenNow();
-  return open === true ? "Jlore Jlards" : open === null ? "" : null;
+/** As `battlegroundsName`; a dev build has the practice game whatever a server says (`jlards/JlardsRoutes.tsx`). */
+function jlardsName(path: string): string | null {
+  const open = (path === paths.jlardsPractice && import.meta.env.MODE !== "production") || jlardsOpenNow();
+  if (open !== true) return open === null ? "" : null;
+  return path === paths.jlardsHowTo ? "How to play Jlore Jlards" : "Jlore Jlards";
 }
 
 /** The screen's name, for its tab title; null for a path the client serves nothing at. */
@@ -134,7 +135,7 @@ export function screenNameFor(path: string): string | null {
   // R9231000: the card's own title and a 404 for an unknown id are the route's, which has the catalog.
   if (almanacCardIdOf(path) !== null) return "Almanac";
   if (isBattlegroundsPath(path)) return battlegroundsName(path);
-  if (isJlardsPath(path)) return jlardsName();
+  if (isJlardsPath(path)) return jlardsName(path);
   if (matchIdOf(path) !== null) return "Match";
   if (seriesIdOf(path) !== null) return "Conquest";
   if (watchIdOf(path) !== null) return "Watching";
