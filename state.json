@@ -12483,6 +12483,7 @@
         "sha": "64c7caa73b94d25c844388a6149ccf15ac2ecc92",
         "tiers": {}
       },
+      "waiting_comment": 8240222365,
       "wip": {
         "at": "2026-12-31T01:04:08Z",
         "provider": "claude-7",
