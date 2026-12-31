@@ -11394,14 +11394,6 @@
         "reason": "`claude-8` stops mid-call: 5-hour usage is 86%, at or over its 85% cap; it resets at 2026-12-31T07:30:00Z",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -150; git status --short | head; free -g; nproc; df -h . | tail -1; sudo -n dmesg 2>/dev/null | grep -i -E \\\"oom|killed\\\" | tail\", \"description\": \"Read notes and\u2026\n- Bash: {\"command\": \"ls -la $CARGO_TARGET_DIR target 2>/dev/null | head -20; env | grep -i cargo; cat .cargo/config.toml; git log origin/main --oneline -3; grep -rniE \\\"SIGKILL|OOM|signal: 9|out of memory\\\" \u2026\n- said: The clippy failure was an out-of-memory kill of `clippy-driver`, not a lint. I'll confirm that by re-running the same command, then check the rest of the diff.\n- Bash: {\"command\": \"cat /sys/fs/cgroup/night-bot/memory.max /sys/fs/cgroup/night-bot/memory.current; sed -n 1360,1372p bot/README.md; echo \\\"- run 4 (review pass 2): blocking finding is an OOM kill of clipp\u2026\n- Bash: {\"command\": \"git diff 7100a75952b0677334ad25944131f3d62e611895...HEAD --stat -- . ':!apps/web/src/wire/generated' ':!crates/engine'; git diff 7100a75952b0677334ad25944131f3d62e611895...HEAD -- crates\u2026\n- tool error: Exit code 137 14611906560 888655872 A hosted runner has 16 GB, and one of the checks, `cargo clippy --workspace --all-targets`, takes up to 14 GiB by itself. The runner's agent and all its job starts\u2026"
       },
-      "hold": {
-        "ends": "2026-12-31T06:30:07Z",
-        "lifted": "2026-12-31T06:30:44Z",
-        "owner": "claude-8",
-        "since": "2026-12-31T06:10:07Z",
-        "until": "2026-12-31T06:30:00Z",
-        "why": "5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 75%)"
-      },
       "interruptions": 1,
       "kind": "build",
       "last_findings": [],
@@ -11423,9 +11415,9 @@
       "queued_at": "2026-12-31T00:08:38Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "52886998465",
+      "run_id": "pending:07c48602-1798698614",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-31T02:32:01Z",
+      "started_at": "2026-12-31T06:31:06Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -43450,9 +43442,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T06:22:18Z",
+    "at": "2026-12-31T06:31:06Z",
     "url": "",
-    "what": "suggestions (battlegrounds) on muse-3"
+    "what": "build #10429 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-31T06:27:08Z",
