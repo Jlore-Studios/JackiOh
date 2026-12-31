@@ -700,6 +700,39 @@ fn r9264000_the_best_bots_do_not_all_like_the_same() {
     assert_eq!(taken("taste-0"), taken("taste-0"));
 }
 
+/// R10483000: a find is never worth less than nothing, so the Scarab's low-tier find never counts against it.
+#[test]
+fn r10483000_a_find_is_never_worth_less_than_nothing() {
+    // Jewel Scarab Cries a find of a tier-1 tavern spell, which prices below zero from tavern tier 3.
+    // Of a Scarab and its vanilla twin the bot buys the true one first exactly when the Cry is worth
+    // zero or more: `best` keeps the first of equals.
+    let bought = |tier: i32, radiant: bool, cry_first: bool| {
+        let mut lobby = bare("scarab", tier, 3);
+        // A round before the next tier is due, and a hero whose power takes no gold, so the purchase
+        // comes first.
+        lobby.state.round = 6;
+        lobby.seat_mut(0).hero = Some("bg-hero-big-d-fender".into());
+        let cry = lobby.show(0, "bg-jewelosco-scarab");
+        let plain = lobby.show(0, "bg-jewelosco-scarab");
+        let shop = &mut lobby.seat_mut(0).shop.units;
+        shop.sort_by_key(|card| card.uid != if cry_first { cry } else { plain });
+        for card in shop.iter_mut() {
+            card.radiant = radiant;
+            card.vanilla = card.uid == plain;
+        }
+        (plays(&mut lobby, BEST).into_iter().next(), cry)
+    };
+    for tier in 3..=6 {
+        let (first, cry) = bought(tier, false, true);
+        assert_eq!(first, Some(BgAction::Buy { uid: cry }), "tier {tier}");
+        let (first, cry) = bought(tier, true, true);
+        assert_eq!(first, Some(BgAction::Buy { uid: cry }), "tier {tier}, Radiant");
+    }
+    // At tier 1 the find is worth something outright, so it wins outright even shown second.
+    let (first, cry) = bought(1, false, false);
+    assert_eq!(first, Some(BgAction::Buy { uid: cry }), "tier 1, shown second");
+}
+
 #[test]
 fn r9264000_a_bot_leans_to_one_tribe_all_game() {
     let mut lobby = botted("lean", 5);
