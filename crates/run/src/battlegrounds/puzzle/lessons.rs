@@ -159,7 +159,7 @@ impl<'c> Trial<'_, 'c> {
         };
         let found = [
             (BgLessonKind::Order, self.order(log, &end)),
-            (BgLessonKind::Lanes, self.lanes(&end)),
+            (BgLessonKind::Lanes, self.lanes(log, &end)),
             (BgLessonKind::Triple, self.triple(log, &end)),
             (BgLessonKind::Sale, self.sale(log).filter(|_| sold)),
             (BgLessonKind::Taunt, self.taunt(&end)),
@@ -197,8 +197,9 @@ impl<'c> Trial<'_, 'c> {
         None
     }
 
-    /// Two Units that must not change places, when most pairs may not.
-    fn lanes(&mut self, end: &Turn<'c>) -> Option<String> {
+    /// Two Units that must not change places, when most pairs may not. They change by a last move of the turn, before
+    /// its shop closes and spends what it holds for the next combat.
+    fn lanes(&mut self, log: &[BgAction], end: &Turn<'c>) -> Option<String> {
         let own = &end.state.seats[SOLVER];
         let units: Vec<u32> = standing(self.content, own).map(|card| card.uid).collect();
         let ours = end.fielded().p1;
@@ -211,18 +212,14 @@ impl<'c> Trial<'_, 'c> {
                 if here.behind != there.behind {
                     continue;
                 }
-                let mut turn = end.clone();
-                let swapped = turn.step(|table| {
-                    let own = table.seat_mut(SOLVER);
-                    let card = here.within(own).take();
-                    let card = std::mem::replace(there.within(own), card);
-                    *here.within(own) = card;
-                    let fielded = table.field(SOLVER);
-                    table.seat_mut(SOLVER).fielded = Some(fielded);
-                    Ok(())
-                });
+                let lane = there.number();
+                let swap = BgAction::Move { uid: *one, lane };
+                let swapped: Vec<BgAction> = log.iter().cloned().chain([swap]).collect();
+                let Some(turn) = self.closed(&swapped) else {
+                    continue;
+                };
                 let theirs = turn.fielded().p1;
-                if swapped.is_err() || theirs == ours {
+                if theirs == ours {
                     continue;
                 }
                 tried += 1;

@@ -324,6 +324,33 @@ fn r9972002_a_lesson_is_what_the_answer_cannot_do_without() {
 }
 
 #[test]
+fn r9972002_a_swap_keeps_what_the_turn_set_for_the_next_combat() {
+    const WOLF: &str = "bg-direwolf";
+    const FREEZE: &str = "bg-freeze-ray";
+    let content = content();
+    let position = BgPuzzlePosition {
+        hand: vec![card(FREEZE)],
+        ..at(0, &[OGRE, WOLF], &[WOLF, WOLF], &[])
+    };
+    let cast = BgAction::Play {
+        uid: uid(&content, &position, FREEZE),
+        lane: None,
+        target: None,
+    };
+    let swap = BgAction::Move {
+        uid: uid(&content, &position, OGRE),
+        lane: 2,
+    };
+    let puzzle = puzzle_on(&content, position.clone(), BgPuzzleGoal::Win);
+    let solves = |log: &[BgAction]| bg_puzzle_judge(&puzzle, log, &content).expect("a verdict").solved;
+    // The spell is what wins, in either order.
+    assert!(!solves(&[]) && !solves(std::slice::from_ref(&swap)));
+    assert!(solves(std::slice::from_ref(&cast)) && solves(&[cast.clone(), swap]));
+    let lessons = tried(&content, position, 1, |trial| trial.lessons(&[vec![cast]], false));
+    assert_eq!(kinds(&lessons), []);
+}
+
+#[test]
 fn r9972003_each_tier_keeps_its_moves_and_its_band() {
     let content = content();
     for made in MADE.iter() {
