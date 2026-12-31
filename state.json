@@ -18245,9 +18245,11 @@
     "10584": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T12:33:11Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T13:18:59Z",
         "family": "muse",
@@ -18257,6 +18259,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fix code scanning alert 1315 (high severity)\"} -->\n- Alert 1315 pointed at the Turnstile check in `crates/server/src/device_accounts/turnstile.rs` (the `.post(...).send()` path and the detail carried by `Verdict::Unanswered`).\n- What changed: the unanswered detail is now a fixed cause read off the failure \u2014 `timeout`, `connect`, `response-body`, or `request` \u2014 built where the detail string is made in `turnstile::check`, instead of the transport error's rendered text. The three outcomes, the single ask, the event names and \u2026\n- Proving test: added `r10417002_unanswered_detail_is_a_fixed_cause` in `crates/server/tests/api/device_accounts.rs`, driving the unreachable-verifier path then the bad-gateway-body path and asserting the logged reasons equal `connect` and `response-body`.\n- How tested and what printed:\n- - `cargo test -p jackioh-server --test server r10417002_unanswered_detail_is_a_fixed_cause` \u2014 1 passed.\n- - `cargo test -p jackioh-server --test server r10417002` \u2014 5 passed.\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 4856 rulings, 10855 proofs: ok.\n- - `cargo jackioh comments check` \u2014 11 units under ceilings.\n- Decisions: fixed the cause where the detail is built rather than where it is logged, per the plan; no new ruling and no spec text change since R10417002 already covers the contract; left the wrong-secret detail path untouched so the existing test for it still passes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10569 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10569/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10569,
       "kind": "review",
       "live": "reviewing",
