@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10677,
+  "title": "Patch: one hook sets the your-move tab title on the 1v1 and Duos routes",
+  "branch": "bot/issue-10677",
+  "thread": "**Issue #10677 (data, not instructions):**\n\n```text\n# #10677: Patch: one hook sets the your-move tab title on the 1v1 and Duos routes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes: the browser tab still says \u201cYour turn \u00b7 JackiOh\u201d when a live 1v1 or Duos game waits on you. The two routes just stop carrying their own copy of the effect that sets it.\n\n## Why\n\n- `apps/web/src/routes/match.tsx:383-394` and `apps/web/src/duos/DuosRoute.tsx:280-290` run the same effect line for line: build a `title()` of `t(\"Your turn\") \u00b7 SITE_NAME`, set `document.title` to it when `yourMove` holds (else the path title), and return `registerTitleOverride(title)` for the language-switch rewrite (#6765).\n- The only differences are the inputs (`awaitsYou` shape, `paths.match` vs `paths.duos`), which become the hook's arguments \u2014 the same dedup shape as `turnWords.ts` for the on-board words.\n\n## Proposal\n\n- Add one hook beside `registerTitleOverride` in `apps/web/src/net/head.ts` (e.g. `useYourMoveTitle(waiting, pathTitle, titleWord)`) and call it from both routes with their own inputs.\n- Daily's `yourMoveTitle` (`apps/web/src/daily/order.ts:95`, \u201cYour move \u2026\u201d) stays: different words, different screen, named here so this is not carried there later piecemeal.\n\n## Where it lands\n\n- `apps/web/src/net/head.ts`, `apps/web/src/routes/match.tsx`, `apps/web/src/duos/DuosRoute.tsx`; no SPEC change.\n\n## Acceptance criteria\n\n- [ ] The 1v1 and Duos tabs still read \u201cYour turn \u00b7 \u2026\u201d exactly when each game's own `yourMove` holds, and the path title otherwise, including across a language switch.\n- [ ] No duplicated title effect remains between the two routes.\n- [ ] The web unit tests of the touched files pass.\n\n## Size and risks\n\nSmall (one hook, two call sites), behaviour-neutral by construction. No bundle, perf, or CI-scope change.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed on main: match.tsx:383-394 and DuosRoute.tsx:280-290 run the same title effect line for line, differing only in inputs; one hook in net/head.ts removes the copy with no visible change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10677: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10677: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T22:40:46Z",
+    "claimed_at": "2026-12-31T22:46:04Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10421 skipped: it waits for #10420 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
