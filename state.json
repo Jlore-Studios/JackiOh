@@ -19881,6 +19881,7 @@
         "resolved_by": "`muse` (medium)",
         "sha": "fda414bd3f760cd8e8c3addedbcf139426f368d4"
       },
+      "closed_at": "2026-12-31T20:17:35Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -19892,6 +19893,7 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "muse-1",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-1",
       "question": "",
