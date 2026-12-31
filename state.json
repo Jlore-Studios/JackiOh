@@ -77977,15 +77977,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "2": {
-        "area": "battlegrounds",
-        "count": 4,
-        "last_run": "2026-12-31T17:04:50Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "53005021690",
-        "taken_asks": []
-      },
       "3": {
         "area": "ai",
         "count": 4,
