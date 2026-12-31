@@ -11452,14 +11452,6 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": " if grep -q ^exit /tmp/wasm.log || grep -q ^done /tmp/fast.log; then break; fi; done; tail -2 /tmp/wasm.log; tail -2 /tmp/fast.log\"}\n- said: The WebAssembly engine is built, so the web tests can run. I'm generating the TypeScript types at the same time.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\n(timeout 115 cargo test -p jackioh-engine --features testkit,ts --lib export_bindings > /tmp/ts.log 2>&1) &\\n(cd apps/web && timeout 100 pnpm \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\nnohup cargo test -p jackioh-engine --features testkit,ts --lib export_bindings > /tmp/ts.log 2>&1 &\\ncd /home/runner/work/_temp/work/item-1044\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440/apps/web && (timeout 400 pnpm exec vitest run src/game/Game.trail.real.test.tsx > /tmp/web1.log 2>&1; echo done >> /tmp/web1.log)\", \"run_in_bac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\ngrep -rnE \\\"\\\\b(reduce|view_for|view_for_with_clock)\\\\(\\\" crates/shared/src crates/wasm/*/src crates/server/src crates/run/src --include=*.rs \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\nsed -n 60,110p crates/shared/src/host/practice/puzzle.rs; sed -n 330,365p crates/server/src/daily/games.rs; sed -n 845,880p crates/server/src/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\ngrep -n \\\"reduce\\\\|viewFor\\\" apps/web/src/puzzles/*.ts apps/web/src/dungeon/fight/*.ts apps/web/src/assault/fight/*.ts apps/web/src/replay/gif\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\nsed -n 365,420p crates/server/src/daily/games.rs; grep -n \\\"game_json(\\\\|apply(\\\" crates/server/src/daily/games.rs; tail -1 /tmp/fast.log; tai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\npython3 - <<'E'\\np='crates/server/src/actor/engine.rs'; s=open(p).read()\\na='''pub fn legal_actions(pinned: Pinned,'''\\ns=s.replace(a,'''/// R\u2026\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/web1.log | grep -v \\\"^$\\\\|^::\\\" | cut -c1-200 | head -130\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440/apps/web\\ngrep -n \\\"releaseSets\\\\|shipSets\\\\|R1420\\\" -r src/game/engine.ts src/wasm/index.ts | head; \\ncat > src/game/zz.probe.test.ts <<'E'\\ni\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440/apps/web\\nsed -i 's/console\\\\.log(/say(/; s/console\\\\.log(/say(/g; s/^import { it } from \\\"vitest\\\";/import { it } from \\\"vitest\\\";\\\\nimport { \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\nF=$(grep -rl \\\"the-enigmata\\\" crates/cards/src/scripts | head -3); echo $F; grep -v \\\"^//!\\\" $(echo $F | cut -d' ' -f1) | head -90; grep \\\"^//\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\ngrep -rn \\\"to spawn\\\" crates/engine/src --include=*.rs | head -4; grep -rn \\\"GATED_SETS\\\\|gated_sets\\\" crates/engine/src/config.rs crates/engi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\npython3 - <<'E'\\np='apps/web/src/game/Game.trail.real.test.tsx'; s=open(p).read()\\ndef r(a,b,c=1):\\n global s\\n assert s.count(a)==c,(a,s.coun\u2026\n- said: The measuring binary is ready, so I'm comparing the hint groups on two seeds.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440/crates/cards\\nB=$(grep -o \\\"/tmp/tgt[^)]*\\\" /tmp/fast.log | tail -1); echo $B; ls -la $B | cut -c1-100\\nfor z in 0 2 3 7 39 55 63 256; do echo \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\ntail -4 /tmp/ts.log; git status --short | grep \\\"wire/gen\\\"\\npython3 - <<'E'\\np='crates/engine/src/view_for.rs'; s=open(p).read()\\ns=s.replace\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; sleep 50; grep -n \\\"mod view_for\\\" crates/engine/src/lib.rs; grep -A6 \\\"^.*error\\\" /tmp/fast.log | head -20; tail -3 /tmp/ts.log; git status -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440/apps/web\\ntimeout 90 pnpm exec vitest run src/game/Game.trail.real.test.tsx -t \\\"Deaths\\\" 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -v \\\"^$\\\\|^\u2026\n- said: The Deaths test passes. Next, the Box tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440/apps/web\\ntimeout 100 pnpm exec vitest run src/game/Game.trail.real.test.tsx -t \\\"moves the board|no move is|opponent's seat\\\" --reporter=verbo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\npython3 - <<'E'\\np='apps/web/src/game/Game.trail.real.test.tsx'; s=open(p).read()\\ndef r(a,b,c=1):\\n global s\\n assert s.count(a)==c,(a,s.coun\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440/crates/cards\\nB=$(grep -o \\\"/tmp/tgt[^)]*\\\" /tmp/fast.log | tail -1)\\nSEEDS=3 SEATS=1 timeout 40 $B zz_measure --nocapture 2>&1 | grep \\\"^seed\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\nsed -n '/^fn recent_events/,/^}/p' crates/engine/src/view_for.rs; grep -n \\\"hidden_from\\\" -r crates/engine/src/view_for.rs crates/engine/src/c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\npython3 - <<'E'\\nimport re\\np='crates/engine/src/view_for.rs'; s=open(p).read()\\n# strip instrumentation\\ni=s.index(\\\" ZZ.with(|z| z.set(zz_le\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\nF=$(grep -rln \\\"fn withheld_rolls\\\" crates/engine/src); echo $F; grep -n \\\"fn withheld_rolls\\\" -B12 -A48 $F; ps -eo pid,ppid,etimes,pcpu,args \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\nsed -n 640,770p crates/engine/src/view_for.rs | grep -n \\\"fn \\\\|view\\\\.\\\\(.*\\\\) =\\\" ; grep -n \\\"pub \\\\(play_reason\\\\|pareto_hint\\\\|counter_war\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\npython3 - <<'E'\\np='crates/engine/src/view_for.rs'; s=open(p).read()\\ndef r(a,b,c=1):\\n global s\\n assert s.count(a)==c,(a,s.count(a)); s=s.re\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440\\npython3 - <<'E'\\np='crates/engine/src/view_for.rs'; s=open(p).read()\\ndef r(a,b,c=1):\\n global s\\n assert s.count(a)==c,(a,s.count(a)); s=s.re\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 12:30am (UTC)"
       },
-      "hold": {
-        "ends": "2026-12-31T00:30:23Z",
-        "lifted": "2026-12-31T00:31:43Z",
-        "owner": "claude-3",
-        "since": "2026-12-31T00:10:23Z",
-        "until": "2026-12-31T00:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -11482,9 +11474,9 @@
       "queued_at": "2026-12-30T16:54:09Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "strong",
-      "run_id": "52859605053",
+      "run_id": "pending:5eeb7da7-1798677181",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-30T23:11:16Z",
+      "started_at": "2026-12-31T00:33:43Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -41481,9 +41473,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T00:32:45Z",
+    "at": "2026-12-31T00:33:43Z",
     "url": "",
-    "what": "build #9971 on claude-3"
+    "what": "build #10440 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-31T00:03:16Z",
