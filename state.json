@@ -13801,6 +13801,8 @@
       "taken_asks": []
     },
     "10503": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T02:32:57Z",
@@ -13814,8 +13816,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep notebook marks the cards the AI holds back on purpose\"} -->\n- Display-only tagging of held-on-purpose cards in notebook 03's pass-1 triage, reusing the loader's existing `ai_held_cards()` (read off `config.rs`, nothing restated). No flag, table verdict, gate, or Rust change.\n- - [03-ai-sweep-and-generations.ipynb](/home/runner/work/_temp/work/item-10498/analysis/notebooks/03-ai-sweep-and-generations.ipynb): imports `ai_held_cards`; figure labels for held cards (`classic-037`, `stinkyscapeplus-079`, `classicplus-018`, `felinorsvshumans-037`) read `[held on purpose]`; affo\u2026\n- - [test_notebooks.py](/home/runner/work/_temp/work/item-10498/analysis/tests/test_notebooks.py): new `test_the_sweep_notebook_marks_held_on_purpose_cards_in_pass_1_triage` builds synthetic sweep lines (`classic-037` at 0 plays on 2 playable turns beside unheld `core-002`) and asserts the held row i\u2026\n- How I tested it: `python3 -m uv run --project analysis pytest analysis/tests` \u2192 145 passed; `cargo fmt --check` clean; `cargo jackioh spec check` \u2192 ok (4819 rulings). (No `uv` on PATH, so I installed it per CI's pinned version into the user site and synced the project's venv; the venv is git-ignore\u2026\n- Decisions the issue left open: tag-don't-filter, so held 0%-rate lines stay ranked but read as exempt; the label is built once in the sweep-frame cell rather than inside the plays-per-turn `show_lowest` call, so both figures share it and the test can assert on frame data (same visual result); synth\u2026\n- Reviewers should look twice at: the `.assign(name=...)` in the affordable cell reads the `card` column because `shown` keeps a RangeIndex \u2014 my first version read the index and printed bare names, caught by the new test before it ever passed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10498 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10498/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10498,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T03:06:53Z",
         "from_run": "52887119479",
         "gates": [
           {
@@ -13934,7 +13939,14 @@
         "source": "build",
         "until": "2026-12-31T03:35:34Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-31T03:05:34Z",
+      "run_id": "pending:92d5a8ab-1798686376",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T03:06:53Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -42359,9 +42371,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T03:03:43Z",
+    "at": "2026-12-31T03:06:53Z",
     "url": "",
-    "what": "plan #10502 on claude-3"
+    "what": "review #10503 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-31T02:53:05Z",
