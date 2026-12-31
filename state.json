@@ -12362,14 +12362,6 @@
         "reason": "`claude-7` reached its usage limit",
         "trail": "- Bash: {\"command\": \"head -40 .bot-notes.md | cut -c1-600; git diff --name-only --diff-filter=U; git diff | cut -c1-900; ls crates/server/migrations | tail -6; ls crates/server/tests/sql | tail -8\", \"descrip\u2026\n- Bash: {\"command\": \"for f in apps/edge/src/serverRoutes.ts crates/server/README.md crates/server/src/db/migrate.rs crates/server/tests/sql/01_schema_invariants.sql crates/server/tests/sql/run.sh crates/serv\u2026\n- said: Main took 0146 and 87, so this branch's migration becomes 0147 and its SQL check 88. First I'll check whether the two migrations and logins interact.\n- Bash: {\"command\": \"cat crates/server/migrations/0146_jlore_accounts.sql crates/server/migrations/0146_device_accounts.sql; git diff c9cd28039 MERGE_HEAD -- crates/server/src/api/http.rs crates/server/src/a\u2026\n- Bash: {\"command\": \"git show 17c0fdc24 --stat | cat; cat crates/server/src/device_accounts/mod.rs crates/server/src/device_accounts/store.rs; cat crates/server/tests/sql/87_device_accounts.sql; sed -n 195,2\u2026\n- Bash: {\"command\": \"cat crates/server/src/device_accounts/mod.rs crates/server/src/device_accounts/store.rs\", \"description\": \"Read the device account module\"}\n- Bash: {\"command\": \"cat crates/server/tests/sql/87_device_accounts.sql; sed -n 170,262p crates/server/tests/sql/run.sh; sed -n 104,190p crates/server/tests/sql/01_schema_invariants.sql; cat crates/server/sr\u2026\n- Bash: {\"command\": \"git diff c9cd28039...HEAD -- crates/server/tests crates/server/README.md docs apps/edge crates/server/src/api crates/server/src/db crates/server/src/app.rs | grep -v '^ ' | cut -c1-260 |\u2026\n- said: The merge keeps production's `BATTLEGROUNDS` at `on`, since main opened it, and adds the guest play keys. Resolving and renumbering now.\n- Bash: {\"command\": \"set -e\\necho \\\"- conflict pass: main took migration 0146/SQL 87 (jlore_accounts); ours -> 0147 / 88. BATTLEGROUNDS stays on (main).\\\" >> .bot-notes.md\\nmv crates/server/migrations/0146_d\u2026\n- tool error: Exit code 1 apps/edge/src/serverRoutes.ts 1 crates/server/README.md 1 crates/server/src/db/migrate.rs 1 crates/server/tests/store/migrations_pinned.rs 1 crates/server/tests/sql/01_schema_invariants.s\u2026\n- Bash: {\"command\": \"sed -i '1523s/0146/0147/' docs/v0.3.0/SURFACE.md; sed -n 1523p docs/v0.3.0/SURFACE.md | grep -o '.\\\\{60\\\\}0147.\\\\{60\\\\}'; sed -n 66,100p crates/server/src/db/jlore.rs\\necho \\\"- all marke\u2026\n- Bash: {\"command\": \"sh crates/server/tests/sql/run.sh > /tmp/sql10473.log 2>&1; echo \\\"exit $?\\\"; grep -n '!!!\\\\|FAIL' /tmp/sql10473.log | head; tail -5 /tmp/sql10473.log; grep -n 'DB_KIND' .github/workflow\u2026\n- Bash: {\"command\": \"sed -i 's/(\\\"0147_device_accounts.sql\\\", \\\"627e85a4\\\")/(\\\"0147_device_accounts.sql\\\", \\\"33598b09\\\")/' crates/server/tests/store/migrations_pinned.rs\\nnproc; free -g | head -2; df -h . | \u2026\n- Bash: {\"command\": \"cat .github/ci/rust-test.toml | head -60; ls crates/server/tests; ls target; ls apps/web/src/wasm/pkg 2>/dev/null | head -3; git status --short | grep '^??'\", \"description\": \"See the CI \u2026\n- Bash: {\"command\": \"echo \\\"- pin updated; sql suite passed both setups; now server tests + checks + edge vitest in parallel, then db suite + clippy\\\" >> .bot-notes.md\\nexport CARGO_BUILD_JOBS=2\\ncargo test \u2026\n- Bash: {\"command\": \"export CARGO_BUILD_JOBS=2\\nfor c in \\\"spec check\\\" \\\"comments check\\\" \\\"patches check\\\" \\\"catalog check\\\"; do echo \\\"== $c\\\"; cargo jackioh $c 2>&1 | tail -3; done; cargo fmt --check && \u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project edge 2>&1 | tail -25; pnpm exec eslint apps/edge && echo eslint ok; pnpm --dir apps/edge typecheck 2>&1 | tail -4\", \"description\": \"Run the edge Worker's t\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 1:30am (UTC)"
       },
-      "hold": {
-        "ends": "2026-12-31T01:30:48Z",
-        "lifted": "2026-12-31T01:30:21Z",
-        "owner": "claude-7",
-        "since": "2026-12-31T01:10:48Z",
-        "until": "2026-12-31T01:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 1,
       "issue": 10417,
       "kind": "revise",
@@ -12384,10 +12376,10 @@
       "provider": "claude-7",
       "queued_at": "2026-12-30T22:25:05Z",
       "round_tier": "strong",
-      "run_id": "52871804258",
+      "run_id": "pending:3c58e579-1798680647",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-31T00:36:33Z",
+      "started_at": "2026-12-31T01:31:25Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -41798,9 +41790,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T01:30:32Z",
+    "at": "2026-12-31T01:31:25Z",
     "url": "",
-    "what": "build #10429 on claude-7"
+    "what": "revise #10473 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-31T01:15:30Z",
