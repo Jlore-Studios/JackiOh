@@ -18808,7 +18808,8 @@
       "taken_asks": [],
       "votes": {
         "approvals": [
-          "muse"
+          "muse",
+          "claude"
         ],
         "builder": "muse",
         "built_by": "muse-3",
@@ -18819,10 +18820,17 @@
             "provider": "muse-3",
             "run": "52982559024",
             "tier": "medium"
+          },
+          {
+            "family": "claude",
+            "provider": "claude-1",
+            "run": "52986160770",
+            "tier": "strong"
           }
         ],
         "sha": "a1bad1f448370c503f3b443777f44640c5c93b4e",
         "tiers": {
+          "claude": "strong",
           "muse": "medium"
         }
       }
