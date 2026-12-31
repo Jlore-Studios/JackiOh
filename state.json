@@ -22222,7 +22222,16 @@
       "failures": 0,
       "feedback_since": "2026-12-31T21:36:54Z",
       "issue": 9973,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "a3d5fac057bb14d6bb4dbcdb3ed1d1636ea6bbb6",
+        "tiers": {}
+      }
     },
     "8286": {
       "action": "build",
