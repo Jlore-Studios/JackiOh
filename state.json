@@ -14215,6 +14215,7 @@
           }
         ],
         "head": "b1b6e3003f73bb73246f998a507e1450cd88283f",
+        "interruptions": 1,
         "kind": "build",
         "model": "opus",
         "provider": "claude-3",
