@@ -13441,6 +13441,8 @@
       }
     },
     "10493": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T01:08:00Z",
@@ -13454,8 +13456,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one wording for the watch delay on every screen\"} -->\n- What changed: one helper now owns the watch delay. New [watchDelay.ts](/home/runner/work/_temp/work/item-10475/apps/web/src/game/watchDelay.ts) exports `watchDelayBadge()`, `watchDelayHint()` and `watchedNote()`, all reading the one number from `SPECTATE_DELAY_MS`. The live badge and loading line i\u2026\n- How I proved it: the plan's web set passes, 441 tests across 14 files, including the new `watchDelay.test.ts` (literal English at the constant's value, reader's digits, every dictionary holds the new key and none holds the old) and a digits test at each of the four sites asserting literal words. `p\u2026\n- Decisions the issue left open: the private number function returns a number while each `t()` fills `{ seconds: formatNumber(\u2026) }`, because the locale-format scan only passes values starting with `formatNumber(`. I kept the English sentence whole inside each `t()` rather than sharing a fragment, sin\u2026\n- One environment note: typecheck runs out of memory at the default 2 GB heap in this worktree, so I ran it with `NODE_OPTIONS=--max-old-space-size=8192`.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10475 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10475/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10475,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T01:54:05Z",
         "from_run": "52876117558",
         "gates": [
           {
@@ -13574,7 +13579,14 @@
         "source": "build",
         "until": "2026-12-31T02:22:50Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-31T01:52:50Z",
+      "run_id": "pending:be376276-1798682007",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T01:54:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -41997,9 +42009,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T01:42:15Z",
+    "at": "2026-12-31T01:54:05Z",
     "url": "",
-    "what": "build #10477 on muse-3"
+    "what": "review #10493 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-31T01:39:00Z",
