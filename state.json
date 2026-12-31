@@ -71342,7 +71342,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10544": {
+        "at": "2026-12-31T09:42:34Z",
+        "why": "Both clients wire the same lifecycle today (apps/web/src/game/net.ts:972 and apps/web/src/game/gameSocket.ts:115), and commit 28f3523c4 changed both files for one behaviour, so move transport only and keep all timing constants and 1v1 frames."
+      }
+    },
     "auto_approved": [
       "2026-12-30T12:18:31Z",
       "2026-12-30T13:12:50Z",
