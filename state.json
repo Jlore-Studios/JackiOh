@@ -17825,6 +17825,13 @@
     },
     "10574": {
       "action": "build",
+      "archived": {
+        "at": "2026-12-31T13:19:35Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "a person with write access dismisses Alert 1324 in Security -> Code scanning as a false positive, with a reason, then closes this issue. The builder changes no code."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-31T13:19:24Z",
@@ -17833,21 +17840,17 @@
         "tier": "medium",
         "why": "No hard line holds: single-crate deterministic puzzle path, not engine rules, AI, cross-crate design, migration, or big, so medium."
       },
-      "kind": "build",
       "live": "building",
-      "owner": "muse-1",
-      "owner_since": "2026-12-31T13:04:33Z",
-      "owner_why": "it took it up",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-31T13:19:27Z",
       "planned_by": "`muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-1",
       "planned_tier": "medium",
       "provider": "muse-1",
+      "question": "a person with write access dismisses Alert 1324 in Security -> Code scanning as a false positive, with a reason, then closes this issue. The builder changes no code.",
       "run_id": "52969723966",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T13:04:33Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "10575": {
