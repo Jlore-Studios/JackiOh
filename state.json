@@ -45396,9 +45396,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T11:17:18Z",
+    "at": "2026-12-31T11:21:41Z",
     "url": "",
-    "what": "revise #10537 on claude-4"
+    "what": "suggestions (tests) on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-31T10:48:33Z",
@@ -74461,9 +74461,9 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2026-12-31T11:18:21Z",
-    "last_area": "ui",
-    "last_run": "2026-12-31T11:10:35Z",
+    "idle_since": "2026-12-31T11:21:41Z",
+    "last_area": "tests",
+    "last_run": "2026-12-31T11:21:41Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -74476,9 +74476,18 @@
         "rejudge": [],
         "run_id": "52953972315",
         "taken_asks": []
+      },
+      "2": {
+        "area": "tests",
+        "count": 4,
+        "last_run": "2026-12-31T11:21:41Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:5027a4d9-1798716052",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-31T11:10:35Z",
+    "survey_on_at": "2026-12-31T11:21:41Z",
     "taken_asks": []
   },
   "usage": null,
