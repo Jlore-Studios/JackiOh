@@ -14606,6 +14606,25 @@
         "why": "no hard line holds: a string constant moved within apps/web, four small client files and two test tables, no engine, AI, migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10448,
+          10367,
+          10340,
+          10328,
+          10327,
+          10311,
+          9671
+        ],
+        "building": [
+          9671
+        ],
+        "ends": "2026-12-31T08:08:50Z",
+        "paths": [
+          "apps/web/src/i18n/i18n.test.ts"
+        ],
+        "since": "2026-12-31T06:08:50Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-31T06:01:47Z",
