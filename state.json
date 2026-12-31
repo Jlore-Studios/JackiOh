@@ -45396,9 +45396,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T11:22:40Z",
+    "at": "2026-12-31T11:23:31Z",
     "url": "",
-    "what": "suggestions (battlegrounds) on muse-3"
+    "what": "suggestions (rules) on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-31T10:48:33Z",
@@ -74463,9 +74463,9 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2026-12-31T11:22:40Z",
-    "last_area": "battlegrounds",
-    "last_run": "2026-12-31T11:22:40Z",
+    "idle_since": "2026-12-31T11:23:31Z",
+    "last_area": "rules",
+    "last_run": "2026-12-31T11:23:31Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -74496,9 +74496,18 @@
         "rejudge": [],
         "run_id": "52955658957",
         "taken_asks": []
+      },
+      "4": {
+        "area": "rules",
+        "count": 4,
+        "last_run": "2026-12-31T11:23:31Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:115ff37d-1798716173",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-31T11:22:40Z",
+    "survey_on_at": "2026-12-31T11:23:31Z",
     "taken_asks": []
   },
   "usage": null,
