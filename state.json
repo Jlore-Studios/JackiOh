@@ -17164,7 +17164,8 @@
     "10563": {
       "owner": "muse-2",
       "owner_since": "2026-12-31T11:49:15Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8286": {
       "action": "build",
@@ -72136,13 +72137,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T19:11:35Z",
-        "number": 7081,
-        "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T17:15:52Z",
         "number": 7056,
         "title": "Patch: concurrent queue-population polls share one count",
@@ -73532,6 +73526,13 @@
         "at": "2026-12-31T11:49:21Z",
         "number": 10562,
         "title": "Patch: the perf suite pins its Battlegrounds lobbies and Jlards games",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T11:49:31Z",
+        "number": 10563,
+        "title": "Patch: the Battlegrounds fuzz forges the refusals its target-carrying actions owe",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
