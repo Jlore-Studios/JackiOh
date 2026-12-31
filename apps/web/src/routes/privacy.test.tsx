@@ -62,7 +62,7 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   // Casual and of an unranked Battlegrounds lobby.
   "2026-12-31/2026-12-31": "b29474851831ed00b747079ec4d33e3d3e30922c8b5913dc2f357b97c1a7e45b",
   // R10222000: players sign in with a Jlore Studios account, whose own terms and policy both pages name.
-  "2027-01-01/2027-01-01": "f720cc1180a8712bdd4a561610c74589e1e301db952e8154cebaf01702510521",
+  "2027-01-01/2027-01-01": "823112a5015cbb239246cf0f6da5baddb58509a67fc8fd25c6d22f5d1a081114",
 };
 
 /**
@@ -132,6 +132,11 @@ describe("the privacy policy", () => {
     expect(region("What we collect")).toHaveTextContent(`confirmation that you’re ${age} or older`);
     expect(region("Children")).toHaveTextContent(`You must be ${age} or older to have an account.`);
     expect(page.textContent).not.toMatch(/date of birth|month and year/);
+  });
+
+  it("R10222009 the policy says what is kept of a banned player who leaves, and for how long", () => {
+    render(<PrivacyRoute />);
+    expect(region("How long")).toHaveTextContent("we keep a fingerprint of your account number and email address for up to five years");
   });
 
   it("R10222000 R10222004 both pages lead to the Jlore Studios login's own, and the policy says what each deletion takes", () => {
