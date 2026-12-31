@@ -1942,7 +1942,6 @@
   "Numbers": "數字",
   "Answers": "選項",
   "Right answers in a row: {count}": "連續答對：{count}題",
-  "Time left: {seconds}": "剩餘時間：{seconds}",
   "Stop": "停止",
   "Choose {range}: {count} chosen": "選擇{range}：已選{count}項",
   "The board this leaves: {board}": "此選擇留下的場面：{board}",

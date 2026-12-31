@@ -1942,7 +1942,6 @@
   "Numbers": "숫자",
   "Answers": "답",
   "Right answers in a row: {count}": "연속 정답: {count}",
-  "Time left: {seconds}": "남은 시간: {seconds}",
   "Stop": "그만하기",
   "Choose {range}: {count} chosen": "{range} 고르기: {count} 고름",
   "The board this leaves: {board}": "이 선택 후 남는 보드: {board}",

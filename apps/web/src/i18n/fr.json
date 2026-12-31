@@ -2025,7 +2025,6 @@
   "Numbers": "Nombres",
   "Answers": "Réponses",
   "Right answers in a row: {count}": "Bonnes réponses d'affilée : {count}",
-  "Time left: {seconds}": "Temps restant : {seconds}",
   "Stop": "Arrêter",
   "Choose {range}: {count} chosen": "Choisis {range} (sélection : {count})",
   "The board this leaves: {board}": "Le plateau que ça laisse : {board}",
