@@ -10914,6 +10914,7 @@
     "10406": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-30T15:28:50Z",
         "difficulty": "hard",
