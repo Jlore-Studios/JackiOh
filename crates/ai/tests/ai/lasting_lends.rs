@@ -109,7 +109,6 @@ fn r9091000_the_mandate_counts_what_it_sets_each_unit_in_hand_to() {
     close(against, gain((9, 9), (4, 4)));
     assert!(against < 0.0);
 
-    // The last one made has the last word.
     let two = after(&[radiant(MANDATE), json!(MANDATE)], &[json!(SMALL)]);
     close(read_adds(two.state(), AI), gain((2, 3), (4, 4)));
 
@@ -126,7 +125,6 @@ fn r9091000_the_mandate_counts_what_it_sets_each_unit_in_hand_to() {
 fn r9091000_the_hand_reading_matches_what_the_engine_does_on_landing() {
     let immune = "stand-in (1) 2/3 Immune to Spells";
     let indestructible = "stand-in (1) 2/3 Indestructible";
-    // The Unit, whether it is made Vanilla, and whether the Mandate and the Doctrine each reach it.
     let cases = [
         (SMALL, false, true, true),
         (SMALL, true, true, false),
@@ -188,7 +186,6 @@ fn r9091000_a_doctrine_and_platebreaker_count_the_keyword_once() {
     }
     let s = after(&[radiant(PLATEBREAKER)], &hand);
     close(read_adds(s.state(), AI), 2.0 * share * AI_EVAL.keyword.pierce);
-    // Charge this turn is no rest-of-game lend.
     let s = after(&[json!(LAST_LAP)], &hand);
     close(read_adds(s.state(), AI), 0.0);
 }

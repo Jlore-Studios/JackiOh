@@ -358,7 +358,6 @@ mod r5236000_one_counter_spent_by_each_use {
             1,
             "the use is reported on the Durability counter"
         );
-        // The other Activate spends the same counter.
         s.activate(id.as_str(), json!({ "ability": RIGHT }));
         assert_eq!(left(&s, &id), Some(SHARED_DURABILITY - 2));
         let shown: Vec<Option<i32>> = views(&s, &id).iter().map(|view| view.durability_left).collect();
@@ -826,7 +825,6 @@ mod r5236006_core_79_twinspell {
         s.expect_in_zone(&twin, "graveyard");
         assert!(!destroyed(s.last_events(), &twin.id), "no death");
         assert_eq!(s.state().counters.destroyed, 0);
-        // The next Spell resolves twice: two Coins' mana.
         s.play(COIN, json!({}));
         s.expect_mana(P1, MAX_MANA - TWINSPELL_COST + 2);
     }

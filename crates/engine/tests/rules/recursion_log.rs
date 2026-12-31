@@ -69,13 +69,11 @@ fn r4589000_plays_and_unit_deaths_are_logged() {
         "the Unit that died under p1 is logged"
     );
     assert!(!log.deaths[0].radiant, "it died on its base face");
-    // The first write opens both logs.
     let other = s.state().players[P2]
         .recursion
         .clone()
         .expect("p2's log opens too");
     assert!(other.played.is_empty() && other.deaths.is_empty());
-    // The reads match the log.
     assert_eq!(played_this_game(s.state(), P1).len(), 1);
     assert_eq!(deaths_this_game(s.state(), P1).len(), 1);
     assert_eq!(deaths_this_turn(s.state(), P1).len(), 1);

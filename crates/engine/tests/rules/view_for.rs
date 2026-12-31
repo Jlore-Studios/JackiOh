@@ -252,7 +252,6 @@ mod view_for_10_8_m3_t6 {
         ];
         assert_eq!(their_hand.len(), HAND_CAP as usize);
 
-        // Public cards too, or an empty view passes.
         let my_hand = in_hand(&mut state, &plain.id, P1, 3);
         let their_unit = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let their_field = put_at(&mut state, &d.public_field.id, slot(P2, Row::Backrow, 3));
@@ -583,7 +582,6 @@ mod view_for_10_8_m3_t6 {
         let mut state = game("r33-steal");
         let hidden = put_at(&mut state, &d.secret_trap.id, slot(P2, Row::Backrow, 1));
 
-        // Before the steal.
         expect_match(
             &json_of(view_for(&state, P2))["you"]["backrow"][0],
             json!({ "faceDown": false, "defId": d.secret_trap.id }),
@@ -616,7 +614,6 @@ mod view_for_10_8_m3_t6 {
             json_of(view_for(&state, P2))["opponent"]["backrow"][0],
             json!({ "faceDown": true, "cost": 1 })
         );
-        // The old controller sees nothing.
         assert!(!serialized(&view_for(&state, P2)).contains(&quoted(&d.secret_trap.id)));
         assert!(!serialized(&view_for(&state, P2)).contains(&quoted(&hidden.id)));
     }
@@ -789,7 +786,6 @@ mod view_for_10_8_m3_t6 {
                 assert!(entry["unit"].get("beneath").is_none());
             }
         }
-        // A pile of one has no list.
         let mut alone = game("stack-alone");
         unit_pile(&mut alone, &[&d.stack_top.id]);
         assert!(p2_unit_seen_by(&alone, P1).get("beneath").is_none());
@@ -1022,7 +1018,6 @@ mod view_for_10_8_m3_t6 {
             drawn_for(&state, P1, P2),
             json!({ "type": "drawn", "player": "p2", "instanceId": HIDDEN_ID, "defId": HIDDEN_ID })
         );
-        // p1's own draw is never redacted.
         assert_eq!(
             drawn_for(&state, P1, P1),
             json!({ "type": "drawn", "player": "p1", "instanceId": mine.id, "defId": mine.def_id })
@@ -1046,7 +1041,6 @@ mod view_for_10_8_m3_t6 {
             json!({ "type": "drawn", "player": "p2", "instanceId": theirs.id, "defId": theirs.def_id })
         );
 
-        // A unit bounced into the enemy hand stops reading.
         let mut bounced = state.players.p2.units[0]
             .take()
             .and_then(|mut pile| {
@@ -1280,7 +1274,6 @@ mod r169_view_for_player_modifiers_10_1_10_3_modifier_changed {
             "(4)+ Cost cards cost (2) less (next turn)"
         );
 
-        // p1's next turn: the discount bites.
         state.turn += 2;
         assert_eq!(
             view_for(&state, P1).you.modifiers[0].label,
@@ -1397,7 +1390,6 @@ mod r2646000_prompt_source {
     fn r2646000_the_chooser_reads_a_visible_asking_card() {
         let d = defs();
 
-        // A public card: the other seat's graveyard.
         let mut state = game("source-public");
         let card = put_in_pile(&mut state, &d.public_field.id, P2, ZoneName::Graveyard);
         ask(&mut state, P1, asked_by(&card));
@@ -1409,7 +1401,6 @@ mod r2646000_prompt_source {
         assert!(!other.contains("sourceDefId"));
         assert!(!other.contains("sourceRadiant"));
 
-        // The chooser may read its own hand.
         let mut state = game("source-own-hand");
         let card = in_hand(&mut state, &d.secret_hand[0].id, P1, 1).remove(0);
         ask(&mut state, P1, asked_by(&card));
@@ -1442,13 +1433,11 @@ mod r2646000_prompt_source {
     fn r2646000_no_card_no_source() {
         let d = defs();
 
-        // A prompt no card opened.
         let mut state = game("source-none");
         ask(&mut state, P1, inert_resume());
         let own = own_options(&view_for(&state, P1));
         assert_eq!((own.source_def_id, own.source_radiant), (None, None));
 
-        // A card the state no longer holds.
         let mut state = game("source-gone");
         let card = put_in_pile(&mut state, &d.public_field.id, P2, ZoneName::Graveyard);
         state.players[P2].graveyard.clear();
@@ -1589,7 +1578,6 @@ mod r2739000_the_other_seats_option_count {
         );
         assert_eq!(seen_by_p2(&state)["optionCount"], json!(4));
 
-        // Past the limit, the other seat today's notice.
         let mut state = game("count-mode-long");
         let card = public_asker(&mut state, &d);
         let long: Vec<String> = (0..=PROMPT_CARD_OPTION_LIMIT)
@@ -1631,7 +1619,6 @@ mod r2739000_the_other_seats_option_count {
         );
         assert_eq!(seen_by_p2(&state), bare);
 
-        // A pick from the chooser's hand, as a `hand` prompt and a Discover.
         for kind in [PromptKind::Hand, PromptKind::Discover] {
             let mut state = game("count-hand");
             let card = public_asker(&mut state, &d);
@@ -1646,7 +1633,6 @@ mod r2739000_the_other_seats_option_count {
             assert_eq!(seen_by_p2(&state), bare, "{kind:?}");
         }
 
-        // A prompt no card asked.
         let mut state = game("count-no-asker");
         ask(
             &mut state,

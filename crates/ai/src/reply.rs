@@ -27,7 +27,7 @@ use crate::candidates::{
     Blow, Exchange, Side, blow, candidate_actions_in, cleaved_neighbours, exchange, front_value, side_of,
     wall_switches,
 };
-use crate::config::{AI_EVAL, AI_GUESS_SEED, AI_REPLY, EvalWeights};
+use crate::config::{AI_ACTIVATION_PROBE_ANSWERS, AI_EVAL, AI_GUESS_SEED, AI_REPLY, EvalWeights};
 use crate::crits::{StrikeRead, chance_crit_odds, doubled, pending_rider_keywords};
 use crate::evaluate::{
     NextSwing, Prices, coming_mana, evaluate_priced, float_credit, heal_converted, heal_worth,
@@ -36,7 +36,7 @@ use crate::evaluate::{
 use crate::lethal::{deft_ready_switch, ready_gap};
 use crate::simulate::{
     AnswersTried, LineStatus, SimStep, best_auto_answer, charge_announced, line_status, note_sim_panic,
-    own_prompt_answered, ranks_every_card, simulate, surcharge_nodes,
+    own_prompt_answered, ranks_every_card, simulate, surcharge_nodes, unspent_price,
 };
 use crate::types::{NodeCounter, StoppedBy};
 use jackioh_engine::combat::sweep_weight;
@@ -743,7 +743,9 @@ fn reduce_for(
     match catch_unwind(AssertUnwindSafe(|| reduce_unpiloted(state, &action))) {
         Ok(next) if next.error.is_none() => {
             charge_announced(counter, state, &action.body, &next);
-            Some(Ok(next.state))
+            let mut after = next.state;
+            crate::jlards::settle_deal(&mut after, &next.events, actor);
+            Some(Ok(after))
         }
         Ok(next) => Some(Err(next.error.unwrap_or_default())),
         Err(payload) => Some(Err(note_sim_panic(counter, payload.as_ref()))),
@@ -878,8 +880,8 @@ fn best_try(
     best_try_answering(state, opp, tries, at_close, false, counter, prices)
 }
 
-/// `best_try`, and with `answer_own` (R5678000) a try that leaves `opp`'s own prompt open is judged at
-/// its best answer (`best_auto_answer`, one node an answer).
+/// `best_try`, and with `answer_own` (R5678000) a try that leaves `opp`'s own prompt open is judged at its best
+/// answers (`best_auto_answer`, one node an answer), up to `AI_ACTIVATION_PROBE_ANSWERS` prompts one after another.
 fn best_try_answering(
     state: &GameState,
     opp: PlayerId,
@@ -902,23 +904,23 @@ fn best_try_answering(
         if surcharge > 0 && counter.used() + 1 + surcharge > counter.limit() {
             return Known::Cut;
         }
-        let next = match simulate(state, opp, action, counter, prices) {
+        let mut step = simulate(state, opp, action, counter, prices);
+        for _ in 0..if answer_own {
+            AI_ACTIVATION_PROBE_ANSWERS
+        } else {
+            0
+        } {
+            let Some(Ok(open)) = &step else { break };
+            let asked = open.pending.as_ref().map(|pending| pending.player_id);
+            if asked != Some(opp) {
+                break;
+            }
+            step = best_auto_answer(open, opp, AnswersTried::Drawn, counter, "probe", prices);
+        }
+        let next = match step {
             None => return Known::Cut,
             Some(Err(_)) => continue,
             Some(Ok(next)) => next,
-        };
-        let own_prompt = next
-            .pending
-            .as_ref()
-            .is_some_and(|pending| pending.player_id == opp);
-        let next = if answer_own && own_prompt {
-            match best_auto_answer(&next, opp, AnswersTried::Drawn, counter, "probe", prices) {
-                None => return Known::Cut,
-                Some(Err(_)) => continue,
-                Some(Ok(answered)) => answered,
-            }
-        } else {
-            next
         };
         if next
             .result
@@ -1472,7 +1474,7 @@ fn replied_score(end: &GameState, after: &GameState, seat: PlayerId, unspent: i3
     } else {
         0.0
     };
-    evaluate_priced(after, seat, next, &AI_EVAL, prices) + spent - AI_EVAL.unspent_mana * f64::from(unspent)
+    evaluate_priced(after, seat, next, &AI_EVAL, prices) + spent - unspent_price(end) * f64::from(unspent)
         + float_credit(end, seat, unspent, &AI_EVAL)
 }
 

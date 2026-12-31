@@ -49,6 +49,8 @@ export function drawRevealEntries(
   }
   if (shown.size === 0) return [...entries];
   return entries.map((entry) => {
+    // Jlore Jlards' end-of-turn draw flies to the hand as chips (jlards/HandDeal.tsx), all of it in about a second.
+    if (entry.deal !== undefined) return entry;
     const ids = entry.events.flatMap((event) => (event.type === "drawn" && shown.has(event) ? [event.instanceId] : []));
     return ids.length === 0 || entry.durationMs <= 0 ? entry : { ...entry, drawReveal: ids };
   });

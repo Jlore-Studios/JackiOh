@@ -134,7 +134,6 @@ describe("R3404000 Meditative Alt art restaged", () => {
       expect(levelsOn(id, "alt-art"), id).toEqual(ladderOf("alt-art"));
       for (const level of ladderOf("alt-art")) expect(artPictureOf(level, def(id).set), `${id} ${level}`).toBe("alt");
       expect(scene.family, id).toBe("meditative");
-      // No recipe, normal or alt, is another's.
       const key = JSON.stringify(scene);
       expect(seen.get(key), `${id} draws ${seen.get(key) ?? ""}'s recipe`).toBeUndefined();
       seen.set(key, `${id}#alt`);
@@ -148,7 +147,6 @@ describe("R3404000 Meditative Alt art restaged", () => {
       const scene = alt(id);
       const was = normal(id);
       const subject = new Set((scene.layers.subject ?? []).map((placed) => placed.part));
-      // Every subject layer holds a part, or the scene a figure.
       expect(subject.size > 0 || scene.figure !== undefined, id).toBe(true);
       // A Unit drawn as a person stays that person.
       if (def(id).type === "Unit" && was.figure !== undefined) expect(scene.figure, id).toBeDefined();
@@ -158,7 +156,6 @@ describe("R3404000 Meditative Alt art restaged", () => {
         const { head, outfit, skin } = scene.figure.look;
         expect([head, outfit, skin], id).toEqual([was.figure.look.head, was.figure.look.outfit, was.figure.look.skin]);
       }
-      // A subject that is a part stays that part, the first of them placed first.
       const kept = KEPT_SUBJECT[id] ?? [];
       for (const part of kept) {
         expect(partsOf(was).has(part), `${id}: ${part} in the normal picture`).toBe(true);

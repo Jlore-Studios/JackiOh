@@ -139,7 +139,6 @@ mod tests {
 
             s.play(ID, json!({ "zone": 2 }));
 
-            // All three others, no more: the hand and the library are never in scope.
             let mut degraded = degraded_ids(&s);
             degraded.sort();
             let mut want = others.clone();
@@ -209,8 +208,6 @@ mod tests {
 
             s.play(ID, json!({ "zone": 2 }));
 
-            // p1's unit, p2's unit and p2's backrow card, no more: the hand and the library are never in
-            // scope.
             let mut destroyed = destroyed_ids(&s);
             destroyed.sort();
             let mut want = others.clone();

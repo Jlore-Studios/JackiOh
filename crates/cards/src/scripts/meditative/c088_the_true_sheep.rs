@@ -185,7 +185,6 @@ mod tests {
                         "vaingloriousplus-016",
                     ]
                 );
-                // `false` forbids them.
                 let without = jackioh_engine::catalog::query(&CatalogQueryArgs {
                     tribute: Some(false),
                     ..CatalogQueryArgs::default()

@@ -95,6 +95,9 @@ export const TRIBES: Readonly<Record<BgTribe, () => string>> = {
   All: () => t("Counts as every tribe"),
 };
 
+/** The Fleet beside a Starship Piece's own meaning, which says the rest (#10354). */
+const FLEET_OF_PIECES = (): string => t("Ships, many of them parts of a Starship");
+
 const SECTION = "§18.3";
 
 function entryOf(id: string, label: string, rule: string): GlossaryEntry {
@@ -150,7 +153,8 @@ export function withModeTerms(face: FaceModel, found: BgCardEntry, named: readon
     return rule === undefined ? [] : [entryOf(id, termWord(id), rule())];
   });
   const cards = named.map(({ id, label, rule }) => entryOf(id, label, rule));
-  const tribes = made.tagChips.map(({ tag, full }) => entryOf(tag, full, TRIBES[tag as BgTribe]()));
+  const piece = made.glossary.some(({ id }) => id === "Starship Piece");
+  const tribes = made.tagChips.map(({ tag, full }) => entryOf(tag, full, (piece && tag === "Fleet" ? FLEET_OF_PIECES : TRIBES[tag as BgTribe])()));
   return { ...made, glossary: [...made.glossary, ...own, ...cards, ...tribes] };
 }
 

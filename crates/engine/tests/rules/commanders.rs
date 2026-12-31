@@ -105,7 +105,6 @@ fn r4594001_a_guarded_face_down_card_survives_any_destroy() {
         settle(&mut state);
         live(&state, &facedown.id);
     }
-    // A face-up card has no guard: it dies.
     destroy_instance(&mut state, &faceup.id, P2);
     settle(&mut state);
     assert!(
@@ -127,7 +126,6 @@ fn r4594002_units_attack_this_turn_reaches_later_units_and_expires() {
     // A Unit arriving after the lend gets it.
     let unit = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
     assert_eq!(unit_view(&state, &live(&state, &unit.id)).attack, 2 + 2);
-    // The cleanup takes it back.
     with_sink(&mut state, |sink| expire_modifiers(sink, P1));
     assert_eq!(unit_view(&state, &live(&state, &unit.id)).attack, 2);
 }
@@ -143,14 +141,12 @@ fn r4594002_a_spells_lend_passes_immune_to_spells_by() {
     // A non-Spell lend reaches a Unit Immune to Spells (R4508000).
     run_effect(&mut state, give_units_attack(json_as(json!({ "amount": 2 }))), P1);
     assert_eq!(unit_view(&state, &live(&state, &immune.id)).attack, 2 + 2);
-    // A Spell's this-turn lend passes it by.
     let spell = in_hand(&mut state, &bolt.id, P1, 1).remove(0);
     with_sink(&mut state, |sink| {
         let mut ctx = make_context(sink, Some(&spell), by(P1));
         (give_units_attack_this_turn(json_as(json!({ "amount": 3 }))).apply)(&mut ctx);
     });
     assert_eq!(unit_view(&state, &live(&state, &immune.id)).attack, 2 + 2);
-    // So does a Spell's keyword lend.
     let spell = in_hand(&mut state, &bolt.id, P1, 1).remove(0);
     with_sink(&mut state, |sink| {
         let mut ctx = make_context(sink, Some(&spell), by(P1));
@@ -197,7 +193,6 @@ fn r4594005_deaths_are_logged_by_controller() {
     assert_eq!(mine_log[0].turn, state.turn);
     assert_eq!(mine_log[1].def_id, token_def().id);
     assert_eq!(deaths_this_game(&state, P2).len(), 1);
-    // A discard is no death.
     let hand = in_hand(&mut state, &grunt.id, P1, 1).remove(0);
     let player = &mut state.players[P1];
     let at = player

@@ -22,6 +22,11 @@ describe("Board fallback turn clock", () => {
     expect(node?.textContent).not.toContain("-");
   });
 
+  it("clockMs 65_000 renders 1:05", () => {
+    const container = renderBoard(baseView({ clockMs: 65_000 }));
+    expect(container.querySelector(".turn-mechanism-clock")?.textContent).toBe("1:05");
+  });
+
   it("clockMs null renders nothing", () => {
     const container = renderBoard(baseView({ clockMs: null }));
     expect(container.querySelector(".turn-mechanism-clock")).toBeNull();

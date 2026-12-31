@@ -195,7 +195,6 @@ mod cards_in_scope {
                 &scope(json!({ "side": "self", "rows": ["units", "backrow"] })),
             ))
         });
-        // Rows walk in order given: unit lanes, then backrow lanes.
         assert_eq!(found, vec![unit.id, backrow.id]);
     }
 
@@ -556,7 +555,6 @@ mod r3806001_a_hand_pick_put_away_by_its_own_run {
         let mut state = game();
         let card = in_hand(&mut state, &human().id, P1, 1).remove(0);
         run_on(&mut state, &card.id, vec![discard(DiscardArgs::default())]);
-        // A later run (a graveyard pick's) still finds it.
         let found = with_ctx(&mut state, None, |ctx| {
             ctx.targets = vec![Selection::Instance {
                 instance_id: card.id.clone(),

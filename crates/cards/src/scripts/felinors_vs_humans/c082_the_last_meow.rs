@@ -431,7 +431,6 @@ mod tests {
             nuke_and_pass(&mut s);
             assert!(s.state().result.is_none());
             assert_eq!(board(&s), shrunk());
-            // The 2/2s summon nothing: the last one's death loses p1 the game.
             s.play(PLAGUE_NUKE, json!({}));
             let result = must(s.state().result, "the game is over");
             assert_eq!(result.winner, Winner::P2);
@@ -499,7 +498,6 @@ mod tests {
             }
             assert!(s.state().result.is_none());
             assert_eq!(board(&s), shrunk());
-            // The 1/1s summon nothing: the last one's death loses p1 the game.
             s.play(PLAGUE_NUKE, json!({}));
             let result = must(s.state().result, "the game is over");
             assert_eq!(result.winner, Winner::P2);

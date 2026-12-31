@@ -82,7 +82,6 @@ describe("R2795000 Classic+'s Flourishes", () => {
     const rings = cues.flatMap((cue) => (cue.kind === "ring" && cue.preset === "arcane" && at(cue).startsWith("zone-") ? [`${at(cue)}@${String(cue.delayMs)}`] : []));
     // At D 400: from the entry's start, FX_ROLLBACK_STEP (32 ms) between lanes, lane 5 first (#3399 moved it up from Travel).
     expect(rings).toEqual([5, 4, 3, 2, 1].flatMap((lane, k) => ["you", "opponent"].map((side) => `${testid.zone(side as "you" | "opponent", "units", lane)}@${String(32 * k)}`)));
-    // The heroes glint a step after lane 1.
     const glint = Math.round(LANES.length * FX_ROLLBACK_STEP * 400);
     const glints = cues.filter((cue) => cue.kind === "burst" && cue.preset === "sparkle" && cue.delayMs === glint).map(at);
     expect(glints).toEqual([testid.hero("you"), testid.hero("opponent")]);

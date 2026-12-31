@@ -1,6 +1,7 @@
 //! SPEC §8.11 TG #20 Recruitment Posters (R387, R1420, R2194001, R2199004, R60, §2.4).
 //! `start_of_turn` with C+ #75.1's set-named pool: a pool naming a set draws from it, shipped or not,
-//! snapshots #41–#60 included. Tokens and this card are left out (R387, R2199004). One match-rng pick (R60);
+//! snapshots #41–#60 included. Tokens and this card are left out (R387, R2199004, R10343001, R767000, R68, R4, R74).
+//! One match-rng pick (R60);
 //! a full hand burns it (§2.4).
 
 use jackioh_engine::effects::add_random_from_catalog;

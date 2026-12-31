@@ -385,7 +385,6 @@ pub(crate) mod tests {
         names_its_fruits_once_played(ID, 2, true);
     }
 
-    /// R7600000: in a hand the opponent reads no `copies` and no Fruit.
     #[test]
     fn r7600000_in_hand_the_opponent_reads_no_copies_and_no_fruit() {
         for radiant in [false, true] {
@@ -433,7 +432,7 @@ pub(crate) mod tests {
     }
 
     /// R6216002: its caster's next-refresh rider once the Smoothie `id`, drawn and filled, is played: its
-    /// record pointed at Three Grapes, which asks no target, or (`filled` false) taken off.
+    /// record pointed at Two Grapes, which asks no target, or (`filled` false) taken off.
     pub(crate) fn rider_after_play(id: &str, seed: &str, filled: bool, radiant: bool) -> i32 {
         const THREE_GRAPES: &str = "classicplus-065";
         let key = jackioh_engine::subsystems::unit_text::UNIT_TEXT_KEY;

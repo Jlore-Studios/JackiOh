@@ -57,7 +57,7 @@ Traps, the lanes and Radiant are JackiOh's.
 | Heroes | Yes, with hero powers: pick 1 of 4, about 16 at launch, beside the augments |
 | Bots | Unmarked, as on the ranked ladder: the Terms say so, nothing in a ranked lobby or on the leaderboard does |
 | Tribes | Five, the same five in every game, 2 or 3 of them made for Battlegrounds; existing cards may be tagged |
-| Release | Merged closed: off in production, on in staging, until the owner has played it and says open |
+| Release | Merged closed: off in production, on in staging, until the owner says open, which was 2026-12-30 |
 | The bot's priority | `priority:medium` |
 | Rewards | Ranked pays by place, top 4 as a win at the ladder's rates, under the same daily cap. Custom lobbies pay nothing |
 | Statistics | A page of its own, from people's ranked games; no gather lane |
@@ -285,23 +285,23 @@ actions, since the shop's actions are free to repeat. Custom lobbies pay nothing
 | New cards and rewrites | the `Battlegrounds` set: `crates/cards/src/scripts/battlegrounds/` |
 | The lobby, the socket `/ws/battlegrounds`, the queue, ratings, statistics | `crates/server/src/battlegrounds/`, tables `battlegrounds_*` |
 | The screens | `apps/web/src/battlegrounds/`, a lazy chunk |
-| The simulator | `cargo jackioh battlegrounds sim` |
+| The simulator, and its fuzz driver | `cargo jackioh battlegrounds sim`, `cargo jackioh battlegrounds fuzz` |
 
 A lobby is one in-memory actor holding one `BgState`, as a match is. Its state is saved as each phase ends and at the server's drain, so a
 deploy resumes it from there; if the new build no longer has a card it holds, the game is voided and rates nobody.
 
 ## BG17. The switch, and opening
 
-`BATTLEGROUNDS` is an environment variable of the server, `on` in staging's vars and `off` in production's (`wrangler.jsonc`), as
+`BATTLEGROUNDS` is an environment variable of the server, `on` in staging's vars and in production's (`wrangler.jsonc`), as
 `LADDER_BOTS` is. Off, every route and the socket answer 404, and the client, which asks the server, shows no door. Dev and e2e builds have it on.
-Opening production is a part of its own, and it waits for the owner's word. It is four things in one change:
+The owner opened production on 2026-12-30 (R10449000, issue #10449). It was four things in one change:
 
-1. That line, turned `on`.
-2. The Terms' "AI opponents" section (`apps/web/src/routes/terms.tsx`) saying that a seat in a ranked lobby may be an AI's, with the Terms'
+1. That line, turned `on`. Turned `off`, it closes the mode again, and the scan of step 3 then wants the note back in `held/`.
+2. The Terms' "AI opponents" section (`apps/web/src/routes/terms.tsx`) saying that a ranked lobby may seat AI opponents, with the Terms'
    version moved. A scan fails the line without the words (R9257005).
-3. The patch note, moved from `crates/cards/patches/held/battlegrounds.json` to `crates/cards/patches/pending/`. It waits there because
+3. The patch note, moved from `crates/cards/patches/held/battlegrounds.json` to `crates/cards/patches/pending/`. It waited there because
    `patches ship` ships whatever is pending, and a scan fails the line without the move (R9265001).
-4. The owner naming #9248 in `SYSTEM_RELEASES` (`crates/tools/src/classify.rs`), which the note claims and `patches check` asks for (R2529000).
+4. #9248 named in `SYSTEM_RELEASES` (`crates/tools/src/classify.rs`), which the note claims and `patches check` asks for (R2529000).
 
 The server's delay to its database, the `medianMs` of the `db.round_trip` line it logs as it starts, was measured on 2026-12-28: 28 to
 59 ms over five starts of staging and 15 ms at one start of production. A ranked game's last two players see their places once its end is

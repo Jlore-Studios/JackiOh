@@ -250,26 +250,31 @@ describe("#1308 the pack-opening scene", () => {
     cy.get(ts(packTestid.slot(0))).should("have.attr", "data-rarity", "Mythic");
   });
 
-  it("R5572000 a Common pack and a Mythic pack carry their best on the scene and the seam", () => {
+  it("R5572000 a Common pack and a Mythic pack light the seam over the same neutral backdrop", () => {
     cy.clock();
     const common: OpenedPackResponse = {
       ...openedPack(),
       slots: openedPack().slots.map((slot) => ({ ...slot, rarity: "Common" as const, grant: { kind: "card" } as const })),
     };
-    cy.mount(
-      <PackScene
-        pack="Core"
-        opened={common}
-        busy={false}
-        error={null}
-        left={0}
-        batch={[]}
-        onTear={() => undefined}
-        onNext={() => undefined}
-        onClose={() => undefined}
-      />,
-    );
-    cy.get(ts(packTestid.scene)).should("have.attr", "data-best", "Common");
+    // The three layers of the backdrop: the scene, the room's wall and the dimming over it.
+    const backdrop = (then: (colors: string[]) => void): void => {
+      cy.get(ts(packTestid.scene)).should("exist");
+      cy.document().then((doc) => {
+        const win = doc.defaultView!;
+        const style = (selector: string): CSSStyleDeclaration => win.getComputedStyle(doc.querySelector(selector)!);
+        then([
+          style(ts(packTestid.scene)).backgroundColor,
+          style(".pack-room__stone").fill,
+          style(".pack-room__dim").backgroundColor,
+        ]);
+      });
+    };
+    let commonBackdrop: string[] = [];
+    mountScene(common);
+    cy.get(ts(packTestid.pack)).should("have.attr", "data-best", "Common");
+    backdrop((colors) => {
+      commonBackdrop = colors;
+    });
     // A browser's computed custom property has its var() substituted, so the seam is held to the token's own color.
     cy.get(ts(packTestid.object)).should(($object) => {
       const doc = $object[0]!.ownerDocument;
@@ -282,23 +287,19 @@ describe("#1308 the pack-opening scene", () => {
     cy.tick(PACK_TEAR_MS);
     cy.get(ts(packTestid.slots)).should("exist");
 
-    cy.mount(
-      <PackScene
-        pack="Core"
-        opened={openedPack()}
-        busy={false}
-        error={null}
-        left={0}
-        batch={[]}
-        onTear={() => undefined}
-        onNext={() => undefined}
-        onClose={() => undefined}
-      />,
-    );
-    cy.get(ts(packTestid.scene)).should("have.attr", "data-best", "Mythic");
+    mountScene(openedPack());
+    cy.get(ts(packTestid.pack)).should("have.attr", "data-best", "Mythic");
+    backdrop((colors) => {
+      expect(colors, "a Mythic pack's backdrop is a Common one's").to.deep.equal(commonBackdrop);
+    });
     cy.get(ts(packTestid.object)).should(($object) => {
       const win = $object[0]!.ownerDocument.defaultView!;
       expect(win.getComputedStyle($object[0]!).getPropertyValue("--tear-glow").trim()).to.contain("linear-gradient");
+    });
+
+    mountScene(null);
+    backdrop((colors) => {
+      expect(colors, "and both are an unanswered pack's").to.deep.equal(commonBackdrop);
     });
   });
 

@@ -172,7 +172,6 @@ mod tests {
             s.play(FILLER, json!({}));
             assert_eq!(crate::preview_seen(&s, P1, &id), shown(1));
             s.end_turn();
-            // On the opponent's turn, what its controller's end remembered.
             assert_eq!(crate::preview_seen(&s, P2, &id), shown(1));
             s.end_turn();
             assert_eq!(crate::preview_seen(&s, P1, &id), shown(0));

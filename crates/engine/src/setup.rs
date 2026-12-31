@@ -157,6 +157,14 @@ const SUSPENDED_CAST_KEY: &str = "@suspendedCast";
 
 /// §2.1: deal, then open both mulligans (R265).
 pub fn begin_setup(sink: &mut EngineSink) {
+    // §19.1: no mulligan, and the hands cast what casts on draw at once.
+    if crate::jlards::is_jlards(sink.state) {
+        crate::jlards::turn::deal_opening(sink);
+        deal_coins(sink);
+        clear_return_flags(sink.state);
+        start_turn(sink, PLAYER_IDS[0]);
+        return;
+    }
     deal_from(sink, 0);
 }
 

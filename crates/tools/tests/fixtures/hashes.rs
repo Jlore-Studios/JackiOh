@@ -6,22 +6,22 @@
 //! fixture itself, on a deliberate rules change, as the engine testkit's `HOTSEAT_HASH` is.
 
 /// The handicapped wave's seed, the `--seeds` range `golden record` regenerates the fixture with.
-pub const HANDICAP_SEED: &str = "226";
+pub const HANDICAP_SEED: &str = "224";
 
 /// The handicapped record's final state hash, which `golden check`, `replay-check` and `replay` all fold to.
-pub const HANDICAP_HASH: &str = "2495d981";
+pub const HANDICAP_HASH: &str = "636750ca";
 
 /// The dungeon-fight record's seed (`RUN_START_FIXTURE_SEED` in the bin).
 pub const RUN_START_SEED: &str = "32";
 
 /// The state hash the dungeon-fight record ends on.
-pub const RUN_START_HASH: &str = "72ccb5fe";
+pub const RUN_START_HASH: &str = "1a73769f";
 
 /// The seed the dealt, last-boards, Glitch-boards, Core, Classic and Meditative records share.
 pub const START_FIXTURE_SEED: &str = "58";
 
 /// The Stinkyscape format record's seed.
-pub const STINKYSCAPE_FIXTURE_SEED: &str = "57";
+pub const STINKYSCAPE_FIXTURE_SEED: &str = "92";
 
 /// The Vainglorious format record's seed.
 pub const VAINGLORIOUS_FIXTURE_SEED: &str = "114";
@@ -45,10 +45,10 @@ pub const CLASSIC_HASH: &str = "78106798";
 pub const MEDITATIVE_HASH: &str = "48ae00fe";
 
 /// The state hash the Stinkyscape-format record ends on.
-pub const STINKYSCAPE_HASH: &str = "399867b1";
+pub const STINKYSCAPE_HASH: &str = "eace4e05";
 
 /// The state hash the Vainglorious-format record ends on.
-pub const VAINGLORIOUS_HASH: &str = "0f97054e";
+pub const VAINGLORIOUS_HASH: &str = "9e7da2c1";
 
 /// The Duos wave's seed the played co-op record plays (`DUOS_PLAYED_SEED` in the bin, #8559).
 pub const DUOS_PLAYED_SEED: &str = "354";

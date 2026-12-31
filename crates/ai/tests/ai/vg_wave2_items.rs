@@ -184,7 +184,6 @@ fn r7982002_hard_lays_and_pours_healing_flask_the_turn_its_hero_is_low() {
     }
 }
 
-/// R7982003: Eternal Forge laid from the hand takes its free Reforger the same turn.
 #[test]
 fn r7982003_hard_lays_eternal_forge_and_takes_its_reforger_the_same_turn() {
     for radiant in [false, true] {

@@ -561,7 +561,6 @@ async fn an_opening_answers_the_bars_it_left() {
     );
 }
 
-/// R1999000: a slot that unlocks a new card still adds its rolled rarity's points to both bars.
 #[tokio::test]
 async fn r1999000_an_opening_of_new_cards_adds_every_slot_s_points_to_both_bars() {
     let (app, token) = setup().await;
@@ -811,7 +810,6 @@ async fn r1301003_an_opening_replays_from_its_stored_seed() {
     assert_eq!(replayed.pity, log.pity);
     assert_eq!(replayed.draws, log.draws);
 
-    // Every economy row of the opening carries its log.
     let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
     let ledger = tx.economy_ledger_get(PROFILE).await.expect("the ledger");
     tx.commit().await.expect("the commit");
@@ -1727,7 +1725,6 @@ async fn r3212000_open_all_with_its_key_replays_and_the_key_is_its_own_route() {
     assert_eq!(again, first, "the retry answers the first try's openings");
     assert_eq!(everything(&app).await, after_first, "the retry rolls and grants nothing");
 
-    // The same key with another count, or on the single open, is another request.
     for (path, body) in [
         ("/api/packs/open-all", json!({ "pack": "Core", "count": 1 })),
         ("/api/packs/open", json!({ "pack": "Core" })),
@@ -1756,7 +1753,6 @@ async fn r3212000_open_all_is_refused_off_short_or_miscounted_and_writes_nothing
     buy(&app, &token, "Core").await;
     buy(&app, &token, "Core").await;
     let before = everything(&app).await;
-    // A count that is no whole number from 1 to the batch, or an unknown pack.
     let cap = u64::try_from(PACKS_OPEN_ALL_BATCH).expect("the batch");
     for body in [
         json!({ "pack": "Core", "count": 0 }),
@@ -1774,7 +1770,6 @@ async fn r3212000_open_all_is_refused_off_short_or_miscounted_and_writes_nothing
             "{body}: {answer}"
         );
     }
-    // More than are held: all or nothing.
     let (status, answer) = open_all(&app, &token, json!({ "pack": "Core", "count": 3 }), None).await;
     assert_eq!(
         (status, answer["error"]["code"].clone(), answer["error"]["message"].clone()),

@@ -191,7 +191,6 @@ mod r454_e11_play_from_the_graveyard {
         put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
         let spell = in_graveyard(&mut state, &three_spell().id, P1);
         state.players.p1.mana.current = 2;
-        // (3) is over 2 mana: not offered.
         assert_eq!(plays_json(&state, &spell.id, P1), Vec::<Value>::new());
 
         add_modifier_to(

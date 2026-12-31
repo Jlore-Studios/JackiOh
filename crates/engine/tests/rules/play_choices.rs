@@ -321,7 +321,6 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
             .collect();
         assert_eq!(combos, vec![vec![top.id.clone()]]);
 
-        // Named anyway, it is refused, not retargeted.
         assert!(refused_with(
             play_choices::why_choices_refused(
                 &state,
@@ -686,7 +685,6 @@ mod r703_a_pick_the_play_needs {
         assert_eq!(top_of(&played.state, P2, 0).map(|card| card.damage), Some(1));
     }
 
-    /// R70.
     #[test]
     fn r703_r70_a_cast_is_never_refused_cast_with_no_unit_on_the_board_the_needed_pick_fizzles() {
         let mut state = playing("r657-cast");

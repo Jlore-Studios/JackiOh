@@ -46,20 +46,25 @@ export function withoutTurns(view: PlayerView): PlayerView {
   return { ...view, events, causes };
 }
 
+/** The events of `view` from `from` to `to`, a cause outside them gone from what it caused. */
+function part(view: PlayerView, from: number, to?: number): Pick<PlayerView, "events" | "causes"> {
+  const events = view.events.slice(from, to);
+  if (view.causes === undefined) return { events };
+  const causes = view.causes.slice(from, to).map(({ parent, ...cause }): Cause => {
+    if (parent === undefined) return cause;
+    return parent < from ? { ...cause, depth: 0 } : { ...cause, parent: parent - from };
+  });
+  return { events, causes };
+}
+
 /**
  * `view`, the replay's step `at`, with that step's events alone, its newest `fresh`: the board is told each step, and the
  * log all of them (R10337000). Each is marked by its step, since the board and its sounds find what is new by comparing
  * events (`newEventsSince`), and a Unit that attacks again as it did before makes the same ones.
  */
 function ownOf(view: PlayerView, at: number, fresh: number): PlayerView {
-  const cut = view.events.length - fresh;
-  const events = view.events.slice(cut).map((event) => ({ ...event, playbackStep: at }));
-  if (view.causes === undefined) return { ...view, events };
-  const causes = view.causes.slice(cut).map(({ parent, ...cause }): Cause => {
-    if (parent === undefined) return cause;
-    return parent < cut ? { ...cause, depth: 0 } : { ...cause, parent: parent - cut };
-  });
-  return { ...view, events, causes };
+  const own = part(view, view.events.length - fresh);
+  return { ...view, ...own, events: own.events.map((event) => ({ ...event, playbackStep: at })) };
 }
 
 /** What a fight's board and log say nothing of: the engine's bookkeeping, and the piles and prices of the card game. */
@@ -83,13 +88,41 @@ function still(before: PlayerView, view: PlayerView): boolean {
   return view.events.every(({ type }) => UNSEEN.has(type)) && (view.events.length === 0 || lanes(before) === lanes(view));
 }
 
-/** The boards to show in order, one for each step in which something is seen to happen (R10317002). */
+const ROWS = ["units", "backrow"] as const;
+
+/** `before` with the card `id` where it stands in `after`, or null where it stands nowhere. */
+function withCard(before: PlayerView, after: PlayerView, id: string): PlayerView | null {
+  for (const side of ["you", "opponent"] as const) {
+    for (const row of ROWS) {
+      const at = after[side][row].findIndex((slot) => slot !== null && "instanceId" in slot && slot.instanceId === id);
+      if (at < 0) continue;
+      const cards = before[side][row].map((slot, lane) => (lane === at ? after[side][row][lane] : slot));
+      return { ...before, [side]: { ...before[side], [row]: cards } };
+    }
+  }
+  return null;
+}
+
+/** R10354003: a launch and what it does are two boards, since its scene covers the first. */
+function launchApart(before: PlayerView, view: PlayerView): PlayerView[] {
+  const launch = view.events.findIndex(({ type }) => type === "starshipLaunched");
+  const event = view.events[launch];
+  if (event?.type !== "starshipLaunched" || view.events.slice(launch + 1).every(({ type }) => UNSEEN.has(type))) return [view];
+  const landed = withCard(before, view, event.instanceId);
+  if (landed === null) return [view];
+  return [
+    { ...landed, defs: view.defs, ...part(view, 0, launch + 1) },
+    { ...view, ...part(view, launch + 1) },
+  ];
+}
+
+/** The boards to show in order, one for each step in which something is seen to happen (R10317002), and two for a launch. */
 export function stepsOf({ steps: played, fresh }: Pick<CombatReplay, "steps" | "fresh">): PlayerView[] {
   const steps: PlayerView[] = [];
   for (const view of played.map((step, at) => withoutTurns(ownOf(step.view, at, fresh[at] ?? 0)))) {
     const last = steps.at(-1);
     if (last === undefined) steps.push(view);
-    else if (!still(last, view)) steps.push(view);
+    else if (!still(last, view)) steps.push(...launchApart(last, view));
     // Nothing to play or to tell: the newer board, with what led to the older one.
     else steps[steps.length - 1] = { ...view, events: last.events, causes: last.causes };
   }

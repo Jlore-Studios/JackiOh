@@ -104,7 +104,6 @@ fn r3538002_a_past_id_resolves_mints_into_the_state_and_runs_its_cards_script() 
         .expect("minted into the state");
     assert_eq!(minted.base.attack, Some(9));
 
-    // No kept script under the override: a past version runs its card's script.
     register_scripts(IndexMap::from([(
         "fx-1".to_string(),
         CardScripts {

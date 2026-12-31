@@ -316,7 +316,6 @@ mod r14_rotation_m3_t7 {
             vec![json!(theirs.id)]
         );
 
-        // One staying on its side rotates at printed cost.
         assert_eq!(where_is(&state, &staying), "p1 units 3");
         // Ring order from p1's seat: p1's lanes 1 to 5, then p2's 5 to 1 (§3.1).
         assert_eq!(result.moved, ids([&staying, &theirs]));

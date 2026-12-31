@@ -27,6 +27,8 @@ import type { HandHint, HintView } from "./handHints.ts";
 import { testid, type AnimatingMap, type ClickTarget, type Highlight, type Side } from "./contract.ts";
 import { useLanding } from "./drag/landing.ts";
 import { FOCUS_HOME } from "./focusKeeper.ts";
+import { PremoveMarks } from "../jlards/Premoves.tsx";
+import { usePremoveBoard } from "../jlards/usePremoves.ts";
 import { useHandSpring } from "./handSpring.ts";
 import { revealTestid } from "./reveal.ts";
 import { useSetting } from "../settings/index.ts";
@@ -144,6 +146,13 @@ function Hand(props: HandProps): ReactElement {
   // The card left the hand (played, discarded, stolen): forget it, so that the same instance
   // coming back later does not come back lifted.
   if (tapped !== null && !tappedInHand) setTapped(null);
+  // Jlore Jlards (JJ9): a queued card stays in the hand, and goes back down among the others.
+  const queued = usePremoveBoard()?.queue.moves.length ?? 0;
+  const [queuedSeen, setQueuedSeen] = useState(queued);
+  if (queuedSeen !== queued) {
+    setQueuedSeen(queued);
+    if (tapped !== null) setTapped(null);
+  }
 
   // A press anywhere outside this hand lowers the tapped card. Capture phase on `window`, so a
   // press the board or a prompt swallows still counts, and so does one dispatched at the document.
@@ -216,6 +225,7 @@ function Hand(props: HandProps): ReactElement {
             hintView={yours && view !== undefined ? hintView : undefined}
             hints={yours && view !== undefined ? props.hints : undefined}
           />
+          {yours ? <PremoveMarks at={handTestid} /> : null}
         </div>
       );
     });

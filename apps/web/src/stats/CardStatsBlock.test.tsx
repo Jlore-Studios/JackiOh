@@ -107,7 +107,6 @@ describe("R3185000 CardStatsBlock", () => {
     ]);
     // R6823000: the AI crate's AI competence closes the grid, no figure of the server's.
     expect(allFigures().at(-1)).toEqual(["AI competence", competenceText("core-001")]);
-    // The tier is /stats' chip.
     const chip = screen.getByTestId(statsTestid.cardStatsTier);
     expect(chip).toHaveClass("stats-tier");
     expect(chip).toHaveAttribute("data-tier", "A");

@@ -188,7 +188,6 @@ mod tests {
     #[test]
     fn r4_r78_radiant_burned_by_a_full_hand_on_its_return_keeps_no_temporary_in_the_graveyard() {
         crate::register_all();
-        // With it played, the hand left is full.
         let mut hand = vec![json!(card_spec(ID, true))];
         hand.extend((0..jackioh_engine::config::HAND_CAP).map(|_| json!(FILLER)));
         let mut s = scenario(json!({

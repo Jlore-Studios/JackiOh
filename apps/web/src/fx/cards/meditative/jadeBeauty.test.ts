@@ -66,7 +66,6 @@ describe("R3405001 Jade Beauty's signature, cue by cue", () => {
       { kind: "shake", trauma: ENTRANCE_TRAUMA.jadeBoulder, delayMs: slam },
     ]);
     expect(JADE.colors).not.toEqual(FLAVOR_LOOKS.Hustle.colors);
-    // With no lead her boulder rises at once.
     expect(jadeBoulder({ D, tgt: TGT, intensity: NORMAL })[0]).toMatchObject({ delayMs: 0, durationMs: D + 300 });
   });
 

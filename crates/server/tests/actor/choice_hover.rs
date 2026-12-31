@@ -249,7 +249,6 @@ mod r2739001_the_opponents_choice_hover_9_5 {
         h.open_the_prompt().await;
 
         h.hover(&h.p1, json!(OPTION_COUNT));
-        // p2 holds no prompt: p1's is open.
         h.hover(&h.p2, json!(0));
         h.idle().await;
         assert_eq!(relays(&h.p2), Vec::<Value>::new());

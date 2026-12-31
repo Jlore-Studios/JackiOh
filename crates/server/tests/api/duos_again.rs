@@ -149,7 +149,6 @@ async fn r2092000_both_seats_offering_starts_one_match_with_the_same_seats_diffi
     let (_, created) = offer(&app, &a2.token, &finished_id, json!({})).await;
     let new_id = created["matchId"].as_str().expect("a match id").to_string();
 
-    // The second offer's answer and both seats' GET give the new game's id.
     assert_eq!(status(&app, &a1.token, &finished_id).await.1["matchId"], json!(new_id));
     assert_eq!(status(&app, &a2.token, &finished_id).await.1["matchId"], json!(new_id));
 
@@ -202,7 +201,6 @@ async fn r2092000_a_sweep_whose_clock_was_read_before_an_offer_keeps_it() {
     assert_eq!(sweep_duos_again_offers(&app, read), 0);
     assert_eq!(status(&app, &a2.token, &finished_id).await.1["teammateOffered"], true);
 
-    // An offer past its time still goes.
     assert_eq!(sweep_duos_again_offers(&app, now_ms() + REMATCH_OFFER_TTL_MS + 1), 1);
 }
 
@@ -383,7 +381,6 @@ async fn r2092000_teammate_here_follows_the_teammates_socket() {
     let code = room(&app, &a1).await;
     let (_, joined) = join(&app, &a2, &code).await;
     let live_id = joined["matchId"].as_str().expect("a match id").to_string();
-    // The game ends, but its actor stays: both people are still on it.
     let result = json!({ "outcome": "draw", "winner": null, "reason": "test" });
     store!(app, t => t.duos_matches_finish(&live_id, &result, now_ms()).await.expect("duos.matches.finish"));
 
@@ -396,7 +393,6 @@ async fn r2092000_teammate_here_follows_the_teammates_socket() {
     assert_eq!(status(&app, &a1.token, &live_id).await.1["teammateHere"], true);
     assert_eq!(status(&app, &a2.token, &live_id).await.1["teammateHere"], true);
 
-    // Only the teammate's seat counts: mine open alone is still gone.
     socket_a2.transport_closed();
     settle().await;
     assert_eq!(status(&app, &a2.token, &live_id).await.1["teammateHere"], true);
@@ -512,7 +508,6 @@ mod r6244000_a_play_again_create_outlives_its_request {
         tokio::time::timeout(STUCK, all_started(&app)).await.expect("the create ran to its end");
         fake_lock(&app).await.on_call = None;
 
-        // The game is made and published: both seats' status names it, the row and the actor hold it.
         let (_, seen) = status(&app, &a1.token, &finished_id).await;
         let new_id = seen["matchId"].as_str().expect("the published new game").to_string();
         assert_eq!(status(&app, &a2.token, &finished_id).await.1["matchId"], json!(new_id));
@@ -520,7 +515,6 @@ mod r6244000_a_play_again_create_outlives_its_request {
         assert_eq!(new.a1, a1.id);
         assert_eq!(new.a2, a2.id);
         assert!(registry(&app).has(&new_id), "the actor holds the game");
-        // Both seats stay held: neither profile may enter another game.
         for id in [&a1.id, &a2.id] {
             assert_eq!(app.seats.of(id), Some(Seat::Duos(new_id.clone())));
             assert!(assert_free_to_play(&app, id).await.is_err());

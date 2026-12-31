@@ -2,7 +2,7 @@
 //! R34 copies token cards too; R11 lets a unit-token card sit in a library. R57: a copy is a fresh
 //! instance with only the radiant flag. R80: a library never takes a copy past `LIBRARY_CAP`, so no cap
 //! check here; R316 reports the refusal as `libraryOverflow`. R70: a cast is a play, but not one on draw
-//! (R2179002) or from the deck (R3920001). R17: it answers `cardResolved` (§10.5 step 7), never
+//! (R2179002, R311) or from the deck (R3920001, R10343001). R17: it answers `cardResolved` (§10.5 step 7), never
 //! `cardPlayed`, or a Stockpile could draw its own copies; the event carries the resolved face (#41
 //! transforms at step 4). R119: a permanent is on the field before its own `cardResolved`, so it counts
 //! from the next play. R384's Activate draws the declared `draw` (R386); `script_v0_6_4c` keeps the face
@@ -311,7 +311,6 @@ mod tests {
             }
         }
 
-        /// R767000.
         #[test]
         fn r767000_the_script_kept_for_v0_6_4c_has_no_activate() {
             let kept = super::super::script_v0_6_4c();

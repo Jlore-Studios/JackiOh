@@ -1,4 +1,4 @@
-//! SPEC §8.11 TG #16 Celestial Caller (R1420, R2194000).
+//! SPEC §8.11 TG #16 Celestial Caller (R1420, R2194000, R3546001).
 //! Aimed summon: TG #6 left, TG #7 right (mirrored R1060, R2196001). Edges make no summon (R129);
 //! occupied/reserved fail (R47, R64); Locked takes it (R688); no Cry (R1).
 
@@ -95,7 +95,7 @@ mod tests {
             assert!(keywords(&s, &sun).iter().any(|keyword| matches!(keyword, Keyword::DivineShield)));
             let moon = s.unit_at(P1, 4);
             s.expect_stats(&moon, json!({ "attack": 3, "health": 3 }));
-            assert!(keywords(&s, &moon).iter().any(|keyword| matches!(keyword, Keyword::Armor { n: 3 })));
+            assert!(keywords(&s, &moon).iter().any(|keyword| matches!(keyword, Keyword::Armor { n: 2 })));
             assert!(!s.card(&sun).radiant && !s.card(&moon).radiant);
         }
 
@@ -174,7 +174,7 @@ mod tests {
         }
 
         #[test]
-        fn r2196001_it_summons_a_radiant_sun_9_9_and_a_radiant_moon_6_6_with_armor_6() {
+        fn r2196001_it_summons_a_radiant_sun_9_9_and_a_radiant_moon_6_6_with_armor_4() {
             let mut s = caller(true, json!([]));
             s.play(CALLER, json!({ "zone": 3 }));
             let sun = s.unit_at(P1, 2);
@@ -183,7 +183,7 @@ mod tests {
             assert!(s.card(&sun).radiant && s.card(&moon).radiant);
             s.expect_stats(&sun, json!({ "attack": 9, "health": 9 }));
             s.expect_stats(&moon, json!({ "attack": 6, "health": 6 }));
-            assert!(keywords(&s, &moon).iter().any(|keyword| matches!(keyword, Keyword::Armor { n: 6 })));
+            assert!(keywords(&s, &moon).iter().any(|keyword| matches!(keyword, Keyword::Armor { n: 4 })));
         }
     }
 }

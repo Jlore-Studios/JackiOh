@@ -15,9 +15,10 @@ import {
   type ProficiencyAccountApi,
 } from "../cards/proficiencySync.ts";
 import { __resetWalletForTests } from "../economy/wallet.ts";
-import type { MeResponse } from "./api.ts";
+import { ApiRequestError, ApiUnreachableError, type MeResponse } from "./api.ts";
 import { callWithRenewal, type Account } from "./gate.ts";
 import {
+  LOBBY_UNREACHABLE_AFTER_READS,
   MATCH_FOUND_STATUS,
   QUEUE_FORMAT_KEY,
   QUEUE_SINCE_KEY,
@@ -36,6 +37,7 @@ import {
   useLiveGame,
   useQueueFollow,
   useQueueTicketWait,
+  useQueueUnreachable,
   useQueued,
   type BannerGame,
   type QueueTicketRead,
@@ -256,7 +258,6 @@ describe("R765 the live game an account read names", () => {
       expect(read).toHaveBeenCalledTimes(4);
       expect(result.current).toBeNull();
 
-      // With no game left it no longer listens.
       setVisibility("visible");
       await flush();
       expect(read).toHaveBeenCalledTimes(4);
@@ -289,7 +290,6 @@ describe("R765 the live game an account read names", () => {
     const read = vi.fn<(token: string) => Promise<MeResponse>>().mockResolvedValue(me("m-1"));
     renderHook(() => useLiveGame(ready(me("m-1")), read));
 
-    // Not at the queue follow's pace, nor a tick before its own.
     await advance(POLL_MS);
     expect(read).not.toHaveBeenCalled();
     await advance(BANNER_MS - POLL_MS - 1);
@@ -465,6 +465,17 @@ describe("R765 a pairing takes the player to the game from any screen", () => {
     return found === null ? null : <p data-testid="found">{MATCH_FOUND_STATUS}</p>;
   }
 
+  function FollowedProbe({ path, read }: { path: string; read: (token: string) => Promise<MeResponse> }) {
+    const found = useQueueFollow(path, read);
+    const unreachable = useQueueUnreachable();
+    return (
+      <>
+        {found === null ? null : <p data-testid="found">{MATCH_FOUND_STATUS}</p>}
+        <p data-testid="unreachable">{unreachable ? "down" : "up"}</p>
+      </>
+    );
+  }
+
   it("R765 a tab that is not queued reads nothing", async () => {
     vi.useFakeTimers();
     signIn();
@@ -574,7 +585,6 @@ describe("R765 a pairing takes the player to the game from any screen", () => {
       await advance(MATCH_FOUND_NAV_DELAY_MS);
       expect(navigate).toHaveBeenCalledWith("/match/m-9");
 
-      // Out of the queue it listens no more.
       setVisibility("visible");
       await flush();
       expect(read).toHaveBeenCalledTimes(4);
@@ -684,7 +694,6 @@ describe("R765 a pairing takes the player to the game from any screen", () => {
     await flush();
     expect(readQueued()).toBe("random");
 
-    // A live read between two ended ones resets the count.
     read.mockResolvedValue({ ...me(null), queued: true });
     await advance(POLL_MS);
     expect(readQueued()).toBe("random");
@@ -748,7 +757,6 @@ describe("R5489000 the menus announce a game that paid", () => {
     expect(announced()).toBe(1);
     expect(load).toHaveBeenCalledTimes(2);
 
-    // A further match-less read announces nothing more.
     rerender({ account: ready(me(null)) });
     await flush();
     expect(announced()).toBe(1);
@@ -771,7 +779,6 @@ describe("R5489000 the menus announce a game that paid", () => {
     expect(announced()).toBe(1);
     rerender({ account: ready(me(null)) });
     expect(announced()).toBe(2);
-    // Another account signing in announces nothing.
     rerender({ account: ready(playing()) });
     rerender({ account: ready(me(null), "tok-2") });
     await flush();
@@ -796,7 +803,6 @@ describe("R5489000 the menus announce a game that paid", () => {
     expect(announced()).toBe(1);
     expect(load).toHaveBeenCalledTimes(2);
 
-    // Neither the series screen lingering nor leaving announces more.
     rerender({ account: ready(me(null, "s-1")) });
     await flush();
     rerender({ account: ready(me(null, null)) });
@@ -820,7 +826,6 @@ describe("R5489000 the menus announce a game that paid", () => {
     expect(announced()).toBe(1);
     expect(load).toHaveBeenCalledTimes(2);
 
-    // Signing out forgets the game without announcing.
     rerender({ account: { kind: "anonymous" } });
     await flush();
     expect(announced()).toBe(1);
@@ -958,6 +963,153 @@ describe("R5489000 the menus announce a game that paid", () => {
     window.localStorage.clear();
     render(<Follower path={paths.decks} read={read} />);
     await flush();
+    expect(readQueued()).toBeNull();
+  });
+
+  it("R3792000 the follow counts unreachable reads in a row and one answered read clears them", async () => {
+    vi.useFakeTimers();
+    signIn();
+    rememberQueued("bo1");
+    const down = new ApiUnreachableError(new TypeError("Failed to fetch"));
+    const read = vi.fn<(token: string) => Promise<MeResponse>>().mockRejectedValue(down);
+    render(<FollowedProbe path={paths.decks} read={read} />);
+    await flush();
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+
+    for (let round = 2; round < LOBBY_UNREACHABLE_AFTER_READS; round += 1) {
+      await advance(POLL_MS);
+      expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+    }
+    await advance(POLL_MS);
+    // The same ticks, only counted: one read per SERIES_POLL_SECONDS.
+    expect(read).toHaveBeenCalledTimes(LOBBY_UNREACHABLE_AFTER_READS);
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("down");
+
+    // One answered read clears the notice...
+    read.mockResolvedValue(me(null));
+    await advance(POLL_MS);
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+
+    // ...and then a full run is needed again.
+    read.mockRejectedValue(down);
+    for (let round = 1; round < LOBBY_UNREACHABLE_AFTER_READS; round += 1) {
+      await advance(POLL_MS);
+      expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+    }
+    await advance(POLL_MS);
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("down");
+  });
+
+  it("R3792000 a 4xx answer clears the follow's count, and a 5xx adds to it", async () => {
+    vi.useFakeTimers();
+    signIn();
+    rememberQueued("bo1");
+    const down = new ApiRequestError(503, { code: "unavailable", message: "Try again." });
+    const read = vi.fn<(token: string) => Promise<MeResponse>>().mockRejectedValue(down);
+    render(<FollowedProbe path={paths.decks} read={read} />);
+    await flush();
+    await advance(POLL_MS);
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+
+    // A refused read proves the server was reached: the count starts again.
+    read.mockRejectedValueOnce(new ApiRequestError(403, { code: "forbidden", message: "No." }));
+    await advance(POLL_MS);
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+
+    read.mockRejectedValue(down);
+    await advance(POLL_MS);
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+    await advance(POLL_MS);
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+    await advance(POLL_MS);
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("down");
+  });
+
+  it("R3792000 the follow's notice ends with its wait", async () => {
+    vi.useFakeTimers();
+    signIn();
+    rememberQueued("bo1");
+    const down = new ApiUnreachableError(new TypeError("Failed to fetch"));
+    const read = vi.fn<(token: string) => Promise<MeResponse>>().mockRejectedValue(down);
+    const view = render(<FollowedProbe path={paths.decks} read={read} />);
+    await flush();
+    for (let i = 1; i < LOBBY_UNREACHABLE_AFTER_READS; i += 1) await advance(POLL_MS);
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("down");
+
+    // On /play the lobby watches for itself: the follow stops and the notice goes with it.
+    view.rerender(<FollowedProbe path={paths.play} read={read} />);
+    await flush();
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+    const reads = read.mock.calls.length;
+    await advance(POLL_MS);
+    await advance(POLL_MS);
+    expect(read).toHaveBeenCalledTimes(reads);
+
+    // Back off /play the count starts from nothing.
+    view.rerender(<FollowedProbe path={paths.decks} read={read} />);
+    await flush();
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+    for (let i = 1; i < LOBBY_UNREACHABLE_AFTER_READS; i += 1) await advance(POLL_MS);
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("down");
+
+    // Forgetting the queue clears it, and remembering starts a new wait without it.
+    act(() => {
+      forgetQueued();
+    });
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+    act(() => {
+      rememberQueued("bo1");
+    });
+    await flush();
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+
+    // A read still out when the wait stops, then failing, marks nothing.
+    let rejectOut!: (cause: unknown) => void;
+    read.mockReturnValueOnce(
+      new Promise<MeResponse>((_resolve, reject) => {
+        rejectOut = reject;
+      }),
+    );
+    await advance(POLL_MS);
+    act(() => {
+      forgetQueued();
+    });
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+    rejectOut(down);
+    await flush();
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+    act(() => {
+      rememberQueued("bo1");
+    });
+    await flush();
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+    for (let round = 1; round < LOBBY_UNREACHABLE_AFTER_READS - 1; round += 1) {
+      await advance(POLL_MS);
+      expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+    }
+    await advance(POLL_MS);
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("down");
+  });
+
+  it("R3792000 failed reads between two gone reads still end the wait", async () => {
+    vi.useFakeTimers();
+    signIn();
+    rememberQueued("bo1");
+    const read = vi.fn<(token: string) => Promise<MeResponse>>().mockResolvedValue({ ...me(null), queued: false });
+    render(<FollowedProbe path={paths.decks} read={read} />);
+    await flush();
+    expect(readQueued()).toBe("bo1");
+    expect(screen.getByTestId("unreachable")).toHaveTextContent("up");
+
+    read.mockRejectedValueOnce(new ApiUnreachableError(new TypeError("Failed to fetch")));
+    await advance(POLL_MS);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(readQueued(), "a failed read keeps the wait").toBe("bo1");
+    expect(screen.getByTestId("unreachable"), "one failed read shows nothing").toHaveTextContent("up");
+
+    await advance(POLL_MS);
+    expect(read).toHaveBeenCalledTimes(3);
     expect(readQueued()).toBeNull();
   });
 });

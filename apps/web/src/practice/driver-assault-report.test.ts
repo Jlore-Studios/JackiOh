@@ -41,7 +41,6 @@ describe("R4582000 an Assault fight plays its level and reports to the attempt",
     const config: PracticeStartConfig = { seed: fight.seed, difficulty: "easy", humanSeat: "p1", deck: { kind: "random" }, assault: fight };
     expect(send({ type: "start", config }).type).toBe("started");
 
-    // The machine dealt the Assault's game, not a free one.
     const debug = send({ type: "debug" });
     if (debug.type !== "debug") throw new Error(`expected debug, got ${debug.type}`);
     expect(debug.debug.seed).toBe(`${day.seed}-L1-A1`);

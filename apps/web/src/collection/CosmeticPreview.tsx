@@ -36,17 +36,20 @@ export function HeroPicture({
   portrait,
   entrance,
   entranceMs = HERO_ENTRANCE_PREVIEW_MS,
+  still = false,
 }: {
   portrait: PortraitId;
   entrance: number;
   entranceMs?: number;
+  /** Hold the idle and the dressing still (a reveal's, R10042003). */
+  still?: boolean;
 }): ReactElement {
   return (
     <span className="hero-preview">
       <span className="hero-preview-portrait">
-        <HeroDressing portrait={portrait} mood="idle" />
+        <HeroDressing portrait={portrait} mood="idle" still={still} />
         {/* A hero's card picture is the module's (#778), which the Shop does not wait for. */}
-        <WhenEngineReady>{() => <PortraitArt portrait={portrait} />}</WhenEngineReady>
+        <WhenEngineReady>{() => <PortraitArt portrait={portrait} still={still} />}</WhenEngineReady>
         {entrance === 0 ? null : <HeroEntrance key={entrance} portrait={portrait} durationMs={entranceMs} />}
       </span>
     </span>
@@ -127,9 +130,18 @@ export function usePlayedEmote(emote: EmojiEmoteId | null, started = false): { s
   };
 }
 
-export function EmotePicture({ emote, show }: { emote: EmojiEmoteId; show: EmoteShowState | null }): ReactElement {
+export function EmotePicture({
+  emote,
+  show,
+  still = false,
+}: {
+  emote: EmojiEmoteId;
+  show: EmoteShowState | null;
+  /** Hold the sticker's parts still (a reveal's, R10042003). */
+  still?: boolean;
+}): ReactElement {
   return (
-    <span className="emote-hand__preview">
+    <span className="emote-hand__preview" data-still={still ? "true" : undefined}>
       {show === null ? <EmojiArt emoji={emote} /> : <EmoteShow key={show.key} show={show} />}
     </span>
   );
@@ -173,11 +185,20 @@ function EmotePreview({ emote }: { emote: EmojiEmoteId }): ReactElement {
 }
 
 /** The face `id`, a picture or a frame, is shown on: `beside`'s other half where the caller names one (a bundle's), else the account's own. */
-export function PreviewedFace({ id, beside }: { id: string; beside?: { picture?: string; frame?: string } }): ReactElement {
+export function PreviewedFace({
+  id,
+  beside,
+  still = false,
+}: {
+  id: string;
+  beside?: { picture?: string; frame?: string };
+  /** Hold a Legendary or Mythic one still (a reveal's, R10042003). */
+  still?: boolean;
+}): ReactElement {
   const own = useOwnFace(beside === undefined);
   const picture = COSMETICS.find((cosmetic) => cosmetic.id === id)?.kind === "profilePicture";
   const other = beside ?? own ?? {};
-  return <ProfileFace face={picture ? { frame: other.frame, picture: id } : { picture: other.picture, frame: id }} size="header" />;
+  return <ProfileFace face={picture ? { frame: other.frame, picture: id } : { picture: other.picture, frame: id }} size="header" still={still} />;
 }
 
 /** One account cosmetic, looked at and tried whole. The caller keys it by `id`. */

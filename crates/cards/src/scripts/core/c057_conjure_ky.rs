@@ -201,7 +201,6 @@ mod tests {
         fn adds_2_random_plus_2_random_radiant_ky_cards_the_flag_on_exactly_the_last_two() {
             let mut g = scenario(json!({ "p1": { "hand": ["core-057"] } }));
 
-            // The setup builder takes `radiant` on the field and backrow only: flag the hand instance.
             g.card_mut("core-057").radiant = true;
             g.play("core-057", json!({}));
 

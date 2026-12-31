@@ -64,7 +64,6 @@ mod tests {
             let attacker = s.unit_at(P2, 1);
             let wall = s.unit_at(P1, 1);
             s.attack(&attacker, &wall);
-            // Only the wall's own 3 strike-back: 10 - 3.
             s.expect_stats(s.unit_at(P2, 1), json!({ "attack": 4, "health": 7 }));
             let wall = s.unit_at(P1, 1);
             s.expect_refused(|s| s.attack(&wall, &attacker));
@@ -83,7 +82,6 @@ mod tests {
             let attacker = s.unit_at(P2, 1);
             let wall = s.unit_at(P1, 1);
             s.attack(&attacker, &wall);
-            // The wall's 6 strike-back and the hook's 2: 10 - 8.
             s.expect_stats(s.unit_at(P2, 1), json!({ "attack": 4, "health": 2 }));
         }
     }

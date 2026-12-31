@@ -294,7 +294,6 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
                         if *target_id != me(ctx) {
                             return vec![];
                         }
-                        // A lethal hit leaves the field: nothing evolves.
                         let alive = ctx
                             .live_self()
                             .is_some_and(|card| jackioh_engine::zones::acts_on_field(ctx.state, card));

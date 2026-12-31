@@ -83,7 +83,6 @@ mod tests {
             s.end_turn();
             s.expect_health(P2, HERO_HEALTH - 5);
             assert_eq!(crate::hits(s.events()), vec![("hero-p2".to_string(), 5)]);
-            // The opponent's end of turn is not its controller's.
             s.end_turn();
             s.expect_health(P2, HERO_HEALTH - 5);
         }

@@ -531,6 +531,11 @@ export const SERVER_VARS = [
   "LADDER_BOTS",
   // R9249050
   "BATTLEGROUNDS",
+  // R10417000: device accounts, and the public key of the Turnstile widget a visitor passes to get one.
+  "GUEST_PLAY",
+  "TURNSTILE_SITE_KEY",
+  // R10375003
+  "JLARDS",
   "GITHUB_ISSUES_REPO",
   "DEV_STRICT",
   // R8150003 (#8150): the site's development statistics files; empty sends nothing.
@@ -542,6 +547,12 @@ export const SERVER_VARS = [
   // #9324: where Amplify checks a sign-in, and the public key each call carries.
   "AMPLIFY_BACKEND_URL",
   "AMPLIFY_BACKEND_PUBLISHABLE_KEY",
+  // R10222000: the Jlore Studios login's address, empty until this site uses it, and the domain of its stand-in
+  // addresses.
+  "JLORE_LOGIN_URL",
+  "JLORE_ID_DOMAIN",
+  // R10222007: `yes` moves every player to that login at the server's boot; empty moves nobody.
+  "JLORE_MOVE_PLAYERS",
   // R9324007: names the copy of Supabase's data the server makes at its boot; empty makes none.
   "COPY_SUPABASE_DATA",
 ] as const;
@@ -571,9 +582,13 @@ export const SERVER_SECRETS = [
   // #5717: the key seeds are sealed under (required), and a rotation's old keys.
   "ENGINE_SECRET_KEY",
   "ENGINE_SECRET_KEYS_OLD",
+  // R10417002: checks the Turnstile widget's tokens. Unset, no device account is made.
+  "TURNSTILE_SECRET_KEY",
   // #9323: the key a server on Amplify asks for its database password with. Unset on Supabase.
   "AWS_ACCESS_KEY_ID",
   "AWS_SECRET_ACCESS_KEY",
+  // R10222000: what the Jlore Studios login and this server sign their messages with.
+  "JLORE_MESSAGE_KEY",
 ] as const;
 
 export type ServerSetting = (typeof SERVER_VARS)[number] | (typeof SERVER_SECRETS)[number];

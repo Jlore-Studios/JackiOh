@@ -75,7 +75,6 @@ mod tests {
             if !seen.contains(&made[0].def_id) {
                 seen.push(made[0].def_id.clone());
             }
-            // Hidden from the opponent: a count, never the card.
             let view: Value = js(&s.view(P2));
             assert_eq!(
                 view["opponent"]["hand"],

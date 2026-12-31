@@ -100,7 +100,6 @@ mod e5_would_take_lethal_damage_e9_damage_redirect {
         ));
         let after = game.state().clone();
 
-        // Canceled: nothing redirected or damaged.
         assert_eq!(hero(&after, P1), 30);
         assert_eq!(hero(&after, P2), 2 + 10);
         assert_eq!(after.players.p2.hand.len(), hand_before + 3);
@@ -368,7 +367,6 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
         assert_eq!(hero(&now, P1), 20);
         assert!(!event_types(&second.events).contains(&"trapFired".to_string()));
 
-        // A heal on Blood Moon's own side heals.
         game.play(input(json!({
             "type": "play", "instanceId": third_mend.id, "targets": [{ "pick": "hero", "player": "p2" }], "playerId": "p1"
         })));
@@ -489,12 +487,10 @@ mod e5_would_be_healed_e8_heal_becomes_damage {
             vec![json!(moon.id)]
         );
         assert_eq!(backrow_at(&state, P2, 1).and_then(|c| c.face_up), Some(true));
-        // Now the face-up Field Trap converts by its text: no firing or modifier.
         heal_hero(&mut b.sink(&mut state), P1, 6);
         assert_eq!(hero(&state, P1), 20);
         assert_eq!(events_json(&b.events, GameEventType::TrapFired).len(), 1);
         assert!(state.players.p2.mods.is_empty());
-        // Its own side's heals go through.
         heal_hero(&mut b.sink(&mut state), P2, 6);
         assert_eq!(hero(&state, P2), 36);
     }
@@ -540,7 +536,6 @@ mod e5_would_die {
             field_of(&result.events, GameEventType::Flickered, "instanceId"),
             mine_ids
         );
-        // No death or Death hook for them; the enemy's rattle dies.
         assert_eq!(
             field_of(&result.events, GameEventType::Destroyed, "instanceId"),
             vec![json!(theirs.id)]
@@ -1077,7 +1072,6 @@ mod e5_a_friendly_unit_is_targeted_e9_attack_redirect {
         }
         let decoy = first_in_hand(&mut state, &joro.id, P2);
         live_mut(&mut state, &decoy).granted_keywords.push(Keyword::Giga);
-        // The attack's check agrees with the answer.
         assert!(interceptor_for(&state, P1, &live(&state, &chosen), None).is_none());
         let mut game = recorder(&state);
 

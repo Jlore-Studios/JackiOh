@@ -1,9 +1,8 @@
-//! SPEC §8.12 S+ #165 Shadiris (§2.4, §6.3 Cast, R70, R113, R129, R1420, R1748003, R1840002, R1, R5691005,
-//! R767000). Two `castNew` effects of S+ #68 Shadiris Visions, free and in order (R70), each opening its own
-//! Discover over the Spells of the caster's library and resolving before the next (R113); a deck with no
-//! Spell offers nothing (R129) and the Cry goes on. Then the six Resources `gainResources` rolls from
-//! (R1840002), each rolled as gained, a full hand burning it (§2.4). The cast and gain counts are printed in
-//! the words, so named constants, not declared numbers (R1748003, R5691008).
+//! SPEC §8.12 S+ #165 Shadiris (§2.4, §6.3 Cast, R70, R113, R129, R1420, R1748003, R1840002, R1, R5691005, R767000,
+//! R5691008).
+//! Two `castNew` effects of S+ #68 Shadiris Visions, free and in order (R70), each opening its own Discover over the
+//! Spells of the caster's library before the next (R113); a deck with no Spell offers nothing (R129).
+//! `script_before_10343` then gains `gainResources` Resources (R1840002), a full hand burning them (§2.4).
 
 use jackioh_engine::prelude::*;
 
@@ -11,11 +10,12 @@ pub const ID: &str = "stinkyscapeplus-165";
 
 const VISIONS: &str = "stinkyscapeplus-068";
 const CASTS: i32 = 2;
+/// Before issue #10343.
 const RESOURCES: i32 = 2;
 /// Before issue #5691 (R5691008).
 const RESOURCES_BEFORE_5691: i32 = 3;
 
-fn shadiris(radiant: bool, resources: i32) -> Script {
+fn shadiris(radiant: bool, resources: Option<i32>) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let visions = CastNewArgs {
@@ -28,11 +28,13 @@ fn shadiris(radiant: bool, resources: i32) -> Script {
             };
             // R3558008: one `castNew` per cast, never one cast of doubled strength: each asks its own targets.
             let mut effects = cast_new_times(visions, param_or(&*ctx, "casts", CASTS));
-            effects.push(gain_resources(GainResourcesArgs {
-                count: param_or(&*ctx, "resources", resources),
-                radiant: radiant.then_some(true),
-                ..GainResourcesArgs::default()
-            }));
+            if let Some(resources) = resources {
+                effects.push(gain_resources(GainResourcesArgs {
+                    count: param_or(&*ctx, "resources", resources),
+                    radiant: radiant.then_some(true),
+                    ..GainResourcesArgs::default()
+                }));
+            }
             effects
         })),
         ..Script::default()
@@ -41,16 +43,24 @@ fn shadiris(radiant: bool, resources: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: shadiris(false, RESOURCES),
-        radiant: shadiris(true, RESOURCES),
+        base: shadiris(false, None),
+        radiant: shadiris(true, None),
+    }
+}
+
+/// R767000: before #10343, with its Resources.
+pub fn script_before_10343() -> CardScripts {
+    CardScripts {
+        base: shadiris(false, Some(RESOURCES)),
+        radiant: shadiris(true, Some(RESOURCES)),
     }
 }
 
 /// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
     CardScripts {
-        base: shadiris(false, RESOURCES_BEFORE_5691),
-        radiant: shadiris(true, RESOURCES_BEFORE_5691),
+        base: shadiris(false, Some(RESOURCES_BEFORE_5691)),
+        radiant: shadiris(true, Some(RESOURCES_BEFORE_5691)),
     }
 }
 
@@ -99,7 +109,7 @@ mod tests {
     }
 
     #[test]
-    fn r5691008_casts_visions_twice_each_with_its_own_discover_and_gains_two_resources() {
+    fn casts_visions_twice_each_with_its_own_discover_and_gains_no_resource() {
         crate::register_all();
         let mut s = board(false, json!([SPELL_A, SPELL_B, UNIT, UNIT]));
         s.play(ID, json!({}));
@@ -108,10 +118,6 @@ mod tests {
         s.answer(json!(first[0]));
         // Its copy is in the hand, and the second cast now asks for its own pick before anything else.
         assert_eq!(copies(&s).len(), 1);
-        assert!(
-            resources_in_hand(&s, P1).is_empty(),
-            "the Resources wait for both casts"
-        );
         let second = offered(&s);
         assert_eq!(
             second.len(),
@@ -126,9 +132,7 @@ mod tests {
         let library = s.pile(P1, "library");
         assert_eq!(library.iter().filter(|card| card.def_id == SPELL_A).count(), 1);
         assert_eq!(library.iter().filter(|card| card.def_id == SPELL_B).count(), 1);
-        let resources = resources_in_hand(&s, P1);
-        assert_eq!(resources.len(), 2);
-        assert!(resources.iter().all(|card| !card.radiant));
+        assert!(resources_in_hand(&s, P1).is_empty(), "none since issue #10343");
         assert!(copies(&s).iter().all(|card| !card.radiant && card.cost_mod == 0));
     }
 
@@ -147,7 +151,7 @@ mod tests {
     }
 
     #[test]
-    fn radiant_casts_radiant_visions_twice_and_gains_radiant_resources() {
+    fn radiant_casts_radiant_visions_twice() {
         crate::register_all();
         let mut s = board(true, json!([SPELL_A, SPELL_B, UNIT]));
         s.play(ID, json!({}));
@@ -156,35 +160,41 @@ mod tests {
         let second = offered(&s);
         s.answer(json!(second[0]));
         assert_no_prompt(&s);
-        // Radiant Visions: each copy is Radiant and costs (1) less.
         let made = copies(&s);
         assert_eq!(made.len(), 2);
         assert!(made.iter().all(|card| card.radiant && card.cost_mod == -1));
-        let resources = resources_in_hand(&s, P1);
-        assert_eq!(resources.len(), 2);
-        assert!(resources.iter().all(|card| card.radiant));
+        assert!(resources_in_hand(&s, P1).is_empty());
     }
 
     #[test]
-    fn a_spell_less_deck_still_gains_resources() {
+    fn r129_a_spell_less_deck_offers_nothing() {
         crate::register_all();
-        let mut s = board(false, json!([UNIT, UNIT, UNIT]));
-        s.play(ID, json!({}));
-        // R129: nothing to discover, so no prompt opens and the Cry goes on to the Resources.
-        assert_no_prompt(&s);
-        assert!(copies(&s).is_empty());
-        assert_eq!(resources_in_hand(&s, P1).len(), 2);
+        for radiant in [false, true] {
+            let mut s = board(radiant, json!([UNIT, UNIT, UNIT]));
+            s.play(ID, json!({}));
+            assert_no_prompt(&s);
+            assert!(copies(&s).is_empty());
+            assert!(resources_in_hand(&s, P1).is_empty());
+        }
     }
 
     #[test]
-    fn radiant_in_a_spell_less_deck_still_gains_radiant_resources() {
+    fn r767000_r5691008_the_script_kept_before_issue_10343_gains_two_resources_of_its_face_after_the_casts() {
         crate::register_all();
-        let mut s = board(true, json!([UNIT, UNIT, UNIT]));
-        s.play(ID, json!({}));
-        assert_no_prompt(&s);
-        let resources = resources_in_hand(&s, P1);
-        assert_eq!(resources.len(), 2);
-        assert!(resources.iter().all(|card| card.radiant));
+        for radiant in [false, true] {
+            crate::under_kept(ID, super::script_before_10343(), || {
+                let mut s = board(radiant, json!([SPELL_A, UNIT, UNIT]));
+                s.play(ID, json!({}));
+                for _ in 0..2 {
+                    assert!(resources_in_hand(&s, P1).is_empty(), "the Resources wait for both casts");
+                    let first = offered(&s)[0].clone();
+                    s.answer(json!(first));
+                }
+                let resources = resources_in_hand(&s, P1);
+                assert_eq!(resources.len(), 2);
+                assert!(resources.iter().all(|card| card.radiant == radiant));
+            });
+        }
     }
 
     #[test]

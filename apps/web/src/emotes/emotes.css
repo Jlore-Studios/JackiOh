@@ -524,6 +524,13 @@
   margin-bottom: var(--space-4);
 }
 
+.portrait-wardrobe {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-min);
+  margin-bottom: var(--space-4);
+}
+
 .portrait-favorite[aria-pressed="true"] {
   border-color: var(--selected, var(--pal-gold-400));
 }

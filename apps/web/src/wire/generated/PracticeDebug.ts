@@ -3,6 +3,7 @@ import type { Action } from "./Action";
 import type { DeckMark } from "./DeckMark";
 import type { Difficulty } from "./Difficulty";
 import type { Handicap } from "./Handicap";
+import type { JlardsSetup } from "./JlardsSetup";
 import type { LastBoardEntry } from "./LastBoardEntry";
 import type { PerPlayerOpt } from "./PerPlayerOpt";
 import type { PlayerId } from "./PlayerId";
@@ -23,4 +24,8 @@ deckMarks?: PerPlayerOpt<Array<DeckMark>>,
 /**
  * R923000: present for a sandbox, which its fold must be told.
  */
-sandbox?: true, };
+sandbox?: true, 
+/**
+ * R10376000: present for Jlore Jlards, which its fold must be told.
+ */
+jlards?: JlardsSetup, };

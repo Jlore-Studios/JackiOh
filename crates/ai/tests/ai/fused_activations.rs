@@ -271,7 +271,6 @@ fn r9740000_an_open_quest_keeps_its_price_fused_or_radiant() {
     let stolen = edited(&fused, &cull, |card| card.controller = HUMAN);
     assert_eq!(quest_term(&stolen, &prices), 0.0);
 
-    // Two quests open on one card: each reads its own price.
     let (state, deep, well) = quest_board(IN_TOO_DEEP, &[("2", 2), ("5", 9)], None);
     let prices = decision_prices_at(&state, AI);
     let price = |id: &str| {

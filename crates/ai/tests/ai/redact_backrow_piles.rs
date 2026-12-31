@@ -60,7 +60,6 @@ fn pile_game(seed: &str, trap_def: &str) -> (GameState, String, String) {
 mod r447_the_ais_seat_and_a_backrow_pile {
     use super::*;
 
-    /// R447 a face-down trap under the opponent's pile is hidden, placeholdered and resampled
     #[test]
     fn r447_a_face_down_trap_under_the_opponents_pile_is_hidden_placeholdered_and_resampled_from_the_face_down_pool()
      {
@@ -90,7 +89,6 @@ mod r447_the_ais_seat_and_a_backrow_pile {
         assert!(face_down_pool().contains(&sampled), "{sampled}");
     }
 
-    /// R447 the seat's own buried trap stays readable to it
     #[test]
     fn r447_the_seats_own_buried_trap_stays_readable_to_it() {
         let first = trap_pool().first().cloned().unwrap_or_default();

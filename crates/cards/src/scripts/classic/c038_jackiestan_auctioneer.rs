@@ -223,7 +223,6 @@ mod tests {
 
             #[test]
             fn r395_your_opponents_plays_never_count_nor_answer() {
-                // Only its controller's plays reveal it and sell.
                 let mut s = scenario(json!({
                     "active": "p2",
                     "p1": { "hand": [VANILLA], "backrow": [set_auction(false, 2)], "library": [TIMMY, TIMMY] },

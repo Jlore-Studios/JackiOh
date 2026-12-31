@@ -201,7 +201,6 @@ describe("R8750000 the Deck wears the drop area while its Trade is listed", () =
     expect(area()).toHaveTextContent("Trade");
     expect(area()).toHaveAttribute("aria-hidden", "true");
     expect(el("library-opponent").querySelector(".pile-drop")).toBeNull();
-    // A drop on the area is a drop on the Deck.
     const mark = area();
     if (mark === null) throw new Error("no drop area");
     dropOn(mark, el(TRADE_DROP_TESTID));

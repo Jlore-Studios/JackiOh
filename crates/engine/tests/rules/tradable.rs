@@ -136,7 +136,6 @@ fn r1838000_one_trade_a_turn_over_all_tradable_cards_listed_refused_and_viewed_a
     let refused = trade(&traded, P1, &second, "t2");
     let message = refused.error.expect("the second Trade is refused");
     assert_eq!(message, "you have made this turn's 1 Trade");
-    // The view says the same, from the same function.
     let view = view_for(&traded, P1);
     assert_eq!(
         hand_card(&view, &second).trade_reason.as_deref(),
@@ -184,7 +183,6 @@ fn r1838000_refused_off_turn_for_an_untradable_card_and_into_a_full_deck() {
         trade(&state, P1, &unit, "t1").error.as_deref(),
         Some(format!("{} is not Tradable", plain_unit().name).as_str())
     );
-    // Not their turn: the other seat may not trade.
     let theirs = state.players.p2.hand[0].id.clone();
     assert!(trades_listed(&state, P2).is_empty());
     assert_eq!(
@@ -360,7 +358,6 @@ fn r1838003_a_trade_left_keeps_the_turn_from_ending_by_itself() {
     assert_eq!(kept.error, None);
     assert_eq!(kept.state.active, P1, "a Trade left is something to do (R82)");
     assert!(!types_of(&kept.events).contains(&GameEventType::TurnAutoEnded));
-    // Made, with nothing left, the turn ends by itself.
     let traded = trade(&kept.state, P1, &spell, "t1");
     assert_eq!(traded.error, None);
     assert!(types_of(&traded.events).contains(&GameEventType::TurnAutoEnded));
@@ -397,7 +394,6 @@ fn r1864002_an_aura_lends_tradable_to_its_controllers_hand_while_it_acts() {
         "the plain Unit prints no Tradable"
     );
 
-    // A lender on p2's side lends p1's hand nothing.
     let mut across = state.clone();
     put_at(&mut across, &lender().id, slot(P2, Row::Backrow, 1));
     assert!(!is_tradable_now(&across, &unit));
@@ -447,7 +443,6 @@ fn r1864004_a_card_acting_on_the_field_gives_trades_a_turn_the_most_holding() {
         "it gives only its controller"
     );
 
-    // A second one changes nothing: the most holds, never a sum.
     let mut doubled = state.clone();
     put_at(&mut doubled, &two_trades().id, slot(P1, Row::Backrow, 2));
     assert_eq!(trades_per_turn_of(&doubled, P1), FIXTURE_TRADES);

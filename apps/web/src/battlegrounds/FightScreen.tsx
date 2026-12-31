@@ -26,6 +26,7 @@ import { bgLookup } from "./face.ts";
 import { FightStrip, shownStep } from "./fight/FightStrip.tsx";
 import { Finale } from "./fight/Finale.tsx";
 import { Moments } from "./fight/Moments.tsx";
+import { withHeld } from "./fight/held.tsx";
 import { momentsOf } from "./fight/moments.ts";
 import { paceOf } from "./fight/pace.ts";
 import { intensityOf } from "./intensity.ts";
@@ -71,7 +72,7 @@ type FightBoardProps = {
 /** Every step in order: one that is skipped would take its events with it. */
 function FightBoard({ fight, views, firings, stage, setStage, sent, onSeen }: FightBoardProps): ReactElement {
   const locale = useLocale();
-  const cards = useMemo(() => bgLookup(locale), [locale]);
+  const cards = useMemo(() => withHeld(bgLookup(locale), views), [locale, views]);
   const store = useContext(BattlegroundsContext);
   const viewer = useContext(SpectatorContext);
   const { view, deadline, loadouts } = useBattlegrounds();

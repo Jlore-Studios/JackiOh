@@ -180,7 +180,6 @@ mod tests {
             s.play(ID, json!({}));
             assert!(s.state().black_hole.is_some_and(|hole| !hole.pulls_at_end()));
             s.end_turn();
-            // p2's turn began: its lane 2 unit reached the hole and was swallowed; p1's stand still.
             assert_eq!(s.pile(P2, "exile").iter().filter(|card| card.id == theirs).count(), 1);
             assert_eq!(s.state().black_hole.map(|hole| hole.swallowed_count()), Some(1));
             assert_eq!((lane_of(&s, &left), lane_of(&s, &right)), (Some(1), Some(5)));
@@ -272,7 +271,6 @@ mod tests {
         assert!(s.events_of("awakened").is_empty(), "exiled unawakened");
     }
 
-    /// R7905000: the Radiant face exiles its caster's Dormant pile and pulls the opponent's, still Dormant.
     #[test]
     fn r7905000_radiant_face_pulls_the_opponents_dormant_pile_and_swallows_lane_3s() {
         let mut s = board(true, "c077-radiant-dormant", vec![lane(3)], vec![lane(1)]);

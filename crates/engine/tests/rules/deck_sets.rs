@@ -83,7 +83,6 @@ fn r4595000_a_card_outside_the_named_sets_is_refused() {
     assert!(error.message.starts_with("p2:"), "{}", error.message);
 }
 
-/// R4595000: naming no sets, or an empty list, stores nothing and hashes as before
 #[test]
 fn r4595000_no_named_sets_store_nothing_and_hash_as_before() {
     let plain = create_game(&options("ds-none", None));

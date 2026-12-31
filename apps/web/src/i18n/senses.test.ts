@@ -2,11 +2,14 @@
 // card taken) is settled by the Chinese beside it, so each row below names the Chinese words of one sense and the
 // Korean ones that sense is written with. A language that wants the same check adds its own rows.
 
+import { CATALOG } from "@jackioh/cards";
+import type { CardDef } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
 import chineseTerms from "../../../../crates/cards/chinese-terms.json";
 import koCards from "../../../../crates/cards/languages/ko.json";
 import glossary from "../../../../crates/shared/data/glossary.json";
+import shortForms from "../../../../crates/shared/data/short-forms.json";
 import sharedChinese from "../../../../crates/shared/data/zh-CN.json";
 import esInterface from "./es.json";
 import type { Dictionary, Entry } from "./i18n.ts";
@@ -15,6 +18,7 @@ import zhInterface from "./zh-CN.json";
 
 const KO = koInterface as Dictionary;
 const KO_SENTENCES = koCards.sentences as Readonly<Record<string, string>>;
+const KO_GLOSSARY = koCards.terms.glossary as Readonly<Record<string, string>>;
 
 const words = (entry: Entry): string => (typeof entry === "string" ? entry : Object.values(entry).join(" "));
 
@@ -37,11 +41,14 @@ interface Line {
   readonly korean: string;
 }
 
-const LINES: readonly Line[] = [...Object.entries(KO_SENTENCES), ...Object.entries(KO)].map(([english, korean]) => ({
-  english,
-  chinese: chinese(english),
-  korean: words(korean),
-}));
+const LINES: readonly Line[] = [...Object.entries(KO_SENTENCES), ...Object.entries(KO), ...Object.entries(KO_GLOSSARY)].map(
+  ([english, korean]) => ({
+    english,
+    chinese:
+      chinese(english) || (chineseTerms.glossary as Readonly<Record<string, { label?: string }>>)[english]?.label || "",
+    korean: words(korean),
+  }),
+);
 
 interface Row {
   /** The English word, read outside placeholders. */
@@ -112,6 +119,8 @@ const SENSES: readonly Row[] = [
     never: /통계/,
     except: { "player stats exceeds maximum payload size of {n} bytes": "a player's record, which a program sends" },
   },
+  // The defender is attacked; the attacker does the attacking.
+  { english: /can attack (?:it|this)\b(?! turn)|may attack that\b|\ban attack on it\b/i, says: /공격받/ },
 ];
 
 /** The words that have one sense, each with the one Korean word of the glossary. */
@@ -243,6 +252,7 @@ const counted = (english: string): string =>
   english
     .replace(/\bbest-of-3\b/gi, "3 2")
     .replace(/\btwo(?=-step\b)/gi, "2")
+    .replace(/\bIteration Two\b/g, "Iteration 2")
     .replace(/\b(?:an?|last) (?=(?:minute|hour)\b)/g, "1 ");
 
 /** The lines whose digits differ from the English, each with its reason. */
@@ -272,14 +282,19 @@ describe("R9596000 Korean", () => {
 
   it("R9596000 the senses check catches the lines the reviews sent back", () => {
     const caught = (english: string, korean: string): boolean => {
-      const line = { english, chinese: chinese(english), korean };
+      const line = {
+        english,
+        chinese:
+          chinese(english) || (chineseTerms.glossary as Readonly<Record<string, { label?: string }>>)[english]?.label || "",
+        korean,
+      };
       expect(line.chinese, english).not.toBe("");
       return SENSES.some((row) => reads(row, line) === false);
     };
     for (const [english, korean] of [
       ["Draw", "뽑기"],
       ["Switch position", "위치 변경"],
-      ["New offers at the start of each of your turns", "매 턴이 시작될 때 새 제안"],
+      ["Restocks at the start of each of your turns", "매 턴이 시작될 때 새 제안"],
       ["Last one solved.", "마지막 퍼즐을 풀었어요."],
       ["Gain “Activate: Spend your last 3 Notes on the song their mix plays.”", "“발동: 내 마지막 음표 3개를 소모합니다.”를 얻습니다."],
       ["Stats", "통계"],
@@ -295,9 +310,28 @@ describe("R9596000 Korean", () => {
         "Add a Radiant Roll Lock: Top to your hand, then exile every card in your hand and deck of another Roll Lock.",
         "광휘 롤 고정: 탑을 내 손패에 넣고, 내 손패와 덱에서 다른 롤 고정 카드를 모두 추방합니다.",
       ],
+      ["only a unit in its lane may attack that unit", "그 유닛은 같은 라인의 유닛만 공격할 수 있어요"],
+      ["only a Flying or Ranged unit may attack that unit", "그 유닛은 비행이나 원거리 유닛만 공격할 수 있어요"],
+      [
+        "Only Units with Flying or Ranged can attack it, until nothing else is left to attack. It can also stand in your backrow",
+        "다른 공격 대상이 남지 않을 때까지, 비행이나 원거리를 가진 유닛만 공격할 수 있습니다. 내 후열에 설 수도 있습니다",
+      ],
+      [
+        "Only Units with Flying or Ranged can attack it, until nothing else is left to attack",
+        "다른 공격 대상이 남지 않을 때까지, 비행이나 원거리를 가진 유닛만 공격할 수 있습니다",
+      ],
+      ["Only Units in this lane can attack this", "이 라인의 유닛만 공격 가능"],
+      [
+        "Only Units with Flying or Ranged can attack it, unless it is in Defense Position. It may be played into your backrow as well as into a unit zone",
+        "수비 표시가 아니라면 비행이나 원거리를 가진 유닛만 공격할 수 있습니다. 유닛 구역뿐 아니라 내 후열에도 낼 수 있습니다",
+      ],
+      [
+        "An attack on it is legal only from the enemy unit zone of its own lane",
+        "같은 라인에 있는 적 유닛 구역에서만 공격할 수 있습니다",
+      ],
     ] as const) {
       expect(caught(english, korean), korean).toBe(true);
-      expect(caught(english, words(KO[english] ?? KO_SENTENCES[english] ?? "")), english).toBe(false);
+      expect(caught(english, words(KO[english] ?? KO_SENTENCES[english] ?? KO_GLOSSARY[english] ?? "")), english).toBe(false);
     }
   });
 
@@ -332,6 +366,167 @@ describe("R9596000 Korean", () => {
     const both = Object.keys(KO_SENTENCES).filter((english) => english in KO && english !== "Animated");
     expect(both.length).toBeGreaterThan(0);
     for (const english of both) expect(KO[english], english).toBe(KO_SENTENCES[english]);
+  });
+});
+
+// #9610: a card's line says what its English line says. Its English is the catalog's, and the names it links are taken
+// out of both first: a "Rush Token" is no Rush. A card whose English changed has no Korean face until it is translated
+// again, and none of these tests asks for one (R9599000).
+
+interface CardLine extends Line {
+  readonly id: string;
+}
+
+type CardWords = Readonly<Record<string, { readonly name: string; readonly base?: string; readonly radiant?: string } | undefined>>;
+
+const KO_CARDS = koCards.cards as CardWords;
+const DEFS: readonly CardDef[] = Object.values(CATALOG);
+
+/** The lines of a card's faces that `cards` has in Korean. */
+function cardLines(def: CardDef, cards: CardWords = KO_CARDS): CardLine[] {
+  const named = [...new Set([def.id, ...(def.refs ?? [])])];
+  const without = (text: string, names: readonly (string | undefined)[]): string =>
+    names
+      .filter((name): name is string => name !== undefined && name !== "")
+      .sort((a, b) => b.length - a.length)
+      .reduce((rest, name) => rest.replaceAll(name, "◇"), text);
+  return (["base", "radiant"] as const).flatMap((face) => {
+    const said = cards[def.id]?.[face];
+    if (said === undefined) return [];
+    const korean = said.split("\n");
+    return def[face].text.split("\n").map((english, at) => ({
+      id: def.id,
+      english: without(english, named.map((id) => CATALOG[id]?.name)),
+      chinese: "",
+      korean: without(korean[at] ?? "", named.map((id) => cards[id]?.name)),
+    }));
+  });
+}
+
+const CARD_LINES: readonly CardLine[] = DEFS.flatMap((def) => cardLines(def));
+
+/** The cards that say a row's word another way, each with its reason: the row's English, then the card's id. */
+const CARD_EXCEPT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  "\\bexiled?\\b": { "classic-010": "the card is named Exile, so its verb is taken out of the Korean as the name" },
+  "\\bgold\\b": { "vainglorious-148": "gold dug from a mine, not the currency" },
+};
+
+/** The rows only a card asks for: a cost that is set is said after the card, or it reads as a search for that cost. */
+const CARD_ROWS: readonly Row[] = [{ english: /\bwhich costs? \(0\)/, says: /비용은 \(0\)/, never: /비용이 \(0\)인/ }];
+
+const cardRowsWrong = (rows: readonly Row[], lines: readonly CardLine[]): string[] =>
+  rows
+    .filter((row) => row.chinese === undefined)
+    .flatMap((row) =>
+      lines
+        .filter((line) => reads(row, line) === false && CARD_EXCEPT[row.english.source]?.[line.id] === undefined)
+        .map(({ id, english, korean }) => `${id} ${row.english.source}: ${english} => ${korean}`),
+    );
+
+/** The cards whose digits differ from the English, each with its reason. */
+const CARD_NUMBERS: Readonly<Record<string, string>> = {
+  "stinkyscapeplus-086": "\"a Plague Counter\" and \"a stat point\" are counted: 1",
+  "stinkyscapeplus-087": "\"each Plague Counter\" is \"1개마다\"",
+  "stinkyscapeplus-163": "\"each mana\" is \"마나 1마다\"",
+  "stinkyscapeplusplus-042": "\"one year\" is \"1년\"",
+  "vainglorious-117": "\"per Spell Damage\" is \"1마다\"",
+  "vainglorious-190": "\"a max mana\" is \"1개\"",
+};
+
+/** A line's digits, those of a counted noun's two forms with them: "{cards|(1) Cost Unit|(1) Cost Units}" says 1. */
+const cardDigits = (text: string): string => digits(text.replace(/\{\w+\|([^{}]*)\}/g, "$1")).join();
+
+const cardNumbersWrong = (lines: readonly CardLine[]): string[] =>
+  lines
+    .filter(({ english, korean }) => cardDigits(english) !== cardDigits(korean))
+    .map(({ id, english, korean }) => `${id}: ${english} => ${korean}`);
+
+/** The interface's words that are also a card's name and mean something else there, each with its reason. */
+const NOT_THE_CARD: Readonly<Record<string, string>> = {
+  Exile: "the zone exiled cards lie in",
+  Copper: "the metal, on a border; the card is a coin",
+  Silver: "the metal, on a tier; the card is a coin",
+  Gold: "the metal, on a tier; the card is a coin",
+};
+
+/** The cards the interface names, of those `cards` has a name for. */
+const namedInBoth = (cards: CardWords): readonly CardDef[] =>
+  DEFS.filter(({ id, name }) => name in KO && !(name in NOT_THE_CARD) && cards[id] !== undefined);
+
+const misnamed = (cards: CardWords): string[] =>
+  namedInBoth(cards)
+    .filter(({ id, name }) => KO[name] !== cards[id]?.name)
+    .map(({ id, name }) => `${id} ${name}: ${words(KO[name] ?? "")}, ${String(cards[id]?.name)}`);
+
+describe("#9610 Korean cards", () => {
+  it("#9610 a Korean card uses the glossary's word for each term", () => {
+    expect(CARD_LINES.length).toBeGreaterThan(1000);
+    expect(cardRowsWrong(TERMS, CARD_LINES)).toEqual([]);
+    const activates = CARD_LINES.filter(({ english, korean }) => /발동/.test(korean) && !/activat/i.test(english));
+    expect(activates).toEqual([]);
+  });
+
+  it("#9610 a Korean card keeps each number and qualifier", () => {
+    expect(cardRowsWrong([...QUALIFIERS, ...CARD_ROWS], CARD_LINES)).toEqual([]);
+    expect(cardNumbersWrong(CARD_LINES.filter(({ id }) => CARD_NUMBERS[id] === undefined))).toEqual([]);
+    expect(CARD_LINES.filter(({ korean }) => ONE_PARTICLE.test(korean))).toEqual([]);
+  });
+
+  it("#9610 every card row's exception is still needed", () => {
+    const rows = [...TERMS, ...QUALIFIERS];
+    const translated = (id: string): boolean => CARD_LINES.some((line) => line.id === id);
+    for (const [source, cards] of Object.entries(CARD_EXCEPT)) {
+      const row = rows.find(({ english }) => english.source === source);
+      if (row === undefined) throw new Error(`no row reads ${source}`);
+      for (const id of Object.keys(cards).filter(translated)) {
+        expect(CARD_LINES.some((line) => line.id === id && reads(row, line) === false), `${id} ${source}`).toBe(true);
+      }
+    }
+    for (const id of Object.keys(CARD_NUMBERS).filter(translated)) expect(cardNumbersWrong(CARD_LINES.filter((line) => line.id === id)), id).not.toEqual([]);
+  });
+
+  it("#9610 the card checks catch a dropped number and a dropped qualifier", () => {
+    const line = (english: string, korean: string): CardLine[] => [{ id: "made-up", english, chinese: "", korean }];
+    const english = "Deal 3 damage to a random enemy Unit.";
+    expect(cardNumbersWrong(line(english, "무작위 적 유닛 하나에게 피해를 2 줍니다."))).toHaveLength(1);
+    expect(cardRowsWrong(QUALIFIERS, line(english, "적 유닛 하나에게 피해를 3 줍니다."))).toHaveLength(1);
+    expect(cardRowsWrong(QUALIFIERS, line(english, "무작위 유닛 하나에게 피해를 3 줍니다."))).toHaveLength(1);
+    expect(cardRowsWrong(TERMS, line(english, "무작위 적 하수인 하나에게 피해를 3 줍니다."))).toHaveLength(1);
+    const free = "Add a random card to your hand, which costs (0).";
+    expect(cardRowsWrong(CARD_ROWS, line(free, "비용이 (0)인 무작위 카드 한 장을 내 손패에 넣습니다."))).toHaveLength(1);
+    expect(cardRowsWrong(CARD_ROWS, line(free, "무작위 카드 한 장을 내 손패에 넣습니다. 비용은 (0)입니다."))).toEqual([]);
+    const right = line(english, "무작위 적 유닛 하나에게 피해를 3 줍니다.");
+    expect([...cardNumbersWrong(right), ...cardRowsWrong([...TERMS, ...QUALIFIERS], right)]).toEqual([]);
+  });
+
+  it("#9610 a card named in the Korean interface has its card's name", () => {
+    expect(namedInBoth(KO_CARDS).length).toBeGreaterThan(50);
+    expect(misnamed(KO_CARDS)).toEqual([]);
+  });
+
+  it("#9610 a card whose Korean face or name is dropped is no fault, and a wrong one is", () => {
+    const def = DEFS.find(({ id }) => id === "traininggrounds-007");
+    if (def === undefined) throw new Error("no card traininggrounds-007");
+    expect(cardLines(def, {})).toEqual([]);
+    expect(cardLines(def, { [def.id]: { name: "달" } })).toEqual([]);
+    const wrong = cardLines(def, { [def.id]: { name: "달", base: "도발", radiant: "도발" } });
+    expect(cardNumbersWrong(wrong)).toHaveLength(2);
+    expect(cardRowsWrong(TERMS, wrong)).toHaveLength(2);
+    const [named] = namedInBoth(KO_CARDS);
+    if (named === undefined) throw new Error("the interface names no card");
+    expect(misnamed({})).toEqual([]);
+    expect(misnamed({ [named.id]: { name: "다른 이름" } })).toHaveLength(1);
+  });
+
+  it("#9610 a written short face in Korean has its English's lines", () => {
+    const written = Object.values(shortForms.forms as Readonly<Record<string, Readonly<Record<string, unknown>>>>).flatMap((faces) =>
+      Object.values(faces).flatMap((form) => (typeof form === "object" && form !== null && "en" in form ? [String(form.en)] : [])),
+    );
+    // One without Korean words prints its card's whole text, and none is asked for (R9599000).
+    const translated = written.filter((english) => KO_SENTENCES[english] !== undefined);
+    expect(translated.length).toBeGreaterThan(0);
+    const lines = (text: string | undefined): number => (text ?? "").split("\n").filter((line) => line !== "").length;
+    expect(translated.filter((english) => lines(english) !== lines(KO_SENTENCES[english]))).toEqual([]);
   });
 });
 

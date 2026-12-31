@@ -1176,7 +1176,6 @@ mod tests {
         assert_eq!(queue.ask("bea", rating, 0), Match::Pair("ada".to_string()));
         assert!(!queue.cancel("ada") && !queue.cancel("bea"));
         assert_eq!(queue.ask("cy", rating, 0), Match::Wait);
-        // The battle was not made: both wait on, and may leave.
         queue.release(&["ada".to_string(), "bea".to_string()]);
         assert!(queue.cancel("ada"));
         assert_eq!(queue.ask("cy", rating, 0), Match::Pair("bea".to_string()));

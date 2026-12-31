@@ -232,7 +232,6 @@ mod tests {
                 assert_eq!(s.card(friend).damage, 0, "radiant {radiant}");
             }
             s.expect_health(P1, 30);
-            // The enemy Unit is still a legal aim: the refusals spent no use and started no cooldown.
             let enemy = s.unit_at(P2, 1).id;
             s.activate(ID, at(&enemy));
             let dealt = if radiant { RADIANT_DAMAGE } else { DAMAGE };

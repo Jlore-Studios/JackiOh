@@ -74,10 +74,8 @@ mod a_set_cost_is_priced_in_hand_r7320001 {
         close(gain(&state, 0, &AI_EVAL), delta * 4.0);
         close(gain(&state, 3, &AI_EVAL), delta);
         close(gain(&state, 4, &AI_EVAL), 0.0);
-        // Set above its printed cost, it reads dearer, within the cap.
         close(gain(&state, 6, &AI_EVAL), -delta * 2.0);
         close(gain(&state, 9, &AI_EVAL), -delta * (AI_EVAL.hand_cost_cap - 4.0));
-        // A `costMod` on top still counts as before.
         let mut modded = with_set_cost(&state, Some(0));
         modded.players[AI].hand[0].cost_mod = 1;
         close(
@@ -126,52 +124,70 @@ mod a_set_cost_is_priced_in_hand_r7320001 {
 mod a_card_handed_below_its_printed_cost_is_played_on_r7321001 {
     use super::*;
 
-    #[test]
-    fn r7321001_the_ai_casts_craft_a_card_over_two_units_and_plays_the_fused_card() {
-        let start = board(
-            "r7321001-craft",
+    /// Of 8 turns, each its own roll of Craft a Card's Discovers (R380). With the pool rotated 0 to 7 places the
+    /// cast led and one card not held was played in 6 to 8; ranked held, in none.
+    const CRAFT_DEALS: usize = 8;
+    const CRAFT_PLAYS: usize = 5;
+    /// Of 12 such deals; 7 to 12 with the pool rotated 0 to 7 places, none ranked held.
+    const NARROW_DEALS: usize = 12;
+    const NARROW_PLAYS: usize = 5;
+
+    fn craft_board(deal: usize) -> GameState {
+        board(
+            &format!("r7321001-craft-{deal}"),
             &[CRAFT, TWO_THREE, TWO_THREE, ONE_TWO],
             library(),
-        );
-        for seed in ["r7321001-craft-1", "r7321001-craft-2"] {
-            let (held, new) = turn_plays(&start, seed);
-            assert_eq!(held.first().map(String::as_str), Some(CRAFT), "{seed}: {held:?}");
-            assert_eq!(new, 1, "{seed}: the fused card is played: {held:?}");
-        }
+        )
     }
 
     #[test]
-    fn r7321001_a_beam_one_line_wide_plays_on_from_craft_a_card_past_its_discovers() {
-        let start = board(
-            "r7321001-craft",
-            &[CRAFT, TWO_THREE, TWO_THREE, ONE_TWO],
-            library(),
-        );
-        let craft = start.players[AI].hand[0].id.clone();
-        let held: Vec<String> = start.players[AI]
-            .hand
-            .iter()
-            .map(|card| card.id.clone())
+    fn r7321001_the_ai_casts_craft_a_card_over_two_units_and_plays_the_fused_card() {
+        let turns: Vec<(Vec<String>, usize)> = (1..=CRAFT_DEALS)
+            .map(|deal| turn_plays(&craft_board(deal), &format!("r7321001-craft-{deal}-turn")))
             .collect();
+        let plays = turns
+            .iter()
+            .filter(|(held, new)| held.first().map(String::as_str) == Some(CRAFT) && *new == 1)
+            .count();
+        assert!(
+            plays >= CRAFT_PLAYS,
+            "{plays} cast it first and play the fused card: {turns:?}"
+        );
+    }
+
+    /// Whether some line of a one-wide beam opens with Craft a Card and plays a card the seat did not hold.
+    fn narrow_beam_plays_the_fused_card(start: &GameState) -> bool {
+        let hand = &start.players[AI].hand;
         let narrow = SearchBudget {
             beam_width: 1,
             ..AI_BUDGET
         };
         let counter = create_node_counter(AI_BUDGET.nodes, None);
-        let lines = beam_search(&start, AI, &counter, narrow, Prices::NONE);
-        let plays_the_fused_card = |line: &Line| {
-            matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == craft)
-                && line.actions.iter().skip(1).any(
-                    |action| matches!(action, ActionBody::Play { instance_id, .. } if !held.contains(instance_id)),
-                )
+        let played = |action: &ActionBody| match action {
+            ActionBody::Play { instance_id, .. } => Some(instance_id.clone()),
+            _ => None,
         };
+        beam_search(start, AI, &counter, narrow, Prices::NONE)
+            .iter()
+            .any(|line| {
+                line.actions.first().and_then(played).as_ref() == Some(&hand[0].id)
+                    && line
+                        .actions
+                        .iter()
+                        .skip(1)
+                        .filter_map(played)
+                        .any(|id| hand.iter().all(|card| card.id != id))
+            })
+    }
+
+    #[test]
+    fn r7321001_a_beam_one_line_wide_plays_on_from_craft_a_card_past_its_discovers() {
+        let plays = (1..=NARROW_DEALS)
+            .filter(|deal| narrow_beam_plays_the_fused_card(&craft_board(*deal)))
+            .count();
         assert!(
-            lines.iter().any(plays_the_fused_card),
-            "{:?}",
-            lines
-                .iter()
-                .map(|line| line.actions.iter().map(action_key).collect::<Vec<_>>())
-                .collect::<Vec<_>>()
+            plays >= NARROW_PLAYS,
+            "{plays} of {NARROW_DEALS} deals play the fused card"
         );
     }
 

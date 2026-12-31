@@ -178,6 +178,10 @@ pub const CENSUS: &[SetCensus] = &[
             "T-narcor",
             "T-red-narcor",
             "T-anomaly-found",
+            "T-cheap-contract",
+            "T-professional-contract",
+            "T-elite-contract",
+            "T-supreme-contract",
             "T-AI-1",
             "T-AI-2",
             "T-AI-3",
@@ -326,7 +330,12 @@ pub const CENSUS: &[SetCensus] = &[
             "180.3", "180.4", "191.1", "191.2", "192.1", "192.2", "215.1", "215.2", "215.3", "215.4",
             "215.5", "215.6", "215.7",
         ],
-        shared_tokens: &[],
+        shared_tokens: &[
+            "T-cheap-covenant",
+            "T-professional-covenant",
+            "T-elite-covenant",
+            "T-supreme-covenant",
+        ],
         rarities: &[
             ("Common", 45),
             ("Rare", 76),
@@ -405,6 +414,23 @@ pub const CENSUS: &[SetCensus] = &[
             ("Epic", 24),
             ("Legendary", 10),
             ("Mythic", 2),
+        ],
+    },
+    // R10370000: nor are Jlore Jlards' own.
+    SetCensus {
+        set: "Jlore Jlards",
+        segment: "jlorejlards",
+        cards: 40,
+        unused: &[],
+        shared_cards: &[],
+        card_defined_tokens: &[],
+        shared_tokens: &[],
+        rarities: &[
+            ("Common", 17),
+            ("Rare", 15),
+            ("Epic", 6),
+            ("Legendary", 1),
+            ("Mythic", 1),
         ],
     },
 ];
@@ -630,7 +656,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::Stinkyscape, 2)
                 + shipped_count(SetName::TrainingGrounds, 1)
                 + shipped_count(SetName::StinkyscapePlus, 12)
-                + shipped_count(SetName::FelinorsVsHumans, 5)
+                + shipped_count(SetName::FelinorsVsHumans, 6)
                 + shipped_count(SetName::StinkyscapePlusPlus, 2)
                 + shipped_count(SetName::Vainglorious, 15)
                 + shipped_count(SetName::VaingloriousPlus, 2)
@@ -652,6 +678,8 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::StinkyscapePlus, 1)
                 + shipped_count(SetName::StinkyscapePlusPlus, 2)
         }
+        // Jlore Jlards' own tags (§19): its cards count in no total.
+        Tag::Currency | Tag::Valor => 0,
         // R3038000: the Dormant Starship, the tag's only card; the Drone Battleships are no Starships. The twenty
         // Terminus Starships (R6216004).
         Tag::Starship => shipped_count(SetName::Stinkyscape, 1) + shipped_count(SetName::StinkyscapePlus, 20),

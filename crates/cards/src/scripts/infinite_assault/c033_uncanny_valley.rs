@@ -70,7 +70,6 @@ mod tests {
             }));
             s.play(ID, json!({ "zone": 1 }));
             assert_eq!(attack_of(&s, 1), 2, "4 minus 2");
-            // p2 plays another Unit into the cut on its own turn.
             s.end_turn();
             s.play(SMALL, json!({ "zone": 2 }));
             assert_eq!(attack_of(&s, 2), 0, "a late 0 minus 2, floored at 0");

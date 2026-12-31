@@ -204,7 +204,6 @@ mod tests {
                 assert_eq!(s.state().active, P1);
                 assert_eq!(drawn_by(s.last_events(), P1).len(), 2);
                 assert_eq!(s.hand(P1).len(), 3);
-                // R384: "Activate" is once a turn.
                 let recycler = s.card(RECYCLER).id.clone();
                 let refused =
                     why_cannot_activate_ability(s.state(), P1, &recycler, None).err().map(|error| error.message);

@@ -87,6 +87,7 @@ pub const GAME_OVER_REASONS: &[GameOverReason] = &[
     GameOverReason::Fled,
     GameOverReason::FledDecisive,
     GameOverReason::PuzzleSubmitted,
+    GameOverReason::Valor,
 ];
 
 /// R376: what one seat's cards did in one game, as catalog ids.
@@ -4688,7 +4689,6 @@ mod tests {
                     ),
                     ..record_won_by(Winner::P2)
                 },
-                // A draw: both decks hold b, drawn and never played.
                 GameRecord {
                     id: "g3".to_string(),
                     game: game(
@@ -4715,7 +4715,6 @@ mod tests {
             assert_eq!(a.going_second, tally(2, 1, 0));
             // Played twice in g2 is still one game.
             assert_eq!(a.played, tally(2, 2, 0));
-            // g1's p2 drew a and never played it.
             assert_eq!(a.drawn_not_played, tally(1, 0, 0));
 
             let b = stats_of(&report, "b");
@@ -4731,7 +4730,6 @@ mod tests {
             assert_eq!(c.played, tally(1, 0, 0));
             assert_eq!(c.drawn_not_played, tally(0, 0, 0));
 
-            // The Coin, in an opening hand but no deck, has no entry.
             assert!(!report.cards.iter().any(|stats| stats.card == "core-t-coin"));
         }
 
@@ -4897,7 +4895,6 @@ mod tests {
                 adjusted_win_rate(&split, &StatsField::PRIOR).unwrap(),
                 small
             ));
-            // Nothing seen: no adjusted rate.
             let never_seen = CardStats {
                 played: tally(0, 0, 0),
                 ..card(40, 0.6, 0.4)
@@ -4948,7 +4945,6 @@ mod tests {
             let (from, to) = adjusted_interval(&seen_and_unseen(2, 0.5, 0.5), &StatsField::PRIOR).unwrap();
             assert!(close(from + to, 2.0 * ADJUSTED_WIN_RATE_CENTER));
             assert!(to - ADJUSTED_WIN_RATE_CENTER > 0.95 * widest, "{to}");
-            // No adjusted rate, no interval.
             let never_seen = CardStats {
                 played: tally(0, 0, 0),
                 ..seen_and_unseen(40, 0.6, 0.4)
@@ -5187,7 +5183,6 @@ mod tests {
                 );
             }
             assert!(!made_by_the_rules("t0"));
-            // No seat made one: no rate.
             assert_eq!(created_adjusted(&made_at("none", 0, 0.5), &field, &deck), None);
 
             // Too few Created cards with the floor: the deck field, each card against the average deck.
@@ -5264,7 +5259,6 @@ mod tests {
                     patch: "v0.2.3".to_string(),
                     ..record()
                 },
-                // A practice-shaped record: one human seat, one AI seat whose deck holds only z.
                 GameRecord {
                     id: "4".to_string(),
                     mode: GameMode::Random,
@@ -5341,7 +5335,6 @@ mod tests {
                 "Card win rates: live games, Best of 1, patch v0.1.1, human pilots."
             );
             assert_eq!(lines[1], "1 games, 2 decks.");
-            // The table starts after the blank line under the legend.
             let blank = lines.iter().position(|line| line.is_empty()).unwrap();
             let heading = lines[blank + 1];
             assert!(heading.starts_with("Card "));
@@ -5501,7 +5494,6 @@ mod tests {
                 (tally(0, 0, 0), tally(0, 0, 0)),
                 "never seen"
             );
-            // A face reads its seen games, not its played ones.
             assert_eq!(face_side(a, StatsFace::Radiant), a.seen_radiant);
             assert_eq!(face_side(b, StatsFace::Normal), b.seen_normal);
             // A total folded before the tallies reads them empty; an empty one is not stored.
@@ -6140,7 +6132,6 @@ mod tests {
                             };
                             let report = card_stats_of(&totals, &filter);
                             assert_eq!(report.created, reference_created(&records, &filter), "{filter:?}");
-                            // The deck table is what the same records gave without their lists.
                             let dealt = reference_card_stats(&plain, &filter);
                             assert_eq!(
                                 (report.games, report.decks, &report.cards),
@@ -6154,7 +6145,6 @@ mod tests {
                 }
             }
             assert!(rows > 0, "the filters read some Created cards");
-            // A selection keeps them as it keeps the deck's.
             let filter = CardStatsFilter {
                 source: SourceFilter::Live,
                 mode: Some(GameMode::Bo1),
@@ -6692,7 +6682,6 @@ mod tests {
                     .all(|card| card == "a" || card == "b"),
                 "no row for a card no deck held"
             );
-            // A seat with no deck and no Created card still adds no key.
             let mut empty = StatsTotals::default();
             empty.fold(
                 &GameRecord {
@@ -6764,7 +6753,6 @@ mod tests {
             let name_of = |card: &str| names.get(card).map(|name| name.to_string());
             let report = card_stats(&[made()], &live());
             let text = format_card_stats(&report, name_of);
-            // The deck's table is as it was without them, the Created one after it.
             let plain = format_card_stats(&card_stats(&[without_lists(made())], &live()), name_of);
             assert!(text.starts_with(&format!("{plain}\n\nCreated cards: ")));
             let lines: Vec<&str> = text[plain.len()..].split('\n').collect();
@@ -6934,7 +6922,6 @@ mod tests {
                 IndexMap::from([("one".to_string(), face(tally(1, 1, 0), tally(2, 1, 0)))])
             );
             assert!(a.outputs.is_empty() && a.offers.is_empty());
-            // A cast's variant and a Created card's count as a play's do.
             assert_eq!(
                 choices_of(&report, "c").variants,
                 IndexMap::from([("two".to_string(), face(tally(0, 0, 0), tally(1, 1, 0)))])
@@ -6943,7 +6930,6 @@ mod tests {
                 choices_of(&report, "d").variants,
                 IndexMap::from([("Embiggened".to_string(), face(tally(0, 0, 0), tally(1, 1, 0)))])
             );
-            // The deck rows read as they did, carrying none of it.
             assert_eq!(
                 report.cards,
                 card_stats(&[without_choices(variant_game())], &live()).cards
@@ -7267,7 +7253,6 @@ mod tests {
             assert_eq!(b.played, tally(1, 1, 0));
             assert_eq!(b.played_normal, tally(1, 1, 0));
             assert_eq!(not_drawn(b), tally(0, 0, 0));
-            // A hand play reads as before, and a card never seen is never drawn.
             let c = stats_of(&report, "c");
             assert_eq!((c.played, c.played_normal), (tally(1, 1, 0), tally(1, 1, 0)));
             assert_eq!(not_drawn(stats_of(&report, "d")), tally(1, 1, 0));
@@ -7546,7 +7531,6 @@ mod tests {
                 Some(rate.to_bits())
             );
 
-            // On All the face functions are the card's own, field, Created field and tier alike.
             let cards = upgraded_field();
             for floor in [1, 20] {
                 let field = stats_field(&cards, floor);
@@ -7700,7 +7684,6 @@ mod tests {
             assert_eq!(a.turns, IndexMap::from([(2, game(5, 3))]));
             assert_eq!(a.co["b"].games, 6);
             assert_eq!(a.face(StatsFace::All, &FaceDrills::default()), None);
-            // An empty face is that face's, empty, never All's.
             let empty = FaceDrills::default();
             assert_eq!(CardTotal::new("a").face(StatsFace::Radiant, &empty), Some(&empty));
 
@@ -7735,7 +7718,6 @@ mod tests {
                 totals.cards
             );
 
-            // A total with no face drills writes as before; one with them reads back the same.
             let json = serde_json::to_value(&old.cards.values().next().unwrap()["a"]).unwrap();
             assert!(json.get("radiant").is_none() && json.get("normal").is_none());
             let written = &totals.cards.values().next().unwrap()["a"];
@@ -7819,7 +7801,6 @@ mod tests {
             assert_eq!(rows[1].options(), ["gain"]);
             assert!(rows[2].options().is_empty());
             assert!(rows[6].options().is_empty());
-            // A label is what `PlayVariant::label` writes.
             let label = PlayVariant {
                 modes: vec!["deal".to_string(), "heal".to_string()],
                 x: Some(1),
@@ -7865,7 +7846,6 @@ mod tests {
             let siblings = |key: &str| sides[rows.iter().position(|row| row.key == key).unwrap()].1.games;
             assert_eq!(siblings("The River"), 40, "The Fountain's alone");
             assert_eq!(siblings("Nesting Grounds"), 50 + 30 + 40, "the other effects'");
-            // Every name and effect there is reads so; another card's pair stays one row.
             for name in crate::subsystems::field_craft::field_names() {
                 assert_eq!(
                     crafted_field_group(&name),
@@ -8056,13 +8036,11 @@ mod tests {
         #[test]
         fn r4679000_siblings_are_read_against_each_other() {
             let none = Tally::default();
-            // Written out of order: the rows come back by adjusted rate, best first.
             let source = outputs(&[
                 ("c", none, tally(10, 5, 2)),
                 ("b", none, won(100, 0.4)),
                 ("a", none, won(100, 0.6)),
             ]);
-            // Each output's siblings are every other output's seats, added.
             let sides = output_sides(&source, StatsFace::All);
             assert_eq!(
                 sides,
@@ -8175,7 +8153,6 @@ mod tests {
                 rows.iter().map(|row| row.offered).collect::<Vec<_>>(),
                 [Some(50), Some(50), Some(10), Some(0), Some(30)]
             );
-            // z was offered and never picked: no seat made it.
             let z = &rows[4];
             assert_eq!(z.games, 0);
             assert!(close(z.share, 0.0));
@@ -8339,7 +8316,6 @@ mod tests {
         fn r4707001_a_seat_counts_once_per_outcome_per_game_by_face() {
             let report = card_stats(&[chaos_game(), chaos_game()], &live());
             let rolled = group(&report, "chaos", "effect:chaos");
-            // Every roll counts in the rolls: per record, p1's two and p2's one, on their faces.
             assert_eq!(rolled.rolls, count(2, 4));
             let one = &rolled.outcomes["1"];
             assert_eq!(one.rolled, count(2, 4));
@@ -8359,7 +8335,6 @@ mod tests {
             // A variant of rolls alone is no choice: the card has no variant row.
             let row = report.choices.iter().find(|row| row.card == "chaos").unwrap();
             assert!(row.choices.variants.is_empty(), "{:?}", row.choices.variants);
-            // The totals round-trip and add as they fold.
             let mut totals = StatsTotals::default();
             totals.fold(&chaos_game(), true);
             let mut twice = totals.clone();
@@ -8725,7 +8700,6 @@ mod tests {
             assert_eq!(read("core-095", "12"), (true, None, None));
             // The chain's row is the cast edition's entry, read from that edition's table, and not relevant.
             assert_eq!(read("classicplus-073", "2"), (false, Some(Unique), Some(3)));
-            // A coin of the card's own is relevant and no table's entry.
             assert_eq!(read("core-095", "1/1"), (true, None, None));
             // With no table to read, no row has a group and the cast edition has no row (R8850001).
             let bare = rolled_figures("core-095", &choices, StatsFace::All, &StatsField::PRIOR, |_| None);
@@ -8987,13 +8961,11 @@ mod tests {
             assert_eq!(uses, [None, Some(2.0), Some(1.0)]);
             let abilities: Vec<Option<&str>> = rows.iter().map(VariantRow::ability).collect();
             assert_eq!(abilities, [None, Some("punish"), Some("tribute")]);
-            // Nobody played it Radiant.
             assert!(
                 rows.iter()
                     .all(|row| row.uses_per_game(StatsFace::Radiant).is_none())
             );
 
-            // The totals round-trip and add as they fold.
             let mut totals = StatsTotals::default();
             totals.fold(&punish_game(), true);
             let mut twice = totals.clone();

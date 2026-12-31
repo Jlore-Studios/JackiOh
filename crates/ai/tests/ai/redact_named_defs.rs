@@ -123,7 +123,6 @@ mod redact_keeps_every_definition_its_state_names_r5666000 {
     fn r5666000_a_fused_card_in_the_hidden_hand_takes_its_definition_with_it_and_its_own_continuation() {
         let mut state = fused_on_no_card();
         let hidden = hide_fused_in_hand(&mut state);
-        // Step 5 drops the hidden card's own continuation before step 6 reads what is left.
         delayed_with(&mut state, naming_fused(), Some(&hidden));
         let public = redact(&state, AI);
         assert!(!public.transient_defs.contains_key(FUSED));

@@ -580,7 +580,6 @@ mod ai_plays_out_turn_s10_7_r44_r84_c96 {
             P2,
         );
 
-        // Played out and ended on the caller's state.
         assert_eq!(
             field_of(&sink.events, GameEventType::TurnEnded, "player"),
             vec![json!("p1")]

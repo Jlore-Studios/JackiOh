@@ -95,7 +95,6 @@ describe("R2035000 the landing's quests bookmark", () => {
     expect(panel).toHaveAttribute("hidden");
     expect(screen.queryByTestId(questsTestid.quest)).toBeNull();
 
-    // The three doors are unchanged.
     const doors = [...ctas.querySelectorAll("a.landing-cta")];
     expect(doors.map((door) => door.getAttribute("data-testid"))).toEqual([
       landingTestid.play,

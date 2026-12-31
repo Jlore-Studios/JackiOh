@@ -438,7 +438,6 @@ fn r9596000_each_check_catches_a_bad_entry() {
     assert!(misspelled.contains("unknown field `nombre`"), "{misspelled}");
 }
 
-/// R9602000: a face links the cards its English links, a Radiant one as Radiant, by a name that may be plural.
 #[test]
 fn r9602000_a_face_names_the_cards_its_english_links() {
     let of = |radiant: &str| -> Vec<String> {

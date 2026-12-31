@@ -232,9 +232,9 @@ describe("audio constants", () => {
     });
   });
 
-  it("R5188001 R5663000 R5677001 R7758001 R8144001 R9663170 pins the new lines' word cap, the tables' gzip cap and the census's floors and ceilings", () => {
+  it("R5188001 R5663000 R5677001 R7758001 R8144001 R9663170 R10371000 pins the new lines' word cap, the tables' gzip cap and the census's floors and ceilings", () => {
     expect(VOICE_NEW_LINE_MAX_WORDS).toBe(4);
-    expect(SOUND_TABLES_GZIP_BUDGET_BYTES).toBe(25 * 8192); // R9663170: 24 × 8192 (R8144001) until the Vainglorious+ entries; R8144001: 23 × 8192 (R7758001) until the release's rendered lines; R7758001: 22 × 8192 (R5677001) until Vainglorious's complete list; R5677001: 21 × 8192 (R5663000) until the Stinkyscape++ entries
+    expect(SOUND_TABLES_GZIP_BUDGET_BYTES).toBe(26 * 8192); // R10371000: 25 × 8192 (R9663170) until the Jlore Jlards cards from the document; R9663170: 24 × 8192 (R8144001) until the Vainglorious+ entries; R8144001: 23 × 8192 (R7758001) until the release's rendered lines; R7758001: 22 × 8192 (R5677001) until Vainglorious's complete list; R5677001: 21 × 8192 (R5663000) until the Stinkyscape++ entries
     expect(CENSUS_SOUND_FLOOR).toEqual({ Token: 1, Common: 2, Rare: 3, Epic: 4, Legendary: 5, Mythic: 6 });
     expect(CENSUS_VOICE_CEILING).toEqual({ Token: 0, Common: 1, Rare: 1, Epic: 2, Legendary: 3, Mythic: 4 });
   });
@@ -297,7 +297,6 @@ describe("audio constants", () => {
   it("R9098000 pins the failed track's timed tries", () => {
     expect(MUSIC_RETRY_MAX).toBe(3);
     expect(MUSIC_RETRY_FIRST_MS).toBe(15_000);
-    // A slow line gets a rest between the fetch that timed out and the next.
     expect(MUSIC_RETRY_FIRST_MS).toBeGreaterThan(AUDIO_FETCH_TIMEOUT_MS);
   });
 

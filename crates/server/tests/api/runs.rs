@@ -33,7 +33,6 @@ async fn r6027000_two_finishes_add_two_to_one_row_and_keep_no_account() {
     let row = &kept[0];
     assert_eq!((row.mode.as_str(), row.floor, row.won, row.count), ("dungeon", 9, false, 2));
     assert_eq!(row.catalog, catalog);
-    // Another outcome is another row.
     let won = json!({ "mode": "assault", "floor": 20, "won": true, "catalog": catalog });
     let (status, _, _) = call(&app, "POST", PATH, Some(TOKEN), won).await;
     assert_eq!(status, 204);
@@ -73,7 +72,6 @@ async fn r6910000_burst_past_the_hourly_allowance_is_slowed_and_counts_nothing_m
     let kept = rows(&app).await;
     assert_eq!(kept.len(), 1, "{kept:?}");
     assert_eq!(kept[0].count, RUN_FINISHES_PER_HOUR as i64);
-    // Another account's allowance is its own.
     let (status, _, _) = call(&app, "POST", PATH, Some(OTHER_TOKEN), body).await;
     assert_eq!(status, 204);
     assert_eq!(rows(&app).await[0].count, RUN_FINISHES_PER_HOUR as i64 + 1);

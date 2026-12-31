@@ -144,7 +144,6 @@ fn r7760030_books_played_this_game_open_the_mighty_play() {
     assert!(heroic_mighty(s.state(), P1, READER), "Mighty on the field");
 }
 
-/// R7760030: played by Flashback it is Mighty; in hand it is not.
 #[test]
 fn r7760030_a_flashback_play_is_mighty_and_a_hand_play_is_not() {
     let s = board(json!({ "hand": [FLASHER] }));
@@ -155,7 +154,6 @@ fn r7760030_a_flashback_play_is_mighty_and_a_hand_play_is_not() {
     assert!(mighty_listed(&s, &flasher), "its Flashback play");
 }
 
-/// R7760030: an empty deck opens it; the Radiant face is always Mighty.
 #[test]
 fn r7760030_an_empty_deck_opens_it_and_the_radiant_face_always() {
     let s = board(json!({ "hand": [LAST] }));
@@ -244,7 +242,6 @@ fn r8513000_met_books_empty_deck_and_always_terms_list_only_the_mighty_play() {
     s.expect_mana(P1, MANA - 2);
 }
 
-/// R8513000: the Flashback play from the graveyard is only Mighty; the hand play only normal.
 #[test]
 fn r8513000_a_flashback_play_is_only_mighty_and_a_hand_play_only_normal() {
     let mut s = board(json!({ "hand": [FLASHER] }));

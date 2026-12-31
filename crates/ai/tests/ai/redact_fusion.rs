@@ -58,7 +58,6 @@ fn with_chain(where_: Where) -> GameState {
 mod redact_keeps_what_a_fused_card_is_built_from_r185 {
     use super::*;
 
-    /// R185 a visible fusion of a fusion keeps its older ingredient, and the redacted state still runs
     #[test]
     fn r185_a_visible_fusion_of_a_fusion_keeps_its_older_ingredient_and_the_redacted_state_still_runs() {
         let public = redact(&with_chain(Where::Field), AI);
@@ -69,7 +68,6 @@ mod redact_keeps_what_a_fused_card_is_built_from_r185 {
         let _ = view_for(&public, AI);
     }
 
-    /// R185 a fusion in the hidden hand takes its whole chain with it
     #[test]
     fn r185_a_fusion_in_the_hidden_hand_takes_its_whole_chain_with_it() {
         let public = redact(&with_chain(Where::Hand), AI);
@@ -77,7 +75,6 @@ mod redact_keeps_what_a_fused_card_is_built_from_r185 {
         let _ = legal_actions(&public, AI);
     }
 
-    /// R1850003 a fused card held beneath another keeps its definitions, so its release still runs
     #[test]
     fn r1850003_a_fused_card_held_beneath_another_keeps_its_chain_and_its_release_still_runs() {
         let mut state = with_chain(Where::Field);

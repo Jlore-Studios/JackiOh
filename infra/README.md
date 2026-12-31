@@ -145,6 +145,7 @@ other variable or loose though the job can write, and on an exempt workflow that
 | `db-size.yml` | `PIPELINE_OWNER` | the databases' alert |
 | `cf-spend.yml` | `PIPELINE_OWNER` | Cloudflare's spend alert |
 | `cutover.yml` | `PIPELINE_OWNER` | by hand: the hosts' sign-in and email settings |
+| `zap-baseline.yml` | `PIPELINE_OWNER` | by hand: ZAP's passive scan of staging |
 | `patches-ship.yml` | `RELEASE_LINE_OWNER` | ships the pending fragments to `main` |
 | `releases.yml` | `RELEASE_LINE_OWNER` | the GitHub releases |
 | `spec-fold.yml` | `RELEASE_LINE_OWNER` | folds the spec on `main` |

@@ -187,7 +187,6 @@ describe("R3337003 an Anomaly's set piece", () => {
     const stageHeld = planStage(held as AnimationEntry, view, env());
     expect(stageHeld.some((cue) => cue.kind === "hold")).toBe(false);
     expect(planStage(entry, view, env()).some((cue) => cue.kind === "hold")).toBe(true);
-    // planFx draws the set piece and no system ring of the board's own.
     const cues = planFx(held as AnimationEntry, view, env());
     expect(cues.some((cue) => cue.kind === "rift")).toBe(true);
     expect(cues.some((cue) => cue.kind === "ring" && cue.at.kind === "testid" && cue.at.testid === testid.board)).toBe(false);

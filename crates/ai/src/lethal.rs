@@ -123,6 +123,8 @@ fn lethal_moves(state: &GameState, seat: PlayerId, prices: &Prices) -> Vec<Actio
         .into_iter()
         .filter(|action| match action {
             ActionBody::EndTurn => false,
+            // Jlore Jlards: a card bought with mana goes to the graveyard, so it wins nothing this turn.
+            ActionBody::Buy { .. } => !crate::jlards::buys_for_later(state, action),
             ActionBody::SwitchPosition { instance_id } => deft_ready_switch(state, instance_id),
             _ => true,
         })
@@ -1236,11 +1238,11 @@ mod tests {
         );
     }
 
-    /// S+ #114 Reign, a 12/8 Ranged Windfury Pierce: "Damage also Burns 4."
+    /// S+ #114 Reign, a 10/6 Ranged Windfury: "Damage Burns."
     const REIGN: &str = "stinkyscapeplus-114";
 
-    /// R5229000, R7203005: Reign's two swings at a hero on 30 deal 24 and leave Burn 8, which ticks at the
-    /// end of the hero's turn: `ready_gap` and the solver's gap read 30 less 24.
+    /// R5229000, R7203005: Reign's two swings at a hero on 30 deal 20 and leave Burn 20, which ticks at the
+    /// end of the hero's turn: `ready_gap` and the solver's gap read 30 less 20.
     #[test]
     fn r5229000_r7203005_the_solvers_gap_counts_no_burn_tick() {
         jackioh_cards::register_all();
@@ -1251,8 +1253,8 @@ mod tests {
         }))
         .state()
         .clone();
-        assert_eq!(ready_gap(&state, P1), 6.0);
-        assert_eq!(gaps(&state, P1, &LETHAL_WALK).ready, 6.0);
+        assert_eq!(ready_gap(&state, P1), 10.0);
+        assert_eq!(gaps(&state, P1, &LETHAL_WALK).ready, 10.0);
     }
 
     /// p1's ready 5/5 against `theirs` and a hero at 12, `change` made to it.

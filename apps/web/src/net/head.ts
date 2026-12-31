@@ -7,6 +7,7 @@ import { t } from "../i18n/i18n.ts";
 import { PUZZLES_OPEN } from "../puzzles/config.ts";
 import { BOT_API_LIVE } from "../wire/serverConfig.ts";
 import { battlegroundsOpenNow } from "./battlegroundsOpen.ts";
+import { jlardsOpenNow } from "./jlardsOpen.ts";
 import {
   almanacCardIdOf,
   battlegroundsLobbyCodeOf,
@@ -15,6 +16,7 @@ import {
   duosIdOf,
   hasChineseTwin,
   isBattlegroundsPath,
+  isJlardsPath,
   lobbyCodeOf,
   matchIdOf,
   paths,
@@ -34,6 +36,13 @@ function battlegroundsName(path: string): string | null {
   if (path === paths.battlegroundsLeaderboard) return "Battlegrounds leaderboard";
   if (path === paths.battlegroundsStats) return "Battlegrounds statistics";
   return battlegroundsLobbyCodeOf(path) === null ? "Battlegrounds" : "Battlegrounds lobby";
+}
+
+/** As `battlegroundsName`; a dev build has the practice game whatever a server says (`jlards/JlardsRoutes.tsx`). */
+function jlardsName(path: string): string | null {
+  const open = (path === paths.jlardsPractice && import.meta.env.MODE !== "production") || jlardsOpenNow();
+  if (open !== true) return open === null ? "" : null;
+  return path === paths.jlardsHowTo ? "How to play Jlore Jlards" : "Jlore Jlards";
 }
 
 /** The screen's name, for its tab title; null for a path the client serves nothing at. */
@@ -118,12 +127,15 @@ export function screenNameFor(path: string): string | null {
       return import.meta.env.MODE !== "production" ? "Duos hotseat" : null;
     case paths.battlegroundsDev:
       return import.meta.env.MODE !== "production" ? "Battlegrounds" : null;
+    case paths.jlardsDev:
+      return import.meta.env.MODE !== "production" ? "Jlore Jlards" : null;
     case paths.fxGallery:
       return import.meta.env.MODE !== "production" ? "Effects gallery" : null;
   }
   // R9231000: the card's own title and a 404 for an unknown id are the route's, which has the catalog.
   if (almanacCardIdOf(path) !== null) return "Almanac";
   if (isBattlegroundsPath(path)) return battlegroundsName(path);
+  if (isJlardsPath(path)) return jlardsName(path);
   if (matchIdOf(path) !== null) return "Match";
   if (seriesIdOf(path) !== null) return "Conquest";
   if (watchIdOf(path) !== null) return "Watching";

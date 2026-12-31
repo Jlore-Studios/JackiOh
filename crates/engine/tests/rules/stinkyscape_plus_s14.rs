@@ -115,7 +115,6 @@ mod r3565000_an_effect_may_set_a_cards_tribute_as_it_adds_it_to_a_hand {
             legal_tribute_sets(s.state(), P1, card),
             vec![Vec::<String>::new()]
         );
-        // Played with no Unit on the field to sacrifice.
         play(&mut s, &id);
         assert!(
             s.state().players[P1]

@@ -530,7 +530,6 @@ mod tests {
                 assert_no_prompt(&s);
                 assert_eq!(must_unit(&s, P2, 1).controller, P2);
 
-                // A random cast steals the non-evasive enemy in lane 2, never the evasive one in lane 1.
                 let mut s2 = setup(
                     json!({ "field": [{ "def": TIMMY, "lane": 2 }] }),
                     json!({ "field": [{ "def": MENACE, "lane": 1 }, { "def": VANILLA, "lane": 2 }] }),
@@ -640,7 +639,6 @@ mod tests {
             #[test]
             fn r8975000_a_three_lane_unit_is_read_in_every_lane_on_either_side() {
                 crate::register_all();
-                // Theirs, in lanes 2 to 4.
                 for mine in 1..=5 {
                     let mut s = setup(
                         json!({ "field": [{ "def": TIMMY, "lane": mine }] }),
@@ -655,7 +653,6 @@ mod tests {
                         assert_eq!(s.card(&wide).controller, P1);
                     }
                 }
-                // Yours, made (1), in lanes 2 to 4.
                 let mut s = setup(
                     json!({ "field": [{ "def": MR_WIDE, "lane": 2, "costMod": -1 }] }),
                     json!({ "field": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA] }),

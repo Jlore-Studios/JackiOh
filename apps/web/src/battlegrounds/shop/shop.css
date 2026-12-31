@@ -30,12 +30,8 @@
   --seat: clamp(56px, 8.4dvh, 108px);
 }
 
-/* With no card in hand the hero has the hand's height, and the hand the hero's, so no other row moves. */
-.bg-shop[data-hand="empty"] {
-  grid-template-rows:
-    auto auto var(--counter) minmax(0, var(--shop)) minmax(0, var(--lanes)) minmax(0, 1fr)
-    var(--seat) auto;
-}
+/* R10443000: an empty hand keeps the hand's own row (HandRow.tsx draws one card-sized outline in
+   it), so the grid never depends on whether the hand holds a card and no other row moves. */
 
 /* ---- the head: the round, its clock, the way out --------------------------------------------- */
 
@@ -397,10 +393,11 @@
   }
 }
 
-/* A hovered ware's keywords stand to its right, where the round and its clock are: they begin under those. */
+/* A hovered ware's keywords stand to its right, where the round, its clock and Ready are: they begin under those. */
 @media (orientation: landscape) and (min-height: 501px) {
   body:has(.bg-shop) > .inspect-hover[data-side="right"] .inspect-side {
-    margin-block-start: clamp(calc(var(--space-11) * 2.4), 14dvh, calc(var(--space-11) * 4.4));
+    margin-block-start: 47dvh;
+    max-height: calc(53dvh - var(--space-7));
   }
 }
 
@@ -418,9 +415,9 @@
     grid-template-rows: var(--counter) minmax(0, 1fr) minmax(0, 1.75fr) var(--foot);
   }
 
-  /* With augment marks and a card in hand, the hand's column is at least a finger wide: the hero's row beside it says
-     its whole width, and on a phone 320 px high would leave the hand less (#10156). */
-  .bg-shop:has(.bg-marks):not([data-hand="empty"]) {
+  /* With augment marks the hand's column is at least a finger wide: the hero's row beside it says its whole width, and
+     on a phone 320 px high would leave the hand less (#10156). An empty hand's outline too (R10443000). */
+  .bg-shop:has(.bg-marks) {
     grid-template-columns: var(--stand) minmax(0, 1fr) auto minmax(var(--hit-min), max-content) minmax(0, 1fr) clamp(9.5rem, 14vw, 15rem);
   }
 

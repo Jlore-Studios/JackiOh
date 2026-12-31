@@ -29,7 +29,6 @@ describe("R5865551 a Heroic card's Mighty play", () => {
       { type: "play", instanceId: "h1", embiggen: true },
     ];
     expect(outstandingNeed(playing(embiggen))).toEqual({ kind: "embiggen", min: 1, max: 1, values: [false, true] });
-    // A dearer play that declares an ordinary mode is no Mighty one.
     const moded: ActionBody[] = [
       { type: "play", instanceId: "h1", embiggen: false, modes: ["one"] },
       { type: "play", instanceId: "h1", embiggen: true, modes: ["one"] },

@@ -192,7 +192,6 @@ mod tests {
     #[test]
     fn r9280004_a_tribute_that_takes_enemy_units_takes_an_enemy_windmill_and_no_other_does() {
         let mut s = to_tribute(false, "p2");
-        // Lava Golem's Tribute 3: p1's two Units and the opponent's Windmill.
         crate::run_as(&mut s, summon(json_as(json!({ "defId": VANILLA }))), P1);
         assert!(!offered(&s), "the opponent's pays only for a card that says so");
         let mill = s.card(ID).id.clone();

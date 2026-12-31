@@ -4,6 +4,7 @@
 import { upTo } from "../breakpoints.ts";
 import { MAP_WIDE_QUERY } from "../dungeon/config.ts";
 import { PHONE_BAR_QUERY, PHONE_PORTRAIT_QUERY, TURN_PLATE_QUERY } from "../game/config.ts";
+import { SHOP_DOCK_QUERY } from "../jlards/config.ts";
 import { PATCH_LEGEND_PHONE_QUERY } from "../patches/constants.ts";
 
 function stubQueries(answers: readonly string[], matches: boolean): () => void {
@@ -53,4 +54,9 @@ export function stubPatchLegendPhone(matches: boolean): () => void {
 /** Issue #3734: 1024 px wide or under, where the Collection's filters are a sheet. */
 export function stubTabletNarrow(matches: boolean): () => void {
   return stubQueries([upTo("tablet")], matches);
+}
+
+/** #10376 (`useShopDocked`): the layouts where Jlore Jlards' shop stands beside the board. */
+export function stubShopDocked(matches: boolean): () => void {
+  return stubQueries([SHOP_DOCK_QUERY], matches);
 }

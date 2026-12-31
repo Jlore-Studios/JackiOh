@@ -191,7 +191,6 @@ async fn r7860022_the_refusals_a_suspension_drew_strike_nothing_when_it_lapses()
     assert_eq!((back.standing, back.strikes, back.suspended_until), (BotStanding::Probation, 1, None));
     assert_eq!(q!(b.app, bot_hour_counts_get(&b.token_id, hour)).refusals, 0);
     assert!(b.app.bot_tally.take(&b.token_id).is_empty(), "the unflushed ones went with them");
-    // What comes after the lapse is judged as ever.
     q!(b.app, bot_hour_counts_add(&row));
     let change = reassess(&b.app, &b.token_id, now_ms()).await.expect("struck");
     assert_eq!((change.from, change.to, change.strikes), (BotStanding::Probation, BotStanding::Suspended, 2));
@@ -217,10 +216,8 @@ async fn r7860018_a_disabled_token_is_revoked_and_raises_the_alert() {
     let alerts = log.named("bot.disabled");
     assert_eq!(alerts.len(), 1, "{alerts:?}");
     assert_eq!(alerts[0].level, "alert");
-    // A revoked token is answered as any refused one.
     let (status, _, _) = bot_call(&b.app, "GET", "/api/bot/v1/standing", &b.token, json!(null), None).await;
     assert_eq!(status, 401);
-    // Nothing judges it again.
     assert_eq!(reassess(&b.app, &b.token_id, now_ms()).await, None);
     assert_eq!(log.named("bot.disabled").len(), 1);
 }
@@ -288,7 +285,6 @@ async fn r7860020_the_standing_route_answers_signals_against_limits() {
     );
     let hard = signals.iter().find(|reading| reading["signal"] == "gameRefused").expect("a hard limit");
     assert_eq!((&hard["of"], &hard["limit"]), (&json!(null), &json!(BOT_GAME_REFUSED_MAX)));
-    // A person's session is no token: the route is a token's.
     let refused = api_expect(401, &b.app, "GET", "/api/bot/v1/standing", &b.owner.token, json!(null)).await;
     assert_eq!(refused["error"]["code"], "unauthorized");
 }
@@ -302,7 +298,6 @@ async fn r7860008_a_block_after_a_game_marks_the_objection() {
     let rows = q!(b.app, bot_conduct_for_token(&b.token_id));
     let objected: Vec<bool> = rows.iter().map(|row| row.objected).collect();
     assert_eq!(objected, vec![true, false], "the newest game against the blocker only");
-    // A block by someone the bot never played marks nothing.
     let stranger = account(&b.app, 3, "Stranger").await;
     let body = json!({ "profileId": b.owner.id });
     api_expect(204, &b.app, "POST", "/api/blocks", &stranger.token, body).await;
@@ -608,7 +603,6 @@ async fn r9757000_the_tokens_own_limiter_always_counts() {
     for _ in 0..BOT_REQUESTS_PER_MINUTE {
         assert_eq!(ask(&b, &b.token).await, 200);
     }
-    // That window is empty now, and the token's own budget is still spent.
     tokio::time::advance(past_half).await;
     assert_eq!(ask(&b, &b.token).await, 429);
     assert_eq!(refused(&b, &b.token_id), 1);

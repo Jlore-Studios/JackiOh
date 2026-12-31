@@ -248,6 +248,8 @@ string_union! {
         Beast = "Beast",
         /// R10226000: a ship, a Starship Piece or a drone of one. No tribal tag.
         Fleet = "Fleet",
+        Currency = "Currency",
+        Valor = "Valor",
         Token = "Token",
     }
 }
@@ -475,6 +477,7 @@ set_table![
     PuzzleBox = "Puzzle Box" { stage: HeldSinglePlayer, segment: "puzzlebox", abbreviation: Some("PB"), shadow_ban_share: None },
     Battlegrounds = "Battlegrounds" { stage: HeldSinglePlayer, segment: "battlegrounds", abbreviation: Some("BG"), shadow_ban_share: None },
     VaingloriousPlus = "Vainglorious+" { stage: Shipped, segment: "vaingloriousplus", abbreviation: Some("VG+"), shadow_ban_share: Some((1, 5)) },
+    JloreJlards = "Jlore Jlards" { stage: HeldSinglePlayer, segment: "jlorejlards", abbreviation: Some("JJ"), shadow_ban_share: None },
 ];
 
 /// R924000: what "More cards from" picks for a Random deck (R1372, R1373): the newest shipped set, resolved
@@ -1129,8 +1132,8 @@ pub struct CardFace {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub health: Option<i32>,
-    /// B2.7: "[3X/3X]" stats (Classic+ #69): summoned with `statsOverride` of these multiples of the X paid;
-    /// the printed `attack`/`health` are 0/0.
+    /// B2.7: "[3X/3X]" stats (Classic+ #69): these multiples of the X paid, on top of the printed
+    /// `attack` and `health` (R10343009).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub x_stats: Option<AttackHealth>,

@@ -1,0 +1,193 @@
+{
+  "seed": 30483,
+  "catalogVersion": "v0.10.2o",
+  "decks": [
+    [
+      "puzzlebox-016",
+      "puzzlebox-031",
+      "vaingloriousplus-009",
+      "infiniteassault-213",
+      "vaingloriousplus-019",
+      "infiniteassault-073",
+      "stinkyscapeplus-091",
+      "classicplus-047",
+      "meditative-055",
+      "vainglorious-015",
+      "vainglorious-137",
+      "core-082",
+      "stinkyscape-115",
+      "felinorsvshumans-053",
+      "core-025",
+      "classicplus-028",
+      "felinorsvshumans-150",
+      "felinorsvshumans-125",
+      "meditative-048",
+      "vainglorious-004",
+      "meditative-100",
+      "traininggrounds-002",
+      "vainglorious-169",
+      "stinkyscapeplus-095",
+      "vainglorious-158"
+    ],
+    [
+      "classic-040",
+      "vaingloriousplus-020",
+      "stinkyscape-052",
+      "stinkyscape-095",
+      "vainglorious-032",
+      "vaingloriousplus-002",
+      "vainglorious-008",
+      "stinkyscapeplus-108",
+      "puzzlebox-015",
+      "stinkyscapeplusplus-027",
+      "classic-049",
+      "vaingloriousplus-010",
+      "battlegrounds-006",
+      "vainglorious-070",
+      "infiniteassault-118",
+      "meditative-006",
+      "stinkyscape-045",
+      "vainglorious-090",
+      "core-009",
+      "vainglorious-133",
+      "classicplus-018",
+      "classicplus-042",
+      "felinorsvshumans-077",
+      "stinkyscape-102",
+      "battlegrounds-040"
+    ]
+  ],
+  "start": "glitch-boards",
+  "glitchBoards": [
+    [
+      {
+        "defId": "stinkyscapeplus-133-1",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-081",
+        "radiant": false
+      },
+      {
+        "defId": "battlegrounds-015",
+        "radiant": true
+      },
+      {
+        "defId": "vainglorious-009",
+        "radiant": true
+      },
+      {
+        "defId": "battlegrounds-056",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-025",
+        "radiant": true
+      },
+      {
+        "defId": "meditativeplus-022",
+        "radiant": true
+      },
+      {
+        "defId": "meditativeplus-016",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplus-130",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-049",
+        "radiant": true
+      },
+      {
+        "defId": "battlegrounds-011",
+        "radiant": true
+      },
+      {
+        "defId": "vainglorious-011",
+        "radiant": false
+      },
+      {
+        "defId": "traininggrounds-060",
+        "radiant": true
+      },
+      {
+        "defId": "vainglorious-020",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-161",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:felinorsvshumans-110+puzzlebox-015",
+        "radiant": false
+      }
+    ],
+    [
+      {
+        "defId": "stinkyscapeplus-133-4",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-211",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscape-135-1",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-070",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-106",
+        "radiant": true
+      },
+      {
+        "defId": "classic-090",
+        "radiant": true
+      },
+      {
+        "defId": "meditativeplus-008",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-018-1",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplus-019",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-214",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-047",
+        "radiant": false
+      },
+      {
+        "defId": "traininggrounds-008",
+        "radiant": false
+      },
+      {
+        "defId": "traininggrounds-043",
+        "radiant": true
+      },
+      {
+        "defId": "battlegrounds-029",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:felinorsvshumans-140+felinorsvshumans-105",
+        "radiant": true
+      }
+    ]
+  ],
+  "endings": false,
+  "found": "Super run 52776358190 (#10413): Jogg's Box (C+ #47) cast Snom Bunny Mind Control (Core #49), which stole Aegis (VG #8), then Whimsy! (FvH #7) on a Unit only that Aegis had made immune, and I21 read the stolen Aegis as still holding (R5865909). Fixed in the same pull request, in the monitor. By v0.10.3b the cards had changed and this deal plays another game, which passes without the fix too; r5865909_an_aura_card_on_the_other_side_gives_a_unit_nothing is the test that fails without it."
+}

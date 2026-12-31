@@ -89,7 +89,6 @@ describe("#2798 Stinkyscape's bespoke flourishes, part two", () => {
     const [self = []] = run("stinkyscape-110", [duo(second.instanceId)], 400, { direct: "duoBond", playId: second.instanceId });
     expect(beats(self)).toEqual(["rays@240", "burst@240", "ring@240", "shake@240"]);
 
-    // Another mark, a Duo coming off and a card the view does not show draw nothing.
     const [frozen = [], off = [], gone = []] = run(
       "stinkyscape-110",
       [

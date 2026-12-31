@@ -261,7 +261,6 @@ mod r5865010_cast_on_discard {
         assert!(s.hand(P1).is_empty());
     }
 
-    /// R5865010: a discarded card without the flag stays in the graveyard.
     #[test]
     fn r5865010_a_card_without_it_stays_discarded() {
         let mut s = board(json!([TOSS, PLAIN]), json!([]), json!([]));

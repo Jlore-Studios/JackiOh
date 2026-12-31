@@ -313,7 +313,6 @@ async fn r7861001_three_qualifier_wins_move_probation_to_good_and_r7861008_a_qua
 async fn r7861004_the_arena_never_pairs_one_owners_tokens_or_a_linked_cluster() {
     let (app, a) = bench().await;
     set_standing(&app, &a.token_id, BotStanding::Good).await;
-    // A second token of the same account.
     let second_token = mint_bot(&app, &a.account, ARENA).await;
     let second_id = q!(app, bot_tokens_list(&a.account.id))
         .into_iter()
@@ -329,7 +328,6 @@ async fn r7861004_the_arena_never_pairs_one_owners_tokens_or_a_linked_cluster() 
     let (status, body) = enqueue(&app, &a2).await;
     assert_eq!((status, body["status"].as_str()), (200, Some("open")), "one owner's tokens: {body}");
 
-    // Another account, its requests from the same address: a linked cluster.
     let b = owner(&app, account(&app, 2, "Linked").await, 2).await;
     set_standing(&app, &b.token_id, BotStanding::Good).await;
     let (status, body) = enqueue(&app, &b).await;
@@ -402,7 +400,6 @@ async fn a_sweep_reads_every_owners_tokens_once_and_decides_as_before() {
     let calls = record_calls(&app).await;
     let reads = |name: &str| calls.lock().expect("the log").iter().filter(|call| *call == name).count();
 
-    // One address for A and B: a cluster, so nothing starts; C's ticket is cancelled.
     let report = sweep(&app, now_ms()).await.expect("a sweep");
     assert!(report.started.is_empty(), "{report:?}");
     assert_eq!(report.cancelled.len(), 1, "{report:?}");
@@ -695,7 +692,6 @@ async fn an_arena_result_reads_only_its_house_bot_and_rates_against_it() {
     let playing = arena.house_bot_id.clone().expect("a house bot plays");
     let strength = houses.iter().find(|(id, _)| *id == playing).expect("one of the two").1;
     let other = houses.iter().find(|(id, _)| *id != playing).expect("the other").1;
-    // Retired with its game live, it still rates that game.
     q!(app, bots_set_retired(&playing, Some(now_ms())));
 
     let calls = record_calls(&app).await;
@@ -750,7 +746,6 @@ async fn r7861009_the_public_leaderboard_shows_only_name_owner_and_rating() {
             { "botName": "runner", "ownerUsername": o.account.name, "rating": 1234 },
         ])
     );
-    // A revoked token leaves it; the board is at most its size.
     let (status, _, _) = call(
         &app,
         "DELETE",
@@ -900,7 +895,6 @@ async fn r8555000_an_arena_ticket_from_before_a_patch_is_cancelled_and_starts_no
         "nor counted toward the day's starts"
     );
 
-    // The token queues again, its deck frozen under today's catalog.
     let (status, body) = enqueue(&app, &o).await;
     assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
     let again = q!(app, bot_arena_tickets_latest(&o.token_id)).expect("the new ticket");
@@ -1254,7 +1248,6 @@ async fn r9412001_a_qualified_token_stays_qualified_through_a_throttle() {
 
 #[tokio::test(start_paused = true)]
 async fn r9412001_a_token_back_from_a_suspension_qualifies_again() {
-    // A window reads only games recorded after its standing began.
     let tick = || tokio::time::advance(std::time::Duration::from_millis(1));
     let (app, o) = bench().await;
     house(&app, 1, 0).await;

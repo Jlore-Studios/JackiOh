@@ -684,6 +684,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("infiniteassault-235", NO_RANKING),
     ("infiniteassault-235-1", NO_RANKING),
     ("infiniteassault-238", NO_RANKING),
+    ("jlorejlards-038", NO_RANKING),
     ("meditative-007", NO_RANKING),
     ("meditative-038", NO_RANKING),
     ("meditative-041", NO_RANKING),
@@ -2021,7 +2022,7 @@ pub const AI_HAND_PER_COST: f64 = 0.3;
 /// R7993000: the mean cost of the cards a Common Trace may become, to the half crystal; test-pinned.
 pub const AI_TRACE_COST_COMMON: f64 = 1.5;
 pub const AI_TRACE_COST_RARE: f64 = 2.0;
-pub const AI_TRACE_COST_EPIC: f64 = 2.5;
+pub const AI_TRACE_COST_EPIC: f64 = 3.0;
 pub const AI_TRACE_COST_LEGENDARY: f64 = 3.5;
 pub const AI_TRACE_COST_MYTHIC: f64 = 4.5;
 
@@ -2584,6 +2585,8 @@ const DISCOUNT_OFF_PLAY: &str = "its price lands off the step that plays it (a t
      which discount_played never reads, so a listing would mark no line";
 /// #7155: a discount on no card.
 const DISCOUNT_LAUNCH: &str = "it prices a Starship launch, not a card the seat holds or gets";
+/// #7155: a discount in Jlore Jlards' shop.
+const DISCOUNT_SHOP: &str = "it prices a pile of the shop (§19.3), not a card the seat holds";
 /// #7155: a discount on the opponent's card.
 const DISCOUNT_THEIRS: &str = "the card it prices goes to the opponent's hand, not the seat's";
 /// #7155: a discount R7036000 leaves alone.
@@ -2620,6 +2623,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("classicplus-063", DISCOUNT_OFF_PLAY),
     ("classicplus-065-2", DISCOUNT_UNFOUND),
     ("classicplus-065-3", DISCOUNT_UNFOUND),
+    ("classicplus-065-5", DISCOUNT_UNFOUND),
     ("classicplus-068", DISCOUNT_UNFOUND),
     ("classicplus-073", DISCOUNT_UNFOUND),
     ("classicplus-075-1", DISCOUNT_OFF_PLAY),
@@ -2669,6 +2673,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("infiniteassault-194", DISCOUNT_OFF_PLAY),
     ("infiniteassault-204", DISCOUNT_UNFOUND),
     ("infiniteassault-235", DISCOUNT_OFF_PLAY),
+    ("jlorejlards-019", DISCOUNT_SHOP),
     ("meditative-004", DISCOUNT_UNFOUND),
     ("meditative-007", DISCOUNT_OFF_PLAY),
     ("meditative-008", DISCOUNT_UNFOUND),
@@ -2709,6 +2714,10 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-t-ai-03", DISCOUNT_UNFOUND),
     ("stinkyscape-t-ai-05", DISCOUNT_LAUNCH),
     ("stinkyscape-t-ai-06", DISCOUNT_UNFOUND),
+    ("stinkyscape-t-cheap-contract", DISCOUNT_UNFOUND),
+    ("stinkyscape-t-elite-contract", DISCOUNT_UNFOUND),
+    ("stinkyscape-t-professional-contract", DISCOUNT_UNFOUND),
+    ("stinkyscape-t-supreme-contract", DISCOUNT_UNFOUND),
     ("stinkyscapeplus-005", LISTING_CANDIDATE),
     ("stinkyscapeplus-039", DISCOUNT_UNFOUND),
     ("stinkyscapeplus-052", DISCOUNT_OFF_PLAY),
@@ -2740,6 +2749,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-057", DISCOUNT_OFF_PLAY),
     ("vainglorious-002", DISCOUNT_OFF_PLAY),
     ("vainglorious-049", DISCOUNT_OFF_PLAY),
+    ("vainglorious-050", DISCOUNT_UNFOUND),
     ("vainglorious-054", DISCOUNT_UNFOUND),
     ("vainglorious-065", DISCOUNT_OFF_PLAY),
     ("vainglorious-079-1", DISCOUNT_UNFOUND),
@@ -2782,6 +2792,10 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-192", DISCOUNT_UNFOUND),
     ("vainglorious-193", DISCOUNT_UNFOUND),
     ("vainglorious-218", DISCOUNT_OFF_PLAY),
+    ("vainglorious-t-cheap-covenant", DISCOUNT_UNFOUND),
+    ("vainglorious-t-elite-covenant", DISCOUNT_UNFOUND),
+    ("vainglorious-t-professional-covenant", DISCOUNT_UNFOUND),
+    ("vainglorious-t-supreme-covenant", DISCOUNT_UNFOUND),
     // Its reveal's copy; its cash-out's prize.
     ("vaingloriousplus-020", DISCOUNT_OFF_PLAY),
     ("vaingloriousplus-021", DISCOUNT_UNFOUND),
@@ -3234,6 +3248,10 @@ pub const AI_STAY_FIRING_REPEAT: f64 = 0.5;
 /// spend: two turn ends and `AI_REPLY.visible_activations` uses for each of about four cards, units and
 /// face-up backrow cards together.
 pub const AI_ACTIVATION_PROBE_NODES: usize = 20;
+
+/// R5678000, R10343012: the most prompts of its user's own one probed use answers, each at its best: S++ #14
+/// Precision Miner mk5 Discovers twice.
+pub const AI_ACTIVATION_PROBE_ANSWERS: usize = 2;
 
 /// R3575400, R3575404: the most nodes a decision's re-keyed Activate probes (`evaluate::activation_prices`)
 /// spend on the seat's own hand cards with an ability and its own Dormant cards acting for their

@@ -263,6 +263,40 @@ describe("e2e-smoke-selection", () => {
     }
   });
 
+  it("#10386 a change to a run mode's engine plays that mode's specs, within the budget", () => {
+    const battlegrounds = ["66-battlegrounds.cy.ts", "68-battlegrounds-online.cy.ts"];
+    const map = script.readSpecMap(E2E).e2e;
+    const world = script.readWorld(E2E, []);
+    for (const path of [
+      "crates/run/src/battlegrounds/lobby.rs",
+      "crates/run/src/battlegrounds/offers.rs",
+      "crates/run/src/battlegrounds/combat/shown.rs",
+      "crates/run/src/battlegrounds/bot/glue.rs",
+    ]) {
+      expect(existsSync(join(ROOT, path)), path).toBe(true);
+      const mapped = script.mappedSpecs(map, [path]);
+      expect([...mapped.keys()].sort(), path).toEqual(battlegrounds);
+      const res = script.smokeSelection(every, [], [], 4, world, [], mapped);
+      for (const spec of battlegrounds) expect(res.added, `${path} -> ${spec}`).toContain(spec);
+      expect(res.left, path).toEqual([]);
+    }
+    for (const path of ["crates/run/src/fight.rs", "crates/run/src/lib.rs", "crates/run/src/config.rs", "crates/run/src/invariants.rs"]) {
+      expect(existsSync(join(ROOT, path)), path).toBe(true);
+      const mapped = script.mappedSpecs(map, [path]);
+      expect([...mapped], path).toEqual([["60-dungeon-run.cy.ts", [path]]]);
+      const res = script.smokeSelection(every, [], [], 4, world, [], mapped);
+      expect(res.added, path).toContain("60-dungeon-run.cy.ts");
+      expect(res.left, path).toEqual([]);
+    }
+    // The exact-file entries keep assault.json selecting spec 59 alone (#9976).
+    expect([...script.mappedSpecs(map, ["crates/run/src/assault.json"]).keys()]).toEqual(["59-assault.cy.ts"]);
+    // An engine-only diff touching all three modes fits one shard's extra budget.
+    const both = script.mappedSpecs(map, ["crates/run/src/battlegrounds/lobby.rs", "crates/run/src/fight.rs"]);
+    const res = script.smokeSelection(every, [], [], 4, world, [], both);
+    expect(res.load).toBeLessThanOrEqual(script.SMOKE_EXTRA_BUDGET_S);
+    expect(res.left).toEqual([]);
+  });
+
   it("#10339 a change to the animation runner alone plays spec 31", () => {
     const spec = "31-counter-opponent-turn.cy.ts";
     const map = script.readSpecMap(E2E).e2e;
@@ -664,6 +698,20 @@ describe("e2e-smoke-selection", () => {
     expect(support, "the sizes are dealt by their place in MENU_SIZES").toContain("MENU_SIZES.filter((_, at) => at % PARTS === part)");
     expect(count, "PARTS").toBeGreaterThan(1);
     expect(parts.sort(), "each part has one file").toEqual(Array.from({ length: count }, (_, part) => part));
+  });
+
+  it("#10457 spec 36's three files play every card once between them", () => {
+    const files = every.filter((name) => name.startsWith("36-"));
+    const parts = files.map((name) => {
+      const calls = [...readFileSync(join(E2E, "cypress/e2e", name), "utf8").matchAll(/^meditativePlayThrough\((\d+)\);$/gm)];
+      expect(calls, `${name} plays one part`).toHaveLength(1);
+      return Number(calls[0]?.[1]);
+    });
+    const support = readFileSync(join(E2E, "support/meditativePlayThrough.ts"), "utf8");
+    const count = Number(/^const PARTS = (\d+);$/m.exec(support)?.[1]);
+    expect(support, "the cards are dealt by their place in the set").toContain("set.filter((_, at) => at % PARTS === part)");
+    expect(count, "PARTS").toBe(3);
+    expect(parts.sort(), "each part has one file").toEqual([0, 1, 2]);
   });
 
   it("#5562 edited specs 46 and 47 never join", () => {

@@ -148,7 +148,6 @@ mod b5_e20_lock_the_zone_a_permanent_was_just_played_into {
         let mut state = unit.state;
         assert_eq!(locked_zones(&state), vec!["p1:units:4"]);
         assert_eq!(id_at(&state, slot(P1, Row::Units, 4)), Some(unit.id.clone()));
-        // A Locked zone takes no further play.
         let Some(next) = in_hand(&mut state, &plain.id, P1, 1).into_iter().next() else {
             return;
         };

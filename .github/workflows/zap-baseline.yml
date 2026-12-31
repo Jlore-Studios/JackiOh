@@ -1,0 +1,115 @@
+# OWASP ZAP's baseline scan of staging (#10426), the outside look #2629's section 6 asks for. By hand only:
+#
+#   gh workflow run zap-baseline.yml
+#
+# Passive: ZAP's spider follows the site's own links for a few minutes and its passive rules read the
+# answers. It attacks nothing, posts no form and drives no browser (never zap-full-scan.py or zap-api-scan.py).
+#
+# Staging and nothing else: SITE is the one address, no input changes it, and production's two names lead
+# nowhere inside the scan's container. The spider keeps to SITE's host.
+#
+# Staging is behind Cloudflare Access, so each request to SITE, and to no other host, carries the deploy
+# check's service token (CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET, docs/repository-secrets.md). It
+# reaches ZAP in a file, never on a command line, and the file goes with the step.
+#
+# This repository is public, its runs' logs, summaries and artifacts with it, and what the scan finds is
+# not. So ZAP's own output, which names each finding and its address, goes nowhere, no artifact is kept, and
+# the run says only how many findings each level has. The findings themselves go to Security -> Code
+# scanning, which only people with write access can open:
+#
+#   https://github.com/Jlore-Studios/JackiOh/security/code-scanning?query=is%3Aopen+tool%3AZAP
+#
+# Each is one alert there, and one a later scan no longer meets closes by itself. .github/ci/zap_report.py
+# has the rules. A run is green whatever it found, and red when the scan itself did not work.
+name: ZAP baseline (staging)
+
+on:
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: zap-baseline
+  cancel-in-progress: false
+
+env:
+  SITE: https://staging.jackioh.com
+  # ZAP 2.17.1. It runs with the rules the image holds (`-silent`: no add-on is fetched as it starts), so a
+  # newer digest is what brings newer rules.
+  ZAP_IMAGE: zaproxy/zap-stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+  # The most minutes the spider runs, and the most the passive rules then take to read what it met.
+  SPIDER_MINUTES: "5"
+  PASSIVE_MINUTES: "15"
+
+jobs:
+  scan:
+    # Only in the repository that deploys staging (infra/README.md, The two owners), and from `main`, whose
+    # alerts are the ones the page above shows.
+    if: vars.PIPELINE_OWNER == 'true' && (github.ref == 'refs/heads/main')
+    name: scan staging, passively
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read # the scripts
+      security-events: write # the findings, to code scanning
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/ci
+            scripts
+
+      - name: Access lets the scan in
+        env:
+          ACCESS_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          ACCESS_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          if [ -z "$ACCESS_ID" ] || [ -z "$ACCESS_SECRET" ]; then
+            echo "::error::CF_ACCESS_CLIENT_ID or CF_ACCESS_CLIENT_SECRET is not set, so Cloudflare Access would refuse the scan (docs/repository-secrets.md)."
+            exit 1
+          fi
+          # No -L: Access sends a request it does not let in to its sign-in page.
+          status=$(curl -sS -m 120 -o /dev/null -w '%{http_code}' \
+            -H "CF-Access-Client-Id: $ACCESS_ID" -H "CF-Access-Client-Secret: $ACCESS_SECRET" "$SITE/" 2> /dev/null || true)
+          if [ "$status" != 200 ]; then
+            echo "::error::$SITE answered ${status:-nothing}, not 200: it is down, or Cloudflare Access did not accept the service token (docs/deploy-cloudflare.md)."
+            exit 1
+          fi
+
+      - name: fetch ZAP
+        run: sh scripts/pull-image.sh "$ZAP_IMAGE"
+
+      - name: scan
+        env:
+          ACCESS_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          ACCESS_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          work="$RUNNER_TEMP/zap"
+          mkdir -p "$work"
+          # The container's own user writes the report here.
+          chmod 777 "$work"
+          trap 'rm -f "$work/zap.properties"' EXIT
+          python3 .github/ci/zap_report.py config --site "$SITE" > "$work/zap.properties"
+          # --autooff: under its Automation Framework the script ignores `spider.postform=false` and posts forms.
+          code=0
+          docker run --rm --volume "$work:/zap/wrk:rw" \
+            --add-host jackioh.com:127.0.0.1 --add-host www.jackioh.com:127.0.0.1 \
+            "$ZAP_IMAGE" zap-baseline.py --autooff -t "$SITE/" -m "$SPIDER_MINUTES" -T "$PASSIVE_MINUTES" \
+            -J report.json -z "-silent -configfile /zap/wrk/zap.properties" > "$work/output.txt" 2>&1 || code=$?
+          # 0, 1 and 2 are a finished scan: nothing found, or something. Any other is ZAP's own failure.
+          if [ "$code" -gt 2 ]; then
+            echo "::error::ZAP did not finish its scan (exit code $code). Its output is not shown, since it can name findings."
+            exit 1
+          fi
+
+      - name: count the findings, and file them privately
+        env:
+          ACCESS_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          ACCESS_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 .github/ci/zap_report.py report --site "$SITE" --folder "$RUNNER_TEMP/zap" \
+            --repo "$REPO" --commit "$GITHUB_SHA" --ref "$GITHUB_REF" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -234,7 +234,6 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
         assert!(at(GameEventType::EnteredGraveyard) < at(GameEventType::Summoned));
         assert!(at(GameEventType::Summoned) < at(GameEventType::Fused));
         assert!(at(GameEventType::Fused) < at(GameEventType::StarshipFused));
-        // Both seats see the Starship and its fusions.
         for viewer in [P1, P2] {
             let view = s.view(viewer);
             let side = if viewer == P1 { &view.you } else { &view.opponent };
@@ -303,7 +302,6 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
         lock_zone(s.state_mut(), slot);
         let phoenix_id = id_at(&s, P1, 5);
         bolt_at(&mut s, &phoenix_id);
-        // Reborn returned the piece to its zone first, refilling the row.
         assert_eq!(id_at(&s, P1, 5), phoenix_id);
         // The Starship tops lane 3, Locked, over the plain.
         let ship = ship_of(&s, P1);
@@ -350,7 +348,6 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
         launch(&mut s, &first.id);
         let enemy = id_at(&s, P2, 1);
         s.answer(json!([{ "pick": "instance", "instanceId": enemy }]));
-        // Launched, it is awake; the next dying piece starts another.
         s.play(booster.id.as_str(), json!({ "zone": 2 }));
         let piece = id_at(&s, P1, 2);
         bolt_at(&mut s, &piece);
@@ -376,7 +373,6 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
         bolt_at(&mut s, &piece);
         let ship = ship_of(&s, P1);
         out_of_the_graveyard(&mut s, &piece, ZoneName::Hand);
-        // The other seat reads fusion, Starship and count, not the piece in hand.
         assert_eq!(
             starship_events(&s, P2)[0],
             json!({
@@ -388,7 +384,6 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
                 "pieces": 1,
             })
         );
-        // Its owner reads its own hand.
         let own = &starship_events(&s, P1)[0];
         assert_eq!(own["pieceId"], json!(piece));
         assert_eq!(own["defId"], json!(booster.id));
@@ -617,7 +612,6 @@ mod r1852003_the_launch {
                 .and_then(|memory| memory.name.clone())
                 .is_some()
         );
-        // The gunner's fused Cry asks for its target; When launched waits.
         let pending = s.state().pending.clone().expect("the Cry's target prompt");
         assert_eq!(pending.player_id, P1);
         assert_eq!(pending.kind, PromptKind::Target);
@@ -698,7 +692,6 @@ mod r1852003_the_launch {
         launch(&mut s, &ship.id);
         let paused = s.state().clone();
         assert!(paused.pending.is_some());
-        // The random policy answers it with a legal action.
         let mut rng = create_rng("r1852003-policy", 0);
         let action = subsystems::ai_policy::choose_action(&paused, P1, &mut rng).expect("an answer");
         assert!(matches!(action, ActionBody::Answer { .. }), "{action:?}");
@@ -846,7 +839,6 @@ mod r1852003_the_launch {
         launch(&mut s, &ship.id);
         s.play(recall.id.as_str(), json!({}));
         assert_eq!(s.card(&ship.id).zone.z(), ZoneName::Hand);
-        // The other seat reads both events, not the Starship now in p1's hand.
         let theirs = starship_events(&s, P2);
         assert_eq!(theirs.len(), 2, "{theirs:?}");
         assert!(
@@ -1003,7 +995,6 @@ mod r3038000_the_starship_tag {
             launched_starship_of(s.state(), P1).map(|card| card.id.clone()),
             Some(ship.id.clone())
         );
-        // Both seats' views list the tag's Flying and Ranged.
         for viewer in [P1, P2] {
             let kinds = view_kinds(&s, viewer, &ship.id);
             assert!(kinds.contains(&KeywordKind::Flying), "{viewer:?}");
@@ -1033,7 +1024,6 @@ mod r3038000_the_starship_tag {
             assert!(kinds.contains(&KeywordKind::Flying), "{viewer:?}");
             assert!(kinds.contains(&KeywordKind::Ranged), "{viewer:?}");
         }
-        // Each is listed once: the hull's printed pair folds into the tag's.
         let s = built_ship(json!([]), None);
         let ship = ship_of(&s, P1);
         let listed = s.stats(&ship.id).keywords;
@@ -1127,7 +1117,6 @@ mod r1852005_the_memory_and_building_a_ship {
         let hand: Vec<String> = s.hand(P1).into_iter().map(|card| card.def_id).collect();
         assert_eq!(hand.len(), held_before - 1 + 2);
         assert!(hand.contains(&booster.id) && hand.contains(&gunner.id));
-        // Both seats read the memory and name.
         for viewer in [P1, P2] {
             let view = s.view(viewer);
             let side = if viewer == P1 { &view.you } else { &view.opponent };
@@ -1351,7 +1340,6 @@ mod r2249000_a_dormant_starship_arrives_in_the_middle_of_the_backrow {
         assert!(stands_in_backrow(s.state(), &ship));
         assert!(building_a_ship(s.state(), P1));
         assert_eq!(piece_defs(&ship), vec![booster.id.clone()]);
-        // Both seats see it, in that backrow zone, with its pieces.
         for viewer in [P1, P2] {
             let view = s.view(viewer);
             let side = if viewer == P1 { &view.you } else { &view.opponent };

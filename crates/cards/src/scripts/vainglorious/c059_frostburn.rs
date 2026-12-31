@@ -1,5 +1,5 @@
-//! SPEC §8.16 VG #59 Frostburn (R5865901). A Field Spell Crystal-Item, Spell Damage +1 (Radiant +2). Activate,
-//! once a turn (R384): a random opponent's hand card costing less than `FROSTBURN_CAP` (R396) costs (1) more,
+//! SPEC §8.16 VG #59 Frostburn (R5865901, R767000). A Field Spell Crystal-Item, Spell Damage +1 (Radiant +2). Activate,
+//! once a turn (R384): a random opponent's hand card costing less than its declared `costLimit` (R396; (5) since R10343000) costs (1) more,
 //! Improved by Spell Damage (R5865308), never past the cap; with none, nothing (R129).
 
 use jackioh_engine::prelude::*;
@@ -9,7 +9,7 @@ pub const ID: &str = "vainglorious-059";
 const USES: i32 = 1;
 /// The printed step, (1), before Spell Damage improves it.
 const STEP: i32 = 1;
-/// The printed cap, (4): no card is taxed past it.
+/// The cap of a definition from before `costLimit` was declared: no card is taxed past it.
 const FROSTBURN_CAP: i32 = 4;
 
 fn face() -> Script {
@@ -59,7 +59,8 @@ mod tests {
     use crate::testing::*;
 
     const CHEAP: &str = "stand-in (1) Spell";
-    const DEAR: &str = "stand-in (4) 7/7 Armor 7";
+    const DEAR: &str = "stand-in (5) 8/8";
+    const CAP: i32 = 5;
     const AMPLIFIER: &str = "stand-in (0) 0/1 Spell Damage 1, Temporary";
 
     fn lit(radiant: bool, field: Value, enemy_hand: Value) -> Scenario {
@@ -91,16 +92,16 @@ mod tests {
 
         #[test]
         fn r5865901_the_cap_does_not_move() {
-            let mut s = lit(false, json!([AMPLIFIER, AMPLIFIER]), json!([CHEAP]));
+            let mut s = lit(false, json!([AMPLIFIER, AMPLIFIER, AMPLIFIER]), json!([CHEAP]));
             s.activate(ID, json!({}));
-            assert_eq!(enemy_cost(&s, CHEAP), FROSTBURN_CAP);
+            assert_eq!(enemy_cost(&s, CHEAP), CAP, "1 + (1 + 1 + 3), at the cap");
         }
 
         #[test]
         fn r5865901_a_card_at_the_cap_is_never_picked() {
             let mut s = lit(false, json!([]), json!([DEAR, CHEAP]));
             s.activate(ID, json!({}));
-            assert_eq!(enemy_cost(&s, DEAR), 4);
+            assert_eq!(enemy_cost(&s, DEAR), CAP);
             assert_eq!(enemy_cost(&s, CHEAP), 3);
         }
 
@@ -119,7 +120,7 @@ mod tests {
         fn r5865901_its_spell_damage_2_improves_the_step() {
             let mut s = lit(true, json!([]), json!([CHEAP]));
             s.activate(ID, json!({}));
-            assert_eq!(enemy_cost(&s, CHEAP), FROSTBURN_CAP, "1 + (1 + 2), at the cap");
+            assert_eq!(enemy_cost(&s, CHEAP), 1 + STEP + 2, "(1) more, plus its own Spell Damage +2");
         }
     }
 }

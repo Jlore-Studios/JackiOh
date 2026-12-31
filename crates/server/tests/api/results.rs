@@ -361,7 +361,6 @@ async fn expect_one_ending(app: &App, expected: Ending) {
         json!([profile_a["rating"], profile_b["rating"]]),
         json!([expected.rating_after.0, expected.rating_after.1]),
     );
-    // Both, for every reason (M7-T1).
     assert!(profile_a["inMatchId"].is_null());
     assert!(profile_b["inMatchId"].is_null());
 
@@ -612,7 +611,6 @@ mod results_m7_t2 {
         record_result(&app, again).await.expect("a repeat answers the first row");
         assert_eq!(rows(app.clone()).await, json!([2]), "a repeat writes no conduct");
 
-        // A conduct write that fails takes the result with it.
         let app = scenario(ScenarioOptions::default()).await;
         fake_ref(&app).lock().await.on_call = Some(Arc::new(|method: &str| -> Result<(), StoreError> {
             if method == "botConduct.record" {

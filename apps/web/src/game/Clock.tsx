@@ -37,8 +37,8 @@ import {
 } from "./clockUrgency.ts";
 import { MS_PER_SECOND, PLAYER_TURNS_PER_ROUND } from "./clockConstants.ts";
 import { useSetting } from "../settings/index.ts";
-import { formatSeconds, t, useLocale } from "../i18n/i18n.ts";
-import { reconnectGraceWord } from "./countWords.ts";
+import { t, useLocale } from "../i18n/i18n.ts";
+import { minuteSecondText, reconnectGraceWord } from "./countWords.ts";
 import "./clock.css";
 
 export type Seat = "p1" | "p2";
@@ -259,7 +259,7 @@ export function readClock(props: ClockProps, elapsedMs: number): ClockReadout {
 /** Whole seconds remaining, never negative. `null` reads as an em dash, not as zero. */
 export function formatClock(remainingMs: number | null): string {
   if (remainingMs === null) return "—";
-  return formatSeconds(Math.max(0, Math.ceil(remainingMs / 1000)));
+  return minuteSecondText(Math.max(0, Math.ceil(remainingMs / 1000)));
 }
 
 function attributes(line: ClockLine): Record<string, string> {

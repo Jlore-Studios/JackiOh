@@ -154,7 +154,9 @@ pub fn reset_match(sink: &mut EngineSink<'_>) {
     let options = CreateGameOptions {
         seed: old.seed.clone(),
         decks: opening.decks.clone(),
-        handicaps: Some(handicaps),
+        // §19.1: Jlore Jlards takes neither of these, and deals its own decks and shop again.
+        handicaps: opening.jlards.is_none().then_some(handicaps),
+        jlards: opening.jlards,
         dealt: opening.dealt.clone(),
         // R923000: the setup flag carries over.
         sandbox: old.sandbox,
@@ -162,7 +164,7 @@ pub fn reset_match(sink: &mut EngineSink<'_>) {
         deck_marks: opening.deck_marks.clone(),
         // R3049000: the handed snapshot.
         win_rates: old.win_rates.clone(),
-        deck_sets: Some(deck_sets),
+        deck_sets: opening.jlards.is_none().then_some(deck_sets),
         // R6369000: the game's format.
         format: old.format,
         ..CreateGameOptions::default()

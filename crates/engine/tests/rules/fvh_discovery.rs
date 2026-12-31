@@ -878,7 +878,6 @@ mod r5239008_past_options {
         assert_eq!(past_reads(&read_back), PAST_COUNT as usize, "{read_back:?}");
     }
 
-    /// R9722000: every place alike, so the mark never tells which place is the past one.
     #[test]
     fn r9722000_a_past_mixed_offer_marks_every_place_alike() {
         let marks = |radiant: Value| {

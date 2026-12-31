@@ -51,7 +51,6 @@ mod r4588000_units_have_attack_and_keyword_this_turn {
         let second = id_at(&s, P1, 2);
         s.expect_stats(second.as_str(), json!({ "attack": 4 }));
         assert!(has_rush(&s, &second));
-        // After the turn both are gone, the modifier too.
         s.end_turn();
         s.expect_stats(first.as_str(), json!({ "attack": 2 }));
         assert!(!has_rush(&s, &first));

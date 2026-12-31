@@ -61,7 +61,6 @@ fn r1125_top_score_optimal_ties_count() {
         &cheap_card.id
     ));
 
-    // Two identical bodies tie at the top: both optimal.
     let mut state = watched("r1125-tie");
     let first = in_hand(&mut state, &cheap.id, P2, 1).into_iter().next().unwrap();
     let second = in_hand(&mut state, &cheap.id, P2, 1).into_iter().next().unwrap();
@@ -109,7 +108,6 @@ fn r1125_concealed_pre_play_view() {
 
 #[test]
 fn r1125_casts_and_unwatched_store_nothing() {
-    // No judge on the board, no verdict.
     let mut state = combat_judge_game("r1125-unwatched", None);
     state.turn = 4;
     state.active = P2;
@@ -120,7 +118,6 @@ fn r1125_casts_and_unwatched_store_nothing() {
     assert!(out.error.is_none());
     assert_eq!(out.state.play_judgement, None);
 
-    // A judge watches, but an attack is no play.
     let mut state = watched("r1125-attack");
     let attacker = put_at(&mut state, &cheap.id, slot(P2, Row::Units, 1));
     let out = jackioh_engine::reduce::reduce(
@@ -324,7 +321,6 @@ fn r7774010_an_unseen_playable_card_is_judged_and_revealed_when_best() {
         assert_eq!(marked(&state), vec![worse.clone()]);
         assert_eq!(marked(&swing(&state, 1)), vec![worse, best], "{active}'s turn");
 
-        // The unseen one worse: it stays hidden.
         let mut state = scouted("r7774010-unseen-worse", active, 6);
         one(&mut state, &cheap.id);
         let best = one(&mut state, &dear.id);

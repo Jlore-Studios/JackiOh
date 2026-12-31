@@ -97,7 +97,6 @@ mod tests {
         }
     }
 
-    /// R1086, R1852000: its Spell Damage goes with it into a host and into the Starship.
     #[test]
     fn r1086_r1852000_its_spell_damage_goes_into_a_host_and_into_the_starship() {
         for (radiant, spell_damage) in [(false, 2), (true, 4)] {

@@ -165,7 +165,6 @@ describe("R2942001 Extended art's rules box", () => {
     expect(frame?.body).toContain(`opacity: ${String(EXTENDED_ART_FRAME_OPACITY)};`);
     expect(frame?.body).toContain("mask-image:");
     const filling = rulesOf(VERSION_EXTENDED_ART_ID).filter((rule) => rule.selector.endsWith(".cf-art-frame") && rule.body.includes("inset: 0;"));
-    // The full face, and a small face's in its container query.
     expect(filling.length).toBeGreaterThanOrEqual(2);
   });
 });

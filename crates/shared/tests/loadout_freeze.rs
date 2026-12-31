@@ -2,6 +2,8 @@
 //! R2725000, R2949000, R3013002): every id `freeze_loadout` gives is in the registry, of its slot's kind and
 //! owned where worn, else the kind's default. A registry of the tests' own holds the rule, not the data.
 
+use std::collections::BTreeSet;
+
 use jackioh_engine::EMOTE_HAND_SIZE;
 use jackioh_engine::wire::emotes::PortraitId;
 use jackioh_shared::cosmetics::{
@@ -11,8 +13,8 @@ use jackioh_shared::cosmetics::{
 use jackioh_shared::deck::DeckSlots;
 use jackioh_shared::loadout::{
     AccountPicks, AccountSettings, CardPicks, CardProficiency, CardStamp, EMOTE_HAND_KEYS, FullArtPick,
-    Loadout, LoadoutAnswer, LoadoutCall, SeatLoadout, SeatPicks, apply, freeze_loadout, setting_key,
-    worn_stamps,
+    Loadout, LoadoutAnswer, LoadoutCall, SeatLoadout, SeatPicks, apply, freeze_loadout, freeze_stamps,
+    setting_key, worn_stamps,
 };
 use serde_json::{Value, json};
 
@@ -57,7 +59,10 @@ fn test_registry() -> Vec<Cosmetic> {
     });
     cosmetics.push(Cosmetic {
         rarity: CosmeticRarity::Legendary,
-        offer: vec![OfferClause { cards: vec!["core-001".to_owned()], ..OfferClause::default() }],
+        offer: vec![OfferClause {
+            cards: vec!["core-001".to_owned(), "core-009".to_owned()],
+            ..OfferClause::default()
+        }],
         level: Some(VariantLevel {
             variant: "full-art".to_owned(),
             rank: 1,
@@ -148,6 +153,120 @@ fn starship_registry() -> Vec<Cosmetic> {
         cosmetics.push(entry(&format!("{prefix}-earned"), kind, false, false));
     }
     cosmetics
+}
+
+/// R1834002: the indexed freeze reads the same loadout the linear scans read. The wardrobe below holds
+/// deck, card (foil, finish, border), starship, full-art level and stamp picks over several cards: one id
+/// shared by two kinds (the table slot wears it while the foil slot falls back, which an id-only map
+/// answers backwards), one unknown id and one unowned pick (both fall back to their kind's default), a
+/// full-art level by id and a retired full-art id mapping through `implied_by`.
+#[test]
+fn freeze_index_matches_linear_scan() {
+    let mut cosmetics = starship_registry();
+    cosmetics.push(entry("shared-charm", CosmeticKind::Table, false, false));
+    cosmetics.push(entry("shared-charm", CosmeticKind::Foil, false, false));
+    let owned = OwnedCosmetics {
+        cards: vec![
+            CardCosmetic { card_id: "core-001".to_owned(), cosmetic_id: "foil-earned".to_owned() },
+            CardCosmetic { card_id: "core-001".to_owned(), cosmetic_id: VERSION_FULL_ART_ID.to_owned() },
+            CardCosmetic { card_id: "core-009".to_owned(), cosmetic_id: VERSION_FULL_ART_ID.to_owned() },
+        ],
+        account: vec![
+            "shared-charm".to_owned(),
+            "starship-hull-earned".to_owned(),
+            "starship-piece-skin-earned".to_owned(),
+        ],
+    };
+    let picks = account(
+        &[
+            (CosmeticKind::Table, "shared-charm"),
+            (CosmeticKind::Field, "field-unheard-of"),
+            (CosmeticKind::CardBack, "card-back-starter"),
+            (CosmeticKind::StarshipHull, "starship-hull-earned"),
+            (CosmeticKind::StarshipLivery, "starship-hull-earned"),
+            (CosmeticKind::StarshipTrail, "starship-trail-earned"),
+            (CosmeticKind::StarshipPieceSkin, "starship-piece-skin-earned"),
+        ],
+        true,
+    );
+    let card_picks = vec![
+        CardPicks {
+            card_id: "core-001".to_owned(),
+            foil: Some("foil-earned".to_owned()),
+            full_art: Some(FullArtPick::Id("full-art-core-001".to_owned())),
+            ..CardPicks::default()
+        },
+        CardPicks {
+            card_id: "core-002".to_owned(),
+            foil: Some("shared-charm".to_owned()),
+            finish: Some("finish-starter".to_owned()),
+            border: Some("border-earned".to_owned()),
+            ..CardPicks::default()
+        },
+        CardPicks {
+            card_id: "core-009".to_owned(),
+            border: Some("border-starter".to_owned()),
+            full_art: Some(FullArtPick::Id(VERSION_FULL_ART_ID.to_owned())),
+            ..CardPicks::default()
+        },
+        CardPicks {
+            card_id: "core-003".to_owned(),
+            foil: Some("foil-unheard-of".to_owned()),
+            ..CardPicks::default()
+        },
+    ];
+    let stamps = vec![
+        CardStamp { card_id: "core-001".to_owned(), stamp: 2 },
+        CardStamp { card_id: "core-002".to_owned(), stamp: 9 },
+        CardStamp { card_id: "core-004".to_owned(), stamp: 1 },
+    ];
+    let deck = cards(&["core-001", "core-002", "core-009", "core-003", "core-001"]);
+    // `SeatPicks::freeze` reads the shipped registry; the test registry goes in directly.
+    let mut frozen = freeze_loadout(&cosmetics, &owned, &picks, None, &card_picks, &deck);
+    frozen.stamps = freeze_stamps(&stamps, &deck);
+    let level = |id: &str| FullArtPick::Id(id.to_owned());
+    assert_eq!(
+        frozen,
+        Loadout {
+            seat: SeatLoadout {
+                table: "shared-charm".to_owned(),
+                field: "field-default".to_owned(),
+                card_back: "card-back-starter".to_owned(),
+                foil: "foil-default".to_owned(),
+                finish: "finish-default".to_owned(),
+                border: "border-default".to_owned(),
+                starship_hull: "starship-hull-earned".to_owned(),
+                starship_livery: "starship-livery-default".to_owned(),
+                starship_trail: "starship-trail-default".to_owned(),
+                starship_piece_skin: "starship-piece-skin-earned".to_owned(),
+            },
+            cards: vec![
+                CardPicks {
+                    card_id: "core-001".to_owned(),
+                    foil: Some("foil-earned".to_owned()),
+                    full_art: Some(level(VERSION_FULL_ART_ID)),
+                    ..CardPicks::default()
+                },
+                CardPicks {
+                    card_id: "core-002".to_owned(),
+                    finish: Some("finish-starter".to_owned()),
+                    ..CardPicks::default()
+                },
+                CardPicks {
+                    card_id: "core-009".to_owned(),
+                    border: Some("border-starter".to_owned()),
+                    full_art: Some(level(VERSION_FULL_ART_ID)),
+                    ..CardPicks::default()
+                },
+            ],
+            stamps: vec![
+                CardStamp { card_id: "core-001".to_owned(), stamp: 2 },
+                CardStamp { card_id: "core-002".to_owned(), stamp: 9 },
+            ],
+            automated: false,
+            emotes: Vec::new(),
+        }
+    );
 }
 
 #[test]
@@ -741,4 +860,93 @@ fn r10041000_a_loadout_from_before_reads_none() {
     assert_eq!(read.emotes, cards(&["greetings"]));
     // R1342: the half both seats are sent has no hand.
     assert!(old["seat"].get("emotes").is_none());
+}
+
+/// The favorites of an account that owns `owned`: each kind's pick, and the ids marked beside it.
+fn favorites(
+    picks: &[(CosmeticKind, &str)],
+    marked: &[(CosmeticKind, &[&str])],
+    owned: &[&str],
+) -> SeatPicks {
+    SeatPicks {
+        owned: OwnedCosmetics { cards: Vec::new(), account: cards(owned) },
+        account: AccountPicks::of_settings(Some(&AccountSettings {
+            cosmetics: account(picks, true).picks,
+            favorites: marked.iter().map(|(kind, ids)| (setting_key(*kind).to_owned(), cards(ids))).collect(),
+            ..AccountSettings::default()
+        })),
+        ..SeatPicks::default()
+    }
+}
+
+#[test]
+fn r10043000_draws_one_owned_favorite_per_kind_from_the_seed() {
+    let heroes = ["portrait-ky", "portrait-gary", "portrait-yile"];
+    let tables = ["table-tavern", "table-felt", "table-wood"];
+    let picks = favorites(
+        &[(CosmeticKind::Portrait, heroes[0]), (CosmeticKind::Table, tables[1])],
+        &[(CosmeticKind::Portrait, &heroes), (CosmeticKind::Table, &tables)],
+        &heroes,
+    );
+    let drawn = |seed: &str, seat: &str| {
+        let game = picks.clone().draw(seed, seat);
+        (game.hero(None, false).to_string(), game.freeze(None, &[]).seat.table)
+    };
+    let (mut seen, mut seats_differ, mut kinds_differ) = (BTreeSet::new(), false, false);
+    for n in 0..200 {
+        let seed = format!("seed-{n}");
+        let (hero, table) = drawn(&seed, "p1");
+        assert_eq!(drawn(&seed, "p1"), (hero.clone(), table.clone()), "one seed, one pick");
+        seats_differ |= drawn(&seed, "p2") != (hero.clone(), table.clone());
+        let at = |list: &[&str], id: &str| list.iter().position(|one| *one == id);
+        kinds_differ |= at(&heroes, &format!("portrait-{hero}")) != at(&tables, &table);
+        seen.insert(hero);
+        seen.insert(table);
+    }
+    assert_eq!(seen, ["ky", "gary", "yile"].into_iter().chain(tables).map(str::to_owned).collect());
+    assert!(seats_differ && kinds_differ, "a stream of its own for each seat and kind");
+
+    // The order they were marked in changes nothing, and a deck's own pick still wins.
+    let mut turned = picks.clone();
+    turned.account.favorites.values_mut().for_each(|ids| ids.reverse());
+    assert_eq!(turned.draw("seed-1", "p1").account.picks, picks.clone().draw("seed-1", "p1").account.picks);
+    let deck = DeckSlots { table: Some("table-marble".to_owned()), ..DeckSlots::default() };
+    let game = picks.draw("seed-1", "p1");
+    assert_eq!(game.hero(Some("vanilla"), false), PortraitId::Vanilla);
+    assert_eq!(game.freeze(Some(&deck), &[]).seat.table, SeatLoadout::defaults_of(registry()).table);
+}
+
+#[test]
+fn r10043000_a_list_without_the_pick_does_not_count() {
+    let marked: &[&str] = &["table-felt", "table-wood"];
+    let kind = CosmeticKind::Table;
+    // An older tab, or a pack's Equip, picked something else: that is worn every game.
+    let other = favorites(&[(kind, "table-tavern")], &[(kind, marked)], &[]);
+    let none = favorites(&[], &[(kind, marked)], &[]);
+    for n in 0..50 {
+        let seed = format!("seed-{n}");
+        assert_eq!(other.clone().draw(&seed, "p1"), other);
+        assert_eq!(none.clone().draw(&seed, "p1"), none);
+    }
+    // With no pick at all the default is worn, so a list with it on counts; a hero has none to stand in.
+    let unpicked = favorites(&[], &[(kind, &["table-tavern", "table-felt"])], &[]);
+    let worn = |n: i32| unpicked.clone().draw(&format!("seed-{n}"), "p1").freeze(None, &[]).seat.table;
+    assert_eq!((0..50).map(worn).collect::<BTreeSet<_>>().len(), 2);
+    let hero = CosmeticKind::Portrait;
+    let heroless = favorites(&[], &[(hero, &["portrait-vanilla", "portrait-ky"])], &["portrait-ky"]);
+    assert_eq!(heroless.clone().draw("seed-1", "p1"), heroless);
+}
+
+#[test]
+fn r10043000_an_unowned_favorite_is_never_drawn() {
+    let kind = CosmeticKind::Portrait;
+    let marked: &[&str] = &["portrait-ky", "portrait-gary", "table-felt", "portrait-nobody"];
+    let one = favorites(&[(kind, "portrait-ky")], &[(kind, marked)], &["portrait-gary"]);
+    let none = favorites(&[(kind, "portrait-ky")], &[(kind, marked)], &[]);
+    for n in 0..50 {
+        let seed = format!("seed-{n}");
+        // The one left is worn, though the pick itself is gone.
+        assert_eq!(one.clone().draw(&seed, "p1").hero(None, false), PortraitId::Gary);
+        assert_eq!(none.clone().draw(&seed, "p1").hero(None, false), PortraitId::Vanilla);
+    }
 }

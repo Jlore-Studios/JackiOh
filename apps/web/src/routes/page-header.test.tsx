@@ -59,7 +59,7 @@ afterEach(() => {
 
 function serve(): void {
   stubServer((call) => {
-    if (call.path === "/api/auth/me") return { status: 200, body: meBody({ battlegroundsOpen: true }) };
+    if (call.path === "/api/auth/me") return { status: 200, body: meBody({ battlegroundsOpen: true, jlardsOpen: true }) };
     if (call.method === "POST" && call.path === "/api/presence") return { status: 204 };
     return undefined;
   });
@@ -97,7 +97,6 @@ describe("R7326000 one page header on every menu screen", () => {
         } else {
           expect(bar.firstElementChild, `${name} (${path}) starts with Back`).toBe(back);
         }
-        // The gear ends the end group on every screen.
         const end = bar.querySelector(".screen-nav__end");
         expect(end?.lastElementChild, name).toBe(screen.getByTestId("settings-open-nav"));
         cleanup();
@@ -157,7 +156,6 @@ describe("R7326000 the header's sheet", () => {
     expect(line).toContain("order: 0;");
     expect(line).toContain("flex: 1 0 auto;");
     expect(line).toContain("max-width: 100%;");
-    // The status row, first in order, is drawn last.
     expect(block(css, ".screen-nav:has(> .screen-nav__line:first-child) > .screen-nav__status", phone)).toContain(
       "order: -1;",
     );

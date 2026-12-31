@@ -261,7 +261,6 @@ mod tests {
             next_turn_of(&mut s, P1);
             assert_eq!(activations(&s), 0);
             s.expect_refused_with(|s| s.activate(ID, at(&target)), "cooling down");
-            // ...and the turn after it has both uses again.
             next_turn_of(&mut s, P1);
             for _ in 0..USES {
                 assert_eq!(activations(&s), 1);
@@ -309,7 +308,6 @@ mod tests {
                 assert_eq!(hits(s.last_events()).first(), Some(&(target.clone(), KEPT_DRONE_ATTACK)));
                 assert_eq!(activations(&s), 0);
                 s.expect_refused_with(|s| s.activate(ID, at(&target)), "already been used");
-                // No cooldown: its user's next turn has its use back.
                 next_turn_of(&mut s, P1);
                 assert_eq!(activations(&s), 1);
             });

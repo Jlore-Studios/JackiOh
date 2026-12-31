@@ -27,6 +27,8 @@
 //!
 //! I29 (#6540): a card lying on a unit zone, no Unit, is no attacker or target of a declared or listed attack,
 //! takes no combat damage and switches no position (R4665000, §3.2); a card the step animates is a Unit.
+//!
+//! I34 (#10333): a dropped cause (R8517000) is found on I14's sampled branches, and once on a played step.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -1044,7 +1046,6 @@ fn r9689002_a_refresh_from_another_cards_death_is_credited_once() {
             assert_eq!(found, Vec::<String>::new());
             board = left;
         }
-        // The refresh is spent: the same again breaks the rule.
         let _ = monitor.before(&board, P1, &then);
         let again = match &then {
             ActionBody::SwitchPosition { instance_id } => GameEvent::PositionSwitched {
@@ -1737,7 +1738,6 @@ fn r9157007_i16_a_play_the_games_end_cut_off_leaves_its_choices_on_its_card() {
         reason: GameOverReason::HeroDeath,
     });
     assert_eq!(i16(&state), Vec::<String>::new());
-    // Nothing else is let pass there.
     state.players[P1].hand[0].damage = 2;
     only(&i16(&state), &id, &["R78", "damage"]);
 }
@@ -5133,7 +5133,6 @@ mod i21 {
             i21(&state, &[marker(SPELL), ended, buffed(&id)], &state),
             Vec::<String>::new()
         );
-        // A Unit's marker after the Spell's ends its run; a Spell's after a Unit's opens one.
         let after_unit = [marker(SPELL), marker(PLAIN), buffed(&id)];
         assert_eq!(i21(&state, &after_unit, &state), Vec::<String>::new());
         let after_spell = [marker(PLAIN), marker(SPELL), buffed(&id)];
@@ -6602,7 +6601,6 @@ mod i21 {
             i21_in(&before, &pull, &holed(2), &[game(2..3, GameStep::Turn)], &[]),
             Vec::<String>::new()
         );
-        // No hole, or one two lanes off, out of the pull's reach: the Spell's exile, a reach.
         only(&i21(&before, &pull, &banished), &id, &["I21", "exiled"]);
         only(&i21(&before, &pull, &holed(3)), &id, &["I21", "exiled"]);
     }
@@ -6811,7 +6809,6 @@ mod i21 {
             let id = put_at(&mut state, def_id, unit_slot(P2, 1)).id;
             let buff = timed(&state, 1);
             find_instance_mut(&mut state, &id).expect("the Unit").timed_buffs = Some(vec![buff]);
-            // The Spell's new grant holds the Unit immune.
             let mut after = state.clone();
             after.players[P1].turns_started += 1;
             let again = timed(&after, 1);
@@ -6983,6 +6980,46 @@ mod i21 {
             Vec::<String>::new(),
             "buried where it moved to"
         );
+    }
+
+    /// R5865909 (fuzz seed 30483): an aura card stolen in the step gives its former side's Units nothing, so a
+    /// Spell then reaches the Unit it alone made immune. Before the steal, or once both stand on one side
+    /// again, the reach is a finding; so is a Spell's own steal of the Unit.
+    #[test]
+    fn r5865909_an_aura_card_on_the_other_side_gives_a_unit_nothing() {
+        let mut state = playing("r5865909-side");
+        register_run_record_fixtures();
+        let shield = run_record::shield.id.as_str();
+        let aura = put_at(&mut state, shield, back_slot(P2, 1)).id;
+        let id = put_at(&mut state, PLAIN, unit_slot(P2, 1)).id;
+        let to_p1 = |card: &str, row: &str| -> GameEvent {
+            json_as(json!({
+                "type": "controlChanged", "instanceId": card, "controller": "p1", "row": row, "lane": 1,
+            }))
+        };
+        // Immune again by a grant at the step's end, so the Unit is judged.
+        let mut after = state.clone();
+        find_instance_mut(&mut after, &id)
+            .expect("the Unit")
+            .granted_keywords
+            .push(Keyword::ImmuneToSpells);
+        let steals_aura = || to_p1(&aura, "backrow");
+        let steals_unit = || to_p1(&id, "units");
+        for reaches in [buffed(&id), steals_unit()] {
+            assert_eq!(
+                i21(&state, &[marker(SPELL), steals_aura(), reaches], &after),
+                Vec::<String>::new(),
+                "the aura card had changed sides"
+            );
+        }
+        for (events, named) in [
+            (vec![buffed(&id), steals_aura()], "buffed"),
+            (vec![steals_aura(), steals_unit(), buffed(&id)], "buffed"),
+            (vec![steals_unit(), steals_aura()], "controlChanged"),
+        ] {
+            let list: Vec<GameEvent> = std::iter::once(marker(SPELL)).chain(events).collect();
+            only(&i21(&state, &list, &after), &id, &["I21", named]);
+        }
     }
 
     // R5432000 (#5432): I21 reads the engine's run record, judging runs no marker opens, and a destroy a
@@ -7660,7 +7697,6 @@ mod i22 {
             assert!(found[0].contains("I22 unlawful listed target"), "{}", found[0]);
             assert!(found[0].contains(rule), "{}", found[0]);
         }
-        // The same state passes when the target is legal.
         assert_eq!(
             listed_refused(&state, P1, std::slice::from_ref(&near), reduce),
             Vec::<String>::new()
@@ -7697,7 +7733,6 @@ mod i22 {
         assert!(found[0].starts_with("I14 branch:"), "{}", found[0]);
         assert!(found[0].contains("I22 unlawful target offered"), "{}", found[0]);
         assert!(found[0].contains(&evasive.id), "{}", found[0]);
-        // The genuine reduce on the chooser play is clean.
         assert_eq!(
             listed_refused(&state, P1, std::slice::from_ref(&play), reduce),
             Vec::<String>::new()
@@ -8581,7 +8616,6 @@ mod i23 {
         only(&i23(&before, &early, &after), &held, &["I23", "buffs"]);
         let kept = edited(&stance(&before, &second, true), &held, raised);
         only(&i23(&before, &turned, &kept), &held, &["I23", "buffs"]);
-        // Its own Indestructible outlasts the aura's.
         let own = |state: &GameState| granted(state, &held, Keyword::Indestructible);
         only(
             &i23(&own(&before), &turned, &own(&after)),
@@ -8675,7 +8709,6 @@ mod i23 {
                 i23(&before, &[away.clone(), back()], &after),
                 Vec::<String>::new()
             );
-            // Its text is still held: the printed keyword outlives the reset.
             let events = [
                 away,
                 back(),
@@ -8874,7 +8907,6 @@ mod i23 {
                 Vec::<String>::new(),
                 "{restore:?}"
             );
-            // Before it, still Immutable.
             only(
                 &i23(&state, &[buff.clone(), restore.clone()], &state),
                 &bought,
@@ -8887,7 +8919,6 @@ mod i23 {
                 &["I23 Immutable text changed", "degraded"],
             );
         }
-        // Not the other side's.
         only(
             &i23(&state, &[rolled_back("p1"), buff], &state),
             &bought,
@@ -9188,7 +9219,6 @@ mod i23 {
                 Vec::<String>::new(),
                 "{id}"
             );
-            // Both halves at once are one finding naming each field.
             let both_halves = granted(&after, id, Keyword::Taunt);
             let events = [buffed(id, 1, 1), keyword_granted(id, json!({ "kind": "Taunt" }))];
             let found = i23_in(&state, &events, &both_halves, &[run_by(0..2, OTHER, PLAIN)]);
@@ -9237,13 +9267,11 @@ mod i23 {
                     assert_eq!(own, Vec::<String>::new(), "{field} on {id}");
                 }
             }
-            // A `buffs` change no event backs.
             only(
                 &i23(&state, &[], &edited(&state, id, raised)),
                 id,
                 &["I23 Immutable record changed", "buffs"],
             );
-            // Its own buff beside another card's backs neither.
             let after = edited(&state, id, |card| {
                 raised(card);
                 raised(card);
@@ -9602,7 +9630,6 @@ mod i26_hole_standing {
         let mut state = hole_state("i26-backrow");
         let id = put_at(&mut state, SPELL, back_slot(P1, 3)).id;
         only(&i26(&state), &id, &["I26", "backrow", "lane 3"]);
-        // Another lane is none of the hole's.
         let mut elsewhere = hole_state("i26-elsewhere");
         put_at(&mut elsewhere, SPELL, back_slot(P1, 2));
         put_at(&mut elsewhere, "fx-1", unit_slot(P2, 4));
@@ -9755,7 +9782,6 @@ mod i28_void_standing {
     fn i28_silent_with_no_slash_and_for_cards_off_the_void_lane() {
         let mut state = playing("i28-silent");
         put_at(&mut state, "fx-1", unit_slot(P1, 3));
-        // No slash: nothing is void.
         assert_eq!(i28(&state), Vec::<String>::new());
         // A slash at lane 3 with the cards in the lanes beside it, and the void lane empty.
         let mut beside = playing("i28-beside");
@@ -9858,7 +9884,6 @@ mod i29_lying_cards {
             &lying,
             &["I29", "unit zone 2"],
         );
-        // Naming it as both attacker and target is still one breach.
         assert_eq!(judged(&state, &[declared(&lying, &lying)]).len(), 1);
     }
 
@@ -9868,7 +9893,6 @@ mod i29_lying_cards {
         let found = judged(&state, &[hit(&lying, true), hit(&lying, true)]);
         only(&found, &lying, &["I29", "combat damage", "unit zone 2"]);
         assert_eq!(judged(&state, &[hit(&lying, false)]), Vec::<String>::new());
-        // The Unit beneath it is no lying card.
         assert_eq!(judged(&state, &[hit(&under, true)]), Vec::<String>::new());
     }
 
@@ -10135,7 +10159,7 @@ mod duos_i14 {
     }
 
     /// The four mulligans open.
-    fn mulligans(seed: &str) -> DuosState {
+    pub(super) fn mulligans(seed: &str) -> DuosState {
         register();
         duos_begin(&duos_create(&DuosCreateOptions {
             seed: seed.to_string(),
@@ -10205,7 +10229,6 @@ mod duos_i14 {
                 state.round
             );
         }
-        // A game over lists nothing, so nothing is held.
         let mut over = round_one("r7358000-over", DUOS_HUMAN_TEAM);
         over = duos_reduce(
             &over,
@@ -10623,7 +10646,6 @@ mod i14_branch_listing {
     fn i14_branch_offers_a_lying_card_as_an_attacker_or_target() {
         use jackioh_engine::wire::CardType;
         let (state, lying) = lying_branch_state("i14-lying-branch");
-        // Clean while the card lies: no attack on it is listed.
         let legal = legal_actions(&state, P1);
         assert!(
             !legal.iter().any(
@@ -11130,5 +11152,88 @@ mod i14_branch_listing {
                 assert!(finding.contains("R979000"), "{finding}");
             }
         }
+    }
+}
+
+/// I34 (R8517000) on I14's sampled branches (#10333), and once on the played path.
+mod i34_branches {
+    use super::duos_i14::mulligans;
+    use super::*;
+
+    /// Drops the newest step's last cause, its events left as they were.
+    fn drop_a_cause(state: &mut GameState) {
+        let entry = state.applied.last_mut().expect("the step's applied entry");
+        entry.causes.pop().expect("a step with events has causes");
+    }
+
+    fn i34(found: Vec<String>) -> Vec<String> {
+        found
+            .into_iter()
+            .filter(|finding| finding.contains("I34"))
+            .collect()
+    }
+
+    #[test]
+    fn i34_runs_on_i14_s_sampled_branches() {
+        let state = playing("i34-branches");
+        let causeless = |state: &GameState, action: &Action| -> ReduceResult {
+            let mut result = reduce(state, action);
+            drop_a_cause(&mut result.state);
+            result
+        };
+        let legal = vec![ActionBody::EndTurn; 2 * I14_LISTING_STRIDE + 1];
+        assert!(legal.len() <= I14_ACTION_CAP);
+        let found = i34(listed_refused(&state, P1, &legal, causeless));
+        assert_eq!(found.len(), legal.len().div_ceil(I14_LISTING_STRIDE), "{found:?}");
+        for finding in &found {
+            assert!(finding.starts_with("I14 branch:"), "{finding}");
+            assert!(finding.contains("I34 cause count"), "{finding}");
+        }
+        assert_eq!(
+            i34(listed_refused(&state, P1, &legal, reduce)),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn i34_runs_on_a_duos_branch() {
+        let state = mulligans("i34-duos-branch");
+        for seat in DUOS_SEATS {
+            let duel = seat.duel();
+            let body = duos_legal_actions(&state, seat)
+                .into_iter()
+                .find(|body| matches!(body, DuosActionBody::Duel { .. }))
+                .expect("a listed mulligan");
+            let causeless = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+                let mut result = duos_reduce(state, action);
+                drop_a_cause(&mut result.state.duels[duel]);
+                result
+            };
+            let legal = [body];
+            let found = i34(duos_listed_refused(&state, seat, &legal, causeless));
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(
+                found[0].starts_with(&format!("duel {duel}: I14 branch: after {seat} sent")),
+                "{}",
+                found[0]
+            );
+            assert!(found[0].contains("I34 cause count"), "{}", found[0]);
+            assert_eq!(
+                i34(duos_listed_refused(&state, seat, &legal, duos_reduce)),
+                Vec::<String>::new()
+            );
+        }
+    }
+
+    #[test]
+    fn i34_reports_a_played_fault_once() {
+        let state = playing("i34-played");
+        let mut monitor = create_invariant_monitor(&state);
+        monitor.before(&state, P1, &ActionBody::EndTurn);
+        let mut result = reduce(&state, &Action::new(ActionBody::EndTurn, P1, "i34-played"));
+        drop_a_cause(&mut result.state);
+        let found = i34(monitor.after(&result.events, &result.state));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].starts_with("I34 cause count"), "{}", found[0]);
     }
 }

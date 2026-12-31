@@ -234,7 +234,6 @@ mod tests {
     #[test]
     fn r4783022_flashback_plays_it_from_the_graveyard_once_at_1_on_both_faces() {
         for radiant in [false, true] {
-            // It lies there with Flashback, is played for (1), and dies with it spent: never offered again.
             assert_eq!(
                 played_from_the_graveyard("s120-flashback", radiant),
                 (true, 1, false),
@@ -351,7 +350,6 @@ mod tests {
         fn r767000_r3560001_it_was_played_from_the_graveyard_for_1_any_number_of_times() {
             crate::under_kept_as(ID, script_v0_6_13h(), v0_6_13h, || {
                 for radiant in [false, true] {
-                    // No Flashback, played for (1), and offered again once it is back in the graveyard.
                     assert_eq!(
                         played_from_the_graveyard("s120-kept-grave", radiant),
                         (false, 1, true),
@@ -417,7 +415,6 @@ mod tests {
                 let second = s.unit_at(P2, 2).id;
                 s.attack(ID, first.as_str());
                 s.expect_in_zone(ID, "graveyard");
-                // Its 1, then its Death's 1 on the Unit it damaged; the other is untouched.
                 assert_eq!(s.stats(first.as_str()).health, 10 - 1 - 1);
                 assert_eq!(s.stats(second.as_str()).health, 10);
             });

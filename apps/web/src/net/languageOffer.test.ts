@@ -157,7 +157,7 @@ describe("R9600000 the country's offer", () => {
 
   it("R9600000 a browser whose language the game lacks is offered the country's too", async () => {
     from("CN");
-    browser("fr-FR");
+    browser("de-DE");
     const tag = offered();
     await act(() => initLocale());
     await ask();

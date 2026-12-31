@@ -251,7 +251,6 @@ mod tests {
         #[test]
         fn r1042_radiant_exiles_with_radiant_traps() {
             let def = crate::card_def(PRIME);
-            // Rush alone, as the base.
             assert_eq!(def.radiant.keywords, vec![Keyword::Rush]);
             assert_eq!(def.base.keywords, def.radiant.keywords);
             let played = |seed: &str| {

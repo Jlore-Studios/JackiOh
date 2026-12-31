@@ -129,7 +129,6 @@ mod tests {
         assert!(mulligan_window(&at(None, Phase::Mulligan, won())).is_empty());
     }
 
-    /// R79: the clock reads a game as over once it has a result or its phase is over, either alone.
     #[test]
     fn r79_the_clock_reads_a_game_over_by_its_result_or_its_phase() {
         assert!(!clock_view_for(&at(None, Phase::Main, None)).over);
@@ -137,7 +136,6 @@ mod tests {
         assert!(clock_view_for(&at(None, Phase::Over, None)).over);
     }
 
-    /// R4848000: the clock reads the open prompt's id.
     #[test]
     fn r4848000_the_clock_reads_the_open_prompts_id() {
         let asked = MatchSnapshot {

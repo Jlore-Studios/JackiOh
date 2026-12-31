@@ -23,7 +23,6 @@ fn with_last_boards(boards: Value) -> GameState {
 mod redact_keeps_only_the_seats_own_last_board_r185_r417 {
     use super::*;
 
-    /// R417 the other seat's board is gone, the seat's own stays
     #[test]
     fn r417_the_other_seats_board_is_gone_the_seats_own_stays() {
         let state = with_last_boards(json!([mine(), theirs()]));
@@ -31,7 +30,6 @@ mod redact_keeps_only_the_seats_own_last_board_r185_r417 {
         assert_eq!(js(&redact(&state, HUMAN).last_boards), json!({ "p2": theirs() }));
     }
 
-    /// R185 two states that differ only in the other seat's board redact to the same hash
     #[test]
     fn r185_two_states_that_differ_only_in_the_other_seats_board_redact_to_the_same_hash() {
         let one = with_last_boards(json!([mine(), theirs()]));

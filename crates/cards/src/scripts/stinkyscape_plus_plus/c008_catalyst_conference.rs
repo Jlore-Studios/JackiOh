@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #8 Catalyst Conference (R380, R64, R5684000, R129).
+//! SPEC §8.15 S++ #8 Catalyst Conference (R380, R64, R5684000, R129, R767000).
 //! Summons random Catalyst Units one at a time, each triggering its Cry.
 
 use jackioh_engine::prelude::*;

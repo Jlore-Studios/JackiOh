@@ -80,6 +80,9 @@ export const PASSAGE_MS = {
 /** What is left of a fight's time to read the words in, where its damage has to hurry. */
 export const FINALE_READ_MS = 700;
 
+/** R10353000: with less time than this for all of it, nothing of the count could be followed, and it is told at once. */
+export const FINALE_LEAST_MS = 400;
+
 /** How long the damage is held after Skip, before the fight counts as seen. */
 export const COMBAT_SEEN_MS = 3000;
 

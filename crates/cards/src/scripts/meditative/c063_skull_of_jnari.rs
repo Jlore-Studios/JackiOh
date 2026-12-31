@@ -92,9 +92,7 @@ mod tests {
                 let unit = s.unit(P1, 1).expect("the summoned unit");
                 assert_eq!(unit.def_id, VANILLA);
                 assert!(!unit.radiant);
-                // Summoning sick: it arrived on p1's turn that just ended.
                 assert_eq!(unit.summoned_turn, Some(turn));
-                // The Vanilla left the hand; p1 draws nothing at the end of its turn.
                 assert!(!def_ids(&s.hand(P1)).contains(&VANILLA.to_string()));
                 assert_eq!(def_ids(&s.hand(P1)), vec![FILLER.to_string()]);
             }
@@ -105,7 +103,6 @@ mod tests {
                 s.start_turn();
                 assert!(s.unit(P1, 1).is_none());
                 assert!(def_ids(&s.hand(P1)).contains(&VANILLA.to_string()));
-                // The summon comes when the turn ends.
                 s.end_turn();
                 assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(VANILLA.to_string()));
             }
@@ -115,7 +112,6 @@ mod tests {
                 let s = skull_with("skull-spell", false, json!([FILLER, FILLER]));
 
                 assert!(s.unit(P1, 1).is_none());
-                // Nothing left the hand.
                 assert_eq!(s.hand(P1).len(), 2);
             }
 
@@ -193,7 +189,6 @@ mod tests {
             fn the_summoned_unit_runs_no_cry() {
                 let s = skull_with("skull-no-cry", false, json!([MR_TOKEN, FILLER]));
                 assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(MR_TOKEN.to_string()));
-                // Its Cry would have summoned a Rush Token beside it.
                 assert_eq!(p1_units(&s), 1);
                 assert_no_prompt(&s);
             }
@@ -235,7 +230,6 @@ mod tests {
 
             #[test]
             fn the_opponents_skull_summons_for_them_at_their_end_of_turn_alone() {
-                // The Skull is p2's: p1 ending its own turn summons nothing for p2.
                 let mut s = scenario(json!({
                     "seed": "skull-other-side",
                     "p1": { "hand": [VANILLA, FILLER], "library": filler(4) },

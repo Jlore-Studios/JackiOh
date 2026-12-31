@@ -528,7 +528,7 @@ async fn r3074001_a_hand_set_rating_keeps_the_earned_one_and_a_reset_puts_it_bac
     assert_eq!(earned["rating"], json!(RATING_START));
     let order: Vec<&Value> =
         start["ladders"].as_array().expect("ladders").iter().map(|row| &row["ladder"]).collect();
-    assert_eq!(order, [&json!("constructed"), &json!("random")]);
+    assert_eq!(order, [&json!("constructed"), &json!("random"), &json!("jlards")]);
 
     let set = expect(
         &app,
@@ -1023,6 +1023,26 @@ async fn r6080000_a_prefix_finds_people_whatever_its_case_and_the_answer_holds_n
 }
 
 #[tokio::test]
+async fn r10222006_a_search_by_name_finds_handles_too() {
+    let (app, tokens) = admin_app(false).await;
+    {
+        let mut data = fake_lock(&app).await;
+        seed_person(&mut data, &seeded_id("d", 1), "Zed", json!({}));
+        seed_person(&mut data, &seeded_id("d", 2), "Somebody @zed_2", json!({}));
+    }
+    for (typed, found) in [("zed", vec!["Somebody @zed_2", "Zed"]), ("@zed", vec!["Somebody @zed_2"])] {
+        let answer = players(&app, &tokens.dev, typed).await;
+        let names: Vec<&str> = answer["players"]
+            .as_array()
+            .expect("players")
+            .iter()
+            .filter_map(|player| player["username"].as_str())
+            .collect();
+        assert_eq!(names, found, "{typed}");
+    }
+}
+
+#[tokio::test]
 async fn r6080000_a_name_under_the_minimum_or_a_bare_tag_is_refused_writing_nothing() {
     let (app, tokens) = admin_app(false).await;
     let short = "A".repeat(ADMIN_PLAYERS_NAME_MIN_LENGTH - 1);
@@ -1046,7 +1066,6 @@ async fn r6080000_a_name_under_the_minimum_or_a_bare_tag_is_refused_writing_noth
             .is_some_and(|message| message.contains(&ADMIN_PLAYERS_NAME_MIN_LENGTH.to_string())),
         "{answer}"
     );
-    // The floor is a username's: a two-character name is found.
     players(&app, &tokens.dev, "ad").await;
     assert_eq!(audit_rows(&app).await.len(), 1, "only the search that answered wrote a row");
 }
@@ -1462,7 +1481,7 @@ async fn r6023000_queues_count_open_tickets_by_mode_and_online_counts_the_presen
         .iter()
         .map(|queue| (queue["mode"].as_str().unwrap_or("?"), queue["depth"].as_i64().unwrap_or(-1)))
         .collect();
-    assert_eq!(modes, [("bo1", 2), ("bo3", 0), ("random", 1)]);
+    assert_eq!(modes, [("bo1", 2), ("bo3", 0), ("random", 1), ("jlards", 0)]);
     let longest = |index: usize| queues[index]["longestWaitMs"].as_i64().expect("a wait");
     assert!((9_000..=9_000 + after - now).contains(&longest(0)), "{body}");
     assert_eq!(queues[1]["longestWaitMs"], Value::Null);

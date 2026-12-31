@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #20 Book of Eulogies (R5865100, R5865601).
+//! SPEC §8.16 VG #20 Book of Eulogies (R5865100, R5865601, R767000).
 //! Aura (§10.4 layer 5, R12): its controller's Units gain the declared `attack`. Whenever one attacks,
 //! declared or forced, each Windfury attack counted (`attackDeclared`, R5865601), their hero is healed `heal`.
 
@@ -88,13 +88,13 @@ mod tests {
     }
 
     #[test]
-    fn r5865601_base_units_have_1_attack_and_each_attack_heals_your_hero_2() {
-        check(false, 1, 2);
+    fn r5865601_base_units_have_1_attack_and_each_attack_heals_your_hero_1() {
+        check(false, 1, 1);
     }
 
     #[test]
-    fn r5865601_radiant_units_have_2_attack_and_each_attack_heals_your_hero_6() {
-        check(true, 2, 6);
+    fn r5865601_radiant_units_have_2_attack_and_each_attack_heals_your_hero_3() {
+        check(true, 2, 3);
     }
 
     /// VG #25 Tornado Trigger: its Activate makes a Unit of yours attack 2 times (forced, R53).
@@ -126,10 +126,10 @@ mod tests {
         s.attack(&mine, &wall);
         s.attack(&mine, &wall);
         assert_eq!(heals_per_attack(&s), 2, "Windfury's two attacks");
-        s.expect_health(P1, START + 2 * 2);
+        s.expect_health(P1, START + 2);
         s.activate(TORNADO, json!({ "targets": [{ "pick": "instance", "instanceId": mine }] }));
         assert_eq!(heals_per_attack(&s), 2 + 2, "and Tornado Trigger's two forced attacks");
-        s.expect_health(P1, START + 4 * 2);
+        s.expect_health(P1, START + 4);
     }
 
     #[test]

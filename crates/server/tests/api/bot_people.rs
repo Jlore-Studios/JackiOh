@@ -259,7 +259,6 @@ async fn ranked_game(app: &Arc<App>) -> (Bot, Account, String) {
 async fn r7862000_a_token_below_the_entry_bar_is_refused_both_queues_and_one_above_it_is_seated() {
     let (app, _) = bot_app().await;
     let bot = bot_of(&app, account(&app, 2, "Owner").await).await;
-    // On probation (a new token's standing), with no arena games.
     for queue in ["ranked", "casual"] {
         let (status, body) = bot_queue(&app, &bot, queue).await;
         assert!(forbidden(status, &body), "probation, {queue}: {status} {body}");
@@ -344,7 +343,6 @@ async fn people_tickets_read_every_owners_tokens_once_and_in_full() {
     for bot in [&a, &b, &c] {
         admit(&app, bot).await;
     }
-    // Ada holds a second token and Bea one with no address yet.
     mint_bot(&app, &a.owner, PEOPLE).await;
     opt_in(&app, &dee, true).await;
     for bot in [&a, &b, &c] {
@@ -496,7 +494,6 @@ async fn r7862003_a_person_with_match_player_bots_off_never_meets_a_bot_in_unran
         opt_in(&app, &who, true).await;
         on.push(who);
     }
-    // One who turned it on, then off again.
     opt_in(&app, &off[0], true).await;
     opt_in(&app, &off[0], false).await;
 
@@ -562,7 +559,6 @@ async fn r7862003_a_closed_unranked_queue_answers_unavailable() {
     let (status, body) = api(&app, "POST", "/api/queue", &asker.token, malformed).await;
     assert_eq!(status, 400, "{body}");
 
-    // The ranked queue is open all the same, named or by default.
     let (status, body) = person_queue(&app, &asker, true).await;
     assert_eq!(status, 200, "{body}");
     let other = person(&app, 3, "Other").await;
@@ -596,7 +592,6 @@ async fn r7862004_a_bots_ranked_game_moves_its_own_rating_never_its_owners_and_p
     assert_eq!((rank["games"].clone(), rank["losses"].clone()), (json!(1), json!(1)), "{rank}");
     assert_eq!(rank["tokenId"].as_str(), Some(bot.token_id.as_str()));
 
-    // It pays its account as a person's ranked game does.
     let paid = q!(app, economy_ledger_get(&bot.owner.id)).jlore.iter().any(|grant| {
         grant.reason == JloreReason::Game && grant.reference.as_deref() == Some(match_id.as_str())
     });
@@ -780,7 +775,6 @@ async fn r7862007_report_bot_once_per_match_against_an_automated_seat_by_the_oth
     let (status, body) = report(&rival, &match_id).await;
     assert_eq!(status, 409, "once per match: {body}");
 
-    // Two people's game has no bot to report.
     let other = person(&app, 5, "Other").await;
     let (status, _) = person_queue(&app, &stranger, true).await;
     assert_eq!(status, 200);
@@ -839,14 +833,12 @@ async fn r7862008_a_tokens_challenge_reaches_only_a_friend_and_shows_as_from_a_b
     let (_, mine) = api(&app, "GET", "/api/social", &bot.owner.token, Value::Null).await;
     assert_eq!(mine["outgoing"][0]["fromBot"], badge, "{mine}");
 
-    // A person's own challenge carries no badge.
     let (status, body) =
         api(&app, "POST", "/api/challenges", &friend.token, challenge(&bot.owner, "random")).await;
     assert_eq!(status, 201, "{body}");
     let (_, mine) = api(&app, "GET", "/api/social", &bot.owner.token, Value::Null).await;
     assert!(mine["incoming"][0].get("fromBot").is_none(), "{mine}");
 
-    // The friend's join seats the token on its account's side.
     let (status, body) =
         api(&app, "POST", &format!("/api/rooms/{code}/join"), &friend.token, json!({ "mode": "random" }))
             .await;
@@ -928,7 +920,6 @@ async fn r9208000_a_revoked_tokens_challenge_is_refused_and_closed_when_its_frie
     assert_join_closes(&app, &sent, "revoked").await;
     assert_eq!(logs.count("challenge.closed"), 1, "{:?}", logs.entries());
 
-    // No challenge is left open between the two.
     let again = json!({ "friendId": sent.friend.id, "mode": "random" });
     let (status, body) = api(&app, "POST", "/api/challenges", &sent.bot.owner.token, again).await;
     assert_eq!(status, 201, "{body}");
@@ -997,7 +988,6 @@ async fn r9208000_the_friends_list_drops_it_and_the_owners_keeps_it() {
     let mine = social(&app, &sent.bot.owner).await;
     assert_eq!(mine["outgoing"][0]["challengeId"], json!(sent.challenge_id), "{mine}");
     assert_eq!(mine["outgoing"][0]["fromBot"]["tokenName"], json!("runner"), "{mine}");
-    // A read closes nothing, and its owner may still cancel it.
     assert_eq!(challenge_state(&app, &sent.challenge_id).await, ChallengeState::Open);
     let path = format!("/api/challenges/{}", sent.challenge_id);
     let (status, body) = api(&app, "DELETE", &path, &sent.bot.owner.token, Value::Null).await;
@@ -1055,7 +1045,6 @@ async fn r9208000_with_the_bot_api_off_a_tokens_challenge_starts_nothing() {
     assert_eq!(theirs["incoming"], json!([]), "{theirs}");
     assert_join_closes(&app, &sent, "the Bot API is off").await;
 
-    // A person's own challenge starts as before.
     let asked = json!({ "friendId": other.id, "mode": "random" });
     let (status, body) = api(&app, "POST", "/api/challenges", &sent.bot.owner.token, asked).await;
     assert_eq!(status, 201, "{body}");
@@ -1064,7 +1053,6 @@ async fn r9208000_with_the_bot_api_off_a_tokens_challenge_starts_nothing() {
     assert!(in_match(&app, &other.id).await.is_some());
 }
 
-/// The social list badges every token-made challenge with its owner's tokens read in one query.
 #[tokio::test]
 async fn the_social_list_reads_challenge_owners_tokens_once_and_badges_each() {
     let (app, _) = bot_app().await;
@@ -1200,7 +1188,6 @@ async fn r7862004_a_tokens_ranked_conquest_series_rates_the_token_and_the_person
     let view = bot_get(&app, &bot, &format!("/api/bot/v1/series/{series_id}")).await;
     assert_eq!(view["ranked"], json!(true), "{view}");
 
-    // The person forfeits between games: the token's side takes the series, rated once as one game.
     let (status, body) =
         api(&app, "POST", &format!("/api/series/{series_id}/forfeit"), &rival.token, Value::Null).await;
     assert_eq!(status, 200, "{body}");
@@ -1350,7 +1337,6 @@ async fn r8774000_a_token_revoked_while_queued_leaves_ranked_and_the_person_wait
     assert_dropped(&app, &bot, &rival, true, Lost::Revoked).await;
     assert_eq!(logs.count("queue.token_refused"), 1, "{:?}", logs.entries());
 
-    // The account's one ticket is free again.
     let (status, body) = person_queue(&app, &bot.owner, true).await;
     assert_eq!(status, 200, "{body}");
 }
@@ -1521,7 +1507,6 @@ async fn r8774000_a_sweep_whose_tokens_may_all_play_makes_no_new_store_call() {
     let (app, _) = bot_app().await;
     let bot = waiting_bot(&app, 2, "ranked").await;
     let rival = person(&app, 3, "Rival").await;
-    // Another queue's ticket: nothing pairs, so the calls are the sweep's reads alone.
     assert_eq!(person_queue(&app, &rival, false).await.0, 200);
 
     let calls = record_calls(&app).await;
@@ -1663,7 +1648,6 @@ async fn r9574000_a_tokens_join_in_flight_keeps_its_ticket_and_its_owners_does_n
     assert!(now_ms() - began > QUEUE_TICKET_STALE_MS, "the join outlasted a window");
     assert_eq!(app.queue_presence.last_heard(&bot.token_id), Some(now_ms()), "heard as the answer left");
 
-    // A read of the token's that waits for the store behind the sweep.
     let store = fake_lock(&app).await;
     advance(PAST_THE_WINDOW_MS).await;
     let (reading, token) = (Arc::clone(&app), bot.token.clone());
@@ -1733,7 +1717,6 @@ async fn r8805000_a_casual_or_challenge_game_against_a_token_lists_neither_side(
     admit(&app, &bot).await;
     let token = Some((bot.token_id.as_str(), bot.owner.id.as_str()));
 
-    // The unranked queue.
     let rival = person(&app, 3, "Rival").await;
     opt_in(&app, &rival, true).await;
     let (status, body) = bot_queue(&app, &bot, "casual").await;
@@ -1746,7 +1729,6 @@ async fn r8805000_a_casual_or_challenge_game_against_a_token_lists_neither_side(
     assert!(recently_played(&app, &rival).await.is_empty());
     assert!(recently_played(&app, &bot.owner).await.is_empty());
 
-    // The token's challenge to a friend of its owner.
     let friend = person(&app, 4, "Friend").await;
     befriend(&app, &bot.owner, &friend).await;
     for who in [&bot.owner, &friend] {
@@ -1817,7 +1799,6 @@ async fn r8924000_a_tokens_unranked_and_challenge_games_save_only_the_persons_bo
     let token = Some((bot.token_id.as_str(), bot.owner.id.as_str()));
     save_board(&app, &bot.owner.id, EARLIER_CARD).await;
 
-    // The unranked queue.
     let rival = person(&app, 3, "Rival").await;
     opt_in(&app, &rival, true).await;
     let (status, body) = bot_queue(&app, &bot, "casual").await;
@@ -1829,7 +1810,6 @@ async fn r8924000_a_tokens_unranked_and_challenge_games_save_only_the_persons_bo
     finish(&app, &casual, &rival.id, token).await;
     assert_only_the_persons_board_saved(&app, &casual, &bot, &rival).await;
 
-    // The token's challenge to a friend of its owner.
     let friend = person(&app, 4, "Friend").await;
     befriend(&app, &bot.owner, &friend).await;
     for who in [&bot.owner, &friend] {
@@ -1901,7 +1881,6 @@ async fn r8982000_the_owner_of_a_playing_bot_is_told_its_name_and_no_match() {
     finish(&app, &casual, &rival.id, None).await;
     assert_free(&app, &bot.owner, "after the unranked game").await;
 
-    // The bot's challenge to a friend.
     befriend(&app, &bot.owner, &rival).await;
     for who in [&bot.owner, &rival] {
         assert_eq!(api(&app, "POST", "/api/presence", &who.token, Value::Null).await.0, 204);

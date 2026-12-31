@@ -64,7 +64,6 @@ mod tests {
 
                 s.start_turn();
 
-                // No cap: 30 becomes 37.
                 assert_eq!(healed(&s, "hero-p1"), vec![7]);
                 assert_eq!(s.state().players[P1].hero.health, 37);
                 s.expect_in_zone(BOMB, "graveyard");

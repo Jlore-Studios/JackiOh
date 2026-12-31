@@ -79,7 +79,6 @@ mod tests {
         ghostwing_dies_to_an_attack_and_its_killer_turns_radiant(true);
     }
 
-    /// R42: a destroy effect credits no Unit, so nothing becomes Radiant.
     #[test]
     fn r42_a_destroy_spell_credits_no_unit_and_makes_nothing_radiant() {
         let mut s = board(false, json!([{ "def": KILLER, "lane": 1 }]));

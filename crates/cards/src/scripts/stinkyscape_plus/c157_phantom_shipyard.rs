@@ -113,7 +113,6 @@ mod tests {
         assert_eq!(held(&s, &id).len(), 2);
     }
 
-    /// R3539004: only its controller's turn start fuses; p2's fuses nothing into p1's shipyard.
     #[test]
     fn r3539004_nothing_fuses_at_p2_s_turn_start() {
         crate::register_all();

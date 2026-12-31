@@ -34,11 +34,13 @@ use crate::config::{
 };
 use store::BotToken;
 
-/// Who a request acts for: a person's session, or a bot token of that person's account.
+/// Who a request acts for: a person's session, a bot token of that person's account, or a device account
+/// (R10417000).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Via {
     Person,
     Bot { token_id: String, scopes: Vec<BotScope> },
+    Device,
 }
 
 tokio::task_local! {
@@ -88,7 +90,7 @@ pub fn route_caller(req: &Req) -> Result<(&Caller, &str), ApiError> {
     let caller = caller_of(req)?;
     match &caller.via {
         Via::Bot { token_id, .. } => Ok((caller, token_id.as_str())),
-        Via::Person => Err(token_refused()),
+        Via::Person | Via::Device => Err(token_refused()),
     }
 }
 

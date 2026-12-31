@@ -278,7 +278,6 @@ mod r1442_play_telemetry_through_the_actor {
         walk.submit(PlayerId::P2, keep_all(&actor, PlayerId::P2)).await;
         actor.idle().await;
 
-        // A restart: the next socket rebuilds the actor from the log.
         app.matches.stop("m-tel-4").await;
         let revived = app.matches.actor_for(&app, "m-tel-4").await.expect("the rebuilt actor");
         let (one, two) = (create_fake_socket(), create_fake_socket());

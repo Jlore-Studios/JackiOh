@@ -95,7 +95,6 @@ mod setup_m1_t5 {
         deck.extend(vanilla_deck(DECK_SIZE - 1, 1));
         for seed in ["r635-a", "r635-b", "r635-c"] {
             let state = started(seed, Some((deck.clone(), vanilla_deck(DECK_SIZE, 21))));
-            // No cast asks during the deal: both mulligans open at once, every seed.
             assert!(state.pending.is_none(), "{seed}");
             assert_eq!(mulligan_owed(&state), vec![P1, P2], "{seed}");
             assert!(

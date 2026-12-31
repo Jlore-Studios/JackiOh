@@ -107,7 +107,6 @@ describe("R3119000 the 404 panel's play", () => {
     expect(code.dataset.settling).toBe("false");
     expect(code.dataset.glitch).toBeUndefined();
 
-    // A pointer over the settled path glitches it again.
     fireEvent.pointerEnter(code);
     expect(code.dataset.settling).toBe("true");
   });

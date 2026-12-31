@@ -124,7 +124,6 @@ mod r403_section_10_4_an_aura_that_sets_attack_applies_after_every_other_layer_c
 
         assert_eq!(unit_view(&state, &live(&state, &enemy)).attack, 0);
         assert_eq!(unclamped_attack(&state, &live(&state, &enemy)), 0);
-        // Its own side is untouched.
         let mine = put_at(&mut state, &body().id, slot(P1, Row::Units, 1));
         assert_eq!(unit_view(&state, &live(&state, &mine)).attack, 4);
     }

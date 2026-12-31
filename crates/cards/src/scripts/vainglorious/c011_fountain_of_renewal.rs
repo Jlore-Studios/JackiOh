@@ -121,7 +121,6 @@ mod tests {
         assert_eq!(renews(&s), 1, "and is back the turn after");
     }
 
-    /// The Radiant end of turn heals half of max health, still passing over a Unit hurt this turn.
     #[test]
     fn radiant_the_end_of_turn_heals_half_of_max_and_passes_over_a_unit_hurt_this_turn() {
         let (mut s, unit) = fountain(true);

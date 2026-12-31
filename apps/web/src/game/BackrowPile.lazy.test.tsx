@@ -88,7 +88,6 @@ afterEach(() => {
 describe("#8073 a backrow pile builds its wheel's top face only when the wheel opens", () => {
   it("a board with a buried backrow pile builds no top face while the wheel is closed", () => {
     const { container } = render(withCatalog(<Board view={pileView()} />));
-    // Still browsable, and named with the whole count, without a face built.
     const zone = screen.getByTestId(testid.zone("you", "backrow", 1));
     const badge = badgeIn(container);
     expect(zone.contains(badge)).toBe(true);
@@ -129,7 +128,6 @@ describe("#8073 a backrow pile builds its wheel's top face only when the wheel o
     // since the moved build crosses with the identical source).
     expect(primary?.querySelector(".cf")?.getAttribute("data-card-type")).toBe("Field Spell");
 
-    // A redraw with the wheel open builds nothing again.
     rerender(withCatalog(<Board view={view} />));
     expect(pileSources()).toHaveLength(1);
   });
@@ -141,7 +139,6 @@ describe("#8073 a backrow pile builds its wheel's top face only when the wheel o
     expect(beneathBuilds()).toBe(0);
     fireEvent.click(badgeIn(container));
     expect(beneathBuilds()).toBe(1);
-    // A redraw of the same view with the wheel open builds nothing again.
     rerender(withCatalog(<Board view={view} />));
     expect(beneathBuilds()).toBe(1);
   });

@@ -1161,7 +1161,6 @@ mod r5159000_a_ticket_from_before_a_patch_ends_at_the_next_sweep {
             OLDER_CATALOG,
         )
         .await;
-        // A newer server has booted: the queue is its, whose version this one may not share.
         fake_lock(&app).await.tables.seat_epoch += 1;
 
         let report = try_pair(&app).await.expect("a sweep");
@@ -1677,7 +1676,7 @@ mod r640002_the_queue_readout {
             body,
             json!({
                 "gamesLastHour": 3,
-                "expectedWaitSeconds": { "bo1": 30, "bo3": null, "random": null },
+                "expectedWaitSeconds": { "bo1": 30, "bo3": null, "random": null, "jlards": null },
             })
         );
     }
@@ -1693,7 +1692,7 @@ mod r640002_the_queue_readout {
         };
         let empty = json!({
             "gamesLastHour": 0,
-            "expectedWaitSeconds": { "bo1": null, "bo3": null, "random": null },
+            "expectedWaitSeconds": { "bo1": null, "bo3": null, "random": null, "jlards": null },
         });
 
         let (status, first) = request(&app, "GET", "/api/queue/population", &token, None).await;
@@ -1701,7 +1700,6 @@ mod r640002_the_queue_readout {
         assert_eq!(first, empty);
         assert_eq!(reads(), 1);
 
-        // A game ends, but the next readout inside the TTL answers what was kept.
         claimed_pair(&app, ["t-1", "t-2"], "bo1", [4_000, 8_000]).await;
         ended(&app, "m-1", ["t-1", "t-2"]).await;
         tokio::time::advance(
@@ -1720,7 +1718,7 @@ mod r640002_the_queue_readout {
             recounted,
             json!({
                 "gamesLastHour": 1,
-                "expectedWaitSeconds": { "bo1": null, "bo3": null, "random": null },
+                "expectedWaitSeconds": { "bo1": null, "bo3": null, "random": null, "jlards": null },
             })
         );
         assert_eq!(reads(), 2);
@@ -1741,7 +1739,7 @@ mod r640002_the_queue_readout {
             body,
             json!({
                 "gamesLastHour": 1,
-                "expectedWaitSeconds": { "bo1": null, "bo3": null, "random": null },
+                "expectedWaitSeconds": { "bo1": null, "bo3": null, "random": null, "jlards": null },
             })
         );
     }
@@ -2353,7 +2351,6 @@ mod r9573000_joins_share_one_sweep {
     #[tokio::test(start_paused = true)]
     async fn r9573000_a_deadlocked_or_lost_claim_answers_the_join_open() {
         let (logs, _guard) = JsonLogs::record();
-        // Deadlocked: neither ticket was claimed.
         let app = test_app().await;
         let caller = tokens(&app, 1).await;
         seed_ticket(&app, waiting("t-other", "other")).await;
@@ -2371,7 +2368,6 @@ mod r9573000_joins_share_one_sweep {
         assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
         assert_all_paired(&app, 1).await;
 
-        // Lost: another server claimed the other ticket first.
         let app = test_app().await;
         let caller = tokens(&app, 1).await;
         seed_ticket(&app, waiting("t-other", "other")).await;
@@ -2479,7 +2475,6 @@ mod a_failed_start_does_not_end_the_sweep {
             SeedTicket { id: "t-b", profile_id: "pair-b", rating: 1000, waited_ms: 900, mode: "bo1" },
         )
         .await;
-        // Every `matches.create` fails, during the third player's sweep.
         let _calls = record_calls(&mut *fake_lock(&app).await, |_, method| method == "matches.create");
 
         let third = active_profile(&app, "third", 1600.0).await;
@@ -2837,6 +2832,98 @@ mod r10040000_the_hero_a_match_uses {
             json!([dealt("p1"), "yile"])
         };
         assert_eq!(row["portraits"], expected);
+    }
+}
+
+/// R10043000: marks `ids` as `kind`'s favorites.
+async fn mark_favorites(app: &Arc<App>, token: &str, kind: &str, ids: &[&str]) {
+    let marked = json!({ "kind": kind, "ids": ids });
+    let (status, body) = request(app, "PUT", "/api/cosmetics/favorites", token, Some(marked)).await;
+    assert_eq!(status, 200, "{body}");
+}
+
+mod r10043000_a_random_favorite_each_match {
+    use super::*;
+    use jackioh_server::cosmetics::OwnedCosmetics;
+    use jackioh_server::loadout::{AccountPicks, SeatPicks};
+
+    const HEROES: [&str; 3] = ["portrait-ky", "portrait-gary", "portrait-yile"];
+    const BACKS: [&str; 2] = ["card-back-lacquer", "card-back-starfield"];
+
+    /// An account with `HEROES` and `BACKS` marked, picked and owned.
+    async fn collector(app: &Arc<App>, name: &str) -> String {
+        let token = active_profile(app, name, 1000.0).await;
+        own_portraits(app, name, &[PortraitId::Ky, PortraitId::Gary, PortraitId::Yile]).await;
+        let picks = json!({ "groups": { "cosmetics": {
+            "at": 1, "values": { "portrait": HEROES[0], "cardBack": BACKS[0] },
+        } } });
+        assert_eq!(request(app, "PUT", "/api/settings", &token, Some(picks)).await.0, 200);
+        mark_favorites(app, &token, "portrait", &HEROES).await;
+        mark_favorites(app, &token, "cardBack", &BACKS).await;
+        token
+    }
+
+    /// What `draw` gives a collector in `seat` of the match `row`.
+    fn drawn(row: &Value, seat: usize) -> SeatPicks {
+        let list = |ids: &[&str]| ids.iter().map(|id| (*id).to_string()).collect::<Vec<_>>();
+        SeatPicks {
+            owned: OwnedCosmetics { cards: Vec::new(), account: list(&HEROES) },
+            account: AccountPicks {
+                picks: [("portrait", HEROES[0]), ("cardBack", BACKS[0])]
+                    .map(|(kind, id)| (kind.to_string(), id.to_string()))
+                    .into(),
+                favorites: [("portrait", list(&HEROES)), ("cardBack", list(&BACKS))]
+                    .map(|(kind, ids)| (kind.to_string(), ids))
+                    .into(),
+                ..AccountPicks::default()
+            },
+            ..SeatPicks::default()
+        }
+        .draw(row["seed"].as_str().expect("a seed"), ["p1", "p2"][seat])
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10043000_the_draw_is_frozen_with_the_match() {
+        let app = test_app().await;
+        let names = ["one", "two"];
+        let mut tokens = Vec::new();
+        for (name, deck) in names.into_iter().zip(decks_from()) {
+            let token = collector(&app, name).await;
+            let deck_id = save_deck_for(&app, name, &deck, &format!("{name}'s deck")).await;
+            tokens.push((token, deck_id));
+        }
+        for (token, deck_id) in &tokens {
+            enqueue_with(&app, token, json!({ "mode": "bo1", "deckId": deck_id })).await;
+        }
+        let row = matches_table(&app).await.last().cloned().expect("the match row");
+        for seat in 0..2 {
+            let expected = drawn(&row, seat);
+            assert_eq!(row["portraits"][seat], json!(expected.hero(None, false)));
+            assert_eq!(row["loadouts"][seat]["seat"], json!(expected.freeze(None, &[]).seat));
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10043000_a_decks_own_pick_wins() {
+        let app = test_app().await;
+        let mine = collector(&app, "picky").await;
+        let theirs = active_profile(&app, "rival", 1000.0).await;
+        let [first, second, _] = decks_from();
+        let deck_id = next_uuid();
+        let deck = json!({
+            "name": "Dressed", "cards": first, "catalogVersion": app.catalog.version,
+            "portrait": "vanilla", "cardBackCosmetic": "card-back-standard",
+        });
+        let (status, body) = request(&app, "PUT", &format!("/api/decks/{deck_id}"), &mine, Some(deck)).await;
+        assert_eq!(status, 200, "{body}");
+        let rival_deck = save_deck_for(&app, "rival", &second, "rival's deck").await;
+        enqueue_with(&app, &mine, json!({ "mode": "bo1", "deckId": deck_id })).await;
+        enqueue_with(&app, &theirs, json!({ "mode": "bo1", "deckId": rival_deck })).await;
+        // The deck's picks are among no favorites, so no draw could have brought them.
+        let row = matches_table(&app).await.last().cloned().expect("the match row");
+        let seat = usize::from(row["players"][0] != "picky");
+        assert_eq!(row["portraits"][seat], "vanilla");
+        assert_eq!(row["loadouts"][seat]["seat"]["cardBack"], "card-back-standard");
     }
 }
 
@@ -3315,7 +3402,6 @@ mod r253_what_may_be_queued_through_the_real_validator {
         );
     }
 
-    /// R2195000, R2511001: a deck holding a Core card and its Legacy card queues, each its own card.
     #[tokio::test(start_paused = true)]
     async fn r2195000_r2511001_queues_a_best_of_1_deck_holding_a_core_card_and_its_legacy_card() {
         let w = real_wiring().await;
@@ -3912,7 +3998,6 @@ mod r6370000_all_random_by_format {
             assert_eq!(status, 400, "Conquest with {format}: {refused}");
         }
         assert!(tickets_table(&app).await.is_empty());
-        // `null` is "all", as an absent format is.
         let (status, queued) = enqueue_with(&app, &one, json!({ "mode": "random", "format": null })).await;
         assert_eq!(status, 200, "{queued}");
         assert_eq!(ticket(&app, queued["ticketId"].as_str().unwrap_or("")).await.get("format"), None);

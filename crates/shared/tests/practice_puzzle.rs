@@ -203,15 +203,16 @@ fn carried() -> String {
     jackioh_cards::carried_versions().last().expect("the build carries an older version").to_string()
 }
 
-/// A Unit whose Attack or Health `version` prints otherwise than the build does.
+/// A Unit whose Attack or Health `version` prints otherwise than the build does, and which stands under it: one
+/// printed at 0 Health dies as the puzzle opens.
 fn changed_unit(version: &str) -> Option<String> {
     let shipped = jackioh_engine::shipped_catalog(version)?;
     let now = jackioh_engine::registered_catalog();
     let stats = |face: &jackioh_engine::CardFace| face.attack.zip(face.health);
     shipped.defs().values().find_map(|old| {
         let new = now.get(&old.id)?;
-        (!old.token && stats(&old.base).is_some() && stats(&old.base) != stats(&new.base))
-            .then(|| old.id.clone())
+        let stands = stats(&old.base).is_some_and(|(_, health)| health > 0);
+        (!old.token && stands && stats(&old.base) != stats(&new.base)).then(|| old.id.clone())
     })
 }
 
@@ -298,7 +299,6 @@ fn r8355000_a_puzzle_leaves_no_save_no_kept_game_no_lethal_ask_and_never_asks_th
         }
     }
 
-    // A puzzle resumes nothing and rides no other mode.
     let asked = config(&solved);
     assert!(PracticeHost::resume(&asked, None, &build(), None, EPOCH).is_err());
     let mut sandboxed = asked;
@@ -314,7 +314,6 @@ fn r8355001_undo_and_reset_refold_to_the_same_hash() {
     assert_eq!(session.failed(), vec!["there is no action to undo".to_string()]);
     assert_eq!(session.hash(), opening);
 
-    // Undo after the end reopens the game, and the freed nonce is minted again.
     session.attack(1, "hero-p2".to_string());
     assert!(session.host.is_over());
     session.feed(PracticeEvent::Undo);

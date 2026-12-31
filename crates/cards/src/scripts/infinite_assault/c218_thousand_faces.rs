@@ -123,7 +123,6 @@ mod tests {
             s.play(TRAP, json!({ "zone": 2 }));
             let id = set_id(&s);
             s.end_turn();
-            // Magic Jammed destroys the set Trap — and fails.
             s.play(JAMMED, json!({ "targets": pick::id(&id) }));
             assert_eq!(set_id(&s), id, "the set Trap stands");
         }
@@ -140,7 +139,6 @@ mod tests {
                 .id
                 .clone();
             s.end_turn();
-            // Magic Jammed destroys Thousand Faces itself, face-up.
             s.play(JAMMED, json!({ "targets": pick::id(&faces) }));
             s.expect_in_zone(ID, "graveyard");
         }

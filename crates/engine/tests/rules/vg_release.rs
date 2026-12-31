@@ -65,7 +65,8 @@ fn r9663000_vainglorious_plus_ships_wrapped_into_vainglorious_as_the_newest_set(
             shadow_ban_share: Some(SHARE),
         }
     );
-    assert_eq!(SET_TABLE.last().map(|row| row.set), Some(VGP));
+    let shipped = |row: &&SetRow| row.stage == SetStage::Shipped;
+    assert_eq!(SET_TABLE.iter().rfind(shipped).map(|row| row.set), Some(VGP));
     assert!(set_is_open(VGP));
     assert_eq!(LeanPick::parse("Vainglorious+"), Some(LeanPick::Set(VGP)));
     assert_eq!(LeanPick::Newest.resolve(), VGP);

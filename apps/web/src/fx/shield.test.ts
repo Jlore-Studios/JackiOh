@@ -93,7 +93,6 @@ describe("R1363 the shield flash", () => {
     const unseen = plan([{ ...soak, instanceId: "hidden" }]);
     expect(unseen.some((cue) => cue.kind === "projectile" || (cue.kind === "ring" && cue.preset === "arcane"))).toBe(false);
     expect(shields(unseen)).toHaveLength(1);
-    // A hero's soak lands on its portrait.
     const hero = shields(plan([{ ...soak, targetId: "hero-p1" }]));
     expect(hero.map((cue) => cue.at)).toEqual([{ kind: "testid", testid: testid.hero("you") }]);
   });

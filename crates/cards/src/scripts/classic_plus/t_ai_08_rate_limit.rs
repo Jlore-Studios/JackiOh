@@ -164,7 +164,6 @@ mod tests {
                 s.play(VANILLA, json!({ "zone": 1 })).play(STOCKPILE, json!({}));
                 s.expect_in_zone(RATE_LIMIT, "field");
                 assert_eq!(s.state().active, P2);
-                // Stockpile's whole list resolved: both draws (the cast one and its replacement) and the heal.
                 s.expect_health(P2, 35);
                 s.play(VANILLA, json!({ "zone": 2 }));
                 s.expect_in_zone(RATE_LIMIT, "graveyard");

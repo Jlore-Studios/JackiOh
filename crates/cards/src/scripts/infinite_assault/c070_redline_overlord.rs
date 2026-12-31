@@ -67,7 +67,6 @@ mod tests {
         #[test]
         fn at_15_health_your_units_have_charge_and_2_attack() {
             let mut s = board(false, 15);
-            // The sick Unit played this turn may attack the hero at once.
             s.play(UNIT, json!({ "zone": 2 }));
             let (overlord, unit) = (s.unit_at(P1, 1), s.unit_at(P1, 2));
             s.expect_stats(&overlord, json!({ "attack": 8, "health": 6 }));

@@ -85,7 +85,6 @@ fn r10098000_a_frenzy_unit_is_worth_the_weight_more_than_the_same_body() {
         PRICED.keyword.frenzy,
     );
     close(worth(&own, VANILLA, &UNPRICED), worth(&plain, VANILLA, &UNPRICED));
-    // Printed.
     let trav = board(json!({ "field": [TMACK] }), json!({}));
     close(
         worth(&trav, TMACK, &PRICED) - worth(&trav, TMACK, &UNPRICED),
@@ -112,7 +111,6 @@ fn r10098000_losing_the_plain_body_beats_losing_the_frenzy_one() {
 
 #[test]
 fn r10098000_an_even_trade_costs_the_weight_more_when_the_own_unit_has_frenzy() {
-    // The AI's Mr. Vanilla attacks the enemy's: both die.
     let traded = |state: &GameState, w: &EvalWeights| {
         let after = act(
             state,

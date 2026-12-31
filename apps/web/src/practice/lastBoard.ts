@@ -1,9 +1,9 @@
 // The human's last practice board (R417, R508; Classic+ #29 Portal to the Past), kept by the page: a worker
 // has no `localStorage`. Storage is untrusted and may be missing: a read that throws or finds anything malformed
-// is no board; a write that throws keeps the board before it.
+// is no board; a write that is not kept clears the board before it (R6915000 pattern).
 
 import type { LastBoardCard } from "./protocol.ts";
-import { readStoredJson, setStored } from "../net/storage.ts";
+import { readStoredJson, removeStored, setStored } from "../net/storage.ts";
 
 export const LAST_BOARD_STORAGE_KEY = "jackioh.practice.lastBoard";
 
@@ -26,5 +26,9 @@ export function readLastBoard(): LastBoardCard[] {
 }
 
 export function writeLastBoard(board: readonly LastBoardCard[]): void {
-  setStored(LAST_BOARD_STORAGE_KEY, JSON.stringify(board));
+  // Blocked or full storage: a refused write clears the key (a no-op where storage is blocked),
+  // so no older entry survives for the next start to deal as a stale board (R6915000 pattern).
+  if (!setStored(LAST_BOARD_STORAGE_KEY, JSON.stringify(board))) {
+    removeStored(LAST_BOARD_STORAGE_KEY);
+  }
 }

@@ -62,6 +62,15 @@ function serveFixtures(): void {
     "/api/tracks": tracksOf(),
     "/api/quests": questsHeld(),
     "/api/cosmetics": ownedCosmeticsOf(),
+    "/api/cosmetics/favorites": { favorites: {} },
+    "/api/profile": {
+      id: "p1",
+      email: null,
+      status: "active",
+      record: { wins: 0, losses: 0, draws: 0 },
+      winRate: null,
+      face: { picture: null, frame: null },
+    },
   };
   cy.window({ log: false }).then((win) => {
     const passThrough = win.fetch.bind(win);
@@ -85,6 +94,7 @@ function openAt(section: CollectionSection | null): void {
     const url = new URL(win.location.href);
     if (section === null) url.searchParams.delete("section");
     else url.searchParams.set("section", section);
+    url.searchParams.delete("kind");
     win.history.replaceState(null, "", url);
   });
 }
@@ -184,7 +194,8 @@ describe("R3734000 the collection screen's tabs fit every size", () => {
       serveFixtures();
       cy.mount(<CollectionRoute token="token-1" />);
 
-      cy.get(byTestid(collectionTestid.tiles("table"))).should("exist");
+      cy.get(byTestid(collectionTestid.tiles("profilePicture"))).should("exist");
+      cy.get(byTestid(collectionTestid.cosmeticsTab("cardBack"))).click();
       cy.get(byTestid(collectionTestid.tiles("cardBack"))).should("exist");
       expectNoHorizontalOverflow(viewport);
       expectNoPageScroll(viewport);

@@ -604,3 +604,39 @@ fn r9948002_left_right_and_leftmost_in_the_shop() {
     let left = super::rules::leftmost(&lobby.content, lobby.seat(0)).map(|card| card.uid);
     assert_eq!(left, hind, "lane 1's slot before lane 2");
 }
+
+/// "To the left" and "to the right" look past an empty lane; "adjacent" is the lane beside.
+#[test]
+fn r9948002_the_unit_to_the_left_may_stand_past_a_gap() {
+    let mut lobby = lobby("gaps");
+    let (first, near) = (lobby.field(0, BODY, 1), lobby.field(0, BODY, 3));
+    let was = [first, near].map(|uid| lobby.stats(0, uid));
+    let hand = lobby.give(0, "bg-right-hand-felinor");
+    let alone = lobby.stats(0, hand);
+    lobby.act(0, put(hand, 5));
+    assert_eq!(lobby.stats(0, hand), (alone.0 + 2, alone.1 + 2));
+    assert_eq!(lobby.stats(0, near), (was[1].0 + 2, was[1].1 + 2));
+    assert_eq!(lobby.stats(0, first), was[0], "the nearest alone");
+
+    // Joon Juicer in lane 1's place reaches lane 3, and behind a Trap is no Unit.
+    let mut lobby = self::lobby("gaps right");
+    let juicer = "bg-joon-juicer";
+    lobby.field(0, juicer, 1);
+    let far = lobby.field(0, BODY, 4);
+    back(&mut lobby, juicer, 1);
+    back(&mut lobby, TRAP, 2);
+    let rear = back(&mut lobby, WHELP, 3);
+    let was = [far, rear].map(|uid| lobby.stats(0, uid));
+    lobby.with(|table| table.fire(0, super::BgTrigger::ShopEnd, None));
+    let grown = was.map(|(attack, health)| (attack + 2, health + 2));
+    assert_eq!([far, rear].map(|uid| lobby.stats(0, uid)), grown);
+
+    // A'Zoth's Cry of an adjacent Unit stays with the lane beside.
+    let mut lobby = self::lobby("gaps adjacent");
+    lobby.field(0, "bg-azoth", 3);
+    lobby.field(0, BODY, 1);
+    let trainer = lobby.field(0, "bg-personal-trainer", 5);
+    let was = lobby.stats(0, trainer);
+    lobby.with(|table| table.fire(0, super::BgTrigger::ShopEnd, None));
+    assert_eq!(lobby.stats(0, trainer), was);
+}

@@ -20,6 +20,9 @@ function isDeck(value: unknown): value is PracticeDeckChoice {
         (deck.leanSet === undefined || isLeanPick(deck.leanSet)) &&
         (deck.leanNewest === undefined || typeof deck.leanNewest === "boolean")
       );
+    // R10376000
+    case "jlards":
+      return true;
     case "preset":
       return typeof deck.id === "string";
     case "saved":

@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 use serde_json::json;
 
-use crate::catalog::FUSED_DIGEST_MARK;
+use crate::catalog::{FUSED_DIGEST_MARK, standard_cost_cap};
 use crate::config::{
     CRAFT_ADJECTIVES, CRAFT_ECHO_POINTS_PER_N, CRAFT_HAT_PRICES, CRAFT_HUGE_POTION_BUDGET_MULTIPLE,
     CRAFT_HUGE_POTION_COST, CRAFT_ID_PREFIX, CRAFT_ITEM_OFFERS, CRAFT_ITEM_ROWS, CRAFT_KEYWORD_PRICES,
@@ -60,6 +60,11 @@ pub fn craft_id(recipe: &CraftRecipe) -> String {
     format!("{CRAFT_ID_PREFIX}{FUSED_DIGEST_MARK}{}", fused_digest(&json))
 }
 
+/// R10343000: the most a craft may cost: `CRAFT_MAX_COST`, or the folding version's (R767000).
+pub fn most_cost() -> i32 {
+    standard_cost_cap(CRAFT_MAX_COST)
+}
+
 // The potion frame (R1182000, R1182001)
 
 /// (1) for a Potion, (3) for a HUGE Potion.
@@ -74,7 +79,7 @@ pub fn frame_cost(frame: CraftFrame) -> i32 {
 /// unframed: the crafter's (R880) by mode (R3043000), `TRUE_CRAFT_POINTS_PERCENT` of it for Meditative #17's,
 /// all for Scratch Pad's (R1182002).
 pub fn points_budget(frame: Option<CraftFrame>, mode: Option<CraftMode>, cost: i32) -> i32 {
-    let cost = cost.clamp(0, CRAFT_MAX_COST);
+    let cost = cost.clamp(0, most_cost());
     match frame {
         None if mode.is_none() => true_craft_points_budget(cost),
         None => craft_points_budget(cost),
@@ -188,8 +193,9 @@ pub fn validate_recipe(recipe: &CraftRecipe, cost: i32, mode: Option<CraftMode>)
     if recipe.one_activate.is_some() {
         reasons.push("only a crafted Field Spell has one Activate for its effects".to_string());
     }
-    if !(0..=CRAFT_MAX_COST).contains(&cost) {
-        reasons.push(format!("the cost is {cost}, outside 0 to {CRAFT_MAX_COST}"));
+    let most = most_cost();
+    if !(0..=most).contains(&cost) {
+        reasons.push(format!("the cost is {cost}, outside 0 to {most}"));
     }
     if cost != recipe.cost {
         reasons.push(format!(
@@ -1239,7 +1245,7 @@ pub fn craft_presets(
     cost: i32,
     offer: &CraftOffer,
 ) -> Vec<CraftRecipe> {
-    let cost = cost.clamp(0, CRAFT_MAX_COST);
+    let cost = cost.clamp(0, most_cost());
     let budget = points_budget(None, mode, cost);
     let mut out = vec![preset_unit(rng, cost, budget, offer)];
     out.extend(preset_effect(
@@ -1337,7 +1343,7 @@ pub fn item_row(kind: CraftItemKind) -> &'static CraftItemRow {
 /// largest N within #17's budget (R3043000), no two alike; drawn as R881's presets are.
 pub fn craft_item_offers(rng: &mut Rng, kind: CraftItemKind, cost: i32) -> Vec<CraftRecipe> {
     let row = item_row(kind);
-    let cost = cost.clamp(0, CRAFT_MAX_COST);
+    let cost = cost.clamp(0, most_cost());
     let budget = points_budget(None, None, cost);
     let pairs: Vec<(CraftHatKind, CraftVerb)> = row
         .hats

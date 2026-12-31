@@ -72,7 +72,6 @@ mod r940 {
     fn r940_a_scope_with_no_tribal_tag_still_reaches_it() {
         let mut s = hunting("benders-hitjob", json!([{ "def": HIT_JOB }, FILLER]));
         let target = s.unit(P2, 1).expect("victim").id.clone();
-        // Hit Job names no tag: no immunity.
         s.play(
             HIT_JOB,
             json!({ "targets": [{ "pick": "instance", "instanceId": target }] }),
@@ -530,7 +529,6 @@ mod r946 {
                 },
             }))
         };
-        // The named legal pick is taken, no prompt.
         let mut s = setup();
         let target = s.unit(P2, 1).expect("victim").id.clone();
         let card = s
@@ -816,7 +814,6 @@ mod r1956001 {
         );
         assert_eq!(generator(&s, &a.id), None, "a dealt card records nothing");
 
-        // The owner is told on every card it reads: hand, field, backrow.
         let own = s.view(P1);
         let HandView::Cards(hand) = &own.you.hand else {
             panic!("the owner's hand is cards")
@@ -840,7 +837,6 @@ mod r1956001 {
         assert_eq!(own_trap.created_by.as_deref(), Some(VANILLA));
         assert!(json_text(&own).contains("createdBy"));
 
-        // The other player is told nothing.
         let foe = s.view(P2);
         let seen = foe.opponent.units[0].as_ref().expect("the unit is public");
         assert_eq!(seen.created, Some(true), "Created is public on the field (R943)");
@@ -1111,7 +1107,6 @@ mod r8748000 {
             !view_text(&s, P2).contains("\"maker\""),
             "a card back says nothing"
         );
-        // Face up, both read it.
         s.card_mut(back.id.as_str()).face_up = Some(true);
         let foe = s.view(P2);
         let Some(Some(BackrowView::Public(seen))) = foe.opponent.backrow.get(1) else {

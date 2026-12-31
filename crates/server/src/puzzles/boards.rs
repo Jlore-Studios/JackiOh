@@ -214,7 +214,7 @@ pub fn board_page_sql(key: BoardKey, after: bool) -> String {
     format!(
         "select p.profile_id::text as profile_id, u.username_base, u.username_tag, {column}::float8 as value
            {BOARD_FROM}
-          where {listed} and u.status <> 'banned' and p.profile_id <> all($1::uuid[]) {edge}
+          where {listed} and u.status <> 'banned' and not u.away and p.profile_id <> all($1::uuid[]) {edge}
           order by {column} desc, p.profile_id
           limit $2"
     )
@@ -226,7 +226,7 @@ pub fn board_standing_sql(key: BoardKey) -> String {
     format!(
         "select count(*) filter (where {column} > {bound}) as better, count(*) as ahead
            {BOARD_FROM}
-          where {listed} and u.status <> 'banned' and p.profile_id <> all($1::uuid[])
+          where {listed} and u.status <> 'banned' and not u.away and p.profile_id <> all($1::uuid[])
             and {column} >= {bound} and ({column} > {bound} or p.profile_id < $3::uuid)"
     )
 }

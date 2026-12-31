@@ -387,7 +387,6 @@ mod tests {
 
             s.play(COST_0, json!({}));
 
-            // One draw for the play: the library is one shorter.
             assert_eq!(s.pile(P1, "library").len(), library_before - 1);
             assert_eq!(s.pile(P1, "hand").len(), hand_before - 1 + 1);
         }

@@ -122,7 +122,6 @@ mod tests {
                 },
                 "p2": { "field": [ATTACKER], "hand": [STOCKPILE], "library": crate::filler(4) },
             }));
-            // The attacker dies in combat; the Figment still fires, and the answer fizzles.
             s.attack(ATTACKER, BLOCKER);
             s.expect_in_zone(ATTACKER, "graveyard");
             s.expect_in_zone(FIGMENT, "graveyard");
@@ -142,7 +141,6 @@ mod tests {
             }));
             let hero = s.state().players[P2].hero.health;
             s.attack(ATTACKER, "hero");
-            // The attacker stands in lane 2, beside Echo-1.
             assert_eq!(unit_view(s.state(), &s.unit_at(P1, 2)).health, 4, "no answer on an enemy Figment's reveal");
             assert_eq!(s.state().players[P2].hero.health, hero - 4, "the attack still lands");
         }

@@ -533,7 +533,6 @@ mod tests {
             });
         }
 
-        /// R767000: the script kept for v0.5.11 and before adds Alteran Reach alone.
         #[test]
         fn r767000_the_script_kept_for_v0_5_11_adds_alteran_reach_with_no_star_chart() {
             assert!(plans_in(WINCON_PLANS_V0_5_11, ALTERAN_REACH).is_empty());
@@ -641,7 +640,6 @@ mod tests {
             });
         }
 
-        /// R767000: the Radiant face of the script kept for v0.4.0f adds both Radiant.
         #[test]
         fn r767000_the_radiant_script_kept_for_v0_4_0f_adds_both_radiant() {
             crate::under_kept(ID, script_v0_4_0f(), || {

@@ -1613,11 +1613,29 @@ pub struct MarketOffer {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tuning: Option<Tuning>,
+    /// R10343017: the shop whose contract this is, sold at `price` or, in Radiant mode, at twice it; absent on
+    /// any other lot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub shop: Option<MarketShop>,
     /// R8190004: a free Glitch hovers over the lot until its owner buys one or their next roll; a buy of the
     /// lot then adds Glitch for 0 Credits. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub glitch: Option<bool>,
+}
+
+/// R10343017: a shop of the Marketplace, a page of its own in the client.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum MarketShop {
+    Stinkyscape,
+    Vainglorious,
 }
 
 /// R1853002: what a Resource of `def_id` sells for at the Marketplace this turn, on each face.
@@ -1861,6 +1879,11 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_crystals: Option<i32>,
+    /// Jlore Jlards (§19.2): the mana the Currency cards of this turn's hand gave, which stands for the crystals
+    /// in `mana.max`; absent in every other game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub resource_mana: Option<i32>,
     /// R4331001: crystals this player stole (`mana::move_mana_crystals`), on top of the cap so a steal can
     /// pass it; a steal from them takes these too. Never 0 stored (D3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2236,6 +2259,10 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub marketplace: Option<Marketplace>,
+    /// Jlore Jlards (§19): its shop and both sides; absent in every other game, which so hashes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub jlards: Option<crate::jlards::Jlards>,
     /// R3548002: every Warhero Token's worth in Credits, game-wide; absent until the first is minted, so a
     /// game without one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2370,6 +2397,10 @@ pub struct OpeningRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_marks: Option<PerPlayerOpt<Vec<DeckMark>>>,
+    /// Jlore Jlards' setup, which deals the same shop and decks again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub jlards: Option<crate::jlards::JlardsSetup>,
 }
 
 /// R417: one card of a last board — the card and its face, never stats, buffs or damage.
@@ -2828,6 +2859,7 @@ pub fn create_player_state() -> PlayerState {
         jade_beauty: None,
         lost_refresh_through: None,
         mana_crystals: None,
+        resource_mana: None,
         stolen_mana_crystals: None,
         mana_cap_bonus: None,
         tripwires: None,
@@ -2927,6 +2959,11 @@ pub struct CreateGameOptions {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub format: Option<crate::wire::Format>,
+    /// Makes the game Jlore Jlards (§19), whose decks the mode deals: `decks` are empty, and no option of a built
+    /// deck goes with it (`replay::ReplayInput.jlards`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub jlards: Option<crate::jlards::JlardsSetup>,
 }
 
 /// SURFACE §6.1's name for `CreateGameOptions`.
@@ -3265,6 +3302,9 @@ pub fn validate_setup(
     catalog: &CardDefs,
     kind: SetupKind,
 ) -> Result<(), EngineError> {
+    if let Some(setup) = options.jlards {
+        return validate_jlards(options, catalog, setup);
+    }
     let no_handicaps = PerPlayerOpt::default();
     let handicaps: &PerPlayerOpt<Handicap> = options.handicaps.as_ref().unwrap_or(&no_handicaps);
     for player in PLAYER_IDS {
@@ -3292,6 +3332,38 @@ pub fn validate_setup(
     }
     validate_deck_marks(options)?;
     validate_deck_sets(options, catalog)
+}
+
+/// §19.1: a game of Jlore Jlards is of this build's edition and brings no deck, nor anything about one.
+fn validate_jlards(
+    options: &CreateGameOptions,
+    catalog: &CardDefs,
+    setup: crate::jlards::JlardsSetup,
+) -> Result<(), EngineError> {
+    if setup.edition != crate::config::JLARDS_EDITION {
+        return Err(EngineError::new(format!(
+            "this Jlore Jlards game is of edition {}, and this build plays edition {}",
+            setup.edition,
+            crate::config::JLARDS_EDITION
+        )));
+    }
+    if !options.decks.0.is_empty() || !options.decks.1.is_empty() {
+        return Err(EngineError::new(
+            "a Jlore Jlards game deals its own decks: send none",
+        ));
+    }
+    if options.handicaps.is_some() || options.deck_marks.is_some() || options.deck_sets.is_some() {
+        return Err(EngineError::new(
+            "a Jlore Jlards game takes no handicap, deck mark or deck set",
+        ));
+    }
+    match crate::jlards::deal::starting_deck()
+        .iter()
+        .find(|def_id| !catalog.contains_key(*def_id))
+    {
+        Some(missing) => Err(EngineError::new(format!("the catalog has no \"{missing}\""))),
+        None => Ok(()),
+    }
 }
 
 /// R4595000: a seat's named sets hold its whole deck; checked last.
@@ -3565,6 +3637,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         skirmish: None,
         held: None,
         marketplace: None,
+        jlards: None,
         warhero_worth: None,
         black_hole: None,
         slashed_lane: None,
@@ -3594,8 +3667,9 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
     // leaked hidden positions (§9.1, R97); the library stays in list order for §2.1's shuffle. Its own
     // stream, so the match rng's draws do not move.
     let mut numbering = Rng::new(&format!("{}{}{}", options.seed, INSTANCE_ID_STREAM, stream), 0);
+    let starting = options.jlards.map(|_| crate::jlards::deal::starting_deck());
     for (seat, player) in PLAYER_IDS.into_iter().enumerate() {
-        let deck = deck_of(options, seat);
+        let deck = starting.as_ref().unwrap_or(deck_of(options, seat));
         let mut library: Vec<CardInstance> = deck
             .iter()
             .map(|def_id| new_dealt_instance(&mut state, def_id, player, Zone::Library { player }))
@@ -3681,7 +3755,11 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
             _ => None,
         },
         deck_marks: kept_deck_marks(options),
+        jlards: options.jlards,
     });
+    if let Some(setup) = options.jlards {
+        crate::jlards::open(&mut state, setup);
+    }
 
     state
 }

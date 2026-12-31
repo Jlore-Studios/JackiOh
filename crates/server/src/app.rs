@@ -116,6 +116,8 @@ pub struct App {
     pub bot_reports: crate::api::http::RateLimiter,
     /// §17.8, R8356004: the puzzles' flag, permits, limiters and remembered serves.
     pub puzzles: crate::puzzles::PuzzleState,
+    /// R10417000: making device accounts.
+    pub device_accounts: crate::device_accounts::DeviceAccounts,
     pub upgrade_scope: u64,
 }
 
@@ -292,6 +294,32 @@ pub static ROUTES: &[Route] = &[
         "/api/auth/second-factor",
         AuthLevel::None,
         h!(api::second_factor::delete_factor),
+    ),
+    // R10417000: a visitor's account with no sign-up; both are 404 while `GUEST_PLAY` is off.
+    (
+        "GET",
+        "/api/device-accounts",
+        AuthLevel::None,
+        h!(crate::device_accounts::get_device_accounts),
+    ),
+    (
+        "POST",
+        "/api/device-accounts",
+        AuthLevel::None,
+        h!(crate::device_accounts::post_device_account),
+    ),
+    // R10222002: the Jlore Studios login's word about a person, which its signature proves.
+    (
+        "POST",
+        "/api/jlore/notice",
+        AuthLevel::None,
+        h!(crate::jlore::notice::post_notice),
+    ),
+    (
+        "POST",
+        "/api/jlore/address",
+        AuthLevel::User,
+        h!(crate::jlore::notice::post_address),
     ),
     // §9.14, R7858003: a person's bot tokens.
     (
@@ -805,6 +833,19 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::cosmetics::get_owned_cosmetics),
     ),
+    // R10043000
+    (
+        "GET",
+        "/api/cosmetics/favorites",
+        AuthLevel::Active,
+        h!(api::cosmetics::get_favorites),
+    ),
+    (
+        "PUT",
+        "/api/cosmetics/favorites",
+        AuthLevel::Active,
+        h!(api::cosmetics::put_favorites),
+    ),
     // R1834000, R1834001
     (
         "GET",
@@ -947,6 +988,13 @@ pub static ROUTES: &[Route] = &[
         "/api/battlegrounds/constants",
         AuthLevel::None,
         h!(crate::battlegrounds::get_constants),
+    ),
+    // R10375003
+    (
+        "GET",
+        "/api/jlards/constants",
+        AuthLevel::None,
+        h!(crate::jlards::get_constants),
     ),
     (
         "POST",
@@ -1849,6 +1897,8 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
                 let read = |name: &str| std::env::var(name).ok();
                 let signer = Signer::from_env(read).map_err(|missing| anyhow!(missing.join("\n")))?;
                 let backend = Backend::from_env(read).map_err(|problems| anyhow!(problems.join("\n")))?;
+                let login =
+                    crate::jlore::Login::from_env(read).map_err(|problems| anyhow!(problems.join("\n")))?;
                 let source = db::token::TokenSource::new(signer.clone());
                 let pool = db::token::open_pool(&env.database_url, env.database_pool_max, source).await?;
                 let auth = Auth::Amplify(AmplifyAuth::new(AmplifyAuthInput {
@@ -1856,6 +1906,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
                     signer,
                     accounts: db::amplify::Accounts::Pg(pool.clone()),
                     keys: env.engine_keys.clone(),
+                    login,
                     now: None,
                 }));
                 (pool, auth)
@@ -1925,8 +1976,10 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
             crate::config::MS_PER_HOUR,
         ),
         puzzles: crate::puzzles::PuzzleState::new(puzzles_open, jackioh_run::puzzle::generate),
+        device_accounts: crate::device_accounts::DeviceAccounts::new(crate::config::TURNSTILE_VERIFY_URL),
         upgrade_scope: mint_upgrade_scope(),
     });
+    crate::device_accounts::log_if_closed(&app);
 
     if app.env.e2e {
         // Loud (`alert` level): fixture accounts take three hard-coded bearer tokens; never mistake
@@ -2378,6 +2431,7 @@ pub async fn serve(env: Env) -> anyhow::Result<()> {
             opened = ?opened.opened,
             reset = ?opened.reset,
             random_reset = ?opened.random_reset,
+            jlards_reset = ?opened.jlards_reset,
         ),
         Err(error) => tracing::error!(event = "season.open_failed", message = %format!("{error:?}")),
     }
@@ -2394,6 +2448,7 @@ pub async fn serve(env: Env) -> anyhow::Result<()> {
         "trustedProxyHops" = %app.env.trusted_proxy_hops,
         "ladderBots" = app.env.ladder_bots,
         battlegrounds = crate::battlegrounds::is_open(&app),
+        "guestPlay" = app.env.guest_play,
         // R1300000: how many, never which: a dev account's id is its account secret ID.
         "devAccounts" = app.env.dev_profile_ids.len(),
     );

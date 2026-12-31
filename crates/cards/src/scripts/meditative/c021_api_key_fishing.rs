@@ -261,7 +261,6 @@ mod tests {
             s.play(FISHING, json!({}));
             let played = s.card(FISHING).clone();
             s.end_turn();
-            // Discarded later, it stays where it is.
             let mut held = played.clone();
             let _ = jackioh_engine::zones::move_to_zone(
                 s.state_mut(),

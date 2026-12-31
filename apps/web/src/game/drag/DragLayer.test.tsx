@@ -85,7 +85,7 @@ function zone(row: "units" | "backrow", lane: number, child?: ReactElement): Rea
   );
 }
 
-function Board(props: { onAction?: (body: ActionBody) => void; view?: PlayerView }): ReactElement {
+function Board(props: { onAction?: (body: ActionBody) => void; view?: PlayerView; queuing?: boolean }): ReactElement {
   // One view for the whole test, as a board shows until the next arrives (a landed card waits for a newer one).
   const [view] = useState(() => props.view ?? dragView());
   const [interaction, setInteraction] = useState<Interaction>(IDLE);
@@ -113,6 +113,7 @@ function Board(props: { onAction?: (body: ActionBody) => void; view?: PlayerView
         interaction={interaction}
         onInteraction={setInteraction}
         onAction={props.onAction ?? (() => undefined)}
+        queuing={props.queuing}
       />
     </div>
   );
@@ -254,6 +255,20 @@ describe("B36 B37 the reticle sits on what it targets", () => {
     hover(el("hand-card-g1"), el(gigaTargetTestid("units", 1)));
     expect(el("drag-reticle")).toHaveAttribute("data-target", gigaTargetTestid("units", 1));
     expect(el("drag-reticle").style.display).toBe("none");
+  });
+});
+
+describe("JJ9 a play dropped to be queued", () => {
+  it("JJ9 is handed on, and its card does not land: it is in the hand still", () => {
+    for (const queuing of [false, true]) {
+      const onAction = vi.fn();
+      render(<Board onAction={onAction} queuing={queuing} />);
+      hover(el("hand-card-h1"), el("zone-you-units-3"));
+      release();
+      expect(onAction.mock.calls).toEqual([[LEGAL[0]]]);
+      expect(screen.queryByTestId("drag-landing") === null).toBe(queuing);
+      cleanup();
+    }
   });
 });
 
@@ -408,7 +423,6 @@ describe("#7125 a move re-renders exactly when what it draws changes", () => {
     moveOver([target]);
     expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "130px 90px", width: "60px", height: "100px" });
 
-    // Taller still, about the same centre.
     boxed(target, 100, 30, 60, 120);
     moveOver([target]);
     expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "130px 90px", width: "60px", height: "120px" });

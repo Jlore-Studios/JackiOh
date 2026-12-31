@@ -106,7 +106,6 @@ describe("the frames", () => {
     expect(told()[1]).not.toBe(theirs);
     h.socket().deliver({ type: "cardLoadouts", seat: 1, cards: [{ cardId: "core-002", border: "border-bone", augments: [] }] });
     expect(Object.keys(must(told()[1], "a seat").cards)).toEqual(["core-001", "core-002"]);
-    // A seat the lobby has not, and a view, change nothing.
     const held = told();
     h.socket().deliver({ type: "cardLoadouts", seat: 9, cards: [] });
     h.socket().deliver({ type: "view", view: phased("shop", 2) });
@@ -218,7 +217,6 @@ describe("R9939000 watching once out", () => {
     const dropped = watching();
     dropped.socket().drop();
     expect(dropped.game.snapshot().table?.watching).not.toBeNull();
-    // Down, there is nobody to ask.
     dropped.game.watch("next");
     expect(dropped.sockets).toHaveLength(1);
   });
@@ -239,7 +237,6 @@ describe("R9939001 watching a friend", () => {
     h.socket().deliver({ type: "watchFight", fight });
     h.socket().deliver({ type: "clock", now: 5_000, deadline: 9_000 });
     expect(h.game.snapshot().table).toMatchObject({ view: { seat: view.seat }, deadline: NOW + 4_000, watching: { view: { seat: view.seat }, fight: { round: fight.round } } });
-    // Another player in the same phase has the same clock.
     h.socket().deliver({ type: "watch", view: { ...view, seat: view.seat === 4 ? 5 : 4 } });
     expect(h.game.snapshot().table).toMatchObject({ deadline: NOW + 4_000, watching: { fight: null } });
 

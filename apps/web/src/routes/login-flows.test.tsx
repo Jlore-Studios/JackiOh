@@ -1808,7 +1808,6 @@ describe("R193 a link's session that is not kept is revoked at the provider", ()
   it("R193 a link whose refresh token was already spent (opened again from history) holds nothing and revokes nothing", async () => {
     rememberPendingReset(EMAIL);
     const recovery = link("recovery", EMAIL);
-    // The provider has rotated this refresh token already, and refuses it now.
     renewals.delete(recovery.refresh);
     const calls = server({ [recovery.token]: EMAIL });
     at(`/login${recovery.hash}`);

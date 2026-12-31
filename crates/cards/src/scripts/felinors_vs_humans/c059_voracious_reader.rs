@@ -92,7 +92,6 @@ mod tests {
 
         #[test]
         fn r62_the_opponents_end_of_turn_draws_nothing() {
-            // p1 holds one card as p2's turn ends: only p1's own turn draw follows.
             let mut s = scenario(json!({
                 "seed": "fvh059-their-end",
                 "active": "p2",

@@ -493,7 +493,6 @@ pub(crate) mod tests {
             let s = fused_with("jilliax-radiant", true, 4, HEAVY, UTILITY);
             let fused = s.unit_at(P1, 1);
             assert!(fused.radiant);
-            // 0/1 + Radiant Heavy 21/21 + Radiant Utility 8/4, Deft added.
             let view = s.stats(fused.id.as_str());
             assert_eq!((view.attack, view.health), (29, 26));
             assert!(has_keyword(&view.keywords, KeywordKind::Deft));

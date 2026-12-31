@@ -78,7 +78,6 @@ fn r10126000_a_hand_mender_is_priced_in_each_lane_that_reaches_a_unit() {
     let prices = mender_prices(&scene(json!([MENDER]), &[5], &[]));
     assert_eq!(lanes(&prices), [Some(4), Some(5)], "{prices:?}");
     assert!(prices.iter().all(|entry| entry.price > 0.0), "{prices:?}");
-    // Lane 4 alone reaches both.
     let prices = mender_prices(&scene(json!([MENDER]), &[3, 5], &[]));
     assert_eq!(lanes(&prices), [2, 3, 4, 5].map(Some), "{prices:?}");
     let best = prices.iter().max_by(|a, b| a.price.total_cmp(&b.price));

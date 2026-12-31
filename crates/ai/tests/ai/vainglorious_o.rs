@@ -129,7 +129,7 @@ const ENTRENCH: &str = "vainglorious-126";
 const THROWCON: &str = "vainglorious-196";
 
 /// The turn by which VG #187 costs (4) and #219 (8), at one less a turn.
-const HALCYON_FOLD_TURN: i32 = 16;
+const HALCYON_FOLD_TURN: i32 = 21;
 const SOVEREIGNS_RISE_TURN: i32 = 17;
 
 /// The AI's turn 9 (p1): `card` (on its Radiant face when `radiant`) alone in hand with `mana` crystals, its
@@ -199,7 +199,7 @@ fn r7992001_hard_casts_halcyon_fold_once_the_turns_have_cheapened_it() {
         HALCYON_FOLD,
         4,
         (json!([]), json!(["stand-in (3) 3/3"])),
-        "four Units for 4 crystals on turn 16",
+        "four Units for 4 crystals on turn 21",
     );
 }
 

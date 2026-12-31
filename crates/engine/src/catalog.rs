@@ -302,6 +302,10 @@ pub struct ShippedCatalog {
     refreshes_every_attack: bool,
     /// R10232001: its games' Marketplace offered cards at any price.
     offers_any_price: bool,
+    /// R10343017: its games' Marketplace rolled cards, not contracts.
+    rolls_market_cards: bool,
+    /// R10343000: the most a Nerf, a fusion or a craft could make a card cost in its games, if less than now.
+    card_cost_cap: Option<i32>,
 }
 
 /// R2173000: a shipped version's BUSTED and complicated lists (R1846000), sorted. R5558000: and, where its
@@ -368,6 +372,8 @@ impl ShippedCatalog {
             remembers_unboosted: false,
             refreshes_every_attack: false,
             offers_any_price: false,
+            rolls_market_cards: false,
+            card_cost_cap: None,
         }
     }
 
@@ -423,6 +429,14 @@ impl ShippedCatalog {
         ShippedCatalog { launch_cost, ..self }
     }
 
+    /// R10343000, R767000: with its Nerfs, fusions and crafts stopping at `cap`.
+    pub fn with_card_cost_cap(self, cap: i32) -> ShippedCatalog {
+        ShippedCatalog {
+            card_cost_cap: Some(cap),
+            ..self
+        }
+    }
+
     /// R9686003, R767000.
     pub fn with_unboosted_memory(self) -> ShippedCatalog {
         ShippedCatalog {
@@ -443,6 +457,14 @@ impl ShippedCatalog {
     pub fn with_offers_at_any_price(self) -> ShippedCatalog {
         ShippedCatalog {
             offers_any_price: true,
+            ..self
+        }
+    }
+
+    /// R10343017, R767000.
+    pub fn with_rolled_market_cards(self) -> ShippedCatalog {
+        ShippedCatalog {
+            rolls_market_cards: true,
             ..self
         }
     }
@@ -660,6 +682,14 @@ pub fn standard_mana_cap() -> i32 {
     folding().map_or(MAX_MANA, |shipped| shipped.mana_cap)
 }
 
+/// R10343000: `cap` (`FUSE_COST_CAP`, `TUNE_COST_CAP` or `CRAFT_MAX_COST`), or the folding version's if lower
+/// (R767000).
+pub fn standard_cost_cap(cap: i32) -> i32 {
+    folding()
+        .and_then(|shipped| shipped.card_cost_cap)
+        .map_or(cap, |earlier| earlier.min(cap))
+}
+
 /// R9652000: the launch's cost, or the folding version's (R767000).
 pub fn standard_launch_cost() -> i32 {
     folding().map_or(STARSHIP_LAUNCH_COST, |shipped| shipped.launch_cost)
@@ -678,6 +708,11 @@ pub(crate) fn refreshes_every_attack() -> bool {
 /// R10232001: whether the Marketplace offers cards at any price, as in an older version's fold (R767000).
 pub(crate) fn offers_any_price() -> bool {
     folding().is_some_and(|shipped| shipped.offers_any_price)
+}
+
+/// R10343017: whether the Marketplace rolls cards, not contracts, as in an older version's fold (R767000).
+pub(crate) fn rolls_market_cards() -> bool {
+    folding().is_some_and(|shipped| shipped.rolls_market_cards)
 }
 
 /// R767000: `run` under `shipped` (`None`: the build's) on this thread, the previous one restored after, even

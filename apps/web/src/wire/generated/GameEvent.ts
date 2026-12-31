@@ -288,4 +288,8 @@ odds?: number, } | { "type": "outcomeRolled", player: PlayerId, instanceId: stri
 /**
  * Which of the card's rolls, when it makes several.
  */
-roll?: string, landed: string, outcomes: Array<ChanceOutcome>, } | { "type": "unitMoved", instanceId: string, player: PlayerId, row: Row, fromLane: number, toLane: number, } | { "type": "resourceGained", player: PlayerId, resource: GainedResource, amount: number, };
+roll?: string, landed: string, outcomes: Array<ChanceOutcome>, } | { "type": "unitMoved", instanceId: string, player: PlayerId, row: Row, fromLane: number, toLane: number, } | { "type": "bought", player: PlayerId, pile: string, instanceId: string, defId: string, radiant: boolean, 
+/**
+ * What was paid: mana, or Prophet at a Prophet pile.
+ */
+price: number, } | { "type": "valorChanged", player: PlayerId, amount: number, total: number, } | { "type": "prophetChanged", player: PlayerId, amount: number, total: number, } | { "type": "buysChanged", player: PlayerId, buys: number, } | { "type": "gloryReached", player: PlayerId, threshold: number, } | { "type": "pileLocked", pile: string, through: number, } | { "type": "libraryRecycled", player: PlayerId, count: number, } | { "type": "handCleared", player: PlayerId, instanceIds: Array<string>, } | { "type": "resourceGained", player: PlayerId, resource: GainedResource, amount: number, };

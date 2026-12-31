@@ -261,7 +261,6 @@ async fn r10042000_buys_one_or_several_cosmetic_packs() {
         ledger.inventory.iter().map(|row| (row.item, row.delta, row.reason)).collect();
     assert_eq!(packs, vec![(InventoryItem::CosmeticPack, 1, EconomyReason::PackPurchase); 4]);
 
-    // A bought pack opens as an earned one does.
     api_expect(200, &app, "POST", "/api/cosmetic-packs/open", &token, Value::Null).await;
     assert_eq!(held(&app, InventoryItem::CosmeticPack, "").await, 3);
 }
@@ -635,7 +634,6 @@ async fn a_cosmetic_pack_whose_bar_pays_a_cosmetic_pack_answers_the_packs_still_
     assert_eq!(held(&app, InventoryItem::CosmeticPack, "").await, 1);
     assert_eq!(counter_of(&app, Counter::CosmeticTokenCycle).await, 6);
 
-    // Replay with the same Idempotency-Key answers the same unopened count.
     let (replay_status, _, replay_body) =
         call_with_key(&app, "POST", "/api/cosmetic-packs/open", Some(&token), json!({}), &uuid(4842001))
             .await;
@@ -758,12 +756,10 @@ async fn r1306002_the_shard_bar_counts_one_per_pack_pays_when_full_and_empties()
 
     nearly_full(&app).await;
     let pack = open_cosmetic_pack(&app, PROFILE, &[], "r1306002-full").await.expect("the opening");
-    // The answer names the points it found.
     assert_eq!(pack.shard_before, CHASE_SHARD_PACKS - 1);
     assert_eq!(pack.shard_bar.points, CHASE_SHARD_PACKS);
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
 
-    // A full bar buys a chosen Legendary for an owned card, and empties.
     let registry = registry(&cards[0]);
     buy_chase(&app, PROFILE, &registry, "foil-fixture-legendary", Some(&cards[0]))
         .await
@@ -905,7 +901,6 @@ async fn r1306002_a_full_bar_holds_full_and_buys_no_starter() {
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
     open_cosmetic_pack(&app, PROFILE, &[], "r1306002-holds").await.expect("the opening");
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
-    // No row for a bar that did not move: the only one is the test's.
     let rows: Vec<_> =
         ledger(&app).await.counters.into_iter().filter(|row| row.counter == Counter::ChaseShardBar).collect();
     assert_eq!(rows.len(), 1);
@@ -1210,7 +1205,6 @@ async fn r2124000_the_same_key_twice_buys_one_chase() {
     };
     assert_eq!(first.shard_bar.points, 0, "the answer is the bar after it emptied");
     let after_first = everything(&app).await;
-    // The bar is empty now, so a keyless retry would be 409 "not full".
     match buy().await.expect("the retry") {
         Spent::Before { status, body } => {
             assert_eq!(status, 200);
@@ -1376,7 +1370,6 @@ async fn r2943000_the_chase_buys_part_four_versions_only_where_offered() {
     own(&app, &[card.clone(), bare.clone()]).await;
     let chase = poster(&app, &token, "/api/cosmetic-packs/chase");
     let part_four = [VERSION_SET_SHOWCASE_ID, VERSION_OUT_OF_FRAME_ID];
-    // On an unoffered card: a 400, nothing written.
     let before = everything(&app).await;
     for cosmetic in part_four {
         let (status, answer) = chase(json!({ "cosmeticId": cosmetic, "cardId": bare })).await;
@@ -1406,7 +1399,6 @@ async fn r2944000_the_chase_buys_part_five_versions_only_where_offered() {
     own(&app, &[card.clone(), bare.clone()]).await;
     let chase = poster(&app, &token, "/api/cosmetic-packs/chase");
     let part_five = [VERSION_IMMERSIVE_ID, VERSION_PRISMATIC_ID];
-    // On an unoffered card: a 400, nothing written.
     let before = everything(&app).await;
     for cosmetic in part_five {
         let (status, answer) = chase(json!({ "cosmeticId": cosmetic, "cardId": bare })).await;
@@ -1441,7 +1433,6 @@ async fn r3017000_the_chase_buys_a_part_six_legendary_level_only_where_offered()
     give(&app, Some(&card), VERSION_TAROT_ID).await;
     give(&app, Some(&bare), VERSION_TAROT_ID).await;
     let chase = poster(&app, &token, "/api/cosmetic-packs/chase");
-    // On an unoffered card: a 400, nothing written.
     let before = everything(&app).await;
     let (status, answer) = chase(json!({ "cosmeticId": animated, "cardId": bare })).await;
     assert_eq!(
@@ -1498,7 +1489,6 @@ async fn r3015004_the_chase_shard_buys_only_the_next_level() {
         [(VERSION_FULL_ART_ID, vec![animated, signed]), (animated, vec![signed]), (signed, vec![])]
     {
         set_counter(&app, Counter::ChaseShardBar, CHASE_SHARD_PACKS).await;
-        // A level past the next: a 400, writing and spending nothing.
         let before = everything(&app).await;
         for id in refused {
             let (status, answer) = chase(id).await;
@@ -1507,7 +1497,6 @@ async fn r3015004_the_chase_shard_buys_only_the_next_level() {
         }
         assert_eq!(everything(&app).await, before);
         assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
-        // The next level: bought, and the bar empties.
         let (status, answer) = chase(bought).await;
         assert_eq!(status, 200, "{bought}: {answer}");
         assert!(owns_cosmetic(&app, Some(&card), bought).await, "{bought}");
@@ -1536,8 +1525,6 @@ async fn r3343000_the_chase_refuses_a_default_look_and_buys_the_level_above_it_w
     assert_eq!(everything(&app).await, before);
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
     assert!(ledger(&app).await.cosmetics.is_empty());
-    // With nothing owned on the card, the full bar buys the next level, a Mythic chase, and empties, writing
-    // that row alone.
     let (status, answer) = chase(VERSION_FULL_ART_ANIMATED_ID).await;
     assert_eq!(status, 200, "{answer}");
     let rows: Vec<(Option<String>, String)> = ledger(&app)

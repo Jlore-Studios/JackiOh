@@ -172,7 +172,6 @@ mod r3570001_the_evolved_rider {
             has_keyword(&s.stats(&landed).keywords, KeywordKind::Flying),
             "its Evolve text ran"
         );
-        // With no rider it lands plain.
         let mut s = board("s24-evolve-none", json!({}), json!({}));
         apply_now(
             s.state_mut(),
@@ -250,7 +249,6 @@ mod r3570006_the_keywords_rider {
         );
         let landed = s.unit_at(P1, 1);
         assert!(has_keyword(&s.stats(&landed).keywords, KeywordKind::CantAttack));
-        // The next, with no rider, takes none.
         apply_now(
             s.state_mut(),
             effects::summon_random(json_as(json!({ "query": pool(&[PLAIN]) }))),
@@ -383,7 +381,6 @@ mod r3570004_the_launch_watch {
         let mut s = board("s24-watch", json!({}), json!({}));
         run(s.state_mut(), entry("launchWatch"), P1);
         assert_eq!(launch_watches_held(s.state(), P1), 1);
-        // The opponent's launch queues nothing.
         let queued = run_on_sink(s.state_mut(), |sink| dispatch_event(sink, &launched(P2))).0;
         assert!(queued.is_empty(), "{queued:?}");
         // The holder's launch queues one answer, run as them, naming the ship.
@@ -393,7 +390,6 @@ mod r3570004_the_launch_watch {
         assert_eq!(queued[0].resume.hook, CHAOS_MS_LAUNCH_WATCH_HOOK);
         assert_eq!(queued[0].resume.data.get("watcher"), Some(&json!("p1")));
         assert_eq!(queued[0].resume.data.get("instanceId"), Some(&json!("s24-ship")));
-        // An opponent's one answers only theirs.
         run(s.state_mut(), entry("launchWatch"), P2);
         let queued = run_on_sink(s.state_mut(), |sink| dispatch_event(sink, &launched(P2))).0;
         assert_eq!(queued.len(), 1);

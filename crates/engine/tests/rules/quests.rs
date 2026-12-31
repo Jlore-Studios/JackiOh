@@ -873,7 +873,6 @@ mod e33_quests_the_tree_radiant_face_every_reward_every_path {
         let mut s1 = play(&state, &card, &[], None).state;
         let health = s1.players.p1.hero.health;
         let mut s = play_new(&mut s1, &draw_two().id, P1, &[]).state;
-        // "heal" heals at once; "ask" targets, no reward prompt.
         assert_eq!(s.players.p1.hero.health, health + TREE_HEAL);
         open_as(&s, PromptKind::Target, P1);
         assert_eq!(memory_of(&s, &card)["active"], json!([]));
@@ -1104,7 +1103,6 @@ fn r9126000_one_open_quest_completes_alone() {
         settle(&mut sink, SettleOptions::default());
         events
     };
-    // Not open, or gone: nothing.
     let before = state.clone();
     assert!(completed(&complete(&mut state, "kill"), &card).is_empty());
     assert_eq!(memory_of(&state, &card), memory_of(&before, &card));

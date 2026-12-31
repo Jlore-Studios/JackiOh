@@ -125,7 +125,6 @@ mod tests {
         fn s2_4_a_full_hand_burns_what_does_not_fit() {
             let mut s = pairing(false, "s137-full", HAND_CAP as usize - 1);
             s.play(ID, json!({}));
-            // The cast leaves 9 cards in the hand: the Automa-δ card fits and the Automa-Ω card burns.
             assert_eq!(added(&s).len(), 1);
             let burned = s
                 .last_events()

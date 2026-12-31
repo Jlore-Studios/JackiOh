@@ -13,6 +13,7 @@ import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { PageTitle } from "../../routes/PageTitle.tsx";
 import { Icon } from "../../icons/Icon.tsx";
 import { capLine, damageLine, foeName, headline, hitWords, outcomeOf } from "../FightResult.tsx";
+import { FINALE_LEAST_MS } from "../config.ts";
 import { canMove } from "../moving.ts";
 import { seatName } from "../Standings.tsx";
 import { TierStar } from "../TierStar.tsx";
@@ -27,7 +28,7 @@ type FinaleProps = {
   fight: BgFightView;
   /** The board as the last blow left it. */
   last: PlayerView;
-  /** The end at once: for one who skipped to it, or under Reduce Motion. */
+  /** The end at once: for one who skipped to it, or under Reduce Motion. So is one with no time left (R10353000). */
   whole: boolean;
   /** When all of it has to be told. */
   ends: number;
@@ -102,7 +103,7 @@ function useTold(beats: Beats, marks: number, stars: readonly Star[], whole: boo
 /** The number grows with what it holds. */
 const sizeOf = (count: number): number => 0.9 + Math.min(1, count / 20) * 0.7;
 
-export function Finale({ fight, last, whole, ends, onHit, onTold }: FinaleProps): ReactElement {
+export function Finale({ fight, last, whole: atOnce, ends, onHit, onTold }: FinaleProps): ReactElement {
   useLocale();
   const { view } = useBattlegrounds();
   const { parts, damage, result } = fight;
@@ -113,7 +114,9 @@ export function Finale({ fight, last, whole, ends, onHit, onTold }: FinaleProps)
   const marks = useMemo(() => marksOf(fight, last), [fight, last]);
   const stars = useMemo(() => starsOf(marks, damage), [marks, damage]);
   const ending = endingOf(fight, parts?.left);
-  const [beats] = useState(() => beatsOf({ ending, marks: marks.length, stars }, ends - Date.now(), getFxSettings().speed));
+  const [given] = useState(() => ends - Date.now());
+  const [beats] = useState(() => beatsOf({ ending, marks: marks.length, stars }, given, getFxSettings().speed));
+  const whole = atOnce || given < FINALE_LEAST_MS;
   const { shown, count: counted, capped, hit } = useTold(beats, marks.length, stars, whole, onHit, onTold);
 
   const winner = result.winner === "draw" ? undefined : sideOfPlayer(last, result.winner);

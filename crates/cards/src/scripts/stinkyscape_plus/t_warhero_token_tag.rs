@@ -97,7 +97,6 @@ mod tests {
             };
             let seed = seed_where("r8190005-tag", |seed| add(seed).contains(&ID.to_string()));
             assert!(!add(&seed).contains(&WARHERO.to_string()), "replaced, not added beside");
-            // Drawn from the library: never.
             for n in 0..300 {
                 let mut s = scenario(json!({
                     "seed": format!("r8190005-drawn-{n}"),

@@ -1,4 +1,4 @@
-//! SPEC §8.11 TG #7 Chosen by the Moon (R1420, R2194000). Keywords only (§6.1): Armor (R482, §4.4 step 2);
+//! SPEC §8.11 TG #7 Chosen by the Moon (R1420, R2194000, R767000). Keywords only (§6.1): Armor (R482, §4.4 step 2);
 //! Pierce skips it (R346).
 
 use jackioh_engine::prelude::*;
@@ -17,8 +17,8 @@ mod tests {
     use crate::testing::*;
 
     const BODY: &str = "core-008";
-    const FIVE: &str = "stand-in (1) 5/2 R15/6";
-    const THREE: &str = "traininggrounds-006";
+    const FOUR: &str = "stand-in (1) 4/2 R12/6";
+    const TWO: &str = "stand-in (1) 2/2 R6/6";
     const PIERCER: &str = "classicplus-076-1"; // Brother Ping: Pierce
 
     /// p2 holds the Moon in lane 1 (and a Mr. Vanilla in lane 2); p1 swings with `attacker`, its lane-1
@@ -42,12 +42,12 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s6_1_a_3_3_with_taunt_and_armor_3() {
+        fn s6_1_a_3_3_with_taunt_and_armor_2() {
             let mut s = moon(false, "ATK", json!(BODY));
             s.expect_stats(super::super::ID, json!({ "attack": 3, "health": 3 }));
             let keywords = s.stats(super::super::ID).keywords;
             assert!(keywords.iter().any(|keyword| matches!(keyword, Keyword::Taunt)));
-            assert!(keywords.iter().any(|keyword| matches!(keyword, Keyword::Armor { n: 3 })));
+            assert!(keywords.iter().any(|keyword| matches!(keyword, Keyword::Armor { n: 2 })));
         }
 
         #[test]
@@ -60,25 +60,25 @@ mod tests {
         }
 
         #[test]
-        fn s4_4_a_5_damage_hit_deals_2() {
-            let mut s = moon(false, "ATK", json!(FIVE));
+        fn s4_4_a_4_damage_hit_deals_2() {
+            let mut s = moon(false, "ATK", json!(FOUR));
             hit(&mut s);
-            s.expect_stats(super::super::ID, json!({ "health": 1, "damage": 2 }));
+            s.expect_stats(super::super::ID, json!({ "health": 1 }));
         }
 
         #[test]
-        fn s4_4_a_3_damage_hit_deals_0_and_is_absorbed() {
-            let mut s = moon(false, "ATK", json!(THREE));
+        fn s4_4_a_2_damage_hit_deals_0_and_is_absorbed() {
+            let mut s = moon(false, "ATK", json!(TWO));
             hit(&mut s);
-            s.expect_stats(super::super::ID, json!({ "health": 3, "damage": 0 }));
+            s.expect_stats(super::super::ID, json!({ "health": 3 }));
             s.expect_events(json!(["damageAbsorbed"]));
         }
 
         #[test]
-        fn s4_4_in_defense_position_its_armor_is_4() {
-            let mut s = moon(false, "DEF", json!(FIVE));
+        fn s4_4_in_defense_position_its_armor_is_3() {
+            let mut s = moon(false, "DEF", json!(FOUR));
             hit(&mut s);
-            s.expect_stats(super::super::ID, json!({ "damage": 1 }));
+            s.expect_stats(super::super::ID, json!({ "health": 2 }));
         }
 
         #[test]
@@ -93,19 +93,19 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s6_1_a_6_6_with_taunt_and_armor_6() {
+        fn s6_1_a_6_6_with_taunt_and_armor_4() {
             let mut s = moon(true, "ATK", json!(BODY));
             s.expect_stats(super::super::ID, json!({ "attack": 6, "health": 6 }));
             let keywords = s.stats(super::super::ID).keywords;
             assert!(keywords.iter().any(|keyword| matches!(keyword, Keyword::Taunt)));
-            assert!(keywords.iter().any(|keyword| matches!(keyword, Keyword::Armor { n: 6 })));
+            assert!(keywords.iter().any(|keyword| matches!(keyword, Keyword::Armor { n: 4 })));
         }
 
         #[test]
-        fn s4_4_a_7_damage_hit_deals_1() {
+        fn s4_4_a_7_damage_hit_deals_3() {
             let mut s = moon(true, "ATK", json!({ "def": BODY, "statsOverride": { "attack": 7, "health": 7 } }));
             hit(&mut s);
-            s.expect_stats(super::super::ID, json!({ "damage": 1 }));
+            s.expect_stats(super::super::ID, json!({ "health": 3 }));
         }
     }
 }

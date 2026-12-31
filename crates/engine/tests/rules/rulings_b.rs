@@ -987,7 +987,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert!(card_at(ctx.sink.state, slot(P1, UNITS, 1)).is_none());
         release_zone(ctx.sink.state, slot(P1, UNITS, 1));
 
-        // Freed, it takes the Reborn unit back.
         let rb = put_at(ctx.sink.state, REBORN_UNIT, slot(P1, UNITS, 5));
         edit(ctx.sink.state, &rb, |card| card.damage = 99);
         drop(ctx);
@@ -1669,7 +1668,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
         );
         assert_eq!(leech_sink.state.players.p1.hero.health, HERO_HEALTH + 6);
 
-        // Poisonous only affects units.
         let mut poison_game = game("r63-poison");
         let mut poison_sink = sink_for(&mut poison_game);
         let poison = put_at(poison_sink.state, POISONER, slot(P1, UNITS, 1));
@@ -2640,7 +2638,6 @@ mod spec_11_rulings_r43_r84_m3_gate {
         assert_eq!(unit_view(sink.state, &back).health, 1);
         assert!(!unit_has(sink.state, &back, KeywordKind::Reborn));
 
-        // Back this turn, it is sick: no second attack.
         assert_eq!(back.summoned_turn, Some(sink.state.turn));
         let wall_now = live(sink.state, &wall.id);
         assert_eq!(

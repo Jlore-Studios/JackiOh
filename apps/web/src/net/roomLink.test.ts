@@ -80,7 +80,6 @@ describe("R767 the room link", () => {
     expect(window.location.search).toBe("?room=abc234");
     expect(readRoomLink()).toBeNull();
 
-    // A code that is no room code is stripped all the same, and nothing is stored.
     visit("/play?room=abc123&mode=bo3");
     expect(adoptRoomLink()).toBe(false);
     expect(window.location.search).toBe("");
@@ -273,7 +272,6 @@ describe("R2094000 a room link in chat text", () => {
     expect(findRoomLinkInText(`join here: ${origin}/together?coop=abc123`, origin)).toBeNull();
     expect(findRoomLinkInText(`join here: ${origin}/play?room=abc123&mode=bo1`, origin)).toBeNull();
     expect(findRoomLinkInText(`join here: ${origin}/lobby/abc123`, origin)).toBeNull();
-    // A link on the wrong path draws no button.
     expect(findRoomLinkInText(`join here: ${origin}/play?coop=ABC234`, origin)).toBeNull();
     expect(findRoomLinkInText(`join here: ${origin}/together?room=ABC234&mode=bo1`, origin)).toBeNull();
     expect(findRoomLinkInText("good luck, have fun", origin)).toBeNull();

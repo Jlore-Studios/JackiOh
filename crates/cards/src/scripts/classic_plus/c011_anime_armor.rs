@@ -190,7 +190,7 @@ mod tests {
 
             s.play(VITAL_KILL, json!({ "targets": pick::hero("p1") }));
 
-            s.expect_health(P1, 13);
+            s.expect_health(P1, 17);
         }
 
         #[test]

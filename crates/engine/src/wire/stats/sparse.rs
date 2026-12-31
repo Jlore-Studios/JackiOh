@@ -147,7 +147,6 @@ mod tests {
         let read: Sparse<CardChoices> = serde_json::from_value(serde_json::to_value(&held).unwrap()).unwrap();
         assert_eq!(read, part);
 
-        // An empty value is kept as none and equals none.
         let empty = Sparse::from(CardChoices::default());
         assert!(empty.0.is_none());
         let mut made = Sparse::<CardChoices>::default();
@@ -159,7 +158,6 @@ mod tests {
         let read: Sparse<CardChoices> = serde_json::from_str("{}").unwrap();
         assert!(read.0.is_none());
 
-        // Adding an empty part makes none.
         let mut sum = Sparse::<CardChoices>::default();
         sum.add(&empty);
         assert!(sum.0.is_none());

@@ -6,7 +6,7 @@
     "tier": 1,
     "tribes": ["Human"],
     "attack": 4,
-    "health": 2
+    "health": 3
   },
   {
     "id": "bg-personal-trainer",
@@ -29,7 +29,7 @@
     "tier": 1,
     "tribes": ["Human"],
     "attack": 2,
-    "health": 3,
+    "health": 2,
     "text": "The first time you play a tavern spell, gain +2 Attack and Divine Shield.",
     "radiantText": "After you play a tavern spell, gain +4 Attack and Divine Shield.",
     "rules": [{"on": "spellCast", "once": "game", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "keywords": [{"kind": "Divine Shield"}]}]}],
@@ -42,7 +42,7 @@
     "tier": 1,
     "tribes": ["Human"],
     "attack": 2,
-    "health": 1,
+    "health": 3,
     "text": "Cry: Your next Trap, Field Trap or Field Spell costs 1 less gold.",
     "radiantText": "Cry: Your next Trap, Field Trap or Field Spell is free.",
     "rules": [{"on": "cry", "effects": [{"type": "backrowLess", "n": 1}]}],
@@ -77,7 +77,7 @@
     "tier": 2,
     "tribes": ["Human"],
     "attack": 2,
-    "health": 3,
+    "health": 5,
     "text": "After you summon a Unit, deal 1 damage to a random enemy Unit.",
     "radiantText": "After you summon a Unit, deal 3 damage to a random enemy Unit."
   },
@@ -88,7 +88,7 @@
     "tier": 2,
     "tribes": ["Human", "Felinor"],
     "attack": 1,
-    "health": 2,
+    "health": 3,
     "text": "Has +1/+1 for each other Human and Felinor in the combat, enemies too.",
     "radiantText": "Has +2/+2 for each other Human and Felinor in the combat, enemies too."
   },
@@ -123,7 +123,7 @@
     "tier": 3,
     "tribes": ["Human"],
     "attack": 3,
-    "health": 5
+    "health": 6
   },
   {
     "id": "bg-joon-juicer",
@@ -131,7 +131,7 @@
     "def": "meditative-061",
     "tier": 4,
     "tribes": ["Human"],
-    "attack": 4,
+    "attack": 5,
     "health": 6,
     "text": "End of shop: Give the Unit to the right of this +2/+2.",
     "radiantText": "End of shop: Give the Unit to the right of this +4/+4.",
@@ -142,16 +142,16 @@
     "id": "bg-ravager",
     "name": "Ravager",
     "def": "battlegrounds-002",
-    "tier": 4,
+    "tier": 3,
     "tribes": ["Human"],
     "attack": 4,
-    "health": 4
+    "health": 6
   },
   {
     "id": "bg-selfless-protector",
     "name": "Selfless Protector",
     "def": "traininggrounds-032",
-    "tier": 4,
+    "tier": 3,
     "tribes": ["Human"],
     "attack": 3,
     "health": 1,
@@ -163,8 +163,8 @@
     "def": "battlegrounds-005",
     "tier": 4,
     "tribes": ["Human"],
-    "attack": 3,
-    "health": 5,
+    "attack": 4,
+    "health": 6,
     "extraKeywords": [{ "kind": "Flexible" }],
     "text": "When one of your Units loses Divine Shield, give your Humans +2 Attack.",
     "radiantText": "When one of your Units loses Divine Shield, give your Humans +4 Attack."
@@ -176,7 +176,7 @@
     "tier": 5,
     "tribes": ["Human"],
     "attack": 5,
-    "health": 7,
+    "health": 8,
     "text": "Taunt\nYour other Humans have +2/+2.\nDeath: Summon a Human Harbinger Prime.",
     "radiantText": "Taunt\nYour other Humans have +4/+4.\nDeath: Summon a Radiant Human Harbinger Prime."
   },
@@ -184,10 +184,10 @@
     "id": "bg-bloodforged-crusader",
     "name": "Bloodforged Crusader",
     "def": "felinorsvshumans-073",
-    "tier": 5,
+    "tier": 4,
     "tribes": ["Human"],
-    "attack": 3,
-    "health": 4,
+    "attack": 4,
+    "health": 6,
     "text": "Cry: For the rest of the game, your Humans have +1/+1.",
     "radiantText": "Cry: For the rest of the game, your Humans have +2/+2.",
     "rules": [{"on": "cry", "effects": [{"type": "standing", "tribe": "Human", "attack": 1, "health": 1}]}],
@@ -199,7 +199,7 @@
     "def": "battlegrounds-004",
     "tier": 5,
     "tribes": ["Human"],
-    "attack": 5,
+    "attack": 6,
     "health": 7,
     "text": "Start of combat: Summon a Rush Token. It attacks a random enemy Unit."
   },
@@ -241,7 +241,7 @@
     "def": "battlegrounds-070",
     "tier": 2,
     "tribes": ["Human"],
-    "attack": 2,
+    "attack": 3,
     "health": 3,
     "rules": [{"on": "trapSet", "once": "shop", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "attack": 1, "health": 1}]}],
     "radiantRules": [{"on": "trapSet", "once": "shop", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "attack": 2, "health": 2}]}]
@@ -250,10 +250,10 @@
     "id": "bg-life-mage",
     "name": "Life Mage",
     "def": "battlegrounds-071",
-    "tier": 3,
+    "tier": 4,
     "tribes": ["Human"],
     "attack": 2,
-    "health": 4,
+    "health": 3,
     "leaves": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "attack": 1, "health": 1}]
   },
   {
@@ -263,7 +263,7 @@
     "tier": 4,
     "tribes": ["Human"],
     "attack": 3,
-    "health": 7,
+    "health": 8,
     "leaves": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}}, "health": 2}]
   },
   {

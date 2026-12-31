@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED } from "@jackioh/server-config";
-import { formatNumber, formatSeconds } from "../i18n/i18n.ts";
+import { formatNumber } from "../i18n/i18n.ts";
+import { minuteSecondText } from "../game/countWords.ts";
 import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
 import { ApiRequestError, ApiUnreachableError, forfeitSeries, getSeries, pickSeriesDeck, type SeriesView } from "../net/api.ts";
 import { navigate } from "../net/navigate.ts";
@@ -203,7 +204,6 @@ describe("the series screen", () => {
       await renderSeries();
       expect(vi.mocked(getSeries)).toHaveBeenCalledTimes(1);
 
-      // A deck that is not picked opens nothing on a tap.
       fireEvent.click(screen.getByTestId(seriesTestid.deck(0)));
       expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
 
@@ -223,7 +223,6 @@ describe("the series screen", () => {
       fireEvent.pointerDown(document.body);
       expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
 
-      // The taps send nothing and navigate nowhere.
       expect(vi.mocked(getSeries)).toHaveBeenCalledTimes(1);
       expect(vi.mocked(pickSeriesDeck)).not.toHaveBeenCalled();
       expect(vi.mocked(navigate)).not.toHaveBeenCalled();
@@ -339,7 +338,7 @@ describe("the series screen", () => {
     // The deadline is SERIES_PICK_SECONDS after the server's `now`, whatever this device's clock says.
     const shown = screen.getByTestId(seriesTestid.clock);
     expect(shown).toHaveAttribute("data-seconds", String(SERIES_PICK_SECONDS));
-    expect(shown).toHaveTextContent(formatSeconds(SERIES_PICK_SECONDS));
+    expect(shown).toHaveTextContent(minuteSecondText(SERIES_PICK_SECONDS));
 
     const elapsed = 10;
     clock.mockReturnValue(deviceNow + elapsed * MS_PER_SECOND);
@@ -503,7 +502,6 @@ describe("the series screen", () => {
       await settleReads();
       expect(vi.mocked(navigate)).not.toHaveBeenCalled();
 
-      // Leaving also ends the listening.
       setVisibility("visible");
       await settleReads();
       expect(vi.mocked(getSeries)).toHaveBeenCalledTimes(3);

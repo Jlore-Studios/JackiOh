@@ -52,7 +52,6 @@ describe("R1973002 the patches /stats can show", () => {
     // An older one reached by stepping back has one while it is shown.
     expect(offeredPatches(PATCHES, 7).map(patchName)).toEqual(["v8", "v7", "v5", "v4", "v3", "v2", "v1"]);
     expect(offeredPatches(PATCHES, 2).map(patchName)).toEqual(["v8", "v7", "v6", "v5", "v4", "v3", "v2"]);
-    // A newest patch with enough games counts among the five.
     expect(offeredPatches(PATCHES.slice(1), 0).map(patchName)).toEqual(["v7", "v5", "v4", "v3", "v2"]);
     expect(offeredPatches([], -1)).toEqual([]);
   });
@@ -82,7 +81,6 @@ describe("R1973002 the patches /stats can show", () => {
     // A version the list does not hold, or no list (an older server), names the version itself.
     expect(collectedOn(PATCHES, ["v9"])).toBe("v9");
     expect(collectedOn([], ["v5b"])).toBe("v5b");
-    // No window, or one that counts nothing, names none.
     expect(collectedOn(PATCHES, undefined)).toBeNull();
     expect(collectedOn(PATCHES, [])).toBeNull();
   });

@@ -113,7 +113,6 @@ mod a_held_trace_is_priced_as_the_card_it_becomes_r7993000 {
         close(worth(&theirs, &AI_EVAL), worth(&plain, &AI_EVAL));
     }
 
-    /// R7993000: Hard plays Weighted Trace with the mana for it.
     #[test]
     fn r7993000_the_ai_plays_weighted_trace_with_mana_to_spare() {
         for radiant in [false, true] {
@@ -134,7 +133,6 @@ mod a_held_trace_is_priced_as_the_card_it_becomes_r7993000 {
     }
 }
 
-/// R7993001: Easy plays a Radiant Stinky Coder on two mana within the sweep's budget.
 #[test]
 fn r7993001_easy_plays_a_radiant_stinky_coder_within_the_sweeps_budget() {
     let seed = "ai-vg-stinky-coder";
@@ -148,7 +146,6 @@ fn r7993001_easy_plays_a_radiant_stinky_coder_within_the_sweeps_budget() {
     assert!(plays(&decision, &coder), "{:?}", decision.action);
 }
 
-/// R7993002: Hard plays Petal on three mana.
 #[test]
 fn r7993002_hard_plays_petal_on_three_mana() {
     for radiant in [false, true] {
@@ -168,14 +165,13 @@ fn r7993002_hard_plays_petal_on_three_mana() {
     }
 }
 
-/// R7993003: Hard plays Tempo Discard on one mana.
 #[test]
-fn r7993003_hard_plays_tempo_discard_on_one_mana() {
+fn r7993003_hard_plays_tempo_discard_on_two_mana() {
     for radiant in [false, true] {
         let seed = format!("ai-vg-tempo-discard-{radiant}");
         let state = board(
             &seed,
-            json!({ "hand": [{ "def": TEMPO_DISCARD, "radiant": radiant }, SEVEN, SEVEN], "mana": 1 }),
+            json!({ "hand": [{ "def": TEMPO_DISCARD, "radiant": radiant }, SEVEN, SEVEN], "mana": 2 }),
             json!({ "hand": [VANILLA] }),
         );
         let tempo = id_in_hand(&state, TEMPO_DISCARD);
@@ -188,7 +184,6 @@ fn r7993003_hard_plays_tempo_discard_on_one_mana() {
     }
 }
 
-/// R7993004: Hard plays The Forgotten on three mana.
 #[test]
 fn r7993004_hard_plays_the_forgotten_on_three_mana() {
     for radiant in [false, true] {
@@ -226,7 +221,6 @@ fn r7993004_hard_disenchants_the_forgotten_it_cannot_pay() {
     );
 }
 
-/// R7993005: Hard plays Ocean Tracenami on four mana within the sweep's budget.
 #[test]
 fn r7993005_hard_plays_ocean_tracenami_within_the_sweeps_budget() {
     for radiant in [false, true] {

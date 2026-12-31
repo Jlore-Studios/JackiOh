@@ -6,6 +6,7 @@ import type { PlayCardId } from "../routes/playModes.ts";
 /** The longest path first where one starts another. A path under one of these is the same mode's. */
 const SCENES: readonly (readonly [string, PlayCardId])[] = [
   [paths.battlegrounds, "battlegrounds"],
+  [paths.jlards, "jlards"],
   [paths.daily, "daily"],
   [paths.practice, "practice"],
   [paths.dungeon, "dungeon"],

@@ -173,7 +173,6 @@ mod tests {
     fn without_combo_draws_nothing() {
         crate::register_all();
         let mut s = board(false, json!([DEAR, CHEAPEST, MIDDLING]));
-        // Played first: no card earlier this turn.
         s.play(ID, json!({}));
         assert_eq!(def_ids(&s.hand(P1)), vec![CHEAP.to_string(), FILLER.to_string()]);
         assert_eq!(s.pile(P1, "library").len(), 3);

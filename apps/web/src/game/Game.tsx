@@ -63,13 +63,16 @@ import {
   newEventsSince,
   planEntries,
   slamEntries,
+  withBuffed,
   withLanded,
   type AnimationEntry,
   type SetPieceClaimer,
 } from "./animations.ts";
+import { BoardModeContext } from "./boardMode.ts";
 import { NO_HIGHLIGHT, sideView, testid, type BoardControl, type AnimatingMap, type ClickTarget, type Highlight, type HeroAside, type SeatFace } from "./contract.ts";
 import { CatalogContext } from "./catalog.ts";
 import { cardMotionLevel } from "./cardMotion.ts";
+import { LogStepsContext } from "./logSteps.ts";
 import { aimDeal, clearDeal, planOpening, type OpeningPlan } from "./opening.ts";
 import { damageFeel, damageTier, SLAM_LAND_AT, UNIT_SLAM, type DamageTier } from "./damageFeel.ts";
 import { slamSand } from "./SandSurface.tsx";
@@ -92,6 +95,8 @@ import { questClaim } from "../fx/systemMoments.ts";
 import { anomalyClaim } from "../fx/anomaly.ts";
 import { starshipClaim } from "../fx/starship.ts";
 import { winClaim, winShapeOf } from "../fx/wins/index.ts";
+import { HandDealLayer } from "../jlards/HandDeal.tsx";
+import { PremoveContext, usePremoves } from "../jlards/usePremoves.ts";
 import DrawReveal from "./DrawReveal.tsx";
 import CardShowcase from "./showcase/CardShowcase.tsx";
 import { WearerProvider } from "./wearer.ts";
@@ -877,7 +882,14 @@ export default function Game({
   }, [drainWhenHidden, silent, source, runner]);
 
   // The moves `offered` are the newest view's; they apply once the board shows it (see the header).
-  const legal = shown === view ? offered : NOTHING_LEGAL;
+  // Jlore Jlards (JJ9): on the other player's turn the board offers what may be queued for the next one, and while the
+  // queue runs, none of the player's moves; in any other game this is the engine's list as it came.
+  const premoves = usePremoves({ view, shown, legal: shown === view ? offered : NOTHING_LEGAL, error: error ?? null, off: replay, lookup: catalog, onAction });
+  const { legal, take: takePremove, counted, unlit } = premoves;
+  const queuing = premoves.board?.queuing === true;
+  const stoppedBy = premoves.board?.queue.stop?.why;
+  // The strip quotes the refusal that stopped the queue, so the error line does not say it again.
+  const toldByQueue = stoppedBy?.kind === "refused" && stoppedBy.reason === error;
   // R2102000: and so does the lethal hint, which is the newest view's too.
   const lethalShown = lethalHint && !replay && shown === view && shown.result === null;
 
@@ -892,8 +904,16 @@ export default function Game({
     if (error != null && error !== "") lastSent.current = null;
   }, [error]);
 
+  /**
+   * The one way an intent of the board leaves it: every control, prompt, click, drag and purchase calls this, so
+   * whatever may hold an intent back (a queue of premoves) stands here.
+   */
   const dispatch = useCallback(
     (body: ActionBody) => {
+      if (takePremove(body)) {
+        setInteraction(IDLE);
+        return;
+      }
       if (ONCE_PER_VIEW.has(body.type)) {
         const key = JSON.stringify(body);
         const sent = lastSent.current;
@@ -903,7 +923,7 @@ export default function Game({
       setInteraction(IDLE);
       onAction(body);
     },
-    [onAction],
+    [onAction, takePremove],
   );
 
   // R655: picking up one of your Units to attack (a drag, or a click choosing the attacker) plays
@@ -922,16 +942,16 @@ export default function Game({
   // #3633: what a click reads, as the board last drew it. The handler reads it here rather than closing
   // over it, so it stays one function while the board shows one view, and the cards it is handed to
   // (Card.tsx, sameCardProps) are not drawn again whenever the shown view changes.
-  const clickReads = useRef({ shown, legal, interaction, replay });
+  const clickReads = useRef({ shown, legal, interaction, replay, queuing });
   useLayoutEffect(() => {
-    clickReads.current = { shown, legal, interaction, replay };
+    clickReads.current = { shown, legal, interaction, replay, queuing };
   });
   // R4781000: the open several-pick `target` prompt's toggle, registered by its picker. A board
   // click toggles through it and sends nothing until Confirm.
   const targetPickRef = useRef<((key: string) => void) | null>(null);
   const handleClick = useCallback(
     (target: ClickTarget) => {
-      const { shown: board, legal: moves, interaction: building, replay: isReplay } = clickReads.current;
+      const { shown: board, legal: moves, interaction: building, replay: isReplay, queuing: isQueuing } = clickReads.current;
       // R821000: "Place N Plague Counters" is answered by a click on the board, not from a list.
       // R6987000: a press on your greyed switch over a card a prompt lights answers the prompt, as the tap on its card.
       const pick = switchAsUnitTap(board, target);
@@ -958,13 +978,16 @@ export default function Game({
       }
       const next = onClickTarget(board, moves, building, target);
       setInteraction(next.interaction);
-      setNotice(next.notice === undefined ? null : { text: next.notice, view: board });
+      // The engine has no reason for a unit of yours that has nothing to queue: it is not refused, it is not your turn.
+      const idle = isQueuing && target.on === "unit" && target.side === "you" && next.interaction === IDLE && next.action === undefined;
+      const said = next.notice ?? (idle ? "you can't queue this" : undefined);
+      setNotice(said === undefined ? null : { text: said, view: board });
       if (next.interaction !== building && next.interaction.stage === "attacking") {
         pickUp(next.interaction.attackerId);
       }
-      if (next.action !== undefined) onAction(next.action);
+      if (next.action !== undefined) dispatch(next.action);
     },
-    [onAction, dispatch, pickUp],
+    [dispatch, pickUp],
   );
 
   const handleControl = useCallback(
@@ -1034,7 +1057,8 @@ export default function Game({
   // R738: what this seat aims at goes to the opponent; theirs is drawn below until the game ends.
   // R3615000: the same hovered-target reader feeds the attack preview, so a click-selected or dragged
   // attack previews exactly the target under the pointer.
-  const hoveredTarget = useAimEmitter(shown, legal, interaction, aim?.emit);
+  // A move being queued is aimed at nothing the opponent may see.
+  const hoveredTarget = useAimEmitter(shown, legal, queuing ? IDLE : interaction, aim?.emit);
   // R3477000: the aimed attack's outcomes, the forecast sent with the newest view; a board held back on an
   // older view shows none, as it offers no moves (`legal` above), and a replay none at all.
   const showOutcomes = useSetting("attackOutcomes");
@@ -1077,7 +1101,7 @@ export default function Game({
   const movesLeft = useMemo(() => !replay && hasMovesLeft(idleHighlight), [replay, idleHighlight]);
   // #3633: the highlight the cards were drawn with while it lights the same things, so a new view that
   // only offers its moves later (`legal` held back above) draws no card again (Card.tsx, sameCardProps).
-  const highlight = useKept(computedHighlight, sameHighlight);
+  const highlight = useKept(unlit(computedHighlight), sameHighlight);
   const animated = useMemo(
     () => [...burst, ...lingering].map((entry) => ({ frames: entry.frames, events: entry.events })),
     [burst, lingering],
@@ -1086,11 +1110,19 @@ export default function Game({
   // sent to attack in the same batch laid over its empty lane, so later entries have a real card to
   // move. `shown` itself stays as it is: `shown === view` and `legal` depend on its identity, and the
   // overlay is never interactive because `legal` is already empty while `shown !== view`.
+  const boardMode = useContext(BoardModeContext);
   const boardView = useMemo(() => {
     const landed = inFlight?.landed;
-    if (landed === undefined || landed.length === 0) return shown;
-    return withLanded(shown, landed);
-  }, [shown, inFlight]);
+    const base = landed === undefined || landed.length === 0 ? shown : withLanded(shown, landed);
+    return counted(boardMode === "battlegrounds" ? withBuffed(base, burst.flatMap(({ events }) => events)) : base);
+  }, [shown, inFlight, burst, boardMode, counted]);
+  // R10354002: a log told from its steps says of this one what the board has begun to show.
+  const logSteps = useContext(LogStepsContext);
+  const waiting = logSteps !== null && shown.events !== view.events;
+  const logged = useMemo(
+    () => (logSteps === null || !waiting ? logSteps : { ...logSteps, begun: new Set(burst.flatMap(({ events }) => events)) }),
+    [logSteps, waiting, burst],
+  );
 
   // #8852: a seat draws again only for a prop that changed, and the route's `emotes` is one object while its shows and mutes
   // come and go, so `heroEmotes` is a new function whenever either does.
@@ -1177,6 +1209,7 @@ export default function Game({
 
   return (
     <BoardScopeContext.Provider value={boardScope}>
+    <PremoveContext.Provider value={premoves.board}>
     <div
       className="game"
       ref={attach}
@@ -1224,67 +1257,69 @@ export default function Game({
         </div>
       ) : null}
 
-      <Board
-        view={boardView}
-        wearCosmetics={wearCosmetics}
-        deckCosmetics={deckCosmetics}
-        loadouts={loadouts}
-        highlight={highlight}
-        movesLeft={movesLeft}
-        animating={animating}
-        animated={animated}
-        enemyLabel={enemyLabel}
-        ownLabel={ownLabel}
-        controlExtras={controlExtras}
-        turnClock={turnClock}
-        endTurnLabel={endTurnLabel}
-        matchStatus={matchStatus}
-        matchStatusStays={matchStatusStays}
-        turnNote={turnNote}
-        chipHostRef={setChipHost}
-        boardRail={railTop ? undefined : boardRail}
-        transportBelow={transportBelow}
-        heroAside={heroAside}
-        market={replay ? undefined : { legal, onAction: dispatch }}
-        showOfferDraw={showOfferDraw}
-        boardNotices={
-          <>
-            {error != null && error !== "" ? (
-              <p key={error} className="game-error" data-testid="action-error" role="alert">
-                {t(error)}
-              </p>
-            ) : null}
-            {notice !== null && notice.view === shown ? (
-              <p key={notice.text} className="attack-reason" data-testid="attack-reason" role="status">
-                {t(notice.text)}
-              </p>
-            ) : null}
-            {boardNotice}
-            {lethalShown ? (
-              <p className="lethal-hint" data-testid={testid.lethalHint} role="status">
-                {t("You have lethal")}
-              </p>
-            ) : null}
-            {/* `view` is newest for this notice: it changes no board position, and its actions use
-                the same held-back legal list as every other board control. `answerable` is that
-                same caught-up check, so the answers render only once the board shows their view. */}
-            <DrawOfferNotice
-              view={view}
-              legal={legal}
-              answerable={shown === view}
-              animating={animating.get(animTestid.drawToast)}
-              onAction={dispatch}
-            />
-          </>
-        }
-        sandDisabled={interaction.stage !== "idle"}
-        draining={inFlight !== null}
-        onClick={handleClick}
-        onControl={handleControl}
-        emotes={heroEmotes}
-        portraits={portraits}
-        entranceMs={opening?.totalMs}
-      />
+      <LogStepsContext.Provider value={logged}>
+        <Board
+          view={boardView}
+          wearCosmetics={wearCosmetics}
+          deckCosmetics={deckCosmetics}
+          loadouts={loadouts}
+          highlight={highlight}
+          movesLeft={movesLeft}
+          animating={animating}
+          animated={animated}
+          enemyLabel={enemyLabel}
+          ownLabel={ownLabel}
+          controlExtras={controlExtras}
+          turnClock={turnClock}
+          endTurnLabel={endTurnLabel}
+          matchStatus={matchStatus}
+          matchStatusStays={matchStatusStays}
+          turnNote={turnNote}
+          chipHostRef={setChipHost}
+          boardRail={railTop ? undefined : boardRail}
+          transportBelow={transportBelow}
+          heroAside={heroAside}
+          market={replay ? undefined : { legal, onAction: dispatch }}
+          showOfferDraw={showOfferDraw}
+          boardNotices={
+            <>
+              {error != null && error !== "" && !toldByQueue ? (
+                <p key={error} className="game-error" data-testid="action-error" role="alert">
+                  {t(error)}
+                </p>
+              ) : null}
+              {notice !== null && notice.view === shown ? (
+                <p key={notice.text} className="attack-reason" data-testid="attack-reason" role="status">
+                  {t(notice.text)}
+                </p>
+              ) : null}
+              {boardNotice}
+              {lethalShown ? (
+                <p className="lethal-hint" data-testid={testid.lethalHint} role="status">
+                  {t("You have lethal")}
+                </p>
+              ) : null}
+              {/* `view` is newest for this notice: it changes no board position, and its actions use
+                  the same held-back legal list as every other board control. `answerable` is that
+                  same caught-up check, so the answers render only once the board shows their view. */}
+              <DrawOfferNotice
+                view={view}
+                legal={legal}
+                answerable={shown === view}
+                animating={animating.get(animTestid.drawToast)}
+                onAction={dispatch}
+              />
+            </>
+          }
+          sandDisabled={interaction.stage !== "idle"}
+          draining={inFlight !== null}
+          onClick={handleClick}
+          onControl={handleControl}
+          emotes={heroEmotes}
+          portraits={portraits}
+          entranceMs={opening?.totalMs}
+        />
+      </LogStepsContext.Provider>
       {/* R502: the effects read the newest view for a number no event carries, and the showcase holds a
           cast on draw up as the runner reaches it. */}
       {silent ? null : <FxLayer queue={runner} view={shown} latest={view} paused={hitStop} execute={execute} />}
@@ -1297,6 +1332,7 @@ export default function Game({
           <DrawReveal view={view} shown={shown} queue={runner} host={host} />
         </WearerProvider>
       )}
+      {silent || view.jlards === undefined ? null : <HandDealLayer queue={runner} host={host} />}
       {/* R1655000: the showcase of the viewer's own play and their mulligan wear their cards' picks, as the board does. */}
       <WearerProvider seat={wearer} loadouts={loadouts} viewer={shown.viewer}>
       {silent ? null : <CardShowcase view={view} queue={runner} />}
@@ -1341,9 +1377,10 @@ export default function Game({
           legal={legal}
           interaction={interaction}
           onInteraction={setInteraction}
-          onAction={onAction}
+          onAction={dispatch}
           onLift={onLift}
           onRefused={(reason) => setNotice({ text: reason, view: shown })}
+          queuing={queuing}
         />
       )}
 
@@ -1382,6 +1419,7 @@ export default function Game({
       {concedeOpen ? <ConfirmConcede body={concedeBody} onConfirm={confirmConcede} onCancel={cancelConcede} /> : null}
       <FullScreenArtHost />
     </div>
+    </PremoveContext.Provider>
     </BoardScopeContext.Provider>
   );
 }

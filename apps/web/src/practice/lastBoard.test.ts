@@ -35,6 +35,18 @@ describe("R508 the last practice board on the device", () => {
     }
   });
 
+  it("R508 quota-full write clears the stored board, and the read is empty without throwing", () => {
+    writeLastBoard([{ defId: "core-008", radiant: false }]);
+    expect(readLastBoard()).toEqual([{ defId: "core-008", radiant: false }]);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota exceeded");
+    });
+    expect(() => {
+      writeLastBoard([{ defId: "core-001", radiant: true }]);
+    }).not.toThrow();
+    expect(readLastBoard()).toEqual([]);
+  });
+
   it("R508 blocked storage is no board on read and keeps nothing on write, without throwing", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");

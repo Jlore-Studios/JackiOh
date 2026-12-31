@@ -609,7 +609,6 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     expect(SUPER).toContain("          . scripts/staging-fix.sh\n");
     expect(script.match(/pushed_since "\$tested" "\$fixed_at"/gu)).toHaveLength(2);
     expect(SUPER).toContain('seen=$(MAIN_BRANCH=$DEFAULT_BRANCH pushed_since "$SHA" "$fixed_at") || seen=unknown');
-    // Neither restates it.
     expect(script).not.toMatch(/green --commit "\$tested"/u);
     expect(SUPER.match(/--created/gu)).toBeNull();
   });

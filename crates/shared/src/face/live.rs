@@ -727,7 +727,6 @@ mod tests {
         }
     }
 
-    /// R243: a `CardView` card stands as the view gave it.
     #[test]
     fn r243_a_card_view_reaches_its_face_as_the_view_gave_it() {
         let card: CardView = from_json(view_json(json!({

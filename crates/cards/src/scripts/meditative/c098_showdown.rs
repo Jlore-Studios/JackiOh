@@ -1,4 +1,4 @@
-//! M #98 Showdown (SPEC §8.8 row 98, §6.3; R62, R70, R81, R87, R688, R831008, R945, R946, R1838000).
+//! M #98 Showdown (SPEC §8.8 row 98, §6.3; R62, R70, R81, R87, R688, R831008, R945, R946, R1838000, R767000).
 //! - The lane is one of five modes (`lane-1` ... `lane-5`, R81), random under a random cast, offered
 //!   only while all four of its zones are empty (R831008): with none the play is refused and a cast
 //!   resolves into nothing.

@@ -85,7 +85,6 @@ mod tests {
                 "uplink-crowded",
                 json!([{ "def": PRIME }, { "def": PRIME }, { "def": PRIME }, { "def": PRIME }]),
             );
-            // One zone open: one Drone, buffed.
             let drones = summon_stats(&s);
             assert_eq!(drones.len(), 1, "one Drone fits");
             assert_eq!(drones[0], (3, 3, false));

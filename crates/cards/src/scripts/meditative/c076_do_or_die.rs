@@ -220,7 +220,6 @@ mod tests {
                 let theirs = ids(&s.hand(P2));
                 s.play(ID, json!({}));
                 assert_eq!(watched(&s), theirs);
-                // Out of the hand and back again: the one watched card is gone, so is the steal.
                 let mut card = s.card(theirs[0].as_str()).clone();
                 let _ = move_to_zone(s.state_mut(), &mut card, OffFieldZone::Graveyard, Default::default());
                 let _ = move_to_zone(s.state_mut(), &mut card, OffFieldZone::Hand, Default::default());

@@ -6,9 +6,10 @@
 // R1297000: the same seat wears the deck slots (the playmat, the backdrop and the card back), and
 // the provider also carries the picks of the deck the viewer plays, which beat the account's.
 // R1834004: an online board also carries both seats' frozen loadouts (cards/loadouts.ts, R1834002).
-// Every seat but the wearer wears its own (keyed on each card's owner, never its controller, so a
+// Every seat but the wearer's cards wear its own (keyed on each card's owner, never its controller, so a
 // stolen unit keeps its owner's look); on a watched or replayed game both seats do. Practice,
-// hotseat and Duos carry no loadouts, so there every other seat draws the defaults.
+// hotseat and Duos carry no loadouts, so there every other seat draws the defaults. R10043001: the wearer's own side of an
+// online board, its playmat, backdrop and card back, is its frozen loadout's too: the server drew them (R10043000).
 
 import { createContext, createElement, useContext, useMemo, type ReactElement, type ReactNode } from "react";
 
@@ -78,9 +79,10 @@ export function useTheirLoadout(owner: PlayerId | null | undefined): SeatLoadout
 }
 
 /**
- * The deck slots `seat`'s half wears: the wearer's the deck's picks, else the account's, else the
- * defaults, each one `owns` refuses (one the viewer does not own, R1833000) the default; every other
- * seat its loadout's, which the server judged (R1834001), else the defaults. A null seat wears the defaults.
+ * The deck slots `seat`'s half wears: its loadout's, which the server judged (R1834001) and drew (R10043000), the wearer's
+ * own among them whatever `showOpponents` says (R10043001). On a board with no loadouts the wearer's are the deck's picks,
+ * else the account's, else the defaults, each one `owns` refuses (one the viewer does not own, R1833000) the default, and
+ * every other seat's the defaults. A null seat wears the defaults.
  */
 export function seatDeckCosmetics(
   seat: PlayerId | null,
@@ -90,7 +92,7 @@ export function seatDeckCosmetics(
   owns: (cosmeticId: string) => boolean = () => true,
 ): Record<DeckSlotKind, CosmeticId> {
   const own = seat !== null && seat === wear.seat;
-  const loadout = own ? null : theirLoadout(seat, wear, showOpponents);
+  const loadout = own ? (wear.loadouts?.[seat] ?? null) : theirLoadout(seat, wear, showOpponents);
   if (loadout === null) return wornDeckCosmetics(own, wear.deck, account, owns);
   return {
     table: resolveCosmetic("table", loadout.seat.table),

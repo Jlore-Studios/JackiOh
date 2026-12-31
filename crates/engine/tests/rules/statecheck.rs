@@ -415,7 +415,6 @@ mod the_state_check_m2_t5 {
             card_at(&state, slot(P1, Row::Units, 2)).map(|c| c.def_id.clone()),
             Some(spawn().id)
         );
-        // The unit returned to its zone at 1 health, without Reborn.
         assert_eq!(
             card_at(&state, slot(P1, Row::Units, 1)).map(|c| c.id.clone()),
             Some(reborner.id.clone())
@@ -969,7 +968,6 @@ mod what_a_death_reports_r89_m3 {
         let victim = put_at(&mut state, &spawn().id, slot(P2, Row::Units, 1));
         {
             let live = live_mut(&mut state, &victim.id);
-            // a 4/5 body when it dies
             live.buffs = AttackHealth { attack: 3, health: 4 };
             live.granted_keywords = vec![Keyword::Taunt];
         }

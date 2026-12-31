@@ -257,7 +257,7 @@ mod tests {
         #[test]
         fn r33_it_sits_face_down_the_opponent_reads_a_face_down_card_and_nothing_more() {
             let s = tax_board(json!({}));
-            assert_eq!(js(&s.view(P1))["opponent"]["backrow"][0], json!({ "faceDown": true, "cost": 3 }));
+            assert_eq!(js(&s.view(P1))["opponent"]["backrow"][0], json!({ "faceDown": true, "cost": 4 }));
         }
 
         #[test]

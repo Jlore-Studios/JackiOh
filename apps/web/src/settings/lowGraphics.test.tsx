@@ -168,7 +168,6 @@ describe("R5128000 the Low graphics setting", () => {
 
     fireEvent.click(toggle);
     expect(readSettings().lowGraphics).toBe(true);
-    // The player's own choices stay on show, held.
     expect(intensity.disabled).toBe(true);
     expect(big.disabled).toBe(true);
     expect(intensity.value).toBe("high");

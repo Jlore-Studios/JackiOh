@@ -155,6 +155,8 @@ export const AUTH_NOTICES: Readonly<{
   mfaRequired: string;
   mfaEnrolled: string;
   mfaRemoved: string;
+  mfaRemovedHere: string;
+  signInNotFinished: string;
   sessionNotKept: string;
 }> = {
   signUpSent:
@@ -198,6 +200,9 @@ export const AUTH_NOTICES: Readonly<{
   mfaRequired: `This account uses two-step sign-in. Type the ${formatNumber(TOTP_CODE_FORMAT.length)}-digit code your authenticator app shows.`,
   mfaEnrolled: "Two-step sign-in is on. Signing in from now on asks for a code from your authenticator app.",
   mfaRemoved: "Two-step sign-in is off. Signing in asks only for your email and password again.",
+  // R10222005: with the Jlore Studios login, which may ask for a code of its own.
+  mfaRemovedHere: "JackiOh doesn't ask for a code anymore.",
+  signInNotFinished: "Signing in didn't finish. Try again.",
   // R6985000: the device refused the session, so a reload would sign the player out.
   sessionNotKept:
     "You're signed in for now, but this device couldn't keep your sign-in. Reloading or closing this tab will sign you out.",

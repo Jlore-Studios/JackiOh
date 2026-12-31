@@ -153,14 +153,12 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
 
     #[test]
     fn r1571000_no_reason_when_a_play_is_listed_no_permission_admits_it_or_the_viewer_may_not_act() {
-        // A play is listed: no reason.
         let mut state = pb_playing("r1571000-listed");
         put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
         let spell = in_graveyard(&mut state, &grave_spell().id, P1);
         assert!(!plays_in(&state, P1, &spell.id).is_empty());
         assert_eq!(reason_of(&state, P1, &spell.id), None);
 
-        // No permission admits the card: nothing to say.
         let mut state = pb_playing("r1571000-bare");
         let bare = in_graveyard(&mut state, &grave_spell().id, P1);
         assert_eq!(reason_of(&state, P1, &bare.id), None);
@@ -171,7 +169,6 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
         let spell = in_graveyard(&mut state, &grave_spell().id, P1);
         assert_eq!(reason_of(&state, P1, &spell.id), None);
 
-        // The viewer may not act in another's turn.
         let mut state = pb_playing("r1571000-inactive");
         put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
         let spell = in_graveyard(&mut state, &three_spell().id, P1);
@@ -180,7 +177,6 @@ mod r1571000_an_unplayable_graveyard_card_says_why {
         state.active = P2;
         assert_eq!(reason_of(&state, P1, &spell.id), None);
 
-        // Nor after the game.
         state.active = P1;
         state.result = Some(GameResult {
             winner: Winner::P1,

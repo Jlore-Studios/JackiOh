@@ -157,15 +157,15 @@ describe("the block editor (R880)", () => {
   });
 
   it("R880 a stat past the cap is refused in the reader's language (#4827)", async () => {
-    // The engine's own reasons for a 24/24 Unit, each read through the zh-CN dictionary.
-    const over: CraftRecipe = { ...unitPreset(), attack: 24, health: 24 };
+    // The engine's own reasons for a 29/29 Unit, each read through the zh-CN dictionary.
+    const over: CraftRecipe = { ...unitPreset(), attack: 29, health: 29 };
     const props = editorProps({ options: [presetOption(over, 0)] });
     await setLocale("zh-CN");
     try {
       render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
       const reasons = screen.getByRole("status").textContent;
-      expect(reasons).toContain("攻击力为24，高于23");
-      expect(reasons).toContain("生命值为24，高于23");
+      expect(reasons).toContain("攻击力为29，高于28");
+      expect(reasons).toContain("生命值为29，高于28");
       expect(reasons).not.toContain("above");
     } finally {
       resetLocaleForTests();
@@ -494,7 +494,6 @@ describe("#7542 the craft ghost follows the pointer on translate", () => {
       // Inside the 8px threshold a press is still a click: no ghost yet.
       fireEvent.pointerMove(window, { pointerId: 1, clientX: 14, clientY: 14 });
       expect(document.querySelector(".craft-ghost")).toBeNull();
-      // Past the threshold the ghost shows at the pointer, on `translate`.
       fireEvent.pointerMove(window, { pointerId: 1, clientX: 60, clientY: 60 });
       const ghost = document.querySelector(".craft-ghost") as HTMLElement | null;
       expect(ghost).not.toBeNull();

@@ -168,10 +168,22 @@ describe("the fight on screen", () => {
       expect(stat(".hero-health")).toBe(Math.max(0, left?.health ?? 0));
       expect(stat(".hero-armor")).toBe(left?.armor);
       expect(hero().querySelector<HTMLElement>(".bg-portrait")?.dataset["state"]).toBe((left?.health ?? 0) <= 0 ? "out" : "hurt");
-      expect(at(bgTestid.hit).textContent).toContain(`${String(left?.health)} Health, ${String(left?.armor)} Armor`);
+      expect(at(bgTestid.hit).textContent).toContain(`${String(Math.max(0, left?.health ?? 0))} Health, ${String(left?.armor)} Armor`);
       expect(document.querySelector(".bg-standings")).not.toBeNull();
       cleanup();
     }
+  });
+
+  it("R10354005 a hero knocked out below 0 has 0 Health wherever it is read, and its place still goes by the rest", () => {
+    const { view, fight } = fightWhere((one) => one.parts?.left !== undefined && one.result.winner !== one.side);
+    if (fight.parts === undefined) throw new Error("no parts");
+    show({ view, fight: { ...fight, parts: { ...fight.parts, left: { health: -14, armor: 0 } } } });
+    fireEvent.click(at(bgTestid.skip));
+    expect(at(bgTestid.hit).textContent).toContain("0 Health, 0 Armor");
+    const own = at(bgTestid.standing(view.seat));
+    expect(own.textContent).toContain("0 Health, 0 Armor");
+    expect(own.querySelector(".bg-standing__health")?.textContent).toBe("0");
+    expect(document.body.textContent).not.toMatch(/[-−]14/u);
   });
 
   it("R9952001 the count goes up a star at a time to the damage, before it lands", () => {
@@ -293,12 +305,12 @@ describe("the fight on screen", () => {
   });
 
   it("R10022000 a fight marks a Unit's stats against its Battlegrounds card", () => {
-    // Boulderfist Ogre is 4/5 here and 6/7 in 1v1 (Radiant 8/10 and 18/21); Krul 5/10 here and 1/9 there.
+    // Boulderfist Ogre is 4/6 here and 6/7 in 1v1 (Radiant 8/12 and 18/21); Krul 6/10 here and 1/9 there.
     const OGRE = "traininggrounds-004";
     const KRUL = "vainglorious-017";
     const numbers = {
-      [OGRE]: { base: { attack: 4, health: 5 }, radiant: { attack: 8, health: 10 } },
-      [KRUL]: { base: { attack: 5, health: 10 }, radiant: { attack: 10, health: 20 } },
+      [OGRE]: { base: { attack: 4, health: 6 }, radiant: { attack: 8, health: 12 } },
+      [KRUL]: { base: { attack: 6, health: 10 }, radiant: { attack: 12, health: 20 } },
     };
     const fight = fightFrom({
       seed: "marks",
@@ -326,10 +338,10 @@ describe("the fight on screen", () => {
       };
       return { attack: read("attack"), health: read("health"), glows: root.querySelector("[data-art-buffed]") !== null };
     };
-    expect(drawn(1)).toEqual({ attack: ["4", "base"], health: ["5", "base"], glows: false });
-    expect(drawn(2)).toEqual({ attack: ["8", "base"], health: ["10", "base"], glows: false });
-    expect(drawn(3)).toEqual({ attack: ["5", "buffed"], health: ["6", "buffed"], glows: true });
-    expect(drawn(4)).toEqual({ attack: ["3", "reduced"], health: ["4", "reduced"], glows: false });
+    expect(drawn(1)).toEqual({ attack: ["4", "base"], health: ["6", "base"], glows: false });
+    expect(drawn(2)).toEqual({ attack: ["8", "base"], health: ["12", "base"], glows: false });
+    expect(drawn(3)).toEqual({ attack: ["5", "buffed"], health: ["7", "buffed"], glows: true });
+    expect(drawn(4)).toEqual({ attack: ["3", "reduced"], health: ["5", "reduced"], glows: false });
     expect(drawn(5)).toEqual({ attack: ["3", "reduced"], health: ["10", "base"], glows: false });
   });
 
@@ -450,7 +462,7 @@ describe("the damage", () => {
       if (won(watched)) expect(text).toContain(fight.foe.ghost ? "A ghost takes no damage." : `They take ${String(damage)} damage.`);
       else expect(text).toContain(`You take ${String(damage)} damage.`);
       if (parts.left === undefined) expect(screen.queryByTestId(bgTestid.hit)).toBeNull();
-      else expect(at(bgTestid.hit).textContent).toContain(`${String(parts.left.health)} Health, ${String(parts.left.armor)} Armor`);
+      else expect(at(bgTestid.hit).textContent).toContain(`${String(Math.max(0, parts.left.health))} Health, ${String(parts.left.armor)} Armor`);
       // R9951000: the one it lands on is hurt, or out where it leaves no Health.
       const face = parts.left === undefined ? undefined : parts.left.health <= 0 ? "out" : "hurt";
       expect(screen.queryByTestId(bgTestid.hit)?.querySelector<HTMLElement>(".bg-portrait")?.dataset["state"]).toBe(face);

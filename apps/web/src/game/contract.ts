@@ -169,6 +169,11 @@ export const testid = {
   matchMenuPanel: "match-menu-panel",
   /** R1853003: "Buy" under the Marketplace's lot `offer` (its index, which `marketBuy` names). */
   marketBuy: (offer: number): string => `market-buy-${offer}`,
+  /** R10343019: the Marketplace's Radiant mode button. */
+  marketRadiant: "market-radiant",
+  /** R10343017: the button that turns the Marketplace's pages, and the page shown. */
+  marketCycle: "market-cycle",
+  marketShop: "market-shop",
   /** R3768000: the line a press on a greyed "Buy" shows above it, the view's `reason` for lot `offer`. */
   marketReason: (offer: number): string => `market-reason-${offer}`,
   /** R8190007: the Jade Beauty portrait over the `side` hero's own. */

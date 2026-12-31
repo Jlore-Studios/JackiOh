@@ -45,7 +45,7 @@ fn scratch_pad(radiant: bool) -> Script {
             vec![choose_number(json_as(json!({
                 "step": COST,
                 "from": 0,
-                "to": CRAFT_MAX_COST,
+                "to": standard_cost_cap(CRAFT_MAX_COST),
                 "prompt": "Choose the coded card's Cost",
             })))]
         })),
@@ -130,7 +130,7 @@ mod tests {
             let cost = s.state().pending.clone().expect("the cost prompt is open");
             assert_eq!(cost.kind, PromptKind::Number);
             let keys: Vec<&str> = cost.options.iter().map(|option| option.key.as_str()).collect();
-            assert_eq!(keys, vec!["mode:0", "mode:1", "mode:2", "mode:3", "mode:4"]);
+            assert_eq!(keys, vec!["mode:0", "mode:1", "mode:2", "mode:3", "mode:4", "mode:5"]);
             s.answer(json!(["2"]));
             let pending = s.state().pending.clone().expect("the craft prompt is open");
             assert_eq!(pending.kind, PromptKind::Craft);
@@ -196,7 +196,7 @@ mod tests {
 
         #[test]
         fn r3043000_codes_on_the_crafters_whole_budget_where_true_craft_has_80_percent() {
-            for (cost, budget) in (0..=CRAFT_MAX_COST).zip([2, 7, 12, 17, 22]) {
+            for (cost, budget) in (0..=CRAFT_MAX_COST).zip([2, 7, 12, 17, 22, 27]) {
                 assert_eq!(craft_points_budget(cost), budget);
                 // An N/1 Unit costs N points.
                 let unit = |points: i32| {

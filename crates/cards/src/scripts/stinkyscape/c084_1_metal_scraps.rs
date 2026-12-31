@@ -72,7 +72,6 @@ mod tests {
         );
     }
 
-    /// R2179002: a cast on draw counts as no play, so no play count moves.
     #[test]
     fn r2179002_the_cast_on_draw_counts_as_no_play() {
         let mut s = scraps_on_top(false);

@@ -82,7 +82,6 @@ mod tests {
                 unit_has(s.state(), &leg, KeywordKind::CantAttack),
                 "radiant {radiant}"
             );
-            // Can't attack: no attack is offered.
             let offered: Vec<ActionBody> = legal_actions(s.state(), P1)
                 .into_iter()
                 .filter(|action| matches!(action, ActionBody::Attack { attacker_id, .. } if attacker_id == &leg.id))

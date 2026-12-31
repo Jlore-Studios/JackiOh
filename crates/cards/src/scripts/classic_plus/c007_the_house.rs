@@ -184,7 +184,6 @@ mod tests {
             s.play(HOUSE, json!({ "zone": 1 }));
             assert_eq!(counters(&s), 2);
             assert_eq!(summoned(&s), Vec::<String>::new());
-            // Nothing at the start of a turn.
             next_turn(&mut s);
             assert_eq!(summoned(&s), Vec::<String>::new());
             assert_eq!(counters(&s), 2);
@@ -198,7 +197,6 @@ mod tests {
             s.activate(HOUSE, json!({ "modes": ["defender"] }));
             assert_eq!(summoned(&s), vec![RIGHT]);
             assert_eq!(counters(&s), 1);
-            // The controller's choice, no roll.
             assert_eq!(s.state().rng_cursor, cursor);
             let unit = s.unit(P1, 1).expect("a twin in lane 1");
             assert_eq!(

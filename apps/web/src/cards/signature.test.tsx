@@ -98,7 +98,6 @@ describe("R2715002 the signature's speed", () => {
       const animation = /animation:([^;]+);/u.exec(body)?.[1] ?? "";
       expect(animation, part).toMatch(/var\(--cf-sign-(write|land|shine)\)/u);
       expect(animation, part).toMatch(/var\(--cf-sign-(start|landed)\)/u);
-      // No duration or delay is written into the sheet itself.
       expect(animation.replace(/cubic-bezier\([^)]*\)/gu, ""), part).not.toMatch(/\d(ms|s)\b/u);
     }
     // The pen writes with no slow start: its curve leaves faster than it lands.

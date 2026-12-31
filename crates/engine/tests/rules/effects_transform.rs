@@ -194,7 +194,6 @@ mod transform_s6_3_r23_r35_m3_t1 {
                 lane: 3,
             }
         );
-        // A fresh instance: no old damage, sick.
         assert_eq!(now.damage, 0);
         assert!(!now.radiant);
         assert!(is_sick(&state, &now));
@@ -249,7 +248,6 @@ mod transform_s6_3_r23_r35_m3_t1 {
         let mut state = game();
         state.active = P1;
         let turn = state.turn;
-        // Fielded an earlier turn, exertions unspent: ready.
         let old = put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 2));
         live_mut(&mut state, &old.id).summoned_turn = Some(turn - 2);
         assert!(!is_sick(&state, &live(&state, &old.id)));
@@ -260,7 +258,6 @@ mod transform_s6_3_r23_r35_m3_t1 {
         assert_eq!(now.summoned_turn, Some(state.turn));
         assert!(is_sick(&state, &now));
 
-        // The opponent's unit transformed on their turn is sick too.
         state.active = P2;
         let theirs = put_at(&mut state, &combat_fx::plain.id, slot(P2, Row::Units, 1));
         live_mut(&mut state, &theirs.id).summoned_turn = Some(turn - 2);
@@ -315,7 +312,6 @@ mod transform_s6_3_r23_r35_m3_t1 {
         assert_eq!(live(&state, &printed.id).def_id, immutable().id);
         assert_eq!(live(&state, &granted.id).def_id, combat_fx::plain.id.clone());
 
-        // Without Immutable the same spot is replaced.
         let open = put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 3));
         assert_eq!(
             run(&mut state, transform_into(&open.id, &sheep().id), by(P1)).len(),
@@ -462,7 +458,6 @@ mod transform_s6_3_r23_r35_m3_t1 {
         );
         run(&mut state, transform_into(&library[1].id, &sheep().id), by(P2));
 
-        // The replacement takes the old card's library place.
         assert_eq!(
             def_ids_of(&state.players.p2.library),
             vec![plain_id, sheep().id, crier_id]

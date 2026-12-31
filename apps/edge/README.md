@@ -251,6 +251,9 @@ secret since the repository is public. The Worker reads `CREATE_ISSUES_TOKEN`, `
 `ALERT_EMAILS` itself too, for its own alert when the server cannot be reached (#3618, above). `SUPABASE_JWT_SECRET` is optional, and preferred: the project's HS256 JWT secret, the sign-in key that holds if every elliptic curve is broken (#5724, `crates/server/README.md`). `ENGINE_SECRET_KEY` is required: the key every game's seed and checkpoint is sealed under (#5717; `docs/deploy-cloudflare.md` section 4 says how to make, keep and rotate it, with `ENGINE_SECRET_KEYS_OLD`). `PLAYER_RESEND_API_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY`
 are optional too: the daily games' "your move" email and Web Push (#3727, `docs/deploy-cloudflare.md` section 3
 says how to make the VAPID pair); with one unset its channel is off.
+`GUEST_PLAY` and `TURNSTILE_SITE_KEY` (`vars`), with the optional secret `TURNSTILE_SECRET_KEY`, are device
+accounts (R10417000, `docs/deploy-cloudflare.md` section 3): off on both sites, and with it on and a key missing
+the server starts with them closed.
 `SUPABASE_JWKS_URL` and `GITHUB_ISSUES_REPO` are optional `vars` too (#6821): the address sign-in
 tokens are checked against, defaulting to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`, and the
 `owner/name` automatic bug reports are filed in, default `Jlore-Studios/JackiOh`
@@ -261,6 +264,9 @@ put the server on Amplify's database (#9323) and sign-in (#9324): an empty `DATA
 `DATABASE_URL` stays as it is either way. `COPY_SUPABASE_DATA` (`vars`), a label such as the day's date, copies
 Supabase's data into Amplify's database at the server's next boot, once for each label (R9324007); it is empty
 except while a site moves. `COPY_KEEP_ACCOUNTS`, a secret, lists the accounts that copy keeps (R9324008).
+`JLORE_LOGIN_URL` and `JLORE_ID_DOMAIN` (`vars`), with the secret `JLORE_MESSAGE_KEY`, join a site to the Jlore
+Studios login (R10222000). The address stays empty until the site uses it, and the key is put in place first.
+`JLORE_MOVE_PLAYERS` (`vars`) set to `yes` moves every player to that login at the server's next boot (R10222007).
 `DATABASE_POOL_MAX` is optional too (#9580): the most Postgres connections the server holds, 5 to 100,
 default 10. It is no secret, but is put as one so changing it needs no commit
 (`docs/deploy-cloudflare.md` section 5, A busy day).

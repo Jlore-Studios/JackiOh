@@ -4,14 +4,14 @@
     "name": "Gary the Gambler",
     "def": "core-004",
     "armor": 4,
-    "power": {"name": "Six Flips", "text": "Flip 4 coins for one of your Units: +1 Attack for each heads, +1 Health for each tails.", "price": 1, "rules": [{"on": "power", "target": {}, "effects": [{"type": "flips", "to": {"who": "target"}, "n": 4}]}], "icon": "flip"}
+    "power": {"name": "Four Flips", "text": "Flip 4 coins for one of your Units: +1 Attack for each heads, +1 Health for each tails.", "price": 1, "rules": [{"on": "power", "target": {}, "effects": [{"type": "flips", "to": {"who": "target"}, "n": 4}]}], "icon": "flip"}
   },
   {
     "id": "bg-hero-big-d-fender",
     "name": "Big D-fender",
     "def": "core-001",
     "armor": 5,
-    "power": {"name": "Hold the Line", "text": "Your Taunt Units have +2 Attack and Armor 1 in combat.", "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"keyword": "Taunt"}}, "attack": 2, "keywords": [{"kind": "Armor", "n": 1}]}]}], "icon": "bulwark"}
+    "power": {"name": "Hold the Line", "text": "Your Taunt Units have +3 Attack and Armor 1 in combat.", "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"keyword": "Taunt"}}, "attack": 3, "keywords": [{"kind": "Armor", "n": 1}]}]}], "icon": "bulwark"}
   },
   {
     "id": "bg-hero-the-felinors",
@@ -46,7 +46,7 @@
     "name": "Zoomerbin Oomen",
     "def": "core-067",
     "armor": 9,
-    "power": {"name": "Under the Ramp", "text": "Set a random Trap. You can't see it either.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "armTrap"}]}], "icon": "mousetrap"}
+    "power": {"name": "Under the Ramp", "text": "Set a random Trap. You can't see it either.", "price": 0, "rules": [{"on": "power", "effects": [{"type": "armTrap"}]}], "icon": "mousetrap"}
   },
   {
     "id": "bg-hero-zephrys",
@@ -87,7 +87,7 @@
     "id": "bg-hero-silly-silas",
     "name": "Silly Silas",
     "def": "core-052",
-    "armor": 9,
+    "armor": 10,
     "power": {"name": "Change Places", "text": "Put one of your Units in the shop, then Discover a Unit from the shop of the same tier or lower.", "price": 0, "rules": [{"on": "power", "target": {"inShop": true}, "effects": [{"type": "trade", "to": {"who": "target"}}]}], "icon": "swap"}
   },
   {
@@ -95,7 +95,7 @@
     "name": "Jazakus",
     "def": "meditativeplus-016",
     "armor": 6,
-    "power": {"name": "Custom Potion", "text": "Discover a Potion for your next combat: +2 Attack, +3 Health, or Cleave for your leftmost Unit.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "castOne", "cards": ["bg-volcanic-potion", "bg-greater-healing-potion", "bg-blastcrystal-potion"]}]}], "icon": "potion"}
+    "power": {"name": "Custom Potion", "text": "Discover a Potion for your next combat: +2 Attack or +3 Health for your Units, or Cleave for the leftmost.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "castOne", "cards": ["bg-volcanic-potion", "bg-greater-healing-potion", "bg-blastcrystal-potion"]}]}], "icon": "potion"}
   },
   {
     "id": "bg-hero-xxfreshjack",
@@ -109,6 +109,6 @@
     "name": "Drake Breeder",
     "def": "vainglorious-049",
     "armor": 10,
-    "power": {"name": "Crossbreed", "text": "Choose one of your Beasts: the Beast to its right fuses into it. Usable every third round.", "price": 2, "every": 3, "rules": [{"on": "power", "target": {"tribe": "Beast", "right": "Beast"}, "effects": [{"type": "fuse", "to": {"who": "targetRight"}}]}], "icon": "egg"}
+    "power": {"name": "Crossbreed", "text": "Choose one of your Beasts: the Beast to its right fuses into it. Usable every other round.", "price": 1, "every": 2, "rules": [{"on": "power", "target": {"tribe": "Beast", "right": "Beast"}, "effects": [{"type": "fuse", "to": {"who": "targetRight"}}]}], "icon": "egg"}
   }
 ]

@@ -299,7 +299,6 @@ mod tests {
             assert_eq!(countered(s.events()), vec![anchor.id.clone()]);
         }
 
-        /// R351 a set trap's cost is public: one set at the count is countered, the graveyard shows it
         #[test]
         fn r351_a_set_trap_s_cost_is_public_one_set_at_the_count_is_countered_into_the_graveyard_which_then_shows_it() {
             let mut t = scenario(json!({

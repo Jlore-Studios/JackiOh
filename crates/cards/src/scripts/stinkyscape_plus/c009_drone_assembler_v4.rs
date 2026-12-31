@@ -319,7 +319,6 @@ mod tests {
                 next_turn_of(&mut s, P1);
                 assert_eq!(activations(&s), 0);
                 s.expect_refused_with(|s| s.activate(ID, at(&target)), "cooling down");
-                // ...and the turn after it is back.
                 next_turn_of(&mut s, P1);
                 assert_eq!(activations(&s), 1);
                 s.activate(ID, at(&target));
@@ -356,7 +355,6 @@ mod tests {
                 assert_eq!(activations(&s), 0);
                 s.expect_refused_with(|s| s.activate(ID, at(&target)), "used 2 times");
                 assert_eq!(drones_on_field(&s), USES_V0_6_5B as usize);
-                // No cooldown: its user's next turn has its uses back.
                 next_turn_of(&mut s, P1);
                 assert_eq!(activations(&s), 1);
             });

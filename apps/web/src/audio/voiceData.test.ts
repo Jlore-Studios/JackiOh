@@ -264,7 +264,6 @@ describe("B42 parseCardAudio", () => {
   it("B42 names the path and the problem of a malformed table", () => {
     expect(parseError([])).toBe("card-audio.json5: (root): must be an object");
 
-    // A version key, and a personas section, are a layout error.
     const versioned = { version: 1, ...fixture() };
     expect(parseError(versioned)).toBe(
       "card-audio.json5: (root): must hold voices, effects, cards, in that order (found version, voices, effects, cards)",
@@ -778,7 +777,6 @@ describe("R655 hookFor, lineFor and effectsFor", () => {
     expect(lineFor(t, "core-004", "play0")).toBeNull();
     expect(lineFor(t, "core-004", "play4")).toBeNull();
     expect(lineFor(t, "core-004", "startOfTurn3")).toBeNull();
-    // A single line has no numbered lines.
     expect(lineFor(t, "core-004", "hurt2")).toBeNull();
     expect(lineFor(t, "core-004", "attack2")).toBeNull();
     // R1088's trigger keeps its own numbering: only `trigger<n>`, from 1.
@@ -786,7 +784,6 @@ describe("R655 hookFor, lineFor and effectsFor", () => {
     expect(lineFor(t, "core-004", "trigger1")).toEqual({ text: "Rise.", persona: SAY });
     expect(lineFor(t, "core-004", "trigger2")).toEqual({ text: "Up.", persona: SAY });
     expect(lineFor(t, "core-004", "trigger3")).toBeNull();
-    // A hook the card does not carry, and the sentinel, read nothing.
     expect(lineFor(t, "core-004", "hit")).toBeNull();
     expect(lineFor(t, HIDDEN_DEF_ID, "play2")).toBeNull();
   });

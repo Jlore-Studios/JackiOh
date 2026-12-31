@@ -168,7 +168,6 @@ describe("R2800000 a board clear's set piece", () => {
     if (wipe === undefined) throw new Error("no wipe");
     expect(setPieceKeyOf("hidden")).toBeUndefined();
     expect(planSetPiece({ ...entry, wipe: { ...wipe, by: "hidden" } }, view, env())).toBeNull();
-    // A card with no set piece plans none either.
     expect(planSetPiece({ ...entry, wipe: { ...wipe, by: "core-034" } }, view, env())).toBeNull();
     // No cue carries a definition: only the board's own testids.
     const text = JSON.stringify(planSetPiece(entry, view, env())?.cues);
@@ -274,7 +273,6 @@ describe("R2800000 a board clear's set piece", () => {
     const stats = { kind: "testid", testid: testid.zone("you", "units", 3), at: FX_TERMINUS_STATS_AT };
     expect(anchored).toContainEqual(expect.objectContaining({ kind: "burst", preset: "ember", at: stats, delayMs: SET_PIECES.voidFold.holdMs }));
     expect(anchored).toContainEqual(expect.objectContaining({ kind: "ring", preset: "ember", at: stats, delayMs: SET_PIECES.voidFold.holdMs }));
-    // With no zone to stand in, it burns over the board.
     const loose = planSetPiece(fold, view, env())?.cues ?? [];
     expect(loose).toContainEqual(expect.objectContaining({ kind: "burst", preset: "ember", at: { kind: "testid", testid: testid.board, at: FX_TERMINUS_STATS_AT } }));
     // Farewell: a ghost (a card back, R202) rises from each graveyard it exiles a card of, one a beat, inside the hold.

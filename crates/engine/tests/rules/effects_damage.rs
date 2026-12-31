@@ -304,7 +304,6 @@ mod the_damage_effect_s6_3_s4_4_r85_m3_t1 {
             assert_eq!(events_of_type(negated.events, GameEventType::Healed).len(), 0);
         }
 
-        // With no source instance the damage lands, but no hero heals.
         let mut sink = Bench::new(&state);
         let mut sourceless = ctx_for(sink.sink(&mut state), None, None);
         run(

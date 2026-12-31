@@ -112,7 +112,6 @@ mod tests {
             assert_ne!(new.id, mine, "radiant {radiant}: replaced in place");
             assert_eq!(printed(&new.def_id), cost + step, "radiant {radiant}");
             assert_eq!(card_type_of(s.state(), &new), CardType::FieldSpell);
-            // The opponent's side, both rows, is left alone.
             assert_eq!(s.unit_at(P2, 1).id, their_unit, "radiant {radiant}");
             assert_eq!(
                 s.backrow(P2, 1).map(|card| card.id),

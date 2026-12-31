@@ -198,7 +198,6 @@ mod r310_the_viewer_s_own_library_without_its_order {
             });
         }
 
-        // The same instances, in every other order tried.
         fn reversed(cards: &[CardInstance]) -> Vec<CardInstance> {
             let mut reversed = cards.to_vec();
             reversed.reverse();
@@ -359,7 +358,6 @@ mod r311_what_the_owner_was_shown_going_in {
                     .all(|event| matches!(event, GameEvent::ShuffledIn { def_id, .. } if def_id == "hidden"))
             );
         }
-        // p2, who played it, still reads p1's library as a count.
         assert!(view_for(&state, P2).opponent.own_library.is_none());
     }
 
@@ -439,7 +437,6 @@ mod r312_cards_the_owner_was_never_shown {
                 unknown: 2
             }
         );
-        // Swapped back, it is not known again: what was shown went with it.
         run_effect(&mut state, swap_library(), P1);
         assert_eq!(
             list_of(&state, P1),

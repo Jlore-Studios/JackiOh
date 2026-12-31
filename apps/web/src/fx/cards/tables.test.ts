@@ -213,7 +213,6 @@ describe("R2784000 the per-set effects tables", () => {
     const says = (body: string, problem: RegExp): void => {
       expect(() => parse(body)).toThrow(problem);
     };
-    // Each kind with its frame, the frame's fields spread beside the kind's own.
     expect(parse(`"core-100": { setPiece: "voidFold", entrance: "voidCollapse", takeover: "void", signature: true }`).get("core-100")).toEqual({
       kind: "setPiece",
       key: "voidFold",
@@ -248,7 +247,6 @@ describe("R2784000 the per-set effects tables", () => {
     expect(isSignature(parse(`"core-097": { bespoke: "perfectWish" }`).get("core-097"))).toBe(false);
     expect(isSignature(parse(`"core-092": "none: pending"`).get("core-092"))).toBe(false);
     expect(isSignature(undefined)).toBe(false);
-    // Every error names its file and card.
     says(`"core-092": { entrance: "catWalk" }`, /^fx\/cards\/test\.json5: core-092: unknown entrance "catWalk"$/);
     says(`"core-096": { entrance: "voidCollapse", cast: { motif: "snap" } }`, /core-096: an entrance is a Unit's or a Field Spell's; this card is a Trap$/);
     says(`"core-097": { bespoke: "perfectWish", entrance: "voidCollapse" }`, /core-097: an entrance is a Unit's or a Field Spell's; this card is a Spell$/);
@@ -530,11 +528,9 @@ describe("R2784000 the per-set effects tables", () => {
     expect(entryAura(FX_CARD_TABLE.get("core-093"))).toEqual({ look: "stadium", palette: "Tech/starfield", scope: "zone" });
     expect(entryAura(FX_CARD_TABLE.get("core-098"))).toEqual({ look: "pedestal", palette: "Holy", scope: "zone" });
     expect(entryAura(FX_CARD_TABLE.get("core-014"))).toEqual({ look: "storm", scope: "side" });
-    // None of a set piece, a `none` or a missing entry.
     expect(entryAura(FX_CARD_TABLE.get("core-088"))).toBeUndefined();
     expect(entryAura(FX_CARD_TABLE.get("core-003"))).toBeUndefined();
     expect(entryAura(undefined)).toBeUndefined();
-    // The two looks are a Mythic's own, and the table names each once.
     for (const [defId, key, look] of [["core-098", "heroicDoors", "rotunda"], ["core-099", "fusionForge", "crystalForge"]] as const) {
       expect(parse(`"${defId}": { bespoke: "${key}", takeover: "${look}" }`).get(defId), defId).toMatchObject({ takeover: look });
       expect(takeoverLookOf(defId), defId).toBe(look);
@@ -547,7 +543,6 @@ describe("R2784000 the per-set effects tables", () => {
     const says = (body: string, problem: RegExp): void => {
       expect(() => parse(body)).toThrow(problem);
     };
-    // A bespoke entry's aura beside its frame, a Unit's on its own tile.
     expect(parse(`"meditativeplus-024": { bespoke: "bobSoldier", entrance: "snowplowHeave", aura: { look: "flurry", palette: "Physical/wind", scope: "tile" }, signature: true }`).get("meditativeplus-024")).toEqual({
       kind: "bespoke",
       key: "bobSoldier",
@@ -568,7 +563,6 @@ describe("R2784000 the per-set effects tables", () => {
     says(`"core-021": { bespoke: "manaCrack", aura: { look: "frost", scope: "tile" } }`, /core-021: a tile aura stands on a Unit's own tile; this card is a Spell$/);
     says(`"core-014": { aura: { look: "storm", scope: "tile" } }`, /core-014: a tile aura stands on a Unit's own tile; this card is a Field Spell$/);
     says(`"meditativeplus-024": { bespoke: "bobSoldier", setPiece: "vortex" }`, /meditativeplus-024: a bespoke entry holds nothing else but its frame and its aura$/);
-    // The three looks are a Mythic's own, and the table names each once.
     for (const [defId, look] of [["meditativeplus-001", "summit"], ["meditativeplus-026", "canvas"], ["traininggrounds-040", "napkin"]] as const) {
       expect(parse(`"${defId}": { bespoke: "gameDesign", takeover: "${look}" }`).get(defId), defId).toMatchObject({ takeover: look });
       expect(takeoverLookOf(defId), defId).toBe(look);
@@ -731,8 +725,9 @@ describe("R2784000 the per-set effects tables", () => {
     const file = FX_CARD_FILES.find((candidate) => parseFxCardTable(candidate.file, candidate.raw).has(defId));
     if (file !== undefined) files.add(file.file);
   }
-  // R9249052: the Battlegrounds file writes no example: it holds only the cards new to the mode.
-  expect(files.size).toBe(FX_CARD_FILES.filter((file) => file.set !== "Battlegrounds").length);
+  // R9249052: the Battlegrounds file writes no example: it holds only the cards new to the mode. Nor does Jlore
+  // Jlards', which has no Field Spell.
+  expect(files.size).toBe(FX_CARD_FILES.filter((file) => file.set !== "Battlegrounds" && file.set !== "Jlore Jlards").length);
 });
 });
 

@@ -44,9 +44,9 @@
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
 //!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24) and to I19,
 //!      I21, I22, I23 and the I29 step, plus the branch result's own listing (I13, I15, I25, I27 and the I29
-//!      and I32 listing halves) on every `I14_LISTING_STRIDE`-th sampled branch. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
-//!      `duos_legal_actions` through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4,
-//!      R7358000).
+//!      and I32 listing halves) and I34 on every `I14_LISTING_STRIDE`-th sampled branch. At setup and every
+//!      `I14_GATE_STRIDE`-th state; in Duos on every seat's `duos_legal_actions` through `duos_reduce`, each
+//!      duel a branch changes held so, and the pools (§13.4, R7358000).
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
 //!      R384, R3061000).
 //!   I16 every card's record agrees with its pile (§3.2, R78, R766): `zone`, `owner` and `controller` (R747,
@@ -110,7 +110,10 @@
 //!   I34 every event of a recorded step has a cause (R8517000, `cause_findings`): one per event, each parent
 //!      before its child, each depth its parent's plus one (0 at a root), each source the card whose span the
 //!      run record puts it in (R5432000), none in a game step's but (R8519005) a Destroy's `destroyed`, the
-//!      marking card's, and a forced attack's `attackDeclared`, the forcing card's; a span with no instance is not judged. Played path; not I14's branches.
+//!      marking card's, and a forced attack's `attackDeclared`, the forcing card's; a span with no
+//!      instance is not judged. Played path, each Duos duel and I14's sampled branches
+//!      (`I14_LISTING_STRIDE`); a duel whose step is not one `applied` entry (a pass, a round's end) goes
+//!      unjudged.
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -159,11 +162,12 @@ pub const I14_GATE_STRIDE: usize = 20;
 /// `MAX_CHOICE_COMBINATIONS`).
 pub const I14_ACTION_CAP: usize = 32;
 
-/// `branch_listing_findings` runs on the sampled branches at index 0, this many, twice this many and so on in
-/// the order `sampled` returns them (a listing of `I14_ACTION_CAP` actions or fewer comes back as
-/// `legal_actions` lists it: plays card by card, then attacks, switches, activations), per seat and state.
-/// The others get the step checks only, so a hole, void, lying card or shut Mighty that only the result of a
-/// skipped branch holds goes unjudged on that state, though the next sampled state's branches cover other
+/// `branch_listing_findings` and `cause_findings` (I34) run on the sampled branches at index 0, this many,
+/// twice this many and so on in the order `sampled` returns them (a listing of `I14_ACTION_CAP` actions or
+/// fewer comes back as `legal_actions` lists it: plays card by card, then attacks, switches, activations),
+/// per seat and state.
+/// The others get the other step checks only, so a hole, void, lying card, shut Mighty or lost cause that only
+/// a skipped branch holds goes unjudged on that state, though the next sampled state's branches cover other
 /// positions. On every branch the listing took `fuzz` 21-28% longer, past the daily
 /// job's limit in `super.yml`.
 pub const I14_LISTING_STRIDE: usize = 4;
@@ -1466,7 +1470,7 @@ pub fn cause_findings(events: &[GameEvent], state: &GameState, log: &RunLog) -> 
 }
 
 /// I34's source of a state check's event: a `destroyed`'s first mark since the unit last died, unless a hit
-/// doomed it (R8519005). `None`: not judged.
+/// doomed it first (R8519005), its parent or, from an earlier interaction, none. `None`: not judged.
 fn mark_source<'a>(
     events: &'a [GameEvent],
     causes: &[crate::wire::EventCause],
@@ -1489,8 +1493,13 @@ fn mark_source<'a>(
     let mark = log
         .marks_before(dead, at)
         .find(|mark| since.is_none_or(|died| mark.at > died));
+    let hit_first = mark.is_some_and(|mark| {
+        log.hits
+            .iter()
+            .any(|hit| hit.instance_id == *dead && hit.at < mark.at && since.is_none_or(|died| hit.at > died))
+    });
     match mark {
-        Some(mark) if !hit => mark.by.instance_id.as_deref().map(Some),
+        Some(mark) if !hit && !hit_first => mark.by.instance_id.as_deref().map(Some),
         _ => Some(None),
     }
 }
@@ -1916,7 +1925,8 @@ fn field_move_to(event: &GameEvent) -> Option<(&str, (PlayerId, Row, i32))> {
 ///
 /// A card announced face-down or fired in the step runs as a Trap (R4599002). A Unit is free once moved off
 /// the field (R4599015), Nerfed out of its immunity (R4604012), past its grants' turn start (R5575004) or
-/// every aura card giving it left (R5560001) or was summoned onto where it stood then (R5865909); a
+/// every aura card giving it left (R5560001) or was summoned onto where it stood then (R5865909), and while
+/// each one that did neither stands on the other side, as both stood before the event (R5865909); a
 /// `rolledBack` releases its sides' Units off the field at the end (R4604005, R4524001). Judged only if still
 /// on the field and immune after the step, or gone with its own keywords immune; nothing without a `before`.
 /// Draws nothing.
@@ -1993,7 +2003,13 @@ fn immune_reach_findings(
         .iter()
         .map(|(aura, slot)| (aura.as_str(), *slot))
         .collect();
+    // R5865909: the side each card that arrived or moved in the step stood on before the event judged, so a
+    // Spell's own steal of an immune Unit is still a reach.
+    let mut stood: IndexMap<&str, PlayerId> = IndexMap::new();
     for (at, event) in events.iter().enumerate() {
+        if let Some((moved, (side, ..))) = at.checked_sub(1).and_then(|last| field_move_to(&events[last])) {
+            stood.insert(moved, side);
+        }
         // R5865909: a card arriving on an aura card's zone, where it stands now, stacks on it (R13), which
         // stops it acting.
         if let GameEvent::Summoned {
@@ -2145,9 +2161,21 @@ fn immune_reach_findings(
                 continue;
             };
             let id = id.as_str();
+            // R5865909: every aura giving Immune to Spells is its controller's Units' alone.
+            let side = stood.get(id).copied().unwrap_or(mark.side);
+            let apart = |aura: &str| {
+                stood
+                    .get(aura)
+                    .copied()
+                    .or_else(|| step.aura_slots.get(aura).map(|(side, ..)| *side))
+                    .is_some_and(|stands| stands != side)
+            };
             let unaura = !mark.own
                 && !mark.auras.is_empty()
-                && mark.auras.iter().all(|aura| left.contains(aura.as_str()));
+                && mark
+                    .auras
+                    .iter()
+                    .all(|aura| left.contains(aura.as_str()) || apart(aura));
             if released.contains(id) || !judged.contains(id) || unaura {
                 continue;
             }
@@ -3613,26 +3641,50 @@ fn strings_of(values: &[Option<&Value>]) -> Vec<String> {
         .collect()
 }
 
-/// Whether `at` is `view.pending.options[<n>].instanceId`, by hand (no regex crate, SURFACE §8).
-fn is_pending_option_instance_id(at: &str) -> bool {
-    let Some(rest) = at.strip_prefix("view.pending.options[") else {
-        return false;
-    };
-    let Some((index, tail)) = rest.split_once(']') else {
-        return false;
-    };
-    !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()) && tail == ".instanceId"
+/// What follows `prefix` and an index `<n>]` in `at`, by hand (no regex crate, SURFACE §8).
+fn past_index<'a>(at: &'a str, prefix: &str) -> Option<&'a str> {
+    let (index, tail) = at.strip_prefix(prefix)?.split_once(']')?;
+    (!index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit())).then_some(tail)
 }
 
-/// Whether `at` is `view.hiddenTargets[<n>].instanceId` (R3777001), by hand as the one above.
+/// Whether `at` is `view.pending.options[<n>].instanceId`.
+fn is_pending_option_instance_id(at: &str) -> bool {
+    past_index(at, "view.pending.options[") == Some(".instanceId")
+}
+
+/// Whether `at` is `view.hiddenTargets[<n>].instanceId` (R3777001).
 fn is_hidden_target_instance_id(at: &str) -> bool {
-    let Some(rest) = at.strip_prefix("view.hiddenTargets[") else {
+    past_index(at, "view.hiddenTargets[") == Some(".instanceId")
+}
+
+/// Whether `at` is `view.jlards.premoves[<n>].targets[<m>].instanceId` (R10370006).
+fn is_premove_target_instance_id(at: &str) -> bool {
+    past_index(at, "view.jlards.premoves[").and_then(|tail| past_index(tail, ".targets["))
+        == Some(".instanceId")
+}
+
+/// R10370006: `view.hiddenTargets` names `id` once, with the backrow zone it is the top card of.
+fn is_placed_hidden_target(state: &GameState, view: &PlayerView, id: &str) -> bool {
+    let mut entries = view
+        .hidden_targets
+        .iter()
+        .flatten()
+        .filter(|entry| entry.instance_id == id);
+    let (Some(entry), None) = (entries.next(), entries.next()) else {
         return false;
     };
-    let Some((index, tail)) = rest.split_once(']') else {
-        return false;
-    };
-    !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()) && tail == ".instanceId"
+    let crate::wire::ZoneRef { player, row, lane } = entry.zone;
+    row == Row::Backrow
+        && crate::zones::card_at(state, ZoneSlot { player, row, lane }).is_some_and(|card| card.id == id)
+}
+
+/// §19.6: `at` names a pile or a card of the Jlore Jlards shop, or a card bought from it: public, wherever a copy
+/// now is.
+fn is_public_shop_card(at: &str) -> bool {
+    at.ends_with(".pile")
+        || at.starts_with("view.jlards.piles[")
+        || at.starts_with("view.jlards.you.bought[")
+        || at.starts_with("view.jlards.opponent.bought[")
 }
 
 /// R8688001: `at` is a `modeCards` entry's card, script data whatever is hidden.
@@ -3641,7 +3693,7 @@ fn is_declared_mode_card(at: &str) -> bool {
 }
 
 /// I6 for one seat and state: `view_for` and `legal_actions` name no card it may not read (§10.8) but a
-/// face-down trap's bare id `legal` offers (R177), also in `hiddenTargets` (R3777001).
+/// face-down trap's bare id `legal` offers (R177), also in `hiddenTargets` (R3777001) or a premove targets (R10370006).
 pub fn hidden_information_violations(
     state: &GameState,
     viewer: PlayerId,
@@ -3692,6 +3744,13 @@ fn information_violations_against(
         if let Some(GameEvent::StarshipFused { def_id, .. }) = source {
             drop_fused_piece(&mut shown, def_id);
         }
+        // §19.6: the pile a purchase was from, and so its card.
+        if let (Some(GameEvent::Bought { .. } | GameEvent::PileLocked { .. }), Some(object)) =
+            (source, shown.as_object_mut())
+        {
+            object.remove("pile");
+            object.remove("defId");
+        }
         // R7053001: the card that won is public.
         if let (Some(GameEvent::GameOver { .. }), Some(object)) = (source, shown.as_object_mut()) {
             object.remove("wonBy");
@@ -3721,12 +3780,30 @@ fn information_violations_against(
         &legal_json,
         "legal",
         &mut |text, at| {
-            if !offered.contains_key(text) {
+            if !offered.contains_key(text) && !is_public_shop_card(at) {
                 offered.insert(text.to_string(), at.to_string());
             }
         },
         &mut |_| {},
     );
+    let mut premoved: IndexSet<String> = IndexSet::new();
+    if let Some(premoves) = scanned.pointer("/jlards/premoves")
+        && state.active != viewer
+    {
+        walk(
+            premoves,
+            "view.jlards.premoves",
+            &mut |text, at| {
+                if bare.contains(text)
+                    && is_premove_target_instance_id(at)
+                    && is_placed_hidden_target(state, view, text)
+                {
+                    premoved.insert(text.to_string());
+                }
+            },
+            &mut |_| {},
+        );
+    }
     let mut named: IndexMap<String, String> = IndexMap::new();
     walk(
         &scanned,
@@ -3740,8 +3817,14 @@ fn information_violations_against(
             if bare.contains(text) && offered.contains_key(text) && is_hidden_target_instance_id(at) {
                 return;
             }
+            // R10370006: so does a premove, only beside the entry with its true zone.
+            if premoved.contains(text)
+                && (is_premove_target_instance_id(at) || is_hidden_target_instance_id(at))
+            {
+                return;
+            }
             // R8688001: a card a script declares for its modes is script data, not the hidden card.
-            if defs.contains_key(text) && is_declared_mode_card(at) {
+            if defs.contains_key(text) && (is_declared_mode_card(at) || is_public_shop_card(at)) {
                 return;
             }
             if !named.contains_key(text) {
@@ -4803,15 +4886,36 @@ fn unlisted_forged(
     }
     let offers = state.marketplace.as_ref().map_or(0, |market| market.offers.len());
     for offer in 0..offers as i32 {
-        if accepts(ActionBody::MarketBuy { offer }) {
+        for radiant in [None, Some(true)] {
+            if !accepts(ActionBody::MarketBuy { offer, radiant }) {
+                continue;
+            }
             let lot = state
                 .marketplace
                 .as_ref()
                 .and_then(|market| crate::marketplace::offered_to(market, player).nth(offer as usize))
                 .map_or("no such offer", |(_, lot)| lot.def_id.as_str());
             found.push(format!(
-                "I8 unlisted marketBuy accepted: {actor} may buy offer {offer} ({lot}) on turn {}, though \
-                 {listing} does not list it (§10.2, R1853003, R2250002)",
+                "I8 unlisted marketBuy accepted: {actor} may buy offer {offer} ({lot}, Radiant {}) on turn {}, though \
+                 {listing} does not list it (§10.2, R1853003, R2250002, R10343019)",
+                radiant.is_some(),
+                state.turn
+            ));
+        }
+    }
+    // §19.3: every pile, both faces.
+    let piles = state.jlards.iter().flat_map(|jlards| &jlards.piles);
+    for (pile, radiant) in piles.flat_map(|pile| [(pile, None), (pile, Some(true))]) {
+        let body = ActionBody::Buy {
+            pile: pile.id.clone(),
+            radiant,
+        };
+        if accepts(body) {
+            found.push(format!(
+                "I8 unlisted buy accepted: {actor} may buy from the pile {} (Radiant: {}) on turn {}, though \
+                 {listing} does not list it (§19.3)",
+                pile.id,
+                radiant == Some(true),
                 state.turn
             ));
         }
@@ -4937,8 +5041,8 @@ fn sampled<T>(legal: &[T], rotate: u32) -> Vec<&T> {
 }
 
 /// I14 for one seat (§10.2): each `sampled` action reduced on a copy; a refusal, panic, stateless violation,
-/// I19, I21, I22, I23 or I29 step finding, or a branch-result listing finding (I13, I15, I25, I27, I29,
-/// I32) is a finding. Empty when clean.
+/// I19, I21, I22, I23 or I29 step finding, or on sampled branches an I34 or listing finding (I13, I15, I25,
+/// I27, I29, I32) is a finding. Empty when clean.
 pub fn listed_refused(
     state: &GameState,
     player: PlayerId,
@@ -5041,7 +5145,11 @@ pub fn listed_findings(
                         .chain(offered_target_findings(&result.state))
                         .chain(
                             (index % I14_LISTING_STRIDE == 0)
-                                .then(|| branch_listing_findings(&result.state))
+                                .then(|| {
+                                    let mut found = branch_listing_findings(&result.state);
+                                    found.extend(cause_findings(&result.events, &result.state, &log));
+                                    found
+                                })
                                 .into_iter()
                                 .flatten(),
                         );
@@ -5087,9 +5195,9 @@ pub fn listed_findings(
 
 /// I14 for one Duos seat (§10.2, R7358000): each `sampled` action of `legal` (its `duos_legal_actions`)
 /// reduced on a copy under `I14_NONCE`; a refusal or panic is a finding in the sender's duel, and each duel
-/// the branch changed is held to the stateless invariants and I19, I21, I22, I23 and the I29 step plus that
-/// duel's own listing (I13, I15, I25, I27, I29) in its own name, the pools to §13.4. Never fed to a duel
-/// monitor, whose shadows (I2, I4, I12) follow the played game. Empty when clean.
+/// the branch changed is held to the stateless invariants and I19, I21, I22, I23 and the I29 step plus, on
+/// sampled branches, I34 and its own listing (I13, I15, I25, I27, I29) in its own name, the pools to §13.4.
+/// Never fed to a duel monitor, whose shadows (I2, I4, I12) follow the played game. Empty when clean.
 pub fn duos_listed_refused(
     state: &DuosState,
     seat: DuosSeat,
@@ -5183,7 +5291,11 @@ pub fn duos_listed_refused(
                 .chain(offered_target_findings(after))
                 .chain(
                     (index % I14_LISTING_STRIDE == 0)
-                        .then(|| branch_listing_findings(after))
+                        .then(|| {
+                            let mut found = branch_listing_findings(after);
+                            found.extend(cause_findings(events, after, &log));
+                            found
+                        })
                         .into_iter()
                         .flatten(),
                 );
@@ -5878,9 +5990,9 @@ fn struck_since_declared(events: &[GameEvent], attack: &ShadowAttack) -> bool {
 /// The monitor (`create_invariant_monitor`): the header's shadow and its checks. `before` is I1, I3 and the
 /// snapshots (I12's chosen action, I18's forecast and hook record, I2's, I19's, I21's and I22's records);
 /// `after` feeds an action's events to the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18,
-/// I19, I20, I21, I32 and I22's draws; `hidden` is I6, I13, I15, I22, I25, I27, I29 and I32's listed targets and open prompt;
+/// I19, I20, I21, I32, I34 and I22's draws; `hidden` is I6, I13, I15, I22, I25, I27, I29 and I32's listed targets and open prompt;
 /// `unlisted` is I8; `listed` is I14 (I19, I21, I22, I23 and I29 on each branch,
-/// I32's listing on sampled ones).
+/// I32's listing and I34 on sampled ones).
 #[derive(Clone, Debug)]
 pub struct InvariantMonitor {
     turn: i32,
@@ -8713,7 +8825,6 @@ mod tests {
         );
     }
 
-    /// I18: each Duos duel monitor judges attacks by its duel's forecast, as a 1v1 monitor does.
     #[test]
     fn i18_a_duos_duel_monitor_judges_the_forecast() {
         let state = crate::testkit::duos_scenario::duos_scenario("i18-duos", test_decks(), None);
@@ -8869,7 +8980,6 @@ mod tests {
         ];
         assert_eq!(monitor.hidden(&state), threw);
 
-        // Another seat's leak is still found beside it.
         monitor.view_tamper = Some(std::sync::Arc::new(|view| {
             if view.seat == DuosSeat::B1 {
                 view.enemy.ended = vec![true, false];
@@ -9366,7 +9476,6 @@ mod tests {
         .expect("a damage event");
         let events = [DuosEvent::Duel { duel: 1, event: hit }];
 
-        // A bump with no event is reported by the duel that holds the card.
         let bump = |state: &mut DuosState| {
             let card = state.duels[1].players[PlayerId::P1].units[0]
                 .as_mut()
@@ -9382,7 +9491,6 @@ mod tests {
             "{}",
             found[0]
         );
-        // The same bump with its `damage` event is clean.
         assert_eq!(i20(monitor.clone().after(&events, &state)), Vec::<String>::new());
     }
 
@@ -10102,7 +10210,6 @@ mod tests {
                 spelled(&s, speller.as_str()),
                 "the Radiant Speller counts the opponent's play"
             );
-            // Un-spelling it is a drift.
             s.card_mut(speller.as_str()).heroic = None;
             let found = i32_only(monitor.after(&[], s.state()));
             assert_eq!(found.len(), 1, "{found:?}");
@@ -11132,7 +11239,6 @@ mod tests {
             ..RunLog::default()
         };
         let causes = vec![
-            // Wrong card, right card, a card under a game step, a card under no span.
             i34_cause(Some("c8"), None, 0),
             i34_cause(Some("c9"), None, 0),
             i34_cause(Some("c9"), None, 0),
@@ -11207,7 +11313,7 @@ mod tests {
         .into_iter()
         .map(|event| serde_json::from_value(event).expect("an event"))
         .collect();
-        let judged = |hits: Vec<DoomingHit>, source: Option<&str>| {
+        let judged_under = |parent: Option<u32>, hits: Vec<DoomingHit>, source: Option<&str>| {
             let log = RunLog {
                 spans: vec![
                     RunSpan::card(0..1, RunCard::named("c8", "core-001")),
@@ -11217,9 +11323,11 @@ mod tests {
                 hits,
                 ..RunLog::default()
             };
-            let causes = vec![i34_cause(Some("c8"), None, 0), i34_cause(source, Some(0), 1)];
+            let depth = parent.map_or(0, |_| 1);
+            let causes = vec![i34_cause(Some("c8"), None, 0), i34_cause(source, parent, depth)];
             i34_only(cause_findings(&events, &i34_state(&events, causes), &log)).len()
         };
+        let judged = |hits: Vec<DoomingHit>, source: Option<&str>| judged_under(Some(0), hits, source);
         let doomed = || vec![DoomingHit::new("c1", 0)];
         assert_eq!(
             judged(Vec::new(), Some("c9")),
@@ -11237,6 +11345,14 @@ mod tests {
             judged(vec![DoomingHit::new("c2", 0)], Some("c9")),
             0,
             "another unit's hit"
+        );
+        // Fuzz seed 282: the mark's card was cast in a later interaction, so the death has no parent.
+        assert_eq!(judged_under(None, doomed(), None), 0, "the hit did it first");
+        assert_eq!(judged_under(None, doomed(), Some("c9")), 1, "not the later mark");
+        assert_eq!(
+            judged_under(None, vec![DoomingHit::new("c1", 1)], None),
+            1,
+            "the mark was first"
         );
     }
 

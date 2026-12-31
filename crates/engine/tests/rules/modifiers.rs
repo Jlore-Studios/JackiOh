@@ -357,7 +357,6 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
         assert_eq!(cost(sink.state, &four), 3);
         assert!(modifier_is_live(sink.state, &modifier));
 
-        // A stamp naming another turn: cleanup leaves it alone.
         let later = add_modifier(
             &mut sink,
             P1,
@@ -501,12 +500,10 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
         expire_modifiers(&mut sink, P1);
         assert_eq!(mod_ids(sink.state), vec![modifier.id.clone()]);
 
-        // The opponent's cleanup never ends a modifier keyed to p1.
         sink.state.turn += 1;
         expire_modifiers(&mut sink, P2);
         assert_eq!(mod_ids(sink.state), vec![modifier.id.clone()]);
 
-        // p1's next turn: live during it, gone at its cleanup.
         sink.state.turn += 1;
         assert!(modifier_is_live(sink.state, &mod_of(sink.state, &modifier.id)));
         expire_modifiers(&mut sink, P1);
@@ -535,7 +532,6 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
         expire_modifiers(&mut sink, P2);
         assert_eq!(mod_ids(sink.state), vec![echo.id.clone()]);
 
-        // It goes the moment it applies.
         remove_modifier(&mut sink, P1, &echo.id);
         assert!(sink.state.players.p1.mods.is_empty());
         let changes = modifier_changes(sink.events);
@@ -544,7 +540,6 @@ mod player_modifiers_and_their_three_expiries_2_2_10_1 {
             &json!({ "modifierId": echo.id, "added": false })
         ));
 
-        // Consuming it twice is no second event.
         remove_modifier(&mut sink, P1, &echo.id);
         assert_eq!(removals(sink.events), 1);
     }
@@ -698,7 +693,6 @@ mod delayed_effects_10_1_r62_r68 {
         assert!(index_of(&types, GameEventType::TurnStarted) < first_damage);
         assert!(index_of(&types, GameEventType::Drawn) > last_index_of(&types, GameEventType::Damage));
 
-        // Each resolves once: the queue is drained.
         assert!(state.delayed.is_empty());
     }
 
@@ -808,7 +802,6 @@ mod delayed_effects_10_1_r62_r68 {
             apply_effects(&[next_turn_mana(json_as(json!({ "amount": 2 })))], &mut ctx);
         }
 
-        // A number on the mana: nothing queued, no modifier.
         assert_eq!(state.players.p1.mana.next_turn_mod, 2);
         assert!(state.delayed.is_empty());
         assert!(due_delayed(&state, Phase::Start, P1).is_empty());
@@ -823,7 +816,6 @@ mod delayed_effects_10_1_r62_r68 {
             &json!({ "max": 2, "current": 4, "nextTurnMod": 0 })
         ));
 
-        // One-shot: the turn after is the ordinary refresh.
         state = end_turns(&state, 2);
         assert_eq!(state.players.p1.turns_started, 3);
         assert!(matches_object(

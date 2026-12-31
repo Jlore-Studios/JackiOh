@@ -240,7 +240,6 @@ describe("writing (B28)", () => {
     writeCardSettings({ boardNames: "never" });
     expect(readCardSettings().boardNames).toBe("never");
 
-    // Invalid values fall back to default
     window.localStorage.setItem(CARD_SETTINGS_KEY, JSON.stringify({ boardNames: "invalid" }));
     expect(readCardSettings().boardNames).toBe("artFirst");
   });
@@ -250,7 +249,6 @@ describe("writing (B28)", () => {
     window.localStorage.clear();
     expect((await freshSettings()).readCardSettings().boardDefaultLooks).toBe(false);
 
-    // Stored before the setting existed.
     window.localStorage.setItem(CARD_SETTINGS_KEY, JSON.stringify({ animatedFoil: false, boardNames: "never" }));
     expect((await freshSettings()).readCardSettings().boardDefaultLooks).toBe(false);
 

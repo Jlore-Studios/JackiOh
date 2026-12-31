@@ -74,7 +74,6 @@ mod tests {
 
     #[test]
     fn r62_fused_into_jilliax_the_base_face_doubles_the_fused_card_s_attack() {
-        // 0/1 + Power 1/4 + Starpiece 2/2.
         fused_it_doubles_the_fused_card_s_attack(false, 3);
     }
 

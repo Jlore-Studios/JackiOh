@@ -301,7 +301,6 @@ describe("R3407000 IN33DH3, IN33DH3 Prime and the Wardrum Blob", () => {
 
   it("R3407000 R202 IN33DH3's packet keys on his Death alone, and leaves from his board card, never a hand card of that id", () => {
     const view = fullBoardView();
-    // A shuffle inside his own play, not his Death's hook, draws nothing of the recipe's.
     const [, inPlay] = planEach([played("p1", "in", IN33DH3), shuffled("p1")], D, [], view);
     expect(inPlay).toEqual({ cues: [], row: undefined });
     // His hook's source id on a card the view shows only in the hand: the packet leaves his graveyard pile.
@@ -324,7 +323,6 @@ describe("R3407000 IN33DH3, IN33DH3 Prime and the Wardrum Blob", () => {
     // His card only while the board shows it: a hand card of that id is no place to stand (R202), so his hero.
     const hand = Array.isArray(view.you.hand) ? (view.you.hand[0]?.instanceId ?? "") : "";
     expect(recipeOf([played("p1", hand, PRIME)])[0]).toMatchObject({ at: tid(testid.hero("you")) });
-    // A backrow summon of his own card, a unit summon of another, and a backrow summon in a hook of his draw nothing of the Cry.
     expect(cryOf([played("p1", "pr", PRIME)], fieldLanding("p1", "pr", PRIME, 2))).toEqual({ cues: [], row: undefined });
     expect(cryOf([played("p1", "pr", PRIME)], unitLanding("p1", "x", "core-020"))).toEqual({ cues: [], row: undefined });
     const hook: GameEvent = { type: "hookResolving", sourceId: "pr", defId: PRIME, controller: "p1", hook: "death" };

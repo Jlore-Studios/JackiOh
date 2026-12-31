@@ -216,6 +216,7 @@ describe("containerEnv", () => {
       TRUSTED_PROXY_HOPS: "1",
       LADDER_BOTS: "on",
       BATTLEGROUNDS: "off",
+      JLARDS: "off",
       SUPABASE_SECRET_KEY: "secret",
       DATABASE_URL: "postgresql://example",
       CODE_PEPPER: "pepper",
@@ -229,6 +230,7 @@ describe("containerEnv", () => {
       TRUSTED_PROXY_HOPS: "1",
       LADDER_BOTS: "on",
       BATTLEGROUNDS: "off",
+      JLARDS: "off",
       SUPABASE_SECRET_KEY: "secret",
       DATABASE_URL: "postgresql://example",
       CODE_PEPPER: "pepper",
@@ -904,7 +906,6 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       );
       await Promise.all(pending);
       expect(answer.status).toBe(200);
-      // Each failure is logged under its own name, with what failed.
       expect(warn.mock.calls).toEqual([
         ["edge.cache_unreadable", unreadable],
         ["edge.cache_unwritten", unwritten],

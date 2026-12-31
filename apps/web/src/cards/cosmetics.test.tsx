@@ -480,7 +480,6 @@ describe("R1295000 the cosmetics stylesheet", () => {
     for (const rule of framed) {
       // R5012000: a palette name in a frame rule is read as the color palette.css gives it.
       for (const hex of colorsOf(rule.body)) expect(inRadiantGold(hex), `${rule.selector}'s #${hex}`).toBe(false);
-      // Every color a border declares is a hex or a palette name this test can read.
       for (const way of ["rgb(", "hsl(", "color-mix(", "gold"]) expect(rule.body, rule.selector).not.toContain(way);
     }
   });
@@ -546,7 +545,6 @@ describe("R1297000 the deck slots", () => {
     expect(deckCosmeticsOf({})).toBeNull();
     expect(deckCosmeticsOf({ tableCosmetic: null, fieldCosmetic: null })).toBeNull();
 
-    // A side that is not the viewer's.
     expect(wornDeckCosmetics(false, DECK_PICKS, account)).toEqual({
       table: DEFAULT_CARD_COSMETICS.table,
       field: DEFAULT_CARD_COSMETICS.field,
@@ -991,7 +989,6 @@ describe("R1655000 the picks of each card", () => {
       closeInspect();
       render(wrap(<CardDetail def={def} onClose={() => {}} />));
       found.push(screen.getByTestId(INSPECT_FACE_BASE).querySelector(".cf")?.getAttribute("data-frame") ?? null);
-      // The Radiant face's gold is its own.
       found.push(screen.getByTestId(INSPECT_FACE_RADIANT).querySelector(".cf")?.getAttribute("data-frame") ?? null);
       cleanup();
       closeInspect();
@@ -1132,7 +1129,6 @@ describe("R1956000 R1956001 picks across tabs, and a Created card's generator", 
     act(() => {
       anotherTabWrites(CARD_PICKS_SETTINGS_KEY, { [OWN]: { border: CARD_BORDER } });
     });
-    // The same face, re-rendered with no remount.
     expect(root(container)).toBe(shown);
     expect(shown.getAttribute("data-frame")).toBe(CARD_BORDER);
     expect(readCardPicks(OWN)).toEqual({ border: CARD_BORDER });
@@ -1391,13 +1387,11 @@ describe("R1833000 the 36 earned cosmetics' looks", () => {
           expect(styles(cosmeticsCss, `.cf[data-frame="${id}"]`), id).toBe(true);
           break;
         case "cardBack":
-          // A back draws on the viewer's face-down cards and on their deck pile alike.
           expect(styles(cosmeticsCss, `.cf-back[data-card-back="${id}"]`), id).toBe(true);
           expect(styles(cosmeticsCss, `.pile[data-card-back="${id}"]`), id).toBe(true);
           break;
         case "table":
           expect(styles(tableCss, `${MAT}[data-table="${id}"]`), id).toBe(true);
-          // And the Collection's tile draws it at tile size.
           expect(styles(collectionCss, `.collection-miniboard[data-table="${id}"]`), id).toBe(true);
           break;
         case "field":
@@ -1947,7 +1941,6 @@ describe("R2725004 no version or augment wears Radiant's gold", () => {
       expect(colors.length).toBeGreaterThan(0);
       for (const hex of [...colors, SKETCH_PAPER.slice(1), SKETCH_INK.slice(1)]) expect(inRadiantGold(hex), `#${hex}`).toBe(false);
     }
-    // Its frame's colours are the palette's slates.
     for (const rule of sketchRules) for (const hex of colorsOf(rule.body)) expect(inRadiantGold(hex), `${rule.selector}: #${hex}`).toBe(false);
   });
 

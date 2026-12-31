@@ -168,7 +168,6 @@ describe("R3407000 Stinkyscape's Calls to Chaos and their Golem", () => {
       for (const line of panel.lines) expect(line.landMs).toBeLessThanOrEqual(FX_CHAOS_DICE_REEL_MS);
       expect(roll?.cues[1]).toMatchObject({ at: CENTRE, delayMs: frac(chaosLandAt(0, effects.length), FX_CHAOS_DICE_REEL_MS) });
     }
-    // Another card's roll is not its.
     expect(signature([{ ...rolled("p1", STINKY, [STINKY_HAND]), instanceId: "other" }], D, [played("p1", STINKY)])).toEqual([{ cues: [], row: undefined }]);
   });
 
@@ -241,7 +240,6 @@ describe("R3407000 Stinkyscape's Calls to Chaos and their Golem", () => {
       if (planned !== riftEntry) continue;
       for (const event of planned.entry.events) expect(planCardFx(event, { entry: planned.entry, view: planned.entry.view, env, D: planned.entry.durationMs }), event.type).toBeNull();
     }
-    // The Starship's fuse and launch are the Starship's.
     const ship: GameEvent[] = [
       { type: "starshipFused", player: "p1", instanceId: "ship", pieceId: "piece", defId: "stinkyscape-t-dormant-starship", pieces: 1 },
       { type: "starshipLaunched", player: "p1", instanceId: "ship", defId: "stinkyscape-t-dormant-starship", name: "Starship", pieces: [] },
@@ -331,7 +329,6 @@ describe("R3407000 Stinkyscape's Calls to Chaos and their Golem", () => {
         defId,
       );
     }
-    // The Stinky Edition's are card backs to the caster's hand pile.
     const stinky = planWithOffsets(call(STINKY, "p2", [STINKY_HAND], [hidden]), view);
     const back = stinky.find((planned) => planned.entry.events.some((event) => event.type === "addedToHand"));
     expect(back?.cues).toEqual([{ kind: "ghost", from: CENTRE, to: tid(animTestid.hand("opponent")), delayMs: 0, durationMs: back?.entry.durationMs }]);

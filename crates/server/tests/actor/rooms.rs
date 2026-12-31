@@ -190,7 +190,6 @@ mod the_room_code_challenge {
 
         assert_eq!(code.chars().count(), ROOM_CODE_LENGTH);
         let row = started(&h.app).await.remove(0);
-        // Both decks hold the same cards.
         assert_eq!(row["decks"], json!([deck(), deck()]));
         // R1989000: the match seed's coin seats host and joiner.
         let seed = row["seed"].as_str().unwrap_or_default().to_string();
@@ -222,7 +221,6 @@ mod r143_the_optional_seed_on_the_room_endpoints {
         assert_eq!(status, 400);
         assert_eq!(body["error"]["code"], "bad_request");
         assert!(body["error"]["message"].as_str().unwrap_or_default().contains("seed"), "{body}");
-        // Refused, never ignored.
         assert!(h.rooms().await.is_empty());
     }
 
@@ -259,7 +257,6 @@ mod r143_the_optional_seed_on_the_room_endpoints {
             "from-the-joiner"
         );
 
-        // Both: the room came first, so its seed wins.
         let both = harness(true).await;
         assert_eq!(
             play_through(&both, json!({ "seed": "from-the-host" }), json!({ "seed": "from-the-joiner" }))
@@ -293,7 +290,6 @@ mod r143_the_optional_seed_on_the_room_endpoints {
         assert_eq!(status, 200);
         assert_eq!(e2e_room_seed_count() as i64, 1);
 
-        // Past the TTL, the next create drops the stale entry.
         let ttl_ms = ROOM_CODE_TTL_SECONDS as u64 * 1000;
         tokio::time::advance(Duration::from_millis(ttl_ms + 1)).await;
         let (status, live) = h.create(json!({ "seed": "the-live-one" })).await;
@@ -455,11 +451,9 @@ mod the_hosts_deck_is_frozen_into_the_room {
         assert_eq!(rooms.last().expect("the room")["hostDeck"], json!(a));
 
         assert_eq!(save(&h, &h.host, &host_deck(), &c).await, 200);
-        // PREMISE: the save landed.
         let saved =
             store!(h.app, t => t.decks_get(&host_deck()).await.expect("decks.get")).expect("the saved deck");
         assert_eq!(to_json(&saved)["cards"], json!(c));
-        // …and the room is untouched by it.
         let rooms = table(&h.app, |data| json!(data.tables.rooms)).await;
         assert_eq!(rooms.last().expect("the room")["hostDeck"], json!(a));
 
@@ -475,7 +469,6 @@ mod the_hosts_deck_is_frozen_into_the_room {
 
     #[tokio::test]
     async fn the_control_the_same_swap_made_before_the_create_is_the_deck_the_room_freezes() {
-        // The control: the room does read saved decks.
         let _turn = ROOMS.lock().await;
         let h = freeze_harness().await;
         let (a, b, c) = h.decks.clone();
@@ -616,7 +609,6 @@ mod r264_rooms_carry_a_mode {
         assert_eq!(series["nextMatchId"], h.rooms().await[0]["matchId"]);
         assert_eq!(series["seedBase"], "room-series");
         assert_eq!(e2e_room_seed_count() as i64, 0);
-        // Opens on its pick phase: no match yet.
         assert!(started(&h.app).await.is_empty());
         let profiles = table(&h.app, |data| json!(data.tables.profiles)).await;
         assert!(profiles.iter().all(|row| row["inMatchId"].is_null()));
@@ -834,7 +826,6 @@ mod r264_rooms_carry_a_mode {
         let third = player(&h.app, "third", "user-third", "third@example.test").await;
         save_deck(&h.app, "third", &uuid(90), &deck(), "third's deck").await;
 
-        // The guest queues for Best of 1, then takes a Best-of-3 challenge.
         let (status, queued) =
             post(&h.app, &h.guest, "/api/queue", Some(json!({ "mode": "bo1", "deckId": uuid(2) }))).await;
         assert_eq!(status, 200, "{queued}");
@@ -845,7 +836,6 @@ mod r264_rooms_carry_a_mode {
         assert_eq!(status, 200, "{joined}");
         let series_id = joined["seriesId"].as_str().expect("a series id").to_string();
 
-        // The guest forfeits at the pick, before game 1.
         let (status, forfeited) =
             post(&h.app, &h.guest, &format!("/api/series/{series_id}/forfeit"), None).await;
         assert_eq!(status, 200, "{forfeited}");
@@ -905,7 +895,6 @@ mod r642_the_portraits_on_a_rooms_match {
         let host_is_p1 = seat_coin_p1_first("room-portraits");
         let (first, second) = if host_is_p1 { (HOST, GUEST) } else { (GUEST, HOST) };
         assert_eq!(row["players"], json!([first, second]));
-        // Each seat's pick is keyed by its seat.
         let expected = json!([
             pick_portrait_from_seed("room-portraits:portrait:p1"),
             pick_portrait_from_seed("room-portraits:portrait:p2"),
@@ -998,7 +987,6 @@ mod r1834002_the_loadouts_on_a_rooms_match {
         assert_eq!(status, 200, "{created}");
         let code = created["code"].as_str().expect("a code").to_string();
         assert_eq!(h.rooms().await[0]["hostDeckSlots"], json!({ "table": "table-felt" }));
-        // A re-save while the room waits misses it.
         assert_eq!(put_deck(h.host.clone(), uuid(1), json!({ "tableCosmetic": "table-wood" })).await, 200);
         assert_eq!(h.rooms().await[0]["hostDeckSlots"], json!({ "table": "table-felt" }));
 
@@ -1072,7 +1060,6 @@ mod r890000_a_match_seat_is_claimed_atomically {
         fake(&h.app).lock().await.before_call = None;
         assert_eq!(status, 409, "{refused}");
         assert_eq!(refused["error"]["code"], "conflict");
-        // No match; the host keeps its other game.
         assert!(started(&h.app).await.is_empty());
         assert_eq!(in_match_of(&h.app, HOST).await, json!("r89-elsewhere"));
         assert_eq!(in_match_of(&h.app, GUEST).await, Value::Null);
@@ -1132,7 +1119,6 @@ mod r890000_a_match_seat_is_claimed_atomically {
         assert_eq!(status, 409, "{refused}");
         assert_eq!(refused["error"]["code"], "already_in_match");
         assert!(started(&h.app).await.is_empty());
-        // The host's seat rolled back with the transaction.
         assert_eq!(in_match_of(&h.app, HOST).await, Value::Null);
         assert_eq!(in_match_of(&h.app, GUEST).await, json!("r89-elsewhere"));
     }
@@ -1306,7 +1292,6 @@ mod r1075000_a_host_cancels_and_finds_their_room {
         assert_eq!(codes(&listed), vec![newer.clone(), older.clone()]);
         assert_eq!(codes(&open_rooms(&h.app, &h.guest).await.1), vec![guests]);
 
-        // A joined room is the match's, not a lobby's.
         assert_eq!(h.join(&older, json!({})).await.0, 200);
         assert_eq!(codes(&open_rooms(&h.app, &h.host).await.1), vec![newer]);
 

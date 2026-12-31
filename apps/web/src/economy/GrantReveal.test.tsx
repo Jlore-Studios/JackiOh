@@ -24,6 +24,39 @@ function reveal(...items: GrantItem[]): { scene: HTMLElement; onDone: ReturnType
   return { scene: screen.getByTestId(G.scene), onDone };
 }
 
+/** Every setting that makes an arrival a still. */
+const STILLS: readonly (readonly [string, () => unknown])[] = [
+  ["Reduce motion", () => writeSettings({ reduceMotion: true })],
+  ["The effects' own Reduce motion", () => setFxSettings({ motion: "reduce" })],
+  ["Low graphics", () => writeSettings({ lowGraphics: true })],
+  ["Big moments off", () => setFxSettings({ bigMoments: "off" })],
+];
+
+/** What each kind's art says of its motion, revealed in turn; an art that is not drawn fails the wait. */
+async function artMotion(): Promise<Record<"portrait" | "dressing" | "emote" | "picture" | "frame", string | null>> {
+  const { scene } = reveal(
+    hero("yile", "Mythic"),
+    { cosmeticId: "emote-crown", cardId: null, rarity: "Legendary" },
+    { cosmeticId: "picture-void", cardId: null, rarity: "Mythic" },
+    { cosmeticId: "frame-prism", cardId: null, rarity: "Mythic" },
+  );
+  const read = (index: number, selector: string, attribute: string): Promise<string | null> =>
+    vi.waitFor(() => {
+      const art = screen.getByTestId(G.after(index)).querySelector(selector);
+      if (art === null) throw new Error(`${selector} is not drawn`);
+      return art.getAttribute(attribute);
+    });
+  const portrait = await read(0, "[data-portrait-art]", "data-loop-motion");
+  const dressing = await read(0, ".hero-dressing", "data-loop-motion");
+  fireEvent.click(scene);
+  const emote = await read(1, ".emote-hand__preview", "data-still");
+  fireEvent.click(scene);
+  const picture = await read(2, ".face-art", "data-loop-motion");
+  fireEvent.click(scene);
+  const frame = await read(3, ".face-art", "data-loop-motion");
+  return { portrait, dressing, emote, picture, frame };
+}
+
 beforeEach(() => {
   engine = fakeAudioEngine();
   setAudioEngineForTests(engine);
@@ -100,11 +133,7 @@ describe("R10042003 an account cosmetic arrives as what it is", () => {
     expect(screen.getByTestId(faceTestid)).toHaveAttribute("data-frame-worn", "frame-circuit");
   });
 
-  it.each([
-    ["Reduce motion", () => writeSettings({ reduceMotion: true })],
-    ["Low graphics", () => writeSettings({ lowGraphics: true })],
-    ["Big moments off", () => setFxSettings({ bigMoments: "off" })],
-  ])("R10042003 %s shows each as a still", (_name, choose) => {
+  it.each(STILLS)("R10042003 %s shows each as a still", (_name, choose) => {
     choose();
     const { scene } = reveal(hero("yile", "Mythic"), { cosmeticId: "emote-crown", cardId: null, rarity: "Legendary" });
     expect(scene).toHaveAttribute("data-motion", "reduce");
@@ -113,6 +142,15 @@ describe("R10042003 an account cosmetic arrives as what it is", () => {
     fireEvent.click(scene);
     expect(screen.queryByTestId("emote-bubble")).toBeNull();
     expect(screen.getByTestId(G.after(1)).querySelector(".emote-emoji-svg")).not.toBeNull();
+  });
+
+  it.each(STILLS)("R10042003 %s holds the art of each still", async (_name, choose) => {
+    choose();
+    expect(await artMotion()).toEqual({ portrait: "held", dressing: "held", emote: "true", picture: "held", frame: "held" });
+  });
+
+  it("R10042003 the art moves when no setting holds it", async () => {
+    expect(await artMotion()).toEqual({ portrait: null, dressing: "on", emote: null, picture: "on", frame: "on" });
   });
 
   it("R10042003 a tap moves on to the next at once, and Skip ends them all", () => {

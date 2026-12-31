@@ -126,7 +126,6 @@ describe("#7863 /account/bots", () => {
     expect(signals[1]?.textContent).toContain(`${formatNumber(3)} of at most ${formatNumber(20)}`);
     expect(within(shown).getByTestId(botsTestid.qualifier).textContent).toContain(`won ${formatNumber(2)} of the ${formatNumber(3)} needed`);
     expect(within(shown).getByTestId(botsTestid.arena).textContent).toContain(formatNumber(1042));
-    // A revoked token is listed, with no standing read and no Revoke.
     expect(within(rows[1] as HTMLElement).queryByTestId(botsTestid.revoke)).toBeNull();
     expect(server.calls.filter((call) => call.path.endsWith("/standing")).map((call) => call.path)).toEqual([
       "/api/account/bots/t1/standing",

@@ -77,7 +77,6 @@ describe("B22 a dungeon run's fight starts from the run's setup", () => {
     const started = d.send({ type: "start", config: FIGHT });
     if (started.type !== "started") throw new Error(`the fight did not start: ${JSON.stringify(started)}`);
     expect(started.aiSeat).toBe("p2");
-    // The run's HP and the enemy's.
     expect(started.snapshot.view.you.hero.health).toBe(17);
     expect(started.snapshot.view.opponent.hero.health).toBe(20);
 
@@ -162,7 +161,6 @@ describe("R3476000 a run fight left unfinished waits where it stood", () => {
     expect(after.hash, "the fight reaches the hash it was left at").toBe(before.hash);
     expect(after.log).toEqual(before.log);
 
-    // The AI picks its stream up at the saved cursor.
     const rngA = createRng(`${SETUP.seed}:next`);
     const rngB = createRng(`${SETUP.seed}:next`);
     let a = last;
@@ -177,7 +175,6 @@ describe("R3476000 a run fight left unfinished waits where it stood", () => {
     }
     expect(debugDriver(again).hash).toBe(debugDriver(d).hash);
 
-    // A finished fight clears its slot, and the report carries no log.
     const over = snapshotOf(again.send({ type: "act", action: { type: "concede" } }));
     expect(over.view.result).not.toBeNull();
     expect(saves.readRunFight(), "a finished fight keeps nothing").toBeNull();

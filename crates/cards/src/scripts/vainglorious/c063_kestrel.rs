@@ -92,10 +92,8 @@ mod tests {
         s.activate(kestrel.as_str(), json!({}));
         assert_eq!([1, 2, 3].map(|lane| s.unit_at(P2, lane).damage), [0, attack, 0]);
         assert_eq!(s.state().players[P2].hero.health, hero - attack);
-        // It spent its attack: no attack and no second use.
         assert!(s.attacks_of(kestrel.as_str()).is_empty());
         assert!(s.activations_of(kestrel.as_str()).is_empty());
-        // Kestrel took no strike back.
         assert_eq!(s.unit_at(P1, 2).damage, 0);
     }
 

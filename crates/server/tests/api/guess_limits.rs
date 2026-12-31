@@ -105,7 +105,6 @@ async fn r4008000_a_wrong_room_code_past_the_accounts_allowance_is_refused_for_e
     let (status, body) = from_ip(&app, "POST", &path, &guest.token, IP, json!({ "mode": "random" })).await;
     assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{body}");
     assert!(body["error"]["details"]["retryAfterMs"].as_i64().unwrap_or(0) > 0, "{body}");
-    // The real code is refused too: counting without refusing would hold nothing.
     let path = format!("/api/rooms/{real}/join");
     let (status, body) = from_ip(&app, "POST", &path, &guest.token, IP, json!({ "mode": "random" })).await;
     assert_eq!(status, 429, "{body}");
@@ -149,7 +148,6 @@ async fn r4008000_battlegrounds_lobby_codes_share_the_allowance() {
             _ => duos_get(&app, &who, IP, &code).await,
         };
         assert_eq!(status, 404, "{body}");
-        // A member's own is no guess.
         assert_eq!(from_ip(&app, "GET", &real, &host.token, OTHER_IP, Value::Null).await.0, 200);
     }
     for (method, path) in [("GET", real.clone()), ("POST", format!("{real}/join"))] {
@@ -397,7 +395,6 @@ async fn r7618000_joining_your_own_coop_room_costs_no_guess() {
     let (status, body) = join_duos_room(&app, &host, IP, &unheld_code(CODE_TRIES_PER_ACCOUNT_PER_HOUR)).await;
     assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{body}");
 
-    // The address allowance is untouched too, measured from a fresh address.
     let host2 = account(&app, 7, "Host2").await;
     let (status, room) = from_ip(
         &app,
@@ -469,7 +466,6 @@ async fn r7618000_entering_your_own_lobby_costs_no_guess() {
     let (status, body) = enter_lobby(&app, &guest, IP, &unheld_code(9001)).await;
     assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{body}");
 
-    // The address allowance is untouched too, measured from a fresh address.
     let host2 = account(&app, 7, "Host2").await;
     let (status, lobby) = from_ip(
         &app,
@@ -517,14 +513,12 @@ async fn r7618000_another_code_still_counts() {
     assert_eq!(status, 201, "{duos}");
     let real = duos["code"].as_str().expect("a room code").to_string();
 
-    // An unknown code costs one guess.
     let (status, body) = join_room(&app, &guest, IP, &unheld_code(0), "random").await;
     assert_eq!(status, 404, "{body}");
     // Another host's real code costs one guess too: reading their open co-op room answers 200,
     // and the guess is claimed before the answer, as before.
     let (status, body) = duos_get(&app, &guest, IP, &real).await;
     assert_eq!(status, 200, "{body}");
-    // A malformed code is refused unread and costs nothing, however often it is sent.
     for _ in 0..5 {
         let (status, body) = join_room(&app, &guest, IP, "ZZZ", "random").await;
         assert_eq!(status, 404, "{body}");

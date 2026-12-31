@@ -77,10 +77,8 @@ mod tests {
             let lane1 = s.unit_at(P1, 1).id;
             s.play(ID, json!({ "zone": 2 }));
             let bogos = s.unit_at(P1, 2).id;
-            // After the Cry, a second vanilla joins: the side no longer matches the snapshot.
             s.play(VANILLA, json!({ "zone": 3 }));
             hit_job(&mut s, &bogos);
-            // The snapshot's cards stand where they stood; the extra is back in hand.
             let stands = s.unit(P1, 1).expect("the snapshotted Unit stands in lane 1");
             assert_eq!(stands.id, lane1, "radiant {radiant}: the same Unit");
             assert_eq!(stands.radiant, radiant, "radiant {radiant}: rebuilt on the Death's face");

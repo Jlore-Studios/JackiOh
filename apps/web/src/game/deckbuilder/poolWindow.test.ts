@@ -57,7 +57,6 @@ describe("#2334 the rows a virtual pool mounts", () => {
   it("keeps every row of a pool that the view and its overscan cover, and of one that fills a single row", () => {
     expect(poolWindow(COUNT, SHAPE, { top: 0, bottom: 100_000 })).toMatchObject({ firstRow: 0, lastRow: LAST_ROW });
     expect(poolWindow(3, SHAPE, { top: 0, bottom: 300 })).toMatchObject({ firstRow: 0, lastRow: 0 });
-    // A view with no height still lands on a row.
     expect(poolWindow(COUNT, SHAPE, { top: 500, bottom: 500 }).firstRow).toBe(Math.floor(500 / PITCH));
   });
 

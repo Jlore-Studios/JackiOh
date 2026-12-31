@@ -100,7 +100,6 @@ mod tests {
         let wall = s.unit_at(P1, 1);
         let small = s.unit_at(P2, 2);
         s.attack(&small, &wall);
-        // 5 less Armor 2 is 3.
         s.expect_stats(&wall, json!({ "health": 7 }));
     }
 }

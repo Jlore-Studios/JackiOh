@@ -203,7 +203,6 @@ describe("R2784000 #2796 Meditative's Flourishes", () => {
     for (const stream of streams) {
       expect(planAll(stream, view, envOf({ intensity: 0 })).flatMap((result) => result.cues)).toEqual([]);
       expect(flourishCues(stream, view, envOf({ intensity: 0 }))).toEqual([]);
-      // Reduced motion gives every entry a duration of 0.
       expect(flourishCues(stream, view, envOf(), 0)).toEqual([]);
     }
   });
@@ -231,7 +230,6 @@ describe("R2803000 Fortify Mind's mindJudge", () => {
     expect(shake.length).toBeGreaterThan(0);
     expect(shake[0]?.kind === "shake" && shake[0].trauma).toBeCloseTo(FX_MIND_JUDGE_TRAUMA * motifScale(MIND, view, FX_INTENSITY_SCALE.normal));
     expect(JSON.stringify(cues)).not.toMatch(/meditative/);
-    // The other seat's judgment lands on its own hero's badge.
     const theirs = flourishCues(mindStream("p2", view), view, envOf(), D);
     expect(theirs.some((cue) => cue.kind === "sheen" && at(cue) === testid.hero("opponent"))).toBe(true);
   });

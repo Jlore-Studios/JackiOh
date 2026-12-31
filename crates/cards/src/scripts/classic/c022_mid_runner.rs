@@ -374,7 +374,6 @@ mod tests {
         }
     }
 
-    /// R1081000: a Flying Mid Runner in the midlane's backrow zone Tributes itself too.
     #[test]
     fn r1081000_played_flying_into_the_midlane_backrow_zone_it_tributes_itself() {
         let mut s = scenario(json!({

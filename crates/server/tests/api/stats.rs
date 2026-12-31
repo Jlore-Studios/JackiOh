@@ -937,7 +937,6 @@ mod r654_public_card_and_player_stats {
         assert_eq!(ids(&both), ids(&by_cursor));
     }
 
-    /// R6388000: `?page=` alone answers as before; a foreign `before` is a 400.
     #[tokio::test]
     async fn r6388000_page_without_before_answers_as_before_and_a_bad_before_is_a_400() {
         let app = test_app().await;
@@ -1097,7 +1096,6 @@ mod r654_public_card_and_player_stats {
             .collect();
         assert_eq!(found, [alice_id.as_str()]);
 
-        // At the cap: answered exactly as before (200, no match for an unmatchable term).
         let at_cap = "a".repeat(PLAYER_SEARCH_MAX_CHARS);
         assert_eq!(at_cap.chars().count(), PLAYER_SEARCH_MAX_CHARS);
         let (status, headers, data) = get_public(&app, &format!("/api/stats/players?search={at_cap}")).await;
@@ -1115,7 +1113,6 @@ mod r654_public_card_and_player_stats {
         assert_eq!(status, 200);
         assert_eq!(data["players"], json!([]));
 
-        // Past the cap: 400 without touching the store.
         let past_cap = "a".repeat(PLAYER_SEARCH_MAX_CHARS + 1);
         let (status, _, _) = get_public(&app, &format!("/api/stats/players?search={past_cap}")).await;
         assert_eq!(status, 400);
@@ -2704,7 +2701,6 @@ mod r4677000_patches_by_reader {
                 }
             }
         }
-        // An unverified token reads as none: the route stays open and the limit holds.
         let (status, _, _) = get_as(&app, "/api/stats/cards", Some("not-a-token")).await;
         assert_eq!(status, 200);
         let (status, _, _) =
@@ -2787,7 +2783,6 @@ mod r4677000_patches_by_reader {
         }
         let (_, anyone_headers, anyone_page) = get_public(&app, "/api/stats/cards").await;
         assert!(names(&anyone_page).len() < names(&dev_page).len());
-        // What anyone was answered never stands in for the dev account's.
         let (_, dev_headers, dev_again) = get_as(&app, "/api/stats/cards", Some(DEV_TOKEN)).await;
         assert_eq!(names(&dev_again), names(&dev_page));
 
@@ -3534,7 +3529,6 @@ mod r3950000_play_rate {
         let a = card(&random, "core-001");
         assert_eq!(a["games"], json!(40));
         assert_eq!(a["playRate"].as_f64(), Some(0.25));
-        // Every mode counts all 80 holding decks, and the play rate is still 10 of 40 seen.
         let (_, _, all) = get_public(&app, "/api/stats/cards?source=live").await;
         let a = card(&all, "core-001");
         assert_eq!(a["games"], json!(80));
@@ -4205,7 +4199,6 @@ mod r3049000_the_win_rate_snapshot {
         let card = find(&data["cards"], "id", &json!("core-001")).expect("core-001 is listed");
         assert_eq!(card["games"], json!(row.games));
         assert_eq!(card["winRate"], json!(0.5));
-        // The kept table stays until a load writes it again.
         insert_records(&app, records("late", "live", 10)).await;
         assert_eq!(match_win_rates(&app).await, snapshot);
     }
@@ -5293,7 +5286,6 @@ mod r4676000_extended_stats {
         // An ability used with an option reads by the option, not by the ability's words.
         assert_eq!(activated[1]["label"], json!("deal damage"));
         assert_eq!(activated[2]["label"], json!("opponent discards"));
-        // Never using it is no choice to read the others against, nor one with a tier.
         assert_eq!((&activated[0]["tier"], &activated[0]["adjustedWinRate"]), (&Value::Null, &Value::Null));
         let rate = |at: usize| activated[at]["adjustedWinRate"].as_f64().expect("a rate");
         assert!(rate(1) > 0.5 && rate(2) < 0.5, "{activated:?}");
@@ -5305,7 +5297,6 @@ mod r4676000_extended_stats {
             activated[0]["label"],
             json!("Discover a ({spellCost}) Cost Spell and fuse it with a Scout Mine or Scout Trap")
         );
-        // An ability the card no longer has keeps its row, under its id.
         assert_eq!(activated[1]["label"], json!("retired"));
         assert!(activated[0].get("options").is_none());
 
@@ -6724,7 +6715,6 @@ mod r5245000_kept_while_they_refresh {
         assert_eq!(loads.load(Ordering::SeqCst), 1);
     }
 
-    /// A failed refresh keeps the held figures: that read and the next answer them, the next retrying.
     #[tokio::test(start_paused = true)]
     async fn r5245000_a_failed_refresh_keeps_the_held_figures_and_the_next_read_loads_again() {
         let app = test_app().await;

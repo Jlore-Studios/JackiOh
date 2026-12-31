@@ -189,7 +189,6 @@ mod tests {
     #[test]
     fn r9023000_in_hand_it_counts_the_plays_it_then_shuffles_in_an_earlier_one_among_them() {
         let shown = |n: usize| format!("every card you've played this game {{{n}}}");
-        // A full hand burns some of what the draw takes.
         let cheaper = |s: &Scenario| {
             let piles = ["library", "graveyard"].into_iter().flat_map(|pile| s.pile(P1, pile));
             piles.chain(s.hand(P1)).filter(|card| card.cost_mod != 0).count()

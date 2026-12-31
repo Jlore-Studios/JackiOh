@@ -73,7 +73,9 @@ fn fold_options(replay: &PracticeReplay) -> Result<CreateGameOptions, String> {
     Ok(CreateGameOptions {
         seed: replay.config.seed.clone(),
         decks: setup.decks.clone(),
-        handicaps: Some(setup.handicaps.clone()),
+        // R10376000: Jlore Jlards takes none, not even an empty one.
+        handicaps: setup.jlards.is_none().then(|| setup.handicaps.clone()),
+        jlards: setup.jlards,
         dealt: setup.dealt.clone(),
         last_boards: setup.last_boards.clone(),
         deck_marks: setup.deck_marks.clone(),

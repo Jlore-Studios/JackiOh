@@ -887,7 +887,6 @@ describe("R3351000 the living game's shared shed order", () => {
     const h = harness();
     settled(h);
     for (const stage of [SHED_LOOPS, SHED_STILL, SHED_MOTES, SHED_AURAS, SHED_FACES]) shedTo(h, stage);
-    // Past the last stage nothing more sheds.
     h.frameEvery(40, trip);
     expect(h.director.shedLevel()).toBe(SHED_FACES);
 
@@ -895,7 +894,6 @@ describe("R3351000 the living game's shared shed order", () => {
       recoverOne(h);
       expect(h.director.shedLevel()).toBe(stage);
     }
-    // Full again, healthy frames change nothing.
     recoverOne(h);
     expect(h.director.shedLevel()).toBe(SHED_FULL);
     expect(h.director.capacity()).toBe(FX_PARTICLE_CAP);
@@ -949,7 +947,6 @@ describe("R3351000 the living game's shared shed order", () => {
     const h = harness();
     settled(h);
     for (const stage of [SHED_LOOPS, SHED_STILL, SHED_MOTES, SHED_AURAS, SHED_FACES]) shedTo(h, stage);
-    // Past the last stage nothing more sheds.
     h.frameEvery(40, trip);
     expect(h.director.shedLevel()).toBe(SHED_FACES);
 
@@ -1035,7 +1032,6 @@ describe("R3674000 a slow moment sheds within it", () => {
     h.frameEvery(slow, FX_ADAPT_MOMENT_WINDOW);
     expect(h.director.capacity()).toBe(halved(FX_PARTICLE_CAP));
     expect(h.director.shedLevel()).toBe(2);
-    // Healthy windows still recover one stage at a time.
     h.frameEvery(FX_ADAPT_DISPLAY_MAX_MS, FX_ADAPT_WINDOW * FX_ADAPT_RECOVER_WINDOWS);
     expect(h.director.shedLevel()).toBe(1);
   });
@@ -1107,7 +1103,6 @@ describe("R5390000 a quiet board is sampled too", () => {
       expect(h.director.shedLevel()).toBe(stage);
       expect(h.frames.pending()).toBe(0);
     }
-    // Past the last stage nothing more sheds.
     window(h, timers, 40, trip + 1);
     expect(h.director.shedLevel()).toBe(SHED_FACES);
 
@@ -1120,7 +1115,6 @@ describe("R5390000 a quiet board is sampled too", () => {
       expect(h.director.shedLevel()).toBe(stage);
     }
     expect(h.director.capacity()).toBe(FX_PARTICLE_CAP);
-    // Full again, healthy windows change nothing.
     window(h, timers, 16);
     expect(h.director.shedLevel()).toBe(SHED_FULL);
   });

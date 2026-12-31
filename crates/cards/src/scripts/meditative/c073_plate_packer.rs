@@ -71,7 +71,6 @@ mod tests {
             "p2": { "hand": [FILLER] },
         }));
         s.play("core-069", json!({}));
-        // Recruited, so no Cry: no armor gain.
         if s.unit(PlayerId::P1, 1).is_some() {
             let unit = s.unit(PlayerId::P1, 1).expect("a recruit");
             if unit.def_id == PACKER {

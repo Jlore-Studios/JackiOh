@@ -163,7 +163,6 @@ async fn r9257000_eight_people_start_one_lobby() {
     }
     assert!(waiting(&app).await.is_empty());
 
-    // One in it cannot queue again; the ninth waits, and may leave.
     let (status, body) = ask(&app, "POST", QUEUE, &people[0]).await;
     assert_eq!((status, &body["error"]["code"]), (409, &json!("already_in_match")), "{body}");
     assert_eq!(ask(&app, "POST", QUEUE, &people[8]).await.0, 200);
@@ -237,7 +236,6 @@ async fn r9257000_no_bot_fills_a_lobby_while_ladder_bots_is_off_or_too_few_are_f
         assert!(games(app).await.is_empty());
         assert_eq!(waiting(app).await, std::slice::from_ref(&who.id), "it waits on");
     }
-    // One more person fills the seat the six leave.
     let other = account(&few, 2, "Player").await;
     ticket(&few, &other.id, 1050.0, 0).await;
     sweep(&few).await.expect("a sweep");
@@ -397,7 +395,6 @@ async fn r9257000_at_the_cap_on_live_games_tickets_wait_for_the_next_sweep() {
     }
     assert!(bots.iter().all(|id| app.seats.of(id).is_none()));
 
-    // Each game that ends makes room for one of the two lobbies.
     for left in [vec![far.profile_id.clone()], Vec::new()] {
         fake_lock(&app).await.tables.battlegrounds.games.remove(0);
         sweep(&app).await.expect("a sweep");
@@ -737,7 +734,6 @@ async fn r9257003_the_leaderboard_pages_with_your_own_row() {
     for (who, n) in people.iter().zip(0_u32..) {
         rate(&app, &who.id, 1000.0 + f64::from(n / 3) / 3.0, RANK_PLACEMENT_GAMES + 1).await;
     }
-    // Neither is listed: one game short, and banned.
     rate(&app, &people[0].id, 3000.0, RANK_PLACEMENT_GAMES - 1).await;
     {
         let mut data = fake_lock(&app).await;
@@ -762,7 +758,6 @@ async fn r9257003_the_leaderboard_pages_with_your_own_row() {
     let shown: Vec<i64> = rows.iter().filter_map(|row| row["rating"].as_i64()).collect();
     assert!(shown.len() == listed && shown.is_sorted_by(|a, b| a >= b), "{shown:?}");
 
-    // The caller's own row comes with every page.
     let own = rows.iter().find(|row| row["profileId"] == json!(who.id)).expect("the caller");
     assert_eq!((&own["you"], &own["username"]), (&json!(true), &json!(who.name)));
     assert_eq!(rows.iter().filter(|row| row["you"] == json!(true)).count(), 1);
@@ -940,7 +935,6 @@ async fn r9257004_a_new_season_resets_people_and_bots_alike() {
     for row in &mut fake_lock(&app).await.tables.battlegrounds.ratings {
         (row.top_places, row.last_game_at, row.glicko.deviation) = (5, Some(7), 45.0);
     }
-    // Within a season nothing moves.
     open("v90.1.4").await;
     assert_eq!(rating_of(&app, &who.id).await.glicko.rating, 1400.0);
 

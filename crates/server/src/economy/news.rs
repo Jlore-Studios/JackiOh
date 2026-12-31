@@ -720,7 +720,6 @@ mod tests {
         assert!(live_at(&news, posted));
         assert!(live_at(&news, ends - 1));
         assert!(!live_at(&news, ends), "expired");
-        // The board leaves out an entry not yet posted and one past its days, claimed or not.
         let board = board(
             &[
                 entry("expired", posted - NEWS_TTL_DAYS * MS_PER_DAY, NewsReward::Jlore),

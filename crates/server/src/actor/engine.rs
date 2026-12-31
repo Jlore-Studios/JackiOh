@@ -95,6 +95,7 @@ pub fn create_game_args(
         win_rates,
         deck_sets: None,
         format,
+        jlards: None,
     }
 }
 
@@ -114,6 +115,7 @@ pub fn fold_args(setup: CreateGameArgs, log: Vec<Action>) -> FoldArgs {
         win_rates,
         deck_sets,
         format,
+        jlards,
     } = setup;
     FoldArgs {
         seed,
@@ -129,6 +131,7 @@ pub fn fold_args(setup: CreateGameArgs, log: Vec<Action>) -> FoldArgs {
         win_rates,
         deck_sets,
         format,
+        jlards,
     }
 }
 

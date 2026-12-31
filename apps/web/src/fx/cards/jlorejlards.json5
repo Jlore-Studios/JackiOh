@@ -1,0 +1,43 @@
+// Jlore Jlards' own cards' effects (§8.20; R2784000, tables.ts). A card cast on draw plays its `cast`.
+{
+  "jlorejlards-001": { cast: { motif: "mana", palette: "Hustle/ore" } }, // Copper
+  "jlorejlards-002": { cast: { motif: "mana", palette: "Physical/steel" } }, // Silver
+  "jlorejlards-003": { cast: { motif: "mana", palette: "Hustle/cash" } }, // Gold
+  "jlorejlards-004": { cast: { motif: "mana", palette: "Hustle/jade" } }, // Diamonds
+  "jlorejlards-005": { cast: { motif: "tally" } }, // Tix
+  "jlorejlards-006": { cast: { motif: "tally", palette: "Hustle/cash" } }, // Robux
+  "jlorejlards-007": { cast: { motif: "bless" } }, // Jlore
+  "jlorejlards-008": { cry: { motif: "bless" } }, // Novice Acolyte
+  "jlorejlards-009": { cry: { motif: "bless", palette: "Dark/shadow" } }, // Perish Priest
+  "jlorejlards-010": { cast: { motif: "mana" } }, // Prophet Injection
+  "jlorejlards-011": { death: { motif: "bless" } }, // Mythmaker
+  "jlorejlards-012": { cast: { motif: "bless" } }, // Pomegranate
+  "jlorejlards-013": { cast: { motif: "tithe" } }, // Cursed Pig
+  "jlorejlards-014": { cast: { motif: "deal", palette: "Hustle/cash" } }, // Market
+  "jlorejlards-015": { cry: { motif: "deal", palette: "Hustle/cash" } }, // Big Spenda
+  "jlorejlards-016": { cast: { motif: "tally", palette: "Hustle/jade" } }, // Careful Investment
+  "jlorejlards-017": { cast: { motif: "seal" } }, // ISDA Agreement
+  "jlorejlards-018": { cast: { motif: "flight", palette: "Hustle/cash" } }, // Express Shipping
+  "jlorejlards-019": { cast: { motif: "bless" } }, // Miracle Prep
+  "jlorejlards-020": { cast: { motif: "bind", palette: "Dark/shadow" } }, // Blackout
+  "jlorejlards-021": { cast: { motif: "transmute", palette: "Physical/steel" } }, // Simple Refining
+  "jlorejlards-022": { cast: { motif: "transmute", palette: "Hustle/jade" } }, // Advanced Refining
+  "jlorejlards-023": { cry: { motif: "tithe", palette: "Hustle/cash" } }, // Daylight Salesman
+  "jlorejlards-024": { cry: { motif: "offering", palette: "Dark/shadow" } }, // Moonlight Salesman
+  "jlorejlards-025": { cry: { motif: "tally", palette: "Physical/steel" } }, // Day Trader
+  "jlorejlards-026": { cry: { motif: "mana", palette: "Hustle/ore" } }, // Goldoron
+  "jlorejlards-027": { cast: { motif: "send", palette: "Hustle/cash" } }, // Virtual Bank Robbery
+  "jlorejlards-028": { cry: { motif: "curse" } }, // Baby Witch
+  "jlorejlards-029": { cry: { motif: "transmute", palette: "Dark/curse" } }, // Mother Witch
+  "jlorejlards-030": { cry: { motif: "bless", palette: "Hustle/cash" } }, // Cult Recruiter
+  "jlorejlards-031": { cry: { motif: "tithe", palette: "Dark/shadow" } }, // Cult Leader
+  "jlorejlards-032": { cry: { motif: "tally" } }, // Kwzki Cultist
+  "jlorejlards-033": { cry: { motif: "recall" } }, // Harbinger
+  "jlorejlards-034": { death: { motif: "tally" } }, // Tilted Towers
+  "jlorejlards-035": { cast: { motif: "drain", palette: "Hustle/cash" } }, // Midnight Raid
+  "jlorejlards-036": { cast: { motif: "conjure", palette: "Hustle/cash" } }, // Ambush Bid
+  "jlorejlards-037": { cast: { motif: "curse" } }, // Clipped Wings
+  "jlorejlards-038": { cast: { motif: "bless" }, trigger: { motif: "bless" }, aura: { look: "holy", palette: "Hustle/cash", scope: "zone" } }, // Temple Marketplace
+  "jlorejlards-039": { cast: { motif: "bless" } }, // Prophesized Jlore
+  "jlorejlards-040": { cry: { motif: "flight" } }, // The Unconcerned Lion
+}

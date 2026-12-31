@@ -332,7 +332,6 @@ async fn r1305002_a_card_token_unlocks_a_chosen_card_once() {
     assert_eq!(rows[0].delta, 1);
     assert_eq!(rows[0].reason, "craft");
 
-    // Exactly once: the second redemption is refused and writes no row.
     let before = everything(&app).await;
     let (status, _, body) =
         call(&app, "POST", "/api/tokens/redeem-card", Some(&token), json!({ "cardId": cards[0] })).await;
@@ -751,7 +750,6 @@ async fn r2728000_a_legendary_token_refuses_a_mythic_an_owned_one_and_an_unowned
     .await
     .expect("the first buy");
 
-    // A Mythic, an owned Legendary, and an unowned card's: each 409.
     let before = everything(&app).await;
     for (cosmetic_id, card_id) in [
         ("foil-fixture-mythic", Some(cards[0].as_str())),
@@ -914,7 +912,6 @@ async fn r2378000_a_redemption_sent_past_the_waiting_ones_is_refused_at_once_and
 #[tokio::test]
 async fn r2655000_r2725001_a_token_refuses_an_unoffered_card_and_a_retired_full_art() {
     let (app, token) = setup().await;
-    // League of Losers is offered the versions and augments; Speciesist is not.
     let card = "classicplus-019".to_string();
     let bare = "core-002".to_string();
     own(&app, &[card.clone(), bare.clone()]).await;
@@ -974,7 +971,6 @@ async fn r3335002_no_token_buys_a_fleet_reward() {
     grant_item(&app, InventoryItem::CosmeticToken, "Epic", 1).await;
     grant_item(&app, InventoryItem::CosmeticToken, "Legendary", 1).await;
     let before = everything(&app).await;
-    // Fleet rewards, the capstone and the Jlorious Starship: each a 400.
     for cosmetic in [
         "starship-livery-hazard",
         "card-back-stinkyscape",
@@ -1027,7 +1023,6 @@ async fn r2715000_r2725002_an_epic_token_buys_the_default_animated_level_unless_
     assert_eq!(status, 409, "{answer}");
     assert_eq!(everything(&app).await, before);
 
-    // An Epic token buys it on an owned card.
     let (status, answer) =
         redeem(json!({ "token": "Epic", "cosmeticId": VERSION_ANIMATED_ID, "cardId": card })).await;
     assert_eq!(status, 200, "{answer}");

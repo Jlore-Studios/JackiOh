@@ -634,7 +634,6 @@ mod tests {
         assert_eq!(cosmetic_payouts(&fill.grants), vec![cycle_step(0), cycle_step(1)]);
     }
 
-    /// R1310003: a fill names its bar `card` or `cosmetic`; any other is no bar.
     #[test]
     fn r1310003_a_fill_names_its_bar_card_or_cosmetic() {
         assert_eq!(BarKind::named("card"), Some(BarKind::Card));

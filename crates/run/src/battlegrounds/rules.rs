@@ -14,6 +14,7 @@ use super::content::{
     BgRule, BgSelect, BgTiers, BgTribe, BgTrigger, BgWho,
 };
 use super::grow::held_at;
+use super::puzzle::Fixed;
 use super::shop::{held_passives, slots_at};
 use super::{BgCard, BgFind, BgFindTo, BgLater, BgMeal, BgSeat, BgStanding, BgState, BgWorn};
 use crate::config::{
@@ -29,6 +30,8 @@ pub(super) struct Table<'a> {
     streams: BTreeMap<Stream, Rng>,
     /// How deep the running effect is inside others (`BG_NESTED_MAX`).
     nested: i32,
+    /// A puzzle's shop, which draws nothing: what each refresh and each fused copy's find shows (R9971001).
+    pub(super) fixed: Option<Fixed>,
 }
 
 /// What a step draws from. Each is a stream of its own, so what one seat is dealt says nothing of another's, nor of
@@ -93,6 +96,7 @@ impl<'a> Table<'a> {
             state,
             content,
             nested: 0,
+            fixed: None,
         }
     }
 
@@ -106,6 +110,11 @@ impl<'a> Table<'a> {
         self.streams
             .entry(stream)
             .or_insert_with(|| Rng::new(&format!("{}-{tail}", stream.label()), 0))
+    }
+
+    /// Whether this step has drawn anything.
+    pub(super) fn drew(&self) -> bool {
+        !self.streams.is_empty()
     }
 
     pub(super) fn seat(&self, seat: usize) -> &BgSeat {
@@ -333,6 +342,7 @@ impl<'a> Table<'a> {
             _ => None,
         };
         let beside = |step: isize| next_to(own, place?, step);
+        let nearest = |step: isize| nearest(self.content, own, place?, step);
         let named: Vec<&BgCard> = match select.who {
             BgWho::This => this(own, scene).into_iter().collect(),
             BgWho::Target => scene
@@ -345,8 +355,8 @@ impl<'a> Table<'a> {
                 .and_then(|uid| card_of(own, uid))
                 .into_iter()
                 .collect(),
-            BgWho::Left => beside(-1).into_iter().collect(),
-            BgWho::Right => beside(1).into_iter().collect(),
+            BgWho::Left => nearest(-1).into_iter().collect(),
+            BgWho::Right => nearest(1).into_iter().collect(),
             BgWho::Adjacent => beside(-1).into_iter().chain(beside(1)).collect(),
             BgWho::Board => standing(self.content, own).collect(),
             BgWho::Others => standing(self.content, own)
@@ -370,7 +380,7 @@ impl<'a> Table<'a> {
             }
             BgWho::TargetRight => scene
                 .target
-                .and_then(|uid| right_of(own, uid))
+                .and_then(|uid| right_of(self.content, own, uid))
                 .into_iter()
                 .collect(),
         };
@@ -768,6 +778,11 @@ impl<'a> Table<'a> {
             };
             ids.push(id);
         }
+        self.show_find(seat, &ids);
+    }
+
+    /// A find of the cards `ids`.
+    pub(super) fn show_find(&mut self, seat: usize, ids: &[String]) {
         if ids.is_empty() {
             return;
         }
@@ -992,7 +1007,8 @@ pub(super) fn fits(content: &BgContent, own: &BgSeat, card: &BgCard, filter: &Bg
             .lane
             .is_none_or(|lane| lane_of(&own.board, card.uid).is_some_and(|at| at as i32 + 1 == lane))
         && filter.right.is_none_or(|tribe| {
-            right_of(own, card.uid).is_some_and(|right| tribes_of(content, own, right).contains(&tribe))
+            right_of(content, own, card.uid)
+                .is_some_and(|right| tribes_of(content, own, right).contains(&tribe))
         })
         && !(filter.in_shop && traded_for(content, own, unit.tier).next().is_none())
 }
@@ -1072,13 +1088,19 @@ fn next_to(own: &BgSeat, place: Place, step: isize) -> Option<&BgCard> {
     Place { at, ..place }.on(own)
 }
 
+/// The nearest Unit on that side of `place`, in its row, past the lanes that hold none (R9948002).
+fn nearest<'s>(content: &BgContent, own: &'s BgSeat, place: Place, step: isize) -> Option<&'s BgCard> {
+    (1..BG_LANES as isize)
+        .find_map(|far| next_to(own, place, step * far).filter(|card| content.units.contains_key(&card.id)))
+}
+
 /// The leftmost Unit that would fight.
 pub(super) fn leftmost<'s>(content: &'s BgContent, own: &'s BgSeat) -> Option<&'s BgCard> {
     standing(content, own).find(|card| card.dormant == 0)
 }
 
-fn right_of(own: &BgSeat, uid: u32) -> Option<&BgCard> {
-    next_to(own, place_of(own, uid)?, 1)
+fn right_of<'s>(content: &BgContent, own: &'s BgSeat, uid: u32) -> Option<&'s BgCard> {
+    nearest(content, own, place_of(own, uid)?, 1)
 }
 
 /// R9948000: whether the backrow takes this Unit: Flexible does it, and Flying, as in the card game (R3543000).
@@ -1174,10 +1196,17 @@ pub(super) fn rules_of<'a>(content: &'a BgContent, own: &BgSeat, source: &Source
     .unwrap_or_default()
 }
 
-/// Whether what `source` aims at for `on` stands in the shop.
-pub(super) fn aims_at_the_shop(content: &BgContent, own: &BgSeat, source: &Source, on: BgTrigger) -> bool {
-    let mut rules = rules_of(content, own, source).iter();
-    rules.any(|rule| rule.on == on && rule.in_shop)
+/// Which Units the rules of `source` for `on` are aimed at, and whether those are the shop's; `None` when none is aimed.
+pub(super) fn aim_of<'c>(
+    content: &'c BgContent,
+    own: &BgSeat,
+    source: &Source,
+    on: BgTrigger,
+) -> Option<(&'c BgFilter, bool)> {
+    rules_of(content, own, source)
+        .iter()
+        .filter(|rule| rule.on == on)
+        .find_map(|rule| Some((rule.target.as_ref()?, rule.in_shop)))
 }
 
 /// The Units the rules of `source` for `on` may be aimed at, never itself; `None` when none of them is aimed. They
@@ -1188,10 +1217,7 @@ pub(super) fn targets_of(
     source: &Source,
     on: BgTrigger,
 ) -> Option<Vec<u32>> {
-    let (filter, in_shop) = rules_of(content, own, source)
-        .iter()
-        .filter(|rule| rule.on == on)
-        .find_map(|rule| Some((rule.target.as_ref()?, rule.in_shop)))?;
+    let (filter, in_shop) = aim_of(content, own, source, on)?;
     let shown = own.shop.units.iter().filter(|card| card.kept.is_none());
     let (board, shop) = if in_shop {
         (None, Some(shown))

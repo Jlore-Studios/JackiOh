@@ -6,10 +6,10 @@ use super::content::{
     BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger, copies_to_fuse,
 };
 use super::grow::held_at;
+use super::puzzle::Fixed;
 use super::rules::{
-    Place, Source, Stream, Table, aims_at_the_shop, backrow_full, backrow_radiant, card_mut, card_of,
-    fielded_of, gain_keyword, is_flexible, keywords_of, place_of, standing, targets_of, traded_for,
-    tribes_of,
+    Place, Source, Stream, Table, aim_of, backrow_full, backrow_radiant, card_mut, card_of, fielded_of,
+    gain_keyword, is_flexible, keywords_of, place_of, standing, targets_of, traded_for, tribes_of,
 };
 use super::{BgCard, BgFind, BgFindTo, BgSeat, BgSeen, BgShop, BgState, BgWorn};
 use crate::config::{
@@ -77,6 +77,42 @@ pub(super) fn gained_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> (i3
             (card.attack + fed.0, card.health + fed.1),
             |(attack, health), standing| (attack + standing.attack, health + standing.health),
         )
+}
+
+/// How a shop is dealt under some passives.
+pub(super) struct Dealt {
+    pub(super) units: i32,
+    /// What each Unit has more.
+    pub(super) attack: i32,
+    pub(super) health: i32,
+    /// `BgPassive::SharedTribe`.
+    pub(super) shared: Option<i32>,
+    /// `BgPassive::TierAbove`.
+    pub(super) above: bool,
+}
+
+pub(super) fn dealt_at(held: &[BgPassive], tier: i32) -> Dealt {
+    let mut dealt = Dealt {
+        units: BG_SHOP_UNITS[tier as usize - 1],
+        attack: 0,
+        health: 0,
+        shared: None,
+        above: false,
+    };
+    for passive in held {
+        match passive {
+            BgPassive::ShopUnits { n } => dealt.units += n,
+            BgPassive::ShopBuff { attack, health } => {
+                dealt.attack += attack;
+                dealt.health += health;
+            }
+            BgPassive::SharedTribe { less } => dealt.shared = Some(*less),
+            BgPassive::TierAbove => dealt.above = true,
+            _ => {}
+        }
+    }
+    dealt.units = dealt.units.max(1);
+    dealt
 }
 
 /// What `own` pays for a card of its shop.
@@ -246,7 +282,12 @@ const NO_LANE: &str = "There is no such lane.";
 const CLOSED_SLOT: &str = "That backrow slot opens at a higher tavern tier.";
 
 /// R9948000: why the Unit `card` cannot stand on `to`, whatever is there now but for how many Units stand behind.
-fn stand_refusal(content: &BgContent, own: &BgSeat, card: &BgCard, to: Place) -> Option<&'static str> {
+pub(super) fn stand_refusal(
+    content: &BgContent,
+    own: &BgSeat,
+    card: &BgCard,
+    to: Place,
+) -> Option<&'static str> {
     if !to.behind {
         None
     } else if to.at >= slots_at(own.tier) {
@@ -259,7 +300,7 @@ fn stand_refusal(content: &BgContent, own: &BgSeat, card: &BgCard, to: Place) ->
 }
 
 /// R9948000: why no other Unit may come to stand behind.
-fn crowd_refusal(content: &BgContent, own: &BgSeat, to: Place) -> Option<String> {
+pub(super) fn crowd_refusal(content: &BgContent, own: &BgSeat, to: Place) -> Option<String> {
     let n = BG_BACKROW_UNITS;
     (to.behind && backrow_full(content, own)).then(|| format!("Only {n} Units fit in your backrow."))
 }
@@ -271,6 +312,64 @@ fn slot_of(lane: i32) -> Option<Place> {
         ..place
     };
     Place::numbered(lane).filter(|place| !place.behind).map(behind)
+}
+
+/// What a player is told of the kind of Unit an aimed card wants, when it is not any.
+pub(super) struct Wanted {
+    pub(super) pick: String,
+    pub(super) none: String,
+}
+
+/// R10354000: read off the rule's own filter.
+pub(super) fn wanted_of(filter: &BgFilter) -> Option<Wanted> {
+    let (pick, none) = match *filter {
+        BgFilter { cry: true, .. } => (
+            "Pick one of your Units with a Cry.".into(),
+            "You have no Unit with a Cry.".into(),
+        ),
+        BgFilter { text: true, .. } => (
+            "Pick one of your Units that has text.".into(),
+            "You have no Unit that has text.".into(),
+        ),
+        BgFilter { tribal: true, .. } => (
+            "Pick one of your Units that has a tribe.".into(),
+            "You have no Unit that has a tribe.".into(),
+        ),
+        BgFilter { in_shop: true, .. } => (
+            "Pick one of your Units of the tier of a Unit in the shop, or higher.".into(),
+            "You have no Unit of the tier of a Unit in the shop, or higher.".into(),
+        ),
+        BgFilter {
+            tribe: Some(tribe),
+            right: Some(right),
+            ..
+        } => (
+            format!("Pick one of your {tribe:?} Units with a {right:?} Unit to its right."),
+            format!("You have no {tribe:?} Unit with a {right:?} Unit to its right."),
+        ),
+        BgFilter {
+            tribe: Some(tribe), ..
+        } => (
+            format!("Pick one of your {tribe:?} Units."),
+            format!("You have no {tribe:?} Unit."),
+        ),
+        BgFilter {
+            tier_max: Some(tier),
+            plain: true,
+            ..
+        } => (
+            format!("Pick one of your Units of Tier {tier} or lower that isn't Radiant."),
+            format!("You have no Unit of Tier {tier} or lower that isn't Radiant."),
+        ),
+        BgFilter {
+            tier_max: Some(tier), ..
+        } => (
+            format!("Pick one of your Units of Tier {tier} or lower."),
+            format!("You have no Unit of Tier {tier} or lower."),
+        ),
+        _ => return None,
+    };
+    Some(Wanted { pick, none })
 }
 
 fn poor(price: i32) -> String {
@@ -310,7 +409,7 @@ impl Table<'_> {
     }
 
     /// `take` for the shop, which counts it as offered.
-    fn offer(&mut self, seat: usize, id: &str) -> BgCard {
+    pub(super) fn offer(&mut self, seat: usize, id: &str) -> BgCard {
         self.seen(seat, id, |seen| seen.offers += 1);
         self.take(seat, id)
     }
@@ -372,30 +471,25 @@ impl Table<'_> {
             }
             return;
         }
-        let held = passives(self.content, self.seat(seat));
-        let mut size = BG_SHOP_UNITS[self.seat(seat).tier as usize - 1];
-        let (mut attack, mut health) = (0, 0);
-        let mut shared = None;
-        for passive in &held {
-            match passive {
-                BgPassive::ShopUnits { n } => size += n,
-                BgPassive::ShopBuff {
-                    attack: more,
-                    health: longer,
-                } => {
-                    attack += more;
-                    health += longer;
-                }
-                BgPassive::SharedTribe { less } => shared = Some(*less),
-                _ => {}
-            }
+        if let Some(offer) = self.fixed.as_mut().and_then(Fixed::refreshed) {
+            // Beside what the player keeps.
+            self.seat_mut(seat).shop = shop;
+            self.show_offer(seat, &offer);
+            return;
         }
+        let Dealt {
+            units: size,
+            attack,
+            health,
+            shared,
+            above,
+        } = dealt_at(&passives(self.content, self.seat(seat)), self.seat(seat).tier);
         // A kept Unit that a find holds comes back to its place.
         let finds = self.seat(seat).finds.iter().flat_map(|find| &find.options);
         let away = finds.filter(|card| card.kept.is_some()).count();
-        let size = (size.max(1) as usize).saturating_sub(away);
+        let size = (size as usize).saturating_sub(away);
         while shop.units.len() < size {
-            let tiers = if held.contains(&BgPassive::TierAbove) && shop.units.len() + 1 == size {
+            let tiers = if above && shop.units.len() + 1 == size {
                 BgTiers::Above(1)
             } else {
                 BgTiers::Tavern
@@ -654,18 +748,24 @@ impl Table<'_> {
         on: BgTrigger,
         target: Option<u32>,
     ) -> Result<Option<u32>, String> {
-        let Some(targets) = targets_of(self.content, self.seat(seat), source, on) else {
+        let own = self.seat(seat);
+        let aim = aim_of(self.content, own, source, on).zip(targets_of(self.content, own, source, on));
+        let Some(((filter, in_shop), targets)) = aim else {
             return Ok(None);
         };
+        let wanted = wanted_of(filter);
         match target {
             Some(uid) if targets.contains(&uid) => Ok(Some(uid)),
-            Some(_) => Err("That Unit cannot be chosen for this.".into()),
             None if targets.is_empty() && on == BgTrigger::Cry => Ok(None),
-            None if targets.is_empty() && aims_at_the_shop(self.content, self.seat(seat), source, on) => {
-                Err("The shop has no Unit to use this on.".into())
+            _ if targets.is_empty() && in_shop => Err("The shop has no Unit to use this on.".into()),
+            _ if targets.is_empty() => {
+                Err(wanted.map_or_else(|| "You have no Unit to use this on.".into(), |wanted| wanted.none))
             }
-            None if targets.is_empty() => Err("You have no Unit to use this on.".into()),
-            None => Err("Choose a Unit first.".into()),
+            Some(_) => Err(wanted.map_or_else(
+                || "That Unit cannot be chosen for this.".into(),
+                |wanted| wanted.pick,
+            )),
+            None => Err(wanted.map_or_else(|| "Choose a Unit first.".into(), |wanted| wanted.pick)),
         }
     }
 
@@ -745,7 +845,10 @@ impl Table<'_> {
             let _refused = self.run(seat, &source, BgTrigger::Cry, target, None);
         }
         self.fire(seat, BgTrigger::FriendPlayed, Some(uid));
-        if let Some(tier) = find_tier {
+        if let (Some(tier), Some(fixed)) = (find_tier, &mut self.fixed) {
+            let options = fixed.found(tier);
+            self.show_find(seat, &options);
+        } else if let Some(tier) = find_tier {
             let pick = BgPick {
                 kind: BgKind::Unit,
                 tiers: BgTiers::Exactly(tier),
@@ -855,6 +958,9 @@ impl Table<'_> {
 
     pub(super) fn refresh(&mut self, seat: usize) -> Result<(), String> {
         self.shop_open(seat)?;
+        if self.fixed.as_ref().is_some_and(Fixed::is_dealt_out) {
+            return Err("This puzzle has no other shop to show.".into());
+        }
         let price = refresh_price(self.content, self.seat(seat));
         let own = self.seat_mut(seat);
         if own.gold < price {

@@ -71,7 +71,6 @@ describe("R3407000 xxFreshJack's signature", () => {
     const [, second] = beatsOf([...freshJackCometFixture(view, "fj", "p1"), ...freshJackCometFixture(view, "fj", "p1")], view, D, [played("p1")]);
     expect(second).toBeNull();
     expect(beatsOf([prompt], view, D, [played("p1")])).toEqual([null]);
-    // Another Unit's announce is not his.
     expect(beatsOf(freshJackCometFixture(view, "x", "p1"), view, D, [{ ...played("p1"), instanceId: "x", defId: "core-004" }])).toEqual([null]);
   });
 

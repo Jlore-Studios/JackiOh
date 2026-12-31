@@ -819,7 +819,6 @@ describe("R639 your table", () => {
       await vi.dynamicImportSettled();
     });
     const table = screen.getByTestId(landingTestid.stats);
-    // The six stats this tally has, with the words each says.
     const lines: Record<string, string> = {
       "Old faithful": "played 9×",
       Unbreakable: "played 9×, never destroyed",
@@ -979,13 +978,11 @@ describe("R9367000 the home page draws no text about the game", () => {
       for (const words of STATIC_WORDS) expect(page.textContent, `${state}: ${words}`).not.toContain(words);
       expect(page.querySelector(`a[href="${paths.practice}"]`), `${state}: Practice`).toBeNull();
       expect(page.querySelector(`a[href="${paths.tutorial}"]`), `${state}: Tutorial`).toBeNull();
-      // The footer's own, and no second one in a link row.
       expect(page.querySelectorAll(`a[href="${paths.almanac}"]`), `${state}: Almanac`).toHaveLength(1);
       expect(page.querySelectorAll(`a[href="${paths.patchNotes}"]`), `${state}: Patch notes`).toHaveLength(1);
       expect(page.querySelector(".landing-hero")?.nextElementSibling, `${state}: below the hero`).toHaveClass("landing-floor");
     };
 
-    // Signed out, once the account is known to be nobody's.
     render(<LandingRoute />);
     await waitFor(() => {
       expect(landing()).toHaveAttribute("data-account", "anonymous");
@@ -993,7 +990,6 @@ describe("R9367000 the home page draws no text about the game", () => {
     none("signed out");
     cleanup();
 
-    // Loading, past the slow notice that offers Account.
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     signIn();
     serve("hang");

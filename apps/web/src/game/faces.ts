@@ -63,7 +63,7 @@ export function liveFace(info: CardInfo, card: CardView, facts: LiveFacts = {}, 
     locale,
   });
   if (answer.answer !== "face") throw new Error(`the face model answered ${answer.answer} for a card`);
-  return info.finish?.(answer.face) ?? answer.face;
+  return info.finish?.(answer.face, card) ?? answer.face;
 }
 
 /** The id the face model reads a card's words by: its own, or the one a mode gave its definition (R9952002). */

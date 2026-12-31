@@ -388,7 +388,6 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
             &refused(&state, &card, 3, &[&one.id, &two.id, &three.id], None),
             "tributes 2, no more"
         ));
-        // Not the chooser's unit.
         let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         assert!(says(
             &refused(&state, &card, 3, &[&one.id, &theirs.id], None),
@@ -732,7 +731,6 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
         assert_eq!(golem.map(|unit| unit.controller), Some(P2));
         assert_eq!(golem.map(|unit| unit.owner), Some(P1));
         assert!(after.players.p1.units[2].is_none());
-        // p1's play (p2's Sheepish answers it) lands on p2's side.
         assert!(matches_object(
             &of_type(&result.events, GameEventType::CardPlayed),
             &json!([{ "player": "p1", "instanceId": card.id }])

@@ -169,7 +169,6 @@ mod tests {
         let goliath = s.unit(P1, 1).unwrap().id;
         let victim = s.unit(P2, 1).unwrap().id;
         s.attack(&goliath, &victim);
-        // 7 + 3 into a 4/4 Human: 6 tramples over to the hero, not 3.
         s.expect_in_zone(&victim, "graveyard");
         assert_eq!(dealt(&s, &goliath, "hero-p2"), Some(6));
     }
@@ -361,7 +360,6 @@ mod tests {
         assert_eq!(dealt(&s, &vanilla, &white), Some(4));
         s.expect_in_zone(&white, "field");
         assert_eq!(s.card(&white).damage, 4);
-        // The same Human into the big Felinor: 4 + 3 and Poisonous, which destroys the 3/10.
         let mut s = white_felinor_game(true);
         let (vanilla, big) = (s.unit(P1, 1).unwrap().id, s.unit(P2, 2).unwrap().id);
         s.attack(&vanilla, &big);

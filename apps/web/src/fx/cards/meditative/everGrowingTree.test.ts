@@ -47,7 +47,6 @@ describe("R3405001 Ever Growing Tree's signature, cue by cue", () => {
       { kind: "burst", preset: NATURE.particle, at: tid(TGT, FOOT), delayMs: slam, count: 20, spread: "ring", power: 1, colors: NATURE.colors },
       { kind: "shake", trauma: ENTRANCE_TRAUMA.treeSprout, delayMs: slam },
     ]);
-    // With no lead the sapling rises at once.
     expect(treeSprout({ D, tgt: TGT, intensity: NORMAL })[0]).toMatchObject({ delayMs: 0, durationMs: D + 300 });
   });
 

@@ -1361,7 +1361,6 @@ mod r2990000_a_watchers_emotes {
     #[tokio::test(start_paused = true)]
     async fn blocks_for_a_spectator_emote_are_one_read_whatever_the_watchers() {
         let (w, vic, sender, other) = two_watching().await;
-        // Three more watchers: five in all, one of whom blocks the sender.
         let mut more = Vec::new();
         for (n, name) in [(16, "Pam"), (17, "Quin"), (18, "Rue")] {
             let extra = account(&w.app, n, name).await;

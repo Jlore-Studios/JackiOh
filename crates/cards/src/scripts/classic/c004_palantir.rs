@@ -711,7 +711,6 @@ mod tests {
                 assert_eq!(draws_by(s.events(), P1), 2);
             }
 
-            /// R7203003.
             #[test]
             fn r7203003_a_2_cost_spell_is_no_longer_stolen_or_counted() {
                 crate::register_all();
@@ -760,7 +759,6 @@ mod tests {
             }
         }
 
-        /// R767000.
         #[test]
         fn r3139000_r767000_the_script_kept_for_v0_5_11o_steals_a_1_cost_spell_and_ignores_a_2_cost_one() {
             for radiant in [false, true] {

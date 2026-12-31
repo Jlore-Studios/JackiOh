@@ -160,7 +160,6 @@ fn r923000_either_seat_uses_a_tool_on_either_turn_and_the_log_folds_with_the_fla
             "s2",
         ),
     );
-    // A tool's nonce dedupes like any action's.
     let again = reduce(&state, log.last().expect("a logged tool"));
     assert_eq!(again.error, None);
     assert_eq!(again.state, state);

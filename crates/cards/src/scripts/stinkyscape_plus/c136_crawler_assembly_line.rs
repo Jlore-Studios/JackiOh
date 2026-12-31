@@ -96,11 +96,9 @@ mod tests {
             let found = crawlers(&s);
             assert_eq!(found.iter().map(|(lane, _)| *lane).collect::<Vec<_>>(), vec![2], "the leftmost open zone (R64)");
             assert!(!found[0].1.radiant);
-            // The uses are spent: a second is refused, and the Crawler stands alone.
             assert_eq!(activations(&s), 0);
             s.expect_refused(|s| s.activate(ID, json!({ "ability": "assemble" })));
             assert_eq!(crawlers(&s).len(), USES as usize);
-            // It works again next turn.
             next_turn_of(&mut s, P1);
             assert_eq!(activations(&s), 1);
             s.activate(ID, json!({ "ability": "assemble" }));

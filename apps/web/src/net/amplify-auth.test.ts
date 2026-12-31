@@ -316,7 +316,6 @@ describe("Google and Roblox", () => {
     expect(await told({ status: 401, body: { code: "<a.b.c raw>" } })).toEqual([
       ["auth.provider_refused", { provider: "google", status: 401, code: "none" }],
     ]);
-    // Answered, with no session in it.
     expect(await told({ body: { user: USER } })).toEqual([
       ["auth.provider_refused", { provider: "google", status: 200, code: "none" }],
     ]);

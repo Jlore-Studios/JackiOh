@@ -2416,7 +2416,6 @@ mod tests {
                     assert!(CODE_ALPHABET.contains(character));
                 }
             }
-            // The rows name their problems, so one that reads as a code claims none.
             for row in &rows {
                 if row.canonical.is_some() {
                     assert_eq!(row.problem, None, "{}", row.name);
@@ -2439,7 +2438,6 @@ mod tests {
                 assert_eq!(reading.formatted, row.formatted, "{}", row.name);
                 assert_eq!(reading.characters, characters_of(&row.formatted), "{}", row.name);
                 assert_eq!(reading.problem, expected_problem(&row), "{}", row.name);
-                // "problem === null && characters.length === length"
                 assert_eq!(reading.complete, row.canonical.is_some(), "{}", row.name);
                 assert!(utf16_len(&reading.characters) <= FORMAT.length, "{}", row.name);
                 assert_eq!(

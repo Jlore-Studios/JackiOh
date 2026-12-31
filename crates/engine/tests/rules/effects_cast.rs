@@ -543,7 +543,6 @@ mod e12_casts_from_anywhere_r70_r453 {
         let asked = act(&state, body_of(&two, P1));
         let asked_round = act(&round, body_of(&two, P1));
         assert_eq!(hash_state(&asked_round), hash_state(&asked));
-        // Then its target, asked of the card as it will resolve (X on it now).
         assert_eq!(
             asked.pending.as_ref().map(|pending| pending.kind),
             Some(PromptKind::Target)

@@ -288,7 +288,7 @@
 }
 
 [lang="ja"] {
-  --font-display: "Alegreya", "Alegreya Fallback", "Hieroglyphs Fallback", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", "Source Han Serif JP", "Yu Mincho", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-display: "Alegreya", "Alegreya Fallback", "Hieroglyphs Fallback", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", "Source Han Serif JP", "Yu Mincho", "Yu Gothic", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --font-text: "Inter", "Inter Fallback", "Hieroglyphs Fallback", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic UI", Meiryo, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 

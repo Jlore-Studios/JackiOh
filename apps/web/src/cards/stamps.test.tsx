@@ -201,7 +201,6 @@ describe("R3013002 a card's stamp on its faces", () => {
     expect(held.cards(later)?.p2.stamps).toEqual({ "core-001": 3, "core-009": 1 });
     expect(held.current()?.p1.stamps).toBeUndefined();
 
-    // A replay page's cardLoadouts carry them the same way.
     const pages = createLoadoutsHolder();
     const page = pages.page({
       loadouts: { p1: seats.p1, p2: seats.p2 },

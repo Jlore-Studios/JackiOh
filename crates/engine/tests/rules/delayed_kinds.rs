@@ -210,7 +210,6 @@ mod b5_e27_your_hand_discarded_at_the_end_of_this_turn_or_your_next_r458 {
         let discarded = discarded_of(&events, P1);
         assert_eq!(discarded.len(), held);
         assert!(after.players.p1.hand.is_empty());
-        // p2 drew for their turn, discarding nothing.
         assert!(after.players.p2.hand.len() >= other);
     }
 

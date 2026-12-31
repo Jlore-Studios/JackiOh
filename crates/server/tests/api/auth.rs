@@ -592,7 +592,6 @@ mod r159_how_long_a_verified_email_stays_verified {
         assert!(h.auth.verify(&alice).await.expect("alice verifies").email_verified);
         assert_eq!(h.gotrue.lookups(), counts(&[(ALICE, 1)]));
 
-        // Per user id: Alice's yes says nothing about Bob.
         assert!(h.auth.verify(&bob).await.expect("bob verifies").email_verified);
         assert_eq!(h.gotrue.lookups(), counts(&[(ALICE, 1), (BOB, 1)]));
 
@@ -682,7 +681,6 @@ mod r159_how_long_a_verified_email_stays_verified {
         h.gotrue.answer_admin(|_| AdminReply::Missing);
         let alice = h.token_for(ALICE);
 
-        // A `missing` is not a yes: nothing cached, token refused.
         assert!(h.auth.verify(&alice).await.is_err());
         assert!(h.auth.verify(&alice).await.is_err());
         assert_eq!(h.gotrue.total(), 2);
@@ -704,7 +702,6 @@ mod r194_an_ended_sessions_access_token_is_refused_here_too {
         let h = with_sessions(|_| UserReply::Ended).await;
         let token = h.session_token_for(ALICE, "session-revoked");
 
-        // Only the provider knows the session is gone.
         assert!(h.auth.verify(&token).await.is_err());
         assert_eq!(h.gotrue.user_calls(), 1);
 
@@ -724,7 +721,6 @@ mod r194_an_ended_sessions_access_token_is_refused_here_too {
         assert_eq!(h.gotrue.user_calls(), 1);
         assert_eq!(h.gotrue.total(), 0);
 
-        // Signed out elsewhere. Inside the window the live answer still stands…
         h.gotrue.answer_user(|_| UserReply::Ended);
         h.clock.charge(1).await;
         assert_eq!(h.auth.verify(&token).await.expect("still remembered").user_id, ALICE);
@@ -945,7 +941,6 @@ mod r1443_username_sign_in {
         assert_eq!(body_of(&text)["session"]["accessToken"], json!("e2e-token-p1"));
         // The tag names the account: `Max#1` with p2's password is not p2.
         assert_eq!(sign_in(&app, "Max#1", "e2e-p2-password").await.0, 401);
-        // The name p1 gave up names nobody now.
         assert_eq!(sign_in(&app, "e2e_p1", "e2e-p1-password").await.0, 401);
     }
 
@@ -998,15 +993,12 @@ mod r1443_username_sign_in {
         for _ in 0..USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW {
             assert_eq!(sign_in_from(&app, "198.51.100.1", "e2e_p1", "wrong").await.0, 401);
         }
-        // The address is spent, whichever name it tries next and with the right password…
         let (status, text) = sign_in_from(&app, "198.51.100.1", "e2e_p2", "e2e-p2-password").await;
         assert_eq!(status, 429, "{text}");
         let wait = body_of(&text)["error"]["details"]["retryAfterMs"].as_i64().expect("R192's wait");
         assert!(wait > 0 && wait <= USERNAME_SIGN_IN_WINDOW_MS, "{wait}");
-        // …and so is the name, from any other address.
         let (status, _) = sign_in_from(&app, "198.51.100.2", "E2E_P1", "e2e-p1-password").await;
         assert_eq!(status, 429);
-        // Another name from another address is untouched.
         let (status, _) = sign_in_from(&app, "198.51.100.2", "e2e_p2", "e2e-p2-password").await;
         assert_eq!(status, 200);
 
@@ -1357,7 +1349,6 @@ mod api_auth_me_reports_the_callers_own_current_match {
 
         assert_eq!(read().await["currentSeriesId"], Value::Null, "premise: in no series");
 
-        // Between a series' games nobody is in a match.
         let trio = json!({
             "name": "t",
             "decks": [{ "name": "a", "cards": [] }, { "name": "b", "cards": [] }, { "name": "c", "cards": [] }],
@@ -1581,7 +1572,6 @@ mod r665_two_step_sign_in_an_account_with_an_authenticator_app_needs_an_aal2_tok
         assert_eq!(ok.user_id, ALICE);
         assert!(ok.email_verified);
 
-        // The aal1 token cannot read `/api/auth/me` either.
         let app = h.app().await;
         let aal1 = h.token_at(ALICE, "aal1", None);
         let (status, _, _) = call(&app, "GET", "/api/auth/me", Some(&aal1), Value::Null).await;
@@ -1762,7 +1752,6 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         assert!(auth.verify(&token).await.is_ok());
         assert_eq!(gotrue.jwks_calls(), 2);
 
-        // Past the cooldown the next request retries the endpoint once.
         clock.charge(JWKS_COOLDOWN_MS).await;
         assert!(auth.verify(&token).await.is_ok());
         assert_eq!(gotrue.jwks_calls(), 3);
@@ -1781,7 +1770,6 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         assert!(auth.verify(&token).await.is_ok());
         assert_eq!(gotrue.jwks_calls(), 2);
 
-        // Past the stale cap the last good set is no longer trusted.
         clock.charge(JWKS_STALE_MAX_MS).await;
         let before = gotrue.jwks_calls();
         assert!(auth.verify(&token).await.is_err());
@@ -1808,7 +1796,6 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         assert_eq!(gotrue.jwks_calls(), 2);
     }
 
-    /// R1144000: a refetch failing on the cap refuses the stale set.
     #[tokio::test]
     async fn r1144000_a_refetch_failing_on_the_cap_refuses_the_stale_set() {
         let (gotrue, clock, auth) = no_secret().await;
@@ -1828,15 +1815,12 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         gotrue.answer_jwks(JwksReply::Hang);
         let token = token_for(&gotrue, ALICE);
 
-        // One fetch in flight, not ten serialized ones.
         let bound = Duration::from_millis((JWKS_FETCH_TIMEOUT_MS * 3) as u64);
         let results = tokio::time::timeout(bound, join_all((0..10).map(|_| auth.verify(&token)).collect()))
             .await
             .expect("ten verifications finish together");
         assert_eq!(results.len(), 10);
-        // Nothing cached and no second tier: every one is refused…
         assert!(results.iter().all(|result| result.is_err()));
-        // …after exactly one fetch.
         assert_eq!(gotrue.jwks_calls(), 1);
     }
 
@@ -1849,7 +1833,6 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         // The fetching request hangs up while a second waits on it; the endpoint recovers.
         let fetching = tokio::time::timeout(Duration::from_millis(300), auth.verify(&token));
         let waiting = async {
-            // The hanging fetch has reached the route before it recovers.
             while gotrue.jwks_calls() < 1 {
                 tokio::task::yield_now().await;
             }
@@ -1880,7 +1863,6 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         assert!(auth.verify(&token_a).await.is_err());
         assert_eq!(gotrue.jwks_calls(), 2);
 
-        // …and the replacement key verifies, without another fetch.
         let token_b = token_for_as(&gotrue, ALICE, es256::TEST_ONLY_ES256_KID_B);
         assert_eq!(auth.verify(&token_b).await.expect("the new key verifies").user_id, ALICE);
         assert_eq!(gotrue.jwks_calls(), 2);
@@ -1947,7 +1929,6 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
         assert!(results.iter().all(Result::is_err));
         assert_eq!(h.gotrue.user_calls(), 2);
 
-        // An ended answer is never kept.
         assert!(h.auth.verify(&token).await.is_err());
         assert_eq!(h.gotrue.user_calls(), 3);
     }
@@ -2027,7 +2008,6 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
         // The checking request hangs up while a second waits on it; the provider recovers.
         let checking = tokio::time::timeout(hang_up, h.auth.verify(&token));
         let waiting = async {
-            // The hanging check has reached the provider before the second request joins it.
             while h.gotrue.user_calls() < 1 {
                 tokio::task::yield_now().await;
             }
@@ -2126,7 +2106,6 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
         // …and again on the key decoded with its set, with no fetch.
         assert!(auth.verify(&token_b).await.is_ok());
         assert_eq!(gotrue.jwks_calls(), 2);
-        // The set was replaced whole: the old kid is refused.
         assert!(auth.verify(&token_a).await.is_err());
         assert_eq!(gotrue.jwks_calls(), 2);
     }
@@ -2415,7 +2394,6 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         let token = h.token_for(ALICE);
         assert_eq!(h.auth.verify(&token).await.expect("an honest token verifies").user_id, ALICE);
         let app = h.app().await;
-        // Seed first: REST would create a pending profile.
         seed_alice(&app).await;
         assert_eq!(rest_status(&app, &token).await, 200);
         // 4404, not 4401: the token verified and only the match lookup failed.

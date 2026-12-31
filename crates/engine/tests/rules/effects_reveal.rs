@@ -39,7 +39,6 @@ mod r686_reveal {
         reveal_as(&mut state, &trap);
 
         assert_eq!(live(&state, &trap.id).revealed, Some(true));
-        // The opponent sees the face.
         assert!(matches_object(
             &backrow_seen_by(&state, P2, 0),
             &json!({ "faceDown": false, "defId": doom.id })

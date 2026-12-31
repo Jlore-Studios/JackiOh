@@ -179,7 +179,6 @@ mod r2201000_a_seat_that_cannot_lose {
             )),
             "the hit deals the 4 above the floor: {events:?}"
         );
-        // A hit that does not reach the floor is untouched.
         state.players[FLOORED].hero.health = 20;
         run_settled(&mut state, &[hit("enemyHero", 3)], OTHER);
         assert_eq!(health(&state, FLOORED), 17);

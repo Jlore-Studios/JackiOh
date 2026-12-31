@@ -46,7 +46,7 @@ async fn get(app: &Arc<App>, bearer: Option<&str>) -> (u16, Value) {
 fn r1313000_the_route_is_one_active_get() {
     let routes: Vec<(String, bool)> = app::ROUTES
         .iter()
-        .filter(|(_, path, _, _)| path.starts_with("/api/cosmetics"))
+        .filter(|(_, path, _, _)| *path == "/api/cosmetics")
         .map(|(method, path, auth, _)| (format!("{method} {path}"), matches!(auth, AuthLevel::Active)))
         .collect();
     assert_eq!(routes, vec![("GET /api/cosmetics".to_owned(), true)]);
@@ -289,4 +289,74 @@ async fn r2725000_r2940000_r2942000_r2943000_r2944000_r3017000_an_existing_accou
     }
     let (status, body) = get(&app, Some(OTHER_TOKEN)).await;
     assert_eq!((status, body), (200, json!({ "cards": [], "account": [] })));
+}
+
+const FAVORITES: &str = "/api/cosmetics/favorites";
+
+async fn put_favorites(app: &Arc<App>, body: Value) -> (u16, Value) {
+    let (status, _, answer) = call(app, "PUT", FAVORITES, Some(TOKEN), body).await;
+    (status, answer)
+}
+
+async fn read_favorites(app: &Arc<App>, bearer: &str) -> Value {
+    let (status, _, body) = call(app, "GET", FAVORITES, Some(bearer), Value::Null).await;
+    assert_eq!(status, 200, "{body}");
+    body["favorites"].clone()
+}
+
+#[tokio::test]
+async fn r10043000_favorites_are_saved_and_read_back() {
+    let app = test_app().await;
+    let profile = profile_id_of(&app, USER).await;
+    own(&app, &profile, None, "portrait-gary").await;
+    // No setting was ever saved, so there is no row yet.
+    assert_eq!(read_favorites(&app, TOKEN).await, json!({}));
+
+    let heroes = json!(["portrait-gary", "portrait-vanilla"]);
+    let (status, body) = put_favorites(&app, json!({ "kind": "portrait", "ids": heroes })).await;
+    assert_eq!((status, body), (200, json!({ "kind": "portrait", "ids": heroes })));
+    let tables = json!(["table-felt", "table-wood"]);
+    assert_eq!(put_favorites(&app, json!({ "kind": "table", "ids": tables })).await.0, 200);
+    assert_eq!(read_favorites(&app, TOKEN).await, json!({ "portrait": heroes, "table": tables }));
+    assert_eq!(read_favorites(&app, OTHER_TOKEN).await, json!({}), "another account's");
+
+    // A kind's list is replaced whole, and an empty one clears it.
+    assert_eq!(put_favorites(&app, json!({ "kind": "table", "ids": ["table-wood"] })).await.0, 200);
+    assert_eq!(put_favorites(&app, json!({ "kind": "portrait", "ids": [] })).await.0, 200);
+    assert_eq!(read_favorites(&app, TOKEN).await, json!({ "table": ["table-wood"] }));
+}
+
+#[tokio::test]
+async fn r10043000_an_unowned_favorite_is_refused_and_nothing_is_written() {
+    let app = test_app().await;
+    assert_eq!(put_favorites(&app, json!({ "kind": "cardBack", "ids": ["card-back-lacquer"] })).await.0, 200);
+    let (status, body) = put_favorites(
+        &app,
+        json!({ "kind": "cardBack", "ids": ["card-back-starfield", "card-back-nebula"] }),
+    )
+    .await;
+    assert_eq!(status, 400);
+    assert_eq!(body["error"]["message"], "\"cardBack\" is a cosmetic this account does not own");
+    assert_eq!(read_favorites(&app, TOKEN).await, json!({ "cardBack": ["card-back-lacquer"] }));
+    let (status, _, _) = call(&app, "PUT", FAVORITES, None, json!({ "kind": "table", "ids": [] })).await;
+    assert_eq!(status, 401);
+}
+
+#[tokio::test]
+async fn r10043000_another_kind_or_a_repeat_is_400() {
+    let app = test_app().await;
+    for body in [
+        json!({ "kind": "table", "ids": ["field-rain"] }),
+        json!({ "kind": "table", "ids": ["table-felt", "table-felt"] }),
+        json!({ "kind": "table", "ids": ["table-nobody"] }),
+        json!({ "kind": "table", "ids": "table-felt" }),
+        json!({ "kind": "table", "ids": [1] }),
+        json!({ "kind": "table" }),
+        json!({ "kind": "foil", "ids": [] }),
+        json!({ "kind": "profilePicture", "ids": [] }),
+        json!({ "ids": [] }),
+    ] {
+        assert_eq!(put_favorites(&app, body.clone()).await.0, 400, "{body}");
+    }
+    assert_eq!(read_favorites(&app, TOKEN).await, json!({}));
 }

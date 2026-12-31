@@ -155,7 +155,6 @@ mod tests {
                 s.expect_refused(|s| s.activate(ID, at(friend)));
                 assert_eq!(s.card(friend).damage, 0, "radiant {radiant}");
             }
-            // The enemy Unit is still a legal aim.
             let enemy = s.unit_at(P2, 1).id;
             s.activate(ID, at(&enemy));
             assert_eq!(hits(s.last_events()), vec![(enemy, DAMAGE)], "radiant {radiant}");

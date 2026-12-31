@@ -358,7 +358,6 @@ fn r7599000_ground_truth_leaves_the_cards_it_showed_seen_and_a_later_draw_unseen
         "the spy reveals the hand"
     );
     s.play(first_in_hand(&s, P1, BLANK).as_str(), json!({}));
-    // The spy leaves the field.
     for slot in s.state_mut().players[P1].units.iter_mut() {
         if slot
             .as_ref()
@@ -402,20 +401,17 @@ fn r7599000_a_seen_card_that_leaves_the_hand_any_way_is_unseen_when_it_comes_bac
             .any(|seen| seen == id)
     };
 
-    // Discarded, then bounced back.
     move_card(&mut s, &theirs[1], OffFieldZone::Graveyard);
     assert!(!seen(&s, &theirs[1]));
     move_card(&mut s, &theirs[1], OffFieldZone::Hand);
     assert!(s.hand(P2).iter().any(|card| card.id == theirs[1]));
     assert!(!seen(&s, &theirs[1]), "back in the hand, it is a card back");
-    // Shuffled into the deck.
     move_card(&mut s, &theirs[2], OffFieldZone::Library);
     assert!(!seen(&s, &theirs[2]));
     // Stolen: in p1's own hand it is p1's card, and none of p1's hand is seen.
     steal(&mut s, &theirs[3], P1);
     assert!(!seen(&s, &theirs[3]));
     assert_eq!(s.state().players[P1].revealed_hand_cards, None);
-    // Played.
     s.end_turn();
     s.play(theirs[0].as_str(), json!({}));
     assert!(!seen(&s, &theirs[0]));
@@ -444,7 +440,6 @@ fn r7599000_a_seen_card_shows_its_buff_and_cost_now_and_its_events_read() {
     let theirs = hand_ids(s.state(), P2);
     s.play(first_in_hand(&s, P1, LOOK).as_str(), json!({}));
     s.answer(json!([]));
-    // The second PAWN leaves and comes back: unseen.
     move_card(&mut s, &theirs[1], OffFieldZone::Graveyard);
     move_card(&mut s, &theirs[1], OffFieldZone::Hand);
     for id in &theirs {

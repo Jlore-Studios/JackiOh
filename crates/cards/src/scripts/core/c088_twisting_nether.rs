@@ -61,7 +61,6 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    // Inert fixtures: their only text is a Cry, which `field` never fires.
     const GARY: &str = "core-004";
     const RENO: &str = "core-053";
 

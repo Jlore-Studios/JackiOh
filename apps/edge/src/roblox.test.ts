@@ -84,8 +84,8 @@ describe("R9324004 a Roblox player's profile, for Amplify", () => {
 
   it("R9324004 gives a player one address every time, which their id alone does not tell", async () => {
     const address = await placeholderAddress("12345", "a key");
-    expect(address).toMatch(/^12345\.[0-9a-f]{32}@/u);
-    expect(address.endsWith(`@${AUTH_PLACEHOLDER_EMAIL_DOMAIN}`)).toBe(true);
+    // The server reads the id back out of this one (`auth::amplify::roblox_id_of`).
+    expect(address).toBe(`12345.918ae45de9effd0bd82bb6ab33f19bf9@${AUTH_PLACEHOLDER_EMAIL_DOMAIN}`);
     expect(AUTH_PLACEHOLDER_EMAIL_DOMAIN).toMatch(/\.invalid$/u);
     expect(await placeholderAddress("12345", "a key")).toBe(address);
     expect(await placeholderAddress("12345", "another key")).not.toBe(address);
@@ -142,7 +142,6 @@ describe("R9324004 a Roblox player's profile, for Amplify", () => {
     }
     await expectLimited(await askWith("junk-a-last", "203.0.113.21"));
     expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS);
-    // Another address still has its own allowance.
     expect((await askWith("junk-a-last", "203.0.113.22")).status).toBe(401);
     expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS + 1);
   });
@@ -160,7 +159,6 @@ describe("R9324004 a Roblox player's profile, for Amplify", () => {
     expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS);
     expect(answers.filter(({ status }) => status === 401)).toHaveLength(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS);
     for (const limited of answers.filter(({ status }) => status !== 401)) await expectLimited(limited);
-    // The refusals count on once the burst is over.
     await expectLimited(await askWith("junk-f-last", "203.0.113.29"));
     expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS);
   });

@@ -464,7 +464,6 @@ describe("R194 /purchases reads with the session", () => {
 
     const sent = server.calls.length;
     fireEvent.click(screen.getByTestId(purchasesTestid.retry("card-packs")));
-    // With the session cleared, Try again fails again at once, having asked the server nothing.
     expect(await screen.findByTestId(purchasesTestid.loadError("card-packs"), undefined, SLOW)).toBeInTheDocument();
     expect(server.calls).toHaveLength(sent);
     expect(screen.queryByTestId(purchasesTestid.signIn)).toBeNull();

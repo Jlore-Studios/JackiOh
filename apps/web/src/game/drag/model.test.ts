@@ -580,7 +580,6 @@ describe("R7760023 a hand card's Disenchant, dropped on the viewer's Graveyard",
     expect(plan?.dropTestids.has(DISENCHANT_DROP_TESTID)).toBe(false);
     if (plan === null) throw new Error("no plan");
     expect(resolveDrop(view(), [S1_PLAY], plan, GRAVEYARD)).toEqual({ interaction: IDLE });
-    // Another card's disenchant offers this one nothing.
     expect(planDrag(view(), [{ type: "disenchant", instanceId: "h1" }], IDLE, hand("s1"))).toBeNull();
   });
 
@@ -608,7 +607,6 @@ describe("R7760023 a hand card's Disenchant, dropped on the viewer's Graveyard",
     const refused = planDrag(refusing(), [], IDLE, hand("s1"));
     if (refused === null) throw new Error("no plan");
     expect(withDisenchantGlow(NO_HIGHLIGHT, refused, refused.lifted)).toBe(NO_HIGHLIGHT);
-    // A Trade's lift lights no Graveyard.
     const traded = planDrag(view(), [{ type: "trade", instanceId: "s1" }], IDLE, hand("s1"));
     if (traded === null) throw new Error("no plan");
     expect(withDisenchantGlow(NO_HIGHLIGHT, traded, traded.lifted)).toBe(NO_HIGHLIGHT);

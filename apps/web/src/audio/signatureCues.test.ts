@@ -301,7 +301,6 @@ describe("R3400001 R3405001 the signature sounds", () => {
     expect(signatureCues(played("traininggrounds-037", { formerId: "old" }))).toEqual([]);
     expect(signatureCues(summoned("traininggrounds-038", { formerId: "old" }))).toEqual([]);
     expect(signatureCues(summoned("traininggrounds-038", { row: "backrow" }))).toEqual([]);
-    // Other cards, and other events of the forty, sound nothing more.
     expect(signatureCues(played("core-002"))).toEqual([]);
     expect(signatureCues(summoned("core-004"))).toEqual([]);
     expect(signatureCues({ type: "addedToHand", player: "p1", instanceId: "x", defId: "traininggrounds-040" })).toEqual([]);
@@ -421,7 +420,6 @@ describe("R3407001 Stinkyscape's signature sounds", () => {
         expect(signatureCues(event), `${defId} ${event.type}`).toEqual([]);
       }
     }
-    // Other events of the 23 sound nothing more.
     expect(signatureCues({ type: "addedToHand", player: "p1", instanceId: "x", defId: "stinkyscape-153" })).toEqual([]);
   });
 

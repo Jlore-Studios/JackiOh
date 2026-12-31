@@ -93,6 +93,28 @@ describe("Log: told from its steps", () => {
     expect(screen.getByTestId(testid.logLive)).toHaveTextContent(texts().at(-1) ?? "");
   });
 
+  it("R10354002 of the step on the board, only what the board has begun to show is told", () => {
+    const events = views[1]?.events ?? [];
+    const step = (begun?: LogSteps["begun"]): LogSteps => ({ views, at: 1, ...(begun === undefined ? {} : { begun }) });
+    const { rerender } = render(log(1, step(new Set())));
+    expect(texts()).toHaveLength(2);
+    rerender(log(1, step(new Set(events.slice(0, 1)))));
+    expect(texts()).toHaveLength(3);
+    rerender(log(1, step(new Set(events.slice(1)))));
+    expect(texts()).toHaveLength(4);
+    rerender(log(1, step()));
+    expect(texts()).toHaveLength(4);
+  });
+
+  it("#10354 a list of a hundred lines has room for their numbers", () => {
+    render(log(1, { views, at: STEPS - 1 }));
+    const digits = (): string => screen.getByTestId(testid.log).style.getPropertyValue("--log-digits");
+    expect(digits()).toBe("2");
+    cleanup();
+    render(log(1, { views: [...views, ...views], at: 2 * STEPS - 1 }));
+    expect(digits()).toBe("3");
+  });
+
   it("R10337000 a match's log, with no steps, joins its windows and says where it could not", () => {
     const { rerender } = render(log(1, null));
     rerender(log(STEPS - 1, null));

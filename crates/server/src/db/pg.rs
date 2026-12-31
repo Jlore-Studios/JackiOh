@@ -12,7 +12,7 @@
 //! 3. `src/db/fake.rs` is the behavioral specification (`tests/store/contract.rs` runs both stores);
 //!    `KNOWN DIVERGENCES` at the bottom lists where they cannot agree.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::{Deref, DerefMut};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -352,8 +352,8 @@ fn trio_or_null(value: Option<&Value>) -> Result<Option<FrozenTrio>, StoreError>
     }
 }
 
-/// `tickets.mode` and `matches.room_mode` both carry `check (... in ('bo1', 'bo3', 'random'))`.
-const QUEUE_MODES: &[&str] = &["bo1", "bo3", "random"];
+/// `tickets.mode`, `matches.mode` and `matches.room_mode` each carry a check of these (0008, 0023, 0147).
+const QUEUE_MODES: &[&str] = &["bo1", "bo3", "random", "jlards"];
 
 fn queue_mode_of(value: &str) -> Result<QueueMode, StoreError> {
     if QUEUE_MODES.contains(&value) {
@@ -618,6 +618,9 @@ struct ProfileRow {
     random_rating: f64,
     random_rating_deviation: f64,
     random_rating_volatility: f64,
+    jlards_rating: f64,
+    jlards_rating_deviation: f64,
+    jlards_rating_volatility: f64,
     current_match_id: Option<String>,
     created_at: OffsetDateTime,
     email: Option<String>,
@@ -642,6 +645,9 @@ impl ProfileRow {
             random_rating: get(row, "random_rating")?,
             random_rating_deviation: get(row, "random_rating_deviation")?,
             random_rating_volatility: get(row, "random_rating_volatility")?,
+            jlards_rating: get(row, "jlards_rating")?,
+            jlards_rating_deviation: get(row, "jlards_rating_deviation")?,
+            jlards_rating_volatility: get(row, "jlards_rating_volatility")?,
             current_match_id: uuid_text_or_null(row, "current_match_id")?,
             created_at: get(row, "created_at")?,
             email: get(row, "email")?,
@@ -659,7 +665,8 @@ impl ProfileRow {
 macro_rules! profile_columns {
     () => {
         "p.id, p.kind, p.status, p.rating, p.rating_deviation, p.rating_volatility,
-  p.random_rating, p.random_rating_deviation, p.random_rating_volatility, p.current_match_id, p.created_at, u.email, p.username_base, p.username_key, p.username_tag,
+  p.random_rating, p.random_rating_deviation, p.random_rating_volatility,
+  p.jlards_rating, p.jlards_rating_deviation, p.jlards_rating_volatility, p.current_match_id, p.created_at, u.email, p.username_base, p.username_key, p.username_tag,
   p.username_changed_at, p.username_prompted, p.picture, p.frame"
     };
 }
@@ -700,6 +707,10 @@ fn to_profile(row: ProfileRow) -> Result<Profile, StoreError> {
         random_rating: row.random_rating,
         random_rating_deviation: row.random_rating_deviation,
         random_rating_volatility: row.random_rating_volatility,
+        // R10375000: the Jlore Jlards ladder's (migration 0147).
+        jlards_rating: row.jlards_rating,
+        jlards_rating_deviation: row.jlards_rating_deviation,
+        jlards_rating_volatility: row.jlards_rating_volatility,
         in_match_id: row.current_match_id,
         created_at: ms_of(row.created_at),
         picture: row.picture,
@@ -738,6 +749,7 @@ struct MatchDbRow {
     loadouts: Option<Value>,
     win_rates: Option<Value>,
     format: String,
+    jlards_edition: Option<i32>,
 }
 
 impl MatchDbRow {
@@ -771,6 +783,7 @@ impl MatchDbRow {
             loadouts: get(row, "loadouts")?,
             win_rates: get(row, "win_rates")?,
             format: get(row, "format")?,
+            jlards_edition: get(row, "jlards_edition")?,
         })
     }
 }
@@ -780,7 +793,7 @@ macro_rules! match_columns {
         "id, status, seed, p1_profile_id, p2_profile_id, p1_deck, p2_deck,
   catalog_version, turn_deadline_at, prompt_deadline_at, p1_disconnected_at, p2_disconnected_at,
   ceiling_at, created_at, ended_at, p1_last_board, p2_last_board, ranked, p1_portrait, p2_portrait,
-  mode, stake, p1_glitch_board, p2_glitch_board, final_hash, loadouts, win_rates, format"
+  mode, stake, p1_glitch_board, p2_glitch_board, final_hash, loadouts, win_rates, format, jlards_edition"
     };
 }
 
@@ -876,6 +889,13 @@ fn to_match(keys: &EngineKeys, row: MatchDbRow) -> Result<MatchRow, StoreError> 
         final_hash: row.final_hash,
         win_rates: win_rates_or_none(row.win_rates)?,
         format: format_played_of(&row.format)?,
+        jlards_edition: row
+            .jlards_edition
+            .map(|edition| {
+                u32::try_from(edition)
+                    .map_err(|_| StoreError::from(format!("matches.jlards_edition holds {edition}")))
+            })
+            .transpose()?,
     })
 }
 
@@ -1283,6 +1303,7 @@ fn to_tutorial(row: TutorialDbRow) -> TutorialProgressRow {
 struct PlayerSettingsDbRow {
     profile_id: String,
     groups: IndexMap<String, PlayerSettingsGroup>,
+    favorites: BTreeMap<String, Vec<String>>,
 }
 
 impl PlayerSettingsDbRow {
@@ -1290,13 +1311,14 @@ impl PlayerSettingsDbRow {
         Ok(PlayerSettingsDbRow {
             profile_id: uuid_text(row, "profile_id")?,
             groups: json_col(row, "groups")?,
+            favorites: json_col(row, "favorites")?,
         })
     }
 }
 
 macro_rules! player_settings_columns {
     () => {
-        "profile_id, groups"
+        "profile_id, groups, favorites"
     };
 }
 
@@ -1304,6 +1326,7 @@ fn to_player_settings(row: PlayerSettingsDbRow) -> PlayerSettingsRow {
     PlayerSettingsRow {
         profile_id: row.profile_id,
         groups: row.groups,
+        favorites: row.favorites,
     }
 }
 
@@ -1550,7 +1573,7 @@ fn to_season_rank(row: SeasonRankDbRow) -> SeasonRank {
     SeasonRank {
         season_id: row.season_id,
         profile_id: row.profile_id,
-        // `season_ranks_format_check` (0076) pins the column to the two ladders.
+        // `season_ranks_format_check` (0147) pins the column to the ladders.
         format: Ladder::from_literal(&row.format).unwrap_or_default(),
         games: row.games,
         wins: row.wins,
@@ -1751,7 +1774,7 @@ fn to_rated_game(row: RatedGameDbRow) -> Result<RatedGameRow, StoreError> {
     Ok(RatedGameRow {
         id: row.id,
         kind: from_literal(&row.kind)?,
-        // `rated_games_format_check` (0076) pins the column to the two ladders.
+        // `rated_games_format_check` (0147) pins the column to the ladders.
         format: Ladder::from_literal(&row.format).unwrap_or_default(),
         season_id: row.season_id,
         patch_version: row.patch_version,
@@ -2392,6 +2415,13 @@ pub async fn profiles_set_glicko(
                set random_rating = $2::double precision,
                    random_rating_deviation = $3::double precision,
                    random_rating_volatility = $4::double precision
+             where id = $1::uuid"
+        }
+        Ladder::Jlards => {
+            "update public.profiles
+               set jlards_rating = $2::double precision,
+                   jlards_rating_deviation = $3::double precision,
+                   jlards_rating_volatility = $4::double precision
              where id = $1::uuid"
         }
     };
@@ -3212,12 +3242,12 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
                turn_deadline_at, prompt_deadline_at, p1_disconnected_at, p2_disconnected_at,
                grace_deadline_at, ceiling_at, created_at, ended_at, p1_last_board, p2_last_board,
                p1_portrait, p2_portrait, mode, stake, ranked, started_at, last_seq, p1_glitch_board, p2_glitch_board,
-               loadouts, win_rates, format)
+               loadouts, win_rates, format, jlards_edition)
              values ($1::uuid, ",
             match_values!(),
             ", $21::boolean, ",
             ts!("$15"),
-            ", 0, $24::jsonb, $25::jsonb, $26::jsonb, $27::jsonb, $28::text)"
+            ", 0, $24::jsonb, $25::jsonb, $26::jsonb, $27::jsonb, $28::text, $29::integer)"
         )
     } else {
         concat!(
@@ -3250,7 +3280,7 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
              p1_portrait = $19::text, p2_portrait = $20::text, ranked = $21::boolean,
              mode = $22::text, stake = $23::smallint,
              p1_glitch_board = $24::jsonb, p2_glitch_board = $25::jsonb, loadouts = $26::jsonb,
-             win_rates = $27::jsonb, format = $28::text
+             win_rates = $27::jsonb, format = $28::text, jlards_edition = $29::integer
            where id = $1::uuid"
         )
     };
@@ -3317,6 +3347,10 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
         // R3049000: the game's kept win-rate snapshot (0085), null when handed none.
         .bind(json_or_null(&m.win_rates)?)
         .bind(format_played_text(m.format))
+        .bind(
+            m.jlards_edition
+                .map(|edition| i32::try_from(edition).unwrap_or(i32::MAX)),
+        )
         .execute(&mut **t)
         .await
         .map_err(db_error)?;
@@ -3325,7 +3359,7 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
 
 /// R1834006: a row per person's seat of a match that froze loadouts, off `matches.loadouts` by the seat's
 /// index; a bot's seat and a deleted account's (a null profile) join no person, and a seat a bot token
-/// drove (`automated`, written only when true) is left out (R8803000).
+/// drove (`automated`, written only when true) is left out (R8803000), as is a Jlore Jlards game (R10375002).
 pub async fn matches_loadout_samples(t: &mut PgTx<'_>, since: i64) -> Result<Vec<LoadoutSample>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(concat!(
@@ -3334,7 +3368,7 @@ pub async fn matches_loadout_samples(t: &mut PgTx<'_>, since: i64) -> Result<Vec
            from public.matches m
            cross join lateral (values (0, m.p1_profile_id), (1, m.p2_profile_id)) as s(seat, profile_id)
            join public.profiles p on p.id = s.profile_id and p.kind = 'human'
-          where m.loadouts is not null and m.status <> 'open'
+          where m.loadouts is not null and m.status <> 'open' and m.jlards_edition is null
             and (m.loadouts -> s.seat -> 'automated') is distinct from 'true'::jsonb
             and m.created_at >= ",
         ts!("$1"),
@@ -4175,6 +4209,7 @@ pub const REPLAYS_PAGE_OPEN_SQL: &str = concat!(
     " m.p2_disconnected_at, m.ceiling_at, m.created_at, m.ended_at, m.p1_last_board,",
     " m.p2_last_board, m.ranked, m.p1_portrait, m.p2_portrait, m.mode, m.stake,",
     " m.p1_glitch_board, m.p2_glitch_board, m.final_hash, m.loadouts, m.win_rates, m.format,",
+    " m.jlards_edition,",
     " m.room_code, m.room_mode,",
     " (select count(*) from public.match_actions a where a.match_id = m.id) as actions,",
     " (select t.mode from public.tickets t where t.match_id = m.id",
@@ -5300,6 +5335,40 @@ pub async fn player_settings_merge(
     })
 }
 
+/// R10043000: one kind's favorites, over the stored ones, under the profile row lock `app.merge_player_settings`
+/// takes too, so neither makes the row while the other does.
+pub async fn player_settings_set_favorites(
+    t: &mut PgTx<'_>,
+    profile_id: &str,
+    kind: &str,
+    ids: &[String],
+    at: i64,
+) -> Result<(), StoreError> {
+    run_as(t, Some(profile_id)).await?;
+    sqlx::query("select 1 from public.profiles where id = $1::uuid for update")
+        .bind(profile_id)
+        .execute(&mut **t)
+        .await
+        .map_err(db_error)?;
+    sqlx::query(concat!(
+        "insert into public.player_settings as held (profile_id, groups, favorites, created_at, updated_at)
+         values ($1::uuid, '{}'::jsonb, jsonb_build_object($2::text, to_jsonb($3::text[])), ",
+        ts!("$4"),
+        ", ",
+        ts!("$4"),
+        ") on conflict (profile_id) do update
+              set favorites = held.favorites || excluded.favorites, updated_at = excluded.updated_at"
+    ))
+    .bind(profile_id)
+    .bind(kind)
+    .bind(ids)
+    .bind(at)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    Ok(())
+}
+
 // Last boards (C+ #29, R417, R565): no `app.*` function; the one rule, "replace", is the primary key.
 
 pub async fn last_boards_get(
@@ -5671,6 +5740,8 @@ pub async fn game_records_unfiled(
         "select m.id from public.matches m",
         " where m.status = 'over'",
         " and m.final_hash is not null",
+        // R10375002: a Jlore Jlards game leaves no record.
+        " and m.jlards_edition is null",
         " and m.ended_at >= ",
         ts!("$1"),
         " and m.ended_at < ",
@@ -7487,13 +7558,16 @@ pub async fn ranked_create_season(t: &mut PgTx<'_>, season: &Season) -> Result<b
 /// `public.profiles`, so the join needs no liveness check.
 pub async fn ranked_rated_players(t: &mut PgTx<'_>, ladder: Ladder) -> Result<Vec<ResetPlayer>, StoreError> {
     run_as(t, None).await?;
-    // R2778000: the triple on `ladder`; a rated game on either ladder makes a rated player.
+    // R2778000: the triple on `ladder`; a rated game on any ladder makes a rated player.
     let rows = sqlx::query(
         "select p.id,
-                case when $1::text = 'random' then p.random_rating else p.rating end as rating,
-                case when $1::text = 'random' then p.random_rating_deviation
+                case $1::text when 'random' then p.random_rating when 'jlards' then p.jlards_rating
+                     else p.rating end as rating,
+                case $1::text when 'random' then p.random_rating_deviation
+                     when 'jlards' then p.jlards_rating_deviation
                      else p.rating_deviation end as rating_deviation,
-                case when $1::text = 'random' then p.random_rating_volatility
+                case $1::text when 'random' then p.random_rating_volatility
+                     when 'jlards' then p.jlards_rating_volatility
                      else p.rating_volatility end as rating_volatility
            from public.profiles p
           where exists (select 1 from public.rated_games g
@@ -7545,6 +7619,14 @@ pub async fn ranked_reset_ratings(
                  as c(id, rating, deviation, volatility)
               where p.id = c.id"
         }
+        Ladder::Jlards => {
+            "update public.profiles p
+                set jlards_rating = c.rating, jlards_rating_deviation = c.deviation,
+                    jlards_rating_volatility = c.volatility
+               from unnest($1::uuid[], $2::float8[], $3::float8[], $4::float8[])
+                 as c(id, rating, deviation, volatility)
+              where p.id = c.id"
+        }
     };
     sqlx::query(statement)
         .bind(
@@ -7584,10 +7666,11 @@ macro_rules! standings_from {
     () => {
         "select r.season_id, r.profile_id, r.format, r.games, r.wins, r.losses, r.draws, r.ladder,
                 r.floor, r.streak, r.peak_ladder, r.peak_jlorious, r.updated_at,
-                coalesce(b.rating, case when r.format = 'random' then p.random_rating else p.rating end)
-                  as rating,
+                coalesce(b.rating, case r.format when 'random' then p.random_rating
+                                                 when 'jlards' then p.jlards_rating
+                                                 else p.rating end) as rating,
                 p.kind,
-                p.status = 'banned' as banned,
+                (p.status = 'banned' or p.away) as banned,
                 h.profile_id is not null as hand_set
            from public.season_ranks r
            join public.profiles p on p.id = r.profile_id
@@ -7680,12 +7763,13 @@ pub async fn ranked_placed_counts(
                 count(*) filter (where q.rating = $3::float8) as level_a,
                 count(*) filter (where q.rating < $4::float8) as below_b,
                 count(*) filter (where q.rating = $4::float8) as level_b
-           from (select case when r.format = 'random' then p.random_rating else p.rating end as rating
+           from (select case r.format when 'random' then p.random_rating when 'jlards' then p.jlards_rating
+                                     else p.rating end as rating
                    from public.season_ranks r
                    join public.profiles p on p.id = r.profile_id
                   where r.season_id = $1::text and r.format = $2::text and r.ladder is not null
                     and r.profile_id <> all($5::uuid[])
-                    and p.kind <> 'bot' and p.status <> 'banned'
+                    and p.kind <> 'bot' and p.status <> 'banned' and not p.away
                     and not ($6::boolean and exists (
                           select 1 from public.hand_set_ratings h
                            where h.profile_id = r.profile_id and h.format = r.format))) q",
@@ -7746,7 +7830,8 @@ pub async fn ranked_ranks_of(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<S
            from public.season_ranks r
            join public.seasons s on s.id = r.season_id
           where r.profile_id = $1::uuid
-          order by s.started_at, r.season_id, r.format = 'random'",
+          order by s.started_at, r.season_id,
+                   case r.format when 'constructed' then 0 when 'random' then 1 else 2 end",
     )
     .bind(profile_id)
     .fetch_all(&mut **t)
@@ -7886,6 +7971,7 @@ fn to_bot_row(row: &PgRow) -> Result<BotRow, StoreError> {
         retired_at: ms_or_null(get(row, "retired_at")?),
         rating: get::<Option<f64>>(row, "rating")?.unwrap_or(RATING_START),
         random_rating: get::<Option<f64>>(row, "random_rating")?.unwrap_or(RATING_START),
+        jlards_rating: get::<Option<f64>>(row, "jlards_rating")?.unwrap_or(RATING_START),
         in_match_id: uuid_text_or_null(row, "current_match_id")?,
         grinding: get(row, "grinding")?,
         grind_wins: get(row, "grind_wins")?,
@@ -7899,11 +7985,12 @@ macro_rules! bot_select {
         "select b.profile_id, b.strength, b.speed, b.persona, b.active_from_hour, b.active_hours,
                 b.decks, b.decks_catalog_version, b.trio, b.trio_catalog_version, b.retired_at,
                 b.grinding, b.grind_wins, b.cosmetics, p.created_at, p.current_match_id, r.rating,
-                a.rating as random_rating
+                a.rating as random_rating, j.rating as jlards_rating
            from public.bots b
            join public.profiles p on p.id = b.profile_id
            left join public.bot_ratings r on r.bot_id = b.profile_id::text and r.format = 'constructed'
-           left join public.bot_ratings a on a.bot_id = b.profile_id::text and a.format = 'random'"
+           left join public.bot_ratings a on a.bot_id = b.profile_id::text and a.format = 'random'
+           left join public.bot_ratings j on j.bot_id = b.profile_id::text and j.format = 'jlards'"
     };
 }
 
@@ -8002,11 +8089,11 @@ pub async fn bots_create(t: &mut PgTx<'_>, bot: &NewBot) -> Result<(), StoreErro
     .execute(&mut **t)
     .await
     .map_err(db_error)?;
-    // R2778000: the seed rating on both ladders.
+    // R2778000: the seed rating on every ladder.
     sqlx::query(
         "insert into public.bot_ratings (bot_id, format, rating, deviation, volatility, games, updated_at)
            select $1::text, f.format, $2::float8, $3::float8, $4::float8, 0, now()
-             from unnest(array['constructed', 'random']) as f(format)
+             from unnest(array['constructed', 'random', 'jlards']) as f(format)
            on conflict (bot_id, format) do update set
              rating = excluded.rating, deviation = excluded.deviation,
              volatility = excluded.volatility, games = excluded.games, updated_at = excluded.updated_at",
@@ -8856,7 +8943,7 @@ macro_rules! player_stats_list_public_sql {
          from public.player_stats ps
          join public.profiles p on p.id = ps.profile_id
          where ps.is_private = false
-           and p.status <> 'banned'",
+           and p.status <> 'banned' and not p.away",
             $(
                 "
            and (p.username_key || coalesce('#' || p.username_tag::text, '')) like ",
@@ -10279,7 +10366,7 @@ macro_rules! seek_fits {
                  -- R4019000: a banned account's open seeks pair with no one, until an unban.
                  and exists (
                    select 1 from public.profiles p
-                    where p.id = i.from_profile and p.status = 'active')"
+                    where p.id = i.from_profile and p.status = 'active' and not p.away)"
         )
     };
 }
@@ -11488,7 +11575,6 @@ mod tests {
                     let width = CARD_TALLIES_KEY_COLUMNS + TALLY_COLUMN_COUNT + if drills { 2 } else { 0 };
                     assert_eq!(selected(own), width, "{sql}");
                     assert_eq!(selected(rolled), width, "{sql}");
-                    // each branch keeps the sources, and with a list of patches the list, in `any(…)`
                     assert_eq!(
                         sql.matches("= any($").count(),
                         2 * (1 + usize::from(filters.patches)),

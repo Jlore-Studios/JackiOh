@@ -127,7 +127,6 @@ mod r2321000_a_count_kept_on_a_unit_rides_on_its_view {
 
         assert_eq!(tallies_seen(&s, P1, &counted), Some(vec![tally(FIELD_KEEPER, 2)]));
         assert_eq!(tallies_seen(&s, P2, &counted), Some(vec![tally(FIELD_KEEPER, 2)]));
-        // An uncounted Unit carries no key, never `[]`.
         assert_eq!(tallies_seen(&s, P1, &other), None);
         let enemy = s.unit(P2, 1).unwrap().id;
         assert_eq!(tallies_seen(&s, P1, &enemy), None);

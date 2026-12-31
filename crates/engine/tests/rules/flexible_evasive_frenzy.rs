@@ -150,7 +150,6 @@ mod r3543000_flexible {
             .backrow(P1, 2)
             .map(|unit| unit.id)
             .expect("no flexer in backrow lane 2");
-        // The 3/4 kills the 1/1 and lives with 1 damage.
         let prey = s.unit(P2, 1).expect("no prey in lane 1").id;
         s.attack(flexer.as_str(), prey.as_str());
         assert!(s.unit(P2, 1).is_none(), "the frail died");
@@ -159,7 +158,6 @@ mod r3543000_flexible {
         s.end_turn();
         s.attack(flexer.as_str(), "hero");
         s.expect_health(P2, HERO_HEALTH - 3);
-        // A grunt with no Flying may attack it there.
         s.end_turn();
         let hunter = s.unit(P2, 2).expect("no hunter in lane 2").id;
         assert!(
@@ -168,7 +166,6 @@ mod r3543000_flexible {
         );
         s.attack(hunter.as_str(), flexer.as_str());
         assert_eq!(damage_on(s.state(), &flexer), 2);
-        // It switches to Defense like a normal Unit.
         s.end_turn();
         s.switch_position(flexer.as_str());
         assert_eq!(
@@ -264,7 +261,6 @@ mod r3543000_flexible {
             .collect();
         assert!(kinds.contains(&KeywordKind::Flying), "{kinds:?}");
         assert!(!kinds.contains(&KeywordKind::Flexible), "{kinds:?}");
-        // A grunt still may not attack it there.
         let hunter = s.unit(P2, 1).expect("no hunter in lane 1").id;
         let refused = declare(s.state_mut(), &hunter, &id);
         assert!(
@@ -416,7 +412,6 @@ mod r10014000_flexible_field_spells {
         let health = s.state().players.p2.hero.health;
         s.end_turn();
         assert_eq!(s.state().players.p2.hero.health, health - 1);
-        // p2's Unit is offered no attack on it, and the hero stands open behind it.
         let grunt = s.unit_at(P2, 1).id;
         assert!(!offers(&s, P2, &grunt, &id));
         assert!(
@@ -485,7 +480,6 @@ mod r10014000_flexible_field_spells {
             s.unit(P1, 1)
                 .is_some_and(|card| lies_on_unit_zone(s.state(), &card))
         );
-        // One without Flexible reads no unit row.
         into(
             &mut s,
             json!({ "defId": PLAIN_FIELD, "lane": 5, "backrow": false }),
@@ -550,7 +544,6 @@ mod r3828000_flexible_is_a_unit_keyword {
                 .all(|event| enemy_unit_arrival(s.state(), P1, event).is_none()),
             "no arrival for its controller"
         );
-        // Counted as a Unit play.
         let by_type = s
             .state()
             .players
@@ -684,7 +677,6 @@ mod r3543002_evasive {
             .collect();
         assert!(!switches.contains(&id), "no switch to Defense is offered");
         s.expect_refused_with(|s| s.switch_position(id.as_str()), "Defense Position");
-        // Set to Defense, the state check switches it back.
         if let Some(card) = find_instance_mut(s.state_mut(), &id) {
             card.position = Some(Position::Def);
         }
@@ -777,7 +769,6 @@ mod r3543003_frenzy {
             s.card(frenzied.as_str()).exertion.attacked,
             "no kill frees nothing"
         );
-        // A hero hit is no kill either.
         let mut hero = board(
             "r3543003-hero",
             json!({ "field": [field_unit(FRENZIED, 1)] }),
@@ -822,7 +813,6 @@ mod r3543003_frenzy {
             !s.card(frenzied.as_str()).exertion.attacked,
             "the forced kill frees another attack"
         );
-        // An attacker dying with its target gets nothing.
         let mut last = board(
             "r3543003-mutual",
             json!({ "field": [field_unit(FRENZIED, 1)] }),

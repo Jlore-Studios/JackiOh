@@ -666,7 +666,7 @@ sentences:
   "Indestructible\nStart of turn: Vote you out if you Floated on your last turn.\nActivate: Allure a random enemy Unit and hand Unit.": "不可摧毀\n回合開始時：若你上回合有結餘法力，你被投票出局。\n啟動：隨機魅惑一個敵方單位和對方手牌中的一個單位。"
   "Indestructible, Immune to Spells\nAura: Shops sell Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} an enemy death; you +{creditBonus}%.": "不可摧毀，法術免疫\n光環：商店出售道具和Vainglorious牌。所有人每回合獲得{credits}信用點，每有敵人死亡獲得{killCredits}點；你額外+{creditBonus}%。"
   "Indestructible, Immune to Spells\nAura: Your shop sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a foe's death; you +{creditBonus}%.": "不可摧毀，法術免疫\n光環：你的商店出售道具和Vainglorious牌。所有人每回合獲得{credits}信用點，每有敵人死亡獲得{killCredits}點；你額外+{creditBonus}%。"
-  "Into a card: it gains the others' stats, keywords and effects. Together: they become one Fused token with all of them, cost capped at 4": "融合進一張牌：該牌獲得其餘牌的屬性、關鍵字和效果。彼此融合：成為一個擁有全部這些的融合衍生物，消耗最高為4"
+  "Into a card: it gains the others' stats, keywords and effects. Together: they become one Fused token with all of them, cost capped at 5": "融合進一張牌：該牌獲得其餘牌的屬性、關鍵字和效果。彼此融合：成為一個擁有全部這些的融合衍生物，消耗最高為5"
   "Its damage ignores Armor": "其傷害無視護甲"
   "KY Brainstorm": "KY腦力激盪"
   "Keywords": "關鍵字"

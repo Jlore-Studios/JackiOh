@@ -68,7 +68,6 @@ mod r80_the_named_end_of_the_library {
             })))],
             &mut make_context(&mut sink, None, by(P1)),
         );
-        // At the cap: nothing made or moved, the refusal reported.
         assert_eq!(sink.state.players.p1.library.len(), LIBRARY_CAP as usize);
         assert!(
             sink.events

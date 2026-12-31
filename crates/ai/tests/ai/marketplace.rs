@@ -42,6 +42,7 @@ fn priced_board(seed: &str, theirs: &str, price: i32) -> GameState {
         buffs: None,
         upgrades: None,
         tuning: None,
+        shop: None,
         glitch: None,
     };
     state.marketplace = Some(Marketplace {
@@ -54,7 +55,10 @@ fn priced_board(seed: &str, theirs: &str, price: i32) -> GameState {
 #[test]
 fn r1853004_a_market_buy_is_a_candidate_before_end_turn() {
     let state = board("ai-market-candidates", VANILLA);
-    let buy = ActionBody::MarketBuy { offer: 0 };
+    let buy = ActionBody::MarketBuy {
+        offer: 0,
+        radiant: None,
+    };
     assert!(is_legal(&state, AI, &buy));
     let candidates = candidate_actions(&state, AI, Prices::NONE);
     let at = candidates
@@ -127,7 +131,10 @@ const OVERPRICED: i32 = 1000;
 fn the_ai_keeps_its_credits_over_an_overpriced_offer() {
     let mut state = priced_board("ai-market-overpriced", VANILLA, OVERPRICED);
     state.players[AI].market_credits = Some(OVERPRICED);
-    let buy = ActionBody::MarketBuy { offer: 0 };
+    let buy = ActionBody::MarketBuy {
+        offer: 0,
+        radiant: None,
+    };
     assert!(is_legal(&state, AI, &buy), "setup: the AI can afford it");
     for k in ["ai-market-k1", "ai-market-k2", "ai-market-k3"] {
         let decision = decide(&state, AI, &mut ai_options(k, AI_BUDGET)).expect("a decision");
@@ -189,6 +196,7 @@ fn spice_board(seed: &str, mana: i32) -> GameState {
             buffs: None,
             upgrades: None,
             tuning: None,
+            shop: None,
             glitch: None,
         }],
         quotes: vec![jackioh_engine::ResourceQuote {
@@ -396,7 +404,6 @@ fn r7580003_the_seat_reads_its_own_lots_buffs_and_buys_exactly_them_and_none_of_
         seen.offers[0],
         state.marketplace.as_ref().expect("open").offers[1]
     );
-    // Their Buff never moves the decision.
     let mut plain = clone(&state);
     let theirs = &mut plain.marketplace.as_mut().expect("open").offers[0];
     (theirs.buffs, theirs.upgrades, theirs.tuning) = (None, None, None);
@@ -411,7 +418,14 @@ fn r7580003_the_seat_reads_its_own_lots_buffs_and_buys_exactly_them_and_none_of_
     for cursor in [0, 3] {
         let mut sim = redact(&state, AI);
         sim.rng_cursor += cursor;
-        let after = act(&sim, AI, ActionBody::MarketBuy { offer: 0 });
+        let after = act(
+            &sim,
+            AI,
+            ActionBody::MarketBuy {
+                offer: 0,
+                radiant: None,
+            },
+        );
         let bought = after.players[AI]
             .hand
             .iter()
@@ -425,5 +439,61 @@ fn r7580003_the_seat_reads_its_own_lots_buffs_and_buys_exactly_them_and_none_of_
             })
         );
         assert_eq!(after.rng_cursor, sim.rng_cursor, "no draw");
+    }
+}
+
+/// The Stinkyscape shop's contracts, dearest last (R10343017).
+const CONTRACTS: [&str; 4] = [
+    "stinkyscape-t-cheap-contract",
+    "stinkyscape-t-professional-contract",
+    "stinkyscape-t-elite-contract",
+    "stinkyscape-t-supreme-contract",
+];
+
+/// `board` with one more card in the AI's hand, for (0) as its buy leaves it.
+fn holding(def_id: &str) -> GameState {
+    let mut state = board("ai-market-contract", VANILLA);
+    let mut card = new_instance(&mut state, def_id, AI, Zone::Hand { player: AI });
+    card.cost_override = Some(0);
+    state.players[AI].hand.push(card);
+    state
+}
+
+#[test]
+fn r10343018_a_contract_in_hand_is_worth_the_least_card_it_may_give() {
+    let worth = CONTRACTS.map(|id| eval(&holding(id)));
+    for pair in worth.windows(2) {
+        assert!(pair[0] < pair[1], "a dearer contract is worth more: {worth:?}");
+    }
+    // The least card a Cheap Contract gives costs (0), as a plain (0) card already in hand does.
+    let trace = holding("stinkyscape-t-gellium");
+    assert!(worth[0] > eval(&board("ai-market-contract", VANILLA)));
+    assert!(worth[3] > eval(&trace));
+}
+
+#[test]
+fn r10343018_the_ai_buys_a_contract_with_the_credits_it_holds() {
+    let mut state = board("ai-market-buys-contract", VANILLA);
+    let market = state.marketplace.as_mut().expect("open");
+    let lot = market.offers.pop().expect("the AI's lot");
+    for (id, price) in CONTRACTS.into_iter().zip([18, 36, 60, 100]) {
+        market.offers.push(MarketOffer {
+            def_id: id.to_string(),
+            base: price,
+            price,
+            shop: Some(MarketShop::Stinkyscape),
+            ..lot.clone()
+        });
+    }
+    for k in ["ai-market-k1", "ai-market-k2"] {
+        let decision = decide(&state, AI, &mut ai_options(k, AI_BUDGET)).expect("a decision");
+        assert!(
+            decision
+                .line
+                .iter()
+                .any(|action| matches!(action, ActionBody::MarketBuy { .. })),
+            "{k}: {:?}",
+            decision.line
+        );
     }
 }

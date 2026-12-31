@@ -106,7 +106,6 @@ mod tests {
                 crate::register_all();
                 let mut s = draw_hinder(hinder_on_top("hinder-asks", false, None, &[P1_FILLER]));
 
-                // No question stops the draw.
                 assert_no_prompt(&s);
                 assert!(s.view(P2).pending.is_none());
                 s.expect_in_zone(P1_FILLER, "graveyard");
@@ -133,7 +132,6 @@ mod tests {
                 let s = draw_hinder(hinder_on_top("hinder-choice", false, None, &[P1_FILLER, P1_SECOND]));
 
                 assert_no_prompt(&s);
-                // The survivor and the next card.
                 assert_eq!(s.hand(P1).len(), 2);
                 assert!(def_ids(&s.hand(P1)).contains(&CONTROL.to_string()));
                 let grave = def_ids(&s.pile(P1, "graveyard"));
@@ -369,7 +367,6 @@ mod tests {
             let grave = def_ids(&state.players.p1.graveyard);
             assert_eq!(grave.iter().filter(|def_id| *def_id == HINDER).count(), 1);
             assert_eq!(grave.len(), 2);
-            // The draw repeated past the cast.
             assert_eq!(state.players.p1.hand.len() as i32, OPENING_DRAW[0]);
             assert_eq!(state.turn, 1);
 

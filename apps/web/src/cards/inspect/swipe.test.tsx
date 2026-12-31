@@ -817,10 +817,8 @@ describe("R2121000 a sheet closes on a swipe down", () => {
       press(button, START_Y);
       slowDragTo(button, SHORT);
     };
-    // Before any press, a click is the player's.
     expect(fireEvent.click(button, { detail: 1 })).toBe(true);
     expect(onTap).toHaveBeenCalledTimes(1);
-    // The click a spring-back lifts into goes nowhere, its default prevented.
     springBack();
     expect(fireEvent.click(button, { detail: 1 })).toBe(false);
     expect(onTap).toHaveBeenCalledTimes(1);

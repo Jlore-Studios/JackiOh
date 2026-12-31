@@ -73,7 +73,6 @@ describe("R7326002 the sign-in screen's one scrolling region", () => {
     expect(region).toContainElement(board as HTMLElement | null);
     expect(board).not.toHaveClass("one-screen__body");
     expect(region).toContainElement(screen.getByTestId(siteFooterTestid.root));
-    // The page header stays above it, out of the scroll.
     expect(region?.previousElementSibling).toHaveClass("screen-nav");
   });
 });

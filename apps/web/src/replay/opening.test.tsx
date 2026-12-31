@@ -171,7 +171,6 @@ describe("R768000 a result screen's way into a replay", () => {
     expect(getReplaySteps).toHaveBeenCalledTimes(1);
     expect(wait).not.toHaveBeenCalled();
 
-    // The same refusal after a 409 ends the asking there.
     vi.mocked(getReplaySteps)
       .mockReset()
       .mockRejectedValueOnce(new ApiRequestError(409, { code: "conflict", message: "this match has not finished" }))

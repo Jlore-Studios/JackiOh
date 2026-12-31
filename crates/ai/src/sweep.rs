@@ -12,11 +12,11 @@ use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::{
     AI_DIFFICULTY, ActionBody, CostOptions, DeckMark, Difficulty, GameEvent, GameState, OffFieldZone,
     PerPlayer, PerPlayerOpt, Phase, PlayerId, Rng, casts_on_draw, create_rng, effective_cost, find_instance,
-    legal_actions, opponent_of, zone_cards,
+    identity_of, legal_actions, opponent_of, zone_cards,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::config::{AI_EVAL, AI_GATE_BUDGET};
+use crate::config::{AI_EVAL, AI_GATE_BUDGET, AI_HELD_UNSUPPORTED, AI_HELD_WHILE_DOOMED, AI_LAST_RESORT};
 use crate::deck::{AiDeckBoost, AiDeckOptions, build_ai_deck};
 use crate::evaluate::{NextSwing, evaluate};
 use crate::gate::subject_seat_of;
@@ -401,9 +401,17 @@ fn to_fixed_1(x: f64) -> String {
     format!("{x:.1}")
 }
 
+/// R10405000: the AI keeps this card in hand by a hold list, so going unplayed is never held against it.
+fn held_on_purpose(def_id: &str) -> bool {
+    let card = identity_of(def_id);
+    AI_LAST_RESORT.contains(&card)
+        || AI_HELD_WHILE_DOOMED.contains(&card)
+        || AI_HELD_UNSUPPORTED.contains(&card)
+}
+
 /// In order: error: errors > 0; timeout: timeouts > 0; neverPlayed: playableTurns >= minAffordableTurns
-/// && plays === 0 (R2425000); selfHarm: evalDeltaCount >= minHarmPlays && mean evalDelta < selfHarmDelta;
-/// selfKill: losingPlays >= minLosingPlays.
+/// && plays === 0 (R2425000), no held card (R10405000); selfHarm: evalDeltaCount >= minHarmPlays && mean
+/// evalDelta < selfHarmDelta; selfKill: losingPlays >= minLosingPlays.
 pub fn sweep_flags(stats: &SweepStats) -> Vec<SweepFlag> {
     let mut flags = Vec::new();
     if stats.errors > 0 {
@@ -412,7 +420,10 @@ pub fn sweep_flags(stats: &SweepStats) -> Vec<SweepFlag> {
     if stats.timeouts > 0 {
         flags.push(SweepFlag::Timeout);
     }
-    if stats.playable_turns >= AI_SWEEP.min_affordable_turns && stats.plays == 0 {
+    if stats.playable_turns >= AI_SWEEP.min_affordable_turns
+        && stats.plays == 0
+        && !held_on_purpose(&stats.def_id)
+    {
         flags.push(SweepFlag::NeverPlayed);
     }
     if stats.eval_delta_count >= AI_SWEEP.min_harm_plays && mean(stats) < AI_SWEEP.self_harm_delta {
@@ -425,11 +436,14 @@ pub fn sweep_flags(stats: &SweepStats) -> Vec<SweepFlag> {
 }
 
 /// R390: the flags at half strength, which put a card at risk: `neverPlayed` when playable on
-/// minAffordableTurns turns (R2425000) and played at most once, `selfHarm` below half of selfHarmDelta,
-/// `selfKill` on one lost game (half minLosingPlays).
+/// minAffordableTurns turns (R2425000) and played at most once (no held card, R10405000),
+/// `selfHarm` below half of selfHarmDelta, `selfKill` on one lost game (half minLosingPlays).
 pub fn half_flags(stats: &SweepStats) -> Vec<SweepFlag> {
     let mut flags = Vec::new();
-    if stats.playable_turns >= AI_SWEEP.min_affordable_turns && stats.plays <= 1 {
+    if stats.playable_turns >= AI_SWEEP.min_affordable_turns
+        && stats.plays <= 1
+        && !held_on_purpose(&stats.def_id)
+    {
         flags.push(SweepFlag::NeverPlayed);
     }
     if stats.eval_delta_count > 0 && mean(stats) < AI_SWEEP.self_harm_delta / 2.0 {
@@ -1307,7 +1321,7 @@ fn no_play_odds(second: &SweepStats, other: &SweepStats) -> Option<f64> {
 }
 
 /// A card judged at every tier swept, on each face (#4466) over its own games: error and timeout over both
-/// passes, neverPlayed, selfHarm and selfKill over pass 2 alone (R390, R2425000, R601, R8416000).
+/// passes, neverPlayed, selfHarm and selfKill over pass 2 alone (R390, R2425000, R601, R8416000, R10405000).
 fn judge_card(def_id: &str, pass1: &[SweepResult], pass2: &[SweepPass2]) -> Vec<FaceJudgement> {
     let mut judged = Vec::new();
     for tier in tiers_of(pass1, pass2) {
@@ -1332,7 +1346,10 @@ fn judge_card(def_id: &str, pass1: &[SweepResult], pass2: &[SweepPass2]) -> Vec<
                 raised.push((flag, flag_detail(&both, flag, false)));
             }
             let mut spared = None;
-            if second.playable_turns >= AI_SWEEP.ban_affordable_turns && second.plays == 0 {
+            if second.playable_turns >= AI_SWEEP.ban_affordable_turns
+                && second.plays == 0
+                && !held_on_purpose(def_id)
+            {
                 let other = pass2_stats(pass2, def_id, tier, face.other());
                 match no_play_odds(&second, &other) {
                     Some(odds) if odds > AI_SWEEP.never_played_odds => {

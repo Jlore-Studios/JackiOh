@@ -1913,7 +1913,6 @@ describe("B33 starting renders the game with no HUD above the board", () => {
     visit("?seed=show1&difficulty=easy&deck=random&seat=p1");
     const host = routeHost({ aiToAct: true });
     const gap = 40;
-    // CardShowcase marks a held AI card.
     document.body.setAttribute("data-showcase", "played");
     renderRoute(host, { pacing: { firstActionMs: gap, actionGapMs: gap, promptAnswerMs: gap } });
     await settle({ ticks: 10 });
@@ -2379,7 +2378,6 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
     expect(unkept).toHaveTextContent("couldn't keep");
     expect(readPracticeResumeState()).toBeNull();
 
-    // In-page Resume still picks the game up from memory.
     fireEvent.click(screen.getByTestId(T.resume));
     await screen.findByTestId("game");
     cleanup();
@@ -2759,7 +2757,6 @@ describe("R8807000 a pickup that failed without refusing the game keeps it", () 
     expect(screen.queryByTestId(T.resumeLost)).toBeNull();
     expect(readPracticeResumeState()).toEqual({ config: LEFT, saved: true });
 
-    // Starting a new game ends it, and the notice goes with it.
     fireEvent.click(screen.getByTestId(T.start));
     await screen.findByTestId("game");
     fireEvent.click(screen.getByTestId(T.newGame));
@@ -4012,7 +4009,6 @@ describe("practice plays on the full board, with sound and settings", () => {
     await screen.findByTestId("game");
     expect(screen.getByTestId("game")).toHaveAttribute("data-speaking", "true");
 
-    // Leaving mid-line closes the old board's scope with it, releasing the held line.
     fireEvent.click(screen.getByTestId(T.newGame));
     fireEvent.click(await screen.findByTestId(T.leaveConfirm));
     expect(await screen.findByTestId(T.setup)).toBeInTheDocument();

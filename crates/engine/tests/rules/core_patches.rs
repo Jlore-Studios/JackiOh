@@ -628,7 +628,6 @@ mod r437_a_delayed_effect_aimed_at_a_card_marks_it_in_both_views_while_it_waits 
         assert_eq!(json_of(marks_on(&state, &target.id)), json!([mark()]));
         assert_eq!(unit_view_of(&state, P1, "opponent", 1)["marks"], json!([mark()]));
         assert_eq!(unit_view_of(&state, P2, "you", 1)["marks"], json!([mark()]));
-        // No other card has one: no key.
         assert!(unit_view_of(&state, P2, "you", 2).get("marks").is_none());
         // Both seats read the event (a public target).
         for viewer in [P1, P2] {
@@ -688,7 +687,6 @@ mod r437_a_delayed_effect_aimed_at_a_card_marks_it_in_both_views_while_it_waits 
             .apply)(&mut ctx);
         }
         state_check(&mut sink.sink(&mut state));
-        // The loop's next collection reports the removal.
         let after = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(
             json_of(events_of_type(&after.events, GameEventType::Marked)),

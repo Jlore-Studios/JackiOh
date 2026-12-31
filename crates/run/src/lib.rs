@@ -1603,21 +1603,22 @@ fn deck_room(state: &RunState) -> usize {
     RUN_DECK_MAX.saturating_sub(state.deck.len())
 }
 
-fn spend_coins(state: &mut RunState, price: i32) -> Result<(), String> {
-    if price > state.coins {
-        return Err(format!("{price} Coins needed, {} held", state.coins));
-    }
-    state.coins -= price;
-    state.stats.coins_spent += price;
-    Ok(())
+#[derive(Clone, Copy)]
+enum Currency {
+    Coins,
+    Tickets,
 }
 
-fn spend_tickets(state: &mut RunState, price: i32) -> Result<(), String> {
-    if price > state.tickets {
-        return Err(format!("{price} Tickets needed, {} held", state.tickets));
+fn spend(state: &mut RunState, currency: Currency, price: i32) -> Result<(), String> {
+    let (balance, spent, name) = match currency {
+        Currency::Coins => (&mut state.coins, &mut state.stats.coins_spent, "Coins"),
+        Currency::Tickets => (&mut state.tickets, &mut state.stats.tickets_spent, "Tickets"),
+    };
+    if price > *balance {
+        return Err(format!("{price} {name} needed, {} held", *balance));
     }
-    state.tickets -= price;
-    state.stats.tickets_spent += price;
+    *balance -= price;
+    *spent += price;
     Ok(())
 }
 
@@ -2064,7 +2065,7 @@ fn apply(
                     return Err(format!("the deck is full at {RUN_DECK_MAX} cards"));
                 }
             }
-            spend_coins(state, discounted(state, content, item.price))?;
+            spend(state, Currency::Coins, discounted(state, content, item.price))?;
             item.sold = true;
             match item.good.clone() {
                 RunShopGood::Card { id } => {
@@ -2083,19 +2084,23 @@ fn apply(
             if *index >= state.deck.len() || state.deck.len() == 1 {
                 return Err("no card to remove".into());
             }
-            spend_coins(state, discounted(state, content, RUN_REMOVE_PRICE))?;
+            spend(
+                state,
+                Currency::Coins,
+                discounted(state, content, RUN_REMOVE_PRICE),
+            )?;
             state.deck.remove(*index);
             state.stats.cards_removed += 1;
         }
         (RunPhase::Shop { .. }, RunAction::MakeRadiant { index }) => {
             if state.deck.get(*index).is_some_and(|c| !c.radiant) {
-                spend_tickets(state, RUN_RADIANT_TICKETS)?;
+                spend(state, Currency::Tickets, RUN_RADIANT_TICKETS)?;
             }
             make_radiant(state, *index)?;
         }
         (RunPhase::Shop { .. }, RunAction::Buff { index }) => {
             if state.deck.get(*index).is_some() {
-                spend_tickets(state, RUN_BUFF_TICKETS)?;
+                spend(state, Currency::Tickets, RUN_BUFF_TICKETS)?;
             }
             buff(state, *index)?;
         }
@@ -2104,7 +2109,7 @@ fn apply(
             if level >= RUN_ARTIFACT_LEVEL_MAX {
                 return Err("that relic is at its highest level".into());
             }
-            spend_tickets(state, RUN_LEVEL_TICKETS * level)?;
+            spend(state, Currency::Tickets, RUN_LEVEL_TICKETS * level)?;
             with_max_hp(state, content, |s| s.artifacts[*index].level += 1);
             state.stats.artifacts_leveled += 1;
         }
@@ -2153,8 +2158,8 @@ fn apply(
             with_max_hp(state, content, |s| s.max_hp_bonus += option.max_hp);
             state.stats.damage_taken += (before - state.hp).max(0);
             state.stats.healed += (state.hp - before).max(0);
-            spend_coins(state, (-option.coins).max(0))?;
-            spend_tickets(state, (-option.tickets).max(0))?;
+            spend(state, Currency::Coins, (-option.coins).max(0))?;
+            spend(state, Currency::Tickets, (-option.tickets).max(0))?;
             earn(state, option.coins.max(0), option.tickets.max(0));
             if option.card && deck_room(state) > 0 {
                 let deck: BTreeSet<&str> = state.deck.iter().map(|c| c.id.as_str()).collect();

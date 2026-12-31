@@ -73,13 +73,11 @@ describe("R3342000 tile aura planner", () => {
   });
 
   it("R3342000 no aura for Common, face-down, unrevealed, or hidden cards; token with Legendary frame gets one", () => {
-    // Common unit
     const commonView = baseView({
       you: emptySide("p1", { units: [unit("p1", { defId: "core-004", instanceId: "u1" })] }),
     });
     expect(planTileAura(commonView, "you", "units", 1)).toBeNull();
 
-    // Face-down backrow
     const faceDownView = baseView({
       you: emptySide("p1", {
         backrow: [{ faceDown: true, cost: 2 }],
@@ -87,7 +85,6 @@ describe("R3342000 tile aura planner", () => {
     });
     expect(planTileAura(faceDownView, "you", "backrow", 1)).toBeNull();
 
-    // Unrevealed backrow
     const unrevealedView = baseView({
       you: emptySide("p1", {
         backrow: [faceUpBackrow("p1", { defId: "core-098", unrevealed: true })],
@@ -103,7 +100,6 @@ describe("R3342000 tile aura planner", () => {
     });
     expect(planTileAura(hiddenView, "you", "units", 1)).toBeNull();
 
-    // Token with printedRarity Legendary
     const tokenDef: CardDef = {
       index: "token-legendary",
       id: "token-legendary",
@@ -218,7 +214,6 @@ describe("R3342000 tile aura planner", () => {
     expect(aura1).not.toBeNull();
     expect(aura1?.colors).not.toEqual(aura2?.colors);
 
-    // Fingerprint unique within each set
     const bySet = new Map<string, Set<string>>();
     for (const [id, def] of Object.entries(CATALOG)) {
       const tier = tierOf(def);
@@ -339,7 +334,6 @@ describe("R3342000 tile aura planner", () => {
     expect(planTileAura(makeUnitView({ vanilla: true }), "you", "units", 1, none)?.dim).toBe(true);
     expect(planTileAura(makeUnitView({}), "you", "units", 1, none)?.dim).toBe(false);
 
-    // Backrow vanilla
     const backrowVanilla = baseView({
       you: emptySide("p1", {
         backrow: [faceUpBackrow("p1", { defId: "core-085", instanceId: "b1", type: "Trap", vanilla: true })],
@@ -380,11 +374,9 @@ describe("R3342000 tile aura planner", () => {
     const cardId = testid.card("u1");
     const zoneId = testid.zone("you", "units", 1);
 
-    // Fading
     expect(tileResponse(spec, new Map([[cardId, "destroyed"]]))).toEqual({ fading: true, hit: false, lit: false });
     expect(tileResponse(spec, new Map([[cardId, "exiled"]]))).toEqual({ fading: true, hit: false, lit: false });
 
-    // Hit
     expect(tileResponse(spec, new Map([[cardId, "damage"]]))).toEqual({ fading: false, hit: true, lit: false });
     expect(tileResponse(spec, new Map([[cardId, "divineShieldLost"]]))).toEqual({ fading: false, hit: true, lit: false });
 
@@ -395,7 +387,6 @@ describe("R3342000 tile aura planner", () => {
     expect(tileResponse(spec, new Map(), { selected: zoneId })).toEqual({ fading: false, hit: false, lit: true });
     expect(tileResponse(spec, new Map(), { selected: "other" })).toEqual({ fading: false, hit: false, lit: false });
 
-    // Duration match
     expect(TILE_FADE_OUT_MS).toBe(ANIMATIONS.destroyed.durationMs);
     expect(TILE_FADE_OUT_MS).toBe(ANIMATIONS.exiled.durationMs);
   });

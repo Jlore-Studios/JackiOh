@@ -208,7 +208,6 @@ describe("#1443 a volley starts together and caps its shots", () => {
     for (const shot of shots) {
       expect(shot).toMatchObject({ delayMs: launch, flightMs: D - launch });
     }
-    // Every target still plays its impact, at the landing.
     expect(splatsOf(cues)).toHaveLength(5);
     for (const splat of splatsOf(cues)) {
       expect(splat).toMatchObject({ delayMs: D });

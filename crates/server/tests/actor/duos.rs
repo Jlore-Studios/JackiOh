@@ -299,7 +299,7 @@ impl WsClient {
         self.frames().into_iter().skip(from).filter(|frame| frame["type"] == kind).collect()
     }
 
-    pub(super) fn of_type(&self, kind: &str) -> Vec<Value> {
+    pub(crate) fn of_type(&self, kind: &str) -> Vec<Value> {
         self.of_type_since(0, kind)
     }
 
@@ -334,7 +334,7 @@ impl WsClient {
         }
     }
 
-    pub(super) async fn wait_closed(&self, within: Duration) -> Option<u16> {
+    pub(crate) async fn wait_closed(&self, within: Duration) -> Option<u16> {
         let deadline = Instant::now() + within;
         loop {
             settle().await;
@@ -1003,7 +1003,6 @@ mod b37_the_disconnect_takeover {
         for frame in a2.frames()[from..taken_index].iter().filter(|frame| frame["type"] == "teammate") {
             assert_eq!(frame["aiPlaying"], json!(false), "the AI took over early: {frame}");
         }
-        // The team never loses to a disconnect.
         assert!(last_view(&a2)["view"]["result"].is_null());
 
         let back = h.served.connect(DUOS_PATH, &h.host.token).await;
@@ -1463,7 +1462,6 @@ mod r1483000_a_capped_coop_seat_is_told_on_its_own_view {
             );
         }
 
-        // So does an actor rebuilt from the store.
         registry(&h.app).stop(&h.match_id).await;
         assert!(!registry(&h.app).has(&h.match_id));
         let (rebuilt1, rebuilt2) = (h.seat(&h.host).await, h.seat(&h.guest).await);
@@ -1961,7 +1959,6 @@ mod r3694000_a_finished_coop_match_lets_its_sockets_go_with_its_window {
         assert!(held.reap_finished(ended - 1).await.is_empty());
         assert!(held.has(&h.match_id));
 
-        // Inside the window, both sockets and the actor stay.
         assert!(held.reap_finished(ended + REMATCH_OFFER_TTL_MS).await.is_empty());
         assert!(held.has(&h.match_id));
         settle().await;
@@ -2073,7 +2070,6 @@ mod r1253000_a_live_coop_action_the_engine_panics_on {
         assert!(reports[0].body.contains(&format!("| {seq} | a1 | `play` |")), "{}", reports[0].body);
         assert!(!reports[0].body.contains(PANIC_TEXT), "{}", reports[0].body);
 
-        // Nothing was half-applied: both people play on, no gap in the log's seqs.
         let first = act(&a1, "a1-end", duel(json!({ "type": "endTurn" }))).await;
         assert_eq!(first["type"], "ack", "{first}");
         assert_eq!(first["seq"], json!(seq));
@@ -2474,7 +2470,6 @@ mod r2881000_watching_a_coop_game {
             assert_eq!(view["legal"], json!([]), "{view}");
             assert_eq!(view["view"]["seat"], "a1", "{view}");
         }
-        // The greeting's 0, then the one watcher.
         for seat in [&a1, &a2] {
             assert_eq!(counts(seat), vec![json!(0), json!(1)], "{:?}", seat.frames());
         }
@@ -2568,7 +2563,6 @@ mod r2881000_watching_a_coop_game {
         a2.send_json(ping("thumbsUp", target.clone())).await;
         settle().await;
         assert_eq!(a1.of_type_since(a1_from, "ping"), vec![relayed("a2", "thumbsUp", &target)]);
-        // Nothing is played while the people owe their mulligans: the watcher catches up.
         tokio::time::sleep(ms(SPECTATE_DELAY_MS) + DELAY_SLACK).await;
         settle().await;
 
@@ -3018,7 +3012,6 @@ mod seat_states_3678 {
         assert_eq!(actor.presence(), [true, false]);
     }
 
-    /// S13: an AI seat holds no socket.
     #[tokio::test(start_paused = true)]
     async fn a_socket_handed_to_an_ai_seat_is_closed_and_never_greeted() {
         let h = duos("easy").await;

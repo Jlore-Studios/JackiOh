@@ -965,7 +965,6 @@ mod tests {
             .map(|row| row.patches)
             .collect();
         assert_eq!(reached, [1, 4, 4, 2, 1, 0]);
-        // No history names no window.
         assert_eq!(read(&[]), [0; 6]);
     }
 
@@ -1149,7 +1148,6 @@ mod tests {
             read(&history),
             owned(&[("v1c", Some(2)), ("v1b", Some(1)), ("v1", Some(0))])
         );
-        // No history holds none.
         assert_eq!(read(&[]), owned(&[("v1c", None), ("v1b", None), ("v1", None)]));
     }
 

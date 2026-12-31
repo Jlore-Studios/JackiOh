@@ -46,7 +46,6 @@ fn r860_keep_secret_files_the_record_and_tells_only_that_it_exists() {
         GameEvent::SecretChosen { player, secret_id }
         if *player == P1 && *secret_id == secret.id
     )));
-    // The opponent's view lists only the id: no choice on it or in its events.
     let foe = view_for(&state, P2);
     let held = foe
         .opponent
@@ -57,7 +56,6 @@ fn r860_keep_secret_files_the_record_and_tells_only_that_it_exists() {
     assert_eq!(held[0].id, secret.id);
     assert_eq!(held[0].choice, None);
     assert!(!sent(&mut state, events, P2).to_string().contains("choice"));
-    // The owner's view carries the choice.
     let own = view_for(&state, P1);
     let mine = own.you.secrets.clone().expect("the owner reads their secret");
     assert_eq!(mine.len(), 1);
@@ -176,7 +174,6 @@ fn r864_a_tie_or_a_loss_reveals_and_keeps_the_reward() {
     let record = secret_of(&tied, &secret_id).expect("the secret stays");
     assert_eq!(record.revealed, Some(true));
     assert_eq!(tied.delayed.len(), 1);
-    // Both players now see the choice.
     assert_eq!(
         view_for(&tied, P2).opponent.secrets.expect("revealed to both")[0].choice,
         Some(SecretChoice::Attack)
@@ -230,7 +227,6 @@ fn r861_resolve_secret_reveals_once_and_removes_the_record() {
         if *player == P1 && *id == secret_id && *choice == SecretChoice::Defend
     ));
     assert!(state.secrets.is_none());
-    // Resolving again reveals and removes nothing.
     let again = run(
         &mut state,
         resolve_secret(json_as(json!({ "secretId": secret_id }))),

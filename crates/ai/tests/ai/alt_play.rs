@@ -255,7 +255,6 @@ fn r4237000_the_ai_plans_no_attack_by_a_unit_it_reveals_this_turn() {
     assert_eq!(turn.state.players[HUMAN].hero.health, 4, "{}", trace(&turn));
 }
 
-/// R4237000: with Charge the revealed Unit may attack the hero at once, and the AI reveals it for lethal.
 #[test]
 fn r4237000_the_ai_reveals_a_charge_unit_and_attacks_the_hero_for_lethal() {
     register_cloaked_charge();

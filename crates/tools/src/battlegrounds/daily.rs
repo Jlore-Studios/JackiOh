@@ -328,6 +328,7 @@ fn with_luck(report: &Report) -> Targets {
     Targets {
         ties: TARGETS.ties + luck(TARGETS.ties, games * report.average_rounds),
         met: TARGETS.met - luck(TARGETS.met, f64::from(warbands)),
+        comp_errors: TARGETS.errors,
         unit: TARGETS.unit + luck(TARGETS.unit, games),
         traps: TARGETS.traps - luck(TARGETS.traps, games),
         fields: TARGETS.fields - luck(TARGETS.fields, games),

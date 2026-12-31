@@ -297,7 +297,6 @@ describe("R3333001: a Starship Piece's own card draws its module", () => {
       const m = starshipModuleOf(id);
       const base = svgOf(card, false);
       const radiant = svgOf(card, true);
-      // The module, large, in the module's own paint, on the base face.
       expect(base, id).toContain(moduleMarkup(m, modulePaint(m)));
       pictures.add(base);
       expect(hexes(base).filter(inRadiantGold), `${id} base`).toEqual([]);
@@ -440,7 +439,6 @@ describe("R3334000: where on a Starship's picture its parts are", () => {
         if (!radiant) expect(sprite, defId).toContain(moduleMarkup(m, modulePaint(m)));
       }
       expect(starshipModuleSvg(defId, true)).not.toBe(starshipModuleSvg(defId, false));
-      // Its data URI is cached apart from the icon's.
       const uri = starshipModuleUri(defId, false);
       expect(uri.startsWith("data:image/svg+xml,")).toBe(true);
       expect(starshipModuleUri(defId, false)).toBe(uri);
@@ -505,7 +503,6 @@ describe("R3337001: an Anomaly Found! in play draws the board it holds", () => {
       expect(held.style.backgroundImage).toContain(anomalyArtUri(code, radiant));
       cleanup();
     }
-    // Holding no board, or a code that is none of the ten, it draws the spiral it always drew.
     const spiral = stinkyscapeArtUri(found.id, found.name, found.tags, found.type, false);
     for (const anomaly of [null, "ZZ"]) {
       const plain = art(anomaly);

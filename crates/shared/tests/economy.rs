@@ -44,7 +44,6 @@ fn refusal(result: Result<impl std::fmt::Debug, EconomyRefusal>) -> EconomyRefus
     result.expect_err("a refusal")
 }
 
-/// R1301003, R1339002: an opening is `roll_opening` over the records' holdings and seed; its log replays it.
 #[test]
 fn r1301003_r1339002_an_opening_is_the_roll_over_the_records_and_its_log_replays_it() {
     let pool = pool_of(40);
@@ -99,7 +98,6 @@ fn r1305000_the_grants_come_in_the_order_the_store_writes_them() {
     assert_eq!(opening.bars.slot_points.len(), PACK_SLOTS);
 }
 
-/// R1298000, R1339001: pity moves by the counter's change; a counter that does not move writes nothing.
 #[test]
 fn r1298000_r1339001_a_pity_counter_writes_its_change_and_a_still_one_writes_nothing() {
     let mut records = records(1);
@@ -182,7 +180,6 @@ fn r1306002_a_cosmetic_pack_gains_one_shard_and_a_full_bar_holds() {
     );
 }
 
-/// R1339000: the floored slot draws PACK_FLOOR_RARITY or rarer, and only that slot.
 #[test]
 fn r1339000_only_the_floored_slot_draws_at_least_the_floor() {
     let pool = pool_of(60);
@@ -258,7 +255,6 @@ fn r1661001_a_duplicates_cosmetic_is_owned_on_its_card_and_an_account_one_on_non
     assert!(on_cards > 0 && on_the_account > 0, "{on_cards} on cards, {on_the_account} on the account");
 }
 
-/// R1306000: a cosmetic for an unowned card grants the card too, one copy, in the opening's card row.
 #[test]
 fn r1306000_a_cosmetic_packs_cosmetic_on_an_unowned_card_grants_the_card() {
     let inputs = CosmeticPackInputs {

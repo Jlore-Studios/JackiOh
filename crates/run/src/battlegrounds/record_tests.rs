@@ -187,7 +187,6 @@ fn r9259001_who_leaves_a_shop_leaves_the_tribe_of_the_board_they_leave() {
     assert_eq!((left.rounds, left.is_public()), (0, false), "it played no round");
 }
 
-/// R9946000: an all-All final warband counts its place under All, in a row of its own.
 #[test]
 fn r9946000_an_all_all_warband_counts_its_place_under_all() {
     let mut lobby = Lobby::new("all", 8);

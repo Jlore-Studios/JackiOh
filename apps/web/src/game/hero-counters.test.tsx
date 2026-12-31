@@ -295,7 +295,6 @@ describe("#7105 the counter chips and the Rift flag open their notes on tap", ()
       expect(chip.getAttribute("title")).toBe(words);
       fireEvent.click(chip);
       expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent(words);
-      // A second tap on the chip closes its bubble again.
       fireEvent.click(chip);
       expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
     }

@@ -72,7 +72,6 @@ describe("R9952003 from the tavern to its fight and back", () => {
     const over = document.querySelector(".bg-passage");
     expect(over?.hasAttribute("inert")).toBe(true);
     expect(over?.getAttribute("aria-hidden")).toBe("true");
-    // Nothing in the picture is a second card, button or board to a test or a reader.
     expect(over?.querySelector("[data-testid]")).toBeNull();
     expect(over?.textContent).toBe("");
     // The viewer's hero and Unit, on the screen that comes, each from where it stood.

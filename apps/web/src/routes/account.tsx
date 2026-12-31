@@ -7,14 +7,15 @@
 // R3733000 (#3733): the screen is a profile header over a settings list, laid out like iPadOS Settings: six
 // sections, each at its own `/account?section=` URL, the list beside the open one on a wide window and,
 // on a phone, the list first and then one section (so Back returns to the list).
-// R2778000: the rank, season record and badges show for Constructed, then All random, each its own
-// `GET /api/ranked` read.
+// R2778000: the rank, season record and badges show for Constructed, then All random, then Jlore Jlards where the
+// server has it open (R10378000), each its own `GET /api/ranked` read.
 
 import {
   useEffect,
   useId,
   useRef,
   useState,
+  type ComponentProps,
   type FormEvent,
   type ReactElement,
 } from "react";
@@ -33,6 +34,7 @@ import {
   type ProfileResponse,
 } from "../net/api.ts";
 import { announceAccountChange, readFailureOf, type ReadFailure } from "../net/gate.ts";
+import { useJlardsOpen } from "../net/jlardsOpen.ts";
 import { portraitCosmeticId } from "../emotes/portraitCosmetic.ts";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
 import { EmptyState } from "../empty/EmptyState.tsx";
@@ -40,13 +42,12 @@ import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatDateTime, formatNumber, t } from "../i18n/i18n.ts";
 import { NotificationSettings } from "../daily/NotificationSettings.tsx";
 import { DEFAULT_FRAME_ID, type FacePicks, type ProfileFace as ProfileFaceIds } from "../profile/face.ts";
-import { FacePicker } from "../profile/FacePicker.tsx";
 import { ProfileFace } from "../profile/ProfileFace.tsx";
-import { rankCaption } from "../rank/rank.ts";
-import RankCrest from "../rank/RankCrest.tsx";
+import { LadderBadges, LadderLine } from "../rank/LadderLine.tsx";
 import StreakFlame from "../rank/StreakFlame.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
-import { loginPath, navigate, paths, replayPath, useSearch, wantsFacePicker } from "../net/navigate.ts";
+import { jlorePage } from "../net/jlore.ts";
+import { loginPath, navigate, paths, replayPath, useSearch, wantsFacePicker, wardrobePath } from "../net/navigate.ts";
 import {
   clearSession,
   forgetPendingAddresses,
@@ -60,11 +61,12 @@ import { Wordmark } from "./Wordmark.tsx";
 import TwoStepSettings from "../auth/TwoStepSettings.tsx";
 import LinkedAccounts from "../auth/LinkedAccounts.tsx";
 import { useSecondsUntil } from "../auth/cooldown.ts";
-import Username from "../auth/Username.tsx";
+import Username, { splitHandle } from "../auth/Username.tsx";
 import UsernameField, { nextChangeSentence } from "../auth/UsernameField.tsx";
 import { messageOf } from "../net/errors.ts";
 import { useCopied } from "../net/useCopied.ts";
 import { Dialog } from "../game/Dialog.tsx";
+import { watchedNote } from "../game/watchDelay.ts";
 import {
   ACCOUNT_HISTORY_ROWS,
   ACCOUNT_SECTIONS,
@@ -73,7 +75,7 @@ import {
   accountSectionPath,
   type AccountSection,
 } from "./accountSections.ts";
-import { MODE_WORDS, RESULT_WORDS, automatedSides, opponentName, unavailableText } from "./replayWords.ts";
+import { MODE_WORDS, automatedSides, opponentName, resultText, unavailableText } from "./replayWords.ts";
 import { botApiLive } from "../bots/api.ts";
 import { AutomatedBadge } from "../bots/AutomatedBadge.tsx";
 
@@ -81,6 +83,9 @@ import "../auth/tavern.css";
 import "./account.css";
 
 export const accountTestid = {
+  /** R10222005, R10222004: the Jlore Studios account's page, and that a deletion here leaves it. */
+  jlore: "account-jlore",
+  deleteKeeps: "account-delete-keeps",
   screen: "account-screen",
   /** #7863: the link to the account's bot tokens. */
   bots: "account-bots",
@@ -97,6 +102,10 @@ export const accountTestid = {
   randomRank: "account-random-rank",
   randomSeasonRecord: "account-random-season-record",
   randomBadges: "account-random-badges",
+  /** R10378000: the same three for Jlore Jlards' ladder, where the server has the mode open. */
+  jlardsRank: "account-jlards-rank",
+  jlardsSeasonRecord: "account-jlards-season-record",
+  jlardsBadges: "account-jlards-badges",
   leaderboard: "account-leaderboard",
   /** R3733000: the list of sections, one item per section, and the open one's panel. */
   list: "account-list",
@@ -112,6 +121,7 @@ export const accountTestid = {
   /** R3733000: the Overview's own copies of the season record, the header having the first. */
   overviewSeasonRecord: "account-overview-season-record",
   overviewRandomSeasonRecord: "account-overview-random-season-record",
+  overviewJlardsSeasonRecord: "account-overview-jlards-season-record",
   historyRow: (matchId: string): string => `account-history-${matchId}`,
   historyEmpty: "account-history-empty",
   historyError: "account-history-error",
@@ -172,54 +182,12 @@ export type AccountRouteProps = {
   botApi?: boolean;
 };
 
-/** R2778000: one ladder's rank line and, at 1 game or more, its season record (R2255000), with the test ids it is drawn under. */
-function LadderLine({
-  rank,
-  testids,
-}: {
-  rank: OwnRankResponse;
-  testids: { rank: string; seasonRecord: string };
-}): ReactElement {
+/** One ladder's lines in the header, with the win streak's flame (R2101000). */
+function OwnLadder({ rank, testids }: Pick<ComponentProps<typeof LadderLine>, "rank" | "testids">): ReactElement {
   return (
-    <>
-      <p data-testid={testids.rank}>
-        <Username name={rank.username} /> · <RankCrest rank={rank.rank} size="large" />{" "}
-        {t("{rank} · Season {season}", { rank: rankCaption(rank.rank), season: rank.season })}
-        <StreakFlame streak={rank.streak} size="large" />
-      </p>
-      {/* R2255000: the season's ranked record, labeled apart from the all-time Record; none at 0 games. */}
-      {rank.record.games > 0 ? (
-        <p data-testid={testids.seasonRecord}>
-          {t("This season (ranked): {wins}–{losses}–{draws}", {
-            wins: formatNumber(rank.record.wins),
-            losses: formatNumber(rank.record.losses),
-            draws: formatNumber(rank.record.draws),
-          })}
-        </p>
-      ) : null}
-    </>
-  );
-}
-
-/** R607: one ladder's season best badges, under the test id it is drawn with. */
-function LadderBadges({ rank, testid }: { rank: OwnRankResponse; testid: string }): ReactElement {
-  return (
-    <p data-testid={testid}>
-      {rank.badges.length === 0 ? (
-        t("No season best yet — finish placements to earn one.")
-      ) : (
-        <>
-          {t("Season best:")}
-          {rank.badges.map((badge, index) => (
-            <span key={badge.seasonId}>
-              {index === 0 ? " " : t(", ")}
-              <RankCrest badge={badge} size="large" />{" "}
-              {t("{rank} · Season {season}", { rank: rankCaption(badge), season: badge.seasonId })}
-            </span>
-          ))}
-        </>
-      )}
-    </p>
+    <LadderLine rank={rank} testids={testids} name={rank.username}>
+      <StreakFlame streak={rank.streak} size="large" />
+    </LadderLine>
   );
 }
 
@@ -253,15 +221,22 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
   const leaving = useSigningOut();
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [rank, setRank] = useState<OwnRankResponse | null>(null);
-  // R2778000: the All random ladder's, read beside it.
+  // R2778000: the All random ladder's, read beside it. R10378000: and Jlore Jlards' where the server has the mode open.
   const [randomRank, setRandomRank] = useState<OwnRankResponse | null>(null);
+  const [jlardsRead, setJlardsRank] = useState<OwnRankResponse | null>(null);
+  const jlardsOpen = useJlardsOpen() === true;
+  const jlardsRank = jlardsOpen ? jlardsRead : null;
   const [history, setHistory] = useState<History | null>(null);
   const [error, setError] = useState<ReadFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
   const search = useSearch();
   const section = accountSectionOf(search);
-  // R10039001: the Collection's way in opens the picker with the screen.
-  const [picking, setPicking] = useState(() => wantsFacePicker(search));
+  const [jloreAccount] = useState(() => jlorePage("account"));
+  // R10043002: the picture and frame are picked in the wardrobe; an older link to the picker goes there.
+  const wantsPicker = wantsFacePicker(search);
+  useEffect(() => {
+    if (wantsPicker) navigate(wardrobePath("profilePicture"), { replace: true });
+  }, [wantsPicker]);
   // Open in Sign-in & security where a provider link's outcome is said (R3025000), or where the one to
   // link is (R3147002): once, on mount, so that the list is still one press of Back away.
   const [linkWaiting] = useState(() => hasLinkResult() || linkAfterSignIn() !== null);
@@ -296,6 +271,13 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
         if (!canceled) setRandomRank(next);
       })
       .catch(() => undefined);
+    if (jlardsOpen) {
+      getOwnRank(token, "jlards")
+        .then((next) => {
+          if (!canceled) setJlardsRank(next);
+        })
+        .catch(() => undefined);
+    }
     // R3733000: the match history, the listing `/replays` shows (no log, no seed: rule 7).
     getReplays(token)
       .then((next) => {
@@ -308,7 +290,7 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
       canceled = true;
     };
     // The name too: a rename read back by the gate shows on the rank line at once (R1436).
-  }, [token, pending, username?.name, attempt]);
+  }, [token, pending, username?.name, attempt, jlardsOpen]);
 
   const visible: readonly AccountSection[] = pending ? PENDING_ACCOUNT_SECTIONS : ACCOUNT_SECTIONS;
   const shown: AccountSection = section !== null && visible.includes(section) ? section : "overview";
@@ -350,12 +332,10 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
               name={username?.name ?? rank?.username}
               rank={rank}
               randomRank={randomRank}
+              jlardsRank={jlardsRank}
               portrait={portrait}
               picked={picks.picture !== null || picks.frame !== null}
               shown={face}
-              onPick={() => {
-                setPicking(true);
-              }}
             />
           ) : null}
 
@@ -409,7 +389,7 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
                   pending && me !== undefined ? (
                     <PendingOverview me={me} />
                   ) : (
-                    <Overview profile={profile} rank={rank} randomRank={randomRank} />
+                    <Overview profile={profile} rank={rank} randomRank={randomRank} jlardsRank={jlardsRank} />
                   )
                 ) : null}
                 {shown === "history" ? (
@@ -428,20 +408,26 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
                     {username !== undefined ? (
                       <AccountUsername token={token} own={username} canChange={me?.profile.status === "active"} />
                     ) : null}
-                    {/* R663: the email change, through the auth provider (it renders nothing signed out). */}
-                    <ChangeEmail />
-                    <p>
-                      <a
-                        href={loginPath({ mode: "forgot" })}
-                        data-testid={accountTestid.changePassword}
-                        onClick={followInApp(loginPath({ mode: "forgot" }))}
-                      >
-                        {t("Change password")}
-                      </a>
-                    </p>
+                    {jloreAccount !== null ? (
+                      <JloreAccount page={jloreAccount} />
+                    ) : (
+                      <>
+                        {/* R663: the email change, through the auth provider (it renders nothing signed out). */}
+                        <ChangeEmail />
+                        <p>
+                          <a
+                            href={loginPath({ mode: "forgot" })}
+                            data-testid={accountTestid.changePassword}
+                            onClick={followInApp(loginPath({ mode: "forgot" }))}
+                          >
+                            {t("Change password")}
+                          </a>
+                        </p>
+                      </>
+                    )}
                     {/* R665: an authenticator app for this account. */}
-                    <TwoStepSettings token={token} />
-                    <LinkedAccounts token={token} />
+                    <TwoStepSettings token={token} removeOnly={jloreAccount !== null} />
+                    {jloreAccount === null ? <LinkedAccounts token={token} /> : null}
                     {/* #7863: the account's bot tokens, while the Bot API is live. */}
                     {botApi && !pending ? (
                       <p>
@@ -461,26 +447,12 @@ export default function AccountRoute({ token, me, botApi = botApiLive }: Account
           </div>
         </div>
       </section>
-      {picking && profile !== null ? (
-        <FacePicker
-          token={token}
-          picks={picks}
-          shown={face}
-          onPicked={(kept) => {
-            setProfile((before) => (before === null ? before : { ...before, face: kept }));
-          }}
-          onClose={() => {
-            setPicking(false);
-            if (wantsFacePicker(search)) navigate(paths.account, { replace: true });
-          }}
-        />
-      ) : null}
     </div>
   );
 }
 
 /**
- * R3733000: who the player is: the picture and frame they picked (R10039001), which open the picker, else the portrait of the last game played (R8984000: the player's own, not
+ * R3733000: who the player is: the picture and frame they picked (R10039001), which open the wardrobe (R10043002), else the portrait of the last game played (R8984000: the player's own, not
  * their bot's; no account holds an equipped one, R641), `name#tag` with Copy, when the account was made and each ladder's crest, division, season record
  * and win-streak flame.
  */
@@ -489,37 +461,36 @@ function AccountProfileHeader({
   name,
   rank,
   randomRank,
+  jlardsRank,
   portrait,
   picked,
   shown,
-  onPick,
 }: {
   profile: ProfileResponse;
   name: string | undefined;
   rank: OwnRankResponse | null;
   randomRank: OwnRankResponse | null;
+  jlardsRank: OwnRankResponse | null;
   /** The last game's. */
   portrait: PortraitId;
   /** Whether a picture or a frame is picked, and `shown` then drawn. */
   picked: boolean;
   shown: ProfileFaceIds;
-  onPick: () => void;
 }): ReactElement {
   // A refused copy stays silent: the name is on screen.
   const { copied, copy } = useCopied();
   return (
     <header className="account-profile" data-testid={accountTestid.profile}>
-      <button
-        type="button"
+      <a
         className="account-profile__portrait"
+        href={wardrobePath("profilePicture")}
         data-testid={accountTestid.portrait}
         aria-label={t("Change your picture and frame")}
-        aria-haspopup="dialog"
-        onClick={onPick}
+        onClick={followInApp(wardrobePath("profilePicture"))}
       >
         {/* R10039001: until something is picked, the last game's portrait as ever; a frame picked alone goes round it. */}
         {picked ? <ProfileFace face={shown} size="header" /> : <PortraitArt portrait={portrait} />}
-      </button>
+      </a>
       <div className="account-profile__who">
         {name === undefined ? null : (
           <p className="account-profile__name">
@@ -545,14 +516,23 @@ function AccountProfileHeader({
         <div className="account-profile__ladders">
           <div>
             <p className="account-label">{t("Constructed")}</p>
-            <LadderLine rank={rank} testids={{ rank: accountTestid.rank, seasonRecord: accountTestid.seasonRecord }} />
+            <OwnLadder rank={rank} testids={{ rank: accountTestid.rank, seasonRecord: accountTestid.seasonRecord }} />
           </div>
           {randomRank === null ? null : (
             <div>
               <p className="account-label">{t("All random")}</p>
-              <LadderLine
+              <OwnLadder
                 rank={randomRank}
                 testids={{ rank: accountTestid.randomRank, seasonRecord: accountTestid.randomSeasonRecord }}
+              />
+            </div>
+          )}
+          {jlardsRank === null ? null : (
+            <div>
+              <p className="account-label">{t("Jlore Jlards")}</p>
+              <OwnLadder
+                rank={jlardsRank}
+                testids={{ rank: accountTestid.jlardsRank, seasonRecord: accountTestid.jlardsSeasonRecord }}
               />
             </div>
           )}
@@ -567,10 +547,12 @@ function Overview({
   profile,
   rank,
   randomRank,
+  jlardsRank,
 }: {
   profile: ProfileResponse | null;
   rank: OwnRankResponse | null;
   randomRank: OwnRankResponse | null;
+  jlardsRank: OwnRankResponse | null;
 }): ReactElement | null {
   if (profile === null) return null;
   const played = profile.record.wins + profile.record.losses + profile.record.draws;
@@ -589,6 +571,7 @@ function Overview({
   const seasonLines = [
     rank === null ? null : season(rank, t("Constructed"), accountTestid.overviewSeasonRecord),
     randomRank === null ? null : season(randomRank, t("All random"), accountTestid.overviewRandomSeasonRecord),
+    jlardsRank === null ? null : season(jlardsRank, t("Jlore Jlards"), accountTestid.overviewJlardsSeasonRecord),
   ].filter((line): line is ReactElement => line !== null);
   return (
     <div className="account-section__stack">
@@ -630,6 +613,12 @@ function Overview({
             <>
               <h3 className="account-heading">{t("All random")}</h3>
               <LadderBadges rank={randomRank} testid={accountTestid.randomBadges} />
+            </>
+          ) : null}
+          {jlardsRank !== null ? (
+            <>
+              <h3 className="account-heading">{t("Jlore Jlards")}</h3>
+              <LadderBadges rank={jlardsRank} testid={accountTestid.jlardsBadges} />
             </>
           ) : null}
           <div className="account-actions">
@@ -713,7 +702,7 @@ function MatchHistory({
           return (
             <li key={row.matchId} className="account-history__row" data-testid={accountTestid.historyRow(row.matchId)}>
               <span className="account-history__what">
-                <strong>{t(RESULT_WORDS[row.result])}</strong>
+                <strong>{resultText(row)}</strong>
                 <AutomatedBadge automated={sides.own} owner={owner} live={botApi} /> ·{" "}
                 <ProfileFace face={row.opponent.face} size="list" />{" "}
                 {t("vs {opponent}", { opponent: opponentName(row) })}
@@ -761,11 +750,7 @@ function PrivacyAndData(): ReactElement {
         </a>
       </p>
       {/* R2615000: no switch; the friendship is the way out. */}
-      <p data-testid={accountTestid.watchRules}>
-        {t(
-          "Your friends can always watch your online games, a few seconds behind. To stop someone watching, remove them as a friend or block them.",
-        )}
-      </p>
+      <p data-testid={accountTestid.watchRules}>{watchedNote()}</p>
     </div>
   );
 }
@@ -824,8 +809,23 @@ function leaveDeletedAccount(): void {
   if (typeof window !== "undefined") window.location.assign(paths.landing);
 }
 
+/** R10222005: the ways in are kept at the Jlore Studios login, whose page leads back here. */
+function JloreAccount({ page }: { page: string }): ReactElement {
+  return (
+    <div>
+      <p>{t("Your name, email, password, and other ways to sign in are in your Jlore Studios account.")}</p>
+      <p>
+        <a href={page} data-testid={accountTestid.jlore}>
+          {t("Open your Jlore Studios account")}
+        </a>
+      </p>
+    </div>
+  );
+}
+
 /** "Delete my account", and the typed confirmation it opens. */
 function DeleteAccount({ token }: { token: string }): ReactElement {
+  const [jloreAccount] = useState(() => jlorePage("account"));
   const [asking, setAsking] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -876,7 +876,11 @@ function DeleteAccount({ token }: { token: string }): ReactElement {
           role="alertdialog"
           testid={accountTestid.deleteDialog}
           title={t("Delete your account?")}
-          description={t("This deletes your account for good and signs this device out. You can't undo it.")}
+          description={
+            jloreAccount === null
+              ? t("This deletes your account for good and signs this device out. You can't undo it.")
+              : t("This deletes everything you have in JackiOh for good and signs this device out. You can't undo it.")
+          }
           onClose={cancel}
           cancel={{ label: t("Cancel"), kind: "secondary", testid: accountTestid.deleteCancel }}
           actions={[
@@ -890,6 +894,12 @@ function DeleteAccount({ token }: { token: string }): ReactElement {
             },
           ]}
         >
+          {jloreAccount === null ? null : (
+            // R10222004
+            <p data-testid={accountTestid.deleteKeeps}>
+              {t("Your Jlore Studios account stays, with what you have on our other sites. You can delete it on its own page.")}
+            </p>
+          )}
           <form className="form-card account-delete__form" onSubmit={onConfirm} noValidate>
             <label htmlFor="account-delete-input">{t("Type {word} to confirm", { word: DELETE_CONFIRM_WORD })}</label>
             <input
@@ -921,7 +931,7 @@ function DeleteAccount({ token }: { token: string }): ReactElement {
 /**
  * R1435: the username and the way to change it, or during the cooldown when it next may. A save is
  * announced so the gate reads the account again. Only an active account may change it (the preview
- * and the save are `auth: "active"`).
+ * and the save are `auth: "active"`), and a player of the Jlore Studios login changes it there (R10222006).
  */
 function AccountUsername({
   token,
@@ -941,7 +951,7 @@ function AccountUsername({
       <p className="account-username__name" data-testid={accountTestid.username}>
         <Username name={own.name} />
       </p>
-      {!canChange ? null : waiting && nextChangeAt !== null ? (
+      {!canChange || splitHandle(own.name).handle !== null ? null : waiting && nextChangeAt !== null ? (
         <p data-testid={accountTestid.usernameCooldown}>{nextChangeSentence(nextChangeAt)}</p>
       ) : (
         <UsernameField
@@ -968,7 +978,7 @@ function AccountIdentity({
     <div className="account-identity">
       <p className="account-label">{t("Signed in as")}</p>
       <p data-testid={accountTestid.email} className="account-email">
-        {email ?? t("(no email on this account)")}
+        {email ?? (jlorePage("account") === null ? t("(no email on this account)") : t("your Jlore Studios account"))}
       </p>
       <p className="account-status" data-testid={accountTestid.status} data-status={status}>
         {statusWords(status)}

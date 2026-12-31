@@ -138,7 +138,6 @@ fn r8038000_a_step_the_loop_cap_stopped_pays_as_one_that_emitted_the_caps_events
     assert_eq!(counter.used(), paid, "the step's node and its events'");
 }
 
-/// R8038000: a step under `free_events` the cap did not stop still pays its one node.
 #[test]
 fn r8038000_an_uncapped_step_under_free_events_still_pays_one_node() {
     register_cards();

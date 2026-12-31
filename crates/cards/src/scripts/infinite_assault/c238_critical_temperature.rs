@@ -111,7 +111,6 @@ mod tests {
                 json!([STOCKPILE]),
             );
             s.start_turn();
-            // Two firings at the first start's amount, no growth between them.
             assert_eq!(s.state().players[P1].hero.health, 30 - 2 - 2);
             assert_eq!(s.state().players[P2].hero.health, 30 - 2 - 2);
         }

@@ -352,7 +352,6 @@ mod r7768004_craft_an_item {
             assert_eq!(def.tags, vec![Tag::Item, Tag::CrystalItem]);
             assert_eq!(def.cost, CardCost::Fixed(3));
         }
-        // The AI's legal moves answer each step.
         assert!(
             legal_actions(s.state(), P1)
                 .iter()
@@ -367,7 +366,6 @@ mod r7768004_craft_an_item {
             .find(|card| card.def_id == picked)
             .expect("the Item picked is in hand");
         assert!(!item.radiant);
-        // It plays as a Field Spell of the set's Items.
         let id = item.id.clone();
         s.play(id.as_str(), json!({}));
         assert!(

@@ -102,7 +102,6 @@ mod r1844000_the_autopilot_aura {
         s.expect_health("p2", HERO_HEALTH - HALF_ACTIONS * ASK_DAMAGE);
         assert!(s.state().pending.is_none(), "the last play's prompt was answered");
         assert_eq!(s.state().players[P1].autopilot, None);
-        // p1's own play opens a prompt for p1.
         s.play(ASK.id.as_str(), json!({}));
         let pending = s.state().pending.clone().expect("p1's target prompt stays open");
         assert_eq!(pending.player_id, P1);

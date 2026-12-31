@@ -30,6 +30,14 @@
       "base": 2,
       "radiant": 2
     },
+    "classic-020": {
+      "base": {
+        "en": "Durability 3\nActivate: Deal {damage} damage, your opponent discards {discards|random card|random cards}, or a Unit is destroyed at the start of your next turn."
+      },
+      "radiant": {
+        "en": "Durability 4\nActivate: Deal {damage} damage, your opponent discards {discards|random card|random cards}, or all enemy Units are destroyed at the start of your next turn."
+      }
+    },
     "classic-023": {
       "base": {
         "en": "Tradable, Spell Damage +1, Indestructible\nCry: Discard {discards|random card|random cards}.\nActivate: Your plays this turn become Books of Flame.",
@@ -95,6 +103,14 @@
     "meditative-008": {
       "base": 2,
       "radiant": 2
+    },
+    "meditative-009": {
+      "base": {
+        "en": "Brittle 3\nAura: Your Start and End of turn effects trigger {extra|additional time|additional times}.\nActivate: Discover a Start or End of turn card."
+      },
+      "radiant": {
+        "en": "Brittle 5\nAura: Your Start and End of turn effects trigger {extra|additional time|additional times}.\nActivate: Discover a Start or End of turn card."
+      }
     },
     "meditative-020": {
       "base": {
@@ -170,10 +186,10 @@
     },
     "meditative-054": {
       "base": {
-        "en": "Cry: Print The Coin or Warhero Tokens.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand."
+        "en": "Brittle 3\nCry: Print The Coin or Warhero Tokens.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand."
       },
       "radiant": {
-        "en": "Lucky 1\nCry: Print a Radiant The Coin or Warhero Token.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand."
+        "en": "Lucky 1, Brittle 5\nCry: Print a Radiant The Coin or Warhero Token.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand."
       }
     },
     "meditative-087": {
@@ -314,7 +330,6 @@
       "radiant": "clamp"
     },
     "stinkyscape-121": {
-      "radiant": "clamp",
       "base": {
         "en": "Tradable, Overload ({overload})\nAdd a Core, Secure, Unsecure or Wild System to your hand, your choice. It costs ({setCost}).",
         "names": {
@@ -322,6 +337,12 @@
           "Secure": "stinkyscape-118",
           "Unsecure": "stinkyscape-119"
         }
+      },
+      "radiant": "clamp"
+    },
+    "stinkyscape-125": {
+      "radiant": {
+        "en": "Brittle 5\nStart of turn: A random Starship Piece in your hand costs ({discount}) less. If you have none, add a random Radiant one."
       }
     },
     "stinkyscape-147": {
@@ -400,6 +421,16 @@
         "en": "If you have a Dormant Starship, launch it, then Discover a Radiant one of the four Doctrines and cast it."
       }
     },
+    "stinkyscape-095": {
+      "radiant": {
+        "en": "Discover {cards|card|different cards} of these and add them to your hand: Radiant Scornboi, Ocean Tsunami, Tylannt, Vxyl, Siva 1 and Siva 2."
+      }
+    },
+    "stinkyscape-159": {
+      "radiant": {
+        "en": "Discover {cards|card|different cards} of these and add them to your hand: Radiant iKwzki, Shockwave447, xxFreshJack, Tnack Trav, Kwzka and Tylannt."
+      }
+    },
     "traininggrounds-016": {
       "radiant": {
         "en": "Taunt, Divine Shield, Armor 6\nCry: Summon a Radiant Chosen by the Sun to the left and a Radiant Chosen by the Moon to the right."
@@ -415,11 +446,6 @@
       },
       "radiant": {
         "en": "Tribute 1, Armor 8\nCry: Chain enemy Units: a hit is dealt again, split among them. Or chain yours to split a hit."
-      }
-    },
-    "stinkyscapeplus-024": {
-      "radiant": {
-        "en": "Shuffle {copy|copy|copies} of a card in your hand or field into your deck, then Buff them.\nEmbiggened (+1): {copy2}."
       }
     },
     "stinkyscapeplus-031": {
@@ -463,10 +489,10 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile all your cards. Summon {starships|Terminus Starship|Terminus Starships}. Launch the weakest now and each turn start.\nCosts ({steepCost}) unless made or {launches} launched."
+        "en": "Exile all your cards. Summon {starships|Terminus Starship|Terminus Starships}. Launch a random one now and each turn start.\nCosts ({steepCost}) unless made or {launches} launched."
       },
       "radiant": {
-        "en": "Exile your cards, both boards. Summon {starships|Terminus Starship|Terminus Starships}. Launch your weakest now and at turn end.\nCosts ({steepCost}) unless made or {launches} launched."
+        "en": "Exile your cards, both boards. Summon {starships|Terminus Starship|Terminus Starships}. Launch a random one now and at turn end.\nCosts ({steepCost}) unless made or {launches} launched."
       }
     },
     "stinkyscapeplus-098": {
@@ -540,6 +566,21 @@
       },
       "radiant": {
         "en": "Discover a Radiant one of the eighteen Automa Units, Dagger to Corvus. It gains Starship Piece."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-final-ferry": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Starpiece Assembler mk3, Spacemine, Energy Booster, Shield Booster."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-dusk-tender": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Reality Stabilizer, AP Rounds, Noxious Rounds, Hull Repairer mk2."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-cinder-barge": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Beam mk3, Cannon mk3, Volcanic Rounds, Hull Repairer mk1."
       }
     },
     "felinorsvshumans-042": {
@@ -800,27 +841,27 @@
     },
     "vainglorious-163": {
       "radiant": {
-        "en": "Summon Radiant Top Loser and Top Mobile Loser. Add Radiant Miho, Grumpjaw, Blackfeather, Rona, Glaive and Joule."
+        "en": "Summon Radiant Top Loser and Top Mobile Loser. Add {units} at random of Radiant Miho, Grumpjaw, Blackfeather, Rona, Glaive and Joule."
       }
     },
     "vainglorious-164": {
       "radiant": {
-        "en": "Summon Radiant Jungle Loser and Jungle Mobile Loser. Add Radiant Krul, Taka, Alpha, Koshka, Catherine and Malene."
+        "en": "Summon Radiant Jungle Loser and Jungle Mobile Loser. Add {units} at random of Radiant Krul, Taka, Alpha, Koshka, Catherine and Malene."
       }
     },
     "vainglorious-165": {
       "radiant": {
-        "en": "Summon Radiant Mid Loser and Mid Mobile Loser, triggering their Cries. Add Radiant Ishtar, Petal, Celeste, Baron, Skaarf and Lyra."
+        "en": "Summon Radiant Mid Loser and Mid Mobile Loser, triggering their Cries. Add {units} at random of Radiant Ishtar, Petal, Celeste, Baron, Skaarf and Lyra."
       }
     },
     "vainglorious-166": {
       "radiant": {
-        "en": "Summon Radiant Support Loser and Support Mobile Loser. Add Radiant Lance, Ardan, Churnwalker, Yates, Phinn and Lorelai."
+        "en": "Summon Radiant Support Loser and Support Mobile Loser. Add {units} at random of Radiant Lance, Ardan, Churnwalker, Yates, Phinn and Lorelai."
       }
     },
     "vainglorious-167": {
       "radiant": {
-        "en": "Summon Radiant Bot Loser and Bot Mobile Loser. Add Radiant Kestrel, Ringo, Baptiste, SAW, Viola and Vox."
+        "en": "Summon Radiant Bot Loser and Bot Mobile Loser. Add {units} at random of Radiant Kestrel, Ringo, Baptiste, SAW, Viola and Vox."
       }
     },
     "vainglorious-180": {
@@ -849,10 +890,10 @@
     },
     "vainglorious-190": {
       "base": {
-        "en": "Choose: Health {health}, {armor} Armor; first play a turn Radiant, permanents Fragile, Brittle {brittle}; an odd Wardrum Blob; or {mana} mana, max -1 a turn."
+        "en": "Choose: Health {health}, {armor} Armor; first play a turn Radiant, Units Fragile; an odd Wardrum Blob; or {mana} mana, max -1 a turn."
       },
       "radiant": {
-        "en": "Choose: Health {health}, {armor} Armor; first 2 plays a turn Radiant, permanents Fragile, Brittle {brittle}; an odd Wardrum Blob; or {mana} mana, max -1 a turn."
+        "en": "Choose: Health {health}, {armor} Armor; first 2 plays a turn Radiant, Units Fragile; an odd Wardrum Blob; or {mana} mana, max -1 a turn."
       }
     },
     "vainglorious-191": {
@@ -915,6 +956,19 @@
       },
       "radiant": {
         "en": "Aura: Disenchant your leftmost hand card 5 times a turn, for an effect by type.\nQuest: Disenchant 8 cards.\nReward: Activate: Disenchant theirs."
+      }
+    },
+    "vainglorious-201": {
+      "radiant": {
+        "en": "Durability 4\nEvery {kills} Units your Spells destroy: Spell Damage +{spellDamage}.\nActivate: Add a random Radiant damaging Spell to your hand."
+      }
+    },
+    "vainglorious-202": {
+      "base": {
+        "en": "Durability 3\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random luck-based card to your hand."
+      },
+      "radiant": {
+        "en": "Durability 4\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random Radiant luck-based card to your hand."
       }
     },
     "vainglorious-209": {
@@ -981,6 +1035,11 @@
         "en": "Cast on Discard. Disenchant: they discard {discards|random card|random cards}.\nEnd of turn: Exile a card in your graveyard.\nDeath: Summon a Radiant Echoes of the Forgotten."
       }
     },
+    "vainglorious-087-1": {
+      "radiant": {
+        "en": "Discover a card that shares a tag with a card in your hand and transform it into that, or into a random card if it has no tags. Buff it {buffs|time|times}."
+      }
+    },
     "vaingloriousplus-001": {
       "base": {
         "en": "Flexible, Durability 3\nActivate 2: {damage} damage to an adjacent enemy Unit.\nActivate (2 Durability): Dash; {damage} damage and Freeze to enemy Units in the way."
@@ -990,8 +1049,11 @@
       }
     },
     "vaingloriousplus-004": {
+      "base": {
+        "en": "Summon a River Loser and a River Mobile Loser and trigger their Cries. Add {units} at random of Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner."
+      },
       "radiant": {
-        "en": "Summon Radiant River Loser and River Mobile Loser, triggering their Cries. Add Radiant Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner."
+        "en": "Summon Radiant River Loser and River Mobile Loser; trigger their Cries. Add {units} at random of Radiant Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner."
       }
     },
     "vaingloriousplus-004-2": {

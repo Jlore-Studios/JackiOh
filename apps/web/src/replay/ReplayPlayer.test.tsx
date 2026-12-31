@@ -338,7 +338,6 @@ describe("the replay player", () => {
     fireEvent.change(scrubber, { target: { value: "7" } });
     await flush();
     expect(screen.getByTestId(replayTestid.readout)).toHaveTextContent("Step 8 of");
-    // A step back mounts a fresh board, and the toolbar in its rail with it.
     await key({ key: "ArrowLeft" });
     expect(screen.getByTestId(replayTestid.scrubber)).not.toBe(scrubber);
     expect(shownStep()).toBe(1);
@@ -459,7 +458,6 @@ describe("the replay player", () => {
     expect(shownStep()).toBe(beat);
     await advance(REPLAY_PLAY_GAP_MS);
     expect(shownStep(), "the cause is still held up").toBe(beat);
-    // The beats end, and Play counts its gap from there.
     await advance(10_000);
     expect(shownStep()).toBe(beat);
     await advance(REPLAY_PLAY_GAP_MS - 1);
@@ -939,7 +937,6 @@ describe("leaving, paging and failing", () => {
     expect(screen.getByTestId(replayTestid.failure)).toHaveTextContent("Couldn't reach JackiOh.");
     cleanup();
 
-    // A later page that fails, reached with a jump, shows the reason.
     const second = 16;
     await open(fakeReplaySource(steps, { failFrom: second, failure: new ReplayFailure("expired") }));
     expect(shownStep()).toBe(0);
@@ -1010,7 +1007,6 @@ describe("leaving, paging and failing", () => {
       await Promise.resolve();
     });
     expect(key.defaultPrevented).toBe(false);
-    // Try again still repeats the move that failed.
     down = false;
     await press(replayTestid.retry);
     expect(shownStep()).toBe(LAST);

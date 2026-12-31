@@ -358,6 +358,26 @@ describe("hover preview (B22)", () => {
     });
   }
 
+  it("#10376 a trigger with `clearOf` has its preview beside the panel it names, not over the panel's other cards", () => {
+    const box = (left: number, width: number) => (): DOMRect => new DOMRect(left, 100, width, 40);
+    const lefts = [undefined, ".panel"].map((clearOf) => {
+      render(
+        <div className="panel">
+          <Trigger id="a" subject={subjectOf("clear", "core-043")} options={{ clearOf }} />
+        </div>,
+      );
+      const trigger = screen.getByTestId("a");
+      trigger.getBoundingClientRect = box(900, 50);
+      (trigger.closest(".panel") as HTMLElement).getBoundingClientRect = box(700, 300);
+      enter(trigger, "mouse");
+      advance(HOVER_DELAY_MS);
+      const { left } = screen.getByTestId(INSPECT_HOVER).style;
+      cleanup();
+      return Number.parseFloat(left);
+    });
+    expect(lefts[0]).toBeCloseTo((lefts[1] ?? 0) + 200, 2);
+  });
+
   it("B22 leaving before HOVER_DELAY_MS opens nothing, then or later", () => {
     render(<Trigger id="a" subject={subjectOf("b22-early", "core-043")} />);
     const trigger = screen.getByTestId("a");

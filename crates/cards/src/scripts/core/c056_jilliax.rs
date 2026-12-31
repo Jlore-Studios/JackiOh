@@ -147,7 +147,6 @@ mod tests {
                 "p2": { "field": [{ "def": "core-019", "lane": 1 }], "hand": [ANCHOR] },
             }));
 
-            // The shield negates the 9 whole; Jilliax's 6 still heals 6.
             g.attack("core-056", "core-019");
             g.expect_events(json!(["divineShieldLost"]));
             g.expect_in_zone("core-056", "field");

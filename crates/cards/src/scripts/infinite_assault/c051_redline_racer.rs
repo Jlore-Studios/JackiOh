@@ -40,7 +40,6 @@ mod tests {
             let racer = s.unit_at(P1, 1);
             assert!(has_keyword(&s.stats(&racer).keywords, KeywordKind::Charge));
             assert!(!has_keyword(&s.stats(&racer).keywords, KeywordKind::FirstStrike));
-            // Charge attacks at once: the 5 Attack lands on the enemy hero.
             s.attack(&racer, "hero");
             s.expect_health(P2, HERO_HEALTH - 5);
 

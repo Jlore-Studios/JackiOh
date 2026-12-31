@@ -138,7 +138,6 @@ describe("R1141000 opening a downloaded replay", () => {
     Object.defineProperty(unread, "size", { value: REPLAY_JSON_MAX_BYTES + 1 });
     Object.defineProperty(unread, "text", { value: () => Promise.reject(new Error("an oversized file was read")) });
     expect(await refusal(unread)).toBe(big);
-    // A size that understates its text is not believed.
     const understated = new File(["x".repeat(REPLAY_JSON_MAX_BYTES + 1)], "replay.json");
     Object.defineProperty(understated, "size", { value: 2 });
     expect(await refusal(understated)).toBe(big);

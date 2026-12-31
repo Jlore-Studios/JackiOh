@@ -6,14 +6,23 @@
 
 import { GAME_EVENT_TYPES, type GameEvent, type GameEventType, type PlayerView } from "@jackioh/shared";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { targetFor } from "./animations.ts";
 import Game from "./Game.tsx";
-import { fullBoardView, pendingFor } from "../test/fixtures.ts";
+import { fullBoardView, jlardsView, pendingFor } from "../test/fixtures.ts";
+import { stubShopDocked } from "../test/phoneBar.ts";
 import { must } from "../test/stubServer.ts";
 
-afterEach(cleanup);
+// Jlore Jlards' piles are on the page wherever its shop stands beside the board; elsewhere its button stands for them.
+let restoreLayout: () => void;
+beforeEach(() => {
+  restoreLayout = stubShopDocked(true);
+});
+afterEach(() => {
+  cleanup();
+  restoreLayout();
+});
 
 /* The view: a full board, plus the three pieces of chrome that only appear on a condition. */
 
@@ -39,6 +48,7 @@ function chromeView(): PlayerView {
     drawOffer: { by: "p2" },
     events: [{ type: "drawOffered", player: "p2" }],
     result: { winner: "p1", reason: "concede" },
+    jlards: jlardsView(),
   });
 }
 
@@ -166,6 +176,14 @@ function samplesFor(view: PlayerView): { [K in GameEventType]: Extract<GameEvent
     critRolled: { type: "critRolled", player: "p1", instanceId: unit, defId: "core-004", crit: false },
     outcomeRolled: { type: "outcomeRolled", player: "p1", instanceId: unit, defId: "core-004", landed: "hit", outcomes: [] },
     unitMoved: { type: "unitMoved", instanceId: unit, player: "p1", row: "units", fromLane: 0, toLane: 1 },
+    bought: { type: "bought", player: "p1", pile: "jlorejlards-001", instanceId: "m1", defId: "jlorejlards-001", radiant: false, price: 0 },
+    valorChanged: { type: "valorChanged", player: "p1", amount: 2, total: 5 },
+    prophetChanged: { type: "prophetChanged", player: "p1", amount: 1, total: 3 },
+    buysChanged: { type: "buysChanged", player: "p1", buys: 2 },
+    gloryReached: { type: "gloryReached", player: "p1", threshold: 10 },
+    pileLocked: { type: "pileLocked", pile: "jlorejlards-001", through: 4 },
+    libraryRecycled: { type: "libraryRecycled", player: "p1", count: 12 },
+    handCleared: { type: "handCleared", player: "p1", instanceIds: ["h1", "h2"] },
     resourceGained: { type: "resourceGained", player: "p1", resource: "credits", amount: 7 },
   };
 }

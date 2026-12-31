@@ -1340,6 +1340,8 @@ pub fn tag_short(tag: Tag) -> &'static str {
         Tag::Swarm => "Swrm",
         Tag::Legacy => "Lgcy",
         Tag::Resource => "Res",
+        Tag::Currency => "Curr",
+        Tag::Valor => "Valr",
         Tag::Faction => "Fctn",
         Tag::Starship => "Ship",
         Tag::Mindustrial => "Mind",
@@ -1493,7 +1495,6 @@ mod tests {
                 assert_eq!(face.name, format!("{name} [{version}]"));
                 assert_eq!(face.past.as_deref(), Some(version.as_str()));
             }
-            // What the log and "Created by" call it.
             let def = jackioh_engine::catalog::find_def(None, &id);
             assert_eq!(shown_name(&id, def, tongue), format!("{name} [{version}]"));
         }

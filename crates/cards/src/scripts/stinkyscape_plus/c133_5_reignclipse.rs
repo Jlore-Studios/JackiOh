@@ -61,8 +61,8 @@ mod tests {
     const FODDER: &str = "stand-in (0) 1/1";
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
-    const ATTACK: [i32; 2] = [21, 42];
-    const HEALTH: [i32; 2] = [25, 50];
+    const ATTACK: [i32; 2] = [19, 38];
+    const HEALTH: [i32; 2] = [23, 46];
 
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s133-5", json!({ "field": [card_spec(ID, radiant)] }), json!({ "field": enemies }))
@@ -138,10 +138,10 @@ mod tests {
         }
     }
 
-    /// R4293000, R5382004: one Armor, Reign's 5 (Radiant 10), as Eclipse prints none.
+    /// R4293000, R5382004: one Armor, Reign's 4 (Radiant 8), as Eclipse prints none.
     #[test]
     fn r4293000_r5382004_one_armor_reign_s() {
-        for (radiant, armor) in [(false, 5), (true, 10)] {
+        for (radiant, armor) in [(false, 4), (true, 8)] {
             assert_eq!(on_field(radiant, json!([])).stats(ID).armor, armor, "radiant {radiant}");
         }
     }
@@ -195,14 +195,14 @@ mod tests {
             (
                 false,
                 &def.base,
-                5,
-                "Tribute 1, Rush, Windfury, Flying, Ranged, Cleave, Armor 5\nDamage Burns.",
+                4,
+                "Tribute 1, Rush, Windfury, Flying, Ranged, Cleave, Armor 4\nDamage Burns.",
             ),
             (
                 true,
                 &def.radiant,
-                10,
-                "Tribute 1, Rush, Windfury, Flying, Ranged, Pierce, Cleave, Armor 10\nDamage Burns.",
+                8,
+                "Tribute 1, Rush, Windfury, Flying, Ranged, Pierce, Cleave, Armor 8\nDamage Burns.",
             ),
         ] {
             let armors: Vec<_> = face
@@ -277,7 +277,6 @@ mod tests {
     #[test]
     fn flying_only_ranged_or_flying_attackers() {
         for radiant in [false, true] {
-            // 12 gets past either face's Armor (5, Radiant 10).
             let mut s = on_field(radiant, json!(["stand-in (0) 3/9", "stand-in (0) 12/9 Ranged"]));
             s.end_turn();
             let (grounded, ranged) = (s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);
@@ -285,7 +284,6 @@ mod tests {
             s.attack(ranged.as_str(), ID);
             let left = s.unit(P1, 1).map_or(0, |unit| s.stats(&unit).health);
             assert!(left < HEALTH[usize::from(radiant)], "radiant {radiant}: the Ranged attacker reached it");
-            // A Flying attacker reaches it too.
             let mut s = on_field(radiant, json!(["stand-in (0) 12/9 Flying"]));
             s.end_turn();
             let flier = s.unit_at(P2, 1).id;

@@ -90,8 +90,8 @@ describe("R277 the word diff", () => {
     // Meditative #89 Jlarna's (less the end-of-turn Tribute, R1225), #22.1 Fortify Mind's (R862), #47 饕餮's (less
     // "then Freeze this.", issue #3996), Classic #29 Book of Vital Kill's, Meditative+ #11, #12 and #13's Living potions (less the Tribute they
     // activate with) and Stinkyscape #9 Ticketed's (less Brittle 3, R1857000), #23 and #24 Warp Disruptors' (less
-    // Brittle and Dormant, issue #6510), and Training Grounds #31 Level Up!'s (less "if it destroyed an enemy Unit",
-    // issue #3951); Training Grounds #50 Legacy: Glowy Jelly Bean's was one (less "It costs (1) more.", issue #4665) until
+    // Brittle and Dormant, issue #6510); Training Grounds #31 Level Up!'s was one (less "if it destroyed an enemy Unit",
+    // issue #3951) until issue #10343's +4/+4 marked it, and Training Grounds #50 Legacy: Glowy Jelly Bean's was one (less "It costs (1) more.", issue #4665) until
     // issue #6510's "Make 2 cards" marked it. #48 Tranquility's
     // was one (R1021) until issue #4665's "Replenish 2 mana" marked it. #149 Wildar's is marked (#2657): its
     // Radiant face keeps the opponent's Call to Chaos and makes its own cost (0) too. Core #79 Twinspell's is its base
@@ -109,7 +109,7 @@ describe("R277 the word diff", () => {
     // adds two of the designer's: #4.1 Top Mobile Loser's (less "Legendary and") and #63 Kestrel's (less "Cry: Gain" and
     // "for a turn.", so its Evasive lasts), and the complete list's (R7758000) #129 and #130 ARAMs' (less Unlucky 2), #138 Big
     // Haul's (less Temporary 1), #19 Minion's Foot's (less Durability 1, issue #9686) and #142 to #144 Treants' (less "Can be played on either side" and "for your opponent"). Puzzle
-    // Box #22 Guillotine's is one too (less "friendly", R9689002).
+    // Box #22 Guillotine's is one too (less "friendly", R9689002), and Jlore Jlards #17 ISDA Agreement's (less "Exile this.").
     expect(silent).toEqual([
       "core-055",
       "core-079",
@@ -123,7 +123,6 @@ describe("R277 the word diff", () => {
       "stinkyscape-009",
       "stinkyscape-023",
       "stinkyscape-024",
-      "traininggrounds-031",
       "stinkyscapeplus-031",
       "stinkyscapeplus-072",
       "stinkyscapeplus-085",
@@ -149,6 +148,7 @@ describe("R277 the word diff", () => {
       "infiniteassault-166",
       "infiniteassault-189",
       "puzzlebox-022",
+      "jlorejlards-017",
     ]);
   });
 });

@@ -111,7 +111,6 @@ mod tests {
             .find(|card| card.def_id == def)
             .expect("the roll");
         assert!(!card.radiant, "the roll lands on its base face");
-        // Uncast: in the hand, and no Jade Counter moved for a Jade.
         assert!(rank(&def) != 1 || s.view(P1).you.jade.unwrap_or(0) == 0);
     }
 

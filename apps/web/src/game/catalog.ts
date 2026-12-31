@@ -38,9 +38,11 @@ export type CardInfo = {
   rarity?: Rarity;
   /**
    * R9952002: set by a mode whose cards read otherwise than the card game's. `def` then goes by an id of the mode's own,
-   * so the card's words are taken from it alone, and this has the last word on the face.
+   * so the card's words are taken from it alone, and this has the last word on the face, `card` where one is in play.
    */
-  finish?: (face: FaceModel) => FaceModel;
+  finish?: (face: FaceModel, card?: CardView) => FaceModel;
+  /** R10354004: what such a mode pins on `card` on its board. */
+  badge?: (card: CardView) => ReactElement | null;
 };
 
 export type CardLookup = (defId: string, radiant: boolean) => CardInfo | undefined;

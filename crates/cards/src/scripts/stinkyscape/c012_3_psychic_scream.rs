@@ -1,16 +1,16 @@
 //! S #12.3 Psychic Scream (SPEC §8.10 row S 12.3; §3.2, §6.3, R12, R1867006, R1837000, R65, R1748003,
-//! R4821000, R386). Each permanent is shuffled in reset (R78), a unit token ceasing (R11); a Dormant card and
+//! R4821000, R386, R767000). Each permanent is shuffled in reset (R78), a unit token ceasing (R11); a Dormant card and
 //! anything beneath a Stack pile never match the scope (R13, R1839000). The card becomes the opponent's,
 //! owner and controller (R12), so it lands in their deck (R311), a full one refusing the rest to their
 //! graveyard (R80, R316). The Radiant surcharge is R1704003's take-back figured in the hook: `surcharge` less
-//! the overshoot past `SURCHARGE_UP_TO`, whole from an X-cost card (an X is no cost a number may move), so
+//! the overshoot past the declared `costLimit` ((5) since R10343000), whole from an X-cost card (an X is no cost a number may move), so
 //! the raise lands before the move and every card still stands for it (R174).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-012-3";
 
-/// R1704003: the Radiant raise stops at this cost.
+/// R1704003: where the Radiant raise stops for a definition from before `costLimit` was declared.
 const SURCHARGE_UP_TO: i32 = 4;
 
 fn psychic_scream(radiant: bool) -> Script {
@@ -66,6 +66,7 @@ mod tests {
 
     const SCREAM: &str = "stinkyscape-012-3";
     const FOUR: &str = "stand-in (4) 7/7 R14/14";
+    const FIVE: &str = "stand-in (5) 5/5";
     const WELL: &str = "core-006"; // Mana Well: a Field Spell
     const SHEEP: &str = "core-t-sheep";
 
@@ -231,20 +232,20 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1867006_each_card_costs_2_more_there_a_3_card_4_and_a_4_card_still_4() {
+        fn r1867006_r10343000_each_card_costs_2_more_there_a_4_card_5_and_a_5_card_still_5() {
             let mut s = scenario(json!({
                 "p1": { "hand": [card_spec(SCREAM, true), FILLER] },
-                "p2": { "hand": [FILLER], "field": [MENACE, FOUR] },
+                "p2": { "hand": [FILLER], "field": [FOUR, FIVE] },
             }));
-            let three = s.unit_at(P2, 1).id.clone();
-            let four = s.unit_at(P2, 2).id.clone();
+            let four = s.unit_at(P2, 1).id.clone();
+            let five = s.unit_at(P2, 2).id.clone();
 
             s.play(SCREAM, json!({}));
 
-            assert_eq!(s.card(&three).cost_mod, 1);
-            assert_eq!(s.card(&four).cost_mod, 0);
-            assert_eq!(effective_cost(s.state(), s.card(&three), Default::default()), 4);
-            assert_eq!(effective_cost(s.state(), s.card(&four), Default::default()), 4);
+            assert_eq!(s.card(&four).cost_mod, 1);
+            assert_eq!(s.card(&five).cost_mod, 0);
+            assert_eq!(effective_cost(s.state(), s.card(&four), Default::default()), 5);
+            assert_eq!(effective_cost(s.state(), s.card(&five), Default::default()), 5);
         }
 
         #[test]
@@ -262,18 +263,18 @@ mod tests {
         }
 
         #[test]
-        fn r386_an_upgrade_of_the_surcharge_raises_more_still_up_to_4() {
+        fn r386_r10343000_an_upgrade_of_the_surcharge_raises_more_still_up_to_5() {
             let mut s = scenario(json!({
                 "p1": { "hand": [card_spec(SCREAM, true), FILLER] },
-                "p2": { "hand": [FILLER], "field": [VANILLA] },
+                "p2": { "hand": [FILLER], "field": [MENACE] },
             }));
             step_param(s.card_mut(SCREAM), "surcharge", 1);
-            let one = s.unit_at(P2, 1).id.clone();
+            let three = s.unit_at(P2, 1).id.clone();
 
             s.play(SCREAM, json!({}));
 
-            assert_eq!(s.card(&one).cost_mod, 3);
-            assert_eq!(effective_cost(s.state(), s.card(&one), Default::default()), 4);
+            assert_eq!(s.card(&three).cost_mod, 2);
+            assert_eq!(effective_cost(s.state(), s.card(&three), Default::default()), 5);
         }
     }
 }

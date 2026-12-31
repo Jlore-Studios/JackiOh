@@ -33,6 +33,7 @@ export type { ActivationView } from "./generated/ActivationView.ts";
 export type { AttacksView } from "./generated/AttacksView.ts";
 export type { AttackForecast } from "./generated/AttackForecast.ts";
 export type { BoardPlace } from "./generated/BoardPlace.ts";
+export type { BoughtCard } from "./generated/BoughtCard.ts";
 export type { CardCost } from "./generated/CardCost.ts";
 export type { CardDef } from "./generated/CardDef.ts";
 export type { CardFace } from "./generated/CardFace.ts";
@@ -58,6 +59,10 @@ export type { GameEvent } from "./generated/GameEvent.ts";
 export type { GameEventType } from "./generated/GameEventType.ts";
 export type { GameOverReason } from "./generated/GameOverReason.ts";
 export type { HeroPowerView } from "./generated/HeroPowerView.ts";
+export type { JlardsDeckCard } from "./generated/JlardsDeckCard.ts";
+export type { JlardsSetup } from "./generated/JlardsSetup.ts";
+export type { JlardsSideView } from "./generated/JlardsSideView.ts";
+export type { JlardsView } from "./generated/JlardsView.ts";
 export type { Keyword } from "./generated/Keyword.ts";
 export type { KeywordKind } from "./generated/KeywordKind.ts";
 export type { LibraryOverflowOutcome } from "./generated/LibraryOverflowOutcome.ts";
@@ -68,10 +73,13 @@ export type { MarketplaceView } from "./generated/MarketplaceView.ts";
 export type { ModePreview } from "./generated/ModePreview.ts";
 export type { ModifierView } from "./generated/ModifierView.ts";
 export type { MulliganView } from "./generated/MulliganView.ts";
+export type { NextBuy } from "./generated/NextBuy.ts";
 export type { Param } from "./generated/Param.ts";
 export type { PendingOption } from "./generated/PendingOption.ts";
 export type { PendingPromptView } from "./generated/PendingPromptView.ts";
 export type { PendingView } from "./generated/PendingView.ts";
+export type { PileKind } from "./generated/PileKind.ts";
+export type { PileView } from "./generated/PileView.ts";
 export type { PlayerId } from "./generated/PlayerId.ts";
 export type { PlayerView } from "./generated/PlayerView.ts";
 export type { PredictOutcome } from "./generated/PredictOutcome.ts";
@@ -257,6 +265,15 @@ export const GAME_EVENT_TYPES = [
   "outcomeRolled",
   // R5865990: a pile moved lane.
   "unitMoved",
+  // Jlore Jlards (§19): the shop, Valor, Prophet, Buys, and the hand and deck that go round.
+  "bought",
+  "valorChanged",
+  "prophetChanged",
+  "buysChanged",
+  "gloryReached",
+  "pileLocked",
+  "libraryRecycled",
+  "handCleared",
   // R7769005: a resource other than mana gained, a watcher's cue.
   "resourceGained",
 ] as const satisfies readonly GameEventType[];

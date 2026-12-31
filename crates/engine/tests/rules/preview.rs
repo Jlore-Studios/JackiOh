@@ -819,7 +819,6 @@ mod r280_preview_is_nowhere_else {
                 "{viewer}"
             );
         }
-        // The empty answer was asked and made the key absent.
         assert!(!calls_of(HookId::Empty).is_empty());
     }
 
@@ -871,7 +870,6 @@ mod r280_the_hook_is_a_pure_read {
         assert_eq!(hash_state(&state), before);
         assert_eq!(state.rng_cursor, cursor);
 
-        // The view's list is its own: changing it changes no later view.
         let mut list = shown_unit(&views[0].you.units[0]).expect("the unit carries a preview");
         let first = list.first_mut().expect("the preview has an entry");
         first.value = -1;

@@ -88,7 +88,6 @@ mod tests {
         #[test]
         fn the_enemy_unit_and_hand_are_nerfed_friends_untouched() {
             let s = standing(false, "collapse-base");
-            // One field Unit and two hand cards, once each.
             assert_eq!(degraded(&s), 1 + 2);
             assert_ne!(changed(&s), ((4, 4), vec![]), "the enemy Unit changed");
             assert_eq!(stats(&s, P1, 2), (4, 4));

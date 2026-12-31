@@ -42,16 +42,16 @@ fn opening_damage(fought: &Fought) -> i32 {
 fn r9252002_copycat_drone_copies_the_strongest_enemy_at_the_modes_stats() {
     let drone = "bg-plagiarized-copycat-drone";
     let radiant = "*bg-plagiarized-copycat-drone";
-    // Steven is 4/2 here and Ravager 4/4: the leftmost of equals.
+    // Steven is 4/3 here and Ravager 4/6: the leftmost of equal attacks.
     for (me, foes, copy) in [
-        (drone, [STEVEN, "bg-ravager"], (STEVENS, false, 4, 2)),
-        (radiant, [STEVEN, "bg-ravager"], (STEVENS, true, 8, 4)),
+        (drone, [STEVEN, "bg-ravager"], (STEVENS, false, 4, 3)),
+        (radiant, [STEVEN, "bg-ravager"], (STEVENS, true, 8, 6)),
         (
             radiant,
             ["*bg-spikey-steven", "bg-ravager"],
-            (STEVENS, true, 8, 4),
+            (STEVENS, true, 8, 6),
         ),
-        (drone, [CAT, "bg-ravager"], ("battlegrounds-002", false, 4, 4)),
+        (drone, [CAT, "bg-ravager"], ("battlegrounds-002", false, 4, 6)),
     ] {
         let fought = fight(&[me], &foes);
         let (def, radiant, attack, health) = copy;
@@ -85,8 +85,8 @@ fn r9252002_a_drones_copy_has_the_copied_units_gains_and_the_lane_that_fell_is_i
     let fought = fight_of("gains", warband, foes);
     assert_eq!(
         sizes(&fought.opened()),
-        [(5, 7)],
-        "Steven's 4/2 and his +1/+5, not the Drone's +3"
+        [(5, 8)],
+        "Steven's 4/3 and his +1/+5, not the Drone's +3"
     );
     lobby.field_strong(1);
     lobby.end();
@@ -217,8 +217,8 @@ fn exponent_doubles_as_combat_starts() {
 #[test]
 fn loopback_returns_three_times_a_combat() {
     for (name, stood) in [
-        ("bg-plagiarized-loopback", [5, 8]),
-        ("*bg-plagiarized-loopback", [10, 16]),
+        ("bg-plagiarized-loopback", [4, 7]),
+        ("*bg-plagiarized-loopback", [8, 14]),
     ] {
         let fought = against(&[name], 900);
         let me = "felinorsvshumans-192";
@@ -253,14 +253,14 @@ fn phoenix_protocol_gives_your_other_units_reborn() {
 #[test]
 fn version_history_pays_for_each_return() {
     for (name, stats, gain) in [
-        ("bg-plagiarized-version-history", (3, 4), 1),
-        ("*bg-plagiarized-version-history", (6, 8), 2),
+        ("bg-plagiarized-version-history", (5, 6), 1),
+        ("*bg-plagiarized-version-history", (10, 12), 2),
     ] {
         // The bigger side attacks first and the Cat stands first in it, so it dies and returns at once.
         let fought = against(&[CAT, name, DUMMY], 900);
         assert_eq!(
             sizes(&fought.at(3)),
-            [(2, 1), (stats.0 + gain, stats.1 + gain), (1 + gain, 3 + gain)],
+            [(2, 2), (stats.0 + gain, stats.1 + gain), (1 + gain, 3 + gain)],
             "the Cat is no Plagiarized Unit"
         );
     }
@@ -268,7 +268,7 @@ fn version_history_pays_for_each_return() {
 
 #[test]
 fn assault_mainframe_raises_a_unit_created_in_the_shop() {
-    for (created, stats) in [(false, (4, 2)), (true, (6, 4))] {
+    for (created, stats) in [(false, (4, 3)), (true, (6, 5))] {
         let mut lobby = Lobby::new("mainframe", 2);
         lobby.field(0, "bg-plagiarized-assault-mainframe", 1);
         let steven = lobby.field(0, STEVEN, 2);
@@ -288,15 +288,15 @@ fn r9252000_a_host_of_cat_ears_is_a_felinor_in_combat() {
     lobby.field(0, "bg-felinor-flagbearer", 2);
     let fielded_as = |lobby: &mut Lobby| lobby.with(|table| table.field(0).warband);
     let before = fight_of("ears", fielded_as(&mut lobby), fielded(&[CAT]));
-    assert_eq!(sizes(&before.at(0))[0], (4, 2));
+    assert_eq!(sizes(&before.at(0))[0], (4, 3));
     let ears = lobby.give(0, "bg-sentient-cat-ears");
     lobby.play(0, ears, 1, None);
-    assert_eq!(lobby.stats(0, host), (7, 5));
+    assert_eq!(lobby.stats(0, host), (8, 8));
     let after = fight_of("ears", fielded_as(&mut lobby), fielded(&[CAT]));
     assert_eq!(
         sizes(&after.at(0))[0],
-        (8, 6),
-        "3/3 joined it, and the aura is a Felinor's"
+        (9, 9),
+        "4/5 joined it, and the aura is a Felinor's"
     );
 }
 

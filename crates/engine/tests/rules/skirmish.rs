@@ -301,7 +301,6 @@ fn r9253000_a_piece_outside_a_skirmish_still_builds_its_ship_on_the_board() {
     assert_eq!(state.skirmish.as_ref().expect("one").starships.p1.pieces.len(), 1);
     assert!(!launch_waiting(&mut state, P1), "a Unit still stands");
 
-    // Once a skirmish.
     state.skirmish.as_mut().expect("one").starships.p1.ready = true;
     launched_with_nobody_left(&mut state, &other.id);
     piece_dies(&mut state);
@@ -738,7 +737,6 @@ fn r9965002_a_starship_that_waits_or_flies_has_what_its_side_gave_it() {
     assert_eq!(stats(&state, &copy), (5, 5), "it flies already");
     assert_eq!(stats(&state, &last.id), (2, 5));
 
-    // Its own Starship, with all of it. The other side's has none.
     state.skirmish.as_mut().expect("one").starships.p1.ready = true;
     kill(&mut state, &copy);
     assert_eq!(launched_with_nobody_left(&mut state, &last.id), (5, 5));

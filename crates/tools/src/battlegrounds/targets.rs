@@ -4,6 +4,7 @@
 //! Two runs answer them. The bots' own choices say how a game goes and how alike its seats are; what a tribe, a hero
 //! or an augment is worth is read from `--deal --lean 80`, where no bot chose it for being good.
 
+use super::comps::{BESIDE, TOGETHER};
 use super::tables::{Report, Row};
 
 /// The widest a report may be of each thing the mode is tuned for.
@@ -14,6 +15,12 @@ pub struct Targets {
     pub tribe: f64,
     /// The least share of the last warbands with a main tribe that are of each.
     pub met: f64,
+    /// How far `TOGETHER` or more of a tribe may place behind `BESIDE` of it, for those who aim at the tribe (R9957000).
+    pub kept: f64,
+    /// The least and the most often the last warbands of a tribe win, in even shares of a lobby (R9957000).
+    pub won: (f64, f64),
+    /// What `kept` and `won` may be missed by, in standard errors.
+    pub comp_errors: f64,
     /// A hero's.
     pub hero: f64,
     /// An augment's, from the middle of those of its tier picked on its round.
@@ -55,6 +62,9 @@ pub const TARGETS: Targets = Targets {
     rounds: (11.0, 15.0),
     tribe: 0.4,
     met: 0.1,
+    kept: 0.0,
+    won: (2.0 / 3.0, 1.5),
+    comp_errors: 0.0,
     hero: 0.6,
     augment: 0.7,
     tribal: 1.0 / 3.0,
@@ -78,6 +88,9 @@ pub const DAILY: Targets = Targets {
     rounds: (11.0, 16.0),
     tribe: 0.6,
     met: 0.05,
+    kept: 0.1,
+    won: (0.5, 2.0),
+    comp_errors: 3.0,
     hero: 0.8,
     augment: 0.9,
     tribal: 0.4,
@@ -128,8 +141,18 @@ pub fn missed_dealt(report: &Report, targets: &Targets) -> Vec<String> {
             100.0 * shown
         )
     });
+    let kept = report.comps.together.iter().filter_map(|row| {
+        let gap = row.aiming.filter(|gap| gap.seats >= SEATS_MIN)?;
+        (gap.apart - targets.comp_errors * gap.error >= targets.kept).then(|| {
+            format!(
+                "{TOGETHER} or more {:?} against {BESIDE}: {:+.2} places, below {} at most",
+                row.tribe, gap.apart, targets.kept
+            )
+        })
+    });
     [
         tribal.into_iter().collect(),
+        kept.collect(),
         of("tribe", &report.leans, targets.tribe),
         of("hero", &report.heroes, targets.hero),
         of("augment", &report.augments, targets.augment),
@@ -206,6 +229,23 @@ pub fn missed_own(report: &Report, targets: &Targets) -> Vec<String> {
         );
         if !stands {
             misses.push(miss);
+        }
+    }
+    for row in report.tribes.iter().filter(|row| row.seats >= SEATS_MIN) {
+        let even = 1.0 / report.seats as f64;
+        let [least, most] = [(targets.won.0, -1.0), (targets.won.1, 1.0)].map(|(line, side)| {
+            let share = line * even;
+            let error = (share * (1.0 - share) / f64::from(row.seats)).sqrt();
+            share + side * targets.comp_errors * error
+        });
+        if !(least..=most).contains(&row.first) {
+            misses.push(format!(
+                "games won by a last warband of {}: {:.1}%, {:.1}% to {:.1}%",
+                row.name,
+                100.0 * row.first,
+                100.0 * least,
+                100.0 * most
+            ));
         }
     }
     let common = report.units.iter().filter_map(|row| Some((row, row.on_winners?)));

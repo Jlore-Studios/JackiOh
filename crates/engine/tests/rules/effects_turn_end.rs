@@ -266,7 +266,6 @@ mod b5_e10_end_your_turn_r456 {
             json!({ "type": "play", "instanceId": held.id, "playerId": "p1" }),
         );
 
-        // Asked, the turn goes on; the rider waits, no actions left.
         assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(P1));
         assert_eq!(state.active, P1);
         assert!(matches_object(

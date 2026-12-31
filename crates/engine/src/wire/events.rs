@@ -1393,6 +1393,53 @@ pub enum GameEvent {
         from_lane: i32,
         to_lane: i32,
     },
+    /// Jlore Jlards (§19.3): `player` bought a copy from `pile`; public, as is where it goes.
+    Bought {
+        player: PlayerId,
+        pile: String,
+        instance_id: String,
+        def_id: String,
+        radiant: bool,
+        /// What was paid: mana, or Prophet at a Prophet pile.
+        price: i32,
+    },
+    /// §19.4: Valor gained, or lost below 0, and what is held now.
+    ValorChanged {
+        player: PlayerId,
+        amount: i32,
+        total: i32,
+    },
+    /// §19.4: Prophet gained, or spent below 0, and what is held now.
+    ProphetChanged {
+        player: PlayerId,
+        amount: i32,
+        total: i32,
+    },
+    /// §19.3: the Buys `player` now has.
+    BuysChanged {
+        player: PlayerId,
+        buys: i32,
+    },
+    /// §19.4: `player`'s Valor reached a threshold for the first time, which owes them its reward.
+    GloryReached {
+        player: PlayerId,
+        threshold: i32,
+    },
+    /// §19.3: nobody buys from `pile` through turn `through`.
+    PileLocked {
+        pile: String,
+        through: i32,
+    },
+    /// §19.1: an empty library took the graveyard's `count` cards back, shuffled.
+    LibraryRecycled {
+        player: PlayerId,
+        count: i32,
+    },
+    /// §19.1: the hand left as a turn ended went to the graveyard, undiscarded.
+    HandCleared {
+        player: PlayerId,
+        instance_ids: Vec<String>,
+    },
     /// R7769005 (VG #109 Super Evil GIGAcorp): `player` gained `amount` of a resource other than mana
     /// (`resource`), after any multiplier (R7769000). Public: each such count is.
     ResourceGained {
@@ -1615,6 +1662,14 @@ string_union! {
         OutcomeRolled = "outcomeRolled",
         UnitMoved = "unitMoved",
         HookResolving = "hookResolving",
+        Bought = "bought",
+        ValorChanged = "valorChanged",
+        ProphetChanged = "prophetChanged",
+        BuysChanged = "buysChanged",
+        GloryReached = "gloryReached",
+        PileLocked = "pileLocked",
+        LibraryRecycled = "libraryRecycled",
+        HandCleared = "handCleared",
         ResourceGained = "resourceGained",
     }
 }
@@ -1976,6 +2031,14 @@ impl GameEvent {
             GameEvent::CritRolled { .. } => GameEventType::CritRolled,
             GameEvent::OutcomeRolled { .. } => GameEventType::OutcomeRolled,
             GameEvent::UnitMoved { .. } => GameEventType::UnitMoved,
+            GameEvent::Bought { .. } => GameEventType::Bought,
+            GameEvent::ValorChanged { .. } => GameEventType::ValorChanged,
+            GameEvent::ProphetChanged { .. } => GameEventType::ProphetChanged,
+            GameEvent::BuysChanged { .. } => GameEventType::BuysChanged,
+            GameEvent::GloryReached { .. } => GameEventType::GloryReached,
+            GameEvent::PileLocked { .. } => GameEventType::PileLocked,
+            GameEvent::LibraryRecycled { .. } => GameEventType::LibraryRecycled,
+            GameEvent::HandCleared { .. } => GameEventType::HandCleared,
             GameEvent::ResourceGained { .. } => GameEventType::ResourceGained,
         }
     }
@@ -2026,6 +2089,8 @@ string_union! {
         FledDecisive = "fled-decisive",
         /// R8352001: a puzzle game reached its stop (§17): no winner; the puzzle's goal is read on the state.
         PuzzleSubmitted = "puzzle-submitted",
+        /// §19.5 (Jlore Jlards): a player reached the Valor that wins, or held more of it at the turn cap.
+        Valor = "valor",
     }
 }
 
@@ -2064,8 +2129,8 @@ mod tests {
         // R1839002, R1838001, R1840005, R1852000, R1852003, R1843000, R1843002, R1847001, R1850003, R1853003,
         // R1855000, R2652001, R2783000, R3536005, R3554005, R3857000, R3925000, R5045000, R5183000, R5865402,
         // R5865403, R5865990, R7760020, R7769005, R7781009, R8389003 and R8856000's events; the Resource tray's three went
-        // (R2250000).
-        assert_eq!(GAME_EVENT_TYPES.len(), 107);
+        // (R2250000). Jlore Jlards' eight (§19).
+        assert_eq!(GAME_EVENT_TYPES.len(), 115);
     }
 
     #[test]

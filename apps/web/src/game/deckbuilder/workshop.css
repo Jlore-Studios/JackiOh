@@ -541,6 +541,12 @@
   box-shadow: 0 10px 30px color-mix(in srgb, var(--pal-black) 60%, transparent);
 }
 
+.ws-cosmetics-wardrobe {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-min);
+}
+
 /* --- the deck's history popover (R2100000) ------------------------------------------------------- */
 /*
  * The cosmetics popover's button and panel, in the deck editor's head after the name: the top bar

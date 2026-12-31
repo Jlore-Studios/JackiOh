@@ -242,7 +242,6 @@ describe("R438 a unit with each keyword renders its treatment", () => {
         expect(fx.textContent).toBe("");
       }
 
-      // Its number, from the view.
       if (visual.numbered) expect(fx.getAttribute("data-n")).toBe("3");
       else expect(fx.hasAttribute("data-n")).toBe(false);
 

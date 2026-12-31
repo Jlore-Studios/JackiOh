@@ -36,7 +36,6 @@ mod r1850000_copy_a_units_text {
         // Its copied aura gives its other Units +1, the Legendary too.
         assert_eq!(unit_view(&state, &plain).attack, 1 + 2);
         assert_eq!(unit_view(&state, &legend).attack, 3 + 1);
-        // Both "whenever you play a card" triggers answer the next play.
         let before = state.players.p2.hero.health;
         let state = play(
             &state,
@@ -47,7 +46,6 @@ mod r1850000_copy_a_units_text {
         )
         .state;
         assert_eq!(state.players.p2.hero.health, before - 2 * LEGEND_PING);
-        // The copied Activate is the copier's to use.
         let before = state.players.p2.hero.health;
         let state = act_ok(
             &state,
@@ -165,7 +163,6 @@ mod r1850000_copy_a_units_text {
             .expect("the copier back in hand");
         assert!(held.memory.is_empty());
         assert!(!unit_has(&state, &held, KeywordKind::Taunt));
-        // Its copied aura went with it.
         assert_eq!(unit_view(&state, &plain).attack, 2);
     }
 }

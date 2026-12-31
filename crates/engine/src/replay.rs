@@ -873,6 +873,9 @@ pub struct ReplayInput {
     /// R6369000: the live game's format.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<crate::wire::Format>,
+    /// Jlore Jlards (§19): the live game's setup, its `decks` empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jlards: Option<crate::jlards::JlardsSetup>,
 }
 
 pub type FoldArgs = ReplayInput;
@@ -930,6 +933,7 @@ fn opening(input: &ReplayInput) -> GameState {
         win_rates: input.win_rates.clone(),
         deck_sets: input.deck_sets.clone(),
         format: input.format,
+        jlards: input.jlards,
     });
     crate::reduce::begin_game(&start).state
 }

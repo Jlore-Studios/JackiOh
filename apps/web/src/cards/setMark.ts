@@ -36,6 +36,7 @@ export type SetMarkKind =
   | "puzzle-box"
   | "battlegrounds"
   | "vainglorious-plus"
+  | "jlore-jlards"
   | "unknown";
 
 /** A set mark that is a set's own, not the fallback diamond: the sets that have a watermark (R2718000). */
@@ -189,6 +190,12 @@ const GLYPHS: Readonly<Record<SetMarkKind, string>> = {
     `<g fill='#e2683c' stroke='#1c100a' stroke-width='0.6'><circle cx='12' cy='4.2' r='1.9'/><circle cx='17.5' cy='6.5' r='1.9'/><circle cx='19.8' cy='12' r='1.9'/><circle cx='17.5' cy='17.5' r='1.9'/><circle cx='12' cy='19.8' r='1.9'/><circle cx='6.5' cy='17.5' r='1.9'/><circle cx='4.2' cy='12' r='1.9'/><circle cx='6.5' cy='6.5' r='1.9'/></g>` +
     `<circle cx='12' cy='12' r='4.4' fill='#f0c255' stroke='#1c100a' stroke-width='1.1'/>`,
   "vainglorious-plus": plusMark(VAIN_SHIELD),
+  // §19: a gold coin with a laurel's two branches round a cut gem.
+  "jlore-jlards":
+    `<circle cx='12' cy='12' r='10.4' fill='#e9b949' stroke='#4a2f06' stroke-width='1.4'/>` +
+    `<path d='M8.2 19.2C4.4 16.6 3.8 10.6 6.8 6.4M15.8 19.2C19.6 16.6 20.2 10.6 17.2 6.4' fill='none' stroke='#4a2f06' stroke-width='1.5' stroke-linecap='round' stroke-dasharray='2.4 1.3'/>` +
+    `<path d='M8.8 8.6H15.2L17 11.4L12 17.6L7 11.4Z' fill='#4fc3a1' stroke='#0c332a' stroke-width='1.1' stroke-linejoin='round'/>` +
+    `<path d='M7 11.4H17M12 17.6L10 11.4L12 8.6L14 11.4Z' fill='none' stroke='#0c332a' stroke-width='0.7' stroke-linejoin='round'/>`,
   unknown: `<path d='M12 1.6L22.4 12L12 22.4L1.6 12Z' fill='#bba8dc' stroke='#1d1530' stroke-width='1.6' stroke-linejoin='round'/><path d='M12 7.4L16.6 12L12 16.6L7.4 12Z' fill='#1d1530'/>`,
 };
 
@@ -213,6 +220,7 @@ const SRC: Readonly<Record<SetMarkKind, string>> = {
   "puzzle-box": glyphUri(GLYPHS["puzzle-box"]),
   battlegrounds: glyphUri(GLYPHS.battlegrounds),
   "vainglorious-plus": glyphUri(GLYPHS["vainglorious-plus"]),
+  "jlore-jlards": glyphUri(GLYPHS["jlore-jlards"]),
   unknown: glyphUri(GLYPHS.unknown),
 };
 
@@ -232,6 +240,7 @@ const KINDS: Readonly<Record<string, WatermarkKind>> = {
   "Puzzle Box": "puzzle-box",
   Battlegrounds: "battlegrounds",
   "Vainglorious+": "vainglorious-plus",
+  "Jlore Jlards": "jlore-jlards",
 };
 
 /** The mark a card of `set` wears, the diamond for a set with no glyph. */
@@ -278,6 +287,7 @@ const WATERMARKS: Readonly<Record<WatermarkKind, Watermark>> = {
   "puzzle-box": watermark("puzzle-box"),
   battlegrounds: watermark("battlegrounds"),
   "vainglorious-plus": watermark("vainglorious-plus"),
+  "jlore-jlards": watermark("jlore-jlards"),
 };
 
 /** R2718000: the watermark behind a card of `set`'s rules text; none for no set or a set with no symbol. */

@@ -4,6 +4,10 @@
 //! chains of a fixed fuzz wave. A fixture freezes the two replay steps and the true tree of its last action,
 //! as the seat that did not act is shown it (R8517001): the spec plays them without folding, so a later
 //! patch or rule change cannot move a scenario.
+//!
+//! `streams` (#8520) records the same scenarios into `e2e/fixtures/legibility/streams/`, for the web's
+//! per-PR check of the animation plan. These follow the engine instead: the daily test
+//! `legibility_every_stream_is_what_the_engine_gives_now` fails on one today's engine no longer gives.
 
 use std::fs;
 use std::path::Path;
@@ -29,6 +33,8 @@ use crate::golden::{force_into, radiant_marks, resolve_force};
 
 /// Where the fixtures live, from the repo root.
 const FIXTURES: &str = "e2e/fixtures/legibility";
+/// Where the streams of the per-PR check live (#8520), from the repo root.
+const STREAMS: &str = "e2e/fixtures/legibility/streams";
 /// The wave the worst chains come from: `fuzz --from 1 --seeds 200`.
 const WORST_FROM: u32 = 1;
 const WORST_SEEDS: u32 = 200;
@@ -64,11 +70,14 @@ pub struct Args {
 enum Sub {
     /// Records every scenario again into `e2e/fixtures/legibility/`.
     Record,
+    /// Records the streams of the per-PR legibility check again into `e2e/fixtures/legibility/streams/`.
+    Streams,
 }
 
 pub fn run(args: Args) -> Result<()> {
     match args.command {
         Sub::Record => record(&crate::patches::repo_root().join(FIXTURES)),
+        Sub::Streams => streams(&crate::patches::repo_root().join(STREAMS)),
     }
 }
 
@@ -92,6 +101,35 @@ struct Fixture {
     steps: Vec<Value>,
     /// The newest action's true tree in the second view.
     tree: Vec<TrueEvent>,
+}
+
+/// One stream of the per-PR check (#8520): a scenario's game and the two steps around its last action.
+/// No catalog version and no `defs` (card text): the planner reads neither, and a wording patch must not
+/// make a stream stale.
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+struct Stream {
+    name: String,
+    about: String,
+    /// The fuzz or search seed the game came from.
+    seed: u32,
+    /// The action's number in the log, one-based.
+    step: usize,
+    /// The seat that did not take the last action.
+    viewer: PlayerId,
+    /// The setup and log, the log cut at the action.
+    game: FoldArgs,
+    steps: Vec<Value>,
+}
+
+/// `steps` without each view's card definitions.
+fn without_defs(mut steps: Vec<Value>) -> Vec<Value> {
+    for step in &mut steps {
+        if let Some(view) = step.get_mut("view").and_then(Value::as_object_mut) {
+            view.remove("defs");
+        }
+    }
+    steps
 }
 
 /// A card or a hero an event names.
@@ -528,13 +566,28 @@ fn pick_worst(report: &Value) -> Result<Vec<(u32, usize)>> {
         .collect())
 }
 
-fn record(out: &Path) -> Result<()> {
+/// A scenario found on today's engine.
+struct Scenario {
+    name: String,
+    about: String,
+    seed: u32,
+    game: FoldArgs,
+    viewer: PlayerId,
+}
+
+/// Searches every scenario and hands each to `write`: the named chains, then the wave's worst.
+fn scenarios(mut write: impl FnMut(Scenario) -> Result<()>) -> Result<()> {
     register_all();
     let _preview = preview_every_set();
-    fs::create_dir_all(out)?;
     for search in &SEARCHES {
         let (seed, game, viewer) = find(search)?;
-        write_fixture(out, search.name, search.about, seed, game, viewer)?;
+        write(Scenario {
+            name: search.name.to_string(),
+            about: search.about.to_string(),
+            seed,
+            game,
+            viewer,
+        })?;
     }
     let report = fuzz::plain_wave_json(WORST_FROM, WORST_SEEDS);
     for (rank, (seed, step)) in pick_worst(&report)?.into_iter().enumerate() {
@@ -545,33 +598,73 @@ fn record(out: &Path) -> Result<()> {
         };
         let viewer = opponent_of(last.player_id);
         let game = fold_args_from_options(&options, log);
-        let name = format!("worst-{}", rank + 1);
-        let about = format!(
-            "Number {} of the worst chains of the fuzz wave --from {WORST_FROM} --seeds {WORST_SEEDS}.",
-            rank + 1
-        );
-        write_fixture(out, &name, &about, seed, game, viewer)?;
+        write(Scenario {
+            name: format!("worst-{}", rank + 1),
+            about: format!(
+                "Number {} of the worst chains of the fuzz wave --from {WORST_FROM} --seeds {WORST_SEEDS}.",
+                rank + 1
+            ),
+            seed,
+            game,
+            viewer,
+        })?;
     }
     Ok(())
 }
 
-fn write_fixture(
-    out: &Path,
-    name: &str,
-    about: &str,
-    seed: u32,
-    game: FoldArgs,
-    viewer: PlayerId,
-) -> Result<()> {
-    let (steps, tree) = take(name, &game, viewer)?;
+fn record(out: &Path) -> Result<()> {
+    fs::create_dir_all(out)?;
+    scenarios(|scenario| write_fixture(out, scenario))
+}
+
+fn streams(out: &Path) -> Result<()> {
+    fs::create_dir_all(out)?;
+    scenarios(|scenario| {
+        let stream = stream_of(scenario)?;
+        let path = out.join(format!("{}.json", stream.name));
+        fs::write(&path, layout(&serde_json::to_value(&stream)?))?;
+        println!("{}: seed {}, step {}", stream.name, stream.seed, stream.step);
+        Ok(())
+    })
+}
+
+fn stream_of(scenario: Scenario) -> Result<Stream> {
+    let Scenario {
+        name,
+        about,
+        seed,
+        game,
+        viewer,
+    } = scenario;
+    let (steps, _) = take(&name, &game, viewer)?;
+    Ok(Stream {
+        name,
+        about,
+        seed,
+        step: game.log.len(),
+        viewer,
+        game,
+        steps: without_defs(steps),
+    })
+}
+
+fn write_fixture(out: &Path, scenario: Scenario) -> Result<()> {
+    let Scenario {
+        name,
+        about,
+        seed,
+        game,
+        viewer,
+    } = scenario;
+    let (steps, tree) = take(&name, &game, viewer)?;
     let scored = tree.iter().filter(|event| event.scored).count();
     let depth = tree.iter().map(|event| event.depth).max().unwrap_or(0);
     if scored == 0 {
         bail!("{name}: seed {seed}'s action has no caused event the viewer reads");
     }
     let fixture = Fixture {
-        name: name.to_string(),
-        about: about.to_string(),
+        name: name.clone(),
+        about,
         seed,
         step: game.log.len(),
         viewer,
@@ -626,11 +719,16 @@ mod tests {
     /// What re-records the fixtures, named by every failure that needs it.
     const RECORD: &str = "cargo jackioh legibility record";
 
-    fn fixtures() -> Vec<(String, Fixture)> {
-        let dir = crate::patches::repo_root().join(FIXTURES);
+    /// What records the streams again, named by every stale one.
+    const STREAM: &str = "cargo jackioh legibility streams";
+
+    /// The files of `dir` (folders skipped), each parsed, by name; `command` records them again.
+    fn recordings<T: serde::de::DeserializeOwned>(dir: &str, command: &str) -> Vec<(String, T)> {
+        let dir = crate::patches::repo_root().join(dir);
         let mut paths: Vec<PathBuf> = fs::read_dir(&dir)
-            .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
+            .unwrap_or_else(|e| panic!("{}: {e}: `{command}`", dir.display()))
             .map(|entry| entry.expect("a directory entry").path())
+            .filter(|path| path.is_file())
             .collect();
         paths.sort();
         paths
@@ -638,10 +736,40 @@ mod tests {
             .map(|path| {
                 let text = fs::read_to_string(&path).expect("a fixture is read");
                 let fixture = serde_json::from_str(&text)
-                    .unwrap_or_else(|e| panic!("{}: {e}: `{RECORD}`", path.display()));
+                    .unwrap_or_else(|e| panic!("{}: {e}: `{command}`", path.display()));
                 (path.file_stem().unwrap().to_string_lossy().into_owned(), fixture)
             })
             .collect()
+    }
+
+    fn fixtures() -> Vec<(String, Fixture)> {
+        recordings(FIXTURES, RECORD)
+    }
+
+    /// The names of the scenarios are the searches' and the worst chains', no more and no fewer.
+    fn assert_the_eight(names: &[&str], command: &str) {
+        for search in &SEARCHES {
+            assert!(
+                names.contains(&search.name),
+                "{} is missing: `{command}`",
+                search.name
+            );
+        }
+        assert_eq!(names.len(), SEARCHES.len() + WORST_KEPT, "{names:?}: `{command}`");
+    }
+
+    /// Why today's engine does not give the stream's steps from its own game, or `None`.
+    fn stale(stream: &Stream) -> Option<String> {
+        let now = take(&stream.name, &stream.game, stream.viewer).map(|(steps, _)| without_defs(steps));
+        let why = match now {
+            Err(error) => error.to_string(),
+            Ok(steps) if steps != stream.steps => "the engine gives other steps".to_string(),
+            Ok(_) => return None,
+        };
+        Some(format!(
+            "{STREAMS}/{}.json is stale: {why}: run `{STREAM}`",
+            stream.name
+        ))
     }
 
     /// Two steps numbered in order, and a tree whose parents come first and give each depth.
@@ -683,14 +811,7 @@ mod tests {
     fn legibility_fixtures_are_whole_recordings() {
         let found = fixtures();
         let names: Vec<&str> = found.iter().map(|(name, _)| name.as_str()).collect();
-        for search in &SEARCHES {
-            assert!(
-                names.contains(&search.name),
-                "{} is missing: `{RECORD}`",
-                search.name
-            );
-        }
-        assert_eq!(names.len(), SEARCHES.len() + WORST_KEPT, "{names:?}: `{RECORD}`");
+        assert_the_eight(&names, RECORD);
         for (name, fixture) in found {
             assert_eq!(fixture.name, name);
             assert_eq!(fixture.step, fixture.game.log.len(), "{name}");
@@ -712,6 +833,54 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn legibility_streams_are_the_eight_scenarios_and_an_altered_one_is_stale() {
+        let found = recordings::<Stream>(STREAMS, STREAM);
+        let names: Vec<&str> = found.iter().map(|(name, _)| name.as_str()).collect();
+        assert_the_eight(&names, STREAM);
+        for (name, stream) in &found {
+            assert_eq!(&stream.name, name);
+            assert_eq!(stream.step, stream.game.log.len(), "{name}");
+            assert_whole(name, &stream.steps, &[], stream.viewer);
+        }
+        register_all();
+        let _preview = preview_every_set();
+        let search = SEARCHES
+            .iter()
+            .find(|search| search.name == "trap-chain")
+            .expect("the trap chain is searched for");
+        let (seed, game, viewer) = find(search).unwrap();
+        let mut stream = stream_of(Scenario {
+            name: search.name.to_string(),
+            about: search.about.to_string(),
+            seed,
+            game,
+            viewer,
+        })
+        .unwrap();
+        assert!(stream.steps.iter().all(|step| step["view"].get("defs").is_none()));
+        // As committed: through the file's text and back.
+        let text = layout(&serde_json::to_value(&stream).unwrap());
+        assert_eq!(stale(&serde_json::from_str(&text).unwrap()), None);
+        stream.steps[1]["turn"] = json!(0);
+        let said = stale(&stream).expect("an altered step is stale");
+        assert!(
+            said.contains("streams/trap-chain.json") && said.contains(STREAM),
+            "{said}"
+        );
+    }
+
+    #[test]
+    #[ignore = "daily: a card change moves the random picks; per pull request legibility_streams_are_the_eight_scenarios_and_an_altered_one_is_stale holds the comparison"]
+    fn legibility_every_stream_is_what_the_engine_gives_now() {
+        register_all();
+        let _preview = preview_every_set();
+        let found = recordings::<Stream>(STREAMS, STREAM);
+        assert!(!found.is_empty(), "no stream: `{STREAM}`");
+        let wrong: Vec<String> = found.iter().filter_map(|(_, stream)| stale(stream)).collect();
+        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
     #[test]

@@ -56,7 +56,6 @@ describe("R3405001 Devin Bot's signature, cue by cue", () => {
       { kind: "shake", trauma: ENTRANCE_TRAUMA.cushionDrop, delayMs: slam },
       { kind: "burst", preset: HOLOGRAM.particle, at: tid(TGT, { x: 0.5, y: 0.35 }), delayMs: LEAD + frac(0.8, span), count: 6, spread: "point", power: 0.3, colors: HOLOGRAM.colors },
     ]);
-    // With no lead his cushion lands at once.
     expect(cushionDrop({ D, tgt: TGT, intensity: NORMAL })[0]).toMatchObject({ delayMs: 0, durationMs: D + 300 });
   });
 

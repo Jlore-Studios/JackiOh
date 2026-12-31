@@ -42,6 +42,7 @@ __all__ = [
     "DuosGate",
     "OneVOneGate",
     "Records",
+    "ai_held_cards",
     "ai_sweep",
     "card_stats",
     "duos_win_floors",
@@ -444,6 +445,25 @@ def ai_sweep(path: str | Path = SWEEP_SOURCE_PATH) -> dict[str, float]:
     return rules
 
 
+# The cards the AI keeps in hand on purpose, which the sweep never flags `neverPlayed` (R10405000), read off the Rust
+# so none is restated.
+AI_CONFIG_PATH = Path(__file__).resolve().parents[2] / "crates" / "ai" / "src" / "config.rs"
+AI_HOLD_LISTS = ("AI_LAST_RESORT", "AI_HELD_WHILE_DOOMED", "AI_HELD_UNSUPPORTED")
+
+
+@functools.cache
+def ai_held_cards(path: str | Path = AI_CONFIG_PATH) -> frozenset[str]:
+    """The ids on the AI's hold lists (`AI_HOLD_LISTS`), read off `config.rs` (`held_on_purpose` in `sweep.rs`)."""
+    text = Path(path).read_text(encoding="utf-8")
+    held = set()
+    for name in AI_HOLD_LISTS:
+        found = re.search(rf"^pub const {name}: &\[&str\] = &\[([^\]]*)\];", text, re.MULTILINE)
+        if found is None:
+            raise ValueError(f"{path}: no {name}")
+        held.update(re.findall(r'"([^"]+)"', found[1]))
+    return frozenset(held)
+
+
 # The reasons whose loser draws (`LOSER_DRAWS_REASONS`, R1843004), read off the generated `engineConfig.ts` so none
 # is restated. Read when a record is read, not at import, so the module loads without the generated file.
 ENGINE_CONFIG_PATH = Path(__file__).resolve().parents[2] / "apps" / "web" / "src" / "wire" / "engineConfig.ts"
@@ -574,17 +594,19 @@ def _no_play_odds(totals: dict, other: dict | None, rules: dict[str, float]) -> 
     return (1.0 - rate) ** float(totals["playable_turns"])
 
 
-def _pass2_flags(totals: dict, other: dict | None, rules: dict[str, float]) -> list[str]:
+def _pass2_flags(card: str, totals: dict, other: dict | None, rules: dict[str, float]) -> list[str]:
     """The flags pass 2's own numbers raise at ban strength, in `judge_card`'s order (R390, R2425000, R601).
 
     `other` is the card's other face at the same tier (None when pass 2 never dealt it): a face never played is
-    banned only when no play is unlikely at that face's rate, and with no rate as before (R8416000)."""
+    banned only when no play is unlikely at that face's rate, and with no rate as before (R8416000).
+    A card the AI holds on purpose is never flagged `neverPlayed` (R10405000)."""
     flags = []
     if totals["errors"] > 0:
         flags.append("error")
     if totals["timeouts"] > 0:
         flags.append("timeout")
-    if totals["playable_turns"] >= rules["ban_affordable_turns"] and totals["plays"] == 0:
+    never_played = totals["playable_turns"] >= rules["ban_affordable_turns"] and totals["plays"] == 0
+    if never_played and card not in ai_held_cards():
         odds = _no_play_odds(totals, other, rules)
         if odds is None or odds <= rules["never_played_odds"]:
             flags.append("neverPlayed")
@@ -595,10 +617,11 @@ def _pass2_flags(totals: dict, other: dict | None, rules: dict[str, float]) -> l
     return flags
 
 
-def _pass2_half_flags(totals: dict, rules: dict[str, float]) -> list[str]:
+def _pass2_half_flags(card: str, totals: dict, rules: dict[str, float]) -> list[str]:
     """The same flags at half strength, which keep a card on the watch list (`half_flags` in the Rust)."""
     flags = []
-    if totals["playable_turns"] >= rules["min_affordable_turns"] and totals["plays"] <= 1:
+    hardly_played = totals["playable_turns"] >= rules["min_affordable_turns"] and totals["plays"] <= 1
+    if hardly_played and card not in ai_held_cards():
         flags.append("neverPlayed")
     if totals["eval_delta_count"] > 0 and _pass2_mean(totals) < rules["self_harm_delta"] / 2:
         flags.append("selfHarm")
@@ -632,7 +655,8 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     draw_cast_games, playable_turns, plays, uses, landed_uses, errors, timeouts, raw_timeouts, capped_games, eval_delta_sum, eval_delta_count,
     eval_delta_mean (NaN with no plays), losing_plays, winning_plays, flags (what pass 2's numbers raise at ban strength: `error`, `timeout`,
     `neverPlayed`, `selfHarm`, `selfKill`, in the sweep's order; a face never played is flagged only when no play is
-    unlikely at the rate the row of its other face at that tier gives, or that row gives none, R8416000), half_flags (the same at half strength,
+    unlikely at the rate the row of its other face at that tier gives, or that row gives none, R8416000,
+    and a card on the AI's hold lists never is, R10405000), half_flags (the same at half strength,
     which keeps a card on the watch list), status and, for display only, first_failure_seed,
     first_failure_seat and first_failure_message. Status: `banned` (a flag), else `watched` (cleared of a ban,
     a half flag keeps it watched), else `unswept` (never affordable, never draw-cast and never played in these
@@ -687,8 +711,8 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     rows = []
     for (card, tier, face), total in totals.items():
         other_face = next(other for other in SWEEP_FACES if other != face)
-        flags = _pass2_flags(total, totals.get((card, tier, other_face)), rules)
-        half_flags = _pass2_half_flags(total, rules)
+        flags = _pass2_flags(card, total, totals.get((card, tier, other_face)), rules)
+        half_flags = _pass2_half_flags(card, total, rules)
         if flags:
             status = "banned"
         elif half_flags:
@@ -1101,7 +1125,7 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
     )
 
 
-DUOS_FLOORS_SOURCE_PATH = Path(__file__).resolve().parents[2] / "crates" / "ai" / "src" / "config.rs"
+DUOS_FLOORS_SOURCE_PATH = AI_CONFIG_PATH
 
 
 @functools.cache

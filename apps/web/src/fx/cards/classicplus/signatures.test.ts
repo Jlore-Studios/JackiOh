@@ -147,7 +147,6 @@ describe("R3399000 every Classic+ Legendary and Mythic plays its own signature",
           const claimed = beats.some((beat) => beat.play?.defId === defId && beat.play.hook === claims.hook && beat.entry.events.some((event) => event.type === type && recipe(event, { entry: beat.entry, view: beat.entry.view, env: envOf(), D: beat.entry.durationMs }, beat.play as FxPlay) !== null));
           expect(claimed, `${defId} claims ${type}`).toBe(true);
         }
-        // Outside its hook it answers nothing.
         const other: FxCardHook | undefined = claims.hook === undefined ? "trigger" : undefined;
         for (const beat of beats) {
           if (beat.play === undefined) continue;
@@ -172,7 +171,6 @@ describe("R3399000 every Classic+ Legendary and Mythic plays its own signature",
           if (cue.kind === "shake") expect(cue.trauma, where).toBeLessThanOrEqual(maxTrauma);
         }
       }
-      // A Mythic's takeover is its own look.
       if (rarity === "Mythic") {
         const takeover = own.find((cue) => cue.kind === "takeover");
         expect(takeover?.kind === "takeover" ? takeover.look : undefined, `${defId} takeover`).toBe(entry.kind === "none" ? undefined : entry.takeover);
@@ -263,7 +261,6 @@ describe("R3399003 from the other seat no Classic+ signature shows a hidden card
       for (const secret of secrets.defIds) expect(drawn, `${defId} shows ${secret}`).not.toContain(secret);
       expect(drawn, `${defId} names no card`).not.toContain("classicplus-");
     }
-    // The cards that add to a hand, Discover, steal or shuffle in, among them.
     expect(secretsSeen).toBeGreaterThanOrEqual(14);
   });
 

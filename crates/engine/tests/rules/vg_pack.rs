@@ -178,7 +178,6 @@ mod r7769021_pity_starts_from_zero_and_a_bump_raises_it {
         // From 0 or 5, no threshold is reached.
         assert_eq!(pack_pity(0, commons.clone()), commons);
         assert_eq!(pack_pity(RADIANT_PITY_BUMP, commons.clone()), commons);
-        // At 9 an Epic is forced into the floored slot.
         assert_eq!(
             pack_pity(9, commons.clone()),
             vec![PrintedRarity::Epic, PrintedRarity::Common, PrintedRarity::Common]

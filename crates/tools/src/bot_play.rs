@@ -748,7 +748,6 @@ mod tests {
         assert_eq!(api_limit(), Duration::from_secs(grace));
         let ended = "m1: the socket closed before the game ended";
 
-        // Nothing listens.
         let (listener, server) = listen().await;
         drop(listener);
         let error = gives_up(&server).await;
@@ -770,7 +769,6 @@ mod tests {
         assert!(error.starts_with(ended) && error.contains("4429"), "{error}");
         refusing.abort();
 
-        // Every upgrade is taken and nothing is said.
         let (listener, server) = listen().await;
         let silent = tokio::spawn(async move {
             let _socket = upgraded(&listener).await;
@@ -828,7 +826,6 @@ mod tests {
             .expect("the read went on");
         assert_eq!(read.expect("the answer"), json!({ "ok": true }));
 
-        // Any other status fails a read at once.
         let served = answered(&listener, Some("500 Internal Server Error"));
         let (read, _) = tokio::join!(bot.get("/x"), served);
         assert!(read.expect_err("a 500").to_string().contains("500"));

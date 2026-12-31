@@ -44,6 +44,7 @@ impl From<QueueMode> for BotMode {
             QueueMode::Bo1 => BotMode::Bo1,
             QueueMode::Bo3 => BotMode::Bo3,
             QueueMode::Random => BotMode::Random,
+            QueueMode::Jlards => BotMode::Jlards,
         }
     }
 }

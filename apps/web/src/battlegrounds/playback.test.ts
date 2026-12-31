@@ -178,7 +178,6 @@ describe("the playback of a fight", () => {
     const steps = views.length;
     expect(steps).toBeGreaterThanOrEqual(fight.result.attacks);
     const whole = bgConstants().combatSecondsMax * 1000;
-    // With the host's deadline, with none, and with one already past.
     for (const [deadline, given] of [
       [null, whole],
       [whole * 10, whole],
@@ -212,7 +211,6 @@ describe("the playback of a fight", () => {
   it("R9261000 a step seen sooner leaves its time to the others", () => {
     const plan = [400, 200, 400];
     expect(plan.map((_, at) => slotOf(plan.slice(0, at).reduce((sum, ms) => sum + ms, 0), 1000, plan, at))).toEqual(plan);
-    // With half of the time gone, each has half of its own.
     expect(slotOf(500, 1000, plan, 0)).toBe(200);
     expect(slotOf(900, 1000, plan, 1)).toBeCloseTo(100 / 3);
     // No longer than its own where there is time to spare.
@@ -384,7 +382,6 @@ describe("the playback of a fight", () => {
     for (const view of views) {
       expect(view.defs?.[OGRE]?.base).toEqual({ ...printed?.base, ...numbers[OGRE].base });
       expect(view.defs?.[OGRE]?.radiant).toEqual({ ...printed?.radiant, ...numbers[OGRE].radiant });
-      // A card the fight gives no numbers is left to its catalog card.
       expect(view.defs?.[VANILLA]).toEqual(own[VANILLA]);
     }
     expect(new Set(views.map((view) => view.defs)).size).toBe(1);
@@ -403,6 +400,28 @@ describe("the playback of a fight", () => {
     if (made?.faceDown !== false) throw new Error("no Starship in the backrow");
     expect(ship?.defs?.[made.defId]).toBeDefined();
     expect(ship?.defs?.[OGRE]?.base.attack).toBe(numbers[OGRE].base.attack);
+  });
+
+  it("R10354003 a launch is a board of its own, and what it does is the next one's", () => {
+    const NORMALIZATION = "battlegrounds-098";
+    const fight = fightFrom({
+      seed: "launch",
+      p1: { units: [{ card: NORMALIZATION, lane: 1 }, { card: TUG, lane: 2 }, { card: TUG, lane: 3 }] },
+      p2: { units: [{ card: VANILLA, lane: 1, stats: { attack: 4, health: 8 }, buffs: { attack: 20, health: 70 } }] },
+    });
+    const views = viewsOf(fight);
+    const at = views.findIndex(({ events }) => events.some(({ type }) => type === "starshipLaunched"));
+    const [launch, after] = [views[at], views[at + 1]];
+    if (launch === undefined || after === undefined) throw new Error("no launch");
+    expect(launch.events.at(-1)?.type).toBe("starshipLaunched");
+    expect(launch.you.backrow.some((slot) => slot !== null)).toBe(true);
+    expect(launch.opponent.units[0]?.attack).toBe(24);
+    expect(after.events.some(({ type }) => type === "buffed")).toBe(true);
+    expect(after.opponent.units[0]?.attack).toBeLessThan(24);
+    for (const [index, cause] of (after.causes ?? []).entries()) expect(cause.parent ?? -1).toBeLessThan(index);
+    // Together they tell what the engine's one step did, and nothing twice.
+    const told = views.flatMap(({ events }) => events);
+    expect(told.filter(({ type }) => type === "starshipLaunched")).toHaveLength(1);
   });
 
   it("R9261000 another end than the host's is no playback, and neither is a warband no board takes", () => {

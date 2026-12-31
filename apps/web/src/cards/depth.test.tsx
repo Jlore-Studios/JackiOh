@@ -200,7 +200,6 @@ describe("R3344000 an Epic or rarer face draws its picture as depth planes", () 
         expect(planes.map((plane) => plane.style.getPropertyValue("--cf-plane")), where).toEqual(["1", "2", "3"]);
         for (const plane of planes) expect(plane.querySelector(".cf-art")?.getAttribute("data-art-variant"), where).toBe(radiant ? "radiant" : "base");
         expect(cf.querySelector(".cf-art-frame > .cf-art")?.getAttribute("data-art-part"), where).toBe("far");
-        // Four distinct pictures, none empty.
         const drawn = picturesOf(cf);
         expect(drawn, where).toHaveLength(4);
         expect(new Set(drawn).size, where).toBe(4);
@@ -381,7 +380,6 @@ describe("R3344000 an Epic or rarer face draws its picture as depth planes", () 
           expect(cf.getAttribute("data-full-art"), where).toBe("true");
           expect(cf.getAttribute("data-depth"), where).toBe("true");
           expect(partsOf(cf), where).toEqual([...ART_PLANES]);
-          // The planes take the full face's shape.
           for (const plane of cf.querySelectorAll(".cf-plane")) expect(plane.classList.contains("cf-art--full"), where).toBe(true);
           drawn += 1;
           cleanup();
@@ -409,7 +407,6 @@ describe("R3344000 an Epic or rarer face draws its picture as depth planes", () 
   });
 
   it("R3344000 a Common, a delivered file, a Starship and a Legacy card stay one plane", () => {
-    // A Common in its normal look, base and Radiant.
     for (const radiant of [false, true]) {
       const cf = faceIn(COMMON, { radiant });
       expect(cf.hasAttribute("data-depth")).toBe(false);
@@ -428,7 +425,6 @@ describe("R3344000 an Epic or rarer face draws its picture as depth planes", () 
     expect(hasArtPlanes(STARSHIP, { launched: false, list: [] }, "normal", false)).toBe(false);
     expect(hasArtPlanes(LEGACY, null, "normal", false)).toBe(false);
     expect(hasArtPlanes(STARSHIP, null, "normal", false)).toBe(true);
-    // A restyle is a filter over one picture.
     for (const picture of ["sketch", "pixel", "comic", "depth", "prismatic", "woodcut", "neon", "night", "watercolor", "stained-glass", "tarot", "showcase-core"] as const) {
       expect(hasArtPlanes(LEGENDARY, null, picture, false), picture).toBe(false);
     }
@@ -516,7 +512,6 @@ describe("R3344000 reduced motion, the OS setting and fx intensity off draw the 
     expect(radiantMoving.getAttribute("data-foil")).toBe("animated");
     cleanup();
 
-    // The Reduce motion setting.
     writeSettings({ reduceMotion: true });
     const panel = faceIn(LEGENDARY);
     expect(panel.hasAttribute("data-depth")).toBe(false);
@@ -526,7 +521,6 @@ describe("R3344000 reduced motion, the OS setting and fx intensity off draw the 
     cleanup();
     writeSettings({ reduceMotion: false });
 
-    // The system's setting.
     setReducedMotion(true);
     const system = faceIn(LEGENDARY);
     expect(system.hasAttribute("data-depth")).toBe(false);

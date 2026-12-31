@@ -204,7 +204,6 @@ mod b53_sending {
         let (status, body) = send(&app, &ada, &bea, "one too many").await;
         assert_eq!(status, 429, "{body}");
         assert_eq!(unread_from(&app, &bea, &ada).await, i64::try_from(limit).expect("a count"));
-        // The allowance is the sender's: Bea may still answer.
         assert_eq!(send(&app, &bea, &ada, "slow down").await.0, 201);
 
         advance(MINUTE_MS + 1).await;

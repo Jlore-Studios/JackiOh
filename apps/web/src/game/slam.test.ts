@@ -28,7 +28,6 @@ describe("R700 a Unit the viewer can see lands with its size's weight", () => {
     expect(landingOf(summoned("c", 1, "p2", "hidden"))).toBeNull();
     expect(landingOf({ type: "summoned", player: "p1", instanceId: "d", defId: "core-004", row: "backrow", lane: 1 })).toBeNull();
     expect(landingOf({ type: "animated", player: "p1", instanceId: "e", defId: "hidden", backrowLane: 1, unitLane: 1 })).toBeNull();
-    // An event of another kind lands nothing, whatever it names.
     expect(landingOf({ type: "trapFired", instanceId: "f", defId: "core-004", controller: "p1", row: "units", lane: 1 })).toBeNull();
     const entries = plan([summoned("c", 1, "p2", "hidden")], baseView(), () => "massive");
     expect(entries.every((entry) => entry.slam === undefined), "a hidden Unit never slams").toBe(true);

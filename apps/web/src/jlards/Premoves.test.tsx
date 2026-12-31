@@ -1,0 +1,218 @@
+// Premoves at the table (docs/jlore-jlards.md JJ9): a real game seen from one seat, as online. What the player does on
+// the other's turn is queued and says nothing to anyone, and runs move by move as their own starts.
+
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState, useSyncExternalStore, type ReactElement } from "react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { ActionBody, PlayerView } from "@jackioh/shared";
+
+import { withCatalog } from "../test/board.tsx";
+import { card, fullBoardView, jlardsPile, jlardsSide, jlardsView, pendingFor, resetIds, unit } from "../test/fixtures.ts";
+import { testid } from "../game/contract.ts";
+import { loadEnginePort, type EnginePort } from "../game/engine.ts";
+import Game from "../game/Game.tsx";
+import type { HotseatSession } from "../game/hotseat.ts";
+import { sessionAt } from "../routes/dev/jlards.tsx";
+import { setReducedMotion } from "../test/setup.ts";
+import { jlardsTestid } from "./testids.ts";
+
+const COPPER = "jlorejlards-001";
+const TIX = "jlorejlards-005";
+const LANE_1 = testid.zone("you", "units", 1);
+const LANE_3 = testid.zone("you", "units", 3);
+
+// The shop stands beside the board, as on a desktop.
+vi.mock("./useShopDocked.ts", () => ({ useShopDocked: () => true }));
+
+let port: EnginePort;
+
+beforeAll(async () => {
+  port = await loadEnginePort();
+}, 30_000);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  setReducedMotion(true);
+  resetIds();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  setReducedMotion(false);
+});
+
+const at = (id: string): HTMLElement => screen.getByTestId(id);
+const press = (id: string): void => {
+  fireEvent.click(at(id));
+  letRun();
+};
+const strip = (): HTMLElement | null => screen.queryByTestId(jlardsTestid.premoves);
+const note = (): HTMLElement => at(jlardsTestid.premoveNote);
+/** Every hold of the board run out, the ones a queued move starts as the last ends among them. */
+const letRun = (): void => {
+  for (let hold = 0; hold < 6; hold += 1) {
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+  }
+};
+const handCards = (): string[] => [...document.querySelectorAll(".hand-you [data-testid^='hand-card-']")].map((node) => node.getAttribute("data-testid") ?? "");
+
+type Seat = { session: HotseatSession; sent: ActionBody[]; emit: ReturnType<typeof vi.fn>; theirs: (body?: ActionBody) => void };
+
+/** p1's seat of a real game, on p2's turn; `replay` for a watcher's board. */
+function seated(replay = false): Seat {
+  const session = sessionAt(port, { seed: "42", turn: 9 });
+  session.dispatch({ type: "endTurn" });
+  const sent: ActionBody[] = [];
+  const emit = vi.fn();
+  function Table(): ReactElement {
+    const state = useSyncExternalStore(session.subscribe, session.state);
+    const [error, setError] = useState<string | null>(null);
+    const [seen, setSeen] = useState(() => ({ state, view: port.viewFor(state, "p1"), legal: port.legalActions(state, "p1") }));
+    if (seen.state !== state) setSeen({ state, view: port.viewFor(state, "p1"), legal: port.legalActions(state, "p1") });
+    const play = (body: ActionBody): void => {
+      sent.push(body);
+      session.setSeat("p1");
+      setError(session.dispatch(body).error ?? null);
+    };
+    return withCatalog(<Game view={seen.view} legal={replay ? [] : seen.legal} onAction={play} error={error} replay={replay} aim={{ emit, opponent: null }} />);
+  }
+  render(<Table />);
+  letRun();
+  const theirs = (body: ActionBody = { type: "endTurn" }): void => {
+    act(() => {
+      session.setSeat("p2");
+      const { error } = session.dispatch(body);
+      if (error !== undefined) throw new Error(error);
+    });
+    letRun();
+  };
+  return { session, sent, emit, theirs };
+}
+
+/** Plays the Unit in lane 3, attacks the Unit across from lane 1 and buys a Copper. */
+function queueThree(): void {
+  press(handCards()[0] ?? "");
+  press(LANE_3);
+  fireEvent.click(within(at(LANE_1)).getByTestId(/^card-/u));
+  fireEvent.click(within(at(testid.zone("opponent", "units", 1))).getByTestId(/^card-/u));
+  letRun();
+  press(jlardsTestid.pile(COPPER));
+}
+
+describe("JJ9 a turn queued on the opponent's", () => {
+  it("JJ9 sends nothing before the player's turn starts, then every move in order", () => {
+    const { session, sent, emit, theirs } = seated();
+    expect(strip()).toHaveAttribute("data-state", "queuing");
+    queueThree();
+    press(testid.endTurn);
+    expect(strip()).toHaveAttribute("data-count", "4");
+    theirs({ type: "buy", pile: COPPER });
+    expect(sent).toEqual([]);
+    expect(emit.mock.calls.filter(([aim]) => aim !== null), "an aim shown to the opponent").toEqual([]);
+
+    theirs();
+    expect(sent.map(({ type }) => type)).toEqual(["play", "attack", "buy", "endTurn"]);
+    expect(session.log().slice(-4).map((action) => action.type)).toEqual(["play", "attack", "buy", "endTurn"]);
+    expect(at(testid.endTurn)).toHaveAttribute("data-turn-state", "queue");
+    expect(strip()).toHaveAttribute("data-count", "0");
+  });
+
+  it("JJ9 marks each move with its number, wears the card in its lane, and counts mana and Buys down", () => {
+    seated();
+    queueThree();
+    expect(within(at(LANE_3)).getByTestId(jlardsTestid.premoveMark(1))).toHaveAttribute("data-ghost", "true");
+    expect(within(at(LANE_1)).getByTestId(jlardsTestid.premoveMark(2))).toHaveAccessibleName("Take back move 2, Attack Novice Acolyte with Novice Acolyte, and all after it");
+    expect(at("mana-you")).toHaveAttribute("data-current", "1");
+    expect(at(jlardsTestid.buys("you"))).toHaveTextContent("0");
+    expect(within(at(jlardsTestid.premoves)).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("JJ9 a queued move pressed goes, with all after it, and Clear takes the rest", () => {
+    const { sent, theirs } = seated();
+    queueThree();
+    press(testid.endTurn);
+    fireEvent.click(within(at(LANE_1)).getByTestId(jlardsTestid.premoveMark(2)));
+    expect(strip()).toHaveAttribute("data-count", "1");
+    press(jlardsTestid.pile(COPPER));
+    press(jlardsTestid.premove(2));
+    expect(strip()).toHaveAttribute("data-count", "1");
+    press(jlardsTestid.premoveClear);
+    expect(strip()).toHaveAttribute("data-count", "0");
+    theirs();
+    expect(sent).toEqual([]);
+    expect(strip()).toBeNull();
+  });
+
+  it("JJ9 stops at the first move the engine refuses, and says which and why", () => {
+    const { sent, theirs } = seated();
+    queueThree();
+    // Past the one Buy: the queued play may give another, so it may be queued.
+    press(jlardsTestid.pile(TIX));
+    press(testid.endTurn);
+    theirs();
+    expect(sent.map(({ type }) => type)).toEqual(["play", "attack", "buy", "buy"]);
+    expect(note()).toHaveTextContent("Queue stopped at move 4, Buy Tix: you have no Buys left this turn. 1 later move was dropped.");
+    expect(screen.queryByTestId("action-error")).toBeNull();
+    // The turn is the player's again, and what they do next takes the notice away.
+    press(testid.endTurn);
+    expect(sent.at(-1)).toEqual({ type: "endTurn" });
+  });
+
+  it("JJ9 a watcher and a replay see no queue", () => {
+    seated(true);
+    expect(strip()).toBeNull();
+    press(jlardsTestid.pile(COPPER));
+    expect(strip()).toBeNull();
+  });
+});
+
+describe("JJ9 the queue on views of its own", () => {
+  const PREMOVES: ActionBody[] = [
+    { type: "play", instanceId: "h1", zone: { row: "units", lane: 3 } },
+    { type: "buy", pile: COPPER },
+    { type: "endTurn" },
+  ];
+
+  function game(over: Partial<PlayerView>, premoves?: ActionBody[]): PlayerView {
+    const view = fullBoardView({
+      turn: 10,
+      jlards: { ...jlardsView({ you: jlardsSide(), piles: [jlardsPile(COPPER, "resource", 0)] }), ...(premoves === undefined ? {} : { premoves }) },
+      ...over,
+    });
+    return { ...view, you: { ...view.you, hand: [card({ instanceId: "h1" })], units: [unit("p1", { instanceId: "u1" }), null, null, null, null] } };
+  }
+
+  const table = (view: PlayerView, onAction: (body: ActionBody) => void): ReactElement => withCatalog(<Game view={view} legal={view.active === "p1" ? PREMOVES : []} onAction={onAction} />);
+
+  it("JJ9 stops when a move it ran opens a question", () => {
+    const onAction = vi.fn();
+    const theirs = game({ active: "p2" }, PREMOVES);
+    const { rerender } = render(table(theirs, onAction));
+    letRun();
+    press(testid.handCard("h1"));
+    press(LANE_3);
+    press(jlardsTestid.pile(COPPER));
+    press(testid.endTurn);
+    const mine = game({ active: "p1", turn: 11 });
+    rerender(table(mine, onAction));
+    letRun();
+    expect(onAction.mock.calls).toEqual([[PREMOVES[0]]]);
+    const asked: PlayerView = { ...mine, pending: pendingFor("mode", [{ key: "a", label: "One" }]), events: [...mine.events, { type: "manaChanged", player: "p1", current: 1, max: 0 }] };
+    rerender(table(asked, onAction));
+    letRun();
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(note()).toHaveTextContent(/^Queue stopped after move 1, Play .+: a question opened\. 2 later moves were dropped\.$/u);
+  });
+
+  it("JJ9 is nowhere in a duel on the opponent's turn", () => {
+    const { jlards: _, ...duel } = game({ active: "p2" });
+    render(table(duel, vi.fn()));
+    letRun();
+    expect(strip()).toBeNull();
+    expect(at(testid.endTurn)).toHaveAttribute("data-turn-state", "enemy");
+  });
+});

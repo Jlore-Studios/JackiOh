@@ -194,10 +194,8 @@ describe("R3334002 a broadside's weapons", () => {
     expect(rowSfx(attack("ship"), view)).toEqual(["attack"]);
     expect(sent.filter((s) => s.kind === "sfx")).toEqual(asSent(bed));
     expect(sfxIds(sent)).not.toContain("attack");
-    // Each kind has a sound of its own, by name.
     expect([...sfxIds(sent)].sort()).toEqual(["starshipBeam", "starshipCannon", "starshipFlak", "starshipLauncher", "starshipRepeater"]);
 
-    // An unarmed Starship rams prow first, at the lunge's contact.
     const unarmed = board(launched([ENGINE]));
     expect(starshipBroadside(unarmed, "ship")).toEqual([]);
     const ram = voicedOne(unarmed, [attack("ship")], (e) => e.events[0]?.type === "attackDeclared");

@@ -10,6 +10,7 @@ import { reducedMotionNow } from "../settings/motion.ts";
 import { stripTrailingSlashes } from "../wire/trailingSlashes.ts";
 import { moveOverBackEntry, popBackLayer } from "./backLayers.ts";
 import { battlegroundsOpenNow } from "./battlegroundsOpen.ts";
+import { jlardsOpenNow } from "./jlardsOpen.ts";
 import { fullLoadPage, updateWaiting } from "./update.ts";
 
 const NAVIGATED = "jackioh:navigated";
@@ -413,6 +414,11 @@ export const paths = {
   /** `BG_LOBBY_PATH` in `crates/server/src/config.rs`, the link a lobby answers with. */
   battlegroundsLobby: (code: string): string => `/battlegrounds/lobby/${code}`,
   battlegroundsGame: (gameId: string): string => `/battlegrounds/game/${gameId}`,
+  /** #10378: Jlore Jlards; this and the two under it are a 404 where the server says the mode is closed. */
+  jlards: "/jlards",
+  jlardsHowTo: "/jlards/how-to-play",
+  /** #10376: a game against the AI. */
+  jlardsPractice: "/jlards/practice",
   /** #936 B65; a 404 in production. */
   duosDev: "/dev/duos",
   /** R2784000; a 404 in production. */
@@ -421,6 +427,8 @@ export const paths = {
   puzzleDev: "/dev/puzzle",
   /** #9260; a 404 in production. */
   battlegroundsDev: "/dev/battlegrounds",
+  /** #10376: Jlore Jlards from both seats, at a fixed point of a game; a 404 in production. */
+  jlardsDev: "/dev/jlards",
 } as const;
 
 /**
@@ -505,6 +513,11 @@ export function isBattlegroundsPath(path: string): boolean {
   );
 }
 
+/** #10376: Jlore Jlards' screens, whether or not the server has them open. */
+export function isJlardsPath(path: string): boolean {
+  return path === paths.jlards || path === paths.jlardsHowTo || path === paths.jlardsPractice;
+}
+
 export function dailyIdOf(path: string): string | null {
   return idUnder(path, "daily");
 }
@@ -529,11 +542,14 @@ export function isBoardPath(path: string): boolean {
     // R9262000: while the mode is closed it is a missing page like any other.
     (battlegroundsGameIdOf(path) !== null && battlegroundsOpenNow() !== false) ||
     path === paths.practice ||
+    // As Battlegrounds' game: a missing page like any other while the mode is closed.
+    (path === paths.jlardsPractice && jlardsOpenNow() !== false) ||
     path === paths.tutorial ||
     path === paths.hotseat ||
     path === paths.duosDev ||
     path === paths.puzzleDev ||
-    path === paths.battlegroundsDev
+    path === paths.battlegroundsDev ||
+    path === paths.jlardsDev
   );
 }
 
@@ -607,11 +623,12 @@ export function wantedReplay(search: string): string | null {
   return id === null || id.length === 0 ? null : id;
 }
 
-/** R10039001: the account screen with its picture and frame picker open. */
-export function facePickerPath(): string {
-  return `${paths.account}?pick=face`;
+/** R10043002: the wardrobe on `kind`'s tab, a cosmetic kind as the registry names it. */
+export function wardrobePath(kind: string): string {
+  return `${paths.collectionSection("cosmetics")}&kind=${encodeURIComponent(kind)}`;
 }
 
+/** Links from before #10043 open the wardrobe's pictures by `?pick=face` on the account screen. */
 export function wantsFacePicker(search: string): boolean {
   return queryValue(search, "pick") === "face";
 }

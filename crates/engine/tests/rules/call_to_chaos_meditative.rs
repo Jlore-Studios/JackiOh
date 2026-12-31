@@ -638,7 +638,6 @@ mod r1242_the_hand_fusion {
         // The price is the copy's rider, not the source's.
         assert_eq!(made.cost_mod, 0);
         assert_eq!(made.cost_override, Some(CHAOS_MED_COST));
-        // Copying a field card leaves it there; copying no card is nothing.
         let unit = put_at(&mut state, "fx-5", slot(P1, Row::Units, 2));
         run(
             &mut state,

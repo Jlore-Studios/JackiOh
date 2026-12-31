@@ -938,7 +938,6 @@ mod r1083_summon_random_from_hand {
         assert_eq!(state.rng_cursor, cursor);
         assert_eq!(state.players[P1].hand.len(), 1);
 
-        // No Unit in hand (a Spell only): likewise.
         let mut state = game();
         in_hand(&mut state, "sm-spell", P1, 1);
         let cursor = state.rng_cursor;
@@ -1208,7 +1207,6 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
         assert_eq!(placed(&events), vec![(Row::Backrow, 1)]);
         assert!(state.players[P1].hand.is_empty());
 
-        // Backrow full too: nothing lands or draws.
         let mut state = full_row(&[1, 2, 3, 4, 5]);
         in_hand(&mut state, &flier().id, P1, 1);
         let cursor = state.rng_cursor;

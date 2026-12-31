@@ -11,7 +11,13 @@ use unicode_properties::{GeneralCategory, GeneralCategoryGroup, UnicodeGeneralCa
 use unicode_script::{Script, UnicodeScript};
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::config::{USERNAME_INPUT_MAX_CHARS, USERNAME_MAX_LENGTH, USERNAME_MAX_MARKS, USERNAME_MIN_LENGTH};
+use crate::config::{
+    USERNAME_DEFAULT_BASE, USERNAME_INPUT_MAX_CHARS, USERNAME_MAX_LENGTH, USERNAME_MAX_MARKS,
+    USERNAME_MIN_LENGTH,
+};
+
+/// Before a handle, which the login keeps unique (R10222006).
+const HANDLE_MARK: char = '@';
 
 /// Why a proposed base name is refused (R1432, R1433): a plain sentence and a code for the client.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,6 +95,35 @@ pub fn username_key(display: &str) -> String {
 
 fn fold_nfkc(text: &str) -> String {
     default_case_fold_str(text).nfkc().collect()
+}
+
+/// R10222006: the username and its key for a player of the Jlore Studios login, `Max @max_g` and `@max_g`. A
+/// base picked here holds neither a space nor an `@` (R1432), so the two kinds never clash.
+pub fn login_username(display_name: &str, handle: &str) -> (String, String) {
+    (
+        format!("{display_name} {HANDLE_MARK}{handle}"),
+        format!("{HANDLE_MARK}{}", username_key(handle)),
+    )
+}
+
+/// R10222006: the username and its key while the player is away from the login's sites: their handle is
+/// longer than any that can be typed, so nobody finds them by it.
+pub fn away_username(jlore_id: &str) -> (String, String) {
+    (
+        USERNAME_DEFAULT_BASE.to_string(),
+        format!("{HANDLE_MARK}{jlore_id}"),
+    )
+}
+
+/// R10222006: whether the key belongs to a player whose name is kept by the login.
+pub fn is_named_by_login(key: &str) -> bool {
+    key.starts_with(HANDLE_MARK)
+}
+
+/// R10222006: the key of the handle in `typed`: `max_g`, `@max_g` or the whole `Max @max_g`.
+pub fn handle_key(typed: &str) -> String {
+    let handle = typed.rsplit(HANDLE_MARK).next().unwrap_or(typed);
+    format!("{HANDLE_MARK}{}", username_key(handle))
 }
 
 pub fn render_username(base: &str, tag: Option<i64>) -> String {
@@ -531,6 +566,26 @@ mod tests {
         assert_eq!(parse_username("Max#+1"), None);
         assert_eq!(render_username("Max", Some(3)), "Max#3");
         assert_eq!(render_username("Max", None), "Max");
+    }
+
+    #[test]
+    fn r10222006_a_name_from_the_login_never_clashes_with_one_picked_here() {
+        let (base, key) = login_username("Max", "Max_G");
+        assert_eq!((base.as_str(), key.as_str()), ("Max @Max_G", "@max_g"));
+        assert_eq!(parse_username(&base), Some(("Max @Max_G", None)));
+        for typed in ["max_g", "@MAX_G", "Max @Max_G"] {
+            assert_eq!(handle_key(typed), key, "{typed}");
+        }
+        assert!(is_named_by_login(&key));
+        assert!(!is_named_by_login(&username_key("Max_G")));
+        for typed in ["@max", "Max @max"] {
+            assert!(
+                normalize_username(typed).is_err(),
+                "{typed} is not to be had here"
+            );
+        }
+        let id = "abcdefghijklmnopqrstuvwx27";
+        assert_eq!(away_username(id), ("Player".to_string(), format!("@{id}")));
     }
 
     #[test]

@@ -139,7 +139,6 @@ fn r7986003_easy_plays_a_radiant_arch_astrologist_on_an_open_board() {
     assert!(plays(&decision, &astrologist), "{:?}", decision.action);
 }
 
-/// R7986001: at the sweep's budget, Hard plays Yile on an open board within the budget's nodes.
 #[test]
 fn r7986001_hard_plays_yile_within_the_sweeps_budget() {
     let seed = "ai-vg-yile";

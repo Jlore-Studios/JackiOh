@@ -170,7 +170,6 @@ mod tests {
         chosen
     }
 
-    /// It costs (3) on both faces.
     #[test]
     fn issue_9994_costs_3_refused_with_2_mana_on_both_faces() {
         for radiant in [false, true] {

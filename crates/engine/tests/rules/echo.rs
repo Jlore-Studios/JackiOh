@@ -623,7 +623,6 @@ mod r30_r70_echo_and_twinspell_s6_3_s10_5_step_6 {
         assert!(!in_pile(&state.players.p1.hand, &card.id));
         assert_eq!(state.players.p1.resolving, Vec::<CardInstance>::new());
 
-        // A cast is a play: free, counted, `cardPlayed` and `summoned`.
         assert_eq!(
             pluck(&bench.events, GameEventType::CardPlayed, "costPaid"),
             vec![json!(0)]
@@ -891,7 +890,6 @@ mod r3048002_a_card_that_keeps_its_targets_asks_none_for_its_echo_repeats {
             .expect("the repeat asks for its target");
         assert_eq!(pending.kind, PromptKind::Target);
         assert_eq!(hit_ids(&played), vec![json!(hit.id)]);
-        // The prompt offers the other Unit too; answering hits that one.
         let offered: Vec<Selection> = pending
             .options
             .iter()
@@ -1011,10 +1009,8 @@ mod r3556001_spells_gain_echo {
     fn r3556001_a_spell_beside_an_echo_aura_resolves_once_more_for_either_player_with_both() {
         let mut state = playing("r3556001-both");
         state = aura_on(state, &echo_aura(), P1);
-        // p1's pinger resolves twice: 2 + 2.
         state = ping(&state, P1);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 4);
-        // p2's own pinger echoes too.
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         state = ping(&state, P2);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH - 4);
@@ -1024,10 +1020,8 @@ mod r3556001_spells_gain_echo {
     fn r3556001_without_both_only_its_controllers_spells_and_never_a_permanent() {
         let mut state = playing("r3556001-own");
         state = aura_on(state, &echo_aura_own(), P1);
-        // p1's pinger resolves twice.
         state = ping(&state, P1);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 4);
-        // p2's resolves once, played on p2's turn.
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         state = ping(&state, P2);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH - 2);

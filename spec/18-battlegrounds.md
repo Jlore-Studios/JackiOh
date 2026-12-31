@@ -56,7 +56,9 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_RIVAL_RESULTS` | Another seat's latest results a view shows (BG10): 3 | [[§18.1]] |
 | `BG_NESTED_MAX` | How deep one effect may set off Cries and tavern spells inside another, so two that set each other off end: 3 | [[§18.3]] |
 | `BG_COMBAT_SEEDS` | A combat's own seed is a draw below this, so no player's client is sent the lobby's: 1000000000 | [[§18.8]] |
-| `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [260, 150, 70, 50, 0] | [[§18.11]] |
+| `BG_PUZZLE_FIGHTS` | The fights a puzzle is judged over, and the most it may name: 100 | [[§18.15]] |
+| `BG_PUZZLE_NUMBER_MAX` | The most gold, Armor, tavern spells cast, free refreshes or gained stats a puzzle's position may write: 999 | [[§18.15]] |
+| `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [420, 220, 70, 50, 0] | [[§18.11]] |
 | `BG_BOT_AUGMENT_MOST` | The most an augment's worth moves a bot: 40 | [[§18.11]] |
 | `BG_BOT_TASTE_HERO` | What a bot of any strength likes a hero for its own sake, at most: 40 | [[§18.11]] |
 | `BG_BOT_TASTE_AUGMENT` | The same of an augment: 115 | [[§18.11]] |
@@ -81,7 +83,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_HEALTH` | A point of the hero's Health or Armor: 6 | [[§18.11]] |
 | `BG_BOT_TRAP` | A Trap in a close fight: 20 | [[§18.11]] |
 | `BG_BOT_CLOSE` | How far apart two seats' streaks and tiers are for their fight to be called close: 4 | [[§18.11]] |
-| `BG_BOT_GIANT` | The Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it: [4, 6, 8, 10, 12, 14, 17, 23, 31, 40, 51, 63, 78, 96, 116, 134] | [[§18.11]] |
+| `BG_BOT_GIANT` | The Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it (from round 17, lobbies whose heroes have 80 more Armor): [5, 6, 8, 10, 12, 15, 17, 23, 30, 38, 48, 59, 73, 88, 105, 129, 129, 144, 169, 196, 224, 256, 291, 328, 368, 398, 437, 480, 545, 564] | [[§18.11]] |
 | `BG_BOT_POISON` | Of that Unit, the percent a Poisonous one destroys: 45 | [[§18.11]] |
 | `BG_BOT_BEHIND` | In percent, what a trick for one fight is worth to a seat that is behind: 125 | [[§18.11]] |
 | `BG_BOT_LEADS_SMALL_FROM` | The weakest strength that sends its smallest Unit first when it is ahead: 4 | [[§18.11]] |
@@ -110,7 +112,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 ### 18.2 The shop and the pool
 
 - **A shop** holds `BG_SHOP_UNITS` Units by tavern tier, one tavern spell and one backrow card, each of the player's tier or lower. A refresh costs `BG_REFRESH_PRICE` and deals a new one. A frozen shop is kept for the next round, its empty places filled.
-- **A Unit** costs `BG_UNIT_PRICE` and sells for `BG_SELL_PRICE`. A bought card goes to the hand (`BG_HAND_MAX`) and is played from it. A Field Spell sells for `BG_SELL_PRICE` too, from the hand or the backrow ([[R9941000]]).
+- **A Unit** costs `BG_UNIT_PRICE` and sells for `BG_SELL_PRICE`. A bought card goes to the hand (`BG_HAND_MAX`) and is played from it; an empty hand keeps its place with one card-sized "Hand empty" outline ([[R10443000]]). A Field Spell sells for `BG_SELL_PRICE` too, from the hand or the backrow ([[R9941000]]).
 - **The tavern tier** goes up by one for gold (`BG_TIER_COST`), `BG_TIER_COST_STEP` less for each round it waits. Players read "tier up": "upgrade" is the old word for Buff ([[R1320]]).
 - **One pool for the lobby** ([[R9249001]]): `BG_POOL_COPIES` copies of each Unit by tier, whatever the number of players. A copy is in the pool, a shop, a find, a hand or on a board, and goes back when it is sold, passed over or its player goes out. Tavern spells and backrow cards are not counted.
 
@@ -144,7 +146,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 
 ### 18.5 Tavern spells
 
-A tavern spell is bought with its price and cast from the hand for nothing, in the shop. One that says "next combat" changes the warband that fights, or is cast by it as the combat starts ([[R9254000]]), and nothing after it. One may aim at a Unit in the shop: Rain Check keeps it for the next shop at a lower price ([[R9254004]]). A Unit wears one Scandalous Top Hat ([[R9254006]]). None ever fuses. A **token** spell, such as Normal Grape, is given by a card that names it and by nothing else: no shop, find or random cast draws it ([[R9251005]]). A spell a player casts from hand counts as played this game ([[R9253005]]).
+A tavern spell is bought with its price and cast from the hand for nothing, in the shop. One that says "next combat" changes the warband that fights, or is cast by it as the combat starts ([[R9254000]]), and nothing after it. One may aim at a Unit in the shop: Rain Check keeps it for the next shop at a lower price ([[R9254004]]). One that wants a kind of Unit says which when it is refused, as an aimed hero power and Cry do ([[R10354000]]). A Unit wears one Scandalous Top Hat ([[R9254006]]). None ever fuses. A **token** spell, such as Normal Grape, is given by a card that names it and by nothing else: no shop, find or random cast draws it ([[R9251005]]). A spell a player casts from hand counts as played this game ([[R9253005]]).
 
 ### 18.6 Heroes
 
@@ -177,14 +179,14 @@ One combat is a function of its two warbands and a seed, played by the card game
 - **Nothing in it lasts** ([[R9249005]]) but what a card gives "for good" ([[R9965000]]): both warbands are afterwards as they were when the shop closed. The shop is told only who won, the survivors, whose tiers make the damage, and which Units attacked and which died. A Unit that became another in it is still the one of its lane.
 - **A copy made in combat** has its entry's numbers on the face it wears and the gains of the Unit it copied, never its own ([[R9252002]]).
 - **What returns the dead** never returns another of its own name ([[R9251003]]), so a combat ends.
-- **The server decides and the client plays it again** from the same input. The result carries a hash of the last board, so a client knows whether what it showed is what happened: when it is not, the player sees the server's result alone. The playback fits the time the server gives the combat ([[R9261000]]), slowest at its first and last blows ([[R9952000]]), with no time for a step in which nothing is seen to happen and each effect drawn from the card behind it ([[R10317002]]), and its music follows how intense the fight is at each step ([[R9953001]]). Its board shows nothing that only the card game has ([[R10317000]]), its log has the mode's words ([[R10317001]]) and tells the whole fight, a skipped one too ([[R10337000]]), and a card it holds up covers no lane on a phone ([[R10317004]]).
+- **The server decides and the client plays it again** from the same input. The result carries a hash of the last board, so a client knows whether what it showed is what happened: when it is not, the player sees the server's result alone. The playback fits the time the server gives the combat ([[R9261000]]), slowest at its first and last blows ([[R9952000]]), with no time for a step in which nothing is seen to happen and each effect drawn from the card behind it ([[R10317002]]), and its music follows how intense the fight is at each step ([[R9953001]]). Its board shows nothing that only the card game has ([[R10317000]]), its log has the mode's words ([[R10317001]], [[R10354001]]) and tells the whole fight, a skipped one too ([[R10337000]]), each thing once the board shows it ([[R10354002]]), and a card it holds up covers no lane on a phone ([[R10317004]]). The board says over a Unit what a card did to it ([[R10354003]]), and a Sack shows the Unit in it ([[R10354004]]).
 
 ### 18.9 Damage, pairs and places
 
-- **Damage** ([[R9249007]]): the loser takes the winner's tavern tier plus the tier of each of its surviving Units, a Unit of no entry counting `BG_TOKEN_TIER` and a Starship its owner's tavern tier ([[R9264001]]). It is at most `BG_DAMAGE_CAPS`' number in those rounds and `BG_DAMAGE_CAP_LATE` after, with no cap once `BG_DAMAGE_UNCAPPED_ALIVE` or fewer players are alive. A tie hurts nobody. A fight says what its damage is made of and what it leaves the loser, so the screen adds up nothing of its own ([[R9261001]]): it gathers the survivors' stars and the tavern's into that number, on the fight's own board ([[R9952001]]), or says that a ghost takes nothing ([[R10317003]]).
+- **Damage** ([[R9249007]]): the loser takes the winner's tavern tier plus the tier of each of its surviving Units, a Unit of no entry counting `BG_TOKEN_TIER` and a Starship its owner's tavern tier ([[R9264001]]). It is at most `BG_DAMAGE_CAPS`' number in those rounds and `BG_DAMAGE_CAP_LATE` after, with no cap once `BG_DAMAGE_UNCAPPED_ALIVE` or fewer players are alive. A tie hurts nobody. A fight says what its damage is made of and what it leaves the loser, so the screen adds up nothing of its own ([[R9261001]]): it gathers the survivors' stars and the tavern's into that number, on the fight's own board ([[R9952001]]), or says that a ghost takes nothing ([[R10317003]]). A fight whose time is over still ends on that result ([[R10353000]]).
 - **Pairs** ([[R9249006]]): while nobody is out, everyone meets everyone before anyone twice. After that the pairs that repeat the fewest of each player's last `BG_REMATCH_ROUNDS` opponents, the seed choosing among equals. The opponent is known from the start of the shop.
 - **A ghost** stands in when the number alive is odd: a copy of the warband of the player who went out last, or, when nobody has, of a living player's. A ghost deals damage and takes none, and scores nothing.
-- **Places** ([[R9249007]]): a player at 0 Health or less is out, in the lowest place left. Players who go out together rank by Health, then by the tiers they fielded, then by the seed, so no place is shared. A player who concedes is out at once, in the lowest place left.
+- **Places** ([[R9249007]]): a player at 0 Health or less is out, in the lowest place left. Players who go out together rank by Health, then by the tiers they fielded, then by the seed, so no place is shared. A player reads a Health below 0 as 0 ([[R10354005]]). A player who concedes is out at once, in the lowest place left.
 
 ### 18.10 What a player sees
 
@@ -222,15 +224,16 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - A portrait of their own for each of the 16 heroes, whose face follows their seat ([[R9951000]]) (issue #9951).
 - The leaderboard's page ([[R9263000]]) and the statistics' page with its Yours tab ([[R9263001]], [[R9263002]]), under the same switch (issue #9263).
 - The whole path in a browser against the real server, on an end-to-end server's own clocks ([[R9265000]]), and a load test of the live lobbies on production's half a CPU, which holds the cap on them ([[R9258005]]) (issue #9265).
-- The balance pass (issue #9264): the numbers, and the daily check that holds the mode to its targets ([[R9264004]]).
+- The balance pass (issue #9264): the numbers, and the daily check that holds the mode to its targets ([[R9264004]]), and the second one, which adds what a comp is held to ([[R9957000]], issue #9957).
 - Watching the players who are left, once out ([[R9939000]]), and a friend's game from the friends tab ([[R9939001]], issue #9939), in the online mode.
 - The cards' voices and the shop's sounds (issue #9967): who speaks, how often ([[R9967000]]) and in what turn ([[R9967001]]).
-- The bartender (issue #9954): one of four for each lobby ([[R9954000]]), what they say and when ([[R9954001]]), and the press that quiets them ([[R9954002]]).
+- The bartender (issue #9954): the same one in every lobby ([[R9954000]], [[R10344000]]), in one recorded voice ([[R10344001]]), what they say and when ([[R9954001]]), and the press that quiets them ([[R9954002]]).
 - The title screen's hand, Battlegrounds cards as often as the player plays the mode ([[R9961000]]).
 - Each player's cosmetics, on their cards, the tavern, the fight and the final screen ([[R9962000]], [[R9962002]]) (issue #9962).
 - Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.
 - Ten cards that beat a bigger warband by a trick, how often the smaller side wins ([[R9966000]]), and the bots that play them ([[R9966001]]) (issue #9966).
-- The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.
+- The rules of puzzles and their judge ([[§18.15]], issue #9971), in the browser's module and on the server. No screen has them yet: the rest is issue #9970's parts.
+- The switch `BATTLEGROUNDS` ([[R9249050]]), on at both sites since the owner opened production ([[R10449000]]). The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked
 
@@ -249,3 +252,22 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - **Your own** ([[R9259004]]): every ranked game's place, hero, last warband, augments and rating change, with your average place, top 4 rate, 1st rate and best heroes.
 - **Rewards** ([[R9259002]]) are [[§14.8]]'s: a top 4 place pays a ladder win and any other a ladder loss, inside the same daily cap, and XP is by the rounds a person took an action in. No quest moves.
 - A finished game's own rows go `GAME_RECORD_RAW_RETENTION_DAYS` after its end ([[R9259005]]).
+
+### 18.15 Puzzles
+
+A puzzle is one shop turn from a written position, and a goal its fight has to meet. It is not one of [[§17]]'s, whose turn is the card game's.
+
+- **A position** ([[R9971000]]) is a shop as it opens in a game with two players left: what each side has, and what the solver's shop shows. One the mode could not hold is refused with a reason.
+- **The turn** is played by the mode's own rules, with no clock. The solver sees the enemy's warband and backrow, which the puzzle itself shows, and may undo or start over until they Submit.
+- **Nothing in the shop is hidden or left to luck** ([[R9971001]]): the position lists what every Refresh shows and what a fused copy finds, and holds no card, hero or augment whose result there would be drawn.
+- **Submit** closes the shop as the round does ([[§18.1]]), and the two warbands fight once for each of the puzzle's seeds, `BG_PUZZLE_FIGHTS` as a rule.
+- **Solved** means that every one of those fights meets the goal ([[R9971002]]). The verdict says how many did, and gives one that did not, to be watched.
+
+| Goal | A fight meets it when |
+| --- | --- |
+| Win | The solver's warband wins it. A tie is no win. |
+| Win with n | The solver's warband wins it with n Units left or more, the summoned ones counted. |
+| Survive | The solver's warband wins or ties, or loses by less than the Health and Armor the hero has left. |
+| Win without | The solver's warband wins it, and the turn never went up a tier, never refreshed, or neither, as the goal says. |
+
+- **Its version** ([[R9971003]]) is the catalog's and the content's it was made under, and no other judges it. The browser and the server give the same verdict.

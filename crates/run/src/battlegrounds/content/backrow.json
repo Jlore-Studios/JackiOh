@@ -34,7 +34,7 @@
     "name": "Traitorous Blood",
     "def": "meditative-064",
     "kind": "trap",
-    "tier": 3,
+    "tier": 4,
     "trick": 65,
     "price": 2,
     "text": "When an enemy Unit attacks, it hits a Unit adjacent to it instead.",
@@ -56,7 +56,7 @@
     "def": "felinorsvshumans-136",
     "kind": "trap",
     "tier": 3,
-    "price": 2,
+    "price": 1,
     "text": "When an enemy Unit attacks, summon 3 Workers with Taunt.",
     "radiantText": "When an enemy Unit attacks, summon 3 Radiant Workers with Taunt."
   },
@@ -200,7 +200,7 @@
     "name": "Final Gambit",
     "def": "battlegrounds-049",
     "kind": "trap",
-    "tier": 4,
+    "tier": 5,
     "trick": 35,
     "price": 2,
     "text": "When your last Unit dies, destroy the Unit that destroyed it.",
@@ -213,7 +213,7 @@
     "kind": "trap",
     "tier": 4,
     "trick": 20,
-    "price": 2,
+    "price": 1,
     "text": "Start of combat: The enemy Unit with the most Attack loses half of it.",
     "radiantText": "Start of combat: The 2 enemy Units with the most Attack lose half of it."
   },
@@ -288,9 +288,9 @@
     "tier": 2,
     "price": 2,
     "text": "After every 5th Unit you buy, get a random Unit.",
-    "radiantText": "After every 5th Unit you buy, get 2 random Units.",
+    "radiantText": "After every 3rd Unit you buy, get a random Unit.",
     "rules": [{"on": "bought", "when": [{"type": "event", "filter": {}}], "every": 5, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern"}}]}],
-    "radiantRules": [{"on": "bought", "when": [{"type": "event", "filter": {}}], "every": 5, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern"}, "n": 2}]}]
+    "radiantRules": [{"on": "bought", "when": [{"type": "event", "filter": {}}], "every": 3, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern"}}]}]
   },
   {
     "id": "bg-tesla",
@@ -405,7 +405,7 @@
     "kind": "trap",
     "tier": 2,
     "trick": 65,
-    "price": 1,
+    "price": 2,
     "text": "When an enemy Unit attacks, stuff it into your Sack. When the Sack dies it returns. Tokens don't.",
     "radiantText": "When an enemy Unit attacks, stuff it into your Sack. When the Sack dies, the Unit is yours."
   },
@@ -416,7 +416,7 @@
     "kind": "trap",
     "tier": 3,
     "trick": 50,
-    "price": 2,
+    "price": 1,
     "text": "When an enemy Unit attacks, it and the Unit it attacks swap Attack.",
     "radiantText": "When an enemy Unit attacks, it and the Unit it attacks swap Attack. Yours gains Divine Shield."
   }

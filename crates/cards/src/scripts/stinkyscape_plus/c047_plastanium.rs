@@ -208,7 +208,6 @@ mod tests {
 
         use crate::scripts::stinkyscape_plus::c047_plastanium::{ID, script_before_help_aim};
 
-        /// R767000: a game from before the help aim plastaniums the caster's enemy with a stolen cast.
         #[test]
         fn r767000_a_game_before_the_help_aim_plastaniums_the_casters_enemy_with_a_stolen_cast() {
             crate::under_kept(ID, script_before_help_aim(), || {

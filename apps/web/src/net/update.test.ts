@@ -324,7 +324,6 @@ describe("R9582000 a panel asks whether the build is outdated", () => {
     expect(await buildOutdated()).toBe(true);
     expect(window.sessionStorage.getItem(UPDATE_RELOAD_KEY)).toBeNull();
     expect(updateWaiting()).toBe(false);
-    // A screen that fails afterwards still has its one reload.
     expect(await claimUpdateReload()).toBe(true);
 
     deployed({ entry: RUNNING });

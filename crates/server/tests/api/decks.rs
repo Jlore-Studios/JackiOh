@@ -17,7 +17,7 @@ use jackioh_engine::validator::{
 };
 use jackioh_engine::wire::emotes::{DEFAULT_PORTRAIT, PORTRAIT_IDS, PortraitId, is_portrait_id};
 use jackioh_server::api::catalog::Catalog;
-use jackioh_server::api::decks::{assert_free_to_play, freeze_choice, read_mode_choice};
+use jackioh_server::api::decks::{assert_free_to_play, freeze_choice, mode_choice_of, read_mode_choice};
 use jackioh_server::api::http::{ApiError, ApiErrorCode, AuthLevel};
 use jackioh_server::app::{self, App, now_ms};
 use jackioh_server::config::{
@@ -264,7 +264,6 @@ mod saved_decks_9_4_r250_r256 {
                 "updatedAt": now,
             })
         );
-        // The owner is the caller; the answer carries no profile id.
         assert!(first.get("profileId").is_none());
 
         tokio::time::advance(Duration::from_millis(5_000)).await;
@@ -687,7 +686,6 @@ mod the_deck_s_cosmetics_r1297000 {
         let row = ctx.decks_table().await.remove(0);
         assert_eq!(row["tableCosmetic"], json!("table-felt"));
 
-        // A re-save without them stores none and leaves the keys out.
         let (status, again) = ctx.put_deck(deck_body(json!({})), &uuid(1), &ctx.token).await;
         assert_eq!(status, 200, "{again}");
         for key in ["tableCosmetic", "fieldCosmetic", "cardBackCosmetic"] {
@@ -985,7 +983,6 @@ mod r2100000_a_deck_keeps_its_earlier_versions {
         let version_id =
             ctx.versions(&uuid(1), &ctx.token).await[0]["id"].as_str().expect("an id").to_string();
 
-        // The same answer as for a deck nobody has, so an id reveals nothing.
         let path = |deck_id: &str| format!("/api/decks/{deck_id}/versions");
         let (status, theirs) = ctx.request("GET", &path(&uuid(1)), None, &ctx.other_token).await;
         let (_, missing) = ctx.request("GET", &path(&uuid(2)), None, &ctx.other_token).await;
@@ -1693,7 +1690,7 @@ mod read_mode_choice_r257 {
     use super::*;
 
     fn read(body: Value) -> Result<Value, ApiError> {
-        read_mode_choice(&body).map(|choice| to_json(&choice))
+        mode_choice_of(&body, false).map(|choice| to_json(&choice))
     }
 
     #[test]
@@ -1760,6 +1757,20 @@ mod read_mode_choice_r257 {
         );
     }
 
+    /// R10375000: nothing to pick, and whatever else the body holds is not read. R10375003: with the mode
+    /// closed, `jlards` is a mode the server does not know, word for word.
+    #[test]
+    fn r10375003_reads_jlards_only_while_the_mode_is_open() {
+        let body = json!({ "mode": "jlards", "deckId": uuid(1), "format": "classic" });
+        assert_eq!(
+            mode_choice_of(&body, true).map(|choice| to_json(&choice)).ok(),
+            Some(json!({ "mode": "jlards" }))
+        );
+        let closed = mode_choice_of(&body, false).expect_err("a closed mode");
+        let unknown = mode_choice_of(&json!({ "mode": "jlord" }), false).expect_err("no such mode");
+        assert_eq!((closed.code, closed.message), (unknown.code, unknown.message));
+    }
+
     #[test]
     fn refuses_anything_malformed_with_a_400() {
         for body in [
@@ -1823,7 +1834,7 @@ mod freeze_choice_r253_what_a_ticket_or_a_room_keeps {
     }
 
     async fn freeze(app: &App, profile_id: &str, choice: Value) -> Result<Value, ApiError> {
-        let choice = read_mode_choice(&choice).expect("a well-formed choice");
+        let choice = read_mode_choice(app, &choice).expect("a well-formed choice");
         freeze_choice(app, profile_id, &choice).await.map(|frozen| to_json(&frozen))
     }
 

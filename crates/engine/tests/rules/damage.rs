@@ -114,7 +114,6 @@ mod the_damage_pipeline_s4_4_m2_t3 {
             assert_eq!(hit(sink, None, on_hero(P1), 10, None), 10);
             assert_eq!(sink.state.players.p1.hero.health, p1 - 5);
             assert_eq!(sink.state.players.p2.hero.health, p2 - REDIRECT_CAP);
-            // A hit on the opponent's hero: nothing moves.
             assert_eq!(hit(sink, None, on_hero(P2), 3, None), 3);
             assert_eq!(sink.state.players.p2.hero.health, p2 - REDIRECT_CAP - 3);
             assert_eq!(events_of_type(sink.events, GameEventType::Redirected).len(), 2);
@@ -246,7 +245,6 @@ mod the_damage_pipeline_s4_4_m2_t3 {
             assert_eq!(hit(sink, None, on_unit(&own.id), 12, None), 12);
             assert_eq!(live(sink.state, &own.id).damage, 12);
 
-            // The other hero has no Anti-oneshot Armor: nothing clamps it.
             assert_eq!(hit(sink, None, on_hero(P2), 12, None), 12);
             assert_eq!(sink.state.players[P2].hero.health, HERO_HEALTH - 12);
         });
@@ -547,7 +545,6 @@ mod the_damage_pipeline_s4_4_m2_t3 {
                 vec![(target.id.clone(), 3, false), ("hero-p2".to_string(), 7, false)]
             );
 
-            // Nothing past the target's health: no second instance.
             assert_eq!(hit(sink, Some(&source.id), on_unit(&spare.id), 2, attacking()), 2);
             assert_eq!(sink.state.players[P2].hero.health, HERO_HEALTH - 7);
             assert_eq!(events_of_type(sink.events, GameEventType::Damage).len(), 4);

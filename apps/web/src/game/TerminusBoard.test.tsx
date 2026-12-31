@@ -73,7 +73,6 @@ describe("R3338000 a Terminus card's set piece on the board", () => {
     const hold = SET_PIECES[key].holdMs;
     expect(readRootVar(game, "--set-piece-hold")).toBe(`${String(hold)}ms`);
     expect(screen.getByTestId(SKIP_HINT)).toBeInTheDocument();
-    // A click skips it.
     fireEvent.click(game);
     expect(game).not.toHaveAttribute("data-set-piece");
     expect(screen.queryByTestId(SKIP_HINT)).toBeNull();

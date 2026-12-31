@@ -238,7 +238,6 @@ fn r4586006_units_attack_reaches_later_units_and_expires_at_the_next_turn() {
         ModifierExpiry::NextTurnOf { player, from_turn } if player == P2 && from_turn == state.turn
     ));
     assert_eq!(unit_view(&state, &live(&state, &first.id)).attack, 4);
-    // A Unit arriving later reads the same lend, floored at 0.
     let later = put_at(&mut state, &anime_armor.id, slot(P2, Row::Units, 2));
     assert_eq!(unit_view(&state, &live(&state, &later.id)).attack, 2);
     let small = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 3));
@@ -339,7 +338,6 @@ fn r4586007_a_view_names_the_attacker_as_it_names_that_card() {
         after.players[P1].hand.iter().any(|card| card.id == striker.id),
         "the bounce took the attacker into p1's hand"
     );
-    // Its owner still reads it; the other seat reads no id over a card back.
     assert_eq!(fired_attacker(&after, P1), vec![json!(striker.id)]);
     let withheld = fired_attacker(&after, P2);
     assert_eq!(withheld.len(), 1, "the firing still reaches p2: {withheld:?}");

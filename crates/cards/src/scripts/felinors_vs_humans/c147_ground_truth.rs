@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #147 Plagiarized: Ground Truth (R2195003, R4577000, R4592000, R4592003, R5235001).
+//! SPEC §8.14 FvH #147 Plagiarized: Ground Truth (R2195003, R4577000, R4592000, R4592003, R5235001, R767000).
 //! A copy of IA #191 as of the set's founding (FV4), not a re-export; no change.
 
 use jackioh_engine::prelude::*;
@@ -64,7 +64,7 @@ mod tests {
         #[test]
         fn r4592003_hand_is_revealed_to_opponent() {
             let mut s = board(false);
-            s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 3, "health": 5 }));
+            s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 3, "health": 4 }));
             assert!(jackioh_engine::revealed_hand::hand_revealed_to(s.state(), P2, P1));
             let enemy_card = s.hand(P2)[0].clone();
             assert_eq!(
@@ -79,9 +79,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn is_6_10_and_surges_opponent_cards() {
+        fn is_6_8_and_surges_opponent_cards() {
             let mut s = board(true);
-            s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 6, "health": 10 }));
+            s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 6, "health": 8 }));
             assert!(jackioh_engine::revealed_hand::hand_revealed_to(s.state(), P2, P1));
             let enemy_card = s.hand(P2)[0].clone();
             assert_eq!(cost_now(s.state(), &enemy_card), 3); // 2 + 1 surcharge

@@ -15,13 +15,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::emotes::{PortraitId, portrait_or_default};
 use jackioh_engine::{BackrowView, EMOTE_HAND_SIZE, GameState, PLAYER_IDS, PlayerId, PlayerView, SideView};
 use serde::{Deserialize, Serialize};
 
 use crate::cosmetics::{
-    Cosmetic, CosmeticKind, OwnedCosmetics, default_of, level_of_pick, offered, owned_emote_hand, owns,
-    owns_portrait, portrait_of, registry, worn_level,
+    Cosmetic, CosmeticKind, LevelLookups, OwnedCosmetics, default_of, is_still_full_art, level_of_pick_in,
+    offered, owned_emote_hand, owns, owns_portrait, portrait_of, registry, worn_level,
 };
 use crate::deck::DeckSlots;
 
@@ -45,6 +46,13 @@ pub const DECK_SLOT_KINDS: [CosmeticKind; 3] =
     [CosmeticKind::Table, CosmeticKind::Field, CosmeticKind::CardBack];
 pub const CARD_SLOT_KINDS: [CosmeticKind; 3] =
     [CosmeticKind::Foil, CosmeticKind::Finish, CosmeticKind::Border];
+/// R10043000: the kinds an account may mark several favorites of, one of them drawn for each game.
+pub const FAVORITE_KINDS: [CosmeticKind; 4] = [
+    CosmeticKind::Portrait,
+    CosmeticKind::Table,
+    CosmeticKind::Field,
+    CosmeticKind::CardBack,
+];
 /// R3335000: the kinds that dress the Starships a seat launches, picked on the account alone.
 pub const STARSHIP_SLOT_KINDS: [CosmeticKind; 4] = CosmeticKind::STARSHIP;
 
@@ -356,6 +364,10 @@ pub struct AccountPicks {
     /// R10041001: the hand of emotes, as its slots hold it; judged where it is frozen.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub emotes: Vec<String>,
+    /// R10043000: the ids marked as favorites, by kind ([`FAVORITE_KINDS`]' [`setting_key`]). A kind's list
+    /// counts only while that kind's pick is on it; judged where one is drawn ([`SeatPicks::draw`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub favorites: BTreeMap<String, Vec<String>>,
 }
 
 impl Default for AccountPicks {
@@ -364,6 +376,7 @@ impl Default for AccountPicks {
             picks: BTreeMap::new(),
             full_art: true,
             emotes: Vec::new(),
+            favorites: BTreeMap::new(),
         }
     }
 }
@@ -386,6 +399,9 @@ pub struct AccountSettings {
     /// R10041001: the [`EMOTES_GROUP`] group's text values by key.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub emotes: BTreeMap<String, String>,
+    /// R10043000: the row's favorites, by kind. They sit beside the groups, not in one.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub favorites: BTreeMap<String, Vec<String>>,
 }
 
 impl AccountPicks {
@@ -407,6 +423,7 @@ impl AccountPicks {
                 .iter()
                 .filter_map(|key| settings.emotes.get(*key).cloned())
                 .collect(),
+            favorites: settings.favorites.clone(),
         }
     }
 
@@ -463,6 +480,43 @@ pub struct SeatPicks {
 }
 
 impl SeatPicks {
+    /// R10043000: the picks this seat plays one game with: of each kind whose favorites hold the account's
+    /// pick, one owned favorite, drawn from the match's `seed`. Each kind of each `seat` has a stream of its
+    /// own and none is the game's, so no draw moves another or a replay hash. Drawn once, as the match
+    /// starts: what it wears after that is what was frozen.
+    #[must_use]
+    pub fn draw(mut self, seed: &str, seat: &str) -> SeatPicks {
+        for kind in FAVORITE_KINDS {
+            let key = setting_key(kind);
+            // An account that never picked wears the kind's default; with no hero picked it has no favorite one.
+            let pick = match (self.account.get(kind), kind) {
+                (Some(pick), _) => pick,
+                (None, CosmeticKind::Portrait) => continue,
+                (None, _) => default_of(registry(), kind),
+            };
+            let Some(marked) = self
+                .account
+                .favorites
+                .get(key)
+                .filter(|marked| marked.iter().any(|id| id == pick))
+            else {
+                continue;
+            };
+            // In the registry's order, so the order they were marked in changes nothing.
+            let owned: Vec<&str> = registry()
+                .iter()
+                .filter(|cosmetic| cosmetic.kind == kind && marked.contains(&cosmetic.id))
+                .filter(|cosmetic| owns(cosmetic, None, &self.owned))
+                .map(|cosmetic| cosmetic.id.as_str())
+                .collect();
+            let mut rng = Rng::new(&format!("{seed}:favorite:{key}:{seat}"), 0);
+            if let Some(drawn) = rng.pick(&owned) {
+                self.account.picks.insert(key.to_string(), (*drawn).to_string());
+            }
+        }
+        self
+    }
+
     /// R10040000: the account's favorite hero, if it picked one and owns it.
     pub fn favorite(&self) -> Option<PortraitId> {
         let id = self.account.get(CosmeticKind::Portrait)?;
@@ -501,6 +555,69 @@ impl SeatPicks {
     }
 }
 
+/// The registry as [`freeze_loadout`] looks it up, for every card of a deck. Each map keeps the registry's first
+/// match, as a scan does. Private to this module: a build costs over a hundred scans, so nothing that looks up
+/// one card or one default may make one.
+struct FreezeIndex<'r> {
+    entries: BTreeMap<(CosmeticKind, &'r str), &'r Cosmetic>,
+    by_id: BTreeMap<&'r str, &'r Cosmetic>,
+    levels: BTreeMap<&'r str, &'r Cosmetic>,
+    defaults: BTreeMap<CosmeticKind, &'r str>,
+    full_arts: BTreeMap<&'r str, &'r Cosmetic>,
+}
+
+impl<'r> FreezeIndex<'r> {
+    fn of(registry: &'r [Cosmetic]) -> Self {
+        let mut index = FreezeIndex {
+            entries: BTreeMap::new(),
+            by_id: BTreeMap::new(),
+            levels: BTreeMap::new(),
+            defaults: BTreeMap::new(),
+            full_arts: BTreeMap::new(),
+        };
+        for cosmetic in registry {
+            let id = cosmetic.id.as_str();
+            index.entries.entry((cosmetic.kind, id)).or_insert(cosmetic);
+            index.by_id.entry(id).or_insert(cosmetic);
+            if cosmetic.level.is_some() {
+                index.levels.entry(id).or_insert(cosmetic);
+            }
+            if cosmetic.default {
+                index.defaults.entry(cosmetic.kind).or_insert(id);
+            }
+            if let Some(card) = cosmetic.card.as_deref()
+                && is_still_full_art(cosmetic)
+            {
+                index.full_arts.entry(card).or_insert(cosmetic);
+            }
+        }
+        index
+    }
+
+    fn entry(&self, kind: CosmeticKind, id: &str) -> Option<&'r Cosmetic> {
+        self.entries.get(&(kind, id)).copied()
+    }
+
+    /// What [`default_of`] answers for `kind`.
+    fn default(&self, kind: CosmeticKind) -> &'r str {
+        self.defaults.get(&kind).copied().unwrap_or("")
+    }
+}
+
+impl<'r> LevelLookups<'r> for FreezeIndex<'r> {
+    fn by_id(&self, id: &str) -> Option<&'r Cosmetic> {
+        self.by_id.get(id).copied()
+    }
+
+    fn level(&self, id: &str) -> Option<&'r Cosmetic> {
+        self.levels.get(id).copied()
+    }
+
+    fn full_art(&self, card: &str) -> Option<&'r Cosmetic> {
+        self.full_arts.get(card).copied()
+    }
+}
+
 /// R1834002: a seat's loadout as its match starts, from the account's ledger (`owned`), its settings'
 /// picks (`account`), the deck's slots (`deck`, none for an All Random seat), its cards' own picks
 /// (`card_picks`) and its deck's cards (`deck_cards`). Every id that leaves is one of `registry`, of its
@@ -512,7 +629,7 @@ impl SeatPicks {
 ///  - R3335000: a Starship slot wears the account's pick if owned (no deck carries one);
 ///  - each card of the deck wears its own pick of a kind when owned on the card (R1655000, R1953001);
 ///  - R3015005: it wears one level, frozen by its id with no augments: the level its own pick names, an older
-///    shape mapped as [`level_of_pick`] maps it, else Full art's first level on a full-art card while the
+///    shape mapped as [`level_of_pick_in`] maps it, else Full art's first level on a full-art card while the
 ///    Full-art cards setting is on; the highest of that level and the ones below it that the card is offered
 ///    and owns ([`worn_level`]), and none when no level is.
 pub fn freeze_loadout(
@@ -523,16 +640,13 @@ pub fn freeze_loadout(
     card_picks: &[CardPicks],
     deck_cards: &[String],
 ) -> Loadout {
-    let entry_of = |kind: CosmeticKind, id: &str| {
-        registry
-            .iter()
-            .find(|cosmetic| cosmetic.kind == kind && cosmetic.id == id)
-    };
+    let index = FreezeIndex::of(registry);
+    let entry_of = |kind: CosmeticKind, id: &str| index.entry(kind, id);
     let owned_pick = |kind: CosmeticKind, id: Option<&str>, card: Option<&str>| -> Option<String> {
         let cosmetic = entry_of(kind, id?)?;
         owns(cosmetic, card, owned).then(|| cosmetic.id.clone())
     };
-    let default = |kind: CosmeticKind| default_of(registry, kind).to_string();
+    let default = |kind: CosmeticKind| index.default(kind).to_string();
 
     let mut seat = SeatLoadout::defaults_of(registry);
     for kind in DECK_SLOT_KINDS {
@@ -567,7 +681,7 @@ pub fn freeze_loadout(
             .and_then(|picks| picks.full_art.clone())
             .unwrap_or(FullArtPick::On(account.full_art));
         let augments = own.map_or(&[][..], |picks| picks.augments.as_slice());
-        let named = level_of_pick(registry, card, Some(&pick), augments);
+        let named = level_of_pick_in(&index, registry, card, Some(&pick), augments);
         if let Some(level) = worn_level(registry, named, |level| {
             offered(level, Some(card)) && owns(level, Some(card), owned)
         }) {
@@ -811,5 +925,48 @@ pub fn apply(call: &LoadoutCall) -> LoadoutAnswer {
             LoadoutAnswer::Account(AccountPicks::of_settings(settings.as_ref()))
         }
         LoadoutCall::WornStamps { rows } => LoadoutAnswer::Stamps(worn_stamps(rows)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_freeze_index_answers_what_a_scan_of_the_registry_answers() {
+        // Every entry twice, the second a changed copy: a map that kept the last match would answer the copy.
+        let mut cosmetics = registry().to_vec();
+        cosmetics.extend(registry().iter().map(|cosmetic| Cosmetic {
+            name: format!("{} again", cosmetic.name),
+            ..cosmetic.clone()
+        }));
+        let scan = cosmetics.as_slice();
+        let index = FreezeIndex::of(scan);
+        let same = |indexed: Option<&Cosmetic>, scanned: Option<&Cosmetic>, what: &str| {
+            assert_eq!(indexed, scanned, "{what}");
+        };
+        let mut full_arts = 0;
+        for cosmetic in registry() {
+            let id = cosmetic.id.as_str();
+            same(index.by_id(id), scan.by_id(id), id);
+            same(index.level(id), scan.level(id), id);
+            same(
+                index.entry(cosmetic.kind, id),
+                scan.iter()
+                    .find(|entry| entry.kind == cosmetic.kind && entry.id == id),
+                id,
+            );
+            assert_eq!(
+                index.default(cosmetic.kind),
+                default_of(scan, cosmetic.kind),
+                "{id}"
+            );
+            if let Some(card) = cosmetic.card.as_deref() {
+                same(index.full_art(card), scan.full_art(card), card);
+                full_arts += usize::from(index.full_art(card).is_some());
+            }
+        }
+        assert!(full_arts > 0, "the registry lists full arts");
+        assert!(index.by_id("unheard-of").is_none() && index.full_art("core-unheard-of").is_none());
     }
 }

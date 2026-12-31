@@ -389,7 +389,6 @@ mod a_prompt_inside_the_end_of_turn_trap_window_s2_2_r62_r100_r113 {
         assert_eq!(dispatch.fired, Vec::<String>::new());
         assert!(dispatch.paused);
         assert!(notes(&state).is_empty());
-        // Every matched trap is owed the event.
         assert_eq!(
             owed_window_of(&only(owed_work(&state, Some(TRAP_WINDOW_WORK))).resume).map(|window| window.owed),
             Some(vec![first.id.clone(), second.id.clone()])
@@ -433,7 +432,6 @@ mod a_prompt_inside_the_end_of_turn_trap_window_s2_2_r62_r100_r113 {
         let paused = act_result(&state, json!({ "type": "endTurn", "playerId": "p1" })).state;
         assert_eq!(paused.pending.as_ref().map(|p| p.player_id), Some(P1));
 
-        // Window unfinished: the delayed effect is still due, cleanup not run.
         assert_eq!(notes(&paused), strings(&["window1"]));
         assert_eq!(
             paused

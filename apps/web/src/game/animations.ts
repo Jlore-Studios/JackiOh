@@ -28,6 +28,8 @@ import {
 import { RIFFLE_MS } from "./config.ts";
 import { castOnDrawAt } from "./castOnDraw.ts";
 import { SLAM_BURST, UNIT_CHARGE_MS, UNIT_SLAM, type SlamTier } from "./damageFeel.ts";
+import { handDealAt, handDealMs, type HandDeal } from "../jlards/handDeal.ts";
+import { jlardsTestid } from "../jlards/testids.ts";
 import { drawRevealEntries, revealsDraws } from "./drawReveal.ts";
 import { firstReveal, isFaceDownSet } from "./entrance.ts";
 import {
@@ -1040,6 +1042,63 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     testid: "card-<instanceId>",
     target: (e, view) => locateInstance(view, e.instanceId),
   },
+  // §19: Jlore Jlards.
+  // A purchase goes to its buyer's graveyard, or hand.
+  bought: {
+    animation: "jk-hand-edge",
+    durationMs: 400,
+    testid: "graveyard-<side>",
+    target: (e, view) => animTestid.graveyard(sideOf(view, e.player)),
+  },
+  // The Valor count ticks.
+  valorChanged: {
+    animation: "jk-badge-tick",
+    durationMs: 200,
+    testid: "jlards-valor-<side>",
+    target: (e, view) => jlardsTestid.valor(sideOf(view, e.player)),
+  },
+  // So does Prophet's.
+  prophetChanged: {
+    animation: "jk-badge-tick",
+    durationMs: 200,
+    testid: "jlards-prophet-<side>",
+    target: (e, view) => jlardsTestid.prophet(sideOf(view, e.player)),
+  },
+  // A marker: the view's own count shows it.
+  buysChanged: {
+    animation: "jk-badge-tick",
+    durationMs: 0,
+    testid: "jlards-buys-<side>",
+    target: (e, view) => jlardsTestid.buys(sideOf(view, e.player)),
+  },
+  // A threshold passed.
+  gloryReached: {
+    animation: "jk-badge-tick",
+    durationMs: 300,
+    testid: "jlards-valor-<side>",
+    target: (e, view) => jlardsTestid.valor(sideOf(view, e.player)),
+  },
+  // A pile shut.
+  pileLocked: {
+    animation: "jk-badge-tick",
+    durationMs: 200,
+    testid: "jlards-pile-<pile>",
+    target: (e) => jlardsTestid.pile(e.pile),
+  },
+  // The graveyard comes back as a new deck.
+  libraryRecycled: {
+    animation: "jk-shuffle-in",
+    durationMs: 300,
+    testid: "library-<side>",
+    target: (e, view) => animTestid.library(sideOf(view, e.player)),
+  },
+  // A turn's hand goes to the graveyard.
+  handCleared: {
+    animation: "jk-hand-edge",
+    durationMs: 250,
+    testid: "hand-<side>",
+    target: (e, view) => animTestid.hand(sideOf(view, e.player)),
+  },
   // R7769005: a resource other than mana was gained: a marker for a watcher, resolved at once as
   // `hookResolving` is; the count's own event (Credits, Jade, a card to hand, the shop) animates.
   resourceGained: {
@@ -1162,6 +1221,8 @@ export type AnimationEntry = {
    * any other.
    */
   drawReveal?: readonly string[];
+  /** Jlore Jlards' end-of-turn draw, one run of its events, which `jlards/HandDeal.tsx` draws in place of a cast each. */
+  deal?: HandDeal;
   /** R3338000: a Terminus card's signature moment, one run of its hook's events (or its first cast), which its set piece claims. */
   signature?: EntrySignature;
   /**
@@ -1318,6 +1379,26 @@ export function withLanded(base: PlayerView, landed: readonly LandedUnit[]): Pla
     you: { ...base.you, units: youUnits },
     opponent: { ...base.opponent, units: opponentUnits },
   };
+}
+
+/** R10354003: `base` with what the `buffed` of `events` did to its Units, so that a card reads as it does when it strikes. */
+export function withBuffed(base: PlayerView, events: readonly GameEvent[]): PlayerView {
+  const changes = new Map<string, { attack: number; health: number }>();
+  for (const event of events) {
+    if (event.type !== "buffed") continue;
+    const before = changes.get(event.instanceId) ?? { attack: 0, health: 0 };
+    changes.set(event.instanceId, { attack: before.attack + event.attack, health: before.health + event.health });
+  }
+  if (changes.size === 0) return base;
+  const buffed = <Slot extends PlayerView["you"]["units"][number] | PlayerView["you"]["backrow"][number]>(slot: Slot): Slot => {
+    if (slot === null) return slot;
+    if ("faceDown" in slot) return slot.faceDown || slot.unit === undefined ? slot : { ...slot, unit: buffed(slot.unit) };
+    const change = changes.get(slot.instanceId);
+    if (change === undefined) return slot;
+    return { ...slot, attack: Math.max(0, slot.attack + change.attack), health: slot.health + change.health, maxHealth: slot.maxHealth + change.health };
+  };
+  const side = (seat: PlayerView["you"]): PlayerView["you"] => ({ ...seat, units: seat.units.map(buffed), backrow: seat.backrow.map(buffed) });
+  return { ...base, you: side(base.you), opponent: side(base.opponent) };
 }
 
 /**
@@ -1813,6 +1894,28 @@ export function planEntries(
     const event = events[i];
     if (event === undefined) {
       i += 1;
+      continue;
+    }
+
+    const dealt = handDealAt(events, i, overlay);
+    if (dealt !== null) {
+      const { side, chips } = dealt.deal;
+      const run = take(i, dealt.length);
+      out.push({
+        events: run,
+        type: chips.length === 0 ? "handCleared" : "drawn",
+        durationMs: timed(handDealMs(dealt.deal)),
+        frames: frameMap([
+          [animTestid.library(side), "drawn"],
+          ...(run.some((e) => e.type === "handCleared") ? [[animTestid.hand(side), "handCleared"] as const] : []),
+          ...(chips.some((chip) => chip.kind === "mana") ? [[animTestid.mana(side), "manaChanged"] as const] : []),
+          ...(chips.some((chip) => chip.kind === "valor") ? [[jlardsTestid.valor(side), dealt.glory.length > 0 ? "gloryReached" : "valorChanged"] as const] : []),
+        ]),
+        view: overlay,
+        ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
+        deal: dealt.deal,
+      });
+      i += dealt.length;
       continue;
     }
 

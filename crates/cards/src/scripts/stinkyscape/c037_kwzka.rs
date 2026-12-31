@@ -255,7 +255,6 @@ mod tests {
     fn r10176000_an_embiggen_unit_is_marked_only_when_both_prices_are_below_kwzkas_cost() {
         let mut s = board(false, json!([YAMATO, JILLIAX]), json!([]));
         assert_eq!(warned(&s), [YAMATO]);
-        // Whether or not the mana is there.
         s.state_mut().players.p2.mana.current = 0;
         assert_eq!(warned(&s), [YAMATO]);
         s.card_mut(JILLIAX).cost_mod = -1;

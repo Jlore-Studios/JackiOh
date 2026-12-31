@@ -73,7 +73,6 @@ describe("R3821000 your own unit says why it cannot switch, and a spent unit say
     // R849000's attack reason comes first where the view gives both.
     expect(click("u3", 3)).toEqual({ interaction: IDLE, notice: ASLEEP });
     expect(click("u4", 4)).toEqual({ interaction: IDLE, notice: FROZEN });
-    // A unit with no reason and no attack stays silent.
     expect(click("u5", 5)).toEqual({ interaction: IDLE });
 
     // `legal` decides: a unit with an attack on offer is picked up, whatever its switch reason.
@@ -131,7 +130,6 @@ describe("R3821000 your own unit says why it cannot switch, and a spent unit say
       expect(el(testid.switchPosition(id)), id).toHaveAttribute("title", "Switch position");
     }
 
-    // A switch `legal` lists is named alone, whatever the view says.
     const legal = new Set([testid.switchPosition("u1")]);
     rerender(<Board view={reasonView()} highlight={{ legal, selected: new Set() }} />);
     expect(el(testid.switchPosition("u1"))).toHaveAttribute("aria-label", "Switch position");

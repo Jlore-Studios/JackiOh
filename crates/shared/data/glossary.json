@@ -601,7 +601,7 @@
     {
       "id": "Fuse",
       "label": "Fuse",
-      "rule": "Into a card: it gains the others' stats, keywords and effects. Together: they become one Fused token with all of them, cost capped at 4",
+      "rule": "Into a card: it gains the others' stats, keywords and effects. Together: they become one Fused token with all of them, cost capped at 5",
       "section": "§6.3",
       "aliases": [
         "fuse",
@@ -871,6 +871,53 @@
       ]
     },
     {
+      "id": "Invoke",
+      "label": "Invoke",
+      "rule": "Gain that much Prophet, which buys from the Prophet Shop",
+      "section": "§6.3",
+      "aliases": []
+    },
+    {
+      "id": "Prophet",
+      "label": "Prophet",
+      "rule": "A public count beside your hero. It buys the piles of the Prophet Shop and nothing else",
+      "section": "§19.4",
+      "aliases": []
+    },
+    {
+      "id": "Valor",
+      "label": "Valor",
+      "rule": "A public count beside your hero. The first player with 100 wins, and 10, 30 and 60 give a Glory reward",
+      "section": "§6.3",
+      "aliases": []
+    },
+    {
+      "id": "Glory",
+      "label": "Glory reward",
+      "rule": "The first time your Valor reaches 10, 30 or 60, your next turn starts with a prize",
+      "section": "§19.4",
+      "aliases": [
+        "Glory rewards"
+      ]
+    },
+    {
+      "id": "Buy",
+      "label": "Buys",
+      "rule": "How many cards you can still buy from the shop this turn. Prophet purchases take none",
+      "section": "§19.3",
+      "aliases": []
+    },
+    {
+      "id": "Locked pile",
+      "label": "Locked pile",
+      "rule": "Nobody can buy from a Locked pile until its turn has ended",
+      "section": "§6.3",
+      "aliases": [
+        "Lock a pile"
+      ],
+      "row": "Lock a pile"
+    },
+    {
       "id": "Radiant",
       "label": "Radiant",
       "rule": "Raise a card to its Radiant form. In hand or deck: cost unchanged, stats and text swap to the radiant form.",
@@ -890,7 +937,8 @@
     "Exile, deal",
     "choose one",
     "Woozy counter",
-    "Echoes of the Forgotten"
+    "Echoes of the Forgotten",
+    "opponent buys"
   ],
   "names": [
     "Heroic Power",

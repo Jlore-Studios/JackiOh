@@ -87,7 +87,6 @@ describe("R9967001 the floor", () => {
     vi.advanceTimersByTime(999);
     expect(channel.said).toEqual(["card"]);
     vi.advanceTimersByTime(1);
-    // Told a moment after the line ends.
     vi.advanceTimersByTime(1);
     expect(channel.said).toEqual(["card", "bartender"]);
     expect(channel.overlaps).toEqual([]);

@@ -100,7 +100,6 @@ mod r1143_a_hand_size_for_the_rest_of_the_game {
         in_hand(&mut state, &plain.id, P1, HAND_CAP);
         let theirs = in_hand(&mut state, &plain.id, P2, 1);
         run(&mut state, sets(11), P1);
-        // An add fills the eleventh slot.
         let added = run(&mut state, add_to_hand(json_as(json!({ "defId": plain.id }))), P1);
         assert_eq!(state.players[P1].hand.len(), 11);
         assert!(events_of_type(&added, GameEventType::Burned).is_empty());

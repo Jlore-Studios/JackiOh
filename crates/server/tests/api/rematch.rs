@@ -563,6 +563,38 @@ mod rematch_offers {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn r10043000_a_best_of_1_rematch_keeps_the_drawn_look() {
+        let worn = |back: &str| json!({ "seat": seat_loadout("table-tavern", "field-none", back, "foil-none"), "cards": [] });
+        let drawn = json!({
+            "portraits": ["gary", "vanilla"],
+            "loadouts": [worn("card-back-starfield"), worn("card-back-standard")],
+        });
+        let (app, a, _, finished, token_a, token_b, _) = finished_pair("drawn-rematch", drawn).await;
+        // Two others marked since: a draw would bring one of them.
+        pick_favorite(&app, &a, &token_a, PortraitId::Ky).await;
+        own_portraits(&app, &a, &[PortraitId::Yile]).await;
+        let picks = json!({ "groups": { "cosmetics": { "at": 2, "values": {
+            "portrait": "portrait-ky", "cardBack": "card-back-lacquer",
+        } } } });
+        assert_eq!(request(&app, "PUT", "/api/settings", &token_a, Some(picks)).await.0, 200);
+        for (kind, ids) in [
+            ("portrait", ["portrait-ky", "portrait-yile"]),
+            ("cardBack", ["card-back-lacquer", "card-back-standard"]),
+        ] {
+            let marked = json!({ "kind": kind, "ids": ids });
+            let (status, body) =
+                request(&app, "PUT", "/api/cosmetics/favorites", &token_a, Some(marked)).await;
+            assert_eq!(status, 200, "{body}");
+        }
+        offer(&app, &token_a, &finished, STAKE_NORMAL).await;
+        let (_, created) = offer(&app, &token_b, &finished, STAKE_NORMAL).await;
+        let rematch = match_row(&app, created["matchId"].as_str().expect("the rematch")).await;
+        assert_eq!(rematch["portraits"], json!(["vanilla", "gary"]));
+        assert_eq!(rematch["loadouts"][0]["seat"]["cardBack"], "card-back-standard");
+        assert_eq!(rematch["loadouts"][1]["seat"]["cardBack"], "card-back-starfield");
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn r10040000_an_all_random_rematch_brings_the_favorite() {
         let (app, a, b, finished, token_a, token_b, _) = finished_pair("hero-random", json!({})).await;
         paired_tickets(&app, &finished, [&a, &b], "random").await;

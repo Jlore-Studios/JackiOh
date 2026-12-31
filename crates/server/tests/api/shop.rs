@@ -182,7 +182,6 @@ async fn r10042001_refuses_an_owned_an_unfeatured_and_an_earned_only_cosmetic() 
     }
     refused(&app, &token, FEATURED, json!({}), 400, "cosmeticId").await;
 
-    // Too little Jlore, by one.
     let (app, token) = setup().await;
     fund(&app, hero.price - 1).await;
     refused(&app, &token, FEATURED, buy(&hero.cosmetic_id), 409, "not enough Jlore").await;

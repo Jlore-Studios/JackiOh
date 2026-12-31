@@ -25,7 +25,7 @@ window (#2783); the `/dev/fx` gallery plays every entry.
 | Card | Name | Type | Entry | Scale | Census | Why |
 | --- | --- | --- | --- | --- | --- | --- |
 | `classicplus-001` | Doom Shroom | Trap | setPiece vortex | 1.65 | vanish | kept from #2800: its board clear's set piece |
-| `classicplus-002` | Groom Shroom | Trap | cast conjure Beast/felinor | 1.55 | volley | the census's pick is its window's turn, draw or stray events; the hook's own event decides, which conjure reads; a Trap's cast draws nothing in a game yet |
+| `classicplus-002` | Groom Shroom | Trap | cast conjure Beast/felinor | 1.75 | volley | the census's pick is its window's turn, draw or stray events; the hook's own event decides, which conjure reads; a Trap's cast draws nothing in a game yet |
 | `classicplus-003` | Second Amendment Snake | Unit | death barrage; trigger tally | 1.28 | barrage | death: the census agrees (barrage); trigger: its end-of-turn Plague Counter is a counterChanged, which tally reads |
 | `classicplus-004` | Juhan Biggest Bat | Unit | cry transmute | 1.24 | none: no motif reads transformed | the census predates the motifs of #2786 and #2793; transmute reads the hook's commonest own event (R2803000: mirror folded into transmute) |
 | `classicplus-005` | Guy Att | Unit | cry bolt | 1.16 | bolt | the census agrees |
@@ -77,7 +77,7 @@ window (#2783); the `/dev/fx` gallery plays every entry.
 | `classicplus-035` | Rollback | Spell | signature; bespoke rollbackSweep | 1.74 | vanish | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-036` | Conjure Bones | Spell | cast send | 1.28 | none: no motif reads shuffledIn | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
 | `classicplus-036-1` | Bone Storm | Spell | cast lance | 0.97 | lance | the census agrees |
-| `classicplus-037` | Wardrum | Unit | signature; entrance drumLeap; bespoke drumBeat; aura warHeartbeat tile Fire | 1.62 | bolt | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
+| `classicplus-037` | Wardrum | Unit | signature; entrance drumLeap; bespoke drumBeat; aura warHeartbeat tile Fire | 1.74 | bolt | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-038` | Solarius | Unit | death send | 1.45 | none: no motif reads damageAbsorbed | death: no census family reads addedToHand and shuffledIn, which send (#2793) reads; its death plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
 | `classicplus-038-1` | Solarius Prime | Unit | none: token (each Spell it casts draws its own) | — | bolt | each Spell it casts draws its own |
 | `classicplus-039` | Book Worm | Unit | death send; trigger tally | 1.16 | bolt | death: no census family reads addedToHand and shuffledIn, which send (#2793) reads; trigger: its start-of-turn Plague Counter is a counterChanged, which tally reads; its death and trigger plan nothing on the board until the marker of #2783 reaches them, so the gallery plays them |
@@ -95,7 +95,7 @@ window (#2783); the `/dev/fx` gallery plays every entry.
 | `classicplus-049` | Jay Fungus | Unit | trigger tithe | 1.36 | bolt | the census's pick is its window's turn, draw or stray events; the hook's own event decides, which tithe reads; its trigger plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
 | `classicplus-050` | Adaptive Growth | Spell | cast bless | 1.35 | wipe | the census predates the motifs of #2786 and #2793; bless reads the hook's commonest own event |
 | `classicplus-051` | Jlockeed's J15 Fighter | Unit | none: vanilla | — | none: vanilla | the census agrees |
-| `classicplus-052` | Jlockeed's Permanent Defense Contract | Spell | cast seal Tech/laser | 1.55 | none: no motif reads modifierChanged | its play lays a player modifier (modifierChanged), which seal (#2796) reads |
+| `classicplus-052` | Jlockeed's Permanent Defense Contract | Spell | cast seal Tech/laser | 1.65 | none: no motif reads modifierChanged | its play lays a player modifier (modifierChanged), which seal (#2796) reads |
 | `classicplus-053` | Book of Tokens | Spell | cast conjure Nerd/ink | 1.35 | none: no motif reads summoned | the census predates the motifs of #2786 and #2793; conjure reads the hook's commonest own event |
 | `classicplus-054` | Book of Books | Spell | cast send Nerd/ink | 1.35 | bolt | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
 | `classicplus-055` | Book of Greed | Spell | cast send Nerd/ink | 1.35 | none: no motif reads addedToHand | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
@@ -108,7 +108,7 @@ window (#2783); the `/dev/fx` gallery plays every entry.
 | `classicplus-062` | KY's Papaya | Spell | cast wipe Nerd/chalk | 1.45 | wipe | the census agrees |
 | `classicplus-063` | Fruit Tree | Field Spell | cast send; trigger send; aura bloom zone | 1.45 | bolt | cast and trigger: no census family reads addedToHand and shuffledIn, which send (#2793) reads; its trigger plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
 | `classicplus-064` | Mulch Muncher | Unit | none: vanilla | — | none: vanilla | the census agrees |
-| `classicplus-065` | Three Grapes | Spell | cast send | 1.28 | bolt | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
+| `classicplus-065` | Two Grapes | Spell | cast send | 1.28 | bolt | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
 | `classicplus-065-1` | Rotten Grape | Spell | cast drain | 0.97 | none: no motif reads healthLost | the census predates the motifs of #2786 and #2793; drain reads the hook's commonest own event |
 | `classicplus-065-2` | Normal Grape | Spell | cast bolt | 0.97 | bolt | the census agrees |
 | `classicplus-065-3` | Large Grape | Spell | cast bolt | 1.12 | bolt | the census agrees |

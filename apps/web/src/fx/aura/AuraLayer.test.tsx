@@ -269,7 +269,6 @@ describe("R2787000 the aura layer", () => {
     const suppressive = field("p1", "core-046");
     const m = mount(board([toxins, null, weapons, null, suppressive], [argusland]), fx);
     expect(m.auras().map((aura) => aura.dataset.testid).sort()).toEqual([auraTestid(fieldKey(toxins)), auraTestid(fieldKey(argusland))].sort());
-    // The nearest is drawn last, on top.
     expect(m.auras().at(-1)).toBe(m.aura(fieldKey(toxins)));
   });
 
@@ -508,7 +507,6 @@ describe("R3337003 an Anomaly's backdrop", () => {
     m.show(both, both);
     expect(m.aura(fieldKey(weapons))).not.toHaveAttribute("data-anomaly");
     expect(m.aura(fieldKey(weapons))?.querySelector(".aura-picture")).toBeNull();
-    // Replaced again with no Anomaly, it ends.
     const cleared = board([], [], "p1", { events: [wormhole, { type: "boardReplaced", player: "p1" }] });
     m.show(cleared, cleared);
     expect(m.aura("anomaly-p1")).toHaveAttribute("data-aura-phase", "end");

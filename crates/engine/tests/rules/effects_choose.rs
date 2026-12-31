@@ -779,7 +779,6 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         );
         assert_eq!(option_keys(&twin), option_keys(&state));
 
-        // A narrower count offers fewer; an empty pool fizzles.
         clear_prompt(&mut state);
         run(
             &mut state,

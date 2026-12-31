@@ -37,7 +37,7 @@ use jackioh_shared::bots::names::draw_username;
 use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
 use crate::api::crypto::system_ids;
-use crate::api::decks::{assert_free_to_play, in_game};
+use crate::api::decks::{assert_free_to_play, seat_refusal};
 use crate::api::dev::dev_caller;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, json};
 use crate::api::queue::{forget_e2e_holds, json_list};
@@ -240,7 +240,7 @@ async fn run_start(
         .filter_map(|seat| seat.bot_profile_id.clone())
         .collect();
     let mut worn = one_tx!(app.db, |t| {
-        freeze_lobby(&mut t, &people, &bots, &cards_to_freeze(content())).await?
+        freeze_lobby(&mut t, &people, &bots, &cards_to_freeze(content()), &setup.seed).await?
     })?;
     for seat in &mut seats {
         seat.loadout = seat.owner().and_then(|id| worn.remove(id));
@@ -332,7 +332,7 @@ pub async fn post_dev_game(app: &Arc<App>, req: Req) -> ApiResult {
             name,
         },
     );
-    let id = start_game(app, players, |taken| in_game(&taken.seat)).await?;
+    let id = start_game(app, players, |taken| seat_refusal(&taken)).await?;
     Ok(json(201, json!({ "gameId": id })))
 }
 

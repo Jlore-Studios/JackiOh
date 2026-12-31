@@ -99,6 +99,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("revealChance", KEYWORD),
     // R5238002: FvH #42 Big Billy's "Can be played on either side.", a play-time rule.
     ("playsOnEitherSide", KEYWORD),
+    // R10343007: S+ #89 Animosity's own "While this is in your hand or deck".
+    ("deckCastFromHand", OWN),
     ("tributeEnemies", OWN),
     ("enemyTributeHandsOver", OWN),
     ("tributeCheap", OWN),

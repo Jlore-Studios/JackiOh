@@ -222,7 +222,6 @@ mod tests {
             }
         }
 
-        /// R1438: given Lucky 1, the base face picks twice and keeps the better.
         #[test]
         fn r1438_given_lucky_1_the_base_face_rolls_twice_and_keeps_the_better() {
             let board = json!({ "field": [{ "def": SMALL, "lane": 1 }, { "def": BIG, "lane": 2 }] });

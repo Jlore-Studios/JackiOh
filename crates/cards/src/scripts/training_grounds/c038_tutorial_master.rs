@@ -1,17 +1,17 @@
 //! SPEC §8.11 TG #38 Tutorial Master (R1420, R2194000; §2.4, R60, R65, R387, R767000, R2194001).
-//! S #45's add, as a Cry and as a Death. The pool names the set (R2194001): its non-token cards but this one
-//! (R387), one match-rng draw per card, no repeat until the pool runs out (R3563000), each at its own price; a full hand burns the
-//! rest (§2.4). `cards` is read by both hooks, which stay two, the one label printing both. `script_v0_5_11o`
-//! is kept for replays through v0.5.11r, when each card cost `discount` less, a `costMod` flooring at (0)
-//! (R65, R767000).
-//! Its 4/10 body with Taunt, since issue #5691, is catalog data (R5691005).
+//! Death: `cards` non-token cards of its set but this one (R2194001, R387), one match-rng draw each, no repeat until
+//! the pool runs out (R3563000), at their own prices; a full hand burns the rest (§2.4). Its 4/10 body with Taunt is
+//! catalog data (R5691005).
+//! Kept (R767000): `script_before_10343`, a Cry too; `script_v0_5_11o`, each `discount` less, a `costMod` flooring at
+//! (0) (R65).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-038";
 
 /// `discounted` is v0.5.11r's: each card added cost the declared `discount` less (R65).
-fn master(radiant: bool, discounted: bool) -> Script {
+/// `cry`: the add as its Cry too, until #10343.
+fn master(radiant: bool, cry: bool, discounted: bool) -> Script {
     let add = hook(move |ctx| {
         let mut args = json!({
             "query": { "set": "Training Grounds" },
@@ -24,7 +24,7 @@ fn master(radiant: bool, discounted: bool) -> Script {
         vec![add_random_from_catalog(json_as(args))]
     });
     Script {
-        cry: Some(add.clone()),
+        cry: cry.then(|| add.clone()),
         death: Some(add),
         ..Script::default()
     }
@@ -32,8 +32,16 @@ fn master(radiant: bool, discounted: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: master(false, false),
-        radiant: master(true, false),
+        base: master(false, false, false),
+        radiant: master(true, false, false),
+    }
+}
+
+/// R767000: before #10343, a Cry and a Death.
+pub fn script_before_10343() -> CardScripts {
+    CardScripts {
+        base: master(false, true, false),
+        radiant: master(true, true, false),
     }
 }
 
@@ -41,21 +49,23 @@ pub fn script() -> CardScripts {
 /// `KEPT_SCRIPTS` folds them under it.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
-        base: master(false, true),
-        radiant: master(true, true),
+        base: master(false, true, true),
+        radiant: master(true, true, true),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script_v0_5_11o};
+    use super::{ID, script_before_10343, script_v0_5_11o};
     use crate::testing::*;
+
+    const ADDED: usize = 5;
 
     fn game(radiant: bool, seed: &str) -> Scenario {
         crate::scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [card_spec(ID, radiant), HIT_JOB, FILLER],
+                "hand": [card_spec(ID, radiant), HIT_JOB],
                 "library": crate::filler(4),
                 "mana": 30,
             },
@@ -109,45 +119,43 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r2194001_its_cry_adds_3_training_grounds_cards_never_itself() {
+        fn r2194001_its_play_adds_nothing_and_its_death_adds_5_training_grounds_cards_never_itself() {
             let mut s = game(false, "tutorial-master");
-            let cards = play_master(&mut s);
-            assert_eq!(cards.len(), 3);
+            assert!(play_master(&mut s).is_empty(), "no Cry since issue #10343");
+            let cards = kill_master(&mut s);
+            assert_eq!(cards.len(), ADDED);
             cards.iter().for_each(|card| from_the_pool(card, false));
         }
 
         #[test]
-        fn r2194001_its_death_adds_3_more() {
-            let mut s = game(false, "tutorial-master");
+        fn r767000_the_script_kept_before_issue_10343_adds_on_its_cry_and_its_death() {
+            crate::under_kept(ID, script_before_10343(), || {
+                let mut s = game(false, "tutorial-master");
+                for cards in [play_master(&mut s), kill_master(&mut s)] {
+                    assert_eq!(cards.len(), ADDED, "the count is catalog data");
+                    cards.iter().for_each(|card| from_the_pool(card, false));
+                }
+            });
+        }
+
+        #[test]
+        fn r387_its_cards_differ_and_it_never_adds_itself() {
+            for n in 0..16 {
+                let mut s = game(false, &format!("tutorial-master-{n}"));
+                play_master(&mut s);
+                let cards = kill_master(&mut s);
+                cards.iter().for_each(|card| from_the_pool(card, false));
+                let different: IndexSet<&str> = cards.iter().map(|card| card.def_id.as_str()).collect();
+                assert_eq!(different.len(), ADDED, "{different:?}");
+            }
+        }
+
+        #[test]
+        fn r65_no_card_it_adds_costs_less() {
+            let mut s = game(false, "tutorial-master-price");
             play_master(&mut s);
             let cards = kill_master(&mut s);
-            assert_eq!(cards.len(), 3);
-            cards.iter().for_each(|card| from_the_pool(card, false));
-        }
-
-        #[test]
-        fn r60_r387_repeats_are_allowed_and_it_never_adds_itself() {
-            for n in 0..64 {
-                let mut s = game(false, &format!("tutorial-master-{n}"));
-                let mut cards = play_master(&mut s);
-                cards.extend(kill_master(&mut s));
-                cards.iter().for_each(|card| from_the_pool(card, false));
-                let mut defs: Vec<&str> = cards.iter().map(|card| card.def_id.as_str()).collect();
-                defs.sort_unstable();
-                if defs.windows(2).any(|pair| pair[0] == pair[1]) {
-                    return;
-                }
-            }
-            panic!("no seed drew a repeat");
-        }
-
-        /// A Cry's cards and a Death's both cost what they print.
-        #[test]
-        fn r65_no_card_it_adds_costs_less_on_the_cry_or_on_the_death() {
-            let mut s = game(false, "tutorial-master-price");
-            let mut cards = play_master(&mut s);
-            cards.extend(kill_master(&mut s));
-            assert_eq!(cards.len(), 6);
+            assert_eq!(cards.len(), ADDED);
             let costs = hand_costs(&s);
             for card in &cards {
                 let printed = printed_cost(s.state(), card);
@@ -168,22 +176,22 @@ mod tests {
             assert_eq!(declared, vec!["cards".to_string()]);
             let mut s = game(false, "tutorial-master");
             let me = s.card(ID).id.clone();
-            assert_eq!(crate::upgrade_number(&mut s, &me, "cards"), 4);
-            let cards = play_master(&mut s);
-            assert_eq!(cards.len(), 4);
+            assert_eq!(crate::upgrade_number(&mut s, &me, "cards"), 6);
+            play_master(&mut s);
+            let cards = kill_master(&mut s);
+            assert_eq!(cards.len(), 6);
             assert!(cards.iter().all(|card| card.cost_mod == 0));
         }
 
-        /// The Cry and the Death are one printed line, "Cry & Death: Add …", on both faces.
         #[test]
-        fn the_cry_and_the_death_are_one_printed_line_on_both_faces() {
+        fn the_death_is_printed_with_its_count_on_both_faces() {
             crate::register_all();
             let def = crate::card_def(ID);
             for (face, radiant) in [(&def.base, false), (&def.radiant, true)] {
                 let which = if radiant { "random Radiant Training Grounds" } else { "random Training Grounds" };
                 // Taunt since issue #5691 (R5691005).
                 let expected = format!(
-                    "Taunt\nCry & Death: Add {{cards|{which} card|{which} cards}} to your hand."
+                    "Taunt\nDeath: Add {{cards|{which} card|{which} cards}} to your hand."
                 );
                 assert_eq!(face.text, expected, "radiant {radiant}");
             }
@@ -203,7 +211,7 @@ mod tests {
                 let mut s = game(false, "tutorial-master");
                 let mut cards = play_master(&mut s);
                 cards.extend(kill_master(&mut s));
-                assert_eq!(cards.len(), 6);
+                assert_eq!(cards.len(), 2 * ADDED);
                 assert!(cards.iter().all(|card| card.cost_mod == -1));
             });
         }
@@ -213,15 +221,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r2194001_r5691005_it_is_6_16_and_its_cry_and_death_add_radiant_cards() {
+        fn r2194001_r5691005_it_is_6_16_and_its_death_adds_radiant_cards() {
             let mut s = game(true, "tutorial-master");
-            let cards = play_master(&mut s);
+            play_master(&mut s);
             let me = s.unit_at(P1, 1);
             s.expect_stats(&me, json!({ "attack": 6, "maxHealth": 16 }));
-            assert_eq!(cards.len(), 3);
-            cards.iter().for_each(|card| from_the_pool(card, true));
             let cards = kill_master(&mut s);
-            assert_eq!(cards.len(), 3);
+            assert_eq!(cards.len(), ADDED);
             cards.iter().for_each(|card| from_the_pool(card, true));
         }
     }

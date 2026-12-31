@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BgCardView, BgView } from "@jackioh/run";
 
+import { formatClock } from "../game/Clock.tsx";
 import { DRAG_THRESHOLD_PX } from "../game/drag/model.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
@@ -574,7 +575,6 @@ function carry(from: string, end: { clientX: number; clientY: number }, kind: "m
   const source = at(from);
   fireEvent.pointerDown(source, { ...shared, clientX: 45, clientY: 800 });
   fireEvent.pointerMove(source, { ...shared, clientX: 45, clientY: 800 - DRAG_THRESHOLD_PX - 1 });
-  // The field's marks are drawn once the card is up.
   layField();
   fireEvent.pointerMove(source, { ...shared, ...end });
   return () => {
@@ -666,7 +666,6 @@ describe("a card dragged onto the field", () => {
     expect(overNow()).toEqual(["backrow-2"]);
     release();
     carry(bgTestid.card(held.uid), gapIn("units", 2), kind)();
-    // On that card itself it takes its place.
     carry(bgTestid.card(held.uid), middleOf("backrow", 3), kind)();
     expect(store.acted).toEqual([7, 7, 3, 8].map((lane) => ({ type: "play", uid: held.uid, lane })));
   });
@@ -954,7 +953,6 @@ describe("the picks over the shop", () => {
       expect(screen.queryByTestId(bgTestid.find)).toBeNull();
       expect(screen.queryByTestId(bgTestid.findOpen)).toBeNull();
       tap(back);
-      // What was refused before is not said again of the pick.
       expect(at(bgTestid.augments).textContent).not.toContain("Not enough gold");
       expect(screen.queryByTestId(bgTestid.augmentsOpen)).toBeNull();
     }
@@ -1035,6 +1033,84 @@ describe("the picks over the shop", () => {
   });
 });
 
+describe("the shop's covering dialogs carry the phase clock", () => {
+  const offerOf = (): { options: string[]; swapped: boolean[]; swappable: boolean[] } => {
+    const options = Object.keys(bgContent().augments).slice(0, 3);
+    return { options, swapped: [false, false, false], swappable: [true, true, true] };
+  };
+
+  it("the augment pick shows the shop clock with a live deadline, ticking with the head", () => {
+    vi.useFakeTimers();
+    const store = show(shopView({ offer: offerOf() }));
+    act(() => {
+      store.set({ deadline: Date.now() + 65_000 });
+    });
+    const dialog = at(bgTestid.augments);
+    const dialogClock = within(dialog).getByTestId(bgTestid.clock);
+    expect(screen.getAllByTestId(bgTestid.clock)).toHaveLength(2);
+    expect(dialogClock.textContent).toContain("1:05");
+    expect(dialogClock.textContent).toContain(formatClock(65_000));
+    const headClock = screen.getAllByTestId(bgTestid.clock).find((clock) => !dialog.contains(clock));
+    expect(headClock?.textContent).toBe(dialogClock.textContent);
+    const before = dialogClock.textContent;
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(within(at(bgTestid.augments)).getByTestId(bgTestid.clock).textContent).not.toBe(before);
+    expect(within(at(bgTestid.augments)).getByTestId(bgTestid.clock).textContent).toBe(
+      screen.getAllByTestId(bgTestid.clock).find((clock) => !at(bgTestid.augments).contains(clock))?.textContent,
+    );
+  });
+
+  it("the find pick shows the shop clock with a live deadline, urgent with the head", () => {
+    vi.useFakeTimers();
+    const store = show(shopView({ finds: [{ options: [card(STEVEN)] }] }));
+    act(() => {
+      store.set({ deadline: Date.now() + 5_000 });
+    });
+    const dialog = at(bgTestid.find);
+    const dialogClock = within(dialog).getByTestId(bgTestid.clock);
+    expect(screen.getAllByTestId(bgTestid.clock)).toHaveLength(2);
+    const headClock = screen.getAllByTestId(bgTestid.clock).find((clock) => !dialog.contains(clock));
+    expect(dialogClock.textContent).toBe(headClock?.textContent);
+    expect(dialogClock.dataset["urgent"]).toBe("true");
+    expect(headClock?.dataset["urgent"]).toBe("true");
+  });
+
+  it("the hero sheet shows the shop clock with a live deadline", () => {
+    vi.useFakeTimers();
+    const base = shopView();
+    const store = show({ ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary" } : seat)) });
+    act(() => {
+      store.set({ deadline: Date.now() + 65_000 });
+    });
+    tap(bgTestid.heroInfo);
+    const dialog = at(bgTestid.heroDialog);
+    const dialogClock = within(dialog).getByTestId(bgTestid.clock);
+    expect(screen.getAllByTestId(bgTestid.clock)).toHaveLength(2);
+    expect(dialogClock.textContent).toContain("1:05");
+    const headClock = screen.getAllByTestId(bgTestid.clock).find((clock) => !dialog.contains(clock));
+    expect(headClock?.textContent).toBe(dialogClock.textContent);
+  });
+
+  it("covering dialogs show no clock without a deadline", () => {
+    show(shopView({ offer: offerOf(), finds: [{ options: [card(STEVEN)] }] }));
+    expect(screen.queryByTestId(bgTestid.clock)).toBeNull();
+    expect(within(at(bgTestid.augments)).queryByTestId(bgTestid.clock)).toBeNull();
+    cleanup();
+    show(shopView({ finds: [{ options: [card(STEVEN)] }] }));
+    expect(screen.queryByTestId(bgTestid.clock)).toBeNull();
+    expect(within(at(bgTestid.find)).queryByTestId(bgTestid.clock)).toBeNull();
+    cleanup();
+    const base = shopView();
+    show({ ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary" } : seat)) });
+    expect(screen.queryByTestId(bgTestid.clock)).toBeNull();
+    tap(bgTestid.heroInfo);
+    expect(within(at(bgTestid.heroDialog)).queryByTestId(bgTestid.clock)).toBeNull();
+    expect(screen.queryByTestId(bgTestid.clock)).toBeNull();
+  });
+});
+
 describe("between shops", () => {
   it("draws the real fight's end from the fight, and goes on", () => {
     const { view, fight } = fightWhere((one) => one.parts?.left !== undefined && one.result.winner !== one.side);
@@ -1104,7 +1180,7 @@ describe("augment and hero power icons", () => {
     show(withHero("bg-hero-gary"));
     expect(power().dataset["state"]).toBe("usable");
     expect(power().querySelector(".bg-power__coin")?.textContent).toBe("1");
-    expect(heard()).toBe("Six Flips, 1 gold");
+    expect(heard()).toBe("Four Flips, 1 gold");
     cleanup();
 
     // The crate computes the refusal; the view carries its sentence.
@@ -1160,13 +1236,13 @@ describe("augment and hero power icons", () => {
       seats: base.seats.map((seat) => (seat.seat === 2 ? { ...seat, hero: "bg-hero-gary" } : seat)),
     });
     const tile = within(at(bgTestid.standing(2))).getByRole("button");
-    expect(tile.textContent).toContain("Six Flips, 1 gold");
+    expect(tile.textContent).toContain("Four Flips, 1 gold");
     expect(tile.textContent).toContain("Flip 4 coins");
     fireEvent.click(tile);
     const note = at(bgTestid.note);
     expect(note.contains(screen.getByTestId(bgTestid.powerIcon("bg-hero-gary")))).toBe(true);
     expect(note.querySelector(".bg-power__svg")).not.toBeNull();
-    expect(note.textContent).toContain("Six Flips");
+    expect(note.textContent).toContain("Four Flips");
     expect(note.textContent).toContain("Flip 4 coins");
   });
 

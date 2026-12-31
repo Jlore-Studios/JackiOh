@@ -147,7 +147,6 @@ mod tests {
     #[test]
     fn r4353000_an_indestructible_unit_is_immutable_innately_and_the_transform_leaves_it_as_it_is() {
         crate::register_all();
-        // The base Rock prints Indestructible alone.
         let mut s = board(false, json!({ "def": ROCK, "lane": 1 }));
         let rock = s.card(ROCK).clone();
         s.play(ID, pick::targets(pick::id(&rock.id)));

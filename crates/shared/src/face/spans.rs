@@ -670,7 +670,6 @@ mod tests {
         assert!(cut((4, 4), (1, 9)).is_empty());
     }
 
-    /// R279: a reference inside a mark is still a reference.
     #[test]
     fn r279_a_reference_inside_a_mark_names_a_card() {
         let card = Span::Card {

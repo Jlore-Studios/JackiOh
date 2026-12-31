@@ -1,4 +1,4 @@
-//! C+ #2 Groom Shroom (SPEC §8.7 row 2, R405, R3563000, R129, R33, R97, R5113000).
+//! C+ #2 Groom Shroom (SPEC §8.7 row 2, R405, R3563000, R129, R33, R97, R5113000, R767000).
 //! Fires in C+ #1's window. Fills every empty, unreserved unit zone of yours, a Locked one included
 //! (R1136000), with a random non-token Felinor Unit of any set (R64, R380, R60), summoned with no Cry (R1)
 //! and granted Taunt. The attack still hits your hero (R405).
@@ -270,7 +270,6 @@ mod tests {
         #[test]
         fn r129_a_full_board_summons_nothing_and_draws_no_random_number_the_trap_is_still_consumed() {
             crate::register_all();
-            // No Taunt among them, so the attack on the hero is legal.
             let mut s = setup(json!({ "field": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA] }), false, None);
             let before = s.state().rng_cursor;
 

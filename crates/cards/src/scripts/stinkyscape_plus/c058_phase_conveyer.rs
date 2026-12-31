@@ -107,7 +107,6 @@ mod tests {
                     assert!(card.cost_override.is_none(), "the printed price");
                 }
                 kinds.insert(mineral.def_id.clone());
-                // Before the turn's draw.
                 let events = s.last_events();
                 let added = events.iter().position(|e| matches!(e, GameEvent::AddedToHand { player: P1, .. }));
                 let drawn = events.iter().rposition(|e| matches!(e, GameEvent::Drawn { .. }));

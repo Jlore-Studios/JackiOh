@@ -61,6 +61,21 @@ const INPUT_MOVES: readonly string[] = ["switchPosition"];
 /** R5390000: how often `waitForShedStage` reads the page, in milliseconds. */
 const SHED_POLL_MS = 250;
 
+/** Cypress's own panel beside the page it tests: the Command Log. */
+const COMMAND_LOG_PANEL = '[data-cy="reporter-panel"]';
+
+/**
+ * #10368: hide Cypress's Command Log for the rest of the spec. It draws on the page's own main thread, so the probe
+ * timed it with the board; and a failed attempt's log stays open, so one idle window a task over its budget made its
+ * retry ten times worse and stalled the phases after it. Throws when the panel is not found, as a Cypress that
+ * renamed it would otherwise bring that back unseen.
+ */
+export function hideCommandLog(): void {
+  const panel = window.top?.document.querySelector<HTMLElement>(COMMAND_LOG_PANEL);
+  if (panel === null || panel === undefined) throw new Error(`hideCommandLog: no ${COMMAND_LOG_PANEL} in Cypress's page`);
+  panel.style.display = "none";
+}
+
 /** One sampling window's raw findings. */
 export type FrameSample = {
   samplesMs: number[];

@@ -654,7 +654,6 @@ fn r3548004_it_ends_as_the_card_leaves_and_both_seats_see_it() {
     assert_eq!(s.view(P2).opponent.infinite_mana, None);
 }
 
-/// R3548004: an X is still chosen out of the mana held; infinity never widens its range.
 #[test]
 fn r3548004_x_is_still_chosen_out_of_held_mana() {
     let s = board(

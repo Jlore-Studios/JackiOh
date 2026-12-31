@@ -159,7 +159,6 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
             field_of_plays(&plays_in(&state, P1, &bolt.id), "targets")
         );
         assert!(plays_in(&state, P1, &echo.id).len() > 1);
-        // The copied text's rule refuses the play.
         let refused = attempt(&state, P1, json!({ "type": "play", "instanceId": echo.id }));
         assert!(error_of(&refused).contains("target"));
         let health = state.players.p2.hero.health;
@@ -535,7 +534,6 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
             .map(|event| json_of(event)["amount"].clone())
             .collect();
         assert_eq!(amounts, vec![json!(6)]);
-        // 6 + 6 on a 1/9: the copied text's number killed it.
         assert_eq!(
             instance_ids(&events, GameEventType::Destroyed),
             vec![json!(dummy.id)]

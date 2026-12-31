@@ -1,7 +1,7 @@
 // docs/polish/2-sound.md: `gen-voice.mjs` (B45; B37 is `--check`) exits 2 without a synthesizer, is
 // hash-idempotent, removes orphans, rerenders edits. R501: SAPI lines as M4A; R5526000: Kokoro lines with
 // WAV masters, `--check` requiring a 2+ pack blend. Runs use a temp `--root`; CI covers no-synth and the
-// blend checks. Words are edited in the copy's voice-text.json (#2498).
+// blend checks. R10344001: a recorded voice's lines, from takes. Words are edited in the copy's voice-text.json (#2498).
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -402,6 +402,58 @@ describe("B45 gen-voice.mjs generate mode", () => {
       const again = run(root, process.env, ["--catalog", catalog]);
       expect(again.status, again.output).toBe(0);
       expect(again.output).toContain("rendered 0, kept");
+    },
+    RUN_TIMEOUT_MS,
+  );
+});
+
+describe("R10344001 gen-voice.mjs --bartenders takes lines recorded elsewhere", () => {
+  const home = join("src", "battlegrounds", "bartender");
+  const text = "Welcome, welcome!";
+  const lines = { open: [[text, "欢迎欢迎！"]], cards: { "bg-tubbs": ["Tubbs!", "Tubbs！"] } };
+  const hash = (take: number, line: string): string =>
+    createHash("sha1").update(JSON.stringify({ v: 1, backend: "recorded", voice: "bobby", take, text: line })).digest("hex").slice(0, 16);
+  function bar(voice: Record<string, unknown>): string {
+    const root = mkdtempSync(join(scratch, "bar-"));
+    mkdirSync(join(root, home, "lines"), { recursive: true });
+    writeFileSync(join(root, home, "voices.json"), JSON.stringify({ bobby: voice }));
+    writeFileSync(join(root, home, "lines", "bobby.json"), JSON.stringify(lines));
+    return root;
+  }
+
+  it("R10344001 --check names a voice with no name or no take, and never reads takes", () => {
+    const check = run(bar({ backend: "recorded", voice: "", take: 0 }), process.env, ["--bartenders", "--check"]);
+    expect(check.status, check.output).toBe(1);
+    expect(check.output).toContain("voice bobby: no recorded voice");
+    expect(check.output).toContain("voice bobby: take 0 is not a whole number from 1");
+    expect(run(bar({ backend: "recorded", voice: "bobby", take: 1 }), process.env, ["--bartenders", "--check", "--takes", "."]).status).toBe(2);
+  });
+
+  it.runIf(["ffmpeg", "ffprobe"].every(hasTool))(
+    "R10344001 --takes levels and encodes each line's take, and names a line that has none",
+    () => {
+      const root = bar({ backend: "recorded", voice: "bobby", take: 1 });
+      const takes = join(root, "takes");
+      mkdirSync(takes);
+      const tone = (key: string): void => {
+        const made = spawnSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "sine=frequency=220:duration=1.5:sample_rate=24000", join(takes, `${key}.flac`)]);
+        expect(made.status).toBe(0);
+      };
+      tone("bobby-bar-open1");
+
+      const first = run(root, process.env, ["--bartenders", "--takes", takes]);
+      expect(first.status, first.output).toBe(1);
+      expect(first.output).toContain("gen-voice: rendered bobby-bar-open1");
+      expect(first.output).toContain("bobby-bar-bg-tubbs: needs its take (--takes <dir>) and ffmpeg to render");
+
+      tone("bobby-bar-bg-tubbs");
+      const second = run(root, process.env, ["--bartenders", "--takes", takes]);
+      expect(second.status, second.output).toBe(0);
+      expect(second.output).toContain("rendered 1, kept 1, 2 files");
+      const { files } = JSON.parse(readFileSync(join(root, home, "recordings.json"), "utf8")) as Manifest;
+      expect(files["bobby-bar-open1"]).toMatchObject({ hash: hash(1, text) });
+      expect(movieMs(join(root, "public", "audio", "bartender", "bobby-bar-open1.m4a"))).toBe(files["bobby-bar-open1"]?.ms);
+      expect(run(root, process.env, ["--bartenders", "--check"]).status).toBe(0);
     },
     RUN_TIMEOUT_MS,
   );

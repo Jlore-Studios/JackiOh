@@ -1,5 +1,6 @@
 //! C+ #60 Doctors Orders (SPEC §8.7 row 60, R421, §2.4).
-//! A Field Spell (R421); the Apple is named, so no pool; the hand cap burns it (§2.4).
+//! A Field Spell (R421, R10343001, R767000, R62, R4, R97, R386, R74); the Apple is named, so no pool; the hand cap
+//! burns it (§2.4).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;

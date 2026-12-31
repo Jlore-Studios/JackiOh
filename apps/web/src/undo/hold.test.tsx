@@ -219,14 +219,12 @@ describe("R2119000 the undo hold", () => {
     expect(screen.getByTestId(UNDO_TOAST)).toHaveAttribute("data-motion", "full");
     first.unmount();
 
-    // The OS preference.
     setReducedMotion(true);
     const second = mount();
     fireEvent.click(screen.getByText("first"));
     expect(screen.getByTestId(UNDO_TOAST)).toHaveAttribute("data-motion", "reduced");
     second.unmount();
 
-    // The settings panel's switch.
     setReducedMotion(false);
     __resetSettingsForTests();
     writeSettings({ reduceMotion: true });

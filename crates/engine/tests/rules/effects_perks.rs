@@ -74,7 +74,6 @@ mod gain_hero_armor_c_plus_c46 {
         assert_eq!(state.players.p1.hero.armor, 0);
     }
 
-    /// R3857000: each gain above 0 reports `armorGained`, its amount and the hero's Armor after it.
     #[test]
     fn r3857000_a_gain_reports_its_amount_and_the_heros_armor_after() {
         let mut state = game("r3857000-gain");

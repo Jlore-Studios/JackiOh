@@ -101,7 +101,6 @@ fn r4188001_the_forecast_carries_no_attack_whose_target_a_mayor_draws() {
     assert!(forecast.attacks.is_empty(), "{:?}", forecast.attacks);
     assert!(!forecast.lethal, "a drawn target is no lethal swing");
 
-    // With the Mayor gone, its named attacks are forecast, the lethal one too.
     assert!(jackioh_engine::zones::remove_from_field(
         &mut state,
         &mayor,
@@ -153,7 +152,6 @@ fn r1200_a_target_prompt_is_answered_at_once_for_either_player() {
 fn r1200_hand_picks_and_modes_stay_choices() {
     let mut state = playing("mb22-tricky");
     put_at(&mut state, &fx::mayor.id, unit_slot(P1, 1));
-    // Hand: Tricky and the one card its pick can name.
     clear_hands(&mut state);
     let tricky = in_hand(&mut state, &fx::tricky.id, P1, 1).remove(0);
     let pick = in_hand(&mut state, &fx::ally.id, P1, 1).remove(0);
@@ -600,12 +598,10 @@ fn r5865217_windfast_keeps_no_bonus_when_a_substitute_attacks() {
         assert_eq!(find_instance(&state, id).expect("it is held").attack_rider, None);
     }
 
-    // With no Unit in hand its second attack is its own, and plain.
     clear_hands(&mut state);
     let state = act(&state, attack_action(P1, &windfast.id, "hero-p2"));
     assert_eq!(state.players[P2].hero.health, HERO_HEALTH - 2);
 
-    // An attack Windfast makes itself takes it.
     let mut state = playing("mb22-rider-own");
     put_rider(&mut state);
     let windfast = put_at(&mut state, &fx::windfast.id, unit_slot(P1, 1));
@@ -653,7 +649,6 @@ fn r1202_r831006_several_units_ask_nothing_a_random_one_makes_the_attack_and_see
 
 #[test]
 fn r1202_no_unit_or_zone_attacks_itself() {
-    // No Unit in hand: Windfast attacks itself.
     let mut state = playing("mb22-self");
     let windfast = put_at(&mut state, &fx::windfast.id, unit_slot(P1, 1));
     clear_hands(&mut state);
@@ -666,7 +661,6 @@ fn r1202_no_unit_or_zone_attacks_itself() {
     assert_eq!(declared[0].3, None);
     assert_eq!(result.state.players[P2].hero.health, HERO_HEALTH - 1);
 
-    // No open zone: Windfast attacks itself too.
     let mut state = playing("mb22-full");
     let windfast = put_at(&mut state, &fx::windfast.id, unit_slot(P1, 1));
     for lane in 2..=5 {
@@ -1064,7 +1058,6 @@ fn r1203_fewer_zones_fewer_joiners_no_pool_no_draw() {
     assert!(result.error.is_none(), "{:?}", result.error);
     assert_eq!(declared_attacks(&result.events).len(), 3);
 
-    // No pool: the Prime fights alone; the rng cursor stays.
     let mut state = playing("mb22-empty");
     let prime = put_at(&mut state, &fx::prime.id, unit_slot(P1, 1));
     clear_hands(&mut state);
@@ -1176,7 +1169,6 @@ fn r1204_shield_indestructible_and_survivable_hits_are_not_caught() {
         0
     );
 
-    // An Indestructible unit takes nothing: no window opens.
     let mut state = playing("mb22-bastion");
     let guard = put_at(&mut state, &fx::guard.id, unit_slot(P1, 1));
     let bastion = put_at(&mut state, &fx::bastion.id, unit_slot(P1, 2));
@@ -1198,7 +1190,6 @@ fn r1204_shield_indestructible_and_survivable_hits_are_not_caught() {
         "the guard took nothing"
     );
 
-    // A survivable hit is not caught.
     let mut state = playing("mb22-whole");
     let guard = put_at(&mut state, &fx::guard.id, unit_slot(P1, 1));
     let wall = put_at(&mut state, &fx::wall.id, unit_slot(P1, 2));
@@ -1290,7 +1281,6 @@ fn r1204_the_hero_is_guarded_enemy_units_are_not() {
         "30 through Armor 3"
     );
 
-    // A lethal hit on an enemy unit: nothing answers.
     let mut state = playing("mb22-foe");
     let guard = put_at(&mut state, &fx::guard.id, unit_slot(P1, 1));
     let ally = put_at(&mut state, &fx::ally.id, unit_slot(P2, 1));
@@ -1372,7 +1362,6 @@ fn r4599005_a_guard_immune_to_spells_never_takes_a_spell_s_hit_and_still_catches
         find_instance(&result.state, &guard.id).expect("the guard").damage,
         0
     );
-    // A Spell's lethal hit on the hero stays too.
     let mut state = playing("r4599005-hero");
     let guard = put_at(&mut state, &fx::guard.id, unit_slot(P1, 1));
     immune(&mut state, &guard.id);
@@ -1390,7 +1379,6 @@ fn r4599005_a_guard_immune_to_spells_never_takes_a_spell_s_hit_and_still_catches
     assert!(result.error.is_none(), "{:?}", result.error);
     assert!(redirected(&result.events).is_empty());
     assert!(result.state.players[P1].hero.health <= 0);
-    // A Unit's lethal attack is still the guard's to catch.
     let mut state = playing("r4599005-unit");
     let guard = put_at(&mut state, &fx::guard.id, unit_slot(P1, 1));
     immune(&mut state, &guard.id);
@@ -1545,7 +1533,6 @@ fn r1200_the_last_target_declaration_draws_from_its_min_up_to_its_max() {
     );
 }
 
-/// R1200: a hand pick before a drawn `target` keeps its slice; the draw follows it.
 #[test]
 fn r1200_a_given_pick_before_a_drawn_target_keeps_its_slice() {
     let mut state = playing("mb22-tricky");

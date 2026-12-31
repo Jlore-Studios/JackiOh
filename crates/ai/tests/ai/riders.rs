@@ -35,7 +35,7 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     s
 }
 
-/// The AI's Reign, a 12/8 Windfury (Ranged, Cleave, Armor 5 since #5382), against the enemy as given:
+/// The AI's Reign, a 10/6 Windfury (Ranged, Cleave, Armor 4 since #10343), against the enemy as given:
 /// the scenario and the Reign's id.
 fn reign_into(seed: &str, enemy: Value) -> (Scenario, String) {
     let s = board(seed, json!({ "field": [REIGN] }), enemy);
@@ -43,45 +43,45 @@ fn reign_into(seed: &str, enemy: Value) -> (Scenario, String) {
     (s, reign)
 }
 
-/// R5229000, R7203005: Reign's two swings at a hero on 30 deal 24 and leave Burn 24: `face_threat` reads 24,
+/// R5229000, R7203005: Reign's two swings at a hero on 30 deal 20 and leave Burn 20: `face_threat` reads 20,
 /// `ready_gap` no lethal. The engine's tick ends the game a turn later.
 #[test]
-fn r5229000_r7203005_reign_swinging_twice_at_a_hero_on_30_reads_24() {
+fn r5229000_r7203005_reign_swinging_twice_at_a_hero_on_30_reads_20() {
     let (mut s, reign) = reign_into("r5229000-reign", json!({ "health": 30 }));
-    assert_eq!(face_threat(s.state(), AI), 24);
-    assert_eq!(face_threat_with(s.state(), AI, &OFF), 24);
-    assert_eq!(face_threat_with(s.state(), AI, &GREEDY_EVAL), 24);
+    assert_eq!(face_threat(s.state(), AI), 20);
+    assert_eq!(face_threat_with(s.state(), AI, &OFF), 20);
+    assert_eq!(face_threat_with(s.state(), AI, &GREEDY_EVAL), 20);
     assert!(ready_gap(s.state(), AI) > 0.0, "{}", ready_gap(s.state(), AI));
 
     s.attack(reign.as_str(), "hero");
     s.attack(reign.as_str(), "hero");
-    s.expect_health(HUMAN, 6);
-    assert_eq!(hero_burn_of(s.state(), HUMAN), 24);
+    s.expect_health(HUMAN, 10);
+    assert_eq!(hero_burn_of(s.state(), HUMAN), 20);
     s.end_turn();
-    s.expect_health(HUMAN, 6);
+    s.expect_health(HUMAN, 10);
     assert!(s.state().result.is_none());
     s.end_turn();
     let result = s.state().result.expect("the Burn's tick ends the game");
     assert_eq!(result.winner, Winner::P1);
 }
 
-/// R5229000, R7203005: the tick pierces a hero's Armor 3 (R7203000); the read is the 24 the swings deal,
+/// R5229000, R7203005: the tick pierces a hero's Armor 3 (R7203000); the read is the 20 the swings deal,
 /// on a hero at 12 too. Reign is granted Pierce here (#5382 took its own).
 #[test]
 fn r5229000_r7203005_the_tick_pierces_armor_and_a_lethal_hit_leaves_no_burn() {
     let (mut s, reign) = reign_into("r5229000-armor", json!({ "health": 30, "armor": 3 }));
     s.card_mut(reign.as_str()).granted_keywords.push(Keyword::Pierce);
-    assert_eq!(face_threat(s.state(), AI), 24);
-    assert_eq!(face_threat_with(s.state(), AI, &OFF), 24);
+    assert_eq!(face_threat(s.state(), AI), 20);
+    assert_eq!(face_threat_with(s.state(), AI, &OFF), 20);
     s.attack(reign.as_str(), "hero");
     s.attack(reign.as_str(), "hero");
-    s.expect_health(HUMAN, 6);
+    s.expect_health(HUMAN, 10);
     s.end_turn().end_turn();
     let result = s.state().result.expect("the piercing tick ends the game");
     assert_eq!(result.winner, Winner::P1);
 
     let (s, _) = reign_into("r5229000-lethal", json!({ "health": 12 }));
-    assert_eq!(face_threat(s.state(), AI), 24);
+    assert_eq!(face_threat(s.state(), AI), 20);
 }
 
 /// R5229000, R4783001, R7203005: a 6/2 Volcanic Rounds' hit Burns the 6 it dealt; its threat reads 6.

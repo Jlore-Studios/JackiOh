@@ -149,7 +149,6 @@ mod tests {
             assert!(kinds.contains(&KeywordKind::Ranged), "{kinds:?}");
             assert!(!kinds.contains(&KeywordKind::Starship), "{kinds:?}");
             assert!(!tags_of(s.state(), &layer).contains(&Tag::Starship));
-            // The dead piece went into a Dormant Starship of its own, not into this.
             assert_ne!(ship, layer.id);
             assert!(is_dormant_starship(s.card(ship.as_str())));
             let after = s.card(layer.id.as_str()).clone();
@@ -157,7 +156,6 @@ mod tests {
             assert_eq!(after.def_id, PROPAGATION);
             let printed = if radiant { (24, 24) } else { (12, 12) };
             assert_eq!((stats.attack, stats.health), printed, "radiant {radiant}");
-            // And no launch: neither offered nor taken.
             assert!(!is_dormant_starship(&after) && !is_launched_starship(&after));
             let launch = ActionBody::Activate {
                 instance_id: layer.id.clone(),

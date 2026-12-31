@@ -11,9 +11,9 @@
 pub use jackioh_shared::deck::DeckSlots;
 pub use jackioh_shared::loadout::{
     AUGMENTS_KEY, AccountPicks, AccountSettings, CARD_SLOT_KINDS, CARDS_GROUP, COSMETICS_GROUP, CardStamp,
-    DECK_SLOT_KINDS, EMOTE_HAND_KEYS, EMOTES_GROUP, FACE_SLOT_KINDS, FULL_ART_SETTING, Loadout,
-    STARSHIP_SLOT_KINDS, SeatCards, SeatLoadout, SeatPicks, account_pick_kinds, cards_due, freeze_loadout,
-    freeze_stamps, setting_key, shown_defs, worn_stamps,
+    DECK_SLOT_KINDS, EMOTE_HAND_KEYS, EMOTES_GROUP, FACE_SLOT_KINDS, FAVORITE_KINDS, FULL_ART_SETTING,
+    Loadout, STARSHIP_SLOT_KINDS, SeatCards, SeatLoadout, SeatPicks, account_pick_kinds, cards_due,
+    freeze_loadout, freeze_stamps, setting_key, shown_defs, worn_stamps,
 };
 
 use std::collections::BTreeMap;
@@ -78,6 +78,7 @@ fn settings_of(row: &PlayerSettingsRow) -> AccountSettings {
         full_art,
         // R10041001
         emotes: texts(EMOTES_GROUP),
+        favorites: row.favorites.clone(),
     }
 }
 
@@ -119,12 +120,14 @@ fn bot_picks(bot: &BotRow) -> SeatPicks {
 }
 
 /// R9962000: what each of a lobby's `people` and ladder `bots` wears for the whole game, by profile, a bot as a
-/// person. `cards` is every card a seat may come to hold.
+/// person. `cards` is every card a seat may come to hold, and `seed` the game's, which draws each one's
+/// favorites (R10043000) by profile, not by seat: a lobby seats people as they come.
 pub async fn freeze_lobby(
     t: &mut Tx<'_>,
     people: &[String],
     bots: &[String],
     cards: &[String],
+    seed: &str,
 ) -> StoreResult<HashMap<String, Loadout>> {
     let mut picks: HashMap<String, SeatPicks> = HashMap::new();
     let wardrobes = t.economy_wardrobes_get(people, cards).await?;
@@ -143,7 +146,10 @@ pub async fn freeze_lobby(
     }
     Ok(picks
         .into_iter()
-        .map(|(id, picks)| (id, picks.freeze(None, cards)))
+        .map(|(id, picks)| {
+            let worn = picks.draw(seed, &id).freeze(None, cards);
+            (id, worn)
+        })
         .collect())
 }
 
@@ -182,6 +188,7 @@ mod tests {
         let row = PlayerSettingsRow {
             profile_id: "p".to_owned(),
             groups,
+            favorites: BTreeMap::new(),
         };
         let picks = AccountPicks::of_row(Some(&row));
         assert_eq!(picks.get(CosmeticKind::Foil), Some("foil-starter"));

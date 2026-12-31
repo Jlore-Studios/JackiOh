@@ -45,10 +45,10 @@
     },
     "core-031": {
       "base": {
-        "en": "Deal damage to any Unit or hero: Fib(n + 1), where n is the number of times this card has been played, this play included (a Cast counts too), and Fib is the Fibonacci sequence 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89. So its plays deal 1, 2, 3, 5, 8 and so on, and never more than 89.\nAt the end of the turn you cast this, it returns from your graveyard to your hand and costs (1) more each time, to at most (4); with a full hand, it burns."
+        "en": "Deal damage to any Unit or hero: Fib(n + 1), where n is the number of times this card has been played, this play included (a Cast counts too), and Fib is the Fibonacci sequence 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89. So its plays deal 1, 2, 3, 5, 8 and so on, and never more than 89.\nAt the end of the turn you cast this, it returns from your graveyard to your hand and costs (1) more each time, to at most (5); with a full hand, it burns."
       },
       "radiant": {
-        "en": "Deal damage to any Unit or hero: Fib(n + 3), where n is the number of times this card has been played, this play included (a Cast counts too), and Fib is the Fibonacci sequence 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89. So its plays deal 3, 5, 8, 13, 21 and so on, and never more than 89.\nAt the end of the turn you cast this, it returns from your graveyard to your hand and costs (1) more each time, to at most (4); with a full hand, it burns."
+        "en": "Deal damage to any Unit or hero: Fib(n + 3), where n is the number of times this card has been played, this play included (a Cast counts too), and Fib is the Fibonacci sequence 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89. So its plays deal 3, 5, 8, 13, 21 and so on, and never more than 89.\nAt the end of the turn you cast this, it returns from your graveyard to your hand and costs (1) more each time, to at most (5); with a full hand, it burns."
       }
     },
     "core-035": {
@@ -66,10 +66,10 @@
     },
     "core-039": {
       "base": {
-        "en": "Exile this as you play it. At the end of this turn, add to your hand a copy of every other card you played this turn, those played after this included, each once."
+        "en": "Overload ({overload}): you have {overload} less mana next turn.\nExile this as you play it. At the end of this turn, add to your hand a copy of every other card you played this turn, those played after this included, each once."
       },
       "radiant": {
-        "en": "Exile this as you play it. At the end of this turn, add to your hand a Radiant copy of every other card you played this turn, those played after this included, each once; the copies cost ({discount}) less."
+        "en": "Overload ({overload}): you have {overload} less mana next turn.\nExile this as you play it. At the end of this turn, add to your hand a Radiant copy of every other card you played this turn, those played after this included, each once; the copies cost ({discount}) less."
       }
     },
     "core-040": {
@@ -215,10 +215,10 @@
     },
     "classic-020": {
       "base": {
-        "en": "Activate, once per turn: Choose one: deal {damage} damage to any Unit or hero; your opponent discards {discards|random card|random cards}; or choose a Unit on either side, which is destroyed at the start of your next turn if it has stayed on the field until then."
+        "en": "Durability 3.\nActivate, once per turn: Choose one: deal {damage} damage to any Unit or hero; your opponent discards {discards|random card|random cards}; or choose a Unit on either side, which is destroyed at the start of your next turn if it has stayed on the field until then."
       },
       "radiant": {
-        "en": "Activate, once per turn: Choose one: deal {damage} damage to any Unit or hero; your opponent discards {discards|random card|random cards}; or every enemy Unit on the field at the start of your next turn is destroyed then."
+        "en": "Durability 4.\nActivate, once per turn: Choose one: deal {damage} damage to any Unit or hero; your opponent discards {discards|random card|random cards}; or every enemy Unit on the field at the start of your next turn is destroyed then."
       }
     },
     "classic-021": {
@@ -244,10 +244,10 @@
     },
     "classic-058": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, draw {cards|card|cards} from the bottom of your opponent's deck. They become yours and cost ({discount}) less. With your opponent's deck empty, nothing happens."
+        "en": "Brittle 3.\nAt the start of each of your turns, before you draw, draw {cards|card|cards} from the bottom of your opponent's deck. They become yours and cost ({discount}) less. With your opponent's deck empty, nothing happens."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, and again at the end of each of your turns, draw {cards|card|cards} from the bottom of your opponent's deck. They become yours and cost ({discount}) less. With your opponent's deck empty, nothing happens."
+        "en": "Brittle 5.\nAt the start of each of your turns, before you draw, and again at the end of each of your turns, draw {cards|card|cards} from the bottom of your opponent's deck. They become yours and cost ({discount}) less. With your opponent's deck empty, nothing happens."
       }
     },
     "classic-059": {
@@ -375,7 +375,7 @@
     },
     "classicplus-027": {
       "base": {
-        "en": "Every other card in your hand goes to your graveyard and is replaced by the perfect hand: as many different cards, the ones that score best for the board as it stands, picked from every non-token card of every set, Zephrys Zealotism itself excepted. They arrive at their printed cost. With no other card in hand, nothing arrives.\nThen replenish your mana up to your maximum."
+        "en": "Every other card in your hand goes to your graveyard and is replaced by the perfect hand: as many different cards, the ones that score best for the board as it stands, picked from every non-token card of every set, Zephrys Zealotism itself excepted. They arrive at their printed cost. With no other card in hand, nothing arrives.\nAlso replenish {mana} of the mana you have spent this turn, up to your maximum."
       },
       "radiant": {
         "en": "Every other card in your hand goes to your graveyard and is replaced by the perfect Radiant hand: as many different cards, each Radiant, the ones that score best for the board as it stands, picked from every non-token card of every set, Zephrys Zealotism itself excepted. They arrive at their printed cost. With no other card in hand, nothing arrives.\nThen replenish your mana up to your maximum."
@@ -460,10 +460,10 @@
     },
     "classicplus-065-5": {
       "base": {
-        "en": "Every other card in your hand goes to your graveyard and is replaced, one for one, by a random Mythic card. With no other card in hand, nothing arrives."
+        "en": "Discover a Mythic card: pick one of three, from the non-token cards of every set. It goes to your hand and costs ({setCost}) there; with a full hand, it burns."
       },
       "radiant": {
-        "en": "Every other card in your hand goes to your graveyard and is replaced, one for one, by a random Radiant Mythic card. With no other card in hand, nothing arrives."
+        "en": "Discover a Radiant Mythic card: pick one of three, from the non-token cards of every set. It goes to your hand and costs ({setCost}) there; with a full hand, it burns."
       }
     },
     "classicplus-066": {
@@ -476,10 +476,10 @@
     },
     "classicplus-069": {
       "base": {
-        "en": "X is the mana you pay for this, at least 1. This is a 2X/2X.\nCry: Buff this X times.\nPut on the field without being played, it has no X, so it arrives as a 0/0 and dies."
+        "en": "X is the mana you pay for this, at least 1. This has +X/+X on top of its printed stats.\nCry: Buff this X times.\nPut on the field without being played, it has no X, so it arrives with its printed stats alone."
       },
       "radiant": {
-        "en": "X is the mana you pay for this, at least 1. This is a 4X/4X.\nCry: Buff this 2X times.\nPut on the field without being played, it has no X, so it arrives as a 0/0 and dies."
+        "en": "X is the mana you pay for this, at least 1. This has +2X/+2X on top of its printed stats.\nCry: Buff this 2X times.\nPut on the field without being played, it has no X, so it arrives with its printed stats alone."
       }
     },
     "classicplus-070": {
@@ -584,10 +584,10 @@
     },
     "meditative-038": {
       "base": {
-        "en": "At the start of each of your turns, add a random Radiant card with the KY or CN tag to your hand."
+        "en": "Brittle 3.\nAt the start of each of your turns, add a random Radiant card with the KY or CN tag to your hand."
       },
       "radiant": {
-        "en": "At the start of each of your turns, add a random Radiant card with the KY or CN tag to your hand. It costs ({setCost})."
+        "en": "Brittle 5.\nAt the start of each of your turns, add a random Radiant card with the KY or CN tag to your hand. It costs ({setCost})."
       }
     },
     "meditative-039-3": {
@@ -666,10 +666,10 @@
     },
     "meditative-054": {
       "base": {
-        "en": "Cry: Choose The Coin or Warhero Tokens: this prints that card. If this reaches the field without its Cry, it prints The Coin.\nAt the end of each of your turns, shuffle a new copy of the printed card into your opponent's deck. Then flip a coin for your own copy: on heads, put it in your hand; on tails, shuffle it into your deck."
+        "en": "Brittle 3.\nCry: Choose The Coin or Warhero Tokens: this prints that card. If this reaches the field without its Cry, it prints The Coin.\nAt the end of each of your turns, shuffle a new copy of the printed card into your opponent's deck. Then flip a coin for your own copy: on heads, put it in your hand; on tails, shuffle it into your deck."
       },
       "radiant": {
-        "en": "Lucky 1.\nCry: Choose Radiant The Coin or Radiant Warhero Tokens: this prints that card. If this reaches the field without its Cry, it prints Radiant The Coin.\nAt the end of each of your turns, shuffle a new copy of the printed card into your opponent's deck. Then flip a coin for your own copy: on heads, put it in your hand; on tails, shuffle it into your deck."
+        "en": "Lucky 1, Brittle 5.\nCry: Choose Radiant The Coin or Radiant Warhero Tokens: this prints that card. If this reaches the field without its Cry, it prints Radiant The Coin.\nAt the end of each of your turns, shuffle a new copy of the printed card into your opponent's deck. Then flip a coin for your own copy: on heads, put it in your hand; on tails, shuffle it into your deck."
       }
     },
     "meditative-057": {
@@ -1094,18 +1094,18 @@
     },
     "traininggrounds-019": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, draw {draw|card|cards}."
+        "en": "Brittle 3.\nAt the start of each of your turns, before you draw, draw {draw|card|cards}."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, draw {draw|card|cards}. Each costs ({discount}) less; a card burned by a full hand or cast on draw gets no discount."
+        "en": "Brittle 5.\nAt the start of each of your turns, before you draw, draw {draw|card|cards}. Each costs ({discount}) less; a card burned by a full hand or cast on draw gets no discount."
       }
     },
     "traininggrounds-020": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, add a random Training Grounds card other than Recruitment Posters to your hand."
+        "en": "Brittle 3.\nAt the start of each of your turns, before you draw, add a random Training Grounds card other than Recruitment Posters to your hand."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, add a random Radiant Training Grounds card other than Recruitment Posters to your hand."
+        "en": "Brittle 5.\nAt the start of each of your turns, before you draw, add a random Radiant Training Grounds card other than Recruitment Posters to your hand."
       }
     },
     "traininggrounds-047": {
@@ -1327,10 +1327,10 @@
     },
     "stinkyscapeplus-057": {
       "base": {
-        "en": "Activate, once a turn: Add a Radiant Phase Fabric to your hand."
+        "en": "Durability 3.\nActivate, once a turn: Add a Radiant Phase Fabric to your hand."
       },
       "radiant": {
-        "en": "Activate, once a turn: Add a Radiant Phase Fabric to your hand. It costs ({setCost}). This face has no end-of-turn effect."
+        "en": "Durability 4.\nActivate, once a turn: Add a Radiant Phase Fabric to your hand. It costs ({setCost}). This face has no end-of-turn effect."
       }
     },
     "stinkyscapeplus-058": {
@@ -1399,10 +1399,10 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck, graveyard and board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. Launch your weakest one now, and another at the start of each of your turns. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest. This card costs ({steepCost}) while it is in your hand, unless it was created or you have launched {launches|Starship|Starships} or more this game."
+        "en": "Exile your hand, deck, graveyard and board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. Launch a random one now, and another random one of those still Dormant at the start of each of your turns. This card costs ({steepCost}) while it is in your hand, unless it was created or you have launched {launches|Starship|Starships} or more this game."
       },
       "radiant": {
-        "en": "Exile your hand, deck, graveyard and board and your opponent's board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. Launch your weakest one now, and another at the end of each of your turns, this one included. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest. This card costs ({steepCost}) while it is in your hand, unless it was created or you have launched {launches|Starship|Starships} or more this game."
+        "en": "Exile your hand, deck, graveyard and board and your opponent's board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. Launch a random one now, and another random one of those still Dormant at the end of each of your turns, this one included. This card costs ({steepCost}) while it is in your hand, unless it was created or you have launched {launches|Starship|Starships} or more this game."
       }
     },
     "stinkyscapeplus-081": {
@@ -1510,34 +1510,34 @@
     },
     "stinkyscapeplus-128": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, add a random Dagger, Mace, Flare, Horizon or Crawler to your hand. With a full hand, it burns."
+        "en": "Brittle 3.\nAt the start of each of your turns, before you draw, add a random Dagger, Mace, Flare, Horizon or Crawler to your hand. With a full hand, it burns."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, add a random Radiant one of Dagger, Mace, Flare, Horizon or Crawler to your hand. With a full hand, it burns."
+        "en": "Brittle 5.\nAt the start of each of your turns, before you draw, add a random Radiant one of Dagger, Mace, Flare, Horizon or Crawler to your hand. With a full hand, it burns."
       }
     },
     "stinkyscapeplus-129": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, add a random Fortress or Zenith to your hand. It has no Overload. With a full hand, it burns."
+        "en": "Brittle 3.\nAt the start of each of your turns, before you draw, add a random Fortress or Zenith to your hand. It has no Overload. With a full hand, it burns."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, add a random Radiant Fortress or Radiant Zenith to your hand. It has no Overload. With a full hand, it burns."
+        "en": "Brittle 5.\nAt the start of each of your turns, before you draw, add a random Radiant Fortress or Radiant Zenith to your hand. It has no Overload. With a full hand, it burns."
       }
     },
     "stinkyscapeplus-130": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, add a random Scepter, Antumbra, Quad, Sei or Vela to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+        "en": "Brittle 3.\nAt the start of each of your turns, before you draw, add a random Scepter, Antumbra, Quad, Sei or Vela to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, add a random Radiant one of Scepter, Antumbra, Quad, Sei or Vela to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+        "en": "Brittle 5.\nAt the start of each of your turns, before you draw, add a random Radiant one of Scepter, Antumbra, Quad, Sei or Vela to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
       }
     },
     "stinkyscapeplus-131": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, add a random Reign, Eclipse, Oct, Omura or Corvus to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+        "en": "Brittle 3.\nAt the start of each of your turns, before you draw, add a random Reign, Eclipse, Oct, Omura or Corvus to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, add a random Radiant one of Reign, Eclipse, Oct, Omura or Corvus to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+        "en": "Brittle 5.\nAt the start of each of your turns, before you draw, add a random Radiant one of Reign, Eclipse, Oct, Omura or Corvus to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
       }
     },
     "stinkyscapeplus-132": {
@@ -1828,10 +1828,10 @@
     },
     "felinorsvshumans-164": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, add to your hand a copy of a random card your opponent played during their last turn. If they played none, nothing happens."
+        "en": "Brittle 3.\nAt the start of each of your turns, before you draw, add to your hand a copy of a random card your opponent played during their last turn. If they played none, nothing happens."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, add to your hand {copies|copy|copies} of one random card your opponent played during their last turn. If they played none, nothing happens."
+        "en": "Brittle 5.\nAt the start of each of your turns, before you draw, add to your hand {copies|copy|copies} of one random card your opponent played during their last turn. If they played none, nothing happens."
       }
     },
     "felinorsvshumans-167": {
@@ -2476,6 +2476,75 @@
       },
       "radiant": {
         "en": "Stack, Flexible, Brittle 3.\nActivate 2: Move this under every other card in its zone, so the next one is on top. While it is under them, the top card has the same Activate, which brings this back to the top."
+      }
+    },
+    "jlorejlards-018": {
+      "base": {
+        "en": "The next card you buy with mana this turn goes to your hand, not to your graveyard, so you can play it this turn. A card bought with Prophet goes there anyway and leaves this waiting.\nGain {mana} mana for this turn."
+      }
+    },
+    "jlorejlards-019": {
+      "base": {
+        "en": "The next card you buy with mana this turn, Radiant or not, costs ({discount}) less, down to (0). This adds up with others like it, and is lost if you buy nothing."
+      }
+    },
+    "jlorejlards-020": {
+      "base": {
+        "en": "Choose a draft pile of the shop. Neither player can buy from it until the end of your next turn.\nDraw {draw}."
+      },
+      "radiant": {
+        "en": "Neither player can buy from any draft pile of the shop until the end of your next turn. The Resource, Valor and Prophet piles stay open.\nDraw {draw}."
+      }
+    },
+    "jlorejlards-022": {
+      "base": {
+        "en": "Up to {count|Copper|Coppers}, {count|Silver|Silvers} and {count|Gold|Golds} in your graveyard, the oldest first, each become the next one up: Copper becomes Silver, Silver becomes Gold and Gold becomes Diamonds. No card climbs two steps, and a Radiant card stays Radiant."
+      }
+    },
+    "jlorejlards-023": {
+      "base": {
+        "en": "Cry: Choose another card in your hand and exile it: it leaves your deck for good. Then gain {mana} mana for this turn. With no other card in hand, nothing happens."
+      }
+    },
+    "jlorejlards-024": {
+      "base": {
+        "en": "Cry: Choose another card in your hand and exile it: it leaves your deck for good. Then draw {draw}. With no other card in hand, nothing happens."
+      }
+    },
+    "jlorejlards-029": {
+      "base": {
+        "en": "Cry: {cards|random card|random cards} in your opponent's hand, the one they will play next turn, becomes a Cursed Pig. Then put {copies|Cursed Pig|Cursed Pigs} into their graveyard. A Cursed Pig is their card from then on, and takes Valor from them each time they draw it."
+      },
+      "radiant": {
+        "en": "Cry: {cards|random card|random cards} in your opponent's hand, the one they will play next turn, become Cursed Pigs. Then put {copies|Cursed Pig|Cursed Pigs} into their graveyard. A Cursed Pig is their card from then on, and takes Valor from them each time they draw it."
+      }
+    },
+    "jlorejlards-031": {
+      "base": {
+        "en": "Cry: Choose one of the shop's draft piles whose price is no more than the mana you have left after playing this. Move {copies|copy|copies} from it to your hand. You pay nothing, and it takes no Buy. If the pile is then empty, take every copy of that card in your opponent's hand, deck and graveyard into your hand too."
+      }
+    },
+    "jlorejlards-032": {
+      "base": {
+        "en": "Cry: Count the Kwzki Cultists you own, in your hand, deck and graveyard and on the field, this one included. Gain {valor} Valor for each."
+      }
+    },
+    "jlorejlards-036": {
+      "base": {
+        "en": "This is set face-down and reveals when your opponent buys a card from the shop with mana, which a card bought with Prophet is not. A new copy of that card, Radiant if theirs is, goes to your graveyard. The shop's pile does not lose it."
+      },
+      "radiant": {
+        "en": "This is set face-down and reveals when your opponent buys a card from the shop with mana, which a card bought with Prophet is not. A new Radiant copy of that card goes to your graveyard. The shop's pile does not lose it."
+      }
+    },
+    "jlorejlards-037": {
+      "base": {
+        "en": "This is set face-down and reveals when your opponent pays ({price}) or more mana for a card in the shop, so a Radiant copy counts at its higher price. Put {copies|Cursed Pig|Cursed Pigs} into their graveyard."
+      }
+    },
+    "jlorejlards-038": {
+      "base": {
+        "en": "At the start of each of your turns, you may buy {buys|more card|more cards} from the shop that turn, and you gain {prophet} Prophet, which buys cards from the shop's Prophet piles."
       }
     }
   }

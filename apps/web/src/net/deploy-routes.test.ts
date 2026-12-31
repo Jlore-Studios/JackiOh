@@ -55,8 +55,8 @@ describe("public/_redirects", () => {
 
   it("routes every screen in the route table, with or without a trailing slash", () => {
     const fixed = Object.entries(paths)
-      // Production serves a genuine 404 at /dev/hotseat, /dev/duos, /dev/fx, /dev/puzzle and /dev/battlegrounds (and /dev/replays).
-      .filter(([name]) => name !== "hotseat" && name !== "duosDev" && name !== "fxGallery" && name !== "puzzleDev" && name !== "battlegroundsDev")
+      // Production serves a genuine 404 at /dev/hotseat, /dev/duos, /dev/fx, /dev/puzzle, /dev/battlegrounds and /dev/jlards (and /dev/replays).
+      .filter(([name]) => name !== "hotseat" && name !== "duosDev" && name !== "fxGallery" && name !== "puzzleDev" && name !== "battlegroundsDev" && name !== "jlardsDev")
       .flatMap(([, path]) => (typeof path === "string" ? [path] : []));
     expect(fixed).toContain(paths.privacy);
     // R630: the Card Almanac is public.
@@ -72,7 +72,7 @@ describe("public/_redirects", () => {
 
   it("rewrites nothing but the route table's screens, in either spelling", () => {
     const screens = Object.entries(paths)
-      .filter(([name]) => name !== "hotseat" && name !== "duosDev" && name !== "fxGallery" && name !== "puzzleDev" && name !== "battlegroundsDev")
+      .filter(([name]) => name !== "hotseat" && name !== "duosDev" && name !== "fxGallery" && name !== "puzzleDev" && name !== "battlegroundsDev" && name !== "jlardsDev")
       .flatMap(([, path]) => {
         if (typeof path === "string") return [path];
         // A screen by id, in `_redirects`' spelling; the others are a screen with a query.
@@ -136,6 +136,7 @@ describe("public/_redirects", () => {
       "/dev/hotseat",
       "/dev/duos",
       "/dev/fx",
+      "/dev/jlards",
       "/dev/replays",
       "/assault/extra",
       "/tower/extra",

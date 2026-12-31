@@ -272,7 +272,7 @@ mod tests {
             }
 
             #[test]
-            fn set_health_never_opens_it_c_29_sets_your_hero_to_13_and_the_trap_stays_set() {
+            fn set_health_never_opens_it_c_29_sets_your_hero_to_17_and_the_trap_stays_set() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FILLER], "backrow": [{ "def": GAMBIT, "faceUp": false }], "library": DECK },
                     "p2": { "hand": [VITAL_KILL, FILLER] },
@@ -280,7 +280,7 @@ mod tests {
                 }));
                 s.play(VITAL_KILL, json!({ "targets": [{ "pick": "hero", "player": "p1" }] }));
                 assert!(fired(&s).is_empty());
-                s.expect_health(PlayerId::P1, 13);
+                s.expect_health(PlayerId::P1, 17);
                 s.expect_in_zone(GAMBIT, "field");
             }
 

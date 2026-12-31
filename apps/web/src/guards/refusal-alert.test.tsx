@@ -578,7 +578,6 @@ async function deckHistoryRestore(): Promise<void> {
   };
   fireEvent.click(screen.getByTestId(DECK_HISTORY_BUTTON));
   await refused(1);
-  // Closing the panel and opening it again reads the list afresh and drops the refusal.
   fireEvent.keyDown(document, { key: "Escape" });
   fireEvent.click(screen.getByTestId(DECK_HISTORY_BUTTON));
   await within(await screen.findByTestId(DECK_HISTORY_PANEL)).findByTestId(deckHistoryRestoreId("v1"), undefined, SLOW);
@@ -906,13 +905,15 @@ const EXEMPT: Record<string, string> = {
   "routes/invite.tsx": FORM,
   "routes/login.tsx": FORM,
   "routes/reset-password.tsx": FORM,
+  "routes/shared-login.tsx": FORM,
   "duos/DuosRoute.tsx": "the co-op rematch offer reads the device's lean and has no picker of its own: Rematch pressed again clears it",
   "daily/NotificationSettings.tsx": "a read's failure (`setLoadError`) and the toggles' `useAct` answer, which each press replaces: no picks beside it",
   "routes/replays.tsx": "the download and open buttons each clear their last failure when pressed, and no pick sits beside them",
   "dungeon/start/StartScreen.tsx": "the refusal is keyed to the Embers and level it was about (R6707000) and goes when either changes, with its own test",
   "game/deckbuilder/DeckEditor.tsx": "a card the deck refused (`refusedCardId`): marks a card, not a send's alert",
   "inbox/InboxPanel.tsx": ACTION,
-  "profile/FacePicker.tsx": ACTION,
+  "jlards/Door.tsx": `Find a match is ${ACTION}`,
+  "collection/FaceTiles.tsx": ACTION,
   "puzzles/BattleScreen.tsx": `Rematch is ${ACTION}; the rest is ${READ}`,
   "puzzles/RushScreen.tsx": READ,
   "replay/OpenedReplay.tsx": READ,

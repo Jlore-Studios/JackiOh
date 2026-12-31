@@ -103,7 +103,6 @@ describe("R923003 the cards the sandbox's tools can name", () => {
     for (const held of hand) expect(named).toContainEqual({ instanceId: held.instanceId, defId: held.defId, side: "you", where: "hand" });
     for (const dead of [...view.you.graveyard, ...view.opponent.graveyard]) expect(ids.has(dead.instanceId)).toBe(true);
     expect(named.filter((entry) => entry.side === "opponent" && entry.where === "hand")).toEqual([]);
-    // Exile is neither destroyed nor removed again.
     for (const gone of view.you.exile) expect(ids.has(gone.instanceId)).toBe(false);
   });
 

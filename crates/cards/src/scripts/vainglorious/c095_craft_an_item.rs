@@ -37,7 +37,7 @@ mod tests {
             assert_eq!(kinds.len(), CRAFT_ITEM_ROWS.len());
             s.answer(pick::mode(&kinds[0]));
             let costs = s.prompt_modes();
-            assert_eq!(costs.len(), CRAFT_ITEM_OFFERS);
+            assert_eq!(costs.len(), CRAFT_ITEM_COSTS.len());
             s.answer(pick::mode(&costs[1]));
             let items = s.prompt_modes();
             assert_eq!(items.len(), CRAFT_ITEM_OFFERS);

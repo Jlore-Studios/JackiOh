@@ -107,7 +107,6 @@ fn r2102000_a_board_the_human_cannot_win_this_turn_lights_nothing() {
     assert!(!lethal_hint(&state, HUMAN, None));
 }
 
-/// R2102000: a clock that has run out stops the search, which lights nothing
 #[test]
 fn r2102000_a_search_the_clock_stops_lights_nothing() {
     let state = board("lethal-hint", PlayerId::P2, &SET_A, false, 6);

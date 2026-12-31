@@ -52,6 +52,8 @@ export type DragLayerProps = {
   onLift?: (plan: DragPlan) => void;
   /** R5705000: a Trade dropped on the Deck that the engine refuses, with its reason; nothing is sent (R3768000). */
   onRefused?: (reason: string) => void;
+  /** Jlore Jlards (JJ9): a play dropped now is queued, so its card stays in the hand and lands nowhere yet. */
+  queuing?: boolean;
 };
 
 type Point = { x: number; y: number };
@@ -642,7 +644,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
           stopDragging(flight, false);
           return;
         }
-        const { view, legal, onInteraction, onAction, onBlocked, onRefused } = latest.current;
+        const { view, legal, onInteraction, onAction, onBlocked, onRefused, queuing } = latest.current;
         const spot = spotAt(flight.plan, event, heldPiles(flight, { x: event.clientX, y: event.clientY }));
         const result = resolveDrop(view, legal, flight.plan, spot);
         const refused = result.action === undefined ? lockedZoneAt(hits(event), flight.plan) : null;
@@ -669,7 +671,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
         }
         if (placed && plan.kind === "play") dragCue("drop");
         if (result.action !== undefined) {
-          const card = plan.kind === "play" && plan.source.on === "hand" ? handCard(view, plan.source.instanceId) : null;
+          const card = plan.kind === "play" && plan.source.on === "hand" && queuing !== true ? handCard(view, plan.source.instanceId) : null;
           if (card !== null) {
             // R658: a play lifted again from its zone lands in that zone, not on the Cry's target.
             const zone = plan.missed?.stage === "playing" ? plan.missed.picked.zone : undefined;

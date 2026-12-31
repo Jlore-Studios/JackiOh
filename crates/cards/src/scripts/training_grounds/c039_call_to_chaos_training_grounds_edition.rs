@@ -384,7 +384,6 @@ mod tests {
             let hand = s.hand(P1);
             assert_eq!(hand.len() as i32, cap);
             assert_eq!(hand.iter().filter(|card| card.def_id == DESIGN).count() as i32, cap - 1);
-            // All of it spent on this card, then Replenish 2 gives back up to 2, never past max.
             let mana = &s.state().players.p1.mana;
             assert_eq!(CHAOS_TG_REFRESH, 2);
             assert_eq!(mana.current, 2.min(mana.max));
@@ -412,7 +411,6 @@ mod tests {
                     assert_eq!(card.cost_override, Some(CARD_PRICE));
                     assert_eq!(cost_of(&s, card), CARD_PRICE);
                 }
-                // 10 mana less this card's 5, then the 2 gained once the cards are in the hand.
                 assert_eq!(s.state().players.p1.mana.current, 10 - CALL_PRICE + 2);
             }
         }
@@ -428,7 +426,6 @@ mod tests {
                     hand.push(json!(VANILLA));
                 }
                 let s = chaos(entry, p1, json!({ "hand": [VANILLA] }));
-                // The Call left the hand and nine cards remain: one room, so only one card was added.
                 assert!(added_to(&s, P1).len() < 2, "{entry}: the full hand burned some");
                 assert_eq!(s.state().players.p1.mana.current, 10 - CALL_PRICE + gained, "{entry}");
             }

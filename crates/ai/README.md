@@ -933,6 +933,9 @@ when no play was unlikely at the rate its other face was played at that tier, `(
 `AI_SWEEP.never_played_odds` (0.05), and is watched otherwise, its reason giving the odds; with no such
 rate (the other face never played, or on fewer than 6 turns) it is banned as before (R8416000). Pass 2's
 filler deals only base faces, so a Radiant face has only its own 24 games to speak for it.
+A card on a hold list (`AI_LAST_RESORT`, `AI_HELD_WHILE_DOOMED`, `AI_HELD_UNSUPPORTED`) is never flagged
+`neverPlayed`, at any strength, face or tier (R10405000): listing a card there also exempts it, so a hold that
+never releases shows only in the hold's own scene tests and in the report's counts. Its other flags stand.
 A player's random deck is `AiDeckOptions::player()`: nothing banned, no gate, and `primed` (R9288000). Its
 first `AI_DECK.primers` cards (`primers_leaning` beside a `lean_set`) are each of another set family, and
 each pick after them draws a set evenly, a primed family weighing `primed_boost` sets until the deck holds
@@ -1093,6 +1096,33 @@ The learned evaluation (#466, #1010) and the policy prior (#1171) are retired (#
 search scores every line and finalist with the hand eval (`evaluate_priced` over `AI_EVAL`) and expands
 each line's moves in `candidate_actions`' order. The crate has no build script, compiles no weights and
 extracts no features (#4702, R4702000). `git show d40d3a45:docs/learned-eval.md` is the record.
+
+## Jlore Jlards (§19.7)
+
+`decide` plays a game of the mode as it plays a duel, buying among its moves. What is the mode's own is
+`src/jlards.rs`, and every call into it stands behind `state.jlards`, so no other game's decisions read it:
+
+- **The score** (R10374000). `evaluate_priced` scores the board with the hand's, library's and graveyard's weights at 0
+  (`mode_weights`) and adds `mode_worth`: each side's Valor, Glory and Prophet and `deck_worth`, what its whole deck
+  gives over the turns left. `card_read` reads a card's mana, Valor, cost and worth when played from the catalog, so a
+  new pool card needs no entry here. While the seat's turn is open, `turn_potential` adds what the mana and Buys left
+  can still do. Unspent mana costs nothing (`unspent_price`).
+- **The shop.** `JlardsPrices::root` prices every pile once a decision, on both faces, by what a copy adds to the deck.
+  The search tries the best `JLARDS_ROOT_BUYS` at its root and `JLARDS_STEP_BUYS` after it (`ranked_buys`), and every
+  Prophet card it can pay for. A lethal line skips a card bought with mana, which goes to the graveyard.
+- **The next hand** (R10374002). `settle_deal` takes the Valor a simulated End turn's deal gave back off.
+- **Hidden cards** (R10374001). `unseen_deck` counts the opponent's deck from its purchases; `determinize` deals it.
+- **Strengths** (R10374003). `decide_jlards(state, seat, options, difficulty)` is the practice game's call:
+  `jlards_tier` holds each strength's budget, style and skill. A purchase's worth strays by `JLARDS_BUY_ERROR` for each
+  point of the style's temperature, so a ladder bot, which calls `decide_styled`, strays with no setting of its own.
+
+`src/jlards_play.rs` plays whole games between two `JlardsPolicy`s (`play_jlards`) for `cargo jackioh jlards-sim`: the
+AI at a strength, a baseline plan (`JlardsPlan`: Resources and Valor alone, no Valor, draft and Prophet cards alone) or
+random play. A policy may name weights of its own (`ai@quick:deck=0.8`), so tuning needs no build. The weights are
+`JLARDS_WEIGHTS`; tune them with the simulation and hold the result in `tests/ai/jlards_gate.rs`.
+
+A decision of Hard took 39 ms on average with buys among its moves, over 200 whole games (146 nodes, 1,200 at most),
+where the duel gate's took 131 to 233 ms on the same machine.
 
 ## Duos (§13.7)
 

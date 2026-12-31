@@ -290,7 +290,6 @@ mod tests {
 
     #[test]
     fn r3996000_the_exile_comes_first_so_a_trap_takes_the_zone_it_freed() {
-        // p1's backrow is full; the Prime exiles one of p1's own Mana Wells and one Trap fits.
         let mut s = scenario(json!({
             "seed": "s004-1-then",
             "p1": {

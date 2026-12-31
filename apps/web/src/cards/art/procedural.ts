@@ -123,6 +123,8 @@ const SET_VARIETY_SALTS: Readonly<Record<string, number>> = {
   battlegrounds: 0x5bd1e995,
   // R503: so no Vainglorious+ card repeats another card's picture.
   vaingloriousplus: 0x165667b1,
+  // §8.20: so no Jlore Jlards card repeats another card's picture.
+  jlorejlards: 0x9e3779b1,
 };
 /**
  * R3572001: the Stinkyscape+ cards whose variety stream is drawn again, by the number of draws it is moved on, because the
@@ -251,6 +253,11 @@ const BATTLEGROUNDS_REDRAWS: Readonly<Record<string, number>> = {
 /** R503, R9689002: the held Puzzle Box cards' redraws, found as the Felinors vs Humans table's are. */
 const PUZZLE_BOX_REDRAWS: Readonly<Record<string, number>> = {
   "puzzlebox-025": 1,
+};
+/** R503, §8.20: the Jlore Jlards cards' redraws, found as the Felinors vs Humans table's are. */
+const JLORE_JLARDS_REDRAWS: Readonly<Record<string, number>> = {
+  "jlorejlards-014": 1,
+  "jlorejlards-026": 1,
 };
 /** What a redraw adds to the salt, per draw it moves. */
 const REDRAW_STEP = 0x9e3779b1;
@@ -1775,7 +1782,9 @@ export function varietySalt(defId: string): number {
               ? BATTLEGROUNDS_REDRAWS
               : Object.hasOwn(PUZZLE_BOX_REDRAWS, defId)
                 ? PUZZLE_BOX_REDRAWS
-                : INFINITE_ASSAULT_REDRAWS;
+                : Object.hasOwn(JLORE_JLARDS_REDRAWS, defId)
+                  ? JLORE_JLARDS_REDRAWS
+                  : INFINITE_ASSAULT_REDRAWS;
   const redraws = Object.hasOwn(table, defId) ? (table[defId] ?? 0) : 0;
   return redraws === 0 ? salt : (salt + Math.imul(redraws, REDRAW_STEP)) >>> 0;
 }

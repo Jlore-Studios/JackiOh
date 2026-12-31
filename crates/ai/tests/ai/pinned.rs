@@ -521,7 +521,6 @@ fn r6833000_duos_pinned_position_decides() {
     );
 }
 
-/// R2575000: a position of ordinary width spends past the old 600 nodes.
 #[test]
 fn r2575000_a_state_of_ordinary_width_spends_past_600_nodes() {
     let at = pinned(IMPROVE_DEV_154);
@@ -608,7 +607,7 @@ fn r9185000_the_x_cost_position_never_falls_back() {
         .chain(&SINGLE_PLAYER_SETS)
         .chain(&HELD_SINGLE_PLAYER_SETS);
     let dealt: Vec<SetName> = sets
-        .filter(|set| **set != SetName::Battlegrounds)
+        .filter(|set| !matches!(set, SetName::Battlegrounds | SetName::JloreJlards))
         .copied()
         .collect();
     let _preview = preview_sets(&dealt);

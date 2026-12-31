@@ -18,8 +18,8 @@
     "def": "classic-082",
     "tier": 1,
     "tribes": ["Beast"],
-    "attack": 1,
-    "health": 3,
+    "attack": 2,
+    "health": 4,
     "text": "When you sell this, get a Sheep Token.",
     "radiantText": "When you sell this, get 2 Sheep Tokens.",
     "rules": [{"on": "sold", "effects": [{"type": "add", "card": "bg-sheep-token"}]}],
@@ -32,7 +32,7 @@
     "tier": 2,
     "tribes": ["Beast"],
     "attack": 4,
-    "health": 5
+    "health": 6
   },
   {
     "id": "bg-direwolf",
@@ -53,7 +53,7 @@
     "tier": 4,
     "tribes": ["Beast"],
     "attack": 4,
-    "health": 4,
+    "health": 7,
     "text": "Death: Resummon the first of your other Units to die.",
     "radiantText": "Death: Resummon the first of your other Units to die, and make it Radiant."
   },
@@ -64,7 +64,7 @@
     "tier": 4,
     "tribes": ["Beast"],
     "attack": 8,
-    "health": 9
+    "health": 10
   },
   {
     "id": "bg-krul",
@@ -72,7 +72,7 @@
     "def": "vainglorious-017",
     "tier": 5,
     "tribes": ["Beast"],
-    "attack": 5,
+    "attack": 6,
     "health": 10
   },
   {
@@ -93,8 +93,8 @@
     "def": "battlegrounds-032",
     "tier": 1,
     "tribes": ["Beast"],
-    "attack": 3,
-    "health": 2,
+    "attack": 2,
+    "health": 4,
     "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
@@ -103,8 +103,8 @@
     "def": "stinkyscapeplus-161",
     "tier": 2,
     "tribes": ["Beast"],
-    "attack": 2,
-    "health": 3,
+    "attack": 3,
+    "health": 4,
     "text": "Start of combat: Summon a copy of this.",
     "radiantText": "Starship Piece\nStart of combat: Summon a copy of this."
   },
@@ -114,8 +114,8 @@
     "def": "stinkyscapeplus-002",
     "tier": 2,
     "tribes": ["Beast"],
-    "attack": 3,
-    "health": 3,
+    "attack": 4,
+    "health": 5,
     "text": "Has +4/+4 while your board is full.",
     "radiantText": "Has +8/+8 while your board is full."
   },
@@ -126,7 +126,7 @@
     "tier": 2,
     "tribes": ["Beast"],
     "attack": 2,
-    "health": 2,
+    "health": 3,
     "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
@@ -146,7 +146,7 @@
     "tier": 3,
     "tribes": ["Beast"],
     "attack": 3,
-    "health": 4,
+    "health": 6,
     "text": "When another of your Beasts dies, gain +2/+2.",
     "radiantText": "When another of your Beasts dies, gain +4/+4."
   },
@@ -157,7 +157,7 @@
     "tier": 3,
     "tribes": ["Beast"],
     "attack": 4,
-    "health": 5,
+    "health": 7,
     "text": "After this destroys a Unit, gain a random combat keyword."
   },
   {
@@ -166,8 +166,8 @@
     "def": "core-009",
     "tier": 3,
     "tribes": ["Beast"],
-    "attack": 3,
-    "health": 9,
+    "attack": 4,
+    "health": 10,
     "text": "Start of combat: All enemy Units attack this.",
     "radiantText": "Armor 1\nStart of combat: All enemy Units attack this."
   },
@@ -179,8 +179,8 @@
     "tribes": ["Beast"],
     "attack": 2,
     "health": 4,
-    "rules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 2, "health": 1}, {"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 1}]}],
-    "radiantRules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 4, "health": 2}, {"type": "buff", "to": {"who": "this"}, "attack": 4, "health": 2}]}]
+    "rules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2}]}],
+    "radiantRules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 4, "health": 4}, {"type": "buff", "to": {"who": "this"}, "attack": 4, "health": 4}]}]
   },
   {
     "id": "bg-carnivorous-cube",
@@ -188,8 +188,8 @@
     "def": "core-022",
     "tier": 5,
     "tribes": ["Beast"],
-    "attack": 4,
-    "health": 6,
+    "attack": 5,
+    "health": 7,
     "text": "Cry: Eat another of your Units.\nDeath: Summon 2 copies of it.",
     "radiantText": "Cry: Eat another of your Units.\nDeath: Fill your board with copies of it.",
     "rules": [{"on": "cry", "target": {}, "effects": [{"type": "eat", "to": {"who": "target"}}]}],
@@ -223,7 +223,7 @@
     "tier": 5,
     "tribes": ["Beast"],
     "attack": 5,
-    "health": 7,
+    "health": 8,
     "text": "After one of your Beasts destroys a Unit, give your Beasts +3/+2.",
     "radiantText": "After one of your Beasts destroys a Unit, give your Beasts +6/+4."
   },
@@ -251,7 +251,7 @@
     "id": "bg-prem-panther",
     "name": "Prem Panther",
     "def": "battlegrounds-080",
-    "tier": 3,
+    "tier": 4,
     "tribes": ["Beast"],
     "attack": 3,
     "health": 5,
@@ -263,8 +263,8 @@
     "def": "battlegrounds-081",
     "tier": 3,
     "tribes": ["Beast"],
-    "attack": 3,
-    "health": 4,
+    "attack": 4,
+    "health": 5,
     "rules": [{"on": "ate", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Beast"}}, "attack": 2, "health": 2}]}],
     "radiantRules": [{"on": "ate", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Beast"}}, "attack": 4, "health": 4}]}]
   },
@@ -274,8 +274,8 @@
     "def": "battlegrounds-082",
     "tier": 5,
     "tribes": ["Beast"],
-    "attack": 3,
-    "health": 6,
+    "attack": 2,
+    "health": 5,
     "extraKeywords": [{"kind": "Flexible"}],
     "rules": [{"on": "shopEnd", "effects": [{"type": "eatInShop", "n": 1}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "eatInShop", "n": 2}]}]

@@ -8,10 +8,12 @@ use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::geometry::BlackHole;
-use crate::state::{BoardPlace, DuosLife, Slumber, StarshipMemory};
-use crate::wire::actions::RevealAt;
+use crate::jlards::{BoughtCard, NextBuy, PileKind};
+use crate::state::{BoardPlace, DuosLife, MarketShop, Slumber, StarshipMemory};
+use crate::wire::actions::{ActionBody, RevealAt};
 use crate::wire::catalog_types::{
-    CardDef, CardElement, CardType, Keyword, KeywordKind, PlayerId, PromptKind, Rarity, Row, Tag, ZoneRef,
+    CardDef, CardElement, CardType, Keyword, KeywordKind, PlayerId, PromptKind, Rarity, Row, Tag, ZoneName,
+    ZoneRef,
 };
 use crate::wire::craft::CraftRecipe;
 use crate::wire::events::{GameEvent, GameResult, Position, SecretChoice, StarscapeReward, TuningChange};
@@ -1702,6 +1704,100 @@ pub struct TradesView {
     pub left: i32,
 }
 
+/// §19.6: Jlore Jlards as the viewer sees it. All of it is public but `you.deck` and `premoves`.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct JlardsView {
+    pub piles: Vec<PileView>,
+    pub you: JlardsSideView,
+    pub opponent: JlardsSideView,
+    /// The Valor that wins.
+    pub goal: i32,
+    /// The Valor each Glory reward is owed at, lowest first.
+    pub thresholds: Vec<i32>,
+    /// On the other player's turn, what the viewer could do had their own just begun: what a premove may queue.
+    /// Absent on their own turn, in setup and once the game is over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub premoves: Option<Vec<ActionBody>>,
+}
+
+/// §19.3: a pile of the shop, priced for the viewer.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct PileView {
+    /// What `buy` names.
+    pub id: String,
+    pub kind: PileKind,
+    pub def_id: String,
+    pub left: i32,
+    /// What a copy costs the viewer now, their discount taken off: mana, or Prophet at a `prophet` pile.
+    pub price: i32,
+    pub radiant_price: i32,
+    /// Locked through this turn; absent on an open pile.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub locked_through: Option<i32>,
+    /// Why the viewer may not buy a copy now; absent when they may.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub reason: Option<String>,
+    /// The same for a Radiant copy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub radiant_reason: Option<String>,
+}
+
+/// §19.6: one player's side of the mode.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct JlardsSideView {
+    pub valor: i32,
+    pub prophet: i32,
+    /// The Buys left this turn; on the other player's turn, those of the next one.
+    pub buys: i32,
+    /// How many of `thresholds` this Valor has ever reached, and how many of their rewards are paid.
+    pub glory: i32,
+    pub glory_paid: i32,
+    /// Every purchase, in order.
+    pub bought: Vec<BoughtCard>,
+    pub next_buy: NextBuy,
+    /// The viewer's own deck, wherever its cards are; absent on the opponent's side.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub deck: Option<Vec<JlardsDeckCard>>,
+}
+
+/// §19.6: the copies of one card, on one face, in one zone.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct JlardsDeckCard {
+    pub def_id: String,
+    pub radiant: bool,
+    pub zone: ZoneName,
+    pub count: i32,
+}
+
 /// R1853000–R1853003, R2250002, §10.8: the open Marketplace's lots offered to the viewer; which buys are
 /// offered is `legal_actions`' answer.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -1754,6 +1850,18 @@ pub struct MarketOfferView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub card: Option<CardView>,
+    /// R10343017: the shop whose contract it is, the page the client draws it on; absent on a lot a card adds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub shop: Option<MarketShop>,
+    /// R10343019: what it asks in Radiant mode, whose buy adds it Radiant; absent where it has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub radiant_price: Option<i32>,
+    /// R10343019: `reason`, for its Radiant buy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub radiant_reason: Option<String>,
     /// Why the viewer may not buy it now, only while they may act and `legal_actions` lists no `marketBuy` of
     /// it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1912,6 +2020,10 @@ pub struct PlayerView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub marketplace: Option<MarketplaceView>,
+    /// Jlore Jlards (§19.6): the shop, both sides' counts and the viewer's own deck; absent in every other game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub jlards: Option<JlardsView>,
     /// R3554000: the open Black Hole, on both seats. Absent while none is open (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -1921,8 +2033,8 @@ pub struct PlayerView {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub slashed_lane: Option<i32>,
     /// R3777001: each unreadable card one of the viewer's actions names as a declared target, with its back's
-    /// zone for a client to light; the id is `legalActions`' own (R177). Only the viewer's own (CLAUDE.md
-    /// rule 7).
+    /// zone for a client to light; the id is `legalActions`' own (R177) or a premove's (R10370006). Only the
+    /// viewer's own (CLAUDE.md rule 7).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hidden_targets: Option<Vec<HiddenTargetView>>,

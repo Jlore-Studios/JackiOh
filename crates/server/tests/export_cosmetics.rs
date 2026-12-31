@@ -151,7 +151,6 @@ fn render_level_picks() -> String {
                 .filter(|art| art.card.as_deref() == Some(card))
                 .map(|art| Some(FullArtPick::Id(art.id.clone()))),
         );
-        // A retired full art of another card names nothing on this one.
         let other = cosmetics.iter().filter(is_full_art).find(|art| {
             art.card.as_deref().is_some_and(|owner| owner != card) && art.rarity == CosmeticRarity::Mythic
         });

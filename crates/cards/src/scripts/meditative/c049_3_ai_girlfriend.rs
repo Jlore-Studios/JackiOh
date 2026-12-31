@@ -192,7 +192,6 @@ mod tests {
 
                 s.start_turn();
 
-                // The first attacker's 3 destroys it: the second never attacks.
                 assert_eq!(forced(&s).len(), 1);
                 assert!(s.unit(P1, 1).is_none());
             }
@@ -362,7 +361,6 @@ mod tests {
                         },
                     }));
                     s.play(GIRLFRIEND, json!({ "zone": 1 }));
-                    // No open unit zone: it stays a backrow card, and the kept guard finds no target.
                     let back = s.backrow(P1, 1).expect("in the backrow");
                     assert_eq!(back.def_id, GIRLFRIEND);
                     s.start_turn();

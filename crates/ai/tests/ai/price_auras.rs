@@ -220,7 +220,6 @@ fn r9125000_a_waiting_trickster_discount_counts_until_spent() {
 #[test]
 fn r9125000_a_cheapened_trap_is_still_played_the_same_turn() {
     for seed in 0..3 {
-        // One crystal: only the discount pays for the Tesla.
         let state = table(json!({ "hand": [TRICKSTER, TESLA], "mana": 1 }), json!({}));
         let (plays, ..) = turn(&state, seed);
         assert_eq!(plays, [TRICKSTER, TESLA], "seed {seed}");
@@ -272,7 +271,6 @@ fn r9125000_a_sleeping_source_adds_nothing() {
         assert_eq!(term(&state, AI), 0.0, "{source} buried");
     }
 
-    // Toe Cracker set face-down by its Cloaked, seen from either side.
     let state = table(
         json!({ "hand": [CRACKER, TWO_TRAP] }),
         json!({ "hand": [SPELL_1] }),
@@ -386,7 +384,6 @@ fn r9125000_a_threshold_reads_the_price_log_2_utility_left() {
 
 #[test]
 fn r9125000_a_reply_that_kills_the_source_keeps_no_credit() {
-    // The enemy's 4/4s kill the Core, the seat's only Unit, which it must attack first.
     let own = json!({ "hand": [SPELL_3], "mana": 0, "field": [{ "def": CORE_IA }] });
     let mut state = table(own, json!({ "field": [VANILLA, VANILLA] }));
     let core = top_unit(&mut state, AI);

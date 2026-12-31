@@ -740,7 +740,6 @@ describe("R654 public statistics route", () => {
     await screen.findByText("AlphaPlayer", undefined, SLOW);
     expect(screen.getByTestId(statsTestid.playersPager)).toHaveTextContent("Page 1");
 
-    // A new search starts again at page 1.
     await user.click(screen.getByTestId(statsTestid.playersNext));
     await screen.findByText("GammaPlayer", undefined, SLOW);
     fireEvent.change(screen.getByPlaceholderText("Search player by username…"), { target: { value: "alp" } });
@@ -801,7 +800,6 @@ describe("R654 public statistics route", () => {
     await screen.findByText("AlphaPlayer", undefined, SLOW);
     expect(screen.getByTestId(statsTestid.playersPager)).toHaveTextContent("Page 1");
 
-    // A new search starts again at page 1, with no cursor.
     await user.click(screen.getByTestId(statsTestid.playersNext));
     await screen.findByText("GammaPlayer", undefined, SLOW);
     fireEvent.change(screen.getByPlaceholderText("Search player by username…"), { target: { value: "alp" } });
@@ -1111,11 +1109,9 @@ describe("R654 public statistics route", () => {
       expect(control).toHaveAttribute("aria-pressed");
       expect(control.firstElementChild).toHaveClass("stats-switch__track");
     }
-    // A trait is a filter chip.
     for (const chip of screen.getAllByTestId(statsTestid.traitToggle)) expect(chip).toHaveClass("stats-chip");
     // The sort direction is a plain button with the secondary role (buttons.css), not a link.
     expect(screen.getByTestId(statsTestid.sortDir)).not.toHaveClass("link-button");
-    // The view tabs are a tablist's tabs.
     for (const tab of screen.getAllByRole("tab")) expect(tab).not.toHaveClass("segmented__item");
   });
 });
@@ -1211,7 +1207,6 @@ describe("R377 public statistics match type", () => {
     const adjusted = within(table).getAllByTestId(statsTestid.adjustedCell).map((cell) => cell.textContent);
     expect(adjusted).toEqual(["56.1%", "53.4%", "—"]);
 
-    // The raw win rate is still a column, and sorting by it puts Spark Pup back on top.
     await user.click(within(table).getByRole("columnheader", { name: /^Win rate/ }));
     expect(order()).toEqual(["core-001", "core-003", "core-002"]);
   });
@@ -1328,7 +1323,6 @@ describe("R377 public statistics match type", () => {
       [...table.querySelectorAll("tbody tr")].map((row) => row.getAttribute("data-card-id"));
     const shownTiers = (): (string | null)[] =>
       within(table).getAllByTestId(statsTestid.tierCell).map((cell) => cell.textContent);
-    // The default order is still the adjusted rate's.
     expect(order()).toEqual(["core-003", "core-001", "core-002"]);
     expect(shownTiers()).toEqual(["A", "S", "—"]);
 
@@ -1440,7 +1434,6 @@ describe("R377 public statistics match type", () => {
     clearReadCache();
     asDev();
 
-    // A card of the tier with no range shows none and sorts after those with one, either way.
     serve(
       MOCK_CARD_STATS_PROVISIONAL.cards.map((card) => ({
         ...card,
@@ -1490,7 +1483,6 @@ describe("R377 public statistics match type", () => {
     const row = (id: string): HTMLElement => table.querySelector<HTMLElement>(`tbody tr[data-card-id="${id}"]`)!;
     const shown = (scope: HTMLElement, testid: string): (string | null)[] =>
       within(scope).queryAllByTestId(testid).map((range) => range.textContent);
-    // Adjusted to a tenth of a point, Win rate to a whole point.
     expect(shown(row("core-001"), statsTestid.adjustedRange)).toEqual(["44.5–62.3%"]);
     expect(shown(row("core-001"), statsTestid.winRateRange)).toEqual(["46–72%"]);
     expect(shown(row("core-002"), statsTestid.adjustedRange)).toEqual([]);
@@ -1970,7 +1962,6 @@ describe("the card drill-down dialog", () => {
     fireEvent.click(row);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(new URLSearchParams(window.location.search).get("card")).toBe("core-001");
-    // A filter changed under the open breakdown replaces the address, over the entry Back is held by.
     fireEvent.change(screen.getByTestId(statsTestid.searchInput), { target: { value: "Spark" } });
     expect(new URLSearchParams(window.location.search).get("search")).toBe("Spark");
 
@@ -2637,13 +2628,11 @@ describe("R1973002 R3324000 the patch tabs", () => {
     expect(document.body.textContent).not.toContain("300");
     expect(document.body.textContent).not.toContain("1,200");
 
-    // The Sets tab says the same and reads no sets.
     const asked = requested("/api/stats/cards").length;
     await user.click(screen.getByTestId(statsTestid.tabSets));
     expect(screen.getByTestId(statsTestid.patchCollecting)).toHaveTextContent("Data for patch 0.7.0 is still being collected at this time.");
     expect(screen.queryByTestId(statsTestid.setsTable)).toBeNull();
     expect(requested("/api/stats/cards")).toHaveLength(asked);
-    // The Players tab is no patch's.
     await user.click(screen.getByTestId(statsTestid.tabPlayers));
     expect(screen.queryByTestId(statsTestid.patchCollecting)).toBeNull();
 
@@ -2655,7 +2644,6 @@ describe("R1973002 R3324000 the patch tabs", () => {
     await waitFor(() => expect(window.location.search).toBe("?patch=0.6.0"), SLOW);
     expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByTestId(statsTestid.patchCollecting)).toBeNull();
-    // The newest patch's tab still says it is collecting.
     expect(tabs().texts[0]).toBe("0.7.0Collecting data");
   });
 
@@ -2764,7 +2752,6 @@ describe("R4677000 R4677001 the patch search, and older patches for dev accounts
     expect(options[0]).toHaveAttribute("aria-current", "true");
     expect(options.slice(1).every((option) => !option.hasAttribute("aria-current"))).toBe(true);
     expect(within(dialog).getByTestId(statsTestid.patchSearchInput)).toHaveFocus();
-    // Escape closes it, and the patch is unchanged.
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Find a patch" })).toBeNull(), SLOW);
     expect(window.location.search).toBe("");
@@ -2857,7 +2844,6 @@ describe("R4677000 R4677001 the patch search, and older patches for dev accounts
     let dialog = await openSearch(user);
     const devs = within(dialog).getByTestId(statsTestid.patchSearchDevs);
     expect(devs).toHaveTextContent("Older patches are for dev accounts.");
-    // The line comes after every patch, and no patch the server refuses is listed.
     const options = within(dialog).getAllByTestId(statsTestid.patchSearchOption);
     expect(options.at(-1)!.compareDocumentPosition(devs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(lines(dialog).names).not.toContain("0.4");
@@ -2883,10 +2869,8 @@ describe("R4677000 R4677001 the patch search, and older patches for dev accounts
     expect(refused).toHaveTextContent("Older patches are for dev accounts.");
     await waitFor(() => expect(window.location.search).toBe(""), SLOW);
     expect(requested("/api/stats/cards").at(-1)?.searchParams.get("patch")).toBeNull();
-    // The current patch is shown, collecting its data, and nothing says the page failed.
     expect(await screen.findByTestId(statsTestid.patchCollecting, undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByText("The card statistics didn't load.")).toBeNull();
-    // Choosing a patch leaves the line behind.
     await user.click(screen.getByTestId(statsTestid.patchPrevious));
     await waitFor(() => expect(window.location.search).toBe("?patch=0.6.1"), SLOW);
     expect(screen.queryByTestId(statsTestid.patchRefused)).toBeNull();
@@ -2942,7 +2926,6 @@ describe("R3324001 the current patch", () => {
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     const current = screen.getByTestId(statsTestid.currentPatch);
     await waitFor(() => expect(current).toHaveTextContent("Current patch 0.6.0b"), SLOW);
-    // It stands in the header, beside the page's one title, outside the title itself.
     expect(screen.getByRole("banner")).toContainElement(current);
     expectOnePageTitle("Statistics");
   });
@@ -2995,7 +2978,6 @@ describe("R3838000 the Statistics page's Show card text button", () => {
     expect(pup()).toHaveAttribute("data-full-art", "true");
     const toggle = screen.getByTestId(cardTextTestid.toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "false");
-    // It stands in the header, beside the current patch.
     expect(screen.getByRole("banner")).toContainElement(toggle);
 
     await user.click(toggle);
@@ -3122,7 +3104,6 @@ describe("R3887000 the Statistics page's Plain text button", () => {
       const button = item.querySelector("button.stats-grid-card--plain");
       expect(button).not.toBeNull();
       expect(within(button as HTMLElement).getByTestId(statsTestid.plainCard)).toHaveAttribute("data-card-id", item.getAttribute("data-card-id"));
-      // The figures stay under it.
       expect(item.querySelector("dl.stats-grid-figures")).not.toBeNull();
     }
     expect(grid).toHaveClass("stats-grid--plain");
@@ -3142,7 +3123,6 @@ describe("R3887000 the Statistics page's Plain text button", () => {
     const toggle = screen.getByTestId(statsTestid.plainTextToggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(within(table).getAllByTestId(statsTestid.plainCard).length).toBeGreaterThan(0);
-    // Show card text is its own button, with its own key.
     expect(screen.getByTestId(cardTextTestid.toggle)).toHaveAttribute("aria-pressed", "false");
 
     await user.click(toggle);
@@ -3311,7 +3291,6 @@ describe("R6984000 a refused Show card text or Plain text says so, with Try agai
     expect(isCardTextUnsaved()).toBe(false);
     expect(screen.queryByRole("status")).toBeNull();
     expect(toggle).toHaveAttribute("aria-pressed", "true");
-    // A reload restores the kept choice.
     unmount();
     at("/stats");
     render(<StatsRoute />);
@@ -3355,7 +3334,6 @@ describe("R6984000 a refused Show card text or Plain text says so, with Try agai
     expect(isPlainTextUnsaved()).toBe(false);
     expect(screen.queryByRole("status")).toBeNull();
     expect(toggle).toHaveAttribute("aria-pressed", "true");
-    // A reload restores the kept choice.
     unmount();
     at("/stats");
     render(<StatsRoute />);
@@ -4316,7 +4294,6 @@ describe("R4673000 R4673001 the Face control", () => {
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     await openAdvanced();
 
-    // One group named Face in Advanced, its buttons' words alone.
     const group = screen.getByRole("group", { name: "Face" });
     expect(screen.getByTestId(statsTestid.advancedPanel)).toContainElement(group);
     expect(within(group).getAllByRole("button")).toEqual(faceButtons());
@@ -4419,7 +4396,6 @@ describe("R4673000 R4673001 the Face control", () => {
     expect(within(row("core-001")).getByTestId(statsTestid.tierFit)).toHaveTextContent("100%");
     expect(within(row("core-001")).getByTestId(statsTestid.adjustedRange)).toHaveTextContent("56.0–60.0%");
 
-    // The sort by tier follows the face's tiers.
     fireEvent.click(tierHeader());
     expect(order()).toEqual(["core-003", "core-001", "core-002"]);
     fireEvent.click(tierHeader());
@@ -4519,7 +4495,6 @@ describe("R4673000 R4673001 the Face control", () => {
     expect(line(modal)).toEqual(["49.5%", "not enough games", "Radiant gap not enough games"]);
     close();
 
-    // A server that sends no faces draws no table.
     modal = await open("core-002");
     fireEvent.click(within(modal).getByTestId(statsTestid.extendedToggle));
     expect(within(modal).queryByTestId(statsTestid.drillDownFaceLine)).toBeNull();
@@ -4785,7 +4760,6 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(within(panel).getByTestId(statsTestid.rangesToggle)).toBeInTheDocument();
     expect(within(panel).getByTestId(statsTestid.plainTextToggle)).toBeInTheDocument();
 
-    // The patch and face stay the page's, in the address and on the other tabs.
     expect(address().get("patch")).toBe("0.1.0");
     expect(address().get("face")).toBe("radiant");
     fireEvent.click(screen.getByTestId(statsTestid.tabCards));
@@ -4896,7 +4870,6 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     await waitFor(() => expect(address().get("dir")).toBe("asc"), SLOW);
     expect(rowsOf(table).ids).toEqual([...highestFirst].reverse().concat("no-such-card"));
 
-    // The Sort select sets the same sort, highest first, from another column.
     fireEvent.change(screen.getByTestId(statsTestid.sortSelect), { target: { value: "name" } });
     await waitFor(() => expect(address().get("sort")).toBe("name"), SLOW);
     fireEvent.change(screen.getByTestId(statsTestid.sortSelect), { target: { value: "aiCompetence" } });
@@ -4996,7 +4969,6 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(iterationHeader()).toHaveAttribute("aria-sort", "descending");
     expect(order(table)).toEqual(["core-003", "core-001", "core-002"]);
 
-    // Cards omits Iteration and shows Adjusted in the retained direction without replacing the address.
     fireEvent.click(screen.getByTestId(statsTestid.tabCards));
     const cards = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("adjustedWinRate");
@@ -5123,7 +5095,6 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
     const select = screen.getByTestId(statsTestid.sortSelect);
-    // The first press sorts newest first, the next oldest first.
     fireEvent.click(within(table).getByRole("columnheader", { name: /^Since/ }));
     expect(within(table).getByRole("columnheader", { name: /^Since/ })).toHaveAttribute("aria-sort", "descending");
     expect(select).toHaveValue("date");
@@ -5753,7 +5724,6 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     await waitFor(() => expect(address().get("dir")).toBe("asc"), SLOW);
     expect(address().get("sort")).toBe("decisiveness");
 
-    // The Grid shows it after Adjusted, in the same order.
     fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
     const grid = await screen.findByTestId(statsTestid.runningGrid, undefined, SLOW);
     const first = grid.querySelector<HTMLElement>("li")!;
@@ -5857,7 +5827,6 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     fireEvent.click(decisiveness);
     expect(decisiveness).toHaveAttribute("aria-sort", "descending");
     expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("decisiveness");
-    // No drill-down opens and the legend stays.
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByTestId(statsTestid.runningLegend).textContent).toBe(legendBefore);
   });
@@ -5966,13 +5935,11 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
       expect(rowsOf(table).ids.toSorted(), view).toEqual([...RUNNING_DECK, "core-t-rush", "core-t-sheep"]);
       expect(tip()).toBe(decisivenessTip("±13.7%"));
       fireEvent.click(screen.getByTestId(statsTestid.tokensOnly));
-      // Each token on its live play version, with its own figures.
       expect(rowsOf(table).ids.toSorted(), view).toEqual(["core-t-rush", "core-t-sheep"]);
       expect(rowsOf(table).cells.map((cells) => cells.slice(1, 5))).toEqual([
         ["Sheep Token", "40", "A", "53.3%"],
         ["Rush Token", "55", "B", "52.1%"],
       ]);
-      // The header names the token rows' typical Decisiveness.
       expect(tip()).toBe(decisivenessTip("±20.0%"));
       await waitFor(() => expect(address().get("tokens")).toBe("only"), SLOW);
     }
@@ -5981,7 +5948,6 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     const versions = await screen.findByTestId(statsTestid.versionsTable, undefined, SLOW);
     const versionIds = (): (string | null)[] =>
       [...versions.querySelectorAll("tbody tr")].map((row) => row.getAttribute("data-version-id")).toSorted();
-    // Every play version of each token listed, its closed one included.
     const TOKEN_IDS = ["core-t-rush~v0.0.1", "core-t-rush~v0.1.0", "core-t-sheep~v0.1.5"];
     expect(versionIds()).toEqual(TOKEN_IDS);
     fireEvent.click(screen.getByTestId(statsTestid.tokensHide));
@@ -6139,7 +6105,6 @@ describe("R4676000 R4676001 Extended statistics", () => {
     expect(within(panel).queryByTestId(statsTestid.extendedChoices)).toBeNull();
     expect(window.location.search).toContain("extended=faces");
 
-    // Pressed again, the details come back and the address forgets the panel.
     fireEvent.click(button);
     expect(within(modal).queryByTestId(statsTestid.extendedPanel)).toBeNull();
     expect(within(modal).getByText("Win rate by turn played")).toBeInTheDocument();
@@ -6165,7 +6130,6 @@ describe("R4676000 R4676001 Extended statistics", () => {
     const shared = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
     await within(shared).findByTestId(statsTestid.drillDownFaceLine, undefined, SLOW);
     expect(within(shared).getByTestId(statsTestid.extendedFacesTab)).toHaveAttribute("aria-pressed", "true");
-    // With the ranges shown, each face's range sits under its Adjusted.
     expect(within(shared).getAllByTestId(statsTestid.adjustedRange)).toHaveLength(2);
   });
 
@@ -6348,7 +6312,6 @@ describe("R4679000 R4679001 Extended statistics' Outputs", () => {
     at("/stats?card=meditative-097");
     render(<StatsRoute />);
     const modal = await openModal();
-    // A card with no choice opens the panel on its first section, Outputs, before Radiant vs normal.
     fireEvent.click(toggle(modal));
     const panel = within(modal).getByTestId(statsTestid.extendedPanel);
     expect(within(panel).getByTestId(statsTestid.extendedOutputsTab)).toHaveAttribute("aria-pressed", "true");
@@ -6378,7 +6341,6 @@ describe("R4679000 R4679001 Extended statistics' Outputs", () => {
     expect(within(panel).queryByTestId(statsTestid.adjustedRange)).toBeNull();
     cleanup();
 
-    // With the ranges shown, the row that reads a rate shows its range under it.
     at("/stats?card=meditative-097&extended=outputs&ranges=1");
     render(<StatsRoute />);
     const ranged = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
@@ -6386,7 +6348,6 @@ describe("R4679000 R4679001 Extended statistics' Outputs", () => {
     expect(within(ranged).getAllByTestId(statsTestid.adjustedRange)).toHaveLength(1);
     cleanup();
 
-    // A card that offers nothing shows neither Offered nor Pick rate.
     at("/stats?card=classicplus-012&extended=outputs");
     render(<StatsRoute />);
     const pancakes = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
@@ -6398,7 +6359,6 @@ describe("R4679000 R4679001 Extended statistics' Outputs", () => {
 
   it("R4679001 the segment shows for a card whose text names a token with none recorded, and not for a card with neither", async () => {
     serve();
-    // Call to Chaos names its Chaos Golem and Rush Token, and nothing it made was recorded.
     at("/stats?card=core-095&extended=outputs");
     render(<StatsRoute />);
     const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
@@ -6442,12 +6402,10 @@ describe("R4679000 R4679001 Extended statistics' Outputs", () => {
       // The row went with the panel: the focus is on the toggle, inside the dialog.
       expect(toggle(opened)).toHaveFocus();
     };
-    // A click on a row.
     fireEvent.click(toggle(modal));
     await opensSchool((row) => fireEvent.click(row));
     cleanup();
 
-    // Enter on a row.
     at("/stats?card=meditative-097&extended=outputs");
     render(<StatsRoute />);
     await opensSchool((row) => fireEvent.keyDown(row, { key: "Enter" }));
@@ -6712,7 +6670,6 @@ describe("R4707001 R4707002 Extended statistics' rolled outcomes", () => {
     expect(window.location.search).toContain("extended=outcomes");
     expect(coins).toHaveAttribute("data-kind", "coin");
     expect(coins!.querySelector("caption")).toHaveTextContent("Coin flips");
-    // No outputs table and no empty line beside the flips.
     expect(within(panel).queryByTestId(statsTestid.extendedOutputs)).toBeNull();
     expect(panel).not.toHaveTextContent("No outputs recorded yet.");
     // Expected comes right before Share.
@@ -6723,13 +6680,11 @@ describe("R4707001 R4707002 Extended statistics' rolled outcomes", () => {
     expect(within(rows[0]!).getByTestId(statsTestid.extendedTier)).toHaveTextContent("A");
     expect(cells(rows[2]!).slice(0, 3)).toEqual(["6 of 6 heads", "1.6%", "2.0%"]);
     expect(rows[2]).toHaveTextContent("not enough games");
-    // A row opens nothing.
     expect(rows[0]).not.toHaveAttribute("role");
     expect(rows[0]).not.toHaveAttribute("tabindex");
     expect(within(panel).queryByTestId(statsTestid.adjustedRange)).toBeNull();
     cleanup();
 
-    // With the ranges shown, each row that reads a rate shows its range under it.
     at("/stats?card=core-004&extended=outcomes&ranges=1");
     render(<StatsRoute />);
     const ranged = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
@@ -6737,7 +6692,6 @@ describe("R4707001 R4707002 Extended statistics' rolled outcomes", () => {
     expect(within(ranged).getAllByTestId(statsTestid.adjustedRange)).toHaveLength(2);
     cleanup();
 
-    // An older server sends no rolled outcomes, and Gary has no Outcomes segment.
     clearReadCache();
     asDev();
     serve(true);
@@ -6763,7 +6717,6 @@ describe("R4707001 R4707002 Extended statistics' rolled outcomes", () => {
     expect(within(panel).getByTestId(statsTestid.extendedOutputsTab).nextElementSibling).toBe(outcomesTab);
     expect(outcomesTab.nextElementSibling).toBe(within(panel).getByTestId(statsTestid.extendedFacesTab));
     expect(outcomesTab).toHaveTextContent("Outcomes");
-    // Pressing Outcomes shows the rolled tables alone and writes it to the address.
     fireEvent.click(outcomesTab);
     const [effects, ...more] = await rolledTables(panel);
     expect(more).toHaveLength(0);
@@ -7252,11 +7205,9 @@ describe("R7324000 R7324001 a player's page, a dev account's Advanced and AI com
     for (const id of [statsTestid.rangesToggle, statsTestid.plainTextToggle, statsTestid.columnDecisiveness, statsTestid.columnWinRate, statsTestid.gamesPanel, statsTestid.fetchLive]) {
       expect(within(panel).getByTestId(id), id).toBeInTheDocument();
     }
-    // Every trait is there to press, in a row that wraps.
     expect(within(panel).getAllByTestId(statsTestid.traitToggle).length).toBeGreaterThan(0);
     expect(within(panel).getByTestId(statsTestid.traitsRow).querySelector(".stats-chips")).not.toBeNull();
 
-    // Decisiveness and Win rate each go with their switch.
     await user.click(screen.getByTestId(statsTestid.columnWinRate));
     expect(headersOf(screen.getByTestId(statsTestid.cardsTable))).not.toContain("Win rate");
     await user.click(toggle);

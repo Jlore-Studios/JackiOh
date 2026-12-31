@@ -134,7 +134,6 @@ fn r865_redact_blanks_an_in_flight_secret_play() {
     assert_eq!(redacted.work.len(), 1);
     let run = run_of(&redacted.work[0].resume).expect("a play run");
     assert!(run.modes.is_empty());
-    // The seat's own in-flight play keeps its modes.
     let mut own = state.clone();
     if let Some(item) = own.work.first_mut() {
         item.resume.data.insert(

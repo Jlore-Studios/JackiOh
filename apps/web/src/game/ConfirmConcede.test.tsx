@@ -97,7 +97,6 @@ describe("ConfirmConcede on its own", () => {
     const scrim = container.querySelector(".dialog-scrim");
     if (scrim === null) throw new Error("no scrim");
     fireEvent.click(scrim);
-    // A click inside the panel is not a click outside it.
     fireEvent.click(screen.getByTestId("concede-dialog"));
     expect(onCancel).toHaveBeenCalledTimes(4);
     expect(onConfirm).not.toHaveBeenCalled();

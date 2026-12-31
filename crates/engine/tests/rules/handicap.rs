@@ -1019,7 +1019,6 @@ mod r182_the_opening_hand_under_a_handicap {
             player_input(P2, ActionBody::Mulligan { keep: keep.clone() }),
         );
         let after = ids(&state.players.p2.hand);
-        // p1's turn has begun: p2's hand is its redrawn opening hand.
         assert_eq!(state.active, P1);
         assert_eq!(after.len(), 5);
         assert!(after.contains(&keep[0]));
@@ -1264,13 +1263,11 @@ mod r183_extra_draws_per_turn {
         let hand = ids(&first.state.players.p2.hand);
         let library = ids(&first.state.players.p2.library);
 
-        // Resubmitted (same nonce), it changes nothing.
         let repeated = reduce(&first.state, &answer);
         assert!(repeated.error.is_none());
         assert_eq!(ids(&repeated.state.players.p2.hand), hand);
         assert_eq!(ids(&repeated.state.players.p2.library), library);
 
-        // A new answer to the closed prompt fails.
         let second = reduce(
             &first.state,
             &Action {
@@ -1634,7 +1631,6 @@ mod r290_the_tutorial_handicap_ai_tutorial {
         assert_eq!(round_trip(&state).players.p2.handicap, Some(AI_TUTORIAL));
         assert_eq!(hash_state(&round_trip(&state)), hash_state(&state));
 
-        // Neither setup nor mulligans reset it; both seats' views show it.
         let begun = started("r290-create", Some(on_p2(AI_TUTORIAL)), None);
         assert_eq!(begun.players.p2.hero.health, tutorial_health());
         assert_eq!(begun.players.p1.hero.health, HERO_HEALTH);
@@ -1994,7 +1990,6 @@ mod r290_the_tutorial_handicap_ai_tutorial {
         assert!(alive.result.is_none());
         assert_eq!(alive.active, P2);
 
-        // The same hit leaves a human's hero at 10.
         let mut human = started("r290-death", None, None);
         human.players.p2.library = vec![];
         human.players.p2.fatigue_count = tutorial_health() - 1;
@@ -2458,7 +2453,6 @@ mod r3582000_fewer_opening_cards_and_draw_every {
         let returned = ids(&state.players.p2.hand);
         assert_eq!(returned.len(), size);
         state = act(&state, player_input(P2, ActionBody::Mulligan { keep: vec![] }));
-        // p1's turn has begun: p2's hand is its redrawn opening hand.
         assert_eq!(state.active, P1);
         let after = ids(&state.players.p2.hand);
         assert_eq!(after.len(), size);
@@ -2504,7 +2498,6 @@ mod r3582000_fewer_opening_cards_and_draw_every {
             turn_draws(state.clone(), P2, 6),
             [(1, 0), (2, 1), (3, 0), (4, 1), (5, 0), (6, 1)]
         );
-        // The other seat draws every turn.
         assert!(
             turn_draws(state, P1, 5)
                 .iter()

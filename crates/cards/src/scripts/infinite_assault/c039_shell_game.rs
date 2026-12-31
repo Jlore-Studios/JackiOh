@@ -84,7 +84,6 @@ mod tests {
                 "shell-cap",
                 json!([FIGMENT, FIGMENT, FIGMENT, FIGMENT]),
             );
-            // Its own Figment makes five; the draw stops at three.
             assert_eq!(s.hand(P1).len(), before + 2, "played one, drew three");
         }
     }

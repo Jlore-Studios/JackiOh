@@ -10,18 +10,20 @@ import { t, useLocale } from "../i18n/i18n.ts";
 import { augmentText } from "./augmentText.ts";
 import { AugmentIcon, augmentTierWord } from "./bgIcons.tsx";
 import { bgContent } from "./content.ts";
+import { ShopClock } from "./ShopClock.tsx";
 import { useShop } from "./shop/table.ts";
 import { bgTestid } from "./testids.ts";
 
 export function AugmentPick({ offer, onClose }: { offer: BgOfferView; onClose: () => void }): ReactElement {
   useLocale();
-  const { send, refused, view } = useShop();
+  const { send, refused, view, deadline } = useShop();
   const { augments } = bgContent();
   // An option not yet swapped that cannot be has nothing left to swap to, and then neither has any other.
   const exhausted = offer.options.some((_, index) => offer.swapped[index] === false && offer.swappable[index] === false);
   return (
     <Dialog
       role="dialog"
+      header={<ShopClock deadline={deadline} />}
       title={t("Pick an augment")}
       description={
         exhausted

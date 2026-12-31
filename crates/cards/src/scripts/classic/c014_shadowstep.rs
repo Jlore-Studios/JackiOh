@@ -428,7 +428,6 @@ mod tests {
             assert_eq!(s.card(&menace).cost_override, Some(1));
         }
 
-        /// R4395000.
         #[test]
         fn r4395000_a_field_spell_of_yours_destroyed_alone_leaves_it_set() {
             let mut s = datacenter();

@@ -156,8 +156,8 @@ fn ours(content: &BgContent) -> Vec<String> {
 
 #[test]
 fn r9251000_reborn_saintess_and_reanimator_use_the_entrys_numbers() {
-    // Printed 3/1 (Radiant 6/2), here 2/1.
-    let cat = |radiant: bool, stats: i32| ("felinorsvshumans-084".to_string(), radiant, stats, stats / 2);
+    // Printed 3/1 (Radiant 6/2), here 2/2.
+    let cat = |radiant: bool, stats: i32| ("felinorsvshumans-084".to_string(), radiant, stats, stats);
     for (name, card) in [(CAT, cat(false, 2)), ("*bg-felinorsvshumans-084", cat(true, 4))] {
         let fought = against(&[name], 9);
         assert_eq!(
@@ -168,13 +168,13 @@ fn r9251000_reborn_saintess_and_reanimator_use_the_entrys_numbers() {
         assert!(fought.result.attacks > 1, "it came back and fought");
     }
 
-    // Duplicating Felinors prints 3/4 and is a 1/2 here.
+    // Duplicating Felinors prints 3/4 and is a 2/2 here.
     let doubled = "core-012";
     let fought = against(&["bg-duplicating-felinors", REANIMATOR], 900);
     assert_eq!(fought.summoned(doubled), 1);
-    assert_eq!(fought.stood(doubled), [(doubled.to_string(), false, 1, 2)]);
+    assert_eq!(fought.stood(doubled), [(doubled.to_string(), false, 2, 2)]);
 
-    // Her Death makes Steven, 4/2, Radiant: 8/4.
+    // Her Death makes Steven, 4/3, Radiant: 8/6.
     let steven = "traininggrounds-001";
     let mut radiant = false;
     for seed in 0..SEEDS {
@@ -186,7 +186,7 @@ fn r9251000_reborn_saintess_and_reanimator_use_the_entrys_numbers() {
         );
         for unit in fought.stood(steven) {
             assert!(
-                [(false, 4, 2), (true, 8, 4)].contains(&(unit.1, unit.2, unit.3)),
+                [(false, 4, 3), (true, 8, 6)].contains(&(unit.1, unit.2, unit.3)),
                 "{unit:?}"
             );
             radiant |= unit.1;
@@ -214,7 +214,7 @@ fn r9251000_a_death_as_the_board_is_made_ends_no_combat() {
         assert!(fought.boards.iter().all(|state| state.result.is_none()));
         assert_eq!(fought.result.end, CombatEnd::Wiped);
         let steven = &fought.at(0)[0];
-        assert_eq!((steven.2, steven.3), (3, 1), "its 4/2 less the aura's 1");
+        assert_eq!((steven.2, steven.3), (3, 2), "its 4/3 less the aura's 1");
     }
 }
 
@@ -229,12 +229,12 @@ fn r9251001_a_fiender_and_a_chamber_are_felinors_in_combat() {
         1,
     );
     let stats: Vec<(i32, i32)> = fought.at(0).into_iter().map(|unit| (unit.2, unit.3)).collect();
-    // The Fiender is a 5/7 with the Chamber's 2/2, the Flagbearer's 3/4 and its aura's +1/+1.
-    assert_eq!(stats, [(11, 14), (3, 3), (3, 4)]);
+    // The Fiender is a 5/7 with the Chamber's 2/2, the Flagbearer's 5/6 and its aura's +1/+1.
+    assert_eq!(stats, [(13, 16), (3, 3), (5, 6)]);
     // The Chamber dies as a Starship Piece, and brings half the entry's 2/2 (R9251000, R9264002).
     let tug = "bg-salvage-tug";
     let fought = against(&["bg-felinor-containment-chamber", tug, tug], 900);
-    assert_eq!(fought.ship(), Some((3, 3)));
+    assert_eq!(fought.ship(), Some((3, 5)));
     // The tag lies in the graveyard with the card, for the Reanimator to find.
     let fought = against(&["bg-felinor-fiender", REANIMATOR], 900);
     assert_eq!(fought.summoned("core-092"), 1);
@@ -261,7 +261,7 @@ fn r9251003_two_reanimators_end() {
 
 #[test]
 fn bg_ravager_in_combat() {
-    for (name, kill) in [("bg-ravager", (7, 7)), ("*bg-ravager", (14, 14))] {
+    for (name, kill) in [("bg-ravager", (7, 9)), ("*bg-ravager", (14, 18))] {
         let fought = fight(&[name], &[CAT]);
         let stood = fought.stood("battlegrounds-002");
         assert_eq!((stood[1].2, stood[1].3), kill, "one kill later");
@@ -272,8 +272,8 @@ fn bg_ravager_in_combat() {
 fn bg_human_harbinger_in_combat() {
     let prime = "felinorsvshumans-078-1";
     for (name, radiant, lifted, stats) in [
-        ("bg-human-harbinger", false, (6, 4), (6, 6)),
-        ("*bg-human-harbinger", true, (8, 6), (12, 12)),
+        ("bg-human-harbinger", false, (6, 5), (6, 6)),
+        ("*bg-human-harbinger", true, (8, 7), (12, 12)),
     ] {
         let fought = against(&[name, STEVEN], 900);
         let steven = &fought.at(0)[1];
@@ -338,8 +338,8 @@ fn bg_felinor_forager_in_combat() {
 fn bg_recurring_felinor_in_combat() {
     let me = "battlegrounds-007";
     for (name, stats) in [
-        ("bg-recurring-felinor", (3, 3)),
-        ("*bg-recurring-felinor", (6, 6)),
+        ("bg-recurring-felinor", (3, 5)),
+        ("*bg-recurring-felinor", (6, 10)),
     ] {
         let mut back = 0;
         for seed in 0..SEEDS {
@@ -398,7 +398,7 @@ fn bg_guerilla_felinor_in_combat() {
 
 #[test]
 fn bg_giga_felinor_in_combat() {
-    for (name, hit) in [("bg-giga-felinor", 5), ("*bg-giga-felinor", 10)] {
+    for (name, hit) in [("bg-giga-felinor", 6), ("*bg-giga-felinor", 12)] {
         let mut foes = fielded(&[STEVEN, STEVEN]);
         for foe in &mut foes.units {
             foe.stats = Some(jackioh_engine::wire::AttackHealth {
@@ -450,8 +450,8 @@ fn bg_felinor_commander_in_combat() {
 #[test]
 fn bg_nine_lives_accountant_in_combat() {
     for (name, stats) in [
-        ("bg-nine-lives-accountant", (5, 6)),
-        ("*bg-nine-lives-accountant", (10, 12)),
+        ("bg-nine-lives-accountant", (6, 7)),
+        ("*bg-nine-lives-accountant", (12, 14)),
     ] {
         let fought = against(&[name, CAT], 9);
         let stood = fought.stood("battlegrounds-014");
@@ -464,7 +464,6 @@ pub(super) fn bg_content_ready() -> BgContent {
     bg_content()
 }
 
-/// Every Human and Felinor of the brief.
 #[test]
 fn the_briefs_humans_and_felinors_are_in_their_files() {
     let content = bg_content_ready();

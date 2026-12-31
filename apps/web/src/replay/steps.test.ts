@@ -114,7 +114,6 @@ describe("the replay's step cache", () => {
     expect(source.calls, "once, however often it is asked").toEqual([0, REPLAY_PAGE_STEPS]);
     await cache.load(REPLAY_PAGE_STEPS);
     expect(source.calls, "the prefetched page is the one load wanted").toEqual([0, REPLAY_PAGE_STEPS]);
-    // Nothing unheld within reach of step 0 any more.
     cache.prefetch(0);
     expect(source.calls).toEqual([0, REPLAY_PAGE_STEPS]);
     cache.prefetch(STEPS.length - 1);

@@ -749,7 +749,6 @@ mod r1180005_after_a_spell_targeting_an_enemy {
         let body = s.unit_at(P2, 1);
         let asker = hand_card(&s, P1, ASKER);
         let hero_before = health(&s, P2);
-        // `apply_as` keeps no events.
         apply_as(
             &mut s,
             Some(&asker),
@@ -873,7 +872,6 @@ mod r1180005_after_a_spell_targeting_an_enemy {
     fn r1180005_an_aim_only_cast_whose_aim_is_not_legal_casts_nothing() {
         let mut s = game("sp-pile-illegal", json!({ "hand": [PILER] }), json!({}));
         let piler = hand_card(&s, P1, PILER);
-        // Its own hero is no legal "enemy Unit or the enemy hero".
         apply_as(
             &mut s,
             Some(&piler),

@@ -1,4 +1,4 @@
-//! Meditative #44 CN Jade Well (SPEC §8.8 row 44; R62, R384, R386, R402, R767000, R964, R1438, R3140000, R3837005, R4154212).
+//! Meditative #44 CN Jade Well (SPEC §8.8 row 44; R62, R384, R386, R402, R767000, R964, R1438, R3140000, R3837005, R4154212, R10343001).
 //! An `ActivationDecl` (R384), once a turn and free, as M #40 Feng Shui's (R3140000), that `add_to_hand`s the
 //! Rock (M #39.1). Through v0.6.2c it was a Field Spell's `start_of_turn` (R62, R3837005), kept as
 //! `script_v0_6_2c` (R767000). MD-C15: an Activate needs a card that stays on the field as a start-of-turn text
@@ -137,7 +137,6 @@ mod tests {
         assert!(!listed_for(&s, P1));
         let refused = why_cannot_activate_ability(s.state(), P1, &id, None).err().map(|error| error.message);
         assert_eq!(refused.as_deref(), Some("that ability has already been used this turn"));
-        // And again on its controller's next turn.
         s.end_turn();
         s.end_turn();
         assert!(listed_for(&s, P1));
@@ -181,7 +180,6 @@ mod tests {
         s.play("core-034", json!({ "targets": [{ "pick": "instance", "instanceId": well }] }));
         assert_eq!(s.state().active, P1);
 
-        // Exiled, it is no longer offered and cannot be activated.
         assert!(
             !legal_actions(s.state(), P1)
                 .into_iter()

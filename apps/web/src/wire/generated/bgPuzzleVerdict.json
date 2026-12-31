@@ -1,0 +1,569 @@
+[
+  {
+    "log": [
+      {
+        "type": "buy",
+        "uid": 3
+      },
+      {
+        "round": 6,
+        "type": "refresh"
+      },
+      {
+        "type": "buy",
+        "uid": 4
+      },
+      {
+        "lane": 1,
+        "type": "play",
+        "uid": 6
+      },
+      {
+        "type": "pickFind",
+        "uid": 7
+      },
+      {
+        "lane": 3,
+        "type": "play",
+        "uid": 7
+      }
+    ],
+    "puzzle": {
+      "goal": {
+        "kind": "winWith",
+        "units": 2
+      },
+      "position": {
+        "enemy": {
+          "backrow": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "board": [
+            {
+              "id": "bg-boulder-fist-ogre"
+            },
+            null,
+            null,
+            null,
+            null
+          ],
+          "health": 20,
+          "hero": "bg-hero-mr-vanilla",
+          "tier": 2
+        },
+        "finds": [
+          {
+            "options": [
+              "bg-moths-to-the-flame"
+            ],
+            "tier": 3
+          }
+        ],
+        "gold": 9,
+        "refreshes": [
+          {
+            "units": [
+              {
+                "id": "bg-boulder-fist-ogre"
+              },
+              {
+                "id": "bg-a-wee-whelp"
+              }
+            ]
+          }
+        ],
+        "round": 6,
+        "shop": {
+          "units": [
+            {
+              "id": "bg-boulder-fist-ogre"
+            }
+          ]
+        },
+        "solver": {
+          "backrow": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "board": [
+            {
+              "id": "bg-boulder-fist-ogre"
+            },
+            {
+              "id": "bg-a-wee-whelp"
+            },
+            null,
+            null,
+            null
+          ],
+          "health": 20,
+          "hero": "bg-hero-mr-vanilla",
+          "tier": 2
+        }
+      },
+      "seeds": [
+        "1-puzzle-solved",
+        "2-puzzle-solved",
+        "3-puzzle-solved",
+        "4-puzzle-solved",
+        "5-puzzle-solved",
+        "6-puzzle-solved",
+        "7-puzzle-solved",
+        "8-puzzle-solved",
+        "9-puzzle-solved",
+        "10-puzzle-solved",
+        "11-puzzle-solved",
+        "12-puzzle-solved",
+        "13-puzzle-solved",
+        "14-puzzle-solved",
+        "15-puzzle-solved",
+        "16-puzzle-solved",
+        "17-puzzle-solved",
+        "18-puzzle-solved",
+        "19-puzzle-solved",
+        "20-puzzle-solved",
+        "21-puzzle-solved",
+        "22-puzzle-solved",
+        "23-puzzle-solved",
+        "24-puzzle-solved",
+        "25-puzzle-solved",
+        "26-puzzle-solved",
+        "27-puzzle-solved",
+        "28-puzzle-solved",
+        "29-puzzle-solved",
+        "30-puzzle-solved",
+        "31-puzzle-solved",
+        "32-puzzle-solved",
+        "33-puzzle-solved",
+        "34-puzzle-solved",
+        "35-puzzle-solved",
+        "36-puzzle-solved",
+        "37-puzzle-solved",
+        "38-puzzle-solved",
+        "39-puzzle-solved",
+        "40-puzzle-solved",
+        "41-puzzle-solved",
+        "42-puzzle-solved",
+        "43-puzzle-solved",
+        "44-puzzle-solved",
+        "45-puzzle-solved",
+        "46-puzzle-solved",
+        "47-puzzle-solved",
+        "48-puzzle-solved",
+        "49-puzzle-solved",
+        "50-puzzle-solved",
+        "51-puzzle-solved",
+        "52-puzzle-solved",
+        "53-puzzle-solved",
+        "54-puzzle-solved",
+        "55-puzzle-solved",
+        "56-puzzle-solved",
+        "57-puzzle-solved",
+        "58-puzzle-solved",
+        "59-puzzle-solved",
+        "60-puzzle-solved",
+        "61-puzzle-solved",
+        "62-puzzle-solved",
+        "63-puzzle-solved",
+        "64-puzzle-solved",
+        "65-puzzle-solved",
+        "66-puzzle-solved",
+        "67-puzzle-solved",
+        "68-puzzle-solved",
+        "69-puzzle-solved",
+        "70-puzzle-solved",
+        "71-puzzle-solved",
+        "72-puzzle-solved",
+        "73-puzzle-solved",
+        "74-puzzle-solved",
+        "75-puzzle-solved",
+        "76-puzzle-solved",
+        "77-puzzle-solved",
+        "78-puzzle-solved",
+        "79-puzzle-solved",
+        "80-puzzle-solved",
+        "81-puzzle-solved",
+        "82-puzzle-solved",
+        "83-puzzle-solved",
+        "84-puzzle-solved",
+        "85-puzzle-solved",
+        "86-puzzle-solved",
+        "87-puzzle-solved",
+        "88-puzzle-solved",
+        "89-puzzle-solved",
+        "90-puzzle-solved",
+        "91-puzzle-solved",
+        "92-puzzle-solved",
+        "93-puzzle-solved",
+        "94-puzzle-solved",
+        "95-puzzle-solved",
+        "96-puzzle-solved",
+        "97-puzzle-solved",
+        "98-puzzle-solved",
+        "99-puzzle-solved",
+        "100-puzzle-solved"
+      ]
+    },
+    "verdict": {
+      "fights": 100,
+      "met": 100,
+      "reason": "100 of 100 fights met the goal.",
+      "solved": true,
+      "watch": {
+        "numbers": {
+          "battlegrounds-032": {
+            "base": {
+              "attack": 2,
+              "health": 4
+            },
+            "radiant": {
+              "attack": 4,
+              "health": 8
+            }
+          },
+          "core-009": {
+            "base": {
+              "attack": 4,
+              "health": 10
+            },
+            "radiant": {
+              "attack": 8,
+              "health": 20
+            }
+          },
+          "traininggrounds-004": {
+            "base": {
+              "attack": 4,
+              "health": 6
+            },
+            "radiant": {
+              "attack": 8,
+              "health": 12
+            }
+          }
+        },
+        "p1": {
+          "health": 20,
+          "units": [
+            {
+              "card": "traininggrounds-004",
+              "lane": 1,
+              "radiant": true
+            },
+            {
+              "card": "battlegrounds-032",
+              "keywords": [
+                {
+                  "kind": "Flexible"
+                }
+              ],
+              "lane": 2
+            },
+            {
+              "card": "core-009",
+              "lane": 3
+            }
+          ]
+        },
+        "p2": {
+          "health": 20,
+          "units": [
+            {
+              "card": "traininggrounds-004",
+              "lane": 1
+            }
+          ]
+        },
+        "seed": "1-puzzle-solved"
+      }
+    }
+  },
+  {
+    "log": [],
+    "puzzle": {
+      "goal": {
+        "kind": "win"
+      },
+      "position": {
+        "enemy": {
+          "backrow": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "board": [
+            {
+              "id": "bg-a-wee-whelp"
+            },
+            {
+              "id": "bg-litter-runt"
+            },
+            {
+              "id": "bg-a-wee-whelp"
+            },
+            null,
+            null
+          ],
+          "health": 20,
+          "hero": "bg-hero-mr-vanilla",
+          "tier": 2
+        },
+        "finds": [
+          {
+            "options": [
+              "bg-moths-to-the-flame"
+            ],
+            "tier": 3
+          }
+        ],
+        "gold": 9,
+        "refreshes": [
+          {
+            "units": [
+              {
+                "id": "bg-boulder-fist-ogre"
+              },
+              {
+                "id": "bg-a-wee-whelp"
+              }
+            ]
+          }
+        ],
+        "round": 6,
+        "shop": {
+          "units": [
+            {
+              "id": "bg-boulder-fist-ogre"
+            }
+          ]
+        },
+        "solver": {
+          "backrow": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "board": [
+            {
+              "id": "bg-boulder-fist-ogre"
+            },
+            {
+              "id": "bg-a-wee-whelp"
+            },
+            null,
+            null,
+            null
+          ],
+          "health": 20,
+          "hero": "bg-hero-mr-vanilla",
+          "tier": 2
+        }
+      },
+      "seeds": [
+        "1-puzzle-even",
+        "2-puzzle-even",
+        "3-puzzle-even",
+        "4-puzzle-even",
+        "5-puzzle-even",
+        "6-puzzle-even",
+        "7-puzzle-even",
+        "8-puzzle-even",
+        "9-puzzle-even",
+        "10-puzzle-even",
+        "11-puzzle-even",
+        "12-puzzle-even",
+        "13-puzzle-even",
+        "14-puzzle-even",
+        "15-puzzle-even",
+        "16-puzzle-even",
+        "17-puzzle-even",
+        "18-puzzle-even",
+        "19-puzzle-even",
+        "20-puzzle-even",
+        "21-puzzle-even",
+        "22-puzzle-even",
+        "23-puzzle-even",
+        "24-puzzle-even",
+        "25-puzzle-even",
+        "26-puzzle-even",
+        "27-puzzle-even",
+        "28-puzzle-even",
+        "29-puzzle-even",
+        "30-puzzle-even",
+        "31-puzzle-even",
+        "32-puzzle-even",
+        "33-puzzle-even",
+        "34-puzzle-even",
+        "35-puzzle-even",
+        "36-puzzle-even",
+        "37-puzzle-even",
+        "38-puzzle-even",
+        "39-puzzle-even",
+        "40-puzzle-even",
+        "41-puzzle-even",
+        "42-puzzle-even",
+        "43-puzzle-even",
+        "44-puzzle-even",
+        "45-puzzle-even",
+        "46-puzzle-even",
+        "47-puzzle-even",
+        "48-puzzle-even",
+        "49-puzzle-even",
+        "50-puzzle-even",
+        "51-puzzle-even",
+        "52-puzzle-even",
+        "53-puzzle-even",
+        "54-puzzle-even",
+        "55-puzzle-even",
+        "56-puzzle-even",
+        "57-puzzle-even",
+        "58-puzzle-even",
+        "59-puzzle-even",
+        "60-puzzle-even",
+        "61-puzzle-even",
+        "62-puzzle-even",
+        "63-puzzle-even",
+        "64-puzzle-even",
+        "65-puzzle-even",
+        "66-puzzle-even",
+        "67-puzzle-even",
+        "68-puzzle-even",
+        "69-puzzle-even",
+        "70-puzzle-even",
+        "71-puzzle-even",
+        "72-puzzle-even",
+        "73-puzzle-even",
+        "74-puzzle-even",
+        "75-puzzle-even",
+        "76-puzzle-even",
+        "77-puzzle-even",
+        "78-puzzle-even",
+        "79-puzzle-even",
+        "80-puzzle-even",
+        "81-puzzle-even",
+        "82-puzzle-even",
+        "83-puzzle-even",
+        "84-puzzle-even",
+        "85-puzzle-even",
+        "86-puzzle-even",
+        "87-puzzle-even",
+        "88-puzzle-even",
+        "89-puzzle-even",
+        "90-puzzle-even",
+        "91-puzzle-even",
+        "92-puzzle-even",
+        "93-puzzle-even",
+        "94-puzzle-even",
+        "95-puzzle-even",
+        "96-puzzle-even",
+        "97-puzzle-even",
+        "98-puzzle-even",
+        "99-puzzle-even",
+        "100-puzzle-even"
+      ]
+    },
+    "verdict": {
+      "fights": 100,
+      "met": 58,
+      "missed": "6-puzzle-even",
+      "reason": "58 of 100 fights met the goal.",
+      "solved": false,
+      "watch": {
+        "numbers": {
+          "battlegrounds-032": {
+            "base": {
+              "attack": 2,
+              "health": 4
+            },
+            "radiant": {
+              "attack": 4,
+              "health": 8
+            }
+          },
+          "battlegrounds-039": {
+            "base": {
+              "attack": 2,
+              "health": 3
+            },
+            "radiant": {
+              "attack": 4,
+              "health": 6
+            }
+          },
+          "traininggrounds-004": {
+            "base": {
+              "attack": 4,
+              "health": 6
+            },
+            "radiant": {
+              "attack": 8,
+              "health": 12
+            }
+          }
+        },
+        "p1": {
+          "health": 20,
+          "units": [
+            {
+              "card": "traininggrounds-004",
+              "lane": 1
+            },
+            {
+              "card": "battlegrounds-032",
+              "keywords": [
+                {
+                  "kind": "Flexible"
+                }
+              ],
+              "lane": 2
+            }
+          ]
+        },
+        "p2": {
+          "health": 20,
+          "units": [
+            {
+              "card": "battlegrounds-032",
+              "keywords": [
+                {
+                  "kind": "Flexible"
+                }
+              ],
+              "lane": 1
+            },
+            {
+              "card": "battlegrounds-039",
+              "keywords": [
+                {
+                  "kind": "Flexible"
+                }
+              ],
+              "lane": 2
+            },
+            {
+              "card": "battlegrounds-032",
+              "keywords": [
+                {
+                  "kind": "Flexible"
+                }
+              ],
+              "lane": 3
+            }
+          ]
+        },
+        "seed": "6-puzzle-even"
+      }
+    }
+  }
+]

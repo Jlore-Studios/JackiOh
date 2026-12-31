@@ -40,7 +40,6 @@ describe("R3407000 Stimmycheck's signature", () => {
     expect(cast?.cues[0]).toMatchObject({ from: tid(testid.board, { x: 0, y: 0 }), to: hero, delayMs: 0, flightMs: frac(0.4, D) });
     expect(cast?.cues[2]).toMatchObject({ at: hero, preset: "gold", delayMs: frac(0.4, D) });
     expect(mana).toEqual({ cues: [expect.objectContaining({ kind: "ring", preset: "gold", at: tid(animTestid.mana("you")) })], row: "replace" });
-    // Another card's mana, or the other player's, is not its beat.
     expect(beatsOf([{ type: "manaChanged", player: "p1", current: 2, max: 2 }], view, D, [{ type: "cardPlayed", player: "p1", instanceId: "x", defId: "core-002", costPaid: 1 }])).toEqual([null]);
     expect(beatsOf([{ type: "manaChanged", player: "p2", current: 2, max: 2 }], view, D, [played("p1")])).toEqual([null]);
   });

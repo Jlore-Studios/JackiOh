@@ -150,7 +150,6 @@ mod tests {
             s.activate(TWINSPELL, json!({}));
             assert_eq!(first_echo_rider(&s)["amount"], 2);
 
-            // Once per resolution: 3 left, plus three.
             s.play(COIN, json!({}));
 
             s.expect_mana(P1, 3 + 1 + 2);

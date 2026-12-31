@@ -114,7 +114,7 @@ mod tests {
     const CHALICE: &str = "classic-087";
     const BILLY: &str = "classicplus-069";
     const PAWN: &str = "core-096";
-    const GROOM: &str = "classicplus-002";
+    const EXPERIMENTATION: &str = "core-085"; // Unlicensed Experimentation: a Trap
     const ANCHOR: &str = "core-010";
     const X: &str = "core-020";
 
@@ -313,17 +313,17 @@ mod tests {
             fn r177_a_face_down_enemy_option_and_the_placement_on_it_never_name_it_to_you() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [OUTBREAK, ANCHOR], "library": lib(3) },
-                    "p2": { "hand": [ANCHOR], "backrow": [{ "def": GROOM, "faceUp": false }] },
+                    "p2": { "hand": [ANCHOR], "backrow": [{ "def": EXPERIMENTATION, "faceUp": false }] },
                 }));
-                let trap = s.card(GROOM).id.clone();
+                let trap = s.card(EXPERIMENTATION).id.clone();
 
-                assert!(!serde_json::to_string(&s.view(P1)).expect("a view serializes").contains(GROOM));
+                assert!(!serde_json::to_string(&s.view(P1)).expect("a view serializes").contains(EXPERIMENTATION));
                 s.play(OUTBREAK, json!({ "targets": [{ "pick": "instance", "instanceId": trap }] }));
 
                 assert!(stolen_ids(&s).is_empty());
                 assert_eq!(drawn(&s), 2);
                 assert_eq!(s.card(&trap).counters.plague, Some(2));
-                assert!(!serde_json::to_string(&s.view(P1)).expect("a view serializes").contains(GROOM));
+                assert!(!serde_json::to_string(&s.view(P1)).expect("a view serializes").contains(EXPERIMENTATION));
             }
 
             #[test]
@@ -382,10 +382,10 @@ mod tests {
             fn r386_an_upgrade_places_3_an_enemy_3_cost_permanent_is_stolen() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [OUTBREAK, ANCHOR], "library": lib(3) },
-                    "p2": { "hand": [ANCHOR], "backrow": [{ "def": GROOM, "faceUp": false }] },
+                    "p2": { "hand": [ANCHOR], "backrow": [{ "def": EXPERIMENTATION, "faceUp": false }] },
                 }));
                 step_param(s.card_mut(OUTBREAK), "tokens", 1);
-                let trap = s.card(GROOM).id.clone();
+                let trap = s.card(EXPERIMENTATION).id.clone();
 
                 s.play(OUTBREAK, json!({ "targets": [{ "pick": "instance", "instanceId": trap }] }));
 

@@ -268,7 +268,6 @@ mod r7771000_natural_ranks {
             }),
             json!({ "field": [attacking(WALL)], "hand": [SPELL], "library": [UNIT] }),
         );
-        // Start unranked.
         let ids: Vec<String> = every_instance(s.state()).map(|card| card.id.clone()).collect();
         for id in &ids {
             live_mut(s.state_mut(), id.as_str()).rank = None;
@@ -300,7 +299,6 @@ mod r7771000_natural_ranks {
                 assert_eq!(card.rank, None, "a library card waits until it is needed");
             }
         }
-        // Drawn once.
         let after = s.state().rng_cursor;
         check(&mut s);
         assert_eq!(s.state().rng_cursor, after);
@@ -546,7 +544,6 @@ mod r7771002_fight {
         );
         assert_eq!(zone_of(&s, &a), ZoneName::Field);
 
-        // Defender holds the fight.
         let mut s = board(
             "r7771002-tie-defender",
             json!({ "field": [attacking(UNIT)], "library": [] }),
@@ -907,7 +904,6 @@ mod r7771005_memory {
         assert!(!live(s.state(), &hand[1]).radiant);
         assert_eq!(s.state().players[P1].last_played_rank, Some(8));
 
-        // System off.
         let mut off = board(
             "r7771005-off",
             json!({ "hand": [UNIT], "library": [] }),

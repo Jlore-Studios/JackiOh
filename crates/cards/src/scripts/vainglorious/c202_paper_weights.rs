@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #202 Paper Weights (R5865100, R7758000, R7783008, R7783000, R7768001, R384, R74, R2476000, R8686001).
+//! SPEC §8.16 VG #202 Paper Weights (R5865100, R7758000, R7783008, R7783000, R7768001, R384, R74, R2476000, R8686001, R10343001, R767000).
 //! Aura: a `destroyed` trigger counts each Unit that dies its controller's opponent's, by any cause
 //! (R7783008), on the Field Spell's own memory (R78: a returned card starts again). Each `kills` (R386)
 //! counted give its controller a `PlayerLucky` +`lucky` that never expires (R7783000), so it outlasts the

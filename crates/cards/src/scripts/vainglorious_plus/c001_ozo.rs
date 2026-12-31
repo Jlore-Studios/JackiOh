@@ -307,7 +307,6 @@ mod tests {
         let order = [3, 2, 1].map(|lane| s.unit_at(P2, lane).id);
         s.activate(ID, dash);
         assert_eq!(zone_of(&s), (Row::Units, 1));
-        // From 5 to 1 it enters at lane 3's middle.
         assert_eq!(hurt(&s), [(1, 4, true), (2, 4, true), (3, 4, true)]);
         let struck: Vec<String> =
             collect_events!(s.last_events(), GameEvent::Damage { target_id, .. } => target_id.clone());

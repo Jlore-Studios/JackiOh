@@ -44,6 +44,7 @@ export type PlayCardId =
   | "bo3"
   | "random"
   | "battlegrounds"
+  | "jlards"
   | "daily"
   | "lobby"
   | "challenge"
@@ -64,6 +65,8 @@ export function modeTag(id: PlayCardId): string {
       return t("Blame the dice.");
     case "battlegrounds":
       return t("Shop nicely. Fight dirty.");
+    case "jlards":
+      return t("Everything has a price.");
     case "daily":
       return t("Sleep on it.");
     case "lobby":
@@ -113,6 +116,7 @@ export const GAME_MINUTES: Readonly<Record<Exclude<PlayCardId, "daily">, readonl
   bo3: [25, 50],
   random: [10, 20],
   battlegrounds: [15, 30],
+  jlards: [10, 20],
   lobby: [10, 20],
   challenge: [10, 20],
   practice: [10, 20],
@@ -128,6 +132,7 @@ export const PLAY_CARD_TESTID: Readonly<Record<PlayCardId, string>> = {
   bo3: playTestid.modeBo3,
   random: playTestid.modeRandom,
   battlegrounds: playTestid.battlegrounds,
+  jlards: playTestid.modeJlards,
   daily: playTestid.daily,
   lobby: playTestid.lobby,
   challenge: playTestid.challenge,
@@ -159,13 +164,15 @@ export type PlayCardsOptions = {
   dailyWaiting: number;
   /** Whether the server has Battlegrounds open (R9262000): unsaid, the hub does not mention it. */
   battlegrounds?: boolean;
+  /** As `battlegrounds`, for Jlore Jlards (R10378000). */
+  jlards?: boolean;
 };
 
 /**
  * R3729000: the hub's cards in their groups' order. A visitor gets the solo cards and nothing that calls the
  * engine's module, since the signed-out hub does not wait for it.
  */
-export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: PlayCardsOptions): readonly PlayCard[] {
+export function playCards({ signedIn, dailyWaiting, battlegrounds = false, jlards = false }: PlayCardsOptions): readonly PlayCard[] {
   const solo: readonly PlayCard[] = [
     {
       id: "practice",
@@ -243,7 +250,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
     },
   ];
   if (!signedIn) return solo;
-  // R9959000: Best of 1, All random and Battlegrounds come first in Online, Conquest after them.
+  // R9959000, R10378000: Best of 1, All random, Battlegrounds and Jlore Jlards come first in Online, Conquest after them.
   const queue = (id: "bo1" | "bo3" | "random", line: string, needs: string | null, go: string): PlayCard => ({
     id,
     group: "online",
@@ -274,6 +281,23 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
             go: t("Play"),
             testid: PLAY_CARD_TESTID.battlegrounds,
             action: { kind: "link" as const, href: paths.battlegrounds },
+          },
+        ]
+      : []),
+    ...(jlards
+      ? [
+          {
+            id: "jlards" as const,
+            group: "online" as const,
+            name: t("Jlore Jlards"),
+            tag: modeTag("jlards"),
+            line: t("Buy your deck from a shared shop"),
+            time: minutesText(GAME_MINUTES.jlards),
+            needs: null,
+            resets: null,
+            go: t("Play"),
+            testid: PLAY_CARD_TESTID.jlards,
+            action: { kind: "link" as const, href: paths.jlards },
           },
         ]
       : []),

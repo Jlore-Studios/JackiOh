@@ -49,7 +49,7 @@ export const TITLES: readonly TitleEntry[] = [
   { file: "game/Hero.tsx", expr: "live ? undefined : title", path: "sheet", why: "a power that cannot fire takes the tap on its wrapper, which opens the power's rules in the inspect sheet" },
   { file: "game/Hero.tsx", expr: "title", path: "sheet", why: "the power's name and cost are printed on the button; a power that cannot fire opens its rules in the inspect sheet on a tap" },
   { file: "game/HeroTray.tsx", expr: "moreEffectsWord(hidden)", path: "bubble", why: "the +n chip is a button whose tap opens the hidden effects in a list opened with useBubble" },
-  { file: "game/Marketplace.tsx", expr: "listed === undefined && offer.reason !== undefined ? t(offer.reason) : undefined", path: "press", why: "a greyed Buy still receives its press: it opens the offer's reason in a status line under the row" },
+  { file: "game/Marketplace.tsx", expr: "listed === undefined && reason !== undefined ? t(reason) : undefined", path: "press", why: "a greyed Buy still receives its press: it opens the offer's reason in a status line under the row" },
   { file: "game/Marketplace.tsx", expr: "t(\"Marketplace\")", path: "desktop-only", why: "a control named by its icon; the title says what the tap opens, and the tap opens it" },
   { file: "game/Zone.tsx", expr: "t(\"Tripwire: a card played here Locks this zone\")", path: "desktop-only", why: "R7770008: the tripwire's dashed line is drawn across every zone of its row, and the Lock it makes draws its own icon; the title only names the line, which a finger reads from the line itself" },
   { file: "game/Zone.tsx", expr: "t(\"Sigil: hurts enemies and heals allies in this lane at each turn's end\")", path: "desktop-only", why: "R7770010: the sigil's pulsing frame is drawn on every zone of its lane; the title only names it, and the damage and heal it deals show as their own numbers each turn end" },
@@ -161,6 +161,7 @@ export const TITLES: readonly TitleEntry[] = [
   { file: "tabs/Segmented.tsx", expr: "option.title", path: "printed", why: "the buttons print their labels and the tap picks the view; the challenge dialog prints its live refusal under the control (ChallengeDialog prints t(liveRefusal)), and the stats Experimental views print the picked view's explanation under the switch (routes/stats.tsx prints majorRunningExplanation/historicalExplanation)" },
   { file: "together/FriendMenu.tsx", expr: "t(\"More for {name}\", {name})", className: "friend-menu__button", path: "desktop-only", why: "an ellipsis button named by its aria-label; the tap opens the member's menu" },
   { file: "together/FriendsButton.tsx", expr: "t(\"Friends\")", path: "desktop-only", why: "a button whose tap opens the friends drawer; the waiting count prints as a badge when there is one and the aria-label names the state" },
+  { file: "jlards/Shop.tsx", expr: "t(\"Show and buy the Radiant copies\")", className: "jl-radiant", path: "printed", why: "the switch prints Radiant, and a tap turns every pile to its Radiant price and face" },
 ];
 
 // A capitalised tag's `title` is that component's prop: `where` says where the words go. A tag with `forwards: true`
@@ -187,6 +188,8 @@ export const COMPONENT_TITLES: readonly { tag: string; where: string; forwards?:
   { tag: "PassiveList", where: "the dungeon run panel's printed h3 heading" },
   { tag: "PickerTitle", where: "the picker's printed heading" },
   { tag: "Section", where: "the printed section heading (the patch notes', the collection's and the dev tools' own)" },
+  { tag: "ListButton", where: "the shop's list buttons print it, and it heads the list each opens" },
+  { tag: "PracticeResult", where: "the result dialog prints it before the strength" },
   { tag: "SortHeader", forwards: true, where: "the stats table passes it to its own th hover title; the stats panels register each call site" },
   { tag: "PileWheel", where: "the pile sheet's heading and aria-label" },
   { tag: "StatsSwitch", forwards: true, where: "the stats switch passes it to its own button's hover title; the plain-text toggle registers its call site" },

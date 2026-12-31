@@ -835,7 +835,6 @@ mod r448_counter_s6_3_m3_t1_b5_e1 {
         let earlier = first_in_hand(&mut state, &noisy().id, P1);
         let held = first_in_hand(&mut state, &noisy().id, P1);
         let card = announced(&mut state, held);
-        // An earlier 3-cost play this turn; the announced 1-cost one has not reached step 4's log.
         let earlier_id = earlier.map(|c| c.id).unwrap_or_default();
         {
             let side = &mut state.players.p1;

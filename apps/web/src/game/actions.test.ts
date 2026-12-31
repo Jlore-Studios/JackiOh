@@ -1515,7 +1515,6 @@ describe("R3777001 a face-down enemy backrow card is a play's target by the zone
     expect(onClickTarget(shown, legal, building(shown), lane("you", 2)).action).toBeUndefined();
     const bare = view(false);
     expect(onClickTarget(bare, legal, building(bare), lane("opponent", 2)).action).toBeUndefined();
-    // Not building a play, the zone's click is nothing at all.
     expect(onClickTarget(shown, legal, IDLE, lane("opponent", 2)).action).toBeUndefined();
   });
 });

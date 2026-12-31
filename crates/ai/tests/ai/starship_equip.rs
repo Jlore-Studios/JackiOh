@@ -306,7 +306,6 @@ fn r5156000_a_played_shipyard_keeps_its_prices_once_a_piece_fuses_in() {
     });
     assert!(fuse > 0.0 && launch > 0.0, "both priced: {fuse}, {launch}");
 
-    // The reply's turn start, as `simulate_reply` plays it: the yard fuses a piece in and changes its name.
     s.end_turn().end_turn();
     let fused = s.state().clone();
     let yard = fused_yard(&fused);

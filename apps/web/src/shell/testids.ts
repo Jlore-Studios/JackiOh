@@ -23,4 +23,6 @@ export const menuShellTestid = {
   queueFormat: "menu-shell-queue-format",
   /** In the queue banner: why Cancel did not leave the search, while the refusal is on screen. */
   queueFailed: "menu-shell-queue-failed",
+  /** R3792000: in the queue banner, that the wait's reads cannot reach the server. */
+  queueUnreachable: "menu-shell-queue-unreachable",
 } as const;

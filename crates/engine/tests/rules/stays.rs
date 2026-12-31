@@ -152,7 +152,6 @@ mod stays_the_landing_of_a_move_is_that_move_r212 {
         assert!(stands_where_it_landed(&discarded("c1"), &later, "c1", None));
         // A death and its landing read the same way.
         assert!(stands_where_it_landed(&destroyed("c1"), &later, "c1", None));
-        // With no later move, too.
         assert!(stands_where_it_landed(
             &discarded("c1"),
             &[damage("c2")],
@@ -173,7 +172,6 @@ mod stays_the_landing_of_a_move_is_that_move_r212 {
             "c1",
             None
         ));
-        // Another card's landing is not this card's.
         let theirs = [entered_graveyard("c2"), added_to_hand("c1")];
         assert!(!stands_where_it_landed(&discarded("c1"), &theirs, "c1", None));
         // An event sending no card toward a graveyard changes nothing.
@@ -215,7 +213,6 @@ mod stays_a_stack_note_belongs_to_one_removal_r212_s3_2 {
                 .moved
                 .contains("c4")
         );
-        // An event reporting no removal of c1 is no report of it.
         note_reported(&mut state, &damage("c1"));
         // The death was dispatched; its other reports read it while c1 lies where it fell.
         note_reported(&mut state, &destroyed("c1"));

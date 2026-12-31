@@ -154,7 +154,6 @@ mod e13_trigger_a_cry {
         let second = open_as(&state, PromptKind::Target, P1);
         assert_eq!(second.resume.hook, TRIGGER_CRY_HOOK);
         answer_keys(&mut state, &["hero:p2"]);
-        // The first run's 3 killed the unit it chose; the second chose the hero.
         assert_eq!(live(&state, &other).zone.z(), ZoneName::Graveyard);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 3);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 1);
@@ -210,7 +209,6 @@ mod e13_trigger_a_cry {
                 });
                 state = act(&state, answer);
             }
-            // Each trigger asks once.
             assert_eq!(asked, cap);
             assert!(state.work.is_empty());
             assert_eq!(state.cry_triggers, None);
@@ -298,7 +296,6 @@ mod e13_trigger_a_cry {
         );
         answer_keys(&mut state, &["hero:p2"]);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
-        // The triggering list goes on.
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 1);
     }
 

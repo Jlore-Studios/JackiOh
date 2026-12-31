@@ -127,7 +127,6 @@ async fn r9258000_a_full_or_started_lobby_refuses_a_join_with_its_reason() {
     ] {
         assert_eq!(refusal(act(&app, who, &code, verb, body).await), because("started"), "{verb}");
     }
-    // Leaving works, and the lobby stays for whoever is left.
     ok_act(&app, &host, &code, "leave", Value::Null).await;
     assert_eq!(view(&app, &guest, &code).await["host"], 1);
 }
@@ -139,7 +138,6 @@ async fn r9258000_the_host_leaving_hands_the_role_on_and_the_last_person_closes_
     ok_act(&app, &second, &code, "join", Value::Null).await;
     ok_act(&app, &third, &code, "join", Value::Null).await;
     ok_act(&app, &host, &code, "bot", json!({ "seat": 3, "strength": 5 })).await;
-    // Seats changed hands: who joined first still decides.
     ok_act(&app, &host, &code, "move", json!({ "profileId": third.id, "seat": 0 })).await;
     let shown = view(&app, &host, &code).await;
     assert_eq!(seats(&shown), [json!(third.name), json!(second.name), json!(host.name), json!(5)]);
@@ -148,7 +146,6 @@ async fn r9258000_the_host_leaving_hands_the_role_on_and_the_last_person_closes_
     ok_act(&app, &host, &code, "leave", Value::Null).await;
     assert_eq!(view(&app, &third, &code).await["host"], 1, "the second to join");
     ok_act(&app, &second, &code, "remove", json!({ "profileId": third.id })).await;
-    // Someone removed may come back, as the last to join.
     ok_act(&app, &third, &code, "join", Value::Null).await;
     ok_act(&app, &second, &code, "leave", Value::Null).await;
     assert_eq!(view(&app, &third, &code).await["host"], 0);
@@ -176,7 +173,6 @@ async fn r9258000_seats_below_its_people_are_refused_and_bots_make_room() {
     assert_eq!(set(json!({ "seats": 5 })).await.0, 204);
     ok_act(&app, &host, &code, "move", json!({ "profileId": third.id, "seat": 4 })).await;
     ok_act(&app, &host, &code, "bot", json!({ "seat": 2, "strength": 2 })).await;
-    // An empty seat before a bot's.
     assert_eq!(set(json!({ "seats": 4 })).await.0, 204);
     let shown = view(&app, &host, &code).await;
     assert_eq!(seats(&shown), [json!(host.name), json!(second.name), json!(2), json!(third.name)]);
@@ -247,7 +243,6 @@ async fn r9258000_a_blocked_person_cannot_be_invited_or_join() {
     assert_eq!(invite().await.0, 404, "a stranger");
     befriend(&app, &host, &friend).await;
     assert_eq!(invite().await.0, 204);
-    // A member who is not the host.
     block(&app, &friend, &member).await;
     assert_eq!(invite().await.0, 404);
     let unknown = act(&app, &friend, "ZZZZZZ", "join", Value::Null).await;
@@ -267,7 +262,6 @@ async fn r9258000_a_later_block_drops_the_later_member() {
     let code = make(&app, &host, json!({ "seats": 3 })).await;
     ok_act(&app, &second, &code, "join", Value::Null).await;
     ok_act(&app, &third, &code, "join", Value::Null).await;
-    // Not while their game runs.
     let id = started(&app, &people, &code).await;
     block(&app, &third, &second).await;
     assert_eq!(view(&app, &third, &code).await["gameId"], json!(id));
@@ -299,7 +293,6 @@ async fn r9258000_one_lobby_a_person_and_an_expired_one_frees_them() {
     let second = make(&app, &guest, json!({})).await;
     assert_eq!(refusal(act(&app, &host, &second, "join", Value::Null).await), because("in_lobby"));
 
-    // A change runs the time out again.
     advance(BG_LOBBY_TTL_MS - 1_000).await;
     ok_act(&app, &guest, &second, "ready", json!({ "ready": true })).await;
     advance(1_000).await;
@@ -323,9 +316,10 @@ async fn r9258000_one_lobby_a_person_and_an_expired_one_frees_them() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn r9258000_only_a_caller_whose_own_lobby_ran_out_reaps_on_a_create_or_join() {
-    let (app, [host, guest, third]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
-    let expired = make(&app, &third, json!({})).await;
+async fn r9258000_a_create_or_join_reaps_nothing_and_leaves_strangers_expired_lobbies_for_the_sweep() {
+    let (app, [host, guest, third, fourth]) = app_with_accounts(["Ana", "Bo", "Cy", "De"]).await;
+    let first = make(&app, &third, json!({})).await;
+    let second = make(&app, &fourth, json!({})).await;
     advance(BG_LOBBY_TTL_MS).await;
     let calls = record_store_calls(&app).await;
     let reaps = || {
@@ -336,23 +330,38 @@ async fn r9258000_only_a_caller_whose_own_lobby_ran_out_reaps_on_a_create_or_joi
             .filter(|method| method.as_str() == "bgLobbies.reap")
             .count()
     };
-    // A create and a join by people in no lobby write nothing, even with an expired lobby stored.
+    // A create and a join by people in no lobby reap nothing, even with expired lobbies stored.
     let fresh = make(&app, &host, json!({})).await;
     ok_act(&app, &guest, &fresh, "join", Value::Null).await;
     assert_eq!(reaps(), 0, "a clean create and join reap nothing");
-    assert!(
-        q!(app, bg_lobbies_get(expired.as_str())).is_some(),
-        "another person's expired lobby lingers for the sweep"
-    );
-    // Whose own lobby ran out is freed at once, with no sweep run.
-    let before = reaps();
+    for code in [&first, &second] {
+        assert!(
+            q!(app, bg_lobbies_get(code.as_str())).is_some(),
+            "another person's expired lobby lingers for the sweep"
+        );
+    }
+    // One whose own lobby ran out creates at once, deleting only their own expired lobby.
     let (status, renewed) = api(&app, "POST", LOBBIES, &third.token, json!({})).await;
     assert_eq!(status, 201, "{renewed}");
-    assert_eq!(reaps(), before + 1, "an expired one of theirs reaps once");
-    assert!(q!(app, bg_lobbies_get(expired.as_str())).is_none(), "the reap freed them");
+    assert_eq!(reaps(), 0, "an expired one of theirs reaps nothing");
     assert!(
         q!(app, bg_lobbies_get(renewed["code"].as_str().expect("a code"))).is_some(),
         "their new lobby is stored"
+    );
+    assert!(
+        q!(app, bg_lobbies_get(first.as_str())).is_none(),
+        "their own expired lobby is gone with their create"
+    );
+    assert!(
+        q!(app, bg_lobbies_get(second.as_str())).is_some(),
+        "a stranger's expired lobby still lingers for the sweep"
+    );
+    // Another whose own lobby ran out joins at once the same way.
+    ok_act(&app, &fourth, &fresh, "join", Value::Null).await;
+    assert_eq!(reaps(), 0, "an expired one of theirs reaps nothing on a join either");
+    assert!(
+        q!(app, bg_lobbies_get(second.as_str())).is_none(),
+        "their own expired lobby is gone with their join"
     );
     fake_lock(&app).await.on_call = None;
 }
@@ -483,7 +492,6 @@ async fn r9258003_a_lobby_changed_under_a_start_starts_nothing() {
     let people = [host.clone(), guest.clone()];
     let code = filled(&app, &people, 2, "normal").await;
     all_ready(&app, &people, &code).await;
-    // The guest leaves between the Start's read and its write.
     let (weak, once) = (Arc::downgrade(&app), std::sync::atomic::AtomicBool::new(false));
     fake_lock(&app).await.on_call = Some(Arc::new(move |method: &str| {
         if method == "profiles.getMany" && !once.swap(true, std::sync::atomic::Ordering::SeqCst) {
@@ -542,7 +550,6 @@ async fn r9258005_the_live_cap_counts_custom_games() {
     assert_eq!(view(&app, &other, &two).await["started"], false);
     assert!(app.seats.of(&other.id).is_none());
 
-    // One that is over makes room.
     fake_lock(&app).await.tables.battlegrounds.games.pop();
     assert_eq!(act(&app, &other, &two, "start", Value::Null).await.0, 200);
 }

@@ -914,7 +914,6 @@ mod r776000_retries {
         int(MATCH_SERVER_ACTION_RETRY_MS)
     }
 
-    /// A retry for a seat whose turn or prompt it is not, or a closed mulligan window, re-arms nothing.
     #[test]
     fn r776000_a_retry_for_another_seat_or_a_closed_window_re_arms_nothing() {
         let mut turn = Sim::new(0);

@@ -110,7 +110,6 @@ describe("R738 the aim this seat sends", () => {
       target: { at: "hero", player: "p2" },
     });
 
-    // Moving over the same target again sends nothing new.
     const sent = emit.mock.calls.length;
     fireEvent.pointerMove(window, { clientX: 12, clientY: 12 });
     expect(emit).toHaveBeenCalledTimes(sent);

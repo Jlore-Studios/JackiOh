@@ -101,6 +101,15 @@
   margin: 0;
 }
 
+/* The way to the wardrobe (R10043002). */
+.tavern.play-screen.play-hub .play-wardrobe {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--hit-min);
+}
+
 /* --- a group: its heading, then its cards ---------------------------------------------------- */
 
 .tavern.play-screen.play-hub .play-group {

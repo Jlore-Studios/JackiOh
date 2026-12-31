@@ -74,13 +74,13 @@ mod tests {
         effective_cost(s.state(), s.card(ID), Default::default())
     }
 
-    /// R7777003: 20 less one a turn so far, never below 0.
+    /// R7777003: 25 less one a turn so far, never below 0.
     #[test]
     fn r7777003_it_costs_1_less_for_each_turn_of_the_game_so_far() {
-        assert_eq!(cost(&board(false, 1, json!([]))), 19);
-        assert_eq!(cost(&board(false, 5, json!([]))), 15);
-        assert_eq!(cost(&board(true, 5, json!([]))), 15);
-        assert_eq!(cost(&board(false, 20, json!([]))), 0);
+        assert_eq!(cost(&board(false, 1, json!([]))), 24);
+        assert_eq!(cost(&board(false, 5, json!([]))), 20);
+        assert_eq!(cost(&board(true, 5, json!([]))), 20);
+        assert_eq!(cost(&board(false, 25, json!([]))), 0);
     }
 
     #[test]
@@ -90,7 +90,7 @@ mod tests {
         });
     }
 
-    const TURN: i32 = 10;
+    const TURN: i32 = 15;
 
     /// R8974000: the Flexible Turret last.
     fn summons_its_four_units_the_turret_last(radiant: bool) {

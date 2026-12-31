@@ -43,7 +43,6 @@ mod tests {
         }
         s.attack(&krul, &wall);
         assert_eq!(s.stats(&krul).attack, printed + gain);
-        // Windfury: a second attack this turn, at the raised Attack.
         s.attack(&krul, &wall);
         assert_eq!(s.stats(&krul).attack, printed + 2 * gain);
         assert_eq!(s.stats(&wall).health, 30 - printed - (printed + gain));

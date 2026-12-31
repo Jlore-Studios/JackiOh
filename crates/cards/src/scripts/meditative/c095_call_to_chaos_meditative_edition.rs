@@ -495,7 +495,6 @@ mod tests {
                     CHAOS_MED_NERFS
                 );
             }
-            // The card already in their hand is not Nerfed, and the Nerfs in their hand are hidden from you.
             assert_eq!(degraded.len(), bounced.len());
             let mine = serde_json::to_string(&s.view(P1).events).unwrap_or_default();
             assert!(bounced.iter().all(|id| !mine.contains(id.as_str())));

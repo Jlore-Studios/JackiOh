@@ -37,7 +37,6 @@ mod tests {
             assert_eq!(s.unit(PlayerId::P1, 1).map(|unit| unit.def_id), Some(WARAXE.to_string()));
             s.expect_refused(|s| s.attack(WARAXE, "hero"));
             s.attack(WARAXE, VANILLA);
-            // 3, first, into the 4/4 leaves it at 1.
             s.expect_stats(VANILLA, json!({ "health": 1 }));
         }
     }

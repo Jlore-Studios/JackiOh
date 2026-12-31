@@ -378,7 +378,6 @@ describe("R4582000 the fight's end goes to the attempt", () => {
     renderFight(host);
     await screen.findByTestId(assaultFightTestid.screen);
 
-    // The question says what a lost fight costs, not the usual body.
     fireEvent.click(screen.getByTestId("concede"));
     const dialog = screen.getByTestId("concede-dialog");
     expect(dialog).toHaveAccessibleDescription("Your opponent wins, and this attempt ends here.");
@@ -464,7 +463,6 @@ describe("R4582001 a kept fight is picked up, and Menu asks before leaving", () 
     const host = fightHost([], "failed", 1);
     renderFight(host);
 
-    // The kept fight misses and the first deal fails.
     expect(await screen.findByTestId(assaultFightTestid.failed)).toBeInTheDocument();
     expect(host.resumes()).toHaveLength(1);
     expect(host.starts()).toHaveLength(1);
@@ -961,7 +959,6 @@ describe("R9589000 a fight whose worker never loaded", () => {
     stubDeployedBuild("current");
     const workers = renderOnWorkers();
     const first = must(workers()[0], "worker 0");
-    // No save folds, and the deal that follows fails.
     for (const message of ["no practice game is saved on this device", "the fight could not be dealt"]) {
       await act(async () => {
         first.answer({ id: requestsOf(first).at(-1)?.id, type: "failed", message });

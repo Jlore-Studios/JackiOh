@@ -182,7 +182,6 @@ describe("#8948 the Tower's screens and the page's scroll", () => {
     opens("day to briefing", () => { show(atBriefing(1)); });
     opens("briefing to fight", () => { show(fightOf(1)); });
     opens("fight to after-level", () => {
-      // The store has moved on to level 2's briefing by the time the report returns.
       mockedAssault.mockReturnValue(fakeAssault({ state: atBriefing(2) }));
       click("Stand-in win");
     });

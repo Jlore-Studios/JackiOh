@@ -171,7 +171,6 @@ describe("R1833000 the account cosmetics a picker offers and a side wears", () =
       field: DEFAULT_CARD_COSMETICS.field,
       cardBack: CLOCKWORK,
     });
-    // Nothing deciding.
     expect(wornDeckCosmetics(true, decked, account)).toEqual({ table: ASTRAL, field: SNOW, cardBack: CLOCKWORK });
 
     // R1953001: an account-wide foil is worn on no card; a card's own earned foil only where the ledger lists it there.
@@ -297,7 +296,6 @@ describe("R1833000 the account cosmetics a picker offers and a side wears", () =
     expect(screen.queryByTestId(collectionTestid.tileEarn(REWARD))).toBeNull();
     expect(server.to("GET", "/api/cosmetics")).toHaveLength(2);
 
-    // The reward equips with a click, with no request.
     fireEvent.click(within(tile).getByRole("button"));
     expect(readCosmetics().starshipPieceSkin).toBe(REWARD);
 

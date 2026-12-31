@@ -57,12 +57,13 @@ function sessionFor(token: string): Session {
   return stored !== null && stored.accessToken === token ? stored : { accessToken: token };
 }
 
-export default function TwoStepSettings({ token }: { token: string }): ReactElement | null {
+/** `removeOnly` where the Jlore Studios login has a two-step sign-in of its own (R10222005): an app added here before can only be taken off. */
+export default function TwoStepSettings({ token, removeOnly = false }: { token: string; removeOnly?: boolean }): ReactElement | null {
   const [configured] = useState(() => authConfig() !== null);
-  return configured ? <TwoStepPanel token={token} /> : null;
+  return configured ? <TwoStepPanel token={token} removeOnly={removeOnly} /> : null;
 }
 
-function TwoStepPanel({ token }: { token: string }): ReactElement {
+function TwoStepPanel({ token, removeOnly }: { token: string; removeOnly: boolean }): ReactElement | null {
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -156,7 +157,7 @@ function TwoStepPanel({ token }: { token: string }): ReactElement {
     removeFactor(sessionFor(token), phase.factorId)
       .then(() => {
         setPhase({ kind: "off" });
-        setNotice(AUTH_NOTICES.mfaRemoved);
+        setNotice(removeOnly ? AUTH_NOTICES.mfaRemovedHere : AUTH_NOTICES.mfaRemoved);
       })
       .catch((cause: unknown) => {
         setError(authMessageOf(cause));
@@ -165,6 +166,8 @@ function TwoStepPanel({ token }: { token: string }): ReactElement {
         setBusy(false);
       });
   };
+
+  if (removeOnly && notice === null && (phase.kind === "loading" || phase.kind === "off")) return null;
 
   return (
     <div className="account-two-step" data-testid={twoStepTestid.section}>
@@ -182,7 +185,7 @@ function TwoStepPanel({ token }: { token: string }): ReactElement {
           </div>
         </>
       ) : null}
-      {phase.kind === "off" ? (
+      {phase.kind === "off" && !removeOnly ? (
         <>
           <p data-testid={twoStepTestid.state} data-state="off">
             {t("Off. Turn it on to ask for a code from an authenticator app each time you sign in, so a password alone can't get into this account.")}
@@ -251,7 +254,9 @@ function TwoStepPanel({ token }: { token: string }): ReactElement {
       {phase.kind === "on" ? (
         <>
           <p data-testid={twoStepTestid.state} data-state="on">
-            {t("On. Signing in asks for a code from your authenticator app.")}
+            {removeOnly
+              ? t("On. JackiOh still asks for a code from your authenticator app after you sign in. You can turn this off and use the two-step sign-in of your Jlore Studios account instead.")
+              : t("On. Signing in asks for a code from your authenticator app.")}
           </p>
           <div className="account-actions">
             <button
@@ -272,7 +277,9 @@ function TwoStepPanel({ token }: { token: string }): ReactElement {
       {phase.kind === "removing" ? (
         <>
           <p data-testid={twoStepTestid.state} data-state="removing">
-            {t("Turn it off? Signing in will ask only for your email and password again.")}
+            {removeOnly
+              ? t("Turn it off? JackiOh will stop asking for this code.")
+              : t("Turn it off? Signing in will ask only for your email and password again.")}
           </p>
           <div className="account-actions">
             <button

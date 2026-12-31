@@ -173,7 +173,6 @@ mod tests {
 
         #[test]
         fn r7053001_its_win_names_it() {
-            // Its Death: its controller loses, and the other seat's win names it.
             let mut s = game(false);
             let id = s.unit_at(P1, 1).id;
             s.card_mut(id.as_str()).buffs.health = -10;

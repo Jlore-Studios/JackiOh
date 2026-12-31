@@ -38,7 +38,6 @@ fn assert_unmarked(card: &CardInstance, id: &str) {
 mod r185_the_ai_never_reads_a_hidden_cards_instance_data {
     use super::*;
 
-    /// R185 a hidden card's Brittle count, tuning and enchantments go with its face
     #[test]
     fn r185_a_hidden_cards_brittle_count_tuning_and_enchantments_go_with_its_face() {
         jackioh_cards::register_all();
@@ -175,7 +174,6 @@ mod r2691000_own_library_marks {
 mod r943_a_hidden_cards_created_flag_goes_with_its_face {
     use super::*;
 
-    /// R943: a hidden card's Created flag goes with its face; a public card's stays.
     #[test]
     fn r943_a_hidden_cards_created_flag_goes_with_its_face() {
         jackioh_cards::register_all();

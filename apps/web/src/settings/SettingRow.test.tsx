@@ -216,7 +216,6 @@ describe("R9368000 a settings option shows its explanation when asked", () => {
       expect(openNames()).toEqual(["Drag to play"]);
       expect(toggle.checked).toBe(before);
       expect(readSettings().dragToPlay).toBe(before);
-      // Held again, on the name this time, it folds, and the name's own press does not open it back.
       hold(nameOf("Drag to play"), pointerType);
       expect(openNames()).toEqual([]);
       // The open text is part of the row too.
@@ -309,7 +308,6 @@ describe("R9368000 a settings option shows its explanation when asked", () => {
     hold(screen.getByTestId("setting-fxSpeed"), "touch");
     hold(screen.getByTestId("setting-fxSpeed"), "mouse");
     expect(openNames()).toEqual([]);
-    // The slider's row itself opens.
     hold(screen.getByTestId("setting-fxSpeed-value"), "touch");
     expect(openNames()).toEqual(["Effects speed"]);
   });
@@ -410,7 +408,6 @@ describe("R9368000 a settings option shows its explanation when asked", () => {
     const notice = screen.getByTestId("storage-notice-dragToPlay");
     expect(notice).toBeVisible();
     expect(openNames()).toEqual([]);
-    // Holding Try again is the button's own, not the row's.
     vi.useFakeTimers();
     fireEvent.pointerDown(screen.getByTestId("storage-retry-dragToPlay"), { pointerType: "touch", pointerId: 1, button: 0 });
     act(() => {

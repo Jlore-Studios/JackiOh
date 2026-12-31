@@ -158,7 +158,6 @@ describe("R3338000 the Terminus set pieces", () => {
       expect(still[0], key).toMatchObject({ kind: "setPiece", shape: SET_PIECES[key].shape, still: true, holdMs: 0, delayMs: 0 });
       expect(planTerminusStill(entry, view, { intensity: 0 }), key).toEqual([]);
     }
-    // The other board clears have no still frame of their own.
     const nether = play(galleryCardEvents(cardOf("nether"), { kind: "setPiece", key: "nether" }, view, 1), view, { opts: { reduced: true } });
     expect(planTerminusStill(pieceEntry(nether).entry, view, envOf())).toEqual([]);
   });
@@ -208,7 +207,6 @@ describe("R3338000 the Terminus set pieces", () => {
     const { entry, cues } = pieceEntry(results);
     expect(entry.setPiece).toEqual({ key: "diceOfDoom", holdMs: SET_PIECES.diceOfDoom.holdMs });
     expect(entry.events).toEqual(under.slice(1));
-    // Nothing of the run plays a row of its own after the set piece.
     const run = under.slice(1);
     expect(results.filter((result) => result.entry !== entry && result.entry.events.some((event) => run.includes(event))).map((result) => result.entry.type)).toEqual([]);
     const ghosts = cues.filter((cue) => cue.kind === "ghost");
@@ -290,7 +288,6 @@ describe("R3338000 the Terminus set pieces", () => {
     );
     const opened = horizon.find(({ entry }) => entry.type === "turnStarted");
     expect(kinds(opened?.cues ?? [])).toEqual(expect.arrayContaining(["ring", "burst", "shake", "banner"]));
-    // The turn after it owes nothing.
     const after = play([{ type: "turnStarted", player: "p2", turn: 5 }] as GameEvent[], view, {}, memory);
     expect(kinds(after[0]?.cues ?? [])).not.toContain("shake");
 
@@ -339,7 +336,6 @@ describe("R3338000 the Terminus set pieces", () => {
     expect(pieceOf(first?.cues ?? [])).toMatchObject({ shape: "crunch", holdMs: first?.entry.setPiece?.holdMs });
     expect(pieceOf(second?.cues ?? [])).toMatchObject({ shape: "crunch", holdMs: 0 });
     for (const cast of casts) expect(kinds(cast.cues)).toContain("ghost");
-    // Once its play resolves, the point is gone.
     const last = crunch.at(-1);
     expect(last?.entry.events.some((event) => event.type === "cardResolved" && event.instanceId === "bc")).toBe(true);
     expect(pieceOf(last?.cues ?? [])).toBeUndefined();

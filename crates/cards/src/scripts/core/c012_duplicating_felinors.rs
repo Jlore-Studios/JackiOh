@@ -111,7 +111,6 @@ mod tests {
                 // Printed 3/4 plus +2/+2, three damage still on it.
                 let original = lane(&s, PlayerId::P1, 1);
                 s.expect_stats(&original, json!({ "attack": 5, "health": 3, "maxHealth": 6 }));
-                // The same buff, no damage.
                 let copy = lane(&s, PlayerId::P1, 2);
                 s.expect_stats(&copy, json!({ "attack": 5, "health": 6, "maxHealth": 6 }));
                 assert_eq!(copy.damage, 0);
@@ -131,7 +130,6 @@ mod tests {
 
                 s.play("core-012", json!({}));
 
-                // The Felinors took the last zone, so the copy fizzled silently.
                 assert_eq!(
                     row(&s, PlayerId::P1),
                     row_ids(&[Some("core-008"), Some("core-008"), Some("core-008"), Some("core-008"), Some("core-012")])

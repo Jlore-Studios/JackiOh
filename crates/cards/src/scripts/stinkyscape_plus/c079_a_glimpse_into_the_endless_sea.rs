@@ -188,7 +188,6 @@ mod tests {
             let at = |turns: i32| vec![format!("{BADGE} in {turns} turns")];
             assert_eq!(badges(&s, P1), at(7));
             assert_eq!(badges(&s, P2), at(7), "the other seat reads it too");
-            // The opponent's turn is no tick of it; p1's own is.
             s.end_turn();
             assert_eq!(badges(&s, P1), at(7), "the other player's turn does not tick it");
             s.end_turn();
@@ -221,7 +220,6 @@ mod tests {
             });
         }
 
-        /// R767000: through v0.6.4c neither face gave Armor.
         #[test]
         fn r767000_the_script_kept_for_v0_6_4c_gives_the_radiant_face_no_armor() {
             crate::under_kept(ID, script_v0_6_4c(), || {

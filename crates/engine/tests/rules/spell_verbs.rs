@@ -779,7 +779,6 @@ mod r1848005_the_melee_makes_forced_attacks_between_random_pairs_until_one_unit_
 
     #[test]
     fn r1848005_only_a_unit_with_a_target_it_may_attack_is_drawn_to_attack() {
-        // Can't be attacked: never a target, the 1/1 alone attacks, and falls.
         let mut s = melee_board(
             "r1848005-untouchable",
             json!([{ "def": plain.id, "lane": 1 }]),

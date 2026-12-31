@@ -50,7 +50,6 @@ describe("R3405001 Feng Shui's signature, cue by cue", () => {
       { kind: "burst", preset: JADE.particle, at: tid(TGT), delayMs: slam, count: 20, spread: "ring", power: 1, colors: JADE.colors },
       { kind: "shake", trauma: ENTRANCE_TRAUMA.fiveCompass, delayMs: slam },
     ]);
-    // With no lead the compass unfolds at once.
     expect(fiveCompass({ D, tgt: TGT, intensity: NORMAL })[0]).toMatchObject({ delayMs: 0, durationMs: D + 300 });
   });
 

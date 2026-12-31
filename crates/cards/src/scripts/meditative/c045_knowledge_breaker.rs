@@ -235,7 +235,6 @@ mod tests {
             for id in before_p1.iter().chain(before_p2.iter()) {
                 assert_eq!(degraded.iter().filter(|hit| *hit == id).count(), 1, "{id}");
             }
-            // A deck is out of scope: no card in one is Nerfed or cued.
             for id in &decks {
                 assert!(!s.events().iter().any(|event| {
                     matches!(event, GameEvent::Degraded { instance_id, .. } if instance_id == id)
@@ -331,7 +330,6 @@ mod tests {
             }
         }
 
-        /// R1041: set by its own Cloaked, it runs no Cry as it is set and runs it as it reveals.
         #[test]
         fn r1041_set_by_its_own_cloaked_it_runs_its_cry_as_it_reveals() {
             let mut s = scenario(json!({

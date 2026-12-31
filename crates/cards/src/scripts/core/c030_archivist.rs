@@ -217,7 +217,6 @@ mod tests {
         #[test]
         fn r24_applies_the_same_tie_rule_to_both_ends() {
             crate::register_all();
-            // Top down wins ties.
             let mut s = archivist(&["core-013", "core-019", SPELL, "core-051"], true);
 
             s.play("core-030", json!({ "modes": [] }));

@@ -155,7 +155,6 @@ mod r1176000_every_card_in_chinese_is_cn {
     #[test]
     fn r1176000_a_card_cn_twice_over_is_cn_once() {
         let mut state = game("cn-once");
-        // Granted CN (M 35) and in Chinese: one CN.
         let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         run(
             &mut state,
@@ -163,7 +162,6 @@ mod r1176000_every_card_in_chinese_is_cn {
         );
         translate_card(&mut state, &unit.id);
         assert_eq!(tags_of(&state, &live(&state, &unit.id)), vec![Tag::Cn]);
-        // Printed CN and in Chinese: its printed tags, no view key.
         let virus = first(in_hand(&mut state, &super_virus().id, P1, 1));
         translate_card(&mut state, &virus.id);
         assert_eq!(
@@ -193,7 +191,6 @@ mod r1176000_every_card_in_chinese_is_cn {
         let deck = first(set_library(&mut state, P1, &[body.id.as_str()]));
         translate_card(&mut state, &deck.id);
 
-        // The unit: both seats read it and list its CN.
         let mine = json_of(view_for(&state, P1));
         let theirs = json_of(view_for(&state, P2));
         assert_eq!(mine["you"]["units"][0]["tags"], json!(["CN"]));
@@ -244,7 +241,6 @@ mod r1176000_every_card_in_chinese_is_cn {
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             fuse(&mut sink, args)
         };
-        // A Fuse keeping an English card stays English, Chinese ingredient or not.
         let kept = live(&state, &new_card.id);
         let mut chinese = new_instance(&mut state, &plain.id, P1, Zone::Gone { player: P1 });
         chinese.chinese = Some(true);
@@ -259,7 +255,6 @@ mod r1176000_every_card_in_chinese_is_cn {
         .expect("the fusion happens");
         assert_eq!(fused.id, new_card.id);
         assert!(!is_cn(&state, &fused.id));
-        // Crafted from a Chinese ingredient: CN.
         let mut other = new_instance(&mut state, &plain.id, P1, Zone::Gone { player: P1 });
         other.chinese = Some(true);
         let english = new_instance(&mut state, &body.id, P1, Zone::Gone { player: P1 });

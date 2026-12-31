@@ -92,7 +92,6 @@ mod e26_deck_and_graveyard_triggers_in_r68_order_r464 {
      {
         let mut state = board("r464-order");
         let hand = in_hand(&mut state, &prompts_fx::striker().id, P1, 1).remove(0);
-        // Laid in the library reversed.
         let older = new_instance(
             &mut state,
             &prompts_fx::deck_watcher().id,
@@ -214,7 +213,6 @@ mod e26_summon_this_from_your_hand_or_deck {
         let events = last_applied_events(&state);
         assert_eq!(summoned_ids(&events), vec![drum.id.clone()]);
         assert_eq!(played_ids(&events), vec![card.id.clone()]);
-        // Public only once on the field.
         let seen = view_for(&state, P2).events;
         let first_summoned = seen.iter().find_map(|event| match event {
             GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
@@ -311,7 +309,6 @@ mod e26_summon_this_from_your_hand_or_deck {
             .cloned();
         let zap_id = hand_card(&state, P1, &zap).id.clone();
         state = act_logged(&state, play_body(P1, &zap_id), &mut log).state;
-        // In hand or deck, it answered the Spell.
         assert_eq!(
             unit_top(&state, P1, 0).map(|unit| unit.id),
             drum.map(|card| card.id)

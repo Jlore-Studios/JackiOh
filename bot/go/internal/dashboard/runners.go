@@ -95,6 +95,7 @@ var Workflows = map[string]string{
 	"triage.yml":             "labels each new issue and pull request from fixed rules",
 	"voice.yml":              "renders a branch's voice lines (macOS `say`, Windows SAPI), checked on Linux",
 	"winrates-refresh.yml":   "daily: the Tech decks' win-rate table, once a patch",
+	"zap-baseline.yml":       "by hand: ZAP's passive scan of staging; how many findings in public, what they are in code scanning",
 }
 
 var HostedRoles = [][3]string{

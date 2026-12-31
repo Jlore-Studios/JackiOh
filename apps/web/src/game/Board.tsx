@@ -9,7 +9,7 @@
 
 import { memo, useCallback, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 
-import type { CardView, CreditView, GameEvent, GameEventType, LibraryView, PlayerId, PlayerView, Row } from "@jackioh/shared";
+import type { ActionBody, CardView, CreditView, GameEvent, GameEventType, LibraryView, PlayerId, PlayerView, Row } from "@jackioh/shared";
 
 import { animTestid } from "./animations.ts";
 import { changedAnimating, changedHighlight, sameButFor } from "./boardSlices.ts";
@@ -45,6 +45,11 @@ import SandSurface from "./SandSurface.tsx";
 import StarscapeMap from "./StarscapeMap.tsx";
 import { BurnNotice, PileNotice, noticesFrom, noticeTestid, type OverflowNotices } from "./OverflowNotices.tsx";
 import Zone from "./Zone.tsx";
+import { PremoveMarks, PremoveStrip } from "../jlards/Premoves.tsx";
+import { Purse } from "../jlards/Purse.tsx";
+import { DockedShop, ShopSheet } from "../jlards/Shop.tsx";
+import { usePremoveBoard } from "../jlards/usePremoves.ts";
+import { useShopDocked } from "../jlards/useShopDocked.ts";
 import { hasFace, listedFace, namedFace } from "./faces.ts";
 import { gigaAnchorsOf, withoutGigaAnchors } from "./giga.ts";
 import GigaPlacement from "./GigaPlacement.tsx";
@@ -80,6 +85,9 @@ import "./table.css";
 import "./highlights.css";
 import "./inspectable.css";
 import "./arena/arena.css";
+
+const NOTHING: readonly ActionBody[] = [];
+const doNothing = (): void => undefined;
 
 /** Top to bottom in every lane column (BUILD M5-T1). */
 const FIELD_ROWS: readonly { side: Side; row: Row }[] = [
@@ -604,7 +612,11 @@ function SeatPlate({
           {aside}
         </div>
       )}
-      <ManaTray side={side} mana={seat.mana} credit={seat.credit} animating={animating} infinite={seat.infiniteMana === true} hindered={hinderedCrystals(seat)} />
+      {view.jlards === undefined ? (
+        <ManaTray side={side} mana={seat.mana} credit={seat.credit} animating={animating} infinite={seat.infiniteMana === true} hindered={hinderedCrystals(seat)} />
+      ) : (
+        <Purse view={view} jlards={view.jlards} side={side} animating={animating} />
+      )}
       {/* R1847000: the seat's starscape map, both seats' once its player has first traveled. */}
       {seat.starscape !== undefined && <StarscapeMap side={side} starscape={seat.starscape} />}
       <span className="piles">
@@ -726,7 +738,7 @@ function ControlButton({
   /** `"armed"` while End turn is waiting for its confirming second click (B25). */
   confirm?: "armed";
   /** End-turn's physical housing state; this is presentation over engine-provided legality. */
-  turnState?: "ready" | "waiting" | "enemy" | "locked" | "over" | "mulligan";
+  turnState?: "ready" | "waiting" | "queue" | "enemy" | "locked" | "over" | "mulligan";
   /** A dispatched turn-end stays visibly depressed until the next rendered view takes over. */
   pressed?: boolean;
   /** A tooltip, where the label is a short form of it (Offer draw while R36 blocks it). */
@@ -823,27 +835,34 @@ export default function Board({
   const [logOpen, setLogOpen] = useState(false);
   // #5230: the turn's moves when `Game` says them; else the highlight's (a selection in flight lights only its zones or targets).
   const actionsRemain = movesLeft ?? hasMovesLeft(highlight);
-  const needsConfirm = confirmEndTurn && actionsRemain;
+  // Jlore Jlards (JJ9): on the other player's turn End turn may be queued, and a queued move can be taken back, so it asks nothing.
+  const premoves = usePremoveBoard();
+  const queuing = premoves?.queuing === true;
+  const needsConfirm = confirmEndTurn && actionsRemain && !queuing;
   const armed = needsConfirm && armedFor === view;
   const pressed = pressedFor === view;
   const endTurnLegal = isLegal(highlight, testid.endTurn);
   const ownTurn = view.result === null && view.active === view.viewer;
   // R4734000: a finished game's End turn is its own state, so it never reads Enemy turn after a game.
   // R5770000: nobody's turn has started in the mulligan, so End turn is its own state for both seats.
-  const endTurnState = view.result !== null ? "over" : view.phase === "mulligan" ? "mulligan" : !ownTurn ? "enemy" : !endTurnLegal ? "locked" : actionsRemain ? "ready" : "waiting";
+  const endTurnState = view.result !== null ? "over" : view.phase === "mulligan" ? "mulligan" : !ownTurn ? (queuing && endTurnLegal ? "queue" : "enemy") : !endTurnLegal ? "locked" : actionsRemain ? "ready" : "waiting";
   // The plate's words, and End turn's housing's name (R7363002).
   const whose = turnWords(view);
   // R7329001: beside the turn plate End turn names no turn; upright on a phone it does (R4734000, R5770000).
   const plate = useTurnPlate();
   const endTurnWords = endTurnLabel ?? t("End turn");
   const sunk = endTurnState === "over" || endTurnState === "mulligan" || endTurnState === "enemy";
-  const endTurnText = !sunk
-    ? armed
-      ? t("Confirm end turn")
-      : endTurnWords
-    : plate
-      ? endTurnWords
-      : turnWords(view);
+  // On the other player's turn: queued already, or yours to queue.
+  const queueWords = premoves?.marks.has(testid.endTurn) === true ? t("End turn queued") : endTurnState === "queue" ? t("Queue end turn") : null;
+  const endTurnText =
+    queueWords ??
+    (!sunk
+      ? armed
+        ? t("Confirm end turn")
+        : endTurnWords
+      : plate
+        ? endTurnWords
+        : turnWords(view));
   const offerDrawText = offerDrawControlText(view);
   // #2645: on a phone Friends is a row of ⋯'s menu (MatchMenu.tsx).
   const phoneBar = usePhoneBar();
@@ -861,18 +880,36 @@ export default function Board({
   // The menu is the seat's that opened it (a hotseat hand-over closes it); it and the shop are never open together.
   const [menuFor, setMenuFor] = useState<PlayerId | null>(null);
   const [marketOpen, setMarketOpen] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
   const menuOpen = menuFor === view.viewer;
   const openMenu = useCallback(
     (open: boolean): void => {
       setMenuFor(open ? view.viewer : null);
-      if (open) setMarketOpen(false);
+      if (open) {
+        setMarketOpen(false);
+        setShopOpen(false);
+      }
     },
     [view.viewer],
   );
   const openMarket = useCallback((open: boolean): void => {
     setMarketOpen(open);
-    if (open) setMenuFor(null);
+    if (open) {
+      setMenuFor(null);
+      setShopOpen(false);
+    }
   }, []);
+  // Jlore Jlards' shop: beside the board where there is a sidebar, else a sheet a button of the bar opens. A replay
+  // reads it too, with nothing in `legal` to buy.
+  const shopDocked = useShopDocked();
+  const openShop = useCallback((open: boolean): void => {
+    setShopOpen(open);
+    if (open) {
+      setMenuFor(null);
+      setMarketOpen(false);
+    }
+  }, []);
+  const shop = view.jlards === undefined ? null : { view, jlards: view.jlards, legal: market?.legal ?? NOTHING, onAction: market?.onAction ?? doNothing };
   // R1297000: the playmat and backdrop the viewer's half wears; R1834004: and the other half, from its
   // seat's loadout. A default adds no attribute and no element. R1833000: an unowned pick of the
   // viewer's own draws as the default.
@@ -928,6 +965,10 @@ export default function Board({
       return;
     }
     setArmedFor(null);
+    if (queuing) {
+      onControl?.("end-turn");
+      return;
+    }
     setPressedFor(view);
     getAudioEngine().playSfx("endTurn");
     onControl?.("end-turn");
@@ -991,6 +1032,7 @@ export default function Board({
               pressed={pressed}
               onPress={pressEndTurn}
             />
+            <PremoveMarks at={testid.endTurn} />
             {/* `false` leaves the slot empty; null or undefined draws the view's snapshot. */}
             {turnClock ?? (view.clockMs !== null && <span className="clock turn-mechanism-clock">{formatClock(view.clockMs)}</span>)}
             {/* #7906: a phone's result chip's place (Result.tsx): out of flow, over End turn. */}
@@ -1001,6 +1043,7 @@ export default function Board({
           )}
         </>
       )}
+      {shop === null || shopDocked ? null : <ShopSheet {...shop} open={shopOpen} onOpenChange={openShop} />}
       {/* Phones only (board.css): the log's own place on the board is hidden there. */}
       <button
         type="button"
@@ -1060,7 +1103,9 @@ export default function Board({
         data-their-backdrop={theirBackdrop}
         data-drag={dragToPlay ? "on" : "off"}
         data-log={logOpen ? "open" : undefined}
+        data-shop={shop === null ? undefined : shopDocked ? "docked" : "sheet"}
         data-random-targets={view.randomTargets === true ? "" : undefined}
+        data-premoves={premoves === null ? undefined : queuing ? "queuing" : "running"}
       >
         {backdrop === undefined ? null : <Backdrop field={backdrop} />}
         {theirBackdrop === undefined ? null : <Backdrop field={theirBackdrop} half="theirs" />}
@@ -1118,6 +1163,7 @@ export default function Board({
             ))}
             {/* #4995: a selected GIGA hand card's offered placements, over the zones they would take. */}
             <GigaPlacement view={view} highlight={highlight} onClick={onClick} />
+            <PremoveStrip />
             {/* A group, so its name is allowed on a div that may hold no notice (axe aria-prohibited-attr, spec 38). */}
             <div className="board-notices" role="group" aria-label={t("Notices")}>
               {boardNotices}
@@ -1139,6 +1185,7 @@ export default function Board({
         ) : null}
 
         {transportBelow ? null : controlBar}
+        {shop !== null && shopDocked ? <DockedShop {...shop} /> : null}
 
         <Log view={view} revealed={logOpen} />
       </div>

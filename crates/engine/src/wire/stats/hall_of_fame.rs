@@ -239,7 +239,6 @@ mod tests {
                 after: "core-001~v2".to_string(),
             }
         );
-        // Two versions, no counted changes.
         assert_eq!(hall.changed, [(hall.nerfed[0].clone(), 0)],);
     }
 
@@ -298,7 +297,6 @@ mod tests {
                 7,
             )
         );
-        // The unchanged card contends Most broken alone.
         assert!(hall.broken.iter().any(|pair| pair.before == "core-005~v1"));
         for list in [&hall.nerfed, &hall.buffed] {
             assert!(

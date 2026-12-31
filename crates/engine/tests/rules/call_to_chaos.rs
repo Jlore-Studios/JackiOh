@@ -666,7 +666,6 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
             events.first().map(|event| event.event_type()),
             Some(GameEventType::ChaosRolled)
         );
-        // Each label is a printed clause, readable alone.
         assert!(
             expected
                 .iter()

@@ -74,7 +74,6 @@ mod r43_r151_a_heroic_power_created_on_the_field_rolls_its_power {
             }
             g
         };
-        // p1's backrow Heroic Powers whose rolled power p1's mana pays for.
         let affordable = |g: &Scenario| -> Vec<CardInstance> {
             let mana = g.state().players.p1.mana.current;
             [1, 2, 3, 4, 5]

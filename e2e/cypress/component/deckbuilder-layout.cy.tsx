@@ -38,6 +38,7 @@ import { resetLocaleForTests } from "../../../apps/web/src/i18n/i18n.ts";
 import { speakStretched } from "../../../apps/web/src/test/stretched.ts";
 import { evidenceShot } from "../../support/evidence.ts";
 import { expectNoHorizontalOverflow } from "../../support/layout.ts";
+import { leftInEnglish, speakFrench } from "../../support/french.ts";
 import { expectRoomInStretched } from "../../support/room.ts";
 import { eachPoolCard, poolSettled, revealPoolCard } from "../../support/pool.ts";
 import {
@@ -676,6 +677,28 @@ describe("R9598000 the deck builder in a longer language", () => {
       expectRoomInStretched(ts(WORKSHOP), speakStretched);
       expectNoHorizontalOverflow(viewport);
       evidenceShot(`languages/stretched-decks-${viewport.label}`, { capture: "viewport" });
+    });
+  }
+});
+
+// The shipped French files: French runs longer than English and is on.
+describe("#9673 the deck builder in French", () => {
+  before(() => {
+    cy.wrap(loadWasm(), { timeout: 30_000 });
+  });
+
+  afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  for (const viewport of VIEWPORTS) {
+    it(`#9673 the deck builder holds French on a ${viewport.label} at ${String(viewport.width)}x${String(viewport.height)}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      mountWorkshop(FULL_DECKS, DECK_NAMES);
+      poolWindowed();
+      expectRoomInStretched(ts(WORKSHOP), speakFrench, leftInEnglish);
+      expectNoHorizontalOverflow(viewport);
+      evidenceShot(`languages/fr-decks-${viewport.label}`, { capture: "viewport" });
     });
   }
 });

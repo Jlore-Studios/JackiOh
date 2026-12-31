@@ -21,7 +21,6 @@ mod r1220_untributable {
         let dealt = in_hand(&mut state, &tribute_one().id, P1, 1);
         let card = live(&state, only(&dealt));
 
-        // No offered Tribute set holds it.
         let units = legal_tribute_units(&state, P1, &card);
         assert!(units.iter().any(|unit| unit.id == keeper.id));
         assert!(units.iter().all(|unit| unit.id != safe.id));
@@ -31,7 +30,6 @@ mod r1220_untributable {
                 .all(|set| !set.contains(&safe.id))
         );
 
-        // Naming it is refused.
         let play: PlayAction = json_as(json!({
             "type": "play",
             "instanceId": card.id,
@@ -48,7 +46,6 @@ mod r1220_untributable {
             "unexpected refusal: {refusal:?}",
         );
 
-        // The other unit pays; the safe one stands.
         let after = act(
             &state,
             json!({
@@ -69,7 +66,6 @@ mod r1220_untributable {
         let safe = put_at(&mut state, &safe().id, slot(P1, Row::Units, 1));
         let other = put_at(&mut state, &body().id, slot(P1, Row::Units, 2));
 
-        // A Sacrifice of the Untributable card alone does nothing.
         let target = live(&state, &safe);
         {
             let mut sink = sink_for(&mut state);

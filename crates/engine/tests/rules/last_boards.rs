@@ -117,7 +117,6 @@ mod b5_e30_last_boards_as_a_create_game_input_r417 {
         assert!(!rebuildable_from_id("t-4:#0123456789abcdef", catalog));
         assert!(!rebuildable_from_id("t-5:(t-4:#0123456789abcdef)+fx-1", catalog));
 
-        // Entries a `LastBoardInput` cannot hold are left out.
         let input: LastBoardInput = (
             vec![entry("nope", true), entry(FUSED, true)],
             vec![entry("t-4:#0123456789abcdef", false)],
@@ -513,7 +512,6 @@ mod b5_e30_c_29s_verbs_over_the_frozen_board_r417_r564 {
         });
         assert!(replayed.errors.is_empty());
         assert_eq!(hash_state(&replayed.state), hash_state(&done));
-        // Folded without them, it is another game.
         let without = fold(&FoldArgs {
             seed: run.seed.clone(),
             decks: LB_DECKS.clone(),

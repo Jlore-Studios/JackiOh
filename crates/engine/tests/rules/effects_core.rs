@@ -864,7 +864,6 @@ mod s10_1_memory_what_a_card_remembers_r43_m3_t1 {
             Some(&json!({ "attack": 3, "health": 3 }))
         );
 
-        // A second write replaces the first; another key lives beside.
         run(
             &mut state,
             vec![

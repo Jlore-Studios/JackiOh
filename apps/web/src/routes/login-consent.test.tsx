@@ -162,7 +162,6 @@ describe("R757000 R757001 the sign-up form", () => {
     expect(screen.getByTestId(consentTestid.refused)).toBeInTheDocument();
     expect(screen.queryByTestId(loginTestid.form)).toBeNull();
     expect(screen.queryByTestId(consentTestid.birthYear)).toBeNull();
-    // Signing in to an account that already exists still works.
     fireEvent.click(screen.getByTestId(loginTestid.mode));
     await waitFor(() => {
       expect(screen.getByTestId(loginTestid.form)).toHaveAttribute("data-mode", "signIn");

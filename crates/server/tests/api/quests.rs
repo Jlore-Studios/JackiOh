@@ -318,7 +318,6 @@ async fn r1483000_quest_jlore_pays_past_the_game_cap() {
     set_due(&app, &p1, now + 10 * interval()).await;
     let win = easiest(&QuestGoal::WinGames);
     hold(&app, &p1, win, win.target - 1, now).await;
-    // Today's games have already paid the cap.
     let earlier = JloreGrant {
         profile_id: p1.clone(),
         delta: JLORE_GAMES_DAILY_CAP,

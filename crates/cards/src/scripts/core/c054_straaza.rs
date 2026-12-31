@@ -220,7 +220,6 @@ mod tests {
 
             s.play("core-054", json!({}));
 
-            // Straaza left the hand for the field, so nine cards had ten slots: one add lands, one burns.
             assert_eq!(s.hand(P1).len(), 10);
             assert_eq!(s.pile(P1, "graveyard").len(), 1);
             s.expect_events(json!(["addedToHand", "burned"]));

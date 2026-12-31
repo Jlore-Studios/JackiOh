@@ -78,7 +78,6 @@ mod tests {
                         "library": filler(4),
                     },
                 }));
-                // Wound the host first: the fusion keeps the damage.
                 s.end_turn();
                 let host = s.unit(P1, 1).expect("the host").id.clone();
                 s.play(ECLIPSE, json!({ "targets": [{ "pick": "instance", "instanceId": host }] }));
@@ -97,7 +96,6 @@ mod tests {
                     event,
                     GameEvent::Destroyed { instance_id, .. } if instance_id == &ears
                 )));
-                // The fused host carries the end-of-turn line: a Love Bomb reaches the deck.
                 s.end_turn();
                 assert!(def_ids(&s.pile(P1, "library")).contains(&BOMB.to_string()));
             }

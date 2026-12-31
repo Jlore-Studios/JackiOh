@@ -343,7 +343,6 @@ mod tests {
             let first = stall(&s);
             s.answer(json!([format!("mode:{ROCK}")]));
             let after = stall(&s);
-            // The Rock sold leaves the stall; every other lot is the one rolled at the start.
             let mut expected = first.clone();
             let sold = expected.iter().position(|id| id == ROCK).expect("a Rock");
             expected.remove(sold);

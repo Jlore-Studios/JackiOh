@@ -11,18 +11,21 @@
 
 use super::fight_tests::{conceded_log, fight_options, first_fight};
 use super::invariants::check_assault_step;
-use super::tests::{day_for, record_for, set_content, setup_for};
+use super::tests::{day_for, record_for, set_content, setup_for, year};
 use super::*;
 use crate::config::{
-    ASSAULT_COMMANDER_LEVELS, ASSAULT_LEVELS, ASSAULT_WALK_ABANDON_PERCENT, ASSAULT_WALK_DAYS,
-    ASSAULT_WALK_LOSS_PERCENT, ASSAULT_WALK_SEEDS, ASSAULT_WALK_TURNS_MAX,
+    ASSAULT_COMMANDER_LEVELS, ASSAULT_LEVELS, ASSAULT_UPGRADES, ASSAULT_WALK_ABANDON_PERCENT,
+    ASSAULT_WALK_COVER_DAYS, ASSAULT_WALK_DAYS, ASSAULT_WALK_LOSS_PERCENT, ASSAULT_WALK_SEEDS,
+    ASSAULT_WALK_TURNS_MAX,
 };
 use crate::fight::VOIDED_FIGHT;
 use crate::fight_tests::voided_game;
+use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::config::PERCENT;
 use jackioh_engine::replay::ReplayInput;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::PlayerId;
+use std::collections::BTreeSet;
 
 /// One action the live phase must refuse: a `FightOver` from a briefing, a second `Fight` from a
 /// fight. `turns: 0` is a legal count, so the briefing probe can only fail on the wrong-phase pair.
@@ -384,4 +387,201 @@ fn a_voided_fight_reports_nothing() {
         assault_fight_report(&game, PlayerId::P2),
         Err(VOIDED_FIGHT.to_string())
     );
+}
+
+/// What no walked day has dealt yet: doctrine and Commander ids, and escalation-kind names (`Cards`
+/// plus each upgrade kind in `ASSAULT_UPGRADES`).
+#[derive(Debug, Default)]
+struct AssaultUnused {
+    doctrines: BTreeSet<String>,
+    commanders: BTreeSet<String>,
+    escalations: BTreeSet<String>,
+}
+
+fn escalation_name(escalation: &AssaultEscalation) -> String {
+    match escalation {
+        AssaultEscalation::Cards => "Cards".to_string(),
+        AssaultEscalation::Upgrade { upgrade } => format!("{upgrade:?}"),
+    }
+}
+
+impl AssaultUnused {
+    fn new(content: &AssaultContent) -> Self {
+        Self {
+            doctrines: content
+                .doctrines
+                .iter()
+                .map(|doctrine| doctrine.id.clone())
+                .collect(),
+            commanders: content
+                .commanders
+                .iter()
+                .map(|commander| commander.id.clone())
+                .collect(),
+            escalations: ["Cards".to_string()]
+                .into_iter()
+                .chain(
+                    ASSAULT_UPGRADES
+                        .iter()
+                        .map(|(kind, _, _, _, _)| format!("{kind:?}")),
+                )
+                .collect(),
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.doctrines.is_empty() && self.commanders.is_empty() && self.escalations.is_empty()
+    }
+}
+
+/// One walked day's dealings: the doctrines, Commanders and escalation kinds its levels hold.
+fn mark_dealt(day: &AssaultDay, unused: &mut AssaultUnused) {
+    for level in &day.levels {
+        if let Some(doctrine) = &level.doctrine {
+            unused.doctrines.remove(doctrine);
+        }
+        if let Some(commander) = &level.commander {
+            unused.commanders.remove(commander);
+        }
+        for escalation in &level.escalations {
+            unused.escalations.remove(&escalation_name(escalation));
+        }
+    }
+}
+
+/// One attempt that wins every fight to the top, proving every dealt level is fightable: each step
+/// held, the file folded back, the Assault repelled. Late levels (12 and up) are where `extraDraw`
+/// can first escalate, so the walk must reach them, not only deal them.
+fn walk_winning_attempt(day: &AssaultDay, date: &str) {
+    let setup = setup_for(date, 1, 1);
+    let record = record_for(date, 0);
+    let mut state =
+        assault_create(&setup, &record, day).unwrap_or_else(|_| panic!("walk {date}: no attempt"));
+    let mut actions = Vec::new();
+    let cap = 3 * usize::from(ASSAULT_LEVELS);
+    while matches!(state.phase, AssaultPhase::Briefing | AssaultPhase::Fight) {
+        assert!(
+            actions.len() <= cap,
+            "walk {date}: past {cap} steps at {:?}",
+            state.phase
+        );
+        let action = match state.phase {
+            AssaultPhase::Briefing => AssaultAction::Fight,
+            AssaultPhase::Fight => AssaultAction::FightOver { won: true, turns: 2 },
+            _ => unreachable!("walk {date}: the attempt is over"),
+        };
+        let prior = state;
+        state = assault_reduce(&prior, day, &action)
+            .unwrap_or_else(|error| panic!("walk {date}: the picked action fails: {error}"));
+        check_assault_step(&prior, day, &action, &state)
+            .unwrap_or_else(|error| panic!("walk {date} step: {error}"));
+        actions.push(action);
+    }
+    assert_eq!(
+        state.phase,
+        AssaultPhase::Repelled,
+        "walk {date}: a winning walk repels"
+    );
+    let file = AssaultFile {
+        version: "test".into(),
+        setup,
+        record,
+        actions,
+    };
+    assert_eq!(
+        assault_fold(&file, day),
+        Ok(state),
+        "walk {date}: the file folds back"
+    );
+}
+
+/// Every doctrine, Commander and escalation kind shows up across the walked days: the walk days plus
+/// further dates in year order until everything is dealt or the cover cap runs out. Each walked day
+/// is both dealt and fought to the top, and the report names whatever no walked day dealt.
+#[test]
+fn assault_walks_deal_every_doctrine_commander_and_escalation() {
+    jackioh_cards::register_all();
+    let content = set_content();
+    let mut unused = AssaultUnused::new(&content);
+    let mut dates = Vec::new();
+    for date in ASSAULT_WALK_DAYS
+        .iter()
+        .map(|date| date.to_string())
+        .chain(year())
+    {
+        if dates.contains(&date) {
+            continue;
+        }
+        dates.push(date);
+        if dates.len() >= ASSAULT_WALK_DAYS.len() + ASSAULT_WALK_COVER_DAYS {
+            break;
+        }
+    }
+    for date in dates {
+        let day = day_for(&content, &date);
+        mark_dealt(&day, &mut unused);
+        walk_winning_attempt(&day, &date);
+        if unused.is_empty() {
+            break;
+        }
+    }
+    assert!(unused.is_empty(), "never dealt: {unused:?}");
+}
+
+/// One day cannot deal everything (the first walk day deals every doctrine and four of twelve
+/// Commanders, leaving eight Commanders and three escalation kinds undealt), and the report names
+/// each id and kind it never dealt.
+#[test]
+fn an_assault_walk_names_what_no_day_dealt() {
+    jackioh_cards::register_all();
+    let content = set_content();
+    let date = ASSAULT_WALK_DAYS[0];
+    let day = day_for(&content, date);
+    let mut unused = AssaultUnused::new(&content);
+    mark_dealt(&day, &mut unused);
+    assert!(
+        unused.commanders.len() >= 6 && unused.escalations.len() >= 2,
+        "one day leaves Commanders and escalation kinds undealt: {unused:?}"
+    );
+    let report = format!("{unused:?}");
+    for id in unused
+        .doctrines
+        .iter()
+        .chain(unused.commanders.iter())
+        .chain(unused.escalations.iter())
+    {
+        assert!(report.contains(id), "{id} is named in {report}");
+    }
+}
+
+/// A year of days deals every doctrine, Commander and escalation kind, and the report names
+/// whatever no day dealt.
+#[test]
+#[ignore = "daily: a year of days dealt; assault_walks_deal_every_doctrine_commander_and_escalation keeps the rule per pull request"]
+fn many_assault_days_deal_everything() {
+    jackioh_cards::register_all();
+    let content = set_content();
+    let mut unused = AssaultUnused::new(&content);
+    for date in year() {
+        mark_dealt(&day_for(&content, &date), &mut unused);
+    }
+    assert!(unused.is_empty(), "never dealt: {unused:?}");
+}
+
+/// Every shipped doctrine, Commander and escalation kind shows up across a year dealt from the
+/// catalog content: the deal-only counterpart to the synthetic walk coverage, so a file Commander
+/// no rank draws (a rank skew like `infiniteassault-239` retagged past rank 4) stays reported by
+/// shipped id. Deal-only: `assault_day` plus `mark_dealt`, no walk, no `assault_create`, since
+/// `r4597001` already proves every catalog-dealt level is engine-playable per pull request.
+#[test]
+fn assault_days_deal_every_shipped_doctrine_commander_and_escalation() {
+    jackioh_cards::register_all();
+    let content = assault_catalog_content(registered_catalog());
+    let mut unused = AssaultUnused::new(&content);
+    for date in year() {
+        let day = assault_day(&date, &content)
+            .unwrap_or_else(|error| panic!("the catalog content deals {date}: {error}"));
+        mark_dealt(&day, &mut unused);
+    }
+    assert!(unused.is_empty(), "never dealt: {unused:?}");
 }

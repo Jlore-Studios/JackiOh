@@ -28,6 +28,8 @@
 //! cargo jackioh battlegrounds sim --games 2000 --deal --lean 80 --weigh 20
 //! cargo jackioh battlegrounds sim --games 1000 --from 1000 --deal --lean 80 --save b.jsonl
 //! cargo jackioh battlegrounds add a.jsonl b.jsonl
+//! cargo jackioh battlegrounds fuzz --seeds 40
+//! cargo jackioh battlegrounds fuzz --seed tune --from 7 --seeds 1
 //! ```
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -52,6 +54,7 @@ use serde_json::Value;
 
 mod comps;
 mod daily;
+mod fuzz;
 mod lopsided;
 mod saved;
 mod springs;
@@ -88,6 +91,8 @@ enum Command {
     Add(AddArgs),
     /// The days `.github/workflows/battlegrounds.yml` has played, together: what is broken, how sure and since when.
     Daily(DailyArgs),
+    /// Random-action lobbies, forged refusals among them, and the fold, pool, places and views after every step.
+    Fuzz(fuzz::FuzzArgs),
 }
 
 #[derive(clap::Args, Debug)]
@@ -350,6 +355,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
         Command::Sim(args) => sim(&args),
         Command::Add(args) => add(&args),
         Command::Daily(args) => daily(&args),
+        Command::Fuzz(args) => fuzz::run(&args),
     }
 }
 
@@ -761,6 +767,17 @@ fn play_all(args: &SimArgs, content: &BgContent) -> Played {
         .collect()
 }
 
+/// The steps of game `index` of `seed`, a quick 8-seat lobby, for `perf`.
+pub(crate) fn perf_lobby_steps(content: &BgContent, seed: &str, index: u32) -> Result<usize, String> {
+    let args = SimArgs {
+        seats: BG_SEATS_MAX,
+        seed: seed.to_string(),
+        quick: true,
+        ..SimArgs::default()
+    };
+    play(&args, content, index).map(|game| game.steps)
+}
+
 /// One lobby from its seed to its end.
 fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String> {
     let setup = BgSetup {
@@ -1087,12 +1104,13 @@ fn offer_name(content: &BgContent, id: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::comps::{Gap, Together};
     use super::saved::{join, parse};
     use super::tables::{Coverage, CoverageKind, Report, Row, coverage_lines};
-    use super::targets::{DAILY, LEAN, SEATS_MIN, missed_dealt, missed_own};
+    use super::targets::{DAILY, LEAN, SEATS_MIN, TARGETS, Targets, missed_dealt, missed_own};
     use super::*;
     use crate::fuzz::COVERAGE_SHOWN;
-    use jackioh_run::battlegrounds::{BG_TRIBES, BgAugmentTier};
+    use jackioh_run::battlegrounds::{BG_TRIBES, BgAugmentTier, BgTribe};
     use jackioh_run::config::{BG_AUGMENT_OPTIONS, BG_HERO_OPTIONS};
 
     fn told(args: &SimArgs, content: &BgContent) -> Report {
@@ -1644,6 +1662,48 @@ mod tests {
         assert_eq!(misses(0, SEATS_MIN - 1), 0);
         assert_eq!(misses(SEATS_MIN / 20 - 1, SEATS_MIN), 1);
         assert_eq!(misses(SEATS_MIN / 20, SEATS_MIN), 0);
+    }
+
+    #[test]
+    fn r9957000_a_tribe_pays_to_be_kept_to_and_wins_its_share() {
+        jackioh_cards::register_all();
+        let (args, content) = (args(8), bg_content());
+        let mut report = report(&args, &content, &[play(&args, &content, 0)]);
+        let gap = |apart, seats| Gap {
+            seats,
+            few: 0.0,
+            many: apart,
+            apart,
+            error: 0.1,
+        };
+        let mut kept = |apart, seats, targets: &Targets| {
+            report.comps.together = vec![Together {
+                tribe: BgTribe::Human,
+                all: Some(gap(1.0, SEATS_MIN)),
+                aiming: Some(gap(apart, seats)),
+            }];
+            let misses = missed_dealt(&report, targets);
+            misses.iter().any(|miss| miss.starts_with("4 or more Human"))
+        };
+        assert!(kept(0.0, SEATS_MIN, &TARGETS) && kept(0.1, SEATS_MIN, &TARGETS));
+        assert!(!kept(-0.01, SEATS_MIN, &TARGETS) && !kept(0.1, SEATS_MIN - 1, &TARGETS));
+        assert!(!kept(0.39, SEATS_MIN, &DAILY) && kept(0.41, SEATS_MIN, &DAILY));
+
+        let row = report.heroes[0].clone();
+        let mut won = |first, seats, targets: &Targets| {
+            report.tribes = vec![Row {
+                first,
+                seats,
+                ..row.clone()
+            }];
+            let misses = missed_own(&report, targets);
+            misses.iter().any(|miss| miss.starts_with("games won by"))
+        };
+        for (first, misses) in [(0.08, true), (0.09, false), (0.18, false), (0.19, true)] {
+            assert_eq!(won(first, SEATS_MIN, &TARGETS), misses, "{first}");
+            assert!(!won(first, SEATS_MIN, &DAILY), "{first}");
+        }
+        assert!(!won(0.5, SEATS_MIN - 1, &TARGETS) && won(0.5, SEATS_MIN, &DAILY));
     }
 
     #[test]

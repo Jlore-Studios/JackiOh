@@ -84,7 +84,6 @@ describe("R3407000 the MAGI's signatures", () => {
     const figures = cues.filter((cue) => cue.kind === "burst" && cue.at.kind === "testid" && cue.at.testid.startsWith("zone-you-units"));
     expect(figures.map((cue) => (cue.kind === "burst" && cue.at.kind === "testid" ? cue.at.testid : ""))).toEqual(LANES.map((lane) => testid.zone("you", "units", lane)));
     expect(cues.at(-1)).toEqual({ kind: "shake", trauma: ENTRANCE_TRAUMA.melchiorBoot, delayMs: slam });
-    // On the other seat its figures stand over its own side, the opponent's.
     const theirs = ENTRANCES.melchiorBoot({ D, tgt: testid.zone("opponent", "backrow", 2), intensity: 1, view, landing: landing("p2", "m", MELCHIOR) });
     expect(theirs.some((cue) => cue.kind === "burst" && cue.at.kind === "testid" && cue.at.testid === testid.zone("opponent", "units", 1))).toBe(true);
   });
@@ -126,7 +125,6 @@ describe("R3407000 the MAGI's signatures", () => {
     expect(marker).toBeNull();
     expect(kinds(grant ?? [])).toEqual(["shot", "ring"]);
     expect(grant?.[0]).toMatchObject({ from: tid(testid.card("magi")), to: tid(testid.card(unit)) });
-    // A grant outside its Activate is not its beat.
     const env = envOf();
     env.memory.remember([{ type: "hookResolving", sourceId: "magi", defId: MELCHIOR, controller: "p1", hook: "startOfTurn" }]);
     expect(beats([{ type: "keywordGranted", instanceId: unit, keyword: { kind: "Taunt" } }], view, D, env)).toEqual([null]);
@@ -145,7 +143,6 @@ describe("R3407000 the MAGI's signatures", () => {
     expect(tally?.filter((cue) => cue.kind === "burst").length).toBe(shown + 1);
     const [, worried] = beats(magiBallotFixture("magi", "p1", BALTHASAR), standingView(BALTHASAR), D);
     expect(worried?.find((cue) => cue.kind === "shot")).toMatchObject({ to: tid(testid.hero("you")) });
-    // Another card's vote is not its beat.
     const env = envOf();
     env.memory.remember([{ type: "hookResolving", sourceId: "magi", defId: CASPER, controller: "p1", hook: "startOfTurn" }]);
     expect(beats([{ type: "voteCast", player: "p1", instanceId: "else", defId: "core-004", votes: 1, needed: 3 }], standingView(CASPER), D, env)).toEqual([null]);
@@ -175,7 +172,6 @@ describe("R3407000 the MAGI's signatures", () => {
     env.memory.remember([{ type: "hookResolving", sourceId: "magi", defId: CASPER, controller: "p1", hook: "activate" }]);
     const [won] = beats([{ type: "controlChanged", instanceId: foe, controller: "p1", row: "units", lane: 2 }], view, D, env);
     expect(kinds(won ?? [])).toEqual(["shot", "burst"]);
-    // Another mark is not its kiss.
     expect(beats([{ type: "marked", instanceId: foe, mark: "frozen", color: "#9ad", added: true }], view, D, env)).toEqual([null]);
     expect(beats([{ type: "marked", instanceId: foe, mark: ALLURE_MARK, color: ALLURE_MARK_COLOR, added: false }], view, D, env)).toEqual([null]);
   });

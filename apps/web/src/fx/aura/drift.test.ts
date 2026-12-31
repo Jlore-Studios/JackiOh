@@ -223,7 +223,6 @@ describe("R7602000 sparse motes, pulses and bursts", () => {
     const drift = createAuraDrift({ rng: createRng(11) });
     const box: FxBox = { x: 0, y: 0, width: 1000, height: 100 };
     drift.sync([{ ...item("a", 24, "standing", box), look: "void" }]);
-    // Step to the instant a pulse fires.
     let guard = 0;
     while (!drift.pulseActive("a") && guard < 10_000) {
       drift.step(FX_MAX_DT_MS);

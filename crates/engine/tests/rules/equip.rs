@@ -287,7 +287,6 @@ fn r1086_offered_onto_each_friendly_acting_unit() {
     let mag = in_hand(&mut state, &mag().id, P1, 1).remove(0);
     flush(&mut state, P1, 10);
 
-    // Each friendly acting Unit is offered.
     let offered = equip_actions(&state, &mag.id);
     assert_eq!(offered.len(), 2);
     let lanes: Vec<i32> = offered
@@ -311,9 +310,7 @@ fn r1086_r23_none_onto_immutable_enemy_or_empty_and_reduce_agrees() {
     let mag = in_hand(&mut state, &mag().id, P1, 1).remove(0);
     flush(&mut state, P1, 10);
 
-    // No Equip onto the Immutable host, the enemy's Unit or the empty lane.
     assert!(equip_actions(&state, &mag.id).is_empty());
-    // Nor a Unit given to the opponent in your zone.
     put_at(&mut state, &host().id, slot(P1, Row::Units, 4));
     let handed = card_at(&state, slot(P1, Row::Units, 4))
         .expect("the unit")
@@ -322,7 +319,6 @@ fn r1086_r23_none_onto_immutable_enemy_or_empty_and_reduce_agrees() {
         .expect("the unit")
         .controller = P2;
     assert_eq!(equip_host_at(&state, P1, &slot(P1, Row::Units, 4), &[]), None);
-    // reduce refuses Equip onto the Immutable host too.
     let result = act_result(&state, play_input(&mag.id, 1, true, Value::Null));
     assert!(result.error.is_some());
 }
@@ -346,9 +342,7 @@ fn r1086_resolves_on_top_then_fuses_host_kept() {
     assert_eq!(result.error, None);
     let next = result.state;
 
-    // The Cry ran in full.
     assert_eq!(next.players.p2.hero.health, hero_before - 2);
-    // Then fused into the kept host.
     assert_eq!(fused_events(&result.events).len(), 1);
     let fused = card_at(&next, slot(P1, Row::Units, 1)).expect("the fused host");
     assert_eq!(fused.id, host_card.id);
@@ -378,7 +372,6 @@ fn r1086_nothing_fuses_when_the_host_left_first() {
     put_at(&mut state, &sentry().id, slot(P2, Row::Units, 1));
     let hero_before = state.players.p2.hero.health;
 
-    // The sentry kills the host at announce: the card lands, its Cry runs, no fusion.
     let host_id = host_card.id.clone();
     let result = act_result(&state, play_input(&mag.id, 1, true, Value::Null));
     assert_eq!(result.error, None);
@@ -410,7 +403,6 @@ fn r1086_stack_and_equip_are_two_plays() {
     let both = in_hand(&mut state, &stack_and_equip().id, P1, 1).remove(0);
     flush(&mut state, P1, 10);
 
-    // The occupied zone offers both Stack and Equip.
     let actions = legal_actions(&state, P1);
     let plain = actions.iter().any(|action| {
         let value = serde_json::to_value(action).expect("an action serializes");
@@ -425,7 +417,6 @@ fn r1086_stack_and_equip_are_two_plays() {
     assert!(plain);
     assert_eq!(equip_actions(&state, &both.id).len(), 1);
 
-    // Stack lands on top, fusing nothing.
     let next = act(&state, play_input(&both.id, 1, false, Value::Null));
     assert_eq!(
         card_at(&next, slot(P1, Row::Units, 1)).map(|card| card.id.clone()),
@@ -433,7 +424,6 @@ fn r1086_stack_and_equip_are_two_plays() {
     );
     assert!(find_instance(&next, &both.id).is_some());
 
-    // Equip fuses instead.
     let mut state = playing("equip-stack-fuse");
     put_at(&mut state, &host().id, slot(P1, Row::Units, 1));
     let both = in_hand(&mut state, &stack_and_equip().id, P1, 1).remove(0);
@@ -509,7 +499,6 @@ mod r831013_an_equip_a_price_grants {
         put_at(&mut state, &host().id, slot(P1, Row::Units, 1));
         state.players.p1.mana.current = 5;
         let card = in_hand(&mut state, &paid().id, P1, 1).remove(0);
-        // Every listed Equip play is at the embiggen price; plain plays at the base.
         let offered = equip_actions(&state, &card.id);
         assert!(!offered.is_empty(), "an Equip play onto the host at (2)");
         assert!(offered.iter().all(|action| action["embiggen"] == json!(true)));
@@ -582,7 +571,6 @@ mod r1869000_a_host_that_lends_equip {
             "{:?}",
             refused.error
         );
-        // It still plays normally into an open zone.
         let plain = act_result(&state, play_input(&second, 2, false, Value::Null));
         assert_eq!(plain.error, None);
         assert!(fused_events(&plain.events).is_empty());
@@ -676,7 +664,6 @@ mod r2260000_a_dormant_card_hosts_no_equip_play {
             "an Equip play onto the Dormant card is refused"
         );
 
-        // Awake, it hosts.
         find_instance_mut(&mut state, &sleeper.id)
             .expect("the unit")
             .slumber = None;

@@ -64,7 +64,6 @@ fn r961_add_jade_raises_the_counter_reports_jade_changed_and_both_views_show_it(
     assert_eq!(state.players[P1].jade, Some(3));
     assert_eq!(state.players[P2].jade, None);
     assert_eq!(jade_changed(&events), vec![(P1, 3)]);
-    // Public to both seats.
     assert_eq!(view_for(&state, P1).you.jade, Some(3));
     assert_eq!(view_for(&state, P1).opponent.jade, None);
     assert_eq!(view_for(&state, P2).you.jade, None);
@@ -102,7 +101,6 @@ fn r962_crossing_5_summons_a_jade_beauty_with_no_cry() {
     let summoned = beauties(&state, P1);
     assert_eq!(summoned.len(), 1);
     assert!(!summoned[0].radiant);
-    // Summoned, not played or cast: no Cry.
     assert!(
         events.iter().any(|event| matches!(
             event,

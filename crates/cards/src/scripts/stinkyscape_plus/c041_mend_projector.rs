@@ -165,7 +165,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R4665001: its controller's Units alone.
         #[test]
         fn r3556003_r4665001_end_of_turn_heals_every_unit_of_its_controllers_to_full_and_no_enemy() {
             let mut s = projected(false, "s41-heal");

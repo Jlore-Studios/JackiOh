@@ -166,7 +166,6 @@ mod r422_the_grid_from_the_casters_seat {
             json_of(zone_of_point(P1, &pt(4, 3))),
             json!({ "player": "p2", "row": "backrow", "lane": 5 })
         );
-        // The other seat's grid is its own: its backrow is row 0.
         assert_eq!(
             json_of(zone_of_point(P2, &pt(0, 0))),
             json!({ "player": "p2", "row": "backrow", "lane": 1 })
@@ -451,7 +450,6 @@ mod r422_every_card_on_the_curve_is_exiled {
         let mut state = game("papaya-line");
         let board = full_board(&mut state);
         let (own, enemy) = (&board[0], &board[1]);
-        // y = x/2, as above.
         draw_curve(&mut state, &[(0, 0), (2, 1)], false);
         assert_eq!(
             sorted(exiled_ids(&state)),

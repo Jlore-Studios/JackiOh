@@ -110,7 +110,6 @@ mod tests {
 
             #[test]
             fn r129_full_hand_adds_nothing() {
-                // Ten cards behind it: the hand is full as it resolves.
                 let mut s = holding("bulk-booster-full", false, 10);
                 let cursor = s.state().rng_cursor;
                 s.play(ID, json!({}));

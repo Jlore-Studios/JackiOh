@@ -1133,7 +1133,6 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
         let unit = put(&mut state, BODY, unit_slot(P1, 1));
         assert_eq!(live(&state, &unit).position, Some(Position::Atk));
 
-        // Switching to the current position: no event, no exertion.
         let mut attack_events = Bench::new(&state);
         let current = live(&state, &unit);
         assert_eq!(
@@ -1246,7 +1245,6 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
     fn r92_gives_a_position_only_to_a_card_on_the_field_so_a_dormant_or_absent_card_cannot_be_switched() {
         let mut state = game("r92-field-only");
 
-        // In hand there is no position: the switch is refused.
         let held = must(
             in_hand(&mut state, BODY, P1, 1).into_iter().next(),
             "a unit in hand",
@@ -1293,7 +1291,6 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
         assert!(dormant_events.events.is_empty());
         assert_eq!(live(&state, &under).position, Some(Position::Def));
         assert!(!live(&state, &under).exertion.switched);
-        // Only the top of the pile has a position to switch.
         let top = live(&state, &top);
         assert_eq!(
             refusal(with_sink(&mut state, |sink| {
@@ -1302,7 +1299,6 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
             None
         );
 
-        // Off the field: refused, though the instance keeps a position.
         let mut left = put(&mut state, BODY, unit_slot(P1, 3));
         zones::remove_from_any_zone(&mut state, &mut left);
         left.zone = Zone::Graveyard { player: P1 };
@@ -1729,7 +1725,6 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
         );
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 1);
 
-        // A Field Trap stays armed; the immediate check fires nothing.
         assert_eq!(
             zones::card_at(&state, back_slot(P1, 1)).map(|card| card.id.clone()),
             Some(trap.id.clone())
@@ -2171,7 +2166,6 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
             Some("that card has no Activate ability".to_string())
         );
 
-        // Once rolled, the card has its stored power's ability.
         live_mut(&mut state, &card)
             .memory
             .insert(POWER_KEY.to_string(), json!("recruit"));
@@ -2693,7 +2687,6 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
         // Step 4's nested `settle` did not take the stacked driver's steps, so no Cry yet.
         assert!(notes(&paused.state).is_empty());
 
-        // The answer runs the trap's continuation, then the remainder, once each.
         let answered = act_as(&paused.state, P2, answer(&paused.state));
         assert_eq!(notes(&answered), vec!["answered", "cry"]);
         assert_eq!(
@@ -3403,7 +3396,6 @@ mod spec_11_r128_r130_sweeps_fizzles_and_lucky_m3_gate {
         assert_eq!(whole.players.p1.graveyard.len(), 5);
         assert_eq!(whole_sink.rng.cursor() - before, 0);
 
-        // An empty hand draws nothing.
         let mut empty = game("r129-fizzle");
         let mut empty_sink = Bench::new(&empty);
         let empty_before = empty_sink.rng.cursor();
@@ -3483,7 +3475,6 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
         // Reading layer-2 totals would escalate past 10.
         assert_ne!(view(&state, &me).attack, 5 + 10);
 
-        // An enemy Felinor is not "your Felinors".
         put(&mut state, FELINOR, unit_slot(P2, 1));
         assert_eq!(view(&state, &me).attack, 5 + 5);
     }
@@ -3561,7 +3552,6 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
         live_mut(&mut state, &index).counters.grade = Some(2); // grade D: it needs 2 plays to rise
 
         assert_eq!(grade_of(&live(&state, &index)), 2);
-        // p1 has played twice, p2 not at all.
         state.players.p1.turn_log.cards_played = 2;
         state.players.p2.turn_log.cards_played = 0;
         assert!(grade_rises(&state, &live(&state, &index)));
@@ -3955,7 +3945,6 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
         let trap = put(&mut state, WINDOW_TRAP, back_slot(P1, 1));
         record_board_snapshot(&mut state);
         let raw = fire_at_turn_end(&mut state, &trap, "r2734000-fired");
-        // Face-up in its zone, it is named to both seats.
         assert_eq!(fired_in(&view_for::view_for(&state, P2)), raw);
 
         // C+ #35 Rollback restores the board (R566), the trap face-down under a fresh id (R227): the old

@@ -67,7 +67,7 @@ use jackioh_engine::{
     tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
     why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
-use jackioh_engine::{card_type_of, times_played_of};
+use jackioh_engine::{card_type_of, contract_of, times_played_of};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -763,6 +763,8 @@ pub struct Prices {
     pub held_effects: Vec<HeldEffectPrice>,
     /// R9740000: the cards the seat could read as the root held them (`root_cards_of`). Empty outside a decision.
     pub root_cards: Vec<CardInstance>,
+    /// R10374000: what the root knows of Jlore Jlards; None in any other game and outside a decision.
+    pub jlards: Option<crate::jlards::JlardsPrices>,
 }
 
 /// R9127000: the gain of one firing of a held effect (`held_effect_prices`), keyed by its holder, its card's
@@ -858,6 +860,7 @@ impl Prices {
         created_since: None,
         held_effects: Vec::new(),
         root_cards: Vec::new(),
+        jlards: None,
     };
 
     /// R9740000: `card` as the root held it, when a line since made it Radiant or fused it (its root definition is
@@ -1798,7 +1801,8 @@ fn held_trace_cost(state: &GameState, card: &CardInstance, def: &CardDef, w: &Ev
 
 /// R7993000, R7767002: `price_shift` for a Trace, its set cost read against `price`.
 fn trace_price_shift(card: &CardInstance, price: f64, cap: f64) -> f64 {
-    override_of(card).map_or(0.0, |set| f64::from(set.max(0)).min(cap) - price.min(cap))
+    let set = override_of(card).or_else(|| contract_of(&card.def_id).map(|_| 0));
+    set.map_or(0.0, |set| f64::from(set.max(0)).min(cap) - price.min(cap))
 }
 
 /// R5246000, B3.4, R386: the open Nerfs on hand `card`, each a written step that made it worse for its
@@ -1883,7 +1887,7 @@ pub fn float_credit(state: &GameState, seat: PlayerId, float: i32, w: &EvalWeigh
 }
 
 /// A Unit's worth by its own stats and keywords at `unit_worth`'s weights, with no layers or damage.
-fn face_worth(attack: i32, health: i32, keywords: &[Keyword], w: &EvalWeights) -> f64 {
+pub(crate) fn face_worth(attack: i32, health: i32, keywords: &[Keyword], w: &EvalWeights) -> f64 {
     let mut value = w.health * f64::from(health) + w.armor_point * f64::from(armor_of(keywords));
     if !has_keyword(keywords, KeywordKind::CantAttack) {
         value += w.attack * f64::from(attack);
@@ -1969,7 +1973,7 @@ pub(crate) fn hand_card_value(state: &GameState, card: &CardInstance, w: &EvalWe
 /// `hand_card_value`; while a delayed discard of the hand waits (`doomed`), the card keeps the smaller
 /// of Temporary's share and `doomed_hand_discount`'s. R5865502: a Cast on Discard card keeps its whole worth.
 /// R9124000: each crystal `past_reach` takes one off the cost it counts, never below 0, and while any is owed
-/// a cheaper price earns nothing.
+/// a cheaper price earns nothing. A Marketplace contract is read as a Trace is, by the card it gives.
 fn doomed_hand_card_value(
     state: &GameState,
     card: &CardInstance,
@@ -1978,7 +1982,10 @@ fn doomed_hand_card_value(
     w: &EvalWeights,
 ) -> f64 {
     let def = find_def(Some(state), &card.def_id);
-    let trace = def.and_then(|def| held_trace_cost(state, card, def, w));
+    // R10343018: a contract counts as the least card it may give, for (0), so playing one never loses worth.
+    let trace = contract_of(&card.def_id)
+        .map(|(_, contract)| f64::from(contract.least_cost))
+        .or_else(|| def.and_then(|def| held_trace_cost(state, card, def, w)));
     let cost = match def {
         None => w.opponent_hand_cost,
         Some(def) => trace.unwrap_or_else(|| f64::from(query_cost(def))),
@@ -8470,6 +8477,13 @@ pub fn evaluate_priced(
             SeatOutcome::Loss => -w.win + turn,
             SeatOutcome::Draw => w.drawn,
         };
+    }
+
+    // R10374000: Jlore Jlards prices no hand or library card, but both sides' Valor, Prophet and whole decks.
+    if state.jlards.is_some() {
+        let weights = crate::jlards::mode_weights(w);
+        return score_board(&AuraTable::with_units(state), seat, next, &weights, prices)
+            + crate::jlards::mode_worth(state, seat, prices);
     }
 
     // #8787: each Unit's view is read once for the whole evaluation; the table lives for this call alone.

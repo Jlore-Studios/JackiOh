@@ -75,7 +75,6 @@ mod tests {
             assert_eq!(shots(&s), vec![(2, false)]);
             let shot = s.backrow(P1, 2).expect("the Candle Shot");
             assert_eq!(shot.def_id, CANDLE_SHOT);
-            // Summoned, not played: the Shot runs no play of its own.
             assert!(!s.events().iter().any(|event| matches!(
                 event,
                 GameEvent::CardPlayed { def_id, .. } if def_id == CANDLE_SHOT

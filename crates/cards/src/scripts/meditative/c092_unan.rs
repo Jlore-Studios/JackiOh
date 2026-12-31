@@ -37,7 +37,6 @@ mod tests {
     const ALLY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // A plain Unit to guard.
     /// A plain 9/9 to strike with.
     const STRIKER: &str = "stand-in (3) 9/9 Rush";
-    const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill: Sets a declared hero's health to 13.
     const HEAVY: &str = "stand-in (4) 13/14 R39/42";
     const BURN: &str = "classic-036"; // Burn: deal 2 damage to any unit or hero
     const GOLEM: &str = "core-055"; // Lava Golem: Taunt
@@ -109,14 +108,10 @@ mod tests {
             #[test]
             fn r1204_the_hero_is_guarded() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "field": [UNAN] },
-                    "p2": { "hand": [card_spec(VITAL_KILL, true), FILLER], "field": [HEAVY] },
+                    "p1": { "hand": [FILLER], "field": [UNAN], "health": 13 },
+                    "p2": { "hand": [FILLER], "field": [HEAVY] },
                 }));
                 s.end_turn();
-                s.play(
-                    VITAL_KILL,
-                    json!({ "targets": [{ "pick": "hero", "player": "p1" }] }),
-                );
                 s.attack(HEAVY, "hero");
                 s.expect_health(P1, 13);
                 assert_eq!(s.stats(UNAN).health, 13 - 12);
@@ -200,7 +195,6 @@ mod tests {
 
             #[test]
             fn r1204_lose_health_is_not_caught() {
-                // At 5 health Rotten Grape's loss is lethal, and no damage for Unan to catch.
                 let mut s = scenario(json!({
                     "p1": { "health": 5, "hand": [GRAPE, FILLER], "field": [UNAN] },
                     "p2": { "hand": [FILLER] },

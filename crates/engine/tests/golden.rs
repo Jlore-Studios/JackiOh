@@ -92,7 +92,6 @@ mod the_recorded_hotseat_game_replays_in_vitest_build_m5_t3 {
 
     #[test]
     fn is_a_fold_of_the_whole_log_one_action_fewer_is_a_different_hash() {
-        // If `fold` ignored the log, or the hash ignored the state, these two would agree.
         register_all();
         let recording = recording();
         let short = fold_recording(

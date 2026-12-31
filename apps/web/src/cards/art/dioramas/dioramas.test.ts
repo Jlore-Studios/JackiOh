@@ -57,6 +57,8 @@ const SET_DIRS: Readonly<Record<string, string>> = {
   "Puzzle Box": "puzzlebox",
   // R5865552: the Vainglorious+ set's Mythics, over their placeholder scenes.
   "Vainglorious+": "vaingloriousplus",
+  // §8.20: the Jlore Jlards set's Mythic.
+  "Jlore Jlards": "jlorejlards",
 };
 
 const FACES = [false, true] as const;
@@ -121,7 +123,6 @@ describe("R3350000 the Mythics' dioramas", () => {
       expect(holding[0]?.dir, diorama.id).toBe(SET_DIRS[set]);
       expect(holding[0]?.text, diorama.id).toContain(`// R3350000: ${set} `);
     }
-    // No file holds a diorama the registry does not list.
     expect(files.length).toBe(ALL.length);
   });
 

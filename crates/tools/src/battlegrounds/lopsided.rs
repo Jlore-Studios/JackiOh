@@ -142,6 +142,12 @@ pub fn underdog(input: &CombatInput) -> Option<PlayerId> {
     smaller_side(ours, theirs, SMALLER)
 }
 
+/// Whether the clearly smaller side has at most half.
+pub fn is_half(input: &CombatInput) -> bool {
+    let [ours, theirs] = PLAYER_IDS.map(|side| size_of(input, side));
+    smaller_side(ours, theirs, HALF).is_some()
+}
+
 #[cfg(test)]
 mod tests {
     use jackioh_run::battlegrounds::combat::Warband;
@@ -182,6 +188,7 @@ mod tests {
         assert_eq!(underdog(&even), None);
         assert_eq!(underdog(&small), Some(PlayerId::P1));
         assert_eq!(underdog(&half), Some(PlayerId::P2));
+        assert_eq!([&small, &half].map(is_half), [false, true]);
 
         let mut sizes = Sizes::default();
         sizes.note(&even, Winner::P1);

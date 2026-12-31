@@ -574,7 +574,7 @@ describe("B63 the portal", () => {
 
     it("R6428000 a disconnected teammate with grace left reads the countdown", () => {
       board({ connected: false, aiPlaying: false, graceMs: 42_000 });
-      expect(grace()).toHaveTextContent("Disconnected: the AI plays for them in 42s");
+      expect(grace()).toHaveTextContent("Disconnected: the AI plays for them in 0:42");
       expect(grace()).toHaveAttribute("data-ms", "42000");
       expect(grace()).toHaveAttribute("role", "timer");
     });
@@ -1138,7 +1138,6 @@ describe("R4742000 Main menu on the result panel", () => {
     ]);
     const menu = screen.getByTestId("duos-result-menu");
     expect(menu).toHaveTextContent("Main menu");
-    // The first way still takes the focus, and Play again stays the one primary answer.
     expect(screen.getByTestId("duos-result-board")).toHaveFocus();
     expect(menu).not.toHaveClass("button-primary");
     fireEvent.click(menu);
@@ -1686,7 +1685,6 @@ describe("R3731002 a team B person's board in a 2v2", () => {
     expect(board.onPing).toHaveBeenLastCalledWith("killThis", { duel: 0, at: "unit", side: "p1", lane: 2 });
     cleanup();
 
-    // The teammate's ping on their own duel marks their card through the portal.
     renderDuosBoard({ view: teamBView(), pings: [{ from: "b2", ping: "careful", target: { duel: 1, at: "unit", side: "p1", lane: 0 }, at: Date.now() }] });
     expect(screen.getByTestId(ID.portal)).toHaveAttribute("data-flash", "ping");
     flipPortal();

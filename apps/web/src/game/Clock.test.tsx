@@ -202,9 +202,10 @@ describe("remaining time is deadline - now against a monotonic delta", () => {
   });
 
   it("never shows a negative number of seconds", () => {
-    expect(formatClock(-5_000)).toBe("0s");
+    expect(formatClock(-5_000)).toBe("0:00");
     expect(formatClock(null)).toBe("—");
-    expect(formatClock(1_400)).toBe("2s");
+    expect(formatClock(1_400)).toBe("0:02");
+    expect(formatClock(65_000)).toBe("1:05");
   });
 });
 
@@ -318,7 +319,7 @@ describe("the rendered clock", () => {
 
   it("still renders both sides from PlayerView.clockMs when no frame has arrived", () => {
     render(<Clock {...props({ youMs: 42_000, opponentMs: null, frame: null })} />);
-    expect(screen.getByTestId("clock-you")).toHaveTextContent("42s");
+    expect(screen.getByTestId("clock-you")).toHaveTextContent("0:42");
     expect(screen.getByTestId("clock-opponent")).toHaveTextContent("—");
     expect(screen.queryByTestId("turn-clock")).toBeInTheDocument();
     expect(screen.queryByTestId("match-ceiling")).toBeNull();
@@ -414,7 +415,7 @@ describe("R439 — the last 30 seconds of a turn clock", () => {
 
   it("R439 the thresholds: urgent from 30 seconds, sharper from 10, as the readout rounds them", () => {
     expect(turnClockUrgency(turnLine(TURN_CLOCK_FINAL_MS + 1))).toBe("none");
-    expect(formatClock(TURN_CLOCK_FINAL_MS + 1), "one more millisecond still reads 31s").not.toBe(formatClock(TURN_CLOCK_FINAL_MS));
+    expect(formatClock(TURN_CLOCK_FINAL_MS + 1), "one more millisecond still reads 0:31").not.toBe(formatClock(TURN_CLOCK_FINAL_MS));
     expect(turnClockUrgency(turnLine(TURN_CLOCK_FINAL_MS))).toBe("final");
     expect(turnClockUrgency(turnLine(TURN_CLOCK_LAST_MS + 1))).toBe("final");
     expect(turnClockUrgency(turnLine(TURN_CLOCK_LAST_MS))).toBe("last10");

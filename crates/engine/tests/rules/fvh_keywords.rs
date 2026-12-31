@@ -500,7 +500,6 @@ mod r5236010_fragile_dies_to_any_hit_that_lowers_its_health {
             json!({ "field": [attacking_with(FRAGILE, json!({ "toxic": 1 }))] }),
         );
         let fragile = s.unit_at(P2, 1).id;
-        // p2's turn starts; its Toxic ticks.
         s.end_turn();
         s.expect_in_zone(fragile.as_str(), "graveyard");
     }

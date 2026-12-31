@@ -41,6 +41,8 @@ pub enum Locale {
     Vi,
     #[serde(rename = "tr")]
     Tr,
+    #[serde(rename = "ja")]
+    Ja,
     #[serde(rename = "fr")]
     Fr,
 }
@@ -72,7 +74,7 @@ pub struct GlossaryEntry {
     pub id: String,
     pub label: String,
     pub rule: String,
-    /// The spec section it states: "§5.2" or "§6.1" to "§6.3".
+    /// The spec section it states: "§5.2", "§6.1" to "§6.3", or for Jlore Jlards' counts "§19.3" or "§19.4".
     pub section: String,
     /// The name of its row in the spec's §6 table, where that is not `id`.
     #[serde(default, skip_serializing_if = "Option::is_none")]

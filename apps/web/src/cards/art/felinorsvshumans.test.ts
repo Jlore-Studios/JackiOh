@@ -139,7 +139,6 @@ describe("R5264000 the Felinors vs Humans set's placeholder art", () => {
       expect(scene, id).not.toBe(theirs);
       expect(scene.family, id).toBe(theirs.family);
       expect(scene.sky, id).not.toEqual(theirs.sky);
-      // The original's every part, the red stamp near and the toner grain over it.
       const parts = partsOf(scene);
       for (const part of partsOf(theirs)) expect(parts.has(part), `${id} ${part}`).toBe(true);
       expect((scene.layers.near ?? []).filter((placed) => placed.part === "ink-seal"), id).toHaveLength(1);

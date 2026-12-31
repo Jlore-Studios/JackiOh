@@ -127,7 +127,6 @@ mod tests {
 
             s.play(SURGERY, json!({ "targets": [sel(&pillow)] }));
 
-            // 0/2 buffed to 3/5, then its own aura takes 2.
             s.expect_stats(&pillow, json!({ "attack": 1, "maxHealth": 5 }));
         }
 
@@ -140,7 +139,6 @@ mod tests {
 
             s.play(SURGERY, json!({ "targets": [sel(&pillow)] }));
 
-            // 0/4 buffed to 3/7; its own kind is excluded.
             s.expect_stats(&pillow, json!({ "attack": 3, "maxHealth": 7 }));
         }
 

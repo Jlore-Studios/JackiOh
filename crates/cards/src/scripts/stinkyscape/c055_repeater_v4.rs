@@ -128,7 +128,6 @@ mod tests {
             fam::rep_uses_a_turn(ID, "s055", false, USES, DAMAGE);
         }
 
-        /// R5482007: Activate 4, four uses a turn, each for 1 (Radiant 2).
         #[test]
         fn r5482007_activate_4_is_four_uses_a_turn_of_1_damage_each() {
             fam::rep_uses_a_turn(ID, "s055-r5482007", false, 4, 1);

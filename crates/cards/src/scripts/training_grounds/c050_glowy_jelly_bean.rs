@@ -121,7 +121,6 @@ mod tests {
         }
 
         fn stolen_pick_unpriced() {
-            // p2's hand is full, so the stolen card burns.
             let full = vec!["core-005"; usize::try_from(jackioh_engine::config::HAND_CAP).unwrap_or(10)];
             let mut s = scenario(json!({
                 "p1": { "hand": ["traininggrounds-050", TWO_FACED], "mana": 3 },

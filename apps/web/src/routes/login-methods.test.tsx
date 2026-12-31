@@ -623,7 +623,6 @@ describe("R3147002 signing in to link the provider of a removed new account", ()
     await settle();
     expect(readSession()?.accessToken).toBe(AAL1);
     expect(window.location.pathname).toBe(paths.account);
-    // `/account` says it, and forgets it there.
     expect(linkAfterSignIn()).toBe("custom:roblox");
   });
 

@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #23 Bonesaw (R5865906, R2476000, R8686001).
+//! SPEC §8.16 VG #23 Bonesaw (R5865906, R2476000, R8686001, R767000).
 //! A Field Spell, Item and Power-Item, 3/6 (Radiant 6/12), with Animated
 //! on your turn and Pierce. Its play is Sorrow Blade's Choose one (R5865905): as itself it gains First Strike
 //! and Rush (Radiant also Frenzy); or it Equips a friendly Unit, which becomes a Field Spell with Animated on

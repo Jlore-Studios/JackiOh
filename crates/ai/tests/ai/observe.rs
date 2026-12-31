@@ -599,7 +599,6 @@ mod redact_b9 {
         );
     }
 
-    /// R266 B9.
     #[test]
     fn r266_b9_a_sealed_answer_owed_behind_the_seats_own_paused_resolution_reaches_it_as_keeping_everything()
     {
@@ -693,7 +692,6 @@ mod redact_b9 {
         );
     }
 
-    /// R185 B9, R73.
     #[test]
     fn r185_b9_a_card_in_the_seats_own_library_that_was_minted_for_the_opponents_deck_r73_is_hidden_too() {
         let mut state = clone(&real_game("observe-r73"));
@@ -1137,7 +1135,6 @@ mod determinize_b12 {
         }
     }
 
-    /// R380 B12.
     #[test]
     fn r380_b12_every_hidden_card_gets_a_real_non_token_def_of_any_set_opponent_samples_are_distinct_and_unseen_face_down_ones_are_traps()
      {
@@ -1183,7 +1180,6 @@ mod determinize_b12 {
         }
     }
 
-    /// R762 B12.
     #[test]
     fn r762_b12_each_face_down_card_takes_an_unseen_trap_of_the_cost_it_shows_with_none_of_that_cost_left_the_sampler_falls_back_to_the_trap_pool()
      {

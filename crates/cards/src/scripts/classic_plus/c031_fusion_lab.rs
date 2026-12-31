@@ -143,7 +143,6 @@ mod tests {
                 json!([{ "kind": "hand", "min": 1, "max": 1, "filter": { "check": "fusable" } }])
             );
             assert!(matches!(scripts.base.activations[0].uses, ActivationUses::Count(1)));
-            // Each face is its own script, built by its own call.
             assert!(!std::sync::Arc::ptr_eq(
                 &scripts.base.activations[0].run,
                 &scripts.radiant.activations[0].run

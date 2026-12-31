@@ -138,7 +138,6 @@ mod r1849001_evolve {
 
     #[test]
     fn r1849001_no_hook_or_off_the_field_does_nothing() {
-        // A Unit with no Evolve evolves into nothing.
         let mut s = board(
             "r1849001-none",
             json!({ "hand": [EVOLVER], "field": [GRUNT] }),
@@ -305,7 +304,6 @@ mod r1849003_reflected_damage {
 
     #[test]
     fn r1849003_a_strike_back_or_spell_is_not_reflected_to_the_source() {
-        // A Spell's hit reaches only the enemy hero.
         let mut s = board(
             "r1849003-spell",
             json!({ "hand": [BOLT] }),
@@ -447,12 +445,10 @@ mod r1849004_own_turn_redirect {
         );
         let trap = backrow_id(&s, P1, 1);
         assert_ne!(s.card(trap.as_str()).face_up, Some(true));
-        // The hit that reveals it is taken.
         s.play(SINGE, json!({}));
         s.expect_health(P1, HERO_HEALTH - SINGE_DAMAGE);
         assert!(types_of(s.last_events()).contains(&GameEventType::TrapFired));
         assert_eq!(s.card(trap.as_str()).face_up, Some(true));
-        // Face-up, it redirects.
         s.play(BURN, json!({}));
         s.expect_health(P1, HERO_HEALTH - SINGE_DAMAGE);
         s.expect_health(P2, HERO_HEALTH - BURN_DAMAGE);
@@ -505,7 +501,6 @@ mod r1849005_gauntlet_lanes {
         // No Taunt it may attack binds the outside attacker.
         s.attack(outside.as_str(), "hero");
         s.expect_health(P2, HERO_HEALTH - 3);
-        // The one inside must attack the Taunt inside.
         s.expect_refused_with(|s| s.attack(inside.as_str(), grunt.as_str()), "Taunt");
         s.attack(inside.as_str(), taunter.as_str());
         s.expect_stats(taunter.as_str(), json!({ "health": 1 }));
@@ -571,11 +566,9 @@ mod r1849006_units_cannot_be_in_defense {
         let (mine, theirs) = (id_at(&s, P1, 1), id_at(&s, P2, 1));
         assert!(!offers_switch(&s, &mine));
         s.expect_refused_with(|s| s.switch_position(mine.as_str()), REFUSAL);
-        // An effect's switch does nothing either.
         s.play(SHOVE, pick::targets(pick::id(&theirs)));
         assert_ne!(s.card(theirs.as_str()).position, Some(Position::Def));
         assert!(!types_of(s.last_events()).contains(&GameEventType::PositionSwitched));
-        // The aura reaches the other side on its turn too.
         s.end_turn();
         assert_eq!(s.state().active, P2);
         assert!(!offers_switch(&s, &theirs));
@@ -900,7 +893,6 @@ mod r1875006_would_die_in_combat {
                 .iter()
                 .any(|event| matches!(event, GameEvent::CardAnnounced { def_id, .. } if def_id == BOLT))
         );
-        // Without `aimOnly` the caster chooses.
         s.play(AIM_FALLBACK, json!({}));
         assert!(s.state().pending.is_some());
     }
@@ -1005,7 +997,6 @@ mod r1859007_units_have_keyword {
         assert!(!has_trample(&s, &bland), "a Vanilla Unit takes none");
         assert!(!has_trample(&s, &theirs), "the opponent's Units take none");
         assert!(!has_trample(&s, &held), "a card in a hand takes none");
-        // A later arrival has it too; both seats read the badge.
         s.play(PLAIN, json!({ "zone": 4 }));
         assert!(has_trample(&s, &held));
         for (viewer, side) in [(P1, true), (P2, false)] {
@@ -1056,10 +1047,8 @@ mod r1859007_units_have_keyword {
             unit_has(s.state(), s.card(immune.as_str()), KeywordKind::ImmuneToSpells),
             "and it keeps its immunity"
         );
-        // Once the immunity goes, the lend reaches it.
         s.card_mut(granted.as_str()).granted_keywords.clear();
         assert!(has_trample(&s, &granted));
-        // A lend no Spell made reaches it.
         s.state_mut().players.p1.mods = vec![lend(None)];
         assert!(has_trample(&s, &immune) && has_trample(&s, &plain_id));
         // Only a Spell's lend is marked: the badge reads the same.

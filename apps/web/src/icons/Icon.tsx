@@ -37,7 +37,7 @@ export type IconName =
   | "mirror"
   | "heart"
   | "shield"
-  // R10039001: a picture or frame not owned yet (profile/FacePicker.tsx).
+  // R10039001: a picture or frame not owned yet (collection/FaceTiles.tsx).
   | "lock";
 
 export type IconSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl";

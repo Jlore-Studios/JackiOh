@@ -59,6 +59,8 @@ export type InspectOptions = {
   onContextMenu?: () => void;
   /** Which side the hover preview tries first; "beside" (B27's order) by default. */
   prefer?: PreviewPrefer;
+  /** #10376: a selector of the panel around the trigger that a hover preview stands clear of; by default it stands clear of the trigger alone. */
+  clearOf?: string;
   /** Default true: overlays show lines of code and the complexity level (E36, R5558000); matches pass false because they are hidden. */
   showLoc?: boolean;
   /** R2126000: the key that opens the inspect view from the focused trigger, which the hover preview names. */
@@ -110,6 +112,15 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 const NO_OPTIONS: InspectOptions = {};
+
+/** The trigger's rectangle, as wide as the panel it keeps clear of. */
+function anchorOf(element: Element, clearOf: string | undefined): Rect {
+  const own = rectOf(element);
+  const panel = clearOf === undefined ? null : element.closest(clearOf);
+  if (panel === null) return own;
+  const { left, width } = rectOf(panel);
+  return { ...own, left, width };
+}
 
 const NOOP_HANDLERS: InspectHandlers = {
   onPointerEnter: noop,
@@ -212,7 +223,7 @@ export function useInspectTrigger(
           if (now.subject === null || now.subject.key !== hoverKey) return;
           if (now.options.hover === false || !hoverAllowed() || !element.isConnected) return;
           anchorElement.current = element;
-          openInspect({ key: hoverKey, mode: "hover", anchor: rectOf(element) });
+          openInspect({ key: hoverKey, mode: "hover", anchor: anchorOf(element, now.options.clearOf) });
         }, HOVER_DELAY_MS);
       },
 

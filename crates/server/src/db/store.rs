@@ -10,7 +10,7 @@
 //!
 //! A `Tx` is passed down, so nothing nests. Clocks and limits: `config.rs` (R79; §9.4, §9.5).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::{Index, IndexMut};
 use std::sync::Arc;
 
@@ -152,13 +152,14 @@ store_union! {
 }
 
 store_union! {
-    /// R1452: a person or a ladder bot. Server-only (migration 0032: no client role reads `profiles.kind`),
+    /// R1452, R10417000: a person, a ladder bot or a device account. Server-only (migration 0032: no client role reads `profiles.kind`),
     /// so no response tells a bot's seat from a person's.
     #[derive(Default)]
     pub enum ProfileKind {
         #[default]
         Human = "human",
         Bot = "bot",
+        Device = "device",
     }
 }
 
@@ -193,6 +194,13 @@ pub struct Profile {
     pub random_rating_deviation: f64,
     #[serde(default = "rating_volatility_start")]
     pub random_rating_volatility: f64,
+    /// R10375000: Jlore Jlards' hidden triple.
+    #[serde(default = "rating_start")]
+    pub jlards_rating: f64,
+    #[serde(default = "rating_deviation_start")]
+    pub jlards_rating_deviation: f64,
+    #[serde(default = "rating_volatility_start")]
+    pub jlards_rating_volatility: f64,
     /// §9.5: every ending clears it.
     pub in_match_id: Option<String>,
     pub created_at: i64,
@@ -233,11 +241,16 @@ impl Profile {
                 deviation: self.random_rating_deviation,
                 volatility: self.random_rating_volatility,
             },
+            Ladder::Jlards => Glicko {
+                rating: self.jlards_rating,
+                deviation: self.jlards_rating_deviation,
+                volatility: self.jlards_rating_volatility,
+            },
         }
     }
 }
 
-/// A new player's triple (R603), for a row without the All Random one (R2778000).
+/// A new player's triple (R603), for a row without another ladder's (R2778000, R10375000).
 fn rating_start() -> f64 {
     crate::config::RATING_START
 }
@@ -250,11 +263,12 @@ fn rating_volatility_start() -> f64 {
     crate::config::RATING_VOLATILITY_START
 }
 
-/// All Random moves its own ladder; other modes, Constructed.
+/// All Random and Jlore Jlards (R10375000) each move a ladder of their own; other modes, Constructed.
 pub fn ladder_of_mode(mode: QueueMode) -> Ladder {
     match mode {
         QueueMode::Bo1 | QueueMode::Bo3 => Ladder::Constructed,
         QueueMode::Random => Ladder::Random,
+        QueueMode::Jlards => Ladder::Jlards,
     }
 }
 
@@ -526,6 +540,16 @@ store_union! {
         Bo1 = "bo1",
         Bo3 = "bo3",
         Random = "random",
+        /// R10375000: Jlore Jlards, behind `JLARDS` (`crate::jlards`).
+        Jlards = "jlards",
+    }
+}
+
+impl QueueMode {
+    /// Whether neither player brings a deck: All Random deals both (R258), and Jlore Jlards starts both from
+    /// its own ten cards (§19).
+    pub fn deckless(self) -> bool {
+        matches!(self, QueueMode::Random | QueueMode::Jlards)
     }
 }
 
@@ -535,6 +559,7 @@ pub struct PerMode<T> {
     pub bo1: T,
     pub bo3: T,
     pub random: T,
+    pub jlards: T,
 }
 
 impl<T> Index<QueueMode> for PerMode<T> {
@@ -545,6 +570,7 @@ impl<T> Index<QueueMode> for PerMode<T> {
             QueueMode::Bo1 => &self.bo1,
             QueueMode::Bo3 => &self.bo3,
             QueueMode::Random => &self.random,
+            QueueMode::Jlards => &self.jlards,
         }
     }
 }
@@ -555,6 +581,7 @@ impl<T> IndexMut<QueueMode> for PerMode<T> {
             QueueMode::Bo1 => &mut self.bo1,
             QueueMode::Bo3 => &mut self.bo3,
             QueueMode::Random => &mut self.random,
+            QueueMode::Jlards => &mut self.jlards,
         }
     }
 }
@@ -623,6 +650,10 @@ pub struct MatchRow {
     /// fold generates the cards the game did (R6369000). Absent: every shipped set, and every older match.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<Format>,
+    /// R10375001: the edition of the rules a Jlore Jlards match was dealt under (`JlardsSetup`), frozen so
+    /// every fold plays the same game. Absent on a match of any other mode.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jlards_edition: Option<u32>,
 }
 
 store_union! {
@@ -1374,6 +1405,9 @@ pub struct BotRow {
     /// R2778000: All Random's.
     #[serde(default = "rating_start")]
     pub random_rating: f64,
+    /// R10375000: Jlore Jlards'.
+    #[serde(default = "rating_start")]
+    pub jlards_rating: f64,
     /// As for a profile (§9.5).
     pub in_match_id: Option<String>,
     /// R1555000: set and cleared by the pool's refresh.
@@ -1533,6 +1567,9 @@ pub struct PlayerSettingsRow {
     pub profile_id: String,
     /// A group the client dropped is kept, and ignored by it.
     pub groups: IndexMap<String, PlayerSettingsGroup>,
+    /// R10043000: the cosmetics marked as favorites, by kind. No settings merge touches them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub favorites: BTreeMap<String, Vec<String>>,
 }
 
 /// One write, merged into the account's (R634).
@@ -2613,7 +2650,7 @@ impl Tx<'_> {
         dispatch!(self, ranked_rank(season_id, profile_id, ladder))
     }
 
-    /// The profile's badges (R607, R2778000): its rows on both ladders, oldest season first, Constructed
+    /// The profile's badges (R607, R2778000): its rows on every ladder, oldest season first, Constructed
     /// first within one.
     pub async fn ranked_ranks_of(&mut self, profile_id: &str) -> StoreResult<Vec<SeasonRank>> {
         dispatch!(self, ranked_ranks_of(profile_id))
@@ -2874,6 +2911,18 @@ impl Tx<'_> {
         limits: &PlayerSettingsLimits,
     ) -> StoreResult<PlayerSettingsMergeOutcome> {
         dispatch!(self, player_settings_merge(input, limits))
+    }
+
+    /// R10043000: replaces one kind's favorites, creating the row where there is none, and leaves every other
+    /// kind's and the groups as they are.
+    pub async fn player_settings_set_favorites(
+        &mut self,
+        profile_id: &str,
+        kind: &str,
+        ids: &[String],
+        at: i64,
+    ) -> StoreResult<()> {
+        dispatch!(self, player_settings_set_favorites(profile_id, kind, ids, at))
     }
 
     // lastBoards (R417, R565): each profile's last finished game's board, per kind

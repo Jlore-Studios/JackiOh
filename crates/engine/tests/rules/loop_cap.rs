@@ -411,7 +411,6 @@ fn r3925000_a_chain_of_one_event_fewer_than_the_cap_resolves_in_full() {
 #[test]
 fn r3925000_the_count_starts_over_after_each_action() {
     let tally = Tally::measure("r3925000-tally-actions");
-    // Two kicks of about 0.6 of the cap each: together past it.
     let links = tally.links_for(RESOLUTION_EVENT_CAP * 3 / 5);
     let stop = links + 2;
     let mut state = chain_board("r3925000-actions", vec![stop], vec![], stop + links + 1);

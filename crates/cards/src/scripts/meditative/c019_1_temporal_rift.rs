@@ -147,7 +147,6 @@ mod tests {
             clear_seams();
             assert_eq!(s.state().active, P1);
             assert_eq!(ticked.get(), 2, "the Brittle stage ran on the extra turn");
-            // Max mana 2, plus the Mana Well's start-of-turn 1.
             assert_eq!(s.state().players.p1.mana.current, 3);
         }
 

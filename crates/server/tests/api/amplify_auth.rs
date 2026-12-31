@@ -22,16 +22,17 @@ use jackioh_server::config::{
 };
 use jackioh_server::db::amplify::Accounts;
 use jackioh_server::env::load_env;
+use jackioh_server::jlore::Login;
 use jackioh_server::seal::EngineKeys;
 
 use super::auth::{Clock, app_with, raw};
 use crate::support::deps::env_with;
 use crate::support::socket::{create_fake_socket, settle};
 
-const ALICE: &str = "a11ce000-0000-4000-8000-000000000001";
+pub(super) const ALICE: &str = "a11ce000-0000-4000-8000-000000000001";
 /// Amplify's own id for her, which is no uuid.
 const ALICE_IN_AMPLIFY: &str = "q7Xk2mPz9LrT4vWb8NcD3fGh6JyS1aEu";
-const TOKEN: &str = "mP0aL9sK8dJ7fH6g.c2lnbmF0dXJl%2Bx%2F0%3D";
+pub(super) const TOKEN: &str = "mP0aL9sK8dJ7fH6g.c2lnbmF0dXJl%2Bx%2F0%3D";
 const KEY: &str = "publishable";
 const COOKIE: &str = "amplifygen3.session_token";
 
@@ -51,7 +52,7 @@ struct Backed {
 /// Amplify's auth service: 403 from its front without a `User-Agent` (R9324010), 401 without the key or a
 /// signature, else what the test set for the path.
 #[derive(Clone)]
-struct Amplify {
+pub(super) struct Amplify {
     url: String,
     state: Arc<Mutex<Backed>>,
 }
@@ -89,7 +90,7 @@ async fn answer(State(state): State<Arc<Mutex<Backed>>>, request: Request) -> Re
 }
 
 impl Amplify {
-    async fn start() -> Amplify {
+    pub(super) async fn start() -> Amplify {
         let state = Arc::new(Mutex::new(Backed::default()));
         let routes = axum::Router::new().fallback(answer).with_state(state.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free local port");
@@ -100,20 +101,20 @@ impl Amplify {
         amplify
     }
 
-    fn reply(&self, path: &'static str, status: u16, body: Value, cookies: &[&str]) {
+    pub(super) fn reply(&self, path: &'static str, status: u16, body: Value, cookies: &[&str]) {
         let cookies = cookies.iter().map(|cookie| cookie.to_string()).collect();
         self.state.lock().expect("the state").replies.insert(path, (status, body, cookies));
     }
 
-    fn session(&self, body: Value) {
+    pub(super) fn session(&self, body: Value) {
         self.reply("/auth/get-session", 200, body, &[]);
     }
 
-    fn silent(&self) {
+    pub(super) fn silent(&self) {
         self.reply("/auth/get-session", 503, Value::Null, &[]);
     }
 
-    fn asked(&self) -> Vec<(String, String, String)> {
+    pub(super) fn asked(&self) -> Vec<(String, String, String)> {
         self.state.lock().expect("the state").asked.clone()
     }
 
@@ -122,6 +123,19 @@ impl Amplify {
     }
 
     fn auth_with_key(&self, clock: &Clock, key: &str) -> Auth {
+        self.auth_with(clock, key, None)
+    }
+
+    pub(super) fn auth_without_login(&self, clock: &Clock) -> Auth {
+        self.auth(clock)
+    }
+
+    /// Signed in through the Jlore Studios login (`jlore.rs`).
+    pub(super) fn auth_with_login(&self, clock: &Clock, login: Login) -> Auth {
+        self.auth_with(clock, KEY, Some(login))
+    }
+
+    fn auth_with(&self, clock: &Clock, key: &str, login: Option<Login>) -> Auth {
         let clock = clock.clone();
         let held = IndexMap::from([(ALICE_IN_AMPLIFY.to_string(), ALICE.to_string())]);
         Auth::Amplify(AmplifyAuth::new(AmplifyAuthInput {
@@ -136,13 +150,14 @@ impl Amplify {
             ),
             accounts: Accounts::held(held),
             keys: EngineKeys::new(Some([7; 32]), Vec::new()).expect("one key"),
+            login,
             now: Some(Arc::new(move || clock.now())),
         }))
     }
 }
 
 /// `GET /auth/get-session`'s answer for Alice, with `user`'s fields over hers.
-fn live(user: Value) -> Value {
+pub(super) fn live(user: Value) -> Value {
     let mut body = json!({
         "session": { "id": "s1", "userId": ALICE_IN_AMPLIFY },
         "user": { "id": ALICE_IN_AMPLIFY, "email": "alice@example.test", "emailVerified": true },

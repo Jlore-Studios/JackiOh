@@ -29,6 +29,8 @@ import { BOARD_NAMES_OPTIONS } from "../settings/controls.tsx";
 import { SETTINGS_SLOTS } from "../settings/slots.ts";
 import { STALE_CATALOG_KEPT_MESSAGE, STALE_CATALOG_MESSAGE } from "../game/deckbuilder/sync.ts";
 import { assaultContent } from "../wasm/index.ts";
+import { JLARDS_TIER_TAGLINE } from "../jlards/JlardsSetup.tsx";
+import { SHOP_GROUPS } from "../jlards/Shop.tsx";
 import { bgContent } from "../battlegrounds/content.ts";
 import { withoutAdded } from "../battlegrounds/face.ts";
 import { COSMETIC_NAMES } from "../wire/generated/cosmeticNames.ts";
@@ -61,6 +63,7 @@ import {
   resetLocaleForTests,
   retryLocalePersist,
   seenTranslationCountForTests,
+  sentenceGap,
   setLocale,
   setLocaleForTests,
   subscribeLocale,
@@ -89,7 +92,7 @@ function battlegroundsRefusals(): string[] {
     return [...code.matchAll(/"((?:[^"\\\n]|\\.)*)"/gu)]
       .map((found) => found[1] ?? "")
       .filter((text) => text.includes(" ") && text.endsWith(".") && !HOSTS.test(text))
-      .map((text) => text.replace("{}", `{${values[text] ?? "name"}}`));
+      .map((text) => text.replace("{}", `{${values[text] ?? "name"}}`).replaceAll(":?}", "}"));
   });
 }
 
@@ -219,7 +222,6 @@ describe("R711000 internationalisation and reader language", () => {
     expect(getLocale()).toBe("en");
     expect(t("Your turn")).toBe("Your turn");
     expect(t("Looking for a {mode} opponent…", { mode: "Best of 1" })).toBe("Looking for a Best of 1 opponent…");
-    // Missing entries fall back to the English key
     expect(t("An untranslated engine sentence")).toBe("An untranslated engine sentence");
     expect(t("Hello {name}!", { name: "Player" })).toBe("Hello Player!");
     expect(conquestText("winsNeeded")).toBe(
@@ -274,7 +276,6 @@ describe("R711000 internationalisation and reader language", () => {
       expect(t(sentence)).toBe(sentence);
     }
     expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
-    // A kept entry still answers without growing the memo...
     const hot = `Untranslated overflow sentence ${String(total - 1)}`;
     expect(t(hot)).toBe(hot);
     expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
@@ -282,7 +283,6 @@ describe("R711000 internationalisation and reader language", () => {
     const evicted = "Untranslated overflow sentence 0";
     expect(t(evicted)).toBe(evicted);
     expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
-    // Exact and pattern-matched entries still translate after the churn.
     expect(t("Your turn")).toBe("你的回合");
     expect(t("Your decks didn't load: offline")).toBe("无法加载卡组：offline");
     expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
@@ -665,6 +665,7 @@ describe("R711000 internationalisation and reader language", () => {
         "They're not online.",
         "no such challenge",
       ],
+      "jlards.rs": ["Jlore Jlards is closed right now."],
       "social/chat.rs": ["Write a message first.", "A message holds at most 500 characters.", "too many messages; slow down", "no such message"],
       "social/shares.rs": ["no such replay or friend", "too many replay shares; try again later"],
       "lobby/mod.rs": [
@@ -674,6 +675,7 @@ describe("R711000 internationalisation and reader language", () => {
         "This lobby plays Best of 1: pick one of your decks.",
         "This lobby plays Conquest: pick one of your trios.",
         "This lobby plays All random: take a random deck.",
+        "This lobby plays Jlore Jlards: nobody brings a deck.",
         "The lobby changed; try again.",
         "you have too many lobbies open; close one or let one expire",
         "we couldn't make a lobby code; try again",
@@ -705,6 +707,7 @@ describe("R711000 internationalisation and reader language", () => {
         "This lobby plays Best of 1: pick one of your decks.",
         "This lobby plays Conquest: pick one of your trios.",
         "This lobby plays All random: join it without a deck.",
+        "This lobby plays Jlore Jlards: join it without a deck.",
         "that lobby code isn't open",
         "someone already joined that lobby",
         "you have too many lobbies open; wait for someone to join or let one expire",
@@ -968,6 +971,9 @@ describe("R711000 internationalisation and reader language", () => {
     for (const value of [AUTH_MESSAGES.emailRateLimited, AUTH_NOTICES.signUpEmailLimitedGoogle]) {
       fed.push({ table: "net/auth.ts", value });
     }
+    // Jlore Jlards: the shop's captions, its setup's tier lines.
+    for (const { caption } of SHOP_GROUPS) fed.push({ table: "SHOP_GROUPS", value: caption });
+    for (const value of Object.values(JLARDS_TIER_TAGLINE)) fed.push({ table: "JLARDS_TIER_TAGLINE", value });
     const missing = [...new Set(fed.filter(({ value }) => !Object.hasOwn(zhCN, value)).map(({ table, value }) => `${table}: ${JSON.stringify(value)}`))];
     expect(missing).toEqual([]);
     expect(fed.length).toBeGreaterThan(100);
@@ -978,6 +984,14 @@ describe("R711000 internationalisation and reader language", () => {
     expect(t("Not enough gold: this costs 3.")).toBe("金币不足：需要3金币。");
     expect(t("Mana Well is already set: one of each Trap at a time.")).toBe("法力之井已经布置：每种陷阱同时只能有一张。");
     expect(t("You can use your hero power again on round 8.")).toBe("你要到第8轮才能再次使用英雄技能。");
+    expect(t("Pick one of your Human Units.")).toBe("请选择你的一个人类单位。");
+    expect(t("You have no Plagiarized Unit.")).toBe("你没有抄袭单位。");
+  });
+
+  it("#10376 a purchase refused for its price reads in Chinese throughout", async () => {
+    await setLocale("zh-CN");
+    expect(t("it costs (4) and you have 3 mana")).toBe("它的费用为(4)，而你有3点法力值");
+    expect(t("it costs 4 Prophet and you have 1")).toBe("它需要4点先知点，而你有1点");
   });
 
   it("R711000 every full-art cosmetic's zh-CN name holds its card's Chinese name", () => {
@@ -1902,8 +1916,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "id"]);
-    expect(HIDDEN).toEqual(["pt-BR", "zh-TW", "ko", "th", "vi", "tr", "fr"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "id", "ko", "fr"]);
+    expect(HIDDEN).toEqual(["pt-BR", "zh-TW", "ja", "th", "vi", "tr"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -1963,6 +1977,38 @@ describe("R9596000 a language that is not finished", () => {
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Pengaturan", "id"]);
   });
 
+  it("#9610 a Korean browser opens in Korean, and a reader of another picks it", async () => {
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["ko-KR", "en"]);
+    await initLocale();
+    expect(getLocale()).toBe("ko");
+    expect(document.documentElement.lang).toBe("ko");
+    expect([t("Settings"), t("{count} cards", { count: 3 })]).toEqual(["설정", "카드 3장"]);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("ko")).resolves.toBe("ko");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["설정", "ko"]);
+  });
+
+  it("R9596000 a French browser opens in French, and a reader of another picks it", async () => {
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["fr-CA", "en"]);
+    await initLocale();
+    expect(getLocale()).toBe("fr");
+    expect(document.documentElement.lang).toBe("fr");
+    expect([t("Settings"), t("{count} cards", { count: 1 }), t("{count} cards", { count: 3 })]).toEqual(["Réglages", "1 carte", "3 cartes"]);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("fr")).resolves.toBe("fr");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Réglages", "fr"]);
+  });
+
   it("R9596000 the browser's tags match their language once it is on", () => {
     const all = Object.keys(LOCALES) as Locale[];
     const best = (tag: string): Locale => bestLocale([tag], all);
@@ -1970,10 +2016,112 @@ describe("R9596000 a language that is not finished", () => {
     for (const tag of ["zh", "zh-CN", "zh-SG", "zh-Hans", "zh-Hans-HK"]) expect(best(tag), tag).toBe("zh-CN");
     expect(["es", "es-419", "es-MX", "pt", "pt-PT", "pt-BR", "in", "in-ID", "id"].map(best)).toEqual(["es", "es", "es", "pt-BR", "pt-BR", "pt-BR", "id", "id", "id"]);
     expect(["ko-KR", "th-TH", "vi-VN", "tr-TR", "en-GB"].map(best)).toEqual(["ko", "th", "vi", "tr", "en"]);
+    expect(["ja", "ja-JP"].map(best)).toEqual(["ja", "ja"]);
     expect(["fr", "fr-FR", "fr-CA"].map(best)).toEqual(["fr", "fr", "fr"]);
     expect(best("est"), "a tag is matched by its parts").toBe("en");
     expect(bestLocale(["de", "vi", "en"], all), "the browser's order holds").toBe("vi");
     // Until Traditional is on, its readers get Simplified, as they do today.
     expect(bestLocale(["zh-TW"])).toBe("zh-CN");
+  });
+
+  it("#9670 no space stands between two Chinese or Japanese sentences", () => {
+    for (const tag of ["zh-CN", "zh-TW", "ja"] as const) {
+      setLocaleForTests(tag, {});
+      expect(sentenceGap(), tag).toBe("");
+    }
+    setLocaleForTests("es", {});
+    expect(sentenceGap()).toBe(" ");
+    resetLocaleForTests();
+    expect(sentenceGap()).toBe(" ");
+  });
+
+  // docs/i18n.md: one card has one name, everywhere it appears. The cards run ships the name in the language's card file, so a
+  // screen that says another one names a card there is none of.
+  it("#9670 a card has one name on the screens and in its language's card file", () => {
+    // The interface's "Burn" is the counter, its "Exile" the zone and its "Duo" a mark, so a language may name the
+    // card of the same English word apart (language-data.test.ts says why Traditional Chinese does).
+    // Its "Copper", "Silver" and "Gold" are the metals of a border or a tier; the Jlore Jlards cards are coins.
+    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "ko Copper", "ko Silver", "ko Gold"]);
+    const folder = join(SRC, "../../../crates/cards/languages");
+    const wrong: string[] = [];
+    let compared = 0;
+    for (const file of readdirSync(folder).filter((name) => name.endsWith(".json"))) {
+      const tag = file.replace(/\.json$/, "");
+      const { cards = {} } = JSON.parse(readFileSync(join(folder, file), "utf8")) as { cards?: Record<string, { name?: string }> };
+      const sentences = JSON.parse(readFileSync(join(SRC, "i18n", file), "utf8")) as Dictionary;
+      for (const [id, { name }] of Object.entries(cards)) {
+        const english = CATALOG[id]?.name;
+        const said = english === undefined ? undefined : sentences[english];
+        if (english === undefined || said === undefined || name === undefined || homonyms.has(`${tag} ${english}`)) continue;
+        compared += 1;
+        if (said !== name) wrong.push(`${tag} ${id} ${english}: ${name} on the card, ${JSON.stringify(said)} on the screens`);
+      }
+    }
+    expect(compared).toBeGreaterThan(0);
+    expect(wrong).toEqual([]);
+  });
+
+  it("#9670 a Japanese sentence that names a card says the card's whole name", () => {
+    // A review found "Summon a Ready… I'm on your opponent's side" read as a card called "I'm on your opponent's side".
+    // One-word names are left out: most are also plain words ("Burn").
+    const { cards } = JSON.parse(readFileSync(join(SRC, "../../../crates/cards/languages/ja.json"), "utf8")) as { cards: Record<string, { name?: string }> };
+    const sentences = Object.entries(JSON.parse(readFileSync(join(SRC, "i18n/ja.json"), "utf8")) as Dictionary);
+    const named = Object.entries(cards).flatMap(([id, { name }]) => {
+      const english = CATALOG[id]?.name;
+      if (name === undefined || english === undefined || !english.includes(" ")) return [];
+      const whole = new RegExp(`(?<!\\w)${english.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w)`);
+      return sentences.filter(([key]) => key !== english && whole.test(key)).map(([key, value]) => ({ key, name, said: JSON.stringify(value) }));
+    });
+    expect(named.map(({ key }) => key)).toContain("Start of combat: Summon a Ready… I'm on your opponent's side.");
+    expect(named.filter(({ name, said }) => !said.includes(name))).toEqual([]);
+  });
+
+  it("#9670 Japanese says each of these terms one way on the screens and on the cards", () => {
+    // A review found each of these beside the settled word: the second wording is the key, the one to use its value.
+    const settled: Record<string, string> = {
+      位置変更: "表示形式の変更",
+      カード裏面: "カードバック",
+      全ランダム: "オールランダム",
+      レア度: "レアリティ",
+      機器: "端末",
+      チームメイト: "仲間",
+      コントラプション: "カラクリ装置",
+      スカウト罠: "スカウトトラップ",
+      デイリー対戦: "デイリー試合",
+      各自分の: "自分の各",
+      右の家: "正しい家",
+      虚栄カード: "Vaingloriousカード",
+      立っている間: "カウンターが残っている間",
+    };
+    const files = [join(SRC, "i18n/ja.json"), join(SRC, "../../../crates/cards/languages/ja.json")];
+    const wrong = files.flatMap((file) => {
+      const text = readFileSync(file, "utf8");
+      return Object.entries(settled).flatMap(([other, word]) => (text.includes(other) ? [`${file}: ${other}, say ${word}`] : []));
+    });
+    // The tier is 階級; ティア stands only inside the card name パランティア (Palantir).
+    for (const file of files) if (/(?<!パラン)ティア/.test(readFileSync(file, "utf8"))) wrong.push(`${file}: ティア, say 階級`);
+    expect(wrong).toEqual([]);
+    const sentences = JSON.parse(readFileSync(join(SRC, "i18n/ja.json"), "utf8")) as Record<string, string>;
+    const copies = Object.entries(sentences).filter(([key]) => /\bplain cop(y|ies)\b/.test(key));
+    expect(copies.length).toBeGreaterThan(0);
+    expect(copies.filter(([, value]) => !value.includes(`${sentences["Plain"]}コピー`))).toEqual([]);
+  });
+
+  it("#9670 Japanese keeps apart two English sentences that mean different things", () => {
+    const sentences = JSON.parse(readFileSync(join(SRC, "i18n/ja.json"), "utf8")) as Dictionary;
+    const apart = [
+      ["Start of turn", "Start of shop"],
+      ["End of turn", "End of shop"],
+      ["Statistics", "Stats"],
+      ["You're playing a game right now.", "They're playing a game right now."],
+    ] as const;
+    for (const [one, other] of apart) {
+      expect(sentences[one], one).toBeTruthy();
+      expect(sentences[other], other).toBeTruthy();
+      expect(sentences[other], `${one} / ${other}`).not.toBe(sentences[one]);
+    }
+    // A shop is not a turn: a Battlegrounds trigger that says "of shop" never borrows the duel's words.
+    const borrowed = Object.entries(sentences).filter(([key, value]) => /(Start|End) of shop/.test(key) && /ターン(開始|終了)時/.test(JSON.stringify(value)));
+    expect(borrowed).toEqual([]);
   });
 });

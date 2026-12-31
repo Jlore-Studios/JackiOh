@@ -223,7 +223,6 @@ fn r9256000_a_phase_ends_early_only_when_every_present_person_is_ready() {
         table.attach(2);
         assert_eq!(table.ends(), 1, "{phase:?}: back, and ready");
 
-        // Neither a seat a bot took over nor one that is out holds it.
         table.phase(round + 2, phase);
         table.told(|facts| {
             facts.seats[1].bot = true;
@@ -233,7 +232,6 @@ fn r9256000_a_phase_ends_early_only_when_every_present_person_is_ready() {
         table.ready(0);
         assert_eq!(table.ends(), 1, "{phase:?}: one left to be ready");
 
-        // With every person's seat a bot's, nobody ends it early.
         table.phase(round + 3, phase);
         table.told(|facts| facts.seats.iter_mut().for_each(|seat| (seat.bot, seat.ready) = (true, true)));
         assert_eq!(table.ends(), 0, "{phase:?}: nobody is here");
@@ -294,7 +292,6 @@ fn r9256001_a_lapsed_grace_hands_the_seat_over_at_the_next_shop() {
     assert!(!table.take().contains(&seat(2)), "not in the shop it lapsed in");
     table.phase(1, BgPhase::Combat);
     assert_eq!(table.take(), [BgHostOutput::Clock], "nor in its combat");
-    // Seat 1 leaves, and is back inside its grace.
     table.leave(1);
     table.wait(GRACE - 1);
     table.attach(1);
@@ -308,7 +305,6 @@ fn r9256001_a_lapsed_grace_hands_the_seat_over_at_the_next_shop() {
     table.take();
     table.phase(3, BgPhase::Shop);
     assert!(!table.take().contains(&seat(1)));
-    // One that is out has no seat to give away.
     table.leave(1);
     table.told(|facts| facts.seats[1].alive = false);
     table.wait(GRACE);
@@ -334,7 +330,6 @@ fn r9256001_a_person_back_has_the_seat_at_once() {
         assert_eq!(table.ends(), 0, "{phase:?}");
         table.leave(1);
         assert!(table.timers.iter().any(|(key, _, _)| *key == TimerKey::BgGrace { seat: 1 }), "{phase:?}");
-        // A seat dealt to a bot is nobody's to take.
         table.take();
         table.attach(2);
         assert_eq!(table.take(), [], "{phase:?}");

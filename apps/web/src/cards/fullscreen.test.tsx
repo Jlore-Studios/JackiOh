@@ -129,7 +129,6 @@ describe("R3345000 FullScreenArt rendering and depth planes", () => {
     expect(dialog).not.toHaveAttribute("data-paused");
     expect(onClose).not.toHaveBeenCalled();
 
-    // Double tap / quick second tap closes
     fireEvent.click(dialog, { detail: 2 });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -160,7 +159,6 @@ describe("R3345000 FullScreenArt rendering and depth planes", () => {
     });
     fireEvent.click(dialog, { detail: 1 });
     expect(dialog).not.toHaveAttribute("data-paused");
-    // A second tap closes it.
     fireEvent.click(dialog, { detail: 2 });
     expect(screen.queryByTestId("fullscreen-art")).toBeNull();
   });
@@ -169,11 +167,9 @@ describe("R3345000 FullScreenArt rendering and depth planes", () => {
     const onClose = vi.fn();
     render(<FullScreenArt defId="core-100" heldPointerId={42} onClose={onClose} />);
 
-    // Unrelated pointer does not close
     fireEvent.pointerUp(window, { pointerId: 99 });
     expect(onClose).not.toHaveBeenCalled();
 
-    // Releasing held pointer closes
     fireEvent.pointerUp(window, { pointerId: 42 });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -279,7 +275,6 @@ describe("R3345000 FullScreenArt rendering and depth planes", () => {
     expect(cover).toBeGreaterThan(1);
     expect(dialog.style.getPropertyValue("--fs-cover")).toBe(String(cover));
     expect(dialog.style.getPropertyValue("--fs-perspective")).toBe(`${String(fullscreenDioramaPerspectivePx(width, height))}px`);
-    // Back in the middle, level and its own size again.
     fireEvent.pointerMove(window, { clientX: width / 2, clientY: height / 2 });
     expect(dialog.style.getPropertyValue("--fs-cover")).toBe("1");
     cleanup();

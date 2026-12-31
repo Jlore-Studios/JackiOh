@@ -169,7 +169,6 @@ mod r3567000_exile_named {
             .flat_map(|player| zone_ids(&s, *player, "exile"))
             .collect();
         assert_eq!(exiled.len(), 8, "every Moose, both sides, every zone");
-        // The unnamed Yak and the CN-tagged Moose stay where they were.
         assert!(s.unit(P2, 2).is_some_and(|unit| unit.def_id.as_str() == YAK));
         assert!(s.unit(P2, 3).is_some_and(|unit| unit.def_id.as_str() == CN_MOOSE));
         assert!(

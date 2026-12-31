@@ -232,10 +232,8 @@ describe("R2944002 Immersive's depth", () => {
     // A tilt half its range to the right, held at its rest forward.
     window.dispatchEvent(Object.assign(new Event("deviceorientation"), { gamma: IMMERSIVE_TILT_RANGE_DEG / 2, beta: IMMERSIVE_TILT_REST_DEG }));
     expect(shift()).toEqual(["0.500", "0.000"]);
-    // A device that reports no tilt changes nothing.
     window.dispatchEvent(Object.assign(new Event("deviceorientation"), { gamma: null, beta: null }));
     expect(shift()).toEqual(["0.500", "0.000"]);
-    // Unmounted, it clears its shift and listens no more.
     cleanup();
     expect(shift()).toEqual(["", ""]);
     window.dispatchEvent(new MouseEvent("pointermove", { clientX: 0, clientY: 0 }));

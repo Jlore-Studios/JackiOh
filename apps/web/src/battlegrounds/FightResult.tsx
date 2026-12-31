@@ -13,6 +13,7 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
+import { readHealth } from "./heroState.ts";
 import { Standings, seatName } from "./Standings.tsx";
 import { SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
@@ -102,12 +103,12 @@ type Left = NonNullable<BgDamageParts["left"]>;
 
 /** Whom it left with what, for a reader; a portrait shows the same. */
 export const hitWords = (view: BgView, seat: number, viewer: number | null, { health, armor }: Left): string =>
-  `${seatName(view, seat, viewer)}. ${t("{health} Health, {armor} Armor", { health: formatNumber(health), armor: formatNumber(armor) })}`;
+  `${seatName(view, seat, viewer)}. ${t("{health} Health, {armor} Armor", { health: readHealth(health), armor: formatNumber(armor) })}`;
 
 /** The hero who takes it, before and after. */
 function Hit({ view, seat, viewer, left, at }: { view: BgView; seat: number; viewer: number | null; left: Left; at: number }): ReactElement {
   const own = view.seats[seat];
-  const figure = ({ health, armor }: Left): string => (armor > 0 ? `${formatNumber(health)}+${formatNumber(armor)}` : formatNumber(health));
+  const figure = ({ health, armor }: Left): string => (armor > 0 ? `${readHealth(health)}+${formatNumber(armor)}` : readHealth(health));
   return (
     <div className="bg-hit" style={told(at)} data-testid={bgTestid.hit} data-out={left.health <= 0 ? "true" : undefined}>
       <HeroPortrait hero={own?.hero} state={left.health <= 0 ? "out" : "hurt"} />

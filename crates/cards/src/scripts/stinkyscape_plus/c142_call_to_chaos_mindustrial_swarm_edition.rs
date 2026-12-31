@@ -358,7 +358,6 @@ mod tests {
                 p1["hand"].as_array_mut().expect("a hand").push(json!(VANILLA));
             }
             let s = chaos("units", p1, json!({ "hand": [VANILLA] }));
-            // The Call leaves one place; the first Unit takes it and the other two burn.
             assert_eq!(added_to(&s, P1).len(), 1);
             assert_eq!(events_of(&s, "upgraded").len(), CHAOS_MS_UNIT_BUFFS as usize);
         }
@@ -522,7 +521,6 @@ mod tests {
             }
             assert_eq!(jackioh_engine::afflictions::hero_toxic_of(s.state(), P2), 3);
             assert_eq!(jackioh_engine::afflictions::hero_burn_of(s.state(), P2), 1);
-            // Its caster's side is untouched.
             let own = s.unit_at(P1, 1);
             assert_eq!(jackioh_engine::afflictions::toxic_on(&own), 0);
             assert_eq!(jackioh_engine::afflictions::burn_on(&own), 0);

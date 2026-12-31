@@ -23,7 +23,7 @@ import { COUNTRY_PATH } from "../net/countryPath.ts";
 import { askForLanguageOffer, resetLanguageOfferForTests } from "../net/languageOffer.ts";
 import { over, upTo } from "../breakpoints.ts";
 import { useMarkBoardShown } from "../game/boardShown.ts";
-import { MATCH_FOUND_STATUS, QUEUE_FORMAT_KEY, forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
+import { LOBBY_UNREACHABLE_AFTER_READS, MATCH_FOUND_STATUS, QUEUE_FORMAT_KEY, forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
 import { waitWords } from "../net/queueReadout.ts";
 import { currentPath, navigate, paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
@@ -82,6 +82,7 @@ const OUTSIDE_SHELL: Readonly<Record<string, string>> = {
   fxGallery: "a dev screen, the motif gallery's fixture board",
   puzzleDev: "a dev screen, a puzzle's board (R8355000)",
   battlegroundsDev: "a dev screen, a Battlegrounds game against bots (#9260)",
+  jlardsDev: "a dev screen, a game of Jlore Jlards from both seats (#10376)",
   match: "a match's board",
   series: "a Conquest series between its games, part of a game's flow",
   watch: "a friend's game, watched on a board",
@@ -104,6 +105,7 @@ const UNTRANSLATED: readonly string[] = [
   "puzzlesRush",
   "puzzlesBattle",
   "puzzlesHall",
+  "jlardsPractice",
   "hotseat",
   "match",
   "series",
@@ -117,6 +119,7 @@ const UNTRANSLATED: readonly string[] = [
   "battlegroundsLobby",
   "battlegroundsGame",
   "battlegroundsDev",
+  "jlardsDev",
 ];
 
 function serve(over: Parameters<typeof meBody>[0] = {}): StubServer {
@@ -211,7 +214,6 @@ describe("R3728000 which screens the shell holds", () => {
       expect(root.firstElementChild?.tagName).toBe("MAIN");
       expect(root.lastElementChild).toBe(nav);
 
-      // A plain click moves in place.
       fireEvent.click(screen.getByTestId(menuShellTestid.shop));
       expect(currentPath()).toBe(paths.shop);
       expect(screen.getByTestId(menuShellTestid.shop)).toHaveAttribute("aria-current", "page");
@@ -286,7 +288,6 @@ describe("R3728000 the shell's widths and insets", () => {
   it("R3728000 the rail, the tab bar and the main column keep inside the safe-area insets", () => {
     expect(block(css, ".menu-shell:not([data-board])")).toContain("--shell-top: env(safe-area-inset-top, 0px);");
     expect(block(css, ".menu-shell:not([data-board]) > .menu-shell__main")).toContain("padding-top: var(--shell-top);");
-    // A one-screen menu fills the window less the top inset and the tab bar.
     expect(block(css, ".menu-shell")).toContain("--shell-screen-h: calc(100dvh - var(--shell-top) - var(--shell-bottom));");
 
     const rail = css.indexOf(`@media ${over("phone")} {`);
@@ -326,7 +327,6 @@ describe("R3728000 the shell's widths and insets", () => {
     const toasts = sheet("toast/toast.css");
     const phone = toasts.indexOf(`@media ${upTo("phone")} {`);
     expect(phone).toBeGreaterThan(0);
-    // Above the tab bar and the inset under it.
     const shelled = block(toasts, 'body:has(.menu-shell:not([data-board])) .toast-host[data-scope="window"]', phone);
     expect(shelled).toContain("calc(var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-4))");
     // Or above a screen's own bar (`keepToastsClear`).
@@ -356,7 +356,6 @@ describe("R3728002 the status row", () => {
       render(<App />);
       const onBar = await screen.findByTestId(gameBannerTestid.live, undefined, SLOW);
       const row = must(onBar.closest<HTMLElement>(".screen-nav__status"), "the status row");
-      // The bar's last slot, under the rest.
       expect(row.parentElement).toHaveClass("screen-nav");
       expect(row.parentElement?.lastElementChild).toBe(row);
       expect(screen.getAllByTestId(gameBannerTestid.live)).toHaveLength(1);
@@ -597,6 +596,63 @@ describe("R3729001 the queue banner", () => {
     const failed = await screen.findByTestId(menuShellTestid.queueFailed, undefined, SLOW);
     expect(failed).toHaveTextContent("Leaving the queue didn't go through. Not now.");
     expect(failed).toHaveAttribute("role", "alert");
+  });
+
+  it("R3792000 the queue banner says the server cannot be reached, for a card-game queue and for Battlegrounds", async () => {
+    const NOTICE = "Can't reach the server. Still trying…";
+    const FOLLOW_MS = SERIES_POLL_SECONDS * 1000;
+    let down = false;
+    const server = stubServer((call) => {
+      if (call.path === "/api/auth/me") {
+        if (down) throw new TypeError("Failed to fetch");
+        return { status: 200, body: meBody({ queued: true, battlegroundsQueued: true }) };
+      }
+      if (call.method === "DELETE" && call.path === "/api/queue") return { status: 200, body: { cancelled: true } };
+      if (call.method === "GET" && call.path === "/api/queue/population") return { status: 200, body: POPULATION };
+      if (call.method === "POST" && call.path === "/api/presence") return { status: 204 };
+      return undefined;
+    });
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    signIn("tok-queue-down");
+
+    for (const mode of ["bo1", "battlegrounds"] as const) {
+      rememberQueued(mode);
+      at(mode === "battlegrounds" ? paths.shop : paths.collection);
+      render(<App />);
+      const banner = await screen.findByTestId(menuShellTestid.queue, undefined, SLOW);
+      await settle({ advance: 0 });
+      expect(screen.queryByTestId(menuShellTestid.queueUnreachable)).toBeNull();
+
+      act(() => {
+        down = true;
+      });
+      for (let round = 1; round < LOBBY_UNREACHABLE_AFTER_READS; round += 1) {
+        await settle({ advance: FOLLOW_MS });
+        expect(screen.queryByTestId(menuShellTestid.queueUnreachable)).toBeNull();
+      }
+      const reads = server.to("GET", "/api/auth/me").length;
+      await settle({ advance: FOLLOW_MS });
+      // The same ticks, only counted: one account read per SERIES_POLL_SECONDS.
+      expect(server.to("GET", "/api/auth/me")).toHaveLength(reads + 1);
+      const notice = screen.getByTestId(menuShellTestid.queueUnreachable);
+      expect(notice).toHaveTextContent(NOTICE);
+      expect(notice).toHaveAttribute("role", "status");
+      expect(banner).toHaveTextContent(
+        mode === "battlegrounds" ? "Looking for Battlegrounds players…" : "Looking for a Best of 1 opponent…",
+      );
+      expect(within(banner).getByTestId(menuShellTestid.queueClock)).toBeInTheDocument();
+
+      // The first read the server answers takes it away again.
+      act(() => {
+        down = false;
+      });
+      await settle({ advance: FOLLOW_MS });
+      expect(screen.queryByTestId(menuShellTestid.queueUnreachable)).toBeNull();
+      expect(screen.getByTestId(menuShellTestid.queue)).toBeInTheDocument();
+
+      cleanup();
+      forgetQueued();
+    }
   });
 
   it.each([

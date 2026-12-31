@@ -33,8 +33,8 @@ fn one_of_each_cost() -> GameState {
 }
 
 /// Vanilla 4 + Timmy 3 is exactly 7, so the two swings are lethal. Doom Shroom, the one unseen Trap at (4),
-/// exiles both attackers on the first swing, so no world at (4) has a lethal. Stinkyscape #22 Gatinsir and
-/// #174 Aerelret and Meditative #88 The True Sheep lie in p2's graveyard: seen.
+/// exiles both attackers on the first swing, so no world at (4) has a lethal. Classic #9 Income Tax,
+/// Stinkyscape #22 Gatinsir and #174 Aerelret and Meditative #88 The True Sheep lie in p2's graveyard: seen.
 fn shroomed(trap: bool) -> GameState {
     register_cards();
     let backrow = if trap {
@@ -50,7 +50,7 @@ fn shroomed(trap: bool) -> GameState {
         "p2": {
             "health": 7,
             "backrow": backrow,
-            "graveyard": ["stinkyscape-022", "stinkyscape-174", "meditative-088"],
+            "graveyard": ["classic-009", "stinkyscape-022", "stinkyscape-174", "meditative-088"],
             "library": ["core-005", "core-016"],
         },
     }))
@@ -73,7 +73,7 @@ mod determinize_at_the_shown_cost_r762 {
             .iter()
             .map(|card| effective_cost(&state, card, CostOptions::default()))
             .collect();
-        assert_eq!(shown, vec![1, 2, 3, 4]);
+        assert_eq!(shown, vec![1, 2, 5, 4]);
         let mut picked: IndexSet<String> = IndexSet::new();
         for k in 0..100 {
             let world = determinize(

@@ -790,7 +790,6 @@ mod tests {
             json["foldErrors"].as_array().unwrap().len(),
             found.fold_errors.len()
         );
-        // The text names the position, the boards and the hand.
         assert!(
             text.contains(&format!(
                 "at {}/{} turn {} active {} seat {} hash {}",
@@ -805,7 +804,6 @@ mod tests {
         for name in &found.hand {
             assert!(text.contains(name), "{name} missing from:\n{text}");
         }
-        // The text names the legal count, the score and the decision with its line and stats.
         assert!(text.contains(&format!("seatToAct {to_act} legal {}", found.legal_count)));
         assert!(text.contains(&format!("eval {}", to_fixed(found.eval, EVAL_DECIMALS))));
         let reason = found.reason.expect("mid-game decides");
@@ -825,7 +823,6 @@ mod tests {
         // R185: the match seed rebuilds the libraries' order, so it is never printed.
         assert!(!text.contains(&input.seed));
         assert!(!serde_json::to_string(&found).unwrap().contains(&input.seed));
-        // The JSON parses back to the same inspection.
         let reparsed: Inspection = serde_json::from_value(json).unwrap();
         assert_eq!(reparsed, found);
     }
@@ -891,7 +888,7 @@ mod tests {
         );
         assert_eq!(first.at, DUOS_PASS_AT);
         assert_eq!(first.log_len, input.log.len());
-        assert_eq!(first.hash, "5d12845a");
+        assert_eq!(first.hash, "7eae7564");
         assert_eq!(first.round, 4);
         assert_eq!(first.refused_at, None);
         assert!(first.result.is_none());
@@ -946,7 +943,7 @@ mod tests {
 
         let text = render_duos(&first);
         for needle in [
-            "at 16/95 round 4 hash 5d12845a",
+            "at 16/95 round 4 hash 7eae7564",
             "seatToAct b1, b2",
             "--- b1 duel 0 turn 4 ---",
             "--- b2 duel 1 turn 4 ---",
@@ -997,7 +994,7 @@ mod tests {
         let found = inspect_duos(&input, None, None).unwrap();
         assert_eq!(found.at, input.log.len());
         assert_eq!(found.at, DUOS_PASS_AT + 2);
-        assert_eq!(found.hash, "43ebfea8");
+        assert_eq!(found.hash, "8d67f4e8");
         assert!(found.result.is_some());
         assert!(found.seats_to_act.is_empty());
         assert_eq!(found.refused_at, None);
@@ -1014,7 +1011,6 @@ mod tests {
         let json = serde_json::to_string(&found).unwrap();
         assert!(json.contains("\"seatsToAct\":[]"), "{json}");
 
-        // A named seat is still inspected on its own, owing nothing.
         let one = inspect_duos(&input, None, Some(DuosSeat::B1)).unwrap();
         assert_eq!(one.seats.len(), 1);
         assert!(one.seats_to_act.is_empty());

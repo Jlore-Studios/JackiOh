@@ -147,7 +147,6 @@ mod r1843000_the_vote {
 
     #[test]
     fn r1843000_a_vote_counts_only_when_its_condition_holds_and_the_tally_is_per_turn() {
-        // At full health BALTHASAR abstains: two of three, play goes on.
         let mut s = table(
             json!({ "field": ["fx-1", "fx-2"], "hand": ["fx-3"] }),
             json!({ "field": ["fx-5"], "backrow": brains(), "hand": ["fx-4"] }),

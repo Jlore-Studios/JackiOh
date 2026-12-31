@@ -34,7 +34,6 @@ describe("R9961000 the count", () => {
     finishBattlegroundsGame("a");
     finishBattlegroundsGame("a");
     expect(readBattlegroundsGames()).toBe(1);
-    // The card game's tally is another count.
     expect(readPlayerStats().games).toBe(0);
 
     for (const bad of ["nonsense", "null", "[]", '{"v":2,"games":4}', '{"v":1,"games":-3,"open":[1]}']) {

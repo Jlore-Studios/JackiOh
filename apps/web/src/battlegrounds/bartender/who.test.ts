@@ -1,4 +1,4 @@
-// Which bartender a lobby has.
+// The bartender a lobby has.
 
 import { describe, expect, it } from "vitest";
 
@@ -42,9 +42,9 @@ describe("R9954000 a lobby's bartender", () => {
     expect(bartenderOf(view)).not.toBeNull();
   });
 
-  it("R9954000 is any of the four, the same names around the table or not", () => {
-    const drawn = Array.from({ length: 60 }, (_, at) => bartenderOf(shopOf(`lobby ${String(at)}`)));
-    for (const who of BARTENDERS) expect(drawn.filter((one) => one === who).length, who).toBeGreaterThan(4);
+  it("R10344000 is the one bartender there is, whoever is at the table", () => {
+    expect(BARTENDERS).toHaveLength(1);
+    for (const lobby of ["lobby 1", "lobby 2", "lobby 3"]) expect(bartenderOf(shopOf(lobby)), lobby).toBe(BARTENDERS[0]);
   });
 
   it("R9954000 has a name of their own: no hero's, and no card's", () => {

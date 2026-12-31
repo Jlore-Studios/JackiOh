@@ -25,6 +25,7 @@ fn bot(id: &str, created_at: i64, retired_at: Option<i64>) -> BotFacts {
         grinding: false,
         rating: 1000.0,
         random_rating: 1000.0,
+        jlards_rating: 1000.0,
         active_from_hour: 0,
         active_hours: 24,
         in_match_id: None,

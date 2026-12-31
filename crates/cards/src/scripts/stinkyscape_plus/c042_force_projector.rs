@@ -186,7 +186,6 @@ mod tests {
             s.attack(ranger.as_str(), body.as_str());
             s.expect_stats(body.as_str(), json!({ "health": 4, "maxHealth": 4 }));
             assert_eq!(pool_left(&s), Some(7));
-            // A fresh pool soaks the first 10 of a 13 hit, and the Unit takes the other 3.
             next_turn_of(&mut s, P1);
             next_turn_of(&mut s, P2);
             assert_eq!(pool_left(&s), Some(10));

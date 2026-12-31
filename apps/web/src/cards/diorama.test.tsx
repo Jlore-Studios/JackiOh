@@ -276,7 +276,6 @@ describe("R3350000 a Mythic's face draws its diorama", () => {
       expect(cf.hasAttribute("data-diorama"), where).toBe(false);
       expect(cf.hasAttribute("data-diorama-motion"), where).toBe(false);
       expect(cf.querySelector(".cf-plane, [data-art-slice], .cf-art-slice"), where).toBeNull();
-      // The flat picture, whole.
       expect(facePicture(cf), where).toBe(wholePicture(decodeURIComponent(artPlaneUri(MYTHIC, "whole"))));
       cleanup();
     };
@@ -426,7 +425,6 @@ describe("R3350000 a Mythic's face draws its diorama", () => {
     expect(lifted).toBeGreaterThan(0);
     cleanup();
     resetMotionSlotsForTests();
-    // Held still, it draws no slice and lifts none.
     writeCardSettings({ ...CARD_SETTINGS_DEFAULTS, animatedFoil: false });
     const still = boardMythic().querySelector<HTMLElement>(".cf-portrait > .cf-art");
     expect(still?.hasAttribute("data-art-lifted")).toBe(false);

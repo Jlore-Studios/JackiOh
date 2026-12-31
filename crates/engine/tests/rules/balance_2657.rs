@@ -311,7 +311,6 @@ mod r2657006_ky_constants_further_numbers {
                 ..
             }
         )));
-        // A card with neither lists neither.
         let bare = board("r2657006-bare", json!({ "field": [plain().id] }));
         let id = bare.unit_at(P1, 1).id;
         let refs: Vec<NumberRef> = numbers_on(bare.state(), bare.card(id.as_str()))

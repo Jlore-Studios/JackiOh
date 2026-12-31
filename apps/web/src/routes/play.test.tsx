@@ -42,7 +42,7 @@ import {
   type SavedDeck,
   type SavedTrio,
 } from "../net/api.ts";
-import { navigate, paths, playSoloPath } from "../net/navigate.ts";
+import { navigate, paths, playSoloPath, wardrobePath } from "../net/navigate.ts";
 import { createLobby, getMyLobbies } from "../lobby/api.ts";
 import { getDuosLive } from "../net/duos.ts";
 import { getFriends, type FriendsList } from "../net/social.ts";
@@ -227,7 +227,7 @@ beforeEach(() => {
     catalogVersion: "v1",
     entries: ALL_IDS.map((id) => ({ cardId: id, quantity: 1 })),
   });
-  vi.mocked(getPopulation).mockResolvedValue({ gamesLastHour: 12, expectedWaitSeconds: { bo1: 30, bo3: null, random: 90 } });
+  vi.mocked(getPopulation).mockResolvedValue({ gamesLastHour: 12, expectedWaitSeconds: { bo1: 30, bo3: null, random: 90, jlards: null } });
   vi.mocked(getOwnRank).mockResolvedValue(rankBody());
   vi.mocked(getMyLobbies).mockResolvedValue({ lobbies: [] });
   // R3732002: the co-op lobby panel under the duel's asks whether a co-op game is live.
@@ -315,6 +315,11 @@ describe("the lobby's match watch", () => {
       },
       { timeout: 5000 },
     );
+  });
+
+  it("R10043002 leads to the wardrobe", async () => {
+    await renderLobby(null);
+    expect(screen.getByTestId(playTestid.wardrobe)).toHaveAttribute("href", wardrobePath("portrait"));
   });
 
   it("leaves a player who is in no match exactly where they are", async () => {
@@ -512,7 +517,6 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
       expect(go.tagName).toBe("A");
       expect(go).toHaveAttribute("href", href);
       expect(vi.mocked(navigate)).not.toHaveBeenCalled();
-      // The card already picked does what its panel's button does.
       fireEvent.click(screen.getByTestId(testid));
       expect(vi.mocked(navigate)).toHaveBeenCalledExactlyOnceWith(href);
       vi.mocked(navigate).mockClear();
@@ -829,7 +833,6 @@ describe("the lobby's modes", () => {
     for (const mode of ["bo1", "bo3", "random"] as const) {
       expect(within(pickCard(playModeTestid(mode))).getByTestId(playTestid.detailGo)).toHaveAttribute("aria-haspopup", "dialog");
     }
-    // Best of 1 opens a deck, listed by name, the first complete one chosen.
     expect(screen.getByTestId(playTestid.queuePanel)).toHaveAttribute("data-mode", "bo1");
     const deckSelect = screen.getByTestId(playTestid.deckSelect) as HTMLSelectElement;
     expect(Array.from(deckSelect.options).map((option) => option.textContent)).toEqual([
@@ -980,7 +983,7 @@ describe("the lobby's modes", () => {
   });
 
   it("R640002 shows no wait and no games line when the server counted none", async () => {
-    vi.mocked(getPopulation).mockResolvedValue({ gamesLastHour: 0, expectedWaitSeconds: { bo1: null, bo3: null, random: null } });
+    vi.mocked(getPopulation).mockResolvedValue({ gamesLastHour: 0, expectedWaitSeconds: { bo1: null, bo3: null, random: null, jlards: null } });
     await renderLobby();
     await waitFor(() => {
       expect(vi.mocked(getPopulation)).toHaveBeenCalled();
@@ -1304,7 +1307,6 @@ describe("R1372 R924000 All random's more cards from", () => {
     fireEvent.click(screen.getByTestId(playTestid.leaveQueue));
     await reopen("random");
 
-    // None, the queue is joined with no lean at all.
     pickLean(screen.getByTestId(playTestid.leanNewest), "");
     fireEvent.click(screen.getByTestId(playTestid.queue));
     await waitFor(() => {
@@ -1407,7 +1409,6 @@ describe("R6371000 the Format picker at the Play hub", () => {
     await waitFor(() => {
       expect(vi.mocked(enqueue)).toHaveBeenLastCalledWith(TOKEN, { mode: "random", format: "core" });
     });
-    // Kept, not erased.
     expect(window.localStorage.getItem(PLAY_LEAN_SET_KEY)).toBe("Stinkyscape");
   });
 
@@ -1499,7 +1500,6 @@ describe("the lobby's queue state", () => {
     await renderLobby();
     fireEvent.click(screen.getByTestId(playTestid.queue));
 
-    // A pairing straight out of the answer announces itself like a watched one, not silently.
     expect(await screen.findByTestId(playTestid.status)).toHaveTextContent(MATCH_FOUND_STATUS);
     expect(vi.mocked(navigate)).not.toHaveBeenCalled();
     await waitFor(
@@ -2017,6 +2017,23 @@ describe("R3792000 the wait says when the server cannot be reached", () => {
     await settle({ advance: 0 });
     await settle({ advance: 2 * LOBBY_UNREACHABLE_AFTER_READS * ACCOUNT_MS });
     expect(screen.queryByTestId(playTestid.unreachable)).toBeNull();
+  });
+
+  it("R3792000 on /play the page's notice is the only one", async () => {
+    down();
+    rememberQueued("bo1");
+    render(
+      <MenuShellContext.Provider value={{ status: null }}>
+        <QueueBanner mode="bo1" token={TOKEN} />
+        <PlayRoute token={TOKEN} />
+      </MenuShellContext.Provider>,
+    );
+    await settle({ advance: 0 });
+    for (let i = 1; i < LOBBY_UNREACHABLE_AFTER_READS; i += 1) await settle({ advance: ACCOUNT_MS });
+    expect(screen.getByTestId(playTestid.unreachable)).toBeInTheDocument();
+    // The follow watches no card-game queue on /play, so the shell banner stays quiet.
+    expect(screen.getByTestId(menuShellTestid.queue)).toBeInTheDocument();
+    expect(screen.queryByTestId(menuShellTestid.queueUnreachable)).toBeNull();
   });
 });
 

@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #26 Tyrant's Monocle (R5865100, R5865000, R8972000).
+//! SPEC §8.16 VG #26 Tyrant's Monocle (R5865100, R5865000, R8972000, R767000).
 //! The aura is §10.4 layer 5: Crit of the declared `crit` on its controller's Units (R12), summing with
 //! every other source's (R5865000: Lucky Strike's and Tyrant's Monocle's make one Crit).
 
@@ -63,16 +63,15 @@ mod tests {
     }
 
     #[test]
-    fn r5865000_base_your_units_have_crit_25() {
-        check(false, 25);
+    fn r5865000_base_your_units_have_crit_35() {
+        check(false, 35);
     }
 
     #[test]
-    fn r5865000_radiant_your_units_have_crit_60() {
-        check(true, 60);
+    fn r5865000_radiant_your_units_have_crit_80() {
+        check(true, 80);
     }
 
-    /// Two Radiant ones make Crit 120, a sure crit (R5865000).
     #[test]
     fn r8972000_a_fireball_never_crits_by_tyrants_monocle() {
         const FIREBALL: &str = "vainglorious-204";
@@ -81,7 +80,7 @@ mod tests {
             "p1": { "backrow": [monocle, monocle], "field": [BODY], "hand": [FIREBALL, FILLER], "library": filler(4), "mana": 10 },
             "p2": { "hand": [FILLER], "library": filler(4) },
         }));
-        assert_eq!(crit_at(&s, P1, 1), 120);
+        assert_eq!(crit_at(&s, P1, 1), 160);
         let before = s.state().players[P2].hero.health;
         s.play(FIREBALL, pick::targets(pick::hero(P2)));
         s.expect_health(P2, before - 6);

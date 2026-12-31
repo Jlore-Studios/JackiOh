@@ -748,6 +748,7 @@ function Card(props: CardProps): ReactElement {
           #2932: on a phone's field they stand in the zone's corner instead (FieldBadges, below). */}
       {offFace ? null : <ActivateControls card={unit ?? card} highlight={props.highlight} animating={props.animating} onClick={props.onClick} />}
 
+      {onField ? info.badge?.(card) : null}
       <PopLayer pops={props.pops} />
       {targetOutcome !== undefined && testId !== undefined && (
         <AttackTargetPreview outcome={targetOutcome} target={testId} />

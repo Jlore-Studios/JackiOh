@@ -969,7 +969,6 @@ fn r7864000_the_checker_fails_a_removed_field_and_says_to_add_v2() {
     let errors = breaks(&old, &new);
     assert_eq!(errors, vec!["GET /api/bot/v1/thing response.name: removed".to_string()]);
     assert!(breaking_message(&errors).contains("/api/bot/v2"), "{}", breaking_message(&errors));
-    // Renamed is removed and added.
     let renamed = tiny("{ id: string, title: string }", None, &[]);
     assert_eq!(breaks(&old, &renamed), vec!["GET /api/bot/v1/thing response.name: removed".to_string()]);
 }

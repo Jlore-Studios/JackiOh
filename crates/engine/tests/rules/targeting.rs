@@ -348,7 +348,6 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
         let second = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 2));
         let twin = one(&mut state, P1, &PA.twin.id);
         hand(&mut state, P1, "fx-5", 3);
-        // Each is offered alone (three others pay two); the pair owes four.
         assert!(offered(&state, P1, &twin).contains(&at(&first)));
         assert!(offered(&state, P1, &twin).contains(&at(&second)));
         let refused = attempt(

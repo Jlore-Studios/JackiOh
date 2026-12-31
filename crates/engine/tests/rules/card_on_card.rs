@@ -335,7 +335,6 @@ mod r1850002_exile_auras {
         let source = put_at(&mut state, &cheap_exiler().id, unit_slot(P1, 2));
         set_dormant(&mut state, &source.id, true);
         assert!(exiled(&check(&mut state)).is_empty());
-        // Awake, its aura passes the Dormant card by, as every walk does.
         set_dormant(&mut state, &source.id, false);
         assert_eq!(exiled(&check(&mut state)), vec![theirs.id.clone()]);
         assert!(on_field(&state, &asleep.id));
@@ -1087,7 +1086,6 @@ mod r1850004_cast_for_yourself {
         let mine = put_at(&mut state, &cheap().id, unit_slot(P1, 1));
         let played = boost_on(&state, &mine.id);
         assert_eq!(events_of_type(&played.events, GameEventType::TrapFired).len(), 1);
-        // p2 has no Unit: the declaration passes; the Spell resolves into nothing.
         assert_eq!(played.state.pending, None);
         assert_eq!(
             find_instance(&played.state, &mine.id)

@@ -52,7 +52,6 @@ describe("R2321000 a count kept on a unit", () => {
       expect(pill).toHaveAttribute("title", "Level Up!: 2 of 3");
       expect(pill).toHaveTextContent(`${TALLY_GLYPH}2/3`);
     }
-    // A unit nothing counts wears nothing.
     expect(root.querySelector(`[data-testid="${talliesTestid(ids.plain)}"]`)).toBeNull();
   });
 

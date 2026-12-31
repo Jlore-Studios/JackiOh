@@ -82,7 +82,6 @@ mod tests {
             assert!(omitted.is_empty(), "{omitted:?}");
             assert_eq!(picks.len(), share, "{len} items");
             assert_eq!(picks[0], 0, "{len} items");
-            // The last gap runs to the end of the family.
             let ends = picks.iter().skip(1).copied().chain([len]);
             let gaps: BTreeSet<usize> = ends
                 .zip(&picks)

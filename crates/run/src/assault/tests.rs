@@ -93,7 +93,7 @@ pub(crate) fn set_content() -> AssaultContent {
     }
 }
 
-fn year() -> Vec<String> {
+pub(crate) fn year() -> Vec<String> {
     let mut days = Vec::new();
     for (month, &length) in MONTH_DAYS.iter().enumerate() {
         for day in 1..=length {
@@ -888,7 +888,6 @@ fn r4579000_no_upgrade_passes_its_most_and_bigger_dataset_breaks_a_tie_low() {
     assert_eq!(stacks, taken, "one stack of Bigger Dataset");
 }
 
-/// R4579001: each printed rarity takes its own slot, Common's first, Mythic's last; a token takes none.
 #[test]
 fn r4579001_each_printed_rarity_takes_its_own_slot_and_a_token_none() {
     let printed = [

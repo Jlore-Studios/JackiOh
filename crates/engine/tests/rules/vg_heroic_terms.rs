@@ -384,7 +384,6 @@ mod r5865400_mighty_premiums {
         assert_eq!(field_ids(&s, P1), vec![id]);
     }
 
-    /// R5865400: the Radiant face's premium is its own, Tribute 1.
     #[test]
     fn r5865400_the_radiant_face_asks_its_own_tribute() {
         let s = board(

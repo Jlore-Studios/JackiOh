@@ -121,7 +121,6 @@ mod r783010_crater_arrivals {
         assert!(unit_in(&recruited, 1).is_some());
         assert!(is_locked(&recruited, unit_zone(1)));
 
-        // Reborn into the zone it died in.
         let mut reborn = playing("r783010-reborn");
         let body = put_at(&mut reborn, &crater_reborn().id, unit_zone(3));
         assert!(!is_locked(&reborn, unit_zone(3)));
@@ -129,7 +128,6 @@ mod r783010_crater_arrivals {
         assert!(unit_in(&reborn, 3).is_some(), "Reborn brought it back");
         assert!(is_locked(&reborn, unit_zone(3)));
 
-        // Flickered: it re-enters its zone.
         let mut flickered = playing("r783010-flicker");
         put_at(&mut flickered, &crater_unit().id, unit_zone(4));
         assert!(!is_locked(&flickered, unit_zone(4)));
@@ -142,7 +140,6 @@ mod r783010_crater_arrivals {
     fn r783010_a_cloaked_crater_unit_locks_the_unit_zone_it_reveals_into() {
         let mut state = playing("r783010-cloaked");
         let card = in_hand(&mut state, &crater_cloaked().id, P1);
-        // A card to play keeps the turn open.
         in_hand(&mut state, &plain_unit().id, P1);
         state = act(
             &state,
@@ -177,7 +174,6 @@ mod r783010_crater_arrivals {
             json!({ "type": "play", "instanceId": card.id, "zone": { "row": "units", "lane": 1 }, "playerId": "p1" }),
         );
         let placed = must(unit_in(&state, 1), "the Crater Unit in lane 1");
-        // Offered the other zones, never the Crater Unit's.
         let offered: Vec<Value> = plays_in(&state, P1, &stack.id)
             .iter()
             .map(|play| serde_json::to_value(play).expect("a play serializes"))
@@ -190,7 +186,6 @@ mod r783010_crater_arrivals {
         );
         assert!(play_into(&state, &stack.id, "units", 1).error.is_some());
 
-        // The Crater Unit leaves; the zone stays Locked, a play into it refused.
         destroy(&mut state, &placed);
         assert!(unit_in(&state, 1).is_none());
         assert!(is_locked(&state, unit_zone(1)));
@@ -250,7 +245,6 @@ mod r783011_crater_traps {
         // Crater on a Spell does nothing (a Field Spell's is R1850006's).
         let mut spells = playing("r783011-spell");
         let spell = in_hand(&mut spells, &crater_spell().id, P1);
-        // A card to play, as above.
         in_hand(&mut spells, &plain_unit().id, P1);
         let spells = act(
             &spells,
@@ -307,7 +301,6 @@ mod r1850006_crater_field_spells {
         assert!(is_locked(&flickered, backrow_zone(4)));
         assert_eq!(locked_count(&flickered), 1);
 
-        // A Field Spell without Crater locks nothing.
         let mut plain = playing("r1850006-plain");
         apply_now(
             &mut plain,

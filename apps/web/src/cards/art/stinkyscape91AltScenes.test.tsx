@@ -231,7 +231,6 @@ describe("R3406000 Stinkyscape's later Alt art restaged", () => {
       for (const level of ladderOf("alt-art")) expect(artPictureOf(level, def(id).set), `${id} ${level}`).toBe("alt");
       // Each keeps Stinkyscape's family, and so its ink line.
       expect(scene.family, id).toBe("stinkyscape");
-      // No recipe, normal or alt, is another's.
       const key = JSON.stringify(scene);
       expect(seen.get(key), `${id} draws ${seen.get(key) ?? ""}'s recipe`).toBeUndefined();
       seen.set(key, `${id}#alt`);
@@ -258,7 +257,6 @@ describe("R3406000 Stinkyscape's later Alt art restaged", () => {
       if (was.figure !== undefined && scene.figure !== undefined) {
         for (const key of LOOK_KEPT) expect(scene.figure.look[key], `${id} ${key}`).toBe(was.figure.look[key]);
       }
-      // A subject that is a part stays that part.
       for (const part of KEPT_SUBJECT[id] ?? []) {
         expect(partsOf(was).has(part), `${id}: ${part} in the normal picture`).toBe(true);
         expect(subject.has(part), `${id}: ${part} in the Alt picture's subject layer`).toBe(true);
@@ -275,7 +273,6 @@ describe("R3406000 Stinkyscape's later Alt art restaged", () => {
         expect(subjectOf(was).has(inside[0]), `${id}: ${inside[0]} in the normal picture's subject layer`).toBe(true);
         expect(subject.has(inside[1]), `${id}: ${inside[1]} in the Alt picture's subject layer`).toBe(true);
       }
-      // A kept extra figure is the normal picture's person at the same index.
       for (const k of KEPT_EXTRAS[id] ?? []) {
         const before = was.extras?.[k];
         const after = scene.extras?.[k];

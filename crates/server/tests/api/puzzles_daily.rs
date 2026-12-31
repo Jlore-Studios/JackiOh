@@ -144,7 +144,6 @@ async fn r8357000_every_account_gets_the_same_three_and_days_differ() {
     }
     assert_eq!(ids(&served(&app, &other, None).await), ids(&first));
     assert_eq!(ids(&served(&app, &who, Some(&day)).await), ids(&first));
-    // Each tier's row is its day's, seeded from the day seed, and made once.
     for (tier, id) in [Tier::Easy, Tier::Medium, Tier::Hard].into_iter().zip(ids(&first)) {
         let row = row(&app, &id.expect("a puzzle")).await;
         assert_eq!(
@@ -159,7 +158,6 @@ async fn r8357000_every_account_gets_the_same_three_and_days_differ() {
     for (before, after) in ids(&first).into_iter().zip(ids(&second)) {
         assert_ne!(before, after);
     }
-    // Yesterday's stay as they were.
     assert_eq!(ids(&served(&app, &who, Some(&day)).await), ids(&first));
 }
 
@@ -233,7 +231,6 @@ async fn r8357000_a_refused_candidate_is_followed_by_the_next() {
     assert_eq!(id_of(&body, 2), None, "{body}");
     let easy = row(&app, &id_of(&body, 0).expect("easy")).await;
     assert_eq!(easy.seed, format!("puzzle-{day}-easy-1"));
-    // The next request goes on from where the walk gave up.
     let body = served(&app, &who, None).await;
     let hard = row(&app, &id_of(&body, 2).expect("hard")).await;
     assert_eq!(hard.seed, format!("puzzle-{day}-hard-{beyond}"));
@@ -279,7 +276,6 @@ async fn r8357000_a_retired_daily_is_replaced_and_its_solves_stand() {
     assert_ne!(fresh_easy, easy);
     assert_ne!(id_of(&body, 1), Some(medium.clone()));
     assert_eq!(id_of(&body, 2), Some(hard));
-    // The solve stands; a failure on the retired puzzle is not one on its replacement.
     assert_eq!(states(&body), ["solved", "unattempted", "unattempted"]);
     assert_eq!(row(&app, &easy).await.retired_reason.as_deref(), Some("rules_changed"));
     assert_eq!(row(&app, &fresh_easy).await.seed, format!("puzzle-{day}-easy-1"));
@@ -349,13 +345,11 @@ async fn r8360000_the_own_numbers_start_fresh_and_follow_a_daily_and_its_lapse()
     assert_eq!(after["rating"], answer["rating"]["after"]);
     assert_eq!((after["rated"].clone(), after["streak"].clone()), (json!(1), json!(1)));
     assert_eq!(after["dailies"], json!({ "easy": 1, "medium": 0, "hard": 0 }));
-    // Still standing through the next day, gone once that day passed with nothing solved.
     next_day().await;
     assert_eq!(me(&app, &who).await["streak"], json!(1));
     next_day().await;
     assert_eq!(me(&app, &who).await["streak"], json!(0));
     assert_eq!(profile(&app, &who).await.streak, 1, "a lapsed streak stays stored");
-    // A guest has none, and a closed mode answers nothing.
     assert_eq!(call(&app, "GET", "/api/puzzles/me", None, Value::Null).await.0, 401);
     app.puzzles.set_open(false);
     assert_eq!(call(&app, "GET", "/api/puzzles/me", Some(&who.token), Value::Null).await.0, 404);
@@ -378,14 +372,12 @@ async fn r8357001_a_solve_in_the_grace_counts_for_its_own_day() {
     let player = profile(&app, &who).await;
     assert_eq!((player.dailies, player.streak), (counts(1, 0, 0), 1), "{player:?}");
     assert_eq!(player.streak_day.as_deref(), Some(first.as_str()));
-    // The first millisecond out: a solve, counted as any solve, unrated and no daily.
     move_to(midnight + DAILY_PUZZLE_GRACE_MS).await;
     let answer = solve(&app, &who, &medium).await;
     assert_eq!((answer["rated"].clone(), answer["counted"].clone()), (json!(false), json!(true)));
     assert_eq!(answer["rating"], Value::Null);
     let player = profile(&app, &who).await;
     assert_eq!((player.dailies, player.solved), (counts(1, 0, 0), counts(1, 1, 0)), "{player:?}");
-    // Today's after yesterday's extends the run.
     advance(THINKING_MS).await;
     solve(&app, &who, &fresh).await;
     let player = profile(&app, &who).await;
@@ -401,7 +393,6 @@ async fn open_without_thought(app: &Arc<App>, who: &Account) -> [String; 3] {
 async fn r8357001_a_fast_or_seen_solve_moves_no_daily() {
     let (app, who, _) = solver().await;
     let [easy, medium, _] = ids(&served(&app, &who, None).await).map(|id| id.expect("a puzzle"));
-    // Submitted the moment it was served.
     let answer = solve(&app, &who, &easy).await;
     assert_eq!((answer["tooFast"].clone(), answer["counted"].clone()), (json!(true), json!(false)));
     advance(THINKING_MS).await;
@@ -413,7 +404,6 @@ async fn r8357001_a_fast_or_seen_solve_moves_no_daily() {
     assert_eq!(answer["counted"], json!(false));
     let player = profile(&app, &who).await;
     assert_eq!((player.dailies, player.streak, player.streak_day), (counts(0, 0, 0), 0, None));
-    // Solved all the same, as the day's page shows it.
     assert_eq!(states(&served(&app, &who, None).await), ["solved", "solved", "unattempted"]);
 }
 
@@ -589,7 +579,6 @@ async fn a_past_day_read_while_its_only_walk_is_out_is_not_found() {
     let first = today();
     let (release, body) = walk_across_midnight(&app, &who, Tier::Easy, 0).await;
     assert_eq!(ids(&body), [None, None, None]);
-    // Nothing is stored for the day yet, so it reads as one that never had a puzzle.
     let (status, body) = daily(&app, Some(&who.token), Some(&first)).await;
     assert_eq!(status, 404, "{body}");
     release.send(()).expect("the walk waits");

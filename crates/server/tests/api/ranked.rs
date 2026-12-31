@@ -738,8 +738,6 @@ mod r640000_bots_on_the_ladder {
             "the bot's row",
         );
         assert!(row["ladder"].is_number(), "placed: {row}");
-        // The record still names the side a bot's. Placed with no placed person to be read against, the
-        // median: Normal Grape.
         assert_matches(
             &last["sides"][1],
             &json!({
@@ -1867,7 +1865,6 @@ mod r9581000_the_leaderboard_is_kept_for_a_window {
             }
         }));
 
-        // Two that arrive together share the failure, one read between them.
         let held = fake_lock(&app).await;
         let together = [A, A].map(|viewer_id| {
             let app = Arc::clone(&app);

@@ -800,7 +800,7 @@
     "classic-029": {
       "cast": [
         "The final chapter. How tragic.",
-        "Thirteen. Unlucky you."
+        "Seventeen. Unlucky you."
       ]
     },
     "classic-030": {
@@ -4198,6 +4198,18 @@
     },
     "stinkyscape-t-anomaly-found": {
       "cast": "Anomaly detected. Reality rewritten."
+    },
+    "stinkyscape-t-cheap-contract": {
+      "cast": "Sign here. Quickly."
+    },
+    "stinkyscape-t-professional-contract": {
+      "cast": "All perfectly legal."
+    },
+    "stinkyscape-t-elite-contract": {
+      "cast": "Only the finest."
+    },
+    "stinkyscape-t-supreme-contract": {
+      "cast": "The deal is sealed!"
     },
     "stinkyscape-t-ai-01": {
       "play": "Escort protocol engaged. Stay close.",
@@ -8189,6 +8201,18 @@
       "attack": "Be forgotten!",
       "death": "Only echoes linger."
     },
+    "vainglorious-t-cheap-covenant": {
+      "cast": "A pinky promise!"
+    },
+    "vainglorious-t-professional-covenant": {
+      "cast": "Duly witnessed."
+    },
+    "vainglorious-t-elite-covenant": {
+      "cast": "Sworn in crystal."
+    },
+    "vainglorious-t-supreme-covenant": {
+      "cast": "The oath binds all."
+    },
     "infiniteassault-001": {
       "play": "Seed planted. Army growing.",
       "attack": "Sprouting!",
@@ -10245,6 +10269,158 @@
     },
     "vaingloriousplus-t-false-vacuum": {
       "cast": "Vacuum decay confirmed."
+    },
+    "jlorejlards-001": {
+      "cast": "Spend me first."
+    },
+    "jlorejlards-002": {
+      "cast": "Second place spends fine."
+    },
+    "jlorejlards-003": {
+      "cast": "Ooh. The heavy one."
+    },
+    "jlorejlards-004": {
+      "cast": "Do not ask the price."
+    },
+    "jlorejlards-005": {
+      "cast": "One tix. Admit one legend."
+    },
+    "jlorejlards-006": {
+      "cast": "Purchase successful!"
+    },
+    "jlorejlards-007": {
+      "cast": "Behold. The face on the money."
+    },
+    "jlorejlards-008": {
+      "play": "Is this the right altar?",
+      "attack": "Um. Smite?",
+      "death": "I had... one more verse."
+    },
+    "jlorejlards-009": {
+      "play": "Gather close, dearly departing.",
+      "attack": "Rest in pieces.",
+      "death": "At last. My own service."
+    },
+    "jlorejlards-010": {
+      "cast": "You may feel a small vision."
+    },
+    "jlorejlards-011": {
+      "play": "Let me tell you how it happened.",
+      "attack": "And then he struck!",
+      "death": "Make it sound... better."
+    },
+    "jlorejlards-012": {
+      "cast": "Count the seeds."
+    },
+    "jlorejlards-013": {
+      "cast": "Oink. Your loss."
+    },
+    "jlorejlards-014": {
+      "cast": "Step right up, friend."
+    },
+    "jlorejlards-015": {
+      "play": "Drinks on me!",
+      "attack": "Keep the change.",
+      "death": "Put it... on credit."
+    },
+    "jlorejlards-016": {
+      "cast": "Patience pays interest."
+    },
+    "jlorejlards-017": {
+      "cast": "Fourteen pages. Enjoy."
+    },
+    "jlorejlards-018": {
+      "cast": "Package for you!"
+    },
+    "jlorejlards-019": {
+      "cast": "Somehow, I'm ready."
+    },
+    "jlorejlards-020": {
+      "cast": "Who turned that off?"
+    },
+    "jlorejlards-021": {
+      "cast": "Out with the dross."
+    },
+    "jlorejlards-022": {
+      "cast": "Nearly perfect purity."
+    },
+    "jlorejlards-023": {
+      "play": "Everything must go!",
+      "attack": "Limited time offer!",
+      "death": "No... refunds..."
+    },
+    "jlorejlards-024": {
+      "play": "Come closer. Quietly.",
+      "attack": "You saw nothing.",
+      "death": "Shop's closed..."
+    },
+    "jlorejlards-025": {
+      "play": "Buy the dip!",
+      "attack": "Sell, sell, sell!",
+      "death": "Margin... called."
+    },
+    "jlorejlards-026": {
+      "play": "GOLD. FOR. YOU.",
+      "attack": "HEAVY HANDS.",
+      "death": "Melting... down..."
+    },
+    "jlorejlards-027": {
+      "cast": "Hands off the keyboard!"
+    },
+    "jlorejlards-028": {
+      "play": "Made you a pig!",
+      "attack": "Hex! Hex! Tag!",
+      "death": "Telling my mother!"
+    },
+    "jlorejlards-029": {
+      "play": "Something here should squeal.",
+      "attack": "Mind your manners, piglet.",
+      "death": "My daughter... will... finish."
+    },
+    "jlorejlards-030": {
+      "play": "Welcome! We have cookies!",
+      "attack": "Sign here, please!",
+      "death": "Take... a pamphlet..."
+    },
+    "jlorejlards-031": {
+      "play": "Yours was always mine.",
+      "attack": "Kneel, then pay.",
+      "death": "The flock... will remember."
+    },
+    "jlorejlards-032": {
+      "play": "One of us! Several!",
+      "attack": "For the holy vowel!",
+      "death": "Another me... will come."
+    },
+    "jlorejlards-033": {
+      "play": "Hear its call!",
+      "attack": "It already happened!",
+      "death": "Told you so."
+    },
+    "jlorejlards-034": {
+      "play": "Everyone lands here.",
+      "attack": "Mind the falling floor.",
+      "death": "We rebuild by morning."
+    },
+    "jlorejlards-035": {
+      "cast": "Quietly. The shiny ones."
+    },
+    "jlorejlards-036": {
+      "cast": "I'll take the same!"
+    },
+    "jlorejlards-037": {
+      "cast": "Too high. Come down."
+    },
+    "jlorejlards-038": {
+      "cast": "Offerings on the left."
+    },
+    "jlorejlards-039": {
+      "cast": "It was all written."
+    },
+    "jlorejlards-040": {
+      "play": "Hm? Oh. A battle.",
+      "attack": "If I must.",
+      "death": "Wake me... after lunch."
     }
   },
   "emotes": {

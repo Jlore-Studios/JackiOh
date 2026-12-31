@@ -14,7 +14,9 @@ import { VOICE_PRIORITY } from "../audio/constants.ts";
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import { loadSoundTables } from "../audio/soundTablesLoader.ts";
 import { fakeAudioEngine, type FakeAudioEngine } from "../audio/test/fakeAudio.ts";
-import type { SavedDeck } from "../net/api.ts";
+import { getFavorites, type SavedDeck } from "../net/api.ts";
+import { wardrobePath } from "../net/navigate.ts";
+import { clearSession, writeSession } from "../net/session.ts";
 import DeckWorkshop from "../game/deckbuilder/DeckWorkshop.tsx";
 import { fixtureCatalog, fixtureCollection, legalDecks } from "../game/deckbuilder/fixtures.ts";
 import {
@@ -60,6 +62,11 @@ function openPicker(): HTMLElement {
   fireEvent.click(screen.getByTestId("portrait-current"));
   return screen.getByRole("dialog", { name: "Choose a hero portrait" });
 }
+
+vi.mock("../net/api.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../net/api.ts")>();
+  return { ...actual, getFavorites: vi.fn() };
+});
 
 describe("the deck's portrait button (R641)", () => {
   it("R641 the collapsed control wears the deck's portrait art as the hero does — its oval", () => {
@@ -159,6 +166,17 @@ describe("R10040000 a deck and the favorite", () => {
     expect(onPick).toHaveBeenCalledTimes(2);
   });
 
+  it("R10043000 with several favorites it names none of them, since the server draws one, and leads to the wardrobe", async () => {
+    vi.mocked(getFavorites).mockResolvedValue({ favorites: { portrait: ["portrait-zephrys", "portrait-gary"] } });
+    writeSession({ accessToken: "token-1", refreshToken: null, expiresAt: null });
+    writeFavoritePortrait("zephrys");
+    render(picker(null));
+    openPicker();
+    expect(await screen.findByText("One of your favorites")).toBe(screen.getByTestId("portrait-pick-favorite"));
+    expect(screen.getByTestId("portrait-wardrobe")).toHaveAttribute("href", wardrobePath("portrait"));
+    clearSession();
+  });
+
   it("R10040000 with no favorite a deck with no hero of its own draws Mr. Vanilla", () => {
     render(picker(null));
     expect(screen.getByTestId("portrait-current").querySelector('[data-portrait-art="vanilla"]')).not.toBeNull();
@@ -182,7 +200,6 @@ describe("the portraits an account owns (R1827000)", () => {
   it("R1827000 the menu offers only the owned portraits, in roster order, and the deck's own", () => {
     render(<PortraitsOwned owned={["vanilla", "gary"]}>{picker("timmy")}</PortraitsOwned>);
     expect(tiles()).toEqual(["vanilla", "gary", "timmy"]);
-    // The deck's own pick, owned or not, is the one shown selected.
     expect(screen.getByTestId("portrait-pick-timmy")).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByTestId("portrait-pick-shredder")).toBeNull();
     cleanup();

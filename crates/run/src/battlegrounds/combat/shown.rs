@@ -25,6 +25,7 @@ fn unit_in_mode(unit: &mut UnitView, ships: &mut ShipNames) {
 
 pub(super) fn in_mode(view: &mut PlayerView, ships: &mut ShipNames) {
     for side in [&mut view.you, &mut view.opponent] {
+        side.jade = None;
         for unit in side.units.iter_mut().flatten() {
             unit_in_mode(unit, ships);
         }

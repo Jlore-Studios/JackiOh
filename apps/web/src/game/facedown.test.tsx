@@ -116,7 +116,6 @@ describe("R370 a face-down trap shows its cost", () => {
     expect(preview.textContent).toContain("Face-down Trap");
     expect(within(preview).getByTestId(INSPECT_FACE_DOWN_COST).textContent).toBe("(2) Cost");
     expect(preview.textContent).toContain("Only the player who set it can see what it is.");
-    // A back has no face to show large.
     expect(screen.queryByTestId(INSPECT_HOVER)).toBeNull();
     expect(screen.queryByTestId(INSPECT_FACE)).toBeNull();
   });

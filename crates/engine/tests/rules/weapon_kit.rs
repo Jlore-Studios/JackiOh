@@ -85,12 +85,10 @@ mod r1841000_extra_turn_cooldown {
             "already been used",
         );
 
-        // p1's next turn: the cooldown, not the use count, refuses it.
         pass_to(&mut s, P1, 1);
         s.expect_refused_with(|s| s.activate(beam.as_str(), at_hero("beam")), "cooling down");
         s.expect_health(P2, HERO_HEALTH - halved);
 
-        // The turn after that, it is back.
         pass_to(&mut s, P1, 1);
         s.activate(beam.as_str(), at_hero("beam"));
         s.expect_health(P2, HERO_HEALTH - 2 * halved);
@@ -118,7 +116,6 @@ mod r1841000_extra_turn_cooldown {
 
         pass_to(&mut s, P1, 1);
         let card = s.card(beam.as_str()).clone();
-        // One action per target; p2 has no units.
         assert_eq!(activate_actions_for(s.state(), P1, &card).len(), 1);
         let views = activation_views_for(s.state(), P1, &card).expect("p1 sees the beam's ability");
         assert!(views[0].usable);
@@ -361,7 +358,6 @@ mod r1841003_float_lowers_tribute {
         assert_eq!(tribute(&s, &in_hand), PROTO_TRIBUTE - 1);
         assert_eq!(tribute(&s, &in_deck), PROTO_TRIBUTE - 1);
 
-        // p2's Float lowers nothing of p1's.
         s.end_turn();
         assert_eq!(s.state().active, P1);
         assert_eq!(tribute(&s, &in_hand), PROTO_TRIBUTE - 1);
@@ -446,7 +442,6 @@ mod r2268000_tribute_in_the_view {
             assert_eq!(tribute_cost_of(s.state(), s.card(proto.as_str())), left);
             let card = shown(&s, P1, &proto).expect("in its owner's hand");
             assert_eq!(card.tribute, Some(left));
-            // p1 Floats, p2 ends: one off.
             pass_to(&mut s, P1, 1);
         }
 

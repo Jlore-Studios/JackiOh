@@ -1,5 +1,6 @@
-// #6812: a player-visible clock or count in a parenthesised title goes through `formatNumber` or
-// `formatSeconds` (i18n/i18n.ts), so a reader whose language writes other digits sees their own. The scan
+// #6812: a player-visible clock or count in a parenthesised title goes through `formatNumber`,
+// `formatSeconds` (i18n/i18n.ts) or `minuteSecondText` (game/countWords.ts, which formats through
+// `formatNumber`), so a reader whose language writes other digits sees their own. The scan
 // reads `t(…)` calls: the `seconds` parameter, any parameter the English puts before " s", " min", " second"
 // or " minute", and a `{count}` in brackets, must be filled by one of the two. A tab title built as `(${count}) ${base}`
 // must be too. Generic `{count}` and `{n}` copy is #6698's and is not scanned.
@@ -25,7 +26,8 @@
 //
 // #7804 holds the four ticking seconds readouts (the question-sequence countdown, the match clock, the series picker's
 // clock and the board's turn-mechanism clock) to one writing: a `t()` English there takes `{seconds}` with no unit of
-// its own after it, and the `seconds` parameter is `formatSeconds(…)`, so a second reads the same on every clock. It is
+// its own after it, and the `seconds` parameter is `formatSeconds(…)` or `minuteSecondText(…)` (the m:ss helper, which
+// formats its digits through `formatNumber`), so a second reads the same on every clock. It is
 // scoped to those four files: the one-shot waits (a resend, a retry) elsewhere keep their `{seconds} s`.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -50,7 +52,7 @@ function code(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//gu, "").replace(/^[ \t]*\/\/.*$/gmu, "");
 }
 
-const FORMATTED = /^(?:formatNumber|formatSeconds)\(/u;
+const FORMATTED = /^(?:formatNumber|formatSeconds|minuteSecondText)\(/u;
 
 /** A `t(` call whose parameters are an object literal: its English (when quoted) and its parameters. */
 const T_CALL = /\bt\(\s*("(?:[^"\\]|\\.)*"|[\w.[\]]+)\s*,\s*\{([^{}]*)\}/gu;
@@ -337,7 +339,7 @@ function handRolledSeconds(path: string, text: string): string[] {
   const found = [...body.matchAll(SECONDS_SUFFIX)].map(([hit]) => hit.replace(/\s+/gu, " "));
   for (const [call, , params] of body.matchAll(T_CALL)) {
     for (const [key, value] of entries(params ?? "")) {
-      if (key === "seconds" && !/^formatSeconds\(/u.test(value)) found.push(call.replace(/\s+/gu, " "));
+      if (key === "seconds" && !/^(?:formatSeconds\(|minuteSecondText\()/u.test(value)) found.push(call.replace(/\s+/gu, " "));
     }
   }
   return found;
@@ -351,7 +353,7 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     const offenders = sources()
       .filter((path) => !EXCEPTIONS.some(({ file }) => path.endsWith(file)))
       .flatMap((path) => rawNumbers(readFileSync(path, "utf8")).map((hit) => `${relative(SRC, path)}: ${hit}`));
-    expect(offenders, "fill each through formatNumber or formatSeconds (i18n/i18n.ts)").toEqual([]);
+    expect(offenders, "fill each through formatNumber, formatSeconds (i18n/i18n.ts) or minuteSecondText (game/countWords.ts)").toEqual([]);
   });
 
   it("#6812 the scan catches the patterns it guards and passes the formatted ones", () => {
@@ -363,6 +365,7 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     expect(rawNumbers("return count > 0 ? `(${String(count)}) ${base}` : base;")).toHaveLength(1);
     expect(rawNumbers('t("{seconds} s", { seconds: formatNumber(left) })')).toEqual([]);
     expect(rawNumbers('t("Your move ({count})", { count: formatNumber(count) })')).toEqual([]);
+    expect(rawNumbers('t("Time left: {seconds}", { seconds: minuteSecondText(left) })')).toEqual([]);
     expect(rawNumbers("return count > 0 ? `(${formatNumber(count)}) ${base}` : base;")).toEqual([]);
     expect(rawNumbers('t("{n} cards", { n: count })')).toEqual([]);
     expect(rawNumbers("return `(${String(cost)}) Cost`;")).toEqual([]);
@@ -597,9 +600,9 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     expect(rawFixed("/x/together/FriendsButton.tsx", '<span aria-hidden="true">\n  {formatNumber(count)}\n</span>')).toEqual([]);
   });
 
-  it("#7804 no ticking seconds readout writes its own unit or fills {seconds} outside formatSeconds", () => {
+  it("#7804 no ticking seconds readout writes its own unit or fills {seconds} outside the shared formatters", () => {
     const offenders = sources().flatMap((path) => handRolledSeconds(path, readFileSync(path, "utf8")).map((hit) => `${relative(SRC, path)}: ${hit}`));
-    expect(offenders, "print the seconds through formatSeconds (i18n/i18n.ts), which writes the unit").toEqual([]);
+    expect(offenders, "print the seconds through formatSeconds (i18n/i18n.ts) or minuteSecondText (game/countWords.ts)").toEqual([]);
   });
 
   it("#7804 the ticking-seconds scan flags a hand-rolled unit and passes the shared formatter", () => {
@@ -608,6 +611,7 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     expect(handRolledSeconds(prompt, 't("Time left: {seconds}s", { seconds: formatSeconds(left) })')).toHaveLength(1);
     expect(handRolledSeconds(prompt, 't("Time left: {seconds}", { seconds: String(left) })')).toHaveLength(1);
     expect(handRolledSeconds(prompt, 't("Time left: {seconds}", { seconds: formatSeconds(left) })')).toEqual([]);
+    expect(handRolledSeconds(prompt, 't("Time left: {seconds}", { seconds: minuteSecondText(left) })')).toEqual([]);
     expect(handRolledSeconds("/x/game/Board.tsx", 't("{seconds} s", { seconds: formatNumber(n) })')).toHaveLength(2);
     expect(handRolledSeconds("/x/routes/login.tsx", 't("Try again in {seconds} s", { seconds: formatNumber(n) })')).toEqual([]);
   });

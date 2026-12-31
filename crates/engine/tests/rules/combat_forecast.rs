@@ -161,7 +161,6 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
         state.players[P2].hero.health = 7;
         assert!(!combat_forecast(&state, P1).lethal);
 
-        // A Taunt wall keeps a unit from the hero.
         state.players[P2].hero.health = 6;
         put_at(&mut state, &taunter.id, unit_slot(P2, 3));
         let forecast = combat_forecast(&state, P1);
@@ -195,7 +194,6 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
         put_at(&mut state, &plain.id, unit_slot(P2, 1));
         let plain_forecast = combat_forecast(&state, P1);
 
-        // Hidden cards change nothing.
         let mut hidden = state.clone();
         hidden.players[P2].hand.clear();
         hidden.players[P2].library.reverse();
@@ -879,7 +877,6 @@ mod r4290000_splash_and_overflow {
         let forecast = forecast_played(&state, &striker.id, "hero-p2");
         assert_eq!((forecast.dealt, &forecast.overflow), (6, &None));
 
-        // A plain entry's wire is as before the new fields.
         let wire = serde_json::to_value(&forecast).expect("a forecast serializes");
         assert!(
             wire.get("splash").is_none() && wire.get("overflow").is_none(),

@@ -9,7 +9,7 @@ import type { BgCardView, BgView } from "@jackioh/run";
 import { getFxSettings } from "../../fx/settings.ts";
 import { scaleForSpeed } from "../../game/animations.ts";
 import { SHOP_MOTION_MS } from "../config.ts";
-import { EASE, canMove, middle, onto } from "../moving.ts";
+import { EASE, afterwards, animate, canMove, middle, onto } from "../moving.ts";
 import { bgTestid } from "../testids.ts";
 import { offeredIn, shopEvents, tellShopEvents, type ShopEvent } from "./events.ts";
 import "./motion.css";
@@ -65,15 +65,14 @@ class Stage {
     Object.assign(holder.style, { left: `${String(rect.left)}px`, top: `${String(rect.top)}px`, width: `${String(rect.width)}px`, height: `${String(rect.height)}px` });
     holder.append(what);
     this.stage.append(holder);
-    const gone = (): void => {
+    afterwards(() => {
       holder.remove();
-    };
-    holder.animate(frames, { fill: "both", ...timing }).finished.then(gone, gone);
+    }, animate(holder, frames, { fill: "both", ...timing }));
   }
 
   /** The card stands where it is, unseen, while its copy is on the way to it. */
   unseen(card: HTMLElement, duration: number): void {
-    card.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
+    animate(card, [{ opacity: 0 }, { opacity: 0 }], { duration });
   }
 
   carry(card: HTMLElement, from: DOMRect, wait = 0): void {
@@ -87,12 +86,13 @@ class Stage {
   slide(card: HTMLElement, from: DOMRect): void {
     const to = card.getBoundingClientRect();
     if (Math.hypot(to.left - from.left, to.top - from.top) <= STILL_PX) return;
-    card.animate([{ transform: onto(from, to) }, { transform: "none" }], { duration: ms(SHOP_MOTION_MS.carry), easing: EASE.out });
+    animate(card, [{ transform: onto(from, to) }, { transform: "none" }], { duration: ms(SHOP_MOTION_MS.carry), easing: EASE.out });
   }
 
   deal(cards: readonly HTMLElement[], wait = 0): void {
     cards.forEach((card, index) => {
-      card.animate(
+      animate(
+        card,
         [
           { opacity: 0, transform: "translateY(-45%) scale(0.86) rotate(-3deg)" },
           { opacity: 1, transform: "none" },
@@ -143,7 +143,7 @@ class Stage {
     const duration = ms(SHOP_MOTION_MS.carry);
     const there = `translate(${String(to.x - from.x)}px, ${String(to.y - from.y)}px)`;
     this.show(ghost, rect, [{ transform: "none" }, { opacity: 1, transform: `${there} scale(0.7)`, offset: 0.8 }, { opacity: 0, transform: `${there} scale(0.2)` }], { duration, easing: EASE.in });
-    eater.animate([{ transform: "none" }, { transform: "scale(1.12)", offset: 0.4 }, { transform: "none" }], { duration, delay: duration * 0.8, easing: EASE.out });
+    animate(eater, [{ transform: "none" }, { transform: "scale(1.12)", offset: 0.4 }, { transform: "none" }], { duration, delay: duration * 0.8, easing: EASE.out });
   }
 
   cast(ghost: HTMLElement, rect: DOMRect): void {
@@ -158,10 +158,12 @@ class Stage {
 
   star(): void {
     const newest = this.root.querySelector(".bg-keeper .bg-star[data-newest]");
-    newest?.animate(
-      [{ opacity: 0, transform: "scale(4) rotate(-140deg)" }, { opacity: 1, transform: "scale(0.8)", offset: 0.6 }, { transform: "none" }],
-      { duration: ms(SHOP_MOTION_MS.star), easing: EASE.out },
-    );
+    if (newest !== null) {
+      animate(newest, [{ opacity: 0, transform: "scale(4) rotate(-140deg)" }, { opacity: 1, transform: "scale(0.8)", offset: 0.6 }, { transform: "none" }], {
+        duration: ms(SHOP_MOTION_MS.star),
+        easing: EASE.out,
+      });
+    }
     const keeper = this.root.querySelector(".bg-keeper")?.getBoundingClientRect();
     if (keeper === undefined) return;
     this.burst(new DOMRect(keeper.left + keeper.width / 2 - keeper.height, keeper.top - keeper.height / 2, keeper.height * 2, keeper.height * 2), SHOP_MOTION_MS.star, 0);

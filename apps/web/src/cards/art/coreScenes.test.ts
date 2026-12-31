@@ -66,7 +66,6 @@ describe("R3392000 Core's scenes", () => {
         seen.set(json, id);
       }
     }
-    // Off the short list, every one.
     for (const card of CORE) expect(ART_DETAIL_SHORT.has(card.id), card.id).toBe(false);
   });
 
@@ -107,7 +106,6 @@ describe("R3392000 Core's scenes", () => {
       // The face draws the scene alone: none of the painter's own subject.
       expect(specOf(card, false).ridges.map((ridge) => ridge.d), card.id).toEqual(composeScene(scene, card.id).map((shape) => shape.d));
     }
-    // KY, wherever Core draws him, wears one look.
     for (const id of KY_SCENES) {
       const scene = recipe(id);
       const looks = [scene.figure, ...(scene.extras ?? [])].filter((figure) => figure !== undefined).map((figure) => figure.look);

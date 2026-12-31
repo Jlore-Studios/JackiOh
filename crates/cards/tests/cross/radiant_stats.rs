@@ -46,6 +46,8 @@ pub(super) const CATALOG_NOTE: &str = concat!(
     include_str!("../../../../spec/08-catalog/8.18-battlegrounds.md"),
     "\n",
     include_str!("../../../../spec/08-catalog/8.19-vainglorious-plus.md"),
+    "\n",
+    include_str!("../../../../spec/08-catalog/8.20-jlore-jlards.md"),
 );
 
 /// The header of every §8 card table.
@@ -128,7 +130,6 @@ fn every_radiant_cell_that_opens_with_stats_holds_its_stats_columns_right_side()
 fn tmack_trav_s_radiant_cell_put_back_to_18_18_fails() {
     let row =
         CATALOG_NOTE.lines().find(|line| line.starts_with("| 94 | Tmack Trav |")).expect("§8.10 row 94");
-    // 7/6 (Radiant 14/12).
     assert!(row.contains("| 14/12, plus Pierce"), "{row}");
     let header = TABLE_HEADER;
     let stale = row.replace("| 14/12, plus Pierce", "| 18/18, plus Pierce");

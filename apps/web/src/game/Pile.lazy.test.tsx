@@ -62,7 +62,6 @@ describe("#5136 a pile's list is built only when it is drawn", () => {
     const ids = new Set([...graveyard, ...theirs, ...exile].map((shown) => shown.instanceId));
     renderBoard({ ...view, you: { ...view.you, graveyard, exile }, opponent: { ...view.opponent, graveyard: theirs } });
 
-    // Still browsable, and named with the whole count, without a face built.
     const pile = screen.getByTestId("graveyard-you");
     expect(pile).toHaveAttribute("data-browsable", "true");
     expect(pile).toHaveAttribute("aria-label", `Your graveyard: ${String(PILE)} cards. Show them`);

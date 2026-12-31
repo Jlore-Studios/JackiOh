@@ -86,9 +86,7 @@ mod tests {
                 }));
                 s.attack(WINDFAST, "hero");
                 s.expect_health(P2, HERO_HEALTH - 3);
-                // The 3/3 survived (heroes strike nothing back), so it went home.
                 s.expect_in_zone(UNIT, "hand");
-                // Windfast spent its exertion without emitting its own declaration.
                 let windfast = s.card(WINDFAST).id.clone();
                 assert!(
                     find_instance(s.state(), &windfast)

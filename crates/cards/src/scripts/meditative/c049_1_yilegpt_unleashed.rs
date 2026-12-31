@@ -716,7 +716,6 @@ mod tests {
                         assert!(unit.radiant);
                     }
                 }
-                // Every enemy card Nerfed twice: the hand card alone drew two Degrades.
                 assert!(degraded(&s) >= 2, "every enemy card Nerfed twice");
             }
 

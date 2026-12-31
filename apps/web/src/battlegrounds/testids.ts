@@ -7,6 +7,8 @@ export const bgTestid = {
   shop: "bg-shop",
   tavern: "bg-tavern",
   hand: "bg-hand",
+  /** R10443000: the visible outline an empty shop hand keeps in its row. */
+  handEmpty: "bg-hand-empty",
   /** A card anywhere, by its seat's number for it. */
   card: (uid: number): string => `bg-card-${String(uid)}`,
   zone: (row: "units" | "backrow", lane: number): string => `bg-zone-${row}-${String(lane)}`,

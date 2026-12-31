@@ -197,7 +197,6 @@ mod tests {
         let mut s = board(false, json!(field), json!({}));
         let id = returned(&mut s);
         s.end_turn();
-        // Fill the lane it left.
         let fill = json!({ "defId": VANILLA });
         run_as(&mut s, summon(json_as(fill)), P2);
         strike(&mut s, &id, "hero-p1");

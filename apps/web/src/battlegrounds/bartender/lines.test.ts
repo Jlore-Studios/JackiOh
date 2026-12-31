@@ -1,4 +1,4 @@
-// What the four have to say, and that each word of it is recorded.
+// What the bartender has to say, and that each word of it is recorded.
 
 import { spawnSync } from "node:child_process";
 import { readdirSync, statSync } from "node:fs";
@@ -12,6 +12,7 @@ import { bgEntry } from "../content.ts";
 import { loadBook, type Book } from "./book.ts";
 import { LINE_MAX_CHARS } from "./config.ts";
 import { JOKES, MOMENTS } from "./remarks.ts";
+import voices from "./voices.json";
 import { BARTENDERS } from "./who.ts";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -26,7 +27,7 @@ const every = (): { key: string; words: readonly [string, string] }[] =>
   books.flatMap(({ who, pools }) => [...pools.values()].flat().map(({ line, words }) => ({ key: `${who}-${line}`, words })));
 
 describe("R9954001 the bartenders' lines", () => {
-  it("R9954001 each of the four has words of their own for every moment, and for some cards of the mode", () => {
+  it("R9954001 the bartender has words for every moment, and for some cards of the mode", () => {
     for (const { who, pools } of books) {
       for (const moment of MOMENTS) expect(pools.get(moment)?.length, `${who} ${moment}`).toBeGreaterThanOrEqual(LINES_A_MOMENT);
       const cards = [...pools.keys()].filter((pool) => pool.startsWith("card:")).map((pool) => pool.slice("card:".length));
@@ -62,6 +63,10 @@ describe("R9954003 the bartenders' recordings", () => {
     const run = spawnSync(process.execPath, ["scripts/gen-voice.mjs", "--bartenders", "--check"], { cwd: WEB, encoding: "utf8" });
     expect(run.status, run.stdout + run.stderr).toBe(0);
     expect(run.stdout).toMatch(/^gen-voice: ok, \d+ files, \d+ bytes/m);
+  });
+
+  it("R10344001 every line is a recording of one voice", () => {
+    expect(Object.values(voices)).toEqual([{ backend: "recorded", voice: BARTENDERS[0], take: expect.any(Number) as number }]);
   });
 
   it("R9954003 the page's own voice manifest, which every game loads, holds none of them", async () => {

@@ -397,7 +397,6 @@ mod tests {
         }
     }
 
-    /// With no Plague Counter on the field, a rewound graveyard Doctor deals no hit (R63).
     #[test]
     fn r63_rewound_from_the_graveyard_with_no_counter_on_the_field_it_deals_no_hit() {
         let mut s = scenario(json!({

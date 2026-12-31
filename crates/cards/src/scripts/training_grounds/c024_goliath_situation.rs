@@ -87,13 +87,11 @@ mod tests {
     use crate::testing::*;
 
     const GOLIATH: &str = super::ID;
-    // p1's hand, (1) to (5).
     const ONE: &str = "core-008";
     const TWO: &str = "stand-in (2) 4/1 R8/2";
     const THREE: &str = "core-053";
     const FOUR: &str = "core-043";
     
-    // p2's plays.
     const VANILLA: &str = "core-008";
     const TWO_UNIT: &str = "stand-in (2) 4/1 R8/2";
     const BIG_FELINOR: &str = "core-043";
@@ -206,7 +204,6 @@ mod tests {
             s.play(TRUE_STRIKE, json!({ "targets": [{ "pick": "hero", "player": "p1" }] }));
             assert_eq!(s.count(GameEventType::TrapFired), 0);
 
-            // The (1) Unit is played and fires it; the Rush Token its Cry summons is no play.
             s.play(TOKEN_MAKER, json!({ "zone": 1 }));
             assert_eq!(s.count(GameEventType::TrapFired), 1);
         }
@@ -238,7 +235,6 @@ mod tests {
             }));
             s.play(BIG_FELINOR, json!({ "zone": 1 }));
 
-            // Paid (2): only the (1) is under it.
             assert_eq!(costs(&s), vec![0, 2, 3, 4]);
         }
 

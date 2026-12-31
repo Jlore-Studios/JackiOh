@@ -424,7 +424,6 @@ mod tests {
             assert!(s.state().pending.is_none(), "seed {n}: no prompt opens");
             assert_eq!(s.unit_at(P1, 1).def_id, ID, "seed {n}: never its own zone");
             assert_eq!(all_legs(&s), 3, "seed {n}: three Legs");
-            // A Leg stands where a Unit stood only once it was destroyed; every other Unit stands.
             for (player, lane, id) in &before {
                 if legs_of(&s, *player).contains(lane) {
                     s.expect_in_zone(id.as_str(), "graveyard");
@@ -609,7 +608,6 @@ mod tests {
             lane: 2,
         };
         assert!(is_locked(s.state(), slot), "it Craters its backrow zone");
-        // A Unit that is not Flexible lands nowhere, nor does a Leg on the Trap's zone.
         crate::run_as(&mut s, summon_at(BODY, 4), P1);
         assert!(s.backrow(P1, 4).is_none() && s.unit(P1, 4).is_none());
         crate::run_as(&mut s, summon_at(LEG, 3), P1);
@@ -797,7 +795,6 @@ mod tests {
                     assert!(s.state().pending.is_none(), "seed {n}: no prompt opens");
                     let (mine, enemy) = (legs_of(&s, P1), legs_of(&s, P2));
                     assert_eq!(mine.len() + enemy.len(), 3, "seed {n}: three Legs");
-                    // Only empty zones: never the Toxopid's own, never the Vanilla's, which still stands.
                     assert!(!mine.contains(&1) && !enemy.contains(&2), "seed {n}");
                     assert_eq!(s.unit_at(P1, 1).def_id, ID);
                     assert_eq!(s.unit_at(P2, 2).id, vanilla, "seed {n}: nothing exiled");
@@ -827,7 +824,6 @@ mod tests {
                     s.play(ID, json!({ "zone": 1 }));
                     assert_no_prompt(&s);
                     assert!(legs_of(&s, P1).is_empty(), "seed {n}: none on its own side");
-                    // Four empty zones on the opponent's side, so all four take one.
                     assert_eq!(legs_of(&s, P2), vec![2, 3, 4, 5], "seed {n}");
                     for lane in 2..=5 {
                         assert!(s.unit_at(P2, lane).radiant, "seed {n}: Radiant Legs");
@@ -865,7 +861,6 @@ mod tests {
                 );
                 s.play(ID, json!({ "zone": 1 }));
                 assert_no_prompt(&s);
-                // One empty zone on the whole field: one Leg, the other two land nowhere.
                 assert!(legs_of(&s, P1).is_empty());
                 assert_eq!(legs_of(&s, P2), vec![5]);
                 assert!(s.pile(P1, "exile").is_empty() && s.pile(P2, "exile").is_empty());
@@ -988,7 +983,6 @@ mod tests {
                 assert_no_prompt(&s);
                 assert_eq!(legs_of(&s, P1), vec![2, 3]);
                 assert_eq!(legs_of(&s, P2), vec![4]);
-                // The enemy's Leg exiled the Unit below it.
                 assert!(s.pile(P2, "exile").iter().any(|card| card.def_id == VANILLA));
             });
         }

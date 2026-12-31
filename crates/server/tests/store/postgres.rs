@@ -430,7 +430,6 @@ mod the_acting_role {
         let current: Option<uuid::Uuid> =
             must(rows.first(), "the profile row").try_get("current_match_id").expect("current_match_id");
         assert_eq!(current, None);
-        // The connection is still usable: no failed transaction is left.
         let again =
             once!(ctx.db, Some(user_id.as_str()), |tx| tx.profiles_get_by_id(&user_id)).expect("getById");
         assert!(again.is_some());
@@ -1082,7 +1081,6 @@ mod concurrency {
             .expect("quests.replace")
     }
 
-    /// R2210000.
     #[tokio::test]
     async fn r2210000_two_simultaneous_replaces_land_at_most_one() {
         let Some(ctx) = setup().await else { return };
@@ -1147,7 +1145,6 @@ mod concurrency {
         ctx.finish().await;
     }
 
-    /// R1304000.
     #[tokio::test]
     async fn r1304000_two_simultaneous_top_ups_bring_a_quest_that_fell_due_once() {
         let Some(ctx) = setup().await else { return };
@@ -1943,7 +1940,6 @@ mod migrate_on_a_wake {
         assert_eq!(waiting.await.expect("the waiting migrate"), vec![REAPPLIED.to_string()]);
         holder.close().await.expect("the holder closes");
 
-        // An applied file that was edited still fails with today's message.
         set_checksum(&mut probe, EDITED_FILE, "deadbeef").await;
         let sum = checksum(
             MIGRATIONS
@@ -2060,7 +2056,6 @@ mod r5717000_sealed_at_rest {
         );
         assert_eq!(back.body, BODY);
 
-        // A sealed seed copied onto another match does not open there.
         let other = live_match(&ctx, &ctx.db).await;
         sqlx::query("update public.matches set seed = $2 where id = $1")
             .bind(uid(&other))
@@ -2086,12 +2081,10 @@ mod r5717000_sealed_at_rest {
         let (seed, body) = raw(&ctx, &match_id).await;
         assert_eq!(sealed_key_id(&seed), Some(old_id));
 
-        // Rotated: the old key, listed as old, still opens both.
         let rotated = keys(new, vec![old]);
         let after = Db::Pg(ctx.pool.clone(), rotated.clone());
         let row = must(once!(after, None, |tx| tx.matches_get(&match_id)).expect("matches.get"), "the match");
         assert_eq!(row.seed, SEED);
-        // The next write seals under the new key.
         let mut second = checkpoint(&match_id, 2);
         second.nonce = "n2".to_string();
         let action = de(json!({
@@ -2125,7 +2118,6 @@ mod r5717000_sealed_at_rest {
         tx.commit().await.expect("the re-seal commits");
         let (seed, _) = raw(&ctx, &match_id).await;
         assert_eq!(sealed_key_id(&seed), rotated.current_id());
-        // Now the old key may go.
         let mut tx = ctx.admin.begin().await.expect("a transaction");
         check_sealing_keys(
             &mut tx,

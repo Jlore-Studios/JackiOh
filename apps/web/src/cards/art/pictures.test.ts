@@ -410,9 +410,7 @@ describe("R2943001 Set showcase's and Out of frame's pictures", () => {
         expect(figure, where).not.toContain("url(#v)");
         expect(figure, where).not.toContain("url(#s)");
         expect(back, where).toContain("url(#v)");
-        // Each part draws less than the whole picture.
         for (const drawn of [back, figure]) expect(inner(drawn).length, where).toBeLessThan(inner(all).length);
-        // Its subject and family are the normal picture's.
         expect([subject.motif, subject.family], where).toEqual([plain.motif, plain.family]);
       }
     }

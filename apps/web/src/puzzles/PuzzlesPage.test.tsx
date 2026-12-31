@@ -193,7 +193,6 @@ describe("the hub", () => {
     const link = await screen.findByRole("link", { name: "Sign in" });
     expect(link.closest("p")).toHaveTextContent("Sign in to keep a puzzle rating.");
     expect(link).toHaveAttribute("href", "/login");
-    // In place, without a page load.
     expect(fireEvent.click(link, { button: 0 })).toBe(false);
     expect(window.location.pathname).toBe("/login");
   });
@@ -325,7 +324,6 @@ describe("R9218000 the player's numbers arriving after the screen", () => {
 
   it("R9218000 a held line keeps its room", () => {
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "puzzles.css"), "utf8");
-    // Unseen, not taken out of the layout.
     expect(/\.puzzles-held\s*\{([^}]*)\}/u.exec(css)?.[1]?.trim()).toBe("visibility: hidden;");
   });
 });

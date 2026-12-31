@@ -37,8 +37,8 @@ const SENTENCE_SOURCES: [&str; 3] = [
 const CHINESE: &str = "zh-CN";
 
 /// Every reader's language but English.
-const LANGUAGES: [&str; 10] = [
-    CHINESE, "es", "pt-BR", "id", "zh-TW", "ko", "th", "vi", "tr", "fr",
+const LANGUAGES: [&str; 11] = [
+    CHINESE, "es", "pt-BR", "id", "zh-TW", "ja", "ko", "th", "vi", "tr", "fr",
 ];
 
 #[derive(clap::Args)]
@@ -801,7 +801,6 @@ mod tests {
         );
         assert_eq!(drawn(&yaml, &catalog), ("D grande".into(), "One four.".into()));
 
-        // New words, the old `from` deleted.
         let words = translated(&ENTRY.replace("Uno.", "Tres."), &catalog);
         assert!(found(&catalog, &has(&words)).outdated.is_empty());
         assert_eq!(drawn(&words, &catalog), ("D grande".into(), "Tres.".into()));

@@ -539,7 +539,8 @@ shows the viewer's own portrait.
 (`view.causes`), and `game/causes.ts` works out from them which card each entry answers, how deep it nests and how long its beat holds;
 the runner (`game/animations.ts`) plays the beats as entries of their own, with no events, so whatever listens to it must accept one.
 `game/CauseMarks.tsx` outlines the cause and its targets, `showcase/CardShowcase.tsx` holds up a cause the board has no place for, and
-`fx/motifs/causeLink.ts` draws the links, which alone go with the effects off or under reduced motion. The constants are in `causes.ts`.
+`fx/motifs/causeLink.ts` draws the links, which alone go with the effects off or under reduced motion. The constants are in `causes.ts`, and
+`game/legibility.rules.test.ts` holds the plan of the recorded streams to its three legibility rules on every pull request (#8520, `e2e/README.md`).
 
 **A match just paired may still be starting** (R9575000). A 4403 or 4404 before `/match/<id>` has shown a view reads the
 account, and while it still names the match `game/net.ts` opens the socket again on its backoff, `MATCH_JOIN_RETRIES`
@@ -981,7 +982,8 @@ shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay or
 shell/FinishRow.tsx     R9712000: the row that finishes a screen, pinned to the foot of what scrolls (finish-row.css)
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
                         ticking clock, the expected wait (net/queueReadout.ts) and Cancel, disabled while a
-                        Cancel that canceled nothing waits to learn its ticket's fate (R9565000)
+                        Cancel that canceled nothing waits to learn its ticket's fate (R9565000);
+                        R3792000's unreachable notice when the follow's reads cannot reach the server
 toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's mark, a title, one line of
                         body, any field, its answers and a ✕ named Dismiss; an error an `alert`, the rest a
                         `status`) in one stack (`stack.ts`, made at boot by `main.tsx`): at the window's
@@ -1031,7 +1033,8 @@ net/liveGame.ts         R765: the player's online game, read off /api/auth/me: t
                         banner offers (R1566000), or the game the player's bot is in (R8982000), read every
                         LIVE_GAME_POLL_SECONDS (R3207001); an ended
                         queue is forgotten after QUEUE_ENDED_AFTER_READS reads (R897000); it holds the
-                        pressed-Leave mark (R9565000)
+                        pressed-Leave mark (R9565000) and counts unreachable reads toward
+                        R3792000's notice, which useQueueUnreachable reads
 net/steadyInterval.ts   R8986000: the interval a long-hidden tab does not slow, its ticks from one shared worker
                         (steadyInterval.worker.ts), or the page's setInterval where there is none: the queue
                         wait, the series pick and the lobby's read while the social socket is down use it
@@ -1046,8 +1049,8 @@ routes/SeriesPicker.tsx the deck-selection phase before each game, laid out as t
                         R338): choose a deck that has not won, lock it in, wait sealed; one clock
 profile/                the profile picture and frame (#10039, R10039000 to R10039002): ProfileFace.tsx is the
                         fixed box drawn beside a player's name, face.ts what an answer's `face` draws as,
-                        FaceArt.tsx the drawings, a chunk of its own, and FacePicker.tsx the picker the
-                        account's own picture opens
+                        FaceArt.tsx the drawings, a chunk of its own; the wardrobe picks them, and the
+                        account's own picture leads there
 routes/SeriesBanner.tsx the board's banner for a series game, each side's won decks as pips, and its
                         "Continue" once the game is over; while the match socket is open it takes the
                         socket's `series` frames and reads nothing after the result (R3213000)
@@ -1084,12 +1087,17 @@ routes/collection.tsx   /collection (#1307, #1579, R1579000, #3734, R3734000): f
                         reading for itself and saying why when its read fails, each track a filling bar
                         (economy/FillBar.tsx); Cosmetics is where one is equipped, with the same search and filters
                         (collection/CosmeticsFilters.tsx, cosmeticsBrowse.ts) (and a pack reveal's Equip,
-                        collection/EquipButton.tsx, R1955000): the playmat, backdrop and card back as preview
-                        tiles (collection/AccountCosmeticTiles.tsx), on the same store and `cosmetics` settings
-                        group as before (R633), and the hand of emotes under its Emotes tab
-                        (collection/EmoteHandPicker.tsx over emotes/picked.ts, the `emotes` settings group,
-                        R10041001; the Settings panel's Emotes tab, settings/EmotesSection.tsx, draws it too;
-                        nothing to press until the ownership is read, collection/AccountCosmeticsRead.tsx), with no list of what the account owns (R2731000) and no
+                        collection/EquipButton.tsx, R1955000): the wardrobe (collection/Wardrobe.tsx, R10043002),
+                        a tab a kind by `?kind=` beside the player as an opponent sees them
+                        (WardrobePreview.tsx), every tile a WardrobeTile.tsx whose full view is
+                        CosmeticFullView.tsx: pictures and frames (FaceTiles.tsx), heroes (HeroTiles.tsx),
+                        emotes (WardrobeEmotes.tsx, which shows the hand and opens the Settings panel's
+                        Emotes tab, the one place it is picked, EmoteHandPicker.tsx over emotes/picked.ts,
+                        R10041001), playmat, backdrop and card back (AccountCosmeticTiles.tsx) and Starship
+                        looks, on the same store and `cosmetics` settings group as before (R633); several
+                        favorites of a kind are collection/favorites.ts's, saved by their own route and drawn from
+                        by the server (R10043000); nothing to press until the ownership and the favorites
+                        are read (AccountCosmeticsRead.tsx), with no list of what the account owns (R2731000) and no
                         defaults of every card, so a card with no pick
                         of its own wears its kind's default (R1953001); a card of the Cards tab opens large
                         wearing its own picks
@@ -1698,11 +1706,12 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   a mark's words, on a rest, a hold or the keyboard's focus. `shop.css` alone says where each part stands at each size.
   A round control there takes its width from its row's variable or its container, since WebKit misreads a percentage
   height with `aspect-ratio` on a later layout and sizes the width from what the control holds (#10156).
-- `bartender/` is who stands there. `who.ts` draws one of the four from the table every client is sent (R9954000), `remarks.ts` says
+- `bartender/` is who stands there. `who.ts` is who: the same one in every lobby (R10344000), `remarks.ts` says
   what is worth a word, `keeper.ts` when it is said (R9954001), behind the cards on `useBattlegroundsSound`'s floor, and `quiet.ts` keeps
   the choice to quiet them (R9954002). Their words are `lines/<who>.json`, a line and its Chinese to each moment and card. After a
-  change to one, `node scripts/gen-voice.mjs --bartenders` records it into `public/audio/bartender/` and `recordings.json`, under a cap
-  of its own (R9954003); `--only <who>` does one of them, and `--bartenders --check` is what the tests run.
+  change to one, the owner's computer speaks it again (`assets/voice/SOURCES.md`), and `node scripts/gen-voice.mjs --bartenders --takes <dir>`
+  puts that take, `<key>.flac`, into `public/audio/bartender/` and `recordings.json`, under a cap of its own (R9954003, R10344001).
+  `--bartenders --check` is what the tests run.
 - `shop/events.ts` reads what happened in the shop from the views before and after it. Sound and speech listen with
   `onShopEvent`; `motion.tsx` plays the same list, over a table that is right at once.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
@@ -1718,7 +1727,9 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   define the fight's cards at `input.numbers`, so its stats are marked against the Battlegrounds card (R10022000).
   `stepsOf` gives a step in which nothing is seen to happen no time of its own, and keeps each event's cause, which the board's
   marks and links are drawn from (R10317002). A view holds its own step's events alone: the board is told every step, and the
-  log is told from all of them through `LogStepsContext` (`game/logSteps.ts`, R10337000), so a skip or a slow page loses no line.
+  log is told from all of them through `LogStepsContext` (`game/logSteps.ts`, R10337000), so a skip or a slow page loses no line,
+  and `Game` holds back the lines of what its board has yet to show (R10354002). `fight/moments.ts` reads what the board says over
+  a Unit (R10354003), and `fight/held.tsx` puts the Unit in a Sack on the Sack (R10354004).
 - What only the card game has stays off a fight's board (R10317000): the engine's side cleans the views
   (`crates/run/src/battlegrounds/combat/shown.rs`), and `FightScreen.tsx` sets `BoardModeContext` (`game/boardMode.ts`), which `Card`,
   `Log` and `CardShowcase` read. Its default is the card game, so a new difference between the two boards goes there, never by the page.
@@ -1736,7 +1747,10 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   at 44 pixels, and draws `docs/heroes/` with `--expose shots=1`.
 - `fight/Finale.tsx` tells the damage on the fight's board (R9952001). `finale.ts` turns the host's parts into stars and beats, and
   timers alone tell the count; `flight.ts` only draws what flies. Nothing is added up: the parts are the crate's (R9261001).
-  `FightResult.tsx` is the sum where there is no board. `next()` says the fight was seen, once.
+  `FightResult.tsx` is the sum where there is no board. `next()` says the fight was seen, once. With no time left it is all there at
+  once (R10353000).
+- Every motion of the mode starts through `animate` in `moving.ts`, which leaves out one the browser refuses (R10353000):
+  `fight/ending.test.tsx` fails on an `Element.animate` anywhere else.
 - `fight/Passage.tsx` is the motion between the tavern and its fight (R9952003): a copy of the screen that is left, over the one that
   comes. It finds both by the class names and test ids of the shop's and the board's parts.
 - `bgLookup` (`face.ts`) hands the shared board the mode's words for the card game's ids, through `CatalogContext` (R9952002).
@@ -1749,6 +1763,33 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   through `BoardLinesContext` (`useBattlegroundsSound`, or `useFightLines` where there is no shop). The dev
   page has no watching and keeps `FinalScreen.tsx`'s card. `e2e/cypress/component/battlegrounds-spectator.cy.tsx` measures it.
 - The content reaches `t()` through variables, so `i18n.test.ts` walks it: a new unit, hero or augment needs its Chinese.
+
+## Jlore Jlards
+
+`src/jlards/` draws what the mode (SPEC §19, `docs/jlore-jlards.md`) adds to the duel's own `Game` and `Board`, wherever the view has
+`jlards`: a duel's screen reads none of it. `JlardsRoutes.tsx` is everything under `/jlards` in one chunk.
+
+- The mode shows only where the server has it open: `net/jlardsOpen.ts` keeps the last answer (`/api/auth/me`'s `jlardsOpen`, or
+  `/api/jlards/constants`), as `battlegroundsOpen.ts` does (R10378000). Elsewhere its pages are missing ones, and no menu names it; a dev
+  or e2e build always has the game against the AI. `net/queueModes.ts` says which modes a lobby or a challenge may offer now.
+- `Door.tsx` is `/jlards`: ranked, the way to the AI, a private lobby (`lobby/LobbyPanel.tsx`), and the ways to `HowToPlay.tsx` and the
+  leaderboard's `?ladder=jlards`. It queues as Battlegrounds' door does and leaves the wait to the shell. `HowToPlay.tsx` types no
+  number: each is a `JLARDS_*` constant of `@jackioh/engine/config`.
+- `/jlards/practice` is `routes/practice.tsx` with `page="jlards"`: the same worker, save, replays and claim, started by
+  `JlardsSetup.tsx` with the deck choice `{ kind: "jlards" }` (R10376000). `?difficulty=` and `?seed=` start one at once.
+- `/dev/jlards?seed=42&turn=9` is one board: the engine plays both seats to that turn by a fixed script. Dev and e2e builds only.
+- `Shop.tsx` and `ShopPile.tsx` are the shop. Where the board has its sidebar (`SHOP_DOCK_QUERY`) it stands in the log's place and the
+  log opens over it; elsewhere it is a sheet its control bar button opens. A pile is one button: it sends the `buy` that `legal`
+  lists, or says the engine's own reason. Nothing here works out a price or a refusal.
+- `Purse.tsx` stands where the duel draws its mana crystals: Valor, Prophet, Buys and mana. `cardLists.ts` groups the shop's two lists.
+- `handDeal.ts` reads the draw that ends a turn as one run of events, so `game/animations.ts` plays it as one entry of at most
+  `CHIP_BUDGET_MS`, and `HandDeal.tsx` flies its chips, and a purchase's, on the queue's signals.
+- Everything a player does on the board goes through `dispatch` in `game/Game.tsx`: a click, a drag, a prompt's answer, a button and a
+  purchase, and the queue of premoves stands there: on the other player's turn a move is queued instead of sent.
+- Premoves (JJ9 of that document): `premoves.ts` is the queue, pure (queue, narrow, take back, run, stop with a reason);
+  `usePremoves.ts` holds one a seat over the board and sends its moves as the turn starts; `Premoves.tsx` draws the strip
+  and the numbered marks, which `Zone`, `Hand`, `ShopPile` and End turn place by their own testid. Nothing of it is in a
+  view, a log or the socket.
 
 ## The tutorial
 
@@ -1949,6 +1990,10 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   the shop's pack reveal do; `routes/engine-gate.test.tsx` holds the landing to it with a played game's stats.
   A failed load shows `EngineFailedNotice` in the face's place, whose Try again asks again in every reader
   (`useEngineLoad`, #7429); a reader with a plain stand-in (`useEngineReady`) keeps it.
+  A failed load at `EngineGate` keeps a public page's own words (R10434000): `main.tsx` takes the static page's text out of
+  `#root` before the first render (`net/staticPage.ts`), the gate draws it around the notice (`shell/StaticPageText.tsx`),
+  and lets it go once the engine is in. Google's renderer depends on it: Googlebot documents a 2 MB limit on each file it
+  fetches, far under the module, so never put a public page's title or text behind the engine alone.
   The scene kits and both recipe tables load in a chunk beside the module (#4222:
   `src/cards/art/sceneLoader.ts`), and with them the painters of the Stinkyscape, Stinkyscape+ and Training Grounds
   pictures and of the Starships (#9112: `svg.ts` reads them through `scene.ts`'s `scenePainters`) and the Mythics' dioramas
@@ -2026,7 +2071,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000) and `id` are on, and `pt-BR`, `zh-TW`, `ko`, `th`, `vi`, `tr` and `fr` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `id`, `ko` and `fr` are on, and `pt-BR`, `zh-TW`, `ja`, `th`, `vi` and `tr` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.

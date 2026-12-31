@@ -1,6 +1,3 @@
 {
-  "bram": { "backend": "kokoro", "blend": { "bm_george": 55, "bm_daniel": 45 }, "accent": "uk", "speed": 0.97, "semitones": 0, "filter": "" },
-  "alfie": { "backend": "kokoro", "blend": { "bm_fable": 55, "bm_lewis": 45 }, "accent": "uk", "speed": 1.06, "semitones": 0, "filter": "" },
-  "grout": { "backend": "kokoro", "blend": { "bm_lewis": 70, "am_fenrir": 30 }, "accent": "uk", "speed": 0.93, "semitones": 0, "filter": "" },
-  "dot": { "backend": "kokoro", "blend": { "bf_emma": 55, "bf_isabella": 45 }, "accent": "uk", "speed": 0.94, "semitones": 0, "filter": "" }
+  "bobby": { "backend": "recorded", "voice": "bobby", "take": 1 }
 }

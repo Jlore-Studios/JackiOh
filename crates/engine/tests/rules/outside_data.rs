@@ -186,7 +186,6 @@ mod r3049000_the_games_snapshot {
             with_shipped(Some(frozen), || ends(none.state())),
             (fx("fx-3"), fx("fx-4"))
         );
-        // The figures are setup, never in a view.
         for player in [P1, P2] {
             let view = serde_json::to_string(&view_for(own.state(), player)).expect("serializes");
             assert!(!view.contains("winRates"), "{player:?}'s view");
@@ -234,7 +233,6 @@ mod r3049000_the_games_snapshot {
             );
         }
         assert!(leader_of(&full, bound, &[]).is_some() && trailer_of(&full, bound, &[]).is_some());
-        // The game holds the kept rows alone.
         let state = create_game(&options("r3049000-keep", Some(full.clone())));
         assert_eq!(state.win_rates, Some(kept));
         clear_overrides();
@@ -269,7 +267,6 @@ mod r3049000_the_games_snapshot {
         let folded = fold(&input(Some(snapshot.clone()))).state;
         let kept = kept_for_game(&snapshot);
         assert_eq!(folded.win_rates.as_ref(), Some(&kept));
-        // The record keeps what the game kept and folds to the same state.
         let refolded = fold(&input(folded.win_rates.clone())).state;
         assert_eq!(hash_state(&refolded), hash_state(&folded));
         // A game handed none holds none and hashes as before the field.
@@ -496,7 +493,6 @@ mod r1183005_the_code_discover {
             seen.push(option.label.clone());
         }
 
-        // The chooser reads the code, nothing naming the card; the opponent nothing.
         let mine = serde_json::to_value(view_for(s.state(), P1).pending).expect("serializes");
         for option in mine["options"].as_array().expect("options") {
             assert_eq!(option["code"], json!(true));

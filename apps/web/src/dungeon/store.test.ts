@@ -297,7 +297,6 @@ describe("B19 a run in progress survives a reload", () => {
     expect(again.current.run).toEqual(dungeon.current.run);
     expect(again.current.content).toBe(CONTENT);
     expect(again.current.run?.phase).toEqual({ phase: "fight" });
-    // And plays on from A's content, not B's.
     wasmBindings.runReduce.mockClear();
     expect(press(() => again.current.act({ type: "fightOver", won: true, hp: 20, damageDealt: 5, healingDone: 0, cardsDrawn: 3, turns: 4 }))).toBeNull();
     expect(wasmBindings.runReduce).toHaveBeenCalledWith(expect.anything(), CONTENT, expect.anything());
@@ -448,7 +447,6 @@ describe("B20 a finished run", () => {
     press(() => dungeon.current.start(setupOf({ seed: "QWERTY", curses: ["heavy-hands", "frail"] })));
     expect(dungeon.current.timeMs).toBeNull();
 
-    // Won on the 12th row, having extracted a card and a relic.
     const won: RunState = runState({
       seed: "QWERTY",
       row: 11,
@@ -538,7 +536,6 @@ describe("B20 a finished run", () => {
     expect(dungeon.current.run).toBeNull();
     expect(dungeon.current.elapsedMs).toBeNull();
     expect(window.localStorage.getItem(DUNGEON_RUN_KEY)).toBeNull();
-    // Abandoning before the first step still scores and pays Embers.
     expect(readRunHistory()).toEqual([expect.objectContaining({ seed: "QWERTY", won: false, rowReached: 0, score: 120, embers: 12 })]);
 
     // With no run on, nothing is recorded.
@@ -586,7 +583,6 @@ describe("B18 the starting deck's level", () => {
     expect(press(() => dungeon.current.buyLevel())?.say()).toBe("You need 25 Embers to raise your starting deck.");
     expect(dungeon.current.progress).toEqual({ unlocks: unlocks({ level: 2 }), embers: 20 });
 
-    // The top of the ladder has no next level, however many Embers.
     window.localStorage.setItem(DUNGEON_PROGRESS_KEY, JSON.stringify({ v: 1, unlocks: unlocks({ level: 6 }), embers: 999, daily: null }));
     const top = reload();
     expect(press(() => top.current.buyLevel())?.say()).toBe("Your starting deck is at its top level.");
@@ -714,7 +710,6 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
     expect(press(() => dungeon.current.act({ type: "go", col: 1 }))).toBeNull();
     press(() => dungeon.current.holdReport(WON_FIGHT));
 
-    // A refused hold is dropped and the run stays on its fight.
     wasmBindings.runReduce.mockReturnValueOnce({ error: "the run is not in a fight" });
     const again = reload();
     expect(again.current.run?.phase).toEqual({ phase: "fight" });
@@ -1059,7 +1054,6 @@ describe("reopening the Dungeon page", () => {
     // Back to Play: the store stays in memory and stops listening.
     cleanup();
 
-    // Another tab finishes the run.
     const record = {
       seed: "TAB_A",
       daily: false,
@@ -1114,7 +1108,6 @@ describe("reopening the Dungeon page", () => {
     };
     window.localStorage.setItem(DUNGEON_HISTORY_KEY, JSON.stringify({ v: 1, runs: [record] }));
 
-    // The Dungeon stats page reads it with the page still closed.
     expect(readRunHistory()).toEqual([record]);
   });
 

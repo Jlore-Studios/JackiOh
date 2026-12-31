@@ -139,7 +139,6 @@ mod animate_b3_1_r383 {
         let statless = put_at(&mut state, &wisp.id, slot(P1, Row::Backrow, 1));
         let flag = put_at(&mut state, &banner.id, slot(P1, Row::Backrow, 2));
         let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
-        // The banner holds a fused Unit's stats, no Animated.
         sink_run(&mut state, |sink| {
             jackioh_engine::subsystems::fuse::fuse(
                 sink,

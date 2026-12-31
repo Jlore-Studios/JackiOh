@@ -340,7 +340,6 @@ mod r979000_an_unplayable_hand_card_says_why {
         let three = hand_card(&mut state, &three_spell().id, P1);
         let cantrip = hand_card(&mut state, &grave_spell().id, P1);
 
-        // A playable card says nothing beside a banned neighbour.
         assert!(!has_no_plays(&state, P1, &cantrip.id));
         assert_eq!(reason_of(&state, P1, &cantrip.id), None);
         assert_eq!(
@@ -356,7 +355,6 @@ mod r979000_an_unplayable_hand_card_says_why {
             }
         );
 
-        // Its own hand on the other player's turn says nothing.
         state.active = P2;
         assert_eq!(reason_of(&state, P1, &three.id), None);
 

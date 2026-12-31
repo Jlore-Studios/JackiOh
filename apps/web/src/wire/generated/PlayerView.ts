@@ -6,6 +6,7 @@ import type { EventCause } from "./EventCause";
 import type { GameEvent } from "./GameEvent";
 import type { GameResult } from "./GameResult";
 import type { HiddenTargetView } from "./HiddenTargetView";
+import type { JlardsView } from "./JlardsView";
 import type { MarketplaceView } from "./MarketplaceView";
 import type { MulliganView } from "./MulliganView";
 import type { PendingView } from "./PendingView";
@@ -72,6 +73,10 @@ trades?: TradesView,
  */
 marketplace?: MarketplaceView, 
 /**
+ * Jlore Jlards (§19.6): the shop, both sides' counts and the viewer's own deck; absent in every other game.
+ */
+jlards?: JlardsView, 
+/**
  * R3554000: the open Black Hole, on both seats. Absent while none is open (D14).
  */
 blackHole?: BlackHoleView, 
@@ -81,8 +86,8 @@ blackHole?: BlackHoleView,
 slashedLane?: number, 
 /**
  * R3777001: each unreadable card one of the viewer's actions names as a declared target, with its back's
- * zone for a client to light; the id is `legalActions`' own (R177). Only the viewer's own (CLAUDE.md
- * rule 7).
+ * zone for a client to light; the id is `legalActions`' own (R177) or a premove's (R10370006). Only the
+ * viewer's own (CLAUDE.md rule 7).
  */
 hiddenTargets?: Array<HiddenTargetView>, 
 /**

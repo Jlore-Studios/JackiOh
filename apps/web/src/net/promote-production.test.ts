@@ -483,7 +483,6 @@ describe("the production issue", () => {
       "Continued in #2: a fresh production issue takes over every 7 days, with this one's state, so no thread grows long. Comment there from now on.",
     );
 
-    // The fresh one waits its own seven days.
     ok(run(w, "workflow_run"));
     expect(openIssues(w).map((i) => i.number)).toEqual([2]);
     expect(issue(w, 2).comments).toEqual([]);
@@ -1066,7 +1065,6 @@ describe("the queue in the issue", () => {
     const w = world();
     const four = commit(w, "c4", { "app.txt": "four\n" }, false, "Patch: four | more (#14)");
     edit(w, (s) => s.failed.push(four));
-    // A pull request merged with a merge commit, its title on the body's first line.
     git(w.work, "checkout", "-q", "-b", "side");
     writeFileSync(join(w.work, "side.txt"), "x\n");
     git(w.work, "add", "-A");
@@ -1593,7 +1591,6 @@ else if (argv[0] === "run" && argv[1] === "list") {
       expect(daily([done("super (gating)"), done("super (report-only)")])).toEqual([]);
       // A run of both halves, as a person's `gh workflow run super.yml --ref _staging` starts, is each.
       expect(daily([done("super (both)")])).toEqual([]);
-      // A cancelled run tested nothing.
       expect(daily([done("super (gating)", "cancelled")])).toEqual([GATING_START, REPORT_START]);
     });
 
@@ -2022,7 +2019,6 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
     expect(r.status, r.output).toBe(0);
     const body = r.state.issues[0]?.comments[0] ?? "";
     expect(body).toContain("The suspects: the 3 commit(s) since `aaaaaaaaaaaa`, the last commit of `_staging` a run passed every gating job on (`git log aaaaaaaaaaaa..44439387f000`):\n- `b322222` Patch: change b3 (#12)\n- `b211111` Patch: change b2 (#11)\n- `b100000` Patch: change b1 (#10)\n");
-    // Past SUSPECTS_LISTED, the oldest are counted, not listed.
     const many = state();
     many.compare = { base, commits: Array.from({ length: 52 }, (_, i) => ({ sha: `c${String(i).padStart(6, "0")}${"0".repeat(33)}`, commit: { message: `change ${i}` } })) };
     const long = report("staging", true, many, "gating").state.issues[0]?.comments[0] ?? "";

@@ -55,7 +55,6 @@ mod r3536000_once {
         assert!(is_evolved(&s, &pinger));
         assert_eq!(evolutions(&s, P1), 1);
         assert_eq!(evolved_events(s.events()).len(), 1);
-        // A second evolve of it does nothing.
         s.play(EVOLVER, pick::targets(pick::id(&pinger)));
         s.expect_health(P2, HERO_HEALTH - EV_PING);
         assert_eq!(evolutions(&s, P1), 1);
@@ -124,7 +123,6 @@ mod r3536001_evolves_when {
 
     #[test]
     fn r3536001_a_hand_of_three_zero_cost_cards() {
-        // Two zero-cost cards and a dear one: nothing.
         let mut s = board(
             "r3536001-zero-few",
             json!({ "hand": [PLAIN, PLAIN, DEAR], "field": [ZERO] }),
@@ -135,7 +133,6 @@ mod r3536001_evolves_when {
         assert!(!is_evolved(&s, &zero));
         assert_eq!(evolutions(&s, P1), 0);
         s.expect_health(P2, HERO_HEALTH);
-        // Three zero-cost cards evolve it at the settled check.
         let mut s = board(
             "r3536001-zero",
             json!({ "hand": [ZERO, PLAIN, PLAIN, PLAIN] }),
@@ -193,7 +190,6 @@ mod r3536001_evolves_when {
         assert!(!is_evolved(&s, &half));
         assert_eq!(evolutions(&s, P1), 0);
         assert!(evolved_events(s.events()).is_empty());
-        // A lethal hit kills it: a dead card evolves nothing.
         let mut s = board(
             "r3536001-half-lethal",
             json!({ "field": [HALF] }),
@@ -560,7 +556,6 @@ mod r3536005_view {
                 "{viewer:?} sees the Evolved event with its names on"
             );
         }
-        // A marked card shows it in its owner's hand.
         s.play(BREEDER, json!({}));
         s.end_turn();
         s.end_turn();

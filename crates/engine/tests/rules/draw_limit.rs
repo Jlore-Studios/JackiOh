@@ -324,7 +324,6 @@ mod r457_b5_e3_draw_limits {
         let mut state = playing("chain");
         put_at(&mut state, &palantir().id, slot(P2, Row::Backrow, 1));
         set_library(&mut state, P1, &[cast_spell().id, plain().id]);
-        // No p1 draw yet this turn: the chain's first is allowed.
         state.players.p1.draws = Some(DrawCount {
             turn: state.turn,
             count: 0,

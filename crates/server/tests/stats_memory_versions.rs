@@ -104,7 +104,6 @@ async fn r8340000_r8340002_the_play_versions_load_stays_under_its_budget_and_ans
         kept.len() * TOKENS_PER_VERSION
     );
 
-    // The answers with no token.
     let mut answers = Vec::new();
     {
         let app = seeded(&kept, &cards, 0, 0).await;

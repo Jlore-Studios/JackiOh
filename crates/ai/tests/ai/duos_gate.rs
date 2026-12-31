@@ -597,7 +597,6 @@ fn b32_a_gate_game_counts_each_pool_loss_panic_and_names_the_first_seat_and_mess
         pool_panics_every_decision,
     );
     assert!(game.pool_panics > 0, "{game:?}");
-    // One per AI-team decision: each is a row or counted cut.
     assert_eq!(
         game.pool_panics,
         game.decisions.len() + game.decisions_cut,
@@ -651,7 +650,6 @@ fn b32_a_gate_game_counts_each_pass_count_panic_and_names_the_first_seat_and_mes
         pass_panics_every_decision,
     );
     assert!(game.pass_panics > 0, "{game:?}");
-    // One per AI-team decision: each is a row or counted cut.
     assert_eq!(
         game.pass_panics,
         game.decisions.len() + game.decisions_cut,

@@ -109,7 +109,7 @@ function ArrivingHero({ portrait, still, entranceMs }: { portrait: PortraitId; s
   return (
     <>
       <span className={enters ? "grant-hero" : "grant-hero grant-land"} data-entrance={String(enters)}>
-        <HeroPicture portrait={portrait} entrance={enters ? 1 : 0} entranceMs={entranceMs} />
+        <HeroPicture portrait={portrait} entrance={enters ? 1 : 0} entranceMs={entranceMs} still={still} />
       </span>
       <span className="grant-line">{emoteShowInfo(portrait, GREETING, lines).text}</span>
     </>
@@ -119,7 +119,7 @@ function ArrivingHero({ portrait, still, entranceMs }: { portrait: PortraitId; s
 function ArrivingEmote({ emote, still }: { emote: EmojiEmoteId; still: boolean }): ReactElement {
   const { show } = usePlayedEmote(emote, !still);
   useArrivalSound(DEFAULT_PORTRAIT, emote);
-  return <EmotePicture emote={emote} show={show} />;
+  return <EmotePicture emote={emote} show={show} still={still} />;
 }
 
 /** R10042003: what an account cosmetic arrives as; the others wipe in as their look. */
@@ -140,7 +140,7 @@ function Arrival({ item, still, entranceMs }: { item: GrantItem; still: boolean;
   if (emote !== null) return <ArrivingEmote emote={emote} still={still} />;
   return (
     <span className="grant-face grant-land">
-      <PreviewedFace id={item.cosmeticId} />
+      <PreviewedFace id={item.cosmeticId} still={still} />
     </span>
   );
 }

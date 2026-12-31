@@ -80,12 +80,10 @@ mod tests {
             s.play(ID, json!({}));
             s.end_turn();
             s.end_turn();
-            // The window ended at p1's next turn.
             s.end_turn();
             let hitter = s.unit_at(P2, 1);
             let unit = s.unit_at(P1, 1);
             s.attack(&hitter, &unit);
-            // The 4 lands now the window is gone.
             s.expect_in_zone(&unit, "graveyard");
         }
     }

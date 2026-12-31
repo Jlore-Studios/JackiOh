@@ -193,7 +193,6 @@ mod tests {
                 }));
                 let health = s.state().players.p1.hero.health;
                 s.end_turn();
-                // Ten in hand: the library card burns the three draws away, the two past the empty deck are fatigue.
                 assert_eq!(s.hand(P1).len(), 10);
                 assert!(s.state().players.p1.hero.health < health);
             }

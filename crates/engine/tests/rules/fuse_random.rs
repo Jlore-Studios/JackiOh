@@ -41,11 +41,9 @@ mod r1020_a_random_enemy_permanent_fused_in {
             let mut state = playing(&format!("dc-fuse-random-{n}"));
             let kept = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
             let unit = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
-            // A face-down Trap, an ingredient though hidden.
             let trap = put_at(&mut state, &pawn.id, slot(P2, Row::Backrow, 1));
             assert_eq!(field_count(&state, P2), 2);
             fuse_random(&mut state, &kept.id, enemy_field());
-            // One enemy permanent went into the kept card, which stayed.
             assert_eq!(field_count(&state, P2), 1, "{n}");
             let live = find_instance(&state, &kept.id).expect("the kept card");
             assert_eq!(live.zone.z().as_str(), "field");
@@ -76,7 +74,6 @@ mod r1020_a_random_enemy_permanent_fused_in {
             })))],
             &mut make_context(&mut sink, None, by(P1)),
         );
-        // The Immutable card stays, the kept card untouched, nothing drawn.
         assert_eq!(field_count(sink.state, P2), 1);
         assert_eq!(jackioh_engine::layers::unit_view(sink.state, &kept).attack, 2);
         assert_eq!(sink.rng.cursor(), cursor);
@@ -134,7 +131,6 @@ mod r1020_a_random_enemy_permanent_fused_in {
             .iter()
             .find(|id| !after.contains(id))
             .expect("one card left");
-        // No event names its id.
         let events = serde_json::to_value(&*sink.events).expect("events are JSON");
         assert!(
             !events.to_string().contains(missing.as_str()),

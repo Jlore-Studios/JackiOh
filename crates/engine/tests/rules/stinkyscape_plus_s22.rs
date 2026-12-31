@@ -246,7 +246,6 @@ mod r3569000_every_card_radiant {
             })
             .count();
         assert_eq!(cued_in_library, 4);
-        // The public field cues only the cards it changes.
         assert!(s.pile(P1, "library").iter().all(|card| card.radiant));
     }
 }

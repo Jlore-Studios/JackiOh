@@ -42,8 +42,8 @@ mod tests {
     const FODDER: &str = "stand-in (0) 1/1";
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
-    const ATTACK: [i32; 2] = [12, 24];
-    const HEALTH: [i32; 2] = [8, 16];
+    const ATTACK: [i32; 2] = [10, 20];
+    const HEALTH: [i32; 2] = [6, 12];
 
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s114", json!({ "field": [card_spec(ID, radiant)] }), json!({ "field": enemies }))
@@ -105,8 +105,8 @@ mod tests {
 
     #[test]
     fn armor_is_printed() {
-        assert_eq!(on_field(false, json!([])).stats(ID).armor, 5);
-        assert_eq!(on_field(true, json!([])).stats(ID).armor, 10);
+        assert_eq!(on_field(false, json!([])).stats(ID).armor, 4);
+        assert_eq!(on_field(true, json!([])).stats(ID).armor, 8);
     }
 
     #[test]

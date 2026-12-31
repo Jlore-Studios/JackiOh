@@ -41,7 +41,6 @@ function Words({ words }: { words: readonly Explained[] }): ReactElement {
 export default function HowToPlay(): ReactElement {
   useLocale();
   const rules = bgConstants();
-  const [firstSlots] = rules.backrowSlots;
   const number = (value: number | undefined): string => formatNumber(value ?? 0);
   return (
     <div className="app-shell tavern bg-rules one-screen" data-testid={bgTestid.rules}>
@@ -88,7 +87,7 @@ export default function HowToPlay(): ReactElement {
           </Part>
           <Part id="backrow" title={t("The backrow")}>
             <p>
-              {t("Traps, Field Spells and Field Traps go behind your Units. Slots open at the start: {slots}. More open as your tavern's tier goes up.", { slots: number(firstSlots) })}
+              {t("Traps, Field Spells and Field Traps go behind your Units. At the start you can use {open} of the {slots} slots, and more as your tavern's tier goes up.", { open: number(rules.backrowSlots[0]), slots: number(rules.backrowSlots.at(-1)) })}
             </p>
             <p>
               {t("A Unit with Flexible or Flying can also stand and fight in the backrow, where {units} Units fit at most.", { units: number(rules.backrowUnits) })}

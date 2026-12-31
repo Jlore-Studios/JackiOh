@@ -2519,27 +2519,20 @@ mod ways_of_being_played {
     }
 
     #[test]
-    fn decide_with_six_mana_and_buff_billy_plays_billy_at_x_six() {
+    fn decide_with_six_mana_and_buff_billy_spends_all_six() {
         jackioh_cards::register_all();
-        let state = scenario(json!({
-            "seed": "ways-billy-decide",
-            "p1": {
-                "hand": [
-                    "classicplus-069", // Buff Billy
-                    "core-001",        // Big D-fender, a 2-cost Unit
-                    "core-020",        // Pointmaster, a 2-cost Unit
-                    "core-030"         // Archivist, a 2-cost Unit
-                ],
-                "mana": 6,
-                "library": ["core-008", "core-011"],
-            },
-            "p2": {
-                "hand": ["core-005"],
-                "library": ["core-008", "core-011"],
-            }
-        }))
-        .state()
-        .clone();
+        let table = |rest: &[&str]| {
+            let hand: Vec<&str> = ["classicplus-069"].iter().chain(rest).copied().collect();
+            scenario(json!({
+                "seed": "ways-billy-decide",
+                "p1": { "hand": hand, "mana": 6, "library": ["core-008", "core-011"] },
+                "p2": { "hand": ["core-005"], "library": ["core-008", "core-011"] },
+            }))
+            .state()
+            .clone()
+        };
+        // Big D-fender, Pointmaster and Archivist, 2-cost Units.
+        let state = table(&["core-001", "core-020", "core-030"]);
 
         let billy_id = hand_id(&state, "classicplus-069");
         let root = root_expansion(&state, AI, AI_BUDGET.root_branching, Prices::NONE);
@@ -2550,12 +2543,26 @@ mod ways_of_being_played {
             "the root must also try Billy at X=4, which leaves 2 mana for a 2-drop"
         );
 
+        // Billy's printed 2/2 comes at any X (R10343009), so 4 on him and 2 on a second body beat 6 on him.
         let mut options = ai_options("billy-decide-seed", AI_BUDGET);
         let decision = decide(&state, AI, &mut options).expect("a decision is reached");
+        assert!(
+            matches!(&decision.action, ActionBody::Play { instance_id, x: Some(4), .. } if *instance_id == billy_id),
+            "Billy at X=4 leaves 2 mana for a 2-drop, got: {:?}",
+            decision.action
+        );
+        let plays = decision
+            .line
+            .iter()
+            .filter(|action| matches!(action, ActionBody::Play { .. }));
+        assert_eq!(plays.count(), 2, "Billy, then a 2-drop: {:?}", decision.line);
 
+        let alone = table(&[]);
+        let billy_id = hand_id(&alone, "classicplus-069");
+        let decision = decide(&alone, AI, &mut options).expect("a decision is reached");
         assert!(
             matches!(&decision.action, ActionBody::Play { instance_id, x: Some(6), .. } if *instance_id == billy_id),
-            "decision should be playing Buff Billy at X=6, got: {:?}",
+            "with nothing else to buy, Billy takes all six, got: {:?}",
             decision.action
         );
     }
@@ -2876,7 +2883,6 @@ mod idle_casts_9739 {
 
     #[test]
     fn r9739000_silent_effects_are_no_idle_cast() {
-        // Each with the turn ended by the cast, then open.
         assert!(ends_the_turn(
             &scene(json!([PSY_OP]), 1, json!([]), json!([BIG])),
             PSY_OP
@@ -2905,7 +2911,6 @@ mod idle_casts_9739 {
     fn r9739000_a_count_another_card_reads_keeps_the_cast() {
         assert_kept(&scene(json!([HIT_JOB, EDWIN]), 4, json!([]), json!([])), HIT_JOB);
         assert_kept(&scene(json!([HIT_JOB, ECHO]), 4, json!([]), json!([])), HIT_JOB);
-        // The same turn with a card in hand that reads nothing.
         assert_dropped(
             &scene(json!([HIT_JOB, VANILLA]), 4, json!([]), json!([])),
             HIT_JOB,

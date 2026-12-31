@@ -243,7 +243,6 @@ describe("R3405001 Meditative's Unit signatures, second batch", () => {
     if (back?.kind !== "ghost") throw new Error("no card back");
     expect(back.delayMs).toBeGreaterThan(0);
     expect(back.delayMs + back.durationMs).toBe(D);
-    // Gone from the board, it leaves from its Graveyard pile, on either seat.
     expect(run(YILE, [shuffled("p1")], D, "p1", fullBoardView(), "death")[0]?.cues[1]).toMatchObject({ from: tid(animTestid.graveyard("you")), to: tid(animTestid.library("you")) });
     expect(run(YILE, [shuffled("p2")], D, "p2", fullBoardView(), "death")[0]?.cues[1]).toMatchObject({ from: tid(animTestid.graveyard("opponent")), to: tid(animTestid.library("opponent")) });
     // A shuffle into the other seat's deck is none of its: its row plays.
@@ -280,7 +279,6 @@ describe("R3405001 Meditative's Unit signatures, second batch", () => {
     expect(mine).toEqual({ cues: [expect.objectContaining({ kind: "burst", preset: "smoke", at: tid(testid.handCard(own.instanceId)) })], row: "replace" });
     expect(shapes(theirs?.cues)).toEqual(["brushRing", "ghost"]);
     expect(theirs?.cues[1]).toMatchObject({ from: tid(testid.hero("opponent")), to: tid(animTestid.hand("opponent")) });
-    // Its AI Girlfriend and the Viruses it floods the far side with enter by their own entrances.
     const girlfriend: GameEvent = { type: "summoned", player: "p1", instanceId: "fx-girlfriend", defId: GIRLFRIEND, row: "units", lane: LANE };
     const virus: GameEvent = { type: "summoned", player: "p2", instanceId: "fx-virus", defId: VIRUS, row: "units", lane: LANE };
     expect(run(YILE_PRIME, [girlfriend, virus], D)).toEqual([
@@ -346,7 +344,6 @@ describe("R3405001 Meditative's Unit signatures, second batch", () => {
     // Off the board, the shield flashes on the attacker; a card neither she nor the view places draws nothing.
     expect(run(GIRLFRIEND, [dim(attacker.instanceId, attacker.defId)], D, "p1", fullBoardView())[0]?.cues[0]).toMatchObject({ figure: "hexShield", at: tid(testid.card(attacker.instanceId)) });
     expect(run(GIRLFRIEND, [dim("hidden", "hidden")], D, "p1", fullBoardView())).toEqual([{ cues: [], row: undefined }]);
-    // Any other event is not hers.
     expect(run(GIRLFRIEND, [added("p1", "fx-card", "core-006")], D, "p1", view)).toEqual([{ cues: [], row: undefined }]);
   });
 });

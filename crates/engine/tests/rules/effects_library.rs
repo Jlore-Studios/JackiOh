@@ -248,7 +248,6 @@ mod add_to_hand_moves_an_existing_card_51_72 {
             None,
         );
 
-        // One instance each, only in the hand: a move, not a copy.
         assert_eq!(
             ids(&state.players[P1].hand),
             vec![library.id.clone(), buried.id.clone()]

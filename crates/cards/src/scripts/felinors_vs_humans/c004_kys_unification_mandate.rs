@@ -95,17 +95,14 @@ mod tests {
         s.play(SMALL, json!({}));
         let later = at(&s, P1, 3);
         expect_set(&mut s, &later, stats);
-        // The opponent's summons take nothing.
         s.end_turn();
         s.play(SMALL, json!({}));
         let their_small = at(&s, P2, 2);
         s.expect_stats(their_small.as_str(), json!({ "attack": 1, "health": 1 }));
-        // A turn later it still sets.
         next_turn_of(&mut s, P1);
         s.play(SMALL, json!({}));
         let next = at(&s, P1, 4);
         expect_set(&mut s, &next, stats);
-        // Each set is once: the earlier Units took nothing more.
         expect_set(&mut s, &later, stats);
     }
 
@@ -144,7 +141,6 @@ mod tests {
             s.play(&radiant, json!({}));
             s.play(SMALL, json!({}));
             let small = at(&s, P1, 1);
-            // 4/4, then 8/8: the last made sets last.
             expect_set(&mut s, &small, 8);
         }
     }

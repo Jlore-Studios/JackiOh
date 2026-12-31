@@ -2642,7 +2642,6 @@ mod tests {
         jackioh_cards::register_all();
         let printed = fixture_report(FIXTURE_DATE);
         assert_eq!(parse_block(&printed).unwrap(), fixture_block());
-        // A committed report holds the section one heading level down.
         let committed = printed.replace("## For crates", "### For crates");
         assert_ne!(committed, printed);
         assert_eq!(parse_block(&committed).unwrap(), fixture_block());
@@ -2671,7 +2670,6 @@ mod tests {
         assert_eq!(written, fixture_written());
         assert!(written.contains("        \"meditative-011\",\n"));
         assert!(!written.contains("core-002"), "the stale row is gone");
-        // A second rewrite changes nothing, and the check passes.
         assert_eq!(render(&written, &record).unwrap(), written);
         check_file(&written, &record).unwrap();
         assert!(check_file(&fixture_file(), &record).is_err());
@@ -2696,7 +2694,6 @@ mod tests {
         }
         assert_eq!(render(&written, &lone).unwrap(), written);
         check_file(&written, &lone).unwrap();
-        // With two rows or none, each table takes its other shapes again.
         let record = fixture_record();
         assert_eq!(render(&written, &record).unwrap(), fixture_written());
         let empty = compose_one(block_of(&[], &[]), &[]).unwrap();
@@ -2825,7 +2822,6 @@ mod tests {
             record.watch.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(),
             ["meditative-012", "meditative-022"]
         );
-        // The unban lane's removals are checked against every report's bans.
         let error = compose(&reports, &["meditative-014"]).unwrap_err();
         assert!(error.to_string().contains("no report of record bans"), "{error}");
     }
@@ -3052,7 +3048,6 @@ mod tests {
         // No report bans a cleared card any more, so SHADOW_UNBANNED may not name it.
         let error = compose(&reports, &["meditative-012"]).unwrap_err();
         assert!(error.to_string().contains("no report of record bans"), "{error}");
-        // A later report that lists the card again gives it that row.
         reports.push(("c.md".to_string(), block_of(&["meditative-012".to_string()], &[])));
         assert_eq!(ids(&compose(&reports, &[]).unwrap().ban), meditative_ids(11, 13));
     }

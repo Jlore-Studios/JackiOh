@@ -249,7 +249,6 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
             assert!(!AI_SKIPPED_ACTIONS.contains(&action.action_type()));
         }
 
-        // The turn passed, and the sink's own state object moved.
         assert_eq!(first_state.active, P2);
         let ended: Vec<Value> = events_of_type(&first_events, GameEventType::TurnEnded)
             .iter()

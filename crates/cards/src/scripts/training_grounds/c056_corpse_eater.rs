@@ -94,7 +94,6 @@ mod tests {
 
     const EATER: &str = "traininggrounds-056"; // Legacy: Corpse Eater: changed in issue #3136
 
-    // Inert fixtures: each unit has a Cry and nothing else, and `field` setup never fires one.
     const GARY: &str = "core-004";
     const RENO: &str = "core-053";
     const STRAAZA: &str = "core-054";
@@ -415,7 +414,6 @@ mod tests {
             for (radiant, printed, factor) in [(false, 5, 1), (true, 10, 2)] {
                 let (mut s, catnip) = hit(radiant);
                 assert_eq!(crate::died_as_of(&s, &catnip), Some(CardType::Unit));
-                // Catnip died a 5/5.
                 let fed = printed + 5 * factor;
                 s.expect_stats(EATER, json!({ "attack": fed, "maxHealth": fed }));
             }

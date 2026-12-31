@@ -439,7 +439,6 @@ mod tests {
         serde_json::from_str(&std::fs::read_to_string(HOTSEAT).unwrap()).unwrap()
     }
 
-    /// R767000: a carried catalog's game folds to its live hash.
     #[test]
     fn r767000_a_game_on_a_carried_catalog_folds_to_its_live_hash_1v1_and_co_op() {
         let _preview = preview_every_set();
@@ -463,7 +462,6 @@ mod tests {
         clear_overrides();
     }
 
-    /// R767000: an uncarried version is refused as `earlier_patch`.
     #[test]
     fn r767000_a_catalog_the_build_neither_is_nor_carries_is_refused_as_earlier_patch() {
         let _preview = preview_every_set();

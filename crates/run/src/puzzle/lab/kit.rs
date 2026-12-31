@@ -99,7 +99,7 @@ const TEXTS: &[(&str, Text, &str)] = &[
     ("puzzlebox-022", Text::Blade, ""),
     ("puzzlebox-023", Text::Toll, "mana"),
     ("traininggrounds-035", Text::Recycle, ""),
-    ("traininggrounds-031", Text::LevelUp, ""),
+    ("traininggrounds-031", Text::LevelUp, "stats"),
     ("core-014", Text::Arm, "attack"),
     ("puzzlebox-020", Text::Fuse, "repeats"),
     ("core-044", Text::Strike, "damage"),

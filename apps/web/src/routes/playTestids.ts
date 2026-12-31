@@ -2,6 +2,7 @@
 // read one list. `e2e/support/testids.ts` mirrors these strings.
 
 export const playTestid = {
+  wardrobe: "play-wardrobe",
   queue: "play-queue",
   leaveQueue: "play-leave-queue",
   status: "play-status",
@@ -30,6 +31,7 @@ export const playTestid = {
   modeBo1: "play-mode-bo1",
   modeBo3: "play-mode-bo3",
   modeRandom: "play-mode-random",
+  modeJlards: "play-mode-jlards",
   /** #9262: Battlegrounds' door, where the server has it open. */
   battlegrounds: "play-battlegrounds",
   deckSelect: "play-deck-select",

@@ -2553,7 +2553,6 @@ mod r1869002_i2_a_kill_credit {
                 "controller": "p2", "attack": 4, "maxHealth": 4, "killerId": tmack.id,
             }))
         };
-        // Windfury's two, the second a kill, whose one attack back kills too and gives one more; a fifth is extra.
         let events = vec![
             declared("hero-p2"),
             declared(&first.id),
@@ -3130,7 +3129,6 @@ mod r1279000_opponent_held_prompt_off_turn {
             g.play(&card.id, json!({}));
         });
 
-        // Held: p2's question on p1's turn.
         let pending = must(g.state().pending.clone(), "the question");
         assert_eq!(g.state().active, PlayerId::P1);
         assert_eq!(pending.player_id, PlayerId::P2);

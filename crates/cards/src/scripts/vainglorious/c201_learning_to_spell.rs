@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #201 Learning to Spell (R5865100, R7758000, R7783007, R42, R1180001, R1859005, R384, R74, R2476000, R8686001).
+//! SPEC §8.16 VG #201 Learning to Spell (R5865100, R7758000, R7783007, R42, R1180001, R1859005, R384, R74, R2476000, R8686001, R10343001, R767000).
 //! Aura: a `destroyed` trigger counts each Unit, of either side, whose killer (R42) is a Spell its controller
 //! controls, on the Field Spell's own memory (R78: a returned card starts again). Each `kills` (R386) counted
 //! gain a `SpellDamage` +`spellDamage` player modifier that never expires (R1180001), so it outlasts the

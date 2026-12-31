@@ -76,7 +76,6 @@ mod tests {
                 "active": "p2"
             }));
 
-            // p2's start of turn: a Field Spell fires for its controller alone.
             s.start_turn();
             s.expect_mana(PlayerId::P2, 5);
             s.expect_mana(PlayerId::P1, 4);

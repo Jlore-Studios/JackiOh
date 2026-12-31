@@ -98,7 +98,6 @@ describe("R7053000 the win pieces' registry", () => {
           expect(cue.delayMs, `${id} ${cue.kind}`).toBeLessThanOrEqual(entry.durationMs);
           expect(endOf(cue), `${id} ${cue.kind}`).toBeLessThanOrEqual(entry.durationMs + FX_MAX_TAIL_MS);
         }
-        // It draws the gameOver in place of its own row, and names no card.
         expect(plan?.replaces.has(entry.events[0] as GameEvent)).toBe(true);
         const text = JSON.stringify(cues);
         expect(text).not.toContain(id);
@@ -116,7 +115,6 @@ describe("R7053000 the win pieces' registry", () => {
     expect(planWin(held, view, envOf({ intensity: 0 }))).toBeNull();
     const { setPiece: _, ...unheld } = held;
     expect(planWin({ ...unheld, durationMs: 0 }, view, envOf())).toBeNull();
-    // Another key's hold is not this card's piece.
     expect(planWin({ ...held, setPiece: { key: "edgeTear", holdMs: 1_000 } }, view, envOf())).toBeNull();
     // planFx composes it beside every other planner.
     const cues = planFx(held, view, envOf());

@@ -351,7 +351,7 @@ The first six are the existing hero portraits; the rest are recurring characters
 | Hero | Power | Supports |
 |---|---|---|
 | Mr. Vanilla | No Notes | stats / tempo |
-| Gary the Gambler | Six Flips | stats / single carry |
+| Gary the Gambler | Four Flips | stats / single carry |
 | Tempo Timmy | First! | aggression / streaks |
 | Big D-fender | Hold the Line | Taunt |
 | Duplicating Felinors | Copy Cats | triples / Radiant |
@@ -473,7 +473,7 @@ Named after an existing card on purpose: Stimmycheck, Midlane Menace, Cull, Recy
 - **Siva 2** (every Human Poisonous) with Right-house defenders and Divine Shield: ordinary for tier 6.
 - **Growing Felinor:** four bodies from one tier-3 card: ordinary.
 - **Phoenix Protocol** beside Loopback and Version History: it stands on winning boards because they lived to tier 6, and adds little to a fight.
-- **Zoomerbin Oomen's power:** a cheap random Trap every turn: he places in the middle.
+- **Zoomerbin Oomen's power:** a free random Trap every turn: he places in the middle.
 
 ## Decided since
 

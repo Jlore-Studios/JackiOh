@@ -183,7 +183,6 @@ mod ending_the_game_m1_t8 {
         );
 
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
-        // The opponent may still offer.
         assert!(offers_draw(&state, P2));
 
         let advance_to_p1_turn = |from: GameState, target: i32| -> GameState {
@@ -195,7 +194,6 @@ mod ending_the_game_m1_t8 {
             next
         };
 
-        // Next three turns blocked, the fourth free.
         for turn in [2, 3, 4] {
             state = advance_to_p1_turn(state, turn);
             assert!(!offers_draw(&state, P1));

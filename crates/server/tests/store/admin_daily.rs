@@ -170,7 +170,6 @@ async fn write_week(harness: &StoreHarness) -> Week {
     .await;
     end_match(harness, &queued, [&a, &b], start + 10 * MINUTE, "hero-death", 12).await;
     modes.push((queued, Some("bo1")));
-    // A room's All Random game.
     let room: jackioh_server::db::store::Room = from(json!({
         "code": "ABC234", "hostProfileId": c, "mode": "random", "hostDeck": [], "hostTrio": null,
         "catalogVersion": harness.catalog_version, "createdAt": on(0, 2 * HOUR),
@@ -239,18 +238,15 @@ async fn write_week(harness: &StoreHarness) -> Week {
     timings(harness, &daily, &[("p1", 1, 5_000, "human")]).await;
     end_match(harness, &daily, [&b, &a], on(1, 6 * HOUR), "disconnect", 2).await;
 
-    // Day 1. A rematch stating Best-of-1.
     let rematch = id();
     start_match(harness, &rematch, [&b, &c], on(1, HOUR), json!({ "mode": "bo1" })).await;
     end_match(harness, &rematch, [&b, &c], on(1, HOUR + 15 * MINUTE), "hero-death", 10).await;
     modes.push((rematch, Some("bo1")));
 
-    // Day 2. Practice claims.
     for bucket in [ClaimBucket::Paid, ClaimBucket::Paid, ClaimBucket::Refused(ClaimRefusal::Expired)] {
         q!(harness, economy_practice_claim_count(bucket, on(2, HOUR)));
     }
 
-    // Day 3. Runs.
     for (mode, floor, won) in
         [(RunMode::Dungeon, 3, true), (RunMode::Dungeon, 1, false), (RunMode::Assault, 2, false)]
     {
@@ -319,7 +315,7 @@ fn quiet() -> Value {
     json!({
         "games": {
             "total": 0, "ranked": 0,
-            "byMode": { "bo1": 0, "bo3": 0, "random": 0, "daily": 0, "other": 0 },
+            "byMode": { "bo1": 0, "bo3": 0, "random": 0, "jlards": 0, "daily": 0, "other": 0 },
             "bySeats": { "personVsPerson": 0, "personVsAi": 0, "botVsBot": 0 },
             "abandoned": 0, "lostOnTime": 0,
         },
@@ -496,7 +492,6 @@ async fn r8984000_a_day_counts_a_tokens_seat_as_a_bots(harness: &StoreHarness) {
     let met = person(harness, on(-7, HOUR)).await;
     let (mine, theirs) = (token(harness, &owner).await, token(harness, &other).await);
 
-    // An arena game between two tokens.
     let arena = id();
     let seat = |token_id: &str, owner_id: &str| {
         Some(ArenaSeat { token_id: token_id.to_string(), owner_id: owner_id.to_string() })

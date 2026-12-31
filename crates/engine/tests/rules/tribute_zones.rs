@@ -174,7 +174,6 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
         let after = result.state;
         assert_eq!(top_id(&after, 1), Some(card.id.clone()));
         assert!(after.players.p1.graveyard.iter().any(|unit| unit.id == row[1].id));
-        // Its Cry fired; the held zone is released.
         assert_eq!(after.players.p2.hero.health, before - 1);
         assert!(!is_reserved(&after, slot(P1, Row::Units, 2)));
     }
@@ -361,7 +360,6 @@ mod r391_b4_5_a_tribute_can_pay_for_its_own_zone {
             .error,
             "no free backrow zone"
         ));
-        // A backrow zone open, it plays as ever, paying its Tribute.
         state.players.p1.backrow[4] = None;
         assert_eq!(lanes(&plays(&state, &card)), vec![json!(5)]);
     }

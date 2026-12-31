@@ -104,7 +104,7 @@ function rarityOf(id: string): Rarity {
 }
 
 describe("the sound tables' room (R5188001)", () => {
-  it("R5188001 R5663000 R5677001 R7758001 R8144001 R9663170 the three sound tables fit SOUND_TABLES_GZIP_BUDGET_BYTES gzipped", () => {
+  it("R5188001 R5663000 R5677001 R7758001 R8144001 R9663170 R10371000 the three sound tables fit SOUND_TABLES_GZIP_BUDGET_BYTES gzipped", () => {
     const sizes = SOUND_TABLES.map((file) => gzipSync(readFileSync(join(AUDIO, file))).length);
     const total = sizes.reduce((sum, size) => sum + size, 0);
     // Each table holds what it did on `main` before R5188000 or more (90,954 bytes in all then).
@@ -154,11 +154,9 @@ describe("the sound tables' room (R5188001)", () => {
     expect(census(["core-005"], { "core-005": cast }, baseline, rare)).toEqual([
       `core-005: 2 sounds added, below the Rare floor of ${String(CENSUS_SOUND_FLOOR.Rare)}`,
     ]);
-    // Listed, it still owes its cast's effect and its line.
     expect(census(["core-006"], { "core-006": ["cast", "fx:cast"] }, baseline, rare, listed("core-006"))).toEqual([
       "core-006: 1 sounds added, below the cast-only Rare floor of 2",
     ]);
-    // A listed card that sounds on any other hook is refused, whatever it adds.
     expect(census(["core-005"], { "core-005": [...cast, "fx:hit"] }, baseline, rare, listed("core-005"))).toEqual([
       "core-005: listed as cast-only, but it sounds on fx:hit",
     ]);
@@ -173,7 +171,6 @@ describe("the sound tables' room (R5188001)", () => {
       `core-005: listed as cast-only, but its cast holds the Rare floor of ${String(CENSUS_SOUND_FLOOR.Rare)}`,
     ]);
     expect(census(["core-005"], { "core-005": sequence }, baseline, rare)).toEqual([]);
-    // A cast with no effect yet still owes its one.
     expect(census(["core-005"], { "core-005": ["cast", "cast2"] }, baseline, rare, listed("core-005"))).toEqual([
       "core-005: 1 sounds added, below the cast-only Rare floor of 2",
     ]);

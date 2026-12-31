@@ -22,7 +22,7 @@ hands back on every call; a run's `RunState` crosses the same way, as plain JSON
 | `last_board_for`, `seat_played_by` | as the engine's |
 | `combat_forecast(state, seat)` | R3100000: `{ attacks, lethal }`, what each attack `seat` may declare would do (the damage after Armor and Divine Shield, the strike back, whether it kills, whether the attacker lives, whether the shield breaks, a Cleave attack's splash on each neighbour and a Trample attack's overflow onto the hero, R4290000) and whether the attackers that reach the enemy hero finish it, as the board shows it (`jackioh_engine::combat_forecast`); the practice worker asks it of a tutorial lesson's game, and the coach names its attacks by it. |
 | `deal_emote_hand(seed, seat)` | `EmoteId[]`: the seat's hand of eight emotes for that seed, as the server deals it (R1341), for hotseat and practice |
-| `ai_to_act(state, seat)`, `ai_decide(state, seat, options, deadline_ms)` | the AI; `options` is `{ rngSeed, rngCursor, budget? }`, the answer `{ decision, rngCursor }` |
+| `ai_to_act(state, seat)`, `ai_decide(state, seat, options, deadline_ms)` | the AI; `options` is `{ rngSeed, rngCursor, budget?, difficulty? }` (`difficulty`: the strength in Jlore Jlards, R10374003), the answer `{ decision, rngCursor }` |
 | `lethal_hint(state, seat, deadline_ms)` | R2102000: whether `seat` has a sure win this turn by what it can see (`jackioh_ai::lethal_hint`), for the practice AI's lethal hint; a search still running at `deadline_ms` (as `ai_decide`'s) answers no |
 | `build_ai_deck(options)` | `{ deck, rngCursor }`; `options` is `{ rngSeed, rngCursor, size }` and `AiDeckOptions`' own keys, `leanSet` among them (R1370) |
 | `choose_action(state, seat, rng_seed, rng_cursor)` | spec §10.7's random policy, `{ action, rngCursor }` |
@@ -58,7 +58,7 @@ hands back on every call; a run's `RunState` crosses the same way, as plain JSON
 | `assault_fight_report(game, human)` | the `FightOver` a finished fight sends: `{ action }` |
 | `assault_record(record, state)`, `assault_constants()` | the week's record folded with the attempt's progress, and the mode's numbers the screens show |
 | `assault_day_deck(date)` | `string[]`: practice's fresh random deck for a human (R258's draw, `banned: []`), seeded `{day seed}-deck`, no lean (IA5) |
-| `battlegrounds(call)` | #9260: one call of Battlegrounds (`crates/run/src/battlegrounds/call.rs`): a `BgCall` (`{ "step": { "state": …, "entry": … } }`, or `content`, `constants`, `create`, `bots`, `view`, `allReady`, `fight`, `replayCombat`) answered as a `BgAnswer` (`{ "answer": "state", "state": … }`, `{ "answer": "refused", "refusal": … }`, …). The module parses the content once and keeps it; `replayCombat` needs only the fight's input. |
+| `battlegrounds(call)` | #9260: one call of Battlegrounds (`crates/run/src/battlegrounds/call.rs`): a `BgCall` (`{ "step": { "state": …, "entry": … } }`, or `content`, `constants`, `create`, `bots`, `view`, `allReady`, `fight`, `replayCombat`, `puzzleVersion`, `puzzleTurn`, `puzzleVerdict`) answered as a `BgAnswer` (`{ "answer": "state", "state": … }`, `{ "answer": "refused", "refusal": … }`, …). The module parses the content once and keeps it; `replayCombat` needs only the fight's input. |
 
 A binding returns `Err(JsError)`, which JavaScript sees as a thrown `Error` with the engine's message,
 where a JSON argument does not parse or the setup is refused (a deck or handicap `create_game` will

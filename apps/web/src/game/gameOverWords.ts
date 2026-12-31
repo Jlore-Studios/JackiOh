@@ -98,6 +98,10 @@ export function resultReason(
       return outcome === "win"
         ? `You escaped the universe and left ${foe.inline} behind.`
         : `${foe.name} escaped the universe and left you behind.`;
+    case "valor":
+      // §19.5: the most Valor at 100 or more, or at the turn limit.
+      if (outcome === "draw") return "Both players have the same Valor.";
+      return outcome === "win" ? "You have the most Valor." : `${foe.name} has the most Valor.`;
     case "puzzle-submitted":
       // R8352001: a puzzle's stop; its goal, not a winner, says how it went.
       return "The puzzle was submitted.";

@@ -145,7 +145,6 @@ fn r9090000_a_line_that_creates_no_library_card_scores_and_signs_as_before() {
             json!(["core-008"]),
         ),
     ];
-    // A Created card that stood in the library at the root.
     let mut stood = table(json!([SPELL]), 3, LIBRARY, json!([]), json!([]));
     shuffle_in(&mut stood, AI, BONE_STORM);
     boards.push(stood);
@@ -196,7 +195,6 @@ fn r9090000_a_created_card_adds_its_share_of_hand_worth_at_its_draw_chance() {
     let prices = since(&root, AI, 2.0);
     close(term(&after, &prices), whole * 2.0 / size as f64);
 
-    // The chance stops at 1.
     let mut tiny = after.clone();
     tiny.players[AI].library.retain(|card| card.def_id == BONE_STORM);
     close(term(&tiny, &since(&root, AI, made as f64 + 5.0)), whole);
@@ -351,7 +349,7 @@ fn r9090000_a_harmful_card_adds_nothing() {
 fn r9090000_forced_propagation_copies_the_strong_card() {
     let state = table(
         json!([PROPAGATION, WEAK, STRONG]),
-        1,
+        0,
         LIBRARY,
         json!([]),
         json!([]),
@@ -461,7 +459,6 @@ fn r9090000_a_prime_in_a_death_raises_its_price() {
         // Among dearer cards it takes a draw as good as itself.
         close(price(&among(library, "field", STRONG)), 0.0);
     }
-    // From the hand it is spawned first.
     assert!(price(&among(LIBRARY, "hand", WEAK)) > 0.0);
 }
 

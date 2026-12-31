@@ -224,14 +224,14 @@ mod tests {
 
     /// Costs (2) on both faces: played with 2, a 4/4 (Radiant 8/8).
     #[test]
-    fn issue_3951_it_costs_2_and_issue_4440_enters_the_field_with_no_divine_shield_on_both_faces() {
+    fn issue_10343_it_costs_3_and_issue_4440_enters_the_field_with_no_divine_shield_on_both_faces() {
         for (radiant, health) in [(false, 4), (true, 8)] {
             let mut s = scenario(json!({
                 "p1": { "hand": [card_spec(WARDRUM, radiant), FILLER], "library": LIBRARY },
                 "p2": { "hand": [FILLER] },
             }));
-            crate::expect_costs(&mut s, WARDRUM, 2, json!({}));
-            s.state_mut().players.p1.mana.current = 2;
+            crate::expect_costs(&mut s, WARDRUM, 3, json!({}));
+            s.state_mut().players.p1.mana.current = 3;
             s.play(WARDRUM, json!({}));
             s.expect_mana(P1, 0);
             s.expect_stats(WARDRUM, json!({ "attack": health, "health": health, "maxHealth": health }));

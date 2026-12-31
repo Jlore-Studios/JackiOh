@@ -355,7 +355,6 @@ describe("R3729001 the reveal names the opponent and their rank", () => {
     const opponent = await screen.findByTestId(gameBannerTestid.queueFoundOpponent);
     expect(opponent).toHaveTextContent("You face Bo#2, Normal Grape II.");
     expect(opponent.querySelector("bdi.username")).not.toBeNull();
-    // It stands in the notice that says the match was found, and the player is not named.
     expect(screen.getByTestId(gameBannerTestid.queueFound)).toHaveTextContent(`${MATCH_FOUND_STATUS} You face Bo#2, Normal Grape II.`);
     expect(screen.getByTestId(gameBannerTestid.queueFound)).not.toHaveTextContent("Ana");
     expect(server.to("GET", RANKS_PATH)).toHaveLength(1);

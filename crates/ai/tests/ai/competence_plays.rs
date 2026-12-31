@@ -181,7 +181,6 @@ fn a_radiant_airblast_drill_is_played_on_a_thin_hand_and_on_a_full_one_on_either
     }
 }
 
-/// Hard plays it with its extra draw, which the full hand burns, and without.
 #[test]
 fn airblast_drill_is_played_on_hard_with_or_without_the_extra_draw_a_full_hand_burns() {
     for crystals in HARD_CRYSTALS {
@@ -207,7 +206,6 @@ fn airblast_drill_is_played_on_hard_with_or_without_the_extra_draw_a_full_hand_b
     }
 }
 
-/// On a Hard seat, the Vanilla attacks before The Rock tributes it.
 #[test]
 fn a_hard_seat_attacks_with_the_rocks_tribute_before_it_plays_the_rock() {
     let s = scene(

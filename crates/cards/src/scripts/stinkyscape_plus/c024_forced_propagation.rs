@@ -1,9 +1,10 @@
-//! SPEC §8.12 S+ #24 Forced Propagation (R1420, R3535000, R6510000, R767000, R10232007).
-//! Target: any card of your hand, or your own Unit or backrow card on the field (R81, R3557001). Since #10232 a
-//! fused card is copied too, and the copies are whole ones (`ShuffleIntoArgs.exact`): the chosen card's Buffs,
-//! enchantments and cost changes, each Buffed once more by the Radiant face.
-//! `script_before_10232`: a fused card (R179) is not copied. Copies are fresh cards of its definition (`shuffle_into`, R57 riders left out), on its
-//! face, with its printed numbers (R8973000). The Radiant face marks them by the resolution and Buffs each once, silent in the deck (R440).
+//! SPEC §8.12 S+ #24 Forced Propagation (R1420, R3535000, R6510000, R767000, R10232007, R10343006).
+//! Target: any card of your hand, or your own Unit or backrow card on the field (R81, R3557001). The copies are whole
+//! ones, a fused card's too (`ShuffleIntoArgs.exact`): the chosen card's Buffs, enchantments and cost changes, each
+//! Buffed once more by the Radiant face.
+//! Kept: `script_before_10343`, with an Embiggened version; `script_before_10232`, fresh copies with printed numbers
+//! (`shuffle_into`, R57, R8973000), none of a fused card (R179), Buffed by the Radiant face through marks, silent in
+//! the deck (R440).
 
 use std::sync::Arc;
 
@@ -34,7 +35,8 @@ fn cast_mark(ctx: &EffectContext<'_>) -> String {
     format!("{id}@{turn}@{from}", turn = ctx.state.turn, from = ctx.events_from)
 }
 
-fn propagation(radiant: bool) -> Script {
+/// `embiggens`: Embiggened, it shuffled `copy2` in (until #10343).
+fn propagation(radiant: bool, embiggens: bool) -> Script {
     Script {
         targets: vec![TargetDecl::target(
             1,
@@ -48,7 +50,7 @@ fn propagation(radiant: bool) -> Script {
             let Some(chosen) = find_instance(&*ctx.state, instance_id) else {
                 return vec![];
             };
-            let copies = param(&*ctx, if ctx.embiggened { "copy2" } else { "copy" });
+            let copies = param(&*ctx, if embiggens && ctx.embiggened { "copy2" } else { "copy" });
             let mut args = json!({
                 "defId": chosen.def_id,
                 "count": copies,
@@ -112,8 +114,16 @@ fn propagation_before_10232(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: propagation(false),
-        radiant: propagation(true),
+        base: propagation(false, false),
+        radiant: propagation(true, false),
+    }
+}
+
+/// R767000: before #10343, with an Embiggened version.
+pub fn script_before_10343() -> CardScripts {
+    CardScripts {
+        base: propagation(false, true),
+        radiant: propagation(true, true),
     }
 }
 
@@ -183,9 +193,12 @@ pub fn script_v0_6_13c() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::{ID, MARK_KEY, script_before_10232, script_v0_6_13c};
+    use super::{ID, MARK_KEY, script_before_10232, script_before_10343, script_v0_6_13c};
 
     const SEED: &str = "r3557001";
+    /// The declared `copy`, base and Radiant (issue #10343).
+    const COPIES: usize = 15;
+    const RADIANT_COPIES: usize = 30;
     const BODY: &str = "core-019";
     const SPELL: &str = "core-088"; // Twisting Nether: a Spell, never Buffed.
     const PROJECTOR: &str = "stinkyscapeplus-062"; // Overdrive Projector: its Spell Echo aura
@@ -224,6 +237,10 @@ mod tests {
         }))
     }
 
+    fn made(radiant: bool) -> usize {
+        if radiant { RADIANT_COPIES } else { COPIES }
+    }
+
     fn copies(s: &Scenario, def_id: &str) -> Vec<CardInstance> {
         s.state().players[P1].library.iter().filter(|card| card.def_id == def_id).cloned().collect()
     }
@@ -237,7 +254,7 @@ mod tests {
                 "hand": [card_spec(ID, true), FILLER],
                 "field": [BODY],
                 "backrow": [{ "def": PROJECTOR, "faceUp": true }],
-                "library": filler(3),
+                "library": [], // Room for every copy: a deck caps at 60.
                 "mana": 10,
             },
             "p2": idle(),
@@ -261,9 +278,9 @@ mod tests {
             card.buffs = AttackHealth { attack: 3, health: 4 };
             card.granted_keywords.push(json_as(json!({ "kind": "Pierce" })));
             s.play(ID, pick::targets(pick::id(&body)));
-            let made = copies(&s, BODY);
-            assert_eq!(made.len(), 8, "radiant {radiant}");
-            for copy in &made {
+            let shuffled = copies(&s, BODY);
+            assert_eq!(shuffled.len(), made(radiant), "radiant {radiant}");
+            for copy in &shuffled {
                 let AttackHealth { attack, health } = copy.buffs;
                 if radiant {
                     // Each copy's own Buff may raise its stats or lower its cost.
@@ -288,7 +305,7 @@ mod tests {
             }));
             let fused = fused_in_hand(&mut s, &[BODY, SPELL]);
             s.play(ID, pick::targets(pick::id(&fused.id)));
-            assert_eq!(copies(&s, &fused.def_id).len(), 8, "radiant {radiant}");
+            assert_eq!(copies(&s, &fused.def_id).len(), made(radiant), "radiant {radiant}");
             s.expect_in_zone(&fused.id, "hand");
         }
     }
@@ -302,16 +319,16 @@ mod tests {
             s.answer(pick::id(&body));
         }
         let made = copies(&s, BODY);
-        assert_eq!(made.len(), 16, "Echo +1: two resolutions of eight copies");
+        assert_eq!(made.len(), 2 * RADIANT_COPIES, "Echo +1: two resolutions");
         let mut buffed: Vec<String> = collect_events!(s.events(), GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
         buffed.sort();
-        assert_eq!(buffed.len(), 16, "each copy is Buffed once, by the resolution that made it");
+        assert_eq!(buffed.len(), 2 * RADIANT_COPIES, "each copy is Buffed once, by the resolution that made it");
         let mut ids: Vec<String> = made.iter().map(|card| card.id.clone()).collect();
         ids.sort();
         assert_eq!(buffed, ids, "each copy exactly once");
     }
 
-    /// R767000: the v0.6.13c script shares one mark across Echo repeats, so the repeat re-Buffs the first ten.
+    /// R767000: the v0.6.13c script shares one mark across Echo repeats, so the repeat re-Buffs the first ones.
     #[test]
     fn r767000_the_script_kept_for_v0_6_13c_shares_one_mark_across_echo_repeats() {
         crate::under_kept(ID, script_v0_6_13c(), || {
@@ -321,14 +338,14 @@ mod tests {
             while s.state().pending.is_some() {
                 s.answer(pick::id(&body));
             }
-            assert_eq!(copies(&s, BODY).len(), 16, "Echo +1: two resolutions of eight copies");
+            assert_eq!(copies(&s, BODY).len(), 2 * RADIANT_COPIES, "Echo +1: two resolutions");
             let buffed = s.events().iter().filter(|event| event.event_type().as_str() == "upgraded").count();
-            assert_eq!(buffed, 24, "the old mark is shared, so the repeat re-Buffs the first eight");
+            assert_eq!(buffed, 3 * RADIANT_COPIES, "the old mark is shared, so the repeat re-Buffs the first ones");
         });
     }
 
     #[test]
-    fn r3557001_eight_fresh_copies_of_a_field_card_shuffle_into_the_deck() {
+    fn r3557001_fresh_copies_of_a_field_card_shuffle_into_the_deck() {
         before_10232(|| {
         crate::register_all();
         let mut s = board(false);
@@ -336,7 +353,7 @@ mod tests {
         s.card_mut(&body).cost_mod = 2;
         s.play(ID, pick::targets(pick::id(&body)));
         let made = copies(&s, BODY);
-        assert_eq!(made.len(), 8);
+        assert_eq!(made.len(), COPIES);
         assert!(made.iter().all(|card| card.cost_mod == 0 && card.buffs == AttackHealth { attack: 0, health: 0 }));
         assert!(made.iter().all(|card| card.memory.get(MARK_KEY).is_none()));
         s.expect_in_zone(&body, "field");
@@ -349,7 +366,7 @@ mod tests {
         let mut s = board(false);
         let spell = s.card(SPELL).id.clone();
         s.play(ID, pick::targets(pick::id(&spell)));
-        assert_eq!(copies(&s, SPELL).len(), 8);
+        assert_eq!(copies(&s, SPELL).len(), COPIES);
         s.expect_in_zone(&spell, "hand");
     }
 
@@ -402,7 +419,7 @@ mod tests {
             let mut s = both_sides_board(radiant);
             let field_spell = s.backrow(P1, 1).expect("p1's Field Spell").id;
             s.play(ID, pick::targets(pick::id(&field_spell)));
-            assert_eq!(copies(&s, FIELD_SPELL).len(), 8, "radiant {radiant}: eight copies of the Field Spell");
+            assert_eq!(copies(&s, FIELD_SPELL).len(), made(radiant), "radiant {radiant}: of the Field Spell");
             assert_eq!(copies(&s, BODY).len(), 0, "radiant {radiant}");
             assert!(
                 s.pile(P2, "library").iter().all(|card| card.def_id != FIELD_SPELL),
@@ -413,12 +430,28 @@ mod tests {
     }
 
     #[test]
-    fn r3557001_embiggened_it_shuffles_twenty() {
+    fn r10343006_it_has_no_embiggened_version() {
         crate::register_all();
         let mut s = board(false);
         let body = s.unit_at(P1, 1).id;
-        s.play(ID, pick_embiggened(&body));
-        assert_eq!(copies(&s, BODY).len(), 20);
+        s.expect_refused(|s| s.play(ID, pick_embiggened(&body)));
+    }
+
+    /// R767000: until #10343, Embiggened (1), it shuffled `copy2` in.
+    #[test]
+    fn r3557001_r767000_the_script_kept_before_10343_shuffles_copy2_in_embiggened() {
+        let embiggens = |def: &mut CardDef| {
+            def.cost = json_as(json!({ "base": 0, "embiggen": 1 }));
+            def.params.get_or_insert_with(Vec::new).extend(json_as::<Vec<Param>>(json!([
+                { "key": "copy2", "base": 20, "radiant": 20, "better": "up", "step": 5, "min": 1 }
+            ])));
+        };
+        crate::under_kept_as(ID, script_before_10343(), embiggens, || {
+            let mut s = board(false);
+            let body = s.unit_at(P1, 1).id;
+            s.play(ID, pick_embiggened(&body));
+            assert_eq!(copies(&s, BODY).len(), 20);
+        });
     }
 
     #[test]
@@ -428,9 +461,9 @@ mod tests {
         let body = s.unit_at(P1, 1).id;
         s.play(ID, pick::targets(pick::id(&body)));
         let made = copies(&s, BODY);
-        assert_eq!(made.len(), 8);
+        assert_eq!(made.len(), RADIANT_COPIES);
         let buffed = s.events().iter().filter(|event| event.event_type().as_str() == "upgraded").count();
-        assert_eq!(buffed, 8, "one Buff for each copy");
+        assert_eq!(buffed, RADIANT_COPIES, "one Buff for each copy");
         assert_eq!(s.state().players[P1].library.iter().filter(|card| card.def_id == FILLER).count(), 3);
         let original = s.card(&body);
         assert_eq!(original.buffs, AttackHealth { attack: 0, health: 0 }, "the chosen card is not Buffed");
@@ -443,7 +476,7 @@ mod tests {
             "p1": {
                 "hand": [card_spec(ID, true), card_spec(ID, true), FILLER],
                 "field": [BODY],
-                "library": filler(3),
+                "library": [],
                 "mana": 10,
             },
             "p2": idle(),
@@ -451,9 +484,9 @@ mod tests {
         let body = s.unit_at(P1, 1).id;
         s.play(ID, pick::targets(pick::id(&body)));
         s.play(ID, pick::targets(pick::id(&body)));
-        assert_eq!(copies(&s, BODY).len(), 16);
+        assert_eq!(copies(&s, BODY).len(), 2 * RADIANT_COPIES);
         let buffed = s.last_events().iter().filter(|event| event.event_type().as_str() == "upgraded").count();
-        assert_eq!(buffed, 8, "the second cast Buffs its eight copies alone");
+        assert_eq!(buffed, RADIANT_COPIES, "the second cast Buffs its own copies alone");
     }
 
     #[test]

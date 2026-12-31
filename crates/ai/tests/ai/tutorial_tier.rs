@@ -275,7 +275,6 @@ fn not_won(games: &[TierGame]) -> String {
 mod r290_the_tutorial_tier_by_play {
     use super::*;
 
-    /// R290 tierGame seats greedy at a human's resources against the AI at AI_TUTORIAL or Easy, on the same seed, seats alternating
     #[test]
     fn r290_tier_game_seats_greedy_at_a_humans_resources_against_the_ai_at_ai_tutorial_or_easy_on_the_same_seed_seats_alternating()
      {
@@ -435,7 +434,6 @@ mod r290_the_tutorial_tier_by_play {
         );
     }
 
-    /// R290 every game at either tier is clean: nothing rejected or thrown, no fallback, a result, and a replay that matches
     #[test]
     #[ignore = "daily: the tier's 21 games; r290_tier_game_seats_… and the engine's R290 tests hold the rule per pull request"]
     fn r290_every_game_at_either_tier_is_clean_nothing_rejected_or_thrown_no_fallback_a_result_and_a_replay_that_matches()

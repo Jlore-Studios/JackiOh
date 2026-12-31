@@ -44,6 +44,7 @@ fn begun() -> (GameState, (Vec<String>, Vec<String>)) {
         glitch_boards: None,
         sandbox: None,
         deck_marks: None,
+        jlards: None,
         win_rates: None,
         deck_sets: None,
         format: None,

@@ -151,7 +151,6 @@ mod tests {
                 s.end_turn();
 
                 assert_eq!(s.card(FACTORY).counters.plague, None);
-                // Only p2's turn-start draw moves: no curse went in.
                 assert_eq!(s.state().players[P2].library.len(), before - 1);
                 assert!(curses_in(&s, P2).is_empty());
                 assert!(

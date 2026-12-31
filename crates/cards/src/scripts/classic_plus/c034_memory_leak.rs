@@ -505,7 +505,6 @@ mod tests {
                 s.play(DEFENDER, json!({ "zone": 2 }));
                 assert_eq!(locked_of(&s, P2), vec![lane("units", 2)]);
                 s.end_turn();
-                // Two Bone Storms: the first takes the Divine Shield, the second the body.
                 let storms: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id == BONE_STORM).collect();
                 let (first, second) = match (storms.first(), storms.get(1)) {
                     (Some(first), Some(second)) => (first.clone(), second.clone()),

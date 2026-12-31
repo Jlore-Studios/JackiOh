@@ -133,7 +133,6 @@ describe("R399 R511 Echo prints the text it copies", () => {
     const root = within(screen.getByTestId("resolving-opponent")).getByTestId(testid.card("r1"));
     expect(rulesText(root)).toBe("Draw 2.");
     expect(root.querySelector(".card-name")?.textContent).toBe("Echo");
-    // The showcase and the log draw a card the view lists through listedFace.
     const listed = must(listedFace(lookup, view, resolving), "the listed face");
     expect(listed.text.full).toBe("Draw 2.");
     expect(listed.copying).toEqual({ defId: KNOWLEDGE, name: "Book of Knowledge", radiant: false });

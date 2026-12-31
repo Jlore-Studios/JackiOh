@@ -250,7 +250,7 @@ describe("SandSurface taps", () => {
 
   it("#2015 Board hands the opponent's playmat to the field's upper half", () => {
     const loadouts: SeatLoadouts = {
-      p1: { seat: { ...DEFAULT_CARD_COSMETICS }, cards: {} },
+      p1: { seat: { ...DEFAULT_CARD_COSMETICS, table: "table-marble" }, cards: {} },
       p2: { seat: { ...DEFAULT_CARD_COSMETICS, table: "table-astral" }, cards: {} },
     };
     const mounted = render(
@@ -401,7 +401,7 @@ describe("R3348000 every tile answers a press", () => {
 
   it("R3348000 each half answers in its own playmat, the opponent's tile in theirs", () => {
     const loadouts: SeatLoadouts = {
-      p1: { seat: { ...DEFAULT_CARD_COSMETICS }, cards: {} },
+      p1: { seat: { ...DEFAULT_CARD_COSMETICS, table: "table-marble" }, cards: {} },
       p2: { seat: { ...DEFAULT_CARD_COSMETICS, table: "table-astral" }, cards: {} },
     };
     const field = tileBoard({ table: "table-marble", loadouts, legal: [THEIRS, YOURS] });

@@ -205,7 +205,6 @@ mod r3550002_when_frozen_and_freeze_damaged {
         s.expect_stats(thawer.as_str(), json!({ "health": 6 - 2 }));
         apply_now(s.state_mut(), freeze(&thawer));
         s.expect_stats(thawer.as_str(), json!({ "health": 6 }));
-        // A re-freeze answers again.
         apply_now(s.state_mut(), hurt(&thawer, 1));
         apply_now(s.state_mut(), freeze(&thawer));
         s.expect_stats(thawer.as_str(), json!({ "health": 6 }));
@@ -253,7 +252,6 @@ mod r3550003_activate_cooldowns {
             ability_uses_this_turn(s.state(), s.card(cooler.as_str()), "zap"),
             1
         );
-        // Its user's next turn: still cooling down.
         s.end_turn();
         s.end_turn();
         assert!(!lists_activate(s.state(), &cooler));
@@ -261,11 +259,9 @@ mod r3550003_activate_cooldowns {
             |s| s.act(zap(&cooler), P1, "zap"),
             "that ability is cooling down this turn",
         );
-        // The turn after: still out.
         s.end_turn();
         s.end_turn();
         assert!(!lists_activate(s.state(), &cooler));
-        // Then usable again.
         s.end_turn();
         s.end_turn();
         assert!(lists_activate(s.state(), &cooler));
@@ -579,7 +575,6 @@ mod r4064000_a_sides_damage_pool {
         assert_eq!(pools_of(&s, P1), (POOL_SIZE, POOL_SIZE));
         assert_eq!(pools_of(&s, P2), (0, 0));
         s.end_turn();
-        // 3 on the hero leaves 2 this turn; the pool refills at p1's turn.
         s.attack(id_at(&s, P2, 1).as_str(), "hero");
         s.expect_health(P1, HERO_HEALTH);
         assert_eq!(pools_of(&s, P1), (POOL_SIZE - 3, POOL_SIZE));
@@ -696,7 +691,6 @@ mod r3550005_counter_a_ranged_attack_or_an_activate {
             "trapFired, then attackCancelled"
         );
         s.expect_health(P2, HERO_HEALTH);
-        // Budget spent, the second attack lands.
         s.attack(second.as_str(), "hero");
         s.expect_health(P2, HERO_HEALTH - 3);
     }
@@ -823,7 +817,6 @@ mod r3550006_a_kill_deadline {
         );
         let ranger = id_at(&s, P1, 1);
         s.play(PIP, pick::targets(pick::id(&ranger)));
-        // No kill by its controller's next turn: destroyed, 3 The Coins.
         s.end_turn();
         s.end_turn();
         s.end_turn();
@@ -856,7 +849,6 @@ mod r3550007_a_side_snapshot_and_its_restore {
         let bogos = hand_id(&s, P1, BOGOS);
         s.play(bogos.as_str(), json!({ "zone": 2 }));
         let bogos = id_at(&s, P1, 2);
-        // After the Cry, a second Plain: the side no longer matches the snapshot.
         let extra = hand_id(&s, P1, PLAIN);
         s.play(extra.as_str(), json!({ "zone": 3 }));
         apply_now(s.state_mut(), destroy(&bogos));
@@ -902,7 +894,6 @@ mod r3550007_a_side_snapshot_and_its_restore {
         s.play(bogos.as_str(), json!({ "zone": 2 }));
         let bogos = id_at(&s, P1, 2);
         let old = backrow_id(&s, P1, 1);
-        // To hand, out ("a card that is in no pile", per `fresh_face_down_id`), set again.
         let state = s.state_mut();
         let mut trap = find_instance(state, &old).cloned().expect("the Gambit");
         move_to_zone(state, &mut trap, OffFieldZone::Hand, MoveToZoneOptions::default());
@@ -969,9 +960,7 @@ mod r3550003_cooldown_view {
         let slower = backrow_id(&s, P1, 2);
         assert_eq!(cooldown_left(&s, &cooler), None);
         s.act(zap(&cooler), P1, "zap");
-        // A 3-turn cooldown sits out 2: the view shows the turns left.
         assert_eq!(cooldown_left(&s, &cooler), Some(2));
-        // The shipped extra-turn cooldown sits out one turn.
         s.act(slow(&slower), P1, "slow");
         assert_eq!(cooldown_left(&s, &slower), Some(1));
         s.end_turn();
@@ -1016,7 +1005,6 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
         let s = reading("r3550008-options");
         let seen = hand_ids(s.state(), P2);
         assert_eq!(seen.len(), 2);
-        // Its owner sees the opponent's hand as options.
         assert_eq!(option_ids(&s.view(P1)), seen);
         assert!(option_ids(&s.view(P2)).is_empty());
         // Every option is legal for the owner; p2 may only concede.
@@ -1038,7 +1026,6 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
 
     #[test]
     fn r3550008_no_view_tells_which_card_was_chosen() {
-        // Same seed twice: the states differ only in the pick.
         let mut first = reading("r3550008-hidden");
         let mut second = reading("r3550008-hidden");
         let plain = hand_ids(first.state(), P2)[0].clone();
@@ -1077,7 +1064,6 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
         let seen = hand_ids(s.state(), P2);
         s.answer(json!([seen[0].clone()]));
         s.end_turn();
-        // Another seen card first: the base trap is tributed, the play resolves.
         s.play(seen[1].as_str(), json!({ "zone": 1 }));
         s.expect_in_zone(trap.as_str(), "graveyard");
         assert_eq!(id_at(&s, P2, 1), seen[1]);
@@ -1274,7 +1260,6 @@ mod r4589006_a_reset_that_keeps_its_card_standing {
         let lich = id_at(&s, P1, 2);
         let extra = hand_id(&s, P1, PLAIN);
         s.play(extra.as_str(), json!({ "zone": 3 }));
-        // Only the extra leaves: the side still matches.
         let third = id_at(&s, P1, 3);
         apply_now(s.state_mut(), destroy(&third));
         s.end_turn();

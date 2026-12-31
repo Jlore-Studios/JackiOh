@@ -20,6 +20,9 @@ import type {
   UnitView,
 } from "@jackioh/shared";
 
+import type { JlardsSideView } from "../wire/generated/JlardsSideView.ts";
+import type { JlardsView } from "../wire/generated/JlardsView.ts";
+import type { PileView } from "../wire/generated/PileView.ts";
 import type { PracticeResponse, PracticeSnapshot } from "../practice/protocol.ts";
 import type { DuosTeamView } from "../wire/generated/DuosTeamView.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
@@ -353,6 +356,50 @@ export function pendingFor(kind: PromptKind, options: PendingOption[], over: Par
     min: 1,
     max: 1,
     prompt: `Choose (${kind})`,
+    ...over,
+  };
+}
+
+export function jlardsPile(id: string, kind: PileView["kind"], price: number, over: Partial<PileView> = {}): PileView {
+  return { id, kind, defId: id, left: 8, price, radiantPrice: Math.max(price * 2, price + 3), ...over };
+}
+
+export function jlardsSide(over: Partial<JlardsSideView> = {}): JlardsSideView {
+  return { valor: 0, prophet: 0, buys: 1, glory: 0, gloryPaid: 0, bought: [], nextBuy: { discount: 0, toHand: false }, ...over };
+}
+
+/** Jlore Jlards' part of a view (§19.6): a pile of each kind, one of them Locked and one too dear. */
+export function jlardsView(over: Partial<JlardsView> = {}): JlardsView {
+  return {
+    piles: [
+      jlardsPile("jlorejlards-001", "resource", 0),
+      jlardsPile("jlorejlards-004", "resource", 4, { reason: "it costs (4) and you have 2 mana", radiantReason: "it costs (8) and you have 2 mana" }),
+      jlardsPile("jlorejlards-005", "valor", 1, { radiantReason: "it costs (4) and you have 2 mana" }),
+      jlardsPile("jlorejlards-008", "draft", 2, { lockedThrough: 9, reason: "this pile is Locked", radiantReason: "this pile is Locked" }),
+      jlardsPile("jlorejlards-012", "prophet", 4, { left: 2, reason: "it costs 4 Prophet and you have 1", radiantReason: "it costs 8 Prophet and you have 1" }),
+    ],
+    you: jlardsSide({
+      valor: 12,
+      prophet: 1,
+      glory: 1,
+      gloryPaid: 1,
+      deck: [
+        { defId: "jlorejlards-008", radiant: false, zone: "hand", count: 1 },
+        { defId: "jlorejlards-001", radiant: false, zone: "library", count: 4 },
+        { defId: "jlorejlards-001", radiant: false, zone: "graveyard", count: 3 },
+        { defId: "jlorejlards-005", radiant: true, zone: "library", count: 1 },
+      ],
+    }),
+    opponent: jlardsSide({
+      valor: 3,
+      bought: [
+        { defId: "jlorejlards-001", radiant: false, turn: 2 },
+        { defId: "jlorejlards-005", radiant: false, turn: 4 },
+        { defId: "jlorejlards-001", radiant: false, turn: 6 },
+      ],
+    }),
+    goal: 100,
+    thresholds: [10, 30, 60],
     ...over,
   };
 }

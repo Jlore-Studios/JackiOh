@@ -113,7 +113,6 @@ describe("StackSheet", () => {
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    // The back after it opens nothing.
     fireEvent.keyDown(wheel, { key: "ArrowRight" });
     fireEvent.keyDown(wheel, { key: "i" });
     expect(screen.queryByTestId(INSPECT_SHEET)).toBeNull();

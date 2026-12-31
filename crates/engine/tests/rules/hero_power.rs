@@ -673,7 +673,6 @@ mod heroic_power_the_powers_r753_r758 {
         };
         assert!(!param_in_reach(&state, &bare, &decl));
 
-        // Back to Steady Shot: the step counts again; the shot deals it.
         let back = set_memory(&mut state, &card.id, POWER_KEY, json!("burn"));
         assert!(param_in_reach(&state, &back, &decl));
         assert!(lists_shot(&state, &back));
@@ -769,7 +768,6 @@ mod heroic_power_the_powers_r753_r758 {
         assert_eq!(hero_armor_of(&mine, P1), ARMOR_UP_ARMOR);
     }
 
-    /// R5183001: Tank Up's Armor stays, refreshing no more; the card keeps its power, used.
     #[test]
     fn r757_r5183001_tank_up_keeps_its_armor_and_its_power_used_this_turn() {
         let mut state = game("r757-tank-up");

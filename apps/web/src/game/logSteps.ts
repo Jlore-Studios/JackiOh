@@ -4,7 +4,7 @@
 
 import { createContext } from "react";
 
-import type { PlayerView } from "@jackioh/shared";
+import type { GameEvent, PlayerView } from "@jackioh/shared";
 
 import type { FaceModel } from "../cards/index.ts";
 import type { Locale } from "../i18n/i18n.ts";
@@ -14,13 +14,17 @@ import { namedFace } from "./faces.ts";
 import { logLines, type LogLine } from "./logLines.ts";
 import type { KeptLine } from "./useLogHistory.ts";
 
-/** The steps in order, each view with its own step's events and no older ones, and the newest one the log may tell. */
-export type LogSteps = { readonly views: readonly PlayerView[]; readonly at: number };
+/**
+ * The steps in order, each view with its own step's events and no older ones, and the newest one the log may tell. R10354002: `begun`
+ * holds what the board has begun to show of that one, absent once it has shown it all.
+ */
+export type LogSteps = { readonly views: readonly PlayerView[]; readonly at: number; readonly begun?: ReadonlySet<GameEvent> };
 
 export const LogStepsContext = createContext<LogSteps | null>(null);
 
 type Reader = { readonly locale: Locale; readonly mode: BoardMode; readonly catalog: CardLookup | null };
-type Told = Reader & { readonly lines: readonly KeptLine[] };
+/** A line for each event of the step, or null for one the log says nothing of. */
+type Told = Reader & { readonly lines: readonly (KeptLine | null)[] };
 
 /** What each step was told as, to its last reader: a step's lines never change, so an arrival tells its own step alone. */
 const TOLD = new WeakMap<PlayerView, Told>();
@@ -39,17 +43,21 @@ function keptLine(key: string, line: LogLine, view: PlayerView, catalog: CardLoo
   };
 }
 
-function toldStep(view: PlayerView, step: number, { locale, mode, catalog }: Reader): readonly KeptLine[] {
+function toldStep(view: PlayerView, step: number, { locale, mode, catalog }: Reader): readonly (KeptLine | null)[] {
   const before = TOLD.get(view);
   if (before?.locale === locale && before.mode === mode && before.catalog === catalog) return before.lines;
-  const lines = logLines(view, locale, mode).flatMap((line, index) =>
-    line === null ? [] : [keptLine(`${view.viewer}-step-${String(step)}-${String(index)}`, line, view, catalog)],
+  const lines = logLines(view, locale, mode).map((line, index) =>
+    line === null ? null : keptLine(`${view.viewer}-step-${String(step)}-${String(index)}`, line, view, catalog),
   );
   TOLD.set(view, { locale, mode, catalog, lines });
   return lines;
 }
 
-/** Every line of the game down to its step `at`, each in the words of its own step's view. */
-export function toldSteps({ views, at }: LogSteps, reader: Reader): readonly KeptLine[] {
-  return views.slice(0, at + 1).flatMap((view, step) => toldStep(view, step, reader));
+/** Every line of the game down to its step `at`, that one's as far as the board has come, each in the words of its own step's view. */
+export function toldSteps({ views, at, begun }: LogSteps, reader: Reader): readonly KeptLine[] {
+  return views.slice(0, at + 1).flatMap((view, step) => {
+    const lines = toldStep(view, step, reader);
+    const told = step < at || begun === undefined ? lines : lines.slice(0, view.events.findLastIndex((event) => begun.has(event)) + 1);
+    return told.filter((line) => line !== null);
+  });
 }

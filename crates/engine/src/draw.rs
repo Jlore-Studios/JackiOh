@@ -364,6 +364,8 @@ pub enum DrawOutcome {
     Fatigue,
     Token,
     Limited,
+    /// Jlore Jlards (§19.1): no card in the library or the graveyard, so nothing happened.
+    Nothing,
 }
 
 // Draw limits, draw counts and cast on draw (B5 E3, E4, E39)
@@ -473,6 +475,10 @@ pub fn draw_blocked(sink: &mut EngineSink, player: PlayerId) -> bool {
     // R9249020: no draw and no fatigue, unreported.
     if crate::skirmish::is_skirmish(sink.state) {
         return true;
+    }
+    // §19.1: the next turn's hand is dealt whole.
+    if crate::jlards::turn::deals_hand(sink.state, player) {
+        return false;
     }
     let Some(limit) = draw_limit_of(sink.state, player) else {
         return false;
@@ -811,6 +817,11 @@ fn continue_chain(sink: &mut EngineSink, player: PlayerId, owns: bool, before: &
         stop_chain(sink, player, &link);
         return;
     }
+    // §19.1: in Jlore Jlards the card cast took its place among those drawn: no draw in its stead.
+    if crate::jlards::is_jlards(sink.state) {
+        close_chain(sink.state, &link);
+        return;
+    }
     let chain = sink.state.cast_chain.unwrap_or(link.chain);
     draw_one(
         sink,
@@ -829,6 +840,12 @@ pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkO
     // B5 E3, R457: a draw past the limit does not happen.
     if draw_blocked(sink, player) {
         return DrawOutcome::Limited;
+    }
+
+    // §19.1: an empty library takes the graveyard back.
+    let mode = crate::jlards::is_jlards(sink.state);
+    if mode && sink.state.players[player].library.is_empty() {
+        crate::jlards::turn::recycle_library(sink, player);
     }
 
     // R3553002 (S+ #30): the turn's first draw is a Warhero Token card, the library untouched; not in setup
@@ -874,6 +891,10 @@ pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkO
                 add_to_hand(sink, &mut token);
                 return DrawOutcome::Token;
             }
+        }
+        // §19.1: and there is no fatigue.
+        if mode {
+            return DrawOutcome::Nothing;
         }
         // No `drawn`: the damage is what happened (§2.4, R3). R315: `fatigue` shows the empty library before
         // the hit (R1362).

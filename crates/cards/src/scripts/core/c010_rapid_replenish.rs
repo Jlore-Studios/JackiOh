@@ -249,7 +249,6 @@ mod tests {
                 g.play(&in_hand_vanilla, json!({ "zone": zone }));
             }
             let before = g.pile(PlayerId::P1, "library").len();
-            // Three cards were played before it; its Combo 4 needs four.
             g.play("core-010", json!({}));
             let drawn_by_self = before - g.pile(PlayerId::P1, "library").len();
             // /fullsend's Combo draw casts the Hinder (R70) and draws again: at most 3 leave. The Hinder was cast

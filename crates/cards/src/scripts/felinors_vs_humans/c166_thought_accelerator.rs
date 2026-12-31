@@ -63,7 +63,6 @@ mod tests {
             },
             "p2": idle(),
         }));
-        // Played from the hand, the sleeper enters Dormant.
         s.play(SLEEPER, json!({ "zone": 1 }));
         assert!(is_slumbering(&s.unit_at(P1, 1)), "Dormant as it lands");
         s.play(ID, json!({ "zone": 2 }));

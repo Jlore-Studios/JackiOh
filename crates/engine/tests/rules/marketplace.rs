@@ -92,7 +92,7 @@ fn slot_of(state: &GameState, player: PlayerId, offer: i32) -> usize {
 }
 
 fn buy_of(offer: i32) -> ActionBody {
-    ActionBody::MarketBuy { offer }
+    ActionBody::MarketBuy { offer, radiant: None }
 }
 
 fn sell_of(id: &str) -> ActionBody {
@@ -117,7 +117,7 @@ fn buys_listed(state: &GameState, player: PlayerId) -> Vec<i32> {
     legal_actions(state, player)
         .into_iter()
         .filter_map(|action| match action {
-            ActionBody::MarketBuy { offer } => Some(offer),
+            ActionBody::MarketBuy { offer, .. } => Some(offer),
             _ => None,
         })
         .collect()
@@ -169,7 +169,6 @@ fn r1853000_r2250002_the_first_resource_gained_opens_it_and_rolls_each_player_th
     for player in [P1, P2] {
         let own = own_offers(&state, player);
         assert_eq!(own.len() as i32, MARKETPLACE_OFFERS_PER_TURN, "{player:?}");
-        // Each view lists only its own player's offers.
         let shown: Vec<i32> = view_for(&state, player)
             .marketplace
             .expect("both players' views carry it")
@@ -348,7 +347,6 @@ fn r2250002_each_turn_start_rolls_that_player_new_offers_and_leaves_the_others()
     let p1_before = own_offers(&state, P1);
     assert_eq!(p1_before[0].1.bought[P1], 1);
 
-    // p2's turn starts: p2's offers reroll, p1's stay, bought copy and all.
     let p2_before = own_offers(&state, P2);
     start_turn_of(&mut state, P2);
     let p1_kept: Vec<MarketOffer> = own_offers(&state, P1)
@@ -372,7 +370,6 @@ fn r2250002_each_turn_start_rolls_that_player_new_offers_and_leaves_the_others()
         "p2's offers are fresh"
     );
 
-    // p1's turn starts: its old offers go, four fresh unbought ones follow.
     start_turn_of(&mut state, P1);
     let fresh = own_offers(&state, P1);
     assert_eq!(fresh.len() as i32, MARKETPLACE_OFFERS_PER_TURN);
@@ -648,7 +645,6 @@ fn r1853003_r2250002_the_listing_the_refusal_and_the_view_agree() {
 
     refused_everywhere(&state, 99, "no offer 99 at the Marketplace");
     refused_everywhere(&state, -1, "no offer -1 at the Marketplace");
-    // p2's four follow p1's in the list, yet p1 is offered four.
     let past = own_offers(&state, P1).len() as i32;
     refused_everywhere(&state, past, &format!("no offer {past} at the Marketplace"));
 
@@ -783,6 +779,7 @@ fn r1853005_r2250002_a_fixed_lot_is_its_casters_alone_at_a_fixed_price_renewed_e
             buffs: None,
             upgrades: None,
             tuning: None,
+            shop: None,
             glitch: None,
         }
     );
@@ -822,7 +819,6 @@ fn r1853005_r2250002_a_fixed_lot_is_its_casters_alone_at_a_fixed_price_renewed_e
     assert_eq!(offer_view(&state, P1, fixed).map(|view| view.left), Some(1));
     assert!(buys_listed(&state, P1).contains(&fixed));
 
-    // A pool empty in the catalog adds nothing.
     let before = market(&state).offers.len();
     run_effect(
         &mut state,
@@ -1342,7 +1338,6 @@ fn r3047001_a_bought_card_costs_0_in_hand_and_its_printed_cost_again_in_the_grav
     assert_eq!(card.cost_override, None);
     assert_eq!(play_cost(&state, card), 4);
 
-    // A Spell bought is free in hand too.
     let mut state = board("r3047001-spell", "p1", json!({}), json!({}));
     credits(&mut state, P1, 1000);
     let (at, _) = own_offers(&state, P1)
@@ -1468,6 +1463,7 @@ fn r3047002_r7580002_a_roll_draws_the_card_radiant_buffs_each_upgrade_then_the_s
                 buffs: (buffs > 0).then_some(buffs),
                 upgrades,
                 tuning,
+                shop: None,
                 glitch: None,
             }],
             "{seed}"

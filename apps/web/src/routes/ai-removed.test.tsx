@@ -37,7 +37,6 @@ describe("R4037000 /ai is removed", () => {
     expect(footer.querySelector('[href="/ai"]')).toBeNull();
     expect(within(footer).queryByText("How JackiOh uses AI")).toBeNull();
 
-    // The unknown-path title, identical to any other path nothing serves.
     expect(documentTitleFor("/ai")).toBe(documentTitleFor("/nope"));
     expect(documentTitleFor("/ai")).not.toContain("How JackiOh uses AI");
 

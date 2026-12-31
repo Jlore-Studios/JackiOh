@@ -167,7 +167,6 @@ mod tests {
             s.expect_in_zone(victim.as_str(), "graveyard");
             // The forced attack spends its exertion on the opponent's turn (R7167000), though the base face Can't attack.
             assert!(s.card(hunter.as_str()).exertion.attacked, "radiant {radiant}");
-            // Its controller's turn start resets it as ever.
             s.end_turn();
             assert_eq!(s.card(hunter.as_str()).exertion, Exertion::default(), "radiant {radiant}");
         }

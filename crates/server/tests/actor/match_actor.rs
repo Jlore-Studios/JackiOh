@@ -420,6 +420,8 @@ struct Options {
     economy_live: bool,
     /// R1834002: each profile's `cosmetics` group and card picks, which the seat's loadout freezes from.
     account_picks: Vec<(&'static str, Value)>,
+    /// R10043000: a profile's favorites of one kind.
+    favorites: Vec<(&'static str, &'static str, Vec<&'static str>)>,
     card_picks: Vec<(&'static str, Value)>,
     /// R10041000: each profile's saved hand of emotes; it owns every collected one in it.
     emote_hands: Vec<(&'static str, [&'static str; EMOTE_HAND_SIZE])>,
@@ -442,6 +444,7 @@ impl Default for Options {
             blocks: Vec::new(),
             economy_live: false,
             account_picks: Vec::new(),
+            favorites: Vec::new(),
             card_picks: Vec::new(),
             emote_hands: Vec::new(),
             proficiency: Vec::new(),
@@ -571,6 +574,10 @@ async fn harness(options: Options) -> Harness {
         q!(app, blocks_add(blocker, blocked, now()));
     }
     // R1834002: the picks the seats' loadouts freeze from.
+    for (profile_id, kind, ids) in &options.favorites {
+        let ids: Vec<String> = ids.iter().map(|id| (*id).to_string()).collect();
+        q!(app, player_settings_set_favorites(profile_id, kind, &ids, now()));
+    }
     for (profile_id, values) in &options.account_picks {
         save_group(&app, profile_id, "cosmetics", 1, values).await;
     }
@@ -880,7 +887,6 @@ mod m6_t4_the_match_actor {
         send(&h, &h.p1, "same-nonce", body).await;
 
         assert_eq!(acks(&h.p1), vec![first_ack.clone(), first_ack]);
-        // ...and nothing else: no second log row, no second view push.
         assert_eq!(h.rows().await.len(), 1);
         assert_eq!(views(&h.p1).len(), views_after_first);
         assert_eq!(errors(&h.p1), Vec::<Value>::new());
@@ -1235,7 +1241,6 @@ mod m6_t4_the_match_actor {
         let clocks = h.clocks().await;
         assert!(clocks["turnDeadline"].is_null() && clocks["promptDeadline"].is_null());
         assert_eq!(clocks["graceDeadline"], json!({ "p1": null, "p2": null }));
-        // p1's socket is gone, so its view is read off the actor.
         assert!(!h.view(P1).await["result"].is_null());
         assert!(!last_view(&h.p2)["result"].is_null());
 
@@ -1586,8 +1591,9 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
             // R1838000: a Trade; R7760020: a Disenchant; R1853003: a Marketplace buy.
             ActionBody::Trade { instance_id: "c7".to_string() },
             ActionBody::Disenchant { instance_id: "c7".to_string() },
-            ActionBody::MarketBuy { offer: 2 },
+            ActionBody::MarketBuy { offer: 2, radiant: None },
             ActionBody::MarketSell { instance_id: "c9".to_string() },
+            ActionBody::Buy { pile: "jlorejlards-002".to_string(), radiant: Some(true) },
             ActionBody::SetAutoEndTurn { enabled: false },
         ]
     }
@@ -1909,7 +1915,6 @@ mod r643_emotes_through_the_actor_9_5_10_10 {
         let expected: Vec<Value> =
             held.iter().map(|emote| json!({ "type": "emote", "from": "p1", "emote": emote })).collect();
         assert_eq!(relays(&h.p2), expected);
-        // PREMISE: every send landed inside its own gate; none was a silent drop.
         assert_eq!(sent_at.len(), EMOTE_HAND_SIZE);
         // §9.3, R643: no `ActionBody`, so no seq, ack, row or rejected-action entry.
         assert_eq!(client_rows(&h).await, Vec::<Value>::new());
@@ -2714,7 +2719,6 @@ mod m6_t4_acceptance_4_with_the_real_engine_10_8_claude_md_rule_7 {
         let (pool, decks) = real_engine();
         let (p1_deck, p2_deck) = decks.clone();
 
-        // PREMISE: the decks share no id.
         assert_eq!(p1_deck[0], pool[0]);
         assert!(p1_deck.iter().all(|card_id| !p2_deck.contains(card_id)));
 
@@ -2912,7 +2916,6 @@ mod the_concurrent_mulligan_through_the_actor_r265_r266_r268 {
                 &last_view(h.socket(second))["pending"],
                 &json!({ "forYou": true, "choiceId": second_choice }),
             );
-            // The second seat is told only that the other is ready: no `kept` of anyone's.
             assert_eq!(
                 last_view(h.socket(second))["mulligan"],
                 json!({ "youReady": false, "opponentReady": true })
@@ -4099,7 +4102,6 @@ mod the_result_s_views_carry_what_it_paid_each_seat {
         }
         assert_ne!(paid[0], paid[1], "each seat is sent its own, not the other's");
 
-        // A watcher is sent the finished game, and never a seat's pay.
         sleep_settled(SPECTATE_DELAY_MS + SECOND).await;
         let watched = watcher.of_type("view");
         assert!(
@@ -4117,7 +4119,6 @@ mod the_result_s_views_carry_what_it_paid_each_seat {
         assert_eq!(economies(&again1), vec![Some(paid[0].clone())]);
         assert_eq!(economies(&again2), vec![Some(paid[1].clone())]);
 
-        // An actor rebuilt on the finished match paid nothing, so it sends no pay.
         let window_end =
             h.actor.finished_at().expect("the concede finished the match") + REMATCH_OFFER_TTL_MS;
         for client in [&h.p1, &h.p2, &again1, &again2] {
@@ -4213,7 +4214,6 @@ mod r3694000_a_finished_match_lets_its_sockets_go_with_its_window {
         assert!(h.app.matches.has(MATCH_ID));
         assert!(h.p1.is_open() && h.p2.is_open());
 
-        // The test's handle is the last but the registry's: let it go.
         let weak = h.actor.downgrade();
         drop(h.actor);
         settle().await;
@@ -4363,6 +4363,59 @@ mod r1834003_the_loadouts_frames {
         h.idle().await;
         assert_eq!(revived.of_type("loadouts"), vec![frame.clone(), frame]);
         assert_eq!(revived.of_type("cardLoadouts"), vec![own_card.clone(), own_card]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10043000_both_seats_read_the_same_look_after_a_reconnect_and_a_rebuild() {
+        let backs = ["card-back-lacquer", "card-back-starfield", "card-back-wood", "card-back-standard"];
+        let h = harness(Options {
+            account_picks: vec![(
+                "profile-1",
+                json!({ "cardBack": backs[0], "portrait": "portrait-vanilla" }),
+            )],
+            favorites: vec![("profile-1", "cardBack", backs.to_vec())],
+            ..Options::default()
+        })
+        .await;
+        let worn = h.p1.of_type("loadouts");
+        let faces = |socket: &Client| {
+            let frame = socket.of_type("portraits").last().cloned().expect("a portraits frame");
+            (frame["you"].clone(), frame["opponent"].clone())
+        };
+        assert_eq!(h.p2.of_type("loadouts"), worn, "one look, whoever looks");
+        assert!(backs.iter().any(|back| worn[0]["p1"]["cardBack"] == *back), "{worn:?}");
+        assert_eq!(match_row(&h.app, MATCH_ID).await["loadouts"][0]["seat"], worn[0]["p1"]);
+        let mine = faces(&h.p1);
+
+        // Marked again mid-match, without what is worn: a second draw could not bring it back.
+        let rest: Vec<String> = backs
+            .iter()
+            .filter(|back| worn[0]["p1"]["cardBack"] != **back)
+            .map(|back| (*back).to_string())
+            .collect();
+        q!(h.app, player_settings_set_favorites("profile-1", "cardBack", &rest, now()));
+        save_group(&h.app, "profile-1", "cosmetics", 2, &json!({ "cardBack": rest[0] })).await;
+
+        h.p1.drop_transport();
+        h.idle().await;
+        let revived = Client::new();
+        h.actor.attach(P1, revived.socket());
+        h.idle().await;
+        assert_eq!(revived.of_type("loadouts"), worn);
+
+        h.app.matches.stop(MATCH_ID).await;
+        for profile in ["profile-1", "profile-2"] {
+            let socket = Client::new();
+            h.app.matches.attach(&h.app, MATCH_ID, profile, socket.socket()).await.expect("registry.attach");
+            let rebuilt = h.app.matches.actor_for(&h.app, MATCH_ID).await.expect("the actor");
+            settle().await;
+            rebuilt.idle().await;
+            settle().await;
+            assert_eq!(socket.of_type("loadouts"), worn, "{profile} after a rebuild");
+            if profile == "profile-1" {
+                assert_eq!(faces(&socket), mine);
+            }
+        }
     }
 
     /// The row keeps the loadouts, so an actor rebuilt from `(seed, log)` sends the same frames.

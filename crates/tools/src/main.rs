@@ -31,6 +31,7 @@ mod fx_census;
 mod gate;
 mod gate_timing;
 mod golden;
+mod jlards_sim;
 mod json_layout;
 mod languages;
 mod legibility;
@@ -86,7 +87,9 @@ enum Command {
     RunSim(run_sim::Args),
     /// Whole Infinite Assault days with the AI in the player's seat, and how each level goes (#4583).
     AssaultSim(assault_sim::Args),
-    /// `battlegrounds sim`: whole Battlegrounds lobbies of bots, and how each hero, augment, Unit and comp places; `battlegrounds add`: saved runs as one; `battlegrounds daily`: the days battlegrounds.yml has played (#9248, #9955, #9956).
+    /// Whole games of Jlore Jlards between two policies: lengths, win reasons, seats and cards (#10374).
+    JlardsSim(jlards_sim::Args),
+    /// `battlegrounds sim`: whole Battlegrounds lobbies of bots, and how each hero, augment, Unit and comp places; `battlegrounds add`: saved runs as one; `battlegrounds daily`: the days battlegrounds.yml has played (#9248, #9955, #9956); `battlegrounds fuzz`: random-action lobbies with forged refusals among them (#10459).
     Battlegrounds(battlegrounds::Args),
     /// `fx census`: what each card's plays and hooks do on the board, from seeded games, with a suggested motif (#2788).
     Fx(fx_census::Args),
@@ -147,7 +150,7 @@ enum Command {
     /// `puzzle solve <file>`: one turn of a puzzle position searched in full, and the solver's report (§17.4);
     /// `puzzle gen`: generated puzzles and their reports (§17.5).
     Puzzle(puzzle::Args),
-    /// The legibility benchmark's scenarios (#8518): `legibility record`.
+    /// The legibility scenarios: `legibility record` (#8518), `legibility streams` (#8520).
     Legibility(legibility::Args),
     /// `translations [--lang <tag>] [--out <file>] [--prune]`: what each language lacks or has out of date (R9599000).
     Translations(translations::Args),
@@ -161,6 +164,7 @@ fn main() -> ExitCode {
         Command::Carried(args) => carried::run(args),
         Command::RunSim(args) => run_sim::run(args),
         Command::AssaultSim(args) => assault_sim::run(args),
+        Command::JlardsSim(args) => jlards_sim::run(args),
         Command::Battlegrounds(args) => battlegrounds::run(args),
         Command::Fx(args) => fx_census::run(args),
         Command::Replay(args) => replay::run(args),

@@ -467,7 +467,6 @@ describe("#7678 in-match faces load eagerly", () => {
     expect(imgs[1]?.getAttribute("fetchpriority")).toBeNull();
     expect(imgs[1]?.getAttribute("src")).toBe(artUrl("core-019", true, ART_MANIFEST)?.src);
     cleanup();
-    // The list dialog the result chip opens draws the same entries lazily.
     render(<CardListSheet title="Their hand" entries={theirHandEntries(lookup, view, cards)} onClose={vi.fn()} />);
     const lazy = [...screen.getByTestId("inspect-list-sheet").querySelectorAll<HTMLImageElement>("img.cf-art-img")];
     expect(lazy.length).toBeGreaterThan(0);
@@ -517,7 +516,6 @@ describe("#7678 in-match faces load eagerly", () => {
     const plain = render(<CardFace face={face} layout="full" />);
     expect(artOf(plain.container).getAttribute("loading")).toBe("lazy");
     cleanup();
-    // The inspect sheet a log line, notice, lot or revealed hand opens.
     render(<InspectSheet face={face} onClose={vi.fn()} />);
     expect(artOf(screen.getByTestId("inspect-sheet")).getAttribute("loading")).toBe("lazy");
     cleanup();
@@ -525,7 +523,6 @@ describe("#7678 in-match faces load eagerly", () => {
     render(<CardListSheet title="Pile" entries={[{ key: "e1", face }]} onClose={vi.fn()} />);
     expect(artOf(screen.getByTestId("inspect-list-sheet")).getAttribute("loading")).toBe("lazy");
     cleanup();
-    // The hover preview.
     render(<HoverPreview face={face} anchor={{ left: 0, top: 0, width: 10, height: 10 }} />);
     expect(artOf(screen.getByTestId("inspect-hover")).getAttribute("loading")).toBe("lazy");
   });

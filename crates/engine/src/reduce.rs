@@ -331,8 +331,12 @@ pub(crate) fn apply_action(sink: &mut EngineSink<'_>, action: &Action) -> Result
             crate::disenchant::apply_disenchant(sink, action.player_id, instance_id)
         }
         // R1853003: `marketplace.rs` owns the rule and its refusals.
-        ActionBody::MarketBuy { offer } => {
-            crate::marketplace::apply_market_buy(sink, action.player_id, *offer)
+        ActionBody::MarketBuy { offer, radiant } => {
+            crate::marketplace::apply_market_buy(sink, action.player_id, *offer, *radiant == Some(true))
+        }
+        // §19.3: `jlards::shop` owns the rule and its refusals.
+        ActionBody::Buy { pile, radiant } => {
+            crate::jlards::shop::apply_buy(sink, action.player_id, pile, *radiant == Some(true))
         }
         // R4410000: kept so an older client's or log's action reads; always refused.
         ActionBody::MarketSell { .. } => Err(EngineError::new(crate::marketplace::NOTHING_SELLS)),
@@ -1241,8 +1245,26 @@ pub(crate) fn each_legal_action(
     if let Some(market) = &state.marketplace {
         let offered = crate::marketplace::offered_to(market, player).count() as i32;
         for offer in 0..offered {
-            if crate::marketplace::why_market_buy_refused(state, player, offer).is_ok() {
-                visit(ActionBody::MarketBuy { offer })?;
+            // R10343019: a contract's Radiant buy after its plain one.
+            for radiant in [None, Some(true)] {
+                if crate::marketplace::why_market_buy_refused(state, player, offer, radiant.is_some()).is_ok()
+                {
+                    visit(ActionBody::MarketBuy { offer, radiant })?;
+                }
+            }
+        }
+    }
+
+    // §19.3: each pile in the shop's order, then its Radiant copy, that `jlards::shop` passes.
+    if let Some(jlards) = &state.jlards {
+        for pile in &jlards.piles {
+            for radiant in [None, Some(true)] {
+                if crate::jlards::shop::why_buy_refused(state, player, &pile.id, radiant.is_some()).is_ok() {
+                    visit(ActionBody::Buy {
+                        pile: pile.id.clone(),
+                        radiant,
+                    })?;
+                }
             }
         }
     }

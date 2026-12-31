@@ -257,13 +257,13 @@ fn fused_type(defs: &[CardDef], target_def: Option<&CardDef>) -> CardType {
     base
 }
 
-/// R77: "min(sum of the printed costs per R65, 4)", `printed_cost` being R65's reading.
+/// R77: "min(sum of the printed costs per R65, 5)" (R10343000), `printed_cost` being R65's reading.
 fn fused_cost(state: &GameState, ingredients: &[CardInstance]) -> i32 {
     let sum: i32 = ingredients
         .iter()
         .map(|card| crate::mana::printed_cost(state, card))
         .sum();
-    sum.min(FUSE_COST_CAP)
+    sum.min(crate::catalog::standard_cost_cap(FUSE_COST_CAP))
 }
 
 /// The rarest ingredient's rarity, a token's being its printed one; Common for tokens with none.
@@ -1234,6 +1234,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 // R7759003.
                 counts_subdued: flags(|f| f.counts_subdued),
                 counts_launches: flags(|f| f.counts_launches),
+                // A fusion drops `castFromDeckWhen` (R3558007), so this says nothing.
+                deck_cast_from_hand: None,
                 // R9663050.
                 counts_hits: flags(|f| f.counts_hits),
                 counts_summons: flags(|f| f.counts_summons),

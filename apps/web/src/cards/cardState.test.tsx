@@ -543,7 +543,6 @@ describe("R383 Animated: its face prints the Unit it becomes, and a card standin
     );
     const root = screen.getByTestId(testid.card("u1"));
     expect(root.querySelector('[data-keyword-fx="Animated on your turn"]')).not.toBeNull();
-    // The rail leaves the cog to the treatment.
     expect(root.querySelector('.cf-state[data-state="animated"]')).toBeNull();
     const preview = hover(root);
     expect(preview.querySelector('.cf-state[data-state="animated"]')?.getAttribute("data-animated")).toBe("2");
@@ -819,7 +818,6 @@ describe("R1852000 the Starship: a comet badge with its pieces on a Dormant Star
     // The opponent's Dormant Starship shows its pieces too: the memory is public.
     const theirs = screen.getByTestId(testid.card("u3")).querySelector('.cf-state[data-state="starship"]');
     expect(theirs?.textContent).toBe(`${STARSHIP_GLYPH}1`);
-    // A launched Starship wears the launched comet and prints the name it took.
     const launched = screen.getByTestId(testid.card("u4"));
     const comet = launched.querySelector('.cf-state[data-state="starship"]');
     expect(comet?.getAttribute("data-starship")).toBe("launched");
@@ -944,7 +942,6 @@ describe("R1438 a Lucky given to a card in hand rides on its face", () => {
     expect(liveFace(base, card({ defId: BOOK, cost: 1 })).gained).toEqual([]);
     expect(liveFace(radiant, card({ defId: BOOK, radiant: true, cost: 1 })).gained).toEqual([]);
 
-    // On the board the hand card prints the sum after its text.
     renderBoard(handView({ defId: BOOK, radiant: true, cost: 1, keywords: [{ kind: "Lucky", n: 1 }, { kind: "Lucky", n: 1 }] }));
     const line = must(faceOf(handRoot()).querySelector<HTMLElement>(".cf-text-gained"), "the gained keywords");
     expect(line.getAttribute("data-gained")).toBe("Lucky 2");

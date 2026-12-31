@@ -117,6 +117,24 @@ fn vi_fail_match(live: &str, sample: &str) -> Option<Vec<Option<String>>> {
 }
 
 #[test]
+fn fuzz_header_matches_jlards() {
+    let source = triage();
+    let live = live_pattern(&source, "FUZZ_HEADER");
+    assert_eq!(
+        matched_groups(&live, "fuzz-jlards: 2 of 100 seeds failed"),
+        [Some("fuzz-jlards".to_string())],
+    );
+    assert_eq!(
+        matched_groups(&live, "M4 fuzz gate: 3 of 5000 seeds failed"),
+        [Some("M4 fuzz gate".to_string())],
+    );
+    assert_eq!(
+        matched_groups(&live, "fuzz-handicap: 1 of 5000 seeds failed"),
+        [Some("fuzz-handicap".to_string())],
+    );
+}
+
+#[test]
 fn cargo_running_shapes_match_both_producers() {
     let source = triage();
     let running = live_pattern(&source, "RUNNING");

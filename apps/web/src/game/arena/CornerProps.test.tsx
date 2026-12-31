@@ -123,7 +123,6 @@ describe("R3348001 a playmat's corner props", () => {
   });
 
   it("R3348001 a draw under CORNER_RARE_CHANCE from the client's random is the rare outcome, with four chimes", () => {
-    // The goal draw, then the rare draw.
     const draws = [0.5, CORNER_RARE_CHANCE / 2];
     setArenaRandomForTests(() => draws.shift() ?? 0.5);
     render(<CornerProps mat={TAVERN} half="yours" />);

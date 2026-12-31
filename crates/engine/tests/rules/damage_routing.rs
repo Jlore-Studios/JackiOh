@@ -93,7 +93,6 @@ mod r3554005_line_damage {
         let (armored, back) = (id_at(&s, P2, 3), s.backrow(P2, 5).expect("the backrow lancer").id);
         assert_eq!(damage_on(s.state(), &armored), 3, "Pierce went through Armor");
         assert_eq!(damage_on(s.state(), &back), 3);
-        // Both views get `lineDrawn`: positions only.
         for viewer in [P1, P2] {
             assert!(
                 view_for(s.state(), viewer).events.iter().any(|event| matches!(
@@ -125,7 +124,6 @@ mod r3554005_line_damage {
         s.play(LANCER, json!({ "zone": 1 }));
         let pending = s.state().pending.clone().expect("the tile Discover");
         assert_eq!(pending.options.len(), DISCOVER_OPTIONS as usize);
-        // Every option is legal; the AI policy answers it too.
         assert_eq!(
             legal_actions(s.state(), P1)
                 .into_iter()
@@ -291,7 +289,6 @@ mod r3554007_damage_chains {
             json!({}),
         );
         chain(&mut s, "self", "split");
-        // A later summon is in no chain.
         run_effect(
             s.state_mut(),
             effects::summon(json_as(json!({ "defId": PLAIN, "lane": 4 }))),

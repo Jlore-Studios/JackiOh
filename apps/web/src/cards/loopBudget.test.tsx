@@ -319,7 +319,6 @@ describe("R5389000 each host claims what it runs", () => {
     expect(cardLoops(NONE)).toEqual({ cost: 0, look: "" });
     expect(cardLoops({ ...NONE, glow: true })).toEqual({ cost: 1, look: "glow" });
     expect(cardLoops({ ...NONE, aura: true, marks: 1 })).toEqual({ cost: 2 + MARK_MOTE_PHASES + 1, look: "marks:1" });
-    // Brittle's last count draws the aura with no badge.
     expect(cardLoops({ ...NONE, aura: true }).cost).toBe(MOTION_LOOP_COSTS.aura + MARK_MOTE_PHASES);
     expect(cardLoops({ ...NONE, faceDown: "back" }).cost).toBe(2);
     expect(cardLoops({ ...NONE, faceDown: "back", glow: true })).toEqual({ cost: 1, look: "glow" });

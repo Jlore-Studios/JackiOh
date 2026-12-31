@@ -36,6 +36,7 @@ import { countedTestids, glowAttr } from "./glow.ts";
 import { useHoveredHandCard } from "./hoveredHandCard.tsx";
 import LockIcon from "./LockIcon.tsx";
 import { TileAura } from "../fx/aura/TileAura.tsx";
+import { PremoveMarks } from "../jlards/Premoves.tsx";
 import { getLocale, t, useLocale, type Locale } from "../i18n/i18n.ts";
 import { zonePlace } from "./placeWords.ts";
 import { ZoneFrame } from "./ZoneFrame.tsx";
@@ -191,6 +192,7 @@ function Zone(props: ZoneProps): ReactElement {
           pops={props.pops}
         />
       )}
+      {side === "you" && [testId, ...cardsIn(props).map(testid.card)].map((at) => <PremoveMarks key={at} at={at} />)}
     </ZoneFrame>
   );
 }

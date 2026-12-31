@@ -852,10 +852,8 @@ describe("R1483000 a finished view carries jloreCapped, absent while false", () 
     expect(roundOf(h)).toBe(1);
     h.socket().deliver({ type: "view", view: { round: 2 }, legal: [], jloreCapped: true });
     expect(h.client.snapshot().jloreCapped).toBe(true);
-    // The server leaves a false flag off the frame.
     h.socket().deliver({ type: "view", view: { round: 3 }, legal: [] });
     expect(h.client.snapshot().jloreCapped).toBe(false);
-    // A non-boolean flag makes the frame unknown, changing nothing.
     h.socket().deliver({ type: "view", view: { round: 3 }, legal: [], jloreCapped: true });
     h.socket().deliver({ type: "view", view: { round: 4 }, legal: [], jloreCapped: "yes" });
     expect(h.client.snapshot().jloreCapped).toBe(true);
@@ -923,7 +921,6 @@ describe("R3477000 a seat's view carries the forecast of the attacks it is offer
     expect(h.client.snapshot().forecast).toBeNull();
     h.socket().deliver({ type: "view", view: { round: 1 }, legal: [], forecast });
     expect(h.client.snapshot().forecast).toEqual(forecast);
-    // A watcher's frame carries none.
     h.socket().deliver({ type: "view", view: { round: 2 }, legal: [] });
     expect(roundOf(h)).toBe(2);
     expect(h.client.snapshot().forecast).toBeNull();
@@ -1005,7 +1002,6 @@ describe("R3731002 a 2v2's team B people have disconnect graces too", () => {
     // Absent is none: a co-op frame, and a 2v2's with no team B grace running.
     expect(parseDuosFrame(clock({ a1: 3, a2: null, b2: 60 }))).toMatchObject({ graceDeadlines: { a1: 3, a2: null, b1: null, b2: 60 } });
     expect(parseDuosFrame(clock({ a1: null, a2: null }))).toMatchObject({ graceDeadlines: { a1: null, a2: null, b1: null, b2: null } });
-    // One that is not a time is no frame this client knows.
     expect(parseDuosFrame(clock({ a1: null, a2: null, b1: "soon" }))).toBeNull();
     // A seat's snapshot keeps them.
     const h = connected();
@@ -1239,7 +1235,6 @@ describe("R6914000 co-op action sent as the socket drops", () => {
     expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
     expect(h.socket().frames().filter((frame) => frame["type"] === "action")).toEqual([]);
 
-    // A send on the live socket clears it.
     h.client.send({ kind: "concede" });
     expect(h.client.snapshot().error).toBeNull();
   });
@@ -1425,7 +1420,6 @@ describe("R9561000 a co-op move nothing answers", () => {
 
   it("R9561000 a page wake past the silence probes at once while a co-op move waits", () => {
     const h = moved();
-    // A wake within the silence leaves the wait running.
     h.wake();
     expect(hellos(h.socket())).toBe(1);
     expect(h.pending()).toBe(1);

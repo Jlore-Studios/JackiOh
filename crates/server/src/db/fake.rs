@@ -9,7 +9,7 @@
 //! R111 IS A DATABASE TRIGGER, so `profiles_set_status` carries it (SPEC §11 R111). Each store method is a
 //! synchronous free function of the same name, taking the transaction first.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
@@ -28,8 +28,8 @@ use crate::bots::cosmetics::BotCosmetics;
 use crate::config::PersonaName;
 use crate::config::{
     CODE_ATTEMPT_WINDOW_SECONDS, CODE_ATTEMPTS_PER_IP_PER_HOUR, CODE_ATTEMPTS_PER_PROFILE_PER_HOUR,
-    MIN_ACCOUNT_AGE_YEARS, RATING_DEVIATION_START, RATING_START, RATING_VOLATILITY_START, STARTER_CARDS,
-    TERMS_VERSION, USERNAME_DEFAULT_BASE,
+    DEVICE_USERNAME_BASE, MIN_ACCOUNT_AGE_YEARS, RATING_DEVIATION_START, RATING_START,
+    RATING_VOLATILITY_START, STARTER_CARDS, TERMS_VERSION, USERNAME_DEFAULT_BASE,
 };
 use crate::db::store::{
     ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CardRowsByKey,
@@ -52,7 +52,7 @@ use crate::ranked::board::counts;
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::{Ladder, PlacedCounts, SeasonRank};
 use crate::ranked::season::{ResetChange, ResetPlayer};
-use crate::username::username_key;
+use crate::username::{handle_key, username_key};
 
 // The tables
 
@@ -220,6 +220,8 @@ pub struct FakeTables {
     pub runs: crate::runs::RunTables,
     /// R8356000: migration 0124's puzzles, attempts and players; store methods in `crate::puzzles::store`.
     pub puzzles: crate::puzzles::store::PuzzleTables,
+    /// R10417000: `public.device_accounts`; store methods in `crate::device_accounts::store`.
+    pub device_accounts: Vec<crate::device_accounts::store::DeviceAccount>,
     /// SPEC §9.14: `public.bot_tokens`; store methods in `crate::bot_api::store`.
     pub bot_tokens: Vec<crate::bot_api::store::BotToken>,
     /// What Postgres keeps as each ledger row's `bot_token_id`: rows a token's transactions wrote.
@@ -452,21 +454,24 @@ impl FakeData {
             .get("status")
             .map(|value| serde_json::from_value::<ProfileStatus>(value.clone()).expect("a profile status"))
             .unwrap_or(ProfileStatus::Active);
+        let kind = input
+            .get("kind")
+            .map(|value| serde_json::from_value::<ProfileKind>(value.clone()).expect("a profile kind"))
+            .unwrap_or_default();
         let (username_base, key, tag) = match text("username") {
             Some(base) => {
-                let key = username_key(&base);
+                let key = match base.split_once(" @") {
+                    Some((_, handle)) => handle_key(handle),
+                    None => username_key(&base),
+                };
                 let tag = match input.get("usernameTag").and_then(Value::as_i64) {
                     Some(tag) => Some(tag),
                     None => username_tag_for(&self.tables.profiles, &id, &key),
                 };
                 (base, key, tag)
             }
-            None => default_username(&self.tables.profiles),
+            None => default_username(&self.tables.profiles, kind),
         };
-        let kind = input
-            .get("kind")
-            .map(|value| serde_json::from_value::<ProfileKind>(value.clone()).expect("a profile kind"))
-            .unwrap_or_default();
         let profile = Profile {
             id: id.clone(),
             kind,
@@ -487,6 +492,9 @@ impl FakeData {
             random_rating: number("randomRating").unwrap_or(RATING_START),
             random_rating_deviation: number("randomRatingDeviation").unwrap_or(RATING_DEVIATION_START),
             random_rating_volatility: number("randomRatingVolatility").unwrap_or(RATING_VOLATILITY_START),
+            jlards_rating: number("jlardsRating").unwrap_or(RATING_START),
+            jlards_rating_deviation: number("jlardsRatingDeviation").unwrap_or(RATING_DEVIATION_START),
+            jlards_rating_volatility: number("jlardsRatingVolatility").unwrap_or(RATING_VOLATILITY_START),
             in_match_id: text("inMatchId"),
             created_at: input.get("createdAt").and_then(Value::as_i64).unwrap_or(0),
             picture: text("picture"),
@@ -790,10 +798,15 @@ fn username_tag_for(profiles: &[Profile], profile_id: &str, key: &str) -> Option
 }
 
 /// R1434: a new account's lowest free `Player#n`, as `app.assign_default_username`; not in `profiles` yet.
-fn default_username(profiles: &[Profile]) -> (String, String, Option<i64>) {
-    let key = username_key(USERNAME_DEFAULT_BASE);
+/// R10417000: a device account's `Guest#n`.
+fn default_username(profiles: &[Profile], kind: ProfileKind) -> (String, String, Option<i64>) {
+    let base = match kind {
+        ProfileKind::Device => DEVICE_USERNAME_BASE,
+        ProfileKind::Human | ProfileKind::Bot => USERNAME_DEFAULT_BASE,
+    };
+    let key = username_key(base);
     let tag = lowest_free_tag(profiles, "", &key);
-    (USERNAME_DEFAULT_BASE.to_string(), key, Some(tag))
+    (base.to_string(), key, Some(tag))
 }
 
 fn collection_row<'t>(
@@ -966,32 +979,50 @@ pub fn profiles_create(f: &mut FakeTx<'_>, input: &ProfileCreateInput) -> Result
     }
     // §9.4: an account exists once auth says so, pending until it redeems a code (`resolve_caller`).
     let n = f.guard.next_profile;
-    let (username_base, key, tag) = default_username(&f.tables().profiles);
     let profile = Profile {
-        id: format!("profile-{n}"),
-        kind: ProfileKind::Human,
         user_id: input.user_id.clone(),
         email: input.email.clone(),
+        ..new_profile(
+            f,
+            &format!("profile-{n}"),
+            ProfileKind::Human,
+            input.rating,
+            input.at,
+        )
+    };
+    f.guard.next_profile += 1;
+    f.tables().profiles.push(profile.clone());
+    Ok(profile)
+}
+
+/// A new account's row, not yet in the table: pending, named, with no email.
+pub(crate) fn new_profile(f: &mut FakeTx<'_>, id: &str, kind: ProfileKind, rating: f64, at: i64) -> Profile {
+    let (username_base, key, tag) = default_username(&f.tables().profiles, kind);
+    Profile {
+        id: id.to_string(),
+        kind,
+        user_id: id.to_string(),
+        email: String::new(),
         username_base,
         username_key: key,
         username_tag: tag,
         username_changed_at: None,
         username_prompted: false,
         status: ProfileStatus::Pending,
-        rating: input.rating,
+        rating,
         rating_deviation: RATING_DEVIATION_START,
         rating_volatility: RATING_VOLATILITY_START,
-        random_rating: input.rating,
+        random_rating: rating,
         random_rating_deviation: RATING_DEVIATION_START,
         random_rating_volatility: RATING_VOLATILITY_START,
+        jlards_rating: rating,
+        jlards_rating_deviation: RATING_DEVIATION_START,
+        jlards_rating_volatility: RATING_VOLATILITY_START,
         in_match_id: None,
-        created_at: input.at,
+        created_at: at,
         picture: None,
         frame: None,
-    };
-    f.guard.next_profile += 1;
-    f.tables().profiles.push(profile.clone());
-    Ok(profile)
+    }
 }
 
 pub fn profiles_set_face(f: &mut FakeTx<'_>, profile_id: &str, patch: &FacePatch) -> Result<(), StoreError> {
@@ -1062,6 +1093,11 @@ fn set_glicko_on(row: &mut Profile, ladder: Ladder, glicko: &Glicko) {
             row.random_rating = glicko.rating;
             row.random_rating_deviation = glicko.deviation;
             row.random_rating_volatility = glicko.volatility;
+        }
+        Ladder::Jlards => {
+            row.jlards_rating = glicko.rating;
+            row.jlards_rating_deviation = glicko.deviation;
+            row.jlards_rating_volatility = glicko.volatility;
         }
     }
 }
@@ -1427,14 +1463,14 @@ pub fn matches_create(f: &mut FakeTx<'_>, row: &MatchRow) -> Result<(), StoreErr
 }
 
 /// R1834006: as `Tx::matches_loadout_samples` (ties on id), without bots', tokens' (R8803000) or deleted
-/// accounts' seats.
+/// accounts' seats, or a Jlore Jlards game's (R10375002).
 pub fn matches_loadout_samples(f: &mut FakeTx<'_>, since: i64) -> Result<Vec<LoadoutSample>, StoreError> {
     call(f, "matches.loadoutSamples")?;
     let tables = f.tables();
     let mut matches: Vec<&MatchRow> = tables
         .matches
         .iter()
-        .filter(|row| row.created_at >= since && row.loadouts.is_some())
+        .filter(|row| row.created_at >= since && row.loadouts.is_some() && row.jlards_edition.is_none())
         .collect();
     matches.sort_by(|a, b| a.created_at.cmp(&b.created_at).then_with(|| a.id.cmp(&b.id)));
     let mut samples = Vec::new();
@@ -2818,6 +2854,7 @@ pub fn merge_player_settings_row(
     Some(PlayerSettingsRow {
         profile_id: input.profile_id.clone(),
         groups,
+        favorites: existing.map(|row| row.favorites.clone()).unwrap_or_default(),
     })
 }
 
@@ -2865,6 +2902,30 @@ pub fn player_settings_merge(
         Some(i) => rows[i] = merged.clone(),
     }
     Ok(PlayerSettingsMergeOutcome::Merged { settings: merged })
+}
+
+pub fn player_settings_set_favorites(
+    f: &mut FakeTx<'_>,
+    profile_id: &str,
+    kind: &str,
+    ids: &[String],
+    _at: i64,
+) -> Result<(), StoreError> {
+    call(f, "playerSettings.setFavorites")?;
+    let rows = &mut f.tables().player_settings;
+    let at = match rows.iter().position(|row| row.profile_id == profile_id) {
+        Some(at) => at,
+        None => {
+            rows.push(PlayerSettingsRow {
+                profile_id: profile_id.to_owned(),
+                groups: IndexMap::new(),
+                favorites: BTreeMap::new(),
+            });
+            rows.len() - 1
+        }
+    };
+    rows[at].favorites.insert(kind.to_owned(), ids.to_vec());
+    Ok(())
 }
 
 // Last boards (R417, R565)
@@ -3137,6 +3198,7 @@ pub fn game_records_unfiled(
         .filter(|row| {
             row.status == MatchStatus::Finished
                 && row.final_hash.is_some()
+                && row.jlards_edition.is_none()
                 && row
                     .finished_at
                     .is_some_and(|at| ended_after <= at && at < ended_before)
@@ -3756,6 +3818,7 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     if keep_only(&mut tables.profiles, |row| row.id != profile_id) == 0 {
         return false;
     }
+    keep_only(&mut tables.device_accounts, |row| row.profile_id != profile_id);
     // A bot's row too.
     keep_only(&mut tables.ladder_bots, |row| row.profile_id != profile_id);
     let tokens: Vec<String> = tables
@@ -4140,7 +4203,12 @@ pub fn ranked_ranks_of(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<Seaso
         .filter(|row| row.profile_id == profile_id)
         .cloned()
         .collect();
-    rows.sort_by_key(|a| (started(&a.season_id), a.format == Ladder::Random));
+    rows.sort_by_key(|a| {
+        (
+            started(&a.season_id),
+            Ladder::ALL.iter().position(|ladder| *ladder == a.format),
+        )
+    });
     Ok(rows)
 }
 
@@ -4256,6 +4324,7 @@ fn bot_rows(f: &mut FakeTx<'_>, wanted: impl Fn(&str) -> bool) -> Vec<BotRow> {
                 retired_at: bot.retired_at,
                 rating: rating(Ladder::Constructed),
                 random_rating: rating(Ladder::Random),
+                jlards_rating: rating(Ladder::Jlards),
                 in_match_id: profile.in_match_id.clone(),
                 grinding: bot.grinding,
                 grind_wins: bot.grind_wins,
@@ -4310,7 +4379,7 @@ pub fn bots_create(f: &mut FakeTx<'_>, bot: &NewBot) -> Result<(), StoreError> {
             bot.profile_id
         )));
     }
-    let (username_base, key, tag) = default_username(&tables.profiles);
+    let (username_base, key, tag) = default_username(&tables.profiles, ProfileKind::Bot);
     tables.profiles.push(Profile {
         id: bot.profile_id.clone(),
         kind: ProfileKind::Bot,
@@ -4328,6 +4397,9 @@ pub fn bots_create(f: &mut FakeTx<'_>, bot: &NewBot) -> Result<(), StoreError> {
         random_rating: RATING_START,
         random_rating_deviation: RATING_DEVIATION_START,
         random_rating_volatility: RATING_VOLATILITY_START,
+        jlards_rating: RATING_START,
+        jlards_rating_deviation: RATING_DEVIATION_START,
+        jlards_rating_volatility: RATING_VOLATILITY_START,
         in_match_id: None,
         created_at: bot.created_at,
         picture: None,
@@ -4349,7 +4421,7 @@ pub fn bots_create(f: &mut FakeTx<'_>, bot: &NewBot) -> Result<(), StoreError> {
         grind_wins: 0,
         cosmetics: None,
     });
-    // R2778000: the seed rating on both ladders.
+    // R2778000: the seed rating on every ladder.
     for ladder in Ladder::ALL {
         let rating = BotRating {
             bot_id: bot.profile_id.clone(),
@@ -5681,7 +5753,7 @@ fn is_daily_match(tables: &FakeTables, match_id: &str) -> bool {
 fn check_daily_mode(table: &str, mode: QueueMode) -> Result<(), StoreError> {
     match mode {
         QueueMode::Bo1 | QueueMode::Random => Ok(()),
-        QueueMode::Bo3 => Err(StoreError::from(format!("{table}_mode_check: {mode}"))),
+        QueueMode::Bo3 | QueueMode::Jlards => Err(StoreError::from(format!("{table}_mode_check: {mode}"))),
     }
 }
 

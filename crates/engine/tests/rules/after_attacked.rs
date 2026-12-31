@@ -80,13 +80,11 @@ mod script_after_attacked {
         let mut state = playing("dc-attacked-cleave");
         let striker = put_at(&mut state, &cleave_veteran.id, slot(P1, Row::Units, 2));
         let middle = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 2));
-        // Splashed by the Cleave, never attacked.
         put_at(&mut state, &defender.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": middle.id, "playerId": "p1"
         })));
-        // A splash is damage, not an attack: no hook.
         assert!(
             notes(game.state())
                 .iter()

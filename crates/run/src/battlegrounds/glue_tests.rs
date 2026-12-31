@@ -135,8 +135,8 @@ fn r9965003_a_unit_eats_from_the_shop_and_gains_what_it_ate() {
     lobby.with(|table| table.fire(0, BgTrigger::ShopEnd, None));
     let shown: Vec<u32> = lobby.seat(0).shop.units.iter().map(|card| card.uid).collect();
     assert_eq!(shown, [kept], "{meal} is eaten");
-    // The Ogre is a 4/5, and the eater is a Beast that hears its own meal.
-    assert_eq!(lobby.stats(0, whelp), (own.0 + 5, own.1 + 6));
+    // The Ogre is a 4/6, and the eater is a Beast that hears its own meal.
+    assert_eq!(lobby.stats(0, whelp), (own.0 + 5, own.1 + 7));
     assert_eq!(lobby.stats(0, scarab), (other.0 + 1, other.1 + 1));
     let before = lobby.stats(0, whelp);
     lobby.with(|table| table.fire(0, BgTrigger::ShopEnd, None));
@@ -146,7 +146,7 @@ fn r9965003_a_unit_eats_from_the_shop_and_gains_what_it_ate() {
     lobby.show(0, STEVEN);
     cast(&mut lobby, Some(scarab), json!([{ "type": "eatInShop" }]));
     let after = lobby.stats(0, scarab);
-    assert_eq!(after, (other.0 + 1 + 4 + 1, other.1 + 1 + 2 + 1));
+    assert_eq!(after, (other.0 + 1 + 4 + 1, other.1 + 1 + 3 + 1));
     let cube = lobby.field(0, "bg-carnivorous-cube", 3);
     lobby
         .with(|table| table.run(0, &Source::Unit(cube), BgTrigger::Cry, Some(scarab), None))

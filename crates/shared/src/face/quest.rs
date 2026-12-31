@@ -566,7 +566,6 @@ mod tests {
         assert_eq!(printed(&staged(TWO_STAGES), Some(&quest)), "Quest complete");
     }
 
-    /// R277, R386: a mark and a tuned number move with their words into the printed stage.
     #[test]
     fn r277_r386_marks_and_tuned_numbers_move_with_their_words() {
         let text = Text {

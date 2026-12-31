@@ -238,6 +238,7 @@ fn play_unless(
                         rng_seed: format!("{seed}:human"),
                         rng_cursor: human_cursor,
                         clock_ms: 0,
+                        difficulty: None,
                     };
                     let moved = host.decide(&ask, AI_BUDGET);
                     human_cursor = moved.rng_cursor;
@@ -460,6 +461,51 @@ async fn a_game_on_a_list_of_cards_pays_too() {
     let (log, _, _) = play(&seed, &setup, Human::Concede);
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
     assert_eq!(claim(&app, &token, &seed, "loss", &log).await, first_paid(JLORE_PRACTICE_LOSS, xp, false));
+}
+
+#[tokio::test]
+async fn r10376000_a_jlards_game_pays_as_a_random_deck_does_and_keeps_no_board() {
+    let (app, token) = authed().await;
+    let body = api_expect(
+        201,
+        &app,
+        "POST",
+        "/api/practice/seeds",
+        &token,
+        json!({
+            "difficulty": "hard", "humanSeat": "p2", "deck": { "kind": "jlards" }, "catalog": catalog_version(),
+        }),
+    )
+    .await;
+    assert_eq!(body["lastBoard"], json!([]));
+    let seed = body["seed"].as_str().expect("a seed").to_string();
+    let setup = kept_setup(&app, &seed).await;
+    assert_eq!(setup.deck, PracticeDeck::Jlards);
+    let (log, _, _) = play(&seed, &setup, Human::Concede);
+    let xp = game_xp(GameMode::Practice, human_actions(&log), false);
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, first_paid(JLORE_PRACTICE_LOSS, xp, false));
+    assert_eq!(store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)), None);
+}
+
+#[tokio::test]
+async fn r10376000_a_server_issues_a_seed_for_the_mode_only_where_its_switch_is_on() {
+    for open in [false, true] {
+        let mut switched = test_app().await;
+        let env = &mut Arc::get_mut(&mut switched).expect("the test app has no second handle yet").env;
+        (env.e2e, env.jlards) = (false, open);
+        let (app, token) = authed_with(switched).await;
+        let mut ask = json!({
+            "difficulty": "hard", "humanSeat": "p1", "deck": { "kind": "jlards" }, "catalog": catalog_version(),
+        });
+        if open {
+            api_expect(201, &app, "POST", "/api/practice/seeds", &token, ask).await;
+            continue;
+        }
+        let refused = api_expect(409, &app, "POST", "/api/practice/seeds", &token, ask.clone()).await;
+        assert_eq!(refused["error"]["message"], json!("Jlore Jlards is closed right now."));
+        ask["deck"] = json!({ "kind": "random", "lean": null });
+        api_expect(201, &app, "POST", "/api/practice/seeds", &token, ask).await;
+    }
 }
 
 #[tokio::test]
@@ -1475,7 +1521,6 @@ async fn r1688000_r2422000_a_pay_the_store_never_takes_answers_an_error_and_the_
     assert_eq!(held.claim, Some(PracticeClaim { result: ClaimedResult::Loss, log: log.clone() }));
     assert_eq!(held.settled, None);
 
-    // Inside the grace the sweep leaves the claim alone; past it, one sweep pays it.
     assert_eq!(sweep(&app).await, Swept::default());
     assert_unpaid(&app).await;
     age_claim(&app, &seed).await;
@@ -1486,7 +1531,6 @@ async fn r1688000_r2422000_a_pay_the_store_never_takes_answers_an_error_and_the_
     assert_eq!(held.settled.map(|settled| settled.outcome), Some(PracticeOutcome::Paid));
     assert_eq!(held.claim, None, "a settled claim's log goes");
     assert_eq!(store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)), None);
-    // A second sweep pays nothing, and the seed stays claimed.
     assert_eq!(sweep(&app).await, Swept::default());
     assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
     // R9566000: the claim sent again answers what the sweep paid.
@@ -1692,7 +1736,6 @@ async fn r9566000_a_resend_waits_for_the_settle_still_running() {
     while *app.practice_settles.borrow() < 1 {
         tokio::task::yield_now().await;
     }
-    // The first caller gave up; its settle goes on.
     first.abort();
     let again = [send(), send()];
     tokio::time::sleep(Duration::from_millis(100)).await;
@@ -1720,7 +1763,6 @@ async fn r9566000_a_resend_after_every_pay_try_failed_pays_once_and_answers_it()
     fake_ref(&app).lock().await.on_call = None;
     assert_unpaid(&app).await;
 
-    // Settled from the claim kept with the seed, not from the one resent.
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
     let paid = first_paid(JLORE_PRACTICE_LOSS, xp, false);
     assert_eq!(claim(&app, &token, &seed, "win", &[]).await, paid);

@@ -56,7 +56,7 @@ use crate::duos::replay::{DuosOpened, open_match};
 use crate::economy::news::post_problems;
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::Ladder;
-use crate::username::{parse_username, username_key};
+use crate::username::{handle_key, is_named_by_login, parse_username, username_key};
 
 /// Hex digits of a fresh UUID a post's id carries after its prefix (48 bits); the table's key refuses a
 /// clash.
@@ -123,7 +123,7 @@ fn ladder_in(body: &Value) -> Result<Ladder, ApiError> {
     body.get("ladder")
         .and_then(Value::as_str)
         .and_then(Ladder::from_literal)
-        .ok_or_else(|| bad_request("\"ladder\" must be \"constructed\" or \"random\""))
+        .ok_or_else(|| bad_request("\"ladder\" must be \"constructed\", \"random\" or \"jlards\""))
 }
 
 async fn own_profile(tx: &mut Tx<'_>, profile_id: &str) -> Result<Profile, ApiError> {
@@ -262,8 +262,8 @@ pub async fn post_reset_rating(app: &Arc<App>, req: Req) -> ApiResult {
 
 // ---- The whole ladder (R3074002) ----
 
-/// `GET /api/admin/leaderboard?ladder=` (`constructed`, the default, or `random`): every row this season,
-/// each marked person or bot.
+/// `GET /api/admin/leaderboard?ladder=` (`constructed`, the default, `random` or `jlards`): every row this
+/// season, each marked person or bot.
 pub async fn get_leaderboard(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let ladder = Ladder::parse(req.query.get("ladder").map(String::as_str));
@@ -947,6 +947,7 @@ fn player_view(profile: &Profile, last_seen_at: Option<i64>) -> Value {
         "rating": {
             "constructed": glicko_view(&profile.glicko(Ladder::Constructed)),
             "random": glicko_view(&profile.glicko(Ladder::Random)),
+            "jlards": glicko_view(&profile.glicko(Ladder::Jlards)),
         },
         "banned": profile.status == ProfileStatus::Banned,
     })
@@ -960,7 +961,16 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
     let at = now_ms();
     let mut tx = app.db.begin(Some(&profile.id)).await?;
     let mut found: Vec<Profile> = match &search {
-        NameSearch::Prefix(key) => tx.profiles_search_username(key, ADMIN_PLAYERS_PAGE + 1).await?,
+        // R10222006: the players of the Jlore Studios login first, by handle.
+        NameSearch::Prefix(key) => {
+            let mut found = tx
+                .profiles_search_username(&handle_key(key), ADMIN_PLAYERS_PAGE + 1)
+                .await?;
+            if !is_named_by_login(key) {
+                found.extend(tx.profiles_search_username(key, ADMIN_PLAYERS_PAGE + 1).await?);
+            }
+            found
+        }
         NameSearch::Exact(key, tag) => tx
             .profiles_get_by_username(key, Some(*tag))
             .await?
@@ -1027,6 +1037,7 @@ fn player_match_view(row: &ReplayListRow, profile_id: &str, opponents: &IndexMap
             "kind": found.map(|found| match found.kind {
                 ProfileKind::Bot => "bot",
                 ProfileKind::Human => "person",
+                ProfileKind::Device => "device",
             }),
         },
         "result": result_for(&row.result, profile_id),

@@ -110,7 +110,13 @@ function readLogUntil(
       $log.scrollTop(top);
     });
     cy.get(ts(gameTestid.log)).should(($log) => {
-      const view = ($log[0] as HTMLElement).getBoundingClientRect();
+      const list = $log[0] as HTMLElement;
+      // #10362: a line that lands before the page hears of the scroll puts the log back on its end, and the
+      // read would start there. Scroll again, and let the next try look.
+      const past = list.scrollTop - top;
+      if (past > LOG_ROW_ESTIMATE_PX) list.scrollTop = top;
+      expect(past, `how far past ${String(top)} px the log stands`).to.be.at.most(LOG_ROW_ESTIMATE_PX);
+      const view = list.getBoundingClientRect();
       // The list's padding and a turn's divider may meet the view's top, but no unmounted head may: a
       // row must reach to within one estimated row of it, or a window not yet moved there is read
       // (#7619: a deal whose first turns the stale window left out).

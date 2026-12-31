@@ -82,7 +82,6 @@ mod tests {
         fn r4586004_a_warded_face_down_card_survives_the_enemys_destroy() {
             let mut s = standing(false, "engine-ward");
             let figment = figments(&s)[0].id.clone();
-            // p2's destroy passes over it; p1's own destroy still lands.
             let theirs = s.hand(P2).iter().find(|card| card.def_id == JAMMED).expect("p2's Jammed").id.clone();
             s.play(&theirs, pick::targets(pick::id(&figment)));
             s.expect_in_zone(&figment, "field");

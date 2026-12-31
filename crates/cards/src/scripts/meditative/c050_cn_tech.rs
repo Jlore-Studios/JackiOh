@@ -298,8 +298,6 @@ mod tests {
             jackioh_engine::with_shipped(Some(shipped), || {
                 let s = casting("cn-tech-v0-4-0", false);
                 assert_eq!(s.state().win_rates, None, "a game recorded before #3049");
-                // Lunar Eclipse leads v0.4.0's table at 33/48; by the bound Fig of Life's 92/146 would, so this tells
-                // the rankings apart.
                 assert_eq!(
                     leader_of(shipped.win_rates(), WinRateRanking::Bound, &[TECH]).as_deref(),
                     Some("core-047")

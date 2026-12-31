@@ -24,7 +24,8 @@ import { awaitsYou, installDevHandle, pollWhileVisible, remainingMs, viewDerived
 import { readPlayLean } from "../game/playLean.ts";
 import { useScreenAwake } from "../game/screenAwake.ts";
 import { useRopeBuzz } from "../haptics/ropeBuzz.ts";
-import { formatNumber, formatSeconds, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { minuteSecondText } from "../game/countWords.ts";
 import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { BackLayer } from "../net/backLayers.ts";
 import { getDuosAgain, offerDuosAgain, type DuosAgainStatus } from "../net/duos.ts";
@@ -121,7 +122,7 @@ function RoundClock({ clock }: { clock: DuosClockReading | null }): ReactElement
       title={t("Time left in this round")}
     >
       <span key={seconds} className="duos-clock-digits">
-        {formatSeconds(seconds)}
+        {minuteSecondText(seconds)}
       </span>
     </span>
   );

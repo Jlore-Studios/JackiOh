@@ -701,6 +701,11 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         }
     }
 
+    // Jlore Jlards: a reward's id would name one of the opponent's hidden cards.
+    if let Some(jlards) = next.jlards.as_mut() {
+        jlards.sides[opp].free.retain(|id| !hidden.contains(id));
+    }
+
     // R4804000: the opponent's play counts drop what only their face-down plays told.
     forget_face_down_plays(state, &mut next, opp, &hidden);
 

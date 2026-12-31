@@ -63,7 +63,6 @@ fn board(seed: &str) -> Scenario {
     }))
 }
 
-/// R7759004: a declared attack's own combat deals the gain.
 #[test]
 fn r7759004_a_declared_attack_gains_before_its_combat() {
     let mut s = board("r7759004-declared");
@@ -72,7 +71,6 @@ fn r7759004_a_declared_attack_gains_before_its_combat() {
     assert_eq!(s.stats(&wall).health, WALL_HEALTH - ATTACK - GAIN);
 }
 
-/// R7759004: a forced attack gains as well, before its combat.
 #[test]
 fn r7759004_a_forced_attack_gains_before_its_combat() {
     let mut s = board("r7759004-forced");

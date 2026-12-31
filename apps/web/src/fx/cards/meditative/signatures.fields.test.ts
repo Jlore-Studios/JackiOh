@@ -201,7 +201,6 @@ describe("R3405001 Meditative's Field Spell signatures", () => {
         { kind: "burst", at: tid(zone), delayMs: 0 },
       ]);
     }
-    // A Unit summoned is no well.
     expect(unit).toEqual({ cues: [], row: undefined });
   });
 
@@ -250,7 +249,6 @@ describe("R3405001 Meditative's Field Spell signatures", () => {
       { cues: [], row: undefined },
       { cues: [], row: undefined },
     ]);
-    // The other seat's Skull raises into its own side.
     const [theirs] = run(SKULL, [raised("p2", "units", 2)], D, "p2", fielded(SKULL, "p2"), "endOfTurn");
     expect(theirs?.cues[1]).toMatchObject({ from: OWN, to: tid(testid.zone("opponent", "units", 2)) });
   });
@@ -276,10 +274,8 @@ describe("R3405001 Meditative's Field Spell signatures", () => {
     expect(bolt.delayMs + bolt.flightMs).toBeLessThan(D);
     // The strike's hit is its own row's (after the forced attack ends the trigger's entry).
     expect(hit).toEqual({ cues: [], row: undefined });
-    // The Cane its Cry summons drops in with The Cane's own entrance.
     const [drop] = run(PARETO, [{ type: "summoned", player: "p1", instanceId: "fx-cane", defId: CANE, row: "backrow", lane: 2 }], D);
     expect(drop?.cues[0]).toMatchObject({ kind: "figure", figure: "bambooCane" });
-    // The other seat's Cane whips toward this side.
     const [theirs] = run(PARETO, [animated("p2", 4)], D, "p2", fielded(PARETO, "p2"), "whenever");
     expect(theirs?.cues[1]).toMatchObject({ side: "opponent", at: tid(testid.zone("opponent", "units", 4)) });
     expect(theirs?.cues[2]).toMatchObject({ to: tid(testid.zone("you", "units", 4)) });
@@ -318,7 +314,6 @@ describe("R3405001 Meditative's Field Spell signatures", () => {
     expect(glow).toMatchObject({ cues: [{ kind: "ring", at: OWN, delayMs: 0 }, { kind: "burst", at: OWN, spread: "area" }], row: "replace" });
     expect(offer).toEqual({ cues: [{ kind: "sheen", at: OWN, delayMs: 0, durationMs: D }], row: "replace" });
     expect(branch).toMatchObject({ cues: [{ kind: "figure", figure: "branch", at: OWN, side: "you" }, { kind: "ring", at: OWN }], row: "replace" });
-    // A fusion into another card is no branch of its own.
     expect(other).toEqual({ cues: [], row: undefined });
     // The other seat's Tree: it glows and branches, but its Discover shows nothing here.
     const theirs = run(TREE, grow("p2"), D, "p2", fielded(TREE, "p2"), "activate");

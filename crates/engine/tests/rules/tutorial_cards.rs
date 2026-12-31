@@ -380,7 +380,6 @@ mod r2533000_a_seat_that_plays_only_the_tutorials_cards {
                 "bar {bar}: a Training Grounds Common is played"
             );
         }
-        // The other seat is unbarred.
         let mut state = playing("r2533000-other", true);
         let theirs = to_hand(&mut state, OTHER, TG_LEGENDARY);
         state.active = OTHER;
@@ -473,7 +472,6 @@ mod r2533000_a_seat_that_plays_only_the_tutorials_cards {
                 Some((deck.clone(), vanilla_deck(DECK_SIZE, 1))),
             );
             let state = no_auto_end(begin_game(&created).state);
-            // p1 throws its whole hand back and redraws; p2 keeps.
             let state = act(
                 &state,
                 ActionInput {
@@ -490,7 +488,6 @@ mod r2533000_a_seat_that_plays_only_the_tutorials_cards {
                 } else {
                     barred_seen += 1;
                 }
-                // Every tutorial card here costs 0, so each is a legal play.
                 assert_eq!(listed.contains(&card.id), tutorial, "game {n}: {}", card.def_id);
             }
         }

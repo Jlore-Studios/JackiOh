@@ -8,27 +8,29 @@ use serde_json::{Value, json};
 use jackioh_engine::wire::GameRecord;
 use jackioh_run::puzzle::Tier;
 use jackioh_server::api::retention::{
-    BotStepPurged, purge_bot_records, purge_expired, purge_puzzle_logs, purge_shares, purge_tickets,
-    run_purge, sweep_lobbies,
+    BotStepPurged, DevicesPurged, purge_bot_records, purge_device_accounts, purge_expired, purge_puzzle_logs,
+    purge_shares, purge_tickets, run_purge, sweep_lobbies,
 };
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
-    CODE_ATTEMPT_RETENTION_DAYS, GAME_RECORD_RAW_RETENTION_DAYS, IDEMPOTENCY_KEY_TTL_HOURS,
-    MATCH_ACTION_RETENTION_DAYS, MS_PER_SECOND, PLAY_TELEMETRY_RETENTION_DAYS, PUZZLE_LOG_RETENTION_DAYS,
-    QUEUE_TICKET_CANCELLED_KEEP_SECONDS,
+    CODE_ATTEMPT_RETENTION_DAYS, DEVICE_ACCOUNT_UNUSED_DAYS, GAME_RECORD_RAW_RETENTION_DAYS,
+    IDEMPOTENCY_KEY_TTL_HOURS, MATCH_ACTION_RETENTION_DAYS, MS_PER_SECOND, PLAY_TELEMETRY_RETENTION_DAYS,
+    PUZZLE_LOG_RETENTION_DAYS, QUEUE_TICKET_CANCELLED_KEEP_SECONDS,
 };
 use jackioh_server::db::store::{CodeAttempt, MatchActionRow, MatchRow, MatchSignalRow, ReplayShare};
+use jackioh_server::device_accounts::store::DeviceAccount;
 use jackioh_server::economy::idempotency::sweep_expired;
 use jackioh_server::economy::store::IdempotencyRow;
 use jackioh_server::lobby::store::Lobby;
 use jackioh_server::puzzles::{AttemptMode, AttemptRow};
+use jackioh_server::seats::Seat;
 use jackioh_shared::bot_conduct::BotStanding;
 
 use crate::api::bot_arena::{Owner, bench, enqueue, set_standing};
 use crate::support::common::bot_call;
 use crate::support::deps::{call, record_logs, test_app};
 use crate::support::puzzles::{line_of, seed};
-use crate::support::store::{account, advance, fake_lock, from, to_json, uuid};
+use crate::support::store::{account, advance, fake_lock, from, q, to_json, uuid};
 
 const DAY_MS: i64 = 86_400_000;
 const HOUR_MS: i64 = 3_600_000;
@@ -303,7 +305,7 @@ mod the_retention_purge {
         assert_eq!(
             tx.lobbies_get("LOBBCC").await.expect("lobbies.get"),
             None,
-            "an expired started lobby is gone, as creation's reap already deletes"
+            "an expired started lobby is gone with the sweep"
         );
         tx.commit().await.expect("commit");
     }
@@ -574,7 +576,6 @@ mod the_retention_purge {
         assert_eq!(purge_puzzle_logs(&app).await.expect("the puzzle step"), 0);
     }
 
-    /// R9094000: the hourly loop runs the puzzle step and logs what it took.
     #[tokio::test(start_paused = true)]
     async fn r9094000_the_purge_loop_runs_the_puzzle_step_and_logs_what_it_took() {
         let logs = record_logs();
@@ -596,7 +597,77 @@ mod the_retention_purge {
         assert!(fake_lock(&app).await.tables.puzzles.attempts[0].log.is_empty());
     }
 
-    /// R4446000: the hourly loop runs the ticket step and logs what it took.
+    /// A device account last used at `at`, its id answered.
+    async fn device_used(app: &App, n: u32, at: i64) -> String {
+        let row = DeviceAccount {
+            profile_id: uuid(n),
+            key_hash: format!("{n:064x}"),
+            created_at: at,
+            last_used_at: at,
+        };
+        q!(app, device_accounts_create(&row)).id
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10417004_an_account_unused_for_thirty_days_goes_with_its_rating() {
+        let app = test_app().await;
+        let cutoff = now_ms() - DEVICE_ACCOUNT_UNUSED_DAYS * DAY_MS;
+        let gone = device_used(&app, 801, cutoff - MINUTE_MS).await;
+        let playing = device_used(&app, 802, cutoff - MINUTE_MS).await;
+        let used = device_used(&app, 803, cutoff + MINUTE_MS).await;
+        let person = account(&app, 1, "Player").await;
+        q!(app, consent_record_age(&gone, 13, cutoff));
+        app.seats
+            .reserve(&[playing.as_str()], Seat::Match("a-long-game".to_string()))
+            .expect("a free seat")
+            .commit();
+
+        let took = purge_device_accounts(&app).await.expect("the device step");
+        assert_eq!(took, DevicesPurged { deleted: 1, refused: 0 });
+        assert!(q!(app, profiles_get_by_id(&gone)).is_none(), "its rating is on the profile");
+        assert_eq!(q!(app, consent_get(&gone)).age_min, None);
+        for kept in [&playing, &used, &person.id] {
+            assert!(q!(app, profiles_get_by_id(kept)).is_some(), "{kept}");
+        }
+
+        app.seats.end_game(&playing, "a-long-game");
+        assert_eq!(purge_device_accounts(&app).await.expect("the device step").deleted, 1);
+        assert_eq!(purge_device_accounts(&app).await.expect("the device step"), DevicesPurged::default());
+        let left: Vec<String> =
+            fake_lock(&app).await.tables.device_accounts.iter().map(|row| row.profile_id.clone()).collect();
+        assert_eq!(left, [used]);
+    }
+
+    /// One used between the pass's list and its delete is kept.
+    #[tokio::test(start_paused = true)]
+    async fn r10417004_an_account_used_since_the_list_was_read_stays() {
+        let app = test_app().await;
+        let cutoff = now_ms() - DEVICE_ACCOUNT_UNUSED_DAYS * DAY_MS;
+        let id = device_used(&app, 801, cutoff - MINUTE_MS).await;
+        assert_eq!(q!(app, device_accounts_unused(cutoff)), std::slice::from_ref(&id));
+        assert!(q!(app, device_accounts_touch(&id, now_ms())));
+        assert!(!q!(app, device_accounts_delete_unused(&id, cutoff)));
+        assert!(q!(app, profiles_get_by_id(&id)).is_some());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10417004_the_purge_loop_runs_the_device_step_and_logs_what_it_took() {
+        let logs = record_logs();
+        let app = test_app().await;
+        device_used(&app, 801, now_ms() - (DEVICE_ACCOUNT_UNUSED_DAYS + 1) * DAY_MS).await;
+        let purge = tokio::spawn(run_purge(app.clone()));
+        for _ in 0..500 {
+            if !logs.named("device_accounts.purged").is_empty() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        purge.abort();
+        let purged = logs.named("device_accounts.purged");
+        assert_eq!(purged.len(), 1);
+        assert_eq!(purged[0].data["data"], json!({ "accounts": 1, "refused": 0 }));
+    }
+
     #[tokio::test(start_paused = true)]
     async fn r4446000_the_purge_loop_runs_the_ticket_step_and_logs_what_it_took() {
         let logs = record_logs();

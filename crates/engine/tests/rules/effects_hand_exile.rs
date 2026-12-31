@@ -90,7 +90,6 @@ mod exile_random_from_hand_c_15_nose_hunter {
                 exile_random_from_hand(json_as(json!({ "player": "enemy" }))),
                 P1,
             );
-            // The exiled card's place, -1 when none is.
             let index = cards
                 .iter()
                 .position(|card| {

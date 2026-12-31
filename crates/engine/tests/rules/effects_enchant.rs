@@ -253,7 +253,6 @@ mod b5_e39_enchant_r443 {
         }
         // In ingredient order, target last (R77), each once.
         assert_eq!(on(&state, &unit.id), vec![CAST, ENEMIES]);
-        // Two instances numbered apart from the game's ids.
         let mut numbering: u32 = 1;
         let mut enchanted = new_instance(&mut numbering, &plain.id, P1, Zone::Hand { player: P1 });
         enchanted.enchantments = Some(vec![CAST]);

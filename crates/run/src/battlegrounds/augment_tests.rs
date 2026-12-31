@@ -139,7 +139,7 @@ fn bg8_there_are_twelve_augments_a_tier_each_with_a_test() {
 
 #[test]
 fn bg8_stimmycheck_pays_now_and_next_shop_by_the_tier() {
-    for (tier, n) in [(1, 2), (2, 3), (6, 7)] {
+    for (tier, n) in [(1, 2), (2, 3), (6, 6)] {
         let lobby = picked("bg-aug-stimmycheck", 3, tier);
         assert_eq!(
             (lobby.seat(0).gold, lobby.seat(0).next_gold),
@@ -193,7 +193,7 @@ fn bg8_bench_press_trains_the_hand_and_not_the_board() {
         lobby.end();
         assert_eq!(
             (lobby.stats(0, hand), lobby.stats(0, board)),
-            ((4 + n, 2 + n), (7, 7))
+            ((4 + n, 3 + n), (7, 7))
         );
     }
 }
@@ -304,9 +304,9 @@ fn bg8_cull_finds_a_unit_a_tier_above_each_fifteenth_time() {
 }
 
 #[test]
-fn bg8_recycling_initiative_pays_a_spell_each_fifth_death() {
+fn bg8_recycling_initiative_pays_a_spell_each_sixth_death() {
     let mut lobby = holding("bg-aug-recycling-initiative");
-    for (deaths, spells) in [(4, 0), (1, 1), (5, 2)] {
+    for (deaths, spells) in [(5, 0), (1, 1), (6, 2)] {
         fire(&mut lobby, BgTrigger::FriendDied, deaths);
         assert_eq!(lobby.seat(0).hand.len(), spells);
     }
@@ -543,7 +543,7 @@ fn bg8_opening_gambit_strikes_first_from_both_ends() {
     let last = boards.last().expect("a board");
     assert_eq!(
         bodies(last, 0),
-        [(4, 2), (4, 2)],
+        [(4, 3), (4, 3)],
         "the one enemy never struck back"
     );
 }
@@ -692,7 +692,7 @@ fn bg8_one_more_chance_brings_the_first_dead_back_once() {
 
 #[test]
 fn bg8_unification_mandate_counts_every_unit_as_every_tribe() {
-    let mut lobby = holding_at("bg-aug-unification-mandate", 5);
+    let mut lobby = holding_at("bg-aug-unification-mandate", 6);
     let units = [
         lobby.field(0, RUNT, 1),
         lobby.field(0, SEVEN, 2),
@@ -738,7 +738,7 @@ fn bg8_bunk_bed_fights_on_with_a_unit_from_the_hand() {
     let (_, boards) = seen(&input);
     assert_eq!(bodies(&boards[0], 0), [(1, 1)], "the Unit beneath waits");
     assert!(
-        boards.iter().any(|board| bodies(board, 0) == [(4, 2)]),
+        boards.iter().any(|board| bodies(board, 0) == [(4, 3)]),
         "then it fights"
     );
     lobby.end();

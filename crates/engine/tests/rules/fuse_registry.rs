@@ -199,7 +199,6 @@ mod fused_scripts_belong_to_the_state_that_fused_them {
         assert_eq!(markers(&first, &first_id), marker_list(&[&alpha, &beta]));
         assert_eq!(markers(&second, &second_id), marker_list(&[&gamma, &delta]));
 
-        // Every entry point leaves both matches as they were.
         let _ = legal_actions(&first, P1);
         let _ = view_for(&second, P1);
         let _ = reduce(&first, &Action::new(ActionBody::EndTurn, P1, "fuse-registry"));
@@ -331,13 +330,11 @@ mod fused_scripts_belong_to_the_state_that_fused_them {
         assert!(Arc::ptr_eq(&composed(&first), &composed(&first)));
         assert_eq!(markers(&first, &id), marker_list(&[&alpha, &beta]));
 
-        // A state through JSON holds none; each lookup composes its own, alike.
         let copy: GameState =
             serde_json::from_value(serde_json::to_value(&first).expect("a state serializes")).expect("JSON");
         assert!(!Arc::ptr_eq(&composed(&copy), &composed(&copy)));
         assert_eq!(markers(&copy, &id), marker_list(&[&alpha, &beta]));
 
-        // `reduce` (here a concession) composes them for its state to keep.
         let next = reduce(&copy, &Action::new(ActionBody::Concede, P1, "fuse-registry-kept"));
         assert_eq!(next.error, None);
         assert!(Arc::ptr_eq(&composed(&next.state), &composed(&next.state)));

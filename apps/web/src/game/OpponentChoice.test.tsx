@@ -185,7 +185,6 @@ describe("R2739001 the hovered option, both ways", () => {
     // An index past the backs outlines none (the server drops one anyway).
     again(3);
     expect(hoveredBacks()).toEqual([]);
-    // The watching seat's backs send nothing.
     expect(emit).not.toHaveBeenCalled();
   });
 
@@ -201,7 +200,6 @@ describe("R2739001 the hovered option, both ways", () => {
     fireEvent.pointerOver(option("mode:core-043"));
     expect(emit.mock.calls).toEqual([[1], [0]]);
 
-    // The pointer leaving the cards emits null.
     fireEvent.pointerLeave(option("mode:core-043"));
     expect(emit.mock.calls).toEqual([[1], [0], [null]]);
 
@@ -212,7 +210,6 @@ describe("R2739001 the hovered option, both ways", () => {
     fireEvent.blur(option("mode:core-043"), { relatedTarget: null });
     expect(emit.mock.calls).toEqual([[1], [0], [null], [2], [0], [null]]);
 
-    // Folding the picker to look at the board, then closing it, each clear a hovered card.
     fireEvent.pointerOver(option("mode:core-066"));
     fireEvent.click(screen.getByTestId("prompt-peek"));
     expect(emit.mock.calls.slice(6)).toEqual([[2], [null]]);

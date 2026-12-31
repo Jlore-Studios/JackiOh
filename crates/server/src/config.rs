@@ -311,6 +311,13 @@ pub const AUTH_SESSION_TOKEN_MAX_LENGTH: usize = 512;
 /// R9324004: the domain of the address Amplify holds for a Roblox player, who names none. `.invalid` can
 /// never get mail (RFC 2606).
 pub const AUTH_PLACEHOLDER_EMAIL_DOMAIN: &str = "roblox.jackioh.invalid";
+// ---- The Jlore Studios login (R10222000 to R10222004). Server-only. ----
+/// How old a message signed by the login may be, either way of our clock: the login's own limit.
+pub const JLORE_SIGNATURE_AGE_SECONDS: i64 = 300;
+/// The shortest key the login and we sign with, in bytes: the login's own limit.
+pub const JLORE_MESSAGE_KEY_MIN_BYTES: usize = 24;
+/// A question the login leaves unanswered this long is a login that is down.
+pub const JLORE_TIMEOUT_SECONDS: u64 = 8;
 /// R9324007: how much of a table goes to Amplify's database at a time. Server-only.
 pub const COPY_CHUNK_BYTES: usize = 64 * 1024;
 // ---- Authenticator apps on Amplify (R9324002, R9324003). Server-only. ----
@@ -364,7 +371,7 @@ pub const BIRTH_YEAR_EARLIEST: i32 = 1900;
 /// then the privacy policy's (`TERMS_LAST_UPDATED` in `terms.tsx`, `PRIVACY_LAST_UPDATED` in `privacy.tsx`,
 /// held to it by a web test); a change asks every account to agree again. R970001: a same-day second
 /// change adds a letter (`2026-10-15b`).
-pub const TERMS_VERSION: &str = "2026-12-27/2026-12-28";
+pub const TERMS_VERSION: &str = "2026-12-30/2026-12-28";
 
 // ---- Redemption rate limits (§9.4) ----
 
@@ -1362,8 +1369,15 @@ pub const BG_LOBBY_TTL_MS: i64 = ROOM_CODE_TTL_SECONDS * MS_PER_SECOND;
 pub const BG_LOBBY_PATH: &str = "/battlegrounds/lobby/";
 /// R9258005: the live Battlegrounds games there may be at once, of every kind.
 pub const BG_LIVE_GAMES_MAX: i64 = 50;
+/// R10417003: the device accounts that may be in games at once, of every kind: a class, and few enough that
+/// they never fill Battlegrounds alone.
+pub const DEVICE_ACCOUNTS_IN_GAMES_MAX: usize = 40;
+const _: () = assert!((DEVICE_ACCOUNTS_IN_GAMES_MAX as i64) < BG_LIVE_GAMES_MAX);
 /// R9265002: a seat's actions a second on `/ws/battlegrounds`, in place of `MATCH_ACTIONS_PER_SECOND`.
 pub const BG_ACTIONS_PER_SECOND: usize = 10;
+/// R10375004: a seat's actions a second in a match of Jlore Jlards, in place of `MATCH_ACTIONS_PER_SECOND`: a turn
+/// of queued moves sent one after another as the turn starts.
+pub const JLARDS_ACTIONS_PER_SECOND: usize = 20;
 /// How many of a seat's latest accepted nonces its actor knows again: over six seconds of the fastest seat's.
 pub const BG_NONCES_KEPT: usize = 64;
 /// R9257003: the rows a page of the leaderboard holds.
@@ -1843,3 +1857,22 @@ pub const PUZZLE_BOARD_CACHE_TTL_SECONDS: i64 = 60;
 /// R8362002: the most pages kept, the oldest dropped first: every board's first pages, and no more however many
 /// cursors are asked for.
 pub const PUZZLE_BOARD_CACHE_PAGES: usize = 256;
+
+// ---- Device accounts (SPEC §9.4, §9.8, #10417) ----
+
+/// R10417000: a device key's prefix and how many random bytes follow it, hex-encoded.
+pub const DEVICE_KEY_PREFIX: &str = "jkd_";
+pub const DEVICE_KEY_RANDOM_BYTES: usize = 32;
+/// R10417000: the base of a device account's name, `Guest#n`; migration 0148's trigger spells it too.
+pub const DEVICE_USERNAME_BASE: &str = "Guest";
+/// R10417003: the device accounts one address may make in an hour: three classes on one school network.
+pub const DEVICE_ACCOUNTS_PER_ADDRESS_PER_HOUR: usize = 100;
+/// R10417004: the days without a request after which a device account is deleted.
+pub const DEVICE_ACCOUNT_UNUSED_DAYS: i64 = 30;
+/// R10417004: how often, at most, a device account's `last_used_at` is written, in ms.
+pub const DEVICE_ACCOUNT_TOUCH_EVERY_MS: i64 = MS_PER_HOUR;
+/// R10417002: where a Turnstile token is checked, how long the answer may take, in ms, and the longest token
+/// Cloudflare issues, in bytes.
+pub const TURNSTILE_VERIFY_URL: &str = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+pub const TURNSTILE_TIMEOUT_MS: u64 = 5_000;
+pub const TURNSTILE_TOKEN_MAX_BYTES: usize = 2_048;

@@ -116,7 +116,6 @@ async fn r9259003_an_answer_is_what_was_published_and_nothing_a_game_since_added
     for (patch, added) in [("v0.0.2", &more[..]), ("v0.0.2", &[]), ("v0.0.3", &more)] {
         q!(app, battlegrounds_game_counted(patch, added));
     }
-    // A server that has kept nothing, as after a restart.
     let env = vec![("BATTLEGROUNDS".to_string(), "on".to_string())];
     let options = TestAppOptions { env, e2e: false, db: Some(app.db.clone()), ..TestAppOptions::default() };
     let other = test_app_with(options).await;

@@ -743,7 +743,6 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         assert!(entries.len() > 3, "the catalog has cards to edit");
         let ids: Vec<String> = entries.iter().map(|entry| entry.id.clone()).collect();
 
-        // The first seed writes each row as its entry has it, any cost shape as it came.
         seed_catalog(&url, CATALOG_VERSION, &entries).await.expect("the catalog is seeded");
         type Row = (String, String, String, String, String, Vec<String>, String, bool, Value, String);
         let rows: Vec<Row> = sqlx::query_as(
@@ -776,13 +775,11 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             );
         }
 
-        // A second seed of the same catalog writes no row.
         let first_seed = xmins(&admin, &ids).await;
         seed_catalog(&url, CATALOG_VERSION, &entries).await.expect("a second seed succeeds");
         let second_seed = xmins(&admin, &ids).await;
         assert_eq!(written(&first_seed, &second_seed), Vec::<String>::new());
 
-        // A card whose entry changed is written, and it alone.
         let mut edited = entries.clone();
         edited[0].name = format!("{} (edited)", edited[0].name);
         seed_catalog(&url, CATALOG_VERSION, &edited).await.expect("an edited entry is seeded");
@@ -795,7 +792,6 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             .expect("the name reads back");
         assert_eq!(name, edited[0].name);
 
-        // So is a card another version stamped; the first card gets its own name back.
         sqlx::query("update public.cards set catalog_version = 'stale' where id = $1")
             .bind(&ids[1])
             .execute(&admin)
@@ -1012,7 +1008,6 @@ mod db_seed_catalog_writes_the_cosmetics_registry {
         seed_catalog(&url, CATALOG_VERSION, &[]).await.expect("the registry is seeded");
         assert_eq!(registry_rows(&admin, &ids).await, expected);
 
-        // One transaction: a catalog the rarity check refuses writes no cosmetic.
         let first = &registry[0].id;
         sqlx::query("update public.cosmetics set name = 'Stale', rarity = 'Mythic' where id = $1")
             .bind(first)
@@ -1033,7 +1028,6 @@ mod db_seed_catalog_writes_the_cosmetics_registry {
             .expect("the row reads back");
         assert_eq!(name, "Stale");
 
-        // A reseed puts every row back as the registry has it.
         seed_catalog(&url, CATALOG_VERSION, &[]).await.expect("the registry is reseeded");
         assert_eq!(registry_rows(&admin, &ids).await, expected);
         admin.close().await;

@@ -38,6 +38,8 @@ hotseat game over at turn 0: set the board up again after an edit.
 | `/dev/fx` | The effects gallery (`routes/dev/fx.tsx`, R2784000): any card's play, death or trigger motif, and every play impact, on a fixture board with no game to set up. Dev builds only; for animation work, start here |
 | `/dev/battlegrounds?seed=42&skip=5` | A game of Battlegrounds against seven bots; `skip` starts at that round's shop, and without it the game opens on the hero pick. `?icons` shows every augment and hero power icon. Dev builds only |
 | `/dev/duos?seed=42` | A 2v2 game run in the page, with a seat switcher. Dev builds only |
+| `/dev/jlards?seed=42&turn=9` | A game of Jlore Jlards on that player turn, both seats played to it by a script; `turn=400` stands on its result. Dev builds only |
+| `/jlards/practice?difficulty=easy&seed=1` | Jlore Jlards against the AI, with no server |
 | `/practice` | A game against the AI, with no server |
 | `/tutorial` | The tutorial lessons, with no server |
 | `/dungeon`, `/tower/infinite-assault` | The dungeon run and the Infinite Assault against the AI, with no server |

@@ -311,7 +311,6 @@ mod tests {
 
         use crate::scripts::stinkyscape_plus::c045_surge_alloy::{ID, script_before_help_aim};
 
-        /// R767000: a game from before the help aim rushes the caster's enemy with a stolen cast.
         #[test]
         fn r767000_a_game_before_the_help_aim_rushes_the_casters_enemy_with_a_stolen_cast() {
             crate::under_kept(ID, script_before_help_aim(), || {

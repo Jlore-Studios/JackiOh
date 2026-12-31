@@ -1150,7 +1150,6 @@ mod b5_turn_end_sync {
         assert_eq!(state.duels[0].turn, 1, "duel 0's turn has not moved");
         assert_eq!(state.duels[1].turn, 2);
 
-        // Retried under duel 0's own nonce, the round closes.
         let state = ok(&state, A1, DuosActionBody::Concede);
         assert_eq!(state.round, 2);
         for game in &state.duels {
@@ -1191,7 +1190,6 @@ mod b6_ended_seat {
             "{:?}",
             acting_moves(&state, A1)
         );
-        // Duel 0 is still A1's main phase: the wrapper refuses.
         refused(&state, A1, raw_play(&state, A1, &card));
         refused(&state, A1, pass(&card));
         refused(&state, A1, end_turn());
@@ -1472,7 +1470,6 @@ mod b10_no_draws_no_duel_concede {
     fn b10_answering_a_draw_offer_is_refused_even_with_one_standing_in_the_duel() {
         let mut state = begun("b10-answer");
         refused(&state, B1, duel(ActionBody::AnswerDraw { accept: true }));
-        // A standing offer in duel 0: the wrapper takes no answer.
         let turn = state.duels[0].turn;
         state.duels[0].players.p1.draw_offer.offered_turn = Some(turn);
         refused(&state, B1, duel(ActionBody::AnswerDraw { accept: true }));
@@ -1566,7 +1563,6 @@ mod b11_team_concede {
         assert!(result.error.is_none());
         expect_result(&result.state, DuosOutcome::Win, Some(Team::B), Some("concede"));
 
-        // Team B's offer stands too.
         let state = ok(&state, B2, DuosActionBody::Concede);
         expect_result(&state, DuosOutcome::Win, Some(Team::A), Some("concede"));
     }
@@ -2210,7 +2206,6 @@ mod b19_pass_legality {
         let state = ok(&state, A1, pass(&cards[1]));
         assert!(passes_offered(&state, A1).is_empty());
         refused(&state, A1, pass(&cards[2]));
-        // The cap is each seat's own.
         let a2_card = seat_hand_ids(&state, A2)[0].clone();
         assert!(passes_offered(&state, A2).contains(&a2_card));
         ok(&state, A2, pass(&a2_card));
@@ -2808,7 +2803,6 @@ mod b24_fold {
         let kept = duos_hash(&live.state);
         let mut log = live.log;
         assert_eq!(log.len(), 4);
-        // Team B is out of its round: refused; A1's end turn is never reached.
         log.push(DuosAction {
             seat: B1,
             nonce: next_nonce(),

@@ -1215,6 +1215,8 @@ function oneShake(cues: readonly FxCue[]): FxCue[] {
  */
 export function planFx(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv): FxCue[] {
   if (!(env.intensity > 0)) return [];
+  // Jlore Jlards' end-of-turn draw is drawn by its own layer (jlards/HandDeal.tsx).
+  if (entry.deal !== undefined) return [];
   const motif = planCardMotif(entry, view, env);
   // R2800000: a board clear's set piece draws its wipe's removals in place of their own rows.
   const setPiece = planSetPiece(entry, view, env);

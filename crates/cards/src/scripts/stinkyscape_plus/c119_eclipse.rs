@@ -113,7 +113,6 @@ mod tests {
         }
     }
 
-    /// Its Armor and Crater are gone.
     #[test]
     fn r5382004_it_prints_no_armor_and_no_crater() {
         for radiant in [false, true] {
@@ -170,7 +169,6 @@ mod tests {
             s.attack(ranged.as_str(), ID);
             let left = s.unit(P1, 1).map_or(0, |unit| s.stats(&unit).health);
             assert!(left < HEALTH[usize::from(radiant)], "radiant {radiant}: the Ranged attacker reached it");
-            // A Flying attacker reaches it too.
             let mut s = on_field(radiant, json!(["stand-in (0) 9/9 Flying"]));
             s.end_turn();
             let flier = s.unit_at(P2, 1).id;

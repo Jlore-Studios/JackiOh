@@ -1,19 +1,15 @@
-//! SPEC §8.11 Training Grounds #57 Legacy: Recycling Initiative (R1420, R2194000, R2195003, R2511000, R2511001, R2476000).
-//! A copy of Core #39's code (SPEC §8.2, §8 Conventions; R4, R57, R65, R71, R78, R86, R126, R127, R133, R215, R275).
-//! A delayed effect, not an `endOfTurn` hook: the card is in exile then and `turn.triggerOrder` walks only units
-//! and the backrow. R71: the log is read when it RUNS, so cards played after this one are copied too. R127 (as
-//! R76 gives #50 K-Pop Fanatic): a delayed continuation re-enters by stored def id with `ctx.self` null once the
-//! card is exiled, so the id it needs travels in `data`. R126: it registers its continuation once, in the
-//! `resume` table, passing `hook: RESUME_HOOK` to `delay`. R86: an id whose instance ceased to exist (a unit
-//! token, R11) is skipped, one that merely changed zone is not, so nothing filters on `zone`. R57: `addToHand`
-//! makes a fresh copy carrying only the radiant flag; the Radiant face's copies are always Radiant (§5.2).
-//! R133: `turnLog.playedIds` has one entry per play, so each id is copied once: the loop dedupes ahead of R86's skip.
-//! The discount is R65's `costMod`, not a `costOverride`, which would replace the printed cost and make an
-//! X-cost copy free; `setCostMod` cannot name a card that does not exist yet, so the -1 is `addToHand`'s
-//! `costMod`, kept in every zone (R78). A copy a full hand burns reaches the graveyard Radiant and undiscounted
-//! (§2.4, R4, R215).
-//! R8973000: each copy keeps the numbers printed on its card, as it does its Chinese (R1300). The copies arrive in
-//! the turn that ends (R62); the discount tunes (R386); in hand it previews how many cards it would copy (R2476000).
+//! SPEC §8.11 Training Grounds #57 Legacy: Recycling Initiative (R1420, R2194000, R2195003, R2511000, R2511001,
+//! R2476000, R767000).
+//! Core #39's code (SPEC §8.2, §8 Conventions; R4, R57, R65, R71, R78, R86, R126, R127, R133, R215, R275): a delayed
+//! effect, not an `endOfTurn` hook, since the card is in exile by then.
+//! R71: the log is read when it RUNS, so later plays are copied too. R127, R126: the continuation is registered once
+//! in the `resume` table and named by def id (as R76 gives #50), the id it needs in `data`. R86: an id whose instance
+//! ceased to exist (a unit token, R11) is skipped, one that changed zone is not. R133: each id is copied once. R57: a
+//! copy is fresh but for its radiant flag; the Radiant face's are always Radiant (§5.2).
+//! The discount is `addToHand`'s `costMod` (R65), kept in every zone (R78), not a `costOverride`, which would make an
+//! X-cost copy free. A copy a full hand burns reaches the graveyard Radiant and undiscounted (§2.4, R4, R215).
+//! R8973000: a copy keeps the numbers printed on its card, as its Chinese (R1300). They arrive in the turn that ends
+//! (R62); the discount tunes (R386); in hand it previews how many it would copy (R2476000).
 
 use indexmap::IndexSet;
 use jackioh_engine::effects::{add_to_hand, delay, exile};
@@ -605,22 +601,36 @@ mod tests {
         }
     }
 
-    /// R2195003: plays exactly as core-039 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_039() {
-        for radiant in [false, true] {
-            crate::expect_plays_as(
-                "core-039",
-                super::ID,
-                |id| json!({ "p1": { "hand": [{ "def": id, "radiant": radiant }, "core-005", "core-011"], "library": crate::filler(6) } }),
-                |s, id| {
-                    s.play(id, json!({}));
-                    s.play("core-005", json!({}));
-                    s.play("core-011", json!({}));
-                    s.end_turn();
-                },
-            );
-        }
+        use crate::scripts::core::c039_recycling_initiative;
+        crate::register_all();
+        let legacy = crate::card_def(super::ID);
+        let at_its_numbers = |core: &mut CardDef| {
+            assert_ne!((&core.cost, &core.params), (&legacy.cost, &legacy.params), "the numbers are apart");
+            core.cost = legacy.cost;
+            core.params = legacy.params.clone();
+        };
+        crate::under_kept_as(c039_recycling_initiative::ID, c039_recycling_initiative::script(), at_its_numbers, || {
+            for radiant in [false, true] {
+                crate::expect_plays_as(
+                    c039_recycling_initiative::ID,
+                    super::ID,
+                    |id| {
+                        json!({ "p1": {
+                            "hand": [{ "def": id, "radiant": radiant }, "core-005", "core-011"],
+                            "library": crate::filler(6),
+                        } })
+                    },
+                    |s, id| {
+                        s.play(id, json!({}));
+                        s.play("core-005", json!({}));
+                        s.play("core-011", json!({}));
+                        s.end_turn();
+                    },
+                );
+            }
+        });
     }
 
     #[test]

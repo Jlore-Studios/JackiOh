@@ -61,7 +61,6 @@ describe("R3331001 the detail floor", () => {
     expect(MEASURED.some((card) => card.token)).toBe(true);
     expect(MEASURED.some((card) => card.rarity === "Token")).toBe(true);
     for (const card of MEASURED) expect(measured(card).elements, card.id).toBeGreaterThan(0);
-    // A scene's layers and parts are counted from the scene it composes.
     expect(measured(CATALOG["core-100"] as CardDef).layers).toBe(SCENE_LAYERS.length);
     expect(measured(CATALOG["core-100"] as CardDef).parts).toBeGreaterThan(1);
   });

@@ -1,4 +1,7 @@
 // The hand, whole cards: a full one overlaps its cards, and one too long for the window scrolls across.
+// R10443000: an empty hand keeps its place with one card-sized dashed "Hand empty" outline, as the
+// duel's hands do (R504): the row keeps a card's height, so selling or playing the last hand card
+// moves no other shop row. The outline is no card: nothing plays, drags or targets it.
 
 import type { ReactElement } from "react";
 
@@ -31,7 +34,14 @@ export function HandRow(): ReactElement {
           </li>
         );
       })}
-      {own.hand.length === 0 && <li className="bg-heard">{t("Your hand is empty.")}</li>}
+      {own.hand.length === 0 && (
+        <>
+          <li className="bg-hand-empty" data-testid={bgTestid.handEmpty} aria-hidden="true">
+            {t("Hand empty")}
+          </li>
+          <li className="bg-heard">{t("Your hand is empty.")}</li>
+        </>
+      )}
     </ul>
   );
 }

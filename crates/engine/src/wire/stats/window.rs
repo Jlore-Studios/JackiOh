@@ -828,7 +828,6 @@ mod tests {
         assert_eq!(fallen.source, WindowSource::Previous);
         assert_eq!(counted(&fallen), ["v1"]);
         assert_eq!(fallen.counted_live_games, PUBLIC_STATS_MIN_LIVE_GAMES);
-        // B's window holds both versions' games, and clears.
         let b = card_window(&history, "v2", Some(B), WindowRequest::Gated, live(short));
         assert_eq!((b.source, counted(&b)), (WindowSource::Live, vec!["v1", "v2"]));
 
@@ -859,15 +858,12 @@ mod tests {
             (WindowSource::Provisional, vec!["v2"])
         );
         assert_eq!(padded.sources(), [GameSource::Live, GameSource::Dev]);
-        // The first window has no previous one.
         let first = card_window(&history, "v1", Some(A), WindowRequest::Gated, short);
         assert_eq!(first.source, WindowSource::Provisional);
-        // Below the gate, a named source reads the window's own.
         let live = card_window(&history, "v2", Some(A), WindowRequest::Live, short);
         assert_eq!((live.source, counted(&live)), (WindowSource::Live, vec!["v2"]));
         let dev = card_window(&history, "v2", Some(A), WindowRequest::Dev, short);
         assert_eq!((dev.source, counted(&dev)), (WindowSource::Dev, vec!["v2"]));
-        // An unknown version is a window of its own.
         let unknown = card_window(&history, "v9", Some(A), WindowRequest::Gated, short);
         assert_eq!(
             (versions(&unknown), unknown.source),
@@ -1096,7 +1092,6 @@ mod tests {
                 PatchTier::Patch
             ]
         );
-        // A major keeps its tier, games or none.
         let majors = [
             step("v1", PatchTier::Major, &[]),
             step("v2", PatchTier::Major, &[]),
@@ -1263,7 +1258,6 @@ mod tests {
         assert_eq!(rows.keys().copied().collect::<Vec<i32>>(), [1, 2]);
         assert_eq!(rows[&1][0], 2);
         assert_eq!(rows[&2][0], 2);
-        // A mode the records are not under counts none.
         assert!(
             windowed_swing_rows(
                 &totals,
@@ -1336,7 +1330,6 @@ mod tests {
         assert_eq!(games.figures.map(|figures| figures.games), Some(2));
         assert_eq!(games.pairs.len(), 2);
 
-        // A mode no record was played in has no figures.
         let conquest = at(&totals, ModeFilter::Only(GameMode::Bo3));
         assert_eq!(
             (conquest.records, conquest.figures, conquest.pairs),
@@ -1381,7 +1374,6 @@ mod tests {
         assert_eq!(random.card(A).map(|card| card.stats.in_deck.games), Some(1));
         assert_eq!(random.patch.source, WindowSource::Live);
 
-        // The pair of modes reads each mode's own figures, summed.
         let one = |mode| {
             read(ModeFilter::Only(mode))
                 .card(A)

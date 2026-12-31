@@ -402,7 +402,6 @@ mod r5235002_the_new_tags {
 mod r5382000_losecon {
     use super::*;
 
-    /// R5382000: Losecon is a tag, as named, after Golem and before Token, still last.
     #[test]
     fn r5382000_losecon_is_a_tag_after_golem_and_before_token() {
         assert_eq!(tag_named("Losecon"), Some(Tag::Losecon));

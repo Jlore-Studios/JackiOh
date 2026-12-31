@@ -34,7 +34,6 @@ mod tests {
 
     #[test]
     fn declares_one_target_and_runs_one_script_on_both_faces() {
-        // One target is declared: played with none, the play is refused.
         let mut s = scenario(json!({
             "p1": { "hand": [ID, FILLER] },
             "p2": { "hand": [FILLER] },

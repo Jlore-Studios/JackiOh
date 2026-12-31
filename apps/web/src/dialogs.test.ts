@@ -84,6 +84,7 @@ const ESCAPE_HANDLERS: Record<string, number> = {
   "game/cardBar.ts": 1,
   // Popovers and menus off a control, each a Back layer (R2127000): no scrim, no Tab trap.
   "routes/landing.tsx": 1,
+  "jlards/Shop.tsx": 1,
   "game/Marketplace.tsx": 1,
   "game/deckbuilder/useWorkshopPopover.ts": 1,
   "emotes/PortraitPicker.tsx": 1,

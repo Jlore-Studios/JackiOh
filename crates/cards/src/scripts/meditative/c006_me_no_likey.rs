@@ -262,7 +262,6 @@ mod tests {
 
             s.play(LIKELY, json!({ "targets": pick::card(&s, MENACE) }));
 
-            // Lane 1 is taken on their side, so the leftmost free one, lane 3.
             assert_eq!(s.unit(P2, 3).map(|unit| unit.id), Some(menace));
         }
 

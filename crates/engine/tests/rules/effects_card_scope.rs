@@ -129,7 +129,6 @@ mod card_scopes_r242_r440 {
             (matching, whole)
         });
         assert_eq!(matching, vec![spell.clone()]);
-        // The public field unit is out; the face-down trap and hand unit are kept, unmatched.
         assert_eq!(
             whole,
             vec![(trap.id.clone(), false), (unit, false), (spell, true)]

@@ -175,7 +175,6 @@ describe("#1309 the token picker", () => {
   });
 
   it("the page's next revision reads the bars again", async () => {
-    // The bars move at the server after the first read.
     let bars = tokenBars();
     const server = stubServer((call) => {
       if (call.method === "GET" && call.path === "/api/tokens") return { status: 200, body: bars };
@@ -257,7 +256,6 @@ describe("R3211000 the picker folds an opening's bars", () => {
     expect(screen.getByTestId(T.heldCard), "the held counts wait for the read").toHaveTextContent("Card tokens held: 1");
     expect(server.to("GET", "/api/tokens"), "the fold is no read").toHaveLength(1);
 
-    // The server's held counts replace the fold.
     const read = tokenBars();
     answers.bars = {
       status: 200,

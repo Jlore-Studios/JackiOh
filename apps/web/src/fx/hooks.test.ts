@@ -108,7 +108,6 @@ describe("R2797000 a card's hooks play their entry from their marker", () => {
     const inside = [played("p1", "ex", SPELL), marker("cry", "ex", SPELL), marker("death", "src")];
     expect(boltUnder(inside, "src", tableOf(SPELL, { cast: BOLT }))).toBeNull();
     expect(boltUnder(inside, "src", tableOf(UNIT, { death: BOLT }))).not.toBeNull();
-    // Once the play resolves its next hits are the play's again.
     expect(boltUnder([...inside, resolved("p1", "ex", SPELL), played("p1", "ex2", SPELL)], "ex2", tableOf(SPELL, { cast: BOLT }))).not.toBeNull();
   });
 

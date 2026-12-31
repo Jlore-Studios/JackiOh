@@ -247,7 +247,6 @@ mod b5_e22_flicker {
             )),
             P1,
         );
-        // Offer the flicker's events to the traps, as the loop does.
         settle(&mut sink.sink(&mut state), Default::default());
         assert_eq!(
             pluck(

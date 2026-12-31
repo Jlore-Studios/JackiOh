@@ -37,6 +37,8 @@ type PracticeResultProps = {
   result: Result;
   viewer: PlayerId;
   difficulty: Difficulty;
+  /** #10376: the mode's name, in the reader's words; Practice's when absent. */
+  title?: string;
   onPlayAgain(): void;
   onChangeSetup(): void;
   /** #4742: the board's Menu control once the game is over. */
@@ -56,6 +58,7 @@ export function PracticeResult({
   result,
   viewer,
   difficulty,
+  title,
   onPlayAgain,
   onChangeSetup,
   onMenu,
@@ -117,7 +120,7 @@ export function PracticeResult({
         </>
       }
     >
-      <p className="practice-result__meta">{t("Practice")} · {t(DIFFICULTY_LABEL[difficulty])}</p>
+      <p className="practice-result__meta">{title ?? t("Practice")} · {t(DIFFICULTY_LABEL[difficulty])}</p>
       {earning === undefined ? null : (
         <>
           <p

@@ -46,6 +46,8 @@ mod tests {
     use super::ID;
 
     const BODY: &str = "core-019";
+    /// A (5) Spell with no numbers: no Nerf fits it (R10343000).
+    const UNREACHABLE: &str = "stand-in (5) Spell";
 
     fn board(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
@@ -55,7 +57,7 @@ mod tests {
                 "library": [card_spec(ID, radiant), FILLER, FILLER],
                 "field": [BODY],
             },
-            "p2": { "hand": [FILLER, NETHER], "library": filler(4), "field": [BODY, BODY] },
+            "p2": { "hand": [FILLER, UNREACHABLE], "library": filler(4), "field": [BODY, BODY] },
         }))
     }
 
@@ -148,15 +150,15 @@ mod tests {
         let seed = seed_where("r3557000-skip", |seed| flipped(seed, false).1 > 0);
         let mut s = board(&seed, false);
         s.start_turn();
-        let nether = s.card(NETHER).id.clone();
+        let spell = s.card(UNREACHABLE).id.clone();
         // R440: a card no change reaches draws the bare cue `none`.
         let touched = s
             .events()
             .iter()
             .filter(|event| matches!(event.event_type().as_str(), "upgraded" | "degraded"))
             .map(crate::js)
-            .any(|event| event["instanceId"] == nether && event["change"]["kind"] != "none");
-        assert!(!touched, "Twisting Nether took no Nerf");
+            .any(|event| event["instanceId"] == spell && event["change"]["kind"] != "none");
+        assert!(!touched, "a (5) Spell with no numbers takes no Nerf");
     }
 
     #[test]
@@ -186,7 +188,7 @@ mod tests {
                     "field": [BODY],
                     "backrow": [FENG_SHUI],
                 },
-                "p2": { "hand": [FILLER, NETHER], "library": filler(4), "field": [BODY, BODY] },
+                "p2": { "hand": [FILLER, UNREACHABLE], "library": filler(4), "field": [BODY, BODY] },
             }));
             s.start_turn();
             count(s.events(), "upgraded") > 0

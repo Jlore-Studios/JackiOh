@@ -94,7 +94,6 @@ describe("R2652001 the panel", () => {
         }
       }
     }
-    // The same roll tumbles the same every time.
     expect(rollTumble("die", 100, 67, 1)).toEqual(rollTumble("die", 100, 67, 1));
     const dice = panelOf(rolled("die", 100, [{ faces: [41], kept: 0 }]));
     expect(dice.title).toBe(FX_TEXT.diceRolled);
@@ -120,7 +119,6 @@ describe("R2652001 the panel", () => {
       ["fx-roll-extra", "tails"],
       ["fx-roll-kept", "heads"],
     ]);
-    // A coin that drew one face shows no draws row.
     expect(items[1]?.querySelector(".fx-roll-draws")).toBeNull();
     effect?.remove();
     root.remove();

@@ -202,7 +202,6 @@ describe("R193 adoptAuthRedirect", () => {
     expect(window.location.pathname).toBe("/login");
     expect(window.location.href).not.toContain("access_token");
     expect(window.location.href).not.toContain(REFRESH);
-    // The screen, once loaded, reads the cached link.
     expect(consumeAuthRedirect()).toEqual({ kind: "session", session: SESSION, email: EMAIL, linkType: "signup" });
   });
 

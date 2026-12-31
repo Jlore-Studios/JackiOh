@@ -128,7 +128,6 @@ mod redact_keeps_what_the_play_records_name_r185 {
         let truth = s.state().clone();
         let kept = |state: &GameState| redact(state, AI).transient_defs.contains_key(FUSED);
 
-        // Only the card in the human's deck uses it: step 6 drops it.
         let none = without_records(truth.clone());
         assert!(!kept(&none));
 

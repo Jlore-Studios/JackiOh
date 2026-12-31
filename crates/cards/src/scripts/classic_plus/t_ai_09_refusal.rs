@@ -220,7 +220,6 @@ mod tests {
                 let mut s = setup(json!({}), json!({ "hand": [FLOOD, STOCKPILE, VANILLA] }), false);
                 s.play(STOCKPILE, json!({}));
                 s.play(FLOOD, json!({}));
-                // Flood bounced every Unit, p1's included: it named none of them.
                 assert!(s.unit(P1, 1).is_none());
                 assert_eq!(s.card(REFUSAL).face_up, Some(false));
                 assert_eq!(s.count("countered"), 0);

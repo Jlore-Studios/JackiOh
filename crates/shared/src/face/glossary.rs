@@ -2,8 +2,9 @@
 //! bold (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B "Tokenizer"; R2098000, R5722000 for the tooltips).
 //!
 //! Every `rule` is reviewed data in a player's words (#133, `data/glossary.json`); each entry names its spec
-//! `section` (§6.1 unit keywords, §6.2 triggers, §6.3 verbs, §5.2 Radiant) and, if the spec row is spelled
-//! differently, its `row`. `label` is what the tokenizer matches; `aliases` are other spellings.
+//! `section` (§6.1 unit keywords, §6.2 triggers, §6.3 verbs, §5.2 Radiant, §19 Jlore Jlards' counts) and, if
+//! the spec row is spelled differently, its `row`. `label` is what the tokenizer matches; `aliases` are other
+//! spellings.
 //!
 //! A `"tip": false` row is a term whose label says what it does: matched and bold, but with no tooltip and
 //! no glossary line. `entry` returns it with `tip` false; `glossary_for` leaves it out (R5722000).
@@ -344,7 +345,6 @@ mod tests {
         );
     }
 
-    /// R10101000: where another language's term starts and ends, with its number and its colon.
     #[test]
     fn r10101000_another_languages_term_has_its_own_edges_number_and_colon() {
         let own = |text: &str, spellings: &[(&str, &'static str)]| -> Vec<String> {
@@ -371,7 +371,6 @@ mod tests {
         assert!(own("text", &[("", "Cry")]).is_empty(), "a blank spelling");
     }
 
-    /// R10101000: of two terms that share a spelling, the one the English marks takes it.
     #[test]
     fn r10101000_a_shared_spelling_goes_to_the_term_the_english_marks() {
         let own = Language::parse(

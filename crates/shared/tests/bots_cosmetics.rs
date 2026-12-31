@@ -118,6 +118,7 @@ fn bot(id: &str, created_at: i64, decks: Vec<BotDeck>) -> BotFacts {
         grinding: false,
         rating: 1000.0,
         random_rating: 1000.0,
+        jlards_rating: 1000.0,
         active_from_hour: 0,
         active_hours: 24,
         in_match_id: None,
@@ -1125,7 +1126,6 @@ fn r10039003_a_dressed_bot_with_no_face_draws_one_at_once_and_keeps_every_other_
         .collect();
     assert!(faces.len() > 3, "{faces:?}");
 
-    // Aging draws a face it no longer owns again.
     let mut aged = ours.clone();
     let held = aged.cosmetics.as_mut().expect("dressed");
     held.account.picks.insert("profilePicture".to_string(), "picture-galaxy".to_string());

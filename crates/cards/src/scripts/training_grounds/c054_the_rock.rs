@@ -190,7 +190,6 @@ mod tests {
         }
     }
 
-    /// R2195003: plays exactly as core-066 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_066() {
         for radiant in [false, true] {

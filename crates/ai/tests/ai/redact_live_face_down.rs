@@ -32,7 +32,6 @@ fn siphoned(radiant: bool) -> GameState {
 mod r602_the_ais_view_keeps_what_a_live_face_down_card_visibly_does {
     use super::*;
 
-    /// R602 R403: redact keeps each unit's shown Attack and Health and still hides the card
     #[test]
     fn r602_r403_r1149000_redact_keeps_each_units_shown_attack_and_health_and_still_hides_the_card() {
         for radiant in [false, true] {
@@ -128,7 +127,6 @@ mod r602_the_ais_view_keeps_what_a_live_face_down_card_visibly_does {
         });
     }
 
-    /// R602: every move the AI's determinizations offer is legal on the true board, and so is its decision
     #[test]
     fn r602_every_move_the_ais_determinizations_offer_is_legal_on_the_true_board_and_so_is_its_decision() {
         let state = siphoned(true);
@@ -185,7 +183,6 @@ mod r602_a_determinization_agrees_with_the_board_it_was_dealt_from {
             .collect()
     }
 
-    /// R602: never puts a hidden trap with a live aura where the board shows none
     #[test]
     fn r602_never_puts_a_hidden_trap_with_a_live_aura_where_the_board_shows_none() {
         let state = plain();

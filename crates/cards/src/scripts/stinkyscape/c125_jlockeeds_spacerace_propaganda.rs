@@ -1,5 +1,5 @@
 //! Stinkyscape #125 Jlockeed's Spacerace Propaganda (SPEC §8.10 row 125; §2.4, §6.2, ST8, R384, R386, R482, R1857001,
-//! R1878000, R9131008, R767000).
+//! R1878000, R9131008, R767000, R10343001).
 //! Start of turn (R9131008): one random Starship Piece of its controller's hand that can cost less does, by
 //! `discount`; with no Piece in hand, a card of S #124's pool (`query::starship_pieces()`) is added, a full
 //! hand burning it. `script_before_9131` keeps the Activate that added one.

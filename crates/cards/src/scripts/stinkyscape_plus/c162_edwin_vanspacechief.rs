@@ -107,7 +107,6 @@ mod tests {
         s.expect_stats(ID, json!({ "attack": 2 + 2, "health": 2 + 2 }));
     }
 
-    /// R4189000: dark with nothing played earlier, glows after one play, and that play gains +2/+2.
     #[test]
     fn r4189000_base_dark_first_glows_after_one_play_and_gains_2() {
         crate::register_all();
@@ -165,7 +164,6 @@ mod tests {
         let mut s = board(false, 2);
         s.play(CHEAP, json!({})).play(CHEAP, json!({}));
         s.end_turn().end_turn();
-        // A new turn: the two plays of the last one no longer count.
         s.play(ID, json!({}));
         s.expect_stats(ID, json!({ "attack": 2, "health": 2 }));
     }

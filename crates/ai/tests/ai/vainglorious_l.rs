@@ -366,7 +366,6 @@ fn r8001000_easy_plays_a_radiant_eve_of_harvest_ahead_of_a_spell() {
     );
 }
 
-/// R7989000: no waiver of this group's cards still reads "unjudged".
 #[test]
 fn r7989000_no_waiver_of_the_group_reads_unjudged() {
     let tables: &[(&str, &[(&str, &str)])] = &[

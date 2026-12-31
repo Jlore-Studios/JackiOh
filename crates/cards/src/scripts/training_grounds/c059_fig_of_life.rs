@@ -181,7 +181,6 @@ mod tests {
                         "filter": { "side": "any", "of": ["unit", "hero"] },
                     }]),
                 );
-                // A declared target is no prompt (R81).
                 assert!(face.modes.is_empty());
             }
         }
@@ -205,7 +204,6 @@ mod tests {
         }
     }
 
-    /// R2195003: plays exactly as core-047 on both faces.
     #[test]
     fn r2195003_plays_exactly_as_core_047() {
         for radiant in [false, true] {

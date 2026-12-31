@@ -14,7 +14,7 @@ use jackioh_shared::host::battlegrounds::{BgLobbySeatView, BgLobbyView};
 use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
 use crate::api::crypto::random_code;
-use crate::api::decks::assert_free_to_play;
+use crate::api::decks::{assert_free_to_play, seat_refusal};
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as json_response, ok, str};
 use crate::app::{App, now_ms};
 use crate::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
@@ -301,8 +301,9 @@ async fn view(app: &App, lobby: &BgLobby, caller: &str) -> ApiResult {
     ))
 }
 
-/// R9258000: refuses whoever is in an open lobby, deleting an expired one of theirs first because the
-/// store's one-lobby-a-person check does not look at the time.
+/// R9258000: refuses whoever is in an open lobby, deleting only their own expired ones first because
+/// the store's one-lobby-a-person check does not look at the time. A stranger's expired lobby lingers
+/// for the sweep.
 async fn assert_in_none(app: &App, profile_id: &str) -> Result<(), ApiError> {
     let now = now_ms();
     let open = one_tx!(app.db, |t| {
@@ -310,8 +311,8 @@ async fn assert_in_none(app: &App, profile_id: &str) -> Result<(), ApiError> {
         if held.iter().any(|lobby| lobby.open_at(now)) {
             true
         } else {
-            if !held.is_empty() {
-                t.bg_lobbies_reap(now).await?;
+            for lobby in held.iter().filter(|lobby| !lobby.open_at(now)) {
+                t.bg_lobbies_delete(&lobby.code, lobby.rev).await?;
             }
             false
         }
@@ -663,6 +664,9 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
     let players = players.ok_or_else(lost_race)?;
     let host = profile.id.clone();
     let busy = move |taken: Taken| {
+        if taken.seat.is_none() {
+            return seat_refusal(&taken);
+        }
         let message = match names.iter().find(|(id, _)| *id == taken.profile) {
             Some((id, name)) if *id != host => format!("{name} is playing another game right now."),
             _ => "Finish your current game first.".to_string(),

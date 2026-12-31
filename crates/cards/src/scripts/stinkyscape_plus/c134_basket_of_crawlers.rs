@@ -79,7 +79,6 @@ mod tests {
         fn s2_4_a_full_hand_burns_the_overflow() {
             let mut s = basketing(false, HAND_CAP as usize - 1);
             s.play(ID, json!({}));
-            // The cast leaves 9 cards in the hand, so one Crawler fits and the other burns.
             assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
             assert_eq!(crawlers(&s).len(), 1);
             let burned = s

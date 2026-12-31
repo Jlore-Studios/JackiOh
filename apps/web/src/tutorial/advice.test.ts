@@ -216,8 +216,8 @@ describe("R3100000 the coach's trades are the engine's own combat", () => {
     expect(rest).toEqual([]);
     expect(trade).toBeDefined();
     if (trade === undefined) return;
-    // The Duelist's 4 less the Moon's Armor 3 is 1 into a 3-health Taunt; the Moon's 3 back kills the Duelist.
-    expect([trade.dealt, trade.taken, trade.kills, trade.survives, trade.pops]).toEqual([1, 3, false, false, false]);
+    // The Duelist's 4 less the Moon's Armor 2 is 2 into a 3-health Taunt; the Moon's 3 back kills the Duelist.
+    expect([trade.dealt, trade.taken, trade.kills, trade.survives, trade.pops]).toEqual([2, 3, false, false, false]);
     const real = played(state, trade.action.attackerId, trade.action.targetId);
     expect([real.dealt, real.taken, real.popped]).toEqual([trade.dealt, trade.taken, trade.pops]);
   });
@@ -252,7 +252,6 @@ describe("R3100000 the coach's trades are the engine's own combat", () => {
     }
     expect(viewFor(state, "p1").result?.winner).toBe("p1");
 
-    // One more life and the same two blows leave the hero standing.
     const short = laid("r3100000-short", { p1: [DUELIST, DUELIST], p2: [], hero: { health: 6, armor: 2 } });
     expect(lethalOnBoard(coachCtx(short))).toBe(false);
   });

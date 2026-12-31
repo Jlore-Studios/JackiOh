@@ -359,7 +359,6 @@ mod tests {
         }
     }
 
-    /// R5865452: Stormguard deals what an attacker's hit lands on her back to the attacker.
     #[test]
     fn r5865452_stormguard_deals_an_attackers_hit_back_to_it() {
         let mut s = board(false, json!([]), json!([{ "def": "stand-in (1) 3/20 R3/20", "lane": 1 }]));

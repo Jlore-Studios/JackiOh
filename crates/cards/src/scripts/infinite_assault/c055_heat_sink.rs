@@ -70,7 +70,6 @@ mod tests {
                 "p2": { "hand": [AFTERBURNER], "library": crate::filler(4) },
             }));
             s.play(AFTERBURNER, json!({}));
-            // p2's Afterburner hits p1's hero for 4 on p2's turn: not its turn, no buff.
             s.expect_health(P1, HERO_HEALTH - 4);
             let sink = s.unit_at(P1, 1);
             s.expect_stats(&sink, json!({ "attack": 2, "health": 6 }));

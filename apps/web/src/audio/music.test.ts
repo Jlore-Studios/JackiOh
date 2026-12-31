@@ -891,7 +891,6 @@ describe("R3332002 a card's sting is its intro's opening", () => {
     await settle();
     expect(r.fetch.urls()).not.toContain(url("intro-a"));
     writeAudioSettings({ sfx: 0.8 });
-    // A loop and an id the manifest does not hold are no clip.
     r.player.playSting("tavern-1");
     r.player.playSting("intro-zzz");
     // Nothing waits for a resume: a sting asked for on a stopped context is dropped.

@@ -943,7 +943,8 @@
     "Ladder": {
       "enum": [
         "constructed",
-        "random"
+        "random",
+        "jlards"
       ]
     },
     "MatchClocks": {
@@ -1075,7 +1076,8 @@
     "RematchMode": {
       "enum": [
         "bo1",
-        "random"
+        "random",
+        "jlards"
       ]
     },
     "SeatLoadout": {

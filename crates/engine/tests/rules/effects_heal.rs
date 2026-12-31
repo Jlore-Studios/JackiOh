@@ -97,7 +97,6 @@ mod heal_x_r19_m3_t1 {
         assert_eq!(live(&state, &unit.id).damage, 2);
         assert_eq!(health_of(&state, &unit.id), 8);
 
-        // A heal past the damage stops at max health.
         run(
             &mut sink,
             &mut state,
@@ -346,7 +345,6 @@ mod heal_to_full_and_heal_up_to_n_m3_t1 {
         assert_eq!(live(&state, &unit.id).damage, 0);
         assert_eq!(health_of(&state, &unit.id), 10);
 
-        // A unit already at or above N is untouched.
         run(
             &mut sink,
             &mut state,

@@ -686,7 +686,7 @@ export function parseServerFrame(text: string): ServerFrame | null {
       const { v, youOffered, opponentOffer, opponentHere, matchId, mode } = parsed;
       if (v !== POST_GAME_FRAME_VERSION || !isStakesOrNull(youOffered) || !isStakesOrNull(opponentOffer)) return null;
       if (typeof opponentHere !== "boolean" || !(matchId === null || isString(matchId))) return null;
-      if (mode !== "bo1" && mode !== "random") return null;
+      if (mode !== "bo1" && mode !== "random" && mode !== "jlards") return null;
       return { type: "rematch", v, youOffered, opponentOffer, opponentHere, matchId, mode };
     }
     case "series": {

@@ -529,7 +529,6 @@ describe("R8892000 a change is timed wherever it is made", () => {
     for (const syncing of [false, true]) {
       it(`R8892000 another tab's write is taken in but is no change here, ${syncing ? "with" : "without"} a sync running: ${group}`, async () => {
         record();
-        // The cosmetics store hears other tabs from its first read on.
         readCosmetics();
         const api = fakeApi();
         if (syncing) {
@@ -664,7 +663,6 @@ describe("R634 after the load, each change is sent as it happens", () => {
     expect(readCardSettings().setWatermarks).toBe(false);
     expect(api.save).not.toHaveBeenCalled();
 
-    // Another card setting still goes up, and the device's own does not ride with it.
     writeCardSettings({ hoverPreviews: false });
     await pass(SETTINGS_SYNC_DEBOUNCE_MS);
     expect(api.save).toHaveBeenCalledTimes(1);
@@ -690,7 +688,6 @@ describe("R634 after the load, each change is sent as it happens", () => {
     expect(readCardSettings().rarityFoil).toBe(true);
     expect(api.save).not.toHaveBeenCalled();
 
-    // Another card setting still goes up, and Rarity foil does not ride with it.
     writeCardSettings({ hoverPreviews: false });
     await pass(SETTINGS_SYNC_DEBOUNCE_MS);
     expect(api.save).toHaveBeenCalledTimes(1);
@@ -980,7 +977,6 @@ describe("R634 after the load, each change is sent as it happens", () => {
     expect(getFxSettings().speed).toBe(2);
     expect(api.save).toHaveBeenCalledTimes(1);
 
-    // The audio the answer left out goes with the next send.
     await fire(window, new Event("pagehide"));
     await settleSyncs();
     expect(api.save).toHaveBeenCalledTimes(2);
@@ -1624,7 +1620,6 @@ describe("R634 stopping", () => {
     await tick(SETTINGS_SYNC_DEBOUNCE_MS);
     expect(api.save).toHaveBeenCalledTimes(1);
     expect(readSettingsSyncState().phase).toBe("syncing");
-    // Another device's later change rides the answer.
     api.account["fx"] = { at: wallClock + 1_000, values: { speed: 2 } };
     sync.stop();
     release();

@@ -699,7 +699,6 @@ mod r6370000_a_challenge_s_format {
     #[tokio::test]
     async fn r6370000_a_challenge_s_room_plays_the_challenger_s_format() {
         let p = pair().await;
-        // A malformed format is refused, and opens no room.
         let (status, refused) = challenge(
             &p.app,
             &p.challenger,

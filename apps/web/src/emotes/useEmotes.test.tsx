@@ -423,7 +423,6 @@ describe("R643 one session per match", () => {
     expect(result.current.muted("p2")).toBe(true);
     expect(result.current.visible("p1")).not.toBeNull();
 
-    // A new match drops the mute and the standing bubble, on every seat.
     rerender({ match: GAME_B });
     expect(result.current.muted("p1")).toBe(false);
     expect(result.current.muted("p2")).toBe(false);

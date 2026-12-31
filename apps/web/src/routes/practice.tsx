@@ -47,6 +47,7 @@ import { BackLayer } from "../net/backLayers.ts";
 import { PRACTICE_EARNING_API, type PracticeEarningApi } from "../net/practice.ts";
 import { useAccount, type Account } from "../net/gate.ts";
 import { useLiveGame } from "../net/liveGame.ts";
+import { useJlardsOpen } from "../net/jlardsOpen.ts";
 import { navigate, paths, playSoloPath } from "../net/navigate.ts";
 import { useMenuShell } from "../shell/context.ts";
 import { GameBanner, LiveGameBanner, gameBannerTestid } from "./GameBanner.tsx";
@@ -80,6 +81,7 @@ import { SandboxPanel } from "../practice/SandboxPanel.tsx";
 import { PracticeLeave, type PracticeLeaveTo } from "../practice/PracticeLeave.tsx";
 import { PracticeResult, outcomeOf } from "../practice/PracticeResult.tsx";
 import ReplayPlayer from "../replay/ReplayPlayer.tsx";
+import { JlardsSetup } from "../jlards/JlardsSetup.tsx";
 import { PracticeSetup, type PracticeSetupChoice } from "../practice/PracticeSetup.tsx";
 import { useSavedDecks } from "../practice/savedDecks.ts";
 import { practiceTestid } from "../practice/testids.ts";
@@ -265,6 +267,12 @@ function autostartConfig(params: PracticeParams, favorite: PortraitId | null): P
   return configFor({ difficulty: params.difficulty, deck }, params, favorite);
 }
 
+/** #10376: `?difficulty=` picks a strength, and with `?seed=` starts that very game with no click. */
+function jlardsAutostartConfig(params: PracticeParams, favorite: PortraitId | null): PracticeStartConfig | null {
+  if (params.difficulty === undefined || params.seed === undefined) return null;
+  return configFor({ difficulty: params.difficulty, deck: { kind: "jlards" } }, params, favorite);
+}
+
 // hooks
 
 /**
@@ -299,7 +307,24 @@ function useLobbyCatalog(
 
 // the route
 
-export type PracticePage = "practice" | "tutorial";
+/** #10376: `jlards` is a game of Jlore Jlards against the AI, at `/jlards/practice` (`jlards/JlardsRoutes.tsx`). */
+export type PracticePage = "practice" | "tutorial" | "jlards";
+
+/** The page whose game `config` is: the one that picks it up again as it arrives. */
+function pageOf(config: PracticeStartConfig): PracticePage {
+  return config.deck.kind === "jlards" ? "jlards" : "practice";
+}
+
+function pageTitleOf(page: PracticePage): string {
+  switch (page) {
+    case "tutorial":
+      return t("Tutorial");
+    case "jlards":
+      return t("Jlore Jlards");
+    case "practice":
+      return t("Practice");
+  }
+}
 
 export type PracticeRouteProps = {
   page?: PracticePage;
@@ -407,11 +432,19 @@ function PracticeScreen({
   );
   const [initial, setInitial] = useState(() => resolveInitial(false));
 
-  /** R668: the free game this device left in progress, read once; a URL that starts a game wins. R8375000: none on /tutorial. */
+  /**
+   * R668: the free game this device left in progress, read once; a URL that starts a game wins. R8375000: none on
+   * /tutorial, and R10376000: nor one of another mode than the page's, which its banner offers instead.
+   */
   const [arrival] = useState(() => {
-    const autostart = page === "tutorial" ? lessonAutostartConfig(params) : autostartConfig(params, favorite);
+    const autostart =
+      page === "tutorial"
+        ? lessonAutostartConfig(params)
+        : page === "jlards"
+          ? jlardsAutostartConfig(params, favorite)
+          : autostartConfig(params, favorite);
     const read = autostart === null ? readPracticeResumeState() : null;
-    const kept = read !== null && page === "tutorial" ? { ...read, saved: true } : read;
+    const kept = read !== null && pageOf(read.config) !== page ? { ...read, saved: true } : read;
     return { autostart, kept };
   });
   /** The game being picked up again (R668, R765); compared by identity with `game`. */
@@ -666,6 +699,17 @@ function PracticeScreen({
     [params, favorite, dropSavedGame, launch],
   );
 
+  /** #10376: only the strength is remembered, practice's own deck and format left as they were. */
+  const onStartJlards = useCallback(
+    (difficulty: Difficulty) => {
+      setStored(PRACTICE_SETUP_KEY, JSON.stringify({ ...readStoredSetup(), difficulty }));
+      setInitial((before) => ({ ...before, difficulty }));
+      dropSavedGame();
+      launch(configFor({ difficulty, deck: { kind: "jlards" } }, params, favorite));
+    },
+    [params, favorite, dropSavedGame, launch],
+  );
+
   /** A lesson always plays on its own seed and seat, from the path, the URL or its result dialog. */
   const onStartLesson = useCallback(
     (lesson: TutorialLesson) => {
@@ -720,12 +764,14 @@ function PracticeScreen({
     setRetry((prev) => ({ game, count: prev.game === game ? prev.count + 1 : 1 }));
   }, [game]);
 
+  /** #10378: a game of Jlore Jlards goes back to the mode's door, where the server has one. */
+  const jlardsDoor = useJlardsOpen() === true && page === "jlards";
   /** #4742, R4742000: the main menu is the Play hub's Solo group, where Practice and the Tutorial are; every exit to it ends here. */
   const onMenu = useCallback(() => {
     setLeaveAskedFor(null);
     clearPracticeResume();
-    navigate(playSoloPath());
-  }, []);
+    navigate(jlardsDoor ? paths.jlards : playSoloPath());
+  }, [jlardsDoor]);
 
   /**
    * R765: Save and leave keeps the game (the worker's save is already its last answer) and marks it
@@ -972,13 +1018,13 @@ function PracticeScreen({
   /** The path as it stood when this game started, so the result can say what the win opened. */
   const progressAtStart = useMemo(() => (game === null ? null : readTutorialProgress()), [game]);
 
-  const pageTitle = page === "tutorial" ? t("Tutorial") : t("Practice");
+  const pageTitle = pageTitleOf(page);
   if (seeding !== null) return <LoadingScreen onBack={onBackFromSeeding} heading={pageTitle} />;
 
   if (game === null) {
     return (
       <Shell variant="lobby">
-        <BackLink to={paths.play} title={pageTitle} />
+        <BackLink to={jlardsDoor ? paths.jlards : paths.play} title={pageTitle} />
         <div className="one-screen__body one-screen__stack">
           {savedGame === null && liveGame === null && !resumeLost && !resumeUnopened && !saveUnkept ? null : (
             <div className="practice-banners">
@@ -1014,6 +1060,8 @@ function PracticeScreen({
           )}
           {page === "tutorial" ? (
             <TutorialPath onStart={onStartLesson} />
+          ) : page === "jlards" ? (
+            <JlardsSetup initial={initial.difficulty} onStart={onStartJlards} dock={startDock} />
           ) : (
             <>
               <PracticeSetup
@@ -1209,7 +1257,9 @@ function PracticeScreen({
           list, and draws nothing. */}
       <h1 className="tutorial-sr-only">
         {playing === undefined
-          ? t("Practice game")
+          ? config.deck.kind === "jlards"
+            ? t("Jlore Jlards")
+            : t("Practice game")
           : t("Lesson {number}: {title}", { number: formatNumber(playing.number), title: t(playing.title) })}
       </h1>
       {coached !== null ? (
@@ -1277,6 +1327,7 @@ function PracticeScreen({
           result={result}
           viewer={snapshot.view.viewer}
           difficulty={config.difficulty}
+          title={pageTitleOf(pageOf(config))}
           onPlayAgain={onPlayAgain}
           onChangeSetup={onNewGame}
           onMenu={onMenu}

@@ -662,6 +662,11 @@ describe("scripts/ci-scope.sh", () => {
     expect(onFor("e2e/fixtures/legibility/trap-chain.json")).toContain("web");
   });
 
+  it("a legibility stream runs the tools' tests and the web's (#8520)", () => {
+    expect(onFor("e2e/fixtures/legibility/streams/trap-chain.json")).toContain("rust_tools_wasm");
+    expect(onFor("e2e/fixtures/legibility/streams/trap-chain.json")).toContain("web");
+  });
+
   // `web (left out)`'s promotion tests have their own line.
   const PROMOTE = {
     on: [
@@ -781,7 +786,6 @@ describe("scripts/ci-scope.sh", () => {
     // The pool probe's daily tests rebuild whole suites: its cards leg runs on pool_probe instead.
     expect(changeFilesAnswer({ "crates/tools/tests/pool_probe.rs": DAILY_TEST }).daily_tests).toBe(false);
     expect(changeFilesAnswer({ "apps/web/src/gate.rs": DAILY_TEST, "crates/tools/README.md": DAILY_TEST }).daily_tests).toBe(false);
-    // A source the diff removes holds nothing at the head.
     const { head: held } = changeFiles({ "crates/tools/src/gate.rs": DAILY_TEST });
     const removed = git("commit-tree", git("rev-parse", "base^{tree}"), "-p", held, "-m", "remove");
     expect(lines(held, removed).daily_tests).toBe(false);
@@ -860,10 +864,8 @@ describe("scripts/ci-scope.sh", () => {
     expect(answerFor("crates/cards/src/scripts/core/c002_speciesist.rs", "crates/engine/src/testkit/invariants.rs").fuzz_full).toBe(true);
     // What `jackioh fuzz` runs: each driver above its test module.
     expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: fuzzFile("2", "1") }).fuzz_full).toBe(true);
-    // Lines added above the tests, and a change on both sides.
     expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: `fn added() {}\n${fuzzFile("1", "1")}` }).fuzz_full).toBe(true);
     expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: fuzzFile("2", "2") }).fuzz_full).toBe(true);
-    // A file with no test module on a side counts whole.
     expect(changeFilesAnswer({ [FUZZ]: fuzzFile("1", "1") }).fuzz_full).toBe(true);
     expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: "fn monitor() -> u32 { 1 }\n" }).fuzz_full).toBe(true);
   });
@@ -876,21 +878,18 @@ describe("scripts/ci-scope.sh", () => {
     expect(edited.fuzz_full).toBe(false);
     // The tools' own tests still run for it.
     expect(edited.rust_tools_wasm).toBe(true);
-    // A test appended to the module.
     const longer = fuzzFile("1", "1").replace(/}\n$/, "    #[test]\n    fn another() {}\n}\n");
     expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: longer }).fuzz_full).toBe(false);
   });
 
   it("#8061 runs the daily fuzz for a Duos driver edit, and leaves it off for a Duos test-only edit", () => {
     expect(editFor({ [DUOS]: duosFile("1", "1") }, { [DUOS]: duosFile("2", "1") }).fuzz_full).toBe(true);
-    // Lines added above the tests, and a change on both sides.
     expect(editFor({ [DUOS]: duosFile("1", "1") }, { [DUOS]: `fn added() {}\n${duosFile("1", "1")}` }).fuzz_full).toBe(true);
     expect(editFor({ [DUOS]: duosFile("1", "1") }, { [DUOS]: duosFile("2", "2") }).fuzz_full).toBe(true);
     const edited = editFor({ [DUOS]: duosFile("1", "1") }, { [DUOS]: duosFile("1", "2") });
     expect(edited.fuzz_full).toBe(false);
     // The tools' own tests still run for it.
     expect(edited.rust_tools_wasm).toBe(true);
-    // A file with no test module on a side counts whole.
     expect(changeFilesAnswer({ [DUOS]: duosFile("1", "1") }).fuzz_full).toBe(true);
     expect(editFor({ [DUOS]: duosFile("1", "1") }, { [DUOS]: "fn monitor() -> u32 { 1 }\n" }).fuzz_full).toBe(true);
   });
@@ -903,7 +902,6 @@ describe("scripts/ci-scope.sh", () => {
     // A driver edit below the helper (past the old first-#[cfg(test)] boundary) still trips.
     const driverEdited = interleavedFile("1", "1").replace("fn play_wave() -> u32 { 1 }", "fn play_wave() -> u32 { 2 }");
     expect(editFor({ [FUZZ]: interleavedFile("1", "1") }, { [FUZZ]: driverEdited }).fuzz_full).toBe(true);
-    // An edit confined to the test module stays off.
     expect(editFor({ [FUZZ]: interleavedFile("1", "1") }, { [FUZZ]: interleavedFile("1", "2") }).fuzz_full).toBe(false);
   });
 

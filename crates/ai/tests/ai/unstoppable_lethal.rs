@@ -236,6 +236,7 @@ fn with_market(p1: Value, p2: Value, offers: &[&str]) -> GameState {
         buffs: None,
         upgrades: None,
         tuning: None,
+        shop: None,
         glitch: None,
     };
     state.marketplace = Some(Marketplace {
@@ -253,7 +254,10 @@ fn r2660000_the_marketplace_neither_hides_nor_makes_the_lethal() {
     assert!(unstoppable_lethal(&open, AI, None));
     let buys_a_wall = with_market(json!({ "health": 6 }), json!({}), &["core-008"]);
     assert!(
-        legal_actions(&buys_a_wall, AI).contains(&ActionBody::MarketBuy { offer: 0 }),
+        legal_actions(&buys_a_wall, AI).contains(&ActionBody::MarketBuy {
+            offer: 0,
+            radiant: None
+        }),
         "PREMISE: the bot can buy the offer"
     );
     assert!(!unstoppable_lethal(&buys_a_wall, AI, None));
@@ -267,7 +271,10 @@ fn r3047001_a_card_bought_costs_nothing_so_a_bot_without_mana_still_walls_the_le
     let walled = broke(&["core-008"]);
     assert_eq!(walled.players[AI].mana.current, 0, "PREMISE: no mana");
     assert!(
-        legal_actions(&walled, AI).contains(&ActionBody::MarketBuy { offer: 0 }),
+        legal_actions(&walled, AI).contains(&ActionBody::MarketBuy {
+            offer: 0,
+            radiant: None
+        }),
         "PREMISE: the bot can buy the offer with Credits"
     );
     assert!(!unstoppable_lethal(&walled, AI, None));
@@ -401,7 +408,6 @@ fn r2660000_a_panicking_card_script_plays_on_and_is_counted_once_on_the_tally() 
 
 const STOP_PANIC: &str = "ai-test #7919: the concession check's clock panicked";
 
-/// R2660000: a panic outside the simulations, caught by the check itself, plays on and is counted
 #[test]
 fn r2660000_a_panic_outside_the_simulations_plays_on_and_is_counted_on_the_tally() {
     let state = facing(json!({ "health": 6 }), json!({}));
@@ -414,8 +420,6 @@ fn r2660000_a_panic_outside_the_simulations_plays_on_and_is_counted_on_the_tally
     assert!(!unstoppable_lethal(&state, AI, Some(&panicking)));
 }
 
-/// R2660000: on boards where nothing panics the counted check answers as `unstoppable_lethal` and counts
-/// nothing
 #[test]
 fn r2660000_the_counted_check_answers_as_the_check_and_counts_nothing_on_calm_boards() {
     let stop = || true;

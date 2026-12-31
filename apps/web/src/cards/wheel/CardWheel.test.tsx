@@ -46,7 +46,6 @@ describe("CardWheel", () => {
     expect(screen.getByTestId(wheelTestid.position)).toHaveTextContent("2 of 3");
     expect(onIndex).toHaveBeenCalledWith(1);
 
-    // Tapping the card peeking right goes deeper.
     const cards = screen.getAllByTestId(wheelTestid.card);
     fireEvent.click(cards.find((element) => element.getAttribute("data-offset") === "1") ?? cards[0]!);
     expect(screen.getByTestId(wheelTestid.position)).toHaveTextContent("3 of 3");

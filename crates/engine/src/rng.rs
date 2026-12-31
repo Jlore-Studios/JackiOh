@@ -197,7 +197,6 @@ mod tests {
         }
     }
 
-    /// Resuming at a cursor continues the sequence.
     #[test]
     fn a_cursor_resumes_the_sequence() {
         let mut from_start = Rng::new("golden", 0);

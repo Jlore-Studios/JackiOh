@@ -1,0 +1,83 @@
+/* The chips HandDeal.tsx flies over the board: each from where it leaves (`--from-*`) to the counter it feeds (`--to-*`),
+   on transform and opacity alone. Click-through, over the board and under the prompts. */
+
+.jl-flights {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-showcase);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.jl-flight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+}
+
+.jl-flight[data-placed="true"] {
+  animation: jl-flight var(--chip-ms, 420ms) var(--ease-out) var(--chip-delay, 0ms) both;
+}
+
+.jl-flight-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 36px;
+  overflow: hidden;
+  border: 2px solid var(--mana);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  box-shadow: var(--shadow-2);
+  transform: translate(-50%, -50%);
+}
+
+.jl-flight[data-kind="valor"] .jl-flight-face {
+  border-color: var(--pal-gold-300);
+}
+
+.jl-flight-face > :first-child {
+  position: absolute;
+  inset: 0;
+}
+
+.jl-flight-amount {
+  position: relative;
+  color: var(--pal-white);
+  font-size: var(--type-2xl);
+  font-weight: var(--weight-heavy);
+  text-shadow: 0 0 4px var(--pal-black), 0 1px 3px var(--pal-black);
+  font-variant-numeric: tabular-nums;
+}
+
+.jl-flight-back {
+  display: block;
+  width: 40px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-2);
+  transform: translate(-50%, -50%);
+}
+
+@keyframes jl-flight {
+  from {
+    opacity: 0;
+    transform: translate(var(--from-x), var(--from-y)) scale(0.6);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  80% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(var(--to-x), var(--to-y)) scale(0.8);
+  }
+}

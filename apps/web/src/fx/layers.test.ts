@@ -130,7 +130,6 @@ describe("R4493001 the layer budget", () => {
     expect(dark.stage).toBeNull();
     expect(dark.artless).toBe(true);
     expect(dark.sweepOnly).toBe(true);
-    // Each form holds less than the one before it.
     expect(cueScreens(merged)).toBeLessThan(cueScreens(full));
     expect(cueScreens(artless)).toBeLessThan(cueScreens(merged));
     expect(cueScreens(bare)).toBeLessThan(cueScreens(artless));

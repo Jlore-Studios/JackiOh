@@ -198,7 +198,7 @@ fn check_before_delayed(sink: &mut EngineSink) -> bool {
 }
 
 /// Exertion and the once-per-turn flags reset at the controller's own turn start (§4.1).
-fn reset_exertion(sink: &mut EngineSink, player: PlayerId) {
+pub(crate) fn reset_exertion(sink: &mut EngineSink, player: PlayerId) {
     let side = &mut sink.state.players[player];
     for card in side.units.iter_mut().flatten().flatten() {
         card.exertion = Exertion {
@@ -375,7 +375,12 @@ fn begin_turn_now(sink: &mut EngineSink, player: PlayerId, extra: bool) {
     let bonus = crate::mana::mana_per_turn_of(sink.state, player);
     let side = &mut sink.state.players[player];
     let rider = side.mana.next_turn_mod;
-    crate::mana::refresh_mana_with_bonus(side, natural, bonus);
+    if side.resource_mana.is_some() {
+        // §19.2: Jlore Jlards has no refresh.
+        crate::jlards::turn::start_mana(side, natural, bonus);
+    } else {
+        crate::mana::refresh_mana_with_bonus(side, natural, bonus);
+    }
     let lost_spent = crate::mana::spend_lost_refresh(side);
     sink.events.push(crate::mana::mana_event(player, side));
     // R169: the refresh spends the rider (§6.3 Mana), and its badge goes with it.
@@ -522,12 +527,16 @@ fn start_of_turn_triggers(sink: &mut EngineSink, player: PlayerId) {
 fn start_of_turn_draw(sink: &mut EngineSink, player: PlayerId) {
     // R3582000: no draw, fatigue (R3) or cast on draw (R58); the check and settle still run.
     let side = &sink.state.players[player];
-    let count = if takes_turn_draws(side) {
+    // §19.1: in Jlore Jlards the hand was drawn as their last turn ended.
+    let count = if crate::jlards::is_jlards(sink.state) {
+        0
+    } else if takes_turn_draws(side) {
         DRAWS_PER_TURN + handicap_of(side).extra_draws_per_turn
     } else {
         0
     };
     let _ = crate::draw::draw(sink, player, count);
+    crate::jlards::reward::pay_owed(sink, player);
     // R59: after the whole draw; a cast-on-draw card still asking owes the check to its chain (§2.4, R158).
     if !crate::work::paused(sink) {
         crate::state_check::state_check(sink);
@@ -678,6 +687,8 @@ const END_WINDOW_STEP: &str = "window";
 const END_DELAYED_STEP: &str = "delayed";
 const END_CLEANUP_STEP: &str = "cleanup";
 const END_NEXT_STEP: &str = "next";
+/// Jlore Jlards' last step (§19.1).
+const END_HAND_STEP: &str = "hand";
 
 /// Whose turn a parked boundary is, read defensively: it came through JSON (§10.1).
 fn turn_player_of(data: &IndexMap<String, Value>) -> Option<PlayerId> {
@@ -842,6 +853,34 @@ fn end_of_turn_cleanup_settle(sink: &mut EngineSink, player: PlayerId) {
     // while this turn's logs name it, or it returns at its caster's next turn end.
     clear_return_flags(sink.state);
 
+    if crate::jlards::is_jlards(sink.state) {
+        crate::jlards::turn::play_out_hand(sink, player);
+        if !crate::work::paused(sink) {
+            crate::state_check::state_check(sink);
+        }
+        end_of_turn_hand_settle(sink, player);
+        return;
+    }
+
+    end_of_turn_next(sink, player);
+}
+
+/// §19.1: what the new hand's casts woke resolves before the next turn (§10.3).
+fn end_of_turn_hand_settle(sink: &mut EngineSink, player: PlayerId) {
+    crate::triggers::settle(sink, crate::triggers::SettleOptions::default());
+    if sink.state.result.is_some() {
+        return;
+    }
+    if sink.state.pending.is_some() {
+        owe_end_of_turn(sink, player, END_HAND_STEP, None);
+        return;
+    }
+    // R155: a Spell cast on that draw never returns to a hand.
+    clear_return_flags(sink.state);
+    end_of_turn_next(sink, player);
+}
+
+fn end_of_turn_next(sink: &mut EngineSink, player: PlayerId) {
     // R8352001: a puzzle game stops here, past every end-of-turn step and before the next start of turn; it
     // reads no turn cap and takes no owed extra turn.
     if crate::puzzle::is_puzzle(sink.state) {
@@ -854,6 +893,12 @@ fn end_of_turn_cleanup_settle(sink: &mut EngineSink, player: PlayerId) {
     }
 
     if sink.state.turn >= TURN_CAP_PLAYER_TURNS {
+        // §19.5.
+        let leader = crate::jlards::glory::valor_leader(sink.state);
+        if leader != Winner::Draw {
+            end_game(sink, leader, GameOverReason::Valor);
+            return;
+        }
         end_game(sink, Winner::Draw, GameOverReason::TurnCap);
         return;
     }
@@ -900,6 +945,11 @@ pub fn run_owed_end_of_turn(sink: &mut EngineSink, item: &WorkItem) {
 
     if step == END_NEXT_STEP {
         end_of_turn_cleanup_settle(sink, player);
+        return;
+    }
+
+    if step == END_HAND_STEP {
+        end_of_turn_hand_settle(sink, player);
         return;
     }
 

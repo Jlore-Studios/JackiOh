@@ -199,7 +199,6 @@ mod tests {
             assert_eq!((view.attack, view.health), (0, RADIANT_HEALTH));
         }
 
-        /// R4334000: a launched Starship holding a Radiant copy Burns for the Radiant `burn`.
         #[test]
         fn r4334000_a_starship_holding_a_radiant_copy_uses_its_radiant_number() {
             for (radiant, amount) in [(true, RADIANT_BURN), (false, BURN)] {

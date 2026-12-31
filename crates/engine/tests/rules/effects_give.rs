@@ -325,7 +325,6 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
     fn r1140_give_from_hand_by_ids_in_hand_order() {
         let mut state = board("give-ids");
         let theirs = in_hand(&mut state, &plain.id, P2, 3);
-        // Out of hand order, one id in no hand.
         run(
             &mut state,
             give_from_hand(json_as(json!({
@@ -359,7 +358,6 @@ mod e16_cards_handed_from_one_hand_to_the_other_classic_9 {
             assert!(ids(&mine).contains(&card.id));
             assert_eq!(card.owner, P2);
         }
-        // p1 held them, p2 holds them: both read the `stolen` events.
         assert!(
             event_instance_ids(&stolen_seen_by(&state, P1))
                 .iter()
@@ -426,7 +424,6 @@ mod e16_a_draw_from_the_other_player_s_deck_classic_58 {
         let mut state = board("resources-cast");
         set_library(&mut state, P2, &[plain.id.clone(), cast_on_draw_marker().id]);
         run(&mut state, draw_from_opponent(Default::default()), P1);
-        // The marker's Cry hits its caster's enemy: p2, whose deck it came from.
         assert_eq!(state.players[P2].hero.health, HERO_HEALTH - 2);
         assert_eq!(state.players[P1].hero.health, HERO_HEALTH);
         assert_eq!(
@@ -465,7 +462,6 @@ mod e16_a_draw_from_the_other_player_s_deck_classic_58 {
         state.active = P2;
         state = act(&state, json!({ "type": "endTurn", "playerId": "p2" }));
         assert_eq!(state.active, P1);
-        // Their bottom card, and p1's own turn draw.
         assert!(ids(&state.players[P1].hand).contains(&theirs[2].id));
         assert_eq!(state.players[P1].hand.len(), 2);
         assert_eq!(state.players[P2].library.len(), 2);

@@ -157,7 +157,6 @@ describe("R434 the opponent's hand row turns face up at the game's end", () => {
     expect(face?.body).toContain("transform: scale(var(--reveal-k))");
     // The backs and the revealed row share one height, `--back-r` of the card, in every layout.
     expect(rules.some((rule) => rule.selectors.includes(".hand-opponent .card-hand") && rule.body.includes("var(--card-h) * var(--back-r)"))).toBe(true);
-    // And the row the board renders at the game's end is the one the rule selects.
     renderBoard(finished(), { onClick: vi.fn() });
     expect(screen.getByTestId("hand-opponent")).toHaveAttribute("data-revealed", "true");
   });

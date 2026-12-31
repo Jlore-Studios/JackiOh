@@ -1,6 +1,6 @@
 # `e2e/` — the Cypress suite
 
-The end-to-end specs are the files of `cypress/e2e/*.cy.ts`, numbered by the work that added them: BUILD M8's `01`–`17`, `18`–`28`, patch v0.2.0's `29`–`32`, the Card Almanac's `33`, the public Statistics page's `34`, the settings dialog's `35`, the Meditative play-through's `36`, the rematch offers' `37`, the accessibility check's `38`, the replays' `39`, Duos co-op's `41`, Play together's `42`, the preview rings' `43`, watching a friend's `44`, the economy loop's `45`, every menu on one screen's `46` (two files, `46-menus-fit-one-screen` and `46-menus-fit-one-screen-1`, which share the window sizes between them, #10196), the tap areas' `47`, the tutorial's final exam's `48`, the busy board's frame probe `50` (below), the menus' shell's `51`, daily games' `52` and `53`, the private lobby's `54`, the 2v2 lobby's `55`, the Play hub's `56-play-hub` and the board notices' overlay's `56-board-notices-overlay` (two unrelated files share the number `56`; neither was renumbered), the inbox's `57`, the notification feed's `58`, the Infinite Assault's `59`, the dungeon run's `60-dungeon-run`, the Format picker's `61-formats`, every screen by keyboard and screen reader's `62-keyboard-and-landmarks`, the in-game chrome's overlays' `63-board-chrome-overlay`, the legibility benchmark's `64-legibility` (below), the Puzzles' `65-puzzles`, Battlegrounds' `66-battlegrounds`, the start's language retry's `67-language-retry`, Battlegrounds against the server, `68-battlegrounds-online`, the hand of emotes, `69-emote-hand`, and a Radiant Jogg's Box's casts shown one by one, `69-effect-chains` (below; two unrelated files share the number `69`). The component specs are the files of `cypress/component/*.cy.tsx`. `ls` them for the list: this file states no count of either.
+The end-to-end specs are the files of `cypress/e2e/*.cy.ts`, numbered by the work that added them: BUILD M8's `01`–`17`, `18`–`28`, patch v0.2.0's `29`–`32`, the Card Almanac's `33`, the public Statistics page's `34`, the settings dialog's `35`, the Meditative play-through's `36` (three files, `36-meditative-play-through`, `-1` and `-2`, which share the cards between them, #10457), the rematch offers' `37`, the accessibility check's `38`, the replays' `39`, Duos co-op's `41`, Play together's `42`, the preview rings' `43`, watching a friend's `44`, the economy loop's `45`, every menu on one screen's `46` (two files, `46-menus-fit-one-screen` and `46-menus-fit-one-screen-1`, which share the window sizes between them, #10196), the tap areas' `47`, the tutorial's final exam's `48`, the busy board's frame probe `50` (below), the menus' shell's `51`, daily games' `52` and `53`, the private lobby's `54`, the 2v2 lobby's `55`, the Play hub's `56-play-hub` and the board notices' overlay's `56-board-notices-overlay` (two unrelated files share the number `56`; neither was renumbered), the inbox's `57`, the notification feed's `58`, the Infinite Assault's `59`, the dungeon run's `60-dungeon-run`, the Format picker's `61-formats`, every screen by keyboard and screen reader's `62-keyboard-and-landmarks`, the in-game chrome's overlays' `63-board-chrome-overlay`, the legibility benchmark's `64-legibility` (below), the Puzzles' `65-puzzles`, Battlegrounds' `66-battlegrounds`, the start's language retry's `67-language-retry`, Battlegrounds against the server, `68-battlegrounds-online`, the hand of emotes, `69-emote-hand`, a Radiant Jogg's Box's casts shown one by one, `69-effect-chains` (below; two unrelated files share the number `69`), the wardrobe's, `70-wardrobe`, and a public page whose engine does not load, `70-engine-not-loaded` (two unrelated files share the number `70`). The component specs are the files of `cypress/component/*.cy.tsx`. `ls` them for the list: this file states no count of either.
 
 Cypress runs against `apps/web` in `E2E=1` mode: the `/dev/hotseat` route for the local specs and
 a test server with fixture accounts for the networked ones, the Rust `jackioh-server` started with
@@ -9,7 +9,7 @@ everywhere in here:
 
 - every spec sets a seed;
 - there is no fixed `cy.wait(ms)` — `support/noFixedWait.ts`, which both the e2e and the component
-  supports load, throws if a spec calls one (#5403). Waits are assertions: `data-animating` clearing (`cy.settled()`), an animation appearing
+  supports load, throws if a spec calls one (#5403). Waits are assertions: `data-animating` clearing (`cy.settled()`, which also waits for a view just dispatched through the dev handle, #10457), an animation appearing
   (`cy.expectAnimating`), a prompt (`cy.waitForPrompt`), a testid, or the clock the code reads
   (`cy.clock()`/`cy.tick()` for its timers, `realTimePasses(ms)` for `performance.now` and the animation timeline);
 - each spec asserts what BUILD's "Key assertions" column says for its row, quoted verbatim in the
@@ -42,7 +42,7 @@ pnpm check:fixtures                       # every deck fixture obeys L2/L3/L6 an
 # 1. the client, in E2E mode
 E2E=1 pnpm --dir apps/web dev                  # must serve http://localhost:5173
 
-# 2. the server, in E2E mode, for the networked specs 05, 06, 09, 10, 18, 19, 20, 26, 27, 35, 37, 38, 39, 41, 42, 44, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 61, 65, 68, 69
+# 2. the server, in E2E mode, for the networked specs 05, 06, 09, 10, 18, 19, 20, 26, 27, 35, 37, 38, 39, 41, 42, 44, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 61, 65, 68, 69, 70
 E2E=1 cargo run --release -p jackioh-server    # http://localhost:8787 and ws://…/ws/match (WS_PATH)
 
 # 3. the suite
@@ -68,7 +68,8 @@ then runs its shard's specs on Chrome: the smoke list (01, 06, 10, 13, 19, 51,
 `scripts/shard-specs.mjs`'s `SMOKE`) on every pull request, every spec in the daily super run.
 Specs 46 and 47 run in the daily super run only (#4092): each took a smoke shard to itself, 7 and 6 minutes.
 Spec 46 is two files, each every second size of `MENU_SIZES` (`support/menusFit.ts`): as one it took about 300 s of its
-420 s stall limit (`support/stallWatch.ts`), and a slow runner took it past (#10196).
+420 s stall limit (`support/stallWatch.ts`), and a slow runner took it past (#10196). Spec 36 is three for the same
+reason, each every third card of the set (`support/meditativePlayThrough.ts`): as one it ran past its 428 s (#10457).
 A pull request that changes a card also plays the specs whose games deal or name it (#5099):
 `--smoke` asks the release `jackioh changed-cards --json` (`JACKIOH_BIN` overrides the path;
 with no binary, as locally, or in the merge queue and on `main`, it stays `SMOKE`). It adds each
@@ -128,7 +129,7 @@ node scripts/refresh-weights.mjs --write          # the same, written into scrip
 ```
 
 `flake-hunt.mjs` takes a spec by its number, file name or path and starts nothing: serve the built client, and the
-server for a networked spec, as above. A number several specs share (46, 56) hunts each match in turn, each with its
+server for a networked spec, as above. A number several specs share (36, 46, 56) hunts each match in turn, each with its
 own evidence directory and summary line, and the command fails when any spec failed a run. A run passes only when Cypress exits 0 and no test needed its second attempt
 (the e2e block retries once, and a hunt that let the retry pass would count the failures it looks for as passes).
 Each run keeps its evidence in `artifacts/flake-hunt/<spec>/run-<i>/`, a failed one its whole output as
@@ -346,6 +347,8 @@ waiting helpers (`settled`, `expectAnimating`, `waitForPrompt`, `noPrompt`):
 | 67 (`67-language-retry.cy.ts`) | A start whose Chinese does not load (issue #9564; R9564000), against `build:e2e` with no server: the dictionary's chunk is cut off while `/` opens, so the page draws in English; once it is let through, a later try asks the network for the same address again and the page turns Chinese with no reload. |
 | 68 (`68-battlegrounds-online.cy.ts`) | Battlegrounds against the server (issue #9265; SPEC §18), networked: a custom lobby of one person and three bots, from the Play hub's card through the door, the lobby, the hero pick, the shops and the fights to the places and back to the open lobby, one fight and one shop of it ended by the server's clock; and a ranked game that bots fill, from the queue to a second shop, given up there, with no screen calling a seat a bot's, and the rating it moves on the door. `POST /api/e2e/battlegrounds` (R9265000) sets the server's phase clock and when bots fill a ranked lobby, and R144's reseed runs before each test. No card or hero is named. Daily only. |
 | 69 (`69-emote-hand.cy.ts`) | The hand of emotes an account brings (issue #10041; SPEC §9.9, R10041000, R10041001), networked: seat one picks two emotes on the Settings panel's Emotes tab and the account keeps them; a room's game offers exactly that hand, and the emote sent from the board reaches seat two; seat two's emote from outside its own saved hand is dropped, and one of its hand is drawn. Both accounts' picks are taken back at the end. Daily only. `emotes-collected.cy.tsx` is its component spec: the sheet of the 24 collected emotes and the picker on a desktop and a phone, pictured with `--expose shots=1`. |
+| 70 (`70-wardrobe.cy.ts`) | The wardrobe (issue #10043; SPEC §14.2, R10043002), networked: seat one opens it from the Play hub, stars a hero and presses a profile picture, the preview shows both, and seat two's own browser shows them on the board of the room's game. Daily only. |
+| 70 (`70-engine-not-loaded.cy.ts`) | A public page whose engine does not load (issue #10434; R10434000), against `build:e2e` with no server: the module's file is answered cut short, as Google's renderer is given it, and `/practice`, `/tutorial`, `/almanac` and a card's page each keep their own title and show the words their static page was served with, beside the notice; `/` keeps its title and its Play door. |
 
 Spec 14 (`14-landing-and-sign-in.cy.ts`) never submits to the auth provider, because a `build:e2e`
 bundle has no `VITE_SUPABASE_URL`. So it runs against a static preview with nothing else started:
@@ -397,6 +400,24 @@ wave and seed searches. Do it when the client can no longer draw an old view, or
 engine emits now. A recording is a new scenario: measure it and set its floor from that run, never
 lower a floor for the same one.
 
+### The per-PR check of the plan (#8520)
+
+`apps/web/src/game/legibility.rules.test.ts` holds what the runner plays to three rules, with no browser,
+on every pull request that runs the web's tests: each cause is on screen `CAUSE_FLOOR_MS` before its first
+effect; each caused effect with a target has a link to it from its cause; and at most `CAUSE_OVERLAP_MAX`
+entries play at once, a chain past `CHAIN_LONG_CAUSES` or `CHAIN_LONG_EFFECTS` compressed
+(`apps/web/src/game/causes.ts`). It reads its own set, `fixtures/legibility/streams/`: the same eight
+scenarios on today's engine, which `cargo jackioh legibility streams` records (about a minute in release).
+The frozen recordings above are not touched by it.
+
+Run that command when the daily test `legibility_every_stream_is_what_the_engine_gives_now`
+(`crates/tools/src/legibility.rs`) says a stream is stale: a change to a card or a rule moves what the
+engine emits, and moves the random picks of a recorded log. It is daily so that no card change fails on it.
+
+A legibility regression a review or the benchmark finds lands with what fails on it: a new `Search` row in
+`legibility.rs` (then record the streams), or a batch built by hand in the check, as `attackBatch` in
+`animations.causes.test.ts` is.
+
 ## The frame probe (spec 50, issue #3605)
 
 Spec `50-busy-board-frames.cy.ts` measures how smoothly the worst-case board draws: both sides
@@ -415,6 +436,8 @@ out of the PR smoke list and runs in the daily super run. The spec keeps the cli
 requests out of Cypress's Command Log (`cy.intercept(…, { log: false })`, #3712): the voice
 prefetch fetches hundreds of lines' bytes (R9521000), and each logged request re-renders Cypress's reporter on the
 page's own main thread, which the idle window counted as the board's long tasks.
+The log itself is hidden too (`hideCommandLog`, #10368): a failed attempt's log stays open, and drawing it made the
+retry ten times worse than the attempt and stalled the phases after it.
 R5390000: the spec's loop phase keeps its injected busy loop on after its window until the effects
 director has shed a stage, polling the page root's `data-fx-shed` (`waitForShedStage`, up to
 `FRAME_PROBE_SHED_WAIT_SECONDS`), and fails if the stage stays below `SHED_LOOPS`.

@@ -434,7 +434,6 @@ mod tests {
             assert_eq!(paid_for(&s, FLOOD), vec![0]);
         }
 
-        /// R767000.
         #[test]
         fn r767000_a_game_on_v0_5_9f_draws_the_highest_cost_spell_on_the_base_face() {
             crate::under_kept(PREP, crate::scripts::classic::c035_prep::script_v0_5_9f(), || {
@@ -448,7 +447,6 @@ mod tests {
             });
         }
 
-        /// R767000.
         #[test]
         fn r767000_a_game_on_v0_5_2_draws_nothing() {
             crate::under_kept(PREP, crate::scripts::classic::c035_prep::script_v0_5_2(), || {

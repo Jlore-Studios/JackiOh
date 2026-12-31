@@ -232,7 +232,6 @@ describe("#1650 the rank crest", () => {
     expect(crestNamed(badgeWords(JLORIOUS_BADGE)).querySelector(".rank-crest__position")).toHaveTextContent("#3");
     second.unmount();
 
-    // The OS preference.
     setReducedMotion(true);
     const third = render(<RankCrest rank={JLORIOUS} size="large" />);
     crest = crestNamed(rankWords(JLORIOUS));
@@ -240,7 +239,6 @@ describe("#1650 the rank crest", () => {
     expect(crest).toHaveAttribute("data-motion", "reduced");
     third.unmount();
 
-    // The settings panel's switch.
     setReducedMotion(false);
     __resetSettingsForTests();
     writeSettings({ reduceMotion: true });

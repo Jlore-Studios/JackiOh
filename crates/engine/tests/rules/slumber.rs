@@ -86,20 +86,15 @@ mod r1839000_a_dormant_card_fills_its_zone_and_nothing_reaches_it {
             json!([plain.id]),
             json!([]),
         );
-        // Laid down Dormant by the setup.
         let placed = id_at(&s, P1, 1);
         assert_eq!(slumber_of(&s, &placed), dormant_for(2));
-        // Played from hand, it enters Dormant by its text.
         s.play(imprisoned.id.as_str(), json!({ "zone": 2 }));
         let played = id_at(&s, P1, 2);
         assert_eq!(slumber_of(&s, &played), dormant_for(2));
-        // Summoned, the same.
         s.play(call.id.as_str(), json!({}));
         assert_eq!(slumber_of(&s, &id_at(&s, P1, 3)), dormant_for(2));
-        // A card without it enters awake.
         s.play(plain.id.as_str(), json!({ "zone": 4 }));
         assert_eq!(slumber_of(&s, &id_at(&s, P1, 4)), None);
-        // Public on both seats with its countdown; it can never act.
         for viewer in [P1, P2] {
             let view = s.view(viewer);
             let side = if viewer == P1 { &view.you } else { &view.opponent };
@@ -172,7 +167,6 @@ mod r1839000_a_dormant_card_fills_its_zone_and_nothing_reaches_it {
         let dormant = id_at(&s, P1, 1);
         let attacker = id_at(&s, P2, 1);
         assert!(!acts_through(&s, P2, &dormant), "no attack on it is offered");
-        // Its Taunt binds nobody while it sleeps.
         assert!(legal_actions(s.state(), P2).iter().any(|action| matches!(
             action,
             ActionBody::Attack { attacker_id, target_id } if *attacker_id == attacker && target_id == "hero-p1"
@@ -276,7 +270,6 @@ mod r1839000_a_dormant_card_fills_its_zone_and_nothing_reaches_it {
         // The banner's +1/+1 reaches the plain only; the Dormant card's +1 Attack reaches nobody.
         s.expect_stats(&dormant, json!({ "attack": 3, "health": 3 }));
         s.expect_stats(&awake, json!({ "attack": 4, "health": 4 }));
-        // Its start-of-turn hook sleeps too.
         s.end_turn();
         s.end_turn();
         assert_eq!(s.state().active, P1);
@@ -298,7 +291,6 @@ mod r1839000_a_dormant_card_fills_its_zone_and_nothing_reaches_it {
             json!([]),
         );
         let dormant = id_at(&s, P1, 1);
-        // "Count your Units": the awake plain alone.
         s.play(census.id.as_str(), json!({}));
         assert_eq!(health_of(&s, P2), HERO_HEALTH - 1);
         // A play's zone choice never offers its zone…
@@ -411,7 +403,6 @@ mod r1839001_dormant_for_n_turns_counts_its_controllers_turns {
         s.play(imprisoned.id.as_str(), json!({ "zone": 1 }));
         let id = id_at(&s, P1, 1);
         assert_eq!(slumber_of(&s, &id), dormant_for(2));
-        // The opponent's turn counts nothing.
         s.end_turn();
         assert_eq!(s.state().active, P2);
         assert_eq!(slumber_of(&s, &id), dormant_for(2));
@@ -421,7 +412,6 @@ mod r1839001_dormant_for_n_turns_counts_its_controllers_turns {
                 .and_then(|unit| unit.slumber),
             dormant_for(2)
         );
-        // Its controller's first turn counts one down.
         s.end_turn();
         assert_eq!(s.state().active, P1);
         assert_eq!(slumber_of(&s, &id), dormant_for(1));
@@ -466,7 +456,6 @@ mod r1839001_dormant_for_n_turns_counts_its_controllers_turns {
                 .and_then(|unit| unit.slumber),
             None
         );
-        // Its controller's next turn, it may attack.
         s.end_turn();
         s.end_turn();
         assert_eq!(s.state().active, P1);
@@ -674,7 +663,6 @@ mod r1839003_a_stack_card_onto_a_dormant_one {
             dormant_for(2),
             "beneath, it is still Dormant"
         );
-        // Beneath a Stack pile its countdown waits.
         s.end_turn();
         s.end_turn();
         assert_eq!(s.state().active, P1);
@@ -779,7 +767,6 @@ mod r3039000_an_awakened_card_is_never_dormant_again {
 
     #[test]
     fn r3039000_every_awakening_marks_it_its_countdown_its_activate_and_the_awaken_verb() {
-        // Its countdown's end.
         let mut s = board(
             "p1",
             json!([napper.id, plain.id]),
@@ -792,7 +779,6 @@ mod r3039000_an_awakened_card_is_never_dormant_again {
         s.end_turn().end_turn();
         assert_eq!(slumber_of(&s, &napped), None);
         assert_eq!(s.card(&napped).awakened, Some(true), "its countdown's end");
-        // Its own Activate.
         let mut s = board(
             "p1",
             json!([starship.id, plain.id]),
@@ -804,7 +790,6 @@ mod r3039000_an_awakened_card_is_never_dormant_again {
         let ship = id_at(&s, P1, 1);
         s.activate(&ship, json!({ "ability": LAUNCH }));
         assert_eq!(s.card(&ship).awakened, Some(true), "its Activate");
-        // The Awaken verb, by another card; an awake card is not marked.
         let mut s = board(
             "p1",
             json!([rouse.id, plain.id]),
@@ -864,7 +849,6 @@ mod r3039000_an_awakened_card_is_never_dormant_again {
             )),
         );
         awake_on_field(&s, &id, 1);
-        // A summon by its definition makes a new, Dormant card.
         s.play(call.id.as_str(), json!({}));
         let fresh = id_at(&s, P1, 2);
         assert_ne!(fresh, id);
@@ -936,7 +920,6 @@ mod r3556000_a_dormant_field_spell {
         s.play(dozer.id.as_str(), json!({ "zone": 1 }));
         let id = s.card(dozer.id.as_str()).id.clone();
         assert_eq!(slumber_of(&s, &id), dormant_for(2));
-        // Public on both seats, with its countdown.
         for viewer in [P1, P2] {
             assert_eq!(backrow_slumber(&s, viewer), dormant_for(2), "{viewer:?}");
         }
@@ -947,12 +930,10 @@ mod r3556000_a_dormant_field_spell {
         let mut s = dozer_board();
         s.play(dozer.id.as_str(), json!({ "zone": 1 }));
         let id = s.card(dozer.id.as_str()).id.clone();
-        // Its controller's end of turn: trigger and aura off.
         s.end_turn();
         assert_eq!(health_of(&s, P2), HERO_HEALTH);
         assert_eq!(attack_of(&s, P1, 1), 3);
         assert_eq!(attack_of(&s, P2, 1), 3);
-        // Its controller's next turn: counted down, still off.
         s.end_turn();
         assert_eq!(s.state().active, P1);
         assert_eq!(slumber_of(&s, &id), dormant_for(1));

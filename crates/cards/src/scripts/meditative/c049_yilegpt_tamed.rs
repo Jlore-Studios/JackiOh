@@ -111,7 +111,6 @@ mod tests {
             #[test]
             fn cry_summons_a_virus_for_the_opponent_across_from_this() {
                 let s = played("tamed-base", false, 2);
-                // Across from lane 2: the opponent's unit zone 2 holds their Virus.
                 let virus = s.unit(P2, 2).expect("the virus");
                 assert_eq!(virus.def_id, VIRUS);
                 assert_eq!(virus.owner, P2);

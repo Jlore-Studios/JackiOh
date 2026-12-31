@@ -179,7 +179,6 @@ fn r1000_a_buy_adds_the_base_face_card_and_reopens_with_the_yuan_left() {
     assert!(!rock.radiant, "a bought card arrives on its base face");
     let reopened = open_as(&state, PromptKind::Market, P1);
     assert_eq!(reopened.budget, Some(40));
-    // One Rock sold: one is left on the stall.
     assert_eq!(stall_of(&state).iter().filter(|id| *id == ROCK).count(), 1);
 }
 

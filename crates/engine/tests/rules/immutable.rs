@@ -197,7 +197,6 @@ mod r4353002_spells_and_field_spells_cant_target_an_evasive_card_in_play {
         assert!(!evasive_bars(&state, Some(&unit), &ghost));
         assert!(!evasive_bars(&state, None, &ghost));
 
-        // Animated in a unit zone, any card is a Unit.
         let mut animated = field_spell.clone();
         animated.zone = Zone::Field {
             player: PlayerId::P1,
@@ -321,7 +320,6 @@ mod r4353000_an_indestructible_card_is_immutable_innately {
         assert!(immutable_in_play(&state, &field));
     }
 
-    /// R9131000: a Field Spell whose text says so is Immutable for as long as it is Indestructible.
     #[test]
     fn r9131000_a_field_spell_whose_script_says_so_is_immutable_while_indestructible() {
         let mut state = game("r9131000-field-spell");
@@ -443,7 +441,6 @@ mod r5113000_immutable_takes_no_other_cards_buff_grant_aura_or_lend {
         );
         assert_eq!(after.keywords, before.keywords);
 
-        // These changes land on a non-Immutable card.
         let events = change(&mut state, &plain, None);
         assert!(reports_change(&events, &plain));
         let now = live(&state, &plain);
@@ -669,7 +666,6 @@ mod r5653000_another_cards_granted_ability_passes_an_immutable_card_by {
             }
         }
 
-        // Both land on a plain Unit.
         let plain = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 3), json!({}));
         gift(&mut state, &plain, Some(&source), false);
         gift(&mut state, &plain, Some(&source), true);

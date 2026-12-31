@@ -1074,7 +1074,6 @@ describe("the almanac's pool (R630)", () => {
     }
     // An owned Glitch (a collection the server could never send) still stays out of the pool.
     expect(visiblePool(REAL, { [GLITCH_DEF_ID]: 1 }, filter({ ownedOnly: true }), DEFAULT_SORT)).not.toContain(GLITCH_DEF_ID);
-    // And with no token flag on it at all, the pool still leaves it out.
     const glitch = CORE_CATALOG[GLITCH_DEF_ID];
     if (glitch === undefined) throw new Error("no Glitch in the catalog");
     const untokened: CardDef = { ...glitch, token: false, tags: [] };
@@ -1084,7 +1083,7 @@ describe("the almanac's pool (R630)", () => {
   });
 
   it("R630 offers a chip for every tag a catalog card carries: the deck builder's, then Prime, AI, Other-Origins, Starship, the Assault's, Golem and Token", () => {
-    expect([...ALMANAC_TAGS]).toEqual([...FILTER_TAGS, "Prime", "AI", "Other-Origins", "Starship", ...ASSAULT_TAGS, "Golem", "Token"]);
+    expect([...ALMANAC_TAGS]).toEqual([...FILTER_TAGS, "Prime", "AI", "Other-Origins", "Starship", ...ASSAULT_TAGS, "Golem", "Currency", "Valor", "Token"]);
     // R1420, R1381: the chips are the tags the cards of the shipped sets carry, and R5131000 the Infinite
     // Assault's; a set being built adds its tags when it ships.
     const carried = new Set(SHOWN.filter((d) => d.id !== GLITCH_DEF_ID).flatMap((d) => d.tags));

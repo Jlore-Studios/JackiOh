@@ -180,7 +180,6 @@ describe("B40 one gate per screen", () => {
       expect(screen.queryByTestId(shellTestid.loading)).toBeNull();
     }, SLOW);
 
-    // Another tab signs out.
     window.localStorage.clear();
     window.dispatchEvent(new StorageEvent("storage", { key: SESSION_STORAGE_KEY, newValue: null }));
     await act(async () => {
@@ -548,7 +547,6 @@ describe("B35 #479 a sign-in lands on the main menu, whichever screen sent the p
       at(link);
       render(<App />);
 
-      // The gate sends the pending account to the invite page, and the link still waits.
       fireEvent.change(await screen.findByTestId(inviteTestid.input, undefined, SLOW), { target: { value: GOOD } });
       expect(window.location.pathname).toBe(paths.invite);
       expect(window.sessionStorage.getItem(ROOM_LINK_STORAGE_KEY)).not.toBeNull();

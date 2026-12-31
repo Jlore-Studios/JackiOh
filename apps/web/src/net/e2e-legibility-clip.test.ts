@@ -78,7 +78,8 @@ describe("the legibility clip's names (#9732)", () => {
         cause: cause && { ...cause, name: null },
         target: target && { ...target, name: null },
       }));
-    const files = readdirSync(FIXTURES);
+    // The streams of #8520 have a folder of their own here.
+    const files = readdirSync(FIXTURES).filter((file) => file.endsWith(".json"));
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) {
       const { tree } = readJson(join(FIXTURES, file)) as Clip;

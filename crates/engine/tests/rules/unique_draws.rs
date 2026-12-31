@@ -148,7 +148,6 @@ fn r3563000_an_add_of_n_from_a_pool_of_at_least_n_gives_n_different_cards() {
         assert!(distinct(&four), "{seed}: {four:?}");
         assert_eq!(six.len(), 6, "{seed}");
         assert!(distinct(&six), "{seed}: {six:?}");
-        // The same seed draws the same cards.
         assert_eq!((four, six), with_unique_draws(true, run), "{seed}");
     }
 }

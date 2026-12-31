@@ -205,7 +205,6 @@ describe("R10184000 a Spell's exit from the hand", () => {
       expect(cues.filter((cue) => cue.kind === "conceal").map((cue) => cue.kind === "conceal" && [cue.mode, cue.delayMs]), defId).toEqual([["now", 0]]);
       expect(cues.some((cue) => cue.kind === "hold"), defId).toBe(true);
     }
-    // The lone `cardPlayed` of a face-down card is no exit either.
     expect(exits(all(plan([played("stinkyscapeplus-076", { formerId: SPELL })], holding("stinkyscapeplus-076"))))).toEqual([]);
     // The other seat reads the sentinel: the same cues whatever the card is, and no exit.
     const hidden: GameEvent[] = [

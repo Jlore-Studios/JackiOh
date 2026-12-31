@@ -812,7 +812,6 @@ mod the_ai {
         assert!(matches!(table.log[0].1.body, DuosActionBody::Duel { body: ActionBody::Mulligan { .. } }));
     }
 
-    /// R1452: a refused move decided on a stale state is not retried: the seat pauses and decides again.
     #[test]
     fn r1452_a_refused_move_on_a_state_since_moved_on_is_decided_again() {
         let (mut table, stale, other) = asked("duos-ai-8");
@@ -1087,7 +1086,6 @@ mod stop {
         );
     }
 
-    /// B36: a host stopped before its arming moves no AI seat when a person attaches.
     #[test]
     fn a_host_stopped_before_its_arming_moves_no_ai_when_a_seat_attaches() {
         let mut table = Table::new(setup(opening("duos-stop-2")));

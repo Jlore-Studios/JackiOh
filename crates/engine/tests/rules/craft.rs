@@ -90,13 +90,16 @@ fn option_types(state: &GameState) -> Vec<String> {
 }
 
 #[test]
-fn r880_r1563007_the_crafter_asks_a_cost_0_to_4_then_a_craft_prompt_at_that_cost() {
+fn r880_r1563007_the_crafter_asks_a_cost_0_to_5_then_a_craft_prompt_at_that_cost() {
     let mut state = board("craft-cost");
     register_craft_fixtures();
     cast_now(&mut state, "pm-crafter", P1, false);
     let pending = open_as(&state, PromptKind::Number, P1);
     let keys: Vec<&str> = pending.options.iter().map(|option| option.key.as_str()).collect();
-    assert_eq!(keys, vec!["mode:0", "mode:1", "mode:2", "mode:3", "mode:4"]);
+    assert_eq!(
+        keys,
+        vec!["mode:0", "mode:1", "mode:2", "mode:3", "mode:4", "mode:5"]
+    );
 
     let answered = answer_keys(&mut state, &["mode:3"]);
     assert_eq!(answered.error, None);
@@ -281,10 +284,10 @@ fn r880_r883_a_recipe_with_every_number_at_i32_max_is_refused_and_its_preview_sa
 
 #[test]
 fn r3043000_the_crafter_has_80_percent_of_the_points_and_one_over_them_is_refused() {
-    // The crafter's 2, 7, 12, 17, 22 at 80%, rounded.
+    // The crafter's 2, 7, 12, 17, 22, 27 at 80%, rounded.
     assert_eq!(TRUE_CRAFT_POINTS_PERCENT, 80);
     let budgets: Vec<i32> = (0..=CRAFT_MAX_COST).map(true_craft_points_budget).collect();
-    assert_eq!(budgets, vec![2, 6, 10, 14, 18]);
+    assert_eq!(budgets, vec![2, 6, 10, 14, 18, 22]);
     for cost in 0..=CRAFT_MAX_COST {
         let budget = true_craft_points_budget(cost);
         assert_eq!(points_budget(None, None, cost), budget);
@@ -360,7 +363,7 @@ fn r880_the_opponent_sees_only_an_open_prompt_then_a_hidden_card() {
 
 #[test]
 fn r881_every_preset_is_valid_at_every_cost() {
-    for cost in 0..=4 {
+    for cost in 0..=CRAFT_MAX_COST {
         for seed in 0..50 {
             let mut rng = Rng::new(&format!("craft-preset-{cost}-{seed}"), 0);
             let presets = craft_presets(&mut rng, None, cost, &whole_palette());
@@ -597,7 +600,6 @@ fn r882_a_full_hand_burns_the_crafted_card() {
 
 #[test]
 fn r883_stockpiles_recipe_costs_seven_points_and_seven_lines() {
-    // Stockpile's recipe.
     let recipe: CraftRecipe = json_as(json!({
         "cost": 1, "type": "Spell", "adjective": "Seeded", "noun": "Reducer",
         "attack": 0, "health": 1, "keywords": [], "echo": 0,
@@ -680,7 +682,6 @@ fn r883_each_hat_compiles_to_its_hook_and_a_reveal_hat_fires_on_its_event() {
     // Core #41's shape: it fires on the opponent's Unit play.
     assert!(scripts.base.triggers[0].on.contains(&GameEventType::CardPlayed));
 
-    // A crafted start-of-turn Field Spell pays out.
     let mut state = crafting("craft-hooks", "mode:1");
     let field = json!({
         "cost": 1, "type": "Field Spell", "adjective": "Seeded", "noun": "Trait",
@@ -698,7 +699,6 @@ fn r883_each_hat_compiles_to_its_hook_and_a_reveal_hat_fires_on_its_event() {
     )
     .id
     .clone();
-    // Played on p1's turn, it pays at p1's next start.
     state = act(
         &state,
         json!({ "type": "play", "playerId": "p1", "instanceId": crafted, "zone": { "row": "backrow", "lane": 1 } }),

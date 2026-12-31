@@ -68,7 +68,6 @@ describe("R3407000 Shockwave447's signature", () => {
     for (const shot of cues.filter((cue) => cue.kind === "shot")) expect(shot).toMatchObject({ to: tid(tgt) });
     expect(cues[8]).toEqual({ kind: "shake", trauma: ENTRANCE_TRAUMA.shockwaveRing, delayMs: slam });
     expect(cues[9]).toMatchObject({ kind: "callout", keyword: "Taunt" });
-    // A landing the view does not show pops no callout.
     expect(kinds(ENTRANCES.shockwaveRing({ D, tgt, intensity: 1, view, landing: { ...landing, instanceId: "elsewhere" } }))).not.toContain("callout");
     const wait = 1000;
     const held = ENTRANCES.shockwaveRing({ D: 1400, tgt, intensity: 1, view, landing, landMs: landMsAfter(wait, 1400) });
@@ -86,7 +85,6 @@ describe("R3407000 Shockwave447's signature", () => {
     expect(theirs?.cues[0]).toMatchObject({ to: tid(animTestid.hand("opponent")) });
     expect(mine).toEqual({ cues: [{ kind: "ghost", from: tid(testid.hero("you")), to: tid(animTestid.hand("you")), delayMs: 0, durationMs: D }], row: "replace" });
     expect(refilled?.cues[0]).toMatchObject({ kind: "ghost", to: tid(animTestid.hand("opponent")) });
-    // Another card's play is not his lecture.
     expect(beatsOf([binned("p1", "x")], view, D, [{ ...played("p1"), instanceId: "x2", defId: "core-002" }])).toEqual([null]);
   });
 

@@ -1,0 +1,245 @@
+/* The wardrobe (R10043002, Wardrobe.tsx): what the opponent sees beside the tabs, one tab a kind, and the parts its tiles
+   add to the Collection's (collection.css). On a phone the preview comes first and the tiles follow it. */
+
+.tavern.app-shell .wardrobe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.tavern.app-shell .wardrobe-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Eight tabs are wider than a phone: they wrap, so none waits off the screen's edge. */
+.tavern.app-shell .wardrobe-tabs > .tabs__tablist {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+
+.tavern.app-shell .wardrobe-tabs p {
+  margin: 0 0 var(--space-4);
+}
+
+.tavern.app-shell .wardrobe-count {
+  color: var(--tavern-text-dim);
+}
+
+.tavern.app-shell .wardrobe-new {
+  margin-inline-start: var(--space-2);
+  color: var(--tavern-teal);
+  font-weight: var(--weight-bold);
+}
+
+.tavern.app-shell .wardrobe-decks ul,
+.tavern.app-shell .wardrobe-hand,
+.tavern.app-shell .wardrobe-preview__random ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.tavern.app-shell .wardrobe-hand > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tavern.app-shell .wardrobe-hand .emote-emoji-svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+/* --- the tile's star and its New mark --- */
+
+/* Over the tile's own button, which covers the tile. Set in by the 2 px a phone's hit area adds on each side (R2122000). */
+.tavern.app-shell button.collection-tile__star:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]) {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: var(--radius-round);
+  box-shadow: none;
+}
+
+.tavern.app-shell button.collection-tile__star:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"])[aria-pressed="true"] {
+  color: var(--tavern-gold);
+}
+
+.tavern.app-shell .collection-tile__star[aria-pressed="true"] svg * {
+  fill: currentColor;
+}
+
+.tavern.app-shell .collection-tile__new {
+  top: 2px;
+  right: auto;
+  left: 2px;
+  pointer-events: none;
+}
+
+/* A locked tile's press opens its full view, so it keeps the pointer. */
+.tavern.app-shell .collection-tile[data-owned="false"] button.collection-tile__button:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]):not([aria-disabled="true"]) {
+  cursor: var(--cursor-glove-point, pointer);
+}
+
+.tavern.app-shell .collection-tile__face > .profile-face {
+  width: 84px;
+  height: 84px;
+}
+
+/* --- what the opponent sees --- */
+
+.tavern.app-shell .wardrobe-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--pal-black) 25%, transparent);
+}
+
+.tavern.app-shell .wardrobe-preview p {
+  margin: 0;
+}
+
+.tavern.app-shell .wardrobe-preview__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.tavern.app-shell .wardrobe-preview__who > .profile-face {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+}
+
+.tavern.app-shell .wardrobe-preview__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--type-lg);
+  font-weight: var(--weight-bold);
+}
+
+.tavern.app-shell .wardrobe-preview__scene {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-4);
+}
+
+.tavern.app-shell .wardrobe-preview__board {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* The hero stands on the board's near edge, as on a match's. */
+.tavern.app-shell .wardrobe-preview__hero {
+  position: relative;
+  display: block;
+  justify-self: center;
+  width: 96px;
+  height: 118px;
+  margin-top: calc(var(--space-10) * -2);
+}
+
+.wardrobe-preview__hero > .portrait-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wardrobe-preview__hero > .hero-dressing {
+  position: absolute;
+  inset: 0;
+}
+
+.wardrobe-preview__said {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tavern.app-shell .wardrobe-preview__back {
+  position: relative;
+  display: block;
+  height: 84px;
+  aspect-ratio: 5 / 7;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+}
+
+.tavern.app-shell .wardrobe-preview__emotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.tavern.app-shell button.wardrobe-preview__emote:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]) {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  box-shadow: none;
+}
+
+.tavern.app-shell .wardrobe-preview__emote .emote-emoji-svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+@media (min-width: 900px) {
+  .tavern.app-shell .wardrobe {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .tavern.app-shell .wardrobe-preview {
+    position: sticky;
+    top: 0;
+    flex: 0 0 300px;
+  }
+}
+
+@media (max-width: 600px) {
+  /* The board, the hero and the back in one row, so the tiles start on the first screen. */
+  .tavern.app-shell .wardrobe-preview {
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .tavern.app-shell .wardrobe-preview__scene {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+  }
+
+  .tavern.app-shell .wardrobe-preview__board {
+    grid-column: auto;
+  }
+
+  .tavern.app-shell .wardrobe-preview__hero {
+    margin-top: 0;
+  }
+
+  .tavern.app-shell .wardrobe-tabs .collection-tile:not(.emote-option) {
+    width: calc((100% - 8px) / 2);
+  }
+}

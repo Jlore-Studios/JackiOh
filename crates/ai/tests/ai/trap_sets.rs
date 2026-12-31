@@ -10,7 +10,7 @@ const GATINSIR: &str = "stinkyscape-022";
 const UNLICENSED: &str = "core-085";
 const LIFTOFF: &str = "stinkyscape-144";
 const COUNTERSPELL: &str = "classic-017";
-const GROOM_SHROOM: &str = "classicplus-002";
+const COUNTER_SPELL_PLUS: &str = "vaingloriousplus-020";
 const VANILLA: &str = "core-008";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA];
 
@@ -226,7 +226,7 @@ fn r7322000_r185_an_enemy_face_down_trap_is_never_probed() {
         card.def_id = if card.def_id == AERELRET {
             GATINSIR
         } else {
-            GROOM_SHROOM
+            COUNTER_SPELL_PLUS
         }
         .to_string();
     }

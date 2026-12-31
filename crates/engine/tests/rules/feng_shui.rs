@@ -200,7 +200,6 @@ mod r981_every_element_pair_through_the_pipeline {
                         assert_eq!(live.brittle.as_ref().map(|brittle| brittle.count), None);
                     }
                 }
-                // The record holds each play's element; the subsystem agrees on pairs.
                 assert_eq!(
                     last_element(&after, P1),
                     Some(element_of(&after, &id_for(played))),
@@ -254,7 +253,6 @@ mod r982_a_face_down_play_is_neither_judged_nor_recorded {
             }),
         );
         assert!(events_json(&played_out.events, "fengShui").is_empty());
-        // The record keeps the last face-up play's element.
         assert_eq!(last_element(&played_out.state, P1), Some(CardElement::Wood));
         assert_eq!(played_out.state.players[P1].hero.health, health_before);
     }
@@ -445,7 +443,6 @@ mod r985_the_hidden_numbers_are_config {
         assert_eq!(FENG_SHUI_DAMAGE.base, 10);
         assert_eq!(FENG_SHUI_DAMAGE.radiant, 20);
         assert_eq!(FENG_SHUI_BRITTLE, 2);
-        // The play's punishment reads the same numbers: a base judge's negative pair.
         let mut state = game("r985-config");
         judge(&mut state, false);
         let wood = one(&mut state, P1, &id_for("wood"), false);

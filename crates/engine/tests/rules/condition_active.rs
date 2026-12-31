@@ -849,7 +849,6 @@ mod r195_condition_active_is_the_viewer_s_alone_b4 {
         find_instance_mut(&mut state, &fired_field_trap.id)
             .expect("in the backrow")
             .face_up = Some(true);
-        // p2's own hooked unit, for p2's view.
         let their_unit = put_at(&mut state, &glow_unit().id, slot(P2, Row::Units, 2));
 
         let mine = view_for(&state, P1);
