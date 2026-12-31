@@ -12130,7 +12130,7 @@
       "question": "",
       "queued_at": "2026-12-31T09:27:12Z",
       "requested_by": "jgoetzmann-bot",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "52939916517",
       "runs_on": "ubuntu-latest",
       "source": "",
