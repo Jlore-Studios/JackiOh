@@ -9918,11 +9918,11 @@
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "52921369778",
+            "run": "52942977852",
             "tier": "strong"
           }
         ],
-        "sha": "57fe9ae3adef1ad61e05d7de86ce27dd2e100e0a",
+        "sha": "5774feda10875b36850371bc9b2ec2f49b9c7ccf",
         "tiers": {
           "claude": "strong"
         }
