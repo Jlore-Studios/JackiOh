@@ -22700,6 +22700,7 @@
       "queued_at": "2026-12-31T23:14:09Z",
       "run_id": "53054175053",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1960,
       "started_at": "2026-12-31T23:16:40Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -77729,9 +77730,33 @@
         "title": "Patch: replay-check pins a dealt-seats game at the binary boundary",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "1f3fa21cb84a9d418252bce643334837be75e097",
+        "issue": 10677,
+        "merged_at": "2026-12-31T23:36:16Z",
+        "n": 1960,
+        "pr": 10685,
+        "queued_at": "2026-12-31T23:36:16Z",
+        "sha": "a7584ce7826fedc269eb280cd74cd12d247abf87",
+        "status": "queued",
+        "title": "Patch: one hook sets the your-move tab title on the 1v1 and Duos routes",
+        "tries": 0
       }
     ],
-    "count": 1959
+    "count": 1960
   },
   "statistics": {
     "at": "2026-12-31T23:28:15Z"
