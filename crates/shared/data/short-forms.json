@@ -1066,14 +1066,6 @@
         "en": "Reveals when your Unit would die on their turn: Bounce it and make it Radiant. With Ranged, it can attack once from hand; then it's resummoned."
       }
     },
-    "vaingloriousplus-008": {
-      "base": {
-        "en": "Cry: Place {smokes|Smoke|Smokes} on either side.\nAura: Yours give your Units Frenzy.\nEnd of turn: Each of theirs Burns {burn} its lane, else hero."
-      },
-      "radiant": {
-        "en": "Cry: Place {smokes|Smoke|Smokes} on either side.\nAura: Yours give your Units Frenzy.\nEnd of turn: Each of theirs Burns {burn} its lane, else hero."
-      }
-    },
     "vaingloriousplus-011": {
       "base": {
         "en": "Ranged; hits apply Toxic.\nHeroic: Mercy Is Not Forgiveness, Caressing Moonlight, Twilight Trill or Gentle but Cruel.\nMighty at {instances} hits dealt."

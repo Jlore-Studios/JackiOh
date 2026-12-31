@@ -44,7 +44,9 @@ function ValorTrack({ side, seat, jlards, animating }: { side: Side; seat: Jlard
   );
 }
 
-export function Purse({ view, jlards, side, animating }: { view: PlayerView; jlards: JlardsView; side: Side; animating?: AnimatingMap }): ReactElement {
+export type PurseProps = { view: PlayerView; jlards: JlardsView; side: Side; animating?: AnimatingMap };
+
+export function Purse({ view, jlards, side, animating }: PurseProps): ReactElement {
   useLocale();
   const seat = side === "you" ? jlards.you : jlards.opponent;
   const player = side === "you" ? view.you : view.opponent;

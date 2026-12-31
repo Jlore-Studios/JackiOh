@@ -85,7 +85,8 @@ cost, stats and keywords.
 ### A cost or size that picks cards, neither way better
 
 The number says which cards match, exactly or from there up, and what matches is paid for or belongs to
-someone, so more is not better and less is not either.
+someone, so more is not better and less is not either. A shop contract's 0 is the cost it gives the card, the
+least a cost can be.
 
 | id | card | numbers |
 |---|---|---|
@@ -110,6 +111,14 @@ someone, so more is not better and less is not either.
 | vainglorious-100 | Street Magician | 0, 1 |
 | infiniteassault-005 | Generated Filler | 1 |
 | infiniteassault-024 | Mass Deployment | 1 |
+| stinkyscape-t-cheap-contract | Cheap Contract | 0, 1 |
+| stinkyscape-t-professional-contract | Professional Contract | 2, 3, 0 |
+| stinkyscape-t-elite-contract | Elite Contract | 4, 5, 0 |
+| stinkyscape-t-supreme-contract | Supreme Contract | 6, 0 |
+| vainglorious-t-cheap-covenant | Cheap Covenant | 0, 1 |
+| vainglorious-t-professional-covenant | Professional Covenant | 2, 3, 0 |
+| vainglorious-t-elite-covenant | Elite Covenant | 4, 5, 0 |
+| vainglorious-t-supreme-covenant | Supreme Covenant | 6, 0 |
 
 ### A number whose better way hangs on the target
 
@@ -726,7 +735,6 @@ percentage had no cap.
 | vainglorious-027 | Lucky Strike | `crit` 1 → 2, at most 100 |
 | vainglorious-029 | Serpent Mask | `heal` 1 → 5 |
 | vainglorious-050 | Conjure Drakes | `size` 1 → 2 |
-| vainglorious-069 | Yates | `percent` 1 → 4, at most 100 |
 | vainglorious-072 | Ringo | `attacks` 1 → 2 |
 | vainglorious-078-3 | Greater Healing Potion | `heal` 1 → 2 |
 | vainglorious-080-4 | Mechanic Break mk2 | `credits` 1 → 50 |

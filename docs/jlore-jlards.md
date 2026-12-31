@@ -329,11 +329,11 @@ the plans):
 | | Target | Before | After | |
 | --- | --- | --- | --- | --- |
 | Won on Valor | 30% to 70% | 3.5% ±2.5 | 45.5% ±6.9 | met |
-| Player 1 wins | 45% to 55% | 57.5% ±6.9 | 48.0% ±6.9 | met |
+| Player 1 wins | 45% to 55% | 57.5% ±6.9 | 47.0% ±6.9 | met |
 | Turns each | half of the games in 9 to 15 | 12.3 on average | 12.2 on average, 81.0% ±5.4 in 9 to 15 | met |
 | At the turn limit | under 3% | none | none | met |
-| Hard beats Resources and Valor alone | at least 60% | 66.0% ±6.6 | 61.0% ±6.8 | met, with nothing to spare |
-| Hard beats a plan that never buys Valor | at least 60% | 47.0% ±6.9 | 66.0% ±6.6 | met |
+| Hard beats Resources and Valor alone | at least 60% | 66.0% ±6.6 | 61.5% ±6.7 | met, with nothing to spare |
+| Hard beats a plan that never buys Valor | at least 60% | 47.0% ±6.9 | 66.5% ±6.5 | met |
 | No draft card in over 75% of the winners' decks | none | 47 of 241 cards | 11 of 241 cards | **missed** |
 
 Player 2 gets no gift (more Health, or a card fewer in Player 1's first hand): Player 1's share holds without one, and a gift would be a

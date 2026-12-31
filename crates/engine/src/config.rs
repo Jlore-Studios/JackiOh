@@ -10,6 +10,7 @@ use std::ops::Index;
 
 use serde::{Deserialize, Serialize};
 
+use crate::state::MarketShop;
 use crate::wire::{
     CardElement, CardType, CraftHatKind, CraftHatPrice, CraftItemKind, CraftItemRow, CraftKeywordPrice,
     CraftVerb, CraftVerbPrice, DuosTeamRules, GlitchOutcome, Keyword, KeywordKind, PrintedRarity, Rarity,
@@ -646,6 +647,8 @@ pub const TUNE_ACTS_AT_PLAY: &[KeywordKind] = &[
     KeywordKind::Giga,
     KeywordKind::Woozy,
     KeywordKind::Flexible,
+    KeywordKind::TwoManL,
+    KeywordKind::TwoManR,
 ];
 /// R3888000: keywords acting only on a Unit's entry turn (§4.1), tuned on the field then, or if Reborn
 /// returns it sick (R83).
@@ -1706,6 +1709,85 @@ pub const MARKETPLACE_TABLE: &[MarketLot] = &[
 ];
 /// R2250002, R3047000: offers rolled to a player each turn start.
 pub const MARKETPLACE_OFFERS_PER_TURN: i32 = 4;
+/// R10343017: a Marketplace contract, which Discovers a card costing `least_cost` to `most_cost` (`None`: or more).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MarketContract {
+    pub def_id: &'static str,
+    /// Credits; `MARKETPLACE_RADIANT_PRICE_MULTIPLIER` times as many in Radiant mode.
+    pub price: i32,
+    /// How many of it each turn offers, a lot each.
+    pub lots: i32,
+    pub least_cost: i32,
+    pub most_cost: Option<i32>,
+}
+
+/// R10343017: one shop of the Marketplace: its page, its contracts' sets and those it offers every turn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MarketShelf {
+    pub shop: MarketShop,
+    pub sets: &'static [SetName],
+    pub contracts: [MarketContract; 4],
+}
+
+/// R10343017: a cheap, a professional, an elite and a supreme one.
+const fn market_contracts(def_ids: [&'static str; 4]) -> [MarketContract; 4] {
+    const fn contract(
+        def_id: &'static str,
+        price: i32,
+        lots: i32,
+        least_cost: i32,
+        most_cost: Option<i32>,
+    ) -> MarketContract {
+        MarketContract {
+            def_id,
+            price,
+            lots,
+            least_cost,
+            most_cost,
+        }
+    }
+    [
+        contract(def_ids[0], 18, 2, 0, Some(1)),
+        contract(def_ids[1], 36, 1, 2, Some(3)),
+        contract(def_ids[2], 60, 1, 4, Some(5)),
+        contract(def_ids[3], 100, 1, 6, None),
+    ]
+}
+
+/// R10343017: the Marketplace's shops: Stinkyscape's, always open, and Vainglorious's, open to a player once a
+/// card adds a set of its to their Marketplace (R7769003, R7769004).
+pub const MARKETPLACE_SHELVES: [MarketShelf; 2] = [
+    MarketShelf {
+        shop: MarketShop::Stinkyscape,
+        sets: MARKETPLACE_STINKYSCAPE_SETS,
+        contracts: market_contracts([
+            "stinkyscape-t-cheap-contract",
+            "stinkyscape-t-professional-contract",
+            "stinkyscape-t-elite-contract",
+            "stinkyscape-t-supreme-contract",
+        ]),
+    },
+    MarketShelf {
+        shop: MarketShop::Vainglorious,
+        sets: &[SetName::Vainglorious, SetName::VaingloriousPlus],
+        contracts: market_contracts([
+            "vainglorious-t-cheap-covenant",
+            "vainglorious-t-professional-covenant",
+            "vainglorious-t-elite-covenant",
+            "vainglorious-t-supreme-covenant",
+        ]),
+    },
+];
+/// R10343018: how many times as likely as another card a Stinkyscape contract offers a Starship Piece.
+pub const MARKETPLACE_PIECE_WEIGHT: i32 = 3;
+/// R10343018: and a Warp Disruptor.
+pub const MARKETPLACE_DISRUPTOR_WEIGHT: i32 = 15;
+/// S #23, #24.
+pub const MARKETPLACE_DISRUPTORS: &[&str] = &["stinkyscape-023", "stinkyscape-024"];
+/// R10343018: a cheap contract offers one at most.
+pub const MARKETPLACE_PROBES: &[&str] = &["stinkyscape-166", "stinkyscape-167"];
+/// R10343018: the percent chance a cheap contract offers one of them.
+pub const MARKETPLACE_PROBE_PERCENT: i32 = 50;
 /// R10232001: a rolled offer asks no less than its player's Credits less this.
 pub const MARKETPLACE_OFFER_FLOOR_GAP: i32 = 30;
 /// R7769020 (VG #98 ICE), §14.3: a card pack's slots; `jackioh-shared`'s `PACK_SLOTS`, which its test holds

@@ -149,12 +149,28 @@ struct DeckRow {
     most_mana: i32,
 }
 
+/// One game for `jlards-compare` to pair on (training/improve.md, the Jlards screen): the
+/// game index, its seed, policy `a`'s seat, who won, how, and the actions played.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct GameRow {
+    game: usize,
+    seed: String,
+    a_seat: PlayerId,
+    winner: String,
+    reason: String,
+    actions: usize,
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Report {
     games: usize,
     seconds: f64,
     games_a_minute: f64,
+    /// The per-game rows, sorted by game; the text report ignores them and wall-clock
+    /// fields stay out of the comparison.
+    game_rows: Vec<GameRow>,
     /// The first policy's wins, and the first player's.
     a: Share,
     player_one: Share,
@@ -228,6 +244,39 @@ fn play_all(args: &Args) -> Vec<(usize, JlardsRecord)> {
             (game, play_jlards(&format!("{}:{game}", args.seed), &policies))
         })
         .collect()
+}
+
+/// Game `index` of `seed` between two `quick` policies, and how many actions it played. The cards are
+/// assumed registered (`perf::run` does it). A broken-off game would look fast, so it is an error.
+pub(crate) fn perf_game_actions(seed: &str, index: usize) -> Result<usize, String> {
+    let quick =
+        JlardsPolicy::parse("quick").map_err(|error| format!("the perf policy parses no more: {error}"))?;
+    let record = play_jlards(&format!("{seed}:{index}"), &PerPlayer::new(quick, quick));
+    check_perf_record(&record, seed, index)?;
+    Ok(record.log.len())
+}
+
+/// A record with a fault, a fallback or no result is refused, each on its own, naming the game and its
+/// replay. Split from the play so a test can refuse a record without playing it.
+pub(crate) fn check_perf_record(record: &JlardsRecord, seed: &str, index: usize) -> Result<(), String> {
+    let replay = format!("jlards-sim --seed {seed} --from {index} --games 1");
+    if let Some(fault) = record.faults.first() {
+        return Err(format!(
+            "jlards game {index} ({seed}:{index}) faulted: {fault} (again with {replay})"
+        ));
+    }
+    if record.fallbacks > 0 {
+        return Err(format!(
+            "jlards game {index} ({seed}:{index}) fell back {} time(s) (again with {replay})",
+            record.fallbacks
+        ));
+    }
+    if record.result.is_none() {
+        return Err(format!(
+            "jlards game {index} ({seed}:{index}) never finished (again with {replay})"
+        ));
+    }
+    Ok(())
 }
 
 fn card_rows(records: &[(usize, JlardsRecord)]) -> Vec<CardRow> {
@@ -396,10 +445,29 @@ fn report_of(records: &[(usize, JlardsRecord)], seconds: f64) -> Report {
         let at = (lengths.len() * tenths / 10).min(lengths.len().saturating_sub(1));
         lengths.get(at).copied().unwrap_or(0)
     };
+    let mut game_rows: Vec<GameRow> = records
+        .iter()
+        .map(|(game, record)| {
+            let (winner, reason) = match record.result {
+                Some(result) => (result.winner.to_string(), result.reason.to_string()),
+                None => ("unfinished".to_string(), "unfinished".to_string()),
+            };
+            GameRow {
+                game: *game,
+                seed: record.seed.clone(),
+                a_seat: seat_of_a(*game),
+                winner,
+                reason,
+                actions: record.log.len(),
+            }
+        })
+        .collect();
+    game_rows.sort_by_key(|row| row.game);
     Report {
         games: records.len(),
         seconds,
         games_a_minute: records.len() as f64 * SECONDS_PER_MINUTE / seconds.max(f64::EPSILON),
+        game_rows,
         a,
         player_one,
         draws,
@@ -575,6 +643,51 @@ mod tests {
     }
 
     #[test]
+    fn a_perf_game_counts_the_same_actions_twice() {
+        jackioh_cards::register_all();
+        let first = perf_game_actions("jlards-sim-perf", 0).unwrap_or_else(|error| panic!("{error}"));
+        assert!(first > 0, "a perf game plays no action");
+        let second = perf_game_actions("jlards-sim-perf", 0).unwrap_or_else(|error| panic!("{error}"));
+        assert_eq!(second, first, "the same seed plays the same game twice");
+    }
+
+    #[test]
+    fn a_broken_perf_game_is_an_error() {
+        jackioh_cards::register_all();
+        let quick = JlardsPolicy::parse("quick").expect("quick parses");
+        let record = play_jlards("jlards-sim-perf:9", &PerPlayer::new(quick, quick));
+        assert_eq!(
+            check_perf_record(&record, "jlards-sim-perf", 9),
+            Ok(()),
+            "{record:?}"
+        );
+        for broken in [
+            JlardsRecord {
+                faults: vec!["boom".to_string()],
+                ..record.clone()
+            },
+            JlardsRecord {
+                fallbacks: record.fallbacks + 1,
+                ..record.clone()
+            },
+            JlardsRecord {
+                result: None,
+                ..record.clone()
+            },
+        ] {
+            let Err(error) = check_perf_record(&broken, "jlards-sim-perf", 9) else {
+                panic!("a broken perf game must fail: {broken:?}");
+            };
+            for needed in [
+                "jlards game 9",
+                "jlards-sim --seed jlards-sim-perf --from 9 --games 1",
+            ] {
+                assert!(error.contains(needed), "{error:?} lacks {needed:?}");
+            }
+        }
+    }
+
+    #[test]
     fn a_run_plays_whole_games_and_counts_every_one_once() {
         let games = 6;
         let records = play_all(&args(games));
@@ -630,6 +743,33 @@ mod tests {
         assert_eq!(
             (report.came_round, report.most_came_round, report.first_came_round),
             (2, 4, Some(2))
+        );
+    }
+    #[test]
+    fn jlards_sim_json_lists_each_game_row() {
+        let played = args(6);
+        let records = play_all(&played);
+        let report = report_of(&records, 1.0);
+        assert_eq!(report.game_rows.len(), 6);
+        let mut games: Vec<usize> = report.game_rows.iter().map(|row| row.game).collect();
+        games.sort_unstable();
+        assert_eq!(games, vec![0, 1, 2, 3, 4, 5]);
+        for row in &report.game_rows {
+            assert_eq!(row.seed, format!("jlards-sim-test:{}", row.game));
+            assert_eq!(row.a_seat, seat_of_a(row.game));
+            assert!(["p1", "p2", "draw", "unfinished"].contains(&row.winner.as_str()));
+            assert!(!row.reason.is_empty());
+            assert!(row.actions > 0);
+        }
+        let json = serde_json::to_value(&report).expect("report serializes");
+        let rows = json.get("gameRows").expect("gameRows in --json");
+        assert_eq!(rows.as_array().expect("rows array").len(), 6);
+        let again = report_of(&play_all(&played), 2.0);
+        let again_json = serde_json::to_value(&again).expect("report serializes");
+        assert_eq!(
+            json.get("gameRows"),
+            again_json.get("gameRows"),
+            "repeat runs agree"
         );
     }
 }

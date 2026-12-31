@@ -5101,6 +5101,21 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         VGP_REWORKS_KEY,
         crate::scripts::vainglorious_plus::c004_roll_lock_river::script_before_10343,
     ),
+    (
+        crate::scripts::vainglorious::c069_yates::ID,
+        TWO_MAN_KEY,
+        crate::scripts::vainglorious::c069_yates::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious_plus::c008_brim_stoner::ID,
+        TWO_MAN_KEY,
+        crate::scripts::vainglorious_plus::c008_brim_stoner::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious_plus::t_smoke::ID,
+        TWO_MAN_KEY,
+        crate::scripts::vainglorious_plus::t_smoke::script_before_10343,
+    ),
 ];
 
 /// R9966009, R767000: the last version whose Vigor had no cap.
@@ -5372,6 +5387,17 @@ const VGP_REWORKS_KEY: &str = "fragment:vainglorious-plus-reworked-cards";
 
 fn costs_stop_at_4_at(version: &str) -> bool {
     ran_before(VGP_BALANCE_III_KEY, version)
+}
+
+/// R767000: issue #10343's third fragment. That the Marketplace sells contracts (R10343017) is the engine's, so an
+/// older version, whose shop rolled cards, folds with `ShippedCatalog::with_rolled_market_cards`.
+const MARKET_CONTRACTS_KEY: &str = "fragment:marketplace-contracts-and-covenants";
+
+/// R767000: issue #10343's fourth fragment.
+const TWO_MAN_KEY: &str = "fragment:two-man-yates-brim-stoner-and-smoke";
+
+fn rolls_market_cards_at(version: &str) -> bool {
+    ran_before(MARKET_CONTRACTS_KEY, version)
 }
 
 /// Whether `version` is the one a kept key stands for or an older one.
@@ -6737,6 +6763,9 @@ fn build(at: usize) -> ShippedCatalog {
     }
     if offers_any_price_at(&delta.version) {
         shipped = shipped.with_offers_at_any_price();
+    }
+    if rolls_market_cards_at(&delta.version) {
+        shipped = shipped.with_rolled_market_cards();
     }
     if costs_stop_at_4_at(&delta.version) {
         shipped = shipped.with_card_cost_cap(EARLIER_CARD_COST_CAP);
@@ -9655,6 +9684,36 @@ mod tests {
         assert_eq!(caps(Some(older)), [EARLIER_CARD_COST_CAP; 3]);
         assert_eq!(caps(None), [5; 3]);
         assert_eq!(EARLIER_CARD_COST_CAP, 4);
+    }
+
+    /// R10343017: the Marketplace stocks its contracts now, and rolls cards in an older game.
+    #[test]
+    fn r10343017_r767000_games_before_it_roll_cards_at_the_marketplace() {
+        use crate::testing::*;
+        use jackioh_engine::effects::gain_market_credits;
+        crate::register_all();
+        let order = &HISTORY.order;
+        let last = resolve_kept_key(MARKET_CONTRACTS_KEY, order, &HISTORY.fragments)
+            .expect("the key stands for a version");
+        for (at, version) in order.iter().enumerate() {
+            assert_eq!(rolls_market_cards_at(version), at <= last, "{version}");
+        }
+        let older = catalog_at(&order[last]).expect("a carried version");
+        let shops = |catalog: Option<&'static ShippedCatalog>| {
+            jackioh_engine::with_shipped(catalog, || {
+                let mut s = crate::scenario(json!({ "p1": {}, "p2": {} }));
+                run_as(&mut s, gain_market_credits(json_as(json!({ "amount": 5 }))), P1);
+                let market = s.state().marketplace.clone().expect("open");
+                market
+                    .offers
+                    .iter()
+                    .filter(|offer| offer.owner == Some(P1))
+                    .map(|offer| offer.shop.is_some())
+                    .collect::<Vec<_>>()
+            })
+        };
+        assert_eq!(shops(Some(older)), [false; 4]);
+        assert_eq!(shops(None), [true; 5]);
     }
 
     /// R9686003: a played Unit is remembered BOOSTED now, unboosted in an older game.

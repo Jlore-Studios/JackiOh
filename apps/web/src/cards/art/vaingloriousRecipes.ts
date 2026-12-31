@@ -307,6 +307,10 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-218", "spell", "plain", { prop: "portal" }], // Weighted Trace
   ["vainglorious-219", "spell", "plain", { prop: "portal" }], // Sovereigns Rise
   ["vainglorious-220", "hero", "plain", { prop: "beast" }], // The Forgotten
+  ["vainglorious-t-cheap-covenant", "shop", "plain", { prop: "scroll", paint: "slate-100" }], // Cheap Covenant
+  ["vainglorious-t-professional-covenant", "shop", "plain", { prop: "scroll", paint: "blue-600" }], // Professional Covenant
+  ["vainglorious-t-elite-covenant", "shop", "plain", { prop: "scroll", paint: "red-500", size: 1.2 }], // Elite Covenant
+  ["vainglorious-t-supreme-covenant", "shop", "plain", { prop: "ink-seal", paint: "brass-500", size: 1.3 }], // Supreme Covenant
 
 ];
 

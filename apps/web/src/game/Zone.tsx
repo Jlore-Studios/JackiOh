@@ -1,7 +1,7 @@
 // Field zone view (SPEC §3; BUILD M5-T1). Play legality comes from the engine's `legalActions`.
 // DragLayer hit-tests zones by testid; no drag handler belongs here.
 
-import { memo, useContext, useMemo, type ReactElement } from "react";
+import { Suspense, memo, useContext, useMemo, type ReactElement } from "react";
 
 import type { PlayerView, Row } from "@jackioh/shared";
 
@@ -36,10 +36,27 @@ import { countedTestids, glowAttr } from "./glow.ts";
 import { useHoveredHandCard } from "./hoveredHandCard.tsx";
 import LockIcon from "./LockIcon.tsx";
 import { TileAura } from "../fx/aura/TileAura.tsx";
-import { PremoveMarks } from "../jlards/Premoves.tsx";
+import { PanelErrorBoundary } from "../failed/PanelErrorBoundary.tsx";
+import { premoveMarksChunk } from "../jlards/jlardsChunks.ts";
+import { MarksRetry } from "../jlards/slots.tsx";
+import { usePremoveBoard } from "../jlards/usePremoves.ts";
 import { getLocale, t, useLocale, type Locale } from "../i18n/i18n.ts";
 import { zonePlace } from "./placeWords.ts";
+import { rearsOf } from "./twoMan.ts";
 import { ZoneFrame } from "./ZoneFrame.tsx";
+
+/** The queued moves' marks over one zone, fetched only where a queue board could mark them. */
+function ZoneMarks({ at }: { at: string }): ReactElement | null {
+  const board = usePremoveBoard();
+  if (board === null) return null;
+  return (
+    <PanelErrorBoundary load={premoveMarksChunk.load} fallback={(failure) => <MarksRetry failure={failure} />}>
+      <Suspense fallback={null}>
+        <premoveMarksChunk.Screen at={at} />
+      </Suspense>
+    </PanelErrorBoundary>
+  );
+}
 
 export type ZoneProps = {
   view: PlayerView;
@@ -123,6 +140,42 @@ function Zone(props: ZoneProps): ReactElement {
   // Lanes are 1-based (`contract.ts`, matching the engine); the view's arrays are 0-based.
   const unit = row === "units" ? (seat.units[laneIndex(lane)] ?? null) : null;
   const backrow = row === "backrow" ? (seat.backrow[laneIndex(lane)] ?? null) : null;
+  const rears = rearsOf(unit ?? backrow);
+  const faces: ReactElement[] = [];
+  if (backrow !== null) {
+    faces.push(
+      <Backrow
+        key="backrow"
+        entry={backrow}
+        side={side}
+        seat={seat.player}
+        lane={lane}
+        highlight={zoneHighlight}
+        animating={props.animating}
+        onClick={props.onClick}
+        pops={props.pops}
+      />,
+    );
+  }
+  // R3340000: a replacement in this lane is a new face with a new motion age, even when no empty view renders between them.
+  for (const standing of unit === null ? rears : [unit, ...rears]) {
+    faces.push(
+      <Card
+        key={standing.instanceId}
+        testId={testid.card(standing.instanceId)}
+        card={standing}
+        unit={standing}
+        switchTarget
+        onField
+        className={row === "backrow" ? "card-backrow" : undefined}
+        target={{ on: "unit", instanceId: standing.instanceId, side, lane }}
+        highlight={zoneHighlight}
+        animating={props.animating}
+        onClick={props.onClick}
+        pops={props.pops?.get(testid.card(standing.instanceId))}
+      />,
+    );
+  }
   return (
     <ZoneFrame
       testId={testId}
@@ -142,6 +195,7 @@ function Zone(props: ZoneProps): ReactElement {
         "data-giga": gigaCellOf(view, side, row, lane) ?? undefined,
         "data-wide": wideCellOf(view, side, row, lane) ?? undefined,
         "data-chain": chainMarkOf(view, side, row, lane) ?? undefined,
+        "data-pair": rears.length === 0 ? undefined : String(rears.length + 1),
         "data-glow": glowAttr(props.highlight, testId),
         "data-animating": props.animating?.get(testId),
       }}
@@ -164,35 +218,15 @@ function Zone(props: ZoneProps): ReactElement {
           title={held.text}
         />
       )}
-      {/* R3340000: a replacement in this lane is a new face with a new motion age, even when no empty view renders between them. */}
-      {unit !== null && (
-        <Card
-          key={unit.instanceId}
-          testId={testid.card(unit.instanceId)}
-          card={unit}
-          unit={unit}
-          switchTarget
-          onField
-          target={{ on: "unit", instanceId: unit.instanceId, side, lane }}
-          highlight={zoneHighlight}
-          animating={props.animating}
-          onClick={props.onClick}
-          pops={props.pops?.get(testid.card(unit.instanceId))}
-        />
-      )}
-      {row === "backrow" && (
-        <Backrow
-          entry={backrow}
-          side={side}
-          seat={seat.player}
-          lane={lane}
-          highlight={zoneHighlight}
-          animating={props.animating}
-          onClick={props.onClick}
-          pops={props.pops}
-        />
-      )}
-      {side === "you" && [testId, ...cardsIn(props).map(testid.card)].map((at) => <PremoveMarks key={at} at={at} />)}
+      {/* R10343025: each card of a Two-Man pair stands in a seat of its own, a zone's box within the zone. */}
+      {rears.length === 0
+        ? faces
+        : faces.map((face) => (
+            <div key={face.key} className="zone pair-seat" data-side={side} data-row={row}>
+              {face}
+            </div>
+          ))}
+      {side === "you" && view.jlards !== undefined ? [testId, ...cardsIn(props).map(testid.card)].map((at) => <ZoneMarks key={at} at={at} />) : null}
     </ZoneFrame>
   );
 }
@@ -202,12 +236,12 @@ function cardsIn({ view, side, row, lane }: ZoneProps): string[] {
   const seat = sideView(view, side);
   if (row === "units") {
     const unit = seat.units[laneIndex(lane)] ?? null;
-    return unit === null ? [] : [unit.instanceId];
+    return unit === null ? [] : [unit, ...rearsOf(unit)].map((standing) => standing.instanceId);
   }
   const entry = seat.backrow[laneIndex(lane)] ?? null;
   if (entry === null || entry.faceDown) return [];
   const standing = entry.type === "Unit" ? (entry.unit ?? null) : null;
-  return standing === null ? [entry.instanceId] : [entry.instanceId, standing.instanceId];
+  return [entry, ...(standing === null ? [] : [standing]), ...rearsOf(entry)].map((card) => card.instanceId);
 }
 
 const ZONE_SLICED: ReadonlySet<string> = new Set(["highlight", "animating", "pops"] satisfies (keyof ZoneProps)[]);

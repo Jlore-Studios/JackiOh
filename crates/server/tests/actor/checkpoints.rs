@@ -3,13 +3,17 @@
 
 use serde_json::{Value, json};
 
+use jackioh_engine::config::JLARDS_EDITION;
 use jackioh_engine::subsystems::ai_policy::choose_action;
 use jackioh_engine::{Action, ActionBody, PerPlayer, PlayerId, Rng, fnv1a32_utf16, reduce, seat_to_act};
-use jackioh_server::actor::checkpoint::{CheckpointBody, RULES_FINGERPRINT, checkpoint_row, verify};
+use jackioh_server::actor::checkpoint::{
+    CheckpointBody, RULES_FINGERPRINT, Refusal, checkpoint_row, verify, verify_other_rules,
+};
 use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::actor::engine::{EngineState, Pinned, create_game_args, fold, fold_args, hash_state};
-use jackioh_server::actor::match_actor::MatchActor;
+use jackioh_server::actor::match_actor::{MatchActor, opening_state};
 use jackioh_server::actor::protocol::SERVER_NONCE_PREFIX;
+use jackioh_server::actor::registry::stored_fold_args;
 use jackioh_server::actor::telemetry::{
     LIVE_PILOTS, Recorder, replay, replay_from, replay_from_with_bots, replay_with_bots,
 };
@@ -169,6 +173,59 @@ fn folded(row: &MatchRow, actions: &[Action]) -> EngineState {
 async fn drained(app: &std::sync::Arc<App>) -> (MatchRow, Vec<Action>) {
     let (seed, decks, actions) = game(LOGGED + TAIL + 1);
     let row = live_row(&seed, &decks);
+    write_match(app, &row).await;
+    append(app, &rows_of(&row, 1, &actions[..LOGGED])).await;
+    actor_of(app).await;
+    assert_eq!(app.matches.stop_all().await, 1);
+    (row, actions)
+}
+
+/// R10375001: a Jlards row: nobody's deck, and the edition of the running build, as the queue froze it.
+fn jlards_row(seed: &str) -> MatchRow {
+    let mut row = live_row(seed, &(Vec::new(), Vec::new()));
+    row.jlards_edition = Some(JLARDS_EDITION);
+    row
+}
+
+/// A Jlards log off its row's opening state, or `None` when the game ends before `length`.
+fn jlards_policy_log(seed: &str, row: &MatchRow, length: usize) -> Option<Vec<Action>> {
+    let mut state = opening_state(Pinned::default(), row, None);
+    let mut policy = Rng::new(&format!("{seed}:jlards-policy"), 0);
+    let mut log: Vec<Action> = Vec::new();
+    while log.len() < length {
+        if state.result.is_some() {
+            return None;
+        }
+        let seat = seat_to_act(&state).unwrap_or(state.active);
+        let body = choose_action(&state, seat, &mut policy)?;
+        let action = Action::new(body, seat, format!("jl-{seed}-{}", log.len() + 1));
+        let result = reduce(&state, &action);
+        if let Some(error) = result.error {
+            panic!("the policy's move was refused under {seed}: {error}");
+        }
+        state = result.state;
+        log.push(action);
+    }
+    state.result.is_none().then_some(log)
+}
+
+fn jlards_game(length: usize) -> (String, MatchRow, Vec<Action>) {
+    (0..SEED_SEARCH)
+        .map(|k| format!("checkpoints-jlards-{k}"))
+        .find_map(|seed| {
+            let row = jlards_row(&seed);
+            jlards_policy_log(&seed, &row, length).map(|log| (seed, row, log))
+        })
+        .expect("a seed whose jlards game outlasts the log")
+}
+
+/// The reference fold a Jlards rebuild folds, as `Registry::rebuild` folds it.
+fn folded_jlards(row: &MatchRow, actions: &[Action]) -> EngineState {
+    fold(Pinned::default(), &stored_fold_args(row, actions.to_vec(), None)).state
+}
+
+async fn drained_jlards(app: &std::sync::Arc<App>) -> (MatchRow, Vec<Action>) {
+    let (_seed, row, actions) = jlards_game(LOGGED + TAIL + 1);
     write_match(app, &row).await;
     append(app, &rows_of(&row, 1, &actions[..LOGGED])).await;
     actor_of(app).await;
@@ -687,6 +744,110 @@ async fn a_checkpoint_that_fails_a_check_is_refused_and_the_whole_log_is_folded(
     }
 }
 
+/// R10375001: a checkpoint of another edition than its row's is refused, under both 1v1 checks.
+/// The matching pairs pass: a Jlards body with its row's edition, a duel body with a row of none.
+#[tokio::test(start_paused = true)]
+async fn r10375001_a_checkpoint_of_another_edition_than_its_rows_is_refused() {
+    install_test_cards();
+    let japp = empty_test_app().await;
+    let (jrow, _jactions) = drained_jlards(&japp).await;
+    let jgood = checkpoints(&japp).await.pop().expect("the drained jlards checkpoint");
+    let jlog = logged(&japp).await;
+    let dapp = empty_test_app().await;
+    let (drow, _dactions) = drained(&dapp).await;
+    let dgood = checkpoints(&dapp).await.pop().expect("the drained duel checkpoint");
+    let dlog = logged(&dapp).await;
+
+    assert!(verify(&jgood, &jrow, &jlog).is_ok());
+    assert!(verify_other_rules(&jgood, &jrow, &jlog).is_ok());
+    assert!(verify(&dgood, &drow, &dlog).is_ok());
+    assert!(verify_other_rules(&dgood, &drow, &dlog).is_ok());
+
+    let jrow_other = MatchRow { jlards_edition: Some(JLARDS_EDITION + 1), ..jrow.clone() };
+    let jrow_none = MatchRow { jlards_edition: None, ..jrow.clone() };
+    let drow_some = MatchRow { jlards_edition: Some(JLARDS_EDITION), ..drow.clone() };
+    for (checkpoint, row, log) in
+        [(&jgood, &jrow_other, &jlog), (&jgood, &jrow_none, &jlog), (&dgood, &drow_some, &dlog)]
+    {
+        assert_eq!(verify(checkpoint, row, log).err(), Some(Refusal::Edition));
+        assert_eq!(verify_other_rules(checkpoint, row, log).err(), Some(Refusal::Edition));
+    }
+}
+
+/// R10375001: a drained Jlards match on the running edition rebuilds from its checkpoint to the same
+/// state as a whole-log fold, as a duel match's does.
+#[tokio::test(start_paused = true)]
+async fn r10375001_a_jlards_match_rebuilds_from_its_checkpoint_as_a_full_fold_rebuilds_it() {
+    install_test_cards();
+    let logs = record_logs();
+    let app = empty_test_app().await;
+    let (row, actions) = drained_jlards(&app).await;
+
+    let stored = checkpoints(&app).await;
+    assert_eq!(stored.len(), 1, "one checkpoint for the drained jlards match");
+    assert_eq!(stored[0].seq, LOGGED as i64);
+    assert_eq!(row.jlards_edition, Some(JLARDS_EDITION));
+
+    append(&app, &rows_of(&row, LOGGED + 1, &actions[LOGGED..LOGGED + TAIL])).await;
+    let resumed = actor_of(&app).await;
+    assert_eq!(from_seq(&logs), json!(LOGGED));
+    let from_checkpoint = seen(&resumed).await;
+
+    app.matches.stop(MATCH_ID).await;
+    set_checkpoint(&app, None).await;
+    let whole = actor_of(&app).await;
+    assert_eq!(from_seq(&logs), json!(0));
+    let from_the_log = seen(&whole).await;
+
+    assert_eq!(from_checkpoint, from_the_log);
+    assert_eq!(from_checkpoint.hash, hash_state(&folded_jlards(&row, &actions[..LOGGED + TAIL])));
+    assert!(logs.named("match.checkpoint.refused").is_empty());
+    assert!(logs.named("match.fold.errors").is_empty());
+    // Each nonce again by its own seat (R4013000: another seat's copy is taken).
+    for actor in [&resumed, &whole] {
+        for seq in [1, LOGGED + TAIL] {
+            let action = &actions[seq - 1];
+            assert_eq!(
+                to_json(&actor.submit(action.player_id, action.nonce.clone(), ActionBody::EndTurn).await),
+                json!({ "type": "ack", "nonce": action.nonce, "seq": seq })
+            );
+        }
+    }
+    assert_eq!(logged(&app).await.len(), LOGGED + TAIL);
+}
+
+/// R10375001: the row on the running edition and a rehashed body on another: the rebuild refuses the
+/// checkpoint for its edition and folds the whole log.
+#[tokio::test(start_paused = true)]
+async fn r10375001_a_rebuild_refuses_a_checkpoint_of_another_edition_and_folds_the_whole_log() {
+    install_test_cards();
+    let logs = record_logs();
+    let app = empty_test_app().await;
+    let (row, actions) = drained_jlards(&app).await;
+    let good = checkpoints(&app).await.pop().expect("the drained jlards checkpoint");
+    let mut body: CheckpointBody = serde_json::from_str(&good.body).expect("the stored body reads back");
+    body.state.jlards.as_mut().expect("a jlards body").edition = JLARDS_EDITION + 1;
+    let poison = checkpoint_row(&row, good.seq, &good.nonce, &body, good.at).expect("a body serializes");
+    set_checkpoint(&app, Some(poison)).await;
+
+    let rebuilt = actor_of(&app).await;
+    assert_eq!(from_seq(&logs), json!(0));
+    let refused = logs.named("match.checkpoint.refused");
+    assert_eq!(refused.len(), 1);
+    assert_eq!(
+        refused[0].data,
+        json!({ "matchId": MATCH_ID, "seq": LOGGED, "reason": "edition" }),
+        "only the reason, never the body"
+    );
+    let refused_state = seen(&rebuilt).await;
+
+    app.matches.stop(MATCH_ID).await;
+    set_checkpoint(&app, None).await;
+    let whole = seen(&actor_of(&app).await).await;
+    assert_eq!(refused_state, whole);
+    assert_eq!(refused_state.hash, hash_state(&folded_jlards(&row, &actions[..LOGGED])));
+}
+
 /// R8433000: rewrites the logged row `seq` as an attack by no unit under its own nonce, so the log's fold
 /// refuses it, as a build whose rules changed refuses a row the match was played with.
 async fn plant_refused_row(app: &App, seq: i64) {
@@ -782,6 +943,42 @@ async fn r8433000_a_checkpoint_failing_a_check_besides_the_rules_is_never_resume
     actor_of(&app).await;
     assert_eq!(from_seq(&logs), json!(0));
     assert_eq!(logs.named("match.checkpoint.refused").len(), 1);
+    assert!(logs.named("match.checkpoint.resumed").is_empty());
+    let reports = app.bug_reports.recorded();
+    assert_eq!(reports.len(), 1, "{reports:?}");
+    assert!(reports[0].body.contains(&format!("| {PLANTED} | p1 | `attack` |")), "{}", reports[0].body);
+}
+
+/// R8433000: a checkpoint of other rules on another edition than its row's fails another check too,
+/// so a whole fold that refuses a row never resumes from it and folds the whole log.
+#[tokio::test(start_paused = true)]
+async fn r8433000_a_checkpoint_of_other_rules_and_another_edition_is_never_resumed() {
+    install_test_cards();
+    let logs = record_logs();
+    let app = empty_test_app().await;
+    let (row, _actions) = drained_jlards(&app).await;
+    let good = checkpoints(&app).await.pop().expect("the drained jlards checkpoint");
+    let mut body: CheckpointBody = serde_json::from_str(&good.body).expect("the stored body reads back");
+    body.state.jlards.as_mut().expect("a jlards body").edition = JLARDS_EDITION + 1;
+    let other = MatchCheckpointRow {
+        rules: OTHER_RULES.to_string(),
+        ..checkpoint_row(&row, good.seq, &good.nonce, &body, good.at).expect("a body serializes")
+    };
+    set_checkpoint(&app, Some(other.clone())).await;
+    plant_refused_row(&app, PLANTED).await;
+    assert_eq!(
+        verify_other_rules(&other, &row, &logged(&app).await).err(),
+        Some(Refusal::Edition),
+        "the resume path refuses the edition too"
+    );
+
+    actor_of(&app).await;
+    assert_eq!(from_seq(&logs), json!(0));
+    // `verify` refuses the rules build first, as ever; the edition check in `verify_other_rules` is
+    // what keeps the resume from happening.
+    let refused = logs.named("match.checkpoint.refused");
+    assert_eq!(refused.len(), 1);
+    assert_eq!(refused[0].data, json!({ "matchId": MATCH_ID, "seq": other.seq, "reason": "rules" }));
     assert!(logs.named("match.checkpoint.resumed").is_empty());
     let reports = app.bug_reports.recorded();
     assert_eq!(reports.len(), 1, "{reports:?}");
