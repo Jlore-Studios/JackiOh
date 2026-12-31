@@ -21418,6 +21418,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10662": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-31T19:19:48Z",
+      "issue": 10650,
+      "kind": "revise"
+    },
     "8286": {
       "action": "build",
       "died": 1,
