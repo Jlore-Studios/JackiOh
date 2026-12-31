@@ -18855,6 +18855,8 @@
       }
     },
     "10583": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T10:33:01Z",
@@ -18868,8 +18870,11 @@
         "trail": " {\"command\": \"timeout 115 sh -c 'until grep -q \\\"Tests \\\" /tmp/w/vt.log; do sleep 4; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w/vt.log | grep -c \\\" \\u2713 \\\"; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w/vt.log \u2026\n- Bash: {\"command\": \"timeout 115 sh -c 'until grep -q \\\"Tests \\\" /tmp/w/vt.log; do sleep 4; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w/vt.log | grep -c \\\" \\u2713 \\\"; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w/vt.log \u2026\n- Bash: {\"command\": \"timeout 116 sh -c 'until grep -q \\\"Tests \\\" /tmp/w/vt.log; do sleep 4; done'; ls -la /tmp/w/vt.log; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w/vt.log | grep \\\"FAIL\\\\|Test Files\\\\| Tests\\\\|\\u00d7\u2026\n- Bash: {\"command\": \"timeout 116 sh -c 'until grep -q \\\"Tests \\\" /tmp/w/vt.log; do sleep 4; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w/vt.log | grep \\\"FAIL\\\\|Test Files\\\\| Tests\\\\|\\u00d7\\\" | sort -u | cut -c1\u2026\n- Bash: {\"command\": \"timeout 116 sh -c 'until grep -q \\\"Tests \\\" /tmp/w/vt.log; do sleep 4; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w/vt.log | grep \\\"FAIL\\\\|Test Files\\\\| Tests\\\\|\\u00d7\\\" | sort -u | cut -c1\u2026\n- Bash: {\"command\": \"timeout 117 sh -c 'until grep -q \\\"Tests \\\" /tmp/w/vt.log; do sleep 4; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w/vt.log | grep \\\"FAIL\\\\|Test Files\\\\| Tests\\\\|\\u00d7\\\" | sort -u | cut -c1\u2026\n- Bash: {\"command\": \"timeout 117 sh -c 'until grep -q \\\"Tests \\\" /tmp/w/vt.log; do sleep 4; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w/vt.log | grep \\\"FAIL\\\\|Test Files\\\\| Tests\\\\|\\u00d7\\\" | sort -u | cut -c1\u2026\n- Bash: {\"command\": \"timeout 117 sh -c 'until grep -q \\\"Tests \\\" /tmp/w/vt.log; do sleep 4; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w/vt.log | grep \\\"FAIL\\\\|Test Files\\\\| Tests\\\\|\\u00d7\\\" | sort -u | cut -c1\u2026\n- said: Running the full suite was worth it: it has five fast, real failures that nothing had shown before. I'll look into them while the rest finishes.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10423/apps/web; grep -rln \\\"#5269 no export of e2e\\\\|#6539 no spec restates\\\\|#9246 every spec that opens\\\\|R5269000 no web source\\\\|R7326000 every m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10423/apps/web; sed -n 10,24p src/net/e2e-support.test.ts; grep -n \\\"ls-files\\\" src/net/e2e-support.test.ts src/practice/emotes.test.ts; grep -n \\\"ac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10423/apps/web; sed -n 25,75p src/routes/page-header.test.tsx; sed -n 91,110p src/routes/page-header.test.tsx; grep -n \\\"WALK_SKIPS\\\" -A25 src/test/*\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10423; export GIT_INDEX_FILE=/tmp/w/idx; cp \\\"$(git rev-parse --git-path index)\\\" $GIT_INDEX_FILE; git add -A . 2>/dev/null; git status --short | wc \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10423/apps/web; python3 - <<'E'\\ndef sub(s,a,b):\\n assert a in s,a[:80]; return s.replace(a,b,1)\\np='src/routes/page-header.test.tsx'; s=open(p).read\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10423; export GIT_INDEX_FILE=/tmp/w/idx; git add -A . ; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; for c in \\\"spec check\\\" \\\"comment\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10423; grep \\\"panicked at\\\" -A5 /tmp/w/scans2.log | cut -c1-420 | head -60; file /tmp/w/idx; GIT_INDEX_FILE=/tmp/w/idx git ls-files -s scripts/ci-sco\u2026\n- Bash: {\"command\": \"unset GIT_INDEX_FILE; rm -f /tmp/w/idx /tmp/w/idx.lock; cd /home/runner/work/_temp/work/item-10423; echo \\\"HEAD $(git rev-parse --short HEAD) staged $(git diff --cached --name-only | wc \u2026\n- said: On the committed form of the tree all 214 scans pass. Now the server rebuild and a last full server run, with a check on the web suite.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10423; rm -rf /tmp/w/tgt; nohup sh -c 'cargo test -p jackioh-server --features jackioh-engine/testkit --test server > /tmp/w/t9.log 2>&1' >/dev/null \u2026\n- Bash: {\"command\": \"timeout 116 sh -c 'until grep -q \\\" Tests \\\" /tmp/w/vt.log; do sleep 4; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/w/vt.log | grep \\\"Test Files\\\\| Tests\\\\| \\u00d7\\\" | sort -u | cut -c1-160;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10423; ls -la /tmp/w/server apps/web/dist/index.html 2>&1 | cut -c1-120; (E2E=1 nohup /tmp/w/server > /tmp/w/e2esrv.log 2>&1 &); (nohup pnpm --dir ap\u2026\n- tool error: Permission to use Bash with command cd /home/runner/work/_temp/work/item-10423; ls -la /tmp/w/server apps/web/dist/index.html 2>&1 | cut -c1-120; (E2E=1 nohup /tmp/w/server > /tmp/w/e2esrv.log 2>&1 &\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10423/e2e; timeout 110 pnpm exec cypress run --component --spec \\\"cypress/component/landing-and-code-field.cy.tsx\\\" 2>&1 | grep -E \\\"[0-9]+\\\\) |passi\u2026\n- Bash: {\"command\": \"timeout 115 sh -c 'until grep -q \\\"^test result\\\" /tmp/w/t9.log; do sleep 4; done'; grep \\\"^test result\\\\|FAILED\\\" /tmp/w/t9.log; grep -c \\\" ok$\\\" /tmp/w/t9.log; tail -1 /tmp/w/t9.log | \u2026\n- Bash: {\"command\": \"timeout 115 sh -c 'until grep -q \\\"^test result\\\" /tmp/w/t9.log; do sleep 4; done'; grep \\\"^test result\\\\|FAILED\\\" /tmp/w/t9.log; grep -c \\\" ok$\\\" /tmp/w/t9.log; date\"}\n- Bash: {\"command\": \"timeout 115 sh -c 'until grep -q \\\"^test result\\\" /tmp/w/t9.log; do sleep 4; done'; grep \\\"^test result\\\\|FAILED\\\" /tmp/w/t9.log; grep -c \\\" ok$\\\" /tmp/w/t9.log; date\"}\n- Bash: {\"command\": \"timeout 115 sh -c 'until grep -q \\\"^test result\\\" /tmp/w/t9.log; do sleep 4; done'; grep \\\"^test result\\\\|FAILED\\\" /tmp/w/t9.log; cd /home/runner/work/_temp/work/item-10423; cargo clippy\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10423; cargo fmt --check && echo fmt ok; pnpm exec eslint apps/web/src/routes/page-header.test.tsx apps/web/src/routes/gate.test.tsx apps/web/src/rou\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: sign up without an invite code, behind a Cloudflare check\"} --> Invite codes are gone. An account now becomes active by itself once its email is confirmed, the age check has passed, the current terms are agreed to and Cloudflare Turnstile has passed. **\u2026"
       },
       "issue": 10423,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T13:26:56Z",
         "from_run": "52948787460",
         "gates": [
           {
@@ -18998,7 +19003,14 @@
         "source": "build",
         "until": "2026-12-31T13:53:13Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-31T13:23:13Z",
+      "run_id": "pending:81c804ba-1798723577",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T13:26:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47469,9 +47481,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T13:26:03Z",
+    "at": "2026-12-31T13:26:56Z",
     "url": "",
-    "what": "review #10582 on claude-8"
+    "what": "review #10583 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-31T13:06:04Z",
