@@ -46,7 +46,11 @@ buried: number,
  * R10178000: those `buried` cards, top first, each a card the viewer may read or a bare back; absent when
  * none, and on an entry of this list.
  */
-beneath?: Array<BackrowView>, canAct: boolean, 
+beneath?: Array<BackrowView>, 
+/**
+ * R10343025: the Two-Man cards acting from behind this one, left to right, not in `buried`.
+ */
+rears?: Array<UnitView>, canAct: boolean, 
 /**
  * R243, §6.3 Vanilla, R115: the unit's text, printed keywords and scripts are gone; never `false`.
  */

@@ -5054,7 +5054,7 @@
   "Gain +{armor} Armor for each time this game you've Frozen or Vanilla'd an enemy.": "Bu maçta bir düşmanı dondurduğun veya susturduğun her sefer için +{armor} Zırh kazan.",
   "Vanilla all enemies, then deal {damage} damage to them.": "Tüm düşmanları sustur, sonra onlara {damage} hasar ver.",
   "Gain “After you cast a Spell, gain Spell Damage +{spellDamage}.”": "“Bir Büyü yaptıktan sonra +{spellDamage} Büyü Hasarı kazan.” kazan.",
-  "Gain “Can attack Units {attacks|time|times} a turn, each attack dealing {percent}% more than the last. Attacking a hero ends its attacks this turn.”": "“Turda {attacks} kez Birimlere saldırabilir; her saldırı bir öncekinden %{percent} fazla hasar verir. Bir kahramana saldırmak, bu turdaki saldırılarını bitirir.” kazan.",
+  "Gain “Can attack Units {attacks|time|times} a turn. Attacking a hero ends its attacks this turn.”": "“Turda {attacks} kez Birimlere saldırabilir. Bir kahramana saldırmak, bu turdaki saldırılarını bitirir.” kazan.",
   "Gain “Activate: Pull an enemy Unit into Defense Position in front of this. Its Attack is 0 this turn.”": "“Etkinleştir: Bir düşman Birimini bunun önüne, Savunma Pozisyonuna çek. O Birimin saldırısı bu tur 0 olur.” kazan.",
   "Freeze all enemy Units and deal {damage} damage to them, {laneDamage} in this lane.": "Tüm düşman Birimlerini dondur ve onlara {damage} hasar ver; bu koridordakilere {laneDamage} hasar ver.",
   "Toxic {toxic} all enemies.": "Tüm düşmanlara {toxic} Toksin ver.",

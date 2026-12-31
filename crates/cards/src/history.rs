@@ -5101,6 +5101,21 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         VGP_REWORKS_KEY,
         crate::scripts::vainglorious_plus::c004_roll_lock_river::script_before_10343,
     ),
+    (
+        crate::scripts::vainglorious::c069_yates::ID,
+        TWO_MAN_KEY,
+        crate::scripts::vainglorious::c069_yates::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious_plus::c008_brim_stoner::ID,
+        TWO_MAN_KEY,
+        crate::scripts::vainglorious_plus::c008_brim_stoner::script_before_10343,
+    ),
+    (
+        crate::scripts::vainglorious_plus::t_smoke::ID,
+        TWO_MAN_KEY,
+        crate::scripts::vainglorious_plus::t_smoke::script_before_10343,
+    ),
 ];
 
 /// R9966009, R767000: the last version whose Vigor had no cap.
@@ -5377,6 +5392,9 @@ fn costs_stop_at_4_at(version: &str) -> bool {
 /// R767000: issue #10343's third fragment. That the Marketplace sells contracts (R10343017) is the engine's, so an
 /// older version, whose shop rolled cards, folds with `ShippedCatalog::with_rolled_market_cards`.
 const MARKET_CONTRACTS_KEY: &str = "fragment:marketplace-contracts-and-covenants";
+
+/// R767000: issue #10343's fourth fragment.
+const TWO_MAN_KEY: &str = "fragment:two-man-yates-brim-stoner-and-smoke";
 
 fn rolls_market_cards_at(version: &str) -> bool {
     ran_before(MARKET_CONTRACTS_KEY, version)
