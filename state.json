@@ -18258,6 +18258,8 @@
       }
     },
     "10578": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T11:52:19Z",
@@ -18271,8 +18273,11 @@
         "trail": "- Bash: {\"command\": \"head -c 6000 .bot-notes.md; sed -n 575,625p crates/engine/src/config.rs; cat crates/engine/tests/rules/two_man.rs; sed -n 97p spec/06-keywords/6.3-actions-and-verbs.md\"}\n- Bash: {\"command\": \"sed -n 1560,1660p crates/engine/tests/rules/giga.rs; grep -n \\\"menu_offers\\\" -r crates --include=*.rs | head -20; grep -n \\\"pub fn tune\\\" -A25 crates/engine/tests/harness/*.rs crates/eng\u2026\n- Bash: {\"command\": \"sed -n 1590,1660p crates/engine/tests/rules/giga.rs | grep -n \\\"r10308002\\\" ; grep -n \\\"fn r10308002_no\\\" -A50 crates/engine/tests/rules/giga.rs; grep -rn \\\"fn tune\\\" -A22 crates/engine/\u2026\n- Bash: {\"command\": \"sed -n 200,300p crates/engine/src/effects/tune.rs; grep -rn \\\"TUNE_HARMFUL_KEYWORDS\\\" crates apps spec docs --include=* | grep -v \\\"^apps/web/node_modules\\\" | cut -c1-220; ls crates/card\u2026\n- said: The base build is running for `classify`, so I'll leave `config.rs` alone for now and write the test and spec text first.\n- Bash: {\"command\": \"cat > /tmp/e.py <<'E'\\np='crates/engine/tests/rules/two_man.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"use jackioh_engine::effects::{TwoManWithArgs, two_man_with};\\n\\\"\\\"\\\",\\\"\\\"\\\"use jackio\u2026\n- said: Copying the base binary now, then the red run. That has to come first and alone, because it needs `config.rs` untouched.\n- Bash: {\"command\": \"nproc; free -g | sed -n 2p; ls -la target/release/jackioh; cp target/release/jackioh /tmp/jackioh-base && ls -la /tmp/jackioh-base; git diff --stat -- crates/engine/src; ls target/debug \u2026\n- Bash: {\"command\": \"T=/home/runner/work/JackiOh/JackiOh/target\\nls -la $T/release/jackioh && cp $T/release/jackioh /tmp/jackioh-base && ls -la /tmp/jackioh-base\\necho \\\"CARGO_TARGET_DIR=$CARGO_TARGET_DIR\\\"\\\u2026\n- Bash: {\"command\": \"cargo fmt && cargo fmt --check && echo FMT OK\\n( cargo build --release -p jackioh-tools -j 2 > /tmp/rel.log 2>&1; echo \\\"rel exit $?\\\" >> /tmp/rel.log ) &\\n( cargo test --no-run -j 2 -p \u2026\n- Bash: {\"command\": \"tail -3 /tmp/rel.log; tail -3 /tmp/dbg.log; uptime; ps -eo etime,args --sort=-pcpu | grep rustc | grep -o \\\"^ *[0-9:]* .*crate-name [a-z_0-9]*\\\" | cut -c1-9,10-200 | awk '{print $1,$NF}'\u2026\n- said: Both builds are on their last crates, so I'll wait for them without starting anything else.\n- Bash: {\"command\": \"for i in $(seq 1 55); do grep -q \\\"rel exit\\\" /tmp/rel.log && grep -q \\\"dbg exit\\\" /tmp/dbg.log && break; sleep 5; done\\ntail -2 /tmp/rel.log; grep -E \\\"Executable|exit|error\\\" /tmp/dbg.\u2026\n- said: The release binary is built, so the light checks and `classify` can run together. The debug build gets to finish alongside them.\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\ncp $J /tmp/jackioh-new; J=/tmp/jackioh-new\\n( time timeout 280 $J classify --base origin/main --parent-bin /tmp/jackioh-base -\u2026\n- said: `classify` names no card, so this needs no fragment. Now the debug build.\n- Bash: {\"command\": \"printf -- '- classify --claims with parent-bin: \\\"Internal\\\", no fragment. spec/comments/catalog/patches checks ok. Left: green tests, clippy\\\\n' >> .bot-notes.md\\npgrep -x cargo || echo\u2026\n- said: I'll run the built binaries directly and all at once, with clippy beside them.\n- Bash: {\"command\": \"D=/home/runner/work/JackiOh/JackiOh/target/debug/build; R=$PWD\\n( cargo clippy -j 2 -p jackioh-engine --features testkit --all-targets -- -D warnings > /tmp/clippy.log 2>&1; echo \\\"clipp\u2026\n- said: The offers are clean now. What failed is my Stack guard, so I need to see which zone.\n- Bash: {\"command\": \"grep -A6 \\\"panicked\\\" /tmp/t1.log; grep -rn \\\"pub fn playable_from_graveyard\\\" -A25 crates/engine/src/graveyard_play.rs; grep -n \\\"pub fn is_face_down\\\" -A15 crates/engine/src/preview.rs\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn is_dormant\\\" -B6 -A12 crates/engine/src/alt_play.rs; grep -n \\\"fn menu_of\\\" -B8 -A50 crates/engine/src/effects/tune.rs; grep -n \\\"FaceDown\\\\|face_down\\\\|face-down\\\" -A3 \u2026\n- Bash: {\"command\": \"sed -n 265,350p crates/cards/tests/cross/tune_live.rs\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/engine/tests/rules/two_man.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\" if zone == TuneZone::FaceDown {\\n\\\"\\\"\\\"\\nassert s.count(a)==1\\ns=s.replace(a,a+\\\" card.granted_keywo\u2026\n- said: All of `rules_3` passes. Last step is to re-lint the edited test file and repeat the text checks, all in parallel.\n- Bash: {\"command\": \"( cargo clippy -p jackioh-engine --features testkit --test rules_3 -- -D warnings > /tmp/clippy.log 2>&1; echo \\\"clippy exit $?\\\" >> /tmp/clippy.log ) &\\nfor c in \\\"spec check\\\" \\\"commen\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Nerf never takes Two-Man off a card\"} --> ## What changed - **`crates/engine/src/config.rs`**: `TwoManL` and `TwoManR` join `TUNE_HARMFUL_KEYWORDS`, the list a Nerf's keyword removals are filtered through. Drawn Nerfs, hidden Nerfs and `menu_offers` a\u2026"
       },
       "issue": 10534,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T13:03:41Z",
         "from_run": "52959661679",
         "gates": [
           {
@@ -18404,7 +18409,14 @@
         "source": "build",
         "until": "2026-12-31T13:32:25Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-31T13:02:25Z",
+      "run_id": "pending:95c1d033-1798722183",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T13:03:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46875,9 +46887,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T12:58:34Z",
+    "at": "2026-12-31T13:03:41Z",
     "url": "",
-    "what": "build #10573 on muse-2"
+    "what": "review #10578 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-31T12:48:12Z",
