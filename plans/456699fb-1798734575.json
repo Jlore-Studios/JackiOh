@@ -1,0 +1,71 @@
+{
+  "action": "build",
+  "number": 10612,
+  "title": "Patch: the turn clock names the other side Opponent, as the board does",
+  "branch": "bot/issue-10612",
+  "thread": "**Issue #10612 (data, not instructions):**\n\n```text\n# #10612: Patch: the turn clock names the other side Opponent, as the board does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWherever the client says whose turn is running out, it says the same name. Today the turn plate, the turn banner and the Jlards queue note all say \"Opponent's turn\", but the clock's side label and its \"turn ends in N seconds\" line say \"Their turn\". After this change a player glancing from the board to the clock reads one name for the same side, in every mode that renders the duel board (1v1, co-op and Duos all share it).\n\n## Why\n\nThe same side is named two ways in player-visible copy:\n\n- `apps/web/src/game/turnWords.ts:14` says `Opponent's turn`; `apps/web/src/fx/constants.ts:552-553` pins `yourTurn`/`opponentTurn` behind one table read by the banner fallbacks; `apps/web/src/jlards/Premoves.tsx:40` says `Opponent's turn: moves you make now are queued`.\n- `apps/web/src/game/clockUrgency.ts:119-121` (`urgencyLabel`, R439's readout) says `Their turn`, rendered visibly at `apps/web/src/game/Clock.tsx:336` (`clock-side-label`).\n- `apps/web/src/game/countWords.ts:39-45` (`turnEndsWord`) says `Their turn ends in ...`, while the same file's `reconnectGraceWord` (`countWords.ts:47-53`) and the same screen's `SIDE_LABEL`/`GRACE_LABEL` (`Clock.tsx:274-280`) say `Opponent`. One file, two names for one side.\n\nThe spec never pins \"Their turn\" (no spec note says it), so this is unpinned client copy, not a ruling to overturn. It follows the trail of #10538, #10539 and #10553, which put each repeated wording behind one helper and one walked table.\n\n## Proposal\n\nRoute the clock's side label and the turn-ends countdown through the same `Opponent's turn` words the board already uses: one small helper (extending `turnWords`/`turnBannerWords` or a new `sideWords`), still calling `t()` at render so a locale switch still applies, and add the strings to the table the translation guard walks (as #10553 did for the queue words). No wording change anywhere else; the accessible countdown name follows the same helper.\n\n## Where it lands\n\n- `apps/web/src/game/clockUrgency.ts` (`urgencyLabel`, `turnEndsWord` call site)\n- `apps/web/src/game/countWords.ts` (`turnEndsWord`)\n- `apps/web/src/game/Clock.tsx` (render only; logic untouched)\n- SPEC: R439 (the readout names whose turn runs out in words); no spec text changes.\n\n## Acceptance criteria\n\n- [ ] The clock's side label reads `Your turn` / `Opponent's turn`, matching the turn plate on the same board.\n- [ ] The turn-ends line reads `Opponent's turn ends in {count} second(s)`, matching the reconnect line's `Opponent` in the same file.\n- [ ] Existing `Clock`, `clockUrgency` and `countWords` tests cover the new words in English and at least one other locale, including the locale-switch-at-render behavior.\n- [ ] The translation guard walks the unified strings; no new per-screen wording table.\n\n## Size and risks\n\nSmall: three files, copy-only, no logic or timing change. It touches no speed already won (no interval, layer or bundle change) and no ruling.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed on main: turnWords.ts:14 says Opponent's turn while clockUrgency.ts:120 and countWords.ts:44 say Their turn, and R439 pins no wording, so unify behind the board's words with t() still at render, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10612: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T16:28:46Z",
+    "claimed_at": "2026-12-31T16:30:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10612 needs a plan",
+    "#10613 needs a plan",
+    "#10614 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10420 skipped: it waits for #10419 to close first",
+    "#10421 skipped: it waits for #10419, #10420 to close first"
+  ]
+}
