@@ -120,7 +120,7 @@ describe("the privacy policy", () => {
     const updated = screen.getByTestId(privacyTestid.updated);
     expect(updated).toHaveTextContent(`Last updated ${formatDay(PRIVACY_LAST_UPDATED)}`);
     expect(updated.querySelector("time")).toHaveAttribute("datetime", PRIVACY_LAST_UPDATED);
-    expect(PRIVACY_LAST_UPDATED).toBe("2026-12-31");
+    expect(PRIVACY_LAST_UPDATED).toBe("2027-01-01");
   });
 
   it("R757000 R3110000 both pages name the minimum age, and the policy keeps only confirmation of it", () => {
@@ -290,7 +290,7 @@ describe("the legal pages", () => {
     const updated = screen.getByTestId(termsTestid.updated);
     expect(updated).toHaveTextContent(`Last updated ${formatDay(TERMS_LAST_UPDATED)}`);
     expect(updated.querySelector("time")).toHaveAttribute("datetime", TERMS_LAST_UPDATED);
-    expect(TERMS_LAST_UPDATED).toBe("2026-12-31");
+    expect(TERMS_LAST_UPDATED).toBe("2027-01-01");
   });
 
   it("R640001 R2614000 R3110000 R8367000 the terms say ranked or a Rush battle may match an AI opponent, and that nothing marks it", () => {
