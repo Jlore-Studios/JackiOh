@@ -23,10 +23,10 @@ use std::time::Instant;
 use anyhow::bail;
 use jackioh_ai::{JlardsPolicy, JlardsRecord, play_jlards, play_jlards_on};
 use jackioh_engine::config::TURN_CAP_PLAYER_TURNS;
-use jackioh_engine::jlards::PileKind;
 use jackioh_engine::jlards::{JlardsSetup, Pile, PileKind};
-use jackioh_engine::{CreateGameOptions, PLAYER_IDS, PerPlayer, PlayerId, Winner, create_game, find_def};
-use jackioh_engine::{GameOverReason, PLAYER_IDS, PerPlayer, PlayerId, Winner, find_def};
+use jackioh_engine::{
+    CreateGameOptions, GameOverReason, PLAYER_IDS, PerPlayer, PlayerId, Winner, create_game, find_def,
+};
 use rayon::prelude::*;
 use serde::Serialize;
 

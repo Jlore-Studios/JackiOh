@@ -378,6 +378,11 @@ fn r9596000_every_language_file_meets_the_checks() {
     }
 }
 
+/// `text` with its numbers out: what a sentence that differs only in them still says.
+fn without_numbers(text: &str) -> String {
+    text.chars().filter(|c| !c.is_ascii_digit()).collect()
+}
+
 fn numbers(text: &str) -> BTreeSet<i32> {
     text.split(|c: char| !c.is_ascii_digit())
         .filter_map(|digits| digits.parse().ok())
@@ -408,6 +413,16 @@ fn r10379001_every_languages_glossary_states_the_engines_glory_thresholds() {
         for (id, stated) in [("Valor", &valor), ("Glory", &glory)] {
             let rule = tongue.glossary(entry(id).expect("a glossary row")).rule;
             assert_eq!(&numbers(&rule), stated, "{tag}: {id}: {rule}");
+            // A sentence keyed by an older rule reads as English, whose numbers are right.
+            if let Tongue::Other(own) = &tongue {
+                let english = &entry(id).expect("a glossary row").rule;
+                let stale: Vec<&String> = own
+                    .sentences
+                    .keys()
+                    .filter(|key| *key != english && without_numbers(key) == without_numbers(english))
+                    .collect();
+                assert!(stale.is_empty(), "{tag}: {id}: keyed by older numbers: {stale:?}");
+            }
         }
     }
 }
