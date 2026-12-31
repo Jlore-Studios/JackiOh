@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 10673,
+  "title": "CI: a patches promotion or log is stuck",
+  "branch": "bot/issue-10673",
+  "thread": "**Issue #10673 (data, not instructions):**\n\n```text\n# #10673: CI: a patches promotion or log is stuck\nOpened by @github-actions[bot].\n\n<!-- stuck #10653 -->\nThe technical log's pull request https://github.com/Jlore-Studios/JackiOh/pull/10653 (`patches log`, R1369000) has been open over 2 hours and did not merge itself:\n\n- [web (unit 6/6)](https://github.com/Jlore-Studios/JackiOh/actions/runs/53040018340/job/164251042922)\n- [web](https://github.com/Jlore-Studios/JackiOh/actions/runs/53040018340/job/164253807352)\n\nUntil its entries are on main, the 31 commit(s) it logs are missing from the technical log, and nothing logs them again: a later log holds only what went live after it.\n\nFix it on a branch from main: add the entries this pull request adds to `crates/cards/patches/technical.json` as they are, each after the entry it follows here, and keep main's, each commit once (`cargo jackioh patches check` holds the file's shape). Keep their `version`, the patch that was live when they went live (R1369000), under the name `crates/cards/patches/aliases.json` gives it today if versions were renamed since: `cargo jackioh patches log` run again would log them on today's. Fix too any check red here that is red on main. Close this issue with that pull request; the watch in `.github/workflows/patches-ship.yml` then closes this one. To drop these entries instead, a person closes https://github.com/Jlore-Studios/JackiOh/pull/10653.\n\nIf they are red for a reason outside the repository (CI out of minutes, a spending limit, billing, an account, a runner that never started), no change here fixes it: open the plan with a `**Human required:**` line saying what a person must do, and build nothing.\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10673: needs a plan; `claude-3` (claude, `opus`, strong) plans it in a lane of `claude-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `opus`, strong); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T22:02:24Z",
+    "claimed_at": "2026-12-31T22:03:42Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10673 needs a plan"
+  ],
+  "forced": false,
+  "priority": "high",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10421 skipped: it waits for #10420 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
