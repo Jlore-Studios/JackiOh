@@ -44474,11 +44474,14 @@
           10521
         ],
         "ends": "2026-12-31T09:05:49Z",
+        "lifted": true,
+        "lifted_at": "2026-12-31T09:09:45Z",
         "paths": [
           "spec/18-battlegrounds.md",
           "crates/tools/README.md"
         ],
-        "since": "2026-12-31T07:05:49Z"
+        "since": "2026-12-31T07:05:49Z",
+        "why": "it waited 120 minutes behind #10406, #10521 and #10535, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
