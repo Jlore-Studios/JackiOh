@@ -20412,10 +20412,13 @@
         ],
         "building": [],
         "ends": "2026-12-31T20:46:03Z",
+        "lifted": true,
+        "lifted_at": "2026-12-31T20:47:12Z",
         "paths": [
           "apps/web/src/i18n/i18n.test.ts"
         ],
-        "since": "2026-12-31T18:46:03Z"
+        "since": "2026-12-31T18:46:03Z",
+        "why": "it waited 120 minutes behind #10327, #10328 and #10530, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
