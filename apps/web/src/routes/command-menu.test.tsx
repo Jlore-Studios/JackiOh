@@ -280,7 +280,7 @@ describe("R2118000 the command menu", () => {
     }
   });
 
-  it("R2118000 the card search lists only the shelf, never an unshipped card", () => {
+  it("R2118000 R10561001 the card search lists only the shelf, never an unshipped card", () => {
     const listed = (...tabs: CardTab[]): string[] => tabs.flatMap((tab) => almanacShelf(CATALOG, tab).map((id) => `card-${id}`));
     expect(commandCards(CATALOG).map((entry) => entry.id)).toEqual(listed("cards", "infinite-assault"));
     // R10561001: Jlore Jlards' cards are listed while the server says the mode is open.
