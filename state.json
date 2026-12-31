@@ -49454,6 +49454,8 @@
         ],
         "building": [],
         "ends": "2026-12-31T21:35:44Z",
+        "lifted": true,
+        "lifted_at": "2026-12-31T21:36:47Z",
         "paths": [
           "crates/server/src/battlegrounds/mod.rs",
           "crates/server/src/config.rs",
@@ -49468,7 +49470,8 @@
           "docs/v0.3.0/SURFACE.md",
           "spec/09-architecture/9.8-abuse-surface.md"
         ],
-        "since": "2026-12-31T19:35:44Z"
+        "since": "2026-12-31T19:35:44Z",
+        "why": "it waited 120 minutes behind #10658, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-31T19:31:32Z",
