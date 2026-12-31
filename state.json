@@ -75483,6 +75483,10 @@
       "10634": {
         "at": "2026-12-31T17:37:42Z",
         "why": "Confirmed on main: JlardsRecord keeps only counts (jlards_play.rs:133-155) while Duos keeps per-decision rows (duos.rs:862-873), and the screen plus open #10581 and notebook 03 will read the new rows."
+      },
+      "10635": {
+        "at": "2026-12-31T17:37:47Z",
+        "why": "Confirmed on main: the changed-Jlards rotation plays random-only games (fuzz.rs:215,633-634) and the gate fixed seeds may miss the card (jlards_gate.rs:23), so a capped quick-vs-quick replay closes a real exercise gap in seconds."
       }
     },
     "auto_approved": [
