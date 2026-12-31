@@ -19424,6 +19424,13 @@
     "10613": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T17:00:43Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "No hard line holds: about seven files, all inside apps/web, with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
