@@ -65217,41 +65217,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-22T17:00:54Z",
-        "every": 5,
-        "findings": 0,
-        "head": "2e735a6754eda27c09f42067e1abe2e1284a5533",
-        "issue": 8767,
-        "merged_at": "2026-12-22T16:31:54Z",
-        "n": 1385,
-        "pr": 8788,
-        "queued_at": "2026-12-22T16:31:54Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51116393351",
-        "sha": "1a975c5950724461edba48c4cfa94dca82e5b1c4",
-        "started_at": "2026-12-22T16:57:55Z",
-        "status": "done",
-        "title": "Patch: a screen's \"didn't load\" line goes once its read succeeds, on the bots page, Account, the leaderboard and quests",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -68735,7 +68700,9 @@
           "provider": "muse-2"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-31T02:34:25Z",
         "every": 5,
+        "findings": 0,
         "head": "185d050d7109937777e9a83d918e090cef463ba1",
         "issue": 10468,
         "merged_at": "2026-12-31T02:05:27Z",
@@ -68748,12 +68715,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:6797f3b9-1798683492",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52885294460",
         "sha": "b3f01ae5b7d4f5d397942dda4bb9bd3125728878",
         "started_at": "2026-12-31T02:18:44Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the queue banner says when the wait cannot reach the server, on every screen",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1889
