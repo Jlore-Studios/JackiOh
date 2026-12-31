@@ -20871,14 +20871,15 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-3",
       "queued_at": "2026-12-31T19:37:30Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "53027101013",
+      "run_id": "pending:60c90e4b-1798749756",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1945,
-      "started_at": "2026-12-31T19:40:47Z",
+      "started_at": "2026-12-31T20:43:17Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -49720,9 +49721,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T20:35:56Z",
+    "at": "2026-12-31T20:43:17Z",
     "url": "",
-    "what": "suggestions (battlegrounds) on muse-2"
+    "what": "spot-check #10652 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-31T20:35:41Z",
@@ -76130,7 +76131,15 @@
         "n": 1945,
         "pr": 10652,
         "queued_at": "2026-12-31T20:40:13Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:60c90e4b-1798749756",
         "sha": "83da4031ec2d5664556a7e17931241731e30bf83",
+        "started_at": "2026-12-31T20:43:17Z",
         "status": "queued",
         "title": "Patch: the solver's plain-card lists and its Defense armor are held to their spec rows",
         "tries": 0
