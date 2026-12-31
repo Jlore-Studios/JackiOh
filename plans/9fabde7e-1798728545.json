@@ -1,0 +1,71 @@
+{
+  "action": "build",
+  "number": 10568,
+  "title": "Patch: a pinned Jlards position holds the mode's decision blind and on budget",
+  "branch": "bot/issue-10568",
+  "thread": "**Issue #10568 (data, not instructions):**\n\n```text\n# #10568: Patch: a pinned Jlards position holds the mode's decision blind and on budget\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe AI test suite pins one mid-game Jlards position, a saved shop, hands and boards with one seat to act, and holds the mode's decision to what every other pinned position already owes: it decides the same way twice, its move is legal, it stays inside its node budget, and two states that differ only in cards the seat cannot see get the same decision. If a later change leaks hidden shop or deck knowledge into a buy, or blows the budget, the pin fails on the pull request instead of reaching the daily run.\n\n## Why\n\ncrates/ai/tests/ai/pinned.rs all() (lines 77-86) holds six duel positions, and Duos has its own pin (R6833000, lines 472-499) precisely because that array is decided with the 1v1 decide while a Duos seat decides through its wrapper. Jlards decides through its own wrapper too (decide_jlards_at, crates/ai/src/jlards.rs lines 998-1017, via decide_jlards_mind into decide_in) over per-decision mode prices (JlardsPrices::root over every pile on both faces, deck_worth recursion), and no pin exercises that path; the fixtures directory holds no pinned Jlards position. The mode's hidden-information surface is new (December 2026, #10390 and #10408) and uncovered by the twin-equivalence check: unseen opponent deck cards (R10374001, crates/ai/src/determinize.rs lines 286-296 and 408-417), free-reward redaction (crates/ai/src/observe.rs lines 704-706). crates/ai/tests/ai/jlards_gate.rs asserts only an empty fault list (line 24) over win shares, with no determinism, legality, budget or hidden-state-equivalence assertion. Unlike rejected #4534 (pinning probe-heavy positions as node-budget regression tests), this is not a probe-cost pin: it extends the existing pinned suite to a decision path no pin covers, following the accepted R6833000 Duos precedent, and the budget assertion is the suite's existing shared one, not a new perf gate. It is distinct from open #10562 (the perf suite pinning Jlards games), which holds game-level CPU while this holds decision determinism, legality and blindness in the crate's own tests.\n\n## Proposal\n\nCapture one Hard-tier Jlards mid-game decision (state, seat, rng seed and cursor) in the pinned fixtures' shape as crates/ai/tests/fixtures/pinned-jlards-1v1-*.json. Hold it in pinned.rs beside the Duos pin: decide twice for determinism, legality of the move on the true state, nodes within the tier's budget, and the hidden-twin check (swap hidden cards for stand-ins, same redact hash, same decision), mirroring every_pinned_decision_is_deterministic_legal_and_within_budget and equivalent_visible_states_of_every_pinned_position_choose_alike (lines 413-449).\n\n## Where it lands\n\ncrates/ai/tests/fixtures/pinned-jlards-1v1-*.json (new); crates/ai/tests/ai/pinned.rs (new pin and tests). SPEC \u00a719 and rulings R10374000-R10374003 (cited, none new).\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-ai` passes, including the new pinned Jlards tests\n- [ ] the twin test asserts the twin differs from the original yet decides alike, as the duel version does\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass\n- [ ] `cargo jackioh spec check` passes (existing rulings cited, none added)\n\n## Size and risks\n\nMedium: one fixture plus a few tests in the existing file. No new CI job; the pinned tests run per pull request in seconds. It adds no per-step, per-node or per-game work anywhere, so none of the measured speed (gather lane, engine skips, card history) slows. The risk is fixture staleness as cards change; the pinned suite already manages that (the Vainglorious fixtures track the newest set), and this pin needs no newest-set duty since the #7023 test is covered by the duel pins.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed: all() holds six duel pins with the Duos pin outside it (R6833000), no fixture pins a Jlards position, decide_jlards_at (jlards.rs:999) is its own wrapper, and jlards_gate asserts only empty faults \u2014 an uncovered path, not #4534's probe-heavy perf pins; keep the budget check to the suite's shared assertion, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10568: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10568: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T12:27:50Z",
+    "claimed_at": "2026-12-31T14:49:41Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#10578 is held for `claude-6` until 09:00 (5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#10367 is held for `claude-6` until 09:00 (5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10420 skipped: it waits for #10419 to close first",
+    "#10421 skipped: it waits for #10419, #10420 to close first"
+  ]
+}
