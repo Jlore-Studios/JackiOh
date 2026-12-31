@@ -43177,14 +43177,8 @@
     "what": "plan #10418 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-31T05:27:14Z",
-    "notes": [
-      "#9671 is held for `claude-3` until 23:30 (it refused a call)",
-      "#10252 is held for `claude-3` until 23:30 (it refused a call)",
-      "#10391 is held for `claude-3` until 23:30 (it refused a call)",
-      "#10406 is held for `claude-3` until 23:30 (it refused a call)",
-      "#10444 is held for `claude-3` until 23:30 (it refused a call)"
-    ],
+    "at": "2026-12-31T05:34:11Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -43905,7 +43899,7 @@
     "52909289804": "2026-12-31T05:33:00Z",
     "52909365314": "2026-12-31T05:33:39Z"
   },
-  "loop_tick": "2026-12-31T05:27:14Z",
+  "loop_tick": "2026-12-31T05:34:11Z",
   "machine_disk": {
     "issue": null,
     "reading": {
