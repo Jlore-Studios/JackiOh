@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10511,
+  "title": "Patch: the three Hand empty wordings read from one place",
+  "branch": "bot/issue-10511",
+  "thread": "**Issue #10511 (data, not instructions):**\n\n```text\n# #10511: Patch: the three Hand empty wordings read from one place\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nNothing a player reads changes. The duel hand's empty outline, the result screen's Their-hand empty notice, and the Battlegrounds shop hand's empty outline keep their identical words, but from a single shared constant instead of three separate literals, so a future edit cannot drift one surface away from the other two.\n## Why\n`game/Hand.tsx:68` exports `HAND_EMPTY_TEXT` while `game/TheirHand.tsx:109` and `battlegrounds/shop/HandRow.tsx:40` each repeat the literal; `HandRow.tsx:2-4` even cites the duel's outline (R504/R10443000) as its model. The place-words scan already carves out exactly these rows (`game/placeWords.test.ts:135,165`). A repo grep plus that allow-list confirms these are every `Hand empty` site, so this covers every case left, following the #8028 centralization the scan enforces.\n## Proposal\nMove the constant to the leaf both chunks already share (`placeWords.ts`, beside the other hand words) and use it at all three sites, keeping `Hand.tsx`'s export as a re-export since tests import it from there (`Hand.test.tsx:21`, `reveal.test.tsx:17`, `qa-v020.test.tsx:36`, `HandRow.test.tsx:14`).\n## Where it lands\n`apps/web/src/game/placeWords.ts` (new home), `game/Hand.tsx` (re-export), `game/TheirHand.tsx`, `battlegrounds/shop/HandRow.tsx`. No spec change.\n## Acceptance criteria\n- [ ] Every existing `Hand empty` assertion passes unedited (Hand, Their-hand, shop-hand, qa-v020 suites).\n- [ ] The place-words scan passes with no new exception row.\n- [ ] No new test added; no rendered word changes in any language.\n## Size and risks\nMicro. Zero runtime or behavior change; the leaf placement adds no chunk weight (both chunks already import it). CI cost is nil beyond the suites that already assert the words.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: All three Hand empty sites share identical words (Hand.tsx:68, TheirHand.tsx:109, HandRow.tsx:40) with the place-words scan carving out exactly those rows; one shared constant in the leaf both chunks share stops future drift with no behavior change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10511: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10511: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T04:16:16Z",
+    "claimed_at": "2026-12-31T05:59:14Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
