@@ -15845,6 +15845,13 @@
     "10533": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T08:07:10Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Line 1, engine rules: the change is to the attack validator in crates/engine/src/combat.rs (why_cannot_aim) and crates/engine/src/restrictions.rs"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
