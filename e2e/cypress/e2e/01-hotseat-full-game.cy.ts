@@ -125,4 +125,16 @@ describe("BUILD M8 01 — a seeded hotseat game played to completion through the
 
     cy.replayCheck("01-hotseat-full-game");
   });
+
+  it("#10457 cy.settled() waits for a view the dev handle has just made", () => {
+    cy.seedGame({ seed: SEED, a: "01-aggro-a", b: "01-aggro-b" });
+    cy.settled();
+    cy.dispatchAction({ type: "endTurn", playerId: "p1" });
+    cy.gameState().then((state) => {
+      // One read, never retried: a retry would wait the board out itself and pass whatever `cy.settled()` did.
+      cy.get(ts(gameTestid.board)).then(($board) => {
+        expect($board.text(), "the turn the board shows").to.contain(`Turn ${String(state.turn)}`);
+      });
+    });
+  });
 });

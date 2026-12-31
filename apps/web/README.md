@@ -1779,7 +1779,11 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
 - `handDeal.ts` reads the draw that ends a turn as one run of events, so `game/animations.ts` plays it as one entry of at most
   `CHIP_BUDGET_MS`, and `HandDeal.tsx` flies its chips, and a purchase's, on the queue's signals.
 - Everything a player does on the board goes through `dispatch` in `game/Game.tsx`: a click, a drag, a prompt's answer, a button and a
-  purchase. What is to stand between an intent and its sending (premoves, #10377) goes there.
+  purchase, and the queue of premoves stands there: on the other player's turn a move is queued instead of sent.
+- Premoves (JJ9 of that document): `premoves.ts` is the queue, pure (queue, narrow, take back, run, stop with a reason);
+  `usePremoves.ts` holds one a seat over the board and sends its moves as the turn starts; `Premoves.tsx` draws the strip
+  and the numbered marks, which `Zone`, `Hand`, `ShopPile` and End turn place by their own testid. Nothing of it is in a
+  view, a log or the socket.
 
 ## The tutorial
 
@@ -2057,7 +2061,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `id` and `vi` are on, and `pt-BR`, `zh-TW`, `ja`, `ko`, `th`, `tr` and `fr` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `id`, `vi` and `fr` are on, and `pt-BR`, `zh-TW`, `ja`, `ko`, `th` and `tr` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.

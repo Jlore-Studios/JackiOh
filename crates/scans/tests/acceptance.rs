@@ -13112,8 +13112,16 @@ fn r9455000_an_exemption_covers_one_ask_and_goes_stale() {
     }
 }
 
-/// The `e2e/support` helpers that call `cy.seedGame`, so a spec calling one plays a seeded game.
-const SEEDING_HELPERS: &[(&str, &str)] = &[("e2e/support/busyBoard.ts", "setupBusyBoard")];
+/// The `e2e/support` helpers that call `cy.seedGame`, so a spec calling one plays a seeded game, and
+/// whether each folds its games with `cy.replayCheck` itself.
+const SEEDING_HELPERS: &[(&str, &str, bool)] = &[
+    ("e2e/support/busyBoard.ts", "setupBusyBoard", false),
+    (
+        "e2e/support/meditativePlayThrough.ts",
+        "meditativePlayThrough",
+        true,
+    ),
+];
 
 /// The seeded specs that may end no game with `cy.replayCheck`, each with its reason.
 const SPECS_WITH_NO_FOLD: &[(&str, &str)] = &[];
@@ -13121,11 +13129,13 @@ const SPECS_WITH_NO_FOLD: &[(&str, &str)] = &[];
 /// Whether a spec's code, comments aside, seeds a hotseat game, and whether it folds one.
 fn seeds_and_folds(spec: &str) -> (bool, bool) {
     let code = strip_ts_comments(spec);
-    let seeds = code.contains(".seedGame(")
+    let calls = |helper: &str| code.contains(&format!("{helper}("));
+    let seeds = code.contains(".seedGame(") || SEEDING_HELPERS.iter().any(|(_, helper, _)| calls(helper));
+    let folds = code.contains(".replayCheck(")
         || SEEDING_HELPERS
             .iter()
-            .any(|(_, helper)| code.contains(&format!("{helper}(")));
-    (seeds, code.contains(".replayCheck("))
+            .any(|(_, helper, folds)| *folds && calls(helper));
+    (seeds, folds)
 }
 
 /// One line for each `(name, source)` spec that seeds a game and neither folds one nor is in
@@ -13176,22 +13186,28 @@ fn e2e_seeded_specs_fold_a_game() {
 
     let mut support = Vec::new();
     ts_sources(&repo().join("e2e/support"), &mut support);
-    let mut helpers: Vec<String> = support
+    let mut helpers: Vec<(String, bool)> = support
         .iter()
-        .filter(|path| {
+        .filter_map(|path| {
             let source = fs::read_to_string(path).expect("a readable support file");
-            strip_ts_comments(&source).contains(".seedGame(")
-        })
-        .map(|path| {
+            let code = strip_ts_comments(&source);
             let under = path.strip_prefix(repo()).expect("under the repository");
-            under.to_string_lossy().replace('\\', "/")
+            code.contains(".seedGame(").then(|| {
+                (
+                    under.to_string_lossy().replace('\\', "/"),
+                    code.contains(".replayCheck("),
+                )
+            })
         })
         .collect();
     helpers.sort();
-    let known: Vec<&str> = SEEDING_HELPERS.iter().map(|(file, _)| *file).collect();
+    let known: Vec<(String, bool)> = SEEDING_HELPERS
+        .iter()
+        .map(|(file, _, folds)| (file.to_string(), *folds))
+        .collect();
     assert_eq!(
         helpers, known,
-        "name each e2e/support helper that calls `cy.seedGame` in SEEDING_HELPERS, so its specs are held to a fold"
+        "name each e2e/support helper that calls `cy.seedGame` in SEEDING_HELPERS, and whether it calls `cy.replayCheck`, so its specs are held to a fold"
     );
 }
 
@@ -13205,6 +13221,7 @@ fn e2e_seeded_spec_scan_finds_a_missing_fold() {
             "cy.seedGame({ seed });\n// cy.replayCheck(\"comment\");\n",
         ),
         spec("helper.cy.ts", "setupBusyBoard();\n"),
+        spec("folding-helper.cy.ts", "meditativePlayThrough(0);\n"),
         spec(
             "folded.cy.ts",
             "cy\n  .seedGame({ seed });\ncy.replayCheck(\"folded\");\n",
