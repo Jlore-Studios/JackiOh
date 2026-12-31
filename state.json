@@ -20593,7 +20593,8 @@
     "10633": {
       "owner": "muse-4",
       "owner_since": "2026-12-31T17:37:34Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10634": {
       "owner": "muse-4",
@@ -75547,13 +75548,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -76943,6 +76937,13 @@
         "at": "2026-12-31T17:30:41Z",
         "number": 10631,
         "title": "Patch: Battlegrounds bots cast their shop-aimed keeps before refreshing the shop",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T17:37:52Z",
+        "number": 10633,
+        "title": "Patch: jlards-sim plays the shops that hold the named cards",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
