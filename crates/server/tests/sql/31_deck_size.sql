@@ -114,7 +114,7 @@ declare
   v_text text;
 begin
   insert into public.profiles (id, kind, status) values (bot, 'bot', 'active');
-  v_text := app.activate_account(newbie, 'ip-r1705002', 100);
+  v_text := app.activate_account(newbie, 'ip-r1705002', 100, 200);
   if v_text <> 'ok' then
     raise exception 'FAIL (R1705002): the activation returned "%", expected ok', v_text;
   end if;

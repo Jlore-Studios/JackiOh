@@ -27,8 +27,8 @@ use crate::api::collection::{LAUNCH_COPIES, LAUNCH_GRANT_REASON};
 use crate::bots::cosmetics::BotCosmetics;
 use crate::config::PersonaName;
 use crate::config::{
-    DEVICE_USERNAME_BASE, MIN_ACCOUNT_AGE_YEARS, MS_PER_HOUR, RATING_DEVIATION_START, RATING_START,
-    RATING_VOLATILITY_START, STARTER_CARDS, TERMS_VERSION, USERNAME_DEFAULT_BASE,
+    DEVICE_USERNAME_BASE, MIN_ACCOUNT_AGE_YEARS, MS_PER_DAY, MS_PER_HOUR, RATING_DEVIATION_START,
+    RATING_START, RATING_VOLATILITY_START, STARTER_CARDS, TERMS_VERSION, USERNAME_DEFAULT_BASE,
 };
 use crate::db::store::{
     AccountActivation, ActionTimingRow, ActivateInput, ActivateResult, BatchFolded, BotDeck, BotRating,
@@ -678,13 +678,16 @@ pub fn activate(f: &mut FakeTx<'_>, input: &ActivateInput) -> Result<ActivateRes
     if !settings.enabled {
         return Ok(ActivateResult::Paused);
     }
-    let from_address = f
-        .tables()
-        .activations
-        .iter()
-        .filter(|row| row.ip_hash == input.ip_hash && row.at > now - MS_PER_HOUR)
-        .count();
-    if from_address >= input.per_address as usize {
+    let rows = &f.tables().activations;
+    let made_in = |window: i64| {
+        rows.iter()
+            .filter(|row| row.ip_hash == input.ip_hash && row.at > now - window)
+            .count()
+    };
+    if made_in(MS_PER_DAY) >= input.per_day as usize {
+        return Ok(ActivateResult::RateLimitedIpDay);
+    }
+    if made_in(MS_PER_HOUR) >= input.per_hour as usize {
         return Ok(ActivateResult::RateLimitedIp);
     }
     activations_append(

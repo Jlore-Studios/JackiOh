@@ -1176,12 +1176,14 @@ mod activate {
     use jackioh_server::device_accounts::store::DeviceAccount;
 
     const PER_ADDRESS: i32 = 3;
+    const PER_DAY: i32 = 7;
 
     async fn activate_from(harness: &StoreHarness, profile_id: &str, ip_hash: &str) -> String {
         let input = ActivateInput {
             profile_id: profile_id.to_string(),
             ip_hash: ip_hash.to_string(),
-            per_address: PER_ADDRESS,
+            per_hour: PER_ADDRESS,
+            per_day: PER_DAY,
         };
         lit(&q!(harness, activate(&input)))
     }
@@ -1267,6 +1269,30 @@ mod activate {
         assert_eq!(activate_from(harness, &next.id, "ip-elsewhere").await, "ok");
     }
 
+    /// R10423002: and of the last 24 hours. The day answers first, its wait being the longer.
+    async fn r10423002_an_address_makes_so_many_accounts_active_in_a_day(harness: &StoreHarness) {
+        let ip_hash = format!("ip-{}", id());
+        let hour = 3_600_000;
+        let log = async |ago: i64, rows: i32| {
+            for _ in 0..rows {
+                let at = harness.now() - ago;
+                let row = AccountActivation { profile_id: None, ip_hash: ip_hash.clone(), at };
+                q!(harness, activations_append(&row));
+            }
+        };
+        log(24 * hour + 60_000, PER_DAY).await;
+        log(23 * hour, 1).await;
+        log(2 * hour, PER_DAY - 2).await;
+        let last = pending_profile(harness, None).await;
+        assert_eq!(activate_from(harness, &last.id, &ip_hash).await, "ok", "the day's last place");
+        let next = pending_profile(harness, None).await;
+        assert_eq!(activate_from(harness, &next.id, &ip_hash).await, "rate_limited_ip_day");
+        log(0, PER_ADDRESS).await;
+        assert_eq!(activate_from(harness, &next.id, &ip_hash).await, "rate_limited_ip_day", "both spent");
+        assert_eq!(status_of(harness, &next.id).await, "pending");
+        assert_eq!(activate_from(harness, &next.id, "ip-elsewhere-day").await, "ok");
+    }
+
     async fn r10423003_refuses_every_new_account_while_they_are_paused(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         assert!(q!(harness, new_accounts_enabled()));
@@ -1286,6 +1312,7 @@ mod activate {
         r10423000_refuses_every_account_that_is_not_a_persons_pending_one,
         r10423000_refuses_a_pending_account_whose_email_is_not_verified,
         r10423002_an_address_makes_so_many_accounts_active_in_an_hour,
+        r10423002_an_address_makes_so_many_accounts_active_in_a_day,
         r10423003_refuses_every_new_account_while_they_are_paused,
     );
 }

@@ -38,7 +38,7 @@ alter sequence public.code_attempts_id_seq rename to account_activations_id_seq;
 
 comment on table public.account_activations is
   'SPEC §9.4: one row for each account made active, written by '
-  'app.activate_account(). Backs the limit on one address (R10423002) and '
+  'app.activate_account(). Backs the limits on one address (R10423002) and '
   '§9.8''s watch for clusters. Server-only: RLS enabled, no client policy.';
 
 comment on column public.account_activations.ip_hash is
@@ -131,9 +131,10 @@ delete from app.settings where key = 'redemption_enabled';
 
 -- 4. The activation.
 create or replace function app.activate_account(
-  p_profile_id  uuid,
-  p_ip_hash     text,
-  p_per_address int
+  p_profile_id uuid,
+  p_ip_hash    text,
+  p_per_hour   int,
+  p_per_day    int
 )
 returns text
 language plpgsql
@@ -143,7 +144,8 @@ as $$
 declare
   v_status             text;
   v_email_confirmed_at timestamptz;
-  v_from_address       bigint;
+  v_in_hour            bigint;
+  v_in_day             bigint;
 begin
   -- A device account and a ladder bot have no auth.users row, so neither is found. The profile's lock makes
   -- two activations of one account take turns.
@@ -171,13 +173,18 @@ begin
   -- all of them read the same count and pass. Locks are always taken profile, then address.
   perform pg_advisory_xact_lock(hashtextextended('account_activations:ip:' || p_ip_hash, 0));
 
-  select count(*)
-    into v_from_address
+  -- '24 hours', not '1 day', which a session's time zone can make 23 or 25 of them.
+  select count(*) filter (where at > now() - interval '1 hour'), count(*)
+    into v_in_hour, v_in_day
     from public.account_activations
    where ip_hash = p_ip_hash
-     and at > now() - interval '1 hour';
+     and at > now() - interval '24 hours';
 
-  if v_from_address >= p_per_address then
+  -- The day first: with both spent, its wait is the one that holds.
+  if v_in_day >= p_per_day then
+    return 'rate_limited_ip_day';
+  end if;
+  if v_in_hour >= p_per_hour then
     return 'rate_limited_ip';
   end if;
 
@@ -193,14 +200,15 @@ begin
 end;
 $$;
 
-comment on function app.activate_account(uuid, text, int) is
+comment on function app.activate_account(uuid, text, int, int) is
   'SPEC §9.4, R10423000: makes a pending account with a confirmed email active '
   'and logs it. Answers ''ok'', ''not_pending'', ''email_unverified'', '
-  '''paused'' or ''rate_limited_ip''. The server (src/api/activation.rs) has '
+  '''paused'', ''rate_limited_ip'' (its address''s hour is spent) or '
+  '''rate_limited_ip_day'' (its day). The server (src/api/activation.rs) has '
   'checked the age, the terms and the Turnstile token first.';
 
-revoke execute on function app.activate_account(uuid, text, int) from public;
-grant execute on function app.activate_account(uuid, text, int) to service_role;
+revoke execute on function app.activate_account(uuid, text, int, int) from public;
+grant execute on function app.activate_account(uuid, text, int, int) to service_role;
 
 -- 5. The audit's allow list (0096).
 alter table public.admin_actions drop constraint admin_actions_route_check;

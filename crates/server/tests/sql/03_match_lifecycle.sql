@@ -55,7 +55,7 @@ begin
       coalesce(v_status_before, '(no profile)');
   end if;
 
-  v_answered := app.activate_account(p2, 'ip-b', 100);
+  v_answered := app.activate_account(p2, 'ip-b', 100, 200);
   if v_answered <> 'ok' then
     raise exception 'FAIL (CHECK 1): profile 2''s activation returned "%", expected ok', v_answered;
   end if;
@@ -1285,7 +1285,7 @@ do $$
 declare
   v_answered text;
 begin
-  v_answered := app.activate_account('33333333-3333-3333-3333-333333333333', 'ip-c', 100);
+  v_answered := app.activate_account('33333333-3333-3333-3333-333333333333', 'ip-c', 100, 200);
   if v_answered <> 'ok' then
     raise exception 'FAIL (CHECK 22): profile 3''s activation returned "%", expected ok', v_answered;
   end if;

@@ -7,14 +7,16 @@ use std::sync::atomic::Ordering;
 use serde_json::{Value, json};
 
 use jackioh_server::api::collection::LAUNCH_COPIES;
+use jackioh_server::api::e2e::E2E_TURNSTILE_TOKEN;
 use jackioh_server::app::{self, App, now_ms};
 use jackioh_server::cli::moderate::{ban_profile, set_new_accounts, unban_profile};
 use jackioh_server::config::{
-    ACTIVATIONS_PER_ADDRESS_PER_HOUR, MIN_ACCOUNT_AGE_YEARS, MS_PER_HOUR, MS_PER_SECOND,
-    SET_TRACK_FIRST_LEVEL, STARTER_CARDS, TERMS_VERSION, TURNSTILE_TOKEN_MAX_BYTES,
+    ACTIVATIONS_PER_ADDRESS_PER_DAY, ACTIVATIONS_PER_ADDRESS_PER_HOUR, MIN_ACCOUNT_AGE_YEARS, MS_PER_DAY,
+    MS_PER_HOUR, MS_PER_SECOND, SET_TRACK_FIRST_LEVEL, STARTER_CARDS, TERMS_VERSION,
+    TURNSTILE_TOKEN_MAX_BYTES,
 };
 use jackioh_server::db::fake::{E2eStoreOptions, FakeCatalog, create_e2e_store};
-use jackioh_server::db::store::ProfileStatus;
+use jackioh_server::db::store::{AccountActivation, ProfileStatus};
 use jackioh_shared::economy::track_rewards::reward_for_level;
 
 use crate::support::common::code_is;
@@ -363,19 +365,32 @@ async fn r10423001_with_no_keys_nobody_becomes_active_and_the_boot_says_which_is
     assert_eq!(activate(&app, &token, "good-1").await, passed());
 }
 
+/// `open_app` with the end-to-end check, so a paused clock never waits on a socket.
+async fn fixture_app() -> Arc<App> {
+    let app = Arc::try_unwrap(app_at(String::new(), &[]).await)
+        .unwrap_or_else(|_| panic!("the builder hands back its only reference"));
+    let checker = jackioh_server::device_accounts::turnstile::Checker::Fixture;
+    let device_accounts = jackioh_server::device_accounts::DeviceAccounts::new(checker);
+    Arc::new(App { device_accounts, ..app })
+}
+
+/// R192: `IP` is refused another account, and told to wait `window_ms`, in the body and the header.
+async fn limited(app: &Arc<App>, token: &str, window_ms: i64) {
+    let body = json!({ "turnstileToken": E2E_TURNSTILE_TOKEN });
+    let (status, headers, body) =
+        send(app, json_request("POST", ACTIVATE, &body, Some(token), Some(IP))).await;
+    assert!(status == 429 && code_is(&body, "rate_limited"), "{status} {body}");
+    assert_eq!(body["error"]["details"]["retryAfterMs"], json!(window_ms), "R192: {body}");
+    let seconds = (window_ms / MS_PER_SECOND).to_string();
+    assert_eq!(headers.get("retry-after").map(|value| value.as_bytes()), Some(seconds.as_bytes()));
+}
+
 /// R10423002 (once R9578000 and R4131000): the limit counts activations alone, and one address's never touches
 /// another's.
 #[tokio::test(start_paused = true)]
 async fn r10423002_r106_r192_r4131000_r9578000_the_address_limit_admits_a_class_and_refuses_the_next() {
-    // The end-to-end check, so a paused clock never waits on a socket.
-    let app = Arc::try_unwrap(app_at(String::new(), &[]).await)
-        .unwrap_or_else(|_| panic!("the builder hands back its only reference"));
-    let checker = jackioh_server::device_accounts::turnstile::Checker::Fixture;
-    let app = Arc::new(App {
-        device_accounts: jackioh_server::device_accounts::DeviceAccounts::new(checker),
-        ..app
-    });
-    let good = jackioh_server::api::e2e::E2E_TURNSTILE_TOKEN;
+    let app = fixture_app().await;
+    let good = E2E_TURNSTILE_TOKEN;
 
     let limit = usize::try_from(ACTIVATIONS_PER_ADDRESS_PER_HOUR).expect("a count");
     assert!(limit >= 40, "a class behind one address signs up in one hour");
@@ -385,18 +400,43 @@ async fn r10423002_r106_r192_r4131000_r9578000_the_address_limit_admits_a_class_
         assert_eq!(activate(&app, &token, good).await, passed(), "{n}");
     }
     let late = ready(&app, "p-late").await;
-    let request = json_request("POST", ACTIVATE, &json!({ "turnstileToken": good }), Some(&late), Some(IP));
-    let (status, headers, body) = send(&app, request).await;
-    assert!(status == 429 && code_is(&body, "rate_limited"), "{status} {body}");
-    assert_eq!(body["error"]["details"]["retryAfterMs"], json!(MS_PER_HOUR), "R192: {body}");
-    let seconds = (MS_PER_HOUR / MS_PER_SECOND).to_string();
-    assert_eq!(headers.get("retry-after").map(|value| value.as_bytes()), Some(seconds.as_bytes()));
+    limited(&app, &late, MS_PER_HOUR).await;
     assert_untouched(&app, "p-late").await;
 
     let elsewhere = ready(&app, "p-elsewhere").await;
     assert_eq!(activate_from(&app, &elsewhere, good, OTHER_IP).await, passed());
     advance(MS_PER_HOUR + 1).await;
     assert_eq!(activate(&app, &late, good).await, passed(), "the hour rolled");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10423002_r192_the_address_limit_of_a_day_admits_its_last_and_opens_the_next_day() {
+    let app = fixture_app().await;
+    let good = E2E_TURNSTILE_TOKEN;
+    let token = ready(&app, "p-first").await;
+    assert_eq!(activate(&app, &token, good).await, passed());
+    let first = fake_lock(&app).await.tables.activations[0].clone();
+    let mut tx = app.db.begin(None).await.expect("a transaction opens");
+    for _ in 2..ACTIVATIONS_PER_ADDRESS_PER_DAY {
+        let row = AccountActivation { profile_id: None, ..first.clone() };
+        tx.activations_append(&row).await.expect("the activation is logged");
+    }
+    tx.commit().await.expect("the transaction commits");
+
+    advance(MS_PER_HOUR + 1).await;
+    let last = ready(&app, "p-last").await;
+    assert_eq!(activate(&app, &last, good).await, passed(), "the day's last");
+    let late = ready(&app, "p-late").await;
+    limited(&app, &late, MS_PER_DAY).await;
+    advance(MS_PER_HOUR + 1).await;
+    limited(&app, &late, MS_PER_DAY).await;
+    assert_untouched(&app, "p-late").await;
+    let elsewhere = ready(&app, "p-elsewhere").await;
+    assert_eq!(activate_from(&app, &elsewhere, good, OTHER_IP).await, passed());
+
+    advance(MS_PER_DAY - 2 * MS_PER_HOUR).await;
+    assert_eq!(activate(&app, &late, good).await, passed(), "the next day");
+    assert_granted_once(&app, "p-late").await;
 }
 
 #[tokio::test]

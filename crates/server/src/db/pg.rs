@@ -1828,6 +1828,7 @@ const ACTIVATE_RESULTS: &[&str] = &[
     "not_pending",
     "email_unverified",
     "rate_limited_ip",
+    "rate_limited_ip_day",
     "paused",
 ];
 
@@ -1971,10 +1972,11 @@ pub(crate) fn assert_postgres_url(connection_string: &str) -> Result<(), StoreEr
 /// expected refusal.
 pub async fn activate(t: &mut PgTx<'_>, input: &ActivateInput) -> Result<ActivateResult, StoreError> {
     run_as(t, Some(input.profile_id.as_str())).await?;
-    let row = sqlx::query("select app.activate_account($1::uuid, $2::text, $3::int)")
+    let row = sqlx::query("select app.activate_account($1::uuid, $2::text, $3::int, $4::int)")
         .bind(input.profile_id.as_str())
         .bind(input.ip_hash.as_str())
-        .bind(input.per_address)
+        .bind(input.per_hour)
+        .bind(input.per_day)
         .fetch_optional(&mut **t)
         .await
         .map_err(db_error)?;
@@ -11556,8 +11558,8 @@ mod tests {
 // Where the port and the (append-only, checksum-locked) migrations hold different information, each
 // asserted in `tests/store/contract.rs` where observable.
 //
-//  * activation's hour. R10423002's window is written into `app.activate_account`; the fake counts over
-//    `MS_PER_HOUR`.
+//  * activation's hour and day. R10423002's windows are written into `app.activate_account`; the fake counts
+//    over `MS_PER_HOUR` and `MS_PER_DAY`.
 //  * activation's email check. The SQL reads `auth.users.email_confirmed_at`; the fake,
 //    `NewAccountSettings.email_verified`. The server refuses an unverified caller (R159) before either.
 //  * profile email. `Profile.email` is read from `auth.users` (§9.4's auth provider owns it;

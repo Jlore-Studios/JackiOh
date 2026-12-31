@@ -363,6 +363,8 @@ pub const TERMS_VERSION: &str = "2026-12-30/2026-12-31";
 /// R10423002: the accounts one address (R190) may make active in an hour: three classes on one school network,
 /// as `DEVICE_ACCOUNTS_PER_ADDRESS_PER_HOUR`.
 pub const ACTIVATIONS_PER_ADDRESS_PER_HOUR: i32 = 100;
+/// R10423002: and in any 24 hours: six classes on one school network.
+pub const ACTIVATIONS_PER_ADDRESS_PER_DAY: i32 = 200;
 
 // Guessable values (R4008000): codes a caller learns only by being told them. A limit counts distinct
 // codes tried, right or wrong, never requests or frames.
@@ -382,6 +384,8 @@ pub const CODE_TRY_WINDOW_MS: i64 = CODE_TRY_WINDOW_SECONDS * 1000;
 
 /// Days an `account_activations` row (profile id, peppered IP hash, time) is kept, for §9.8's cluster watch.
 pub const ACTIVATION_RETENTION_DAYS: i64 = 30;
+// R10423002 counts an address's last 24 hours, so its rows outlive them.
+const _: () = assert!(ACTIVATION_RETENTION_DAYS > 1);
 /// Days a finished match's action log is kept. Only a live match is replayed from it; the result row stays.
 pub const MATCH_ACTION_RETENTION_DAYS: i64 = 90;
 /// R9094000: days a puzzle attempt's log is kept, as a match's is. Then it is emptied and the row stays.

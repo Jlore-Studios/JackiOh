@@ -187,7 +187,8 @@ async fn activate(h: &Harness, profile_id: &str, ip_hash: &str) -> String {
     let input = ActivateInput {
         profile_id: profile_id.to_string(),
         ip_hash: ip_hash.to_string(),
-        per_address: PER_ADDRESS,
+        per_hour: PER_ADDRESS,
+        per_day: PER_ADDRESS * 2,
     };
     let result = once!(h.db, Some(profile_id), |tx| tx.activate(&input)).expect("activate");
     js(&result).as_str().unwrap_or_default().to_string()

@@ -399,7 +399,7 @@ async fn remove_profile(app: &Arc<App>, profile: &Profile) -> Result<(), ApiErro
 pub const ME_PATH: &str = "/api/auth/me";
 
 /// `GET /api/auth/me` (`AuthLevel::User`): §9.4's sign-up screen's read, so a pending account can see
-/// it needs a code. Every other authenticated endpoint is `active` and 403s it (BUILD M6-T1).
+/// it is not active yet. Every other authenticated endpoint is `active` and 403s it (BUILD M6-T1).
 pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
     let caller = caller_of(&req)?;
     let profile = &caller.profile;

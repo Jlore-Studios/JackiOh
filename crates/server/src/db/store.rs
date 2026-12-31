@@ -346,6 +346,7 @@ store_union! {
         NotPending = "not_pending",
         EmailUnverified = "email_unverified",
         RateLimitedIp = "rate_limited_ip",
+        RateLimitedIpDay = "rate_limited_ip_day",
         Paused = "paused",
     }
 }
@@ -355,8 +356,9 @@ store_union! {
 pub struct ActivateInput {
     pub profile_id: String,
     pub ip_hash: String,
-    /// R10423002: how many accounts one address makes active in an hour.
-    pub per_address: i32,
+    /// R10423002: how many accounts one address makes active in an hour, and in 24.
+    pub per_hour: i32,
+    pub per_day: i32,
 }
 
 // The collection (§9.4: an entitlement ledger)

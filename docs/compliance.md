@@ -224,6 +224,6 @@ Cloudflare runs the check and sees the visitor's IP address and browser details.
 - Cloudflare's script loads on `/activate` alone, once, before the account is active. A player never meets it again.
 - The server sends Cloudflare the token and no address, and keeps neither the token nor the answer.
 - `account_activations` keeps which account became active, its address as a hash and when, for
-  `ACTIVATION_RETENTION_DAYS` (30): the address limit and `invite-clusters` read it (R10423002).
+  `ACTIVATION_RETENTION_DAYS` (30): the address limits and `invite-clusters` read it (R10423002).
 - Keep it true. Loading the script on another screen, or sending Cloudflare more, changes the policy's words and
   `TERMS_VERSION` with them (section 4).

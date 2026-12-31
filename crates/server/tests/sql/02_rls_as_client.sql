@@ -573,8 +573,8 @@ begin
     end if;
   end;
 
-  if to_regprocedure('app.activate_account(uuid, text, int)') is null then
-    raise exception 'FAIL (CHECK 4): app.activate_account(uuid, text, int) does not exist';
+  if to_regprocedure('app.activate_account(uuid, text, int, int)') is null then
+    raise exception 'FAIL (CHECK 4): app.activate_account(uuid, text, int, int) does not exist';
   end if;
   if to_regprocedure('app.save_loadout(uuid, text, jsonb)') is null then
     raise exception 'FAIL (CHECK 4): app.save_loadout(uuid, text, jsonb) does not exist';
@@ -675,7 +675,7 @@ begin
   -- separates "EXECUTE was revoked from this function" from "the function ran and raised
   -- an error of its own", which is what a bare `when others` would accept.
   begin
-    perform app.activate_account('22222222-2222-2222-2222-222222222222', 'x', 1);
+    perform app.activate_account('22222222-2222-2222-2222-222222222222', 'x', 1, 1);
     raise exception
       'FAIL (CHECK 4): app.activate_account is callable by a client — the check is bypassable';
   exception

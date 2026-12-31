@@ -28,7 +28,7 @@ declare
 begin
   update public.profiles set status = 'banned' where id = 'e0423000-0000-4000-8000-000000000003';
   for i in 1 .. array_length(cases, 1) loop
-    answered := app.activate_account(cases[i][1]::uuid, 'ip-r10423000', 100);
+    answered := app.activate_account(cases[i][1]::uuid, 'ip-r10423000', 100, 200);
     if answered is distinct from cases[i][2] then
       raise exception 'FAIL (R10423000): case % answered "%", expected %', i, answered, cases[i][2];
     end if;
@@ -68,23 +68,64 @@ begin
   insert into public.account_activations (ip_hash, at) values ('ip-r10423002', now() - interval '61 minutes');
 
   for i in 1..3 loop
-    answered := app.activate_account(ids[i], 'ip-r10423002', 3);
+    answered := app.activate_account(ids[i], 'ip-r10423002', 3, 100);
     if answered is distinct from 'ok' then
       raise exception 'FAIL (R10423002): activation % of 3 answered "%", expected ok', i, answered;
     end if;
   end loop;
-  answered := app.activate_account(ids[4], 'ip-r10423002', 3);
+  answered := app.activate_account(ids[4], 'ip-r10423002', 3, 100);
   if answered is distinct from 'rate_limited_ip' then
     raise exception 'FAIL (R10423002): the one past the limit answered "%", expected rate_limited_ip', answered;
   end if;
   if (select status from public.profiles where id = ids[4]) <> 'pending' then
     raise exception 'FAIL (R10423002): the refused account is not pending';
   end if;
-  answered := app.activate_account(ids[4], 'ip-r10423002-other', 3);
+  answered := app.activate_account(ids[4], 'ip-r10423002-other', 3, 100);
   if answered is distinct from 'ok' then
     raise exception 'FAIL (R10423002): another address answered "%", expected ok', answered;
   end if;
   raise notice 'OK (R10423002): 3 from one address, the 4th refused there and let in from another';
+end $$;
+rollback;
+
+\echo '### R10423002: and its day''s accounts and no more, until the day has passed ###'
+begin;
+insert into auth.users (id, email, email_confirmed_at)
+select ('e0423002-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, 'r10423002-' || n || '@example.test', now()
+  from generate_series(1, 2) as n;
+do $$
+declare
+  ids      uuid[] := array(select id from auth.users where email like 'r10423002-%' order by id);
+  answered text;
+begin
+  -- Two of the day's three places are spent, outside the hour; the last row is a day old and not counted.
+  insert into public.account_activations (ip_hash, at)
+  values ('ip-r10423002-day', now() - interval '2 hours'),
+         ('ip-r10423002-day', now() - interval '23 hours 59 minutes'),
+         ('ip-r10423002-day', now() - interval '24 hours 1 minute');
+
+  answered := app.activate_account(ids[1], 'ip-r10423002-day', 100, 3);
+  if answered is distinct from 'ok' then
+    raise exception 'FAIL (R10423002): the day''s last place answered "%", expected ok', answered;
+  end if;
+  answered := app.activate_account(ids[2], 'ip-r10423002-day', 100, 3);
+  if answered is distinct from 'rate_limited_ip_day' then
+    raise exception 'FAIL (R10423002): the one past the day''s limit answered "%", expected rate_limited_ip_day', answered;
+  end if;
+  answered := app.activate_account(ids[2], 'ip-r10423002-day', 1, 3);
+  if answered is distinct from 'rate_limited_ip_day' then
+    raise exception 'FAIL (R10423002): with the hour spent too it answered "%", expected the day''s refusal', answered;
+  end if;
+  if (select status from public.profiles where id = ids[2]) <> 'pending' then
+    raise exception 'FAIL (R10423002): the account the day refused is not pending';
+  end if;
+
+  update public.account_activations set at = at - interval '1 day' where ip_hash = 'ip-r10423002-day';
+  answered := app.activate_account(ids[2], 'ip-r10423002-day', 100, 3);
+  if answered is distinct from 'ok' then
+    raise exception 'FAIL (R10423002): the next day answered "%", expected ok', answered;
+  end if;
+  raise notice 'OK (R10423002): the day''s last place taken, the next refused, and let in the next day';
 end $$;
 rollback;
 
@@ -101,7 +142,7 @@ begin
     raise exception 'FAIL (R10423003): new accounts are not on to begin with';
   end if;
   update app.settings set value = 'false'::jsonb where key = 'new_accounts_enabled';
-  answered := app.activate_account(who, 'ip-r10423003', 100);
+  answered := app.activate_account(who, 'ip-r10423003', 100, 200);
   if answered is distinct from 'paused' then
     raise exception 'FAIL (R10423003): with new accounts paused it answered "%"', answered;
   end if;
@@ -110,7 +151,7 @@ begin
     raise exception 'FAIL (R10423003): the paused activation left something behind';
   end if;
   update app.settings set value = 'true'::jsonb where key = 'new_accounts_enabled';
-  answered := app.activate_account(who, 'ip-r10423003', 100);
+  answered := app.activate_account(who, 'ip-r10423003', 100, 200);
   if answered is distinct from 'ok' then
     raise exception 'FAIL (R10423003): with new accounts on again it answered "%"', answered;
   end if;

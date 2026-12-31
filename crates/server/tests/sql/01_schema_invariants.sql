@@ -441,8 +441,8 @@ declare
   missing    text;
   n          bigint;
 begin
-  unverified := app.activate_account('22222222-2222-2222-2222-222222222222', 'ip-a', 100);
-  missing    := app.activate_account('99999999-9999-9999-9999-999999999999', 'ip-a', 100);
+  unverified := app.activate_account('22222222-2222-2222-2222-222222222222', 'ip-a', 100, 200);
+  missing    := app.activate_account('99999999-9999-9999-9999-999999999999', 'ip-a', 100, 200);
   raise notice 'CHECK 9: unverified_email=%  missing_profile=%', unverified, missing;
 
   if unverified <> 'email_unverified' then
@@ -481,8 +481,8 @@ declare
   first  text;
   second text;
 begin
-  first  := app.activate_account('11111111-1111-1111-1111-111111111111', 'ip-a', 100);
-  second := app.activate_account('11111111-1111-1111-1111-111111111111', 'ip-a', 100);
+  first  := app.activate_account('11111111-1111-1111-1111-111111111111', 'ip-a', 100, 200);
+  second := app.activate_account('11111111-1111-1111-1111-111111111111', 'ip-a', 100, 200);
   raise notice 'CHECK 10: first=% second=%', first, second;
   if first <> 'ok' or second <> 'not_pending' then
     raise exception 'FAIL (CHECK 10): two activations returned "%" and "%", expected ok and not_pending', first, second;
@@ -698,7 +698,7 @@ declare
 begin
   -- Profile 2 still has an unverified email, so this must be refused. Asserted rather than
   -- printed: an unexpected 'ok' here would mean CHECK 9's refusal had stopped working.
-  answered := app.activate_account('22222222-2222-2222-2222-222222222222', 'ip-b', 100);
+  answered := app.activate_account('22222222-2222-2222-2222-222222222222', 'ip-b', 100, 200);
   if answered <> 'email_unverified' then
     raise exception 'FAIL (CHECK 14): profile 2 has no verified email but its activation returned "%"',
       answered;

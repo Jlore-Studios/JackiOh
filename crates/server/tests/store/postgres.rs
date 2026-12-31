@@ -247,9 +247,14 @@ async fn log_activation(db: &Db, row: AccountActivation) {
     once!(db, row.profile_id.as_deref(), |tx| tx.activations_append(&row)).expect("activations.append");
 }
 
-/// `Store.activate`: one of `app.activate_account`'s five strings.
-async fn activate(db: &Db, profile_id: &str, ip_hash: &str, per_address: i32) -> Value {
-    let input = ActivateInput { profile_id: profile_id.to_owned(), ip_hash: ip_hash.to_owned(), per_address };
+/// `Store.activate`: one of `app.activate_account`'s strings.
+async fn activate(db: &Db, profile_id: &str, ip_hash: &str, per_hour: i32) -> Value {
+    let input = ActivateInput {
+        profile_id: profile_id.to_owned(),
+        ip_hash: ip_hash.to_owned(),
+        per_hour,
+        per_day: per_hour + 1,
+    };
     js(&once!(db, Some(profile_id), |tx| tx.activate(&input)).expect("activate"))
 }
 

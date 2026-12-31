@@ -5,7 +5,7 @@
 //! `POST /api/account/activate` checks in this order, so nothing of ours that would refuse spends a token: banned
 //! (403), already active (200, and Cloudflare is never asked), the email, what the account owes, the operator's
 //! pause, the token's shape, Cloudflare, and last `Tx::activate`, which checks the account, the pause and the
-//! address limit again under its locks. No transaction is open while Cloudflare answers.
+//! address's limits again under its locks. No transaction is open while Cloudflare answers.
 //!
 //! A device account reaches none of this: neither route is on `DEVICE_ROUTES`.
 
@@ -18,7 +18,9 @@ use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Req, caller_of, log_info, now_ms, ok, rate_limited,
 };
 use crate::app::App;
-use crate::config::{ACTIVATIONS_PER_ADDRESS_PER_HOUR, MS_PER_HOUR};
+use crate::config::{
+    ACTIVATIONS_PER_ADDRESS_PER_DAY, ACTIVATIONS_PER_ADDRESS_PER_HOUR, MS_PER_DAY, MS_PER_HOUR,
+};
 use crate::db::store::{ActivateInput, ActivateResult, ProfileStatus};
 use crate::device_accounts::turnstile;
 use crate::economy::rewards::pay_starting_rewards;
@@ -54,6 +56,14 @@ fn unavailable() -> ApiError {
     ApiError::new(
         ApiErrorCode::Unavailable,
         "We couldn't run the check right now. Your account is saved; try again in a moment.",
+    )
+}
+
+/// R10423002, R192: the address spent its hour or its day. The wait is the whole window, an upper bound.
+fn too_many(window_ms: i64) -> ApiError {
+    rate_limited(
+        "Too many new accounts from this network. Your account is saved; try again later.",
+        window_ms,
     )
 }
 
@@ -100,7 +110,8 @@ pub async fn post_activate(app: &Arc<App>, req: Req) -> ApiResult {
         .activate(&ActivateInput {
             profile_id: profile.id.clone(),
             ip_hash: req.address.clone(),
-            per_address: ACTIVATIONS_PER_ADDRESS_PER_HOUR,
+            per_hour: ACTIVATIONS_PER_ADDRESS_PER_HOUR,
+            per_day: ACTIVATIONS_PER_ADDRESS_PER_DAY,
         })
         .await?;
     match result {
@@ -128,11 +139,8 @@ pub async fn post_activate(app: &Arc<App>, req: Req) -> ApiResult {
         }
         ActivateResult::EmailUnverified => Err(email_unverified()),
         ActivateResult::Paused => Err(paused()),
-        // R192: the whole window, an upper bound.
-        ActivateResult::RateLimitedIp => Err(rate_limited(
-            "Too many new accounts from this network. Your account is saved; try again later.",
-            MS_PER_HOUR,
-        )),
+        ActivateResult::RateLimitedIp => Err(too_many(MS_PER_HOUR)),
+        ActivateResult::RateLimitedIpDay => Err(too_many(MS_PER_DAY)),
     }
 }
 

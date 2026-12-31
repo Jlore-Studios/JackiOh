@@ -62,7 +62,7 @@ begin
   end if;
 
   -- The activation the server makes, and the grant it fires (R111).
-  v_status := app.activate_account(newbie, 'ip-r1310000', 100);
+  v_status := app.activate_account(newbie, 'ip-r1310000', 100, 200);
   if v_status <> 'ok' then
     raise exception 'FAIL (R1310000): the activation returned "%", expected ok', v_status;
   end if;
