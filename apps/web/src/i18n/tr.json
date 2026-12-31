@@ -1323,7 +1323,7 @@
   "A friend is watching": "Bir arkadaş izliyor",
   "{count} friends are watching": "{count} arkadaş izliyor",
   "Watching": "İzliyorsun",
-  "Your friends can always watch your online games, a few seconds behind. To stop someone watching, remove them as a friend or block them.": "Arkadaşların çevrim içi maçlarını her zaman birkaç saniye geriden izleyebilir. Birinin izlemesini engellemek için onu arkadaşlıktan çıkar veya engelle.",
+  "Your friends can always watch your online games, {seconds} seconds behind. To stop someone watching, remove them as a friend or block them.": "Arkadaşların çevrim içi maçlarını her zaman {seconds} saniye geriden izleyebilir. Birinin izlemesini engellemek için onu arkadaşlıktan çıkar veya engelle.",
   "Add a friend by their username": "Kullanıcı adıyla arkadaş ekle",
   "name#tag": "ad#etiket",
   "Add": "Ekle",

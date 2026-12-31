@@ -1,13 +1,14 @@
 //! SPEC §8.16 VG #89 Eternal Forge (R384, R129, R9994002).
-//! Activate, twice a turn (R384; once from #9994 to #10232, `script_before_10232`, R767000): `add_to_hand` of a
-//! #87.1 Reforger; a full hand burns it (R129).
+//! Activate, once a turn (R384, R10343003; twice from #10232 to #10343, `script_before_10343`, once from #9994 to
+//! #10232, `script_before_10232`, R767000): `add_to_hand` of a #87.1 Reforger; a full hand burns it (R129).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-089";
 
 const REFORGER: &str = "vainglorious-087-1";
-const USES: i32 = 2;
+const USES: i32 = 1;
+const USES_BEFORE_10343: i32 = 2;
 const USES_BEFORE_10232: i32 = 1;
 const USES_BEFORE_9994: i32 = 2;
 const USES_BEFORE_9686: i32 = 1;
@@ -38,6 +39,13 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: face(false, USES),
         radiant: face(true, USES),
+    }
+}
+
+pub fn script_before_10343() -> CardScripts {
+    CardScripts {
+        base: face(false, USES_BEFORE_10343),
+        radiant: face(true, USES_BEFORE_10343),
     }
 }
 
@@ -90,8 +98,9 @@ mod tests {
     }
 
     #[test]
-    fn r9994002_it_adds_a_reforger_twice_a_turn_on_either_face() {
-        adds_a_turn(2);
+    fn r9994002_it_adds_a_reforger_once_a_turn_on_either_face() {
+        adds_a_turn(1);
+        crate::under_kept(ID, script_before_10343(), || adds_a_turn(2));
         crate::under_kept(ID, script_before_10232(), || adds_a_turn(1));
     }
 
@@ -157,7 +166,6 @@ mod tests {
         s.activate(ID, json!({}));
         assert!(reforgers(&s).is_empty());
         assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
-        s.activate(ID, json!({}));
         s.expect_refused(|s| s.activate(ID, json!({})));
     }
 }

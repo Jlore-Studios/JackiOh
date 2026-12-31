@@ -1324,7 +1324,7 @@
   "A friend is watching": "Un amigo está mirando",
   "{count} friends are watching": "{count} amigos están mirando",
   "Watching": "Mirando",
-  "Your friends can always watch your online games, a few seconds behind. To stop someone watching, remove them as a friend or block them.": "Tus amigos siempre pueden mirar tus partidas en línea, con unos segundos de retraso. Para que alguien deje de mirar, elimínalo de tus amigos o bloquéalo.",
+  "Your friends can always watch your online games, {seconds} seconds behind. To stop someone watching, remove them as a friend or block them.": "Tus amigos siempre pueden mirar tus partidas en línea, con {seconds} segundos de retraso. Para que alguien deje de mirar, elimínalo de tus amigos o bloquéalo.",
   "Add a friend by their username": "Añade a un amigo por su nombre de usuario",
   "name#tag": "nombre#etiqueta",
   "Add": "Añadir",

@@ -43,7 +43,7 @@ import { ShareWithFriend } from "../together/ShareReplay.tsx";
 import { sharedWithMePath } from "../together/anchors.ts";
 import { BackLink, followInApp } from "./nav.tsx";
 import { ArrowIcon } from "./ArrowIcon.tsx";
-import { MODE_WORDS, RESULT_WORDS, automatedSides, opponentName, unavailableText } from "./replayWords.ts";
+import { MODE_WORDS, RESULT_WORDS, automatedSides, opponentName, resultText, unavailableText } from "./replayWords.ts";
 import { AutomatedBadge } from "../bots/AutomatedBadge.tsx";
 import { messageOf } from "../net/errors.ts";
 
@@ -525,7 +525,7 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
                   return (
                     <li key={row.matchId} className="replays__row" data-testid={replaysTestid.online(row.matchId)}>
                       <span className="replays__what">
-                        <strong>{t(RESULT_WORDS[row.result])}</strong>
+                        <strong>{resultText(row)}</strong>
                         <AutomatedBadge automated={sides.own} owner={ownName} /> · <ProfileFace face={row.opponent.face} size="list" />{" "}
                         {t("vs {opponent}", { opponent })}
                         <AutomatedBadge automated={sides.other} owner={row.opponent.username} />

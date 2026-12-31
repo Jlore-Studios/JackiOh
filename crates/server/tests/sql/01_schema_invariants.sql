@@ -107,8 +107,8 @@ declare
   -- battlegrounds_lobbies and battlegrounds_lobby_seats (0133, R9258000), its ranked
   -- battlegrounds_ratings and battlegrounds_tickets (0137, R9257000, R9257001), and its statistics'
   -- battlegrounds_card_totals, battlegrounds_published_stats, battlegrounds_histories and battlegrounds_player_heroes
-  -- (0139, R9259001, R9259003, R9259004), and what the Jlore Studios login said of each of its players,
-  -- jlore_accounts (0146, R10222001).
+  -- (0139, R9259001, R9259003, R9259004), what the Jlore Studios login said of each of its players,
+  -- jlore_accounts (0146, R10222001), and the device_accounts of visitors with no sign-up (0148, R10417000).
   -- 0005, 0006, 0008, 0010, 0012, 0013, 0015, 0016, 0019, 0020, 0023, 0024, 0025, 0026, 0027, 0028,
   -- 0030, 0031, 0033, 0035, 0036, 0040, 0043, 0044, 0046, 0048, 0049, 0050, 0051, 0052, 0053, 0054,
   -- 0055, 0056, 0057, 0058, 0059, 0062, 0064, 0065, 0068, 0069, 0070, 0071, 0072, 0073, 0074, 0075,
@@ -123,7 +123,7 @@ declare
     'cards', 'challenges',
     'chat_messages', 'chat_reports', 'code_attempts', 'collection', 'collection_grants', 'cosmetic_grants',
     'cosmetics', 'daily_email_days', 'daily_games', 'daily_invites', 'daily_notify',
-    'deck_versions', 'decklist_totals', 'decks', 'duos_match_actions', 'duos_match_checkpoints', 'duos_matches', 'duos_rooms', 'economy_counter_grants',
+    'deck_versions', 'decklist_totals', 'decks', 'device_accounts', 'duos_match_actions', 'duos_match_checkpoints', 'duos_matches', 'duos_rooms', 'economy_counter_grants',
     'economy_counters', 'emote_events',
     'fleet_track_grants', 'fleet_tracks', 'friend_requests', 'friendships', 'game_record_batches', 'game_records', 'game_totals', 'hand_set_ratings', 'held_quests',
     'idempotency_keys', 'inventory',

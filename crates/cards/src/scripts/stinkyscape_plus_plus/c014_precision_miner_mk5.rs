@@ -1,15 +1,20 @@
-//! SPEC §8.15 S++ #14 Precision Miner mk5 (R1751000, R1852000, R1840002, R5680002, R5681001, R5680001).
-//! Discover a Resource, gained into the hand.
+//! SPEC §8.15 S++ #14 Precision Miner mk5 (R1751000, R1852000, R1840002, R5680002, R5681001, R5680001, R10343012, R767000).
+//! Discover `resources` Resources one after another, each gained into the hand; `script_before_10343` one a use,
+//! twice a turn.
 
-use crate::scripts::series::precision_miner;
+use crate::scripts::series::gathering;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplusplus-014";
 
-const USES: i32 = 2;
+const USES_BEFORE_10343: i32 = 2;
 
 pub fn script() -> CardScripts {
-    precision_miner::script(USES)
+    gathering::precision_miner()
+}
+
+pub fn script_before_10343() -> CardScripts {
+    gathering::precision_miner_before_10343(USES_BEFORE_10343)
 }
 
 #[cfg(test)]
@@ -21,7 +26,7 @@ mod tests {
     const WATER: &str = "stinkyscapeplusplus-t-water";
     const HEAVY_WATER: &str = "stinkyscapeplusplus-t-heavy-water";
     const OFFERED: usize = 3;
-    const USES: usize = 2;
+    const DISCOVERS: usize = 2;
     const SEEDS: usize = 20;
 
     fn board(seed: &str, radiant: bool) -> Scenario {
@@ -46,16 +51,16 @@ mod tests {
         resources_in_hand_of(s.state(), P1)
     }
 
-    /// Both uses, each picking the offer's first: the picks in order.
+    /// One use, picking the first of both offers: the picks in order.
     fn discover_twice(s: &mut Scenario, seed: &str) -> Vec<String> {
         let mut picks = Vec::new();
-        for _ in 0..USES {
-            s.activate(ID, json!({}));
+        s.activate(ID, json!({}));
+        for _ in 0..DISCOVERS {
             let chosen = offered(s, seed)[0].clone();
             s.answer(pick::mode(&chosen));
-            assert!(s.state().pending.is_none(), "{seed}");
             picks.push(chosen);
         }
+        assert!(s.state().pending.is_none(), "{seed}");
         picks
     }
 
@@ -63,7 +68,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1751000_it_discovers_twice_a_turn_and_gains_each_pick() {
+        fn r1751000_r10343012_one_activate_discovers_twice_and_gains_each_pick() {
             let mut s = board("spp-014-twice", false);
             let picks = discover_twice(&mut s, "spp-014-twice");
             let hand = gained(&s);
@@ -72,12 +77,27 @@ mod tests {
         }
 
         #[test]
-        fn r1751000_a_third_activate_in_the_turn_is_refused() {
+        fn r1751000_r10343012_a_second_activate_in_the_turn_is_refused() {
             let mut s = board("spp-014-third", false);
             discover_twice(&mut s, "spp-014-third");
-            s.expect_refused_with(|s| s.activate(ID, json!({})), "used 2 times this turn");
+            s.expect_refused_with(|s| s.activate(ID, json!({})), "already been used");
             assert_no_prompt(&s);
-            assert_eq!(gained(&s).len(), USES);
+            assert_eq!(gained(&s).len(), DISCOVERS);
+        }
+
+        #[test]
+        fn r767000_r10343012_the_kept_script_discovers_once_a_use_twice_a_turn() {
+            crate::under_kept(ID, super::super::script_before_10343(), || {
+                let mut s = board("spp-014-kept", false);
+                for used in 1..=super::super::USES_BEFORE_10343 as usize {
+                    s.activate(ID, json!({}));
+                    let chosen = offered(&s, "spp-014-kept")[0].clone();
+                    s.answer(pick::mode(&chosen));
+                    assert_no_prompt(&s);
+                    assert_eq!(gained(&s).len(), used);
+                }
+                s.expect_refused_with(|s| s.activate(ID, json!({})), "used 2 times this turn");
+            });
         }
 
         #[test]
@@ -85,8 +105,8 @@ mod tests {
             for n in 0..SEEDS {
                 let seed = format!("spp-014-water-{n}");
                 let mut s = board(&seed, false);
-                for _ in 0..USES {
-                    s.activate(ID, json!({}));
+                s.activate(ID, json!({}));
+                for _ in 0..DISCOVERS {
                     let offer = offered(&s, &seed);
                     assert!(
                         offer.iter().all(|id| id != WATER && id != HEAVY_WATER),
@@ -102,8 +122,8 @@ mod tests {
             for n in 0..SEEDS {
                 let seed = format!("spp-014-same-{n}");
                 let mut s = board(&seed, false);
-                for _ in 0..USES {
-                    s.activate(ID, json!({}));
+                s.activate(ID, json!({}));
+                for _ in 0..DISCOVERS {
                     let offer = offered(&s, &seed);
                     let different: IndexSet<&String> = offer.iter().collect();
                     assert_eq!(different.len(), OFFERED, "{seed}: {offer:?}");
@@ -131,11 +151,11 @@ mod tests {
         }
 
         #[test]
-        fn r1751000_radiant_a_third_activate_in_the_turn_is_refused() {
+        fn r1751000_r10343012_radiant_a_second_activate_in_the_turn_is_refused() {
             let mut s = board("spp-014-radiant-third", true);
             discover_twice(&mut s, "spp-014-radiant-third");
-            s.expect_refused_with(|s| s.activate(ID, json!({})), "used 2 times this turn");
-            assert_eq!(gained(&s).len(), USES);
+            s.expect_refused_with(|s| s.activate(ID, json!({})), "already been used");
+            assert_eq!(gained(&s).len(), DISCOVERS);
         }
 
         #[test]

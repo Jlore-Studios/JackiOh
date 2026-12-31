@@ -1,0 +1,18 @@
+/* Jlore Jlards' door (#10378) stands on Battlegrounds' (`battlegrounds/door.css`); only what that has not is here. */
+
+.jl-door__side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-7);
+}
+
+.jl-door__rank p {
+  margin: 0;
+}
+
+/* The mode's picture lies behind the setup, so the line about the game stands on a ground of its own. */
+.practice-setup .jl-setup__hint {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+}

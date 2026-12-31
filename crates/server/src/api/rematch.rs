@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 use crate::actor::contracts::one_tx;
 use crate::actor::protocol::automated_of;
 use crate::api::collection::caller_profile;
-use crate::api::decks::{already_in_match, lean_of};
+use crate::api::decks::{already_in_match, lean_of, pair_refusal};
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, json};
 use crate::api::queue::{discard_open, forget_e2e_holds, new_seed, new_uuid};
 use crate::app::{App, now_ms};
@@ -238,7 +238,7 @@ async fn create_rematch(
             &[&seats.0.profile_id, &seats.1.profile_id],
             Seat::Match(match_id.to_string()),
         )
-        .map_err(|_| already_in_match())?;
+        .map_err(|taken| pair_refusal(&taken))?;
     let mut bots = Vec::new();
     {
         let mut tx = app.db.begin(None).await?;

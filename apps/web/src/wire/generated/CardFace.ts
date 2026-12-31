@@ -14,8 +14,8 @@ export type CardFace = {
  */
 type?: CardType, attack?: number, health?: number, 
 /**
- * B2.7: "[3X/3X]" stats (Classic+ #69): summoned with `statsOverride` of these multiples of the X paid;
- * the printed `attack`/`health` are 0/0.
+ * B2.7: "[3X/3X]" stats (Classic+ #69): these multiples of the X paid, on top of the printed
+ * `attack` and `health` (R10343009).
  */
 xStats?: AttackHealth, keywords: Array<Keyword>, 
 /**

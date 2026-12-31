@@ -1982,10 +1982,14 @@ mod stinkyscape {
         let before = resources_in_hand_of(s.state(), PlayerId::P1).len();
         activate_listed(&mut s, def, any);
         let held = resources_in_hand_of(s.state(), PlayerId::P1);
-        assert_eq!(held.len(), before + 1, "{def}");
-        let gained = held.last().expect("a Resource");
-        assert!(jackioh_cards::CATALOG[&gained.def_id].resource.is_some(), "{}", gained.def_id);
-        assert_eq!(gained.radiant, radiant, "{def}");
+        let printed = jackioh_cards::CATALOG[def].params.iter().flatten();
+        let gains = printed.filter(|param| param.key == "resources").map(|param| param.base as usize).next();
+        let gained = &held[before..];
+        assert_eq!(gained.len(), gains.unwrap_or(1), "{def}");
+        for resource in gained {
+            assert!(jackioh_cards::CATALOG[&resource.def_id].resource.is_some(), "{}", resource.def_id);
+            assert_eq!(resource.radiant, radiant, "{def}");
+        }
     }
 
     macro_rules! both_faces {

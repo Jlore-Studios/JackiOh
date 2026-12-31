@@ -34,6 +34,7 @@ pub mod db_pool;
 pub mod decks;
 pub mod dependencies;
 pub mod dev;
+pub mod device_accounts;
 pub mod duos_again;
 pub mod duos_rooms;
 pub mod e2e;

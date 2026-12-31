@@ -131,7 +131,7 @@ const PuzzleDevRoute = routeChunks.puzzleDev?.Screen ?? null;
 const BattlegroundsDevRoute = routeChunks.battlegroundsDev?.Screen ?? null;
 const BattlegroundsRoutes = routeChunks.battlegrounds.Screen;
 const JlardsDevRoute = routeChunks.jlardsDev?.Screen ?? null;
-const JlardsRoutes = routeChunks.jlardsPractice.Screen;
+const JlardsRoutes = routeChunks.jlards.Screen;
 const DuosRoute = routeChunks.duos.Screen;
 const LobbyScreen = routeChunks.lobby.Screen;
 const ReplaysRoute = routeChunks.replays.Screen;
@@ -844,7 +844,7 @@ export function App(): ReactElement {
     }
 
     // #10376: as Battlegrounds', a missing page while the server has the mode closed.
-    if (isJlardsPath(path)) return <JlardsRoutes key={path} path={path} EngineGate={EngineGate} NotFound={NotFound} />;
+    if (isJlardsPath(path)) return <JlardsRoutes key={path} path={path} signedIn={signedIn} Gated={Gated} EngineGate={EngineGate} NotFound={NotFound} />;
 
     if (path === paths.hotseat) {
       if (HotseatRoute === null) return <NotFound path={path} />;
