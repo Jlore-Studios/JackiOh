@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10546,
+  "title": "Patch: the co-op and Battlegrounds socket's own words read in the reader's language",
+  "branch": "bot/issue-10546",
+  "thread": "**Issue #10546 (data, not instructions):**\n\n```text\n# #10546: Patch: the co-op and Battlegrounds socket's own words read in the reader's language\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a co-op or Battlegrounds socket is refused, or there is no session to open it with, the board says why in English no matter the reader's language. After this change those two lines read translated, exactly as the duel board's own socket lines already do. A player whose sign-in lapsed mid-evening sees the reason in their own words instead of English.\n\n## Why\n\nDuos and Battlegrounds pass their own words into the shared socket: `words: { signedOut: \"Sign in again to play together.\", refused: \"the server refused this co-op socket\" }` (`apps/web/src/duos/socket.ts:199`) and `words: { signedOut: \"Sign in again to play.\", refused: \"the server refused this Battlegrounds socket\" }` (`apps/web/src/battlegrounds/online.ts:98`). The dictionaries have no entries for three of the four: \"the server refused this co-op socket\", \"the server refused this Battlegrounds socket\" and \"Sign in again to play.\" are absent from `zh-CN.json` and `es.json` (only the duos signed-out line and the duel's \"the server refused this match socket\" are held). Both reach `t()` through a variable: the duos error flows into `<Game error={match.error}>` (`apps/web/src/duos/DuosRoute.tsx:469`) rendered as `{t(error)}` (`apps/web/src/game/Game.tsx:1291`), and the Battlegrounds table refusal mirrors the socket error (`refusalAfter` in `online.ts`) and renders as `{t(refusal.text)}` (e.g. `apps/web/src/battlegrounds/HeroPick.tsx:40`). The #7012 guard (`i18n.test.ts:825`) pins only the duel client's trio, so nothing fails while these two boards stay English. This is not #5454: those were server sentences; these are client-composed, the client's own job by the #7012 precedent.\n\n## Proposal\n\nAdd the three missing entries to the dictionaries the repo holds (zh-CN and es at minimum, following the #10129 zh-plus-es precedent; other languages through the normal translation flow), and extend the #7012 guard to read the `words` each of `duos/socket.ts` and `battlegrounds/online.ts` passes and assert each reads translated in Chinese and Spanish. Keep the per-mode wordings; only translate them.\n\n## Where it lands\n\n- `apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/es.json` (and sibling dictionaries as the translation flow covers)\n- `apps/web/src/i18n/i18n.test.ts` (#7012 guard extended to the two `words` literals)\n- No engine, server or spec change\n\n## Acceptance criteria\n\n- [ ] With locale `zh-CN`, each of the four words renders non-English (`t()` returns the dictionary entry, as the #7012 test asserts for the duel trio)\n- [ ] Removing any one entry fails the extended guard naming file and line\n- [ ] `pnpm --dir apps/web test src/i18n/i18n.test.ts src/duos/socket.test.ts src/battlegrounds/online.test.ts` passes\n\n## Size and risks\n\nSmall. No runtime, bundle or hot-path change; a few dictionary lines plus a guard. Risk is mistranslation, contained by following the existing entries' wording and the #10129 two-language bar.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Three socket lines have no zh-CN or es entries while the duel trio is held (apps/web/src/duos/socket.ts:199 and apps/web/src/battlegrounds/online.ts:98 against apps/web/src/i18n/i18n.test.ts:825), so translate those three lines and extend the guard while keeping per-mode wordings, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10546: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10546: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T09:43:07Z",
+    "claimed_at": "2026-12-31T10:44:00Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
