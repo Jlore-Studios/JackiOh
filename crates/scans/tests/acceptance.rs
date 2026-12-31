@@ -11975,8 +11975,8 @@ fn golden_check_labels(source: &str) -> Vec<String> {
     labels
 }
 
-/// #8559: the gate shapes that come from no `with_drawn_*`: the Duos wave.
-const UNDRAWN_GATE_SHAPES: [&str; 1] = ["duos"];
+/// #8559: the gate shapes that come from no `with_drawn_*`: the Duos and Jlards waves.
+const UNDRAWN_GATE_SHAPES: [&str; 2] = ["duos", "jlards"];
 
 /// #8559: each gate shape without exactly one row, each row for no shape, naming no fixture, or naming one
 /// `golden check` does not fold or `crates/tools/tests/golden.rs` does not assert.
@@ -12051,7 +12051,7 @@ fn every_gate_shape_holds_a_golden_fixture() {
     let gaps = gate_shape_gaps(&drawn, &rows, &checked, &tests);
     assert!(
         gaps.is_empty(),
-        "a fuzz gate shape with no golden fixture: each `with_drawn_*` and the Duos wave hold one `GATE_SHAPE_FIXTURES` row naming fixtures `golden check` folds and a test asserts (#8559): {gaps:#?}"
+        "a fuzz gate shape with no golden fixture: each `with_drawn_*`, the Duos wave and the Jlards wave hold one `GATE_SHAPE_FIXTURES` row naming fixtures `golden check` folds and a test asserts (#8559): {gaps:#?}"
     );
 }
 
@@ -12064,25 +12064,26 @@ fn the_gate_shape_scan_finds_each_gap() {
 ";
     assert_eq!(drawn_gate_shapes(fuzz), ["start", "endings"]);
     let golden = "\
-const GATE_SHAPE_FIXTURES: [(&str, &[&str]); 3] = [
+const GATE_SHAPE_FIXTURES: [(&str, &[&str]); 4] = [
     (
         \"start\",
         &[\"dealt\", \"run-start\"],
     ),
     (\"endings\", &[\"endings\"]),
     (\"duos\", &[\"duos\"]),
+    (\"jlards\", &[\"jlards\"]),
 ];
 const START_FIXTURE_LABELS: [&str; 1] = [
     \"dealt\",
 ];
-fn check_shape_fixtures() -> [(&'static str, Result<String, String>); 1] {
-    [(\"endings\", check_endings())]
+fn check_shape_fixtures() -> [(&'static str, Result<String, String>); 2] {
+    [(\"endings\", check_endings()), (\"jlards\", check_jlards())]
 }
     report_fixture(\"duos\", &duos);
     report_fixture(\"run-start\", &run_start);
 ";
     let rows = gate_shape_rows(golden);
-    assert_eq!(rows.len(), 3, "{rows:?}");
+    assert_eq!(rows.len(), 4, "{rows:?}");
     assert_eq!(
         rows[0],
         (
@@ -12092,13 +12093,14 @@ fn check_shape_fixtures() -> [(&'static str, Result<String, String>); 1] {
     );
     let mut checked = golden_check_labels(golden);
     checked.sort();
-    assert_eq!(checked, ["dealt", "duos", "endings", "run-start"]);
+    assert_eq!(checked, ["dealt", "duos", "endings", "jlards", "run-start"]);
     let checked: Vec<&str> = checked.iter().map(String::as_str).collect();
     let tests = "\
         label: \"dealt\",
         \"run-start fixture: folds to {RUN_START_HASH}\"
         \"endings fixture: folds to {ENDINGS_HASH}\"
         \"duos fixture: folds to {DUOS_HASH}\"
+        \"jlards fixture: folds to {JLARDS_HASH}\"
 ";
     let drawn = ["start", "endings"];
     assert!(gate_shape_gaps(&drawn, &rows, &checked, tests).is_empty());
@@ -12116,22 +12118,27 @@ fn check_shape_fixtures() -> [(&'static str, Result<String, String>); 1] {
         "{gaps:?}"
     );
     let gaps = gate_shape_gaps(&drawn, &rows[..2], &checked, tests);
-    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert_eq!(gaps.len(), 2, "{gaps:?}");
     assert!(gaps[0].contains("`duos`"), "{gaps:?}");
-    let gaps = gate_shape_gaps(&drawn, &rows, &["dealt", "duos", "run-start"], tests);
+    assert!(gaps[1].contains("`jlards`"), "{gaps:?}");
+    let gaps = gate_shape_gaps(&drawn, &rows[..3], &checked, tests);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(gaps[0].contains("`jlards`"), "{gaps:?}");
+    let gaps = gate_shape_gaps(&drawn, &rows, &["dealt", "duos", "jlards", "run-start"], tests);
     assert_eq!(gaps.len(), 1, "{gaps:?}");
     assert!(
         gaps[0].contains("`endings`") && gaps[0].contains("golden check"),
         "{gaps:?}"
     );
     let gaps = gate_shape_gaps(&drawn, &rows, &checked, "label: \"dealt\",");
-    assert_eq!(gaps.len(), 3, "{gaps:?}");
+    assert_eq!(gaps.len(), 4, "{gaps:?}");
     assert!(gaps.iter().all(|gap| gap.contains("no test")), "{gaps:?}");
     let bare = vec![
         ("start".to_string(), Vec::new()),
         ("endings".to_string(), vec!["endings".to_string()]),
         ("endings".to_string(), vec!["endings".to_string()]),
         ("duos".to_string(), vec!["duos".to_string()]),
+        ("jlards".to_string(), vec!["jlards".to_string()]),
     ];
     let gaps = gate_shape_gaps(&drawn, &bare, &checked, tests);
     assert_eq!(gaps.len(), 2, "{gaps:?}");
