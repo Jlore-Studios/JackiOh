@@ -73170,41 +73170,6 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
-        "done_at": "2026-12-23T21:54:39Z",
-        "every": 5,
-        "findings": 0,
-        "head": "83cb7b1cafe03d199d6ec83cd01592b1f9e5358e",
-        "issue": 8942,
-        "merged_at": "2026-12-23T21:06:26Z",
-        "n": 1455,
-        "pr": 8977,
-        "queued_at": "2026-12-23T21:06:26Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51445987401",
-        "sha": "ca79fea36c1de5780386cd529db210f47315ee49",
-        "started_at": "2026-12-23T21:48:10Z",
-        "status": "done",
-        "title": "Patch: a game you are playing or watching reconnects as soon as your network comes back",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "medium",
         "done_at": "2026-12-23T23:30:42Z",
         "every": 5,
         "findings": 0,
@@ -76681,7 +76646,9 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-31T22:18:40Z",
         "every": 5,
+        "findings": 0,
         "head": "1d34a97620a3df2596e2ae38d77bb4349145e2cd",
         "issue": 10660,
         "merged_at": "2026-12-31T22:13:29Z",
@@ -76694,12 +76661,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:7f871fce-1798755252",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53046873697",
         "sha": "f27a036bee3171d31d680c3e8498558d96170b5a",
         "started_at": "2026-12-31T22:14:35Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: replay-check pins a dealt-seats game at the binary boundary",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1955
