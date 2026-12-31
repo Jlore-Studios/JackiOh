@@ -6,12 +6,15 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DECK_SIZE } from "@jackioh/engine/config";
-import { GATE_SLOW_NOTICE_SECONDS, LOBBY_START_COUNTDOWN_SECONDS } from "@jackioh/server-config";
+import { DEVICE_KEY_PREFIX, GATE_SLOW_NOTICE_SECONDS, LOBBY_START_COUNTDOWN_SECONDS, READY_DECKS } from "@jackioh/server-config";
 import { shellTestid } from "../auth/testids.ts";
 import { loadFailedTestid } from "../failed/LoadFailed.tsx";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { forgetInvites, noteInvite, useInvites } from "../inbox/invites.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
+import { forgetGuest, keepGuest } from "../net/guest.ts";
+import { readRoomLink } from "../net/roomLink.ts";
+import { clearSession } from "../net/session.ts";
 import { navTestid } from "../routes/nav.tsx";
 import { expectLoadFailed } from "../test/failed.ts";
 import { fakeSockets } from "../test/fakeSocket.ts";
@@ -2095,5 +2098,81 @@ describe("R9176000 a 1v1 lobby opens on the deck used last", () => {
       expect(readChallengeChoice()).toEqual({ mode: "random", deckId: "d-two", trioId: null });
       cleanup();
     }
+  });
+});
+
+describe("a guest in the lobby (R10420003)", () => {
+  const KEY = `${DEVICE_KEY_PREFIX}guest`;
+
+  function showGuest(): void {
+    clearSession();
+    keepGuest(KEY);
+    render(<LobbyScreen token={KEY} code={CODE} />);
+  }
+
+  afterEach(forgetGuest);
+
+  it("R10420003 a guest picks among the ready-made decks and gets Ready, and asks for nothing an account has", async () => {
+    const server = serve([lobby({ you: "guest", settings: { format: "duel", mode: "bo1" } })]);
+    showGuest();
+    const picker = await screen.findByTestId<HTMLSelectElement>(lobbyTestid.deckSelect, undefined, SLOW);
+    expect([...picker.options].map((option) => option.value)).toEqual(READY_DECKS.map((deck) => deck.id));
+    fireEvent.change(picker, { target: { value: "blitz" } });
+    await waitFor(() => {
+      expect(server.to("POST", `/api/lobbies/${CODE}/pick`)[0]?.body).toEqual({ mode: "bo1", readyDeck: "blitz" });
+    }, SLOW);
+    await waitFor(() => {
+      expect(screen.getByTestId(lobbyTestid.ready)).toBeEnabled();
+    }, SLOW);
+    fireEvent.click(screen.getByTestId(lobbyTestid.ready));
+    await waitFor(() => {
+      expect(server.to("POST", `/api/lobbies/${CODE}/ready`)[0]?.body).toEqual({ ready: true });
+    }, SLOW);
+    expect(server.calls.filter((call) => !call.path.startsWith("/api/lobbies/")).map((call) => call.path)).toEqual([]);
+    expect(new Set(server.calls.map((call) => call.headers.authorization))).toEqual(new Set([`Device ${KEY}`]));
+    expect(window.localStorage.getItem(CHALLENGE_CHOICE_KEY), "no account's deck is remembered").toBeNull();
+  });
+
+  it("R10420003 a guest's seat names their deck, not its id", async () => {
+    const ready = seat({ role: "guest", player: BO, state: "ready", deck: "blitz" });
+    serve([lobby({ you: "guest", settings: { format: "duel", mode: "bo1" }, seats: [seat(), ready] })]);
+    showGuest();
+    expect(await screen.findByText("Blitz ·", undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("R10420003 All random asks a guest for no deck", async () => {
+    const server = serve([lobby({ you: "guest" })]);
+    showGuest();
+    fireEvent.click(await screen.findByTestId(lobbyTestid.ready, undefined, SLOW));
+    await waitFor(() => {
+      expect(server.to("POST", `/api/lobbies/${CODE}/pick`)[0]?.body).toEqual({ mode: "random" });
+    }, SLOW);
+  });
+
+  it("R10420003 a host's change to a mode that needs an account is said, and Ready is off", async () => {
+    serve([lobby({ you: "guest", settings: { format: "duel", mode: "bo3" } })]);
+    showGuest();
+    expect(await screen.findByTestId(lobbyTestid.needsAccount, undefined, SLOW)).toHaveTextContent("This mode needs an account.");
+    expect(screen.getByTestId(lobbyTestid.ready)).toBeDisabled();
+    expect(screen.getByTestId(lobbyTestid.leave)).toBeEnabled();
+  });
+
+  it("R10420003 with a seat free, a guest has the link to send and no friends to ask", async () => {
+    const server = serve([lobby({ seats: [seat(), seat({ role: "guest", player: null })] })]);
+    showGuest();
+    fireEvent.click(await screen.findByTestId(lobbyTestid.invite, undefined, SLOW));
+    expect(document.activeElement).toHaveTextContent("Invite");
+    expect(screen.getByText("Send a friend the link or the code to play them here.")).toBeInTheDocument();
+    expect(server.to("GET", "/api/friends")).toHaveLength(0);
+  });
+
+  it("R10420003 a lobby no guest may enter says it needs an account, and a sign-in comes back to it", async () => {
+    serve([refusal(403, "device_forbidden", "this needs an account; sign up to use it")]);
+    showGuest();
+    const card = await screen.findByTestId(lobbyTestid.needsAccount, undefined, SLOW);
+    expect(card).toHaveTextContent("This lobby needs an account.");
+    fireEvent.click(within(card).getByRole("link", { name: "Sign in" }));
+    expect(window.location.pathname).toBe("/login");
+    expect(readRoomLink()?.code).toBe(CODE);
   });
 });

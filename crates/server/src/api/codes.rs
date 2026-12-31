@@ -286,6 +286,10 @@ pub async fn redeem_code(app: &App, input: RedeemInput<'_>) -> Result<RedeemOutc
         keep(&mut tx, &profile.id, input.key, &redeemed_body()).await?;
     }
     tx.commit().await?;
+    // R10639000: an active account takes no guest place, the game it is in included.
+    if matches!(result, RedeemResult::Ok) {
+        app.seats.forget_visitor(&profile.id);
+    }
 
     if matches!(result, RedeemResult::CircuitOpen) {
         // The database's switch (`app.settings.redemption_enabled`) is off. Mirrored for

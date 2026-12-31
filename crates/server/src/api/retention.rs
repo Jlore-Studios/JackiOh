@@ -129,7 +129,7 @@ pub async fn purge_device_accounts(app: &App) -> Result<DevicesPurged, StoreErro
         }
         match delete_unused_device(app, &profile_id, before).await {
             Ok(true) => {
-                app.seats.forget_device(&profile_id);
+                app.seats.forget_visitor(&profile_id);
                 purged.deleted += 1;
             }
             Ok(false) => {}

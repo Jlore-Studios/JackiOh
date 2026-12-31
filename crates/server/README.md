@@ -220,7 +220,9 @@ A device account (R10417000) sends `Authorization: Device <key>`. It reaches the
 subprotocol `jackioh.device.v1.<base64url key>` (R10418003), and any other signed-in one answers it 403
 `device_forbidden` before a lookup (R10417001). To open a route to it, add the route there and to the list in
 `tests/api/device_accounts.rs`; on an `Active` one a pending person then passes too, so ask first for the age check
-and the terms they may still owe (`assert_visitor_agreed`).
+and the terms they may still owe (`assert_visitor_agreed`). A route that starts a game for one calls
+`seats::admit_visitors` with its people just before it reserves their seats: it asks the store who is a visitor, so each
+is counted toward the guest places and their network's share, and keeps the network for a restart (R10639000).
 
 The Bot API (SPEC §9.14, `bot_api/`) adds a fourth level, `Bot(scope)`, shown below as `bot <scope>`: a
 live `Authorization: Bot <token>` holding the scope, of an active account. Only those routes take a token;
@@ -2012,6 +2014,10 @@ version 8, so the pool fills again with ones that do not repeat the same few car
 Migration 0150 adds `kept_bans`: fingerprints of the Jlore ID and the address of a banned player who deleted their
 account, by which the ban finds them again for `BAN_KEPT_DAYS` (R10222009, `db::kept_bans`, logged as
 `kept_bans.purged` once deleted). Server-only.
+
+Migration 0149 adds `guest_places` (R10639000): the keyed hash of the network of each visitor in a game, which
+`seats::admit_visitors` writes as they sit down and the reaper's `seats::try_reconcile` deletes once they are out.
+Server-only.
 
 Migration 0148 adds device accounts (R10417000): `profiles.kind` takes `device`; `device_accounts` holds each one's
 key as a SHA-256 and its last use, by which the hourly `api::retention::purge_device_accounts` deletes it unless it is

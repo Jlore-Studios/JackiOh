@@ -605,6 +605,7 @@ pub(crate) async fn claim_and_start(
     let series_id = new_uuid();
     let now = now_ms();
 
+    crate::seats::admit_visitors(app, &[&profile_id, &room.host_profile_id]).await?;
     // R1523000: both seats or neither, before anything is written; a rival that reserved first wins.
     let seat = if matches!(frozen, FrozenChoice::Bo3 { .. }) {
         Seat::Series {
