@@ -36,6 +36,7 @@ import {
 import { almanacCardPath, almanacSets, hasCardPage, referencesOf, type CardTab } from "../game/deckbuilder/shelf.ts";
 import { useCardWinRates } from "../game/deckbuilder/useCardWinRates.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
+import { PanelErrorBoundary } from "../failed/PanelErrorBoundary.tsx";
 import { useLocale, t } from "../i18n/i18n.ts";
 import { useAccount } from "../net/gate.ts";
 import { cardTitle, notFoundTitle, registerMissingPath, registerTitleOverride } from "../net/head.ts";
@@ -201,9 +202,22 @@ export default function AlmanacRoute({ notFound }: AlmanacRouteProps): ReactElem
               ) : mode?.open === null ? (
                 <Skeleton variant="grid" label={t("Loading…")} testId={almanacTestid.waiting} />
               ) : shown === "battlegrounds" ? (
-                <Suspense fallback={<Skeleton variant="grid" label={t("Loading…")} testId={almanacTestid.waiting} />}>
-                  <battlegroundsCards.Screen />
-                </Suspense>
+                <PanelErrorBoundary
+                  load={battlegroundsCards.load}
+                  fallback={({ busy, outdated, retry }) => (
+                    <LoadFailed
+                      what={t("This page didn't load.")}
+                      busy={busy}
+                      // R9582000: an old page's chunk is gone from the site, and only a reload gets the new one.
+                      onRetry={outdated ? () => window.location.reload() : retry}
+                      testId={almanacTestid.failed}
+                    />
+                  )}
+                >
+                  <Suspense fallback={<Skeleton variant="grid" label={t("Loading…")} testId={almanacTestid.waiting} />}>
+                    <battlegroundsCards.Screen />
+                  </Suspense>
+                </PanelErrorBoundary>
               ) : (
                 <CardBrowser
                   key={tab}
