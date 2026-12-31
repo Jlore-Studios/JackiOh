@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10671,
+  "title": "Patch: the Worker's probe filter reads the decoded path, as the server does",
+  "branch": "bot/issue-10671",
+  "thread": "**Issue #10671 (data, not instructions):**\n\n```text\n# #10671: Patch: the Worker's probe filter reads the decoded path, as the server does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA scanner can wake a sleeping game server with a probe the site Worker was built to refuse, just by percent-encoding the dots. The raw form (`/api/catalog/x.php`) is turned away at the edge, while the encoded twin (`/api/catalog/x%2Ephp`) is passed to the server, which decodes it, finds nothing, and answers 404 after the container has started. After this change both forms are refused at the edge, so a sleeping server stays asleep through scanner traffic and the first real player still wakes it exactly as before.\n\n## Why\n\n- `apps/edge/src/routing.ts:20` defines `PROBE_PATH`, and `isRoutedRequest` (`routing.ts:44-45`) tests it against the raw pathname.\n- `apps/edge/src/index.ts:624`: an unrouted path answers `notFound` and starts no container; a routed one calls `server(env).fetch`, which wakes it.\n- `crates/server/src/api/http.rs:863-886`: `match_path` percent-decodes every `:name` segment (`decode_segment`), so an encoded probe that matches a parameterized route is routed and then decoded server-side. Concrete cases: `GET /api/catalog/x%2Ephp` matches `GET /api/catalog/:version` and decodes to `x.php`; `POST /api/rooms/%2E%65nv/join` matches `POST /api/rooms/:code/join` and decodes to code `.env`. Both end in a handler 404 after the wake.\n- The edge's `matchesRoute` (`routing.ts:49-63`) accepts any non-empty `:name` and decodes only for the NUL check, so edge and server agree the encoded path routes. The gap is only in the probe filter, which reads the path raw.\n- The existing tests (`apps/edge/src/routing.test.ts`, the `R6003000` cases) pin only raw probes (`/api/.env`, `x.php`); no encoded case is held.\n- R6003000 already says a scanner's probe for a dotfile or a script is refused. An encoded probe is that same probe, so this is a bug against an existing ruling, not a new rule.\n\n## Proposal\n\nDecode the pathname once with the existing `decodeName` helper (raw on bad encoding, mirroring the server's `decode_segment`) before the `PROBE_PATH` test in `isRoutedRequest`, and refuse a decoded NUL there too: the server's R5160000 ends those in a router 404, and the edge answers the same 404 without waking the server. A single decode pass keeps edge/server parity (the existing `%2500` test pins that a twice-encoded value decodes once on both sides).\n\n## Where it lands\n\n- `apps/edge/src/routing.ts` (`isRoutedRequest`, reusing `decodeName`)\n- `apps/edge/src/routing.test.ts` (new `R6003000`/`R5160000` cases for encoded probes and legit encoded names)\n- No spec change: R6003000 already refuses a scanner's probe, and the encoded form is that probe.\n\n## Acceptance criteria\n\n- [ ] `GET /api/catalog/x%2Ephp`, `GET /api/catalog/%2Eenv`, and `POST /api/rooms/%2E%65nv/join` (upper- and lower-case hex, `%2E%2E` under a parameterized route) answer 404 without waking the container.\n- [ ] Legit encoded traffic still routes: a decoded non-probe name such as `/api/catalog/v0%2E10%2E4` still reaches the server.\n- [ ] A `:name` decoding to NUL (`/api/catalog/%00`) is refused at the edge with 404, the same status the server's R5160000 path gives.\n- [ ] `pnpm exec vitest run --project edge` passes; no server, store, or spec changes.\n\n## Size and risks\n\nSmall: one edge function plus tests, no game-crate, store, or CI impact, and strictly fewer container starts (nothing that routes today stops routing). The one risk is over-refusal if a legitimate id decoded to a probe pattern; the `:name` values in `SERVER_ROUTE_TABLE` are generated ids, codes, versions, and seeds, and the new tests pin a legit decoded name as still routed to hold that line.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `security`.\n\n**Judge:** would approve it: Confirmed: edge tests PROBE_PATH against the raw pathname (routing.ts:45) yet routes any encoded :name (routing.ts:30-41) which the server decodes (http.rs:863-886), so /api/catalog/x%2Ephp wakes the container to 404, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10671: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T21:52:22Z",
+    "claimed_at": "2026-12-31T21:55:10Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10421 skipped: it waits for #10420 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
