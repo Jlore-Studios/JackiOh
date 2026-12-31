@@ -1932,7 +1932,8 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
     let daily = crate::daily::DailyState::from_env(&env);
     let puzzles_open = crate::config::PUZZLES_OPEN || env.e2e;
     let checker = if env.e2e {
-        Checker::Fixture
+        let keyed = env.turnstile_site_key.is_some() && env.turnstile_secret_key.is_some();
+        Checker::fixture(keyed.then_some(crate::config::TURNSTILE_VERIFY_URL))
     } else {
         Checker::cloudflare(crate::config::TURNSTILE_VERIFY_URL)
     };

@@ -38,45 +38,64 @@ struct Answer {
 
 /// Who is asked about a token.
 pub enum Checker {
-    Cloudflare {
-        http: reqwest::Client,
-        /// `config::TURNSTILE_VERIFY_URL`; a test's own.
-        verify_url: String,
-        /// The tokens asked about while each could still pass, by hash: Cloudflare may pass one twice when both
-        /// asks come at once.
-        asked: Box<RateLimiter>,
-    },
-    /// The end-to-end server's, which `app::build` gives no other: it passes `E2E_TURNSTILE_TOKEN` alone and
-    /// reaches nobody.
-    Fixture,
+    Cloudflare(Box<Cloudflare>),
+    /// The end-to-end server's, which `app::build` gives no other: it passes `E2E_TURNSTILE_TOKEN` and reaches
+    /// nobody for it. A server started with keys asks Cloudflare about any other token (spec 71); one without
+    /// refuses it.
+    Fixture(Option<Box<Cloudflare>>),
+}
+
+pub struct Cloudflare {
+    http: reqwest::Client,
+    /// `config::TURNSTILE_VERIFY_URL`; a test's own.
+    verify_url: String,
+    /// The tokens asked about while each could still pass, by hash: Cloudflare may pass one twice when both
+    /// asks come at once. `None` for the end-to-end server, since Cloudflare's test keys give everybody one token.
+    asked: Option<RateLimiter>,
+}
+
+impl Cloudflare {
+    /// No redirect: the body holds the secret.
+    fn new(verify_url: impl Into<String>, asked: Option<RateLimiter>) -> Box<Cloudflare> {
+        let http = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(Duration::from_millis(TURNSTILE_TIMEOUT_MS))
+            .build()
+            .expect("a client");
+        Box::new(Cloudflare {
+            http,
+            verify_url: verify_url.into(),
+            asked,
+        })
+    }
 }
 
 impl Checker {
-    /// No redirect: the body holds the secret.
     pub fn cloudflare(verify_url: impl Into<String>) -> Checker {
-        Checker::Cloudflare {
-            http: reqwest::Client::builder()
-                .redirect(reqwest::redirect::Policy::none())
-                .timeout(Duration::from_millis(TURNSTILE_TIMEOUT_MS))
-                .build()
-                .expect("a client"),
-            verify_url: verify_url.into(),
-            asked: Box::new(create_rate_limiter(1, TURNSTILE_TOKEN_LIFE_MS)),
-        }
+        let asked = create_rate_limiter(1, TURNSTILE_TOKEN_LIFE_MS);
+        Checker::Cloudflare(Cloudflare::new(verify_url, Some(asked)))
+    }
+
+    /// `E2E=1`'s, with where to ask about a token that is not the fixture's when the server has keys.
+    pub fn fixture(verify_url: Option<&str>) -> Checker {
+        Checker::Fixture(verify_url.map(|url| Cloudflare::new(url, None)))
     }
 
     /// Asks once: Cloudflare spends the token on the first ask, so a second would read as a reuse.
     async fn check(&self, secret: &str, token: &str, origins: &[String]) -> Verdict {
-        let (http, verify_url) = match self {
-            Checker::Cloudflare { asked, .. } if !asked.allow(&token_hash(token), now_ms()) => {
-                return Verdict::Refused;
-            }
-            Checker::Cloudflare { http, verify_url, .. } => (http, verify_url),
-            Checker::Fixture if token == E2E_TURNSTILE_TOKEN => return Verdict::Passed,
-            Checker::Fixture => return Verdict::Refused,
+        let cloudflare = match self {
+            Checker::Fixture(_) if token == E2E_TURNSTILE_TOKEN => return Verdict::Passed,
+            Checker::Fixture(None) => return Verdict::Refused,
+            Checker::Fixture(Some(cloudflare)) | Checker::Cloudflare(cloudflare) => cloudflare,
         };
-        let asked = http
-            .post(verify_url)
+        if let Some(asked) = &cloudflare.asked
+            && !asked.allow(&token_hash(token), now_ms())
+        {
+            return Verdict::Refused;
+        }
+        let asked = cloudflare
+            .http
+            .post(&cloudflare.verify_url)
             .json(&json!({ "secret": secret, "response": token }))
             .send()
             .await;
@@ -100,7 +119,7 @@ pub struct Keys<'a> {
 
 /// Both keys, or none while either is missing. `GUEST_PLAY` has no say: sign-up needs them too (R10423001).
 pub fn keys(app: &App) -> Option<Keys<'_>> {
-    if matches!(app.device_accounts.checker, Checker::Fixture) {
+    if matches!(app.device_accounts.checker, Checker::Fixture(None)) {
         return Some(Keys {
             site: E2E_TURNSTILE_SITE_KEY,
             secret: "",

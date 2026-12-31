@@ -305,6 +305,29 @@ async fn r10423001_a_token_cloudflare_would_pass_twice_makes_one_account_active(
     assert_eq!(fake_lock(&app).await.tables.activations.len(), 1);
 }
 
+/// The end-to-end server with keys (`e2e/README.md`, Guest play): the specs' own token reaches nobody, and
+/// Cloudflare's test keys, which give everybody one token, pass each of them.
+#[tokio::test]
+async fn r10423001_the_end_to_end_server_with_keys_asks_cloudflare_about_every_token_but_its_own() {
+    use jackioh_server::device_accounts::{DeviceAccounts, turnstile::Checker};
+    let (cloudflare, url) = cloudflare().await;
+    let app = Arc::try_unwrap(app_at(url.clone(), &[]).await).unwrap_or_else(|_| panic!("one handle"));
+    let app = Arc::new(App { device_accounts: DeviceAccounts::new(Checker::fixture(Some(&url))), ..app });
+    let mut tokens = Vec::new();
+    for id in ["p-1", "p-2", "p-3", "p-4"] {
+        tokens.push(ready(&app, id).await);
+    }
+    let (_, _, shown) = call(&app, "GET", ACTIVATION, Some(&tokens[0]), Value::Null).await;
+    assert_eq!(shown["siteKey"], json!(SITE_KEY), "the widget is drawn with the server's key");
+
+    assert_eq!(activate(&app, &tokens[0], E2E_TURNSTILE_TOKEN).await, passed());
+    assert_eq!(cloudflare.asked(), 0);
+    refused(&app, &tokens[1], "bad", 403, "check_failed").await;
+    assert_eq!(activate(&app, &tokens[1], "twice-1").await, passed());
+    assert_eq!(activate(&app, &tokens[2], "twice-1").await, passed());
+    assert_eq!(cloudflare.asked(), 3);
+}
+
 #[tokio::test]
 async fn r10423001_cloudflare_not_answering_leaves_the_account_pending_and_a_later_pass_finishes_it() {
     let logs = record_logs();

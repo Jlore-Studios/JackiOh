@@ -85,7 +85,7 @@ async fn bare_app() -> App {
 
 async fn harness() -> Arc<App> {
     let app = bare_app().await;
-    Arc::new(App { db: e2e_store(), device_accounts: DeviceAccounts::new(Checker::Fixture), ..app })
+    Arc::new(App { db: e2e_store(), device_accounts: DeviceAccounts::new(Checker::fixture(None)), ..app })
 }
 
 fn account(user_id: &str) -> &'static E2EAccount {

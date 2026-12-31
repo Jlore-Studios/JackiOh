@@ -20,7 +20,7 @@ pub const OUR_HOST: &str = "play.jackioh.test";
 /// `app` with the end-to-end check, so a paused clock never waits on a socket.
 pub fn with_fixture_check(app: Arc<App>) -> Arc<App> {
     let app = Arc::try_unwrap(app).unwrap_or_else(|_| panic!("the test app has no second handle yet"));
-    Arc::new(App { device_accounts: DeviceAccounts::new(Checker::Fixture), ..app })
+    Arc::new(App { device_accounts: DeviceAccounts::new(Checker::fixture(None)), ..app })
 }
 
 /// What the stand-in for `siteverify` was asked, and whether it is up.

@@ -1,4 +1,4 @@
-// Cloudflare's check in a spec (R10423000): no spec reaches Cloudflare, so its script is answered with a stand-in that
+// Cloudflare's check in a spec (R10423000): only spec 71 reaches Cloudflare, so its script is answered with a stand-in that
 // draws a box of the widget's size and, unless `never`, hands out the one token the `E2E=1` server passes.
 
 import { TURNSTILE_SCRIPT_URL } from "../../apps/web/src/auth/turnstile.ts";
@@ -6,7 +6,10 @@ import { TURNSTILE_PASS, TURNSTILE_SITE_KEY, apiUrl, bearerHeaders, type E2EAcco
 
 export { TURNSTILE_PASS, TURNSTILE_SITE_KEY };
 
-/** The stand-in's script. It refuses a site key that is not the server's fixture, as Cloudflare would. */
+/** What the server names: its fixture, or the key Cloudflare publishes for tests, with which CI starts it (README.md, Guest play). */
+const SERVER_SITE_KEYS = [TURNSTILE_SITE_KEY, "1x00000000000000000000AA"];
+
+/** The stand-in's script. It refuses a site key that is not the server's, as Cloudflare would. */
 function script(answer: "pass" | "never"): string {
   return `window.turnstile = {
     render(parent, options) {
@@ -14,7 +17,7 @@ function script(answer: "pass" | "never"): string {
       box.dataset.turnstile = options.sitekey;
       box.style.cssText = "width:300px;height:65px;max-width:100%";
       parent.append(box);
-      if (options.sitekey !== ${JSON.stringify(TURNSTILE_SITE_KEY)}) setTimeout(() => options["error-callback"](), 0);
+      if (!${JSON.stringify(SERVER_SITE_KEYS)}.includes(options.sitekey)) setTimeout(() => options["error-callback"](), 0);
       else if (${JSON.stringify(answer)} === "pass") setTimeout(() => options.callback(${JSON.stringify(TURNSTILE_PASS)}), 0);
       return "widget";
     },
