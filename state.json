@@ -73193,7 +73193,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-12-31T07:44:20Z",
     "last_area": "rules",
     "last_run": "2026-12-31T07:18:06Z",
     "provider": null,
