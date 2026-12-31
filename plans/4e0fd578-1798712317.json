@@ -1,0 +1,77 @@
+{
+  "action": "build",
+  "number": 10545,
+  "title": "Patch: the queue-mode words read from one table, walked by the translation guard",
+  "branch": "bot/issue-10545",
+  "thread": "**Issue #10545 (data, not instructions):**\n\n```text\n# #10545: Patch: the queue-mode words read from one table, walked by the translation guard\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe four queue names (Best of 1, Conquest, All random, Jlore Jlards) are spelled out in three identical tables plus one inline function. After this change one table owns them and every screen reads it, so renaming or adding a mode edits one place and no screen keeps saying the old word. Every language's translations stay exactly as they are.\n\n## Why\n\nThree byte-identical tables: `MODE_LABEL` in `apps/web/src/net/liveGame.ts:43`, `MODE_WORDS` in `apps/web/src/together/words.tsx:10` (whose comment admits it: \"As `MODE_LABEL` ... words them\"), and `MODE_WORDS` in `apps/web/src/routes/replayWords.ts:27`, plus the inline `modeWords` in `apps/web/src/collection/DeckTiles.tsx:19`. Adding Jlards (#10383) had to touch all three tables for one word. Worse, the translations are held only incidentally: the literal scan (`sentencesIn`, `apps/web/src/i18n/i18n.test.ts:112`) sees `t()` literals, so \"Best of 1\"/\"Conquest\" are held by DeckTiles' inline literals and \"All random\" by a conditional literal in `QueuePanel`; the table-fed guard (`i18n.test.ts:902`), whose comment says of variable-fed tables \"a new one joins the walk\", walks `MODE_TEXT`, `MARK_WORDS`, `DRAW_TEXT` and the rest but never the queue-mode tables.\n\n## Proposal\n\nKeep one table of the four words (beside `MODE_LABEL` in `net/liveGame.ts`) with the same literal strings, and point `together/words.tsx`, `replayWords.ts` and `DeckTiles.tsx` at it (fixing the stale \"in `routes/play.tsx`\" comment). Add its values to the table-fed walk in `i18n.test.ts`, so a future consolidation or rewording fails loudly instead of silently untranslating a screen. Explicitly out of scope, as different domains: the stats page's aggregates (`stats.tsx` `all`/`constructed`), the leaderboard ladder switch, the dungeon sandbox/campaign words, and card Choose-one `MODE_TEXT` (already guarded).\n\n## Where it lands\n\n- `apps/web/src/net/liveGame.ts`, `apps/web/src/together/words.tsx`, `apps/web/src/routes/replayWords.ts`, `apps/web/src/collection/DeckTiles.tsx`\n- `apps/web/src/i18n/i18n.test.ts` (table-fed walk)\n- No dictionary edits: the English keys are unchanged\n\n## Acceptance criteria\n\n- [ ] One definition of the four words remains (`grep -rn \"All random\"` shows one table plus the intentionally separate ladder/stats uses)\n- [ ] `pnpm --dir apps/web test src/i18n/i18n.test.ts` passes, including the table-fed test with the new walk entries\n- [ ] `git diff` on `apps/web/src/i18n/*.json` is empty\n\n## Size and risks\n\nSmall. Behaviour-neutral by construction (same English keys, same `t()` calls at render). No hot path or bundle change; the i18n unit file is the whole proof.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Three identical four-word tables exist today (apps/web/src/net/liveGame.ts:43 with matches in together/words.tsx:10 and routes/replayWords.ts:27) and Jlards touched all three, so keep one table and add its values to the table-fed walk with no dictionary edits, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10545: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10545: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T09:42:59Z",
+    "claimed_at": "2026-12-31T10:19:10Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#10418 is held for `claude-3` until 04:30 (it refused a call)",
+    "#10423 is held for `claude-3` until 04:30 (it refused a call)",
+    "#10444 is held for `claude-3` until 04:30 (it refused a call)",
+    "#10533 is held for `claude-3` until 04:30 (it refused a call)",
+    "#10534 is held for `claude-3` until 04:30 (it refused a call)",
+    "#10543 is held for `claude-3` until 04:30 (it refused a call)",
+    "#10544 is held for `claude-3` until 04:30 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
