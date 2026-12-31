@@ -9502,10 +9502,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-4",
         "rejections": [],
         "reviews": [],
-        "sha": "972fa481454670653168c78f624f6af72604bc1d",
+        "sha": "84dd181b5b45150375434210c62eac845121ca23",
         "tiers": {}
       }
     },
