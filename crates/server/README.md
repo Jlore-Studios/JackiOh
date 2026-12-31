@@ -2009,6 +2009,10 @@ id; `battlegrounds_published_stats`, a row a patch, what the public route shows 
 Migration 0141 (R9983016, #9983) retires every generated puzzle made before generator version 9 as 0138 did those before
 version 8, so the pool fills again with ones that do not repeat the same few cards.
 
+Migration 0150 adds `kept_bans`: fingerprints of the Jlore ID and the address of a banned player who deleted their
+account, by which the ban finds them again for `BAN_KEPT_DAYS` (R10222009, `db::kept_bans`, logged as
+`kept_bans.purged` once deleted). Server-only.
+
 Migration 0148 adds device accounts (R10417000): `profiles.kind` takes `device`; `device_accounts` holds each one's
 key as a SHA-256 and its last use, by which the hourly `api::retention::purge_device_accounts` deletes it unless it is
 in a game (R10417004, logged as `device_accounts.purged`); and `app.assign_default_username` names one `Guest#n`, by
