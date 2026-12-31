@@ -43018,12 +43018,14 @@
     "what": "build #10502 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-31T04:35:24Z",
+    "at": "2026-12-31T04:44:56Z",
     "notes": [
-      "delivered review #10503 on claude-6 (run 52901526553): approved",
-      "started review #10504 on claude-6 (run 52902664000)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-31T05:30:00Z; `claude-7` 5-hour usage is 59%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-31T06:30:00Z; it can start a build or a plan again in 1h 51m; `claude-8` 5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T07:30:00Z; it can start a build or a plan again in 1h 51m; `claude-1` is busy; `claude-4` 5-hour usage is 54%, too close to its 50% cap outside its hours to start a long run (it starts under 40%); it resets at 2026-12-31T04:50:00Z; it can start a build or a plan again in 11m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "#10503: closed, so `bot:merging` is off"
+      "delivered review #10508 on claude-6 (run 52903161094): reviewed",
+      "delivered review #10494 on muse-4 (run 52901216017): approved",
+      "started revise #10508 on claude-6 (run 52903896863)",
+      "started build #10502 on muse-4 (run 52903992445)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-31T05:30:00Z; `claude-7` 5-hour usage is 59%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-31T06:30:00Z; it can start a build or a plan again in 1h 40m; `claude-8` 5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T07:30:00Z; it can start a build or a plan again in 1h 40m; `claude-1` is busy; `claude-4` 5-hour usage is 54%, too close to its 50% cap outside its hours to start a long run (it starts under 40%); it resets at 2026-12-31T04:50:00Z; it can start a build or a plan again in now; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43740,7 +43742,7 @@
     "52903896863": "2026-12-31T04:48:17Z",
     "52903992445": "2026-12-31T04:49:07Z"
   },
-  "loop_tick": "2026-12-31T04:35:24Z",
+  "loop_tick": "2026-12-31T04:44:56Z",
   "machine_disk": {
     "issue": null,
     "reading": {
