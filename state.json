@@ -71880,20 +71880,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10556": {
-        "at": "2026-12-31T11:29:29Z",
-        "why": "Both badges render absolute Round N (HeroSeat.tsx:41 and FightStrip.tsx:38) while bgIcons.tsx:227 keeps the relative count, so one shared countdown unifies them."
-      },
-      "10557": {
-        "at": "2026-12-31T11:29:35Z",
-        "why": "Finale.tsx:194 shows signed \u2212N while FightResult.tsx:95 shows bare N under the same Damage label, so one shared count unifies the watched and skipped tellings."
-      },
-      "10558": {
-        "at": "2026-12-31T11:29:40Z",
-        "why": "Standings.tsx:66 clamps the bar to 100% while heroState.ts:15 lets readHealth exceed maximum, so an over-full marker makes the bar agree with the number."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-30T12:18:31Z",
       "2026-12-30T13:12:50Z",
@@ -71942,7 +71929,10 @@
       "2026-12-31T09:35:09Z",
       "2026-12-31T09:42:46Z",
       "2026-12-31T09:42:46Z",
-      "2026-12-31T09:42:46Z"
+      "2026-12-31T09:42:46Z",
+      "2026-12-31T11:29:42Z",
+      "2026-12-31T11:29:42Z",
+      "2026-12-31T11:29:42Z"
     ],
     "decided": [
       {
