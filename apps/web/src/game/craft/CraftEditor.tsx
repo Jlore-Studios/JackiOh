@@ -31,6 +31,7 @@ import { linesWord, pointsWord } from "../countWords.ts";
 import { testid } from "../contract.ts";
 import { useFaceModel } from "../faces.ts";
 import { queryList } from "../mediaQuery.ts";
+import { PromptCountdown } from "../PromptCountdown.tsx";
 import { useKept } from "../useKept.ts";
 
 import {
@@ -143,7 +144,12 @@ function sameCraftDef(kept: CardDef, next: CardDef): boolean {
   return JSON.stringify(kept) === JSON.stringify(next);
 }
 
-export function CraftEditor(props: { pending: PendingPromptView; onAction: (body: ActionBody) => void }) {
+export function CraftEditor(props: {
+  pending: PendingPromptView;
+  onAction: (body: ActionBody) => void;
+  /** As `Prompt`'s. */
+  promptEndsAt?: number | null | undefined;
+}) {
   useLocale();
   const mode = props.pending.craftMode;
   const frame = frameOf(mode);
@@ -390,6 +396,7 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
       >
         <header className="craft-head">
           <p className="prompt-title">{title}</p>
+          <PromptCountdown endsAt={props.promptEndsAt} />
           <p className="craft-meters">
             <span data-testid="craft-points" data-over={preview.points > preview.pointsBudget}>
               {t("{points}/{budget} pts", { points: formatNumber(preview.points), budget: formatNumber(preview.pointsBudget) })}

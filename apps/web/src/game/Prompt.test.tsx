@@ -7,7 +7,7 @@
 import { CATALOG } from "@jackioh/cards";
 import { KY_COMPETITION_SECONDS, MAX_MANA } from "@jackioh/engine/config";
 import type { ActionBody, CraftRecipe, PendingOption, PendingView, PlayerView } from "@jackioh/shared";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CHINESE } from "../cards/chinese.ts";
@@ -2054,6 +2054,33 @@ describe("the engine prompt's countdown", () => {
       );
       expect(screen.getByTestId("prompt-modal")).toHaveAttribute("data-board-pick", "true");
       expect(screen.getByTestId("prompt-countdown")).toHaveTextContent(formatClock(LEFT_MS - 2_000));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ["craft", pendingFor("craft", [], { budget: 2 })],
+    ["market", pendingFor("market", [{ key: "none", label: "Leave" }], { budget: 5 })],
+    [
+      "target",
+      pendingFor("target", [{ key: "instance:e1", label: "Enemy unit", instanceId: "e1" }], { prompt: "Place a Plague Counter on a permanent" }),
+    ],
+  ])("prompt countdown shows in the %s prompt that draws its own dialog", (kind, pending) => {
+    try {
+      vi.useFakeTimers({ toFake: ["Date", "performance", "setInterval", "clearInterval"] });
+      const view = viewWith({ pending });
+      const { rerender } = render(<Prompt view={view} promptEndsAt={performance.now() + LEFT_MS} onAction={vi.fn()} />);
+      const modal = screen.getByTestId("prompt-modal");
+      expect(modal).toHaveAttribute("data-prompt-kind", kind);
+      expect(modal.getAttribute("data-board-only")).toBe(kind === "target" ? "true" : null);
+      expect(within(modal).getByTestId("prompt-countdown")).toHaveTextContent(formatClock(LEFT_MS));
+      act(() => {
+        vi.advanceTimersByTime(1_000);
+      });
+      expect(within(modal).getByTestId("prompt-countdown")).toHaveTextContent(formatClock(LEFT_MS - 1_000));
+      rerender(<Prompt view={view} promptEndsAt={null} onAction={vi.fn()} />);
+      expect(screen.queryByTestId("prompt-countdown")).toBeNull();
     } finally {
       vi.useRealTimers();
     }

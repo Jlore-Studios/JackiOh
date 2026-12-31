@@ -98,10 +98,9 @@ import {
   type CardLookup,
 } from "./catalog.ts";
 import { CraftEditor } from "./craft/CraftEditor.tsx";
-import { defaultMonotonic, formatClock } from "./Clock.tsx";
 import { closeSequence, useSequenceSecondsLeft } from "./sequenceClock.ts";
-import { useVisibleNow } from "./visibleNow.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
+import { PromptCountdown } from "./PromptCountdown.tsx";
 import { faceModelIn, liveFace, sameFaceInfo, useLiveFace } from "./faces.ts";
 import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
@@ -135,7 +134,7 @@ export type PromptProps = {
   interaction?: Interaction;
   legal?: readonly ActionBody[];
   onAction: (body: ActionBody) => void;
-  /** When the open prompt's clock (R79) runs out, on this tab's monotonic clock: its countdown, while one runs. */
+  /** When the clock the open prompt is under (R79) runs out, on this tab's monotonic clock: its dialog's countdown. */
   promptEndsAt?: number | null;
   onInteraction?: (next: Interaction) => void;
   /**
@@ -1068,26 +1067,6 @@ function SequenceCountdown(props: { choiceId: string; streak: number }) {
   );
 }
 
-/**
- * An open engine prompt's own countdown (R79, R439), on the monotonic clock as the match clock is, never
- * the wall clock. Shown while a prompt deadline runs, except on the mulligan (R268) and beside the
- * sequence's own countdown (R1563006). Presentation only (CLAUDE.md rule 7).
- */
-function PromptCountdown(props: { endsAt: number }) {
-  useLocale();
-  // For its repaint alone: the wall-clock time it returns is not the server's.
-  useVisibleNow(1000);
-  const left = Math.max(0, props.endsAt - defaultMonotonic());
-  return (
-    <p className="prompt-clock" data-testid="prompt-countdown" role="timer" aria-label={t("Time left")}>
-      <span className="prompt-clock__label" aria-hidden="true">
-        {t("Time left")}
-      </span>{" "}
-      {formatClock(left)}
-    </p>
-  );
-}
-
 function isFlagged(item: PickerItem): boolean {
   return item.chinese === true || item.card?.chinese === true;
 }
@@ -1398,6 +1377,7 @@ function BoardOnlyPrompt(props: {
   pending: Extract<PendingView, { forYou: true }>;
   boardTestids: readonly string[];
   animating: string | undefined;
+  promptEndsAt: number | null | undefined;
 }) {
   const title = t(props.pending.prompt);
   return (
@@ -1414,6 +1394,7 @@ function BoardOnlyPrompt(props: {
         aria-modal="true"
         aria-label={title}
       >
+        <PromptCountdown endsAt={props.promptEndsAt} />
         <p className="prompt-title">{title}</p>
         <p className="prompt-board-note">{t("Tap a highlighted target on the board.")}</p>
       </div>
@@ -1515,7 +1496,7 @@ export function PromptModal(props: {
   view: PlayerView;
   /** Which route opened it: an engine prompt (`view.pending`) or a play still being built (R81). */
   source: "engine" | "play";
-  /** When the open prompt's clock (R79) runs out, on this tab's monotonic clock: its countdown, while one runs. */
+  /** When the clock the open prompt is under (R79) runs out, on this tab's monotonic clock: its dialog's countdown. */
   promptEndsAt?: number | null;
   /** A line under the count: the mulligan's word on whether the opponent has answered (R265). */
   status?: ReactNode;
@@ -1588,11 +1569,10 @@ export function PromptModal(props: {
   const bare = isCardLayout(picker) && !folded && !readOnly && picker.worded !== true;
   /** One tap answers: no Confirm. A pick that may answer with nothing (`min` 0) keeps Confirm for that. */
   const oneTap = isCardLayout(picker) && picker.immediate && picker.min >= 1;
+  // The mulligan (R268) and a sequence's question (R1563006) show their own countdowns.
   const promptCountdown =
     props.source === "engine" &&
     !readOnly &&
-    props.promptEndsAt !== undefined &&
-    props.promptEndsAt !== null &&
     picker.chrome !== "mulligan" &&
     !(sequenceClock && picker.streak !== undefined && picker.sequenceChoice !== undefined) ? (
       <PromptCountdown endsAt={props.promptEndsAt} />
@@ -2339,7 +2319,7 @@ export default function Prompt(props: PromptProps) {
     if (pending.kind === "craft") {
       return (
         <MatchCardsProvider view={props.view}>
-          <CraftEditor key={pending.choiceId} pending={pending} onAction={props.onAction} />
+          <CraftEditor key={pending.choiceId} pending={pending} promptEndsAt={props.promptEndsAt} onAction={props.onAction} />
         </MatchCardsProvider>
       );
     }
@@ -2353,13 +2333,22 @@ export default function Prompt(props: PromptProps) {
             pending={pending}
             legal={props.legal ?? []}
             onAction={props.onAction}
+            promptEndsAt={props.promptEndsAt}
             {...(props.animating === undefined ? {} : { animating: props.animating })}
           />
         </MatchCardsProvider>
       );
     }
     if (isPlaguePlacementPrompt(pending)) {
-      return <BoardOnlyPrompt key={pending.choiceId} pending={pending} boardTestids={boardTestids} animating={props.animating} />;
+      return (
+        <BoardOnlyPrompt
+          key={pending.choiceId}
+          pending={pending}
+          boardTestids={boardTestids}
+          animating={props.animating}
+          promptEndsAt={props.promptEndsAt}
+        />
+      );
     }
     return (
       <MatchCardsProvider view={props.view}>

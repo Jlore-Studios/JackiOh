@@ -83,9 +83,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* An open engine prompt's own countdown (R79, R439): the dialog's header row, dim with tabular digits. */
-.prompt > .prompt-clock {
+/* The time left on an open engine prompt (R79), dim with tabular digits: the panel's first row, or in the
+   craft editor's and the market's own header. */
+.prompt .prompt-clock {
   margin: 0;
+  max-width: none;
   color: var(--text-dim);
   font-size: var(--type-xs);
   font-variant-numeric: tabular-nums;
@@ -107,7 +109,6 @@
    in the middle. The panel is the title's measure, and the title is the brightest line in it. */
 .prompt > .prompt-title,
 .prompt > .prompt-count,
-.prompt > .prompt-clock,
 .prompt > .prompt-sub,
 .prompt > .prompt-board-note {
   max-width: none;

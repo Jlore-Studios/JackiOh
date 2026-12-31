@@ -231,7 +231,7 @@ export type GameProps = {
   endTurnLabel?: string;
   /** R3727003: false on a daily game's board: its question sequence shows no 60-second countdown; absent, shown (R1563006). */
   sequenceClock?: boolean;
-  /** When the open prompt's clock (R79) runs out, on this tab's monotonic clock: its dialog countdown, while one runs. */
+  /** When the clock the open prompt is under (R79) runs out, on this tab's monotonic clock: its dialog's countdown. */
   promptEndsAt?: number | null;
   /** #3727: why the game ended in the route's words, already translated, over the engine reason's (a daily game's "Lost on time"). */
   resultReason?: string;
