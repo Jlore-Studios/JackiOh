@@ -16985,17 +16985,18 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-31T12:07:20Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52961921615",
+      "run_id": "pending:ac572c82-1798721280",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1915,
-      "started_at": "2026-12-31T12:08:51Z",
+      "started_at": "2026-12-31T12:48:35Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -46418,9 +46419,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T12:47:45Z",
+    "at": "2026-12-31T12:48:35Z",
     "url": "",
-    "what": "review #10540 on claude-8"
+    "what": "spot-check #10551 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-31T12:30:45Z",
@@ -72851,7 +72852,15 @@
         "n": 1915,
         "pr": 10551,
         "queued_at": "2026-12-31T12:47:01Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:ac572c82-1798721280",
         "sha": "8a5ed6ee32d2e84c702d1f47e03a4ca85bca416f",
+        "started_at": "2026-12-31T12:48:35Z",
         "status": "queued",
         "title": "Patch: a Battlegrounds lobby invite is refused while the friend cannot play, as a challenge is",
         "tries": 0
