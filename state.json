@@ -17128,6 +17128,8 @@
       }
     },
     "10554": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T09:57:52Z",
@@ -17141,8 +17143,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: golden check pins a Jlards game\"} -->\n- This finishes the plan's implementation (written by the previous run, verified by this one against the merged tree): `golden check` now folds a fifteenth pinned fixture, a recorded Jlards game, beside the other fourteen.\n- What changed: `golden record --jlards-seed K` plays the Jlards wave's seed through the gate's setup and streams (no set preview) into a one-line `tests/fixtures/jlards-golden.json`; `check_jlards()` replays it step by step to `JLARDS_HASH` (seed 27, ends on `valor`) and refuses a record without the\u2026\n- How I proved it (all on the merged tree, all green):\n- - `cargo test -p jackioh-tools --test golden` \u2014 31 passed, including the renamed fifteen-fixture test, byte-for-byte record regeneration, the doctored-hash test naming seed/step/hash/action, and the flag-conflict test\n- - `cargo test -p jackioh-tools --bin jackioh golden::` \u2014 48 passed, including the pinned-hash replay, doctored-hash/missing-key refusals, and the every-pool-rotated test extended to `check_jlards`\n- - `cargo test -p jackioh-scans` \u2014 214 passed, including `every_gate_shape_holds_a_golden_fixture` and the gap-finder test; full `cargo test -p jackioh-tools` \u2014 every suite ok\n- - `cargo fmt --check`, `clippy -p jackioh-tools` and `-p jackioh-scans` (`-D warnings`), `spec check` (4855 rulings, 10852 proofs), `catalog check`, `patches check`, `comments check` (11 under ceilings) \u2014 all clean; `git diff` on fixtures shows only `jlards-golden.json` and `hashes.rs`\n- Decisions I made: none new \u2014 I accepted the plan's choices (seed 27 from the 1..=240 rotation search, shape-fixture wiring, no preview, `jlards` in the undrawn-shapes constant) because each fit the spec's intent and the tests confirm them. I rejected re-searching the seed or reshaping the wiring si\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10521 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10521/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10521,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T11:04:28Z",
         "from_run": "52943836138",
         "gates": [
           {
@@ -17261,7 +17266,14 @@
         "source": "build",
         "until": "2026-12-31T11:30:08Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-31T11:00:08Z",
+      "run_id": "pending:e4ac1ac3-1798715033",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T11:04:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45734,9 +45746,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T11:03:38Z",
+    "at": "2026-12-31T11:04:28Z",
     "url": "",
-    "what": "review #10553 on muse-2"
+    "what": "review #10554 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-31T10:35:54Z",
