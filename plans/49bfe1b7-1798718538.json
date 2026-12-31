@@ -1,0 +1,79 @@
+{
+  "action": "build",
+  "number": 10559,
+  "title": "Patch: the fuzz holds Two-Man pairs to their shape",
+  "branch": "bot/issue-10559",
+  "thread": "**Issue #10559 (data, not instructions):**\n\n```text\n# #10559: Patch: the fuzz holds Two-Man pairs to their shape\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo-Man lets two units share one zone with both acting, and the fuzz already replays thousands of games without ever judging whether a pair on the board is well formed. Once built, the same sampled-state check that censuses piles also fails a game whose pair broke: a rear left behind without its front, a flag stuck on a pile top, a covered pair that comes back wrong, or a pair member grown to multi-zone size. Any mode that deals the two cards, duel, dungeon, assault or Jlards, gets the guard for free.\n\n## Why\n\nTwo-Man (issue #10343, merged as #10446) cites R10343020 across the zone, damage, trigger, view and state-check paths (`zones.rs`, `damage.rs`, `triggers.rs`, `view_for.rs`, `state_check.rs`, `board_history.rs`, `layers.rs`, `giga.rs`), so one rule change made all of those paths newly reachable at once. The standing cover is thin: `crates/engine/tests/rules/two_man.rs` holds 11 tests over 339 lines for six rulings, and the monitor judges pair shape nowhere, its only three pair-machinery lines serve other checks (including the census at `testkit/invariants.rs:5754` and the dormant exclusion at `5797`). The bug class is already here, each found by reading: open #10533 (an attack can name the rear) and open #10534 (a Nerf can strip the pair flag). The subtler paths, removal (`zones.rs:1322-1328`), uncovering (`zones.rs:1400-1418`), restore (`zones.rs:353-371`) and lane covering (`giga.rs:157-179`), have no standing guard at all.\n\n## Proposal\n\nAdd a read-only pair-shape findings function in `crates/engine/src/testkit/invariants.rs`, judged on the same sampled states as I8, that reports: a flagged card outside its zone pile's leading flagged run beneath the top (`rears_among`); a pile top carrying a stale flag; a rear whose `front_of`/`taker_of` is not its pile top, or a taker that is neither a standing Unit nor the no-one a Smoke front owes (R10343021, R10343023); a flagged card of multi-zone size. Add proving tests in `crates/engine/tests/rules/two_man.rs`: formed, covered and restored pairs stay clean, and each rule broken on purpose names its finding. No behavior change, so no ruling and no spec edit.\n\n## Where it lands\n\n`crates/engine/src/testkit/invariants.rs` (one findings function plus its hook into the sampled-state checks) and `crates/engine/tests/rules/two_man.rs` (proving tests). No spec note changes.\n\n## Acceptance criteria\n\n- [ ] A game with a well-formed pair, joined left and right, covered by a Stack pile, and restored from a kept board, reports no pair finding on any sampled state.\n- [ ] Each of the four shape rules broken on purpose (rear without front, flag on a pile top, taker mismatch, flagged multi-zone card) reports its finding by name.\n- [ ] `cargo test -p jackioh-engine --features testkit` and the rules suites stay green with no game result changed.\n- [ ] The change adds no I-number collision and cites the rulings it judges in comments.\n\n## Size and risks\n\nHard, about the size of #10523 (one invariant plus proving tests). It slows the fuzz waves only: it lives in testkit behind the existing sampling stride, off the gather, server and client paths, and the plan measures wave time before and after against the I8 precedent of about 1% at stride 100 (`testkit/invariants.rs:153-155}). It touches none of the speed already won (gather skips, card history).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Two-Man rule change is real and wide (R10343020 cited in zones.rs:241, damage.rs:587, giga.rs:163), the monitor has no pair-shape check with rears_among used only for census (invariants.rs:5754), and open #10533/#10534 show the bug class is already here, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-4"
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10559: needs a plan; `claude-7` (claude, `opus`, strong) plans it in a lane of `claude-7` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10559: handed off from its owner `muse-4` (its owner `muse-4` has no strong seat, which it needs); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `opus`, strong); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-31T12:00:08Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-4",
+    "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1 Engine rules (crates/engine/src/): change adds pair-shape judge in crates/engine/src/testkit/invariants.rs over Two-Man zone/damage/trigger paths\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10559 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10559/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #10559\n\nEvery night-bot run on #10559, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-31 12:01 UTC \u00b7 build #10559 \u00b7 `muse-4` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52959967530) on `muse-4` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard, which needs a stronger model than this run's to plan it\nModel calls: 1, 0.4 model minutes.\nIts work ended at `85b27fd76a53` on `bot/issue-10559`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 11:58 | start | from `origin/main` |  | at `85b27fd76a53` |\n| 2 | 11:58 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.4 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-31T11:47:33Z",
+    "claimed_at": "2026-12-31T12:03:09Z",
+    "previous_provider": "muse-4",
+    "handed_off": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
