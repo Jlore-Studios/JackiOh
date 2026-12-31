@@ -1,0 +1,72 @@
+{
+  "action": "build",
+  "number": 10558,
+  "title": "Patch: an overhealed Battlegrounds hero's bar admits it is over full",
+  "branch": "bot/issue-10558",
+  "thread": "**Issue #10558 (data, not instructions):**\n\n```text\n# #10558: Patch: an overhealed Battlegrounds hero's bar admits it is over full\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nIn the Battlegrounds standings, a hero healed past its starting Health shows a completely full bar \u2014 exactly like a hero that never took a scratch \u2014 while the number beside it reads above the maximum. After this change the bar visibly marks the overheal (for example a full bar with a distinct over-full cap or tone) so the bar and the number agree again.\n\n## Why\n`share()` ([Standings.tsx](/home/runner/work/_temp/work/suggest/apps/web/src/battlegrounds/Standings.tsx), lines 65\u201366) clamps the bar at 100% of starting Health, and its own comment admits gains \u201cpast its first Health\u201d exist. The number beside the bar ([Standings.tsx](/home/runner/work/_temp/work/suggest/apps/web/src/battlegrounds/Standings.tsx), lines 106\u2013109) uses `readHealth`, which only floors at zero ([heroState.ts](/home/runner/work/_temp/work/suggest/apps/web/src/battlegrounds/heroState.ts), line 15) \u2014 so an overhealed hero draws a full bar next to an above-maximum number, and the bar stops distinguishing \u201cfull\u201d from \u201cover full\u201d. No open issue covers the standings bar (#10318 covers the Armor mark, #10444 the portrait keyword marks, neither the Health fill).\n\n## Proposal\nKeep the number exact and give the bar an over-full state: when health exceeds starting Health, render the bar full plus a distinct, non-colour-only over-full marker (cap/tick with a text-equivalent `data-` attribute the existing tests can pin), reusing the current fill elements. Cover it with a standings unit test (normal, full, overhealed, empty/out).\n\n## Where it lands\n- `apps/web/src/battlegrounds/Standings.tsx` (`share` call sites and the bar markup)\n- `apps/web/src/battlegrounds/standings.css` (over-full marker styling)\n- `apps/web/src/battlegrounds/standings`-adjacent unit tests\n\n## Acceptance criteria\n- [ ] A hero at starting Health and an overhealed hero are visually distinguishable in the standings\n- [ ] The numeric Health still reads the exact (above-maximum) value\n- [ ] A hero at 0/out still reads as before; placed (finished) seats are untouched\n- [ ] Touched `apps/web` test files pass\n\n## Size and risks\nSmall: one component plus one stylesheet, unit tests only. No data-shape, view or engine change; no new queries, timers or repaints, so no measured perf win is spent.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Standings.tsx:66 clamps the bar to 100% while heroState.ts:15 lets readHealth exceed maximum, so an over-full marker makes the bar agree with the number, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10558: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10558: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T11:30:04Z",
+    "claimed_at": "2026-12-31T11:53:34Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#10556: not built yet, waits behind #10327, #10328, #10340, #10367, #10379 (being built now), #10448 and #10530, which edit the same files (`apps/web/src/i18n/ja.json`, `apps/web/src/i18n/fr.json`, `apps/web/src/battlegrounds/screens.test.tsx` and 6 more), until 07:53 at most",
+    "#10557: not built yet, waits behind #10327, #10328, #10340, #10367, #10448, #10507 and #10530, which edit the same files (`apps/web/README.md`), until 07:53 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
