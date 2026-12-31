@@ -22653,7 +22653,8 @@
     "10683": {
       "owner": "muse-3",
       "owner_since": "2026-12-31T23:02:17Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10684": {
       "owner": "muse-3",
@@ -77663,13 +77664,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T00:17:00Z",
-        "number": 7129,
-        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T23:26:59Z",
         "number": 7120,
         "title": "Patch: player statistics the device refused to keep say so, with Try again",
@@ -79059,6 +79053,13 @@
         "at": "2026-12-31T23:02:32Z",
         "number": 10682,
         "title": "Patch: the changed-Battlegrounds rotation forges refusals through the fuzz driver",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T23:02:42Z",
+        "number": 10683,
+        "title": "Patch: the failure triage files the changed-Battlegrounds rotation's lobbies",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
