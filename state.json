@@ -21735,6 +21735,13 @@
     "10668": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T22:48:02Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "no hard line holds: server+web reuse the existing BgPuzzle wire types and bg_puzzle_generate/judge call sites rather than a cross-crate design, ~13 files, no engine/AI/migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
