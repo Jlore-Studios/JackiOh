@@ -11179,6 +11179,21 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10507,
+          10448
+        ],
+        "building": [],
+        "ends": "2026-12-31T09:05:58Z",
+        "paths": [
+          "crates/shared/src/host/duel.rs",
+          "crates/shared/tests/duel.rs",
+          "docs/v0.3.0/SURFACE.md",
+          "crates/shared/README.md"
+        ],
+        "since": "2026-12-31T07:05:58Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-31T05:39:10Z",
