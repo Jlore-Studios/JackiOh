@@ -12533,11 +12533,6 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "paused": {
-        "at": "2026-12-31T01:50:10Z",
-        "interrupt": "usage",
-        "provider": "claude-7"
-      },
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-30T22:25:05Z",
