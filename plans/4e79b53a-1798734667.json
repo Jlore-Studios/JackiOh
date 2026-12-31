@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10614,
+  "title": "Patch: one deadline-tick hook behind the Duos round clock, alarm and grace",
+  "branch": "bot/issue-10614",
+  "thread": "**Issue #10614 (data, not instructions):**\n\n```text\n# #10614: Patch: one deadline-tick hook behind the Duos round clock, alarm and grace\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes. Inside `DuosRoute.tsx`, the three hooks that re-read a deadline every N ms and stop at zero \u2014 the round clock's, the round alarm's and the teammate's disconnect grace \u2014 become one hook called three times. Less code running the same ticks.\n\n## Why\n\n`apps/web/src/duos/DuosRoute.tsx` holds three near-identical interval hooks: `useRoundLeft` (re-read every `everyMs`, stop at zero), `useTeammateGraceLeft` (the same body with a different deadline source) and `useRoundAlarmLeft` (the same tick at a different pace inside the warning). Three copies of one pattern in one file, the kind of duplication that makes the next clock tweak land in two of three places.\n\n## Proposal\n\nAdd one `useDeadlineLeft(deadline, everyMs)` hook beside `RoundClock` and call it from all three sites with their current arguments (`DUOS_CLOCK_TICK_MS`, `DUOS_ALARM_TICK_MS`, same deadlines, same stop-at-zero). No threshold, pacing or visibility behavior changes; the `hidden-tab-ticks.test.ts` KEEPS_RUNNING row for the Duos clocks (alarms plan ahead while hidden, R506/R439) stays exactly as it is.\n\n## Where it lands\n\n- `apps/web/src/duos/DuosRoute.tsx` only (hook plus its three call sites)\n- SPEC: R506/R439 (alarm-ahead behavior), R6224000 (urgency on every seat), R8492000 (no clock without the seat); no spec text changes.\n\n## Acceptance criteria\n\n- [ ] Existing Duos clock, alarm and grace tests pass with no expectation changes.\n- [ ] The hidden-tab-ticks table is untouched (same files, same counts).\n- [ ] Tick rates and stop-at-zero behavior are byte-for-byte the current ones (no new interval, none removed).\n\n## Size and risks\n\nSmall behavior-neutral refactor in one file. Risk is churn near alarm timing, contained by the unchanged alarm tests and tick rates; it slows nothing (same intervals, same work per tick).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed the triplication in DuosRoute.tsx:61-106: useRoundLeft, useRoundAlarmLeft and useTeammateGraceLeft tick one deadline to zero, so fold them into one hook with identical paces and update the hidden-tab row from 2 to 1, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10614: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10614: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T16:29:03Z",
+    "claimed_at": "2026-12-31T16:31:37Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10420 skipped: it waits for #10419 to close first",
+    "#10421 skipped: it waits for #10419, #10420 to close first"
+  ]
+}
