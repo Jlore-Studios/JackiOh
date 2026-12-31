@@ -78,6 +78,13 @@ import { lobbyTestid } from "./testids.ts";
 import { coopStartingDeck, rememberCoopPick } from "./coopDeck.ts";
 import "./lobby.css";
 
+const characters = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/** A name's first character as people see it: an emoji is several UTF-16 units, often several code points. */
+function firstCharacter(name: string): string {
+  return characters.segment(name).containing(0)?.segment ?? "?";
+}
+
 /** Unit conversion, not configuration. */
 const MS_PER_SECOND = 1000;
 
@@ -445,7 +452,7 @@ function Seat({
       {...dropProps(busy ? null : dropRole, player?.profileId ?? null, onMove)}
     >
       <span className="lobby-seat__portrait" aria-hidden="true">
-        {player?.username.slice(0, 1) ?? "?"}
+        {firstCharacter(player?.username ?? "")}
       </span>
       <span className="lobby-seat__name">
         <span>{player?.username ?? ""}</span>

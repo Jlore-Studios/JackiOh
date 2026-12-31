@@ -320,6 +320,11 @@ pub const JLORE_SIGNATURE_AGE_SECONDS: i64 = 300;
 pub const JLORE_MESSAGE_KEY_MIN_BYTES: usize = 24;
 /// A question the login leaves unanswered this long is a login that is down.
 pub const JLORE_TIMEOUT_SECONDS: u64 = 8;
+/// R10222007: how long the move waits for Amplify to end one player's sessions, or to count them. Nobody is served
+/// meanwhile, and the player moves either way.
+pub const JLORE_END_SESSIONS_TIMEOUT_SECONDS: u64 = 5;
+/// R10222009: how long a banned player who deleted their account is still known, about five years.
+pub const BAN_KEPT_DAYS: i64 = 5 * 365;
 /// R9324007: how much of a table goes to Amplify's database at a time. Server-only.
 pub const COPY_CHUNK_BYTES: usize = 64 * 1024;
 // ---- Authenticator apps on Amplify (R9324002, R9324003). Server-only. ----

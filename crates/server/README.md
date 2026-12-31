@@ -2011,6 +2011,10 @@ id; `battlegrounds_published_stats`, a row a patch, what the public route shows 
 Migration 0141 (R9983016, #9983) retires every generated puzzle made before generator version 9 as 0138 did those before
 version 8, so the pool fills again with ones that do not repeat the same few cards.
 
+Migration 0150 adds `kept_bans`: fingerprints of the Jlore ID and the address of a banned player who deleted their
+account, by which the ban finds them again for `BAN_KEPT_DAYS` (R10222009, `db::kept_bans`, logged as
+`kept_bans.purged` once deleted). Server-only.
+
 Migration 0149 adds `guest_places` (R10639000): the keyed hash of the network of each visitor in a game, which
 `seats::admit_visitors` writes as they sit down and the reaper's `seats::try_reconcile` deletes once they are out.
 Server-only.

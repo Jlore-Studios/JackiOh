@@ -29,7 +29,7 @@ pub struct Moved {
     pub no_way_in: Vec<String>,
     /// Players whose ways to sign in belong to two people at the login, or whose person has another player here.
     pub two_accounts: Vec<String>,
-    /// Players who moved, and whose old sessions Amplify did not end.
+    /// Players who moved in this start, and whose old sessions Amplify did not end, or does not say it did.
     pub still_signed_in: Vec<String>,
 }
 
@@ -118,8 +118,11 @@ pub async fn run() -> anyhow::Result<Option<Moved>> {
     pool.close().await;
     let moved = moved?;
     println!(
-        "jlore: {} players moved, these still signed in from before: {:?}; these stay: no way in at the login {:?}, two accounts there {:?}",
-        moved.moved, moved.still_signed_in, moved.no_way_in, moved.two_accounts
+        "jlore: the move is done: {} players moved, {} of them perhaps still signed in from before; these stay: no way in at the login {:?}, two accounts there {:?}",
+        moved.moved,
+        moved.still_signed_in.len(),
+        moved.no_way_in,
+        moved.two_accounts
     );
     Ok(Some(moved))
 }
@@ -284,7 +287,7 @@ pub async fn move_players(
             .await
             .map_err(|problem| stopped(&problem))?;
         // No reason to stop: the login shuts out an old session as it does any other (R10222008).
-        let kept = admin.end_sessions(&player.auth_id).await.is_err();
+        let sessions = admin.end_sessions(&player.auth_id).await;
         // Last, so that a player this stops at is found again.
         // Twice, for somebody who signs in just before the first.
         let mut given = Err(String::new());
@@ -308,7 +311,13 @@ pub async fn move_players(
             })
             .await?;
         done.moved += 1;
-        if kept {
+        // Now, since a start that stops at a later player finds this one moved and would not say it again.
+        let left = match &sessions {
+            Ok(left) => left.to_string(),
+            Err(problem) => format!("unknown ({problem})"),
+        };
+        println!("jlore: player {user_id} moved; sessions left from before: {left}");
+        if sessions != Ok(0) {
             done.still_signed_in.push(user_id.clone());
         }
     }
