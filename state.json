@@ -20621,7 +20621,8 @@
     "10635": {
       "owner": "muse-4",
       "owner_since": "2026-12-31T17:37:44Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8286": {
       "action": "build",
@@ -75565,13 +75566,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T23:26:59Z",
-        "number": 7120,
-        "title": "Patch: player statistics the device refused to keep say so, with Try again",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T19:11:35Z",
         "number": 7081,
         "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
@@ -76961,6 +76955,13 @@
         "at": "2026-12-31T17:38:00Z",
         "number": 10634,
         "title": "Patch: jlards-sim records each decision's reason, action and search stats",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T17:38:08Z",
+        "number": 10635,
+        "title": "Patch: the changed-Jlards fuzz rotation plays its holding seeds with the AI",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
