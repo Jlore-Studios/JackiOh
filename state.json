@@ -14452,6 +14452,13 @@
     "10506": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T05:00:49Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard-item rule holds: the change is client diagnostic wording, not engine rules, AI, cross-crate design, a migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "handoff": {
