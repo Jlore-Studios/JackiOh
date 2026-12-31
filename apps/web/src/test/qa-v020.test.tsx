@@ -283,7 +283,7 @@ describe("QA v0.2.0, Global Cosmetic", () => {
     beats.length = 0;
     at.ms = 0;
     const theirs = render(clock("p2"));
-    expect(screen.getByTestId("clock-opponent")).toHaveTextContent("Their turn");
+    expect(screen.getByTestId("clock-opponent")).toHaveTextContent("Opponent's turn");
     expect(screen.queryByTestId("turn-clock-fuse")).toBeNull();
     for (const ms of [200, 400, 1000]) {
       at.ms = ms;

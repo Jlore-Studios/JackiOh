@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { inLanguage, t } from "../i18n/i18n.ts";
+import zhCN from "../i18n/zh-CN.json";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
-import { budgetWord, cardsWord, pileLabelWord } from "./countWords.ts";
+import { budgetWord, cardsWord, pileLabelWord, turnEndsWord } from "./countWords.ts";
 
 describe("cardsWord (#7903)", () => {
   it("is singular for one and plural for the rest", () => {
@@ -28,6 +29,21 @@ describe("cardsWord (#7903)", () => {
     } finally {
       restore();
     }
+  });
+});
+
+describe("turnEndsWord", () => {
+  it("names the side whose turn runs out, in English", () => {
+    expect(turnEndsWord("you", 1)).toBe("Your turn ends in 1 second");
+    expect(turnEndsWord("you", 2)).toBe("Your turn ends in 2 seconds");
+    expect(turnEndsWord("opponent", 1)).toBe("Opponent's turn ends in 1 second");
+    expect(turnEndsWord("opponent", 29)).toBe("Opponent's turn ends in 29 seconds");
+  });
+
+  it("reads in the reader's language at call time", () => {
+    expect(inLanguage("zh-CN", zhCN, () => turnEndsWord("opponent", 29))).toBe("对手的回合还剩29秒");
+    expect(inLanguage("zh-CN", zhCN, () => turnEndsWord("opponent", 1))).toBe("对手的回合还剩1秒");
+    expect(inLanguage("zh-CN", zhCN, () => turnEndsWord("you", 2))).toBe("你的回合还剩2秒");
   });
 });
 
