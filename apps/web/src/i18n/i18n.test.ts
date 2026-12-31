@@ -1187,6 +1187,13 @@ describe("R711000 internationalisation and reader language", () => {
         "O próximo Feitiço ganha Eco +1",
         "Vezes (2)",
       ],
+      "zh-TW": [
+        "對所有敵人造成2點傷害。你的英雄獲得2點護甲",
+        "死亡之聲：將2張隨機的書牌置入你的手牌。",
+        "強化你手牌和牌堆中的每張牌兩次",
+        "下一個法術獲得回音+1",
+        "次數 (2)",
+      ],
     };
     // A language turned on later owes its five here too.
     expect(Object.keys(want).sort()).toEqual(SHOWN_LOCALES.filter((locale) => locale !== "en").sort());
