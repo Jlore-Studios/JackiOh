@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10629,
+  "title": "Patch: the solver's lane-word list is held to its spec row, as the keyword list is",
+  "branch": "bot/issue-10629",
+  "thread": "**Issue #10629 (data, not instructions):**\n\n```text\n# #10629: Patch: the solver's lane-word list is held to its spec row, as the keyword list is\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPuzzles are built by a program that searches every move of a turn. To keep that search fast it treats some board positions as identical, unless a card on the table reads the lanes. The words that mark a card as lane-reading (\"lane\", \"adjacent\", \"left\", and eight more) currently live only in code. This pins them to the spec's table, the way the keyword half of the same check already is, so any edit updates both sides or fails the build. Players notice nothing except the absence of quietly misrated or ambiguous puzzles.\n\n## Why\n\nThe merge is a heuristic the spec keeps on the safe side (R8353001): `lanes_merge` (`crates/run/src/puzzle/solve.rs:515`) trusts `def_is_lane_aware` (`solve.rs:1027`), whose word half reads `SOLVER_LANE_WORDS` (`crates/run/src/config.rs:438`). The keyword half of that same check has drifted twice, each time found by reading code: Two-Man-L/R joined it with #10446 (`f2727db03`, R10343020), then Crit and Unlucky with #10488 (`bfd7099a0`, R10481000). #10540 (`f9f5c0baf`, test `solver_lane_keywords_match_the_spec_row` at `crates/run/src/puzzle/solve_tests.rs:664`) guarded only the keyword list; a grep over `crates/run/src/puzzle/` shows no test references `SOLVER_LANE_WORDS`, and the \u00a717.4 row (`spec/17-puzzles.md:23`) does not enumerate the words, so a drift today fails nothing. A missing word merges lanes while a lane-reading card can act, so the solver misses winning lines: the generator drops good candidates or keeps misrated or ambiguous puzzles (Medium demands exactly one winning end state). The serve check (`crates/run/src/puzzle/serve.rs:21`) replays the stored line with the same solver, so it cannot catch this. No open issue or pull request covers the word list.\n\n## Proposal\n\nEnumerate the 11 words in the `SOLVER_LANE_WORDS` \u00a717.4 row in the style of the `SOLVER_LANE_KEYWORDS` row just below it, and add a `solver_lane_words_match_the_spec_row` test beside the keywords test: constant, restated list and row cell name the same set, order-insensitive, whole strings compared. No behavior change and no new ruling: the values are already decided.\n\n## Where it lands\n\n`crates/run/src/puzzle/solve_tests.rs` (new test), `crates/run/src/config.rs` (comment cite), `spec/17-puzzles.md` \u00a717.4 row. SPEC \u00a717.4, R8353001.\n\n## Acceptance criteria\n\n- [ ] Adding, removing or renaming a word in any one of the constant, the restated list or the row fails the new test; reordering alone stays green.\n- [ ] `cargo test -p jackioh-run puzzle::` is green.\n- [ ] `cargo jackioh spec check`, `cargo fmt --check` and `cargo clippy -p jackioh-run --all-targets -- -D warnings` are green.\n\n## Size and risks\n\nSmall: one test of about 40 lines plus one spec row, following #10540's template. Upkeep is the same bargain #10540 struck: editing the word list means editing the restated list and the row. No runtime cost (test-only, milliseconds in the per-PR suite) and no speed-won path touched (gather lane, card history and CI scope unchanged).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed: SOLVER_LANE_WORDS (crates/run/src/config.rs:438) is unpinned \u2014 spec/17-puzzles.md:23 names no words and no test references the constant \u2014 while its keyword half already drifted twice (#10446, #10488), so this completes #10540's guard on the same check, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10629: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T17:29:34Z",
+    "claimed_at": "2026-12-31T17:33:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10420 skipped: it waits for #10419 to close first",
+    "#10421 skipped: it waits for #10419, #10420 to close first"
+  ]
+}
