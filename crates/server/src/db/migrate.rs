@@ -606,8 +606,12 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../migrations/0148_device_accounts.sql"),
     ),
     (
-        "0149_activation_without_codes.sql",
-        include_str!("../../migrations/0149_activation_without_codes.sql"),
+        "0149_guest_places.sql",
+        include_str!("../../migrations/0149_guest_places.sql"),
+    ),
+    (
+        "0150_activation_without_codes.sql",
+        include_str!("../../migrations/0150_activation_without_codes.sql"),
     ),
 ];
 

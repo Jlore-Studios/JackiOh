@@ -1,7 +1,7 @@
 //! The retention purge (SURFACE §11.2: `api::retention::run_purge(app)`, boot + hourly; no R-row): rows
 //! nothing reads any more are deleted once old, so the privacy policy can say how long each is kept
 //! (windows: `config.rs`). In Postgres it is one call to `app.purge_expired_rows` (migrations 0013, 0029,
-//! 0041, 0149). It deletes:
+//! 0041, 0150). It deletes:
 //!
 //!  - an account activation's row past `ACTIVATION_RETENTION_DAYS`;
 //!  - a finished match's action log (its replay then answers 410, a daily game opens as its result: §9.13,
@@ -127,7 +127,7 @@ pub async fn purge_device_accounts(app: &App) -> Result<DevicesPurged, StoreErro
         }
         match delete_unused_device(app, &profile_id, before).await {
             Ok(true) => {
-                app.seats.forget_device(&profile_id);
+                app.seats.forget_visitor(&profile_id);
                 purged.deleted += 1;
             }
             Ok(false) => {}

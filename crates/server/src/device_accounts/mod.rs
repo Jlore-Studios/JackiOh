@@ -278,7 +278,6 @@ pub async fn resolve_device<'a>(
     };
     tx.commit().await?;
     app.known_profiles.remember(&known_as, &profile.id);
-    app.seats.note_devices([profile.id.as_str()]);
     let hold = held.unwrap_or_else(|| app.queue_presence.hold(&profile.id));
     Ok((device_caller(profile, me), hold))
 }

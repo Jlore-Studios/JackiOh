@@ -420,7 +420,7 @@ pub const TRUNCATE: &str = "truncate
   public.account_activations, public.bots, public.profiles, auth.users
   restart identity cascade";
 
-/// Migration 0149 seeds it `true`; `app.activate_account` answers `paused` when false.
+/// Migration 0150 seeds it `true`; `app.activate_account` answers `paused` when false.
 pub const NEW_ACCOUNTS_ENABLED_SQL: &str =
     "update app.settings set value = to_jsonb($1::boolean) where key = 'new_accounts_enabled'";
 
@@ -18899,15 +18899,45 @@ mod r10417000_device_accounts {
             "{}: one key, one account",
             harness.name
         );
+    }
 
-        let asked = [person.id.clone(), second.profile_id.clone(), first.profile_id.clone()];
+    async fn r10639000_guest_places_are_kept_read_and_dropped(harness: &StoreHarness) {
+        let [first, second] = [row(1, 100), row(2, 100)];
+        for account in [&first, &second] {
+            q!(harness, device_accounts_create(account));
+        }
+        let (person, pending) = (active_profile(harness, None).await, active_profile(harness, None).await);
+        q!(harness, profiles_set_status(&pending.id, ProfileStatus::Pending));
+        let asked: Vec<String> =
+            [&person.id, &pending.id, &second.profile_id, &first.profile_id].map(Clone::clone).to_vec();
+        let visitors = async || q!(harness, guest_places_visitors(&asked));
+        let mut everyone = vec![first.profile_id.clone(), second.profile_id.clone(), pending.id.clone()];
+        everyone.sort();
+        let found = visitors().await;
         assert_eq!(
-            q!(harness, device_accounts_among(&asked)),
-            [first.profile_id.clone(), second.profile_id.clone()],
-            "{}",
+            found.keys().cloned().collect::<Vec<_>>(),
+            everyone,
+            "{}: not the active one",
             harness.name
         );
-        assert!(q!(harness, device_accounts_among(&[person.id])).is_empty(), "{}", harness.name);
+        assert!(found.values().all(Option::is_none), "{}", harness.name);
+
+        let [home, school] = ["a".repeat(64), "b".repeat(64)];
+        for (who, at) in [(&first.profile_id, 10), (&second.profile_id, 10), (&pending.id, 30)] {
+            q!(harness, guest_places_keep(who, &home, at));
+        }
+        q!(harness, guest_places_keep(&first.profile_id, &school, 10));
+        let found = visitors().await;
+        assert_eq!(found[&first.profile_id].as_deref(), Some(school.as_str()), "{}: the later", harness.name);
+
+        // Not a seated one's, nor one kept since the read the seats are from.
+        q!(harness, guest_places_drop(std::slice::from_ref(&first.profile_id), 30));
+        let found = visitors().await;
+        assert!(found[&first.profile_id].is_some() && found[&pending.id].is_some(), "{}", harness.name);
+        assert_eq!(found[&second.profile_id], None, "{}", harness.name);
+        q!(harness, guest_places_drop(&[], 31));
+        assert!(visitors().await.values().all(Option::is_none), "{}", harness.name);
+        assert!(q!(harness, guest_places_visitors(&[person.id])).is_empty(), "{}", harness.name);
     }
 
     async fn r10417004_a_device_account_is_deleted_only_while_unused(harness: &StoreHarness) {
@@ -18931,5 +18961,6 @@ mod r10417000_device_accounts {
     both_stores!(
         r10417000_a_device_account_is_named_guest_and_found_by_its_hash,
         r10417004_a_device_account_is_deleted_only_while_unused,
+        r10639000_guest_places_are_kept_read_and_dropped,
     );
 }

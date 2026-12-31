@@ -339,7 +339,7 @@ pub struct InviteCluster {
 }
 
 store_union! {
-    /// `app.activate_account`'s strings (migration 0149). `not_pending`: no profile, banned, already active, or
+    /// `app.activate_account`'s strings (migration 0150). `not_pending`: no profile, banned, already active, or
     /// a profile with no sign-in. `email_unverified` is the database's second opinion (R159).
     pub enum ActivateResult {
         Ok = "ok",
@@ -1928,7 +1928,7 @@ impl Tx<'_> {
     }
 
     /// R10423000: makes a pending account with a confirmed email active and logs it, or says why not, writing
-    /// nothing (Postgres: `app.activate_account`, migration 0149). A refusal is RETURNED, not thrown. R111's
+    /// nothing (Postgres: `app.activate_account`, migration 0150). A refusal is RETURNED, not thrown. R111's
     /// grant is the activation's own.
     pub async fn activate(&mut self, input: &ActivateInput) -> StoreResult<ActivateResult> {
         dispatch!(self, activate(input))

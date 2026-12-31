@@ -31,7 +31,9 @@ use crate::config::{
     ROUTE_FAILING_ALERT_COUNT, ROUTE_FAILING_ALERT_MS,
 };
 use crate::db::store::{MeReads, Profile, ProfileCreateInput, ProfileStatus, StoreError};
-use crate::device_accounts::{device_forbidden, device_key_of, is_listed, passes_pending, resolve_device};
+use crate::device_accounts::{
+    device_forbidden, device_key_of, is_listed, is_visitor, passes_pending, resolve_device,
+};
 use crate::loops::FailureRun;
 use jackioh_shared::bot_api::BotScope;
 
@@ -1599,6 +1601,15 @@ async fn run_route(
         .filter(|resolved| !matches!(resolved.via, Via::Bot { .. }))
     {
         app.queue_presence.touch(&resolved.profile.id, now_ms());
+        // R10639000: the network a visitor's place in a game counts against. An active account is forgotten here, for
+        // a request answered as it was activated may have named it a visitor again.
+        if app.env.guest_play {
+            if is_visitor(&resolved.profile) {
+                app.seats.hear_visitor(&resolved.profile.id, &address, now_ms());
+            } else {
+                app.seats.forget_visitor(&resolved.profile.id);
+            }
+        }
         crate::social::presence::touch_on_request(app, &resolved.profile).await;
     }
 

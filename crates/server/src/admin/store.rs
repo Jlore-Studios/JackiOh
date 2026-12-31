@@ -27,7 +27,7 @@ pub const MODERATE_NEW_ACCOUNTS_ROUTE: &str = "CLI moderate new-accounts";
 /// Levers that are gone (R10423000), which past rows still name.
 pub const MODERATE_REVOKE_CODE_ROUTE: &str = "CLI moderate revoke-code";
 pub const MODERATE_REDEMPTION_ROUTE: &str = "CLI moderate redemption";
-/// The allow list `check_route` and migration 0149's `admin_actions_route_check` hold alike.
+/// The allow list `check_route` and migration 0150's `admin_actions_route_check` hold alike.
 pub const MODERATE_ROUTES: [&str; 5] = [
     MODERATE_BAN_ROUTE,
     MODERATE_UNBAN_ROUTE,

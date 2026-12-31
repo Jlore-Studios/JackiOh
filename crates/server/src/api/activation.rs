@@ -122,6 +122,8 @@ pub async fn post_activate(app: &Arc<App>, req: Req) -> ApiResult {
                 pay_starting_rewards(&mut tx, &profile.id, now_ms()).await?;
             }
             tx.commit().await?;
+            // R10639000: an active account takes no guest place, the game it is in included.
+            app.seats.forget_visitor(&profile.id);
             log_info("account.activated", json!({ "profileId": profile.id }));
             active()
         }

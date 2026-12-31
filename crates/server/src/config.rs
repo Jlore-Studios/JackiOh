@@ -1333,10 +1333,16 @@ pub const BG_LOBBY_TTL_MS: i64 = ROOM_CODE_TTL_SECONDS * MS_PER_SECOND;
 pub const BG_LOBBY_PATH: &str = "/battlegrounds/lobby/";
 /// R9258005: the live Battlegrounds games there may be at once, of every kind.
 pub const BG_LIVE_GAMES_MAX: i64 = 50;
-/// R10417003: the device accounts that may be in games at once, of every kind: a class, and few enough that
-/// they never fill Battlegrounds alone.
+/// R10417003: the visitors that may be in games at once, of every kind, device accounts and signed-up accounts not
+/// active yet (R10639000): a class, and few enough that they never fill Battlegrounds alone.
 pub const DEVICE_ACCOUNTS_IN_GAMES_MAX: usize = 40;
 const _: () = assert!((DEVICE_ACCOUNTS_IN_GAMES_MAX as i64) < BG_LIVE_GAMES_MAX);
+/// R10639000: of those, the ones one network (R190) may have in games at once: a quarter, so no fewer than four
+/// networks fill the places, and one still has five games between its own visitors.
+pub const VISITORS_PER_NETWORK_IN_GAMES_MAX: usize = 10;
+const _: () = assert!(VISITORS_PER_NETWORK_IN_GAMES_MAX < DEVICE_ACCOUNTS_IN_GAMES_MAX);
+/// R10639000: how long the server remembers the network of a visitor who holds no seat and sends nothing, in ms.
+pub const VISITOR_NETWORK_KEEP_MS: i64 = 10 * MS_PER_MINUTE;
 /// R9265002: a seat's actions a second on `/ws/battlegrounds`, in place of `MATCH_ACTIONS_PER_SECOND`.
 pub const BG_ACTIONS_PER_SECOND: usize = 10;
 /// R10375004: a seat's actions a second in a match of Jlore Jlards, in place of `MATCH_ACTIONS_PER_SECOND`: a turn

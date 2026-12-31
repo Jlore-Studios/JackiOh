@@ -220,6 +220,8 @@ pub struct FakeTables {
     pub puzzles: crate::puzzles::store::PuzzleTables,
     /// R10417000: `public.device_accounts`; store methods in `crate::device_accounts::store`.
     pub device_accounts: Vec<crate::device_accounts::store::DeviceAccount>,
+    /// R10639000: `public.guest_places`, by the same store.
+    pub guest_places: Vec<crate::device_accounts::store::GuestPlace>,
     /// SPEC §9.14: `public.bot_tokens`; store methods in `crate::bot_api::store`.
     pub bot_tokens: Vec<crate::bot_api::store::BotToken>,
     /// What Postgres keeps as each ledger row's `bot_token_id`: rows a token's transactions wrote.
@@ -3652,6 +3654,7 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
         return false;
     }
     keep_only(&mut tables.device_accounts, |row| row.profile_id != profile_id);
+    keep_only(&mut tables.guest_places, |row| row.profile_id != profile_id);
     // A bot's row too.
     keep_only(&mut tables.ladder_bots, |row| row.profile_id != profile_id);
     let tokens: Vec<String> = tables

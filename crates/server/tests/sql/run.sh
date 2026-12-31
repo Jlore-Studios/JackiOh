@@ -1,5 +1,5 @@
 #!/bin/sh
-# Apply every migration (0001-0149) to a throwaway Postgres and assert the
+# Apply every migration (0001-0150) to a throwaway Postgres and assert the
 # invariants of SPEC §9.1, §9.4 and §9.5 against a real database.
 #
 #   sh crates/server/tests/sql/run.sh        # as CI's db job runs it
@@ -146,7 +146,7 @@ apply_migration() {
 }
 
 # Every migration this script applies, in order, named once: the loop seeds 03b after 0006 and 14b
-# after 0027, puts 89b before 0149 and checks 89c after it, and the check after it refuses a migration file the list does not name.
+# after 0027, puts 89b before 0150 and checks 89c after it, and the check after it refuses a migration file the list does not name.
 APPLIED="0001_profiles_and_invites 0002_collection 0003_loadouts 0004_matches \
   0005_service_role_reads_auth_users 0006_redeem_ip_lock 0007_decks_and_trios 0008_queue_modes 0009_series \
   0010_jlockeed_tag 0011_tutorial_progress 0012_account_deletion 0013_retention_purge 0014_game_records \
@@ -180,7 +180,8 @@ APPLIED="0001_profiles_and_invites 0002_collection 0003_loadouts 0004_matches \
   0138_retire_short_puzzles 0139_battlegrounds_stats 0140_synthetic_accounts \
   0141_retire_repeating_puzzles 0142_profile_faces 0143_battlegrounds_loadouts \
   0144_shop_reason 0145_cosmetic_favorites 0146_jlore_accounts 0147_jlore_jlards 0148_device_accounts \
-  0149_activation_without_codes"
+  0149_guest_places \
+  0150_activation_without_codes"
 
 if [ "$DB_KIND" = amplify ]; then
   echo "--- the stand-in for auth.users ---"
@@ -206,19 +207,19 @@ for f in $APPLIED; do
         echo "!!! 14b_profiles_before_usernames: the profiles could not be seeded"
         failed=1
       fi
-      echo "--- migrations 0028-0149 ---"
+      echo "--- migrations 0028-0150 ---"
       ;;
-    0148_device_accounts)
-      echo "--- 89b: codes, their attempts and a pause, as they stood before 0149 ---"
-      if ! $PSQL -d jackioh -f /tmp/89b_before_0149.sql; then
-        echo "!!! 89b_before_0149: the codes could not be seeded"
+    0149_guest_places)
+      echo "--- 89b: codes, their attempts and a pause, as they stood before 0150 ---"
+      if ! $PSQL -d jackioh -f /tmp/89b_before_0150.sql; then
+        echo "!!! 89b_before_0150: the codes could not be seeded"
         failed=1
       fi
       ;;
-    0149_activation_without_codes)
-      echo "--- 89c: what 0149 keeps of them ---"
-      if ! $PSQL -d jackioh -f /tmp/89c_after_0149.sql; then
-        echo "!!! 89c_after_0149: 0149 did not carry over what it should"
+    0150_activation_without_codes)
+      echo "--- 89c: what 0150 keeps of them ---"
+      if ! $PSQL -d jackioh -f /tmp/89c_after_0150.sql; then
+        echo "!!! 89c_after_0150: 0150 did not carry over what it should"
         failed=1
       fi
       ;;
@@ -251,7 +252,8 @@ for f in 01_schema_invariants 02_rls_as_client 03_match_lifecycle 04_decks_and_s
          71_bot_arena_ticket_catalog 72_puzzles 73_daily_puzzle 74_rush_runs 75_rush_battles 76_token_seats_ai \
          77_amplify_accounts 78_battlegrounds 79_battlegrounds_lobbies \
          81_battlegrounds_ranked 82_battlegrounds_stats 83_synthetic_accounts 84_profile_faces 85_shop_reason \
-         86_cosmetic_favorites 87_jlore_accounts 88_jlore_jlards 89_device_accounts 90_activation; do
+         86_cosmetic_favorites 87_jlore_accounts 88_jlore_jlards 89_device_accounts \
+         90_guest_places 91_activation; do
   echo "--- $f ---"
   status=0
   out=$(docker exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 \
