@@ -22216,6 +22216,13 @@
     "10676": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T23:17:58Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Small UI-only wording consolidation in apps/web with no engine, AI, migration, or cross-crate design, so it falls below every hard line into medium."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
