@@ -32,6 +32,7 @@ const POOL_WALK = 120;
 
 const apiCalls: string[] = [];
 
+const DEVICE_ACCOUNTS_PATH = "/api/device-accounts";
 const MODE_PATHS = ["/api/battlegrounds/constants", "/api/jlards/constants"];
 
 describe("Spec 33 — the Card Almanac (R630)", () => {
@@ -60,6 +61,8 @@ describe("Spec 33 — the Card Almanac (R630)", () => {
       .prev()
       .should("have.attr", "data-testid", SITE_FOOTER_PATCH_NOTES);
 
+    // R10420004: the title screen's one question whether guest play is on is its own, so it is in before the Almanac's count.
+    cy.wrap(apiCalls).should("include", DEVICE_ACCOUNTS_PATH);
     let callsBefore = 0;
     cy.then(() => {
       callsBefore = apiCalls.length;
