@@ -30,7 +30,7 @@ use crate::config::{
 };
 use crate::db::amplify::{Accounts, SeenAccount, SessionHash};
 use crate::db::jlore::Linked;
-use crate::jlore::{Login, Standing};
+use crate::jlore::{Login, Standing, is_of};
 use crate::seal::EngineKeys;
 
 pub const AMPLIFY_BACKEND_URL: &str = "AMPLIFY_BACKEND_URL";
@@ -237,6 +237,8 @@ pub struct AmplifyAuthInput {
     pub keys: EngineKeys,
     /// The Jlore Studios login (R10222000); `None` where the site does not use it.
     pub login: Option<Login>,
+    /// The domain of its stand-in addresses, set before the site uses it. Empty for none.
+    pub login_domain: String,
     /// Tests only; `None` reads the real clock.
     pub now: Option<ProviderClock>,
 }
@@ -318,6 +320,7 @@ pub struct AmplifyAuth {
     pub(crate) accounts: Accounts,
     pub(super) keys: EngineKeys,
     pub(crate) login: Option<Login>,
+    login_domain: String,
     /// Codes tried, by our id for the account (R9324003).
     pub(super) factor_tries: RateLimiter,
     now: ProviderClock,
@@ -415,6 +418,7 @@ impl AmplifyAuth {
             accounts: input.accounts,
             keys: input.keys,
             login: input.login,
+            login_domain: input.login_domain.trim().to_string(),
             factor_tries: RateLimiter::new(SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS),
             now: input
                 .now
@@ -513,6 +517,15 @@ impl AmplifyAuth {
                         .is_from_login(&account.auth_id)
                         .await
                         .map_err(unread)? =>
+                {
+                    return Err(AuthError::Invalid);
+                }
+                // R10222007: a player made for them now would keep out the one the move brings over.
+                None if account
+                    .email
+                    .as_deref()
+                    .is_some_and(|email| is_of(email, &self.login_domain))
+                    && !self.accounts.has(&account.auth_id).await.map_err(unread)? =>
                 {
                     return Err(AuthError::Invalid);
                 }
@@ -750,26 +763,11 @@ impl AmplifyAuth {
     }
 
     async fn removed(&self, auth_id: &str) -> bool {
-        let Some((status, body)) = self
-            .admin
-            .post(REMOVE_USER_PATH, &json!({ "userId": auth_id }))
-            .await
-        else {
-            return false;
-        };
-        if status.is_success() {
-            return true;
+        let removed = self.admin.remove_user(auth_id).await;
+        if let Err(problem) = &removed {
+            tracing::error!(event = "auth.amplify.deletion_failed", %problem);
         }
-        let code = body["code"].as_str().unwrap_or_default();
-        let gone = code == USER_NOT_FOUND;
-        if !gone {
-            tracing::error!(
-                event = "auth.amplify.deletion_failed",
-                status = status.as_u16(),
-                code
-            );
-        }
-        gone
+        removed.is_ok()
     }
 }
 
@@ -871,6 +869,16 @@ impl Admin {
     pub async fn scrap_password(&self, id: &str) -> Result<(), String> {
         let body = json!({ "userId": id, "newPassword": random_code(SCRAPPED_PASSWORD_LENGTH) });
         self.told(SET_PASSWORD_PATH, &body).await
+    }
+
+    /// Deletes an account, its sessions with it. One Amplify no longer holds is deleted already.
+    pub async fn remove_user(&self, id: &str) -> Result<(), String> {
+        match self.post(REMOVE_USER_PATH, &json!({ "userId": id })).await {
+            None => Err("Amplify did not answer".to_string()),
+            Some((status, _)) if status.is_success() => Ok(()),
+            Some((_, body)) if body["code"] == USER_NOT_FOUND => Ok(()),
+            Some((status, body)) => Err(refusal(status, &body)),
+        }
     }
 
     async fn told(&self, path: &str, body: &Value) -> Result<(), String> {

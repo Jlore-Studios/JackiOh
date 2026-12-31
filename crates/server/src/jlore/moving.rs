@@ -12,7 +12,7 @@ use sqlx::PgPool;
 use crate::auth::amplify::{Admin, Backend, Unsure, roblox_id_of};
 use crate::aws::Signer;
 use crate::db::amplify::{Accounts, SeenAccount};
-use crate::db::jlore::Player;
+use crate::db::jlore::{Holder, Player};
 use crate::db::kind::{self, DatabaseKind};
 use crate::env::{ENGINE_SECRET_KEY, ENGINE_SECRET_KEYS_OLD};
 use crate::jlore::{Import, JLORE_LOGIN_URL, Login, Whose};
@@ -199,11 +199,12 @@ pub async fn ask_login(
             Whose::NoWayIn => stays(user_id, "no way in at the login"),
             Whose::Two => stays(user_id, "two accounts at the login"),
             Whose::One(id) => {
+                let holder = Holder::of(pool, &login.stand_in(&id), &player.auth_id).await?;
                 let first = match accounts.player_of(&id).await? {
                     Some(player) => player,
                     None => whose.entry(id).or_insert_with(|| user_id.to_string()).clone(),
                 };
-                if first != user_id {
+                if first != user_id || holder.is_some_and(|holder| holder.known) {
                     stays(user_id, "two accounts at the login");
                 }
             }
@@ -255,10 +256,24 @@ pub async fn move_players(
                 continue;
             }
         };
+        // Somebody who signed in through the login before they were moved has an account there that holds their
+        // stand-in address. Amplify gives an address to nobody else while one does.
+        let stand_in = login.stand_in(&jlore_id);
+        let holder = Holder::of(pool, &stand_in, &player.auth_id).await?;
+        if holder.as_ref().is_some_and(|holder| holder.known) {
+            done.two_accounts.push(user_id.clone());
+            continue;
+        }
         accounts.link(user_id, &jlore_id).await?;
         if accounts.jlore_id_of(user_id).await?.as_deref() != Some(jlore_id.as_str()) {
             done.two_accounts.push(user_id.clone());
             continue;
+        }
+        if let Some(empty) = holder {
+            admin
+                .remove_user(&empty.auth_id)
+                .await
+                .map_err(|problem| stopped(&problem))?;
         }
         let person = login
             .person(&jlore_id)
@@ -273,7 +288,6 @@ pub async fn move_players(
             .await
             .map_err(|problem| stopped(&problem))?;
         // Last, so that a player this stops at is found again.
-        let stand_in = login.stand_in(&jlore_id);
         admin
             .set_address(&player.auth_id, &stand_in)
             .await
