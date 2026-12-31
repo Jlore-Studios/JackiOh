@@ -65,6 +65,7 @@ pub mod turn_buff;
 pub mod turn_cap;
 pub mod turn_wiring;
 pub mod twice_forward;
+pub mod two_man;
 pub mod uncovered;
 pub mod unique_draws;
 pub mod unit_text;

@@ -31,7 +31,6 @@ use crate::traps::{
 };
 use crate::wire::{
     ActionType, GameEvent, GameEventType, HookKind, KeywordKind, PLAYER_IDS, PlayerId, Row, Zone, ZoneName,
-    ZoneRef,
 };
 use crate::work::engine_resume;
 
@@ -282,13 +281,16 @@ fn holder_sites(state: &GameState, player: PlayerId) -> Vec<(&CardInstance, Trig
     out
 }
 
-/// `holder_sites`' first part: the units, then the backrow.
+/// `holder_sites`' first part: the units, then the backrow, each with its Two-Man rears last (R10343020).
 fn field_sites(state: &GameState, player: PlayerId) -> Vec<(&CardInstance, TriggerZone)> {
     let mut out: Vec<(&CardInstance, TriggerZone)> = Vec::new();
-    for card in crate::zones::active_units_of(state, player) {
+    for card in crate::zones::acting_units_of(state, player) {
         out.push((card, TriggerZone::Field));
     }
-    for card in crate::zones::backrow_and_lying_of(state, player) {
+    for card in crate::zones::backrow_and_lying_of(state, player)
+        .into_iter()
+        .chain(crate::zones::rear_cards_of(state, player))
+    {
         // R1081000: a backrow Unit is already a holder above. R3556000: a Dormant Field Spell's triggers are
         // off (R1839000).
         if !crate::zones::is_standing_unit(state, card) && !crate::slumber::is_slumbering(card) {
@@ -387,15 +389,18 @@ pub fn holders_answering(state: &GameState, event_type: GameEventType) -> Vec<Tr
 pub fn field_holders_where(state: &GameState, keep: impl Fn(&CardInstance) -> bool) -> Vec<TriggerHolder> {
     let mut out: Vec<TriggerHolder> = Vec::new();
     for player in active_first(state) {
-        for card in crate::zones::active_units_of(state, player) {
+        for card in crate::zones::acting_units_of(state, player) {
             if keep(card) {
                 out.push(holder_of(state, card, TriggerZone::Field, player));
             }
         }
-        for slot in crate::zones::slots_of(player, Row::Backrow) {
+        for card in crate::zones::slots_of(player, Row::Backrow)
+            .into_iter()
+            .filter_map(|slot| crate::zones::card_at(state, slot))
+            .chain(crate::zones::rear_cards_of(state, player))
+        {
             // R3556000: a Dormant Field Spell's triggers are off (R1839000).
-            if let Some(card) = crate::zones::card_at(state, slot)
-                && !crate::zones::is_standing_unit(state, card)
+            if !crate::zones::is_standing_unit(state, card)
                 && !crate::slumber::is_slumbering(card)
                 && keep(card)
             {
@@ -420,7 +425,7 @@ pub fn trigger_holder_for(state: &GameState, card: &CardInstance) -> Option<Trig
         Zone::Graveyard { player } => Some(holder_of(state, card, TriggerZone::Graveyard, player)),
         // R1839000: a Dormant card registers nothing; it answers its own `awakened` once awake.
         Zone::Field { .. } if crate::slumber::is_slumbering(card) => None,
-        Zone::Field { player, row, lane } => {
+        Zone::Field { player, row, .. } => {
             // B5 E21: a card dormant under a backrow pile registers nothing (§3.2, R13, R447); a carried Unit
             // is a unit on the field (R446).
             if row == Row::Backrow && crate::zones::is_carried(state, card) {
@@ -433,9 +438,7 @@ pub fn trigger_holder_for(state: &GameState, card: &CardInstance) -> Option<Trig
                     Some(holder_of(state, card, TriggerZone::Backrow, player))
                 };
             }
-            let on_top = crate::zones::card_at(state, ZoneRef { player, row, lane })
-                .is_some_and(|top| top.id == card.id);
-            if !on_top {
+            if crate::zones::is_buried(state, card) {
                 return None;
             }
             Some(holder_of(state, card, TriggerZone::Field, player))

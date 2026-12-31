@@ -441,10 +441,12 @@ pub const SOLVER_LANE_WORDS: [&str; 11] = [
 ];
 /// R8353001, R10481000: keywords that read where a card stands (§6.1) or roll at random, which make a
 /// card lane-aware.
-pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 16] = [
+pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 18] = [
     KeywordKind::Cleave,
     KeywordKind::Giga,
     KeywordKind::Wide,
+    KeywordKind::TwoManL,
+    KeywordKind::TwoManR,
     KeywordKind::Crater,
     KeywordKind::Stack,
     KeywordKind::Animated,

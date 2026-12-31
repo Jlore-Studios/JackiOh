@@ -1236,6 +1236,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 counts_launches: flags(|f| f.counts_launches),
                 // A fusion drops `castFromDeckWhen` (R3558007), so this says nothing.
                 deck_cast_from_hand: None,
+                burns_duos_of: None,
                 // R9663050.
                 counts_hits: flags(|f| f.counts_hits),
                 counts_summons: flags(|f| f.counts_summons),

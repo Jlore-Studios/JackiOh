@@ -14109,8 +14109,8 @@ vainglorious-069: # Yates
     death: Pack scatters.
   zh:
     name: "耶茨"
-    base: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，你打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位{attacks}次，每次攻击比上一次多造成{percent}%的伤害。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成{damage}点伤害，此纵列中的为{laneDamage}点。\n铁律：将此单位堆叠在你的一个单位上。此单位和其下方的单位获得“激活：轮换此牌堆。新的顶部单位获得冲锋，但本回合无法攻击英雄。”"
-    radiant: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，任意玩家打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位{attacks}次，每次攻击比上一次多造成{percent}%的伤害。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成{damage}点伤害，此纵列中的为{laneDamage}点。\n铁律：将此单位堆叠在你的一个单位上。此单位和其下方的单位获得“激活：轮换此牌堆。新的顶部单位获得冲锋，但本回合无法攻击英雄。”"
+    base: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，你打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位{attacks}次。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成{damage}点伤害，此纵列中的为{laneDamage}点。\n铁律：获得“激活：与一个友方单位双人。只能使用一次。”"
+    radiant: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，任意玩家打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位{attacks}次。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成{damage}点伤害，此纵列中的为{laneDamage}点。\n铁律：获得“激活：与一个友方单位双人。该单位变为光辉。只能使用一次。”"
 vainglorious-070: # Windmill
   flavour: It grinds grain, and sometimes sheep.
   voice:
@@ -19736,8 +19736,8 @@ vaingloriousplus-008: # Brim Stoner
     death: Totally... burnt out.
   zh:
     name: "布里姆·斯托纳"
-    base: "战吼：在任意一方放置{smokes}个烟雾。\n光环：你这一侧的烟雾使你的单位获得暴怒。\n回合结束时：敌方一侧的每个烟雾对其纵列中的敌方单位施加燃烧{burn}，若没有则对敌方英雄施加。"
-    radiant: "战吼：在任意一方放置{smokes}个烟雾。\n光环：你这一侧的烟雾使你的单位获得暴怒。\n回合结束时：敌方一侧的每个烟雾对其纵列中的敌方单位施加燃烧{burn}，若没有则对敌方英雄施加。"
+    base: "战吼：在任意一方放置{smokes}个烟雾。\n光环：与烟雾双人的友方单位获得暴怒，敌方单位获得燃烧{burn}。"
+    radiant: "战吼：在任意一方放置{smokes}个烟雾。\n光环：与烟雾双人的友方单位获得暴怒，敌方单位获得燃烧{burn}。"
 vaingloriousplus-009: # DC Kitten
   flavour: Moderator of three servers. Has never left the chair, the call or a paid gift unopened.
   voice:
@@ -19921,8 +19921,8 @@ vaingloriousplus-t-smoke: # Smoke
     cast: Smoke's up.
   zh:
     name: "烟雾"
-    base: "堆叠，灵活，易碎3\n激活：将此牌移至其堆叠的底部，或移回顶部。"
-    radiant: "堆叠，灵活，易碎3\n激活2：将此牌移至其堆叠的底部，或移回顶部。"
+    base: "堆叠，灵活，双人-左，易碎3"
+    radiant: "堆叠，灵活，双人-左，易碎5"
 vaingloriousplus-t-false-vacuum: # False Vacuum
   flavour: Reality turned out to be a draft, and someone just pressed save.
   voice:

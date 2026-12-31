@@ -1401,11 +1401,16 @@ fn forecast_attack(
     } else {
         hit_on_unit(state, defender, attacker, back)
     };
-    let survives = taken <= 0
-        || (taken < mine.health
+    // R10343021: a Two-Man rear's front takes the strike back.
+    let front = crate::zones::front_of(state, attacker);
+    let facing = front.map(|front| unit_view(state, front));
+    let facing = facing.as_ref().unwrap_or(&mine);
+    let holds = taken <= 0
+        || (taken < facing.health
             && !has_keyword(&theirs.keywords, KeywordKind::Poisonous)
-            && !has_keyword(&mine.keywords, KeywordKind::Fragile)
+            && !has_keyword(&facing.keywords, KeywordKind::Fragile)
             && !exiles_on_damage(state, defender));
+    let survives = front.is_some() || holds;
     let (mut splash, besides, overflow) = if falls {
         // R176: an attacker that falls first strikes nothing, so its Cleave never runs.
         (Vec::new(), Vec::new(), None)
@@ -1426,9 +1431,9 @@ fn forecast_attack(
             exiled: dealt > 0 && exiles_on_damage(state, attacker),
         },
         Reached {
-            id: attacker.id.clone(),
+            id: front.unwrap_or(attacker).id.clone(),
             dealt: taken,
-            destroyed: !survives,
+            destroyed: !holds,
             exiled: taken > 0 && exiles_on_damage(state, defender),
         },
     ];
