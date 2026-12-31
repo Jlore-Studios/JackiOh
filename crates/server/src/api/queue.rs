@@ -1899,9 +1899,9 @@ fn casual_open(app: &App) -> bool {
     app.bot_api_live || app.env.guest_play
 }
 
-/// R10418000: whether a visitor may queue for what a Casual body asks: not Conquest or Jlore Jlards, nor with a
-/// saved deck.
-fn open_to_visitors(body: &Value) -> bool {
+/// R10418000, R10419000: whether a visitor may bring what a Casual or a 1v1 lobby pick's body asks: not Conquest or
+/// Jlore Jlards, nor a saved deck.
+pub(crate) fn open_to_visitors(body: &Value) -> bool {
     let mode = body.get("mode").and_then(Value::as_str);
     let saved = body.get("deckId").is_some_and(|id| !id.is_null());
     !matches!(mode, Some("bo3" | "jlards")) && !(mode == Some("bo1") && saved)
