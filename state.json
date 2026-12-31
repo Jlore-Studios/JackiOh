@@ -23123,6 +23123,8 @@
       }
     },
     "10687": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T22:46:42Z",
@@ -23136,8 +23138,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10678; cat .bot-notes.md; grep -nE 'BadgeBubble|data-counter|counter counter-|gradeLetter|formatNumber' apps/web/src/game/Card.tsx; sed -n 525,560p a\u2026\n- tool error: Exit code 1 # Plan (opus, strong) **Decisions** - **The helper takes the words once.** `CounterBadge` has a `note: string` prop and passes it to `BadgeBubble` as both `note` and `title`. It takes no \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10678/apps/web/src/game; cat badgeBubble.tsx; ls *.test.tsx | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10678/apps/web; grep -nE 'counters|faceDown=|plague|^import|function render|const card' src/game/Card.test.tsx src/game/facedown.test.tsx | head -50;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10678/apps/web; sed -n 1315,1360p src/game/Card.test.tsx; sed -n 535,550p src/game/Card.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10678/apps/web; cat > src/game/zz_capture.test.tsx <<'EOF'\\nimport { cleanup } from \\\"@testing-library/react\\\";\\nimport { afterEach, it } from \\\"vite\u2026\n- said: I'm building the WASM engine so I can record the current badge markup before changing anything.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10678; sh scripts/build-wasm.sh 2>&1 | tail -3 && cd apps/web && pnpm exec vitest run --project web src/game/zz_capture.test.tsx 2>&1 | tail -30\", \"t\u2026\n- said: The literals above come from the current markup. Now the helper, the test and the five call sites.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10678/apps/web; rm src/game/zz_capture.test.tsx\\ncat > src/game/CounterBadge.tsx <<'EOF'\\n// The badge a card's field counters wear. The caller trans\u2026\n- said: The tests, ESLint and the comment check pass. The typecheck ran out of Node heap, so I'm rerunning it with more memory.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10678; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -10; echo \\\"exit ${PIPESTATUS[0]}\\\"; cargo fmt --check && ech\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one helper renders every field counter badge on a card\"} --> The five counter badges on a card (face-down Plague, field Plague, Grade, Burn and Toxic) now come from one `CounterBadge` helper in `apps/web/src/game/CounterBadge.tsx`, built over `BadgeBubb\u2026"
       },
       "issue": 10678,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T23:23:44Z",
         "from_run": "53050711398",
         "gates": [
           {
@@ -23256,7 +23261,14 @@
         "source": "build",
         "until": "2026-12-31T23:52:45Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-31T23:22:45Z",
+      "run_id": "pending:216223d1-1798759400",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T23:23:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -51790,9 +51802,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T23:19:26Z",
+    "at": "2026-12-31T23:23:44Z",
     "url": "",
-    "what": "review #10686 on muse-4"
+    "what": "review #10687 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-31T23:13:43Z",
