@@ -68490,41 +68490,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-23T02:55:32Z",
-        "every": 5,
-        "findings": 0,
-        "head": "28372e5ccc51d6443d04079ea23025f4da6e9b23",
-        "issue": 8808,
-        "merged_at": "2026-12-23T02:21:34Z",
-        "n": 1410,
-        "pr": 8837,
-        "queued_at": "2026-12-23T02:21:34Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51231930800",
-        "sha": "e67c039ee584774b3304e6a9b5619d6bfa7c0c7c",
-        "started_at": "2026-12-23T02:50:37Z",
-        "status": "done",
-        "title": "Patch: practice and Assault replays finished in two tabs are both kept, not overwritten by the later one",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -72007,7 +71972,9 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-31T11:59:16Z",
         "every": 5,
+        "findings": 0,
         "head": "4bf2f653669062db7bd2116203d7995e4fd7cf42",
         "issue": 10252,
         "merged_at": "2026-12-31T11:41:40Z",
@@ -72020,12 +71987,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:30abeecb-1798717323",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52958397966",
         "sha": "88356e589417db15e0862f372e01f7a409acc51c",
         "started_at": "2026-12-31T11:42:51Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: bots sell their weakest Unit to afford a winning spell, backrow card or hero power",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1911
