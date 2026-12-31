@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10520,
+  "title": "Patch: the merge queue's fuzz slice plays the Jlards wave",
+  "branch": "bot/issue-10520",
+  "thread": "**Issue #10520 (data, not instructions):**\n\n```text\n# #10520: Patch: the merge queue's fuzz slice plays the Jlards wave\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe merge queue already replays a slice of the daily fuzz games before a change lands, so a broken engine never turns the next daily run red. But it only replays the duel and co-op games: a change that breaks Jlore Jlards, the mode where decks are bought during the game, sails through the queue and is found a day later. After this change the queue plays a small share of Jlards games too, and a Jlards seed that fails only on the change's build fails the job with the one-line command that replays it. For example, an engine edit that refuses a legal shop buy would stop at the queue with `cargo jackioh fuzz --jlards --from N --seeds 1` instead of reddening the daily run.\n\n## Why\n\nThe Jlards fuzz wave exists and checks every game the same way the duel waves do (folded back to its live hash, invariant monitor, probes), but no CI job runs it. `scripts/fuzz-slice.sh:42` plays `WAVES=\"plain handicap duos\"` only; the super run's daily fuzz job plays the plain, handicapped and Duos waves only (`.github/workflows/ci.yml` passes `SEEDS`/`DUOS_SEEDS`; `super.yml` invokes `fuzz`, `fuzz --handicap`, `fuzz --duos`). Meanwhile the whole failure pipeline already speaks Jlards: `scripts/failures.py:126,214-215` parses `fuzz-jlards:` headers and maps them to `--jlards`, and `crates/tools/tests/triage.rs:285-350` files Jlards failures with a `--jlards` replay. Jlards is a main mode with equal priority to the duel (SPEC \u00a71, \u00a719), so a mode whose breakage the queue cannot see is a hole in the slice's own stated purpose (`scripts/fuzz-slice.sh` header: a seed that breaks a fuzz invariant should leave the queue, not turn the next daily run red). The per-seed cost is small: 3 Jlards seeds took 3.09s elapsed on a debug build (~1s a seed; release is faster), against the queue's documented ~0.25s a 1v1 seed (`ci.yml:877`).\n\n## Proposal\n\nTeach `scripts/fuzz-slice.sh` a fourth wave: `jlards) args=(--jlards)`, played and judged exactly like the others, with its seed count at the Duos scale (`DUOS_SEEDS`: 200 on the queue, 400 on a pull request) rather than the full `SEEDS`, so each of the 4 shards (`scripts/ci-shards.toml:110`) plays 50\u2013100 Jlards seeds. The judge path needs no new logic: it loops over `failed.txt` through `wave_args`, and the wave's `reproduce:` lines already carry `--jlards` (`crates/tools/src/fuzz.rs:3568-3573`). Update the script's header comment and extend `bot/tests/test_fuzz_slice.py`'s stand-in `jackioh` with a `jlards` wave plus play/judge cases. Wiring the daily super run's full Jlards share stays a person's follow-up (it lives under `.github/`, which the bot cannot touch); name it in the report.\n\n## Where it lands\n\n- `scripts/fuzz-slice.sh` (waves, counts, header)\n- `bot/tests/test_fuzz_slice.py` (stand-in wave and cases)\n- SPEC \u00a719 (no section change; the wave already claims \u00a719 in `crates/tools/README.md`)\n\n## Acceptance criteria\n\n- [ ] `bash scripts/fuzz-slice.sh play` output and `failed.txt` contain a `jlards` wave when the stand-in (or the real binary) fails one, and `judge` replays that seed with `--jlards`\n- [ ] A Jlards seed that fails on both builds with the same signature counts as main's, exactly like the other waves\n- [ ] `bot/tests/test_fuzz_slice.py` passes, covering a Jlards failure blamed on the change and one excused as main's\n- [ ] `crates/tools/tests/triage.rs` passes unchanged (it already files `fuzz-jlards` reports)\n\n## Size and risks\n\nSmall. One more wave at Duos scale adds roughly 50\u2013100 seeds a shard; measured ~1s a seed on a debug build, so on the order of half a minute a shard at release, inside the eight-minute job budget \u2014 and the plan measures the release per-seed cost on CI hardware before and after and trims the count if it misses. It slows only the fuzz-slice shards, adds no job or build, and deliberately leaves the daily run alone. Alternatives rejected: reusing the full `SEEDS` count (too slow at ~2\u20133x a 1v1 seed); waiting for the daily run to cover Jlards (needs `.github/`, a person's change).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed the hole: scripts/fuzz-slice.sh:42 plays only plain/handicap/duos and no workflow runs --jlards, while the Jlards wave and its --jlards replay already exist (crates/tools/src/fuzz.rs:4364,3568-3573) with triage parsing fuzz-jlards (scripts/failures.py:126), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10520: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T06:29:31Z",
+    "claimed_at": "2026-12-31T06:36:24Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
