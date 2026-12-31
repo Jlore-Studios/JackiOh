@@ -18999,7 +18999,16 @@
       "failures": 0,
       "feedback_since": "2026-12-31T12:03:09Z",
       "issue": 10559,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "87f360809ba8405ac6c075022e38f976011832f9",
+        "tiers": {}
+      }
     },
     "8286": {
       "action": "build",
