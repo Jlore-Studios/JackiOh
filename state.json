@@ -12704,6 +12704,13 @@
     "10481": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T00:49:26Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: not engine rules/AI/cross-crate design/migration/big, just a list plus spec row and fold tests."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
