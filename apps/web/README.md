@@ -379,8 +379,8 @@ An `<a>` to a screen of the app (`href={paths.…}` or an address starting with 
 
 **The command menu** (R2118000): Ctrl+K (⌘K) opens a modal menu on every menu screen —
 `routes/CommandMenu.tsx` (the shortcut and the dialog, `commandMenuTestid` and
-`commandEntryTestid`), `routes/commandEntries.ts` (the actions, the pages and the Almanac
-shelf's cards, each a `navigate` move) and `routes/command-menu.css` (no animation). It is never
+`commandEntryTestid`), `routes/commandEntries.ts` (the actions, the pages and the Almanac's
+cards, Battlegrounds' aside, each a `navigate` move) and `routes/command-menu.css` (no animation). It is never
 mounted on a board route, nor over a board sharing a menu's path, which `game/boardShown.ts`
 marks; New deck goes through `newDeckPath` (`net/navigate.ts`), which the workshop makes and
 opens, and a card opens its inspect detail at its own address, `/almanac/<id>` (`?card=` for a card with no page, R9231000). Presentation only (rule 7).
@@ -1689,7 +1689,7 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   `game/gameSocket.ts`, which Duos' socket uses too. `BattlegroundsRoute.tsx` holds it for `/battlegrounds/game/:id`, with the way out
   (R9262004) and the rating at the end (R9262001).
 - `Leaderboard.tsx` is `/battlegrounds/leaderboard`, with the reader's own row above every page (R9263000). `Statistics.tsx` is
-  `/battlegrounds/stats`: one read holds a patch's figures for every tab (R9263002), `statsRows.ts` names, filters and sorts them and
+  its tab of `/stats` (`routes/statsRoute.tsx`, R10561000): one read holds a patch's figures for every tab (R9263002), `statsRows.ts` names, filters and sorts them and
   leaves a row with too few games its count alone (R9263001), and `YourStatistics.tsx` is the player's own tab, by its own read. Each
   page is a chunk of its own. They say where their numbers come from as "players' ranked games".
 - No screen of a ranked game, nor any page about ranked games, may tell a bot from a person (R9262003): draw "Bot" only from `seat.bot`, which the server leaves out there.

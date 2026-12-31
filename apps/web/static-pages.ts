@@ -91,7 +91,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   },
   {
     path: paths.almanac,
-    // R8851002: the sets the Almanac opens on, its Infinite Assault switch off.
+    // R8851002: the sets the Almanac opens on.
     description: fillWords(ALMANAC_DESCRIPTION, { sets: almanacSets("cards").join(", ") }),
   },
   {
