@@ -73,9 +73,8 @@ struct Step<'a> {
     after: &'a GameState,
 }
 
-/// Each hand's cards a step drew from event `from` on, read off its end state: each `drawn` card its seat
-/// then holds. A card burned (R4) or cast on draw (§2.4) is in no hand, and no fixture card leaves a hand in
-/// its draw step, so the hand settles it.
+/// The cards each seat drew from event `from` on and holds at the step's end. A card burned (R4) or cast on
+/// draw (§2.4) is in no hand, and no fixture card leaves a hand in its draw step, so the hand settles it.
 fn draws_kept(step: &Step<'_>, from: isize) -> PerPlayer<Vec<String>> {
     let mut drawn: PerPlayer<Vec<String>> = PerPlayer::new(vec![], vec![]);
     for event in slice_from(step.events, from) {
@@ -355,8 +354,8 @@ mod summarize_game_s9_11 {
 
     #[test]
     fn r376_leaves_out_of_a_seats_draws_a_card_burned_on_a_full_hand_or_cast_on_its_draw() {
-        // On this seed Hinder stays in p1's library, so a later draw casts it (§2.4); both seats keep their
-        // hands and only end turns, so both fill to HAND_CAP and every later draw burns (R4).
+        // On this seed Hinder stays in p1's library, so a later draw casts it (§2.4); both seats only end
+        // turns, so both hands fill to HAND_CAP and every later draw burns (R4).
         let seed = "summary-burn-and-cast-1";
         let mut game = stepper(seed, decks());
         assert!(

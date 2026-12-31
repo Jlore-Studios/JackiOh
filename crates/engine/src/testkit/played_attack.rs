@@ -1,6 +1,6 @@
-//! What one attack did, from the step's events and the state after (R3100000): the one reading the forecast's
-//! rules tests and the fuzz's I18 hold `query::combat_forecast` to. Cleave splash and Trample overflow come
-//! from route-tagged damage events (R4290000, R2783001).
+//! What one attack did, from the step's events and the state after (R3100000): what the rules tests and the
+//! fuzz's I18 hold `query::combat_forecast` to. Cleave splash and Trample overflow come from route-tagged
+//! damage events (R4290000, R2783001).
 
 use crate::query::{AttackForecast, SplashHit, TrampleOverflow};
 use crate::state::{GameState, find_instance};
@@ -8,7 +8,7 @@ use crate::wire::{GameEvent, KeywordKind, PlayerId, Zone};
 
 use crate::combat::hero_seat_of;
 
-/// A forecast entry's facts (R3100000): `kills` (for a hero, the game won on it), Divine Shield `pops`, and
+/// A forecast entry's facts (R3100000): `kills` (for a hero, the game won), Divine Shield `pops`, and
 /// (R4290000) Cleave `splash` and Trample `overflow` onto the hero.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PlayedAttack {
@@ -22,7 +22,6 @@ pub struct PlayedAttack {
 }
 
 impl PlayedAttack {
-    /// What `entry` forecasts.
     pub fn forecast(entry: &AttackForecast) -> PlayedAttack {
         PlayedAttack {
             dealt: entry.dealt,
@@ -35,10 +34,10 @@ impl PlayedAttack {
         }
     }
 
-    /// What the attack did. A unit is gone if destroyed or off the field after (one that attacked from its hand
-    /// may stay there, R9663030; Reborn keeps its id, R83; an
-    /// exile on damage has no `destroyed`, R1124). `splashed` lists the forecast's splash ids (R4290000): a
-    /// stopped Cleave hit leaves no `damage` event, so those are read first, then other Cleave-damaged units.
+    /// A unit is gone if destroyed or off the field after (one that attacked from its hand may stay there,
+    /// R9663030; Reborn keeps its id, R83; an exile on damage has no `destroyed`, R1124). `splashed` lists
+    /// the forecast's splash ids (R4290000): a stopped Cleave hit leaves no `damage` event, so those are read
+    /// first, then other Cleave-damaged units.
     pub fn read(
         events: &[GameEvent],
         after: &GameState,

@@ -1,6 +1,6 @@
-//! Target and scope vocabulary of verbs' arguments (SPEC §3.1, §3.2, §6.3, §10.6, R13, R68, R81):
-//! `{ of: "instance" }`, the TargetSpec naming a card by a held id, and the board scope board-wide verbs
-//! walk (no `TargetSpec`: that resolves to one target). Fixtures here (BUILD §0).
+//! Target and scope arguments of verbs (SPEC §3.1, §3.2, §6.3, §10.6, R13, R68, R81): `{ of: "instance" }`,
+//! the TargetSpec naming a card by a held id, and the scope board-wide verbs walk (no `TargetSpec`: that
+//! names one target). Fixtures here (BUILD §0).
 
 use jackioh_engine::effects::{
     BoardScope, TargetSpec, adjacent_to, cards_in_scope, instance_of, matches_scope, resolve_target,
@@ -54,7 +54,7 @@ fn game() -> GameState {
     state
 }
 
-/// A p1 context borrowing the state: the test's reads run inside `f`.
+/// A p1 context borrowing the state inside `f`.
 fn with_ctx<R>(
     state: &mut GameState,
     self_: Option<&CardInstance>,
@@ -107,7 +107,7 @@ mod target_spec_of_instance {
     fn resolves_a_card_that_has_left_the_field_so_a_delayed_step_can_still_name_it_r76() {
         let mut state = game();
         let card = put_at(&mut state, &human().id, slot(P1, Row::Units, 1));
-        // The card dies; a Resume's captured id still finds it in the graveyard.
+        // A Resume's captured id still finds the dead card in the graveyard.
         let mut dead = live(&state, &card.id);
         state.players.p1.units[0] = None;
         dead.zone = Zone::Graveyard { player: P1 };
@@ -218,7 +218,7 @@ mod cards_in_scope {
             )
         });
         assert_eq!(tagged, vec![the_human.id.clone()]);
-        // "non-Felinor" keeps all not tagged Felinor, the untagged card included (#43).
+        // "non-Felinor" keeps the untagged card too (#43).
         assert_eq!(not_felinor, vec![the_human.id, the_untagged.id]);
     }
 
@@ -264,7 +264,7 @@ mod cards_in_scope {
             .cloned();
         assert_eq!(top, Some(live(&state, &bottom.id)));
 
-        // A Stack card lands on the occupied zone as its only active card.
+        // A Stack card on an occupied zone is its only active card.
         let mut stacked = put_at(&mut state, &stackable().id, slot(P1, Row::Units, 2));
         state.players.p1.units[1] = None;
         stacked.zone = Zone::Field {
@@ -488,7 +488,7 @@ mod r3806001_a_hand_pick_put_away_by_its_own_run {
     use super::super::fixtures::harness::in_hand;
     use super::*;
 
-    /// `effects` as one p1 run, its first choice hand card `picked`; its events.
+    /// `effects` as one p1 run whose first choice is hand card `picked`.
     fn run_on(state: &mut GameState, picked: &str, effects: Vec<Effect>) -> Vec<GameEvent> {
         let (mut events, mut rng) = events_and_rng(state);
         {

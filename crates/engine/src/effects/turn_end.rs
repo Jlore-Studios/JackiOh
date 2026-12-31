@@ -1,11 +1,9 @@
 //! Ending a turn from an effect (B5 E10, R456): Classic+ #26 Tommy Tempo (and its Radiant's one more action)
-//! and the AI card Rate Limit.
-//!
-//! Neither ends anything itself: each puts a `turnEnds` rider on the active player
-//! (`modifiers::cut_turn_short`), and `reduce.rs` ends the turn once the effect list and the §10.3 loop
-//! resolve, as if End turn were pressed: every end-of-turn step runs (§2.2, R62), after `turnCutShort`. "One
-//! more action" counts main-phase actions and ends after the last resolves; ending the turn uses it up. On
-//! the other player's turn nothing happens.
+//! and the AI card Rate Limit. Each only puts a `turnEnds` rider on the active player
+//! (`modifiers::cut_turn_short`); `reduce.rs` ends the turn once the effect list and the §10.3 loop resolve,
+//! as if End turn were pressed: every end-of-turn step runs (§2.2, R62), after `turnCutShort`. "One more
+//! action" counts main-phase actions and ends after the last resolves; ending the turn uses it up. On the
+//! other player's turn nothing happens.
 
 use serde::{Deserialize, Serialize};
 
@@ -14,7 +12,6 @@ use crate::script::Effect;
 
 use super::targets::{PlayerSpec, player_of};
 
-/// `endTurn`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -33,7 +30,6 @@ pub fn end_turn(args: EndTurnArgs) -> Effect {
     })
 }
 
-/// `endTurnAfterActions`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -54,7 +50,6 @@ pub fn end_turn_after_actions(args: EndTurnAfterActionsArgs) -> Effect {
     })
 }
 
-/// `freezeHero`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -64,10 +59,9 @@ pub struct FreezeHeroArgs {
 }
 
 /// R7767007 (VG #215.3 The Third Winter): "Freeze your hero, making you unable to take actions until the end
-/// of your next turn": a `heroFrozen` modifier through `player`'s next turn (default "self"). The rest of the
-/// turn it lands in, if theirs, and their next turn are passed: each ends once nothing is resolving, its start-
-/// and end-of-turn steps running as ever. No Unit's Frozen (§6.1) is touched, and nothing else can freeze a
-/// hero.
+/// of your next turn": a `heroFrozen` modifier through `player`'s next turn (default "self"). Their current
+/// turn, if any, and their next are passed: each ends once nothing is resolving, its start- and end-of-turn
+/// steps still running. No Unit's Frozen (§6.1) is touched, and nothing else can freeze a hero.
 pub fn freeze_hero(args: FreezeHeroArgs) -> Effect {
     Effect::new("freezeHero", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));

@@ -1,7 +1,7 @@
 //! Meditative #42 CN Flea Market's night market (ME-MARKET, docs/meditative-set.md M6 #42, SPEC §8.8 row 42,
 //! R1000–R1002) as plain-data steps (§9.3): one roll (R1000, R185), one deal per answer (R113, R831002, R97,
 //! R1001), legal for random answers (R452), in no view (§10.8). R7769010 to R7769012 (VG #101 VG Item Shop,
-//! #7769): the item shop, in gold.
+//! #7769): the shop in gold.
 
 use std::sync::Arc;
 
@@ -21,9 +21,7 @@ use crate::wire::{
     ActionBody, CardDef, GainedResource, MarketMoney, PlayerId, PromptKind, Rarity, Selection,
 };
 
-/// Resume-data key: the stall's ids.
 pub const MARKET_STALL_KEY: &str = "marketStall";
-/// Resume-data key: the yuan left.
 pub const MARKET_YUAN_KEY: &str = "marketYuan";
 /// Resume-data key: whether it barters (R1001).
 pub const MARKET_BARTER_KEY: &str = "marketBarter";
@@ -42,7 +40,6 @@ pub const MARKET_LEAVE_KEY: &str = "none";
 /// R831002: the option suffix selling a lot's Radiant face.
 pub const MARKET_RADIANT_SUFFIX: &str = ":radiant";
 
-/// One shelf of the stall.
 #[derive(Clone, Debug)]
 pub enum MarketShelf {
     /// `count` different cards from `query` (R60), not the running card (R387).
@@ -64,7 +61,7 @@ struct Till {
 }
 
 impl Till {
-    /// R1000, R831002, R7769011: what a lot of `id` asks on the face given, if sold so.
+    /// R1000, R831002, R7769011: what a lot of `id` asks on the given face, if sold.
     fn price(&self, def: &CardDef, radiant: bool) -> Option<i32> {
         match self.prices.get(&def.id) {
             Some(price) if !radiant => Some(*price),
@@ -86,7 +83,6 @@ impl Till {
         }
     }
 
-    /// The prompt's line.
     fn line(&self, purse: i32) -> String {
         match self.money {
             MarketMoney::Yuan => format!("Night market: {purse} yuan"),
@@ -94,7 +90,6 @@ impl Till {
         }
     }
 
-    /// Its resume data beside the stall's.
     fn write(&self, data: &mut IndexMap<String, Value>) {
         if self.money != MarketMoney::Yuan {
             data.insert(MARKET_MONEY_KEY.to_string(), json!(self.money));
@@ -117,7 +112,6 @@ impl Till {
     }
 }
 
-/// The Cry and its step.
 #[derive(Clone)]
 pub struct NightMarketScript {
     pub cry: Hook,

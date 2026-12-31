@@ -1,5 +1,5 @@
-//! Meditative batch 18's test fixtures (R1120–R1127): each a §8 card, alike on both faces so
-//! `{ radiant: true }` never silently changes its meaning.
+//! Meditative batch 18's fixtures (R1120–R1127): each a §8 card, alike on both faces so `{ radiant: true }`
+//! never silently changes its meaning.
 
 #![expect(
     non_upper_case_globals,
@@ -44,7 +44,7 @@ pub static herald: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// Meditative #52, Radiant: its side's attackers get +2 and Poisonous (R1120).
+/// Meditative #52, Radiant: its attackers get +2 and Poisonous (R1120).
 pub static herald_poison: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-herald-poison",
@@ -120,7 +120,7 @@ pub static snare: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// A 1/1 (Radiant 2/2) both can afford, so the judge has candidates (R1125).
+/// A 1/1 (Radiant 2/2) both can afford: the judge's candidate (R1125).
 pub static cheap: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-cheap",
@@ -132,7 +132,7 @@ pub static cheap: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// A 5/5 for 6 (Radiant 10/10): so with the mana for it the judge prefers it to `cheap` (R1125, R9991000).
+/// A 5/5 for 6 (Radiant 10/10), which the judge prefers to `cheap` given the mana (R1125, R9991000).
 pub static dear: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cj-dear",
@@ -157,7 +157,6 @@ pub static scout: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// These fixtures' scripts, by def id.
 pub static COMBAT_JUDGE_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock::new(|| {
     vec![
         (
@@ -242,7 +241,6 @@ pub static COMBAT_JUDGE_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock
     ]
 });
 
-/// The shared fixture catalog plus these cards.
 pub fn register_combat_judge_fixtures() -> CardDefs {
     setup_catalog();
     let mut defs: CardDefs = registered_catalog().clone();

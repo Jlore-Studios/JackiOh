@@ -47,7 +47,7 @@ fn pricey() -> CardDef {
     make_def("pricey", 1804, json!({ "cost": 4 }))
 }
 
-/// The card running in the catalog-pool tests: §5.1 never offers it back.
+/// The card running in the catalog-pool tests, which §5.1 never offers.
 fn generator() -> CardDef {
     make_def(
         "generator",
@@ -320,7 +320,7 @@ mod add_to_hand_moves_an_existing_card_51_72 {
         assert_eq!(stacked.cost_override, None);
         assert_eq!(effective_cost(&state, stacked, Default::default()), 1); // printed 4, then -3.
 
-        // An override stands IN PLACE of the printed cost; only a costMod stacks with another discount.
+        // An override REPLACES the printed cost; only a costMod stacks with another discount.
         let discounted = must(hand.get(1), "the discounted card");
         assert_eq!(discounted.cost_mod, -1);
         assert_eq!(discounted.cost_override, None);
@@ -366,7 +366,7 @@ mod add_random_from_catalog_54_57_59 {
     fn never_offers_the_card_that_generated_the_pool() {
         let mut state = game("pool-excludes-self");
 
-        // Four draws from a three-card pool minus the generator: only the other two come up.
+        // Four draws from three cards minus the generator: only the other two.
         let self_ = resolving_self(&mut state, &pool_a().id, P1);
         run(
             &mut state,
@@ -382,7 +382,7 @@ mod add_random_from_catalog_54_57_59 {
             assert!(defs_of(&[pool_b(), pool_c()]).contains(&def_id));
         }
 
-        // The exclusion follows `ctx.self`, not a constant: another generator is excluded.
+        // The exclusion follows `ctx.self`: another generator is excluded.
         let mut other = game("pool-excludes-self-b");
         let other_self = resolving_self(&mut other, &pool_b().id, P1);
         run(
@@ -402,7 +402,7 @@ mod add_random_from_catalog_54_57_59 {
         let mut state = game("pool-repeats");
         let self_ = resolving_self(&mut state, &generator().id, P1);
 
-        // A one-card pool drawn thrice gives three cards: with replacement (#57).
+        // A one-card pool drawn thrice gives three: with replacement (#57).
         run(
             &mut state,
             vec![add_random_from_catalog(json_as(
@@ -413,7 +413,7 @@ mod add_random_from_catalog_54_57_59 {
         );
         assert_eq!(hand_defs(&state, P1), vec![solo().id, solo().id, solo().id]);
 
-        // The same pool through §6.3's Discover row offers one option, not three: without replacement.
+        // The same pool through §6.3's Discover offers one option: without replacement.
         let events = run(
             &mut state,
             vec![discover_from_catalog(json_as(
@@ -452,7 +452,7 @@ mod add_random_from_catalog_54_57_59 {
 
     #[test]
     fn r1704003_cost_mod_up_to_caps_the_raise() {
-        // (costOverride, costMod) -> the costMod the card keeps with the raise capped at (4).
+        // (costOverride, costMod) -> the costMod kept with the raise capped at (4).
         for (cost, raise, kept) in [(3, 1, 1), (4, 1, 0), (2, 3, 2)] {
             let mut state = game(&format!("pool-capped-{cost}-{raise}"));
             let self_ = resolving_self(&mut state, &generator().id, P1);
@@ -491,7 +491,7 @@ mod add_random_from_catalog_54_57_59 {
             assert!(def_of(Some(&state), &card.def_id).base.keywords.is_empty());
         }
 
-        // A full hand burns the card, which is given nothing (§2.4, R4).
+        // A full hand burns the card, which gains nothing (§2.4, R4).
         let mut full = game("pool-keywords-burned");
         let self_ = resolving_self(&mut full, &generator().id, P1);
         in_hand(&mut full, &beta().id, P1, HAND_CAP);
@@ -534,7 +534,7 @@ mod exile_random_from_library_34_42 {
     #[test]
     fn r60_exiles_exactly_count_distinct_library_cards() {
         let mut state = game("exile-random");
-        // `setLibrary` hands back the live pile: snapshot the ids before the move.
+        // `setLibrary` returns the live pile: snapshot the ids before the move.
         let before = ids(set_library(
             &mut state,
             P1,
@@ -635,7 +635,7 @@ mod exile_random_from_library_34_42 {
         assert!(find_instance(&state, &token.id).is_none());
         assert!(!ids(&state.players[P1].exile).contains(&token.id));
         assert_eq!(state.players[P1].exile.len(), 2);
-        // Only cards that got there count; the event names all three for §10.10 to animate.
+        // Only cards that got there count; the event names all three for §10.10.
         assert_eq!(state.counters.exiled, 2);
         assert_eq!(events_of_type(&events, GameEventType::Exiled).len(), 3);
     }
@@ -695,7 +695,7 @@ mod exile_bottom_of_library_40_65 {
         assert_eq!(events, Vec::<GameEvent>::new());
         assert_eq!(state.players[P1].exile.len(), 0);
         assert_eq!(state.counters.exiled, 0);
-        // Fatigue prices a DRAW from an empty library; this verb never draws.
+        // Fatigue prices a DRAW from an empty library; this never draws.
         assert_eq!(state.players[P1].fatigue_count, before);
         assert_eq!(state.players[P1].hero.health, health);
         assert_eq!(events_of_type(&events, GameEventType::Damage).len(), 0);
@@ -725,7 +725,7 @@ mod exile_bottom_of_library_40_65 {
 mod discover_from_library_51_ky_s_private_tutor {
     use super::*;
 
-    /// #51's library: one match per bracket, plus cards the filter must leave alone.
+    /// #51's library: one match per bracket, plus cards the filter must skip.
     fn tutor_library(state: &mut GameState) -> Vec<CardInstance> {
         set_library(
             state,
@@ -788,7 +788,7 @@ mod discover_from_library_51_ky_s_private_tutor {
             pending.prompt,
             "Reveal 3 cards from your library; choose one to add to your hand"
         );
-        // The cost-2 Spell alone: cost 5 is out of bracket, X reads 0 (R65), the rest are no Spells.
+        // Only the cost-2 Spell: cost 5 is out of bracket, X reads 0 (R65), the rest are no Spells.
         assert_eq!(
             offered_ids(&state),
             vec![must(library.first(), "the cost-2 spell").id.clone()]
@@ -799,7 +799,7 @@ mod discover_from_library_51_ky_s_private_tutor {
         assert_eq!(pending.resume.def_id, generator().id);
         assert_eq!(pending.resume.instance_id, Some(self_.id.clone()));
         assert_eq!(events_of_type(&events, GameEventType::PromptOpened).len(), 1);
-        // §10.8: revealing is the prompt, not a move — the library is untouched until the pick resolves.
+        // §10.8: revealing is no move: the library is untouched until the pick resolves.
         assert_eq!(ids(&state.players[P1].library), before);
     }
 
@@ -856,7 +856,7 @@ mod discover_from_library_51_ky_s_private_tutor {
         let trap = must(library.get(3), "the trap").id.clone();
         let field_trap = must(library.get(4), "the field trap").id.clone();
         assert_eq!(sorted(offered_ids(&state)), sorted(vec![trap, field_trap]));
-        // The reverse does not hold: "Field Trap" names Field Traps only.
+        // Not the reverse: "Field Trap" names Field Traps only.
         let mut narrow = game("discover-library-field-trap-only");
         let narrow_library = tutor_library(&mut narrow);
         let self_ = resolving_self(&mut narrow, &generator().id, P1);
@@ -920,7 +920,7 @@ mod discover_from_library_51_ky_s_private_tutor {
         assert_eq!(events_of_type(&events, GameEventType::PromptOpened).len(), 0);
         assert_eq!(events, Vec::<GameEvent>::new());
 
-        // An empty library fizzles the same: the branch #51 answers with its Notebook.
+        // An empty library fizzles too: the branch #51 answers with its Notebook.
         set_library(&mut state, P1, &[] as &[&str]);
         assert_eq!(
             run(
@@ -959,7 +959,7 @@ mod discover_from_library_51_ky_s_private_tutor {
     }
 }
 
-/// R3951001: "discard your deck": the whole library to the GY, top first, no draw or discard.
+/// R3951001: "discard your deck": the library to the GY, top first, no draw or discard.
 mod r3951001_discard_library {
     use super::*;
 

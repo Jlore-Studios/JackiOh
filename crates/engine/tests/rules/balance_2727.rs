@@ -24,17 +24,14 @@ const P2: PlayerId = PlayerId::P2;
 /// Buffs or Nerfs a "never" claim tries, one per cursor.
 const SAMPLES: u32 = 200;
 
-/// A (1) Field Spell doing nothing.
 fn quiet_field() -> CardDef {
     spell_def(27270, json!({ "type": "Field Spell" }))
 }
 
-/// A (1) Trap doing nothing.
 fn quiet_trap() -> CardDef {
     spell_def(27271, json!({ "type": "Trap" }))
 }
 
-/// A (1) Field Trap doing nothing.
 fn quiet_field_trap() -> CardDef {
     spell_def(27272, json!({ "type": "Field Trap" }))
 }
@@ -109,7 +106,6 @@ fn play_into(state: &GameState, id: &str, row: &str, lane: i32) -> ReduceResult 
     )
 }
 
-/// Locked board zones.
 fn locked_count(state: &GameState) -> usize {
     [P1, P2]
         .into_iter()
@@ -122,7 +118,6 @@ fn locked_count(state: &GameState) -> usize {
         .count()
 }
 
-/// One Buff or Nerf on `id`, drawn at the cursor.
 fn tune(state: &mut GameState, id: &str, direction: TuneDirection) {
     let card = live(state, id);
     let (mut events, mut rng) = events_and_rng(state);
@@ -150,7 +145,6 @@ fn tuned_where(
     at(cursor_where(&state.seed, |cursor| landed(&at(cursor))))
 }
 
-/// One Buff or Nerf on `id` at each of the first `SAMPLES` cursors.
 fn tuned_each(state: &GameState, id: &str, direction: TuneDirection) -> Vec<GameState> {
     (0..SAMPLES)
         .map(|cursor| {
@@ -162,7 +156,7 @@ fn tuned_each(state: &GameState, id: &str, direction: TuneDirection) -> Vec<Game
         .collect()
 }
 
-/// The card's own keyword kinds (printed, given or tuned), not an aura's.
+/// The card's own keywords (printed, given or tuned), not an aura's.
 fn own_kinds(state: &GameState, id: &str) -> Vec<KeywordKind> {
     card_keywords(state, &live(state, id))
         .iter()
@@ -170,7 +164,6 @@ fn own_kinds(state: &GameState, id: &str) -> Vec<KeywordKind> {
         .collect()
 }
 
-/// Whether its tuning adds a keyword of this kind.
 fn tuning_adds(state: &GameState, id: &str, kind: KeywordKind) -> bool {
     live(state, id)
         .tuning
@@ -178,7 +171,7 @@ fn tuning_adds(state: &GameState, id: &str, kind: KeywordKind) -> bool {
         .is_some_and(|added| added.iter().any(|keyword| keyword.kind() == kind))
 }
 
-/// p1's "Aura: The Units in your hand have Cloaked." face-up in backrow zone 1.
+/// p1's "The Units in your hand have Cloaked" aura in backrow 1.
 fn lend_cloaked(state: &mut GameState) -> CardInstance {
     let lender = put_at(state, &cloak_units().id, slot(P1, Row::Backrow, 1));
     if let Some(card) = find_instance_mut(state, &lender.id) {
@@ -311,7 +304,7 @@ mod r2727000_a_buff_in_a_hand_may_give_cloaked {
     fn r2727000_cloaked_is_the_rows_last_addition_after_flashback() {
         let mut state = playing("r2727000-order");
         let card = in_hand(&mut state, &free_spell().id, P1);
-        // At (0), no stats, numbers or keywords: a Buff changes only the keyword row, no row draw (R129), one
+        // At (0), no stats, numbers or keywords, a Buff changes only the keyword row: no row draw (R129), one
         // draw over Flashback then Cloaked (R442).
         assert_eq!(
             applicable_changes(&state, &card, TuneDirection::Upgrade),
@@ -406,7 +399,7 @@ mod r2727000_a_nerf_in_a_hand_takes_off_its_own_cloaked {
         assert!(!tuning_adds(&state, &card.id, KeywordKind::Cloaked));
         assert_eq!(face_down_offered(&state, &card.id, P1), Vec::<Value>::new());
 
-        // Lent by an aura: never removed; nor does a Nerf give Cloaked.
+        // A lent Cloaked is never removed, nor does a Nerf give one.
         let mut state = playing("r2727000-nerf-lent");
         in_hand(&mut state, &plain_unit().id, P1);
         lend_cloaked(&mut state);
@@ -552,7 +545,7 @@ mod r2727001_a_buff_in_a_hand_may_take_crater_off {
                 assert!(kinds.contains(&KeywordKind::Crater), "{}: {kinds:?}", card.def_id);
             }
         }
-        // R3888000: a deck card's Crater is yet to act, as a hand card's.
+        // R3888000: a deck card's Crater is yet to act, as in hand.
         for card in &deck {
             assert!(
                 tuned_each(&state, &card.id, TuneDirection::Upgrade)

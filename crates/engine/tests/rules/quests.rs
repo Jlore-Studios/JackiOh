@@ -1,5 +1,5 @@
-//! The quests subsystem (docs/classic-sets.md B5 E33; SPEC §8.6 row 90, §10.1, §10.6, §10.8; R404) on
-//! fixture cards, so #90 In Too Deep's engine half needs no cards crate.
+//! The quests subsystem (docs/classic-sets.md B5 E33; SPEC §8.6 row 90, §10.1, §10.6, §10.8; R404) on fixture
+//! cards, so #90's engine half needs no cards crate.
 
 use serde::Serialize;
 

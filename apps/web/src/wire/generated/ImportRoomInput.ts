@@ -2,8 +2,8 @@
 import type { SlotCounts } from "./SlotCounts";
 
 /**
- * R340: what a trio import would add to a profile, against its counts and caps (the caller's
- * `MAX_SAVED_DECKS`, `MAX_SAVED_TRIOS`).
+ * R340: a trio import against a profile's counts and caps (the caller's `MAX_SAVED_DECKS`,
+ * `MAX_SAVED_TRIOS`).
  */
 export type ImportRoomInput = { 
 /**
@@ -15,6 +15,6 @@ saved: SlotCounts,
  */
 limits: SlotCounts, 
 /**
- * What the import would make: the code's decks and the trio.
+ * The code's decks and the trio.
  */
 adding: SlotCounts, };

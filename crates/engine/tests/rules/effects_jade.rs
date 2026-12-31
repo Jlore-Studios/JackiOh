@@ -1,6 +1,6 @@
 //! ME-JADE (Meditative #39.2 Jade, #39.4 Red Jade, #39.5 Jade Beauty; M5): each player's public, only-rising
-//! Jade Counter (`add_jade`, `jadeChanged`, R961, MD-C2) and its crossings of 5 (summon a Jade Beauty) and 10
-//! (every Jade Beauty Radiant, or summon a Radiant one) in one add (R962, MD-C3).
+//! Jade Counter (R961, MD-C2) and its crossings of 5 (summon a Jade Beauty) and 10 (every Jade Beauty
+//! Radiant, or summon a Radiant one) in one add (R962, MD-C3).
 
 use jackioh_engine::effects::add_jade;
 use jackioh_engine::effects::destroy::{DestroyArgs, destroy};
@@ -26,7 +26,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// The card running the script, resolving (§10.5 step 4), in no pile.
+/// The card running the script (§10.5 step 4), in no pile.
 fn resolving(state: &mut GameState, def_id: &str, player: PlayerId) -> CardInstance {
     let mut card = new_instance(state, def_id, player, Zone::Resolving { player });
     card.radiant = false;
@@ -82,7 +82,7 @@ fn r961_an_add_of_0_or_less_changes_and_reports_nothing() {
 
 #[test]
 fn r961_a_game_without_jade_serializes_no_jade_in_state_or_view() {
-    // D14: a game that never uses the counter serializes, hashes and replays as before.
+    // D14: a game never using the counter serializes, hashes and replays as before.
     let state = game("jade-absent");
     let raw = serde_json::to_value(&state).expect("state serializes");
     assert_eq!(raw["players"]["p1"].get("jade"), None);
@@ -138,7 +138,7 @@ fn r962_crossing_10_makes_every_jade_beauty_radiant() {
     let mut state = game("jade-ascend");
     let first = put_at(&mut state, JADE_BEAUTY_DEF_ID, slot(P1, Row::Units, 1));
     let second = put_at(&mut state, JADE_BEAUTY_DEF_ID, slot(P1, Row::Units, 2));
-    // 5 first (a third summoned), then 10: every Beauty they control turns Radiant.
+    // 5 first (a third summoned), then 10: every Beauty turns Radiant.
     let events = add(&mut state, 10, P1);
     let ascended = beauties(&state, P1);
     assert_eq!(ascended.len(), 3);
@@ -156,7 +156,7 @@ fn r962_crossing_10_with_none_summons_a_radiant_one() {
     let mut state = game("jade-ascend-empty");
     add(&mut state, 5, P1);
     assert_eq!(beauties(&state, P1).len(), 1);
-    // Destroyed (§4.5's state check collects the mark, the token vanishes, R11): none left to ascend.
+    // Destroyed (§4.5's check collects it, the token vanishes, R11): none left to ascend.
     let beauty = beauties(&state, P1)[0].clone();
     let spell = resolving(&mut state, "fx-mana-well", P1);
     {

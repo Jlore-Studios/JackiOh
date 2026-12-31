@@ -1,7 +1,7 @@
 //! C+ #74 Twice Forward One Step Backwards' Field Trap (R425): on every second opponent play since its set,
 //! once resolved, it fuses in a copy (Radiant: a Radiant copy; R77, R102), never consuming the card
-//! (R831011), gains Brittle (R385) and, Animated, animates; the first fuse reveals it (R33). Via fixture
-//! scripts; the real card's test repeats them.
+//! (R831011), gains Brittle (R385) and, Animated, animates; the first fuse reveals it (R33). On fixtures; the
+//! real card's test repeats them.
 
 use jackioh_engine::subsystems::twice_forward::{TWICE_FORWARD_PLAYS_KEY, twice_forward_plays};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -20,7 +20,7 @@ struct OpponentsTurn {
     trap_id: String,
 }
 
-/// p1 sets the trap (lane 2) face-down; then p2's turn, mana to spare.
+/// p1 sets the trap (lane 2) face-down; then p2's turn.
 fn opponents_turn(seed: &str, radiant: bool) -> OpponentsTurn {
     let mut state = begin_game(&new_game(&format!("twice-forward-{seed}"), None)).state;
     register_catalog(twice_forward_catalog(registered_catalog().clone()));
@@ -62,7 +62,6 @@ fn opponents_turn(seed: &str, radiant: bool) -> OpponentsTurn {
     OpponentsTurn { state, trap_id }
 }
 
-/// `play`'s result: state, events, the played card.
 struct Played {
     state: GameState,
     events: Vec<GameEvent>,
@@ -103,7 +102,6 @@ fn first_fused_ids(events: &[GameEvent]) -> Option<Vec<String>> {
         })
 }
 
-/// The `cardPlayed` events as `(defId, instanceId)` pairs.
 fn plays_logged(events: &[GameEvent]) -> Vec<(String, String)> {
     events_of_type(events, GameEventType::CardPlayed)
         .iter()
@@ -177,7 +175,7 @@ mod c_plus_c74s_field_trap_r425 {
                 lane: 2,
             }
         );
-        // R687: the first fuse reveals it and starts its printed Brittle 2, then +1.
+        // R687: the first fuse reveals it, starting its printed Brittle 2, then +1.
         assert_eq!(active_brittle_count(kept), Some(3));
         assert_eq!(kept.face_up, Some(true));
         let types: Vec<GameEventType> = second.events.iter().map(GameEvent::event_type).collect();
@@ -216,7 +214,7 @@ mod c_plus_c74s_field_trap_r425 {
             &trap().id,
             Some((Row::Backrow, 1)),
         );
-        // R227: set under the fresh id its play announced; still there.
+        // R227: set under the fresh id its play announced.
         let set_id = plays_logged(&second.events).first().map(|(_, id)| id.clone());
         assert_eq!(
             second.state.players.p2.backrow[0]
@@ -254,7 +252,7 @@ mod c_plus_c74s_field_trap_r425 {
                 .any(|card| card.id == second.card.id)
         );
         assert_eq!(events_of_type(&second.events, GameEventType::TrapFired).len(), 1);
-        // No Brittle on an unrevealed card: the fire reveals it, then +1 lands on the started 2.
+        // No Brittle while unrevealed: the fire reveals it, then +1 lands on the started 2.
         assert_eq!(kept.face_up, Some(true));
         assert_eq!(
             ingredient_defs(&second.state, &kept.def_id),
@@ -279,7 +277,7 @@ mod c_plus_c74s_field_trap_r425 {
                 .collect::<Vec<_>>(),
             vec![caster().id, spell().id]
         );
-        // The cast Spell, the later play, is copied in, not its caster.
+        // The later play, the cast Spell, is copied in, not its caster.
         assert_eq!(
             ingredient_defs(&first.state, &live(&first.state, &trap_id).def_id),
             Some(vec![spell().id, forward().id])
@@ -333,7 +331,7 @@ mod c_plus_c74s_field_trap_r425 {
             &crier().id,
             Some((Row::Units, 1)),
         );
-        // The Crier's Cry hit p1 on play; fused into p1's trap, it never runs again.
+        // The Crier's Cry hit p1 on play; fused in, it never runs again.
         let crier_hits = events_of_type(&crier_fused.events, GameEventType::Damage)
             .iter()
             .filter(|event| matches!(event, GameEvent::Damage { amount, .. } if *amount == CRIER_DAMAGE))
@@ -475,7 +473,7 @@ mod c_plus_c74s_field_trap_r425 {
         let second = play(play(state, P2, &spell().id, None).state, P2, &spell().id, None);
         let gone = &live(&second.state, &twin_trap.id);
         assert_eq!(gone.zone.z(), ZoneName::Exile);
-        // R78: the exiled card drops the face-up state its later trigger wrote.
+        // R78: the exiled card drops the face-up state its trigger wrote.
         assert_eq!(gone.face_up, None);
         assert_eq!(gone.position, None);
     }

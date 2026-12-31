@@ -1,6 +1,6 @@
 //! Cards for the weapon kit (#1841, Stinkyscape's phase 0): `ActivationCost.extraTurnCooldown`
 //! (R1841000), `halfToHeroes` (R1841001), `equip_picks` (R1841002) and `float_lowers_tribute`
-//! (R1841003); the engine never imports `crates/cards`. Ids are `wk-` from 18410.
+//! (R1841003); the engine never imports `crates/cards`. Ids `wk-` from 18410.
 
 use jackioh_engine::effects::{damage, equip_picks, gain_mana};
 // Through the prelude, as card scripts do (CLAUDE.md rule 5).
@@ -30,7 +30,7 @@ pub const BLADE: &str = "wk-blade";
 pub const SHIELD: &str = "wk-shield";
 pub const RACK: &str = "wk-rack";
 pub const CHEST: &str = "wk-chest";
-/// A 2/2 Unit whose Cry Equips a random shield to it twice, from a one-card pool.
+/// A 2/2 Unit whose Cry twice Equips it a random shield, from a one-card pool.
 pub const LOCKER: &str = "wk-locker";
 /// A 2/2 Immutable Unit with the rack's Cry (R23).
 pub const STATUE: &str = "wk-statue";
@@ -77,7 +77,7 @@ fn halving_shot(id: &str, uses: i32, amount: i32, cost: Option<ActivationCost>) 
     }
 }
 
-/// The rack's Cry, shared by the statue; Radiant picks on the Radiant face.
+/// The rack's and statue's Cry; Radiant picks on the Radiant face.
 fn rack_cry() -> Hook {
     hook(|ctx| {
         vec![equip_picks(json_as(json!({
@@ -205,7 +205,6 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The fixture catalog (`harness::setup_catalog`) plus these cards and scripts.
 pub fn register_weapon_kit_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

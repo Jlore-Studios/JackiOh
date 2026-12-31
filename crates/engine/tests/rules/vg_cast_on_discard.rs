@@ -21,13 +21,13 @@ const TOSS: &str = "vg-cod-toss";
 const DUMP: &str = "vg-cod-dump";
 /// (0) Spell: discard a random card of your opponent's.
 const TOSS_THEIRS: &str = "vg-cod-toss-theirs";
-/// (0) Spell, Cast on Discard: add a copy of this to your hand, then discard your hand.
+/// (0) Spell, Cast on Discard: add a copy of this to hand, then discard your hand.
 const LOOP: &str = "vg-cod-loop";
 /// (0) 1/1 vanilla Unit, to fill a row.
 const FILLER: &str = "vg-cod-filler";
-/// (2) Unit: naming it as a declared target discards one random card (Classic #89).
+/// (2) Unit: targeting it discards one random card (Classic #89).
 const TOLL: &str = "vg-cod-toll";
-/// (1) Spell: `STING_HIT` to the enemy hero; takes one declared target.
+/// (1) Spell: `STING_HIT` to the enemy hero; takes one target.
 const STING: &str = "vg-cod-sting";
 
 const FLARE_HIT: i32 = 2;
@@ -184,13 +184,13 @@ fn register() {
     register_scripts(merged);
 }
 
-/// p1's main phase with `MANA` mana, p1 holding `hand` and `field`, p2 holding `p2_hand`.
+/// p1's main phase with `MANA` mana.
 fn board(hand: Value, field: Value, p2_hand: Value) -> Scenario {
     board_p2(hand, field, p2_hand, json!([]))
 }
 
-/// p1's main phase with `MANA` mana, p2 also holding `p2_field`. Both libraries hold
-/// spares so ending the turn never fatigues the player who draws next (§2.4, R3).
+/// `board` with `p2_field`. Both libraries hold spares, so ending the turn never fatigues the next player
+/// (§2.4, R3).
 fn board_p2(hand: Value, field: Value, p2_hand: Value, p2_field: Value) -> Scenario {
     register();
     let mut s = scenario(json!({
@@ -271,7 +271,7 @@ mod r5865010_cast_on_discard {
         assert_eq!(in_pile(&s, P1, "graveyard", PLAIN), 1);
     }
 
-    /// R5865010, R459: a discarded Unit is cast into its owner's leftmost open unit zone.
+    /// R5865010, R459: into its owner's leftmost open unit zone.
     #[test]
     fn r5865010_a_discarded_unit_takes_an_open_zone() {
         let mut s = board(json!([TOSS, RECRUIT]), json!([]), json!([]));
@@ -287,7 +287,7 @@ mod r5865010_cast_on_discard {
         assert_eq!(in_pile(&s, P1, "graveyard", RECRUIT), 0);
     }
 
-    /// R5865010, R459: with every unit zone taken, a discarded Unit stays in the graveyard uncast.
+    /// R5865010, R459: with every unit zone taken, it stays uncast.
     #[test]
     fn r5865010_a_unit_with_no_open_zone_stays_in_the_graveyard() {
         let fillers: Vec<&str> = (0..UNIT_ZONES).map(|_| FILLER).collect();
@@ -332,7 +332,7 @@ mod r5865010_cast_on_discard {
         assert!(discarded_last < first_cast, "the whole discard resolves first");
     }
 
-    /// R5865010: the opponent's discarded card is cast for its owner, at its owner's enemy.
+    /// R5865010: cast for its owner, at its owner's enemy.
     #[test]
     fn r5865010_an_opponents_discard_is_cast_for_its_owner() {
         let mut s = board(json!([TOSS_THEIRS]), json!([]), json!([FLARE]));
@@ -345,7 +345,7 @@ mod r5865010_cast_on_discard {
         assert_eq!(s.state().players[P2].turn_log.cards_played, 0);
     }
 
-    /// R5865010: a Temporary card swept at its owner's end of turn casts from the graveyard.
+    /// R5865010: a Temporary card swept at end of turn casts from the graveyard.
     #[test]
     fn r5865010_temporary_sweep_casts_from_the_graveyard() {
         let mut s = board(json!([FLARE]), json!([]), json!([]));
@@ -399,7 +399,7 @@ mod r5865010_cast_on_discard {
         assert!(discarded_last < first_cast, "the whole discard resolves first");
     }
 
-    /// R5865010, R450, R682: a card discarded to pay a targeting-discard cost casts from the graveyard.
+    /// R5865010, R450, R682: so does a card discarded to pay a targeting cost.
     #[test]
     fn r5865010_cost_paid_discard_casts_from_the_graveyard() {
         let mut s = board_p2(
@@ -416,7 +416,7 @@ mod r5865010_cast_on_discard {
             .map(|card| card.id.clone())
             .expect("in hand");
         let health = hero_health(&s, P2);
-        // One payable card besides the played one, so the price must take `FLARE`.
+        // One other payable card, so the price must take `FLARE`.
         s.play(
             &sting,
             json!({ "targets": [{ "pick": "instance", "instanceId": toll }] }),

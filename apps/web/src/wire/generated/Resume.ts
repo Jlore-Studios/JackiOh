@@ -2,10 +2,10 @@
 
 export type Resume = { defId: string, hook: string, 
 /**
- * A named step, so a continuation reads as the script wrote it (§10.6).
+ * A named step, as the script wrote it (§10.6).
  */
 step: string, radiant: boolean, 
 /**
- * The instance the script belongs to, when it still exists.
+ * The script's instance, when it still exists.
  */
 instanceId?: string, data: Record<string, unknown>, };

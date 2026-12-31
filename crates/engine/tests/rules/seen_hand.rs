@@ -1,5 +1,5 @@
-//! R7599000: a card in the opponent's hand that a player has seen (a prompt's option, a hand reveal) stays
-//! face up to that player where it sits in that hand until it leaves it, kept as `revealedHandCards` (R5865300).
+//! R7599000: an opponent's hand card a player has seen (a prompt's option, a hand reveal) stays face up to
+//! them until it leaves that hand, kept as `revealedHandCards` (R5865300).
 
 use jackioh_engine::effects;
 use jackioh_engine::effects::targets::TargetSpec;
@@ -11,9 +11,9 @@ use crate::rules::fixtures::combat_reactions::{SOUL_READ, register_e6_fixtures};
 use crate::rules::fixtures::harness::{Bench, both, hand_ids};
 
 /// Classic #11 Mind Melt's shape: the base face exiles a card picked from the opponent's hand, the Radiant
-/// face every card of a cost picked from its groups.
+/// face every card of a picked cost.
 const MELT: &str = "seen-hand-melt";
-/// IA #121 Packet Sniffer's shape: a look at the opponent's hand with nothing to pick.
+/// IA #121 Packet Sniffer's shape: a look at the opponent's hand, no pick.
 const LOOK: &str = "seen-hand-look";
 /// IA #191 Ground Truth's shape: its side reads the opponent's hand while it stands.
 const SPY: &str = "seen-hand-spy";
@@ -151,7 +151,7 @@ fn first_in_hand(s: &Scenario, player: PlayerId, def: &str) -> String {
         .unwrap_or_else(|| panic!("no {def} in {player:?}'s hand"))
 }
 
-/// The opponent's cards `viewer` reads face up in a hand that is a count: (place, instance id).
+/// As (place, instance id).
 fn seen_in_view(s: &Scenario, viewer: PlayerId) -> Vec<(i32, String)> {
     let view = s.view(viewer);
     assert!(
@@ -166,7 +166,7 @@ fn seen_in_view(s: &Scenario, viewer: PlayerId) -> Vec<(i32, String)> {
         .collect()
 }
 
-/// One effect for `controller` outside any card, settled, its events kept as an applied action's (§9.3).
+/// One effect for `controller` outside any card, settled, its events kept as an action's (§9.3).
 fn run(s: &mut Scenario, effect: Effect, controller: PlayerId) {
     let state = s.state_mut();
     let mut bench = Bench::new(state);
@@ -194,14 +194,14 @@ fn run(s: &mut Scenario, effect: Effect, controller: PlayerId) {
     });
 }
 
-/// Moves one card as an engine call does (a discard, a shuffle in, a bounce), settled.
+/// Moves one card as a discard, a shuffle in or a bounce does, settled.
 fn move_card(s: &mut Scenario, id: &str, zone: OffFieldZone) {
     let state = s.state_mut();
     let mut card = find_instance(state, id).cloned().expect("the card");
     let _ = move_to_zone(state, &mut card, zone, MoveToZoneOptions::default());
 }
 
-/// Takes `id` into `thief`'s hand, as a steal does (R466): its owner changes, then the move.
+/// Takes `id` into `thief`'s hand as a steal does (R466): its owner changes, then the move.
 fn steal(s: &mut Scenario, id: &str, thief: PlayerId) {
     let state = s.state_mut();
     let mut bench = Bench::new(state);
@@ -222,8 +222,7 @@ fn clean(s: &Scenario, viewer: PlayerId) {
     assert!(found.is_empty(), "{viewer:?}: {found:?}");
 }
 
-/// What `viewer` reads of the opponent's side once their record of seen cards is wiped: the opponent's own
-/// view of a hand never says which cards were seen.
+/// `holder`'s view with the record of seen cards wiped: their own view never says which were seen.
 fn as_if_unseen(s: &Scenario, holder: PlayerId) -> PlayerView {
     let mut state = s.state().clone();
     state.players[holder].revealed_hand_cards = None;
@@ -408,7 +407,7 @@ fn r7599000_a_seen_card_that_leaves_the_hand_any_way_is_unseen_when_it_comes_bac
     assert!(!seen(&s, &theirs[1]), "back in the hand, it is a card back");
     move_card(&mut s, &theirs[2], OffFieldZone::Library);
     assert!(!seen(&s, &theirs[2]));
-    // Stolen: in p1's own hand it is p1's card, and none of p1's hand is seen.
+    // Stolen, it is p1's card, and none of p1's hand is seen.
     steal(&mut s, &theirs[3], P1);
     assert!(!seen(&s, &theirs[3]));
     assert_eq!(s.state().players[P1].revealed_hand_cards, None);
@@ -611,8 +610,8 @@ fn r7599000_a_seen_mark_on_a_card_out_of_the_hand_is_an_i16_finding() {
     );
 }
 
-/// R7599000: every mark writer stores each id once, the marked first and the new after them in order, keeps an
-/// unmarked side at `None`, and `remark` marks a card put back before it is in the hand (R4990000).
+/// R7599000: every mark writer stores each id once, the new after the marked in order, keeps an unmarked side
+/// at `None`, and `remark` marks a card put back before it is in the hand (R4990000).
 #[test]
 fn r7599000_the_mark_writers_store_each_id_once_in_order_and_none_when_empty() {
     use jackioh_engine::revealed_hand::{mark_seen, remark, reveal_hand_now};

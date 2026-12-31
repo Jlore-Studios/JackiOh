@@ -1,9 +1,9 @@
 //! A keyword granted in secret (R5238001, FvH #46): real on the target, while the other seat sees it on the
 //! target and every decoy alike.
 //!
-//! The disguise is `CardInstance.shown_to_opponent` (`keywords_shown_to`, `believe_secret_grants`); R78's
-//! reset takes it off (`zones::reset_instance`). No event, as a hidden Nerf (R1845000): a `keywordGranted`
-//! would name the real card. The target is picked beforehand, so no prompt.
+//! The disguise is `CardInstance.shown_to_opponent` (`keywords_shown_to`, `believe_secret_grants`), cleared
+//! by R78's reset. No event, as a hidden Nerf (R1845000): a `keywordGranted` would name the real card. The
+//! target is picked beforehand, so no prompt.
 
 use serde::{Deserialize, Serialize};
 
