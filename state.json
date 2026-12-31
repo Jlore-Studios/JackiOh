@@ -76350,7 +76350,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10659": {
+        "at": "2026-12-31T20:01:30Z",
+        "why": "Confirmed on main: fuzz_json.rs has no jlards pin (0 hits) while fuzz-slice.sh:42 plays the jlards wave and :97-134 judges every wave's JSON, so a Jlards drift surfaces only in the queue, not a fast test."
+      }
+    },
     "auto_approved": [
       "2026-12-30T19:19:25Z",
       "2026-12-30T19:20:32Z",
