@@ -70506,7 +70506,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10532": {
+        "at": "2026-12-31T07:49:04Z",
+        "why": "Confirmed the drift: config lists 18 keywords with Two-Man-L/R (crates/run/src/config.rs:444) while the \u00a717.4 row names 16 without them (spec/17-puzzles.md:24); the restated-list test repeats a twice-needed repair at one line per keyword."
+      }
+    },
     "auto_approved": [
       "2026-12-30T06:54:01Z",
       "2026-12-30T06:54:01Z",
