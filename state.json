@@ -17071,6 +17071,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T11:55:42Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-8` (claude, opus) rejected it: `crates/run/src/battlegrounds/bot.rs:245`: The change fails the issue's measured acceptance criterion: strength 4's average place got worse in the paired sim, an"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
