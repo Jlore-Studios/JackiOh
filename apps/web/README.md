@@ -1781,6 +1781,9 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
 - `Shop.tsx` and `ShopPile.tsx` are the shop. Where the board has its sidebar (`SHOP_DOCK_QUERY`) it stands in the log's place and the
   log opens over it; elsewhere it is a sheet its control bar button opens. A pile is one button: it sends the `buy` that `legal`
   lists, or says the engine's own reason. Nothing here works out a price or a refusal.
+- The shop, the purse, the premove strip and marks and the deal's chips come in chunks of their own (`jlardsChunks.ts`), which a duel
+  never asks for. The place each stands in loads with the board (`slots.css`, `slots.tsx`): a rule that moves the board or sizes a slot
+  goes there, never in an entry's own sheet, so an entry that arrives moves nothing (`e2e/cypress/component/jlards-slots.cy.tsx`).
 - `Purse.tsx` stands where the duel draws its mana crystals: Valor, Prophet, Buys and mana. `cardLists.ts` groups the shop's two lists.
 - `handDeal.ts` reads the draw that ends a turn as one run of events, so `game/animations.ts` plays it as one entry of at most
   `CHIP_BUDGET_MS`, and `HandDeal.tsx` flies its chips, and a purchase's, on the queue's signals.
