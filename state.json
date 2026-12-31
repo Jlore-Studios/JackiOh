@@ -79037,17 +79037,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-31T20:37:31Z,claude-3,stream,call,53034304127,1,2027-01-01T01:30:00Z,,,allowed,,,"
-    ],
-    "runs": [
-      "2026-12-31T20:04:28Z,53021170491,claude-7,opus,review,10647,hard,approved,,35.6,40,14050,1315186,2.22,18,26,,,1.2,,none,,3,,,",
-      "2026-12-31T20:31:49Z,53031485083,muse-2,muse-spark-1.3-contributor,review,10662,medium,approved,,12.9,0,0,0,,,,,,4.1,,none,,1,,,",
-      "2026-12-31T20:37:43Z,53034304127,claude-3,opus,review,10662,medium,reviewed,,0.4,6,2867,143388,0.4466,1,1,,,1.2,muse-2,none,,1,,,",
-      "2026-12-31T20:40:05Z,53021834047,muse-4,muse-spark-1.3-contributor,review,10648,medium,approved,,55.5,0,0,0,,,,,,1.4,,none,,3,,,",
-      "2026-12-31T20:44:13Z,53030394908,muse-3,muse-spark-1.3-contributor,build,10659,medium,built,,7.9,0,0,0,,,,,,4.1,,none,,2,,,"
-    ]
-  },
   "version": 1
 }
