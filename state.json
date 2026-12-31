@@ -11987,11 +11987,6 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "claude-3",
-      "paused": {
-        "at": "2026-12-31T06:41:12Z",
-        "interrupt": "usage",
-        "provider": "claude-8"
-      },
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-31T00:45:45Z",
