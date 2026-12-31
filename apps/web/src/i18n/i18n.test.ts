@@ -2171,4 +2171,28 @@ describe("R9596000 a language that is not finished", () => {
     const wrong = files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slips.some((slip) => slip.test(line))));
     expect(wrong).toEqual([]);
   });
+  it("#9614 Vietnamese puts random and Radiant on the card, not on its effect, and keeps max and all", () => {
+    // A review found "a random damaging Spell" as "a Spell of random damage", "a random luck-based card" as "a card
+    // based on random luck", "max mana -1" as "at most -1", "exile all your cards" as "exile your card", and "where
+    // each fits best" as "merged".
+    const slips = [
+      /(Phép|Môi Trường)( Rạng Rỡ)? gây sát thương (Rạng Rỡ )?ngẫu nhiên/,
+      /vận may (Rạng Rỡ|ngẫu nhiên)/,
+      /\p{L} (có )?Phóng Đại ngẫu nhiên/u,
+      /(?<!mana )tối đa -\d/,
+      /Trục Xuất lá của bạn/,
+      /(?<!phù )hợp nhất/,
+    ];
+    for (const [index, bad] of [
+      "Thêm một Phép Rạng Rỡ gây sát thương ngẫu nhiên.",
+      "Thêm một lá dựa vào vận may ngẫu nhiên vào tay bạn.",
+      "Thêm một lá có Phóng Đại ngẫu nhiên vào tay bạn.",
+      "hoặc {mana} mana, tối đa -1 mỗi lượt.",
+      "Khai Trận: Trục Xuất lá của bạn.",
+      "mỗi lá vào chỗ hợp nhất.",
+    ].entries()) expect(bad).toMatch(slips[index]!);
+    const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
+    const wrong = files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slips.some((slip) => slip.test(line))));
+    expect(wrong).toEqual([]);
+  });
 });
