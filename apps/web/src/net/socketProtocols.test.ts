@@ -23,6 +23,13 @@ describe("socketProtocols", () => {
     expect(socketProtocols("tök?")[1]).toBe("jackioh.bearer.dMO2az8");
   });
 
+  it("R10420000 offers a guest's device key under its own name, which no other socket reads", () => {
+    const key = "jkd_00ff";
+    const offered = socketProtocols(key);
+    expect(offered).toEqual(["jackioh.v1", "jackioh.device.v1.amtkXzAwZmY"]);
+    expect(tokenFromProtocols(offered), "never as a person's token").toBeNull();
+  });
+
   it("R1379000 reads no token from a missing or undecodable credential", () => {
     for (const offered of [[], ["jackioh.v1"], ["jackioh.v1", "jackioh.bearer.!!!"], ["jackioh.v1", "jackioh.bearer."]]) {
       expect(tokenFromProtocols(offered)).toBeNull();

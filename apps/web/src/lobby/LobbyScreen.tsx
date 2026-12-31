@@ -28,7 +28,7 @@ import { Icon } from "../icons/Icon.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { dropInvite } from "../inbox/invites.ts";
 import { Loading } from "../shell/Loading.tsx";
-import { bringsDeck, joinRoom, type ModeChoice, type QueueMode, type SavedDeck } from "../net/api.ts";
+import { bringsDeck, joinRoom, type QueueMode, type SavedDeck } from "../net/api.ts";
 import { joinDuosRoom } from "../net/duos.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
@@ -36,6 +36,7 @@ import type { ReadFailure } from "../net/gate.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { QUEUE_MODES, pickedMode, useOfferedModes } from "../net/queueModes.ts";
 import { lobbyLinkUrl } from "../net/roomLinkShare.ts";
+import { isDeviceKey } from "../net/guest.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { Verdict, useLobbyData, verdictFor, type LobbyData } from "../routes/play.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
@@ -59,6 +60,7 @@ import {
   switchLobbyTeam,
   type CoopPick,
   type CoopRoomView,
+  type LobbyPick,
   type LobbyMoveSeat,
   type LobbyRead,
   type LobbyRole,
@@ -70,6 +72,7 @@ import {
 import { LOBBY_COUNTDOWN_TICK_MS } from "./config.ts";
 import { takeInviteRefusal } from "./inviteRefusal.ts";
 import { canStart, deckWords, lobbyTeamOf, moveTargetOf, otherTeamHasRoom, seatsOf, type SeatShown } from "./seats.ts";
+import { GuestNeedsAccount, guestDecks, opensToGuests } from "./guest.tsx";
 import { InviteList, LobbyCode, useLobbyRead, type LobbySource } from "./shared.tsx";
 import { lobbyTestid } from "./testids.ts";
 import { coopStartingDeck, rememberCoopPick } from "./coopDeck.ts";
@@ -79,6 +82,9 @@ import "./lobby.css";
 const MS_PER_SECOND = 1000;
 
 const RANDOM = "random";
+
+/** The status `device_forbidden` comes with. */
+const FORBIDDEN = 403;
 
 /** R3731000: what a seat the host drags carries, its member's profile id. */
 const SEAT_DRAG_MIME = "application/x-jackioh-lobby-seat";
@@ -139,6 +145,9 @@ export function LobbyScreen({ token, code }: LobbyScreenProps): ReactElement {
         </a>
       </section>
     );
+  } else if (read.kind === "failed" && read.failure.status === FORBIDDEN && isDeviceKey(token)) {
+    // R10419000: a lobby of a kind no guest plays.
+    body = <GuestNeedsAccount />;
   } else if (read.kind === "failed") {
     body = <LoadFailed what={t("The lobby didn't load.")} failure={read.failure} testId={lobbyTestid.error} onRetry={reload} />;
   } else if (read.value.kind === "lobby") {
@@ -273,7 +282,14 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
             run(() => setLobbySettings(view.code, change));
           }} />
           {member ? <YourDeck token={token} view={view} busy={busy || started} run={run} readySlot={readySlot} /> : null}
-          {member && !full && !started ? (
+          {member && !full && !started && isDeviceKey(token) ? (
+            <div className="lobby__invites">
+              <h2 className="lobby__subhead" tabIndex={-1} ref={inviteHeading}>
+                {t("Invite")}
+              </h2>
+              <p className="lobby-note">{t("Send a friend the link or the code to play them here.")}</p>
+            </div>
+          ) : member && !full && !started ? (
             <InviteList
               code={view.code}
               seated={view.seats.flatMap((seat) => (seat.player === null ? [] : [seat.player.profileId]))}
@@ -609,26 +625,33 @@ function startingPick(view: LobbyView, data: LobbyData | null): LocalPick {
   const lean = sent?.mode === "random" ? (sent.leanSet ?? null) : readPlayLean();
   const remembered = readChallengeChoice();
   const fallback = view.settings.format !== "duel" && sent === null ? coopStartingDeck(decks) : pickDeck(decks, remembered.deckId);
-  const deckId = sent?.mode === "bo1" ? sent.deckId : (fallback?.id ?? null);
+  const sentDeck = sent?.mode !== "bo1" ? null : "readyDeck" in sent ? sent.readyDeck : sent.deckId;
+  const deckId = sentDeck ?? fallback?.id ?? null;
   const trioId = sent?.mode === "bo3" ? sent.trioId : (pickTrio(data?.trios ?? [], remembered.trioId)?.id ?? null);
   const random = view.settings.format === "duel" ? view.settings.mode === "random" : sent?.mode === "random" || (sent === null && deckId === null);
   return { deckId, trioId, random, lean };
 }
 
-/** The request a local pick sends: the queue's choice in a duel, a co-op room's in co-op and a 2v2 (R3731000). */
-function pickBody(view: LobbyView, pick: LocalPick, data: LobbyData | null): ModeChoice | CoopPick | null {
+/**
+ * The request a local pick sends: the queue's choice in a duel, a co-op room's in co-op and a 2v2 (R3731000). A
+ * `guest` brings a ready-made deck, or a random one, and nothing to another mode (R10419000).
+ */
+function pickBody(view: LobbyView, pick: LocalPick, data: LobbyData | null, guest: boolean): LobbyPick | CoopPick | null {
   if (view.settings.format !== "duel") {
     if (pick.random || pick.deckId === null) return pick.lean === null ? { random: true } : { random: true, leanSet: pick.lean };
     return { deckId: pick.deckId };
   }
   const deck = data?.decks.find((each) => each.id === pick.deckId) ?? null;
   const trio = data?.trios.find((each) => each.id === pick.trioId) ?? null;
+  if (guest && view.settings.mode !== "random") {
+    return view.settings.mode === "bo1" && deck !== null ? { mode: "bo1", readyDeck: deck.id } : null;
+  }
   // R6371000: a lean outside the lobby's format is left out; the lobby's format itself is the host's setting, not the pick's.
   return choiceOf(view.settings.mode, deck?.id ?? null, trio?.id ?? null, leanInFormat(pick.lean, cardFormatOf(view)));
 }
 
 /** A co-op pick, a 2v2's among them, is remembered on the device as it is sent (R2094000). */
-function rememberCoop(body: ModeChoice | CoopPick): void {
+function rememberCoop(body: LobbyPick | CoopPick): void {
   if (!("mode" in body)) rememberCoopPick(body);
 }
 
@@ -636,15 +659,15 @@ function rememberCoop(body: ModeChoice | CoopPick): void {
  * R9176000: a 1v1's deck or trio is remembered once the server holds it, so a refused one never comes back as
  * the picker's default (R5801001); the mode is the host's setting, so it is not kept.
  */
-function rememberDuel(body: ModeChoice | CoopPick): void {
-  if ("mode" in body) rememberChallengeChoice(body, false);
+function rememberDuel(body: LobbyPick | CoopPick): void {
+  if ("mode" in body && !("readyDeck" in body)) rememberChallengeChoice(body, false);
 }
 
-function samePick(view: LobbyView, body: ModeChoice | CoopPick): boolean {
+function samePick(view: LobbyView, body: LobbyPick | CoopPick): boolean {
   const sent = view.yourPick;
   if (sent === null) return false;
   if ("random" in body) return sent.mode === "random" && (sent.leanSet ?? null) === (body.leanSet ?? null);
-  if ("deckId" in body && !("mode" in body)) return sent.mode === "bo1" && sent.deckId === body.deckId;
+  if ("deckId" in body && !("mode" in body)) return "deckId" in sent && sent.deckId === body.deckId;
   return JSON.stringify(sent) === JSON.stringify(body);
 }
 
@@ -663,8 +686,10 @@ function YourDeck({
   readySlot: HTMLElement | null;
 }): ReactElement {
   const id = useId();
-  const [load, retryLoad] = useLobbyData(token);
-  const data = load.kind === "ready" ? load.data : null;
+  const guest = isDeviceKey(token);
+  const [load, retryLoad] = useLobbyData(guest ? null : token);
+  const [readyMade] = useState(() => (guest ? guestDecks() : null));
+  const data = readyMade ?? (load.kind === "ready" ? load.data : null);
   const [pick, setPick] = useState<LocalPick>(() => startingPick(view, data));
   // The defaults settle once the decks arrive, and again when the host's change takes the pick off.
   const settled = useRef<string | null>(null);
@@ -678,7 +703,7 @@ function YourDeck({
 
   const mine = view.seats.find((seat) => seat.role === view.you) ?? null;
   const ready = mine?.state === "ready";
-  const body = pickBody(view, pick, data);
+  const body = pickBody(view, pick, data, guest);
   const duelMode = view.settings.format === "duel" ? view.settings.mode : null;
   const deck = data?.decks.find((each) => each.id === pick.deckId) ?? null;
   const trio = data?.trios.find((each) => each.id === pick.trioId) ?? null;
@@ -687,7 +712,7 @@ function YourDeck({
 
   const send = (next: LocalPick): void => {
     setPick(next);
-    const nextBody = pickBody(view, next, data);
+    const nextBody = pickBody(view, next, data, guest);
     if (nextBody === null) return;
     rememberCoop(nextBody);
     run(
@@ -732,7 +757,12 @@ function YourDeck({
   return (
     <div className="lobby__deck">
       <label htmlFor={id}>{t("Your deck")}</label>
-      {duelMode === "bo3" ? (
+      {guest && !opensToGuests(duelMode) ? (
+        // R10419000: the host changed the mode with the guest seated; they cannot pick, and may leave.
+        <p className="lobby-note" data-testid={lobbyTestid.needsAccount}>
+          {t("This mode needs an account. Ask the host for Best of 1 or All random.")}
+        </p>
+      ) : duelMode === "bo3" ? (
         <select
           id={id}
           className="lobby-select"
@@ -768,7 +798,7 @@ function YourDeck({
           {view.settings.format === "duel" ? null : <option value={RANDOM}>{t("A random deck")}</option>}
           {(data?.decks ?? []).map((saved: SavedDeck) => (
             <option key={saved.id} value={saved.id}>
-              {saved.name}
+              {guest ? t(saved.name) : saved.name}
             </option>
           ))}
         </select>

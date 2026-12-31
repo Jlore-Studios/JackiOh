@@ -22,6 +22,7 @@ import {
 } from "./api.ts";
 import { AuthError, authConfig, refreshSession, revokeSession, sessionNearExpiry } from "./auth.ts";
 import { noteBattlegroundsOpen } from "./battlegroundsOpen.ts";
+import { readGuest } from "./guest.ts";
 import { noteJlardsOpen } from "./jlardsOpen.ts";
 import { cachedRead, forgetRead, freshRead, keepRead } from "./readCache.ts";
 import { clearSession, isSessionStorageKey, readSession, writeSession, type Session } from "./session.ts";
@@ -51,7 +52,7 @@ function renewableToken(session: Session): string | null {
   return token;
 }
 
-function isUnauthorized(cause: unknown): boolean {
+export function isUnauthorized(cause: unknown): boolean {
   return cause instanceof ApiRequestError && cause.status === 401;
 }
 
@@ -251,6 +252,14 @@ export function announceAccountChange(): void {
   window.dispatchEvent(new Event(ACCOUNT_CHANGED));
 }
 
+/** Hears `announceAccountChange`; answers the function that stops hearing. */
+export function onAccountChange(listener: () => void): () => void {
+  window.addEventListener(ACCOUNT_CHANGED, listener);
+  return () => {
+    window.removeEventListener(ACCOUNT_CHANGED, listener);
+  };
+}
+
 export type UnauthorizedOutcome =
   /** Retry once with `token`. */
   | { kind: "renewed"; token: string }
@@ -318,6 +327,22 @@ export async function withSession<T>(call: (token: string) => Promise<T>): Promi
 /** `path` as the signed-in account (`withSession`); the token goes last, so no option replaces it. */
 export function sessionRequest<T>(path: string, options: Omit<RequestOptions, "token"> = {}): Promise<T> {
   return withSession((token) => apiRequest<T>(path, { ...options, token }));
+}
+
+/**
+ * `path` as whoever plays here: the signed-in account, else this device's guest (R10420000). A key the server
+ * refuses, or none, has the gate read again, and it asks the visitor (`auth/GuestGate.tsx`).
+ */
+export async function playerRequest<T>(path: string, options: Omit<RequestOptions, "token"> = {}): Promise<T> {
+  if (readSession() !== null) return sessionRequest<T>(path, options);
+  try {
+    const guest = readGuest();
+    if (guest === null) throw new ApiRequestError(401, SIGNED_OUT);
+    return await apiRequest<T>(path, { ...options, token: guest.key });
+  } catch (cause) {
+    if (isUnauthorized(cause)) announceAccountChange();
+    throw cause;
+  }
 }
 
 /** Two tokens of the same provider session (a renewal rotated it), when both name one. */

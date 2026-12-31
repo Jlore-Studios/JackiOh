@@ -6040,5 +6040,17 @@
   "From cosmetic packs, duplicate cards, or an Epic or Legendary cosmetic token.": "ได้จากซองของแต่ง การ์ดซ้ำ หรือโทเคนของแต่งมหากาพย์หรือตำนาน",
   "Quiet the bartender": "ปิดเสียงบาร์เทนเดอร์",
   "Let the bartender talk": "ให้บาร์เทนเดอร์พูด",
-  "Bobby Barleymow": "บ็อบบี้ บาร์ลีย์โมว์"
+  "Bobby Barleymow": "บ็อบบี้ บาร์ลีย์โมว์",
+  "Before you play": "ก่อนเริ่มเล่น",
+  "You don't need an account. This device is asked once.": "ไม่ต้องมีบัญชี อุปกรณ์นี้จะถูกถามเพียงครั้งเดียว",
+  "Cloudflare checks that you're not a program.": "Cloudflare จะตรวจว่าคุณไม่ใช่โปรแกรม",
+  "Playing as a guest isn't available right now. Try again later.": "ตอนนี้ยังเล่นแบบผู้เยี่ยมชมไม่ได้ ลองใหม่ภายหลัง",
+  "Too many people on this network are starting to play. Try again in {wait}.": "มีคนในเครือข่ายนี้เริ่มเล่นพร้อมกันมากเกินไป ลองใหม่ในอีก {wait}",
+  "Practice against the AI": "ฝึกสู้กับ AI",
+  "Send a friend the link or the code to play them here.": "ส่งลิงก์หรือรหัสให้เพื่อนเพื่อมาเล่นกันที่นี่",
+  "The match didn't load.": "แมตช์โหลดไม่ขึ้น",
+  "This lobby needs an account.": "ห้องนี้ต้องมีบัญชี",
+  "This mode needs an account. Ask the host for Best of 1 or All random.": "โหมดนี้ต้องมีบัญชี ขอให้เจ้าของห้องเปลี่ยนเป็นเกมเดียวจบหรือสุ่มทั้งหมด",
+  "The check didn't finish. Try again.": "การตรวจยังไม่เสร็จ ลองอีกครั้ง",
+  "The check didn't pass. Try it again.": "ไม่ผ่านการตรวจ ลองตรวจใหม่อีกครั้ง"
 }
