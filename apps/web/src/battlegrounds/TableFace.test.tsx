@@ -134,26 +134,19 @@ describe("#10444 a phone's table portrait stands its keyword chips and marks bes
     expect(faceOf(portrait()).querySelector(".stat-attack")?.getAttribute("data-attack")).toBe("9");
   });
 
-  it("the badge never widens the card and lets a press through but for the +n", () => {
-    const here = dirname(fileURLToPath(import.meta.url));
-    const sheet = readFileSync(join(here, "tableBadges.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
+  it("the badge lets a press through but for the +n, a chip the size of the others", () => {
+    const sheet = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "tableBadges.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
     const body = (selector: string): string => {
       const start = sheet.indexOf(`${selector} {`);
       expect(start, selector).toBeGreaterThanOrEqual(0);
       return sheet.slice(start, sheet.indexOf("}", start)).replace(/\s+/g, " ");
     };
-    // Absolutely placed in the card's own box (battlegrounds.css keeps `.bg-card` relative).
+    // Only the "+n" takes a press (cards.css gives the button its pointer back): the chips and the gaps let a press
+    // through to the card. Where they stand is measured in e2e/cypress/component/battlegrounds-table-badges.cy.tsx.
     expect(body(".table-badges")).toContain("position: absolute;");
-    // Only the "+n" takes a press (cards.css gives the button its pointer back): the chips and
-    // the gaps let a press through to the card, whose own press target covers it whole.
     expect(body(".table-badges")).toContain("pointer-events: none;");
-    expect(body(".table-badges")).not.toContain("width");
-    // Below the tier/cost gem it claims to keep clear: the corner alone would paint over the gem,
-    // which sits top-left on every table face (minion: 24cqmin at 0.5cqh; small compact: 30cqw at
-    // 1cqh, cards.css). jsdom draws no boxes, so the sheet's own top is what pins the clearance.
-    expect(body(".table-badges")).not.toContain("inset-block-start: 2px;");
-    expect(body(".table-badges")).toContain("32cqmin");
-    expect(body('.bg-card[data-table="unit"] .table-badges')).toContain("22cqmin");
+    // `.bg-screen button` would make it 44px each way, over the whole portrait.
+    expect(body(".table-badges button.cf-kw-more")).toContain("min-height: 0;");
   });
 
   it("the +n takes no 44px press band: the chip alone takes the press, as on the face", () => {
@@ -168,27 +161,23 @@ describe("#10444 a phone's table portrait stands its keyword chips and marks bes
     expect(rule).toContain("content: none;");
   });
 
-  it("the column stops above the name plate and wraps, and Durability rides out of the column", () => {
-    const here = dirname(fileURLToPath(import.meta.url));
-    const sheet = readFileSync(join(here, "tableBadges.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
-    const body = (selector: string): string => {
-      const start = sheet.indexOf(`${selector} {`);
-      expect(start, selector).toBeGreaterThanOrEqual(0);
-      return sheet.slice(start, sheet.indexOf("}", start)).replace(/\s+/g, " ");
-    };
-    // jsdom draws no boxes, so the sheet's own bound is what pins the clearance: the card's own height
-    // less the badge's top, the stat gem and the name plate, as the face's own column bounds itself
-    // (cards.css, `.cf .keywords`). What does not fit wraps into a second column over the art.
-    expect(body(".table-badges")).toContain("max-height: calc(100% - (2px + 32cqmin)");
-    expect(body(".table-badges")).toContain("var(--mf-stat");
-    expect(body(".table-badges")).toContain("var(--mf-plate");
-    expect(body(".table-badges")).toContain("flex-wrap: wrap;");
-    expect(body('.bg-card[data-table="unit"] .table-badges')).toContain("max-height: calc(100% - (2px + 22cqmin)");
-    expect(body('.bg-card[data-table="unit"] .table-badges')).toContain("min(30cqmin, 26cqh)");
-    expect(body('.bg-card[data-table="unit"] .table-badges')).toContain("max(11cqh, 10px)");
-    // Durability stands at the card's right edge halfway down, outside the column's flow and fold, as
-    // the phone's stack stands it at its zone's (board.css), clear of the gems, the stats and the name.
-    expect(body(".table-badges .board-marks")).toContain("position: absolute;");
+  it("chips past the badge's box fold into the +n, which stays when not one fits", () => {
+    restore = stubPhonePortrait(true);
+    // jsdom draws no boxes: the badge is 50px wide and each mark 20px, one after another; or no mark fits at all.
+    let room = 50;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const marks = [...(this.closest(".table-badges")?.querySelectorAll(".keyword, .cf-kw-more") ?? [])];
+      const at = marks.indexOf(this);
+      return at === -1 ? new DOMRect(0, 0, room, 20) : new DOMRect(at * 20, 0, 20, 10);
+    });
+    const unit = (): BgCardView => made(TRAINER, { keywords: [{ kind: "Rush" }, { kind: "Windfury" }, { kind: "Frenzy" }] });
+    const drawn = (): (string | null)[] => [...(badgeOf(portrait())?.querySelectorAll(".keyword, .cf-kw-more") ?? [])].map((mark) => mark.textContent);
+    showLane(unit());
+    expect(drawn()).toEqual(["RU", "+2"]);
+    cleanup();
+    room = 10;
+    showLane(unit());
+    expect(drawn()).toEqual(["+3"]);
   });
 
   it("no focusable element sits under aria-hidden; the +n stays a tab stop beside the face", () => {

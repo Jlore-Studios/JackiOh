@@ -2609,6 +2609,12 @@
   line-height: 1;
 }
 
+/* #10444: beside a table portrait on a phone (battlegrounds/tableBadges.css) the chips are the duel stack's size where the
+   card holds two rows of them, and shrink with it to the face's own floor. */
+.table-badges .keywords {
+  font-size: clamp(var(--card-floor-chip), 14cqmin, var(--type-xs));
+}
+
 /* R8394000: the Death and Durability icons, apart from the chips: never a `.keyword`, never counted in the "+n"
    (BoardMarks.tsx). The Durability mark is small and flat on a solid ground, so it reads in greyscale and without motion.
    On the face it stands at the portrait's right edge just under the summoning-sick zzz (`.cf-sick`, 30cqh, one line of

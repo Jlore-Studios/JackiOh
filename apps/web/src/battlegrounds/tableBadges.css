@@ -14,22 +14,18 @@
      portrait is): the corner alone would paint over the gem the badge claims to keep clear, and the
      duel hides its gem under its stack instead (board.css). Here the tier stays visible. */
   inset-block-start: calc(2px + 32cqmin);
-  inset-inline-start: 2px;
+  /* The badge is the card's art, edge to edge: the marks run across it and wrap inside it, and
+     TableBadges.tsx folds the ones that run past it, so none reaches the card beside it. */
+  inset-inline: 2px;
+  /* Its foot is the name plate's top, so a mark never covers the name or the stats: the card's own
+     height less the badge's top, the stat gem and the name plate, as the face's column bounds itself
+     (cards.css, `.cf .keywords`). */
+  height: calc(100% - (2px + 32cqmin) - var(--mf-stat, 28cqmin) - var(--mf-plate, 11cqh));
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  /* The column stops above the name plate, as a face's own chip column does (cards.css, `.cf
-     .keywords`): the portrait is so small that three chips, or two and a "+n", would otherwise cover
-     the name and reach the attack gem. What does not fit wraps into a second column over the art, as
-     the face's does, instead of covering the name. `100%` is the card's own height (the badge's
-     containing block is `.bg-card`); the subtractions mirror the face's: the badge's own top, then the
-     stat gem and the name plate, in the face's units, which read the card's box as the badge's `cq`
-     units read its zone. */
-  max-height: calc(100% - (2px + 32cqmin) - var(--mf-stat, 28cqmin) - var(--mf-plate, 11cqh));
   flex-wrap: wrap;
+  align-items: flex-start;
   align-content: flex-start;
-  overflow: visible;
+  gap: var(--space-1);
   pointer-events: none;
 }
 
@@ -37,37 +33,38 @@
    starts higher, still below the gem and clear of the price, the pieces and the stats. Its room runs
    to the same foot: the face's own stat and plate (cards.css, `--mf-stat` and `--mf-plate` on
    `.cf[data-layout="minion"]`), which the badge, a sibling of the face, cannot inherit, so they are
-   restated. */
+   restated, off the card's own width (battlegrounds.css): a backrow zone is wider than its Unit. */
 .bg-card[data-table="unit"] .table-badges {
-  inset-block-start: calc(2px + 22cqmin);
-  max-height: calc(100% - (2px + 22cqmin) - min(30cqmin, 26cqh) - max(11cqh, 10px));
+  --unit-w: min(100cqw, calc(100cqh * 0.86));
+  --unit-top: calc(var(--unit-w) * (0.24 + 0.005 / 0.86) + 1px);
+
+  inset-block-start: var(--unit-top);
+  height: calc(100% - var(--unit-top) - var(--unit-w) * 0.3 - max(var(--unit-w) * 0.11 / 0.86, 10px));
 }
 
-/* The marks' wrapper is no box: each mark is a flex item of the badge, as in the phone's stack,
-   set in the same step (board.css sets the field stack's the same way; a battlegrounds sheet names
-   no card floor of its own). */
+/* The marks' wrapper is no box: each mark is a flex item of the badge, as in the phone's stack. Their
+   size is cards.css's, beside the face's own chips'. */
 .table-badges .keywords {
   display: contents;
-  font-size: var(--type-xs);
   line-height: 1;
   pointer-events: none;
 }
 
-/* Flex items keep their own size: the column never squeezes a chip. */
+/* Flex items keep their own size: the badge never squeezes a chip. */
 .table-badges :is(.keyword, .cf-kw-more, .board-marks) {
   flex: none;
 }
 
-/* R8394000: the Durability icon rides outside the column, at the card's right edge halfway down, as
-   the phone's stack rides it at its zone's (board.css): the keyword column's room and fold never count
-   it, and it keeps clear of the gems, the price, the pieces, the stats and the name. `100cqw` is the
-   zone's width, which the card fills where the badge draws, so the mark's right edge lands at the
-   card's right edge less the badge's own inset. */
+/* `.bg-screen button` (battlegrounds.css) makes a control a finger's size; the "+n" is a chip like the rest. */
+.table-badges button.cf-kw-more {
+  min-width: 2.1em;
+  min-height: 0;
+}
+
+/* R8394000: the Durability icon stands at the card's right edge, after the chips, and is never one of
+   the "+n"; in the badge's flow, so that no chip lies under it. */
 .table-badges .board-marks {
-  position: absolute;
-  top: 48cqh;
-  left: calc(100cqw - 4px);
-  transform: translateX(-100%);
+  margin-inline-start: auto;
 }
 
 /* A face's fold takes no press band: a card is exempt from R2122000's hit area (cards.css, `.cf
