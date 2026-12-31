@@ -559,7 +559,7 @@ fn pinned_jlards_position_decides_deterministically_legally_and_within_budget() 
 }
 
 /// The twin swaps the hidden cards for the stand-in yet redacts to the same hash, and the seat
-/// decides alike blind to them.
+/// decides alike blind to them, score, line and stats included.
 #[test]
 fn equivalent_visible_states_of_the_pinned_jlards_position_choose_alike() {
     let at = jlards_pinned();
@@ -578,8 +578,8 @@ fn equivalent_visible_states_of_the_pinned_jlards_position_choose_alike() {
         "the seat sees the same state"
     );
     assert_eq!(
-        decide_jlards_on(&twin, &at).action,
-        decide_jlards_on(&at.state, &at).action,
+        decide_jlards_on(&twin, &at),
+        decide_jlards_on(&at.state, &at),
         "the seat decides alike blind to the hidden cards"
     );
 }
