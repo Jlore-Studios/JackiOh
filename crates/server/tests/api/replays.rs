@@ -9,8 +9,8 @@ use serde_json::{Value, json};
 
 use jackioh_engine::config::REPLAY_PAGE_STEPS;
 use jackioh_engine::{
-    Action, ActionBody, GameState, PlayerId, ReplayOpen, ReplayRefusal, Winner, legal_actions, reduce,
-    seat_to_act, view_for,
+    Action, ActionBody, GameState, PLAYER_IDS, PlayerId, ReplayOpen, ReplayRefusal, Winner, legal_actions,
+    reduce, reduce_watched, seat_to_act, view_for,
 };
 use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::actor::engine::{Pinned, create_game_args, fold, fold_args, hash_state, seat_played_by};
@@ -249,8 +249,12 @@ async fn all_steps(app: &Arc<App>, match_id: &str, token: &str) -> Vec<Value> {
     }
 }
 
+/// Step `k` as `seat`'s person was shown it live, its action's trail included (R10440000).
 fn step_of(played: &Played, k: usize, seat: PlayerId) -> Value {
-    let state = played.state_at(k);
+    let state = match k.checked_sub(1) {
+        None => played.state_at(0),
+        Some(before) => reduce_watched(&played.state_at(before), &played.log[before], &PLAYER_IDS).state,
+    };
     json!({ "step": k, "turn": state.turn, "view": to_json(&view_for(&state, seat)) })
 }
 

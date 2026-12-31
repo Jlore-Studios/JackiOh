@@ -74,6 +74,8 @@ pub struct Recorder {
     faces: PerPlayer<PileFaces>,
     /// How many events the newest cast's end or turn's start had seen.
     marked: usize,
+    /// Whether the seats stood swapped as the action began.
+    swapped: bool,
 }
 
 /// A watched action's steps, on the state it left (`GameState.trail`) until the next.
@@ -137,10 +139,12 @@ pub(crate) fn watch(sink: &mut EngineSink<'_>, seats: &[PlayerId]) {
             }],
         })
         .collect();
+    let swapped = crate::seats_swapped(sink.state);
     sink.frontier.get_mut().trail = Some(Box::new(Recorder {
         seats: opened,
         faces,
         marked: 0,
+        swapped,
     }));
 }
 
@@ -231,15 +235,17 @@ pub(crate) fn take(sink: &mut EngineSink<'_>, nonce: &str) -> Trail {
     let Some(recorder) = sink.frontier.get_mut().trail.take() else {
         return Trail::default();
     };
-    let reseated = sink.events.iter().any(|event| {
-        matches!(
-            event,
-            GameEvent::Glitched {
-                outcome: GlitchOutcome::Reset | GlitchOutcome::Swap,
-                ..
-            }
-        )
-    });
+    let swapped = crate::seats_swapped(sink.state) != recorder.swapped;
+    let reseated = swapped
+        || sink.events.iter().any(|event| {
+            matches!(
+                event,
+                GameEvent::Glitched {
+                    outcome: GlitchOutcome::Reset | GlitchOutcome::Swap,
+                    ..
+                }
+            )
+        });
     if reseated || recorder.seats.iter().all(|trail| trail.steps.len() <= 1) {
         return Trail::default();
     }

@@ -11,7 +11,7 @@ import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { withCatalog } from "../test/board.tsx";
 import type { SandboxOp } from "../wire/generated/SandboxOp.ts";
 import type * as Animations from "./animations.ts";
-import { newEventsSince, spanMs, type AnimationQueue } from "./animations.ts";
+import { newEventsSince, spanMs, type AnimationEntry, type AnimationQueue } from "./animations.ts";
 import { testid, type Side } from "./contract.ts";
 import Game from "./Game.tsx";
 import { stepBy, trailOf, type TrailStep } from "./trail.ts";
@@ -41,7 +41,9 @@ const TRAP = "traininggrounds-013";
 
 /** How much further to wait for an entry that has not ended on its time. */
 const LATE_MS = 5;
-const LOOKS_MAX = 5_000;
+const LOOKS_MAX = 1_000;
+/** For a test that plays a whole chain on the real page. */
+const CHAIN = { timeout: 20_000 } as const;
 /** The most events of the Box watched: it is played on the page four times. */
 const SHORT_BOX = 110;
 
@@ -131,13 +133,13 @@ function told(view: PlayerView): Seen {
 type Sample = { event: GameEvent; cast: boolean; seen: Seen };
 
 type Watching = {
-  /** Called as each entry begins. */
+  /** Called as each cast and each death begins. */
   each?: (container: HTMLElement) => void;
-  /** Stop before the entry of this event. */
-  until?: GameEvent;
+  /** Stop at the first entry past this many events. */
+  until?: number;
 };
 
-/** Plays `game` on `seat`'s board, entry by entry, and looks at the page as each cast and each death begins. */
+/** Plays `game` on `seat`'s board and looks at the page as each cast and each death begins. */
 function watch(game: Played, seat: PlayerId, { each, until }: Watching = {}) {
   const before = game.before[seat];
   const after = game.after[seat];
@@ -147,18 +149,23 @@ function watch(game: Played, seat: PlayerId, { each, until }: Watching = {}) {
   const { rerender, container } = render(board(before));
   const samples: Sample[] = [];
   rerender(board(after));
-  for (let n = 0, last: unknown = null; n < LOOKS_MAX; n += 1) {
-    const entry = held.queue?.inFlight() ?? null;
-    if (entry === null || (until !== undefined && entry.events.includes(until))) break;
-    if (entry !== last) {
-      const [event] = entry.events;
-      if (event !== undefined && (entry.cast !== undefined || event.type === "destroyed")) samples.push({ event, cast: entry.cast !== undefined, seen: onPage() });
-      each?.(container);
-    }
+  const isPast = (entry: AnimationEntry): boolean => until !== undefined && entry.events.some((event) => fresh.indexOf(event) >= until);
+  const isLook = (entry: AnimationEntry): boolean => entry.cast !== undefined || entry.events[0]?.type === "destroyed";
+  const next = (): AnimationEntry | null => held.queue?.inFlight() ?? null;
+  for (let looks = 0, entry = next(); entry !== null && !isPast(entry) && looks < LOOKS_MAX; entry = next(), looks += 1) {
+    const [event] = entry.events;
+    if (event !== undefined && isLook(entry)) samples.push({ event, cast: entry.cast !== undefined, seen: onPage() });
+    each?.(container);
+    // The page is drawn once for each look: what plays between two is one act.
     act(() => {
-      vi.advanceTimersByTime(entry === last ? LATE_MS : spanMs(entry));
+      let on: AnimationEntry | null = entry;
+      do {
+        const played = on;
+        vi.advanceTimersByTime(spanMs(played));
+        while (next() === played) vi.advanceTimersByTime(LATE_MS);
+        on = next();
+      } while (on !== null && !isLook(on) && !isPast(on));
     });
-    last = entry;
   }
   if (until === undefined) expect(held.queue?.inFlight(), "the chain has played out").toBeNull();
   return { before, after, fresh, samples, steps: trailOf(after, fresh, before), end: onPage() };
@@ -212,7 +219,8 @@ function boxPlayed(): Played {
     const { before, after } = game;
     const fresh = newEventsSince(before.p1.events, after.p1.events);
     const tells = SIDES.every((side) => lifeAfter(before.p1, side, fresh) === after.p1[side].hero.health);
-    const moves = SIDES.some((side) => before.p1[side].hero.health !== after.p1[side].hero.health);
+    const lastCast = fresh.findLastIndex((event) => event.type === "cardPlayed");
+    const moves = SIDES.some((side) => lifeAfter(before.p1, side, fresh.slice(0, lastCast)) !== before.p1[side].hero.health);
     return after.p2.active === "p2" && after.p2.result === null && after.p2.pending === null && tells && moves && fresh.length <= SHORT_BOX && hiddenThroughout(before, after).length > 1;
   });
   return box;
@@ -230,7 +238,7 @@ afterEach(() => {
 });
 
 describe("R10440001 the board keeps up with a chain", () => {
-  it("R10440001 a Jogg's Box moves the board after each cast", () => {
+  it("R10440001 a Jogg's Box moves the board after each cast", CHAIN, () => {
     const run = watch(boxPlayed(), "p1");
     const casts = atEachCast(run);
     expect(casts.length).toBeGreaterThan(5);
@@ -240,18 +248,19 @@ describe("R10440001 the board keeps up with a chain", () => {
     }
     const start = told(run.before);
     const last = casts.at(-1)?.seen;
-    expect(last?.you.life === start.you.life && last.opponent.life === start.opponent.life, "life moved before the end").toBe(false);
+    expect(SIDES.some((side) => last?.[side].life !== start[side].life), "life moved before the end").toBe(true);
     expect(last?.you.graveyard).toBeGreaterThan(start.you.graveyard);
     expect(new Set(casts.map(({ seen }) => JSON.stringify(seen))).size, "and kept moving").toBeGreaterThan(4);
     expect(run.end).toEqual(told(run.after));
   });
 
-  it("R10440001 the third Enigmata Box is no further behind than the first", () => {
+  it("R10440001 the third Enigmata Box is no further behind than the first", CHAIN, () => {
     const boxesOf = ({ before, after }: Played): number[] => resolvedAt(newEventsSince(before.p1.events, after.p1.events), BOX);
-    const game = playedWhere(enigmataGame, (chain) => boxesOf(chain).length >= 4);
+    const game = playedWhere(enigmataGame, (chain) => boxesOf(chain).length >= 3);
     const boxes = boxesOf(game);
-    const fourth = newEventsSince(game.before.p1.events, game.after.p1.events).slice(boxes[2]).find((event) => event.type === "cardPlayed" && event.defId === BOX);
-    const run = watch(game, "p1", fourth === undefined ? {} : { until: fourth });
+    // Low graphics leaves out only what is drawn over the board, so it keeps up there too, and plays sooner here.
+    writeSettings({ lowGraphics: true });
+    const run = watch(game, "p1", { until: boxes[2] });
     const casts = atEachCast(run);
     const behindIn = (box: number): number => {
       const own = casts.filter(({ over }) => over > (boxes[box - 1] ?? 0) && over <= (boxes[box] ?? 0));

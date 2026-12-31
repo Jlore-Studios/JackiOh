@@ -49,7 +49,7 @@ function play(context: BatchContext | undefined): { entries: AnimationEntry[]; s
 
 describe("R10440001 the board keeps up with the queue", () => {
   it("R10440001 an entry shows the last step no later than the first event still to play", () => {
-    const entry = (...events: number[]): AnimationEntry => ({ type: "damage", events: events.map((at) => EVENTS[at] as GameEvent), frames: [], durationMs: 100 });
+    const entry = (...events: number[]): AnimationEntry => ({ type: "damage", events: events.map((at) => EVENTS[at] as GameEvent), frames: new Map(), view: END, durationMs: 100 });
     const turns = (entries: AnimationEntry[]): (number | null)[] => showSteps(entries, EVENTS, STEPS, END).map((shown) => shown.show?.turn ?? null);
     expect(turns([entry(0), entry(1), entry(2), entry(3)])).toEqual([101, 102, 103, 1]);
     // The first entry took the last event too: nothing past the second may show until it has played.

@@ -43,7 +43,7 @@ import type {
   PracticeSnapshot,
   PracticeStartConfig,
 } from "./protocol.ts";
-import { snapshotOf } from "../test/fixtures.ts";
+import { snapshotOf, withoutTrail } from "../test/fixtures.ts";
 
 const ENV: PracticeDriverEnv = { now: () => 0, dev: true, budget: AI_GATE_BUDGET };
 
@@ -173,7 +173,7 @@ function expectRule7(d: Driver, response: PracticeResponse, human: PlayerId, ai:
   if (over) expect(snapshot.lastBoard).toEqual(lastBoardFor(state, human));
   if (lethal) expect(lethalHint(state, human)).toBe(true);
 
-  expect(snapshot.view).toEqual(viewFor(state, human));
+  expect(withoutTrail(snapshot.view)).toEqual(viewFor(state, human));
   expect(snapshot.legal).toEqual(legalActions(state, human));
   expect(snapshot.aiToAct).toBe(aiToAct(state, ai));
 
@@ -1293,7 +1293,7 @@ describe("R668 the practice save and resume", () => {
     if (resumed.type !== "started") return;
     expect(Object.keys(resumed).sort()).toEqual(["aiSeat", "defs", "id", "snapshot", "type"]);
     expectRule7(again, resumed, "p1", "p2");
-    expect(resumed.snapshot).toEqual(last);
+    expect(resumed.snapshot).toEqual({ ...last, view: withoutTrail(last.view) });
     const after = debugOf(again);
     expect(after.hash).toBe(before.hash);
     expect(after.log).toEqual(before.log);

@@ -1,7 +1,7 @@
 //! R10440000: the boards along a long action, on shipped cards: Jogg's Box (C+ #47), The Enigmata (S+ T), a
 //! chain of Deaths (IA #17 Cluster Drone) and a Glitch (R676, R677).
 
-use std::cell::RefCell;
+use std::cell::Cell;
 
 use jackioh_engine::PlayerId::{P1, P2};
 use jackioh_engine::config::TRAIL_EFFECT_STEPS;
@@ -30,18 +30,12 @@ struct Moment {
 }
 
 thread_local! {
-    static SEEN: RefCell<Option<Vec<Moment>>> = const { RefCell::new(None) };
+    static SEEN: Cell<Option<Vec<Moment>>> = const { Cell::new(None) };
 }
 
 /// What a card could do now, which a step leaves out: it offers no play.
-const OFFERS: [&str; 6] = [
-    "playReason",
-    "tradeReason",
-    "choicesTruncated",
-    "counteredOnPlay",
-    "alluredOnPlay",
-    "paretoOptimal",
-];
+const OFFERS: [&str; 6] =
+    ["playReason", "tradeReason", "choicesTruncated", "counteredOnPlay", "alluredOnPlay", "paretoOptimal"];
 
 fn without_offers(mut board: Value) -> Value {
     for pile in ["hand", "graveyard"] {
@@ -67,6 +61,26 @@ fn look(state: &GameState, viewer: PlayerId) {
         leaks: hidden_information_violations(state, viewer, &view, &[]),
     });
     SEEN.set(Some(seen));
+}
+
+/// The first place where two boards differ.
+fn apart(left: &Value, right: &Value) -> String {
+    match (left, right) {
+        (Value::Object(a), Value::Object(b)) if a.keys().eq(b.keys()) => a
+            .iter()
+            .find(|(key, value)| b[*key] != **value)
+            .map_or_else(String::new, |(key, value)| format!("{key}.{}", apart(value, &b[key]))),
+        (Value::Array(a), Value::Array(b)) if a.len() == b.len() => a
+            .iter()
+            .zip(b)
+            .enumerate()
+            .find(|(_, (x, y))| x != y)
+            .map_or_else(String::new, |(at, (x, y))| format!("{at}.{}", apart(x, y))),
+        _ => {
+            let short = |value: &Value| value.to_string().chars().take(200).collect::<String>();
+            format!(": {} and {}", short(left), short(right))
+        }
+    }
 }
 
 struct Watched {
@@ -109,11 +123,15 @@ impl Watched {
         let boards = rebuild(&board_of(&self.result.state, view), &view.trail);
         let truth = &self.truth[viewer];
         // One before the first event this seat reads is not sent.
-        assert_eq!(
-            boards.as_slice(),
-            &truth[truth.len() - boards.len()..],
-            "{viewer}'s steps are the boards of their moments"
-        );
+        let own = &truth[truth.len() - boards.len()..];
+        // Never both boards in the message: a long chain's are tens of megabytes.
+        for (nth, (board, own)) in boards.iter().zip(own).enumerate() {
+            assert!(
+                board == own,
+                "{viewer}'s step {nth} is not the board of its moment: {}",
+                apart(board, own)
+            );
+        }
         let at: Vec<usize> = view.trail.iter().map(|step| step.at as usize).collect();
         assert!(at.is_sorted(), "{at:?}");
         assert!(at.iter().all(|at| *at <= view.events.len()), "{at:?}");
@@ -210,7 +228,11 @@ fn r10440000_each_cast_of_a_box_ends_on_the_board_of_that_moment() {
         }
         let graveyards: Vec<usize> = casts
             .iter()
-            .map(|(_, board)| board[if viewer == P1 { "you" } else { "opponent" }]["graveyard"].as_array().map_or(0, Vec::len))
+            .map(|(_, board)| {
+                board[if viewer == P1 { "you" } else { "opponent" }]["graveyard"]
+                    .as_array()
+                    .map_or(0, Vec::len)
+            })
             .collect();
         assert!(graveyards.first() < graveyards.last(), "the graveyard fills: {graveyards:?}");
     }
@@ -259,11 +281,8 @@ fn r10440000_past_the_effect_cap_every_cast_keeps_its_step() {
     });
     let chain = enigmata(&seed);
     let casts = chain.casts(P1);
-    let turns = chain.views[P1]
-        .events
-        .iter()
-        .filter(|event| matches!(event, GameEvent::TurnStarted { .. }))
-        .count();
+    let turns =
+        chain.views[P1].events.iter().filter(|event| matches!(event, GameEvent::TurnStarted { .. })).count();
     assert!(
         steps(&chain) <= TRAIL_EFFECT_STEPS + casts.len() + turns,
         "{} steps for {} casts and {turns} turns",
@@ -300,16 +319,13 @@ fn r10440000_a_chain_of_deaths_steps_through_each_death() {
     assert_eq!(deaths.len(), 3, "each Death makes the next: {deaths:?}");
     let boards = chain.boards(P1);
     let stands = |board: &Value, id: &str| {
-        ["you", "opponent"]
-            .iter()
-            .any(|side| board[side]["units"].to_string().contains(&format!("\"{id}\"")))
+        ["you", "opponent"].iter().any(|side| board[side]["units"].to_string().contains(&format!("\"{id}\"")))
     };
     for pair in deaths.windows(2) {
         let [(at, gone), (next, coming)] = pair else { unreachable!("windows of two") };
-        let between = boards
-            .iter()
-            .find(|(from, board)| from > at && from <= next && !stands(board, gone));
-        let (_, board) = between.unwrap_or_else(|| panic!("no step between the deaths of {gone} and {coming}"));
+        let between = boards.iter().find(|(from, board)| from > at && from <= next && !stands(board, gone));
+        let (_, board) =
+            between.unwrap_or_else(|| panic!("no step between the deaths of {gone} and {coming}"));
         assert!(stands(board, coming), "{coming} still stands as {gone} dies");
     }
 }

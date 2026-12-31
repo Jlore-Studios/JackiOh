@@ -548,6 +548,15 @@ async fn end_turn(app: &Arc<App>, players: [&Account; 2], match_id: &str) {
     }
 }
 
+/// A shown step's view but its trail (R10440000), which a game read back from its log has none of.
+fn untrailed(step: &Value) -> Value {
+    let mut view = step["view"].clone();
+    if let Some(fields) = view.as_object_mut() {
+        fields.remove("trail");
+    }
+    view
+}
+
 #[tokio::test]
 async fn r9238000_the_opponents_moves_since_the_players_last_are_shown_from_the_players_own_seat() {
     let (app, ada, bo) = two_friends().await;
@@ -574,8 +583,9 @@ async fn r9238000_the_opponents_moves_since_the_players_last_are_shown_from_the_
     assert_eq!(step_numbers(&body), (start..=end).collect::<Vec<i64>>(), "{body}");
     // CLAUDE.md rule 7: each step is the view this seat's own read answered then, nothing more.
     let steps = body["steps"].as_array().expect("steps");
-    assert_eq!(steps[0]["view"], before["view"]);
-    assert_eq!(steps[steps.len() - 1]["view"], after["view"]);
+    assert_eq!(untrailed(&steps[0]), before["view"]);
+    assert_eq!(untrailed(&steps[steps.len() - 1]), after["view"]);
+    assert!(steps[steps.len() - 1]["view"]["trail"].is_array(), "the turn is shown as it played (R10440000)");
 
     assert_eq!(read(&app, first, &match_id).await["opponentTurn"], "none");
     let (_, body) = opponent_turn(&app, first, &match_id, "").await;
@@ -623,7 +633,7 @@ async fn r9238000_r677_the_opponents_turn_stops_at_a_glitch_swap_and_goes_on_fro
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["unseen"], json!({ "from": start, "to": start + 1 }), "{body}");
     assert_eq!(step_numbers(&body), vec![start], "{body}");
-    assert_eq!(body["steps"][0]["view"], before["view"]);
+    assert_eq!(untrailed(&body["steps"][0]), before["view"]);
     let (status, body) = opponent_turn(&app, second, &match_id, &format!("?from={}", start + 1)).await;
     assert_eq!((status, step_numbers(&body)), (200, vec![start + 1]), "{body}");
     assert_eq!(body["steps"][0]["view"], after["view"]);

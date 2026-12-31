@@ -3601,11 +3601,11 @@ pub fn board_of(state: &GameState, view: &PlayerView) -> Value {
     )
 }
 
-/// A pile's cards as a trail's last steps drew them, by id.
-pub(crate) type PileFaces = IndexMap<String, (CardInstance, Value)>;
+/// The JSON of a pile's cards as a trail's last steps drew them, by id.
+pub(crate) type PileFaces = IndexMap<String, (CardView, Value)>;
 
 /// R10440000: the board `view_for` would give `viewer` now, for a step: without what its hand's and graveyard's
-/// cards could do, since a step offers no play, and with a pile's unchanged cards as `faces` drew them.
+/// cards could do, since a step offers no play, and with the JSON of a pile's unchanged cards out of `faces`.
 pub(crate) fn board_at(state: &GameState, viewer: PlayerId, faces: &mut PileFaces) -> Value {
     #[cfg(feature = "testkit")]
     crate::testkit::seams::probe_view(state, viewer);
@@ -3646,14 +3646,15 @@ fn pile_face(
     viewer: PlayerId,
     faces: &mut PileFaces,
 ) -> Value {
+    // Built every time: a card's cost, marks and numbers move with the board, not with the card alone.
+    let view = card_view(state, judging, card, viewer);
     if let Some((drawn, face)) = faces.get(&card.id)
-        && drawn == card
+        && *drawn == view
     {
         return face.clone();
     }
-    let face = serde_json::to_value(card_view(state, judging, card, viewer))
-        .unwrap_or_else(|error| panic!("a card view serializes: {error}"));
-    faces.insert(card.id.clone(), (card.clone(), face.clone()));
+    let face = serde_json::to_value(&view).unwrap_or_else(|error| panic!("a card view serializes: {error}"));
+    faces.insert(card.id.clone(), (view, face.clone()));
     face
 }
 

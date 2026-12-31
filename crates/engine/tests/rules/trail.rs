@@ -5,9 +5,12 @@ use jackioh_engine::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::{hash_state, reduce, reduce_watched, view_for};
 
-const UNIT: &str = "stand-in (1) 2/2";
+use crate::rules::fixtures::harness::setup_catalog;
+
+const UNIT: &str = "fx-1";
 
 fn game() -> Scenario {
+    setup_catalog();
     scenario(json!({
         "seed": "trail",
         "p1": { "hand": [UNIT], "field": [UNIT], "library": [UNIT, UNIT, UNIT] },
@@ -28,13 +31,17 @@ fn r10440000_a_watched_reduce_plays_the_same_game() {
         reduce_watched(&state, &action, &[P1, P2]),
     );
     assert_eq!(plain, watched);
-    assert_eq!(js(&plain.state), js(&watched.state), "no trail in a state's JSON");
+    assert_eq!(
+        json!(plain.state),
+        json!(watched.state),
+        "no trail in a state's JSON"
+    );
     assert_eq!(hash_state(&plain.state), hash_state(&watched.state));
     for viewer in [P1, P2] {
         let (without, with) = (view_for(&plain.state, viewer), view_for(&watched.state, viewer));
         assert_eq!(without.trail, vec![]);
         assert!(!with.trail.is_empty(), "the turn's stages step");
-        assert!(js(&without).get("trail").is_none(), "absent, never empty (D14)");
+        assert!(json!(without).get("trail").is_none(), "absent, never empty (D14)");
         assert_eq!(
             PlayerView {
                 trail: vec![],

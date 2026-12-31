@@ -5,7 +5,6 @@
 //! The hash's text is fixed (`docs/v0.3.0/SURFACE.md` §5.2; §4.4.1, §4.4.7; §6.1): practice saves store it,
 //! the hotseat fixture pins `"fa708f6b"`, golden traces (§13) and the server's migration checksum share it.
 
-use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -968,7 +967,7 @@ pub fn replay_open(input: &ReplayInput, record: &ReplayRecord, build_version: &s
             accepted: Vec::new(),
             states: vec![state.clone()],
             catalog_version: shipped.map(|shipped| shipped.version().to_string()),
-            trails: IndexMap::new(),
+            trails: vec![None],
         };
         for action in &input.log {
             // R10440000: a page reads a checkpoint's own step off its state, so its trail is kept here.
@@ -985,9 +984,7 @@ pub fn replay_open(input: &ReplayInput, record: &ReplayRecord, build_version: &s
             state = result.state;
             checkpoints.accepted.push(action.clone());
             if checkpoints.accepted.len().is_multiple_of(REPLAY_CHECKPOINT_EVERY) {
-                if let Some(kept) = state.trail.kept() {
-                    checkpoints.trails.insert(checkpoints.states.len(), kept);
-                }
+                checkpoints.trails.push(state.trail.kept());
                 checkpoints.states.push(state.clone());
             }
         }
@@ -1062,7 +1059,16 @@ fn page_of(
         reduces: 0,
     };
     let mut at = from - from % REPLAY_CHECKPOINT_EVERY;
-    let Some(mut state) = checkpoints.states.get(at / REPLAY_CHECKPOINT_EVERY).cloned() else {
+    // R10440000: with its action's steps, which its JSON leaves out.
+    let kept_at = |step: usize| {
+        let place = step / REPLAY_CHECKPOINT_EVERY;
+        let mut state = checkpoints.states.get(place)?.clone();
+        if let Some(Some(kept)) = checkpoints.trails.get(place) {
+            state.trail = crate::trail::Trail::of(kept.clone());
+        }
+        Some(state)
+    };
+    let Some(mut state) = kept_at(at) else {
         return page;
     };
     let mut page_seat = None;
@@ -1083,15 +1089,12 @@ fn page_of(
         }
         let next = at + 1;
         let saved = if next.is_multiple_of(REPLAY_CHECKPOINT_EVERY) {
-            checkpoints.states.get(next / REPLAY_CHECKPOINT_EVERY)
+            kept_at(next)
         } else {
             None
         };
         if let Some(saved) = saved {
-            state = saved.clone();
-            if let Some(kept) = checkpoints.trails.get(&(next / REPLAY_CHECKPOINT_EVERY)) {
-                state.trail = crate::trail::Trail::of(kept.clone());
-            }
+            state = saved;
         } else {
             let Some(action) = checkpoints.accepted.get(at) else {
                 break;

@@ -2423,8 +2423,10 @@ mod the_kept_views {
         for home in [P1, P2] {
             let view = last_view(&table, home);
             assert!(!view.trail.is_empty(), "{home} sees the turn pass");
-            let steps =
-                jackioh_engine::trail::rebuild(&jackioh_engine::board_of(table.host.game(), &view), &view.trail);
+            let steps = jackioh_engine::trail::rebuild(
+                &jackioh_engine::board_of(table.host.game(), &view),
+                &view.trail,
+            );
             assert_eq!(steps[0]["you"]["hero"]["health"], serde_json::json!(view.you.hero.health));
             assert!(view.trail.iter().all(|step| step.at as usize <= view.events.len()));
         }

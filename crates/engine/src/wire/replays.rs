@@ -3,7 +3,6 @@
 //! `replay::replay_page` reads steps from the `ReplayCheckpoints`. Step k is `view_for(state_k, seat)` after
 //! the k-th accepted action and nothing else (R97).
 
-use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
 use crate::state::GameState;
@@ -55,10 +54,11 @@ pub struct ReplayCheckpoints {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub catalog_version: Option<String>,
-    /// R10440000: the steps of the action each state of `states` follows, by its place there.
-    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    /// R10440000: the steps of the action each state of `states` follows, index for index with it. A list, not a
+    /// map by place: JSON makes a map's keys strings, which a tagged message does not read back as numbers.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(skip))]
-    pub trails: IndexMap<usize, crate::trail::Kept>,
+    pub trails: Vec<Option<crate::trail::Kept>>,
 }
 
 /// R768: the answer to opening a replay.
