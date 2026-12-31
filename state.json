@@ -16855,9 +16855,11 @@
     "10553": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T10:19:10Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T10:52:54Z",
         "family": "muse",
@@ -16867,6 +16869,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the queue-mode words read from one table, walked by the translation guard\"} -->\n- One table now owns the four queue-mode words, and the translation guard walks it.\n- **What changed**\n- - `apps/web/src/together/words.tsx` and `apps/web/src/routes/replayWords.ts` no longer spell out their own `MODE_WORDS` tables; each re-exports `MODE_LABEL` from `net/liveGame.ts`, so all eight call sites keep working untouched. The stale \"in `routes/play.tsx`\" comment now points at `net/liveGame.t\u2026\n- - `apps/web/src/collection/DeckTiles.tsx` drops its inline `modeWords` function (and its guard-seeing literals) and renders `t(MODE_LABEL[mode])` \u2014 identical strings, since `DeckMode` is a subset of `QueueMode`.\n- - `apps/web/src/i18n/i18n.test.ts` pushes the four `MODE_LABEL` values into the table-fed walk, so a future rewording fails loudly instead of silently untranslating a screen.\n- - Ladder, stats-aggregate, dungeon, and `QueuePanel` wording left alone as out of scope. No dictionary edits (`git diff` on `apps/web/src/i18n/*.json` is empty).\n- **How I tested it**\n- - `pnpm --dir apps/web test src/i18n/i18n.test.ts`: 60/60 pass, including both R711000 tests (literal scan still green after the `DeckTiles` literals went away; table-fed walk covers the four words).\n- - `vitest run` on the `MODE_WORDS` consumers (`replays`, `account-sections`, `ChallengeDialog`, `ChallengeToast`, `DailyRoute`): 182/182 pass.\n- - `eslint` on the four files: clean. `tsc -p tsconfig.json`: passes.\n- - `grep -rn \"All random\"` (non-test sources): the one literal table in `net/liveGame.ts`, plus only the intentionally separate ladder/stats/account/`QueuePanel` uses and comments.\n- **Decisions the issue left open**\n- - Kept the canonical table named `MODE_LABEL` in place rather than moving it near `QueueMode` in `net/api.ts` or minting a shared module, and kept the `MODE_WORDS` aliases rather than rewriting eight call sites \u2014 smallest diff, no behavior change. Rejected alternatives: new shared module, per-calle\u2026\n- - Added the walk entries under the table name `MODE_LABEL` with a comment naming `net/liveGame.ts`, so the failure message points at the owning table.\n- **One thing to note**\n- - The first `typecheck` run core-dumped the Node process; that's this machine's default heap running out, not the change \u2014 it passes with `NODE_OPTIONS=\"--max-old-space-size=8192\"`.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10545 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10545/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10545,
       "kind": "review",
       "live": "reviewing",
