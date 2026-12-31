@@ -141,6 +141,30 @@ function untranslated(sentences: readonly { at: string; key: string }[]): string
   return sentences.filter(({ key }) => !Object.hasOwn(zhCN, key)).map(({ at, key }) => `${at}: ${JSON.stringify(key)}`);
 }
 
+/** Each string literal of the object literal a socket client is given as `words`, read from its source with its `file:line`. */
+function socketWordsIn(path: string, text: string): { at: string; name: string; key: string }[] {
+  // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
+  // handed the file): the same calls, parsed in less time.
+  const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+  const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const out: { at: string; name: string; key: string }[] = [];
+  const visit = (node: ts.Node): void => {
+    // `words: { signedOut: "…", refused: "…" }`: the socket's own sentences, which reach `t()` through a variable.
+    if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === "words" && ts.isObjectLiteralExpression(node.initializer)) {
+      for (const prop of node.initializer.properties) {
+        if (!ts.isPropertyAssignment(prop) || (!ts.isIdentifier(prop.name) && !ts.isStringLiteral(prop.name))) continue;
+        for (const literal of literals(prop.initializer)) {
+          const line = file.getLineAndCharacterOfPosition(literal.getStart(file)).line + 1;
+          out.push({ at: `${relative(SRC, path)}:${String(line)}`, name: prop.name.text, key: literal.text });
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return out;
+}
+
 /** Every `label: "…"` of the engine's Call to Chaos clauses, bar those built with `format!` (out of reach). */
 function chaosLabels(): string[] {
   const dir = join(SRC, "../../../crates/engine/src/subsystems");
@@ -837,6 +861,51 @@ describe("R711000 internationalisation and reader language", () => {
       expect(t(sentence)).not.toBe(sentence);
       expect(HAN.test(t(sentence))).toBe(true);
     }
+  });
+
+  it("#10546 the words the co-op and Battlegrounds sockets are given read in Chinese and Spanish", async () => {
+    // Each socket's own sentences reach `t()` through a variable (the duos error into `<Game error={match.error}>`,
+    // the Battlegrounds refusal mirroring the socket's error), which the literal scan below cannot see: read them from
+    // the `words` each client is given, so a reworded one fails here rather than falling back to English.
+    const clients = [join(SRC, "duos", "socket.ts"), join(SRC, "battlegrounds", "online.ts")];
+    const held = clients.flatMap((path) => {
+      const found = socketWordsIn(path, readFileSync(path, "utf8"));
+      expect(
+        found.map(({ name }) => name).sort(),
+        `${relative(SRC, path)} no longer gives its socket exactly signedOut and refused`,
+      ).toEqual(["refused", "signedOut"]);
+      return found;
+    });
+    expect(held).toHaveLength(4);
+    for (const { key } of held) expect(t(key)).toBe(key);
+    await setLocale("zh-CN");
+    const unread = held.flatMap(({ at, key }) => {
+      const shown = t(key);
+      return !HAN.test(shown) || ENGLISH_RUN.test(shown) ? [`${at}: ${JSON.stringify(key)}`] : [];
+    });
+    expect(unread).toEqual([]);
+    // A load that fails keeps Chinese in force, which differs from the English too, so the switch is asserted.
+    await expect(setLocale("es")).resolves.toBe("es");
+    const unspanish = held.filter(({ key }) => t(key) === key).map(({ at, key }) => `${at}: ${JSON.stringify(key)}`);
+    expect(unspanish).toEqual([]);
+  });
+
+  it("#10546 the socket words guard names the file and line of a sentence with no entry", () => {
+    const probe = join(SRC, "probe-words.ts");
+    const text = [
+      'createGameSocket({ words: { signedOut: "Your turn", refused: "Some new sentence" } });',
+      'createGameSocket({ words: { signedOut: "Victory", refused: "Another new sentence" } });',
+    ].join("\n");
+    expect(socketWordsIn(probe, text)).toEqual([
+      { at: "probe-words.ts:1", name: "signedOut", key: "Your turn" },
+      { at: "probe-words.ts:1", name: "refused", key: "Some new sentence" },
+      { at: "probe-words.ts:2", name: "signedOut", key: "Victory" },
+      { at: "probe-words.ts:2", name: "refused", key: "Another new sentence" },
+    ]);
+    expect(untranslated(socketWordsIn(probe, text))).toEqual([
+      'probe-words.ts:1: "Some new sentence"',
+      'probe-words.ts:2: "Another new sentence"',
+    ]);
   });
 
   it("#10129 every series refusal a player can meet is still the server's words, and reads in Chinese and Spanish", async () => {
@@ -1922,12 +1991,12 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "ko", "tr", "fr"]);
-    expect(HIDDEN).toEqual(["zh-TW", "ja", "th", "vi"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ko", "tr", "fr"]);
+    expect(HIDDEN).toEqual(["ja", "th", "vi"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
-      expect(bestLocale([tag]), tag).toBe(tag === "zh-TW" ? "zh-CN" : "en");
+      expect(bestLocale([tag]), tag).toBe("en");
 
       await expect(setLocale(tag), tag).resolves.toBe("en");
       expect(getLocaleSwitch(), tag).toEqual({ switching: null, failed: null });
@@ -2002,6 +2071,26 @@ describe("R9596000 a language that is not finished", () => {
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Pengaturan", "id"]);
   });
 
+  it("R9596000 a Traditional Chinese browser opens in Traditional, and a reader of another picks it", async () => {
+    const opens = async (tag: string): Promise<Locale> => {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+      return getLocale();
+    };
+    for (const tag of ["zh-TW", "zh-HK", "zh-Hant"]) {
+      expect(await opens(tag), tag).toBe("zh-TW");
+      expect(document.documentElement.lang, tag).toBe("zh-TW");
+      expect([t("Settings"), t("{count} cards", { count: 3 })], tag).toEqual(["設定", "3張牌"]);
+    }
+    for (const tag of ["zh-CN", "zh"]) expect(await opens(tag), tag).toBe("zh-CN");
+
+    expect(await opens("en-US")).toBe("en");
+    await expect(setLocale("zh-TW")).resolves.toBe("zh-TW");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["設定", "zh-TW"]);
+  });
+
   it("#9610 a Korean browser opens in Korean, and a reader of another picks it", async () => {
     vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["ko-KR", "en"]);
     await initLocale();
@@ -2061,8 +2150,6 @@ describe("R9596000 a language that is not finished", () => {
     expect(["fr", "fr-FR", "fr-CA"].map(best)).toEqual(["fr", "fr", "fr"]);
     expect(best("est"), "a tag is matched by its parts").toBe("en");
     expect(bestLocale(["de", "vi", "en"], all), "the browser's order holds").toBe("vi");
-    // Until Traditional is on, its readers get Simplified, as they do today.
-    expect(bestLocale(["zh-TW"])).toBe("zh-CN");
   });
 
   it("#9670 no space stands between two Chinese or Japanese sentences", () => {
@@ -2080,10 +2167,10 @@ describe("R9596000 a language that is not finished", () => {
   // screen that says another one names a card there is none of.
   it("#9670 a card has one name on the screens and in its language's card file", () => {
     // The interface's "Burn" is the counter, its "Exile" the zone and its "Duo" a mark, so a language may name the
-    // card of the same English word apart (language-data.test.ts says why Traditional Chinese does).
-    // Korean's "Copper", "Silver" and "Gold" are the metals of a border or a tier; the Jlore Jlards cards are coins.
+    // card of the same English word apart (language-data.test.ts says why Traditional Chinese does). Its "Copper" is a border
+    // and its "Silver" and "Gold" are ranks, where the cards of those names are coins.
     // Turkish writes the Undo button, the "Clockwork" card back and the "Second Wind" statistic in a sentence's small letters.
-    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
+    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;

@@ -606,6 +606,10 @@ fn why_cannot_aim<'a>(
             if !is_active_on_field(state, instance) {
                 return Err(EngineError::new("that unit is not on the field"));
             }
+            // R10343021: only the front of a pair is named by an attack.
+            if crate::zones::is_rear(state, instance) {
+                return Err(EngineError::new(crate::restrictions::REAR_REFUSAL));
+            }
             if carried_out_of_combat(state, instance) {
                 return Err(EngineError::new("a Unit on a carrier cannot be attacked"));
             }
