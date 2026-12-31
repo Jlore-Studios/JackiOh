@@ -9533,10 +9533,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-7",
         "rejections": [],
         "reviews": [],
-        "sha": "84dd181b5b45150375434210c62eac845121ca23",
+        "sha": "833bae4386639ac9c4004ea1fb858a67927abdac",
         "tiers": {}
       }
     },
