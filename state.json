@@ -15032,9 +15032,11 @@
     "10524": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T03:59:26Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T06:31:28Z",
         "family": "muse",
@@ -15044,6 +15046,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a find is never worth less than nothing to the Battlegrounds bots\"} -->\n- ## What changed\n- `pick_worth` in `crates/run/src/battlegrounds/bot/worth.rs` now floors its result at zero (one `.max(0)` plus a doc comment citing R10483000). A tier-1 spell find at tavern tier 6 priced at -62 before, dragging Jewel Scarab down through `Find`/`AddRandom`; now it prices at worst nothing, and everyt\u2026\n- ## How it was tested\n- - New test buys Scarab-vs-vanilla-twin at tiers 3\u20136 (plus Radiant, plus tier-1 order-swapped): green with the floor, red without it (fails at tier 3, buys the vanilla twin).\n- - `cargo test -p jackioh-run battlegrounds`: 452 pass. `cargo test -p jackioh-tools --bin jackioh battlegrounds`: 59 pass.\n- - `cargo fmt --check`, `cargo clippy --workspace --all-targets`, `cargo jackioh spec check`, `cargo jackioh comments check`: all green. (A narrow `-p jackioh-run` clippy flags a pre-existing engine dead-code that workspace feature unification removes; not this change.)\n- - Sim gates, both passed: seat-against-seat at `--strength 5`, 2,000 lobbies each parity, same seeds \u2014 floored seats placed **-0.0010** better on average, 95% interval **[-0.0063, +0.0043]**, wholly below the +0.05 bar; 1,958/2,000 lobbies untouched. Strength order, 1,000 lobbies main vs final, sam\u2026\n- ## Decisions\n- - Floor on `pick_worth`'s result rather than `drawn` (whose other callers never go negative) or the two arms (same rule twice); no option bonus, no constant changes.\n- - First analysis pooled 4,000 run-diffs and gave [-0.055, +0.053]; corrected to the plan's one-number-per-lobby (averaged over runs), which is the pre-registered computation \u2014 interval shrinks because identical lobbies cancel exactly.\n- - Ruling's **Why** carries the final numbers since the bot cannot write to the issue.\n- Reviewers: the only shipped behavior change is the one line in `pick_worth`; everything else is test and spec.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10483 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10483/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10483,
       "kind": "review",
       "live": "reviewing",
