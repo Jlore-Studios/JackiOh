@@ -16833,7 +16833,16 @@
       "failures": 0,
       "feedback_since": "2026-12-31T10:19:10Z",
       "issue": 10545,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "67e31e6ec59d1de25bd8172accbe6b345de35fef",
+        "tiers": {}
+      }
     },
     "8286": {
       "action": "build",
