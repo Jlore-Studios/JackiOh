@@ -17726,6 +17726,7 @@
         "tier": "strong",
         "why": "no line of the rule holds: no engine, AI, cross-crate design or migration work, and no code changes, since a person has to dismiss the alert"
       },
+      "last_findings": [],
       "live": "building",
       "owner": "",
       "planned_at": "2026-12-31T12:43:17Z",
