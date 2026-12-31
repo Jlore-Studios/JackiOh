@@ -168,18 +168,36 @@ Every screen above plays 1v1 games, where a change confined to the Duos co-op te
 Every screen above plays duel games, where a change confined to the Jlards mode plays the same games on both builds and measures nothing. Such a change gets the Jlards screen instead, as its one screen (SPEC §19.7):
 
 - **Which changes.** A change confined to `crates/ai/src/jlards.rs` (`decide_jlards_at`, `JlardsWeights`, `jlards_tier`, the AI-side `JLARDS_*` constants) or `crates/ai/src/jlards_play.rs` (`JlardsPolicy`), or to Jlards-mode card handling no duel deal reaches, which only runs when `state.jlards.is_some()` (SPEC §19.7). The engine's `JLARDS_*` numbers in `crates/engine/src/config.rs` are mode rules owned by the spec's §19 table, so changing one is a rules change with a ruling and engine tests, not a screen. A change that also touches what a duel game plays is two changes: split it and screen each part by its kind.
-- **The command.** Build the control as in step 1, then play the same Jlards deals on both builds and pair their outputs:
+- **The matchup** has to read what the change moves and leave policy `a` games to gain. `random` leaves none: Hard wins nearly every game against it and Easy won 58 of 60, so a better build has almost nothing left to flip and reads `inconclusive`. `money` leaves room at every strength: Hard won 298 of 400 against it, Medium 33 of 60 and Easy 13 of 60.
+
+  | The change | The run | Read by |
+  |---|---|---|
+  | A value of `JLARDS_WEIGHTS` | one build: `--a hard:<name>=<value> --b hard` | policy a's share |
+  | `jlards.rs` code, `JLARDS_ROOT_BUYS`, `JLARDS_STEP_BUYS`, Hard's row of `jlards_tier` | both builds: `--a hard --b money` | `jlards-compare` |
+  | `JLARDS_BUY_ERROR`, Medium's row | both builds: `--a medium --b money` | `jlards-compare` |
+  | Easy's row | both builds: `--a easy --b money` | `jlards-compare` |
+
+  `JLARDS_BUY_ERROR` is multiplied by the style's temperature, which is 0 at Hard and in `money` (`@quick`), so only Medium and Easy read it: a `--a hard` run of it plays the same games on both builds.
+- **A weight's command.** The policy syntax sets weights (`JlardsWeights::with` has the names), so one build plays both arms head to head and nothing else differs between them:
 
   ```sh
-  cargo jackioh jlards-sim --a hard --b random --seed jlards --games 400 --json > before.json   # the control build
-  cargo jackioh jlards-sim --a hard --b random --seed jlards --games 400 --json > after.json    # the candidate build
+  cargo jackioh jlards-sim --a hard:valor=60 --b hard --seed jlards --games 400
+  ```
+
+  Every game is a decision between the arms, so `jlards-compare` has no part in it. A code change put behind a new weight whose neutral value turns it off can be screened this way too, and that is the cleaner read.
+- **A code change's command.** Build the control as in step 1 (one from before #10497 prints no `gameRows` and is refused), then play the same Jlards deals on both builds and pair their outputs:
+
+  ```sh
+  ~/control-jackioh jlards-sim --a hard --b money --seed jlards --games 400 --json > before.json   # the control build
+  cargo jackioh jlards-sim --a hard --b money --seed jlards --games 400 --json > after.json        # the candidate build
   cargo jackioh jlards-compare --before before.json --after after.json
   ```
 
-  `hard` is the shipping strength and `random` the build-independent baseline: the `money`, `board` and `no-valor` plans read the same `JlardsWeights`, so they move with the change, and an `ai`-vs-`ai` run is symmetric (about 0.5 on both builds, no signal). Both runs must use the same `--seed` (and the same `--from` and `--games`): game `n` is seed `S:n` with the same `seat_of_a` on both builds, so each game index is a paired deal. A refusal, panic or fallback exits 1 with the command that replays its game, so a run that exits 1 measured nothing: fix it and play both runs again.
-- **The keep rule** is the deal screen's: keep the change only when the low end of the edge interval is above 0, read `inconclusive` below `SCREEN_MIN_DECIDED` (20) decided games, decide the size in advance, and never read it twice. Each game scores policy `a` (its win 1, a draw 0.5, anything else 0, an `unfinished` game 0 like a thrown Duos game); `diverged` counts the games whose two rows differ in `winner`, `reason` or `actions` (wall-clock fields stay out of the comparison).
-- **Its size.** 400 games is the floor, as on the deal screen; never extend it because the read came close. Screens run on demand, never per pull request, and the `jlards_gate` few-game tests are untouched.
-- **The record** goes in the knob's config comment and the pull request, for example `jlards screen on 400 games (--a hard --b random), edge +0.062 (-0.011 to +0.135), 41 decided (24–17), 133 diverged vs control 1a2b3c4: reverted`.
+  Both runs must use the same `--seed`, `--from` and `--games`: game `n` is seed `S:n` with the same `seat_of_a` on both builds, so each game index is a paired deal. A refusal, panic or fallback exits 1 with the command that replays its game, so a run that exits 1 measured nothing: fix it and play both runs again.
+- **What moves with the build.** `money` is each build's own code, at the `@quick` budget and buying only Resources and Valor. A change to code both seats run moves the opponent too, which usually hides part of a gain but would show a false one if it only made `money` worse, so say in the record when the change reaches it. When a code change also moves weights, pin the opponent's at their old values on the candidate build (`--b money:<name>=<old>`). The `JLARDS_BUY_ERROR` and `jlards_tier` runs have no such drift: `money` reads neither.
+- **The keep rule.** Head to head, keep the value only when the interval of policy a's share (`policy a wins 55.0% ±4.9`) lies wholly above 50%. Across builds it is the deal screen's: keep the change only when the low end of the edge interval is above 0, and read `inconclusive` below `SCREEN_MIN_DECIDED` (20) decided games. Each game scores policy `a` (its win 1, a draw 0.5, anything else 0, an `unfinished` game 0 like a thrown Duos game); `diverged` counts the games whose two rows differ in `winner`, `reason` or `actions` (wall-clock fields stay out of the comparison), and 0 diverged means the matchup never read the change. Either way decide the size in advance and never read it twice. The rule keeps a change meant to play stronger; one meant to make Easy or Medium weaker is a choice of difficulty, which `jlards_gate`'s daily floors hold, not a screen.
+- **Its size.** 400 games is the floor, as on the deal screen; never extend it because the read came close. The control's `--a hard --b money` run on `--seed jlards` won 298 of 400 (74.5% ±4.3), so 102 games are left for a better build to win; it took 6.3 minutes on 3 threads, and a head-to-head game of Hard takes about 4 seconds of a core. Screens run on demand, never per pull request, and the `jlards_gate` few-game tests are untouched.
+- **The record** goes in the knob's config comment and the pull request with its matchup, for example `jlards screen on 400 games (--a hard --b money), edge +0.062 (+0.002 to +0.122), 151 decided (88–63), 290 diverged vs control 1a2b3c4: kept`, or head to head `jlards screen on 400 games (--a hard:valor=60 --b hard), 51.2% ±4.9: reverted`.
 
 ### How much a result says
 

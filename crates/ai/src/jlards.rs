@@ -67,7 +67,7 @@ pub struct JlardsWeights {
     pub prophet: f64,
 }
 
-/// A screen is training/improve.md's Jlards screen (SPEC §19.7).
+/// A screen is training/improve.md's Jlards screen (SPEC §19.7), `--a hard:name=value --b hard` on one build.
 pub const JLARDS_WEIGHTS: JlardsWeights = JlardsWeights {
     valor: 50.0,
     valor_late: 100.0,
@@ -929,7 +929,7 @@ pub const JLARDS_QUICK: JlardsTier = JlardsTier {
 };
 
 /// How far a purchase's worth strays, as a share of it, for each point of `AiStyle.temperature`.
-/// A screen is training/improve.md's Jlards screen (SPEC §19.7).
+/// Its screen is the Jlards screen at `--a medium`: Hard's temperature is 0, so a `--a hard` run never reads it.
 pub const JLARDS_BUY_ERROR: f64 = 0.4;
 
 /// How far a decision under `style` strays in its buying: a seat that plays loosely buys loosely.

@@ -313,6 +313,21 @@ fn r10374003_each_strength_searches_more_and_buys_straighter_than_the_one_below(
     assert_eq!((hard.style, hard.skill), (AI_STYLE_EXACT, 1.0));
 }
 
+/// training/improve.md's Jlards screen: `JLARDS_BUY_ERROR`, times the temperature, moves Medium and not Hard or the
+/// `money` opponent, and a weight is screened as `hard:name=value` against `hard`.
+#[test]
+fn the_jlards_screens_matchups_read_what_they_screen() {
+    let temperature = |text: &str| match JlardsPolicy::parse(text).expect("a policy") {
+        JlardsPolicy::Ai(tier) => tier.style.temperature,
+        JlardsPolicy::Random => panic!("{text} is a strength"),
+    };
+    assert_eq!((temperature("hard"), temperature("money")), (0.0, 0.0));
+    assert!(temperature("medium") > 0.0 && temperature("easy") > 0.0);
+    let mut heavy = jlards_tier(Difficulty::Hard);
+    heavy.mind.weights.valor = 60.0;
+    assert_eq!(JlardsPolicy::parse("hard:valor=60"), Ok(JlardsPolicy::Ai(heavy)));
+}
+
 #[test]
 fn a_hard_decision_with_the_shop_open_keeps_to_the_duels_node_budget() {
     // Nodes are the budget a decision's time follows.

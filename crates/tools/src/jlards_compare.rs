@@ -4,10 +4,12 @@
 //! confined to the Jlards mode.
 //!
 //! ```text
-//! cargo jackioh jlards-sim --a hard --b random --seed jlards --games 400 --json > before.json
-//! cargo jackioh jlards-sim --a hard --b random --seed jlards --games 400 --json > after.json
+//! cargo jackioh jlards-sim --a hard --b money --seed jlards --games 400 --json > before.json
+//! cargo jackioh jlards-sim --a hard --b money --seed jlards --games 400 --json > after.json
 //! cargo jackioh jlards-compare --before before.json --after after.json
 //! ```
+//!
+//! The change picks the matchup, and a new `JlardsWeights` value takes no second build: the guide has both.
 //!
 //! Only the reports' `gameRows` are parsed: each row's `seed`, `aSeat`, `winner`, `reason` and
 //! `actions`. Every other field (wall-clock times, card tables) is ignored, so two builds' runs
@@ -42,7 +44,7 @@ struct JlardsGame {
 }
 
 /// One game's score for policy `a`: its win 1, a draw 0.5, else 0 (`unfinished` scores 0,
-// like a thrown Duos game).
+/// like a thrown Duos game).
 fn score(game: &JlardsGame) -> f64 {
     if game.winner == "draw" {
         0.5
@@ -120,7 +122,7 @@ fn diverged(before: &JlardsGame, after: &JlardsGame) -> bool {
 }
 
 /// The screen's verdict (R4319000): inconclusive below `SCREEN_MIN_DECIDED` decided games,
-// else kept only when the interval's low end is above 0.
+/// else kept only when the interval's low end is above 0.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {
     Keep,
