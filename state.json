@@ -14784,6 +14784,13 @@
     "10520": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T07:15:10Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Only two files change and neither is engine rules, the AI, a cross-crate design, a migration, or a 40-file change, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
