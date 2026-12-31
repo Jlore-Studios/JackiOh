@@ -14355,14 +14355,15 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-6",
       "queued_at": "2026-12-30T21:54:00Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52865334605",
+      "run_id": "pending:1e74c6ca-1798676376",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1880,
-      "started_at": "2026-12-30T23:50:34Z",
+      "started_at": "2026-12-31T00:20:14Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -49122,9 +49123,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T00:19:22Z",
+    "at": "2026-12-31T00:20:14Z",
     "url": "",
-    "what": "review #10484 on claude-6"
+    "what": "spot-check #10471 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-31T00:03:16Z",
@@ -75531,7 +75532,15 @@
         "n": 1880,
         "pr": 10471,
         "queued_at": "2026-12-31T00:18:51Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:1e74c6ca-1798676376",
         "sha": "827b05d9450e3663221c7f4a46885b9b45ed2420",
+        "started_at": "2026-12-31T00:20:14Z",
         "status": "queued",
         "title": "Patch: Battlegrounds lobby create and join stop reaping expired lobbies on the hot path",
         "tries": 0
