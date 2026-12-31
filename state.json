@@ -10149,19 +10149,11 @@
       "failures": 0,
       "feedback_since": "2026-12-31T12:31:28Z",
       "forced": false,
-      "hold": {
-        "ends": "2026-12-31T15:01:35Z",
-        "lifted": "2026-12-31T15:02:18Z",
-        "owner": "claude-6",
-        "since": "2026-12-31T14:41:35Z",
-        "until": "2026-12-31T15:00:00Z",
-        "why": "5-hour usage is 73%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "interruptions": 0,
       "issue": 9608,
       "kind": "revise",
       "last_findings": [],
-      "live": "resolving",
+      "live": "fixing-ci",
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
@@ -10171,10 +10163,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52965102468",
+      "run_id": "pending:9da99d03-1798729422",
       "runs_on": "ubuntu-latest",
       "source": "ci",
-      "started_at": "2026-12-31T12:31:28Z",
+      "started_at": "2026-12-31T15:04:23Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 9,
@@ -47596,9 +47588,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T15:03:27Z",
+    "at": "2026-12-31T15:04:23Z",
     "url": "",
-    "what": "revise #10578 on claude-6"
+    "what": "revise #10367 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-31T14:40:53Z",
