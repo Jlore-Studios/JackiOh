@@ -19445,36 +19445,32 @@
     "10601": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-31T14:49:41Z",
+      "feedback_since": "2026-12-31T16:13:50Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10568,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The twin test compares only `.action`, not the whole `Decision` as the duel twin test does, so a leak of hidden cards into the Jlards prices that shifts scores without flipping this one Buy passes unseen; the reason the builder recorded for weakening it is false. Fix: `assert_eq!(decide_jlards_on(&twin, &at), decide_jlards_on(&at.state, &at), \"...\")`.",
-          "evidence": "The issue asks that the twin 'decides alike, as the duel version does'; the duel version (equivalent_visible_states_of_every_pinned_position_choose_alike) asserts `decide_on(&twin, &at) == decide_on(&at.state, &at)` on whole Decisions, score, line and stats included. The builder says it compared actions because 'JlardsPrices::root reads the true hidden cards, so scores can differ'. In crates/ai/src/decide.rs, `plan` uses the true `state` only in `let public = redact(state, seat)` (line 681); `probe = held_still(probe_world(&public, seat, &ground))` and `JlardsPrices::root(&probe, ...)` (line 732) both derive from that redacted copy, and probe_world draws on the fixed AI_SEARCH.probe_seed. The only later reader of the true state, `submitted`, returns the decision unchanged when its action is accepted. As the test already asserts equal redacted hashes, the full Decisions must be equal, and if they are not that is the leak this pin exists to catch. Example: passing `state` instead of `&probe` to JlardsPrices::root would change the opponent's DeckRead and turns_left, hence the scores, yet could leave the best Buy the same.",
-          "severity": "blocking",
-          "where": "crates/ai/tests/ai/pinned.rs:580"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-31T16:12:38Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52997479516",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-31T16:13:50Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
