@@ -68620,41 +68620,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-23T00:49:39Z",
-        "every": 5,
-        "findings": 0,
-        "head": "a62cbb7f04970222709f305251e0393fdad19766",
-        "issue": 8787,
-        "merged_at": "2026-12-23T00:36:29Z",
-        "n": 1405,
-        "pr": 8831,
-        "queued_at": "2026-12-23T00:36:29Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51211542035",
-        "sha": "8cbc8e71bcc8c2d67e9663549b20f04c9524161f",
-        "started_at": "2026-12-23T00:45:55Z",
-        "status": "done",
-        "title": "Patch: the AI's evaluation reads each card's stats once instead of many times over",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-6",
           "tier": "strong"
         },
@@ -72137,7 +72102,9 @@
           "provider": "muse-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-31T11:13:13Z",
         "every": 5,
+        "findings": 0,
         "head": "951f632fe79e3920eb5c530643d63eabb38b3659",
         "issue": 10526,
         "merged_at": "2026-12-31T09:45:42Z",
@@ -72150,12 +72117,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:fa07f828-1798715333",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52953830279",
         "sha": "8664368ed6b1505acf49b5ed9fe6e15dce5d10b2",
         "started_at": "2026-12-31T11:09:36Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: hold the bot's trigger table to the mode's triggers",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1909
