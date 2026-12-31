@@ -74255,41 +74255,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-23T23:30:42Z",
-        "every": 5,
-        "findings": 0,
-        "head": "0a1fd774cd91b7f4445b76b6038560cce9320ffe",
-        "issue": 8987,
-        "merged_at": "2026-12-23T23:08:46Z",
-        "n": 1460,
-        "pr": 8993,
-        "queued_at": "2026-12-23T23:08:46Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51463066992",
-        "sha": "174b9a6b6dccdfa95633eb41cb7d88b3f3a7ec3d",
-        "started_at": "2026-12-23T23:24:43Z",
-        "status": "done",
-        "title": "Patch: tutorial lessons and Field Guide entries earned in another tab are no longer overwritten",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -77774,7 +77739,9 @@
           "provider": "claude-8"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-31T23:43:14Z",
         "every": 5,
+        "findings": 0,
         "head": "1f3fa21cb84a9d418252bce643334837be75e097",
         "issue": 10677,
         "merged_at": "2026-12-31T23:36:16Z",
@@ -77787,12 +77754,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:d5eedc99-1798760292",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53056653631",
         "sha": "a7584ce7826fedc269eb280cd74cd12d247abf87",
         "started_at": "2026-12-31T23:38:38Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: one hook sets the your-move tab title on the 1v1 and Duos routes",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1960
