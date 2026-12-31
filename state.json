@@ -14070,6 +14070,8 @@
       "suggestion": true
     },
     "10507": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-31T00:33:43Z",
@@ -14083,8 +14085,11 @@
         "trail": "res, not 5, so there are more to sort out. I'll list them and find where each one differs.\n- Bash: {\"command\": \"for i in $(seq 1 15); do grep -q \\\"^exit\\\" /tmp/s_2.log && break; sleep 2; done; grep -a \\\"^test .*FAILED\\\" /tmp/s_2.log | cut -c1-170; grep -a \\\"test result\\\\|^exit\\\" /tmp/s_2.log; grep\u2026\n- said: Five more in the server's replay route, which compares each page with a plain fold. As in the engine's tests, I'd rather hold the trail itself to the live game than strip it.\n- Bash: {\"command\": \"pkill -f \\\"cargo test --no-run -p jackioh-server\\\"; F=crates/server/tests/api/replays.rs; grep -n \\\"view_for\\\\|engine::reduce\\\\|\\\\breduce(\\\\|fn .*fold\\\\|fold(\\\\|\\\\\\\"view\\\\\\\"\\\\]\\\\|\\\\.view\u2026\n- Bash: {\"command\": \"sleep 5; grep -a \\\"test result\\\\|^exit\\\" /tmp/s_2.log; grep -a \\\"^test .*FAILED\\\" /tmp/s_2.log | wc -l; grep -a \\\"running for over\\\" /tmp/s_2.log | tail -3 | cut -c1-120\", \"description\":\u2026\n- Bash: {\"command\": \"F=crates/server/tests/api/replays.rs; sed -n 1,30p $F; sed -n 55,112p $F; sed -n 225,258p $F; grep -n \\\"step_of(\\\\|to_json(&view\\\\|assert_eq!(.*step\\\\|assert_eq!(steps\\\" $F; sed -n 1085,\u2026\n- said: All five go through one helper, `step_of`. If its last action is played as watched, these tests also prove the server's replay pages carry the exact live trail.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/replays.rs'; s=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)\\nr('''fn step_of(played: &Played\u2026\n- Bash: {\"command\": \"cargo test --no-run -p jackioh-server --lib --test server --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=1 > /tmp/server2.\u2026\n- Bash: {\"command\": \"for i in $(seq 1 27); do grep -q \\\"^exit\\\" /tmp/server2.log && break; sleep 2; done; tail -n1 /tmp/server2.log | cut -c1-140; grep -a \\\"^error\\\" -A6 /tmp/server2.log | head; grep -a \\\"te\u2026\n- said: While that builds, I'm checking for other tests that compare a live view with a plain one. The WASM crate's own unit tests look like the main candidate.\n- Bash: {\"command\": \"grep -n \\\"view_for(\\\" crates/wasm/core/src/lib.rs | head -20; sed -n 1165,1200p crates/wasm/core/src/lib.rs; grep -rn \\\"view_for(\\\" crates/tools/src --include=*.rs | grep -i \\\"assert\\\\|=\u2026\n- Bash: {\"command\": \"for i in $(seq 1 26); do grep -q \\\"^exit\\\" /tmp/server2.log && break; sleep 2; done; tail -n1 /tmp/server2.log | cut -c1-140; grep -a \\\"test result\\\\|^exit\\\" /tmp/s_2.log; free -m | sed \u2026\n- said: No comparison in the WASM crate mixes a live view with a refolded one. The first full server run is still going, so I'll check on it and on the build.\n- Bash: {\"command\": \"tail -c 600 /tmp/s_2.log; pgrep -af \\\"server-[0-9a-f]+\\\" | cut -c1-160; for i in $(seq 1 45); do grep -q \\\"^exit\\\" /tmp/server2.log && break; sleep 2; done; tail -n4 /tmp/server2.log | c\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $J spec check | tail -n 3; $J comments check | tail -n 3; $J patches check | tail -n 2; git \u2026\n- said: The rebuild is done. The long-running process predates it, so I'll stop that one and run the new binary: the ten tests that failed first, then the whole suite in parallel parts.\n- Bash: {\"command\": \"ps -o pid,lstart,etime,args -p 42276,42277 | cut -c1-120; grep -c \\\" ok$\\\" /tmp/s_2.log; grep -c FAILED /tmp/s_2.log; ls -la --time-sync 2>/dev/null; B=/home/runner/work/JackiOh/JackiOh/\u2026\n- Bash: {\"command\": \"cd crates/server; B=/home/runner/work/JackiOh/JackiOh/target/debug/build/jackioh-server/e153208453e62fea/out/server-e153208453e62fea; time timeout 110 $B actor::recovery api::daily api::\u2026\n- said: All three areas pass. The old run ended with 11 failures though, one more than I'd seen, so I need to find the extra one.\n- Bash: {\"command\": \"grep -a \\\"FAILED\\\\|test result\\\\|^exit\\\" /tmp/s_2.log; grep -a -A6 \\\"^---- \\\" /tmp/s_2.log | grep -av \\\"recovery\\\\|daily::\\\\|replays::\\\" | cut -c1-400 | tail -20\", \"description\": \"List t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440/crates/server; B=/home/runner/work/JackiOh/JackiOh/target/debug/build/jackioh-server/e153208453e62fea/out/server-e153208453e62fea; (timeout 900\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; free -m | sed -n 2p; (time cargo test --no-run -p jackioh-engine -p jackioh-shared --features jackioh-engine/testkit --test rules --test golde\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; python3 - <<'E'\\nimport re\\np='.bot-notes.md'; s=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\ns=s[:i]+\\\"\\\"\\\"## State\\n\\n02:40. \u2026\n- said: Both are moving, with no failures so far. I'll wait on them.\n- Bash: {\"command\": \"for i in $(seq 1 280); do grep -q \\\"^exit\\\" /tmp/es.log && break; sleep 2; done; grep \\\"Executable\\\\|^error\\\\|^exit\\\" /tmp/es.log | cut -c1-260; grep -a \\\"FAILED\\\\|test result\\\\|^exit\\\" \u2026\n- said: The full server run hit its ten-minute limit before finishing. I'll work out which tests never reported, and run the engine and shared suites now.\n- Bash: {\"command\": \"pkill -f server-e153208453e62fea; B=/home/runner/work/JackiOh/JackiOh/target/debug/build/jackioh-server/e153208453e62fea/out/server-e153208453e62fea\\ngrep -ac \\\" ok$\\\" /tmp/s_final.log; \u2026\n- Bash: {\"command\": \"cd crates/server; B=/home/runner/work/JackiOh/JackiOh/target/debug/build/jackioh-server/e153208453e62fea/out/server-e153208453e62fea\\ntimeout 420 $B --exact $(cat /tmp/left.txt) > /tmp/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10440; CARGO_BUILD_JOBS=2 timeout 420 cargo clippy -p jackioh-server --all-targets -- -D warnings > /tmp/clip.log 2>&1; echo \\\"exit $?\\\"; tail -n 4 /\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: life totals, decks, graveyards and the board keep up with each cast of a long chain, such as The Enigmata's Jogg's Boxes\"} --> ## What changed The client used to get one finished board per action, so it had nothing true to draw until the whole chain had\u2026"
       },
       "issue": 10440,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T03:58:30Z",
         "from_run": "52871402929",
         "gates": [
           {
@@ -14212,7 +14217,14 @@
         "source": "build",
         "until": "2026-12-31T04:27:06Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-31T03:57:06Z",
+      "run_id": "pending:57a208b5-1798689466",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T03:58:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42635,9 +42647,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T03:52:53Z",
+    "at": "2026-12-31T03:58:30Z",
     "url": "",
-    "what": "suggestions (ui) on muse-3"
+    "what": "review #10507 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-31T03:46:14Z",
