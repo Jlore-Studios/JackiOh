@@ -18826,6 +18826,7 @@
       "review_notes": "",
       "run_id": "52986160770",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1925,
       "started_at": "2026-12-31T14:58:06Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -74108,9 +74109,33 @@
         "status": "queued",
         "title": "Patch: my Battlegrounds lobby answer drops a member a block removed, as opening it does",
         "tries": 0
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "a1bad1f448370c503f3b443777f44640c5c93b4e",
+        "issue": 10567,
+        "merged_at": "2026-12-31T15:10:33Z",
+        "n": 1925,
+        "pr": 10591,
+        "queued_at": "2026-12-31T15:10:33Z",
+        "sha": "99da5b7c45256f26dae5127e9f7b1f081c4c8606",
+        "status": "queued",
+        "title": "Patch: notebook 03 triages the Jlards screen's runs",
+        "tries": 0
       }
     ],
-    "count": 1924
+    "count": 1925
   },
   "statistics": {
     "at": "2026-12-31T15:01:44Z"
