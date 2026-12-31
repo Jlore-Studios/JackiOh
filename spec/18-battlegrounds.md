@@ -56,6 +56,8 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_RIVAL_RESULTS` | Another seat's latest results a view shows (BG10): 3 | [[§18.1]] |
 | `BG_NESTED_MAX` | How deep one effect may set off Cries and tavern spells inside another, so two that set each other off end: 3 | [[§18.3]] |
 | `BG_COMBAT_SEEDS` | A combat's own seed is a draw below this, so no player's client is sent the lobby's: 1000000000 | [[§18.8]] |
+| `BG_PUZZLE_FIGHTS` | The fights a puzzle is judged over, and the most it may name: 100 | [[§18.15]] |
+| `BG_PUZZLE_NUMBER_MAX` | The most gold, Armor, tavern spells cast, free refreshes or gained stats a puzzle's position may write: 999 | [[§18.15]] |
 | `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [420, 220, 70, 50, 0] | [[§18.11]] |
 | `BG_BOT_AUGMENT_MOST` | The most an augment's worth moves a bot: 40 | [[§18.11]] |
 | `BG_BOT_TASTE_HERO` | What a bot of any strength likes a hero for its own sake, at most: 40 | [[§18.11]] |
@@ -230,6 +232,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - Each player's cosmetics, on their cards, the tavern, the fight and the final screen ([[R9962000]], [[R9962002]]) (issue #9962).
 - Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.
 - Ten cards that beat a bigger warband by a trick, how often the smaller side wins ([[R9966000]]), and the bots that play them ([[R9966001]]) (issue #9966).
+- The rules of puzzles and their judge ([[§18.15]], issue #9971), in the browser's module and on the server. No screen has them yet: the rest is issue #9970's parts.
 - The switch `BATTLEGROUNDS` ([[R9249050]]), on at both sites since the owner opened production ([[R10449000]]). The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked
@@ -249,3 +252,22 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - **Your own** ([[R9259004]]): every ranked game's place, hero, last warband, augments and rating change, with your average place, top 4 rate, 1st rate and best heroes.
 - **Rewards** ([[R9259002]]) are [[§14.8]]'s: a top 4 place pays a ladder win and any other a ladder loss, inside the same daily cap, and XP is by the rounds a person took an action in. No quest moves.
 - A finished game's own rows go `GAME_RECORD_RAW_RETENTION_DAYS` after its end ([[R9259005]]).
+
+### 18.15 Puzzles
+
+A puzzle is one shop turn from a written position, and a goal its fight has to meet. It is not one of [[§17]]'s, whose turn is the card game's.
+
+- **A position** ([[R9971000]]) is a shop as it opens in a game with two players left: what each side has, and what the solver's shop shows. One the mode could not hold is refused with a reason.
+- **The turn** is played by the mode's own rules, with no clock. The solver sees the enemy's warband and backrow, which the puzzle itself shows, and may undo or start over until they Submit.
+- **Nothing in the shop is hidden or left to luck** ([[R9971001]]): the position lists what every Refresh shows and what a fused copy finds, and holds no card, hero or augment whose result there would be drawn.
+- **Submit** closes the shop as the round does ([[§18.1]]), and the two warbands fight once for each of the puzzle's seeds, `BG_PUZZLE_FIGHTS` as a rule.
+- **Solved** means that every one of those fights meets the goal ([[R9971002]]). The verdict says how many did, and gives one that did not, to be watched.
+
+| Goal | A fight meets it when |
+| --- | --- |
+| Win | The solver's warband wins it. A tie is no win. |
+| Win with n | The solver's warband wins it with n Units left or more, the summoned ones counted. |
+| Survive | The solver's warband wins or ties, or loses by less than the Health and Armor the hero has left. |
+| Win without | The solver's warband wins it, and the turn never went up a tier, never refreshed, or neither, as the goal says. |
+
+- **Its version** ([[R9971003]]) is the catalog's and the content's it was made under, and no other judges it. The browser and the server give the same verdict.

@@ -6,8 +6,9 @@ use serde::{Deserialize, Serialize};
 
 use super::combat::{CombatInput, CombatReplay, replay_combat};
 use super::{
-    BgConstants, BgContent, BgEntry, BgFightView, BgSetup, BgState, BgStep, BgView, bg_all_ready,
-    bg_bot_step, bg_constants, bg_create, bg_step, bg_view,
+    BgAction, BgConstants, BgContent, BgEntry, BgFightView, BgPuzzle, BgPuzzleVerdict, BgPuzzleVersion,
+    BgSetup, BgState, BgStep, BgView, bg_all_ready, bg_bot_step, bg_constants, bg_create, bg_puzzle_judge,
+    bg_puzzle_turn, bg_puzzle_version, bg_step, bg_view,
 };
 
 /// One call of the mode. A lobby's content is the caller's to keep, so it crosses once, in `Content`'s answer.
@@ -53,6 +54,18 @@ pub enum BgCall {
         input: Box<CombatInput>,
         seat: PlayerId,
     },
+    /// The version of a puzzle made on this build.
+    PuzzleVersion,
+    /// A puzzle's shop after a log, for `View` to show to seat 0.
+    PuzzleTurn {
+        puzzle: Box<BgPuzzle>,
+        log: Vec<BgAction>,
+    },
+    /// Submit.
+    PuzzleVerdict {
+        puzzle: Box<BgPuzzle>,
+        log: Vec<BgAction>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -69,7 +82,7 @@ pub enum BgAnswer {
     Constants {
         constants: BgConstants,
     },
-    /// `Create`, `Step` and `Bots`.
+    /// `Create`, `Step`, `Bots` and `PuzzleTurn`.
     State {
         state: Box<BgState>,
     },
@@ -84,6 +97,12 @@ pub enum BgAnswer {
     },
     Replay {
         replay: CombatReplay,
+    },
+    PuzzleVersion {
+        version: BgPuzzleVersion,
+    },
+    PuzzleVerdict {
+        verdict: Box<BgPuzzleVerdict>,
     },
     /// A sentence the player can read; the state is as it was.
     Refused {
@@ -117,6 +136,15 @@ pub fn bg_call(call: BgCall, content: &BgContent) -> BgAnswer {
         }),
         BgCall::ReplayCombat { input, seat } => {
             replay_combat(&input, seat).map(|replay| BgAnswer::Replay { replay })
+        }
+        BgCall::PuzzleVersion => Ok(BgAnswer::PuzzleVersion {
+            version: bg_puzzle_version(content),
+        }),
+        BgCall::PuzzleTurn { puzzle, log } => bg_puzzle_turn(&puzzle, &log, content).map(stated),
+        BgCall::PuzzleVerdict { puzzle, log } => {
+            bg_puzzle_judge(&puzzle, &log, content).map(|verdict| BgAnswer::PuzzleVerdict {
+                verdict: Box::new(verdict),
+            })
         }
     };
     answer.unwrap_or_else(|refusal| BgAnswer::Refused { refusal })

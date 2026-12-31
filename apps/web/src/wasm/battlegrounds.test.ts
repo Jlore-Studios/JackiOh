@@ -2,8 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 
-import type { BgState } from "@jackioh/run";
+import type { BgAction, BgPuzzle, BgPuzzleVerdict, BgState } from "@jackioh/run";
 
+import verdicts from "../wire/generated/bgPuzzleVerdict.json";
 import { battlegrounds } from "./index.ts";
 
 function stateOf(answer: ReturnType<typeof battlegrounds>): BgState {
@@ -32,5 +33,17 @@ describe("the Battlegrounds call", () => {
     const state = stateOf(battlegrounds({ create: { setup: { seed: "refused", seats: [{ name: "a" }, { name: "b" }] } } }));
     const answer = battlegrounds({ step: { state, entry: { salt: "s", step: { type: "act", seat: 0, action: { type: "buy", uid: 1 } } } } });
     expect(answer).toEqual({ answer: "refused", refusal: expect.stringMatching(/\.$/u) as string });
+  });
+
+  // The file leaves the version out, or every release would change it.
+  it("R9971003 the browser reaches the server's verdict", () => {
+    const stamped = battlegrounds("puzzleVersion");
+    if (stamped.answer !== "puzzleVersion") throw new Error("no version");
+    const cases = verdicts as unknown as { puzzle: Omit<BgPuzzle, "version">; log: BgAction[]; verdict: BgPuzzleVerdict }[];
+    expect(cases.map(({ verdict }) => verdict.solved)).toEqual([true, false]);
+    for (const { puzzle, log, verdict } of cases) {
+      const answer = battlegrounds({ puzzleVerdict: { puzzle: { ...puzzle, version: stamped.version }, log } });
+      expect(answer).toEqual({ answer: "puzzleVerdict", verdict });
+    }
   });
 });

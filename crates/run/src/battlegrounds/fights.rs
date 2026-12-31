@@ -375,7 +375,7 @@ pub fn bg_survivor_tiers(content: &BgContent, survivors: &[Survivor], tavern: i3
 }
 
 /// BG10: the winner's tavern tier and its surviving Units' tiers, capped by the round. `None` for a tie.
-fn parts_of(
+pub(super) fn parts_of(
     content: &BgContent,
     result: &CombatResult,
     tier: i32,
@@ -402,7 +402,7 @@ fn parts_of(
 }
 
 impl BgDamageParts {
-    fn damage(&self) -> i32 {
+    pub(super) fn damage(&self) -> i32 {
         self.cap
             .unwrap_or_else(|| self.tier + self.survivors.iter().sum::<i32>())
     }

@@ -191,6 +191,9 @@ and rules.
 | `bg_record(&BgState, &BgContent, seat) -> Option<BgSeatRecord>` | what a placed seat leaves its host to keep: its place, the rounds its person took an action in, its last warband, and what it counts for each hero, card, augment and tribe (R9259001) |
 | `bg_bot_action(&BgState, &BgContent, seat, strength) -> Option<BgAction>` | the next action of a bot of that strength (1 to 5) in a seat, always one `bg_step` takes, chosen from the seat's `bg_view` alone; `None` when it has nothing to do (BG11) |
 | `bg_bot_step(&BgState, &BgContent) -> Option<BgStep>` | what a lobby does on its own next: a bot seat's action, else the phase's end once all are ready; `None` while a person is to act |
+| `bg_puzzle_turn(&BgPuzzle, &[BgAction], &BgContent) -> Result<BgState, _>` | a puzzle's shop (§18.15) after a log of its solver's actions, for `bg_view` to show to seat 0; the empty log is the start, and the log less its last action is Undo. `Err` names a position the mode could not hold (R9971000), one that leaves something to luck or an illegal action (R9971001), or another version (R9971003) |
+| `bg_puzzle_judge(&BgPuzzle, &[BgAction], &BgContent) -> Result<BgPuzzleVerdict, _>` | Submit: the log played, the shop closed and the fight fought over each of the puzzle's seeds (R9971002): whether every one met the goal, how many did, the seed of the first that did not, and that fight's `CombatInput` for `replay_combat`. `Err` as above is no verdict |
+| `bg_puzzle_seeds(name)`, `bg_puzzle_version(&BgContent)` | what a new puzzle is written with: its `BG_PUZZLE_FIGHTS` seeds, and this build's catalog and content version. A changed content retires every puzzle made before it: judge its solution again and stamp it anew |
 | `bg_call(BgCall, &BgContent) -> BgAnswer` | the functions above as one call and one answer, which the browser's module binds (`crates/wasm`); its `Bots` plays every bot up to the next thing a person or the host has to do |
 | `bg_constants()` | the numbers the screens show (rule 9) |
 
@@ -217,6 +220,7 @@ and rules.
 - **Tribes** are asked through `rules::tribes_of`, never read off an entry: augments give some (R9255003).
 - **Finds** (R9255004): `BgFind.to` says where the pick goes. The hand unless told otherwise; `Shop` gives what is
   passed over back to the shop, and `Cast` casts the pick at once.
+- **A puzzle draws nothing in its shop** (R9971001): `Table.fixed` holds what its refreshes and fused copies' finds show, and `puzzle/luck.rs` refuses what would draw. It names every `BgEffect` and `BgTrigger`, so a new one says there whether it does.
 - **An augment offer** is of the round's tier, always (`bg_offer_of_tier`). It holds three categories, never economy
   beside streak (`bg_offer_stands`), as long as the tier has something unseen to show that way (R9249008).
 - **Adding an effect** is a variant of `BgEffect` (or `BgTrigger`, `BgPassive`) in `content.rs`, its arm in
