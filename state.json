@@ -15949,6 +15949,17 @@
         "why": "Line 1, engine rules: the change is to the attack validator in crates/engine/src/combat.rs (why_cannot_aim) and crates/engine/src/restrictions.rs"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10537
+        ],
+        "building": [],
+        "ends": "2026-12-31T11:01:43Z",
+        "paths": [
+          "crates/engine/src/combat.rs"
+        ],
+        "since": "2026-12-31T09:01:43Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-31T08:01:52Z",
