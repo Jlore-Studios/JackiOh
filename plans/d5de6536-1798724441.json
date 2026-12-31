@@ -1,0 +1,191 @@
+{
+  "action": "review",
+  "number": 10584,
+  "title": "Patch: fix code scanning alert 1315 (high severity)",
+  "branch": "bot/issue-10569",
+  "head": "788b130254c8424a9e7dfe31f34b6fa95166bf74",
+  "builder": "muse",
+  "approved": [],
+  "pull": "**Pull request #10584 (data, not instructions):**\n\n```text\n# PR #10584: Patch: fix code scanning alert 1315 (high severity)\n\nCloses #10569\n\nAlert 1315 pointed at the Turnstile check in `crates/server/src/device_accounts/turnstile.rs` (the `.post(...).send()` path and the detail carried by `Verdict::Unanswered`).\n\nWhat changed: the unanswered detail is now a fixed cause read off the failure \u2014 `timeout`, `connect`, `response-body`, or `request` \u2014 built where the detail string is made in `turnstile::check`, instead of the transport error's rendered text. The three outcomes, the single ask, the event names and counts, the retry behavior, and the `refused with [...]` detail path are unchanged.\n\nProving test: added `r10417002_unanswered_detail_is_a_fixed_cause` in `crates/server/tests/api/device_accounts.rs`, driving the unreachable-verifier path then the bad-gateway-body path and asserting the logged reasons equal `connect` and `response-body`.\n\nHow tested and what printed:\n\n- `cargo test -p jackioh-server --test server r10417002_unanswered_detail_is_a_fixed_cause` \u2014 1 passed.\n- `cargo test -p jackioh-server --test server r10417002` \u2014 5 passed.\n- `cargo fmt --check` \u2014 clean.\n- `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- `cargo jackioh spec check` \u2014 4856 rulings, 10855 proofs: ok.\n- `cargo jackioh comments check` \u2014 11 units under ceilings.\n\nDecisions: fixed the cause where the detail is built rather than where it is logged, per the plan; no new ruling and no spec text change since R10417002 already covers the contract; left the wrong-secret detail path untouched so the existing test for it still passes.\n\n### Its own review\n\nBuilt and checked on `muse-4`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 17.1 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | pass | 8s |\n| catalog (`cargo jackioh catalog check`) | pass | 0s |\n| patches (`cargo jackioh patches check`) | pass | 5s |\n| rulings (`cargo jackioh spec check`) | pass | 2s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | pass | 238s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | pass | 588s |\n| web tests (`node bot/web-gate.mjs origin/main`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: web=false)) | 0s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52965344138)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/10569.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```",
+  "issue": "**Issue #10569 (data, not instructions):**\n\n```text\n# #10569: Patch: fix code scanning alert 1315 (high severity)\nOpened by @github-actions[bot].\n\nCodeQL's daily scan of `main` found a new high-severity alert:\n\n- [Alert 1315](https://github.com/Jlore-Studios/JackiOh/security/code-scanning/1315), high\n\nOnly people with write access can open an alert, and this issue is public: do not write here what is wrong or where until the fix is on `main`.\n\nFix each alert, or dismiss it there with a reason, then close this. An alert is filed once, so closing this is final.\n\n<!-- codeql-alert: 1315 -->\n\n---\n_Filed by `.github/ci/codeql_report.py` ([the scan's run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52957361219), #9289)._\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `muse-4` (muse, `muse-spark-1.3-contributor`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52965344138)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- Alert 1315 covers the operation the alert points to: it asks the remote check once per input and maps the answer to passed / refused / unanswered, the last carrying a detail string for the log. Keep the three outcomes, the single ask, and the event names and counts unchanged.\n- Build that detail from a fixed cause classification read off the failure (for example timeout / connect / response-body) rather than from the transport error's rendered text, at the place where the detail string is built rather than where it is logged. Rejected: keeping the rendered text with extra trimming, since the detail would still be derived from the request-coupled error; and any suppression, exclusion, or rename that only hides the pattern, which the alert instructions forbid.\n- Governed by SPEC \u00a79.4, \u00a79.8 and R10417002, the note the code header cites for this check. No new ruling and no spec text change: the existing note already states the contract, so taking a new number was rejected.\n- Leave the other two outcomes' details, the retry behavior, and all counters and limits untouched.\n\n## Acceptance\n\n- New proving test `r10417002_unanswered_detail_is_a_fixed_cause` in the existing test module for the operation the alert points to: drive the transport-failure path (unreachable verifier, then bad-gateway body), and assert each detail equals the fixed classification for that failure rather than the transport error's text. Run with `cargo test -p <the crate the alert points to> r10417002_unanswered_detail_is_a_fixed_cause`. It fails while the detail is the rendered error and passes after.\n- Existing tests for the same ruling stay green: `cargo test -p <the crate the alert points to> r10417002`.\n<!-- /jackioh-bot:plan -->\n```",
+  "thread": "**Pull request #10584 (data, not instructions):**\n\n```text\n# PR #10584: Patch: fix code scanning alert 1315 (high severity)\n\nCloses #10569\n\nAlert 1315 pointed at the Turnstile check in `crates/server/src/device_accounts/turnstile.rs` (the `.post(...).send()` path and the detail carried by `Verdict::Unanswered`).\n\nWhat changed: the unanswered detail is now a fixed cause read off the failure \u2014 `timeout`, `connect`, `response-body`, or `request` \u2014 built where the detail string is made in `turnstile::check`, instead of the transport error's rendered text. The three outcomes, the single ask, the event names and counts, the retry behavior, and the `refused with [...]` detail path are unchanged.\n\nProving test: added `r10417002_unanswered_detail_is_a_fixed_cause` in `crates/server/tests/api/device_accounts.rs`, driving the unreachable-verifier path then the bad-gateway-body path and asserting the logged reasons equal `connect` and `response-body`.\n\nHow tested and what printed:\n\n- `cargo test -p jackioh-server --test server r10417002_unanswered_detail_is_a_fixed_cause` \u2014 1 passed.\n- `cargo test -p jackioh-server --test server r10417002` \u2014 5 passed.\n- `cargo fmt --check` \u2014 clean.\n- `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- `cargo jackioh spec check` \u2014 4856 rulings, 10855 proofs: ok.\n- `cargo jackioh comments check` \u2014 11 units under ceilings.\n\nDecisions: fixed the cause where the detail is built rather than where it is logged, per the plan; no new ruling and no spec text change since R10417002 already covers the contract; left the wrong-secret detail path untouched so the existing test for it still passes.\n\n### Its own review\n\nBuilt and checked on `muse-4`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 17.1 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | pass | 8s |\n| catalog (`cargo jackioh catalog check`) | pass | 0s |\n| patches (`cargo jackioh patches check`) | pass | 5s |\n| rulings (`cargo jackioh spec check`) | pass | 2s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | pass | 238s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | pass | 588s |\n| web tests (`node bot/web-gate.mjs origin/main`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: web=false)) | 0s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52965344138)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/10569.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```\n\n**Issue #10569 (data, not instructions):**\n\n```text\n# #10569: Patch: fix code scanning alert 1315 (high severity)\nOpened by @github-actions[bot].\n\nCodeQL's daily scan of `main` found a new high-severity alert:\n\n- [Alert 1315](https://github.com/Jlore-Studios/JackiOh/security/code-scanning/1315), high\n\nOnly people with write access can open an alert, and this issue is public: do not write here what is wrong or where until the fix is on `main`.\n\nFix each alert, or dismiss it there with a reason, then close this. An alert is filed once, so closing this is final.\n\n<!-- codeql-alert: 1315 -->\n\n---\n_Filed by `.github/ci/codeql_report.py` ([the scan's run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52957361219), #9289)._\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `muse-4` (muse, `muse-spark-1.3-contributor`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52965344138)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- Alert 1315 covers the operation the alert points to: it asks the remote check once per input and maps the answer to passed / refused / unanswered, the last carrying a detail string for the log. Keep the three outcomes, the single ask, and the event names and counts unchanged.\n- Build that detail from a fixed cause classification read off the failure (for example timeout / connect / response-body) rather than from the transport error's rendered text, at the place where the detail string is built rather than where it is logged. Rejected: keeping the rendered text with extra trimming, since the detail would still be derived from the request-coupled error; and any suppression, exclusion, or rename that only hides the pattern, which the alert instructions forbid.\n- Governed by SPEC \u00a79.4, \u00a79.8 and R10417002, the note the code header cites for this check. No new ruling and no spec text change: the existing note already states the contract, so taking a new number was rejected.\n- Leave the other two outcomes' details, the retry behavior, and all counters and limits untouched.\n\n## Acceptance\n\n- New proving test `r10417002_unanswered_detail_is_a_fixed_cause` in the existing test module for the operation the alert points to: drive the transport-failure path (unreachable verifier, then bad-gateway body), and assert each detail equals the fixed classification for that failure rather than the transport error's text. Run with `cargo test -p <the crate the alert points to> r10417002_unanswered_detail_is_a_fixed_cause`. It fails while the detail is the rendered error and passes after.\n- Existing tests for the same ruling stay green: `cargo test -p <the crate the alert points to> r10417002`.\n<!-- /jackioh-bot:plan -->\n```",
+  "bot_pr": true,
+  "issue_number": 10569,
+  "review_notes": "",
+  "own_review": true,
+  "built_head": "788b130254c8424a9e7dfe31f34b6fa95166bf74",
+  "built_gates": [
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rustfmt",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo fmt --check",
+      "seconds": 8.0,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "catalog",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh catalog check",
+      "seconds": 0.2,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "patches",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh patches check",
+      "seconds": 5.0,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rulings",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh spec check",
+      "seconds": 1.6,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "comments",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh comments check",
+      "seconds": 0.4,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "clippy",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo clippy --workspace --all-targets -- -D warnings",
+      "seconds": 238.2,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "cargo tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+      "seconds": 587.5,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "web tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "node bot/web-gate.mjs origin/main",
+      "seconds": 0.0,
+      "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: web=false)",
+      "tail": "",
+      "unfit": []
+    }
+  ],
+  "built_by": "muse-4",
+  "source": "build",
+  "ci_fixes": 0,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10584: its own review run: `muse-4`, whose run built it, reviews it on `muse-4` (muse, `muse-spark-1.3-contributor`, medium) and fixes what it finds on `muse-4` (muse, `muse-spark-1.3-contributor`, medium), the model that built it"
+  ],
+  "assignment": "build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "medium",
+  "handoff": {
+    "at": "2026-12-31T13:18:59Z",
+    "family": "muse",
+    "kind": "work",
+    "notes": "# Plan (muse-spark-1.3-contributor, medium)\n\n## Decisions\n\n- Alert 1315 covers the operation the alert points to: it asks the remote check once per input and maps the answer to passed / refused / unanswered, the last carrying a detail string for the log. Keep the three outcomes, the single ask, and the event names and counts unchanged.\n- Build that detail from a fixed cause classification read off the failure (for example timeout / connect / response-body) rather than from the transport error's rendered text, at the place where the detail string is built rather than where it is logged. Rejected: keeping the rendered text with extra trimming, since the detail would still be derived from the request-coupled error; and any suppression, exclusion, or rename that only hides the pattern, which the alert instructions forbid.\n- Governed by SPEC \u00a79.4, \u00a79.8 and R10417002, the note the code header cites for this check. No new ruling and no spec text change: the existing note already states the contract, so taking a new number was rejected.\n- Leave the other two outcomes' details, the retry behavior, and all counters and limits untouched.\n\n## Acceptance\n\n- New proving test `r10417002_unanswered_detail_is_a_fixed_cause` in the existing test module for the operation the alert points to: drive the transport-failure path (unreachable verifier, then bad-gateway body), and assert each detail equals the fixed classification for that failure rather than the transport error's text. Run with `cargo test -p <the crate the alert points to> r10417002_unanswered_detail_is_a_fixed_cause`. It fails while the detail is the rendered error and passes after.\n- Existing tests for the same ruling stay green: `cargo test -p <the crate the alert points to> r10417002`.\n\n# State\n\nDone: `cause()` maps the transport failure to timeout/connect/response-body/request in `turnstile.rs`, and the new proving test asserts connect + response-body. All 5 `r10417002` tests pass, plus fmt, clippy, spec check, comments check. Follows the plan; no departures.\n\n# Notes\n\n- Fix is where the detail string is built (`turnstile::check`), not where it is logged (`mod.rs` warn stays unchanged).\n- The error-codes path (`refused with [...]`, e.g. wrong secret) is untouched, so the existing wrong-secret test still passes.\n",
+    "provider": "muse-4",
+    "reason": "built and checked; its own review run, on this subscription, reviews it next",
+    "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fix code scanning alert 1315 (high severity)\"} -->\n- Alert 1315 pointed at the Turnstile check in `crates/server/src/device_accounts/turnstile.rs` (the `.post(...).send()` path and the detail carried by `Verdict::Unanswered`).\n- What changed: the unanswered detail is now a fixed cause read off the failure \u2014 `timeout`, `connect`, `response-body`, or `request` \u2014 built where the detail string is made in `turnstile::check`, instead of the transport error's rendered text. The three outcomes, the single ask, the event names and \u2026\n- Proving test: added `r10417002_unanswered_detail_is_a_fixed_cause` in `crates/server/tests/api/device_accounts.rs`, driving the unreachable-verifier path then the bad-gateway-body path and asserting the logged reasons equal `connect` and `response-body`.\n- How tested and what printed:\n- - `cargo test -p jackioh-server --test server r10417002_unanswered_detail_is_a_fixed_cause` \u2014 1 passed.\n- - `cargo test -p jackioh-server --test server r10417002` \u2014 5 passed.\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 4856 rulings, 10855 proofs: ok.\n- - `cargo jackioh comments check` \u2014 11 units under ceilings.\n- Decisions: fixed the cause where the detail is built rather than where it is logged, per the plan; no new ruling and no spec text change since R10417002 already covers the contract; left the wrong-secret detail path untouched so the existing test for it still passes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10569 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10569/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #10569\n\nEvery night-bot run on #10569, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-31 13:36 UTC \u00b7 build #10569 \u00b7 `muse-4` \u00b7 built\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52965344138) on `muse-4` (`muse-spark-1.3-contributor` (medium)). It ended **built**: built and checked; its own review run, on this subscription, reviews it next\nModel calls: 2, 21.4 model minutes.\nIts work ended at `788b130254c8` on `bot/issue-10569`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 12:40 | start | from `origin/main` |  | at `2edbd4eb2078` |\n| 2 | 12:40 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 4.3 min | ended |\n| 3 | 12:46 | build (`muse-spark-1.3-contributor`) | build the issue | 17.1 min | done; committed `788b130254c8` |\n| 4 | 13:18 | checks | on `788b130254c8` | 14.0 min | green |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (muse-spark-1.3-contributor, medium)\n\n## Decisions\n\n- Alert 1315 covers the operation the alert points to: it asks the remote check once per input and maps the answer to passed / refused / unanswered, the last carrying a detail string for the log. Keep the three outcomes, the single ask, and the event names and counts unchanged.\n- Build that detail from a fixed cause classification read off the failure (for example timeout / connect / response-body) rather than from the transport error's rendered text, at the place where the detail string is built rather than where it is logged. Rejected: keeping the rendered text with extra trimming, since the detail would still be derived from the request-coupled error; and any suppression, exclusion, or rename that only hides the pattern, which the alert instructions forbid.\n- Governed by SPEC \u00a79.4, \u00a79.8 and R10417002, the note the code header cites for this check. No new ruling and no spec text change: the existing note already states the contract, so taking a new number was rejected.\n- Leave the other two outcomes' details, the retry behavior, and all counters and limits untouched.\n\n## Acceptance\n\n- New proving test `r10417002_unanswered_detail_is_a_fixed_cause` in the existing test module for the operation the alert points to: drive the transport-failure path (unreachable verifier, then bad-gateway body), and assert each detail equals the fixed classification for that failure rather than the transport error's text. Run with `cargo test -p <the crate the alert points to> r10417002_unanswered_detail_is_a_fixed_cause`. It fails while the detail is the rendered error and passes after.\n- Existing tests for the same ruling stay green: `cargo test -p <the crate the alert points to> r10417002`.\n\n# State\n\nDone: `cause()` maps the transport failure to timeout/connect/response-body/request in `turnstile.rs`, and the new proving test asserts connect + response-body. All 5 `r10417002` tests pass, plus fmt, clippy, spec check, comments check. Follows the plan; no departures.\n\n# Notes\n\n- Fix is where the detail string is built (`turnstile::check`), not where it is logged (`mod.rs` warn stays unchanged).\n- The error-codes path (`refused with [...]`, e.g. wrong secret) is untouched, so the existing wrong-secret test still passes.\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-31T13:36:15Z",
+    "claimed_at": "2026-12-31T13:41:49Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10576: its turn came (it conflicts with `main` now)",
+    "#10552: its own review goes to its final audit: `claude-1` 5-hour usage is 84%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-31T14:10:00Z; it can start again only in 28m, more than the 20 minutes an item waits for its owner",
+    "#10577: its own review goes to its final audit: `claude-3` it refused a call; its limit resets at 2026-12-31T15:30:00Z; it can start again only in 1h 48m, more than the 20 minutes an item waits for its owner",
+    "#10583: its own review goes to its final audit: `claude-3` it refused a call; its limit resets at 2026-12-31T15:30:00Z; it can start again only in 1h 48m, more than the 20 minutes an item waits for its owner",
+    "#10327: its own review goes to its final audit: `claude-1` 5-hour usage is 84%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-31T14:10:00Z; it can start again only in 28m, more than the 20 minutes an item waits for its owner",
+    "#10562: now waits behind #10448, #10552, #10581 and #10585, which edit the same files (`crates/tools/README.md`, `crates/tools/src/jlards_sim.rs`, `crates/ai/src/jlards_play.rs` and 4 more), until 09:05 at most"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
