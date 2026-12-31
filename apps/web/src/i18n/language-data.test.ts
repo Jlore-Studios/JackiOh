@@ -1215,4 +1215,53 @@ describe("#9671 Japanese cards", () => {
     const burn = said.filter(([english]) => english.includes("more damage after its side's next attack"));
     expect(burn.filter(([, japanese]) => !japanese.includes("{value}ダメージを受ける"))).toEqual([]);
   });
+
+  it("#9671 Japanese gives a summoned or changed card its keyword, and does not pick among cards that have it", () => {
+    const gives = /\brandom\b[^.;\n]*(?:that can't attack|with Fragile|with Cast on draw|that keeps this text)/;
+    // A modifier standing before ランダムな narrows the pool.
+    const filters = (english: string, japanese: string): boolean =>
+      gives.test(english) && /(?:攻撃できない|攻撃不可を持つ|脆弱を持つ|「ドロー時に使用」を持つ|テキストを保つ)[^。；\n]*ランダム/.test(japanese);
+    const golem = "After this attacks, summon a random Mindustrial card that can't attack.";
+    expect(filters(golem, "このカードが攻撃した後、攻撃できないランダムなマインダストリアルカード1枚を召喚する。")).toBe(true);
+    expect(filters(golem, "このカードが攻撃した後、ランダムなマインダストリアルカード1枚を召喚し、攻撃不可を与える。")).toBe(false);
+    expect(JA_LINES.filter(({ english }) => gives.test(english)).length).toBeGreaterThan(4);
+    expect(JA_LINES.filter(({ english, japanese }) => filters(english, japanese))).toEqual([]);
+  });
+
+  it("#9671 a Japanese card summons a permanent that is not on a board yet, and gives Lucky to the player", () => {
+    const wrong = (english: string, japanese: string): boolean =>
+      (/\brandom [^.;\n]*permanents?\b/i.test(english) && /の場のカード[^、。；\n]{0,8}を召喚/.test(japanese)) ||
+      (/your side gains Lucky/.test(english) && /自分(?:の場|側)は/.test(japanese));
+    expect(wrong("Summon 3 random Training Grounds permanents.", "ランダムな修練場の場のカード3枚を召喚する。")).toBe(true);
+    expect(wrong("Summon 3 random Training Grounds permanents.", "場に残るランダムな修練場カード3枚を召喚する。")).toBe(false);
+    expect(wrong("Your side: your side gains Lucky +1.", "自分の場は幸運+1を得る。")).toBe(true);
+    const said = [...JA_LINES.map(({ english, japanese }) => [english, japanese] as const), ...Object.entries(jaCards.sentences)];
+    expect(said.filter(([english, japanese]) => wrong(english, japanese))).toEqual([]);
+  });
+
+  it("#9671 a Japanese card says whose next turn brings or takes mana", () => {
+    const unnamed = (japanese: string): boolean => /(?<!相手は)次のターン(?:に|、)マナを/.test(japanese);
+    expect(unnamed("2枚引く。次のターン、マナを2獲得する。")).toBe(true);
+    expect([unnamed("次の自分のターン、マナを2獲得する。"), unnamed("相手は次のターン、マナを2失う。")]).toEqual([false, false]);
+    expect(JA_LINES.filter(({ japanese }) => unnamed(japanese))).toEqual([]);
+  });
+
+  it("#9671 Japanese credits the Bot Loser only with a kill across from it", () => {
+    const credited = Object.entries(jaCards.sentences).filter(([english]) => english.includes("A kill across from your Bot Loser is its kill."));
+    expect(credited.filter(([, japanese]) => !japanese.includes("自分のボットの負け犬の正面の敵を破壊した場合"))).toEqual([]);
+  });
+
+  it("#9671 a Japanese name keeps the sense its card's art and voice give it", () => {
+    const misread: Readonly<Record<string, string>> = {
+      "The Conductor": "指揮者", // of a train, not of an orchestra
+      "New Wraps": "包み紙", // a mummy's bandages, not wrapping paper
+      "Field of Dreams": "球場", // a meadow, not a ballpark
+      "KY's Last Exam": "期末", // the last ever, not the end of term's
+      "Hive Ganger": "ごろつき", // a work gang's foreman, not a thug
+      Padding: "水増し", // a cushion, not inflated figures
+    };
+    const names = Object.entries(jaCards.cards).map(([id, { name }]) => [CATALOG[id]?.name ?? "", name ?? ""] as const);
+    expect(names.filter(([english]) => english in misread).length).toBeGreaterThan(0);
+    expect(names.filter(([english, japanese]) => misread[english] !== undefined && japanese.includes(misread[english]))).toEqual([]);
+  });
 });

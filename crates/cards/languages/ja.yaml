@@ -437,18 +437,18 @@ sentences:
   "Cards buried under this pile": "この山の下に埋まったカード"
   "backrow": "後列"
   "Call to Chaos": "混沌の呼び声"
-  "Expedition Map": "遠征地図"
-  "Recruit a permanent.": "場のカードを1枚招集する。"
-  "Recruit a permanent. Make it Radiant.": "場のカードを1枚招集する。レディアントにする。"
+  "Expedition Map": "探検の地図"
+  "Recruit a permanent.": "場に残るカード1枚を招集する。"
+  "Recruit a permanent. Make it Radiant.": "場に残るカード1枚を招集する。レディアントにする。"
   "Life Tap": "ライフタップ"
   "Draw {tapDraw}. Take {tapDamage} damage.": "{tapDraw}枚引く。{tapDamage}ダメージを受ける。"
-  "Draw {tapDraw} from each player's deck.": "各プレイヤーのデッキから{tapDraw}枚引く。"
+  "Draw {tapDraw} from each player's deck.": "各プレイヤーのデッキから{tapDraw}枚ずつ引く。"
   "Ping": "ピン"
   "Pierce. Deal {ping} damage.": "貫通。{ping}ダメージを与える。"
   "Pierce. Deal {ping} damage. If this kills a Unit, summon a Ghoul Token with its stats.": "貫通。{ping}ダメージを与える。これでユニットを破壊したら、そのステータスのグールトークンを1体召喚する。"
   "Steady Shot": "精密射撃"
   "Deal {shot} damage to the enemy hero. This permanently deals 2 more damage.": "敵ヒーローに{shot}ダメージを与える。これは以後2ダメージ多く与える。"
-  "Ranching": "牧場"
+  "Ranching": "牧場経営"
   "Summon a Rush Token.": "急襲トークンを1体召喚する。"
   "Summon a Radiant Rush Token.": "レディアント急襲トークンを1体召喚する。"
   "Cat Cafe": "猫カフェ"
@@ -460,24 +460,24 @@ sentences:
   "Stitching": "縫合"
   "Discover two ({stitchCost}) Cost or less Units. Fuse them.": "コスト({stitchCost})以下のユニット2体を発見する。融合させる。"
   "Discover two Radiant ({stitchCost}) Cost or less Units. Fuse them.": "コスト({stitchCost})以下のレディアントユニット2体を発見する。融合させる。"
-  "Armor Up": "装甲アップ！"
-  "Tank Up": "タンクアップ！"
+  "Armor Up": "装甲強化"
+  "Tank Up": "重装甲化"
   "Your hero gains {armor} Armor.": "自分のヒーローは装甲を{armor}得る。"
   "Your hero gains {armor} Armor until your next turn.": "自分のヒーローは次の自分のターンまで装甲を{armor}得る。"
   "Your hero gains {armor} Armor, then this power refreshes.": "自分のヒーローは装甲を{armor}得る。その後、このパワーは再使用可能になる。"
   "Die Insect": "虫よ、死ね！"
   "Deal {insect} damage to a random enemy.": "ランダムな敵1つに{insect}ダメージを与える。"
   "Lucky 1. Deal {insect} damage to a random enemy.": "幸運1。ランダムな敵1つに{insect}ダメージを与える。"
-  "KY Brainstorm": "KYブレインストーム"
+  "KY Brainstorm": "KYのひらめき"
   "Add a random KY card to your hand. Reduce the cost of all Spells in your hand by ({discount}).": "ランダムなKYカード1枚を手札に加える。手札の呪文すべてのコストは({discount})下がる。"
   "Add a Radiant KY card to your hand. Reduce the cost of all Spells in your hand by ({discount}).": "レディアントKYカード1枚を手札に加える。手札の呪文すべてのコストは({discount})下がる。"
-  "Pluck": "摘み取り"
+  "Pluck": "果実摘み"
   "Add a random Fruit to your hand. It costs ({fruitCost}).": "ランダムなフルーツ1枚を手札に加える。そのコストは({fruitCost})になる。"
   "Add a random Radiant Fruit to your hand. It costs ({fruitCost}).": "ランダムなレディアントフルーツ1枚を手札に加える。そのコストは({fruitCost})になる。"
-  "Terminus Tricks": "終着点の策略"
+  "Terminus Tricks": "終着点の計略"
   "Discover a Trap to summon.": "召喚する罠1枚を発見する。"
   "Discover a Radiant Trap to summon.": "召喚するレディアント罠1枚を発見する。"
-  "End Times": "終末"
+  "End Times": "終末の時"
   "Discover a Terminus card. Each end of turn, reduce the cost of the next use of this by ({endTimesCut}).": "終着点のカード1枚を発見する。各ターン終了時に、このカードの次回の使用コストは({endTimesCut})下がる。"
   "none": "なし"
   "a card": "カード1枚"
@@ -499,7 +499,7 @@ sentences:
   "Bounce a target permanent": "対象の場のカード1枚を手札に戻す"
   "Your opponent discards 2 cards of their choice": "相手は好きなカード2枚を捨てる"
   "Recruit a card": "カード1枚を招集する"
-  "Gain 100 mana on your next turn": "次のターンに100マナを得る"
+  "Gain 100 mana on your next turn": "次の自分のターンに100マナを得る"
   "Exile your opponent's deck": "相手のデッキを除外する"
   "Aura: you may play cards from your graveyard": "オーラ：墓地からカードをプレイできる"
   "Aura: your Units have Indestructible": "オーラ：自分のユニットは破壊不能を持つ"
@@ -768,7 +768,7 @@ sentences:
   "{card} fused into {whose} Dormant Starship ({n} pieces)": "{card}は{whose}休眠中の宇宙船に融合した（パーツ{n}個）"
   "{whose} Starship launched as {name}": "{whose}宇宙船は{name}として発進した"
   "{card} voted to remove {who} ({votes} of {needed})": "{card}は{who}の追放に投票した（{needed}中{votes}）"
-  "{cards} agreed: {who} removed from the game": "{cards}の同意：{who}は試合から除外された"
+  "{cards} agreed: {who} removed from the game": "{cards}の同意：{who}は試合から追放された"
   "{seat} escaped the universe, leaving the other side a loss": "{seat}：宇宙から脱出し、相手側に敗北を残した"
   "{seat} escaped the universe, leaving the other side a draw": "{seat}：宇宙から脱出し、相手側に引き分けを残した"
   "{card} is held beneath {holder}": "{card}は{holder}の下に保持されている"
@@ -872,7 +872,7 @@ sentences:
   "Your next Spell becomes a different Book at the end of your turn": "次の呪文は自分のターン終了時に別の本になる"
   "Your next Spell costs health equal to {multiple} times its cost instead of mana": "次の呪文はマナの代わりにコストの{multiple}倍の体力を支払う"
   "Your next Spell costs health equal to {multiple} times its cost instead of mana, and has Echo {echo}": "次の呪文はマナの代わりにコストの{multiple}倍の体力を支払い、残響{echo}を持つ"
-  "Your next Spell gains Cast on draw": "次の呪文はドロー時に使用を得る"
+  "Your next Spell gains Cast on draw": "次の呪文は「ドロー時に使用」を得る"
   "Your next Spell returns to your hand after it resolves (it can't cost less than ({floor}))": "次の呪文は解決後に手札に戻る（({floor})より安くはならない）"
   "Your next Spell this turn has {keyword}": "このターンの次の呪文は{keyword}を持つ"
   "Your next refresh gives 0 mana": "次の補充で得るマナは0になる"
@@ -927,7 +927,7 @@ sentences:
   "Reduce each damage instance by X": "ダメージを受けるたびX軽減する"
   "Repeat a luck-based roll X extra times, keep the best; a coin flip is one, heads its better side unless the card says otherwise; Lucky given to it adds to X": "幸運にもとづくロールをX回多く振り、最も良い結果を取る。コイントスもこのロールに含まれ、カードに別記がなければ表が良い面。幸運を得るとXが加算される"
   "Takes X off this card's Lucky on each luck-based roll; below 0, the roll is repeated that many extra times and the worst kept, a coin keeping tails if any": "このカードの幸運からロールごとにXを引く。0を下回ると、その回数分多く振って最も悪い結果を取り、コイントスは裏が出れば裏を取る"
-  "Each hit this card deals has an X% chance to be a critical strike: double damage, with Pierce. Each miss makes the next roll likelier until a crit is sure, a crit starting it over; Lucky rolls again and keeps a crit": "このカードの攻撃がX%の確率で会心の一撃になる：ダメージ倍増＋貫通。外すたびに次回の確率が上がり、確定するまで続く。確定したら最初に戻る。幸運で振り直して会心が出ればそちらを取る"
+  "Each hit this card deals has an X% chance to be a critical strike: double damage, with Pierce. Each miss makes the next roll likelier until a crit is sure, a crit starting it over; Lucky rolls again and keeps a crit": "このカードが与える各ヒットはX%の確率で会心の一撃になる：ダメージ倍増＋貫通。外すたびに次回の確率が上がり、確定するまで続く。会心が出たら最初に戻る。幸運で振り直して会心が出ればそちらを取る"
   "Playing this adds X to your Woozy counter, which drops by 1 at your Start of turn; while it is up, new cards may blur": "これをプレイするとふらふらカウンターにX加算され、自分のターン開始時に1減る。カウンターが残っている間、新しいカードはぼやけることがある"
   "A Field Spell or Trap with stats that becomes a Unit in an open unit zone when it fires or enters the field, or as it gains stats": "ステータスを持つフィールド呪文・罠。発動時・場に出た時・ステータスを得た際に空きユニットゾーンでユニットになる"
   "A Unit on your turn; back in its backrow on your opponent's": "自分のターン中はユニット。相手のターンには後列に戻る"
@@ -994,7 +994,7 @@ sentences:
   "Replace a card with another in place": "カードをその場で別のカードに置き換える"
   "Remove a unit's text and return it to its printed stats": "ユニットのテキストを取り除き、印刷時のステータスに戻す"
   "Zone can't be played into": "そのゾーンにはプレイできない"
-  "Modal effect": "二者択一の効果"
+  "Modal effect": "複数の選択肢から1つを選ぶ効果"
   "Cancel a card being played or cast": "プレイ・使用されようとしているカードを取り消す"
   "Take control": "コントロールを奪う"
   "A Locked zone accepts plays again": "ロックされたゾーンに再びプレイできる"
@@ -1017,7 +1017,7 @@ sentences:
   "A counter on a Unit or a hero: at the end of the turn it takes that much damage, and the Burn is then removed": "ユニットまたはヒーローの上のカウンター：ターン終了時にその分のダメージを受け、その後火傷は取り除かれる"
   "A counter on a Unit or a hero: at the start of its controller's turn it takes that much piercing damage, every turn": "ユニットまたはヒーローの上のカウンター：コントローラーのターン開始時にその分の貫通ダメージを毎ターン受ける"
   "Give back spent mana, never above your max mana": "使ったマナを返す。最大マナは超えない"
-  "You have that much less mana next turn": "次のターンのマナはその分減る"
+  "You have that much less mana next turn": "次の自分のターンのマナはその分減る"
   "A Bound card is chained in your hand and can't be played until its turns run out": "束縛されたカードは手札で鎖につながれ、ターン数が尽きるまでプレイできない"
   "Raise a card to its Radiant form. In hand or deck: cost unchanged, stats and text swap to the radiant form.": "カードをレディアント形態にする。手札・デッキではコストは変わらず、ステータスとテキストがレディアント版に入れ替わる"
   "Cry: Rotate every card on the field one step left or right. Cards crossing to your opponent's side are Bounced and cost (0). Overload ({mana}).": "雄叫び：場のすべてのカードを左か右に1つ回転させる。相手側に渡ったカードは手札に戻り、コスト(0)になる。オーバーロード({mana})。"
@@ -1029,7 +1029,7 @@ sentences:
   "Indestructible\nCry: Discard your hand and exile your deck.\nAura: Your deck and graveyard have Flashback. +{mana} mana per turn.": "破壊不能\n雄叫び：手札を捨て、デッキを除外する。\nオーラ：デッキと墓地はフラッシュバックを持つ。毎ターン+{mana}マナ。"
   "Indestructible\nCry: Discard your hand and your deck.\nAura: Your deck and graveyard have Flashback. +{mana} mana per turn.": "破壊不能\n雄叫び：手札とデッキを捨てる。\nオーラ：デッキと墓地はフラッシュバックを持つ。毎ターン+{mana}マナ。"
   "Cry: Place {tokens|Plague Counter|Plague Counters} on this.\nActivate: Spend one to summon a Radiant Right-house defender or Wrong-House Attacker.": "雄叫び：これに疫病カウンターを{tokens}つ置く。\n起動：1つ使い、レディアント正しい家の守護者かレディアント間違った家の攻撃者を召喚する。"
-  "Can't attack\nEnd of turn: Attack a random enemy Unit. A kill across from your Bot Loser is its kill.": "攻撃不可\nターン終了時：ランダムな敵ユニット1体を攻撃。正面のボットの負け犬がその破壊を行ったことになる。"
+  "Can't attack\nEnd of turn: Attack a random enemy Unit. A kill across from your Bot Loser is its kill.": "攻撃不可\nターン終了時：ランダムな敵ユニット1体を攻撃。自分のボットの負け犬の正面の敵を破壊した場合、その負け犬が破壊したことになる。"
   "While this is in your hand or deck: After you play {threshold} non-Units in a turn, summon this.\nEnd of turn: Recast a random non-Unit played this turn.": "手札かデッキにある間：1ターンに自分が非ユニットを{threshold}枚プレイした後、これを召喚。\nターン終了時：このターンの非ユニット1枚をランダムに再使用。"
   "While this is in your hand or deck: After you play {threshold} non-Units in a turn, summon this.\nEnd of turn: Recast each non-Unit played this turn.": "手札かデッキにある間：1ターンに自分が非ユニットを{threshold}枚プレイした後、これを召喚。\nターン終了時：このターンの各非ユニットを再使用。"
   "Activate: Gain {mana} mana. Heal your hero {heal}. Your opponent discards {discards}. Add a Radiant Book, Radiant KY, Radiant Legendary and Radiant ({cost}) Cost card at ({setCost}).": "起動：{mana}マナ獲得。ヒーローを{heal}回復。相手は{discards}枚捨てる。レディアントの本、KY、レジェンド、コスト({cost})のカード各1枚をコスト({setCost})で加える。"
@@ -1071,8 +1071,8 @@ sentences:
   "Choose a zone. Its Jacobian stretches a unit square: summon a random Starship Piece in each zone it covers, for that zone's player.": "ゾーン1つを選ぶ。そのヤコビアンが単位正方形を伸ばす：覆った各ゾーンに、その持ち主のためランダムな宇宙船のパーツを召喚。"
   "Brittle 4\nEnd of turn: Gain a Narcor, or a Red Narcor ({redChance}%).\nDeath: If by Brittle, two a turn instead.": "風化 4\nターン終了時：ナルコア1つを得る。{redChance}%でレッドナルコア。\n断末魔：風化による場合、代わりに毎ターン2つ。"
   "Lucky 2, Brittle 4\nEnd of turn: Gain a Narcor, or a Red Narcor ({redChance}%).\nDeath: If by Brittle, two a turn instead.": "幸運 2、風化 4\nターン終了時：ナルコア1つを得る。{redChance}%でレッドナルコア。\n断末魔：風化による場合、代わりに毎ターン2つ。"
-  "Flying, Ranged\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you.": "飛行、遠距離\n雄叫び：次のターン、相手に取引を申し出る：手札1枚を渡し、相手は自分のカード1枚を発見してこちらに渡す。"
-  "Lucky 1, Flying, Ranged\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you.": "幸運 1、飛行、遠距離\n雄叫び：次のターン、相手に取引を申し出る：手札1枚を渡し、相手は自分のカード1枚を発見してこちらに渡す。"
+  "Flying, Ranged\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you.": "飛行、遠距離\n雄叫び：次の相手のターン、相手に取引を申し出る：手札1枚を渡し、相手は相手の手札のカード1枚を発見して自分に渡す。"
+  "Lucky 1, Flying, Ranged\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you.": "幸運 1、飛行、遠距離\n雄叫び：次の相手のターン、相手に取引を申し出る：手札1枚を渡し、相手は相手の手札のカード1枚を発見して自分に渡す。"
   "Tradable\nCry: Allure a random enemy Acclaimed Unit. With none, summon one for your opponent, Frozen, and Allure it.": "交換可能\n雄叫び：ランダムな敵の称賛ユニット1体を魅了。いなければ、相手の場に1体を凍結状態で召喚し、魅了する。"
   "Tradable, Overload ({overload})\nAdd a Core, Secure, Unsecure or Wild System to your hand, your choice. It costs ({setCost}).": "交換可能、オーバーロード({overload})\nコア、セキュア、アンセキュア、ワイルドのシステムから1枚を選び手札に加える。コストは({setCost})。"
   "Brittle 5\nStart of turn: A random Starship Piece in your hand costs ({discount}) less. If you have none, add a random Radiant one.": "風化 5\nターン開始時：手札のランダムな宇宙船のパーツ1枚のコストが({discount})下がる。なければランダムなレディアントのもの1枚を加える。"
@@ -1114,7 +1114,7 @@ sentences:
   "Start of turn: Fuse a random Radiant Starship Piece into this.\nDormant until launched.\nActivate: Launch this as a Starship, free.": "ターン開始時：ランダムなレディアント宇宙船のパーツをこれに融合。\n発進まで休眠。\n起動：これを宇宙船として無料で発進。"
   "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Patcher Nanobots, Defensive Crystal, Hull Booster, Flaming Rounds.": "飛行、遠距離\n発進まで休眠し、手動では発進できない。レディアント修復ナノボット、レディアント防衛クリスタル、レディアント船体ブースター、レディアント燃える弾薬を内蔵。"
   "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant After Burner, Ultralight Chassis, Spacemine, AP Rounds.": "飛行、遠距離\n発進まで休眠し、手動では発進できない。レディアント後燃焼器、レディアント超軽量シャーシ、レディアント宇宙機雷、レディアント徹甲弾を内蔵。"
-  "Add a Radiant Daglare to your hand. The first play of each from Daglare to Sceptumbra adds the next, Radiant, up to Reignclipse.": "レディアント短剣閃光を手札に加える。短剣閃光から王笏反影まで、それぞれ初めてプレイすると次をレディアントで加える（君臨日食まで）。"
+  "Add a Radiant Daglare to your hand. The first play of each from Daglare to Sceptumbra adds the next, Radiant, up to Reignclipse.": "レディアント短剣閃光を手札に加える。短剣閃光から王笏擬本影まで、それぞれ初めてプレイすると次をレディアントで加える（君臨日食まで）。"
   "Discover one of the eighteen Automa Units, Dagger to Corvus. It gains Starship Piece.": "短剣からコルヴスまで、18種のオートマユニットから1体を発見。それは宇宙船のパーツを得る。"
   "Discover a Radiant one of the eighteen Automa Units, Dagger to Corvus. It gains Starship Piece.": "短剣からコルヴスまで、18種のオートマユニットからレディアントの1体を発見。それは宇宙船のパーツを得る。"
   "Stack\nPlayable on either side.\nCry: If you played this on your side, it becomes a {stats}/{stats}. Destroy the Units beneath this.": "重ね置き\nどちらの場にもプレイ可能。\n雄叫び：自分の場にプレイしたなら{stats}/{stats}になる。この下のユニットを破壊。"
@@ -1144,11 +1144,11 @@ sentences:
   "Durability 4\nCan be Tributed like a Unit.\nActivate: Add a random Radiant Tribute card.\nActivate: Summon a Radiant Sheep Token.": "耐久度 4\nユニットのようにリリースできる。\n起動：ランダムなレディアントのリリースカード1枚を加える。\n起動：レディアント羊トークンを召喚。"
   "Ranged, Crit 25\nAttacks {attacks|time|times} a turn; its crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\"": "遠距離、会心 25\n毎ターン{attacks}回攻撃。会心は凍結させる。\n超盛り(+1)：耐久度 1、「起動：弱い敵1体に火傷 {burn}。」"
   "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; its crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\"": "急襲、遠距離、会心 25\n毎ターン{attacks}回攻撃。会心は凍結させる。\n超盛り(+1)：耐久度 1、「起動：弱い敵1体に火傷 {burn}。」"
-  "One fixed at random: a Unit Ignores Taunt; Discover from exile, Radiant; +{armor} lasting Armor; or a rare card to your hand.": "ランダムで固定：ユニット1体が挑発無視。除外から発見しレディアントに。永続の装甲+{armor}。レアなカード1枚を手札に。"
+  "One fixed at random: a Unit Ignores Taunt; Discover from exile, Radiant; +{armor} lasting Armor; or a rare card to your hand.": "以下の1つ（ランダムで固定）：ユニット1体が挑発無視。除外から発見しレディアントに。永続の装甲+{armor}。レアなカード1枚を手札に。"
   "Choose one: a Unit Ignores Taunt; Discover from exile, Radiant; +{armor} lasting Armor; or a rare card to your hand.": "選択：ユニット1体が挑発無視。除外から発見しレディアントに。永続の装甲+{armor}。レアなカード1枚を手札に。"
-  "One fixed at random: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits.": "ランダムで固定：ユニット1体が活性化フィールド呪文に。ユニット1体が毎ターン倍増。ユニット1体が呪文耐性、破壊不能、回避を得る。{credits}クレジット。"
+  "One fixed at random: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits.": "以下の1つ（ランダムで固定）：ユニット1体が活性化フィールド呪文に。ユニット1体が毎ターン倍増。ユニット1体が呪文耐性、破壊不能、回避を得る。{credits}クレジット。"
   "Choose one: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits.": "選択：ユニット1体が活性化フィールド呪文に。ユニット1体が毎ターン倍増。ユニット1体が呪文耐性、破壊不能、回避を得る。{credits}クレジット。"
-  "One fixed at random: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "ランダムで固定：ゲームの現状とザ・ロック。APIキー釣りと破滅のダイスと無限の幸運。フューザトロン3000とその雄叫び。最強のユニットたち。"
+  "One fixed at random: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "以下の1つ（ランダムで固定）：ゲームの現状とザ・ロック。APIキー釣りと破滅のダイスと無限の幸運。フューザトロン3000とその雄叫び。最強のユニットたち。"
   "Choose one: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "選択：ゲームの現状とザ・ロック。APIキー釣りと破滅のダイスと無限の幸運。フューザトロン3000とその雄叫び。最強のユニットたち。"
   "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow, Bloodreaver or Deathstalker to add to your hand.": "レディアントの模倣フロストリッチ、模倣シャドウリーパー、模倣ホロウ、模倣ブラッドリーバー、模倣デスストーカーから1枚を選び手札に加える。"
   "Indestructible\nCry: Destroy {minAttack}+ Attack enemies. Hero +{armor} Armor.\nActivate: {damage} damage, Pierce. Refreshes as you play.": "破壊不能\n雄叫び：攻撃力{minAttack}以上の敵を破壊。ヒーローの装甲+{armor}。\n起動：貫通{damage}ダメージ。プレイするたび再使用可能。"
@@ -1175,7 +1175,7 @@ sentences:
   "Tribute 3, Armor 8\nLane 3 only.\nDamage Burns.\nEnd of each turn: Attack down this lane, ignoring Taunt.": "リリース 3、装甲 8\nレーン3のみ。\nダメージは火傷を与える。\n各ターン終了時：挑発を無視してこのレーンを攻撃。"
   "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 7/18, Immune to Spells.\nActivate: Rupture Cascade, Halcyon Missiles or both.": "攻撃不可\n雄叫び：体力の0～100%を注ぐ（断末魔で失う）：最大7/18、呪文耐性。\n起動：破断の連鎖、ハルシオンミサイル、または両方。"
   "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 14/36, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles.": "攻撃不可\n雄叫び：体力の0～100%を注ぐ（断末魔で失う）：最大14/36、呪文耐性。\n起動：レディアント破断の連鎖かレディアントハルシオンミサイル。"
-  "At random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos.": "ランダム：虚栄のクリスタル、ミニオン、レディアントのトレント、ドレイク、会心と幸運、クラーケンかブラッククロー、無料の痕跡、ゴーレム、分解の混沌、混沌の呼び声。"
+  "At random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos.": "ランダムに1つ：虚栄のクリスタル、ミニオン、レディアントのトレント、ドレイク、会心と幸運、クラーケンかブラッククロー、無料の痕跡、ゴーレム、分解の混沌、混沌の呼び声。"
   "3 at random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos.": "ランダムに3つ：虚栄のクリスタル、ミニオン、レディアントのトレント、ドレイク、会心と幸運、クラーケンかブラッククロー、無料の痕跡、ゴーレム、分解の混沌、混沌の呼び声。"
   "Rush, Frenzy\nAfter this attacks, its Death summons a Minion more and it gains Lucky +{lucky}.\nDeath: Summon {units|random Minion|random Minions}.": "急襲、狂奔\nこれが攻撃した後、断末魔の召喚数が1増え、幸運+{lucky}を得る。\n断末魔：ランダムなミニオン{units}体を召喚。"
   "Rush, Frenzy\nAfter this attacks, its Death summons a Minion more and it gains Lucky +{lucky}.\nDeath: Summon {units|random Radiant Minion|random Radiant Minions}.": "急襲、狂奔\nこれが攻撃した後、断末魔の召喚数が1増え、幸運+{lucky}を得る。\n断末魔：ランダムなレディアントミニオン{units}体を召喚。"
@@ -1188,8 +1188,8 @@ sentences:
   "Aura: Disenchant your leftmost hand card 5 times a turn, for an effect by type.\nQuest: Disenchant 12 cards.\nReward: Activate: Disenchant theirs.": "オーラ：毎ターン5回、手札の左端を分解し、種類に応じた効果を得る。\nクエスト：12枚分解する。\n報酬：起動：相手の左端を分解。"
   "Aura: Disenchant your leftmost hand card 5 times a turn, for an effect by type.\nQuest: Disenchant 8 cards.\nReward: Activate: Disenchant theirs.": "オーラ：毎ターン5回、手札の左端を分解し、種類に応じた効果を得る。\nクエスト：8枚分解する。\n報酬：起動：相手の左端を分解。"
   "Durability 4\nEvery {kills} Units your Spells destroy: Spell Damage +{spellDamage}.\nActivate: Add a random Radiant damaging Spell to your hand.": "耐久度 4\n自分の呪文がユニットを{kills}体破壊するごとに呪文ダメージ+{spellDamage}。\n起動：ダメージを与えるランダムなレディアント呪文1枚を手札に加える。"
-  "Durability 3\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random luck-based card to your hand.": "耐久度 3\n自分がユニットを{kills}体破壊するごとに自分側は幸運+{lucky}を得る。\n起動：運に基づくランダムなカード1枚を手札に加える。"
-  "Durability 4\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random Radiant luck-based card to your hand.": "耐久度 4\n自分がユニットを{kills}体破壊するごとに自分側は幸運+{lucky}を得る。\n起動：運に基づくランダムなレディアントカード1枚を手札に加える。"
+  "Durability 3\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random luck-based card to your hand.": "耐久度 3\n自分がユニットを{kills}体破壊するごとに自分は幸運+{lucky}を得る。\n起動：運に基づくランダムなカード1枚を手札に加える。"
+  "Durability 4\nEvery {kills} Units you destroy: your side gains Lucky +{lucky}.\nActivate: Add a random Radiant luck-based card to your hand.": "耐久度 4\n自分がユニットを{kills}体破壊するごとに自分は幸運+{lucky}を得る。\n起動：運に基づくランダムなレディアントカード1枚を手札に加える。"
   "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nAura: When a Unit attacks a Unit, the lower-ranked one is destroyed.": "Vaingloriousのランクを適用。自分のユニットは{boost}ランクブーストされる。\nオーラ：ユニット同士の攻撃時、ランクの低い方を破壊。"
   "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nEnd of turn: Nerf your top-ranked Unit, -1 rank. Buff the others, +1 rank.": "Vaingloriousのランクを適用。自分のユニットは{boost}ランクブーストされる。\nターン終了時：最高ランクのユニットを弱体化、-1ランク。他を強化、+1ランク。"
   "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nEnd of turn: Nerf your top-ranked Unit, -1 rank. Buff the others {buffs|time|times}, +1 rank.": "ランクを適用。自分のユニットは{boost}ランクブーストされる。\nターン終了時：最高ランクのユニットを弱体化、-1ランク。他を{buffs}回強化、+1ランク。"
@@ -1203,9 +1203,9 @@ sentences:
   "Costs ({discount}) less each turn.\nSummon {turrets|Radiant Turret|Radiant Turrets}, {armories|Radiant Armory|Radiant Armories}, a Radiant Vain Crystal, Blackclaw and Ghostwing where each fits best.": "毎ターンコストが({discount})下がる。\nレディアントタレット{turrets}つ、レディアント武器庫{armories}つ、レディアント虚栄のクリスタル、レディアントブラッククロー、レディアントゴーストウィングを最適な場所に召喚。"
   "Cast on Discard. Disenchant: they discard {discards|random card|random cards}.\nEnd of turn: Exile a card in your graveyard.\nDeath: Summon an Echoes of the Forgotten.": "捨てた時に使用。分解：相手はランダムに{discards}枚捨てる。\nターン終了時：自分の墓地のカード1枚を除外。\n断末魔：忘れられし者の残響を召喚。"
   "Cast on Discard. Disenchant: they discard {discards|random card|random cards}.\nEnd of turn: Exile a card in your graveyard.\nDeath: Summon a Radiant Echoes of the Forgotten.": "捨てた時に使用。分解：相手はランダムに{discards}枚捨てる。\nターン終了時：自分の墓地のカード1枚を除外。\n断末魔：レディアント忘れられし者の残響を召喚。"
-  "Flexible, Durability 3\nActivate 2: {damage} damage to an adjacent enemy Unit.\nActivate (2 Durability): Dash; {damage} damage and Freeze to enemy Units in the way.": "自在、耐久度 3\n起動2：隣接する敵ユニット1体に{damage}ダメージ。\n起動（耐久度 2）：突進し、進路の敵ユニットに{damage}ダメージと凍結。"
-  "Flexible, Durability 5\nActivate 2: {damage} damage to an adjacent enemy Unit.\nActivate (2 Durability): Dash; {damage} damage and Freeze to enemy Units in the way.": "自在、耐久度 5\n起動2：隣接する敵ユニット1体に{damage}ダメージ。\n起動（耐久度 2）：突進し、進路の敵ユニットに{damage}ダメージと凍結。"
-  "Lucky 1\nCry: Flip {coins|coin|coins}. Summon a Radiant Minion on 0 heads, Crystal Miner on 1, Gold Miner on 2 or Minion Miner on 3.": "幸運 1\n雄叫び：コインを{coins}回投げる。表0回でレディアントミニオン、1回でクリスタルの採掘者、2回で金の採掘者、3回でミニオンの採掘者を召喚。"
+  "Flexible, Durability 3\nActivate 2: {damage} damage to an adjacent enemy Unit.\nActivate (2 Durability): Dash; {damage} damage and Freeze to enemy Units in the way.": "自在、耐久度 3\n起動2：隣接する敵ユニット1体に{damage}ダメージ。\n起動（耐久度 2）：ダッシュし、進路の敵ユニットに{damage}ダメージと凍結。"
+  "Flexible, Durability 5\nActivate 2: {damage} damage to an adjacent enemy Unit.\nActivate (2 Durability): Dash; {damage} damage and Freeze to enemy Units in the way.": "自在、耐久度 5\n起動2：隣接する敵ユニット1体に{damage}ダメージ。\n起動（耐久度 2）：ダッシュし、進路の敵ユニットに{damage}ダメージと凍結。"
+  "Lucky 1\nCry: Flip {coins|coin|coins}. Summon a Radiant Minion on 0 heads, Crystal Miner on 1, Gold Miner on 2 or Minion Miner on 3.": "幸運 1\n雄叫び：コインを{coins}回投げる。表0回でレディアントミニオン、1回でレディアントクリスタルの採掘者、2回でレディアント金の採掘者、3回でレディアントミニオンの採掘者を召喚。"
   "Reveals when your Unit would die on their turn: Bounce it and make it Radiant. With Ranged, it can attack once from hand; then it's resummoned.": "相手のターンに自分のユニットが破壊されるとき表向きになる：手札に戻しレディアントにする。遠距離を得て手札から1回攻撃でき、その後再召喚される。"
   "Ranged; hits apply Toxic.\nHeroic: Mercy Is Not Forgiveness, Caressing Moonlight, Twilight Trill or Gentle but Cruel.\nMighty at {instances} hits dealt.": "遠距離。ダメージは毒素を与える。\nヒロイック：慈悲は赦しにあらず、撫でる月光、黄昏のトリル、優しくも残酷に。\n自分が{instances}回ダメージを与えると強力。"
   "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Spend 0 to {most} mana: 1, 3, 6 or 10 damage, split among enemy Units.": "貫通\nジャフカの弟子。\nダメージは火傷を与える。\n雄叫び：0～{most}マナを支払う：1、3、6、10ダメージを敵ユニットに分けて与える。"
@@ -1255,12 +1255,12 @@ sentences:
   "Summon Radiant Mid Loser and Mid Mobile Loser, triggering their Cries. Add {units} at random of Radiant Ishtar, Petal, Celeste, Baron, Skaarf and Lyra.": "レディアントミッドの負け犬とレディアントモバイル版ミッドの負け犬を召喚し、雄叫びを再発動。次のレディアントカードからランダムに{units}体を加える：イシュタル、ペタル、セレステ、バロン、スカーフ、ライラ。"
   "Summon Radiant Support Loser and Support Mobile Loser. Add {units} at random of Radiant Lance, Ardan, Churnwalker, Yates, Phinn and Lorelai.": "レディアントサポートの負け犬とレディアントモバイル版サポートの負け犬を召喚。次のレディアントカードからランダムに{units}体を加える：ランス、アーダン、チャーンウォーカー、イェーツ、フィン、ローレライ。"
   "Summon Radiant Bot Loser and Bot Mobile Loser. Add {units} at random of Radiant Kestrel, Ringo, Baptiste, SAW, Viola and Vox.": "レディアントボットの負け犬とレディアントモバイル版ボットの負け犬を召喚。次のレディアントカードからランダムに{units}体を加える：ケストレル、リンゴ、バティスト、SAW、ヴィオラ、ヴォックス。"
-  "Summon a River Loser and a River Mobile Loser and trigger their Cries. Add {units} at random of Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner.": "リバーの負け犬とモバイル版リバーの負け犬を召喚し、雄叫びを再発動。次の中からランダムに{units}体を加える：スカイ、バモス氏、クローヴ、ジャフカ、オゾ、ブリム・ストーナー。"
-  "Summon Radiant River Loser and River Mobile Loser; trigger their Cries. Add {units} at random of Radiant Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner.": "レディアントリバーの負け犬とレディアントモバイル版リバーの負け犬を召喚し、雄叫びを再発動。次のレディアントカードからランダムに{units}体を加える：スカイ、バモス氏、クローヴ、ジャフカ、オゾ、ブリム・ストーナー。"
+  "Summon a River Loser and a River Mobile Loser and trigger their Cries. Add {units} at random of Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner.": "リバーの負け犬とモバイル版リバーの負け犬を召喚し、雄叫びを再発動。次の中からランダムに{units}体を手札に加える：スカイ、バモス氏、クローヴ、ジャフカ、オゾ、ブリム・ストーナー。"
+  "Summon Radiant River Loser and River Mobile Loser; trigger their Cries. Add {units} at random of Radiant Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner.": "レディアントリバーの負け犬とレディアントモバイル版リバーの負け犬を召喚し、雄叫びを再発動。次のレディアントカードからランダムに{units}体を手札に加える：スカイ、バモス氏、クローヴ、ジャフカ、オゾ、ブリム・ストーナー。"
   "Choose: Health {health}, {armor} Armor; first play a turn Radiant, Units Fragile; an odd Wardrum Blob; or {mana} mana, max -1 a turn.": "選択：体力{health}と装甲{armor}。毎ターン最初のプレイがレディアント、ユニットは脆弱。おかしな戦太鼓ブロブ。{mana}マナ、最大値は毎ターン-1。"
   "Choose: Health {health}, {armor} Armor; first 2 plays a turn Radiant, Units Fragile; an odd Wardrum Blob; or {mana} mana, max -1 a turn.": "選択：体力{health}と装甲{armor}。毎ターン最初の2枚がレディアント、ユニットは脆弱。おかしな戦太鼓ブロブ。{mana}マナ、最大値は毎ターン-1。"
-  "Exile all your cards. Summon {starships|Terminus Starship|Terminus Starships}. Launch a random one now and each turn start.\nCosts ({steepCost}) unless made or {launches} launched.": "自分のカードをすべて除外。終着点の宇宙船{starships}体を召喚。ランダムな1体を今と各ターン開始時に発進。\nコスト({steepCost})。生成されたか{launches}回発進済みなら除く。"
-  "Exile your cards, both boards. Summon {starships|Terminus Starship|Terminus Starships}. Launch a random one now and at turn end.\nCosts ({steepCost}) unless made or {launches} launched.": "自分のカードと両方の場を除外。終着点の宇宙船{starships}体を召喚。ランダムな1体を今とターン終了時に発進。\nコスト({steepCost})。生成されたか{launches}回発進済みなら除く。"
+  "Exile all your cards. Summon {starships|Terminus Starship|Terminus Starships}. Launch a random one now and each turn start.\nCosts ({steepCost}) unless made or {launches} launched.": "自分のカードをすべて除外。終着点の宇宙船{starships}体を召喚。ランダムな1体を今と自分の各ターン開始時に発進。\nコスト({steepCost})。生成されたか{launches}回発進済みなら除く。"
+  "Exile your cards, both boards. Summon {starships|Terminus Starship|Terminus Starships}. Launch a random one now and at turn end.\nCosts ({steepCost}) unless made or {launches} launched.": "自分のカードと両方の場を除外。終着点の宇宙船{starships}体を召喚。ランダムな1体を今と自分の各ターン終了時に発進。\nコスト({steepCost})。生成されたか{launches}回発進済みなら除く。"
   "Discover a card that shares a tag with a card in your hand and transform it into that, or into a random card if it has no tags. Buff it {buffs|time|times}.": "手札のカード1枚と同じタグを持つカードを発見し、それに変身させる。タグがなければランダムなカードに変身。{buffs}回強化する。"
 cards:
   core-001:
@@ -1384,8 +1384,8 @@ cards:
   core-024:
     from: "cfcc7e3b-e09fa1c3"
     name: "効率配当"
-    base: "選択：ユニット1体に{damage}Xダメージを与える、対象1体の体力を{heal}X回復する、または次のターンにマナをX獲得する。\nターン終了時：このカードを手札に戻す。"
-    radiant: "選択：ユニット1体に{damage}Xダメージを与える、対象1体の体力を{heal}X回復する、または次のターンにマナをX+1獲得する。\nターン終了時：このカードを手札に戻す。"
+    base: "選択：ユニット1体に{damage}Xダメージを与える、対象1体の体力を{heal}X回復する、または次の自分のターンにマナをX獲得する。\nターン終了時：このカードを手札に戻す。"
+    radiant: "選択：ユニット1体に{damage}Xダメージを与える、対象1体の体力を{heal}X回復する、または次の自分のターンにマナをX+1獲得する。\nターン終了時：このカードを手札に戻す。"
   core-025:
     from: "9a8a2926-71a86bab"
     name: "4マナ7/7"
@@ -1669,7 +1669,7 @@ cards:
     radiant: "オーラ：デッキが空のときに引くと、疲労の代わりに急襲トークンのカード1枚を得る。\n雄叫び：{draw}枚引く。"
   core-076:
     from: "29a26b50-664c3309"
-    name: "夢の球場"
+    name: "夢の野原"
     base: "手札を、その枚数+1枚の追憶に置き換える。このカードを除外する。"
     radiant: "手札を、その枚数+1枚のレディアント追憶に置き換える。このカードを除外する。"
     previews:
@@ -1873,7 +1873,7 @@ cards:
     radiant: "活性化、生命奪取\n相手がユニットを召喚したとき表向きになる：それに{damage}ダメージを与える。その後、このカードを守備表示で召喚する。"
   classic-006:
     from: "0836a317-3568f655"
-    name: "隠密つま先クラッシャー"
+    name: "隠密つま先鳴らし"
     base: "隠密\nオーラ：自分の罠のコストが({discount})下がる。"
     radiant: "隠密\nオーラ：自分の罠のコストは({trapSetCost})になる。"
   classic-007:
@@ -2365,7 +2365,7 @@ cards:
     radiant: "交換可能\n場のカード1枚を沈黙させる。"
   classicplus-010:
     from: "30e7cda0-62b3f299"
-    name: "新しい包み紙"
+    name: "新しい包帯"
     base: "ユニット1体に蘇りを与える。"
     radiant: "ユニット1体に蘇りを与える。それをレディアントにする。"
   classicplus-011:
@@ -2395,7 +2395,7 @@ cards:
     radiant: "相手のデッキのランダムなユニット1体を奪い、手札に加える。コストは({setCost})になり、レディアントになる。"
   classicplus-012-4:
     from: "04d03165-97836aad"
-    name: "粉砂糖スプレー"
+    name: "粉スプレー"
     base: "すべての敵に{damage}ダメージを与える。"
     radiant: "すべての敵に{damage}ダメージを与える。"
   classicplus-012-5:
@@ -2749,8 +2749,8 @@ cards:
   classicplus-062:
     from: "7812d0d3-f3cae9a8"
     name: "KYのパパイヤ"
-    base: "マス4つを、それぞれ異なるレーンのランダムな2マスから発見する。それらを通る三次曲線上のすべてのカードを破壊する（x＝レーン、y＝行）。"
-    radiant: "マス4つを、それぞれ異なるレーンのランダムな3マスから発見する。それらを通る三次曲線上のすべての敵カードを破壊する（x＝レーン、y＝行）。"
+    base: "異なるレーンのマス4つを、それぞれランダムな2マスから発見する。それらを通る三次曲線上のすべてのカードを破壊する（x＝レーン、y＝行）。"
+    radiant: "異なるレーンのマス4つを、それぞれランダムな3マスから発見する。それらを通る三次曲線上のすべての敵カードを破壊する（x＝レーン、y＝行）。"
   classicplus-063:
     from: "b185b1df-c89cda48"
     name: "果樹"
@@ -3037,7 +3037,7 @@ cards:
     from: "328947ca-3057631d"
     name: "時空の裂け目"
     base: "1ゲームに1回：このターンの後に追加のターンを1回行う。\nマナを{mana}獲得する。"
-    radiant: "1ゲームに1回：このターンの後に追加のターンを1回行う。\nマナを{mana}獲得し、次のターンにマナを{nextMana}獲得する。{draw}枚引く。"
+    radiant: "1ゲームに1回：このターンの後に追加のターンを1回行う。\nマナを{mana}獲得し、次の自分のターンにマナを{nextMana}獲得する。{draw}枚引く。"
   meditative-020:
     from: "90efc14c-6dfa6e15"
     name: "ゲームの美学化"
@@ -3076,8 +3076,8 @@ cards:
   meditative-026:
     from: "531d5259-6d60aecf"
     name: "もう一つの運命"
-    base: "交換可能\nオーラ：プレイヤーのマナは自然には生成されない。\nターン終了時：両プレイヤーの空いている後列すべてに、その持ち主のためにマナの井戸を1枚ずつ召喚する。それらはレディアントになる。"
-    radiant: "交換可能\nオーラ：プレイヤーのマナは自然には生成されない。\nターン終了時：両プレイヤーの空いている後列すべてに、その持ち主のためにマナの井戸を1枚ずつ召喚する。自分のものはレディアントになる。"
+    base: "交換可能\nオーラ：プレイヤーのマナは自然には生成されない。\nターン終了時：両プレイヤーの後列の空いているゾーンすべてに、その持ち主のためにマナの井戸を1枚ずつ召喚する。それらはレディアントになる。"
+    radiant: "交換可能\nオーラ：プレイヤーのマナは自然には生成されない。\nターン終了時：両プレイヤーの後列の空いているゾーンすべてに、その持ち主のためにマナの井戸を1枚ずつ召喚する。自分のものはレディアントになる。"
   meditative-027:
     from: "fe3f990e-258000b0"
     name: "切り抜き稼ぎの弁護士"
@@ -3110,7 +3110,7 @@ cards:
     radiant: "ドロー時に使用：自分のヒーローの体力を{heal}回復する。"
   meditative-031:
     from: "cb97dd69-6675f526"
-    name: "指揮者"
+    name: "車掌"
     base: "機敏\n雄叫び：自分のデッキの生成されたカードをすべて引く。"
     radiant: "機敏\n雄叫び：ランダムなプライムカード1枚をデッキに混ぜて切る。その後、自分のデッキの生成されたカードをすべて引く。"
   meditative-032:
@@ -3313,10 +3313,10 @@ cards:
   meditative-060:
     from: "92b3e4ff-72dc5349"
     name: "忌避"
-    base: "ターン終了時：ランダムな人間、本、中国またはAI生成のカード{casts}枚を使う。\n自分のユニットの破壊数が{deaths}体に達したとき、このカードをリリースする。"
-    radiant: "ターン終了時：ランダムな人間、本、中国またはAI生成のレディアントカード{casts}枚を使う。\n自分のユニットの破壊数が{deaths}体に達したとき、このカードをリリースする。"
+    base: "ターン終了時：ランダムな人間、本、中国またはAI生成のカード{casts}枚を使う。\n破壊された自分のユニットが{deaths}体に達したとき、このカードをリリースする。"
+    radiant: "ターン終了時：ランダムな人間、本、中国またはAI生成のレディアントカード{casts}枚を使う。\n破壊された自分のユニットが{deaths}体に達したとき、このカードをリリースする。"
     previews:
-      "of your Units have died": "自分のユニットの破壊数"
+      "of your Units have died": "破壊された自分のユニット"
   meditative-061:
     from: "bd24398f-41fbe8c7"
     name: "ジューン・ジューサー"
@@ -3571,8 +3571,8 @@ cards:
   meditative-097-5:
     from: "66f3cb80-efd5490e"
     name: "掩体壕"
-    base: "リリース 2、攻撃不可、先制攻撃、装甲 3\nこのカードは、同じレーンのユニットを自身の攻撃力×{multiplier}で攻撃する。"
-    radiant: "リリース 2、攻撃不可、先制攻撃、装甲 6\nこのカードは、同じレーンのユニットを自身の攻撃力×{multiplier}で攻撃する。"
+    base: "リリース 2、攻撃不可、先制攻撃、装甲 3\nこのカードは、同じレーンのユニットに自身の攻撃力×{multiplier}の戦闘ダメージを与える。"
+    radiant: "リリース 2、攻撃不可、先制攻撃、装甲 6\nこのカードは、同じレーンのユニットに自身の攻撃力×{multiplier}の戦闘ダメージを与える。"
   meditative-097-6:
     from: "07ce0d89-8dd8f1b9"
     name: "大学"
@@ -3664,8 +3664,8 @@ cards:
   meditativeplus-004:
     from: "9abba63a-b9516823"
     name: "Jlockeedの補給物資投下"
-    base: "選択（{turns}ターン後）：すべての敵に生命奪取を持つ貫通{damage}ダメージを与える；またはランダムなレディアントJlockeedカード{cards}枚を手札に加える。コストは({suppliesCost})になる。\n超盛り(+1)：代わりに{embiggenedTurns}ターン後、{embiggenedDamage}ダメージを与えるか、{embiggenedCards}枚を加える。"
-    radiant: "選択（{turns}ターン後）：すべての敵に生命奪取を持つ貫通{damage}ダメージを与える；またはランダムなレディアントJlockeedカード{cards}枚を手札に加える。コストは({suppliesCost})になる。それらを{times}回強化する。\n超盛り(+1)：代わりに{embiggenedTurns}ターン後、{embiggenedDamage}ダメージを与えるか、手札をそれらで埋める。"
+    base: "選択：{turns}ターン後、すべての敵に生命奪取を持つ貫通{damage}ダメージを与える；またはランダムなレディアントJlockeedカード{cards}枚を手札に加える。コストは({suppliesCost})になる。\n超盛り(+1)：代わりに{embiggenedTurns}ターン後、{embiggenedDamage}ダメージを与えるか、{embiggenedCards}枚を加える。"
+    radiant: "選択：{turns}ターン後、すべての敵に生命奪取を持つ貫通{damage}ダメージを与える；またはランダムなレディアントJlockeedカード{cards}枚を手札に加える。コストは({suppliesCost})になる。それらを{times}回強化する。\n超盛り(+1)：代わりに{embiggenedTurns}ターン後、{embiggenedDamage}ダメージを与えるか、手札をそれらで埋める。"
   meditativeplus-005:
     from: "8599401c-15f5f21b"
     name: "精神のむち打ち"
@@ -3689,8 +3689,8 @@ cards:
   meditativeplus-009:
     from: "9118c10b-0526596e"
     name: "魔法増幅器"
-    base: "オーラ：両プレイヤーは呪文ダメージ+{spellDamage}を持つ。\n超盛り(+2)：「雄叫び：ダメージを与えるランダムな呪文1枚とフィールド呪文1枚を手札に加える。」も持つ。"
-    radiant: "オーラ：両プレイヤーは呪文ダメージ+{spellDamage}を持つ。\n超盛り(+2)：「雄叫び：ダメージを与えるランダムなレディアント呪文1枚とレディアントフィールド呪文1枚を手札に加える。」も持つ。"
+    base: "オーラ：両プレイヤーは呪文ダメージ+{spellDamage}を持つ。\n超盛り(+2)：「雄叫び：ダメージを与えるランダムな呪文とフィールド呪文を1枚ずつ手札に加える。」も持つ。"
+    radiant: "オーラ：両プレイヤーは呪文ダメージ+{spellDamage}を持つ。\n超盛り(+2)：「雄叫び：ダメージを与えるランダムなレディアント呪文とレディアントフィールド呪文を1枚ずつ手札に加える。」も持つ。"
   meditativeplus-010:
     from: "4bfc8338-db85940a"
     name: "メディナの詐欺師"
@@ -3815,7 +3815,7 @@ cards:
     radiant: "場のすべてのカードと、両プレイヤーの墓地、手札、デッキのすべてのカードを除外する。"
   stinkyscape-004-2:
     from: "aa8ce6ac-284c22db"
-    name: "KYの期末試験"
+    name: "KYの最後の試験"
     base: "解けない問題を解く。正解したなら、敵ヒーローに{damage}ダメージを与え、このカードは残響+{echoGain}を得る。"
     radiant: "解けない問題を解く。カンニングペーパーを持ち込んだ：正解に印が付いている。正解したなら、敵ヒーローに{damage}ダメージを与え、このカードは残響+{echoGain}を得る。"
   stinkyscape-004-3:
@@ -4448,8 +4448,8 @@ cards:
   stinkyscape-110:
     from: "00bd8fc4-513857f4"
     name: "iKwzki"
-    base: "雄叫び：自分の場のカード1枚とデュオを組み、次のターン、それをレディアントにする。"
-    radiant: "雄叫び：自分の場のすべてのカードとスクワッドを組み、次のターン、それらをレディアントにする。"
+    base: "雄叫び：自分の場のカード1枚とデュオを組み、次の自分のターン、それをレディアントにする。"
+    radiant: "雄叫び：自分の場のすべてのカードとスクワッドを組み、次の自分のターン、それらをレディアントにする。"
   stinkyscape-111:
     from: "b9dbd8e5-c5345b00"
     name: "Shockwave447"
@@ -4507,8 +4507,8 @@ cards:
   stinkyscape-120:
     from: "a95d2aae-a376b749"
     name: "ワイルドシステム"
-    base: "すべてのユニットは最後の1体が生き残るまで互いに攻撃し合う。次のターン、マナを{mana}獲得する。"
-    radiant: "すべてのユニットは最後の1体が生き残るまで互いに攻撃し合う。次のターン、マナを{mana}獲得する。"
+    base: "すべてのユニットは最後の1体が生き残るまで互いに攻撃し合う。次の自分のターン、マナを{mana}獲得する。"
+    radiant: "すべてのユニットは最後の1体が生き残るまで互いに攻撃し合う。次の自分のターン、マナを{mana}獲得する。"
   stinkyscape-121:
     from: "ce2c19c1-12ced3d9"
     name: "システム回路図"
@@ -4715,8 +4715,8 @@ cards:
   stinkyscape-151:
     from: "f0554cf5-fc48e793"
     name: "混沌の呼び声（スケープ版）"
-    base: "ランダムな効果1つ：自分の場をランダムな異常（10種のいずれか）に置き換える；ドローンコルベット1体とドローンインターセプター1体を召喚する；自分の場を除外し、その後、ドローン戦艦を召喚する；コアシステム、セキュアシステム、アンセキュアシステム、ワイルドシステムのうち異なるランダムなレディアントカード2枚を手札に加え、コストは(0)になる；ランダムな宇宙船のパーツ3枚を手札に加え、コストは(0)になる；自分のゾーン全体にドローンインターセプター8体を召喚する（そこにカードがあればその上に重ねる）；ランダムな宇宙船のパーツ2枚を自分の休眠中の宇宙船に融合させ、その後、それを発進させる；ランダムな武器3枚を手札に加え、コストは(0)になる；このゲーム中、マーケットプレイスは毎ターン混沌の呼び声1枚をクレジット20で提示し、自分の各ターン開始時にクレジットを20獲得する；ランダムな混沌の呼び声1枚を使う。"
-    radiant: "異なるランダムな効果3つ（記載順に解決）：自分の場をランダムな異常（10種のいずれか）に置き換える；ドローンコルベット1体とドローンインターセプター1体を召喚する；自分の場を除外し、その後、ドローン戦艦を召喚する；コアシステム、セキュアシステム、アンセキュアシステム、ワイルドシステムのうち異なるランダムなレディアントカード2枚を手札に加え、コストは(0)になる；ランダムな宇宙船のパーツ3枚を手札に加え、コストは(0)になる；自分のゾーン全体にドローンインターセプター8体を召喚する（そこにカードがあればその上に重ねる）；ランダムな宇宙船のパーツ2枚を自分の休眠中の宇宙船に融合させ、その後、それを発進させる；ランダムな武器3枚を手札に加え、コストは(0)になる；このゲーム中、マーケットプレイスは毎ターン混沌の呼び声1枚をクレジット20で提示し、自分の各ターン開始時にクレジットを20獲得する；ランダムな混沌の呼び声1枚を使う。"
+    base: "ランダムな効果1つ：自分の場をランダムな異常（10種のいずれか）に置き換える；ドローンコルベット1体とドローンインターセプター1体を召喚する；自分の場を除外し、その後、ドローン戦艦を召喚する；コアシステム、セキュアシステム、アンセキュアシステム、ワイルドシステムのうち異なるランダムなレディアントカード2枚を手札に加え、コストは(0)になる；ランダムな宇宙船のパーツ3枚を手札に加え、コストは(0)になる；自分のゾーン全体にドローンインターセプター8体を召喚する（そこにカードがあればその上に重ねる）；ランダムな宇宙船のパーツ2枚を自分の休眠中の宇宙船に融合させ、その後、それを発進させる；ランダムな武器3枚を手札に加え、コストは(0)になる；このゲーム中、マーケットプレイスは毎ターン自分に混沌の呼び声1枚をクレジット20で提示し、自分の各ターン開始時にクレジットを20獲得する；ランダムな混沌の呼び声1枚を使う。"
+    radiant: "異なるランダムな効果3つ（記載順に解決）：自分の場をランダムな異常（10種のいずれか）に置き換える；ドローンコルベット1体とドローンインターセプター1体を召喚する；自分の場を除外し、その後、ドローン戦艦を召喚する；コアシステム、セキュアシステム、アンセキュアシステム、ワイルドシステムのうち異なるランダムなレディアントカード2枚を手札に加え、コストは(0)になる；ランダムな宇宙船のパーツ3枚を手札に加え、コストは(0)になる；自分のゾーン全体にドローンインターセプター8体を召喚する（そこにカードがあればその上に重ねる）；ランダムな宇宙船のパーツ2枚を自分の休眠中の宇宙船に融合させ、その後、それを発進させる；ランダムな武器3枚を手札に加え、コストは(0)になる；このゲーム中、マーケットプレイスは毎ターン自分に混沌の呼び声1枚をクレジット20で提示し、自分の各ターン開始時にクレジットを20獲得する；ランダムな混沌の呼び声1枚を使う。"
   stinkyscape-152:
     from: "504394c8-5c76d3d8"
     name: "聖域"
@@ -4964,7 +4964,7 @@ cards:
     radiant: "敵ユニットが自分のヒーローか自分のユニットを攻撃したとき表向きになる：攻撃を取り消し、攻撃したユニットを凍結させる。"
   stinkyscape-t-ai-05:
     from: "0f092beb-0bd3bccf"
-    name: "発射シーケンサー"
+    name: "発進シーケンサー"
     base: "自分の宇宙船の発進コストは(1)になる。1枚引く。"
     radiant: "自分の宇宙船の発進コストは(0)になる。2枚引く。"
   stinkyscape-t-ai-06:
@@ -5205,8 +5205,8 @@ cards:
   traininggrounds-039:
     from: "5697387e-5aee02b3"
     name: "混沌の呼び声（修練場版）"
-    base: "ランダムな効果1つ：急襲トークン2体を召喚し、その後、場、手札、デッキにある自分のユニットに挑発と聖なる盾を与える；手札をゲッツマンゲームデザインで埋め、マナを2再充填する；ランダムな修練場カード3枚を手札に加え、コストは(1)になり、マナを2獲得する；マナを4獲得し、2枚引く；ランダムな修練場の場のカード3枚を召喚する；ランダムなレディアント修練場カード2枚を手札に加え、コストは(1)になり、マナを1獲得する；急襲トークン3体を召喚し、このゲーム中、自分のユニットは急襲と貫通を持つ；修練場ゴーレム1体を召喚する；このゲーム中、自分の各ターン開始時にランダムなレディアント混沌の呼び声1枚を手札に加える；ランダムな混沌の呼び声1枚を使う。"
-    radiant: "異なるランダムな効果3つ（記載順に解決）：急襲トークン2体を召喚し、その後、場、手札、デッキにある自分のユニットに挑発と聖なる盾を与える；手札をゲッツマンゲームデザインで埋め、マナを2再充填する；ランダムな修練場カード3枚を手札に加え、コストは(1)になり、マナを2獲得する；マナを4獲得し、2枚引く；ランダムな修練場の場のカード3枚を召喚する；ランダムなレディアント修練場カード2枚を手札に加え、コストは(1)になり、マナを1獲得する；急襲トークン3体を召喚し、このゲーム中、自分のユニットは急襲と貫通を持つ；修練場ゴーレム1体を召喚する；このゲーム中、自分の各ターン開始時にランダムなレディアント混沌の呼び声1枚を手札に加える；ランダムな混沌の呼び声1枚を使う。"
+    base: "ランダムな効果1つ：急襲トークン2体を召喚し、その後、場、手札、デッキにある自分のユニットに挑発と聖なる盾を与える；手札をゲッツマンゲームデザインで埋め、マナを2再充填する；ランダムな修練場カード3枚を手札に加え、コストは(1)になり、マナを2獲得する；マナを4獲得し、2枚引く；場に残るランダムな修練場カード3枚を召喚する；ランダムなレディアント修練場カード2枚を手札に加え、コストは(1)になり、マナを1獲得する；急襲トークン3体を召喚し、このゲーム中、自分のユニットは急襲と貫通を持つ；修練場ゴーレム1体を召喚する；このゲーム中、自分の各ターン開始時にランダムなレディアント混沌の呼び声1枚を手札に加える；ランダムな混沌の呼び声1枚を使う。"
+    radiant: "異なるランダムな効果3つ（記載順に解決）：急襲トークン2体を召喚し、その後、場、手札、デッキにある自分のユニットに挑発と聖なる盾を与える；手札をゲッツマンゲームデザインで埋め、マナを2再充填する；ランダムな修練場カード3枚を手札に加え、コストは(1)になり、マナを2獲得する；マナを4獲得し、2枚引く；場に残るランダムな修練場カード3枚を召喚する；ランダムなレディアント修練場カード2枚を手札に加え、コストは(1)になり、マナを1獲得する；急襲トークン3体を召喚し、このゲーム中、自分のユニットは急襲と貫通を持つ；修練場ゴーレム1体を召喚する；このゲーム中、自分の各ターン開始時にランダムなレディアント混沌の呼び声1枚を手札に加える；ランダムな混沌の呼び声1枚を使う。"
   traininggrounds-039-1:
     from: "a37b2d8a-b82d49ca"
     name: "修練場ゴーレム"
@@ -5767,8 +5767,8 @@ cards:
   stinkyscapeplus-079:
     from: "cdd107a3-a3306326"
     name: "果てなき海の一瞥"
-    base: "自分のデッキとすべての場のカードを除外する。自分は疲労ダメージを受けない。{count}ターン後、ゲームに勝利する。"
-    radiant: "自分のデッキとすべての場のカードを除外する。自分のヒーローは装甲を{armor}得る。自分は疲労ダメージを受けない。{count}ターン後、ゲームに勝利する。"
+    base: "自分のデッキと、両方の場のすべてのカードを除外する。自分は疲労ダメージを受けない。{count}ターン後、ゲームに勝利する。"
+    radiant: "自分のデッキと、両方の場のすべてのカードを除外する。自分のヒーローは装甲を{armor}得る。自分は疲労ダメージを受けない。{count}ターン後、ゲームに勝利する。"
   stinkyscapeplus-080:
     from: "8984178e-a2b36805"
     name: "後戻りなし"
@@ -5880,7 +5880,7 @@ cards:
     radiant: "ランダムなペア1組を、手札の両端に1枚ずつ加える：iKwzkiとShockwave447、シャディリスとxxFreshJack、またはタイラントとシヴァ1。隣り合ったとき、両方ともレディアントになり、コストは({setCost})になる。"
   stinkyscapeplus-099:
     from: "5fe74b45-9764ec9f"
-    name: "大口の新兵"
+    name: "大物の新兵"
     base: "自分のデッキから最もコストの高い、場に残るカード{draw}枚を引き、それらを超大型にする。"
     radiant: "自分のデッキから最もコストの高い、場に残るカード{draw}枚を引き、それらを超大型かつレディアントにする。"
   stinkyscapeplus-100:
@@ -5977,7 +5977,7 @@ cards:
     radiant: "急襲、飛行、遠距離、貫通\nダメージを与えた対象に火傷を与える。\n雄叫び：オーバーロード({mana})。"
   stinkyscapeplus-118:
     from: "4a7af5fb-a38e1ff7"
-    name: "反影"
+    name: "擬本影"
     base: "リリース 1、急襲、飛行、遠距離\nダメージを与えた対象に火傷を与える。"
     radiant: "リリース 1、急襲、飛行、遠距離、貫通\nダメージを与えた対象に火傷を与える。"
   stinkyscapeplus-119:
@@ -6045,8 +6045,8 @@ cards:
   stinkyscapeplus-130:
     from: "2bf51043-6c591490"
     name: "指数再構築機"
-    base: "風化 3\nターン開始時：王笏、反影、クワッド、セイ、ヴェラのうちランダムな1枚を手札に加える。それはリリースのコストを持たない。"
-    radiant: "風化 5\nターン開始時：王笏、反影、クワッド、セイ、ヴェラのうちランダムなレディアントカード1枚を手札に加える。それはリリースのコストを持たない。"
+    base: "風化 3\nターン開始時：王笏、擬本影、クワッド、セイ、ヴェラのうちランダムな1枚を手札に加える。それはリリースのコストを持たない。"
+    radiant: "風化 5\nターン開始時：王笏、擬本影、クワッド、セイ、ヴェラのうちランダムなレディアントカード1枚を手札に加える。それはリリースのコストを持たない。"
   stinkyscapeplus-131:
     from: "75d32cc2-28c21229"
     name: "テトレーション再構築機"
@@ -6055,13 +6055,13 @@ cards:
   stinkyscapeplus-132:
     from: "1ece6637-a1e8a89b"
     name: "大クリップ理論II"
-    base: "ランダムに1つ：α（短剣、メイス、要塞、王笏、君臨）またはβ（閃光、地平線、天頂、反影、日食）。\n最初の1枚を手札に加える。自分がそれぞれを初めてプレイしたとき、次の1枚を手札に加える。"
-    radiant: "選択：α（短剣、メイス、要塞、王笏、君臨）またはβ（閃光、地平線、天頂、反影、日食）。\n最初の1枚をレディアントで手札に加える。自分がそれぞれを初めてプレイしたとき、次の1枚をレディアントで手札に加える。"
+    base: "ランダムに1つ：α（短剣、メイス、要塞、王笏、君臨）またはβ（閃光、地平線、天頂、擬本影、日食）。\n最初の1枚を手札に加える。自分がそれぞれを初めてプレイしたとき、次の1枚を手札に加える。"
+    radiant: "選択：α（短剣、メイス、要塞、王笏、君臨）またはβ（閃光、地平線、天頂、擬本影、日食）。\n最初の1枚をレディアントで手札に加える。自分がそれぞれを初めてプレイしたとき、次の1枚をレディアントで手札に加える。"
   stinkyscapeplus-133:
     from: "fceb585a-0833cd11"
     name: "大クリップ理論III"
-    base: "短剣閃光1枚を手札に加える。自分が短剣閃光、メイス地平線、要塞天頂、王笏反影をそれぞれ初めてプレイしたとき、君臨日食まで、次の1枚を手札に加える。"
-    radiant: "レディアント短剣閃光1枚を手札に加える。自分が短剣閃光、メイス地平線、要塞天頂、王笏反影をそれぞれ初めてプレイしたとき、君臨日食まで、次の1枚をレディアントで手札に加える。"
+    base: "短剣閃光1枚を手札に加える。自分が短剣閃光、メイス地平線、要塞天頂、王笏擬本影をそれぞれ初めてプレイしたとき、君臨日食まで、次の1枚を手札に加える。"
+    radiant: "レディアント短剣閃光1枚を手札に加える。自分が短剣閃光、メイス地平線、要塞天頂、王笏擬本影をそれぞれ初めてプレイしたとき、君臨日食まで、次の1枚をレディアントで手札に加える。"
   stinkyscapeplus-133-1:
     from: "9c5276d5-f80f08b5"
     name: "短剣閃光"
@@ -6079,7 +6079,7 @@ cards:
     radiant: "急襲、飛行、遠距離、貫通、装甲 6\nダメージを与えた対象に火傷を与える。\n雄叫び：オーバーロード({mana})。"
   stinkyscapeplus-133-4:
     from: "2b610f4b-51198162"
-    name: "王笏反影"
+    name: "王笏擬本影"
     base: "リリース 1、急襲、疾風、飛行、遠距離、装甲 3\nダメージを与えた対象に火傷を与える。"
     radiant: "リリース 1、急襲、疾風、飛行、遠距離、貫通、装甲 6\nダメージを与えた対象に火傷を与える。"
   stinkyscapeplus-133-5:
@@ -6105,13 +6105,13 @@ cards:
   stinkyscapeplus-137:
     from: "aaf03903-1c2432b5"
     name: "完璧なペア"
-    base: "ランダムなペア1組を手札に加える：王笏と君臨、反影と日食、クワッドとオクト、セイとオームラ、またはヴェラとコルヴス。"
-    radiant: "ランダムなレディアントのペア1組を手札に加える：王笏と君臨、反影と日食、クワッドとオクト、セイとオームラ、またはヴェラとコルヴス。"
+    base: "ランダムなペア1組を手札に加える：王笏と君臨、擬本影と日食、クワッドとオクト、セイとオームラ、またはヴェラとコルヴス。"
+    radiant: "ランダムなレディアントのペア1組を手札に加える：王笏と君臨、擬本影と日食、クワッドとオクト、セイとオームラ、またはヴェラとコルヴス。"
   stinkyscapeplus-138:
     from: "7f6b4e0e-b2ecf4dc"
     name: "デルタの定義"
-    base: "王笏、反影、クワッド、セイ、ヴェラのうちランダムなカード{automa}枚を手札に加える。\n超盛り(+2)：それらはリリースのコストを持たない。"
-    radiant: "王笏、反影、クワッド、セイ、ヴェラのうちランダムなレディアントカード{automa}枚を手札に加える。\n超盛り(+2)：それらはリリースのコストを持たない。"
+    base: "王笏、擬本影、クワッド、セイ、ヴェラのうちランダムなカード{automa}枚を手札に加える。\n超盛り(+2)：それらはリリースのコストを持たない。"
+    radiant: "王笏、擬本影、クワッド、セイ、ヴェラのうちランダムなレディアントカード{automa}枚を手札に加える。\n超盛り(+2)：それらはリリースのコストを持たない。"
   stinkyscapeplus-139:
     from: "4b1baa69-4d728331"
     name: "オメガ作戦"
@@ -6120,8 +6120,8 @@ cards:
   stinkyscapeplus-140:
     from: "ae903cbc-d0d24540"
     name: "オートマ再統合計画"
-    base: "短剣、メイス、要塞、王笏、君臨、閃光、地平線、天頂、反影、日食、クローラー、トクソピッド、クワッド、オクト、セイ、オームラ、ヴェラ、コルヴスのうち1体を発見する。それに宇宙船のパーツを与える。"
-    radiant: "短剣、メイス、要塞、王笏、君臨、閃光、地平線、天頂、反影、日食、クローラー、トクソピッド、クワッド、オクト、セイ、オームラ、ヴェラ、コルヴスのうちレディアントの1体を発見する。それに宇宙船のパーツを与える。"
+    base: "短剣、メイス、要塞、王笏、君臨、閃光、地平線、天頂、擬本影、日食、クローラー、トクソピッド、クワッド、オクト、セイ、オームラ、ヴェラ、コルヴスのうち1体を発見する。それに宇宙船のパーツを与える。"
+    radiant: "短剣、メイス、要塞、王笏、君臨、閃光、地平線、天頂、擬本影、日食、クローラー、トクソピッド、クワッド、オクト、セイ、オームラ、ヴェラ、コルヴスのうちレディアントの1体を発見する。それに宇宙船のパーツを与える。"
   stinkyscapeplus-141:
     from: "856620ab-5f3ad18c"
     name: "臭う1倍エンジニア"
@@ -6135,8 +6135,8 @@ cards:
   stinkyscapeplus-142-1:
     from: "f2b6b70b-74c0c61a"
     name: "マインダストリアルゴーレム"
-    base: "急襲、遠距離\nこのカードが攻撃した後、攻撃できないランダムなマインダストリアルカード1枚を召喚する。"
-    radiant: "急襲、遠距離\nこのカードが攻撃した後、攻撃できないランダムなレディアントのマインダストリアルカード1枚を召喚する。"
+    base: "急襲、遠距離\nこのカードが攻撃した後、ランダムなマインダストリアルカード1枚を召喚し、攻撃不可を与える。"
+    radiant: "急襲、遠距離\nこのカードが攻撃した後、ランダムなレディアントのマインダストリアルカード1枚を召喚し、攻撃不可を与える。"
   stinkyscapeplus-142-2:
     from: "64be667f-bd0423df"
     name: "群れゴーレム"
@@ -6372,7 +6372,7 @@ cards:
     radiant: "飛行、遠距離\n発進まで休眠し、手動では発進できない。レディアントスターピース組立機mk3、レディアント宇宙機雷、レディアントエネルギーブースター、レディアントシールドブースターを内蔵する。"
   stinkyscapeplus-t-terminus-starship-dusk-tender:
     from: "435c5e92-85264e36"
-    name: "黄昏の給仕船"
+    name: "黄昏の整備船"
     base: "飛行、遠距離\n発進まで休眠し、手動では発進できない。現実安定装置、徹甲弾、毒気の弾薬、船体修復機mk2を内蔵する。"
     radiant: "飛行、遠距離\n発進まで休眠し、手動では発進できない。レディアント現実安定装置、レディアント徹甲弾、レディアント毒気の弾薬、レディアント船体修復機mk2を内蔵する。"
   stinkyscapeplus-t-terminus-starship-cinder-barge:
@@ -6523,8 +6523,8 @@ cards:
   felinorsvshumans-016-1:
     from: "55272879-4dae1cc1"
     name: "トラバーチンの山"
-    base: "捨てた時に使用：次のターン、マナを{mana}獲得する。クレジットを{credits}獲得し、生けるトラバーチン1体を召喚する。"
-    radiant: "捨てた時に使用：次のターン、マナを{mana}獲得する。クレジットを{credits}獲得し、レディアント生けるトラバーチン1体を召喚する。"
+    base: "捨てた時に使用：次の自分のターン、マナを{mana}獲得する。クレジットを{credits}獲得し、生けるトラバーチン1体を召喚する。"
+    radiant: "捨てた時に使用：次の自分のターン、マナを{mana}獲得する。クレジットを{credits}獲得し、レディアント生けるトラバーチン1体を召喚する。"
   felinorsvshumans-016-2:
     from: "620fc62c-4f17154c"
     name: "生けるトラバーチン"
@@ -6789,7 +6789,7 @@ cards:
     radiant: "オーラ：自分の他のユニットは攻撃力+{attack}を持つ。"
   felinorsvshumans-058:
     from: "f2952db2-db32d376"
-    name: "形ある猫族の呼び声"
+    name: "形さまざまな猫族の呼び声"
     base: "横長の猫族1体、細長い猫族1体、四角い猫族1体を召喚する。"
     radiant: "レディアント横長の猫族1体、レディアント細長い猫族1体、レディアント四角い猫族1体を召喚する。"
   felinorsvshumans-059:
@@ -7409,7 +7409,7 @@ cards:
     radiant: "{turns}ターン後：すべての敵ユニットを破壊する。"
   felinorsvshumans-152:
     from: "bfe24ec5-ce0b7832"
-    name: "盗作：マナ吸血"
+    name: "盗作：マナヒル"
     base: "雄叫び：相手のマナクリスタル1つを奪う。それは空の状態で自分のものになる。"
     radiant: "雄叫び：相手のマナクリスタル{crystals}個を奪う。それらは空の状態で自分のものになる。"
   felinorsvshumans-153:
@@ -7662,8 +7662,8 @@ cards:
   stinkyscapeplusplus-001:
     from: "8b285bd2-e35c950e"
     name: "スターピース組立機mk3"
-    base: "宇宙船のパーツ\n起動：敵ユニット1体を選ぶ。脆弱を持つ、武器でないランダムなコスト({cost})の宇宙船のパーツ1体を召喚し、選んだユニットを攻撃させる。"
-    radiant: "宇宙船のパーツ\n起動：敵ユニット1体を選ぶ。脆弱を持つ、武器でないランダムなコスト({cost})のレディアント宇宙船のパーツ1体を召喚し、選んだユニットを攻撃させる。"
+    base: "宇宙船のパーツ\n起動：敵ユニット1体を選ぶ。武器でないランダムなコスト({cost})の宇宙船のパーツ1体を召喚し、それに脆弱を与え、選んだユニットを攻撃させる。"
+    radiant: "宇宙船のパーツ\n起動：敵ユニット1体を選ぶ。武器でないランダムなコスト({cost})のレディアント宇宙船のパーツ1体を召喚し、それに脆弱を与え、選んだユニットを攻撃させる。"
   stinkyscapeplusplus-002:
     from: "862853f3-599e041e"
     name: "スターピース組立機mk4"
@@ -7799,27 +7799,27 @@ cards:
     radiant: "自分のターンに活性化、聖なる盾"
   stinkyscapeplusplus-027:
     from: "0736dd56-bc0113c5"
-    name: "水増し"
+    name: "詰め物"
     base: "宇宙船のパーツ"
     radiant: "宇宙船のパーツ"
   stinkyscapeplusplus-028:
     from: "182f07e5-bc0113c5"
-    name: "もっと水増し"
+    name: "もっと詰め物"
     base: "宇宙船のパーツ"
     radiant: "宇宙船のパーツ"
   stinkyscapeplusplus-029:
     from: "9b10f6db-bc0113c5"
-    name: "もっともっと水増し"
+    name: "もっともっと詰め物"
     base: "宇宙船のパーツ"
     radiant: "宇宙船のパーツ"
   stinkyscapeplusplus-030:
     from: "704189f2-bc0113c5"
-    name: "もっともっともっと水増し"
+    name: "もっともっともっと詰め物"
     base: "宇宙船のパーツ"
     radiant: "宇宙船のパーツ"
   stinkyscapeplusplus-031:
     from: "c25d9a19-bc0113c5"
-    name: "限界突破の水増し"
+    name: "限界突破の詰め物"
     base: "宇宙船のパーツ"
     radiant: "宇宙船のパーツ"
   stinkyscapeplusplus-032:
@@ -8413,8 +8413,8 @@ cards:
   vainglorious-080-5:
     from: "dd7384b5-1665339e"
     name: "メカニクス破壊mk3"
-    base: "以下の1つ（作成時にランダムで固定）：ゲームの現状とザ・ロックを守備表示で召喚し、その挑発は有効である；APIキー釣りと破滅のダイスを手札に加え、このゲーム中、無限の運を持つ；フューザトロン3000を1体召喚し、その雄叫びを再発動する；または自分の場を最も強いユニットで埋める。"
-    radiant: "選択：ゲームの現状とザ・ロックを守備表示で召喚し、その挑発は有効である；APIキー釣りと破滅のダイスを手札に加え、このゲーム中、無限の運を持つ；フューザトロン3000を1体召喚し、その雄叫びを再発動する；または自分の場を最も強いユニットで埋める。"
+    base: "以下の1つ（作成時にランダムで固定）：ゲームの現状とザ・ロックを守備表示で召喚し、その挑発は有効である；APIキー釣りと破滅のダイスを手札に加え、このゲーム中、無限の幸運を持つ；フューザトロン3000を1体召喚し、その雄叫びを再発動する；または自分の場を最も強いユニットで埋める。"
+    radiant: "選択：ゲームの現状とザ・ロックを守備表示で召喚し、その挑発は有効である；APIキー釣りと破滅のダイスを手札に加え、このゲーム中、無限の幸運を持つ；フューザトロン3000を1体召喚し、その雄叫びを再発動する；または自分の場を最も強いユニットで埋める。"
   vainglorious-080-6:
     from: "7889277d-6d643a57"
     name: "フューザトロン3000"
@@ -8572,8 +8572,8 @@ cards:
   vainglorious-099:
     from: "9d1b4aae-6eca7045"
     name: "栄光"
-    base: "ランダムなアイテム{items}枚を手札に加える。それぞれ「分解：他のアイテムのコストが({discount})下がる。」を持つ。"
-    radiant: "ランダムなレディアントアイテム{items}枚を手札に加える。それぞれ「分解：他のアイテムのコストが({discount})下がる。」を持つ。"
+    base: "ランダムなアイテム{items}枚を手札に加える。それぞれ「分解：一緒に加えた他のアイテムのコストが({discount})下がる。」を持つ。"
+    radiant: "ランダムなレディアントアイテム{items}枚を手札に加える。それぞれ「分解：一緒に加えた他のアイテムのコストが({discount})下がる。」を持つ。"
   vainglorious-100:
     from: "9b6c0baf-0b6059a8"
     name: "ストリートマジシャン"
@@ -8615,8 +8615,8 @@ cards:
   vainglorious-107:
     from: "ae44ae2d-9938f2b1"
     name: "教授のお気に入り"
-    base: "ライラの弟子。\n雄叫び：「ドロー時に使用」を持つランダムな役立つ本{books}枚をデッキに混ぜて切る。"
-    radiant: "ライラの弟子。\n雄叫び：「ドロー時に使用」を持つランダムな役立つ本{books}枚をデッキに混ぜて切る。"
+    base: "ライラの弟子。\n雄叫び：ランダムな役立つ本{books}枚に「ドロー時に使用」を与え、デッキに混ぜて切る。"
+    radiant: "ライラの弟子。\n雄叫び：ランダムな役立つ本{books}枚に「ドロー時に使用」を与え、デッキに混ぜて切る。"
   vainglorious-108:
     from: "4b324c66-5a611c75"
     name: "ウォートレッド"
@@ -8878,28 +8878,28 @@ cards:
   vainglorious-155:
     from: "f127777d-2edf32a0"
     name: "コモンの痕跡"
-    base: "ターン終了時：このカードを、プレイされるまでこのテキストを保つランダムなコモンカード1枚に変身させる。"
-    radiant: "ターン終了時：このカードを、プレイされるまでこのテキストを保つランダムなレディアントコモンカード1枚に変身させる。"
+    base: "ターン終了時：このカードをランダムなコモンカード1枚に変身させる。そのカードは、プレイされるまでこのテキストを保つ。"
+    radiant: "ターン終了時：このカードをランダムなレディアントコモンカード1枚に変身させる。そのカードは、プレイされるまでこのテキストを保つ。"
   vainglorious-156:
     from: "e4f4daf4-80189824"
     name: "レアの痕跡"
-    base: "ターン終了時：このカードを、プレイされるまでこのテキストを保つランダムなレアカード1枚に変身させる。"
-    radiant: "ターン終了時：このカードを、プレイされるまでこのテキストを保つランダムなレディアントレアカード1枚に変身させる。"
+    base: "ターン終了時：このカードをランダムなレアカード1枚に変身させる。そのカードは、プレイされるまでこのテキストを保つ。"
+    radiant: "ターン終了時：このカードをランダムなレディアントレアカード1枚に変身させる。そのカードは、プレイされるまでこのテキストを保つ。"
   vainglorious-157:
     from: "c43cd431-67de9478"
     name: "エピックの痕跡"
-    base: "ターン終了時：このカードを、プレイされるまでこのテキストを保つランダムなエピックカード1枚に変身させる。"
-    radiant: "ターン終了時：このカードを、プレイされるまでこのテキストを保つランダムなレディアントエピックカード1枚に変身させる。"
+    base: "ターン終了時：このカードをランダムなエピックカード1枚に変身させる。そのカードは、プレイされるまでこのテキストを保つ。"
+    radiant: "ターン終了時：このカードをランダムなレディアントエピックカード1枚に変身させる。そのカードは、プレイされるまでこのテキストを保つ。"
   vainglorious-158:
     from: "573302c3-f42482a8"
     name: "レジェンドの痕跡"
-    base: "ターン終了時：このカードを、プレイされるまでこのテキストを保つランダムなレジェンドカード1枚に変身させる。"
-    radiant: "ターン終了時：このカードを、プレイされるまでこのテキストを保つランダムなレディアントレジェンドカード1枚に変身させる。"
+    base: "ターン終了時：このカードをランダムなレジェンドカード1枚に変身させる。そのカードは、プレイされるまでこのテキストを保つ。"
+    radiant: "ターン終了時：このカードをランダムなレディアントレジェンドカード1枚に変身させる。そのカードは、プレイされるまでこのテキストを保つ。"
   vainglorious-159:
     from: "3fa3ab32-3394a98c"
     name: "ミシックの痕跡"
-    base: "ターン終了時：このカードを、プレイされるまでこのテキストを保つランダムなミシックカード1枚に変身させる。"
-    radiant: "ターン終了時：このカードを、プレイされるまでこのテキストを保つランダムなレディアントミシックカード1枚に変身させる。"
+    base: "ターン終了時：このカードをランダムなミシックカード1枚に変身させる。そのカードは、プレイされるまでこのテキストを保つ。"
+    radiant: "ターン終了時：このカードをランダムなレディアントミシックカード1枚に変身させる。そのカードは、プレイされるまでこのテキストを保つ。"
   vainglorious-160:
     from: "1e276894-5d5c235d"
     name: "一対の痕跡"
@@ -9166,8 +9166,8 @@ cards:
   vainglorious-202:
     from: "37362ecc-1943255b"
     name: "文鎮"
-    base: "耐久度 3\n自分がさらにユニットを{kills}体破壊するたび、自分の場は幸運+{lucky}を得る。\n起動：運に関わるランダムなカード1枚を手札に加える。"
-    radiant: "耐久度 4\n自分がさらにユニットを{kills}体破壊するたび、自分の場は幸運+{lucky}を得る。\n起動：運に関わるランダムなレディアントカード1枚を手札に加える。"
+    base: "耐久度 3\n自分がさらにユニットを{kills}体破壊するたび、自分は幸運+{lucky}を得る。\n起動：運に関わるランダムなカード1枚を手札に加える。"
+    radiant: "耐久度 4\n自分がさらにユニットを{kills}体破壊するたび、自分は幸運+{lucky}を得る。\n起動：運に関わるランダムなレディアントカード1枚を手札に加える。"
     previews:
       "Each time you have destroyed {kills} more Units": "自分がさらにユニットを{kills}体破壊するたび"
   vainglorious-203:
@@ -9610,8 +9610,8 @@ cards:
   infiniteassault-050:
     from: "d3a992d7-55d1215d"
     name: "バーストクロック"
-    base: "このターン、マナを{mana}獲得する。次のターン、マナを({loss})失う。"
-    radiant: "このターン、マナを{mana}獲得する。次のターン、マナを({loss})失う。"
+    base: "このターン、マナを{mana}獲得する。次の自分のターン、マナを({loss})失う。"
+    radiant: "このターン、マナを{mana}獲得する。次の自分のターン、マナを({loss})失う。"
   infiniteassault-051:
     from: "b744c89f-09612f49"
     name: "レッドライン・レーサー"
@@ -9773,7 +9773,7 @@ cards:
       "for each other friendly Unit": "自分の他のユニット1体につき"
   infiniteassault-080:
     from: "12541969-37d49539"
-    name: "ハイブのごろつき"
+    name: "ハイブの現場監督"
     base: "自分の他のユニット1体につき、攻撃力+{attack}を持つ。"
     radiant: "自分の他のユニット1体につき、攻撃力+{attack}を持つ。"
   infiniteassault-081:
@@ -10082,7 +10082,7 @@ cards:
     radiant: "隠密\nこのカードが表向きになったとき、相手の手札のランダムなカード{steals}枚を奪う。"
   infiniteassault-135:
     from: "88d02e17-eee399c4"
-    name: "マナ吸血"
+    name: "マナヒル"
     base: "雄叫び：相手のマナクリスタル1つを奪う。"
     radiant: "雄叫び：相手のマナクリスタル{crystals}つを奪う。"
   infiniteassault-136:
@@ -10702,7 +10702,7 @@ cards:
     from: "5420fde5-634292dc"
     name: "ドミノ"
     base: "断末魔：このカードの右のユニットを破壊する。"
-    radiant: "断末魔：このカードの右にいるユニットを、近い順に{units}体破壊する。"
+    radiant: "断末魔：このカードの右{units}マス以内にいるユニットをすべて破壊する。"
   puzzlebox-007:
     from: "d35ada19-30cf63bf"
     name: "仕掛け線タイル"
@@ -11362,7 +11362,7 @@ cards:
     radiant: "自在、耐久度 5\n起動2：隣接する敵ユニット1体に{damage}ダメージを与える。\n起動（耐久度 2）：敵ユニット1体の隣の空いているゾーンにダッシュする。途中にいるすべての敵ユニットに{damage}ダメージを与え、それらを凍結させる。"
   vaingloriousplus-002:
     from: "55de1a3a-a72139be"
-    name: "ボーは虚栄を知る"
+    name: "ボーはVaingloriousを知る"
     base: "雄叫び：最適なVaingloriousのカード1枚を発見する。自分にはその最適な対象が見える。"
     radiant: "雄叫び：最適なレディアントVaingloriousのカード1枚を発見する。自分にはその最適な対象が見える。"
   vaingloriousplus-003:
@@ -11587,8 +11587,8 @@ cards:
   jlorejlards-016:
     from: "7a8fa84c-803a26b1"
     name: "慎重な投資"
-    base: "{draw}枚引く。次のターン、マナを{mana}獲得する。"
-    radiant: "{draw}枚引く。次のターン、マナを{mana}獲得する。"
+    base: "{draw}枚引く。次の自分のターン、マナを{mana}獲得する。"
+    radiant: "{draw}枚引く。次の自分のターン、マナを{mana}獲得する。"
   jlorejlards-017:
     from: "3e793216-c032e494"
     name: "ISDA契約"
