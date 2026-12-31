@@ -21297,6 +21297,8 @@
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-31T20:00:38Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "53030268153",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T20:04:53Z",
