@@ -17179,6 +17179,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10585,
           10581,
           10552,
           10448
@@ -17186,11 +17187,11 @@
         "building": [],
         "ends": "2026-12-31T15:05:23Z",
         "paths": [
+          "crates/tools/README.md",
           "crates/tools/src/jlards_sim.rs",
           "crates/ai/src/jlards_play.rs",
           "crates/ai/tests/ai/jlards.rs",
           "crates/ai/README.md",
-          "crates/tools/README.md",
           "crates/scans/tests/acceptance.rs",
           "docs/ADDING_CARDS.md"
         ],
