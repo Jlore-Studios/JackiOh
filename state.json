@@ -9618,6 +9618,7 @@
           }
         ],
         "head": "84dd181b5b45150375434210c62eac845121ca23",
+        "interruptions": 1,
         "kind": "revise",
         "model": "opus",
         "provider": "claude-4",
