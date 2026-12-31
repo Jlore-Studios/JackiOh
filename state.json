@@ -49797,9 +49797,9 @@
     "what": "suggestions (battlegrounds) on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-31T20:28:07Z",
+    "at": "2026-12-31T20:35:41Z",
     "notes": [
-      "runner gate: started 2 of 11 waiting run(s) (run 53027560609 on bot/issue-10642, 19 job(s), run 53028677734 on bot/issue-10559, 42 job(s)); 8 wait for room (100 of 57 runner(s) held or promised); run 53026816272 on bot/issue-9671: it waits on nothing this account may approve; run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (110 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50517,7 +50517,7 @@
     "53034304127": "2026-12-31T20:35:13Z",
     "53034420786": "2026-12-31T20:36:04Z"
   },
-  "loop_tick": "2026-12-31T20:28:07Z",
+  "loop_tick": "2026-12-31T20:35:41Z",
   "machine_disk": {
     "issue": null,
     "reading": {
