@@ -15917,6 +15917,13 @@
     "10532": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T09:07:59Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "One crate plus a spec row: no engine rules, no AI, no cross-crate design, no migration, four files total"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
