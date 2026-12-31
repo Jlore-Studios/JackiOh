@@ -9,9 +9,10 @@ import type { PlayerView } from "@jackioh/shared";
 import { getFxSettings } from "../../fx/settings.ts";
 import { testid, type Side } from "../../game/contract.ts";
 import { damageFeel } from "../../game/damageFeel.ts";
-import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import { t, useLocale } from "../../i18n/i18n.ts";
 import { PageTitle } from "../../routes/PageTitle.tsx";
 import { Icon } from "../../icons/Icon.tsx";
+import { DamageCount } from "../DamageCount.tsx";
 import { capLine, damageLine, foeName, headline, hitWords, outcomeOf } from "../FightResult.tsx";
 import { FINALE_LEAST_MS } from "../config.ts";
 import { canMove } from "../moving.ts";
@@ -190,11 +191,7 @@ export function Finale({ fight, last, whole: atOnce, ends, onHit, onTold }: Fina
             </span>
           ))}
           <p ref={count} className="bg-count" data-counting={counted > 0 ? "true" : undefined} style={at(hit ? target : middle)}>
-            <span className="bg-heard">{t("Damage")}</span>
-            {hit && <span aria-hidden="true">−</span>}
-            <strong data-testid={bgTestid.damage} key={counted}>
-              {formatNumber(whole || hit ? damage : counted)}
-            </strong>
+            <DamageCount key={counted} count={whole || hit ? damage : counted} landed={hit} />
           </p>
           {parts.cap !== undefined && capped && !hit && (
             <p className="bg-cap" style={at(middle)}>

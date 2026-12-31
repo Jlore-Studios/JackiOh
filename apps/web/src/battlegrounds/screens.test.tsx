@@ -8,7 +8,7 @@ import type { BgCardView, BgView } from "@jackioh/run";
 
 import { formatClock } from "../game/Clock.tsx";
 import { DRAG_THRESHOLD_PX } from "../game/drag/model.ts";
-import { resetLocaleForTests } from "../i18n/i18n.ts";
+import { resetLocaleForTests, setLocaleForTests } from "../i18n/i18n.ts";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { FUSED_SHOWN_MS } from "./config.ts";
 import { bgConstants, bgContent } from "./content.ts";
@@ -1017,6 +1017,14 @@ describe("the picks over the shop", () => {
     expect(at(bgTestid.find).textContent).toContain("The others go back to your shop.");
   });
 
+  it("#9608 a find's two sentences join with no space in Traditional Chinese", () => {
+    const [others, after] = ["其餘的牌回到你的商店。", "之後還可選擇：{left}"];
+    setLocaleForTests("zh-TW", { "The others go back to your shop.": others, "Picks after this one: {left}": after });
+    const options = [card(STEVEN)];
+    show(shopView({ finds: [{ options, to: "shop" }, { options }] }));
+    expect(at(bgTestid.find).textContent).toContain("其餘的牌回到你的商店。之後還可選擇：1");
+  });
+
   it("R9260001 a find can wait while a card is played or sold, and comes back", () => {
     const found = [card(STEVEN), card(TRAINER), card("bg-tubbs")];
     const store = show(shopView({ finds: [{ options: found }, { options: [card(STEVEN)] }] }));
@@ -1224,8 +1232,12 @@ describe("augment and hero power icons", () => {
     expect(within(at(bgTestid.power)).getByText("2 left").getAttribute("aria-hidden")).toBe("true");
     cleanup();
     const round = shopView().round;
+    // #10556: the badge counts down in rounds, never naming the absolute round.
     show(withHero("bg-hero-drake-breeder", { powerRound: round + 3 }));
-    expect(at(bgTestid.power).textContent).toContain(`Round ${String(round + 3)}`);
+    expect(at(bgTestid.power).querySelector(".bg-power__left")?.textContent).toBe("In 3 rounds");
+    cleanup();
+    show(withHero("bg-hero-drake-breeder", { powerRound: round + 1 }));
+    expect(at(bgTestid.power).querySelector(".bg-power__left")?.textContent).toBe("Next round");
   });
 
   it("the next opponent's power inspects from the standings", () => {
