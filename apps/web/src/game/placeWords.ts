@@ -55,6 +55,9 @@ export function handPlace(side: PlaceSide): string {
   return side === "you" ? t("Your hand") : t("Enemy hand");
 }
 
+/** R504, R434, R10443000: an empty hand's words, shared by the duel, the result and the shop. */
+export const HAND_EMPTY_TEXT = "Hand empty";
+
 /** A zone of a board the viewer only watches, which is neither theirs nor an enemy's (R9939000). */
 export function watchedZonePlace(row: Row, lane: number): string {
   const n = { lane: formatNumber(lane) };

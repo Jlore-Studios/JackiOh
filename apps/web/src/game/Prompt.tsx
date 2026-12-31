@@ -100,6 +100,7 @@ import {
 import { CraftEditor } from "./craft/CraftEditor.tsx";
 import { closeSequence, useSequenceSecondsLeft } from "./sequenceClock.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
+import { PromptCountdown } from "./PromptCountdown.tsx";
 import { faceModelIn, liveFace, sameFaceInfo, useLiveFace } from "./faces.ts";
 import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
@@ -133,6 +134,8 @@ export type PromptProps = {
   interaction?: Interaction;
   legal?: readonly ActionBody[];
   onAction: (body: ActionBody) => void;
+  /** When the clock the open prompt is under (R79) runs out, on this tab's monotonic clock: its dialog's countdown. */
+  promptEndsAt?: number | null;
   onInteraction?: (next: Interaction) => void;
   /**
    * R4781000: where the open several-pick `target` prompt's picker registers its toggle, so a
@@ -1374,6 +1377,7 @@ function BoardOnlyPrompt(props: {
   pending: Extract<PendingView, { forYou: true }>;
   boardTestids: readonly string[];
   animating: string | undefined;
+  promptEndsAt: number | null | undefined;
 }) {
   const title = t(props.pending.prompt);
   return (
@@ -1390,6 +1394,7 @@ function BoardOnlyPrompt(props: {
         aria-modal="true"
         aria-label={title}
       >
+        <PromptCountdown endsAt={props.promptEndsAt} />
         <p className="prompt-title">{title}</p>
         <p className="prompt-board-note">{t("Tap a highlighted target on the board.")}</p>
       </div>
@@ -1491,6 +1496,8 @@ export function PromptModal(props: {
   view: PlayerView;
   /** Which route opened it: an engine prompt (`view.pending`) or a play still being built (R81). */
   source: "engine" | "play";
+  /** When the clock the open prompt is under (R79) runs out, on this tab's monotonic clock: its dialog's countdown. */
+  promptEndsAt?: number | null;
   /** A line under the count: the mulligan's word on whether the opponent has answered (R265). */
   status?: ReactNode;
   boardTestids: readonly string[];
@@ -1562,6 +1569,14 @@ export function PromptModal(props: {
   const bare = isCardLayout(picker) && !folded && !readOnly && picker.worded !== true;
   /** One tap answers: no Confirm. A pick that may answer with nothing (`min` 0) keeps Confirm for that. */
   const oneTap = isCardLayout(picker) && picker.immediate && picker.min >= 1;
+  // The mulligan (R268) and a sequence's question (R1563006) show their own countdowns.
+  const promptCountdown =
+    props.source === "engine" &&
+    !readOnly &&
+    picker.chrome !== "mulligan" &&
+    !(sequenceClock && picker.streak !== undefined && picker.sequenceChoice !== undefined) ? (
+      <PromptCountdown endsAt={props.promptEndsAt} />
+    ) : null;
   const askLabel = useAskLabel(picker);
   /** The count line's id, so the shared submit's `aria-describedby` names the words it surfaces. */
   const countId = useId();
@@ -2000,6 +2015,7 @@ export function PromptModal(props: {
           aria-modal={false}
           aria-label={askLabel}
         >
+          {promptCountdown}
           {readOnly ? (
             <PickerTitle title={picker.title} sourceDefId={picker.sourceDefId} sourceCard={picker.sourceCard} />
           ) : (
@@ -2059,6 +2075,7 @@ export function PromptModal(props: {
         // The answers, as cards or as a list, and Stop after them, walked by the arrows (R420).
         onKeyDown={picker.chrome === "answer" ? arrowFocus(ANSWER_COLUMNS) : undefined}
       >
+        {promptCountdown}
         {picker.chrome === "reward" && !bare ? (
           <p className="prompt-quest-banner" data-testid="prompt-quest-complete">
             {t(QUEST_COMPLETE)}
@@ -2302,7 +2319,7 @@ export default function Prompt(props: PromptProps) {
     if (pending.kind === "craft") {
       return (
         <MatchCardsProvider view={props.view}>
-          <CraftEditor key={pending.choiceId} pending={pending} onAction={props.onAction} />
+          <CraftEditor key={pending.choiceId} pending={pending} promptEndsAt={props.promptEndsAt} onAction={props.onAction} />
         </MatchCardsProvider>
       );
     }
@@ -2316,13 +2333,22 @@ export default function Prompt(props: PromptProps) {
             pending={pending}
             legal={props.legal ?? []}
             onAction={props.onAction}
+            promptEndsAt={props.promptEndsAt}
             {...(props.animating === undefined ? {} : { animating: props.animating })}
           />
         </MatchCardsProvider>
       );
     }
     if (isPlaguePlacementPrompt(pending)) {
-      return <BoardOnlyPrompt key={pending.choiceId} pending={pending} boardTestids={boardTestids} animating={props.animating} />;
+      return (
+        <BoardOnlyPrompt
+          key={pending.choiceId}
+          pending={pending}
+          boardTestids={boardTestids}
+          animating={props.animating}
+          promptEndsAt={props.promptEndsAt}
+        />
+      );
     }
     return (
       <MatchCardsProvider view={props.view}>
@@ -2342,6 +2368,7 @@ export default function Prompt(props: PromptProps) {
           {...(props.onCancel === undefined ? {} : { onCancel: props.onCancel })}
           readOnly={readOnly}
           sequenceClock={props.sequenceClock !== false}
+          {...(props.promptEndsAt === undefined ? {} : { promptEndsAt: props.promptEndsAt })}
           // R2739001: an engine prompt only (a play's own picker opens none of the sender's); never the
           // mulligan, whose cards the other seat is never shown a count of (R265), nor a replay's.
           onHover={pending.kind === "mulligan" || readOnly ? undefined : props.choiceHover?.emit}

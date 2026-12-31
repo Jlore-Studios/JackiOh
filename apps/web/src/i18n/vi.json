@@ -6528,6 +6528,7 @@
   "a card": "một lá",
   "you can't queue this": "bạn không thể xếp trước nước này",
   "Queued moves": "Các nước đi đã xếp trước",
+  "Queued moves didn't load. Try again": "Các nước đi đã xếp trước không tải được. Thử lại.",
   "Queued for your turn": "Đã xếp cho lượt của bạn",
   "Opponent's turn: moves you make now are queued": "Lượt của đối thủ: nước bạn đi bây giờ sẽ được xếp cho lượt của bạn",
   "Your queue is running": "Đang đi các nước đã xếp",
