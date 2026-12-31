@@ -34,6 +34,7 @@ use crate::db::store::{
     LastBoardKind, MatchActionRow, MatchRow, MatchSeat, Profile, ProfileKind, RatedGameKind, RatedReason,
     ResultRow, SeriesRow, SeriesStatus, StoreError, Tx, ladder_of_mode,
 };
+use crate::device_accounts::is_visitor;
 use crate::duos::again::sweep_duos_again_offers;
 use crate::economy::game_packs::grant_game_packs;
 use crate::economy::proficiency::proficiency_plays;
@@ -122,7 +123,7 @@ impl RatingPolicy {
 struct Written {
     row: ResultRow,
     series: Option<SeriesRow>,
-    /// What the reward hook paid each seat, by engine seat: `None` for an unpaid seat (a bot's side, no
+    /// What the reward hook paid each seat, by engine seat: `None` for an unpaid seat (a bot's side, a visitor's, no
     /// row, economy off) and for both on a repeat.
     economy: PerPlayer<Option<GameEconomy>>,
     /// R9413000: the token whose seat never connected, given its row by this write.
@@ -398,7 +399,8 @@ async fn write_once(
     // §14.8: every finished match pays Jlore and XP through the one reward hook at its mode's rates
     // (R1502000: `game_mode_of`), in this transaction, so a payout failure rolls the row back. A Conquest
     // game pays as its own result (R262); not gated on `rating_policy`, as a reaper ceiling draw is
-    // unrated yet pays (R1302002); a missing row, a voided match and a bot's side (R1454) pay nothing.
+    // unrated yet pays (R1302002); a missing row, a voided match, a bot's side (R1454) and a visitor's
+    // (R10418002) pay nothing.
     // Each seat's actions count from its own log (R1302004); nothing pays while `ECONOMY_LIVE` is off
     // (§14.12, R1302006). The hook also moves quests (§14.9, R1304001).
     let mut economy = PerPlayer::new(None, None);
@@ -411,6 +413,10 @@ async fn write_once(
         };
         let game = finished.and_then(|finished| quests_game(&input.match_id, &finished.folded));
         for seat in [seat_a, seat_b] {
+            // R10418002: a visitor has no wallet, track or quest, so nothing of the reward hook's is written.
+            if by_id.get(&seat.profile_id).is_some_and(is_visitor) {
+                continue;
+            }
             let taken = |keep: fn(&ActionBody) -> bool| {
                 let count = log
                     .iter()
@@ -643,7 +649,7 @@ pub async fn record_ceiling_draw(app: &Arc<App>, input: RecordResultInput) -> Re
 /// R1483000: whether the daily Jlore cap held back each account's pay for `match_id`, by starting seat.
 /// Read off the ledger after the write, so a fresh result, a repeat and a rebuilt actor answer alike:
 /// held back when its `game` row is below its mode's rate and its UTC day has reached
-/// `JLORE_GAMES_DAILY_CAP`. A bot's side and economy off hold nothing.
+/// `JLORE_GAMES_DAILY_CAP`. A bot's side, a visitor's (R10418002) and economy off hold nothing.
 pub async fn game_jlore_caps(app: &App, match_id: &str) -> Result<PerPlayer<bool>, ApiError> {
     let none = PerPlayer::new(false, false);
     if !app.economy_live {
@@ -668,9 +674,9 @@ pub async fn game_jlore_caps(app: &App, match_id: &str) -> Result<PerPlayer<bool
         .into_iter()
         .enumerate()
         .filter(|(_, profile_id)| {
-            !profiles
-                .iter()
-                .any(|profile| profile.id == **profile_id && profile.kind == ProfileKind::Bot)
+            !profiles.iter().any(|profile| {
+                profile.id == **profile_id && (profile.kind == ProfileKind::Bot || is_visitor(profile))
+            })
         })
         .collect();
     let ids: Vec<&str> = people.iter().map(|(_, id)| id.as_str()).collect();

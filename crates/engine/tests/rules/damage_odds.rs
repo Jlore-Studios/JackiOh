@@ -1,7 +1,7 @@
 // R2521001: `damage_all`'s weighted roll, `odds` and `lucky` (Stinkyscape #53, #57, #61 Flak). With `odds`,
 // each target rolls its own amount just before its hit, units in `cardsInScope` order then heroes; Lucky X
 // rolls X more times, keeping the highest (§6.1). Without `odds` nothing is drawn. R3559000 (S+ #35): with
-// `keywordInstead`, a Unit with the keyword takes the stated amount, drawing nothing. Ids `odds-`, 252100 on.
+// `keywordInstead`, a Unit with the keyword takes the stated amount, drawing nothing.
 
 use std::collections::BTreeSet;
 
@@ -34,15 +34,15 @@ const RADIANT_LUCKY: i32 = 1;
 const PLAIN_AMOUNT: i32 = 2;
 const SEEDS: usize = 60;
 
-/// A 0/4 Activating a random 1 to 3 damage to each enemy (60%, 30%, 10%, lowest first); Radiant: Lucky 1.
+/// A 0/4 Activating a random 1 to 3 damage to each enemy (60%, 30%, 10%); Radiant: Lucky 1.
 const FLAK: &str = "odds-flak";
-/// A 0/40 with no text: nothing here kills it, so every sweep hits it.
+/// A textless 0/40: nothing here kills it.
 const WALL: &str = "odds-wall";
 /// A 1/1 with no text, to draw.
 const PLAIN: &str = "odds-plain";
-/// A 0/40 printed with Flying: R3559000's sweep deals it the stated amount.
+/// A 0/40 with Flying: R3559000's sweep deals it the stated amount.
 const FLYER: &str = "odds-flyer";
-/// A Flying Unit's amount in R3559000's sweep, instead of a roll (Scatter's `damage2`).
+/// Scatter's stated amount, `damage2` (R3559000).
 const FLYER_AMOUNT: i32 = 8;
 
 fn card(index: u32, id: &str, stats: (i32, i32), radiant_keywords: Value) -> CardDef {
@@ -69,7 +69,7 @@ fn flying_card(index: u32, id: &str, stats: (i32, i32)) -> CardDef {
     def
 }
 
-/// The flak's Activate as a card script writes it: odds and Lucky stated.
+/// The flak's Activate as a card script writes it.
 fn volley() -> ActivationDecl {
     ActivationDecl {
         id: "volley".to_string(),
@@ -121,7 +121,7 @@ fn register_odds_fixtures() {
     register_scripts(scripts);
 }
 
-/// p1's turn 9: the flak (Radiant or not) against two walls, cards to draw, no turn ending itself (R345).
+/// p1's turn 9: the flak against two walls, cards to draw, no turn ending itself (R345).
 fn board(seed: &str, radiant: bool) -> Scenario {
     register_odds_fixtures();
     let mut s = scenario(json!({
@@ -150,7 +150,7 @@ fn read_roll(rng: &mut Rng) -> i32 {
     }
 }
 
-/// The flak's foreseen hits on `s` (p2's walls by lane, then hero; Lucky `lucky`) and the cursor after.
+/// The flak's foreseen hits (p2's walls by lane, then hero) and the cursor after.
 fn foreseen(s: &Scenario, lucky: i32) -> (Vec<(String, i32)>, u32) {
     let mut targets: Vec<String> = (1..=UNIT_ZONES)
         .filter_map(|lane| s.unit(P2, lane))
@@ -165,7 +165,7 @@ fn foreseen(s: &Scenario, lucky: i32) -> (Vec<(String, i32)>, u32) {
     (hits, rng.cursor())
 }
 
-/// Activates the flak on `s`, holding each hit to `foreseen`; the hits.
+/// Activates the flak, holding each hit to `foreseen`.
 fn volley_as_foreseen(s: &mut Scenario, lucky: i32) -> Vec<(String, i32)> {
     let (expected, cursor) = foreseen(s, lucky);
     let health = s.state().players[P2].hero.health;
@@ -297,7 +297,7 @@ mod r2521001_lucky_rolls_each_target_again {
             let mut lucky = board(&seed, true);
             plain.activate(FLAK, json!({}));
             lucky.activate(FLAK, json!({}));
-            // Both share the first target's first roll; the lucky one keeps the higher.
+            // Same first roll; the lucky one keeps the higher.
             let (plain_first, lucky_first) = (
                 damage_hits(plain.last_events())[0].1,
                 damage_hits(lucky.last_events())[0].1,
@@ -364,7 +364,7 @@ mod r2521001_without_odds_nothing_changes {
 mod r3559000_a_keyword_takes_its_own_amount {
     use super::*;
 
-    /// S+ #35's sweep: each enemy and the hero roll over `ODDS`; a Flying Unit takes `FLYER_AMOUNT` instead.
+    /// S+ #35's sweep: enemies roll over `ODDS`; a Flying Unit takes `FLYER_AMOUNT`.
     fn scatter(with_odds: bool) -> Effect {
         let mut args = json!({
             "amount": PLAIN_AMOUNT,

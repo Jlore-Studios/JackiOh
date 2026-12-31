@@ -1,4 +1,4 @@
-// `/battlegrounds/stats` (#9263), with a stubbed server: the tabs, sorting, filters, a patch's switch, few games and none,
+// Battlegrounds' statistics (#9263), opened at their old address, which `/stats` answers (R10561000), with a stubbed server: the tabs, sorting, filters, a patch's switch, few games and none,
 // signed out, and the Yours tab.
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -139,8 +139,8 @@ describe("the statistics", () => {
     expect(names()).toEqual([heroes[OTHER]?.name, heroes[HERO]?.name, heroes[RARE]?.name]);
     expect(cells(HERO)).toEqual(["4.26", "55%", "12%", "26%", "1,234"]);
     expect(cells(OTHER)).toEqual(["3.50", "55%", "12%", "—", "90"]);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Battlegrounds statistics");
-    expect(document.title).toBe("Battlegrounds statistics · JackiOh");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Statistics");
+    expect(document.title).toBe("Statistics · JackiOh");
   });
 
   it("R9263001 a row with too few games says so and gives its games alone", async () => {
@@ -169,7 +169,7 @@ describe("the statistics", () => {
     fireEvent.click(button);
     expect(screen.getByRole("columnheader", { name: "Games" })).toHaveAttribute("aria-sort", "ascending");
     expect(names()).toEqual([heroes[RARE]?.name, heroes[OTHER]?.name, heroes[HERO]?.name]);
-    expect(address()).toBe("/battlegrounds/stats?sort=games&dir=asc");
+    expect(address()).toBe("/stats?game=battlegrounds&sort=games&dir=asc");
   });
 
   it("R9263002 one read answers every tab, filter and sort of a patch, and another patch is one more", async () => {
@@ -198,7 +198,7 @@ describe("the statistics", () => {
       fireEvent.click(screen.getByTestId(bgTestid.statsClear));
     }
     expect(names()).toHaveLength(2);
-    expect(address()).toBe("/battlegrounds/stats?tab=units");
+    expect(address()).toBe("/stats?game=battlegrounds&tab=units");
   });
 
   it("a card and an augment open what they do", async () => {
@@ -252,7 +252,7 @@ describe("the statistics", () => {
   it("an old link's patch opens the newest", async () => {
     const server = open("?patch=v0.1.0", { answer: ({ path, query }) => (path === STATS && query.get("patch") === "v0.1.0" ? refusal(400, "bad_request", "no such patch") : undefined) });
     await found(bgTestid.statsTable);
-    expect(address()).toBe("/battlegrounds/stats");
+    expect(address()).toBe("/stats?game=battlegrounds");
     expect(server.to("GET", STATS)).toHaveLength(2);
   });
 

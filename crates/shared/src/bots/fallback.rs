@@ -5,10 +5,11 @@
 //! What waits a fallback time only so that a bot passes for a person (R1453) is the hidden switch's
 //! (`BotSeat.hidden`): a host that labels its bots pairs a ticket with one at once.
 //!
-//! A ranked ticket of any mode that has waited past its fallback time pairs with the free bot on
+//! A ticket of any mode that has waited past its fallback time pairs with the free bot on
 //! schedule closest in rating, never faced in the last `BOT_RECENT_OPPONENTS` games. Above every bot,
 //! only a grinder within `MAX_FAIR_GAP` pairs (R1555000). A Conquest bot must hold a trio for this
-//! catalog (R641000). While top bots grind and the queue is empty, the sweep kicks off a match
+//! catalog (R641000). A visitor's ticket, which has no rating to be near, gets the lowest-rated bot
+//! instead (`choose_easiest_bot`, R10418001). While top bots grind and the queue is empty, the sweep kicks off a match
 //! between two bots (`choose_bot_pair`, `bot_matches`, `bot_match_gap_passed`).
 
 use indexmap::{IndexMap, IndexSet};
@@ -118,9 +119,31 @@ pub fn on_schedule(bot: &impl BotRecord, hour: i32) -> bool {
     (hour - bot.active_from_hour()).rem_euclid(BOT_HOURS_PER_DAY) < scheduled_hours(bot)
 }
 
-/// R1453: the bot the ticket pairs with, or none: on schedule, free, not recent, holding legal decks for
-/// `catalog_version` (R1454, R641000, R1705001), closest in rating. Above every bot, only a grinder within
-/// `MAX_FAIR_GAP` pairs (R1555000). R2778000: ratings are the ticket's ladder's.
+/// R1453: whether `bot` may be a `mode` ticket's opponent, its rating aside: in the pool, on schedule, free, not
+/// recent, and holding what the mode plays for `catalog_version` (R1454, R641000, R1705001).
+fn may_oppose(
+    bot: &impl BotRecord,
+    mode: BotMode,
+    recent: &[String],
+    busy: &IndexSet<String>,
+    hour: i32,
+    catalog_version: &str,
+) -> bool {
+    bot.retired_at().is_none()
+        && on_schedule(bot, hour)
+        && bot.in_match_id().is_none()
+        && !busy.contains(bot.profile_id())
+        && !recent.iter().any(|id| id == bot.profile_id())
+        && match mode {
+            BotMode::Bo1 => holds_decks(bot, catalog_version),
+            BotMode::Bo3 => holds_trio(bot, catalog_version),
+            // Neither mode brings a deck.
+            BotMode::Random | BotMode::Jlards => true,
+        }
+}
+
+/// R1453: the bot the ticket pairs with, or none: of those that [`may_oppose`] it, the closest in rating. Above
+/// every bot, only a grinder within `MAX_FAIR_GAP` pairs (R1555000). R2778000: ratings are the ticket's ladder's.
 pub fn choose_bot<'a, B: BotRecord>(
     ticket: &impl TicketRecord,
     bots: &'a [B],
@@ -130,28 +153,42 @@ pub fn choose_bot<'a, B: BotRecord>(
     catalog_version: &str,
 ) -> Option<&'a B> {
     let ladder = ticket.mode().ladder();
-    let pool: Vec<&B> = bots.iter().filter(|bot| bot.retired_at().is_none()).collect();
-    let above_every_bot = pool.iter().all(|bot| ticket.rating() > bot.rating_for(ladder));
-    pool.into_iter()
+    let above_every_bot = bots
+        .iter()
+        .filter(|bot| bot.retired_at().is_none())
+        .all(|bot| ticket.rating() > bot.rating_for(ladder));
+    bots.iter()
         .filter(|bot| {
             !above_every_bot
                 || (bot.grinding() && ticket.rating() - bot.rating_for(ladder) <= MAX_FAIR_GAP as f64)
         })
-        .filter(|bot| on_schedule(*bot, hour))
-        .filter(|bot| bot.in_match_id().is_none() && !busy.contains(bot.profile_id()))
-        .filter(|bot| !recent.iter().any(|id| id == bot.profile_id()))
-        .filter(|bot| match ticket.mode() {
-            BotMode::Bo1 => holds_decks(*bot, catalog_version),
-            BotMode::Bo3 => holds_trio(*bot, catalog_version),
-            // Neither mode brings a deck.
-            BotMode::Random | BotMode::Jlards => true,
-        })
+        .filter(|bot| may_oppose(*bot, ticket.mode(), recent, busy, hour, catalog_version))
         .min_by(|a, b| {
             let gap_a = (a.rating_for(ladder) - ticket.rating()).abs();
             let gap_b = (b.rating_for(ladder) - ticket.rating()).abs();
             gap_a
                 .partial_cmp(&gap_b)
                 .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| a.profile_id().cmp(b.profile_id()))
+        })
+}
+
+/// R10418001: the bot a visitor's ticket pairs with, or none: of those that [`may_oppose`] it, the lowest rated on
+/// the mode's ladder. The ticket's own rating is never read.
+pub fn choose_easiest_bot<'a, B: BotRecord>(
+    ticket: &impl TicketRecord,
+    bots: &'a [B],
+    recent: &[String],
+    busy: &IndexSet<String>,
+    hour: i32,
+    catalog_version: &str,
+) -> Option<&'a B> {
+    let ladder = ticket.mode().ladder();
+    bots.iter()
+        .filter(|bot| may_oppose(*bot, ticket.mode(), recent, busy, hour, catalog_version))
+        .min_by(|a, b| {
+            a.rating_for(ladder)
+                .total_cmp(&b.rating_for(ladder))
                 .then_with(|| a.profile_id().cmp(b.profile_id()))
         })
 }

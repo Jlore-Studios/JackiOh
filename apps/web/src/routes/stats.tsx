@@ -1168,11 +1168,11 @@ function CollectingNote({
 }
 
 /** R3838000: the page below its Show card text, which the Almanac shares: every face prints its words while it is pressed. */
-export default function StatsRoute(): ReactElement {
+export default function StatsRoute({ games }: { games?: ReactNode }): ReactElement {
   const cardText = useCardText();
   return (
     <CardTextFaces shown={cardText.shown}>
-      <StatsPage cardText={cardText} />
+      <StatsPage cardText={cardText} games={games} />
     </CardTextFaces>
   );
 }
@@ -1190,7 +1190,7 @@ function DrillDownCompetence({ cardId }: { cardId: string }): ReactElement {
   );
 }
 
-function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
+function StatsPage({ cardText, games }: { cardText: CardText; games: ReactNode }): ReactElement {
   const locale = useLocale();
   const initialParams = useMemo(() => new URLSearchParams(window.location.search), []);
   // R7324000: the server's `isDev` (rule 7); until it is known the address keeps a dev's settings.
@@ -2460,6 +2460,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             <CardTextButton shown={cardText.shown} onToggle={cardText.toggle} />
           </BackLink>
         </header>
+        {games}
 
         {/* R4678000: the Experimental tab reads no patch: one line names what it shows in the patch bar's place */}
         {experimental && (

@@ -2,8 +2,8 @@
 //! arrives upgraded. Setup, not an action: a fold, a summary and a Glitch reset deal the same marks; a game
 //! without any stores nothing and hashes as before.
 //!
-//! Fixtures: the vanilla decks `fx-1`… and `fx-21`…, Units with every Buff row open. `create_game` panics on
-//! a bad mark (caught by `refusal`); `validate_setup` answers `Result`.
+//! Fixtures: vanilla decks `fx-1`… and `fx-21`…, Units with every Buff row open. `create_game` panics on a
+//! bad mark (caught by `refusal`); `validate_setup` returns a `Result`.
 
 use jackioh_engine::effects::{TuneDirection, tune_once};
 use jackioh_engine::resolve::{HookOptions, make_context};
@@ -53,13 +53,11 @@ fn on_p2(list: Vec<DeckMark>) -> Marks {
     }
 }
 
-/// Every card in `player`'s hand and library.
 fn hand_and_library(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
     side.hand.iter().chain(side.library.iter()).collect()
 }
 
-/// A panic's message, or `None` when `run` returned.
 fn refusal(run: impl FnOnce()) -> Option<String> {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)) {
         Ok(()) => None,
@@ -73,7 +71,7 @@ fn refusal(run: impl FnOnce()) -> Option<String> {
     }
 }
 
-/// Why setup refuses `opts`, per `validate_setup` and `create_game`'s panic, which must agree.
+/// Why setup refuses `opts`: `validate_setup` and `create_game`'s panic must agree.
 fn refused(opts: &CreateGameOptions) -> String {
     let checked = validate_setup(opts, registered_catalog(), SetupKind::New)
         .expect_err("validate_setup refuses the marks")
@@ -86,7 +84,7 @@ fn refused(opts: &CreateGameOptions) -> String {
     checked
 }
 
-/// A full random-policy game (§10.7) from `created`, as a fold must reproduce it.
+/// A full random-policy game (§10.7) from `created`, for a fold to reproduce.
 fn play_from(seed: &str, created: &GameState) -> (GameState, Vec<Action>) {
     let mut state = begin_game(created).state;
     let mut policy = Rng::new(&format!("deck-marks-policy-{seed}"), 0);
@@ -138,7 +136,7 @@ fn r2702000_b1_a_radiant_mark_deals_that_card_radiant_in_the_library() {
 
 #[test]
 fn r2702000_b1_marked_cards_stay_radiant_once_drawn_into_the_hand() {
-    // B1: all of p1's list marked Radiant: p1's opening hand is all Radiant, none of p2's unmarked cards.
+    // B1: with all of p1's list marked Radiant, p1's opening hand is Radiant, none of p2's cards.
     let marks = on_p1(
         (0..DECK_SIZE as usize)
             .map(|index| mark(index, true, 0))
@@ -153,7 +151,7 @@ fn r2702000_b1_marked_cards_stay_radiant_once_drawn_into_the_hand() {
 
 #[test]
 fn r2702000_b2_upgrades_are_that_many_buffs_drawn_from_the_games_rng() {
-    // B2: `upgrades: 3` is three setup Buffs off the game's rng: the card three `tune_once` Upgrades make.
+    // B2: `upgrades: 3` is three setup Buffs off the game's rng, as three `tune_once` Upgrades make.
     let opts = options("dm-b2", Some(on_p1(vec![mark(0, false, 3)])));
     let marked = create_game(&opts);
 
@@ -259,7 +257,7 @@ fn r2702000_a_glitch_reset_deals_the_marked_cards_again() {
 
 #[test]
 fn r2702000_b3_no_marks_store_nothing_and_hash_as_before() {
-    // B3: no marks, an empty record or an empty seat list: nothing stored or drawn, the unmarked game's hash.
+    // B3: no marks, an empty record or an empty seat list store and draw nothing: the unmarked game's hash.
     let games: Vec<GameState> = [None, Some(PerPlayerOpt::default()), Some(on_p1(vec![]))]
         .into_iter()
         .map(|marks| create_game(&options("dm-b3", marks)))
@@ -278,7 +276,7 @@ fn r2702000_b3_no_marks_store_nothing_and_hash_as_before() {
 
 #[test]
 fn r2702000_b4_a_mark_past_its_seats_deck_refuses_create_game_with_a_reason() {
-    // B4: index DECK_SIZE is one past p2's list's last card: setup refuses it, saying why.
+    // B4: index DECK_SIZE is one past p2's last card: setup refuses it, saying why.
     let opts = options("dm-b4", Some(on_p2(vec![mark(DECK_SIZE as usize, false, 1)])));
     let reason = refused(&opts);
     assert!(

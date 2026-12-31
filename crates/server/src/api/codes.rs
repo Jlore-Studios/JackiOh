@@ -37,7 +37,7 @@ const ALREADY_ACTIVE_MESSAGE: &str = "This account is already active.";
 const BANNED_MESSAGE: &str = "this account is banned";
 const EMAIL_UNVERIFIED_MESSAGE: &str = "Verify your email address before redeeming an invite code.";
 // R757000, R757001: the account owes the age screen or the terms box.
-const CONSENT_OWED_MESSAGE: &str = "Finish setting up your account first.";
+pub(crate) const CONSENT_OWED_MESSAGE: &str = "Finish setting up your account first.";
 
 struct Limits {
     redeem_per_profile_per_hour: i64,

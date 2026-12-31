@@ -2,6 +2,6 @@
 import type { ActionBody } from "./ActionBody";
 
 /**
- * A seat's action in its own duel, a pass to its teammate, or a concede (B11).
+ * A seat's action in its duel, a pass to its teammate, or a concede (B11).
  */
 export type DuosActionBody = { "kind": "duel", body: ActionBody, } | { "kind": "pass", instanceId: string, } | { "kind": "concede" };

@@ -1,0 +1,187 @@
+"""R4319000: a Jlards screen side's games and shop cards into the `games` and `cards` tables."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from jackioh_records import jlards_screen_min_decided, load_jlards
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+JLARDS_SMALL = FIXTURES / "jlards-small.json"
+
+
+def jlards_row(game=0, seed="jlards:0", a_seat="p1", winner="p1", reason="hero-death", actions=82):
+    """One `gameRows` entry, as `jlards-sim --json` writes it."""
+    return {
+        "game": game,
+        "seed": seed,
+        "aSeat": a_seat,
+        "winner": winner,
+        "reason": reason,
+        "actions": actions,
+    }
+
+
+def jlards_card(id="jlorejlards-003", kind="resource"):
+    """One report `cards` entry, as `jlards-sim --json` writes it."""
+    return {
+        "id": id,
+        "name": "Gold",
+        "kind": kind,
+        "offered": 12,
+        "bought": 34,
+        "radiant": 12,
+        "boughtBy": {"won": 9.0, "of": 18.0},
+        "inWinners": 0.75,
+        "alone": {"won": 2.0, "of": 4.0},
+        "firstTurn": 4.388888888888889,
+        "played": 3.0294117647058822,
+    }
+
+
+def jlards_report(rows, cards=(), **fields):
+    """A whole `jlards-sim --json` document over `rows`, with the report's own figures as given."""
+    report = {
+        "games": len(rows),
+        "seconds": 1.0,
+        "gamesAMinute": 60.0,
+        "gameRows": list(rows),
+        "a": {"won": 0.0, "of": float(len(rows))},
+        "playerOne": {"won": 0.0, "of": float(len(rows))},
+        "draws": 0,
+        "turnsEach": 14.0,
+        "turnsTenths": [],
+        "reasons": {},
+        "purchases": {"resource": 0.0, "valor": 0.0, "draft": 0.0, "prophet": 0.0},
+        "finalValor": 0.0,
+        "cards": list(cards),
+        "turns": [],
+        "decks": [],
+        "nodes": 0.0,
+        "mostNodes": 0,
+        "decisions": 0,
+        "faults": 0,
+    }
+    report.update(fields)
+    return report
+
+
+def write_report(path, report):
+    path.write_text(json.dumps(report), encoding="utf-8")
+    return path
+
+
+def test_load_jlards_holds_games_to_the_reports_own_numbers():
+    report = json.loads(JLARDS_SMALL.read_text(encoding="utf-8"))
+    screen = load_jlards(JLARDS_SMALL)
+    games = screen.games
+
+    assert len(games) == report["games"] == len(report["gameRows"])
+    assert list(games["seed"]) == [row["seed"] for row in report["gameRows"]]
+    assert list(games["a_seat"]) == [row["aSeat"] for row in report["gameRows"]]
+    # Per-game scores sum to policy a's own share, as `jlards-compare` scores them.
+    assert games["score"].sum() == pytest.approx(report["a"]["won"])
+    assert float(len(games)) == pytest.approx(report["a"]["of"])
+    assert int((games["winner"] == "draw").sum()) == report["draws"]
+    reasons = games.groupby("reason").size().to_dict()
+    assert reasons == report["reasons"]
+    winners = games.groupby("winner").size().to_dict()
+    assert sum(winners.values()) == report["games"]
+    # The joined report figures are the report's own numbers.
+    assert (games["turns_each"] == report["turnsEach"]).all()
+    assert (games["final_valor"] == report["finalValor"]).all()
+    assert (games["nodes"] == report["nodes"]).all()
+    assert (games["faults"] == report["faults"]).all()
+    for kind, purchases in report["purchases"].items():
+        assert (games[f"purchases_{kind}"] == purchases).all()
+    # One row per report card row, with the report's own figures.
+    assert len(screen.cards) == len(report["cards"])
+    assert list(screen.cards["id"]) == [card["id"] for card in report["cards"]]
+    first = screen.cards.iloc[0]
+    expected = report["cards"][0]
+    assert first["name"] == expected["name"]
+    assert first["kind"] == expected["kind"]
+    assert first["offered"] == expected["offered"]
+    assert first["bought"] == expected["bought"]
+    assert first["bought_by_won"] == expected["boughtBy"]["won"]
+    assert first["bought_by_of"] == expected["boughtBy"]["of"]
+    assert first["in_winners"] == expected["inWinners"]
+
+
+def test_load_jlards_scores_a_win_a_draw_and_anything_else_like_jlards_compare(tmp_path):
+    path = write_report(
+        tmp_path / "scores.json",
+        jlards_report(
+            [
+                jlards_row(0, "jlards:0", "p1", "p1"),
+                jlards_row(1, "jlards:1", "p1", "p2"),
+                jlards_row(2, "jlards:2", "p2", "p2"),
+                jlards_row(3, "jlards:3", "p1", "draw", reason="turn-cap"),
+                jlards_row(4, "jlards:4", "p1", "unfinished", reason="unfinished", actions=12),
+            ]
+        ),
+    )
+    scores = load_jlards(path).games.set_index("seed")["score"]
+    assert scores["jlards:0"] == 1.0
+    assert scores["jlards:1"] == 0.0
+    assert scores["jlards:2"] == 1.0
+    assert scores["jlards:3"] == 0.5
+    assert scores["jlards:4"] == 0.0
+
+
+def test_load_jlards_refuses_a_seed_read_twice(tmp_path):
+    first = write_report(tmp_path / "first.json", jlards_report([jlards_row(0, "jlards:0")]))
+    second = write_report(tmp_path / "second.json", jlards_report([jlards_row(0, "jlards:0")], faults=1))
+    with pytest.raises(ValueError) as raised:
+        load_jlards([first, second])
+    message = str(raised.value)
+    assert "game jlards:0 is also at" in message
+    assert str(first) in message and str(second) in message
+
+
+def test_load_jlards_names_the_file_and_row_it_cannot_read(tmp_path):
+    rows = [jlards_row(0, "jlards:0"), {"game": 1, "seed": "jlards:1", "winner": "p1", "reason": "hero-death", "actions": 10}]
+    path = write_report(tmp_path / "bad.json", jlards_report(rows))
+    with pytest.raises(ValueError) as raised:
+        load_jlards(path)
+    assert f"{path}: row 2" in str(raised.value)
+    assert "aSeat" in str(raised.value)
+
+
+def test_load_jlards_names_the_json_rerun_for_what_is_not_a_report(tmp_path):
+    plain = tmp_path / "plain.txt"
+    plain.write_text("jlards:0 p1 wins\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="--json"):
+        load_jlards(plain)
+
+    one_row = tmp_path / "row.json"
+    one_row.write_text(json.dumps(jlards_row()) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="--json"):
+        load_jlards(one_row)
+
+
+def test_load_jlards_reads_a_blank_file_as_no_games(tmp_path):
+    empty = tmp_path / "empty.json"
+    empty.write_text("", encoding="utf-8")
+    screen = load_jlards(empty)
+    assert screen.games.empty
+    assert screen.cards.empty
+
+
+def test_load_jlards_refuses_an_unknown_purchase_kind(tmp_path):
+    path = write_report(
+        tmp_path / "kinds.json",
+        jlards_report([jlards_row()], purchases={"resource": 1.0, "mana": 2.0}),
+    )
+    with pytest.raises(ValueError, match="unknown kind"):
+        load_jlards(path)
+
+
+def test_the_jlards_screen_floor_is_read_off_the_rust(tmp_path):
+    # The screen's own floor, hard-coded like the Rust's own test: below it a screen measures nothing.
+    assert jlards_screen_min_decided() == 20
+    bare = tmp_path / "arena.rs"
+    bare.write_text("pub const SOMETHING_ELSE: usize = 3;\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no SCREEN_MIN_DECIDED"):
+        jlards_screen_min_decided(bare)

@@ -1,6 +1,6 @@
 //! Recently played (R3732000, issue #3732): `GET /api/friends/recent` lists the opponents of a
-//! player's unranked games and never one the ranked queue paired, so a ladder bot stays
-//! indistinguishable from a person (R1452), nor anyone for a game a bot token drove a seat of (R8805000).
+//! player's unranked games, a ladder bot met in Casual among them, and never one the ranked queue paired, so
+//! a ladder bot stays indistinguishable from a person (R1452), nor anyone for a game a bot token drove a seat of (R8805000).
 //! Games the arena, the qualifier, the unranked queue and a challenge really start are `bot_arena.rs`'s and
 //! `bot_people.rs`'s.
 
@@ -90,14 +90,14 @@ async fn seeded(
     q!(app, matches_finish(id, ended_at));
 }
 
-/// Makes each of `who` a ladder bot (R1451).
-async fn make_bots(app: &Arc<App>, who: &[&Account]) {
+/// Makes each of `who` a profile of `kind`: a ladder bot (R1451) or a device account (R10417000).
+async fn make(app: &Arc<App>, kind: ProfileKind, who: &[&Account]) {
     let data = fake(app);
     let mut data = data.lock().await;
     for profile in
         data.tables.profiles.iter_mut().filter(|profile| who.iter().any(|bot| bot.id == profile.id))
     {
-        profile.kind = ProfileKind::Bot;
+        profile.kind = kind;
     }
 }
 
@@ -292,7 +292,7 @@ async fn r3732000_listing_reads_are_bounded_by_the_page_cap() {
 }
 
 #[tokio::test]
-async fn r3732000_a_bot_opponent_takes_no_place_in_the_cap() {
+async fn r3732000_an_ai_opponent_is_listed_and_a_device_account_takes_no_place() {
     let (app, [ada]) = app_with_accounts(["Ada"]).await;
     let games = RECENT_OPPONENTS_MAX + 5;
     assert!(
@@ -305,17 +305,19 @@ async fn r3732000_a_bot_opponent_takes_no_place_in_the_cap() {
         finished(&app, &format!("m-{n}"), &ada, &opponent, false, i64::try_from(n).expect("a small n")).await;
         opponents.push(opponent);
     }
-    // The newest three sat in unranked games as ladder bots: the list still holds the cap's worth of people.
-    let bots = 3;
-    let newest_bots: Vec<&Account> = opponents.iter().rev().take(bots).collect();
-    make_bots(&app, &newest_bots).await;
+    // The newest three were device accounts: the list still holds the cap's worth of the others. The next was a
+    // ladder bot, met in Casual, and its absence would tell (R1452).
+    let devices = 3;
+    let newest: Vec<&Account> = opponents.iter().rev().take(devices + 1).collect();
+    make(&app, ProfileKind::Device, &newest[..devices]).await;
+    make(&app, ProfileKind::Bot, &newest[devices..]).await;
 
     let list = recent(&app, &ada).await;
 
     let expected: Vec<String> = opponents
         .iter()
         .rev()
-        .skip(bots)
+        .skip(devices)
         .take(RECENT_OPPONENTS_MAX)
         .map(|opponent| opponent.id.clone())
         .collect();
@@ -324,22 +326,22 @@ async fn r3732000_a_bot_opponent_takes_no_place_in_the_cap() {
 }
 
 #[tokio::test]
-async fn r3732000_pages_past_a_page_of_bots_and_ends_at_the_last_page_short_of_the_cap() {
+async fn r3732000_pages_past_a_page_of_device_accounts_and_ends_at_the_last_page_short_of_the_cap() {
     let (app, [ada, older, oldest]) = app_with_accounts(["Ada", "Old", "Eld"]).await;
     finished(&app, "m-oldest", &ada, &oldest, false, 0).await;
     finished(&app, "m-older", &older, &ada, false, 1).await;
-    // A whole page of unranked games, all newer than the people's, against more bots than the cap.
-    let mut bots: Vec<Account> = Vec::new();
+    // A whole page of unranked games, all newer than the people's, against more device accounts than the cap.
+    let mut devices: Vec<Account> = Vec::new();
     for n in 0..=RECENT_OPPONENTS_MAX {
-        let bot = account(&app, u32::try_from(n + 10).expect("a small id"), &format!("Bot{n}")).await;
-        bots.push(bot);
+        let device = account(&app, u32::try_from(n + 10).expect("a small id"), &format!("Dev{n}")).await;
+        devices.push(device);
     }
     for n in 0..RECENT_OPPONENTS_SCAN {
-        let bot = &bots[usize::try_from(n).expect("a small n") % bots.len()];
-        finished(&app, &format!("m-bot-{n}"), &ada, bot, false, 10 + n).await;
+        let device = &devices[usize::try_from(n).expect("a small n") % devices.len()];
+        finished(&app, &format!("m-device-{n}"), &ada, device, false, 10 + n).await;
     }
-    let bot_refs: Vec<&Account> = bots.iter().collect();
-    make_bots(&app, &bot_refs).await;
+    let device_refs: Vec<&Account> = devices.iter().collect();
+    make(&app, ProfileKind::Device, &device_refs).await;
 
     let list = recent(&app, &ada).await;
 

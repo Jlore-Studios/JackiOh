@@ -16,6 +16,7 @@ import { CARD_TABLES, drawnName, listSeparator, loadCardTables, readerDef, reade
 import { faceModel } from "../cards/model.ts";
 import * as countWords from "../game/countWords.ts";
 import { DEFAULT_FILTER, matchesFilter } from "../game/deckbuilder/filters.ts";
+import { MODE_TEXT, RADIANT_MODE_TEXT } from "../game/modeText.ts";
 import { rankCaption } from "../rank/rank.ts";
 import {
   LOCALES,
@@ -35,7 +36,7 @@ import { loadLanguage } from "./languages.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
-/** The made-up language's own tag, a hidden one. */
+/** The made-up language's own tag: a real one's, whose place its words take here. */
 const TAG: Locale = "pt-BR";
 
 const SENTENCES: Dictionary = {
@@ -527,10 +528,12 @@ function faceTexts(cards: Readonly<Record<string, FrenchCard>>): Array<[string, 
 type TrCards = {
   readonly sentences: Readonly<Record<string, string>>;
   readonly terms: Readonly<Record<string, unknown>>;
-  readonly cards: Readonly<Record<string, { readonly name?: string }>>;
+  readonly cards: Readonly<Record<string, TrCard>>;
 };
 
-/** Every Turkish string the two files hold: the interface, the card sentences, the terms and the card names. */
+type TrCard = { readonly name?: string; readonly base?: string; readonly radiant?: string; readonly previews?: Readonly<Record<string, string>> };
+
+/** Every Turkish string the two files hold: the interface, the card sentences, the terms and the cards. */
 function turkishStrings(): string[] {
   const found: string[] = [];
   const take = (value: unknown): void => {
@@ -542,17 +545,38 @@ function turkishStrings(): string[] {
   const cards = trCards as unknown as TrCards;
   take(cards.sentences);
   take(cards.terms);
-  for (const entry of Object.values(cards.cards)) take(entry.name);
+  take(cards.cards);
   return found;
 }
+
+/** Every card face the Turkish file translates, its English first: [id and face, English, Turkish]. */
+function turkishFaces(): [where: string, english: string, turkish: string][] {
+  return Object.entries((trCards as unknown as TrCards).cards).flatMap(([id, entry]) =>
+    (["base", "radiant"] as const).flatMap((face): [string, string, string][] => {
+      const own = entry[face];
+      return own === undefined ? [] : [[`${id} ${face}`, card(id)[face].text, own]];
+    }),
+  );
+}
+
+/** Names the interface's file words another way: there the same English is a word of its own, not the card. */
+const TURKISH_OTHER_SENSES: ReadonlySet<string> = new Set([
+  "Second Wind", // the hero's breath, in a sentence's small letters
+  "Burn", // the counter, Yanık; the card is a verb
+  "Clockwork", // a card back, in a sentence's small letters
+  "Undo", // a button, in a sentence's small letters
+]);
+
+/** The faces that write one of the English's numbers as a word, and why. */
+const TURKISH_NUMBER_WORDS: ReadonlySet<string> = new Set([]);
 
 /**
  * A placeholder with an ending or a question particle hung on it. Turkish endings change with the filled-in
  * word, so nothing that changes may follow `}`, not even past a closing quote: `{name}'yi`, `"{name}"yi`,
- * `{name} mı`, `{name} da`. A capital stays allowed (`{damage}X`).
+ * `{name} mı`, `{name} da`, nor past the bracket of a cost, `({mana})'e`. A capital stays allowed (`{damage}X`).
  */
 function hangsEnding(text: string): boolean {
-  return /}(?:"|“|”)?('|’|[a-zçğıöşü])/.test(text) || /}(?:"|“|”)? (mı|mi|mu|mü|de|da)(?![a-zçğıöşü])/.test(text);
+  return /}\)?(?:"|“|”)?('|’|[a-zçğıöşü])/.test(text) || /}\)?(?:"|“|”)? (mı|mi|mu|mü|de|da)(?![a-zçğıöşü])/.test(text);
 }
 
 /** The interface lines whose `{name}` is a player, the only ones that may call it "oyuncu". */
@@ -575,9 +599,45 @@ const TURKISH_WORDS: readonly { readonly english: RegExp; readonly says: RegExp;
   { english: /\bpity\b/i, says: /garanti/i },
   { english: /\b[Cc]hallenge/, says: /meydan oku/i },
   { english: /\bpermanents?\b/, says: /kalıcı kart/i },
-  { english: /\bheads\b/, says: /tura/ },
-  { english: /\btails\b/, says: /yazı/ },
+  { english: /\bheads\b/, says: /tura/i },
+  { english: /\btails\b/, says: /yazı/i },
+  { english: /\bbusted\b/i, says: /[Çç]ığrından çıkmış|ÇIĞRINDAN ÇIKMIŞ/ },
+  { english: /\bGauntlet\b/, says: /Arena/ }, // lanes shut in to fight, never the glove (eldiven)
+  { english: /\bCreated\b(?! by)/, says: /Yaratılan/, never: /Yaratılmış/ }, // the tag, not "Created by {name}"
+  { english: /\bPareto Optimal\b/, says: /Pareto Optimal/ },
+  { english: /\bAyy tokens?\b/, says: /Ayy Jetonu/, never: /\} Jeton/ }, // the Tiny Asteroids beside it are no Tokens
+  { english: /\bthen its hero\b/, says: /tarafındaki kahraman/ }, // a bare "kahramanına" is the reader's own
+  // A bare "its" goes to the nearest noun, so what is this card's own says so (#10311's review).
+  { english: /\b(?:Death|End of turn|Start of turn): (?:Deal damage equal to|Double) (?:\{[^}]*\} )?its Attack\b/, says: /[Bb]u(?:nun| kartın) saldırısı/ },
+  { english: /\bSet its Attack to\b/, says: /[Bb]u kartın saldırısını/ },
+  { english: /(?:^|\n|\. )Costs \(\{discount\}\) less (?:for each|if)\b/, says: /[Bb]u kartın bedeli/ },
+  { english: /\bWhen you gain a non-mana resource, it costs\b/, says: /bu kartın bedeli/ },
+  { english: /\bcosts? \(\{\w+\}\) and (?:is|becomes) Radiant\b/, says: /Işıltılı hâle gelir/ }, // the card, not its cost
+  { english: /\bFreeze this\b/, says: /\bbu kartı dondur/i },
+  { english: /\bFuse\b[^.]* into this\b/, says: /(?:bu kartla|bununla) birleş/, never: /[Bb]u karta/ },
+  // A label inside a sentence is in quotes, or it says when to act: "at the end of the turn, trigger your effects".
+  { english: /\bEnd of turn (?:effects?|card)\b/, says: /“Tur sonunda”/, never: /(?<!“)Tur (?:başında|sonunda) (?:etki|ve|veya)/ },
+  { english: /\bAI plays .*\beach of your turns\b/, says: /Senin her turunu/ }, // else "its turn", the AI's own
+  { english: /\ball your Felinors\b/, says: /senin tüm Felinor kartların/ },
+  { english: /\byour (?:Drones \+|future Scanning Probes)/, says: /kendi Drone Birimlerin|senin sonraki Tarama Sondası/ },
+  { english: /\bInfuse this with none\b/, says: /ne kadar can aşılanacağını seç: hiç/, never: /[Hh]içbiri/ }, // it needs a negative verb
+  { english: /\bPlace \{smokes\b[^.]* on either side\b/, says: /her birini istediğin tarafa/ }, // each picks its own side, R9663034
 ];
+
+/** Names whose last vowel is said another way than it is written, so their endings follow the sound. */
+const TURKISH_SAID_OTHERWISE: ReadonlySet<string> = new Set([
+  "Allen", "API", "Claude", "Drone", "fender", "Gary", "iPad", "Jlore", "Joracle", "Max", "Rager", "Wagtoggle",
+]);
+
+/** The endings after an apostrophe whose vowel is not of its word's kind (a, ı, o, u or e, i, ö, ü): `Gemisi'nı`. */
+function clashingEndings(text: string): string[] {
+  return [...text.matchAll(/(?<![A-Za-zÇĞİÖŞÜçğıöşü])([A-Za-zÇĞİÖŞÜçğıöşü]+)['’]([a-zçğıöşü]+)/g)].flatMap(([whole, word = "", ending = ""]) => {
+    const last = word.toLocaleLowerCase("tr").match(/[aıoueiöü](?=[^aıoueiöü]*$)/)?.[0];
+    const first = ending.match(/[aıoueiöü]/)?.[0];
+    if (last === undefined || first === undefined || TURKISH_SAID_OTHERWISE.has(word)) return [];
+    return "aıou".includes(last) === "aıou".includes(first) ? [] : [whole];
+  });
+}
 
 /** The numbers written out in a sentence, its placeholders left out. */
 function writtenNumbers(text: string): string[] {
@@ -590,7 +650,10 @@ describe("R9596000 Turkish", () => {
     expect(hangsEnding("\u201c{name}\u201d'yi")).toBe(true);
     expect(hangsEnding("{name} m\u0131")).toBe(true);
     expect(hangsEnding("{name} da")).toBe(true);
+    expect(hangsEnding("({mana})'e")).toBe(true);
+    expect(hangsEnding("({mana}) da")).toBe(true);
     expect(hangsEnding("{damage}X")).toBe(false);
+    expect(hangsEnding("({mana}) bedelli")).toBe(false);
     expect(hangsEnding("{name} kart\u0131n\u0131")).toBe(false);
     const bad = turkishStrings().filter(hangsEnding);
     expect(bad).toEqual([]);
@@ -636,7 +699,8 @@ describe("R9596000 Turkish", () => {
 
   it("R9596000 Turkish keeps one word for each thing", () => {
     for (const { english, says, never } of TURKISH_WORDS) {
-      const lines = pairs().filter(([key]) => english.test(key));
+      const faces = turkishFaces().map(([, text, own]): [string, string] => [text, own]);
+      const lines = [...pairs(), ...faces].filter(([key]) => english.test(key));
       expect(lines.length, String(english)).toBeGreaterThan(0);
       const wrong = lines.filter(([, turkish]) => !says.test(turkish) || never?.test(turkish) === true);
       expect(wrong.filter(([key]) => key !== "A battle cry"), String(english)).toEqual([]);
@@ -650,6 +714,144 @@ describe("R9596000 Turkish", () => {
       return !/Best of 1|1st place/.test(english) && writtenNumbers(english).some((number) => !kept.includes(number));
     });
     expect(wrong).toEqual([]);
+  });
+
+  it("R9596000 Turkish endings after an apostrophe agree with their word", () => {
+    expect(clashingEndings("Drone Savaş Gemisi'nı çağır")).toEqual(["Gemisi'nı"]);
+    expect(clashingEndings("Drone Savaş Gemisi'ni çağır, Drone'u ve Baku'nun")).toEqual([]);
+    expect(turkishStrings().flatMap(clashingEndings)).toEqual([]);
+  });
+
+  it("R9596000 Turkish cards keep every number the English writes", () => {
+    const faces = turkishFaces();
+    expect(faces.length).toBeGreaterThan(3000);
+    const lost = faces.filter(([where, english, turkish]) => {
+      const kept = writtenNumbers(turkish);
+      return !TURKISH_NUMBER_WORDS.has(where) && writtenNumbers(english).some((number) => !kept.includes(number));
+    });
+    expect(lost).toEqual([]);
+  });
+
+  it("R9596000 Turkish gives a card one name in both its files", () => {
+    const named = Object.entries((trCards as unknown as TrCards).cards).filter(([id]) => card(id).name in (trInterface as Dictionary));
+    expect(named.length).toBeGreaterThan(100);
+    const wrong = named
+      .filter(([id]) => !TURKISH_OTHER_SENSES.has(card(id).name))
+      .filter(([id, entry]) => (trInterface as Dictionary)[card(id).name] !== entry.name)
+      .map(([id, entry]) => [id, entry.name, (trInterface as Dictionary)[card(id).name]]);
+    expect(wrong).toEqual([]);
+  });
+});
+
+/** A language's two files, read from the disk: its sentences, and its cards' words. */
+interface LanguageFiles {
+  readonly sentences: Dictionary;
+  readonly cards: {
+    readonly cards: Readonly<Record<string, { readonly base?: string; readonly radiant?: string }>>;
+    readonly sentences?: Readonly<Record<string, string>>;
+  };
+}
+const languageFiles = (tag: string): LanguageFiles => ({
+  sentences: JSON.parse(readFileSync(join(HERE, `${tag}.json`), "utf8")) as Dictionary,
+  cards: JSON.parse(readFileSync(join(HERE, `../../../../crates/cards/languages/${tag}.json`), "utf8")) as LanguageFiles["cards"],
+});
+const CARD_LANGUAGES = readdirSync(join(HERE, "../../../../crates/cards/languages"))
+  .filter((file) => file.endsWith(".json"))
+  .map((file) => file.slice(0, -".json".length));
+
+/** The labels `text` prints as names: each opens a line, or is one of a list that opens with ": " and holds labels alone. */
+function namedOptions(text: string, labels: readonly string[]): string[] {
+  const listed = text.split("\n").flatMap((line) => {
+    const items = (/: ([^.:]+)\./.exec(line)?.[1] ?? "").split(/, or |, | or /);
+    return items.length > 1 && items.every((item) => labels.includes(item)) ? items : [];
+  });
+  return labels.filter((label) => listed.includes(label) || text.split("\n").some((line) => line.startsWith(`${label}: `)));
+}
+
+/** Each option a card prints by one name and the menu (`Prompt.tsx`'s `t(option.label)`) by another. */
+function optionsNamedTwice({ sentences, cards }: LanguageFiles): string[] {
+  const out: string[] = [];
+  for (const [id, options] of Object.entries(MODE_TEXT)) {
+    const labels = [...Object.values(options), ...Object.values(RADIANT_MODE_TEXT[id] ?? {})].map(({ label }) => label);
+    for (const face of ["base", "radiant"] as const) {
+      const own = cards.cards[id]?.[face];
+      if (own === undefined) continue;
+      for (const label of namedOptions(card(id)[face].text, [...new Set(labels)])) {
+        const said = sentences[label];
+        // As many times as the English prints it, so that a name kept on one line only is found too.
+        const count = (text: string, name: string): number => text.split(name).length - 1;
+        if (typeof said === "string" && count(own, said) < count(card(id)[face].text, label)) out.push(`${id} ${face}: ${label} is ${said} in the menu`);
+      }
+    }
+  }
+  return out;
+}
+
+describe("R9596000 a card and the menu name an option alike", () => {
+  it("R9596000 every option a card names reads the same in the menu, in every language", () => {
+    expect(CARD_LANGUAGES).toContain("pt-BR");
+    for (const tag of CARD_LANGUAGES) expect(optionsNamedTwice(languageFiles(tag)), tag).toEqual([]);
+  });
+
+  it("R9596000 the check finds a second name, on an option's line and in a list", () => {
+    const files = languageFiles("pt-BR");
+    const other = (label: string): string[] => optionsNamedTwice({ ...files, sentences: { ...files.sentences, [label]: "Outro nome" } });
+    expect(other("Payday Loan")).toEqual(["vainglorious-190 base: Payday Loan is Outro nome in the menu", "vainglorious-190 radiant: Payday Loan is Outro nome in the menu"]);
+    expect(other("Military")).toEqual(["classicplus-040 base: Military is Outro nome in the menu", "classicplus-040 radiant: Military is Outro nome in the menu"]);
+  });
+});
+
+/** Portuguese's words for English that has one meaning, each a slip its review found (#10340). */
+const PORTUGUESE_WORDS: readonly { readonly english: RegExp; readonly says: RegExp }[] = [
+  // A cost waived when either condition holds, never "sem … ou sem …", which charges it when either fails.
+  { english: /\bunless\b/i, says: /a não ser|a menos que|salvo/i },
+  // A lasting loss of maximum mana, not of this turn's mana.
+  { english: /\bmax -\d/, says: /máxim/ },
+  // A pool of damage over many hits, not a cap on the first one.
+  { english: /\bfirst (?:\d+|\{\w+\}) damage\b/, says: /os primeiros/i },
+  // "Ampliada" is Embiggened.
+  { english: /\bBOOST/, says: /IMPULSION/ },
+  // The log's change to a Unit's stats, not the stats it ends with.
+  { english: /^\{target\} got /, says: /recebeu/ },
+  // How long an effect lasts: "neste combate" says only when it happens.
+  { english: /\bfor this combat\b/, says: /até o fim deste combate/ },
+  // A first time for each Unit, not one for all of them at once.
+  { english: /\bfirst time each of your Units\b/, says: /^Para cada uma das suas Unidades, na primeira vez/m },
+];
+
+/** The lines, English beside Portuguese, that say one of `PORTUGUESE_WORDS` in other words. */
+function portugueseSlips(lines: readonly (readonly [english: string, own: string])[]): string[] {
+  return PORTUGUESE_WORDS.flatMap(({ english, says }) => lines.filter(([key, own]) => english.test(key) && !says.test(own)).map(([, own]) => own));
+}
+
+describe("R9596000 Portuguese", () => {
+  it("R9596000 Portuguese keeps a condition, a pool, a maximum, a change and a duration as the English has them", () => {
+    const { sentences, cards } = languageFiles("pt-BR");
+    const lines: (readonly [string, string])[] = [
+      ...Object.entries(sentences).flatMap(([english, own]) => (typeof own === "string" ? [own] : Object.values(own)).map((form) => [english, form] as const)),
+      ...Object.entries(cards.sentences ?? {}),
+      ...Object.entries(cards.cards).flatMap(([id, own]) =>
+        (["base", "radiant"] as const).flatMap((face) => {
+          const text = own[face];
+          return text === undefined ? [] : [[card(id)[face].text, text] as const];
+        }),
+      ),
+    ];
+    for (const { english } of PORTUGUESE_WORDS) expect(lines.some(([key]) => english.test(key)), String(english)).toBe(true);
+    expect(portugueseSlips(lines)).toEqual([]);
+  });
+
+  it("R9596000 the check finds each slip", () => {
+    const slips: (readonly [string, string])[] = [
+      ["Costs ({steepCost}) unless made or {launches} launched.", "Custa ({steepCost}) sem ser criada ou sem {launches} decolagens."],
+      ["{mana} mana, max -1 a turn", "{mana} de mana, -1 por turno"],
+      ["The first 5 damage is prevented.", "O primeiro dano é evitado, até 5."],
+      ["They BOOST your Units", "AMPLIAM suas Unidades"],
+      ["{target} got {attack}/{health}", "{target} ficou com {attack}/{health}"],
+      ["Steal the enemy Unit with the highest Attack for this combat.", "Roube a Unidade inimiga com o maior Ataque neste combate."],
+      ["The first time each of your Units would fall below half its Health", "Na primeira vez que um dano for deixar cada uma das suas Unidades abaixo da metade da Vida"],
+    ];
+    expect(portugueseSlips(slips)).toEqual(slips.map(([, own]) => own));
   });
 });
 

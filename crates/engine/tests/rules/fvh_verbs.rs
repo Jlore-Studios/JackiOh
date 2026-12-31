@@ -3,8 +3,7 @@
 //! beneath (R5238003), enchanted shuffles (R5238004), recruit by set (R5238005), a replaced hand lacking the
 //! card's own def (R5238006), named library discard (R5238007), one Unit's Allure (R5238008), death watcher
 //! (R5238009), cheaper Transform (R5238010), Woozy gained (R5238011), forced attack on an ally (R5238012),
-//! returning swap (R5238013). `install` registers each test's catalog: (0) fillers, then its cards; ids
-//! `fvhv-…`.
+//! returning swap (R5238013). Each test `install`s its catalog of `fvhv-…` ids.
 
 use jackioh_engine::effects;
 use jackioh_engine::prelude::*;
@@ -15,23 +14,16 @@ use jackioh_engine::testkit::*;
 const FILLER: &str = "fvhv-filler-0";
 /// A vanilla Unit that plays for (0).
 const PAWN: &str = "stand-in (0) 1/1";
-/// A sturdier vanilla Unit for the field.
 const WALL: &str = "stand-in (0) 1/5";
-/// A script-less (0) Spell the verbs move.
 const KEEPSAKE: &str = "fvhv-keepsake";
 
-/// The added cards' Temporary count.
 const TEMPORARY_COUNT: i32 = 2;
-/// Copies per shuffle.
 const SHUFFLED: i32 = 2;
-/// The Woozy a gain adds.
 const WOOZY_GAIN: i32 = 3;
-/// The death watcher step's damage to the enemy hero.
 const WATCH_DAMAGE: i32 = 1;
 /// The bolt's hit, enough for any fixture Unit.
 const BOLT_DAMAGE: i32 = 10;
 
-/// A Core Common fixture of `set`, Radiant face as base.
 fn def_in(
     set: &str,
     id: &str,
@@ -70,7 +62,7 @@ fn spell(id: &str, index: u32) -> CardDef {
     def_in("Core", id, index, "Spell", 0, None, Vec::new())
 }
 
-/// This thread's catalog: `DECK_SIZE` script-less (0) Spells, then `cards` on both faces.
+/// This thread's catalog: `DECK_SIZE` fillers, then `cards` on both faces.
 fn install(cards: Vec<(CardDef, Script)>) {
     let mut catalog: CardDefs = IndexMap::new();
     for n in 0..DECK_SIZE {
@@ -92,7 +84,6 @@ fn install(cards: Vec<(CardDef, Script)>) {
     register_scripts(scripts);
 }
 
-/// p1's turn 9 main phase; sides as given, fillers to draw.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     let mut p1 = p1;
     let mut p2 = p2;
@@ -116,7 +107,6 @@ fn hero_health(s: &Scenario, player: PlayerId) -> i32 {
     s.state().players[player].hero.health
 }
 
-/// `player`'s `def_id` ids in `hand`, `library` or `graveyard`.
 fn pile_of(s: &Scenario, player: PlayerId, zone: &str, def_id: &str) -> Vec<String> {
     s.pile(player, zone)
         .into_iter()
@@ -129,7 +119,6 @@ fn hand_holds(s: &Scenario, player: PlayerId, id: &str) -> bool {
     s.hand(player).iter().any(|card| card.id == id)
 }
 
-/// A play's chosen instance ids, in order.
 fn chosen_ids(ctx: &EffectContext<'_>) -> Vec<String> {
     ctx.targets
         .iter()
@@ -140,7 +129,6 @@ fn chosen_ids(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// A Spell whose Cry is `effect`, fresh each play.
 fn cast(effect: impl Fn() -> Effect + Send + Sync + 'static) -> Script {
     Script {
         cry: Some(hook(move |_ctx| vec![effect()])),
@@ -148,7 +136,6 @@ fn cast(effect: impl Fn() -> Effect + Send + Sync + 'static) -> Script {
     }
 }
 
-/// A Spell aimed at `count` Units of either side, Cry built from its picks.
 fn aimed(count: i32, effect: impl Fn(&EffectContext<'_>) -> Effect + Send + Sync + 'static) -> Script {
     Script {
         targets: vec![TargetDecl::target(
@@ -161,7 +148,6 @@ fn aimed(count: i32, effect: impl Fn(&EffectContext<'_>) -> Effect + Send + Sync
     }
 }
 
-/// Two ordered picks as a play's targets.
 fn two_picks(first: &str, second: &str) -> Value {
     json!({ "targets": [pick::id(first)[0], pick::id(second)[0]] })
 }
@@ -271,7 +257,6 @@ mod r5238001_secret_grant {
         )]
     }
 
-    /// `viewer`'s shown keywords on the Unit `id`, either side.
     fn shown(s: &Scenario, viewer: PlayerId, id: &str) -> Vec<KeywordKind> {
         let view = view_for(s.state(), viewer);
         let unit = must(
@@ -337,7 +322,6 @@ mod r5238002_plays_on_either_side {
         )]
     }
 
-    /// p1 plays hand card `id` into `side`'s unit zone in `lane`.
     fn play_onto<'a>(s: &'a mut Scenario, id: &str, side: PlayerId, lane: i32) -> &'a mut Scenario {
         let mut body: ActionBody = json_as(json!({ "type": "play", "instanceId": id }));
         if let ActionBody::Play { zone, .. } = &mut body {
@@ -350,7 +334,6 @@ mod r5238002_plays_on_either_side {
         s.act(body, P1, "a play onto a chosen side")
     }
 
-    /// Each offered play's zone side.
     fn sides_offered(s: &Scenario, id: &str) -> Vec<Option<PlayerId>> {
         s.plays_of(id)
             .into_iter()
@@ -438,7 +421,7 @@ mod r5238003_crush_beneath_only {
         ]
     }
 
-    /// p1's `LANE` pile: a vanilla Unit under `top`; ends p1's turn, returning (beneath, top).
+    /// p1's `LANE` pile, a vanilla Unit under `top`, after p1's turn ends: (beneath, top).
     fn crushed(seed: &str, top: &str) -> (Scenario, String, String) {
         install(cards());
         let mut s = board(
@@ -664,7 +647,6 @@ mod r5238007_discard_named_library_cards {
     use super::*;
 
     const MARKED: &str = "fvhv-marked";
-    /// Discards p1's library cards of MARKED by id.
     const DISCARD_MARKED: &str = "fvhv-discard-marked";
     /// Names p1's hand cards of MARKED instead.
     const DISCARD_HAND_IDS: &str = "fvhv-discard-hand-ids";
@@ -778,7 +760,6 @@ mod r5238008_allure_unit {
         ]
     }
 
-    /// p1 plays `allure` (`targets` as given), then to p1's next turn start.
     fn allured(seed: &str, allure: &str, targets: impl Fn(&Scenario) -> Value) -> (Scenario, String, String) {
         install(cards());
         let mut s = board(
@@ -833,7 +814,7 @@ mod r5238009_watch_deaths {
     const WATCH_NAMED: &str = "fvhv-watch-named-deaths";
     const BOLT: &str = "fvhv-bolt";
     const DIED_STEP: &str = "died";
-    /// The step's damage when it is given the dead card's definition.
+    /// The step's damage when given the dead card's definition.
     const NAMED_DAMAGE: i32 = 3;
 
     fn cards() -> Vec<(CardDef, Script)> {
@@ -877,7 +858,7 @@ mod r5238009_watch_deaths {
     }
 
     /// The damage a watch placed with `data` deals at a Human token's death: `NAMED_DAMAGE` when its step is
-    /// given the token's definition, `WATCH_DAMAGE` when given none.
+    /// given the token's definition, else `WATCH_DAMAGE`.
     fn damage_at_a_token_s_death(seed: &str, data: Option<IndexMap<String, Value>>) -> i32 {
         let mut token = unit(HUMAN_TOKEN, 523_893, 0, (1, 1), vec![Tag::Human]);
         token.token = true;
@@ -1011,7 +992,6 @@ mod r5238010_cheaper_transform {
         ]
     }
 
-    /// p1 plays `stepper` at p2's lane-1 `from` Unit; the def there after.
     fn stepped(seed: &str, stepper: &str, from: &str) -> String {
         install(cards());
         let mut s = board(seed, json!({ "hand": [stepper] }), json!({ "field": [from] }));
@@ -1112,9 +1092,7 @@ mod r5238012_forced_attack_on_an_ally {
 
     const FORCE_ALLY: &str = "fvhv-force-ally";
     const FORCE_PLAIN: &str = "fvhv-force-plain";
-    /// The attacker: 3/9.
     const STRIKER: &str = "stand-in (0) 3/9";
-    /// The ally it attacks: 2/9.
     const ALLY: &str = "stand-in (0) 2/9";
 
     /// "Choose two Units: the first attacks the second", `allies` when `allies`.
@@ -1184,7 +1162,7 @@ mod r5238013_swap_until_end_of_turn {
         ]
     }
 
-    /// p1 holds `swapper` and two fillers, p2 two (0) Units; p1 plays `swapper`: both sides' cards before.
+    /// p1 plays `swapper` holding two fillers, p2 two (0) Units: both sides' cards before.
     fn swapped(seed: &str, swapper: &str) -> (Scenario, Vec<String>, Vec<String>) {
         install(cards());
         let mut s = board(

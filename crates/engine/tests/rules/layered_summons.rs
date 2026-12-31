@@ -1,7 +1,6 @@
 // Layered summons (#1842): Units summoned into one unit zone as a §3.2 Stack pile, bottom first
-// (`summon_pile`, R1842000), and R1204's lethal guard in such a pile, guarding only on top (R1842001), on
-// `fixtures/layered_summons.rs` ahead of a card: Stinkyscape Drone Battleship (S07), Meltdown below and
-// the Shield on top.
+// (`summon_pile`, R1842000), and R1204's lethal guard in such a pile, guarding only on top (R1842001). For
+// Stinkyscape Drone Battleship (S07), Meltdown below and the Shield on top.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -12,7 +11,7 @@ use crate::rules::fixtures::layered_summons::{
     register_layered_fixtures, smite, trap, watcher, wipe,
 };
 
-/// `p1`'s turn 9 main phase, setups as given, plain cards to draw so no turn ends by itself (§2.5).
+/// `p1`'s turn 9 main phase, plain cards to draw so no turn ends itself (§2.5).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_layered_fixtures();
     let mut p1 = p1;

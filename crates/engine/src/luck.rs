@@ -1,5 +1,5 @@
 //! R6554000: Lucky and Unlucky cancel as +1/+1 and -1/-1 counters do (MTG CR 704.5q): the smaller comes off
-//! both, for good. Settled in order: a face printing both (`net_print`); the tuned face against itself
+//! both, for good. In order: a face printing both (`net_print`); the tuned face against itself
 //! (`Tuning.luckCancelled`, kept as tuning is, R78, R386); given keywords against each other, then the face
 //! (`givenLuckCancelled`, gone with them, R215). Pure: no rng.
 
@@ -104,7 +104,7 @@ fn with_kind_at(keywords: Vec<Keyword>, kind: KeywordKind, n: i32) -> Vec<Keywor
     out
 }
 
-/// Whether anything beside the print gives the card Lucky or Unlucky, so it may hold both.
+/// Whether anything beside the print gives the card luck, so it may hold both.
 fn may_hold_both(card: &CardInstance) -> bool {
     let luck = |kind: KeywordKind| kind == LUCKY || kind == UNLUCKY;
     let keyed = |map: Option<&IndexMap<String, i32>>| {
@@ -152,7 +152,7 @@ pub fn settle_instance(state: &GameState, card: &mut CardInstance) {
         .max(0);
     tuned.lucky += both;
     tuned.unlucky += both;
-    // What the face's own opposite took from a given keyword's share goes back to cancel below.
+    // What the face's own opposite took from a given keyword's share cancels again below.
     let back_unlucky = (given.lucky - (face_lucky - tuned.lucky)).max(0);
     given.lucky -= back_unlucky;
     given_unlucky += back_unlucky;
@@ -190,7 +190,7 @@ pub fn settle_instance(state: &GameState, card: &mut CardInstance) {
     }
 }
 
-/// Settle `card_id` wherever it is, after anything gives it Lucky or Unlucky.
+/// Settle `card_id` wherever it is, after anything gives it luck.
 pub fn settle(state: &mut GameState, card_id: &str) {
     let Some(card) = find_instance(state, card_id) else {
         return;

@@ -4,27 +4,26 @@ import type { CardType } from "./CardType";
 import type { Keyword } from "./Keyword";
 
 /**
- * A card's base or radiant form (§5). Spells have no stats; an Animated backrow card (B3.1) prints its
- * Unit's.
+ * A card's base or radiant form (§5). Spells have no stats; an Animated backrow card (B3.1) has its Unit's.
  */
 export type CardFace = { 
 /**
- * B2.7: the face's type where it differs from the card's (Classic+ #22's Radiant face, a Field Trap); a
- * card's type is its running face's (§5.2).
+ * B2.7: where it differs from the card's (Classic+ #22's Radiant face, a Field Trap); a card's type is
+ * its running face's (§5.2).
  */
 type?: CardType, attack?: number, health?: number, 
 /**
- * B2.7: "[3X/3X]" stats (Classic+ #69): these multiples of the X paid, on top of the printed
- * `attack` and `health` (R10343009).
+ * B2.7: "[3X/3X]" stats (Classic+ #69): multiples of the X paid, on top of the printed `attack` and
+ * `health` (R10343009).
  */
 xStats?: AttackHealth, keywords: Array<Keyword>, 
 /**
- * The base face's §8 cell, or the Radiant one written out in full by §8's Conventions (R277). A tunable
- * number (`CardDef.params`, B3.4) is written `{key}` for `fill_params`.
+ * The base face's §8 cell, or the Radiant one written out by §8's Conventions (R277). A tunable number
+ * (`CardDef.params`, B3.4) is `{key}` for `fill_params`.
  */
 text: string, 
 /**
- * ME-GRANT (MD-D13): the Death abilities this face grants, by key, each its quoted text;
- * `grants::grant_texts` fills the view's text from the instance's data.
+ * ME-GRANT (MD-D13): the quoted Death abilities this face grants, by key; `grants::grant_texts` fills
+ * the view's text from the instance's data.
  */
 grants?: { [key in string]: string }, };

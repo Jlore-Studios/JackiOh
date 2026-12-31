@@ -18,7 +18,7 @@ fn standing(state: &GameState, unit: &CardInstance) -> bool {
         && unit.marked_exiled != Some(true)
 }
 
-/// `damageSplit`'s `among`: enemies with hero, enemy Units, or every standing Unit (R5239003, FvH #104).
+/// Enemies with hero, enemy Units, or every standing Unit (R5239003, FvH #104).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -40,7 +40,7 @@ pub struct DamageSplitArgs {
     pub per_hit: Option<i32>,
 }
 
-/// ST-S03-5 (R1860004, #1860): `damageRandomEnemies`'s arguments, one §4.4 instance each.
+/// ST-S03-5 (R1860004, #1860): one §4.4 instance each.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -49,8 +49,7 @@ pub struct DamageRandomEnemiesArgs {
     pub amount: i32,
 }
 
-/// ST-S03-5 (R1860004): one §4.4 instance to each of `count` different `standing` enemies; unlike
-/// `damage_split`, one hit each.
+/// ST-S03-5 (R1860004): one §4.4 instance to each of `count` different `standing` enemies.
 pub fn damage_random_enemies(args: DamageRandomEnemiesArgs) -> Effect {
     Effect::new("damageRandomEnemies", move |ctx| {
         let count = args.count.max(0) as usize;
@@ -111,7 +110,7 @@ pub fn damage_split(args: DamageSplitArgs) -> Effect {
             if ctx.state.result.is_some() {
                 return;
             }
-            // MD-B1, R940: an immune card in a tribal scope is passed.
+            // MD-B1, R940: a tribal scope passes an immune card by.
             let units: Vec<CardInstance> = cards_in_scope_aimed(ctx, &scope, crate::wire::TargetAim::Harm)
                 .into_iter()
                 .collect();

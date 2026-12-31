@@ -1,8 +1,8 @@
 //! A seat that cannot lose (SPEC §2, §9.10; R2201000): the handicap's `heroFloor`, under which a lesson's
-//! human plays (`TUTORIAL_HUMAN`). It holds against every way to lose (a hit is capped at the hero's health
-//! above it), never stops the seat winning, and is absent unless set.
+//! human plays (`TUTORIAL_HUMAN`). It holds against every way to lose (a hit is capped at the health above
+//! it), never stops the seat winning, and is absent unless set.
 //!
-//! Fixtures: the vanilla catalog (`fx-1` up); effects run through `make_context` and settled, as in
+//! Fixtures: the vanilla catalog (`fx-1` up); effects run through `make_context` and settle, as in
 //! `alt_wins.rs`, so the game-end point runs after each.
 
 use jackioh_engine::effects::{alt_win, damage, draw, flee, lose_health, set_health, swap, win_game};
@@ -59,12 +59,12 @@ fn started(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState 
     state
 }
 
-/// A lesson's game: p2 is the floored human, p1 an unhandicapped opponent.
+/// p2 is the floored human, p1 an unhandicapped opponent.
 fn floored(seed: &str) -> GameState {
     started(seed, None, Some(TUTORIAL_HUMAN))
 }
 
-/// Apply effects as `controller`'s, then settle: the board settles, the game-end point runs.
+/// Apply effects, then settle: the game-end point runs.
 fn run_settled(state: &mut GameState, effects: &[Effect], controller: PlayerId) -> Vec<GameEvent> {
     let (mut events, mut rng) = events_and_rng(state);
     {
@@ -131,7 +131,7 @@ mod r2201000_a_seat_that_cannot_lose {
             "the hit is capped to 0: {landed:?}"
         );
 
-        // Fatigue is an ordinary hit (R3): empty library, five draws.
+        // Fatigue is an ordinary hit (R3).
         state.players[FLOORED].library.clear();
         run_settled(
             &mut state,
@@ -160,7 +160,7 @@ mod r2201000_a_seat_that_cannot_lose {
         assert_eq!(health(&state, FLOORED), 1, "set health to 0");
         assert!(state.result.is_none(), "the game goes on after set health");
 
-        // R73's swap with a hero at 0 or less: the floored side still reads its floor.
+        // R73's swap with a hero at 0 or less still reads the floor.
         state.players[OTHER].hero.health = -3;
         run_settled(&mut state, &[swap(json_as(json!({ "what": "health" })))], OTHER);
         assert_eq!(health(&state, FLOORED), 1, "the swap");
@@ -184,7 +184,7 @@ mod r2201000_a_seat_that_cannot_lose {
         assert_eq!(health(&state, FLOORED), 17);
     }
 
-    /// R2201000, §4.4 step 3 (#3514): the floor caps a hit at the hero's health above it: one short leaves 1
+    /// R2201000, §4.4 step 3 (#3514): a hit is capped at the health above the floor: one short leaves 1
     /// above, exactly that and one past both stop at it.
     #[test]
     fn r2201000_a_hit_of_exactly_what_is_above_the_floor_and_one_more_both_stop_at_it() {
@@ -208,7 +208,7 @@ mod r2201000_a_seat_that_cannot_lose {
     }
 
     /// R2201000, §2.5, §4.5 (#3514): the hero check never counts a floored seat dead, even at 0, so alone it
-    /// ends nothing, and beside its opponent's dead hero it wins, not draws.
+    /// ends nothing, and beside a dead opponent it wins, not draws.
     #[test]
     fn r2201000_a_floored_hero_read_at_0_does_not_lose() {
         let mut state = floored("r2201000-read-at-0");
@@ -276,7 +276,7 @@ mod r2201000_a_seat_that_cannot_lose {
         assert_eq!(result.winner, Winner::from(FLOORED));
         assert_eq!(result.reason, GameOverReason::WonByEffect);
 
-        // Both claim: the floored seat's win stands alone; the opponent's is not read.
+        // Both claim: the floored seat's win stands alone.
         let mut state = floored("r2201000-both-win");
         state.players[OTHER].won_by_effect = Some(true);
         run_settled(&mut state, &[win_game(json_as(json!({})))], FLOORED);
@@ -317,8 +317,8 @@ mod r2201000_a_seat_that_cannot_lose {
 
     #[test]
     fn r2201000_a_human_who_only_ends_turns_beats_the_tutorial_opponent_by_its_fatigue_before_the_turn_cap() {
-        // p1, the tutorial opponent (12 cards, 3 mana, 20 health), plays the random policy (§10.7); p2, the
-        // floored human, only ends turns.
+        // p1, the tutorial opponent (12 cards, 3 mana, 20 health), plays the random policy (§10.7); p2 only
+        // ends turns.
         let mut state = started("r2201000-fatigue-win", Some(AI_TUTORIAL), Some(TUTORIAL_HUMAN));
         let mut policy = Rng::new("r2201000-fatigue-policy", 0);
         let mut steps = 0;

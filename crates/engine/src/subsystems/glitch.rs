@@ -1,7 +1,7 @@
 //! The Glitch Easter egg (SPEC §7, R673–R679): "… in the System" plays (R673, `SYSTEM_CARD_DEF_IDS`) set the
 //! n/10000 odds a generated card is Glitch (`catalog::pick_generated`), whose `glitch` (R676) rolls one of
-//! `GLITCH_OUTCOMES`: reset (`reset_match`, once the action settles), seat swap (R677, `state.seat_swaps`),
-//! other games' boards (R678) or void (R679). Plain state, so a log folds alike (§9.3).
+//! `GLITCH_OUTCOMES`: reset (`reset_match`, once the action settles), seat swap (R677), other games' boards
+//! (R678) or void (R679). Plain state, so a log folds alike (§9.3).
 
 use crate::config::{GLITCH_OUTCOMES, SETUP_TURN, SYSTEM_CARD_DEF_IDS};
 use crate::script::{Effect, EngineSink};
@@ -93,15 +93,14 @@ fn place_glitch_boards(state: &mut GameState) {
     }
 }
 
-/// R678: one frozen entry onto `player`'s row at its leftmost open zone, or, for a card entering GIGA, its
-/// leftmost open four-zone fit (R3546000, R5966000), as a cast on draw seeks it. Skipped when its def cannot
-/// be rebuilt, it is a Spell or nothing fits: the card is a local until `place_on_field` takes it, so a
-/// skipped one is never in state.
+/// R678: one frozen entry onto `player`'s row at its leftmost open zone or, entering GIGA, its leftmost open
+/// four-zone fit (R3546000, R5966000), as a cast on draw seeks it. Skipped when its def cannot be rebuilt, it
+/// is a Spell or nothing fits; a skipped card is never in state, being a local until `place_on_field`.
 fn place_glitch_entry(state: &mut GameState, player: PlayerId, entry: &LastBoardEntry) {
     if crate::subsystems::fuse::rebuild_fused_def(state, &entry.def_id, player).is_none() {
         return;
     }
-    // Made before its row is read, so the ids after it stay where they were (§9.3).
+    // Made before its row is read, so later ids stay where they were (§9.3).
     let mut card = new_instance(state, &entry.def_id, player, Zone::Resolving { player });
     card.radiant = entry.radiant;
     let card_type = crate::catalog::def_of(Some(state), &entry.def_id).type_;
@@ -154,7 +153,7 @@ pub fn reset_match(sink: &mut EngineSink<'_>) {
     let options = CreateGameOptions {
         seed: old.seed.clone(),
         decks: opening.decks.clone(),
-        // §19.1: Jlore Jlards takes neither of these, and deals its own decks and shop again.
+        // §19.1: Jlore Jlards takes neither, and deals its own decks and shop again.
         handicaps: opening.jlards.is_none().then_some(handicaps),
         jlards: opening.jlards,
         dealt: opening.dealt.clone(),

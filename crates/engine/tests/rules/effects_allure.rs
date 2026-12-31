@@ -1,7 +1,6 @@
-//! ME-ALLURE (Meditative #39.5 Jade Beauty; M5, Group C): Allure marks each enemy Unit `allure` (pink, R437);
-//! at the Allurer's next start each still the opponent's is stolen in lane order (R15), summoning sick
-//! (R171), or with no open zone destroyed, Death and Reborn applying, Indestructible no help (R963,
-//! R4205000, MD-C4).
+//! ME-ALLURE (Meditative #39.5 Jade Beauty): Allure marks each enemy Unit `allure` (pink, R437); at the
+//! Allurer's next start each still the opponent's is stolen in lane order (R15), summoning sick (R171), or
+//! with no open zone destroyed, Death and Reborn applying, Indestructible no help (R963, R4205000, MD-C4).
 
 use jackioh_engine::effects::delay::DELAYED_ALLURE_HOOK;
 use jackioh_engine::effects::destroy::{DestroyArgs, destroy};
@@ -115,7 +114,7 @@ fn r963_steals_each_marked_unit_in_lane_order_at_the_allurers_next_start_summoni
     let near = put_at(&mut state, "fx-2", slot(P2, Row::Units, 1));
     let cast = allure(&mut state, P1).state;
     assert_eq!(cast.active, P1);
-    // The opponent's turn passes it by; the Allurer's next start lands it.
+    // It lands at the Allurer's next start, not the opponent's.
     let theirs = pass(&cast).state;
     assert_eq!(theirs.active, P2);
     assert_eq!(
@@ -186,7 +185,7 @@ fn r963_a_marked_unit_that_left_the_field_is_not_taken() {
     let mut state = playing("left");
     let victim = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
     allure(&mut state, P1);
-    // Destroyed meanwhile (R174): §4.5's state check drops the mark and entry; the next start takes nothing.
+    // Destroyed meanwhile (R174): §4.5's state check drops the mark and entry.
     let spell = {
         let mut card = new_instance(&mut state, "fx-mana-well", P2, Zone::Resolving { player: P2 });
         card.radiant = false;
@@ -264,7 +263,7 @@ fn r963_one_already_yours_is_neither_stolen_nor_destroyed() {
     let own = put_at(&mut state, "fx-11", slot(P1, Row::Units, 5));
     let victim = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
     let cast = allure(&mut state, P1).state;
-    // Only the enemy Unit is marked; the row is full, so it is destroyed.
+    // The row is full, so the marked Unit is destroyed.
     let ReduceResult {
         state: mine, events, ..
     } = pass(&pass(&cast).state);
@@ -280,7 +279,7 @@ fn r963_one_already_yours_is_neither_stolen_nor_destroyed() {
     assert!(find_instance(&mine, &victim.id).is_none_or(|card| card.zone.z() != ZoneName::Field));
 }
 
-/// P1 `steal`s `victim_id` into a full row, so it cannot land; its events.
+/// P1 `steal`s `victim_id` into a full row, so it cannot land.
 fn run_full_row_steal(state: &mut GameState, victim_id: &str) -> Vec<GameEvent> {
     use jackioh_engine::effects::steal::{StealTarget, steal};
     let spell = {
@@ -306,7 +305,7 @@ fn run_full_row_steal(state: &mut GameState, victim_id: &str) -> Vec<GameEvent> 
         })
         .apply)(&mut ctx);
         drop(ctx);
-        // `steal` only marks a card it has no room for (R4205000; §6.3; §4.5's state check takes it): settle.
+        // `steal` only marks a card it has no room for (R4205000; §6.3); §4.5's state check takes it.
         state_check(&mut sink);
     }
     state.rng_cursor = rng.cursor();
@@ -337,7 +336,7 @@ fn r963_r4205000_a_plain_steal_with_no_room_destroys() {
     assert_eq!(top_id(&state, P2, 1), None);
 }
 
-/// Apply `effect` for `controller` with no card running it, then settle.
+/// Apply `effect` for `controller`, no card running it, then settle.
 fn apply_settled(state: &mut GameState, controller: PlayerId, effect: Effect) -> Vec<GameEvent> {
     let (mut events, mut rng) = events_and_rng(state);
     {
@@ -370,7 +369,7 @@ fn r1876002_remove_allures_withdraws_every_allure_on_the_field_so_nothing_is_sto
             .any(|mark| mark.mark == "allure")
     );
     let events = apply_settled(&mut cast, P2, jackioh_engine::effects::delay::remove_allures());
-    // The mark comes off, with a `marked` event, and no Allure waits.
+    // The mark comes off, and no Allure waits.
     assert!(jackioh_engine::marks::marks_on(&cast, &theirs.id).is_empty());
     assert!(events.iter().any(|event| matches!(
         event,

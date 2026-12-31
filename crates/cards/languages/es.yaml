@@ -3222,6 +3222,7 @@ sentences:
   "Choose a draft pile to take from": "Elige una pila de selección de la que tomar cartas"
   "Choose cards in your graveyard to put on top of your deck": "Elige cartas de tu cementerio para ponerlas en la parte superior de tu mazo"
   "number: buys": "compras"
+  "only the front card of a pair can be attacked": "solo se puede atacar a la carta delantera de una pareja"
 cards:
   core-001:
     from: "7f8c1af4-e93097b5"
@@ -11015,8 +11016,8 @@ cards:
   vainglorious-191:
     from: "ce144cf9-f205c46a"
     name: "Cristal vano"
-    base: "No puede atacar\nGrito de batalla: Infunde esta carta con nada, el 40% o toda la salud de tu héroe.\nEstertor: Tu héroe pierde esa cantidad de salud.\nNada: 3/8. Su Activar lanza Cascada de ruptura o Misiles alciónicos.\n40%: 5/16, Inmunidad a hechizos. Su Activar lanza ambos.\nToda: 7/18, Inmunidad a hechizos. Su Activar lanza ambos, dos veces por turno.\nActivar: Lanza los Hechizos de su infusión."
-    radiant: "No puede atacar\nGrito de batalla: Infunde esta carta con nada, el 40% o toda la salud de tu héroe.\nEstertor: Tu héroe pierde esa cantidad de salud.\nNada: 6/16. Su Activar lanza Cascada de ruptura Radiante o Misiles alciónicos Radiantes.\n40%: 10/32, Inmunidad a hechizos. Su Activar lanza ambos, Radiantes.\nToda: 14/36, Inmunidad a hechizos. Su Activar lanza ambos, Radiantes, dos veces por turno.\nActivar: Lanza los Hechizos de su infusión."
+    base: "No puede atacar\nGrito de batalla: Infunde esta carta con nada, el 40% o toda la salud de tu héroe.\nEstertor: Tu héroe pierde esa cantidad de salud.\nNada: 3/8. Su Activar lanza Cascada de ruptura o Misiles alciónicos.\n40%: 5/16, Inmunidad a hechizos. Su Activar lanza ambos.\nTodo: 7/18, Inmunidad a hechizos. Su Activar lanza ambos, dos veces por turno.\nActivar: Lanza los Hechizos de su infusión."
+    radiant: "No puede atacar\nGrito de batalla: Infunde esta carta con nada, el 40% o toda la salud de tu héroe.\nEstertor: Tu héroe pierde esa cantidad de salud.\nNada: 6/16. Su Activar lanza Cascada de ruptura Radiante o Misiles alciónicos Radiantes.\n40%: 10/32, Inmunidad a hechizos. Su Activar lanza ambos, Radiantes.\nTodo: 14/36, Inmunidad a hechizos. Su Activar lanza ambos, Radiantes, dos veces por turno.\nActivar: Lanza los Hechizos de su infusión."
     previews:
       "that much Health": "esa cantidad de salud"
   vainglorious-191-1:

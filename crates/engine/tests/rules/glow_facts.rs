@@ -1,7 +1,6 @@
 //! R662: the glow's board facts for cards R195 left out, and `conditionActive`'s granted half (rule 5): a
 //! hand card glows while a condition granted it holds. The real cards (#38, #64, #78, #96, #85) prove it in
-//! their tests; here test-only granters join the fixture catalog. Thread-local registries: nothing outlives a
-//! test.
+//! their tests; here test-only granters join the fixture catalog.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;

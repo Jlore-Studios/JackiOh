@@ -1,5 +1,5 @@
 //! Cards for layered summons (#1842): Units summoned into one zone as a §3.2 Stack pile, bottom first
-//! (`summon_pile`, R1842000), with R1204's lethal guard in it (R1842001). Ids `ls-…` from 18420.
+//! (R1842000), with R1204's lethal guard in it (R1842001). Ids `ls-…` from 18420.
 
 #![expect(
     non_upper_case_globals,
@@ -82,7 +82,7 @@ pub static watcher: LazyLock<CardDef> =
     LazyLock::new(|| card(18425, "watcher", "Unit", Some((1, 1)), json!([])));
 /// A non-Unit layer.
 pub static trap: LazyLock<CardDef> = LazyLock::new(|| card(18426, "trap", "Trap", None, json!([])));
-/// "Summon bottom, middle and guard as one pile, guard on top"; Radiant: all layers Radiant.
+/// "Summon bottom, middle and guard as one pile, guard on top"; Radiant: all Radiant.
 pub static pile: LazyLock<CardDef> = LazyLock::new(|| card(18427, "pile", "Spell", None, json!([])));
 /// The same pile into lane 3.
 pub static lane_pile: LazyLock<CardDef> =

@@ -1,6 +1,5 @@
 //! SPEC §10.7's random legal-action policy (BUILD M3-T7, R44): seed determinism, choices within
-//! `legalActions`, the end-of-turn rule, uniform prompt answers, a terminating playout. The endless fixture
-//! card lives here (BUILD §0).
+//! `legalActions`, the end-of-turn rule, uniform prompt answers, a terminating playout (BUILD §0).
 
 use jackioh_engine::effects::choose_mode;
 use jackioh_engine::subsystems::ai_policy::{
@@ -53,7 +52,7 @@ fn endless_scripts() -> CardScripts {
     }
 }
 
-/// p1's main phase on turn 4, so nothing `put` is summoning sick (§4.1).
+/// p1's main phase on turn 4, so nothing is summoning sick (§4.1).
 fn board(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -79,7 +78,7 @@ fn busy_board(seed: &str) -> GameState {
     state
 }
 
-/// A resume nothing can service: answering just clears the prompt (§10.6).
+/// Nothing services it: answering just clears the prompt (§10.6).
 fn inert_resume() -> Resume {
     Resume {
         def_id: "ai-no-script".into(),
@@ -159,7 +158,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
             assert!(!AI_SKIPPED_ACTIONS.contains(&chosen.action_type()));
         }
 
-        // `legalActions` does offer those; `skip: []` is the literal set.
+        // `legalActions` offers those; `skip: []` is the literal set.
         assert!(action_types(&offered).contains(&ActionType::Concede));
         assert!(action_types(&offered).contains(&ActionType::OfferDraw));
         assert!(
@@ -184,7 +183,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
         assert_eq!(choose_action(&state, P1, &mut rng), Some(ActionBody::EndTurn));
         assert_eq!(rng.cursor(), 0);
 
-        // With other actions open it ends the turn only on the AI_END_TURN_PROBABILITY roll.
+        // With other actions open it ends only on the AI_END_TURN_PROBABILITY roll.
         let busy = busy_board("sometimes-end-turn");
         let ends = (0..200)
             .map(|i| choose_action(&busy, P1, &mut Rng::new(&format!("roll-{i}"), 0)))
@@ -305,7 +304,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
         their_turn.active = P2;
         assert_stopped(play_out(their_turn), PlayoutStop::TurnEnded);
 
-        // Outside the main phase `legalActions` offers only a concede, which the policy never takes.
+        // Outside the main phase `legalActions` offers only a concede, never taken.
         let mut starting = busy_board("starting");
         starting.phase = Phase::Start;
         assert_stopped(play_out(starting), PlayoutStop::TurnEnded);
@@ -320,7 +319,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
 
         let result = play_out_turn(&mut sink, P1, PolicyOptions::default());
 
-        // Each answer re-opens the prompt: only the guard stops it.
+        // Only the guard stops the re-opening prompt.
         assert_eq!(
             result.actions.first().map(|action| action.action_type()),
             Some(ActionType::Play)
@@ -334,7 +333,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
         );
         assert!(sink.state.result.is_none());
 
-        // Nonces are unique: no action was deduped into an earlier one's events.
+        // No action was deduped into an earlier one's events.
         let nonces: IndexSet<&str> = result
             .actions
             .iter()

@@ -10,7 +10,6 @@ use crate::script::Effect;
 use crate::state::{CardInstance, GameState, TimedBuff, TurnBuff, find_instance_mut};
 use crate::wire::{GameEvent, Keyword, ZoneName};
 
-/// `buffThisTurn`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -90,7 +89,7 @@ pub struct GrantForTurnsArgs {
     pub turns: i32,
 }
 
-/// R5237001: the live card's still-holding N-turn grants; R78's reset removes spent ones.
+/// R5237001: the card's live N-turn grants; R78's reset removes spent ones.
 pub fn timed_buffs_of<'a>(state: &GameState, card: &'a CardInstance) -> Vec<&'a TimedBuff> {
     card.timed_buffs
         .iter()
@@ -106,7 +105,7 @@ pub fn timed_buffs_of<'a>(state: &GameState, card: &'a CardInstance) -> Vec<&'a 
         .collect()
 }
 
-/// R5237001: the Attack live N-turn grants add (layer 4, beside `turn_buff_of`).
+/// R5237001: live N-turn grants' Attack (layer 4, beside `turn_buff_of`).
 pub fn timed_attack_of(state: &GameState, card: &CardInstance) -> i32 {
     timed_buffs_of(state, card).iter().map(|buff| buff.attack).sum()
 }
@@ -154,7 +153,6 @@ pub fn grant_for_turns(args: GrantForTurnsArgs) -> Effect {
     })
 }
 
-/// `grant_combat_keywords_next_turn`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -163,8 +161,8 @@ pub struct GrantCombatKeywordsArgs {
 }
 
 /// R9663032 (VG+ #5): every combat keyword a field Unit does not hold (R21's pool, no Taunt beside
-/// Indestructible, R347), until the end of the caster's next turn. What earlier grants of a number of turns
-/// lend is granted afresh, so a second one lasts its own whole time.
+/// Indestructible, R347), until the end of the caster's next turn. Those lent by an earlier timed grant are
+/// granted afresh, so a second one lasts its own whole time.
 pub fn grant_combat_keywords_next_turn(args: GrantCombatKeywordsArgs) -> Effect {
     Effect::new("grantCombatKeywordsNextTurn", move |ctx| {
         let Some(DamageTarget::Unit { instance }) = resolve_target(ctx, &args.target) else {

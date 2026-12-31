@@ -1,6 +1,6 @@
 // R2521000 (issue #2521): a dead Starship Piece fuses its base version into its owner's Dormant Starship
 // (`starship::piece_copy`): a fresh card of its printed piece (a fusion's last ingredient, walked likewise),
-// Radiant if it was, untuned. The memory and `starshipFused` name it. On `fixtures/starship.rs`.
+// Radiant if it was, untuned. The memory and `starshipFused` name it.
 
 use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
@@ -8,7 +8,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::starship::*;
 
-/// p1's main phase, the given hand and field; plain draws, so no turn auto-ends (§2.5).
+/// p1's main phase; plain draws, so no turn auto-ends (§2.5).
 fn board(p1_hand: Value, p1_field: Value) -> Scenario {
     register_starship_fixtures();
     let library = json!([plain.id, plain.id, plain.id, plain.id, plain.id, plain.id]);
@@ -98,7 +98,7 @@ mod r2521000_a_dead_piece_fuses_its_base_version {
         // Memory and event name the booster, not the fusion.
         assert_eq!(starship_pieces_of(&ship), vec![record(&booster.id, false)]);
         assert_eq!(fused_def_of(&s, &host), booster.id);
-        // The Starship gains the booster's 2/3 alone: no clamp stats or Equip.
+        // The booster's 2/3 alone: no clamp stats or Equip.
         s.expect_stats(ship.id.as_str(), json!({ "attack": 2, "health": 3 }));
         assert!(!keywords_of(&s, &ship.id).contains(&KeywordKind::Equip));
         assert!(!ingredients_of(&s, &ship.def_id).contains(&clamp.id));
@@ -113,7 +113,7 @@ mod r2521000_a_dead_piece_fuses_its_base_version {
         );
         let host = id_at(&s, 1);
         equip_onto_lane_1(&mut s, plate.id.as_str());
-        // Both print Starship Piece; the kept booster is walked first.
+        // Both are Pieces; the kept booster is walked first.
         let fused = s.card(&host).def_id.clone();
         assert_eq!(
             ingredients_of(&s, &fused),
@@ -207,7 +207,7 @@ mod r2521000_a_dead_piece_fuses_its_base_version {
         bolt_at(&mut s, &piece);
         let ship = ship_of(&s);
         assert_eq!(starship_pieces_of(&ship), vec![record(&booster.id, false)]);
-        // The Upgrade was the dead card's: the Starship holds the printed 2/3, untuned.
+        // The Upgrade was the dead card's: the Starship holds the printed 2/3.
         s.expect_stats(ship.id.as_str(), json!({ "attack": 2, "health": 3 }));
         assert_eq!(s.card(&ship.id).tuning, None);
     }
