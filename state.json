@@ -22134,6 +22134,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T22:45:25Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-1` (claude, opus) rejected it: `e2e/cypress/e2e/20-mulligan-concede-draw.cy.ts:356`: The R266 browser-first e2e test still requires the `mulligan-waiting` panel to contain \"Waiting for your op"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
