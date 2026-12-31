@@ -20129,6 +20129,13 @@
     "10634": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T18:55:54Z",
+        "difficulty": "hard",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "rule 2: the change edits crates/ai/src/ (jlards_play.rs), and rule 3 is arguable since the JSON row is a contract between the AI crate, the tools and the analysis loader; torn, so hard"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
