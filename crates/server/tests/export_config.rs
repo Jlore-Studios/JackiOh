@@ -55,6 +55,7 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("QUEUE_POPULATION_POLL_SECONDS", json!(c::QUEUE_POPULATION_POLL_SECONDS)),
         ("LIVE_GAME_POLL_SECONDS", json!(c::LIVE_GAME_POLL_SECONDS)),
         // SPEC §11 R3730002: a private lobby's countdown.
+        ("JLARDS_ACTIONS_PER_SECOND", json!(c::JLARDS_ACTIONS_PER_SECOND)),
         ("LOBBY_START_COUNTDOWN_SECONDS", json!(c::LOBBY_START_COUNTDOWN_SECONDS)),
         // SPEC §11 R3213000: the post-game frames' version, which the client holds a frame to.
         ("POST_GAME_FRAME_VERSION", json!(c::POST_GAME_FRAME_VERSION)),
@@ -296,6 +297,7 @@ fn every_name_is_listed_once() {
             + 2
             + 1
             + 1
+            + 1
             + 1,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
@@ -330,7 +332,7 @@ fn every_name_is_listed_once() {
          (R8356001, R8356002), and #8361's four Rush numbers (R8358001, R8359003), and #9577's \
          WS_CLOSE_ACCOUNT_FULL and WS_CLOSE_ADDRESS_FULL (R9577001), and #9324's \
          AUTH_PLACEHOLDER_EMAIL_DOMAIN (R9324004), and #9265's BG_ACTIONS_PER_SECOND (R9265002), \
-         and #9855's IPV6_RATE_LIMIT_PREFIX_BITS (R190)"
+         and #9855's IPV6_RATE_LIMIT_PREFIX_BITS (R190), and #10375's JLARDS_ACTIONS_PER_SECOND (R10375004)"
     );
 }
 

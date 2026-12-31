@@ -4,7 +4,9 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::draw::put_into_library;
 use crate::effects::targets::{PlayerSpec, player_of};
+use crate::ownership::LibraryEnd;
 use crate::script::{Effect, EngineSink};
 use crate::state::{CardInstance, find_instance};
 use crate::wire::{PLAYER_IDS, Selection};
@@ -107,6 +109,31 @@ pub fn put_on_library_bottom(_args: PutOnLibraryBottomArgs) -> Effect {
                 ctx.state.players[player].library.push(card);
                 break;
             }
+        }
+    })
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ReturnToLibraryTopArgs {}
+
+/// JJ #33 Harbinger: the picked graveyard cards, the first picked on top.
+pub fn return_to_library_top(_args: ReturnToLibraryTopArgs) -> Effect {
+    Effect::new("returnToLibraryTop", move |ctx| {
+        let graveyard = &ctx.state.players[ctx.controller].graveyard;
+        let picked: Vec<CardInstance> = ctx
+            .targets
+            .iter()
+            .filter_map(|selection| match selection {
+                Selection::Instance { instance_id } => graveyard.iter().find(|card| card.id == *instance_id),
+                _ => None,
+            })
+            .cloned()
+            .collect();
+        for card in picked.iter().rev() {
+            let mut card = card.clone();
+            put_into_library(&mut ctx.sink, &mut card, true, None, LibraryEnd::Top);
         }
     })
 }

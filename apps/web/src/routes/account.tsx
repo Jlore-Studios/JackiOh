@@ -65,6 +65,7 @@ import UsernameField, { nextChangeSentence } from "../auth/UsernameField.tsx";
 import { messageOf } from "../net/errors.ts";
 import { useCopied } from "../net/useCopied.ts";
 import { Dialog } from "../game/Dialog.tsx";
+import { watchedNote } from "../game/watchDelay.ts";
 import {
   ACCOUNT_HISTORY_ROWS,
   ACCOUNT_SECTIONS,
@@ -754,11 +755,7 @@ function PrivacyAndData(): ReactElement {
         </a>
       </p>
       {/* R2615000: no switch; the friendship is the way out. */}
-      <p data-testid={accountTestid.watchRules}>
-        {t(
-          "Your friends can always watch your online games, a few seconds behind. To stop someone watching, remove them as a friend or block them.",
-        )}
-      </p>
+      <p data-testid={accountTestid.watchRules}>{watchedNote()}</p>
     </div>
   );
 }
