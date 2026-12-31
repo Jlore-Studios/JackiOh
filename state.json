@@ -11741,18 +11741,26 @@
       "interruptions": 0,
       "issue": 10100,
       "kind": "revise",
+      "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "claude-3",
+      "paused": {
+        "at": "2026-12-31T03:48:59Z",
+        "interrupt": "usage",
+        "provider": "claude-8"
+      },
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-31T00:45:45Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "strong",
       "run_id": "52888148600",
       "runs_on": "ubuntu-latest",
       "source": "ci",
       "started_at": "2026-12-31T02:41:06Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "claude"
