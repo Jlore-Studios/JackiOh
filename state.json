@@ -48617,9 +48617,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T17:04:02Z",
+    "at": "2026-12-31T17:04:50Z",
     "url": "",
-    "what": "review #10616 on claude-3"
+    "what": "suggestions (battlegrounds) on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-31T16:51:06Z",
@@ -77715,9 +77715,9 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2026-12-31T16:56:33Z",
-    "last_area": "tests",
-    "last_run": "2026-12-31T16:51:26Z",
+    "idle_since": "2026-12-31T17:04:50Z",
+    "last_area": "battlegrounds",
+    "last_run": "2026-12-31T17:04:50Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -77730,9 +77730,18 @@
         "rejudge": [],
         "run_id": "53003079758",
         "taken_asks": []
+      },
+      "2": {
+        "area": "battlegrounds",
+        "count": 4,
+        "last_run": "2026-12-31T17:04:50Z",
+        "provider": "muse-3",
+        "rejudge": [],
+        "run_id": "pending:5a768df3-1798736658",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-31T16:51:26Z",
+    "survey_on_at": "2026-12-31T17:04:50Z",
     "taken_asks": []
   },
   "usage": null,
