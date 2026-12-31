@@ -68576,6 +68576,10 @@
       "10501": {
         "at": "2026-12-31T02:58:51Z",
         "why": "Verified checkpoint.rs:99 checks catalog/rules/seq but never jlards_edition, while state.rs:2247 stores the edition and store.rs:655 freezes it on the row."
+      },
+      "10502": {
+        "at": "2026-12-31T02:58:56Z",
+        "why": "Verified four mint loops share ROOM_CODE_MINT_ATTEMPTS at lobby/mod.rs:632, actor/rooms.rs:445, duos/rooms.rs:193 and battlegrounds/lobby.rs:346 with only taken-checks differing."
       }
     },
     "auto_approved": [
