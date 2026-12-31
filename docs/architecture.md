@@ -601,6 +601,8 @@ whole of what it can reach. Legacy `anon` JWT keys still work and are compatibil
 | `DEPLOYED_COMMIT` | no | the git commit this deploy was built from: the deploy names it (`wrangler deploy --var DEPLOYED_COMMIT:<sha>`), the site's Worker passes it to the container, and it is unset anywhere else. `GET /api/catalog`, `/healthz` and `/readyz` report it in the `x-deployed-commit` response header (the body is untouched, R163); the deploy jobs' live checks wait for it, and the Worker stops a container whose `/healthz` names another, so a deploy reaches the running server. Only a hex SHA is kept | set by the deploy; leave unset for a local server |
 | `LADDER_BOTS` | no (`off`) | R1453, R1454, R1452, R641000: `on` seats a ladder bot, which this process plays itself, against a ranked ticket of any mode that waited past its fallback time with no person inside its window (a Conquest ticket's in a series), and sizes the bot pool at boot and hourly. Off unless `on`: unset or `off` seats no bot and keeps no pool, and any other value refuses the boot | the operator; turning it on wants a host with room for the AI's search beside the matches, such as the container's `basic` instance (`wrangler.jsonc`) |
 | `BATTLEGROUNDS` | no (`off`) | R9249050: `on` opens the Battlegrounds mode; closed, its every route is a 404. `on` in production and in staging (wrangler.jsonc); end-to-end mode has it on |
+| `GUEST_PLAY` | no (`off`) | R10417000: `on` lets a visitor get a device account with no sign-up; off, its routes are 404 | `wrangler.jsonc`, `off` on both sites |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | with `GUEST_PLAY` | R10417002: the Turnstile widget's public key and its secret; with one missing the server starts and makes no device account | Cloudflare → Turnstile, a widget for each site (`docs/deploy-cloudflare.md` §3) |
 | `JLARDS` | no (`off`) | R10375003: `on` opens Jlore Jlards; closed, `jlards` is a mode the server does not know. `off` in production and `on` in staging (wrangler.jsonc); end-to-end mode has it on |
 | `PLAYER_RESEND_API_KEY` | no | SPEC §9.13, #3727: a Resend key with Sending access for jackioh.com, apart from the alerts' `ALERT_RESEND_API_KEY`, for the daily games' "your move" emails; unset, no player is emailed | Resend → API Keys, once its domain is verified; `wrangler secret put` per environment (`docs/deploy-cloudflare.md` §3) |
 | `VAPID_PRIVATE_KEY` | no | SPEC §9.13, #3727: the daily games' Web Push signing key (RFC 8292), the raw P-256 private scalar in base64url; unset, or no pair with `VAPID_PUBLIC_KEY`, no push is sent | generated once per environment (`docs/deploy-cloudflare.md` §3); rotating it orphans every device's subscription |
@@ -827,7 +829,8 @@ step that is not yet implemented says which BUILD task delivers it.
    (R1432–R1436): it replaces `profiles.display_name` with the base name, its key, its tag, the time
    of the last change and whether the prompt was answered, names every existing profile `Player#n`
    in order of sign-up, and names every new one the lowest free `Player#n` by trigger (since 0136
-   under a lock on that number alone, so sign-ups never wait for each other); a client
+   under a lock on that number alone, so sign-ups never wait for each other; since 0148 a device
+   account is `Guest#n`, R10417000); a client
    reads its own row's username columns and writes none of them. It only adds: `display_name`,
    which no server reads from 0028 on, stays for the deploy before it, which reads it until the new
    one serves, and a later migration drops it. 0029 adds the three server-only play telemetry tables

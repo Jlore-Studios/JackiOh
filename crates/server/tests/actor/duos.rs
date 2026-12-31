@@ -299,7 +299,7 @@ impl WsClient {
         self.frames().into_iter().skip(from).filter(|frame| frame["type"] == kind).collect()
     }
 
-    pub(super) fn of_type(&self, kind: &str) -> Vec<Value> {
+    pub(crate) fn of_type(&self, kind: &str) -> Vec<Value> {
         self.of_type_since(0, kind)
     }
 
@@ -334,7 +334,7 @@ impl WsClient {
         }
     }
 
-    pub(super) async fn wait_closed(&self, within: Duration) -> Option<u16> {
+    pub(crate) async fn wait_closed(&self, within: Duration) -> Option<u16> {
         let deadline = Instant::now() + within;
         loop {
             settle().await;

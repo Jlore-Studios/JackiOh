@@ -1132,8 +1132,8 @@ pub struct CardFace {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub health: Option<i32>,
-    /// B2.7: "[3X/3X]" stats (Classic+ #69): summoned with `statsOverride` of these multiples of the X paid;
-    /// the printed `attack`/`health` are 0/0.
+    /// B2.7: "[3X/3X]" stats (Classic+ #69): these multiples of the X paid, on top of the printed
+    /// `attack` and `health` (R10343009).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub x_stats: Option<AttackHealth>,

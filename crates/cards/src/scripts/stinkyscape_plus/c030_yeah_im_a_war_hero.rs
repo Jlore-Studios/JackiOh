@@ -1,9 +1,11 @@
-//! SPEC §8.12 S+ #30 Yeah I'm a War Hero (R1420, R3535000; R3553002, R3, R4, §2.1, §2.4, §3.2).
+//! SPEC §8.12 S+ #30 Yeah I'm a War Hero (R1420, R3535000; R3553002, R3, R4, §2.1, §2.4, §3.2, R767000).
 //! A draw hook: `static_flags.warhero_draws`. `draw_one` reads it off the backrow before the turn's
 //! first draw and `add_to_hand`s the §8 "T-warhero-token" token (a hand card, never a summon), the
 //! library top staying; Radiant mints a Radiant token. The engine owns R4 (full hand burns it), R3
-//! (empty library fatigues) and the setup guard (§2.1). §3.2: destroying the Field Spell ends it.
+//! (empty library fatigues) and the setup guard (§2.1). §3.2: destroying the Field Spell ends it. Since
+//! #10343 its Cry (R1) draws the declared `draw`: an ordinary draw, so a Warhero Token when it is the turn's first.
 
+use jackioh_engine::effects::draw;
 use jackioh_engine::prelude::*;
 
 use crate::live_counts::{on_field, once};
@@ -11,8 +13,9 @@ use crate::live_counts::{on_field, once};
 pub const ID: &str = "stinkyscapeplus-030";
 
 /// R3553002: the first draw each turn is a Warhero Token; the source's face picks the token.
-fn war_hero() -> Script {
+fn war_hero(draws: bool) -> Script {
     Script {
+        cry: draws.then(|| hook(|ctx| vec![draw(json_as(json!({ "count": param(&*ctx, "draw") })))])),
         static_flags: Some(StaticFlags {
             warhero_draws: Some(true),
             ..StaticFlags::default()
@@ -25,7 +28,14 @@ fn war_hero() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    let base = war_hero();
+    let base = war_hero(true);
+    let radiant = base.clone();
+    CardScripts { base, radiant }
+}
+
+/// R767000: before #10343 it had no Cry.
+pub fn script_before_10343() -> CardScripts {
+    let base = war_hero(false);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -51,6 +61,30 @@ mod tests {
             .into_iter()
             .filter(|card| card.def_id == WARHERO)
             .collect()
+    }
+
+    #[test]
+    fn r3553002_its_cry_draws_1_which_is_the_token_when_nothing_was_drawn_this_turn() {
+        for radiant in [false, true] {
+            let cast = || {
+                let mut s = scenario(json!({
+                    "seed": "s30-cry",
+                    "p1": { "hand": [card_spec(ID, radiant)], "library": [ANCHOR, FILLER], "mana": 10 },
+                    "p2": idle(),
+                }));
+                s.state_mut().players[P1].auto_end_turn = Some(false);
+                s.play(ID, json!({}));
+                s
+            };
+            let s = cast();
+            let tokens = warhero_tokens(&s, P1);
+            assert_eq!((tokens.len(), s.hand(P1).len()), (1, 1), "radiant {radiant}");
+            assert_eq!(tokens[0].radiant, radiant);
+            assert_eq!(s.pile(P1, "library").len(), 2, "the card replaced stays on top");
+            crate::under_kept(ID, script_before_10343(), || {
+                assert!(cast().hand(P1).is_empty(), "R767000: no Cry");
+            });
+        }
     }
 
     mod base {
