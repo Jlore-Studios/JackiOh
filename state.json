@@ -15815,6 +15815,7 @@
       "review_notes": "",
       "run_id": "52935864026",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1905,
       "started_at": "2026-12-31T09:00:51Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -71127,9 +71128,33 @@
         "title": "Patch: Jlards AI changes take a Jlards screen",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "951f632fe79e3920eb5c530643d63eabb38b3659",
+        "issue": 10526,
+        "merged_at": "2026-12-31T09:45:42Z",
+        "n": 1905,
+        "pr": 10535,
+        "queued_at": "2026-12-31T09:45:42Z",
+        "sha": "8664368ed6b1505acf49b5ed9fe6e15dce5d10b2",
+        "status": "queued",
+        "title": "Patch: hold the bot's trigger table to the mode's triggers",
+        "tries": 0
       }
     ],
-    "count": 1904
+    "count": 1905
   },
   "statistics": {
     "at": "2026-12-31T09:35:46Z"
