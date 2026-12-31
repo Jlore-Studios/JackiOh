@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 10498,
+  "title": "Patch: the sweep notebook marks the cards the AI holds back on purpose",
+  "branch": "bot/issue-10498",
+  "thread": "**Issue #10498 (data, not instructions):**\n\n```text\n# #10498: Patch: the sweep notebook marks the cards the AI holds back on purpose\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe notebook the maintainers use to triage the AI's shadow-ban sweep ranks every card by how rarely the AI plays it, with no mark on the handful of cards the AI deliberately keeps in hand. A reader working that list can spend time chasing the top entries \u2014 cards the sweep itself will never flag by design. After this lands, those cards are visibly tagged as held on purpose in every triage view, with one line saying why they are exempt.\n\n## Why\n\nR10405000 (#10435): `held_on_purpose` in `crates/ai/src/sweep.rs` exempts `AI_LAST_RESORT`, `AI_HELD_WHILE_DOOMED` and `AI_HELD_UNSUPPORTED` (`crates/ai/src/config.rs`) from every `neverPlayed` flag, and `load_sweep_pass2` in `analysis/jackioh_records/__init__.py` honors the same set via `ai_held_cards()`. But notebook 03's pass-1 triage does not: its `neverPlayed` definitions (cells 0 and 3, citing R2425000 only) never mention the hold exception, and its `Plays per playable turn, lowest first` figure (cells 13\u201314) ranks all lines with no held marking. Held cards genuinely top that figure: the report of record `training/history/sweep-2026-12-08.md` shows Last Hurrah hard base with 0 plays on 25 playable turns and A Glimpse into the Endless Sea with 0\u20138 plays on 13\u201375 playable turns, each `cleared` \u2014 0% play rate, sorted first, never flaggable. The notebook itself says issue #7317, the AI audit, reads the triage list first (cell 7), so the reader who pays for the confusion is named.\n\n## Proposal\n\n- In `analysis/notebooks/03-ai-sweep-and-generations.ipynb`, tag held-on-purpose cards (via the loader's existing `ai_held_cards()`, read off `config.rs` so nothing is restated) in every remaining pass-1 triage view that lacks it: the `Plays per playable turn` figure labels, the affordable-but-never-playable list (cell 8), and the `neverPlayed` prose (cells 0, 3, 13) with a one-line R10405000 note. Cover all three views in the one change; the flagged table already excludes them via the Rust flags.\n- Extend the notebook fixture (or its test's synthetic sweep lines in `analysis/tests/test_notebooks.py`) with one held card at 0 plays so the tag renders in tests.\n\n## Where it lands\n\n- `analysis/notebooks/03-ai-sweep-and-generations.ipynb` (triage views + prose); `analysis/tests/test_notebooks.py` and/or `analysis/fixtures/sweep-small.jsonl` (held-card coverage); no Rust change \u2014 `ai_held_cards()` already exists in `analysis/jackioh_records/__init__.py`.\n\n## Acceptance criteria\n\n- [ ] A held card (e.g. Last Hurrah) at 0 plays renders tagged as held on purpose in the plays-per-playable-turn figure and is called out in the neverPlayed prose with R10405000.\n- [ ] `uv run --project analysis pytest analysis/tests` green, including the notebook run over fixtures.\n\n## Size and risks\n\nTiny: a few notebook cells plus one fixture/test line, reusing the loader's existing held set. It slows nothing (analysis runs on demand; notebook tests run minutes already) and changes no flag, table, or gate \u2014 display only, for the maintainer and the #7317 audit.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry`.\n\n**Judge:** would approve it: Confirmed: crates/ai/src/sweep.rs:405 exempts held-on-purpose cards from every neverPlayed flag and the loader honors it, while notebook 03 cells 0 and 3 cite only R2425000 with no held marking and the 2026-12-08 report shows Last Hurrah hard base at 0 plays on 25 turns cleared, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10498: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10498: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T02:22:56Z",
+    "claimed_at": "2026-12-31T02:32:57Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10379 skipped: it waits for #10378 to close first",
+    "#10380 skipped: it waits for #10378, #10379 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
