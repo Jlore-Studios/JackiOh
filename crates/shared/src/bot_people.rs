@@ -61,6 +61,8 @@ pub struct PeopleTicket {
     pub ranked: bool,
     /// R7862003: a person's opt-in.
     pub match_player_bots: bool,
+    /// R10418000: a device account, or an account that has not redeemed its code yet.
+    pub visitor: bool,
 }
 
 impl PeopleTicket {
@@ -69,13 +71,16 @@ impl PeopleTicket {
     }
 }
 
-/// R7862001, R7862002, R7862003: whether two open tickets may be paired, rating aside.
+/// R7862001, R7862002, R7862003, R10418001: whether two open tickets may be paired, rating aside.
 pub fn may_meet(a: &PeopleTicket, b: &PeopleTicket) -> bool {
     if a.ranked != b.ranked || a.owner_id == b.owner_id {
         return false;
     }
     if !a.automated() && !b.automated() {
         return true;
+    }
+    if a.visitor || b.visitor {
+        return false;
     }
     if a.ip_hashes.iter().any(|hash| b.ip_hashes.contains(hash)) {
         return false;

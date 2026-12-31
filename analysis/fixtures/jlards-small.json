@@ -1,0 +1,2557 @@
+{
+  "games": 12,
+  "seconds": 8.010732054,
+  "gamesAMinute": 89.87942614314285,
+  "gameRows": [
+    {
+      "game": 0,
+      "seed": "jlards:0",
+      "aSeat": "p1",
+      "winner": "p1",
+      "reason": "hero-death",
+      "actions": 82
+    },
+    {
+      "game": 1,
+      "seed": "jlards:1",
+      "aSeat": "p2",
+      "winner": "p2",
+      "reason": "hero-death",
+      "actions": 64
+    },
+    {
+      "game": 2,
+      "seed": "jlards:2",
+      "aSeat": "p1",
+      "winner": "p1",
+      "reason": "valor",
+      "actions": 253
+    },
+    {
+      "game": 3,
+      "seed": "jlards:3",
+      "aSeat": "p2",
+      "winner": "p1",
+      "reason": "hero-death",
+      "actions": 69
+    },
+    {
+      "game": 4,
+      "seed": "jlards:4",
+      "aSeat": "p1",
+      "winner": "p1",
+      "reason": "hero-death",
+      "actions": 72
+    },
+    {
+      "game": 5,
+      "seed": "jlards:5",
+      "aSeat": "p2",
+      "winner": "p2",
+      "reason": "hero-death",
+      "actions": 114
+    },
+    {
+      "game": 6,
+      "seed": "jlards:6",
+      "aSeat": "p1",
+      "winner": "p1",
+      "reason": "hero-death",
+      "actions": 44
+    },
+    {
+      "game": 7,
+      "seed": "jlards:7",
+      "aSeat": "p2",
+      "winner": "p2",
+      "reason": "valor",
+      "actions": 301
+    },
+    {
+      "game": 8,
+      "seed": "jlards:8",
+      "aSeat": "p1",
+      "winner": "p2",
+      "reason": "hero-death",
+      "actions": 120
+    },
+    {
+      "game": 9,
+      "seed": "jlards:9",
+      "aSeat": "p2",
+      "winner": "p1",
+      "reason": "hero-death",
+      "actions": 67
+    },
+    {
+      "game": 10,
+      "seed": "jlards:10",
+      "aSeat": "p1",
+      "winner": "p2",
+      "reason": "hero-death",
+      "actions": 84
+    },
+    {
+      "game": 11,
+      "seed": "jlards:11",
+      "aSeat": "p2",
+      "winner": "p2",
+      "reason": "hero-death",
+      "actions": 76
+    }
+  ],
+  "a": {
+    "won": 8.0,
+    "of": 12.0
+  },
+  "playerOne": {
+    "won": 6.0,
+    "of": 12.0
+  },
+  "draws": 0,
+  "turnsEach": 14.083333333333334,
+  "turnsTenths": [
+    8,
+    9,
+    10,
+    10,
+    10,
+    11,
+    11,
+    13,
+    16,
+    30,
+    30
+  ],
+  "reasons": {
+    "hero-death": 10,
+    "valor": 2
+  },
+  "purchases": {
+    "draft": 5.29166666666667,
+    "prophet": 0.375,
+    "resource": 3.666666666666662,
+    "valor": 0.5416666666666666
+  },
+  "finalValor": 3.4166666666666665,
+  "cards": [
+    {
+      "id": "jlorejlards-003",
+      "name": "Gold",
+      "kind": "resource",
+      "offered": 12,
+      "bought": 34,
+      "radiant": 12,
+      "boughtBy": {
+        "won": 9.0,
+        "of": 18.0
+      },
+      "inWinners": 0.75,
+      "alone": {
+        "won": 2.0,
+        "of": 4.0
+      },
+      "firstTurn": 4.388888888888889,
+      "played": 3.0294117647058822
+    },
+    {
+      "id": "jlorejlards-002",
+      "name": "Silver",
+      "kind": "resource",
+      "offered": 12,
+      "bought": 32,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 8.0,
+        "of": 17.0
+      },
+      "inWinners": 0.6666666666666666,
+      "alone": {
+        "won": 2.0,
+        "of": 5.0
+      },
+      "firstTurn": 4.647058823529412,
+      "played": 2.4375
+    },
+    {
+      "id": "jlorejlards-004",
+      "name": "Diamonds",
+      "kind": "resource",
+      "offered": 12,
+      "bought": 14,
+      "radiant": 3,
+      "boughtBy": {
+        "won": 6.0,
+        "of": 10.0
+      },
+      "inWinners": 0.5,
+      "alone": {
+        "won": 3.0,
+        "of": 4.0
+      },
+      "firstTurn": 8.1,
+      "played": 2.5714285714285716
+    },
+    {
+      "id": "jlorejlards-001",
+      "name": "Copper",
+      "kind": "resource",
+      "offered": 12,
+      "bought": 8,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 3.0,
+        "of": 6.0
+      },
+      "inWinners": 0.25,
+      "alone": {
+        "won": 3.0,
+        "of": 6.0
+      },
+      "firstTurn": 4.666666666666667,
+      "played": 28.375
+    },
+    {
+      "id": "jlorejlards-007",
+      "name": "Jlore",
+      "kind": "valor",
+      "offered": 12,
+      "bought": 8,
+      "radiant": 6,
+      "boughtBy": {
+        "won": 2.0,
+        "of": 4.0
+      },
+      "inWinners": 0.16666666666666666,
+      "alone": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "firstTurn": 13.0,
+      "played": 2.125
+    },
+    {
+      "id": "jlorejlards-006",
+      "name": "Robux",
+      "kind": "valor",
+      "offered": 12,
+      "bought": 4,
+      "radiant": 2,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 0.08333333333333333,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 24.5,
+      "played": 0.5
+    },
+    {
+      "id": "jlorejlards-005",
+      "name": "Tix",
+      "kind": "valor",
+      "offered": 12,
+      "bought": 1,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "firstTurn": 28.0,
+      "played": 1.0
+    },
+    {
+      "id": "classicplus-028",
+      "name": "Nuestro hogar, nuestras tumbas",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 8,
+      "radiant": 4,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 1.0,
+      "played": 2.5
+    },
+    {
+      "id": "core-008",
+      "name": "Mr. Vanilla",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 8,
+      "radiant": 4,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 1.0,
+      "played": 1.25
+    },
+    {
+      "id": "meditative-024",
+      "name": "Polymorph",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 8,
+      "radiant": 6,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 4.5,
+      "played": 1.375
+    },
+    {
+      "id": "meditativeplus-008",
+      "name": "Arch Mage",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 8,
+      "radiant": 3,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 1.0,
+      "played": 1.25
+    },
+    {
+      "id": "vainglorious-132",
+      "name": "Turret",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 8,
+      "radiant": 6,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 3.5,
+      "played": 1.125
+    },
+    {
+      "id": "classic-073",
+      "name": "Nurse Cleaver",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 5,
+      "radiant": 2,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 2.5,
+      "played": 0.8
+    },
+    {
+      "id": "vainglorious-032",
+      "name": "Halcyon Potion",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 5,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 1.5,
+      "played": 6.4
+    },
+    {
+      "id": "felinorsvshumans-093",
+      "name": "Twin Tyrant",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 9,
+      "radiant": 4,
+      "boughtBy": {
+        "won": 2.0,
+        "of": 4.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 2.75,
+      "played": 0.8888888888888888
+    },
+    {
+      "id": "core-032",
+      "name": "Prem Panther",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 4,
+      "radiant": 2,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 1.5,
+      "played": 0.75
+    },
+    {
+      "id": "felinorsvshumans-013",
+      "name": "Mr. Small",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 4,
+      "radiant": 1,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 5.0,
+      "played": 0.25
+    },
+    {
+      "id": "felinorsvshumans-014",
+      "name": "Direwolf",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 4,
+      "radiant": 4,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 13.0,
+      "played": 1.0
+    },
+    {
+      "id": "core-022",
+      "name": "Carnivorous Cube",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 7,
+      "radiant": 3,
+      "boughtBy": {
+        "won": 2.0,
+        "of": 4.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 1.75,
+      "played": 1.0
+    },
+    {
+      "id": "classic-045",
+      "name": "Nature Titan",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 3,
+      "radiant": 1,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 1.0,
+      "played": 1.0
+    },
+    {
+      "id": "classicplus-020",
+      "name": "Mushroom Power",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 3,
+      "radiant": 2,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 2.5,
+      "played": 0.6666666666666666
+    },
+    {
+      "id": "core-086",
+      "name": "\"Miss\" Mrow",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 3,
+      "radiant": 3,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 4.0,
+      "played": 2.0
+    },
+    {
+      "id": "jlorejlards-018",
+      "name": "Express Shipping",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 6,
+      "radiant": 1,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "firstTurn": 2.0,
+      "played": 0.16666666666666666
+    },
+    {
+      "id": "vainglorious-013",
+      "name": "Ishtar",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 3,
+      "radiant": 3,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 12.0,
+      "played": 1.6666666666666667
+    },
+    {
+      "id": "vainglorious-017",
+      "name": "Krul",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 3,
+      "radiant": 1,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "firstTurn": 1.0,
+      "played": 1.3333333333333333
+    },
+    {
+      "id": "vainglorious-094",
+      "name": "Phinn",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 3,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 1.5,
+      "played": 0.3333333333333333
+    },
+    {
+      "id": "core-054",
+      "name": "Straaza",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 2,
+      "radiant": 2,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 16.0,
+      "played": 1.0
+    },
+    {
+      "id": "core-066",
+      "name": "The Rock",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 2,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 1.0,
+      "played": 0.5
+    },
+    {
+      "id": "felinorsvshumans-197",
+      "name": "Plagiarized: The Long Game",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 2,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "firstTurn": 1.0,
+      "played": 0.5
+    },
+    {
+      "id": "traininggrounds-003",
+      "name": "Group leader",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 2,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 6.5,
+      "played": 0.0
+    },
+    {
+      "id": "traininggrounds-016",
+      "name": "Celestial Caller",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 2,
+      "radiant": 1,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "firstTurn": 5.0,
+      "played": 1.0
+    },
+    {
+      "id": "stinkyscapeplus-064",
+      "name": "Surge Wall",
+      "kind": "draft",
+      "offered": 3,
+      "bought": 5,
+      "radiant": 1,
+      "boughtBy": {
+        "won": 2.0,
+        "of": 4.0
+      },
+      "inWinners": 0.6666666666666666,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 6.0,
+      "played": 2.0
+    },
+    {
+      "id": "classicplus-012",
+      "name": "The Mother Pancake",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 1,
+      "radiant": 1,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "firstTurn": 10.0,
+      "played": 0.0
+    },
+    {
+      "id": "classicplus-025",
+      "name": "Soul Shot",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 1,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "firstTurn": 16.0,
+      "played": 1.0
+    },
+    {
+      "id": "classicplus-064",
+      "name": "Mulch Muncher",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 1,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "firstTurn": 12.0,
+      "played": 1.0
+    },
+    {
+      "id": "felinorsvshumans-138",
+      "name": "Plagiarized: Burning Ambition",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 1,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "firstTurn": 4.0,
+      "played": 1.0
+    },
+    {
+      "id": "jlorejlards-025",
+      "name": "Day Trader",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 1,
+      "radiant": 1,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "firstTurn": 12.0,
+      "played": 0.0
+    },
+    {
+      "id": "stinkyscapeplus-021",
+      "name": "Jlockeed Shredder-12",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 1,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "firstTurn": 11.0,
+      "played": 1.0
+    },
+    {
+      "id": "stinkyscapeplus-114",
+      "name": "Reign",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 1,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "firstTurn": 6.0,
+      "played": 1.0
+    },
+    {
+      "id": "traininggrounds-033",
+      "name": "Guerilla Felinor",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 1,
+      "radiant": 1,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "firstTurn": 15.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-015",
+      "name": "Big Spenda",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 1,
+      "radiant": 1,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "inWinners": 0.5,
+      "alone": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "firstTurn": 20.0,
+      "played": 2.0
+    },
+    {
+      "id": "stinkyscape-073",
+      "name": "Paragon mk2",
+      "kind": "draft",
+      "offered": 3,
+      "bought": 1,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "firstTurn": 22.0,
+      "played": 1.0
+    },
+    {
+      "id": "classic-032",
+      "name": "Felinor Feelings",
+      "kind": "draft",
+      "offered": 3,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "classic-081",
+      "name": "The Power to Thrive",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "classicplus-002",
+      "name": "Groom Shroom",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "classicplus-057",
+      "name": "Book of Stats",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "classicplus-068",
+      "name": "Organic Produce",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "core-006",
+      "name": "Mana Well",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "core-014",
+      "name": "Jlockeed's Weapons",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "core-016",
+      "name": "Hit Job",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "core-018",
+      "name": "Bread and Butter",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "core-049",
+      "name": "Snom Bunny Mind Control",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "core-050",
+      "name": "K-Pop Fanatic",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "core-067",
+      "name": "Zoomerbin Oomen",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "felinorsvshumans-043",
+      "name": "Dragon's Bane",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "felinorsvshumans-055",
+      "name": "Adorable Infestation",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "felinorsvshumans-063",
+      "name": "S-Tier Speciesist",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "felinorsvshumans-069",
+      "name": "Cosplayer",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "felinorsvshumans-071",
+      "name": "Felinor Reanimator",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "felinorsvshumans-133",
+      "name": "Plagiarized: Redundant Copy",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "felinorsvshumans-137",
+      "name": "Plagiarized: Compute Cluster",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "felinorsvshumans-178",
+      "name": "Plagiarized: Phantom Army",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-008",
+      "name": "Novice Acolyte",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-009",
+      "name": "Perish Priest",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-010",
+      "name": "Prophet Injection",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-011",
+      "name": "Mythmaker",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-012",
+      "name": "Pomegranate",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-014",
+      "name": "Market",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-017",
+      "name": "ISDA Agreement",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-019",
+      "name": "Miracle Prep",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-027",
+      "name": "Virtual Bank Robbery",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-028",
+      "name": "Baby Witch",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-029",
+      "name": "Mother Witch",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-031",
+      "name": "Cult Leader",
+      "kind": "draft",
+      "offered": 3,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-032",
+      "name": "Kwzki Cultist",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-034",
+      "name": "Tilted Towers",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-035",
+      "name": "Midnight Raid",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-036",
+      "name": "Ambush Bid",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-037",
+      "name": "Clipped Wings",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-038",
+      "name": "Temple Marketplace",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "meditative-013",
+      "name": "Gatling Pea",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "meditative-056",
+      "name": "House Party",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "meditative-093",
+      "name": "Growing Felinor",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "meditative-094",
+      "name": "Shrinking Felinor",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "stinkyscape-003",
+      "name": "Meteor",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "stinkyscape-031",
+      "name": "Drone Core V",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "stinkyscape-158",
+      "name": "Stratos Swarm",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "stinkyscapeplus-040",
+      "name": "Mender",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "stinkyscapeplus-130",
+      "name": "Exponential Reconstructor",
+      "kind": "draft",
+      "offered": 3,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "traininggrounds-013",
+      "name": "Explosive Trap",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "traininggrounds-015",
+      "name": "In a hurry",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "traininggrounds-023",
+      "name": "Quadrupling Felinors",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "traininggrounds-036",
+      "name": "Training Dummy",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "traininggrounds-038",
+      "name": "Tutorial Master",
+      "kind": "draft",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "vainglorious-025",
+      "name": "Tornado Trigger",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "vainglorious-130",
+      "name": "3v3 ARAM",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "vainglorious-203",
+      "name": "Snom Bunny Water",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "vainglorious-206",
+      "name": "Crackle",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "vaingloriousplus-001",
+      "name": "Ozo",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "vaingloriousplus-020",
+      "name": "Counter Spell+",
+      "kind": "draft",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "jlorejlards-040",
+      "name": "The Unconcerned Lion",
+      "kind": "prophet",
+      "offered": 1,
+      "bought": 2,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 9.5,
+      "played": 2.0
+    },
+    {
+      "id": "felinorsvshumans-078",
+      "name": "Human Harbinger",
+      "kind": "prophet",
+      "offered": 3,
+      "bought": 5,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 2.0,
+        "of": 5.0
+      },
+      "inWinners": 0.6666666666666666,
+      "alone": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "firstTurn": 13.8,
+      "played": 1.0
+    },
+    {
+      "id": "stinkyscape-088",
+      "name": "Siva 2",
+      "kind": "prophet",
+      "offered": 1,
+      "bought": 1,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "inWinners": 1.0,
+      "alone": {
+        "won": 1.0,
+        "of": 1.0
+      },
+      "firstTurn": 9.0,
+      "played": 1.0
+    },
+    {
+      "id": "meditative-063",
+      "name": "Skull of J'Nari",
+      "kind": "prophet",
+      "offered": 3,
+      "bought": 1,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 1.0
+      },
+      "firstTurn": 13.0,
+      "played": 1.0
+    },
+    {
+      "id": "core-097",
+      "name": "Zephrys",
+      "kind": "prophet",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "felinorsvshumans-070",
+      "name": "Felinor Commander",
+      "kind": "prophet",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "felinorsvshumans-194",
+      "name": "Plagiarized: Model Collapse",
+      "kind": "prophet",
+      "offered": 2,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "stinkyscape-070",
+      "name": "Z'Zoth",
+      "kind": "prophet",
+      "offered": 3,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "stinkyscape-071",
+      "name": "A'Zoth",
+      "kind": "prophet",
+      "offered": 3,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "stinkyscape-074",
+      "name": "Paragon-X",
+      "kind": "prophet",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "stinkyscapeplus-131",
+      "name": "Tetrative Reconstructor",
+      "kind": "prophet",
+      "offered": 3,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    },
+    {
+      "id": "vainglorious-004",
+      "name": "Mobile Losers",
+      "kind": "prophet",
+      "offered": 1,
+      "bought": 0,
+      "radiant": 0,
+      "boughtBy": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "inWinners": 0.0,
+      "alone": {
+        "won": 0.0,
+        "of": 0.0
+      },
+      "firstTurn": 0.0,
+      "played": 0.0
+    }
+  ],
+  "turns": [
+    {
+      "turn": 1,
+      "sides": 24,
+      "mana": 3.5,
+      "valor": 0.0,
+      "health": 30.0,
+      "board": 0.0
+    },
+    {
+      "turn": 2,
+      "sides": 24,
+      "mana": 3.5,
+      "valor": 0.0,
+      "health": 29.791666666666668,
+      "board": 0.6666666666666666
+    },
+    {
+      "turn": 3,
+      "sides": 24,
+      "mana": 3.375,
+      "valor": 0.25,
+      "health": 29.416666666666668,
+      "board": 1.8333333333333333
+    },
+    {
+      "turn": 4,
+      "sides": 24,
+      "mana": 3.6666666666666665,
+      "valor": 0.25,
+      "health": 28.625,
+      "board": 9.041666666666666
+    },
+    {
+      "turn": 5,
+      "sides": 24,
+      "mana": 4.5,
+      "valor": 0.5,
+      "health": 26.958333333333332,
+      "board": 13.583333333333334
+    },
+    {
+      "turn": 6,
+      "sides": 24,
+      "mana": 4.625,
+      "valor": 0.5,
+      "health": 25.083333333333332,
+      "board": 16.541666666666668
+    },
+    {
+      "turn": 7,
+      "sides": 24,
+      "mana": 4.458333333333333,
+      "valor": 0.875,
+      "health": 24.0,
+      "board": 16.416666666666668
+    },
+    {
+      "turn": 8,
+      "sides": 24,
+      "mana": 4.791666666666667,
+      "valor": 0.875,
+      "health": 23.833333333333332,
+      "board": 20.875
+    },
+    {
+      "turn": 9,
+      "sides": 21,
+      "mana": 5.476190476190476,
+      "valor": 1.0,
+      "health": 24.0,
+      "board": 27.095238095238095
+    },
+    {
+      "turn": 10,
+      "sides": 18,
+      "mana": 5.444444444444445,
+      "valor": 0.3333333333333333,
+      "health": 23.22222222222222,
+      "board": 30.5
+    },
+    {
+      "turn": 11,
+      "sides": 12,
+      "mana": 5.25,
+      "valor": 0.75,
+      "health": 26.916666666666668,
+      "board": 31.333333333333332
+    },
+    {
+      "turn": 12,
+      "sides": 8,
+      "mana": 6.75,
+      "valor": 1.125,
+      "health": 30.125,
+      "board": 28.25
+    },
+    {
+      "turn": 13,
+      "sides": 8,
+      "mana": 7.125,
+      "valor": 1.125,
+      "health": 30.625,
+      "board": 30.375
+    },
+    {
+      "turn": 14,
+      "sides": 6,
+      "mana": 6.666666666666667,
+      "valor": 1.5,
+      "health": 40.333333333333336,
+      "board": 31.5
+    },
+    {
+      "turn": 15,
+      "sides": 6,
+      "mana": 4.666666666666667,
+      "valor": 2.0,
+      "health": 40.333333333333336,
+      "board": 36.666666666666664
+    },
+    {
+      "turn": 16,
+      "sides": 6,
+      "mana": 6.333333333333333,
+      "valor": 2.0,
+      "health": 40.166666666666664,
+      "board": 40.166666666666664
+    },
+    {
+      "turn": 17,
+      "sides": 4,
+      "mana": 3.0,
+      "valor": 3.0,
+      "health": 57.5,
+      "board": 13.25
+    },
+    {
+      "turn": 18,
+      "sides": 4,
+      "mana": 7.25,
+      "valor": 3.0,
+      "health": 58.5,
+      "board": 27.5
+    },
+    {
+      "turn": 19,
+      "sides": 4,
+      "mana": 7.25,
+      "valor": 3.0,
+      "health": 62.0,
+      "board": 20.75
+    },
+    {
+      "turn": 20,
+      "sides": 4,
+      "mana": 7.25,
+      "valor": 3.75,
+      "health": 60.25,
+      "board": 17.75
+    },
+    {
+      "turn": 21,
+      "sides": 4,
+      "mana": 6.25,
+      "valor": 3.75,
+      "health": 63.5,
+      "board": 26.25
+    },
+    {
+      "turn": 22,
+      "sides": 4,
+      "mana": 3.5,
+      "valor": 3.75,
+      "health": 61.25,
+      "board": 35.5
+    },
+    {
+      "turn": 23,
+      "sides": 4,
+      "mana": 3.75,
+      "valor": 4.5,
+      "health": 57.75,
+      "board": 34.75
+    },
+    {
+      "turn": 24,
+      "sides": 4,
+      "mana": 10.0,
+      "valor": 4.5,
+      "health": 58.75,
+      "board": 35.0
+    },
+    {
+      "turn": 25,
+      "sides": 4,
+      "mana": 2.5,
+      "valor": 5.25,
+      "health": 60.0,
+      "board": 36.0
+    },
+    {
+      "turn": 26,
+      "sides": 4,
+      "mana": 5.25,
+      "valor": 7.5,
+      "health": 62.75,
+      "board": 38.25
+    },
+    {
+      "turn": 27,
+      "sides": 4,
+      "mana": 8.5,
+      "valor": 7.5,
+      "health": 63.5,
+      "board": 27.75
+    },
+    {
+      "turn": 28,
+      "sides": 4,
+      "mana": 7.75,
+      "valor": 11.25,
+      "health": 63.5,
+      "board": 18.25
+    },
+    {
+      "turn": 29,
+      "sides": 4,
+      "mana": 6.75,
+      "valor": 13.75,
+      "health": 57.75,
+      "board": 21.75
+    },
+    {
+      "turn": 30,
+      "sides": 4,
+      "mana": 4.75,
+      "valor": 15.5,
+      "health": 67.5,
+      "board": 30.5
+    }
+  ],
+  "decks": [
+    {
+      "from": 8,
+      "turns": 50,
+      "mana": 3.52,
+      "mostMana": 5
+    },
+    {
+      "from": 12,
+      "turns": 110,
+      "mana": 4.2,
+      "mostMana": 9
+    },
+    {
+      "from": 16,
+      "turns": 98,
+      "mana": 5.255102040816326,
+      "mostMana": 14
+    },
+    {
+      "from": 20,
+      "turns": 43,
+      "mana": 5.6976744186046515,
+      "mostMana": 13
+    },
+    {
+      "from": 24,
+      "turns": 14,
+      "mana": 6.285714285714286,
+      "mostMana": 14
+    },
+    {
+      "from": 28,
+      "turns": 17,
+      "mana": 6.9411764705882355,
+      "mostMana": 17
+    },
+    {
+      "from": 32,
+      "turns": 1,
+      "mana": 2.0,
+      "mostMana": 2
+    }
+  ],
+  "nodes": 32.99479940564636,
+  "mostNodes": 60,
+  "decisions": 1346,
+  "faults": 0
+}

@@ -29,9 +29,13 @@ use serde_json::json;
 
 use super::people_store::{BotReportRow, PeopleSeatKind, PeopleSeatRow, PeopleStanding, QueueTerms};
 use super::store::BotToken;
+use crate::api::decks::TicketChoice;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, caller_of, ok_of, rate_limited};
 use crate::app::{App, now_ms};
-use crate::db::store::{PlayerSettingValue, QueueMode, StoreError, Ticket, TicketStatus, Tx, ladder_of_mode};
+use crate::db::store::{
+    PlayerSettingValue, Profile, ProfileKind, QueueMode, StoreError, Ticket, TicketStatus, Tx, ladder_of_mode,
+};
+use crate::device_accounts::is_visitor;
 
 /// R7862000: refuses a token below the entry bar with 403 `bot_forbidden` (a refusal its hour counts,
 /// R7860010).
@@ -115,7 +119,7 @@ pub async fn post_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiResu
     let (owner_id, token_id) = super::token_of(&req)?;
     entry_check(app, &token_id).await?;
     let profile = caller_of(&req)?.profile.clone();
-    let choice = crate::api::decks::read_mode_choice(app, &req.body)?;
+    let choice = TicketChoice::Mode(crate::api::decks::read_mode_choice(app, &req.body)?);
     let terms = crate::api::queue::TicketTerms {
         ranked: queue.ranked(),
         token_id: Some(token_id.clone()),
@@ -197,10 +201,11 @@ pub(crate) fn plays_people(token: &BotToken, now: i64) -> bool {
 /// R7862001, R7862003: what pairing reads of each open ticket: its queue and token, the addresses that link
 /// its account to a token's, and its person's opt-in. `terms` are the sweep's read of the tickets' rows,
 /// which may hold some of tickets no longer in `open`. The addresses and opt-ins are read only when a
-/// token's ticket is open; with none, every ticket is a person's ranked one.
+/// token's ticket is open, and whether a person is a visitor (R10418000) only when theirs is in Casual.
 ///
-/// R8774000: a token's ticket its token can no longer play has no entry, and the sweep cancels it. Every
-/// other ticket of `open` has one.
+/// R8774000: a token's ticket its token can no longer play has no entry, and the sweep cancels it. R10418001:
+/// nor has a visitor's while `GUEST_PLAY` is off, when no socket would take them to the game. Every other
+/// ticket of `open` has one.
 pub async fn people_tickets(
     app: &App,
     open: &[Ticket],
@@ -220,6 +225,27 @@ pub async fn people_tickets(
         }
     }
     let tokens_of = tx.bot_tokens_list_of(&owners).await?;
+    let casual: Vec<String> = open
+        .iter()
+        .filter(|ticket| {
+            terms
+                .iter()
+                .any(|terms| terms.ticket_id == ticket.id && !terms.ranked && terms.token_id.is_none())
+        })
+        .map(|ticket| ticket.profile_id.clone())
+        .collect();
+    let mut visitors: Vec<Profile> = Vec::new();
+    if !casual.is_empty() {
+        visitors = tx.profiles_get_many(&casual).await?;
+        visitors.retain(is_visitor);
+        // R10417003: a restarted server has met none of them yet, and the cap counts only those it has.
+        app.seats.note_devices(
+            visitors
+                .iter()
+                .filter(|profile| profile.kind == ProfileKind::Device)
+                .map(|profile| profile.id.as_str()),
+        );
+    }
     let now = now_ms();
     let mut tickets = IndexMap::new();
     for ticket in open {
@@ -234,6 +260,10 @@ pub async fn people_tickets(
             if !plays {
                 continue;
             }
+        }
+        let visitor = visitors.iter().any(|profile| profile.id == ticket.profile_id);
+        if visitor && !app.env.guest_play {
+            continue;
         }
         let ranked = held.is_none_or(|terms| terms.ranked);
         let mut ip_hashes: Vec<String> = Vec::new();
@@ -260,6 +290,7 @@ pub async fn people_tickets(
                 ip_hashes,
                 ranked,
                 match_player_bots,
+                visitor,
             },
         );
     }

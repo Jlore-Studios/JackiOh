@@ -206,6 +206,14 @@ describe("R711000 a keyword in a tuning change", () => {
     });
   });
 
+  it("#9608 a keyword's number follows its Traditional word with no space", async () => {
+    await setLocale("zh-TW");
+    expect(readerKeyword("Armor 2")).toBe("護甲2");
+    expect(readerKeyword("Taunt")).toBe("嘲諷");
+    await setLocale("es");
+    expect(readerKeyword("Armor 2")).toBe("Armadura 2");
+  });
+
   it("R711000 a reader of English reads the English", () => {
     expect(getLocale()).toBe("en");
     expect(cardTablesReady()).toBe(true);

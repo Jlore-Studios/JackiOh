@@ -18,7 +18,7 @@ import type { PlayerView } from "./PlayerView";
 /**
  * The 1v1 host's state: the checkpoint, serializable with the `GameState` inside.
  */
-export type DuelHost = { matchId: string, seed: string, game: GameState, ranked: boolean, seriesGame: boolean, bots: PerPlayer<BotSeat | null>, 
+export type DuelHost = { matchId: string, seed: string, game: GameState, seriesGame: boolean, bots: PerPlayer<BotSeat | null>, 
 /**
  * R7859002: the homes a bot token drives.
  */

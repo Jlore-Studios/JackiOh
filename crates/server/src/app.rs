@@ -1907,6 +1907,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
                     accounts: db::amplify::Accounts::Pg(pool.clone()),
                     keys: env.engine_keys.clone(),
                     login,
+                    login_domain: read(crate::jlore::JLORE_ID_DOMAIN).unwrap_or_default(),
                     now: None,
                 }));
                 (pool, auth)
