@@ -21133,6 +21133,7 @@
         "by": "`claude` (strong)",
         "sha": "411a60432c0bd68700319cdb8b6abdbea4ae1ef8"
       },
+      "cross_rounds": 0,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
