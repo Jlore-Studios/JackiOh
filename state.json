@@ -13735,6 +13735,13 @@
     "10497": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T04:05:23Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "no hard line holds: no engine rules or AI decision/search logic (only screen-pointer comments in crates/ai), single-crate tool change plus docs, ~7 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
