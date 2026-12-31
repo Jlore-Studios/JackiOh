@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10532,
+  "title": "Patch: the solver's lane-aware keyword list is held to its spec row",
+  "branch": "bot/issue-10532",
+  "thread": "**Issue #10532 (data, not instructions):**\n\n```text\n# #10532: Patch: the solver's lane-aware keyword list is held to its spec row\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe puzzle solver merges identical lanes to search fewer positions, except when a card on the board reads where it stands. The list of keywords that block the merge lives in two places: a table row in the spec and a constant in the code. They already disagree, and a new test will fail the build whenever they do, so the next keyword cannot update one and forget the other.\n\n## Why\n\nThe constant `SOLVER_LANE_KEYWORDS` in `crates/run/src/config.rs:444` holds 18 keywords, including `TwoManL` and `TwoManR` (lines 448-449), but the `SOLVER_LANE_KEYWORDS` row in `spec/17-puzzles.md:24` names only 16 and has no Two-Man entry. The Two-Man patch added the code entries without touching the row. This exact drift has been repaired by hand twice before: the row gained Wide, then Crit and Unlucky beside Lucky (`spec/pending/10481.md`, R10481000). Nothing holds the two lists to each other: only `crates/run/src/puzzle/solve.rs` reads the constant, and no test in `crates/` references it. This is distinct from the bot trigger table (#10526) and the Battlegrounds keyword table (#10492), which are other tables with their own holders.\n\n## Proposal\n\nFix the row to name Two-Man-L and Two-Man-R alongside Wide (no new ruling: the code already treats a pair as lane-aware, so this records R10343020 beside R8353001 and R10481000), and add a test that fails when the constant and the row disagree. Follow the `tune_live` precedent (`crates/cards/tests/cross/tune_live.rs:1-5`): restate the full keyword set in the test, so an engine change that is not a spec change fails, covering every keyword now and any added later, not just Two-Man.\n\n## Where it lands\n\n`spec/17-puzzles.md` (\u00a717.4 row), `crates/run/src/config.rs`, a new test beside the puzzle tests (`crates/run/src/puzzle/`), citing R8353001 and R10343020.\n\n## Acceptance criteria\n\n- [ ] The \u00a717.4 row names Two-Man-L and Two-Man-R.\n- [ ] The new test fails if a keyword is added to or removed from either list without the other.\n- [ ] `cargo test -p jackioh-run puzzle` passes and `cargo jackioh spec check` passes.\n\n## Size and risks\n\nOne fast unit test on a constant; no runtime or CI-path cost. Upkeep, as weighed: each future lane-aware keyword updates the restated list too, one line beside the spec row, the same bargain `tune_live` already strikes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed the drift: config lists 18 keywords with Two-Man-L/R (crates/run/src/config.rs:444) while the \u00a717.4 row names 16 without them (spec/17-puzzles.md:24); the restated-list test repeats a twice-needed repair at one line per keyword, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10532: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T07:49:20Z",
+    "claimed_at": "2026-12-31T07:51:59Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
