@@ -27,8 +27,9 @@ import type { HandHint, HintView } from "./handHints.ts";
 import { testid, type AnimatingMap, type ClickTarget, type Highlight, type Side } from "./contract.ts";
 import { useLanding } from "./drag/landing.ts";
 import { FOCUS_HOME } from "./focusKeeper.ts";
-import { PanelErrorBoundary, type PanelFailure } from "../failed/PanelErrorBoundary.tsx";
+import { PanelErrorBoundary } from "../failed/PanelErrorBoundary.tsx";
 import { premoveMarksChunk } from "../jlards/jlardsChunks.ts";
+import { MarksRetry } from "../jlards/slots.tsx";
 import { usePremoveBoard } from "../jlards/usePremoves.ts";
 import { useHandSpring } from "./handSpring.ts";
 import { revealTestid } from "./reveal.ts";
@@ -64,15 +65,6 @@ export type HandProps = {
 
 export function handCount(hand: CardView[] | { count: number }): number {
   return Array.isArray(hand) ? hand.length : hand.count;
-}
-
-/** A marks chunk's rejection retry, over the card the marks would have stood on (#10510). */
-function MarksRetry({ failure }: { failure: PanelFailure }): ReactElement {
-  return (
-    <span className="jl-marks" role="alert">
-      <button type="button" className="jl-mark" aria-label={t("Queued moves didn't load. Try again")} disabled={failure.busy} onClick={failure.retry} />
-    </span>
-  );
 }
 
 export const HAND_EMPTY_TEXT = "Hand empty";

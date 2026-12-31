@@ -45,8 +45,9 @@ import SandSurface from "./SandSurface.tsx";
 import StarscapeMap from "./StarscapeMap.tsx";
 import { BurnNotice, PileNotice, noticesFrom, noticeTestid, type OverflowNotices } from "./OverflowNotices.tsx";
 import Zone from "./Zone.tsx";
-import { PanelErrorBoundary, type PanelFailure } from "../failed/PanelErrorBoundary.tsx";
+import { PanelErrorBoundary } from "../failed/PanelErrorBoundary.tsx";
 import { dockedShopChunk, premoveMarksChunk, premoveStripChunk, purseChunk, shopSheetChunk } from "../jlards/jlardsChunks.ts";
+import { MarksRetry, PurseSlot, SlotRetry, ToggleSlot } from "../jlards/slots.tsx";
 import { jlardsTestid } from "../jlards/testids.ts";
 import { usePremoveBoard } from "../jlards/usePremoves.ts";
 import { useShopDocked } from "../jlards/useShopDocked.ts";
@@ -586,6 +587,7 @@ function SeatPlate({
   // A seat keeps what it drew over another region's change (`sameSeatProps`), so it listens for the language itself (R711000).
   useLocale();
   const seat = sideView(view, side);
+  const { jlards } = view;
   // R1297000: the viewer's deck wears their card back; R1834004: the other seat's its loadout's, else
   // the default. A default back adds no attribute, so a board wearing nothing is the board it was before.
   const { cardBack } = useSeatDeckCosmetics(seat.player);
@@ -613,12 +615,12 @@ function SeatPlate({
           {aside}
         </div>
       )}
-      {view.jlards === undefined ? (
+      {jlards === undefined ? (
         <ManaTray side={side} mana={seat.mana} credit={seat.credit} animating={animating} infinite={seat.infiniteMana === true} hindered={hinderedCrystals(seat)} />
       ) : (
-        <PanelErrorBoundary load={purseChunk.load} fallback={(failure) => <SlotRetry failure={failure} className="mana jl-purse" testId={`mana-${side}`} />}>
-          <Suspense fallback={<PurseFallback side={side} />}>
-            <purseChunk.Screen view={view} jlards={view.jlards} side={side} animating={animating} />
+        <PanelErrorBoundary load={purseChunk.load} fallback={(failure) => <PurseSlot view={view} jlards={jlards} side={side} failure={failure} />}>
+          <Suspense fallback={<PurseSlot view={view} jlards={jlards} side={side} />}>
+            <purseChunk.Screen view={view} jlards={jlards} side={side} animating={animating} />
           </Suspense>
         </PanelErrorBoundary>
       )}
@@ -722,53 +724,6 @@ export function sameSeatProps(prev: Readonly<SeatProps>, next: Readonly<SeatProp
 }
 
 const Seat = memo(SeatPlate, sameSeatProps);
-
-/**
- * #10510: the Jlards entries paint behind sized fallbacks while their chunks load: the same slot, the
- * same classes and testids, `aria-hidden` and content-free, so opening one moves no other row. A
- * chunk-load rejection shows the slot's retry UI instead, never a blank board.
- */
-
-/** A seat's purse slot while its chunk loads. */
-function PurseFallback({ side }: { side: Side }): ReactElement {
-  return <span className="mana jl-purse" data-testid={`mana-${side}`} aria-hidden="true" />;
-}
-
-/** The shop's slot while its chunk loads: the dock beside the board, or the sheet's toggle in the bar. */
-function ShopFallback({ docked }: { docked: boolean }): ReactElement {
-  // The toggle's height is the stylesheet's own minimum (shop.css), inlined so the bar holds its row
-  // before the chunk's CSS arrives; the dock's column is sized by board.css's grid either way.
-  return docked ? (
-    <div className="jl-dock" aria-hidden="true" />
-  ) : (
-    <button type="button" className="jl-shop-toggle" data-testid={jlardsTestid.toggle} aria-hidden="true" disabled style={{ minHeight: 44 }} />
-  );
-}
-
-/** The premove strip's slot while its chunk loads: absolute over the field, so it holds no grid row. */
-function StripFallback(): ReactElement {
-  return <div className="jl-premoves" data-testid={jlardsTestid.premoves} aria-hidden="true" />;
-}
-
-/** A chunk-load rejection's retry in the slot the entry would have taken. */
-function SlotRetry({ failure, className, testId }: { failure: PanelFailure; className: string; testId?: string }): ReactElement {
-  return (
-    <div className={className} role="alert" {...(testId === undefined ? {} : { "data-testid": testId })}>
-      <button type="button" className="button-secondary" disabled={failure.busy} onClick={failure.retry}>
-        {t("Try again")}
-      </button>
-    </div>
-  );
-}
-
-/** A marks chunk's rejection retry, over the element the marks would have stood on. */
-function MarksRetry({ failure }: { failure: PanelFailure }): ReactElement {
-  return (
-    <span className="jl-marks" role="alert">
-      <button type="button" className="jl-mark" aria-label={t("Queued moves didn't load. Try again")} disabled={failure.busy} onClick={failure.retry} />
-    </span>
-  );
-}
 
 function ControlButton({
   control,
@@ -1102,8 +1057,8 @@ export default function Board({
         </>
       )}
       {shop === null || shopDocked ? null : (
-        <PanelErrorBoundary load={shopSheetChunk.load} fallback={(failure) => <SlotRetry failure={failure} className="jl-shop-toggle" testId={jlardsTestid.toggle} />}>
-          <Suspense fallback={<ShopFallback docked={false} />}>
+        <PanelErrorBoundary load={shopSheetChunk.load} fallback={(failure) => <ToggleSlot view={view} jlards={shop.jlards} failure={failure} />}>
+          <Suspense fallback={<ToggleSlot view={view} jlards={shop.jlards} />}>
             <shopSheetChunk.Screen {...shop} open={shopOpen} onOpenChange={openShop} />
           </Suspense>
         </PanelErrorBoundary>
@@ -1229,7 +1184,7 @@ export default function Board({
             <GigaPlacement view={view} highlight={highlight} onClick={onClick} />
             {view.jlards === undefined || premoves === null ? null : (
               <PanelErrorBoundary load={premoveStripChunk.load} fallback={(failure) => <SlotRetry failure={failure} className="jl-premoves" testId={jlardsTestid.premoves} />}>
-                <Suspense fallback={<StripFallback />}>
+                <Suspense fallback={<div className="jl-premoves" data-testid={jlardsTestid.premoves} aria-hidden="true" />}>
                   <premoveStripChunk.Screen />
                 </Suspense>
               </PanelErrorBoundary>
@@ -1257,7 +1212,7 @@ export default function Board({
         {transportBelow ? null : controlBar}
         {shop !== null && shopDocked ? (
           <PanelErrorBoundary load={dockedShopChunk.load} fallback={(failure) => <SlotRetry failure={failure} className="jl-dock" />}>
-            <Suspense fallback={<ShopFallback docked />}>
+            <Suspense fallback={<div className="jl-dock" aria-hidden="true" />}>
               <dockedShopChunk.Screen {...shop} />
             </Suspense>
           </PanelErrorBoundary>

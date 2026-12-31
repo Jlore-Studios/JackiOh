@@ -36,22 +36,14 @@ import { countedTestids, glowAttr } from "./glow.ts";
 import { useHoveredHandCard } from "./hoveredHandCard.tsx";
 import LockIcon from "./LockIcon.tsx";
 import { TileAura } from "../fx/aura/TileAura.tsx";
-import { PanelErrorBoundary, type PanelFailure } from "../failed/PanelErrorBoundary.tsx";
+import { PanelErrorBoundary } from "../failed/PanelErrorBoundary.tsx";
 import { premoveMarksChunk } from "../jlards/jlardsChunks.ts";
+import { MarksRetry } from "../jlards/slots.tsx";
 import { usePremoveBoard } from "../jlards/usePremoves.ts";
 import { getLocale, t, useLocale, type Locale } from "../i18n/i18n.ts";
 import { zonePlace } from "./placeWords.ts";
 import { rearsOf } from "./twoMan.ts";
 import { ZoneFrame } from "./ZoneFrame.tsx";
-
-/** A marks chunk's rejection retry, over the zone the marks would have stood on (#10510). */
-function MarksRetry({ failure }: { failure: PanelFailure }): ReactElement {
-  return (
-    <span className="jl-marks" role="alert">
-      <button type="button" className="jl-mark" aria-label={t("Queued moves didn't load. Try again")} disabled={failure.busy} onClick={failure.retry} />
-    </span>
-  );
-}
 
 /** The queued moves' marks over one zone, fetched only where a queue board could mark them. */
 function ZoneMarks({ at }: { at: string }): ReactElement | null {

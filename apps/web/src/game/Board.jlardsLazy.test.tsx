@@ -2,13 +2,14 @@
 // slots, and a Jlards game paints each slot's sized fallback until its chunk arrives, then the
 // entry itself, moving no other row.
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import { PremoveContext, type PremoveBoard } from "../jlards/usePremoves.ts";
+import { MarksRetry, PurseSlot, ToggleSlot } from "../jlards/slots.tsx";
 import { jlardsTestid } from "../jlards/testids.ts";
 import { withCatalog } from "../test/board.tsx";
 import { fullBoardView, jlardsView } from "../test/fixtures.ts";
@@ -37,6 +38,15 @@ function queuingBoard(): PremoveBoard {
     short: () => false,
     onTakeBack: () => undefined,
     onClear: () => undefined,
+  };
+}
+
+/** What sizes a slot: its words, and each box in it by tag, class and kind. The track's fill and marks lie out of flow. */
+function sizeOf(slot: HTMLElement): { words: string | null; boxes: string[] } {
+  const boxes = [...slot.querySelectorAll("*")].filter((box) => box.closest("svg") === null || box.tagName === "svg");
+  return {
+    words: slot.textContent,
+    boxes: boxes.filter((box) => !box.matches(".jl-valor-fill, .jl-valor-mark")).map((box) => `${box.tagName} ${box.getAttribute("class") ?? ""} ${box.getAttribute("data-kind") ?? ""}`),
   };
 }
 
@@ -70,12 +80,11 @@ describe("#10510 the duel board loads no Jlards entry", () => {
     const tray = screen.getByTestId("mana-you");
     expect(tray).toHaveClass("mana", "jl-purse");
     expect(tray).toHaveAttribute("aria-hidden", "true");
-    expect(tray).toBeEmptyDOMElement();
+    const purseSize = sizeOf(tray);
     const toggle = screen.getByTestId(jlardsTestid.toggle);
     expect(toggle).toHaveClass("jl-shop-toggle");
     expect(toggle).toHaveAttribute("aria-hidden", "true");
-    expect(toggle).toHaveStyle({ minHeight: "44px" });
-    expect(toggle).toBeEmptyDOMElement();
+    const toggleSize = sizeOf(toggle);
     const strip = screen.getByTestId(jlardsTestid.premoves);
     expect(strip).toHaveClass("jl-premoves");
     expect(strip).toHaveAttribute("aria-hidden", "true");
@@ -83,8 +92,11 @@ describe("#10510 the duel board loads no Jlards entry", () => {
     // Each chunk arrives behind the same slot: the purse, the toggle, the strip and its marks.
     await waitFor(() => expect(screen.getByTestId("mana-you")).not.toHaveAttribute("aria-hidden"));
     expect(screen.getByTestId(jlardsTestid.valor("you"))).toBeInTheDocument();
+    // The slot held the entry's own size: the same boxes and words, under the same rules (first-load.test.ts).
+    expect(purseSize).toEqual(sizeOf(screen.getByTestId("mana-you")));
     await waitFor(() => expect(screen.getByTestId(jlardsTestid.toggle)).not.toHaveAttribute("aria-hidden"));
     expect(screen.getByTestId(jlardsTestid.toggle)).toHaveTextContent("Shop");
+    expect(toggleSize).toEqual(sizeOf(screen.getByTestId(jlardsTestid.toggle)));
     await waitFor(() => expect(screen.getByTestId(jlardsTestid.premoveNote)).toBeInTheDocument());
     expect(screen.getByTestId(jlardsTestid.premoves)).not.toHaveAttribute("aria-hidden");
     expect(screen.getByTestId(jlardsTestid.premoveMark(1))).toBeInTheDocument();
@@ -100,5 +112,33 @@ describe("#10510 the duel board loads no Jlards entry", () => {
     expect(dock).toBeEmptyDOMElement();
     await waitFor(() => expect(screen.getByTestId(jlardsTestid.shop)).toBeInTheDocument());
     expect(container.querySelector(".jl-dock")).not.toHaveAttribute("aria-hidden");
+  });
+
+  it("a failed purse, toggle or mark asks again from its own slot", () => {
+    const view = jlardsBoardView();
+    const jlards = view.jlards;
+    if (jlards === undefined) throw new Error("no Jlards view");
+    const retry = vi.fn();
+    const under = vi.fn();
+    const failure = { busy: false, outdated: false, retry };
+    render(
+      <div onClick={under}>
+        <PurseSlot view={view} jlards={jlards} side="you" failure={failure} />
+        <ToggleSlot view={view} jlards={jlards} failure={failure} />
+        <MarksRetry failure={failure} />
+      </div>,
+    );
+    // The slot's words still hold its size, under the button.
+    expect(screen.getByTestId("mana-you")).toHaveClass("jl-purse", "jl-slot");
+    expect(screen.getByTestId("mana-you").querySelector(".jl-mana")).not.toBeNull();
+    fireEvent.click(within(screen.getByTestId("mana-you")).getByRole("button"));
+    fireEvent.click(screen.getByTestId(jlardsTestid.toggle));
+    expect(under).toHaveBeenCalledTimes(2);
+    const mark = screen.getByRole("button", { name: "Queued moves didn't load. Try again" });
+    expect(mark).toHaveTextContent("!");
+    fireEvent.click(mark);
+    expect(retry).toHaveBeenCalledTimes(3);
+    // The card or zone under the mark is not pressed.
+    expect(under).toHaveBeenCalledTimes(2);
   });
 });
