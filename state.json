@@ -12982,6 +12982,19 @@
         "why": "No hard line holds: one bot-pricing function in crates/run (not crates/ai/src or crates/engine/src), one test and a ruling, about five files, no migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9971
+        ],
+        "building": [
+          9971
+        ],
+        "ends": "2026-12-31T03:55:43Z",
+        "paths": [
+          "spec/18-battlegrounds.md"
+        ],
+        "since": "2026-12-31T01:55:43Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-30T23:44:21Z",
