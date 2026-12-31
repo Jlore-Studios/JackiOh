@@ -9,7 +9,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SPECTATE_DELAY_MS } from "@jackioh/server-config";
+
 import { automatedTestid } from "../bots/testids.ts";
+import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { dailyTestid } from "../daily/testids.ts";
 import { holdLinkResult, LINK_RESULT_STORAGE_KEY } from "../auth/redirect.ts";
 import { formatDateTime } from "../i18n/i18n.ts";
@@ -26,6 +29,7 @@ import { navigate, paths, wardrobePath } from "../net/navigate.ts";
 import { SESSION_STORAGE_KEY } from "../net/session.ts";
 import { expectLoadFailed } from "../test/failed.ts";
 import { COPIED_MS } from "../net/useCopied.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { settle } from "../test/settle.ts";
 import { faceTestid } from "../profile/ProfileFace.tsx";
 import AccountRoute, { accountTestid } from "./account.tsx";
@@ -518,6 +522,19 @@ describe("R3733000 privacy and notifications", () => {
     expect(await screen.findByTestId(accountTestid.privacyNote)).toHaveTextContent(/for as long as the account exists/);
     expect(screen.getByTestId(accountTestid.privacyPolicy)).toHaveAttribute("href", "/privacy");
     expect(screen.getByTestId(accountTestid.watchRules)).toHaveTextContent(/remove them as a friend or block them/);
+  });
+
+  it("#10475 the watch rules read the shared delay, in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      openAt("privacy");
+      const seconds = arabicDigits(Math.round(SPECTATE_DELAY_MS / MS_PER_SECOND));
+      expect(await screen.findByTestId(accountTestid.watchRules)).toHaveTextContent(
+        `Your friends can always watch your online games, ${seconds} seconds behind. To stop someone watching, remove them as a friend or block them.`,
+      );
+    } finally {
+      restore();
+    }
   });
 
   it("R3733000 Notifications is /daily's own settings", async () => {

@@ -1323,7 +1323,7 @@
   "A friend is watching": "一位好友正在觀戰",
   "{count} friends are watching": "{count}位好友正在觀戰",
   "Watching": "觀戰",
-  "Your friends can always watch your online games, a few seconds behind. To stop someone watching, remove them as a friend or block them.": "好友隨時可以觀看你的線上對局，畫面會延後幾秒。不想讓某人觀看，就將其移出好友或封鎖。",
+  "Your friends can always watch your online games, {seconds} seconds behind. To stop someone watching, remove them as a friend or block them.": "好友隨時可以觀看你的線上對局，畫面會延後 {seconds} 秒。不想讓某人觀看，就將其移出好友或封鎖。",
   "Add a friend by their username": "透過使用者名稱新增好友",
   "name#tag": "使用者名稱#標籤",
   "Add": "新增",

@@ -5,10 +5,14 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { SPECTATE_DELAY_MS } from "@jackioh/server-config";
+
+import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { manualClock } from "../game/deckbuilder/testkit.ts";
 import { replayTestid } from "../replay/ReplayPlayer.tsx";
 import { fakeSockets } from "../test/fakeSocket.ts";
 import { openFriendMenu, pressFriendMenuItem } from "../test/friendMenu.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import type { Friend, FriendRequest, PlayerRef, RecentOpponent, SharedReplay } from "../net/social.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
 import { pressBack } from "../test/history.ts";
@@ -1280,11 +1284,24 @@ describe("R2615000 watching has no switch", () => {
     const note = screen.getByTestId(togetherTestid.watchingNote);
     const panel = must(note.closest("section"), "the panel the note is in");
     expect(note).toHaveTextContent(
-      "Your friends can always watch your online games, a few seconds behind. To stop someone watching, remove them as a friend or block them.",
+      "Your friends can always watch your online games, 5 seconds behind. To stop someone watching, remove them as a friend or block them.",
     );
     expect(within(panel).queryByRole("checkbox")).toBeNull();
     expect(within(panel).queryByRole("switch")).toBeNull();
     expect(server.calls.some((call) => call.path === "/api/settings")).toBe(false);
+  });
+
+  it("#10475 the watching note reads the shared delay, in the reader's digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      await renderPage();
+      const seconds = arabicDigits(Math.round(SPECTATE_DELAY_MS / MS_PER_SECOND));
+      expect(screen.getByTestId(togetherTestid.watchingNote)).toHaveTextContent(
+        `Your friends can always watch your online games, ${seconds} seconds behind. To stop someone watching, remove them as a friend or block them.`,
+      );
+    } finally {
+      restore();
+    }
   });
 });
 

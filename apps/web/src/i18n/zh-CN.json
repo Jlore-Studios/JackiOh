@@ -1329,7 +1329,7 @@
   "A friend is watching": "一位好友正在观战",
   "{count} friends are watching": "{count}位好友正在观战",
   "Watching": "观战",
-  "Your friends can always watch your online games, a few seconds behind. To stop someone watching, remove them as a friend or block them.": "好友随时可以观看你的在线对局，画面会延后几秒。不想让某人观看，就将其移出好友或拉黑。",
+  "Your friends can always watch your online games, {seconds} seconds behind. To stop someone watching, remove them as a friend or block them.": "好友随时可以观看你的在线对局，画面会延后 {seconds} 秒。不想让某人观看，就将其移出好友或拉黑。",
   "Add a friend by their username": "通过用户名添加好友",
   "name#tag": "用户名#标签",
   "Add": "添加",

@@ -846,6 +846,10 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
   },
   { key: "What you watch runs {seconds} seconds behind the game.", reason: "the spectate delay is 5 seconds" },
   {
+    key: "Your friends can always watch your online games, {seconds} seconds behind. To stop someone watching, remove them as a friend or block them.",
+    reason: "the spectate delay is 5 seconds",
+  },
+  {
     key: "Win a game with each of your {count} decks. A deck that wins is locked.",
     reason: "a Conquest trio holds 3 decks",
   },
