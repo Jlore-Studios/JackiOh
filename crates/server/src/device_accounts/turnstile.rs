@@ -40,6 +40,19 @@ pub fn client() -> reqwest::Client {
         .expect("a client")
 }
 
+/// The log's detail for no answer: a fixed cause read off the failure, never the error's text.
+fn cause(error: &reqwest::Error) -> &'static str {
+    if error.is_timeout() {
+        "timeout"
+    } else if error.is_connect() {
+        "connect"
+    } else if error.is_decode() || error.is_body() {
+        "response-body"
+    } else {
+        "request"
+    }
+}
+
 /// Asks once: Cloudflare spends the token on the first ask, so a second would read as a reuse.
 pub async fn check(app: &App, secret: &str, token: &str) -> Verdict {
     let asked = app
@@ -55,7 +68,7 @@ pub async fn check(app: &App, secret: &str, token: &str) -> Verdict {
     };
     match answer {
         Ok(answer) => judge(&answer, &app.env.public_origins),
-        Err(error) => Verdict::Unanswered(error.without_url().to_string()),
+        Err(error) => Verdict::Unanswered(cause(&error).to_string()),
     }
 }
 
