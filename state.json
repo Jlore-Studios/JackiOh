@@ -70515,6 +70515,10 @@
       "10532": {
         "at": "2026-12-31T07:49:04Z",
         "why": "Confirmed the drift: config lists 18 keywords with Two-Man-L/R (crates/run/src/config.rs:444) while the \u00a717.4 row names 16 without them (spec/17-puzzles.md:24); the restated-list test repeats a twice-needed repair at one line per keyword."
+      },
+      "10533": {
+        "at": "2026-12-31T07:49:09Z",
+        "why": "Confirmed the hole: why_cannot_aim (crates/engine/src/combat.rs:592) never checks is_rear (crates/engine/src/zones.rs:289) though R10343021 names only the front, while I8 forges attacks over every field card (crates/engine/src/testkit/invariants.rs:4825); one predicate closes a wrong game result."
       }
     },
     "auto_approved": [
