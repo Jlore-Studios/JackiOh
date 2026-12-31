@@ -125,6 +125,33 @@ func BuildReport_(text string) *BuildReport {
 	return &BuildReport{status, title, question, rest, nextModel, human, local}
 }
 
+// FalsePositive is what a call says of the code scanning alert its run is about when the alert is wrong
+// (#10608, `work.AlertRules`): `"alert": "false_positive"` in the header its answer opens with. It is also a
+// second read's verdict (`AlertRead`), beside "real" and "unsure".
+const FalsePositive = "false_positive"
+
+// FalseAlert is whether `text`'s `tag` header says so.
+func FalseAlert(text string, tag string) bool {
+	value, _ := Header(text, tag)
+	found, ok := value.(*pyjson.Object)
+	return ok && found.Get("alert") == FalsePositive
+}
+
+// AlertRead is a second read's verdict on an alert (`prompts/alert.md`): "false_positive", "real" or
+// "unsure", or "" when the answer holds none.
+func AlertRead(text string) string {
+	value, _ := Header(text, "alert")
+	found, ok := value.(*pyjson.Object)
+	if !ok {
+		return ""
+	}
+	verdict, _ := found.Get("verdict").(string)
+	if verdict != FalsePositive && verdict != "real" && verdict != "unsure" {
+		return ""
+	}
+	return verdict
+}
+
 type Finding struct {
 	Severity string
 	Where    string
@@ -153,6 +180,8 @@ type Review struct {
 	ReviewedSHA string
 	// Error: the reviewer's call failed (`RunResult.error`): no answer to read.
 	Error string
+	// FalseAlert: the reviewer found that the alert the change is for is a false positive (`FalsePositive`).
+	FalseAlert bool
 }
 
 func (x *Review) Blocking() []*Finding {
@@ -230,7 +259,8 @@ func Review_(text string) *Review {
 	if verdict != "approve" && verdict != "changes" {
 		return &Review{Readable: false, Verdict: "unreadable", Findings: findings, Body: rest}
 	}
-	return &Review{Readable: true, Verdict: verdict, Findings: findings, Body: rest}
+	return &Review{Readable: true, Verdict: verdict, Findings: findings, Body: rest,
+		FalseAlert: FalseAlert(text, "review")}
 }
 
 // Suggestion is one a survey proposes: its title, body and class, and `Salvages`, the number of the closed
