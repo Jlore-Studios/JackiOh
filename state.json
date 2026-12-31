@@ -13538,7 +13538,7 @@
       }
     },
     "10454": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 2,
@@ -13558,7 +13558,7 @@
           "where": "apps/web/src/battlegrounds/tableBadges.css:29"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
@@ -13566,10 +13566,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "52867184777",
+      "run_id": "pending:ab250bac-1798676255",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-31T00:03:51Z",
+      "started_at": "2026-12-31T00:18:19Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -49116,9 +49116,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T00:17:18Z",
+    "at": "2026-12-31T00:18:19Z",
     "url": "",
-    "what": "revise #10412 on claude-1"
+    "what": "revise #10454 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-31T00:03:16Z",
