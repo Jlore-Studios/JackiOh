@@ -9464,10 +9464,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-8",
         "rejections": [],
         "reviews": [],
-        "sha": "9595cd9eb91d0e0e0b74f5e2b825988b1b8858f4",
+        "sha": "882a7adc835b636420348dfa2525dbe3c466a924",
         "tiers": {}
       },
       "waiting_comment": 8234923463
