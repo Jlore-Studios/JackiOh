@@ -16336,6 +16336,8 @@
       }
     },
     "10550": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T09:38:02Z",
@@ -16349,8 +16351,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds career beat asks whether tickets wait instead of reading them all\"} -->\n- What changed: the career beat's guard in `careers::play` now asks the database one yes-or-no question instead of downloading every waiting ticket. I added `Tx::battlegrounds_tickets_any()` in [ranked_store.rs](/home/runner/work/_temp/work/item-10541/crates/server/src/battlegrounds/ranked_store.rs),\u2026\n- How I tested it:\n- - New contract case `r9257000_tickets_any_answers_whether_a_ticket_waits` in [contract.rs](/home/runner/work/_temp/work/item-10541/crates/server/tests/store/contract.rs) (registered in that module's `both_stores!`): empty answers false, one insert answers true, take and drop answer false again. Run\u2026\n- - `cargo test -p jackioh-server --test server_store battlegrounds`: 43 passed, 0 failed, including the new case on `memory::` and `postgres::`.\n- - Full `cargo test -p jackioh-server battlegrounds`: 136 API/server tests plus the store ones, all green; existing career tests (`r9257002_no_career_game_while_closed_or_a_person_waits`, `r9257002_a_bots_only_lobby_rates_its_eight`) unmodified and passing.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `cargo jackioh spec check`, and `comments check` all clean.\n- Before/after timing (throwaway postgres:16, 500 seeded tickets, `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)`, container removed after): the old full select seq-scanned all 500 rows with a quicksort (11 shared buffers, 0.121 ms exec), while the new exists query stops at the first row (1 shared buffer, 0\u2026\n- Decisions the issue left open, made per the plan: kept the issue-pinned name `battlegrounds_tickets_any` (no alias), used `exists` rather than `count(*)` or `limit 1` because it stops at the first row, kept the fake's `call(\"battlegrounds.ticketsAny\")` tracking for observability parity, and kept th\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10541 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10541/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10541,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T10:39:56Z",
         "from_run": "52941109212",
         "gates": [
           {
@@ -16469,7 +16474,14 @@
         "source": "build",
         "until": "2026-12-31T11:08:21Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-31T10:38:21Z",
+      "run_id": "pending:691ee8d5-1798713549",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T10:39:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -44936,9 +44948,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T10:35:01Z",
+    "at": "2026-12-31T10:39:56Z",
     "url": "",
-    "what": "plan #10544 on claude-3"
+    "what": "review #10550 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-31T10:26:41Z",
