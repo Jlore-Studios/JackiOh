@@ -17,7 +17,7 @@ pub struct HallPair {
     pub after: String,
 }
 
-/// R4681000: the four lists, changed with its change count (`card_change_totals`, R4681000).
+/// R4681000: the four lists, `changed` with its change count (`card_change_totals`).
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 pub struct HallOfFame {
     pub broken: Vec<HallPair>,
@@ -82,7 +82,6 @@ pub fn hall_of_fame(
         })
         .collect();
 
-    // Consecutive play versions of one card, oldest first.
     let mut pairs: Vec<(&PlayVersionFigures, &PlayVersionFigures)> = Vec::new();
     for versions in by_card.values() {
         for pair in versions.windows(2) {
@@ -249,7 +248,7 @@ mod tests {
             fig("core-001", "v2", true, 3, 0.50, CardTier::C),
         ]);
         let hall = hall_of_fame(&table, 10, &changes(&[]));
-        // The fall ranks on its before version; the companion nowhere on its own.
+        // The fall ranks on its before version; the companion nowhere alone.
         assert_eq!(hall.nerfed.len(), 1);
         assert_eq!(hall.nerfed[0].after, "core-001~v2");
         assert_eq!(hall.broken.len(), 1);
@@ -343,7 +342,7 @@ mod tests {
             fig("core-002", "v1", true, 500, 0.52, CardTier::B),
         ];
         let mut with_tokens = deck.clone();
-        // A token rising and falling further than any deck card, and the highest of all.
+        // A token moving further than any deck card, and the highest of all.
         with_tokens.extend([
             token("v1", false, 0.30, CardTier::F),
             token("v2", false, 0.90, CardTier::S),

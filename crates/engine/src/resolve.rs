@@ -39,7 +39,7 @@ pub fn make_context<'b>(
         .and_then(|data| data.get(MANA_BEFORE_PLAY_KEY))
         .and_then(Value::as_i64)
         .map(|mana| mana as i32);
-    // R136: this script's event window opens here, the one place every context (resumed too) is built.
+    // R136: this script's event window opens here, the one place contexts (resumed too) are built.
     let events_from = sink.events.len();
     // R174: every field card's stay as this script begins.
     let exits_from = Some(crate::stays::exit_mark(sink.state));
@@ -55,7 +55,7 @@ pub fn make_context<'b>(
         .unwrap_or(sink.state.active);
     // R1850000: the face of the text it runs (a copier's copied one).
     let radiant = self_.is_some_and(|card| crate::subsystems::unit_text::text_def_of(card).1);
-    // B2.7, B3.4: its X as Degrade and Upgrade tuned it (`tuning.xOf`), at most `X_CEILING` (R7372001).
+    // B2.7, B3.4: its X as tuned (`tuning.xOf`), at most `X_CEILING` (R7372001).
     let x = self_.map_or(0, |card| crate::mana::counted_x(sink.state, card));
     let embiggened = self_.and_then(|card| card.embiggened).unwrap_or(false);
     let mut sink = sink.reborrow();
@@ -132,7 +132,6 @@ pub enum HookName {
 }
 
 impl HookName {
-    /// Its `Script` key.
     pub fn as_str(self) -> &'static str {
         match self {
             HookName::Cry => "cry",

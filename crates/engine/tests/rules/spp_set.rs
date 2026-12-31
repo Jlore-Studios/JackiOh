@@ -1,6 +1,5 @@
-//! F #5680 (R5680000 to R5680002): the Stinkyscape++ row, held while wave 1 built it and shipped by its release
-//! (#5677, R5677000), the Miner tag and `ResourceDef.rolls`. Pool and deck tests use this file's fixtures; the
-//! entry count reads the real catalog.
+//! F #5680 (R5680000 to R5680002): the Stinkyscape++ row (#5677, R5677000), the Miner tag and
+//! `ResourceDef.rolls`. Pool and deck tests use this file's fixtures; the entry count reads the real catalog.
 
 use std::collections::BTreeSet;
 
@@ -30,7 +29,6 @@ const SHADOW_BAN_CEILING: usize = 8;
 const STILL_WATER: &str = "fx-res-still-water";
 /// Past `fixtures/resources.rs`'s indices.
 const STILL_WATER_INDEX: i32 = 18417;
-/// Rolls over all Resources the roll test draws.
 const ROLLS: usize = 2000;
 /// R5680002: the Ice Miners' table adds to this.
 const ODDS_TOTAL: i32 = 100;
@@ -39,7 +37,7 @@ const WATER_PERCENT: i32 = 75;
 const HEAVY_WATER_PERCENT: i32 = 25;
 const WATER: &str = "stinkyscapeplusplus-t-water";
 const HEAVY_WATER: &str = "stinkyscapeplusplus-t-heavy-water";
-/// The tag the set's six Miners carry (R5680001), which the pool fixtures carry too.
+/// The tag of the set's six Miners (R5680001) and of the pool fixtures.
 const MINER: &str = "Miner";
 /// A set Miner fixture, at S++ #13's id.
 const SPP_CARD: &str = "stinkyscapeplusplus-013";
@@ -249,7 +247,6 @@ mod r5680000_r5677000_the_set_held_then_shipped {
         query(&json_as(args)).iter().map(|def| def.id.clone()).collect()
     }
 
-    /// The set's cards among `ids`.
     fn of_the_set(ids: &[String]) -> Vec<String> {
         ids.iter()
             .filter(|id| id.starts_with(&format!("{SEGMENT}-")))
@@ -265,7 +262,6 @@ mod r5680000_r5677000_the_set_held_then_shipped {
 mod r5680001_the_miner_tag {
     use super::*;
 
-    /// A name's tag, if any.
     fn tag_named(name: &str) -> Option<Tag> {
         serde_json::from_value(json!(name)).ok()
     }

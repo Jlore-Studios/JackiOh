@@ -1,7 +1,7 @@
-// `cast_rounds_until_death` (SPEC §8.7 C+ #32.3 Blade Storm's base face, R59, R652): each round casts
-// the named Spell for real (R70) with its own state check, until a round where a Unit died, `rounds`
-// rounds, or no Unit is left. `crates/cards/src/scripts/classic_plus/c032_3_blade_storm.rs` covers the
-// card. Defs `pcr-`, from 5960.
+// `cast_rounds_until_death` (SPEC §8.7 C+ #32.3 Blade Storm's base face, R59, R652): each round casts the
+// named Spell for real (R70) with its own state check, until a round where a Unit died, `rounds` rounds, or
+// no Unit is left. The card: `crates/cards/src/scripts/classic_plus/c032_3_blade_storm.rs`. Defs `pcr-`, from
+// 5960.
 
 use jackioh_engine::effects::{cast_rounds_until_death, damage_all};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -111,7 +111,6 @@ fn scripts() -> Vec<(String, CardScripts)> {
     ]
 }
 
-/// p1's main phase, empty hands, these cards registered.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     for player in [P1, P2] {

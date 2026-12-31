@@ -1,6 +1,5 @@
 //! The practice sandbox's tools (R923000–R923003): the `sandbox` action's `op` spawns, sets health, Armor or
-//! mana, draws, destroys or removes; `why_sandbox_refused` refuses, `apply_sandbox` changes. Tools wait on
-//! prompts and the mulligan (`reduce`'s gates), on either turn.
+//! mana, draws, destroys or removes. Tools wait on prompts and the mulligan (`reduce`'s gates), on either turn.
 //!
 //! - **Only in a sandbox** (R923000): never in `legal_actions`, refused by the server elsewhere, folded
 //!   by `ReplayInput.sandbox`.

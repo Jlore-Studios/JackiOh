@@ -2,8 +2,8 @@
 
 /**
  * One player-level modifier (§10.1 `PlayerState.mods`) on the hero panel. `id` is the one §10.3's
- * `modifierChanged` names on both seats, so badge and animation agree; `label`, a caption from its kind,
- * numbers and (while R48 keeps it dormant) timing, is all it reveals, never `sourceId` or its card, so no
- * face-down card leaks on a badge.
+ * `modifierChanged` names for both seats, so badge and animation agree; `label`, from its kind, numbers and
+ * (while R48 keeps it dormant) timing, is all it reveals, never `sourceId` or its card, so no badge leaks a
+ * face-down card.
  */
 export type ModifierView = { id: string, label: string, };

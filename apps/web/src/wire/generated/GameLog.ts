@@ -5,26 +5,25 @@ import type { SetName } from "./SetName";
 import type { Tag } from "./Tag";
 
 /**
- * B5 E4, R451: a player's per-game play record (`PlayerState.gameLog`).
+ * B5 E4, R451: a player's per-game play record.
  */
 export type GameLog = { playedByTag: { [key in Tag]?: number }, 
 /**
- * R4593000 (Infinite Assault #195): plays of each single-player set's cards, counted as `played_by_tag`.
+ * R4593000 (Infinite Assault #195): plays per single-player set, counted as `played_by_tag`.
  */
 playedBySet?: { [key in SetName]?: number }, lastFaceUpPlay?: FaceUpRecord, 
 /**
- * R982: the element of the last face-up play (Meditative #40), written since v0.3.5 (D14).
+ * R982: the last face-up play's element (Meditative #40), since v0.3.5 (D14).
  */
 lastElement?: CardElement, 
 /**
- * R7619003: the mana this player's plays from a hand were discounted this game (printed cost less the
- * cost paid, never below 0), logged only once a `reads_play_discounts` card is anywhere (hash kept,
- * R767000).
+ * R7619003: mana their plays from a hand were discounted this game (printed cost less cost paid, never
+ * below 0), logged only once a `reads_play_discounts` card is anywhere (R767000).
  */
 manaDiscounted?: number, 
 /**
- * R9663070: the different Costs (R213's) this player has paid for plays, as first paid; kept only in a game
- * with a `reads_played_costs` card (R767000).
+ * R9663070: the different Costs (R213's) they paid for plays, in order; only in a game with a
+ * `reads_played_costs` card (R767000).
  */
 playedCosts?: Array<number>, 
 /**

@@ -3,12 +3,4 @@
 /**
  * What a card gave the next purchase; spent by it, and gone with the turn.
  */
-export type NextBuy = { 
-/**
- * Mana off its price.
- */
-discount: number, 
-/**
- * It goes to the buyer's hand.
- */
-toHand: boolean, };
+export type NextBuy = { discount: number, toHand: boolean, };

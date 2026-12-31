@@ -1,6 +1,6 @@
-//! Vainglorious #98 ICE's card pack, opened in game (E22, #7769; R7769020 to R7769023; docs/vainglorious-set.md
-//! VG3): §14.3's slots and §14.4's pity on the match's rng (§10.7), a card per slot landed for the opener (R452).
-//! Its numbers are `config.rs`'s, held equal to `jackioh-shared`'s by its test.
+//! Vainglorious #98's card pack, opened in game (E22, #7769; R7769020 to R7769023; docs/vainglorious-set.md
+//! VG3): §14.3's slots and §14.4's pity on the match's rng (§10.7), a card per slot landed for the opener
+//! (R452). Its numbers are `config.rs`'s, held equal to `jackioh-shared`'s by its test.
 
 use serde::{Deserialize, Serialize};
 
@@ -69,7 +69,6 @@ pub fn roll_pack_rarities(rng: &mut Rng, pity_start: i32) -> Vec<PrintedRarity> 
     pack_pity(pity_start, slots)
 }
 
-/// The catalog rarity a printed one names.
 fn as_rarity(rarity: PrintedRarity) -> Option<Rarity> {
     rarity.as_str().parse::<Rarity>().ok()
 }
@@ -129,8 +128,8 @@ pub fn roll_pack(state: &GameState, rng: &mut Rng, set: SetName, pity_start: i32
         .collect()
 }
 
-/// R7769024: one slot of a pack opened in game: the card it drew and the rarity it rolled, which it keeps
-/// whatever rarity the card is (R1301001).
+/// R7769024: one slot of a pack opened in game: its card and the rarity it rolled, kept whatever the card's
+/// own (R1301001).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -143,7 +142,7 @@ pub struct OpenedSlot {
     pub rarity: PrintedRarity,
 }
 
-/// R7769024: a pack its player opened in game, its slots in order, kept on their side
+/// R7769024: a pack opened in game, its slots in order, kept on its player's side
 /// (`PlayerState.opened_packs`) for the server's grant after a ranked win (R7769025).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
@@ -157,7 +156,7 @@ pub struct OpenedPack {
     pub slots: Vec<OpenedSlot>,
 }
 
-/// R7769020 to R7769022, R7769024: `roll_pack` with each slot's rolled rarity, the same draws in the same order.
+/// R7769020 to R7769022, R7769024: `roll_pack` with each slot's rolled rarity, same draws, same order.
 pub fn roll_pack_slots(state: &GameState, rng: &mut Rng, set: SetName, pity_start: i32) -> Vec<OpenedSlot> {
     let rarities = roll_pack_rarities(rng, pity_start);
     rarities

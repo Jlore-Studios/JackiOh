@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { shellTestid } from "../auth/testids.ts";
 import { soundTablesNow } from "../audio/soundTablesLoader.ts";
 import { flavourNow } from "../cards/flavour.ts";
+import { parseSheet } from "../test/cssSheet.ts";
 import { BUILT, NO_BUILD } from "../test/builtClient.ts";
 import { COSMETIC_NAMES } from "../wire/generated/cosmeticNames.ts";
 import { COSMETIC_OFFERS } from "../wire/generated/cosmeticOffers.ts";
@@ -334,6 +335,72 @@ it("#9059 the entry's static graph holds neither the inbox panel nor the match r
   for (const lazy of ["inbox/InboxPanel.tsx", "inbox/RecentSection.tsx", "daily/DailyClockPill.tsx", "game/Result.tsx", "game/TheirHand.tsx"]) {
     expect(reachable.has(lazy), lazy).toBe(false);
   }
+});
+
+it("#10510 the duel board's static graph holds no Jlards shop/queue module", () => {
+  // Board.tsx, Game.tsx, Hand.tsx and Zone.tsx draw the shop, the purse, the premove strip and marks
+  // and the deal layer through `jlardsChunks.ts` alone; a static importer would pull them back into
+  // the duel chunk.
+  const lazy = ["jlards/Shop.tsx", "jlards/Purse.tsx", "jlards/Premoves.tsx", "jlards/HandDeal.tsx"];
+  for (const entry of ["game/Board.tsx", "game/Game.tsx", "game/Hand.tsx", "game/Zone.tsx"]) {
+    const reachable = new Set([...staticGraph(join(SRC, entry))].map((path) => relative(SRC, path)));
+    for (const module of lazy) expect(reachable.has(module), `${entry} → ${module}`).toBe(false);
+  }
+  // The hooks stay static: the queue's state and the docked media query are no chunk.
+  const board = new Set([...staticGraph(join(SRC, "game/Board.tsx"))].map((path) => relative(SRC, path)));
+  for (const kept of ["jlards/usePremoves.ts", "jlards/useShopDocked.ts", "jlards/jlardsChunks.ts"]) {
+    expect(board).toContain(kept);
+  }
+  // The entry's static graph holds none of them either, and only the chunk module imports them dynamically.
+  const entry = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));
+  expect(entry.size).toBeGreaterThan(100);
+  for (const module of lazy) expect(entry.has(module), module).toBe(false);
+  const dynamicJlards = (specifier: string): boolean => lazy.some((module) => specifier.split("/").pop() === module.split("/").pop());
+  const holders = sources(SRC).filter((path) => [...readFileSync(path, "utf8").matchAll(/import\(\s*["']([^"']+)["']\s*\)/gu)].some((match) => dynamicJlards(match[1] ?? "")));
+  expect(holders.map((path) => relative(SRC, path))).toEqual(["jlards/jlardsChunks.ts"]);
+});
+
+it("#10510 the layout of every Jlards slot loads with the board, never with an entry's chunk", () => {
+  // A slot's rules in a sheet only an `import()` reaches would arrive with the entry and move the board's rows.
+  const sheetsOf = (path: string): string[] =>
+    [...readFileSync(path, "utf8").matchAll(/^import\s+["']([^"']+\.css)["']/gmu)].map((match) => relative(SRC, join(dirname(path), match[1] ?? "")));
+  const loaded = new Set([...staticGraph(join(SRC, "game/Board.tsx"))].filter((path) => /\.tsx?$/u.test(path)).flatMap(sheetsOf));
+  expect(loaded).toContain("game/board.css");
+  const rulesOf = (sheet: string): ReturnType<typeof parseSheet>["rules"] => parseSheet(readFileSync(join(SRC, sheet), "utf8")).rules;
+
+  // Each slot has its place from the board's own sheets.
+  const placed = (selector: string, property: string): string[] =>
+    [...loaded].flatMap((sheet) => rulesOf(sheet).filter(({ selectors, decls }) => selectors.includes(selector) && decls.has(property)).map(() => sheet));
+  const docked = '.board[data-shop="docked"]';
+  for (const [selector, property] of [
+    [docked, "grid-template-columns"],
+    [docked, "grid-template-rows"],
+    [docked, "--card-h"],
+    [`${docked} > .field`, "grid-row"],
+    [`${docked} > .control-bar`, "grid-row"],
+    [`${docked} > .seat-you`, "grid-row"],
+    [`${docked} > .hand-you`, "grid-row"],
+    [`${docked} > :is(.jl-dock, .log)`, "grid-row"],
+    [`${docked} > .log`, "display"],
+    [".board[data-shop] .hero", "--hero-w"],
+    [".jl-dock", "container-type"],
+    [".seat > .jl-purse", "display"],
+    [".jl-valor-track", "width"],
+    [".board .jl-shop-toggle", "padding"],
+    [".jl-shop-toggle-mana", "min-width"],
+    [".jl-premoves", "position"],
+    [".jl-marks", "position"],
+    [".board .jl-mark", "min-width"],
+  ] as const) {
+    expect(placed(selector, property), `${selector} { ${property} }`).not.toEqual([]);
+  }
+
+  // And a sheet that comes with an entry sets none: neither the board's grid nor a slot's own box.
+  const late = ["Shop.tsx", "Purse.tsx", "Premoves.tsx", "HandDeal.tsx"].flatMap((entry) => sheetsOf(join(SRC, "jlards", entry))).filter((sheet) => !loaded.has(sheet));
+  expect(late).toEqual(["jlards/shop.css", "jlards/premoves.css", "jlards/handDeal.css"]);
+  const slot = /\[data-shop|^(?:\.[\w-]+(?:\s*>)?\s+)?\.(?:jl-dock|jl-purse|jl-shop-toggle(?:-\w+)?|jl-premoves|jl-marks|jl-mark)$/u;
+  const offenders = late.flatMap((sheet) => rulesOf(sheet).flatMap(({ selectors }) => selectors.filter((selector) => slot.test(selector) && selector !== ".jl-pile > .jl-marks").map((selector) => `${sheet}: ${selector}`)));
+  expect(offenders).toEqual([]);
 });
 
 it("#3499 the entry's static graph holds none of the showcase's stats", () => {

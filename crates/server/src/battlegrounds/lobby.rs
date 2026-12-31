@@ -28,6 +28,7 @@ use crate::lobby::{changed, conflict};
 use crate::seats::Taken;
 use crate::social::friends::are_friends;
 use crate::social::live::{nudge_battlegrounds_lobby, send_battlegrounds_invite};
+use crate::social::presence::{Status, standings};
 use crate::social::{PlayerRef, no_content, not_found};
 
 /// Unknown, expired, blocked, and to a member's route not theirs: one answer (§9.4).
@@ -606,7 +607,8 @@ pub async fn ready(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `POST /api/battlegrounds/lobbies/:code/invite` `{profileId}`, any member's to a friend no member is blocked
-/// from, `204`: a frame over `/ws/social`, on the challenges' hourly allowance (R3730005).
+/// from, `204`: a frame over `/ws/social`, on the challenges' hourly allowance (R3730005). A friend in a
+/// game is refused `busy`, one offline `offline`, with a challenge's words (R10542000).
 pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_profile(&req)?;
@@ -619,8 +621,21 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
         .into_iter()
         .map(|member| (member.to_string(), friend_id.clone()))
         .collect();
-    let welcome = one_tx!(app.db, Some(&profile.id), |t| {
-        are_friends(&mut t, &profile.id, &friend_id).await? && t.blocks_between_many(&pairs).await?.is_empty()
+    let (welcome, status) = one_tx!(app.db, Some(&profile.id), |t| {
+        let welcome = are_friends(&mut t, &profile.id, &friend_id).await?
+            && t.blocks_between_many(&pairs).await?.is_empty();
+        let status = if welcome {
+            match t.profiles_get_by_id(&friend_id).await? {
+                Some(friend) => standings(&mut t, app, &profile.id, std::slice::from_ref(&friend))
+                    .await?
+                    .get(&friend_id)
+                    .map(|standing| standing.status),
+                None => None,
+            }
+        } else {
+            None
+        };
+        (welcome, status)
     })?;
     if !welcome {
         return Err(not_found("that player isn't your friend"));
@@ -630,6 +645,11 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     }
     if lobby.empty_seat().is_none() {
         return Err(full());
+    }
+    match status {
+        Some(Status::Online) => {}
+        Some(Status::InMatch) => return Err(conflict("busy", "They're playing a game right now.")),
+        _ => return Err(conflict("offline", "They're not online.")),
     }
     let from = serde_json::to_value(PlayerRef::of(&profile))
         .map_err(|error| ApiError::internal(error.to_string()))?;

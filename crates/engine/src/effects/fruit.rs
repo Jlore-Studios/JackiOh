@@ -18,7 +18,7 @@ use crate::state::{CardInstance, find_instance};
 use crate::wire::{GameEvent, PlayerId, Selection, ZoneName};
 use crate::zones::{OffFieldZone, move_to_zone, report_graveyard_landing};
 
-// `roll_grape` lives in `catalog` (R382's re-roll reads it).
+// In `catalog` because R382's re-roll reads it.
 pub use crate::catalog::{roll_grape, roll_weighted};
 
 // Grapes (C+ #65, #66)
@@ -67,8 +67,7 @@ impl RollTable {
     }
 }
 
-/// `addRolled`'s argument: `count` (default 1) rolls, each added before the next, so a seed fixes cards and
-/// order (§10.7).
+/// `count` (default 1) rolls, each added before the next, so a seed fixes cards and order (§10.7).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -84,9 +83,8 @@ pub struct AddRolledArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R960, MD-C1: "Add one rolled card to your hand": N independent rolls (R60) on `table`, each added per
-/// §6.3, so a full hand burns it (§2.4, R4). The card's Lucky applies unless `lucky` is set, plus ME-LUCK's
-/// player Luck (R987, MB11).
+/// R960, MD-C1: N independent rolls (R60) on `table`, each added per §6.3, so a full hand burns it (§2.4,
+/// R4). The card's Lucky applies unless `lucky` is set, plus ME-LUCK's player Luck (R987, MB11).
 pub fn add_rolled(args: AddRolledArgs) -> Effect {
     Effect::new("addRolled", move |ctx| {
         let luck = crate::query::luck_of(&*ctx.sink.state, ctx.controller);
@@ -138,7 +136,7 @@ pub fn add_rolled_grapes(args: AddRolledGrapesArgs) -> Effect {
     })
 }
 
-/// `addRolledGrapes` and `addRolled`'s loop: `count` rolls on `table`, each added (§6.3) before the next.
+/// Each of `count` rolls on `table` is added (§6.3) before the next.
 fn add_rolled_from(
     ctx: &mut EffectContext<'_>,
     table: &[RollOdds],
@@ -215,9 +213,8 @@ pub fn damage_enemy_or_heal_friend(args: DamageEnemyOrHealFriendArgs) -> Effect 
 
 // A draw whose card takes a price (C+ #65.2, #65.3)
 
-/// R596: the card one draw put in hand: the player's first `drawn` after `from` (before its card's cast
-/// draws, R58), if it ended in hand; none for a cast-on-draw card, a burn, fatigue or a limited draw (§2.4,
-/// R4, R457).
+/// R596: the player's first `drawn` after `from` (before its card's cast draws, R58), if it ended in hand;
+/// none for a cast-on-draw card, a burn, fatigue or a limited draw (§2.4, R4, R457).
 pub fn card_this_draw_put_in_hand(
     sink: &EngineSink<'_>,
     player: PlayerId,
@@ -260,10 +257,10 @@ pub struct DrawPricedArgs {
     /// Meditative #79 Radiant: the drawn card turns Radiant (§5.2, §6.3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// R1185004 (M+ #24): then copies of the drawn card fill the hand.
+    /// R1185004 (M+ #24): then copies of it fill the hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fill_with_copies: Option<bool>,
-    /// R8341004: Buffs on the drawn card before its copies are made.
+    /// R8341004: Buffs on it before its copies are made.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub upgrades: Option<i32>,
 }
@@ -329,9 +326,9 @@ pub fn draw_priced(args: DrawPricedArgs) -> Effect {
     })
 }
 
-/// R1185004: copies of `source` (`addToHand`'s `copyOf`, R1242's riders, never a price) into `player`'s hand
-/// while it has room (§2.4, `room_in`), at most the starting room, none burned. A vanished source adds
-/// nothing. R8341004: `bought` rides each copy as its `costMod`.
+/// R1185004: copies of `source` (R1242's riders, never a price) into `player`'s hand while it has room (§2.4,
+/// `room_in`), at most the starting room, none burned. A vanished source adds nothing. R8341004: `bought`
+/// rides each copy as its `costMod`.
 fn fill_hand_with_copies(ctx: &mut EffectContext<'_>, player: PlayerId, source: &str, bought: i32) {
     let room =
         |ctx: &EffectContext<'_>| crate::query::room_in(ctx.state, player, crate::zones::OffFieldZone::Hand);
@@ -367,14 +364,13 @@ pub struct ReplaceHandWithRandomArgs {
     pub cost_override: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// R5238006: each arrival is drawn from the pool minus the definition it replaces; an empty pool gives
-    /// nothing. Absent: one pool.
+    /// R5238006: each arrival's pool omits the definition it replaces; an empty pool gives nothing. Absent:
+    /// one pool.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exclude_replaced: Option<bool>,
 }
 
-/// R416: `player`'s hand to the graveyard as a replace, not a discard (a unit token ceases, R11), and what it
-/// held.
+/// R416: `player`'s hand to the graveyard as a replace, not a discard (a unit token ceases, R11); returns it.
 fn replace_hand(ctx: &mut EffectContext<'_>, player: PlayerId) -> Vec<CardInstance> {
     // A snapshot: each move splices the hand.
     let replaced: Vec<CardInstance> = ctx.sink.state.players[player].hand.clone();
@@ -397,8 +393,8 @@ fn replace_hand(ctx: &mut EffectContext<'_>, player: PlayerId) -> Vec<CardInstan
     replaced
 }
 
-/// R9663162 (S #154 Dice of Doom): "Replace your hand with …", its first half: the controller's hand to the
-/// graveyard (R416), for a card that adds a list of its own after it.
+/// R9663162 (S #154 Dice of Doom): the first half of "Replace your hand with …" (R416), for a card that adds
+/// a list of its own after it.
 pub fn clear_hand_to_replace() -> Effect {
     Effect::new("clearHandToReplace", |ctx| {
         let player = ctx.controller;
@@ -406,7 +402,7 @@ pub fn clear_hand_to_replace() -> Effect {
     })
 }
 
-/// C+ #65.5: each hand card is moved, not discarded, to the graveyard (tokens cease, R11), and as many random
+/// C+ #65.5: the hand is moved, not discarded, to the graveyard (tokens cease, R11), and as many random
 /// `query` cards arrive (repeats allowed, R60, unless `UNIQUE_RANDOM_DRAWS`, R3563000) by §6.3's Add to hand,
 /// never the running card's own (R387). An empty hand draws no rng (R129).
 pub fn replace_hand_with_random(args: ReplaceHandWithRandomArgs) -> Effect {
@@ -446,7 +442,7 @@ pub fn replace_hand_with_random(args: ReplaceHandWithRandomArgs) -> Effect {
             } else {
                 &pool
             };
-            // R673: may be Glitch; R3563000: drawn via the run's tally (`UNIQUE_RANDOM_DRAWS`).
+            // R673: may be Glitch; R3563000: drawn via the run's tally.
             let Some(def) = pick_generated_unique(
                 &mut *ctx.sink.rng,
                 slot_pool,

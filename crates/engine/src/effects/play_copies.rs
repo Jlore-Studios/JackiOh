@@ -68,7 +68,7 @@ pub fn add_play_copies(args: AddPlayCopiesArgs) -> Effect {
     })
 }
 
-/// R5865309 (VG #81.4 Mimicked The Hollow): what a copy of the last Spell or Unit `player` played costs, its
+/// R5865309 (VG #81.4 Mimicked The Hollow): the price of a copy of `player`'s last played Spell or Unit: its
 /// printed cost (X as its stamped cost, R8973000, else 0; an Embiggen card its normal price) less `discount`,
 /// never below 0; `None` with none.
 pub fn last_played_copy_price(
@@ -85,7 +85,6 @@ pub fn last_played_copy_price(
     Some((printed - discount).max(0))
 }
 
-/// `castLastPlayed`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -98,9 +97,9 @@ pub struct CastLastPlayedArgs {
     pub free: Option<bool>,
 }
 
-/// R5865309: "Play a copy of the last Spell or Unit you played (for (2) less)": the controller pays the price
-/// (`last_played_copy_price`) and casts a new copy on that play's face, choosing as a play would (R70); with no
-/// such play, or mana short of the price, nothing happens.
+/// R5865309: "Play a copy of the last Spell or Unit you played (for (2) less)": the controller pays
+/// `last_played_copy_price` and casts a new copy on that play's face, choosing as a play would (R70); with no
+/// such play or too little mana, nothing happens.
 pub fn cast_last_played(args: CastLastPlayedArgs) -> Effect {
     Effect::new("castLastPlayed", move |ctx| {
         let player = ctx.controller;

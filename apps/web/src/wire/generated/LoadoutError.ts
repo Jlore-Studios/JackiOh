@@ -3,6 +3,6 @@ import type { LoadoutRule } from "./LoadoutRule";
 
 export type LoadoutError = { rule: LoadoutRule, message: string, 
 /**
- * 1-based deck index; absent on loadout-wide failures (L1, L4, L5).
+ * 1-based; absent on loadout-wide failures (L1, L4, L5).
  */
 deck?: number, cardId?: string, };

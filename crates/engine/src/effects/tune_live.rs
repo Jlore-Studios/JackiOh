@@ -74,7 +74,7 @@ pub enum TuneActs {
     OnAwaken,
     /// Numbers only Evolve reads (`read: "evolve"`).
     OnEvolve,
-    /// Stats, other keywords, numbered keywords and lasting-text numbers.
+    /// Stats, other and numbered keywords, and lasting-text numbers.
     Lasting,
     /// Flashback (`TUNE_ACTS_FROM_GRAVEYARD`) and graveyard-only numbers (`read: "graveyard"`).
     FromGraveyard,
@@ -112,7 +112,7 @@ pub fn keyword_acts(kind: KeywordKind) -> TuneActs {
     }
 }
 
-/// R3888000: when a numbered keyword acts: Tribute with the price (R2261000), Echo on repeat, the rest last.
+/// R3888000: when a numbered keyword acts: Tribute with the price (R2261000), Echo on repeat, others last.
 pub fn numbered_acts(key: NumberedKey) -> TuneActs {
     match key {
         NumberedKey::Tribute => TuneActs::Price,
@@ -141,7 +141,7 @@ pub fn param_acts(state: &GameState, card: &CardInstance, param: &Param) -> Tune
     }
 }
 
-/// R3888000: whether `acts` is live on `card` in `zone`: the cell and its footnotes.
+/// R3888000: whether `acts` is live on `card` in `zone`, footnotes included.
 pub fn is_live(state: &GameState, card: &CardInstance, zone: TuneZone, acts: TuneActs) -> bool {
     use TuneZone::{Deck, Dormant, Exile, FaceDown, Field, Graveyard, Hand, Played};
     let from_graveyard = || crate::graveyard_play::playable_from_graveyard(state, card);

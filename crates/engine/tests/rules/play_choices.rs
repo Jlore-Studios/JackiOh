@@ -1,10 +1,10 @@
-//! A play's choices: their refusals (a card dormant under a Stack, the opponent's hand, a declaration's
-//! counts) and their channel (SPEC §10.5 step 1, §10.6, R81, R90).
+//! A play's choices: what is refused (a card dormant under a Stack, the opponent's hand, a declaration's
+//! counts) and where a choice lives (SPEC §10.5 step 1, §10.6, R81, R90).
 //!
-//! R81's core is *where* a choice lives: Zone, X, embiggen, Tribute and a script's declared targets and modes
-//! ride the `play` action `legalActions` enumerates and never pause resolution; a choice made while resolving
-//! (Discover, chained steps, Echo, casts, triggers, mulligan) opens a `PendingChoice`. Tribute has its own
-//! tests. Fixtures are `pc-`, indexed above 1450 (BUILD §0).
+//! R81: zone, X, embiggen, Tribute and a script's declared targets and modes ride the `play` action
+//! `legalActions` enumerates and never pause resolution; a choice made while resolving (Discover, chained
+//! steps, Echo, casts, triggers, mulligan) opens a `PendingChoice`. Tribute has its own tests. Fixtures are
+//! `pc-`, indexed above 1450 (BUILD §0).
 
 use std::collections::BTreeSet;
 

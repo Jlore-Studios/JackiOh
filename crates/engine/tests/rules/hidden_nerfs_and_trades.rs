@@ -1,5 +1,5 @@
-// Stinkyscape M11 (#1845) via `fixtures/hidden_trades.rs`: hidden Nerfs (R1845000), their landing on play
-// (R1845001) and the trade offer (R1845002).
+// Stinkyscape M11 (#1845) via `fixtures/hidden_trades.rs`: hidden Nerfs (R1845000), landing on play
+// (R1845001), and the trade offer (R1845002).
 
 use jackioh_engine::effects::{
     TRADE_OFFER_HOOK, TRADE_OFFER_LABEL, TRADE_OFFER_LUCKY_KEY, TuneDirection, TuneRow, applicable_changes,
@@ -14,7 +14,7 @@ use crate::rules::fixtures::hidden_trades::{
     DUD, HEAVY_NERFS, LUCKY_TRADER, SECRET_NERFS, SNEAK, STOIC, TRADER, register_hidden_trade_fixtures,
 };
 
-/// `active`'s turn 9 main phase, with plain cards so no turn ends by itself (§2.5).
+/// `active`'s turn 9 main phase, with plain cards so no turn ends itself (§2.5).
 fn board_on(seed: &str, active: PlayerId, p1: Value, p2: Value) -> Scenario {
     register_hidden_trade_fixtures();
     let mut p1 = p1;
@@ -99,7 +99,7 @@ fn given(s: &Scenario, hand: &[String]) -> String {
     moved[0].clone()
 }
 
-/// p1 plays the trader into lane 2 and ends the turn: the offer comes due at p2's turn start.
+/// p1 plays the trader into lane 2 and ends the turn: the offer is due at p2's turn start.
 fn offer_and_pass(s: &mut Scenario) {
     s.play(TRADER.id.as_str(), json!({ "zone": 2 }));
     s.end_turn();
@@ -583,8 +583,8 @@ mod r1877001_a_lucky_trade_offer {
         jackioh_engine::mana::effective_cost(s.state(), s.card(id), Default::default())
     }
 
-    /// `trader`'s offer on `seed`: p1's give is drawn; p2 Discovers over six cards
-    /// costing 0 to 3. Returns the cheapest option's cost and the rng cursor after.
+    /// `trader`'s offer on `seed`: p1's give is drawn; p2 Discovers over six cards costing 0 to 3. The
+    /// cheapest option's cost and the rng cursor after.
     fn discover_after(trader: &str, seed: &str) -> (i32, u32, Scenario) {
         let mut s = board(
             seed,

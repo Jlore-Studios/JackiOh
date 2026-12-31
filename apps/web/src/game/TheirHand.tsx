@@ -16,6 +16,7 @@ import { TheirCopy } from "../cards/loadouts.ts";
 import { CatalogContext, type CardLookup } from "./catalog.ts";
 import { cardsWord } from "./countWords.ts";
 import { listedFace } from "./faces.ts";
+import { HAND_EMPTY_TEXT } from "./placeWords.ts";
 import { revealTestid } from "./reveal.ts";
 import { useSeatDeckCosmetics, useTheirLoadout } from "./wearer.ts";
 import { getLocale, t, useLocale, type Locale } from "../i18n/i18n.ts";
@@ -106,7 +107,7 @@ export function TheirHand({ view, cards }: TheirHandProps): ReactElement {
           {t(THEIR_HAND_TITLE)} <span className="their-hand__count">{cardsWord(cards.length, { dot: true })}</span>
         </h3>
         {cards.length === 0 ? (
-          <p className="their-hand__empty">{t("Hand empty")}</p>
+          <p className="their-hand__empty">{t(HAND_EMPTY_TEXT)}</p>
         ) : (
           <ul className="their-hand__cards">
             {cards.map((card, index) => (

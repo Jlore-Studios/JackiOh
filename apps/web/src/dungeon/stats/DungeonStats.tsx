@@ -2,7 +2,7 @@
 // boards behind a mode and daily-only filter. Rule 7: it reads completed `RunRecord`s only, never a live run, the
 // engine or hidden game information, plus the public compiled-in run content to name a record's curses (#3501).
 
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 import type { RunStats } from "@jackioh/run";
 
@@ -218,7 +218,7 @@ function RunDetails({ record, onClose }: { record: RunRecord; onClose: () => voi
 }
 
 /** B32 */
-export function DungeonStats(): ReactElement {
+export function DungeonStats({ games }: { games?: ReactNode }): ReactElement {
   useLocale();
   // Read once and synchronously: no effect, promise or loading state.
   const [history] = useState(readRunHistory);
@@ -249,7 +249,8 @@ export function DungeonStats(): ReactElement {
 
   return (
     <div className="app-shell tavern one-screen" data-testid={dungeonStatsTestid.root}>
-      <BackLink to={paths.dungeon} title={t("Dungeon run statistics")} />
+      <BackLink to={paths.dungeon} title={t("Statistics")} />
+      {games}
       <div className="one-screen__body">
         <div className="dungeon-stats">
           {history.length === 0 ? (

@@ -1,5 +1,5 @@
-//! Another card's Activate (Stinkyscape #26): refusing a card its abilities (R1876000), and running a card's
-//! ability as the running card's effect (R1876001), `spendUse` spending a use it has (R2521003).
+//! Another card's Activate (Stinkyscape #26): refusing a card its abilities (R1876000), and running one as
+//! the running card's effect (R1876001), `spendUse` spending a use it has (R2521003).
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -45,7 +45,7 @@ pub fn is_refresh_ability(id: &str) -> bool {
     id == REFRESH_ABILITY_ID || id.starts_with("refresh#")
 }
 
-/// Write the card's uses record to the state and the context's copy, as `hero_power` does.
+/// Write the card's uses record to the state and the context's copy.
 fn write_uses(ctx: &mut crate::script::EffectContext<'_>, id: &str, record: Value) {
     if let Some(card) = find_instance_mut(&mut *ctx.sink.state, id) {
         card.memory
@@ -56,7 +56,7 @@ fn write_uses(ctx: &mut crate::script::EffectContext<'_>, id: &str, record: Valu
     }
 }
 
-/// Drop the card's uses record from the state and the context's copy.
+/// Drop the uses record from the state and the context's copy.
 fn drop_uses(ctx: &mut crate::script::EffectContext<'_>, id: &str) {
     if let Some(card) = find_instance_mut(&mut *ctx.sink.state, id) {
         card.memory.shift_remove(ACTIVATIONS_MEMORY_KEY);
@@ -118,8 +118,7 @@ pub fn refresh_activates() -> Effect {
     })
 }
 
-/// R3548003: a "Refresh" Activate with `uses` a turn (#11): restores every other Activate; a used Refresh
-/// stays spent.
+/// R3548003: a "Refresh" Activate with `uses` a turn (#11); a used Refresh stays spent.
 pub fn refresh_ability(uses: ActivationUses) -> ActivationDecl {
     ActivationDecl {
         id: REFRESH_ABILITY_ID.to_string(),

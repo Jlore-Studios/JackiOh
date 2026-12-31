@@ -3,7 +3,7 @@ import type { CardType } from "./CardType";
 import type { CraftHatKind } from "./CraftHatKind";
 
 /**
- * A hat price row: the hook's `lines`, the `multiplier` on its effects' points, and the card types that may
+ * A hat's price: the hook's `lines`, the `multiplier` on its effects' points, and the card types that may
  * take it (R883). Serialize only: the table is in `config.rs`.
  */
 export type CraftHatPrice = { hat: CraftHatKind, lines: number, multiplier: number, types: Array<CardType>, };
