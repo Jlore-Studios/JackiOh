@@ -17001,7 +17001,8 @@
     "10558": {
       "owner": "muse-1",
       "owner_since": "2026-12-31T11:29:38Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8286": {
       "action": "build",
@@ -71937,13 +71938,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -73333,6 +73327,13 @@
         "at": "2026-12-31T11:29:53Z",
         "number": 10557,
         "title": "Patch: a skipped Battlegrounds fight's damage reads like a watched one's",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-31T11:30:01Z",
+        "number": 10558,
+        "title": "Patch: an overhealed Battlegrounds hero's bar admits it is over full",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
