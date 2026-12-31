@@ -9452,16 +9452,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/i18n/th.json"
+          ],
+          "from": "96bd3425d1893bb04e3c31feaaa531f6728ecfac",
+          "main": "b2e836223ad7f8419bc9e82a81c9b7d19e60f41a"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "53027994937",
+            "run": "53045003939",
             "tier": "strong"
           }
         ],
-        "sha": "96bd3425d1893bb04e3c31feaaa531f6728ecfac",
+        "sha": "58e876295f53852a73626edd4feb33b45d9c5464",
         "tiers": {
           "claude": "strong"
         }
