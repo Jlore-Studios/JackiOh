@@ -977,7 +977,7 @@
   "One last check": "最後一步檢查",
   "Your account is active, and online play is open.": "你的帳號已啟用，線上對戰已開啟。",
   "Cloudflare is checking that you're not a program. Online play opens by itself once it passes.": "Cloudflare 正在檢查你不是程式。通過後會自動開啟線上對戰。",
-  "New sign-ups are paused right now. Your account is saved; try again later.": "目前暫停新用戶註冊。你的帳號已儲存，請稍後再試。",
+  "New sign-ups are paused right now. Your account is saved; try again later.": "目前暫停註冊新帳號。你的帳號已儲存，請稍後再試。",
   "We couldn't run the check right now. Your account is saved; try again in a moment.": "暫時無法進行檢查。你的帳號已儲存，請稍後再試。",
   "The check didn't finish. Try again.": "檢查沒有完成。請重試。",
   "The check didn't pass. Try it again.": "檢查沒有通過。請再檢查一次。",
