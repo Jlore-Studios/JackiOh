@@ -11791,11 +11791,14 @@
         ],
         "building": [],
         "ends": "2026-12-31T14:00:37Z",
+        "lifted": true,
+        "lifted_at": "2026-12-31T12:13:08Z",
         "paths": [
           "apps/web/src/cards/cards.css",
           "e2e/scripts/spec-map.json"
         ],
-        "since": "2026-12-31T12:00:37Z"
+        "since": "2026-12-31T12:00:37Z",
+        "why": "#10340, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
