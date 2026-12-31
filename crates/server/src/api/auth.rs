@@ -471,6 +471,8 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         "battlegroundsQueued": battlegrounds_queued && crate::battlegrounds::is_open(app),
         // R10375003
         "jlardsOpen": crate::jlards::is_open(app),
+        // R10420004
+        "guestPlay": app.env.guest_play,
     });
     if let Some(name) = bot {
         body["botGame"] = json!({ "name": name });

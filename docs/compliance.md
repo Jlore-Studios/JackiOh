@@ -214,4 +214,4 @@ their connection comes from. The Privacy Policy says so under "Why".
 A device account (guest play, off on both sites; R10417000) is a profile, that its age check passed, its agreement to
 the terms and, in `device_accounts`, its key's SHA-256 and the times it was made and last used, deleted together
 `DEVICE_ACCOUNT_UNUSED_DAYS` (30) after its last use (R10417004). The check sends Cloudflare the token and no
-address. The Privacy Policy does not say this yet: the change that sets `GUEST_PLAY` to `on` says it first.
+address. The Privacy Policy says all of this (its "What we collect", "Who sees it" and "How long"); keep it true.

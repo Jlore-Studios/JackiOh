@@ -1409,6 +1409,8 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
                          they have sat and left, R9417000), Leave, the host's Remove and Start, and the countdown to the
                          board; read again on every `lobby` push and every LOBBY_POLL_MS while the social
                          socket is down; with no lobby under the code, the classic room's join card
+net/guestPlay.ts         R10420004: whether the server has guest play on, from the account read or a signed-out screen's own
+net/casualGame.ts        R10420006: this device's count of a guest's Casual games, for the result's line
 lobby/guest.tsx          R10420003: a guest's ready-made decks in the lobby, and what needs an account
 auth/GuestGate.tsx       R10420000: what `Gated`'s `guests` hands a visitor with no session to, on /lobby/:code and in the
                          game it starts: the device's guest (net/guest.ts) if it has one, else auth/GuestScreen.tsx

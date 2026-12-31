@@ -11,7 +11,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MIN_ACCOUNT_AGE_YEARS, TERMS_VERSION } from "@jackioh/server-config";
+import { DEVICE_ACCOUNT_UNUSED_DAYS, MIN_ACCOUNT_AGE_YEARS, TERMS_VERSION } from "@jackioh/server-config";
 
 import { PUBLIC_PAGES, sitemapXml } from "../../static-pages.ts";
 import { consentTestid } from "../auth/testids.ts";
@@ -58,6 +58,9 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   "2026-12-27/2026-12-28": "36648bd090f148d04acdd0210129de3aa53f592402b952800cfed0793705fa7a",
   // R10449000: Battlegrounds opens in production: "AI opponents" says a ranked lobby may seat them.
   "2026-12-30/2026-12-28": "db999e36e6af0efc5728473adc871b728d70ac94fd87b337bcc198187121e986",
+  // R10420007: play without an account: what a device's account keeps, Cloudflare's check, and the AI opponents of
+  // Casual and of an unranked Battlegrounds lobby.
+  "2026-12-31/2026-12-31": "07a392e8be6bc5d01a3017e0bbcef1320bf48be8ba2096dcf7c277ff5d2264ae",
 };
 
 /**
@@ -113,7 +116,7 @@ describe("the privacy policy", () => {
     const updated = screen.getByTestId(privacyTestid.updated);
     expect(updated).toHaveTextContent(`Last updated ${formatDay(PRIVACY_LAST_UPDATED)}`);
     expect(updated.querySelector("time")).toHaveAttribute("datetime", PRIVACY_LAST_UPDATED);
-    expect(PRIVACY_LAST_UPDATED).toBe("2026-12-28");
+    expect(PRIVACY_LAST_UPDATED).toBe("2026-12-31");
   });
 
   it("R757000 R3110000 both pages name the minimum age, and the policy keeps only confirmation of it", () => {
@@ -165,9 +168,27 @@ describe("the privacy policy", () => {
     expect(region("Your choices")).toHaveTextContent("Delete your account at any time from the Account page.");
     expect(region("Your choices")).toHaveTextContent("Email us for a copy of your data.");
     expect(region("Changes")).toHaveTextContent("we’ll update the date and ask you to agree again");
-    // The owner left the providers, the retention periods and how it works inside out of the words.
-    expect(page.textContent).not.toMatch(/Supabase|Cloudflare|Render|Vercel|Do Not Track.*days/);
+    // The owner left the providers, the retention periods and how it works inside out of the words, but for what a
+    // visitor with no account is told: who checks them, and how long their device's account lasts (R10420007).
+    expect(page.textContent).not.toMatch(/Supabase|Render|Vercel/);
+    expect(page.textContent?.match(/Cloudflare/g)).toHaveLength(1);
+    expect(page.textContent?.match(/\b\d{1,4} days/g)).toEqual([`${String(DEVICE_ACCOUNT_UNUSED_DAYS)} days`]);
     expect(within(region("Who we are")).getByRole("link", { name: CONTACT_EMAIL })).toHaveAttribute("href", CONTACT_URL);
+  });
+
+  it("R10420007 the policy says what a device's account keeps, for how long, and that Cloudflare runs the check", () => {
+    render(<PrivacyRoute />);
+    expect(region("What we collect")).toHaveTextContent(
+      `If you play online without an account, we make one for your device: a random name like Guest#12, a hash of the key your browser keeps (never the key itself), confirmation that you’re ${String(MIN_ACCOUNT_AGE_YEARS)} or older, the Terms you agreed to, when it was made and last used, and your matches and how you play. We don’t ask for your name or email.`,
+    );
+    expect(region("Who sees it")).toHaveTextContent(
+      "Before you first play online without an account, Cloudflare checks that you’re not a program. To do that, it sees your IP address and details of your browser.",
+    );
+    expect(region("Your browser")).toHaveTextContent("If you play online without an account, it keeps your device’s key too.");
+    expect(region("How long")).toHaveTextContent(
+      `A device’s account, with its matches, is deleted ${String(DEVICE_ACCOUNT_UNUSED_DAYS)} days after it was last used.`,
+    );
+    expect(region("Children")).toHaveTextContent("The same goes for playing online without one.");
   });
 
   it("R3110000 the policy does not sell, show ads or track, and says what Do Not Track does", () => {
@@ -241,7 +262,7 @@ describe("the legal pages", () => {
     const updated = screen.getByTestId(termsTestid.updated);
     expect(updated).toHaveTextContent(`Last updated ${formatDay(TERMS_LAST_UPDATED)}`);
     expect(updated.querySelector("time")).toHaveAttribute("datetime", TERMS_LAST_UPDATED);
-    expect(TERMS_LAST_UPDATED).toBe("2026-12-30");
+    expect(TERMS_LAST_UPDATED).toBe("2026-12-31");
   });
 
   it("R640001 R2614000 R3110000 R8367000 the terms say ranked or a Rush battle may match an AI opponent, and that nothing marks it", () => {
@@ -250,8 +271,10 @@ describe("the legal pages", () => {
     expect(ai).toHaveTextContent(
       "When no one near your rank is available, ranked or a Rush battle may match you against an AI opponent.",
     );
+    // R10420007
+    expect(ai).toHaveTextContent("So may Casual, when no one else is waiting.");
     // R9257005
-    expect(ai).toHaveTextContent("A ranked Battlegrounds lobby may fill its empty seats with AI opponents.");
+    expect(ai).toHaveTextContent("A Battlegrounds lobby, ranked or not, may fill its empty seats with AI opponents.");
     expect(ai).toHaveTextContent("Nothing in the game marks which opponents are AI.");
     // The owner dropped what it looks like, how it plays and the friend challenge (R3110000).
     expect(ai.textContent).not.toMatch(/portrait|cosmetic|leaderboard|pace|friend|Jlorious/);

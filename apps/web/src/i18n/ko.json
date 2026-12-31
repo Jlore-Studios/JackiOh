@@ -6482,5 +6482,17 @@
   "This lobby needs an account.": "이 로비에는 계정이 필요해요.",
   "This mode needs an account. Ask the host for Best of 1 or All random.": "이 모드에는 계정이 필요해요. 방장에게 1판제나 전체 무작위로 바꿔 달라고 하세요.",
   "The check didn't finish. Try again.": "확인이 끝나지 않았어요. 다시 시도하세요.",
-  "The check didn't pass. Try it again.": "확인을 통과하지 못했어요. 다시 한번 해 보세요."
+  "The check didn't pass. Try it again.": "확인을 통과하지 못했어요. 다시 한번 해 보세요.",
+  "Play now": "바로 플레이",
+  "Casual": "일반전",
+  "Nobody's counting.": "아무도 세지 않아요.",
+  "No rank at stake": "등급에 영향 없음",
+  "No rank is at stake, win or lose.": "이기든 지든 등급은 그대로예요.",
+  "An account": "계정",
+  "Needs an account": "계정 필요",
+  "Play someone right now, with no account. Both of you get a random deck, and no rank is at stake.": "계정 없이 지금 바로 다른 사람과 대전하세요. 둘 다 무작위 덱을 받고, 등급에는 영향이 없어요.",
+  "An account keeps your rank, decks and cards.": "계정이 있으면 등급, 덱, 카드가 저장돼요.",
+  "Play right away, no account needed. Make an account to make progress and earn skins.": "계정 없이 바로 플레이하세요. 계정을 만들면 진행 상황이 쌓이고 꾸미기 아이템을 얻을 수 있어요.",
+  "Make an account": "계정 만들기",
+  "Online play didn't load.": "온라인 플레이를 불러오지 못했어요."
 }

@@ -6592,5 +6592,17 @@
   "This lobby needs an account.": "Bu lobi için bir hesap gerekir.",
   "This mode needs an account. Ask the host for Best of 1 or All random.": "Bu mod için bir hesap gerekir. Kurucudan Tek maç veya Tamamen rastgele iste.",
   "The check didn't finish. Try again.": "Denetim tamamlanmadı. Yeniden dene.",
-  "The check didn't pass. Try it again.": "Denetim geçilemedi. Bir daha dene."
+  "The check didn't pass. Try it again.": "Denetim geçilemedi. Bir daha dene.",
+  "Play now": "Hemen oyna",
+  "Casual": "Gündelik",
+  "Nobody's counting.": "Kimse skor tutmuyor.",
+  "No rank at stake": "Rütbe tehlikede değil",
+  "No rank is at stake, win or lose.": "Kazan ya da kaybet, rütben değişmez.",
+  "An account": "Bir hesap",
+  "Needs an account": "Hesap gerekir",
+  "Play someone right now, with no account. Both of you get a random deck, and no rank is at stake.": "Hemen şimdi, hesap olmadan biriyle oyna. İkiniz de rastgele bir deste alırsınız ve rütbe tehlikede değildir.",
+  "An account keeps your rank, decks and cards.": "Bir hesap rütbeni, destelerini ve kartlarını saklar.",
+  "Play right away, no account needed. Make an account to make progress and earn skins.": "Hesap gerekmeden hemen oyna. İlerlemek ve görünüm kazanmak için hesap oluştur.",
+  "Make an account": "Hesap oluştur",
+  "Online play didn't load.": "Çevrimiçi oyun yüklenemedi."
 }

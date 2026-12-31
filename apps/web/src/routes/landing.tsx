@@ -37,7 +37,8 @@ import { useAccount, type Account } from "../net/gate.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { battlegroundsOpenNow, useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { useSettingsAccountSync } from "../settings/accountSync.ts";
-import { paths } from "../net/navigate.ts";
+import { useGuestPlay } from "../net/guestPlay.ts";
+import { loginPath, paths } from "../net/navigate.ts";
 import { useKeptLinkOpensLobby } from "../net/roomLink.ts";
 import { readSession } from "../net/session.ts";
 import { EngineFailedNotice } from "../wasm/EngineFailedNotice.tsx";
@@ -666,7 +667,20 @@ function NewsBookmark({ token, motion }: { token: string; motion: LandingMotion 
   );
 }
 
-function Actions({ economyToken, motion }: { economyToken: string | null; motion: LandingMotion }): ReactElement {
+/** R10420005: what a visitor may do with no account, and what one is for. */
+function VisitorLine(): ReactElement {
+  const signUp = loginPath({ mode: "signUp" });
+  return (
+    <div className="landing-visitor" data-testid={landingTestid.visitor}>
+      <p>{t("Play right away, no account needed. Make an account to make progress and earn skins.")}</p>
+      <a className="link-button" href={signUp} data-testid={landingTestid.makeAccount} onClick={followInApp(signUp)}>
+        {t("Make an account")}
+      </a>
+    </div>
+  );
+}
+
+function Actions({ economyToken, motion, visitor }: { economyToken: string | null; motion: LandingMotion; visitor: boolean }): ReactElement {
   // #1577, R1578000: the three doors. Play leads to the Play hub, which holds every way to play,
   // online first; the invite-only sentence lives on `/invite` and `/play`, where the player decides.
   return (
@@ -697,6 +711,7 @@ function Actions({ economyToken, motion }: { economyToken: string | null; motion
           {t("Shop")}
         </a>
       </div>
+      {visitor ? <VisitorLine /> : null}
       {DEV_ONLY ? (
         // Production has no hotseat route; it boots from this full page load's query.
         <a
@@ -737,6 +752,8 @@ export default function LandingRoute({
   useProficiencyAccountSync(account);
   // R767, R3730006: a sign-in lands here, so a link kept through it opens its lobby once the account is active.
   useKeptLinkOpensLobby(account);
+  const visitor = accountState(account) === "anonymous";
+  const guests = useGuestPlay(visitor);
   const shell = useMenuShell();
   const motion = useMotion();
   const activeToken = account.kind === "ready" && account.me.profile.status === "active" ? account.token : null;
@@ -899,7 +916,7 @@ export default function LandingRoute({
             />
           )}
 
-          <Actions economyToken={economyToken} motion={motion} />
+          <Actions economyToken={economyToken} motion={motion} visitor={visitor && guests} />
         </div>
       </section>
 
