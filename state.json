@@ -21497,14 +21497,15 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-8",
       "queued_at": "2026-12-31T21:19:17Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "53040281629",
+      "run_id": "pending:7f871fce-1798755252",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1955,
-      "started_at": "2026-12-31T21:21:18Z",
+      "started_at": "2026-12-31T22:14:35Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -50253,9 +50254,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T22:12:05Z",
+    "at": "2026-12-31T22:14:35Z",
     "url": "",
-    "what": "suggestions (client) on muse-4"
+    "what": "spot-check #10666 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-31T22:06:48Z",
@@ -76668,7 +76669,15 @@
         "n": 1955,
         "pr": 10666,
         "queued_at": "2026-12-31T22:13:29Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:7f871fce-1798755252",
         "sha": "f27a036bee3171d31d680c3e8498558d96170b5a",
+        "started_at": "2026-12-31T22:14:35Z",
         "status": "queued",
         "title": "Patch: replay-check pins a dealt-seats game at the binary boundary",
         "tries": 0
