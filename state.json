@@ -21780,6 +21780,13 @@
       "stop_requested": false,
       "taken_asks": []
     },
+    "10674": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-31T21:55:10Z",
+      "issue": 10671,
+      "kind": "revise"
+    },
     "8286": {
       "action": "build",
       "died": 1,
