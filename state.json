@@ -14578,6 +14578,8 @@
       }
     },
     "10515": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T04:33:55Z",
@@ -14591,8 +14593,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: match checkpoints refuse a Jlards edition they were not written under\"} -->\n- ## What changed\n- - [`crates/server/src/actor/checkpoint.rs`](/home/runner/work/_temp/work/item-10501/crates/server/src/actor/checkpoint.rs): new `Refusal::Edition` (`\"edition\"`, last in check order) plus a `check_edition` helper comparing the row's `jlards_edition` against the edition inside the checkpoint body's g\u2026\n- - [`crates/server/tests/actor/checkpoints.rs`](/home/runner/work/_temp/work/item-10501/crates/server/tests/actor/checkpoints.rs): Jlards helpers (`jlards_row`, `jlards_policy_log` off `opening_state`, `jlards_game` with seed search, `folded_jlards` via `stored_fold_args`, `drained_jlards`) and four\u2026\n- - [`crates/server/README.md`](/home/runner/work/_temp/work/item-10501/crates/server/README.md), [`spec/09-architecture/9.3-engine-requirements.md`](/home/runner/work/_temp/work/item-10501/spec/09-architecture/9.3-engine-requirements.md), [`spec/rulings/R10375001.md`](/home/runner/work/_temp/work/it\u2026\n- ## How I tested it\n- - `cargo test -p jackioh-server --test server actor::checkpoints`: 25 passed, 0 failed.\n- - `cargo test -p jackioh-server --test server -- actor::duos_checkpoints api::jlards r8433000`: 21 passed, 0 failed.\n- - `cargo jackioh spec check`: ok (4845 rulings, 10833 proofs).\n- - `cargo fmt --check`: clean (after joining two long lines); `cargo clippy -p jackioh-server --all-targets -- -D warnings`: clean.\n- ## Decisions the task left open\n- - Compared row vs body, not against running `JLARDS_EDITION`, since `setup_of` already refuses an edition this build does not play; comparing with the running edition would duplicate `validate_jlards`.\n- - Put the check in the 1v1 functions after `checked` returns the body, in one shared helper, leaving generic `checked`/`verify_body` (and co-op) untouched, because co-op state never carries the mode and R8433000 pins `verify_body`'s checks.\n- - In the other-rules-plus-edition test the logged reason is `rules`, not `edition`, because `verify` refuses the rules build first; the test asserts that plus no resume and `fromSeq` 0, with an explicit `verify_other_rules == Edition` assertion proving the resume path refuses.\n- - Described as a guard, not a live-bug fix: a raised edition already fails `verify` on `Rules` today, and row and body would still agree with each other.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10501 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10501/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10501,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T05:20:15Z",
         "from_run": "52902188958",
         "gates": [
           {
@@ -14711,7 +14716,14 @@
         "source": "build",
         "until": "2026-12-31T05:49:02Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-31T05:19:02Z",
+      "run_id": "pending:8bdd7f16-1798694383",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T05:20:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -43143,9 +43155,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T05:15:56Z",
+    "at": "2026-12-31T05:20:15Z",
     "url": "",
-    "what": "build #10509 on muse-3"
+    "what": "review #10515 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-31T05:11:00Z",
