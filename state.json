@@ -16742,12 +16742,16 @@
       "taken_asks": [],
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-1",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
-        "sha": "0304756c584d45dbee723a5769069ebc28ee313b",
-        "tiers": {}
+        "sha": "3d5ae3bde5688de0ea1af36654c47532da668194",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "10553": {
