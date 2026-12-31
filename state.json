@@ -51075,10 +51075,6 @@
       "refused_until": "2026-12-31T10:30:00Z",
       "spent": [
         {
-          "at": "2026-12-28T12:36:45Z",
-          "minutes": 20.3
-        },
-        {
           "at": "2026-12-28T12:52:06Z",
           "minutes": 40.3
         },
@@ -51873,6 +51869,10 @@
         {
           "at": "2026-12-31T09:55:48Z",
           "minutes": 5.9
+        },
+        {
+          "at": "2026-12-31T09:56:30Z",
+          "minutes": 45.7
         }
       ],
       "tokens_spent": [
@@ -53282,7 +53282,7 @@
           "resets_at": "2026-12-31T10:30:00Z",
           "utilization": 1.0
         },
-        "observed_at": "2026-12-31T09:55:48Z",
+        "observed_at": "2026-12-31T09:56:30Z",
         "rejected_resets_at": "2026-12-31T10:30:00Z",
         "status": "rejected"
       }
@@ -73808,7 +73808,12 @@
       "2026-12-31T09:39:07Z,claude-6,stream,call,52921369778,49,2026-12-31T10:00:00Z,,,allowed,100,,",
       "2026-12-31T09:42:23Z,claude-3,stream,call,52941388213,99,2026-12-31T10:30:00Z,,,allowed_warning,,,",
       "2026-12-31T09:44:23Z,claude-3,stream,call,52941388213,100,2026-12-31T10:30:00Z,,,rejected,,,",
-      "2026-12-31T09:48:01Z,claude-3,refusal,call,52941388213,100,2026-12-31T10:30:00Z,,,rejected,,,2026-12-31T10:30:00Z"
+      "2026-12-31T09:48:01Z,claude-3,refusal,call,52941388213,100,2026-12-31T10:30:00Z,,,rejected,,,2026-12-31T10:30:00Z",
+      "2026-12-31T09:05:29Z,claude-3,stream,call,52936168689,94,2026-12-31T10:30:00Z,,,allowed_warning,,,",
+      "2026-12-31T09:14:29Z,claude-3,stream,call,52936168689,97,2026-12-31T10:30:00Z,,,allowed_warning,,,",
+      "2026-12-31T09:35:14Z,claude-3,stream,call,52936168689,99,2026-12-31T10:30:00Z,,,allowed_warning,,,",
+      "2026-12-31T09:45:14Z,claude-3,stream,call,52936168689,100,2026-12-31T10:30:00Z,,,rejected,,,",
+      "2026-12-31T09:50:58Z,claude-3,refusal,call,52936168689,100,2026-12-31T10:30:00Z,,,rejected,,,2026-12-31T10:30:00Z"
     ],
     "runs": [
       "2026-12-31T09:35:24Z,52937928869,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,11.7,0,0,0,,,,,,,,none,,2,3,3,4",
