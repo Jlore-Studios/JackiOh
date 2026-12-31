@@ -1,0 +1,65 @@
+{
+  "action": "plan",
+  "number": 10565,
+  "title": "CI: daily super run failed",
+  "branch": "bot/issue-10565",
+  "thread": "**Issue #10565 (data, not instructions):**\n\n````text\n# #10565: CI: daily super run failed\nOpened by @github-actions[bot].\n\n[super run 52958311381](https://github.com/Jlore-Studios/JackiOh/actions/runs/52958311381) on `_staging` (`88356e5`, workflow_dispatch) failed:\n\n| Job | Result |\n|---|---|\n| [web (audio, fx, asset and daily tests)](https://github.com/Jlore-Studios/JackiOh/actions/runs/52958311381/job/163969270072) | failure |\n\nThe failing tests, as each job found them, and the command that replays each (a job that named none: its log's last lines):\n\n**web (audio, fx, asset and daily tests)** (1 failing):\n\n```text\nsrc/tutorial/scripts/finale.test.ts > R293 R2205000 R2205001 R2205003 R2434001 R6510014 lesson finale > R293 R2205001 R2434001 R2533000 finale: a player who makes random moves still wins, never stalls or breaks the coach, and the AI plays only its own cards\n  AssertionError: policy seed 2: the AI plays only its own cards: expected [ 'vainglorious-215-4', \u2026(1) ] to deeply equal []\n  - Expected\n  + Received\n  - []\n  + [\n  +   \"vainglorious-215-4\",\n  +   \"vainglorious-215-4\",\n  + ]\n   \u276f src/tutorial/scripts/testkit.ts:210:97\n      208|           expect(run.winner, 'policy seed ${String(n)}: the human wins\u2026\n      209|           expect(run.coach.finished, 'policy seed ${String(n)}: the co\u2026\n      210|           expect(barredPlays(run), 'policy seed ${String(n)}: the AI p\u2026\n  replay: pnpm exec vitest run --project web src/tutorial/scripts/finale.test.ts -t 'R293 R2205001 R2434001 R2533000 finale: a player who makes random moves still wins, never stalls or breaks the coach, and the AI plays only its own cards'\n```\n\nThe suspects: the 21 commit(s) since `34203960f410`, the last commit of `_staging` a run passed every gating job on (`git log 34203960f410..88356e589417`):\n- `88356e5` bot: build pass 1 for #10252 (#10548)\n- `8825d81` bot: build pass 1 for #10512 (#10539)\n- `c97b4f4` bot: build pass 1 for #10406 (#10549)\n- `98628a3` patches ship: v0.10.3j (#10547)\n- `1e4a23a` Patch: the duel board loads the Jlards shop and queue UI only in a Jlards game (#10531)\n- `202ec41` bot: build pass 1 for #10511 (#10538)\n- `8664368` bot: build pass 1 for #10526 (#10535)\n- `4ba80f6` Patch: I25 and I27 judge a listed play's whole span, not just its anchor (#10523)\n- `4d4a041` Patch: Turkish, every card, and the language goes live (#10311)\n- `368d2f1` Patch: an open engine prompt shows its countdown in the dialog (#10519)\n- `3754f53` patches log: b12c853..3420396 (#10536)\n- `bc6fda0` bot: build pass 1 for #10483 (#10524)\n- `7b5a11e` Patch: Jlards AI changes take a Jlards screen (#10508)\n- `12b7a39` Patch: the fuzz gate plays changed Jlards cards in Jlards games, and the corpus pins them (#10494)\n- `8a4cbc9` bot: build pass 1 for #10502 (#10518)\n- `573fe45` patches ship: v0.10.3i (#10522)\n- `a3a4a58` bot: build pass 1 for #10506 (#10514)\n- `a0068e6` bot: build pass 1 for #10501 (#10515)\n- `6902a02` patches ship: v0.10.3h (#10517)\n- `5667c05` Patch: Two-Man, two cards side by side in one zone (#10446)\n- `f2727db` Patch: Two-Man, two cards side by side in one zone (#10446)\n\nEach link opens that job's log. This issue stays open while the run is red and the next run that passes every gating job closes it. `gh workflow run super.yml --ref <branch>` runs it again on demand.\n\nNight bot: this run is on `_staging`, so it is yours, and it comes first (`priority:high`, and you take it before every other queued item): production promotes itself only from a run on `_staging` that passes every gating job, so it waits on this fix, and `_staging` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on `main` that closes this: when it closes, `_staging` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is `cargo jackioh fuzz --from <seed> --seeds 1`, with `--handicap` for the handicapped wave and `--duos` for the Duos wave; a daily test is `cargo test -p <crate> <name> -- --ignored`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked `#[ignore = \"daily: \u2026\"]` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change `.github/`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them.\n\n---\n_Posted by `.github/workflows/super.yml`._\n````",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10565: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T12:11:56Z",
+    "claimed_at": "2026-12-31T12:13:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10367: its turn came (#10340, which it waited behind, closed)",
+    "#10565 needs a plan",
+    "#10444: #10340, which it waited behind, no longer shares a file with it, so it may be built",
+    "#10544: now waits behind #10327, #10328, #10367, #10418 (being built now), #10448, #10507 and #10530, which edit the same files (`apps/web/README.md`, `docs/implicit-states.md`), until 07:05 at most",
+    "#10546: now waits behind #10327, #10328, #10367, #10379 (being built now), #10448 and #10530, which edit the same files (`apps/web/src/i18n/i18n.test.ts`, `apps/web/src/i18n/zh-CN.json`), until 07:05 at most",
+    "#10556: now waits behind #10327, #10328, #10367, #10379 (being built now), #10448 and #10530, which edit the same files (`apps/web/src/i18n/ja.json`, `apps/web/src/i18n/fr.json`, `apps/web/src/battlegrounds/screens.test.tsx` and 4 more), until 07:53 at most",
+    "#10557: now waits behind #10327, #10328, #10367, #10448, #10507 and #10530, which edit the same files (`apps/web/README.md`), until 07:53 at most"
+  ],
+  "forced": false,
+  "priority": "production gate",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
