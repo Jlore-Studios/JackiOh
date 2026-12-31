@@ -19650,30 +19650,30 @@
       "verdict_rounds": 2,
       "votes": {
         "approvals": [
-          "muse",
           "claude"
         ],
-        "builder": "muse",
-        "built_by": "muse-2",
+        "builder": "claude",
+        "built_by": "claude-8",
+        "carried": {
+          "by": "`muse` (medium), `claude` (strong)",
+          "conflicts": [
+            "crates/server/src/battlegrounds/lobby.rs"
+          ],
+          "from": "50b2c953ecbd13899c6304f6cd0619c19a5dce59",
+          "main": "a858d906602f92af37bf6d5622cc1247d9b0f77c"
+        },
         "rejections": [],
         "reviews": [
           {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "53001583126",
-            "tier": "medium"
-          },
-          {
             "family": "claude",
-            "provider": "claude-7",
-            "run": "53005820091",
+            "provider": "claude-8",
+            "run": "53013860828",
             "tier": "strong"
           }
         ],
-        "sha": "50b2c953ecbd13899c6304f6cd0619c19a5dce59",
+        "sha": "460b70bd7656c73ccda55e265a48ed9a6031b24a",
         "tiers": {
-          "claude": "strong",
-          "muse": "medium"
+          "claude": "strong"
         }
       }
     },
