@@ -44953,15 +44953,13 @@
     "what": "review #10539 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-31T10:26:41Z",
+    "at": "2026-12-31T10:35:54Z",
     "notes": [
-      "#10418 is held for `claude-3` until 04:30 (it refused a call)",
-      "#10423 is held for `claude-3` until 04:30 (it refused a call)",
-      "#10444 is held for `claude-3` until 04:30 (it refused a call)",
-      "#10533 is held for `claude-3` until 04:30 (it refused a call)",
-      "#10534 is held for `claude-3` until 04:30 (it refused a call)",
-      "#10543 is held for `claude-3` until 04:30 (it refused a call)",
-      "#10544 is held for `claude-3` until 04:30 (it refused a call)"
+      "delivered review #10448 on claude-4 (run 52948109168): reviewed",
+      "delivered build #10541 on muse-1 (run 52941109212): built",
+      "started review #10550 on muse-1 (run 52949730034)",
+      "started review #10539 on claude-4 (run 52949882213)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 77%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-31T11:30:00Z; it can start a build or a plan again in 48m; `claude-8` 5-hour usage is 89%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-31T12:30:00Z; it can start a build or a plan again in 1h 48m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10533 behind #10537 (`crates/engine/src/combat.rs`), until 05:01 at most; #10534 behind #10379 (being built now), #10507 and #10537 (`crates/engine/src/config.rs`), until 05:01 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -45683,7 +45681,7 @@
     "52949730034": "2026-12-31T10:40:05Z",
     "52949882213": "2026-12-31T10:41:09Z"
   },
-  "loop_tick": "2026-12-31T10:26:41Z",
+  "loop_tick": "2026-12-31T10:35:54Z",
   "machine_disk": {
     "issue": null,
     "reading": {
