@@ -107,6 +107,8 @@ export type { WoozyBlur } from "./generated/WoozyBlur.ts";
 export type { TrampleOverflow } from "./generated/TrampleOverflow.ts";
 export type { Tuning } from "./generated/Tuning.ts";
 export type { UnitView } from "./generated/UnitView.ts";
+export type { ViewPatch } from "./generated/ViewPatch.ts";
+export type { ViewStep } from "./generated/ViewStep.ts";
 export type { Zone } from "./generated/Zone.ts";
 export type { ZoneChoice } from "./generated/ZoneChoice.ts";
 export type { ZoneRef } from "./generated/ZoneRef.ts";

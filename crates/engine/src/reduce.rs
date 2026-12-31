@@ -829,7 +829,13 @@ fn remember_nonce(state: &mut GameState, nonce: &str, events: &[GameEvent], caus
 
 /// §9.3, §10.2: a refusal returns the input unchanged, a replayed nonce its first events.
 pub fn reduce(state: &GameState, action: &Action) -> ReduceResult {
-    let mut stepped = reduce_driving(state, action, true);
+    reduce_watched(state, action, &[])
+}
+
+/// `reduce`, for a host whose `seats` someone watches: the same game, whose state also carries each seat's
+/// steps for `view_for` (R10440000).
+pub fn reduce_watched(state: &GameState, action: &Action, seats: &[PlayerId]) -> ReduceResult {
+    let mut stepped = reduce_driving(state, action, true, seats);
     release(&mut stepped.state);
     stepped
 }
@@ -845,7 +851,7 @@ pub fn reduce_unpiloted(state: &GameState, action: &Action) -> ReduceResult {
 /// `reduce_unpiloted` for a caller that only reads the state or steps on from it: its declared texts
 /// (`index_texts`) and unit views (`hold_still`) stay known. Copy it before changing it.
 pub fn reduce_searching(state: &GameState, action: &Action) -> ReduceResult {
-    let mut stepped = reduce_driving(state, action, false);
+    let mut stepped = reduce_driving(state, action, false, &[]);
     if stepped.error.is_none() && stepped.state.views.kept().is_none() {
         crate::views::hold_still(&mut stepped.state);
     }
@@ -859,11 +865,21 @@ fn release(state: &mut GameState) {
 }
 
 /// `drive_autopilot`: play an owed autopilot turn. R2201001: under the pool hold.
-fn reduce_driving(state: &GameState, action: &Action, drive_autopilot: bool) -> ReduceResult {
-    crate::catalog::with_pool_hold(state, || reduce_held(state, action, drive_autopilot))
+fn reduce_driving(
+    state: &GameState,
+    action: &Action,
+    drive_autopilot: bool,
+    watched: &[PlayerId],
+) -> ReduceResult {
+    crate::catalog::with_pool_hold(state, || reduce_held(state, action, drive_autopilot, watched))
 }
 
-fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> ReduceResult {
+fn reduce_held(
+    state: &GameState,
+    action: &Action,
+    drive_autopilot: bool,
+    watched: &[PlayerId],
+) -> ReduceResult {
     if let Some(previous) = state.applied.iter().find(|entry| entry.nonce == action.nonce) {
         return ReduceResult {
             state: state.clone(),
@@ -917,9 +933,11 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
     let stream = crate::testkit::seams::open_stream(&next.seed, &events);
     let mut rng = Rng::new(&next.seed, next.rng_cursor);
     let causes;
+    let trail;
     let mut views;
     {
         let mut sink = EngineSink::new(&mut next, &mut events, &mut rng);
+        crate::trail::watch(&mut sink, watched);
         // R3925000: an interaction, counted against the loop cap.
         loop_cap::begin_interaction(&mut sink, Some((action.player_id, action_type)));
 
@@ -947,6 +965,7 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
         loop_cap::end_interaction(&sink);
         // R8517000
         causes = crate::causes::take(&mut sink);
+        trail = crate::trail::take(&mut sink, &action.nonce);
     }
     // R9131024: nothing waits; the next action counts its own.
     if next.pending.is_none() && next.work.is_empty() {
@@ -972,6 +991,7 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
     }
     // Nothing since that look changed what a view reads.
     next.views = views;
+    next.trail = trail;
     ReduceResult {
         state: next,
         events,

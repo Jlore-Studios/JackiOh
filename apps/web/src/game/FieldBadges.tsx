@@ -20,7 +20,7 @@
 // (`BoardMarks`) and R9659001's attacks left ride beside them, outside the measure and the fold. R9491000: the Death icon is not here: every layout
 // draws it on the face, on the card's bottom edge (MinionFace.tsx).
 
-import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { useRef, type ReactElement } from "react";
 
 import { keywordKey, type CardView, type Keyword, type UnitView } from "@jackioh/shared";
 
@@ -30,6 +30,7 @@ import { BoardMarks, boardMarksOf, hasBoardMarks } from "../cards/BoardMarks.tsx
 import { keywordChips } from "../cards/MinionFace.tsx";
 import ActivateControls from "./ActivateControl.tsx";
 import FoldedKeywords from "./FoldedKeywords.tsx";
+import { useMarkRoom } from "./useMarkRoom.ts";
 import type { AnimatingMap, ClickTarget, Highlight } from "./contract.ts";
 
 /** What the stack holds: the Activate control and the marks, each a flex item of it (board.css). */
@@ -50,6 +51,9 @@ function overflows(stack: HTMLElement): boolean {
   for (const mark of stack.querySelectorAll<HTMLElement>(MARKS)) bottom = Math.max(bottom, mark.offsetTop + mark.offsetHeight);
   return bottom > room + SLACK_PX;
 }
+
+/** A zone that changes size measures again. */
+const zoneOf = (stack: HTMLElement): Element | null => stack.parentElement;
 
 export type FieldBadgesProps = {
   /** The card as the view lists it: the `UnitView` of a unit, else the face-up `BackrowView`; its `activations` are the control's. */
@@ -103,39 +107,20 @@ function Stack({
   marks: ReturnType<typeof boardMarksOf>;
 }): ReactElement {
   const stack = useRef<HTMLSpanElement>(null);
-  // `room` counts the named marks drawn, from the face's own cap down to 0, where the "+n" alone stands for every mark. The "+n" is
+  // The named marks drawn, from the face's own cap down to 0, where the "+n" alone stands for every mark. The "+n" is
   // never dropped while the unit has a mark to draw, as the control is not, so the measure stops at 0 even if it still overflows.
-  // A new object forces a measure.
-  const [fit, setFit] = useState({ room: drawn });
-  useLayoutEffect(() => {
-    const element = stack.current;
-    if (element !== null && fit.room > 0 && overflows(element)) setFit({ room: fit.room - 1 });
-  }, [fit]);
-  // A zone that changes size measures again, from the face's cap.
-  useLayoutEffect(() => {
-    const zone = stack.current?.parentElement;
-    if (zone == null || typeof ResizeObserver === "undefined") return undefined;
-    let size = `${zone.clientWidth}x${zone.clientHeight}`;
-    const observer = new ResizeObserver(() => {
-      const now = `${zone.clientWidth}x${zone.clientHeight}`;
-      if (now === size) return;
-      size = now;
-      setFit({ room: drawn });
-    });
-    observer.observe(zone);
-    return () => observer.disconnect();
-  }, [drawn]);
+  const room = useMarkRoom(stack, drawn, overflows, zoneOf);
   // R1301, R4747000: a unit's keywords are named in the face's words (`words` follows the face's order).
   const keywords = faceKeywords;
   const wordsOf = (keyword: Keyword): string => words[keywords.indexOf(keyword)] ?? keywordKey(keyword);
-  const rest = chips.slice(fit.room);
+  const rest = chips.slice(room);
   return (
     <span className="field-badges" ref={stack}>
       <ActivateControls card={card} highlight={highlight} animating={animating} onClick={onClick} />
       <BoardMarks {...marks} />
       {unit != null && chips.length > 0 && (
         <span className="keywords">
-          {chips.slice(0, fit.room).map((keyword, index) => (
+          {chips.slice(0, room).map((keyword, index) => (
             <span
               key={`${keywordKey(keyword)}-${index}`}
               className="keyword keyword-icon"

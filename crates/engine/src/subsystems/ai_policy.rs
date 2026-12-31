@@ -208,6 +208,7 @@ pub fn play_out_turn(sink: &mut EngineSink<'_>, player: PlayerId, options: Polic
         crate::causes::adopt_nested(sink, base, &nested_causes);
         crate::triggers::mark_dispatched(sink, &delivered);
         crate::loop_cap::skip_nested(sink);
+        crate::trail::note(sink, crate::trail::Moment::Effect);
         actions.push(action);
     }
 

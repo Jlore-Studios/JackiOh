@@ -1113,7 +1113,14 @@ impl DuelHost {
         // §9.1: the seat is the host's, never the client's.
         let action = Action::new(body, player, nonce.clone());
         // R1253000: `reduce` returns a new state, so a panic leaves nothing half-applied.
-        let reduced = catch_unwind(AssertUnwindSafe(|| jackioh_engine::reduce(&self.game, &action)));
+        // R10440000: only a person watching needs the steps.
+        let watched: Vec<PlayerId> = PLAYER_IDS
+            .into_iter()
+            .filter(|seat| self.connected[self.playing(*seat)])
+            .collect();
+        let reduced = catch_unwind(AssertUnwindSafe(|| {
+            jackioh_engine::reduce_watched(&self.game, &action, &watched)
+        }));
         let seq = self.next_seq;
         let result = match reduced {
             Ok(result) => result,

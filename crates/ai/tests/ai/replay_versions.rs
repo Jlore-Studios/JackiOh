@@ -8,8 +8,8 @@ use jackioh_engine::config::REPLAY_PAGE_STEPS;
 use jackioh_engine::testkit::{
     AI_DIFFICULTY, CardDefs, DECK_SIZE, GameState, IndexMap, PLAYER_IDS, PerPlayer, PerPlayerOpt, PlayerView,
     ReplayInput, ReplayOpen, ReplayRecord, ReplayRefusal, ShippedCatalog, clear_overrides, fold, hash_state,
-    register_catalog_as, register_shipped, registered_catalog, registered_win_rates, replay_open,
-    replay_page, view_for,
+    reduce_watched, register_catalog_as, register_shipped, registered_catalog, registered_win_rates,
+    replay_open, replay_page, view_for,
 };
 
 use super::support::{random_decks_sized, register_cards};
@@ -79,10 +79,12 @@ fn r767000_a_practice_game_on_version_n_replays_step_for_step_after_a_patch_to_n
         };
         // Both seats' views of the dealt state and of the state after each action, taken as it is played.
         let mut shown: Vec<[PlayerView; 2]> = Vec::new();
+        let mut dealt: Option<GameState> = None;
         let record = {
             let mut hooks = MatchHooks {
                 after_action: Some(Box::new(|before, after, _, _| {
                     if shown.is_empty() {
+                        dealt = Some(before.clone());
                         shown.push(views(before));
                     }
                     shown.push(views(after));
@@ -120,6 +122,25 @@ fn r767000_a_practice_game_on_version_n_replays_step_for_step_after_a_patch_to_n
         else {
             continue;
         };
+        // The match plays unwatched and a page is watched, so each action is taken again watched, still on N:
+        // the views must be the match's own, and gain the trail a page's step is held to (R10440000).
+        let mut state = dealt.expect("a game with a played unit took an action");
+        assert_eq!(record.log.len() + 1, shown.len(), "{seed}");
+        for (action, played) in record.log.iter().zip(&mut shown[1..]) {
+            state = reduce_watched(&state, action, &PLAYER_IDS).state;
+            for (watched, played) in views(&state).into_iter().zip(played) {
+                played.trail.clone_from(&watched.trail);
+                assert_eq!(
+                    watched, *played,
+                    "{seed}: watching {} changed its view",
+                    action.nonce
+                );
+            }
+        }
+        assert!(
+            shown.iter().flatten().any(|view| !view.trail.is_empty()),
+            "{seed}: no step has a trail"
+        );
 
         // N shipped with the table the game was played with (R1266000).
         register_shipped(vec![

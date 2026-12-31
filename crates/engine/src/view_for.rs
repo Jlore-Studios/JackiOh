@@ -1848,11 +1848,18 @@ fn side_view(
     judging: Judging,
     player: PlayerId,
     viewer: PlayerId,
+    offers: bool,
 ) -> SideView {
     let side: &PlayerState = &state.players[player];
     let powers = hero_powers_of(state, player);
+    // R10440000: a step's piles are `board_at`'s.
+    let (graveyard, exile): (&[CardInstance], &[CardInstance]) = if offers {
+        (&side.graveyard, &side.exile)
+    } else {
+        (&[], &[])
+    };
     // R667: own hand only.
-    let countered: IndexSet<String> = if player == viewer {
+    let countered: IndexSet<String> = if player == viewer && offers {
         countered_hand_cards(state, viewer)
             .into_iter()
             .map(|id| id.to_string())
@@ -1861,13 +1868,13 @@ fn side_view(
         IndexSet::new()
     };
     // R10176000: likewise.
-    let allured: IndexSet<String> = if player == viewer {
+    let allured: IndexSet<String> = if player == viewer && offers {
         allured_hand_cards(state, viewer)
     } else {
         IndexSet::new()
     };
     // R1844001: the Pareto hint, likewise.
-    let hinted: IndexSet<String> = if player == viewer {
+    let hinted: IndexSet<String> = if player == viewer && offers {
         pareto_hint_ids(state, viewer).into_iter().collect()
     } else {
         IndexSet::new()
@@ -1878,36 +1885,31 @@ fn side_view(
             side.hand
                 .iter()
                 .map(|card| {
-                    let view = with_trade_reason(
-                        with_choices_truncated(
-                            with_preview(
-                                with_play_reason(
-                                    with_allure_warning(
-                                        with_counter_warning(
-                                            with_condition(
-                                                with_embiggen_cost(
-                                                    hand_card_view(state, judging, card, viewer),
-                                                    state,
-                                                    card,
-                                                ),
-                                                condition_active(state, card, viewer, ConditionZone::Hand),
-                                            ),
-                                            countered.contains(&card.id),
-                                        ),
-                                        allured.contains(&card.id),
+                    let view = with_preview(
+                        with_allure_warning(
+                            with_counter_warning(
+                                with_condition(
+                                    with_embiggen_cost(
+                                        hand_card_view(state, judging, card, viewer),
+                                        state,
+                                        card,
                                     ),
-                                    state,
-                                    card,
-                                    viewer,
+                                    condition_active(state, card, viewer, ConditionZone::Hand),
                                 ),
-                                preview_of(state, card, viewer, ConditionZone::Hand),
+                                countered.contains(&card.id),
                             ),
-                            hand_play_choices_truncated(state, viewer, card),
+                            allured.contains(&card.id),
                         ),
-                        state,
-                        card,
-                        viewer,
+                        preview_of(state, card, viewer, ConditionZone::Hand),
                     );
+                    let view = if offers {
+                        let view = with_play_reason(view, state, card, viewer);
+                        let view =
+                            with_choices_truncated(view, hand_play_choices_truncated(state, viewer, card));
+                        with_trade_reason(view, state, card, viewer)
+                    } else {
+                        view
+                    };
                     let view = CardView {
                         spell_damage: spell_damage_shown(state, card, viewer),
                         perfect_target: perfect_target_of(state, card, viewer),
@@ -1989,8 +1991,7 @@ fn side_view(
                 .collect()
         }),
         // R1571000: only the viewer's own says why a card cannot be played now.
-        graveyard: side
-            .graveyard
+        graveyard: graveyard
             .iter()
             .map(|card| {
                 if player == viewer {
@@ -2000,8 +2001,7 @@ fn side_view(
                 }
             })
             .collect(),
-        exile: side
-            .exile
+        exile: exile
             .iter()
             .map(|card| card_view(state, judging, card, viewer))
             .collect(),
@@ -3416,6 +3416,21 @@ fn hidden_tuning_change() -> TuningChange {
     }
 }
 
+/// Whether `viewer` never reads `event`, unless its card is a trap that fires later in the action.
+pub(crate) fn may_withhold(event: &GameEvent, viewer: PlayerId) -> bool {
+    match event {
+        GameEvent::Rolled {
+            player, face_down, ..
+        } => *face_down == Some(true) && *player != viewer,
+        GameEvent::HookResolving { hidden_from, .. } => hidden_from
+            .as_ref()
+            .is_some_and(|hidden| hidden.contains(&viewer)),
+        // R8856000: the game record's, no seat's.
+        GameEvent::OutcomeRolled { .. } => true,
+        _ => false,
+    }
+}
+
 /// R2652000: the places (in `state.applied`, oldest first) of `rolled` batches `viewer` never reads: a
 /// face-down backrow card's, for the other player, unless its `trapFired` follows in that action (as a
 /// Secret), judged per action so no batch later enters or leaves a window. R2783000: also `hookResolving`
@@ -3425,29 +3440,23 @@ pub(crate) fn withheld_rolls(state: &GameState, viewer: PlayerId) -> IndexSet<us
     let mut base = 0;
     for entry in &state.applied {
         for (at, event) in entry.events.iter().enumerate() {
-            let (card_id, unread) = match event {
-                GameEvent::Rolled {
-                    player,
-                    instance_id,
-                    face_down: Some(true),
-                    ..
-                } => (instance_id, *player != viewer),
-                GameEvent::HookResolving {
-                    source_id,
-                    hidden_from: Some(hidden),
-                    ..
-                } => (source_id, hidden.contains(&viewer)),
-                // R8856000: the game record's, no seat's.
-                GameEvent::OutcomeRolled { .. } => {
-                    withheld.insert(base + at);
-                    continue;
-                }
-                _ => continue,
+            if !may_withhold(event, viewer) {
+                continue;
+            }
+            let (GameEvent::Rolled {
+                instance_id: card_id, ..
+            }
+            | GameEvent::HookResolving {
+                source_id: card_id, ..
+            }) = event
+            else {
+                withheld.insert(base + at);
+                continue;
             };
             let fired = entry.events[at + 1..].iter().any(
                 |later| matches!(later, GameEvent::TrapFired { instance_id: trap, .. } if trap == card_id),
             );
-            if unread && !fired {
+            if !fired {
                 withheld.insert(base + at);
             }
         }
@@ -3472,8 +3481,12 @@ pub fn viewed_of_newest(state: &GameState, viewer: PlayerId, fresh: usize) -> us
 /// `VIEW_EVENT_LIMIT` is a floor (SPEC §11 R168): the window holds the whole newest action, which can emit
 /// more (#96 plus the §10.7 AI turn), as events are the client's only §10.3 animation channel (BUILD M5-T4).
 ///
-/// R8517001: with `causes::view_causes`.
-fn recent_events(state: &GameState, viewer: PlayerId) -> (Vec<GameEvent>, Vec<EventCause>) {
+/// R8517001: with `causes::view_causes`. R10440000: and how many of them come before the newest action's `n`th
+/// event.
+fn recent_events(
+    state: &GameState,
+    viewer: PlayerId,
+) -> (Vec<GameEvent>, Vec<EventCause>, impl Fn(usize) -> usize) {
     let all: Vec<&GameEvent> = state
         .applied
         .iter()
@@ -3556,7 +3569,125 @@ fn recent_events(state: &GameState, viewer: PlayerId) -> (Vec<GameEvent>, Vec<Ev
             if at < voided_until { &earlier } else { &replaced },
         )
     });
-    (events, causes)
+    let seen_before = move |at: usize| kept.partition_point(|&held| held < newest_from + at);
+    (events, causes, seen_before)
+}
+
+/// R10440000: the part of a view a trail's step holds, by the view's own builders.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Board<'v> {
+    turn: i32,
+    active: PlayerId,
+    phase: crate::wire::Phase,
+    you: &'v SideView,
+    opponent: &'v SideView,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    marketplace: Option<&'v crate::wire::MarketplaceView>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    jlards: Option<&'v crate::wire::JlardsView>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    black_hole: Option<&'v BlackHoleView>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    slashed_lane: Option<i32>,
+}
+
+/// `finish` fills in what `board` leaves out.
+fn board_value(state: &GameState, board: &Board<'_>, finish: impl FnOnce(&mut Value)) -> Value {
+    let mut value = serde_json::to_value(board).unwrap_or_else(|error| panic!("a board serializes: {error}"));
+    finish(&mut value);
+    let defs = defs_named(state, &value);
+    if let Value::Object(fields) = &mut value
+        && !defs.is_empty()
+    {
+        let defs = serde_json::to_value(defs).unwrap_or_else(|error| panic!("defs serialize: {error}"));
+        fields.insert("defs".to_string(), defs);
+    }
+    value
+}
+
+/// R10440000: `view`'s board, as its trail's last step is patched from.
+pub fn board_of(state: &GameState, view: &PlayerView) -> Value {
+    board_value(
+        state,
+        &Board {
+            turn: view.turn,
+            active: view.active,
+            phase: view.phase,
+            you: &view.you,
+            opponent: &view.opponent,
+            marketplace: view.marketplace.as_ref(),
+            jlards: view.jlards.as_ref(),
+            black_hole: view.black_hole.as_ref(),
+            slashed_lane: view.slashed_lane,
+        },
+        |_| (),
+    )
+}
+
+/// The JSON of a pile's cards as a trail's last steps drew them, by id.
+pub(crate) type PileFaces = IndexMap<String, (CardView, Value)>;
+
+/// R10440000: the board `view_for` would give `viewer` now, for a step: without what its hand's and graveyard's
+/// cards could do, since a step offers no play, and with the JSON of a pile's unchanged cards out of `faces`.
+pub(crate) fn board_at(state: &GameState, viewer: PlayerId, faces: &mut PileFaces) -> Value {
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::probe_view(state, viewer);
+    let auras = AuraTable::lazy(state);
+    let judging = crate::subsystems::feng_shui::judging(state);
+    let side = |player| side_view(state, &auras, judging, player, viewer, false);
+    board_value(
+        state,
+        &Board {
+            turn: state.turn,
+            active: state.active,
+            phase: state.phase,
+            you: &side(viewer),
+            opponent: &side(opponent_of(viewer)),
+            marketplace: crate::marketplace::marketplace_view(state, viewer).as_ref(),
+            jlards: crate::jlards::view::jlards_view(state, viewer).as_ref(),
+            black_hole: black_hole_view(state).as_ref(),
+            slashed_lane: state.slashed_lane,
+        },
+        |board| {
+            for (key, player) in [("you", viewer), ("opponent", opponent_of(viewer))] {
+                let side = &state.players[player];
+                for (pile, cards) in [("graveyard", &side.graveyard), ("exile", &side.exile)] {
+                    board[key][pile] = cards
+                        .iter()
+                        .map(|card| pile_face(state, judging, card, viewer, faces))
+                        .collect();
+                }
+            }
+        },
+    )
+}
+
+fn pile_face(
+    state: &GameState,
+    judging: Judging,
+    card: &CardInstance,
+    viewer: PlayerId,
+    faces: &mut PileFaces,
+) -> Value {
+    // Built every time: a card's cost, marks and numbers move with the board, not with the card alone.
+    let view = card_view(state, judging, card, viewer);
+    if let Some((drawn, face)) = faces.get(&card.id)
+        && *drawn == view
+    {
+        return face.clone();
+    }
+    let face = serde_json::to_value(&view).unwrap_or_else(|error| panic!("a card view serializes: {error}"));
+    faces.insert(card.id.clone(), (view, face.clone()));
+    face
+}
+
+/// R3554000: public on both seats.
+fn black_hole_view(state: &GameState) -> Option<BlackHoleView> {
+    state
+        .black_hole
+        .as_ref()
+        .map(|hole| BlackHoleView::of(hole, hole.closes_at()))
 }
 
 // §10.8
@@ -3573,7 +3704,7 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
     // One of each for the whole view.
     let auras = AuraTable::lazy(state);
     let judging = crate::subsystems::feng_shui::judging(state);
-    let (events, causes) = recent_events(state, player_id);
+    let (events, causes, seen_before) = recent_events(state, player_id);
     let jlards = crate::jlards::view::jlards_view(state, player_id);
     let premoves = jlards.as_ref().and_then(|jlards| jlards.premoves.as_deref());
     let hidden_targets = hidden_targets_of(state, player_id, premoves.unwrap_or_default());
@@ -3582,8 +3713,8 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
         turn: state.turn,
         active: state.active,
         phase: state.phase,
-        you: side_view(state, &auras, judging, player_id, player_id),
-        opponent: side_view(state, &auras, judging, opponent_of(player_id), player_id),
+        you: side_view(state, &auras, judging, player_id, player_id, true),
+        opponent: side_view(state, &auras, judging, opponent_of(player_id), player_id, true),
         pending: pending_view(state, player_id),
         events,
         result: state.result.as_ref().map(|result| GameResult {
@@ -3621,20 +3752,19 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
         // §19.6.
         jlards,
         // R3554000, R3554002: public on both seats.
-        black_hole: state
-            .black_hole
-            .as_ref()
-            .map(|hole| BlackHoleView::of(hole, hole.closes_at())),
+        black_hole: black_hole_view(state),
         slashed_lane: state.slashed_lane,
         // R3777001: with zones.
         hidden_targets,
         // R8517001: index for index with `events`.
         causes,
+        trail: Vec::new(),
     };
     let defs = match_defs_in(state, &view);
     if !defs.is_empty() {
         view.defs = Some(defs);
     }
+    view.trail = crate::trail::steps_on(state, player_id, || board_of(state, &view), seen_before);
     view
 }
 
@@ -3642,6 +3772,22 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
 /// no client catalog has. Read after redaction, so an unreadable card (R97) brings none; R2783000: nor does a
 /// `hookResolving` marker, its card shown by its events and the board.
 fn match_defs_in(state: &GameState, view: &PlayerView) -> IndexMap<String, CardDef> {
+    if state.transient_defs.is_empty() {
+        return IndexMap::new();
+    }
+    match serde_json::to_value(view) {
+        Ok(mut value) => {
+            if let Some(Value::Array(events)) = value.get_mut("events") {
+                events.retain(|event| event["type"].as_str() != Some("hookResolving"));
+            }
+            defs_named(state, &value)
+        }
+        Err(error) => panic!("a view serializes: {error}"),
+    }
+}
+
+/// The match-made definitions `value` names.
+fn defs_named(state: &GameState, value: &Value) -> IndexMap<String, CardDef> {
     fn visit(value: &Value, state: &GameState, defs: &mut IndexMap<String, CardDef>) {
         match value {
             Value::String(text) => {
@@ -3666,17 +3812,8 @@ fn match_defs_in(state: &GameState, view: &PlayerView) -> IndexMap<String, CardD
         }
     }
     let mut defs: IndexMap<String, CardDef> = IndexMap::new();
-    if state.transient_defs.is_empty() {
-        return defs;
-    }
-    match serde_json::to_value(view) {
-        Ok(mut value) => {
-            if let Some(Value::Array(events)) = value.get_mut("events") {
-                events.retain(|event| event["type"].as_str() != Some("hookResolving"));
-            }
-            visit(&value, state, &mut defs)
-        }
-        Err(error) => panic!("a view serializes: {error}"),
+    if !state.transient_defs.is_empty() {
+        visit(value, state, &mut defs);
     }
     defs
 }

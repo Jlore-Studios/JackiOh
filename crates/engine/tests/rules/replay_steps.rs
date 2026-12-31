@@ -38,8 +38,13 @@ fn record(hash: &str) -> ReplayRecord {
     }
 }
 
+/// An opened replay as a client hands it back for its pages: through the message's JSON (R10440000).
+fn sent(open: ReplayOpen) -> ReplayOpen {
+    serde_json::from_str(&serde_json::to_string(&open).expect("serializes")).expect("reads back")
+}
+
 fn opened(input: &ReplayInput, hash: &str) -> (usize, ReplayCheckpoints) {
-    match replay_open(input, &record(hash), BUILD) {
+    match sent(replay_open(input, &record(hash), BUILD)) {
         ReplayOpen::Ready { steps, checkpoints } => (steps, checkpoints),
         ReplayOpen::Refused { reason } => panic!("{}: the replay was refused: {reason}", input.seed),
     }
@@ -72,7 +77,8 @@ fn each_step(
     let mut state = fold(&replay_input(seed, decks, Vec::new())).state;
     visit(0, &state);
     for (i, action) in log.iter().enumerate() {
-        let result = reduce(&state, action);
+        // Watched as a page is, so a step's trail is held to the live one (R10440000).
+        let result = jackioh_engine::reduce_watched(&state, action, &PLAYER_IDS);
         assert!(result.error.is_none(), "{seed} step {}", i + 1);
         state = result.state;
         visit(i + 1, &state);
@@ -448,7 +454,7 @@ fn assert_replays_under_old(seed: &str, old: &'static ShippedCatalog) {
     let views = views_on_old(seed, &live, old);
     let hash = hash_state(&live.state);
     let game = replay_input(seed, &live.decks, live.log.clone());
-    let ReplayOpen::Ready { steps, checkpoints } = replay_open(&game, &on_old(&hash), BUILD) else {
+    let ReplayOpen::Ready { steps, checkpoints } = sent(replay_open(&game, &on_old(&hash), BUILD)) else {
         panic!("{seed}: a game on a carried version was refused");
     };
     assert_eq!(steps, live.log.len() + 1, "{seed}");

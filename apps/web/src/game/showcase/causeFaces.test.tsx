@@ -43,12 +43,14 @@ function up(): Omit<Seen, "from" | "to"> | null {
 }
 
 /** Plays `batch` with the showcase listening, as Game wires them, and lists each thing it held up. */
-function play(batch: LegibilityBatch, opts: { reduced?: boolean; until?: number } = {}): { seen: Seen[]; queue: AnimationQueue } {
-  const queue = createAnimationQueue({ reducedMotion: opts.reduced ?? false });
+function play(batch: LegibilityBatch, opts: { reduced?: boolean; until?: number; stepped?: boolean } = {}): { seen: Seen[]; queue: AnimationQueue } {
+  const queue = createAnimationQueue({ reducedMotion: opts.reduced ?? false, onShow: () => undefined });
+  // R10440001: a board after each event.
+  const steps = opts.stepped === true ? batch.fresh.map((_, i) => ({ at: i + 1, view: { ...batch.before } })) : [];
   const tree = (view: PlayerView) => withCatalog(<CardShowcase view={view} queue={queue} />);
   const { rerender } = render(tree(batch.before));
   rerender(tree(batch.after));
-  act(() => queue.enqueue(batch.fresh, batch.before, { causes: batch.causes, latest: batch.after }));
+  act(() => queue.enqueue(batch.fresh, batch.before, { causes: batch.causes, latest: batch.after, steps }));
   const seen: Seen[] = [];
   for (let t = 0; t < (opts.until ?? Infinity) && (!queue.idle() || up() !== null); t += STEP_MS) {
     const now = up();
@@ -106,10 +108,10 @@ describe("R8519000 the card behind an effect", () => {
     expect((seen[0]?.to ?? 0) - (seen[0]?.from ?? 0)).toBeGreaterThanOrEqual(SHOWCASE_HOLD_MS - SHOWCASE_FADE_MS);
   });
 
-  it("R8519000 a press puts it away for the rest of its cause", () => {
+  it.each([false, true])("R8519000 a press puts it away for the rest of its cause, the board stepping on (R10440001) %s", (stepped) => {
     const events = [played("s1"), hit("s1", "u1"), hit("s1", "u2"), hit("s1", "u1"), resolved("s1")];
     const caused: EventCause = { sourceId: "s1", parent: 0 };
-    const { queue } = play(lateSpell(events, [{}, caused, caused, caused, {}]), { until: 800 });
+    const { queue } = play(lateSpell(events, [{}, caused, caused, caused, {}]), { until: 800, stepped });
     expect(up()?.defId).toBe(SPELL);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(up()).toBeNull();

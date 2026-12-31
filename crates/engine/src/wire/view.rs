@@ -2019,6 +2019,75 @@ pub struct PlayerView {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<crate::wire::EventCause>>", optional))]
     pub causes: Vec<crate::wire::EventCause>,
+    /// R10440000: the board at moments along the newest action, oldest first, for a client to draw as its
+    /// events play. Absent when the host recorded none, or none shows this seat anything (D14).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<ViewStep>>", optional))]
+    pub trail: Vec<ViewStep>,
+}
+
+/// R10440000: one moment of `PlayerView.trail`. Its board is `turn`, `active`, `phase`, both sides,
+/// `marketplace`, `jlards`, `blackHole`, `slashedLane` and the `defs` they name, as this view would have held
+/// them then.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewStep {
+    /// How many of this view's `events` came before it.
+    pub at: i32,
+    /// From the next step's board, or this view's on the last step, back to this one's; absent when alike.
+    #[serde(default, skip_serializing_if = "ViewPatch::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<ViewPatch>", optional))]
+    pub undo: ViewPatch,
+}
+
+/// R10440000: how one JSON object or list becomes another. An object loses `gone`, takes `set` whole and
+/// patches the members in `within`; a list takes `splice` first, then the same by index.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewPatch {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub splice: Option<ViewSplice>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
+    pub gone: Vec<String>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "Record<string, unknown>"))]
+    pub set: IndexMap<String, serde_json::Value>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "Record<string, ViewPatch>"))]
+    pub within: IndexMap<String, ViewPatch>,
+}
+
+impl ViewPatch {
+    pub fn is_empty(&self) -> bool {
+        self.splice.is_none() && self.gone.is_empty() && self.set.is_empty() && self.within.is_empty()
+    }
+}
+
+/// R10440000: `cut` elements from `at` on give way to `put`.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewSplice {
+    pub at: i32,
+    pub cut: i32,
+    #[cfg_attr(feature = "ts", ts(type = "Array<unknown>"))]
+    pub put: Vec<serde_json::Value>,
 }
 
 /// R5865400, R5865401, R5865403: a card's Heroic state.

@@ -523,3 +523,8 @@ export function snapshotOf(response: PracticeResponse): PracticeSnapshot {
   if (response.type === "started" || response.type === "snapshot") return response.snapshot;
   throw new Error(`expected a snapshot, got ${JSON.stringify(response).slice(0, 400)}`);
 }
+
+/** R10440000: `view` as a game folded again from its log shows it; only a live action's view, and a replay's step, has its trail. */
+export function withoutTrail({ trail: _trail, ...view }: PlayerView): PlayerView {
+  return view;
+}

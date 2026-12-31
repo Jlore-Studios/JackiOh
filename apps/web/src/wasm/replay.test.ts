@@ -20,6 +20,7 @@ import type { Action, PlayerId } from "@jackioh/shared";
 
 import { beginGame, createGame, reduce, type FoldInput, catalogVersion } from "./index.ts";
 import { resolveDecks } from "../game/decks.ts";
+import { withoutTrail } from "../test/fixtures.ts";
 
 /** The first `replay-wasm-N` whose game lasts past two checkpoints now Player 1 opens on three cards (R2368000). */
 const SEED = "replay-wasm-1";
@@ -79,7 +80,8 @@ describe("replay through the module", () => {
       expect(steps).toHaveLength(opened.steps);
       steps.forEach((step, k) => {
         expect(step.step).toBe(k);
-        expect(step.view).toEqual(viewFor(states[k] as GameState, seat));
+        // R10440000: a state read back from its JSON has no trail unless the module still holds it.
+        expect(withoutTrail(step.view)).toEqual(withoutTrail(viewFor(states[k] as GameState, seat)));
         expect(step.turn).toBe(step.view.turn);
       });
     }

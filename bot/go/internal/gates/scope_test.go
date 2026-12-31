@@ -442,7 +442,7 @@ func TestRestMinutesLeavesTheUntouchedGroupsToCIAfterTheirShare(t *testing.T) {
 		t.Fatalf("rested: %+v", rested)
 	}
 	if table := Table([]*GateResult{rested}); !strings.Contains(table,
-		"the others had their `rest_minutes` and the rest is left to CI (not run: server, tools)") {
+		"passed every group of the crates the change touches; the rest is left to CI (not run: server, tools)") {
 		t.Errorf("table:\n%s", table)
 	}
 	if back := FromDict(rested.ToDict()); !back.Rested || !back.LeftToCI {
@@ -495,6 +495,46 @@ func TestOrderPutsTheGroupsOnATouchedBuildBeforeTheOthers(t *testing.T) {
 		}
 		if !slices.Equal(touched, c.touched) || !slices.Equal(warm, c.warm) || (len(change.Groups) == 0) {
 			t.Errorf("%s: touched %q, warm %q, want %q, %q", c.file, touched, warm, c.touched, c.warm)
+		}
+	}
+}
+
+// #8277: a group the change does not touch is not started when it needs its own compile, on the committed
+// rust-test.toml and in the run; one a touched group's build compiled still runs. When the crates or the
+// diff cannot be read, nothing is Cold.
+func TestAGroupThatNeedsItsOwnCompileIsLeftToCI(t *testing.T) {
+	change, _ := readChange(t, "crates/ai/src/search.rs")
+	gate := &config.Gate{Name: "cargo tests", Run: "echo {group}", Scope: ScopeRust, TimeoutMinutes: 1}
+	parts := ForChange([]*config.Gate{gate}, change)[0].Parts
+	var started, cold []string
+	for i, g := range change.Groups {
+		if g.Cold != (!g.Touched && !g.Warm) || parts[i].Cold != g.Cold {
+			t.Errorf("%s: %+v, part %+v", g.Name, g, parts[i])
+		}
+		if g.Cold {
+			cold = append(cold, g.Name)
+		} else {
+			started = append(started, g.Name)
+		}
+	}
+	if !slices.Equal(started, []string{"ai", "ai slow", "engine golden", "cards"}) || !slices.Contains(cold, "tools, wasm") {
+		t.Fatalf("started %q, cold %q", started, cold)
+	}
+	for i := range parts {
+		parts[i].Run = "echo '" + parts[i].Name + "-ran'"
+	}
+	r := RunAll([]*config.Gate{{Name: "cargo tests", TimeoutMinutes: 1, Parts: parts}}, t.TempDir(),
+		map[string]string{"PATH": os.Getenv("PATH")}, nil)[0]
+	if !r.LeftToCI || !r.Rested || !r.Inconclusive || !Green([]*GateResult{r}) || !slices.Equal(r.Unfit, cold) ||
+		!strings.Contains(r.Tail, "\ncards-ran") || strings.Contains(r.Tail, "tools, wasm-ran") {
+		t.Errorf("result: %+v", r)
+	}
+	for _, unread := range [][]Group{
+		Order(change.Groups, nil, nil, fixtureMembers(t)),
+		Order(change.Groups, nil, []string{"crates/ai/src/search.rs"}, nil),
+	} {
+		if slices.ContainsFunc(unread, func(g Group) bool { return g.Cold }) {
+			t.Errorf("cold with the crates or the diff unread: %+v", unread)
 		}
 	}
 }

@@ -587,7 +587,7 @@ pub const TUNE_ATTACK_FLOOR: i32 = 0;
 pub const TUNE_HEALTH_FLOOR: i32 = 1;
 /// B3.4 rule 3: never removed by a Degrade, as losing them helps: Untributable (R1220), Can't Defend (§8
 /// #65.1), Crater (R2657005), Durability, Fragile and Unlucky (R5236005, R5236011, R5236021), Wide
-/// (R10308002).
+/// (R10308002). Two-Man is no harm, but §6.1 (R10343020) keeps it from every tune.
 pub const TUNE_HARMFUL_KEYWORDS: &[KeywordKind] = &[
     KeywordKind::CantAttack,
     KeywordKind::Brittle,
@@ -598,6 +598,8 @@ pub const TUNE_HARMFUL_KEYWORDS: &[KeywordKind] = &[
     KeywordKind::Fragile,
     KeywordKind::Unlucky,
     KeywordKind::Wide,
+    KeywordKind::TwoManL,
+    KeywordKind::TwoManR,
 ];
 /// R2657005: harmful keywords a Buff may remove, in order; a Nerf never adds the first two. R5236011: a Nerf
 /// may add Fragile to a Unit.
@@ -1893,6 +1895,10 @@ pub const STARSCAPE_CHART_BEFORE_5347: &[StarscapeReward] = &[
     StarscapeReward::Mana,
     StarscapeReward::Damage,
 ];
+
+/// R10440000: how many effects of one action a trail steps after (`trail.rs`); past it only each cast's end and
+/// each turn's start keep a step.
+pub const TRAIL_EFFECT_STEPS: usize = 128;
 
 // ---- Replays (R768, issue #508) ----
 
