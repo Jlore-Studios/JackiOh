@@ -13910,6 +13910,13 @@
         }
       }
     },
+    "10504": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-31T01:42:15Z",
+      "issue": 10477,
+      "kind": "revise"
+    },
     "8286": {
       "action": "build",
       "died": 1,
