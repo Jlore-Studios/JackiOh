@@ -863,46 +863,6 @@ describe("what the shop says", () => {
     );
   });
 
-  it("an overhealed hero's bar is full with an over-full mark while its number stays exact", () => {
-    const max = bgConstants().heroHealth;
-    const base = shopView();
-    show({
-      ...base,
-      seats: base.seats.map((seat) => {
-        if (seat.seat === 0) return { ...seat, health: max - 9, armor: 0, place: null };
-        if (seat.seat === 1) return { ...seat, health: max, armor: 0, place: null };
-        if (seat.seat === 2) return { ...seat, health: max + 7, armor: 0, place: null };
-        if (seat.seat === 3) return { ...seat, health: 0, armor: 0, place: null };
-        return { ...seat, place: 8 };
-      }),
-    });
-    const barOf = (seat: number): HTMLElement | null => at(bgTestid.standing(seat)).querySelector<HTMLElement>(".bg-standing__bar");
-    const widthOf = (seat: number): string => barOf(seat)?.style.getPropertyValue("--health") ?? "";
-    const numberOf = (seat: number): string => barOf(seat)?.querySelector(".bg-standing__health")?.firstChild?.textContent ?? "";
-    // Below starting Health the fill is partial, the number exact, and there is no mark.
-    expect(barOf(0)?.dataset["over"]).toBeUndefined();
-    expect(widthOf(0)).not.toBe("100%");
-    expect(numberOf(0)).toBe(String(max - 9));
-    // At starting Health the fill is full, the number exact, and there is still no mark.
-    expect(barOf(1)?.dataset["over"]).toBeUndefined();
-    expect(widthOf(1)).toBe("100%");
-    expect(numberOf(1)).toBe(String(max));
-    expect(barOf(1)?.querySelector(".bg-standing__over")).toBeNull();
-    // Past starting Health the fill stays full, the number reads the exact above-maximum value, and the mark shows.
-    expect(barOf(2)?.dataset["over"]).toBe("true");
-    expect(widthOf(2)).toBe("100%");
-    expect(numberOf(2)).toBe(String(max + 7));
-    expect(barOf(2)?.querySelector(".bg-standing__over")).not.toBeNull();
-    // At 0 the fill is empty and reads 0 with no mark; a placed seat keeps its place tile with no bar at all.
-    expect(barOf(3)?.dataset["over"]).toBeUndefined();
-    expect(widthOf(3)).toBe("0%");
-    expect(numberOf(3)).toBe("0");
-    const out = at(bgTestid.standing(4));
-    expect(out.dataset["out"]).toBe("true");
-    expect(out.querySelector(".bg-standing__bar")).toBeNull();
-    expect(out.querySelector(".bg-standing__over")).toBeNull();
-  });
-
   it("R9950000 a standing hint is drawn in the first shop alone, and read out in each", () => {
     const words = "Drag a card, or tap it to see what you can do.";
     show(shopView());

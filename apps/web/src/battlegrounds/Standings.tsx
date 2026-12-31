@@ -62,7 +62,7 @@ function seatWords(view: BgView, seat: BgRivalView, last: BgResult | undefined, 
   return { who, lines };
 }
 
-/** The share of a full bar, in percent; what a hero gained past its first Health fills no more than the bar. */
+/** The share of a full bar, in percent. A hero never has more than its first Health; Armor has no cap, so it stops at full. */
 const share = (amount: number): string => `${String(Math.min(100, Math.max(0, (amount / bgConstants().heroHealth) * 100)))}%`;
 
 /** The seat's fight of the round just over: nothing while a combat has results still to come. */
@@ -75,8 +75,6 @@ function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgR
   const { ref, handlers, read, draw } = useNote<HTMLButtonElement>({ beside: true });
   const next = view.next?.seat === seat.seat;
   const { who, lines } = seatWords(view, seat, last, useContext(SpectatorContext));
-  // Past starting Health the fill stays full, and a cap marks the bar over-full (#10558).
-  const over = seat.health > bgConstants().heroHealth;
   const hero = seat.hero === undefined ? undefined : bgContent().heroes[seat.hero];
   const words = [...who, ...lines].join(". ");
   return (
@@ -102,15 +100,9 @@ function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgR
           )}
         </span>
         {seat.place === null ? (
-          <span
-            className="bg-standing__bar"
-            aria-hidden="true"
-            data-over={over ? "true" : undefined}
-            style={{ "--health": share(seat.health), "--armor": share(seat.armor) } as CSSProperties}
-          >
+          <span className="bg-standing__bar" aria-hidden="true" style={{ "--health": share(seat.health), "--armor": share(seat.armor) } as CSSProperties}>
             <span className="bg-standing__fill" />
             {seat.armor > 0 && <span className="bg-standing__armor" />}
-            {over && <span className="bg-standing__over" />}
             <span className="bg-standing__health">
               {readHealth(seat.health)}
               {seat.armor > 0 && <span className="bg-standing__plus">+{formatNumber(seat.armor)}</span>}
