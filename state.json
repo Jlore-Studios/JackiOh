@@ -64408,41 +64408,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-22T11:52:00Z",
-        "every": 5,
-        "findings": 0,
-        "head": "9e699571004db5b70e997c0b5d580f7c78349b5b",
-        "issue": 8747,
-        "merged_at": "2026-12-22T11:47:55Z",
-        "n": 1380,
-        "pr": 8754,
-        "queued_at": "2026-12-22T11:47:55Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51049903025",
-        "sha": "b85a7aa123d7c9537ff9c727e58581ff5d089eba",
-        "started_at": "2026-12-22T11:49:17Z",
-        "status": "done",
-        "title": "Patch: pinning a card to its full-screen inspect on a phone takes three times as long a hold",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -67926,7 +67891,9 @@
           "provider": "muse-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-31T00:42:19Z",
         "every": 5,
+        "findings": 0,
         "head": "6ada9d382e99169e663480c304bfbcfb8d82097b",
         "issue": 10466,
         "merged_at": "2026-12-31T00:18:51Z",
@@ -67939,12 +67906,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:1e74c6ca-1798676376",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52869493284",
         "sha": "827b05d9450e3663221c7f4a46885b9b45ed2420",
         "started_at": "2026-12-31T00:20:14Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Battlegrounds lobby create and join stop reaping expired lobbies on the hot path",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1883
