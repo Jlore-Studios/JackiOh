@@ -14668,6 +14668,17 @@
         "why": "no hard line holds: a refactor of test-id helpers in six files of apps/web, with no engine, AI, migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10507
+        ],
+        "building": [],
+        "ends": "2026-12-31T08:09:02Z",
+        "paths": [
+          "apps/web/src/game/animations.ts"
+        ],
+        "since": "2026-12-31T06:09:02Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-31T06:02:46Z",
