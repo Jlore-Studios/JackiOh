@@ -60,8 +60,8 @@ describe("Cloudflare's widget", () => {
     const stub = stubTurnstile();
     const { onToken, onFailed } = show();
     await flushMicrotasks();
-    stub.pass("first");
-    stub.pass("second");
+    await stub.pass("first");
+    await stub.pass("second");
     stub.drawn[0]?.["expired-callback"]();
     expect(onToken.mock.calls).toEqual([["first"]]);
     expect(onFailed).not.toHaveBeenCalled();

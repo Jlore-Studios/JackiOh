@@ -109,7 +109,7 @@ describe("R10420000 a lobby's link opened with no account", () => {
   it("R10420000 asks once, then opens the lobby as the device's own guest, and a second visit asks nothing", async () => {
     const server = serve(new Set());
     await openLink();
-    check.pass();
+    await check.pass();
     answer();
     play();
 
@@ -207,7 +207,7 @@ describe("R10420001 the one screen", () => {
     play();
     expect(screen.getByTestId(guestTestid.submit)).toBeDisabled();
     expect(made(server)).toHaveLength(0);
-    check.pass();
+    await check.pass();
     expect(await screen.findByTestId(lobbyTestid.screen, undefined, SLOW)).toBeInTheDocument();
     expect(made(server)).toHaveLength(1);
   });
@@ -215,7 +215,7 @@ describe("R10420001 the one screen", () => {
   it("R10420001 an answer under the minimum age is sign-up's refusal, and locks both on this device", async () => {
     const server = serve(new Set());
     await openLink();
-    check.pass();
+    await check.pass();
     answer(utcToday().year - 1);
     play();
     const refused = await screen.findByTestId(consentTestid.refused, undefined, SLOW);
@@ -230,7 +230,7 @@ describe("R10420001 the one screen", () => {
       method === "POST" && path === "/api/device-accounts" ? refusal(403, "under_age", "We can't create an account for you.") : undefined,
     );
     await openLink();
-    check.pass();
+    await check.pass();
     answer();
     play();
     expect(await screen.findByTestId(consentTestid.refused, undefined, SLOW)).toBeInTheDocument();
@@ -259,7 +259,7 @@ describe("R10420002 a check that does not pass", () => {
     const server = serve(new Set());
     await openLink();
     answer();
-    check.fail();
+    await check.fail();
     expect(screen.getByTestId(guestTestid.error)).toHaveTextContent("The check didn't finish. Try again.");
     waysOut();
     expect(check.drawn).toHaveLength(1);
@@ -267,7 +267,7 @@ describe("R10420002 a check that does not pass", () => {
     await waitFor(() => {
       expect(check.drawn).toHaveLength(2);
     });
-    check.pass();
+    await check.pass();
     play();
     expect(await screen.findByTestId(lobbyTestid.screen, undefined, SLOW)).toBeInTheDocument();
     expect(made(server)).toHaveLength(1);
@@ -290,7 +290,7 @@ describe("R10420002 a check that does not pass", () => {
   ])("R10420002 an account %s is said, and the token is not sent twice", async (_what, reply, words) => {
     const server = serve(new Set(), ({ method, path }) => (method === "POST" && path === "/api/device-accounts" ? reply : undefined));
     await openLink();
-    check.pass();
+    await check.pass();
     answer();
     play();
     expect(await screen.findByTestId(guestTestid.error, undefined, SLOW)).toHaveTextContent(words);
@@ -306,7 +306,7 @@ describe("R10420002 a check that does not pass", () => {
         : undefined,
     );
     await openLink();
-    check.pass();
+    await check.pass();
     answer();
     play();
     expect(await screen.findByTestId(guestTestid.error, undefined, SLOW)).toHaveTextContent("about 30 minutes");
