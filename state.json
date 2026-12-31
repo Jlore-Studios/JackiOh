@@ -9620,9 +9620,9 @@
         "kind": "revise",
         "model": "opus",
         "provider": "claude-7",
-        "round_tier": "strong",
+        "round_tier": "",
         "rounds_on": 10328,
-        "rounds_used": 4,
+        "rounds_used": 0,
         "since": "2026-12-31T08:14:31Z",
         "source": "conflict",
         "until": "2026-12-31T09:33:12Z"
