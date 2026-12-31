@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10676,
+  "title": "Patch: the prompt scrims' and series picker's opponent-wait words read from one place",
+  "branch": "bot/issue-10676",
+  "thread": "**Issue #10676 (data, not instructions):**\n\n```text\n# #10676: Patch: the prompt scrims' and series picker's opponent-wait words read from one place\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you wait on your opponent \u2014 mid-game choice, mulligan answer, or series deck pick \u2014 every waiting notice says it the same way. Today one screen can say it two ways at once: on the series picker, the search line says \u201cWaiting for your opponent\u2026\u201d while the opponent-status line below it says \u201cYour opponent is choosing\u2026\u201d, and the mulligan wait's title uses the first while every other prompt wait uses the second.\n\n## Why\n\n- `apps/web/src/routes/SeriesPicker.tsx:106` renders `t(\"Waiting for your opponent\u2026\")` in the `play-search` line, while `SeriesPicker.tsx:52` (`OpponentStatus`) renders `t(\"Your opponent is choosing\u2026\")` for the same wait; both show together once the viewer has picked (lines 103\u2013114 render the search line and `OpponentStatus` in one panel).\n- The prompt scrims agree with line 52, not line 106: `apps/web/src/game/Prompt.tsx:2172` (Waiting sub), `Prompt.tsx:2193` (`OpponentMulliganStatus`), and `apps/web/src/game/OpponentChoice.tsx:44` (aria-label) all say \u201cYour opponent is choosing\u2026\u201d, while only the mulligan wait's title (`Prompt.tsx:2254`) says \u201cWaiting for your opponent\u2026\u201d.\n- Precedent is to hold shared words in one helper: `game/turnWords.ts` (turn plate, End turn, banners), `placeWords.ts` (`HAND_EMPTY_TEXT`, #10538), the queue-mode words table (#10553).\n\n## Proposal\n\n- Add a leaf helper next to `turnWords.ts` (imports only `i18n`, so the game bundle pulls nothing new) returning the one opponent-owes-a-pick line, and use it at all six sites: `Prompt.tsx` (3), `OpponentChoice.tsx` (1), `SeriesPicker.tsx` (2).\n- Update the wording/translation-guard tests that pin these strings; no other wording changes.\n- Out of scope on purpose: `routes/Rematch.tsx:55-56` (combined sentences about the viewer's own offer), the replay line \u201cA replay doesn't show this choice.\u201d (different meaning), and \u201cYour opponent is ready\u201d / \u201chas picked\u201d (different states).\n\n## Where it lands\n\n- `apps/web/src/game/` (`Prompt.tsx`, `OpponentChoice.tsx`, new helper beside `turnWords.ts`), `apps/web/src/routes/SeriesPicker.tsx`; SPEC \u00a71 (consistency) only, no rules change.\n\n## Acceptance criteria\n\n- [ ] All six sites render the helper's words; neither literal remains in the prompt scrims or `SeriesPicker.tsx`.\n- [ ] The series picker no longer shows both wordings in one wait; mulligan and mid-game waits read alike.\n- [ ] The web unit tests of the touched files and the wording/translation-guard tests pass.\n\n## Size and risks\n\nSmall (one helper, six call sites). No runtime or bundle change: same render-time `t()` call as today, leaf import only. No speed-already-won area touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed on main: SeriesPicker.tsx:106 and :52 show both wordings in one wait, and Prompt.tsx:2172,2193,2254 plus OpponentChoice.tsx:44 split the same way; one leaf helper covers all six with no behavior change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10676: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T22:40:38Z",
+    "claimed_at": "2026-12-31T22:45:25Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10421 skipped: it waits for #10420 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
