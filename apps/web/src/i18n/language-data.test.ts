@@ -949,4 +949,40 @@ describe("#9671 Japanese cards", () => {
     ];
     expect(written.filter(([, text]) => notJapanese(text).length > 0)).toEqual([]);
   });
+
+  // Each of these four readings was once on a card or in the log, and said something the English does not.
+  it("#9671 a Japanese card's unless covers both of its conditions", () => {
+    // In "AであるかBでない限り" the negative reaches B alone, so A reads as what the rule asks for.
+    const halfNegated = (japanese: string): boolean => /か、[^。\n]*ない限り/.test(japanese);
+    expect(halfNegated("生成されたものであるか、発進させた宇宙船が3体に達していない限り、コストは(10)になる。")).toBe(true);
+    expect(halfNegated("このカードが生成されたものでない限り、コストが(1)上がる。")).toBe(false);
+    expect([...JA_LINES.map(({ japanese }) => japanese), ...Object.values(jaCards.sentences)].filter(halfNegated)).toEqual([]);
+  });
+
+  it("#9671 a Japanese short form says the hand is the opponent's where its card does", () => {
+    const losesOwner = (whole: string, short: string): boolean => whole.includes("相手の手札") && !/相手|両手札|両デッキ/.test(short);
+    expect(losesOwner("相手の手札のユニット1体を魅了する。", "手札のユニットを魅了する。")).toBe(true);
+    expect(losesOwner("相手の手札のユニット1体を魅了する。", "相手の手札のユニットを魅了する。")).toBe(false);
+    const forms = JSON.parse(readFileSync(join(HERE, "../../../../crates/shared/data/short-forms.json"), "utf8")) as {
+      readonly forms: Readonly<Record<string, Readonly<Partial<Record<"base" | "radiant", number | string | { readonly en?: string }>>>>>;
+    };
+    const pairs = Object.entries(forms.forms).flatMap(([id, faces]) =>
+      (["base", "radiant"] as const).flatMap((face) => {
+        const form = faces[face];
+        const short = typeof form === "object" && form.en !== undefined ? jaCards.sentences[form.en] : undefined;
+        const whole = jaCards.cards[id]?.[face];
+        return short === undefined || whole === undefined ? [] : [{ at: `${id} ${face}`, whole, short }];
+      }),
+    );
+    expect(pairs.length).toBeGreaterThan(100);
+    expect(pairs.filter(({ whole, short }) => losesOwner(whole, short))).toEqual([]);
+  });
+
+  it("#9671 Japanese says Ranged is given and Burn is damage dealt", () => {
+    const said = Object.entries(jaCards.sentences);
+    const ranged = said.filter(([english]) => english.includes("With Ranged, it can attack once from hand"));
+    expect(ranged.filter(([, japanese]) => !japanese.includes("遠距離を得て"))).toEqual([]);
+    const burn = said.filter(([english]) => english.includes("more damage after its side's next attack"));
+    expect(burn.filter(([, japanese]) => !japanese.includes("{value}ダメージを受ける"))).toEqual([]);
+  });
 });
