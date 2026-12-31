@@ -5863,6 +5863,7 @@
     "other": "{count} restants"
   },
   "Next round": "Manche suivante",
+  "In {count} rounds": "Dans {count} manches",
   "{count} use left": "{count} utilisation restante",
   "{count} uses left": {
     "one": "{count} utilisation restante",
