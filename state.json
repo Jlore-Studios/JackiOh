@@ -16181,6 +16181,13 @@
     "10546": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T10:55:24Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line of the rule holds: three entries in two web dictionaries and a test guard, 3 files, with no engine, AI, cross-crate or migration change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
