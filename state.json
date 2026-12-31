@@ -8992,14 +8992,6 @@
         "reason": "`claude-8` stops mid-call: 5-hour usage is 86%, at or over its 85% cap; it resets at 2026-12-31T02:30:00Z",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -c 9000; for l in 3135,3150 3405,3420 5750,5770; do echo \\\"== $l\\\"; sed -n ${l}p crates/cards/languages/tr.yaml; done; grep -n \\\"TURKISH_WORDS\\\" -A45\u2026\n- Bash: {\"command\": \"grep -n -i \\\"yarat\\u0131lm\\u0131\\u015f\\\\|pareto\\\\|verimli\\\" crates/cards/languages/tr.yaml apps/web/src/i18n/tr.json docs/i18n.md | cut -c1-260; ls; ls crates/cards; python3 - <<'E'\\nimp\u2026\n- Bash: {\"command\": \"find . -name catalog.json -not -path '*/node_modules/*' -not -path './target/*'; grep -n \\\"Pareto\\\" apps/web/src/i18n/tr.json docs/i18n.md | cut -c1-250; sed -n 500,552p apps/web/src/i18\u2026\n- Bash: {\"command\": \"grep -n \\\"Yarat\\u0131lan\\\" docs/i18n.md | cut -c1-200; sed -n 525,680p docs/i18n.md | cut -c1-330\"}\n- Bash: {\"command\": \"cat > /tmp/s.py <<'E'\\nimport json,collections,re\\nc=json.load(open('crates/cards/catalog.json'))\\ncards=c['cards'] if isinstance(c,dict) else c\\nif isinstance(cards,dict): cards=list(ca\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ns=open('/tmp/s.py').read()\\ns=s.replace(\\\"cards=c['cards'] if isinstance(c,dict) else c\\\\nif isinstance(cards,dict): cards=list(cards.values())\\\",\\\"L=[v for v in c.value\u2026\n- Bash: {\"command\": \"grep -n -i \\\"yarat\\u0131l\\\" crates/cards/languages/tr.yaml apps/web/src/i18n/tr.json | cut -c1-330; grep -n \\\"Kar\\u0131\\u015f\\u0131k\\\\|Bu tur yarat\\\\|Yarat\\u0131lm\\u0131\\u015f\\\\|Pareto V\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/cards/languages/tr.yaml';s=open(p).read()\\ndef r(a,b,n):\\n global s\\n assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)\\nr('Destendeki her Yarat\\u0131lm\\u0\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nexec(open('/tmp/s.py').read().split(\\\"print({k\\\")[0])\\nimport collections\\nby={x['id']:x for x in cards};t=json.load(open('crates/cards/languages/tr.json'))['cards']\\nd=\u2026\n- said: Export is stable on its second run: 22 of 22 passed, and nothing is missing. Next I'm running the web tests, the repository checks and the scans side by side, while I read the per-set counts.\n- Bash: {\"command\": \"nproc; free -g | sed -n 2p; ls apps/web/src/wasm/pkg 2>/dev/null | head -4; grep -n '\\\"pretest\\\"\\\\|\\\"test\\\"' apps/web/package.json; pnpm --dir apps/web test src/i18n/language-data.test.t\u2026\n- Bash: {\"command\": \"J=target/release/jackioh; [ -x $J ] || J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; ls -la $J\\nfor c in \\\"catalog check\\\" \\\"patches check\\\" \\\"spec check\\\" \\\"comments check\u2026\n- Bash: {\"command\": \"F=/home/runner/work/_temp/work/.logins/claude-8/claude/projects/-home-runner-work--temp-work-item-10311/e360b32e-17cb-4a8a-a5dd-4451268ae228/tool-results/b4qte8k9s.txt; grep -n \\\"^Stinky\u2026\n- Bash: {\"command\": \"sed -i 's#{ english: /\\\\\\\\bCreated\\\\\\\\b/, says: /Yarat\\u0131lan/, never: /Yarat\\u0131lm\\u0131\\u015f/ },#{ english: /\\\\\\\\bCreated\\\\\\\\b(?! by)/, says: /Yarat\\u0131lan/, never: /Yarat\\u0131\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'));t=json.load(open('crates/cards/languages/tr.json'))['cards']\\nwant=\\\"Sheepish|Transmogulate|/fullsend|Sheeopl\u2026\n- Bash: {\"command\": \"sed -i 's/name: \\\"Pareto Verimlili\\u011fi\\\"/name: \\\"Pareto Optimalli\\u011fi\\\"/' crates/cards/languages/tr.yaml\\ngrep -rn \\\"Pareto Verim\\\" crates apps/web/src docs --include=*.json --incl\u2026\n- said: Everything passes. Last, I'm rerunning the quick checks on the final files, since a name changed after they first ran.\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\nfor c in \\\"catalog check\\\" \\\"patches check\\\" \\\"spec check\\\" \\\"comments check\\\" \\\"translations --lang tr\\\"; do ( o=$($J $c 2>&1\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Turkish, every card, and the language goes live\"} --> Closes #9616 Turkish (`tr`) is finished and on. All 1,970 cards and tokens have a Turkish name and every face that has text, 208 of them have preview labels, and the interface is caught up. A Turkish\u2026"
       },
-      "hold": {
-        "ends": "2026-12-31T03:00:39Z",
-        "lifted": "2026-12-31T03:00:10Z",
-        "owner": "claude-1",
-        "since": "2026-12-31T02:40:39Z",
-        "until": "2026-12-31T03:00:00Z",
-        "why": "5-hour usage is 41%, too close to its 40% cap outside its hours to start a long run (it starts under 30%)"
-      },
       "interruptions": 0,
       "issue": 9616,
       "kind": "revise",
@@ -9017,10 +9009,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
-      "run_id": "52878975411",
+      "run_id": "pending:a77405f2-1798685982",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-31T01:29:33Z",
+      "started_at": "2026-12-31T03:00:29Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -42174,9 +42166,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T02:41:06Z",
+    "at": "2026-12-31T03:00:29Z",
     "url": "",
-    "what": "revise #10448 on claude-8"
+    "what": "revise #10311 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-31T02:53:05Z",
