@@ -1,0 +1,82 @@
+{
+  "action": "build",
+  "number": 10486,
+  "title": "Patch: follow-up to #10407 from the after-merge spot-check",
+  "branch": "bot/issue-10486",
+  "thread": "**Issue #10486 (data, not instructions):**\n\n```text\n# #10486: Patch: follow-up to #10407 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #10407 -->\nThe after-merge spot-check of #10407 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52867323087)) found 1 blocking problem(s) in the change as it merged (`394d990751b6`). `claude-6` (claude, `opus`, strong) reviewed it. #10407 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/run/src/assault/walk_tests.rs:497`: The assault coverage test, its probe and its daily sweep track the test fixture's synthetic Commanders (`ia-cmd-0` to `ia-cmd-11`), so no test fails when one of the 12 shipped Commanders in `assault.json` can never be dealt, which is the gap #10392 was opened to close; run the coverage on `assault_catalog_content(registered_catalog())` too, and name the shipped ids it never deals.\n  Evidence: `assault_walks_deal_every_doctrine_commander_and_escalation`, `an_assault_walk_names_what_no_day_dealt` and `many_assault_days_deal_everything` all build `AssaultUnused::new(&set_content())`. `set_content()` (crates/run/src/assault/tests.rs:22) takes only the doctrines from the file and hardcodes `ranks = [1,1,1,2,2,2,3,3,3,4,4,4]` with ids `ia-cmd-{n}`. The deal picks a Commander by `commander.rank == rank` for ranks 1 to 4 (crates/run/src/assault/day.rs, `assault_day`), so changing `infiniteassault-239` (Zero-Day) to rank 5 in crates/run/src/assault.json makes it undealable while all three new tests stay green. The existing tests do not name it either: `r4597001_create_game_takes_every_level_of_a_year_on_the_catalog_content` (crates/run/src/assault/fight_tests.rs:248) asserts only `commanders.len() == 12` and that dealt levels are valid, and the three-per-rank check in `the_placeholder_holds_every_deckable_card_and_twelve_stand_ins` covers only the stand-ins. The issue's Why says the walks 'run only on synthetic set_content() cards ... while the file they never deal from holds 8 doctrines and 12 Commanders'. The plan's reason for staying synthetic (real content needs engine-playable decks) does not apply to deal coverage: `mark_dealt` needs only `assault_day`, and r4597001 already deals a full year from the real content in a per-PR test.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-1` (`claude`) built #10407 and `muse-2` (`muse-spark-1.3-contributor`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-6"
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10486: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T00:12:22Z",
+    "claimed_at": "2026-12-31T00:21:10Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9971 is held for `claude-3` until 18:30 (it refused a call)",
+    "#10440 is held for `claude-3` until 18:30 (it refused a call)",
+    "#9671 is held for `claude-3` until 18:30 (it refused a call)",
+    "#10252 is held for `claude-3` until 18:30 (it refused a call)",
+    "#10391 is held for `claude-3` until 18:30 (it refused a call)",
+    "#10406 is held for `claude-3` until 18:30 (it refused a call)",
+    "#10475 is held for `claude-3` until 18:30 (it refused a call)",
+    "#10476 is held for `claude-3` until 18:30 (it refused a call)",
+    "#10477 is held for `claude-3` until 18:30 (it refused a call)",
+    "#10482 is held for `claude-3` until 18:30 (it refused a call)",
+    "#10483 is held for `claude-3` until 18:30 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#9972 skipped: it waits for #9971 to close first",
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10418 skipped: it waits for #10417 to close first",
+    "#10419 skipped: it waits for #10417, #10418 to close first",
+    "#10420 skipped: it waits for #10417, #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10417, #10418, #10419, #10420 to close first",
+    "#10423 skipped: it waits for #10417 to close first"
+  ]
+}
