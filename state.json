@@ -72055,7 +72055,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10562": {
+        "at": "2026-12-31T11:49:12Z",
+        "why": "Confirmed perf.rs:19-20 times live bg_content() and seed-quick Jlards games with no frozen record (4 lobbies, 2 games at :94-99); pin reuses the corpus README flow with the same re-pin upkeep as card records."
+      }
+    },
     "auto_approved": [
       "2026-12-30T12:18:31Z",
       "2026-12-30T13:12:50Z",
