@@ -872,3 +872,81 @@ describe("#9607 one English term is one Traditional Chinese term", () => {
     expect(["動態", undefined]).toContain(zhTW["Animated"]);
   });
 });
+
+// #9671: Japanese's card file, read line beside English line. A card with no Japanese face, or one dropped because its
+// English changed, is left out: no pull request owes one (R9599000).
+const jaCards = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/ja.json"), "utf8")) as {
+  readonly sentences: Readonly<Record<string, string>>;
+  readonly cards: Readonly<Record<string, { readonly name?: string; readonly base?: string; readonly radiant?: string }>>;
+};
+
+type FaceLine = { readonly at: string; readonly english: string; readonly japanese: string };
+
+const JA_LINES: readonly FaceLine[] = Object.entries(jaCards.cards).flatMap(([id, said]) => {
+  const def = CATALOG[id];
+  return (["base", "radiant"] as const).flatMap((face) => {
+    const text = said[face];
+    if (def === undefined || text === undefined) return [];
+    const lines = text.split("\n");
+    return def[face].text.split("\n").map((english, at) => ({ at: `${id} ${face}`, english, japanese: lines[at] ?? "" }));
+  });
+});
+
+/** The numbers its English writes, a placeholder's own words among them, that a line has dropped or changed. */
+const lostNumbers = ({ english, japanese }: FaceLine): string[] => {
+  const kept = writtenNumbers(japanese);
+  return writtenNumbers(english).filter((number) => !kept.includes(number));
+};
+
+/** Whether only one of the two says the pick is random. */
+const strayRandom = ({ english, japanese }: FaceLine): boolean => /\brandom(?:ly)?\b/i.test(english) !== japanese.includes("ランダム");
+
+/** The endings of です・ます. */
+const polite = (japanese: string): boolean => /です|ます|ません|ました|でした|ましょう|ください/.test(japanese);
+
+/** Every Han character Windows' Japanese code page has: a copied Simplified one (发, 弃) is not among them. */
+const JAPANESE_HAN: ReadonlySet<string> = (() => {
+  const page = new TextDecoder("shift_jis");
+  const found = new Set<string>();
+  for (let lead = 0x81; lead <= 0xfc; lead += 1) {
+    for (let trail = 0x40; trail <= 0xfc; trail += 1) {
+      for (const character of page.decode(new Uint8Array([lead, trail]))) if (/\p{Script=Han}/u.test(character)) found.add(character);
+    }
+  }
+  return found;
+})();
+
+const notJapanese = (text: string): string[] => [...text].filter((character) => /\p{Script=Han}/u.test(character) && !JAPANESE_HAN.has(character));
+
+describe("#9671 Japanese cards", () => {
+  const line = (english: string, japanese: string): FaceLine => ({ at: "made-up", english, japanese });
+
+  it("#9671 a Japanese card keeps every number its English writes", () => {
+    expect(lostNumbers(line("Deal 3 damage. Draw 2.", "2ダメージを与える。2枚引く。"))).toEqual(["3"]);
+    expect(lostNumbers(line("Draw {draw}. It costs (1).", "{draw}枚引く。コストは(1)になる。"))).toEqual([]);
+    expect(JA_LINES.length).toBeGreaterThan(1000);
+    expect(JA_LINES.filter((said) => lostNumbers(said).length > 0)).toEqual([]);
+  });
+
+  it("#9671 a Japanese card says random where its English does, and nowhere else", () => {
+    expect(strayRandom(line("Destroy {units|random Unit|random Units}.", "ユニット{units}体を破壊する。"))).toBe(true);
+    expect(strayRandom(line("Destroy a Unit.", "ランダムなユニット1体を破壊する。"))).toBe(true);
+    expect(strayRandom(line("Destroy a random Unit.", "ランダムなユニット1体を破壊する。"))).toBe(false);
+    expect(JA_LINES.filter(strayRandom)).toEqual([]);
+  });
+
+  it("#9671 a Japanese card's text is in the plain form", () => {
+    expect([polite("1枚引きます。"), polite("このカードは破壊されません。"), polite("1枚引く。")]).toEqual([true, true, false]);
+    expect(JA_LINES.filter(({ japanese }) => polite(japanese))).toEqual([]);
+  });
+
+  it("#9671 no Japanese card is written with a Simplified character", () => {
+    expect(notJapanese("发现一张")).toEqual(["发", "现", "张"]);
+    expect(notJapanese("墓地から1枚を発見する。")).toEqual([]);
+    const written = [
+      ...Object.entries(jaCards.sentences),
+      ...Object.entries(jaCards.cards).flatMap(([id, { name, base, radiant }]) => [name, base, radiant].map((text) => [id, text ?? ""] as const)),
+    ];
+    expect(written.filter(([, text]) => notJapanese(text).length > 0)).toEqual([]);
+  });
+});

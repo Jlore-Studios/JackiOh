@@ -38,10 +38,12 @@ import { speakStretched, stretch } from "../../../apps/web/src/test/stretched.ts
 import DeckWorkshop from "../../../apps/web/src/game/deckbuilder/DeckWorkshop.tsx";
 import { DB_RESULT_COUNT } from "../../../apps/web/src/game/deckbuilder/testids.ts";
 import indonesian from "../../../apps/web/src/i18n/id.json";
+import japanese from "../../../apps/web/src/i18n/ja.json";
 import korean from "../../../apps/web/src/i18n/ko.json";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
 import frenchCards from "../../../crates/cards/languages/fr.json";
 import indonesianCards from "../../../crates/cards/languages/id.json";
+import japaneseCards from "../../../crates/cards/languages/ja.json";
 import koreanCards from "../../../crates/cards/languages/ko.json";
 import { heightFor } from "../../support/artPages.tsx";
 import { evidenceShot, SHOTS } from "../../support/evidence.ts";
@@ -608,10 +610,11 @@ describe("#9673 the screens in French", () => {
 /** The finished languages looked at here, each with its own words. */
 const FINISHED = [
   { tag: "id", name: "Indonesian", dictionary: indonesian, table: indonesianCards },
+  { tag: "ja", name: "Japanese", dictionary: japanese, table: japaneseCards },
   { tag: "ko", name: "Korean", dictionary: korean, table: koreanCards },
 ] as const;
 
-// #9606, #9610: a finished language's own words, for a person to look at. Only a run asked for its pictures plays these.
+// #9606, #9610, #9671: a finished language's own words, for a person to look at. Only a run asked for its pictures plays these.
 for (const { tag, name: language, dictionary, table } of SHOTS ? FINISHED : []) {
   describe(`R9596000 the screens in ${language}`, () => {
     before(() => {
