@@ -15450,7 +15450,8 @@
     "10526": {
       "owner": "muse-3",
       "owner_since": "2026-12-31T06:52:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10527": {
       "owner": "muse-3",
@@ -70377,13 +70378,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -71776,6 +71770,13 @@
         "title": "Patch: the fuzz drives random Battlegrounds puzzle positions and the refusals they owe",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-31T06:52:17Z",
+        "number": 10526,
+        "title": "Patch: the bot's trigger table is held to the mode's triggers",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
