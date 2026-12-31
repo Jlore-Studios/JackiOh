@@ -72029,7 +72029,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10559": {
+        "at": "2026-12-31T11:47:25Z",
+        "why": "Two-Man rule change is real and wide (R10343020 cited in zones.rs:241, damage.rs:587, giga.rs:163), the monitor has no pair-shape check with rears_among used only for census (invariants.rs:5754), and open #10533/#10534 show the bug class is already here."
+      }
+    },
     "auto_approved": [
       "2026-12-30T12:18:31Z",
       "2026-12-30T13:12:50Z",
