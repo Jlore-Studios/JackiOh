@@ -18771,9 +18771,11 @@
     "10591": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T13:49:57Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T14:25:22Z",
         "family": "muse",
@@ -18783,6 +18785,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: notebook 03 triages the Jlards screen's runs\"} -->\n- Notebook 03 now triages the Jlards screen. `load_jlards` in [analysis/jackioh_records/__init__.py](/home/runner/work/_temp/work/item-10567/analysis/jackioh_records/__init__.py) reads a `jlards-sim --json` report beside `load_1v1_gate`: one row per `gameRows` entry (game, seed, aSeat, winner, reason\u2026\n- How I tested it: `uv run --project analysis pytest analysis/tests` passes (156 passed), including the loader tests holding scores, draws, reasons and joined means to the fixture report's own numbers, the duplicate-seed and malformed-row errors, and the notebook run over fixtures plus empty-file and\u2026\n- Decisions the task left open: one loader call is one side (before/after share seeds by design, so the notebook loads each file separately and pairs on seed); purchases pivot to fixed `purchases_resource/valor/draft/prophet` columns with an unknown kind refused loudly; the 95% interval math is recom\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10567 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10567/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10567,
       "kind": "review",
       "live": "reviewing",
