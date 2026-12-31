@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 10542,
+  "title": "Patch: a Battlegrounds lobby invite is refused while the friend cannot play, as a challenge is",
+  "branch": "bot/issue-10542",
+  "thread": "**Issue #10542 (data, not instructions):**\n\n```text\n# #10542: Patch: a Battlegrounds lobby invite is refused while the friend cannot play, as a challenge is\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you invite a friend to your Battlegrounds custom lobby while they are mid-game (or offline), the invite goes through today and then can never be accepted: they open it, try to join, and are refused. After this change the invite itself says they are busy or offline, exactly as a 1v1 or co-op challenge already does, so nobody gets a dead invite.\n\n## Why\n\n`POST /api/battlegrounds/lobbies/:code/invite` (`crates/server/src/battlegrounds/lobby.rs:608-639`) checks friendship and blocks (`lobby.rs:622-624`) and lobby room (`lobby.rs:628-633`), but never the friend's availability. A challenge (`crates/server/src/social/challenges.rs:85-95`, B48) reads `standings` and refuses `busy` (`409`, \\u201cthey are playing a game right now\\u201d) or `offline`. The lobby invite is the only remaining friend-invite path without that check: 1v1 and co-op friend games go through challenges, and private 1v1 lobbies are joined by code, not invited. The symptom is player-visible in normal use: an invite to a friend in a Battlegrounds game (an 8-player mode whose games run long) always fails at join time with `in_lobby`/busy, after the friend was nudged for nothing.\n\n## Proposal\n\nIn `battlegrounds::lobby::invite`, after the friend passes the friendship/block check, read the friend's standing the way `challenges::create_as` does and refuse `busy`/`offline` with the same codes and words challenges use. Count the hourly invite allowance as today (before the checks, `lobby.rs:614-616`, matching B43 for challenges), so probing busyness through invites still costs. Add a ruling note in `spec/pending/` naming B48 as the sibling rule, a proving test named after it (CLAUDE.md rule 3), and server tests: invite to an in-game friend is refused, invite to an online idle friend still sends, offline is refused.\n\n## Where it lands\n\n- `crates/server/src/battlegrounds/lobby.rs` (`invite`)\n- `spec/pending/<issue>.md` (new ruling paragraph beside B48) plus its proving test\n- SPEC \u00a718.12 (custom lobbies) and \u00a79.4 (friend games) cited; no other section changes.\n\n## Acceptance criteria\n\n- [ ] Inviting a friend who is in a live game (1v1, co-op or Battlegrounds) is refused `409 busy` with challenges' wording.\n- [ ] Inviting an offline friend is refused `409 offline` with challenges' wording.\n- [ ] Inviting an online idle friend still sends the `/ws/social` frame and spends the hourly allowance exactly once.\n- [ ] `cargo test -p jackioh-server battlegrounds` and the social challenge tests pass; `cargo jackioh spec check` passes with the new ruling cited by its test.\n\n## Size and risks\n\nMedium: one availability read plus refusal, mirroring a decade-old sibling, with unit/store tests. It adds one presence read to an infrequent route (invites, not polls), so no hot path slows. Risk is divergence from challenges' wording over time; the tests assert the shared words.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed lobby.rs:610-639 invites with no standing check while challenges.rs:86-94 refuses busy/offline friends, so mirroring it fixes dead invites players hit in normal use, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10542: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10542: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T09:35:22Z",
+    "claimed_at": "2026-12-31T09:38:59Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
