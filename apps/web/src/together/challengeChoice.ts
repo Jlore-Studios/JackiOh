@@ -42,6 +42,8 @@ export function choiceOf(
   format: FormatPick = FORMAT_ALL,
 ): ModeChoice | null {
   switch (mode) {
+    case "jlards":
+      return { mode };
     case "random": {
       // R6371000: a remembered lean outside the format reads as none, so the request omits it.
       const kept = leanInFormat(lean, format);

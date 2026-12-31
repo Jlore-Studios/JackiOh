@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BgCardView, BgView } from "@jackioh/run";
 
+import { formatClock } from "../game/Clock.tsx";
 import { DRAG_THRESHOLD_PX } from "../game/drag/model.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
@@ -1029,6 +1030,84 @@ describe("the picks over the shop", () => {
     tap(bgTestid.findOpen);
     tap(bgTestid.findCard(found[1]?.uid ?? 0));
     expect(store.acted).toEqual([{ type: "pickFind", uid: found[1]?.uid }]);
+  });
+});
+
+describe("the shop's covering dialogs carry the phase clock", () => {
+  const offerOf = (): { options: string[]; swapped: boolean[]; swappable: boolean[] } => {
+    const options = Object.keys(bgContent().augments).slice(0, 3);
+    return { options, swapped: [false, false, false], swappable: [true, true, true] };
+  };
+
+  it("the augment pick shows the shop clock with a live deadline, ticking with the head", () => {
+    vi.useFakeTimers();
+    const store = show(shopView({ offer: offerOf() }));
+    act(() => {
+      store.set({ deadline: Date.now() + 65_000 });
+    });
+    const dialog = at(bgTestid.augments);
+    const dialogClock = within(dialog).getByTestId(bgTestid.clock);
+    expect(screen.getAllByTestId(bgTestid.clock)).toHaveLength(2);
+    expect(dialogClock.textContent).toContain("1:05");
+    expect(dialogClock.textContent).toContain(formatClock(65_000));
+    const headClock = screen.getAllByTestId(bgTestid.clock).find((clock) => !dialog.contains(clock));
+    expect(headClock?.textContent).toBe(dialogClock.textContent);
+    const before = dialogClock.textContent;
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(within(at(bgTestid.augments)).getByTestId(bgTestid.clock).textContent).not.toBe(before);
+    expect(within(at(bgTestid.augments)).getByTestId(bgTestid.clock).textContent).toBe(
+      screen.getAllByTestId(bgTestid.clock).find((clock) => !at(bgTestid.augments).contains(clock))?.textContent,
+    );
+  });
+
+  it("the find pick shows the shop clock with a live deadline, urgent with the head", () => {
+    vi.useFakeTimers();
+    const store = show(shopView({ finds: [{ options: [card(STEVEN)] }] }));
+    act(() => {
+      store.set({ deadline: Date.now() + 5_000 });
+    });
+    const dialog = at(bgTestid.find);
+    const dialogClock = within(dialog).getByTestId(bgTestid.clock);
+    expect(screen.getAllByTestId(bgTestid.clock)).toHaveLength(2);
+    const headClock = screen.getAllByTestId(bgTestid.clock).find((clock) => !dialog.contains(clock));
+    expect(dialogClock.textContent).toBe(headClock?.textContent);
+    expect(dialogClock.dataset["urgent"]).toBe("true");
+    expect(headClock?.dataset["urgent"]).toBe("true");
+  });
+
+  it("the hero sheet shows the shop clock with a live deadline", () => {
+    vi.useFakeTimers();
+    const base = shopView();
+    const store = show({ ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary" } : seat)) });
+    act(() => {
+      store.set({ deadline: Date.now() + 65_000 });
+    });
+    tap(bgTestid.heroInfo);
+    const dialog = at(bgTestid.heroDialog);
+    const dialogClock = within(dialog).getByTestId(bgTestid.clock);
+    expect(screen.getAllByTestId(bgTestid.clock)).toHaveLength(2);
+    expect(dialogClock.textContent).toContain("1:05");
+    const headClock = screen.getAllByTestId(bgTestid.clock).find((clock) => !dialog.contains(clock));
+    expect(headClock?.textContent).toBe(dialogClock.textContent);
+  });
+
+  it("covering dialogs show no clock without a deadline", () => {
+    show(shopView({ offer: offerOf(), finds: [{ options: [card(STEVEN)] }] }));
+    expect(screen.queryByTestId(bgTestid.clock)).toBeNull();
+    expect(within(at(bgTestid.augments)).queryByTestId(bgTestid.clock)).toBeNull();
+    cleanup();
+    show(shopView({ finds: [{ options: [card(STEVEN)] }] }));
+    expect(screen.queryByTestId(bgTestid.clock)).toBeNull();
+    expect(within(at(bgTestid.find)).queryByTestId(bgTestid.clock)).toBeNull();
+    cleanup();
+    const base = shopView();
+    show({ ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary" } : seat)) });
+    expect(screen.queryByTestId(bgTestid.clock)).toBeNull();
+    tap(bgTestid.heroInfo);
+    expect(within(at(bgTestid.heroDialog)).queryByTestId(bgTestid.clock)).toBeNull();
+    expect(screen.queryByTestId(bgTestid.clock)).toBeNull();
   });
 });
 

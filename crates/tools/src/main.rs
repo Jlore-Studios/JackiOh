@@ -89,7 +89,7 @@ enum Command {
     AssaultSim(assault_sim::Args),
     /// Whole games of Jlore Jlards between two policies: lengths, win reasons, seats and cards (#10374).
     JlardsSim(jlards_sim::Args),
-    /// `battlegrounds sim`: whole Battlegrounds lobbies of bots, and how each hero, augment, Unit and comp places; `battlegrounds add`: saved runs as one; `battlegrounds daily`: the days battlegrounds.yml has played (#9248, #9955, #9956).
+    /// `battlegrounds sim`: whole Battlegrounds lobbies of bots, and how each hero, augment, Unit and comp places; `battlegrounds add`: saved runs as one; `battlegrounds daily`: the days battlegrounds.yml has played (#9248, #9955, #9956); `battlegrounds fuzz`: random-action lobbies with forged refusals among them (#10459).
     Battlegrounds(battlegrounds::Args),
     /// `fx census`: what each card's plays and hooks do on the board, from seeded games, with a suggested motif (#2788).
     Fx(fx_census::Args),

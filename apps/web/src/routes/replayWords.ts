@@ -17,6 +17,7 @@ export const MODE_WORDS: Readonly<Record<QueueMode, string>> = {
   bo1: "Best of 1",
   bo3: "Conquest",
   random: "All random",
+  jlards: "Jlore Jlards",
 };
 
 /** R4621000, #3698: a player's username as a row or a board names them: "a deleted account" when it is empty. */

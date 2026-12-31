@@ -439,8 +439,9 @@ pub const SOLVER_LANE_WORDS: [&str; 11] = [
     "lane", "adjacent", "neighbo", "beside", "left", "right", "opposite", "across", "middle", "random",
     "zone",
 ];
-/// R8353001: keywords that read where a card stands (§6.1) or roll at random, which make a card lane-aware.
-pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 14] = [
+/// R8353001, R10481000: keywords that read where a card stands (§6.1) or roll at random, which make a
+/// card lane-aware.
+pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 16] = [
     KeywordKind::Cleave,
     KeywordKind::Giga,
     KeywordKind::Wide,
@@ -454,6 +455,8 @@ pub const SOLVER_LANE_KEYWORDS: [KeywordKind; 14] = [
     KeywordKind::StarshipPiece,
     KeywordKind::Starship,
     KeywordKind::Lucky,
+    KeywordKind::Unlucky,
+    KeywordKind::Crit,
     KeywordKind::Evolve,
 ];
 
@@ -1080,8 +1083,12 @@ pub const BG_BOT_HEALTH: i32 = 6;
 pub const BG_BOT_TRAP: i32 = 20;
 /// How far apart two seats' streaks and tiers are for their fight to be called close.
 pub const BG_BOT_CLOSE: i32 = 4;
-/// R9966001: the Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it.
-pub const BG_BOT_GIANT: [i32; 16] = [5, 6, 8, 10, 12, 15, 17, 23, 30, 38, 48, 59, 73, 88, 105, 129];
+/// R9966001: the Attack and Health of the best Unit an enemy has, by round, as lobbies of bots have it;
+/// from round 17, lobbies whose heroes have 80 more Armor, so games last that long.
+pub const BG_BOT_GIANT: [i32; 30] = [
+    5, 6, 8, 10, 12, 15, 17, 23, 30, 38, 48, 59, 73, 88, 105, 129, 129, 144, 169, 196, 224, 256, 291, 328,
+    368, 398, 437, 480, 545, 564,
+];
 /// Of that Unit, the percent a Poisonous one destroys: it hits any of them.
 pub const BG_BOT_POISON: i32 = 45;
 /// In percent, what a trick for one fight is worth to a seat that is behind.
@@ -1157,6 +1164,15 @@ pub const WALK_WAY_ON_PERCENT: i32 = 10;
 /// Percent of a walk's fights lost, so losses and dead runs stay covered.
 #[cfg(test)]
 pub const WALK_LOSS_PERCENT: i32 = 10;
+/// Seeds past `WALK_SEEDS` the ignored daily content-coverage sweep (`walk_tests`) walks, every one of them,
+/// with the forced-leftover walks after them.
+#[cfg(test)]
+pub const WALK_DAILY_SEEDS: usize = 300;
+/// Forced walks the content-coverage tests (`walk_tests`) run after their random ones until nothing is left
+/// unused, each rigging the nodes stepped on and each offer as it opens with ids no walk has met yet; alone
+/// they meet every id.
+#[cfg(test)]
+pub const WALK_FORCE_WALKS: usize = 4;
 /// Steps before a walk counts as a loop: the map is 24 rows and every shop stay spends stock or funds, so
 /// only a real loop reaches it.
 #[cfg(test)]
@@ -1215,6 +1231,10 @@ pub const ASSAULT_WALK_ABANDON_PERCENT: i32 = 15;
 /// Most turns a walked synthetic fight report lasts (`turns == 0` counts; only a negative count is refused).
 #[cfg(test)]
 pub const ASSAULT_WALK_TURNS_MAX: i32 = 12;
+/// Extra dates past `ASSAULT_WALK_DAYS` the deal-coverage test (`assault::walk_tests`) walks, in year
+/// order, until every doctrine, Commander and escalation kind is dealt or the cap runs out.
+#[cfg(test)]
+pub const ASSAULT_WALK_COVER_DAYS: usize = 60;
 /// Seeds `map_tests` deals a map from on each content (R3583000, R3583001).
 #[cfg(test)]
 pub const MAP_SEEDS: usize = 200;

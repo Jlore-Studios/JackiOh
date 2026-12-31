@@ -38,6 +38,7 @@ fn bot(id: &str, rating: f64) -> BotFacts {
         grinding: false,
         rating,
         random_rating: rating,
+        jlards_rating: rating,
         active_from_hour: 0,
         active_hours: 24,
         in_match_id: None,

@@ -612,8 +612,9 @@ fn a_wording_that_said_another_rule_is_caught() {
     }
 }
 
-/// Spanish wrote a few lines two ways before this was checked.
-const TWO_WORDINGS: &[&str] = &["es"];
+/// Spanish and French wrote a few lines two ways before this was checked, and French agrees with what a line is on:
+/// "Colossal" or "Colossale", and "{damage|dégât|dégâts}" only where the damage can be 1.
+const TWO_WORDINGS: &[&str] = &["es", "fr"];
 
 /// Each English line of a face that `source` says in more than one way (docs/i18n.md: the same English phrase is
 /// always the same translation).
