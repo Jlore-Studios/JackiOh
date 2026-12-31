@@ -18950,6 +18950,8 @@
       }
     },
     "10595": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T14:37:23Z",
@@ -18963,8 +18965,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a skipped Battlegrounds fight's damage reads like a watched one's\"} -->\n- ## What changed\n- Both damage tellings now draw through one shared count, so a watched fight and an already-seen one read the same:\n- - New [DamageCount.tsx](/home/runner/work/_temp/work/item-10557/apps/web/src/battlegrounds/DamageCount.tsx): the \"Damage\" label plus a `<strong>` holding an `aria-hidden` \"\u2212\" (U+2212) and the digits in a `bg-damage` span via `formatNumber`. The sign sits inside the number so it takes the number's s\u2026\n- - [Finale.tsx](/home/runner/work/_temp/work/item-10557/apps/web/src/battlegrounds/fight/Finale.tsx): `.bg-count` renders `<DamageCount key={counted} count={...} landed={hit} />`, keeping the `key={counted}` remount that replays the count-up pop and the sign appearing only once the number lands.\n- - [FightResult.tsx](/home/runner/work/_temp/work/item-10557/apps/web/src/battlegrounds/FightResult.tsx): `.bg-sum__damage` renders `<DamageCount count={damage} landed />` beside the unchanged cap line.\n- - [FightScreen.test.tsx](/home/runner/work/_temp/work/item-10557/apps/web/src/battlegrounds/FightScreen.test.tsx): three `#10557` tests in `describe(\"the damage\")` \u2014 same `\u2212N` figure across watched-to-end, Skip, and already-seen routes (won and lost); no sign before the count lands; no damage figur\u2026\n- - [README.md](/home/runner/work/_temp/work/item-10557/apps/web/README.md): one clause noting both tellings draw through `DamageCount.tsx`.\n- No ruling, spec, or patch-fragment change: R9952001 already describes both tellings.\n- ## How it was checked\n- - `pnpm --dir apps/web test src/battlegrounds/FightScreen.test.tsx src/battlegrounds/fight/ending.test.tsx` \u2014 48 passed, including the 3 new tests and all pre-existing assertions unedited.\n- - `pnpm --dir apps/web test src/icons/Icon.test.tsx` \u2014 5 passed (the \"\u2212\" glyph is on the allowed-text list).\n- - `pnpm --dir apps/web typecheck` \u2014 clean. Note: the default-heap run OOMs this worker (SIGABRT, environmental); it passes with `NODE_OPTIONS=--max-old-space-size=12000`.\n- - `cargo fmt --check` \u2014 clean; `eslint` on the four touched sources \u2014 clean.\n- - `cargo jackioh spec check` \u2014 4864 rulings, 10868 proofs ok; `cargo jackioh comments check` \u2014 11 units under ceilings.\n- ## Decisions and reviewer notes\n- The plan settled every open choice and the build follows it with no departures: sign inside `<strong>` with the test id on the digits alone, `landed` flag for the pre-landing count, key kept on the component in `Finale`, real tie for the board route. One thing to look at twice: `DamageCount` calls \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10557 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10557/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10557,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T15:12:14Z",
         "from_run": "52983162164",
         "gates": [
           {
@@ -19083,7 +19088,14 @@
         "source": "build",
         "until": "2026-12-31T15:39:50Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-31T15:09:50Z",
+      "run_id": "pending:b3e4c659-1798729895",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T15:12:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47558,9 +47570,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T15:06:00Z",
+    "at": "2026-12-31T15:12:14Z",
     "url": "",
-    "what": "suggestions (server) on muse-3"
+    "what": "review #10595 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-31T14:51:58Z",
