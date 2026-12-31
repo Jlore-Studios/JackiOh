@@ -3,8 +3,9 @@
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::wire::PlayerId;
 use jackioh_engine::wire::{Keyword, KeywordKind, keyword_key};
+use jackioh_shared::face::chinese::reader_keyword;
 use jackioh_shared::face::{
-    FaceAnswer, FaceCall, FaceModel, Language, Locale, Span, Tongue, apply, apply_in,
+    FaceAnswer, FaceCall, FaceModel, Language, Locale, Span, Tongue, Words, apply, apply_in,
 };
 use serde_json::{Value, json};
 
@@ -2497,6 +2498,22 @@ fn in_made_up(source: Value) -> FaceModel {
         serde_json::from_value(json!({ "call": "card", "locale": "pt-BR", "source": source }))
             .expect("a FaceCall");
     face_of(apply_in(&request, Some(&made_up())))
+}
+
+/// #9608: the frame prints a keyword as the language's cards write it: "護甲2" in Traditional Chinese, where Spanish keeps
+/// its space.
+#[test]
+fn r9596000_traditional_chinese_writes_a_keywords_number_with_no_space() {
+    ready();
+    let armor = Keyword::Armor { n: 2 };
+    for (tag, word, printed) in [("zh-TW", "護甲", "護甲2"), ("es", "Armadura", "Armadura 2")] {
+        let terms = json!({ "keywords": { "Armor": word }, "glossary": { "Armor": word } });
+        let own = Language::parse(&json!({ "locale": tag, "terms": terms }).to_string()).expect("a language");
+        assert_eq!(Tongue::Other(&own).keyword(&armor), printed);
+        let words = Words::of(own.locale, Some(&own));
+        assert_eq!(reader_keyword(words, "Armor 2"), printed, "in a tuning change");
+        assert_eq!(reader_keyword(words, "Armor"), word);
+    }
 }
 
 #[test]

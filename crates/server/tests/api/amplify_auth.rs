@@ -151,6 +151,7 @@ impl Amplify {
             accounts: Accounts::held(held),
             keys: EngineKeys::new(Some([7; 32]), Vec::new()).expect("one key"),
             login,
+            login_domain: "id.example.test".to_string(),
             now: Some(Arc::new(move || clock.now())),
         }))
     }

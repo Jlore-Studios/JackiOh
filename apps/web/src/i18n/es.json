@@ -5667,6 +5667,7 @@
   "Power icons": "Iconos de poderes",
   "{count} left": "quedan {count}",
   "Next round": "Próxima ronda",
+  "In {count} rounds": "En {count} rondas",
   "{count} use left": "Queda {count} uso",
   "{count} uses left": "Quedan {count} usos",
   "Usable again next round": "Se puede volver a usar la próxima ronda",

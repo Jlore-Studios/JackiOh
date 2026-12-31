@@ -248,6 +248,36 @@ export function ownPowerShowing(view: { seats: readonly { hero?: string }[]; sea
   };
 }
 
+/** A hero power's countdown badge: "Next round" when it returns next round, "In N rounds" while
+ * it recharges longer, then "{count} left" for its remaining uses (0 left included). Nothing when
+ * the power has no use limit and is not recharging. It takes the counts `ownPowerShowing`
+ * already computed, never `powerRound` or `round`, so the badge and the note cannot disagree. */
+export function PowerLeft({ usesLeft, roundsLeft }: { usesLeft: number | null; roundsLeft: number }): ReactElement | null {
+  useLocale();
+  if (roundsLeft === 1) {
+    return (
+      <span className="bg-power__left" aria-hidden="true">
+        {t("Next round")}
+      </span>
+    );
+  }
+  if (roundsLeft > 1) {
+    return (
+      <span className="bg-power__left" aria-hidden="true">
+        {t("In {count} rounds", { count: formatNumber(roundsLeft) })}
+      </span>
+    );
+  }
+  if (usesLeft !== null) {
+    return (
+      <span className="bg-power__left" aria-hidden="true">
+        {t("{count} left", { count: formatNumber(usesLeft) })}
+      </span>
+    );
+  }
+  return null;
+}
+
 /** The overlay a hero power icon inspects to: its name, price, text and what is left of it. */
 function powerOverlay(
   entry: BgHero | undefined,
