@@ -51807,12 +51807,8 @@
     "what": "review #10687 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-31T23:13:43Z",
-    "notes": [
-      "delivered build #10676 on muse-4 (run 53050558938): built",
-      "started review #10686 on muse-4 (run 53054485338)",
-      "nothing more to start: nothing is queued"
-    ],
+    "at": "2026-12-31T23:25:15Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -52534,7 +52530,7 @@
     "53054485338": "2026-12-31T23:19:35Z",
     "53054987205": "2026-12-31T23:23:52Z"
   },
-  "loop_tick": "2026-12-31T23:13:43Z",
+  "loop_tick": "2026-12-31T23:25:15Z",
   "machine_disk": {
     "issue": null,
     "reading": {
