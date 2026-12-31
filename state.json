@@ -20158,6 +20158,13 @@
         }
       }
     },
+    "10627": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-31T16:30:05Z",
+      "issue": 10612,
+      "kind": "revise"
+    },
     "8286": {
       "action": "build",
       "died": 1,
