@@ -20091,11 +20091,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-31T17:36:45Z",
+        "at": "2026-12-31T19:13:14Z",
         "difficulty": "hard",
-        "provider": "claude-3",
+        "provider": "claude-7",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #10507, a hard change"
+        "why": "line 1, engine rules: the fix changes crates/engine/src (view_for.rs board_at and jlards/view.rs jlards_view), and it was already rated hard"
       },
       "failures": 0,
       "forced": false,
