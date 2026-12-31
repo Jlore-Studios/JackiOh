@@ -73929,12 +73929,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10600": {
-        "at": "2026-12-31T15:41:56Z",
-        "why": "Confirmed on main: TileAura.tsx:116 fires touchHaptic() through the shared event slot (haptics.ts:148-150) while SandSurface.tsx:311 and CornerProps.tsx:129 use the press slot, so routing touch() to the press slot fixes the swallowed buzz with no ruling change."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-30T16:00:54Z",
       "2026-12-30T17:21:58Z",
@@ -73986,7 +73981,8 @@
       "2026-12-31T12:27:36Z",
       "2026-12-31T15:31:20Z",
       "2026-12-31T15:31:20Z",
-      "2026-12-31T15:31:20Z"
+      "2026-12-31T15:31:20Z",
+      "2026-12-31T15:41:59Z"
     ],
     "decided": [
       {
