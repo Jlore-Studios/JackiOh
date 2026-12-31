@@ -13258,6 +13258,7 @@
       "review_notes": "",
       "run_id": "52877485326",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1885,
       "started_at": "2026-12-31T01:18:07Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -68572,9 +68573,33 @@
         "title": "Patch: Battlegrounds lobby create and join stop reaping expired lobbies on the hot path",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-2"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "185d050d7109937777e9a83d918e090cef463ba1",
+        "issue": 10468,
+        "merged_at": "2026-12-31T02:05:27Z",
+        "n": 1885,
+        "pr": 10487,
+        "queued_at": "2026-12-31T02:05:27Z",
+        "sha": "b3f01ae5b7d4f5d397942dda4bb9bd3125728878",
+        "status": "queued",
+        "title": "Patch: the queue banner says when the wait cannot reach the server, on every screen",
+        "tries": 0
       }
     ],
-    "count": 1884
+    "count": 1885
   },
   "statistics": {
     "at": "2026-12-31T02:04:25Z"
