@@ -87,6 +87,7 @@ export type HapticsOptions = {
 
 export type Haptics = {
   onEvent(event: GameEvent, view: PlayerView): void;
+  /** R3342000: a tile aura's buzz, on a gap of its own. */
   touch(): void;
   /** #3347: the player's own input, through the same gates as an event's. */
   moment(moment: HapticMoment): void;
@@ -117,6 +118,8 @@ export function createHaptics(options: HapticsOptions = {}): Haptics {
   const reduced = options.reducedMotion ?? (() => reducedMotionNow());
   const eventGap: { at: number | null } = { at: null };
   const pressGap: { at: number | null } = { at: null };
+  // One tap on an aura tile fires `touch` and then the tile's own buzz (R3348000), so neither may hold back the other.
+  const auraGap: { at: number | null } = { at: null };
   function fire(moment: HapticMoment, slot: { at: number | null }): void {
     try {
       if (vibrate === null) return;
@@ -146,7 +149,7 @@ export function createHaptics(options: HapticsOptions = {}): Haptics {
       }
     },
     touch() {
-      buzz("touch");
+      fire("touch", auraGap);
     },
     moment: play,
   };
