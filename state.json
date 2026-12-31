@@ -52362,10 +52362,6 @@
       "refused_until": "2026-12-31T10:30:00Z",
       "spent": [
         {
-          "at": "2026-12-28T14:05:39Z",
-          "minutes": 0.8
-        },
-        {
           "at": "2026-12-28T14:09:03Z",
           "minutes": 1.0
         },
@@ -53160,16 +53156,13 @@
         {
           "at": "2026-12-31T12:11:31Z",
           "minutes": 7.8
+        },
+        {
+          "at": "2026-12-31T12:25:18Z",
+          "minutes": 7.0
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-28T13:00:03Z",
-          "cache": 118493,
-          "cost": 0.39,
-          "input": 6,
-          "output": 2704
-        },
         {
           "at": "2026-12-28T13:05:49Z",
           "cache": 268025,
@@ -54562,15 +54555,22 @@
           "cost": 1.9897,
           "input": 20,
           "output": 16196
+        },
+        {
+          "at": "2026-12-31T12:25:18Z",
+          "cache": 1028426,
+          "cost": 1.2685,
+          "input": 26,
+          "output": 13038
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-31T15:30:00Z",
-          "utilization": 0.87
+          "utilization": 0.93
         },
-        "observed_at": "2026-12-31T12:11:31Z",
-        "status": "allowed"
+        "observed_at": "2026-12-31T12:25:18Z",
+        "status": "allowed_warning"
       }
     },
     "claude-4": {
@@ -75011,6 +75011,12 @@
     "pinned": true
   },
   "usage_spool": {
+    "readings": [
+      "2026-12-31T12:16:38Z,claude-3,stream,call,52962573337,90,2026-12-31T15:30:00Z,,,allowed_warning,,,",
+      "2026-12-31T12:16:53Z,claude-3,stream,call,52962573337,91,2026-12-31T15:30:00Z,,,allowed_warning,,,",
+      "2026-12-31T12:17:38Z,claude-3,stream,call,52962573337,92,2026-12-31T15:30:00Z,,,allowed_warning,,,",
+      "2026-12-31T12:23:23Z,claude-3,stream,call,52962573337,93,2026-12-31T15:30:00Z,,,allowed_warning,,,"
+    ],
     "runs": [
       "2026-12-31T12:19:40Z,52957560884,muse-1,muse-spark-1.3-contributor,revise,10540,medium,built,,6.9,0,0,0,,,,,,10.3,claude-4,none,other,1,,,"
     ]
