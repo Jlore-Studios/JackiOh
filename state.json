@@ -16272,9 +16272,11 @@
     "10538": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T08:10:22Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T08:39:22Z",
         "family": "muse",
@@ -16284,6 +16286,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the three Hand empty wordings read from one place\"} -->\n- All three `Hand empty` sites now read from one shared constant, with no rendered word changing in any language.\n- What changed\n- - [placeWords.ts](/home/runner/work/_temp/work/item-10511/apps/web/src/game/placeWords.ts) is the new home of `export const HAND_EMPTY_TEXT = \"Hand empty\"`, beside `handPlace`, with a one-line `R504, R434, R10443000` comment.\n- - [Hand.tsx](/home/runner/work/_temp/work/item-10511/apps/web/src/game/Hand.tsx) imports the constant and re-exports it, so existing `from \"./Hand.tsx\"` imports in `Hand.test.tsx`, `reveal.test.tsx`, `qa-v020.test.tsx` and `HandRow.test.tsx` keep working unedited.\n- - [TheirHand.tsx](/home/runner/work/_temp/work/item-10511/apps/web/src/game/TheirHand.tsx) and [HandRow.tsx](/home/runner/work/_temp/work/item-10511/apps/web/src/battlegrounds/shop/HandRow.tsx) call `t(HAND_EMPTY_TEXT)` at render and import from `placeWords.ts`, never from `Hand.tsx`, so no chunk g\u2026\n- - [placeWords.test.ts](/home/runner/work/_temp/work/item-10511/apps/web/src/game/placeWords.test.ts): the two stale `Hand empty` ALLOW rows are deleted, which tightens the scan (a new literal in either file now fails it). The `\"Your hand is empty.\"` row stays.\n- - [i18n.test.ts](/home/runner/work/_temp/work/item-10511/apps/web/src/i18n/i18n.test.ts): one `fed.push` adds the constant to the table-fed walk so its zh-CN entry stays required. No new test, no dictionary change.\n- Decisions the task left open: plain string constant over a `handEmptyText()` helper (tests compare the raw string and a module-level `t()` would freeze the locale); `TheirHand.tsx` imports only the constant, not `handPlace`; the new comment cites all three governing rulings on one line per the comm\u2026\n- How I checked (all commands run, all green)\n- - Word suites unedited: `Hand.test.tsx`, `reveal.test.tsx`, `HandRow.test.tsx`, `qa-v020.test.tsx` \u2014 49 passed.\n- - Scan, translation, chunks: `placeWords.test.ts`, `i18n.test.ts`, `first-load.test.ts` \u2014 94 passed, 21 pre-existing skips.\n- - `typecheck` passes, but only with `NODE_OPTIONS=--max-old-space-size=8192`: the default 2GB heap OOMs (`tsc` heap-out-of-memory, exit 134) on this checkout, which is environmental, not from this change.\n- - `eslint` on all six touched files: clean. `cargo jackioh spec check`: ok (4855 rulings). `cargo jackioh comments check`: ok.\n- - Grep for `\"Hand empty\"` in non-test sources finds code only in `placeWords.ts`; the remaining hit is the allowed comment quoting it in `HandRow.tsx`.\n- Reviewers may want a second look at the `Hand.tsx` re-export pattern (`import` plus separate `export { \u2026 };`), which keeps the old import path alive without duplicating the words.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10511 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10511/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10511,
       "kind": "review",
       "live": "reviewing",
