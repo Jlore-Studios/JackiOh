@@ -21036,6 +21036,13 @@
     "10650": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T20:09:06Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "UI polish: two web components plus tests and locale-key deletion, none of the hard-rule triggers (engine rules, AI, cross-crate design, migration, 40+ files)."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
