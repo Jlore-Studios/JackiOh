@@ -44918,8 +44918,16 @@
     "what": "build #10545 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-31T10:05:50Z",
-    "notes": [],
+    "at": "2026-12-31T10:12:33Z",
+    "notes": [
+      "#10418 is held for `claude-3` until 04:30 (it refused a call)",
+      "#10423 is held for `claude-3` until 04:30 (it refused a call)",
+      "#10444 is held for `claude-3` until 04:30 (it refused a call)",
+      "#10533 is held for `claude-3` until 04:30 (it refused a call)",
+      "#10534 is held for `claude-3` until 04:30 (it refused a call)",
+      "#10543 is held for `claude-3` until 04:30 (it refused a call)",
+      "#10544 is held for `claude-3` until 04:30 (it refused a call)"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -45638,7 +45646,7 @@
     "52946742955": "2026-12-31T10:18:32Z",
     "52946852165": "2026-12-31T10:19:19Z"
   },
-  "loop_tick": "2026-12-31T10:05:50Z",
+  "loop_tick": "2026-12-31T10:12:33Z",
   "machine_disk": {
     "issue": null,
     "reading": {
