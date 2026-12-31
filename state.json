@@ -19707,13 +19707,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-1",
       "queued_at": "2026-12-31T16:43:00Z",
-      "run_id": "53022070705",
+      "run_id": "pending:054744be-1798745319",
       "runs_on": "ubuntu-latest",
       "spot_check": true,
       "spot_check_n": 1935,
-      "started_at": "2026-12-31T19:04:04Z",
+      "started_at": "2026-12-31T19:29:14Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -50246,9 +50246,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T19:25:24Z",
+    "at": "2026-12-31T19:29:14Z",
     "url": "",
-    "what": "review #10655 on claude-8"
+    "what": "spot-check #10621 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-31T19:11:57Z",
@@ -76674,12 +76674,12 @@
         "reviewer": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-6",
+          "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "",
+        "run_id": "pending:054744be-1798745319",
         "sha": "9201c8d2eeab90b383cd2112e8732e9472d7cd93",
-        "started_at": "2026-12-31T19:04:04Z",
+        "started_at": "2026-12-31T19:29:14Z",
         "status": "queued",
         "title": "Patch: the perf suite pins its Battlegrounds lobbies and Jlards games",
         "tries": 0
