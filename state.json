@@ -10903,22 +10903,29 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "apps/web/src/i18n/ko.json",
-            "crates/cards/languages/ko.json"
+            "apps/web/README.md",
+            "apps/web/index.html",
+            "apps/web/public/old-browser.js",
+            "apps/web/src/i18n/i18n.test.ts",
+            "apps/web/src/net/old-browser.test.ts",
+            "apps/web/src/settings/controls.test.tsx",
+            "apps/web/src/static-pages.test.ts",
+            "docs/i18n.md",
+            "e2e/cypress/component/languages.cy.tsx"
           ],
-          "from": "ff1f405bbf29216a7b3aeb2ce3acd85bc3fcffa1",
-          "main": "bdedfeed3669e9f9aca91f9038907ef769899d87"
+          "from": "c77e0b7999cfd02141ebcdc11303d0eb520f6b84",
+          "main": "6682206d0b4b32abf72758a6cc0a4f2eb6db93f0"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-1",
-            "run": "52859776505",
+            "run": "52869090056",
             "tier": "strong"
           }
         ],
-        "sha": "c77e0b7999cfd02141ebcdc11303d0eb520f6b84",
+        "sha": "9022a706b8461e6e776b7be94ce373049abb0dbd",
         "tiers": {
           "claude": "strong"
         }
