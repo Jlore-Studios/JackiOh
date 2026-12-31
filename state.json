@@ -71852,6 +71852,10 @@
       "10556": {
         "at": "2026-12-31T11:29:29Z",
         "why": "Both badges render absolute Round N (HeroSeat.tsx:41 and FightStrip.tsx:38) while bgIcons.tsx:227 keeps the relative count, so one shared countdown unifies them."
+      },
+      "10557": {
+        "at": "2026-12-31T11:29:35Z",
+        "why": "Finale.tsx:194 shows signed \u2212N while FightResult.tsx:95 shows bare N under the same Damage label, so one shared count unifies the watched and skipped tellings."
       }
     },
     "auto_approved": [
