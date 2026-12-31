@@ -19408,6 +19408,13 @@
     "10614": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T16:54:06Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no hard line holds: a behavior-neutral refactor of one web file (DuosRoute.tsx) plus two test files, with no engine, AI, cross-crate or migration change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
