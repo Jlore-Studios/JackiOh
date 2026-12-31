@@ -50527,14 +50527,8 @@
     "what": "suggestions (tests) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-31T22:31:30Z",
-    "notes": [
-      "delivered review #10674 on muse-3 (run 53047796314): approved",
-      "started review #10674 on claude-8 (run 53049170783)",
-      "started suggest on muse-3 (run 53049251761)",
-      "nothing more to start: nothing is queued",
-      "#10672: closed, so `bot:merging` is off"
-    ],
+    "at": "2026-12-31T22:38:10Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
