@@ -72042,7 +72042,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10560": {
+        "at": "2026-12-31T11:48:17Z",
+        "why": "Confirmed on main that tier_up requires gold in hand (bot.rs:560) while sell_to_afford only scans shop Units (bot.rs:544-553), leaving a bot one gold short of a due tier with no sell path."
+      }
+    },
     "auto_approved": [
       "2026-12-30T12:18:31Z",
       "2026-12-30T13:12:50Z",
