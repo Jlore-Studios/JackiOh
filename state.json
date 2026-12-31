@@ -19852,9 +19852,11 @@
         "by": "`claude` (strong)",
         "sha": "55a5387646a9416aeebfce6231b799510d375005"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T16:31:37Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T16:51:40Z",
         "family": "claude",
@@ -19864,6 +19866,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10614; cat .bot-notes.md; cat apps/web/src/duos/DuosRoute.tsx | sed -n 1,200p; grep -n \\\"DuosRoute\\\\|R6516000\\\" -B2 -A6 apps/web/src/hidden-tab-ticks\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10614; grep -n \\\"useRoundLeft\\\\|useTeammateGraceLeft\\\\|useRoundAlarmLeft\\\\|DuosSeat\\\\|useDeadlineLeft\\\" -r apps/web/src; grep -n \\\"describe\\\\| it(\\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10614; sed -n 914,1100p apps/web/src/duos/DuosRoute.test.tsx; sed -n 1312,1383p apps/web/src/duos/DuosRoute.test.tsx; sed -n 325,345p apps/web/src/du\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10614; python3 - <<'E'\\np='apps/web/src/duos/DuosRoute.test.tsx'\\ns=open(p).read()\\nnew=''' it(\\\"the duos clocks stop repainting once their deadlines\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10614/apps/web/src/duos; grep -rn \\\"graceMs\\\\|teammateGrace\\\" --include=*.tsx . | grep -v test\"}\n- said: The countdown line disappears at zero (`graceMs > 0`), so the new test should assert that it's gone.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10614; sed -i 's|expect(screen.getByTestId(duosTestid.teammateGrace)).toHaveAttribute(\\\"data-ms\\\", \\\"0\\\");|expect(screen.queryByTestId(duosTestid.tea\u2026\n- said: The new test passes on the old code. Now the refactor.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10614; python3 - <<'E'\\np='apps/web/src/duos/DuosRoute.tsx'\\ns=open(p).read()\\na=s.index('/**\\\\n * The milliseconds left on the round clock')\\nb=s.in\u2026\n- said: The typecheck ran out of Node heap, so I'll rerun it with a larger one.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10614; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -8; echo ${PIPESTATUS[0]}; git diff apps/web/src/duos/DuosRou\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10614; printf '\\\\n## State\\\\nDone, per the plan: hook merged, hidden-tab row 2 -> 1, stop-at-zero test added (green before and after). typecheck (8 G\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one deadline-tick hook behind the Duos round clock, alarm and grace\"} --> The Duos round clock, round alarm and teammate disconnect grace now share one hook, `useDeadlineLeft`, in `DuosRoute.tsx`. `useRoundLeft` and `useTeammateGraceLeft` are gone. `use\u2026"
       },
+      "interruptions": 0,
       "issue": 10614,
       "kind": "review",
       "live": "reviewing",
