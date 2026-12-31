@@ -13797,6 +13797,18 @@
     "10493": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "at": "2026-12-31T02:38:06Z",
+        "built_by": "muse-2",
+        "by": "`muse` (medium), `claude` (strong)",
+        "sha": "1451c9c302da8a0dba28abb0c72b4cabea72e43e"
+      },
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -13807,6 +13819,7 @@
       "issue": 10475,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-31T02:23:51Z",
