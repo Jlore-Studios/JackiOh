@@ -17840,7 +17840,7 @@
       "taken_asks": []
     },
     "10575": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -17860,16 +17860,16 @@
           "where": "apps/web/src/battlegrounds/Standings.tsx:79"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-31T13:07:30Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52968743452",
+      "run_id": "pending:9d97cf38-1798722966",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-31T12:57:42Z",
+      "started_at": "2026-12-31T13:16:46Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47182,9 +47182,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T13:15:50Z",
+    "at": "2026-12-31T13:16:46Z",
     "url": "",
-    "what": "review #10580 on muse-3"
+    "what": "revise #10575 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-31T12:48:12Z",
