@@ -19613,9 +19613,11 @@
     "10620": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T15:35:06Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T16:32:49Z",
         "family": "muse",
@@ -19625,6 +19627,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Battlegrounds lobby create drops a member a block removed, as opening it does\"} -->\n- A blocked-but-listed caller can now `POST /api/battlegrounds/lobbies` (and join) right away: `assert_in_none` heals the block-separated drop before its open check, the same way the read path already did.\n- What changed and why:\n- - [lobby.rs](/home/runner/work/_temp/work/item-10598/crates/server/src/battlegrounds/lobby.rs): extracted `load_pass`'s kept/dropped loop into a pure `split_blocked` helper plus a `blocked_among` pair-query helper, so the read and create/join doors share R9258000's rule and can't drift. `assert_in_\u2026\n- - [battlegrounds_lobbies.rs](/home/runner/work/_temp/work/item-10598/crates/server/tests/api/battlegrounds_lobbies.rs): three proving tests \u2014 blocked member creates at once, joins at once (both block directions each), and a block during a live game keeps both seated with `rev` unchanged.\n- How I tested it (all commands run, all output seen):\n- - The two new door tests fail on the base file (stale 409) and pass with the fix, confirming they prove the change.\n- - `cargo test -p jackioh-server --test server`: 3097 passed, 0 failed, including the untouched `one_lobby_a_person_and_an_expired_one_frees_them` and reaps tests.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `cargo jackioh spec check`, and `cargo jackioh comments check` all pass.\n- Decisions not settled by the issue:\n- - Final open check requires the caller still seated, not just any open lobby \u2014 otherwise healing the caller out would still refuse them. Rejected: a plain open check.\n- - Heal CAS loss answers `in_lobby` rather than retrying or proceeding, mirroring how `load` retries once. Rejected: unbounded retries on a cold path.\n- - One departure from the plan: the game-case test asserts create's 409 busy answer (\"Finish your Battlegrounds game first.\") instead of 409 `in_lobby`, because `create` runs `assert_free_to_play` before `assert_in_none`. The no-drop assertions (mine still names the lobby, `rev` unchanged, both seat\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10598 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10598/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10598,
       "kind": "review",
       "live": "reviewing",
