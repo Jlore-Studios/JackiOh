@@ -25,7 +25,7 @@ fn can_hide(state: &GameState, card: &CardInstance) -> bool {
         && !crate::layers::immutable_by(state, card, &card_keywords(state, card))
 }
 
-/// R60, R129, R242: `random` distinct pool ids in pool order, or all, drawing nothing.
+/// R60, R129, R242: `random` distinct pool ids in pool order, or all, without a draw.
 fn picked(ctx: &mut EffectContext<'_>, pool: Vec<String>, random: Option<i32>) -> Vec<String> {
     let Some(random) = random else {
         return pool;

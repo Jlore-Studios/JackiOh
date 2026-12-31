@@ -1,5 +1,5 @@
 //! Cards for Stinkyscape+ E5 (#3548, R3548000–R3548004), as the engine never imports `crates/cards`. Ids
-//! are `e5-` from 35480.
+//! `e5-` from 35480.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
@@ -190,7 +190,6 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The fixture catalog (`harness::setup_catalog`) plus these cards and scripts.
 pub fn register_e5_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

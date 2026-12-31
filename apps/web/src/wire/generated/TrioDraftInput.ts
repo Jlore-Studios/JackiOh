@@ -2,7 +2,7 @@
 
 export type TrioDraftInput = { name: string, 
 /**
- * Deck ids by slot; `None` is an empty slot, which a draft may have (R252).
+ * By slot; a draft may have an empty one, `None` (R252).
  */
 deckIds: Array<string | null>, 
 /**

@@ -647,7 +647,7 @@ pub fn can_resume(state: &GameState, resume: &Resume) -> bool {
 /// Run one owed item: its sequence's module, or the card-continuation runner (R113). An unknown hook panics:
 /// a lost sequence is never dropped in silence.
 pub fn run_work_item(sink: &mut EngineSink<'_>, item: &WorkItem) {
-    // R5432000, R8517000.
+    // R5432000: a game step's owed item is that step's in the fuzz monitor's record; R8517000.
     let frame = step_frame_of(&item.resume.hook).and_then(|step| crate::causes::open_game(sink, step));
     #[cfg(feature = "testkit")]
     let run_from = crate::testkit::seams::open_span(sink);

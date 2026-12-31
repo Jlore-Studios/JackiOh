@@ -4,6 +4,6 @@ import type { LibraryEntryView } from "./LibraryEntryView";
 /**
  * R310–R312: the viewer's own library, unordered: `cards` what they were shown of each card going in, one
  * entry per definition and face, sorted by cost, name, id, base face first (R310), never by position;
- * `unknown` the cards never shown (R312), drawn as backs. Together they make `libraryCount`.
+ * `unknown` the count never shown (R312), drawn as backs. They sum to `libraryCount`.
  */
 export type LibraryView = { cards: Array<LibraryEntryView>, unknown: number, };

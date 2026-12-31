@@ -2,10 +2,10 @@
 import type { Keyword } from "./Keyword";
 
 /**
- * B3.4, R386: what one Degrade or Upgrade changed: a `cost` (`costMod`) step, `stats`, a `keyword` added or
- * removed, an `x` step of a numbered keyword or X (`key` names it), a declared `number`'s step (`key`: the
- * catalog `params` key) or `plague` counters placed (+) or removed (−), R1748002. `none`: R440's cue on an
- * unreadable card nothing could change, so events over a hidden pile count applications, never changes.
+ * B3.4, R386: what one Degrade or Upgrade changed: a `cost` (`costMod`) step, `stats`, a `keyword`, an `x`
+ * step of a numbered keyword or X (`key` names it), a declared `number`'s step (`key`: the catalog `params`
+ * key) or `plague` counters placed (+) or removed (−), R1748002. `none`: R440's cue on an unreadable card
+ * nothing could change, so events over a hidden pile count applications, never changes.
  */
 export type TuningChange = { "kind": "cost", delta: number, } | { "kind": "stats", attack: number, health: number, } | { "kind": "keyword", keyword: Keyword, added: boolean, 
 /**

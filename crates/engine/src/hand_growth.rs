@@ -13,7 +13,7 @@ pub const HAND_GROWTH_TRIGGER_ID: &str = "hand-growth";
 /// The declared number a card's hand growth follows (R8906000).
 const GROWTH_PARAM: &str = "growth";
 
-/// R7767009, R8906000: a card's hand growth, moved as tunes moved its declared `growth`.
+/// R7767009, R8906000: a card's hand growth, moved as its declared `growth` was tuned.
 pub fn hand_growth_of(state: &GameState, card: &CardInstance) -> Option<AttackHealth> {
     let script = crate::scripts::script_of(state, card);
     let flags = script.flags();
@@ -66,7 +66,6 @@ pub fn with_hand_growth(
     triggers
 }
 
-/// `growInHand`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -75,7 +74,7 @@ pub struct GrowInHandArgs {
     pub times: i32,
 }
 
-/// R7767009: grows a hand card `times` times as silent (R440) layer-4 buffs (§10.4); R7619002, R5113000.
+/// R7767009: `times` silent (R440) layer-4 buffs (§10.4) on a hand card; R7619002, R5113000.
 pub fn grow_in_hand(args: GrowInHandArgs) -> Effect {
     Effect::new("growInHand", move |ctx| {
         let Some(card) = find_instance(ctx.state, &args.instance_id).cloned() else {
@@ -94,7 +93,6 @@ pub fn grow_in_hand(args: GrowInHandArgs) -> Effect {
     })
 }
 
-/// `growHandSooner`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -133,7 +131,6 @@ fn grow_hand_now(ctx: &mut EffectContext<'_>, player: PlayerId, times: i32, def_
     }
 }
 
-/// `addToHandGrowingSooner`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

@@ -1,6 +1,6 @@
-//! R923000–R923003: the practice sandbox's tools (issue #923, `sandbox.rs`): sandbox games only, either seat
-//! on either turn, logged and folded like any action, never in `legal_actions`. A spawn is placed, not
-//! played; destroy runs a Death, remove does not.
+//! R923000–R923003: the practice sandbox's tools (issue #923): sandbox games only, either seat on either
+//! turn, logged and folded like any action, never in `legal_actions`. A spawn is placed, not played; destroy
+//! runs a Death, remove does not.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -14,7 +14,6 @@ const SPELL: &str = "sb-spell";
 const BOSS: &str = "sb-boss";
 const TOKEN: &str = "fx-token-rush";
 
-/// Vanilla units, the Rush token, a Cry-draw and a Death-draw unit, a Trap, a Spell, an unshipped set's unit.
 fn setup() {
     let mut defs = vanilla_catalog(2 * DECK_SIZE, 1);
     for def in [
@@ -173,13 +172,13 @@ fn r923000_either_seat_uses_a_tool_on_either_turn_and_the_log_folds_with_the_fla
     };
     let folded = fold(&input);
     assert!(folded.errors.is_empty(), "{:?}", folded.errors);
-    // Only the live state's R82 switch was set by hand; no tool reads it.
+    // R82's switch was set by hand on the live state; no tool reads it.
     let mut live = state.clone();
     live.players[P1].auto_end_turn = None;
     live.players[P2].auto_end_turn = None;
     assert_eq!(hash_state(&folded.state), hash_state(&live));
 
-    // Without the flag the fold refuses the tools: the replay must carry it.
+    // A replay must carry the flag the tools need.
     let plain = fold(&ReplayInput {
         sandbox: None,
         ..input
@@ -207,7 +206,7 @@ fn r923001_a_spawned_card_is_placed_not_played() {
     let hand = state.players[P1].hand.len();
     let played = state.counters.played;
 
-    // On the field: summoned, Cry not run (no draw), sick, no play counted.
+    // Summoned: Cry not run, sick, no play counted.
     let events = apply(
         &mut state,
         &mut log,

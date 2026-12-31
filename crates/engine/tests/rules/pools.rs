@@ -664,6 +664,7 @@ mod r3134001_the_turn_hook_filter_reads_the_registered_base_face_script {
     fn r3134001_only_the_base_face_counts_and_a_card_with_no_script_has_neither_hook() {
         setup_hooks();
         let either = pool(json!({ "turnHook": "either" }));
+        // 506's Start is Radiant-only; 507 has no script; 504 sets neither.
         for id in ["core-504", "core-506", "core-507"] {
             assert!(!either.contains(&id.to_string()), "{id}");
         }

@@ -1,33 +1,24 @@
-//! Test-only cards for Burn and Toxic (#3540, R3540000–R3540005): Units with static riders or conversions,
-//! Spells running `burn`, `toxic`, `burnAll` and `toxicAll`, and a plain Unit per defence, so the engine
-//! never
-//! imports `crates/cards`. Ids `bt-` from 35400, clear of other fixtures'.
+//! Cards for Burn and Toxic (#3540, R3540000–R3540005): Units with static riders or conversions, Spells
+//! running `burn`, `toxic`, `burnAll` and `toxicAll`, and a plain Unit per defence, as the engine never
+//! imports `crates/cards`. Ids: `bt-` from 35400.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// What `bt-burner` adds to its target.
 pub const BT_BURN: i32 = 4;
-/// What `bt-toxicant` adds to the enemy hero.
 pub const BT_TOXIC: i32 = 2;
-/// What `bt-scourge` adds of each counter to every enemy.
 pub const BT_SWEEP: i32 = 3;
-/// What `bt-mace` and `bt-venom` add per hit survived.
 pub const BT_RIDER: i32 = 3;
-/// What `bt-rounds` adds to its host's riders.
 pub const BT_ROUNDS: i32 = 2;
 
 /// A (0) 2/20 vanilla: ticks and hits don't kill it.
 pub const PLAIN: &str = "bt-plain";
 /// A (0) 2/2 vanilla: a few damage kill it.
 pub const FRAIL: &str = "bt-frail";
-/// A (0) 2/20 with Armor 2.
 pub const ARMORED: &str = "bt-armored";
-/// A (0) 2/20 with Divine Shield.
 pub const SHIELDED: &str = "bt-shielded";
-/// A (0) 2/20 with Indestructible.
 pub const STONE: &str = "bt-stone";
 /// A (0) 3/8: "Damage also Burns 3."
 pub const MACE: &str = "bt-mace";
@@ -39,7 +30,6 @@ pub const ROUNDS: &str = "bt-rounds";
 pub const VOLCANIC: &str = "bt-volcanic";
 /// A (0) 4/8: "Damage dealt is Toxic."
 pub const NOXIOUS: &str = "bt-noxious";
-/// A (0) 4/8 with both conversions.
 pub const BOTH: &str = "bt-both";
 /// A (0) Spell: "Burn a Unit 4."
 pub const BURNER: &str = "bt-burner";
@@ -91,7 +81,6 @@ fn flagged(flags: StaticFlags) -> Script {
     }
 }
 
-/// A one-Unit Spell whose Cry is `make`.
 fn aimed(make: fn() -> Vec<Effect>) -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "of": ["unit"] }))],
@@ -257,13 +246,11 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// `harness::setup_catalog` plus these.
 pub fn register_burn_toxic_fixtures() {
     super::harness::setup_catalog();
     add_burn_toxic_fixtures();
 }
 
-/// Adds these over what is registered now.
 pub fn add_burn_toxic_fixtures() {
     let mut catalog: CardDefs = registered_catalog().clone();
     for def in defs() {

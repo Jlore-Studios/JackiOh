@@ -2,7 +2,7 @@
 import type { PrintedRarity } from "./PrintedRarity";
 
 /**
- * R7769024: one slot of a pack opened in game: the card it drew and the rarity it rolled, which it keeps
- * whatever rarity the card is (R1301001).
+ * R7769024: one slot of a pack opened in game: its card and the rarity it rolled, kept whatever the card's
+ * own (R1301001).
  */
 export type OpenedSlot = { defId: string, rarity: PrintedRarity, };

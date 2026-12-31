@@ -1,5 +1,5 @@
-//! The buff and grantKeyword effects (BUILD M3-T1): §10.4 layer 4, under layer 5's auras; §6.1's keyword set,
-//! Armor summing across sources, R21's random keyword pool; a fixture unit (BUILD §0).
+//! Buff and grantKeyword effects (BUILD M3-T1): §10.4 layer 4, under layer 5's auras; §6.1's keyword set,
+//! Armor summing, R21's random keyword pool; a fixture unit (BUILD §0).
 
 use jackioh_engine::effects::{
     buff, buff_all_units, grant_keyword, grant_random_keywords, random_pool_keywords,
@@ -136,7 +136,7 @@ mod buff_s10_4_layer_4_m3_t1 {
             json!([{ "type": "buffed", "instanceId": unit.id, "attack": 2, "health": 3 }])
         );
 
-        // A second buff adds up; the unit keeps its damage (health = max − damage).
+        // A second buff adds up; the unit keeps its damage.
         hit_unit(&mut b, &mut state, &unit.id, 4);
         let me = Some(live(&state, &unit.id));
         run(
@@ -175,12 +175,12 @@ mod buff_s10_4_layer_4_m3_t1 {
         );
         assert_eq!(view(&state, &unit.id).attack, 6);
 
-        // Spikey Pillow's aura: your units have −2 attack, after the buff.
+        // Spikey Pillow's aura: your units have −2 attack.
         put_at(&mut state, &spikey_pillow.id, slot(P1, Row::Units, 2));
         assert_eq!(view(&state, &unit.id).attack, 4);
         assert_eq!(live(&state, &unit.id).buffs.attack, 3);
 
-        // §10.4: attack floors at 0 in the aura layer; the buff below stays on the instance.
+        // §10.4: attack floors at 0 in the aura layer; the buff itself stays.
         let weakling = put_at(&mut state, &zero_attack.id, slot(P1, Row::Units, 3)); // 0/8
         let me = Some(live(&state, &weakling.id));
         run(
@@ -510,14 +510,14 @@ mod r21_random_keywords_m3_t1 {
         }
         let shown = view(&state, &unit.id).keywords;
         for keyword in &live(&state, &unit.id).granted_keywords {
-            // R347: an Indestructible unit shows no Taunt, whichever came first.
+            // R347: an Indestructible unit shows no Taunt.
             if keyword.kind() == KeywordKind::Taunt && has_keyword(&shown, KeywordKind::Indestructible) {
                 continue;
             }
             assert!(has_keyword(&shown, keyword.kind()));
         }
 
-        // Same seed, same draws: the effect touches only ctx.rng (§9.3).
+        // Same seed, same draws, from ctx.rng alone (§9.3).
         let mut replay = game("random-kw");
         let same = put_at(&mut replay, &plain.id, slot(P1, Row::Units, 1));
         let mut replay_bench = Bench::new(&replay);
@@ -626,8 +626,8 @@ mod r21_random_keywords_m3_t1 {
         let unit = put_at(&mut state, &indestructible.id, slot(P1, Row::Units, 1));
         let mut b = Bench::new(&state);
 
-        // Its printed Indestructible, no pool entry, still keeps Taunt out (R347); the roll is its own
-        // text's, as an Indestructible Unit is Immutable (R4353000), refusing another card's (R5113000).
+        // Its printed Indestructible still keeps Taunt out (R347); the roll is its own text's, as an
+        // Indestructible Unit is Immutable (R4353000), refusing another card's (R5113000).
         run(
             &mut b,
             &mut state,
@@ -674,7 +674,7 @@ mod r3778000_combat_keywords_follow_their_number {
     use crate::rules::fixtures::harness::{apply_now, both};
 
     /// R3778000: "Aura: Has {keywords} random combat keywords", 3 base and 6 Radiant; no arrival draw, so a
-    /// test draws the first list by hand.
+    /// test draws the first list.
     const AURA: &str = "bf-aura-keywords";
 
     fn aura() -> CardDef {
@@ -728,7 +728,7 @@ mod r3778000_combat_keywords_follow_their_number {
         )
     }
 
-    /// The arrival's top-up (`top_up_combat_keywords`) for the card's current number.
+    /// The arrival's top-up for the card's current number.
     fn top_up(b: &mut Bench, state: &mut GameState, id: &str) {
         let me = live(state, id);
         let count = number(state, id);
@@ -853,7 +853,7 @@ mod r3778000_combat_keywords_follow_their_number {
             apply_now(&mut state, upgrade(json_as(on(&id))));
             (state, id, first)
         };
-        // The Buff draws one row of its menu (B3.4 rule 3), the seed picking the Number's.
+        // The Buff draws one row of its menu (B3.4 rule 3); this seed picks the Number's.
         let seed = seed_where("bf-aura-buff", |seed| {
             let (state, id, _) = buffed(seed);
             number(&state, &id) == 4

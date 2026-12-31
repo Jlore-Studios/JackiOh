@@ -1,6 +1,6 @@
-//! §10.7's judge (R9991000): the practice AI's evaluation of a position for a seat and its search's next action,
-//! lent by `jackioh_cards::register_all()`. R9991001: what it decides inside an action is kept with the action
-//! (`Action.judged`, `recorded`), and a fold reads it back (`ask`).
+//! §10.7's judge (R9991000): the practice AI's evaluation of a position for a seat and its search's next
+//! action, lent by `jackioh_cards::register_all()`. R9991001: what it decides inside an action is kept with
+//! it (`Action.judged`), and a fold reads it back (`ask`).
 
 use std::sync::{Arc, OnceLock};
 
@@ -22,7 +22,7 @@ pub fn register_judge(judge: Judge) {
     let _ = JUDGE.set(judge);
 }
 
-/// Panics when no judge is registered: such a build would play other games than the rest.
+/// Panics when none is registered: such a build would play other games than the rest.
 fn judge() -> &'static Judge {
     JUDGE
         .get()
@@ -41,7 +41,7 @@ pub fn next_action(state: &GameState, seat: PlayerId) -> Option<ActionBody> {
     (judge().next_action)(&asked, seat)
 }
 
-/// R9991001: the verdicts of the action in flight, those its log gives and those it reached, in the order asked.
+/// R9991001: the verdicts of the action in flight, its log's and those it reached, in the order asked.
 #[derive(Clone, Debug, Default)]
 pub struct JudgeTape {
     open: bool,
@@ -78,8 +78,8 @@ impl JudgeTape {
     }
 }
 
-/// R9991001: a verdict of the action in flight: the one its log gives next, when `read` can read it, else what
-/// `work` reaches, kept as `write` writes it.
+/// R9991001: a verdict of the action in flight: the log's next, when `read` can read it, else what `work`
+/// reaches, kept as `write` writes it.
 pub(crate) fn ask<T>(
     state: &mut GameState,
     read: impl FnOnce(&JudgeVerdict) -> Option<T>,
@@ -118,7 +118,7 @@ pub fn ask_cards(state: &mut GameState, work: impl FnOnce(&GameState) -> Vec<Str
     )
 }
 
-/// R9991001: `action` as a log keeps it: with the verdicts reducing it to `after` reached.
+/// R9991001: `action` as a log keeps it, with the verdicts reached reducing it to `after`.
 pub fn recorded(mut action: Action, after: &GameState) -> Action {
     action.judged = after.judged.reached.clone();
     action

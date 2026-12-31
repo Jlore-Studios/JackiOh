@@ -338,7 +338,7 @@ pub(crate) fn apply_action(sink: &mut EngineSink<'_>, action: &Action) -> Result
         }
         // R4410000: kept so an older client's or log's action reads; always refused.
         ActionBody::MarketSell { .. } => Err(EngineError::new(crate::marketplace::NOTHING_SELLS)),
-        // R8352001 (R82).
+        // R8352001: a puzzle game keeps R82's automatic turn end off for both seats.
         ActionBody::SetAutoEndTurn { .. } if crate::puzzle::is_puzzle(sink.state) => {
             Err(EngineError::new("a puzzle game keeps the automatic turn end off"))
         }
@@ -430,7 +430,7 @@ fn random_answer(sink: &mut EngineSink<'_>, who: PlayerId) -> Option<ActionBody>
     answers.get(index.max(0) as usize).cloned()
 }
 
-/// R5710000.
+/// R5710000: draws each off-turn prompt's answer once an action settles.
 pub(crate) fn answer_off_turn(sink: &mut EngineSink<'_>) {
     #[cfg(feature = "testkit")]
     if crate::testkit::seams::off_turn_held() {
@@ -875,7 +875,7 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
 
     let action_type = action.action_type();
 
-    // §9.3, R79.
+    // A prompt blocks all but its answer and game-ending actions (§9.3, R79).
     if let Some(pending) = &state.pending {
         let allowed = PROMPT_OPEN_ACTION_TYPES.contains(&action_type);
         if !allowed {

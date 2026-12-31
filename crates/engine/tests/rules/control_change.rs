@@ -1,7 +1,8 @@
-//! R171 and R172 at the verb level (SPEC §4.1, §11; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md behaviors 7, 8 and
-//! 10 to 14). A change of control on the field is an entry (this turn as `summonedTurn`, a fresh
-//! exertion) on every control-changing path, no other. R172: a stolen unit dies as its controller's.
-//! Random boards: `control_change_property.rs`.
+//! R171 and R172 at the verb level (SPEC §4.1, §11;
+//! https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md
+//! behaviors 7, 8 and 10 to 14). Every change of control on the field, and nothing else, is an entry (this
+//! turn as `summonedTurn`, a fresh exertion). R172: a stolen unit dies as its controller's. Random boards:
+//! `control_change_property.rs`.
 
 use std::collections::BTreeSet;
 
@@ -14,7 +15,7 @@ use crate::rules::fixtures::catalog::{spell_def, token_def};
 use crate::rules::fixtures::combat::{charger, plain, rusher, stacker};
 use crate::rules::fixtures::harness::{act, events_of_type, live, new_game, put_at, run_effect, slot};
 
-/// A face-down backrow card: the board swap moves the backrow too (R73).
+/// Face-down in the backrow, which the board swap moves too (R73).
 fn trap() -> CardDef {
     spell_def(
         730,
@@ -27,7 +28,7 @@ fn token_id() -> String {
     token_def("rush", [Tag::Token]).id
 }
 
-/// R172: Reborn, plus a Death summoning for its controller, so "you" shows.
+/// R172: Reborn, plus a Death summoning for "you", so its controller shows.
 fn reborner() -> CardDef {
     json_as(json!({
         "id": "cc-reborner",
@@ -51,7 +52,7 @@ fn reborner_script() -> Script {
     }
 }
 
-/// p1's main phase, mulligans done, empty board, fixtures registered.
+/// p1's main phase, empty board, fixtures registered.
 fn playing(seed: &str) -> GameState {
     let fresh = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -325,7 +326,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
             assert_eq!(now.summoned_turn, Some(turn), "{}", card.id);
             assert_eq!(now.exertion, FRESH, "{}", card.id);
         }
-        // The pile crossed whole, top on top (§3.2); the dormant card marked too.
+        // The pile crossed whole, top on top (§3.2), the dormant card too.
         assert_eq!(card_id_at(&state, slot(P2, Row::Units, 2)), Some(top.id.clone()));
         assert_eq!(live(&state, &beneath).controller, P2);
     }
@@ -352,7 +353,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
             P1,
         );
 
-        // p1's received unit entered this turn: sick, Rush and Charge apply.
+        // p1's received unit entered this turn: Rush and Charge apply.
         assert!(attack_targets(&state, &live(&state, &their_plain)).is_empty());
         assert!(offered_attacks(&state, &live(&state, &their_charge)).contains(&"hero-p2".to_string()));
         assert!(!offered_attacks(&state, &live(&state, &their_rush)).contains(&"hero-p2".to_string()));
@@ -408,7 +409,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         assert_eq!(inbound.controller, P1);
         assert!(attack_targets(&state, &inbound).is_empty());
 
-        // Along its side a card entered nothing: the ready one attacks, the spent not.
+        // Along its side a card entered nothing: only the ready one attacks.
         let along_ready = live(&state, &along_ready);
         assert_eq!(along_ready.summoned_turn, Some(turn - 1));
         assert_eq!(along_ready.exertion, FRESH);
@@ -434,7 +435,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
      {
         let mut state = playing("cc-rotate-radiant");
         let turn = state.turn;
-        // Rotate right from p1: p1 lane 5 bounces, not crosses (R14); p2 lane 1 crosses as on base.
+        // Rotate right from p1: p1 lane 5 bounces instead (R14); p2 lane 1 crosses as on base.
         let along = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         let along = exhausted(&mut state, along, turn - 1);
         let their_along = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
@@ -562,7 +563,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         let other = put_at(&mut state, &plain.id, slot(P2, Row::Units, 5));
         ready(&mut state, other, turn - 1);
 
-        // p1 active, the inactive player steals: it enters p2's side on turn T.
+        // The inactive player steals: it enters p2's side on turn T.
         run_effect(&mut state, steal(json_as(json!({ "instanceId": victim.id }))), P2);
         let now = live(&state, &victim);
         assert_eq!(now.controller, P2);
@@ -613,7 +614,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
             json!([{ "type": "attackDeclared", "attackerId": victim.id, "targetId": target.id, "forced": true }])
         );
         let victim = live(&state, &victim);
-        // R7167000: sick on its new side, it still attacked, and that spent its attack.
+        // R7167000: sick on its new side, it still attacked and spent its attack.
         assert_eq!(
             victim.exertion,
             Exertion {

@@ -660,7 +660,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         );
     }
 
-    /// `fruit_a`'s Legacy card, naming it (`snapshotOf`) if `marked`, as v0.5.5–v0.5.7 did, not the build.
+    /// `fruit_a`'s Legacy card, naming it (`snapshotOf`) if `marked`, as v0.5.5–v0.5.7 did.
     fn legacy_of_fruit_a(marked: bool) -> CardDef {
         let mut legacy = def(
             "fruit-a-legacy",
@@ -696,8 +696,8 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         mode_options(&state)
     }
 
-    /// R2511001: a Legacy card is its own card beside its Core card, so an offer may show both: four in the
-    /// pool, three offered, both on some seeds.
+    /// R2511001: a Legacy card is its own card, so an offer may show it and its Core card: four in the pool,
+    /// three offered, both on some seeds.
     #[test]
     fn r2511001_one_discover_may_offer_a_core_card_and_its_legacy_card_both() {
         let legacy = legacy_of_fruit_a(false);
@@ -714,7 +714,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
     }
 
     /// R2204001, kept for replays by R2511001: under a catalog naming a snapshot's Core card (`snapshotOf`,
-    /// v0.5.5 to v0.5.7, R767000), an offer shows at most one of the pair, the shuffle passing the other.
+    /// v0.5.5 to v0.5.7, R767000), an offer shows at most one of the pair.
     #[test]
     fn r2204001_r2511001_under_a_catalog_that_pairs_them_one_discover_never_offers_both() {
         let snapshot = legacy_of_fruit_a(true);
@@ -807,7 +807,7 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         assert!(state.pending.is_none());
         assert_eq!(fizzle, Vec::<GameEvent>::new());
 
-        // No query: whole catalog; no instance running: nothing for §5.1 to exclude (the card's own index).
+        // No query: whole catalog; no instance running: nothing for §5.1 to exclude.
         clear_prompt(&mut state);
         run(
             &mut state,

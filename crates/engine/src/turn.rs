@@ -875,8 +875,8 @@ fn end_of_turn_hand_settle(sink: &mut EngineSink, player: PlayerId) {
 }
 
 fn end_of_turn_next(sink: &mut EngineSink, player: PlayerId) {
-    // R8352001: a puzzle game stops here, after every end-of-turn step; it reads no turn cap and takes no
-    // owed extra turn.
+    // R8352001: a puzzle game stops here, past every end-of-turn step and before the next start of turn; it
+    // reads no turn cap and takes no owed extra turn.
     if crate::puzzle::is_puzzle(sink.state) {
         if crate::puzzle::stops_after_turn_of(sink.state, player) {
             end_game(sink, Winner::Draw, GameOverReason::PuzzleSubmitted);

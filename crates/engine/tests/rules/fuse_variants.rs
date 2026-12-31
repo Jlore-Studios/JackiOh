@@ -63,7 +63,7 @@ fn fused_events(events: &Value) -> Vec<Value> {
         .unwrap_or_default()
 }
 
-/// A phantom ingredient: a definition in no pile (R86), as `fuseCards` makes one.
+/// An ingredient in no pile (R86), as `fuseCards` makes one.
 fn phantom(state: &mut GameState, def_id: &str) -> CardInstance {
     new_instance(state, def_id, P1, Zone::Gone { player: P1 })
 }
@@ -163,7 +163,7 @@ mod r468_a_fused_id_is_bounded_past_fused_id_cap_it_is_a_digest_of_the_ingredien
             2_i32.pow(fusions + 1)
         );
         // One more fusion names the digest in parentheses; the kept card is the last ingredient, as R77's
-        // target is (#85).
+        // target (#85).
         let ingredient = phantom(&mut state, &slime.id);
         let target = live(&state, &kept.id);
         fuse_in(
@@ -926,7 +926,7 @@ mod r1087_a_fused_animated_keyword_applies_at_once {
             "the fusion",
         );
 
-        // The fusion moves nothing; the keeper, with stats, now has plain Animated and animates at the state
+        // The fusion moves nothing; the keeper, with stats and now plain Animated, animates at the state
         // check (R2280001, #2280).
         assert!(!is_animated(&game.state, &kept));
         assert!(animated_events(&sink.events).is_empty());

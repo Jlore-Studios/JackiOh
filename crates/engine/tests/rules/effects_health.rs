@@ -1,5 +1,5 @@
-//! B5 E7 set health (`effects/health.rs`, Classic #29) and E8 heal into damage: the this-turn modifier
-//! `replacements.rs` leaves after converting a heal, and what a heal meets under it.
+//! B5 E7 set health (Classic #29) and E8 heal into damage: the this-turn modifier `replacements.rs` leaves
+//! after converting a heal, and what a heal meets under it.
 
 use jackioh_engine::effects::{heal, set_health};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -10,7 +10,7 @@ use crate::rules::fixtures::damage_combat::{
 };
 use crate::rules::fixtures::harness::{Bench, events_of_type, in_hand, put_at, slot};
 
-/// The effects applied with `self_id`'s card, as it stands, as `self`.
+/// Applies the effects with `self_id`'s card as `self`.
 fn apply(bench: &mut Bench, state: &mut GameState, effects: &[Effect], self_id: Option<&str>) {
     let self_: Option<CardInstance> = self_id.map(|id| {
         find_instance(&*state, id)
@@ -49,7 +49,7 @@ mod e7_set_health {
             );
             assert_eq!(ctx.state.players[P2].hero.health, 13);
             assert_eq!(ctx.state.players[P1].hero.health, 13);
-            // Down to 0 is no hit either: a Final Gambit has nothing to answer.
+            // Down to 0 is no hit either: Final Gambit has nothing to answer.
             apply_effects(
                 &[set_health(json_as(
                     json!({ "to": { "of": "selfHero" }, "value": 0 }),
@@ -119,7 +119,7 @@ mod e7_set_health {
 mod e8_convert_healing {
     use super::*;
 
-    /// The rest-of-turn modifier a converting replacement leaves (`replacements::healing_replaced`).
+    /// The rest-of-turn modifier a converting replacement leaves.
     fn convert_heals(sink: &mut Bench, state: &mut GameState, converter: &CardInstance) {
         let turn = state.turn;
         add_modifier(
@@ -210,9 +210,9 @@ mod e8_convert_healing {
     }
 }
 
-/// R7346000: a heal a Spell's effect list makes, which a face-down Blood Moon fires on and turns into
-/// Pierce damage, is the Trap's hit in the fuzz monitor's run record, not the Spell's, so I21 (§6.1, R4453000)
-/// lets it reach a Unit Immune to Spells.
+/// R7346000: when a face-down Blood Moon turns a Spell's heal into Pierce damage, the fuzz monitor's run
+/// record holds the hit as the Trap's, not the Spell's, so I21 (§6.1, R4453000) lets it reach a Unit Immune
+/// to Spells.
 mod r7346000 {
     use super::*;
     use crate::rules::fixtures::damage_combat::pile_on;

@@ -2,6 +2,6 @@
 import type { ZoneRef } from "./ZoneRef";
 
 /**
- * R7770011: a bulwark as both seats see it: its anchor, the turn ends left and the zones it covers.
+ * R7770011: as both seats see it.
  */
 export type BulwarkView = { anchorId: string, turnsLeft: number, zones: Array<ZoneRef>, };

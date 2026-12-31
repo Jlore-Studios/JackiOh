@@ -1,5 +1,5 @@
 //! Win effects (§2.5, ME-WIN, R848–R850), vote out and flight (R1843000–R1843002; Meditative #8, #20,
-//! Stinkyscape #18.1–#18.3, #148.1). Each records; `win_conditions::win_check` ends the game.
+//! Stinkyscape #18.1–#18.3, #148.1). Each records; `win_check` ends the game.
 
 use serde::{Deserialize, Serialize};
 
@@ -18,8 +18,8 @@ pub struct WinGameArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R1870000 (Stinkyscape #4 Olivian Expanse): `true` under this `memory` key wins as the card is played or
-/// cast (R70, §10.5 step 4); that instance only, gone with its memory (R215).
+/// R1870000 (Stinkyscape #4 Olivian Expanse): `true` under this `memory` key wins as that instance is played
+/// or cast (R70, §10.5 step 4), gone with its memory (R215).
 pub const WIN_ON_PLAY_KEY: &str = "winOnPlay";
 
 /// R7053001: the card whose script `ctx` runs (R5696000, R127, R1850000).
@@ -42,7 +42,7 @@ pub fn win_game(args: WinGameArgs) -> Effect {
     })
 }
 
-/// R850, R7053001: `player` wins at the closing state check, the first such claim naming `ctx`'s card.
+/// R850, R7053001: `player` wins at the closing state check; the first such claim names `ctx`'s card.
 fn claim_won_by_effect(ctx: &mut EffectContext<'_>, player: PlayerId) {
     let fresh = ctx.sink.state.players[player].won_by_effect != Some(true);
     ctx.sink.state.players[player].won_by_effect = Some(true);
@@ -62,8 +62,8 @@ pub struct LoseGameArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R5865305 (VG #82 DC Glitch's ban): the player loses, their opponent winning as `winGame` makes them (R850),
-/// naming the card (R7053001).
+/// R5865305 (VG #82 DC Glitch's ban): the player loses, their opponent winning as by `winGame` (R850), naming
+/// the card (R7053001).
 pub fn lose_game(args: LoseGameArgs) -> Effect {
     Effect::new("loseGame", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -111,7 +111,7 @@ pub struct VoteOutArgs {
 }
 
 /// R1843000: vote the player out; each definition counts once a turn per player, and `VOTE_TALLY_SIZE` votes
-/// remove them, a loss (R1843001).
+/// make them lose (R1843001).
 pub fn vote_out(args: VoteOutArgs) -> Effect {
     Effect::new("voteOut", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -134,13 +134,12 @@ pub struct FleeArgs {
     /// Who flees; default the controller.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// Default a draw (`fled`); Edge of the Universe's Radiant passes a choice (R1843003).
+    /// Default a draw (`fled`); Edge of the Universe's Radiant asks (R1843003).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opponent: Option<FleeOpponent>,
 }
 
-/// R1843002: escape and win, the other drawing or losing (`opponent`), at the closing state check (R59,
-/// R850).
+/// R1843002: escape and win, the other drawing or losing, at the closing state check (R59, R850).
 pub fn flee(args: FleeArgs) -> Effect {
     Effect::new("flee", move |ctx| {
         if ctx.sink.state.result.is_some() {

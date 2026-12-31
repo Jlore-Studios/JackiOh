@@ -1,5 +1,5 @@
-//! Test-only cards for #783's keywords Ranged, Flying, Cloaked, Crater and Flashback (R783000–R783013), apart
-//! from the catalog's. Ids `kw-` from 7830 (BUILD §0).
+//! Test-only cards for #783's keywords Ranged, Flying, Cloaked, Crater and Flashback (R783000–R783013). Ids
+//! `kw-` from 7830 (BUILD §0).
 
 use std::sync::LazyLock;
 
@@ -26,7 +26,7 @@ fn def(index: u32, name: &str, type_: &str, cost: i32, keywords: Value) -> CardD
     }))
 }
 
-/// A Unit, both faces printing `keywords`, Radiant doubling the stats.
+/// A Unit with `keywords` on both faces, Radiant doubling the stats.
 fn unit(index: u32, name: &str, cost: i32, attack: i32, health: i32, keywords: Value) -> CardDef {
     let faces = json!({
         "base": { "attack": attack, "health": health, "keywords": keywords, "text": name },
@@ -160,7 +160,7 @@ pub fn cloak_units() -> CardDef {
     def(7844, "cloak-units", "Field Spell", 1, json!([]))
 }
 
-/// Echo the Radiant `cloak_spells` adds to a Spell its controller reveals.
+/// The Echo a Radiant `cloak_spells` gives a revealed Spell.
 pub const REVEAL_ECHO: i32 = 1;
 
 /// Meditative #99 Paranoia: "Aura: The Spells in your hand have Cloaked."; Radiant adds "Spells you reveal
@@ -222,7 +222,7 @@ pub fn crater_trap() -> CardDef {
     def(7853, "crater-trap", "Trap", 1, json!([{ "kind": "Crater" }]))
 }
 
-/// Fires as it replaces (§5.1), Blood Moon's shape: an enemy heal becomes Pierce damage.
+/// Fires as it replaces (§5.1), like Blood Moon: an enemy heal becomes Pierce damage.
 pub fn crater_moon() -> CardDef {
     def(7867, "crater-moon", "Trap", 1, json!([{ "kind": "Crater" }]))
 }
@@ -232,7 +232,7 @@ pub fn summon_crater() -> CardDef {
     def(7854, "summon-crater", "Spell", 1, json!([]))
 }
 
-/// R4327000: summons a mourner, a token and a plain unit given Cloaked, each set face-down.
+/// R4327000: summons a mourner, a token and a plain Cloaked unit, each face-down.
 pub fn summon_set() -> CardDef {
     def(7876, "summon-set", "Spell", 1, json!([]))
 }
@@ -309,19 +309,18 @@ pub fn flashback_unit() -> CardDef {
     unit(7861, "flashback-unit", 2, 2, 2, json!([{ "kind": "Flashback" }]))
 }
 
-/// "You may play cards from your graveyard" (Classic #28 Second Wind).
+/// Classic #28 Second Wind: "You may play cards from your graveyard".
 pub fn second_wind() -> CardDef {
     unit(7862, "second-wind", 1, 1, 3, json!([]))
 }
 
-/// "You may play cards from your graveyard that cost (3) or more" (Radiant Second Wind), above the Flashback
-/// cards' (2).
+/// Radiant Second Wind: "… that cost (3) or more", above the Flashback cards' (2).
 pub fn picky_wind() -> CardDef {
     unit(7865, "picky-wind", 1, 1, 3, json!([]))
 }
 
-/// "You may play Units from your graveyard, paid with this card's Plague Counters" (Classic #74 Corpse
-/// Plantation).
+/// Classic #74 Corpse Plantation: "You may play Units from your graveyard, paid with this card's Plague
+/// Counters".
 pub fn plague_field() -> CardDef {
     def(7866, "plague-field", "Field Spell", 1, json!([]))
 }
@@ -831,14 +830,13 @@ pub static KW_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|
     table
 });
 
-/// p1's turn-3 main phase, 4 mana a side (`prompt_harness::board`), these cards registered.
+/// p1's turn-3 main phase, 4 mana a side, these cards registered.
 pub fn board_783(seed: &str) -> GameState {
     let state = board(seed);
     register_keywords_783();
     state
 }
 
-/// Merges these cards into the test's registered catalog and scripts.
 pub fn register_keywords_783() {
     let mut defs = registered_catalog().clone();
     for entry in KW_DEFS.iter() {

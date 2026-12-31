@@ -1976,7 +1976,7 @@ pub struct PlayerView {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub slashed_lane: Option<i32>,
     /// R3777001: the unreadable cards the viewer's actions name as declared targets, for a client to light;
-    /// ids are `legalActions`' own (R177). Only the viewer's own (CLAUDE.md rule 7).
+    /// ids are `legalActions`' own (R177) or a premove's (R10370006). Only the viewer's own (CLAUDE.md rule 7).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hidden_targets: Option<Vec<HiddenTargetView>>,

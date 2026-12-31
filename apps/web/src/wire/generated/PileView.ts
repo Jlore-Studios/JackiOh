@@ -10,7 +10,7 @@ export type PileView = {
  */
 id: string, kind: PileKind, defId: string, left: number, 
 /**
- * What a copy costs the viewer now, their discount taken off: mana, or Prophet at a `prophet` pile.
+ * What a copy costs the viewer now, discounted: mana, or Prophet at a `prophet` pile.
  */
 price: number, radiantPrice: number, 
 /**

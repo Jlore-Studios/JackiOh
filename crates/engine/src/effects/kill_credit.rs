@@ -12,11 +12,11 @@ use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, find_instance_mut};
 use crate::wire::{GameEvent, ZoneName};
 
-/// `with_kill_credit`'s `pairs` (victim, paired unit), read before `during`.
+/// The (victim, paired unit) pairs, read before `during`.
 pub type KillCreditPairs =
     Arc<dyn Fn(&mut EffectContext<'_>, &CardInstance) -> Vec<KillCredit> + Send + Sync>;
 
-/// `with_kill_credit`'s `then`, per pair whose victim `during` destroyed.
+/// Called per pair whose victim `during` destroyed.
 pub type KillCreditThen = Arc<dyn Fn(&KillCredit) -> Vec<Effect> + Send + Sync>;
 
 /// `with_kill_credit`'s arguments: callbacks, so built in Rust.

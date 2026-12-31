@@ -8,6 +8,6 @@ export type PromptOption = { key: string, label: string, selection: Selection,
  */
 cost?: number, 
 /**
- * The option shows a Radiant face (of its card or the definition offered). Only ever `Some(true)`.
+ * The option shows a Radiant face. Only `Some(true)`.
  */
 radiant?: true, };

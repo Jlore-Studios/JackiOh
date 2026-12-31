@@ -1,5 +1,5 @@
 //! Test-only defs for `subsystems/call_to_chaos_plus.rs` (C+ #73's table, R423). The engine never imports
-//! `crates/cards`, so each pool gets stand-ins under the real cards' tags, sets and indices.
+//! `crates/cards`, so each pool gets stand-ins under the real tags, sets and indices.
 
 #![expect(
     non_upper_case_globals,
@@ -68,8 +68,8 @@ pub static fruit: LazyLock<CardDef> = LazyLock::new(|| {
         json!({ "id": "fx-cp-fruit", "name": "Fixture Fruit", "set": "Classic+", "tags": ["Fruit"] }),
     )
 });
-/// The five Grapes: a Fruit pool takes only these Fruit tokens (R382, `GRAPE_ODDS`), and a pick rerolls on
-/// `GRAPE_ODDS`, which may name any.
+/// A Fruit pool takes only these Fruit tokens (R382, `GRAPE_ODDS`), and a pick rerolls on `GRAPE_ODDS`, which
+/// may name any.
 pub static grapes: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
     GRAPE_ODDS
         .iter()

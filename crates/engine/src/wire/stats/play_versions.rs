@@ -1592,7 +1592,7 @@ mod tests {
         assert_eq!(table.decisiveness, DECISIVENESS_PRIOR_CENTER);
     }
 
-    // R5036000, R4552002.
+    // R5036000, R4552002: the Dormant Starship reads its Created copies' turns.
     #[test]
     fn r5036000_a_card_only_a_rule_makes_reads_its_created_copies_turns() {
         let starship = version(DORMANT_STARSHIP_DEF_ID, &["v1"], true);

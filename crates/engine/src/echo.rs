@@ -1,9 +1,8 @@
 //! Echo (SPEC §6.3, §10.5 step 6, R30's Twinspell lifetime; BUILD M3-T2, R30, R70, R113): what a resolution
-//! owes, where repeats wait, where the card lands.
-//!
-//! Repeats are state: one `EchoItem` per instance on `state.echoQueue` (§10.1), taken one at a time, so a
-//! prompt inside one repeat pauses the rest (§9.3, R113). R169's badge reads the grant; a cast shares the
-//! pipeline (R70); `play_steps.rs` asks a repeat's fresh prompts (§10.6, R81).
+//! owes, where repeats wait, where the card lands. Repeats are state: one `EchoItem` per instance on
+//! `state.echoQueue` (§10.1), taken one at a time, so a prompt inside one pauses the rest (§9.3, R113).
+//! R169's badge reads the grant; a cast shares the pipeline (R70); `play_steps.rs` asks a repeat's fresh
+//! prompts (§10.6, R81).
 
 use indexmap::IndexSet;
 use serde_json::Value;
@@ -22,7 +21,6 @@ use crate::tuning::tuned_count;
 use crate::wire::{CardType, GameEvent, PlayerId, Selection, Zone};
 use crate::zones::{MoveToZoneOptions, OffFieldZone, exile_to_pile, move_to_zone, report_graveyard_landing};
 
-/// A copy of the card, for a by-value call while the state is borrowed mutably.
 fn snapshot(state: &GameState, instance_id: &str) -> Option<CardInstance> {
     find_instance(state, instance_id).cloned()
 }
@@ -37,13 +35,12 @@ fn echo_entry(state: &GameState, instance_id: &str) -> Option<usize> {
         .position(|item| item.instance_id == instance_id)
 }
 
-/// How many repeats this instance is still owed.
 pub fn echo_repeats_owed(state: &GameState, instance_id: &str) -> i32 {
     let remaining = echo_entry(state, instance_id).map_or(0, |at| state.echo_queue[at].remaining);
     0.max(remaining)
 }
 
-/// Add repeats to this instance's entry, creating it if needed; ids from `nextId`/`nextSeq` keep replays
+/// Add repeats to this instance's entry, created if needed; ids from `nextId`/`nextSeq` keep replays
 /// identical (R68).
 pub fn add_echo_repeats(
     sink: &mut EngineSink<'_>,
@@ -88,7 +85,7 @@ pub fn take_echo_repeat(state: &mut GameState, instance_id: &str) -> bool {
     true
 }
 
-/// Forget this instance's repeats: it is gone, and the entry would otherwise wait for ever.
+/// Forget a gone instance's repeats, which would otherwise wait for ever.
 pub fn drop_echo_repeats(state: &mut GameState, instance_id: &str) {
     state.echo_queue.retain(|item| item.instance_id != instance_id);
 }
@@ -117,9 +114,9 @@ pub fn printed_echo(card: &CardInstance, state: &GameState) -> i32 {
     own + copied_echo(state, card)
 }
 
-/// One rider's Echo now. A permanent's rider (`sourceId`) grants only while that permanent is on its player's
-/// field, at its face's current number (§5.1, R209, §5.2); a sourceless one (#79's Activate, R3044000) grants
-/// its `amount`.
+/// One rider's Echo now. A permanent's rider (`sourceId`) grants only while it is on its player's field, at
+/// its face's current number (§5.1, R209, §5.2); a sourceless one (#79's Activate, R3044000) grants its
+/// `amount`.
 pub fn echo_grant_of(state: &GameState, player: PlayerId, modifier: &PlayerModifier) -> i32 {
     let ModifierKind::EchoNextSpell { amount, source_id } = &modifier.kind else {
         return 0;
@@ -142,8 +139,8 @@ pub fn echo_grant_of(state: &GameState, player: PlayerId, modifier: &PlayerModif
     )
 }
 
-/// R30, R209: the Echo `player`'s next Spell would take from the one-shot grants waiting now, one per source:
-/// what `granted_echo` grants, read without spending (R5865456: #54's Radiant Note).
+/// R30, R209: the Echo `player`'s next Spell would take from the one-shot grants, one per source:
+/// `granted_echo`, read without spending (R5865456: #54's Radiant Note).
 pub fn pending_echo_grant(state: &GameState, player: PlayerId) -> i32 {
     let mut sources: IndexSet<&str> = IndexSet::new();
     let mut total = 0;
@@ -165,10 +162,8 @@ pub fn pending_echo_grant(state: &GameState, player: PlayerId) -> i32 {
 }
 
 /// R30: Twinspell's grant goes to the next Spell (a cast one too, R70; a permanent leaves it armed), spent as
-/// it applies; the Field Spell then goes to the GY.
-///
-/// R209: every rider a permanent owns is spent but only the first counts, so a Twinspell that left and came
-/// back still echoes once.
+/// it applies; the Field Spell then goes to the GY. R209: all of a permanent's riders are spent but only the
+/// first counts, so a Twinspell that left and came back still echoes once.
 pub fn granted_echo(sink: &mut EngineSink<'_>, player: PlayerId, card: &CardInstance) -> i32 {
     if card_type_of(sink.state, card) != CardType::Spell {
         return 0;
@@ -242,8 +237,8 @@ pub fn aura_echo(state: &GameState, player: PlayerId, card: &CardInstance) -> i3
     total
 }
 
-/// Queue this resolution's repeats (printed, R30's grant, R3556001's aura) and return them. Once per
-/// resolution, at §10.5 step 4 (R178's `echoQueued`), since it *consumes* the grant.
+/// Queue and return this resolution's repeats (printed, R30's grant, R3556001's aura). Once per resolution,
+/// at §10.5 step 4 (R178's `echoQueued`), since it *consumes* the grant.
 pub fn queue_echo_repeats(sink: &mut EngineSink<'_>, card: &CardInstance, player: PlayerId) -> i32 {
     let printed = printed_echo(card, sink.state);
     let granted = granted_echo(sink, player, card);
@@ -257,11 +252,11 @@ pub fn queue_echo_repeats(sink: &mut EngineSink<'_>, card: &CardInstance, player
 
 // Where the card lands afterwards, and saying so (§10.5 step 7, R17)
 
-/// R178: the mark of a resolving Spell's own "exile this" (#39, …), kept in its JSON `memory` (§10.1): it
-/// stays resolving through step 6's repeats (§6.2) until §10.5 step 7 exiles it and clears the mark.
+/// R178: marks a resolving Spell's own "exile this" (#39, …) in its JSON `memory` (§10.1): it stays resolving
+/// through step 6's repeats (§6.2) until §10.5 step 7 exiles it and clears the mark.
 pub const EXILE_ON_LANDING: &str = "@exileOnLanding";
 
-/// R178: send this resolving Spell to exile when §10.5 step 7 lands it, rather than now.
+/// R178: exile this resolving Spell when §10.5 step 7 lands it, not now.
 pub fn exile_on_landing(card: &mut CardInstance) {
     card.memory
         .insert(EXILE_ON_LANDING.to_string(), Value::Bool(true));
@@ -272,28 +267,28 @@ pub fn exile_on_landing(card: &mut CardInstance) {
 pub struct ResolvedCard {
     pub instance_id: String,
     pub def_id: String,
-    /// The player who played or cast it, which `cardResolved` reports.
+    /// Who played or cast it, as `cardResolved` reports.
     pub player: PlayerId,
-    /// Mana charged, as `cardPlayed` reports it (R65's X and embiggen; 0 for a cast, R70). R89: answers read
-    /// it here, as the instance may reset between steps 4 and 7 (#60's R56).
+    /// Mana charged, as `cardPlayed` reports it (R65's X and embiggen; 0 for a cast, R70). R89: read here, as
+    /// the instance may reset between steps 4 and 7 (#60's R56).
     pub cost_paid: i32,
     /// The face played (after §10.5 step 3's hook), for a card gone by step 7 (R34, R57).
     pub radiant: bool,
     /// R174, R61: the field's departures once §10.5 step 4 placed a permanent; a unit back through Reborn is
     /// a new stay (R83).
     pub placed_from: Option<u32>,
-    /// R119: the permanents that arrived on the field while the play resolved, which do not answer it.
+    /// R119: permanents that arrived while the play resolved, which do not answer it.
     pub arrived_during: Option<Vec<String>>,
     /// R1180005: the enemies the Spell targeted, in order.
     pub targeted: Vec<Selection>,
-    /// R2179002: the card was cast on draw, a cast that is no play, which `cardResolved` reports.
+    /// R2179002: cast on draw, which is no play, as `cardResolved` reports.
     pub on_draw: bool,
 }
 
 // §10.5 step 7 (R70): land the card only after the script and every repeat, then `cardResolved` once (R17;
 // R61: after a played permanent's Cry).
 
-/// R61, R174: whether the card the play put on the field is still in play, on that same stay.
+/// R61, R174: whether the card the play put on the field is still on that same stay.
 fn still_in_play(sink: &EngineSink<'_>, resolved: &ResolvedCard) -> bool {
     let Some(card) = find_instance(sink.state, &resolved.instance_id) else {
         return false;
@@ -320,7 +315,7 @@ pub fn land_after_resolution(sink: &mut EngineSink<'_>, resolved: &ResolvedCard)
         && resolving
     {
         if exiles {
-            // R178: the Spell's own "exile this", carried out at the step §10.5 gives it.
+            // R178: the Spell's own "exile this", at §10.5's step for it.
             if let Some(live) = find_instance_mut(sink.state, &card.id) {
                 live.memory.shift_remove(EXILE_ON_LANDING);
             }

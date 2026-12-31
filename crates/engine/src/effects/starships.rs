@@ -1,6 +1,5 @@
 //! Starships a card makes and launches (SPEC §6.3 Launch; R3539000–R3539004): S+ #80 No Turning Back, S+ #155
-//! The Far Vagabond and S+ #157 Phantom Shipyard; and the launched copies S++ #37 Splicing Matrix summons
-//! (R6216005).
+//! The Far Vagabond, S+ #157 Phantom Shipyard; and S++ #37 Splicing Matrix's launched copies (R6216005).
 
 use serde::{Deserialize, Serialize};
 
@@ -42,8 +41,7 @@ pub struct SummonStarshipsArgs {
     /// R3539000: each one's hand-launch price, on its memory; absent is `launch_cost`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub price: Option<i32>,
-    /// R8846001: how many of those summoned, the weakest first (R6216004), come on their blueprint's
-    /// `lighter` loadout.
+    /// R8846001: how many, the weakest first (R6216004), come on their blueprint's `lighter` loadout.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lighter: Option<i32>,
 }
@@ -96,8 +94,8 @@ fn summon_hull(
 }
 
 /// R3539001: `count` Dormant hulls holding their blueprints' pieces, each into `open_starship_zone`
-/// (R5380001), the rest dropped when zones run out. A shuffled round, so none repeats until all are out; no
-/// blueprint or zone draws nothing (R129). No Cry (R1).
+/// (R5380001) while zones last. A shuffled round, so none repeats until all are out; no blueprint or zone
+/// draws nothing (R129). No Cry (R1).
 pub fn summon_starships(args: SummonStarshipsArgs) -> Effect {
     Effect::new("summonStarships", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));

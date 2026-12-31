@@ -12,7 +12,6 @@ pub fn running_face<'a>(state: &'a GameState, instance: &CardInstance) -> &'a Ca
     if instance.radiant { &def.radiant } else { &def.base }
 }
 
-/// `running_face` by definition and face.
 pub fn running_face_of<'a>(state: &'a GameState, def_id: &str, radiant: bool) -> &'a CardFace {
     let def = def_of(Some(state), def_id);
     if radiant { &def.radiant } else { &def.base }

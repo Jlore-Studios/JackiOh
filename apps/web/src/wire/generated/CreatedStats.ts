@@ -2,6 +2,6 @@
 import type { Tally } from "./Tally";
 
 /**
- * R2089000: a Created card's figures over its makers once a game, by face at first use (R1147000).
+ * R2089000: a Created card's figures over its makers once a game, by first-use face (R1147000).
  */
 export type CreatedStats = { card: string, createdPlayed: Tally, createdNotPlayed: Tally, createdPlayedRadiant: Tally, createdPlayedNormal: Tally, };

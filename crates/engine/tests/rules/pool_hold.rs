@@ -1,12 +1,12 @@
-//! A lesson's random pools (SPEC §5.1, §9.10; R2201001): the handicap's `poolHold`. While either seat sets
-//! it, every random pool (weighted tables and the Marketplace too) leaves out Legendary and Mythic cards.
+//! A lesson's random pools (SPEC §5.1, §9.10; R2201001): while either seat's handicap sets `poolHold`, every
+//! random pool (weighted tables and the Marketplace too) leaves out Legendary and Mythic cards.
 //!
 //! The hold is a thread-local `reduce`, `reduce_unpiloted` and `begin_game` set for one call and put back
 //! (`catalog::with_pool_hold`), so games in turn on one thread, a nested step and a panic each read their
 //! own.
 //!
-//! Fixtures: `ph-` cost-9 Units and Spells of every rarity (the pools) and four cost-0 Spells drawing from
-//! them, one per verb.
+//! Fixtures: `ph-` cost-9 Units and Spells of every rarity (the pools) and a cost-0 Spell per verb drawing
+//! from them.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 

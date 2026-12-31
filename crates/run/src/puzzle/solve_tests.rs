@@ -34,6 +34,8 @@ const BACK_FROM_THE_GY: &str = "classic-044";
 const TRUE_CRAFT: &str = "meditative-017";
 /// Training Grounds #21, Flame Tongue Totem: "Aura: Adjacent Units have +{attack} Attack."
 const FLAME_TONGUE: &str = "traininggrounds-021";
+/// Vainglorious #26, Tyrant's Monocle: "Aura: Your Units have Crit +{crit}."
+const MONOCLE: &str = "vainglorious-026";
 
 fn puzzle(goal: Goal, position: serde_json::Value) -> Puzzle {
     jackioh_cards::register_all();
@@ -610,6 +612,46 @@ fn r8353001_adjacency_keeps_lanes_apart() {
     );
     assert_eq!(plain, 3 * 2 + 1, "lanes 2, 3 or 4, 5");
     assert_eq!(totem, 4 * 2 + 1, "lanes 2, 3, 4, 5");
+}
+
+#[test]
+fn r10481000_monocle_keeps_lanes_apart() {
+    // A spent plain unit in lane 1 and Monocle face-up in the backrow lane: its Crit aura never reaches
+    // the text scan, but Crit is lane-aware, so each of lanes 2, 3, 4 and 5 walks apart.
+    let report = solved(&puzzle(
+        Goal::Win,
+        json!({
+            "seed": "r10481000-monocle", "turn": 9, "active": "p1",
+            "p1": {
+                "hand": [VANILLA], "mana": 1,
+                "field": [{ "def": VANILLA, "lane": 1, "attacked": true }],
+                "backrow": [{ "def": MONOCLE, "faceUp": true, "lane": 1 }],
+            },
+            "p2": {},
+        }),
+    ));
+    assert_finished(&report);
+    assert_eq!(report.tree.end_states, 4 * 2 + 1, "{report:?}");
+}
+
+#[test]
+fn r10481000_given_unlucky_keeps_lanes_apart() {
+    // A spent plain unit in lane 1 carrying given Unlucky 1: its definition shows no lane word, but the
+    // standing-unit scan reads the granted keyword, so each of lanes 2, 3, 4 and 5 walks apart.
+    let report = solved(&puzzle(
+        Goal::Win,
+        json!({
+            "seed": "r10481000-unlucky", "turn": 9, "active": "p1",
+            "p1": {
+                "hand": [VANILLA], "mana": 1,
+                "field": [{ "def": VANILLA, "lane": 1, "attacked": true,
+                    "grantedKeywords": [{ "kind": "Unlucky", "n": 1 }] }],
+            },
+            "p2": {},
+        }),
+    ));
+    assert_finished(&report);
+    assert_eq!(report.tree.end_states, 4 * 2 + 1, "{report:?}");
 }
 
 #[test]

@@ -1,7 +1,7 @@
 //! Declared numbers (docs/classic-sets.md B3.4 rule 5, R386): `param(ctx, key)` in a script, the pure
 //! `paramValue` the view and `preview` hooks read, default steps and bounds, KY's Constant's set and later
 //! steps, fused ingredients each reading their own declaration (R102), a number tuned on one face only
-//! (Radiant R749, base R1431), and a card resolving with the number as it stands. Surface contract:
+//! (Radiant R749, base R1431), and a card resolving with the number as it stands. Contract:
 //! docs/v0.3.0/SURFACE.md §4.4.9.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -98,8 +98,8 @@ mod r386_b3_4_rule_5_declared_numbers {
      {
         let mut state = game();
         let card = one(in_hand(&mut state, &radiant_number.id, P1, 1));
-        // The base face prints no number: nothing moves one, KY's Constant lists none, and a recorded step
-        // leaves it 1.
+        // The base face prints no number: nothing moves one, KY's Constant lists none, a recorded step leaves
+        // it 1.
         assert!(steppable_params(&state, &live(&state, &card), TuneDirection::Upgrade).is_empty());
         assert!(steppable_params(&state, &live(&state, &card), TuneDirection::Degrade).is_empty());
         assert!(
@@ -136,8 +136,8 @@ mod r386_b3_4_rule_5_declared_numbers {
     fn r1431_a_number_tuned_on_base_reads_its_printed_value_on_the_radiant_face_whatever_its_steps_and_steps_on_the_base_face()
      {
         let mut state = game();
-        // The Radiant face prints no number: nothing moves one, KY's Constant lists none, and a recorded step
-        // or value leaves it 2.
+        // The Radiant face prints no number: nothing moves one, KY's Constant lists none, a recorded step or
+        // value leaves it 2.
         let shining = one(in_hand(&mut state, &base_number.id, P1, 1));
         live_mut(&mut state, &shining).radiant = true;
         assert!(!param_in_reach(
@@ -236,7 +236,7 @@ mod r386_b3_4_rule_5_declared_numbers {
             })
         );
         step_param(live_mut(&mut state, &card), "big", 1);
-        // The step reads off the face's printed number (8: 2), so one step from 3 is 5.
+        // The step follows the face's printed number (8: 2), so one step from 3 is 5.
         assert_eq!(value(&state, &card, "big"), 5);
     }
 
@@ -339,7 +339,7 @@ mod r386_b3_4_rule_5_declared_numbers {
         .expect("expected a fusion");
         let mut sink = sink_for(&mut state);
         let mut ctx = make_context(&mut sink, Some(&fused), HookOptions::default());
-        // Index 3 is past the three ingredients; ingredient 0, a catalog card, has none.
+        // Index 3 is past the three ingredients; ingredient 0 has none.
         ctx.data = part(&[3]);
         let past = panic_text(|| param(&ctx, "damage"));
         assert!(past.contains("no ingredient 3 on the part path 3"), "{past}");
@@ -512,8 +512,7 @@ mod r4334000_an_ingredient_fused_on_its_radiant_face_reads_its_numbers_there {
 mod r4382000_a_fold_under_a_carried_catalog_reads_an_undeclared_number_off_the_build {
     use super::*;
 
-    /// The carried catalog the test plants: the build's, minus the numbered spell's numbers, as from before
-    /// the card declared them.
+    /// The test's carried catalog: the build's, from before the numbered spell declared its numbers.
     const CARRIED: &str = "v-r4382000";
 
     #[test]
@@ -535,7 +534,7 @@ mod r4382000_a_fold_under_a_carried_catalog_reads_an_undeclared_number_off_the_b
                 "on the Radiant face, the build's Radiant number"
             );
             live_mut(&mut state, &card).radiant = false;
-            // A number no definition of the card declares still panics (R386).
+            // A number no definition declares still panics (R386).
             let text = panic_text(|| value(&state, &card, "noSuchNumber"));
             assert!(text.contains("declares no number"), "{text}");
         });

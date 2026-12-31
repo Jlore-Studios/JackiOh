@@ -342,6 +342,7 @@ pub const KY_FFT_DAMAGE: &[i32] = &[0, 0, 2, 3, 5, 7, 9, 11, 13, 16, 18, 20, 22,
 /// FvH #91: a larger X reads this row of `KY_FFT_DAMAGE`.
 pub const KY_FFT_MAX_POINTS: i32 = 16;
 
+// The table holds one row for each point count from 0 to the cap.
 const _: () = assert!(KY_FFT_DAMAGE.len() == KY_FFT_MAX_POINTS as usize + 1);
 
 /// FvH #91: clamped to the table like `fib`.
@@ -359,7 +360,7 @@ pub const FUSE_COST_CAP: i32 = 5;
 pub const EARLIER_CARD_COST_CAP: i32 = 4;
 /// R9157001: then the word its ingredients share ("Fused Felinor").
 pub const FUSED_NAME_PREFIX: &str = "Fused ";
-/// R9
+/// R9: replacements are drawn before the returned cards are shuffled back.
 pub const MULLIGAN_ORDER: &str = "draw-then-shuffle";
 /// §10.7: the random policy's, when other actions exist.
 pub const AI_END_TURN_PROBABILITY: f64 = 0.1;
@@ -529,7 +530,7 @@ pub const AI_TUTORIAL: Handicap = Handicap {
     hero_health: Some(20),
     hero_floor: None,
     pool_hold: None,
-    // R2533000.
+    // R2533000: Training Grounds cards only, no Legendary or Mythic.
     tutorial_cards_only: Some(true),
     // R2533001: of the set's vanilla units, as its human holds.
     deck_copies: Some(TUTORIAL_DECK_COPIES),
@@ -2870,10 +2871,15 @@ pub const JLARDS_DRAFT_PILES: usize =
     JLARDS_DRAFT_CHEAP_PILES + JLARDS_DRAFT_MIDDLING_PILES + JLARDS_DRAFT_DEAR_PILES;
 pub const JLARDS_CHEAP_COST_MAX: i32 = 2;
 pub const JLARDS_MIDDLING_COST_MAX: i32 = 4;
+/// How many draft piles are the mode's own cards at least; a card counts for each minimum it meets.
+pub const JLARDS_DRAFT_OWN_MIN: usize = 2;
 pub const JLARDS_DRAFT_PERMANENT_MIN: usize = 1;
 pub const JLARDS_DRAFT_UNIT_MIN: usize = 4;
 pub const JLARDS_DRAFT_SPELL_MIN: usize = 2;
 pub const JLARDS_PROPHET_PILES: usize = 2;
+/// Of the Prophet piles, so many cost up to `JLARDS_PROPHET_LOW_PRICE_MAX`; the rest cost more.
+pub const JLARDS_PROPHET_LOW_PILES: usize = 1;
+pub const JLARDS_PROPHET_LOW_PRICE_MAX: i32 = 5;
 
 /// R9023000: a longer list shows its count alone, to fit a small card face.
 pub const PREVIEW_NAMES_LIMIT: usize = 90;

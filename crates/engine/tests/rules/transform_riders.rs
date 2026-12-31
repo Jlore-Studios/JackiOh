@@ -1,7 +1,7 @@
 //! Transform riders and the hand-wide transform (docs/meditative-set.md, group B; MD-B10, R921): both
 //! transforms carry `costOverride` (hand or deck only) and `chinese`. With `scope` and `same: true`,
-//! `transform_random` turns each scope card, in place, into one shared definition every old card could take
-//! (R31, R671; Immutable hand cards too, R35), each rolling its own R673 Glitch. An empty scope draws nothing
+//! `transform_random` turns each scope card, in place, into one definition every old card could take (R31,
+//! R671; Immutable hand cards too, R35), each rolling its own R673 Glitch. An empty scope draws nothing
 //! (R129). `enters_hand` proves the `arrives` rider (R925).
 
 use jackioh_engine::config::{GLITCH_DEF_ID, GLITCH_ODDS_DENOMINATOR};
@@ -42,7 +42,7 @@ mod r921_transform_riders_md_b10 {
         );
         let hand = &state.players.p1.hand;
         assert_eq!(hand.len(), 3);
-        // One pool definition for the whole hand, the Immutable stoic replaced too.
+        // One definition for the whole hand, the Immutable stoic too.
         let defs: Vec<&str> = hand.iter().map(|card| card.def_id.as_str()).collect();
         assert!(defs.iter().all(|def| *def == defs[0]), "{defs:?}");
         assert!(defs[0] == plain.id || defs[0] == body.id);
@@ -122,8 +122,8 @@ mod r921_transform_riders_md_b10 {
         assert_eq!(new_card.chinese, Some(true));
     }
 
-    /// A catalog Glitch for `glitch_or_not` to name (glitch.rs's shape). At half the System plays that force
-    /// one, each replacement rolls on its own.
+    /// A catalog Glitch for `glitch_or_not` to name. At half the System plays that force one, each
+    /// replacement rolls on its own.
     fn glitch_def() -> CardDef {
         let mut card = serde_json::to_value(spell_def(
             9001,
@@ -164,7 +164,7 @@ mod r921_transform_riders_md_b10 {
 
     #[test]
     fn r921_each_held_replacement_rolls_glitch_on_its_own() {
-        // One shared draw, three Glitch rolls: in a mixed hand every non-Glitch is the shared definition.
+        // One shared draw, three Glitch rolls: every non-Glitch is the shared definition.
         let mut saw_glitch = false;
         let mut saw_shared = false;
         let mut saw_mixed = false;

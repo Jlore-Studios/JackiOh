@@ -34,8 +34,7 @@ fn full_row() -> Value {
     json!([GRUNT, GRUNT, GRUNT, GRUNT, GRUNT])
 }
 
-/// Apply `effect` for `controller`, no card running it, then §4.5's state check as a resolution settles;
-/// returns both's events.
+/// Apply `effect` for `controller`, no card running it, then §4.5's state check; returns both's events.
 fn settled(s: &mut Scenario, effect: Effect, controller: PlayerId) -> Vec<GameEvent> {
     let state = s.state_mut();
     let (mut events, mut rng) = events_and_rng(state);

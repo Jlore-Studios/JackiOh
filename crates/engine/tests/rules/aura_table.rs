@@ -1,6 +1,6 @@
 //! `layers::AuraTable` asks each aura source's hook once a sweep, reading a unit as `layers::unit_view` alone
 //! does (§10.4 layer 5): sources in order (acting units by lane, carried Units, backrow by lane), Vanilla
-//! (§6.1, §6.3), Stack (§3.2, R13), carried Units (R446). Built by `legal_actions` and `view_for`.
+//! (§6.1, §6.3), Stack (§3.2, R13), carried Units (R446).
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
@@ -127,9 +127,9 @@ fn a_table_reads_every_unit_as_a_single_read_does_across_sources_dormant_carried
         }),
         json!({ "field": [spikey_pillow.id, plain.id] }),
     );
-    // R446: the plain body onto the Tower, a carried Unit: source and target.
+    // R446: the plain body onto the Tower, carried: source and target.
     s.play(plain.id.as_str(), json!({ "zone": 2, "row": "backrow" }));
-    // §6.1, §6.3: the second counted aura is Vanilla'd: no projection.
+    // §6.1, §6.3: the second counted aura is Vanilla: no projection.
     let vanilla = s.backrow(P1, 3).expect("the second counted aura").id;
     s.card_mut(vanilla.as_str()).vanilla = true;
 
@@ -321,7 +321,7 @@ fn lends(keywords: Vec<Keyword>) -> CardScripts {
     }
 }
 
-/// p1's and p2's plain Units, each side's counted aura now lending it these keywords.
+/// The plain Units, each side's counted aura lending these keywords.
 fn lent(seed: &str, p1: Option<Vec<Keyword>>, p2: Option<Vec<Keyword>>) -> Scenario {
     let calls = Arc::new(AtomicUsize::new(0));
     let side = |lends: bool, id: &str| {
@@ -343,7 +343,7 @@ fn lent(seed: &str, p1: Option<Vec<Keyword>>, p2: Option<Vec<Keyword>>) -> Scena
 
 #[test]
 fn forms_with_keywords_or_a_table_agree_with_single_reads() {
-    // Crit 25 through an aura, with none and two misses spent (R5865001), then a sure Crit.
+    // Crit 25 through an aura, with none and two misses spent (R5865001), then a sure one.
     for (crit, spent, chance) in [
         (25, None, 0.25),
         (25, Some(50), 0.5),
@@ -379,7 +379,7 @@ fn forms_with_keywords_or_a_table_agree_with_single_reads() {
     }
     assert!(!pierces(state, None, None));
 
-    // R783000: only a Ranged attacker on a Unit without it takes no strike back.
+    // R783000: only a Ranged attacker on a Unit without it is not struck back.
     let ranged = || Some(vec![Keyword::Ranged]);
     for (attacker, defender, struck) in [
         (None, None, true),
@@ -417,7 +417,7 @@ fn a_kept_view_is_lent_for_the_state_s_own_unit_and_never_for_an_altered_copy() 
         assert_eq!(*table.read(unit), layers::unit_view(state, unit));
         calls.store(1, SeqCst);
 
-        // The same id with other stats: an id lookup would answer the original's view.
+        // The same id with other stats: an id lookup would give the original's view.
         let mut altered = unit.clone();
         altered.buffs.attack += 3;
         altered.damage += 1;

@@ -1,7 +1,7 @@
 //! SPEC §2.4's three overflows in the event stream, and what each seat reads (§10.3, §10.8): an empty
-//! library's draw (`fatigue`, R315), a card a full library turns away (`libraryOverflow`, R316), and a card a
-//! full hand burns (`burned`, R317). The client animates each on both seats (R318), so these prove the
-//! stream: the event, its board order, and `viewFor` giving each seat what R97 allows.
+//! library's draw (`fatigue`, R315), a card a full library turns away (`libraryOverflow`, R316), and one a
+//! full hand burns (`burned`, R317). The client animates each on both seats (R318), so these prove the event,
+//! its board order, and `viewFor` giving each seat what R97 allows.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -105,7 +105,7 @@ mod r315_fatigue {
             events[at],
             json!({ "type": "fatigue", "player": "p2", "count": 1, "amount": FATIGUE_DAMAGE(1) })
         );
-        // The hit follows at once: empty library, then the hero's hit.
+        // Empty library, then at once the hero's hit.
         assert_eq!(
             events[at + 1],
             json!({ "type": "damage", "sourceId": null, "targetId": "hero-p2", "amount": 1, "combat": false })
@@ -117,7 +117,7 @@ mod r315_fatigue {
             .collect();
         assert_eq!(p2_drawn, Vec::<Value>::new());
 
-        // Public on both seats: a player and two numbers; the count is in the view.
+        // Public on both seats: a player and two numbers.
         for viewer in PLAYER_IDS {
             let view = view_for(&state, viewer);
             assert_eq!(
@@ -197,7 +197,7 @@ mod r315_fatigue {
     }
 
     /// R4353020 (S+ #79's "You are immune to fatigue damage"): an immune player's fatigue draws are counted
-    /// and announced with their nominal hit, and deal no `damage` or `damageAbsorbed`. The other player's
+    /// and announced with their nominal hit, but deal no `damage` or `damageAbsorbed`. The other player's
     /// still hit.
     #[test]
     fn r4353020_a_fatigue_immune_players_fatigue_draws_are_counted_and_announced_and_deal_no_damage() {
@@ -286,7 +286,7 @@ mod r316_library_overflow {
                 { "type": "enteredGraveyard", "instanceId": card.id, "defId": "fx-2", "owner": "p1" },
             ])
         );
-        // From p1's hand to a public graveyard, so the opponent reads it (R97: judged by where it is now).
+        // From p1's hand to a public graveyard, so the opponent reads it (R97).
         let views = seen(&mut state, &sink.events);
         assert_eq!(first_field(&views.p2, "libraryOverflow", "defId"), json!("fx-2"));
     }
@@ -359,7 +359,7 @@ mod r316_library_overflow {
             .collect();
         assert_eq!(Value::Array(refused), json!([[trap.id, "notCreated", set.id]]));
         let views = seen(&mut state, &sink.events);
-        // Its controller reads the trap and its copy; the other seat neither.
+        // Its controller alone reads the trap and its copy.
         assert_eq!(first_field(&views.p1, "libraryOverflow", "defId"), json!(trap.id));
         assert_eq!(
             of_type(&views.p2, "libraryOverflow"),
@@ -373,7 +373,7 @@ mod r316_library_overflow {
             assert!(!text.contains("copyOf"), "{viewer}: {text}");
         }
 
-        // Once the trap is public (fired into its graveyard), so is its would-be copy.
+        // Once the trap is public (fired into its graveyard), so is its copy.
         zones::move_to_zone(
             &mut state,
             &mut set,
@@ -551,8 +551,7 @@ mod r317_a_full_hand_burns {
         assert_eq!(state.players.p2.hand.len(), HAND_CAP as usize);
         assert!(state.players.p2.graveyard.iter().any(|card| card.id == top.id));
 
-        // Burned into a public graveyard, so the opponent reads it as its owner does, the draw included
-        // (R97).
+        // Burned into a public graveyard, so both seats read it, the draw included (R97).
         for viewer in PLAYER_IDS {
             let seen_events = values(&view_for(&state, viewer).events);
             assert_eq!(
@@ -625,7 +624,7 @@ mod r317_a_full_hand_burns {
 mod r5355000_a_burned_radiant_card {
     use super::*;
 
-    /// A fresh `fx-2` into p1's full hand, Radiant on `radiant`: the burn's events.
+    /// A fresh `fx-2` burned by p1's full hand, Radiant on `radiant`.
     fn burn(seed: &str, radiant: bool) -> (GameState, Vec<GameEvent>) {
         let mut state = new_game(seed, None);
         in_hand(&mut state, "fx-30", P1, HAND_CAP);

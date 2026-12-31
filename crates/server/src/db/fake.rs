@@ -490,6 +490,9 @@ impl FakeData {
             random_rating: number("randomRating").unwrap_or(RATING_START),
             random_rating_deviation: number("randomRatingDeviation").unwrap_or(RATING_DEVIATION_START),
             random_rating_volatility: number("randomRatingVolatility").unwrap_or(RATING_VOLATILITY_START),
+            jlards_rating: number("jlardsRating").unwrap_or(RATING_START),
+            jlards_rating_deviation: number("jlardsRatingDeviation").unwrap_or(RATING_DEVIATION_START),
+            jlards_rating_volatility: number("jlardsRatingVolatility").unwrap_or(RATING_VOLATILITY_START),
             in_match_id: text("inMatchId"),
             created_at: input.get("createdAt").and_then(Value::as_i64).unwrap_or(0),
             picture: text("picture"),
@@ -987,6 +990,9 @@ pub fn profiles_create(f: &mut FakeTx<'_>, input: &ProfileCreateInput) -> Result
         random_rating: input.rating,
         random_rating_deviation: RATING_DEVIATION_START,
         random_rating_volatility: RATING_VOLATILITY_START,
+        jlards_rating: input.rating,
+        jlards_rating_deviation: RATING_DEVIATION_START,
+        jlards_rating_volatility: RATING_VOLATILITY_START,
         in_match_id: None,
         created_at: input.at,
         picture: None,
@@ -1065,6 +1071,11 @@ fn set_glicko_on(row: &mut Profile, ladder: Ladder, glicko: &Glicko) {
             row.random_rating = glicko.rating;
             row.random_rating_deviation = glicko.deviation;
             row.random_rating_volatility = glicko.volatility;
+        }
+        Ladder::Jlards => {
+            row.jlards_rating = glicko.rating;
+            row.jlards_rating_deviation = glicko.deviation;
+            row.jlards_rating_volatility = glicko.volatility;
         }
     }
 }
@@ -1430,14 +1441,14 @@ pub fn matches_create(f: &mut FakeTx<'_>, row: &MatchRow) -> Result<(), StoreErr
 }
 
 /// R1834006: as `Tx::matches_loadout_samples` (ties on id), without bots', tokens' (R8803000) or deleted
-/// accounts' seats.
+/// accounts' seats, or a Jlore Jlards game's (R10375002).
 pub fn matches_loadout_samples(f: &mut FakeTx<'_>, since: i64) -> Result<Vec<LoadoutSample>, StoreError> {
     call(f, "matches.loadoutSamples")?;
     let tables = f.tables();
     let mut matches: Vec<&MatchRow> = tables
         .matches
         .iter()
-        .filter(|row| row.created_at >= since && row.loadouts.is_some())
+        .filter(|row| row.created_at >= since && row.loadouts.is_some() && row.jlards_edition.is_none())
         .collect();
     matches.sort_by(|a, b| a.created_at.cmp(&b.created_at).then_with(|| a.id.cmp(&b.id)));
     let mut samples = Vec::new();
@@ -3165,6 +3176,7 @@ pub fn game_records_unfiled(
         .filter(|row| {
             row.status == MatchStatus::Finished
                 && row.final_hash.is_some()
+                && row.jlards_edition.is_none()
                 && row
                     .finished_at
                     .is_some_and(|at| ended_after <= at && at < ended_before)
@@ -4168,7 +4180,12 @@ pub fn ranked_ranks_of(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<Seaso
         .filter(|row| row.profile_id == profile_id)
         .cloned()
         .collect();
-    rows.sort_by_key(|a| (started(&a.season_id), a.format == Ladder::Random));
+    rows.sort_by_key(|a| {
+        (
+            started(&a.season_id),
+            Ladder::ALL.iter().position(|ladder| *ladder == a.format),
+        )
+    });
     Ok(rows)
 }
 
@@ -4284,6 +4301,7 @@ fn bot_rows(f: &mut FakeTx<'_>, wanted: impl Fn(&str) -> bool) -> Vec<BotRow> {
                 retired_at: bot.retired_at,
                 rating: rating(Ladder::Constructed),
                 random_rating: rating(Ladder::Random),
+                jlards_rating: rating(Ladder::Jlards),
                 in_match_id: profile.in_match_id.clone(),
                 grinding: bot.grinding,
                 grind_wins: bot.grind_wins,
@@ -4356,6 +4374,9 @@ pub fn bots_create(f: &mut FakeTx<'_>, bot: &NewBot) -> Result<(), StoreError> {
         random_rating: RATING_START,
         random_rating_deviation: RATING_DEVIATION_START,
         random_rating_volatility: RATING_VOLATILITY_START,
+        jlards_rating: RATING_START,
+        jlards_rating_deviation: RATING_DEVIATION_START,
+        jlards_rating_volatility: RATING_VOLATILITY_START,
         in_match_id: None,
         created_at: bot.created_at,
         picture: None,
@@ -4377,7 +4398,7 @@ pub fn bots_create(f: &mut FakeTx<'_>, bot: &NewBot) -> Result<(), StoreError> {
         grind_wins: 0,
         cosmetics: None,
     });
-    // R2778000: the seed rating on both ladders.
+    // R2778000: the seed rating on every ladder.
     for ladder in Ladder::ALL {
         let rating = BotRating {
             bot_id: bot.profile_id.clone(),
@@ -5709,7 +5730,7 @@ fn is_daily_match(tables: &FakeTables, match_id: &str) -> bool {
 fn check_daily_mode(table: &str, mode: QueueMode) -> Result<(), StoreError> {
     match mode {
         QueueMode::Bo1 | QueueMode::Random => Ok(()),
-        QueueMode::Bo3 => Err(StoreError::from(format!("{table}_mode_check: {mode}"))),
+        QueueMode::Bo3 | QueueMode::Jlards => Err(StoreError::from(format!("{table}_mode_check: {mode}"))),
     }
 }
 

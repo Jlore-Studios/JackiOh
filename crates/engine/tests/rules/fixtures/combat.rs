@@ -1,6 +1,6 @@
 //! Combat, damage and keyword fixtures (BUILD §0; SPEC §6.1, §4.1 to §4.5, §10.4): each §8 card cut to its
-//! named property, both faces alike, but for §8's four mirroring a radiant text (Big D-fender, Moths, Deft
-//! Duelist, Spikey Pillow). Surface: docs/v0.3.0/SURFACE.md §4.2.
+//! named property, both faces alike, but for four with §8's radiant text (Big D-fender, Moths, Deft Duelist,
+//! Spikey Pillow). Surface: docs/v0.3.0/SURFACE.md §4.2.
 
 #![expect(
     non_upper_case_globals,
@@ -13,7 +13,6 @@ use jackioh_engine::testkit::*;
 
 use super::harness::spread;
 
-/// The shared Unit shell, `overrides` (its `id`, `index`, `name`) over it.
 fn def(overrides: Value) -> CardDef {
     json_as(spread(
         json!({
@@ -43,7 +42,7 @@ pub static plain: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// A 5/10 that survives its trades, so a strike back reads alone (§4.3).
+/// A 5/10 that survives its trades, to read a strike back alone (§4.3).
 pub static big_body: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-big-body",
@@ -81,7 +80,7 @@ pub static taunter: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// The Rush Token's keyword (§6.1): attacks units, not the hero, on its summon turn.
+/// The Rush Token's keyword (§6.1): on its summon turn attacks units, not the hero.
 pub static rusher: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-rusher",
@@ -103,7 +102,7 @@ pub static charger: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// §8 #20's keyword on a 4/4, whose step 1 kills a 3/3 outright (§4.3).
+/// §8 #20's keyword on a 4/4, which kills a 3/3 in step 1 (§4.3).
 pub static first_striker: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-first-striker",
@@ -115,7 +114,7 @@ pub static first_striker: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// §8 #3's keyword: Divine Shield, the negated hit outsizing the body (§4.4 step 1).
+/// §8 #3's Divine Shield, the negated hit outsizing the body (§4.4 step 1).
 pub static shielded: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-shielded",
@@ -161,7 +160,7 @@ pub static poisonous: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// §8 #56's Lifesteal alone: step 8 heals, no Taunt or shield in the way.
+/// §8 #56's Lifesteal alone (step 8 heals), without Taunt or shield.
 pub static lifestealer: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-lifestealer",
@@ -173,7 +172,7 @@ pub static lifestealer: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// Trample is pool-only in §8 (R21): into a 3-health unit it tramples 3 (R63).
+/// Trample, pool-only in §8 (R21): into a 3-health unit it tramples 3 (R63).
 pub static trampler: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-trampler",
@@ -230,7 +229,7 @@ pub static pacifist: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// §8 #92's Stack keyword (§3.2, R13), without Felinor Fiender's set-stat layer.
+/// §8 #92's Stack (§3.2, R13), without Felinor Fiender's set-stat layer.
 pub static stacker: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
         "id": "cb-stacker",
@@ -302,7 +301,7 @@ fn big_dfender_scripts() -> CardScripts {
     }
 }
 
-/// §8 #45 Deft Duelist, Charge and Deft (radiant adds Armor 1). R49: Deft's two exertions, one attack and one
+/// §8 #45 Deft Duelist: Charge and Deft (radiant: Armor 1). R49: Deft's two exertions, one attack and one
 /// switch a turn (BUILD M2-T1).
 pub static deft_duelist: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
@@ -334,7 +333,7 @@ fn deft_duelist_scripts() -> CardScripts {
     }
 }
 
-/// §8 token 65.1 Spikey Pillow: §4.1's `neverDefense` plus a layer-5 aura of −2 attack on your units, floored
+/// §8 token 65.1 Spikey Pillow: §4.1's `neverDefense` and a layer-5 aura of −2 attack on your units, floored
 /// at 0 (§10.4); radiant spares other Pillows.
 pub static spikey_pillow: LazyLock<CardDef> = LazyLock::new(|| {
     def(json!({
@@ -381,7 +380,7 @@ pub static temporary_body: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// −2 attack to the controller's field units; `spares_own_kind` is 65.1's radiant text.
+/// −2 attack to the controller's field units; `spares_own_kind`: 65.1's radiant.
 fn attack_drain_aura(spares_own_kind: bool) -> AuraHook {
     aura_hook(move |a| {
         let controller = a.self_.controller;

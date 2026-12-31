@@ -79,7 +79,7 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// p2's face-down `trap` in lane 1 with two Plague Counters, the board in history (R419).
+/// p2's face-down `trap` in lane 1 with two Plague Counters, recorded in history (R419).
 fn board(trap: &str) -> GameState {
     register();
     let s = scenario(json!({
@@ -103,7 +103,7 @@ fn entry(def_id: &str) -> LastBoardEntry {
     }
 }
 
-/// Writes every record a viewer may not read into `state` (p2's secret holds `choice`).
+/// Writes every record a viewer may not read (p2's secret holds `choice`).
 fn hide_records(state: &mut GameState, deck: &str, their_board: &str, choice: SecretChoice) {
     state.opening = Some(OpeningRecord {
         decks: (vec![deck.to_string()], vec![deck.to_string()]),
@@ -284,7 +284,7 @@ mod r1714000_a_dry_runs_concealed_copy {
         assert_eq!(held.resume.step, real.resume.step);
         assert_eq!(held.resume.hook, real.resume.hook);
 
-        // No answer is judged right on the copy: none outranks the first.
+        // The copy judges no answer right: none outranks the first.
         let first = legal_actions(&state, P1)
             .into_iter()
             .find(|action| action.action_type() == ActionType::Answer)
@@ -347,7 +347,7 @@ fn register_revealing() {
     register_scripts(scripts);
 }
 
-/// p2's Siphon Squad in lane 1 (`revealed` or not), a face-down Snare each in lane 2, Ground Truth if asked.
+/// p2's Siphon Squad in lane 1, a face-down Snare each in lane 2, Ground Truth if asked.
 fn revealing_board(revealed: bool, ground_truth: bool) -> GameState {
     register_revealing();
     let mut p1_field = vec![json!(FILLER)];

@@ -684,6 +684,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("infiniteassault-235", NO_RANKING),
     ("infiniteassault-235-1", NO_RANKING),
     ("infiniteassault-238", NO_RANKING),
+    ("jlorejlards-038", NO_RANKING),
     ("meditative-007", NO_RANKING),
     ("meditative-038", NO_RANKING),
     ("meditative-041", NO_RANKING),
@@ -2584,6 +2585,8 @@ const DISCOUNT_OFF_PLAY: &str = "its price lands off the step that plays it (a t
      which discount_played never reads, so a listing would mark no line";
 /// #7155: a discount on no card.
 const DISCOUNT_LAUNCH: &str = "it prices a Starship launch, not a card the seat holds or gets";
+/// #7155: a discount in Jlore Jlards' shop.
+const DISCOUNT_SHOP: &str = "it prices a pile of the shop (§19.3), not a card the seat holds";
 /// #7155: a discount on the opponent's card.
 const DISCOUNT_THEIRS: &str = "the card it prices goes to the opponent's hand, not the seat's";
 /// #7155: a discount R7036000 leaves alone.
@@ -2669,6 +2672,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("infiniteassault-194", DISCOUNT_OFF_PLAY),
     ("infiniteassault-204", DISCOUNT_UNFOUND),
     ("infiniteassault-235", DISCOUNT_OFF_PLAY),
+    ("jlorejlards-019", DISCOUNT_SHOP),
     ("meditative-004", DISCOUNT_UNFOUND),
     ("meditative-007", DISCOUNT_OFF_PLAY),
     ("meditative-008", DISCOUNT_UNFOUND),

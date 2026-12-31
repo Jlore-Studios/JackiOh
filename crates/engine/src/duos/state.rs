@@ -80,8 +80,7 @@ pub struct DuosTeam {
     pub pool: i32,
 }
 
-/// A Duos step's answer, as `ReduceResult`: a refusal has `error` (its message on the wire), the input state,
-/// no events.
+/// A Duos step's answer, as `ReduceResult`: a refusal has `error`, the input state, no events.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DuosReduceResult {

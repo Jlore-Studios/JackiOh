@@ -289,17 +289,17 @@ pub struct ShippedCatalog {
     win_rates: crate::win_rates::WinRateTable,
     /// R2173000, R5558000: for its folds, if kept.
     card_lists: Option<CardLists>,
-    /// R8973000.
+    /// R8973000: its games ran before a copy kept the numbers printed on its card.
     copies_drop_numbers: bool,
     /// R9280000: its games' max mana cap.
     mana_cap: i32,
     /// R9652000: its launch cost.
     launch_cost: i32,
-    /// R9686003.
+    /// R9686003: its games remembered a played card's rank without its BOOST.
     remembers_unboosted: bool,
-    /// R9659000.
+    /// R9659000: its games' "may attack again" gave back every attack of the turn.
     refreshes_every_attack: bool,
-    /// R10232001.
+    /// R10232001: its games' Marketplace offered cards at any price.
     offers_any_price: bool,
     /// R10343000: its cost cap on a Nerf, a fusion or a craft, if less than now.
     card_cost_cap: Option<i32>,
@@ -393,7 +393,7 @@ impl ShippedCatalog {
         &self.win_rates
     }
 
-    /// R2173000, R5558000.
+    /// R2173000: with `lists` (R5558000: level lists too), sorted for binary search.
     pub fn with_card_lists(self, lists: CardLists) -> ShippedCatalog {
         ShippedCatalog {
             card_lists: Some(lists.sorted()),
@@ -406,7 +406,7 @@ impl ShippedCatalog {
         self.card_lists.as_ref()
     }
 
-    /// R8973000, R767000.
+    /// R8973000, R767000: as a version whose copies dropped the numbers printed on a card.
     pub fn with_copies_dropping_numbers(self) -> ShippedCatalog {
         ShippedCatalog {
             copies_drop_numbers: true,
@@ -424,7 +424,7 @@ impl ShippedCatalog {
         ShippedCatalog { launch_cost, ..self }
     }
 
-    /// R10343000, R767000.
+    /// R10343000, R767000: with its Nerfs, fusions and crafts stopping at `cap`.
     pub fn with_card_cost_cap(self, cap: i32) -> ShippedCatalog {
         ShippedCatalog {
             card_cost_cap: Some(cap),
@@ -1767,7 +1767,7 @@ pub fn query_whole(args: &CatalogQueryArgs) -> Vec<&'static CardDef> {
 
 /// R960: one weighted match-rng roll; `lucky` extra rolls (§6.1 Lucky X) keep the later, better entry.
 pub fn roll_weighted(rng: &mut Rng, table: &[RollOdds], lucky: i32) -> String {
-    // R2201001.
+    // R2201001: a held game drops held entries and rolls the rest.
     let mut kept: Vec<RollOdds>;
     let table = if pool_held() {
         kept = table
@@ -2217,7 +2217,8 @@ mod tests {
         });
     }
 
-    /// R767000, R1266000, R2173000, #3836.
+    /// R767000, R1266000, R2173000: a shipped catalog is found by version with its parts, lists sorted
+    /// (#3836).
     #[test]
     fn r767000_a_registered_shipped_catalog_is_found_by_version_with_its_tables() {
         provide();
@@ -2258,7 +2259,7 @@ mod tests {
         IdHash::default().hash_one(value)
     }
 
-    /// #3836.
+    /// The hasher keeps two thousand catalog-shaped ids apart (#3836).
     #[test]
     fn the_id_hasher_gives_each_catalog_id_a_hash_of_its_own() {
         let ids: Vec<String> = (0..1000)

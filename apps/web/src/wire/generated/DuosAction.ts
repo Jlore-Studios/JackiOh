@@ -8,6 +8,6 @@ import type { JudgeVerdict } from "./JudgeVerdict";
  */
 export type DuosAction = { seat: DuosSeat, nonce: string, body: DuosActionBody, 
 /**
- * R9991001: what the judge decided in either duel as this was applied, as `Action.judged`.
+ * R9991001: what the judge decided in either duel, as `Action.judged`.
  */
 judged?: Array<JudgeVerdict>, };

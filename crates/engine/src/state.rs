@@ -2192,7 +2192,8 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub sandbox: Option<bool>,
-    /// R8352001: a puzzle game (§17): who solves it and where it stops (D14).
+    /// R8352001: a puzzle game (§17): who solves it and where it stops; absent in every other game, which so
+    /// hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub puzzle: Option<crate::puzzle::PuzzleGame>,

@@ -1,7 +1,7 @@
-//! Stinkyscape++ E1 (#5681; docs/stinkyscape-plus-plus-set.md SPP2, SPP3) on fixture scripts and stand-ins,
-//! as the engine never imports `crates/cards`: Dormant over a scope (R5681000), a Resource Discover
-//! (R5681001), a Bounce's capped raise (R5681002), what a summon arrives with (R5681003) and a die kept by its
-//! highest face (R5681004). Ids are `sppv-`.
+//! Stinkyscape++ E1 (#5681; docs/stinkyscape-plus-plus-set.md SPP2, SPP3) on fixtures, as the engine never
+//! imports `crates/cards`: Dormant over a scope (R5681000), a Resource Discover (R5681001), a Bounce's capped
+//! raise (R5681002), what a summon arrives with (R5681003) and a die kept by its highest face (R5681004). Ids
+//! are `sppv-`.
 
 use jackioh_engine::effects;
 use jackioh_engine::prelude::*;
@@ -15,7 +15,6 @@ use jackioh_engine::zones::is_locked;
 use crate::rules::fixtures::harness::{apply_now, live, run_effect, run_on_sink, setup_catalog, slot};
 use crate::rules::fixtures::resources::{RESOURCE_SCRIPTS, RESOURCES, resources_catalog};
 
-/// A plain Unit on either side.
 const UNIT: &str = "stand-in (1) 2/2";
 const FIELD_SPELL: &str = "stand-in (2) Field Spell";
 const TRAP: &str = "stand-in (1) Trap";
@@ -23,7 +22,7 @@ const FIELD_TRAP: &str = "stand-in (1) Field Trap";
 /// What every library holds, so no turn ends itself or fatigues.
 const FILLER: &str = "stand-in (9) 1/1";
 
-/// p1's turn 9 main phase over the fixture catalog and its Resources; sides as given, fillers to draw.
+/// p1's turn 9 main phase, the fixture Resources registered; sides as given, fillers to draw.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register();
     let mut p1 = p1;
@@ -40,7 +39,6 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     s
 }
 
-/// The fixture catalog with the six fixture Resources and `DISCOVER`.
 fn register() {
     setup_catalog();
     let mut catalog = resources_catalog(registered_catalog().clone());
@@ -65,7 +63,6 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// The top card of `player`'s backrow zone `lane`.
 fn backrow_card(s: &Scenario, player: PlayerId, lane: i32) -> CardInstance {
     must(
         card_at(s.state(), slot(player, Row::Backrow, lane)).cloned(),
@@ -169,7 +166,7 @@ mod r5681000_dormant_all {
     }
 }
 
-/// The Resource Discover fixture: its Cry discovers, its `picked` step gains the pick by a one-id pool.
+/// The Resource Discover: its Cry discovers, its `picked` step gains the pick by a one-id pool.
 mod discover {
     use super::*;
 
@@ -329,7 +326,7 @@ mod r5681002_bounce_cost_mod_up_to {
         )
     }
 
-    /// The `costMod` lane `lane`'s Unit takes in p1's hand from a Bounce with `extra` riders.
+    /// The `costMod` of p1's lane `lane` Unit once Bounced with `extra` riders.
     fn bounced(s: &mut Scenario, lane: i32, extra: Value) -> i32 {
         let id = s.unit_at(P1, lane).id;
         let mut args = json!({ "target": { "of": "instance", "instanceId": id } });
@@ -489,7 +486,6 @@ mod r5681003_summon_arrives_with {
 mod r5681004_roll_die_highest {
     use super::*;
 
-    /// `roll_die_highest` at the scenario's rng `cursor`.
     fn roll_at(s: &mut Scenario, cursor: u32, sides: i32, lucky: i32) -> RollResult {
         s.state_mut().rng_cursor = cursor;
         let (rolled, _) = run_on_sink(s.state_mut(), |sink| {
@@ -506,7 +502,6 @@ mod r5681004_roll_die_highest {
         rolled
     }
 
-    /// The faces `rolls` draws of a d`sides` at `cursor`.
     fn faces_at(seed: &str, cursor: u32, sides: i32, rolls: u32) -> Vec<i32> {
         let mut rng = Rng::new(seed, cursor);
         (0..rolls).map(|_| rng.int(sides) + 1).collect()

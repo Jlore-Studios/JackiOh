@@ -1,5 +1,5 @@
 //! Test-only cards for board geometry and damage routing (#3554, R3554000–R3554009), so the engine never
-//! imports `crates/cards`. Ids `geo-` from 35540, clear of other fixture files'.
+//! imports `crates/cards`. Ids `geo-` from 35540.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
@@ -50,7 +50,7 @@ pub const PING_FIELD: &str = "geo-ping-field";
 /// The resume step the slash lane answer re-enters.
 pub const SLASH_STEP: &str = "slashLane";
 
-/// Lancer's line: 3 damage, Discovered from three tiles, no Cleave, no laser.
+/// Lancer's line, Discovered from three tiles.
 pub const LANCER_RULES: effects::LineRules = effects::LineRules {
     amount: 3,
     offers: Some(DISCOVER_OPTIONS),
@@ -172,7 +172,6 @@ fn mother_script() -> Script {
     }
 }
 
-/// The arc: 2 to the chosen Unit, chaining at random to adjacent ones.
 fn arc_script() -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "of": ["unit"] }))],
@@ -207,7 +206,7 @@ fn pinging(of: Value, required: bool) -> Script {
     }
 }
 
-/// A line Unit's script: the Cry opens the tile Discover, the resume draws the line.
+/// The Cry opens the tile Discover, the resume draws the line.
 fn line_script(rules: effects::LineRules) -> Script {
     Script {
         cry: Some(hook(move |_ctx| effects::line_damage_begin(rules))),
@@ -323,7 +322,7 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) plus these cards and scripts.
+/// The harness's fixture catalog plus these cards and scripts.
 pub fn register_geometry_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

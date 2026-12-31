@@ -614,7 +614,7 @@ mod r7771002_fight {
 
     #[test]
     fn r7771002_the_forecast_reads_the_fight_as_the_attack_plays_it() {
-        // The defender loses: the forecast says it dies and no blow is traded.
+        // The defender dies and no blow is traded.
         let (mut s, a, d) = fight_board("r7771002-forecast-defender", 6, 3, json!([standing(FIGHT)]));
         let forecast = forecast_of(&s, &a, &d);
         assert!(forecast.kills && forecast.survives);
@@ -627,7 +627,7 @@ mod r7771002_fight {
         assert_eq!(zone_of(&s, &d), ZoneName::Graveyard);
         assert_eq!(damage_of(&s, &a), forecast.taken);
 
-        // The attacker loses: the forecast says it dies and deals nothing.
+        // The attacker dies and deals nothing.
         let (mut s, a, d) = fight_board("r7771002-forecast-attacker", 2, 8, json!([standing(FIGHT)]));
         let forecast = forecast_of(&s, &a, &d);
         assert!(!forecast.kills && !forecast.survives);

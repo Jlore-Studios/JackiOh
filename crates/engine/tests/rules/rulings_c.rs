@@ -1159,6 +1159,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
             ExertionKind::Switch
         ));
 
+        // A real flip spends exertion and emits; a repeat does neither.
         let mut flip_events = Bench::new(&state);
         let current = live(&state, &unit);
         assert_eq!(
@@ -1314,6 +1315,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
     #[test]
     fn r93_has_a_first_strike_unit_strike_once_on_whichever_side_it_is_step_1_is_when_its_strike_happens_not_an_extra_one()
      {
+        // First Strike against a survivor: one hit each, not two for the attacker.
         let mut state = game("r93-attacker");
         let attacker = put(&mut state, QUICK, unit_slot(P1, 1)); // 2/20 First Strike
         let defender = put(&mut state, BODY, unit_slot(P2, 1)); // 4/20
@@ -1780,6 +1782,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
         let two = put(&mut state, BODY, unit_slot(P1, 2));
         assert_eq!(play(&state, vec![one.id.clone(), two.id.clone()]), None);
 
+        // Minimal: a third body is refused, as one could be dropped.
         let three = put(&mut state, BODY, unit_slot(P1, 4));
         assert!(
             must(
@@ -2279,6 +2282,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
         );
         assert_eq!(count_of(&token_sink.events, GameEventType::Summoned), 0);
         assert!(missing.pending.is_none());
+        // The use is still spent, counted before the effects fizzled.
         assert!(used_this_turn(&missing, &live(&missing, &rusher)));
     }
 }
@@ -2412,6 +2416,7 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
             KeywordKind::Poisonous
         ));
 
+        // The control: into a *healthy* unit it deals, marks and heals.
         let mut control = game("r114-control");
         let control_source = put(&mut control, TRAMPLER, unit_slot(P1, 1));
         let control_victim = put(&mut control, FRAIL, unit_slot(P2, 1));
@@ -2545,6 +2550,7 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
         live_mut(&mut state, &source).controller = P2; // inside the giver's "your units"
         assert_eq!(view(&state, &source).attack, 2 + 2);
         assert_eq!(view(&state, &source).max_health, 2 + 2);
+        // Its own hook stays silent: the +2 is the aura's, not a revived layer 2.
         assert_ne!(view(&state, &source).attack, 2 + PROJECTOR_SETS);
     }
 
@@ -3121,6 +3127,7 @@ mod spec_11_r124_r125_hero_armor_m3_gate {
 mod spec_11_r126_r127_delayed_continuations_m3_gate {
     use super::*;
 
+    /// The note log and a delayed effect due at p1's next turn start.
     fn scheduled(seed: &str, resume: Resume) -> (GameState, Bench) {
         let mut state = game(seed);
         put(&mut state, LOG_CARD, back_slot(P1, NOTE_LANE));
@@ -3648,6 +3655,7 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
         let victim = put(&mut state, BODY, unit_slot(P2, 1));
         let mut sink = Bench::new(&state);
 
+        // An earlier effect summoned a unit, so its `summoned` is listed.
         sink.events.push(GameEvent::Summoned {
             player: P1,
             instance_id: earlier.id.clone(),
@@ -3904,6 +3912,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
                     && again.is_none()
                     && attacker_id.is_none()
         ));
+        // Both seats read it whole, `instanceId` and `defId` included.
         assert_eq!(fired_in(&view_for::view_for(&state, P2)), raw);
         assert_eq!(fired_in(&view_for::view_for(&state, P1)), raw);
     }
@@ -4218,6 +4227,7 @@ mod spec_11_r151_and_r153_arrivals_and_zone_gated_hooks_m3_gate {
         );
         assert!(PowerEdition::Thirteen.price(must(power_of(&live(&state, &card)), "the rolled power")) > 0);
 
+        // Idempotent: a card keeps its power when it arrives again.
         let kept = must(power_of(&live(&state, &card)), "the rolled power");
         let mut again = live(&state, &card);
         state.players.p1.hand.retain(|entry| entry.id != card.id);

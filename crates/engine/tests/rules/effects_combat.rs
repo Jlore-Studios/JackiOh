@@ -1,5 +1,5 @@
-//! The §6.3 combat verbs: Forced attack (#9 Moths to the Flame, #60 Bear Honeypot), Cancel an attack
-//! (#96 My Pawn) and its AI turn (§10.7, R44, R84); §4.3 and §4.4 are the combat tests'.
+//! The §6.3 combat verbs: Forced attack (#9 Moths to the Flame, #60 Bear Honeypot), Cancel an attack (#96 My
+//! Pawn) and its AI turn (§10.7, R44, R84). §4.3 and §4.4 have the combat tests.
 
 use jackioh_engine::effects::{
     ai_plays_out_turn, cancel_attack, forced_attacks, forced_attacks_on, redirect_attack, summon,
@@ -40,7 +40,7 @@ fn backrow_faces(text: &str) -> Value {
     json!({ "base": { "keywords": [], "text": text }, "radiant": { "keywords": [], "text": text } })
 }
 
-/// R53's "stops once the target has left the field": a 1/1 dying to the first forced attack.
+/// R53's "stops once the target has left the field": a 1/1 dying to the first attack.
 fn frail() -> CardDef {
     def_of_kind("frail", "941", "Unit", json!({}))
 }
@@ -48,8 +48,8 @@ fn frail() -> CardDef {
 fn ambush() -> CardDef {
     def_of_kind("ambush", "942", "Trap", backrow_faces("trap"))
 }
-/// A Field Trap answering every declaration, doing nothing (R61); it stays, so a second offer would fire
-/// it again, which R100 forbids.
+/// A Field Trap answering every declaration, doing nothing (R61); as it stays, a second offer would fire it
+/// again, which R100 forbids.
 fn watcher() -> CardDef {
     def_of_kind("watcher", "943", "Field Trap", backrow_faces("field trap"))
 }
@@ -69,7 +69,7 @@ fn pawn() -> CardDef {
 fn meter() -> CardDef {
     def_of_kind("meter", "947", "Field Trap", backrow_faces("field trap"))
 }
-/// #64 Traitorous Blood's base face: re-aim at the attacker's first acting neighbour (R1122).
+/// #64 Traitorous Blood's base face: re-aim at the attacker's first acting neighbor (R1122).
 fn redirector() -> CardDef {
     def_of_kind("redirector", "948", "Trap", backrow_faces("trap"))
 }
@@ -150,7 +150,7 @@ fn inert_prompt(player: PlayerId, kind: &str, prompt: &str, options: &[&str]) ->
     }))
 }
 
-/// An effect that only opens a prompt for the resolving controller (§9.3, §10.6).
+/// Only opens a prompt for the resolving controller (§9.3, §10.6).
 fn ask() -> Effect {
     Effect::new("fc:ask", |ctx| {
         let args = inert_prompt(ctx.controller, "mode", "the window pauses here", &["a", "b"]);
@@ -158,7 +158,7 @@ fn ask() -> Effect {
     })
 }
 
-/// The window tests' trap scripts: each watches `attackDeclared` with no `when` (R99).
+/// The window tests' traps: each watches `attackDeclared` with no `when` (R99).
 fn trap_script(on: GameEventType, run: fn() -> Vec<Effect>) -> CardScripts {
     let script = Script {
         triggers: vec![TriggerDef::new(format!("fc-{on}"), &[on], move |_ctx, _event| {
@@ -229,7 +229,7 @@ struct RunOptions {
     targets: Option<Vec<Selection>>,
 }
 
-/// Apply an effect list as a hook's: one context, one rng, in order.
+/// As a hook's list: one context, one rng, in order.
 fn run_all(state: &mut GameState, effects: Vec<Effect>, options: RunOptions) -> Vec<GameEvent> {
     let RunOptions {
         controller,
@@ -422,7 +422,7 @@ mod forced_attacks_on_s6_3_forced_attack_s4_2_r53_c9 {
         let mut state = game("moths-no-target");
         put_at(&mut state, &plain.id, slot(P2, Units, 1));
 
-        // No `self`: `{ of: "self" }` names nothing, no attack declared.
+        // No `self`: `{ of: "self" }` names nothing, so no attack.
         assert_eq!(
             run(
                 &mut state,
@@ -594,7 +594,7 @@ mod ai_plays_out_turn_s10_7_r44_r84_c96 {
     }
 
     // Nested playout actions settle their events (§10.3) before joining the caller's (R168); a per-event
-    // mark, not a cursor, keeps the caller's loop from re-offering them to traps.
+    // mark, not a cursor, keeps the caller's loop from re-offering them.
     #[test]
     fn s10_3_an_ai_turns_events_are_dispatched_once_not_again_by_the_callers_own_loop() {
         let (mut state, attacker, _defender, backrow) = swing("ai-redispatch", &[pawn().id, meter().id]);
@@ -795,7 +795,7 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
         let trap = backrow[0].clone();
         let mut sink = Bench::new(&state);
 
-        // §4.2 step 4's window is inside this call, before damage: the trap fires there.
+        // §4.2 step 4's window is inside this call, before damage.
         let _ = declare_attack(&mut sink.sink(&mut state), &attacker, &on_unit(&defender));
 
         assert_eq!(
@@ -809,7 +809,7 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
         assert!(live(&state, &attacker).exertion.attacked);
         // §4.2 step 5 answered: the window is shut.
         assert!(state.declared_attack.is_none());
-        // §3.2: the trap is spent regardless (R61); the attacker is untouched.
+        // §3.2: the trap is spent regardless (R61), the attacker untouched.
         assert_eq!(live(&state, &trap).zone.z(), ZoneName::Graveyard);
         assert_eq!(
             card_at(&state, slot(P2, Units, 1)).map(|card| card.id.clone()),
@@ -867,7 +867,6 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
         let answer_at = index_of(&order, "promptAnswered");
         assert!(answer_at > index_of(&order, "attackDeclared"));
 
-        // The second trap's cancel lands: no damage.
         assert!(index_of(&order, "attackCancelled") > answer_at);
         assert_eq!(
             field_of(&answered.events, GameEventType::AttackCancelled, "byInstanceId"),
@@ -890,14 +889,14 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
         let mut sink = Bench::new(&state);
 
         // §4.2's last paragraph: the compelling effect declares, so no declaration is open; R53's combat and
-        // check happen inside the call.
+        // check run inside the call.
         force_attack(&mut sink.sink(&mut state), &attacker, &on_unit(&defender));
         assert!(state.declared_attack.is_none());
         assert_eq!(live(&state, &defender).damage, 3);
         // R7167000: spent; R44's cancel has no window.
         assert!(live(&state, &attacker).exertion.attacked);
 
-        // The forced declaration still reaches traps via §10.3's check (only the window is skipped), where
+        // Only the window is skipped: the forced declaration still reaches traps via §10.3's check, where
         // `cancelAttack` has nothing to mark.
         settle(&mut sink.sink(&mut state), Default::default());
         assert_eq!(
@@ -929,7 +928,7 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
 mod redirect_attack_s6_3_redirect_an_attack_s4_2_step_4_r1122_r1123 {
     use super::*;
 
-    /// P2's 3/3 beside another in lane 2, declaring on P1's 5/10, `trap` behind P1.
+    /// P2's 3/3 beside another swings at P1's 5/10, `trap` behind P1.
     fn redirect_swing(
         seed: &str,
         trap: &str,

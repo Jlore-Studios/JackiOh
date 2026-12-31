@@ -94,7 +94,7 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
             ]
         );
 
-        // A hero's Armor alike (§4.4 step 2, R124); the hit wears 1 off it (R5183000).
+        // A hero's Armor too (§4.4 step 2, R124); the hit wears 1 off (R5183000).
         state.players.p2.hero.armor = 2;
         let (dealt, events) = hit_alone(&mut state, None, Aim::Hero(P2), 5, None);
         assert_eq!(dealt, 3);
@@ -168,7 +168,7 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
             ]
         );
 
-        // Pierce lands a hit Armor would take whole: no `damageAbsorbed`.
+        // Pierce lands the hit: no `damageAbsorbed`.
         let (dealt, events) = hit_alone(
             &mut state,
             None,
@@ -285,7 +285,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
         assert_eq!(state.players.p1.hero.health, 20);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
 
-        // A hero's whole stop reports alike; Lifesteal heals nothing.
+        // A hero's too; Lifesteal heals nothing.
         state.players.p2.hero.armor = 5;
         let (dealt, events) = hit_alone(&mut state, Some(&leech.id), Aim::Hero(P2), 3, None);
         assert_eq!(dealt, 0);
@@ -333,8 +333,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
         assert!(events.is_empty());
     }
 
-    /// Listeners: a Unit gaining a Plague Counter when hit (Fed Fauci, §4.4 step 6), a Trap healing its hero
-    /// 5 when hit.
+    /// A Unit gaining a Plague Counter when hit (Fed Fauci, §4.4 step 6), a Trap healing its hero 5 when hit.
     fn register_listeners() -> (CardDef, CardDef) {
         let unit: CardDef = json_as(json!({
             "id": "ab-listener",
@@ -490,7 +489,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
     #[test]
     fn r1361_r97_the_report_names_and_hides_what_damage_does_in_each_seat_s_view() {
         let mut state = game("r1361-view");
-        // The hits' source is in p1's hand: p1 reads it, p2 not (R97).
+        // The source is in p1's hand, so only p1 reads it (R97).
         let source = in_hand(&mut state, &plain.id, P1, 1).remove(0);
         let wall = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1));
         state.applied.push(AppliedAction {
@@ -605,7 +604,7 @@ mod r1360_r1361_r1362_the_reports_leave_the_state_as_it_was {
             assert_eq!(sink.state.next_seq, seq + 1);
         });
 
-        // R1362: an absorbed fatigue draw's `fatigue` and report take two numbers, as R240's pair.
+        // R1362: an absorbed fatigue draw's `fatigue` and report take two, as R240's pair.
         let mut state = game("r1362-seq");
         state.players.p1.library = Vec::new();
         state.players.p1.hero.armor = 3;

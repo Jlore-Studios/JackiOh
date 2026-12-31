@@ -7,7 +7,7 @@ import type { PileSetup } from "./PileSetup";
  */
 export type SideSetup = { hand?: Array<PileSetup>, field?: Array<FieldSetup>, backrow?: Array<FieldSetup>, library?: Array<PileSetup>, graveyard?: Array<PileSetup>, exile?: Array<PileSetup>, health?: number, mana?: number, armor?: number, 
 /**
- * R9983000: the lanes whose unit zone starts Locked (§3.2), a card standing in one or not.
+ * R9983000: the lanes whose unit zone starts Locked (§3.2), occupied or not.
  */
 lockedUnits?: Array<number>, 
 /**

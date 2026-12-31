@@ -1,5 +1,5 @@
-//! Quest fixtures (docs/classic-sets.md B5 E33), the engine half of Classic #90 In Too Deep. Its mini
-//! `tree` pauses mid-reward and has a quest two paths reach, a reward two quests offer, an aura reward.
+//! Quest fixtures (docs/classic-sets.md B5 E33) for Classic #90 In Too Deep. The mini `tree` pauses
+//! mid-reward and has a quest two paths reach, a reward two quests offer, an aura reward.
 
 use std::sync::LazyLock;
 
@@ -231,7 +231,7 @@ fn tree_script(radiant: bool) -> Script {
         },
     );
     Script {
-        // Quickdraw: replayable games open with it in hand (§2.1, R225).
+        // Replayable games open with it in hand (§2.1, R225).
         static_flags: Some(StaticFlags {
             quickdraw: Some(true),
             ..StaticFlags::default()

@@ -6,7 +6,7 @@
 //! overcomes it, given Brittle 2 and a hit once resolved (R985). A Radiant judge rewards only its controller
 //! and punishes only the opponent (R984); elements are no tags (R986).
 //!
-//! ME-LUCK: `query::luck_of` (R987). All plain state, so the log folds to the same game (§9.3).
+//! ME-LUCK: `query::luck_of` (R987). All plain state, so the log folds the same (§9.3).
 
 use serde::{Deserialize, Serialize};
 
@@ -47,7 +47,7 @@ pub fn element_of(state: &GameState, def_id: &str) -> CardElement {
     }
 }
 
-/// R981: `None` for the same element, the reverse relations, and a first play.
+/// R981: `None` for the same element, a reverse relation or a first play.
 pub fn reaction(last: Option<CardElement>, played: CardElement) -> Option<FengShuiOutcome> {
     let last = last?;
     if follows_in(&GENERATING_CYCLE, last, played) {
@@ -74,7 +74,7 @@ pub fn last_element(state: &GameState, player: PlayerId) -> Option<CardElement> 
         .and_then(|log| log.last_element)
 }
 
-/// R982–R984: acting ones on either side (§3.2); a face-down one's text is unused (R33).
+/// R982–R984: acting ones on either side (§3.2), never a face-down one (R33).
 fn judges(state: &GameState) -> Vec<CardInstance> {
     let mut out = Vec::new();
     for player in PLAYER_IDS {
@@ -132,7 +132,7 @@ pub fn rewards(state: &GameState, player: PlayerId, card: &CardInstance) -> bool
         .any(|verdict| verdict.outcome == FengShuiOutcome::Positive)
 }
 
-/// R982: like R451's records but without their AI-card skip: this hidden rule reveals nothing.
+/// R982: like R451's records, but AI cards count: this hidden rule reveals nothing.
 pub fn record_element(state: &mut GameState, player: PlayerId, card: &CardInstance) {
     if !judged(state, card) {
         return;
@@ -148,8 +148,7 @@ pub fn shown_element(state: &GameState, judging: Judging, card: &CardInstance) -
     judging.0.then(|| element_of(state, &card.def_id))
 }
 
-/// R980, #5136: whether any Feng Shui judges, asked once per view: `judges` reads both fields' texts and
-/// layers, too slow per card.
+/// R980, #5136: whether any Feng Shui judges, asked once per view: `judges` is too slow per card.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Judging(bool);
 

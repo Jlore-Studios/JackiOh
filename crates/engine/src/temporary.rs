@@ -1,12 +1,8 @@
 //! Temporary (R637): a card discarded from its owner's hand at the end of their turn; a card keyword, not
-//! temporary mana (§2.3).
-//!
-//! It prints or is granted (`card_keywords`; a Vanilla keeps only a granted one, §10.4). Cleanup (`turn.rs`)
-//! runs after every end-of-turn step, so those may use the card first; the discard is real (§6.3,
-//! `end_of_turn_cleanup_settle`).
-//!
-//! R2179001: Temporary X counts ends of turn in hand down to a discard at 0 (plain is 1); the count rides
-//! `CardInstance.temporary` and stands in for the number in the view.
+//! temporary mana (§2.3). Printed or granted (a Vanilla keeps only a granted one, §10.4). Cleanup (`turn.rs`)
+//! runs after every end-of-turn step, so those may use the card first; the discard is real (§6.3). R2179001:
+//! Temporary X counts ends of turn in hand down to a discard at 0 (plain is 1); the count is kept in
+//! `CardInstance.temporary`, which the view shows as the number.
 
 use crate::layers::card_keywords;
 use crate::script::EngineSink;
@@ -18,7 +14,7 @@ pub fn is_temporary_card(state: &GameState, card: &CardInstance) -> bool {
     has_keyword(&card_keywords(state, card), KeywordKind::Temporary)
 }
 
-/// R2179001: the largest Temporary number in `keywords` (plain counts 1), or `None`.
+/// R2179001: the largest Temporary number in `keywords` (plain counts 1).
 pub fn temporary_number(keywords: &[Keyword]) -> Option<i32> {
     keywords
         .iter()
@@ -29,7 +25,7 @@ pub fn temporary_number(keywords: &[Keyword]) -> Option<i32> {
         .max()
 }
 
-/// R2179001: `keywords` with one Temporary entry: the stored count if counted down, else the largest.
+/// R2179001: `keywords` with one Temporary entry: the stored count, else the largest.
 pub fn with_temporary_count(keywords: &[Keyword], instance: &CardInstance) -> Vec<Keyword> {
     let Some(most) = temporary_number(keywords) else {
         return keywords.to_vec();

@@ -2131,7 +2131,7 @@ impl StatsTotals {
                         }
                     }
                 }
-                // R5387000.
+                // R5387000: a card keeps its `CO_PLAYED_KEPT` partners with the most games.
                 total.keep_co();
             }
 
@@ -4272,7 +4272,7 @@ fn card_uses(
         let radiant = entry
             .and_then(|entry| entry.get("radiant"))
             .and_then(Value::as_bool);
-        // R4672000, R4672001.
+        // R4672000, R4672001: variant and maker, absent from older records.
         let variant = optional(entry.and_then(|entry| entry.get("variant")));
         let source = optional(entry.and_then(|entry| entry.get("source")));
         match (card, turn, radiant, variant, source) {
@@ -4848,6 +4848,7 @@ mod tests {
                 prior / (prior + 0.25 * (2.0 / games))
             };
 
+            // No lift reads an even game, whatever the deck's own win rate.
             assert!(close(
                 adjusted_win_rate(&card(400, 0.7, 0.7), &StatsField::PRIOR).unwrap(),
                 ADJUSTED_WIN_RATE_CENTER
@@ -4915,10 +4916,12 @@ mod tests {
                     (from - low).abs() < 5e-4 && (to - high).abs() < 5e-4,
                     "{games}: {from} {to}"
                 );
+                // It holds the rate, is never wider than the prior's own ± z·τ, and narrows with games.
                 assert!(from < rate && rate < to);
                 assert!(to - rate < widest && to - rate < last, "{games}: {}", to - rate);
                 last = to - rate;
             }
+            // A handful of games keeps nearly the prior's width; no lift centres on an even game.
             let (from, to) = adjusted_interval(&seen_and_unseen(2, 0.5, 0.5), &StatsField::PRIOR).unwrap();
             assert!(close(from + to, 2.0 * ADJUSTED_WIN_RATE_CENTER));
             assert!(to - ADJUSTED_WIN_RATE_CENTER > 0.95 * widest, "{to}");
@@ -5144,6 +5147,7 @@ mod tests {
             assert!(close(rate - low_lifted, half) && close(high_lifted - rate, half));
             assert!(close(high - low, high_lifted - low_lifted));
             assert_eq!(tier_of(rate, low_lifted, high_lifted), CardTier::A);
+            // Against the average deck instead, the same card would be a nerf candidate.
             let (deck_rate, (deck_low, deck_high)) = held_adjusted(&created[0].made(), &deck).unwrap();
             assert_eq!(tier_of(deck_rate, deck_low, deck_high), CardTier::S);
 
@@ -5472,6 +5476,7 @@ mod tests {
             );
             assert_eq!(face_side(a, StatsFace::Radiant), a.seen_radiant);
             assert_eq!(face_side(b, StatsFace::Normal), b.seen_normal);
+            // A total folded before the tallies reads them empty; an empty one is not stored.
             let json = serde_json::to_value(d).unwrap();
             assert!(
                 json.get("seenRadiant").is_none() && json.get("seenNormal").is_none(),
@@ -5684,6 +5689,7 @@ mod tests {
                 .collect()
         }
 
+        /// A deterministic generator (xorshift64): many varied records, the same on every run.
         struct Draws(u64);
 
         impl Draws {
@@ -5953,6 +5959,7 @@ mod tests {
                 in_order.fold(record, true);
             }
             assert_eq!(folded(&records), in_order);
+            // Selecting without drills keeps the breakdowns and drops the turn and pair counts.
             let selected = in_order.select(&[GameSource::Live], Some(GameMode::Bo1), Some("v1"), false);
             assert!(
                 selected.cards.keys().all(|key| key.source == GameSource::Live
@@ -6277,6 +6284,7 @@ mod tests {
 
         #[test]
         fn r2567000_the_first_share_counts_only_the_decided_games() {
+            // 10 games: 4 first-seat wins, 4 second-seat wins, 2 draws.
             let total = GameTotal {
                 games: 10,
                 draws: 2,
@@ -6546,7 +6554,7 @@ mod tests {
         }
     }
 
-    /// R2089000.
+    /// R2089000: the Created cards' figures, kept apart from the deck table.
     mod r2089000_created_cards {
         use super::*;
 
@@ -6921,6 +6929,7 @@ mod tests {
                     ("X=2".to_string(), face(tally(0, 0, 0), tally(1, 1, 0))),
                 ])
             );
+            // The two add up to more seats than played the card: each counts its own.
             assert_eq!(stats_of(&report, "b").played, tally(1, 1, 0));
         }
 
@@ -7345,6 +7354,7 @@ mod tests {
             let normal = face_stats_field(&cards, StatsFace::Normal, 1);
             assert!(close(normal.center, 0.02), "{}", normal.center);
             assert!(close(normal.spread, ADJUSTED_FIELD_SPREAD_FLOOR));
+            // Every face's baseline is the average deck's, as All's is.
             let all = stats_field(&cards, 1);
             assert!(close(radiant.baseline, all.baseline) && close(normal.baseline, all.baseline));
 
@@ -7609,6 +7619,7 @@ mod tests {
                 ..record()
             };
             let records = [
+                // p1 plays a Radiant and wins; p2 plays a normal and loses.
                 record(
                     "m1",
                     Winner::P1,
@@ -7838,6 +7849,7 @@ mod tests {
                 ("destroy all enemy units", won(200, 0.50), Tally::default()),
             ]);
             let field = variant_field([&card], StatsFace::All, 20);
+            // Too few rows for a field of its own: the prior's centre and spread.
             assert_eq!(field.cards, 0);
             let sides = variant_sides(&variant_rows(&card), StatsFace::All);
             let read = |at: usize| {
@@ -8018,6 +8030,7 @@ mod tests {
                 ]
             );
             let field = output_field([&source], StatsFace::All, 20);
+            // Too few outputs for a field of their own: the prior's centre and spread.
             assert_eq!(field.cards, 0);
             let rows = output_figures(&source, StatsFace::All, &field);
             assert_eq!(keys(&rows), ["a", "b", "c"]);
@@ -8036,6 +8049,7 @@ mod tests {
                 rows.iter()
                     .all(|row| row.offered.is_none() && row.pick_rate.is_none())
             );
+            // A source with a single output has no sibling to read it against.
             let alone = outputs(&[("only", none, won(50, 0.5))]);
             let rows = output_figures(&alone, StatsFace::All, &field);
             assert_eq!(rows.len(), 1);
@@ -8400,6 +8414,7 @@ mod tests {
                 (three.share, three.expected, three.kind, three.table.as_str()),
                 (1.0, 0.313, RolledKind::Coin, "gary")
             );
+            // Every outcome its rolls were expected to come up with has a row, those that never did at 0.
             assert_eq!(rows.len(), 7);
             assert!(
                 rows.iter()
@@ -8691,6 +8706,7 @@ mod tests {
             };
             let report = card_stats(std::slice::from_ref(&record), &live());
             let row = report.choices.iter().find(|row| row.card == "chaos").unwrap();
+            // A play that chose and rolled keeps its choice's row, its label naming no roll.
             assert_eq!(row.choices.variants.keys().collect::<Vec<_>>(), ["X=2"]);
             assert_eq!(row.choices.rolled["effect:chaos"].rolls, count(0, 1));
             // A record without the rolls adds none; an older total reads as none.

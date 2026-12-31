@@ -26,7 +26,6 @@ pub struct SecretLink {
     pub cost_override: Option<i32>,
 }
 
-/// `keep_secret`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -37,7 +36,6 @@ pub struct KeepSecretArgs {
     pub link: Option<SecretLink>,
 }
 
-/// `guess_secret`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -46,7 +44,6 @@ pub struct GuessSecretArgs {
     pub guess: SecretChoice,
 }
 
-/// `resolve_secret`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -71,7 +68,7 @@ pub fn keep_secret(args: KeepSecretArgs) -> Effect {
             player: controller,
             secret_id: id.clone(),
         });
-        // R861: the caster's `next` start-of-turn delayed step (R62), carrying the id, not the choice.
+        // R861: the caster's `next` start-of-turn step (R62), carrying the id, not the choice.
         let mut data = IndexMap::new();
         data.insert(SECRET_KEY.to_string(), Value::String(id.clone()));
         (delay(DelayArgs {
@@ -159,7 +156,7 @@ pub fn guess_secret(args: GuessSecretArgs) -> Effect {
             if secrets.is_empty() {
                 ctx.state.secrets = None;
             }
-            // R864: every delayed entry keyed to the secret goes with it.
+            // R864: every delayed entry keyed to the secret goes too.
             let secret_id = json!(args.secret_id);
             ctx.state
                 .delayed

@@ -1,5 +1,5 @@
-//! Animated (docs/classic-sets.md B3.1, R383, R445): a Field Spell, Trap or Field Trap steps into a unit zone
-//! as a Unit, holding its home zone.
+//! Animated (docs/classic-sets.md B3.1, R383, R445): a backrow card steps into a unit zone as a Unit, holding
+//! its home zone.
 
 use jackioh_engine::effects::steal::steal;
 use jackioh_engine::effects::targets::cards_in_scope;
@@ -377,8 +377,8 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
         );
     }
 
-    /// R383, R783005 (#3790): an Animated Field Spell is a Unit once animated, but its play is still a Field
-    /// Spell play (`query::played_type_of`), so a card answering a Unit play passes it by.
+    /// R383, R783005 (#3790): a Field Spell animated as it entered was still a Field Spell play
+    /// (`query::played_type_of`), so a card answering a Unit play passes it by.
     #[test]
     fn r383_an_animated_field_spell_that_animated_as_it_entered_is_still_a_field_spell_play() {
         let mut state = playing("animated-golem-played-type");
@@ -487,7 +487,7 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
             }])
         );
 
-        // Opponent's turn, back in the backrow: no unit walk finds it; a backrow effect does (rule 7).
+        // Back in the backrow: no unit walk finds it; a backrow effect does (rule 7).
         assert!(!unit_ids(sink.state, P1).contains(&card.id));
         {
             let ctx = make_context(&mut sink, None, by(P2));
@@ -621,7 +621,7 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
     }
 
     /// R4221001 (fuzz seed 9484): S+ #78 voided its home's lane while it stood a Unit elsewhere; the void
-    /// takes nothing (R3554002), so cleanup leaves it a Unit, home held.
+    /// takes nothing (R3554002), so cleanup leaves it a Unit.
     #[test]
     fn r4221001_an_on_your_turn_card_whose_home_the_slash_voided_stays_a_unit_at_cleanup() {
         let mut state = playing("animated-voided-home");
@@ -663,7 +663,7 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
     fn r657_r2280000_an_animated_card_with_no_stats_no_longer_animates_or_fights_as_a_0_1() {
         let mut state = playing("animated-wisp");
         let mut sink = sink_for(&mut state);
-        // Printed Animated, no stats on either face: no animation, no 0/1 (R657, superseded).
+        // Printed Animated, no stats: no animation, no 0/1 (R657, superseded).
         let base = put_at(sink.state, &wisp.id, back_slot(P1, 2));
         let now = live(sink.state, &base.id);
         assert!(!animate_card(&mut sink, &now, Default::default()));
@@ -691,7 +691,7 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
             unit_view(sink.state, &live(sink.state, &granted.id)).max_health,
             0
         );
-        // All three stay in the backrow through the check: no Unit to die.
+        // All three stay in the backrow: no Unit to die.
         settle(&mut sink, SettleOptions::default());
         for (lane, card) in [(2, &base), (3, &radiant), (4, &granted)] {
             assert_eq!(id_at(sink.state, back_slot(P1, lane)), Some(card.id.clone()));
@@ -700,7 +700,7 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
     }
 
     /// B3.1 rule 4: of the plain Animated cards only a Field Spell animates on entering; a face-up Animated
-    /// Field Trap entering a backrow zone animates only as its firing's last step (rules 3 and 8).
+    /// Field Trap only as its firing's last step (rules 3 and 8).
     #[test]
     fn r383_rule_4_a_face_up_animated_field_trap_entering_the_backrow_does_not_animate() {
         let mut state = playing("animated-entry-field-trap");
@@ -754,7 +754,7 @@ mod r1062_animated_on_your_turn_at_start_of_turn_after_an_earlier_entry {
     }
 
     /// R1062: the fuzz's I4 reads "Animated on your turn" past an aura, so a turn-start animation into a zone
-    /// whose aura takes the keyword off (a Vanilla zone) is still no entry.
+    /// whose aura takes the keyword off is still no entry.
     #[test]
     fn r1062_i4_reads_the_keyword_through_a_vanilla_zone() {
         let mut state = playing("r1062-i4");
@@ -780,7 +780,7 @@ mod r1062_animated_on_your_turn_at_start_of_turn_after_an_earlier_entry {
             Some(card.id.clone()),
             "it animated"
         );
-        // An aura of the zone it lands in (a Vanilla zone) takes the keyword off.
+        // A Vanilla zone's aura takes the keyword off.
         live_mut(&mut after, &card.id).vanilla = true;
         let found = monitor.after(&events, &after);
         assert!(
@@ -789,8 +789,8 @@ mod r1062_animated_on_your_turn_at_start_of_turn_after_an_earlier_entry {
         );
     }
 
-    /// R1062: a card that gains the keyword in the step its turn starts in (a Fuse onto it, fuzz seed 5630)
-    /// animates as no entry.
+    /// R1062: a card gaining the keyword in the step its turn starts in (a Fuse, fuzz seed 5630) animates as
+    /// no entry.
     #[test]
     fn r1062_i4_reads_a_keyword_gained_in_the_step() {
         let mut state = playing("r1062-i4-gained");
@@ -825,8 +825,8 @@ mod r1062_animated_on_your_turn_at_start_of_turn_after_an_earlier_entry {
         );
     }
 
-    /// R1062, R419: a Rollback in the step its turn starts in can leave the card as it stood before it had the
-    /// keyword (a Fuse since undone, handicapped fuzz seed 15965): its animation was still no entry.
+    /// R1062, R419: a Rollback in the step its turn starts in can leave the card as before it had the keyword
+    /// (a Fuse since undone, handicapped fuzz seed 15965): its animation was still no entry.
     #[test]
     fn r1062_i4_reads_a_rolled_back_card_as_the_step_began() {
         let mut state = playing("r1062-i4-rolled-back");
@@ -897,7 +897,7 @@ mod r1062_animated_on_your_turn_at_start_of_turn_after_an_earlier_entry {
 mod r113_r383_b3_1_a_pause_inside_an_animated_traps_firing {
     use super::*;
 
-    /// p2's asking trap, drawn in p1's play (R5710000): the play and the trap's id.
+    /// p2's asking trap, drawn in p1's play (R5710000), and its id.
     fn fired(seed: &str, round_trip: bool) -> (Played, String) {
         let mut start = playing(seed);
         let trap = put_at(&mut start, &asker.id, back_slot(P2, 1));
@@ -971,7 +971,7 @@ mod r113_r383_b3_1_a_pause_inside_an_animated_traps_firing {
     }
 }
 
-/// Fuses `ingredient` into `target`, the kept card (R77), as a Fuse effect does.
+/// Fuses `ingredient` into `target`, the kept card (R77).
 fn fuse_into(sink: &mut EngineSink<'_>, ingredient: &CardInstance, target: &CardInstance) -> CardInstance {
     fuse(
         sink,
@@ -1239,7 +1239,7 @@ mod r2280001_a_backrow_card_that_comes_to_have_both_animates_at_the_state_check 
 mod r446_r1728000_a_unit_in_a_backrow_zone_is_a_unit_already {
     use super::*;
 
-    /// p1's carrier in backrow `lane`, a plain 3/3 on it: the state and the Unit.
+    /// p1's carrier in backrow `lane`, a plain 3/3 on it.
     fn carried_unit(seed: &str, lane: i32) -> (GameState, CardInstance) {
         let mut state = playing(seed);
         put_at(&mut state, &tower.id, back_slot(P1, lane));
@@ -1261,7 +1261,7 @@ mod r446_r1728000_a_unit_in_a_backrow_zone_is_a_unit_already {
         let (mut state, unit) = carried_unit("animated-owed-carried", 2);
         let mut sink = sink_for(&mut state);
         grant_animated(&mut sink, &unit.id);
-        // Stats and plain Animated, but carried: a Unit already (R446).
+        // Carried, so a Unit already (R446).
         let now = &live(sink.state, &unit.id);
         assert!(has_stat_line(sink.state, now));
         assert_eq!(animated_kind_of(sink.state, now), Some(AnimatedKind::Animated));
@@ -1310,8 +1310,8 @@ mod r446_r1728000_a_unit_in_a_backrow_zone_is_a_unit_already {
     }
 }
 
-// R3542000 (#3542): a card whose text sets its stats by its Plague Counters has a stat line while it carries
-// one; its first counter owes R2280001's animation.
+// R3542000 (#3542): a card with stats by its Plague Counters has a stat line while it carries one; its first
+// counter owes R2280001's animation.
 mod r3542000_a_card_whose_text_gives_it_stats_by_its_plague_counters {
     use super::*;
 
@@ -1423,8 +1423,8 @@ mod r3542000_a_card_whose_text_gives_it_stats_by_its_plague_counters {
     }
 }
 
-// R1839000, B3.1 rules 4 and 6: a Dormant card acts only to awaken: its Animated neither steps it into its
-// unit zone nor sends it home.
+// R1839000, B3.1 rules 4 and 6: a Dormant card acts only to awaken: Animated neither steps it into its unit
+// zone nor sends it home.
 mod r1839000_b3_1_a_dormant_card_neither_animates_nor_goes_home {
     use super::*;
 

@@ -3,15 +3,10 @@ import type { Action } from "./Action";
 import type { GameState } from "./GameState";
 
 /**
- * R768: an opened replay's folded log; `states[i]` is step `i * REPLAY_CHECKPOINT_EVERY`, so any step is
- * that many `reduce` calls away at most. It holds hidden cards: only the server or the practice worker may
- * hold one (CLAUDE.md rule 7).
+ * R768: an opened replay's folded log, any step at most `REPLAY_CHECKPOINT_EVERY` `reduce` calls away. It
+ * holds hidden cards: only the server or the practice worker may hold one (CLAUDE.md rule 7).
  */
-export type ReplayCheckpoints = { 
-/**
- * The accepted actions, in order.
- */
-accepted: Array<Action>, 
+export type ReplayCheckpoints = { accepted: Array<Action>, 
 /**
  * The state every `REPLAY_CHECKPOINT_EVERY` accepted actions, from step 0.
  */

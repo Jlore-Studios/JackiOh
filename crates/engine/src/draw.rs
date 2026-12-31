@@ -313,7 +313,7 @@ fn into_library(
         Placement::Random => sink.rng.int(library_len + 1),
         Placement::End(crate::ownership::LibraryEnd::Top) => 0,
         Placement::End(crate::ownership::LibraryEnd::Bottom) => library_len,
-        // R2657003.
+        // R2657003: under the top card, or the top of an empty deck.
         Placement::BelowTop if library_len == 0 => 0,
         Placement::BelowTop => 1 + sink.rng.int(library_len),
     };

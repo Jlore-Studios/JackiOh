@@ -215,8 +215,8 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(side.mana.current, 0); // and never goes below 0
     }
 
-    /// R4440052: a refresh's standing bonus ("You have +N mana per turn") counts as the rider does: on top
-    /// of max mana, which it leaves be, alone under no natural mana (R941), and not on a lost refresh (R844).
+    /// R4440052: a refresh's standing bonus ("You have +N mana per turn") counts as the rider does: on top of
+    /// max mana, which it leaves be, alone under no natural mana (R941), and not on a lost refresh (R844).
     #[test]
     fn r4440052_a_refresh_bonus_adds_past_max_and_a_lost_refresh_gives_none() {
         let mut state = new_game("refresh-bonus", None);
@@ -253,9 +253,8 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(caps, [5, 6, 8]);
     }
 
-    /// §2.3, R1854003 (#3514): max mana is the turns started up to `MAX_MANA` (below, at and past it) plus
-    /// the persistent modifiers, never below 0; the crystals are the turns started moved by those an effect
-    /// stole.
+    /// §2.3, R1854003 (#3514): max mana is the turns started up to `MAX_MANA` plus the persistent modifiers,
+    /// never below 0; the crystals are the turns started moved by those an effect stole.
     #[test]
     fn max_mana_is_turns_started_up_to_max_mana_then_holds_and_floors_at_0() {
         let mut state = new_game("max-mana", None);

@@ -3,7 +3,7 @@ import type { AttackHealth } from "./AttackHealth";
 import type { StarshipPieceRecord } from "./StarshipPieceRecord";
 
 /**
- * R9253000: a side's Starship while it waits off the board.
+ * R9253000: a side's Starship off the board.
  */
 export type WaitingStarship = { 
 /**
@@ -11,14 +11,14 @@ export type WaitingStarship = {
  */
 pieces: Array<StarshipPieceRecord>, 
 /**
- * A card asked for a copy to launch at the next step (R9264003).
+ * A card asked for a copy at the next step (R9264003).
  */
 asked: boolean, 
 /**
- * It waited before the skirmish began, so it needs no more pieces (R9264002).
+ * It waited before the skirmish, so it needs no more pieces (R9264002).
  */
 ready: boolean, launched: boolean, 
 /**
- * What it has over its pieces, those of a copy too (R9965002).
+ * Beyond its pieces, those of a copy too (R9965002).
  */
 gained?: AttackHealth, };

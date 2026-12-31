@@ -124,8 +124,8 @@ pub fn fix_copied_text(state: &mut GameState, card_id: &str, record: Option<Opti
     }
 }
 
-/// R399, R546: a copier with a copy as its own instance under the copied definition and face, as every
-/// declaration, target check, `preview` and `conditionMet` reads it; else itself.
+/// R399, R546: a copier with a copy, as every play check and preview reads it: its own instance under the
+/// copied definition and face; else itself.
 pub fn text_face_of(state: &GameState, card: &CardInstance) -> CardInstance {
     match copied_text_of(state, card) {
         None => card.clone(),
@@ -180,8 +180,7 @@ pub fn copied_casts_on_draw(state: &GameState, card: &CardInstance) -> bool {
         == Some(true)
 }
 
-/// R545: whether a play chooses X for an X-cost copied Spell no `cost` hook fixes (§2.3, R43); the copier
-/// pays its own price.
+/// R545: whether a play chooses X for an X-cost copied Spell no `cost` hook fixes (§2.3, R43).
 pub fn copied_chooses_x(state: &GameState, card: &CardInstance) -> bool {
     let Some(copy) = copied_text_of(state, card) else {
         return false;

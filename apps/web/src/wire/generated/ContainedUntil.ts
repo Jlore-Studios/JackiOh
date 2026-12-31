@@ -2,6 +2,6 @@
 
 /**
  * R4591001 (IA #157): a timed "can't attack or be attacked" (`effects::firewall::contain_until_next_turn`),
- * ending as its caster's next turn begins (stamped on landing, as the thaw is, R49) or by R78's reset (D14).
+ * ended by its caster's next turn (stamped on landing, as the thaw is, R49) or R78's reset (D14).
  */
 export type ContainedUntil = { untilTurn: number, };

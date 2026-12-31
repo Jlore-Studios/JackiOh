@@ -4,7 +4,7 @@ import type { JlardsSideView } from "./JlardsSideView";
 import type { PileView } from "./PileView";
 
 /**
- * §19.6: Jlore Jlards as the viewer sees it. All of it is public but `you.deck` and `premoves`.
+ * §19.6: Jlore Jlards as the viewer sees it, all public but `you.deck` and `premoves`.
  */
 export type JlardsView = { piles: Array<PileView>, you: JlardsSideView, opponent: JlardsSideView, 
 /**
@@ -16,7 +16,7 @@ goal: number,
  */
 thresholds: Array<number>, 
 /**
- * On the other player's turn, what the viewer could do had their own just begun: what a premove may queue.
- * Absent on their own turn, in setup and once the game is over.
+ * On the other player's turn, what the viewer could do had their own just begun, for premoves. Absent on
+ * their own turn, in setup and once the game is over.
  */
 premoves?: Array<ActionBody>, };

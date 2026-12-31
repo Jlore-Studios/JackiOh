@@ -3,8 +3,8 @@
 //! until an Unlock.
 //!
 //! `lock_on_arrival` follows every arrival's event, before its Cry (play, cast, summon, Reborn, Flicker,
-//! Cloaked reveal…); a control change, swap, Transform or restored board is none. On a Spell it does nothing,
-//! on a Field Spell it Locks the backrow zone (R1850006); a GIGA Locks its four zones (R4693000).
+//! Cloaked reveal…); a control change, swap, Transform or restored board is none. A Spell's does nothing; a
+//! Field Spell's Locks (R1850006), a GIGA's Locks four (R4693000).
 
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance};

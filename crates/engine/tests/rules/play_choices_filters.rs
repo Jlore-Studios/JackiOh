@@ -869,6 +869,7 @@ mod r81_r90_play_choice_declarations_and_filters {
         let hitter = first(in_hand(&mut state, &hero_hitter().id, P1, 1));
         let zoner = first(in_hand(&mut state, &zone_namer().id, P1, 1));
 
+        // A selection of the wrong kind never matches an offered one.
         for pick in [
             Selection::Mode {
                 option: "burn".to_string(),
@@ -1172,6 +1173,7 @@ mod r81_r90_play_choice_declarations_and_filters {
     fn r8353002_legal_actions_truncated_reads_r90_cuts_on_plays_and_activations() {
         use jackioh_engine::reduce::legal_actions_truncated;
 
+        // The wide board's "choose 2 or 3" play is cut, and the listing says so.
         let (state, _) = wide_board_with_up_to_three("solver-wide-board");
         assert!(legal_actions_truncated(&state, P1));
         assert!(!legal_actions_truncated(&state, P2));

@@ -3,8 +3,8 @@ import type { GameEvent } from "./GameEvent";
 
 /**
  * One paused step (§9.3: "mid-action choices are state, not callbacks"), naming a continuation, never a
- * closure, so paused work survives JSON (`work.rs`).
+ * closure, so it survives JSON (`work.rs`).
  *
- * §10.3: an emitted event waiting for the trigger loop to dispatch it.
+ * §10.3: an emitted event waiting for the trigger loop.
  */
 export type DispatchItem = { id: string, seq: number, event: GameEvent, };

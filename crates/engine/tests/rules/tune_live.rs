@@ -1,7 +1,7 @@
 //! #3888: where a Buff or Nerf is live (R3888000, SPEC §6.3's table): only where it can still change what
-//! the card does, from its zone or one it reaches in the normal course; every menu row reads `tune_live.rs`'s
-//! table. R3888001: a declared number's `read` mark says when it is read. `fx-` defs from 38880
-//! (BUILD §0); Cloaked set and reveal follow `balance_2727.rs`.
+//! the card does, from its zone or one it normally reaches; every menu row reads `tune_live.rs`'s table.
+//! R3888001: a declared number's `read` mark says when it is read. `fx-` defs from 38880 (BUILD §0); Cloaked
+//! set and reveal follow `balance_2727.rs`.
 
 use jackioh_engine::effects::{
     TuneDirection, TuneItem, TuneOffer, TuneRow, TuneZone, applicable_changes, menu_offers, tune_zone_of,
@@ -19,7 +19,7 @@ const UPGRADE: TuneDirection = TuneDirection::Upgrade;
 /// How many seeds a "never" claim is tried over.
 const SEEDS: u32 = 20;
 
-/// A fixture card declaring `n` (2, more is better) with the `read` and `readOn` given.
+/// A card declaring `n` (2, more is better) with this `read` and `readOn`.
 fn def(index: i32, type_: &str, keywords: Value, read: Option<&str>, read_on: Option<&str>) -> CardDef {
     let mut param = json!({ "key": "n", "base": 2, "radiant": 2, "better": "up", "step": 1, "min": 1 });
     if let Some(read) = read {
@@ -127,7 +127,7 @@ fn trap() -> CardDef {
 fn crater_unit() -> CardDef {
     def(38896, "Unit", json!([{ "kind": "Crater" }]), None, None)
 }
-/// Its number read by its base face's Cry and its Radiant face's lasting text.
+/// Its number is read by its base Cry and its Radiant lasting text.
 fn base_cry_unit() -> CardDef {
     def(38897, "Unit", json!([]), Some("cry"), Some("base"))
 }
@@ -226,7 +226,6 @@ enum At {
     Field(i32),
 }
 
-/// A fresh p1 instance of `def` placed at `at`.
 fn place(state: &mut GameState, def: &CardDef, at: At) -> CardInstance {
     let pile = |state: &mut GameState, zone: Zone| {
         let card = new_instance(state, &def.id, P1, zone.clone());
@@ -480,7 +479,7 @@ fn r3888000_a_hidden_nerf_never_draws_a_paid_tribute() {
     let mut state = playing("r3888000-tribute-menu");
     let held = place(&mut state, &tributer(), At::Hand);
     // In a hand a Nerf may raise the Tribute; once played, step 2 has paid it and the price, leaving Crater
-    // (still to act at step 4) and R5236011's lasting Fragile.
+    // (to act at step 4) and R5236011's lasting Fragile.
     let in_hand = offers(&state, &held.id, DEGRADE);
     assert!(item(&in_hand, tribute.clone()));
     assert!(row(&in_hand, TuneRow::Cost));

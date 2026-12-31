@@ -1,17 +1,14 @@
 //! R1956001: the root card that generated a Created card (R943), so the client dresses it as its owner's copy
-//! of that card (R1655000). Presentation only (CLAUDE.md rule 7): no rule reads it, the hash leaves it out,
-//! only the owner is told it. A rule's mint, a fused card and a card given away record nothing.
-//!
-//! R4672001: the same verbs record each Created card's maker for the game record: the minting card itself and
-//! its face.
-//!
-//! R8748000: and who could read the maker as it made the card, whose views name it (`CardView.maker`).
+//! of that card (R1655000). Presentation only (CLAUDE.md rule 7): no rule reads it, the hash omits it, only
+//! the owner is told. A rule's mint, a fused card and a card given away record nothing. R4672001: the same
+//! verbs record each Created card's maker, and its face, for the game record. R8748000: and who could read
+//! the maker then, whose views name it (`CardView.maker`).
 
 use crate::script::EffectContext;
 use crate::state::{CardInstance, GameState, MakerRecord, find_instance};
 use crate::wire::{GameEvent, PLAYER_IDS, PlayerId, ZoneName};
 
-/// Record the card running `ctx`'s script (R127) as `card`'s generator; R4672001: and as its maker.
+/// Record the card running `ctx`'s script (R127) as `card`'s generator and (R4672001) maker.
 pub fn record_generator(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     record_maker(ctx, &card.id);
     let (owner, root) = match (&ctx.self_, &ctx.def_id) {
@@ -30,8 +27,8 @@ pub fn record_generator_of(state: &mut GameState, maker: &CardInstance, card: &C
     record(state, maker.owner, root, card);
 }
 
-/// R4672001: the card running `ctx`'s script (R127), on its face, made `card_id`. The first record stands.
-/// R5696000: under a granted ability, the card that granted it, on the grant's face.
+/// R4672001: the card running `ctx`'s script (R127), on its face, made `card_id`; the first record stands.
+/// R5696000: under a granted ability, the granting card on the grant's face.
 pub fn record_maker(ctx: &mut EffectContext<'_>, card_id: &str) {
     let Some((card, radiant)) = crate::grants::granter_of(ctx).or_else(|| {
         ctx.self_
@@ -78,16 +75,16 @@ fn reads_maker(state: &GameState, maker: &CardInstance, viewer: PlayerId) -> boo
     !crate::zones::is_buried(state, maker) && crate::view_for::lies_open_to(state, maker, viewer)
 }
 
-/// R8748000: who may read the card running `ctx`, where it lies or lay in the open as its script began (a Death
-/// may have moved it); else its controller. A resolving start counts only while it resolves: a face-down
-/// announce (R448) is forgotten once it leaves. Under a grant (R5696000), the wearer's readers.
+/// R8748000: who may read the card running `ctx`, where it lies or lay in the open as its script began (a
+/// Death may have moved it); else its controller. A resolving start counts only while it resolves: a
+/// face-down announce (R448) is forgotten once it leaves. Under a grant (R5696000), the wearer's readers.
 fn readers_of_running(ctx: &EffectContext<'_>) -> Vec<PlayerId> {
     let state: &GameState = ctx.sink.state;
     let Some(running) = &ctx.self_ else {
         return vec![ctx.controller];
     };
     let live = find_instance(state, &running.id).filter(|live| live.def_id == running.def_id);
-    // `is_buried` calls any card its zone no longer holds buried, so only the live card is asked.
+    // `is_buried` is true of any card its zone no longer holds, so only the live card is asked.
     let began_in_the_open = matches!(
         running.zone.z(),
         ZoneName::Field | ZoneName::Graveyard | ZoneName::Exile
@@ -143,7 +140,7 @@ pub fn credit_creator(ctx: &mut EffectContext<'_>, card_id: &str) {
     }
 }
 
-/// R227: a Created card with a fresh face-down id keeps its generator (R419), and R4672001 its maker.
+/// R227: a Created card given a fresh face-down id keeps its generator (R419) and maker (R4672001).
 pub fn rename_generator(state: &mut GameState, from: &str, to: &str) {
     if let Some(root) = state.generators.shift_remove(from) {
         state.generators.insert(to.to_string(), root);
@@ -153,7 +150,6 @@ pub fn rename_generator(state: &mut GameState, from: &str, to: &str) {
     }
 }
 
-/// The generator a card's own generator recorded, or the card's own definition.
 fn root_of(state: &GameState, maker: &CardInstance) -> String {
     state
         .generators
@@ -170,7 +166,7 @@ pub fn generator_shown_to(state: &GameState, card: &CardInstance, viewer: Player
     state.generators.get(&card.id).cloned()
 }
 
-/// R8748000: the card that made `card`, which `viewer` reads, if they could read it as it did.
+/// R8748000: `card`'s maker, if `viewer` could read it as it made the card.
 pub fn maker_shown_to(state: &GameState, card: &CardInstance, viewer: PlayerId) -> Option<String> {
     if card.created != Some(true) {
         return None;

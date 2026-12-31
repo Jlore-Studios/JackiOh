@@ -2,11 +2,11 @@
 
 /**
  * #936 S3: a Duos side: the team's shared pool and cap, whether this seat's own HP is spent, its starting
- * own HP (B12–B15, `duos_life.rs`); 1v1 states lack it (B3).
+ * own
+ * HP (B12–B15, `duos_life.rs`); never in 1v1 (B3).
  */
 export type DuosLife = { pool: number, poolCap: number, spent: boolean, 
 /**
- * R4831000: this seat's starting own HP (`duos_seat`, `query::starting_health_of`); absent at
- * DUOS_OWN_HEALTH, so standard co-op games hash as before.
+ * R4831000: starting own HP (`duos_seat`, `query::starting_health_of`), absent at DUOS_OWN_HEALTH (D14).
  */
 ownStart?: number, };

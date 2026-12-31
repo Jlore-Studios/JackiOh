@@ -2,6 +2,6 @@
 import type { CardView } from "./CardView";
 
 /**
- * `CardView[] | { count: number }`: full cards for the viewer, a count only for the opponent (§10.8).
+ * Full cards for the viewer, a count only for the opponent (§10.8).
  */
 export type HandView = Array<CardView> | { count: number, };

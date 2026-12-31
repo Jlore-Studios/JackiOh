@@ -78,7 +78,7 @@ fn stack_onto(state: &mut GameState, top_def: &str, under: &CardInstance) -> Car
     live(state, &top.id)
 }
 
-/// p1 plays a fresh `def_id`, into `zone` (`{ row, lane }`) if given.
+/// p1 plays a fresh `def_id`, into `zone` if given.
 fn play_from(state: &mut GameState, def_id: &str, zone: Option<Value>) -> ReduceResult {
     let card = in_hand(state, def_id, P1, 1).into_iter().next().expect("no card");
     flush(state, P1, 10);
@@ -414,7 +414,7 @@ mod r10178000_the_cards_beneath_a_pile {
                     "beneath": [{ "faceDown": false, "type": "Field Spell", "instanceId": flag.id, "defId": banner.id }],
                 }),
             );
-            // Only a standing Unit wears a `unit` block in the backrow (R1081000).
+            // In the backrow only a standing Unit has a `unit` block (R1081000).
             assert!(seen["beneath"][0].get("unit").is_none());
         }
         assert_no_leak(&state);
@@ -437,7 +437,7 @@ mod r10178000_the_cards_beneath_a_pile {
 
     #[test]
     fn r10178000_a_face_down_trap_beneath_reads_to_its_controller_alone() {
-        // A Trap, and a Field Spell its Cloaked set face-down as a Trap (R783004).
+        // A Trap, and a Field Spell set face-down by its Cloaked (R783004).
         for (seed, def_id, cloaked) in [
             ("beneath-trap", &watcher.id, false),
             ("beneath-cloaked", &banner.id, true),
@@ -548,7 +548,7 @@ mod r10178000_the_cards_beneath_a_pile {
 mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
     use super::*;
 
-    /// p1's plain body on a Tower in backrow lane 2: (state, Tower, carried Unit's id).
+    /// p1's plain body carried on a Tower in backrow lane 2.
     struct TowerGame {
         state: GameState,
         tower: CardInstance,
@@ -640,7 +640,7 @@ mod r446_b5_e21_a_carrier_and_the_unit_it_holds {
         assert!(refused.error.is_some());
     }
 
-    /// R4524003: a carried Unit uses no Activate (R446); the reducer refuses one before finding the ability.
+    /// R4524003: a carried Unit uses no Activate (R446); the reducer refuses it before finding the ability.
     #[test]
     fn r4524003_a_carried_unit_uses_no_ability_the_reducer_refuses_one_and_the_listing_offers_none() {
         let TowerGame { state, rider, .. } = tower_game("carrier-activate");
@@ -951,7 +951,7 @@ mod r653_a_carrier_that_fuses_its_unit_takes_one_unit_a_stay {
             stacked_onto(&live(&next, &holder.id)).map(|id| id.to_string()),
             Some(rider.clone())
         );
-        // The Unit is destroyed in place; the carrier stays, taking no other.
+        // The Unit dies in place; the carrier stays, taking no other.
         let mut sink = sink_for(&mut next);
         (destroy_all(json_as(json!({ "side": "self", "rows": ["units"] }))).apply)(&mut make_context(
             &mut sink,
@@ -976,7 +976,7 @@ mod r653_a_carrier_that_fuses_its_unit_takes_one_unit_a_stay {
                 .unwrap_or_default()
                 .contains("taken its one Unit")
         );
-        // Leaving the field clears the note (R78): back, it takes one again.
+        // Leaving the field clears the note (R78), so it may take one again.
         let gone = live(sink.state, &holder.id);
         bounce_card(&mut sink, &gone);
         let gone = &live(sink.state, &holder.id);

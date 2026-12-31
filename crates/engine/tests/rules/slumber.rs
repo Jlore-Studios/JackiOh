@@ -1,10 +1,9 @@
-// R1839000–R1839003 (#1839): Dormant (SPEC §6.1), its §6.2 trigger "When this awakens" and §6.3 verb
-// Awaken. A Dormant card fills its zone, but nothing reaches it (`zones::active_units_of`,
-// `zones::acts_on_field`, `restrictions::unaffected_by`) and its lasting text is off
-// (`preview::lasting_text_off`) until it wakes: at its countdown's end, after the Brittle tick at its
-// controller's turn start (`slumber::awaken_at_turn_start`), or by its Activate
-// (`StaticFlags.slumber.wakesBy`).
-// It never sleeps again (R3039000). Proved on `fixtures/slumber.rs`.
+// R1839000–R1839003 (#1839): Dormant (SPEC §6.1), "When this awakens" (§6.2) and Awaken (§6.3). A Dormant
+// card fills its zone, but nothing reaches it (`zones::active_units_of`, `zones::acts_on_field`,
+// `restrictions::unaffected_by`) and its lasting text is off (`preview::lasting_text_off`) until it wakes: at
+// its countdown's end, after the Brittle tick at its controller's turn start
+// (`slumber::awaken_at_turn_start`), or by its Activate (`StaticFlags.slumber.wakesBy`). It never sleeps
+// again (R3039000). Proved on `fixtures/slumber.rs`.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -205,8 +204,7 @@ mod r1839000_a_dormant_card_fills_its_zone_and_nothing_reaches_it {
         assert_eq!(s.card(&dormant).damage, 0);
     }
 
-    /// Every board-wide verb p2 casts reaches p1's awake plain in lane 2 and leaves the Dormant card in
-    /// lane 1 as it was.
+    /// Every board-wide verb p2 casts reaches p1's awake plain in lane 2, not the Dormant card in lane 1.
     #[test]
     fn r1839000_every_verb_passes_it_by_damage_destroy_exile_bounce_freeze_buff_steal_transform_allure() {
         for verb in [
@@ -442,7 +440,7 @@ mod r1839001_dormant_for_n_turns_counts_its_controllers_turns {
             awakened < drawn,
             "it awakens at the start of the turn, before the draw"
         );
-        // Awake, it is a Unit, summoning sick for the turn it awakened in (R2259000).
+        // Awake, it is a Unit, summoning sick this turn (R2259000).
         let attacks_hero = |s: &Scenario| {
             legal_actions(s.state(), P1).iter().any(
                 |action| matches!(action, ActionBody::Attack { attacker_id, target_id } if *attacker_id == id && target_id == "hero-p2"),
@@ -575,8 +573,8 @@ mod r1839002_awakening_by_its_own_activate_and_the_awaken_verb {
     }
 }
 
-/// R5984000: an awakening card's exertion is fresh, as an entering card's is: whatever it spent before it
-/// went Dormant does not carry over, whichever way it wakes.
+/// R5984000: an awakening card's exertion is fresh, as an entering card's: nothing spent before it went
+/// Dormant carries over, whichever way it wakes.
 mod r5984000_an_awakening_card_has_a_fresh_exertion {
     use super::*;
     use jackioh_engine::state::Exertion;
@@ -630,8 +628,8 @@ mod r5984000_an_awakening_card_has_a_fresh_exertion {
             .unwrap_or_else(|| panic!("p1's lamp in backrow lane 1"))
             .id;
         assert_eq!(slumber_of(&s, &sleeper), dormant_for(1));
-        // The turn-start reset passes a backrow card that is no standing Unit (§4.1, R1081000), so only its
-        // awakening can clear what it spent.
+        // The turn-start reset passes a backrow card that is no standing Unit (§4.1, R1081000), so only
+        // awakening clears what it spent.
         s.card_mut(sleeper.as_str()).exertion = SPENT;
         s.end_turn();
         assert_eq!(s.state().active, P1);

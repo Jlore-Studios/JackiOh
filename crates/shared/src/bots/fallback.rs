@@ -34,6 +34,7 @@ pub enum BotMode {
     Bo1,
     Bo3,
     Random,
+    Jlards,
 }
 
 impl BotMode {
@@ -41,6 +42,7 @@ impl BotMode {
         match self {
             BotMode::Bo1 | BotMode::Bo3 => BotLadder::Constructed,
             BotMode::Random => BotLadder::Random,
+            BotMode::Jlards => BotLadder::Jlards,
         }
     }
 }
@@ -141,7 +143,8 @@ pub fn choose_bot<'a, B: BotRecord>(
         .filter(|bot| match ticket.mode() {
             BotMode::Bo1 => holds_decks(*bot, catalog_version),
             BotMode::Bo3 => holds_trio(*bot, catalog_version),
-            BotMode::Random => true,
+            // Neither mode brings a deck.
+            BotMode::Random | BotMode::Jlards => true,
         })
         .min_by(|a, b| {
             let gap_a = (a.rating_for(ladder) - ticket.rating()).abs();

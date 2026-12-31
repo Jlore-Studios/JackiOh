@@ -1,9 +1,9 @@
 //! R3925000, §10.3: the loop cap, one rule ending every endless resolution loop.
 //!
-//! An *interaction* starts a resolution loop: a seat's action (`reduce`), each answer a `timeout` gives and
-//! its End turn (R79), each autopilot (R1183002) or AI (R44) action, a turn the engine ends for a seat (R82,
-//! R456), and the setup and a Glitch's reset (R676), no seat's. Each restarts a count of every `GameEvent`
-//! emitted since (`begin_interaction`) but R5189000's markers (`leave_uncounted`). When it reaches
+//! An *interaction* starts a loop: a seat's action (`reduce`), each answer a `timeout` gives and its End
+//! turn (R79), each autopilot (R1183002) or AI (R44) action, a turn the engine ends for a seat (R82, R456),
+//! and the setup and a Glitch's reset (R676), no seat's. Each restarts a count of every `GameEvent` emitted
+//! since (`begin_interaction`) but R5189000's markers (`leave_uncounted`). When it reaches
 //! `RESOLUTION_EVENT_CAP`, or one loop goes round that often (`halted`'s `passes`, for a loop that could
 //! spin eventless), the cap trips (`trip`):
 //! - the trigger queue and every event not yet offered are dropped;
@@ -14,12 +14,12 @@
 //! Card text is then off until the next interaction: no event is offered, no trap fires, no queued trigger
 //! runs, and an effect list stops at its next effect, as at a game's end (R216). Owed work still drains, so
 //! engine steps under way (a play's last steps, a combat, a turn's end) finish text-off. A prompt opening
-//! before the cap is a pause, not a trip, and its answer is the next interaction; so is the answer to one an
+//! before the cap is a pause, not a trip. Its answer is the next interaction, as is the answer to one an
 //! engine step opens after it.
 //!
-//! The count lives on the sink's `Frontier`, never in state, so a game that never reaches the cap hashes as
-//! before. The per-card terminators (R28, R58, R452, R2067000, R2197004, …) stay: this is their backstop,
-//! and `STATE_CHECK_PASS_CAP` and `MAX_WORK_STEPS` are assertions it trips before.
+//! The count lives on the sink's `Frontier`, never in state, so a game under the cap hashes as before. The
+//! per-card terminators (R28, R58, R452, R2067000, R2197004, …) stay: this is their backstop, and it trips
+//! before the assertions `STATE_CHECK_PASS_CAP` and `MAX_WORK_STEPS`.
 
 use crate::config::RESOLUTION_EVENT_CAP;
 use crate::script::EngineSink;
@@ -58,8 +58,8 @@ pub fn interaction_events<'e>(sink: &'e EngineSink<'_>) -> &'e [GameEvent] {
         .unwrap_or_default()
 }
 
-/// R5189000: the marker just pushed, of a hook R5189000 added, takes no room in the count, so the cap
-/// trips where it did before.
+/// R5189000: the marker just pushed, of a hook R5189000 added, is not counted, so the cap trips where it did
+/// before.
 pub fn leave_uncounted(sink: &mut EngineSink<'_>) {
     sink.frontier.get_mut().interaction_from += 1;
 }

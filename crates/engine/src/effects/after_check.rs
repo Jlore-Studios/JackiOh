@@ -66,7 +66,7 @@ fn check_now() -> Effect {
     })
 }
 
-/// §4.5, R59: check, then apply `build`'s rest (after any answer, R113) on a fresh stay (R174).
+/// §4.5, R59, R113, R174: check, then apply `build`'s rest, as the header says.
 pub fn after_state_check(
     build: impl Fn(&mut EffectContext<'_>) -> Vec<Effect> + Send + Sync + 'static,
 ) -> Effect {

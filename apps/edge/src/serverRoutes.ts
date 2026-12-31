@@ -128,6 +128,7 @@ export const SERVER_ROUTE_TABLE: readonly (readonly [string, string])[] = [
   ["GET", "/api/matches/:matchId/series"],
   ["POST", "/api/runs/finished"],
   ["GET", "/api/battlegrounds/constants"],
+  ["GET", "/api/jlards/constants"],
   ["POST", "/api/battlegrounds/dev/games"],
   ["POST", "/api/battlegrounds/lobbies"],
   ["GET", "/api/battlegrounds/lobbies"],

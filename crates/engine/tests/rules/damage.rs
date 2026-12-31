@@ -21,7 +21,7 @@ fn game() -> GameState {
     new_game("engine-test", None)
 }
 
-/// Where a hit lands; a unit by id, so the hit meets the card as it then stands.
+/// A unit by id, so the hit meets the card as it then stands.
 enum Aim<'a> {
     Unit(&'a str),
     Hero(PlayerId),
@@ -140,7 +140,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
             assert_eq!(lost, vec![target.id.clone()]);
             assert_eq!(events_of_type(sink.events, GameEventType::Damage).len(), 0);
 
-            // The second hit is normal: step 5 does not cap it at 2 health.
+            // Step 5 does not cap the second hit at 2 health.
             assert_eq!(hit(sink, None, on_unit(&target.id), 10, None), 10);
             let now = live(sink.state, &target.id);
             assert_eq!(now.damage, 10);
@@ -166,7 +166,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
             assert_eq!(unit_view(sink.state, &live(sink.state, &target.id)).armor, 8);
             assert_eq!(hit(sink, None, on_unit(&target.id), 8, None), 0);
 
-            // Big D-fender's aura: its controller's Defense units get Armor +2 (§10.4 layer 5).
+            // Big D-fender's aura: its side's Defense units get Armor +2 (§10.4 layer 5).
             put_at(sink.state, &big_dfender.id, slot(P2, Row::Units, 2));
             assert_eq!(unit_view(sink.state, &live(sink.state, &target.id)).armor, 10);
             assert_eq!(hit(sink, None, on_unit(&target.id), 10, None), 0);
@@ -222,7 +222,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
             );
             assert_eq!(hit(sink, Some(&source.id), on_unit(&wall.id), 7, None), 0);
 
-            // The same source without the keyword pays step 2 in full.
+            // Without the keyword, step 2 applies in full.
             find_instance_mut(sink.state, &source.id)
                 .expect("on the field")
                 .granted_keywords = vec![];
@@ -323,14 +323,14 @@ mod the_damage_pipeline_s4_4_m2_t3 {
         let action =
             json!({ "type": "attack", "attackerId": attacker.id, "targetId": "hero-p2", "playerId": "p1" });
 
-        // At 30 the grunt's 2 is not lethal: the window stays shut, the hit lands.
+        // At 30 the grunt's 2 is not lethal: the window stays shut.
         let mut game = recorder(&state);
         let result = game.play(action.clone());
         assert_eq!(game.state().players.p2.hero.health, 28);
         assert_eq!(amounts(&result.events, GameEventType::Damage), vec![2]);
         assert!(events_of_type(&result.events, GameEventType::TrapFired).is_empty());
 
-        // At 2 it is lethal: the replacement cancels it first, no damage (R1704001).
+        // At 2 it is: the replacement cancels it first, no damage (R1704001).
         state.players.p2.hero.health = 2;
         let mut game = recorder(&state);
         let result = game.play(action);
@@ -391,7 +391,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
             );
             sink.events.clear();
 
-            // A hit of 0 before step 1 is no damage instance: the shield stays.
+            // A 0 before step 1 is no damage instance: the shield stays.
             assert_eq!(hit(sink, None, on_unit(&shield.id), 0, None), 0);
             let now = live(sink.state, &shield.id);
             assert_eq!(now.divine_shield_spent, None);
@@ -520,7 +520,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
             assert_eq!(sink.state.players[P2].hero.health, HERO_HEALTH);
             assert_eq!(events_of_type(sink.events, GameEventType::Damage).len(), 1);
 
-            // An attack's hit: only the excess goes to the hero, as its own instance.
+            // An attack's hit: only the excess goes to the hero, its own instance.
             assert_eq!(
                 hit(sink, Some(&source.id), on_unit(&target.id), 10, attacking()),
                 3
@@ -592,7 +592,7 @@ mod the_damage_pipeline_s4_4_m2_t3 {
         assert_eq!(live(&state, &own_right.id).damage, 0);
         assert!(all_combat);
 
-        // Cleave belongs to the attack: the defender's Divine Shield does not stop it.
+        // Cleave belongs to the attack: a Divine Shield does not stop it.
         let mut shield_state = game();
         let striker = put_at(&mut shield_state, &cleaver.id, slot(P1, Row::Units, 3));
         let shield = put_at(&mut shield_state, &shielded.id, slot(P2, Row::Units, 3));
@@ -691,7 +691,7 @@ mod r18_r19_heal_and_lose_health_s6_3_m2_t3 {
     }
 }
 
-/// §8 #91 Fed Fauci, step 6's half: a trigger on its own hit's `damage` event (the mana half: M4's script).
+/// §8 #91 Fed Fauci, step 6's half: a trigger on its own hit's `damage` event.
 fn fed_fauci() -> CardDef {
     json_as(json!({
         "id": "dm-fed-fauci",
@@ -764,7 +764,7 @@ mod on_damage_triggers_s4_4_step_6_m2_t3 {
             settle(sink, Default::default());
             assert_eq!(live(sink.state, &fauci.id).counters.plague, Some(2));
 
-            // R78: the counter is the instance's; leaving the field clears it.
+            // R78: leaving the field clears the counter.
             let values: Vec<i32> = events_of_type(sink.events, GameEventType::CounterChanged)
                 .iter()
                 .map(|event| match event {

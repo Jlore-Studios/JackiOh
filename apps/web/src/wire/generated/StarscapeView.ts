@@ -2,7 +2,6 @@
 import type { StarscapeNodeView } from "./StarscapeNodeView";
 
 /**
- * R1847000: a seat's starscape map, public: its nodes in order, edge last, and `at`, the player's node (0
- * the start).
+ * R1847000: a seat's starscape map, public: nodes in order, edge last, and `at`, the player's (0 the start).
  */
 export type StarscapeView = { nodes: Array<StarscapeNodeView>, at: number, };

@@ -1,6 +1,6 @@
 //! Test-only Starship cards (SPEC §6.1, §6.2 When launched, §6.3 Launch; R1852000–R1852007): the Dormant
-//! Starship as `DORMANT_STARSHIP_DEF_ID`, Stinkyscape-shaped pieces, and cards that kill, steal, discard,
-//! equip, stack onto and launch them. Ids `ss-…` from 18520.
+//! Starship, Stinkyscape-shaped pieces, and cards that kill, steal, discard, equip, stack onto and launch
+//! them. Ids `ss-…` from 18520.
 
 #![expect(
     non_upper_case_globals,

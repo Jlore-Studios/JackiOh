@@ -1,7 +1,6 @@
-//! Random cards are unique within an effect until their pool runs out (R3563000, #3563, Stinkyscape+ E9),
-//! each verb repeating only once the whole pool has come. `UNIQUE_RANDOM_DRAWS` gates it, on since
-//! Stinkyscape+ (#3573); tests set it via the testkit's override, the last one off. Fixtures: the vanilla
-//! catalog plus cost-9 `ud-` Units and Spells.
+//! Random cards are unique within an effect until their whole pool has come (R3563000, #3563, Stinkyscape+
+//! E9). `UNIQUE_RANDOM_DRAWS` gates it, on since Stinkyscape+ (#3573); tests set it via the testkit's
+//! override, the last one off. Fixtures: the vanilla catalog plus cost-9 `ud-` Units and Spells.
 
 use jackioh_engine::catalog::{pick_generated, query, unique_draws};
 use jackioh_engine::config::{MarketLot, MarketPool, UNIQUE_RANDOM_DRAWS};
@@ -329,7 +328,7 @@ fn r3563000_a_marketplace_roll_offers_no_card_twice() {
 fn r3563000_on_since_the_release_and_off_draws_as_before() {
     const { assert!(UNIQUE_RANDOM_DRAWS) };
     assert!(unique_draws());
-    // Off, one call plays under R60's repeating draws, as every game did before.
+    // Off, R60's repeating draws, as every game did before.
     with_unique_draws(false, || {
         assert!(!unique_draws());
         for n in 0..SEEDS {

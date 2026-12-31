@@ -1,8 +1,8 @@
-//! Frozen (SPEC §6.1, §6.3 Freeze, R1174000): a Frozen Unit loses its next attack or switch. `CardInstance.frozen`
-//! (the thaw turn) is read only here and by `combat::has_exertion_in` (§4.1); R20, R7167000, R7167001.
-//! The thaw is stamped as the freeze lands (`thaw_turn`, R49, R636) and read at its controller's cleanups only
-//! (R845, R171). Freezes and thaws are R437's `marked`; R78's reset clears it. R1848000: `FROZEN_FOREVER`.
-//! R9243000: `CardInstance.frozen_turns` is the length of a freeze of more than one turn.
+//! Frozen (SPEC §6.1, §6.3 Freeze, R1174000): a Frozen Unit loses its next attack or switch.
+//! `CardInstance.frozen` (the thaw turn) is read only here and by `combat::has_exertion_in` (§4.1); R20,
+//! R7167000, R7167001. The thaw is stamped as the freeze lands (`thaw_turn`, R49, R636) and read at its
+//! controller's cleanups only (R845, R171). Freezes and thaws are R437's `marked`; R78's reset clears it.
+//! R1848000: `FROZEN_FOREVER`. R9243000: `CardInstance.frozen_turns` is a multi-turn freeze's length.
 
 use crate::combat::{ExertionKind, exertion_unspent};
 use crate::config::{FROZEN_FOREVER, FROZEN_MARK, TURNS_PER_ROUND};
@@ -58,22 +58,22 @@ fn frozen_event(instance_id: &str, added: bool) -> GameEvent {
 }
 
 /// §6.3 Freeze: at `thaw_turn`, keeping the later thaw. The caller checked it is a field Unit (never a hero).
-/// Returns whether the Freeze landed, a Unit already Frozen included: a refused one (R7781000) counts nothing
+/// Returns whether it landed, on an already Frozen Unit too: a refused one (R7781000) counts nothing
 /// (R7759003).
 #[must_use]
 pub fn freeze_unit(sink: &mut EngineSink<'_>, instance_id: &str) -> bool {
     freeze_stamped(sink, instance_id, false)
 }
 
-/// R1848000: thaw `FROZEN_FOREVER`, which no cleanup reaches nor later freeze lowers.
-/// Returns whether it landed, as `freeze_unit`.
+/// R1848000: thaw `FROZEN_FOREVER`, which no cleanup reaches nor later freeze lowers. Returns as
+/// `freeze_unit`.
 #[must_use]
 pub fn freeze_unit_forever(sink: &mut EngineSink<'_>, instance_id: &str) -> bool {
     freeze_stamped(sink, instance_id, true)
 }
 
 /// R8341003: "Freeze for N turns": through `turns` of its controller's cleanups (`TURNS_PER_ROUND` apart),
-/// the later thaw kept; 1 is §6.3's Freeze. Returns whether it landed, as `freeze_unit`.
+/// the later thaw kept; 1 is §6.3's Freeze. Returns as `freeze_unit`.
 #[must_use]
 pub fn freeze_unit_for(sink: &mut EngineSink<'_>, instance_id: &str, turns: i32) -> bool {
     let Some(unit) = find_instance(sink.state, instance_id) else {
@@ -86,8 +86,8 @@ pub fn freeze_unit_for(sink: &mut EngineSink<'_>, instance_id: &str, turns: i32)
     stamp(sink, instance_id, thaw, (turns > 1).then_some(turns))
 }
 
-/// R7759003: whether the game counts Freezes and Vanillas of enemy cards: once one is counted, or while a
-/// card in it reads the count (`StaticFlags.counts_subdued`, either face).
+/// R7759003: whether Freezes and Vanillas of enemy cards are counted: once one is, or while a card in the
+/// game reads the count (`StaticFlags.counts_subdued`, either face).
 pub fn counts_subdued(state: &GameState) -> bool {
     state.players.p1.subdued.is_some()
         || state.players.p2.subdued.is_some()
@@ -99,12 +99,12 @@ pub fn counts_subdued(state: &GameState) -> bool {
         })
 }
 
-/// R7759003: the Freezes and Vanillas `player`'s effects have put on enemy cards this game.
+/// R7759003: the Freezes and Vanillas `player` has put on enemy cards this game.
 pub fn subdued_count(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].subdued.unwrap_or(0)
 }
 
-/// R7759003: `actor`'s effect Froze or Vanilla'd `card`; one more for `actor` when it is an enemy's.
+/// R7759003: `actor` Froze or Vanilla'd `card`: counts one for `actor` if it is an enemy's.
 pub fn note_subdued(state: &mut GameState, actor: PlayerId, card: &CardInstance) {
     if card.controller == actor || !counts_subdued(state) {
         return;
@@ -202,8 +202,7 @@ pub fn thaw_at_cleanup(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
 }
 
-/// R1174000: Frozen through its controller's next turn (not thawing at this cleanup); read by the AI's
-/// `face_threat_with` and `unit_worth`.
+/// R1174000: Frozen through its controller's next turn (not thawing at this cleanup).
 pub fn frozen_next_turn(state: &GameState, unit: &CardInstance) -> bool {
     match unit.frozen {
         None => false,

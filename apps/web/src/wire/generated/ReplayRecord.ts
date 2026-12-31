@@ -3,11 +3,7 @@
 /**
  * R768: what a finished game recorded, which its replay must match.
  */
-export type ReplayRecord = { 
-/**
- * The catalog version the game was played on.
- */
-catalogVersion: string, 
+export type ReplayRecord = { catalogVersion: string, 
 /**
  * `hash_state` of the game's final state.
  */

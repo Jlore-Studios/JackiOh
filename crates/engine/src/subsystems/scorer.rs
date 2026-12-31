@@ -503,7 +503,7 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
     );
     if !hand_shown {
         for card in base.players[opponent].hand.iter_mut() {
-            // R5865300.
+            // R5865300: a card revealed one at a time keeps its face.
             if revealed.contains(&card.id) {
                 continue;
             }

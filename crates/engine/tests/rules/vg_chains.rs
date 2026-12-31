@@ -1,5 +1,5 @@
 //! Churnwalker's chains, delayed and chaining attack damage, the first-attack rider, crits that Freeze and
-//! damage raised by Spell Damage (R5865211 to R5865214, R5865217 to R5865219) on `vg-chains-` fixtures.
+//! damage raised by Spell Damage (R5865211 to R5865214, R5865217 to R5865219).
 
 use jackioh_engine::damage::{DamageArgs, DamageTarget, deal_damage};
 use jackioh_engine::effects::{ai_plays_out_turn, cancel_attack, destroy};
@@ -25,7 +25,7 @@ const CHARGED: &str = "vg-chains-charged";
 const CHARGED_CLEAVER: &str = "vg-chains-charged-cleaver";
 const RANGER: &str = "vg-chains-ranger";
 /// Traps on a declared attack: cancel it; destroy its target; ask the attacker's side; cancel it, then play
-/// out its turn (Core #96's shape).
+/// out its turn (Core #96).
 const CANCELLER: &str = "vg-chains-canceller";
 const REMOVER: &str = "vg-chains-remover";
 const ASKER: &str = "vg-chains-asker";
@@ -170,7 +170,7 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// A trap answering a declared attack with `run`, given the attack's target id.
+/// A trap answering a declared attack with `run`, given its target's id.
 fn answering(run: fn(&str) -> Vec<Effect>) -> CardScripts {
     both(Script {
         triggers: vec![TriggerDef::new(
@@ -185,7 +185,7 @@ fn answering(run: fn(&str) -> Vec<Effect>) -> CardScripts {
     })
 }
 
-/// A question for the attacker's side, the one on turn (R5710000), whose answer does nothing.
+/// A question for the side on turn (R5710000), whose answer does nothing.
 fn ask_attacker() -> Effect {
     Effect::new("vg-chains:ask", |ctx| {
         let args = json_as(json!({
@@ -319,7 +319,7 @@ mod r5865212_chained_allies_split_a_hit {
         );
         let target = on_unit(&s, P1, 1);
         hit(s.state_mut(), None, target, 10);
-        // 2 to the armored ally's Armor, then 8 split three ways: 2 each.
+        // 2 to the ally's Armor, then 8 split three ways: 2 each.
         assert_eq!(damages(&s, P1, &[1, 2, 3]), vec![2, 2, 2]);
     }
 }
@@ -422,7 +422,7 @@ mod r5865217_the_first_attack_each_turn_takes_the_rider {
         before - s.state().players[P2].hero.health
     }
 
-    /// What the forecast says `attacker` deals to `target`, a crit not counted.
+    /// The forecast of `attacker`'s damage to `target`, a crit not counted.
     fn forecast(s: &Scenario, attacker: &str, target: &str) -> i32 {
         jackioh_engine::query::combat_forecast(s.state(), P1)
             .attacks
@@ -455,7 +455,7 @@ mod r5865217_the_first_attack_each_turn_takes_the_rider {
         s.attack(first.as_str(), "hero");
         assert_eq!(s.state().players[P2].hero.health, hero, "cancelled");
         assert!(!holds_a_rider(&s, &first));
-        // The turn's first attack stays spent, and its keywords stay for the turn.
+        // The turn's first attack stays spent; its keywords last the turn.
         let view = jackioh_engine::layers::unit_view(s.state(), &live(s.state(), &first));
         assert!(has_keyword(&view.keywords, KeywordKind::Trample));
         assert_eq!(dealt(&mut s, &second), ATTACK);
@@ -466,7 +466,7 @@ mod r5865217_the_first_attack_each_turn_takes_the_rider {
         s.attack(first.as_str(), wall.as_str());
         assert_eq!(live(s.state(), &wall).damage, ATTACK);
 
-        // The canceled Unit takes the next turn's bonus once when it attacks first.
+        // The canceled Unit takes next turn's bonus once if it attacks first.
         let (mut s, first, second) = trapped("r5865217-cancel-again", STRIKER, CANCELLER, json!([]));
         s.attack(first.as_str(), "hero");
         s.end_turn().end_turn();

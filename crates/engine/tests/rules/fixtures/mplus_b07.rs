@@ -16,7 +16,6 @@ use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// Harmony Spirit's 3/3.
 pub const SET_TO: i32 = 3;
 /// Plays the camp adds to a summit's count.
 pub const RAISE_BY: i32 = 2;
@@ -96,7 +95,7 @@ pub static plain_spell: LazyLock<CardDef> =
 pub static party: LazyLock<CardDef> = LazyLock::new(|| card(11858, "party", "Spell", None, json!([])));
 /// M+ #24 mode 4: draw 1, then fill your hand with copies of it.
 pub static xerox: LazyLock<CardDef> = LazyLock::new(|| card(11859, "xerox", "Spell", None, json!([])));
-/// Cast on draw: 1 to the enemy hero, adding nothing to the hand (R58).
+/// Cast on draw: 1 to the enemy hero, nothing to the hand (R58).
 pub static spark: LazyLock<CardDef> = LazyLock::new(|| card(11860, "spark", "Spell", None, json!([])));
 
 static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {

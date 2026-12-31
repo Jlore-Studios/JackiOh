@@ -2,12 +2,12 @@
 import type { GrantOn } from "./GrantOn";
 
 /**
- * ME-GRANT (MD-D13): a granted Death ability: `<defId>#<key>` naming the granter's hook (`Script.grants`),
- * its face and numbers; like a granted keyword (§10.4), kept by a copy (R57) and a Vanilla, lost leaving the
- * field (R78).
+ * ME-GRANT (MD-D13): a granted Death ability: the granter's hook (`Script.grants`) as `<defId>#<key>`, its
+ * face and numbers; kept by a copy (R57) and a Vanilla, lost leaving the field (R78), like a granted keyword
+ * (§10.4).
  */
 export type Grant = { grant: string, radiant: boolean, params?: { [key in string]: number }, 
 /**
- * R5237006 (FvH #79): when the granted ability runs; absent is a Death (D14).
+ * R5237006 (FvH #79): when it runs; absent is a Death (D14).
  */
 on?: GrantOn, };

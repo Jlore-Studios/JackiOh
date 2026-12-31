@@ -1,8 +1,7 @@
 //! Test-only cards for #1843's endings, a vote to remove a player (`vote_out`, R1843000, R1843001) and a
 //! flight from the game (`flee`, R1843002, R1843003), via the engine's verbs (it never imports
-//! `crates/cards`).
-//! The gated (R1420) Stinkyscape cards using them (#18.1 MELCHIOR, #18.2 BALTHASAR, #18.3 CASPER, #148.1 Edge
-//! of the Universe) retest these. Ids `en-` from 18430.
+//! `crates/cards`). The gated (R1420) Stinkyscape cards using them (#18.1, #18.2, #18.3, #148.1) retest
+//! these. Ids `en-` from 18430.
 
 #![expect(
     non_upper_case_globals,
@@ -42,11 +41,11 @@ fn card(index: u32, name: &str, type_: &str, cost: i32) -> CardDef {
     }))
 }
 
-/// MELCHIOR: "Start of Turn: votes to remove you if the enemy has more Units than you".
+/// "Start of Turn: votes to remove you if the enemy has more Units than you".
 pub static melchior: LazyLock<CardDef> = LazyLock::new(|| card(18430, "melchior", "Field Spell", 1));
-/// BALTHASAR: "Start of Turn: votes to remove you if you have less than half your starting life".
+/// "Start of Turn: votes to remove you if you have less than half your starting life".
 pub static balthasar: LazyLock<CardDef> = LazyLock::new(|| card(18431, "balthasar", "Field Spell", 2));
-/// CASPER, condition left to the card: "Start of Turn: votes to remove you".
+/// Condition left to the card: "Start of Turn: votes to remove you".
 pub static casper: LazyLock<CardDef> = LazyLock::new(|| card(18432, "casper", "Field Spell", 3));
 /// Face-down Trap voting out its controller at start of turn.
 pub static masked: LazyLock<CardDef> = LazyLock::new(|| card(18433, "masked", "Trap", 1));
@@ -55,11 +54,11 @@ pub static doom: LazyLock<CardDef> = LazyLock::new(|| card(18434, "doom", "Field
 /// Edge of the Universe, (0) Spell: "Escape the Universe and Win the Game", a draw for your opponent; Radiant
 /// picks draw or loss (a `mode` prompt).
 pub static escape: LazyLock<CardDef> = LazyLock::new(|| card(18435, "escape", "Spell", 0));
-/// (0) Spell: lose the game, then flee; the flight meets a hero at 0 (R850).
+/// Lose the game, then flee; the flight meets a hero at 0 (R850).
 pub static doomed_escape: LazyLock<CardDef> = LazyLock::new(|| card(18436, "doomed-escape", "Spell", 0));
-/// (0) Spell: kill the enemy hero, then flee; the hero check comes first (R850).
+/// Kill the enemy hero, then flee; the hero check comes first (R850).
 pub static parting_shot: LazyLock<CardDef> = LazyLock::new(|| card(18437, "parting-shot", "Spell", 0));
-/// (0) Spell: win (`win_game`), then flee; the win beats the flight (R1843002).
+/// Win (`win_game`), then flee; the win beats the flight (R1843002).
 pub static summit_escape: LazyLock<CardDef> = LazyLock::new(|| card(18438, "summit-escape", "Spell", 0));
 /// (0) Spell: both players flee at once.
 pub static exodus: LazyLock<CardDef> = LazyLock::new(|| card(18439, "exodus", "Spell", 0));

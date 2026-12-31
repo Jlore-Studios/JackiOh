@@ -1,7 +1,7 @@
 //! The targeting point (docs/classic-sets.md B5 E5, E9; R450), as a card is targeted, in order:
-//! 1. A cost (Classic #89 Paul Allen's Ghost) on either player: random discards (R682) at §10.5 step 2
+//! 1. A cost (Classic #89) on either player: random discards (R682) at §10.5 step 2
 //!    (`pay_targeting_discards`) or before a prompt answer goes on.
-//! 2. An interception (Classic #33 Joro): the answerer (`targeting::interceptor_for`) is summoned (R64) and
+//! 2. An interception (Classic #33): the answerer (`targeting::interceptor_for`) is summoned (R64) and
 //!    takes the first pick it answers, if legal there (Spellbender); a paid cost stays paid.
 //!
 //! Attacks (§4.2 step 2) call `intercept_targeting` with `what: "attack"`; prompt answers pass
@@ -24,7 +24,6 @@ pub type InterceptorFilter<'a> = dyn Fn(&GameState, &CardInstance, usize) -> boo
 /// `accepts` gets the current state (the caller's is this sink).
 pub struct InterceptArgs<'a> {
     pub chooser: PlayerId,
-    /// The picks, in order.
     pub picks: Vec<Selection>,
     /// Which picks target; all when absent.
     pub targeting: Option<&'a dyn Fn(usize) -> bool>,

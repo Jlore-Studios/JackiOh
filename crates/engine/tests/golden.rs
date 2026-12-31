@@ -3,8 +3,7 @@
 //! The hotseat game folds to `golden::HOTSEAT_HASH`, as `cargo jackioh golden check` checks (#1641); a log
 //! from before the Equip rename still folds (R781000); neither moves with the card metrics' lists (R1846003).
 //!
-//! A change is held to its base build by `golden record` on the head and `golden check --file` on the base
-//! (#2578).
+//! A change is held to its base by `golden record` on the head and `golden check --file` on the base (#2578).
 
 use std::collections::BTreeSet;
 
@@ -20,9 +19,9 @@ use jackioh_engine::{
 
 // The recorded hotseat game: spec 01 asserts the browser's hash equals this log's fold with the real
 // `reduce`, catalog and scripts (`jackioh-cards` is a dev-dependency, §2: unregistered, every Cry fizzles).
-// `HOTSEAT_HASH` is a literal: a fold compared with a fold would move together.
+// `HOTSEAT_HASH` is a literal: two folds compared would move together.
 
-/// The recording, as `e2e/support/tasks/replay.ts` writes it: `{ seed, decks, log }`.
+/// As `e2e/support/tasks/replay.ts` writes it.
 #[derive(Deserialize)]
 struct Recording {
     seed: String,
@@ -30,7 +29,7 @@ struct Recording {
     log: Vec<Action>,
 }
 
-/// The committed recording, compiled into the testkit (§3: data reaches a pure crate by `include_str!`).
+/// Compiled into the testkit (§3: data reaches a pure crate by `include_str!`).
 const COMMITTED: &str = HOTSEAT;
 const COMMITTED_PATH: &str = "crates/engine/tests/golden/01-hotseat-full-game.json";
 
@@ -61,7 +60,7 @@ fn recording() -> Recording {
     read(COMMITTED_PATH, COMMITTED)
 }
 
-/// `fold({ seed, decks, log })`, the three fields the recording carries and nothing else.
+/// Folds the recording's three fields and nothing else.
 fn fold_recording(seed: &str, decks: &(Vec<String>, Vec<String>), log: &[Action]) -> FoldResult {
     let input: FoldArgs = serde_json::from_value(json!({ "seed": seed, "decks": decks, "log": log }))
         .expect("{ seed, decks, log } is a fold's input");
@@ -73,17 +72,16 @@ mod the_recorded_hotseat_game_replays_in_vitest_build_m5_t3 {
 
     #[test]
     fn folds_the_browsers_own_seed_decks_log_to_the_recorded_final_state_hash() {
-        // The catalog and card scripts, as the web client registers them before its first `reduce`.
+        // As the web client registers them before its first `reduce`.
         register_all();
         let recording = recording();
 
-        // Every recorded action is legal from scratch and it hashes to `HOTSEAT_HASH`; a rejection would make
-        // a shorter game's hash.
+        // Every recorded action is legal: a rejection would hash a shorter game.
         assert_eq!(check_hotseat(), Ok(HOTSEAT_HASH.to_string()));
 
         let replayed = fold_recording(&recording.seed, &recording.decks, &recording.log);
 
-        // Anchors for what that hash is, so a diff reads as a rules change, not a bare number.
+        // Anchors for that hash, so a diff reads as a rules change, not a bare number.
         assert_eq!(replayed.state.result, Some(EXPECTED_RESULT));
         assert_eq!(replayed.state.phase, Phase::Over);
         assert!(replayed.state.players.p2.hero.health <= 0);
@@ -130,7 +128,7 @@ mod the_recorded_hotseat_game_replays_in_vitest_build_m5_t3 {
         let recording = recording();
         assert_eq!(recording.seed, "01-hotseat");
         assert_eq!(recording.log.len(), EXPECTED_ACTIONS);
-        // The typed log cannot lack a nonce or a seat, so read them from the recording's JSON.
+        // The typed log cannot lack a nonce or a seat, so read the recording's JSON.
         let raw: Value = serde_json::from_str(COMMITTED).expect("the recording is JSON");
         for action in raw["log"].as_array().expect("the recording has a log") {
             assert!(
@@ -142,7 +140,7 @@ mod the_recorded_hotseat_game_replays_in_vitest_build_m5_t3 {
                 "every action names its seat: {action}"
             );
         }
-        // Recorded before #1705: each deck held EARLIER_DECK_SIZE cards (R1705003).
+        // Recorded before #1705: decks held EARLIER_DECK_SIZE cards (R1705003).
         let size = EARLIER_DECK_SIZE as usize;
         for deck in [&recording.decks.0, &recording.decks.1] {
             assert_eq!(deck.len(), size);
@@ -161,7 +159,7 @@ mod the_recorded_hotseat_game_replays_in_vitest_build_m5_t3 {
     fn matches_the_last_browser_recording_when_a_local_cypress_run_has_left_one() {
         let recorded = match std::fs::read_to_string(RECORDED) {
             Ok(text) => text,
-            // No Cypress run (`e2e/artifacts/` is gitignored): nothing to compare.
+            // No Cypress run: nothing to compare.
             Err(_) => return,
         };
 

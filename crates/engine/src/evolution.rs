@@ -37,8 +37,8 @@ fn begin(sink: &mut EngineSink<'_>, card: &CardInstance) -> usize {
     1 + extra_runs(sink.state, card.controller, Multiplied::Evolutions).max(0) as usize
 }
 
-/// R1849001, R3536000: the `evolve` verb: mark, run the Evolve text inline (resumable, so a question pauses
-/// the list), queue extra runs. Only on the field or in a graveyard.
+/// R1849001, R3536000: mark, run the Evolve text inline (resumable, so a question pauses the list), queue
+/// extra runs. Only on the field or in a graveyard.
 pub fn evolve_now(sink: &mut EngineSink<'_>, card: &CardInstance) {
     if !crate::zones::acts_on_field(sink.state, card) && card.zone.z() != crate::wire::ZoneName::Graveyard {
         return;

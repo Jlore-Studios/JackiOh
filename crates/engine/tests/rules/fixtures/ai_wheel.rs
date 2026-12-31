@@ -1,7 +1,7 @@
 //! Test-only cards for Stinkyscape's "the AI at the wheel" (#1844): the autopilot aura (R1844000), the Pareto
-//! hint (R1844001) and the helpful cast (R1844002), each cut to its named property (the real ones are
-//! Stinkyscape's #46, #47, #147 and #147.2). The catalog is the vanilla Core units plus these, as
-//! `perfect_hand.rs`'s, so `CHARGER` is the perfect pool's only Charge card. Ids `aw-`, from 18440.
+//! hint (R1844001) and the helpful cast (R1844002), each cut to that property (the real ones are
+//! Stinkyscape's #46, #47, #147 and #147.2). The catalog is the vanilla Core units plus these, so `CHARGER`
+//! is the perfect pool's only Charge card. Ids `aw-`, from 18440.
 
 use std::sync::LazyLock;
 
@@ -13,11 +13,10 @@ use jackioh_engine::testkit::*;
 use super::catalog::vanilla_catalog;
 use super::harness::{both, setup_catalog, spread};
 
-/// `HALFCYCLER`'s count of a turn's first actions the autopilot plays.
+/// The turn's first actions `HALFCYCLER` plays.
 pub const HALF_ACTIONS: i32 = 2;
 /// `HALFCYCLER_MORE`'s, larger.
 pub const MORE_ACTIONS: i32 = 3;
-/// What `ASK` deals the target its caster picks.
 pub const ASK_DAMAGE: i32 = 3;
 
 fn def(name: &str, index: i32, type_: &str, cost: i32, extra: Value) -> CardDef {
@@ -80,7 +79,7 @@ pub static HELPER: LazyLock<CardDef> = LazyLock::new(|| def("helper", 18445, "Sp
 pub static HELPER_FIELD: LazyLock<CardDef> =
     LazyLock::new(|| def("helper-field", 18446, "Field Spell", 1, json!({})));
 
-/// A 4/4 Charge for 1 (Radiant 8/8): the pool's only card hitting a hero for 4 this turn.
+/// A 4/4 Charge for 1 (Radiant 8/8): the pool's only card hitting a hero for 4 now.
 pub static CHARGER: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "charger",
@@ -91,11 +90,11 @@ pub static CHARGER: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// A 1/1 for 4: never the judge's best while a vanilla 2/2 for 1 is playable.
+/// A 1/1 for 4: never the judge's best while a 2/2 for 1 is playable.
 pub static DEAR: LazyLock<CardDef> =
     LazyLock::new(|| def("dear", 18448, "Unit", 4, unit_faces("dear", 1, 1, json!([]))));
 
-/// Asks its caster for any Unit or hero, dealing it 3 (`outside_data`'s zap).
+/// Deals 3 to any Unit or hero its caster picks (`outside_data`'s zap).
 pub static ASK: LazyLock<CardDef> = LazyLock::new(|| def("ask", 18449, "Spell", 1, json!({})));
 
 /// Its question goes to the opponent (`outside_data`'s ask-enemy).

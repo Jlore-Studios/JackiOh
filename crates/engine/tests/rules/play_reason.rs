@@ -1,11 +1,11 @@
 //! R979000 (issue #979): an unplayable card in the viewer's own hand says why (`CardView.play_reason`,
 //! §10.8), as a unit that cannot attack does (`UnitView.attackReason`, R849000): the first refusal in a fixed
-//! order (ban, price, zone, Tribute, choices), in the engine's words, read off what `legal_actions` and §10.5
+//! order (ban, price, zone, Tribute, choices), in the engine's words, from what `legal_actions` and §10.5
 //! step 1 call. The client works nothing out (CLAUDE.md rule 7).
 //!
 //! Fixtures are `pr-`, from 4700 (BUILD §0); the ban, price, zone and Tribute cases reuse pipeline B's
-//! (docs/classic-sets.md B5), the required-target case has its own (`required`, R703). R2975000 (issue #2975)
-//! ends the order with the choices' own costs: `pr-pair` (4701) and pipeline A's Ghost.
+//! (docs/classic-sets.md B5), the required-target case has its own (R703). R2975000 (issue #2975) ends the
+//! order with the choices' own costs: `pr-pair` (4701) and pipeline A's Ghost.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -159,7 +159,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     )])
 }
 
-/// Past the mulligans, p1's main phase at 4 mana, pipeline B's and this file's fixtures registered.
+/// p1's main phase at 4 mana, both fixture sets registered.
 fn playing(seed: &str) -> GameState {
     let state = pb_playing(seed);
     let mut catalog = registered_catalog().clone();
@@ -204,7 +204,6 @@ fn hand_card(state: &mut GameState, def_id: &str, player: PlayerId) -> CardInsta
     only(&in_hand(state, def_id, player, 1))
 }
 
-/// What `viewer` reads as this hand card's `playReason`.
 fn reason_of(state: &GameState, viewer: PlayerId, instance_id: &str) -> Option<String> {
     let HandView::Cards(hand) = view_for(state, viewer).you.hand else {
         panic!("{viewer:?} reads its own hand as cards");
@@ -296,7 +295,7 @@ mod r979000_an_unplayable_hand_card_says_why {
 
     #[test]
     fn r979000_the_first_refusal_in_the_order_is_said() {
-        // A banned card the purse cannot meet says the ban, not its price.
+        // A banned card the purse cannot meet says the ban.
         let mut state = playing("r979000-order-ban");
         put(
             &mut state,
@@ -313,7 +312,7 @@ mod r979000_an_unplayable_hand_card_says_why {
             Some("you can't play (3)+ Cost cards now".to_string())
         );
 
-        // A unit the purse cannot meet on a full row says its price, not the row.
+        // A unit the purse cannot meet on a full row says its price.
         let mut state = playing("r979000-order-price");
         for lane in 1..=5 {
             put_at(&mut state, &grave_unit().id, slot(P1, Row::Units, lane));
@@ -358,7 +357,7 @@ mod r979000_an_unplayable_hand_card_says_why {
         state.active = P2;
         assert_eq!(reason_of(&state, P1, &three.id), None);
 
-        // Post-game hands, revealed to both (R434), say nothing either.
+        // Post-game hands, revealed to both (R434), say nothing.
         state.active = P1;
         state.result = Some(GameResult {
             winner: Winner::P1,
@@ -378,8 +377,8 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
     use super::*;
     use crate::rules::fixtures::play_pipeline_a::{PA, register_play_a};
 
-    /// p1 holds `def_id` and `others` beside it; the only units are `ghosts` enemy Ghosts (Classic #89's, 2
-    /// discards to target, R450).
+    /// p1 holds `def_id` and `others`; the only units are `ghosts` enemy Ghosts (Classic #89's, 2 discards to
+    /// target, R450).
     fn ghosts_and(
         seed: &str,
         def_id: &str,
@@ -497,8 +496,8 @@ mod r979000_r2975000_every_listed_choice_refused_says_why {
     }
 }
 
-/// #7334: on a full units row a Stack Unit still has its Stack zones (§6.2), so R979000's reason probes one of
-/// them, as the listing offers it, rather than saying the row is full.
+/// #7334: on a full units row a Stack Unit still has its Stack zones (§6.2), so R979000's reason probes one,
+/// as the listing offers it, rather than saying the row is full.
 mod r979000_a_stack_unit_on_a_full_row_probes_its_stack_zone {
     use super::*;
 

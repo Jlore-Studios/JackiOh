@@ -14,9 +14,9 @@ const WALL: &str = "pv-wall";
 const IDLER: &str = "pv-idler";
 /// Start of turn: summon a Rush token and a plain 2/2 beside it.
 const CALLER: &str = "pv-caller";
-/// 1/1; attacking, asks its controller to choose one: 1 or 2 to the solver.
+/// 1/1; attacking, asks its controller: 1 or 2 to the solver.
 const ASKER: &str = "pv-asker";
-/// 0/5 Taunt; attacked, asks its controller (off turn) to choose one: 1 or 2 to the enemy.
+/// 0/5 Taunt; attacked, asks its controller (off turn): 1 or 2 to the enemy.
 const WATCHER: &str = "pv-watcher";
 /// 0/5; at its controller's start of turn, that turn ends after one more action (R456's rider).
 const TEMPO: &str = "pv-tempo";
@@ -157,7 +157,7 @@ fn puzzle(value: Value) -> GameState {
     build_puzzle_game(&json_as(base), V1).expect("the position builds")
 }
 
-/// The enemy's turn played: its attacks in order, as (attacker's def id, target).
+/// Plays the enemy's turn: its attacks in order, as (attacker's def id, target).
 fn played(state: &GameState) -> (ReduceResult, Vec<(String, String)>) {
     let result = reduce(state, &Action::new(ActionBody::EndTurn, P1, "submit"));
     assert_eq!(result.error, None);
@@ -267,7 +267,6 @@ fn r8352002_rush_attacks_a_sick_unit_waits() {
     assert_eq!(attacks, Vec::<(String, String)>::new());
 }
 
-/// The enemy's `turnCutShort`s.
 fn cut_short(result: &ReduceResult) -> usize {
     result
         .events

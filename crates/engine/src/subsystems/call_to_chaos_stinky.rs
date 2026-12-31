@@ -1,7 +1,7 @@
 //! Stinkyscape #150 Call to Chaos (SPEC §8.10 row 150, R28, R87, R423, R436, R1882001–R1882004): its ten
-//! effects, which Core #95's `call_to_chaos.rs` rolls and resolves. Entry 8 is the engine's own rest-of-game
-//! rule (R1882004), so the table never leans on a card file; its per-turn cap ends it (R2176001).
-//! `_BEFORE_5700`: before R5700057.
+//! effects, for Core #95's `call_to_chaos.rs`. Entry 8 is the engine's own rest-of-game rule (R1882004), so
+//! the table never leans on a card file; its per-turn cap ends it (R2176001). `_BEFORE_5700`: before
+//! R5700057.
 
 use serde_json::json;
 
@@ -124,8 +124,8 @@ fn build_dandy_before_5700() -> Effect {
     })
 }
 
-/// 3. R1882001: picks (R60) of Quest or Wincon Field Spells (R1422) of every set, held included (R1420), per
-///    R64, drawn only if they land (R129).
+/// 3. R1882001: picks (R60) of Quest or Wincon Field Spells (R1422) of every set, held included (R1420),
+///    per R64, drawn only if they land (R129).
 fn build_quests() -> Effect {
     entry("quests", |_ctx| {
         (0..CHAOS_STINKY_FIELD_SPELLS)
@@ -178,8 +178,8 @@ fn build_acclaimed() -> Effect {
     })
 }
 
-/// 5. R1882003: enemy Units switched to Attack Position (R20: no exertion), then Frozen (§6.3, R1174000);
-///    never a hero or a Unit Immune to Spells (R4599000).
+/// 5. R1882003: enemy Units to Attack Position (R20: no exertion), then Frozen (§6.3, R1174000); never a
+///    hero or a Unit Immune to Spells (R4599000).
 fn build_freeze() -> Effect {
     entry("freeze", |_ctx| {
         vec![
@@ -267,8 +267,8 @@ pub fn death_watch_step() -> Hook {
         if count >= CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN {
             return vec![];
         }
-        // Rule 5 binds card files, not this step: it writes the count as it reads it, so the cast and its
-        // deaths see it (R2176001).
+        // Rule 5 binds card files, not this step: it writes the count at once, so the cast and its deaths see
+        // it (R2176001).
         let turn = ctx.state.turn;
         ctx.state.players[player].death_watch_casts = Some(crate::state::DrawCount {
             turn,

@@ -8,11 +8,7 @@ export type ReplayStep = {
 /**
  * 0 after `begin_game`, k after the k-th accepted action.
  */
-step: number, 
-/**
- * The step's state's turn.
- */
-turn: number, 
+step: number, turn: number, 
 /**
  * `view_for(state_k, seat)`.
  */

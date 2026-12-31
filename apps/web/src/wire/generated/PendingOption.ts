@@ -11,35 +11,32 @@ export type PendingOption = {
  */
 key: string, label: string, 
 /**
- * R10005000: what the option does, in the engine's words with its numbers filled; only on a crafted
- * Field Spell's Discovers (VG+ #14).
+ * R10005000: what the option does; only on a crafted Field Spell's Discovers (VG+ #14).
  */
 text?: string, instanceId?: string, defId?: string, player?: PlayerId, row?: Row, lane?: number, 
 /**
- * B5 E18: what the option counts against `budget`: a `pick` option's cost, a `market` lot's price, a
- * barter's yuan as a negative (R1000, R1001).
+ * B5 E18: what it counts against `budget`: a `pick`'s cost, a `market` lot's price, a barter's yuan as a
+ * negative (R1000, R1001).
  */
 cost?: number, 
 /**
- * The option shows a Radiant face; never `false`.
+ * The option shows a Radiant face.
  */
 radiant?: true, 
 /**
- * ME-CRAFT (Meditative #17, R880): a `craft` option's recipe, sent only to the prompt's holder (§10.8;
- * D14).
+ * ME-CRAFT (Meditative #17, R880): a `craft` option's recipe, only for the prompt's holder (§10.8; D14).
  */
 recipe?: CraftRecipe, 
 /**
- * ME-CN, R1301: shown in Chinese; only on a card the viewer may read, never `false`.
+ * ME-CN, R1301: `CardView.chinese`.
  */
 chinese?: true, 
 /**
- * MD-B6, R943: minted after deckbuilding; only on a card the viewer may read, never `false`.
+ * MD-B6, R943: `CardView.created`.
  */
 created?: true, 
 /**
- * R1183005 (Meditative+ #25): the option is a code block, its `label`, naming no card (no `defId`);
- * never `false`.
+ * R1183005 (Meditative+ #25): the option is a code block, its `label`, naming no card (no `defId`).
  */
 code?: true, 
 /**

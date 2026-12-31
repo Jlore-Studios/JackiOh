@@ -296,7 +296,7 @@ mod r1176000_r767000_a_game_from_before_the_rule {
                     .find(|action| types.contains(&action.action_type()))
                     .cloned()
             };
-            // Play before ending turn so the translator is played; prompts take option one.
+            // Play before ending turn, so the translator is played.
             let chosen = first_of(&[ActionType::Mulligan, ActionType::Answer, ActionType::Play])
                 .or_else(|| first_of(&[ActionType::Attack]))
                 .or_else(|| first_of(&[ActionType::EndTurn]))

@@ -24,19 +24,14 @@ use super::delay::{DelayArgs, DelayAt, DelayPlayer, delay};
 
 /// R1845002: the hook of a trade offer's steps.
 pub const TRADE_OFFER_HOOK: &str = "@tradeOffer";
-/// Step 1: the offerer's pick.
 const OFFER_STEP: &str = "offer";
-/// Step 2: the card goes over; the opponent's Discover opens.
 const GIVE_STEP: &str = "give";
-/// Step 3: their card comes back.
 const TAKE_STEP: &str = "take";
 /// R1877001: the data key carrying the offer's Lucky.
 pub const TRADE_OFFER_LUCKY_KEY: &str = "tradeLucky";
 /// R169: the offerer's badge caption.
 pub const TRADE_OFFER_LABEL: &str = "Trade offer";
-/// The offerer's prompt.
 pub const TRADE_OFFER_GIVE_PROMPT: &str = "Trade offer: give your opponent a card from your hand";
-/// The opponent's prompt.
 pub const TRADE_OFFER_TAKE_PROMPT: &str = "Trade offer: Discover a card in your hand to give your opponent";
 
 /// R1845002: a trade offer, with the card's Lucky (R1877001).
@@ -95,7 +90,6 @@ fn hand_option(state: &GameState, card: &CardInstance) -> PromptOption {
     }
 }
 
-/// The answer's card.
 fn chosen_id(ctx: &EffectContext<'_>) -> Option<String> {
     ctx.targets.iter().find_map(|pick| match pick {
         Selection::Instance { instance_id } => Some(instance_id.clone()),
@@ -103,7 +97,6 @@ fn chosen_id(ctx: &EffectContext<'_>) -> Option<String> {
     })
 }
 
-/// `id` while in `player`'s hand.
 fn in_hand_of(state: &GameState, id: &str, player: PlayerId) -> Option<CardInstance> {
     find_instance(state, id)
         .filter(|card| card.zone == Zone::Hand { player })

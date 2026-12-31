@@ -5037,6 +5037,48 @@ mod game_records {
         assert_eq!(q!(harness, game_records_unfiled(0, before)), vec![too_old, first, second]);
     }
 
+    /// R10375001: the edition a match of the mode froze reads back, and with it R10375002: the match is no
+    /// one's to file for the card statistics, nor a sample of what people wear.
+    async fn r10375001_r10375002_a_jlore_jlards_match_keeps_its_edition_and_no_statistic_lists_it(
+        harness: &StoreHarness,
+    ) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        let ended_at = now - 5_000;
+        let loadout = Loadout::defaults();
+        let mut listed = Vec::new();
+        for edition in [None, Some(1)] {
+            let match_id = id();
+            let mut row = match_row(&match_id, &a.id, &b.id, harness, now);
+            row.jlards_edition = edition;
+            row.loadouts = Some((loadout.clone(), loadout.clone()));
+            if edition.is_some() {
+                row.decks = Default::default();
+            }
+            q!(harness, matches_create(&row));
+            assert_eq!(q!(harness, matches_get(&match_id)), Some(row));
+            q!(harness, matches_append_actions(&[action_row(&match_id, 1, "p1", "n1", ended_at)]));
+            let result: ResultRow = from(json!({
+                "matchId": match_id,
+                "players": [a.id, b.id],
+                "winnerProfileId": a.id,
+                "reason": if edition.is_some() { "valor" } else { "concede" },
+                "turns": 3,
+                "endedAt": ended_at,
+                "ratingBefore": [1000, 1000],
+                "ratingAfter": [1000, 1000],
+            }));
+            q!(harness, results_insert(&result));
+            q!(harness, matches_finish(&match_id, ended_at));
+            q!(harness, matches_record_final_hash(&match_id, "final-hash"));
+            if edition.is_none() {
+                listed.push(match_id);
+            }
+        }
+        assert_eq!(q!(harness, game_records_unfiled(0, now)), listed);
+        assert_eq!(q!(harness, matches_loadout_samples(0)).len(), 2, "the duel's two seats alone");
+    }
+
     /// R1044000: in the transaction that writes it.
     async fn r1044000_folds_each_record_written_once_and_reads_every_report_the_records_give(
         harness: &StoreHarness,
@@ -6202,6 +6244,7 @@ mod game_records {
         r1044000_folds_the_records_written_before_the_totals_once_a_batch_at_a_time,
         r1044001_the_purge_empties_a_folded_records_detail_past_its_cutoff_and_keeps_its_id,
         r1596000_lists_the_finished_matches_whose_record_was_never_filed,
+        r10375001_r10375002_a_jlore_jlards_match_keeps_its_edition_and_no_statistic_lists_it,
         r1715000_sets_an_unreadable_record_aside_and_folds_every_record_behind_it,
         r1976000_folds_a_batch_once_with_no_record_and_leaves_out_the_ids_the_table_holds,
         r1994000_a_records_game_figures_read_the_same_once_the_purge_empties_its_detail,
@@ -6809,6 +6852,52 @@ mod ranked {
         assert_eq!((reset["rating"].as_f64(), reset["randomRating"].as_f64()), (Some(1111.0), Some(1200.0)));
     }
 
+    /// R10375000: as migration 0147 holds them.
+    async fn r10375000_keeps_the_jlore_jlards_ladder_apart_from_the_other_two(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        q!(harness, ranked_create_season(&season("v0.1", now)));
+        q!(harness, profiles_set_glicko(&a.id, Ladder::Constructed, &glicko(1111.0)));
+        q!(harness, profiles_set_glicko(&a.id, Ladder::Random, &glicko(1234.5)));
+        q!(harness, profiles_set_glicko(&a.id, Ladder::Jlards, &glicko(987.5)));
+        let held = must(q!(harness, profiles_get_by_id(&a.id)), "a");
+        assert_eq!(Ladder::ALL.map(|ladder| held.glicko(ladder).rating), [1111.0, 1234.5, 987.5]);
+        let fresh = must(q!(harness, profiles_get_by_id(&b.id)), "b").glicko(Ladder::Jlards);
+        assert_eq!((fresh.rating, fresh.deviation, fresh.volatility), (1000.0, 350.0, 0.06));
+
+        let mut rows = Vec::new();
+        for (ladder, games) in [("constructed", 5), ("random", 7), ("jlards", 9)] {
+            let row =
+                rank_row(harness, "v0.1", &a.id, json!({ "format": ladder, "games": games, "ladder": 10 }));
+            q!(harness, ranked_put_rank(&row));
+            rows.push(row);
+        }
+        assert_eq!(q!(harness, ranked_ranks_of(&a.id)), rows, "in the ladders' order");
+        let standings = q!(harness, ranked_standings("v0.1", Ladder::Jlards));
+        assert_eq!(
+            standings.iter().map(|row| (row.rank.games, row.rating)).collect::<Vec<_>>(),
+            [(9, 987.5)]
+        );
+
+        let bot: BotRating = from(json!({
+            "botId": id(), "format": "jlards", "glicko": j(&glicko(900.0)), "games": 1, "updatedAt": now,
+        }));
+        q!(harness, ranked_put_bot(&bot));
+        assert_eq!(q!(harness, ranked_bot(&bot.bot_id, Ladder::Jlards)), Some(bot.clone()));
+        assert_eq!(q!(harness, ranked_bot(&bot.bot_id, Ladder::Random)), None);
+
+        let game_id = id();
+        let won = json!({ "format": "jlards", "reason": "valor" });
+        let game = rated_game(harness, &game_id, "v0.1", &a, &b, won);
+        q!(harness, ranked_record_game(&game));
+        assert_eq!(q!(harness, ranked_game(&game_id)), Some(game));
+        let change: ResetChange =
+            from(json!({ "profileId": a.id, "before": j(&glicko(987.5)), "after": j(&glicko(990.0)) }));
+        q!(harness, ranked_reset_ratings(Ladder::Jlards, &[change]));
+        let reset = must(q!(harness, profiles_get_by_id(&a.id)), "a");
+        assert_eq!(Ladder::ALL.map(|ladder| reset.glicko(ladder).rating), [1111.0, 1234.5, 990.0]);
+    }
+
     both_stores!(
         r609_opens_a_season_once_and_lists_every_season_oldest_first,
         r605_keeps_one_rank_row_per_player_per_season_put_rank_replacing_it,
@@ -6823,6 +6912,7 @@ mod ranked {
         r748000_lists_rated_games_with_a_bot_side_since,
         r609_reset_input_is_everyone_a_rated_game_touched_and_reset_ratings_writes_it,
         r2778000_keeps_each_ladder_s_rows_ratings_and_records_apart,
+        r10375000_keeps_the_jlore_jlards_ladder_apart_from_the_other_two,
     );
 }
 

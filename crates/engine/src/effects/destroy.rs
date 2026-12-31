@@ -14,7 +14,7 @@ use crate::wire::{Row, TargetAim, ZoneName};
 use crate::zones::ZoneSlot;
 
 /// The mark every destroy leaves (§6.3, §4.5 step 1): no damage instance, so a non-lethal hit earns no credit
-/// (R42, R89's `killerId`), and a unit already killed keeps its killer (`damage::already_killed`, R42).
+/// (R42, R89's `killerId`), and a unit already killed keeps its killer (R42).
 pub(crate) fn mark_destroyed(state: &mut GameState, card: &CardInstance) {
     let Some(current) = find_instance(state, &card.id) else {
         return;
@@ -30,8 +30,7 @@ pub(crate) fn mark_destroyed(state: &mut GameState, card: &CardInstance) {
     }
 }
 
-/// `mark_destroyed` by `ctx`'s effect list, which the fuzz monitor holds against killerless `destroyed`
-/// (R5432000).
+/// `mark_destroyed` by `ctx`'s list, which the fuzz monitor holds against killerless `destroyed` (R5432000).
 pub(crate) fn mark_destroyed_by(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     mark_destroyed(&mut *ctx.state, card);
     // R8517000: its death answers what this list answers.
@@ -49,7 +48,6 @@ pub(crate) fn mark_destroyed_unpreventably(ctx: &mut EffectContext<'_>, card: &C
     }
 }
 
-/// `destroy`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -76,8 +74,7 @@ pub fn destroy(args: DestroyArgs) -> Effect {
 }
 
 /// §6.3 Destroy, board-wide: marks only, so §4.5 step 1's one check (R59) collects the board, no Death firing
-/// while others stand. Indestructible is not filtered; §4.5 handles it (R46). `rows` defaults to units
-/// (§6.3).
+/// while others stand. Indestructible is left to §4.5 (R46). `rows` defaults to units (§6.3).
 pub fn destroy_all(args: BoardScope) -> Effect {
     Effect::new("destroyAll", move |ctx| {
         // MD-B1, R940: an immune card in a tribal scope is skipped.
@@ -91,7 +88,6 @@ pub fn destroy_all(args: BoardScope) -> Effect {
     })
 }
 
-/// `destroy_adjacent_to`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -101,8 +97,8 @@ pub struct DestroyAdjacentToArgs {
     pub scope: BoardScope,
 }
 
-/// §3.1 Adjacent destroy: lanes N-1 and N+1 on the target's side and row, not the target, dying with it under
-/// R59. No target or neighbours: fizzles.
+/// §3.1 Adjacent destroy: lanes N-1 and N+1 on the target's side and row, dying with it under R59, not the
+/// target. No target or neighbors: fizzles.
 pub fn destroy_adjacent_to(args: DestroyAdjacentToArgs) -> Effect {
     Effect::new("destroyAdjacentTo", move |ctx| {
         let DestroyAdjacentToArgs { target, scope } = &args;
@@ -112,7 +108,7 @@ pub fn destroy_adjacent_to(args: DestroyAdjacentToArgs) -> Effect {
     })
 }
 
-/// `crush`'s arguments; side relative to the controller.
+/// `side` is relative to the controller.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -122,7 +118,7 @@ pub struct CrushArgs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub row: Option<Row>,
     pub lane: i32,
-    /// R5238003: only Units beneath the running card in that pile (none if it is absent); unset, every Unit.
+    /// R5238003: only Units beneath the running card in that pile (none if absent); unset, every Unit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub beneath_only: Option<bool>,
 }
@@ -154,8 +150,8 @@ pub fn crushed_in(state: &GameState, slot: ZoneSlot) -> Vec<CardInstance> {
         .collect()
 }
 
-/// R5048000 Crush (S+ #121): destroy every Unit in the zone (`crushed_in`) as §6.3 Destroy does (R59, R46),
-/// so a later summon there finds it free. R5117000: a Spell's skips Units Immune to Spells (R4453000).
+/// R5048000 Crush (S+ #121): destroy every Unit in the zone as §6.3 Destroy does (R59, R46), so a later
+/// summon there finds it free. R5117000: a Spell's skips Units Immune to Spells (R4453000).
 pub fn crush(args: CrushArgs) -> Effect {
     Effect::new("crush", move |ctx| {
         let slot = ZoneSlot {
@@ -183,7 +179,7 @@ pub fn crush(args: CrushArgs) -> Effect {
 }
 
 /// R5238003: a card beneath lies dormant, off the field for §4.5 (R13), so no check collects it: it goes to
-/// the graveyard now (`send_to_graveyard`), no Death. Indestructible stays (R46).
+/// the graveyard now, no Death. Indestructible stays (R46).
 fn crush_dormant(ctx: &mut crate::script::EffectContext<'_>, mut card: CardInstance) {
     if crate::layers::unit_has(ctx.state, &card, crate::wire::KeywordKind::Indestructible) {
         return;
@@ -198,7 +194,6 @@ fn crush_dormant(ctx: &mut crate::script::EffectContext<'_>, mut card: CardInsta
     crate::zones::report_graveyard_landing(ctx, &landed, moved);
 }
 
-/// `sacrifice`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -209,8 +204,7 @@ pub struct SacrificeArgs {
 }
 
 /// §6.3 Sacrifice: your card goes straight to the graveyard past Indestructible, a full death (R55's counter,
-/// R78, §6.1's Reborn) by §4.5's one-card pass (`sacrifice_now`). A token vanishes (R11). `allowEnemy`:
-/// Tribute's enemy aim.
+/// R78, §6.1's Reborn) by §4.5's one-card pass. A token vanishes (R11). `allowEnemy`: Tribute's enemy aim.
 pub fn sacrifice(args: SacrificeArgs) -> Effect {
     Effect::new("sacrifice", move |ctx| {
         let Some(card) = instance_of(ctx, &args.target) else {

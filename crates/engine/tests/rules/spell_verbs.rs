@@ -340,8 +340,8 @@ mod r1848001_a_spells_trample_carries_its_excess_onto_the_adjacent_units {
 
     #[test]
     fn r4453000_a_dormant_neighbour_is_passed_by_and_the_excess_goes_on() {
-        // Dormant acts not (§6.1 Dormant, R1839000): no neighbour, so the excess skips it, never stopping on
-        // a card `land` refuses.
+        // §6.1 Dormant, R1839000: no neighbour, so the excess skips it, never stopping on a card `land`
+        // refuses.
         let dormant_board = |seed: &str, radiant: bool| {
             let mut s = meteor_board(seed, radiant, json!([]), three_plains());
             let sleeper = id_at(&s, P2, 1);
@@ -789,8 +789,7 @@ mod r1848005_the_melee_makes_forced_attacks_between_random_pairs_until_one_unit_
         assert_eq!(forced(s.last_events()), vec![(aloof.clone(), fighter)]);
         s.expect_in_zone(aloof.as_str(), "graveyard");
 
-        // Can't attack bars a declared attack (§4.2 step 1), not a forced one (R53): the 1/1 attacks the 3/3
-        // as it is attacked.
+        // Can't attack bars a declared attack (§4.2 step 1), not a forced one (R53).
         let mut s = melee_board(
             "r1848005-pacifist",
             json!([{ "def": plain.id, "lane": 1 }]),
@@ -934,8 +933,7 @@ mod r1848006_inflation_rolls_each_card_of_a_hand_and_a_deck_and_raises_its_price
         );
     }
 
-    /// R3142000: a copy's chance step is 5 (10 through v0.5.11r: `INFLATION_CHANCE_STEP_V0_5_11O`,
-    /// `next_inflation_chance_by`).
+    /// R3142000: a copy's chance step is 5 (10 through v0.5.11r).
     #[test]
     fn r3142000_the_step_is_5_and_through_v0_5_11o_it_was_10() {
         assert_eq!(INFLATION_CHANCE_STEP, 5);
@@ -1183,8 +1181,8 @@ mod r1868000_an_x_cards_declared_target_reads_the_x_of_its_play {
     }
 }
 
-// Issue #4508: I21 caught S #150 Call to Chaos's "Allure every enemy Unit" marking a Unit Immune to Spells;
-// the walk skipped only Dormant (R4453000).
+// Issue #4508: S #150's "Allure every enemy Unit" marked a Unit Immune to Spells (I21); the walk skipped only
+// Dormant (R4453000).
 mod r4453000_a_spells_allure_passes_a_unit_immune_to_spells_by {
     use super::*;
     use jackioh_engine::effects::allure_enemy_units;
@@ -1235,8 +1233,7 @@ mod r4453000_a_spells_allure_passes_a_unit_immune_to_spells_by {
     }
 }
 
-// Issue #5117: on handicapped fuzz seed 9498 a Spell holding S+ #121 Toxopid's Cry crushed an enemy S+ #111
-// Mace, Immune to Spells (I21).
+// Issue #5117: a Spell holding S+ #121 Toxopid's Cry crushed an enemy S+ #111 Mace, Immune to Spells (I21).
 mod r5117000_a_spells_crush_passes_a_unit_immune_to_spells_by {
     use super::*;
     use jackioh_engine::effects::{CrushArgs, PlayerSpec, crush};

@@ -188,14 +188,14 @@ pub struct PapayaRules {
     pub destroys: bool,
 }
 
-/// R1704000: four Discovers of `PAPAYA_BASE_OFFERS` on the base face, then destroys.
+/// R1704000: four Discovers on the base face, then destroys.
 pub const PAPAYA_RULES: PapayaRules = PapayaRules {
     base_offers: PAPAYA_BASE_OFFERS,
     done: false,
     destroys: true,
 };
 
-/// R831003, R767000: through v0.4.0f: 1 to 4 Discovers of `PAPAYA_OFFERS`, then exiles (R97, R11).
+/// R831003, R767000: through v0.4.0f: 1 to 4 Discovers, then exiles (R97, R11).
 pub const PAPAYA_RULES_V0_4_0F: PapayaRules = PapayaRules {
     base_offers: PAPAYA_OFFERS,
     done: true,

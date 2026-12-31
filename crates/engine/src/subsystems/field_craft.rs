@@ -1,5 +1,5 @@
-//! VG+ #14 J-lease's crafted Field Spells (R9663071, R9663072, R10006000): the eleven effects at their three Costs, the
-//! offers and the compiler. A crafted card like any other (R882); its amounts are `config.rs`'s.
+//! VG+ #14 J-lease's crafted Field Spells (R9663071, R9663072, R10006000): eleven effects at three Costs, the
+//! offers and the compiler. A crafted card like any other (R882).
 
 use indexmap::IndexMap;
 use serde_json::json;
@@ -36,7 +36,7 @@ pub const FIELD_ACTIVATE: &str = "craftedField";
 
 const LAST: usize = FIELD_CRAFT_COSTS.len() - 1;
 
-/// The place of `cost` in `FIELD_CRAFT_COSTS`, which the amounts go by.
+/// `cost`'s place in `FIELD_CRAFT_COSTS`, which the amounts go by.
 fn tier_of(cost: i32) -> Option<usize> {
     FIELD_CRAFT_COSTS.iter().position(|known| *known == cost)
 }
@@ -74,7 +74,7 @@ pub fn field_recipe(cost: i32, options: [CraftFieldOption; FIELD_CRAFT_EFFECTS])
     })
 }
 
-/// R10006000: the recipe games before it crafted, an Activate for each effect.
+/// R10006000: the recipe of earlier games, an Activate for each effect.
 pub fn field_recipe_before_10006(
     cost: i32,
     options: [CraftFieldOption; FIELD_CRAFT_EFFECTS],
@@ -85,7 +85,7 @@ pub fn field_recipe_before_10006(
     })
 }
 
-/// R9663072: with `secrets`, one of the offers is always a secret effect.
+/// R9663072: with `secrets`, one offer is always a secret effect.
 pub fn field_offers(rng: &mut Rng, secrets: bool, taken: Option<CraftFieldOption>) -> Vec<CraftFieldOption> {
     let offered = DISCOVER_OPTIONS.max(0) as usize;
     let mut pool: Vec<CraftFieldOption> = CraftFieldOption::ALL
@@ -214,8 +214,7 @@ fn words_of(option: CraftFieldOption, tier: usize) -> (&'static str, Vec<(&'stat
     }
 }
 
-/// R10005000: `option`'s words at `cost` as the crafted card prints them, its numbers filled; `None` for a
-/// Cost none is made at.
+/// R10005000: `option`'s words at `cost` as the crafted card prints them; `None` for a Cost none is made at.
 pub fn field_words(option: CraftFieldOption, cost: i32) -> Option<String> {
     let tier = tier_of(cost)?;
     let def = compile_field_def(&field_recipe(cost, [option, option])?, &[option]);
@@ -223,7 +222,6 @@ pub fn field_words(option: CraftFieldOption, cost: i32) -> Option<String> {
     Some(fill_text(&words, &def, FaceKind::Base, None))
 }
 
-/// The effects' words, one after the other.
 fn words_of_all(options: &[CraftFieldOption], tier: usize) -> String {
     let words: Vec<&str> = options.iter().map(|option| words_of(*option, tier).0).collect();
     words.join(". ")
@@ -267,7 +265,7 @@ fn declared((key, amount): (&'static str, i32)) -> Param {
     }
 }
 
-/// Total, as `compile_crafted_def` is: an unknown Cost reads as the lowest.
+/// Total: an unknown Cost reads as the lowest.
 pub fn compile_field_def(recipe: &CraftRecipe, options: &[CraftFieldOption]) -> CardDef {
     let id = craft_id(recipe);
     let tier = tier_of(recipe.cost).unwrap_or(0);

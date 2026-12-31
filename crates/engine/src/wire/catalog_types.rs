@@ -638,6 +638,7 @@ impl<'de> Deserialize<'de> for LeanPick {
     )
 )]
 pub enum CardCost {
+    /// A printed number.
     Fixed(i32),
     /// "X": the player's choice (R348), or what the card says.
     X,
@@ -905,7 +906,7 @@ string_union! {
         Unlucky = "Unlucky",
         /// R5865000: in percent.
         Crit = "Crit",
-        /// R10308000.
+        /// R10308000: three unit zones, the whole side once GIGA, implying Can't Defend.
         Wide = "Wide",
     }
 }
@@ -2244,7 +2245,7 @@ mod tests {
         assert_eq!(Tag::ALL.last(), Some(&Tag::Token));
     }
 
-    // R3114001.
+    // R3114001: a set's shadow-ban ceiling is its share of its non-token cards, rounded down.
     #[test]
     fn r3114001_a_ban_ceiling_is_its_sets_share_of_its_cards_rounded_down() {
         assert_eq!(shadow_ban_ceiling(SetName::Stinkyscape, 175), Some(35));

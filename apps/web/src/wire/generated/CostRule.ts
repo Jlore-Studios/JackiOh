@@ -2,24 +2,24 @@
 import type { CardType } from "./CardType";
 
 /**
- * One price rung (E15). `types`: card types by running face (B2.7, `faces::card_type_of`), all if absent;
- * `minCost`: a "Cost (N)+" threshold on the flat rungs' price (R363); `amount` adds; `setTo`, "costs (N)",
- * beats every add.
+ * One price rung (E15). `types`: by running face (B2.7, `faces::card_type_of`), all if absent; `minCost`: a
+ * "Cost (N)+" threshold on the flat rungs' price (R363); `amount` adds; `setTo`, "costs (N)", beats every
+ * add.
  */
 export type CostRule = { types?: Array<CardType>, minCost?: number, amount?: number, setTo?: number, 
 /**
- * R4577003 (Infinite Assault #18): only Created cards (`query::is_created`, R943); absent, every card.
+ * R4577003 (Infinite Assault #18): only Created cards (`query::is_created`, R943).
  */
 created?: boolean, 
 /**
- * R4577003 ("but not less than (1)"): `amount`'s floor, never lifting a card below it.
+ * R4577003 ("but not less than (1)"): `amount`'s floor, never lifting a cheaper card.
  */
 floor?: number, 
 /**
- * R4592002 (Infinite Assault #187): reaches only a card that started in the opponent's deck.
+ * R4592002 (Infinite Assault #187): only cards that started in the opponent's deck.
  */
 fromOpponentsDeck?: boolean, 
 /**
- * R9686005 (VG #178): reaches only this card, by its identity.
+ * R9686005 (VG #178): only this card, by identity.
  */
 defId?: string, };

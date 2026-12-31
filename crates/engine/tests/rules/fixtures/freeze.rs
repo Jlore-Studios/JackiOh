@@ -1,4 +1,4 @@
-//! Test-only cards for Frozen and Freeze (SPEC §6.1, §6.3, R1174000), via the engine's verbs (#1185: it never
+//! Test-only cards for Frozen and Freeze (SPEC §6.1, §6.3, R1174000; #1185: the engine never
 //! imports `crates/cards`). Ids `fz-` from 11740.
 
 #![expect(

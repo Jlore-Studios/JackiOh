@@ -1,8 +1,7 @@
 //! The rule benders (issue #526): ME-TRIBAL's immunity ([[R940]]), the zeroed refresh ([[R941]]), the backrow
 //! fill ([[R942]]), ME-CREATED ([[R943]]), the aimed cast and lane watch ([[R946]]), Showdown's empty lane
 //! ([[R831008]]), a Created card's generator ([[R1956001]], #1956) and the maker its viewers are told
-//! ([[R8748000]]), on real cards via `scenario()`
-//! (registered first); keywords are granted via `granted_keywords`.
+//! ([[R8748000]]), on real cards; keywords come via `granted_keywords`.
 
 use jackioh_engine::effects::{
     CardScope, CardScopeOptions, CardZone, FillBoardArgs, ScopeSide, TuneArgs, TuneDirection,
@@ -167,7 +166,7 @@ mod r940 {
         }));
         let held = s.hand(P2)[0].id.clone();
         s.card_mut(&held).granted_tags = Some(vec![Tag::Human]);
-        // A harmful card-scope walk over the hand still matches the immune card (no unit there).
+        // A harmful card-scope walk over the hand still matches the immune card, no unit there.
         let scope = CardScope {
             side: Some(ScopeSide::Enemy),
             zones: vec![CardZone::Hand],
@@ -212,7 +211,7 @@ mod r940 {
         // Neither-CN-nor-KY destroy spares the immune unit and kills the plain one …
         assert_eq!(s.unit(P2, 1).expect("stands").id, spared);
         assert!(s.unit(P2, 2).is_none());
-        // … but the help-aimed Buffs reached neither (not CN or KY): no upgrades.
+        // … but the help-aimed Buffs reached neither (not CN or KY).
         let upgraded = s.events()[mark..]
             .iter()
             .filter(|event| matches!(event, GameEvent::Upgraded { .. }))
@@ -329,7 +328,7 @@ mod r942 {
         })
         .apply)(&mut ctx);
         drop(ctx);
-        // Both backrows filled for their owners, skipping the Locked zone.
+        // Both backrows filled, skipping the Locked zone.
         for lane in 1..=5 {
             let well = s.backrow(P1, lane).expect("p1's well");
             assert_eq!(well.def_id, WELL);
@@ -377,8 +376,8 @@ mod r943 {
         );
     }
 
-    /// D14: with the Meditative set shipped, setup with nothing previewed gives a Created Coin and deals deck
-    /// cards unmarked.
+    /// D14: with the Meditative set shipped, setup previewing nothing gives a Created Coin and unmarked deck
+    /// cards.
     #[test]
     fn r943_since_the_meditative_set_shipped_every_game_marks_the_coin_and_no_dealt_card() {
         jackioh_cards::register_all();
@@ -551,7 +550,7 @@ mod r946 {
         }
         assert!(s.unit(P2, 1).is_none(), "the named card is destroyed");
         assert!(s.unit(P2, 2).is_some(), "only the named card");
-        // A name no option carries falls back to the random cast, which resolves.
+        // A name no option carries falls back to the random cast.
         let mut s = setup();
         let card = s
             .hand(P1)
@@ -582,7 +581,7 @@ mod r946 {
     #[test]
     fn r946_a_lane_watch_answers_resolved_plays_and_summons_in_its_lane_only_this_turn() {
         jackioh_cards::register_all();
-        // Felinor Fiender has Stack (§3.2): each play below lands on the taken lane-2 zone.
+        // Felinor Fiender has Stack (§3.2): each play lands on the taken lane-2 zone.
         const FIENDER: &str = "core-092";
         let mut s = scenario(json!({
             "seed": "benders-watch",
@@ -618,7 +617,7 @@ mod r831008 {
 
     #[test]
     fn r831008_lane_is_empty_counts_every_zone() {
-        // A card in each lane's four zones in lanes 1 to 4 (a face-down Trap counts), lane 5 empty.
+        // A card in each of lanes 1 to 4's four zones (a face-down Trap counts), lane 5 empty.
         jackioh_cards::register_all();
         let s = scenario(json!({
             "p1": {
@@ -648,7 +647,6 @@ mod r1956001 {
     const MR_TOKEN: &str = "core-015"; // Me and Mr Token: "Cry: Summon a Rush Token."
     const SHEEPISH: &str = "core-041"; // A Trap, set face down.
 
-    /// Run `effect` as `maker`'s script, its controller's.
     fn run_as(s: &mut Scenario, maker: &CardInstance, effect: Effect) {
         let mut sink = Bench::new(s.state());
         let state = s.state_mut();
@@ -848,7 +846,7 @@ mod r1956001 {
         ));
         assert!(!json_text(&foe).contains("createdBy"));
 
-        // Outside the game: the hash and golden views leave it out; a JSON round trip keeps it.
+        // Outside the game: the hash and golden views omit it; a JSON round trip keeps it.
         let mut bare = s.state().clone();
         bare.generators.clear();
         assert_eq!(hash_state(s.state()), hash_state(&bare));
@@ -891,7 +889,6 @@ mod r8748000 {
         }))
     }
 
-    /// Run `effects` as `maker`'s script, its controller's.
     fn run_as(s: &mut Scenario, maker: &CardInstance, effects: &[Effect]) {
         let mut sink = Bench::new(s.state());
         let state = s.state_mut();
@@ -922,7 +919,7 @@ mod r8748000 {
         })
     }
 
-    /// Each seat's `maker` for the unit in `lane` of p1's field, which both read as Created.
+    /// Each seat's `maker` for p1's unit in `lane`, which both read as Created.
     fn told(s: &Scenario, lane: usize) -> [Option<String>; 2] {
         let (own, foe) = (s.view(P1), s.view(P2));
         [&own.you, &foe.opponent].map(|side| {
@@ -1027,7 +1024,7 @@ mod r8748000 {
     fn r8748000_revealing_or_moving_the_maker_later_changes_no_line() {
         let mut s =
             start(json!({ "mana": 10, "hand": [VANILLA], "field": [{ "def": MR_TOKEN, "lane": 5 }] }));
-        // Made from the hand, unseen: playing the maker face-up afterwards tells the other seat nothing new.
+        // Made from the hand, unseen: the maker played face-up later tells the other seat nothing.
         let held = s.hand(P1)[0].clone();
         run_as(&mut s, &held, &[summons(PLAIN)]);
         s.play(held.id.as_str(), json!({ "zone": 2 }));
@@ -1115,7 +1112,7 @@ mod r8748000 {
         assert_eq!(seen.maker.as_deref(), Some(VANILLA));
     }
 
-    /// A match-made card in p1's hand or on its field, as a fuse leaves one: its definition in the match alone.
+    /// A match-made card in p1's hand or on its field, as a fuse leaves one, defined in the match alone.
     fn with_fused(p1: Value) -> Scenario {
         let mut s = start(p1);
         let mut def = jackioh_cards::CATALOG
@@ -1142,7 +1139,7 @@ mod r8748000 {
             s.card_mut(id.as_str()).def_id = FUSED.to_string();
             let maker = s.card(id.as_str()).clone();
             run_as(&mut s, &maker, &[summons(PLAIN)]);
-            // The maker is gone from the match, so only the line can name it.
+            // The maker is gone from the match: only the line can name it.
             s.state_mut().players[P1].hand.clear();
             s.state_mut().players[P1].units[0].take_if(|pile| pile[0].def_id == FUSED);
             let lane = if public { 2 } else { 1 };

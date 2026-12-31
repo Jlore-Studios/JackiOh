@@ -10,25 +10,24 @@ import type { Resume } from "./Resume";
 export type PendingChoice = { id: string, playerId: PlayerId, kind: PromptKind, prompt: string, options: Array<PromptOption>, min: number, max: number, 
 /**
  * B5 E18: a `pick` prompt's total `cost` cap (Classic #44's "(5) or less") or a `market` prompt's yuan
- * left (R1000). Absent on every other prompt, so a state without one hashes as before.
+ * left (R1000) (D14).
  */
 budget?: number, 
 /**
- * A `craft` mode beyond Meditative #17's: Scratch Pad's canvas or a potion frame (R1182000 to R1182002)
+ * A `craft` mode past Meditative #17's: Scratch Pad's canvas or a potion frame (R1182000 to R1182002)
  * (D9).
  */
 craftMode?: CraftMode, 
 /**
- * R1563007: a `craft` prompt's offer, the only blocks its answer may use (`CraftOffer`) (D9).
+ * R1563007: the only blocks a `craft` answer may use (D9).
  */
 craftOffer?: CraftOffer, 
 /**
- * R1184000: a sequenced `answer` prompt (Meditative+ #20) carries the right answers so far and offers
- * Stop (`prompts::ANSWER_STOP_KEY`) (D14).
+ * R1184000: right answers so far in a sequenced `answer` prompt (Meditative+ #20), which offers Stop
+ * (`prompts::ANSWER_STOP_KEY`) (D14).
  */
 streak?: number, 
 /**
- * R7769010: a `market` prompt's money when not yuan (the item shop's gold); absent elsewhere, so a state
- * without one hashes as before.
+ * R7769010: a `market` prompt's money when not yuan (the item shop's gold) (D14).
  */
 money?: MarketMoney, resume: Resume, };

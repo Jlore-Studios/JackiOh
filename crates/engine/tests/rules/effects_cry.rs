@@ -22,7 +22,7 @@ use super::fixtures::prompts::{
 };
 use crate::rules::fixtures::harness::{act, act_logged, json_of, live};
 
-/// Rewind resolving with its declared target (R81), as the play pipeline hands it.
+/// Rewind resolving with its declared target (R81), as a play hands it.
 fn rewind_on(state: &mut GameState, target: &CardInstance, player: PlayerId, radiant: bool) -> Vec<String> {
     let mut sink = Bench::new(state);
     let card = resolving_card(state, &rewind().id, player, radiant);
@@ -90,7 +90,7 @@ mod e13_trigger_a_cry {
         let mut state = board("cry-enemy");
         let theirs = put_at(&mut state, &crier().id, slot(P2, Units, 1));
         rewind_on(&mut state, &theirs, P1, true);
-        // Radiant: twice, "the enemy hero" the triggering controller's both times.
+        // Radiant: twice, "the enemy hero" being the triggering controller's.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 4);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 1);
         assert_eq!(live(&state, &theirs).buffs, AttackHealth { attack: 2, health: 2 });
@@ -159,8 +159,8 @@ mod e13_trigger_a_cry {
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 1);
     }
 
-    /// R9131024 (fuzz seed 2604, handicapped): two Units fused with Radiant Classic #54 trigger each other's Cry
-    /// for as long as their controller picks one of them. The sixty-first trigger does nothing, so it ends.
+    /// R9131024 (fuzz seed 2604, handicapped): two Units fused with Radiant Classic #54 trigger each other's
+    /// Cry as long as their controller picks one of them. The sixty-first trigger does nothing, so it ends.
     #[test]
     fn r9131024_units_that_trigger_each_others_cry_stop_at_the_cap_and_the_next_action_counts_anew() {
         const ECHOING: &str = "stand-in (3) 5/5";
@@ -389,8 +389,8 @@ mod e13_trigger_a_cry {
     }
 }
 
-// R1873003 (Stinkyscape #6 Tylannt): a face-up Field Spell's Cry is triggered where it stands, as itself;
-// from a GY only a Unit's is.
+// R1873003 (Stinkyscape #6 Tylannt): a face-up Field Spell's Cry is triggered in place, as itself; from a GY
+// only a Unit's is.
 mod r1873003_a_field_spell_on_the_field {
     use super::*;
     use jackioh_engine::Row::Backrow;
@@ -437,7 +437,6 @@ mod r1873003_a_field_spell_on_the_field {
 mod r1869001_a_random_trigger {
     use super::*;
 
-    /// `trigger_cry` with `random` on `card` for p1, rng cursor written back.
     fn random_trigger(state: &mut GameState, card: &CardInstance) -> Vec<String> {
         let mut sink = Bench::new(state);
         {

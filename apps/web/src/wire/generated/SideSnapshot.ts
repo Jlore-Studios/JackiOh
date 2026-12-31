@@ -4,6 +4,6 @@ import type { HomeZone } from "./HomeZone";
 import type { RowFlags } from "./RowFlags";
 
 /**
- * R419: one side of the field as a turn began: its zones' cards whole, its Locks, the homes held then.
+ * R419: a side as a turn began: its zones' cards whole, its Locks, the homes held.
  */
 export type SideSnapshot = { units: Array<Array<CardInstance> | null>, backrow: Array<CardInstance | null>, backrowPiles?: Array<Array<CardInstance>>, carried?: Array<CardInstance | null>, locks: RowFlags, homes?: Array<HomeZone>, };

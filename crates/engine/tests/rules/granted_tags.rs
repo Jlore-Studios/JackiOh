@@ -49,7 +49,7 @@ mod r923_granted_tags_md_b15 {
         let granted = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let untagged = put_at(&mut state, &body.id, slot(P1, Row::Units, 2));
         run(&mut state, grant_id(&granted.id));
-        // `destroy_all` over a board scope with `notTags: [CN]` spares the granted card, marks the untagged.
+        // `notTags: [CN]` spares the granted card, marks the untagged.
         run(
             &mut state,
             destroy_all(json_as(
@@ -259,8 +259,7 @@ mod r924_face_down_picks_md_b16 {
     #[test]
     fn r924_an_enemy_face_down_backrow_card_is_offered_to_a_tag_filter() {
         let mut state = game("r924-offered");
-        // A face-down trap its chooser cannot read, granted CN: still a legal pick for a declaration barring
-        // CN.
+        // Its chooser cannot read it, so it is a legal pick even for a declaration barring CN.
         let trap = put_at(&mut state, &brittle_trap.id, slot(P2, Row::Backrow, 1));
         run(&mut state, grant_id(&trap.id));
         let foe = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));

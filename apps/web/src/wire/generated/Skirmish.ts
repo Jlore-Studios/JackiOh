@@ -6,7 +6,7 @@ import type { WaitingStarship } from "./WaitingStarship";
 
 export type Skirmish = { steps: number, numbers?: { [key in string]: FaceNumbers }, starships?: PerPlayer<WaitingStarship>, 
 /**
- * R9255003: by instance id, what a Unit counts as beside what its card is. Only scripts read the names.
+ * R9255003: by instance id, what a Unit also counts as. Only scripts read the names.
  */
 kin?: { [key in string]: Array<string> }, 
 /**

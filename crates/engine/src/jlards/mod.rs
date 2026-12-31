@@ -36,7 +36,7 @@ impl Default for JlardsSetup {
     }
 }
 
-/// `GameState.jlards`. All of it is public but where a player's own cards are, which the state's piles hold.
+/// All of it is public but where a player's own cards are, which the state's piles hold.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -88,7 +88,6 @@ pub enum PileKind {
     Prophet,
 }
 
-/// One player's side of the mode.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -105,7 +104,6 @@ pub struct JlardsSide {
     pub glory: i32,
     /// How many of those rewards are paid.
     pub glory_paid: i32,
-    /// Every purchase, in order.
     pub bought: Vec<BoughtCard>,
     /// What the turn's next purchase with mana gets.
     pub next_buy: NextBuy,
@@ -136,9 +134,7 @@ pub struct BoughtCard {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct NextBuy {
-    /// Mana off its price.
     pub discount: i32,
-    /// It goes to the buyer's hand.
     pub to_hand: bool,
 }
 
@@ -164,6 +160,45 @@ pub fn prophet_of(state: &GameState, player: PlayerId) -> i32 {
 
 pub fn buys_of(state: &GameState, player: PlayerId) -> i32 {
     side_of(state, player).map_or(0, |side| side.buys)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ManaPurchase<'a> {
+    pub player: PlayerId,
+    pub def_id: &'a str,
+    pub radiant: bool,
+    pub price: i32,
+}
+
+/// R10372000: `event` as a purchase with mana; `None` for any other, a Prophet pile's included.
+pub fn mana_purchase<'a>(state: &GameState, event: &'a crate::wire::GameEvent) -> Option<ManaPurchase<'a>> {
+    let crate::wire::GameEvent::Bought {
+        player,
+        pile,
+        def_id,
+        radiant,
+        price,
+        ..
+    } = event
+    else {
+        return None;
+    };
+    let with_mana = shop::pile_by_id(state, pile).is_some_and(|pile| pile.kind != PileKind::Prophet);
+    with_mana.then_some(ManaPurchase {
+        player: *player,
+        def_id,
+        radiant: *radiant,
+        price: *price,
+    })
+}
+
+/// In the shop's order, those that still hold a copy.
+pub fn draft_piles_of(state: &GameState) -> Vec<String> {
+    let piles = state.jlards.iter().flat_map(|jlards| &jlards.piles);
+    piles
+        .filter(|pile| pile.kind == PileKind::Draft && pile.left > 0)
+        .map(|pile| pile.id.clone())
+        .collect()
 }
 
 /// Wherever each is but exile, a stolen Unit included.

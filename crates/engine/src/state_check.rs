@@ -192,7 +192,7 @@ fn resolve_indestructible_marks(sink: &mut EngineSink<'_>) {
 fn leave_defense(sink: &mut EngineSink<'_>) {
     let barred = crate::restrictions::defense_barred(sink.state);
     for player in active_first(sink.state) {
-        // R4454005, R1839000.
+        // R4454005: nothing reaches a Dormant card (R1839000) until it awakens.
         let defending: Vec<CardInstance> = units_of(sink.state, player)
             .into_iter()
             .filter(|unit| unit.position == Some(Position::Def) && !crate::slumber::is_slumbering(unit))

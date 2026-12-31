@@ -2,17 +2,16 @@
 import type { RevealAt } from "./RevealAt";
 
 /**
- * R783004, R1040, R1044: what a face-down set Trap carries until revealed: `cloaked`, set turn, Echo (none
- * since v0.3.7, R1045), and `revealing`, its Spell text resolving now (face-up, or under Meditative #99,
- * R3806000).
+ * R783004, R1040, R1044: what a face-down set Trap carries until revealed: its set turn, `echo` (R1045) and
+ * `revealing`, its Spell text resolving now (face-up, or under Meditative #99, R3806000).
  */
 export type SetAs = { reveal: RevealAt, setTurn: number, 
 /**
- * R1045: the Echo stamped as it was set; none since v0.3.7, as Radiant Paranoia's is read on reveal
+ * R1045: the Echo stamped when set; none since v0.3.7: Radiant Paranoia's is read on reveal
  * (`alt_play::reveal_echo_bonus`).
  */
 echo?: number, 
 /**
- * R1044: its Spell text is resolving, on reveal or as set under Paranoia (R3806000); only `Some(true)`.
+ * R1044: its Spell text is resolving, on reveal or set under Paranoia (R3806000); only `Some(true)`.
  */
 revealing?: true, };

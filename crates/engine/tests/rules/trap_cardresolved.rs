@@ -1,7 +1,5 @@
-//! R17's second trap moment, step 7's `cardResolved` (SPEC §10.3, §10.5 step 7; R17, R61, R100, R119).
-//!
-//! Events are hand-built: step 7's emission lands apart, and the trap side is tested against the declared
-//! event. `tr-` fixtures from index 2300 (BUILD §0).
+//! R17's second trap moment, step 7's `cardResolved` (SPEC §10.3, §10.5 step 7; R17, R61, R100, R119). Events
+//! are hand-built, testing the trap side alone. `tr-` fixtures from index 2300 (BUILD §0).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -57,7 +55,7 @@ fn body() -> CardDef {
     )
 }
 
-/// A Field Spell that prints Stack, so it tops an occupied backrow zone and buries what lay there (§3.2, R447).
+/// A Field Spell with Stack: it tops an occupied backrow zone and buries what lay there (§3.2, R447).
 fn cover() -> CardDef {
     def(
         "cover",
@@ -98,7 +96,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
                     TriggerDef::new("tr-permanent", &[GameEventType::CardResolved], |_ctx, _event| {
                         vec![enemy_hero_damage(3)]
                     })
-                    // R61: "only for played permanents", exactly the event's flag.
+                    // R61: "only for played permanents", the event's flag.
                     .with_when(|_ctx, event| {
                         matches!(event, GameEvent::CardResolved { permanent: true, .. })
                     }),
@@ -159,7 +157,7 @@ fn game(seed: &str) -> GameState {
 }
 
 /// §10.5 step 7's event; `costPaid` repeats step 2's charge (0 for a cast, R70), carried, not looked up
-/// (R89). Unread here, so 0.
+/// (R89). Unread here.
 fn resolved(instance: &CardInstance, permanent: bool) -> GameEvent {
     resolved_for(instance, permanent, 0)
 }
@@ -292,7 +290,7 @@ mod the_card_resolved_trap_moment_s10_5_step_7_r17_r61_r100_r119 {
         let arrival = put_at(&mut state, &arrival_trap().id, slot(P2, Row::Backrow, 2));
         let before = enemy_health(&state);
 
-        // Step 7: a trap played this turn is on the field at its own `cardResolved`; R119 alone stops it.
+        // Step 7: a trap played this turn is on the field at its own `cardResolved`; only R119 stops it.
         let mut own = Bench::new(&state);
         assert!(traps_watching(&state, &resolved(&after, true)).is_empty());
         assert_eq!(
@@ -338,7 +336,7 @@ mod the_card_resolved_trap_moment_s10_5_step_7_r17_r61_r100_r119 {
             Some(true)
         );
 
-        // The next play is answered: R119 excludes this play, not the trap (§8 #33's wording).
+        // The next play is answered: R119 excludes a play, not the trap (§8 #33).
         let played = put_at(&mut state, &body().id, slot(P1, Row::Units, 1));
         let mut next = Bench::new(&state);
         assert_eq!(
@@ -349,7 +347,7 @@ mod the_card_resolved_trap_moment_s10_5_step_7_r17_r61_r100_r119 {
     }
 }
 
-/// R174, R212: step 4's `summoned`, as a play's later dispatches meet it.
+/// R174, R212: step 4's `summoned`, as later dispatches meet it.
 fn summoned(instance: &CardInstance) -> GameEvent {
     json_as(json!({
         "type": "summoned",
@@ -411,8 +409,8 @@ mod the_event_a_later_trap_meets_and_the_owed_dispatch_r61_r113_r174_r212 {
             Some(true)
         );
 
-        // Destroyed mid-dispatch (#60's tokens) or gone before it: out of play either way (#85 fuses
-        // nothing from a graveyard).
+        // Destroyed mid-dispatch (#60's tokens) or before it: out of play either way (#85 fuses nothing from
+        // a graveyard).
         destroy(&mut state, &played);
         let gone_before = exit_mark(&state);
         for mark in [began, gone_before] {
@@ -458,7 +456,7 @@ mod the_event_a_later_trap_meets_and_the_owed_dispatch_r61_r113_r174_r212 {
         let before = enemy_health(&state);
         let mark = exit_mark(&state);
 
-        // §5.1: a trap the answer sent to hand, or one turned face-up (spent), is no set trap.
+        // §5.1: a trap sent to hand, or turned face-up (spent), is no set trap.
         for owed in [&in_hand, &face_up] {
             let mut bench = Bench::new(&state);
             let run = resume_event_to_traps(
@@ -488,7 +486,7 @@ mod the_event_a_later_trap_meets_and_the_owed_dispatch_r61_r113_r174_r212 {
         let mut state = game("r447-owed-buried");
         let trap = put_at(&mut state, &after_trap().id, slot(P2, Row::Backrow, 1));
         let played = put_at(&mut state, &body().id, slot(P1, Row::Units, 1));
-        // §3.2, R447: a Stack card set on top of it since the dispatch matched it, so only the cover acts there.
+        // §3.2, R447: a Stack card set on it since the dispatch matched it, so only the cover acts there.
         let mut top = new_instance(&mut state, &cover().id, P2, Zone::Hand { player: P2 });
         assert!(place_on_field(
             &mut state,
@@ -508,7 +506,7 @@ mod the_event_a_later_trap_meets_and_the_owed_dispatch_r61_r113_r174_r212 {
         let before = enemy_health(&state);
         let mark = exit_mark(&state);
 
-        // R113: the owed trap is found again when the dispatch resumes; one buried on the field acts no more.
+        // R113: the owed trap is found again when the dispatch resumes; a buried one acts no more.
         let mut bench = Bench::new(&state);
         let run = resume_event_to_traps(
             &mut bench.sink(&mut state),

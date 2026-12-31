@@ -1,5 +1,4 @@
-//! The card-on-card verbs (R1850000–R1850005) via `fixtures/card_on_card.rs`. Copied text: `unit_text.rs`;
-//! Crater (R1850006): `crater.rs`.
+//! The card-on-card verbs (R1850000–R1850005). Copied text: `unit_text.rs`; Crater (R1850006): `crater.rs`.
 
 use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::view_for;
@@ -25,7 +24,7 @@ fn check(state: &mut GameState) -> Vec<GameEvent> {
     )
 }
 
-/// R1839000: make field card `id` Dormant until awakened, or awaken it.
+/// R1839000: make `id` Dormant until awakened, or awaken it.
 fn set_dormant(state: &mut GameState, id: &str, dormant: bool) {
     let live = find_instance_mut(state, id).expect("on the field");
     live.slumber = dormant.then_some(Slumber { turns: None });
@@ -141,8 +140,8 @@ mod r1850001_duo_and_squad {
             true,
             json!({ "zone": { "row": "units", "lane": 2 } }),
         );
-        // Lane order, then the backrow: face-up Radiant (`shining`) passed by, face-down marked whatever it
-        // wears, the enemy's only.
+        // Lane order, then the backrow: face-up Radiant (`shining`) passed by, face-down always marked, the
+        // enemy's only.
         assert_eq!(
             duo_marks(&played.events, true),
             vec![unit.id.clone(), field.id.clone(), trap.id.clone()]
@@ -193,7 +192,7 @@ mod r1850002_exile_auras {
         let trap = put_at(&mut state, &cheap_trap().id, back_slot(P2, 1));
         let source = put_at(&mut state, &cheap_exiler().id, unit_slot(P1, 2));
         let events = check(&mut state);
-        // R68's board order: the active player's Units, backrow, then the opponent's.
+        // R68's order: the active player's Units, backrow, then the opponent's.
         assert_eq!(
             exiled(&events),
             vec![mine.id.clone(), field.id.clone(), theirs.id.clone()]
@@ -296,7 +295,7 @@ mod r1850002_exile_auras {
                 .push(keyword);
         }
         put_at(&mut state, &tag_exiler().id, unit_slot(P1, 2));
-        // Scornboi's Starship Piece and Starship through the layers: a granted one spares too.
+        // Scornboi's Starship Piece and Starship through the layers: granted ones spare too.
         assert_eq!(exiled(&check(&mut state)), vec![other.id.clone()]);
         for id in [&piece.id, &ship.id] {
             assert!(on_field(&state, id));
@@ -464,7 +463,7 @@ mod r1850003_hold_beneath {
         let events = destroy(&mut state, &bag.id);
         assert_eq!(summoned(&events), vec![(held.id.clone(), P2)]);
 
-        // Radiant: the Sack and its contents are yours; its owner stays.
+        // Radiant: you hold the Sack and its contents; its owner stays.
         let mut state = playing("sack-radiant");
         let held = put_at(&mut state, &dear().id, unit_slot(P2, 2));
         let played = play(
@@ -495,7 +494,7 @@ mod r1850003_hold_beneath {
         );
         let mut state = played.state;
         let bag = top(&state, P2, 1).expect("the Sack in p2's first zone");
-        // A Stack card tops the Sack; still on the field beneath (§3.2), it holds.
+        // A Stack card tops the Sack, which still holds from beneath (§3.2).
         let mut cover = new_instance(&mut state, &stacker.id, P2, Zone::Hand { player: P2 });
         assert!(place_on_field(
             &mut state,
@@ -565,7 +564,7 @@ mod r1850003_hold_beneath {
             assert_eq!(seen[0]["holderId"], json!(holder));
         }
 
-        // Holder and released card (id kept) bounced to p1's and p2's hands: each seat reads its own (R97).
+        // Holder and released card (same id) bounced to p1's and p2's hands: each seat reads its own (R97).
         for id in [holder.clone(), held.id.clone()] {
             events.extend(apply(
                 &mut state,
@@ -621,8 +620,7 @@ mod r1850003_hold_beneath {
 
     #[test]
     fn r1850003_a_held_cards_hidden_nerfs_ride_it_and_no_seats_copy_holds_them() {
-        // R1845000: a hidden Nerf rides its card beneath a holder; a seat's copy (dry run, AI redaction)
-        // drops it.
+        // R1845000: a hidden Nerf stays on its held card; a seat's copy (dry run, AI redaction) drops it.
         const HIDDEN_NERFS: i32 = 2;
         let counts = |state: &GameState| -> Vec<Option<i32>> {
             state
@@ -666,7 +664,7 @@ mod r1850003_hold_beneath {
         assert_eq!(top(&state, P2, 1).map(|card| card.id), Some(held.id.clone()));
         assert_eq!(state.held, None);
 
-        // Its holder leaving later summons nothing: the card stays put.
+        // Its holder leaving later summons nothing.
         destroy(&mut state, &held.id);
         assert!(summoned(&destroy(&mut state, &holder)).is_empty());
         assert!(state.players.p2.graveyard.iter().any(|card| card.id == held.id));
@@ -691,8 +689,8 @@ mod r1850003_hold_beneath {
         assert!(on_field(&state, &trap.id));
     }
 
-    /// R1850003: a holder that found no landing zone holds nothing, so the same check returns the card: to
-    /// the Sack's controller, whose full zones exile it.
+    /// R1850003: a holder that found no landing zone holds nothing, so the same check returns the card to the
+    /// Sack's controller, whose full zones exile it.
     #[test]
     fn r1850003_a_card_whose_holder_found_no_zone_comes_back_at_once() {
         let mut state = playing("no-sack-zone");
@@ -721,7 +719,7 @@ mod r1850003_hold_beneath {
     }
 
     /// R1850003: a card returns by the standing rule, no seat's effect: its summon names no creator
-    /// (R2089000's record), though it returns for the seat off turn.
+    /// (R2089000), even for the seat off turn.
     #[test]
     fn r1850003_a_card_back_for_the_seat_not_on_turn_names_no_creator() {
         let mut state = playing("creator");
@@ -1142,7 +1140,7 @@ mod r1850005_radiant_at_n_keywords {
             .expect("the rod")
             .granted_keywords
             .push(Keyword::DivineShield);
-        // R1839000: Dormant, its text is off: its keywords reach nothing.
+        // R1839000: Dormant, its keywords reach nothing.
         assert!(events_of_type(&check(&mut state), GameEventType::RadiantSet).is_empty());
         assert!(!find_instance(&state, &card.id).expect("the rod").radiant);
         set_dormant(&mut state, &card.id, false);
@@ -1188,7 +1186,7 @@ mod r1850005_radiant_at_n_keywords {
     }
 }
 
-/// `holdBeneath`'s `asItWas` (BG #91 Sacked): p1's Unit, which p2 took, waits in p1's Sack.
+/// `holdBeneath`'s `asItWas` (BG #91 Sacked): p1's Unit, taken by p2, waits in p1's Sack.
 mod r9966002_held_as_it_was {
     use jackioh_engine::testkit::invariants::{branch_state_findings, create_invariant_monitor};
     use jackioh_engine::zones::reset_instance;
@@ -1197,7 +1195,7 @@ mod r9966002_held_as_it_was {
 
     const GAINS: AttackHealth = AttackHealth { attack: 5, health: 7 };
 
-    /// A wounded 3/3 with gains, held for `release`; its id, and the hold's events.
+    /// A wounded 3/3 with gains, held for `release`: its id and the hold's events.
     fn stuffed(state: &mut GameState, release: &str, at_death: bool) -> (String, Vec<GameEvent>) {
         let unit = put_at(state, &dear().id, unit_slot(P2, 1)).id;
         let live = find_instance_mut(state, &unit).expect("on the field");
@@ -1237,7 +1235,7 @@ mod r9966002_held_as_it_was {
         }
     }
 
-    /// In its owner's exile with nothing of its stay (R78), and I16 finds nothing.
+    /// In its owner's exile with nothing of its stay (R78), and no I16 finding.
     fn exiled_clean(state: &GameState, unit: &str, events: &[GameEvent], way: &str) {
         assert_eq!(state.held, None, "{way}");
         let exile = &state.players.p1.exile;
@@ -1311,7 +1309,7 @@ mod r9966002_held_as_it_was {
         }
     }
 
-    /// Without `atDeath` any way out releases it, and a full side exiles it.
+    /// Without `atDeath` any way out releases it; a full side exiles it.
     #[test]
     fn r9966002_released_by_the_state_check_to_a_full_side_it_is_exiled_as_its_printed_card() {
         let mut state = playing("as-it-was-released");

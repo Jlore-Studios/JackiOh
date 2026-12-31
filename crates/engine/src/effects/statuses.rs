@@ -13,7 +13,6 @@ use crate::wire::{CardType, GameEvent, TargetAim};
 
 use super::targets::{BoardScope, TargetSpec, cards_in_scope_aimed, instance_of};
 
-/// `goBerserk`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -43,7 +42,6 @@ pub fn go_berserk(args: GoBerserkArgs) -> Effect {
     })
 }
 
-/// `mayAttackAgain`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -59,10 +57,9 @@ pub struct MayAttackAgainArgs {
     pub lift_sick: Option<bool>,
 }
 
-/// B5 E35 (Classic+ #73.1 Classic Golem): one attack given back (R9659000) and the switch (§4.1), granting no
-/// barred attack.
-/// R2657004: sickness lasts the entry turn, so Rush hits only a Unit (§6.1), never the hero (R2521002, Tmack
-/// Trav).
+/// B5 E35 (Classic+ #73.1 Classic Golem): one attack given back (R9659000) and the switch (§4.1), no barred
+/// attack granted. R2657004: sickness lasts the entry turn, so Rush hits only a Unit (§6.1), never the hero
+/// (R2521002, Tmack Trav).
 pub fn may_attack_again(args: MayAttackAgainArgs) -> Effect {
     Effect::new("mayAttackAgain", move |ctx| {
         let Some(unit) = instance_of(ctx, &args.target) else {
@@ -102,8 +99,8 @@ pub fn may_attack_again(args: MayAttackAgainArgs) -> Effect {
     })
 }
 
-/// R9659000: `spent` with one attack given back, counted from no more than `allowance` (a lost Windfury's
-/// second attack owes nothing), and the switch.
+/// R9659000: `spent` with one attack given back, counted from at most `allowance` (a lost Windfury's second
+/// attack owes nothing), and the switch.
 fn one_attack_back(spent: &Exertion, allowance: i32) -> Exertion {
     let made = crate::combat::attacks_made(spent).min(allowance);
     let left_spent = (made - 1).max(0);
@@ -114,7 +111,6 @@ fn one_attack_back(spent: &Exertion, allowance: i32) -> Exertion {
     }
 }
 
-/// `freeze`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -123,7 +119,7 @@ pub struct FreezeArgs {
     /// R1848000 (Stinkyscape #2 Absolute Zero): never thaws. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub forever: Option<bool>,
-    /// R9131001 (VG #115 Scout Mine): reaches a backrow card that is no Unit too. Only ever `Some(true)`.
+    /// R9131001 (VG #115 Scout Mine): reaches a non-Unit backrow card too. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backrow: Option<bool>,
 }
@@ -133,7 +129,7 @@ fn freezable(state: &crate::state::GameState, card: &crate::state::CardInstance)
     crate::zones::in_units_row_or_standing(state, card) || crate::zones::is_carried(state, card)
 }
 
-/// §6.3 Freeze (R1174000): loses its next attack or switch. Spell immunity passes it (`instance_of`);
+/// §6.3 Freeze (R1174000): loses its next attack or switch. Spell immunity stops it (`instance_of`),
 /// Immutable does not (not text). R1848000: `forever`.
 pub fn freeze(args: FreezeArgs) -> Effect {
     Effect::new("freeze", move |ctx| {
@@ -189,7 +185,6 @@ pub fn freeze_all_for(args: FreezeAllForArgs) -> Effect {
     })
 }
 
-/// `awaken`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -216,7 +211,6 @@ pub fn awaken(args: AwakenArgs) -> Effect {
     })
 }
 
-/// `dormantTarget`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -257,7 +251,6 @@ fn fall_dormant(state: &mut GameState, id: &str, turns: i32) {
     }
 }
 
-/// `dormantAll`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -275,8 +268,8 @@ fn face_up_non_unit(state: &GameState, card: &CardInstance) -> bool {
         && (!crate::catalog::TRAP_TYPES.contains(&card_type) || card.face_up == Some(true))
 }
 
-/// R5681000: `dormant_target` (R3557002) for every Unit in scope and every face-up non-Unit permanent
-/// (R3556000), a harmful walk (R940).
+/// R5681000: `dormant_target` (R3557002) on every Unit in scope and face-up non-Unit permanent (R3556000), a
+/// harmful walk (R940).
 pub fn dormant_all(args: DormantAllArgs) -> Effect {
     Effect::new("dormantAll", move |ctx| {
         if args.turns <= 0 {

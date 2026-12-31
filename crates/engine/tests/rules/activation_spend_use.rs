@@ -13,15 +13,15 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::catalog::unit_def;
 use crate::rules::fixtures::harness::{both, setup_catalog};
 
-/// "Activate: Gain 1 mana" (a University: once a turn, no target or mode).
+/// "Activate: Gain 1 mana" (a University: once a turn).
 const SCHOOL: &str = "fx-25220";
 /// "Activate 2: Gain 1 mana".
 const ACADEMY: &str = "fx-25221";
-/// "Activate: Activate your schools and academies", spending their uses (ZolarKeth's shape).
+/// "Activate: Activate your schools and academies", spending their uses (ZolarKeth's).
 const DEAN: &str = "fx-25222";
 const GAIN: i32 = 1;
 const ACADEMY_USES: i32 = 2;
-/// A used once-a-turn ability's refusal (`why_cannot_activate_ability`).
+/// A used ability's refusal (`why_cannot_activate_ability`).
 const SPENT: &str = "that ability has already been used this turn";
 
 fn school() -> CardDef {
@@ -101,7 +101,7 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// p1's main phase with `field`; both hands hold a card, so no turn ends by itself.
+/// p1's main phase; both hands hold a card, so no turn ends by itself.
 fn board(seed: &str, field: Value) -> Scenario {
     register();
     let mut s = scenario(json!({
@@ -114,7 +114,7 @@ fn board(seed: &str, field: Value) -> Scenario {
     s
 }
 
-/// The effect run as p1's card's list would, then the settle; its events.
+/// Runs the effect as p1's card would, then settles; its events.
 fn apply(s: &mut Scenario, effect: Effect) -> Vec<GameEvent> {
     let state = s.state_mut();
     let (mut events, mut rng) = events_and_rng(state);
@@ -163,7 +163,7 @@ mod r2521003_run_activation_spends_a_use {
                 .all(|event| !matches!(event, GameEvent::Activated { .. })),
             "no activation of the card's own"
         );
-        // Its one use is spent: a second run finds none, and its own Activate is refused.
+        // Its one use is spent: a second run does nothing, its own Activate is refused.
         apply(&mut s, run_of(&school, true));
         assert_eq!(mana(&s), before + GAIN);
         assert_eq!(why_not(&s, &school).as_deref(), Some(SPENT));

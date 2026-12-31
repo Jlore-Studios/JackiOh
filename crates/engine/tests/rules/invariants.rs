@@ -403,6 +403,7 @@ fn register_no_refresh_after_attack(def_id: &str) {
     register_scripts(scripts);
 }
 
+/// `def_id`'s `afterAttack` refresh, whose settled exertion I12 may observe.
 fn register_refresh_after_attack(def_id: &str) {
     let mut scripts = registered_scripts().clone();
     scripts.insert(
@@ -1013,7 +1014,7 @@ fn judged(state: &GameState, monitor: &mut InvariantMonitor, body: ActionBody) -
     (result.state, found)
 }
 
-/// R9689002
+/// R9689002: a Unit another card's Death refreshed has its switch and one attack back, and I2 and I12 know it.
 #[test]
 fn r9689002_a_refresh_from_another_cards_death_is_credited_once() {
     let (mut state, spent, wall) = exertion_state("r9689002-refresh", "fx-1");
@@ -1067,7 +1068,7 @@ fn r9689002_a_refresh_from_another_cards_death_is_credited_once() {
     }
 }
 
-/// R9689002
+/// R9689002: a Death set off where its card stands refreshes that card too.
 #[test]
 fn r9689002_a_drum_set_off_on_the_board_is_credited_its_own_refresh() {
     let (mut state, drum, wall) = exertion_state("r9689002-own-refresh", "fx-1");
@@ -1414,6 +1415,7 @@ fn i9_a_hard_seat_s_two_fatigue_draws_in_one_turn_are_its_next_two() {
 
 #[test]
 fn i9_each_seat_counts_its_own_fatigue_draws_on_from_the_last_within_one_action() {
+    // In one action, each seat's interleaved fatigue draws count on from its own last.
     let start = playing("i9-fatigue-two");
     let mut state = start.clone();
     state.players[P1].fatigue_count = 2;
@@ -4115,7 +4117,7 @@ mod i19 {
         assert!(stepped.slumber.is_some(), "still Dormant");
     }
 
-    /// R7905000
+    /// R7905000: I19 allows a Dormant card's `exiled` only under the hole's own game step.
     #[test]
     fn r7905000_i19_still_flags_an_exile_of_a_dormant_card_outside_the_hole_span() {
         let (before, id, swept, exiled) = swept_board("r7905000-span");
@@ -10491,6 +10493,7 @@ mod i14_branch_listing {
         let cards = in_hand(&mut state, &plain.id, P1, 1);
         let card = cards.into_iter().next().expect("plain in hand");
         flush(&mut state, P1, 10);
+        // Sanity: the carrier play is listed while the lane is open.
         let legal = legal_actions(&state, P1);
         assert!(
             legal.iter().any(

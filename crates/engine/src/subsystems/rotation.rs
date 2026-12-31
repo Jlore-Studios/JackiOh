@@ -1,5 +1,5 @@
 //! Rotation: Silly Silas (#52) turns both rings, units and backrow, one step (SPEC §3.1, R14): the rotating
-//! player's lanes 1 to 5, then the opponent's 5 to 1 (§3.1), in the declared direction (R81).
+//! player's lanes 1 to 5, then the opponent's 5 to 1, in the declared direction (R81).
 //!
 //! Cards never leave the field, so R78's reset never runs (R14). Crossing the center line changes
 //! `controller` and is an entry (R171, summoning sick); the owner never changes (R12, R747); a face-down trap

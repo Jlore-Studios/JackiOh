@@ -2,7 +2,6 @@
 
 /**
  * R4676000: Extended stats' variant kinds (R4672000), in display order: options (a row per set), X paid
- * (one row from `VARIANT_X_GROUP_FROM` up), Embiggened, and (R9123001) the side played on and what its
- * Activates were used for.
+ * (one row from `VARIANT_X_GROUP_FROM` up), Embiggened, and (R9123001) the side and the Activate uses.
  */
 export type VariantKind = "mode" | "x" | "embiggen" | "side" | "activate";

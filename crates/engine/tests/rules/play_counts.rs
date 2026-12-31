@@ -1,8 +1,8 @@
 //! What every play leaves to count (docs/classic-sets.md B5 E4; R451): per player per turn, plays by type
 //! (Classic+ #37 Wardrum), both turns, cleared each start of turn; per player per game, plays by tag
 //! (Classic+ #64's Fruit, AI Scaling Law's AI); game-wide, the last Spell played (Classic #57 Echo records
-//! the Spell it copied) and each player's last face-up card played (AI Autocomplete: face-down Traps never
-//! count, AI generated cards are passed over). Casts count (R70); countered plays never (R448).
+//! the Spell it copied) and each player's last face-up card played (AI Autocomplete: never face-down Traps or
+//! AI generated cards). Casts count (R70); countered plays never (R448).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -27,7 +27,6 @@ fn game(seed: &str) -> GameState {
     ready
 }
 
-/// A card put in `player`'s hand with the face asked for; answers its copy as it stands.
 fn hand(state: &mut GameState, player: PlayerId, def_id: &str, radiant: bool) -> CardInstance {
     let card = in_hand(state, def_id, player, 1)
         .into_iter()
@@ -41,7 +40,7 @@ fn hand(state: &mut GameState, player: PlayerId, def_id: &str, radiant: bool) ->
         .expect("the card is in the hand")
 }
 
-/// Play a card needing no choices (bolts aim at a hero); returns the state after.
+/// The state after playing a card needing no choices (bolts aim at a hero).
 fn play(state: &GameState, player: PlayerId, def_id: &str, radiant: bool) -> GameState {
     let mut state = state.clone();
     let card = hand(&mut state, player, def_id, radiant);

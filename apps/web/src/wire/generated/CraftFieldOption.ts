@@ -2,6 +2,6 @@
 
 /**
  * R9663071 (VG+ #14 J-lease V-Vain EX-plorer): an effect a crafted Field Spell's Activate may do, sized
- * by the card's Cost (`subsystems::field_craft`); the last four are the Radiant face's.
+ * by its Cost (`subsystems::field_craft`); the last four are the Radiant face's.
  */
 export type CraftFieldOption = "Bursting Geyser" | "Lava Stream" | "Nesting Grounds" | "Radiant Crystals" | "Runic Inscriptions" | "Shining Moonlight" | "Snapping Plants" | "Edge of the World" | "Unending Stampede" | "Treasure Trove" | "Mysterious Portal";

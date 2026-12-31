@@ -1,11 +1,11 @@
 //! §10.5 step 3's two rules (R449): a play replaced by another card (Classic #23 Devil's Pact), and plays
-//! made Radiant by tag (Classic+ #68 Organic Produce: R213's rule by tag, read at step 1 as R214 reads
-//! Gifted Program).
+//! made Radiant by tag (Classic+ #68 Organic Produce: R213's rule by tag, read at step 1 as R214 reads Gifted
+//! Program).
 //!
-//! R449: a live `replacePlays` modifier replaces each card its player plays, casts included (R70), by a
-//! new instance of the named definition (Radiant per the modifier). The old card, which paid the price,
-//! ceases to exist; the new one makes its own choices as a cast does, before the announce, so a Counter
-//! reads them, and takes its zone at step 4 by R64.
+//! R449: a live `replacePlays` modifier replaces each card its player plays, casts included (R70), by a new
+//! instance of the named definition (Radiant per the modifier). The old card, which paid the price, ceases to
+//! exist; the new one makes its own choices as a cast does, before the announce, so a Counter reads them, and
+//! takes its zone at step 4 by R64.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -32,7 +32,7 @@ fn game(seed: &str) -> GameState {
     ready
 }
 
-/// A card put in `player`'s hand with the face asked for; answers its copy as it stands.
+/// A card put in `player`'s hand with the face asked for; returns its copy.
 fn one(state: &mut GameState, player: PlayerId, def_id: &str, radiant: bool) -> CardInstance {
     let card = in_hand(state, def_id, player, 1)
         .into_iter()
@@ -48,7 +48,7 @@ fn one(state: &mut GameState, player: PlayerId, def_id: &str, radiant: bool) -> 
 
 const ENEMY_HERO: Selection = Selection::Hero { player: P2 };
 
-/// p1 has played a Devil's Pact this turn (its modifier live): the state after.
+/// The state after p1 played a Devil's Pact this turn (its modifier live).
 fn pacted(seed: &str, radiant: bool) -> GameState {
     let mut state = game(seed);
     let pact = one(&mut state, P1, &PA.pact.id, radiant);
@@ -63,7 +63,6 @@ fn first_field(events: &[GameEvent], kind: &str, field: &str) -> Value {
         .unwrap_or(Value::Null)
 }
 
-/// One field of each event, as JSON.
 fn pluck(events: &[Value], field: &str) -> Vec<Value> {
     events.iter().map(|event| event[field].clone()).collect()
 }
@@ -287,8 +286,7 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
 
     #[test]
     fn r449_the_replacements_own_question_pauses_the_play_json_round_trip_and_replay_agree() {
-        /// `{ paused, done, revived }`: hashes of the paused state, the live answer and the round-tripped
-        /// state's answer.
+        /// Hashes of the paused state, the live answer and the round-tripped state's answer.
         fn run() -> (String, String, String) {
             let mut state = pacted("r449-pause", false);
             let crier = one(&mut state, P1, &PA.crier.id, false);

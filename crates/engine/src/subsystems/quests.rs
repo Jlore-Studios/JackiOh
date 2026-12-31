@@ -27,7 +27,6 @@ use crate::wire::{
 };
 use crate::zones::{active_units_of, card_at, slots_of};
 
-
 // Counted goals (R404) move on events (not stopped or fatigue draws, R541); board goals are read at state
 // checks.
 pub use crate::script::{
@@ -246,7 +245,6 @@ pub fn held_quest_auras(card: &CardInstance) -> Vec<String> {
         .unwrap_or_default()
 }
 
-
 fn backrow_cards_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     slots_of(player, Row::Backrow)
         .iter()
@@ -394,7 +392,6 @@ pub fn shown_progress_of(state: &GameState, card: &CardInstance, quest: &QuestDe
         .unwrap_or(0);
     (goal.min(count).max(0), goal)
 }
-
 
 fn report(sink: &mut EngineSink<'_>, card: &CardInstance, quest: &QuestDef, progress: i32) {
     sink.events.push(GameEvent::QuestProgressed {
@@ -677,7 +674,6 @@ pub(crate) fn complete_this_quest_now(ctx: &mut EffectContext<'_>) {
     };
     complete_open_on(ctx, &card.id);
 }
-
 
 /// In R68's order.
 fn quest_cards_in_order(state: &GameState) -> Vec<CardInstance> {
@@ -1051,7 +1047,6 @@ pub fn note_steal(sink: &mut EngineSink<'_>, thief: PlayerId) {
         }
     }
 }
-
 
 fn complete(state: &GameState, card: &CardInstance, quest: &QuestDef, memory: &QuestMemory) -> bool {
     // R1854001.

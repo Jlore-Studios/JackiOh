@@ -81,8 +81,8 @@ fn id_for(element: &str) -> String {
     }
 }
 
-/// The rules' relation, hardcoded from MD-C6: positive when the last element generates the new, negative when
-/// it overcomes it, else neutral.
+/// MD-C6's relation, hardcoded: positive when the last element generates the new, negative when it overcomes
+/// it, else neutral.
 fn expected(last: &str, played: &str) -> Option<FengShuiOutcome> {
     const POSITIVE: [(&str, &str); 5] = [
         ("wood", "fire"),

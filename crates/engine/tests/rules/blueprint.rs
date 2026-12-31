@@ -325,8 +325,8 @@ mod r1282_wide_tribute {
         assert!(!offered.iter().any(|c| c.controller == P2));
     }
 
-    /// R4555000: a Dormant card in either backrow is never offered, listed or accepted; an awake cheap one
-    /// beside it still pays.
+    /// R4555000: a Dormant backrow card is never offered, listed or accepted; an awake cheap one beside it
+    /// still pays.
     #[test]
     fn r4555000_a_wide_tribute_never_takes_a_dormant_backrow_card() {
         let mut state = board("r4555000-dormant-field");
@@ -516,9 +516,9 @@ mod r1283_lane_strike {
         let enemy_same = put_at(&mut state, "bp-dear-unit", unit_slot(P2, 1)); // 4 health
         let enemy_diff = put_at(&mut state, "bp-dear-unit", unit_slot(P2, 2)); // 4 health
 
-        // A 2-attack Trample Cleaver, multiplier 3 in its lane: 2 * 3 = 6, 2 past 4 health to the hero.
+        // Trample, attack 2, multiplier 3 in its lane: 2 * 3 = 6, 2 past 4 health to the hero.
         assert_eq!(projected_damage(&state, &cleaver, &on_unit(&enemy_same)), 2);
-        // Another lane: 2 * 1 = 2, nothing past 4 health to the hero.
+        // Another lane: 2 * 1 = 2, nothing past 4 health.
         assert_eq!(projected_damage(&state, &cleaver, &on_unit(&enemy_diff)), 0);
     }
 

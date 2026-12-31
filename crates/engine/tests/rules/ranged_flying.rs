@@ -1,6 +1,6 @@
-//! Ranged and Flying (#783, R783000–R783003): a Ranged attacker takes no strike back unless the defender
-//! is Ranged (§4.3); a Flying unit outside Defense Position may be attacked only by Flying or Ranged
-//! (§4.2 step 2), forced attacks and the Taunt wall included. `fixtures/keywords_783.rs` stands in for #781.
+//! Ranged and Flying (#783, R783000–R783003): a Ranged attacker takes no strike back unless the defender is
+//! Ranged (§4.3); a Flying unit outside Defense Position may be attacked only by Flying or Ranged (§4.2 step
+//! 2), forced attacks and the Taunt wall included. `fixtures/keywords_783.rs` stands in for #781.
 
 use jackioh_engine::subsystems::lethal::projected_damage;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -38,7 +38,7 @@ fn on_unit(state: &GameState, id: &str) -> AttackTarget {
     }
 }
 
-/// `attacker` declares on the unit `target`: the refusal's text or `None`.
+/// `attacker` declares on the unit `target`: the refusal, if any.
 fn declare(state: &mut GameState, attacker: &str, target: &str) -> (Option<String>, Vec<GameEvent>) {
     let attacker = live(state, attacker);
     let target = on_unit(state, target);
@@ -60,8 +60,8 @@ fn damage_on(state: &GameState, id: &str) -> i32 {
     find_instance(state, id).map_or(0, |card| card.damage)
 }
 
-/// `id` took nothing back: it stands undamaged in a unit zone and no damage event names it, so a lethal
-/// strike back (which resets damage) cannot pass.
+/// `id` stands undamaged in a unit zone and no damage event names it, so a lethal strike back (which resets
+/// damage) cannot pass.
 fn took_nothing_back(state: &GameState, events: &[GameEvent], id: &str) {
     let card = live(state, id);
     assert!(
@@ -118,7 +118,7 @@ mod r783000_ranged {
 
     #[test]
     fn r783000_a_ranged_attacker_takes_nothing_back_declared_or_forced() {
-        // Declared: the Ranged 2/3 hits the 3/3 for 2, taking none of its 3.
+        // The Ranged 2/3 hits the 3/3 for 2 and takes nothing.
         let mut state = board("r783000-declared");
         let archer = put_at(&mut state, &ranged().id, unit_slot(P1, 1));
         let target = put_at(&mut state, &grunt().id, unit_slot(P2, 1));
@@ -152,7 +152,7 @@ mod r783000_ranged {
         assert_eq!(damage_on(&state, &archer.id), 2);
         assert_eq!(damage_on(&state, &other.id), 2);
 
-        // The Ranged defender's First Strike and Poisonous kill the attacker first: it deals nothing (§4.3
+        // The Ranged defender's First Strike and Poisonous kill the attacker before it deals damage (§4.3
         // step 1).
         let mut striking = board("r783000-first-strike");
         let archer = put_at(&mut striking, &ranged().id, unit_slot(P1, 1));
@@ -194,7 +194,7 @@ mod r783001_ranged_and_cleave {
         let right = put_at(&mut state, &grunt().id, unit_slot(P2, 3));
         let (refused, events) = declare(&mut state, &cleaving.id, &target.id);
         assert_eq!(refused, None);
-        // The target and both neighbors take the hit; none strikes back.
+        // All three take the hit; none strikes back.
         assert_eq!(damage_on(&state, &target.id), 2);
         assert_eq!(damage_on(&state, &left.id), 2);
         assert_eq!(damage_on(&state, &right.id), 2);
@@ -328,7 +328,7 @@ mod r783003_flying_lands {
         assert_eq!(attack_refusal(&state, &walker.id, &wall.id), "");
         assert!(attack_refusal(&state, &walker.id, &other.id).contains("Taunt"));
 
-        // A plain Flying unit in Defense Position has that position's Taunt.
+        // Defense Position gives a plain Flying unit its Taunt.
         let mut plain = board("r783003-plain");
         let walker = put_at(&mut plain, &grunt().id, unit_slot(P1, 1));
         let bird = put_at(&mut plain, &flyer().id, unit_slot(P2, 1));
@@ -639,7 +639,7 @@ mod r1081000_flying_backrow {
         assert_eq!(damage_on(&state, &mine.id), 1);
         assert_eq!(damage_on(&state, &theirs.id), 1);
 
-        // Damage past its health is the §4.5 check's, as for any unit.
+        // Damage past its health is the §4.5 check's.
         let mut doomed = board("r1081000-dies");
         let wing = put_at(&mut doomed, &flyer().id, back_slot(P1, 1));
         if let Some(card) = find_instance_mut(&mut doomed, &wing.id) {
@@ -850,7 +850,7 @@ mod r1081000_flying_backrow {
 
     #[test]
     fn r1081000_an_immutable_fuser_takes_no_flying_stack_unit_either() {
-        // `field_game` registers the fuser (Classic+ #33's shape); #783's cards on top.
+        // `field_game` registers the fuser (Classic+ #33's shape), then #783's cards.
         let mut state = super::super::fixtures::field::field_game("r1081000-fuser");
         register_keywords_783();
         state.turn = 4;
@@ -912,8 +912,7 @@ mod r1081000_flying_backrow {
         );
     }
 
-    /// p1's flyer standing in backrow lane 2, dormant under a Flying Stack Unit. Returns the top and the
-    /// Unit beneath.
+    /// p1's flyer standing in backrow lane 2, dormant under a Flying Stack Unit: (top, beneath).
     fn flyer_beneath_a_stack_flyer(state: &mut GameState) -> (CardInstance, CardInstance) {
         let under = put_at(state, &flyer().id, back_slot(P1, 2));
         let top = in_hand_with_mana(state, &flying_stacker().id, P1);
@@ -947,7 +946,7 @@ mod r1081000_flying_backrow {
 
     #[test]
     fn r1081000_a_unit_dormant_beneath_a_backrow_top_swaps_rotates_and_rolls_back_with_its_pile() {
-        // A board swap sets the pile down whole, the Unit beneath again.
+        // A board swap sets the pile down whole.
         let mut state = board("r1081000-pile-swap");
         let (top, under) = flyer_beneath_a_stack_flyer(&mut state);
         record_board_snapshot(&mut state);
@@ -961,7 +960,7 @@ mod r1081000_flying_backrow {
         assert_pile(&state, back_slot(P2, 2), &top.id, &under.id);
         assert_eq!(live(&state, &under.id).controller, P2);
 
-        // A Rollback puts it back beneath its top where the turn began, not in hand.
+        // A Rollback puts it back beneath its top, not in hand.
         {
             let mut sink = sink_for(&mut state);
             restore_board(&mut sink, P1, 0, &[P1, P2]);
@@ -993,7 +992,7 @@ mod r1081000_flying_backrow {
         MayAttackAgainArgs, TransformTarget, allure_enemy_units, may_attack_again,
     };
 
-    /// A `def_id` Unit standing in `player`'s backrow zone `lane`; it stays standing, Flying or not.
+    /// A `def_id` Unit standing in `player`'s backrow zone `lane`, Flying or not.
     fn standing(state: &mut GameState, def_id: &str, player: PlayerId, lane: i32) -> CardInstance {
         let mut card = new_instance(state, def_id, player, Zone::Hand { player });
         let at = back_slot(player, lane);
@@ -1082,14 +1081,14 @@ mod r1081000_flying_backrow {
 
     #[test]
     fn r1081000_a_standing_units_numbers_read_through_every_layer() {
-        // `field_game` registers the banner: +2 attack to its controller's field cards.
+        // `field_game` registers the banner: +2 attack to its side.
         let mut state = super::super::fixtures::field::field_game("r1081000-numbers");
         register_keywords_783();
         put_at(&mut state, &banner.id, back_slot(P1, 5));
         let wing = put_at(&mut state, &flyer().id, back_slot(P1, 1));
         let grounded = put_at(&mut state, &flyer().id, unit_slot(P1, 1));
         let stats = |id: &str| current_stats(&state, &live(&state, id)).expect("a Unit has stats");
-        // The aura is layer 5, read by the unit row and the backrow zone alike.
+        // The unit row and the backrow zone read the layer 5 aura alike.
         assert_eq!(stats(&grounded.id).attack, 4);
         assert_eq!(stats(&wing.id), stats(&grounded.id));
     }
@@ -1159,7 +1158,7 @@ mod r1081000_flying_backrow {
             }
             board(json!(["units"]))
         };
-        // Stealing every enemy Unit takes the units walk's list, one `steal` each.
+        // Stealing every enemy Unit takes one `steal` each.
         for id in &units {
             run_effect(&mut state, steal(json_as(json!({ "instanceId": id }))), P1);
         }
@@ -1174,7 +1173,7 @@ mod r1728000_animating_a_standing_unit {
     use jackioh_engine::animated::{AnimateOptions, animate_at_turn_start, animate_card};
     use jackioh_engine::effects::animate;
 
-    /// A flyer standing in p1's backrow zone 2 in Defense, entered turn 2 and spent.
+    /// A spent flyer in p1's backrow zone 2 in Defense, entered turn 2.
     fn spent_flyer(state: &mut GameState) -> CardInstance {
         let wing = put_at(state, &flyer().id, back_slot(P1, 2));
         set_position(state, &wing.id, Position::Def);
@@ -1185,7 +1184,7 @@ mod r1728000_animating_a_standing_unit {
         live(state, &wing.id)
     }
 
-    /// It stands where and as it stood: not moved, re-entered or readied.
+    /// Not moved, re-entered or readied.
     fn assert_untouched(state: &GameState, wing: &CardInstance, events: &[GameEvent]) {
         assert!(events_of_type(events, "animated").is_empty(), "{events:?}");
         assert_eq!(

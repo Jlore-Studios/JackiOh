@@ -1,9 +1,8 @@
-// Stinkyscape's combat and replacement verbs (#1849, phase 0), each tried in a fixture script
-// (`fixtures/stinkyscape_verbs.rs`) before a card uses it: Spell Damage immunity (R1849000), Evolve
-// (R1849001), destroy to exile (R1849002), reflected damage (R1849003), own-turn redirect (R1849004),
-// Gauntlet lanes (R1849005), no Defense Position (R1849006), random forced attacker (R1849007), "when
-// one of your Units is attacked" (R1849008), trap reveal chance (R1849009); S15's combat-death Trap
-// (R1875006, #1875).
+// Stinkyscape's combat and replacement verbs (#1849, phase 0), each tried in a fixture script before a card
+// uses it: Spell Damage immunity (R1849000), Evolve (R1849001), destroy to exile (R1849002), reflected damage
+// (R1849003), own-turn redirect (R1849004), Gauntlet lanes (R1849005), no Defense Position (R1849006), random
+// forced attacker (R1849007), "when one of your Units is attacked" (R1849008), trap reveal chance (R1849009);
+// S15's combat-death Trap (R1875006, #1875).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -12,8 +11,7 @@ use crate::rules::fixtures::harness::{attack_targets_offered, id_at, types_of};
 
 use crate::rules::fixtures::stinkyscape_verbs::*;
 
-/// `active`'s turn 9, main phase, plain cards to draw, no turn ending by itself (R345): each test ends
-/// its own turns.
+/// `active`'s turn 9, main phase, plain cards to draw, no turn ending by itself (R345).
 fn board_as(seed: &str, active: &str, p1: Value, p2: Value) -> Scenario {
     register_stinkyscape_verbs();
     let mut p1 = p1;
@@ -148,7 +146,7 @@ mod r1849001_evolve {
         assert!(!types_of(s.last_events()).contains(&GameEventType::KeywordGranted));
         assert!(!has_flying(&s, &grunt));
 
-        // R2285001: a wasp that died attacking runs no `afterAttack`: no copy, no evolve.
+        // R2285001: a wasp that died attacking runs no `afterAttack`.
         let mut s = board(
             "r1849001-dead",
             json!({ "field": [WASP] }),
@@ -175,7 +173,7 @@ mod r1849002_destroy_becomes_exile {
         );
         let phoenix = id_at(&s, P2, 1);
         s.play(BOLT, pick::targets(pick::id(&phoenix)));
-        // R4207000: destroyed all the same: its Death drew; Reborn brought it back from exile.
+        // R4207000: destroyed all the same: its Death drew; Reborn returned it from exile.
         assert_eq!(id_at(&s, P2, 1), phoenix, "the Reborn body came back from exile");
         s.expect_in_zone(phoenix.as_str(), "field");
         assert_eq!(s.hand(P2).len(), 1, "its Death drew a card");
@@ -319,7 +317,7 @@ mod r1849003_reflected_damage {
             ]
         );
 
-        // Struck-back damage to the rider goes to the enemy hero, not the defender.
+        // Damage struck back at the rider goes to the enemy hero, not the defender.
         let mut s = board(
             "r1849003-strike-back",
             json!({ "field": [SPIKED] }),
@@ -342,8 +340,8 @@ mod r1849003_reflected_damage {
         );
         let (spiked, plating) = (id_at(&s, P1, 1), id_at(&s, P2, 1));
         s.attack(spiked.as_str(), plating.as_str());
-        // The spiked's 2 to the plating goes to p1's hero and back to the spiked; no strike dealt that, so
-        // it goes to p2's hero alone.
+        // The spiked's 2 to the plating goes to p1's hero and back to the spiked; no strike dealt that, so it
+        // goes to p2's hero alone.
         s.expect_stats(plating.as_str(), json!({ "health": 4 }));
         s.expect_stats(spiked.as_str(), json!({ "health": 4 }));
         s.expect_health(P1, HERO_HEALTH - 2);
@@ -613,7 +611,7 @@ mod r1849006_units_cannot_be_in_defense {
 
     #[test]
     fn r1849006_a_dormant_aura_bars_nothing() {
-        // A Dormant card's text, aura included, is off until it awakens (R1839000).
+        // A Dormant card's aura is off until it awakens (R1839000).
         let mut s = board(
             "r1849006-dormant",
             json!({ "field": [{ "def": WARDEN, "slumber": { "turns": 2 } }, GRUNT] }),
@@ -825,8 +823,8 @@ mod r1849009_reveal_chance {
     }
 }
 
-/// R1875006 (#1875, Stinkyscape #138 Pocket Peptides): a `wouldDie` replacement answers a combat kill
-/// before any card moves; and R1180005's `aimOnly`, for `castNew`.
+/// R1875006 (#1875, Stinkyscape #138 Pocket Peptides): a `wouldDie` replacement answers a combat kill before
+/// any card moves; and R1180005's `aimOnly`.
 mod r1875006_would_die_in_combat {
     use super::*;
 
@@ -898,8 +896,8 @@ mod r1875006_would_die_in_combat {
     }
 }
 
-/// R1884001 (#1884): a resolving `resolveFirst` would-die replacement is not asked again inside its own
-/// follow-up, so a fused Field Spell with Stinkyscape #138's text answers a death once.
+/// R1884001 (#1884): a `resolveFirst` would-die replacement is not asked again inside its own follow-up, so a
+/// fused Field Spell with Stinkyscape #138's text answers a death once.
 mod r1884001_a_would_die_replacement_is_not_asked_inside_its_own_follow_up {
     use super::*;
 
@@ -922,7 +920,7 @@ mod r1884001_a_would_die_replacement_is_not_asked_inside_its_own_follow_up {
         assert_eq!(bolts, 1, "the follow-up ran once");
         s.expect_in_zone(grunt.as_str(), "graveyard");
         s.expect_in_zone(attacker.as_str(), "graveyard");
-        // A Field Spell is no Trap a firing spends: it stays for the next death.
+        // A Field Spell is not spent like a Trap: it stays for the next death.
         assert_eq!(backrow_id(&s, P2, 1), reprieve);
     }
 
@@ -948,16 +946,16 @@ mod r1884001_a_would_die_replacement_is_not_asked_inside_its_own_follow_up {
             s.events(),
             GameEvent::CardAnnounced { def_id, targets, .. } if def_id == BOLT => targets.clone(),
         );
-        // R5762000 aims p2's bolt at p1's attacker; R5762001 keeps the grunt's death from reading as in combat
-        // once the answer settles it, so the replacement answered once.
+        // R5762000 aims p2's bolt at p1's attacker; R5762001 keeps the grunt's death from reading as in
+        // combat once the answer settles it, so the replacement answers once.
         assert_eq!(bolts, vec![vec![attacker.clone()]]);
         assert!(s.state().pending.is_none(), "nothing asks again");
         s.expect_in_zone(grunt.as_str(), "graveyard");
     }
 }
 
-/// R1859007 (#1859, Stinkyscape's War Doctrines): "For the rest of the game, your Units have X", a
-/// `unitsHaveKeyword` player modifier.
+/// R1859007 (#1859, War Doctrines): "For the rest of the game, your Units have X", a `unitsHaveKeyword`
+/// player modifier.
 mod r1859007_units_have_keyword {
     use super::*;
 

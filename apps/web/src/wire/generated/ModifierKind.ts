@@ -7,11 +7,11 @@ import type { Resume } from "./Resume";
 import type { Tag } from "./Tag";
 
 /**
- * What a player modifier does, discriminated on `kind` (TS: the union half of `PlayerModifier`).
+ * What a player modifier does, by `kind` (TS: the union half of `PlayerModifier`).
  */
 export type ModifierKind = { "kind": "costDiscount", amount: number, onlyType?: "Spell" | "Unit", minCurrentCost?: number, oncePerTurn?: boolean, } | { "kind": "echoNextSpell", amount: number, sourceId?: string, } | { "kind": "radiantFirstCheapCard", maxCost: number, usedTurn?: number, } | { "kind": "comboDraw", amount: number, } | { "kind": "quickstrikerDamage" } | { "kind": "radiantNextPlay" } | { "kind": "radiantPlays" } | { "kind": "radiantFirstPlays", plays: number, } | { "kind": "costRule", rule: CostRule, } | { "kind": "enchantNextSpell", enchantment: Enchantment, } | { "kind": "replacePlays", defId: string, radiant: boolean, } | { "kind": "turnEnds", actionsLeft: number, byInstanceId: string | null, } | { "kind": "startOfTurnEffect", seq: number, resume: Resume, label: string, ranTurn?: number, 
 /**
- * R1861002: due at the end of this player's turns, not the start. Only ever `Some(true)`.
+ * R1861002: due at the end of their turns. Only `Some(true)`.
  */
 atEnd?: boolean, } | { "kind": "healToDamage", converterId: string, } | { "kind": "heroArmor", amount: number, } | { "kind": "heroFrozen", byInstanceId?: string, } | { "kind": "maxManaUpkeep", amount: number, fromTurn?: number, 
 /**
@@ -23,18 +23,18 @@ noGrowth?: boolean, } | { "kind": "altWin", condition: AltWinCondition, threshol
  */
 unitsOnly?: true, } | { "kind": "heroImmune" } | { "kind": "unitsImmune" } | { "kind": "spellDamage", amount: number, } | { "kind": "healthPrice", multiple: number, echo?: number, } | { "kind": "keywordNextSpell", keyword: Keyword, } | { "kind": "randomTargetsNextSpell" } | { "kind": "starshipLaunchCost", cost: number, } | { "kind": "playWatch", defIds: Array<string>, resume: Resume, label: string, } | { "kind": "deathWatch", tag: Tag, resume: Resume, label: string, } | { "kind": "launchWatch", resume: Resume, label: string, } | { "kind": "critWatch", resume: Resume, label: string, turn?: number, answered?: number, } | { "kind": "unitsHaveKeyword", keyword: Keyword, 
 /**
- * R4508000: a Spell made it, so Immune to Spells blocks it (§6.1, R4453000).
+ * R4508000: a Spell made it: Immune to Spells blocks it (§6.1, R4453000).
  */
 fromSpell?: true, } | { "kind": "unitsAttack", amount: number, 
 /**
- * R4594002: a Spell made it, so Immune to Spells blocks it (§6.1, R4453000).
+ * R4594002: a Spell made it: Immune to Spells blocks it (§6.1, R4453000).
  */
 fromSpell?: true, } | { "kind": "unitsStats", attack: number, health: number, tags?: Array<Tag>, 
 /**
- * Set when a Spell made it, so it skips a Unit Immune to Spells (R4508000).
+ * A Spell made it: Immune to Spells blocks it (R4508000).
  */
 fromSpell?: true, } | { "kind": "cardsHaveKeyword", keyword: Keyword, 
 /**
- * Set when a Spell made it, so it skips a card Immune to Spells (R4508000).
+ * A Spell made it: Immune to Spells blocks it (R4508000).
  */
 fromSpell?: true, } | { "kind": "fatigueImmune" } | { "kind": "gigaUnitsAndFieldSpells" } | { "kind": "luckyNextCard", amount: number, } | { "kind": "infiniteLuck" } | { "kind": "playerLucky", amount: number, } | { "kind": "handHasKeyword", keyword: Keyword, } | { "kind": "disenchantWatch", resume: Resume, label: string, };

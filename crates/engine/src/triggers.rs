@@ -58,6 +58,7 @@ impl TriggerZone {
     }
 }
 
+/// One card that can answer, with the triggers its current zone registers.
 #[derive(Clone)]
 pub struct TriggerHolder {
     pub card: CardInstance,
@@ -1804,6 +1805,7 @@ impl FrontierSlot<'_> {
     }
 }
 
+/// How far into the action's list the frontier has taken events.
 pub fn dispatched(sink: &EngineSink<'_>) -> usize {
     sink.frontier.get().collected
 }

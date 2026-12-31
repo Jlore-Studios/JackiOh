@@ -516,7 +516,7 @@ mod r1855002_a_preset_cards_rider_is_memory_its_own_text_reads {
 mod r1855003_an_anomaly_scan_finds_at_5_and_20_percent_and_each_miss_adds_1_and_4 {
     use super::*;
 
-    /// `card` (a probe) played on `seed`, P1's misses first set to `misses`.
+    /// A probe played on `seed`, P1's misses first set to `misses`.
     fn scan_on(seed: &str, card: &CardDef, misses: Option<i32>) -> Scenario {
         let mut s = board(seed, json!({ "hand": [card.id] }), json!({}));
         s.state_mut().players[P1].anomaly_misses = misses;
@@ -706,7 +706,7 @@ mod r1879002_a_stacked_preset_entry_tops_the_card_laid_before_it {
     }
 }
 
-/// R3337000: a replacement laying an Anomaly names it on `boardReplaced`, read by both seats; others none.
+/// R3337000: both seats read it; other replacements name none.
 mod r3337000_board_replaced_names_its_anomaly {
     use super::*;
 

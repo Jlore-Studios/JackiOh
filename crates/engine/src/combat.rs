@@ -134,7 +134,7 @@ fn hook_resume<T: OwedHook>(owed: &T) -> Resume {
     engine_resume(T::WORK, "hook", data)
 }
 
-/// R113
+/// R113: owes `owed` to `state.work`.
 fn owe_engine_hook<T: OwedHook>(sink: &mut EngineSink<'_>, owed: &T) {
     owe(sink, hook_resume(owed));
 }
@@ -229,7 +229,7 @@ pub fn attacks_per_turn_in(auras: &AuraTable<'_>, unit: &CardInstance) -> i32 {
     windfury.max(printed).max(ramped)
 }
 
-/// R3550001 (Stinkyscape+ #37): Units across each other's lane.
+/// R3550001 (Stinkyscape+ #37): Units across each other's lane, on opposite sides.
 pub fn stands_across(state: &GameState, a: &CardInstance, b: &CardInstance) -> bool {
     let Some(a_slot) = crate::zones::slot_of(state, a) else {
         return false;
@@ -1258,7 +1258,7 @@ fn resolve_declared_attack(sink: &mut EngineSink<'_>, id: &str) {
 
 /// §4.2 step 5 after the attacker's hook (R2285000): the defender's side's hooks (R1849008), then the combat.
 fn defend_and_fight(sink: &mut EngineSink<'_>, open: DeclaredAttack, since: u32, bounce: bool) {
-    // R1849008
+    // R1849008: the defender's side answers "one of your Units is attacked" before the combat.
     if declared_attack_stands(sink.state, &open) {
         let holders = ally_attacked_holders(sink.state, &open);
         if !holders.is_empty() {

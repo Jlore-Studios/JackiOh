@@ -1,5 +1,5 @@
-//! Brittle X (docs/classic-sets.md B3.3, R385): the count, its tick and its crumbling. `turn.rs` runs
-//! `brittle_tick` after the mana refresh (§2.2, R62) and settles after it.
+//! Brittle X (docs/classic-sets.md B3.3, R385). `turn.rs` runs `brittle_tick` after the mana refresh (§2.2,
+//! R62) and settles after it.
 //!
 //! Counts tick on the field only (R638). Hidden information (R440): a count the other player may not read
 //! ticks silently; a crumble never does.
@@ -18,7 +18,7 @@ pub use crate::brittle_count::{
 };
 
 /// B3.3 rule 2, R638: the cards whose counts tick, in R68's order (a card under a Stack is off the field,
-/// R13), read once as copies. A Dormant card's waits (§6.1 Dormant, R1839000, R4454004).
+/// R13). A Dormant card's waits (§6.1 Dormant, R1839000, R4454004).
 fn ticked_cards(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
     let side = &state.players[player];
     let mut cards: Vec<CardInstance> = Vec::new();

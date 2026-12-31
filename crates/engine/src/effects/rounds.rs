@@ -1,7 +1,6 @@
-//! Damage in rounds until a Unit dies (SPEC §8.7 C+ #32.3 Blade Storm, §4.5, R59, R283): unlike R59's
-//! list-end check, each round gets its own, so its deaths (R55) resolve before the next. Each round's
-//! `lazy_part` memos its starting destroyed count, so a part resumed after a Death hook asks (R113) rebuilds
-//! as it ran.
+//! Damage in rounds until a Unit dies (SPEC §8.7 C+ #32.3, §4.5, R59, R283): unlike R59's list-end check,
+//! each round gets its own, so its deaths (R55) resolve before the next. Each round's `lazy_part` memos its
+//! starting destroyed count, so a part resumed after a Death hook asks (R113) rebuilds as it ran.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -26,7 +25,6 @@ pub enum StormSide {
     Enemy,
 }
 
-/// `damageRoundsUntilDeath`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -37,7 +35,6 @@ pub struct Storm {
     pub side: Option<StormSide>,
 }
 
-/// The destroyed count a part began with.
 fn memo_count(memo: &Memo) -> Option<i32> {
     let value: &Value = memo.as_ref()?;
     if let Some(n) = value.as_i64() {
@@ -46,7 +43,6 @@ fn memo_count(memo: &Memo) -> Option<i32> {
     value.as_f64().map(|n| n as i32)
 }
 
-/// The scope a storm's side names.
 fn scope_of(side: Option<StormSide>) -> BoardScope {
     match side {
         Some(side) => json_as(json!({ "side": side })),
@@ -90,7 +86,6 @@ pub fn damage_rounds_until_death(args: Storm) -> Effect {
 
 // Casts in rounds (§8.7 #32.3 base face, R652)
 
-/// `castRoundsUntilDeath`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

@@ -1,5 +1,5 @@
-//! Destroy and Sacrifice (SPEC §6.3, §4.5, R11, R12, R46, R78, R2618000, BUILD M3-T1). Fixture defs
-//! register here over the shared catalog (CLAUDE.md, BUILD §0).
+//! Destroy and Sacrifice (SPEC §6.3, §4.5, R11, R12, R46, R78, R2618000, BUILD M3-T1). Fixture defs register
+//! here (BUILD §0).
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::effects::destroy::{destroy, sacrifice};
@@ -34,12 +34,12 @@ fn unit_def_of(name: &str, index: u32, overrides: Value) -> CardDef {
     json_as(def)
 }
 
-/// A 2/2 whose Death pings the enemy hero, so "counts as a death" shows.
+/// A 2/2 whose Death pings the enemy hero, so its death shows.
 fn dier() -> CardDef {
     unit_def_of("dier", 751, json!({}))
 }
 
-/// Indestructible with a Death: Sacrifice bypasses the ward, so the ping lands.
+/// Indestructible with a Death: Sacrifice bypasses the ward and it pings.
 fn warded_dier() -> CardDef {
     unit_def_of(
         "warded-dier",
@@ -69,7 +69,7 @@ fn field_spell() -> CardDef {
     )
 }
 
-/// A face-down Trap that answers a `summoned` by pinging the enemy hero, so a firing shows (R2618000).
+/// A face-down Trap answering `summoned` by pinging the enemy hero, so a firing shows (R2618000).
 fn watcher() -> CardDef {
     unit_def_of(
         "watcher",
@@ -166,8 +166,8 @@ struct RunOptions {
     self_: Option<CardInstance>,
 }
 
-/// `effect` run on the bench's sink, so an effect and then `check` share events; the state is lent to
-/// each call, readable in between.
+/// `effect` run on the bench's sink, so an effect and then `check` share events; the state stays readable in
+/// between.
 fn apply(
     runner: &mut Bench,
     state: &mut GameState,
@@ -210,7 +210,7 @@ fn id_at(state: &GameState, at: ZoneSlot) -> Option<String> {
     card_at(state, at).map(|card| card.id.clone())
 }
 
-/// A hand-built `summoned` for `card`, which a Trap watching it wakes (R17).
+/// A `summoned` for `card`, which wakes a Trap watching it (R17).
 fn summoned(card: &CardInstance) -> GameEvent {
     json_as(json!({
         "type": "summoned",
@@ -409,7 +409,7 @@ mod destroy_m3_t1 {
     #[test]
     fn r2618000_a_stolen_trap_that_fires_goes_to_its_controller_s_graveyard_as_theirs() {
         let mut state = default_game();
-        // p2's Trap, face-down on p1's backrow as a steal, a swap or a rotation leaves it (R33).
+        // p2's Trap, face-down on p1's backrow as a steal, swap or rotation leaves it (R33).
         let mut theirs = new_instance(&mut state, &watcher().id, P2, Zone::Hand { player: P2 });
         assert!(place_on_field(
             &mut state,
@@ -583,7 +583,7 @@ mod sacrifice_m3_t1 {
         );
 
         assert_eq!(state.players[P2].hero.health, HERO_HEALTH - 7);
-        // R78: the instance is wiped on the way out; the hook read a snapshot.
+        // R78: the instance is wiped on leaving; the hook read a snapshot.
         assert_eq!(live(&state, &victim.id).memory, IndexMap::<String, Value>::new());
     }
 
@@ -710,7 +710,7 @@ mod r2618000_landings {
     fn r2618000_a_card_leaving_a_player_s_resolving_zone_lands_in_that_player_s_graveyard_as_theirs() {
         let mut state = default_game();
         let mut card = new_instance(&mut state, &dier().id, P2, Zone::Resolving { player: P1 });
-        // p1 casts it: a cast of an existing card makes its caster controller (R453).
+        // Casting an existing card makes its caster controller (R453).
         card.controller = P1;
         state.players[P1].resolving.push(card.clone());
 

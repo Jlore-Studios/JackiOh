@@ -6,6 +6,6 @@ import type { QuestItemView } from "./QuestItemView";
  */
 export type QuestOpenView = { id: string, text: string, progress: number, goal: number, rewards: Array<QuestItemView>, 
 /**
- * R1854002: the cost a "play a card that costs …" goal needs, if the quest card holds one.
+ * R1854002: the cost a "play a card that costs …" goal needs.
  */
 cost?: number, };

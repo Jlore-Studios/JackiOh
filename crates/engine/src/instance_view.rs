@@ -1,5 +1,4 @@
-//! A card view's instance data (docs/classic-sets.md B2.7, B3.3, B3.4, B5 E38, E39; R243): its own type,
-//! Brittle count, declared numbers, tuning, enchantments and a hand card's gained keywords.
+//! A card view's instance data (docs/classic-sets.md B2.7, B3.3, B3.4, B5 E38, E39; R243).
 //!
 //! `view_for` builds card views only for a card the viewer may read, so none of this reaches a player who may
 //! not (R351, R311). Every key is absent when it has nothing to say.
@@ -10,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::state::{CardInstance, GameState};
 use crate::wire::{CardType, Enchantment, Keyword, Tag, Tuning, keyword_key};
 
-/// The instance-data keys of a card view. Serializes as those keys of `CardView` do.
+/// Serializes as these keys of `CardView` do.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct InstanceData {
@@ -38,7 +37,7 @@ pub fn instance_data_view(state: &GameState, card: &CardInstance) -> InstanceDat
     if type_ != crate::catalog::def_of(Some(state), &card.def_id).type_ {
         out.type_ = Some(type_);
     }
-    // MD-B15, R923, R1176000: the tags where they differ from the definition's.
+    // MD-B15, R923, R1176000: only where they differ from the definition's.
     let tags = crate::query::tags_of(state, card);
     if tags != crate::catalog::def_of(Some(state), &card.def_id).tags {
         out.tags = Some(tags);

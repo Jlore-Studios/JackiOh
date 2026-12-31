@@ -2,6 +2,6 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * `PlayerView.drawOffer`: the standing draw offer and who made it.
+ * The standing draw offer and who made it.
  */
 export type DrawOfferView = { by: PlayerId, };

@@ -1,16 +1,13 @@
-//! Test-only cards for Flexible, Evasive and Frenzy (issue #3543, R3543000–R3543003), so the engine never
-//! imports `crates/cards`. Ids are `fef-` from 35430, clear of every other fixture file's.
+//! Cards for Flexible, Evasive and Frenzy (issue #3543, R3543000–R3543003), as the engine never imports
+//! `crates/cards`. Ids: `fef-` from 35430.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// A (0) 3/4 Unit with Flexible.
 pub const FLEXER: &str = "fef-flexer";
-/// A (0) 2/3 Unit with Flying.
 pub const FLYER: &str = "fef-flyer";
-/// A (0) 3/3 vanilla Unit.
 pub const GRUNT: &str = "fef-grunt";
 /// A (0) 1/1 vanilla Unit: what a 4-attack Unit kills.
 pub const FRAIL: &str = "fef-frail";
@@ -23,13 +20,9 @@ pub const BARE_FIELD: &str = "fef-bare-field";
 pub const PLAIN_FIELD: &str = "fef-plain-field";
 /// A (0) Field Spell with Flying and no Flexible, as S++ #43 prints.
 pub const FLYING_FIELD: &str = "fef-flying-field";
-/// A (0) 2/3 Unit with Evasive.
 pub const EVADER: &str = "fef-evader";
-/// A (0) 1/5 Unit with Evasive and Taunt.
 pub const EVASIVE_TAUNT: &str = "fef-evasive-taunt";
-/// A (0) 4/6 Unit with Frenzy.
 pub const FRENZIED: &str = "fef-frenzied";
-/// A (0) 4/6 Unit with Frenzy and Cleave.
 pub const FRENZIED_CLEAVER: &str = "fef-frenzied-cleaver";
 
 fn card(index: u32, id: &str, type_: &str, stats: Option<(i32, i32)>, keywords: Value) -> CardDef {
@@ -159,7 +152,6 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// `harness::setup_catalog` with these cards and scripts on top.
 pub fn register_fef_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

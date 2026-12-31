@@ -1,9 +1,8 @@
 //! Stinkyscape Marketplace cards and a table (#1853, R1853000–R1853005; #2250, R2250002; #3047,
-//! R3047000–R3047004; #7580, R7580001–R7580003): the Boss-X set's four, so a set lot draws among them (a roll's
-//! four offers each draw, R3047000); `MARKET_TABLE` in the set's shape (S21); a card per cost (0) to (8) for
-//! the price curve; a Spell with a declared number for each Buff's before and after (Resources:
-//! `fixtures/resources.rs`). Ids `fx-mkt-…` from 18530 (Credits payer 18610, cost cards 18540, the number
-//! 75800).
+//! R3047000–R3047004; #7580, R7580001–R7580003): the Boss-X set's four, so a set lot draws among them (a
+//! roll's four offers each draw, R3047000); `MARKET_TABLE` in the set's shape (S21); a card per cost (0) to
+//! (8) for the price curve; a Spell with a declared number for each Buff's before and after. Ids `fx-mkt-…`
+//! from 18530 (Credits payer 18610, cost cards 18540, the number 75800).
 
 use std::sync::LazyLock;
 
@@ -45,7 +44,7 @@ pub static MARKET_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
     ]
 });
 
-/// R3047000: a card per printed cost (0) to (8), in no lot's set nor any `MARKET_TABLE` roll.
+/// R3047000: a card per printed cost (0) to (8), in no lot.
 pub const COST_CARDS: [&str; 9] = [
     "fx-mkt-cost-0",
     "fx-mkt-cost-1",
@@ -64,8 +63,8 @@ pub static COST_TABLE: &[MarketLot] = &[MarketLot {
     count: 1,
 }];
 
-/// R3047002, R7580002: the (4) Unit alone, so a roll is one offer whose draws are told apart: lot, card,
-/// Radiance, Buffs, each Buff's Upgrade, spread.
+/// R3047002, R7580002: the (4) Unit alone, so one offer's draws are told apart: lot, card, Radiance, Buffs,
+/// each Buff's Upgrade, spread.
 pub static ONE_CARD_TABLE: &[MarketLot] = &[MarketLot {
     pool: MarketPool::Ids(&[FOUR]),
     count: 1,
@@ -85,8 +84,8 @@ pub static COST_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
         .collect()
 });
 
-/// R7580003: a (3) Spell whose one declared number, Damage 2 (Radiant 3), stepping by 1, is its only row to
-/// Buff in hand, in no lot's set nor any `MARKET_TABLE` roll.
+/// R7580003: a (3) Spell in no lot, whose one declared number, Damage 2 (Radiant 3), stepping by 1, is its
+/// only row to Buff in hand.
 pub const NUMBERED: &str = "fx-mkt-numbered";
 
 pub static NUMBERED_DEF: LazyLock<CardDef> = LazyLock::new(|| {

@@ -1,6 +1,6 @@
 //! E1 #5236's Durability X (docs/felinors-vs-humans-set.md FV2 "Durability X", FV3 E1; R5236000 to R5236006),
-//! on `fvh-dur-` fixtures (from 5236100) and the real Twinspell (`jackioh_cards::register_all`). Durability
-//! is printed (`Keyword::Durability { n }`), never given, so no test leans on how a given one counts.
+//! on `fvh-dur-` fixtures (from 5236100) and the real Twinspell. Durability is printed (`Keyword::Durability
+//! { n }`), never given, so no test leans on how a given one counts.
 
 use jackioh_engine::effects::{
     ActivationOfArgs, TuneDirection, bounce, damage, gain_mana, refresh_activates, run_activation, tune_once,
@@ -28,7 +28,7 @@ const ONCE: &str = "fvh-dur-once";
 const SINGLE: &str = "fvh-dur-single";
 /// A Unit with no Durability, "Activate ♾️: gain 1 mana".
 const BARE: &str = "fvh-dur-bare";
-/// A Field Spell, Durability 1, "Activate: gain 1 mana. Death: deal 5 damage to the enemy hero."
+/// Field Spell, Durability 1, "Activate: gain 1 mana. Death: deal 5 damage to the enemy hero."
 const FIELD: &str = "fvh-dur-field";
 /// `FIELD` with Indestructible.
 const WARDED: &str = "fvh-dur-warded";
@@ -65,7 +65,7 @@ const RIGHT: &str = "right";
 const REVEAL: &str = "reveal";
 /// The backrow lane a Cloaked card is set in.
 const SET_LANE: i32 = 2;
-/// FV2's refusal at 0, "No Durability left", matched case-blind on its first word.
+/// FV2's refusal at 0, matched case-blind on its first word.
 const NO_DURABILITY: &str = "Durability left";
 /// How many rng cursors `after_one` draws a Buff or Nerf at.
 const SAMPLES: u32 = 60;
@@ -216,7 +216,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     all
 }
 
-/// The fixture catalog (`harness::setup_catalog`) plus this file's cards and scripts.
+/// `harness::setup_catalog` plus this file's cards.
 fn register() {
     setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();
@@ -229,7 +229,7 @@ fn register() {
     register_scripts(merged);
 }
 
-/// p1's turn 9 main phase; setups as given, plain cards to draw and hold, no self-ending turn (R345).
+/// p1's turn 9 main phase, plain cards to draw and hold, no self-ending turn (R345).
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register();
     let mut p1 = p1;
@@ -319,7 +319,7 @@ fn run_of(card: &str, spend: bool) -> Effect {
     })
 }
 
-/// One Nerf or Buff on `card` for p1 as R386 draws it, cursor written back.
+/// One Nerf or Buff on `card` for p1 as R386 draws it.
 fn tuned_once(state: &mut GameState, card: &str, direction: TuneDirection) {
     let target = live(state, card);
     let (mut events, mut rng) = events_and_rng(state);
@@ -331,7 +331,7 @@ fn tuned_once(state: &mut GameState, card: &str, direction: TuneDirection) {
     state.rng_cursor = rng.cursor();
 }
 
-/// `card`'s Durability after one Nerf or Buff at each of `SAMPLES` cursors from the current state.
+/// `card`'s Durability after one Nerf or Buff, at each of `SAMPLES` cursors.
 fn after_one(s: &Scenario, card: &str, direction: TuneDirection) -> Vec<Option<i32>> {
     (0..SAMPLES)
         .map(|cursor| {
@@ -398,7 +398,7 @@ mod r5236000_one_counter_spent_by_each_use {
             held.as_str(),
             json!({ "zone": SET_LANE, "row": "backrow", "faceDown": "cloaked" }),
         );
-        // R227: a set card takes a fresh id; find it where it was set.
+        // R227: a set card takes a fresh id.
         let id = must(s.backrow(P1, SET_LANE), "the set Cloaked card").id;
         s.activate(id.as_str(), json!({ "ability": REVEAL }));
         assert_eq!(
@@ -439,7 +439,7 @@ mod r5236000_one_counter_spent_by_each_use {
         use crate::rules::fixtures::combat::plain;
         use crate::rules::fixtures::starship::{bolt, booster, hull, register_starship_fixtures};
 
-        /// A bolt kills p1's booster: p1 holds a Dormant Starship printing `SHIP_DURABILITY`.
+        /// p1's booster dies: p1 holds a Dormant Starship printing `SHIP_DURABILITY`.
         fn built_ship() -> (Scenario, CardInstance) {
             register_starship_fixtures();
             let mut catalog: CardDefs = registered_catalog().clone();
@@ -750,7 +750,7 @@ mod r5236006_core_79_twinspell {
     use super::*;
 
     const TWINSPELL: &str = "core-079";
-    /// The Coin (§7): "Gain 1 mana this turn.", a mana per resolution.
+    /// The Coin (§7): "Gain 1 mana this turn."
     const COIN: &str = "core-t-coin";
     /// Mr. Vanilla, a (1) Unit.
     const VANILLA: &str = "core-008";
@@ -779,7 +779,7 @@ mod r5236006_core_79_twinspell {
             .collect()
     }
 
-    /// Real cards: p1 holds Twinspell (Radiant or not), The Coin and a Vanilla at `MAX_MANA`.
+    /// p1 holds the real Twinspell (Radiant or not), The Coin and a Vanilla at `MAX_MANA`.
     fn with_coin(seed: &str, radiant: bool) -> Scenario {
         jackioh_cards::register_all();
         let library = json!([VANILLA, VANILLA, VANILLA, VANILLA]);

@@ -207,8 +207,8 @@ mod r783013_flashback_spent {
     }
 }
 
-/// R4285000: a Flashback play spends at least (1) after every discount, printed, lent or X; a permission's
-/// play and a hand's are unfloored.
+/// R4285000: a Flashback play spends at least (1) after every discount, printed, lent or X; a permission's or
+/// a hand's play has no floor.
 mod r4285000_flashback_floor {
     use super::*;
     use jackioh_engine::config::FLASHBACK_MIN_PRICE;

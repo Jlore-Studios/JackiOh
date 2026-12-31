@@ -41,7 +41,7 @@ fn crier() -> CardDef {
     )
 }
 
-/// A Unit whose hand trigger hits the enemy hero for 1 whenever a Unit is summoned, from a hidden hand.
+/// From a hidden hand, hits the enemy hero for 1 whenever a Unit is summoned.
 fn sneak() -> CardDef {
     def(
         "sneak",
@@ -58,7 +58,7 @@ fn hit_enemy_hero() -> Effect {
     effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 1 })))
 }
 
-/// A Unit whose hand trigger destroys every enemy Unit whenever one is summoned, from a hidden hand.
+/// From a hidden hand, destroys every enemy Unit whenever one is summoned.
 fn assassin() -> CardDef {
     def(
         "assassin",
@@ -174,7 +174,7 @@ fn newest_causes(state: &GameState) -> Vec<EventCause> {
     entry.causes.clone()
 }
 
-/// Each parent lies before its child, and each depth is its parent's plus one (0 at a root).
+/// Each parent lies before its child, its depth one less (0 at a root).
 fn assert_tree(causes: &[EventCause]) {
     for (at, cause) in causes.iter().enumerate() {
         match cause.parent {
@@ -347,7 +347,7 @@ fn r8517001_view_causes_line_up_with_events_and_remap_parents_into_the_window() 
     let mut state = playing("window");
     let unit = put_at(&mut state, &crier().id, slot(P1, Row::Units, 1));
     let offer = || GameEvent::DrawOffered { player: P1 };
-    // An older action longer than the window, its last event hanging under its first, which falls out.
+    // An older action longer than the window: its last event's parent, its first, falls out.
     let older = VIEW_EVENT_LIMIT + 4;
     let mut older_causes = vec![EventCause::default(); older];
     older_causes[older - 1] = cause(Some(&unit.id), Some(0), 1);
@@ -393,7 +393,7 @@ fn r8517001_view_causes_line_up_with_events_and_remap_parents_into_the_window() 
     assert!(view_for(&bare, P1).causes.is_empty());
 }
 
-/// The death a hidden hand card's Destroy causes names it to its owner, and nobody at all to the other seat.
+/// The owner is told the hidden hand card, the other seat nobody at all.
 #[test]
 fn r8519005_a_destroys_death_names_its_card_and_no_hidden_one() {
     let mut state = playing("destroyer");
@@ -433,8 +433,7 @@ fn r8519005_a_destroys_death_names_its_card_and_no_hidden_one() {
     );
 }
 
-/// What a Death forces is that card's doing, not its killer's: the attack its side makes, the fatigue of its
-/// draw. A player's own attack is no card's.
+/// What a Death forces is that card's doing, not its killer's. A player's own attack is no card's.
 #[test]
 fn r8519005_a_forced_attack_and_a_draws_fatigue_name_the_card_that_did_it() {
     let mut state = playing("provoker");
@@ -478,7 +477,7 @@ fn r8519005_a_forced_attack_and_a_draws_fatigue_name_the_card_that_did_it() {
     assert_eq!(causes[fatigue], cause(Some(&doomed.id), Some(died as u32), depth));
 }
 
-/// A card a Destroy marked under a Stack dies once it is on top, still by the card that marked it.
+/// A card marked under a Stack dies once it is on top, still by the card that marked it.
 #[test]
 fn r8519005_a_destroyed_stack_names_its_destroyer_to_the_bottom() {
     let mut state = playing("crusher");

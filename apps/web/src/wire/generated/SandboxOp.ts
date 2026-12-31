@@ -3,7 +3,7 @@ import type { PlayerId } from "./PlayerId";
 import type { SpawnZone } from "./SpawnZone";
 
 /**
- * R923000: one practice-sandbox tool, only in a sandbox game (`CreateGameOptions.sandbox`); never offered by
+ * R923000: a practice-sandbox tool, only in a sandbox game (`CreateGameOptions.sandbox`); never offered by
  * `legalActions`, refused by the server's match actor.
  */
 export type SandboxOp = { "kind": "spawn", player: PlayerId, defId: string, 

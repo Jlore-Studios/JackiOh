@@ -1,4 +1,4 @@
-//! Combo-Index (BUILD M3-T7; SPEC §8 #93, R27, R60, R62, §4.4 step 8): a Field Spell with a grade counter. At
+//! Combo-Index (BUILD M3-T7; SPEC §8 #93, R27, R60, R62, §4.4 step 8), a Field Spell with a grade counter. At
 //! its controller's end of turn, "if cards played this turn >= grade, grade +1 and run every step from E up
 //! to the new grade" (§8 #93), in order; S is terminal (R27).
 
@@ -44,7 +44,7 @@ fn combo_index() -> CardDef {
         json!({ "cost": 2, "rarity": "Legendary" }),
     )
 }
-/// Cheap: a Spell goes to the graveyard, so a copy can still be made.
+/// A Spell goes to the graveyard, so a copy can still be made.
 fn trick() -> CardDef {
     def("trick", 932, "Spell", json!({ "cost": 1 }))
 }
@@ -106,7 +106,7 @@ fn on_field(state: &mut GameState, grade: Option<i32>) -> CardInstance {
     find_instance(state, &card.id).expect("on the field").clone()
 }
 
-/// Plays a card for real: R70's cast is §10.5 step 4's `turnLog` bookkeeping.
+/// Plays a card for real: R70's cast is §10.5 step 4's bookkeeping.
 fn play(sink: &mut EngineSink<'_>, def_id: &str, radiant: bool) -> CardInstance {
     let mut card = in_hand(sink.state, def_id, P1, 1).remove(0);
     if radiant {
@@ -129,7 +129,7 @@ fn kinds_of(effects: &[Effect]) -> Vec<&'static str> {
     effects.iter().map(|effect| effect.kind).collect()
 }
 
-/// The cascade's five step names: B is `setRadiantRandom` (R60), A a `damage` stating its Lifesteal (R85).
+/// The cascade's steps: B is `setRadiantRandom` (R60), A a `damage` stating its Lifesteal (R85).
 const STEP_KINDS: [&str; 5] = [
     "comboIndexStepE",
     "comboIndexStepD",
@@ -277,7 +277,7 @@ mod r27_combo_index_s8_93_m3_t7 {
             kinds_of(&cascade_effects(grade_value(Grade::A))),
             STEP_KINDS.to_vec()
         );
-        // S is "run E–A again": the five steps run twice, S never (R27).
+        // S is "run E–A again": the five steps twice, S never (R27).
         assert_eq!(
             kinds_of(&grade_step_effects(grade_value(Grade::S))),
             STEP_KINDS.to_vec()
@@ -549,7 +549,7 @@ mod r27_combo_index_s8_93_m3_t7 {
                 find_instance_mut(sink.state, &held.id).expect("in hand").radiant = true;
             }
 
-            // One non-Radiant card is eligible: the pick lands on it (R60).
+            // The pick lands on the one non-Radiant card (R60).
             run(&mut sink, &card, vec![step_b()]);
             (
                 card.id,
@@ -740,7 +740,7 @@ mod r86_what_a_pool_of_cards_played_this_turn_holds {
         };
         assert_eq!(pool(&*sink.state), vec![spell.id.clone(), unit.id.clone()]);
 
-        // Gone like a token leaving the field (R11): in no pile, zone `gone`.
+        // Gone like a token leaving the field (R11), in no pile.
         remove_from_any_zone(sink.state, &mut unit);
         unit.zone = Zone::Gone { player: P1 };
         assert!(find_instance(sink.state, &unit.id).is_none());

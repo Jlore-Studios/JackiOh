@@ -39,9 +39,8 @@ const QUARTER_CRIT: i32 = 25;
 const LUCKY: i32 = 2;
 /// `CRIT_MULTIPLIER` as the rules state it (R5865000).
 const TWICE: i32 = 2;
-/// A ping's hit.
 const PING: i32 = 2;
-/// How many cursors a search for a miss or a crit tries.
+/// How many cursors a search tries.
 const SEARCH: u32 = 400;
 
 // Fixtures
@@ -142,7 +141,7 @@ fn register() {
     register_catalog(catalog);
 }
 
-/// p1's turn 9 main phase, p1 holding `p1_field` and `p1_backrow`, p2 holding `p2_field`.
+/// p1's turn 9 main phase.
 fn board(seed: &str, p1_field: Value, p1_backrow: Value, p2_field: Value) -> Scenario {
     register();
     let mut s = scenario(json!({
@@ -157,7 +156,7 @@ fn board(seed: &str, p1_field: Value, p1_backrow: Value, p2_field: Value) -> Sce
     s
 }
 
-/// An Attack Position field entry, so no Defense Position lends Armor.
+/// In Attack Position, so no Defense Position lends Armor.
 fn attacking(def: &str) -> Value {
     json!({ "def": def, "position": "ATK" })
 }
@@ -172,7 +171,7 @@ fn spent_of(state: &GameState, card: &str) -> Option<i32> {
     live(state, card).crit_spent
 }
 
-/// The `crit` of every `damage` event in `events` landing on `target`.
+/// The `crit` of each `damage` event on `target`.
 fn crits_on(events: &[GameEvent], target: &str) -> Vec<Option<bool>> {
     events
         .iter()
@@ -183,7 +182,7 @@ fn crits_on(events: &[GameEvent], target: &str) -> Vec<Option<bool>> {
         .collect()
 }
 
-/// One hit onto `target`, the rng read from and written back to `state`; its events.
+/// One hit onto `target`, `state`'s rng advanced; its events.
 fn hit(
     state: &mut GameState,
     source: Option<&str>,
@@ -222,7 +221,7 @@ fn pinger(seed: &str, def: &str) -> (Scenario, String, String) {
     (s, source, wall)
 }
 
-/// The first cursor at which the first ping lands as `crit`, and the state after.
+/// The first cursor whose first ping lands as `crit`, and the state after.
 fn first_cursor_where(s: &Scenario, source: &str, wall: &str, crit: bool) -> (u32, GameState) {
     (0..SEARCH)
         .find_map(|cursor| {

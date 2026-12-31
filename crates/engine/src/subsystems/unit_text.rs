@@ -1,7 +1,7 @@
 //! Copy a Unit's text (R1850000; Stinkyscape #20 Tnack Trav): a `{ defId, radiant }` record in the copier's
 //! memory (`effects::copy_text`), ended by R78. Text readers (`scripts::script_of`,
 //! `layers::printed_keywords_of`, `triggers`, …) ask `text_def_of`; `layers::face_of` and the Radiant flag
-//! stay the copier's own.
+//! stay the copier's.
 
 use serde_json::Value;
 
@@ -20,8 +20,8 @@ pub fn unit_text_of(card: &CardInstance) -> Option<PlayRecord> {
     })
 }
 
-/// R7600000: the parts of the card's gained text, each on its face: a minted fusion's ingredients (a
-/// Smoothie's Fruits, Radiant as R469 forced them), else the record alone.
+/// R7600000: the card's gained text in parts, each on its face: a minted fusion's ingredients (a Smoothie's
+/// Fruits, Radiant as R469 forced them), else the record alone.
 pub fn gained_parts(state: &GameState, card: &CardInstance) -> Option<Vec<PlayRecord>> {
     let gained = unit_text_of(card)?;
     let Some(specs) = crate::subsystems::fuse::fused_ingredient_specs(state, &gained.def_id) else {

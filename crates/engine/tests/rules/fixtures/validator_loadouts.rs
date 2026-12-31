@@ -1,7 +1,6 @@
-//! Builders for the loadout tests (SPEC §9.4 L1–L6, BUILD M6-T3, SURFACE §4.1): a synthetic catalog
-//! keeping the real ids and names of the cards §9.4's messages name, sized by DECK_SIZE and LOADOUT_DECKS.
-//! Each injection breaks one rule only, where a careless one breaks several (a second copy is also a copy
-//! you may not own).
+//! Builders for the loadout tests (SPEC §9.4 L1–L6, BUILD M6-T3, SURFACE §4.1): a synthetic catalog with the
+//! real ids and names of the cards §9.4's messages name, sized by DECK_SIZE and LOADOUT_DECKS. Each injection
+//! breaks one rule only, where a careless one breaks several (a second copy may also be one you don't own).
 
 use std::sync::LazyLock;
 
@@ -35,7 +34,7 @@ pub const HULL: &str = DORMANT_STARSHIP_DEF_ID;
 const DECK_LEN: usize = DECK_SIZE as usize;
 const LOADOUT_LEN: usize = LOADOUT_DECKS;
 
-/// Spares beyond the decks: a deck's worth, so a fourth deck can be legal.
+/// A deck's worth of spares, so a fourth deck can be legal.
 const SPARE_COUNT: usize = DECK_LEN;
 const POOL_SIZE: usize = LOADOUT_LEN * DECK_LEN + SPARE_COUNT;
 
@@ -91,7 +90,7 @@ fn rule_made_def() -> CardDef {
     serde_json::from_value(value).expect("fixture error: the hull def is a CardDef")
 }
 
-/// Every deckable id: `POOL_SIZE` from 1, skipping `CEASELESS_VOID`'s, which four decks of 25 reach.
+/// Every deckable id: `POOL_SIZE` from 1, skipping `CEASELESS_VOID`'s.
 pub static POOL_IDS: LazyLock<Vec<CardId>> = LazyLock::new(|| {
     (1..=POOL_SIZE + 1)
         .map(pool_id)
@@ -140,11 +139,10 @@ pub fn collection() -> Collection {
     owned
 }
 
-// Deck 2 takes the third pool block (core-041…) and Deck 3 the second, so Hit Job, Jelly Bean and
-// Archivist sit in Decks 1, 2 and 3 as §9.4's messages read.
+// Deck 2 takes the third pool block (core-041…) and Deck 3 the second, so Hit Job, Jelly Bean and Archivist
+// sit in Decks 1, 2 and 3, as in §9.4's messages.
 const BLOCK_ORDER: &[usize] = &[0, 2, 1];
 
-/// The legal decks: LOADOUT_DECKS disjoint blocks of DECK_SIZE owned ids.
 pub fn legal_decks() -> Vec<Vec<CardId>> {
     (0..LOADOUT_LEN)
         .map(|i| {
@@ -273,7 +271,7 @@ pub fn duplicate_in_deck(input: &LoadoutInput) -> LoadoutInput {
     })
 }
 
-/// L3: a Token in the last deck, cataloged and owned: only the token rule fires.
+/// L3: a Token in the last deck, cataloged and owned: only its rule fires.
 pub fn insert_token(input: &LoadoutInput) -> LoadoutInput {
     match input.decks.len().checked_sub(1) {
         Some(last) => map_deck(input, last, |cards| substitute(cards, SHEEP_TOKEN)),
@@ -325,7 +323,7 @@ pub struct Injection {
     pub apply: fn(&LoadoutInput) -> LoadoutInput,
 }
 
-/// Every single-rule injection, for the no-cascade table and property test.
+/// Every single-rule injection, for the no-cascade tests.
 pub const INJECTIONS: &[Injection] = &[
     Injection {
         rule: LoadoutRule::L1,

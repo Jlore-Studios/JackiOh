@@ -487,7 +487,7 @@ mod r1178000_the_meditative_plus_set_ships_from_its_release_in_its_place_after_m
         assert_eq!(l3, Vec::<&str>::new(), "{:?}", result.errors);
     }
 
-    /// R1424.
+    /// Potion, the set's one new tag, parses as written and names no tribe (R1424).
     #[test]
     fn r1178000_the_potion_tag_is_a_family_tag_not_a_tribe() {
         assert_eq!(Tag::Potion.as_str(), "Potion");

@@ -1,7 +1,7 @@
-//! Cards for Meditative+ batch 03 (#1181): a delayed effect's countdown badge (`delay`'s `turns` and `label`,
-//! R1181000), Mountaintop Garden's aura on embiggen prices (`embiggenGarden`, R1181002), an Embiggened-only
-//! price (`embiggenCostOverride`, R1181003) and no Embiggen premium (`noEmbiggenPremium`, R4350000). Ids
-//! `b3-…` from 11840.
+//! Cards for Meditative+ batch 03 (#1181): a delayed effect's countdown badge (R1181000), Mountaintop
+//! Garden's aura on embiggen prices (`embiggenGarden`, R1181002), an Embiggened-only price
+//! (`embiggenCostOverride`, R1181003) and no Embiggen premium (`noEmbiggenPremium`, R4350000). Ids `b3-…`
+//! from 11840.
 
 use std::sync::LazyLock;
 
@@ -52,7 +52,7 @@ pub static SWELL: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 /// M+ #22's aura: Embiggen cards play Embiggened at their normal price; for (2) more (Radiant: (1)), a
-/// non-Radiant one is also played Radiant.
+/// non-Radiant one also plays Radiant.
 pub static GARDEN: LazyLock<CardDef> = LazyLock::new(|| card(11842, "garden", "Field Spell", json!(0)));
 /// "Cast a swell" (R545's cast, beyond the garden).
 pub static CASTER: LazyLock<CardDef> = LazyLock::new(|| card(11843, "caster", "Spell", json!(0)));

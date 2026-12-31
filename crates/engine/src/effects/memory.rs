@@ -1,8 +1,5 @@
-//! What a card remembers, on its own instance (§10.1).
-//!
-//! R174, R78: memory is the card's on the run's starting stay: nothing is written onto a card an earlier part
-//! took off the field (reset) or one no longer anywhere.
-//!
+//! What a card remembers, on its own instance (§10.1). R174, R78: memory is the card's on the run's starting
+//! stay: nothing is written onto a card an earlier part took off the field (reset) or one no longer anywhere.
 //! R102: fused ingredients remember under their own keys (`work::part_memory_key`, `query::recalled`), moved
 //! on a Fuse (`work::reroot_remembered`, R77).
 
@@ -18,10 +15,9 @@ use crate::work::remember_on;
 
 use super::targets::{TargetSpec, resolve_target, self_on_its_stay};
 
-/// R2247000: the memory key of the word a card shows in hand instead of its text (`CardView.label`).
+/// R2247000: the key of the word a card shows in hand instead of its text (`CardView.label`).
 pub const CARD_LABEL_KEY: &str = "cardLabel";
 
-/// `remember`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -41,7 +37,6 @@ pub fn remember(args: RememberArgs) -> Effect {
     })
 }
 
-/// `rememberOnto`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -64,7 +59,6 @@ pub fn remember_onto(args: RememberOntoArgs) -> Effect {
     })
 }
 
-/// `rememberRandom`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

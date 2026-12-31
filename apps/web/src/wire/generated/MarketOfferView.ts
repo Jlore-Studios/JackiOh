@@ -3,7 +3,7 @@ import type { CardView } from "./CardView";
 import type { MarketUpgradeView } from "./MarketUpgradeView";
 
 /**
- * R1853001–R1853003, R1853005, R2250002, R3047002: one lot offered to the viewer.
+ * R1853001–R1853003, R1853005, R2250002, R3047002: one lot.
  */
 export type MarketOfferView = { 
 /**
@@ -19,21 +19,21 @@ radiant?: true,
  */
 price: number, 
 /**
- * The copies the viewer may still buy (`marketplace::market_left`): 1 or 0 (R2250002).
+ * `marketplace::market_left`: 1 or 0 (R2250002).
  */
 left: number, 
 /**
- * A lot an effect added for the rest of the game, the viewer's alone (R1853005); never `false`.
+ * A lot an effect added for the rest of the game, the viewer's alone (R1853005).
  */
 fixed?: true, 
 /**
- * R3047002, R7580003: a Buffed lot's Buffs, one a Buff in the order its buy lands them, each raising its
- * price by `MARKETPLACE_BUFF_PRICE_PERCENT`; absent on a lot with none.
+ * R3047002, R7580003: a Buffed lot's Buffs in the order its buy lands them, each raising its price by
+ * `MARKETPLACE_BUFF_PRICE_PERCENT`.
  */
 upgrades?: Array<MarketUpgradeView>, 
 /**
- * R7580003: a Buffed lot's card as its buy adds it to the viewer's hand, its Buffs on it, at its printed
- * cost as every offer is drawn (bought, it costs (0), R3047001); absent on a lot with no Buff.
+ * R7580003: a Buffed lot's card as its buy adds it to hand, but at its printed cost as every offer is
+ * drawn (bought, it costs (0), R3047001); absent with no Buff.
  */
 card?: CardView, 
 /**
@@ -42,7 +42,7 @@ card?: CardView,
  */
 reason?: string, 
 /**
- * R8190004: a free Glitch hovers over the lot until its owner buys one or their next roll; the lot's `price` reads 0
- * and a buy adds Glitch. Only ever `Some(true)`.
+ * R8190004: a free Glitch hovers over the lot until its owner buys one or their next roll; `price` reads
+ * 0 and a buy adds Glitch.
  */
 glitch?: true, };

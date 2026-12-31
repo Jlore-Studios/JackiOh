@@ -5,14 +5,14 @@ import type { PerPlayerOpt } from "./PerPlayerOpt";
 import type { PlayerId } from "./PlayerId";
 
 /**
- * R676: what a Glitch reset deals again — `create_game`'s decks, dealt seats and deck marks (R2702000).
+ * R676: what a Glitch reset deals again: decks, dealt seats and deck marks (R2702000).
  */
 export type OpeningRecord = { decks: [Array<string>, Array<string>], dealt?: Array<PlayerId>, 
 /**
- * R2702000: the marks the game was made with; absent when it had none.
+ * R2702000: the game's deck marks, if any.
  */
 deckMarks?: PerPlayerOpt<Array<DeckMark>>, 
 /**
- * Jlore Jlards' setup, which deals the same shop and decks again.
+ * Jlore Jlards' setup, dealing the same shop and decks again.
  */
 jlards?: JlardsSetup, };

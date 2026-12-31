@@ -1,8 +1,8 @@
-//! Alternative win conditions (SPEC §2.5, ME-WIN, R848–R850), vote removal (#1843, R1843000, R1843001)
-//! and fleeing (R1843002), at the state check's game-end point.
+//! Alternative win conditions (SPEC §2.5, ME-WIN, R848–R850), vote removal (#1843, R1843000, R1843001) and
+//! fleeing (R1843002), at the state check's game-end point.
 //!
-//! After `hero_check`, once the board settles (Meditative #8, #20): a hero at 0 loses, then a full
-//! tally removes, then a held win wins; two winners draw. A fleer holding another win wins by it.
+//! After `hero_check`, once the board settles (Meditative #8, #20): a hero at 0 loses, then a full tally
+//! removes, then a held win wins; two winners draw. A fleer with another win wins by it.
 
 use crate::catalog::identity_of;
 use crate::config::VOTE_TALLY_SIZE;
@@ -44,7 +44,7 @@ pub fn board_totals(state: &GameState, player: PlayerId) -> (i32, i32) {
     (attack, health)
 }
 
-/// A held win, in claim order (R1843002): effect, alternative condition, flight.
+/// A held win, in claim order (R1843002).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Claim {
     WonByEffect,
@@ -103,7 +103,7 @@ pub fn record_win_card(state: &mut GameState, key: ClaimKey, card: Option<String
     }
 }
 
-/// R7053001: the card behind `player`'s ending claim, in `own_claim_of`'s order.
+/// R7053001: the card behind `player`'s ending claim.
 fn claim_card(state: &GameState, player: PlayerId, claim: Claim) -> Option<String> {
     let key = match claim {
         Claim::WonByEffect => ClaimKey::WonByEffect(player),
@@ -220,8 +220,8 @@ pub fn voted_out(state: &GameState, player: PlayerId) -> bool {
         .is_some_and(|tally| tally.turn == state.turn && tally.ballots.len() as i32 >= VOTE_TALLY_SIZE)
 }
 
-/// R1843000: a vote to remove `player` (`effects::vote_out`); a stale turn's tally restarts, and a
-/// card that voted this turn adds nothing, fused into or not (R9455000).
+/// R1843000: a vote to remove `player`; a stale turn's tally restarts, and a card that voted this turn adds
+/// nothing, fused into or not (R9455000).
 pub fn cast_vote(sink: &mut EngineSink<'_>, player: PlayerId, ballot: Ballot) {
     if sink.state.result.is_some() {
         return;

@@ -3,7 +3,7 @@ import type { PlayerId } from "./PlayerId";
 
 /**
  * B5 E1, R448: a play or cast between announce and §10.5 step 4; `faceDown`, only `player` reads it
- * (`view_for`); `countered`, its Counter canceled it.
+ * (`view_for`); `countered`, a Counter canceled it.
  */
 export type AnnounceRecord = { instanceId: string, player: PlayerId, 
 /**

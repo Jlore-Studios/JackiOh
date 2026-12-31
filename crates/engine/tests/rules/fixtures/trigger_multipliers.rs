@@ -67,7 +67,7 @@ pub const EXTRA_UNIT_ONE: &str = "tm-extra-unit-one";
 pub const EXTRA_UNIT_TWO: &str = "tm-extra-unit-two";
 pub const TICKER: &str = "tm-ticker";
 pub const LEAVER: &str = "tm-leaver";
-/// A Field Spell: 1 damage to the enemy hero at their start of turn (C #62's hook).
+/// A Field Spell: 1 damage to the enemy hero at their start of turn (C #62).
 pub const LIVING: &str = "tm-living";
 pub const SPAWNER: &str = "tm-spawner";
 pub const AIMER: &str = "tm-aimer";
@@ -75,12 +75,12 @@ pub const BOLT: &str = "tm-bolt";
 pub const PAWN: &str = "tm-pawn";
 pub const DIER: &str = "tm-dier";
 pub const NUKE: &str = "tm-nuke";
-/// A Unit whose Cry deals 1, asks a mode (deals 4), then deals 2: a list parking its tail.
+/// A Unit whose Cry deals 1, asks a mode (deals 4), then deals 2, so its tail parks.
 pub const ASKER: &str = "tm-asker";
-/// A Spell: trigger the Cry of a declared Unit of yours (C #54 Rewind's shape).
+/// A Spell: trigger the Cry of a declared Unit of yours (C #54 Rewind).
 pub const TRIGGERER: &str = "tm-triggerer";
 pub const FEAR: &str = "tm-fear";
-/// A Spell granting the Death `tm-giver#hit` (1 to the enemy hero, R1107's shape).
+/// A Spell granting the Death `tm-giver#hit` (1 to the enemy hero, as R1107).
 pub const GIVER: &str = "tm-giver";
 /// A Field Spell: your Cries and Deaths run 2 more times.
 pub const DOUBLE_TWO: &str = "tm-double-two";
@@ -307,7 +307,6 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         .collect()
 }
 
-/// The real catalog (for anchors) plus these fixtures, on this thread.
 pub fn register() {
     let mut defs: CardDefs = serde_json::from_str(include_str!("../../../../cards/catalog.json"))
         .expect("crates/cards/catalog.json parses as CardDefs");

@@ -322,7 +322,7 @@ fn r1200_r348_huge_x_is_refused_before_the_draw() {
     assert!(on_field(&result.state, &ally.id), "nothing resolved");
 }
 
-// R1200, R348.
+// R1200, R348: a legal X still draws its target under a Mayor.
 #[test]
 fn r1200_r348_a_legal_x_still_draws_under_a_mayor() {
     // Both Units are legal (limit 4 × 2 = 8 > each Attack).

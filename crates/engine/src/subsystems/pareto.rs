@@ -1,7 +1,7 @@
-//! ME-PARETO (docs/meditative-set.md M5, MD-D28–MD-D30, R1125, R1126): the judge of "the AI optimal move" and
-//! the Cane's attack. The judge is §10.7's scorer (`subsystems::scorer`) from the concealed view, its verdict
-//! in the action's log row (R9991001) and in no view (§10.8). R1844001 (Stinkyscape #147, #147.2): the hint marks
-//! the cards it would call optimal (`pareto_hint_ids`), so none sets off an opposing Pareto Optimality.
+//! ME-PARETO (docs/meditative-set.md M5, MD-D28–MD-D30, R1125, R1126): the Cane's attack, and the judge of
+//! "the AI optimal move": §10.7's scorer from the concealed view, its verdict in the action's log row
+//! (R9991001) and in no view (§10.8). R1844001 (Stinkyscape #147, #147.2): the hint marks the cards it would
+//! call optimal, so none sets off an opposing Pareto Optimality.
 
 use std::borrow::Cow;
 
@@ -28,8 +28,8 @@ pub fn watching(state: &GameState, player: PlayerId) -> bool {
     ) || scouting(state, opponent_of(player))
 }
 
-/// R7774010 (VG #114, #115): whether `player` has a face-down backrow card whose text scouts plays, a fused
-/// one's ingredient included; it reads while face-down, as a Trap's trigger listens.
+/// R7774010 (VG #114, #115): whether `player` has a face-down card whose text scouts plays, a fused one's
+/// ingredient included; it reads face-down, as a Trap's trigger listens.
 pub fn scouting(state: &GameState, player: PlayerId) -> bool {
     state.may_have(Feature::scouts_plays)
         && state.players[player].backrow.iter().flatten().any(|card| {
@@ -40,9 +40,8 @@ pub fn scouting(state: &GameState, player: PlayerId) -> bool {
         })
 }
 
-/// R7774010: the hand cards of `viewer`'s opponent that `viewer`'s Scouts would reveal now: in the
-/// opponent's main phase, every playable card `judge_play` calls optimal (`optimal_play_ids`). R8566011: in
-/// `viewer`'s own main phase too (`as_their_main_phase`). None otherwise.
+/// R7774010: the opponent's hand cards `viewer`'s Scouts would reveal now: `optimal_play_ids` in the
+/// opponent's main phase and, R8566011, in `viewer`'s own (`as_their_main_phase`). None otherwise.
 pub fn scouted_ids(state: &GameState, viewer: PlayerId) -> Vec<String> {
     let player = opponent_of(viewer);
     if !scouting(state, viewer) {
@@ -98,8 +97,8 @@ pub fn reveal_scouted(state: &mut GameState) {
     }
 }
 
-/// `scouted_ids` of `player`'s hand, or none, unjudged, when no card there is both playable and unseen:
-/// `note_seen` skips a marked one. With one unseen, all are judged: its verdict depends on their scores.
+/// `scouted_ids` of `player`'s hand, or none, unjudged, when no playable card there is unseen (`note_seen`
+/// skips a marked one). With one unseen, all are judged: its verdict depends on their scores.
 fn unseen_scouted_ids(state: &GameState, player: PlayerId) -> Vec<String> {
     let unseen: Vec<&CardInstance> = state.players[player]
         .hand
@@ -133,8 +132,8 @@ pub fn judged_optimal(state: &GameState, instance_id: &str) -> bool {
     })
 }
 
-/// R1125: `player`'s cards judged, each playable one and `also`, with their scores, in `legal_actions`' order;
-/// `None` outside their main phase.
+/// R1125: `player`'s playable cards and `also` with their scores, in `legal_actions`' order; `None` outside
+/// their main phase.
 fn scored_plays(state: &GameState, player: PlayerId, also: Option<&str>) -> Option<Vec<(String, Scored)>> {
     let mut base = crate::subsystems::scorer::dry_run_base(state, player)?;
     // Not the last verdict: trials run `run_play_steps`, never `reduce`, which would overwrite it.
@@ -174,8 +173,7 @@ fn optimal_of(scored: &[(String, Scored)]) -> Vec<String> {
         .collect()
 }
 
-/// True when `instance_id` is among the optimal plays (R9991002) or was never scored, so no trigger fires
-/// unearned.
+/// Whether `instance_id` is optimal (R9991002); true if never scored, so no trigger fires unearned.
 pub fn judge_play(state: &GameState, player: PlayerId, instance_id: &str) -> bool {
     if crate::subsystems::scorer::dry_running(state) {
         return true;

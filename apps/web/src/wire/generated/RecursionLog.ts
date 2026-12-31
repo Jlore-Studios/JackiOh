@@ -3,6 +3,6 @@ import type { DeathRecord } from "./DeathRecord";
 import type { FaceUpPlay } from "./FaceUpPlay";
 
 /**
- * R4589000: a player's per-game recursion record (`PlayerState.recursion`).
+ * R4589000: `PlayerState.recursion`, per game.
  */
 export type RecursionLog = { played?: Array<FaceUpPlay>, deaths?: Array<DeathRecord>, };

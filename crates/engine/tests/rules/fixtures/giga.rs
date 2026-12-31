@@ -1,5 +1,5 @@
-//! Test-only cards for GIGA (#3546, R3546000–R3546004), a Crater one (R4693000), Tribute (R391) and a Fuse's
-//! growth (R5359000, R5359001), as the engine never imports `crates/cards`. Ids `giga-` from 35460.
+//! Test cards, as the engine never imports `crates/cards`: GIGA (#3546, R3546000–R3546004), Crater
+//! (R4693000), Tribute (R391), Fuse growth (R5359000, R5359001).
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::testkit::*;
@@ -26,10 +26,10 @@ pub const GROWER: &str = "giga-grower";
 pub const GIGA_TRAP: &str = "giga-trap";
 /// (0) 1/1 Unit with GIGA, Crater and Reborn: R4693000's Crater footprint.
 pub const CRATER_GIGA: &str = "giga-crater";
-/// (1 embiggen 0) 2/2 Unit, GIGA only embiggened: the embiggened price is the cheaper, which a discount
-/// reaching it alone leaves (R363).
+/// (1 embiggen 0) 2/2 Unit, GIGA only embiggened, at the cheaper price, which a discount reaching it alone
+/// leaves (R363).
 pub const CHEAP_GROWER: &str = "giga-cheap-grower";
-/// (0) Field Spell with GIGA and Tribute 1, S+ #52 Airblast Drill's shape (R391).
+/// (0) Field Spell with GIGA and Tribute 1, like S+ #52 Airblast Drill (R391).
 pub const TRIBUTE_GIGA: &str = "giga-tribute-field";
 /// (0) 3/3 Unit with Tribute 1 (R391).
 pub const TRIBUTE_PLAIN: &str = "giga-tribute-plain";

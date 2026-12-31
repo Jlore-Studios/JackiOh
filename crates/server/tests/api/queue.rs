@@ -1676,7 +1676,7 @@ mod r640002_the_queue_readout {
             body,
             json!({
                 "gamesLastHour": 3,
-                "expectedWaitSeconds": { "bo1": 30, "bo3": null, "random": null },
+                "expectedWaitSeconds": { "bo1": 30, "bo3": null, "random": null, "jlards": null },
             })
         );
     }
@@ -1692,7 +1692,7 @@ mod r640002_the_queue_readout {
         };
         let empty = json!({
             "gamesLastHour": 0,
-            "expectedWaitSeconds": { "bo1": null, "bo3": null, "random": null },
+            "expectedWaitSeconds": { "bo1": null, "bo3": null, "random": null, "jlards": null },
         });
 
         let (status, first) = request(&app, "GET", "/api/queue/population", &token, None).await;
@@ -1718,7 +1718,7 @@ mod r640002_the_queue_readout {
             recounted,
             json!({
                 "gamesLastHour": 1,
-                "expectedWaitSeconds": { "bo1": null, "bo3": null, "random": null },
+                "expectedWaitSeconds": { "bo1": null, "bo3": null, "random": null, "jlards": null },
             })
         );
         assert_eq!(reads(), 2);
@@ -1739,7 +1739,7 @@ mod r640002_the_queue_readout {
             body,
             json!({
                 "gamesLastHour": 1,
-                "expectedWaitSeconds": { "bo1": null, "bo3": null, "random": null },
+                "expectedWaitSeconds": { "bo1": null, "bo3": null, "random": null, "jlards": null },
             })
         );
     }

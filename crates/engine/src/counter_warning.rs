@@ -1,8 +1,8 @@
 //! A hand card's warnings that playing it now gets it countered (R667, Classic #87) or Allured (R10176000,
 //! Stinkyscape #37); the client only draws them (CLAUDE.md rule 7).
 //!
-//! They ask the hooks the triggers ask, so the two are one rule. Only readable cards count (R33, R97), and
-//! only when every price it could be played at now (R65) is hit.
+//! They ask the triggers' own hooks, so the two are one rule. Only readable cards count (R33, R97), and only
+//! when every price it could be played at now (R65) is hit.
 
 use indexmap::IndexSet;
 

@@ -1,8 +1,8 @@
-//! The engine half of the Core patches and cosmetics (docs/classic-sets.md B0), a section per ruling: R429,
-//! §10.5 step 4 counting a card's plays if its script asks (`StaticFlags.countsPlays`, #31 KY's Math
-//! Equation); R766, step 7 noting the price of a Spell whose return keeps it
-//! (`StaticFlags.returnKeepsPrice`); R433, a dealt library listed as unknown; R434, R437. R426 (#32 Prem
-//! Panther) rides `Script.afterAttack`. Real cards: `crates/cards`.
+//! The engine half of the Core patches and cosmetics (docs/classic-sets.md B0), by ruling: R429, §10.5 step 4
+//! counting a card's plays if its script asks (`StaticFlags.countsPlays`, #31 KY's Math Equation); R766, step
+//! 7 noting the price of a Spell whose return keeps it (`StaticFlags.returnKeepsPrice`); R433, a dealt
+//! library listed as unknown; R434, R437. R426 (#32 Prem Panther) rides `Script.afterAttack`. Real cards:
+//! `crates/cards`.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::marks::marks_on;
@@ -39,7 +39,6 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// A main-phase board on p1's turn, vanilla libraries.
 fn board(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     register();
@@ -194,7 +193,7 @@ mod r429_r766_step_7_notes_the_price_a_return_that_keeps_it_was_played_at {
     use jackioh_engine::query::return_price_of;
     use jackioh_engine::resolve::{RETURN_PRICE_KEY, add_return_price};
 
-    /// p1 plays `def` from hand at `cost_mod`, `climb` of it from past returns: state and id.
+    /// p1 plays `def` at `cost_mod`, `climb` of it from past returns: state and id.
     fn play_at(seed: &str, def: &CardDef, cost_mod: i32, climb: i32) -> (GameState, String) {
         let mut state = board(seed);
         put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
@@ -259,7 +258,7 @@ mod r429_r766_step_7_notes_the_price_a_return_that_keeps_it_was_played_at {
 
     #[test]
     fn r766_r155_the_note_goes_with_the_flag_as_the_card_leaves_the_graveyard_and_as_the_turn_ends() {
-        // Leaving the GY (a return, #72's Discover, a play from there) spends the note.
+        // Leaving the GY (a return, #72's Discover, a play) spends the note.
         let (mut state, id) = play_at("r766-leaves", &priced_return, 2, 2);
         let mut card = lying(&state, &id);
         move_to_zone(
@@ -274,7 +273,7 @@ mod r429_r766_step_7_notes_the_price_a_return_that_keeps_it_was_played_at {
         assert!(held.memory.get(RETURN_PRICE_KEY).is_none());
         assert_eq!(held.cost_mod, 0);
 
-        // Left to the turn's end (this return does nothing): cleanup ends it and the note.
+        // This return does nothing, so the turn's cleanup ends it and the note.
         let (state, id) = play_at("r766-cleanup", &priced_return, 2, 2);
         let ended = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" })).state;
         let card = lying(&ended, &id);
@@ -425,7 +424,7 @@ mod r433_a_dealt_deck_lists_only_the_cards_its_owner_has_been_shown {
         )
         .state;
 
-        // The returned card went in openly (R311), so is listed; the dealt rest is unknown.
+        // The returned card went in openly (R311), so is listed; the rest is unknown.
         let list = json_of(own_library_view(&state, P1));
         let known = listed(&list);
         let still_there = state.players.p1.library.iter().any(|card| card.id == returned);
@@ -721,7 +720,7 @@ mod r437_a_delayed_effect_aimed_at_a_card_marks_it_in_both_views_while_it_waits 
         )
         .state;
 
-        // p1 may not read the trap (R33): its back has the mark, nothing names it.
+        // p1 may not read the trap (R33): its back has the mark, without a name.
         let p1_view = json_of(view_for(&played, P1));
         assert_eq!(
             p1_view["opponent"]["backrow"][0],

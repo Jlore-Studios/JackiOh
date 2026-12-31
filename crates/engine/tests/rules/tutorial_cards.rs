@@ -4,8 +4,8 @@
 //!
 //! It never plays, sets or casts another card, however held: `legal_actions` lists none, `reduce` refuses
 //! one, a cast-on-draw card is just drawn, and casts or summons from its hand take none. Its field by other
-//! means is left alone (R2433000). Absent, the field reaches no game. Fixtures: the vanilla catalog (`fx-1`
-//! up, Core Commons) and `tc-` cards.
+//! means is left alone (R2433000). Absent, the field reaches no game. Fixtures: Core Commons (`fx-1` up) and
+//! `tc-` cards.
 
 use jackioh_engine::effects::{
     add_to_hand, bounce, chosen_options, discover_from_catalog, summon_random_from_hand,
@@ -32,7 +32,7 @@ const TG_MYTHIC: &str = "tc-tg-mythic";
 /// R2533000: a token is judged by its printed rarity (TG #39.1 Training-Grounds Golem's Legendary).
 const TG_TOKEN_LEGENDARY: &str = "tc-tg-token-legendary";
 const TG_TOKEN_COMMON: &str = "tc-tg-token-common";
-/// Other sets, cost 0: a Core Unit (like the fixtures' `fx-`) and a Classic one.
+/// Other sets, cost 0.
 const CORE_UNIT: &str = "tc-core-unit";
 const CLASSIC_UNIT: &str = "tc-classic-unit";
 
@@ -265,7 +265,7 @@ fn play(state: &GameState, player: PlayerId, instance_id: &str) -> ReduceResult 
     )
 }
 
-/// Plays `spell` from the barred hand, picking Discover option `pick`.
+/// Plays `spell` from the barred hand, picking option `pick`.
 fn discovered(seed: &str, spell: &str, pick: usize) -> (GameState, Vec<CardInstance>) {
     let mut state = playing(seed, true);
     let before: Vec<String> = state.players[BARRED]
@@ -448,7 +448,7 @@ mod r2533000_a_seat_that_plays_only_the_tutorials_cards {
 
     #[test]
     fn r2533000_r2433000_after_a_mulligan_only_the_tutorial_cards_dealt_are_legal_plays() {
-        // p1's deck: Core Units and TG Units of every rarity, so deal and redraw give some of each.
+        // Core Units and TG Units of every rarity, so deal and redraw give some of each.
         let mut deck: Vec<String> = vanilla_deck(DECK_SIZE - 8, 1);
         deck.extend(
             [
@@ -539,7 +539,7 @@ mod r2533000_a_seat_that_plays_only_the_tutorials_cards {
                 .any(|event| matches!(event, GameEvent::CardPlayed { .. }))
         );
 
-        // A summon from hand takes only a tutorial Unit: none here, so nothing.
+        // A summon from hand takes only a tutorial Unit: none here.
         let summoned = |bar: bool, held: &[&str]| {
             let mut state = playing(&format!("r2533000-summon-{bar}-{}", held.len()), bar);
             state.players[BARRED].hand.clear();
@@ -570,8 +570,7 @@ mod r2533000_a_seat_that_plays_only_the_tutorials_cards {
     #[test]
     fn r2533000_r2433000_the_tutorial_opponent_on_the_random_policy_never_plays_a_barred_card_and_unbarred_it_does()
      {
-        // p2, the tutorial opponent: 12 cards of Core Units, Legendary and Mythic TG Units, and playable TG
-        // Units.
+        // p2, the tutorial opponent: Core Units, Legendary and Mythic TG Units, and playable TG Units.
         let mut deck: Vec<String> = vanilla_deck(5, 1);
         deck.extend(
             [
@@ -666,7 +665,7 @@ mod r2533000_hashes {
     #[test]
     fn r2533000_a_handicap_stored_with_r2433000s_core_only_bar_reads_as_no_bar() {
         // A lesson saved under #2433's field folds unbarred: the field is gone, not renamed, so its Core
-        // cards (all it held) obey no rule it never played under.
+        // cards obey no rule it never played under.
         let json = json!({
             "deckSize": 12, "manaBonus": 0, "manaCap": 3, "extraOpeningCards": 0,
             "extraDrawsPerTurn": 0, "heroHealth": 20, "coreOnly": true

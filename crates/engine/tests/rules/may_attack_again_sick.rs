@@ -1,8 +1,7 @@
-//! R2521002 (#2521): `mayAttackAgain` with `keepSick` (S #94 Tmack Trav) gives an attack back and keeps
-//! summoning sickness (§4.1): a Rush unit killing on its summon turn may attack again a Unit only, never the
-//! hero (§6.1); one that entered earlier may hit the hero. R2657004 (#2657): so does every refresh; only
-//! `liftSick`, the older reading (C+ #73.1 Classic Golem's v0.5.9f, R767000), lifts it for the turn. `fx-`
-//! defs from 25210 (BUILD §0).
+//! R2521002 (#2521): `mayAttackAgain` with `keepSick` (S #94) gives an attack back and keeps summoning
+//! sickness (§4.1): a Rush unit killing on its summon turn may attack again a Unit only, never the hero
+//! (§6.1); one that entered earlier may hit the hero. R2657004 (#2657): so does every refresh; only the older
+//! `liftSick` (C+ #73.1's v0.5.9f, R767000) lifts it for the turn. `fx-` defs from 25210 (BUILD §0).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -38,7 +37,6 @@ fn plain() -> CardDef {
     )
 }
 
-/// Which flag the refresh carries.
 #[derive(Clone, Copy)]
 enum Sick {
     Keep,
@@ -46,7 +44,6 @@ enum Sick {
     Lift,
 }
 
-/// A 1/1 to kill.
 fn fodder() -> CardDef {
     unit_def(25212, json!({ "attack": 1, "health": 1 }))
 }
@@ -104,7 +101,6 @@ fn board(seed: &str, p1_hand: Value, p1_field: Value) -> Scenario {
     s
 }
 
-/// Whether `legal_actions` offers `attacker` an attack on `target`.
 fn offers(s: &Scenario, attacker: &str, target: &str) -> bool {
     legal_actions(s.state(), P1).iter().any(|action| {
         matches!(

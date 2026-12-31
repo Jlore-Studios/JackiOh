@@ -2,9 +2,9 @@
 //! and the Cane's attack (R1126).
 //!
 //! R1125: while a `StaticFlags.judges_plays` card acts, each opponent play is scored against their other
-//! playable cards from their concealed view on the pre-play state. Top score (ties too) is optimal; only
+//! playable cards from their concealed view of the pre-play state. Top score (ties too) is optimal; only
 //! plays are judged, with a judge, of a card theirs to play. The verdict is stored on the play, follows a
-//! face-down Trap to its fresh id (R227), never reaches a view (§10.8), and the same play twice folds
+//! face-down Trap to its fresh id (R227) and never reaches a view (§10.8); the same play twice folds
 //! identically.
 //!
 //! R7774010, R8566011: a set Scout's reveals equal a full judging's, unjudged with no playable card unseen.
@@ -22,7 +22,7 @@ use crate::rules::fixtures::harness::{
     act, act_ok, back_slot, both, hand_ids, in_hand, put_at, set_library, sink_for, slot, unit_slot,
 };
 
-/// P2 to play at turn 4 with 10 mana and the judge watching from P1's backrow.
+/// P2 to play at turn 4, 10 mana, the judge watching from P1's backrow.
 fn watched(seed: &str) -> GameState {
     let mut state = combat_judge_game(seed, None);
     state.turn = 4;
@@ -169,7 +169,7 @@ fn r1125_replay_fold_matches_hash() {
     in_hand(&mut state, &dear.id, P2, 1);
     let cheap_card = in_hand(&mut state, &cheap.id, P2, 1).into_iter().next().unwrap();
     let first = play(&state, P2, &cheap_card.id, "n1");
-    // The second from a log's fold of the state: through JSON, another nonce.
+    // The second from a refolded state: through JSON, another nonce.
     let restored: GameState =
         serde_json::from_value(serde_json::to_value(&state).expect("serializes")).expect("parses");
     let second = play(&restored, P2, &cheap_card.id, "n2");
@@ -180,7 +180,7 @@ fn r1125_replay_fold_matches_hash() {
         Some(false),
         "the cheap play was judged"
     );
-    // The nonce log is bookkeeping (`hash_state` leaves it out); the rest is the same game.
+    // The nonce log is bookkeeping (`hash_state` leaves it out); the rest is equal.
     assert_eq!(hash_state(&first.state), hash_state(&second.state));
     assert_eq!(
         serde_json::to_value(&first.events).expect("serializes"),

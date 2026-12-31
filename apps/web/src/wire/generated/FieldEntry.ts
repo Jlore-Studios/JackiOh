@@ -20,8 +20,8 @@ row?: Row,
  */
 lane?: number, 
 /**
- * §3.2 Stack, either row (B5 E21): buries the card already in its lane, which comes earlier in the list
- * (or shares its `lane`); the pile reads top-first, the list's reverse.
+ * §3.2 Stack, either row (B5 E21): buries the card in its lane, listed earlier (or sharing its `lane`);
+ * the pile reads top-first, the list's reverse.
  */
 stack?: boolean, position?: Position, damage?: number, 
 /**
@@ -46,29 +46,13 @@ created?: boolean,
  */
 slumber?: Slumber, 
 /**
- * R8352000: a unit that entered this turn, so summoning sick (§4.1); omitted, it is ready.
+ * R8352000: entered this turn, so summoning sick (§4.1); omitted, ready.
  */
 sick?: boolean, 
 /**
- * R8352000: a unit that has attacked this turn (its exertion spent); omitted, it has not.
+ * R8352000: has attacked this turn (exertion spent); omitted, it has not.
  */
-attacked?: boolean, 
-/**
- * `CardInstance.buffs`.
- */
-buffs?: AttackHealth, 
-/**
- * `CardInstance.granted_keywords`.
- */
-grantedKeywords?: Array<Keyword>, 
-/**
- * `CardInstance.granted_tags`.
- */
-grantedTags?: Array<Tag>, 
-/**
- * `CardInstance.memory`.
- */
-memory?: Record<string, unknown>, def?: string, defId?: string, 
+attacked?: boolean, buffs?: AttackHealth, grantedKeywords?: Array<Keyword>, grantedTags?: Array<Tag>, memory?: Record<string, unknown>, def?: string, defId?: string, 
 /**
  * R65: added to the printed cost (§2.3).
  */

@@ -3,6 +3,6 @@ import type { WinRateRow } from "./WinRateRow";
 import type { WinRateSource } from "./WinRateSource";
 
 /**
- * A game's snapshot (R3049000), or a version's frozen `patches/win_rates/<version>.json` (R1329000).
+ * A game's snapshot (R3049000), or a frozen `patches/win_rates/<version>.json` (R1329000).
  */
 export type WinRateTable = { patch: string, source: WinRateSource, cards: Array<WinRateRow>, };

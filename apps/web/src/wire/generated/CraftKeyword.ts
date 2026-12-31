@@ -2,6 +2,6 @@
 import type { KeywordKind } from "./KeywordKind";
 
 /**
- * One keyword block: the keyword and, for Armor, its N. Every other keyword takes no N (R883).
+ * A keyword block; only Armor takes an N (R883).
  */
 export type CraftKeyword = { kind: KeywordKind, n?: number, };

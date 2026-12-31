@@ -1,7 +1,6 @@
 //! C+ #73 Call to Chaos (SPEC §8.7 row 73, R28, R87, R380, R382, R387, R423, R436): its ten effects for Core
-//! #95's `call_to_chaos.rs` (the Radiant's three in list order, R423), each built as it resolves
-//! (`lazy_part`), since a recursion's chain changes what later entries read (R87) and a pause parks the rest
-//! (R113).
+//! #95's `call_to_chaos.rs` (the Radiant's three in list order, R423), each built as it resolves, since a
+//! recursion's chain changes what later entries read (R87) and a pause parks the rest (R113).
 
 use std::sync::Arc;
 
@@ -141,7 +140,7 @@ fn build_destroy() -> Effect {
     })
 }
 
-/// 3. Since #8341, enemy Units only, marked together (R59); an Indestructible one stays (R46).
+/// 3. Since #8341, enemy Units only, together (R59); an Indestructible one stays (R46).
 fn build_destroy_units() -> Effect {
     entry("destroy", |_ctx| {
         vec![crate::effects::destroy::destroy_all(json_as(
@@ -166,7 +165,7 @@ fn build_upgrade() -> Effect {
 }
 
 /// 6. E23: a card of every other set (R387) fused into each deck card, which keeps instance, type and cost
-///    (R470); Immutable ones skipped (R23).
+///    (R470); not Immutable ones (R23).
 fn build_fuse() -> Effect {
     entry("fuse", |_ctx| {
         vec![crate::effects::fuse::fuse_random_into(json_as(
@@ -327,7 +326,7 @@ pub const CHAOS_PLUS_EFFECTS_BEFORE_BALANCE_VI: &[ChaosEffectDef] = &[
     },
 ];
 
-/// R767000, R5700052: the entries before issue #5700, for `script_before_5700`'s replays.
+/// R767000, R5700052: before issue #5700, for `script_before_5700`'s replays.
 pub const CHAOS_PLUS_EFFECTS_BEFORE_5700: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fruits",

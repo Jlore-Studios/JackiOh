@@ -1,8 +1,8 @@
 //! Enchantments riding a card (B5 E39): lasting instructions on the instance, kept in every zone and past
 //! R78's reset. Readers: `returnAfterResolve` (play step 7, the cost floor E15), `castOnDraw` (the draw,
-//! §2.4), `targetEnemies` (a random cast's targets, E12), `trace` (`trace.rs`, R7767001),
-//! `castOnDiscard` (`discard_cast.rs`, R7767003) and `overload` (R8341006). `bind` is
-//! the one that ends as its card leaves the hand (R9686001).
+//! §2.4), `targetEnemies` (a random cast's targets, E12), `trace` (`trace.rs`, R7767001), `castOnDiscard`
+//! (`discard_cast.rs`, R7767003) and `overload` (R8341006). Only `bind` ends as its card leaves the hand
+//! (R9686001).
 
 use std::borrow::Borrow;
 
@@ -58,14 +58,14 @@ pub fn has_enchantment(instance: &CardInstance, kind: EnchantmentKind) -> bool {
         .any(|entry| enchantment_kind(entry) == kind)
 }
 
-/// Equal when every field agrees (SURFACE §4.4.3), so none is given twice.
+/// Every field agrees (SURFACE §4.4.3), so none is given twice.
 fn same_enchantment(a: &Enchantment, b: &Enchantment) -> bool {
     a == b
 }
 
-/// B5 E39: put an enchantment on a card, through every zone (R78's reset keeps it, `zones::reset_instance`).
-/// A duplicate is not added; two differing of a kind (two floors) both stay for their reader. Returns whether
-/// it was gained (Classic+ #14 Forever&).
+/// B5 E39: put a lasting enchantment on a card (R78's reset keeps it, `zones::reset_instance`). A duplicate
+/// is not added; two differing of a kind (two floors) both stay for their reader. Returns whether it was
+/// gained (Classic+ #14 Forever&).
 pub fn add_enchantment(instance: &mut CardInstance, enchantment: &Enchantment) -> bool {
     let held: Vec<Enchantment> = instance.enchantments.clone().unwrap_or_default();
     if held.iter().any(|entry| same_enchantment(entry, enchantment)) {
@@ -77,8 +77,8 @@ pub fn add_enchantment(instance: &mut CardInstance, enchantment: &Enchantment) -
     true
 }
 
-/// R443: a copy's or Fuse's enchantments: its sources', once each, in order; `None` when none. A Bind is the
-/// hand card's own (R9686001).
+/// R443: a copy's or Fuse's enchantments: its sources', once each, in order. A Bind is the hand card's own
+/// (R9686001).
 pub fn united_enchantments<I>(instances: I) -> Option<Vec<Enchantment>>
 where
     I: IntoIterator,

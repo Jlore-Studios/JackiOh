@@ -36,7 +36,6 @@ pub struct DamageFlagArgs {
     pub half_to_heroes: Option<bool>,
 }
 
-/// `damage`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -113,7 +112,6 @@ pub struct KeywordDamage {
     pub amount: i32,
 }
 
-/// `damageAll`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -141,8 +139,7 @@ pub struct DamageAllArgs {
 /// with `heroes` (#13). Targets are read before the first hit, as §4.5 checks no state between hits (R59);
 /// one absorbing its hit fizzles.
 ///
-/// R2521001: with `odds`, each target rolls just before its hit (Hearthstone's Lightning Storm). R3559000:
-/// see `keywordInstead`.
+/// R2521001: with `odds`, each target rolls just before its hit. R3559000: see `keywordInstead`.
 pub fn damage_all(args: DamageAllArgs) -> Effect {
     Effect::new("damageAll", move |ctx| {
         let flags = damage_flags(&args.flags);
@@ -190,8 +187,8 @@ pub fn damage_all(args: DamageAllArgs) -> Effect {
     })
 }
 
-/// R2521001: `amount`, or with `odds` one weighted roll, `lucky` more times keeping the highest (§6.1 Lucky
-/// X); without `odds`, no draw.
+/// R2521001: `amount`, drawing nothing, or with `odds` one weighted roll, `lucky` more keeping the highest
+/// (§6.1 Lucky X).
 fn sweep_amount(rng: &mut Rng, args: &DamageAllArgs) -> i32 {
     let Some(odds) = args.odds.as_deref() else {
         return args.amount;
@@ -219,7 +216,6 @@ fn roll_odds(rng: &mut Rng, odds: &[DamageOdds], fallback: i32) -> i32 {
     odds.last().map_or(fallback, |face| face.amount)
 }
 
-/// `hitHandUnit`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

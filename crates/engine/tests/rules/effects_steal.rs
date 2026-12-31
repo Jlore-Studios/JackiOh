@@ -1,5 +1,4 @@
-//! Steal (SPEC §6.3, BUILD M3-T1): R15's placement, R12's ownership, R33's face-down trap; a local fixture
-//! Trap (BUILD §0).
+//! Steal (SPEC §6.3, BUILD M3-T1): R15's placement, R12's ownership, R33's face-down trap (BUILD §0).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -133,7 +132,7 @@ mod r15_steal_s6_3_m3_t1 {
         assert_eq!(id_at(&state, P1, Row::Units, 2), Some(victim.id.clone()));
         assert_eq!(events_json(&events, "controlChanged")[0]["lane"], json!(2));
 
-        // An empty Locked lane is not free: the fallback again (§3.2).
+        // An empty Locked lane is not free: the fallback (§3.2).
         let mut locked = game();
         let other = put_at(&mut locked, &plain.id, slot(P2, Row::Units, 4));
         lock_zone(&mut locked, slot(P1, Row::Units, 4));
@@ -190,7 +189,7 @@ mod r15_steal_s6_3_m3_t1 {
             vec![victim.id.clone()]
         );
         assert_eq!(state.players.p2.graveyard.len(), 0);
-        // R2618000: it lands as the thief's own: R78 returns it to the thief.
+        // R2618000: it lands as the thief's own, so R78 returns it to them.
         assert_eq!(live(&state, &victim.id).owner, P1);
         assert_eq!(live(&state, &victim.id).controller, P1);
     }
@@ -277,8 +276,8 @@ mod r15_steal_s6_3_m3_t1 {
     }
 }
 
-/// R1423: `give_control`, a steal's mirror: a field card moves to the other side per R15 and R171, owner
-/// unchanged (R12).
+/// R1423: `give_control`, a steal's mirror: a field card moves across per R15 and R171, owner unchanged
+/// (R12).
 mod r1423_give_control_hands_a_card_to_the_other_player {
     use super::*;
 
@@ -328,7 +327,7 @@ mod r1423_give_control_hands_a_card_to_the_other_player {
     fn r1423_gives_an_enemy_card_back_to_its_controllers_opponent_and_ignores_a_card_off_the_field() {
         let mut state = game();
         let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 4));
-        // "The other player": the controller's opponent, whoever runs the effect.
+        // "The other player" is the controller's opponent, whoever runs it.
         gives(&mut state, &theirs);
         assert_eq!(live(&state, &theirs.id).controller, P1);
 

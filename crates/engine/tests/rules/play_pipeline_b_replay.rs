@@ -152,7 +152,7 @@ mod play_pipeline_b_folds_exactly_s9_2_s9_3 {
             assert_eq!(folded.errors.len(), 0, "{seed}: the fold refused actions");
             assert_eq!(hash_state(&folded.state), hash_state(&live.state));
 
-            // Through JSON at every step: each action from the round-tripped state lands on the live one.
+            // Through JSON at every step: each action on the round-tripped state gives the live one.
             let mut state = begin_game(&create(&seed)).state;
             for (at, action) in live.log.iter().enumerate() {
                 let round: GameState =

@@ -136,7 +136,7 @@ pub struct SummonArgs {
     /// A named lane (R47, R688).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane: Option<i32>,
-    /// §3.2.
+    /// §3.2: a Stack card may enter an occupied unit zone, topping the pile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

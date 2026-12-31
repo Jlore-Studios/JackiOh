@@ -2,8 +2,7 @@
 //!
 //! The pool: the recursion log's Units (`recursion_log::units_played_by`, R4589000) with a definition
 //! (`find_def`). With `fill`, one `pick_generated_unique` per `fill_board_zones` slot, distinct and balanced
-//! (R4594009); else one pick `copies` times. No pool or no room: no draw (R129). R9304000: with `fitting`,
-//! each zone chooses among the Units that fit it.
+//! (R4594009); else one pick `copies` times. No pool or no room: no draw (R129). R9304000: see `fitting`.
 
 use serde::{Deserialize, Serialize};
 
@@ -13,7 +12,6 @@ use crate::script::Effect;
 use crate::wire::{AttackHealth, CardDef, CardType, PlayerId, opponent_of};
 use crate::zones::fill_board_zones;
 
-/// `summonPlayedCopies`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -24,7 +22,6 @@ pub struct SummonPlayedCopiesArgs {
     /// One copy per open unit zone instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fill: Option<bool>,
-    /// The copies are Radiant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
     /// R6510001: no repeats.
@@ -118,7 +115,6 @@ pub fn summon_played_copies(args: SummonPlayedCopiesArgs) -> Effect {
     })
 }
 
-/// `summonFromDeaths`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -129,8 +125,7 @@ pub struct SummonFromDeathsArgs {
     /// Given each one summoned (#81.5 Radiant's +2/+2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub buff: Option<AttackHealth>,
-    /// R9304000: each zone takes only a Unit that fits it, the rest kept for later zones. Absent, a Unit
-    /// chosen for a zone it cannot stand in is lost.
+    /// R9304000: as `SummonPlayedCopiesArgs::fitting`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fitting: Option<bool>,
 }
@@ -167,11 +162,10 @@ pub fn dead_unit_pool(
         .collect()
 }
 
-/// R5865310 (VG #81.5 Mimicked Bloodreaver): "Fill your board (front spaces only) with random friendly Units
-/// that died this game": one death of the controller's (the recursion log's, R4589000) per open unit zone, left
-/// to right, each death used once, on the face it died with; `strongest` takes them strongest first. Tokens
-/// come back as any death does; no deaths or no room: nothing (R129). R9304000: with `fitting`, a zone takes
-/// only a death that fits it.
+/// R5865310 (VG #81.5): "Fill your board (front spaces only) with random friendly Units that died this game":
+/// one of the controller's deaths (the recursion log's, R4589000) per open unit zone, left to right, each
+/// used once, on the face it died with. Tokens come back as any death does; no deaths or no room: nothing
+/// (R129). R9304000: see `fitting`.
 pub fn summon_from_deaths(args: SummonFromDeathsArgs) -> Effect {
     Effect::new("summonFromDeaths", move |ctx| {
         let player = ctx.controller;

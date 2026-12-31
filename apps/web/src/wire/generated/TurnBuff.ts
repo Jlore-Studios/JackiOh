@@ -2,6 +2,6 @@
 import type { Keyword } from "./Keyword";
 
 /**
- * R4587000: "+N Attack and <keywords> this turn": holds while `turn` is `state.turn` (layers.rs).
+ * R4587000: "+N Attack and <keywords> this turn", while `turn` is `state.turn` (layers.rs).
  */
 export type TurnBuff = { turn: number, attack: number, keywords?: Array<Keyword>, };
