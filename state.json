@@ -80509,7 +80509,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-12-31T23:17:23Z",
     "last_area": "tests",
     "last_run": "2026-12-31T22:34:19Z",
     "provider": null,
