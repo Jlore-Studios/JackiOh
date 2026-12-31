@@ -13396,9 +13396,11 @@
     "10492": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T00:38:43Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T01:30:58Z",
         "family": "muse",
@@ -13408,6 +13410,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the bot's keyword table is held to the keywords Battlegrounds can show\"} -->\n- Added `bg11_every_keyword_the_mode_shows_has_a_worth_to_the_bots` to [content_tests.rs](/home/runner/work/_temp/work/item-10482/crates/run/src/battlegrounds/content_tests.rs). It collects every keyword kind the mode can show \u2014 both faces of every Unit in the loaded content (tokens included), the `k\u2026\n- How I tested it (all temp edits reverted afterward; only `content_tests.rs` is modified):\n- - `cargo test -p jackioh-run bg11_every_keyword` \u2014 1 passed.\n- - `cargo test -p jackioh-run battlegrounds` \u2014 449 passed, 0 failed (`r9251002` included).\n- - Bite checks: replacing the Windfury row of `BG_BOT_KEYWORDS` with a second Taunt row fails with `price each in BG_BOT_KEYWORDS, or exempt it with a reason: [Windfury]`; removing all six pool rows at once names all six `[Taunt, Poisonous, Reborn, DivineShield, Cleave, Windfury]`; appending `{\"kind\u2026\n- - `cargo fmt --check`, `cargo jackioh spec check` (4806 rulings, ok), `comments check`, `catalog check`, and `patches check` pass.\n- Decisions I made: I followed the plan as written (test placement, loaded content over raw JSON/files, both faces, kind-based comparison, the two exemptions with exactness, no reverse check, no ruling or shipped change) because the code confirmed each of its three corrections about reachability. The\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10482 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10482/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10482,
       "kind": "review",
       "live": "reviewing",
