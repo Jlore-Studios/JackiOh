@@ -359,7 +359,7 @@ mod transform_s6_3_r23_r35_m3_t1 {
             .push(Keyword::Indestructible);
         let rock = live(&state, &rock.id);
         assert!(jackioh_engine::layers::is_immutable(&state, &rock));
-        // Innate, never added: its keywords list Indestructible alone, as Flying lists no Flexible.
+        // Innate, never added: its keywords list only Indestructible, as Flying lists no Flexible.
         assert!(!jackioh_engine::layers::unit_has(
             &state,
             &rock,

@@ -7,7 +7,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{both, run_effect, setup_catalog};
 
-/// Frenzy Units that attack once, twice (Windfury) and six times a turn.
+/// Frenzy Units, by their attacks a turn.
 const ONCE: &str = "attacks-left-once";
 const WINDFURY: &str = "attacks-left-windfury";
 const SIX: &str = "attacks-left-six";
@@ -82,7 +82,7 @@ fn board(seed: &str, attacker: &str) -> Scenario {
     s
 }
 
-/// The attacks left of the attacks a turn on the attacker's card, as both seats read them.
+/// The attacker's attacks left and attacks a turn, as both seats read them.
 fn shown(s: &Scenario) -> Option<(i32, i32)> {
     let mine = s.view(P1).you.units[0]
         .as_ref()
@@ -160,7 +160,7 @@ mod r9659000_a_refresh_gives_one_attack_back {
         }
     }
 
-    /// One attack is what it always was: a kill frees it, again and again, and a hero hit ends it.
+    /// A kill frees the one attack, again and again; a hero hit ends it.
     #[test]
     fn r9659000_a_unit_with_one_attack_gets_it_back_after_each_kill() {
         let mut s = board("r9659000-once", ONCE);
@@ -172,7 +172,7 @@ mod r9659000_a_refresh_gives_one_attack_back {
         assert!(!may_attack(&s));
     }
 
-    /// Windfury lost after the second attack leaves nothing owed: the refresh still gives one attack.
+    /// Windfury is lost after the second attack.
     #[test]
     fn r9659000_a_lost_windfury_still_gets_its_one_attack_back() {
         let mut s = board("r9659000-lost", ONCE);
@@ -217,7 +217,7 @@ mod r9659001_the_view_counts_the_attacks_left {
         assert_eq!(shown(&s), Some((0, SIX_ATTACKS)));
     }
 
-    /// Spent attacks come back at its controller's turn start (§4.1), so the other turn shows them all.
+    /// Spent attacks come back at its controller's turn start (§4.1).
     #[test]
     fn r9659001_the_opponents_turn_shows_a_full_count() {
         let mut s = board("r9659001-turn", SIX);

@@ -1,9 +1,9 @@
 //! Replay: (seed, decks, log) rebuilds a match exactly; a state hash compares folds (SPEC §9.2, §9.3).
 //! Handicaps (§9.9, R180, R187), dealt seats (R433), last boards (R417) and Glitch boards (R678) are setup,
-//! passed to `create_recorded_game` as to the live `create_game` (R1705003).
+//! as for the live `create_game` (R1705003).
 //!
 //! The hash's text is fixed (`docs/v0.3.0/SURFACE.md` §5.2; §4.4.1, §4.4.7; §6.1): practice saves store it,
-//! the hotseat fixture pins `"fa708f6b"`, golden traces (§13) and the server's migration checksum share it.
+//! the hotseat fixture pins `"fa708f6b"`, golden traces (§13) and the migration checksum share it.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -18,8 +18,7 @@ use crate::wire::{
     ReplayRecord, ReplayRefusal, ReplayStep,
 };
 
-/// Canonical JSON: `JSON.stringify`'s text, object keys sorted by UTF-16 code units; an absent `Option` is no
-/// key.
+/// `JSON.stringify`'s text, keys sorted by UTF-16 code units; an absent `Option` is no key.
 pub fn canonical(value: &Value) -> String {
     let mut out = String::new();
     write_canonical(value, &mut out);
@@ -60,13 +59,13 @@ fn write_canonical(value: &Value, out: &mut String) {
     }
 }
 
-/// `JSON.stringify(text)`: serde_json writes the same escapes.
+/// `JSON.stringify(text)`: serde_json escapes the same.
 fn json_string(text: &str) -> String {
     serde_json::to_string(text).unwrap_or_else(|_| String::from("\"\""))
 }
 
-/// `JSON.stringify(n)`: a whole float as an integer, others as serde_json's shortest round-trip, as JS. State
-/// holds integers only.
+/// `JSON.stringify(n)`: a whole float as an integer, others as serde_json's shortest round-trip. State holds
+/// integers only.
 fn js_number(number: &serde_json::Number) -> String {
     if number.is_i64() || number.is_u64() {
         return number.to_string();
@@ -80,12 +79,12 @@ fn js_number(number: &serde_json::Number) -> String {
     }
 }
 
-/// FNV-1a 32 over `text`'s UTF-16 units as 8 hex digits; UTF-8 would differ on `× − ♾`.
+/// FNV-1a 32 over UTF-16 units as 8 hex digits; UTF-8 would differ on `× − ♾`.
 pub fn fnv1a32_utf16(text: &str) -> String {
     format!("{:08x}", fnv1a32_utf16_u32(text))
 }
 
-/// `fnv1a32_utf16` as a number (the portrait deal's hash starts from it, `wire::emotes`).
+/// As a number (the portrait deal's hash starts from it, `wire::emotes`).
 pub fn fnv1a32_utf16_u32(text: &str) -> u32 {
     let mut hash: u32 = 0x811c_9dc5;
     let mut step = |unit: u16| {
@@ -114,10 +113,9 @@ pub fn fnv1a32_utf16_u32(text: &str) -> u32 {
     hash
 }
 
-/// FNV-1a over the canonical state, minus the nonce log and late fields that moved no recorded hash
-/// (R676's opening, R1956001, R4672001, R7053001's win cards and undispatched `wonBy`, R8817000's token faces,
-/// R8974001's killer controllers).
-/// Both writers agree.
+/// FNV-1a over the canonical state, minus the nonce log and late fields that moved no recorded hash (R676's
+/// opening, R1956001, R4672001, R7053001's win cards and undispatched `wonBy`, R8817000's token faces,
+/// R8974001's killer controllers). Both writers agree.
 pub fn hash_state(state: &GameState) -> String {
     if !dispatch_names_a_win(state)
         && !holds_a_token_face(state)
@@ -201,7 +199,7 @@ pub fn strip_token_faces(state: &mut Value) {
 
 const KILLER_CONTROLLER: &str = "killerController";
 
-/// R8974001: at any depth, since a queued trigger, parked work and a paused prompt hold events too.
+/// R8974001: at any depth: a queued trigger, parked work and a paused prompt hold events too.
 pub fn strip_killer_controllers(value: &mut Value) {
     match value {
         Value::Object(object) => {
@@ -215,8 +213,7 @@ pub fn strip_killer_controllers(value: &mut Value) {
 
 /// `canonical(&serde_json::to_value(value))` straight from `Serialize` (a later duplicate key wins). What it
 /// cannot write (128-bit integers, bytes, a map key not a string, char, bool or integer) errs to the `Value`
-/// path. A struct's key order is sorted once per set (`Out::orders`, keyed by its names' addresses and
-/// lengths).
+/// path. A struct's key order is sorted once per set (`Out::orders`, by its names' addresses and lengths).
 mod direct {
     use std::borrow::Cow;
     use std::cmp::Ordering;
@@ -249,7 +246,7 @@ mod direct {
     /// A map key, borrowed for a field or variant name.
     type Key = Cow<'static, str>;
 
-    /// `None` as written, else these indexes in key order, replaced duplicates left out.
+    /// `None` as written, else indexes in key order without replaced duplicates.
     type Order = Option<Vec<u32>>;
 
     struct Out {
@@ -258,7 +255,7 @@ mod direct {
         signature: Vec<usize>,
     }
 
-    /// Canonical text without the top-level `skip` keys; `None` to take the `Value` path.
+    /// Without the top-level `skip` keys; `None` to take the `Value` path.
     pub fn canonical_text<T: Serialize + ?Sized>(value: &T, skip: &'static [&'static str]) -> Option<String> {
         let mut out = Out {
             bytes: Vec::with_capacity(1 << 16),
@@ -561,14 +558,14 @@ mod direct {
     /// An object entry: key and `"key":value` span.
     struct Entry {
         key: Key,
-        /// No key byte is 0xEE or above (no char from U+E000 up): UTF-8 order is UTF-16 order.
+        /// No key byte is 0xEE or above (no char from U+E000 up): UTF-8 order is UTF-16's.
         plain: bool,
         from: usize,
         to: usize,
     }
 
     impl Entry {
-        /// UTF-16 order; UTF-8's differs only between U+E000..U+FFFF and past U+FFFF.
+        /// UTF-16 order; UTF-8's differs only between U+E000..U+FFFF and past it.
         fn cmp_key(&self, other: &Entry) -> Ordering {
             if self.plain && other.plain {
                 self.key.as_bytes().cmp(other.key.as_bytes())
@@ -578,7 +575,7 @@ mod direct {
         }
     }
 
-    /// Stable key sort: the last of equal keys is kept, as in a map.
+    /// Stable: the last of equal keys is kept, as in a map.
     fn order_of(entries: &[Entry]) -> Order {
         if entries
             .windows(2)
@@ -600,7 +597,7 @@ mod direct {
         Some(kept)
     }
 
-    /// `close` sorts its entries (dropping replaced duplicates) unless already in order.
+    /// `close` sorts its entries, dropping replaced duplicates, unless in order.
     struct Object<'a> {
         out: &'a mut Out,
         skip: &'static [&'static str],
@@ -632,7 +629,7 @@ mod direct {
             Ok(())
         }
 
-        /// A struct key set's remembered order (`Out::orders`), else sorted now.
+        /// A struct key set's remembered order, else sorted now.
         fn order(&mut self) -> Order {
             let out = &mut *self.out;
             out.signature.clear();
@@ -707,7 +704,7 @@ mod direct {
         }
     }
 
-    /// A map key as `to_value` takes it; owned (`Cow::Owned`), so never matched to a struct's order.
+    /// A map key as `to_value` takes it; `Cow::Owned`, so never matched to a struct's order.
     struct KeyWriter;
 
     type NoKey = ser::Impossible<Key, Unsupported>;
@@ -841,8 +838,7 @@ mod direct {
     }
 }
 
-/// What a fold starts from; optional fields are setup as the live `create_game` had (R923000's sandbox flag
-/// too).
+/// Optional fields are setup as the live `create_game` had (R923000's sandbox flag too).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayInput {
@@ -873,7 +869,7 @@ pub struct ReplayInput {
     /// R6369000: the live game's format.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<crate::wire::Format>,
-    /// Jlore Jlards (§19): the live game's setup, its `decks` empty.
+    /// Jlore Jlards (§19): the live setup, its `decks` empty.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub jlards: Option<crate::jlards::JlardsSetup>,
 }
@@ -897,7 +893,7 @@ pub struct ReplayResult {
 
 pub type FoldResult = ReplayResult;
 
-/// Fold a recorded log from scratch, collecting rejects. A refused setup throws, so a game folded without its
+/// Fold a log from scratch, collecting rejects. A refused setup throws, so a game folded without its
 /// handicaps fails loudly (R180).
 pub fn fold(input: &ReplayInput) -> ReplayResult {
     let mut state = opening(input);
@@ -938,8 +934,8 @@ fn opening(input: &ReplayInput) -> GameState {
     crate::reduce::begin_game(&start).state
 }
 
-/// R767000: the catalog a game of `played_on` folds under in `build_version`: `None` (its own), a carried
-/// one, or `earlier_patch`.
+/// R767000: what a game of `played_on` folds under: `None` (the build's own), a carried catalog, or
+/// `earlier_patch`.
 pub fn catalog_for(
     played_on: &str,
     build_version: &str,
@@ -955,7 +951,7 @@ pub fn catalog_for(
 
 /// R768, R767000: fold a finished game and check it before any step shows: an unknown version is
 /// `earlier_patch`, a hash other than `record.final_hash` `rules_changed`. Step k follows the k-th accepted
-/// action. A refused setup panics, as in `fold`; the WASM binding checks first.
+/// action. A refused setup panics; the WASM binding checks first.
 pub fn replay_open(input: &ReplayInput, record: &ReplayRecord, build_version: &str) -> ReplayOpen {
     let shipped = match catalog_for(&record.catalog_version, build_version) {
         Ok(shipped) => shipped,
@@ -992,21 +988,21 @@ pub fn replay_open(input: &ReplayInput, record: &ReplayRecord, build_version: &s
 }
 
 /// R767000: `run` under the checkpoints' catalog, so a `reduce` reads the fold's cards; an uncarried version
-/// runs under the build's own.
+/// runs under the build's.
 pub fn under_checkpoints<T>(checkpoints: &ReplayCheckpoints, run: impl FnOnce() -> T) -> T {
     let shipped = checkpoints.catalog_version.as_deref().and_then(shipped_catalog);
     with_shipped(shipped, run)
 }
 
 /// R768: steps `[from, from + count)` as `seat` saw them (`view_for`), capped at REPLAY_PAGE_STEPS, the last
-/// step and REPLAY_CHECKPOINT_EVERY `reduce` calls; the next page starts at `from + steps.len()`. `reduces`
-/// counts them (a pure crate keeps no counter). R767000: under the checkpoints' catalog.
+/// step and REPLAY_CHECKPOINT_EVERY `reduce` calls (`reduces`: a pure crate keeps no counter); the next page
+/// starts at `from + steps.len()`. R767000: under the checkpoints' catalog.
 pub fn replay_page(checkpoints: &ReplayCheckpoints, seat: PlayerId, from: usize, count: usize) -> ReplayPage {
     page_as(checkpoints, |_| seat, from, count)
 }
 
-/// R768, R677: `replay_page` as the account that began in `home` saw it: from the seat it plays at `from`,
-/// ending before the first step it plays the other, where the next page starts.
+/// R768, R677: as the account that began in `home` saw it: from the seat it plays at `from`, ending before
+/// the first step it plays the other, where the next page starts.
 pub fn replay_page_from_home(
     checkpoints: &ReplayCheckpoints,
     home: PlayerId,
@@ -1016,7 +1012,7 @@ pub fn replay_page_from_home(
     page_as(checkpoints, |state| seat_played_by(state, home), from, count)
 }
 
-/// A page under the checkpoints' catalog, seen from the seat `seat_at` reads off each state.
+/// Under the checkpoints' catalog, from the seat `seat_at` reads off each state.
 fn page_as(
     checkpoints: &ReplayCheckpoints,
     seat_at: impl Fn(&GameState) -> PlayerId,
@@ -1035,7 +1031,7 @@ fn page_as(
     under_checkpoints(checkpoints, || page_of(checkpoints, seat_at, from, count))
 }
 
-/// `page_as`'s walk; it ends at the first shown step whose seat is not the first one's.
+/// It ends at the first shown step whose seat is not the first one's.
 fn page_of(
     checkpoints: &ReplayCheckpoints,
     seat_at: impl Fn(&GameState) -> PlayerId,
@@ -1112,7 +1108,7 @@ mod tests {
         assert_eq!(canonical(&json!("\u{1}")), r#""\u0001""#);
     }
 
-    /// The direct writer matches `canonical(&to_value(..))` for every serde-derived shape.
+    /// For every serde-derived shape.
     #[test]
     fn the_direct_writer_writes_what_canonical_writes() {
         use indexmap::IndexMap;
@@ -1164,7 +1160,7 @@ mod tests {
             ints: (i8, u64, i64),
             unit: (),
             ch: char,
-            // A field present, absent, present again: each key set's order.
+            // Present, absent, present again: each key set's order.
             more: Vec<Inner>,
         }
 
@@ -1266,7 +1262,7 @@ mod tests {
             format!("{hash:08x}")
         };
         assert_eq!(fnv1a32_utf16("×"), by_unit);
-        // ASCII runs, two-unit characters and a surrogate pair, against the plain loop.
+        // ASCII runs, two-unit characters and a surrogate pair.
         let mixed = "ab × − ♾ ³ 😀 \u{ff61} z\u{10ffff}";
         let mut hash: u32 = 0x811c_9dc5;
         for unit in mixed.encode_utf16() {

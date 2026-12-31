@@ -1,6 +1,6 @@
-//! Add to hand: create or move a card into a hand; a full hand burns it (§2.4, R4). §6.3's row is one verb
-//! (no `moveToHand`), both routes ending in `crate::draw`'s `add_to_hand`, where §2.4's cap, R4's burn and
-//! R11's token rule apply.
+//! Add to hand: create or move a card into a hand; a full hand burns it (§2.4, R4). §6.3's one verb (no
+//! `moveToHand`): both routes end in `crate::draw`'s `add_to_hand`, where §2.4's cap, R4's burn and R11's
+//! token rule apply.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -14,21 +14,21 @@ use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, find_instance, find_instance_mut, new_instance};
 use crate::wire::{AttackHealth, CardType, Enchantment, Keyword, Tuning, Zone, ZoneName};
 
-/// A card's hand riders. R65 prices from `costOverride`, so a stacking discount is a `costMod` (#7, #39), not
-/// a `costOverride` (#54). R78 keeps them in every zone; R766 drops prices in a graveyard or exile.
+/// R65 prices from `costOverride`, so a stacking discount is a `costMod` (#7, #39), not a `costOverride`
+/// (#54). R78 keeps these in every zone; R766 drops prices in a graveyard or exile.
 #[derive(Clone, Debug, Default, PartialEq)]
 struct HandRiders {
     player: Option<PlayerSpec>,
-    /// R3558000: the hand end taken (absent: right).
+    /// R3558000: absent, right.
     at: Option<HandSide>,
     radiant: Option<bool>,
     cost_override: Option<i32>,
-    /// R1181003: the Embiggened price (Meditative+ #23 through v0.6.8d).
+    /// R1181003 (Meditative+ #23 through v0.6.8d).
     embiggen_cost_override: Option<i32>,
     /// R4350000: no Embiggen premium (Meditative+ #23).
     no_embiggen_premium: Option<bool>,
     cost_mod: Option<i32>,
-    /// R1704003: a `cost_mod` raise's cap; an X-cost card takes none.
+    /// R1704003: a raise's cap; an X-cost card takes none.
     cost_mod_up_to: Option<i32>,
     /// R637: Temporary while in a hand.
     temporary: Option<bool>,
@@ -40,15 +40,15 @@ struct HandRiders {
     copied_stamp: Option<StampedNumbers>,
     /// R57: a remade copy's layer-1 face, no `copyOf` (Classic #14; not Chinese, R1300).
     stats_override: Option<AttackHealth>,
-    /// R175: the Bread Token's Armor X with its X/X face.
+    /// R175: the Bread Token's, with its X/X face.
     armor_override: Option<i32>,
     /// R57: tuning a fresh copy keeps.
     tuning: Option<Tuning>,
-    /// R1438: Lucky X given in the hand.
+    /// R1438: Lucky X.
     lucky: Option<i32>,
-    /// ME-SECRET, R862: the new card's starting memory.
+    /// ME-SECRET, R862: starting memory.
     memory: Option<IndexMap<String, Value>>,
-    /// R1848003: an X-cost card's X set at this.
+    /// R1848003: an X-cost card's set X.
     fixed_x: Option<i32>,
     /// R1878003: keywords given in the hand.
     keywords: Option<Vec<Keyword>>,
@@ -56,7 +56,7 @@ struct HandRiders {
     tribute: Option<i32>,
     /// R5382004: no Overload: its own pays nothing.
     no_overload: Option<bool>,
-    /// R3570001: enters evolved (R3536002) if it prints an Evolve hook.
+    /// R3570001: evolved (R3536002) if it prints an Evolve hook.
     enters_evolved: Option<bool>,
     /// R7780004.
     enchantments: Option<Vec<Enchantment>>,
@@ -71,7 +71,7 @@ fn apply_radiant_rider(card: &mut CardInstance, riders: &HandRiders) {
     if riders.radiant == Some(true) {
         card.radiant = true;
     }
-    // ME-SECRET, R862: from the start, so even a burned card keeps it.
+    // ME-SECRET, R862: even a burned card keeps it.
     if let Some(memory) = &riders.memory {
         for (key, value) in memory {
             card.memory.insert(key.clone(), value.clone());
@@ -81,7 +81,7 @@ fn apply_radiant_rider(card: &mut CardInstance, riders: &HandRiders) {
     if riders.chinese == Some(true) {
         card.chinese = Some(true);
     }
-    // R8973000: before the card moves, so its `entersHand` finds its effect fixed (R5865304).
+    // R8973000: before the move, so its `entersHand` finds its effect fixed (R5865304).
     if let Some(numbers) = &riders.copied_stamp {
         card.stamped = Some(numbers.clone());
     }
@@ -94,7 +94,7 @@ fn apply_radiant_rider(card: &mut CardInstance, riders: &HandRiders) {
     if let Some(tuning) = &riders.tuning {
         card.tuning = Some(tuning.clone());
     }
-    // R8513000: the mark forces a Mighty play asking no premium; before #8513 it only opened it (R767000).
+    // R8513000: forces a Mighty play asking no premium; before #8513 it only opened it (R767000).
     if riders.mighty == Some(true) || riders.mighty_unforced == Some(true) {
         let memory = card
             .heroic
@@ -126,8 +126,8 @@ fn apply_cost_riders(card: &mut CardInstance, riders: &HandRiders) {
     {
         card.granted_keywords.push(Keyword::TEMPORARY);
     }
-    // R5238000: Temporary N replaces any Temporary, count N (R2179001): discarded at the Nth owner's end of
-    // turn in hand. Below 1: none.
+    // R5238000: replaces any Temporary, count N (R2179001): discarded at the Nth owner's end of turn in hand.
+    // Below 1: none.
     if let Some(n) = riders.temporary_count
         && n > 0
     {
@@ -136,17 +136,17 @@ fn apply_cost_riders(card: &mut CardInstance, riders: &HandRiders) {
         card.granted_keywords.push(Keyword::Temporary { n: Some(n) });
         card.temporary = Some(n);
     }
-    // R1438: given Lucky sums with the card's own (§6.1), seen by the owner only (B5 E38), no event.
+    // R1438: sums with the card's own (§6.1), seen by the owner only (B5 E38), no event.
     if let Some(n) = riders.lucky
         && n > 0
     {
         card.granted_keywords.push(Keyword::Lucky { n });
     }
-    // R1878003: as Lucky; R78's reset keeps it onto the field (§10.4).
+    // R1878003: R78's reset keeps it onto the field (§10.4).
     for keyword in riders.keywords.iter().flatten() {
         card.granted_keywords.push(keyword.clone());
     }
-    // R3565000: a set Tribute is a hand price, so a burned card takes none.
+    // R3565000: a hand price, so a burned card takes none.
     if let Some(tribute) = riders.tribute {
         card.memory.insert(
             crate::play_choices::TRIBUTE_SET_KEY.to_string(),
@@ -162,8 +162,8 @@ fn apply_cost_riders(card: &mut CardInstance, riders: &HandRiders) {
     }
 }
 
-/// §2.4's pipeline with the riders (`apply_radiant_rider`): radiant on `card` before it moves, cost riders
-/// after; a burned card (§2.4, R4, R1143, `query::room_in`) takes no price.
+/// §2.4's pipeline: radiant on `card` before it moves, cost riders after; a burned card (§2.4, R4, R1143,
+/// `query::room_in`) takes no price.
 fn put_in_hand_with(ctx: &mut EffectContext<'_>, mut card: CardInstance, riders: &HandRiders) -> bool {
     apply_radiant_rider(&mut card, riders);
     if let Some(live) = find_instance_mut(&mut *ctx.state, &card.id) {
@@ -173,7 +173,7 @@ fn put_in_hand_with(ctx: &mut EffectContext<'_>, mut card: CardInstance, riders:
         crate::draw::add_to_hand_at(ctx, &mut card, riders.at) == crate::draw::AddToHandOutcome::Hand;
     if reaches_hand && let Some(live) = find_instance_mut(&mut *ctx.state, &card.id) {
         apply_cost_riders(live, riders);
-        // R6554000: a given Lucky (R1438) or keyword (R1878003) cancels its opposite in the hand.
+        // R6554000: a given Lucky (R1438) or keyword (R1878003) cancels its opposite.
         crate::luck::settle(&mut *ctx.state, &card.id);
     }
     // R1848003: a hand price, for X-cost cards only.
@@ -185,7 +185,7 @@ fn put_in_hand_with(ctx: &mut EffectContext<'_>, mut card: CardInstance, riders:
         // R7372001: a set X is at most `X_CEILING`.
         live.fixed_x = Some(fixed.clamp(0, crate::config::X_CEILING));
     }
-    // R1704003: the raise is cut back to the cap, and wholly off an X-cost card (R65).
+    // R1704003: cut back to the cap, and wholly off an X-cost card (R65).
     if reaches_hand
         && let (Some(cap), Some(raise)) = (riders.cost_mod_up_to, riders.cost_mod)
         && let Some(live) = find_instance(&*ctx.state, &card.id)
@@ -198,7 +198,7 @@ fn put_in_hand_with(ctx: &mut EffectContext<'_>, mut card: CardInstance, riders:
     reaches_hand
 }
 
-/// R1704003, R5681002: what a cap cuts off a `raise`, given the card's own price with it (R65; `None` for X).
+/// R1704003, R5681002: what a cap cuts off `raise`, given the card's own price with it (R65; `None` for X).
 pub(crate) fn raise_past_cap(own_after: Option<i32>, raise: i32, cap: i32) -> i32 {
     match own_after {
         None => raise,
@@ -206,8 +206,7 @@ pub(crate) fn raise_past_cap(own_after: Option<i32>, raise: i32, cap: i32) -> i3
     }
 }
 
-/// The one creation path: a fresh `defId` card with riders through §2.4's pipeline; its id if it reached the
-/// hand.
+/// The one creation path, through §2.4's pipeline; the card's id if it reached the hand.
 fn create_in_hand(ctx: &mut EffectContext<'_>, def_id: &str, riders: &HandRiders) -> Option<String> {
     let player = player_of(ctx, riders.player.unwrap_or(PlayerSpec::SelfSide));
     let mut card = new_instance(&mut *ctx.state, def_id, player, Zone::Hand { player });
@@ -225,12 +224,12 @@ fn create_in_hand(ctx: &mut EffectContext<'_>, def_id: &str, riders: &HandRiders
     reaches_hand.then(|| id.clone())
 }
 
-/// R57, R1242: what a hand copy carries, as `library_copies`'s do.
+/// R57, R1242: as `library_copies`'s.
 fn copy_riders(copy: &mut CardInstance, source: &CardInstance) {
     copy.radiant = source.radiant;
-    // ME-CN, R1300: a copy of a Chinese card is Chinese.
+    // ME-CN, R1300.
     copy.chinese = source.chinese;
-    // MD-B15, R923: a copy keeps granted tags.
+    // MD-B15, R923.
     copy.granted_tags = source.granted_tags.clone();
     copy.stats_override = source.stats_override;
     copy.armor_override = source.armor_override;
@@ -239,8 +238,8 @@ fn copy_riders(copy: &mut CardInstance, source: &CardInstance) {
     copy.stamped = source.stamped.clone();
 }
 
-/// R2198001 (Training Grounds #37): `exact` adds R57's full copy (R385, R429) and the kept price (R78, R766),
-/// unless `costOverride` is stated.
+/// R2198001 (Training Grounds #37): R57's full copy (R385, R429) and, unless `costOverride` is stated, the
+/// kept price (R78, R766).
 pub(crate) fn exact_riders(copy: &mut CardInstance, source: &CardInstance, priced: bool) {
     copy.buffs = source.buffs;
     copy.granted_keywords = source.granted_keywords.clone();
@@ -256,7 +255,6 @@ pub(crate) fn exact_riders(copy: &mut CardInstance, source: &CardInstance, price
     }
 }
 
-/// `add_to_hand`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -271,7 +269,7 @@ pub struct AddToHandArgs {
     pub radiant: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_override: Option<i32>,
-    /// R1181003: the Embiggened version's own price in hand.
+    /// R1181003: in hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub embiggen_cost_override: Option<i32>,
     /// R4350000: no Embiggen premium in hand.
@@ -281,16 +279,16 @@ pub struct AddToHandArgs {
     pub cost_mod: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temporary: Option<bool>,
-    /// R5238000: Temporary N in hand (R2179001), replacing any Temporary; none if burned.
+    /// R5238000: Temporary N in hand (R2179001), replacing any; none if burned.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temporary_count: Option<i32>,
-    /// ME-CN, R1300: a copy of a Chinese card (T-AI-5…), so Chinese.
+    /// ME-CN, R1300: a copy of a Chinese card (T-AI-5…).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chinese: Option<bool>,
-    /// R57: a remade copy's layer-1 face, without every `copyOf` rider.
+    /// R57: a remade copy's, without every `copyOf` rider.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stats_override: Option<AttackHealth>,
-    /// R175: the Bread Token's Armor X with its copied X/X face.
+    /// R175: the Bread Token's, with its copied X/X face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub armor_override: Option<i32>,
     /// R57: tuning a remade copy keeps.
@@ -299,30 +297,29 @@ pub struct AddToHandArgs {
     /// R1438: Lucky X in hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lucky: Option<i32>,
-    /// R1242: copy this instance instead (Meditative #95) with R57's riders; the original stays.
+    /// R1242: copy this instance (Meditative #95) with R57's riders; the original stays.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_of: Option<String>,
-    /// R2198001: with `copyOf`, an exact copy: R57's whole copy plus the price (`exact_riders`).
+    /// R2198001: with `copyOf`, R57's whole copy plus the price (`exact_riders`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exact: Option<bool>,
-    /// ME-SECRET, R862: the new card's starting memory.
+    /// ME-SECRET, R862: starting memory.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory: Option<IndexMap<String, Value>>,
-    /// R1848003 (Stinkyscape #102): an X-cost card's X is set at this (`CardInstance.fixed_x`); none if no X
-    /// or burned.
+    /// R1848003 (Stinkyscape #102): sets an X-cost card's X (`CardInstance.fixed_x`); none if burned.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fixed_x: Option<i32>,
-    /// R5865303 (VG #62.1): numbers printed on the made card (`CardInstance.stamped`).
+    /// R5865303 (VG #62.1): numbers printed on it (`CardInstance.stamped`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stamped: Option<IndexMap<String, i32>>,
-    /// R8973000: the numbers printed on the card this one is a copy of (`copied_numbers`), kept even if burned;
-    /// their `cost` sets an X-cost copy's X unless `costOverride` prices it.
+    /// R8973000: the copied card's printed numbers (`copied_numbers`), kept even if burned; their `cost` sets
+    /// an X-cost copy's X unless `costOverride` prices it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copied_stamp: Option<StampedNumbers>,
-    /// R5865304 (VG #75, #80.3–#80.5): one of `count` effects fixed on the made card at random, as it is made.
+    /// R5865304 (VG #75, #80.3–#80.5): one of `count` effects fixed on it at random, as it is made.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stamp_random: Option<crate::effects::stamp::StampRandom>,
-    /// R3558000: the hand end taken: left, or absent, the right as usual (§3).
+    /// R3558000: absent, the right as usual (§3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at: Option<HandSide>,
 }
@@ -359,9 +356,9 @@ impl AddToHandArgs {
     }
 }
 
-/// §6.3 Add to hand: `defId` creates (R57), `instance` moves (#51, #72) keeping identity and riders (R78),
-/// `copyOf` copies with R57's riders (R1242). No card or one in a hand fizzles; a moved card goes to its
-/// owner's hand (§3.2). Not `bounce` (R78).
+/// §6.3: `defId` creates (R57), `instance` moves (#51, #72) keeping identity and riders (R78), `copyOf`
+/// copies with R57's riders (R1242). No card, or one in a hand, fizzles; a moved card goes to its owner's
+/// hand (§3.2). Not `bounce` (R78).
 pub fn add_to_hand(args: AddToHandArgs) -> Effect {
     Effect::new("addToHand", move |ctx| {
         let mut riders = args.riders();
@@ -419,7 +416,6 @@ fn pool_query(ctx: &EffectContext<'_>, args: Option<&CatalogQueryArgs>) -> Catal
     excluding_def_id(Some(&*ctx.state), args, generating)
 }
 
-/// `add_random_from_catalog`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -434,7 +430,7 @@ pub struct AddRandomFromCatalogArgs {
     pub radiant: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_override: Option<i32>,
-    /// R1181003: the Embiggened version's own price in hand.
+    /// R1181003: in hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub embiggen_cost_override: Option<i32>,
     /// R4350000: no Embiggen premium in hand.
@@ -442,41 +438,40 @@ pub struct AddRandomFromCatalogArgs {
     pub no_embiggen_premium: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_mod: Option<i32>,
-    /// R1704003: a `costMod` raise's cap (M #37's "(up to (4))"); X-cost cards take none.
+    /// R1704003: a raise's cap (M #37's "(up to (4))"); X-cost cards take none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_mod_up_to: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temporary: Option<bool>,
-    /// R5238000: each card added is Temporary N in hand.
+    /// R5238000: Temporary N in hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temporary_count: Option<i32>,
-    /// ME-CN, R921: the cards added are shown in Chinese (Meditative #33).
+    /// ME-CN, R921: shown in Chinese (Meditative #33).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chinese: Option<bool>,
-    /// R1438: Lucky X for each card added (Meditative #101).
+    /// R1438: Lucky X (Meditative #101).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lucky: Option<i32>,
-    /// R1878003: keywords for each card added (Stinkyscape #130).
+    /// R1878003 (Stinkyscape #130).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keywords: Option<Vec<Keyword>>,
-    /// R3565000 (Stinkyscape #129, #138): each card's Tribute X in hand or deck (0: none).
+    /// R3565000 (Stinkyscape #129, #138): Tribute X in hand or deck (0: none).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tribute: Option<i32>,
-    /// R5382004 (Stinkyscape+ #129): each card added waives its Overload
-    /// (`play_choices::overload_waived_on`).
+    /// R5382004 (Stinkyscape+ #129): waives Overload (`play_choices::overload_waived_on`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_overload: Option<bool>,
-    /// R3570001 (Stinkyscape+ #142): each card enters evolved (R3536002) if it prints an Evolve hook.
+    /// R3570001 (Stinkyscape+ #142): evolved (R3536002) if it prints an Evolve hook.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enters_evolved: Option<bool>,
     /// R7780004.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enchantments: Option<Vec<Enchantment>>,
-    /// R7782008: each Heroic card added is marked Mighty; R8513000: a Mighty play asking no premium is forced.
+    /// R7782008: Heroic cards are marked Mighty; R8513000: a Mighty play asking no premium is forced.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mighty: Option<bool>,
-    /// R8513000, R767000: marked Mighty as before #8513, the mark only opening the Mighty play; set only by
-    /// the scripts kept for those versions.
+    /// R8513000, R767000: as before #8513, the mark only opens the Mighty play; set only by the scripts kept
+    /// for those versions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mighty_unforced: Option<bool>,
 }
@@ -513,8 +508,8 @@ impl AddRandomFromCatalogArgs {
     }
 }
 
-/// §6.3 Add to hand N times from a §10.7 pool (#54, #57, #59), overflow burned (§2.4, R4). Repeats allowed
-/// (R60) unless `UNIQUE_RANDOM_DRAWS` (R3563000): `count` picks via the run's tally.
+/// §6.3: N times from a §10.7 pool (#54, #57, #59), overflow burned (§2.4, R4). Repeats allowed (R60) unless
+/// `UNIQUE_RANDOM_DRAWS` (R3563000): `count` picks via the run's tally.
 pub fn add_random_from_catalog(args: AddRandomFromCatalogArgs) -> Effect {
     Effect::new("addRandomFromCatalog", move |ctx| {
         // R6369000: every set's, the pick preferring the format.
@@ -526,7 +521,7 @@ pub fn add_random_from_catalog(args: AddRandomFromCatalogArgs) -> Effect {
         let riders = args.riders();
         let count = args.count.unwrap_or(1).max(0);
         for _ in 0..count {
-            // R673: may be Glitch (`catalog::GlitchOdds`); R3563000: the run's tally.
+            // R673: may be Glitch (`catalog::GlitchOdds`); R3563000.
             let Some(def) = pick_generated_unique(
                 &mut *ctx.sink.rng,
                 &pool,
@@ -541,7 +536,6 @@ pub fn add_random_from_catalog(args: AddRandomFromCatalogArgs) -> Effect {
     })
 }
 
-/// `add_random_from_graveyard`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -557,14 +551,11 @@ pub struct AddRandomFromGraveyardArgs {
     pub card_type: Option<CardType>,
 }
 
-/// `addMeetingPair`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct AddMeetingPairArgs {
-    /// The left end's definition.
     pub left: String,
-    /// The right end's definition.
     pub right: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
@@ -575,8 +566,8 @@ pub struct AddMeetingPairArgs {
     pub meet_cost: Option<i32>,
 }
 
-/// R3558002: add `left` and `right` to a hand's ends; they turn Radiant together once adjacent
-/// (`hand_order::meet_pairs`); a burned one (§2.4, R4) never meets.
+/// R3558002: added to a hand's ends; they turn Radiant together once adjacent (`hand_order::meet_pairs`); a
+/// burned one (§2.4, R4) never meets.
 pub fn add_meeting_pair(args: AddMeetingPairArgs) -> Effect {
     Effect::new("addMeetingPair", move |ctx| {
         let spec = args.player.unwrap_or(PlayerSpec::SelfSide);
@@ -620,8 +611,8 @@ pub fn add_meeting_pair(args: AddMeetingPairArgs) -> Effect {
     })
 }
 
-/// Move random cards from your graveyard (and exile, with `exile`) to your hand (#37, C #34, R684) until the
-/// piles run dry; overflow burns (§2.4, R4).
+/// From your graveyard (and exile, with `exile`; #37, C #34, R684) until the piles run dry; overflow burns
+/// (§2.4, R4).
 pub fn add_random_from_graveyard(args: AddRandomFromGraveyardArgs) -> Effect {
     Effect::new("addRandomFromGraveyard", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -648,9 +639,9 @@ pub fn add_random_from_graveyard(args: AddRandomFromGraveyardArgs) -> Effect {
     })
 }
 
-/// R5865312: the pool "a card from anywhere in the game" draws from: every definition of every set, tokens
-/// included, each weighted 1, or `ANYWHERE_RARE_WEIGHT` when no ordinary random pool (the shipped sets'
-/// cards, no token, §5.1) can offer it.
+/// R5865312: "a card from anywhere in the game": every definition of every set, tokens included, each
+/// weighted 1, or `ANYWHERE_RARE_WEIGHT` when no ordinary random pool (the shipped sets' cards, no token,
+/// §5.1) can offer it.
 pub fn anywhere_pool() -> Vec<(&'static crate::wire::CardDef, i32)> {
     let every = query_whole(&CatalogQueryArgs {
         every_set: Some(true),
@@ -674,7 +665,6 @@ pub fn anywhere_pool() -> Vec<(&'static crate::wire::CardDef, i32)> {
         .collect()
 }
 
-/// `addFromAnywhere`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -684,7 +674,7 @@ pub struct AddFromAnywhereArgs {
 }
 
 /// R5865312 (VG #80.3): "Add a card from ANYWHERE in the game to your hand, preferring cards that can't
-/// normally appear": one weighted draw of `anywhere_pool`, never the running card's own definition.
+/// normally appear": one weighted draw, never the running card's own definition.
 pub fn add_from_anywhere(args: AddFromAnywhereArgs) -> Effect {
     Effect::new("addFromAnywhere", move |ctx| {
         let own = ctx.self_.as_ref().map(|card| card.def_id.clone());

@@ -25,12 +25,13 @@ from test_1v1_gate import game as gate_game
 from test_1v1_gate import row as gate_row
 from test_1v1_gate import write as gate_write
 from test_duos_gate import game, report, row, write
+from test_jlards import jlards_report, jlards_row, write_report
 
 ANALYSIS = Path(__file__).resolve().parents[1]
 NOTEBOOKS = sorted((ANALYSIS / "notebooks").glob("*.ipynb"))
 TIMEOUT_SECONDS = 300
 LOW_MINIMUM = {"JACKIOH_MIN_SAMPLE": "3"}
-INPUTS = ("JACKIOH_RECORDS", "JACKIOH_CATALOG", "JACKIOH_SWEEP", "JACKIOH_DUOS", "JACKIOH_GATE", "JACKIOH_REPO", "JACKIOH_PATCH", "JACKIOH_MIN_SAMPLE", "JACKIOH_SOURCE")
+INPUTS = ("JACKIOH_RECORDS", "JACKIOH_CATALOG", "JACKIOH_SWEEP", "JACKIOH_DUOS", "JACKIOH_GATE", "JACKIOH_JLARDS", "JACKIOH_REPO", "JACKIOH_PATCH", "JACKIOH_MIN_SAMPLE", "JACKIOH_SOURCE")
 
 
 def sweep_line(
@@ -1260,3 +1261,72 @@ def test_each_training_lane_has_its_own_color(monkeypatch, tmp_path):
     assert len(set(colors.values())) == 6
     assert colors["improve"] == "#2a78d6"
     assert colors["unban"] == "#eb6834"
+
+
+def test_the_sweep_notebook_renders_the_jlards_section_off_the_fixture(monkeypatch):
+    executed = run(NOTEBOOKS[2], monkeypatch)
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    assert "No game in these Jlards files" not in text
+    fixture = json.loads((ANALYSIS / "fixtures" / "jlards-small.json").read_text(encoding="utf-8"))
+    won, games = fixture["a"]["won"], fixture["gameRows"]
+    rate = won / len(games)
+    margin = 1.96 * math.sqrt(rate * (1.0 - rate) / len(games))
+    assert f"jlards-small.json: policy a wins {100.0 * rate:.1f}% ±{100.0 * margin:.1f} over {len(games)} games" in text
+    decided = [row for row in games if row["winner"] not in ("draw", "unfinished")]
+    a_wins = sum(row["winner"] == row["aSeat"] for row in decided)
+    drawn = sum(row["winner"] == "draw" for row in games)
+    assert f"{len(decided)} decided ({a_wins} policy-a wins, {len(decided) - a_wins} other-side wins), {drawn} drawn" in text
+    purchases = fixture["purchases"]
+    assert (
+        f"a side buys: draft {purchases['draft']:.1f}, prophet {purchases['prophet']:.1f}, "
+        f"resource {purchases['resource']:.1f}, valor {purchases['valor']:.1f}; "
+        f"it ends on {fixture['finalValor']:.1f} Valor"
+    ) in text
+    assert f"{fixture['faults']} fault(s)" in text
+    assert "bought_by" in text and "in_winners" in text and "alone" in text
+
+
+def test_the_sweep_notebook_says_so_when_the_jlards_files_hold_no_game(monkeypatch, tmp_path):
+    empty = tmp_path / "empty.json"
+    empty.write_text("", encoding="utf-8")
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_JLARDS": empty})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    assert "No game in these Jlards files" in text
+    assert "policy a wins" not in text
+
+
+def test_the_sweep_notebook_pairs_two_jlards_files(monkeypatch, tmp_path):
+    before = write_report(
+        tmp_path / "before.json",
+        jlards_report(
+            [
+                jlards_row(0, "jlards:0", "p1", "p1", "hero-death", 82),
+                jlards_row(1, "jlards:1", "p2", "p2", "hero-death", 64),
+                jlards_row(2, "jlards:2", "p1", "draw", "turn-cap", 60),
+                jlards_row(3, "jlards:3", "p1", "p1", "valor", 120),
+            ]
+        ),
+    )
+    after = write_report(
+        tmp_path / "after.json",
+        jlards_report(
+            [
+                jlards_row(0, "jlards:0", "p1", "p1", "hero-death", 82),
+                jlards_row(1, "jlards:1", "p2", "p1", "valor", 70),
+                jlards_row(2, "jlards:2", "p1", "unfinished", "unfinished", 12),
+            ]
+        ),
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_JLARDS": f"{before},{after}"})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    # Scores before 1, 1 and 0.5, after 1, 0 and 0: edges +0, -1 and -0.5, mean -0.500,
+    # half-width 0.566, 2 decided (1 control-only), 2 diverged.
+    assert (
+        "edge of after.json over before.json on 3 shared seeds: -0.500 (-1.000 to +0.066), "
+        "2 decided (0 candidate-only wins, 1 control-only wins), 2 diverged"
+    ) in text
+    assert "left out: 1 seed(s) only in before.json and 0 only in after.json" in text
+    assert "inconclusive: only 2 of 20 decided (R4319000)" in text

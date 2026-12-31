@@ -18,10 +18,6 @@ seed: string,
  */
 createdAt: number, game: GameState, 
 /**
- * §9.5: whether the match is ranked (a ranked one offers a bot's rematch and a double-or-nothing).
- */
-ranked: boolean, 
-/**
  * R641000: the match is a game of a Conquest series, which offers no rematch (R672).
  */
 seriesGame: boolean, finished: boolean, nextSeq: number, 

@@ -5,6 +5,6 @@
  */
 export type EmoteGate = { ok: boolean, retryAfterMs?: number, 
 /**
- * Milliseconds, a JS `number` (ts-rs would write an `i64` as `bigint`).
+ * A JS `number` (ts-rs would write an `i64` as `bigint`).
  */
 sentAt: Array<number>, };

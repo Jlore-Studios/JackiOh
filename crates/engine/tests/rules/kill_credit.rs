@@ -1,10 +1,10 @@
 //! A kill credited to another unit (R42, R412: `with_kill_credit`), as Classic+ #19.2 Jungle Loser credits
 //! Classic+ #19.5 Bot Loser; and `is_cast_on_draw` (R58), which Classic+ #26 Tommy Tempo reads.
 //!
-//! Pinned: under a credit a lethal hit on a paired victim names the paired unit R42's killer (event and
-//! kill triggers), the striker staying the source; the credit ends with the watched effect; an unpaired
-//! kill, or one without a transfer, is the striker's, the follow-up running for the dead victim's pair; a
-//! Death asking mid-attack loses nothing, and the pause survives JSON and replay. A cast-on-draw Cry reads
+//! Under a credit a lethal hit on a paired victim names the paired unit R42's killer (event and kill
+//! triggers), the striker staying the source; the credit ends with the watched effect; an unpaired kill, or
+//! one without a transfer, is the striker's, the follow-up running for the dead victim's pair; a Death asking
+//! mid-attack loses nothing, and the pause survives JSON and replay. A cast-on-draw Cry reads
 //! `is_cast_on_draw` true, from hand false.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};

@@ -1,6 +1,5 @@
-//! R8352000: a position, the recipe a `GameState` is built from without playing to it (§17.1). Puzzles build
-//! through `build_position`, which refuses a bad one with a reason; the testkit's scenarios through
-//! `build_with`, without the puzzle's bounds.
+//! R8352000: a position builds a `GameState` without playing to it (§17.1). `build_position` (puzzles)
+//! refuses a bad one with a reason; `build_with` (the testkit's scenarios) skips the puzzle's bounds.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -116,8 +115,8 @@ pub struct FieldEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub lane: Option<i32>,
-    /// §3.2 Stack, either row (B5 E21): buries the card already in its lane, which comes earlier in the list
-    /// (or shares its `lane`); the pile reads top-first, the list's reverse.
+    /// §3.2 Stack, either row (B5 E21): buries the card in its lane, listed earlier (or sharing its `lane`);
+    /// the pile reads top-first, the list's reverse.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub stack: Option<bool>,
@@ -148,27 +147,23 @@ pub struct FieldEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub slumber: Option<crate::state::Slumber>,
-    /// R8352000: a unit that entered this turn, so summoning sick (§4.1); omitted, it is ready.
+    /// R8352000: entered this turn, so summoning sick (§4.1); omitted, ready.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub sick: Option<bool>,
-    /// R8352000: a unit that has attacked this turn (its exertion spent); omitted, it has not.
+    /// R8352000: has attacked this turn (exertion spent); omitted, it has not.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attacked: Option<bool>,
-    /// `CardInstance.buffs`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub buffs: Option<AttackHealth>,
-    /// `CardInstance.granted_keywords`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Keyword>>", optional))]
     pub granted_keywords: Vec<Keyword>,
-    /// `CardInstance.granted_tags`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Tag>>", optional))]
     pub granted_tags: Vec<Tag>,
-    /// `CardInstance.memory`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "Record<string, unknown>"))]
     pub memory: Option<Box<IndexMap<String, Value>>>,
@@ -224,7 +219,7 @@ pub struct SideSetup {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub armor: Option<i32>,
-    /// R9983000: the lanes whose unit zone starts Locked (§3.2), a card standing in one or not.
+    /// R9983000: the lanes whose unit zone starts Locked (§3.2), occupied or not.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub locked_units: Option<Vec<i32>>,
@@ -371,8 +366,8 @@ fn stand_in_ids(_state: &GameState, _text: &str) -> Option<Vec<String>> {
     None
 }
 
-/// The defIds matching at the first resolution step that matches (`testkit::scenario`'s header). R9249053: a
-/// name means the card itself, never the Battlegrounds rewrite that shares it; its id names that one.
+/// The defIds of the first resolution step that matches (`testkit::scenario`'s header). R9249053: a name
+/// never means the Battlegrounds rewrite sharing it; that one's id does.
 pub(crate) fn def_ids_for(state: &GameState, text: &str) -> Vec<String> {
     if let Some(ids) = stand_in_ids(state, text) {
         return ids;
@@ -439,7 +434,7 @@ enum EntryRef<'a> {
     Fields(&'a DefRef),
 }
 
-/// One name from `def`/`defId`/a bare string; differing keys are a typo worth naming.
+/// `def`, `defId` or a bare string; differing keys are refused as a typo.
 fn ref_of(entry: EntryRef<'_>, label: &str) -> Result<String, String> {
     let fields = match entry {
         EntryRef::Name(name) => return Ok(name.to_string()),
@@ -520,7 +515,7 @@ fn normalize_placement(
         ));
     }
     // R3543000: a Flexible Unit may stand in the backrow; R10014000: a Flexible Field Spell may lie on a unit
-    // zone, which no other card but a Unit takes.
+    // zone, otherwise only for Units.
     let lies = def.type_ == CardType::FieldSpell && crate::layers::prints_flexible_itself(&def);
     if row == Row::Units && def.type_ != CardType::Unit && !lies {
         return Err(format!(
@@ -547,8 +542,8 @@ fn normalize_placement(
     })
 }
 
-/// §3.2 lanes for a row's `(lane, stack)` entries: named lanes kept, others leftmost free; `stack: true` may
-/// repeat a pinned `lane` or lands on the previous entry.
+/// §3.2: named lanes are kept, others leftmost free; `stack: true` may repeat a pinned `lane` or lands on the
+/// previous entry.
 fn assign_lanes(entries: &[(Option<i32>, bool)], size: i32, label: &str) -> Result<Vec<i32>, String> {
     let mut taken: Vec<i32> = Vec::new();
     for (at, &(lane, stack)) in entries.iter().enumerate() {
@@ -656,7 +651,7 @@ fn place_one(sink: &mut EngineSink<'_>, player: PlayerId, entry: &Placement) -> 
         card.memory.clone_from(memory.as_ref());
     }
     apply_cost_setup(&mut card, Some(&entry.entry.cost));
-    // R3546000, R5865215: a GIGA or a wide Unit is placed at its size, as `place_with` does.
+    // R3546000, R5865215: a GIGA or wide Unit is placed at its size.
     let size = crate::giga::entry_size(&*sink.state, &card, row);
     card.giga = size.is_giga().then_some(true);
     card.wide = size.is_wide().then_some(true);
@@ -671,7 +666,7 @@ fn place_one(sink: &mut EngineSink<'_>, player: PlayerId, entry: &Placement) -> 
             None
         },
     };
-    // R1081000, R3543000: a Flexible Unit stands in the backrow, as if played there.
+    // R1081000, R3543000: a Flexible Unit stands in the backrow.
     let stands = row == Row::Backrow && crate::layers::is_flexible(&*sink.state, &card);
     let lies = row == Row::Units && crate::layers::is_flexible_field_spell(&*sink.state, &card);
     let placed = if stands {
@@ -856,8 +851,8 @@ fn place_side(sink: &mut EngineSink<'_>, player: PlayerId, setup: &SideSetup) ->
     Ok(())
 }
 
-/// R8352000: `position` built, bounds unchecked. p1 then p2, hand → field → backrow → library → graveyard →
-/// exile: ids depend on the position alone.
+/// R8352000: bounds unchecked. p1 then p2, hand → field → backrow → library → graveyard → exile: ids depend
+/// on the position alone.
 pub(crate) fn build_with(position: &GamePosition, extras: &BuildExtras) -> Result<GameState, String> {
     let deck = filler_deck()?;
     let mut state = create_game(&CreateGameOptions {

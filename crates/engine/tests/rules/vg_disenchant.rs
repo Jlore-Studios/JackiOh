@@ -1,5 +1,5 @@
-//! Disenchant (R7760020, R7760021) on `vg-dis-` fixtures: a free main-phase action dragging a card with
-//! Disenchant from hand to its owner's graveyard, where it stays; no play, cast or discard.
+//! Disenchant (R7760020, R7760021) on `vg-dis-` fixtures: a free main-phase action moving a card with
+//! Disenchant from hand to its owner's graveyard; no play, cast or discard.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -9,11 +9,11 @@ use crate::rules::fixtures::harness::{both, setup_catalog};
 
 /// (2) Spell, Disenchant; When Disenchanted: `DUST_HIT` to the enemy hero.
 const DUST: &str = "vg-dis-dust";
-/// (1) Spell, Disenchant, Cast on Discard: `ECHO_HIT` to the enemy hero as it resolves.
+/// (1) Spell, Disenchant, Cast on Discard: `ECHO_HIT` to the enemy hero.
 const ECHO: &str = "vg-dis-echo";
 /// (1) Spell with no text.
 const PLAIN: &str = "vg-dis-plain";
-/// (1) Field Spell: its controller's hand cards have Disenchant; when they Disenchant a card, `BUTTON_HIT` to
+/// (1) Field Spell: its controller's hand cards have Disenchant; each they Disenchant deals `BUTTON_HIT` to
 /// the enemy hero.
 const BUTTON: &str = "vg-dis-button";
 /// (1) 1/1 Unit token with Disenchant.
@@ -133,7 +133,7 @@ fn register() {
     register_scripts(merged);
 }
 
-/// p1's main phase with `MANA` mana, holding `hand` with `backrow` behind it; p2 holding a Plain.
+/// p1's main phase with `MANA` mana; p2 holds a Plain.
 fn board(hand: Value, backrow: Value) -> Scenario {
     register();
     let mut s = scenario(json!({
@@ -186,7 +186,7 @@ fn own_hand_view(s: &Scenario, id: &str) -> CardView {
         .unwrap_or_else(|| panic!("{id} in the viewer's hand"))
 }
 
-/// R7760020: listed, free, and the card stays in the graveyard, its own "When Disenchanted" answering.
+/// R7760020: listed, free, its own "When Disenchanted" answering.
 #[test]
 fn r7760020_a_disenchant_is_free_and_leaves_the_card_in_the_graveyard_for_its_effect() {
     let mut s = board(json!([DUST, PLAIN]), json!([]));
@@ -205,7 +205,7 @@ fn r7760020_a_disenchant_is_free_and_leaves_the_card_in_the_graveyard_for_its_ef
     assert_eq!(s.state().players[P1].turn_log.cards_played, 0, "no play");
 }
 
-/// R7760020: only the owner's own card with Disenchant, in their own main phase.
+/// R7760020: only the owner's own card, in their own main phase.
 #[test]
 fn r7760020_only_a_card_with_disenchant_on_its_owners_turn() {
     let mut s = board(json!([DUST, PLAIN]), json!([]));
@@ -244,7 +244,7 @@ fn r7760020_any_number_a_turn() {
     assert_eq!(hero_health(&s, P2), health - 2 * DUST_HIT);
 }
 
-/// R7760020: a hand aura lends Disenchant, and "When you Disenchant a card" answers any of its controller's.
+/// R7760020: "When you Disenchant a card" answers any of its controller's.
 #[test]
 fn r7760020_a_hand_aura_lends_it_and_a_watcher_answers() {
     let mut s = board(json!([PLAIN]), json!([{ "def": BUTTON, "faceUp": true }]));
@@ -256,7 +256,7 @@ fn r7760020_a_hand_aura_lends_it_and_a_watcher_answers() {
     assert_eq!(hero_health(&s, P2), health - BUTTON_HIT);
 }
 
-/// R7760021: no discard, so Cast on Discard does not cast it; no cast or play either.
+/// R7760021: no discard, so Cast on Discard does not cast it.
 #[test]
 fn r7760021_a_disenchant_is_no_discard_play_or_cast() {
     let mut s = board(json!([ECHO]), json!([]));
@@ -269,7 +269,7 @@ fn r7760021_a_disenchant_is_no_discard_play_or_cast() {
     assert_eq!(in_graveyard(&s, P1, ECHO), 1);
 }
 
-/// R7760021: a discard of a card with Disenchant is a discard, not a Disenchant.
+/// R7760021: discarding a card with Disenchant is no Disenchant.
 #[test]
 fn r7760021_a_discarded_card_with_disenchant_is_not_disenchanted() {
     let mut s = board(json!([DUMP, DUST]), json!([]));
@@ -281,7 +281,7 @@ fn r7760021_a_discarded_card_with_disenchant_is_not_disenchanted() {
     assert_eq!(hero_health(&s, P2), health, "When Disenchanted did not run");
 }
 
-/// R7760021: a unit token would cease instead of staying in the graveyard (R11), so it is refused.
+/// R7760021: a unit token would cease, not stay in the graveyard (R11).
 #[test]
 fn r7760021_a_unit_token_is_refused() {
     let mut s = board(json!([SPRITE]), json!([]));
@@ -297,7 +297,7 @@ fn r7760021_a_unit_token_is_refused() {
     );
 }
 
-/// R7760020, §10.8: the own hand card's view says it has Disenchant, with no reason while it may go.
+/// R7760020, §10.8: the own hand card's view says so, with no reason while it may go.
 #[test]
 fn r7760020_the_view_marks_an_own_card_with_disenchant() {
     let s = board(json!([DUST, PLAIN]), json!([]));

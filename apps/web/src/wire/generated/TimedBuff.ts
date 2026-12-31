@@ -3,11 +3,11 @@ import type { Keyword } from "./Keyword";
 import type { PlayerId } from "./PlayerId";
 
 /**
- * R5237001 (FvH #7, #8): "+N Attack and <keywords>" for one or two turns, held while `player` has started
- * fewer than `until_turns_started` turns.
+ * R5237001 (FvH #7, #8): "+N Attack and <keywords>" for one or two turns, while `player` has started fewer
+ * than `until_turns_started`.
  */
 export type TimedBuff = { player: PlayerId, untilTurnsStarted: number, attack: number, keywords?: Array<Keyword>, 
 /**
- * R9663032: it holds through that turn of `player`'s as well, to its end.
+ * R9663032: holds through that turn of `player`'s too, to its end.
  */
 through?: true, };

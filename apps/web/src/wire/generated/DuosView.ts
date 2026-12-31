@@ -21,7 +21,7 @@ teammate: PlayerView, team: DuosTeamView, enemy: DuosTeamView,
  */
 round: number, 
 /**
- * Each duel's round seat (B4, R1168001), public; whether it ended is in `team.ended`.
+ * Each duel's round seat (B4, R1168001), public.
  */
 roundSeats: Array<DuosSeat>, 
 /**

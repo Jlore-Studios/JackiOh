@@ -1,9 +1,9 @@
-//! Plague Counters as verbs (§6.3; docs/classic-sets.md B5 E19; R471), the counter itself `crate::plague`'s.
+//! Plague Counter verbs (§6.3; docs/classic-sets.md B5 E19; R471); the counter is `crate::plague`'s.
 //!
-//! PROMPTS (SURFACE §6.6; R113, R122, R689): `place_plague_tokens` opens one `target` prompt,
+//! PROMPTS (SURFACE §6.6; R113, R122, R689): `place_plague_tokens` opens one `target` prompt;
 //! `answer_placement` places and drains. The check waits for the whole effect (R59): #42's shrunk unit dies
 //! after the last placement. An unasked placement (R452; a Mayor, R1200) draws from the prompt's options
-//! (R450; R4353002), Mayor Lucky rerolling (R1201), seen by I22 (#4540).
+//! (R450; R4353002), Mayor Lucky rerolling (R1201), checked by I22 (#4540).
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -21,7 +21,7 @@ use crate::wire::{PlayerId, PromptKind, Selection, ZoneName};
 use crate::work::{begin_work_cascade, drain_work};
 use crate::zones::is_buried;
 
-/// `{ of: "self" }`, from JSON so this file names no `TargetSpec` variant.
+/// From JSON, so this file names no `TargetSpec` variant.
 fn self_spec() -> TargetSpec {
     json_as(json!({ "of": "self" }))
 }
@@ -34,7 +34,7 @@ fn on_field(state: &GameState, card: Option<&CardInstance>) -> bool {
     }
 }
 
-/// `placePlague`'s arguments: the target defaults to the running card.
+/// The target defaults to the running card.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -58,7 +58,6 @@ pub fn place_plague(args: PlacePlagueArgs) -> Effect {
     })
 }
 
-/// `placePlagueEach`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -67,10 +66,10 @@ pub struct PlacePlagueEachArgs {
     pub amount: i32,
 }
 
-/// One placement on each card of a scope, in R68's order (Classic #63: face-down backrow cards too).
+/// One placement on each card in scope, in R68's order (Classic #63: face-down backrow cards too).
 pub fn place_plague_each(args: PlacePlagueEachArgs) -> Effect {
     Effect::new("placePlagueEach", move |ctx| {
-        // MD-B1, R940: harmful, passing an immune card in a tribal scope.
+        // MD-B1, R940: harmful, so a tribal scope passes an immune card.
         let cards: Vec<CardInstance> = cards_in_scope_aimed(ctx, &args.scope, crate::wire::TargetAim::Harm)
             .into_iter()
             .collect();
@@ -80,7 +79,7 @@ pub fn place_plague_each(args: PlacePlagueEachArgs) -> Effect {
     })
 }
 
-/// `placePlagueRandom`'s arguments: the scope defaults to every unit on both sides.
+/// The scope defaults to every unit on both sides.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -122,7 +121,7 @@ pub fn place_plague_random(args: PlacePlagueRandomArgs) -> Effect {
     })
 }
 
-/// `consumePlague`'s arguments: the target defaults to the running card, the amount to 1.
+/// The target defaults to the running card, the amount to 1.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -156,7 +155,6 @@ struct PlacementData {
     count: i32,
 }
 
-/// A JSON number as an integer.
 fn number_of(value: Option<&Value>) -> Option<i32> {
     let value = value?;
     if let Some(n) = value.as_i64() {
@@ -176,7 +174,7 @@ fn label_of(state: &GameState, card: &CardInstance) -> String {
     def_of(Some(state), &card.def_id).name.clone()
 }
 
-/// R3554003: whether the placement's source (the resume's card) reaches `card` across the slash.
+/// R3554003: whether the source (the resume's card) reaches `card` across the slash.
 fn source_reaches(state: &GameState, resume: &Resume, card: &CardInstance) -> bool {
     let source = resume
         .instance_id
@@ -231,12 +229,12 @@ fn ask_placement(sink: &mut EngineSink<'_>, player: PlayerId, resume: Resume, fr
         owner: None,
         resume,
     };
-    // B5 E12, R452: a random cast asks nobody: all on one random permanent (R60); `open_prompt` would ask.
+    // B5 E12, R452: a random cast asks nobody (`open_prompt` would): all on one random permanent (R60).
     let mode = cast_mode_for_prompt(sink.state, player, args.resume.instance_id.as_deref());
     // R1200: a Mayor draws it at random too.
     let random = mode.is_some_and(|mode| mode.random) || crate::random_targets::targets_random(sink.state);
     if random {
-        // R450, R452, R4353002: drawn from the prompt's options, never an Evasive card for a Spell.
+        // R450, R452, R4353002: from the prompt's options, never an Evasive card for a Spell.
         let legal: IndexSet<String> = crate::targeting_point::targetable_options(sink.state, &args)
             .into_iter()
             .filter_map(|option| match option.selection {
@@ -330,7 +328,7 @@ fn ask_placement(sink: &mut EngineSink<'_>, player: PlayerId, resume: Resume, fr
     asked.is_some()
 }
 
-/// `placePlagueTokens`'s arguments: `amount` (each placement's tokens) defaults to 1.
+/// `amount` (each placement's tokens) defaults to 1.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

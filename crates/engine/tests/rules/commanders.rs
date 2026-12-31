@@ -1,7 +1,7 @@
 //! The Commanders' engine pieces (Infinite Assault #217–#240, R4594001, R4594002, R4594004, R4594005,
 //! R4594009, R4594014): the face-down destroy guard, the "this turn" lends, the Reborn-return read, the
-//! recursion log's Units played and deaths, Zero-Day's scoped random Spell targets. Each runs under
-//! `run_effect`; the guard and history need a real settle, the Spell-target read a real listing.
+//! recursion log's Units played and deaths, Zero-Day's random Spell targets. Each runs under `run_effect`,
+//! but the guard and history need a real settle, the Spell-target read a real listing.
 
 use jackioh_engine::effects::{
     destroy, give_units_attack, give_units_attack_this_turn, give_units_keyword_this_turn,
@@ -16,7 +16,7 @@ use jackioh_engine::{make_context, record_play};
 use crate::rules::fixtures::damage_combat::{bolt, gambit, grunt, playing, reborn_veteran};
 use crate::rules::fixtures::harness::{by, in_hand, live, new_game, put_at, run_effect, slot, with_sink};
 
-/// A Unit whose static flags guard its controller's face-down cards (Infinite Assault #218).
+/// A Unit whose flags guard its controller's face-down cards (Infinite Assault #218).
 fn guard_def() -> CardDef {
     json_as(json!({
         "id": "hx-guard",
@@ -209,7 +209,7 @@ fn r4594005_deaths_are_logged_by_controller() {
     );
 }
 
-/// `state` keeping the recursion log, as an Infinite Assault card makes it (R4589000; R4594005, R4594009).
+/// `state` with the recursion log an Infinite Assault card starts (R4589000; R4594005, R4594009).
 fn assault(mut state: GameState) -> GameState {
     state.players.p1.recursion = Some(RecursionLog::default());
     state
@@ -222,7 +222,6 @@ fn hold(state: &mut GameState, player: PlayerId, def_id: &str) -> CardInstance {
         .expect("no card")
 }
 
-/// `body` with `playerId` and a nonce, reduced; panics if refused.
 fn reduce_ok(state: &GameState, player_id: PlayerId, body: Value) -> ReduceResult {
     let mut action = body;
     action["playerId"] = json!(player_id);

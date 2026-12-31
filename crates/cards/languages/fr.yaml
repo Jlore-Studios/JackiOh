@@ -9097,8 +9097,8 @@ cards:
   vainglorious-191:
     from: "ce144cf9-f205c46a"
     name: "Cristal Vain"
-    base: "Ne peut pas attaquer\nCri de guerre : infuse à cette carte aucun, 40% ou la totalité des PV de ton héros.\nRâle d'agonie : ton héros perd autant de PV.\nAucun : 3/8. Son Activation lance Cascade de Rupture ou Missiles Halcyon.\n40% : 5/16, Immunité aux sorts. Son Activation lance les deux.\nTotalité : 7/18, Immunité aux sorts. Son Activation lance les deux, deux fois par tour.\nActivation : lance les Sorts de son infusion."
-    radiant: "Ne peut pas attaquer\nCri de guerre : infuse à cette carte aucun, 40% ou la totalité des PV de ton héros.\nRâle d'agonie : ton héros perd autant de PV.\nAucun : 6/16. Son Activation lance Cascade de Rupture Radieux ou Missiles Halcyon Radieux.\n40% : 10/32, Immunité aux sorts. Son Activation lance les deux, Radieux.\nTotalité : 14/36, Immunité aux sorts. Son Activation lance les deux, Radieux, deux fois par tour.\nActivation : lance les Sorts de son infusion."
+    base: "Ne peut pas attaquer\nCri de guerre : infuse à cette carte aucun, 40% ou la totalité des PV de ton héros.\nRâle d'agonie : ton héros perd autant de PV.\nAucun : 3/8. Son Activation lance Cascade de Rupture ou Missiles Halcyon.\n40% : 5/16, Immunité aux sorts. Son Activation lance les deux.\nTout : 7/18, Immunité aux sorts. Son Activation lance les deux, deux fois par tour.\nActivation : lance les Sorts de son infusion."
+    radiant: "Ne peut pas attaquer\nCri de guerre : infuse à cette carte aucun, 40% ou la totalité des PV de ton héros.\nRâle d'agonie : ton héros perd autant de PV.\nAucun : 6/16. Son Activation lance Cascade de Rupture Radieux ou Missiles Halcyon Radieux.\n40% : 10/32, Immunité aux sorts. Son Activation lance les deux, Radieux.\nTout : 14/36, Immunité aux sorts. Son Activation lance les deux, Radieux, deux fois par tour.\nActivation : lance les Sorts de son infusion."
     previews:
       "that much Health": "autant de PV"
   vainglorious-191-1:
