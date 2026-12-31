@@ -15961,6 +15961,13 @@
     "10541": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T10:37:52Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Single-crate server change (one exists-query, one call site, one store test): none of the hard lines holds \u2014 no engine rules, no AI, no cross-crate design, no migration, far under ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
