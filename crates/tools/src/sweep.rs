@@ -50,9 +50,9 @@ use serde_json::Value;
 
 use jackioh_ai::{
     ACTIVATION_LINE_WAIVED, AI_GATE_BUDGET, AI_SWEEP, SHADOW_BAN, SHADOW_UNBANNED, SHADOW_WATCH,
-    SlowDecision, SweepFace, SweepFirstFailure, SweepFlag, SweepOptions, SweepPass2, SweepResult, SweepStats,
-    ThrownError, ai_generation, at_risk_ids, ban_flags, face_flags, pass2_keep_out, pass2_stats,
-    retimed_over_limit, sweep_at_risk, sweep_card, sweep_flags, sweep_verdict,
+    SlowDecision, SweepFace, SweepFirstFailure, SweepFirstSlow, SweepFlag, SweepOptions, SweepPass2,
+    SweepResult, SweepStats, ThrownError, ai_generation, at_risk_ids, ban_flags, face_flags, pass2_keep_out,
+    pass2_stats, retimed_over_limit, sweep_at_risk, sweep_card, sweep_flags, sweep_verdict,
 };
 use jackioh_engine::catalog::{CatalogQueryArgs, query};
 use jackioh_engine::testkit::preview_every_set;
@@ -95,6 +95,9 @@ const PASS_2_NOTE: &str = "A card marked `not judged` was dealt only as filler: 
 
 /// The report's section naming each error or timeout flag's first failing game.
 const FIRST_FAILURES_HEADING: &str = "## First failing games (the game and error behind each error or timeout flag: for replay, read by no flag or ban)";
+
+/// What comes before the first re-timed decision's seed in that section; `read_report` finds it by this.
+const FIRST_SLOW_PREFIX: &str = "first re-timed at ";
 
 /// The line that opens `shadow_ban.rs`'s header block, the part of it `--write` owns.
 const HEADER_BEGIN: &str =
@@ -246,9 +249,25 @@ fn first_error_note(error: Option<&ThrownError>) -> String {
     })
 }
 
+/// `, first re-timed at <seed> turn <n>, decision <m>`, or nothing when no decision was still slow re-timed.
+fn first_slow_note(slow: Option<&SweepFirstSlow>) -> String {
+    slow.map_or_else(String::new, |slow| {
+        format!(
+            ", {FIRST_SLOW_PREFIX}{} turn {}, decision {}",
+            slow.seed, slow.turn, slow.decision
+        )
+    })
+}
+
 /// One entry of the first-failing-games section: the error or timeout flags `stats` raises and the game
-/// behind them, or nothing when it raises neither.
-fn failure_line(stats: &SweepStats, tier: &str, pass: u8, failure: &SweepFirstFailure) -> Option<String> {
+/// behind them, or nothing when it raises neither. The error's free text comes last.
+fn failure_line(
+    stats: &SweepStats,
+    tier: &str,
+    pass: u8,
+    failure: &SweepFirstFailure,
+    slow: Option<&SweepFirstSlow>,
+) -> Option<String> {
     let flags: Vec<SweepFlag> = sweep_flags(stats)
         .into_iter()
         .filter(|flag| matches!(flag, SweepFlag::Error | SweepFlag::Timeout))
@@ -257,12 +276,13 @@ fn failure_line(stats: &SweepStats, tier: &str, pass: u8, failure: &SweepFirstFa
         return None;
     }
     Some(format!(
-        "- {}: {} {} at {tier}, {} face, pass {pass}: first failing game {}{}",
+        "- {}: {} {} at {tier}, {} face, pass {pass}: first failing game {}{}{}",
         flag_names(&flags),
         stats.def_id,
         name_of(&stats.def_id),
         stats.face.as_str(),
         failure.seed,
+        first_slow_note(slow),
         first_error_note(failure.error.as_ref())
     ))
 }
@@ -271,11 +291,23 @@ fn failure_line(stats: &SweepStats, tier: &str, pass: u8, failure: &SweepFirstFa
 fn first_failure_lines(first: &[SweepResult], second: &[SweepPass2]) -> Vec<String> {
     let pass1 = first.iter().filter_map(|result| {
         let failure = result.first_failure.as_ref()?;
-        failure_line(&result.stats, result.tier.as_str(), 1, failure)
+        failure_line(
+            &result.stats,
+            result.tier.as_str(),
+            1,
+            failure,
+            result.first_slow.as_ref(),
+        )
     });
     let pass2 = second.iter().filter_map(|result| {
         let failure = result.first_failure.as_ref()?;
-        failure_line(result.cards.first()?, result.tier.as_str(), 2, failure)
+        failure_line(
+            result.cards.first()?,
+            result.tier.as_str(),
+            2,
+            failure,
+            result.first_slow.as_ref(),
+        )
     });
     pass1.chain(pass2).collect()
 }
@@ -1593,7 +1625,7 @@ pub(crate) struct ReportInputs {
     pub(crate) at_risk: Vec<String>,
     /// The Pass 1 flags table's ids flagged `error` or `timeout`.
     pub(crate) pass1_bugs: Vec<String>,
-    /// The seeds the report names: first failing games and suspects' games.
+    /// The seeds the report names: first failing games, first re-timed games and suspects' games.
     named: Vec<String>,
     pub(crate) tree: Option<String>,
 }
@@ -1709,6 +1741,11 @@ pub(crate) fn read_report(text: &str) -> Result<ReportInputs> {
     for line in section(text, "First failing games").unwrap_or_default() {
         if let Some((_, rest)) = line.split_once("first failing game ") {
             named.push(seed_token(rest).to_string());
+            // Never read from the error text, which comes after it.
+            let located = rest.split(", first error ").next().unwrap_or(rest);
+            if let Some((_, slow)) = located.split_once(FIRST_SLOW_PREFIX) {
+                named.push(seed_token(slow).to_string());
+            }
         }
     }
     for line in text.lines().filter(|line| line.starts_with(SUSPECT_PREFIX)) {
@@ -1814,7 +1851,7 @@ fn resolve_replay_seed(text: &str, inputs: &ReportInputs, pool: &[String]) -> Re
     let seed = parse_replay_seed(text)?;
     if !inputs.named.contains(&seed.text) {
         bail!(
-            "replay seed '{text}': the report does not name that game (its first failing games and suspects)"
+            "replay seed '{text}': the report does not name that game (its first failing and re-timed games and suspects)"
         );
     }
     if !pool.contains(&seed.id) {
@@ -2064,6 +2101,7 @@ mod tests {
             flags: Vec::new(),
             unswept: false,
             first_failure: None,
+            first_slow: None,
         };
         let pass2 = SweepPass2 {
             forced: "core-011".to_string(),
@@ -2072,6 +2110,7 @@ mod tests {
             cards: vec![stats],
             suspects: Vec::new(),
             first_failure: None,
+            first_slow: None,
         };
         let pass1_value = serde_json::to_value(&pass1).unwrap();
         let pass2_value = serde_json::to_value(&pass2).unwrap();
@@ -2502,6 +2541,11 @@ mod tests {
                     message: "search panic: oops".to_string(),
                 }),
             });
+            second[0].first_slow = Some(SweepFirstSlow {
+                seed: "sweep2:hard:core-011:7".to_string(),
+                turn: 12,
+                decision: 31,
+            });
         }
         (pass1_lines(&lines).unwrap(), second)
     }
@@ -2529,7 +2573,7 @@ mod tests {
                     name_of("core-012")
                 ),
                 format!(
-                    "- error: core-011 {} at hard, base face, pass 2: first failing game sweep2:hard:core-011:19, first error p1: search panic: oops",
+                    "- error: core-011 {} at hard, base face, pass 2: first failing game sweep2:hard:core-011:19, first re-timed at sweep2:hard:core-011:7 turn 12, decision 31, first error p1: search panic: oops",
                     name_of("core-011")
                 ),
             ],
@@ -2542,6 +2586,32 @@ mod tests {
         };
         assert!(at("## Suspects") < at(FIRST_FAILURES_HEADING));
         assert!(at(FIRST_FAILURES_HEADING) < at("## Unswept"));
+    }
+
+    #[test]
+    fn the_report_names_the_first_re_timed_decision_and_replay_accepts_its_game() {
+        jackioh_cards::register_all();
+        let (first, mut second) = failing_lines(true);
+        // An error's free text names no game, whatever it says.
+        if let Some(error) = second[0].first_failure.as_mut().and_then(|f| f.error.as_mut()) {
+            error.message = "boom first re-timed at sweep2:hard:core-011:9 turn 1".to_string();
+        }
+        let printed = report(&first, &second, None, FIXTURE_DATE);
+        assert!(
+            printed.contains(
+                "pass 2: first failing game sweep2:hard:core-011:19, first re-timed at sweep2:hard:core-011:7 turn 12, decision 31, first error p1: boom first"
+            ),
+            "{printed}"
+        );
+        let inputs = read_report(&printed).unwrap();
+        let pool = vec!["core-011".to_string()];
+        for seed in ["sweep2:hard:core-011:19", "sweep2:hard:core-011:7"] {
+            assert!(inputs.named.contains(&seed.to_string()), "{:?}", inputs.named);
+            assert_eq!(resolve_replay_seed(seed, &inputs, &pool).unwrap().text, seed);
+        }
+        second[0].first_slow = None;
+        let inputs = read_report(&report(&first, &second, None, FIXTURE_DATE)).unwrap();
+        assert!(resolve_replay_seed("sweep2:hard:core-011:9", &inputs, &pool).is_err());
     }
 
     #[test]
@@ -3691,6 +3761,7 @@ mod tests {
                 .unwrap(),
             unswept: false,
             first_failure: None,
+            first_slow: None,
         }
     }
 
