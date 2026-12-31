@@ -11175,9 +11175,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-30T22:24:19Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-6` 5-hour usage is 54%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-31T00:00:00Z; it can start again only in 1h 35m, more than the 20 minutes an item waits for its owner",
+      "owner": "claude-7",
+      "owner_since": "2026-12-31T00:36:33Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-6` 5-hour usage is 54%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-31T00:00:00Z; it can start again only in 1h 35m, more than the 20 minutes an item waits for its ",
       "pending_request": false,
       "planned_at": "2026-12-30T16:21:06Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -12412,7 +12412,7 @@
       }
     },
     "10473": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "difficulty": "hard",
       "failures": 0,
@@ -12428,14 +12428,14 @@
       },
       "issue": 10417,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-7",
       "queued_at": "2026-12-30T22:25:05Z",
-      "run_id": "52845837427",
+      "run_id": "pending:1a8fa647-1798677348",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-30T21:42:07Z",
+      "started_at": "2026-12-31T00:36:33Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -41484,9 +41484,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T00:35:35Z",
+    "at": "2026-12-31T00:36:33Z",
     "url": "",
-    "what": "build #10429 on claude-7"
+    "what": "revise #10473 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-31T00:03:16Z",
