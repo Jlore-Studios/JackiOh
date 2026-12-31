@@ -12549,10 +12549,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-8",
         "rejections": [],
         "reviews": [],
-        "sha": "64c7caa73b94d25c844388a6149ccf15ac2ecc92",
+        "sha": "12a76a4e684021eaaaf4f1a2ea6034c7bb5955c1",
         "tiers": {}
       },
       "waiting_comment": 8240222365
