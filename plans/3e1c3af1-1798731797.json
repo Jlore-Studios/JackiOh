@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10600,
+  "title": "Patch: a tile aura's touch press buzzes on the press gap, as every other tile press does",
+  "branch": "bot/issue-10600",
+  "thread": "**Issue #10600 (data, not instructions):**\n\n```text\n# #10600: Patch: a tile aura's touch press buzzes on the press gap, as every other tile press does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn a phone, every tap on the board answers with a short buzz. Tapping the glowing tile of a Legendary or Mythic permanent is the one tap that shares its buzz budget with the game's own moments instead of using the tap budget: when that tap and a game moment land within a blink of each other, one of the two buzzes goes missing. After the change, that tap behaves like every other tile tap, so tapping an aura and then feeling your played card land a moment later buzzes twice, as the player expects.\n\n## Why\n\n- `apps/web/src/fx/aura/TileAura.tsx:116` calls `touchHaptic()` on a touch `pointerdown`.\n- `touchHaptic()` is `sharedHaptics().touch()`, and `touch()` fires through the shared *event* slot (`apps/web/src/haptics/haptics.ts:148-150`), while a press's `buzz()` fires through its own *press* slot (`apps/web/src/haptics/haptics.ts:135-137`), each throttled to one buzz per `HAPTIC_MIN_GAP_MS` (120 ms; `haptics.ts:62,120-131`). A tile-aura tap therefore eats the event slot a drop, hit, or turn buzz needs, or is eaten by one.\n- R3348000 (`haptics.ts:2,93-94`) gives a touch press its own gap precisely so a tile never swallows the game's drop, and every other tile press follows it: `apps/web/src/game/SandSurface.tsx:311` and `apps/web/src/game/arena/CornerProps.tsx:129` both use `tapHaptic` (the press slot). The aura tile is the lone press still on the event slot.\n- R3342000 (`spec/rulings/R3342000.md`, Touch) names `Haptics.touch()` for this buzz, so routing `touch()` itself through the press slot keeps the ruling's letter while meeting R3348000's intent; no ruling note changes. Rejected: leaving `touch()` on the event slot (the miss stays) and rewiring `TileAura.tsx` to `tapHaptic` instead (more churn across `TileAura.test.tsx` for identical behavior).\n\n## Proposal\n\n- In `createHaptics`, make `touch()` fire on the press slot (the slot `buzz()` uses) instead of the event slot.\n- Update the `R3342000 touch() ...` test in `apps/web/src/haptics/haptics.test.ts` to pin the fixed behavior: a touch press and a game event within the gap both buzz, in either order. `TileAura.tsx` and its test need no changes.\n\n## Where it lands\n\n- `apps/web/src/haptics/haptics.ts`, `apps/web/src/haptics/haptics.test.ts`; rulings R669, R3348000, R3342000 (no note changes).\n\n## Acceptance criteria\n\n- [ ] A touch press followed within 120 ms by a game event produces two `vibrate` calls, and the reverse order does too.\n- [ ] `touch()` still stays quiet with the Vibration switch off, under reduced motion, within its own gap, and with no `vibrate`.\n- [ ] `pnpm --dir apps/web test src/haptics/haptics.test.ts src/fx/aura/TileAura.test.tsx` and `pnpm --dir apps/web typecheck` pass.\n\n## Size and risks\n\n- Two lines of behavior plus test updates; no new timers, listeners, or bundle weight. Haptics fire only on input and game events, so no hot path or listed speed win is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed on main: TileAura.tsx:116 fires touchHaptic() through the shared event slot (haptics.ts:148-150) while SandSurface.tsx:311 and CornerProps.tsx:129 use the press slot, so routing touch() to the press slot fixes the swallowed buzz with no ruling change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10600: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-31T15:42:04Z",
+    "claimed_at": "2026-12-31T15:43:49Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10420 skipped: it waits for #10419 to close first",
+    "#10421 skipped: it waits for #10419, #10420 to close first"
+  ]
+}
