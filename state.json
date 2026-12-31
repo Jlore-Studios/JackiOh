@@ -16546,7 +16546,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          10551,
           10418,
           10423
         ],
@@ -16556,8 +16555,6 @@
         ],
         "ends": "2026-12-31T13:05:14Z",
         "paths": [
-          "crates/server/src/battlegrounds/lobby.rs",
-          "crates/server/tests/api/battlegrounds_lobbies.rs",
           "crates/server/README.md",
           "docs/implicit-states.md"
         ],
