@@ -17229,6 +17229,13 @@
     "10567": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T14:31:38Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "analysis-only loader plus notebook section and fixture: no engine rules, no AI decisions, no cross-crate design, no migration, far under 40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
