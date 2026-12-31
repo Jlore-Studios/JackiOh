@@ -7798,8 +7798,12 @@ impl InvariantMonitor {
                 } => {
                     // R383: entering the unit row is an entry, bar a carried Unit (C+ #33) or an unfired
                     // Animated card at its turn start (R1062, R1126); a set Unit's reveal is one (R4237000).
+                    // The turn's own stage animates a Trap that fired earlier in that start: no entry (R1062).
+                    let staged = log
+                        .span_at(index)
+                        .is_some_and(|span| log.spans[span].by == SpanBy::Game(GameStep::Turn));
                     if *carried != Some(true)
-                        && (self.fired.contains(instance_id)
+                        && ((self.fired.contains(instance_id) && !staged)
                             || !self.on_its_side_before_this_turn(
                                 instance_id,
                                 *player,
