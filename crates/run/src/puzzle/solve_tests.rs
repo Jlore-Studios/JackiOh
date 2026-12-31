@@ -2,7 +2,9 @@
 //! answer, and its keys over hand-changed states.
 
 use super::*;
-use crate::config::{SOLVER_LANE_KEYWORDS, SOLVER_NODES_EASY, SOLVER_ORDER_SAMPLES, SOLVER_SOLUTION_CAP};
+use crate::config::{
+    SOLVER_LANE_KEYWORDS, SOLVER_LANE_WORDS, SOLVER_NODES_EASY, SOLVER_ORDER_SAMPLES, SOLVER_SOLUTION_CAP,
+};
 use jackioh_engine::catalog::catalog_version;
 use jackioh_engine::puzzle::{PuzzleStop, build_puzzle_game};
 use jackioh_engine::reduce::{legal_actions, reduce};
@@ -729,6 +731,51 @@ fn solver_lane_keywords_match_the_spec_row() {
         rowed, expected,
         "the row and the restated list name the same keywords"
     );
+}
+
+/// R8353001: the solver's lane-aware word list is held to its §17.4 row. The
+/// constant, the restated list here and the row name the same set, so adding, removing or renaming a word
+/// on one side without the others fails the build. Order is not behavior (`solve.rs` matches whole
+/// lowercased words with `contains`), so a reorder alone stays green; whole strings are compared, and
+/// `neighbo` stays a substring stem on purpose (neighbor/neighbour spellings).
+#[test]
+fn solver_lane_words_match_the_spec_row() {
+    /// The `SOLVER_LANE_WORDS` row restated, in the constant's order: a code change that is not a spec
+    /// change fails here.
+    const EXPECTED: [&str; 11] = [
+        "lane", "adjacent", "neighbo", "beside", "left", "right", "opposite", "across", "middle", "random",
+        "zone",
+    ];
+    /// SPEC §17.4 read at compile time (`include_str!`: CLAUDE.md rule 4).
+    const NOTE: &str = include_str!("../../../../spec/17-puzzles.md");
+    let held: BTreeSet<&str> = EXPECTED.into_iter().collect();
+    let constant: BTreeSet<&str> = SOLVER_LANE_WORDS.into_iter().collect();
+    assert_eq!(
+        held.len(),
+        EXPECTED.len(),
+        "the restated list names no word twice"
+    );
+    assert_eq!(
+        constant.len(),
+        SOLVER_LANE_WORDS.len(),
+        "the constant names no word twice"
+    );
+    assert_eq!(
+        held, constant,
+        "the constant and the restated list name the same words"
+    );
+    let row = NOTE
+        .lines()
+        .find(|line| line.starts_with("| `SOLVER_LANE_WORDS` |"))
+        .expect("the §17.4 SOLVER_LANE_WORDS row");
+    let after_colon = row.split_once(':').expect("the row names words after a colon").1;
+    let cell = after_colon.split_once('|').expect("the row's word cell ends").0;
+    let rowed: BTreeSet<&str> = cell
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .collect();
+    assert_eq!(rowed, held, "the row and the restated list name the same words");
 }
 
 #[test]

@@ -316,19 +316,31 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
         .collect();
     let preview: &[PreviewValue] = in_play.and_then(|play| play.preview.as_deref()).unwrap_or(&[]);
     let values: Vec<PreviewValue> = match (&filled, text_tongue.is_english()) {
-        (Some(filled), false) => preview
-            .iter()
-            .map(|entry| PreviewValue {
-                label: preview_label(
-                    text_tongue,
-                    filled,
-                    radiant,
-                    &entry.label,
-                    in_play.and_then(|play| play.params.as_ref()),
-                ),
-                ..entry.clone()
-            })
-            .collect(),
+        (Some(filled), false) => {
+            // R1301: a flagged card's text is Chinese to every reader, and so are the words in it.
+            let text_words = if text_tongue.is_chinese() {
+                Words::new(super::types::Locale::ZhCn)
+            } else {
+                words
+            };
+            preview
+                .iter()
+                .map(|entry| PreviewValue {
+                    label: preview_label(
+                        text_tongue,
+                        filled,
+                        radiant,
+                        &entry.label,
+                        in_play.and_then(|play| play.params.as_ref()),
+                    ),
+                    display: entry
+                        .display
+                        .as_ref()
+                        .map(|display| text_words.said(display).unwrap_or_else(|| display.clone())),
+                    ..entry.clone()
+                })
+                .collect()
+        }
         _ => preview.to_vec(),
     };
     let english = if !tongue.is_english() {
@@ -759,7 +771,7 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
         gained,
         grants: grants
             .iter()
-            .map(|grant| super::spans::rich_words(grant, words))
+            .map(|grant| super::spans::rich_words(&words.say(grant), words))
             .collect(),
         printed: printed_out.map(|text| {
             rich(

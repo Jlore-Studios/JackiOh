@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { closeInspect } from "../cards/index.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { __resetSettingsForTests } from "../settings/index.ts";
 import { renderBoard } from "../test/board.tsx";
 import { baseView, card, emptySide, faceUpBackrow, heroPower, unit } from "../test/fixtures.ts";
@@ -162,6 +163,27 @@ describe("R510 the Activate control on the card", () => {
     expect(played.getAttribute("title")).toBe(`${label} — That Unit is summoning sick`);
     expect(wearing({ reason: undefined }).getAttribute("title")).not.toContain("Activate");
     expect(wearing({ usesLeft: 0, usable: false }).querySelector(".activate-uses")).toHaveTextContent("0");
+  });
+
+  it.each([
+    ["zh-CN", "替代攻击：将一个单位堆叠在此牌之下"],
+    ["es", "Ataque alternativo: Apila una Unidad debajo de esta carta"],
+    ["id", "Serangan Alternatif: Tumpuk satu Unit di bawah kartu ini"],
+  ] as const)("R5865208 an Alt-Attack is named once in the reader's language too: %s", async (locale, label) => {
+    try {
+      await act(async () => {
+        await setLocale(locale);
+      });
+      for (const reason of [undefined, "that unit is summoning sick"]) {
+        cleanup();
+        const stack = { ability: "stack", label: "Alt-Attack: Stack a Unit under this", usesLeft: 1, usable: reason === undefined };
+        renderActivate([], { view: activateView({ act1: [reason === undefined ? stack : { ...stack, reason }] }) });
+        const title = el(testid.activate("act1")).getAttribute("title") ?? "";
+        expect(title.startsWith(label), title).toBe(true);
+      }
+    } finally {
+      resetLocaleForTests();
+    }
   });
 
   it("R1751000 a card listing several abilities wears one control; ♾️ counts as ∞", () => {

@@ -1128,6 +1128,85 @@ describe("R711000 internationalisation and reader language", () => {
     expect(failures).toEqual([]);
   });
 
+  it("R10100000 t() reads a finished engine sentence whole in every language that is on, and leaves a username alone", async () => {
+    const sentences = [
+      // A Heroic Power's label, a crafted Field Spell's two effects, a badge that is a card's printed text, a number's name.
+      "Deal 2 damage to all enemies. Your hero gains 2 Armor",
+      "Death: Add 2 random Books to your hand.",
+      "Buff every card in your hand and deck twice",
+      "Next Spell gains Echo +1",
+      "times (2)",
+    ];
+    const want: Record<string, string[]> = {
+      "zh-CN": [
+        "对所有敌人造成2点伤害。你的英雄获得2点护甲",
+        "亡语：将2张随机之书加入你的手牌。",
+        "强化你手牌和牌库中的每张牌两次",
+        "下一个法术获得回响+1",
+        "次数 (2)",
+      ],
+      es: [
+        "Inflige 2 de daño a todos los enemigos. Tu héroe gana 2 de Armadura",
+        "Estertor: Añade 2 Libros al azar a tu mano.",
+        "Potencia dos veces cada carta de tu mano y tu mazo",
+        "El próximo Hechizo gana Eco +1",
+        "Veces (2)",
+      ],
+      id: [
+        "Berikan 2 kerusakan ke semua musuh. Pahlawanmu mendapatkan 2 Zirah",
+        "Napas Terakhir: Tambahkan 2 Buku acak ke tanganmu.",
+        "Buff tiap kartu di tangan dan Deckmu dua kali",
+        "Sihir berikutnya mendapatkan Gema +1",
+        "Jumlah kali (2)",
+      ],
+      ko: [
+        "모든 적에게 피해 2 주기. 내 영웅이 방어도 2 얻기",
+        "죽음의 메아리: 무작위 책 2장을 내 손패에 넣습니다.",
+        "내 손패와 덱의 모든 카드를 두 번 버프하기",
+        "다음 주문이 잔상 +1 얻음",
+        "횟수 (2)",
+      ],
+      fr: [
+        "Inflige 2 dégâts à tous les ennemis. Ton héros gagne 2 Armure",
+        "Râle d'agonie\u00a0: ajoute 2 Livres au hasard à ta main.",
+        "Renforce deux fois chaque carte de ta main et de ton deck",
+        "Le prochain Sort gagne Écho +1",
+        "Fois (2)",
+      ],
+      tr: [
+        "Tüm düşmanlara 2 hasar ver. Kahramanın 2 Zırh kazanır",
+        "Son Nefes: Eline rastgele 2 Kitap ekle.",
+        "Elindeki ve destendeki her kartı iki kez güçlendir",
+        "Sonraki Büyü Yankı +1 kazanır",
+        "Kez (2)",
+      ],
+      "pt-BR": [
+        "Cause 2 de dano a todos os inimigos. Seu herói ganha 2 de Armadura",
+        "Último Suspiro: Adicione 2 Livros aleatórios à sua mão.",
+        "Fortaleça duas vezes todas as cartas na sua mão e no seu deck",
+        "O próximo Feitiço ganha Eco +1",
+        "Vezes (2)",
+      ],
+      "zh-TW": [
+        "對所有敵人造成2點傷害。你的英雄獲得2點護甲",
+        "死亡之聲：將2張隨機的書牌置入你的手牌。",
+        "強化你手牌和牌堆中的每張牌兩次",
+        "下一個法術獲得回音+1",
+        "次數 (2)",
+      ],
+    };
+    // A language turned on later owes its five here too.
+    expect(Object.keys(want).sort()).toEqual(SHOWN_LOCALES.filter((locale) => locale !== "en").sort());
+    for (const locale of Object.keys(want) as Locale[]) {
+      await setLocale(locale);
+      expect(sentences.map((sentence) => t(sentence)), locale).toEqual(want[locale]);
+      // A player's own words are no sentence of the engine's.
+      for (const name of ["Quilby", "Quilby the Bold"]) expect(t(name), locale).toBe(name);
+    }
+    await setLocale("en");
+    expect(sentences.map((sentence) => t(sentence))).toEqual(sentences);
+  });
+
   // Core #65's prompts are built from its catalog name (`def_of`), out of the literal scan's reach; a rename needs their entries.
   it("R711000 Core #65's prompts, named as the catalog names it, read with its Chinese name", async () => {
     await setLocale("zh-CN");
