@@ -12550,17 +12550,18 @@
       "merge_owner": "muse-2",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-30T19:35:12Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
-      "run_id": "52825083279",
+      "run_id": "pending:2352d534-1798675446",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1875,
-      "started_at": "2026-12-30T19:37:01Z",
+      "started_at": "2026-12-31T00:04:50Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -49101,9 +49102,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T00:03:51Z",
+    "at": "2026-12-31T00:04:50Z",
     "url": "",
-    "what": "review #10454 on claude-4"
+    "what": "spot-check #10407 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-30T23:48:03Z",
@@ -75510,7 +75511,15 @@
         "n": 1875,
         "pr": 10407,
         "queued_at": "2026-12-30T21:54:26Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:2352d534-1798675446",
         "sha": "394d990751b646984d8f876ab18cb18fbfc8c826",
+        "started_at": "2026-12-31T00:04:50Z",
         "status": "queued",
         "title": "Patch: dungeon-run and assault walks name every content id and kind no walk reached",
         "tries": 0
