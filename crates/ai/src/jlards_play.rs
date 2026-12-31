@@ -149,6 +149,8 @@ pub struct JlardsRecord {
     pub decisions: PerPlayer<usize>,
     pub nodes: PerPlayer<usize>,
     pub most_nodes: PerPlayer<usize>,
+    /// The most cards one side drew a second time between two of its turn's ends: a deck that comes round within itself.
+    pub came_round: usize,
     /// Decisions that fell back, and refusals and panics, which a sound AI has none of.
     pub fallbacks: usize,
     pub faults: Vec<String>,
@@ -177,6 +179,8 @@ pub fn play_jlards(seed: &str, policies: &PerPlayer<JlardsPolicy>) -> JlardsReco
     let mut decisions: PerPlayer<usize> = PerPlayer::default();
     let mut nodes: PerPlayer<usize> = PerPlayer::default();
     let mut most_nodes: PerPlayer<usize> = PerPlayer::default();
+    let mut drawn: PerPlayer<Vec<String>> = PerPlayer::default();
+    let mut came_round = 0;
     let mut fallbacks = 0;
     let mut faults: Vec<String> = Vec::new();
     let mut in_turn = 0;
@@ -237,8 +241,22 @@ pub fn play_jlards(seed: &str, policies: &PerPlayer<JlardsPolicy>) -> JlardsReco
             break;
         };
         for event in &next.events {
-            if let GameEvent::CardPlayed { player, def_id, .. } = event {
-                played[*player].push(def_id.clone());
+            match event {
+                GameEvent::CardPlayed { player, def_id, .. } => played[*player].push(def_id.clone()),
+                GameEvent::TurnEnded { player, .. } => drawn[*player].clear(),
+                GameEvent::Drawn {
+                    player, instance_id, ..
+                } => {
+                    let own = &mut drawn[*player];
+                    own.push(instance_id.clone());
+                    let again = own
+                        .iter()
+                        .enumerate()
+                        .filter(|(at, id)| own[..*at].contains(id))
+                        .count();
+                    came_round = came_round.max(again);
+                }
+                _ => {}
             }
         }
         log.push(action);
@@ -261,6 +279,7 @@ pub fn play_jlards(seed: &str, policies: &PerPlayer<JlardsPolicy>) -> JlardsReco
         decisions,
         nodes,
         most_nodes,
+        came_round,
         fallbacks,
         faults,
     }
