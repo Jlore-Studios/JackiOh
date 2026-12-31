@@ -1146,8 +1146,8 @@ sentences:
   "Start of turn: Fuse a random Radiant Starship Piece into this.\nDormant until launched.\nActivate: Launch this as a Starship, free.": "Đầu lượt: Dung Hợp vào đây một Linh Kiện Phi Thuyền Rạng Rỡ ngẫu nhiên.\nNgủ Yên đến khi phóng.\nKích Hoạt: Phóng miễn phí thành Phi Thuyền."
   "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Patcher Nanobots, Defensive Crystal, Hull Booster, Flaming Rounds.": "Bay, Tầm Xa\nNgủ Yên đến khi phóng, không bằng tay. Rạng Rỡ: Nanobot Sửa Chữa, Pha Lê Phòng Thủ, Bộ Gia Cố Thân Tàu, Đạn Lửa."
   "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant After Burner, Ultralight Chassis, Spacemine, AP Rounds.": "Bay, Tầm Xa\nNgủ Yên đến khi phóng, không bằng tay. Rạng Rỡ: Buồng Đốt Tăng Lực, Khung Siêu Nhẹ, Mìn Không Gian, Đạn Xuyên Giáp."
-  "Immune to Spells\nStart of turn: Get a random Radiant Infinite Assault card, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two.": "Miễn Phép\nĐầu lượt: Nhận một lá Đột Kích Vô Tận Rạng Rỡ ngẫu nhiên, giá ({setCost}).\nTrăng Trối: Triệu hồi Máy Phát Tối Thượng, Phiên Bản Hai."
-  "Immune to Spells\nStart of turn: Get {cards|random Radiant Infinite Assault card|random Radiant Infinite Assault cards}, costing ({setCost}).\nDeath: Summon a Radiant Iteration Two.": "Miễn Phép\nĐầu lượt: Nhận {cards} lá Đột Kích Vô Tận Rạng Rỡ ngẫu nhiên, giá ({setCost}).\nTrăng Trối: Triệu hồi Phiên Bản Hai Rạng Rỡ."
+  "Immune to Spells\nStart of turn: Get a random Radiant Infinite Assault card, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two.": "Miễn Phép\nĐầu lượt: Nhận một lá Công Kích Vô Tận Rạng Rỡ ngẫu nhiên, giá ({setCost}).\nTrăng Trối: Triệu hồi Máy Phát Tối Thượng, Phiên Bản Hai."
+  "Immune to Spells\nStart of turn: Get {cards|random Radiant Infinite Assault card|random Radiant Infinite Assault cards}, costing ({setCost}).\nDeath: Summon a Radiant Iteration Two.": "Miễn Phép\nĐầu lượt: Nhận {cards} lá Công Kích Vô Tận Rạng Rỡ ngẫu nhiên, giá ({setCost}).\nTrăng Trối: Triệu hồi Phiên Bản Hai Rạng Rỡ."
   "Stack\nPlayable on either side.\nCry: If you played this on your side, it becomes a {stats}/{stats}. Destroy the Units beneath this.": "Chồng Bài\nĐánh ở bên nào cũng được.\nKhai Trận: Nếu đánh ở bên mình, nó thành {stats}/{stats}. Tiêu diệt các Đơn Vị dưới lá này."
   "Stack\nPlayable on either side.\nCry: If you played this on your opponent's side, it becomes a {shrink}/{shrink}. Destroy the Units beneath this.": "Chồng Bài\nĐánh ở bên nào cũng được.\nKhai Trận: Nếu đánh ở bên đối thủ, nó thành {shrink}/{shrink}. Tiêu diệt các Đơn Vị dưới lá này."
   "Cry: Summon a random ({cost}) Cost Unit left and right of this. Secretly give one of them Fragile. Your opponent sees Fragile on both.": "Khai Trận: Triệu hồi một Đơn Vị chi phí ({cost}) ngẫu nhiên ở mỗi bên lá này. Bí mật cho một trong hai Mỏng Manh. Đối thủ thấy Mỏng Manh trên cả hai."
@@ -1740,7 +1740,7 @@ sentences:
   "Discover a power": "Khám Phá một sức mạnh"
   "Discover an Acclaimed Unit or a Jelly Bean": "Khám Phá một Đơn Vị Vinh Danh hay một Kẹo Đậu"
   "Discover an Automa Unit": "Khám Phá một Đơn Vị Automa"
-  "Discover an Infinite Assault card": "Khám Phá một lá Đột Kích Vô Tận"
+  "Discover an Infinite Assault card": "Khám Phá một lá Công Kích Vô Tận"
   "Discover an enemy tile": "Khám Phá một ô địch"
   "Discover an enemy tile and strike the line to it": "Khám Phá một ô của địch và đánh dọc đường thẳng tới ô đó"
   "Discover from either exile": "Khám Phá từ một trong hai vùng trục xuất"
@@ -1921,7 +1921,7 @@ sentences:
   "Income Tax: keep one card; your opponent takes the rest": "Thuế Thu Nhập: giữ một lá; đối thủ của bạn lấy các lá còn lại"
   "Independent draws from an Exponential with rate λ average 4. The maximum-likelihood estimate of λ is?": "Các mẫu độc lập từ phân phối mũ với tham số λ có trung bình là 4. Ước lượng hợp lý cực đại của λ là?"
   "Inducting 1² + 2² + ⋯ + n² = n(n + 1)(2n + 1)/6, the step shows n(n + 1)(2n + 1)/6 + (n + 1)² equals?": "Khi chứng minh quy nạp 1² + 2² + ⋯ + n² = n(n + 1)(2n + 1)/6, bước quy nạp cho thấy n(n + 1)(2n + 1)/6 + (n + 1)² bằng?"
-  "Infinite Assault": "Đột Kích Vô Tận"
+  "Infinite Assault": "Công Kích Vô Tận"
   "Infinite luck": "May mắn vô hạn"
   "Initiation": "Nhập Hội"
   "Involved": "Nhiều bước"
@@ -8401,8 +8401,8 @@ cards:
   felinorsvshumans-003:
     from: "7519077d-1b186f35"
     name: "Ngân Hà Bỏ Túi Của KY"
-    base: "Quá Tải ({overload}).\nTừ giờ, chi phí của mọi lá trên tay và trong bộ bài của bạn là ({setCost})."
-    radiant: "Quá Tải ({overload}).\nTừ giờ, chi phí của mọi lá trên tay và trong bộ bài của bạn là ({setCost}). Hồi Lại mana của bạn."
+    base: "Quá Tải ({overload}).\nĐặt chi phí của mọi lá đang ở trên tay và trong bộ bài của bạn thành ({setCost})."
+    radiant: "Quá Tải ({overload}).\nĐặt chi phí của mọi lá đang ở trên tay và trong bộ bài của bạn thành ({setCost}). Hồi Lại mana của bạn."
   felinorsvshumans-004:
     from: "0b9e92b6-a896b32f"
     name: "Sứ Mệnh Thống Nhất Của KY"
@@ -11269,8 +11269,8 @@ cards:
   infiniteassault-001:
     from: "4a1576fe-ad39f420"
     name: "Drone Hạt Giống"
-    base: "Khai Trận: Thêm một lá Thường ngẫu nhiên của Đột Kích Vô Tận vào tay bạn."
-    radiant: "Khai Trận: Thêm một lá Hiếm ngẫu nhiên của Đột Kích Vô Tận vào tay bạn."
+    base: "Khai Trận: Thêm một lá Thường ngẫu nhiên của Công Kích Vô Tận vào tay bạn."
+    radiant: "Khai Trận: Thêm một lá Hiếm ngẫu nhiên của Công Kích Vô Tận vào tay bạn."
   infiniteassault-002:
     from: "03b9fde4-fc9d89ae"
     name: "Nguyên Mẫu Phế Liệu"
@@ -11294,8 +11294,8 @@ cards:
   infiniteassault-005:
     from: "ca4f3f88-c70b514e"
     name: "Chữ Độn Tự Sinh"
-    base: "Thêm {units} Đơn Vị Đột Kích Vô Tận chi phí (1) ngẫu nhiên vào tay bạn. Cho chúng Tạm Thời {temporary}."
-    radiant: "Thêm {units} Đơn Vị Đột Kích Vô Tận chi phí (1) ngẫu nhiên vào tay bạn. Chi phí của chúng là ({setCost}). Cho chúng Tạm Thời {temporary}."
+    base: "Thêm {units} Đơn Vị Công Kích Vô Tận chi phí (1) ngẫu nhiên vào tay bạn. Cho chúng Tạm Thời {temporary}."
+    radiant: "Thêm {units} Đơn Vị Công Kích Vô Tận chi phí (1) ngẫu nhiên vào tay bạn. Chi phí của chúng là ({setCost}). Cho chúng Tạm Thời {temporary}."
   infiniteassault-006:
     from: "fbf94fcf-95965456"
     name: "Bản Vá Nóng"
@@ -11309,8 +11309,8 @@ cards:
   infiniteassault-008:
     from: "a46fbd25-d3062175"
     name: "Phương Án Khai Hỏa"
-    base: "Gây {damage} sát thương lên một Đơn Vị. Nếu nó chết, thêm một Phép Đột Kích Vô Tận ngẫu nhiên vào tay bạn."
-    radiant: "Gây {damage} sát thương lên một Đơn Vị. Nếu nó chết, thêm một Phép Đột Kích Vô Tận ngẫu nhiên vào tay bạn."
+    base: "Gây {damage} sát thương lên một Đơn Vị. Nếu nó chết, thêm một Phép Công Kích Vô Tận ngẫu nhiên vào tay bạn."
+    radiant: "Gây {damage} sát thương lên một Đơn Vị. Nếu nó chết, thêm một Phép Công Kích Vô Tận ngẫu nhiên vào tay bạn."
   infiniteassault-009:
     from: "d660ad80-0125f959"
     name: "Máy Nâng Hạng Nặng mk2"
@@ -11334,13 +11334,13 @@ cards:
   infiniteassault-012:
     from: "bfedbdf5-e82ef315"
     name: "Biên Dịch Lại"
-    base: "Biến hình một Đơn Vị đồng minh thành một Đơn Vị Đột Kích Vô Tận ngẫu nhiên có chi phí cao hơn nó ({step})."
-    radiant: "Biến hình một Đơn Vị đồng minh thành một Đơn Vị Đột Kích Vô Tận ngẫu nhiên có chi phí cao hơn nó ({step})."
+    base: "Biến hình một Đơn Vị đồng minh thành một Đơn Vị Công Kích Vô Tận ngẫu nhiên có chi phí cao hơn nó ({step})."
+    radiant: "Biến hình một Đơn Vị đồng minh thành một Đơn Vị Công Kích Vô Tận ngẫu nhiên có chi phí cao hơn nó ({step})."
   infiniteassault-013:
     from: "4479659a-2ef2084c"
     name: "Lượt Huấn Luyện"
-    base: "Khám Phá một lá Đột Kích Vô Tận. Chi phí của nó giảm ({discount})."
-    radiant: "Khám Phá một lá Đột Kích Vô Tận {discovers} lần. Mỗi lá giảm ({discount}) chi phí."
+    base: "Khám Phá một lá Công Kích Vô Tận. Chi phí của nó giảm ({discount})."
+    radiant: "Khám Phá một lá Công Kích Vô Tận {discovers} lần. Mỗi lá giảm ({discount}) chi phí."
   infiniteassault-014:
     from: "99d764f5-f0455517"
     name: "Lỗi Tràn"
@@ -11381,13 +11381,13 @@ cards:
   infiniteassault-020:
     from: "aa290d90-10ceed93"
     name: "Dữ Liệu Tổng Hợp"
-    base: "Lấp đầy tay bạn bằng các lá Đột Kích Vô Tận ngẫu nhiên. Cho chúng Tạm Thời {temporary}."
-    radiant: "Lấp đầy tay bạn bằng các lá Đột Kích Vô Tận ngẫu nhiên. Chi phí của chúng giảm ({discount}). Cho chúng Tạm Thời {temporary}."
+    base: "Lấp đầy tay bạn bằng các lá Công Kích Vô Tận ngẫu nhiên. Cho chúng Tạm Thời {temporary}."
+    radiant: "Lấp đầy tay bạn bằng các lá Công Kích Vô Tận ngẫu nhiên. Chi phí của chúng giảm ({discount}). Cho chúng Tạm Thời {temporary}."
   infiniteassault-021:
     from: "46f6be38-b354670a"
     name: "Dây Chuyền Sản Xuất Bất Tận"
-    base: "Cuối lượt: Triệu hồi một Đơn Vị Đột Kích Vô Tận ngẫu nhiên chi phí ({costLimit}) trở xuống."
-    radiant: "Cuối lượt: Triệu hồi {summons} Đơn Vị Đột Kích Vô Tận ngẫu nhiên chi phí ({costLimit}) trở xuống."
+    base: "Cuối lượt: Triệu hồi một Đơn Vị Công Kích Vô Tận ngẫu nhiên chi phí ({costLimit}) trở xuống."
+    radiant: "Cuối lượt: Triệu hồi {summons} Đơn Vị Công Kích Vô Tận ngẫu nhiên chi phí ({costLimit}) trở xuống."
   infiniteassault-022:
     from: "ceea6f72-bb433e1d"
     name: "Máy Chủ Trung Tâm Đột Kích"
@@ -11396,13 +11396,13 @@ cards:
   infiniteassault-023:
     from: "afe316d9-35ace9a6"
     name: "Máy Phát Sinh"
-    base: "Đầu lượt: Thêm một lá Đột Kích Vô Tận ngẫu nhiên vào tay bạn. Chi phí của nó là ({setCost})."
-    radiant: "Đầu lượt: Thêm {cards} lá Đột Kích Vô Tận ngẫu nhiên vào tay bạn. Chi phí của chúng là ({setCost})."
+    base: "Đầu lượt: Thêm một lá Công Kích Vô Tận ngẫu nhiên vào tay bạn. Chi phí của nó là ({setCost})."
+    radiant: "Đầu lượt: Thêm {cards} lá Công Kích Vô Tận ngẫu nhiên vào tay bạn. Chi phí của chúng là ({setCost})."
   infiniteassault-024:
     from: "eee5e0dc-770565e0"
     name: "Triển Khai Hàng Loạt"
-    base: "Triệu hồi một Đơn Vị Đột Kích Vô Tận ngẫu nhiên cho mỗi mức chi phí từ (1) đến ({costLimit}). Chúng có Đột Kích."
-    radiant: "Triệu hồi một Đơn Vị Đột Kích Vô Tận Rạng Rỡ ngẫu nhiên cho mỗi mức chi phí từ (1) đến ({costLimit}). Chúng có Đột Kích."
+    base: "Triệu hồi một Đơn Vị Công Kích Vô Tận ngẫu nhiên cho mỗi mức chi phí từ (1) đến ({costLimit}). Chúng có Đột Kích."
+    radiant: "Triệu hồi một Đơn Vị Công Kích Vô Tận Rạng Rỡ ngẫu nhiên cho mỗi mức chi phí từ (1) đến ({costLimit}). Chúng có Đột Kích."
   infiniteassault-025:
     from: "a09efe7e-65fe9613"
     name: "Kẻ Dệt Ảo Ảnh"
@@ -11989,8 +11989,8 @@ cards:
   infiniteassault-127:
     from: "e112ca5e-a89cf720"
     name: "Prompt Tồi"
-    base: "Biến hình một lá ngẫu nhiên trên tay đối thủ của bạn thành một lá Thường ngẫu nhiên của Đột Kích Vô Tận."
-    radiant: "Biến hình {transforms} lá ngẫu nhiên trên tay đối thủ của bạn, mỗi lá thành một lá Thường ngẫu nhiên của Đột Kích Vô Tận."
+    base: "Biến hình một lá ngẫu nhiên trên tay đối thủ của bạn thành một lá Thường ngẫu nhiên của Công Kích Vô Tận."
+    radiant: "Biến hình {transforms} lá ngẫu nhiên trên tay đối thủ của bạn, mỗi lá thành một lá Thường ngẫu nhiên của Công Kích Vô Tận."
   infiniteassault-128:
     from: "937ab150-bb22b8b1"
     name: "Máy Tiêm Mã Độc"
@@ -12357,10 +12357,10 @@ cards:
   infiniteassault-195:
     from: "80e7ada2-7ca955b3"
     name: "Luật Lũy Thừa"
-    base: "Khai Trận: Nhận +{buff}/+{buff} cho mỗi lá Đột Kích Vô Tận bạn đã đánh ra trong trận này."
-    radiant: "Khai Trận: Nhận +{buff}/+{buff} cho mỗi lá Đột Kích Vô Tận bạn đã đánh ra trong trận này."
+    base: "Khai Trận: Nhận +{buff}/+{buff} cho mỗi lá Công Kích Vô Tận bạn đã đánh ra trong trận này."
+    radiant: "Khai Trận: Nhận +{buff}/+{buff} cho mỗi lá Công Kích Vô Tận bạn đã đánh ra trong trận này."
     previews:
-      "for each Infinite Assault card you've played this game": "cho mỗi lá Đột Kích Vô Tận bạn đã đánh ra trong trận này"
+      "for each Infinite Assault card you've played this game": "cho mỗi lá Công Kích Vô Tận bạn đã đánh ra trong trận này"
   infiniteassault-196:
     from: "45dd5a64-4a943a85"
     name: "Hành Vi Trỗi Dậy"
@@ -12472,8 +12472,8 @@ cards:
   infiniteassault-215:
     from: "a2220313-1ffd908f"
     name: "Bộ Tối Ưu"
-    base: "Cuối lượt: Biến hình một lá ngẫu nhiên trên tay bạn thành một lá Đột Kích Vô Tận ngẫu nhiên có chi phí cao hơn nó ({step})."
-    radiant: "Cuối lượt: Biến hình {transforms} lá ngẫu nhiên trên tay bạn thành các lá Đột Kích Vô Tận ngẫu nhiên có chi phí cao hơn chúng ({step})."
+    base: "Cuối lượt: Biến hình một lá ngẫu nhiên trên tay bạn thành một lá Công Kích Vô Tận ngẫu nhiên có chi phí cao hơn nó ({step})."
+    radiant: "Cuối lượt: Biến hình {transforms} lá ngẫu nhiên trên tay bạn thành các lá Công Kích Vô Tận ngẫu nhiên có chi phí cao hơn chúng ({step})."
   infiniteassault-216:
     from: "3e6e2107-5c95a2bb"
     name: "Kỷ Nguyên Kỳ Dị"
@@ -12585,18 +12585,18 @@ cards:
   infiniteassault-235:
     from: "f21d13c6-882f7f73"
     name: "Máy Phát Tối Thượng"
-    base: "Miễn Phép\nĐầu lượt: Thêm một lá Đột Kích Vô Tận Rạng Rỡ ngẫu nhiên vào tay bạn. Chi phí của nó là ({setCost}).\nTrăng Trối: Triệu hồi Máy Phát Tối Thượng, Phiên Bản Hai."
-    radiant: "Miễn Phép\nĐầu lượt: Thêm {cards} lá Đột Kích Vô Tận Rạng Rỡ ngẫu nhiên vào tay bạn. Chi phí của chúng là ({setCost}).\nTrăng Trối: Triệu hồi một Máy Phát Tối Thượng, Phiên Bản Hai Rạng Rỡ."
+    base: "Miễn Phép\nĐầu lượt: Thêm một lá Công Kích Vô Tận Rạng Rỡ ngẫu nhiên vào tay bạn. Chi phí của nó là ({setCost}).\nTrăng Trối: Triệu hồi Máy Phát Tối Thượng, Phiên Bản Hai."
+    radiant: "Miễn Phép\nĐầu lượt: Thêm {cards} lá Công Kích Vô Tận Rạng Rỡ ngẫu nhiên vào tay bạn. Chi phí của chúng là ({setCost}).\nTrăng Trối: Triệu hồi một Máy Phát Tối Thượng, Phiên Bản Hai Rạng Rỡ."
   infiniteassault-235-1:
     from: "e54a6e53-a5d893ac"
     name: "Máy Phát Tối Thượng, Phiên Bản Hai"
-    base: "Miễn Phép, Đột Kích\nĐầu lượt: Triệu hồi một Đơn Vị Đột Kích Vô Tận Rạng Rỡ ngẫu nhiên."
-    radiant: "Miễn Phép, Đột Kích\nĐầu lượt: Triệu hồi {summons} Đơn Vị Đột Kích Vô Tận Rạng Rỡ ngẫu nhiên."
+    base: "Miễn Phép, Đột Kích\nĐầu lượt: Triệu hồi một Đơn Vị Công Kích Vô Tận Rạng Rỡ ngẫu nhiên."
+    radiant: "Miễn Phép, Đột Kích\nĐầu lượt: Triệu hồi {summons} Đơn Vị Công Kích Vô Tận Rạng Rỡ ngẫu nhiên."
   infiniteassault-236:
     from: "6a60533a-929241e7"
-    name: "Đột Kích Vô Tận"
-    base: "Lấp đầy bàn đấu của bạn bằng các Đơn Vị Đột Kích Vô Tận ngẫu nhiên. Chúng có Đột Kích."
-    radiant: "Lấp đầy bàn đấu của bạn bằng các Đơn Vị Đột Kích Vô Tận ngẫu nhiên. Chúng Rạng Rỡ và có Đột Kích."
+    name: "Công Kích Vô Tận"
+    base: "Lấp đầy bàn đấu của bạn bằng các Đơn Vị Công Kích Vô Tận ngẫu nhiên. Chúng có Đột Kích."
+    radiant: "Lấp đầy bàn đấu của bạn bằng các Đơn Vị Công Kích Vô Tận ngẫu nhiên. Chúng Rạng Rỡ và có Đột Kích."
   infiniteassault-237:
     from: "2860f22b-d6d62f85"
     name: "Nhiệt Mất Kiểm Soát"

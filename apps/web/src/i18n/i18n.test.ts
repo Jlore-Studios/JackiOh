@@ -11,6 +11,7 @@ import ts from "typescript";
 
 import { CATALOG } from "@jackioh/cards";
 import { SERIES_WINS_NEEDED } from "@jackioh/server-config";
+import { SHIPPED_SETS } from "@jackioh/shared";
 import { faceModel } from "../cards/model.ts";
 import { drawnName } from "../cards/chinese.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
@@ -2422,5 +2423,30 @@ describe("R9596000 a language that is not finished", () => {
     const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
     const wrong = files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slips.some((slip) => slip.test(line))));
     expect(wrong).toEqual([]);
+  });
+  it("#9614 Vietnamese names a set with no keyword in it, and one name everywhere", () => {
+    // A review found Infinite Assault named "Đột Kích Vô Tận": the cards that say Rush ("Đột Kích") bolded it in the set's name.
+    const words = JSON.parse(readFileSync(join(SRC, "i18n/vi.json"), "utf8")) as Record<string, string>;
+    const file = JSON.parse(readFileSync(join(SRC, "../../../crates/cards/languages/vi.json"), "utf8")) as {
+      terms: { glossary: Record<string, string>; spellings: Record<string, string[]> };
+      cards: Record<string, { base?: string; radiant?: string }>;
+    };
+    const marked = [...Object.values(file.terms.glossary), ...Object.values(file.terms.spellings).flat()];
+    const inside = (name: string) => marked.filter((word) => ` ${name} `.includes(` ${word} `));
+    expect(inside("Đột Kích Vô Tận")).toEqual(["Đột Kích"]);
+    expect(SHIPPED_SETS.map((set) => words[set] ?? set).filter((name) => inside(name).length > 0)).toEqual([]);
+    const set = "Infinite Assault";
+    const naming = Object.values(CATALOG).flatMap((card) =>
+      (["base", "radiant"] as const).filter((face) => card[face].text.includes(set)).map((face) => ({ id: card.id, text: file.cards[card.id]?.[face] })),
+    );
+    expect(naming.length).toBeGreaterThan(0);
+    expect(naming.filter(({ text }) => text !== undefined && !text.includes(words[set]!))).toEqual([]);
+  });
+  it("#9614 Vietnamese says a cost set once is set, not that it holds from now on", () => {
+    // A review found "Every card in your hand and deck now costs (2)" as "From now on, …", which takes in cards drawn later.
+    const slip = /Từ giờ( trở đi)?, chi phí/;
+    expect("Từ giờ, chi phí của mọi lá trên tay và trong bộ bài của bạn là ({setCost}).").toMatch(slip);
+    const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
+    expect(files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slip.test(line)))).toEqual([]);
   });
 });
