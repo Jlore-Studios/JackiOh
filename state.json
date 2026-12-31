@@ -10365,10 +10365,16 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-31T04:51:25Z",
       "owner_why": "handed off from `claude-3`: `claude-3` it refused a call; its limit resets at 2026-12-31T05:30:00Z; it can start again only in 38m, more than the 20 minutes an item waits for its owner",
+      "paused": {
+        "at": "2026-12-31T10:08:38Z",
+        "interrupt": "budget",
+        "provider": "claude-4"
+      },
       "pending_request": false,
       "planned_at": "2026-12-31T10:08:21Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
@@ -10377,11 +10383,13 @@
       "provider": "claude-4",
       "queued_at": "2026-12-31T01:16:28Z",
       "requested_by": "jgoetzmann",
+      "round_tier": "strong",
       "run_id": "52904286414",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T04:51:25Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "10380": {
       "failures": 0,
