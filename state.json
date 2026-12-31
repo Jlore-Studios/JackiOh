@@ -13706,6 +13706,13 @@
     "10498": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-31T03:05:11Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "no hard line holds: not the AI's decisions/search (no crates/ai edit, display-only reuse of ai_held_cards), not engine/cross-crate/migration/big (2 files)."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
