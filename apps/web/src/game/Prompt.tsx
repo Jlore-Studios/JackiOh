@@ -98,7 +98,9 @@ import {
   type CardLookup,
 } from "./catalog.ts";
 import { CraftEditor } from "./craft/CraftEditor.tsx";
+import { formatClock } from "./Clock.tsx";
 import { closeSequence, useSequenceSecondsLeft } from "./sequenceClock.ts";
+import { useVisibleNow } from "./visibleNow.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
 import { faceModelIn, liveFace, sameFaceInfo, useLiveFace } from "./faces.ts";
 import { pickRange } from "./promptRange.ts";
@@ -132,6 +134,8 @@ export type PromptProps = {
   interaction?: Interaction;
   legal?: readonly ActionBody[];
   onAction: (body: ActionBody) => void;
+  /** The open prompt's own deadline (R79, `clock.clocks.promptDeadline`): its countdown, while one runs. */
+  promptDeadline?: number | null;
   onInteraction?: (next: Interaction) => void;
   /**
    * R4781000: where the open several-pick `target` prompt's picker registers its toggle, so a
@@ -1061,6 +1065,25 @@ function SequenceCountdown(props: { choiceId: string; streak: number }) {
   );
 }
 
+/**
+ * An open engine prompt's own countdown (R79, R439): the prompt frame's deadline, read off the same
+ * clock frame the match clock owns. Shown while a prompt deadline runs, except on the mulligan (R268)
+ * and beside the sequence's own countdown (R1563006). Presentation only (CLAUDE.md rule 7).
+ */
+function PromptCountdown(props: { deadline: number }) {
+  useLocale();
+  const now = useVisibleNow(1000, true);
+  const left = Math.max(0, props.deadline - now);
+  return (
+    <p className="prompt-clock" data-testid="prompt-countdown" role="timer" aria-label={t("Time left")}>
+      <span className="prompt-clock__label" aria-hidden="true">
+        {t("Time left")}
+      </span>{" "}
+      {formatClock(left)}
+    </p>
+  );
+}
+
 function isFlagged(item: PickerItem): boolean {
   return item.chinese === true || item.card?.chinese === true;
 }
@@ -1488,6 +1511,8 @@ export function PromptModal(props: {
   view: PlayerView;
   /** Which route opened it: an engine prompt (`view.pending`) or a play still being built (R81). */
   source: "engine" | "play";
+  /** The open prompt's own deadline (R79, `clock.clocks.promptDeadline`): its countdown, while one runs. */
+  promptDeadline?: number | null;
   /** A line under the count: the mulligan's word on whether the opponent has answered (R265). */
   status?: ReactNode;
   boardTestids: readonly string[];
@@ -1559,6 +1584,15 @@ export function PromptModal(props: {
   const bare = isCardLayout(picker) && !folded && !readOnly && picker.worded !== true;
   /** One tap answers: no Confirm. A pick that may answer with nothing (`min` 0) keeps Confirm for that. */
   const oneTap = isCardLayout(picker) && picker.immediate && picker.min >= 1;
+  const promptCountdown =
+    props.source === "engine" &&
+    !readOnly &&
+    props.promptDeadline !== undefined &&
+    props.promptDeadline !== null &&
+    picker.chrome !== "mulligan" &&
+    !(sequenceClock && picker.streak !== undefined && picker.sequenceChoice !== undefined) ? (
+      <PromptCountdown deadline={props.promptDeadline} />
+    ) : null;
   const askLabel = useAskLabel(picker);
   /** The count line's id, so the shared submit's `aria-describedby` names the words it surfaces. */
   const countId = useId();
@@ -1997,6 +2031,7 @@ export function PromptModal(props: {
           aria-modal={false}
           aria-label={askLabel}
         >
+          {promptCountdown}
           {readOnly ? (
             <PickerTitle title={picker.title} sourceDefId={picker.sourceDefId} sourceCard={picker.sourceCard} />
           ) : (
@@ -2056,6 +2091,7 @@ export function PromptModal(props: {
         // The answers, as cards or as a list, and Stop after them, walked by the arrows (R420).
         onKeyDown={picker.chrome === "answer" ? arrowFocus(ANSWER_COLUMNS) : undefined}
       >
+        {promptCountdown}
         {picker.chrome === "reward" && !bare ? (
           <p className="prompt-quest-banner" data-testid="prompt-quest-complete">
             {t(QUEST_COMPLETE)}
@@ -2339,6 +2375,7 @@ export default function Prompt(props: PromptProps) {
           {...(props.onCancel === undefined ? {} : { onCancel: props.onCancel })}
           readOnly={readOnly}
           sequenceClock={props.sequenceClock !== false}
+          {...(props.promptDeadline === undefined ? {} : { promptDeadline: props.promptDeadline })}
           // R2739001: an engine prompt only (a play's own picker opens none of the sender's); never the
           // mulligan, whose cards the other seat is never shown a count of (R265), nor a replay's.
           onHover={pending.kind === "mulligan" || readOnly ? undefined : props.choiceHover?.emit}

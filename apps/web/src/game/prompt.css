@@ -83,12 +83,31 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* An open engine prompt's own countdown (R79, R439): the dialog's header row, dim with tabular digits. */
+.prompt > .prompt-clock {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.prompt[data-collapsed]:has(> .prompt-clock) {
+  grid-template-areas:
+    "clock clock"
+    "title actions";
+}
+
+.prompt[data-collapsed] > .prompt-clock {
+  grid-area: clock;
+}
+
 /* The picker renders inside `.app-shell`, whose `p` rule (src/index.css) dims every paragraph and
    caps it at 64ch. That turned the title grey, level with the count under it, and on a sheet the
    width of a phone held landscape it pinned both lines to the left while the cards and buttons sat
    in the middle. The panel is the title's measure, and the title is the brightest line in it. */
 .prompt > .prompt-title,
 .prompt > .prompt-count,
+.prompt > .prompt-clock,
 .prompt > .prompt-sub,
 .prompt > .prompt-board-note {
   max-width: none;
@@ -764,7 +783,8 @@
   }
 
   .prompt:has(> .prompt-cards) > .prompt-title,
-  .prompt:has(> .prompt-cards) > .prompt-count {
+  .prompt:has(> .prompt-cards) > .prompt-count,
+  .prompt:has(> .prompt-cards) > .prompt-clock {
     text-align: center;
   }
 
@@ -1081,7 +1101,8 @@
      400px slabs under three small cards. Centered under the cards at a thumb's width, with the title
      centered over them, the sheet reads as one group, as the desktop modal does. */
   .prompt:has(> .prompt-cards) > .prompt-title,
-  .prompt:has(> .prompt-cards) > .prompt-count {
+  .prompt:has(> .prompt-cards) > .prompt-count,
+  .prompt:has(> .prompt-cards) > .prompt-clock {
     text-align: center;
   }
 
@@ -1276,7 +1297,7 @@
 }
 
 /* The lines a bare picker keeps carry state the cards do not show, so they read over the dim. */
-.prompt[data-prompt-layout="cards"][data-bare] > :is(.prompt-budget, .mulligan-status, .prompt-streak, .prompt-sequence-clock),
+.prompt[data-prompt-layout="cards"][data-bare] > :is(.prompt-budget, .mulligan-status, .prompt-streak, .prompt-sequence-clock, .prompt-clock),
 .prompt[data-prompt-layout="cards"][data-bare] > .prompt-actions > .prompt-count-tap {
   text-align: center;
   text-shadow: 0 1px 3px color-mix(in srgb, var(--pal-black) 85%, transparent);
