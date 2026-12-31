@@ -1,12 +1,11 @@
 //! S+ #155 The Far Vagabond (SPEC §8.12 row S+ #155; §6.3 Summon Starships; R3539000, R3539001, R5382013, R1,
-//! R1748003). One Terminus Starship summoned holding its fixed loadout (`summon_starships`, R3539001), priced
-//! for its launch by hand (R3539000) on the Radiant face alone since #9686 (`script_before_9686`), the base
-//! face's at the usual launch cost (R9652000); the Radiant face's Starship is Radiant, hull and Pieces
-//! (R5382013). It draws from the twenty since #6216 (R6216004), each on (6) mana of pieces since
-//! #9994 (R9994000; `script_before_9994`). `script_before_7203` keeps their loadouts of
-//! before #7203 (R7203020), `script_before_7368` Cold Sun's (6) (R7368001), `script_before_6216` the ten of
-//! before #6216, `script_before_5382` the (3) price and plain Radiant Starship, `script_v0_6_4c` the older
-//! loadouts (R767000). The prices are those `tests/cross/params.rs` r1748003 lists.
+//! R1748003).
+//! One of the twenty Terminus Starships (R6216004) summoned on its loadout (`summon_starships`, R3539001), (6) to (8)
+//! mana of pieces (R10343002): at the usual launch cost (R9652000), or on the Radiant face Radiant, hull and Pieces
+//! (R5382013), and priced for its launch by hand (R3539000).
+//! Kept (R767000): `script_before_10343`, (6) each (R9994000); `script_before_9686`, both faces priced;
+//! `script_before_7368` (R7368001) and `script_before_7203` (R7203020), older loadouts; `script_before_6216`, ten
+//! hulls; `script_before_5382`, the (3) price; `script_v0_6_4c`.
 
 use jackioh_engine::catalog::standard_launch_cost;
 use jackioh_engine::prelude::*;
@@ -41,6 +40,14 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: vagabond(None, voyage::blueprints, false),
         radiant: vagabond(Some(RADIANT_LAUNCH_PRICE), voyage::blueprints, true),
+    }
+}
+
+/// R767000: until issue #10343, (6) mana of pieces each (R10343002).
+pub fn script_before_10343() -> CardScripts {
+    CardScripts {
+        base: vagabond(None, voyage::blueprints_before_10343, false),
+        radiant: vagabond(Some(RADIANT_LAUNCH_PRICE), voyage::blueprints_before_10343, true),
     }
 }
 
@@ -225,7 +232,7 @@ mod tests {
 
     /// R767000, R7203020, R9994000: each script summons its Starship holding that hull's loadout of then.
     #[test]
-    fn r9994000_r7203020_it_summons_the_loadout_of_its_time() {
+    fn r10343002_r9994000_r7203020_it_summons_the_loadout_of_its_time() {
         fn holds_one_of(starships: &[(&str, &[&str])]) {
             let mut s = vagabonding(false);
             s.play(VAGABOND, json!({}));
@@ -236,6 +243,9 @@ mod tests {
             assert_eq!(held, *pieces, "{hull}");
         }
         holds_one_of(&voyage::TERMINUS_STARSHIPS);
+        crate::under_kept(ID, super::script_before_10343(), || {
+            holds_one_of(&voyage::TERMINUS_STARSHIPS_BEFORE_10343);
+        });
         crate::under_kept(ID, super::script_before_9994(), || {
             holds_one_of(&voyage::TERMINUS_STARSHIPS_BEFORE_9994);
         });

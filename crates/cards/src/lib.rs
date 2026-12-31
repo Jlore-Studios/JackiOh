@@ -74,6 +74,9 @@ pub(crate) mod first_time;
 /// R8855000: the live counts of a card's text, for its `preview`.
 pub(crate) mod live_counts;
 
+/// R10343014: a Discover added at the card's own declared price.
+pub(crate) mod priced_discover;
+
 /// R9652001: a Disciple's add.
 pub(crate) mod disciples;
 

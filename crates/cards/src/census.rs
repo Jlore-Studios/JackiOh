@@ -647,7 +647,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::Stinkyscape, 2)
                 + shipped_count(SetName::TrainingGrounds, 1)
                 + shipped_count(SetName::StinkyscapePlus, 12)
-                + shipped_count(SetName::FelinorsVsHumans, 5)
+                + shipped_count(SetName::FelinorsVsHumans, 6)
                 + shipped_count(SetName::StinkyscapePlusPlus, 2)
                 + shipped_count(SetName::Vainglorious, 15)
                 + shipped_count(SetName::VaingloriousPlus, 2)

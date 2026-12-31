@@ -1,15 +1,13 @@
-//! S #95 Faction: Vanguard Coalition (SPEC §8.10 row S 95; §2.4, §5.2, §6.3; R1880000, R5355001, R1420,
-//! R2521004, R1748003, R4). One `add_to_hand` per card in the order printed (S #10's pattern), each a new
-//! card at its own price, a full hand burning the overflow in that order (§2.4). Radiant: each `radiant:
-//! true` (§5.2). ST8: the Radiant face keeps Vxyl, which the designer's line dropped. Named, so the cards
-//! reach the hand whether or not the set ships (R1420). With the six it adds, it is the faction S #163 keeps
-//! or exiles (R2521004).
+//! S #95 Faction: Vanguard Coalition (SPEC §8.10 row S 95; R10343011, R2521004, R5355001, R1880000, R767000, R1420,
+//! R1748003, R4).
+//! `series::faction` over its six cards. It and they are the faction S #163 keeps or exiles (R2521004).
 
-use jackioh_engine::effects::add_to_hand;
+use crate::scripts::series::faction;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-095";
 
+/// The six cards it Discovers from, in the order printed.
 const ADDS: [&str; 6] = [
     "stinkyscape-115", // Scornboi (S #115)
     "stinkyscape-096", // Ocean Tsunami (S #96)
@@ -19,92 +17,36 @@ const ADDS: [&str; 6] = [
     "stinkyscape-088", // Siva 2 (S #88)
 ];
 
-fn vanguard_coalition(radiant: bool) -> Script {
-    Script {
-        cry: Some(hook(move |_ctx| {
-            ADDS.iter()
-                .map(|def_id| add_to_hand(json_as(json!({ "defId": def_id, "radiant": radiant }))))
-                .collect()
-        })),
-        ..Script::default()
-    }
-}
-
 pub fn script() -> CardScripts {
-    CardScripts {
-        base: vanguard_coalition(false),
-        radiant: vanguard_coalition(true),
-    }
+    faction::script(&ADDS)
 }
 
-// S #95 Faction: Vanguard Coalition — SPEC §8.10 row S 95, BUILD M12 row S 95.
+pub fn script_before_10343() -> CardScripts {
+    faction::script_before_10343(&ADDS)
+}
+
 #[cfg(test)]
 mod tests {
-    use crate::testing::*;
+    use super::{ADDS, ID};
+    use crate::scripts::series::faction::proof;
 
-    const VANGUARD_COALITION: &str = "stinkyscape-095";
-    const ADDS: [&str; 6] = [
-        "stinkyscape-115",
-        "stinkyscape-096",
-        "stinkyscape-006",
-        "stinkyscape-103",
-        "stinkyscape-087",
-        "stinkyscape-088",
-    ];
-
-    fn board(radiant: bool, hand: Value) -> Scenario {
-        crate::register_all();
-        let mut held = vec![json!(card_spec(VANGUARD_COALITION, radiant))];
-        held.extend(hand.as_array().cloned().unwrap_or_default());
-        scenario(json!({ "p1": { "hand": held }, "p2": { "hand": [FILLER] } }))
+    #[test]
+    fn r10343011_base_it_discovers_two_different_cards_of_its_six() {
+        proof::discovers_two_different(ID, &ADDS, false);
     }
 
-    fn added(s: &Scenario) -> Vec<CardInstance> {
-        s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).collect()
+    #[test]
+    fn r10343011_radiant_both_are_radiant() {
+        proof::discovers_two_different(ID, &ADDS, true);
     }
 
-    mod base {
-        use super::*;
-
-        #[test]
-        fn r1880000_adds_the_six_named_cards_in_order_on_their_base_faces_at_their_printed_costs() {
-            let mut s = board(false, json!([FILLER]));
-
-            s.play(VANGUARD_COALITION, json!({}));
-
-            let made = added(&s);
-            assert_eq!(def_ids(&made), ADDS);
-            assert!(made.iter().all(|card| !card.radiant));
-            assert!(made.iter().all(|card| card.cost_override.is_none() && card.cost_mod == 0));
-            assert!(made.iter().all(|card| card.owner == P1));
-        }
-
-        #[test]
-        fn r4_a_hand_with_room_for_one_keeps_the_scornboi_and_burns_the_rest() {
-            let mut s = board(false, filler(HAND_CAP as usize - 1));
-
-            s.play(VANGUARD_COALITION, json!({}));
-
-            let held = def_ids(&s.hand(P1));
-            assert_eq!(held.len(), HAND_CAP as usize);
-            assert_eq!(held[HAND_CAP as usize - 1], ADDS[0]);
-            let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
-            assert_eq!(burned, ADDS[1..]);
-        }
+    #[test]
+    fn r4_r10343011_a_hand_with_room_for_one_burns_the_second() {
+        proof::a_full_hand_burns_the_second(ID, &ADDS);
     }
 
-    mod radiant {
-        use super::*;
-
-        #[test]
-        fn r1880000_adds_all_six_radiant() {
-            let mut s = board(true, json!([FILLER]));
-
-            s.play(VANGUARD_COALITION, json!({}));
-
-            let made = added(&s);
-            assert_eq!(def_ids(&made), ADDS);
-            assert!(made.iter().all(|card| card.radiant));
-        }
+    #[test]
+    fn r767000_r1880000_the_kept_script_adds_all_six_in_order() {
+        proof::the_kept_script_adds_them_all(ID, &ADDS, super::script_before_10343);
     }
 }

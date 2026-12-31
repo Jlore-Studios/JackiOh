@@ -1,13 +1,13 @@
-//! S #162 Faction: Star-Jumper Core (SPEC §8.10 row S 162; §2.4, §5.2, §6.3; R5355001, R1880000, R1420, R2521004).
-//! One `add_to_hand` per named card in printed order (S #10's pattern), a full hand burning the rest (§2.4);
-//! Radiant: each `radiant: true` (ST8: all five, not a repeat of the base). Named cards reach the hand
-//! whether or not the set ships (R1420). It and its five cards are the faction S #163 keeps or exiles (R2521004).
+//! S #162 Faction: Star-Jumper Core (SPEC §8.10 row S 162; R10343011, R2521004, R5355001, R1880000, R767000, R1420,
+//! R4).
+//! `series::faction` over its five cards. It and they are the faction S #163 keeps or exiles (R2521004).
 
-use jackioh_engine::effects::add_to_hand;
+use crate::scripts::series::faction;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-162";
 
+/// The five cards it Discovers from, in the order printed.
 const ADDS: [&str; 5] = [
     "stinkyscape-075", // Badger (S #75)
     "stinkyscape-076", // Honey Badger (S #76)
@@ -16,90 +16,36 @@ const ADDS: [&str; 5] = [
     "stinkyscape-080", // Galaxy (S #80)
 ];
 
-fn star_jumper_core(radiant: bool) -> Script {
-    Script {
-        cry: Some(hook(move |_ctx| {
-            ADDS.iter()
-                .map(|def_id| add_to_hand(json_as(json!({ "defId": def_id, "radiant": radiant }))))
-                .collect()
-        })),
-        ..Script::default()
-    }
+pub fn script() -> CardScripts {
+    faction::script(&ADDS)
 }
 
-pub fn script() -> CardScripts {
-    CardScripts {
-        base: star_jumper_core(false),
-        radiant: star_jumper_core(true),
-    }
+pub fn script_before_10343() -> CardScripts {
+    faction::script_before_10343(&ADDS)
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::testing::*;
+    use super::{ADDS, ID};
+    use crate::scripts::series::faction::proof;
 
-    const STAR_JUMPER_CORE: &str = "stinkyscape-162";
-    const ADDS: [&str; 5] = [
-        "stinkyscape-075",
-        "stinkyscape-076",
-        "stinkyscape-078",
-        "stinkyscape-079",
-        "stinkyscape-080",
-    ];
-
-    fn board(radiant: bool, hand: Value) -> Scenario {
-        crate::register_all();
-        let mut held = vec![json!({ "def": STAR_JUMPER_CORE, "radiant": radiant })];
-        held.extend(hand.as_array().cloned().unwrap_or_default());
-        scenario(json!({ "p1": { "hand": held }, "p2": { "hand": [FILLER] } }))
+    #[test]
+    fn r10343011_base_it_discovers_two_different_cards_of_its_five() {
+        proof::discovers_two_different(ID, &ADDS, false);
     }
 
-    fn added(s: &Scenario) -> Vec<CardInstance> {
-        s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).collect()
+    #[test]
+    fn r10343011_radiant_both_are_radiant() {
+        proof::discovers_two_different(ID, &ADDS, true);
     }
 
-    mod base {
-        use super::*;
-
-        #[test]
-        fn r1880000_adds_the_five_named_cards_in_order_on_their_base_faces_at_their_printed_costs() {
-            let mut s = board(false, json!([FILLER]));
-
-            s.play(STAR_JUMPER_CORE, json!({}));
-
-            let made = added(&s);
-            assert_eq!(def_ids(&made), ADDS);
-            assert!(made.iter().all(|card| !card.radiant));
-            assert!(made.iter().all(|card| card.cost_override.is_none() && card.cost_mod == 0));
-            assert!(made.iter().all(|card| card.owner == P1));
-        }
-
-        #[test]
-        fn r4_a_hand_with_room_for_one_keeps_the_badger_and_burns_the_rest() {
-            let mut s = board(false, filler(HAND_CAP as usize - 1));
-
-            s.play(STAR_JUMPER_CORE, json!({}));
-
-            let held = def_ids(&s.hand(P1));
-            assert_eq!(held.len(), HAND_CAP as usize);
-            assert_eq!(held[HAND_CAP as usize - 1], ADDS[0]);
-            let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
-            assert_eq!(burned, ADDS[1..]);
-        }
+    #[test]
+    fn r4_r10343011_a_hand_with_room_for_one_burns_the_second() {
+        proof::a_full_hand_burns_the_second(ID, &ADDS);
     }
 
-    mod radiant {
-        use super::*;
-
-        #[test]
-        fn r1880000_adds_all_five_radiant() {
-            let mut s = board(true, json!([FILLER]));
-
-            s.play(STAR_JUMPER_CORE, json!({}));
-
-            let made = added(&s);
-            assert_eq!(def_ids(&made), ADDS);
-            assert!(made.iter().all(|card| card.radiant));
-        }
+    #[test]
+    fn r767000_r1880000_the_kept_script_adds_all_five_in_order() {
+        proof::the_kept_script_adds_them_all(ID, &ADDS, super::script_before_10343);
     }
 }

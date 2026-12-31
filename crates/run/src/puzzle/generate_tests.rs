@@ -77,7 +77,7 @@ const HARD_SWEEP_GOLDEN: u64 = 0x2571_dfea_dbef_e5b8;
 /// to the build's catalog does not move the golden. When it is no longer carried, move it to a carried one
 /// and re-record the golden.
 const PINNED: &str = "v0.8.9e";
-const EXTREME_SEED: &str = "x0";
+const EXTREME_SEED: &str = "x3";
 
 /// R8354000: the daily sweep's seeds, each tried for every tier's goal families: about five minutes of the leg.
 const DAILY_SWEEP_SEEDS: [&str; 2] = ["d0", "d1"];

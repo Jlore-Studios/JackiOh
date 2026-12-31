@@ -11,7 +11,7 @@ use jackioh_engine::prelude::*;
 use jackioh_engine::testkit::*;
 
 use crate::{
-    card_def, filler, give_lucky, hits, js, next_turn_of, preview_seen, resources_in_hand, scenario,
+    card_def, def_ids, filler, give_lucky, hits, js, next_turn_of, preview_seen, resources_in_hand, scenario,
     under_kept, under_kept_as, upgrade_number, weapon_board,
 };
 
@@ -732,25 +732,25 @@ pub(crate) fn miner_mined(s: &Scenario) -> Vec<CardInstance> {
 
 /// R1872000, R2250000: its Activate gains one random Resource; the roll replays from the seed
 /// (R1840002).
-pub(crate) fn miner_gains_one(id: &str, seed: &str) {
+pub(crate) fn miner_gains(id: &str, seed: &str, count: usize) {
     let mut s = miner_board(id, seed, false);
     let hand = s.hand(PlayerId::P1).len();
     s.activate(id, miner_dig());
     let in_hand = miner_mined(&s);
-    assert_eq!(in_hand.len(), 1);
-    assert!(
-        card_def(&in_hand[0].def_id).resource.is_some(),
-        "{}",
-        in_hand[0].def_id
-    );
-    assert!(!in_hand[0].radiant);
-    assert_eq!(s.hand(PlayerId::P1).len(), hand + 1, "it takes a hand slot");
+    assert_eq!(in_hand.len(), count);
+    for resource in &in_hand {
+        assert!(
+            card_def(&resource.def_id).resource.is_some(),
+            "{}",
+            resource.def_id
+        );
+        assert!(!resource.radiant);
+    }
+    assert_eq!(s.hand(PlayerId::P1).len(), hand + count, "each takes a hand slot");
     let mut again = miner_board(id, seed, false);
     again.activate(id, miner_dig());
-    assert_eq!(
-        resources_in_hand_of(again.state(), PlayerId::P1)[0].def_id,
-        in_hand[0].def_id
-    );
+    let once_more = resources_in_hand_of(again.state(), PlayerId::P1);
+    assert_eq!(def_ids(&once_more), def_ids(&in_hand));
 }
 
 /// R1840001, R2250000: into a full hand the Resource burns.
@@ -771,8 +771,8 @@ pub(crate) fn miner_burns_when_full(id: &str, seed: &str) {
 }
 
 /// R384: `uses` a turn, then a refusal ("already been used" for one, "used `uses` times this turn"
-/// for more), back next turn.
-pub(crate) fn miner_uses_limit(id: &str, seed: &str, uses: i32) {
+/// for more), back next turn; `gained` Resources a use.
+pub(crate) fn miner_uses_limit(id: &str, seed: &str, uses: i32, gained: usize) {
     let mut s = miner_board(id, &format!("{seed}-uses"), false);
     for _ in 0..uses {
         s.activate(id, miner_dig());
@@ -783,10 +783,10 @@ pub(crate) fn miner_uses_limit(id: &str, seed: &str, uses: i32) {
         let refusal = format!("used {uses} times this turn");
         s.expect_refused_with(|s| s.activate(id, miner_dig()), &refusal);
     }
-    assert_eq!(miner_mined(&s).len(), uses as usize);
+    assert_eq!(miner_mined(&s).len(), uses as usize * gained);
     next_turn_of(&mut s, PlayerId::P1);
     s.activate(id, miner_dig());
-    assert_eq!(miner_mined(&s).len(), uses as usize + 1);
+    assert_eq!(miner_mined(&s).len(), (uses as usize + 1) * gained);
 }
 
 pub(crate) fn miner_cooldown(id: &str, seed: &str) {
@@ -800,7 +800,7 @@ pub(crate) fn miner_cooldown(id: &str, seed: &str) {
     assert_eq!(miner_mined(&s).len(), 2);
 }
 
-pub(crate) fn miner_equip(id: &str, seed: &str) {
+pub(crate) fn miner_equip(id: &str, seed: &str, count: usize) {
     let mut s = weapon_board(
         &format!("{seed}-equip"),
         json!({ "hand": [id], "field": [VANILLA], "mana": 10 }),
@@ -811,44 +811,51 @@ pub(crate) fn miner_equip(id: &str, seed: &str) {
     s.play(id, json!({ "zone": 1, "equip": true }));
     assert_eq!(s.unit_at(PlayerId::P1, 1).id, host);
     s.activate(host.as_str(), miner_dig());
-    assert_eq!(miner_mined(&s).len(), 1);
+    assert_eq!(miner_mined(&s).len(), count);
 }
 
 const MINER_LUCK_SEEDS: usize = 40;
 
 /// R5382003: a Miner printing Lucky rolls again and keeps the rarer Resource: over `MINER_LUCK_SEEDS`
-/// seeds it gains fewer Commons than `kept`, which rolled once.
+/// seeds a smaller share of its Resources are Commons than of `kept`'s, which rolled once.
 pub(crate) fn miner_lucky_keeps_the_rarer(id: &str, seed: &str, kept: fn() -> jackioh_engine::CardScripts) {
     let common = |s: &Scenario| {
-        miner_mined(s)
+        let mined = miner_mined(s);
+        let commons = mined
             .iter()
             .filter(|card| {
                 card_def(&card.def_id)
                     .resource
                     .is_some_and(|r| r.rarity == PrintedRarity::Common)
             })
-            .count()
+            .count();
+        (commons, mined.len())
     };
     let dig = |at: &str| {
         let mut s = miner_board(id, at, false);
         s.activate(id, miner_dig());
         common(&s)
     };
-    let (mut lucky, mut plain) = (0, 0);
+    let (mut lucky, mut plain) = ((0, 0), (0, 0));
     for i in 0..MINER_LUCK_SEEDS {
         let at = format!("{seed}-lucky-{i}");
-        lucky += dig(&at);
-        plain += crate::under_kept(id, kept(), || dig(&at));
+        let (commons, all) = dig(&at);
+        lucky = (lucky.0 + commons, lucky.1 + all);
+        let (commons, all) = crate::under_kept(id, kept(), || dig(&at));
+        plain = (plain.0 + commons, plain.1 + all);
     }
-    assert!(lucky < plain, "{id}: {lucky} Commons with Lucky, {plain} without");
+    assert!(
+        lucky.0 * plain.1 < plain.0 * lucky.1,
+        "{id}: {lucky:?} Commons of all with Lucky, {plain:?} without"
+    );
 }
 
-pub(crate) fn miner_radiant_gain(id: &str, seed: &str) {
+pub(crate) fn miner_radiant_gain(id: &str, seed: &str, count: usize) {
     let mut s = miner_board(id, &format!("{seed}-radiant"), true);
     s.activate(id, miner_dig());
     let in_hand = miner_mined(&s);
-    assert_eq!(in_hand.len(), 1);
-    assert!(in_hand[0].radiant);
+    assert_eq!(in_hand.len(), count);
+    assert!(in_hand.iter().all(|resource| resource.radiant));
 }
 
 /// The Asteroid on p1's field with a Twisting Nether and a filler in hand.

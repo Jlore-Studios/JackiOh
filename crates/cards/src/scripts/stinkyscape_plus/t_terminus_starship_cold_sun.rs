@@ -1,8 +1,8 @@
 //! S+ Cold Sun, a Terminus Starship (SPEC §8.12 row T-terminus-starship-cold-sun;
-//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000, R9994000, R767000).
+//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000, R9994000, R10343002, R767000).
 //! One of the ten #6216 added; #7368 gave it Beam mk5 (4) by Chancemaker (3, R6510000;
 //! R7368001): No Turning Back and The Far Vagabond summon it holding its loadout; its script is the shared
-//! Terminus hull (`c080_the_last_voyage::terminus_hull`). #9994 put Beam mk4 (3) back.
+//! Terminus hull (`c080_the_last_voyage::terminus_hull`). #9994 put Beam mk4 (3) back, until #10343.
 
 use jackioh_engine::prelude::*;
 
@@ -12,11 +12,14 @@ const CHANCEMAKER: &str = "stinkyscapeplusplus-038"; // Chancemaker (3)
 const BEAM: &str = "stinkyscape-058"; // Beam mk5 (4)
 const BEAM_MK4: &str = "stinkyscape-054"; // Beam mk4 (3)
 
-/// R3539001, R9994000: the fixed loadout it comes holding, 6 mana of pieces.
-pub const PIECES: &[&str] = &[CHANCEMAKER, BEAM_MK4];
+/// R3539001, R10343002: the fixed loadout it comes holding, 7 mana of pieces.
+pub const PIECES: &[&str] = &[CHANCEMAKER, BEAM];
 
-/// R767000: its (7) loadout until issue #9994.
-pub const PIECES_BEFORE_9994: &[&str] = &[CHANCEMAKER, BEAM];
+/// R767000: its loadout until issue #9994, the one it has again.
+pub const PIECES_BEFORE_9994: &[&str] = PIECES;
+
+/// R767000: its (6) loadout until issue #10343.
+pub const PIECES_BEFORE_10343: &[&str] = &[CHANCEMAKER, BEAM_MK4];
 
 /// R767000: its loadout until issue #7368, (6) since Chancemaker's (3) (R6510000).
 pub const PIECES_BEFORE_7368: &[&str] = &[CHANCEMAKER, BEAM_MK4];

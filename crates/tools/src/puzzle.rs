@@ -212,7 +212,7 @@ mod tests {
         assert!(parse_family("reachHealth:5").is_err());
         jackioh_cards::register_all();
         let refused: Value = serde_json::from_str(
-            &gen_line("tools-refused-a", Tier::HallOfFame, GoalFamily::Win).expect("a line"),
+            &gen_line("tools-refused-b", Tier::HallOfFame, GoalFamily::Win).expect("a line"),
         )
         .expect("JSON");
         assert!(refused["refused"]["reason"].is_string(), "{refused}");

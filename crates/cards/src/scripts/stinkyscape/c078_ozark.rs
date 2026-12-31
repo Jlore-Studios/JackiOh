@@ -93,13 +93,15 @@ mod tests {
         assert_eq!(fusions(&s), 1);
         let miners = miners_in(&s, &host);
         assert_eq!(miners.len(), 1, "{miners:?}");
-        // R77: a plain host takes its Miner's base health.
-        let gained = crate::card_def(&miners[0]).base.health.unwrap_or_default();
+        // R77: a plain host takes its Miner's base health, and mines as many as that Miner prints.
+        let miner = crate::card_def(&miners[0]);
+        let gained = miner.base.health.unwrap_or_default();
+        let mined = miner.params.iter().flatten().find(|param| param.key == "resources").map_or(1, |param| param.base);
         s.expect_stats(host.as_str(), json!({ "attack": 1, "health": 2 + gained }));
         // R1852001: the Miner is a piece, the kept Ozark none.
         assert!(!unit_has(s.state(), s.card(host.as_str()), KeywordKind::StarshipPiece));
         s.activate(host.as_str(), json!({ "ability": "mine" }));
-        assert_eq!(resources_in_hand_of(s.state(), P1).len(), 1);
+        assert_eq!(resources_in_hand_of(s.state(), P1).len(), mined as usize);
         // R60: the pick replays from the seed.
         let (again, other) = prospected(false, "s078");
         assert_eq!(miners_in(&again, &other), miners);

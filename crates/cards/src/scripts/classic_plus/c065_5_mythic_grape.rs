@@ -1,50 +1,27 @@
-//! C+ #65.5 Mythic Grape (SPEC §8.7 row 65.5, R11, R380, R60, R387, R129, R97, R3563000, R8846003, R74, §5).
-//! The Grape is resolving, so "each other card" is the whole hand. `replaceHandWithRandom` MOVES each card to
-//! the graveyard (a unit-token card ceases to exist, R11), not a discard, so nothing that answers a discard
-//! sees it; then adds as many random non-token Mythics of every set (R380, #76 Field of Dreams' reading),
-//! no repeat until the pool runs out (R3563000). A token's rarity never feeds a pool (§5), this Grape included (R387). An empty hand
-//! moves nothing and draws nothing from the rng (R129). They keep their Costs (R8846003; R386, R767000);
-//! a longer script would leave the simplest Fruits (R5560000).
+//! C+ #65.5 Mythic Grape (SPEC §8.7 row 65.5, R10343014, R380, R60, R387, R4, R247, R767000, R11, R386, R129).
+//! Discover (§6.3) one of the non-token Mythics of every set (R380), added to hand at the declared `setCost`, a full
+//! hand burning it (R4). A token's rarity never feeds a pool (§5), this Grape included (R387). Until #10343 it
+//! replaced the hand with random Mythics (R3563000), at their own prices since #8846 (R8846003): `history.rs` holds
+//! that script, so this one stays Simple (R5560000).
 
-use jackioh_engine::effects::replace_hand_with_random;
+use crate::priced_discover::discover_at_set_cost;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-065-5";
 
-/// `priced`: at the declared `setCost` (R386).
-fn faces(priced: bool) -> CardScripts {
-    let [base, radiant] = [false, true].map(|radiant| Script {
-        cry: Some(hook(move |ctx| {
-            let cost = priced.then(|| param(&*ctx, "setCost"));
-            let args = json!({ "query": { "rarity": "Mythic" }, "costOverride": cost, "radiant": radiant });
-            vec![replace_hand_with_random(json_as(args))]
-        })),
-        ..Script::default()
-    });
-    CardScripts { base, radiant }
-}
-
 pub fn script() -> CardScripts {
-    faces(false)
-}
-
-/// R767000: before #8846.
-pub fn script_before_8846() -> CardScripts {
-    faces(true)
+    let [base, radiant] =
+        [false, true].map(|radiant| discover_at_set_cost(json!({ "rarity": "Mythic" }), "Discover a Mythic card", radiant));
+    CardScripts { base, radiant }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::history::mythic_grape_before_10343;
     use crate::testing::*;
 
     const MYTHIC_GRAPE: &str = "classicplus-065-5";
     const TIMMY: &str = "core-011";
-    const RUSH: &str = "core-t-rush"; // Rush Token: a unit-token card
-
-    fn has_event(events: &[GameEvent], kind: &str) -> bool {
-        events.iter().any(|event| event.event_type().as_str() == kind)
-    }
 
     #[test]
     fn r8846003_r767000_the_script_kept_for_before_8846_makes_the_mythics_cost_0() {
@@ -52,7 +29,7 @@ mod tests {
             for (nerfed, cost) in [(false, 0), (true, 1)] {
                 crate::under_kept_as(
                     MYTHIC_GRAPE,
-                    script_before_8846(),
+                    mythic_grape_before_10343(true),
                     |def| {
                         def.params = json_as(json!([
                             { "key": "setCost", "base": 0, "radiant": 0, "better": "down", "step": 1, "min": 0 }
@@ -82,162 +59,101 @@ mod tests {
         assert!(lines <= jackioh_engine::config::SIMPLE_LEVEL_CODE_LINES, "{lines} lines");
     }
 
-    mod base {
-        use super::*;
+    fn hand_of(radiant: bool, seed: &str, held: usize) -> Scenario {
+        let mut hand = vec![card_spec(MYTHIC_GRAPE, radiant)];
+        hand.extend(vec![json!(FILLER); held]);
+        scenario(json!({ "seed": seed, "p1": { "hand": hand }, "p2": { "hand": [FILLER] } }))
+    }
 
-        #[test]
-        fn s6_3_each_other_hand_card_goes_to_your_graveyard_and_is_replaced_one_for_one_by_a_mythic_at_its_own_cost() {
-            let mut s = scenario(json!({ "p1": { "hand": [MYTHIC_GRAPE, FILLER, TIMMY, FILLER] }, "p2": { "hand": [FILLER] } }));
-            let old: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id != MYTHIC_GRAPE).collect();
-            s.play(MYTHIC_GRAPE, json!({}));
+    /// Plays the Grape and takes the first of its offer: the offer.
+    fn discover(s: &mut Scenario) -> Vec<String> {
+        s.play(MYTHIC_GRAPE, json!({}));
+        let pending = must(s.state().pending.clone(), "the Discover");
+        assert_eq!((pending.kind, pending.player_id), (PromptKind::Discover, P1));
+        let offer = s.prompt_modes();
+        s.answer(pick::mode(&offer[0]));
+        assert_no_prompt(s);
+        offer
+    }
 
-            assert!(old.iter().all(|card| s.card(&card.id).zone.z() == ZoneName::Graveyard));
+    fn adds_the_pick_for_0(radiant: bool) {
+        let mut sets: IndexSet<SetName> = IndexSet::new();
+        for n in 0..20 {
+            let mut s = hand_of(radiant, &format!("mythic-{n}"), 2);
+            let offer = discover(&mut s);
+            let different: IndexSet<&String> = offer.iter().collect();
+            assert_eq!((offer.len(), different.len()), (3, 3), "seed {n}: {offer:?}");
+            for id in &offer {
+                let def = def_of(Some(s.state()), id);
+                assert!(def.rarity == Rarity::Mythic && !def.token, "R380, R387: {id}");
+                sets.insert(def.set);
+            }
             let hand = s.hand(P1);
-            assert_eq!(hand.len(), 3);
-            for card in &hand {
-                let mythic = def_of(Some(s.state()), &card.def_id);
-                assert_eq!(mythic.rarity, Rarity::Mythic);
-                assert!(!mythic.token);
-                assert_eq!((card.cost_override, card.cost_mod), (None, 0), "R8846003");
-                assert!(!card.radiant);
-            }
+            assert_eq!(hand.len(), 3, "the hand is kept");
+            let added = &hand[2];
+            assert_eq!((added.def_id.as_str(), added.radiant), (offer[0].as_str(), radiant));
+            assert_eq!(cost_now(s.state(), added), 0);
         }
+        assert!(sets.len() > 1, "of every set: {sets:?}");
+    }
 
-        #[test]
-        fn build_it_is_not_a_discard_no_discarded_event_each_card_reported_by_enteredgraveyard() {
-            let mut s = scenario(json!({ "p1": { "hand": [MYTHIC_GRAPE, FILLER, TIMMY] }, "p2": { "hand": [FILLER] } }));
-            let old: Vec<String> = s
-                .hand(P1)
-                .into_iter()
-                .filter(|card| card.def_id != MYTHIC_GRAPE)
-                .map(|card| card.id)
-                .collect();
-            s.play(MYTHIC_GRAPE, json!({}));
-            assert!(!has_event(s.last_events(), "discarded"));
-            let landed: Vec<String> = collect_events!(s.last_events(), GameEvent::EnteredGraveyard { instance_id, .. } => instance_id.clone());
-            assert!(old.iter().all(|id| landed.contains(id)));
-        }
+    #[test]
+    fn r10343014_base_it_discovers_a_mythic_of_any_set_which_costs_0() {
+        adds_the_pick_for_0(false);
+    }
 
-        #[test]
-        fn r380_r387_over_many_seeds_the_new_cards_are_non_token_mythics_of_every_set_never_a_grape() {
-            crate::register_all();
-            let mut seen: IndexSet<String> = IndexSet::new();
-            for i in 0..40 {
-                let mut s = scenario(json!({
-                    "seed": format!("mythic-{i}"),
-                    "p1": { "hand": [MYTHIC_GRAPE, FILLER, FILLER, FILLER] },
-                    "p2": { "hand": [FILLER] }
-                }));
+    #[test]
+    fn r10343014_radiant_the_mythic_is_radiant() {
+        adds_the_pick_for_0(true);
+    }
+
+    #[test]
+    fn r4_r10343014_into_a_full_hand_the_pick_burns() {
+        let mut s = hand_of(false, "mythic-full", HAND_CAP as usize - 1);
+        s.state_mut().players[P1].hand_cap = Some(HAND_CAP - 1);
+        let offer = discover(&mut s);
+        assert_eq!(s.hand(P1).len(), HAND_CAP as usize - 1);
+        s.expect_in_zone(offer[0].as_str(), "graveyard");
+    }
+
+    #[test]
+    fn r386_r10343014_its_price_is_tuned() {
+        let mut s = hand_of(false, "mythic-nerfed", 1);
+        assert_eq!(crate::degrade_number(&mut s, MYTHIC_GRAPE, "setCost"), 1);
+        discover(&mut s);
+        assert_eq!(cost_now(s.state(), &s.hand(P1)[1]), 1);
+    }
+
+    #[test]
+    fn r767000_r3563000_the_script_kept_before_10343_replaces_the_hand_with_distinct_mythics_at_their_own_cost() {
+        for radiant in [false, true] {
+            crate::under_kept(MYTHIC_GRAPE, mythic_grape_before_10343(false), || {
+                let mut s = hand_of(radiant, "mythic-kept", 5);
+                let old: Vec<String> = s.hand(P1)[1..].iter().map(|card| card.id.clone()).collect();
                 s.play(MYTHIC_GRAPE, json!({}));
-                for card in s.hand(P1) {
-                    seen.insert(card.def_id);
+                assert_no_prompt(&s);
+                assert!(!s.last_events().iter().any(|event| event.event_type() == GameEventType::Discarded));
+                assert!(old.iter().all(|id| s.card(id).zone.z() == ZoneName::Graveyard));
+                let hand = s.hand(P1);
+                let ids: IndexSet<&String> = hand.iter().map(|card| &card.def_id).collect();
+                assert_eq!((hand.len(), ids.len()), (5, 5), "one for one, no repeat");
+                for card in &hand {
+                    let def = def_of(Some(s.state()), &card.def_id);
+                    assert!(def.rarity == Rarity::Mythic && !def.token);
+                    assert_eq!((card.radiant, card.cost_override, card.cost_mod), (radiant, None, 0), "R8846003");
                 }
-            }
-            assert!(!seen.iter().any(|id| id.starts_with("classicplus-065")));
-            let sets: IndexSet<&str> = seen.iter().map(|id| id.split('-').next().unwrap_or("")).collect();
-            assert!(sets.len() > 1);
-        }
-
-        #[test]
-        fn r11_a_unit_token_card_in_the_hand_ceases_to_exist_and_is_still_replaced() {
-            let mut s = scenario(json!({ "p1": { "hand": [MYTHIC_GRAPE, RUSH, FILLER] }, "p2": { "hand": [FILLER] } }));
-            let token = s.card(RUSH).id.clone();
-            s.play(MYTHIC_GRAPE, json!({}));
-            assert!(!s.pile(P1, "graveyard").iter().any(|card| card.id == token));
-            assert_eq!(s.hand(P1).len(), 2);
-        }
-
-        #[test]
-        fn r129_an_empty_hand_does_nothing_and_draws_nothing_from_the_rng() {
-            let mut s = scenario(json!({ "p1": { "hand": [MYTHIC_GRAPE] }, "p2": { "hand": [FILLER] } }));
-            let cursor = s.state().rng_cursor;
-            s.play(MYTHIC_GRAPE, json!({}));
-            assert!(s.hand(P1).is_empty());
-            assert_eq!(s.state().rng_cursor, cursor);
-            assert!(!has_event(s.last_events(), "addedToHand"));
-        }
-
-        #[test]
-        fn r97_the_old_cards_are_public_in_the_graveyard_the_new_ones_reach_the_opponent_under_the_sentinel() {
-            let mut s = scenario(json!({ "p1": { "hand": [MYTHIC_GRAPE, TIMMY] }, "p2": { "hand": [FILLER] } }));
-            let old = s.card(TIMMY).id.clone();
-            s.play(MYTHIC_GRAPE, json!({}));
-            let theirs = s.view(P2);
-            let graveyard = js(&theirs.opponent.graveyard);
-            assert!(
-                graveyard
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .any(|card| card["instanceId"] == json!(old) && card["defId"] == json!(TIMMY))
-            );
-            let added: Vec<&GameEvent> = theirs
-                .events
-                .iter()
-                .filter(|event| event.event_type().as_str() == "addedToHand")
-                .collect();
-            assert_eq!(added.len(), 1);
-            assert!(
-                added
-                    .iter()
-                    .all(|event| matches!(event, GameEvent::AddedToHand { def_id, .. } if def_id == "hidden"))
-            );
-            let mythic = s.hand(P1).first().map(|card| card.id.clone()).unwrap_or_else(|| "?".to_string());
-            assert!(!serde_json::to_string(&theirs).unwrap().contains(&mythic));
-        }
-
-        #[test]
-        fn r3563000_one_cast_hands_out_distinct_mythics() {
-            for i in 0..20 {
-                let mut s = scenario(json!({
-                    "seed": format!("distinct-{i}"),
-                    "p1": { "hand": [MYTHIC_GRAPE, FILLER, FILLER, FILLER, FILLER, FILLER] },
-                    "p2": { "hand": [FILLER] }
-                }));
-                s.play(MYTHIC_GRAPE, json!({}));
-                let ids: IndexSet<String> = s.hand(P1).into_iter().map(|card| card.def_id).collect();
-                assert_eq!(ids.len(), 5, "seed distinct-{i}: a Mythic repeats");
-            }
+            });
         }
     }
 
-    mod radiant {
-        use super::*;
-
-        #[test]
-        fn r74_r8846003_the_mythics_are_radiant_and_keep_their_cost() {
-            let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": MYTHIC_GRAPE, "radiant": true }, FILLER, TIMMY] },
-                "p2": { "hand": [FILLER] }
-            }));
-            s.play(MYTHIC_GRAPE, json!({}));
-            let hand = s.hand(P1);
-            assert_eq!(hand.len(), 2);
-            assert!(hand.iter().all(|card| card.radiant && card.cost_override.is_none()));
-            assert!(hand.iter().all(|card| def_of(Some(s.state()), &card.def_id).rarity == Rarity::Mythic));
-        }
-
-        #[test]
-        fn r3563000_one_cast_hands_out_distinct_radiant_mythics() {
-            for i in 0..20 {
-                let mut s = scenario(json!({
-                    "seed": format!("distinct-r-{i}"),
-                    "p1": { "hand": [{ "def": MYTHIC_GRAPE, "radiant": true }, FILLER, FILLER, FILLER, FILLER, FILLER] },
-                    "p2": { "hand": [FILLER] }
-                }));
-                s.play(MYTHIC_GRAPE, json!({}));
-                let ids: IndexSet<String> = s.hand(P1).into_iter().map(|card| card.def_id).collect();
-                assert_eq!(ids.len(), 5, "seed distinct-r-{i}: a Mythic repeats");
-            }
-        }
-
-        #[test]
-        fn r129_an_empty_hand_does_nothing_on_the_radiant_face_either() {
-            let mut s = scenario(json!({ "p1": { "hand": [{ "def": MYTHIC_GRAPE, "radiant": true }] }, "p2": { "hand": [FILLER] } }));
+    #[test]
+    fn r129_r767000_the_kept_script_draws_nothing_for_an_empty_hand() {
+        crate::under_kept(MYTHIC_GRAPE, mythic_grape_before_10343(false), || {
+            let mut s = hand_of(false, "mythic-empty", 0);
             let cursor = s.state().rng_cursor;
             s.play(MYTHIC_GRAPE, json!({}));
             assert!(s.hand(P1).is_empty());
             assert_eq!(s.state().rng_cursor, cursor);
-        }
+        });
     }
 }

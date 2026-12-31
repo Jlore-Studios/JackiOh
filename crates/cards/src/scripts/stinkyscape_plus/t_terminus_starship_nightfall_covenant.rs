@@ -1,5 +1,5 @@
 //! S+ Nightfall Covenant, a Terminus Starship (SPEC §8.12 row T-terminus-starship-nightfall-covenant;
-//! §6.1 Dormant, Starship; R3539001, R3539000, R9994000, R767000).
+//! §6.1 Dormant, Starship; R3539001, R3539000, R9994000, R10343002, R767000).
 //! (5) of pieces until #7203 added Venomous Rounds for (7) (R7203020). No Turning Back and The Far Vagabond
 //! summon it holding its loadout; its script is the shared Terminus hull
 //! (`c080_the_last_voyage::terminus_hull`).
@@ -12,11 +12,14 @@ const FLAK: &str = "stinkyscape-061";
 const VAMP: &str = "stinkyscape-122";
 const VENOMOUS: &str = "stinkyscapeplus-152"; // Venomous Rounds (2)
 
-/// R3539001, R9994000: the fixed loadout it comes holding, 6 mana of pieces.
-pub const PIECES: &[&str] = &[FLAK, VENOMOUS];
+/// R3539001, R10343002: the fixed loadout it comes holding, 7 mana of pieces.
+pub const PIECES: &[&str] = &[FLAK, VAMP, VENOMOUS];
 
-/// R767000: its (7) loadout until issue #9994.
-pub const PIECES_BEFORE_9994: &[&str] = &[FLAK, VAMP, VENOMOUS];
+/// R767000: its loadout until issue #9994, the one it has again.
+pub const PIECES_BEFORE_9994: &[&str] = PIECES;
+
+/// R767000: its (6) loadout until issue #10343.
+pub const PIECES_BEFORE_10343: &[&str] = &[FLAK, VENOMOUS];
 
 /// R767000: its (5) loadout until issue #7203.
 pub const PIECES_BEFORE_7203: &[&str] = &[FLAK, VAMP];

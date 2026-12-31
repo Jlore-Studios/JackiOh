@@ -1,8 +1,7 @@
-//! S+ #96 Open Enrollment (SPEC §8.12 row 96, R1748003, R5700001).
-//! Cry (R1): add F-tier cards (D-tier when no F card exists, R3538001) until the hand is full, Radiant on the
-//! Radiant face. Played Embiggened (R1175000, `ctx.embiggened`), every added card costs `DISCOUNT` less, a
-//! `costMod` (R65, never below (0)), or on the Radiant face costs `EMBIGGENED_COST`, a `costOverride`
-//! (R4353023). Through v0.6.8d it had no Embiggened price, so no script needs keeping (R767000).
+//! S+ #96 Open Enrollment (SPEC §8.12 row 96, R1748003, R5700001, R767000).
+//! Cry (R1): fill the hand with random F- and D-tier cards (R3538001, R10343004; `script_before_10343` D only when no
+//! F card exists), Radiant on the Radiant face. Embiggened (R1175000), each costs `DISCOUNT` less (`costMod`, R65), or
+//! on the Radiant face `EMBIGGENED_COST` (`costOverride`, R4353023).
 
 use jackioh_engine::prelude::*;
 
@@ -21,15 +20,20 @@ fn tier_or(first: CardTier, then: CardTier) -> CardTier {
     }
 }
 
-fn face(radiant: bool) -> Script {
+/// The tiers it adds: both (R10343004), or F alone while it has a card.
+fn face(radiant: bool, both: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let tier = tier_or(CardTier::F, CardTier::D);
+            let tiers = if both {
+                vec![CardTier::F, CardTier::D]
+            } else {
+                vec![tier_or(CardTier::F, CardTier::D)]
+            };
             let mut effects = Vec::new();
             let room = room_in(ctx.state, ctx.controller, OffFieldZone::Hand);
             if room > 0 {
                 let mut args = json!({
-                    "query": { "tier": tier },
+                    "query": { "tier": tiers },
                     "count": room,
                     "radiant": radiant,
                 });
@@ -51,8 +55,16 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, true),
+        radiant: face(true, true),
+    }
+}
+
+/// R767000: before #10343, F-tier cards alone while any exists.
+pub fn script_before_10343() -> CardScripts {
+    CardScripts {
+        base: face(false, false),
+        radiant: face(true, false),
     }
 }
 
@@ -93,48 +105,55 @@ mod tests {
         }))
     }
 
-    #[test]
-    fn r3538001_base_fills_with_f_tier_else_d_tier() {
-        crate::register_all();
-        // (200, 1000) is F tier and (460, 1000) D tier of record.
-        register_win_rates(table(vec![(FILLER, 200, 1000), ("core-008", 460, 1000)]));
-        let mut s = board(false, "open-enrollment");
-        s.play(ID, json!({}));
-        assert_eq!(s.hand(P1).len(), HAND_CAP as usize, "the hand is full");
-        let added: Vec<CardInstance> = s.hand(P1).into_iter().skip(1).collect();
-        assert!(
-            added.iter().all(|card| tier_of_record(&card.def_id) == Some(CardTier::F)),
-            "every card filled is F tier"
-        );
-        assert!(added.iter().all(|card| !card.radiant));
-        clear_overrides();
+    /// (200, 1000) is F tier and (460, 1000) D tier of record.
+    fn both_tiers() -> WinRateTable {
+        table(vec![(FILLER, 200, 1000), ("core-008", 460, 1000)])
+    }
 
+    /// The tiers it fills the hand with, over a few seeds.
+    fn filled(radiant: bool) -> Vec<CardTier> {
+        let mut tiers: Vec<CardTier> = Vec::new();
+        for n in 0..4 {
+            let mut s = board(radiant, &format!("open-enrollment-{n}"));
+            s.play(ID, json!({}));
+            assert_eq!(s.hand(P1).len(), HAND_CAP as usize, "the hand is full");
+            for card in s.hand(P1).into_iter().skip(1) {
+                assert_eq!(card.radiant, radiant);
+                tiers.push(must(tier_of_record(&card.def_id), "a card with a tier"));
+            }
+        }
+        tiers.sort();
+        tiers.dedup();
+        tiers
+    }
+
+    #[test]
+    fn r3538001_r10343004_it_fills_with_f_and_d_tier_cards() {
+        crate::register_all();
+        register_win_rates(both_tiers());
+        let mut both = vec![CardTier::F, CardTier::D];
+        both.sort();
+        for radiant in [false, true] {
+            assert_eq!(filled(radiant), both, "radiant {radiant}");
+        }
+        clear_overrides();
         register_win_rates(table(vec![("core-008", 460, 1000), (FILLER, 465, 1000)]));
-        let mut s = board(false, "open-enrollment-d-tier");
-        s.play(ID, json!({}));
-        assert_eq!(s.hand(P1).len(), HAND_CAP as usize, "the hand is full");
-        let added: Vec<CardInstance> = s.hand(P1).into_iter().skip(1).collect();
-        assert!(
-            added.iter().all(|card| tier_of_record(&card.def_id) == Some(CardTier::D)),
-            "with no F tier, every card filled is D tier"
-        );
+        assert_eq!(filled(false), [CardTier::D], "with no F tier, all D");
         clear_overrides();
     }
 
     #[test]
-    fn r3538001_radiant_fills_with_radiant_f_tier() {
-        crate::register_all();
-        register_win_rates(table(vec![(FILLER, 200, 1000), ("core-008", 460, 1000)]));
-        let mut s = board(true, "open-enrollment-radiant");
-        s.play(ID, json!({}));
-        assert_eq!(s.hand(P1).len(), HAND_CAP as usize, "the hand is full");
-        let added: Vec<CardInstance> = s.hand(P1).into_iter().skip(1).collect();
-        assert!(
-            added.iter().all(|card| tier_of_record(&card.def_id) == Some(CardTier::F)),
-            "every card filled is F tier"
-        );
-        assert!(added.iter().all(|card| card.radiant), "all of them Radiant");
-        clear_overrides();
+    fn r767000_r3538001_the_script_kept_before_10343_fills_with_f_tier_alone_while_there_is_one() {
+        crate::under_kept(ID, script_before_10343(), || {
+            register_win_rates(both_tiers());
+            for radiant in [false, true] {
+                assert_eq!(filled(radiant), [CardTier::F], "radiant {radiant}");
+            }
+            clear_overrides();
+            register_win_rates(table(vec![("core-008", 460, 1000), (FILLER, 465, 1000)]));
+            assert_eq!(filled(false), [CardTier::D]);
+            clear_overrides();
+        });
     }
 
     /// R4353023: at its base price neither face touches the cost of the cards it adds.
@@ -164,7 +183,6 @@ mod tests {
         s.play(ID, json!({ "embiggen": true }));
         assert_eq!(s.hand(P1).len(), HAND_CAP as usize, "the hand is full");
         let added: Vec<CardInstance> = s.hand(P1).into_iter().skip(1).collect();
-        assert!(added.iter().all(|card| tier_of_record(&card.def_id) == Some(CardTier::F)));
         assert!(added.iter().all(|card| card.cost_mod == -DISCOUNT && card.cost_override.is_none()));
         clear_overrides();
     }

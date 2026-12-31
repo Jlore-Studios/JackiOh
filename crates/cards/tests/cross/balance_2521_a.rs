@@ -594,7 +594,7 @@ fn b6_r8851000_the_five_faction_cards_are_named_faction_colon_untagged_and_cost_
 }
 
 #[test]
-fn b6_each_faction_card_still_adds_its_cards_on_the_face_it_was_cast_on() {
+fn b6_each_faction_card_adds_two_of_its_cards_on_the_face_it_was_cast_on() {
     for (id, name, adds) in FACTIONS {
         for radiant in [false, true] {
             let mut s = game(json!({
@@ -607,8 +607,18 @@ fn b6_each_faction_card_still_adds_its_cards_on_the_face_it_was_cast_on() {
             }));
             let before = s.hand(P1);
             s.play(id, json!({}));
+            // R10343011: two of them, one Discover after another, since issue #10343.
+            while s.state().pending.is_some() {
+                let offer = s.prompt_modes();
+                s.answer(json!(offer[0]));
+            }
             let added = new_in_hand(&before, &s);
-            assert_eq!(def_ids_sorted(&added), ids_sorted(adds), "{name}, radiant {radiant}");
+            let picked = def_ids_sorted(&added);
+            assert!(picked.len() == 2 && picked[0] != picked[1], "{name}, radiant {radiant}: {picked:?}");
+            assert!(
+                picked.iter().all(|id| adds.contains(&id.as_str())),
+                "{name}, radiant {radiant}: {picked:?}"
+            );
             assert!(
                 added.iter().all(|card| card.radiant == radiant),
                 "{name}: every card it adds is on its face (radiant {radiant})"

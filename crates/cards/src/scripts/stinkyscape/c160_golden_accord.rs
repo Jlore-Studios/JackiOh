@@ -1,15 +1,13 @@
-//! S #160 Faction: Golden Accord (SPEC §8.10 row S 160; §2.4, §5.2, §6.3, R1748003, R4).
-//! One `add_to_hand` per card named, in the order printed (S #10's pattern), each a new card on its own
-//! face at its own price, a full hand burning what does not fit (§2.4). Radiant: each `radiant: true`
-//! (§5.2, R1880000, R5355001). The cards are named, so they reach the hand whether or not the set ships
-//! (R1420). It and its four cards are the Golden Accord faction S #163 keeps or exiles (R2521004).
+//! S #160 Faction: Golden Accord (SPEC §8.10 row S 160; R10343011, R2521004, R5355001, R1880000, R767000, R1420,
+//! R1748003, R4).
+//! `series::faction` over its four cards. It and they are the faction S #163 keeps or exiles (R2521004).
 
-use jackioh_engine::effects::add_to_hand;
+use crate::scripts::series::faction;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-160";
 
-/// The four cards it adds, in the order printed.
+/// The four cards it Discovers from, in the order printed.
 const ADDS: [&str; 4] = [
     "stinkyscape-072", // Paragon mk1 (S #72)
     "stinkyscape-073", // Paragon mk2 (S #73)
@@ -17,89 +15,36 @@ const ADDS: [&str; 4] = [
     "stinkyscape-069", // Falcon (S #69)
 ];
 
-fn golden_accord(radiant: bool) -> Script {
-    Script {
-        cry: Some(hook(move |_ctx| {
-            ADDS.iter()
-                .map(|def_id| add_to_hand(json_as(json!({ "defId": def_id, "radiant": radiant }))))
-                .collect()
-        })),
-        ..Script::default()
-    }
+pub fn script() -> CardScripts {
+    faction::script(&ADDS)
 }
 
-pub fn script() -> CardScripts {
-    CardScripts {
-        base: golden_accord(false),
-        radiant: golden_accord(true),
-    }
+pub fn script_before_10343() -> CardScripts {
+    faction::script_before_10343(&ADDS)
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::testing::*;
+    use super::{ADDS, ID};
+    use crate::scripts::series::faction::proof;
 
-    const GOLDEN_ACCORD: &str = "stinkyscape-160";
-    const ADDS: [&str; 4] = [
-        "stinkyscape-072",
-        "stinkyscape-073",
-        "stinkyscape-074",
-        "stinkyscape-069",
-    ];
-
-    fn board(radiant: bool, hand: Value) -> Scenario {
-        crate::register_all();
-        let mut held = vec![json!(card_spec(GOLDEN_ACCORD, radiant))];
-        held.extend(hand.as_array().cloned().unwrap_or_default());
-        scenario(json!({ "p1": { "hand": held }, "p2": { "hand": [FILLER] } }))
+    #[test]
+    fn r10343011_base_it_discovers_two_different_cards_of_its_four() {
+        proof::discovers_two_different(ID, &ADDS, false);
     }
 
-    fn added(s: &Scenario) -> Vec<CardInstance> {
-        s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).collect()
+    #[test]
+    fn r10343011_radiant_both_are_radiant() {
+        proof::discovers_two_different(ID, &ADDS, true);
     }
 
-    mod base {
-        use super::*;
-
-        #[test]
-        fn r1880000_adds_the_four_named_cards_in_order_on_their_base_faces_at_their_printed_costs() {
-            let mut s = board(false, json!([FILLER]));
-
-            s.play(GOLDEN_ACCORD, json!({}));
-
-            let made = added(&s);
-            assert_eq!(def_ids(&made), ADDS);
-            assert!(made.iter().all(|card| !card.radiant));
-            assert!(made.iter().all(|card| card.cost_override.is_none() && card.cost_mod == 0));
-            assert!(made.iter().all(|card| card.owner == P1));
-        }
-
-        #[test]
-        fn r4_a_hand_with_room_for_one_keeps_the_paragon_mk1_and_burns_the_rest() {
-            let mut s = board(false, filler(HAND_CAP as usize - 1));
-
-            s.play(GOLDEN_ACCORD, json!({}));
-
-            let held = def_ids(&s.hand(P1));
-            assert_eq!(held.len(), HAND_CAP as usize);
-            assert_eq!(held[HAND_CAP as usize - 1], ADDS[0]);
-            let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
-            assert_eq!(burned, ADDS[1..]);
-        }
+    #[test]
+    fn r4_r10343011_a_hand_with_room_for_one_burns_the_second() {
+        proof::a_full_hand_burns_the_second(ID, &ADDS);
     }
 
-    mod radiant {
-        use super::*;
-
-        #[test]
-        fn r1880000_adds_all_four_radiant() {
-            let mut s = board(true, json!([FILLER]));
-
-            s.play(GOLDEN_ACCORD, json!({}));
-
-            let made = added(&s);
-            assert_eq!(def_ids(&made), ADDS);
-            assert!(made.iter().all(|card| card.radiant));
-        }
+    #[test]
+    fn r767000_r1880000_the_kept_script_adds_all_four_in_order() {
+        proof::the_kept_script_adds_them_all(ID, &ADDS, super::script_before_10343);
     }
 }

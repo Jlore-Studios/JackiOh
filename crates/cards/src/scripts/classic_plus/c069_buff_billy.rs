@@ -1,4 +1,4 @@
-//! C+ #69 Buff Billy (SPEC §8.7 row 69, R348, R386, R396, R21, R57, R65, R767000).
+//! C+ #69 Buff Billy (SPEC §8.7 row 69, R348, R386, R396, R21, R57, R65, R767000, R10343009).
 //! The stats are the catalog's `xStats` (E40), read by layer 1 off the X played (at least 1, R348); a Recruit
 //! or summon has no X and arrives 0/0. The Cry is X (2X) separate Upgrades of itself (R386), each drawn from
 //! what fits it on the field: only the stats and keyword rows remain (R396).
@@ -89,11 +89,11 @@ mod tests {
         })
     }
 
-    /// 2X/2X, Radiant 4X/4X: X = 2 and X = 4 before the Cry's Buffs.
+    /// R10343009: 2/2 with +X/+X, Radiant 4/4 with +2X/+2X: X = 2 and X = 4 before the Cry's Buffs.
     #[test]
-    fn issue_4285_x_2_and_x_4_are_a_4_4_and_an_8_8_radiant_an_8_8_and_a_16_16_before_the_buffs() {
+    fn r10343009_x_2_and_x_4_are_a_4_4_and_a_6_6_radiant_an_8_8_and_a_12_12_before_the_buffs() {
         crate::register_all();
-        for (radiant, x, attack, health) in [(false, 2, 4, 4), (false, 4, 8, 8), (true, 2, 8, 8), (true, 4, 16, 16)] {
+        for (radiant, x, attack, health) in [(false, 2, 4, 4), (false, 4, 6, 6), (true, 2, 8, 8), (true, 4, 12, 12)] {
             let (mut s, unit) = billy(x, radiant, None);
             let (added_attack, added_health) = stats_added(s.events());
             s.expect_stats(
@@ -206,20 +206,25 @@ mod tests {
         }
 
         #[test]
-        fn a_recruit_has_no_x_it_arrives_0_0_and_dies_at_the_state_check() {
-            let mut s = scenario(json!({ "p1": { "hand": [FILLER], "library": [BILLY] }, "p2": { "hand": [FILLER] } }));
-            run(&mut s, vec![jackioh_engine::effects::recruit(json_as(json!({ "filter": { "defId": BILLY } })))]);
-            s.expect_in_zone(BILLY, "graveyard");
-            assert!(s.unit(P1, 1).is_none());
+        fn r10343009_a_recruit_has_no_x_and_arrives_with_its_printed_stats() {
+            for (radiant, stat) in [(false, 2), (true, 4)] {
+                let mut s = scenario(json!({
+                    "p1": { "hand": [FILLER], "library": [card_spec(BILLY, radiant)] },
+                    "p2": { "hand": [FILLER] },
+                }));
+                run(&mut s, vec![jackioh_engine::effects::recruit(json_as(json!({ "filter": { "defId": BILLY } })))]);
+                let unit = s.unit_at(P1, 1);
+                s.expect_stats(&unit.id, json!({ "attack": stat, "maxHealth": stat }));
+            }
         }
 
         #[test]
-        fn r396_a_buff_billy_played_for_1_is_a_2_2_with_one_upgrade_costing_1_on_the_field() {
+        fn r396_a_buff_billy_played_for_1_is_a_3_3_with_one_upgrade_costing_1_on_the_field() {
             crate::register_all();
             let (mut s, unit) = billy(1, false, None);
             assert_eq!(upgrades(s.events()).len(), 1);
             let (attack, health) = stats_added(s.events());
-            s.expect_stats(&unit.id, json!({ "attack": 2 + attack, "maxHealth": 2 + health }));
+            s.expect_stats(&unit.id, json!({ "attack": 3 + attack, "maxHealth": 3 + health }));
             assert_eq!(cost_now(s.state(), s.card(&unit.id)), 1);
         }
     }

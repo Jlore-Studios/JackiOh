@@ -301,7 +301,8 @@ mod tests {
         fn r380_r387_over_many_seeds_non_token_spells_of_every_set_never_jogg_s_box() {
             crate::register_all();
             let mut seen: IndexSet<String> = IndexSet::new();
-            for i in 0..25 {
+            // Enough casts to meet the smallest set's five Spells whatever order the pool is read in.
+            for i in 0..100 {
                 let mut s = box_(seeded(format!("jogg-pool-{i}")));
                 for played in open(&mut s) {
                     seen.insert(played.def_id);

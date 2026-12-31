@@ -27,7 +27,7 @@ use crate::candidates::{
     Blow, Exchange, Side, blow, candidate_actions_in, cleaved_neighbours, exchange, front_value, side_of,
     wall_switches,
 };
-use crate::config::{AI_EVAL, AI_GUESS_SEED, AI_REPLY, EvalWeights};
+use crate::config::{AI_ACTIVATION_PROBE_ANSWERS, AI_EVAL, AI_GUESS_SEED, AI_REPLY, EvalWeights};
 use crate::crits::{StrikeRead, chance_crit_odds, doubled, pending_rider_keywords};
 use crate::evaluate::{
     NextSwing, Prices, coming_mana, evaluate_priced, float_credit, heal_converted, heal_worth,
@@ -880,8 +880,8 @@ fn best_try(
     best_try_answering(state, opp, tries, at_close, false, counter, prices)
 }
 
-/// `best_try`, and with `answer_own` (R5678000) a try that leaves `opp`'s own prompt open is judged at
-/// its best answer (`best_auto_answer`, one node an answer).
+/// `best_try`, and with `answer_own` (R5678000) a try that leaves `opp`'s own prompt open is judged at its best
+/// answers (`best_auto_answer`, one node an answer), up to `AI_ACTIVATION_PROBE_ANSWERS` prompts one after another.
 fn best_try_answering(
     state: &GameState,
     opp: PlayerId,
@@ -904,23 +904,23 @@ fn best_try_answering(
         if surcharge > 0 && counter.used() + 1 + surcharge > counter.limit() {
             return Known::Cut;
         }
-        let next = match simulate(state, opp, action, counter, prices) {
+        let mut step = simulate(state, opp, action, counter, prices);
+        for _ in 0..if answer_own {
+            AI_ACTIVATION_PROBE_ANSWERS
+        } else {
+            0
+        } {
+            let Some(Ok(open)) = &step else { break };
+            let asked = open.pending.as_ref().map(|pending| pending.player_id);
+            if asked != Some(opp) {
+                break;
+            }
+            step = best_auto_answer(open, opp, AnswersTried::Drawn, counter, "probe", prices);
+        }
+        let next = match step {
             None => return Known::Cut,
             Some(Err(_)) => continue,
             Some(Ok(next)) => next,
-        };
-        let own_prompt = next
-            .pending
-            .as_ref()
-            .is_some_and(|pending| pending.player_id == opp);
-        let next = if answer_own && own_prompt {
-            match best_auto_answer(&next, opp, AnswersTried::Drawn, counter, "probe", prices) {
-                None => return Known::Cut,
-                Some(Err(_)) => continue,
-                Some(Ok(answered)) => answered,
-            }
-        } else {
-            next
         };
         if next
             .result
