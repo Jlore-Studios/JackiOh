@@ -50,6 +50,11 @@ pub struct ReplayCheckpoints {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub catalog_version: Option<String>,
+    /// R10440000: the steps of the action each state of `states` follows, index for index with it. A list, not a
+    /// map by place: JSON makes a map's keys strings, which a tagged message does not read back as numbers.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub trails: Vec<Option<crate::trail::Kept>>,
 }
 
 /// R768: the answer to opening a replay.

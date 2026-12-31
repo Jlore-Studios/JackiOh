@@ -2340,6 +2340,10 @@ pub struct GameState {
     #[serde(skip)]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub judged: crate::subsystems::judge::JudgeTape,
+    /// R10440000: the boards along the newest action, when someone watched it.
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub trail: crate::trail::Trail,
 }
 
 /// R9665000's mark, then the autopilot's search's (`judge::next_action`); equality ignores it.
@@ -3624,6 +3628,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         views: crate::views::StillViews::default(),
         searched: SearchedWorld::default(),
         judged: Default::default(),
+        trail: Default::default(),
     };
 
     // R223: deck numbers follow a seed-drawn order, as the server's store sorts by card id and list-order ids

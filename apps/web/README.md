@@ -542,6 +542,12 @@ the runner (`game/animations.ts`) plays the beats as entries of their own, with 
 `fx/motifs/causeLink.ts` draws the links, which alone go with the effects off or under reduced motion. The constants are in `causes.ts`, and
 `game/legibility.rules.test.ts` holds the plan of the recorded streams to its three legibility rules on every pull request (#8520, `e2e/README.md`).
 
+**The board keeps up with a chain** (R10440000, R10440001). `game/trail.ts` rebuilds the boards of `view.trail` from the view
+back; `Game.tsx` hands them to the runner with the batch, and `showSteps` (`game/animations.ts`) gives each entry the board to
+show as it ends, which `onShow` puts in `shown`. A board on the way asks nothing and `legal` stays held back until `shown` is
+`view`. `Game.tsx` keeps two lists of played entries: `popping`, whose numbers stay up, and `ahead`, what the shown board does
+not hold yet.
+
 **A match just paired may still be starting** (R9575000). A 4403 or 4404 before `/match/<id>` has shown a view reads the
 account, and while it still names the match `game/net.ts` opens the socket again on its backoff, `MATCH_JOIN_RETRIES`
 times at most, still "Joining the match…"; `match-refused` shows once it does not.

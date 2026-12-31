@@ -15,6 +15,7 @@ import { createPracticeDriver } from "./driver.ts";
 import { PRACTICE_PRESETS } from "./decks.ts";
 import { memorySaveStore, type PracticeSaveStore } from "./saveStore.ts";
 import type { PracticeDebug, PracticeRequest, PracticeRequestBody, PracticeResponse, PracticeSnapshot, PracticeStartConfig } from "./protocol.ts";
+import { withoutTrail } from "../test/fixtures.ts";
 
 function presetCards(index: number): string[] {
   const preset = PRACTICE_PRESETS[index];
@@ -155,7 +156,7 @@ describe("R3476000 a run fight left unfinished waits where it stood", () => {
     expect(resumed.type).toBe("started");
     if (resumed.type !== "started") throw new Error(`the fight did not resume: ${JSON.stringify(resumed).slice(0, 400)}`);
     expect(Object.keys(resumed).sort()).toEqual(["aiSeat", "defs", "id", "snapshot", "type"]);
-    expect(resumed.snapshot).toEqual(last);
+    expect(resumed.snapshot).toEqual({ ...last, view: withoutTrail(last.view) });
     expect(JSON.stringify(resumed), "the resumed answer names no nonce (rule 7)").not.toContain("nonce");
     const after = debugDriver(again);
     expect(after.hash, "the fight reaches the hash it was left at").toBe(before.hash);

@@ -951,6 +951,7 @@ pub fn run_resumable_list(
         // Ids are minted from `next_id`, so this effect opened a prompt if the id changed.
         let before = ctx.state.pending.as_ref().map(|pending| pending.id.clone());
         (effect.apply)(ctx);
+        crate::trail::note(&mut ctx.sink, crate::trail::Moment::Effect);
         let last = stack.len() - 1;
         stack[last].at += 1;
         let top_at = stack[last].at;

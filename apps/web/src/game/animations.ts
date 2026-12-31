@@ -30,6 +30,7 @@ import { castOnDrawAt } from "./castOnDraw.ts";
 import { SLAM_BURST, UNIT_CHARGE_MS, UNIT_SLAM, type SlamTier } from "./damageFeel.ts";
 import { handDealAt, handDealMs, type HandDeal } from "../jlards/handDeal.ts";
 import { jlardsTestid } from "../jlards/testids.ts";
+import { stepBy, type TrailStep } from "./trail.ts";
 import { drawRevealEntries, revealsDraws } from "./drawReveal.ts";
 import { firstReveal, isFaceDownSet } from "./entrance.ts";
 import {
@@ -1240,6 +1241,16 @@ export type AnimationEntry = {
   merged?: MergedRun;
   /** R10186000: every copy of one card its source summoned after the first, landing together (`waveEntries`). */
   wave?: SummonWave;
+  /** R10440001: the board once this entry is over (`showSteps`). Absent: the one before it stays. */
+  show?: PlayerView;
+};
+
+/** What a batch brings beside its events: their causes, and the boards along them (R10440001). */
+export type BatchContext = Partial<CauseContext> & {
+  /** The boards after some of the batch's events, oldest first (`trail.ts`). */
+  steps?: readonly TrailStep[];
+  /** The board the batch leads to, shown as its last entry ends when more is queued behind it. */
+  end?: PlayerView;
 };
 
 /** R10186000: how many copies land in the entry, and the zones they land in. */
@@ -1327,6 +1338,33 @@ export type SlamResolver = (event: LandingEvent) => SlamTier | null;
  * the queue owns the beat (R200).
  */
 export type ChargeResolver = (entry: AnimationEntry) => SlamTier | null;
+
+/**
+ * R10440001: gives each entry the board to show as it ends: the newest step that holds no event of an entry still
+ * to play, since grouping and reordering put a late event in an early entry; after the last entry with events,
+ * `end`. An entry that would show the board already standing carries none.
+ */
+export function showSteps(
+  entries: readonly AnimationEntry[],
+  events: readonly GameEvent[],
+  steps: readonly TrailStep[],
+  end: PlayerView | undefined,
+): AnimationEntry[] {
+  const place = new Map(events.map((event, at) => [event, at]));
+  const boards: (PlayerView | undefined)[] = [];
+  let left = Infinity;
+  for (const entry of entries.toReversed()) {
+    boards.unshift(left === Infinity ? end : stepBy(steps, left)?.view);
+    for (const event of entry.events) left = Math.min(left, place.get(event) ?? Infinity);
+  }
+  let standing: PlayerView | undefined;
+  return entries.map((entry, i) => {
+    const show = boards[i];
+    if (show === undefined || show === standing) return entry;
+    standing = show;
+    return { ...entry, show };
+  });
+}
 
 /** The Unit an event lands, when it lands one the viewer may see (R97: never behind the sentinel). */
 export function landingOf(event: GameEvent): LandingEvent | null {
@@ -1843,7 +1881,8 @@ function frameFor(event: GameEvent, view: PlayerView, plays: PlayTracker): strin
  * piece, whose hook's run of removals plays as one wipe (R2800000); by default none does. R3338000:
  * `signatureOf` names a Terminus card's signature moment, its hook's run of those event types (one entry)
  * or its first cast (`"cast"`); by default none has one. R8519002: `chain`, the batch's causes, merges a long
- * chain's repeats that no other grouping takes; without one every event plans as it always did.
+ * chain's repeats that no other grouping takes; without one every event plans as it always did. R10440001: with
+ * `steps`, the boards along the batch, each entry is planned against the newest one before it.
  */
 export function planEntries(
   events: readonly GameEvent[],
@@ -1854,8 +1893,11 @@ export function planEntries(
   signatureOf: (defId: string) => readonly GameEventType[] | "cast" | null = () => null,
   landedOf?: LandedResolver,
   chain: CausePlan | null = null,
+  steps: readonly TrailStep[] = [],
 ): AnimationEntry[] {
   const out: AnimationEntry[] = [];
+  /** R10440001: the board this far into the batch, where an entry's cards are found. */
+  let base = view;
   const timed = (ms: number): number => (reducedMotion ? 0 : ms);
   const take = (from: number, length: number): GameEvent[] => {
     const run = events.slice(from, from + length);
@@ -1882,12 +1924,12 @@ export function planEntries(
       if (landed.some((kept) => kept.instanceId === landing.instanceId)) continue;
       const unit = landedOf(landing);
       if (unit === null) continue;
-      const place = landedPlace(view, landing);
+      const place = landedPlace(base, landing);
       const units = place.side === "you" ? overlay.you.units : overlay.opponent.units;
       const at = place.lane - 1;
       if (at < 0 || at >= units.length || units[at] !== null) continue;
       landed = [...landed, { instanceId: landing.instanceId, side: place.side, row: place.row, lane: place.lane, unit }];
-      overlay = withLanded(view, landed);
+      overlay = withLanded(base, landed);
     }
   };
   let i = 0;
@@ -1896,6 +1938,14 @@ export function planEntries(
     if (event === undefined) {
       i += 1;
       continue;
+    }
+
+    const step = stepBy(steps, i);
+    if (step !== null && step.view !== base) {
+      base = step.view;
+      // This board holds every landing so far, or has seen it go: one landing after it finds its lane open.
+      landed = [];
+      overlay = base;
     }
 
     const dealt = handDealAt(events, i, overlay);
@@ -2264,9 +2314,10 @@ export function firesAgain(event: GameEvent): boolean {
 export type AnimationQueue = {
   /**
    * Plans `events` against `view` and appends them; starts the pump if it is idle. R8519000: `context` is
-   * their causes, which add the cause beats; without one they play as they always did.
+   * their causes, which add the cause beats; without one they play as they always did. R10440001: and the
+   * boards along them, each handed to `onShow` as the entries before it end.
    */
-  enqueue(events: readonly GameEvent[], view: PlayerView, context?: CauseContext): void;
+  enqueue(events: readonly GameEvent[], view: PlayerView, context?: BatchContext): void;
   /** Elements currently mid-animation, for `data-animating` (M5-T4). */
   animating(): AnimatingMap;
   inFlight(): AnimationEntry | null;
@@ -2298,7 +2349,7 @@ export type AnimationQueue = {
 /** The options a queue reads when it uses them, which `configure` can replace after it is built. */
 export type LiveQueueOptions = Pick<
   AnimationQueueOptions,
-  "onSettled" | "slamOf" | "chargeOf" | "entranceOf" | "setPieceOf" | "landedOf" | "maxBatchMs" | "drawRevealIn"
+  "onSettled" | "onShow" | "slamOf" | "chargeOf" | "entranceOf" | "setPieceOf" | "landedOf" | "maxBatchMs" | "drawRevealIn"
 >;
 
 /**
@@ -2325,6 +2376,7 @@ export type RunnerSignal =
    */
   | { kind: "drain"; entries: readonly AnimationEntry[] }
   | { kind: "skip"; entry: AnimationEntry } // R2785000: skip() ended this set piece, which was in flight
+  | { kind: "show" } // R10440001: `onShow` has the next board; the page draws it after the next entry's start
   | { kind: "reset" }; // reset() ran
 
 export type AnimationQueueOptions = {
@@ -2334,6 +2386,11 @@ export type AnimationQueueOptions = {
   reducedMotion?: boolean;
   /** Fired once each time the queue goes from busy to empty. */
   onSettled?: () => void;
+  /**
+   * R10440001: the board to stand on once an entry is over, before the next one's marks are published, so one
+   * paint has both. `drain` and `reset` fire none.
+   */
+  onShow?: (board: PlayerView) => void;
   burstBudgetMs?: number;
   /** A cast's own segment of the budget (issue #124, `CAST_BUDGET_MS`). */
   castBudgetMs?: number;
@@ -2490,6 +2547,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
   const readSettings = options.settings ?? getFxSettings;
   let live: LiveQueueOptions = {
     onSettled: options.onSettled,
+    onShow: options.onShow,
     slamOf: options.slamOf,
     chargeOf: options.chargeOf,
     entranceOf: options.entranceOf,
@@ -2534,6 +2592,12 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
     owed = false;
     live.onSettled?.();
     return true;
+  }
+
+  function show(entry: AnimationEntry): void {
+    if (entry.show === undefined || live.onShow === undefined) return;
+    live.onShow(entry.show);
+    signal({ kind: "show" });
   }
 
   /** Squeezes `queue[from..to)` to fit `budgetMs`; a pinned entry keeps its time, out of the budget first. */
@@ -2599,6 +2663,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       }
       if (next.durationMs <= 0) {
         signal({ kind: (animationRow(next.type)?.durationMs ?? 0) > 0 ? "still" : "pass", entry: next });
+        show(next);
         continue;
       }
       current = next;
@@ -2616,6 +2681,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
           if (mine !== epoch) return;
           current = null;
           if (next.handover !== undefined) homing = { ids: next.handover, ms: next.durationMs - span };
+          show(next);
           pump();
         }, ms);
       const release = home === null ? 0 : Math.min(home.ms, span - LUNGE_RELEASE_GAP_MS);
@@ -2643,7 +2709,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       const quiet = reduced || settings.intensity === "off";
       const landedOf = live.landedOf ?? options.landedOf;
       const chain = causePlan(events, context?.causes);
-      const read = planEntries(events, view, reduced, plays, options.wipeOf, options.signatureOf, landedOf, chain);
+      const read = planEntries(events, view, reduced, plays, options.wipeOf, options.signatureOf, landedOf, chain, context?.steps);
       // R8519000: a fight played against a clock (R9261000) marks its causes and waits for none.
       const beats = live.maxBatchMs === undefined;
       const planned = chain === null ? read : causeEntries(read, events, chain, { speed: settings.speed, beats, latest: context?.latest });
@@ -2688,6 +2754,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       const most = live.maxBatchMs ?? Infinity;
       fitBudget(Math.min(most, burstBudgetMs / speed), Math.min(most, castBudgetMs / speed));
       if (chain !== null) queue.push(...timeBeats(queue.splice(waiting)));
+      if (context?.end !== undefined || context?.steps !== undefined) queue.push(...showSteps(queue.splice(waiting), events, context.steps ?? [], context.end));
       pump();
     },
     animating() {
@@ -2718,6 +2785,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       epoch += 1; // the skipped entry's timer finds a newer epoch and does nothing
       current = null;
       signal({ kind: "skip", entry });
+      show(entry);
       pump();
       return true;
     },

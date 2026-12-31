@@ -361,4 +361,5 @@ pub fn land_after_resolution(sink: &mut EngineSink<'_>, resolved: &ResolvedCard)
         answer,
         on_draw: resolved.on_draw.then_some(true),
     });
+    crate::trail::note(sink, crate::trail::Moment::CastResolved);
 }

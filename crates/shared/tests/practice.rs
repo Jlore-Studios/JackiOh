@@ -189,6 +189,13 @@ fn started(seed: &str, human: PlayerId) -> Session {
 
 // B34: the machine answers with the human's view and nothing else
 
+/// R10440000: a snapshot as a game folded again from its log shows it; only a live action's view has its trail.
+fn without_trail(snapshot: &PracticeSnapshot) -> PracticeSnapshot {
+    let mut snapshot = snapshot.clone();
+    snapshot.view.trail.clear();
+    snapshot
+}
+
 #[test]
 fn b34_a_start_answers_with_the_humans_view_and_the_ai_on_the_other_seat() {
     for human in [P1, P2] {
@@ -812,7 +819,7 @@ fn r668_a_new_session_folds_the_saved_log_back_to_the_same_state_and_ai_stream()
             .expect("the save resumes");
     let mut resumed = Session::of(host, session.catalog.clone(), outputs);
     assert_eq!(jackioh_engine::hash_state(resumed.state()), jackioh_engine::hash_state(session.state()));
-    assert_eq!(resumed.snapshot(), session.snapshot());
+    assert_eq!(resumed.snapshot(), &without_trail(session.snapshot()));
     let mut same = |one: &mut Session, other: &mut Session| {
         for _ in 0..R668_AFTER_SAVE {
             let a = one.ai_turn();
@@ -927,7 +934,7 @@ fn r3476000_a_run_fight_is_saved_and_resumes_to_the_same_state_and_ai_stream() {
             .expect("the fight resumes");
     let mut resumed = Session::of(host, session.catalog.clone(), outputs);
     assert_eq!(jackioh_engine::hash_state(resumed.state()), jackioh_engine::hash_state(session.state()));
-    assert_eq!(resumed.snapshot(), session.snapshot());
+    assert_eq!(resumed.snapshot(), &without_trail(session.snapshot()));
     let mut same = |one: &mut Session, other: &mut Session| {
         for _ in 0..6 {
             let a = one.ai_turn();
@@ -2055,7 +2062,7 @@ fn r10376000_a_jlards_game_resumes_and_only_as_itself() {
     let (host, outputs) = resume(&save.config).expect("the save resumes");
     let resumed = Session::of(host, session.catalog.clone(), outputs);
     assert_eq!(jackioh_engine::hash_state(resumed.state()), jackioh_engine::hash_state(session.state()));
-    assert_eq!(resumed.snapshot(), session.snapshot());
+    assert_eq!(resumed.snapshot(), &without_trail(session.snapshot()));
     let duel = PracticeConfig { deck: random_deck(), ..save.config.clone() };
     assert!(resume(&duel).is_err(), "a duel's address does not open it");
 }

@@ -1749,7 +1749,7 @@ pub fn dispatch_pending(sink: &mut SettleSink<'_>) {
 pub type SettleSink<'a> = EngineSink<'a>;
 
 /// Events the frontier took, by list position (R212), and its cast-on-draw casts (R2067000).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Frontier {
     /// Every event below is in `state.dispatch` or delivered otherwise, once; any sink over the list may take
     /// it (§10.5 step 4).
@@ -1778,6 +1778,8 @@ pub struct Frontier {
     pub capped: bool,
     /// R8517000: the causes so far, boxed as `death_via` is.
     pub causes: Box<crate::causes::Causes>,
+    /// R10440000: the action's steps, while someone watches.
+    pub trail: Option<Box<crate::trail::Recorder>>,
 }
 
 /// Its own in an action's first sink, else the parent's, so every loop shares one.
@@ -1967,6 +1969,7 @@ fn settle_queue(sink: &mut SettleSink<'_>, options: SettleOptions) {
         if check_due {
             let emitted = sink.events.len();
             crate::state_check::state_check(sink);
+            crate::trail::note(sink, crate::trail::Moment::Effect);
             if sink.state.result.is_some() {
                 return;
             }
@@ -1981,6 +1984,7 @@ fn settle_queue(sink: &mut SettleSink<'_>, options: SettleOptions) {
         }
         let next = sink.state.trigger_queue.remove(0);
         run_queued_trigger(sink, &next);
+        crate::trail::note(sink, crate::trail::Moment::Effect);
         check_due = true;
     }
     panic!("the resolution loop did not settle in {SETTLE_PASS_CAP} passes (§10.3)");
