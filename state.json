@@ -9553,6 +9553,7 @@
           }
         ],
         "head": "494a0ca7628c956caa1efcf15f216968eb8ee65b",
+        "interruptions": 0,
         "kind": "revise",
         "model": "opus",
         "provider": "claude-1",
