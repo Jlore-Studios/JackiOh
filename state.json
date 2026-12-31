@@ -10431,32 +10431,16 @@
         ],
         "builder": "claude",
         "built_by": "claude-6",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "apps/web/README.md",
-            "apps/web/index.html",
-            "apps/web/public/old-browser.js",
-            "apps/web/src/i18n/i18n.test.ts",
-            "apps/web/src/net/old-browser.test.ts",
-            "apps/web/src/settings/controls.test.tsx",
-            "apps/web/src/static-pages.test.ts",
-            "e2e/cypress/component/languages.cy.tsx",
-            "e2e/support/room.ts"
-          ],
-          "from": "e033db9f028d368afccba4b326c55ffcfa4c887e",
-          "main": "952f20c35e8e29e89275d95bf9a5e75a9740acf9"
-        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "52873404033",
+            "run": "52887447711",
             "tier": "strong"
           }
         ],
-        "sha": "bada4cdf21736c2fcf0f73a828d1c6e25d9a04c5",
+        "sha": "30cab30d85c107877036d394ba35861f1447be31",
         "tiers": {
           "claude": "strong"
         }
