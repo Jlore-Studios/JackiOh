@@ -11818,6 +11818,7 @@
       "provider": "muse-4",
       "question": "",
       "queued_at": "2026-12-31T02:44:50Z",
+      "rebuilt": true,
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
