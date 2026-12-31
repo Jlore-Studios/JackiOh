@@ -5054,7 +5054,7 @@
   "Gain +{armor} Armor for each time this game you've Frozen or Vanilla'd an enemy.": "Nhận +{armor} Giáp cho mỗi lần bạn đã Đóng Băng hoặc Câm Lặng một kẻ địch trong trận này.",
   "Vanilla all enemies, then deal {damage} damage to them.": "Câm Lặng mọi kẻ địch, rồi gây {damage} sát thương lên chúng.",
   "Gain “After you cast a Spell, gain Spell Damage +{spellDamage}.”": "Nhận “Sau khi bạn thi triển Phép, nhận Sát Thương Phép +{spellDamage}”.",
-  "Gain “Can attack Units {attacks|time|times} a turn, each attack dealing {percent}% more than the last. Attacking a hero ends its attacks this turn.”": "Nhận “Có thể tấn công Đơn Vị {attacks} lần mỗi lượt, mỗi đòn gây nhiều hơn đòn trước {percent}% sát thương. Khi tấn công một Anh Hùng, lá này hết đòn tấn công trong lượt này.”",
+  "Gain “Can attack Units {attacks|time|times} a turn. Attacking a hero ends its attacks this turn.”": "Nhận “Có thể tấn công Đơn Vị {attacks} lần mỗi lượt. Khi tấn công một Anh Hùng, lá này hết đòn tấn công trong lượt này.”",
   "Gain “Activate: Pull an enemy Unit into Defense Position in front of this. Its Attack is 0 this turn.”": "Nhận “Kích Hoạt: Kéo một Đơn Vị địch vào Thế Thủ trước mặt lá này. Công của nó bằng 0 trong lượt này”.",
   "Freeze all enemy Units and deal {damage} damage to them, {laneDamage} in this lane.": "Đóng Băng mọi Đơn Vị địch và gây {damage} sát thương lên chúng, {laneDamage} ở làn này.",
   "Toxic {toxic} all enemies.": "Gây Nhiễm Độc {toxic} lên mọi kẻ địch.",

@@ -251,7 +251,7 @@ const OTHER_WORDS: Readonly<Record<string, string>> = {
 const counted = (english: string): string =>
   english
     .replace(/\bbest-of-3\b/gi, "3 2")
-    .replace(/\btwo(?=-step\b)/gi, "2")
+    .replace(/\btwo(?=-(?:step|man)\b)/gi, "2")
     .replace(/\bIteration Two\b/g, "Iteration 2")
     .replace(/\b(?:an?|last) (?=(?:minute|hour)\b)/g, "1 ");
 

@@ -12,8 +12,8 @@ use jackioh_engine::{
     ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, AuraTable, CardInstance, ConditionZone,
     GameEvent, GameState, HookName, KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, OffFieldZone, PLAYER_IDS,
     Phase, PlayerId, PromptKind, RESOLUTION_EVENT_CAP, ReduceResult, Rng, Row, Selection, Size, TurnLog,
-    ZoneSlot, active_units_of, attack_target_of, card_at, condition_active, entry_size, find_instance,
-    home_of, identity_of, is_open, is_sick, legal_actions, max_mana_for, opponent_of, owed_mana_of,
+    ZoneSlot, acting_units_of, attack_target_of, card_at, condition_active, entry_size, find_instance,
+    front_of, home_of, identity_of, is_open, is_sick, legal_actions, max_mana_for, opponent_of, owed_mana_of,
     play_cost, preview_of, printed_cost, reduce_searching, room_in, row_size, self_def_ids, slot_of,
     stop_answer, subsystems, trigger_holders_with_hook, unit_view, units_on_field_of, zone_cards,
 };
@@ -1900,7 +1900,7 @@ pub(crate) struct SignatureParts {
 
 /// One side's parts, those where its cards stand changes held apart.
 struct SidePieces {
-    /// Its Units, in `active_units_of` order.
+    /// Its Units, in `acting_units_of` order.
     units: Vec<String>,
     /// R5344008: facing a Cleave unit, which Units stand side by side counts (`units` lists no lane); the
     /// lane-free signature leaves that to the reply.
@@ -2015,9 +2015,11 @@ const UNIT_SIGNATURE_BYTES: usize = 256;
 impl SidePieces {
     fn of(auras: &AuraTable<'_>, player: PlayerId) -> Self {
         let state = auras.state();
-        let units = active_units_of(state, player)
+        let units = acting_units_of(state, player)
             .into_iter()
             .map(|unit| {
+                // R10343020: which card stands in front is state.
+                let front = front_of(state, unit).map_or("", |front| front.id.as_str());
                 let attacks = unit
                     .exertion
                     .attacks
@@ -2028,7 +2030,7 @@ impl SidePieces {
                 sign(
                     &mut signature,
                     format_args!(
-                        "{}:{}:{}/{}:{}{}{}:{}:",
+                        "{}{front}:{}:{}/{}:{}{}{}:{}:",
                         unit.id,
                         unit.damage,
                         unit.buffs.attack,
@@ -2369,6 +2371,7 @@ mod tests {
             given_luck_cancelled: LeftOut(PROBED),
             rank: LeftOut(PROBED),
             rank_shift: LeftOut(PROBED),
+            two_man: Signed,
         );
         let side = judged!(PlayerState =>
             hero: Signed,

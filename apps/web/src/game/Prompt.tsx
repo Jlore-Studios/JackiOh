@@ -127,6 +127,7 @@ import { mightyLabel, modeText } from "./modeText.ts";
 import OpponentChoice from "./OpponentChoice.tsx";
 import { useWearerSeat } from "./wearer.ts";
 import "./prompt.css";
+import { placedRears, unitsShown } from "./twoMan.ts";
 
 export type PromptProps = {
   view: PlayerView;
@@ -380,7 +381,7 @@ function refOf(card: CardView): CardRef {
 
 function cardRefFor(view: PlayerView, instanceId: string): CardRef | null {
   for (const side of [view.you, view.opponent]) {
-    for (const pile of side.units) {
+    for (const pile of unitsShown(side)) {
       if (pile !== null && pile.instanceId === instanceId) return refOf(pile);
     }
     for (const slot of side.backrow) {
@@ -406,6 +407,8 @@ function whereOf(view: PlayerView, instanceId: string): string | null {
     const yours = side === view.you;
     const unitAt = side.units.findIndex((pile) => pile !== null && pile.instanceId === instanceId);
     if (unitAt >= 0) return unitPlace(yours ? "you" : "opponent", unitAt + 1);
+    const rear = placedRears(side).find(({ unit }) => unit.instanceId === instanceId);
+    if (rear !== undefined) return (rear.row === "units" ? unitPlace : backrowPlace)(yours ? "you" : "opponent", rear.lane);
     const backrowAt = side.backrow.findIndex(
       (slot) => slot !== null && slot.faceDown === false && slot.instanceId === instanceId,
     );

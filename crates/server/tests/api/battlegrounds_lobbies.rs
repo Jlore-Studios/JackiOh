@@ -15,8 +15,8 @@ use jackioh_server::seats::Seat;
 
 use crate::actor::duos::{PROMPTLY, serve};
 use crate::support::common::{api, api_expect, app_with_accounts, block, record_store_calls};
-use crate::support::deps::empty_test_app;
-use crate::support::store::{Account, account, advance, befriend, fake_lock, q};
+use crate::support::deps::{empty_test_app, record_logs};
+use crate::support::store::{Account, account, advance, befriend, fake, fake_lock, q};
 
 const LOBBIES: &str = "/api/battlegrounds/lobbies";
 
@@ -313,6 +313,53 @@ async fn r9258000_one_lobby_a_person_and_an_expired_one_frees_them() {
     fake_lock(&app).await.tables.battlegrounds.lobbies[0].game_id = None;
     sweep(&app).await.expect("a sweep");
     assert!(fake_lock(&app).await.tables.battlegrounds.lobbies.is_empty());
+}
+
+#[tokio::test]
+async fn r149_a_battlegrounds_lobby_skips_a_taken_code() {
+    use jackioh_server::battlegrounds::lobby::script_lobby_codes;
+
+    let (app, [host, guest, _]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
+    let first = make(&app, &host, json!({ "seats": 2 })).await;
+
+    // The script offers the first lobby's code and then a free one: the second host gets the free one.
+    let _codes = script_lobby_codes(&[first.as_str(), "BBB234"]);
+    let second = make(&app, &guest, json!({ "seats": 2 })).await;
+    assert_eq!(second, "BBB234");
+
+    // The first lobby keeps its host.
+    assert_eq!(seats(&view(&app, &host, &first).await)[0], json!(host.name));
+    assert_eq!(view(&app, &guest, &second).await["seats"][0]["username"], json!(guest.name));
+}
+
+#[tokio::test]
+async fn r149_a_battlegrounds_lobby_with_no_free_code_is_unavailable() {
+    use jackioh_server::battlegrounds::lobby::script_lobby_codes;
+
+    let (app, [host, guest, _]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
+    let first = make(&app, &host, json!({ "seats": 2 })).await;
+    let before = fake(&app).lock().await.tables.battlegrounds.lobbies.len();
+
+    // Every mint draws the held lobby's code, so the bounded mint runs out.
+    let logs = record_logs();
+    let _codes = script_lobby_codes(&[first.as_str()]);
+    let (status, body) = api(&app, "POST", LOBBIES, &guest.token, json!({ "seats": 2 })).await;
+
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(body["error"]["code"], "unavailable", "{body}");
+    assert!(
+        body["error"]["message"].as_str().unwrap_or_default().contains("we couldn't make a lobby code"),
+        "{body}"
+    );
+    // Loud: an exhausted code space is an operator's problem, not a retry loop.
+    let alerts = logs.named("battlegrounds.lobby.code.exhausted");
+    assert_eq!(alerts.len(), 1, "{alerts:?}");
+    assert_eq!(alerts[0].level, "alert");
+    assert_eq!(fake(&app).lock().await.tables.battlegrounds.lobbies.len(), before, "no new lobby is stored");
+    // The refused host is in no lobby afterwards.
+    let mine = api_expect(200, &app, "GET", LOBBIES, &guest.token, Value::Null).await;
+    assert_eq!(mine["lobby"], Value::Null);
+    assert_eq!(seats(&view(&app, &host, &first).await)[0], json!(host.name));
 }
 
 #[tokio::test(start_paused = true)]

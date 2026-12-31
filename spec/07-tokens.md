@@ -359,7 +359,7 @@ The Vainglorious+ set's tokens ([[§8.19]], "VG+ #N" Vainglorious+ card N) count
 | Green Wurm | 22.2 | 3 | Unit, Beast | 5/5, Trample | 10/10, Trample, Frenzy | VG+ #22 |
 | Vigor | 22.3 | 6 | Unit, Other-Origins | 6/6, Trample; Aura: When another friendly Unit would take damage, prevent it and this gains that much Attack and Health; While this is in your hand: When your turn ends, this costs (1) less (printed Legendary) | 12/12, Trample, Lifesteal; Aura: When another friendly Unit would take damage, prevent it and this gains 2 times that much Attack and Health; While this is in your hand: When your turn ends, this costs (1) less. | VG+ #22 |
 | It That Betrays | 22.4 | 8 | Unit, Other-Origins | 11/11, When this attacks, steal 2 random permanents; While this is in your hand: When your turn ends, this costs (1) less (printed Legendary) | 22/22, Rush; When this attacks, steal 2 random permanents; While this is in your hand: When your turn ends, this costs (1) less. | VG+ #22 |
-| Smoke | T-smoke | 1 | Field Spell | Brittle 3, Stack, Flexible; Activate: Move this to the bottom of its Stack, or back to the top (printed Common) | Brittle 3, Stack, Flexible; Activate 2: Move this to the bottom of its Stack, or back to the top. | VG+ #7 and #8 |
+| Smoke | T-smoke | 1 | Field Spell | Brittle 3, Stack, Flexible, Two-Man-L (printed Common) | Brittle 5, Stack, Flexible, Two-Man-L | VG+ #7 and #8 |
 | False Vacuum | T-false-vacuum | 5 | Spell, Terminus | Cast Anomaly Found!, then add 2 more copies of it to your hand. | Cast Radiant Anomaly Found!, then add 2 more Radiant copies of it to your hand. | wherever a random Terminus card is met |
 
 The Battlegrounds set's tokens ([[§8.18]], "BG #N" Battlegrounds card N), held for good as the set is ([[R9249052]]):
