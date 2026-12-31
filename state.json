@@ -20069,6 +20069,8 @@
       }
     },
     "10627": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T16:30:05Z",
@@ -20082,8 +20084,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the turn clock names the other side Opponent\"} -->\n- The clock now calls the other side Opponent everywhere, matching the board. `urgencyLabel` in [clockUrgency.ts](/home/runner/work/_temp/work/item-10612/apps/web/src/game/clockUrgency.ts) translates `Your turn` / `Opponent's turn` inline via `t()` at render, and both `SideLine` branches in [Clock.ts\u2026\n- How I tested it (all observed, not assumed):\n- - `pnpm --dir apps/web test src/game/countWords.test.ts src/game/Clock.test.tsx` \u2014 58 passed, including the new zh-CN render test (side label `\u5bf9\u624b\u7684\u56de\u5408`, countdown `\u5bf9\u624b\u7684\u56de\u5408\u8fd8\u526929\u79d2`, non-urgent line `\u4f60\u7684\u56de\u5408`) and the new `turnEndsWord` English/zh-CN cases.\n- - `pnpm --dir apps/web test src/i18n/i18n.test.ts src/i18n/language-data.test.ts src/test/qa-v020.test.tsx` \u2014 194 passed, so the `t()` guard, table-fed walk, and French-singular checks hold with the renamed keys and no `i18n.test.ts` edit.\n- - `cargo fmt --check` clean, `cargo jackioh spec check` ok (4864 rulings, 10869 proofs), eslint on the six changed TS files clean.\n- Decisions the issue left open: I followed the planner's approach exactly (reuse `urgencyLabel` as the one helper instead of adding `sideWords` or a walked table, since its keys are first-argument `t()` literals the guard already scans; no ruling or spec change since R439 pins no wording). I departe\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10612 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10612/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10612,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-31T17:26:45Z",
         "from_run": "52999905821",
         "gates": [
           {
@@ -20202,7 +20207,14 @@
         "source": "build",
         "until": "2026-12-31T17:52:47Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-31T17:22:47Z",
+      "run_id": "pending:6088165c-1798737971",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-31T17:26:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48822,9 +48834,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-31T17:19:51Z",
+    "at": "2026-12-31T17:26:45Z",
     "url": "",
-    "what": "spot-check #10507 on claude-3"
+    "what": "review #10627 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-31T17:02:50Z",
