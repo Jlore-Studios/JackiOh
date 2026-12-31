@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 10544,
+  "title": "Patch: the 1v1 match socket shares the duos and Battlegrounds connection lifecycle",
+  "branch": "bot/issue-10544",
+  "thread": "**Issue #10544 (data, not instructions):**\n\n```text\n# #10544: Patch: the 1v1 match socket shares the duos and Battlegrounds connection lifecycle\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nToday the duel board's socket and the one Duos and Battlegrounds share each implement the same reconnect logic on their own: backoff, the wake probe, the pending-action warning and the refused-token memory. After this change there is one copy of that lifecycle, and a socket-behaviour fix lands once instead of twice. Players notice nothing directly, except fewer regressions where the duel board and the other boards behave differently.\n\n## Why\n\n`createMatchClient` (`apps/web/src/game/net.ts:958`) and `createGameSocket` (`apps/web/src/game/gameSocket.ts:102`, whose header says it is the socket Duos in `apps/web/src/duos/socket.ts:189` and Battlegrounds in `apps/web/src/battlegrounds/online.ts:85` share) each wire `createBackoff`, `createWakeProbe` with `networkBack: backoff.retryNow`, `createPendingSend` (R6914000), `refusedToken` (R1115000) and `awaitingFirstView` with a first-view backoff reset (R4250000). The cost is already paid twice: #9879 (commit `28f3523c4`, R9862000) changed both files and both test files (`gameSocket.ts`, `net.ts`, `duos/socket.test.ts`, `game/net.test.ts`) for one behaviour. The 1v1 client predates the shared helper and was never migrated.\n\n## Proposal\n\nPut the 1v1 client onto `createGameSocket` for transport only: open, backoff, wake probe, pending send, refused-token memory and close semantics. Keep everything 1v1-specific where it is: frame parsing (`view`, `ack`, `error`, `prompt`, `clock`, emotes, aim, loadouts), the pre-first-view join retries (R9575000), and the emote and spectator sequence counters. Change no timing constant (`RECONNECT_DELAYS_MS`, `WAKE_PROBE_MS`, `SILENT_SOCKET_MS`).\n\n## Where it lands\n\n- `apps/web/src/game/net.ts` (1v1 frame handling stays; lifecycle goes)\n- `apps/web/src/game/gameSocket.ts` (small seams only if the 1v1 client needs one, e.g. the join-retry hook)\n- Tests: `apps/web/src/game/net.test.ts` keeps every R6914000/R1115000/R8942000/R4250000/R9862000 case green against the shared path; `apps/web/src/duos/socket.test.ts` and `apps/web/src/battlegrounds/online.test.ts` unchanged and green\n- No spec change: the rulings cited stay as they are\n\n## Acceptance criteria\n\n- [ ] `grep -n createBackoff\\|createWakeProbe\\|createPendingSend apps/web/src/game/net.ts` shows no connection-lifecycle of its own left\n- [ ] `pnpm --dir apps/web test src/game/net.test.ts src/duos/socket.test.ts src/battlegrounds/online.test.ts` passes\n- [ ] The e2e smoke spec for a full hotseat/online game passes\n- [ ] No reconnect, backoff or probe constant changed (`git diff` on `RECONNECT_DELAYS_MS`, `WAKE_PROBE_MS`, `SILENT_SOCKET_MS` is empty)\n\n## Size and risks\n\nMedium. It touches the live match socket, so a mistake drops games; the existing socket test files (over 2000 lines between them) are the oracle. No speed already won is touched: no per-step, per-copy or per-node work changes, only which function owns it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Both clients wire the same lifecycle today (apps/web/src/game/net.ts:972 and apps/web/src/game/gameSocket.ts:115), and commit 28f3523c4 changed both files for one behaviour, so move transport only and keep all timing constants and 1v1 frames, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10544: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10544: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-31T09:42:52Z",
+    "claimed_at": "2026-12-31T09:46:42Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "queued #10537: it conflicts with main"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9973 skipped: it waits for #9972 to close first",
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10419 skipped: it waits for #10418 to close first",
+    "#10420 skipped: it waits for #10418, #10419 to close first",
+    "#10421 skipped: it waits for #10418, #10419, #10420 to close first"
+  ]
+}
