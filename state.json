@@ -47846,11 +47846,15 @@
     "what": "suggestions (rules) on muse-4"
   },
   "last_sweep": {
-    "at": "2027-01-01T16:02:14Z",
+    "at": "2027-01-01T16:12:02Z",
     "notes": [
-      "delivered review #10761 on claude-8 (run 53134324173): interrupted",
+      "delivered review #10784 on muse-4 (run 53162513541): approved",
+      "delivered build #10782 on claude-8 (run 53155544022): built",
+      "started review #10791 on claude-8 (run 53164556685)",
+      "started review #10784 on claude-4 (run 53164672054)",
+      "started suggest on muse-4 (run 53164792632)",
       "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days"
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -48571,7 +48575,7 @@
     "53164672054": "2027-01-01T16:17:24Z",
     "53164792632": "2027-01-01T16:18:24Z"
   },
-  "loop_tick": "2027-01-01T16:02:14Z",
+  "loop_tick": "2027-01-01T16:12:02Z",
   "machine_disk": {
     "issue": null,
     "reading": {
