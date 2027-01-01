@@ -272,6 +272,9 @@ describe("the Battlegrounds puzzle turn", () => {
     const steps = Number(replay.dataset["steps"]);
     expect(steps).toBeGreaterThan(1);
     expect(replay).toHaveTextContent(`Step 1 of ${String(steps)}.`);
+    expect(got(bgTestid.puzzleWatchPrev)).toHaveAccessibleName("Previous");
+    expect(got(bgTestid.puzzleWatchPrev)).toBeDisabled();
+    expect(got(bgTestid.puzzleWatchNext)).toHaveAccessibleName("Next");
     tap(bgTestid.puzzleWatchNext);
     expect(got(bgTestid.puzzleReplay).dataset["step"]).toBe("1");
     tap(bgTestid.puzzleWatchPrev);
