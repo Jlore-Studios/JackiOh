@@ -26384,6 +26384,8 @@
       "taken_asks": []
     },
     "10859": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T22:56:08Z",
@@ -26397,8 +26399,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the toast stack follows the shared phone-sheet query\"} -->\n- The toast stack now answers the same phone query as the board bar, craft sheet, coach dock, and pack detail, so a short landscape phone shows two toasts like a portrait phone does.\n- What changed and why: [stack.ts](/home/runner/work/_temp/work/item-10850/apps/web/src/toast/stack.ts) imports `PHONE_SHEET_QUERY` instead of building its own portrait-only `upTo(\"phone\")` query, and both `toastStackMax()` and the `subscribeTo` call use it, so the two-card cap and the live subscript\u2026\n- How I checked it: `pnpm --dir apps/web test src/toast/Toast.test.tsx` passed 12/12, then `MenuShell`, `breakpoints`, and `hidden-tab-ticks` together passed 50/50. ESLint on the three touched TS files, `cargo fmt --check`, `cargo jackioh spec check` (4936 rulings ok), and `cargo jackioh comments che\u2026\n- Decisions the issue left open: the new landscape test reuses the portrait test's stub shape because `stack.ts` only ever asks for the whole query string, so per-half stubbing isn't possible \u2014 the shared string is the pin. I rejected a viewport-simulating stub as machinery with no extra signal, and \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10850 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10850/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10850,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T23:46:51Z",
         "from_run": "53212636905",
         "gates": [
           {
@@ -26517,7 +26522,14 @@
         "source": "build",
         "until": "2027-01-02T00:15:31Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2027-01-01T23:45:31Z",
+      "run_id": "pending:90590918-1798847177",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T23:46:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -50565,9 +50577,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T23:37:50Z",
+    "at": "2027-01-01T23:46:51Z",
     "url": "",
-    "what": "build #10858 on muse-4"
+    "what": "review #10859 on muse-1"
   },
   "last_sweep": {
     "at": "2027-01-01T23:37:37Z",
