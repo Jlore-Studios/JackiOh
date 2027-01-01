@@ -21,9 +21,9 @@ const CRYSTAL_HOARDER: &str = "vainglorious-103";
 const DEVILS_PACT: &str = "classic-023";
 /// Core #41 Sheepish, a Trap that waits for an enemy Unit's play.
 const SHEEPISH: &str = "core-041";
-/// VG #215 Frozen Through Time, a (1) Field Spell quest whose Cry adds The First Winter.
+/// VG #215 Frozen Through Time, a (0) Field Spell quest whose Cry adds The First Winter.
 const FROZEN_THROUGH_TIME: &str = "vainglorious-215";
-/// VG #215.1 The First Winter, a (2) Spell: transform your hand into Permafrost.
+/// VG #215.1 The First Winter, a (0) Spell: transform your hand into Permafrost.
 const FIRST_WINTER: &str = "vainglorious-215-1";
 const FILLER: &str = "core-005";
 /// Core #8 Mr. Vanilla, a plain Unit to hold in hand.
@@ -134,20 +134,65 @@ fn r7996001_the_ai_casts_frozen_through_time() {
     assert_eq!(played(&state, &decision).as_deref(), Some(FROZEN_THROUGH_TIME));
 }
 
-/// R7996001, R9124000: with Frozen Through Time's quest on the field and two mana, The First Winter is the only
-/// card the AI can play, and it holds it: the cast would turn three live 4-mana 7/7s (2.2 each) into Permafrost
-/// it cannot afford ((9) by its turn's end, 1.3 each), and nothing in the evaluation prices the quest's step.
-/// R9280009: at a max mana of 5 too, though a 7/7 is then no longer the dearest card in reach.
+/// R10742009: with the quest on the field it casts all three Winters before its turn ends, over a hand it would
+/// rather keep, and only after the plays it wanted first.
 #[test]
-fn r7996001_r9124000_r9280009_the_ai_holds_the_first_winter_when_it_is_its_only_play() {
+fn r7996001_r9280009_r10742009_the_ai_sees_all_three_winters_through() {
+    register_cards();
+    let winters = [FIRST_WINTER, "vainglorious-215-2", "vainglorious-215-3"];
+    let scene = |hand: &[&str], quest: bool| {
+        let backrow = if quest {
+            json!([{ "def": FROZEN_THROUGH_TIME, "faceUp": true, "lane": 1 }])
+        } else {
+            json!([])
+        };
+        scenario(json!({
+            "seed": "ai-vg-quests-first-winter",
+            "active": "p1",
+            "turn": 7,
+            "p1": { "hand": hand, "mana": 2, "backrow": backrow, "library": [FILLER, FILLER, FILLER, FILLER] },
+            "p2": { "library": [FILLER, FILLER, FILLER, FILLER] },
+        }))
+        .state()
+        .clone()
+    };
+    let cast = |state: &GameState| -> Vec<String> {
+        let mut state = state.clone();
+        let mut defs = Vec::new();
+        for step in 0..12 {
+            if state.active != AI {
+                break;
+            }
+            let decision = decided(&state, &format!("ai-vg-quests-winters-{step}"));
+            defs.extend(played(&state, &decision));
+            state = super::support::act(&state, AI, &decision.action);
+        }
+        defs
+    };
+    let kept = [FIRST_WINTER, SEVEN_SEVEN, SEVEN_SEVEN, SEVEN_SEVEN];
+    assert_eq!(cast(&scene(&kept, true)), winters);
+    assert!(
+        cast(&scene(&kept, false)).is_empty(),
+        "no quest: the hand is kept (R9124000)"
+    );
+    assert_eq!(
+        cast(&scene(&[FIRST_WINTER, TWO_DROP], true)),
+        [TWO_DROP, winters[0], winters[1], winters[2]],
+        "its Unit first"
+    );
+}
+
+/// R10742009: a Winter the quest does not await yet is not cast for it.
+#[test]
+fn r10742009_only_the_awaited_winter_is_cast() {
     register_cards();
     let state = scenario(json!({
-        "seed": "ai-vg-quests-first-winter",
+        "seed": "ai-vg-quests-awaited",
         "active": "p1",
         "turn": 7,
         "p1": {
-            "hand": [FIRST_WINTER, SEVEN_SEVEN, SEVEN_SEVEN, SEVEN_SEVEN],
-            "mana": 2,
+            "hand": ["vainglorious-215-2"],
+            "mana": 0,
             "backrow": [{ "def": FROZEN_THROUGH_TIME, "faceUp": true, "lane": 1 }],
             "library": [FILLER, FILLER, FILLER, FILLER],
         },
@@ -155,17 +200,7 @@ fn r7996001_r9124000_r9280009_the_ai_holds_the_first_winter_when_it_is_its_only_
     }))
     .state()
     .clone();
-    let plays: Vec<Option<String>> = legal_actions(&state, AI)
-        .iter()
-        .filter(|action| matches!(action, ActionBody::Play { .. }))
-        .map(|action| played_def(&state, action))
-        .collect();
-    assert!(!plays.is_empty(), "The First Winter is in reach");
-    assert!(
-        plays.iter().all(|def| def.as_deref() == Some(FIRST_WINTER)),
-        "The First Winter is the only play: {plays:?}"
-    );
-    let decision = decided(&state, "ai-vg-quests-first-winter");
+    let decision = decided(&state, "ai-vg-quests-awaited");
     assert_eq!(played(&state, &decision), None, "decided {:?}", decision.action);
 }
 

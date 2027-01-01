@@ -37,11 +37,11 @@ mod tests {
 
     #[test]
     fn base_gives_its_valor_as_it_is_drawn() {
-        assert_eq!(valor_after(false), 1);
+        assert_eq!(valor_after(false), 3);
     }
 
     #[test]
     fn radiant_gives_twice_as_much() {
-        assert_eq!(valor_after(true), 2);
+        assert_eq!(valor_after(true), 6);
     }
 }

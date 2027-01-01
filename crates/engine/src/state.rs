@@ -3727,6 +3727,9 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
     });
     if let Some(setup) = options.jlards {
         crate::jlards::open(&mut state, setup);
+        for player in PLAYER_IDS {
+            state.players[player].hero.health = crate::config::JLARDS_HERO_HEALTH;
+        }
     }
 
     state

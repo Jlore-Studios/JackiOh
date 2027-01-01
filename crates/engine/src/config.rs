@@ -2938,8 +2938,10 @@ pub const CHAOS_VAIN_DISENCHANT_WATCH_CAP: i32 = 3;
 /// The pools and rules a game was dealt under; a replay of another is refused.
 pub const JLARDS_EDITION: u32 = 1;
 pub const JLARDS_GOAL: i32 = 100;
-/// The Valor each Glory reward is owed at.
-pub const JLARDS_GLORY_THRESHOLDS: &[i32] = &[10, 30, 60];
+/// A hero's starting Health in the mode, in place of `HERO_HEALTH` (R10379000).
+pub const JLARDS_HERO_HEALTH: i32 = 50;
+/// The Valor each Glory reward is owed at (R10379001).
+pub const JLARDS_GLORY_THRESHOLDS: &[i32] = &[25, 50, 75];
 pub const JLARDS_GLORY_DISCOVER_COST: i32 = 4;
 /// The second reward's prizes, and Radiant the third's: Jade Beauty, and Drone Core X, which summons the
 /// Drone Battleship.

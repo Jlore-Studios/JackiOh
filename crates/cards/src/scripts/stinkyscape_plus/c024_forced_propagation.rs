@@ -1,14 +1,14 @@
-//! SPEC §8.12 S+ #24 Forced Propagation (R1420, R3535000, R6510000, R767000, R10232007, R10343006).
+//! SPEC §8.12 S+ #24 Forced Propagation (R1420, R3535000, R6510000, R767000, R10232007, R10343006, R10742007).
 //! Target: any card of your hand, or your own Unit or backrow card on the field (R81, R3557001). The copies are whole
 //! ones, a fused card's too (`ShuffleIntoArgs.exact`): the chosen card's Buffs, enchantments and cost changes, each
-//! Buffed once more by the Radiant face.
-//! Kept: `script_before_10343`, with an Embiggened version; `script_before_10232`, fresh copies with printed numbers
+//! Buffed once more by the Radiant face. Since #10742 `added` more such copies go to the hand (R10742007).
+//! Kept: `script_before_10742`, with none for the hand; `script_before_10343`, with an Embiggened version; `script_before_10232`, fresh copies with printed numbers
 //! (`shuffle_into`, R57, R8973000), none of a fused card (R179), Buffed by the Radiant face through marks, silent in
 //! the deck (R440).
 
 use std::sync::Arc;
 
-use jackioh_engine::effects::{shuffle_into, upgrade};
+use jackioh_engine::effects::{add_to_hand, shuffle_into, upgrade};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-024";
@@ -35,8 +35,17 @@ fn cast_mark(ctx: &EffectContext<'_>) -> String {
     format!("{id}@{turn}@{from}", turn = ctx.state.turn, from = ctx.events_from)
 }
 
+/// Each card this resolution added to the hand, Buffed once.
+fn buff_added() -> Effect {
+    for_each_card(ForEachCardArgs {
+        cards: Arc::new(|now: &mut EffectContext<'_>| added_to_hand_so_far(now)),
+        each: Arc::new(|instance_id: &str| upgrade(json_as(json!({ "instanceId": instance_id, "times": BUFFS })))),
+    })
+}
+
 /// `embiggens`: Embiggened, it shuffled `copy2` in (until #10343).
-fn propagation(radiant: bool, embiggens: bool) -> Script {
+/// `to_hand`: `added` copies go to the hand too (R10742007).
+fn propagation(radiant: bool, embiggens: bool, to_hand: bool) -> Script {
     Script {
         targets: vec![TargetDecl::target(
             1,
@@ -61,7 +70,17 @@ fn propagation(radiant: bool, embiggens: bool) -> Script {
             if radiant {
                 args["buffs"] = json!(BUFFS);
             }
-            vec![shuffle_into(json_as(args))]
+            let mut effects = vec![shuffle_into(json_as(args))];
+            if to_hand {
+                let id = chosen.id.clone();
+                effects.extend((0..param(&*ctx, "added")).map(|_| {
+                    add_to_hand(json_as(json!({ "copyOf": id, "player": "self", "exact": true })))
+                }));
+                if radiant {
+                    effects.push(buff_added());
+                }
+            }
+            effects
         })),
         ..Script::default()
     }
@@ -114,16 +133,24 @@ fn propagation_before_10232(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: propagation(false, false),
-        radiant: propagation(true, false),
+        base: propagation(false, false, true),
+        radiant: propagation(true, false, true),
+    }
+}
+
+/// R767000: before #10742, copies for the deck alone.
+pub fn script_before_10742() -> CardScripts {
+    CardScripts {
+        base: propagation(false, false, false),
+        radiant: propagation(true, false, false),
     }
 }
 
 /// R767000: before #10343, with an Embiggened version.
 pub fn script_before_10343() -> CardScripts {
     CardScripts {
-        base: propagation(false, true),
-        radiant: propagation(true, true),
+        base: propagation(false, true, false),
+        radiant: propagation(true, true, false),
     }
 }
 
@@ -193,12 +220,14 @@ pub fn script_v0_6_13c() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::{ID, MARK_KEY, script_before_10232, script_before_10343, script_v0_6_13c};
+    use super::{ID, MARK_KEY, script_before_10742, script_before_10232, script_before_10343, script_v0_6_13c};
 
     const SEED: &str = "r3557001";
     /// The declared `copy`, base and Radiant (issue #10343).
     const COPIES: usize = 15;
     const RADIANT_COPIES: usize = 30;
+    /// The copies for the hand, `added` (R10742007).
+    const ADDED: usize = 3;
     const BODY: &str = "core-019";
     const SPELL: &str = "core-088"; // Twisting Nether: a Spell, never Buffed.
     const PROJECTOR: &str = "stinkyscapeplus-062"; // Overdrive Projector: its Spell Echo aura
@@ -295,6 +324,33 @@ mod tests {
         }
     }
 
+    /// R10742007: whole copies to the hand, each Buffed by the Radiant face.
+    #[test]
+    fn r10742007_three_copies_go_to_the_hand_too() {
+        let given = |radiant: bool| {
+            let mut s = board(radiant);
+            let body = s.unit_at(P1, 1).id;
+            s.card_mut(&body).buffs = AttackHealth { attack: 3, health: 4 };
+            s.play(ID, pick::targets(pick::id(&body)));
+            assert_eq!(copies(&s, BODY).len(), made(radiant), "radiant {radiant}: the deck's");
+            s.hand(P1).into_iter().filter(|card| card.def_id == BODY).collect::<Vec<_>>()
+        };
+        let base = given(false);
+        assert_eq!(base.len(), ADDED);
+        assert!(base.iter().all(|card| card.buffs == AttackHealth { attack: 3, health: 4 } && card.tuning.is_none()));
+        let radiant = given(true);
+        assert_eq!(radiant.len(), ADDED);
+        for card in &radiant {
+            assert!(
+                card.buffs != AttackHealth { attack: 3, health: 4 } || card.tuning.is_some() || card.cost_mod != 0,
+                "each is Buffed: {card:?}"
+            );
+        }
+        crate::under_kept(ID, script_before_10742(), || {
+            assert!(given(false).is_empty() && given(true).is_empty(), "R767000: the deck alone");
+        });
+    }
+
     #[test]
     fn r10232007_a_fused_card_is_copied_whole() {
         for radiant in [false, true] {
@@ -322,8 +378,10 @@ mod tests {
         assert_eq!(made.len(), 2 * RADIANT_COPIES, "Echo +1: two resolutions");
         let mut buffed: Vec<String> = collect_events!(s.events(), GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
         buffed.sort();
-        assert_eq!(buffed.len(), 2 * RADIANT_COPIES, "each copy is Buffed once, by the resolution that made it");
-        let mut ids: Vec<String> = made.iter().map(|card| card.id.clone()).collect();
+        assert_eq!(buffed.len(), 2 * (RADIANT_COPIES + ADDED), "each copy is Buffed once, by the resolution that made it");
+        let hand = s.hand(P1);
+        let held = hand.iter().filter(|card| card.def_id == BODY);
+        let mut ids: Vec<String> = made.iter().chain(held).map(|card| card.id.clone()).collect();
         ids.sort();
         assert_eq!(buffed, ids, "each copy exactly once");
     }
@@ -463,7 +521,7 @@ mod tests {
         let made = copies(&s, BODY);
         assert_eq!(made.len(), RADIANT_COPIES);
         let buffed = s.events().iter().filter(|event| event.event_type().as_str() == "upgraded").count();
-        assert_eq!(buffed, RADIANT_COPIES, "one Buff for each copy");
+        assert_eq!(buffed, RADIANT_COPIES + ADDED, "one Buff for each copy");
         assert_eq!(s.state().players[P1].library.iter().filter(|card| card.def_id == FILLER).count(), 3);
         let original = s.card(&body);
         assert_eq!(original.buffs, AttackHealth { attack: 0, health: 0 }, "the chosen card is not Buffed");
@@ -486,7 +544,7 @@ mod tests {
         s.play(ID, pick::targets(pick::id(&body)));
         assert_eq!(copies(&s, BODY).len(), 2 * RADIANT_COPIES);
         let buffed = s.last_events().iter().filter(|event| event.event_type().as_str() == "upgraded").count();
-        assert_eq!(buffed, RADIANT_COPIES, "the second cast Buffs its own copies alone");
+        assert_eq!(buffed, RADIANT_COPIES + ADDED, "the second cast Buffs its own copies alone");
     }
 
     #[test]
