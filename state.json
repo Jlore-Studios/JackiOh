@@ -22302,32 +22302,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse",
-          "claude"
-        ],
-        "builder": "muse",
-        "built_by": "muse-2",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "53108015798",
-            "tier": "medium"
-          },
-          {
-            "family": "claude",
-            "provider": "claude-8",
-            "run": "53117982739",
-            "tier": "strong"
-          }
-        ],
-        "sha": "2469fef9408198faec0abb3edb840112d7c23163",
-        "tiers": {
-          "claude": "strong",
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "083e0241e4296baa25dd076850952e2d7412f50c",
+        "tiers": {}
       }
     },
     "10750": {
