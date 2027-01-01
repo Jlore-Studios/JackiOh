@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10710,
+  "title": "Patch: a failing Battlegrounds ranked-queue sweep raises an alert",
+  "branch": "bot/issue-10710",
+  "thread": "**Issue #10710 (data, not instructions):**\n\n```text\n# #10710: Patch: a failing Battlegrounds ranked-queue sweep raises an alert\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nIf the background pass that seats ranked Battlegrounds tickets keeps failing, the maintainer now gets an alert naming that queue, like every other sweeper. Today that failure is silent, so players could wait in the ranked queue forever with nobody paged.\n## Why\nOn the matchmaker beat the Battlegrounds sweep result is discarded: `let _ = shared_sweep::<RankedQueue>(&app).await` with the comment \u201cIts runner logs a failed sweep\u201d (`crates/server/src/api/queue.rs:1881-1883`). The runner only logs one line per failure, `tracing::warn!(event = Q::FAILED, ...)` where `FAILED` is `\"battlegrounds.queue_failed\"` (`crates/server/src/api/queue.rs:1821-1827`, `crates/server/src/battlegrounds/queue.rs:37`). There is no `FailingStreak` (`crates/server/src/loops.rs:95-136`), unlike the card queue on the same beat, which tracks `FailingStreak::new(\"matchmaker\")` (`crates/server/src/api/queue.rs:1864-1874`). And `crates/server/src/alerts.rs` has a meaning for `battlegrounds.sweeper.failing` (`alerts.rs:497`) and `battlegrounds.purge.failing` (`alerts.rs:537`) and lists every failing step (`FAILING_STEPS`, `alerts.rs:908`), but no `battlegrounds.queue` entry \u2014 so a persistently broken ranked queue never escalates to the issue-and-email pipeline the other sweepers feed, which is the reader this alert serves.\n## Proposal\nTrack the beat's `shared_sweep::<RankedQueue>` result in a `FailingStreak::new(\"battlegrounds.queue\")` (fail on error, ok on success, same thresholds as the matchmaker beat), and register the step: a `battlegrounds.queue.failing` meaning beside the sweeper's, plus the `FAILING_STEPS` entry the alerts tests hold. Add tests that sustained sweep failures raise the alert and a success clears it. Deliberately not store-counted: the in-process streak matches the matchmaker rather than the rejected store-counting approach.\n## Where it lands\n`crates/server/src/api/queue.rs` (the beat), `crates/server/src/alerts.rs` (meaning plus `FAILING_STEPS`), the alerts and queue server tests; SPEC \u00a718.13 (R9257000) and SURFACE \u00a711.2. A short ruling note goes in `spec/pending/` only if `spec check` asks for one.\n## Acceptance criteria\n- [ ] N consecutive failing ranked-queue sweeps raise `battlegrounds.queue.failing` through the existing alerts pipeline; a success clears it.\n- [ ] The alerts tests hold the new step registered (meaning plus `FAILING_STEPS`).\n- [ ] The touched server test files pass.\n## Size and risks\nSmall-medium: one streak on an existing beat, one alert registration, tests. Hot-path cost is one counter update per beat; no gather, CI, or cache behaviour changes. The only new noise is an alert that fires solely on sustained failure.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed the beat discards the RankedQueue sweep (queue.rs:1883) with no FailingStreak unlike matchmaker (queue.rs:1864-1874) and no battlegrounds.queue entry in FAILING_STEPS (alerts.rs:909-939), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10710: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10710: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T02:13:16Z",
+    "claimed_at": "2027-01-01T02:19:36Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
