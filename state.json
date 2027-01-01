@@ -50304,21 +50304,23 @@
     "what": "revise #10735 on muse-2"
   },
   "last_sweep": {
-    "at": "2027-01-01T21:06:33Z",
+    "at": "2027-01-01T21:35:56Z",
     "notes": [
-      "delivered review #10841 on claude-1 (run 53199786201): reviewed",
-      "delivered revise #10761 on claude-6 (run 53198687517): interrupted",
-      "delivered build #10812 on claude-3 (run 53196806795): built",
-      "delivered build #10811 on claude-3 (run 53196674517): built",
-      "delivered build #10807 on claude-4 (run 53193316309): interrupted",
-      "delivered review #10822 on claude-4 (run 53184357916): interrupted",
-      "delivered revise #10750 on claude-8 (run 53181598045): approved",
-      "started review #10844 on claude-3 (run 53201258583)",
-      "started review #10845 on claude-3 (run 53201390999)",
-      "started revise #10761 on claude-6 (run 53201532283)",
-      "started build #10603 on claude-1 (run 53201657713)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 40%); it resets at 2027-01-01T22:30:00Z; it can start a build or a plan again in 6m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #10807 held for `claude-4` until 15:30 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 40%)); #10822 held for `claude-4` until 15:30 (5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 40%))",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (66 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#10750: `rust (test tools, wasm 3/3)` red in CI run 53201020159; its other early jobs have until 2027-01-01T21:37:18Z to report",
+      "delivered review #10840 on claude-8 (run 53202517867): reviewed",
+      "delivered review #10845 on claude-3 (run 53201390999): approved",
+      "delivered review #10844 on claude-3 (run 53201258583): approved",
+      "delivered build #10820 on claude-8 (run 53199908012): built",
+      "delivered review #10735 on muse-2 (run 53199660287): reviewed",
+      "delivered review #10842 on claude-8 (run 53197667883): approved",
+      "delivered review #10792 on claude-4 (run 53167314544): interrupted",
+      "started review #10792 on claude-4 (run 53204597550)",
+      "started review #10846 on claude-8 (run 53204726119)",
+      "started revise #10750 on claude-8 (run 53204849081)",
+      "started revise #10735 on muse-2 (run 53204972886)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days",
+      "runner gate: started 2 of 2 waiting run(s) (run 53203874056 on bot/issue-10820, 19 job(s), run 53204364651 on bot/issue-10638, 35 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -51037,7 +51039,7 @@
     "53204849081": "2027-01-01T21:49:46Z",
     "53204972886": "2027-01-01T21:50:47Z"
   },
-  "loop_tick": "2027-01-01T21:06:33Z",
+  "loop_tick": "2027-01-01T21:35:56Z",
   "machine_disk": {
     "issue": null,
     "reading": {
