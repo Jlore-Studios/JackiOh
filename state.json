@@ -20450,6 +20450,7 @@
     "10709": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2027-01-01T03:06:39Z",
         "difficulty": "medium",
