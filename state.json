@@ -15815,6 +15815,7 @@
       "queued_at": "2026-12-31T13:13:33Z",
       "run_id": "53097551872",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1990,
       "started_at": "2027-01-01T05:58:19Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -72932,9 +72933,33 @@
         "title": "Patch: the Battlegrounds fuzz holds a rival's shown results to their last games, not just their count",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "25eeea7f437128b79fefe62246217e4d568b10ef",
+        "issue": 10379,
+        "merged_at": "2027-01-01T09:57:52Z",
+        "n": 1990,
+        "pr": 10581,
+        "queued_at": "2027-01-01T09:57:52Z",
+        "sha": "05c974b39afaf5283af9bc3131e4e71a96833e1c",
+        "status": "queued",
+        "title": "Patch: Jlore Jlards, a balance pass from simulated games",
+        "tries": 0
       }
     ],
-    "count": 1989
+    "count": 1990
   },
   "statistics": {
     "at": "2027-01-01T09:54:57Z"
