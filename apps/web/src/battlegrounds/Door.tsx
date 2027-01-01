@@ -3,7 +3,7 @@
 // queues, seats and rates; a refusal is shown in its words. The wait itself is the shell's: its banner counts and
 // cancels it (`shell/QueueBanner.tsx`) and `useQueueFollow` takes the player to the game from any screen, this one too.
 
-import { useEffect, useEffectEvent, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
@@ -20,6 +20,7 @@ import { queueEnded, rememberQueued, useWaiting } from "../net/liveGame.ts";
 import { navigate, paths, statsPath } from "../net/navigate.ts";
 import { ArrowIcon } from "../routes/ArrowIcon.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
+import { useOnce } from "../routes/useOnce.ts";
 import { usePolled } from "../together/session.ts";
 import { bgConstants } from "./content.ts";
 import { bgTestid } from "./testids.ts";
@@ -260,17 +261,6 @@ function Custom({ onAsk, atOnce = false }: { onAsk?: (() => void) | undefined; a
 
 /** What a visitor pressed, done once they are in; `look` is a device whose guest is there already. */
 export type DoorStart = "look" | "unranked" | "create";
-
-/** `work` once, as the screen opens. */
-function useOnce(wanted: boolean, work: () => void): void {
-  const done = useRef(false);
-  const run = useEffectEvent(work);
-  useEffect(() => {
-    if (!wanted || done.current) return;
-    done.current = true;
-    run();
-  }, [wanted]);
-}
 
 /** `onAsk`: the visitor has no account yet, and nothing is read. */
 function Ways({ guest, start, onAsk }: { guest: boolean; start?: DoorStart | undefined; onAsk?: ((start: DoorStart) => void) | undefined }): ReactElement {

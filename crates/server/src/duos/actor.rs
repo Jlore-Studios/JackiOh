@@ -713,9 +713,9 @@ impl DuosActor {
             return;
         };
         self.release_seats();
-        // #4982: a write that paid every seat says whether the daily cap held pay back
+        // #4982: a write that paid anyone says whether the daily cap held pay back
         // (`GameEconomy::jlore_capped`), so no second transaction; a repeat, void result or off economy
-        // paid none and is read.
+        // paid none and is read. R10637003: a visitor's seat is never paid.
         let paid = {
             let mut core = self.lock();
             core.economy = economy;
@@ -724,7 +724,7 @@ impl DuosActor {
                 .team_b()
                 .people()
                 .iter()
-                .all(|&seat| core.economy[slot(seat)].is_some())
+                .any(|&seat| core.economy[slot(seat)].is_some())
                 .then(|| {
                     core.economy
                         .each_ref()
@@ -795,6 +795,7 @@ impl DuosActor {
         result: &jackioh_engine::wire::DuosResult,
         at: i64,
     ) -> Option<[Option<GameEconomy>; 4]> {
+        let round = i64::from(self.lock().host.game().round);
         let mut wait_ms = MATCH_RECORD_RESULT_BACKOFF_MS;
         for attempt in 1..=MATCH_RECORD_RESULT_ATTEMPTS {
             let written = one_tx!(self.shared.app.db, |t| finish_match(
@@ -802,6 +803,7 @@ impl DuosActor {
                 &self.shared.app,
                 &self.shared.row,
                 result,
+                round,
                 at
             )
             .await?);

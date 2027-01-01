@@ -288,20 +288,17 @@ pub fn game_jlore(mode: GameMode, won: Option<bool>) -> i32 {
     }
 }
 
-/// The mode a person's game against a visitor pays at ([[R10640000]]): an unranked game as practice, or `None`,
-/// nothing at all, when a concede or a disconnect, of either side, ended it before
-/// `VISITOR_GAME_PAYS_FROM_TURN`. Any other mode pays as it does against anyone.
+/// The mode a person's game against a visitor pays at ([[R10640000]]): an unranked game as practice and a
+/// co-op or a 2v2 game at its own rates, which are practice's ([[R10637003]]), or `None`, nothing at all, when a
+/// concede or a disconnect, of either side, ended it before `VISITOR_GAME_PAYS_FROM_TURN`. Any other mode pays as
+/// it does against anyone.
 pub fn visitor_game_mode(mode: GameMode, reason: GameOverReason, turns: i64) -> Option<GameMode> {
+    let left = matches!(reason, GameOverReason::Concede | GameOverReason::Disconnect);
+    let counts = !left || turns >= VISITOR_GAME_PAYS_FROM_TURN;
     match mode {
-        GameMode::Unranked => {
-            let left = matches!(reason, GameOverReason::Concede | GameOverReason::Disconnect);
-            (!left || turns >= VISITOR_GAME_PAYS_FROM_TURN).then_some(GameMode::Practice)
-        }
-        GameMode::Ladder
-        | GameMode::Practice
-        | GameMode::Conquest
-        | GameMode::Coop
-        | GameMode::Battlegrounds => Some(mode),
+        GameMode::Unranked => counts.then_some(GameMode::Practice),
+        GameMode::Coop => counts.then_some(GameMode::Coop),
+        GameMode::Ladder | GameMode::Practice | GameMode::Conquest | GameMode::Battlegrounds => Some(mode),
     }
 }
 
@@ -779,20 +776,26 @@ mod tests {
     }
 
     #[test]
-    fn r10640000_only_an_unranked_game_changes_for_a_visitor() {
+    fn r10640000_r10637003_only_an_unranked_or_a_co_op_game_changes_for_a_visitor() {
         let from = VISITOR_GAME_PAYS_FROM_TURN;
-        for reason in [GameOverReason::Concede, GameOverReason::Disconnect] {
-            for (turns, pays) in [
-                (0, None),
-                (from - 1, None),
-                (from, Some(GameMode::Practice)),
-                (from + 1, Some(GameMode::Practice)),
-            ] {
-                assert_eq!(
-                    visitor_game_mode(GameMode::Unranked, reason, turns),
-                    pays,
-                    "{reason} at {turns}"
-                );
+        let paid = [
+            (GameMode::Unranked, GameMode::Practice),
+            (GameMode::Coop, GameMode::Coop),
+        ];
+        for (mode, at) in paid {
+            for reason in [GameOverReason::Concede, GameOverReason::Disconnect] {
+                for (turns, pays) in [
+                    (0, None),
+                    (from - 1, None),
+                    (from, Some(at)),
+                    (from + 1, Some(at)),
+                ] {
+                    assert_eq!(
+                        visitor_game_mode(mode, reason, turns),
+                        pays,
+                        "{mode:?}, {reason} at {turns}"
+                    );
+                }
             }
         }
         for reason in [
@@ -800,19 +803,20 @@ mod tests {
             GameOverReason::DrawAccepted,
             GameOverReason::MatchCeiling,
         ] {
-            for turns in [0, from - 1, from] {
-                assert_eq!(
-                    visitor_game_mode(GameMode::Unranked, reason, turns),
-                    Some(GameMode::Practice),
-                    "{reason} at {turns}"
-                );
+            for (mode, at) in paid {
+                for turns in [0, from - 1, from] {
+                    assert_eq!(
+                        visitor_game_mode(mode, reason, turns),
+                        Some(at),
+                        "{mode:?}, {reason} at {turns}"
+                    );
+                }
             }
         }
         for mode in [
             GameMode::Ladder,
             GameMode::Practice,
             GameMode::Conquest,
-            GameMode::Coop,
             GameMode::Battlegrounds,
         ] {
             for turns in [0, from] {

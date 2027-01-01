@@ -1,7 +1,8 @@
 //! SPEC §8.16 VG #216 Superscout 2000 (R5865100, R81, R384, R5236000, R5236002, R8688001, R767000).
 //! Activate twice a turn (R384), spending a Durability (R5236000), spent out to the graveyard (R5236002): its
-//! mode (R81) picks VG #115 Scout Mine or VG #114 Scout Trap, summoned into its controller's leftmost open
-//! backrow zone face-down, as a Trap lands; the Radiant face's is Radiant. With none open it fizzles.
+//! mode (R81) picks VG #115 Scout Mine or VG #114 Scout Trap, which has Stack and Two-Man-R, and a prompt the
+//! zone of its controller's side it is summoned into face-down (R10742013), then how it enters a Unit's
+//! (R10742011); the Radiant face's is Radiant. `script_before_10742` takes the leftmost open backrow zone.
 
 use jackioh_engine::prelude::*;
 
@@ -15,7 +16,47 @@ const EARLIER_USES: i32 = 1;
 const MINE: &str = "mine";
 const TRAP: &str = "trap";
 
-fn face(radiant: bool, uses: i32) -> Script {
+const MINE_STEP: &str = "scoutMineZone";
+const TRAP_STEP: &str = "scoutTrapZone";
+const PLACE_PROMPT: &str = "Choose a zone for the Scout";
+
+/// R10742013: what each Scout is given.
+fn scout_args(def_id: &str, radiant: bool) -> PlaceOnChosenZoneArgs {
+    PlaceOnChosenZoneArgs {
+        def_id: def_id.to_string(),
+        radiant,
+        keywords: vec![Keyword::Stack, Keyword::TwoManR],
+        own_side: true,
+    }
+}
+
+fn scout_step(def_id: &str) -> &'static str {
+    if identity_of(def_id) == SCOUT_MINE { MINE_STEP } else { TRAP_STEP }
+}
+
+fn ask_scout_zone(def_id: &str) -> Effect {
+    ask_stack_zone(AskStackZoneArgs {
+        step: scout_step(def_id).to_string(),
+        def_id: def_id.to_string(),
+        prompt: PLACE_PROMPT.to_string(),
+        left: 1,
+        keywords: vec![Keyword::Stack, Keyword::TwoManR],
+        own_side: true,
+    })
+}
+
+fn place_scout(def_id: &'static str, radiant: bool) -> Hook {
+    hook(move |ctx| {
+        let scout = scout_args(def_id, radiant);
+        vec![if way_in_unasked(ctx, &scout) {
+            ask_way_in(scout_step(def_id), scout)
+        } else {
+            place_on_chosen_zone(scout)
+        }]
+    })
+}
+
+fn face(radiant: bool, uses: i32, picks_zone: bool) -> Script {
     let scout = ActivationDecl {
         id: "scout".to_string(),
         label: if radiant {
@@ -38,11 +79,22 @@ fn face(radiant: bool, uses: i32) -> Script {
                 Some(TRAP) => SCOUT_TRAP,
                 _ => return Vec::new(),
             };
+            if picks_zone {
+                return vec![ask_scout_zone(def_id)];
+            }
             vec![summon(json_as(json!({ "defId": def_id, "radiant": radiant })))]
         }),
     };
     Script {
         activations: vec![scout],
+        resume: if picks_zone {
+            [SCOUT_MINE, SCOUT_TRAP]
+                .into_iter()
+                .map(|def_id| (scout_step(def_id), place_scout(def_id, radiant)))
+                .collect()
+        } else {
+            IndexMap::new()
+        },
         // R8688001: the Activate's mode picker draws Scout Mine and Scout Trap as cards.
         mode_cards: vec![ModeCard::new(MINE, SCOUT_MINE), ModeCard::new(TRAP, SCOUT_TRAP)],
         ..Script::default()
@@ -51,26 +103,41 @@ fn face(radiant: bool, uses: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, USES),
-        radiant: face(true, USES),
+        base: face(false, USES, true),
+        radiant: face(true, USES, true),
+    }
+}
+
+/// R767000: before #10742, into the leftmost open backrow zone.
+pub fn script_before_10742() -> CardScripts {
+    CardScripts {
+        base: face(false, USES, false),
+        radiant: face(true, USES, false),
     }
 }
 
 /// R767000: before #10343, one Activate a turn.
 pub fn script_before_10343() -> CardScripts {
     CardScripts {
-        base: face(false, EARLIER_USES),
-        radiant: face(true, EARLIER_USES),
+        base: face(false, EARLIER_USES, false),
+        radiant: face(true, EARLIER_USES, false),
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::script_before_10742;
     use crate::testing::*;
+    use jackioh_engine::zones::{lies_on_unit_zone, rears_at};
 
     fn superscout(radiant: bool) -> Scenario {
+        superscout_beside(radiant, json!([]))
+    }
+
+    fn superscout_beside(radiant: bool, field: Value) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
+                "field": field,
                 "hand": [FILLER],
                 "backrow": [{ "def": super::ID, "radiant": radiant, "faceUp": true }],
                 "library": filler(8),
@@ -97,8 +164,50 @@ mod tests {
         find(&js(&s.view(seat)), &id).filter(|cards| !cards.is_null())
     }
 
+    /// The Activate, its Scout put in the leftmost open backrow zone.
     fn scout(s: &mut Scenario, mode: &str) {
+        ask(s, mode);
+        let lane = (1..=row_size(Row::Backrow)).find(|lane| s.backrow(P1, *lane).is_none()).expect("an open zone");
+        s.answer(zone("backrow", lane));
+    }
+
+    fn ask(s: &mut Scenario, mode: &str) {
         s.activate(super::ID, json!({ "ability": "scout", "modes": [mode] }));
+    }
+
+    fn zone(row: &str, lane: i32) -> Value {
+        json!([{ "pick": "zone", "player": "p1", "row": row, "lane": lane }])
+    }
+
+    #[test]
+    fn r10742013_its_player_picks_any_zone_of_their_side_a_scout_can_enter() {
+        let mut s = superscout_beside(false, json!([{ "def": "stand-in (1) 2/2", "lane": 2 }]));
+        ask(&mut s, super::MINE);
+        let offered = s.state().pending.as_ref().map_or(0, |pending| pending.options.len());
+        // Every backrow zone, its own among them by Stack, and the Unit's.
+        assert_eq!(offered, row_size(Row::Backrow) as usize + 1);
+        let empty = json_as::<Selection>(zone("units", 1)[0].clone());
+        let options = &s.state().pending.as_ref().expect("a zone prompt").options;
+        assert!(options.iter().all(|option| option.selection != empty), "no Unit acts in lane 1");
+        s.answer(zone("units", 2));
+        // §6.2: no Scout is Flexible, so Stack takes it atop no Unit, and the right is its one way in.
+        assert!(s.state().pending.is_none());
+        let slot = ZoneSlot { player: P1, row: Row::Units, lane: 2 };
+        let rears = rears_at(s.state(), slot);
+        assert_eq!(rears.len(), 1);
+        assert_eq!(rears[0].def_id, super::SCOUT_MINE);
+        assert!(lies_on_unit_zone(s.state(), &rears[0]) && rears[0].face_up != Some(true));
+    }
+
+    #[test]
+    fn r767000_before_10742_a_scout_took_the_leftmost_open_backrow_zone() {
+        crate::register_all();
+        crate::under_kept(super::ID, script_before_10742(), || {
+            let mut s = superscout(false);
+            ask(&mut s, super::MINE);
+            assert!(s.state().pending.is_none());
+            assert_eq!(s.backrow(P1, 2).map(|card| card.def_id), Some(super::SCOUT_MINE.to_string()));
+        });
     }
 
     fn set_scouts(s: &Scenario) -> Vec<CardInstance> {

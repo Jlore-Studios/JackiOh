@@ -15,6 +15,7 @@ import { MODE_LABEL } from "../net/liveGame.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { readPlayFormat } from "../game/playFormat.ts";
 import { followInApp } from "../routes/nav.tsx";
+import { useOnce } from "../routes/useOnce.ts";
 import { cardFormatField, createLobby, getMyLobbies, type LobbySettings, type MyLobby } from "./api.ts";
 import { JoinByCode, type PanelError } from "./shared.tsx";
 import { lobbyTestid } from "./testids.ts";
@@ -34,6 +35,10 @@ export type LobbyPanelProps = {
   mode?: QueueMode;
   /** Drawn as a mode's door draws its other panels, for a screen whose picture lies behind it. */
   boxed?: boolean;
+  /** R10637000: a visitor with no account yet, whose press asks for one; nothing is read. */
+  onAsk?: (() => void) | undefined;
+  /** Makes a lobby as the panel opens: what that visitor pressed, once they are in. */
+  atOnce?: boolean;
 };
 
 /** R6371000: a new 1v1 lobby's settings; an All random one starts on the device's Format pick. */
@@ -41,7 +46,7 @@ function duelSettings(mode: QueueMode): LobbySettings {
   return { format: "duel", mode, ...(mode === "random" ? cardFormatField(readPlayFormat()) : {}) };
 }
 
-export function LobbyPanel({ format, mode, boxed = false }: LobbyPanelProps): ReactElement {
+export function LobbyPanel({ format, mode, boxed = false, onAsk, atOnce = false }: LobbyPanelProps): ReactElement {
   useLocale();
   const headingId = useId();
   const [busy, setBusy] = useState(false);
@@ -51,7 +56,9 @@ export function LobbyPanel({ format, mode, boxed = false }: LobbyPanelProps): Re
   const [liveFailure, setLiveFailure] = useState<ReadFailure | null>(null);
   const [liveRound, setLiveRound] = useState(0);
 
+  const nobody = onAsk !== undefined;
   useEffect(() => {
+    if (nobody) return undefined;
     let canceled = false;
     attempt(getMyLobbies).then(
       (answer) => {
@@ -62,7 +69,7 @@ export function LobbyPanel({ format, mode, boxed = false }: LobbyPanelProps): Re
     return () => {
       canceled = true;
     };
-  }, []);
+  }, [nobody]);
 
   // B42: a co-op screen offers the way back to the live co-op game; #1900: a failed read says why, with Try again.
   useEffect(() => {
@@ -94,6 +101,11 @@ export function LobbyPanel({ format, mode, boxed = false }: LobbyPanelProps): Re
       },
     );
   };
+
+  const first: LobbySettings = format === "duel" ? duelSettings(mode ?? "bo1") : { format, difficulty: "medium" };
+  useOnce(atOnce, () => {
+    create(first);
+  });
 
   const shown = mine.filter((lobby) => lobby.settings.format === format || (format === "coop" && lobby.settings.format === "2v2"));
   return (
@@ -129,7 +141,8 @@ export function LobbyPanel({ format, mode, boxed = false }: LobbyPanelProps): Re
         data-testid={lobbyTestid.create}
         disabled={busy}
         onClick={() => {
-          create(format === "duel" ? duelSettings(mode ?? "bo1") : { format, difficulty: "medium" });
+          if (onAsk === undefined) create(first);
+          else onAsk();
         }}
       >
         {t("Create a lobby")}

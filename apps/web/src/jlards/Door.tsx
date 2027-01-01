@@ -1,4 +1,5 @@
 // `/jlards` (#10378): Ranked, a game against the AI and a private lobby, and the ways to the rules and the leaderboard.
+// While guest play is on a visitor gets Unranked in Ranked's place, and the lobby, after the one screen (R10637000).
 // Rule 7: the server queues, seats and rates; a refusal is shown in its words. The wait itself is the shell's, as at
 // Battlegrounds' door (`battlegrounds/Door.tsx`): its banner counts and cancels it, and `useQueueFollow` takes the player
 // to the game from any screen, this one too.
@@ -14,11 +15,15 @@ import { DoorPanel } from "../modes/DoorPanel.tsx";
 import { WaitingLine } from "../modes/WaitingLine.tsx";
 import { enqueue, getOwnRank, ladderPath } from "../net/api.ts";
 import { attempt, messageOf } from "../net/errors.ts";
+import { announceAccountChange, isUnauthorized } from "../net/gate.ts";
+import { agreedToCurrentTerms, isDeviceKey, readGuest } from "../net/guest.ts";
+import { useGuestPlay } from "../net/guestPlay.ts";
 import { queueEnded, rememberQueued, useWaiting } from "../net/liveGame.ts";
-import { paths } from "../net/navigate.ts";
+import { navigate, paths } from "../net/navigate.ts";
 import { LadderLine } from "../rank/LadderLine.tsx";
 import { ArrowIcon } from "../routes/ArrowIcon.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
+import { useOnce } from "../routes/useOnce.ts";
 import { usePolled } from "../together/session.ts";
 import { jlardsTestid } from "./testids.ts";
 import "../auth/tavern.css";
@@ -60,7 +65,9 @@ function OwnRank({ token }: { token: string }): ReactElement {
   );
 }
 
-function Ranked({ token }: { token: string }): ReactElement {
+/** One queue's panel: the wait, and what the last press came to. `onAsk`: a visitor with no account yet, whose press
+ * asks for one. `atOnce`: searches as the screen opens, unless a search is under way. */
+function Queue({ token, ranked, onAsk, atOnce = false }: { token: string | null; ranked: boolean; onAsk?: (() => void) | undefined; atOnce?: boolean }): ReactElement {
   const waiting = useWaiting();
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
@@ -79,33 +86,44 @@ function Ranked({ token }: { token: string }): ReactElement {
       : null;
 
   function find(): void {
+    if (token === null) return;
     setBusy(true);
     setRefused(null);
     setExpired(false);
-    attempt(() => enqueue(token, { mode: "jlards" }))
+    attempt(() => enqueue(token, { mode: "jlards", ...(ranked ? {} : { ranked: false }) }))
       .then(
         () => {
           // Paired at once or not, the shell's follow reads the account and goes to the game it names.
           rememberQueued("jlards");
         },
         (cause: unknown) => {
-          setRefused(messageOf(cause));
+          // A guest whose account is gone is asked again (R10420000), by the gate that let them in.
+          if (isDeviceKey(token) && isUnauthorized(cause)) announceAccountChange();
+          else setRefused(messageOf(cause));
         },
       )
       .finally(() => {
         setBusy(false);
       });
   }
+  useOnce(atOnce && waiting === null, find);
 
   return (
-    <DoorPanel title={t("Ranked")} testid={jlardsTestid.ranked}>
+    <DoorPanel title={ranked ? t("Ranked") : t("Unranked")} testid={ranked ? jlardsTestid.ranked : jlardsTestid.unranked}>
       <p>
         {t("You both start with the same small deck and buy the rest from a shared shop as you play. First to {goal} Valor wins, or bring the enemy hero down.", {
           goal: formatNumber(JLARDS_GOAL),
         })}
       </p>
-      <OwnRank token={token} />
-      <button type="button" className="button-primary" data-testid={jlardsTestid.queue} disabled={busy || waiting !== null} aria-busy={busy || undefined} onClick={find}>
+      {ranked && token !== null ? <OwnRank token={token} /> : <p className="lobby-note">{t("No rank is at stake, win or lose.")}</p>}
+      <button
+        type="button"
+        className="button-primary"
+        data-testid={jlardsTestid.queue}
+        disabled={busy || waiting !== null}
+        aria-busy={busy || undefined}
+        onClick={onAsk ?? find}
+      >
         {queued ? t("You're in the queue") : t("Find a match")}
       </button>
       {queued ? <WaitingLine mode="jlards" /> : null}
@@ -132,36 +150,110 @@ function AgainstTheAi(): ReactElement {
   );
 }
 
-/** `token` null is a visitor: nothing is read, and the engine's module may not be there. */
-export default function Door({ token }: { token: string | null }): ReactElement {
+function Screen({ signedIn, children, after }: { signedIn: boolean; children: ReactNode; after?: ReactNode }): ReactElement {
   useLocale();
   return (
     <div className="app-shell tavern lobby play-screen play-hub one-screen" data-testid={jlardsTestid.door}>
       <BackLink to={paths.play} title={t("Jlore Jlards")} />
       <div className="play-body one-screen__body">
         <div className="bg-door__lead">
-          <Pages signedIn={token !== null} />
+          <Pages signedIn={signedIn} />
         </div>
-        <div className="bg-door__ways">
-          {token === null ? (
-            <section className="play-online play-online--signed-out" aria-labelledby="jl-door-account">
-              <h2 id="jl-door-account" className="play-online__heading">
-                {t("You need an account")}
-              </h2>
-              <p>{t("Sign in to play a ranked game or to play a friend.")}</p>
-              <a className="button-primary play-cta" href={paths.login} data-testid={jlardsTestid.signIn} onClick={followInApp(paths.login)}>
-                {t("Sign in")}
-              </a>
-            </section>
-          ) : (
-            <Ranked token={token} />
-          )}
-          <div className="jl-door__side">
-            <AgainstTheAi />
-            {token === null ? null : <LobbyPanel format="duel" mode="jlards" boxed />}
-          </div>
-        </div>
+        <div className="bg-door__ways">{children}</div>
+        {after}
       </div>
     </div>
+  );
+}
+
+export default function Door({ token }: { token: string }): ReactElement {
+  return (
+    <Screen signedIn>
+      <Queue token={token} ranked />
+      <div className="jl-door__side">
+        <AgainstTheAi />
+        <LobbyPanel format="duel" mode="jlards" boxed />
+      </div>
+    </Screen>
+  );
+}
+
+/** What a visitor pressed, done once they are in; `look` is a device whose guest is there already. */
+type DoorStart = "look" | "unranked" | "create";
+
+/** `token` null is a visitor with no account yet, whose press asks for one (`onAsk`); nothing is read. */
+function GuestDoor({ token, start, onAsk }: { token: string | null; start?: DoorStart; onAsk?: (start: DoorStart) => void }): ReactElement {
+  const asks = (wanted: DoorStart): (() => void) | undefined =>
+    onAsk === undefined
+      ? undefined
+      : () => {
+          onAsk(wanted);
+        };
+  return (
+    <Screen
+      signedIn={false}
+      after={
+        <p className="bg-door__account">
+          {t("Ranked games and the leaderboard need an account.")}{" "}
+          <a href={paths.login} data-testid={jlardsTestid.signIn} onClick={followInApp(paths.login)}>
+            {t("Sign in")}
+          </a>
+        </p>
+      }
+    >
+      <Queue token={token} ranked={false} onAsk={asks("unranked")} atOnce={start === "unranked"} />
+      <div className="jl-door__side">
+        <AgainstTheAi />
+        <LobbyPanel format="duel" mode="jlards" boxed onAsk={asks("create")} atOnce={start === "create"} />
+      </div>
+    </Screen>
+  );
+}
+
+/** The gate a guest plays behind (`auth/GuestGate.tsx`), handed in by the app, as `/play` takes it. */
+export type AsGuestAtDoor = (gate: {
+  key: DoorStart;
+  ask: boolean;
+  onSignIn: () => void;
+  children: (account: { token: string }) => ReactElement;
+}) => ReactElement;
+
+/** R10637000: a visitor's door. While guest play is off, or not known to be on, nothing is read, and the engine's module may
+ * not be there. */
+export function SignedOutDoor({ asGuest }: { asGuest: AsGuestAtDoor }): ReactElement {
+  useLocale();
+  const guests = useGuestPlay(true);
+  const [start, setStart] = useState<DoorStart | null>(() => {
+    const guest = readGuest();
+    return guest !== null && agreedToCurrentTerms(guest) ? "look" : null;
+  });
+  if (start !== null) {
+    return asGuest({
+      key: start,
+      ask: start !== "look",
+      // A look finds the device's guest gone, or guest play off: the door stands as any visitor sees it.
+      onSignIn: () => {
+        if (start === "look") setStart(null);
+        else navigate(paths.login);
+      },
+      children: ({ token }) => <GuestDoor token={token} start={start} />,
+    });
+  }
+  if (guests) return <GuestDoor token={null} onAsk={setStart} />;
+  return (
+    <Screen signedIn={false}>
+      <section className="play-online play-online--signed-out" aria-labelledby="jl-door-account">
+        <h2 id="jl-door-account" className="play-online__heading">
+          {t("You need an account")}
+        </h2>
+        <p>{t("Sign in to play a ranked game or to play a friend.")}</p>
+        <a className="button-primary play-cta" href={paths.login} data-testid={jlardsTestid.signIn} onClick={followInApp(paths.login)}>
+          {t("Sign in")}
+        </a>
+      </section>
+      <div className="jl-door__side">
+        <AgainstTheAi />
+      </div>
+    </Screen>
   );
 }

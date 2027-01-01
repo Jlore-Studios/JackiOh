@@ -34,6 +34,16 @@ pub fn offered_replacement(
         .find(|replacement| replacement.optional == Some(true))
 }
 
+/// R10742011: what `replacement` lands as, to ask its zones of.
+pub(crate) fn replacement_probe(player: PlayerId, replacement: &PlayReplacement) -> CardInstance {
+    let radiant = replacement.radiant == Some(true);
+    let mut probe = crate::effects::face_probe(&replacement.def_id, player, radiant);
+    for keyword in &replacement.keywords {
+        crate::effects::buff::grant_onto(&mut probe, keyword);
+    }
+    probe
+}
+
 /// R7772005: the acting replacements forced on this play; never a cast (R70).
 pub fn play_replacements_for(
     state: &GameState,
