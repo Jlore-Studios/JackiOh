@@ -46132,13 +46132,8 @@
     "what": "build #10637 on claude-6"
   },
   "last_sweep": {
-    "at": "2027-01-01T07:08:17Z",
-    "notes": [
-      "#10681: its turn came (it waited 120 minutes for #10680, the most a pull request waits its turn (`overlap_minutes`), so it goes ahead anyway)",
-      "started revise #10681 on claude-4 (run 53105020784)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
-    ],
+    "at": "2027-01-01T07:16:50Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -46859,7 +46854,7 @@
     "53105793912": "2027-01-01T07:17:16Z",
     "53105874105": "2027-01-01T07:18:00Z"
   },
-  "loop_tick": "2027-01-01T07:08:17Z",
+  "loop_tick": "2027-01-01T07:16:50Z",
   "machine_disk": {
     "issue": null,
     "reading": {
