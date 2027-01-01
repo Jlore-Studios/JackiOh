@@ -116,6 +116,8 @@ pub struct App {
     pub bot_reports: crate::api::http::RateLimiter,
     /// §17.8, R8356004: the puzzles' flag, permits, limiters and remembered serves.
     pub puzzles: crate::puzzles::PuzzleState,
+    /// R10668000: this process's Battlegrounds puzzle of each tier.
+    pub battlegrounds_puzzles: crate::battlegrounds::puzzles::BgPuzzles,
     /// R10417000: making device accounts.
     pub device_accounts: DeviceAccounts,
     pub upgrade_scope: u64,
@@ -1996,6 +1998,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
             crate::config::MS_PER_HOUR,
         ),
         puzzles: crate::puzzles::PuzzleState::new(puzzles_open, jackioh_run::puzzle::generate),
+        battlegrounds_puzzles: Default::default(),
         device_accounts: DeviceAccounts::new(checker),
         upgrade_scope: mint_upgrade_scope(),
     });
@@ -2236,7 +2239,8 @@ fn spawn_loops(app: &Arc<App>) -> Vec<(&'static str, JoinHandle<()>)> {
             "admin.daily",
             loops::spawn_supervised("admin.daily", app.clone(), crate::admin::daily::run_builds),
         ),
-        // R8356003, R9092000: stocks the pool and makes the day's puzzles; runs nothing while closed.
+        // R8356003, R9092000, R10668000: stocks the pool and makes the day's puzzles and Battlegrounds'; runs
+        // nothing while both are closed.
         (
             "puzzles.pool",
             loops::spawn_supervised("puzzles.pool", app.clone(), crate::puzzles::pool::run_pool),

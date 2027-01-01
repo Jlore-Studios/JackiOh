@@ -497,7 +497,7 @@ fn uuid_param(req: &Req) -> Option<String> {
     Some(id.to_string())
 }
 
-fn guest_allowed(limiter: &RateLimiter, req: &Req) -> Result<(), ApiError> {
+pub(crate) fn guest_allowed(limiter: &RateLimiter, req: &Req) -> Result<(), ApiError> {
     let key = address_key(&req.address);
     let now = now_ms();
     if limiter.allow(&key, now) {

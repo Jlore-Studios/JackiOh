@@ -1363,6 +1363,9 @@ pub const BG_HISTORY_PAGE: usize = 20;
 pub const BG_STATS_PUBLISH_GAMES: i64 = 25;
 /// R9259003: how many more people's seats a row of them needs to move with the others.
 pub const BG_STATS_PUBLISH_SEATS: i64 = 20;
+/// R10668000: the seeds a process tries for a tier's Battlegrounds puzzle. Most make one, so a tier that spends them
+/// all has a fault, and stays without.
+pub const BG_PUZZLE_SEED_TRIES: u32 = 20;
 
 // ---- The collection economy (SPEC §14) ----
 // PUBLIC: the client reads prices, pity counters, bars, tracks and quests from these, so every one is

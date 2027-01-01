@@ -9,6 +9,8 @@
 //!
 //! R9576000: live play comes first. The pass ends, before its next seed, while a match is being played or more
 //! than a few requests have just arrived, and it rests after each seed for a multiple of the time it took.
+//!
+//! R10668000: before its pass the loop makes this process's Battlegrounds puzzles (`battlegrounds/puzzles.rs`).
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
@@ -46,10 +48,17 @@ pub async fn run_pool(app: Arc<App>) {
 pub async fn run_pool_with(app: Arc<App>, generator: Generator) {
     let mut passes = FailingStreak::new("puzzles.pool");
     loop {
-        if app.puzzles.is_open() && !app.env.e2e {
-            // R9092000: waited for, never run alongside the pass.
-            daily::make_today(&app).await;
-            let _ = passes.track(pass(&app, generator).await);
+        if !app.env.e2e {
+            let open = app.puzzles.is_open();
+            if open {
+                // R9092000: waited for, never run alongside the pass.
+                daily::make_today(&app).await;
+            }
+            // R10668000: before the pass, which a short pool makes long; here, so one seed runs at a time.
+            battlegrounds::puzzles::stock(&app).await;
+            if open {
+                let _ = passes.track(pass(&app, generator).await);
+            }
         }
         tokio::time::sleep(Duration::from_millis(PUZZLE_POOL_PASS_MS)).await;
     }
@@ -77,7 +86,7 @@ impl RecentRequests {
 }
 
 /// R9576000: whether live play wants the machine. A finished game stays in memory until it is reaped.
-fn busy(app: &Arc<App>) -> bool {
+pub(crate) fn busy(app: &Arc<App>) -> bool {
     app.puzzles.requests.too_many(now_ms())
         || games_in_memory(app).iter().any(|game| !game.finished)
         || battlegrounds::registry::registry(app).any_live()
@@ -179,7 +188,7 @@ pub async fn pass(app: &Arc<App>, generator: Generator) -> StoreResult<PassRepor
 }
 
 /// R9576000: the pause that follows a batch of seeds which took `took` to generate.
-async fn rest(took: Duration) {
+pub(crate) async fn rest(took: Duration) {
     let rest = took * PUZZLE_GENERATE_REST_TIMES;
     // A sleep of no time still waits out the clock's tick.
     if !rest.is_zero() {

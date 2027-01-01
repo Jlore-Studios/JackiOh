@@ -68,7 +68,7 @@ afterEach(() => {
 });
 
 describe("R9262000 the mode shows only where the server says it is on", () => {
-  const PAGES = [paths.battlegrounds, paths.battlegroundsHowTo, paths.battlegroundsLeaderboard, paths.battlegroundsStats, paths.battlegroundsLobby("K7Q2XM"), paths.battlegroundsGame(GAME)];
+  const PAGES = [paths.battlegrounds, paths.battlegroundsHowTo, paths.battlegroundsPuzzles, paths.battlegroundsLeaderboard, paths.battlegroundsStats, paths.battlegroundsLobby("K7Q2XM"), paths.battlegroundsGame(GAME)];
 
   it.each([true, false])("R9262000 every address is a 404 while it is off, signed in: %s", async (signedIn) => {
     for (const path of PAGES) {
@@ -128,6 +128,16 @@ describe("R9262000 the mode shows only where the server says it is on", () => {
     expect([...drawn].map((card) => card.getAttribute("data-card"))).toEqual(["bo1", "random", "battlegrounds", "bo3", "daily"]);
   });
 
+  it("the door leads to the puzzles, signed in", async () => {
+    serve(true);
+    signIn();
+    at(paths.battlegrounds);
+    render(<App />);
+    fireEvent.click(await found(bgTestid.toPuzzles));
+    await found(bgTestid.puzzles);
+    expect(window.location.pathname).toBe(paths.battlegroundsPuzzles);
+  });
+
   it("signed out, the door says an account is needed and reads nothing of anyone", async () => {
     const server = serve(true);
     at(paths.battlegrounds);
@@ -135,6 +145,7 @@ describe("R9262000 the mode shows only where the server says it is on", () => {
     expect(await found(bgTestid.door)).toHaveTextContent("You need an account");
     expect(screen.getByTestId(bgTestid.signIn)).toHaveAttribute("href", paths.login);
     expect(screen.queryByTestId(bgTestid.ranked)).toBeNull();
+    expect(screen.queryByTestId(bgTestid.toPuzzles)).toBeNull();
     expect(asked(server).map((call) => call.path)).toEqual(["/api/battlegrounds/constants"]);
   });
 

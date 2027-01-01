@@ -112,8 +112,6 @@ const ALLOW: readonly Allowed[] = [
   { file: "game/Board.tsx", text: "Exile", why: "the pile's short name printed beside its count; its title reads the helper's words" },
   { file: "game/Hand.tsx", text: "Hand", why: "the pile's short name printed beside its count; its label reads the helper's words" },
   { file: "battlegrounds/PuzzleList.tsx", text: "Win every fight with {units} Units left or more.", why: "a puzzle's goal: Units is the card type, not the row" },
-  { file: "battlegrounds/PuzzlePlay.tsx", text: "Hero power", why: "the button that plays the hero's power, not the board's hero" },
-  { file: "battlegrounds/PuzzlePlay.tsx", text: "Hand", why: "the hand list's heading, the pile's short name as the board's piles print beside their counts" },
   { file: "game/Hand.tsx", text: "Hand size {cap} for the rest of the game", why: "the hand-size cap's words, not a place label" },
   { file: "battlegrounds/FindPick.tsx", text: "Pick a card for your hand", why: "the find's title: what the pick does, not a place the player picks" },
   { file: "battlegrounds/HeroPick.tsx", text: "Pick your hero", why: "the hero pick's title: a hero to play, not the board's" },

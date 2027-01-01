@@ -101,6 +101,7 @@ export const bgTestid = {
   rules: "bg-how-to-play",
   toLeaderboard: "bg-door-leaderboard",
   toStats: "bg-door-stats",
+  toPuzzles: "bg-door-puzzles",
   /** `/battlegrounds/leaderboard` (#9263). */
   board: "bg-board",
   boardLoading: "bg-board-loading",
@@ -161,7 +162,10 @@ export const bgTestid = {
   puzzlePlay: (tier: string): string => `bg-puzzle-play-${tier}`,
   puzzleGoal: "bg-puzzle-goal",
   puzzleFailed: "bg-puzzle-failed",
-  puzzleAction: (name: string): string => `bg-puzzle-action-${name}`,
+  puzzleMoves: "bg-puzzle-moves",
+  /** The enemy a puzzle shows, and a place of theirs; its card is the same with `-card`. */
+  puzzleEnemy: "bg-puzzle-enemy",
+  puzzleEnemyZone: (row: "units" | "backrow", lane: number): string => `bg-puzzle-enemy-${row}-${String(lane)}`,
   puzzleUndo: "bg-puzzle-undo",
   puzzleRestart: "bg-puzzle-restart",
   puzzleSubmit: "bg-puzzle-submit",

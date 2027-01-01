@@ -250,7 +250,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - Each player's cosmetics, on their cards, the tavern, the fight and the final screen ([[R9962000]], [[R9962002]]) (issue #9962).
 - Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.
 - Ten cards that beat a bigger warband by a trick, how often the smaller side wins ([[R9966000]]), and the bots that play them ([[R9966001]]) (issue #9966).
-- The rules of puzzles and their judge ([[§18.15]], issue #9971), in the browser's module and on the server, and their solver and generator (issue #9972), as commands. No screen has them yet: the rest is issue #9970's parts.
+- The rules of puzzles and their judge ([[§18.15]], issue #9971), in the browser's module and on the server, and their solver and generator (issue #9972). Players reach them from the mode's door: a list of one Easy, one Medium and one Hard puzzle, and the screen that plays one ([[R10668000]], issue #10668). The rest is issue #9970's parts.
 - The switch `BATTLEGROUNDS` ([[R9249050]]), on at both sites since the owner opened production ([[R10449000]]). The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked
@@ -289,6 +289,7 @@ A puzzle is one shop turn from a written position, and a goal its fight has to m
 | Win without | The solver's warband wins it, and the turn never went up a tier, never refreshed, or neither, as the goal says. |
 
 - **Its version** ([[R9971003]]) is the catalog's and the content's it was made under, and no other judges it. The browser and the server give the same verdict.
+- **Playing one** ([[R10668000]]): the mode's door leads to a list of one Easy, one Medium and one Hard puzzle, made by the server ahead of time. Its turn is played on the shop's own screen under the enemy's hero, warband and backrow, with Undo and Restart until Submit. It is practice: nothing is stored or paid.
 
 **The solver** ([[R9972000]]) searches a puzzle's shop turn for its shortest answers. A move is one action, so buying a Unit and playing it are two. It tries every line of one move, then of two, and so on, and fights the enemy with every warband they end in. It counts moves that lead to the same warband once, says how many moves deep every line was tried, and says that there is no answer only when it walked the whole turn.
 

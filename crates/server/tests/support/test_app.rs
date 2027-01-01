@@ -5,6 +5,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use futures_util::FutureExt;
 use indexmap::IndexMap;
 
+use jackioh_run::battlegrounds::{BgContent, BgGenerated, BgPuzzleRefused};
 use jackioh_run::puzzle::{Generated, GoalFamily, Refused, Tier};
 use jackioh_server::api::catalog::{Catalog, LoadCatalogOptions, load_catalog};
 use jackioh_server::app::{self, App};
@@ -156,6 +157,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
             jackioh_server::config::MS_PER_HOUR,
         ),
         puzzles: jackioh_server::puzzles::PuzzleState::new(puzzles_open, refuse_puzzle),
+        battlegrounds_puzzles: jackioh_server::battlegrounds::puzzles::BgPuzzles::new(refuse_bg_puzzle),
         device_accounts: jackioh_server::device_accounts::DeviceAccounts::new(
             jackioh_server::device_accounts::turnstile::Checker::cloudflare(
                 options.turnstile_url.unwrap_or_else(|| "http://127.0.0.1:1".to_string()),
@@ -219,4 +221,8 @@ pub const TEST_PUZZLE_REFUSAL: &str = "a test app generates no puzzle";
 /// test whose server started it would wait it out: the test's runtime joins its blocking jobs as it drops.
 fn refuse_puzzle(_: &str, _: Tier, _: GoalFamily, _: &str) -> Result<Generated, Refused> {
     Err(Refused { reason: TEST_PUZZLE_REFUSAL.to_string(), candidates: 0, nodes: 0, dropped: Vec::new() })
+}
+
+fn refuse_bg_puzzle(_: &str, _: Tier, _: &BgContent) -> Result<BgGenerated, BgPuzzleRefused> {
+    Err(BgPuzzleRefused { reason: TEST_PUZZLE_REFUSAL.to_string(), lobbies: 0, steps: 0, fights: 0 })
 }

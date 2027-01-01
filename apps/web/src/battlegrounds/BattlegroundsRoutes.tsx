@@ -20,11 +20,12 @@ import CustomLobby from "./CustomLobby.tsx";
 import Door from "./Door.tsx";
 import HowToPlay from "./HowToPlay.tsx";
 import PuzzleList from "./PuzzleList.tsx";
-import PuzzlePlay from "./PuzzlePlay.tsx";
 
 /** The board's code comes with a game alone. */
 const game = routeChunk(() => import("./BattlegroundsRoute.tsx"));
 const leaderboard = routeChunk(() => import("./Leaderboard.tsx"));
+/** The shop and the board, as a game's. */
+const puzzle = routeChunk(() => import("./PuzzlePlay.tsx"));
 
 /** The `?tier=` the puzzles play screen is of, or null for the list. */
 function puzzleTierOf(search: string): BattlegroundsPuzzleTier | null {
@@ -48,7 +49,7 @@ function PuzzlesBranch({
     <Gated engine>
       {(account) => (
         <EngineGate key={sessionKeyOf(account.token)}>
-          <PuzzlePlay key={tier} tier={tier} />
+          <puzzle.Screen key={tier} tier={tier} />
         </EngineGate>
       )}
     </Gated>

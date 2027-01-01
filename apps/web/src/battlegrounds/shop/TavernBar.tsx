@@ -57,7 +57,7 @@ function Control({ testid, icon, name, words, price, affordable = true, pressed,
   );
 }
 
-export function TavernBar(): ReactElement {
+export function TavernBar({ freezes }: { freezes: boolean }): ReactElement {
   useLocale();
   const { view, own, me, send } = useShop();
   const { refreshPrice, tierUpPrice, frozen } = own.shop;
@@ -89,16 +89,18 @@ export function TavernBar(): ReactElement {
             send({ type: "refresh", round: view.round });
           }}
         />
-        <Control
-          testid={bgTestid.freeze}
-          icon="freeze"
-          name={t("Freeze")}
-          words={t("Keep for next round")}
-          pressed={frozen}
-          onPress={() => {
-            send({ type: "freeze", on: !frozen });
-          }}
-        />
+        {freezes && (
+          <Control
+            testid={bgTestid.freeze}
+            icon="freeze"
+            name={t("Freeze")}
+            words={t("Keep for next round")}
+            pressed={frozen}
+            onPress={() => {
+              send({ type: "freeze", on: !frozen });
+            }}
+          />
+        )}
       </div>
     </div>
   );
