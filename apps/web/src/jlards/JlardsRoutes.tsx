@@ -15,7 +15,7 @@ import { useModeOpen } from "../net/modeOpen.ts";
 import { paths } from "../net/navigate.ts";
 import { routeChunk } from "../routes/routeChunk.tsx";
 import { HomeLink, Loading, ShellPanel } from "../shell/Loading.tsx";
-import Door from "./Door.tsx";
+import Door, { SignedOutDoor, type AsGuestAtDoor } from "./Door.tsx";
 import HowToPlay from "./HowToPlay.tsx";
 
 const practice = routeChunk(() => import("../routes/practice.tsx"));
@@ -26,9 +26,10 @@ export type JlardsRoutesProps = {
   Gated: ComponentType<GatedProps>;
   EngineGate: ComponentType<{ children: ReactNode }>;
   NotFound: ComponentType<{ path: string }>;
+  asGuest: AsGuestAtDoor;
 };
 
-export default function JlardsRoutes({ path, signedIn, Gated, EngineGate, NotFound }: JlardsRoutesProps): ReactElement {
+export default function JlardsRoutes({ path, signedIn, Gated, EngineGate, NotFound, asGuest }: JlardsRoutesProps): ReactElement {
   // Read as it renders, so a test can stub MODE.
   const always = path === paths.jlardsPractice && import.meta.env.MODE !== "production";
   const said = useJlardsOpen();
@@ -61,7 +62,7 @@ export default function JlardsRoutes({ path, signedIn, Gated, EngineGate, NotFou
             )}
           </Gated>
         ) : (
-          <Door token={null} />
+          <SignedOutDoor asGuest={asGuest} />
         );
     }
   }

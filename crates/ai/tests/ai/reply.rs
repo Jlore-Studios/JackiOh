@@ -528,6 +528,7 @@ mod visible_activations {
                     row: Row::Backrow,
                     lane: 1,
                     player: None,
+                    place: None,
                 }),
                 x: None,
                 embiggen: None,

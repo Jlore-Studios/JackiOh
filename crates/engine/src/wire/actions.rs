@@ -7,6 +7,20 @@ use crate::wire::craft::CraftRecipe;
 use crate::wire::emotes::EmoteId;
 use crate::wire::string_union;
 
+/// R10742011: how a card enters a zone something acts in: atop it, or beside it, on that side, as a Two-Man pair.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum PlaceAt {
+    Stack,
+    Left,
+    Right,
+}
+
 /// Where a permanent is played (§3.2: the player's pick).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
@@ -22,6 +36,10 @@ pub struct ZoneChoice {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub player: Option<PlayerId>,
+    /// R10742011: listed where the card may enter more than one way; absent, a Two-Man side before a Stack.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub place: Option<PlaceAt>,
 }
 
 /// One selection in a play (R81).
@@ -478,6 +496,7 @@ mod tests {
                     row: Row::Units,
                     lane: 2,
                     player: None,
+                    place: None,
                 }),
                 x: None,
                 embiggen: None,

@@ -13,8 +13,8 @@
 //! (`nudge_lobby`). Blocks (§9.4, R1689000) make a lobby read as unknown, and a guest a block now separates
 //! from the host (in a 2v2, from any earlier member, R3731000) is dropped as the lobby is read. A read may
 //! also write: an unstarted lobby under an older catalog moves onto the running one (R4072000). A member's
-//! own refusal is `409 conflict` with `details.reason`. A visitor (R10419000) opens, enters and plays a Best of 1
-//! or All Random lobby and is refused any other as needing an account.
+//! own refusal is `409 conflict` with `details.reason`. A visitor (R10419000, R10637001) opens, enters and plays
+//! any lobby but a Conquest one, which needs an account.
 
 pub mod store;
 
@@ -254,20 +254,35 @@ fn read_mode(app: &App, body: &Value) -> Result<QueueMode, ApiError> {
     }
 }
 
-/// R10419000: a visitor's lobby is a 1v1 that needs no collection, as Casual is for them (R10418000).
+/// R10419000: a visitor's lobby is of any kind but Conquest, which takes a saved trio.
 fn assert_open_to(profile: &Profile, settings: &LobbySettings) -> Result<(), ApiError> {
-    let open = matches!(
+    let conquest = matches!(
         settings,
         LobbySettings::Duel {
-            mode: QueueMode::Bo1 | QueueMode::Random,
+            mode: QueueMode::Bo3,
             ..
         }
     );
-    if open || !is_visitor(profile) {
-        Ok(())
-    } else {
+    if conquest && is_visitor(profile) {
         Err(visitor_refused(profile))
+    } else {
+        Ok(())
     }
+}
+
+/// R10637001: a co-op or a 2v2 lobby's pick: exactly one of a co-op room's `deckId` or `random: true`, and
+/// `readyDeck`, which plays as a Best of 1 lobby's does.
+fn read_team_choice(app: &App, body: &Value) -> Result<TicketChoice, ApiError> {
+    let named = |key: &str| body.get(key).filter(|value| !value.is_null());
+    let Some(ready) = named("readyDeck") else {
+        return Ok(TicketChoice::Mode(read_choice(app, body)?));
+    };
+    if named("deckId").is_some() || named("random").is_some_and(|random| *random != json!(false)) {
+        return Err(bad_request(
+            r#"send exactly one of "deckId", "readyDeck" and "random": true"#,
+        ));
+    }
+    read_ticket_choice(app, &json!({ "mode": "bo1", "readyDeck": ready }), false)
 }
 
 /// R264: a pick in another mode than the lobby's is refused, naming the lobby's in `details.mode`.
@@ -908,8 +923,8 @@ pub async fn settings(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `POST /api/lobbies/:code/pick` (R3730001): the caller's deck, trio or random deck, checked legal and
-/// frozen now (R253): a 1v1 lobby takes Casual's body in its mode (R264, R10419000), others a co-op room's. A new
-/// pick takes the caller's Ready off.
+/// frozen now (R253): a 1v1 lobby takes Casual's body in its mode (R264, R10419000), others a co-op room's or a
+/// ready-made deck (R10637001). A new pick takes the caller's Ready off.
 pub async fn pick(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let lobby = load_open(app, &req, &profile.id).await?;
@@ -926,7 +941,11 @@ pub async fn pick(app: &Arc<App>, req: Req) -> ApiResult {
             choice
         }
         LobbySettings::Coop { .. } | LobbySettings::TwoVTwo => {
-            TicketChoice::Mode(read_choice(app, &req.body)?)
+            let saved = req.body.get("deckId").is_some_and(|id| !id.is_null());
+            if saved && is_visitor(&profile) {
+                return Err(visitor_refused(&profile));
+            }
+            read_team_choice(app, &req.body)?
         }
     };
     let frozen = freeze_ticket(app, &profile.id, &choice).await?;

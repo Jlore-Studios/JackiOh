@@ -1,5 +1,5 @@
 // `/puzzles/rush[?run=]` (#8361, §17.11): the four Rushes with the player's bests, then the run the address names, so a
-// reload goes on with it, and its end.
+// reload goes on with it, and its end. While guest play is on a guest plays one the page keeps (R10637004).
 
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 
@@ -13,7 +13,8 @@ import { useScreenAwake } from "../game/screenAwake.ts";
 import { formatNumber, t, together, useLocale } from "../i18n/i18n.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
-import { getOwnPuzzles, startRush, type OwnPuzzles, type Puzzler, type RushKind, type RushRun } from "../net/puzzles.ts";
+import { useGuestPlay } from "../net/guestPlay.ts";
+import { getGuestRushPuzzle, getOwnPuzzles, startRush, type OwnPuzzles, type Puzzler, type RushKind, type RushRun } from "../net/puzzles.ts";
 import type { PracticeHost } from "../practice/host.ts";
 import { Plaque } from "../plaque/Plaque.tsx";
 import { BackLink } from "../routes/nav.tsx";
@@ -25,6 +26,7 @@ import { RushPlay } from "./RushPlay.tsx";
 import { SettingUpPuzzle } from "./PuzzleSetup.tsx";
 import { SignInFirst } from "./SignInFirst.tsx";
 import { puzzlesTestid } from "./testids.ts";
+import { newGuestRun, useGuestRush } from "./useGuestRush.ts";
 import { useRead } from "./useRead.ts";
 import { useRushRun } from "./useRushRun.ts";
 import { rushName, strikesText } from "./words.ts";
@@ -39,6 +41,10 @@ function toPicker(): void {
   navigate(paths.puzzlesRush);
 }
 
+function toPuzzles(): void {
+  navigate(paths.puzzles);
+}
+
 type Start = {
   start: (rush: RushKind) => void;
   starting: RushKind | null;
@@ -48,7 +54,22 @@ type Start = {
 };
 
 /** Starts a Rush and goes to it; `started` keeps the answer, so its first puzzle is not asked for twice. */
-function useStart(started: (run: RushRun) => void): Start {
+function startKept(started: (run: RushRun) => void): (rush: RushKind) => Promise<void> {
+  return async (rush) => {
+    const run = await startRush(rush);
+    started(run);
+    navigate(runPath(run.id));
+  };
+}
+
+/** R10637004: a guest's, which has no address. */
+function startGuests(started: (run: RushRun) => void): (rush: RushKind) => Promise<void> {
+  return async (rush) => {
+    started(newGuestRun(rush, await getGuestRushPuzzle(rush, [])));
+  };
+}
+
+function useStart(begin: (rush: RushKind) => Promise<void>): Start {
   const [starting, setStarting] = useState<RushKind | null>(null);
   const [failure, setFailure] = useState<ReadFailure | null>(null);
   const { whenPlayable, waiting } = useWhenPlayable();
@@ -62,16 +83,10 @@ function useStart(started: (run: RushRun) => void): Start {
     };
     // R9337000: the server's clock runs from its answer, so it is asked only once the Rush can be played.
     whenPlayable(() => {
-      startRush(rush)
-        .then(
-          (run) => {
-            started(run);
-            navigate(runPath(run.id));
-          },
-          (cause: unknown) => {
-            setFailure(readFailureOf(cause));
-          },
-        )
+      begin(rush)
+        .catch((cause: unknown) => {
+          setFailure(readFailureOf(cause));
+        })
         .finally(() => {
           setStarting(null);
         });
@@ -90,8 +105,18 @@ function StartFailed({ failure }: { failure: ReadFailure }): ReactElement {
 
 function Picker({ onStarted }: { onStarted: (run: RushRun) => void }): ReactElement {
   const own = useRead("own", getOwnPuzzles);
-  const { start, starting, waiting, failure } = useStart(onStarted);
   const numbers = own.kind === "ready" ? own.value : OWN_STAND_IN;
+  return (
+    <Rushes
+      begin={startKept(onStarted)}
+      best={(rush) => <span {...heldLine(own.kind !== "ready", "plaque__line")}>{t("Your best: {score}", { score: formatNumber(numbers.rushBest[rush]) })}</span>}
+    />
+  );
+}
+
+/** The four Rushes, and the way to the battles. `best`: what a card says of the player's own, if anything. */
+function Rushes({ begin, best }: { begin: (rush: RushKind) => Promise<void>; best?: (rush: RushKind) => ReactElement }): ReactElement {
+  const { start, starting, waiting, failure } = useStart(begin);
   return (
     <>
       <p>
@@ -116,7 +141,7 @@ function Picker({ onStarted }: { onStarted: (run: RushRun) => void }): ReactElem
               }}
             >
               {rush === "mixed" ? <span className="plaque__line">{t("Starts easy and gets harder.")}</span> : null}
-              <span {...heldLine(own.kind !== "ready", "plaque__line")}>{t("Your best: {score}", { score: formatNumber(numbers.rushBest[rush]) })}</span>
+              {best?.(rush)}
             </Plaque>
           </li>
         ))}
@@ -141,8 +166,19 @@ function Picker({ onStarted }: { onStarted: (run: RushRun) => void }): ReactElem
 
 function End({ run, onStarted }: { run: RushRun; onStarted: (run: RushRun) => void }): ReactElement {
   const own = useRead<OwnPuzzles>(`own ${run.id}`, getOwnPuzzles);
-  const { start, starting, waiting, failure } = useStart(onStarted);
   const best = (own.kind === "ready" ? own.value : OWN_STAND_IN).rushBest[run.rush];
+  return (
+    <Over run={run} begin={startKept(onStarted)} onPick={toPicker}>
+      <p data-testid={own.kind === "ready" ? puzzlesTestid.rushBest : undefined} {...heldLine(own.kind !== "ready")}>
+        {run.score > 0 && run.score >= best ? t("That's your best so far.") : t("Your best: {score}", { score: formatNumber(best) })}
+      </p>
+    </Over>
+  );
+}
+
+/** A run's end. `children`: what became of its score. */
+function Over({ run, begin, onPick, children }: { run: RushRun; begin: (rush: RushKind) => Promise<void>; onPick: () => void; children: ReactElement }): ReactElement {
+  const { start, starting, waiting, failure } = useStart(begin);
   return (
     <section className="panel puzzles-panel" data-testid={puzzlesTestid.rushEnd}>
       <h2>{t("Rush over: {rush}", { rush: rushName(run.rush) })}</h2>
@@ -151,9 +187,7 @@ function End({ run, onStarted }: { run: RushRun; onStarted: (run: RushRun) => vo
         <span>{t("Answered: {count}", { count: formatNumber(run.k) })}</span>
         <span data-testid={puzzlesTestid.rushStrikes}>{strikesText(run.strikes)}</span>
       </p>
-      <p data-testid={own.kind === "ready" ? puzzlesTestid.rushBest : undefined} {...heldLine(own.kind !== "ready")}>
-        {run.score > 0 && run.score >= best ? t("That's your best so far.") : t("Your best: {score}", { score: formatNumber(best) })}
-      </p>
+      {children}
       {failure === null ? null : <StartFailed failure={failure} />}
       {waiting ? <SettingUpPuzzle /> : null}
       <p className="puzzles-own">
@@ -169,7 +203,7 @@ function End({ run, onStarted }: { run: RushRun; onStarted: (run: RushRun) => vo
         >
           {t("Play again")}
         </button>
-        <button type="button" className="button-secondary" onClick={toPicker}>
+        <button type="button" className="button-secondary" onClick={onPick}>
           {t("Pick another Rush")}
         </button>
       </p>
@@ -235,6 +269,69 @@ function Run({
   );
 }
 
+/** R10637004: a guest's run, which ends with the page. Every way off a live one asks, its score being lost. */
+function GuestRun({
+  first,
+  onStarted,
+  onPick,
+  hostFactory,
+}: {
+  first: RushRun;
+  onStarted: (run: RushRun) => void;
+  onPick: () => void;
+  hostFactory?: () => PracticeHost;
+}): ReactElement {
+  const play = useGuestRush(first);
+  const run = play.run ?? first;
+  const running = run.finishedAt === null;
+  const [leaving, setLeaving] = useLeaveGuard(running);
+  useScreenAwake(running);
+  return (
+    <>
+      {running ? (
+        <RushPlay play={play} heading={t("Puzzle Rush: {rush}", { rush: rushName(run.rush) })} onLeave={toPuzzles} hostFactory={hostFactory} />
+      ) : (
+        <Page>
+          <Over run={run} begin={startGuests(onStarted)} onPick={onPick}>
+            <SignInFirst why={together("Your score isn't kept. An account keeps it.", "Sign in")} testId={puzzlesTestid.rushUnkept} />
+          </Over>
+        </Page>
+      )}
+      {running ? <DeadlineAlarm until={run.deadline} from={RUSH_URGENT_MS} /> : null}
+      <LeaveQuestion leaving={leaving} setLeaving={setLeaving} title={t("Leave this Rush?")} body={t("Your score isn't kept, so this Rush ends here.")} />
+    </>
+  );
+}
+
+function GuestRush({ hostFactory }: { hostFactory?: () => PracticeHost }): ReactElement {
+  const guests = useGuestPlay(true);
+  /** `n`: each start is a run of its own. */
+  const [held, setHeld] = useState<{ n: number; run: RushRun } | null>(null);
+  const started = (run: RushRun): void => {
+    setHeld((before) => ({ n: (before?.n ?? 0) + 1, run }));
+  };
+  if (held !== null) {
+    return (
+      <GuestRun
+        key={held.n}
+        first={held.run}
+        onStarted={started}
+        onPick={() => {
+          setHeld(null);
+        }}
+        hostFactory={hostFactory}
+      />
+    );
+  }
+  return (
+    <Page>
+      <section className="panel puzzles-panel">
+        {guests ? <Rushes begin={startGuests(started)} /> : <SignInFirst why={together("Puzzle Rush keeps your score, so it needs an account.", "Sign in")} />}
+      </section>
+    </Page>
+  );
+}
+
 function Page({ children }: { children: ReactElement }): ReactElement {
   return (
     <div className="app-shell tavern puzzles-screen one-screen">
@@ -253,10 +350,11 @@ export function RushScreen({ who, search, hostFactory }: { who: Puzzler; search:
   }, []);
   const id = new URLSearchParams(search).get("run");
   if (who === "account" && id !== null) return <Run key={id} id={id} first={first} onStarted={setFirst} onLeft={spend} hostFactory={hostFactory} />;
+  if (who === "guest") return <GuestRush hostFactory={hostFactory} />;
   return (
     <Page>
       <section className="panel puzzles-panel">
-        {who === "guest" ? <SignInFirst why={together("Puzzle Rush keeps your score, so it needs an account.", "Sign in")} /> : <Picker onStarted={setFirst} />}
+        <Picker onStarted={setFirst} />
       </section>
     </Page>
   );

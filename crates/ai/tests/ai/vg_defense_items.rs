@@ -122,15 +122,30 @@ fn r7980001_hard_sets_capacitor_plate_before_its_heal_and_swings_the_rushed_unit
         .clone();
     let line = line(&state, seed);
     let plate = play_at(&line, &state, PLATE).expect("the Plate is set");
-    let fig = play_at(&line, &state, FIG).expect("the Fig is cast");
-    assert!(plate < fig, "the Plate lands before the heal it rushes: {line:?}");
+    // The Fig, or the Plate's own Activate since R10742017.
+    let heal = line
+        .iter()
+        .position(|action| match action {
+            ActionBody::Play {
+                targets: Some(targets),
+                ..
+            }
+            | ActionBody::Activate {
+                targets: Some(targets),
+                ..
+            } => targets
+                .iter()
+                .any(|target| matches!(target, Selection::Instance { instance_id } if *instance_id == unit)),
+            _ => false,
+        })
+        .expect("the sick Unit is healed");
     assert!(
-        matches!(&line[fig], ActionBody::Play { targets: Some(targets), .. }
-            if targets.iter().any(|target| matches!(target, Selection::Instance { instance_id } if *instance_id == unit))),
-        "the Fig heals the sick Unit: {line:?}"
+        plate < heal,
+        "the Plate lands before the heal it rushes: {line:?}"
     );
+    assert!(play_at(&line, &state, FIG).is_some(), "the Fig is cast: {line:?}");
     assert!(
-        line[fig..]
+        line[heal..]
             .iter()
             .any(|action| matches!(action, ActionBody::Attack { attacker_id, .. } if *attacker_id == unit)),
         "the healed Unit, rushed, kills the 4/4 the turn it could not have swung: {line:?}"
