@@ -65,8 +65,8 @@ lanes for them (`arena.css`), a shorter one has none to give. Every number is in
 
 The web fonts (`src/fonts.css`, imported first by `index.css`): Alegreya for display
 (`--font-display`, which `--tavern-serif` names) and Inter for text (`--font-text`), both OFL,
-variable over weight, self-hosted in `public/fonts` with their licenses, in three subsets a browser fetches
-only for a letter it draws: Latin, `latin-ext` and `vietnamese` (R9598000; `src/fonts.test.ts` holds the ranges to
+variable over weight, self-hosted in `public/fonts` with their licenses, in four subsets a browser fetches
+only for a letter it draws: Latin, `latin-ext`, `vietnamese` and `cyrillic` (R9598000; `src/fonts.test.ts` holds the ranges to
 the Fontsource packages and to what an English or Chinese reader is shown). Each is
 `font-display: swap` behind a metric-matched local fallback, so text measures the same before and
 after a face lands, and `cards/fit.ts` refits every mounted box once `document.fonts` reports
@@ -2093,7 +2093,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `zh-TW`, `ja`, `ko`, `th`, `vi`, `tr` and `fr` are on, and none is `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `zh-TW`, `ja`, `ko`, `th`, `vi`, `tr` and `fr` are on, and `ru` is `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.
