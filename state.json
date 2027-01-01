@@ -25923,6 +25923,8 @@
       }
     },
     "10843": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T20:12:01Z",
@@ -25936,8 +25938,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10833; cat .bot-notes.md | head -80; wc -l crates/cards/src/stinkyscape_family.rs; cat crates/cards/src/stinkyscape_family.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10833/crates/cards/src/stinkyscape_family.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10833; echo \\\"\\n## Log\\n- editing stinkyscape_family.rs per plan\\\" >> .bot-notes.md; cat > /tmp/ed.py <<'EOF'\\nimport re\\np='crates/cards/src/stinkys\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10833; git diff; cargo jackioh comments check 2>&1 | tail -8; cargo jackioh spec check 2>&1 | tail -8\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10833; cargo test -p jackioh-cards > /tmp/after.log 2>&1; echo $?; grep -E \\\"^test result|FAILED|panicked\\\" /tmp/after.log; git status --short\", \"tim\u2026\n- Bash: {\"command\": \"sleep 570; tail -5 /tmp/after.log; grep -cE \\\"^test .* ok$\\\" /tmp/after.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10833; cat /tmp/claude-1001/-home-runner-work--temp-work-item-10833/b8f6ad44-32a1-4987-853a-56267618c38b/tasks/bzqtpixdp.output; grep -E \\\"^test resu\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the beam, repeater and cannon card-test bodies share one parameterized core\"} --> The seven helper bodies that were written out three times in `crates/cards/src/stinkyscape_family.rs` now each have one private core. The `beam_*`, `rep_*` and `can_*` nam\u2026"
       },
       "issue": 10833,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T21:05:04Z",
         "from_run": "53193173420",
         "gates": [
           {
@@ -26071,7 +26076,14 @@
         "source": "build",
         "until": "2027-01-01T21:32:00Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2027-01-01T21:02:00Z",
+      "run_id": "pending:6c444d45-1798837455",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T21:05:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50119,9 +50131,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T20:58:13Z",
+    "at": "2027-01-01T21:05:04Z",
     "url": "",
-    "what": "revise #10761 on claude-6"
+    "what": "review #10843 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-01T20:54:29Z",
