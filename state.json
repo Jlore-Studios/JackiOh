@@ -21223,54 +21223,32 @@
     "10728": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2027-01-01T02:49:41Z",
+      "feedback_since": "2027-01-01T04:39:33Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10717,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The resume guard fails whenever 7 s or more have passed since the clock last drew, so closing a card, closing a sheet or ending a hold after a normal read swaps a card at once instead of waiting out an interval.",
-          "evidence": "`elapsed = now - prev.current` measures from the last clock draw, not from the resume, and the time spent held or open counts towards it. The redraw is swallowed only when `elapsed < ROTATION_INTERVAL_MS` (7000). Example: last tick at t=0, card opened at t=5s, closed at t=10s. `useVisibleNow` redraws on re-enable (visibleNow.ts, the `wasOff` branch), elapsed is 10000, the guard falls through and the fan steps immediately. Any hold or open card lasting 7 s or more always hits this. On the base, the effect cleared its interval and started a new one, so the next swap came a full 7 s after release. The code comment ('that catch-up is ... shorter than a full interval') and the PR body ('after a hold, card, sheet, or deal the fan waits out a full interval exactly as before') are therefore false. The issue accepts an immediate step only on tab-show. Fix: drop the magnitude window and RESUME_CATCHUP_MIN_MS. At the off-to-on flip in this effect store `resumedAt.current = Date.now()`, and swallow (set prev, return) any change with `now <= resumedAt.current`. The hook's effect is declared first, so its redraw is always at or before that time and every real tick is after it. That also works in the battlegrounds suite, where Date is not faked.",
-          "severity": "blocking",
-          "where": "apps/web/src/routes/landing.tsx:868"
-        },
-        {
-          "claim": "The step effect never checks `on`, so a redraw queued by a brief off-on-off flip can step the fan while it is held, against the acceptance criterion 'takes no step while held' and R639/R704.",
-          "evidence": "The fan's onBlur sets held=false and onFocus sets held=true (landing.tsx:165-170), so tabbing from one fan card to the next turns `on` true, then false. The true commit makes the hook call `setDrawn`. That update can render after focus has set held=true, and the effect then runs with a new `now` and `on === false`. If 7 s or more (or under 100 ms) have passed since the last draw, it goes on to `setHand` and swaps a slot under focus. If that slot is the focused card, the element is replaced and keyboard focus is lost. On the base, held=true cleared the interval, so no step was possible. Traced by reading, not run. Fix: after `prev.current = now`, add `if (!on) return;`.",
-          "severity": "blocking",
-          "where": "apps/web/src/routes/landing.tsx:859"
-        },
-        {
-          "claim": "The 100 ms lower bound makes a fan dealt within 100 ms of mount swap its first card immediately.",
-          "evidence": "When the engine is not ready at first render, `hand` is null, `on` starts false and the clock's initial value is the mount time. If the deal lands under 100 ms later (a cached engine), `on` flips true, the hook redraws, elapsed is below RESUME_CATCHUP_MIN_MS, the guard does not swallow it and slot 0 crossfades as the hand is dealt. A deal 7 s or more after mount does the same through the upper bound. The base waited a full interval after the deal. The constant exists only because landing-battlegrounds.test.tsx fakes timers but not Date, so production behaviour is shaped by a test artifact. The `resumedAt` fix above removes it.",
-          "severity": "blocking",
-          "where": "apps/web/src/routes/landing.tsx:739"
-        },
-        {
-          "claim": "No test covers the new resume logic beyond a short hold, so the failures above pass the suite.",
-          "evidence": "The R639 hold-still test holds for 3 intervals, fires mouseLeave, then advances a whole ROTATION_INTERVAL_MS and only asserts the hand changed, which is also true if it changed at the moment of release. The R9366000 touch-hold test holds only LONG_PRESS_MS and advances 1 s, inside the swallowed window. Add to the R639 test: after the 3-interval hold and mouseLeave, assert the hand is unchanged at once and after ROTATION_INTERVAL_MS - 1, then changed after 1 ms more. Also add a case for blur then focus between two fan cards after more than 7 s, asserting no swap.",
-          "severity": "blocking",
-          "where": "apps/web/src/routes/landing.test.tsx:703"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2027-01-01T04:36:38Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "53089649019",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2027-01-01T04:39:33Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
