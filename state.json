@@ -72430,6 +72430,10 @@
       "10744": {
         "at": "2027-01-01T06:46:58Z",
         "why": "Assault walks probe only the wrong-phase pair (walk_tests.rs:30-42, fired :77-84) while negative turns are refused by reduce and holder (invariants.rs:41-43, R4579002) and pinned only by a unit test (:250-259)."
+      },
+      "10745": {
+        "at": "2027-01-01T06:47:03Z",
+        "why": "Waiting-seat views always offer premoves (view_for.rs:3708) via a cloned-state full legal_actions scan plus filter (jlards/view.rs:115,129-134), pinned by cross/jlards.rs:577-591, so measure-then-narrow keeps behavior identical."
       }
     },
     "auto_approved": [
