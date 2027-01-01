@@ -19425,6 +19425,13 @@
     "10693": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T01:38:04Z",
+        "difficulty": "hard",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "Rule line 1: the change edits the engine's rules and resolution code under crates/engine/src/ (and line 2, three sites in crates/ai/src/), though it is a behavior-neutral refactor"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
