@@ -8346,7 +8346,6 @@ fn dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it() {
     }
 }
 
-/// R8359003: whether the puzzles are open to players whose Terms do not say a Rush battle's opponent may be simulated.
 // Jlards constants (#10832): spec §19's constants table holds one row per `JLARDS_*` `pub const`
 // of `crates/engine/src/config.rs`, and the spec's map links it. It stays a text read, so this
 // crate still compiles no game crate (`scans_links_no_jackioh_crate`).
@@ -8380,6 +8379,7 @@ fn jlards_the_spec_section_tables_every_jlards_constant() {
     );
 }
 
+/// R8359003: whether the puzzles are open to players whose Terms do not say a Rush battle's opponent may be simulated.
 /// `terms` is `terms.tsx`; only its "AI opponents" section counts.
 fn rush_battles_undisclosed(server_config: &str, terms: &str) -> bool {
     let open = server_config.contains("pub const PUZZLES_OPEN: bool = true;");
