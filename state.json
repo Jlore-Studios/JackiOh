@@ -19771,7 +19771,8 @@
     "10698": {
       "owner": "muse-1",
       "owner_since": "2027-01-01T01:08:29Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10699": {
       "owner": "muse-1",
@@ -70258,13 +70259,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -71655,6 +71649,13 @@
         "at": "2027-01-01T01:08:46Z",
         "number": 10697,
         "title": "Patch: the analysis loader reads its pile kinds and sweep faces off the Rust",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-01T01:08:54Z",
+        "number": 10698,
+        "title": "Patch: the Jlards gate fails a fallback like the other gates do",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
