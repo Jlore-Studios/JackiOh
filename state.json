@@ -20858,6 +20858,13 @@
     "10717": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T04:10:31Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No engine, AI, cross-crate, migration, or large-file rule applies: it rewrites one effect in one client file and deletes one scan-table row."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
