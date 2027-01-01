@@ -21357,9 +21357,11 @@
         "by": "`claude` (strong)",
         "sha": "b12caae422c3777b7d64486fcfdb09fbf4b90b2d"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2027-01-01T04:02:55Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T05:06:24Z",
         "family": "claude",
@@ -21369,6 +21371,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- said: I'll add the tests first and run them against the old wording, so I can see them fail before I change any text.\n- Bash: {\"command\": \"cat > /tmp/t.py <<'E'\\np='apps/web/src/i18n/i18n.test.ts'\\ns=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)\\nr(\\\"\\\"\\\" /(?<!ph\\u00f9 )h\\u1e\u2026\n- said: Three of the four checks show up as failing on the old wording. The random/Radiant one isn't in this trimmed output, so I'll count its matches directly before making the edits.\n- Bash: {\"command\": \"cat > /tmp/e.py <<'E'\\nimport re\\ndef load(p): return open(p,encoding='utf8').read()\\nold=re.compile('do AI t\\u1ea1o (R\\u1ea1ng R\\u1ee1 )?ng\\u1eabu nhi\\u00ean')\\nprint('old random matche\u2026\n- Bash: {\"command\": \"echo \\\"- export done; running confirmations in parallel\\\" >> .bot-notes.md; nproc\\nL=/tmp/logs; mkdir -p $L\\n(cargo test -p jackioh-tools --test export_card_text >$L/export 2>&1; echo \\\"\u2026\n- said: Typecheck aborted (exit 134) and the `jackioh` checks never ran (127), so neither has given a result yet. Checking why.\n- Bash: {\"command\": \"tail -5 /tmp/logs/rel; cat /tmp/logs/catalog; grep -aiE \\\"heap|memory|abort\\\" /tmp/logs/tsc | head -5; echo \\\"TD=$CARGO_TARGET_DIR NO=$NODE_OPTIONS\\\"; free -g | head -2; cargo metadata -\u2026\n- said: Neither is caused by the change: the binary sits in a shared target directory, and the typecheck hit Node's default heap limit. The release build is cached now, so I'll run both again at once.\n- Bash: {\"command\": \"L=/tmp/logs; B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\nfor c in catalog patches spec comments; do ($B $c check >$L/$c 2>&1; echo \\\"exit $?\\\" >>$L/$c) & done\\n(NODE_OPTI\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #10328 from the after-merge spot-check\"} --> All the spot-check's findings held, and each is fixed where it points. Only Vietnamese wording, its tests and the translation guide change: no rule, no card data, so there is no ruling and no pat\u2026"
       },
+      "interruptions": 0,
       "issue": 10726,
       "kind": "review",
       "live": "reviewing",
