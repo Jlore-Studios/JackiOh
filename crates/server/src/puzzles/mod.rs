@@ -4,6 +4,8 @@
 //!
 //! ```text
 //!   GET  /api/puzzles/next?tier=easy|medium|hard          -> { puzzle, rating }             (active or guest)
+//!   GET  /api/puzzles/next?rush=easy|medium|hard|mixed&dealt=<id>,<id>
+//!        -> { puzzle, rating: null }                        (guest, while `GUEST_PLAY` is on; R10637004)
 //!   GET  /api/puzzles/me
 //!        -> { rating, rated, battleRating, battleGames, solved, dailies, rushBest, streak, hallSolved } (active)
 //!   GET  /api/puzzles/daily[?day=YYYY-MM-DD]
@@ -43,12 +45,14 @@ use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, RateLimiter, Req, account_key, address_key, bad_request, caller_of,
     create_rate_limiter, lock, log_info, log_warn, ok_of, rate_limited,
 };
+use crate::api::queue::new_seed;
 use crate::app::{App, now_ms};
 use crate::config::{
     MS_PER_HOUR, PUZZLE_ATTEMPTS_PER_HOUR, PUZZLE_CHECKED_MEMORY_MAX, PUZZLE_GUEST_PER_HOUR,
     PUZZLE_LOG_MAX_BYTES, PUZZLE_MIN_MS_PER_ACTION, PUZZLE_PICK_SPREAD, PUZZLE_PLAYER_START_RATING,
     PUZZLE_POOL_ACCOUNT_LOW_WATER, PUZZLE_SERVE_TRIES, PUZZLE_SERVED_MEMORY_MAX, PUZZLE_START_DEVIATION,
-    PUZZLE_VERIFY_CONCURRENCY, RUSH_DURATION_MS, RUSH_STARTS_PER_HOUR, RUSH_SUBMITS_PER_HOUR,
+    PUZZLE_VERIFY_CONCURRENCY, RUSH_BATTLE_PUZZLES, RUSH_DURATION_MS, RUSH_STARTS_PER_HOUR,
+    RUSH_SUBMITS_PER_HOUR,
 };
 use crate::economy::idempotency::{RequestKey, Spent, keep, replayed};
 
@@ -331,6 +335,8 @@ pub struct PuzzleState {
     pub verifications: tokio::sync::Semaphore,
     pub guest_serves: RateLimiter,
     pub guest_attempts: RateLimiter,
+    /// R10637004: the Rush puzzles each address is dealt with no account.
+    pub guest_rush: RateLimiter,
     pub attempts: RateLimiter,
     pub rush_starts: RateLimiter,
     pub rush_submits: RateLimiter,
@@ -381,6 +387,7 @@ impl PuzzleState {
             verifications: tokio::sync::Semaphore::new(PUZZLE_VERIFY_CONCURRENCY),
             guest_serves: create_rate_limiter(PUZZLE_GUEST_PER_HOUR, MS_PER_HOUR),
             guest_attempts: create_rate_limiter(PUZZLE_GUEST_PER_HOUR, MS_PER_HOUR),
+            guest_rush: create_rate_limiter(RUSH_SUBMITS_PER_HOUR, MS_PER_HOUR),
             attempts: create_rate_limiter(PUZZLE_ATTEMPTS_PER_HOUR, MS_PER_HOUR),
             rush_starts: create_rate_limiter(RUSH_STARTS_PER_HOUR, MS_PER_HOUR),
             rush_submits: create_rate_limiter(RUSH_SUBMITS_PER_HOUR, MS_PER_HOUR),
@@ -532,9 +539,44 @@ struct NextAnswer {
     rating: Option<i32>,
 }
 
+/// R10637004: the next puzzle of a Rush played with no account, which the page keeps: puzzle `k` of it, `k` being
+/// how many it names as dealt. Nothing is recorded, so the draw is a fresh one.
+async fn guest_rush_next(app: &Arc<App>, req: &Req, rush: &str) -> ApiResult {
+    let rush = rush::RushKind::parse(rush)
+        .ok_or_else(|| bad_request("\"rush\" must be \"easy\", \"medium\", \"hard\" or \"mixed\""))?;
+    let dealt: Vec<String> = match req.query.get("dealt").map(String::as_str) {
+        None | Some("") => Vec::new(),
+        Some(ids) => ids.split(',').map(str::to_string).collect(),
+    };
+    if dealt.len() > RUSH_BATTLE_PUZZLES || dealt.iter().any(String::is_empty) {
+        return Err(bad_request(
+            "\"dealt\" must be the ids of the puzzles dealt so far",
+        ));
+    }
+    guest_allowed(&app.puzzles.guest_rush, req)?;
+    let row = rush::pick(app, None, rush, &new_seed(), &dealt)
+        .await?
+        .ok_or_else(|| {
+            ApiError::new(
+                ApiErrorCode::Unavailable,
+                "no puzzle is ready for that Rush; try again soon",
+            )
+        })?;
+    ok_of(&NextAnswer {
+        puzzle: row.shown(),
+        rating: None,
+    })
+}
+
 /// `GET /api/puzzles/next?tier=` (`active or guest`), R8356000.
 pub async fn get_next(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
+    if app.env.guest_play
+        && req.caller.is_none()
+        && let Some(rush) = req.query.get("rush")
+    {
+        return guest_rush_next(app, &req, rush).await;
+    }
     let tier = read_tier(&req.query)?;
     let (low, high) = band(tier);
     let (low, high) = (f64::from(low), f64::from(high));

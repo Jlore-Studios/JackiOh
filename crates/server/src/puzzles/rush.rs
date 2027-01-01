@@ -244,10 +244,10 @@ pub(super) fn allowed(limiter: &RateLimiter, profile: &str, refusal: &str) -> Re
 }
 
 /// R8358000: puzzle `k` of a run, through the serve check, a retired pick passed over up to
-/// `PUZZLE_SERVE_TRIES` times; None when there is none to serve.
-async fn pick(
+/// `PUZZLE_SERVE_TRIES` times; None when there is none to serve. No `profile` is a guest's run (R10637004).
+pub(super) async fn pick(
     app: &Arc<App>,
-    profile: &str,
+    profile: Option<&str>,
     rush: RushKind,
     seed: &str,
     dealt: &[String],
@@ -284,7 +284,7 @@ async fn read_puzzle(app: &App, id: &str) -> StoreResult<Option<PuzzleRow>> {
 async fn next_of(app: &Arc<App>, run: &RushRun) -> Result<Option<PuzzleRow>, ApiError> {
     match &run.battle {
         Some(battle) => battles::next_puzzle(app, battle, run.puzzles.last()).await,
-        None => pick(app, &run.profile_id, run.rush, &run.seed, &run.puzzles).await,
+        None => pick(app, Some(&run.profile_id), run.rush, &run.seed, &run.puzzles).await,
     }
 }
 
@@ -417,12 +417,14 @@ pub async fn post_start(app: &Arc<App>, req: Req) -> ApiResult {
         "too many Puzzle Rushes; try again later",
     )?;
     let seed = uuid::Uuid::new_v4().to_string();
-    let first = pick(app, &profile, rush, &seed, &[]).await?.ok_or_else(|| {
-        ApiError::new(
-            ApiErrorCode::Unavailable,
-            "no puzzle is ready for a Puzzle Rush; try again soon",
-        )
-    })?;
+    let first = pick(app, Some(&profile), rush, &seed, &[])
+        .await?
+        .ok_or_else(|| {
+            ApiError::new(
+                ApiErrorCode::Unavailable,
+                "no puzzle is ready for a Puzzle Rush; try again soon",
+            )
+        })?;
     let mut tx = app.db.begin(None).await?;
     let mut player = tx
         .puzzle_profiles_lock(&PuzzleProfile::start(&profile, now_ms()))

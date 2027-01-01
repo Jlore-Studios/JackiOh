@@ -11,8 +11,9 @@ use jackioh_engine::wire::Action;
 use jackioh_run::puzzle::{Puzzle, Tier};
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
-    PUZZLE_MIN_MS_PER_ACTION, PUZZLE_VERIFY_CONCURRENCY, RUSH_DURATION_MS, RUSH_GRACE_MS, RUSH_RAMP_STEP,
-    RUSH_STARTS_PER_HOUR, RUSH_STRIKES, RUSH_SUBMITS_PER_HOUR, RUSH_SWEEP_AFTER_MS,
+    PUZZLE_MIN_MS_PER_ACTION, PUZZLE_VERIFY_CONCURRENCY, RUSH_BATTLE_PUZZLES, RUSH_DURATION_MS,
+    RUSH_GRACE_MS, RUSH_RAMP_STEP, RUSH_STARTS_PER_HOUR, RUSH_STRIKES, RUSH_SUBMITS_PER_HOUR,
+    RUSH_SWEEP_AFTER_MS,
 };
 use jackioh_server::puzzles::rush::{RushCandidate, RushKind, RushRun, choose, sweep};
 use jackioh_server::puzzles::{AttemptMode, PuzzleProfile, RushBests, TierCounts};
@@ -20,9 +21,10 @@ use serde_json::{Value, json};
 use tokio::sync::SemaphorePermit;
 
 use crate::support::common::{bot_call, code_is, mint_bot};
-use crate::support::deps::{call, empty_test_app};
+use crate::support::deps::{call, empty_test_app, json_request, send};
 use crate::support::puzzles::{line_of, seed, seed_puzzle, solved_puzzle};
 use crate::support::store::{Account, account, advance, fake_lock, q};
+use crate::support::test_app::{TestAppOptions, test_app_with};
 
 const RUSH: &str = "/api/puzzles/rush";
 const ATTEMPTS: &str = "/api/puzzles/attempts";
@@ -791,4 +793,88 @@ async fn r8358001_an_answer_judged_past_the_deadline_records_no_next_puzzle() {
         (&json!(1), &Value::Null, &Value::Null)
     );
     assert_eq!(stored(&app, id_of(&state)).await.puzzles, dealt);
+}
+
+/// `count` Easy puzzles as `solver` has them, with guest play on or off.
+async fn guest_app(guest_play: bool, count: usize) -> Arc<App> {
+    let switch = if guest_play { "on" } else { "off" };
+    let app = test_app_with(TestAppOptions {
+        env: vec![("GUEST_PLAY".to_string(), switch.to_string())],
+        skip_fixtures: true,
+        ..TestAppOptions::default()
+    })
+    .await;
+    for k in 0..count {
+        seed(&app, &format!("puzzle-{k:02}"), Tier::Easy, f64::from(RushKind::Easy.aim(k)) + 1.0).await;
+    }
+    app
+}
+
+async fn deal(app: &Arc<App>, token: Option<&str>, query: &str) -> (u16, Value) {
+    let (status, _, body) = call(app, "GET", &format!("/api/puzzles/next?{query}"), token, Value::Null).await;
+    (status, body)
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10637004_a_guest_is_dealt_a_climbing_rush_and_nothing_is_stored() {
+    let app = guest_app(true, 12).await;
+    let mut dealt: Vec<String> = Vec::new();
+    for k in 0..12 {
+        let (status, body) = deal(&app, None, &format!("rush=easy&dealt={}", dealt.join(","))).await;
+        assert_eq!((status, &body["rating"]), (200, &Value::Null), "{body}");
+        let id = puzzle_of(&body).to_string();
+        assert!(!dealt.contains(&id), "{id} was dealt twice");
+        let row = q!(app, puzzles_get(&id)).expect("a stored puzzle");
+        let mut shown = row.puzzle.clone();
+        shown.solution = None;
+        shown.rating = row.glicko.rating.round() as i32;
+        assert_eq!(body["puzzle"], serde_json::to_value(shown).expect("the shown puzzle"));
+        let off = (row.glicko.rating - f64::from(RushKind::Easy.aim(k))).abs();
+        assert!(off <= 200.0, "puzzle {k} is rated {}", row.glicko.rating);
+        dealt.push(id);
+    }
+    let (status, body) = deal(&app, None, &format!("rush=easy&dealt={}", dealt.join(","))).await;
+    assert!(status == 503 && code_is(&body, "unavailable"), "{status} {body}");
+    let data = fake_lock(&app).await;
+    let kept = &data.tables.puzzles;
+    assert!(kept.attempts.is_empty() && kept.rushes.is_empty() && kept.profiles.is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10637004_a_guests_rush_has_its_own_limit_and_bounds() {
+    let app = guest_app(true, 2).await;
+    let most = vec!["gone"; RUSH_BATTLE_PUZZLES].join(",");
+    assert_eq!(deal(&app, None, &format!("rush=easy&dealt={most}")).await.0, 200);
+    for query in [
+        format!("rush=easy&dealt={most},gone"),
+        "rush=easy&dealt=a,,b".to_string(),
+        "rush=nobody".to_string(),
+    ] {
+        let (status, body) = deal(&app, None, &query).await;
+        assert!(status == 400 && code_is(&body, "bad_request"), "{query}: {status} {body}");
+    }
+    // Spaced out as an answer's limit is, and still inside the hour.
+    for _ in 1..RUSH_SUBMITS_PER_HOUR {
+        advance(4_000).await;
+        assert_eq!(deal(&app, None, "rush=easy").await.0, 200);
+    }
+    let (status, body) = deal(&app, None, "rush=easy").await;
+    assert!(status == 429 && code_is(&body, "rate_limited"), "{status} {body}");
+    let elsewhere =
+        json_request("GET", "/api/puzzles/next?rush=easy", &Value::Null, None, Some("198.51.100.9"));
+    assert_eq!(send(&app, elsewhere).await.0, 200);
+    assert_eq!(deal(&app, None, "tier=easy").await.0, 200, "a single puzzle's limit is its own");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10637004_guest_play_off_or_a_signed_in_caller_gets_the_answer_without_a_rush() {
+    let off = guest_app(false, 2).await;
+    let on = guest_app(true, 2).await;
+    let who = account(&on, 1, "Solver").await;
+    for (app, token) in [(&off, None), (&on, Some(who.token.as_str()))] {
+        let (status, body) = deal(app, token, "rush=easy").await;
+        assert!(status == 400 && body.to_string().contains("tier"), "{status} {body}");
+    }
+    // A Rush that is kept stays an account's, whatever the switch says.
+    assert_eq!(try_start(&on, None, "easy").await.0, 401);
 }

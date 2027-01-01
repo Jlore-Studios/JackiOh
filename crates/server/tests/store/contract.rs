@@ -18494,7 +18494,7 @@ mod r8356000_puzzles {
         for aim in aims {
             for dealt in &dealt_lists {
                 let full = q!(harness, rush_candidates(&p1.id));
-                let narrow = q!(harness, rush_candidates_near(&p1.id, aim, dealt));
+                let narrow = q!(harness, rush_candidates_near(Some(&p1.id), aim, dealt));
                 // A read that answers everything would still deal the same; this would catch it.
                 let mut expected: Vec<RushCandidate> =
                     full.iter().filter(|found| !dealt.contains(&found.id)).cloned().collect();
@@ -18523,11 +18523,19 @@ mod r8356000_puzzles {
         }
         // The midpoint between the stocked buckets 2 and 4, over the empty bucket 3, returns both,
         // and the draw comes from the lower of the two as near.
-        let mid = q!(harness, rush_candidates_near(&p1.id, 750, &[]));
+        let mid = q!(harness, rush_candidates_near(Some(&p1.id), 750, &[]));
         let ids: Vec<&str> = mid.iter().map(|found| found.id.as_str()).collect();
         assert_eq!(ids, ["n-bucket2-a", "n-bucket2-b", "n-bucket4-a", "n-bucket4-b"], "{name}");
         let picked = choose(&mid, &[], 750, "seed-1").unwrap_or_else(|| panic!("{name}: the midpoint deals"));
         assert!(["n-bucket2-a", "n-bucket2-b"].contains(&picked.id.as_str()), "{name}");
+
+        // R10637004: with no account the one whose solution p1 has seen is dealt, and nothing is attempted.
+        for (aim, expected) in [(1650, vec!["n-seen"]), (1050, vec!["n-tried-a", "n-tried-b"])] {
+            let guest = q!(harness, rush_candidates_near(None, aim, &[]));
+            let ids: Vec<&str> = guest.iter().map(|found| found.id.as_str()).collect();
+            assert_eq!(ids, expected, "{name}: aim {aim}");
+            assert!(guest.iter().all(|found| !found.attempted), "{name}: aim {aim}");
+        }
     }
 
     async fn r8358001_one_open_solo_run_per_account(harness: &StoreHarness) {

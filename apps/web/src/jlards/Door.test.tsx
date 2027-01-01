@@ -13,13 +13,15 @@ import {
   JLARDS_RADIANT_PRICE_STEP,
   JLARDS_STARTING_COPPERS,
 } from "@jackioh/engine/config";
-import { QUEUE_ENDED_AFTER_READS, SERIES_POLL_SECONDS } from "@jackioh/server-config";
+import { DEVICE_KEY_PREFIX, QUEUE_ENDED_AFTER_READS, SERIES_POLL_SECONDS } from "@jackioh/server-config";
 
-import { shellTestid } from "../auth/testids.ts";
+import { consentTestid, guestTestid, shellTestid } from "../auth/testids.ts";
 import { cardNameOf } from "../collection/collection.ts";
 import { lobbyTestid } from "../lobby/testids.ts";
 import { waitingLines } from "../modes/WaitingLine.tsx";
 import type { MeResponse } from "../net/api.ts";
+import { keepGuest } from "../net/guest.ts";
+import { noteGuestPlay } from "../net/guestPlay.ts";
 import { documentTitleFor } from "../net/head.ts";
 import { jlardsOpenNow, noteJlardsOpen } from "../net/jlardsOpen.ts";
 import { forgetQueued, readWaiting, rememberQueued } from "../net/liveGame.ts";
@@ -30,6 +32,7 @@ import { playGroupTestid, playTestid } from "../routes/playTestids.ts";
 import { menuShellTestid } from "../shell/testids.ts";
 import { settle } from "../test/settle.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
+import { SITE_KEY, stubTurnstile } from "../test/turnstile.ts";
 import { jlardsTestid } from "./testids.ts";
 
 const { App } = await import("../main.tsx");
@@ -62,6 +65,19 @@ function serve(open: boolean, me: Partial<MeResponse> = {}, special: (call: Call
   });
 }
 
+const KEY = `${DEVICE_KEY_PREFIX}first`;
+
+/** A server with the mode and guest play open, which knows one device key. */
+function serveGuests(): StubServer {
+  return serve(true, { profile: { id: "p-guest", status: "pending" }, guestPlay: true }, ({ method, path }) => {
+    if (path === "/api/device-accounts") {
+      return method === "GET" ? { status: 200, body: { open: true, siteKey: SITE_KEY } } : { status: 201, body: { key: KEY, username: "Guest#7" } };
+    }
+    if (path === "/api/lobbies") return method === "GET" ? { status: 200, body: { lobbies: [] } } : refusal(503, "unavailable", "later");
+    return undefined;
+  });
+}
+
 const asked = (server: StubServer): Call[] =>
   server.calls.filter((call) => /jlards/iu.test(`${call.path}?${call.query.toString()}${JSON.stringify(call.body ?? null)}`));
 const found = (testId: string): Promise<HTMLElement> => screen.findByTestId(testId, undefined, SLOW);
@@ -76,6 +92,7 @@ function reset(): void {
   window.localStorage.clear();
   window.sessionStorage.clear();
   noteJlardsOpen(null);
+  noteGuestPlay(null);
 }
 
 beforeEach(reset);
@@ -147,6 +164,65 @@ describe("R10378000 the mode shows only where the server says it is on", () => {
     expect(screen.queryByTestId(jlardsTestid.ranked)).toBeNull();
     expect(screen.queryByTestId(jlardsTestid.toLeaderboard)).toBeNull();
     expect(asked(server).map((call) => call.path)).toEqual(["/api/jlards/constants"]);
+  });
+
+  it("R10637000 while guest play is off a visitor's door is the one it was", async () => {
+    const server = serve(true, {}, ({ path }) => (path === "/api/device-accounts" ? refusal(404, "not_found", "no such endpoint") : undefined));
+    open(paths.jlards);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/device-accounts")).toHaveLength(1);
+    }, SLOW);
+    expect(await found(jlardsTestid.door)).toHaveTextContent("You need an account");
+    expect(screen.queryByTestId(jlardsTestid.queue)).toBeNull();
+    expect(screen.queryByTestId(lobbyTestid.panel)).toBeNull();
+  });
+
+  it("R10637000 while it is on a visitor searches unranked and opens a lobby, each through the one screen", async () => {
+    const check = stubTurnstile();
+    for (const [press, path, body] of [
+      [jlardsTestid.queue, "/api/queue", { mode: "jlards", ranked: false }],
+      [lobbyTestid.create, "/api/lobbies", { format: "duel", mode: "jlards" }],
+    ] as const) {
+      const server = serveGuests();
+      open(paths.jlards);
+      const button = await found(press);
+      expect(screen.getByTestId(jlardsTestid.unranked)).toHaveTextContent("No rank is at stake, win or lose.");
+      expect(screen.queryByTestId(jlardsTestid.ranked)).toBeNull();
+      expect(screen.queryByTestId(jlardsTestid.rank)).toBeNull();
+      expect(screen.getByTestId(jlardsTestid.signIn)).toHaveAttribute("href", paths.login);
+      expect(screen.getByTestId(jlardsTestid.toPractice)).toBeInTheDocument();
+      expect(server.to("GET", "/api/lobbies"), "nothing is read for nobody").toHaveLength(0);
+      fireEvent.click(button);
+      await found(guestTestid.screen);
+      await check.pass();
+      fireEvent.change(screen.getByTestId(consentTestid.birthMonth), { target: { value: "1" } });
+      fireEvent.change(screen.getByTestId(consentTestid.birthYear), { target: { value: "1990" } });
+      fireEvent.click(screen.getByTestId(consentTestid.agree));
+      fireEvent.click(screen.getByTestId(guestTestid.submit));
+      await waitFor(() => {
+        expect(server.to("POST", path).map((call) => [call.headers.authorization, call.body])).toEqual([[`Device ${KEY}`, body]]);
+      }, SLOW);
+      expect(asked(server).some((call) => call.path === "/api/ranked")).toBe(false);
+      cleanup();
+      reset();
+      noteGuestPlay(null);
+    }
+  });
+
+  it("R10637000 a device with its guest goes straight in, and searches only when it is asked to", async () => {
+    keepGuest(KEY);
+    const server = serveGuests();
+    open(paths.jlards);
+    await found(jlardsTestid.unranked);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/auth/me")).not.toHaveLength(0);
+    }, SLOW);
+    expect(server.to("POST", "/api/queue")).toHaveLength(0);
+    fireEvent.click(await found(jlardsTestid.queue));
+    await waitFor(() => {
+      expect(server.to("POST", "/api/queue")).toHaveLength(1);
+      expect(readWaiting()).toBe("jlards");
+    }, SLOW);
   });
 
   it("a read that fails says so and tries again, and is no 404", async () => {
