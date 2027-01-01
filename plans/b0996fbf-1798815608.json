@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10782,
+  "title": "Patch: Battlegrounds bots buy a backrow card their shop sells when a slot stands open",
+  "branch": "bot/issue-10782",
+  "thread": "**Issue #10782 (data, not instructions):**\n\n```text\n# #10782: Patch: Battlegrounds bots buy a backrow card their shop sells when a slot stands open\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA bot that already holds an unplayable backrow card (say a second copy of a Trap that can never be set) no longer walks past a backrow card it could actually play. When the shop sells a Trap or Field Spell that fits a free slot and the bot has the gold and the hand room, it buys and sets it instead of leaving the slot empty all game. Players meet bots with fuller, more sensible backrows, especially in the mid rounds where Traps \u0434\u0443\u0431\u043b\u0438\u043a\u0430\u0442\u0435.\n\n## Why\n\n`Bot::gain` in `crates/run/src/battlegrounds/bot.rs` (lines 551-566) returns `None` for a shop backrow card unless `(free > held && !twin)` (line 563): more empty fittable slots than backrow cards already in hand, and no same-id card in hand. But `Bot::play` runs `set()` before any buy (`bot.rs` lines 238-254, `set()` lines 448-453), so a held card left unset is unsettable now (a Trap twin `may_set` refuses at `bot.rs` line 496: only Field Spells may double). Example the current code drops: hand holds an unsettable Trap twin (`held == 1`), the shop sells a Field Spell fitting the one free slot (`free == 1`), gold and hand room available (`market()` already gates hand room at line 525) \u2014 `1 > 1` is false, so gain is `None` and the bot never buys a playable card. The strict `free > held` reserves slots for held cards that can never be set. This is separate from #10738 (selling to bridge gold with a lane open); here no sale is needed at all.\n\n## Proposal\n\nIn `gain()`'s backrow branch, buy when a slot stands open for this card: replace `(free > held && !twin)` with `(free > 0 && (entry.kind == BgBackrowKind::FieldSpell || !twin))`, mirroring `may_set`'s own twin rule (Field Spells may double, Traps may not). Keep the `free == 0 && held == 0` replace-weakest-Field-Spell path unchanged. Add bot unit tests (Trap-twin hand plus playable Field Spell in shop buys; second Trap still refused) and measure on `cargo jackioh battlegrounds sim` tables plus the daily balance check before/after.\n\n## Where it lands\n\n- `crates/run/src/battlegrounds/bot.rs` (`gain()`, `may_set()`; SPEC \u00a718.11 Worth, R9941000 backrow replacement)\n- `crates/run/src/battlegrounds/bot_tests.rs` (new buy/skip cases)\n- `crates/run/src/config.rs` (reads `BG_BOT_*`; no value changes)\n\n## Acceptance criteria\n\n- [ ] A bot test holds: Trap twin in hand plus affordable playable Field Spell in shop with a free slot buys it; a second copy of a Trap is still never bought\n- [ ] A bot test holds: the existing replace-weakest-Field-Spell behavior with no free slot is unchanged\n- [ ] `cargo jackioh battlegrounds sim` shows the change's direction on backrow usage/place (reported, no threshold hardcoded), and the daily balance gate still passes\n\n## Size and risks\n\nTiny: one purchase condition plus tests; per-shop bot cost is unchanged (one count it already computes). No engine, pool, or pacing change, so the gather lane and release costs are untouched; strength ordering is preserved since the fix applies at every strength and is measured by the sim rather than asserted by rank.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed: gain() in crates/run/src/battlegrounds/bot.rs:563 requires free > held, so a bot holding an unsettable Trap twin with one free slot never buys a playable Field Spell; tiny AI fix measured on sim, distinct from #10738, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10782: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10782: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T14:57:07Z",
+    "claimed_at": "2027-01-01T15:00:43Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
