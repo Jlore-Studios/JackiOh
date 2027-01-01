@@ -74374,7 +74374,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10794": {
+        "at": "2027-01-01T16:46:21Z",
+        "why": "Confirmed the five loader lists restate Rust-owned words (analysis/jackioh_records/__init__.py:67-70) while four sibling readers already read off the Rust since merged PR 10704, so finishing the rule with cached readers is cheap and safe."
+      }
+    },
     "auto_approved": [
       "2026-12-31T15:31:20Z",
       "2026-12-31T15:31:20Z",
