@@ -45914,9 +45914,14 @@
     "what": "review #10735 on muse-1"
   },
   "last_sweep": {
-    "at": "2027-01-01T05:04:04Z",
+    "at": "2027-01-01T05:12:07Z",
     "notes": [
-      "started build #10716 on claude-3 (run 53092213886)",
+      "#10681: approved and green, so its strikes are cleared",
+      "delivered review #10728 on claude-8 (run 53091914309): approved",
+      "delivered revise #10680 on claude-7 (run 53085717950): built",
+      "delivered build #10606 on muse-1 (run 53074551208): built",
+      "started review #10680 on claude-7 (run 53093549393)",
+      "started review #10735 on muse-1 (run 53093622722)",
       "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -46636,7 +46641,7 @@
     "53093549393": "2027-01-01T05:18:32Z",
     "53093622722": "2027-01-01T05:19:17Z"
   },
-  "loop_tick": "2027-01-01T05:04:04Z",
+  "loop_tick": "2027-01-01T05:12:07Z",
   "machine_disk": {
     "issue": null,
     "reading": {
