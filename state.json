@@ -24637,6 +24637,27 @@
         "why": "No hard line applies: one client label, its test and the unused entry in 11 language files, about 13 files, with no engine, AI, cross-crate design or migration work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10761
+        ],
+        "building": [],
+        "ends": "2027-01-01T20:38:02Z",
+        "paths": [
+          "apps/web/src/i18n/es.json",
+          "apps/web/src/i18n/fr.json",
+          "apps/web/src/i18n/id.json",
+          "apps/web/src/i18n/ja.json",
+          "apps/web/src/i18n/ko.json",
+          "apps/web/src/i18n/pt-BR.json",
+          "apps/web/src/i18n/th.json",
+          "apps/web/src/i18n/tr.json",
+          "apps/web/src/i18n/vi.json",
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/src/i18n/zh-TW.json"
+        ],
+        "since": "2027-01-01T18:38:02Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2027-01-01T18:14:52Z",
