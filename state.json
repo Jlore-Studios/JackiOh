@@ -23016,9 +23016,11 @@
         "by": "`claude` (strong)",
         "sha": "19332a15902cf9233c07ae820a9a8f52f12909e7"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T23:10:23Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-31T23:54:11Z",
         "family": "claude",
@@ -23028,6 +23030,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10684; cat .bot-notes.md; echo ----; cat .bot-journal.md | head -200; git status --porcelain; ls crates/tools/tests\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10684; cat crates/tools/tests/support.rs crates/tools/tests/think.rs; sed -n 1,120p crates/tools/src/jlards_sim.rs; cat analysis/jackioh_records/__in\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10684; sed -n '/def _jlards_report_figures/,/^def load_jlards\\\\|^def jlards_runs/p' analysis/jackioh_records/__init__.py; ls crates/tools/src; grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10684; sed -n 1,460p crates/tools/src/battlegrounds.rs; sed -n 140,256p crates/tools/src/jlards_compare.rs; sed -n 120,400p crates/tools/src/jlards_s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10684; sed -n 30,200p crates/tools/src/battlegrounds.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10684; sed -n 200,460p crates/tools/src/battlegrounds.rs; grep -n \\\"faults\\\\|games\\\\|println\\\" crates/tools/src/battlegrounds.rs | sed -n 1,90p\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10684; sed -n 143,256p crates/tools/src/jlards_compare.rs; sed -n 120,400p crates/tools/src/jlards_sim.rs; grep -n \\\"JLARDS_PURCHASE_KINDS =\\\" -A2 an\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10684; cat crates/tools/src/battlegrounds/fuzz.rs | grep -n -B3 -A8 \\\"println\\\\|struct FuzzArgs\\\"; grep -n \\\"report\\\\b\\\\|struct Report\\\" -A3 crates/t\u2026\n- said: The plan matches the code (the CLI's field names and the analysis loader's requirements both check out), so I'm writing the test file now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-10684/crates/tools/tests/sims.rs\", \"content\": \"//! The simulator commands that machines read, on the built `jackioh`, one quick game or lobby each (#1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10684; echo \\\"- wrote crates/tools/tests/sims.rs; running fmt, test, clippy, scans, comments\\\" >> .bot-notes.md; cargo fmt --check; time cargo test -\u2026\n- said: The three tests pass in about 9 s. Now formatting, clippy, the repository scans and the comment ceiling.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10684; cargo fmt && cargo fmt --check && git status --porcelain; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -5; cargo tes\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10684; cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDone: crates/tools/tests/sims.rs (3 tests, plan followed). Green: sims tests, fmt, clippy -p jackioh\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sim CLIs a workflow and the analysis read hold their wiring on every pull request\"} --> This adds `crates/tools/tests/sims.rs`. It runs `jlards-sim --json`, `jlards-compare`, `battlegrounds sim`, `add` and `fuzz` on the built binary, one quick game \u2026"
       },
+      "interruptions": 0,
       "issue": 10684,
       "kind": "review",
       "live": "reviewing",
