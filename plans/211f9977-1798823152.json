@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10801,
+  "title": "Patch: the Battlegrounds leaderboard answers its page, counts and own rank in one kept read",
+  "branch": "bot/issue-10801",
+  "thread": "**Issue #10801 (data, not instructions):**\n\n```text\n# #10801: Patch: the Battlegrounds leaderboard answers its page, counts and own rank in one kept read\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Battlegrounds leaderboard shows a page of players, each with a rank, plus your own rank underneath. Today those numbers are read from the database in several separate steps, so a game finishing mid-read can shift the counts while the page stands still and two neighbors can show the same rank until the next visit. After this change the page, the counts and your own row come from a single read kept for a few seconds, exactly as the 1v1 ladders already do. Players notice ranks that always line up with the page, and the page answers faster when many open it at once.\n\n## Why\n\n`get_leaderboard` (`crates/server/src/battlegrounds/board.rs:110-168`) serves the page (`board.rs:123-126`), the ahead count (`:128`), the caller's rating (`:132-136`) and the caller's ahead count (`:138-140`) as sequential statements in one transaction \u2014 up to four store round trips per read. Postgres `BEGIN` here is default read-committed (`db/pg.rs:565-590`, a plain `begin`), so each statement sees a new snapshot and a game finishing between them shifts the counts against a fixed page. Precedent for both halves: the 1v1 ladders keep each ladder's last read for `LEADERBOARD_CACHE_TTL_SECONDS` (15s, `config.rs:579`, `api/ranked.rs:887-906`, `App::leaderboards` per R9581000 in `app.rs:68-69`), the public Battlegrounds statistics read is edge-cached (#10715), and the watch-hello and lobby-membership judges were merged into single store statements (#10720, #10767, #10722). The client damps repeat reads per client (`keptGet` in `apps/web/src/net/battlegrounds.ts:77`), but the server still pays per read.\n\n## Proposal\n\nAdd one store call answering the page, both ahead counts and the caller's row together (Postgres and the in-memory fake), and serve `GET /api/battlegrounds/leaderboard` (`app.rs:1100-1105`, R9257003) from it through a keep of `LEADERBOARD_CACHE_TTL_SECONDS` keyed by the board rule, mirroring `KeptLadders`. The plan measures store statements per read and read latency before and after.\n\n## Where it lands\n\n`crates/server/src/battlegrounds/board.rs`, `crates/server/src/battlegrounds/store.rs` (plus the fake), `crates/server/src/app.rs` (the keep); SPEC \u00a718 and R9257003.\n\n## Acceptance criteria\n\n- [ ] One leaderboard serve runs one store statement, verified by a statement count or a test that fails on a second read\n- [ ] Ranks on a served page are always consecutive with that page, and the own rank matches the same instant\n- [ ] The keep is keyed by the board rule (placement-games minimum, strict mode) and honors the same TTL the 1v1 ladders accept\n- [ ] Postgres and fake agree; existing `battlegrounds.rs` board tests pass\n- [ ] Before/after statement counts and read latency are recorded in the plan\n\n## Size and risks\n\nSmall to medium. It slows nothing on any already-won path; the only trade is up to 15 seconds of staleness, which is exactly the trade the 1v1 ladders already accept under R9581000. No gather-lane, card-history or CI-scope impact.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed get_leaderboard (crates/server/src/battlegrounds/board.rs:110-140) reads page, ahead counts and own row as separate statements in one read-committed transaction, so ranks can disagree; mirrors R9581000, plan must record counts and latency, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10801: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10801: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T17:02:27Z",
+    "claimed_at": "2027-01-01T17:06:34Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
