@@ -29,8 +29,8 @@ import {
   type DailyInvite,
 } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
-import { SITE_NAME, documentTitleFor, registerTitleOverride } from "../net/head.ts";
 import { navigate, paths } from "../net/navigate.ts";
+import { useYourMoveTitle } from "../net/yourMoveTitle.ts";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { playerName } from "../routes/replayWords.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
@@ -233,23 +233,6 @@ function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () =>
   );
 }
 
-/**
- * In the reader's language: how many games wait on the player's move, or the page's own. Registered as the tab's
- * override (#6913, #6480) so the shell's rewrite on a language switch keeps it.
- */
-function useDailyTitle(waiting: number): void {
-  const locale = useLocale();
-  useEffect(() => {
-    if (waiting === 0) {
-      document.title = documentTitleFor(paths.daily);
-      return undefined;
-    }
-    const title = (): string => `${yourMoveTitle(waiting)} · ${SITE_NAME}`;
-    document.title = title();
-    return registerTitleOverride(title);
-  }, [waiting, locale]);
-}
-
 export default function DailyRoute(): ReactElement {
   useLocale();
   const [list, reload] = usePolled(getDaily, DAILY_REREAD_MS);
@@ -270,7 +253,9 @@ export default function DailyRoute(): ReactElement {
 
   const sections = list.kind === "ready" ? dailySections(list.value, now) : null;
   const waiting = sections?.yourMove.length ?? 0;
-  useDailyTitle(waiting);
+  // The tab says how many games wait on the player (#3727, #6913, #6480); at 0 the hook writes the page's own title
+  // and registers no override, so the shell's rewrite on a language switch keeps it.
+  useYourMoveTitle(waiting > 0, paths.daily, yourMoveTitle(waiting));
 
   const closeNew = (): void => {
     setCreating(false);

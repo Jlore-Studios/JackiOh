@@ -44,8 +44,8 @@ export type PlayedLobby = {
 
 const played = new Map<string, PlayedLobby>();
 
-/** Eight bots' whole game, kept for the file's other tests. The seed deals what they look for: a ghost to fight, a launched Starship that survives, a long fight. */
-export function playedLobby(seed = "fixture-1"): PlayedLobby {
+/** Eight bots' whole game, kept for the file's other tests. The seed deals what they look for: a short ghost fight, a launched Starship that survives, a long fight. */
+export function playedLobby(seed = "fixture-103"): PlayedLobby {
   const kept = played.get(seed);
   if (kept !== undefined) return kept;
   const setup = { seed, seats: Array.from({ length: 8 }, (_, seat) => ({ name: `Player ${String(seat + 1)}`, bot: 1 + (seat % 4) })) };

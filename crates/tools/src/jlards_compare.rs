@@ -46,14 +46,18 @@ struct JlardsGame {
 
 /// One game's score for policy `a`: its win 1, a draw 0.5, else 0 (`unfinished` scores 0,
 /// like a thrown Duos game).
-fn score(game: &JlardsGame) -> f64 {
-    if game.winner == "draw" {
+pub(crate) fn score_of(winner: &str, a_seat: &str) -> f64 {
+    if winner == "draw" {
         0.5
-    } else if game.winner == game.a_seat {
+    } else if winner == a_seat {
         1.0
     } else {
         0.0
     }
+}
+
+fn score(game: &JlardsGame) -> f64 {
+    score_of(&game.winner, &game.a_seat)
 }
 
 /// The game row of a parsed `gameRows` entry, or an error naming its file and row.

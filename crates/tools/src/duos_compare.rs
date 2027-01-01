@@ -18,6 +18,7 @@ use anyhow::{Context, Result, anyhow};
 use indexmap::IndexMap;
 
 use crate::arena::{SCREEN_MIN_DECIDED, decided_of, paired_interval};
+use crate::duos_gate::score_of;
 use crate::screen_verdict::{Verdict, signed, verdict_of};
 
 /// Two `gate --duos` runs over the same seeds compared (R8199000).
@@ -44,15 +45,8 @@ struct DuosGame {
     actions: u64,
 }
 
-/// One game's score for the candidate team: win 1, draw 0.5, else 0 (`reason: null` is 0).
 fn score(game: &DuosGame) -> f64 {
-    if game.won {
-        1.0
-    } else if game.drawn {
-        0.5
-    } else {
-        0.0
-    }
+    score_of(game.won, game.drawn)
 }
 
 /// The game of a `[gate duos]` line holding a top-level `seed`, or `None` for any other

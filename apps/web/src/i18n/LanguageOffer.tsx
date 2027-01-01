@@ -1,12 +1,13 @@
 // R9600000: the one line a first-time visitor is offered their country's language in, written in that language, with
-// Yes and No thanks. It sits in the menus' status row, in the page's flow, so it covers nothing, and takes no focus.
+// Yes and a ✕, which says no to whoever can't read it. It sits in the menus' status row, in the page's flow, so it covers nothing, and takes no focus.
 // Drawn as the status row's other notices are (routes/game-banner.css); its chunk loads only with an offer to make.
 
 import type { ReactElement } from "react";
 
 import { acceptLanguageOffer, declineLanguageOffer } from "../net/languageOffer.ts";
+import { DialogClose } from "../game/Dialog.tsx";
 import { LanguageSwitchStatus } from "./LanguageButton.tsx";
-import { useLocaleSettled, useLocaleSwitch } from "./i18n.ts";
+import { useLocale, useLocaleSettled, useLocaleSwitch } from "./i18n.ts";
 import { OFFERS, type OfferedLocale } from "./offerTable.ts";
 import "../routes/game-banner.css";
 import "./language.css";
@@ -18,6 +19,7 @@ export const languageOfferTestid = {
 } as const;
 
 export default function LanguageOfferRow({ tag }: { tag: OfferedLocale }): ReactElement {
+  const page = useLocale();
   const settled = useLocaleSettled();
   const switching = useLocaleSwitch().switching !== null;
   const words = OFFERS[tag];
@@ -25,15 +27,6 @@ export default function LanguageOfferRow({ tag }: { tag: OfferedLocale }): React
     <>
       <section className="notice game-banner language-offer" data-testid={languageOfferTestid.row} data-locale={tag} lang={tag} aria-label={words.line}>
         <p className="game-banner__text language-offer__line">{words.line}</p>
-        <button
-          type="button"
-          className="game-banner__action button-secondary"
-          data-testid={languageOfferTestid.no}
-          disabled={switching}
-          onClick={declineLanguageOffer}
-        >
-          {words.no}
-        </button>
         <button
           type="button"
           className="game-banner__action button-primary"
@@ -46,6 +39,7 @@ export default function LanguageOfferRow({ tag }: { tag: OfferedLocale }): React
         >
           {words.yes}
         </button>
+        <DialogClose testid={languageOfferTestid.no} lang={page} disabled={switching} onClick={declineLanguageOffer} />
       </section>
       {/* R7681000: until the device settles, the language button says a switch did not happen. */}
       {settled ? <LanguageSwitchStatus testIdSuffix="offer" /> : null}
