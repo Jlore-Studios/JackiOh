@@ -88,8 +88,8 @@
     // (JLORE_MESSAGE_KEY, a secret), or the server does not start.
     "JLORE_LOGIN_URL": "https://account.jlorestudios.com",
     "JLORE_ID_DOMAIN": "id.jlorestudios.com",
-    // R10222007: moves the players to it at the server's next boot. Emptied once they have moved.
-    "JLORE_MOVE_PLAYERS": "yes",
+    // R10222007: empty, since the players have moved to it. `yes` would move whoever has not at the next boot.
+    "JLORE_MOVE_PLAYERS": "",
     // R9324007: staging's comment on it holds here too.
     "COPY_SUPABASE_DATA": "production-1"
   },
