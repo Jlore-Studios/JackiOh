@@ -920,7 +920,6 @@
       "asked": 8376,
       "recent": [
         false,
-        false,
         true,
         false,
         false,
@@ -936,6 +935,7 @@
         true,
         true,
         true,
+        false,
         false,
         false,
         false
@@ -1110,10 +1110,8 @@
       ]
     },
     "web tests": {
-      "asked": 8295,
-      "issue": 10756,
+      "asked": 10756,
       "recent": [
-        true,
         false,
         false,
         true,
@@ -1131,6 +1129,7 @@
         true,
         true,
         true,
+        false,
         false,
         false
       ]
