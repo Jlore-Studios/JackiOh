@@ -71560,7 +71560,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10730": {
+        "at": "2027-01-01T04:27:53Z",
+        "why": "Confirmed on main: fuzz.rs:214 stops a lobby at 1,500 driver steps and returns Ok without checking Over, while battlegrounds.rs:908 faults the same stuck lobby, so one driver swallows a fault the sim reports; raise the bound first if long lobbies near it."
+      }
+    },
     "auto_approved": [
       "2026-12-31T02:58:58Z",
       "2026-12-31T02:58:58Z",
