@@ -63,6 +63,8 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   "2026-12-31/2026-12-31": "b29474851831ed00b747079ec4d33e3d3e30922c8b5913dc2f357b97c1a7e45b",
   // R10423000: Cloudflare checks a new account too.
   "2026-12-31/2026-12-31b": "d416bc236374fa5d847a69dcd2a89dcf0b2aa2fd1ada72073493432015b6e408",
+  // R10222000: players sign in with a Jlore Studios account, whose own terms and policy both pages name.
+  "2027-01-01/2027-01-01": "ae7103ae2444424492206b6a45d4df5fe15b2f2cdd460546a4cdb4baf284e522",
 };
 
 /**
@@ -118,7 +120,7 @@ describe("the privacy policy", () => {
     const updated = screen.getByTestId(privacyTestid.updated);
     expect(updated).toHaveTextContent(`Last updated ${formatDay(PRIVACY_LAST_UPDATED)}`);
     expect(updated.querySelector("time")).toHaveAttribute("datetime", PRIVACY_LAST_UPDATED);
-    expect(PRIVACY_LAST_UPDATED).toBe("2026-12-31");
+    expect(PRIVACY_LAST_UPDATED).toBe("2027-01-01");
   });
 
   it("R757000 R3110000 both pages name the minimum age, and the policy keeps only confirmation of it", () => {
@@ -132,6 +134,23 @@ describe("the privacy policy", () => {
     expect(region("What we collect")).toHaveTextContent(`confirmation that you’re ${age} or older`);
     expect(region("Children")).toHaveTextContent(`You must be ${age} or older to have an account.`);
     expect(page.textContent).not.toMatch(/date of birth|month and year/);
+  });
+
+  it("R10222009 the policy says what is kept of a banned player who leaves, and for how long", () => {
+    render(<PrivacyRoute />);
+    expect(region("How long")).toHaveTextContent("we keep a fingerprint of your account number and email address for up to five years");
+  });
+
+  it("R10222000 R10222004 both pages lead to the Jlore Studios login's own, and the policy says what each deletion takes", () => {
+    render(<TermsRoute />);
+    const terms = screen.getByRole("link", { name: "its terms" });
+    expect(terms).toHaveAttribute("href", "https://account.jlorestudios.com/terms");
+    cleanup();
+    render(<PrivacyRoute />);
+    const policy = within(region("What we collect")).getByRole("link", { name: "privacy policy" });
+    expect(policy).toHaveAttribute("href", "https://account.jlorestudios.com/privacy");
+    expect(region("How long")).toHaveTextContent("is kept free for you until December 31, 2027");
+    expect(region("Your choices")).toHaveTextContent("deletes that account and your data on all our sites, two weeks later");
   });
 
   it("R757001 R970001 TERMS_VERSION is the terms' date, then the privacy policy's, each with a letter for a second change that day", () => {
@@ -167,7 +186,7 @@ describe("the privacy policy", () => {
     expect(region("Your browser")).toHaveTextContent("We store your settings and sign-in in your browser.");
     expect(region("How long")).toHaveTextContent("We keep your data while you have an account.");
     expect(region("How long")).toHaveTextContent("Card statistics that don’t identify you may be kept indefinitely.");
-    expect(region("Your choices")).toHaveTextContent("Delete your account at any time from the Account page.");
+    expect(region("Your choices")).toHaveTextContent("“Delete my account” on the Account page here deletes your JackiOh data, at any time, and your Jlore Studios account stays.");
     expect(region("Your choices")).toHaveTextContent("Email us for a copy of your data.");
     expect(region("Changes")).toHaveTextContent("we’ll update the date and ask you to agree again");
     // The owner left the providers, the retention periods and how it works inside out of the words, but for who checks
@@ -245,7 +264,7 @@ describe("the privacy policy", () => {
     );
     expect(region("What we collect")).toHaveTextContent("its ratings, and its standing and the changes to it.");
     expect(region("Who sees it")).toHaveTextContent(
-      "Your bot is shown as a bot, with its name and your username, to the players it meets and on the leaderboards, and the Bot Arena’s leaderboard shows its rating to anyone.",
+      "Your bot is shown as a bot, with its name and yours, to the players it meets and on the leaderboards, and the Bot Arena’s leaderboard shows its rating to anyone.",
     );
     expect(region("How long")).toHaveTextContent(
       "A bot token, revoked or expired, is kept with its ratings and standing until you delete your account, which deletes them.",
@@ -271,7 +290,7 @@ describe("the legal pages", () => {
     const updated = screen.getByTestId(termsTestid.updated);
     expect(updated).toHaveTextContent(`Last updated ${formatDay(TERMS_LAST_UPDATED)}`);
     expect(updated.querySelector("time")).toHaveAttribute("datetime", TERMS_LAST_UPDATED);
-    expect(TERMS_LAST_UPDATED).toBe("2026-12-31");
+    expect(TERMS_LAST_UPDATED).toBe("2027-01-01");
   });
 
   it("R640001 R2614000 R3110000 R8367000 the terms say ranked or a Rush battle may match an AI opponent, and that nothing marks it", () => {

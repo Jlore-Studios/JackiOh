@@ -63,10 +63,12 @@ db = 30
 # 24 of the AI's games, then 14 of the dungeon run's, the server's and the shared crate's.
 # Without the AI's it still ran past 60 on 2026-12-25 and 2026-12-28 (#10045). Its tests take about 8 minutes
 # on four idle cores (the dungeon run's 5.4, the hosts' sweep 2, 6.5 before it was split, the server's 0.5);
-# the rest is the build, which only super.yml's targets for the leg can make smaller: 75.
+# the rest is the build, which only super.yml's targets for the leg can make smaller: 75. The cards' have a
+# leg of their own since #10803, for the memory the build takes: 8 minutes on four idle cores, 3 of them tests.
 [daily-tests-minutes]
 ai = 60
 crates = 75
+cards = 60
 tools = 60
 pool-probe-cards = 90
 pool-probe-ai = 90

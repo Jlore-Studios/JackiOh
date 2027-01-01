@@ -478,7 +478,10 @@ jobs:
   # (crates/tools/tests/pool_probe.rs holds them to it): as one job they ran past its 60 minutes once the
   # pool probe took the AI's, the server's and the tools' suites too (#4249, #4375). The AI's have a leg of
   # their own since #8286: with every other crate's they built for 28 minutes and played the AI's games for
-  # 17 to 24, and three runs of five reached the limit before the last crate's sweep was done. The tools leg
+  # 17 to 24, and three runs of five reached the limit before the last crate's sweep was done. The cards' have
+  # one that builds `--test cards` alone, and no leg builds the engine's tests, none of them daily: run
+  # 53161068152 lost its runner while it built them (#10803), and one rustc takes 11 of the runner's 16 GB on
+  # the cards' unit tests. The tools leg
   # leaves the probe's tests to their own legs, one each: sharing one runner, the four there were ran 37
   # minutes on 2026-11-23 and past 60 on 2026-11-26, the tools' still running (#4984). A probe leg builds
   # only jackioh-tools, which does not depend on the server, so it fetches every crate first for the
@@ -502,9 +505,13 @@ jobs:
             key: ai
             targets: "-p jackioh-ai --tests"
             args: ""
-          - leg: every crate but the AI and the tools
+          - leg: every crate but the AI, the cards and the tools
             key: crates
-            targets: "--workspace --exclude jackioh-ai --exclude jackioh-tools --tests"
+            targets: "--workspace --exclude jackioh-ai --exclude jackioh-cards --exclude jackioh-engine --exclude jackioh-tools --tests"
+            args: ""
+          - leg: cards
+            key: cards
+            targets: "-p jackioh-cards --test cards"
             args: ""
           - leg: tools
             key: tools

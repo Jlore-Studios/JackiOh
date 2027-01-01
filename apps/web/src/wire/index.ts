@@ -269,6 +269,7 @@ export const GAME_EVENT_TYPES = [
   "unitMoved",
   // Jlore Jlards (§19): the shop, Valor, Prophet, Buys, and the hand and deck that go round.
   "bought",
+  "pileTaken",
   "valorChanged",
   "prophetChanged",
   "buysChanged",

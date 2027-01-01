@@ -10,7 +10,7 @@ use anyhow::{Context as _, anyhow, bail};
 use sqlx::PgPool;
 use sqlx::postgres::{PgConnectOptions, PgSslMode};
 
-use crate::aws::{Post, Signer};
+use crate::aws::{Call, Signer};
 use crate::config::POOL_PING_AFTER_IDLE_MS;
 use crate::db::kind::{self, DatabaseKind};
 use crate::db::pg;
@@ -44,8 +44,9 @@ struct Answer {
     expires_in: u64,
 }
 
-fn token_request(host: &str) -> Post<'_> {
-    Post {
+fn token_request(host: &str) -> Call<'_> {
+    Call {
+        method: "POST",
         service: SERVICE,
         host,
         path: PATH,

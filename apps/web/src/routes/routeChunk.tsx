@@ -8,6 +8,9 @@
 
 import { lazy, useState, type ComponentType, type ReactElement } from "react";
 
+import { savingData } from "../net/saveData.ts";
+import { readSession } from "../net/session.ts";
+
 type ScreenModule<P> = { default: ComponentType<P> };
 
 export type RouteChunk<P extends object> = {
@@ -40,4 +43,28 @@ export function routeChunk<P extends object>(importScreen: () => Promise<ScreenM
     return <Shown {...props} />;
   }
   return { load, Screen };
+}
+
+/**
+ * #10799, R2116000: one intent warm's shared routine, beside `routeChunk` so a
+ * non-route chunk shares it without the route map. Fires once per page, skipped
+ * while the browser asks to save data, and with no session when one is required.
+ * A fired warm is the panel's to report: the flag is set on fire, not on success.
+ */
+export function makeChunkPrefetch(
+  chunk: { load: () => Promise<unknown> },
+  options: { requireSession: boolean },
+): { prefetch: () => void; resetForTests: () => void } {
+  let prefetched = false;
+  const prefetch = (): void => {
+    if (prefetched) return;
+    if (savingData()) return;
+    if (options.requireSession && readSession() === null) return;
+    prefetched = true;
+    void chunk.load().catch(() => undefined);
+  };
+  const resetForTests = (): void => {
+    prefetched = false;
+  };
+  return { prefetch, resetForTests };
 }

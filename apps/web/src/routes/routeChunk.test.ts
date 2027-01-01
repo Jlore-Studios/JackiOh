@@ -1,0 +1,91 @@
+// #10799, R2116000: one helper owns the intent warms' routine — once per page,
+// skipped while the browser asks to save data, optionally skipped signed out,
+// with a failure left to the panel's own retry.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { signIn } from "../test/stubServer.ts";
+import { makeChunkPrefetch, routeChunk } from "./routeChunk.tsx";
+
+const stubModule = { default: (): null => null };
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+});
+
+afterEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  Reflect.deleteProperty(navigator, "connection");
+  vi.restoreAllMocks();
+});
+
+function warmChunk(options: { requireSession: boolean }): {
+  load: ReturnType<typeof vi.spyOn>;
+  prefetch: () => void;
+  resetForTests: () => void;
+} {
+  const chunk = routeChunk(() => Promise.resolve(stubModule));
+  const load = vi.spyOn(chunk, "load").mockResolvedValue(stubModule);
+  const { prefetch, resetForTests } = makeChunkPrefetch(chunk, options);
+  return { load, prefetch, resetForTests };
+}
+
+describe("#10799 the intent warm helper", () => {
+  it("R2116000 a warm fires its chunk once across repeated calls", () => {
+    signIn("helper-once");
+    const { load, prefetch } = warmChunk({ requireSession: true });
+    prefetch();
+    prefetch();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it("R2116000 a saver-on warm fires nothing and does not poison a later warm", () => {
+    signIn("helper-saver");
+    const { load, prefetch } = warmChunk({ requireSession: true });
+    Object.defineProperty(navigator, "connection", { value: { saveData: true }, configurable: true });
+    prefetch();
+    expect(load).not.toHaveBeenCalled();
+    Reflect.deleteProperty(navigator, "connection");
+    prefetch();
+    prefetch();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it("R2116000 a session-required warm skips signed out while a session-free warm fires", () => {
+    const gated = warmChunk({ requireSession: true });
+    gated.prefetch();
+    expect(gated.load).not.toHaveBeenCalled();
+
+    const open = warmChunk({ requireSession: false });
+    open.prefetch();
+    open.prefetch();
+    expect(open.load).toHaveBeenCalledTimes(1);
+  });
+
+  it("R2116000 a session-required warm fires once signed in", () => {
+    signIn("helper-session");
+    const { load, prefetch } = warmChunk({ requireSession: true });
+    prefetch();
+    prefetch();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it("R2116000 a failed warm throws nothing and the panel's own retry still runs", async () => {
+    signIn("helper-retry");
+    const chunk = routeChunk(() => Promise.resolve(stubModule));
+    const load = vi
+      .spyOn(chunk, "load")
+      .mockRejectedValueOnce(new Error("flaky network"))
+      .mockResolvedValue(stubModule);
+    const { prefetch } = makeChunkPrefetch(chunk, { requireSession: true });
+    expect(() => prefetch()).not.toThrow();
+    await Promise.resolve();
+    expect(load).toHaveBeenCalledTimes(1);
+    prefetch();
+    expect(load).toHaveBeenCalledTimes(1);
+    await expect(chunk.load()).resolves.toBe(stubModule);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+});

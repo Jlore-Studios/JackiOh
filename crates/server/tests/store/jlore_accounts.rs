@@ -1,9 +1,10 @@
 //! #10222: `public.jlore_accounts` (`db::jlore`), on the Amplify half alone, where the login's players are.
 
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use jackioh_server::auth::AuthError;
 use jackioh_server::auth::amplify::{Admin, AmplifyAuth, AmplifyAuthInput, Backend};
@@ -330,8 +331,12 @@ async fn end_sessions(State(there): State<Elsewhere>, Json(asked): Json<Value>) 
     (StatusCode::OK, Json(json!({ "success": true })))
 }
 
-async fn list_sessions(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> Json<Value> {
-    let id = asked["userId"].as_str().expect("an id");
+/// As Amplify, which takes this question as a GET alone.
+async fn list_sessions(
+    State(there): State<Elsewhere>,
+    Query(asked): Query<HashMap<String, String>>,
+) -> Json<Value> {
+    let id = &asked["userId"];
     assert!(there.signed_out.lock().expect("the sessions").iter().any(|ended| ended == id), "counted after");
     Json(json!({ "sessions": [] }))
 }
@@ -399,7 +404,7 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
         .route("/auth/admin/remove-user", axum::routing::post(remove_user))
         .route("/auth/admin/set-user-password", axum::routing::post(set_password))
         .route("/auth/admin/revoke-user-sessions", axum::routing::post(end_sessions))
-        .route("/auth/admin/list-user-sessions", axum::routing::post(list_sessions))
+        .route("/auth/admin/list-user-sessions", axum::routing::get(list_sessions))
         .with_state(there.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a port");
     let address = format!("http://{}", listener.local_addr().expect("the address"));

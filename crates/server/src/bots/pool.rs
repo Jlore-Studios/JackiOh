@@ -35,6 +35,7 @@ use crate::db::store::{
     BotRow, FacePatch, QueueMode, RatedGameRow, StoreError, Ticket, UsernameClaim, UsernameClaimOutcome,
 };
 use crate::loadout::FACE_SLOT_KINDS;
+use crate::loops::FailingStreak;
 use crate::ranked::ladder::Ladder;
 use crate::username::{matches_lists, normalize_username, username_key};
 
@@ -345,6 +346,7 @@ pub async fn refresh_pool_after(
 /// win-rate table, it looks again every `BOT_POOL_WIN_RATES_RETRY_SECONDS`.
 pub async fn run_bot_pool(app: Arc<App>) {
     let mut unleaned: Vec<String> = Vec::new();
+    let mut failing = FailingStreak::new("bots.pool");
     loop {
         match refresh_pool_after(&app, &new_seed(), now_ms(), &unleaned).await {
             Ok(done) => {
@@ -361,8 +363,12 @@ pub async fn run_bot_pool(app: Arc<App>) {
                     unleaned = done.unleaned.len(),
                 );
                 unleaned = done.unleaned;
+                failing.ok();
             }
-            Err(error) => tracing::warn!(event = "bots.pool.failed", message = %error),
+            Err(error) => {
+                tracing::warn!(event = "bots.pool.failed", message = %error);
+                failing.failed(&error.to_string());
+            }
         }
         let mut waited = 0;
         while waited < BOT_POOL_REFRESH_INTERVAL_SECONDS {
