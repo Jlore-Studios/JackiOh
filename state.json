@@ -20649,9 +20649,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2027-01-01T02:44:53Z",
-      "owner_why": "it plans it",
+      "owner": "claude-8",
+      "owner_since": "2027-01-01T05:26:35Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` it refused a call; its limit resets at 2027-01-01T06:40:00Z; it can start again only in 1h 13m, more than the 20 minutes an item waits for its owner",
       "paused": {
         "at": "2027-01-01T05:20:48Z",
         "interrupt": "usage",
@@ -20663,11 +20663,11 @@
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-8",
       "round_tier": "strong",
-      "run_id": "53092213886",
+      "run_id": "pending:3014a2ca-1798781163",
       "runs_on": "ubuntu-latest",
-      "started_at": "2027-01-01T05:05:22Z",
+      "started_at": "2027-01-01T05:26:35Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0
@@ -45687,9 +45687,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T05:25:49Z",
+    "at": "2027-01-01T05:26:35Z",
     "url": "",
-    "what": "spot-check #10728 on claude-6"
+    "what": "build #10716 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-01T05:12:07Z",
