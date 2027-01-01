@@ -343,7 +343,7 @@ class Workflow(unittest.TestCase):
         condition = re.search(r"^    if: (.*)$", job, re.M).group(1)
         self.assertIn("github.event_name == 'pull_request' && needs.changes.outputs.fuzz_full == 'true'", condition)
         self.assertIn("github.event_name != 'pull_request' && needs.changes.outputs.rust_sims == 'true'", condition)
-        for name in ("FUZZ_SLICE_SEEDS", "DUOS_FUZZ_SLICE_SEEDS"):
+        for name in ("FUZZ_SLICE_SEEDS", "DUOS_FUZZ_SLICE_SEEDS", "BG_FUZZ_SLICE_SEEDS"):
             pull, queue = re.search(rf"^      {name}: \$\{{\{{ github\.event_name == 'pull_request' && '(\d+)' "
                                     rf"\|\| '(\d+)' \}}\}}$", job, re.M).groups()
             self.assertEqual(int(pull), 2 * int(queue), name)

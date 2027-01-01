@@ -175,11 +175,13 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('target/release/jackioh fuzz --daily "$SHARD" --minutes "$MINUTES" | tee -a "$GITHUB_OUTPUT"', fuzz)
         self.assertIn("          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}\n", fuzz)
         self.assertIn("          MINUTES: ${{ fromJSON(needs.limits.outputs.minutes)['fuzz'] }}\n", fuzz)
-        for output in ("from", "seeds", "duos_from", "duos_seeds", "jlards_from", "jlards_seeds"):
+        for output in ("from", "seeds", "duos_from", "duos_seeds", "jlards_from", "jlards_seeds", "bg_from",
+                       "bg_seeds"):
             self.assertIn(f"${{{{ steps.plan.outputs.{output} }}}}", fuzz)
-        # The Duos and the Jlards waves each play after an earlier wave failed (#10624).
-        for wave in ("duos", "jlards"):
-            step = next(step for step in fuzz.split("\n      - ") if f"jackioh fuzz --{wave} " in step)
+        # The Duos, the Jlards and the Battlegrounds waves each play after an earlier wave failed (#10624, #10731).
+        for wave, command in (("duos", "fuzz --duos"), ("jlards", "fuzz --jlards"),
+                              ("battlegrounds", "battlegrounds fuzz")):
+            step = next(step for step in fuzz.split("\n      - ") if f"jackioh {command} " in step)
             self.assertIn("if: ${{ !cancelled() && steps.plan.outcome == 'success' }}", step)
             self.assertIn(f'| tee -a "$RUNNER_TEMP/failures/fuzz-{wave}.log"', step)
         self.assertIsNone(re.search(r"--seeds \"?\d", fuzz))

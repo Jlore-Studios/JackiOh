@@ -850,6 +850,7 @@ describe("scripts/ci-scope.sh", () => {
 
   const FUZZ = "crates/tools/src/fuzz.rs";
   const DUOS = "crates/tools/src/duos_fuzz.rs";
+  const BATTLEGROUNDS = "crates/tools/src/battlegrounds/fuzz.rs";
   const fuzzFile = (monitor: string, tests: string): string =>
     `//! The fuzz driver.\nfn monitor() -> u32 { ${monitor} }\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn top_up_draws_to_the_hand_size() { assert_eq!(${tests}, ${tests}); }\n}\n`;
   const duosFile = (monitor: string, tests: string): string =>
@@ -894,6 +895,12 @@ describe("scripts/ci-scope.sh", () => {
     expect(editFor({ [DUOS]: duosFile("1", "1") }, { [DUOS]: "fn monitor() -> u32 { 1 }\n" }).fuzz_full).toBe(true);
   });
 
+  it("#10731 runs the daily fuzz for a Battlegrounds driver edit, and leaves it off for a test-only edit", () => {
+    expect(editFor({ [BATTLEGROUNDS]: duosFile("1", "1") }, { [BATTLEGROUNDS]: duosFile("2", "1") }).fuzz_full).toBe(true);
+    expect(editFor({ [BATTLEGROUNDS]: duosFile("1", "1") }, { [BATTLEGROUNDS]: duosFile("1", "2") }).fuzz_full).toBe(false);
+    expect(changeFilesAnswer({ [BATTLEGROUNDS]: duosFile("1", "1") }).fuzz_full).toBe(true);
+  });
+
   it("#8061 trips the daily fuzz for a driver edit below an early test helper, and not for one inside the test module", () => {
     // The real fuzz.rs layout behind #8061: a #[cfg(test)] helper above the driver, the
     // boundary at `mod tests`. A test-only helper edit trips conservatively, the safe direction.
@@ -909,6 +916,7 @@ describe("scripts/ci-scope.sh", () => {
     for (const [path, module] of [
       [FUZZ, "pub(crate) mod tests {"],
       [DUOS, "mod tests {"],
+      [BATTLEGROUNDS, "mod tests {"],
     ] as const) {
       const lines = readFileSync(join(ROOT, path), "utf8").split("\n");
       // The same pattern scripts/ci-scope.sh's tests_at() greps for.

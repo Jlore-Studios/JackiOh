@@ -452,8 +452,10 @@ daily_tools=
 daily_others=
 fuzz=crates/tools/src/fuzz.rs
 duos=crates/tools/src/duos_fuzz.rs
+battlegrounds=crates/tools/src/battlegrounds/fuzz.rs
 fuzz_changed=false
 duos_changed=false
+battlegrounds_changed=false
 for file in $files; do
   case "$file" in
     crates/tools/tests/pool_probe.rs) ;;
@@ -465,6 +467,7 @@ for file in $files; do
     crates/engine/src/testkit/invariants.rs | crates/engine/src/testkit/seams.rs) on fuzz_full ;;
     "$fuzz") fuzz_changed=true ;;
     "$duos") duos_changed=true ;;
+    "$battlegrounds") battlegrounds_changed=true ;;
   esac
 done
 # Whether one of the sources in $1 holds a daily test at the head: the mark as an attribute, at the
@@ -478,7 +481,7 @@ if holds_daily "$daily_ai"; then on daily_tests daily_tests_ai; fi
 if holds_daily "$daily_tools"; then on daily_tests daily_tests_tools; fi
 if holds_daily "$daily_others"; then on daily_tests daily_tests_others; fi
 
-# What `jackioh fuzz` runs is each wave's driver above its test module (#6014, #8061): the line
+# What the slice's waves run is each one's driver above its test module (#6014, #8061, #10731): the line
 # of the file's `mod tests` at the start of a line, in the diff's old side (the merge base's file)
 # and in the head's. The optional `pub…` prefix matches `pub(crate) mod tests`, and the line
 # anchor keeps indented inner modules from matching. A file with no such line on either side
@@ -510,6 +513,9 @@ if [ "$fuzz_changed" = true ] && driver_trips "$fuzz"; then
   on fuzz_full
 fi
 if [ "$duos_changed" = true ] && driver_trips "$duos"; then
+  on fuzz_full
+fi
+if [ "$battlegrounds_changed" = true ] && driver_trips "$battlegrounds"; then
   on fuzz_full
 fi
 

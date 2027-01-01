@@ -23,8 +23,7 @@
 #                                             the base's build, and fail when any passes there or fails
 #                                             with a different signature.
 #
-# SEEDS and DUOS_SEEDS come from ci.yml (the job's env), BG_SEEDS the Battlegrounds wave's (empty
-# or 0: the wave is skipped, so callers without it keep their behavior); K is scripts/ci-shards.toml's
+# SEEDS, DUOS_SEEDS and BG_SEEDS come from ci.yml (the job's env); K is scripts/ci-shards.toml's
 # [fuzz] slice.
 # Shard k plays seeds (k-1)*N/K+1 .. k*N/K of each wave, so together the shards play 1..N once,
 # whatever K is, and no count can skip a seed. A seed number deals the same game here as in the daily
@@ -84,7 +83,7 @@ replay_for() {
 play() {
   : "${SEEDS:?SEEDS, the seeds of the plain and handicapped waves (ci.yml)}"
   : "${DUOS_SEEDS:?DUOS_SEEDS, the seeds of the Duos and Jlards waves (ci.yml)}"
-  : "${BG_SEEDS:=}"
+  : "${BG_SEEDS:?BG_SEEDS, the lobbies of the Battlegrounds wave (ci.yml)}"
   case $SEEDS in
     ''|*[!0-9]*|0*)
       echo "::error::fuzz-slice: SEEDS must be a positive integer, got '$SEEDS'" >&2
@@ -98,8 +97,7 @@ play() {
       ;;
   esac
   case $BG_SEEDS in
-    ''|0) ;;
-    *[!0-9]*|0*)
+    ''|*[!0-9]*|0*)
       echo "::error::fuzz-slice: BG_SEEDS must be a positive integer, got '$BG_SEEDS'" >&2
       exit 2
       ;;
@@ -114,13 +112,7 @@ play() {
   for wave in $WAVES; do
     case $wave in
       duos|jlards) n=$DUOS_SEEDS ;;
-      battlegrounds)
-        if [ -z "$BG_SEEDS" ] || [ "$BG_SEEDS" = 0 ]; then
-          echo "battlegrounds wave: no BG_SEEDS, skipped"
-          continue
-        fi
-        n=$BG_SEEDS
-        ;;
+      battlegrounds) n=$BG_SEEDS ;;
       *) n=$SEEDS ;;
     esac
     from=$(((k - 1) * n / total + 1))

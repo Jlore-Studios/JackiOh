@@ -26,7 +26,8 @@
 # 1,498 cards a shard of 6 played 3,895 and 334 in 64 to 84 minutes on some runners and ran past 90
 # twice on a slow one (run 50532960995, #8389); at the slowest pace measured, a shard of 7 is 81 minutes. At
 # 1,650 cards, fifty more would take a shard of 7 past 90 by that pace (#9966): a shard of 8.
-# Each of the 8 also plays 500 Jlards seeds since #10624, a minute and a half at the slowest pace: 79 minutes.
+# Each of the 8 also plays 500 Jlards seeds since #10624, a minute and a half at the slowest pace, and
+# 500 Battlegrounds lobbies since #10731, about one: 80 minutes.
 fuzz = 8
 # `ai gates (k/K)`: `jackioh gate --full --shard k/K`, held together by `gate merge`. 3 to 5 minutes
 # a shard (run 48093893129).
