@@ -128,3 +128,22 @@
   margin: 0;
   font-size: var(--type-lg);
 }
+
+/* Its ✕ (DialogClose) ends the row rather than lying over it. */
+.tavern .language-offer > .dialog__close {
+  position: static;
+  flex: none;
+  width: var(--hit-min);
+  height: var(--hit-min);
+}
+
+/* On a phone the ✕ ends the words' own line, over a Yes as wide as the row (routes/game-banner.css). */
+@media (max-width: 600px) {
+  .tavern section.language-offer > .language-offer__line {
+    flex: 1 1 0;
+  }
+
+  .tavern section.language-offer > .button-primary {
+    order: 1;
+  }
+}
