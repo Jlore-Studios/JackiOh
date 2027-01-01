@@ -14124,6 +14124,7 @@
           }
         ],
         "head": "192034a7d77adb2b6e058409bdb3c393c6922e0b",
+        "interruptions": 0,
         "kind": "revise",
         "model": "opus",
         "provider": "claude-3",
