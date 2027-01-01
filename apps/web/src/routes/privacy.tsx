@@ -56,7 +56,8 @@ export default function PrivacyRoute(): ReactElement {
             You sign in with a Jlore Studios account. It holds your email, your Google or Roblox account if you use
             one to sign in, your handle and name, and that you&rsquo;re old enough. Its own{" "}
             <a href={JLORE_PRIVACY_URL}>privacy policy</a> says how. If you had an account here before, we passed
-            these on to it, but not your password.
+            on your handle and name, your confirmed email or your Roblox account, and that you&rsquo;re old enough,
+            but not your password.
           </p>
           <p>
             Here we keep your handle and name, confirmation that you&rsquo;re {MIN_ACCOUNT_AGE_YEARS} or older, your decks,

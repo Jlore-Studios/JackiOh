@@ -443,7 +443,8 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
       "What we collect",
       "<p>You sign in with a Jlore Studios account. It holds your email, your Google or Roblox account if you " +
         "use one to sign in, your handle and name, and that you&rsquo;re old enough. Its own privacy policy says " +
-        "how. If you had an account here before, we passed these on to it, but not your password.</p>" +
+        "how. If you had an account here before, we passed on your handle and name, your confirmed email or your Roblox account, " +
+        "and that you&rsquo;re old enough, but not your password.</p>" +
         `<p>Here we keep your handle and name, confirmation that you&rsquo;re ${String(MIN_ACCOUNT_AGE_YEARS)} or older, your ` +
         "decks, cards, matches and how you play, your friends, chats and shared replays, and technical info " +
         "like your IP address and browser.</p>" +
