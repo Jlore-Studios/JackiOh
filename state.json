@@ -22698,10 +22698,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-8",
+        "built_by": "claude-6",
         "rejections": [],
         "reviews": [],
-        "sha": "479bd203e54cc78fdfa0fb5cfc50977ac98e23fd",
+        "sha": "5610cffd6c986b37cd6873aa4517dc4a2142e705",
         "tiers": {}
       }
     },
