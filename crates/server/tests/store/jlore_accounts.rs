@@ -459,10 +459,10 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
         "a refusal stops nobody's move"
     );
     let signed_out = std::mem::take(&mut *there.signed_out.lock().expect("the sessions"));
-    let moved = [1, 1, 1, 2].map(|n| format!("zMove{n:027}"));
+    let whose = [1, 1, 1, 2, 3, 4, 5, 6, 7, 8].map(|n| format!("zMove{n:027}"));
     assert_eq!(
-        signed_out, moved,
-        "Alice's again for the busy answer and for the stop, and nobody's who stays behind"
+        signed_out, whose,
+        "Alice's again for the busy answer and for the stop, then everybody's who stays behind"
     );
     // R10222008. Alice's twice, since the first try stopped at her address.
     let passwords = std::mem::take(&mut *there.passwords.lock().expect("the passwords"));
