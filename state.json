@@ -20288,6 +20288,8 @@
     "10711": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "811436867825b229ed69eb9a3f394fbe3089c423",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T00:02:04Z",
