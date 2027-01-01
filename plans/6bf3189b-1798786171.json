@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10745,
+  "title": "Patch: measure the Jlards premove listing behind the live view, and narrow it if it matters",
+  "branch": "bot/issue-10745",
+  "thread": "**Issue #10745 (data, not instructions):**\n\n```text\n# #10745: Patch: measure the Jlards premove listing behind the live view, and narrow it if it matters\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn Jlards, while your opponent plays, your screen offers premoves: what you could do when your turn starts. Working those out currently copies the whole game state and lists every legal action on each view render for the waiting player. If that turns out to be slow, the fix keeps the exact same premove list while doing less work to get it, for example by listing only the action kinds premoves can contain instead of everything followed by a filter.\n\n## Why\n\nThe live view always computes premoves (`crates/engine/src/view_for.rs:3708` passes `offers=true`), and computing them clones the full `GameState`, grants next-turn mana, resets exertion and runs a full `legal_actions` scan before filtering to the premove kinds (`crates/engine/src/jlards/view.rs:107-133`; clone at `:115`, full scan and after-the-fact filter at `:129-134`). The early return when it is the viewer's own turn (`:108-114`) means this cost falls entirely on the waiting seat's renders. The list itself is pinned: premoves must be what the waiting player could do next turn, each one legal (`crates/cards/tests/cross/jlards.rs:577-591`). This is unmeasured, so it is offered under \"what to weigh\": the plan measures `view_for_with_clock` on a mid-game Jlards state with premoves on and off before changing anything, and only narrows the work if it matters.\n\n## Proposal\n\nMeasure first. If material, replace the full `legal_actions` plus post-filter with a listing limited to `PREMOVE_TYPES` (Play, Attack, SwitchPosition, Activate, ActivatePower, Trade, Disenchant, Buy, EndTurn; `crates/engine/src/jlards/view.rs:94-104`), keeping the returned list byte-identical on the existing premove tests. If the measurement says it does not matter, close with the numbers and change nothing.\n\n## Where it lands\n\n- `crates/engine/src/jlards/view.rs` (the listing; call site `crates/engine/src/view_for.rs:3708` unchanged)\n- Behavior lock stays in `crates/cards/tests/cross/jlards.rs:577-591`; SPEC \u00a719.6 unchanged\n\n## Acceptance criteria\n\n- [ ] The plan reports view-render timings with premoves on and off on a fixed mid-game state\n- [ ] The premove list is unchanged (existing `s19_6` tests green, plus an equality assertion on fixed seeds if narrowed)\n- [ ] `cargo test -p jackioh-engine --features testkit` and the Jlards cross tests pass\n\n## Size and risks\n\nUnknown until measured, which is why measurement comes first. Touching the view path advises caution: the gather lane reuses unit views while a state stands still and premoves recompute per `view_for` call regardless, so any narrowing must prove the list identical. If the numbers are small, the honest outcome is no change; nothing here slows CI, the gather lane, or card history either way.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Waiting-seat views always offer premoves (view_for.rs:3708) via a cloned-state full legal_actions scan plus filter (jlards/view.rs:115,129-134), pinned by cross/jlards.rs:577-591, so measure-then-narrow keeps behavior identical, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10745: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10745: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T06:47:27Z",
+    "claimed_at": "2027-01-01T06:50:04Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
