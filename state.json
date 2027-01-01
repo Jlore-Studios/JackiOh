@@ -25556,6 +25556,7 @@
       "review_notes": "",
       "run_id": "53189632150",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 2010,
       "started_at": "2027-01-01T19:42:26Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76133,9 +76134,33 @@
         "title": "Patch: a bot-pool refresh that keeps failing raises an alert",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "5e2cc32f630bf7f3520f1dcc27ad29184f12e3b9",
+        "issue": 10814,
+        "merged_at": "2027-01-01T20:14:23Z",
+        "n": 2010,
+        "pr": 10827,
+        "queued_at": "2027-01-01T20:14:23Z",
+        "sha": "9082fdba80c57892348009ff5a4a3fbeb124e052",
+        "status": "queued",
+        "title": "Patch: one workshop Back button behind the deck, trio and import heads",
+        "tries": 0
       }
     ],
-    "count": 2009
+    "count": 2010
   },
   "statistics": {
     "at": "2027-01-01T20:07:23Z"
