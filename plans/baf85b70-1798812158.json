@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10771,
+  "title": "Patch: the Daily boards' your-move tab titles read through the shared title hook",
+  "branch": "bot/issue-10771",
+  "thread": "**Issue #10771 (data, not instructions):**\n\n```text\n# #10771: Patch: the Daily boards' your-move tab titles read through the shared title hook\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a Daily (async) game is waiting on your move, the browser tab says so: the game board reads \u201cYour move \u00b7 JackiOh\u201d and the Daily list reads \u201cYour move (3) \u00b7 JackiOh\u201d. The live 1v1, Duos and Battlegrounds boards already set their equivalent \u201cYour turn\u201d title through one shared hook, but the two Daily screens each run their own handwritten copy of that logic. This moves both Daily spots onto the shared hook, so the next fix to tab titles lands in one place. Nothing a player sees changes: the words, and when they appear, stay exactly as they are.\n\n## Why\n\n- `apps/web/src/net/yourMoveTitle.ts:9` is the one hook behind the live boards' titles, used by the 1v1 (`apps/web/src/routes/match.tsx:387`), Duos (`apps/web/src/duos/DurosRoute.tsx:281`) and Battlegrounds (`apps/web/src/battlegrounds/BattlegroundsRoute.tsx:195`) boards.\n- The only remaining hand-rolled your-move titles are the Daily board's inline effect (`apps/web/src/daily/DailyBoard.tsx:216-225`, \u201cYour move \u00b7 JackiOh\u201d, `apps/web/src/daily/DailyBoard.tsx:22`) and the Daily list's `useDailyTitle` (`apps/web/src/daily/DailyRoute.tsx:240-251`, `yourMoveTitle(count)` from `apps/web/src/daily/order.ts:94-97`). A grep for `registerTitleOverride` outside `net/head.ts` leaves exactly these two plus the Almanac card-title and shell page-title overrides, which are different titles, not move titles.\n- `apps/web/src/net/head.ts:160-164` already documents all four (\u201cYour turn\u201d, \u201cYour move (n)\u201d, \u201cYour move\u201d) as one concept, and earlier passes unified the 1v1/Duos hook and the Battlegrounds tab; the two Daily spots are every case left.\n- Constraints to preserve are written down: the hook re-registers its override after a language switch (`yourMoveTitle.ts:18-19`, #6765), and the Daily board's bell hidden-tab count deliberately leaves this title alone (`DailyBoard.tsx:212-214`, R4039001). Title tests exist for the board (`apps/web/src/daily/DailyBoard.test.tsx:1320-1431`, including a Chinese-locale case) and the live boards (`apps/web/src/routes/match.test.tsx:899-965`).\n\n## Proposal\n\n- Generalize `useYourMoveTitle` in `apps/web/src/net/yourMoveTitle.ts` to take the words it writes (defaulting to today's \u201cYour turn\u201d), keeping the `registerTitleOverride` behavior and the language-switch handling untouched.\n- Call it from `DailyBoard.tsx` (with \u201cYour move\u201d) and from `DailyRoute.tsx`'s `useDailyTitle` (with `yourMoveTitle(waiting)`), deleting both inline effects. Keep every word, test id and the R4039001 bell behavior as-is.\n\n## Where it lands\n\n- `apps/web/src/net/yourMoveTitle.ts` (hook, generalized words parameter)\n- `apps/web/src/daily/DailyBoard.tsx` (inline effect replaced by the hook)\n- `apps/web/src/daily/DailyRoute.tsx` (`useDailyTitle` replaced by the hook)\n- No SPEC section: tab chrome, not game rules; no wording or timing changes.\n\n## Acceptance criteria\n\n- [ ] No direct `registerTitleOverride`/`documentTitleFor` move-title logic remains in `apps/web/src/daily/`; both screens read through `useYourMoveTitle`.\n- [ ] `DailyBoard.test.tsx` #6480 cases (move/non-move/over, Chinese locale) and the match/Duos/Battlegrounds title tests pass unchanged.\n- [ ] Tab titles in every covered state read byte-identical to today, and a language switch mid-wait keeps the override.\n\n## Size and risks\n\nSmall: three files plus tests, no new dependencies. No performance cost (the effect still runs only when the waiting state or locale changes) and no speed-already-won area is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed the shared hook drives the live titles (match.tsx:387) while DailyBoard.tsx:216-225 and DailyRoute.tsx:240-251 still hand-roll theirs, so unifying the last move-titles keeps words and R4039001 behavior unchanged, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10771: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T14:00:12Z",
+    "claimed_at": "2027-01-01T14:03:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
