@@ -20111,6 +20111,13 @@
     "10707": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T02:42:44Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "no hard line holds: an edge-only Worker routing change in apps/edge plus tests, docs and one ruling, about 10 files, with no engine, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
