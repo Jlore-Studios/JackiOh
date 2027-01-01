@@ -1,7 +1,8 @@
 //! `cargo jackioh battlegrounds fuzz --seeds N [--from M] [--seed X] [--units IDS] [--heroes IDS]`
 //! `[--augments IDS] [--backrow IDS] [--spells IDS]`: lobbies of bots mixed with forged shop actions,
 //! holding every applied step to the log's fold (R9249000), the pool's wholeness (R9249001), singly
-//! awarded places (§18.9) and rival-view secrecy (R9249009), and every refusal to the mode's known
+//! awarded places (§18.9), rival-view secrecy (R9249009) and every seat to its caps (§§18.1–18.4),
+//! and every refusal to the mode's known
 //! wording. A fight the engine refused and an offer of the wrong augments are faults too, as in
 //! `battlegrounds sim`. A lobby not over at its step bound is a fault. A failure prints a
 //! `reproduce:` line that replays its lobby, and any exits 1. The forcing flags deal or pick the named
@@ -31,7 +32,10 @@ use jackioh_run::battlegrounds::{
     BgState, BgStep, BgView, bg_bot_leaning_step, bg_content, bg_create, bg_fold, bg_pool_fault, bg_step,
     bg_view,
 };
-use jackioh_run::config::{BG_ACTIONS_MAX, BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_RIVAL_RESULTS};
+use jackioh_run::config::{
+    BG_ACTIONS_MAX, BG_BACKROW_SLOTS, BG_BACKROW_UNITS, BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX,
+    BG_LANES, BG_RIVAL_RESULTS,
+};
 use rayon::prelude::*;
 
 /// Driver steps of one unforced lobby at most: past it a lobby still short of over faults. A forced lobby
@@ -824,8 +828,8 @@ fn act(seat: usize, action: BgAction) -> BgStep {
     BgStep::Act { seat, action }
 }
 
-/// The pool whole, no fight refused, every open augment offer right, every place awarded once, and one
-/// rival view leaking nothing, after step `at`.
+/// The pool whole, no fight refused, every open augment offer right, every place awarded once, one
+/// rival view leaking nothing, and every seat inside its caps, after step `at`.
 fn check_after(state: &BgState, content: &BgContent, view: Viewer, at: usize) -> Result<(), String> {
     if let Some(fault) = bg_pool_fault(state, content) {
         return Err(format!("step {at}: the pool is not whole: {fault}"));
@@ -841,6 +845,7 @@ fn check_after(state: &BgState, content: &BgContent, view: Viewer, at: usize) ->
     }
     check_places(state, at)?;
     check_view(state, content, view, at)?;
+    check_caps(state, content, at)?;
     Ok(())
 }
 
@@ -906,6 +911,81 @@ fn check_view(state: &BgState, content: &BgContent, view: Viewer, at: usize) -> 
     }
     if shown.get("pool").is_some_and(|held| !held.is_null()) {
         return Err(format!("step {at}: a view holds the pool"));
+    }
+    Ok(())
+}
+
+/// Every seat inside what the shop, the round and the board allow, after step `at` (SPEC §§18.1–18.4):
+/// a hand holds at most `BG_HAND_MAX`, gold never drops below empty (a seat dealt ten that sells holds
+/// eleven, so the round-start maximum is no upper bound here), a board holds at most `BG_LANES` zones,
+/// a backrow holds no card past its tier's open slots and at most `BG_BACKROW_UNITS` Units (R9948000
+/// scopes that cap to Units), a shop takes at most `BG_ACTIONS_MAX` actions, and results hold at most
+/// one combat per round played. Beside the pool's wholeness (R9249001), the places and the rival view
+/// (R9249009): `check_after` runs it last, so a lobby that breaks both still reports the pool.
+fn check_caps(state: &BgState, content: &BgContent, at: usize) -> Result<(), String> {
+    for (seat, own) in state.seats.iter().enumerate() {
+        if own.hand.len() > BG_HAND_MAX {
+            return Err(format!(
+                "step {at}: seat {seat} holds {} cards past its hand of {BG_HAND_MAX}",
+                own.hand.len()
+            ));
+        }
+        if own.gold < 0 {
+            return Err(format!(
+                "step {at}: seat {seat} holds {} gold below empty",
+                own.gold
+            ));
+        }
+        if own.board.len() > BG_LANES {
+            return Err(format!(
+                "step {at}: seat {seat} holds {} lanes past its {BG_LANES} lanes",
+                own.board.len()
+            ));
+        }
+        let open = usize::try_from(own.tier)
+            .ok()
+            .and_then(|tier| tier.checked_sub(1))
+            .and_then(|tier| BG_BACKROW_SLOTS.get(tier))
+            .copied();
+        let Some(open) = open else {
+            return Err(format!("step {at}: seat {seat} sits at tier {}", own.tier));
+        };
+        if own
+            .backrow
+            .iter()
+            .enumerate()
+            .skip(open)
+            .any(|(_, slot)| slot.is_some())
+        {
+            return Err(format!(
+                "step {at}: seat {seat} holds a card past its {open} open backrow slots"
+            ));
+        }
+        let units = own
+            .backrow
+            .iter()
+            .take(open)
+            .flatten()
+            .filter(|card| content.units.contains_key(&card.id))
+            .count();
+        if units > BG_BACKROW_UNITS {
+            return Err(format!(
+                "step {at}: seat {seat} holds {units} Units past its backrow of {BG_BACKROW_UNITS}"
+            ));
+        }
+        if own.counts.actions > BG_ACTIONS_MAX {
+            return Err(format!(
+                "step {at}: seat {seat} took {} actions past its {BG_ACTIONS_MAX}",
+                own.counts.actions
+            ));
+        }
+        let rounds = state.round.max(0) as usize;
+        if own.results.len() > rounds {
+            return Err(format!(
+                "step {at}: seat {seat} holds {} results past its {rounds} rounds",
+                own.results.len()
+            ));
+        }
     }
     Ok(())
 }
@@ -979,6 +1059,7 @@ const KNOWN_FORMS: &[fn(&str) -> bool] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+    use jackioh_run::battlegrounds::BgCard;
 
     /// Lobbies the pull request's run plays: dozens of seeds, under a minute.
     const PR_SEEDS: u32 = 24;
@@ -1321,6 +1402,153 @@ mod tests {
             wave(&seed, from, 1, stuck).1,
             faults,
             "the line replays the fault"
+        );
+    }
+
+    /// A card outside the pool (SPEC §18.2): a tavern spell or a backrow card, holding no copies
+    /// out of it, so a planted over-cap hand or backrow still folds whole and faults as a cap.
+    fn off_pool(content: &BgContent) -> BgCard {
+        let id = content
+            .spells
+            .keys()
+            .chain(content.backrow.keys())
+            .next()
+            .expect("a spell or a backrow card")
+            .clone();
+        BgCard {
+            id,
+            uid: UNKNOWN_UID,
+            ..BgCard::default()
+        }
+    }
+
+    #[test]
+    fn fuzz_a_hand_past_its_cap_prints_its_reproduce_line() {
+        planted(
+            |state, content, entry| {
+                if !is_planted(state, entry) {
+                    return bg_step(state, content, entry);
+                }
+                let mut after = bg_step(state, content, entry).unwrap_or_else(|_| state.clone());
+                let card = off_pool(content);
+                while after.seats[0].hand.len() <= BG_HAND_MAX {
+                    let uid = UNKNOWN_UID + after.seats[0].hand.len() as u32;
+                    after.seats[0].hand.push(BgCard { uid, ..card.clone() });
+                }
+                Ok(after)
+            },
+            "past its hand of",
+        );
+    }
+
+    #[test]
+    fn fuzz_negative_gold_prints_its_reproduce_line() {
+        planted(
+            |state, content, entry| {
+                if !is_planted(state, entry) {
+                    return bg_step(state, content, entry);
+                }
+                let mut after = bg_step(state, content, entry).unwrap_or_else(|_| state.clone());
+                after.seats[0].gold = -1;
+                Ok(after)
+            },
+            "gold below empty",
+        );
+    }
+
+    #[test]
+    fn fuzz_a_board_past_its_lanes_prints_its_reproduce_line() {
+        planted(
+            |state, content, entry| {
+                if !is_planted(state, entry) {
+                    return bg_step(state, content, entry);
+                }
+                let mut after = bg_step(state, content, entry).unwrap_or_else(|_| state.clone());
+                after.seats[0].board.push(None);
+                Ok(after)
+            },
+            "lanes past its",
+        );
+    }
+
+    #[test]
+    fn fuzz_a_backrow_past_its_slots_prints_its_reproduce_line() {
+        planted(
+            |state, content, entry| {
+                if !is_planted(state, entry) {
+                    return bg_step(state, content, entry);
+                }
+                let mut after = bg_step(state, content, entry).unwrap_or_else(|_| state.clone());
+                let open = BG_BACKROW_SLOTS[after.seats[0].tier as usize - 1];
+                let card = off_pool(content);
+                while after.seats[0].backrow.len() <= open {
+                    after.seats[0].backrow.push(None);
+                }
+                after.seats[0].backrow[open] = Some(card);
+                Ok(after)
+            },
+            "open backrow slots",
+        );
+    }
+
+    #[test]
+    fn fuzz_a_backrow_past_its_units_prints_its_reproduce_line() {
+        planted(
+            |state, content, entry| {
+                if !is_planted(state, entry) {
+                    return bg_step(state, content, entry);
+                }
+                let mut after = bg_step(state, content, entry).unwrap_or_else(|_| state.clone());
+                after.seats[0].tier = BG_BACKROW_SLOTS.len() as i32;
+                let id = content.units.keys().next().expect("a unit").clone();
+                for (slot, held) in after.seats[0]
+                    .backrow
+                    .iter_mut()
+                    .enumerate()
+                    .take(BG_BACKROW_UNITS + 1)
+                {
+                    let uid = UNKNOWN_UID + slot as u32;
+                    *held = Some(BgCard {
+                        id: id.clone(),
+                        uid,
+                        ..BgCard::default()
+                    });
+                }
+                Ok(after)
+            },
+            "Units past its backrow",
+        );
+    }
+
+    #[test]
+    fn fuzz_actions_past_their_cap_prints_its_reproduce_line() {
+        planted(
+            |state, content, entry| {
+                if !is_planted(state, entry) {
+                    return bg_step(state, content, entry);
+                }
+                let mut after = bg_step(state, content, entry).unwrap_or_else(|_| state.clone());
+                after.seats[0].counts.actions = BG_ACTIONS_MAX + 1;
+                Ok(after)
+            },
+            "actions past its",
+        );
+    }
+
+    #[test]
+    fn fuzz_results_past_the_rounds_print_its_reproduce_line() {
+        planted(
+            |state, content, entry| {
+                if !is_planted(state, entry) {
+                    return bg_step(state, content, entry);
+                }
+                let mut after = bg_step(state, content, entry).unwrap_or_else(|_| state.clone());
+                while after.seats[0].results.len() <= after.round.max(0) as usize {
+                    after.seats[0].results.push(Default::default());
+                }
+                Ok(after)
+            },
+            "results past its",
         );
     }
 
