@@ -1,0 +1,65 @@
+{
+  "action": "build",
+  "number": 10852,
+  "title": "Patch: one shared face behind the Battlegrounds card copies",
+  "branch": "bot/issue-10852",
+  "thread": "**Issue #10852 (data, not instructions):**\n\n```text\n# #10852: Patch: one shared face behind the Battlegrounds card copies\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nNothing a player sees changes. The three places that pick which face a Battlegrounds card draws (its back, its table portrait, or its whole card) share one small component instead of repeating the same choice, so the next change to that choice lands once.\n\n## Why\nThe same ternary sits in three places: `apps/web/src/battlegrounds/BgCard.tsx:105` (the card), `:150` (its drag ghost) and `apps/web/src/battlegrounds/WatchedShop.tsx:55` (a watched rival card). `ShopScreen.tsx:37` already funnels its ghost through `HeldCard`, so two of the three copies share by accident of reuse rather than by one component. Card backs stay pinned by `apps/web/src/battlegrounds/wear.test.tsx`.\n\n## Proposal\nAdd one face-picker component (face/card/table/sold/back in, face out) beside `BgCard` and use it in all three spots; no visual, prop or behavior change.\n\n## Where it lands\n`apps/web/src/battlegrounds/BgCard.tsx`, `apps/web/src/battlegrounds/WatchedShop.tsx`, one new small component file. SPEC \u00a718 covers the screens; presentation-only under CLAUDE.md rule 7.\n\n## Acceptance criteria\n- [ ] No ternary choosing CardBack/TableFace/CardFace remains in `BgCard.tsx` or `WatchedShop.tsx` outside the shared component.\n- [ ] Existing `BgCard`, watched-shop and wear suites pass unchanged.\n\n## Size and risks\nSmall: three copies into one, same rendered elements, so no runtime or CI cost; deliberately leaves `TableFace` internals and badge stacking (open #10830) alone.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: The same face-or-back ternary sits in BgCard.tsx:105, BgCard.tsx:150 and WatchedShop.tsx:55 while ShopScreen.tsx:36 already reuses HeldCard, so one shared face-picker removes the triplication with no visual change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10852: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10852: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T22:54:51Z",
+    "claimed_at": "2027-01-01T22:57:56Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
