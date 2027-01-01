@@ -76,10 +76,15 @@ const handCards = (): string[] => [...document.querySelectorAll(".hand-you [data
 
 type Seat = { session: HotseatSession; sent: ActionBody[]; emit: ReturnType<typeof vi.fn>; theirs: (body?: ActionBody) => void };
 
-/** p1's seat of a real game, on p2's turn; `replay` for a watcher's board. */
-function seated(replay = false): Seat {
+/** The engine's own state, as far as a test edits it. */
+type Card = { id: string; defId: string; zone: unknown };
+type State = { players: Record<"p1" | "p2", { hand: Card[]; backrow: (Card | null)[]; mana: { current: number } }> };
+
+/** p1's seat of a real game, on p2's turn; `replay` for a watcher's board, `edit` to set the table first. */
+function seated(replay = false, edit?: (state: State) => void): Seat {
   const session = sessionAt(port, { seed: "42", turn: 9 });
   session.dispatch({ type: "endTurn" });
+  edit?.(session.state() as unknown as State);
   const sent: ActionBody[] = [];
   const emit = vi.fn();
   function Table(): ReactElement {
@@ -180,6 +185,47 @@ describe("JJ9 a turn queued on the opponent's", () => {
     seated(true);
     expect(strip()).toBeNull();
     press(jlardsTestid.pile(COPPER));
+    expect(strip()).toBeNull();
+  });
+});
+
+describe("R10370006 a move queued at an enemy's face-down card", () => {
+  const JAMMED = "core-036";
+  const TRAP = "core-096";
+  const BACK = testid.zone("opponent", "backrow", 2);
+
+  it("R10370006 lights its back, queues on a click there, shows nothing of it, and runs as the turn starts", () => {
+    let jammed = "";
+    let trap = "";
+    const { session, sent, theirs } = seated(false, ({ players: { p1, p2 } }) => {
+      const spell = p1.hand[0];
+      const set = p2.hand.pop();
+      const other = p2.hand.pop();
+      if (spell === undefined || set === undefined || other === undefined) throw new Error("premise: a card in hand, and two in the enemy's");
+      Object.assign(spell, { defId: JAMMED });
+      p2.backrow[1] = Object.assign(set, { defId: TRAP, zone: { z: "field", player: "p2", row: "backrow", lane: 2 } });
+      // A second one, or the only target there is would be taken with no click on it.
+      p2.backrow[3] = Object.assign(other, { defId: TRAP, zone: { z: "field", player: "p2", row: "backrow", lane: 4 } });
+      p1.mana.current = 5;
+      jammed = spell.id;
+      trap = set.id;
+    });
+    const html = (): string => document.body.innerHTML;
+    expect(html(), "nothing names the Trap").not.toContain(TRAP);
+
+    press(testid.handCard(jammed));
+    expect(at(BACK)).toHaveAttribute("data-legal", "true");
+    expect(strip(), "a target is asked for first").toHaveAttribute("data-count", "0");
+    press(BACK);
+    expect(strip()).toHaveAttribute("data-state", "queuing");
+    expect(strip()).toHaveAttribute("data-count", "1");
+    expect(at(jlardsTestid.premove(1))).toHaveTextContent("Play Magic Jammed");
+    expect(html()).not.toContain(TRAP);
+    expect(sent).toEqual([]);
+
+    theirs();
+    expect(sent).toEqual([expect.objectContaining({ type: "play", instanceId: jammed, targets: [{ pick: "instance", instanceId: trap }] })]);
+    expect((session.state() as unknown as State).players.p2.backrow[1], "the Trap is destroyed").toBeNull();
     expect(strip()).toBeNull();
   });
 });

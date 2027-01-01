@@ -2814,6 +2814,7 @@ sentences:
   "Both players have the same Valor.": "Ambos jugadores tienen el mismo Valor."
   "Your opponent has the most Valor.": "Tu oponente tiene más Valor que tú."
   "{seat} bought {card}": "{seat}: {card} comprada"
+  "{seat} took {value} {card}": "{seat}: tomó {value} {card}"
   "The {card} pile is locked through turn {turn}": "La pila de {card} está bloqueada hasta el final del turno {turn}"
   "{whose} Valor is {value}": "Valor {whose}: {value}"
   "{whose} Prophet is {value}": "Profecía {whose}: {value}"

@@ -15,6 +15,7 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::JLARDS_ACTIONS_PER_SECOND;
 use jackioh_server::db::store::{MatchRow, NewBot, QueueMode};
 use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
+use jackioh_server::jlards::E2E_JLARDS_PATH;
 use jackioh_server::ranked::ladder::Ladder;
 
 use crate::support::deps::{TestAppOptions, add_user, call, env_with, test_app_with};
@@ -136,6 +137,57 @@ async fn r10375003_no_door_takes_the_mode_while_it_is_closed() {
     // Its ladder reads as one the server does not know, which is Constructed (R2778000).
     assert_eq!(get(&app, &a, "/api/ranked?ladder=jlards").await["ladder"], "constructed");
     assert_eq!(get(&app, &a, "/api/leaderboard?ladder=jlards").await["ladder"], "constructed");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10380000_only_an_end_to_end_server_opens_and_closes_the_mode() {
+    for (switch, open) in [("on", true), ("off", false)] {
+        let app = app(switch).await;
+        let (_, _, nothing) = call(&app, "POST", "/api/jlards/nothing", None, json!({})).await;
+        let (status, _, body) = call(&app, "POST", E2E_JLARDS_PATH, None, json!({ "open": !open })).await;
+        assert_eq!((status, &body), (404, &nothing), "JLARDS={switch}: no end-to-end server");
+        let (who, _) = two(&app).await;
+        assert_eq!(get(&app, &who, "/api/auth/me").await["jlardsOpen"], json!(open), "JLARDS alone says");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10380000_a_closed_end_to_end_server_knows_no_jlards() {
+    let app =
+        test_app_with(TestAppOptions { e2e: true, skip_fixtures: true, ..TestAppOptions::default() }).await;
+    let (who, _) = two(&app).await;
+    let tell = async |body: Value| call(&app, "POST", E2E_JLARDS_PATH, None, body).await;
+    let constants = async || call(&app, "GET", CONSTANTS, None, Value::Null).await.0;
+    assert_eq!(
+        (get(&app, &who, "/api/auth/me").await["jlardsOpen"].clone(), constants().await),
+        (json!(true), 200)
+    );
+    for bad in [json!({}), json!({ "open": "no" }), json!({ "open": 0 })] {
+        assert_eq!(tell(bad.clone()).await.0, 400, "{bad}");
+    }
+    assert_eq!(constants().await, 200, "a refused body changes nothing");
+
+    let (status, _, body) = tell(json!({ "open": false })).await;
+    assert_eq!((status, body), (200, json!({ "open": false })));
+    assert_eq!(
+        (get(&app, &who, "/api/auth/me").await["jlardsOpen"].clone(), constants().await),
+        (json!(false), 404)
+    );
+    let refused = post(&app, &who, "/api/queue", json!({ "mode": "jlards" })).await;
+    assert_eq!(refused.0, 400, "{refused:?}");
+    assert_eq!(
+        refused,
+        post(&app, &who, "/api/queue", json!({ "mode": "jlord" })).await,
+        "a mode it never had"
+    );
+
+    assert_eq!(tell(json!({ "open": true })).await.0, 200);
+    assert_eq!(
+        (get(&app, &who, "/api/auth/me").await["jlardsOpen"].clone(), constants().await),
+        (json!(true), 200)
+    );
+    let (status, body) = post(&app, &who, "/api/queue", json!({ "mode": "jlards" })).await;
+    assert_eq!(status, 200, "{body}");
 }
 
 /// What a deploy that closes the mode finds: a ticket, a room, a lobby and a finished game of it.
