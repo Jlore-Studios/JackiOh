@@ -24913,24 +24913,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-4",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "53179839425",
-            "tier": "strong"
-          }
-        ],
-        "sha": "485c302ca447332baa85ad304dff7eb6fa7d9d8a",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "0a679361652423d591efabcaac0fbc2cddd72f8e",
+        "tiers": {}
       }
     },
     "10819": {
