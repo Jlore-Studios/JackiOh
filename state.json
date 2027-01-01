@@ -22646,6 +22646,13 @@
     "10771": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T14:31:49Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: UI-only refactor of 3 web files plus one test file, no engine rules, AI, cross-crate design, migration, or ~40-file scope"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
