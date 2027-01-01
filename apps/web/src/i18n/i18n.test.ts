@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { createElement } from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import ts from "typescript";
 
 import { CATALOG } from "@jackioh/cards";
@@ -1196,6 +1196,13 @@ describe("R711000 internationalisation and reader language", () => {
         "Sihir berikutnya mendapatkan Gema +1",
         "Jumlah kali (2)",
       ],
+      ja: [
+        "すべての敵に2ダメージを与える。自分のヒーローは装甲を2得る",
+        "断末魔：ランダムな本2冊を手札に加える。",
+        "手札とデッキのすべてのカードを2回強化する",
+        "次の呪文は残響+1を得る",
+        "回数 (2)",
+      ],
       ko: [
         "모든 적에게 피해 2 주기. 내 영웅이 방어도 2 얻기",
         "죽음의 메아리: 무작위 책 2장을 내 손패에 넣습니다.",
@@ -2121,9 +2128,14 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ko", "th", "vi", "tr", "fr"]);
-    expect(HIDDEN).toEqual(["ja"]);
-    for (const tag of HIDDEN) {
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ja", "ko", "th", "vi", "tr", "fr"]);
+    expect(HIDDEN).toEqual([]);
+    // Every language is on, so the last two stand in for the next unfinished one: each is taken off the list, then put back.
+    const shown = SHOWN_LOCALES as Locale[];
+    const all = [...shown];
+    onTestFinished(() => void shown.splice(0, shown.length, ...all));
+    for (const tag of ["ja", "vi"] as const) {
+      shown.splice(0, shown.length, ...all.filter((other) => other !== tag));
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
       expect(bestLocale([tag]), tag).toBe("en");
@@ -2199,6 +2211,25 @@ describe("R9596000 a language that is not finished", () => {
     expect(getLocale()).toBe("en");
     await expect(setLocale("id")).resolves.toBe("id");
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Pengaturan", "id"]);
+  });
+
+  it("R9596000 a Japanese browser opens in Japanese, and a reader of another picks it", async () => {
+    for (const tag of ["ja", "ja-JP"]) {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(getLocale(), tag).toBe("ja");
+      expect(document.documentElement.lang, tag).toBe("ja");
+      expect([t("Settings"), t("{count} cards", { count: 1 }), t("{count} cards", { count: 3 })], tag).toEqual(["設定", "1枚", "3枚"]);
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+    }
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("ja")).resolves.toBe("ja");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["設定", "ja"]);
   });
 
   it("R9596000 a Traditional Chinese browser opens in Traditional, and a reader of another picks it", async () => {
@@ -2332,7 +2363,7 @@ describe("R9596000 a language that is not finished", () => {
     // card of the same English word apart (language-data.test.ts says why Traditional Chinese does). Its "Copper" is a border
     // and its "Silver" and "Gold" are ranks, where the cards of those names are coins.
     // Turkish writes the Undo button, the "Clockwork" card back and the "Second Wind" statistic in a sentence's small letters.
-    const homonyms = new Set(["es Burn", "th Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "th Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
+    const homonyms = new Set(["es Burn", "th Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "th Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ja Copper", "ja Silver", "ja Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;
@@ -2391,6 +2422,10 @@ describe("R9596000 a language that is not finished", () => {
       右の家: "正しい家",
       虚栄カード: "Vaingloriousカード",
       立っている間: "カウンターが残っている間",
+      スモーク: "煙",
+      偉大なるクリップ理論: "大クリップ理論",
+      BUSTEDカード: "壊れカード",
+      市場は空: "マーケットプレイスは空",
     };
     const files = [join(SRC, "i18n/ja.json"), join(SRC, "../../../crates/cards/languages/ja.json")];
     const wrong = files.flatMap((file) => {
