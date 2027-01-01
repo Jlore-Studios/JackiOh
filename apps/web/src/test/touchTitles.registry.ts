@@ -186,6 +186,7 @@ export const COMPONENT_TITLES: readonly { tag: string; where: string; forwards?:
   { tag: "Panel", where: "the Battlegrounds door's printed panel heading" },
   { tag: "Part", where: "the printed h2 heading of a part of How to play Battlegrounds" },
   { tag: "PassiveList", where: "the dungeon run panel's printed h3 heading" },
+  { tag: "PickDialog", where: "the Battlegrounds picks' dialog h2 heading (passed to Dialog's printed title)" },
   { tag: "PickerTitle", where: "the picker's printed heading" },
   { tag: "Section", where: "the printed section heading (the patch notes', the collection's and the dev tools' own)" },
   { tag: "ListButton", where: "the shop's list buttons print it, and it heads the list each opens" },

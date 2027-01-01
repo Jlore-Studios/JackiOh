@@ -101,6 +101,8 @@
   "Choose a friend": "친구 선택",
   "Bring": "준비물",
   "Wait": "대기",
+  "{count} players, and no rating at stake.": "플레이어 {count}명. 레이팅은 그대로예요.",
+  "Ranked games and the leaderboard need an account.": "등급전과 순위표에는 계정이 필요해요.",
   "{count} players. A better place earns more rating.": "플레이어 {count}명. 순위가 높을수록 레이팅을 더 얻어요.",
   "Spawn any card. Not counted.": "어떤 카드든 불러낼 수 있어요. 기록에는 남지 않아요.",
   "Unrated, and each has one answer.": "레이팅에 반영되지 않고, 문제마다 정답은 하나예요.",

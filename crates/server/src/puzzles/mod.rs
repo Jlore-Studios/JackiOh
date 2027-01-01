@@ -197,7 +197,7 @@ pub struct TierCounts {
 }
 
 impl TierCounts {
-    fn of(&mut self, tier: Tier) -> Option<&mut i64> {
+    pub(crate) fn of(&mut self, tier: Tier) -> Option<&mut i64> {
         match tier {
             Tier::Easy => Some(&mut self.easy),
             Tier::Medium => Some(&mut self.medium),
@@ -319,9 +319,9 @@ impl PickQuery {
     }
 }
 
-/// The puzzles' memory: the flag, the judge's permits, the limiters, the serves this server remembers, the
-/// puzzles it has checked, the tiers an account is running out of, the requests lately answered and the Daily
-/// puzzles it is making.
+/// The puzzles' memory: the flag, the judge's permits, the limiters, the serves this server remembers and the
+/// puzzles it has checked, which Battlegrounds' puzzles share (R9973003); and the tiers an account is running
+/// out of, the requests lately answered and the Daily puzzles it is making.
 pub struct PuzzleState {
     open: AtomicBool,
     /// What `puzzles.pool` makes puzzles with (R8356003).
@@ -337,8 +337,7 @@ pub struct PuzzleState {
     served: Mutex<IndexMap<(String, String), i64>>,
     /// R9315000: the stored puzzles that passed the serve check, by `checked_key`, and the hash each reached.
     checked: Mutex<IndexMap<[u8; 32], String>>,
-    /// R9411000: the tiers marked for the pool's next pass, in `pool::POOL_TIERS`' order.
-    wanted: [AtomicBool; pool::POOL_TIERS.len()],
+    pub(crate) wanted: pool::Wanted,
     pub daily: daily::DailyMaker,
     /// R8359003: the players waiting for a rated Rush battle.
     pub battle_queue: battles::BattleQueue,
@@ -386,7 +385,7 @@ impl PuzzleState {
             rush_submits: create_rate_limiter(RUSH_SUBMITS_PER_HOUR, MS_PER_HOUR),
             served: Mutex::new(IndexMap::new()),
             checked: Mutex::new(IndexMap::new()),
-            wanted: Default::default(),
+            wanted: pool::Wanted::default(),
             daily: daily::DailyMaker::new(),
             battle_queue: battles::BattleQueue::default(),
             boards: boards::KeptBoards::default(),
@@ -424,26 +423,8 @@ impl PuzzleState {
         self.open.store(open, Ordering::Relaxed);
     }
 
-    fn wanted_mark(&self, tier: Tier) -> Option<&AtomicBool> {
-        let at = pool::POOL_TIERS.iter().position(|pooled| *pooled == tier)?;
-        self.wanted.get(at)
-    }
-
-    /// R9411000: marks `tier` for the pool's next pass, an account having few of its puzzles left.
-    fn want_tier(&self, tier: Tier) {
-        if let Some(mark) = self.wanted_mark(tier) {
-            mark.store(true, Ordering::Relaxed);
-        }
-    }
-
-    /// R9411000: whether `tier` was marked, the mark cleared.
-    fn take_wanted(&self, tier: Tier) -> bool {
-        self.wanted_mark(tier)
-            .is_some_and(|mark| mark.swap(false, Ordering::Relaxed))
-    }
-
     /// R8356001: the first serve is the one remembered, so asking again never restarts the clock.
-    fn note_served(&self, profile: &str, puzzle: &str, at: i64) {
+    pub(crate) fn note_served(&self, profile: &str, puzzle: &str, at: i64) {
         let mut served = lock(&self.served);
         served
             .entry((profile.to_string(), puzzle.to_string()))
@@ -453,14 +434,14 @@ impl PuzzleState {
         }
     }
 
-    fn served_at(&self, profile: &str, puzzle: &str) -> Option<i64> {
+    pub(crate) fn served_at(&self, profile: &str, puzzle: &str) -> Option<i64> {
         lock(&self.served)
             .get(&(profile.to_string(), puzzle.to_string()))
             .copied()
     }
 
     /// R9315000: remembers a pass, the oldest dropped past `PUZZLE_CHECKED_MEMORY_MAX`.
-    fn note_checked(&self, key: [u8; 32], final_hash: &str) {
+    pub(crate) fn note_checked(&self, key: [u8; 32], final_hash: &str) {
         let mut checked = lock(&self.checked);
         checked.insert(key, final_hash.to_string());
         while checked.len() > PUZZLE_CHECKED_MEMORY_MAX {
@@ -469,7 +450,7 @@ impl PuzzleState {
     }
 
     /// R9315000: the hash the serve check reached on the puzzle of `key`, if it passed in this process.
-    fn checked(&self, key: &[u8; 32]) -> Option<String> {
+    pub(crate) fn checked(&self, key: &[u8; 32]) -> Option<String> {
         lock(&self.checked).get(key).cloned()
     }
 }
@@ -483,7 +464,7 @@ fn closed() -> ApiError {
     ApiError::new(ApiErrorCode::NotFound, "no such endpoint")
 }
 
-fn ensure_open(app: &App) -> Result<(), ApiError> {
+pub(crate) fn ensure_open(app: &App) -> Result<(), ApiError> {
     if app.puzzles.is_open() {
         Ok(())
     } else {
@@ -492,12 +473,12 @@ fn ensure_open(app: &App) -> Result<(), ApiError> {
 }
 
 /// The path's `:id` as the store writes one, however it is spelled; none for what is no uuid.
-fn uuid_param(req: &Req) -> Option<String> {
+pub(crate) fn uuid_param(req: &Req) -> Option<String> {
     let id = uuid::Uuid::parse_str(req.params.get("id")?).ok()?;
     Some(id.to_string())
 }
 
-fn guest_allowed(limiter: &RateLimiter, req: &Req) -> Result<(), ApiError> {
+pub(crate) fn guest_allowed(limiter: &RateLimiter, req: &Req) -> Result<(), ApiError> {
     let key = address_key(&req.address);
     let now = now_ms();
     if limiter.allow(&key, now) {
@@ -509,7 +490,7 @@ fn guest_allowed(limiter: &RateLimiter, req: &Req) -> Result<(), ApiError> {
     ))
 }
 
-fn read_tier(query: &IndexMap<String, String>) -> Result<Tier, ApiError> {
+pub(crate) fn read_tier(query: &IndexMap<String, String>) -> Result<Tier, ApiError> {
     query
         .get("tier")
         .and_then(|text| tier_of(text))
@@ -517,7 +498,7 @@ fn read_tier(query: &IndexMap<String, String>) -> Result<Tier, ApiError> {
         .ok_or_else(|| bad_request("\"tier\" must be \"easy\", \"medium\" or \"hard\""))
 }
 
-fn random_below(count: i64) -> i64 {
+pub(crate) fn random_below(count: i64) -> i64 {
     let mut bytes = [0u8; 8];
     getrandom::fill(&mut bytes).expect("the operating system's random source failed");
     (u64::from_le_bytes(bytes) % count.max(1) as u64) as i64
@@ -578,16 +559,17 @@ pub async fn get_next(app: &Arc<App>, req: Req) -> ApiResult {
     })
 }
 
+pub(crate) fn unavailable() -> ApiError {
+    ApiError::new(
+        ApiErrorCode::Unavailable,
+        "no puzzle is ready in that tier; try again soon",
+    )
+}
+
 /// R8356000: the pick put through the serve check (§17.6): a retired puzzle, or one whose check panics, is
 /// marked and the next tried, a changed hash stored, up to `PUZZLE_SERVE_TRIES`; then 503. An account's pick
 /// with few puzzles left, or none, marks the tier for the pool (R9411000).
 async fn serve(app: &Arc<App>, pick: &mut PickQuery) -> Result<PuzzleRow, ApiError> {
-    let unavailable = || {
-        ApiError::new(
-            ApiErrorCode::Unavailable,
-            "no puzzle is ready in that tier; try again soon",
-        )
-    };
     for _ in 0..PUZZLE_SERVE_TRIES {
         let mut tx = app.db.begin(None).await?;
         if pick.profile.is_none() {
@@ -609,7 +591,7 @@ async fn serve(app: &Arc<App>, pick: &mut PickQuery) -> Result<PuzzleRow, ApiErr
         if pick.profile.is_some()
             && picked.as_ref().map_or(0, |(_, left)| *left) < PUZZLE_POOL_ACCOUNT_LOW_WATER
         {
-            app.puzzles.want_tier(pick.tier);
+            app.puzzles.wanted.mark(pick.tier);
         }
         let Some((row, _)) = picked else {
             return Err(unavailable());
@@ -738,7 +720,7 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         solved: player.solved,
         dailies: player.dailies,
         rush_best: player.rush_best,
-        streak: daily::standing_streak(&player, now),
+        streak: daily::standing_streak(player.streak, player.streak_day.as_deref(), now),
         hall_solved: player.hall_solved,
     })
 }
@@ -759,6 +741,15 @@ pub struct RatingMove {
     pub after: i32,
 }
 
+impl RatingMove {
+    pub(crate) fn of(before: &Glicko, after: &Glicko) -> RatingMove {
+        RatingMove {
+            before: whole(before.rating),
+            after: whole(after.rating),
+        }
+    }
+}
+
 /// `POST /api/puzzles/attempts`' answer.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -776,11 +767,9 @@ struct AttemptAnswer {
 }
 
 /// R8356001: refuses a log too long to judge or to store, measured as it would be stored.
-fn ensure_log_fits(log: &[Action]) -> Result<(), ApiError> {
-    if log.len() > PUZZLE_LOG_MAX_ACTIONS {
-        return Err(bad_request(format!(
-            "\"log\" may hold at most {PUZZLE_LOG_MAX_ACTIONS} actions"
-        )));
+pub(crate) fn ensure_log_fits<A: Serialize>(log: &[A], most: usize) -> Result<(), ApiError> {
+    if log.len() > most {
+        return Err(bad_request(format!("\"log\" may hold at most {most} actions")));
     }
     let bytes = serde_json::to_vec(log)
         .map_err(|error| ApiError::internal(format!("a puzzle attempt's log does not serialize: {error}")))?
@@ -791,6 +780,22 @@ fn ensure_log_fits(log: &[Action]) -> Result<(), ApiError> {
         )));
     }
     Ok(())
+}
+
+/// R8356004: spends one of the caller's attempts of the hour, an account's or a guest's.
+pub(crate) fn attempt_allowed(app: &App, req: &Req) -> Result<(), ApiError> {
+    let Some(caller) = &req.caller else {
+        return guest_allowed(&app.puzzles.guest_attempts, req);
+    };
+    let key = account_key(&caller.profile.id);
+    let now = now_ms();
+    if app.puzzles.attempts.allow(&key, now) {
+        return Ok(());
+    }
+    Err(rate_limited(
+        "too many puzzle attempts; try again later",
+        app.puzzles.attempts.retry_after_ms(&key, now),
+    ))
 }
 
 /// The route an attempt's `Idempotency-Key` is kept under.
@@ -804,19 +809,7 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
     // R8357001: a Daily attempt is in time by when it arrived, not by when the judge got to it.
     let arrived = now_ms();
     let profile_id = req.caller.as_ref().map(|caller| caller.profile.id.clone());
-    match &profile_id {
-        Some(profile) => {
-            let key = account_key(profile);
-            let now = now_ms();
-            if !app.puzzles.attempts.allow(&key, now) {
-                return Err(rate_limited(
-                    "too many puzzle attempts; try again later",
-                    app.puzzles.attempts.retry_after_ms(&key, now),
-                ));
-            }
-        }
-        None => guest_allowed(&app.puzzles.guest_attempts, &req)?,
-    }
+    attempt_allowed(app, &req)?;
     let request: AttemptRequest = serde_json::from_value(req.body.clone())
         .map_err(|error| bad_request(format!("that is not a puzzle attempt: {error}")))?;
     let mode = AttemptMode::parse(&request.mode)
@@ -824,7 +817,7 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
     if request.client_ms < 0 {
         return Err(bad_request("\"clientMs\" must be a whole number of 0 or more"));
     }
-    ensure_log_fits(&request.log)?;
+    ensure_log_fits(&request.log, PUZZLE_LOG_MAX_ACTIONS)?;
     let Some(kind) = mode.plays() else {
         return Err(bad_request("a Puzzle Rush answer goes to its run's own submit"));
     };
@@ -902,7 +895,7 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
         .answer()
 }
 
-fn retired() -> ApiError {
+pub(crate) fn retired() -> ApiError {
     ApiError::new(
         ApiErrorCode::Conflict,
         "that puzzle was retired; ask for the next",
@@ -978,14 +971,8 @@ async fn settle(
     if attempt.rated {
         let score = if attempt.solved { 1.0 } else { 0.0 };
         let moved = rate_game_scored(&player.puzzle, &puzzle.glicko, score, 1.0 - score);
-        rating = Some(RatingMove {
-            before: whole(player.puzzle.rating),
-            after: whole(moved.a.rating),
-        });
-        puzzle_rating = Some(RatingMove {
-            before: whole(puzzle.glicko.rating),
-            after: whole(moved.b.rating),
-        });
+        rating = Some(RatingMove::of(&player.puzzle, &moved.a));
+        puzzle_rating = Some(RatingMove::of(&puzzle.glicko, &moved.b));
         player.puzzle = moved.a;
         player.puzzle_rated += 1;
         puzzle.glicko = moved.b;
@@ -1008,7 +995,7 @@ async fn settle(
                 if let Some(count) = player.dailies.of(puzzle.puzzle.tier) {
                     *count += 1;
                 }
-                daily::extend_streak(&mut player, day);
+                daily::extend_streak(&mut player.streak, &mut player.streak_day, day);
             }
         }
     }
