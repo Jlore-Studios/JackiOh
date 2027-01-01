@@ -18767,7 +18767,7 @@
       "action": "revise",
       "asks": [],
       "audit_tier": "",
-      "audit_waits": "e4d46bc74544c4608717d3205df6a8b3c08686f5",
+      "audit_waits": "d4c9cdde9586330ae5f93139cbeb1a7511f798e4",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -18796,7 +18796,7 @@
       "provider": "claude-3",
       "question": "",
       "queued_at": "2027-01-01T01:44:03Z",
-      "review_floor": "",
+      "review_floor": "strong",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "53071153218",
