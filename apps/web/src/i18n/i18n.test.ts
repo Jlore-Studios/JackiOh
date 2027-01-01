@@ -2465,6 +2465,7 @@ describe("R9596000 a language that is not finished", () => {
       /(?<!mana )tối đa -\d/,
       /Trục Xuất lá của bạn/,
       /(?<!phù )hợp nhất/,
+      /do AI tạo (Rạng Rỡ )?ngẫu nhiên/,
     ];
     for (const [index, bad] of [
       "Thêm một Phép Rạng Rỡ gây sát thương ngẫu nhiên.",
@@ -2473,6 +2474,7 @@ describe("R9596000 a language that is not finished", () => {
       "hoặc {mana} mana, tối đa -1 mỗi lượt.",
       "Khai Trận: Trục Xuất lá của bạn.",
       "mỗi lá vào chỗ hợp nhất.",
+      "Thêm một lá do AI tạo Rạng Rỡ ngẫu nhiên vào tay bạn.",
     ].entries()) expect(bad).toMatch(slips[index]!);
     const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
     const wrong = files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slips.some((slip) => slip.test(line))));
@@ -2508,6 +2510,44 @@ describe("R9596000 a language that is not finished", () => {
     );
     expect(naming.length).toBeGreaterThan(0);
     expect(naming.filter(({ text }) => text !== undefined && !text.includes(words[set]!))).toEqual([]);
+    // The mode's short name too: ten of its lines still said "Đột Kích" (#10726).
+    const mode = Object.entries(words).filter(([key]) => key.includes("Assault"));
+    expect(mode.length).toBeGreaterThan(0);
+    expect(mode.filter(([, said]) => !said.includes("Công Kích") || said.includes("Đột Kích"))).toEqual([]);
+  });
+  it("#10726 Vietnamese says the letters a card looks for are in its English words", () => {
+    // R4154100 reads the English name and text, so a reader who checks the Vietnamese ones picks a wrong target.
+    const words = JSON.parse(readFileSync(join(SRC, "i18n/vi.json"), "utf8")) as Record<string, string>;
+    const file = JSON.parse(readFileSync(join(SRC, "../../../crates/cards/languages/vi.json"), "utf8")) as {
+      sentences: Record<string, string>;
+      cards: Record<string, { base?: string; radiant?: string }>;
+    };
+    const faces = Object.values(CATALOG).flatMap((card) =>
+      (["base", "radiant"] as const).map((face): [string, string | undefined] => [card[face].text, file.cards[card.id]?.[face]]),
+    );
+    for (const [from, lines] of Object.entries({ faces, sentences: Object.entries(file.sentences), screens: Object.entries(words) })) {
+      const letters = lines.filter(([english]) => /M, O, U, S and E|letter of MOUSE/.test(english));
+      expect(letters.length, from).toBeGreaterThan(0);
+      expect(letters.filter(([, said]) => said !== undefined && !said.includes("tiếng Anh")), from).toEqual([]);
+    }
+  });
+  it("#10726 a Vietnamese name has the sense its card has", () => {
+    // A review found a train conductor named as an orchestra's, a boiling pot as a skin boil, kittens as bugs, a growing
+    // Felinor as a big one, and help from the crowd as help for it.
+    const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
+    const slip = /Nhạc Trưởng|Nhọt Chết Chóc|Ổ Bọ|Miêu Tộc Lớn|Giúp Đỡ Cộng Đồng/;
+    expect(files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slip.test(line)))).toEqual([]);
+    const { cards } = JSON.parse(readFileSync(files[1]!, "utf8")) as { cards: Record<string, { name?: string }> };
+    const names = {
+      "meditative-031": "Trưởng Tàu",
+      "classicplus-012-2": "Sôi Sục Chết Chóc",
+      "felinorsvshumans-055": "Ổ Mèo Đáng Yêu",
+      "meditative-093": "Miêu Tộc Đang Lớn",
+      "meditative-093-1": "Miêu Tộc Đang Lớn Cha",
+      "meditative-093-2": "Miêu Tộc Đang Lớn Ông",
+      "meditative-093-3": "Miêu Tộc Đang Lớn Cụ Tổ",
+    };
+    expect(Object.fromEntries(Object.keys(names).map((id) => [id, cards[id]?.name]))).toEqual(names);
   });
   it("#9614 Vietnamese says a cost set once is set, not that it holds from now on", () => {
     // A review found "Every card in your hand and deck now costs (2)" as "From now on, …", which takes in cards drawn later.
