@@ -593,6 +593,8 @@ describe("R9596000 every language's sentences meet the checks", () => {
       ["No Durability left", "Durabilità esaurita", "Integrità esaurita"],
       ["Rush over: {rush}", "Assalto finito: {rush}", "Corsa finita: {rush}"],
       ["Each of your Units gains Rush.", "Ognuna delle tue Unità ottiene Corsa.", "Ognuna delle tue Unità ottiene Assalto."],
+      ["Your Rush Tokens have +3/+3.", "Le tue Pedine Corsa hanno +3/+3.", "Le tue Pedine Assalto hanno +3/+3."],
+      ["Practice game", "Partita di pratica", "Partita di allenamento"],
       ["Lost: you conceded", "Persa: hai concesso", "Persa: ti sei arreso"],
       ["Shuffle it into both decks.", "Mischiala in entrambi i mazzi.", "Mescolala in entrambi i mazzi."],
       ["Patch notes legend", "Legenda delle note sulla patch", "Legenda delle note della patch"],
@@ -1106,7 +1108,7 @@ function italianFiles(): {
 }
 
 /** The puzzle mode, where "Rush" is no keyword. */
-const PUZZLE_RUSH = /\b(?:Puzzle|Mixed|[Tt]hat|[Aa]nother|[Tt]his|[Tt]he|[Yy]our) Rush(?:es)?\b|\bRush (?:battles?|over)\b/;
+const PUZZLE_RUSH = /\b(?:Puzzle|Mixed|[Tt]hat|[Aa]nother|[Tt]his|[Tt]he|[Yy]our) Rush(?:es)?\b(?! Tokens?\b)|\bRush (?:battles?|over)\b/;
 
 /** What an Italian line `says` where its key has the term, and what it may `never` say; `but` is the English word's other sense. */
 const ITALIAN_TERMS: readonly { readonly english: RegExp; readonly says?: RegExp; readonly never?: RegExp; readonly but?: RegExp }[] = [
@@ -1132,6 +1134,7 @@ const ITALIAN_TERMS: readonly { readonly english: RegExp; readonly says?: RegExp
   { english: /\bRush\b/, says: /\bAssalto\b/, but: PUZZLE_RUSH },
   { english: /\bconced/i, never: /\bconce[ds]/i },
   { english: /\bshuffle/i, never: /\bmischi/i },
+  { english: /\bpractice\b/i, says: /\ballena/i, never: /\bpratica\b/i },
   { english: /\bpatch notes\b/i, says: /\bnote della patch\b/i },
   { english: /\baugments?\b/i, says: /\bpotenziament[oi]\b/i },
   { english: /\bBattlegrounds\b/, says: /\bCampi di Battaglia\b/ },

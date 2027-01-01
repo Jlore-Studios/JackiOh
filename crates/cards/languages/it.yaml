@@ -2992,6 +2992,12 @@ sentences:
   "Pull an enemy Unit into Defense Position in front of this and damage it. Its Attack is 0 this turn": "Tira un'Unità nemica in Posizione di Difesa davanti a questa e infliggile danni. Il suo Attacco è 0 in questo turno"
   "number: added": "aggiunte alla mano"
   "number: maw damage": "danni delle fauci"
+  "Place on the left": "Mettere a sinistra"
+  "Place on the right": "Mettere a destra"
+  "Stack it, or place it on the left or right?": "Sovrapporla, o metterla a sinistra o a destra?"
+  "Choose a zone for the Scout": "Scegli una zona per l'Esploratrice"
+  "Heal a Unit or hero": "Cura un'Unità o un eroe"
+  "{name} cannot enter that {row} zone that way": "{name} non può entrare in quella zona ({row}) in questo modo"
 
 cards:
   battlegrounds-038:

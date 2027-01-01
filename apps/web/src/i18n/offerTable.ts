@@ -31,7 +31,7 @@ export const OFFERS: Readonly<Record<OfferedLocale, Offer>> = {
   vi: { countries: ["VN"], line: "Bạn muốn chơi JackiOh bằng tiếng Việt không?", yes: "Có" },
   tr: { countries: ["TR"], line: "JackiOh'u Türkçe oynamak ister misin?", yes: "Evet" },
   fr: { countries: ["FR", "MC"], line: "Tu veux jouer à JackiOh en français ?", yes: "Oui" },
-  it: { countries: ["IT", "SM"], line: "Vuoi giocare a JackiOh in italiano?", yes: "Sì", no: "No, grazie" },
+  it: { countries: ["IT", "SM"], line: "Vuoi giocare a JackiOh in italiano?", yes: "Sì" },
 };
 
 /** The first of `offered` that `country` suggests, or null. */
