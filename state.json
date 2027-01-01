@@ -25832,9 +25832,11 @@
     "10849": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T22:01:05Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T22:38:43Z",
         "family": "muse",
@@ -25844,6 +25846,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the server README names migration 0154 for the Battlegrounds puzzles' tables\"} -->\n- Changed one word in [crates/server/README.md](/home/runner/work/_temp/work/item-10847/crates/server/README.md): the Battlegrounds row (line 46) now reads \"over migration 0154's tables\" instead of \"over migration 0152's tables\", because 0152 is the kept-ban migration while 0154 creates `battleground\u2026\n- How I checked it: I grepped the README for `migration 015` and only line 46 matches now, naming 0154, and I confirmed `0152` remains only in its own kept-ban changelog entry (line 2018). I also read the headers of both migration files and [store.rs](/home/runner/work/_temp/work/item-10847/crates/se\u2026\n- Decisions: I edited only that trailing clause and left the migration changelog, `store.rs` comments, and all spec/ruling text alone because they were already correct, and I added no tests or generated files because no suite reads this sentence. I didn't run fmt, clippy, or the test suites since a p\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10847 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10847/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10847,
       "kind": "review",
       "live": "reviewing",
