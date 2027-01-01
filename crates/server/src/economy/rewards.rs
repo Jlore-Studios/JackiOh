@@ -21,7 +21,7 @@
 pub use jackioh_shared::economy::rewards::{
     GameEconomy, GameMode, GamePayout, GameRecords, GameSummary, LevelReached, QuestPaid,
     STARTING_REWARDS_REFERENCE, TrackGain, TrackPoint, game_jlore, game_xp, is_player_action, track_level,
-    utc_day_bounds,
+    utc_day_bounds, visitor_game_mode,
 };
 
 use jackioh_shared::economy::rewards::{pay_game, starting_rewards};
