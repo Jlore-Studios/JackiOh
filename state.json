@@ -22248,21 +22248,21 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "apps/web/src/battlegrounds/Door.tsx"
+            "apps/web/src/jlards/Door.tsx"
           ],
-          "from": "759bc7e3ec098ae897f6ac7220d4954ef35ebe47",
-          "main": "c30e217bb7477f8596b4c9218b856a8a4bd48bf1"
+          "from": "bed4b3a1c89f9a806e56c659661216cd063aa145",
+          "main": "226421000a4dfafecd7ab96626b6e7e7391baf6b"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "53144887251",
+            "run": "53155249729",
             "tier": "strong"
           }
         ],
-        "sha": "bed4b3a1c89f9a806e56c659661216cd063aa145",
+        "sha": "104694d59060ad898c7445467ab20fc514418a1b",
         "tiers": {
           "claude": "strong"
         }
