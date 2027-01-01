@@ -22122,6 +22122,18 @@
     "10750": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "at": "2027-01-01T13:25:01Z",
+        "built_by": "",
+        "by": "`claude` (strong)",
+        "sha": "759bc7e3ec098ae897f6ac7220d4954ef35ebe47"
+      },
       "cross_rounds": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -22138,6 +22150,7 @@
       "issue": 10716,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2027-01-01T13:14:49Z",
