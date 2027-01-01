@@ -630,6 +630,43 @@ fn s19_6_a_seat_sees_the_shop_and_its_own_deck_and_not_the_opponents() {
     assert!(s.view("p1").jlards.is_some() && jlards.premoves.is_none(), "it is the viewer's turn");
 }
 
+/// `viewer`'s own deck as their view lists it.
+fn deck_seen(state: &GameState, viewer: PlayerId) -> Vec<JlardsDeckCard> {
+    view_for(state, viewer).jlards.expect("the mode").you.deck.expect("the viewer's own deck")
+}
+
+#[test]
+fn s19_6_r310_the_deck_list_says_nothing_of_the_order_it_is_drawn_in() {
+    let s = game(json!({ "p1": { "hand": [UNIT], "library": [JLORE, COPPER, SILVER, COPPER, TIX] } }));
+    let drawn = s.state();
+    let in_library = |row: &&JlardsDeckCard| row.zone == ZoneName::Library;
+    assert_eq!(deck_seen(drawn, P1).iter().filter(in_library).map(|row| row.count).sum::<i32>(), 5);
+    let mut turned = drawn.clone();
+    for _ in 0..drawn.players[P1].library.len() {
+        turned.players[P1].library.rotate_left(1);
+        assert_eq!(view_for(&turned, P1), view_for(drawn, P1));
+    }
+    turned.players[P1].library.reverse();
+    assert_eq!(view_for(&turned, P1), view_for(drawn, P1), "the whole view, whatever is drawn next");
+}
+
+#[test]
+fn s19_6_the_deck_list_holds_a_card_buried_in_the_backrow() {
+    let s = game(json!({ "p1": { "backrow": [{ "def": TRAP, "lane": 2 }] } }));
+    let on_top = s.state();
+    for side in PLAYER_IDS {
+        // Under whatever is played on it next, on its owner's side or the other.
+        let mut buried = on_top.clone();
+        let mut card = buried.players[P1].backrow[1].take().expect("the trap");
+        card.zone = Zone::Field { player: side, row: Row::Backrow, lane: 2 };
+        buried.players[side].backrow_piles = Some(vec![vec![], vec![card], vec![], vec![], vec![]]);
+        assert_eq!(deck_size(&buried, P1), deck_size(on_top, P1));
+        let listed =
+            deck_seen(&buried, P1).iter().any(|row| row.def_id == TRAP && row.zone == ZoneName::Field);
+        assert_eq!(listed, side == P1, "face-down on the other side, it is that player's secret");
+    }
+}
+
 #[test]
 fn s19_6_the_premoves_are_what_the_waiting_player_could_do_next_turn() {
     let mut s = game(json!({
