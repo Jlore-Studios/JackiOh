@@ -25417,6 +25417,13 @@
     "10836": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T23:02:13Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Rule 2 covers the AI's decisions or search: the change needs only a passive timing hook beside them, with the pure crate clock-free and untimed games identical; rule 3 needs joint design beyond a call site, but tools/loader/notebook just mirror the Duos trio contract."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
