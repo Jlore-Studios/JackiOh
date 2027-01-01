@@ -177,6 +177,8 @@ The custom domains and Access are `infra/cloudflare.json`'s.
   with the server's `public, max-age=60`, expired by the data centre after a minute and never served
   stale while the server sleeps (R6190000 amends R6128000, #6190): its answer is the same for every
   reader, and the server marks it `public` for `PLAYER_STATS_CACHE_TTL_SECONDS`.
+  The public Battlegrounds statistics, `GET /api/battlegrounds/stats`, are kept as the card
+  statistics are, six hours fresh (R10707000, #10707); no other Battlegrounds read is cached.
 - **A sleeping server's loading check is the Worker's** (R6165000, #6165). `GET /api/stats/loading`
   (`isLoadingCheck`) reaches the server only when its container already runs (`Server.fetchIfAwake`),
   so a load it runs still shows. While it sleeps, `loadingCheck` answers what a server just started
