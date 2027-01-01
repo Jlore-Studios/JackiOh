@@ -25160,6 +25160,7 @@
       "run_id": "53212068285",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 2025,
       "started_at": "2027-01-01T22:51:04Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76604,9 +76605,33 @@
         "title": "Patch: the Battlegrounds leaderboard answers its page, counts and own rank in one kept read",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "a59b9feaf5bfa96deb9af6688fbe6175e19b0f66",
+        "issue": 10813,
+        "merged_at": "2027-01-01T23:23:03Z",
+        "n": 2025,
+        "pr": 10830,
+        "queued_at": "2027-01-01T23:23:03Z",
+        "sha": "346d580a21ee1ff2751a7c8bd77e58a4e6e41098",
+        "status": "queued",
+        "title": "Patch: one phone off-face marks stack behind the duel and Battlegrounds badges",
+        "tries": 0
       }
     ],
-    "count": 2024
+    "count": 2025
   },
   "statistics": {
     "at": "2027-01-01T23:18:45Z"
