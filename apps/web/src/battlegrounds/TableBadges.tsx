@@ -5,7 +5,7 @@
 
 import type { ReactElement } from "react";
 
-import { keywordKey, type Keyword } from "@jackioh/shared";
+import { keywordKey } from "@jackioh/shared";
 
 import { boardMarksOf, hasBoardMarks } from "../cards/BoardMarks.tsx";
 import { keywordChips } from "../cards/MinionFace.tsx";
@@ -31,19 +31,15 @@ export function TableBadges({ face }: { face: FaceModel }): ReactElement | null 
   const chips = [...shown, ...folded];
   const marks = boardMarksOf(face.keywords, face.keywordWords);
   if (chips.length === 0 && !hasBoardMarks(marks)) return null;
-  const wordsOf = (keyword: Keyword): string => face.keywordWords[face.keywords.indexOf(keyword)] ?? keywordKey(keyword);
   return (
     <OffFaceMarks
       key={chips.map(keywordKey).join("|")}
       className="field-badges table-badges"
-      chips={chips}
       most={shown.length}
-      wordsOf={wordsOf}
-      join={face.keywordJoin}
+      icons={chips.length > 0 ? { keywords: face.keywords, words: face.keywordWords, join: face.keywordJoin, armor: 0 } : null}
       marks={marks}
       overflows={overflows}
       boxOf={itself}
-      foldOpens={false}
     />
   );
 }

@@ -76,8 +76,6 @@ export default function FieldBadges({ card, unit, keywords: faceKeywords, words,
   const marks = boardMarksOf(faceKeywords, words, unit?.attacks);
   if (activations === 0 && shown.length === 0 && folded.length === 0 && !hasBoardMarks(marks)) return null;
   const chips = [...shown, ...folded];
-  // R1301, R4747000: a unit's keywords are named in the face's words (`words` follows the face's order).
-  const wordsOf = (keyword: Keyword): string => words[faceKeywords.indexOf(keyword)] ?? keywordKey(keyword);
   // Keyed by what it draws, by the card's position (a DEF card's room is shorter, board.css) and by R9491000's raised name plate (a
   // Death unit with Armor, whose room is shorter too), so a change of any starts a fresh measure.
   const raised = unit?.hasDeath === true && unit.armor > 0;
@@ -85,15 +83,12 @@ export default function FieldBadges({ card, unit, keywords: faceKeywords, words,
     <OffFaceMarks
       key={`${unit?.position}:${raised}:${activations > 0}:${chips.map(keywordKey).join("|")}`}
       className="field-badges"
-      // A backrow card draws no keyword chips (its marks, if any, are icons): the measure and the fold still start at the face's cap.
-      chips={unit != null ? chips : []}
       most={shown.length}
-      wordsOf={wordsOf}
-      join={join}
+      // A backrow card draws no keyword chips; its marks, if any, are icons.
+      icons={unit != null && chips.length > 0 ? { keywords: faceKeywords, words, join, armor: unit.armor, foldOpens: true, namedOnly: true } : null}
       marks={marks}
       overflows={overflows}
       boxOf={zoneOf}
-      foldOpens
       chrome={<ActivateControls card={card} highlight={highlight} animating={animating} onClick={onClick} />}
     />
   );

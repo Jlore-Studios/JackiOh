@@ -13,7 +13,6 @@ import { OffFaceMarks } from "./OffFaceMarks.tsx";
 /** Four drawable marks, in the face's order, with the face's words beside them. */
 const CHIPS: Keyword[] = [{ kind: "Rush" }, { kind: "Lifesteal" }, { kind: "Windfury" }, { kind: "Poisonous" }];
 const WORDS = ["Rush", "Lifesteal", "Windfury", "Poisonous"];
-const wordsOf = (keyword: Keyword): string => WORDS[CHIPS.indexOf(keyword)] ?? keyword.kind;
 
 /** A measure with no room for a named mark: every render overflows, down to the "+n" alone. */
 const alwaysFull = (): boolean => true;
@@ -25,14 +24,11 @@ function renderStack(foldOpens: boolean, overflows: (stack: HTMLElement) => bool
   render(
     <OffFaceMarks
       className={className}
-      chips={CHIPS}
       most={2}
-      wordsOf={wordsOf}
-      join=", "
+      icons={{ keywords: CHIPS, words: WORDS, join: ", ", armor: 0, foldOpens, namedOnly: true }}
       marks={boardMarksOf([{ kind: "Durability", n: 2 }], ["Durability 2"])}
       overflows={overflows}
       boxOf={noBox}
-      foldOpens={foldOpens}
       chrome={<span data-testid="chrome">control</span>}
     />,
   );

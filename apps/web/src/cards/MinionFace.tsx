@@ -56,9 +56,9 @@ import { isGlitch } from "./glitch.ts";
 import { lookIdOf } from "./lookOf.ts";
 import { setAccentOf } from "./setMark.ts";
 import { showcaseFamilyOf } from "./art/pictures.ts";
+import { KEYWORD_MARK } from "./keywordMarks.ts";
 import { Icon } from "./icons.tsx";
 import FoldedKeywords from "../game/FoldedKeywords.tsx";
-import { KeywordMark, PlainFoldedKeywords } from "../game/OffFaceMarks.tsx";
 import { useWoozyBlur } from "../game/woozy.tsx";
 import { CardName } from "./CardName.tsx";
 import { DormantSeal, dormantAttr } from "./DormantSeal.tsx";
@@ -136,6 +136,7 @@ export function KeywordIcons({
   armor,
   foldOpens = false,
   most,
+  namedOnly = false,
 }: {
   keywords: readonly Keyword[];
   /** Each keyword in the face's words, in `keywords`' order (`FaceModel.keywordWords`; R1301: a Chinese unit's are the table's). */
@@ -147,6 +148,8 @@ export function KeywordIcons({
   foldOpens?: boolean;
   /** The most it names where there is less room than on a face (#10444); the "+n" counts the rest. */
   most?: number;
+  /** Draw no mark past that: the duel's off-face stack, whose measure and tests read every mark it holds. */
+  namedOnly?: boolean;
 }): ReactElement | null {
   // R3548001: the keyword the stamp blurs draws blurred.
   const blur = useWoozyBlur();
@@ -157,22 +160,30 @@ export function KeywordIcons({
   const wordsOf = (keyword: Keyword): string => words[keywords.indexOf(keyword)] ?? keywordKey(keyword);
   return (
     <span className="keywords">
-      {keywords.map((keyword, index) => (
-        <KeywordMark
+      {(namedOnly ? shown : keywords).map((keyword, index) => (
+        <span
           key={`${keywordKey(keyword)}-${index}`}
-          keyword={keyword}
-          wordsOf={wordsOf}
-          hidden={!shown.includes(keyword)}
-          blur={blur?.kind === "keyword" && blur.keyword === keyword.kind ? "true" : undefined}
-        />
+          className="keyword keyword-icon"
+          role="img"
+          aria-label={wordsOf(keyword)}
+          data-keyword={keyword.kind}
+          data-n={"n" in keyword ? keyword.n : undefined}
+          data-chip={shown.includes(keyword) ? undefined : "hidden"}
+          data-woozy-blur={blur?.kind === "keyword" && blur.keyword === keyword.kind ? "true" : undefined}
+          title={wordsOf(keyword)}
+        >
+          {KEYWORD_MARK[keyword.kind]}
+          {"n" in keyword && keyword.n !== undefined ? ` ${formatNumber(keyword.n)}` : ""}
+        </span>
       ))}
-      {foldOpens ? (
-        folded.length > 0 ? (
+      {folded.length > 0 &&
+        (foldOpens ? (
           <FoldedKeywords words={folded.map(wordsOf)} join={join} />
-        ) : null
-      ) : (
-        <PlainFoldedKeywords folded={folded} wordsOf={wordsOf} join={join} />
-      )}
+        ) : (
+          <span className="cf-kw-more" role="img" aria-label={folded.map(wordsOf).join(join)} title={folded.map(wordsOf).join(join)}>
+            +{formatNumber(folded.length)}
+          </span>
+        ))}
     </span>
   );
 }
