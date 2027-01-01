@@ -23957,6 +23957,8 @@
       "taken_asks": []
     },
     "10805": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T16:50:01Z",
@@ -23970,8 +23972,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the analysis loader reads its gate, mode, source, seat and opponent lists off the Rust\"} -->\n- Changed `analysis/jackioh_records/__init__.py` so the five Rust-owned word lists are read off their sources instead of restated: `game_seats()` from `PlayerId`, `game_sources()`/`source_filters()`/`game_modes()` from `wire/stats.rs`, `gate_matchups()`/`gate_counted_matchup()`/`gate_uncounted_matchu\u2026\n- Testing: `PYTHONPATH=analysis uv run --project analysis pytest analysis/tests` passes (178 passed, including the notebook suite on fixtures, in about 4 minutes), and `cargo fmt --check` is clean. No Rust was touched, so no crate tests apply; `spec check` was left to the harness since no ruling or s\u2026\n- Decisions I made: derived uncounted matchups as all-minus-counted so a future matchup defaults to uncounted, matching Rust's `gate_needed` (rejected deriving counted from `GATES`, which would wrongly count `hard-vs-easy`); gave `duos_win_floors` a second `duos_path` parameter instead of changing it\u2026\n- Reviewers should look twice at the `gate_needed` control flow (counted check first, then uncounted membership, then unknown-matchup error) and at the `duos_win_floors` two-path signature, since both differ slightly from the sibling readers' single-path shape.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10794 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10794/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10794,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T17:21:18Z",
         "from_run": "53168631290",
         "gates": [
           {
@@ -24090,7 +24095,14 @@
         "source": "build",
         "until": "2027-01-01T17:49:44Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2027-01-01T17:19:44Z",
+      "run_id": "pending:999ac11a-1798824034",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T17:21:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48138,9 +48150,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T17:14:28Z",
+    "at": "2027-01-01T17:21:18Z",
     "url": "",
-    "what": "plan #10803 on claude-3"
+    "what": "review #10805 on muse-3"
   },
   "last_sweep": {
     "at": "2027-01-01T17:02:05Z",
