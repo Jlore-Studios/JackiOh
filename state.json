@@ -21146,7 +21146,7 @@
       }
     },
     "10735": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "died": 0,
       "difficulty": "medium",
@@ -21165,14 +21165,14 @@
       "interruptions": 0,
       "issue": 10606,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "pending_request": false,
       "provider": "muse-1",
       "queued_at": "2027-01-01T08:44:27Z",
-      "run_id": "53093622722",
+      "run_id": "pending:6d2c376b-1798793058",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2027-01-01T05:19:08Z",
+      "started_at": "2027-01-01T08:44:51Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -46091,9 +46091,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T08:36:49Z",
+    "at": "2027-01-01T08:44:51Z",
     "url": "",
-    "what": "review #10680 on claude-8"
+    "what": "revise #10735 on muse-1"
   },
   "last_sweep": {
     "at": "2027-01-01T08:38:50Z",
