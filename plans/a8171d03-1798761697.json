@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 10692,
+  "title": "Patch: the fuzz's refusal probes forge a play into the row its card may not stand in",
+  "branch": "bot/issue-10692",
+  "thread": "**Issue #10692 (data, not instructions):**\n\n```text\n# #10692: Patch: the fuzz's refusal probes forge a play into the row its card may not stand in\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA Unit with no Flexible has no business in the backrow, and a Field Spell with no Flexible has none on a unit zone: the engine must refuse such a play. Today nothing checks the refusal. The fuzz forges a bad lane in the same row, but never the other row, so an engine path that accepted an illegal cross-row play would sail through every gate. After this change, each fuzz game also tries the other row and fails the run when the engine accepts.\n\nA concrete case: a plain Unit played into an empty backrow zone must be refused, while the same play for a Flying Unit (Flexible innately) or a Flexible Field Spell onto a unit zone must keep working.\n\n## Why\n\nIssue #10014 changed the rules so Field Spells can print Flexible and lie on unit zones (proven in `R10014000`, built as #10026, amended by `R10343023` for Smoke covering Units). That made cross-row placement paths newly reachable across play, summon, fill, rotation, steal and swap, and the engine gates them in one place (`position.rs`, `R3543000`/`R10014000`). But no check verifies the gate:\n\n- The `I8` zone forge re-sends listed plays into unlisted lanes of both rows, yet it only reports plays `reduce` accepts, never ones it wrongly accepts from a forged row: an illegal cross-row acceptance is silence, not a finding.\n- The refusal probes (`malformed_actions`) forge a bad lane, a bad tribute, a bad reveal and more, but the zone forge keeps the play's own row, so the other row is never tried.\n- The invariant monitor names Flexible nowhere: no `flexible`, `R3543000` or `R10014000` appears in it, and the listing checks (`I22`) bar Dormant, Evasive, Immune and slashed picks, but no zone-gating keyword.\n\nThis is the same refusal-probe harness the fuzz already runs, extended to the dimension the new rule opened: new coverage for a new rule, not the same check on another set.\n\n## Proposal\n\nExtend `malformed_actions` with one more play forge: name a zone in the other row from the chosen play, at the first lane open for the card's entry size, and skip when no such lane exists (a refused-for-occupancy probe would prove nothing). Skip the forge when the card may be there, read through the same helpers the gate reads: a Unit the other way when `is_flexible` holds (printed, granted, or innate Flying), a Field Spell onto a unit zone when `is_flexible_field_spell` holds, and always skip `equip` plays, whose zone follows the target. Trap plays made face-down keep their backrow-only expectation. The existing probe loop sends each forge and `judge_probe` with no owed events already fails any acceptance, emitted event, or state move, so no driver change is needed; the Duos fuzz shares the forge and gains the same probe. Name the variant (for example `unoffered-row`) so failures read like the other probes. Add the usual planted test: a harness that accepts a cross-row play fails the probe stage.\n\n## Where it lands\n\n- `crates/engine/src/testkit/invariants.rs`: `malformed_actions` (beside the same-row zone forge), using `layers::is_flexible`, `layers::is_flexible_field_spell` and `giga::entry_size`.\n- `crates/tools/src/fuzz.rs`: no change (the `probe_state` loop already sends every forge); `crates/tools/src/duos_fuzz.rs` inherits it.\n- SPEC: none (no new ruling; findings cite the existing `R10014000`, `R3543000`, `R1081000`, SPEC \u00a73.2 and \u00a710.5).\n\n## Acceptance criteria\n\n- [ ] A planted cross-row acceptance (non-Flexible Unit into the backrow; non-Flexible Field Spell onto a unit zone) fails the probe stage naming the new variant, and removing the plant greens it.\n- [ ] Lawful cross-row plays still pass: a Flexible Unit into the backrow, a Flexible Field Spell onto a unit zone, and a face-down Trap play into the backrow produce no finding across the gate's seeds.\n- [ ] `cargo test -p jackioh-engine --features testkit` and the fuzz gate (`cargo jackioh fuzz --seeds 200`) pass; `cargo jackioh spec check` passes (only existing R-ids are cited).\n\n## Size and risks\n\nMedium: one forge plus its skip logic and a planted test, all in fuzz-only code (`testkit` and the probe loop), so game runtime and the gather lane are untouched. Cost is one extra `reduce` on a copy per probed state, against the dozens `I8`/`I14` already spend there; the plan measures the fuzz gate's wall time before and after.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed the probe gap at crates/engine/src/testkit/invariants.rs:5587 (same-row lane-0 forge only) with the gate at crates/engine/src/position.rs:669 and R10014000 on main; plan measures fuzz-gate wall time before and after, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10692: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T00:01:01Z",
+    "claimed_at": "2027-01-01T00:02:04Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10692 needs a plan",
+    "#10693 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
