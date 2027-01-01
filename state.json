@@ -19497,6 +19497,8 @@
       "taken_asks": []
     },
     "10694": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-31T23:50:08Z",
@@ -19510,8 +19512,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds tab says Your turn while the shop waits on you\"} -->\n- ## What changed and why\n- The Battlegrounds online route never told the tab when the game waited on the viewer, so a background tab kept reading `Battlegrounds` while the shop, hero pick, or an augment offer waited. The fix reuses the existing `useYourMoveTitle` hook exactly the way the 1v1 and Duos routes do \u2014 no new hook,\u2026\n- - [BattlegroundsRoute.tsx](/home/runner/work/_temp/work/item-10688/apps/web/src/battlegrounds/BattlegroundsRoute.tsx) computes `waiting` from server state only (`held`, live view, not out, phase hero/shop, `own.ready` false, not watching) and calls `useYourMoveTitle(waiting, paths.battlegroundsGame\u2026\n- - [test/fixtures.ts](/home/runner/work/_temp/work/item-10688/apps/web/src/battlegrounds/test/fixtures.ts) gains `heroView()`, a real hero-phase view from the wasm module (mirrors `shopView()` without the `endPhase` step), instead of faking hero phase by overriding a shop view.\n- - [BattlegroundsRoute.test.tsx](/home/runner/work/_temp/work/item-10688/apps/web/src/battlegrounds/BattlegroundsRoute.test.tsx) gains four tests: Your turn on shop / screen title on Ready; no override in combat, while out, while watching, or on the end screen; hero pick and open augment offer behav\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/battlegrounds/BattlegroundsRoute.test.tsx` \u2014 28 passed (24 existing + 4 new).\n- - `cargo fmt --check` \u2014 clean. `pnpm exec eslint` on the three touched files \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (4886 rulings, 10927 proofs). No ruling added: the change is client-only chrome over SPEC \u00a718.1 reusing the existing `Your turn` string.\n- - `pnpm --dir apps/web typecheck` \u2014 passes with `NODE_OPTIONS=--max-old-space-size=6144`; with the default heap Node OOMs before reporting anything, which is environmental and unrelated to this change.\n- ## Decisions the issue left open\n- - Reused `useYourMoveTitle` as-is rather than a BG-specific title helper or extending the 1v1/Duos consolidation, since the hook already owns the `#6765` language-switch handling.\n- - The predicate trusts `view.own.ready`, not the seat's hero or dialog state; tests lock that a real unpicked-hero view has `ready === false` and a fresh combat view does too, so the phase gate (not readiness) is what clears combat.\n- - `noteBattlegroundsOpen(true)` in the test setup (reset to null after): nothing in that file notes the mode open, so without it the non-waiting title falls back to the home-page title instead of `Battlegrounds \u00b7 JackiOh`.\n- A reviewer should double-check the `waiting` predicate against `useYourMoveTitle`'s contract in [yourMoveTitle.ts](/home/runner/work/_temp/work/item-10688/apps/web/src/net/yourMoveTitle.ts) \u2014 the whole behavior rides on that one call.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10688 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10688/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10688,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T00:31:52Z",
         "from_run": "53057915999",
         "gates": [
           {
@@ -19630,7 +19635,14 @@
         "source": "build",
         "until": "2027-01-01T00:55:35Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2027-01-01T00:25:35Z",
+      "run_id": "pending:4c2fd94c-1798763171",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T00:31:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -43644,9 +43656,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T00:14:09Z",
+    "at": "2027-01-01T00:31:52Z",
     "url": "",
-    "what": "revise #10530 on claude-3"
+    "what": "review #10694 on muse-1"
   },
   "last_sweep": {
     "at": "2027-01-01T00:21:09Z",
