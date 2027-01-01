@@ -22104,25 +22104,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-6",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "apps/web/src/jlards/Door.tsx"
-          ],
-          "from": "bed4b3a1c89f9a806e56c659661216cd063aa145",
-          "main": "226421000a4dfafecd7ab96626b6e7e7391baf6b"
-        },
+        "built_by": "claude-8",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-6",
-            "run": "53155249729",
+            "provider": "claude-8",
+            "run": "53181598045",
             "tier": "strong"
           }
         ],
-        "sha": "104694d59060ad898c7445467ab20fc514418a1b",
+        "sha": "fd62b4de5a4e2b6f3594e2dc3045d1c01a6ce4e9",
         "tiers": {
           "claude": "strong"
         }
