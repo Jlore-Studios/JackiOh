@@ -25962,6 +25962,13 @@
     "10851": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T23:31:36Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "none of the five hard lines holds: one button's word in PuzzlePlay.tsx, short entries in twelve locale files and two test files, about 15 files, all in apps/web"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
