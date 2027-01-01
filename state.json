@@ -76991,16 +76991,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10858": {
-        "at": "2027-01-01T23:36:25Z",
-        "why": "Confirmed shop spells with no usable() pass return None in gain() (bot.rs:565, worth.rs:330) while card_worth() prices the same spells freely (worth.rs:314), with sim plus fuzz gates holding the change."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-31T23:02:30Z",
-      "2026-12-31T23:02:30Z",
-      "2026-12-31T23:02:30Z",
       "2026-12-31T23:47:07Z",
       "2027-01-01T00:00:56Z",
       "2027-01-01T00:00:56Z",
@@ -77050,7 +77042,8 @@
       "2027-01-01T21:53:36Z",
       "2027-01-01T22:54:20Z",
       "2027-01-01T22:54:20Z",
-      "2027-01-01T22:54:20Z"
+      "2027-01-01T22:54:20Z",
+      "2027-01-01T23:36:29Z"
     ],
     "decided": [
       {
