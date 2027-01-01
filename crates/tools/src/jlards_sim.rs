@@ -28,8 +28,11 @@ use std::time::Instant;
 
 use anyhow::bail;
 use jackioh_ai::{JlardsDecisionRow, JlardsPolicy, JlardsRecord, play_jlards, play_jlards_on};
+use jackioh_engine::config::TURN_CAP_PLAYER_TURNS;
 use jackioh_engine::jlards::{JlardsSetup, Pile, PileKind};
-use jackioh_engine::{CreateGameOptions, PLAYER_IDS, PerPlayer, PlayerId, Winner, create_game, find_def};
+use jackioh_engine::{
+    CreateGameOptions, GameOverReason, PLAYER_IDS, PerPlayer, PlayerId, Winner, create_game, find_def,
+};
 use rayon::prelude::*;
 use serde::Serialize;
 
@@ -42,6 +45,10 @@ const FAULTS_SHOWN: usize = 10;
 const DECK_STEP: usize = 4;
 /// The own turns the table by turn shows.
 const TURNS_SHOWN: i32 = 20;
+/// JJ15 of docs/jlore-jlards.md: the lengths half of the games end within, in turns each.
+const TARGET_TURNS: std::ops::RangeInclusive<i32> = 9..=15;
+/// JJ15: the share of the winners' decks no draft card is to pass, of the games that offered it.
+const TARGET_IN_WINNERS: f64 = 0.75;
 /// Normal quantile of a 95% interval.
 const Z95: f64 = 1.96;
 const PERCENT: f64 = 100.0;
@@ -191,12 +198,24 @@ struct Report {
     /// The turns each player took: the mean, and the length at each tenth of the games.
     turns_each: f64,
     turns_tenths: Vec<i32>,
+    /// The games within `TARGET_TURNS`, those that went to the turn limit, and those won by reaching the goal.
+    in_target: Share,
+    at_limit: Share,
+    by_valor: Share,
+    /// The games in which a side drew a card twice between two of its turns' ends, the most cards one did, and the
+    /// first such game.
+    came_round: usize,
+    most_came_round: usize,
+    first_came_round: Option<usize>,
     reasons: BTreeMap<String, usize>,
     /// Purchases a side, by the kind of pile.
     purchases: BTreeMap<String, f64>,
     /// The Valor a side ends on.
     final_valor: f64,
     cards: Vec<CardRow>,
+    /// The draft cards on offer in the run, and the ids of those past `TARGET_IN_WINNERS`, the most bought first.
+    draft_cards: usize,
+    over_target: Vec<String>,
     turns: Vec<TurnRow>,
     decks: Vec<DeckRow>,
     /// The nodes a decision of either policy took, and the most one did.
@@ -462,6 +481,13 @@ fn card_rows(records: &[(usize, JlardsRecord)]) -> Vec<CardRow> {
     rows
 }
 
+fn over_target(rows: &[CardRow]) -> Vec<String> {
+    rows.iter()
+        .filter(|row| row.kind == PileKind::Draft && row.in_winners > TARGET_IN_WINNERS)
+        .map(|row| row.id.clone())
+        .collect()
+}
+
 fn turn_rows(records: &[(usize, JlardsRecord)]) -> Vec<TurnRow> {
     let mut rows: BTreeMap<i32, TurnRow> = BTreeMap::new();
     for row in records.iter().flat_map(|(_, record)| &record.rows) {
@@ -510,6 +536,8 @@ fn report_of(records: &[(usize, JlardsRecord)], seconds: f64) -> Report {
     let mut purchases: BTreeMap<String, f64> = BTreeMap::new();
     let mut lengths: Vec<i32> = Vec::new();
     let mut valor: Vec<f64> = Vec::new();
+    let (mut in_target, mut at_limit, mut by_valor) = (Share::default(), Share::default(), Share::default());
+    let mut rounds: Vec<(usize, usize)> = Vec::new();
     let mut draws = 0;
     let mut faults = 0;
     let (mut nodes, mut most_nodes, mut decisions) = (0, 0, 0);
@@ -517,7 +545,18 @@ fn report_of(records: &[(usize, JlardsRecord)], seconds: f64) -> Report {
     for (game, record) in records {
         a.add(won(record, seat_of_a(*game)));
         player_one.add(won(record, PlayerId::P1));
-        lengths.push((record.turns + 1) / 2);
+        let turns = (record.turns + 1) / 2;
+        lengths.push(turns);
+        let limit = record.turns >= TURN_CAP_PLAYER_TURNS;
+        in_target.add(f64::from(u8::from(TARGET_TURNS.contains(&turns))));
+        at_limit.add(f64::from(u8::from(limit)));
+        let on_valor = record
+            .result
+            .is_some_and(|result| result.reason == GameOverReason::Valor);
+        by_valor.add(f64::from(u8::from(on_valor && !limit)));
+        if record.came_round > 0 {
+            rounds.push((*game, record.came_round));
+        }
         faults += record.faults.len() + record.fallbacks;
         let reason = match record.result {
             Some(result) => {
@@ -566,6 +605,7 @@ fn report_of(records: &[(usize, JlardsRecord)], seconds: f64) -> Report {
         })
         .collect();
     game_rows.sort_by_key(|row| row.game);
+    let cards = card_rows(records);
     Report {
         games: records.len(),
         seconds,
@@ -576,10 +616,18 @@ fn report_of(records: &[(usize, JlardsRecord)], seconds: f64) -> Report {
         draws,
         turns_each: mean(&lengths.iter().map(|turns| f64::from(*turns)).collect::<Vec<_>>()),
         turns_tenths: (0..=10).map(tenth).collect(),
+        in_target,
+        at_limit,
+        by_valor,
+        came_round: rounds.len(),
+        most_came_round: rounds.iter().map(|(_, cards)| *cards).max().unwrap_or(0),
+        first_came_round: rounds.first().map(|(game, _)| *game),
         reasons,
         purchases,
         final_valor: mean(&valor),
-        cards: card_rows(records),
+        draft_cards: cards.iter().filter(|row| row.kind == PileKind::Draft).count(),
+        over_target: over_target(&cards),
+        cards,
         turns: turn_rows(records),
         decks: deck_rows(records),
         nodes: nodes as f64 / decisions.max(1) as f64,
@@ -608,6 +656,20 @@ fn print_report(report: &Report) {
         "turns each: {:.1} on average; by tenths of the games {:?}",
         report.turns_each, report.turns_tenths
     );
+    println!(
+        "{} to {} turns each: {}; at the turn limit: {}; won by reaching the Valor goal: {}",
+        TARGET_TURNS.start(),
+        TARGET_TURNS.end(),
+        report.in_target.text(),
+        report.at_limit.text(),
+        report.by_valor.text()
+    );
+    if let Some(game) = report.first_came_round {
+        println!(
+            "a deck came round within one turn in {} games, {} cards at most; first in game {game}",
+            report.came_round, report.most_came_round
+        );
+    }
     let reasons: Vec<String> = report
         .reasons
         .iter()
@@ -667,6 +729,13 @@ fn print_report(report: &Report) {
             row.id
         );
     }
+    println!(
+        "\nin over {:.0}% of the winners' decks: {} of {} draft cards on offer: {}",
+        PERCENT * TARGET_IN_WINNERS,
+        report.over_target.len(),
+        report.draft_cards,
+        report.over_target.join(", ")
+    );
 }
 
 pub fn run(args: Args) -> anyhow::Result<()> {
@@ -729,6 +798,8 @@ pub fn run(args: Args) -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use jackioh_engine::GameResult;
+    use jackioh_engine::jlards::BoughtCard;
 
     fn args(games: usize) -> Args {
         Args {
@@ -856,6 +927,69 @@ mod tests {
             (1, games * 2),
             "each side's first turn"
         );
+    }
+
+    #[test]
+    fn a_report_counts_the_targets_games() {
+        let (_, played) = play_all(&args(1), &planned(&args(1))).remove(0);
+        let ended = |player_turns: i32, reason: GameOverReason, came_round: usize| {
+            let mut record = played.clone();
+            record.turns = player_turns;
+            record.came_round = came_round;
+            record.result = record.result.map(|result| GameResult { reason, ..result });
+            record
+        };
+        let records: Vec<(usize, JlardsRecord)> = [
+            // 8 turns each, then 9, 15 and 16.
+            ended(16, GameOverReason::Valor, 0),
+            ended(17, GameOverReason::HeroDeath, 0),
+            ended(30, GameOverReason::Valor, 2),
+            ended(31, GameOverReason::HeroDeath, 4),
+            // Valor decides at the limit too, but nobody reached the goal.
+            ended(TURN_CAP_PLAYER_TURNS, GameOverReason::Valor, 0),
+        ]
+        .into_iter()
+        .enumerate()
+        .collect();
+        let report = report_of(&records, 1.0);
+        assert_eq!((report.in_target.won, report.in_target.of), (2.0, 5.0));
+        assert_eq!(report.at_limit.won, 1.0);
+        assert_eq!(report.by_valor.won, 2.0);
+        assert_eq!(
+            (report.came_round, report.most_came_round, report.first_came_round),
+            (2, 4, Some(2))
+        );
+    }
+
+    #[test]
+    fn a_report_names_each_draft_card_over_the_winners_target() {
+        let (_, played) = play_all(&args(1), &planned(&args(1))).remove(0);
+        let of_kind = |kind: PileKind| {
+            let ids = played.piles.iter().filter(|pile| pile.kind == kind);
+            ids.map(|pile| pile.def_id.clone()).collect::<Vec<_>>()
+        };
+        let drafts = of_kind(PileKind::Draft);
+        let resource = of_kind(PileKind::Resource).remove(0);
+        let copy = |id: &String| BoughtCard {
+            def_id: id.clone(),
+            radiant: false,
+            turn: 1,
+        };
+        // Both sides buy the first draft card and a Resource in all four games, and the second in three: 75%, no more.
+        let records: Vec<(usize, JlardsRecord)> = (0..4)
+            .map(|game| {
+                let mut record = played.clone();
+                let mut bought = vec![copy(&drafts[0]), copy(&resource)];
+                if game < 3 {
+                    bought.push(copy(&drafts[1]));
+                }
+                record.bought = PerPlayer::new(bought.clone(), bought);
+                (game, record)
+            })
+            .collect();
+        let report = report_of(&records, 1.0);
+        assert_eq!(report.draft_cards, drafts.len());
+        assert_eq!(report.over_target, vec![drafts[0].clone()]);
     }
 
     #[test]

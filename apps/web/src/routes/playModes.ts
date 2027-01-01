@@ -179,8 +179,8 @@ export type PlayCardsOptions = {
   jlards?: boolean;
 };
 
-/** What a guest plays with no account (R10418000, R10419000), solo aside. */
-const GUEST_CARDS: readonly PlayCardId[] = ["casual", "lobby"];
+/** What a guest plays with no account (R10418000, R10419000, R10421004), solo aside. */
+const GUEST_CARDS: readonly PlayCardId[] = ["casual", "battlegrounds", "lobby"];
 
 /** `card` as a guest sees it: theirs to play, or a way to sign in. */
 function forGuest(card: PlayCard): PlayCard {

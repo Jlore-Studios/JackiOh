@@ -82,6 +82,17 @@ fn walk_attempt(
         );
         check_assault_step(&prior, day, &probe, &prior)
             .expect_err(&format!("walk {tag}: the holder takes {probe:?}"));
+        if prior.phase == AssaultPhase::Fight {
+            // Matched by text: with `prior` as the next state, any step at all would fail the holder.
+            let negative = AssaultAction::FightOver { won: true, turns: -1 };
+            assert!(
+                assault_reduce(&prior, day, &negative).is_err(),
+                "walk {tag}: illegal {negative:?} accepted"
+            );
+            let error = check_assault_step(&prior, day, &negative, &prior)
+                .expect_err(&format!("walk {tag}: the holder takes {negative:?}"));
+            assert!(error.contains("fewer than 0 turns"), "walk {tag}: {error}");
+        }
         state = assault_reduce(&prior, day, &action)
             .unwrap_or_else(|error| panic!("walk {tag}: the picked action fails: {error}"));
         check_assault_step(&prior, day, &action, &state)
@@ -255,7 +266,7 @@ fn a_fightover_with_negative_turns_fails_the_holder() {
         "the fold refuses a negative count"
     );
     let error = check_assault_step(&fighting, &day, &action, &fighting).unwrap_err();
-    assert!(error.contains("turns"), "{error}");
+    assert!(error.contains("fewer than 0 turns"), "{error}");
 }
 
 #[test]

@@ -20,7 +20,8 @@ use jackioh_engine::catalog::identity_of;
 use jackioh_engine::config::{
     BRITTLE_TICK, CALL_TO_CHAOS_RADIANT_EFFECTS, DRAW_EVERY_TURN, DRAWS_PER_TURN, DUOS_OWN_HEALTH,
     DURABILITY_SPENT_OUT, FATIGUE_DAMAGE, FIRST_GRADE, HAND_CAP_MAX, HERO_HEALTH, JADE_ASCEND_AT,
-    JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS, TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS, UNIT_ZONES,
+    JADE_BEAUTY_AT, JLARDS_HERO_HEALTH, MAX_MANA, TUNE_HARMFUL_KEYWORDS, TUNE_STAT_TOTAL,
+    TURN_CAP_PLAYER_TURNS, UNIT_ZONES,
 };
 use jackioh_engine::damage_rules::friendly_damage_taker;
 use jackioh_engine::discard_cast::casts_on_discard;
@@ -103,10 +104,12 @@ use crate::simulate::{
 use crate::types::NodeCounter;
 
 /// The life `player` started with, which anchors the hero value and `closing` (R964000): HERO_HEALTH in 1v1;
-/// in a Duos duel own HP (DUOS_OWN_HEALTH, §13.7) plus the team pool at its cap (§13.4). Public (§13.6).
+/// in Jlore Jlards JLARDS_HERO_HEALTH; in a Duos duel own HP (DUOS_OWN_HEALTH, §13.7) plus the team pool at
+/// its cap (§13.4). Public (§13.6).
 pub fn starting_life(state: &GameState, player: PlayerId) -> i32 {
     match state.players[player].duos {
         Some(life) => DUOS_OWN_HEALTH + life.pool_cap,
+        None if state.jlards.is_some() => JLARDS_HERO_HEALTH,
         None => HERO_HEALTH,
     }
 }

@@ -34,6 +34,21 @@
   }
 }
 
+@media (min-width: 1025px) {
+  .bg-door__ways--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.bg-door__wait,
+.bg-door__account {
+  margin: 0;
+}
+
+.bg-door__wait p {
+  margin: 0;
+}
+
 .bg-door__panel p {
   margin: 0;
 }

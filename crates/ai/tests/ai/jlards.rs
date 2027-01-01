@@ -16,6 +16,9 @@ const SILVER: &str = "jlorejlards-002";
 const GOLD: &str = "jlorejlards-003";
 const TIX: &str = "jlorejlards-005";
 const ROBUX: &str = "jlorejlards-006";
+/// Units of (2) and (8).
+const CHEAP: &str = "core-030";
+const DEAR: &str = "meditative-074";
 const COIN: &str = "core-t-coin";
 
 const P1: PlayerId = PlayerId::P1;
@@ -164,6 +167,56 @@ fn r10374000_a_turn_plays_its_unit_and_buys_with_the_mana_left() {
         plays && bought(&actions) == [(GOLD.to_string(), false)],
         "{actions:?}"
     );
+}
+
+/// What Player 1 would give for a copy of `def_id`, and for a point of Attack, at `weights`.
+fn priced(s: &Scenario, def_id: &str, weights: JlardsWeights) -> (f64, f64) {
+    let mind = JlardsMind {
+        weights,
+        ..JLARDS_MIND
+    };
+    let prices = JlardsPrices::root(s.state(), P1, 0.0, &mind).expect("a game of the mode");
+    let pile = prices
+        .piles
+        .iter()
+        .find(|pile| pile.pile == def_id && !pile.radiant);
+    (pile.expect("on offer").worth, prices.attack.p1)
+}
+
+#[test]
+fn r10374000_a_card_dearer_than_its_hand_is_worth_less() {
+    let mut s = game(json!({ "seed": "jlards-dear", "turn": 9, "p1": { "library": starting_deck() } }));
+    s.stock(CHEAP, 5).stock(DEAR, 5);
+    // With a spread this wide half of every card's plays are paid for, whatever it costs.
+    let blind = JlardsWeights {
+        mana_spread: 1e6,
+        ..JLARDS_WEIGHTS
+    };
+    let of = |def_id: &str| priced(&s, def_id, JLARDS_WEIGHTS).0 - priced(&s, def_id, blind).0;
+    let (cheap, dear) = (of(CHEAP), of(DEAR));
+    assert!(
+        cheap > 0.0 && dear < 0.0,
+        "a cheap card moves {cheap:.2}, a dear one {dear:.2}"
+    );
+}
+
+#[test]
+fn r10374000_attack_is_worth_more_with_nothing_in_its_way() {
+    let mut open = game(json!({ "seed": "jlards-open", "turn": 9 }));
+    let guard = json!({ "def": DEAR, "lane": 1 });
+    let mut held = game(json!({ "seed": "jlards-open", "turn": 9, "p2": { "field": [guard] } }));
+    open.stock(CHEAP, 5);
+    held.stock(CHEAP, 5);
+    let attack = |s: &Scenario| priced(s, CHEAP, JLARDS_WEIGHTS).1;
+    let (open, held) = (attack(&open), attack(&held));
+    assert!(held > 0.0 && open > held, "{open} and {held}");
+}
+
+#[test]
+fn r10379000_a_hero_at_the_modes_health_is_a_whole_one_to_the_ai() {
+    let mode = game(json!({ "seed": "jlards-life" }));
+    assert_eq!(starting_life(mode.state(), P1), JLARDS_HERO_HEALTH);
+    assert_eq!(starting_life(scenario(json!({})).state(), P1), HERO_HEALTH);
 }
 
 #[test]

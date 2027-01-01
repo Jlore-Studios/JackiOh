@@ -1309,7 +1309,8 @@ mod concurrency {
         let who = beside_a_bare_player(&ctx).await;
         let racing_pool = ctx.racing(2).await;
         let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
-        let ticket = BgTicketRow { id: uuid(), profile_id: who.clone(), rating: 1000.0, enqueued_at: 0 };
+        let ticket =
+            BgTicketRow { id: uuid(), profile_id: who.clone(), rating: 1000.0, enqueued_at: 0, ranked: true };
 
         let mut first = ctx.db.begin(None).await.expect("the first join");
         first.queue_lock_account(&who).await.expect("its lock");

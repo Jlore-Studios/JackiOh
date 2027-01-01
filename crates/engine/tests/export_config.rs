@@ -23,7 +23,7 @@ use jackioh_engine::config::{
     GLITCH_ODDS_PER_SYSTEM_PLAY, HAND_CAP, HERO_HEALTH, HUMAN_HANDICAP, JADE_BEAUTY_DEF_ID,
     JLARDS_ACOLYTE_DEF_ID, JLARDS_BUYS_PER_TURN, JLARDS_COPPER_DEF_ID, JLARDS_DRAFT_PILES, JLARDS_EDITION,
     JLARDS_GLORY_CHAOS_CASTS, JLARDS_GLORY_DISCOVER_COST, JLARDS_GLORY_PRIZES, JLARDS_GLORY_THRESHOLDS,
-    JLARDS_GOAL, JLARDS_HAND, JLARDS_PROPHET_PILES, JLARDS_RADIANT_PRICE_MULTIPLIER,
+    JLARDS_GOAL, JLARDS_HAND, JLARDS_HERO_HEALTH, JLARDS_PROPHET_PILES, JLARDS_RADIANT_PRICE_MULTIPLIER,
     JLARDS_RADIANT_PRICE_STEP, JLARDS_STARTING_ACOLYTES, JLARDS_STARTING_COPPERS, KY_COMPETITION_SECONDS,
     LIBRARY_CAP, LOADOUT_DECKS, LOSER_DRAWS_REASONS, MARKET_GLITCH_ODDS_DENOMINATOR, MAX_COPIES, MAX_MANA,
     OPENING_DRAW, PROMPT_CARD_OPTION_LIMIT, RANDOM_ATTACK_TARGET, REPLAY_CHECKPOINT_EVERY, REPLAY_PAGE_STEPS,
@@ -217,6 +217,7 @@ fn engine_config_ts() -> String {
         ),
         constant("JLARDS_GOAL", None, &JLARDS_GOAL),
         constant("JLARDS_HAND", None, &JLARDS_HAND),
+        constant("JLARDS_HERO_HEALTH", None, &JLARDS_HERO_HEALTH),
         constant("JLARDS_PROPHET_PILES", None, &JLARDS_PROPHET_PILES),
         constant(
             "JLARDS_RADIANT_PRICE_MULTIPLIER",
@@ -312,7 +313,7 @@ fn engine_config_ts() -> String {
 #[test]
 fn export_engine_config() {
     let text = engine_config_ts();
-    assert_eq!(text.matches("\nexport const ").count(), 100, "{text}");
+    assert_eq!(text.matches("\nexport const ").count(), 101, "{text}");
     std::fs::write(OUTPUT, text).unwrap_or_else(|error| panic!("could not write {OUTPUT}: {error}"));
 }
 
