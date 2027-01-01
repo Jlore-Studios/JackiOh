@@ -21554,15 +21554,6 @@
       "failures": 0,
       "feedback_since": "2027-01-01T18:09:34Z",
       "forced": false,
-      "handoff": {
-        "at": "2027-01-01T18:11:12Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- CI revision done: 30 interface strings added to ru.json (2 leftovers dropped), Glory 25/50/75 in ru.yaml/json. Full web suite green (1153 files). Nothing left.\n\n- pass 2: applied 8 review findings; running export_card_text + tests\n- all checks run green (web i18n subset 73 files, scans 217, export 27, fmt, comments); done\n\n## State (pass 3)\nAll 13 review findings fixed; 455 web test files, scans 217, export twice, fmt ok. Done.\n",
-        "provider": "claude-3",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 10602,
       "kind": "revise",
