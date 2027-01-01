@@ -44649,6 +44649,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T21:36:54Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-7` (claude, opus) rejected it: `crates/server/src/battlegrounds/puzzles/mod.rs:118`: Every puzzle sent to a client carries its generator seed in `puzzle.seeds`, which rebuilds the stored solut"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 3
     },
