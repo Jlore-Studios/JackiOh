@@ -21310,7 +21310,7 @@
       }
     },
     "10737": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -21341,7 +21341,7 @@
       "issue": 10602,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
@@ -21351,10 +21351,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
-      "run_id": "53141475000",
+      "run_id": "pending:5f6c09dc-1798808853",
       "runs_on": "ubuntu-latest",
       "source": "ci",
-      "started_at": "2027-01-01T12:55:41Z",
+      "started_at": "2027-01-01T13:08:20Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -46936,9 +46936,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T13:01:15Z",
+    "at": "2027-01-01T13:08:20Z",
     "url": "",
-    "what": "review #10767 on muse-3"
+    "what": "revise #10737 on claude-3"
   },
   "last_sweep": {
     "at": "2027-01-01T12:59:05Z",
