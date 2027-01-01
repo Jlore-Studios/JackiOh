@@ -181,7 +181,7 @@
 }
 
 /* A phone: the stack spans the window between the side insets. */
-@media (max-width: 600px) {
+@media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
   .toast-host {
     left: max(var(--space-4), env(safe-area-inset-left));
     right: max(var(--space-4), env(safe-area-inset-right));

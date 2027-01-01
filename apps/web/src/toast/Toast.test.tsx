@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { useState, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { over, upTo } from "../breakpoints.ts";
+import { PHONE_SHEET_QUERY, over } from "../breakpoints.ts";
 import { useMarkBoardShown } from "../game/boardShown.ts";
 import { setLocaleForTests } from "../i18n/i18n.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
@@ -157,7 +157,40 @@ describe("R7325000 the one toast stack", () => {
     window.matchMedia = (query: string): MediaQueryList =>
       ({
         media: query,
-        matches: query === upTo("phone"),
+        matches: query === PHONE_SHEET_QUERY,
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false,
+      }) as unknown as MediaQueryList;
+    try {
+      render(
+        <>
+          {["one", "two", "three", "four"].map((name) => (
+            <Raise key={name} kind="invite" title={name} />
+          ))}
+        </>,
+      );
+      const shown = cards().filter((card) => card.dataset.shown === "true");
+      expect(shown).toHaveLength(TOAST_STACK_MAX_PHONE);
+      expect(TOAST_STACK_MAX_PHONE).toBeLessThan(TOAST_STACK_MAX);
+      expect(screen.getByTestId(toastTestid.more)).toHaveTextContent("2 more");
+    } finally {
+      cleanup();
+      window.matchMedia = real;
+    }
+  });
+
+  it("R7325000 a short landscape phone shows TOAST_STACK_MAX_PHONE cards and counts the rest", () => {
+    // The landscape-short half of the shared phone query (`PHONE_SHEET_QUERY`): a phone on its
+    // side matches the whole query, so the stack keeps the two-card cap where height is scarcest.
+    const real = window.matchMedia;
+    window.matchMedia = (query: string): MediaQueryList =>
+      ({
+        media: query,
+        matches: query === PHONE_SHEET_QUERY,
         onchange: null,
         addListener: () => undefined,
         removeListener: () => undefined,

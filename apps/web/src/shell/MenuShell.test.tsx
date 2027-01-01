@@ -21,7 +21,7 @@ import { initLocale, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
 import { COUNTRY_PATH } from "../net/countryPath.ts";
 import { askForLanguageOffer, resetLanguageOfferForTests } from "../net/languageOffer.ts";
-import { over, upTo } from "../breakpoints.ts";
+import { PHONE_SHEET_QUERY, over, upTo } from "../breakpoints.ts";
 import { useMarkBoardShown } from "../game/boardShown.ts";
 import { LOBBY_UNREACHABLE_AFTER_READS, MATCH_FOUND_STATUS, QUEUE_FORMAT_KEY, forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
 import { waitWords } from "../net/queueReadout.ts";
@@ -325,7 +325,7 @@ describe("R3728000 the shell's widths and insets", () => {
     }
     expect(() => sheet("undo/undo.css")).toThrow();
     const toasts = sheet("toast/toast.css");
-    const phone = toasts.indexOf(`@media ${upTo("phone")} {`);
+    const phone = toasts.indexOf(`@media ${PHONE_SHEET_QUERY} {`);
     expect(phone).toBeGreaterThan(0);
     const shelled = block(toasts, 'body:has(.menu-shell:not([data-board])) .toast-host[data-scope="window"]', phone);
     expect(shelled).toContain("calc(var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-4))");
@@ -435,7 +435,7 @@ describe("R3728002 the status row", () => {
     expect(host).toContain("right: max(var(--space-7), env(safe-area-inset-right));");
     expect(host).toContain("bottom: max(var(--space-7), env(safe-area-inset-bottom), calc(var(--toast-clear-bottom, 0px) + var(--space-5)));");
     // A phone: between the side insets, above the bottom one; in the shell, above the tab bar (the test above).
-    const onPhone = block(toasts, ".toast-host", toasts.indexOf(`@media ${upTo("phone")} {`));
+    const onPhone = block(toasts, ".toast-host", toasts.indexOf(`@media ${PHONE_SHEET_QUERY} {`));
     for (const side of ["left", "right", "bottom"]) expect(onPhone, side).toContain(`env(safe-area-inset-${side})`);
   });
 });
