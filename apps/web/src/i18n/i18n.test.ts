@@ -2114,7 +2114,7 @@ describe("R9596000 a language that is not finished", () => {
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
     expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ko", "th", "tr", "fr"]);
-    expect(HIDDEN).toEqual(["ja", "vi"]);
+    expect(HIDDEN).toEqual(["ja", "vi", "de"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -2286,8 +2286,9 @@ describe("R9596000 a language that is not finished", () => {
     expect(["ko-KR", "th-TH", "vi-VN", "tr-TR", "en-GB"].map(best)).toEqual(["ko", "th", "vi", "tr", "en"]);
     expect(["ja", "ja-JP"].map(best)).toEqual(["ja", "ja"]);
     expect(["fr", "fr-FR", "fr-CA"].map(best)).toEqual(["fr", "fr", "fr"]);
+    expect(["de", "de-DE", "de-AT", "de-CH"].map(best)).toEqual(["de", "de", "de", "de"]);
     expect(best("est"), "a tag is matched by its parts").toBe("en");
-    expect(bestLocale(["de", "vi", "en"], all), "the browser's order holds").toBe("vi");
+    expect(bestLocale(["pl", "vi", "en"], all), "the browser's order holds").toBe("vi");
   });
 
   it("#9670 no space stands between two Chinese or Japanese sentences", () => {
@@ -2308,7 +2309,7 @@ describe("R9596000 a language that is not finished", () => {
     // card of the same English word apart (language-data.test.ts says why Traditional Chinese does). Its "Copper" is a border
     // and its "Silver" and "Gold" are ranks, where the cards of those names are coins.
     // Turkish writes the Undo button, the "Clockwork" card back and the "Second Wind" statistic in a sentence's small letters.
-    const homonyms = new Set(["es Burn", "th Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "th Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
+    const homonyms = new Set(["es Burn", "th Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "th Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind", "de Copper", "de Silver", "de Gold"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;

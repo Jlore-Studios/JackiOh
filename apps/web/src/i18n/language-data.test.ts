@@ -409,6 +409,80 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(faceTexts(cards.cards).flatMap(([at, text]) => (bad(at, text) ? [`${at}: ${text}`] : []))).toEqual([]);
   });
 
+  it("#10604 German says each glossary term one way in both its files", () => {
+    const interfaceWords = JSON.parse(readFileSync(join(HERE, "de.json"), "utf8")) as Dictionary;
+    const { terms } = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/de.json"), "utf8")) as {
+      terms: Record<string, Record<string, string>>;
+    };
+    // A screen's key can carry another sense: "Animated" is moving card art, "Vanilla" the state, "Exile" the zone,
+    // "Unlock" what you earn and "Buy" the button.
+    const homonyms = new Set(["Animated", "Vanilla", "Exile", "Unlock", "Buy"]);
+    const differ = (words: Dictionary): string[] =>
+      ["types", "tags", "rarities", "keywords", "glossary"].flatMap((group) =>
+        Object.entries(terms[group] ?? {}).flatMap(([english, german]) => {
+          const said = words[english];
+          return said === undefined || homonyms.has(english) || said === german ? [] : [`${group} ${english}`];
+        }),
+      );
+    expect(differ({ ...interfaceWords, Taunt: "Provokation" }), "a second word is caught").toContain("keywords Taunt");
+    expect(differ(interfaceWords)).toEqual([]);
+  });
+
+  it("#10604 German reads one sentence the same in both files", () => {
+    const interfaceWords = JSON.parse(readFileSync(join(HERE, "de.json"), "utf8")) as Dictionary;
+    const { sentences } = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/de.json"), "utf8")) as {
+      sentences: Record<string, string>;
+    };
+    const differ = (words: Dictionary): string[] =>
+      Object.entries(sentences).flatMap(([key, text]) => {
+        const entry = words[key];
+        return entry === undefined || (typeof entry === "string" ? entry : entry.other) === text ? [] : [key];
+      });
+    expect(differ({ ...interfaceWords, Loss: "Verlust" }), "one that differs is caught").toEqual(["Loss"]);
+    expect(differ(interfaceWords)).toEqual([]);
+  });
+
+  /** Every German sentence of both files, with its English key. */
+  function germanLines(): Array<[key: string, text: string]> {
+    const interfaceWords = JSON.parse(readFileSync(join(HERE, "de.json"), "utf8")) as Dictionary;
+    const { sentences } = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/de.json"), "utf8")) as {
+      sentences: Record<string, string>;
+    };
+    return [...Object.entries(interfaceWords), ...Object.entries(sentences)].flatMap(([key, entry]) =>
+      (typeof entry === "string" ? [entry] : Object.values(entry)).map((text): [string, string] => [key, text]),
+    );
+  }
+
+  it("#10604 German puts no article, possessive or ending against a filled-in word", () => {
+    // The word's gender is unknown: nothing may agree with it.
+    const determiner =
+      "(?:der|die|das|den|dem|des|(?:ein|kein|mein|dein|sein|ihr)(?:e|en|em|er|es)?|(?:dies|jed|nächst|neu|strahlend|zufällig)(?:e|en|em|er|es)|zur|zum|vom|beim|im|am|ins)";
+    const filled = String.raw`\{(?:name|card|type|tag|tribe|what)\}`;
+    const agrees = new RegExp(
+      String.raw`(?<!\p{L})${determiner} ${filled}|${filled}(?:s|n|e|en|er|es)(?!\p{L})|${filled}-\p{L}`,
+      "iu",
+    );
+    for (const bad of ["Wähle den {name}", "Dein {card} ist weg", "{name}s Zug", "{type}-Karte", "Strahlende {name}"]) {
+      expect(agrees.test(bad), bad).toBe(true);
+    }
+    expect(agrees.test("Wähle die Karte {name}"), "a noun between").toBe(false);
+    expect(germanLines().filter(([, text]) => agrees.test(text))).toEqual([]);
+  });
+
+  it("#10604 German says du, never Ihr or Sie, to the reader", () => {
+    // "sie" and "ihr" as she, it and they are fine: the formal "Sie" inside a sentence and the plural "ihr" are not.
+    const formal =
+      /(?<![.!?:…„"(] )(?<!^)(?<!\n)(?<!\p{L})(?:Sie|Ihnen)(?!\p{L})|(?<!\p{L})(?:[Ii]hr (?:habt|seid|spielt|beginnt|bekommt|teilt|kauft|könnt|müsst|wollt|werdet)|[Ee]uch|[Ee]uer|[Ee]ure[nmrs]?)(?!\p{L})/u;
+    for (const bad of ["Bitte melden Sie sich an", "Ihr seid befreundet", "Wähle euer Deck"]) expect(formal.test(bad), bad).toBe(true);
+    expect(formal.test("Sie bleibt. Ihr Text ist weg."), "she or it").toBe(false);
+    expect(germanLines().filter(([, text]) => formal.test(text))).toEqual([]);
+  });
+
+  it("#10604 German nouns keep their capital inside a sentence", () => {
+    expect(inLanguage("de", {}, () => openingSmall("Reihenfolge verdeckt"))).toBe("Reihenfolge verdeckt");
+    expect(inLanguage("es", {}, () => openingSmall("Orden oculto"))).toBe("orden oculto");
+  });
+
   it("#9673 French card faces elide before a vowel, address one reader and keep their lines", () => {
     const { cards } = JSON.parse(
       readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "fr.json"), "utf8"),

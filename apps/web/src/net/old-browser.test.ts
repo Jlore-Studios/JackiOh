@@ -175,7 +175,7 @@ describe("public/old-browser.js (#9591)", () => {
       ["a saved choice of Chinese", "en", "zh-CN", "en-US", CHINESE],
       ["a saved choice of English", "en", "en", "zh-CN", ENGLISH],
       ["a Chinese browser with nothing saved", "en", null, "zh-CN", CHINESE],
-      ["another browser with nothing saved", "en", null, "de-DE", ENGLISH],
+      ["another browser with nothing saved", "en", null, "pl-PL", ENGLISH],
     ];
     for (const [name, page, saved, language, expected] of cases) {
       document.documentElement.setAttribute("lang", page);
@@ -215,7 +215,7 @@ describe("public/old-browser.js (#9591)", () => {
       ["a Spanish page", "es", null, "en-US", undefined, SPANISH, "es"],
       ["a saved choice of Spanish", "en", "es", "en-US", undefined, SPANISH, "es"],
       ["a Spanish browser with nothing saved", "en", null, "es-MX", undefined, SPANISH, "es"],
-      ["a Spanish browser behind German", "en", null, "en-US", ["de-DE", "es-MX"], SPANISH, "es"],
+      ["a Spanish browser behind Polish", "en", null, "en-US", ["pl-PL", "es-MX"], SPANISH, "es"],
       ["a saved choice of English in a Spanish browser", "en", "en", "es-MX", undefined, ENGLISH, "en"],
       ["an English browser first", "en", null, "en-US", ["en-US", "es"], ENGLISH, "en"],
       ["est is not Spanish", "en", null, "est", undefined, ENGLISH, "en"],
@@ -248,7 +248,7 @@ describe("public/old-browser.js (#9591)", () => {
       ["a Turkish page", "tr", null, "en-US", undefined, TURKISH, "tr"],
       ["a saved choice of Turkish", "en", "tr", "en-US", undefined, TURKISH, "tr"],
       ["a Turkish browser with nothing saved", "en", null, "tr-TR", undefined, TURKISH, "tr"],
-      ["a Turkish browser behind German", "en", null, "en-US", ["de-DE", "tr-TR"], TURKISH, "tr"],
+      ["a Turkish browser behind Polish", "en", null, "en-US", ["pl-PL", "tr-TR"], TURKISH, "tr"],
       ["a saved choice of English in a Turkish browser", "en", "en", "tr-TR", undefined, ENGLISH, "en"],
       ["a Spanish browser before Turkish", "en", null, "en-US", ["es-MX", "tr"], SPANISH, "es"],
       ["trv is not Turkish", "en", null, "trv", undefined, ENGLISH, "en"],
@@ -309,7 +309,7 @@ describe("public/old-browser.js (#9591)", () => {
       document.documentElement.setAttribute("lang", "en");
       window.localStorage.clear();
       window.localStorage.setItem(LOCALE_STORAGE_KEY, tag);
-      load({ modules: false, language: "de-DE" });
+      load({ modules: false, language: "pl-PL" });
       await vi.advanceTimersByTimeAsync(WAIT_MS);
       expect(lines().map((line) => line.getAttribute("lang")), tag).toEqual([tag]);
       sentences.set(tag, lines()[0]?.textContent ?? "");
@@ -321,7 +321,7 @@ describe("public/old-browser.js (#9591)", () => {
       document.documentElement.setAttribute("lang", "en");
       window.localStorage.clear();
       window.localStorage.setItem(LOCALE_STORAGE_KEY, tag);
-      load({ modules: false, language: "de-DE" });
+      load({ modules: false, language: "pl-PL" });
       await vi.advanceTimersByTimeAsync(WAIT_MS);
       expect(lines().map((line) => line.textContent), tag).toEqual([ENGLISH]);
       expect(lines().map((line) => line.getAttribute("lang")), tag).toEqual(["en"]);

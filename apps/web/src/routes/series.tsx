@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import { SERIES_POLL_SECONDS } from "@jackioh/server-config";
 import { useSecondsUntil } from "../auth/cooldown.ts";
-import { alike, formatNumber, getLocale, t } from "../i18n/i18n.ts";
+import { alike, formatNumber, getLocale, lowerCased, t } from "../i18n/i18n.ts";
 import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
 import { pageWake } from "../game/net.ts";
 import { useBubble } from "../game/useBubble.ts";
@@ -142,7 +142,7 @@ function YourDeckRow({ deck, isPick }: { deck: SeriesView["you"]["decks"][number
         onClick={isPick ? toggle : undefined}
       >
         <span className="series-deck__name">{deck.name}</span>
-        <span className="series-deck__standing">{deck.won ? t("won · locked") : isPick ? t("your pick") : deckStanding(deck).toLocaleLowerCase(getLocale())}</span>
+        <span className="series-deck__standing">{deck.won ? t("won · locked") : isPick ? t("your pick") : lowerCased(deckStanding(deck), getLocale())}</span>
       </li>
       {isPick && at !== null
         ? createPortal(

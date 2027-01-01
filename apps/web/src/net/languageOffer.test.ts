@@ -171,7 +171,7 @@ describe("R9600000 the country's offer", () => {
 
   it("R9600000 a browser whose language the game lacks is offered the country's too", async () => {
     from("CN");
-    browser("de-DE");
+    browser("pl-PL");
     const tag = offered();
     await act(() => initLocale());
     await ask();
@@ -198,6 +198,14 @@ describe("R9600000 the country's offer", () => {
     expect(languageOfCountry("MC", offered)).toBe("fr");
     for (const country of ["CA", "BE", "CH"]) expect(languageOfCountry(country, offered), country).toBeNull();
     expect(languageOfCountry("FR", ["en", "zh-CN", "es"]), "hidden").toBeNull();
+  });
+
+  it("R9600000 Germany and Austria are offered German once it is on, and Switzerland is not", () => {
+    const offered: readonly Locale[] = ["en", "zh-CN", "es", "de"];
+    expect(languageOfCountry("DE", offered)).toBe("de");
+    expect(languageOfCountry("AT", offered)).toBe("de");
+    expect(languageOfCountry("CH", offered)).toBeNull();
+    expect(languageOfCountry("DE", ["en", "zh-CN", "es"]), "hidden").toBeNull();
   });
 
   it("R9600000 a failed, slow or unreadable answer offers nothing", async () => {

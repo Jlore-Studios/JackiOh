@@ -28,6 +28,8 @@ type LocaleSpec = {
   matches: readonly string[];
   /** R9596000: not finished, so nothing offers, matches, switches to or stores it. */
   hidden?: true;
+  /** Its nouns keep their capital inside a sentence, so no word of it is set in small letters. */
+  keepsCapitals?: true;
 };
 
 /** R9596000: a language read from its data alone (languages.ts); an `import()`, so an English bundle carries none. */
@@ -75,6 +77,7 @@ export const LOCALES = {
   vi: { name: "Tiếng Việt", short: "VI", load: fromData("vi"), day: { dateStyle: "medium" }, matches: ["vi"], hidden: true },
   tr: { name: "Türkçe", short: "TR", load: fromData("tr"), day: { dateStyle: "medium" }, matches: ["tr"] },
   fr: { name: "Français", short: "FR", load: fromData("fr"), day: { dateStyle: "medium" }, matches: ["fr"] },
+  de: { name: "Deutsch", short: "DE", load: fromData("de"), day: { dateStyle: "medium" }, matches: ["de"], hidden: true, keepsCapitals: true },
 } as const satisfies Record<Locale, LocaleSpec>;
 
 /** The tags `crates/shared`'s faces and game log are drawn in. */
@@ -772,11 +775,16 @@ export function openingCapital(text: string): string {
   });
 }
 
+/** `text` in small letters as `locale` writes them, or as it is where that language keeps its capitals. */
+export function lowerCased(text: string, locale: Locale): string {
+  return specOf(locale).keepsCapitals === true ? text : text.toLocaleLowerCase(locale);
+}
+
 /** `text` opening with a small letter, by the reader's own letters. */
 export function openingSmall(text: string): string {
   return reworded(text, (own, locale) => {
     const first = [...own][0] ?? "";
-    return first.toLocaleLowerCase(locale) + own.slice(first.length);
+    return lowerCased(first, locale) + own.slice(first.length);
   });
 }
 

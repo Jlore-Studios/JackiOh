@@ -17,6 +17,7 @@ const TRANSLATED: Readonly<Record<string, RegExp>> = {
   es: /códigos? de invitación/iu,
   fr: /codes? d.invitation/iu,
   id: /kode undangan/iu,
+  de: /Einladungs-?codes?/iu,
   ja: /招待コード/u,
   ko: /초대 ?코드/u,
   "pt-BR": /códigos? de convite/iu,

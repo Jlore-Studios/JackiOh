@@ -73,6 +73,10 @@ describe("pileLabelWord", () => {
     expect(inLanguage("tr", {}, () => pileLabelWord("Deste", 2, "Isı İle Sıralı"))).toBe("Deste: 2 cards, ısı ile sıralı. Show them");
   });
 
+  it("#10604 German nouns keep their capital inside a sentence", () => {
+    expect(inLanguage("de", {}, () => pileLabelWord("Dein Deck", 2, "Reihenfolge verdeckt"))).toBe("Dein Deck: 2 cards, Reihenfolge verdeckt. Show them");
+  });
+
   it("R9596000 is English whole where the pile's order or the sentence around it has no words", () => {
     const parts = { "Your deck": "Tu mazo", "Order hidden": "Orden oculto" };
     const outer = {

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED } from "@jackioh/server-config";
-import { formatNumber } from "../i18n/i18n.ts";
+import { formatNumber, resetLocaleForTests, setLocaleForTests } from "../i18n/i18n.ts";
 import { minuteSecondText } from "../game/countWords.ts";
 import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
 import { ApiRequestError, ApiUnreachableError, forfeitSeries, getSeries, pickSeriesDeck, type SeriesView } from "../net/api.ts";
@@ -228,6 +228,16 @@ describe("the series screen", () => {
       expect(vi.mocked(navigate)).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("#10604 German nouns keep their capital inside a sentence", async () => {
+    setLocaleForTests("de", { "Not played yet": "Noch nicht gespielt" });
+    try {
+      await renderSeries();
+      expect(screen.getByTestId(seriesTestid.deck(0))).toHaveTextContent("Noch nicht gespielt");
+    } finally {
+      resetLocaleForTests();
     }
   });
 
