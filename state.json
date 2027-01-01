@@ -25940,6 +25940,13 @@
     "10850": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T23:45:00Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "one line: none of the hard lines (engine rules, AI, cross-crate design, migration, ~40 files) holds for a one-query-string plus one CSS block plus two-test change, so it is medium"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
