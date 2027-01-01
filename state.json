@@ -21464,15 +21464,6 @@
       "failures": 0,
       "feedback_since": "2027-01-01T05:55:09Z",
       "forced": false,
-      "handoff": {
-        "at": "2027-01-01T06:35:00Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nConflict with #10695 resolved in crates/tools/src/battlegrounds/fuzz.rs (single no-end fault: cap = sim cap if forced, else 3000); README row updated. Tests/clippy/fmt/spec/comments green. Nothing left.\n\n## Log\n- resolved conflict, ran checks and 200-seed fuzz.\n",
-        "provider": "claude-7",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10736; cat .bot-notes.md; git status; grep -n '^<<<<<<<\\\\|^=======\\\\|^>>>>>>>\\\\|^|||||||' crates/tools/src/battlegrounds/fuzz.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10736/crates/tools/src/battlegrounds/fuzz.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10736; git diff 50844df87f09911eff25accd2cb919f33ded3f53...HEAD; echo ----MAIN; git log --oneline HEAD..MERGE_HEAD | head -20; git diff 50844df87f099\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10736; grep -rn 'no end after\\\\|step cap\\\\|never a fault' crates/tools; grep -n -i 'battlegrounds fuzz\\\\|lobb' crates/tools/README.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10736; python3 - <<'E'\\np='crates/tools/src/battlegrounds/fuzz.rs'\\ns=open(p).read()\\na=s.index('<<<<<<< HEAD\\\\n'); b=s.index('>>>>>>> origin/main\\\\n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10736; python3 - <<'E'\\np='crates/tools/src/battlegrounds/fuzz.rs'\\ns=open(p).read()\\na=s.index('//! `battlegrounds sim`. A lobby'); b=s.index('//!\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10736; set -o pipefail\\ncargo test -p jackioh-tools --bin jackioh -- battlegrounds::fuzz changed_bg 2>&1 | tail -20\\ncargo test -p jackioh-tools --te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10736; cargo jackioh battlegrounds fuzz --seeds 200 2>&1 | tail -6\\nprintf '## State\\\\nConflict with #10695 resolved in crates/tools/src/battleground\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Battlegrounds fuzz lobby that runs past its step bound fails instead of stopping silently\"} --> I resolved the merge conflict in `crates/tools/src/battlegrounds/fuzz.rs`. No reviewer comments needed answering. **The conflict:** #10695 on `main` made f\u2026"
-      },
       "interruptions": 0,
       "issue": 10730,
       "kind": "review",
