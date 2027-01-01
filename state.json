@@ -73484,12 +73484,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10776": {
-        "at": "2027-01-01T14:27:56Z",
-        "why": "Confirmed 76 e2e specs with no Jlards game spec, only constants fetches and the jlards-slots component, with the /dev/jlards harness at apps/web/src/net/navigate.ts:436 and recent board-view bugs like 1e4a23a4c."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-31T15:31:20Z",
       "2026-12-31T15:31:20Z",
@@ -73542,7 +73537,8 @@
       "2027-01-01T11:44:32Z",
       "2027-01-01T13:39:54Z",
       "2027-01-01T14:00:07Z",
-      "2027-01-01T14:00:07Z"
+      "2027-01-01T14:00:07Z",
+      "2027-01-01T14:28:07Z"
     ],
     "decided": [
       {
