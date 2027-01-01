@@ -23397,6 +23397,7 @@
         "by": "`muse` (medium), `claude` (strong)",
         "sha": "f0dcca73cab9e68c7701124e090cf1db27ec423d"
       },
+      "closed_at": "2027-01-01T16:41:04Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -23409,6 +23410,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-4",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
