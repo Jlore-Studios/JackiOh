@@ -180,7 +180,7 @@ APPLIED="0001_profiles_and_invites 0002_collection 0003_loadouts 0004_matches \
   0138_retire_short_puzzles 0139_battlegrounds_stats 0140_synthetic_accounts \
   0141_retire_repeating_puzzles 0142_profile_faces 0143_battlegrounds_loadouts \
   0144_shop_reason 0145_cosmetic_favorites 0146_jlore_accounts 0147_jlore_jlards 0148_device_accounts \
-  0149_guest_places 0150_kept_bans"
+  0149_guest_places 0150_kept_bans 0152_kept_bans_unban"
 
 if [ "$DB_KIND" = amplify ]; then
   echo "--- the stand-in for auth.users ---"

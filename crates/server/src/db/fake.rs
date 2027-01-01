@@ -499,6 +499,7 @@ impl FakeData {
             jlards_rating_volatility: number("jlardsRatingVolatility").unwrap_or(RATING_VOLATILITY_START),
             in_match_id: text("inMatchId"),
             created_at: input.get("createdAt").and_then(Value::as_i64).unwrap_or(0),
+            activated: status == ProfileStatus::Active,
             picture: text("picture"),
             frame: text("frame"),
         };
@@ -1022,6 +1023,7 @@ pub(crate) fn new_profile(f: &mut FakeTx<'_>, id: &str, kind: ProfileKind, ratin
         jlards_rating_volatility: RATING_VOLATILITY_START,
         in_match_id: None,
         created_at: at,
+        activated: false,
         picture: None,
         frame: None,
     }
@@ -1053,6 +1055,7 @@ pub fn profiles_set_status(
     let was_pending = row.status == ProfileStatus::Pending;
     let banned_now = row.status != ProfileStatus::Banned && status == ProfileStatus::Banned;
     row.status = status;
+    row.activated |= status == ProfileStatus::Active;
     // R7858004: migration 0117's trigger: a ban revokes every live token.
     if banned_now {
         let at = (f.guard.now)();
@@ -4405,6 +4408,7 @@ pub fn bots_create(f: &mut FakeTx<'_>, bot: &NewBot) -> Result<(), StoreError> {
         jlards_rating_volatility: RATING_VOLATILITY_START,
         in_match_id: None,
         created_at: bot.created_at,
+        activated: true,
         picture: None,
         frame: None,
     });

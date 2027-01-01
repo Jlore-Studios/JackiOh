@@ -150,23 +150,25 @@ pub async fn ban_profile(db: &Db, profile_id: &str) -> anyhow::Result<String> {
 }
 
 /// Restores a banned profile to active. A pending account is refused: unbanning it would skip the gate
-/// and R111's launch grant. R10417001: a device account goes back to pending, all it ever is.
+/// and R111's launch grant. Back to pending goes a device account, all it ever is (R10417001), and a player
+/// banned before they were let in, whom the gate has not asked anything yet (R10222009).
 pub async fn unban_profile(db: &Db, profile_id: &str) -> anyhow::Result<String> {
     let mut tx = db.begin(Some(profile_id)).await?;
     let profile = tx.profiles_get_by_id(profile_id).await?;
     let Some(profile) = profile else {
         bail!("no such profile {profile_id}");
     };
+    if profile.status == ProfileStatus::Pending && profile.kind != ProfileKind::Device {
+        bail!("cannot unban {profile_id}: it never redeemed an invite code (still pending)");
+    }
     let restored = match profile.kind {
         ProfileKind::Device => ProfileStatus::Pending,
+        ProfileKind::Human if !profile.activated => ProfileStatus::Pending,
         ProfileKind::Human | ProfileKind::Bot => ProfileStatus::Active,
     };
     if profile.status == restored {
         tx.commit().await?;
         return Ok(format!("already {restored} {profile_id}"));
-    }
-    if profile.status == ProfileStatus::Pending {
-        bail!("cannot unban {profile_id}: it never redeemed an invite code (still pending)");
     }
     tx.profiles_set_status(profile_id, restored)
         .await

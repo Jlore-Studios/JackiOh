@@ -162,7 +162,7 @@ placeholders (`app::load_server_env`).
 | `COPY_KEEP_ACCOUNTS` | with `COPY_SUPABASE_DATA` | the accounts that copy keeps, comma-separated profile ids; every other player is left behind as if deleted (R9324008). Secret, as `DEV_PROFILE_IDS` is |
 | `CODE_PEPPER` | yes | ≥ 32 characters; keys the HMAC over invite codes and IP addresses |
 | `ENGINE_SECRET_KEY` | yes, unless `E2E=1` | 32 random bytes in base64 (`openssl rand -base64 32`): the AES-256-GCM key every game's seed and checkpoint is sealed under in the database (`seal.rs`, #5717, R5717000), so the database, its link and its backups hold no live game's hidden state. `migrate` (so `release`) also refuses while a stored value names a key it does not hold. A Worker secret, different per Worker, with an offline copy: lost, no game in progress resumes and no replay opens (`docs/deploy-cloudflare.md` section 4) |
-| `ENGINE_SECRET_KEYS_OLD` | no | comma-separated, each like `ENGINE_SECRET_KEY`: keys a rotation still opens with (R5717001). The next `migrate` re-seals every value under `ENGINE_SECRET_KEY`, after which a key may leave this list |
+| `ENGINE_SECRET_KEYS_OLD` | no | comma-separated, each like `ENGINE_SECRET_KEY`: keys a rotation still opens with (R5717001). The next `migrate` re-seals every value under `ENGINE_SECRET_KEY`, after which a key may leave this list, unless `kept_bans` still has rows made with it (R10222009, `docs/incident-runbook.md`) |
 | `CATALOG_VERSION` | no | the server always serves the version compiled into the binary (`cargo jackioh catalog-version`); a different value only logs a warning, so a stale host value never stops a deploy (R105, R388, #488) |
 | `SUPABASE_JWKS_URL` | no | defaults to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` |
 | `SUPABASE_JWT_SECRET` | no | ≥ 32 characters; the HS256 secret the project signs sign-in tokens with, preferred over the key set's public keys because HMAC holds if every elliptic curve and RSA is broken (#5714, #5724). Whoever holds it can sign in as anyone: a Worker secret only |
@@ -2010,6 +2010,9 @@ id; `battlegrounds_published_stats`, a row a patch, what the public route shows 
 
 Migration 0141 (R9983016, #9983) retires every generated puzzle made before generator version 9 as 0138 did those before
 version 8, so the pool fills again with ones that do not repeat the same few cards.
+
+Migration 0152 gives a kept ban the `profile_id` of its player while they have an account, and a trigger that forgets it
+when a person unbans them (R10222009).
 
 Migration 0150 adds `kept_bans`: fingerprints of the Jlore ID and the address of a banned player who deleted their
 account, by which the ban finds them again for `BAN_KEPT_DAYS` (R10222009, `db::kept_bans`, logged as

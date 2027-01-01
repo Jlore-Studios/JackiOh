@@ -1065,6 +1065,7 @@ mod moderate_levers {
         let server = code_server().await;
         let caller = pending_caller(&server, "lever-unbanned").await;
         let minted = mint(&server, None, None).await;
+        assert_eq!(redeem(&server, &caller.token, &minted.formatted, DEFAULT_IP).await.status, 200);
 
         assert_eq!(
             ban_profile(&server.app.db, &caller.profile_id).await.expect("the ban lands"),
@@ -1081,6 +1082,17 @@ mod moderate_levers {
         let again = redeem(&server, &caller.token, &minted.formatted, DEFAULT_IP).await;
         assert_eq!(again.status, 409);
         assert_eq!(again.error_code(), "conflict");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10222009_unban_leaves_whoever_was_never_let_in_at_the_gate() {
+        let server = code_server().await;
+        let caller = pending_caller(&server, "lever-never-in").await;
+        ban_profile(&server.app.db, &caller.profile_id).await.expect("the ban lands");
+        unban_profile(&server.app.db, &caller.profile_id).await.expect("the unban lands");
+        let minted = mint(&server, None, None).await;
+        let redeemed = redeem(&server, &caller.token, &minted.formatted, DEFAULT_IP).await;
+        assert_eq!(redeemed.status, 200, "still to redeem, which an active player cannot");
     }
 
     #[tokio::test(start_paused = true)]

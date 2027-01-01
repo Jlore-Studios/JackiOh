@@ -623,6 +623,7 @@ struct ProfileRow {
     jlards_rating_volatility: f64,
     current_match_id: Option<String>,
     created_at: OffsetDateTime,
+    activated: bool,
     email: Option<String>,
     username_base: String,
     username_key: String,
@@ -650,6 +651,7 @@ impl ProfileRow {
             jlards_rating_volatility: get(row, "jlards_rating_volatility")?,
             current_match_id: uuid_text_or_null(row, "current_match_id")?,
             created_at: get(row, "created_at")?,
+            activated: get(row, "activated")?,
             email: get(row, "email")?,
             username_base: get(row, "username_base")?,
             username_key: get(row, "username_key")?,
@@ -667,7 +669,7 @@ macro_rules! profile_columns {
         "p.id, p.kind, p.status, p.rating, p.rating_deviation, p.rating_volatility,
   p.random_rating, p.random_rating_deviation, p.random_rating_volatility,
   p.jlards_rating, p.jlards_rating_deviation, p.jlards_rating_volatility, p.current_match_id, p.created_at, u.email, p.username_base, p.username_key, p.username_tag,
-  p.username_changed_at, p.username_prompted, p.picture, p.frame"
+  p.username_changed_at, p.username_prompted, p.picture, p.frame, p.activated_at is not null as activated"
     };
 }
 
@@ -713,6 +715,7 @@ fn to_profile(row: ProfileRow) -> Result<Profile, StoreError> {
         jlards_rating_volatility: row.jlards_rating_volatility,
         in_match_id: row.current_match_id,
         created_at: ms_of(row.created_at),
+        activated: row.activated,
         picture: row.picture,
         frame: row.frame,
     })
@@ -2219,7 +2222,12 @@ pub async fn profiles_set_status(
     status: ProfileStatus,
 ) -> Result<(), StoreError> {
     run_as(t, Some(profile_id)).await?;
-    let done = sqlx::query("update public.profiles set status = $2::text where id = $1::uuid")
+    let done = sqlx::query(
+        "update public.profiles
+            set status = $2::text,
+                activated_at = case $2::text when 'active' then coalesce(activated_at, now()) else activated_at end
+          where id = $1::uuid",
+    )
         .bind(profile_id)
         .bind(literal(&status)?)
         .execute(&mut **t)
