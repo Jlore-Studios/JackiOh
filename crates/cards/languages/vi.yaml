@@ -1165,8 +1165,8 @@ sentences:
   "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Add {notes} random Notes.": "Anh Dũng: Giai Điệu Du Dương, Hòa Âm, Lạc Âm hoặc Khúc Mạnh.\nHùng Mạnh: Bỏ cả bộ bài.\nKhai Trận: Thêm {notes} Nốt ngẫu nhiên."
   "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Add 4 ({setCost}) Cost Notes.": "Anh Dũng: Giai Điệu Du Dương, Hòa Âm, Lạc Âm hoặc Khúc Mạnh.\nHùng Mạnh: Bỏ cả bộ bài.\nKhai Trận: Thêm 4 Nốt chi phí ({setCost})."
   "Armor 4\nAura: Chain enemy Units: a hit is dealt {chainSpread|time|times} again, split among them. Chain yours to split it, Armored first.": "Giáp 4\nHào Quang: Xích Đơn Vị địch: mỗi đòn gây thêm {chainSpread} lần, chia ra giữa chúng. Xích Đơn Vị của bạn để chia đòn, lá có Giáp trước."
-  "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once you play a card holding M, O, U, S and E.": "Anh Dũng: Chùy Tàn Phá, Hàm Sói, Áp Đảo hoặc Sắc Lệnh Sắt.\nHùng Mạnh một khi bạn đánh ra một lá chứa M, O, U, S và E."
-  "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once either player plays a card holding M, O, U, S and E.": "Anh Dũng: Chùy Tàn Phá, Hàm Sói, Áp Đảo hoặc Sắc Lệnh Sắt.\nHùng Mạnh một khi một trong hai người chơi đánh ra một lá chứa M, O, U, S và E."
+  "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once you play a card holding M, O, U, S and E.": "Anh Dũng: Chùy Tàn Phá, Hàm Sói, Áp Đảo hoặc Sắc Lệnh Sắt.\nHùng Mạnh khi bạn đánh ra lá có M, O, U, S và E trong tiếng Anh."
+  "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once either player plays a card holding M, O, U, S and E.": "Anh Dũng: Chùy Tàn Phá, Hàm Sói, Áp Đảo hoặc Sắc Lệnh Sắt.\nHùng Mạnh khi bất kỳ ai đánh ra lá có M, O, U, S và E trong tiếng Anh."
   "Durability 4\nCan be Tributed like a Unit.\nActivate: Add a random Radiant Tribute card.\nActivate: Summon a Radiant Sheep Token.": "Độ Bền 4\nHiến Tế được như Đơn Vị.\nKích Hoạt: Thêm lá Hiến Tế Rạng Rỡ ngẫu nhiên.\nKích Hoạt: Triệu hồi Token Cừu Rạng Rỡ."
   "Ranged, Crit 25\nAttacks {attacks|time|times} a turn; its crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\"": "Tầm Xa, Chí Mạng 25\nTấn công {attacks} lần mỗi lượt; đòn Chí Mạng Đóng Băng.\nPhóng Đại (+1): Độ Bền 1, \"Kích Hoạt: Bỏng {burn} lên một kẻ địch yếu.\""
   "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; its crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\"": "Đột Kích, Tầm Xa, Chí Mạng 25\nTấn công {attacks} lần mỗi lượt; Chí Mạng Đóng Băng.\nPhóng Đại (+1): Độ Bền 1, \"Kích Hoạt: Bỏng {burn} một kẻ địch yếu.\""
@@ -1581,7 +1581,7 @@ sentences:
   "Crit": "Chí Mạng"
   "Crit ({n})": "Chí Mạng ({n})"
   "Crit {streak} time in a row": "Gây Chí Mạng {streak} lần liên tiếp"
-  "Crowdsourced Help": "Giúp Đỡ Cộng Đồng"
+  "Crowdsourced Help": "Trợ Giúp Từ Cộng Đồng"
   "Cry": "Khai Trận"
   "Cry: {name}": "Khai Trận: {name}"
   "Crystal": "Pha Lê"
@@ -1623,8 +1623,8 @@ sentences:
   "Death: Add {books} random Books to your hand.": "Trăng Trối: Thêm {books} Sách ngẫu nhiên vào tay bạn."
   "Death: Add {books} random Radiant Book to your hand.": "Trăng Trối: Thêm {books} Sách Rạng Rỡ ngẫu nhiên vào tay bạn."
   "Death: Add {books} random Radiant Books to your hand.": "Trăng Trối: Thêm {books} Sách Rạng Rỡ ngẫu nhiên vào tay bạn."
-  "Death: Fuse a random Book and a random AI generated card and add the result to your hand.": "Trăng Trối: Dung Hợp một Sách ngẫu nhiên và một lá do AI tạo ngẫu nhiên rồi thêm kết quả vào tay bạn."
-  "Death: Fuse a random Radiant Book and a random Radiant AI generated card and add the result to your hand.": "Trăng Trối: Dung Hợp một Sách Rạng Rỡ ngẫu nhiên và một lá Rạng Rỡ do AI tạo ngẫu nhiên rồi thêm kết quả vào tay bạn."
+  "Death: Fuse a random Book and a random AI generated card and add the result to your hand.": "Trăng Trối: Dung Hợp một Sách ngẫu nhiên và một lá ngẫu nhiên do AI tạo rồi thêm kết quả vào tay bạn."
+  "Death: Fuse a random Radiant Book and a random Radiant AI generated card and add the result to your hand.": "Trăng Trối: Dung Hợp một Sách Rạng Rỡ ngẫu nhiên và một lá Rạng Rỡ ngẫu nhiên do AI tạo rồi thêm kết quả vào tay bạn."
   "Death: Resummon this, once.": "Trăng Trối: Triệu hồi lại lá này, một lần."
   "Death: Resummon this.": "Trăng Trối: Triệu hồi lại lá này."
   "Deck": "Bộ bài"
@@ -4333,7 +4333,7 @@ cards:
     radiant: "Tiêu diệt một Đơn Vị. Hồi máu cho Anh Hùng của bạn bằng Máu của nó."
   classicplus-012-2:
     from: "b06c27a5-2ce12fdd"
-    name: "Nhọt Chết Chóc"
+    name: "Sôi Sục Chết Chóc"
     base: "Gây {amount} sát thương lên một kẻ địch hoặc hồi {amount} máu cho một đồng minh."
     radiant: "Gây {amount} sát thương lên một kẻ địch hoặc hồi {amount} máu cho một đồng minh."
   classicplus-012-3:
@@ -4591,8 +4591,8 @@ cards:
   classicplus-043:
     from: "6a239765-02690449"
     name: "Rác AI"
-    base: "Dung Hợp {cards} lá do AI tạo ngẫu nhiên chi phí (1) và thêm kết quả vào tay bạn. Chi phí của nó là ({setCost})."
-    radiant: "Dung Hợp {cards} lá Rạng Rỡ do AI tạo ngẫu nhiên chi phí (1) và thêm kết quả vào tay bạn. Chi phí của nó là ({setCost})."
+    base: "Dung Hợp {cards} lá ngẫu nhiên do AI tạo có chi phí (1) và thêm kết quả vào tay bạn. Chi phí của nó là ({setCost})."
+    radiant: "Dung Hợp {cards} lá Rạng Rỡ ngẫu nhiên do AI tạo có chi phí (1) và thêm kết quả vào tay bạn. Chi phí của nó là ({setCost})."
   classicplus-044:
     from: "7285b34b-e54d8cf4"
     name: "Kiểm Toán Đơn Giản"
@@ -4819,8 +4819,8 @@ cards:
   classicplus-078:
     from: "8a59e646-76d34ee3"
     name: "Trung Tâm Dữ Liệu Của Claude"
-    base: "Độ Bền 3\nKích Hoạt: Thêm một lá do AI tạo ngẫu nhiên vào tay bạn. Chi phí của nó là ({setCost})."
-    radiant: "Độ Bền 4\nKích Hoạt: Thêm một lá Rạng Rỡ do AI tạo ngẫu nhiên vào tay bạn. Chi phí của nó là ({setCost})."
+    base: "Độ Bền 3\nKích Hoạt: Thêm một lá ngẫu nhiên do AI tạo vào tay bạn. Chi phí của nó là ({setCost})."
+    radiant: "Độ Bền 4\nKích Hoạt: Thêm một lá Rạng Rỡ ngẫu nhiên do AI tạo vào tay bạn. Chi phí của nó là ({setCost})."
   classicplus-t-ai-01:
     from: "2b3f1db5-b8c39993"
     name: "Trợ Lý Hữu Ích"
@@ -5058,7 +5058,7 @@ cards:
     radiant: "Thi triển khi rút: Hồi {heal} máu cho Anh Hùng của bạn."
   meditative-031:
     from: "cb97dd69-6675f526"
-    name: "Nhạc Trưởng"
+    name: "Trưởng Tàu"
     base: "Nhanh Nhẹn\nKhai Trận: Rút mọi lá được tạo ra trong bộ bài của bạn."
     radiant: "Nhanh Nhẹn\nKhai Trận: Xáo một lá Tối Thượng ngẫu nhiên vào bộ bài của bạn. Sau đó rút mọi lá được tạo ra trong bộ bài của bạn."
   meditative-032:
@@ -5256,8 +5256,8 @@ cards:
   meditative-059:
     from: "35d04f8d-43efc44e"
     name: "Đàn Anh Vĩnh Viễn"
-    base: "Khai Trận: Triệu hồi một Đơn Vị chi phí ({cost}) ngẫu nhiên. Nó nhận \"Trăng Trối: Dung Hợp một Sách ngẫu nhiên và một lá do AI tạo ngẫu nhiên vào tay bạn.\""
-    radiant: "Khai Trận: Triệu hồi một Đơn Vị Rạng Rỡ chi phí ({cost}) ngẫu nhiên. Nó nhận \"Trăng Trối: Dung Hợp một Sách Rạng Rỡ ngẫu nhiên và một lá do AI tạo Rạng Rỡ ngẫu nhiên vào tay bạn.\""
+    base: "Khai Trận: Triệu hồi một Đơn Vị chi phí ({cost}) ngẫu nhiên. Nó nhận \"Trăng Trối: Dung Hợp một Sách ngẫu nhiên và một lá ngẫu nhiên do AI tạo vào tay bạn.\""
+    radiant: "Khai Trận: Triệu hồi một Đơn Vị Rạng Rỡ chi phí ({cost}) ngẫu nhiên. Nó nhận \"Trăng Trối: Dung Hợp một Sách Rạng Rỡ ngẫu nhiên và một lá Rạng Rỡ ngẫu nhiên do AI tạo vào tay bạn.\""
   meditative-060:
     from: "92b3e4ff-72dc5349"
     name: "Eschews"
@@ -5444,22 +5444,22 @@ cards:
     radiant: "Giáp 4\nHào Quang: Sát thương kết liễu mà Anh Hùng của bạn hoặc các Đơn Vị khác của bạn sắp chịu được Chuyển Hướng sang lá này."
   meditative-093:
     from: "31afd533-ea90c334"
-    name: "Miêu Tộc Lớn"
-    base: "Không Thể Thủ\nTrăng Trối: Triệu hồi một Miêu Tộc Lớn Cha."
-    radiant: "Không Thể Thủ, Đột Kích\nTrăng Trối: Triệu hồi một Miêu Tộc Lớn Cha Rạng Rỡ."
+    name: "Miêu Tộc Đang Lớn"
+    base: "Không Thể Thủ\nTrăng Trối: Triệu hồi một Miêu Tộc Đang Lớn Cha."
+    radiant: "Không Thể Thủ, Đột Kích\nTrăng Trối: Triệu hồi một Miêu Tộc Đang Lớn Cha Rạng Rỡ."
   meditative-093-1:
     from: "7d1d1ff4-cc762f42"
-    name: "Miêu Tộc Lớn Cha"
-    base: "Không Thể Thủ\nTrăng Trối: Triệu hồi một Miêu Tộc Lớn Ông."
-    radiant: "Không Thể Thủ, Đột Kích\nTrăng Trối: Triệu hồi một Miêu Tộc Lớn Ông Rạng Rỡ."
+    name: "Miêu Tộc Đang Lớn Cha"
+    base: "Không Thể Thủ\nTrăng Trối: Triệu hồi một Miêu Tộc Đang Lớn Ông."
+    radiant: "Không Thể Thủ, Đột Kích\nTrăng Trối: Triệu hồi một Miêu Tộc Đang Lớn Ông Rạng Rỡ."
   meditative-093-2:
     from: "99c00e5d-7c3edb32"
-    name: "Miêu Tộc Lớn Ông"
-    base: "Không Thể Thủ\nTrăng Trối: Triệu hồi một Miêu Tộc Lớn Cụ Tổ."
-    radiant: "Không Thể Thủ, Đột Kích\nTrăng Trối: Triệu hồi một Miêu Tộc Lớn Cụ Tổ Rạng Rỡ."
+    name: "Miêu Tộc Đang Lớn Ông"
+    base: "Không Thể Thủ\nTrăng Trối: Triệu hồi một Miêu Tộc Đang Lớn Cụ Tổ."
+    radiant: "Không Thể Thủ, Đột Kích\nTrăng Trối: Triệu hồi một Miêu Tộc Đang Lớn Cụ Tổ Rạng Rỡ."
   meditative-093-3:
     from: "48244f14-5ad6c175"
-    name: "Miêu Tộc Lớn Cụ Tổ"
+    name: "Miêu Tộc Đang Lớn Cụ Tổ"
     base: "Không Thể Thủ"
     radiant: "Không Thể Thủ, Đột Kích, Khiên Thánh"
   meditative-094:
@@ -7288,8 +7288,8 @@ cards:
   stinkyscapeplus-004-1:
     from: "aea2ea00-af2f8601"
     name: "Profe Yates Tối Thượng"
-    base: "Khai Trận: Trục Xuất một bài trên sân có M, O, U, S và E trong tên và nội dung (lá Trung Quốc miễn nhiễm). Sau đó triệu hồi một Bẫy ngẫu nhiên."
-    radiant: "Khai Trận: Trục Xuất một bài trên sân có M, O, U, S và E trong tên và nội dung (lá Trung Quốc miễn nhiễm). Sau đó triệu hồi {traps} Bẫy ngẫu nhiên."
+    base: "Khai Trận: Trục Xuất một bài trên sân có M, O, U, S và E trong tên và nội dung tiếng Anh (lá Trung Quốc miễn nhiễm). Sau đó triệu hồi một Bẫy ngẫu nhiên."
+    radiant: "Khai Trận: Trục Xuất một bài trên sân có M, O, U, S và E trong tên và nội dung tiếng Anh (lá Trung Quốc miễn nhiễm). Sau đó triệu hồi {traps} Bẫy ngẫu nhiên."
   stinkyscapeplus-005:
     from: "84837c8c-7dc925b4"
     name: "Dingleberry Droat"
@@ -8690,7 +8690,7 @@ cards:
       "The first time you play a Spell": "Lần đầu bạn đánh ra một Phép"
   felinorsvshumans-055:
     from: "e2aa5a9f-09c836f9"
-    name: "Ổ Bọ Đáng Yêu"
+    name: "Ổ Mèo Đáng Yêu"
     base: "Cho một Đơn Vị +{buff}/+{buff}. Triệu hồi một Token Miêu Tộc và thêm một Token Miêu Tộc vào tay bạn."
     radiant: "Vọng Âm 1\nCho một Đơn Vị +{buff}/+{buff}. Triệu hồi một Token Miêu Tộc và thêm một Token Miêu Tộc vào tay bạn."
   felinorsvshumans-056:
@@ -10259,8 +10259,8 @@ cards:
   vainglorious-069:
     from: "d6697a8d-d2834a19"
     name: "Yates"
-    base: "Anh Dũng: Chùy Tàn Phá, Hàm Sói, Áp Đảo hoặc Sắc Lệnh Sắt.\nHùng Mạnh một khi bạn đánh ra một lá có tên và nội dung chứa các chữ cái M, O, U, S và E khi lá này ở trên tay bạn.\nChùy Tàn Phá: Nhận \"Có thể tấn công Đơn Vị {attacks} lần mỗi lượt. Tấn công một Anh Hùng sẽ kết thúc các đòn tấn công của nó trong lượt này.\"\nHàm Sói: Nhận \"Kích Hoạt: Kéo một Đơn Vị địch vào Thế Thủ trước mặt lá này. Công của nó là 0 trong lượt này.\"\nÁp Đảo: Đóng Băng mọi Đơn Vị địch và gây {damage} sát thương lên chúng, {laneDamage} ở làn này.\nSắc Lệnh Sắt: Nhận \"Kích Hoạt: Lập Bộ Đôi với một Đơn Vị đồng minh. Chỉ dùng được một lần.\""
-    radiant: "Anh Dũng: Chùy Tàn Phá, Hàm Sói, Áp Đảo hoặc Sắc Lệnh Sắt.\nHùng Mạnh một khi một trong hai người chơi đánh ra một lá có tên và nội dung chứa các chữ cái M, O, U, S và E khi lá này ở trên tay bạn.\nChùy Tàn Phá: Nhận \"Có thể tấn công Đơn Vị {attacks} lần mỗi lượt. Tấn công một Anh Hùng sẽ kết thúc các đòn tấn công của nó trong lượt này.\"\nHàm Sói: Nhận \"Kích Hoạt: Kéo một Đơn Vị địch vào Thế Thủ trước mặt lá này. Công của nó là 0 trong lượt này.\"\nÁp Đảo: Đóng Băng mọi Đơn Vị địch và gây {damage} sát thương lên chúng, {laneDamage} ở làn này.\nSắc Lệnh Sắt: Nhận \"Kích Hoạt: Lập Bộ Đôi với một Đơn Vị đồng minh. Đơn Vị đó trở thành Rạng Rỡ. Chỉ dùng được một lần.\""
+    base: "Anh Dũng: Chùy Tàn Phá, Hàm Sói, Áp Đảo hoặc Sắc Lệnh Sắt.\nHùng Mạnh một khi bạn đánh ra một lá có tên và nội dung tiếng Anh chứa các chữ cái M, O, U, S và E khi lá này ở trên tay bạn.\nChùy Tàn Phá: Nhận \"Có thể tấn công Đơn Vị {attacks} lần mỗi lượt. Tấn công một Anh Hùng sẽ kết thúc các đòn tấn công của nó trong lượt này.\"\nHàm Sói: Nhận \"Kích Hoạt: Kéo một Đơn Vị địch vào Thế Thủ trước mặt lá này. Công của nó là 0 trong lượt này.\"\nÁp Đảo: Đóng Băng mọi Đơn Vị địch và gây {damage} sát thương lên chúng, {laneDamage} ở làn này.\nSắc Lệnh Sắt: Nhận \"Kích Hoạt: Lập Bộ Đôi với một Đơn Vị đồng minh. Chỉ dùng được một lần.\""
+    radiant: "Anh Dũng: Chùy Tàn Phá, Hàm Sói, Áp Đảo hoặc Sắc Lệnh Sắt.\nHùng Mạnh một khi một trong hai người chơi đánh ra một lá có tên và nội dung tiếng Anh chứa các chữ cái M, O, U, S và E khi lá này ở trên tay bạn.\nChùy Tàn Phá: Nhận \"Có thể tấn công Đơn Vị {attacks} lần mỗi lượt. Tấn công một Anh Hùng sẽ kết thúc các đòn tấn công của nó trong lượt này.\"\nHàm Sói: Nhận \"Kích Hoạt: Kéo một Đơn Vị địch vào Thế Thủ trước mặt lá này. Công của nó là 0 trong lượt này.\"\nÁp Đảo: Đóng Băng mọi Đơn Vị địch và gây {damage} sát thương lên chúng, {laneDamage} ở làn này.\nSắc Lệnh Sắt: Nhận \"Kích Hoạt: Lập Bộ Đôi với một Đơn Vị đồng minh. Đơn Vị đó trở thành Rạng Rỡ. Chỉ dùng được một lần.\""
   vainglorious-070:
     from: "f4a9ec55-23742c20"
     name: "Cối Xay Gió"
@@ -11018,8 +11018,8 @@ cards:
   vainglorious-190:
     from: "856a98f4-2b87b57b"
     name: "Giao Kèo Với Quỷ"
-    base: "Chọn một: Da Thịt Kim Loại, Chạm Tay Midas, Giúp Đỡ Cộng Đồng hoặc Vay Chờ Lương.\nDa Thịt Kim Loại: Đặt Máu của Anh Hùng của bạn thành {health}. Anh Hùng nhận Giáp {armor}.\nChạm Tay Midas: Trong phần còn lại của trận, lá đầu tiên bạn đánh ra mỗi lượt trở thành Rạng Rỡ, và mọi Đơn Vị của bạn đều Mỏng Manh.\nGiúp Đỡ Cộng Đồng: Triệu hồi một Blob Trống Trận. Nó có gì đó sai sai.\nVay Chờ Lương: Đặt mana tối đa của bạn thành {mana} và nhận {mana} mana. Trong phần còn lại của trận, bạn không nhận tinh thể mana nào và mất một mana tối đa vào cuối mỗi lượt của bạn."
-    radiant: "Chọn một: Da Thịt Kim Loại, Chạm Tay Midas, Giúp Đỡ Cộng Đồng hoặc Vay Chờ Lương.\nDa Thịt Kim Loại: Đặt Máu của Anh Hùng của bạn thành {health}. Anh Hùng nhận Giáp {armor}.\nChạm Tay Midas: Trong phần còn lại của trận, 2 lá đầu tiên bạn đánh ra mỗi lượt trở thành Rạng Rỡ, và mọi Đơn Vị của bạn đều Mỏng Manh.\nGiúp Đỡ Cộng Đồng: Triệu hồi một Blob Trống Trận. Nó có gì đó hơi sai sai.\nVay Chờ Lương: Đặt mana tối đa của bạn thành {mana} và nhận {mana} mana. Trong phần còn lại của trận, bạn không nhận tinh thể mana nào và mất một mana tối đa vào cuối mỗi lượt của bạn."
+    base: "Chọn một: Da Thịt Kim Loại, Chạm Tay Midas, Trợ Giúp Từ Cộng Đồng hoặc Vay Chờ Lương.\nDa Thịt Kim Loại: Đặt Máu của Anh Hùng của bạn thành {health}. Anh Hùng nhận Giáp {armor}.\nChạm Tay Midas: Trong phần còn lại của trận, lá đầu tiên bạn đánh ra mỗi lượt trở thành Rạng Rỡ, và mọi Đơn Vị của bạn đều Mỏng Manh.\nTrợ Giúp Từ Cộng Đồng: Triệu hồi một Blob Trống Trận. Nó có gì đó sai sai.\nVay Chờ Lương: Đặt mana tối đa của bạn thành {mana} và nhận {mana} mana. Trong phần còn lại của trận, bạn không nhận tinh thể mana nào và mất một mana tối đa vào cuối mỗi lượt của bạn."
+    radiant: "Chọn một: Da Thịt Kim Loại, Chạm Tay Midas, Trợ Giúp Từ Cộng Đồng hoặc Vay Chờ Lương.\nDa Thịt Kim Loại: Đặt Máu của Anh Hùng của bạn thành {health}. Anh Hùng nhận Giáp {armor}.\nChạm Tay Midas: Trong phần còn lại của trận, 2 lá đầu tiên bạn đánh ra mỗi lượt trở thành Rạng Rỡ, và mọi Đơn Vị của bạn đều Mỏng Manh.\nTrợ Giúp Từ Cộng Đồng: Triệu hồi một Blob Trống Trận. Nó có gì đó hơi sai sai.\nVay Chờ Lương: Đặt mana tối đa của bạn thành {mana} và nhận {mana} mana. Trong phần còn lại của trận, bạn không nhận tinh thể mana nào và mất một mana tối đa vào cuối mỗi lượt của bạn."
   vainglorious-191:
     from: "ce144cf9-f205c46a"
     name: "Pha Lê Hư Vinh"
