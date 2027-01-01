@@ -23409,6 +23409,8 @@
       "taken_asks": []
     },
     "10784": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T14:29:21Z",
@@ -23422,8 +23424,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Jlards game spec plays a fixed game in the browser\"} -->\n- ## What changed\n- - Added [e2e/cypress/e2e/73-jlards-game.cy.ts](/home/runner/work/_temp/work/item-10776/e2e/cypress/e2e/73-jlards-game.cy.ts): visits `/dev/jlards` (seed 42, turn 9 fixed point), taps a fixed line with no server \u2014 p1 Copper buy, end turn keeping the device, queue a play + buy + end turn, hand over, \u2026\n- - Added the 73 row to [e2e/scripts/spec-map.json](/home/runner/work/_temp/work/item-10776/e2e/scripts/spec-map.json): `apps/web/src/jlards/` and `apps/web/src/routes/dev/jlards.tsx`. Nothing else touched; no shard/WEIGHTS change (prefix 73 takes the default 30).\n- ## How I tested it\n- - Probed the line first in a scratch vitest (real engine port + `Game`, since `/dev/jlards` installs no `window.__jackioh` for `replayCheck`): deterministic end state Turn 12, deck 16, bought 5, Valor 3/8, queue drained. Scratch file deleted after.\n- - `pnpm --dir e2e typecheck` passes (46 fixtures OK).\n- - `pnpm --dir apps/web test src/net/e2e-smoke-selection.test.ts`: 64/64 pass unmodified, so the map-completeness, validity, and import-coverage cases hold the new row.\n- - Shard probe: `jlards/*` and the dev route select only `73-jlards-game.cy.ts`; `Board.tsx`, `navigate.ts`, and `dev/hotseat.tsx` do not.\n- - Built `build:e2e`, served on 5173, ran the spec twice: 1 passing (~12 s) both times, no retries or flakes.\n- - `eslint` on the new spec is clean.\n- ## Decisions the task left open\n- - Pinned exact DOM text/attributes, not `cy.replayCheck`: the route has no dev handle and Jlards names no decks, so wiring replay support would be a route-plus-CLI change for no extra signal (per the plan).\n- - The spec imports only `apps/web/src/jlards/testids.ts` \u2014 no `e2e/support/*` imports \u2014 because those transitively require `apps/web/src/game/deckbuilder/` and `apps/web/src/wire/` map rows, which would select 73 on unrelated changes and break the acceptance criterion. The `ts`/`LEGAL` helpers are \u2026\n- - No turn-budget loop: the taps are fixed and the exact turn (12) is pinned, so any runaway fails the spec instead.\n- - Mana/prophet readouts deliberately unpinned; only the bought lists, Valor/Buys, turn, queue, and error surfaces pin, so unrelated display changes still pass.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10776 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10776/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10776,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T15:09:20Z",
         "from_run": "53151974164",
         "gates": [
           {
@@ -23542,7 +23547,14 @@
         "source": "build",
         "until": "2027-01-01T15:36:10Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2027-01-01T15:06:10Z",
+      "run_id": "pending:b9138aee-1798816126",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T15:09:20Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47590,9 +47602,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T15:08:33Z",
+    "at": "2027-01-01T15:09:20Z",
     "url": "",
-    "what": "review #10737 on claude-3"
+    "what": "review #10784 on muse-4"
   },
   "last_sweep": {
     "at": "2027-01-01T14:57:11Z",
