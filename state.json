@@ -20966,6 +20966,13 @@
     "10731": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T06:28:55Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Hard needs engine rules, the AI, cross-crate design, a migration, or ~40 files; this is one tools module plus its slice script, tests and spec prose, so none of those lines holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
