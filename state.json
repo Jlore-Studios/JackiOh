@@ -26088,6 +26088,13 @@
         "tiers": {}
       }
     },
+    "10842": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2027-01-01T18:37:08Z",
+      "issue": 10803,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
