@@ -8,14 +8,12 @@
 //! `Read::EachBuild` (each card's `script_before_launch_read_once`, R767000) re-reads on each rebuild,
 //! which found the Starship launched and lost the Discover. The text lives here so neither card
 //! crosses the complicated line count (R1846000, R2173001). R5382011: the Discover offers all four
-//! War Doctrines (`WAR_DOCTRINES`); each card's `script_before_5382` (R767000) offers three.
+//! War Doctrines (`query::WAR_DOCTRINES`); each card's `script_before_5382` (R767000) offers three.
 
 use jackioh_engine::prelude::*;
 
 /// The resume step the Discover's answer comes back to (§10.6).
 pub(crate) const PICKED: &str = "picked";
-
-pub(crate) const WAR_DOCTRINES: i32 = 4;
 
 #[derive(Clone, Copy)]
 pub(crate) enum Read {
@@ -75,7 +73,7 @@ fn launch_and_discover(ship: &str, prompt: &str, radiant: bool, every: bool) -> 
         "radiant": radiant,
     });
     if every {
-        discover["count"] = json!(WAR_DOCTRINES);
+        discover["count"] = json!(crate::query::WAR_DOCTRINES.len());
     }
     vec![
         awaken(json_as(
