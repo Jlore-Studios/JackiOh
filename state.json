@@ -22067,6 +22067,7 @@
       "queued_at": "2027-01-01T06:55:20Z",
       "run_id": "53103636503",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1985,
       "started_at": "2027-01-01T06:56:35Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -72542,9 +72543,33 @@
         "title": "Patch: the landing fan's rotation ticks on the shared visible clock",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "b245f581783cc09086537c57daed06b3b7496096",
+        "issue": 10739,
+        "merged_at": "2027-01-01T07:24:14Z",
+        "n": 1985,
+        "pr": 10746,
+        "queued_at": "2027-01-01T07:24:14Z",
+        "sha": "7bb07ed55c898e7695d5a75615b18cc69753a0a7",
+        "status": "queued",
+        "title": "Patch: the Battlegrounds fuzz holds a rival's shown results to their last games, not just their count",
+        "tries": 0
       }
     ],
-    "count": 1984
+    "count": 1985
   },
   "statistics": {
     "at": "2027-01-01T07:17:03Z"
