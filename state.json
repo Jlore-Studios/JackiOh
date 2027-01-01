@@ -24178,14 +24178,6 @@
         "reason": "`claude-4` stops mid-call: 5-hour usage is 50%, at or over its 50% cap outside its hours; it resets at 2027-01-01T22:30:00Z",
         "trail": "\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807/apps/web; grep -o '\\\"[^\\\"]*\\\\(\\uc608\\uc5b8\\\\|\\uae30\\uc6d0\\\\|\\u7948\\u9858\\\\)[^\\\"]*\\\"' ../../crates/cards/languages/ko.json | sort | uniq -c | so\u2026\n- said: Translations are in. Next, the web tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807/apps/web/src; tail -3 /tmp/w/check2.txt; grep -i \\\"^error\\\" -A6 /tmp/w/check2.txt | head -30; sed -n 1,92p jlards/Shop.test.tsx; sed -n 1,62p j\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807/apps/web/src; grep -n \\\"it(\\\\|function \\\\|const .*= async\\\\|random\\\" together/challenge-toast.test.tsx together/ChallengeToast.test.tsx 2>/dev/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807/apps/web/src; sed -n 628,664p together/ChallengeToast.test.tsx; sed -n 800,835p lobby/LobbyScreen.test.tsx; grep -n \\\"challenge\\\" inbox/InboxBe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807/apps/web/src; python3 - <<'E'\\ndef sub(p,*prs):\\n s=open(p).read()\\n for a,b in prs:\\n assert a in s,(p,a); s=s.replace(a,b,1)\\n open(p,'w').wr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; grep \\\"^error\\\" -A12 /tmp/w/check2.txt | head -50; cd apps/web/src; python3 - <<'E'\\ndef sub(p,*prs):\\n s=open(p).read()\\n for a,b in prs:\\n a\u2026\n- tool error: Exit code 143 error[E0308]: mismatched types --> crates/ai/tests/ai/jlards.rs:316:62 | 316 | let record = play_jlards_at(&seed, complexity, None, &[quick(), quick()]); | -------------- ^^^^^^^^^^^^^^\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; grep -n \\\"pub fn draft_level_of\\\" -B6 -A14 crates/engine/src/jlards/levels.rs; grep -n \\\"pub state\\\\|faults\\\" crates/ai/src/jlards_play.rs | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; cat /tmp/w/q.py | head -150; cat crates/engine/src/jlards/levels.rs | head -130; cat crates/scans/tests/acceptance.rs | sed -n 800,870p; cat s\u2026\n- said: Clippy is compiling. Meanwhile I'll generate the card table (one row per card with its level and reason) from `levels.rs` and the card data.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; git diff --stat | cat | grep -v \\\"apps/web\\\\|crates/server\\\\|i18n\\\" ; cat /tmp/w/p.py | head -30; cat > /tmp/w/diff.py <<'E'\\nimport re,runpy\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; cat > /tmp/w/table.py <<'E'\\nimport re,runpy,io,contextlib\\nwith contextlib.redirect_stdout(io.StringIO()): d=runpy.run_path('/tmp/w/diff.py')\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; pgrep -af \\\"cargo|rustc\\\" | cut -c1-140; cat /tmp/w/clippy.txt | tail; head -30 spec/rulings/R10380000.md; cat spec/pending/10380.md spec/pend\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; grep -n \\\"jlards\\\" spec/09-architecture/9.5*.md spec/09-architecture/*.md | cut -c1-260 | head -20; grep -n -i \\\"jlards\\\" crates/*/README.md c\u2026\n- said: Cargo is still working through its queue, so I'll write the spec, rulings and docs now.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; cat > /tmp/w/docs.py <<'E'\\ndef sub(p,*prs):\\n s=open(p).read()\\n for a,b in prs:\\n assert a in s,(p,a[:80]); s=s.replace(a,b,1)\\n open(p,'w')\u2026\n- said: The old test build already failed but still holds the cargo lock. I'll stop it, since it's my own process, so clippy can run. Meanwhile I'll write the docs scan, the READMEs and the browser test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; pkill -TERM -f \\\"cargo test --no-run -p jackioh-ai\\\" ; sleep 2; pgrep -af \\\"bin/cargo|rustc --crate-name\\\" | cut -c1-120\\nsed -n 1005,1070p e2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; grep -n \\\"practice\\\" e2e/support/testids.ts | head; grep -rn \\\"practice/testids\\\" e2e/cypress e2e/support | head -3; grep -n \\\"data-\\\\|aria-la\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; cat > e2e/cypress/e2e/76-jlards-levels.cy.ts <<'E'\\n// 76: Jlore Jlards at its first complexity level, with no server (issue #10807; SPEC \\u00\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; (timeout 110 sh crates/server/tests/sql/run.sh > /tmp/w/sql.txt 2>&1; echo \\\"sql $?\\\" >> /tmp/w/sql.txt) &\\ntimeout 110 pnpm exec eslint $(git\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; for i in $(seq 20); do grep -q \\\"^done\\\" /tmp/w/clippy.txt && grep -q \\\"^sql\\\" /tmp/w/sql.txt && break; grep -q \\\"^done\\\" /tmp/w/clippy.txt &&\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; pkill -f \\\"cargo-clippy clippy\\\" ; docker ps --format '{{.Names}} {{.Image}}'; free -g | sed -n 2p; grep -n \\\"fn export\\\\|ts(export\\\" crates/e\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; for i in $(seq 22); do grep -q \\\"^done\\\" /tmp/w/eng.txt && break; sleep 5; done; grep \\\"test result\\\\|FAILED\\\\|failed\\\\|^error\\\\|^done\\\" -A3 /\u2026\n- said: SQL suite runs in the background next to the engine build. It is light on memory and depends on nothing else.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; (sh crates/server/tests/sql/run.sh > /tmp/w/sql.txt 2>&1; echo \\\"sql $?\\\" >> /tmp/w/sql.txt) >/dev/null 2>&1 &\\ncd /home/runner/work/_temp/wor\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; for i in $(seq 21); do grep -q \\\"^done\\\" /tmp/w/eng.txt && break; sleep 5; done; grep \\\"test result\\\\|FAILED\\\\|failed\\\\|^error\\\\|^done\\\" -A3 /\u2026\n- said: SQL suite: all passed, including the new migration's test. While the engine build runs, I'll do the checks that don't need cargo's lock.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10807; cargo fmt --check && echo fmt ok; python3 - <<'E'\\nimport json;json.load(open('e2e/scripts/spec-map.json'));print('map ok')\\nE\\ngrep -rn \\\"spe\u2026\n- tool error: Exit code 137 Diff in /home/runner/work/_temp/work/item-10807/crates/scans/tests/acceptance.rs:834: .split_once(&format!(\"const LEVEL_{level}: &[&str] = &[\")) .unwrap_or_else(|| panic!(\"levels.rs lis\u2026"
       },
-      "hold": {
-        "ends": "2027-01-01T21:38:51Z",
-        "lifted": "2027-01-01T21:30:48Z",
-        "owner": "claude-4",
-        "since": "2027-01-01T21:18:51Z",
-        "until": "2027-01-01T21:30:00Z",
-        "why": "5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 40%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -24207,9 +24199,9 @@
       "queued_at": "2027-01-01T17:26:26Z",
       "requested_by": "jgoetzmann",
       "round_tier": "strong",
-      "run_id": "53193316309",
+      "run_id": "pending:ac629b26-1798839080",
       "runs_on": "ubuntu-latest",
-      "started_at": "2027-01-01T20:13:11Z",
+      "started_at": "2027-01-01T21:32:05Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -50410,9 +50402,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T21:31:05Z",
+    "at": "2027-01-01T21:32:05Z",
     "url": "",
-    "what": "review #10822 on claude-4"
+    "what": "build #10807 on claude-4"
   },
   "last_sweep": {
     "at": "2027-01-01T21:06:33Z",
