@@ -20760,6 +20760,13 @@
     "10718": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T03:36:43Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11's hard list needs engine rules, the AI, cross-crate design, a migration, or ~40 files; this is one web component plus tests reusing existing classes, testids and words."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
