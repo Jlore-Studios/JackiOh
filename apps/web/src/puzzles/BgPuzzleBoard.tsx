@@ -2,13 +2,12 @@
 // in place of the standings and the clock, then the fight the server's verdict names, and the result once that is seen.
 // A chunk of its own, drawn through `LazyBgPuzzleBoard` (R9337000).
 
-import { useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 
 import type { BgAction } from "@jackioh/run";
 
 import BattlegroundsScreen from "../battlegrounds/BattlegroundsScreen.tsx";
 import { BattlegroundsContext, PuzzleTableContext, WayOutContext, type PuzzleTable } from "../battlegrounds/store.ts";
-import { ShopContext } from "../battlegrounds/shop/table.ts";
 import { useMarkBoardShown } from "../game/boardShown.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import type { BgAttemptAnswer, BgPuzzleShown } from "../net/battlegroundsPuzzles.ts";
@@ -74,19 +73,13 @@ function Newer({ heading, onLeave }: { heading: string; onLeave: () => void }): 
   return <NewerPuzzle reloading={reloading} heading={heading} onLeave={onLeave} />;
 }
 
-/** Inside the shop, since what is chosen or aimed is put down first: its card's number may be another's after. */
 function Tools({ store, idle, onLeave, onResult }: { store: BgPuzzleStore; idle: boolean; onLeave: () => void; onResult: (() => void) | null }): ReactElement {
-  const shop = useContext(ShopContext);
-  const rewind = (how: () => void) => () => {
-    shop?.put();
-    how();
-  };
   return (
     <>
-      <button type="button" className="button-secondary" data-testid={puzzlesTestid.undo} disabled={idle} onClick={rewind(store.undo)}>
+      <button type="button" className="button-secondary" data-testid={puzzlesTestid.undo} disabled={idle} onClick={store.undo}>
         {t("Undo")}
       </button>
-      <button type="button" className="button-secondary" data-testid={puzzlesTestid.reset} disabled={idle} onClick={rewind(store.reset)}>
+      <button type="button" className="button-secondary" data-testid={puzzlesTestid.reset} disabled={idle} onClick={store.reset}>
         {t("Reset")}
       </button>
       <button type="button" className="button-secondary" data-testid={puzzlesTestid.leave} onClick={onLeave}>

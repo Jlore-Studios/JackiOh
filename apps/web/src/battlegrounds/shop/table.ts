@@ -130,6 +130,11 @@ export function useShopTable(): ShopTable {
     const back = seen.rewinds !== rewinds;
     const made = back ? [] : fusedInto(seen.view, view);
     if (made.length > 0 || (back && fused.length > 0)) setFused(made);
+    // R9974000: after a rewind a card's number may be another's.
+    if (back) {
+      setChosen(null);
+      setAiming(null);
+    }
   }
   useEffect(() => {
     if (fused.length === 0) return undefined;

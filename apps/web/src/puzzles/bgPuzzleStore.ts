@@ -46,6 +46,9 @@ function named(view: BgView): BgView {
   return { ...view, seats: view.seats.map((seat) => (seat.seat === ENEMY ? { ...seat, name: t("The enemy") } : seat)) };
 }
 
+/** The sentence alone, as the translations have it: a refused log names the move's place in it first. */
+const sentence = (refusal: string): string => refusal.replace(/^action \d+: /u, "");
+
 function fightOf(state: BgState): { view: BgView; fight: BgFightView } | null {
   const seen = battlegrounds({ view: { state, seat: SOLVER } });
   const fought = battlegrounds({ fight: { state, seat: SOLVER } });
@@ -98,7 +101,7 @@ export function createBgPuzzleStore(puzzle: BgPuzzle): BgPuzzleStore {
       const after = dealt([...table.log, action]);
       if (typeof after === "string") {
         refusals += 1;
-        publish({ refusal: { text: after, count: refusals } });
+        publish({ refusal: { text: sentence(after), count: refusals } });
       } else publish({ ...after, refusal: null });
     },
     undo() {
@@ -106,7 +109,7 @@ export function createBgPuzzleStore(puzzle: BgPuzzle): BgPuzzleStore {
     },
     reset() {
       held = false;
-      if (table.log.length > 0 || table.playback !== null) rewind([]);
+      rewind([]);
     },
     hold() {
       held = true;

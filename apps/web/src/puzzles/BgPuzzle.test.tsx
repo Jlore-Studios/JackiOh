@@ -233,7 +233,8 @@ describe("R9974000 a Battlegrounds puzzle", () => {
     press(cardIn(bgTestid.zone("units", 1), "bg-boulder-fist-ogre"));
     const refused = battlegrounds({ puzzleTurn: { puzzle, log: [{ type: "play", uid: Number(screen.getByTestId(steven).dataset["uid"]), lane: 1 }] } });
     if (refused.answer !== "refused") throw new Error("taken");
-    expect(screen.getByTestId(bgTestid.refusal)).toHaveTextContent(refused.refusal.replace(/^action \d+: /u, ""));
+    expect(refused.refusal).toBe("action 0: That lane is taken.");
+    expect(screen.getByTestId(bgTestid.refusal).textContent, "the sentence alone, which the translations have").toBe("That lane is taken.");
     expect(screen.getByTestId(puzzlesTestid.undo), "a refused move is no move").toBeDisabled();
   });
 
@@ -350,6 +351,35 @@ describe("R9974000 a Battlegrounds puzzle", () => {
     await submitAndSkip();
     expect(screen.queryByTestId(puzzlesTestid.solution)).toBeNull();
     expect(screen.getByTestId(puzzlesTestid.signIn)).toBeInTheDocument();
+  });
+
+  it("R9974000 the solution's start, its end and Try again each put down what was chosen or aimed", async () => {
+    const { log } = puzzleOf(1);
+    await open(posed({ hand: ["bg-fortify"] }), { [`GET ${BASE}/${ID}/solution`]: () => ({ status: 200, body: { puzzleId: ID, log, told: [], why: "" } }) });
+    const spell = cardIn(bgTestid.hand, "bg-fortify");
+    const chosen = (): boolean => screen.getByTestId(spell).dataset["selected"] === "true";
+    await submitAndSkip();
+    press(puzzlesTestid.resultView);
+
+    press(spell);
+    expect(chosen()).toBe(true);
+    press(puzzlesTestid.openResult);
+    press(puzzlesTestid.solution);
+    await screen.findByTestId(puzzlesTestid.solutionStep);
+    expect(chosen(), "the solution's start").toBe(false);
+
+    press(spell);
+    expect(chosen()).toBe(true);
+    press(puzzlesTestid.solutionDone);
+    expect(chosen(), "the solution's end").toBe(false);
+
+    await submitAndSkip();
+    press(puzzlesTestid.resultView);
+    press(bgTestid.power);
+    expect(screen.getByTestId(bgTestid.cancel)).toBeInTheDocument();
+    press(puzzlesTestid.openResult);
+    press(puzzlesTestid.again);
+    expect(screen.queryByTestId(bgTestid.cancel), "Try again").toBeNull();
   });
 
   it("R9974000 a send that failed claims no verdict and is sent again with its key", async () => {
