@@ -20740,6 +20740,26 @@
     "10716": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          10711,
+          10701,
+          10695,
+          10530,
+          10328
+        ],
+        "building": [],
+        "ends": "2027-01-01T05:04:18Z",
+        "paths": [
+          "crates/tools/src/fuzz.rs",
+          "docs/implicit-states.md",
+          "apps/web/src/auth/GuestGate.tsx",
+          "apps/web/src/auth/GuestGate.test.tsx",
+          "apps/web/src/battlegrounds/Door.tsx",
+          "apps/web/README.md"
+        ],
+        "since": "2027-01-01T03:04:18Z"
+      },
       "handoff": {
         "at": "2027-01-01T02:50:16Z",
         "family": "claude",
