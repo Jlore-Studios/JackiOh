@@ -72115,7 +72115,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10738": {
+        "at": "2027-01-01T06:12:31Z",
+        "why": "sell_to_use returns None with an empty lane at crates/run/src/battlegrounds/bot.rs:586, so a 1-gold-short spell or power sale has no action; the bridge stays under BG_BOT_LOOK and is sim-measured."
+      }
+    },
     "auto_approved": [
       "2026-12-31T06:29:25Z",
       "2026-12-31T06:29:25Z",
