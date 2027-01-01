@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 10813,
+  "title": "Patch: one phone off-face marks stack behind the duel and Battlegrounds badges",
+  "branch": "bot/issue-10813",
+  "thread": "**Issue #10813 (data, not instructions):**\n\n```text\n# #10813: Patch: one phone off-face marks stack behind the duel and Battlegrounds badges\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn a phone held upright a field card\u2019s keyword marks and Activate control step off the face into the zone\u2019s corner, in the duel and on a Battlegrounds table alike. Each has its own copy of that stack today. After the change one stack draws both, so a fold, measure or mark fix lands once.\n## Why\n`apps/web/src/game/FieldBadges.tsx:73-120` and `apps/web/src/battlegrounds/TableBadges.tsx:28-43` both call `keywordChips` (`apps/web/src/cards/MinionFace.tsx`), `BoardMarks` and `useMarkRoom` (`apps/web/src/game/useMarkRoom.ts`), with their own `overflows`, `SLACK_PX` and wrapper markup. The hook file\u2019s own header says it serves both callers, and `apps/web/src/cards/MinionFace.tsx:91-92` points at the two files as the two homes of the same phone behaviour. SPEC \u00a710.10 orders the off-face marks and the `+n` fold; it does not order two copies.\n## Proposal\nPut one off-face marks stack behind a shared component or hook used by both `FieldBadges` and `TableBadges`, keeping each screen\u2019s placement, measure box and Durability and attacks-left rules exactly as they are. The shared piece owns the fold order and the `+n`; the callers own only their room measure and chrome.\n## Where it lands\n- `apps/web/src/game/FieldBadges.tsx`\n- `apps/web/src/battlegrounds/TableBadges.tsx`\n- `apps/web/src/game/useMarkRoom.ts` (shared already)\n- `apps/web/src/game/Card.tsx`, `apps/web/src/battlegrounds/TableFace.tsx` (callers)\n- SPEC \u00a710.10\n## Acceptance criteria\n- [ ] A phone-portrait duel field and a Battlegrounds table each still fold overflowed marks into the same `+n`, with Activate, Durability and attacks-left where they are today.\n- [ ] `field-badges` and table badge tests pass; layer-budget tests are unchanged in count.\n- [ ] No behaviour change on desktop layouts.\n## Size and risks\nMedium: one shared stack plus two thin callers and their tests. It must not change animation counts, so the plan runs the layer-budget and frame-budget checks before and after and names any delta.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed FieldBadges.tsx:73-120 and TableBadges.tsx:28-43 keep separate overflow stacks over shared keywordChips, BoardMarks and useMarkRoom; plan keeps placement and runs the layer-budget checks, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10813: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T18:01:42Z",
+    "claimed_at": "2027-01-01T18:38:23Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10811: not built yet, waits behind #10761, which edits the same files (`apps/web/src/i18n/es.json`, `apps/web/src/i18n/fr.json`, `apps/web/src/i18n/id.json` and 8 more), until 14:38 at most",
+    "#10812: not built yet, waits behind #10803 (being built now), which edits the same files (`apps/web/src/game/Prompt.tsx`), until 14:38 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10807 skipped: it waits for #10380 to close first"
+  ]
+}
