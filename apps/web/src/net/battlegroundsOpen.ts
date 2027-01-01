@@ -2,28 +2,6 @@
 // hub's card and the command menu. Null until an answer says; every account read does (`gate.ts`), and a
 // Battlegrounds address asks for itself (R9262000).
 
-import { useSyncExternalStore } from "react";
+import { toldFlag } from "./toldFlag.ts";
 
-let open: boolean | null = null;
-const listeners = new Set<() => void>();
-
-export function battlegroundsOpenNow(): boolean | null {
-  return open;
-}
-
-export function noteBattlegroundsOpen(next: boolean | null): void {
-  if (next === open) return;
-  open = next;
-  for (const listener of [...listeners]) listener();
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-export function useBattlegroundsOpen(): boolean | null {
-  return useSyncExternalStore(subscribe, battlegroundsOpenNow, battlegroundsOpenNow);
-}
+export const { now: battlegroundsOpenNow, note: noteBattlegroundsOpen, useTold: useBattlegroundsOpen } = toldFlag();

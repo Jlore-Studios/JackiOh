@@ -31,11 +31,6 @@ export const handDealChunk = routeChunk<HandDealLayerProps>(() => import("./Hand
 /** The Jlards chunks once per page load, as `prefetchRoute` holds each route's. */
 let prefetched = false;
 
-/** Test seam: a new page. */
-export function resetJlardsChunksPrefetchForTests(): void {
-  prefetched = false;
-}
-
 /**
  * #10510: a Jlards game's mount starts the entries' chunks, so the purse, the strip and the toggle
  * usually paint warm and the first shop open does too. A chunk that fails is its draw's to report.

@@ -3,13 +3,14 @@
 // Battlegrounds' door (`battlegrounds/Door.tsx`): its banner counts and cancels it, and `useQueueFollow` takes the player
 // to the game from any screen, this one too.
 
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import { JLARDS_GOAL } from "@jackioh/engine/config";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
+import { DoorPanel } from "../modes/DoorPanel.tsx";
 import { WaitingLine } from "../modes/WaitingLine.tsx";
 import { enqueue, getOwnRank, ladderPath } from "../net/api.ts";
 import { attempt, messageOf } from "../net/errors.ts";
@@ -27,17 +28,6 @@ import "../battlegrounds/door.css";
 import "./door.css";
 
 const LEADERBOARD = ladderPath(paths.leaderboard, "jlards");
-
-function Panel({ title, testid, children }: { title: string; testid: string; children: ReactNode }): ReactElement {
-  return (
-    <section className="lobby-card play-panel bg-door__panel" aria-labelledby={`${testid}-heading`} data-testid={testid}>
-      <h2 id={`${testid}-heading`} className="play-panel__heading">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
 
 /** The mode's other pages. The leaderboard needs an account, so a visitor is not sent there. */
 function Pages({ signedIn }: { signedIn: boolean }): ReactElement {
@@ -108,7 +98,7 @@ function Ranked({ token }: { token: string }): ReactElement {
   }
 
   return (
-    <Panel title={t("Ranked")} testid={jlardsTestid.ranked}>
+    <DoorPanel title={t("Ranked")} testid={jlardsTestid.ranked}>
       <p>
         {t("You both start with the same small deck and buy the rest from a shared shop as you play. First to {goal} Valor wins, or bring the enemy hero down.", {
           goal: formatNumber(JLARDS_GOAL),
@@ -127,18 +117,18 @@ function Ranked({ token }: { token: string }): ReactElement {
           {t(refused)}
         </p>
       )}
-    </Panel>
+    </DoorPanel>
   );
 }
 
 function AgainstTheAi(): ReactElement {
   return (
-    <Panel title={t("Against the AI")} testid="jlards-ai">
+    <DoorPanel title={t("Against the AI")} testid="jlards-ai">
       <p>{t("Pick easy, medium or hard. It doesn't change your rank.")}</p>
       <a className="button-secondary" href={paths.jlardsPractice} data-testid={jlardsTestid.toPractice} onClick={followInApp(paths.jlardsPractice)}>
         {t("Play the AI")}
       </a>
-    </Panel>
+    </DoorPanel>
   );
 }
 

@@ -47,6 +47,7 @@ mod run_sim;
 mod sample_size;
 #[cfg(test)]
 mod scratch;
+mod screen_verdict;
 mod seed_watch;
 mod selfplay;
 mod spec;

@@ -153,6 +153,7 @@
 //! rotation has its own `coverage (Radiant faces)` line. Ids merge in seed order and the list is sorted,
 //! so any thread count gives the same report.
 
+use std::borrow::Borrow;
 use std::cell::RefCell;
 use std::fs;
 use std::panic::{self, AssertUnwindSafe};
@@ -4246,6 +4247,21 @@ fn report(failures: &[Failure], ran: u32, elapsed_ms: f64) -> String {
 /// all.
 pub const COVERAGE_SHOWN: usize = 20;
 
+/// The ids a `coverage:` line names, here and in the Battlegrounds report.
+pub fn coverage_ids<S: Borrow<str>>(ids: &[S]) -> String {
+    if ids.is_empty() {
+        "none".to_string()
+    } else if ids.len() > COVERAGE_SHOWN {
+        format!(
+            "{}, … (+{} more)",
+            ids[..COVERAGE_SHOWN].join(", "),
+            ids.len() - COVERAGE_SHOWN
+        )
+    } else {
+        ids.join(", ")
+    }
+}
+
 fn note_played(played: &mut IndexSet<String>, events: &[GameEvent]) {
     for event in events {
         if let GameEvent::CardPlayed { def_id, .. }
@@ -4364,24 +4380,10 @@ impl Coverage {
         never
     }
 
-    fn shown(ids: &[&str]) -> String {
-        if ids.is_empty() {
-            "none".to_string()
-        } else if ids.len() > COVERAGE_SHOWN {
-            format!(
-                "{}, … (+{} more)",
-                ids[..COVERAGE_SHOWN].join(", "),
-                ids.len() - COVERAGE_SHOWN
-            )
-        } else {
-            ids.join(", ")
-        }
-    }
-
     /// The summary's `coverage:` line.
     fn line(&self) -> String {
         let never = self.never_played();
-        let shown = Coverage::shown(&never);
+        let shown = coverage_ids(&never);
         format!(
             "  coverage: {} of {} dealt pool cards never played ({} of {} pool cards dealt): {shown}\n",
             never.len(),
@@ -4397,7 +4399,7 @@ impl Coverage {
             "  coverage (Radiant faces): {} of {} dealt pool cards never resolved Radiant: {}\n",
             never.len(),
             self.dealt.len(),
-            Coverage::shown(&never),
+            coverage_ids(&never),
         )
     }
 

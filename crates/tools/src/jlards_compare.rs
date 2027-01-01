@@ -21,6 +21,7 @@ use anyhow::{Context, Result, anyhow};
 use indexmap::IndexMap;
 
 use crate::arena::{SCREEN_MIN_DECIDED, decided_of, paired_interval};
+use crate::screen_verdict::{Verdict, signed, verdict_of};
 
 /// Two `jlards-sim --json` runs over the same seeds compared (training/improve.md).
 #[derive(clap::Args, Debug, Clone, PartialEq)]
@@ -121,25 +122,6 @@ fn diverged(before: &JlardsGame, after: &JlardsGame) -> bool {
     before.winner != after.winner || before.reason != after.reason || before.actions != after.actions
 }
 
-/// The screen's verdict (R4319000): inconclusive below `SCREEN_MIN_DECIDED` decided games,
-/// else kept only when the interval's low end is above 0.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Verdict {
-    Keep,
-    Drop,
-    Inconclusive,
-}
-
-fn verdict_of(edge_low: f64, decided: usize) -> Verdict {
-    if decided < SCREEN_MIN_DECIDED {
-        Verdict::Inconclusive
-    } else if edge_low > 0.0 {
-        Verdict::Keep
-    } else {
-        Verdict::Drop
-    }
-}
-
 /// Two `jlards-sim --json` runs compared, the candidate build's edge game by game.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Comparison {
@@ -199,11 +181,6 @@ fn compare(
         left_out_after,
         verdict: verdict_of(edge_low, decided),
     })
-}
-
-/// An edge share with its sign.
-fn signed(share: f64) -> String {
-    format!("{share:+.3}")
 }
 
 /// The comparison as text lines.

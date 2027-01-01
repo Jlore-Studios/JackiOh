@@ -2,11 +2,12 @@
 // rates; a refusal is shown in its words. The wait itself is the shell's: its banner counts and cancels it
 // (`shell/QueueBanner.tsx`) and `useQueueFollow` takes the player to the game from any screen, this one too.
 
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { JoinByCode, type PanelError } from "../lobby/shared.tsx";
+import { DoorPanel } from "../modes/DoorPanel.tsx";
 import { WaitingLine } from "../modes/WaitingLine.tsx";
 import { ApiRequestError, getMe } from "../net/api.ts";
 import { createBattlegroundsLobby, getBattlegroundsRating, getMyBattlegroundsLobby, joinBattlegroundsQueue } from "../net/battlegrounds.ts";
@@ -43,17 +44,6 @@ export async function enterRanked(): Promise<void> {
     if (me.battlegroundsQueued !== true) throw cause;
   }
   rememberQueued("battlegrounds");
-}
-
-function Panel({ title, testid, children }: { title: string; testid: string; children: ReactNode }): ReactElement {
-  return (
-    <section className="lobby-card play-panel bg-door__panel" aria-labelledby={`${testid}-heading`} data-testid={testid}>
-      <h2 id={`${testid}-heading`} className="play-panel__heading">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
 }
 
 /** The mode's other pages. The leaderboard needs an account, so a visitor is not sent there. */
@@ -130,7 +120,7 @@ function Ranked(): ReactElement {
   }
 
   return (
-    <Panel title={t("Ranked")} testid={bgTestid.ranked}>
+    <DoorPanel title={t("Ranked")} testid={bgTestid.ranked}>
       <p>{t("{count} players. A better place earns more rating.", { count: formatNumber(bgConstants().seatsMax) })}</p>
       <OwnRating />
       <button type="button" className="button-primary" data-testid={bgTestid.queue} disabled={busy || waiting !== null} aria-busy={busy || undefined} onClick={find}>
@@ -151,7 +141,7 @@ function Ranked(): ReactElement {
           )}
         </div>
       )}
-    </Panel>
+    </DoorPanel>
   );
 }
 
@@ -188,7 +178,7 @@ function Custom(): ReactElement {
   }
 
   return (
-    <Panel title={t("Custom lobby")} testid={bgTestid.custom}>
+    <DoorPanel title={t("Custom lobby")} testid={bgTestid.custom}>
       <p>
         {t("{min} to {max} players: friends, and bots in the seats left. It doesn't change your rating.", {
           min: formatNumber(seatsMin),
@@ -215,7 +205,7 @@ function Custom(): ReactElement {
           {t(error.key, error.params)}
         </p>
       )}
-    </Panel>
+    </DoorPanel>
   );
 }
 
