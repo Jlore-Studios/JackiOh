@@ -20986,48 +20986,17 @@
     "10733": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2027-01-01T07:47:42Z",
+      "feedback_since": "2027-01-01T13:21:41Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10604,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "\"Summoning sickness\" has two German words, which breaks the issue's requirement that the same English term is the same German term everywhere. Use \"Beschw\u00f6rungsschw\u00e4che\" in this line too, re-export de.json, and extend the #10604 term test so it catches terms inside sentences.",
-          "evidence": "de.yaml:1658 (Alt-Attack rule) ends \"Es wartet wie ein Angriff die Einsatzverz\u00f6gerung ab\". apps/web/src/i18n/de.json:1851 has \"Summoning sickness\": \"Beschw\u00f6rungsschw\u00e4che\" and :1889 has \"diese Einheit hat Beschw\u00f6rungsschw\u00e4che\". \"Einsatzverz\u00f6gerung\" appears nowhere else. The test '#10604 German says each glossary term one way in both its files' only looks up a term that is itself a whole key, so it cannot see this.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/de.yaml:1658"
-        },
-        {
-          "claim": "\"Controller\" is \"die kontrollierende Person\" in the interface file and \"Kontrolleur\" in the card file, so near-identical Dormant and Berserk lines name the same role differently. Pick one wording and use it in both files.",
-          "evidence": "de.json:1935, 1938, 2210 and 2376 say \"der kontrollierenden Person\". de.yaml:397, 406, 1640, 1647, 1648, 1679 and 1695 say \"Kontrolleur(s)\". Example: de.json:1938 \"Ruhend: erwacht zu Beginn des n\u00e4chsten Zugs der kontrollierenden Person\" against de.yaml:406 \"Ruhend: erwacht in {n} Z\u00fcgen ihres Kontrolleurs\". In everyday German a Kontrolleur is a ticket inspector, so the other wording, or \"Besitzer\"-free phrasing, is safer.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/de.json:1935"
-        },
-        {
-          "claim": "The Battlegrounds tavern's \"Refresh\" button, which costs gold and deals new cards, has the same label as the page's \"Reload\" button: \"Neu laden\". Give the shop action its own word (for example \"Auffrischen\" or \"Aktualisieren\") and change the refresh sentences with it (\"Neu laden kostet {refresh}\", \"Nach jedem 3. Neuladen\", \"3-mal Neuladen\").",
-          "evidence": "de.json:6093 \"Refresh\": \"Neu laden\" is used at apps/web/src/battlegrounds/shop/TavernBar.tsx:84. de.json:783 \"Reload\": \"Neu laden\" is used at main.tsx:285, practice/FightStages.tsx:56 and DeckWorkshop.tsx:178. docs/i18n.md:546 says \"One word per term, never shared by two\". All seven other languages I compared keep them apart: es Renovar/Recargar, fr Renouveler/Recharger, pt-BR Renovar/Recarregar, tr Yenile/Yeniden y\u00fckle, vi, id and ja.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/de.json:6093"
-        },
-        {
-          "claim": "The guide fixes \"Created\" as \"Erzeugt\", but the glossary line that defines the word, and the lines that name a card's maker, say \"Erschaffen\". Choose one and use it in the guide and in both files.",
-          "evidence": "docs/i18n.md:749 gives \"Created (`created`) | \u2026 | Erzeugt\". de.yaml:398 \"Created: made during the game\": \"Erschaffen: w\u00e4hrend der Partie entstanden\", :399 \"Erschaffen durch {name}\", :652 \"wurde nicht erschaffen\", and de.json:3679 \"{n}\u00d7 erschaffen\". Against those, de.json:2478 and de.yaml:959 say \"Erzeugte Karten\".",
-          "severity": "blocking",
-          "where": "docs/i18n.md:749"
-        },
-        {
-          "claim": "The economy term \"chase\" is \"Jagdst\u00fcck\" on the picker and the reveal badge but \"Jagdbeute\" in the refusal about the same bar. Use one word.",
-          "evidence": "de.json:3527 \"Die Leiste ist voll \u2013 w\u00e4hle ein Jagdst\u00fcck:\" and :3529 \"Chase\": \"Jagdst\u00fcck\", against :5517 \"die Jagdsplitter-Leiste kauft nur eine Jagdbeute: eine Legend\u00e4re oder Mythische Kosmetik\". Line 5517 also capitalizes two rarities, which the new guide section (docs/i18n.md:408) says stay plain adjectives (\"eine legend\u00e4re Karte\").",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/de.json:5517"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
@@ -21035,14 +21004,14 @@
       "queued_at": "2027-01-01T13:17:53Z",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "medium",
+      "round_tier": "strong",
       "run_id": "53144377855",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2027-01-01T13:21:41Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "",
