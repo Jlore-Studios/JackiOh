@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use axum::body::Body;
-use axum::http::{Request, StatusCode};
+use axum::http::{HeaderMap, Request, StatusCode};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use hmac::{Hmac, KeyInit, Mac};
@@ -16,16 +16,19 @@ use sha2::Sha256;
 use tower::ServiceExt;
 use tracing_subscriber::layer::SubscriberExt;
 
-use jackioh_server::api::http::{KnownProfiles, account_key, address_key, create_rate_limiter};
+use jackioh_server::api::http::{
+    KnownProfiles, account_key, address_key, create_rate_limiter, error_response, rate_limited,
+};
 use jackioh_server::app::{self, App};
 use jackioh_server::auth::{Auth, SupabaseAuth, SupabaseAuthInput};
 use jackioh_server::config::{
-    API_REJECTION_ALERT_THRESHOLD, API_REJECTION_ALERT_WINDOW_MS, API_REQUESTS_PER_MINUTE,
+    API_MAX_BODY_BYTES, API_REJECTION_ALERT_THRESHOLD, API_REJECTION_ALERT_WINDOW_MS,
+    API_REQUESTS_PER_MINUTE, MS_PER_HOUR, MS_PER_SECOND,
 };
 
 use super::auth::{Harness, sign};
 use crate::support::deps::{add_user, record_logs, test_app};
-use crate::support::store::{fake_lock, record_calls};
+use crate::support::store::{advance, fake_lock, record_calls, to_json};
 
 const LIMIT: usize = API_REQUESTS_PER_MINUTE;
 const MINUTE_MS: u64 = 60_000;
@@ -41,6 +44,7 @@ const GATED: &str = "/api/tutorial";
 
 struct Reply {
     status: u16,
+    headers: HeaderMap,
     text: String,
 }
 
@@ -48,25 +52,50 @@ impl Reply {
     fn json(&self) -> Value {
         serde_json::from_str(&self.text).unwrap_or(Value::Null)
     }
+
+    fn retry_after(&self) -> Option<&str> {
+        self.headers.get("retry-after").map(|value| value.to_str().expect("an ASCII header"))
+    }
+}
+
+/// R192: the `Retry-After` a wait of `ms` is sent with, in whole seconds rounded up.
+fn retry_after_header_for(ms: i64) -> String {
+    ((ms + MS_PER_SECOND - 1) / MS_PER_SECOND).to_string()
+}
+
+async fn read_response(response: axum::response::Response) -> Reply {
+    let status = response.status().as_u16();
+    let headers = response.headers().clone();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body");
+    Reply { status, headers, text: String::from_utf8_lossy(&bytes).into_owned() }
 }
 
 /// One request through the real router, with the `x-forwarded-for` entry the deployed proxy writes.
 async fn send(app: &Arc<App>, method: &str, path: &str, token: Option<&str>, ip: Option<&str>) -> Reply {
+    send_body(app, method, path, token, ip.unwrap_or(DEFAULT_IP), None).await
+}
+
+async fn send_body(
+    app: &Arc<App>,
+    method: &str,
+    path: &str,
+    token: Option<&str>,
+    ip: &str,
+    body: Option<String>,
+) -> Reply {
     let mut request = Request::builder()
         .method(method)
         .uri(path)
         .header("content-type", "application/json")
-        .header("x-forwarded-for", ip.unwrap_or(DEFAULT_IP));
+        .header("x-forwarded-for", ip);
     if let Some(token) = token {
         request = request.header("authorization", format!("Bearer {token}"));
     }
     let response = app::router(app.clone())
-        .oneshot(request.body(Body::empty()).expect("request"))
+        .oneshot(request.body(body.map_or_else(Body::empty, Body::from)).expect("request"))
         .await
         .expect("the router answers");
-    let status = response.status().as_u16();
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body");
-    Reply { status, text: String::from_utf8_lossy(&bytes).into_owned() }
+    read_response(response).await
 }
 
 async fn app_with_auth(auth: Auth) -> Arc<App> {
@@ -571,5 +600,227 @@ mod a_flood_of_bad_tokens_costs_the_auth_provider_nothing_past_the_address_budge
         burst(&app, LIMIT + 1, MINE, Some("not-a-token"), Some("203.0.113.23")).await;
         let theirs = send(&app, "GET", MINE, Some(&token), Some("198.51.100.23")).await;
         assert_eq!(theirs.status, 200);
+    }
+}
+
+// R192: the wait a 429 names
+
+mod r192_b8_rate_limited_and_error_response {
+    use super::*;
+
+    #[tokio::test]
+    async fn r192_b8_turns_the_wait_into_a_429_with_details_retry_after_ms_and_whole_second_retry_after() {
+        let response = read_response(error_response(&rate_limited("slow down", 1_500))).await;
+
+        assert_eq!(response.status, 429);
+        assert_eq!(response.retry_after(), Some("2"));
+        assert_eq!(
+            response.json(),
+            json!({ "error": { "code": "rate_limited", "message": "slow down", "details": { "retryAfterMs": 1_500 } } })
+        );
+    }
+
+    #[test]
+    fn r192_b8_rounds_the_header_up_to_whole_seconds() {
+        let cases: [(i64, String); 6] = [
+            (0, "0".to_string()),
+            (1, "1".to_string()),
+            (999, "1".to_string()),
+            (MS_PER_SECOND, "1".to_string()),
+            (MS_PER_SECOND + 1, "2".to_string()),
+            (MS_PER_HOUR, retry_after_header_for(MS_PER_HOUR)),
+        ];
+        for (ms, header) in cases {
+            let response = error_response(&rate_limited("wait", ms));
+            let found = response.headers().get("retry-after").map(|value| value.to_str().expect("ASCII"));
+            assert_eq!(found, Some(header.as_str()), "{ms}");
+        }
+    }
+
+    #[test]
+    fn r192_b8_adds_no_retry_after_for_a_negative_or_non_finite_wait() {
+        // The wait is an `i64` (`ApiError::retry_after_ms`), so a negative one is the only wait without a
+        // header that the type can hold.
+        {
+            let ms = -1_i64;
+            let response = error_response(&rate_limited("wait", ms));
+            assert_eq!(response.status().as_u16(), 429, "{ms}");
+            assert!(response.headers().get("retry-after").is_none(), "{ms}");
+        }
+    }
+}
+
+// B9: the API-wide limiter says how long to wait
+
+mod r192_b9_the_limiter_s_wait {
+    use super::*;
+
+    #[test]
+    fn r192_b9_is_0_while_a_key_has_room_and_for_a_key_it_has_never_seen() {
+        let limiter = create_rate_limiter(2, 1_000);
+        assert_eq!(limiter.retry_after_ms("never-seen", 0), 0);
+        assert!(limiter.allow("k", 0));
+        assert_eq!(limiter.retry_after_ms("k", 50), 0);
+    }
+
+    #[test]
+    fn r192_b9_is_the_time_until_the_oldest_counted_hit_leaves_the_window() {
+        let limiter = create_rate_limiter(2, 1_000);
+        assert!(limiter.allow("k", 0));
+        assert!(limiter.allow("k", 100));
+
+        assert_eq!(limiter.retry_after_ms("k", 200), 800);
+        assert_eq!(limiter.retry_after_ms("k", 999), 1);
+    }
+
+    #[test]
+    fn r192_b9_is_not_moved_by_refused_hits_which_are_never_counted() {
+        let limiter = create_rate_limiter(2, 1_000);
+        limiter.allow("k", 0);
+        limiter.allow("k", 100);
+        assert!(!limiter.allow("k", 200));
+        assert!(!limiter.allow("k", 300));
+
+        assert_eq!(limiter.retry_after_ms("k", 400), 600);
+    }
+
+    #[test]
+    fn r192_b9_moves_on_to_the_next_oldest_hit_once_the_oldest_has_left() {
+        let limiter = create_rate_limiter(2, 1_000);
+        limiter.allow("k", 0);
+        limiter.allow("k", 100);
+        assert!(limiter.allow("k", 1_000));
+
+        assert_eq!(limiter.retry_after_ms("k", 1_050), 50);
+    }
+}
+
+mod r192_b9_the_api_limiter_s_429_r109 {
+    use super::*;
+
+    async fn sign_in(app: &App, id: &str) -> String {
+        let user_id = format!("user-{id}");
+        let token = add_user(app, &user_id, &format!("{id}@example.test"), true);
+        fake_lock(app).await.seed_profile(json!({ "id": id, "userId": user_id, "status": "active" }));
+        token
+    }
+
+    fn wait_of(reply: &Reply) -> i64 {
+        reply.json()["error"]["details"]["retryAfterMs"]
+            .as_i64()
+            .expect("the 429 carries details.retryAfterMs")
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r192_b9_carries_details_retry_after_ms_exact_to_the_millisecond_and_a_matching_retry_after() {
+        let app = test_app().await;
+        let token = sign_in(&app, "b9-account").await;
+        let mine = async || send_body(&app, "GET", MINE, Some(&token), DEFAULT_IP, None).await;
+        const GAP_MS: i64 = 1_000;
+
+        assert_eq!(mine().await.status, 200);
+        advance(GAP_MS).await;
+        for _ in 1..LIMIT {
+            assert_eq!(mine().await.status, 200);
+        }
+        advance(GAP_MS).await;
+
+        let refused = mine().await;
+        assert_eq!(refused.status, 429);
+        assert_eq!(refused.json()["error"]["code"], json!("rate_limited"));
+        let wait = wait_of(&refused);
+        assert!(wait > 0);
+        assert_eq!(refused.retry_after(), Some(retry_after_header_for(wait).as_str()));
+
+        advance(wait - 1).await;
+        let early = mine().await;
+        assert_eq!(early.status, 429);
+        assert_eq!(wait_of(&early), 1);
+
+        advance(1).await;
+        assert_eq!(mine().await.status, 200);
+
+        let next = mine().await;
+        assert_eq!(next.status, 429);
+        assert_eq!(wait_of(&next), GAP_MS);
+        assert_eq!(next.retry_after(), Some(retry_after_header_for(GAP_MS).as_str()));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r192_b9_carries_the_wait_on_an_anonymous_flood_s_429_too_r157() {
+        let app = test_app().await;
+        let open = async || send_body(&app, "GET", OPEN, None, "203.0.113.90", None).await;
+
+        for _ in 0..LIMIT {
+            assert_eq!(open().await.status, 200);
+        }
+        let refused = open().await;
+
+        assert_eq!(refused.status, 429);
+        assert_eq!(refused.json()["error"]["code"], json!("rate_limited"));
+        let wait = wait_of(&refused);
+        assert!(wait > 0);
+        assert_eq!(refused.retry_after(), Some(retry_after_header_for(wait).as_str()));
+    }
+}
+
+// B13: the body cap
+
+mod b13_a_request_body_larger_than_api_max_body_bytes {
+    use super::*;
+
+    const PATH: &str = "/api/account/activate";
+
+    /// A pending account's activation carrying `body`, and that no refusal of its size activated it.
+    async fn posted(id: &str, body: String) -> Reply {
+        let app = test_app().await;
+        let user_id = format!("user-{id}");
+        let token = add_user(&app, &user_id, &format!("{id}@example.test"), true);
+        fake_lock(&app).await.seed_profile(json!({ "id": id, "userId": user_id, "status": "pending" }));
+        let reply = send_body(&app, "POST", PATH, Some(&token), DEFAULT_IP, Some(body)).await;
+        let data = fake_lock(&app).await;
+        let row = data.tables.profiles.iter().find(|row| row.id == id).expect("the caller's row");
+        assert_eq!(to_json(&row.status), json!("pending"));
+        reply
+    }
+
+    fn body_of_bytes(bytes: usize) -> String {
+        let shell = json!({ "turnstileToken": "" }).to_string();
+        let body = json!({ "turnstileToken": "A".repeat(bytes - shell.len()) }).to_string();
+        assert_eq!(body.len(), bytes);
+        body
+    }
+
+    fn assert_too_large(reply: &Reply) {
+        assert_eq!(reply.status, 400);
+        let body = reply.json();
+        assert_eq!(body["error"]["code"], json!("bad_request"));
+        assert_eq!(body["error"]["message"], json!("the request body is too large"));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn b13_is_refused_with_400_bad_request_and_never_reaches_the_route() {
+        assert_too_large(&posted("big-body", body_of_bytes(API_MAX_BODY_BYTES + 1)).await);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn b13_is_refused_for_its_size_before_json_parsing_even_when_it_is_not_json() {
+        assert_too_large(&posted("big-garbage", format!("{{{}", "x".repeat(API_MAX_BODY_BYTES))).await);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn b13_counts_bytes_not_characters() {
+        let body = json!({ "turnstileToken": "é".repeat(API_MAX_BODY_BYTES.div_ceil(2)) }).to_string();
+        assert!(body.encode_utf16().count() < API_MAX_BODY_BYTES);
+        assert!(body.len() > API_MAX_BODY_BYTES);
+        assert_too_large(&posted("wide-body", body).await);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn b13_reads_a_body_of_exactly_api_max_body_bytes() {
+        // Read and handled: the token is past its own cap, so the route's refusal names it, not the body.
+        let reply = posted("full-body", body_of_bytes(API_MAX_BODY_BYTES)).await;
+        assert_eq!(reply.status, 400);
+        assert_eq!(reply.json()["error"]["message"], json!("\"turnstileToken\" is too long"));
     }
 }

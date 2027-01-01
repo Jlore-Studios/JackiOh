@@ -1,24 +1,24 @@
 -- The moderation levers' audit rows (migration 0096, SPEC §9.4, §14.10; issue #4141). Runs after
 -- 57_notifications.sql; profile 1 (11111111-…) is active by then (03 activated it). Each lever of
 -- `jackioh-server moderate` that changes something writes one public.admin_actions row with no profile,
--- named by one of four exact routes (src/admin/store.rs's MODERATE_ROUTES); 0096 widens 0080's
--- admin_actions_route_check by those four names and no other.
+-- named by one of five exact routes (src/admin/store.rs's MODERATE_ROUTES); 0096 widens 0080's
+-- admin_actions_route_check by four names, 0151 by `CLI moderate new-accounts`, and neither by any other.
 \set ON_ERROR_STOP on
 
 -- Same rules as 01-57: every check raises on failure (`raise exception 'FAIL (…): …'`), every expected
 -- refusal is matched on its sqlstate, each check that could pass vacuously carries a guard, and every
 -- block that writes runs inside a transaction that is rolled back.
 
-\echo '### Migration 0096: the audit takes the four lever routes with no profile and refuses every name near them ###'
+\echo '### Migration 0096: the audit takes the five lever routes with no profile and refuses every name near them ###'
 begin;
 do $$
 declare
   p1      constant uuid := '11111111-1111-1111-1111-111111111111';
   levers  constant text[] := array['CLI moderate ban', 'CLI moderate unban', 'CLI moderate revoke-code',
-                                   'CLI moderate redemption'];
+                                   'CLI moderate redemption', 'CLI moderate new-accounts'];
   refused constant text[] := array['CLI moderate ban ', ' CLI moderate ban', 'cli moderate ban', 'CLI moderate',
                                    'CLI moderate ban extra', 'CLI moderate chat-reports',
-                                   'CLI moderate redemption on', 'CLI mint-code', 'GET /api/news',
+                                   'CLI moderate new-accounts on', 'CLI mint-code', 'GET /api/news',
                                    'POST /api/devtools/x'];
   i     int;
   v_con text;
@@ -45,13 +45,13 @@ begin
   end loop;
   insert into public.admin_actions (profile_id, route, request, before_value, after_value, at)
   values (p1, 'POST /api/dev/jlore', '{"jlore": 5}', '{"jlore": 0}', '{"jlore": 5}', now());
-  if (select count(*) from public.admin_actions where route = any(levers) and profile_id is null) <> 4 then
-    raise exception 'FAIL (0096): the four lever rows were not all written with no profile';
+  if (select count(*) from public.admin_actions where route = any(levers) and profile_id is null) <> 5 then
+    raise exception 'FAIL (0096): the five lever rows were not all written with no profile';
   end if;
   if not exists (select 1 from public.admin_actions where profile_id = p1 and route = 'POST /api/dev/jlore') then
     raise exception 'FAIL (0096): a dev route''s row was not written';
   end if;
-  raise notice 'OK (0096): % near names refused by admin_actions_route_check, the four lever routes and a dev route taken',
+  raise notice 'OK (0096): % near names refused by admin_actions_route_check, the five lever routes and a dev route taken',
     array_length(refused, 1);
 end $$;
 rollback;

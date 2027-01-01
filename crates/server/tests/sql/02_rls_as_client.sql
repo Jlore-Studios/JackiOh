@@ -388,7 +388,7 @@ declare
   t text;
   missing text := '';
 begin
-  foreach t in array array['invite_codes', 'code_attempts', 'matches', 'match_actions', 'match_checkpoints', 'series',
+  foreach t in array array['invite_codes', 'account_activations', 'matches', 'match_actions', 'match_checkpoints', 'series',
                            'game_records', 'player_stats',
                            'seasons', 'season_ranks', 'bot_ratings', 'rated_games',
                            'action_timings', 'emote_events', 'match_signals', 'bots',
@@ -462,9 +462,9 @@ declare
   -- `rush_runs` (0126, R8358001): each Puzzle Rush with the seed its puzzles are drawn by, as `puzzles`.
   -- `rush_battles` (0127, R8359003): each battle with its puzzles to come and which side is simulated, and
   -- `rush_battle_challenges` (0127, R8359002).
-  -- `battlegrounds_puzzles`, `battlegrounds_puzzle_attempts` and `battlegrounds_puzzle_profiles` (0151, R9973002): as
+  -- `battlegrounds_puzzles`, `battlegrounds_puzzle_attempts` and `battlegrounds_puzzle_profiles` (0152, R9973002): as
   -- `puzzles` and its two.
-  forbidden constant text[] := array['invite_codes', 'code_attempts', 'matches', 'match_actions', 'match_checkpoints',
+  forbidden constant text[] := array['invite_codes', 'account_activations', 'matches', 'match_actions', 'match_checkpoints',
                                      'series', 'game_records', 'player_stats',
                                      'seasons', 'season_ranks', 'bot_ratings', 'rated_games',
                                      'action_timings', 'emote_events', 'match_signals', 'bots',
@@ -577,8 +577,8 @@ begin
     end if;
   end;
 
-  if to_regprocedure('app.redeem_invite_code(uuid, text, text)') is null then
-    raise exception 'FAIL (CHECK 4): app.redeem_invite_code(uuid, text, text) does not exist';
+  if to_regprocedure('app.activate_account(uuid, text, int, int)') is null then
+    raise exception 'FAIL (CHECK 4): app.activate_account(uuid, text, int, int) does not exist';
   end if;
   if to_regprocedure('app.save_loadout(uuid, text, jsonb)') is null then
     raise exception 'FAIL (CHECK 4): app.save_loadout(uuid, text, jsonb) does not exist';
@@ -679,21 +679,21 @@ begin
   -- separates "EXECUTE was revoked from this function" from "the function ran and raised
   -- an error of its own", which is what a bare `when others` would accept.
   begin
-    perform app.redeem_invite_code('22222222-2222-2222-2222-222222222222', 'x', 'y');
+    perform app.activate_account('22222222-2222-2222-2222-222222222222', 'x', 1, 1);
     raise exception
-      'FAIL (CHECK 4): app.redeem_invite_code is callable by a client — the invite gate is bypassable';
+      'FAIL (CHECK 4): app.activate_account is callable by a client — the check is bypassable';
   exception
     when insufficient_privilege then
-      if sqlerrm not like '%redeem_invite_code%' then
+      if sqlerrm not like '%activate_account%' then
         raise exception
-          'FAIL (CHECK 4): app.redeem_invite_code was refused by "%" (%), which does not name the function — that is not the revoked EXECUTE',
+          'FAIL (CHECK 4): app.activate_account was refused by "%" (%), which does not name the function — that is not the revoked EXECUTE',
           sqlerrm, sqlstate;
       end if;
-      raise notice 'OK (CHECK 4): app.redeem_invite_code refused — % (%)', sqlerrm, sqlstate;
+      raise notice 'OK (CHECK 4): app.activate_account refused — % (%)', sqlerrm, sqlstate;
     when others then
       if sqlerrm like 'FAIL%' then raise; end if;
       raise exception
-        'FAIL (CHECK 4): app.redeem_invite_code raised "%" (%), not insufficient_privilege — the function ran',
+        'FAIL (CHECK 4): app.activate_account raised "%" (%), not insufficient_privilege — the function ran',
         sqlerrm, sqlstate;
   end;
 

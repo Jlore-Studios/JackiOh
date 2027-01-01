@@ -3315,7 +3315,7 @@ mod r253_what_may_be_queued_through_the_real_validator {
                 is_banned: Arc::new(move |card_id: &str| bans.is_banned(card_id)),
             },
             now: Arc::new(now_ms),
-            redemption: None,
+            new_accounts: None,
         });
         Arc::new(App { db, ..app })
     }

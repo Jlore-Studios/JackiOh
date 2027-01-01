@@ -10,7 +10,7 @@
 # Needs Docker and cargo, and takes a couple of seconds once the server crate is built. This is
 # NOT part of `cargo test` on its own and never will be: without DATABASE_URL, `cargo test` runs the
 # store suites against the in-memory fake (`Db::Fake`, src/db/fake.rs) only and must stay hermetic.
-# The same contract runs in both places — `tests/store/contract.rs` and `tests/store/redeem_race.rs`
+# The same contract runs in both places — `tests/store/contract.rs` and `tests/store/activation_race.rs`
 # run every case against `Db::Fake` always and against `Db::Pg` when DATABASE_URL is set, which is
 # what this script sets — and that pair is the point.
 #

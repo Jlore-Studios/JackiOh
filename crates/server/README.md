@@ -1,7 +1,7 @@
 # `jackioh-server`
 
 The authority for everything that is not presentation: identity, usernames (R1432–R1436) and the
-invite gate, the collection ledger, saved decks and trios, an active account's tutorial progress
+activation of new accounts, the collection ledger, saved decks and trios, an active account's tutorial progress
 (R320) and settings (R633), each profile's last board (R417), matchmaking in three modes, the
 Conquest series, the ranked ladder and the ladder bots it plays itself when the queue is empty
 (R1453, R1454, R1451, R1452), and the match itself: one actor per match holding the
@@ -42,8 +42,8 @@ a sign-in by username, which it makes with the account's address and answers wit
 | Duos co-op | `duos/` | co-op rooms, the co-op actor (a `DuosState` in memory, the AI team's seats played by `jackioh_ai::duos_decide`, or a 2v2's team B two more people, R3731002; the round clock, team pings), `finish_match`, which writes a result once and pays every person (R1502000, R3731003), and `live_match_of` (§13) |
 | Economy | `economy/store.rs`, `grants.rs`, `rewards.rs`, `packs.rs`, `cosmetic_packs.rs`, `practice.rs`, `quests.rs`, `idempotency.rs`, `news.rs`, `news.json`, `proficiency.rs` | migration 0045's tables (§14.11): `Tx`'s `economy_*` methods, each grant writing its holding and its ledger row together and refusing what the schema's checks refuse before either store, `economy_lock_account`, an opening's lock on its account (R1301003), 0047's practice seeds, and 0067's idempotency keys, a spend's key and the answer it committed, read and written in the spend's transaction under that lock so a retry replays its answer and spends nothing again (R2124000); `grants.rs`, which writes an economy outcome (the `LedgerGrant`s `jackioh_shared::economy` answers, in order, each as its holding's new value and its ledger row) and reads an account's counter rows into the plain counters a decision takes; the pure math, the level curve and pity, forced on top of a card pack's rolled slots (R1298000, R1339001), the tiered roll every drop goes through, one integer draw on a weight table whose lowest tier is the fallback, a floor a fallback too, and the odds it answers (R1339000), the card pack roll, its slots' tiered rarities, the card draw and the dupe chain with a duplicate's global roll for an account cosmetic, in R1339002's draw order (R1301001, R1301002, R1339000–R1339002, R1661001), the token bars (every slot adding its rolled rarity's points to both whatever it grants, `slot_points`, R1953000, R1999000; each bar paying when it reaches its size, R1305000), the cosmetic pack roll and a set track's reward table are `jackioh-shared`'s `economy` since #3104, which `packs.rs` and `cosmetic_packs.rs` call as `decide(records, inputs, seed, now_ms) -> outcome`. A finished game's pay is another (#3104 part 2): `jackioh_shared::economy::rewards::pay_game` decides the Jlore and XP at each mode's rate, the daily cap's partial pay, the track levels and the quests (the pool, `crates/shared/quests.json`, the rhythm, the draws and what each goal counts) from the records `rewards.rs` reads under the account's lock, and `rewards.rs` and `quests.rs` write its grants; the reward hook a finished game pays through (§14.8), for ladder, unranked, Conquest, practice and co-op games at each one's rates (R1502000), holding the Jlore an account's games pay to `JLORE_GAMES_DAILY_CAP` over the UTC day under the account's lock (R1483000), and answering what it paid (`GameEconomy`: each set track's XP before and after and each level it reached, `TrackGain`, and each quest it completed) for the result to animate (#1657); buying and opening a pack, what an opening did to each token bar answered as `BarsSettled`, each in one transaction, the opening's catalog version, cosmetics, seed and result logged in its rows' `ref` (R1301003); opening a cosmetic pack, its slots' cosmetic rarities tiered rolls from a seed and logged the same way (R1306003), and the Chase Shard bar it fills and what the bar buys (R1306000–R1306003); a practice claim's check, its log folded from the seed's setup to the claimed result, no AI move re-run (§14.8, R1303000–R1303003, R2560000); each claim's outcome counted by UTC day in 0078's `practice_claim_counts` (`ClaimBucket`, #2884); and the daily quests (§14.9): their pool and its check (every payout from `QUEST_JLORE_MIN` to `QUEST_JLORE_MAX`, a harder entry paying more), a quest for the cards of every set that ships, and position switches and Radiant upgrades counted as the game's record counts them (R2253000), their rhythm and top-up, the store's read locking the account's schedule so two top-ups at once bring a quest once (R1304000), what a finished game moves through the reward hook and the payout of one that completes (R1304001), and a held quest's daily replace by a fresh draw, counted from the day's `removed` rows (R2210000); and the news (§14.13): `news.json`'s entries, checked at boot (a slug id, a summary of at most `NEWS_SUMMARY_MAX_SENTENCES` sentences, a patch's version in `patches.json`, a known reward, a left-out one defaulting by its patch, R2875003), each live `NEWS_TTL_DAYS` from its `postedAt` (R2875001), and its reward's claim, once per account and entry (R2875000); and card proficiency (§14.14): each seat's own dealt plays from hand (`proficiency_plays`), counted by the reward hook for a ladder, unranked or Conquest game in the result's transaction, each card's level on `PROFICIENCY_LEVEL_PLAYS`, never falling (R3013000) |
 | Puzzles | `puzzles/` (`mod.rs`, `daily.rs`, `rush.rs`, `battles.rs`, `boards.rs`, `hall.rs`, `store.rs`, `pool.rs`, `e2e.rs`) | §17.8-§17.15 (#8356, #8357, #8358, #8359, #8362, #8366): migrations 0124's to 0129's tables (`puzzles`, `puzzle_attempts`, `puzzle_profiles`, `rush_runs`, `rush_battles`, `rush_battle_challenges`) over Postgres and the fake; the routes, the pick and its serve check (`jackioh_run::puzzle::revalidate`, R8356000), the judge off the runtime and the one rated, once-counted attempt (`jackioh_shared::ranked::glicko2::rate_game_scored`, R8356001), all behind `App.puzzles` (`PUZZLES_OPEN`, or `E2E=1`, R8356004); and the `puzzles.pool` loop, which keeps Easy's, Medium's and Hard's rating buckets at `PUZZLE_POOL_LOW_WATER`, up to `PUZZLE_POOL_TIER_MAX` puzzles a tier, with `jackioh_run::puzzle::generate` (R8356003), only while no game is live and few requests have just arrived, resting after each seed (R9576000), and past it for a tier in which an account's pick found fewer than `PUZZLE_POOL_ACCOUNT_LOW_WATER` left (R9411000); and the Daily puzzle (`daily.rs`): each UTC day's three, made from the day's stream by the `puzzles.pool` loop before anyone asks (R9092000), or by a request that finds one missing, off the request (R8357000), its dailies and streak (R8357001) and its archive (R8357002); and Puzzle Rush (`rush.rs`): the pick by aim (R8358000), a run's clock and strikes (R8358001), its one settling, and the `puzzles.rush` loop that settles abandoned runs (R8358002); and Rush battles (`battles.rs`): two Mixed runs over one drawn list and their one settling (R8359001), a friend's challenge (R8359002), the in-memory rated queue and its simulated opponent (R8359003, `jackioh_shared::puzzle::ghost`) and the battle rating (R8359004); and the leaderboards (`boards.rs`): who is listed (R8362000), their keyset pages (R8362001) and the pages kept in memory (R8362002); and the Hall of Fame (`hall.rs`): the build's puzzles stored once a process (R8366000) and the card backs its solves earn (R8366003). Rows are locked player, run, puzzle, in that order, and to settle a battle players by id, battle, runs, never inside a run's own transaction |
-| Device accounts | `device_accounts/` (`mod.rs`, `store.rs`, `turnstile.rs`) | a visitor's account with no sign-up, behind `GUEST_PLAY` (R10417000 to R10417004): its two routes, its key, the routes it reaches and the match socket's offer of it (R10418003), the check with Cloudflare |
-| Battlegrounds | `battlegrounds/` (`mod.rs`, `actor.rs`, `registry.rs`, `store.rs`, `lobby.rs`, `lobby_store.rs`, `protocol.rs`, `ws.rs`; ranked: `queue.rs`, `careers.rs`, `ratings.rs`, `board.rs`, `ranked_store.rs`; its statistics: `records.rs`, `stats.rs`, `stats_store.rs`; its puzzles: `puzzles/`; `e2e.rs`) | the mode behind `BATTLEGROUNDS` (R9249050, `docs/battlegrounds.md`): `is_open`, and `ensure_open`, which every one of its routes calls first; `start_game`, the live lobbies (below, The Battlegrounds socket) and the custom ones (`lobby.rs`, R9258000); ranked, its pay and its statistics (below, Ranked Battlegrounds); and its puzzles (§18.15, #9973), served, judged and rated by `puzzles/`'s helpers and under its limits, over migration 0151's tables |
+| Device accounts | `device_accounts/` (`mod.rs`, `store.rs`, `turnstile.rs`) | a visitor's account with no sign-up, behind `GUEST_PLAY` (R10417000 to R10417004): its two routes, its key, the routes it reaches and the match socket's offer of it (R10418003); and the check with Cloudflare, which `api/activation.rs` asks too |
+| Battlegrounds | `battlegrounds/` (`mod.rs`, `actor.rs`, `registry.rs`, `store.rs`, `lobby.rs`, `lobby_store.rs`, `protocol.rs`, `ws.rs`; ranked: `queue.rs`, `careers.rs`, `ratings.rs`, `board.rs`, `ranked_store.rs`; its statistics: `records.rs`, `stats.rs`, `stats_store.rs`; its puzzles: `puzzles/`; `e2e.rs`) | the mode behind `BATTLEGROUNDS` (R9249050, `docs/battlegrounds.md`): `is_open`, and `ensure_open`, which every one of its routes calls first; `start_game`, the live lobbies (below, The Battlegrounds socket) and the custom ones (`lobby.rs`, R9258000); ranked, its pay and its statistics (below, Ranked Battlegrounds); and its puzzles (§18.15, #9973), served, judged and rated by `puzzles/`'s helpers and under its limits, over migration 0152's tables |
 | Jlore Jlards | `jlards.rs` | a mode of the duel's own queue, rooms, lobbies and rematches (R10375000, `docs/jlore-jlards.md`), so what is its alone is its switch: `is_open`, which `read_mode_choice` and `ladder_asked` read, and `ensure_may_start`, the last check before a match of it is made (R10375003) |
 | Dev tools | `api/dev.rs` | a dev account's own grants and clears (§14.10, R1300000): XP, Jlore, the fill, every cosmetic alone (R3156001), the clears and a token bar filled so it pays (R1310003), each one transaction of ledger rows marked `dev`; 403 `forbidden` to any account `DEV_PROFILE_IDS` does not list (and, under `E2E=1`, to any but the `e2e-econ` fixture, R1310004) |
 | Config | `env.rs`, `config.rs` | every environment variable and every server number |
@@ -87,8 +87,7 @@ and export it: the binary reads the process environment and nothing else.
 set -a; . crates/server/.env; set +a
 target/release/jackioh-server migrate           # 1. the schema: every migrations/*.sql in order, ledger in app.migrations
 target/release/jackioh-server seed-catalog      # 2. public.cards at the compiled-in catalog version, public.cosmetics and the starter cards (again after every patch)
-target/release/jackioh-server mint-code         # 3. an invite code (--max-uses=N, --expires-in-days=N)
-target/release/jackioh-server seed-accounts     #    or active test accounts that skip the gate; refused under NODE_ENV=production
+target/release/jackioh-server seed-accounts     # 3. active test accounts, which skip sign-up (optional); refused under NODE_ENV=production
 target/release/jackioh-server                   # 4. serve (the default subcommand)
 ```
 
@@ -100,34 +99,26 @@ reseeds the database itself. Both steps are idempotent.
 - **Migrations are append-only.** `migrate` refuses to start when a file the database already
   applied has changed (its FNV-1a checksum in `app.migrations`). Change the schema with a new file.
   `tests/store/migrations_pinned.rs` pins every checksum, and a new migration adds its line there.
-- **Invite codes.** `mint-code` is a thin wrapper over `api::codes`'s mint, the only thing that
-  creates one: the plaintext goes to stdout once, the database stores its keyed hash. It validates
-  the whole environment, because a `CODE_PEPPER` that differs from the running server's mints a code
-  nobody can redeem.
 - **Invite clusters.** `invite-clusters [--window=<seconds>] [--min-accounts=<N>]` is SPEC §9.8's
-  watch for accounts sharing an IP hash: it reads `code_attempts` (`DATABASE_URL`) and prints a
+  watch for accounts sharing an IP hash: it reads `account_activations` (`DATABASE_URL`) and prints a
   Markdown table of every hash that at least N distinct accounts (default `INVITE_CLUSTER_MIN_ACCOUNTS`,
-  6) made an attempt from in the window (default `INVITE_CLUSTER_WINDOW_SECONDS`, a week; at most the 30
-  days the table is kept), with its account and attempt counts. It is read-only and advisory: nothing
+  6) became active from in the window (default `INVITE_CLUSTER_WINDOW_SECONDS`, a week; at most the 30
+  days the table is kept), with its account and activation counts. It is read-only and advisory: nothing
   is banned or disabled, since a campus or a carrier's NAT puts many honest players behind one hash,
   and a hash is printed shortened to `INVITE_CLUSTER_HASH_PREFIX_LEN` characters.
 - **Moderation.** `moderate ban <profile-id>` / `moderate unban <profile-id>` ban an account and
   restore it through `profiles_set_status`: a banned account's next Active request answers
   `account_banned` and its `/ws/match` socket is refused, while the running actor is untouched
   and the reaper owns the in-flight game (the account-deletion posture, so a ban lands at once
-  even mid-match). `moderate revoke-code <CODE>` revokes an invite code by its hash, which then
-  redeems exactly as an exhausted one. `moderate redemption off` / `moderate redemption on`
-  pause and resume redemption for everyone, the only global pause (§9.4, R4131000: no count of
-  failures pauses it), touching no account or session. Each lever is idempotent and prints what changed (`banned <id>`, `already banned
-  <id>`, `revoked <CODE>`, `redemption paused`, …); an unknown profile or code is refused
-  without writing anything, and a pending account is never unbanned — that would skip the
-  invite gate and R111's launch grant, so ban pending accounts only to stop abuse. Like
-  `mint-code` it reads the whole environment, because a `CODE_PEPPER` that differs from the
-  running server's revokes a hash redemption will never look up. A lever that changes something
+  even mid-match). `moderate new-accounts off` / `moderate new-accounts on`
+  pause and resume new accounts for everyone, the only global pause (§9.4, R10423003): an activation is 503
+  `sign_ups_paused` meanwhile, touching no account or session. Each lever is idempotent and prints what changed (`banned <id>`, `already banned
+  <id>`, `new accounts paused`, …); an unknown profile is refused
+  without writing anything, and a pending account is never unbanned — that would skip
+  Cloudflare's check and R111's launch grant, so ban pending accounts only to stop abuse. A lever that changes something
   leaves two records: the line it prints, and one `admin_actions` row in its own transaction
   (R3074000's audit, migration 0096) with no profile, its route (`MODERATE_ROUTES`, such as `CLI
-  moderate ban`), the request and the state before and after; a revoked code by its stored hash,
-  never the code. A lever that changes nothing (an `already …`, an unknown profile or code, a
+  moderate ban`), the request and the state before and after. A lever that changes nothing (an `already …`, an unknown profile, a
   pending account's unban) writes no row. The dev dashboard's Audit page shows the rows.
   `moderate chat-reports` is the one read among them, and writes nothing: every chat report the
   store holds (B53), oldest first, each with when and why it was made, the reporter's and the
@@ -160,7 +151,7 @@ placeholders (`app::load_server_env`).
 | `JLORE_MOVE_PLAYERS` | no | `yes`: `release` first moves every player to the login `JLORE_LOGIN_URL` names, and does not start while the login or Amplify does not answer (R10222007, `jlore::moving`). `list`, or `list https://…` on a site without `JLORE_LOGIN_URL`: the server only prints, beside its start, each player the move would leave behind, and a last line saying the list is done |
 | `COPY_SUPABASE_DATA` | no | a label, such as the day's date: `release`, on Amplify, first copies what `DATABASE_URL`'s Supabase holds into Amplify's database, once for each label (R9324007, `db::copy`). The accounts are made in Amplify under the ids they had, with no password. A new label copies again **over whatever Amplify's database holds**, so empty it once the site has moved |
 | `COPY_KEEP_ACCOUNTS` | with `COPY_SUPABASE_DATA` | the accounts that copy keeps, comma-separated profile ids; every other player is left behind as if deleted (R9324008). Secret, as `DEV_PROFILE_IDS` is |
-| `CODE_PEPPER` | yes | ≥ 32 characters; keys the HMAC over invite codes and IP addresses |
+| `CODE_PEPPER` | yes | ≥ 32 characters; keys the HMAC over IP addresses and a kept request's body |
 | `ENGINE_SECRET_KEY` | yes, unless `E2E=1` | 32 random bytes in base64 (`openssl rand -base64 32`): the AES-256-GCM key every game's seed and checkpoint is sealed under in the database (`seal.rs`, #5717, R5717000), so the database, its link and its backups hold no live game's hidden state. `migrate` (so `release`) also refuses while a stored value names a key it does not hold. A Worker secret, different per Worker, with an offline copy: lost, no game in progress resumes and no replay opens (`docs/deploy-cloudflare.md` section 4) |
 | `ENGINE_SECRET_KEYS_OLD` | no | comma-separated, each like `ENGINE_SECRET_KEY`: keys a rotation still opens with (R5717001). The next `migrate` re-seals every value under `ENGINE_SECRET_KEY`, after which a key may leave this list |
 | `CATALOG_VERSION` | no | the server always serves the version compiled into the binary (`cargo jackioh catalog-version`); a different value only logs a warning, so a stale host value never stops a deploy (R105, R388, #488) |
@@ -175,8 +166,8 @@ placeholders (`app::load_server_env`).
 | `LADDER_BOTS` | no | `on` seats a ladder bot against a ranked ticket of any mode left alone past its fallback time (a Conquest ticket's in a series, R641000), and keeps the bot pool (R1453, R1454, R1452); off unless `on` (unset or `off`), and any other value refuses the boot. The bots decide in this process, so turning it on wants a host with room for the AI's search (wrangler.jsonc's `instance_type`) |
 | `BATTLEGROUNDS` | no | `on` opens the Battlegrounds mode (`battlegrounds/`, R9249050); off unless `on` (unset or `off`), when every route of it is a 404 and `/api/auth/me` says `battlegroundsOpen: false`, and any other value refuses the boot. End-to-end mode has it on. wrangler.jsonc holds it `off` in production and `on` in staging |
 | `GUEST_PLAY` | no | `on` opens device accounts (`device_accounts/`, R10417000) and Casual, the unranked queue, to people and visitors, with its AI opponents (R10418000, R10418001), and 1v1 lobbies to visitors (R10419000); off unless `on` (unset or `off`), when their routes are 404 and a device key is no credential, and any other value refuses the boot. End-to-end mode does not open it. wrangler.jsonc holds it `off` on both sites |
-| `TURNSTILE_SITE_KEY` | with `GUEST_PLAY` | the Turnstile widget's public key, which `GET /api/device-accounts` gives the browser. Missing while `GUEST_PLAY` is on, the server starts, makes no device account and logs `device_accounts.closed` (R10417002) |
-| `TURNSTILE_SECRET_KEY` | with `GUEST_PLAY` | checks the widget's tokens with Cloudflare; missing, as `TURNSTILE_SITE_KEY`. Secret |
+| `TURNSTILE_SITE_KEY` | for sign-up | the Turnstile widget's public key, which `GET /api/account/activation` and `GET /api/device-accounts` give the browser. Missing, the server starts, no new account becomes active (503 `unavailable`) and it logs `sign_up.closed` as an error, naming what is missing (R10423001); nor does it make a device account while `GUEST_PLAY` is on (R10417002). Under `E2E=1` an activation passes a fixture token alone, whatever the keys |
+| `TURNSTILE_SECRET_KEY` | for sign-up | checks the widget's tokens with Cloudflare; missing, as `TURNSTILE_SITE_KEY`. Secret |
 | `JLARDS` | no | `on` opens Jlore Jlards (`jlards.rs`, R10375003); off unless `on` (unset or `off`), when `jlards` is a queue, room, lobby and ladder name the server does not know, nothing starts a game of it and `/api/auth/me` says `jlardsOpen: false`, and any other value refuses the boot. End-to-end mode has it on. wrangler.jsonc holds it `off` in production and `on` in staging |
 | `CREATE_ISSUES_TOKEN` | no | a token that may open issues in `GITHUB_ISSUES_REPO`, with which the server files a match its own log does not reproduce ([below](#a-match-its-log-does-not-reproduce)); unset, such a match is only logged. Secret |
 | `GITHUB_ISSUES_REPO` | no | the `owner/name` those issues go to; default `Jlore-Studios/JackiOh` (`BUG_REPORT_REPO_DEFAULT`) |
@@ -191,7 +182,7 @@ placeholders (`app::load_server_env`).
 
 `migrate` reads `DATABASE_URL`, `DATABASE_KIND`, `ENGINE_SECRET_KEY` and `ENGINE_SECRET_KEYS_OLD`: it seals the rows migration 0110
 finds in the clear (R5717002), needing the key only when there are some, and checks and rotates the keys of the
-sealed ones. `mint-code`, `moderate` and `seed-accounts` read the same environment (`seed-accounts` also
+sealed ones. `moderate` and `seed-accounts` read the same environment (`seed-accounts` also
 `SEED_ACCOUNTS_PROJECT` and `SEED_ACCOUNTS_PASSWORD`); `stats-cards`, `stats-import`,
 `stats-export`, `match-export`, `balance-watch` (without `--file`), `timing-fit` and `cosmetics-fit` read `DATABASE_URL`. The client's half is `VITE_*` (`apps/web/.env.example`); `env.rs`'s
 `PUBLIC_ENV_VARS` and `SERVER_ONLY_ENV_VARS` are disjoint by design.
@@ -200,7 +191,7 @@ sealed ones. `mint-code`, `moderate` and `seed-accounts` read the same environme
 
 Every response is JSON; errors are `{ "error": { "code", "message", "details"? } }` with the codes
 of `ApiErrorCode` (`api/http.rs`). Each route declares its auth level in `app.rs`'s `ROUTES`: `None`
-(open), `User` (a verified token and a profile of any status: the code screen) or `Active` (also
+(open), `User` (a verified token and a profile of any status: the sign-up screen) or `Active` (also
 `status = 'active'`; a pending account gets 403). A wrong method on a known path is 404, and so is a path whose parameter decodes to text holding a NUL (U+0000), which names no route (R5160000); a body over
 `API_MAX_BODY_BYTES` (131,072 bytes, the account statistics cap, R1142000) or not a JSON object is 400. Every route counts against §9.8's per-account rate limit,
 `API_REQUESTS_PER_MINUTE` a minute (R109), keyed on the caller's profile or, for a request that names
@@ -287,13 +278,14 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `GET`, `POST` | `/api/bot/v1/series/:id`, `/api/bot/v1/series/:id/pick` | bot play:ranked | the Conquest series the token plays, and its pick, as `/api/series/:id` and its pick answer its account; 404 to a token not bound to it (R7862009) |
 | `POST` | `/api/bot/v1/challenges` | bot play:casual | `{ friendId, mode }` as `POST /api/challenges`, from the owner's account, counted in its `CHALLENGES_PER_HOUR`: Best of 1 or All Random only (400 for Conquest), 403 `bot_forbidden` below the entry bar; the friend sees `fromBot` (R7862008). Once the token can no longer play a person, the friend's join is 404 and closes it (R9208000) |
 | `POST` | `/api/account/consent` | user | `{ termsVersion, birthYear?, birthMonth? }`: the age screen's answer (an account under `MIN_ACCOUNT_AGE_YEARS` is deleted, 403 `under_age`) and agreement to `TERMS_VERSION` (409 `update_required` for any other); stores only that the age check passed, never the birth date (R757000, R757001) |
+| `GET` | `/api/account/activation` | user | `{ siteKey, paused }`: the Turnstile widget's public key (`null` while a key is missing) and whether the operator has paused new accounts (R10423001, R10423003) |
+| `POST` | `/api/account/activate` | user | `{ turnstileToken }`: makes a pending account active, `{ status: "active" }`; an active one gets the same answer, and Cloudflare is not asked. In order: 403 `account_banned`, 403 `email_unverified`, 403 `consent_owed` (R757001), 503 `sign_ups_paused`, 403 `check_failed` or 503 `unavailable` (R10423001), 429 past `ACTIVATIONS_PER_ADDRESS_PER_HOUR` or `ACTIVATIONS_PER_ADDRESS_PER_DAY` from one address (R10423002). It grants the starter cards (R111) and pays the newest set's track its first level (R1310000), once |
 | `GET` | `/api/device-accounts` | none | `{ open, siteKey }`: whether a visitor can get a device account and the Turnstile widget's public key (`null` while closed); 404 while `GUEST_PLAY` is off (R10417000) |
 | `POST` | `/api/device-accounts` | none | `{ termsVersion, birthYear, birthMonth, turnstileToken }`: makes a device account, 201 `{ key, username }`, the key's only showing. 409 `update_required`, 403 `under_age`, 403 `check_failed` (the token is wrong, used or another site's), 429 past `DEVICE_ACCOUNTS_PER_ADDRESS_PER_HOUR`, 503 `unavailable` while closed or Cloudflare does not answer; 404 while `GUEST_PLAY` is off (R10417000 to R10417003) |
 | `GET` | `/api/catalog` | none | `{ version, defs }`, the bytes the client ships (R163); `x-deployed-commit` |
 | `GET` | `/api/catalog/:version` | none | the snapshot shipped patch `version` left, in `/api/catalog`'s shape; 404 for a version never shipped (SPEC §9.4, R388) |
 | `GET` | `/api/arena/leaderboard` | none | `ArenaLeaderboard`: `{ entries }`, the best `ARENA_LEADERBOARD_SIZE` arena ratings of live bot tokens that have played, of accounts not banned, each only `{ botName, ownerUsername, rating }`; 404 while `BOT_API_LIVE` is off (R7861009) |
-| `POST` | `/api/codes/redeem` | user | §9.4's six-step redemption; first 403 `consent_owed` for an account owing the age check or the terms, costing no attempt (R757000, R757001). The activation grants the starter cards (R111) and pays the newest set's track its first level (R1310000) |
-| `GET` | `/api/codes/status` | user | whether redemption is paused, and the caller's attempts left (R192) |
+| `POST` | `/api/codes/redeem` | none | 409 `update_required` with "Reload the page" for whoever asks: a page left open from before #10423 prints it (R10423004) |
 | `GET` | `/api/collection` | active | the cards owned (a card cleared to 0 is not sent); there is no write route but the dev tools' |
 | `GET`, `POST` | `/api/packs`, `/api/packs/buy`, `/api/packs/open` | active | the caller's pity counters and their thresholds, one roll's odds of a slot, of the floored slot and of a duplicate's cosmetic, the fallback included (R1339000), and of a duplicate's global roll, `odds.globalCosmetic` (its `chance` and its `tiers` floored at Epic, R1661001), and `odds.levelSkip`, the chance a duplicate's out-of-order pull is taken where one is open (R3015003), and the unopened packs held; buy `{ pack, count? }` (a shipped set's name or `global`; `count` 1 to `PACKS_BUY_MAX`, 1 when left out, else 400) in one spend: one Jlore row debiting `count` × `PACK_PRICE_JLORE` and one inventory row per pack, 409 when the wallet cannot cover the whole spend, which then writes nothing (R5817000); open one, 409 when none of that kind is held: its slots (a duplicate's out-of-order pull with `below`, the levels it grants beneath it, R3015003), the pity counters after it, the packs left and `bars`, each token bar's points `before` and `after`, `size` and `pays` with the cosmetic cycle's steps it paid (`cosmeticPaid`, R1305000, R1305001), the size of each step the cosmetic bar crossed (`cosmeticSizes`, the cosmetic bar's `size` the step it rests on, R2728000) and the points each slot added to each bar (`slotPoints`, every slot's its rolled rarity's, R1953000, R1999000) (R1301001–R1301003, R1339000–R1339002, R1661001) |
 | `POST` | `/api/packs/open-all` | active | Open all: `{ pack, count }`, `count` packs of one kind (1 to `PACKS_OPEN_ALL_BATCH`, else 400) in one spend, with an optional `Idempotency-Key` kept under its own route, in the account's turn: under the account's economy lock the records are read once and each pack rolls from a fresh server seed on what the one before it left, as that many opens would, then every grant is written in one statement per holding (inventory, collection quantities and rows, cosmetics, counters), each opening's own ledger rows with its log as `ref`; answers `{ openings }`, each what `POST /api/packs/open` answers, in order. Fewer held than asked is 409 `conflict` and writes nothing; so is any call while the economy is off (R3212000). The client sends one request per batch until every held pack of the kind is open (R7052000) |
@@ -422,17 +414,16 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 Deck and trio codes are the client's business; their format versions (`DECK_CODE_VERSION`,
 `TRIO_CODE_VERSION`) are server numbers in `config.rs` (R255, R339).
 
-**Idempotency keys** (SPEC §14.11, R2124000, migration 0067). The fourteen spends, `POST /api/packs/buy`,
+**Idempotency keys** (SPEC §14.11, R2124000, migration 0067). The thirteen spends, `POST /api/packs/buy`,
 `/api/packs/open`, `/api/packs/open-all` (R3212000), `/api/tokens/redeem-card`, `/api/tokens/redeem-cosmetic`, `/api/cosmetic-packs/buy` (R10042000), `/api/cosmetic-packs/open`,
 `/api/cosmetic-packs/chase`, `/api/shop/featured` (R10042001), `/api/shop/bundle` (R10042002), `/api/news/:newsId/claim` (its hash covering the entry its path names, so
-the key sent for another entry is 422; R2875000), `/api/news/claim-all` (R3191000), `/api/codes/redeem` and `/api/quests/:questId/replace` (its hash covering the quest its path names, so
+the key sent for another entry is 422; R2875000), `/api/news/claim-all` (R3191000) and `/api/quests/:questId/replace` (its hash covering the quest its path names, so
 the key sent for another quest is 422), take an optional `Idempotency-Key` header holding a
 UUID (`economy/idempotency.rs`); anything else there is 400 `bad_request`, and a request without one runs
 as before. Under the account's economy lock, in the spend's transaction, a key the account committed a
 spend with answers that spend's status and body again and spends nothing, the same key with another route
 or body is 422 `idempotency_key_reused`, and a new key's answer is written with its grant. A refusal keeps
-nothing. A redemption reads its key before the pause and R145's account checks, and every outcome is
-padded (R107). A puzzle try (R9529000) and a daily seek (R9566000, its 201 kept by `keep_as`) take a key the
+nothing. A puzzle try (R9529000) and a daily seek (R9566000, its 201 kept by `keep_as`) take a key the
 same way, each under its own lock. Keys are per account, kept `IDEMPOTENCY_KEY_TTL_HOURS` and swept by the retention loop;
 the body is kept as an HMAC under `<CODE_PEPPER>:body`. CORS allows the header (`api/cors.rs`), without
 which the browser's preflight refuses every spend; `apps/web/src/net/api.ts` mints a key per press and
@@ -440,8 +431,7 @@ sends it again on that press's retries. `POST /api/puzzles/attempts` and `POST /
 from an account the same way under the player's profile row lock, the client minting it per finished try
 (R9529000).
 
-**One spend at a time** (SPEC §14.11, R2378000). The ten economy spends above (not the invite code's
-redemption), and the other routes that write under the account's economy lock for a press (`PUT /api/card-picks`,
+**One spend at a time** (SPEC §14.11, R2378000). The ten economy spends above, and the other routes that write under the account's economy lock for a press (`PUT /api/card-picks`,
 `POST /api/card-picks/upload`, `POST /api/practice/seeds`, `DELETE /api/practice/seeds/:seed`;
 issue #2610; and `PUT /api/proficiency/stamp`, R3013001), claim the account's turn before they read the store
 (`economy/spend_slots.rs`, `App::spends`) and hold it until they answer. `ECONOMY_SPENDS_RUNNING_MAX` run at
@@ -456,7 +446,6 @@ R190's, hashed.
 
 | Door | Guessed value | Per account | Per address | Per request or frame | Test |
 | --- | --- | --- | --- | --- | --- |
-| `POST /api/codes/redeem` | an invite code, 80 bits | `CODE_ATTEMPTS_PER_PROFILE_PER_HOUR` (the 7th is refused, 429) | `CODE_ATTEMPTS_PER_IP_PER_HOUR`, failed attempts only (R9578000, migration 0134) | one; an array is 400 | `r4008000_invite_code_guesses_…`, `r4008000_a_redeem_request_carries_one_code` |
 | `POST /api/auth/username-signin` | a username's password | `USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW` per name (R1443) | `USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW` per address, refused sign-ins only, each slot taken before the answer (R1443) | one; an array is 400 | `auth.rs`'s `r1443_limits_attempts_per_address_and_per_name`, `r4008000_username_sign_in_reads_one_guess_a_request` |
 | `POST /api/auth/second-factor/prove` | an authenticator code, six digits (R9324002) | `SECOND_FACTOR_TRIES_PER_WINDOW` (R9324003) | the general `API_REQUESTS_PER_MINUTE` | one; an array is 400 | `amplify_auth.rs`'s `r9324003_…` |
 | `GET` and `POST /api/daily/unsubscribe?token=` | a UUID v4 token, 122 bits | none (an open route) | the general `API_REQUESTS_PER_MINUTE` | one; only the first `token` is read | `r4008000_the_unsubscribe_link_is_…`, `r4008000_an_unsubscribe_request_reads_one_token` |
@@ -474,7 +463,6 @@ its row, and `tests/api/secret_comparisons.rs` fails on an equality operator bes
 
 | Value | Where | How it is compared |
 | --- | --- | --- |
-| An invite code | `POST /api/codes/redeem`, `mint-code`, `moderate revoke-code` | `Hashes::code` (HMAC-SHA256 under `<CODE_PEPPER>:code`), then SQL `where code_hash = …` (`app.redeem_invite_code`, `codes_find_by_hash`, `codes_revoke_by_hash`): a lookup by keyed hash. |
 | An unsubscribe token | `GET` and `POST /api/daily/unsubscribe` | Parsed as a UUID, then SQL `where unsubscribe_token = $1::uuid` (`daily_notify_unsubscribe`): a lookup. The in-memory store's `==` (`db/fake.rs`) is test-only and is left. |
 | A room's, co-op room's or lobby's code | the code doors above | SQL lookup by the code (`rooms_get`, `duos_rooms_get`, `lobbies_get`; the in-memory stores' `==` are test-only). A code is 30 bits and short-lived, behind the per-account and per-address guess limits, and is not stored hashed. |
 | `Idempotency-Key` | `economy/idempotency.rs` | The key is looked up in SQL by account and UUID (`economy_idempotency_get`). The stored body's HMAC against the request's was `!=` and is now `api::crypto::constant_time_eq`: the one fix of this audit. |
@@ -2016,10 +2004,10 @@ id; `battlegrounds_published_stats`, a row a patch, what the public route shows 
 Migration 0141 (R9983016, #9983) retires every generated puzzle made before generator version 9 as 0138 did those before
 version 8, so the pool fills again with ones that do not repeat the same few cards.
 
-Migration 0151 adds Battlegrounds puzzles (R9973000 to R9973002): `battlegrounds_puzzles`, each with its solution and the
+Migration 0152 adds Battlegrounds puzzles (R9973000 to R9973002): `battlegrounds_puzzles`, each with its solution and the
 version it was last checked under; `battlegrounds_puzzle_attempts`, a row a stored Submit; and
 `battlegrounds_puzzle_profiles`, a player's rating, counts and streak at them. Server-only, as 0124's.
-`tests/sql/92_battlegrounds_puzzles.sql` checks what each row may hold and what a deletion takes.
+`tests/sql/93_battlegrounds_puzzles.sql` checks what each row may hold and what a deletion takes.
 
 Migration 0150 adds `kept_bans`: fingerprints of the Jlore ID and the address of a banned player who deleted their
 account, by which the ban finds them again for `BAN_KEPT_DAYS` (R10222009, `db::kept_bans`, logged as
@@ -2309,9 +2297,8 @@ the card and deck slot cosmetics, the full arts and the portraits, the registry 
   `aes128gcm` (`daily/webpush.rs`) is the only one. Nothing parses XML from a player or another
   service; a parser that ever does disables DTDs and external entities (XXE). `tests/api/dependencies.rs`
   keeps both kinds of crate out of `Cargo.lock` (#4006, #4007).
-- A secret a caller sends (an invite code, an unsubscribe token, a key, a password, a bearer token) is compared in constant time
+- A secret a caller sends (an unsubscribe token, a key, a password, a bearer token) is compared in constant time
   or looked up by its keyed hash, never compared with `==` or `!=`, which stop at the first wrong byte, so response times would
   leak it byte by byte. In code that is `api::crypto::constant_time_eq` (`subtle`; `ring::constant_time` is deprecated) or
-  `hmac`'s `verify_slice`; otherwise the store looks it up in SQL (Comparing secrets lists each). The floor on a
-  redemption's response (`REDEMPTION_RESPONSE_FLOOR_MS`, R107) is a different thing: it hides how long a lookup took. `tests/api/secret_comparisons.rs` fails on `==` or
+  `hmac`'s `verify_slice`; otherwise the store looks it up in SQL (Comparing secrets lists each). `tests/api/secret_comparisons.rs` fails on `==` or
   `!=` beside the name of a hash, token, pepper or password in `src/` (#4014).

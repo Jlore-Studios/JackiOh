@@ -658,7 +658,7 @@ async function chatEarlier(): Promise<void> {
     if (call.path === "/api/auth/me") {
       return {
         status: 200,
-        body: { profile: { id: "profile-1", status: "active" }, needsInviteCode: false, emailVerified: true, currentMatchId: null, email: null },
+        body: { profile: { id: "profile-1", status: "active" }, emailVerified: true, currentMatchId: null, email: null },
       };
     }
     if (call.method !== "GET" || call.path !== `/api/chat/${ANN_ID}`) return undefined;
@@ -904,7 +904,6 @@ const EXEMPT: Record<string, string> = {
   "auth/UsernameField.tsx": FORM,
   "auth/UsernamePrompt.tsx": FORM,
   "routes/account.tsx": FORM,
-  "routes/invite.tsx": FORM,
   "routes/login.tsx": FORM,
   "routes/reset-password.tsx": FORM,
   "routes/shared-login.tsx": FORM,

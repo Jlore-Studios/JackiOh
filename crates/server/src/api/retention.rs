@@ -1,9 +1,9 @@
 //! The retention purge (SURFACE §11.2: `api::retention::run_purge(app)`, boot + hourly; no R-row): rows
 //! nothing reads any more are deleted once old, so the privacy policy can say how long each is kept
 //! (windows: `config.rs`). In Postgres it is one call to `app.purge_expired_rows` (migrations 0013, 0029,
-//! 0041). It deletes:
+//! 0041, 0151). It deletes:
 //!
-//!  - `code_attempts` past `CODE_ATTEMPT_WINDOW_SECONDS`;
+//!  - an account activation's row past `ACTIVATION_RETENTION_DAYS`;
 //!  - a finished match's action log (its replay then answers 410, a daily game opens as its result: §9.13,
 //!    R3934000) and play telemetry (R1442); its result row is kept;
 //!  - a chat message and its reports (SPEC S7, B53);
@@ -35,7 +35,7 @@ use crate::app::App;
 use crate::auth::Auth;
 use crate::bot_api::store::BotRecordsPurged;
 use crate::config::{
-    BOT_CONDUCT_RETENTION_DAYS, BOT_HOUR_COUNTS_RETENTION_DAYS, CODE_ATTEMPT_RETENTION_DAYS,
+    ACTIVATION_RETENTION_DAYS, BOT_CONDUCT_RETENTION_DAYS, BOT_HOUR_COUNTS_RETENTION_DAYS,
     DEVICE_ACCOUNT_UNUSED_DAYS, GAME_RECORD_RAW_RETENTION_DAYS, GAME_RECORD_REFILE_GRACE_SECONDS,
     GAME_RECORD_REFILE_WINDOW_SECONDS, MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_SECOND,
     PLAY_TELEMETRY_RETENTION_DAYS, PUZZLE_LOG_RETENTION_DAYS, QUEUE_TICKET_CANCELLED_KEEP_SECONDS,
@@ -51,7 +51,7 @@ pub async fn purge_expired(app: &App) -> Result<RetentionPurgeResult, StoreError
     let mut tx = app.db.begin(None).await?;
     let purged = tx
         .purge_expired(&RetentionPurgeInput {
-            code_attempts_before: now - CODE_ATTEMPT_RETENTION_DAYS * MS_PER_DAY,
+            activations_before: now - ACTIVATION_RETENTION_DAYS * MS_PER_DAY,
             match_actions_ended_before: now - MATCH_ACTION_RETENTION_DAYS * MS_PER_DAY,
             play_telemetry_ended_before: now - PLAY_TELEMETRY_RETENTION_DAYS * MS_PER_DAY,
             game_records_recorded_before: now - GAME_RECORD_RAW_RETENTION_DAYS * MS_PER_DAY,
@@ -270,13 +270,12 @@ pub async fn run_purge(app: Arc<App>) {
         }
         match purging.track(purge_expired(&app).await) {
             Ok(purged) => {
-                if purged.code_attempts + purged.match_actions + purged.play_telemetry + purged.game_records
-                    > 0
+                if purged.activations + purged.match_actions + purged.play_telemetry + purged.game_records > 0
                 {
                     log_info(
                         "retention.purged",
                         json!({
-                            "codeAttempts": purged.code_attempts,
+                            "activations": purged.activations,
                             "matchActions": purged.match_actions,
                             "playTelemetry": purged.play_telemetry,
                             "gameRecords": purged.game_records,

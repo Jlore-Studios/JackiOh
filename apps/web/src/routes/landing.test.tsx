@@ -96,7 +96,6 @@ function serve(answer: MeAnswer): void {
         return Promise.resolve(
           jsonResponse(200, {
             profile: { id: "profile-1", status: "active" },
-            needsInviteCode: false,
             emailVerified: true,
             currentMatchId: null,
             email: "player@example.test",
@@ -403,7 +402,7 @@ describe("B37 the corner slot", () => {
     for (const path of [paths.together, paths.decks]) {
       expect(ctas.querySelector(`a[href="${path}"]`), `${path} has no door`).toBeNull();
     }
-    // The invite-only sentence lives on `/invite` and `/play`, not beside the doors.
+    // Nothing beside the doors asks for more than an account.
     expect(within(ctas).queryByText(/invite code/)).toBeNull();
   });
 
@@ -895,7 +894,6 @@ describe("R765 the main menu's live-game banner", () => {
           return Promise.resolve(
             jsonResponse(200, {
               profile: { id: "profile-1", status: "active" },
-              needsInviteCode: false,
               emailVerified: true,
               currentMatchId,
               currentSeriesId,

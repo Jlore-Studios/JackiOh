@@ -2,8 +2,8 @@
 //! end-to-end mode, [`create_e2e_store`]), reseeded at boot (R144); `src/env.rs` refuses `E2E` in production.
 //!
 //! Strict wherever Postgres is (SPEC §9.4, §9.5), or a real bug would pass: a transaction snapshots every
-//! table, restores it unless committed and runs alone; `redeem` runs §9.4's six steps; claims are
-//! single-shot (§9.4 step 6, §9.5); the log is append-only (§9.3, R776000); one open ticket per profile; so
+//! table, restores it unless committed and runs alone; `activate` runs `app.activate_account`'s
+//! checks; claims are single-shot (§9.5); the log is append-only (§9.3, R776000); one open ticket per profile; so
 //! for decks, trios, series, tutorial, settings, deck versions, ranked (R608, R611) and game records.
 //!
 //! R111 IS A DATABASE TRIGGER, so `profiles_set_status` carries it (SPEC §11 R111). Each store method is a
@@ -27,26 +27,25 @@ use crate::api::collection::{LAUNCH_COPIES, LAUNCH_GRANT_REASON};
 use crate::bots::cosmetics::BotCosmetics;
 use crate::config::PersonaName;
 use crate::config::{
-    CODE_ATTEMPT_WINDOW_SECONDS, CODE_ATTEMPTS_PER_IP_PER_HOUR, CODE_ATTEMPTS_PER_PROFILE_PER_HOUR,
-    DEVICE_USERNAME_BASE, MIN_ACCOUNT_AGE_YEARS, RATING_DEVIATION_START, RATING_START,
-    RATING_VOLATILITY_START, STARTER_CARDS, TERMS_VERSION, USERNAME_DEFAULT_BASE,
+    DEVICE_USERNAME_BASE, MIN_ACCOUNT_AGE_YEARS, MS_PER_DAY, MS_PER_HOUR, RATING_DEVIATION_START,
+    RATING_START, RATING_VOLATILITY_START, STARTER_CARDS, TERMS_VERSION, USERNAME_DEFAULT_BASE,
 };
 use crate::db::store::{
-    ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CardRowsByKey,
-    CodeAttempt, CodeAttemptResult, CollectionEntry, CollectionGrant, ConsentRow, Db, DeckVersion,
-    DeckVersionOutcome, EmoteEventRow, FacePatch, FavoriteCard, FoldedRecords, FrozenTrio, FunStats,
-    GameRecordQuery, InviteCluster, InviteCode, LastBoardEntry, LastBoardKind, LoadoutSample, MatchActionRow,
+    AccountActivation, ActionTimingRow, ActivateInput, ActivateResult, BatchFolded, BotDeck, BotRating,
+    BotRow, BotState, CardFiling, CardRows, CardRowsByKey, CollectionEntry, CollectionGrant, ConsentRow, Db,
+    DeckVersion, DeckVersionOutcome, EmoteEventRow, FacePatch, FavoriteCard, FoldedRecords, FrozenTrio,
+    FunStats, GameRecordQuery, InviteCluster, LastBoardEntry, LastBoardKind, LoadoutSample, MatchActionRow,
     MatchCheckpointRow, MatchClocks, MatchPhase, MatchPortraits, MatchRow, MatchSeats, MatchSignalRow,
     MatchStatus, NewBot, PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput,
     PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
     ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, QueueMode,
-    QueueReadout, RatedGameRow, RecentGame, RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow,
-    ReplayPageOpen, ReplayRow, ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck,
-    SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow,
-    StatsAnswerRow, StatsRows, StatsTotalsQuery, StoreError, TermsAcceptanceRow, TermsSource, Ticket,
-    TicketStatus, TicketWait, TrioUpsertOutcome, TutorialMergeInput, TutorialMergeOutcome,
-    TutorialProgressRow, UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome,
-    add_card_total, deck_version_step, rollable, thin_stats, totals_read,
+    QueueReadout, RatedGameRow, RecentGame, ReplayCursor, ReplayListRow, ReplayPageOpen, ReplayRow,
+    ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
+    SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow, StatsAnswerRow, StatsRows, StatsTotalsQuery,
+    StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
+    TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord, UpsertOutcome,
+    UsernameClaim, UsernameClaimOutcome, add_card_total, deck_version_step, rollable, thin_stats,
+    totals_read,
 };
 use crate::ranked::board::counts;
 use crate::ranked::glicko2::Glicko;
@@ -141,8 +140,7 @@ pub struct ReservedMatch {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FakeTables {
     pub profiles: Vec<Profile>,
-    pub codes: Vec<InviteCode>,
-    pub attempts: Vec<CodeAttempt>,
+    pub activations: Vec<AccountActivation>,
     pub collection: Vec<CollectionRow>,
     pub grants: Vec<CollectionGrant>,
     pub decks: Vec<SavedDeck>,
@@ -285,7 +283,7 @@ pub fn empty_tables() -> FakeTables {
 /// Epoch milliseconds; a test on a virtual clock hands its own.
 pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
 
-/// Fault injection: called with the method's name (`"decks.list"`, `"redeem"`, …) before each operation;
+/// Fault injection: called with the method's name (`"decks.list"`, `"activate"`, …) before each operation;
 /// an `Err` fails it and rolls it back.
 pub type OnCall = Arc<dyn Fn(&str) -> Result<(), StoreError> + Send + Sync>;
 
@@ -332,10 +330,10 @@ pub struct FakeData {
     pub tables: FakeTables,
     /// `profile-<n>`'s next `n`.
     pub next_profile: u32,
-    /// The clock `redeem` and R111's grant read.
+    /// The clock `activate` and R111's grant read.
     pub now: Clock,
     /// Public, so a test can flip it.
-    pub redemption: RedemptionSettings,
+    pub new_accounts: NewAccountSettings,
     /// Set (`E2E=1`), R111's launch grant runs on `pending → active`.
     pub catalog: Option<FakeCatalog>,
     pub on_call: Option<OnCall>,
@@ -354,7 +352,7 @@ pub struct FakeData {
 pub struct E2eStoreOptions {
     pub catalog: FakeCatalog,
     pub now: Clock,
-    pub redemption: Option<RedemptionSettings>,
+    pub new_accounts: Option<NewAccountSettings>,
 }
 
 impl std::fmt::Debug for FakeData {
@@ -372,20 +370,20 @@ impl std::fmt::Debug for FakeData {
     }
 }
 
-/// The unit tests' empty store (`Db::fake()`): wall clock, default redemption, no launch grant.
+/// The unit tests' empty store (`Db::fake()`): wall clock, new accounts open, no launch grant.
 impl Default for FakeData {
     fn default() -> FakeData {
-        FakeData::new(Arc::new(system_now), default_redemption_settings(), None)
+        FakeData::new(Arc::new(system_now), default_new_account_settings(), None)
     }
 }
 
 impl FakeData {
-    pub fn new(now: Clock, redemption: RedemptionSettings, catalog: Option<FakeCatalog>) -> FakeData {
+    pub fn new(now: Clock, new_accounts: NewAccountSettings, catalog: Option<FakeCatalog>) -> FakeData {
         FakeData {
             tables: empty_tables(),
             next_profile: 1,
             now,
-            redemption,
+            new_accounts,
             catalog,
             on_call: None,
             before_call: None,
@@ -523,10 +521,10 @@ impl FakeData {
 
 /// The `E2E=1` server's store, with R111's launch grant.
 pub fn create_e2e_store(options: E2eStoreOptions) -> Db {
-    let redemption = options.redemption.unwrap_or_else(default_redemption_settings);
+    let new_accounts = options.new_accounts.unwrap_or_else(default_new_account_settings);
     Db::Fake(Arc::new(Mutex::new(FakeData::new(
         options.now,
-        redemption,
+        new_accounts,
         Some(options.catalog),
     ))))
 }
@@ -641,138 +639,69 @@ fn duplicate_result(match_id: &str) -> StoreError {
     StoreError::Duplicate(match_id.to_string())
 }
 
-// SPEC §9.4's redemption, in memory (`redeem`)
+// SPEC §9.4's activation, in memory (`activate`)
 
-/// What `app.redeem_invite_code` reads that no port method reaches, and §9.4's three numbers. Defaults are
-/// `src/config.rs`'s, as `default_limits()` copies them, so fixture and deployment agree.
+/// What `app.activate_account` reads that no table here holds.
 #[derive(Clone)]
-pub struct RedemptionSettings {
-    /// §9.4 step 2: "more than 5 attempts in the last hour".
-    pub attempts_per_profile_per_hour: i64,
-    /// §9.4 step 3: "more than 20 failed attempts" (R9578000).
-    pub attempts_per_ip_per_hour: i64,
-    /// The window both counters are taken over.
-    pub attempt_window_ms: i64,
-    /// `app.settings.redemption_enabled`, the kill switch the SQL checks before the lookup (`circuit_open`);
-    /// a hook, so the store contract can flip it.
-    pub enabled: Arc<dyn Fn() -> bool + Send + Sync>,
-    /// `auth.users.email_confirmed_at is not null` (§9.4 step 1), not in `Profile` (KNOWN DIVERGENCES). True
-    /// by default: BUILD M8's fixture accounts are verified (`src/api/e2e.rs`); R159 refuses others.
+pub struct NewAccountSettings {
+    /// `app.settings.new_accounts_enabled`, the operator's pause (R10423003).
+    pub enabled: bool,
+    /// `auth.users.email_confirmed_at is not null`, not in `Profile` (KNOWN DIVERGENCES). True by default:
+    /// BUILD M8's fixture accounts are verified (`src/api/e2e.rs`); R159 refuses others.
     pub email_verified: Arc<dyn Fn(&str) -> bool + Send + Sync>,
 }
 
-pub fn default_redemption_settings() -> RedemptionSettings {
-    RedemptionSettings {
-        attempts_per_profile_per_hour: CODE_ATTEMPTS_PER_PROFILE_PER_HOUR,
-        attempts_per_ip_per_hour: CODE_ATTEMPTS_PER_IP_PER_HOUR,
-        attempt_window_ms: CODE_ATTEMPT_WINDOW_SECONDS * 1000,
-        enabled: Arc::new(|| true),
+pub fn default_new_account_settings() -> NewAccountSettings {
+    NewAccountSettings {
+        enabled: true,
         email_verified: Arc::new(|_profile_id| true),
     }
 }
 
-/// §9.4 step 4's attempt row.
-fn log_redeem_attempt(
-    f: &mut FakeTx<'_>,
-    input: &RedeemInviteCodeInput,
-    now: i64,
-    result: CodeAttemptResult,
-    reason: &str,
-) -> Result<(), StoreError> {
-    codes_log_attempt(
-        f,
-        &CodeAttempt {
-            profile_id: Some(input.profile_id.clone()),
-            ip_hash: input.ip_hash.clone(),
-            result,
-            reason: reason.to_string(),
-            at: now,
-        },
-    )
-}
-
-/// Steps 4 and 5's refusal: log the attempt, answer `invalid_code`.
-fn reject_redeem(
-    f: &mut FakeTx<'_>,
-    input: &RedeemInviteCodeInput,
-    now: i64,
-    reason: &str,
-) -> Result<RedeemResult, StoreError> {
-    log_redeem_attempt(f, input, now, CodeAttemptResult::Rejected, reason)?;
-    Ok(RedeemResult::InvalidCode)
-}
-
-/// SPEC §9.4's redemption over this store's own methods, so `codes_claim`'s single shot and R111's grant
-/// hold. Calls run one at a time (the one lock), or one pending profile could spend two codes.
-///
-/// STRICTER than Postgres, which serializes two redemptions only on what it locks: the profile row (step 1),
-/// the IP hash (an advisory lock before step 3) and the code row (step 5); a race this fixture cannot lose
-/// still needs `tests/store/redeem_race.rs`.
-pub fn redeem(f: &mut FakeTx<'_>, input: &RedeemInviteCodeInput) -> Result<RedeemResult, StoreError> {
-    call(f, "redeem")?;
-    let settings = f.guard.redemption.clone();
+/// R10423000, check for check as `app.activate_account`. Calls run one at a time (the one lock), so a race this
+/// fixture cannot lose still needs `tests/store/activation_race.rs`.
+pub fn activate(f: &mut FakeTx<'_>, input: &ActivateInput) -> Result<ActivateResult, StoreError> {
+    call(f, "activate")?;
+    let settings = f.guard.new_accounts.clone();
     // Read under the lock, as the database reads its clock inside the transaction.
     let now = (f.guard.now)();
     let profile_id = input.profile_id.as_str();
 
-    // Step 1: one answer for no profile, banned and active, as the SQL's `is distinct from 'pending'`.
-    let profile = profiles_get_by_id(f, profile_id)?;
-    match profile {
-        Some(profile) if profile.status == ProfileStatus::Pending => {}
-        _ => return Ok(RedeemResult::NotPending),
+    // The SQL's join on `auth.users` finds neither a device account nor a ladder bot.
+    let pending = profiles_get_by_id(f, profile_id)?.is_some_and(|profile| {
+        profile.status == ProfileStatus::Pending && profile.kind == ProfileKind::Human
+    });
+    if !pending {
+        return Ok(ActivateResult::NotPending);
     }
     if !(settings.email_verified)(profile_id) {
-        return Ok(RedeemResult::EmailUnverified);
+        return Ok(ActivateResult::EmailUnverified);
     }
-
-    let since = now - settings.attempt_window_ms;
-
-    // Step 2: strictly `>`, and step 4 logs this attempt below, so the SEVENTH is the first refused
-    // (`src/config.rs` says why).
-    if codes_count_attempts_by_profile(f, profile_id, since)? > settings.attempts_per_profile_per_hour {
-        return Ok(RedeemResult::RateLimitedProfile);
+    if !settings.enabled {
+        return Ok(ActivateResult::Paused);
     }
-
-    // Step 3: the IP hash's failed attempts (R9578000).
-    if codes_count_failed_attempts_by_ip(f, &input.ip_hash, since)? > settings.attempts_per_ip_per_hour {
-        return Ok(RedeemResult::RateLimitedIp);
-    }
-
-    // The kill switch, where the SQL checks it: after the cheap refusals, before the lookup; unlike steps 2
-    // and 3 it logs the attempt (the caller got that far).
-    if !(settings.enabled)() {
-        log_redeem_attempt(f, input, now, CodeAttemptResult::Rejected, "circuit_open")?;
-        return Ok(RedeemResult::CircuitOpen);
-    }
-
-    // Steps 4 and 5: log the attempt either way, with its outcome (`log_attempt` cannot change a row); both
-    // orders commit alike.
-
-    // A code that could never exist (§9.4's alphabet and length) takes the same path: no oracle.
-    let Some(code_hash) = input.code_hash.as_deref() else {
-        return reject_redeem(f, input, now, "malformed");
+    let rows = &f.tables().activations;
+    let made_in = |window: i64| {
+        rows.iter()
+            .filter(|row| row.ip_hash == input.ip_hash && row.at > now - window)
+            .count()
     };
-
-    let Some(code) = codes_find_by_hash(f, code_hash)? else {
-        return reject_redeem(f, input, now, "missing");
-    };
-    if code.revoked {
-        return reject_redeem(f, input, now, "revoked");
+    if made_in(MS_PER_DAY) >= input.per_day as usize {
+        return Ok(ActivateResult::RateLimitedIpDay);
     }
-    if code.expires_at.is_some_and(|expires_at| expires_at <= now) {
-        return reject_redeem(f, input, now, "expired");
+    if made_in(MS_PER_HOUR) >= input.per_hour as usize {
+        return Ok(ActivateResult::RateLimitedIp);
     }
-    if code.uses >= code.max_uses {
-        return reject_redeem(f, input, now, "exhausted");
-    }
-
-    // Step 6: `claim` is the atomic increment, so false is a code that ran out since the check above.
-    if !codes_claim(f, &code.id, now)? {
-        return reject_redeem(f, input, now, "exhausted");
-    }
+    activations_append(
+        f,
+        &AccountActivation {
+            profile_id: Some(input.profile_id.clone()),
+            ip_hash: input.ip_hash.clone(),
+            at: now,
+        },
+    )?;
     profiles_set_status(f, profile_id, ProfileStatus::Active)?;
-    log_redeem_attempt(f, input, now, CodeAttemptResult::Ok, "redeemed")?;
-    Ok(RedeemResult::Ok)
+    Ok(ActivateResult::Ok)
 }
 
 // R111's trigger
@@ -979,7 +908,7 @@ pub fn profiles_create(f: &mut FakeTx<'_>, input: &ProfileCreateInput) -> Result
             input.user_id
         )));
     }
-    // §9.4: an account exists once auth says so, pending until it redeems a code (`resolve_caller`).
+    // §9.4: an account exists once auth says so, pending until it is activated (`resolve_caller`).
     let n = f.guard.next_profile;
     let profile = Profile {
         user_id: input.user_id.clone(),
@@ -1256,141 +1185,45 @@ pub fn profiles_remove(f: &mut FakeTx<'_>, profile_id: &str) -> Result<bool, Sto
     Ok(remove_profile_rows(tables, profile_id))
 }
 
-// Invite codes (§9.4)
+// Activations (§9.4, §9.8)
 
-pub fn codes_insert(f: &mut FakeTx<'_>, code: &InviteCode) -> Result<(), StoreError> {
-    call(f, "codes.insert")?;
-    if f.tables().codes.iter().any(|row| row.code_hash == code.code_hash) {
-        return Err(StoreError::from("invite_codes.code_hash is unique".to_string()));
-    }
-    f.tables().codes.push(code.clone());
+pub fn activations_append(f: &mut FakeTx<'_>, row: &AccountActivation) -> Result<(), StoreError> {
+    call(f, "activations.append")?;
+    f.tables().activations.push(row.clone());
     Ok(())
 }
 
-pub fn codes_find_by_hash(f: &mut FakeTx<'_>, code_hash: &str) -> Result<Option<InviteCode>, StoreError> {
-    call(f, "codes.findByHash")?;
-    Ok(f.tables()
-        .codes
-        .iter()
-        .find(|code| code.code_hash == code_hash)
-        .cloned())
-}
-
-pub fn codes_claim(f: &mut FakeTx<'_>, code_id: &str, now: i64) -> Result<bool, StoreError> {
-    call(f, "codes.claim")?;
-    let Some(row) = f.tables().codes.iter_mut().find(|code| code.id == code_id) else {
-        return Ok(false);
-    };
-    if row.revoked {
-        return Ok(false);
-    }
-    if row.expires_at.is_some_and(|expires_at| expires_at <= now) {
-        return Ok(false);
-    }
-    if row.uses >= row.max_uses {
-        return Ok(false);
-    }
-    row.uses += 1;
-    Ok(true)
-}
-
-pub fn codes_revoke_by_hash(f: &mut FakeTx<'_>, code_hash: &str) -> Result<bool, StoreError> {
-    call(f, "codes.revokeByHash")?;
-    let Some(row) = f
-        .tables()
-        .codes
-        .iter_mut()
-        .find(|code| code.code_hash == code_hash)
-    else {
-        return Ok(false);
-    };
-    if row.revoked {
-        return Ok(false);
-    }
-    row.revoked = true;
-    Ok(true)
-}
-
-pub fn codes_log_attempt(f: &mut FakeTx<'_>, attempt: &CodeAttempt) -> Result<(), StoreError> {
-    call(f, "codes.logAttempt")?;
-    f.tables().attempts.push(attempt.clone());
-    Ok(())
-}
-
-pub fn codes_count_attempts_by_profile(
-    f: &mut FakeTx<'_>,
-    profile_id: &str,
-    since: i64,
-) -> Result<i64, StoreError> {
-    call(f, "codes.countAttemptsByProfile")?;
-    let count = f
-        .tables()
-        .attempts
-        .iter()
-        .filter(|a| a.profile_id.as_deref() == Some(profile_id) && a.at >= since)
-        .count();
-    Ok(count as i64)
-}
-
-/// R192: as `Tx::codes_oldest_attempt_at_by_profile`.
-pub fn codes_oldest_attempt_at_by_profile(
-    f: &mut FakeTx<'_>,
-    profile_id: &str,
-    since: i64,
-) -> Result<Option<i64>, StoreError> {
-    call(f, "codes.oldestAttemptAtByProfile")?;
-    Ok(f.tables()
-        .attempts
-        .iter()
-        .filter(|a| a.profile_id.as_deref() == Some(profile_id) && a.at >= since)
-        .map(|a| a.at)
-        .min())
-}
-
-pub fn codes_count_failed_attempts_by_ip(
-    f: &mut FakeTx<'_>,
-    ip_hash: &str,
-    since: i64,
-) -> Result<i64, StoreError> {
-    call(f, "codes.countFailedAttemptsByIp")?;
-    let count = f
-        .tables()
-        .attempts
-        .iter()
-        .filter(|a| a.ip_hash == ip_hash && a.result == CodeAttemptResult::Rejected && a.at >= since)
-        .count();
-    Ok(count as i64)
-}
-
-/// §9.8: `accounts` counts distinct profiles, an attempt with no profile adding to `attempts` only,
+/// §9.8: `accounts` counts distinct profiles, a deleted account's row adding to `activations` only,
 /// as `count(distinct profile_id)` does.
-pub fn codes_invite_clusters(f: &mut FakeTx<'_>, since: i64) -> Result<Vec<InviteCluster>, StoreError> {
-    call(f, "codes.inviteClusters")?;
+pub fn activations_clusters(f: &mut FakeTx<'_>, since: i64) -> Result<Vec<InviteCluster>, StoreError> {
+    call(f, "activations.clusters")?;
     let mut by_hash: IndexMap<&str, (IndexSet<&str>, i64)> = IndexMap::new();
-    for attempt in f.tables().attempts.iter().filter(|a| a.at >= since) {
-        let (accounts, attempts) = by_hash.entry(attempt.ip_hash.as_str()).or_default();
-        if let Some(profile_id) = attempt.profile_id.as_deref() {
+    for row in f.tables().activations.iter().filter(|row| row.at >= since) {
+        let (accounts, activations) = by_hash.entry(row.ip_hash.as_str()).or_default();
+        if let Some(profile_id) = row.profile_id.as_deref() {
             accounts.insert(profile_id);
         }
-        *attempts += 1;
+        *activations += 1;
     }
     by_hash.sort_keys();
     Ok(by_hash
         .into_iter()
-        .map(|(ip_hash, (accounts, attempts))| InviteCluster {
+        .map(|(ip_hash, (accounts, activations))| InviteCluster {
             ip_hash: ip_hash.to_owned(),
             accounts: accounts.len() as i64,
-            attempts,
+            activations,
         })
         .collect())
 }
 
-/// Flips the `enabled` hook (`app.settings.redemption_enabled`); answers the previous value.
-pub fn redemption_set_enabled(f: &mut FakeTx<'_>, enabled: bool) -> Result<bool, StoreError> {
-    call(f, "redemption.setEnabled")?;
-    let previous = (f.guard.redemption.enabled)();
-    f.guard.redemption.enabled = Arc::new(move || enabled);
-    Ok(previous)
+pub fn new_accounts_enabled(f: &mut FakeTx<'_>) -> Result<bool, StoreError> {
+    call(f, "newAccounts.enabled")?;
+    Ok(f.guard.new_accounts.enabled)
+}
+
+pub fn new_accounts_set_enabled(f: &mut FakeTx<'_>, enabled: bool) -> Result<bool, StoreError> {
+    call(f, "newAccounts.setEnabled")?;
+    Ok(std::mem::replace(&mut f.guard.new_accounts.enabled, enabled))
 }
 
 // Collection (§9.4's entitlement ledger)
@@ -3876,9 +3709,9 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     keep_only(&mut tables.match_signals, |row| {
         !seat_held(&row.match_id, row.seat)
     });
-    for attempt in tables.attempts.iter_mut() {
-        if attempt.profile_id.as_deref() == Some(profile_id) {
-            attempt.profile_id = None;
+    for activation in tables.activations.iter_mut() {
+        if activation.profile_id.as_deref() == Some(profile_id) {
+            activation.profile_id = None;
         }
     }
     keep_only(&mut tables.collection, |row| row.profile_id != profile_id);
@@ -3967,7 +3800,7 @@ pub fn forget_voided_rows(tables: &mut FakeTables, match_id: &str) {
 
 /// The root `purge_expired`.
 pub fn purge_expired_rows(tables: &mut FakeTables, input: &RetentionPurgeInput) -> RetentionPurgeResult {
-    let code_attempts = keep_only(&mut tables.attempts, |row| row.at >= input.code_attempts_before);
+    let activations = keep_only(&mut tables.activations, |row| row.at >= input.activations_before);
     let expired: IndexSet<String> = tables
         .matches
         .iter()
@@ -4007,7 +3840,7 @@ pub fn purge_expired_rows(tables: &mut FakeTables, input: &RetentionPurgeInput) 
             .is_some_and(|row| row.folded && row.recorded_at < input.game_records_recorded_before)
     });
     RetentionPurgeResult {
-        code_attempts: code_attempts as i64,
+        activations: activations as i64,
         match_actions: match_actions as i64,
         play_telemetry: play_telemetry as i64,
         game_records: game_records as i64,

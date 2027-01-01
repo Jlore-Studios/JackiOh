@@ -1189,7 +1189,7 @@ describe("R5231000 a finished daily game's board announces its paid result", () 
     const account: Account = {
       kind: "ready",
       token: "tok-daily-board",
-      me: { profile: { id: "p1", status: "active" }, needsInviteCode: false, emailVerified: true, currentMatchId: null, email: "p1@example.com" },
+      me: { profile: { id: "p1", status: "active" }, emailVerified: true, currentMatchId: null, email: "p1@example.com" },
     };
     renderHook(() => {
       useProficiencyAccountSync(account, api);

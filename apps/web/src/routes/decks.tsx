@@ -114,14 +114,14 @@ function DecksScreen({ account, portraitsGated }: { account: Account; portraitsG
   // §9.4 redirect visible to Cypress specs 09 and 10.
   useEffect(() => {
     if (account.kind === "anonymous") navigate(paths.login, { replace: true });
-    else if (account.kind === "ready" && account.me.needsInviteCode) {
-      navigate(paths.invite, { replace: true });
+    else if (account.kind === "ready" && account.me.profile.status === "pending") {
+      navigate(paths.activate, { replace: true });
     }
   }, [account]);
 
   const token = account.kind === "ready" ? account.token : null;
   const profileId = account.kind === "ready" ? account.me.profile.id : null;
-  const blocked = account.kind === "ready" && account.me.needsInviteCode;
+  const blocked = account.kind === "ready" && account.me.profile.status === "pending";
 
   // Keep the token and profile together so renewals differ from account changes (R194).
   const sessionRef = useRef<{ token: string | null; profileId: string | null }>({ token, profileId });

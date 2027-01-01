@@ -1,4 +1,4 @@
-// A site that signs in through the Jlore Studios login: `/login`, the account page, the invite screen and signing out
+// A site that signs in through the Jlore Studios login: `/login`, the account page, the activation screen and signing out
 // (R10222005, R10222003, R10222004).
 
 import { StrictMode, type ReactElement } from "react";
@@ -11,7 +11,7 @@ import { adoptAuthRedirect, clearConsumedAuthRedirect } from "../auth/redirect.t
 import { signOut } from "../auth/signOut.ts";
 import { twoStepTestid } from "../auth/TwoStepSettings.tsx";
 import { linkedTestid } from "../auth/LinkedAccounts.tsx";
-import { inviteTestid, loginTestid, sharedLoginTestid } from "../auth/testids.ts";
+import { activateTestid, loginTestid, sharedLoginTestid } from "../auth/testids.ts";
 import type { MeResponse } from "../net/api.ts";
 import { FLOW_STORAGE_KEY, SET_SESSION_HEADER } from "../net/amplifyAuth.ts";
 import { jloreLogin, jlorePage } from "../net/jlore.ts";
@@ -20,7 +20,7 @@ import { clearSession, readSession, writeSession } from "../net/session.ts";
 import { changeEmailTestid } from "../settings/ChangeEmail.tsx";
 import AccountRoute, { accountTestid } from "./account.tsx";
 import { accountSectionPath } from "./accountSections.ts";
-import InviteRoute from "./invite.tsx";
+import ActivateRoute from "./activate.tsx";
 import SharedLoginRoute from "./shared-login.tsx";
 
 const LOGIN = "https://account.jlore.test";
@@ -32,7 +32,6 @@ const RETURN = "/?amplifygen3_mode=token&amplifygen3_resume=h1";
 
 const ME: MeResponse = {
   profile: { id: "p1", status: "pending" },
-  needsInviteCode: true,
   emailVerified: false,
   currentMatchId: null,
   email: null,
@@ -268,21 +267,21 @@ describe("the rest of the site", () => {
     expect(screen.getByTestId(accountTestid.deleteKeeps)).toBeDefined();
   });
 
-  it("R10222003 the invite screen sends a player with no address to the login, and has the server look again", async () => {
+  it("R10222003 the activation screen sends a player with no address to the login, and has the server look again", async () => {
     writeSession({ accessToken: TOKEN });
-    answers["/api/codes/status"] = { body: { redemptionEnabled: true, retryAfterMs: 0 } };
+    answers["/api/account/activation"] = { body: { siteKey: null, paused: false } };
     answers["/api/jlore/address"] = { body: { emailVerified: false } };
-    await show(paths.invite, <InviteRoute account={{ token: TOKEN, me: ME }} />);
-    expect(screen.getByTestId(inviteTestid.jlore).getAttribute("href")).toBe(`${LOGIN}/account?site=jackioh`);
+    await show(paths.activate, <ActivateRoute account={{ token: TOKEN, me: ME }} />);
+    expect(screen.getByTestId(activateTestid.jlore).getAttribute("href")).toBe(`${LOGIN}/account?site=jackioh`);
     expect(screen.queryByTestId(changeEmailTestid.root)).toBeNull();
-    fireEvent.click(screen.getByTestId(inviteTestid.checkAgain));
+    fireEvent.click(screen.getByTestId(activateTestid.checkAgain));
     await waitFor(() => {
-      expect(screen.getByTestId(inviteTestid.checkResult).dataset["result"]).toBe("unchanged");
+      expect(screen.getByTestId(activateTestid.checkResult).dataset["result"]).toBe("unchanged");
     });
     answers["/api/jlore/address"] = { body: { emailVerified: true } };
-    fireEvent.click(screen.getByTestId(inviteTestid.checkAgain));
+    fireEvent.click(screen.getByTestId(activateTestid.checkAgain));
     await waitFor(() => {
-      expect(screen.queryByTestId(inviteTestid.unverified)).toBeNull();
+      expect(screen.queryByTestId(activateTestid.unverified)).toBeNull();
     });
   });
 });

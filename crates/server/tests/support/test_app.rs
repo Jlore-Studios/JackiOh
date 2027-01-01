@@ -40,7 +40,7 @@ pub struct TestAppOptions {
     pub e2e: bool,
     pub env: Vec<(String, String)>,
     pub catalog: Option<Catalog>,
-    /// Leave the store empty: no fixture accounts or codes (R144).
+    /// Leave the store empty: no fixture accounts (R144).
     pub skip_fixtures: bool,
     pub deletion: Option<E2eDeletion>,
     /// A previous app's store, for a restart over it (19.6's series recovery); R144's reseed would
@@ -50,7 +50,7 @@ pub struct TestAppOptions {
     pub mail_api: Option<String>,
     /// #3727: a VAPID pair (base64url private, public) for the daily games' push.
     pub push_keys: Option<(String, String)>,
-    /// #10417: where device accounts check a Turnstile token; an address nothing answers at by default.
+    /// #10417: where a Turnstile token is checked; an address nothing answers at by default.
     pub turnstile_url: Option<String>,
 }
 
@@ -86,11 +86,11 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
     auth.set_deletion(options.deletion.unwrap_or(E2eDeletion::Deletes));
 
     let restarted = options.db.is_some();
-    // The store stamps rows (and counts §9.4's attempt windows) on the test's clock, which a paused
+    // The store stamps rows (and counts §9.4's activation window) on the test's clock, which a paused
     // tokio moves, not the wall clock.
     let db = options.db.unwrap_or_else(|| {
-        use jackioh_server::db::fake::{FakeData, default_redemption_settings};
-        let data = FakeData::new(Arc::new(app::now_ms), default_redemption_settings(), None);
+        use jackioh_server::db::fake::{FakeData, default_new_account_settings};
+        let data = FakeData::new(Arc::new(app::now_ms), default_new_account_settings(), None);
         jackioh_server::db::store::Db::Fake(Arc::new(tokio::sync::Mutex::new(data)))
     });
     let mailer = options.mail_api.map(|api| jackioh_server::daily::Mailer {
@@ -117,7 +117,6 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         sign_in_limiter: jackioh_server::api::sign_in_limits::SignInLimits::default(),
         code_guesses: jackioh_server::api::guesses::CodeGuesses::default(),
         catalog,
-        redemption_pause: Mutex::new(jackioh_server::api::codes::create_pause_state()),
         replays: jackioh_server::api::replays::Replays::default(),
         card_stats: jackioh_server::api::stats::KeptReports::default(),
         queue_presence: jackioh_server::api::queue::QueuePresence::new(),
@@ -160,7 +159,9 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         puzzles: jackioh_server::puzzles::PuzzleState::new(puzzles_open, refuse_puzzle),
         bg_puzzles: jackioh_server::battlegrounds::puzzles::BgPuzzleState::new(Arc::new(refuse_bg_puzzle)),
         device_accounts: jackioh_server::device_accounts::DeviceAccounts::new(
-            options.turnstile_url.unwrap_or_else(|| "http://127.0.0.1:1".to_string()),
+            jackioh_server::device_accounts::turnstile::Checker::cloudflare(
+                options.turnstile_url.unwrap_or_else(|| "http://127.0.0.1:1".to_string()),
+            ),
         ),
         upgrade_scope: jackioh_server::app::mint_upgrade_scope(),
     });

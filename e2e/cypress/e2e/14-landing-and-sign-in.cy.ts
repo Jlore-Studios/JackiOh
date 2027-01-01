@@ -1,19 +1,12 @@
-// Spec 14: landing and sign-in (B16-B18, B22, B23, B29-B31, B37 and B40).
+// Spec 14: landing and sign-in (B22, B23, B29-B31, B37 and B40).
 // No server or provider: API calls are intercepted, sessions seed in `onBeforeLoad`, and links use
-// `/login` hashes or queries. Paste uses a realm-local `ClipboardEvent`; unit tests cover the unhandled path.
+// `/login` hashes or queries. Cloudflare's script is support/turnstile.ts's stand-in.
 
 import {
   AUTH_PASSWORD_MIN_LENGTH,
-  CODE_ALPHABET,
-  CODE_ATTEMPT_WINDOW_SECONDS,
-  INVITE_CODE_GROUP_SIZE,
-  INVITE_CODE_LENGTH,
-  INVITE_CODE_SEPARATOR,
-  REDEMPTION_IDENTICAL_ERROR,
 } from "../../../apps/web/src/wire/serverConfig.ts";
 import {
-  codeFieldTestid,
-  inviteTestid,
+  activateTestid,
   landingTestid,
   loginTestid,
   resetTestid,
@@ -26,32 +19,18 @@ import {
 } from "../../../apps/web/src/net/session.ts";
 import { SESSION_STORAGE_KEY as FIXTURE_SESSION_KEY, routes } from "../../support/config.ts";
 import { PLAY_SCREEN, PLAY_SIGN_IN, ts as byTestid } from "../../support/testids.ts";
+import { TURNSTILE_PASS, TURNSTILE_SITE_KEY, stubTurnstile } from "../../support/turnstile.ts";
 
 // Values from config
 
 const TOKEN = "e2e-token-spec-14";
 const EMAIL = "e2e-spec14@jackioh.test";
 
-/** R104: a code with no digit. */
-const LETTERS = CODE_ALPHABET.replace(/[0-9]/g, "");
-const BARE_CODE = LETTERS.slice(0, INVITE_CODE_LENGTH);
-
-function grouped(characters: string, separator = INVITE_CODE_SEPARATOR): string {
-  const groups: string[] = [];
-  for (let index = 0; index < characters.length; index += INVITE_CODE_GROUP_SIZE) {
-    groups.push(characters.slice(index, index + INVITE_CODE_GROUP_SIZE));
-  }
-  return groups.join(separator);
-}
-
-const FULL_CODE = grouped(BARE_CODE);
-
-/** R104 excludes 0, 1, I and O. */
-const EXCLUDED = [..."0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"].filter((c) => !CODE_ALPHABET.includes(c));
-
 /** A server 429 sentence the screen must relay verbatim. */
 const SERVER_RATE_SENTENCE = "Too many attempts. Wait, then try again. (spec 14 stub)";
-const WINDOW_MS = CODE_ATTEMPT_WINDOW_SECONDS * 1000;
+const RETRY_AFTER_MS = 3_600_000;
+/** The server's own words for a token Cloudflare refused (crates/server/src/turnstile.rs). */
+const CHECK_FAILED_SENTENCE = "The check didn't pass. Try it again.";
 
 /** Provider text that must never reach the page (R193). */
 const PROVIDER_TEXT = "PROVIDER-SAYS-7f3a Email link is invalid or has expired";
@@ -75,8 +54,7 @@ type MeState = "pending" | "active" | "banned" | "failing";
 
 type Api = {
   me: MeState;
-  attemptsRemaining: number;
-  redeem: "rateLimited" | "invalid";
+  activate: "rateLimited" | "invalid";
   /** Server-owned address by bearer token; a forged JWT payload must not choose the account. */
   accounts: Record<string, string>;
 };
@@ -95,7 +73,6 @@ function corsHeaders(origin: unknown): Record<string, string> {
 function meBody(status: "pending" | "active" | "banned", email: string = EMAIL) {
   return {
     profile: { id: "profile-spec-14", status },
-    needsInviteCode: status === "pending",
     emailVerified: true,
     currentMatchId: null,
     currentSeriesId: null,
@@ -122,7 +99,7 @@ function bearerOf(header: string | string[] | undefined): string {
 
 /** A live API state: StrictMode may read twice, so tests change fields rather than a counter. */
 function stubApi(initial: Partial<Api> = {}): Api {
-  const api: Api = { me: "pending", attemptsRemaining: 5, redeem: "rateLimited", accounts: {}, ...initial };
+  const api: Api = { me: "pending", activate: "rateLimited", accounts: {}, ...initial };
 
   // Cypress tries newest routes first; this catch-all must be registered first.
   cy.intercept({ pathname: /^\/api\// }, (req) => {
@@ -149,30 +126,30 @@ function stubApi(initial: Partial<Api> = {}): Api {
     req.reply({ statusCode: 200, headers, body: meBody(api.me, email) });
   }).as("me");
 
-  cy.intercept({ method: "GET", pathname: "/api/codes/status" }, (req) => {
+  cy.intercept({ method: "GET", pathname: "/api/account/activation" }, (req) => {
     req.reply({
       statusCode: 200,
       headers: corsHeaders(req.headers.origin),
-      body: { redemptionEnabled: true, retryAfterMs: 0, attemptsRemaining: api.attemptsRemaining },
+      body: { siteKey: TURNSTILE_SITE_KEY, paused: false },
     });
-  }).as("status");
+  }).as("activation");
 
-  cy.intercept({ method: "POST", pathname: "/api/codes/redeem" }, (req) => {
+  cy.intercept({ method: "POST", pathname: "/api/account/activate" }, (req) => {
     const headers = corsHeaders(req.headers.origin);
-    if (api.redeem === "invalid") {
+    if (api.activate === "invalid") {
       req.reply({
-        statusCode: 400,
+        statusCode: 403,
         headers,
-        body: { error: { code: "invalid_code", message: REDEMPTION_IDENTICAL_ERROR } },
+        body: { error: { code: "check_failed", message: CHECK_FAILED_SENTENCE } },
       });
       return;
     }
     req.reply({
       statusCode: 429,
-      headers: { ...headers, "retry-after": String(Math.ceil(WINDOW_MS / 1000)) },
-      body: { error: { code: "rate_limited", message: SERVER_RATE_SENTENCE, details: { retryAfterMs: WINDOW_MS } } },
+      headers: { ...headers, "retry-after": String(Math.ceil(RETRY_AFTER_MS / 1000)) },
+      body: { error: { code: "rate_limited", message: SERVER_RATE_SENTENCE, details: { retryAfterMs: RETRY_AFTER_MS } } },
     });
-  }).as("redeem");
+  }).as("activate");
 
   return api;
 }
@@ -234,32 +211,6 @@ function errorLink(params: Record<string, string>, where: "fragment" | "query"):
 function expectScrubbed(secret: string): void {
   cy.location("hash").should("eq", "");
   cy.location("href").should("not.contain", secret);
-}
-
-// Code field
-
-function codeInput(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.get(byTestid(inviteTestid.input));
-}
-
-function paste(text: string): void {
-  codeInput().then(($input) => {
-    const input = $input[0];
-    if (input === undefined) throw new Error("the code input is not mounted");
-    const win = input.ownerDocument.defaultView;
-    if (win === null) throw new Error("the code input has no window");
-    const data = new win.DataTransfer();
-    data.setData("text/plain", text);
-    input.focus();
-    input.dispatchEvent(new win.ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
-  });
-}
-
-function openInviteScreen(api: Partial<Api> = {}): Api {
-  const live = stubApi({ me: "pending", ...api });
-  visitSignedIn(routes.invite());
-  codeInput().should("be.visible");
-  return live;
 }
 
 describe("B37 the landing page", () => {
@@ -357,129 +308,55 @@ describe("#9591 a browser too old to run the client", () => {
   });
 });
 
-describe("B16-B18 the code field", () => {
-  it("B16 typing eight lower-case letters shows two upper-case groups, the separator added, caret at the end", () => {
-    openInviteScreen();
-    const eight = BARE_CODE.slice(0, 2 * INVITE_CODE_GROUP_SIZE);
-
-    codeInput().type(eight.toLowerCase());
-
-    codeInput().should("have.value", grouped(eight));
-    codeInput().should(($input) => {
-      const input = $input[0] as HTMLInputElement | undefined;
-      expect(input?.selectionStart, "the caret is at the end").to.eq(input?.value.length);
-    });
-    cy.get(byTestid(codeFieldTestid.root)).should("have.attr", "data-complete", "false");
-  });
-
-  it("B17 pasting an invite sentence fills the field with the one code in it", () => {
-    openInviteScreen();
-
-    paste(`Your invite: ${FULL_CODE.toLowerCase()}.`);
-
-    codeInput().should("have.value", FULL_CODE);
-    cy.get(byTestid(codeFieldTestid.root)).should("have.attr", "data-complete", "true");
-    cy.get(byTestid(inviteTestid.submit)).should("be.enabled");
-  });
-
-  it("B17 a padded paste longer than the old 19-character field is never cut short", () => {
-    openInviteScreen();
-    const padded = ` ${grouped(BARE_CODE.toLowerCase(), " - ")} `;
-    expect(padded.length, "the premise: longer than the old maxLength of 19").to.be.greaterThan(19);
-
-    paste(padded);
-
-    codeInput().should("have.value", FULL_CODE);
-    cy.get(byTestid(codeFieldTestid.root)).should("have.attr", "data-complete", "true");
-  });
-
-  it("B18 typing an excluded character leaves the value alone and names it; the next accepted key clears the hint", () => {
-    openInviteScreen();
-    const three = BARE_CODE.slice(0, INVITE_CODE_GROUP_SIZE - 1);
-
-    codeInput().type(`${three.toLowerCase()}0`);
-
-    codeInput().should("have.value", three);
-    cy.get(byTestid(codeFieldTestid.hint))
-      .should("be.visible")
-      .and("have.attr", "data-kind", "excluded")
-      .invoke("text")
-      .then((text) => {
-        for (const character of EXCLUDED) expect(text, `the hint names ${character}`).to.contain(character);
-      });
-    cy.get(byTestid(codeFieldTestid.root)).should("have.attr", "data-problem", "excluded");
-
-    const fourth = BARE_CODE.charAt(INVITE_CODE_GROUP_SIZE - 1);
-    codeInput().type(fourth.toLowerCase());
-
-    codeInput().should("have.value", BARE_CODE.slice(0, INVITE_CODE_GROUP_SIZE));
-    cy.get(byTestid(codeFieldTestid.hint)).should("not.exist");
-  });
-
-  it("B18 each of R104's excluded characters, in either case, is refused and named", () => {
-    openInviteScreen();
-    for (const character of EXCLUDED) {
-      for (const typed of new Set([character, character.toLowerCase()])) {
-        codeInput().clear();
-        codeInput().type(`${BARE_CODE.charAt(0).toLowerCase()}${typed}`);
-        codeInput().should("have.value", BARE_CODE.charAt(0));
-        cy.get(byTestid(codeFieldTestid.hint)).should("have.attr", "data-kind", "excluded");
-        cy.get(byTestid(codeFieldTestid.hint)).should("contain.text", character);
-      }
-    }
-  });
-});
-
 // B22: a rate limit is a rate limit (R192)
 
-describe("B22 a rate-limited redemption", () => {
-  it("B22 shows the server's sentence and the wait, disables submit, and never shows R145's error", () => {
-    const api = openInviteScreen({ redeem: "rateLimited" });
-    paste(FULL_CODE);
-    cy.get(byTestid(inviteTestid.submit)).should("be.enabled");
-    cy.then(() => {
-      api.attemptsRemaining = 4;
-    });
+describe("B22 a refused check", () => {
+  function openCheck(api: Partial<Api>): void {
+    stubTurnstile();
+    stubApi({ me: "pending", ...api });
+    visitSignedIn(routes.activate());
+  }
 
-    cy.get(byTestid(inviteTestid.submit)).click();
+  it("B22 R10423001 a rate limit shows the server's sentence and the wait, and holds Try again", () => {
+    openCheck({ activate: "rateLimited" });
 
-    cy.wait("@redeem").its("request.body").should("deep.equal", { code: FULL_CODE });
-    cy.get(byTestid(inviteTestid.error)).should("have.text", SERVER_RATE_SENTENCE);
-    cy.get(byTestid(inviteTestid.rateLimited))
-      .should("be.visible")
-      .and("have.attr", "data-retry-after-ms", String(WINDOW_MS));
-    cy.get(byTestid(inviteTestid.submit)).should("be.disabled");
-    cy.get("body").should("not.contain.text", REDEMPTION_IDENTICAL_ERROR);
+    cy.wait("@activate").its("request.body").should("deep.equal", { turnstileToken: TURNSTILE_PASS });
+    cy.get(byTestid(activateTestid.error)).should("have.text", SERVER_RATE_SENTENCE);
+    cy.get(byTestid(activateTestid.rateLimited)).should("be.visible");
+    cy.get(byTestid(activateTestid.retry)).should("be.disabled");
+    cy.get("@activate.all").should("have.length", 1);
   });
 
-  it("B22 an invalid code still reads R145's identical sentence, with no rate-limit panel", () => {
-    openInviteScreen({ redeem: "invalid" });
-    paste(FULL_CODE);
-    cy.get(byTestid(inviteTestid.submit)).click();
+  it("B22 R10423001 a failed check says so with no wait, and only Try again sends another token", () => {
+    openCheck({ activate: "invalid" });
 
-    cy.wait("@redeem");
-    cy.get(byTestid(inviteTestid.error)).should("have.text", REDEMPTION_IDENTICAL_ERROR);
-    cy.get(byTestid(inviteTestid.rateLimited)).should("not.exist");
+    cy.wait("@activate");
+    cy.get(byTestid(activateTestid.error)).should("have.text", CHECK_FAILED_SENTENCE);
+    cy.get(byTestid(activateTestid.rateLimited)).should("not.exist");
+    cy.get("@activate.all").should("have.length", 1);
+    cy.get(byTestid(activateTestid.retry)).click();
+    cy.wait("@activate");
   });
 });
 
 /** `navTestid.back` is in JSX, outside this bundle. */
 const NAV_BACK = "nav-back";
 
-describe("B23 the invite screen's way out", () => {
+describe("B23 the check's way out", () => {
   it("B23 offers back, the account's email and sign-out; sign-out clears both keys and lands on /", () => {
+    stubTurnstile("never");
     stubApi({ me: "pending" });
-    cy.visit(routes.invite(), {
+    cy.visit(routes.activate(), {
       onBeforeLoad(win) {
         win.localStorage.setItem(FIXTURE_SESSION_KEY, JSON.stringify({ accessToken: TOKEN }));
         win.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ accessToken: TOKEN }));
       },
     });
-    codeInput().should("be.visible");
+    cy.get(byTestid(activateTestid.widget)).should("be.visible");
 
     cy.get(byTestid(NAV_BACK)).should("be.visible");
-    cy.get(byTestid(inviteTestid.accountEmail)).should("have.text", EMAIL);
-    cy.get(byTestid(inviteTestid.signOut)).should("be.visible").click();
+    cy.get(byTestid(activateTestid.accountEmail)).should("have.text", EMAIL);
+    cy.get(byTestid(activateTestid.signOut)).should("be.visible").click();
 
     cy.location("pathname").should("eq", LANDING);
     cy.get(byTestid(landingTestid.root)).should("be.visible");
@@ -829,8 +706,9 @@ describe("B31 the reset screen", () => {
 
 describe("B40 the shell's exits", () => {
   it("B40 the gate's error panel offers retry, home and sign-out; retry opens the gate once /api/auth/me answers", () => {
+    stubTurnstile("never");
     const api = stubApi({ me: "failing" });
-    visitSignedIn(routes.invite());
+    visitSignedIn(routes.activate());
 
     cy.get(byTestid(shellTestid.error)).should("be.visible");
     cy.get(byTestid(shellTestid.retry)).should("be.visible");
@@ -842,9 +720,9 @@ describe("B40 the shell's exits", () => {
     });
     cy.get(byTestid(shellTestid.retry)).click();
 
-    codeInput().should("be.visible");
+    cy.get(byTestid(activateTestid.widget)).should("be.visible");
     cy.get(byTestid(shellTestid.error)).should("not.exist");
-    cy.location("pathname").should("eq", routes.invite());
+    cy.location("pathname").should("eq", routes.activate());
   });
 
   it("B40 gate-home on the error panel goes to the landing page", () => {
