@@ -21579,15 +21579,11 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-3",
-        "rejections": [
-          "claude"
-        ],
+        "built_by": "claude-6",
+        "rejections": [],
         "reviews": [],
-        "sha": "17c406f19f25228a1492958b7a6d77b6869b0e2c",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "23e0c791f005853bb0453201fabac9f52279a974",
+        "tiers": {}
       }
     },
     "10738": {
