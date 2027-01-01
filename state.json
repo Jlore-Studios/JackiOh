@@ -21449,24 +21449,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "53141475000",
-            "tier": "strong"
-          }
-        ],
-        "sha": "a821b672a3b8b6bee6477ae1ec508218a880cec2",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "ed023e867e45d9769d91eda3b171b4a457eb5c15",
+        "tiers": {}
       }
     },
     "10738": {
