@@ -24014,6 +24014,24 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10802": {
+      "difficulty_by": {
+        "at": "2027-01-01T17:08:23Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "the after-merge spot-check's follow-up of #10774, a medium change"
+      },
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2027-01-01T17:08:23Z",
+      "requested_by": "jgoetzmann-bot",
+      "spot_check_of": 10774,
+      "stop_requested": false
+    },
     "8519": {
       "action": "build",
       "died": 0,
