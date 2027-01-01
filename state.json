@@ -25861,12 +25861,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2027-01-01T21:13:46Z",
-      "run_id": "53201390999",
+      "run_id": "pending:81a00b4d-1798840690",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 2015,
-      "started_at": "2027-01-01T21:20:21Z",
+      "started_at": "2027-01-01T21:58:47Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -50098,9 +50099,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T21:57:55Z",
+    "at": "2027-01-01T21:58:47Z",
     "url": "",
-    "what": "review #10792 on claude-3"
+    "what": "spot-check #10845 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-01T21:35:56Z",
@@ -76525,7 +76526,15 @@
         "n": 2015,
         "pr": 10845,
         "queued_at": "2027-01-01T21:53:01Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:81a00b4d-1798840690",
         "sha": "1bc05cafd4e5314d689dc74aa2b9c43e471ef1a1",
+        "started_at": "2027-01-01T21:58:47Z",
         "status": "queued",
         "title": "Patch: the Battlegrounds pick dialogs close by View the board, as every other dialog does",
         "tries": 0
