@@ -463,7 +463,7 @@ present for exactly that window.
   `prompt-option-<id>`, `prompt-submit`); its confirm reads "Ready". Under the cards,
   `mulligan-opponent-status` (`data-ready="true|false"`) says "Your opponent is choosing…" or holds
   `mulligan-opponent-ready`, "Your opponent is ready".
-- After Ready, until the game starts: `mulligan-waiting`, "Waiting for your opponent…", with the
+- After Ready, until the game starts: `mulligan-waiting`, "Your opponent is choosing…", with the
   hand and each card stamped Keep or Redraw from `kept` (`mulligan-waiting-card-<id>`,
   `data-verdict`; `data-returning` counts the cards going back). It has no `data-prompt-kind`, so no
   picker helper takes it for a question.

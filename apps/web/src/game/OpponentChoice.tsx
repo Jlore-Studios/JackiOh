@@ -11,7 +11,8 @@ import type { ReactElement } from "react";
 import type { PlayerId, PlayerView } from "@jackioh/shared";
 
 import { CardBack } from "../cards/index.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { useLocale } from "../i18n/i18n.ts";
+import { opponentChoosingWords } from "./opponentWords.ts";
 import { cardsPerRow } from "./contract.ts";
 import { useSeatDeckCosmetics } from "./wearer.ts";
 
@@ -41,7 +42,7 @@ export default function OpponentChoice({ view, pendingFor, count, hovered }: Opp
         data-bare="true"
         role="dialog"
         aria-modal="true"
-        aria-label={t("Your opponent is choosing…")}
+        aria-label={opponentChoosingWords()}
       >
         <div className="prompt-cards" data-testid="opponent-choice" data-per-row={cardsPerRow(count)}>
           {Array.from({ length: count }, (_, at) => (
