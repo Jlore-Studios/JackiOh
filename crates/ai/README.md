@@ -1106,7 +1106,8 @@ extracts no features (#4702, R4702000). `git show d40d3a45:docs/learned-eval.md`
 
 - **The score** (R10374000). `evaluate_priced` scores the board with the hand's, library's and graveyard's weights at 0
   (`mode_weights`) and adds `mode_worth`: each side's Valor, Glory and Prophet and `deck_worth`, what its whole deck
-  gives over the turns left. `card_read` reads a card's mana, Valor, cost and worth when played from the catalog, so a
+  gives over the turns left. A card dearer than the mana beside it in a hand counts for less, by how surely it goes
+  unplayed (`mana_spread`), and Attack counts for more while the other side has little in its way (`open_attack`). `card_read` reads a card's mana, Valor, cost and worth when played from the catalog, so a
   new pool card needs no entry here. While the seat's turn is open, `turn_potential` adds what the mana and Buys left
   can still do. Unspent mana costs nothing (`unspent_price`).
 - **The shop.** `JlardsPrices::root` prices every pile once a decision, on both faces, by what a copy adds to the deck.
